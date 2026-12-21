@@ -39,13 +39,6 @@ done_when = "home_journal_shared"
 objective = "Show Clem the journal downstairs."
 journal = "Clem has something to show me in the book."
 
-[sub_resource type="Resource" id="leave"]
-script = ExtResource("2")
-id = &"leave"
-done_when = "quest.home_sail.started"
-objective = "Leave the cottage for the ridge."
-journal = "We're going to draw the ships from the lookout."
-
 [resource]
 script = ExtResource("1")
 id = &"home_voyage"
@@ -53,4 +46,4 @@ title = "Passage for two"
 journal = "Clem reckons we could sail next spring if we put a little more by each week."
 priority = 30
 starts_when = "home_cottage_visit"
-stages = Array[ExtResource("2")]([SubResource("talk"), SubResource("clean"), SubResource("map"), SubResource("find"), SubResource("share"), SubResource("leave")])
+stages = Array[ExtResource("2")]([SubResource("talk"), SubResource("clean"), SubResource("map"), SubResource("find"), SubResource("share")])

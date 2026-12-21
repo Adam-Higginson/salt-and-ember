@@ -48,6 +48,12 @@ extends MeshInstance3D
 		max_opacity = value
 		_apply()
 
+## Slow, broken ribbons of mist for shallow pools along the woodland floor.
+@export var wisps: bool = false:
+	set(value):
+		wisps = value
+		_apply()
+
 var _material: ShaderMaterial = null
 
 
@@ -73,6 +79,7 @@ func _apply() -> void:
 	if _material == null:
 		return
 	(mesh as BoxMesh).size = extents * 2.0
+	_material.set_shader_parameter(&"wisps", wisps)
 	_material.set_shader_parameter(&"half_extents", extents)
 	_material.set_shader_parameter(&"haze_color", color)
 	_material.set_shader_parameter(&"density", density)

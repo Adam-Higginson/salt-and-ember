@@ -188,7 +188,7 @@ func use_prompt(arms: Arms) -> String:
 			and held != null and held.is_vessel() and held.item.carried_whole \
 			and held.item.vessel_shape != Item.VesselShape.BOWL:
 		for food: ItemInstance in _item.contents.get_contents():
-			if food.item.id in [&"tomato_soup", &"spicy_tomato_soup"]:
+			if food.item.id in [&"tomato_soup", &"spicy_tomato_soup", &"fish_stock", &"family_stew"]:
 				return "Use a bowl for soup"
 	return _action_prompt(use_action(arms), arms)
 
@@ -218,7 +218,7 @@ func _action_prompt(action: Action, arms: Arms) -> String:
 		Action.MOVE_ONTO_PLATE:
 			var food: Array[ItemInstance] = _item.contents.get_contents()
 			var what: String = food[0].item.display_name if food.size() == 1 else "food"
-			if food.size() == 1 and food[0].item.id in [&"tomato_soup", &"spicy_tomato_soup"]:
+			if food.size() == 1 and food[0].item.id in [&"tomato_soup", &"spicy_tomato_soup", &"fish_stock", &"family_stew"]:
 				return "Ladle %s into bowl" % what
 			return "Put %s %s %s" % [what, _into(held.item), held.item.display_name]
 		Action.TAKE_FOOD:
@@ -292,7 +292,7 @@ func _can_move_onto(held: ItemInstance) -> bool:
 	var food: Array[ItemInstance] = _item.contents.get_contents()
 	if held.item.vessel_shape != Item.VesselShape.BOWL:
 		for dish: ItemInstance in food:
-			if dish.item.id in [&"tomato_soup", &"spicy_tomato_soup"]:
+			if dish.item.id in [&"tomato_soup", &"spicy_tomato_soup", &"fish_stock", &"family_stew"]:
 				return false
 	var count: int = food.size()
 	return count > 0 and held.contents.room() >= count

@@ -41,7 +41,8 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## The box the model's meshes fill, in the model's own units: the stand-in
 ## is made this size.
 @export var model_box: AABB = AABB()
-## Beyond this many metres from the camera it isn't drawn. Zero: always drawn.
+## Beyond this many metres from the camera it isn't drawn. Zero: as far as
+## the player's draw distance draws a piece its size ([PictureDetail], #714).
 @export var far_range: float = 0.0
 ## Whether it casts a shadow.
 @export var casts_shadow: bool = true
@@ -67,11 +68,16 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 ## tree's trunk or a rock's body. It is as tall as [member model_box].
 @export var solid_middle: Vector2 = Vector2.ZERO
 ## Half the column's width (x) and depth (z), in the model's own units. Zero:
-## you walk through it (pebbles, and for now the cliff pieces).
+## you walk through it (pebbles), unless [member solid_shape] is set.
 @export var solid_half: Vector2 = Vector2.ZERO
 ## How wide the column still is at its top, as a share of [member solid_half]:
 ## 1 is straight, for a trunk. A rock narrows from halfway up, as it does.
 @export_range(0.1, 1.0) var solid_top: float = 1.0
+## The points of a solid body in the model's own units, used instead of the
+## column when set: for a cliff piece, whose rock is much wider than any
+## column standing inside it (#723). Its outline at a few heights, worked out
+## by [code]tools/terrain/fit_solid_shape.gd[/code].
+@export var solid_shape: PackedVector3Array = PackedVector3Array()
 ## Tick to walk through this one piece, where it is in the way.
 @export var walk_through: bool = false:
 	set(value):
@@ -82,11 +88,14 @@ const LEAF_CARDS: ShaderMaterial = preload("res://assets/placeholder/materials/l
 var _meshes: Array[MeshInstance3D] = []
 var _box: AABB = AABB()
 var _is_rock: bool = false
+## Its longest side as drawn, in metres: what the draw distance goes by.
+var _size: float = 0.0
 
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		add_to_group(MAP_GROUP)
+		add_to_group(PictureDetail.DISTANT_GROUP)
 	build()
 
 
@@ -111,15 +120,15 @@ func build() -> void:
 		drawn.mesh = mesh
 		drawn.transform = fitted
 		drawn.material_override = surface
-		drawn.visibility_range_end = far_range
-		if far_range > 0.0:
-			drawn.visibility_range_end_margin = far_range * 0.13
-			drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Unsaved.keep(self, drawn)
 		_meshes.append(drawn)
 	_box = info.box
+	var sides: Vector3 = ((info.box if art else model_box).size
+			* (global_basis.get_scale() if is_inside_tree() else Vector3.ONE)).abs()
+	_size = sides[sides.max_axis_index()]
+	apply_draw_distance()
 	_is_rock = art and info.fit != Vector3.ZERO
 	set_notify_transform(_is_rock)
 	if _is_rock:
@@ -133,24 +142,48 @@ func drawn_count() -> int:
 	return _meshes.size()
 
 
-# A column round [member solid_middle]. Written down per model, never read
+## How far from the camera it is drawn: [member far_range] if one is set
+## (and nearer), else as far as the draw distance draws a piece its size. In
+## the editor everything is drawn.
+func draw_range() -> float:
+	if Engine.is_editor_hint() or _size <= 0.0:
+		return far_range
+	var by_size: float = PictureDetail.reach(_size)
+	return by_size if far_range <= 0.0 else minf(far_range, by_size)
+
+
+## Draws its meshes out to [method draw_range] ([PictureDetail] calls this
+## when the draw distance changes).
+func apply_draw_distance() -> void:
+	var far: float = draw_range()
+	for drawn: MeshInstance3D in _meshes:
+		PictureDetail.draw_out_to(drawn, far)
+
+
+# A column round [member solid_middle], or [member solid_shape] when it is
+# set. Written down per model, never read
 # from the meshes: without the art the island must stop you in the same
 # places. Its points carry the piece's scale and turn, and its body cancels
 # them: physics shapes can't be stretched unevenly.
 func _make_solid() -> void:
-	if walk_through or solid_half.x <= 0.0 or solid_half.y <= 0.0 or not is_inside_tree():
+	var has_column: bool = solid_half.x > 0.0 and solid_half.y > 0.0
+	if walk_through or not (has_column or solid_shape.size() >= 4) or not is_inside_tree():
 		return
 	var turned: Basis = global_basis
 	var points: PackedVector3Array = PackedVector3Array()
-	# Rings at the foot, halfway and the top.
-	var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
-			Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
-	for i: int in SOLID_SIDES:
-		var angle: float = TAU * i / SOLID_SIDES
-		var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
-		for ring: Vector2 in rings:
-			var at: Vector2 = solid_middle + out * ring.y
-			points.append(turned * Vector3(at.x, ring.x, at.y))
+	if solid_shape.size() >= 4:
+		for point: Vector3 in solid_shape:
+			points.append(turned * point)
+	else:
+		# Rings at the foot, halfway and the top.
+		var rings: Array[Vector2] = [Vector2(model_box.position.y, 1.0),
+				Vector2(model_box.get_center().y, 1.0), Vector2(model_box.end.y, solid_top)]
+		for i: int in SOLID_SIDES:
+			var angle: float = TAU * i / SOLID_SIDES
+			var out: Vector2 = Vector2(cos(angle), sin(angle)) * solid_half
+			for ring: Vector2 in rings:
+				var at: Vector2 = solid_middle + out * ring.y
+				points.append(turned * Vector3(at.x, ring.x, at.y))
 	var column: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	column.points = points
 	var shape: CollisionShape3D = CollisionShape3D.new()

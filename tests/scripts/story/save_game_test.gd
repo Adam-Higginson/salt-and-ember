@@ -174,6 +174,16 @@ func test_a_save_from_the_old_opening_counts_as_no_save() -> void:
 	assert_bool(SaveGame.exists()).is_true()
 
 
+func test_grandads_knife_stays_with_the_twins_from_the_errand_onwards() -> void:
+	var state: DialogueState = DialogueState.new()
+	SaveGame.restore({"flags": {"home_journal_shared": 1}}, null, null, state)
+	assert_bool(state.is_set(&"has_chefs_knife")).is_false()
+	SaveGame.restore({"flags": {"home_family_supper": 1}}, null, null, state)
+	assert_bool(state.is_set(&"has_chefs_knife")).is_true()
+	SaveGame.restore({"flags": state.to_dict()}, null, null, state)
+	assert_bool(state.is_set(&"has_chefs_knife")).is_true()
+
+
 func test_the_map_is_carried_forward_only_after_the_old_cottage_story() -> void:
 	var state: DialogueState = DialogueState.new()
 	SaveGame.restore({"flags": {"home_at_nells": 1, "home_journal": 1}}, null, null, state)

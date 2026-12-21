@@ -199,6 +199,32 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	counter.display.close()
 
 
+func test_inspecting_a_fish_keeps_the_hoop_moving_and_the_player_at_the_counter() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var hoop: RigidBody3D = _world.get_node(^"PromenadeLife/Hoop") as RigidBody3D
+	for child: String in ["Dot", "Otis"]:
+		var routine: Node = _world.get_node("Islanders/Neighbours/%s/Routine" % child)
+		routine.process_mode = Node.PROCESS_MODE_INHERIT
+	var player: Player3D = place_player_3d(_runner, counter.global_position)
+	await physics_ticks(_runner, 20)
+	var start: Vector3 = player.global_position
+	var wheel: Vector3 = hoop.global_position
+	assert_bool(counter.visit(player)).is_true()
+	counter.display.move_selection(Vector2.DOWN)
+	counter.display.confirm()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(player.controls_enabled).is_false()
+	await walk(_runner, "move_right", 45)
+	assert_bool(counter.is_open()).is_true()
+	assert_float(player.global_position.distance_to(start)).is_less(0.05)
+	assert_bool(hoop.freeze).is_false()
+	assert_bool(hoop.global_position.is_equal_approx(wheel)).is_false()
+	counter.display.close()
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(player.camera_rig.can_process()).is_true()
+	assert_bool(player.is_physics_processing()).is_true()
+
+
 func test_choosing_tom_at_the_counter_talks_without_buying() -> void:
 	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
 	var player: Player3D = place_player_3d(_runner, counter.global_position)

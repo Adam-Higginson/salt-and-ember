@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_qi3ko"]
+
+[resource]
+script = ExtResource("1_qi3ko")
+id = &"fish_stock"
+display_name = "Fish Stock"
+lore = "Nell lets it simmer all morning."
+color = Color(0.78, 0.45, 0.16, 1)
+liquid = true

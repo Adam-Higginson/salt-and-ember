@@ -164,3 +164,25 @@ func _find(session: ShopSession, item_id: StringName) -> ShopSession.Offer:
 		if offer.row.item == item_id:
 			return offer
 	return null
+
+
+func test_nell_covers_only_the_first_herring_even_with_an_empty_purse() -> void:
+	var fish: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"), _dialogue, _pockets)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
+	_dialogue.set_flag(&"home_family_supper")
+	assert_bool(fish.offers()[0].affordable).is_true()
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(_pockets.coins).is_equal(0)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
+	assert_int(fish.sold(&"herring")).is_equal(1)
+	fish.close()
+
+
+func test_an_early_herring_counts_without_a_second_free_fish() -> void:
+	var fish: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"), _dialogue, _pockets)
+	_pockets.earn(1)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	_dialogue.set_flag(&"home_family_supper")
+	assert_bool(fish.offers()[0].prepaid).is_false()
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
+	fish.close()

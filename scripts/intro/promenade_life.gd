@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 	_hoop.visible = active
 	var conversation: Conversation = Conversation.find(self)
 	var talking: bool = conversation != null and conversation.is_active()
-	if not active or talking or _counter.is_open():
+	if not active or talking:
 		if not _paused:
 			_paused = true
 			for child: CharacterModel in [_dot_model, _otis_model]:

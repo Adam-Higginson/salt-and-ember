@@ -1,5 +1,6 @@
 # The twins can leave and come back before fetching their book.
 ~ start
+@wait 0.55
 @fade out 0.4
 @show nells_cottage
 @place player kitchen_player

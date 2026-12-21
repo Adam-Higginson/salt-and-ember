@@ -1058,7 +1058,7 @@ transform = Transform3D(-0.8244353, 0, -0.56595623, 0, 1, 0, 0.56595623, 0, -0.8
 transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 39.377674, 16.396496, 57.295033)
 
 [node name="Pots4L" parent="Objects/Props" unique_id=424249867 instance=ExtResource("32_a2k15")]
-transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 40.383205, 16.39, 60.959576)
+transform = Transform3D(-0.26461408, 0, 0.9643544, 0, 1, 0, -0.9643544, 0, -0.26461408, 39.44, 16.39, 60.89)
 
 [node name="Pots5R" parent="Objects/Props" unique_id=1287306915 instance=ExtResource("32_a2k15")]
 transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.91704404, -11.63, 26.43, 44.84)
@@ -1067,7 +1067,7 @@ transform = Transform3D(-0.91704404, 0, -0.398786, 0, 1, 0, 0.398786, 0, -0.9170
 transform = Transform3D(-0.999469, 0, 0.031033, 0, 1, 0, -0.031033, 0, -0.999469, -6.26, 26.43, 43.01)
 
 [node name="Pots6R" parent="Objects/Props" unique_id=716072521 instance=ExtResource("32_a2k15")]
-transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.50557, 31.14042, 80.06672)
+transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 20.583, 31.14042, 79.938)
 
 [node name="Pots6L" parent="Objects/Props" unique_id=300375397 instance=ExtResource("32_a2k15")]
 transform = Transform3D(0.5143044, 0, 0.8576077, 0, 1, 0, -0.8576077, 0, 0.5143044, 18.551212, 31.14, 83.32563)
@@ -1117,7 +1117,7 @@ transform = Transform3D(-0.0060603684, 0, 0.99998164, 0, 1, 0, -0.99998164, 0, -
 transform = Transform3D(-0.022946414, 0, 0.9997367, 0, 1, 0, -0.9997367, 0, -0.022946414, 38.75965, 1.183337, 11.5)
 
 [node name="Lamp3" parent="Lamps" unique_id=1445909945 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, 34.93699, 1.4978976, 14.810873)
+transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, 34.69, 1.4978976, 14.963)
 
 [node name="Lamp4" parent="Lamps" unique_id=748039227 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(0.7661291, 0, 0.6426867, 0, 1, 0, -0.6426867, 0, 0.7661291, 29.8, 5.4414997, 27.7)

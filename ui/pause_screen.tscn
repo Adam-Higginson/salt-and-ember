@@ -53,7 +53,7 @@ offset_left = 91.0
 offset_top = 20.0
 offset_right = 241.0
 offset_bottom = 146.0
-theme_override_constants/separation = 7
+theme_override_constants/separation = 2
 alignment = 1
 
 [node name="VolumeLabel" type="Label" parent="SystemPage/Board/Options"]
@@ -83,6 +83,21 @@ text = "Render scale: 150%"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Frame rate cap: Off"
+
+[node name="Shadows" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Shadows: High"
+
+[node name="StoneShadows" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pebble shadows: On"
+
+[node name="DrawDistance" type="Button" parent="SystemPage/Board/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Draw distance: Far"
 
 [node name="Quitting" type="VBoxContainer" parent="SystemPage/Board"]
 layout_mode = 0

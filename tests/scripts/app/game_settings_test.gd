@@ -1,6 +1,7 @@
 extends GameTestSuite
-## Tests for the settings kept between runs (#669): the render scale and the
-## frame-rate cap step through what's offered, and everything saved comes back.
+## Tests for the settings kept between runs (#669): the render scale, the
+## frame-rate cap and how much of the world is drawn (#714) step through
+## what's offered, and everything saved comes back.
 
 ## This copy's own file: several copies of Godot run the tests at once.
 var _file: String = "user://test_settings%s_%d.cfg" % [OS.get_environment("TEST_SHARD"),
@@ -58,6 +59,62 @@ func test_what_was_set_comes_back_next_time() -> void:
 	assert_float(GameSettings.volume()).is_equal_approx(0.3, 0.01)
 	assert_float(GameSettings.render_scale()).is_equal_approx(1.0, 0.001)
 	assert_int(GameSettings.frame_cap()).is_equal(120)
+
+
+func test_the_whole_picture_is_drawn_until_something_is_set() -> void:
+	assert_int(GameSettings.shadow_level()).is_equal(0)
+	assert_bool(GameSettings.stone_shadows()).is_true()
+	assert_int(GameSettings.draw_distance()).is_equal(0)
+	assert_str(GameSettings.shadows_text()).is_equal("Shadows: High")
+	assert_str(GameSettings.draw_distance_text()).is_equal("Draw distance: Far")
+
+
+func test_the_shadows_and_draw_distance_step_through_those_offered_and_round_again() -> void:
+	var shadows: Array[String] = []
+	for i: int in GameSettings.SHADOW_LEVELS.size():
+		shadows.append(GameSettings.shadows_text())
+		GameSettings.next_shadow_level()
+	assert_int(GameSettings.shadow_level()).is_equal(0)
+	assert_int(shadows.size()).is_equal(GameSettings.SHADOW_LEVELS.size())
+	for level: String in GameSettings.SHADOW_LEVELS:
+		assert_bool(shadows.has("Shadows: " + level)).is_true()
+	var distances: Array[String] = []
+	for i: int in GameSettings.DRAW_DISTANCES.size():
+		distances.append(GameSettings.draw_distance_text())
+		GameSettings.next_draw_distance()
+	assert_int(GameSettings.draw_distance()).is_equal(0)
+	for distance: String in GameSettings.DRAW_DISTANCES:
+		assert_bool(distances.has("Draw distance: " + distance)).is_true()
+
+
+func test_the_picture_settings_come_back_next_time() -> void:
+	GameSettings.path = _file
+	GameSettings.set_shadow_level(2)
+	GameSettings.set_stone_shadows(false)
+	GameSettings.set_draw_distance(1)
+	GameSettings.restore_defaults()
+	assert_int(GameSettings.shadow_level()).is_equal(0)
+
+	GameSettings.load_saved()
+
+	assert_int(GameSettings.shadow_level()).is_equal(2)
+	assert_bool(GameSettings.stone_shadows()).is_false()
+	assert_int(GameSettings.draw_distance()).is_equal(1)
+
+
+func test_picture_settings_not_offered_are_read_as_the_whole_picture() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("display", "shadows", "Ultra")
+	file.set_value("display", "stone_shadows", "maybe")
+	file.set_value("display", "draw_distance", 3)
+	file.save(_file)
+	GameSettings.path = _file
+
+	GameSettings.load_saved()
+
+	assert_int(GameSettings.shadow_level()).is_equal(0)
+	assert_bool(GameSettings.stone_shadows()).is_true()
+	assert_int(GameSettings.draw_distance()).is_equal(0)
 
 
 func test_a_mute_comes_back_muted_and_unmutes_to_its_level() -> void:

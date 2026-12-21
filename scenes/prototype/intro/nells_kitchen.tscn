@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/family_supper.gd" id="family"]
+
 [ext_resource type="Script" path="res://scripts/intro/cottage_cleaning.gd" id="cleaning"]
+[ext_resource type="Script" path="res://scripts/props/storey_lights.gd" id="storey_lights"]
 
 [ext_resource type="Shader" path="res://assets/placeholder/materials/nells_glass.gdshader" id="old_glass"]
 
@@ -3167,6 +3170,9 @@ near = 0.045
 
 [node name="Upstairs" parent="." instance=ExtResource("nells_upstairs")]
 
+[node name="FamilySupper" type="Node3D" parent="."]
+script = ExtResource("family")
+
 [node name="Cleaning" type="Node" parent="."]
 script = ExtResource("cleaning")
 
@@ -3330,3 +3336,8 @@ script = ExtResource("shelter_710")
 
 [node name="Room" type="CollisionShape3D" parent="Shelter"]
 shape = SubResource("S_Shelter_710")
+
+[node name="StoreyLights" type="Node3D" parent="." node_paths=PackedStringArray("upstairs_only", "downstairs_only")]
+script = ExtResource("storey_lights")
+upstairs_only = [NodePath("../Upstairs/Practicals/TwinsLantern/Light"), NodePath("../Upstairs/Practicals/GalleryLantern/Light"), NodePath("../Upstairs/GalleryLanternGlow"), NodePath("../Upstairs/TwinsEvening"), NodePath("../Upstairs/TwinsLamplight"), NodePath("../Upstairs/NellEvening")]
+downstairs_only = [NodePath("../WindowEvening")]

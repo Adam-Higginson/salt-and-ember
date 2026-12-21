@@ -107,14 +107,17 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 		found.append("%s: the price must be at least 1 coin" % place)
 	if row.stock_count == 0 or row.stock_count < -1:
 		found.append("%s: stock_count must be -1 (no limit) or at least 1" % place)
-	if not row.requires.strip_edges().is_empty():
-		var unreadable: String = DialogueCondition.error_in(row.requires)
+	for field: String in ["requires", "prepaid_when"]:
+		var condition: String = row.requires if field == "requires" else row.prepaid_when
+		if condition.strip_edges().is_empty():
+			continue
+		var unreadable: String = DialogueCondition.error_in(condition)
 		if not unreadable.is_empty():
-			found.append("%s requires: %s" % [place, unreadable])
+			found.append("%s %s: %s" % [place, field, unreadable])
 		else:
-			for name: StringName in DialogueCondition.names_in(row.requires):
+			for name: StringName in DialogueCondition.names_in(condition):
 				if not registry.knows_name(name):
-					found.append("%s requires: %s" % [place, registry.unknown_name(name)])
+					found.append("%s %s: %s" % [place, field, registry.unknown_name(name)])
 	for action: QuestAction in row.on_bought:
 		if action == null:
 			found.append("%s on_bought: an action slot is empty" % place)

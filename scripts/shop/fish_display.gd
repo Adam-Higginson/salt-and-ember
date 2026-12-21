@@ -16,6 +16,9 @@ var _tom: Crewmate
 var _hud: Hud3D
 var _actor: Node3D
 var _arrow: Node3D
+var _had_controls: bool
+var _had_physics: bool
+var _rig_mode: Node.ProcessMode
 var _show_actor: bool
 var _show_hud: bool
 var _previous: Camera3D
@@ -60,7 +63,6 @@ func setup(stall: Node3D, tom: Crewmate, hud: Hud3D) -> void:
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.albedo_color = Color(1.0, 0.77, 0.27, 0.45)
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 15
 	hide()
 	add_child(_camera)
@@ -136,7 +138,16 @@ func open(session: ShopSession) -> void:
 	_camera.global_position = _stall.to_global(Vector3(0, 1.62, 1.66))
 	_camera.look_at(_stall.to_global(Vector3(0, 1.32, 0)))
 	_camera.make_current()
-	get_tree().paused = true
+	# Leave the island running. The normal camera reads the right stick
+	# independently of player movement, even while another camera is current.
+	var player: Player3D = session.player
+	_had_controls = player.controls_enabled
+	_had_physics = player.is_physics_processing()
+	_rig_mode = player.camera_rig.process_mode
+	player.controls_enabled = false
+	player.reset_motion()
+	player.set_physics_process(false)
+	player.camera_rig.process_mode = Node.PROCESS_MODE_DISABLED
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
 	_browse()
@@ -264,12 +275,7 @@ func confirm() -> void:
 			buy()
 	elif _selected == _tom:
 		var player: Player3D = _session.player
-		_session.close()
-		_session = null
-		hide()
-		_hud.visible = _show_hud
-		Input.mouse_mode = _mouse
-		get_tree().paused = false
+		_end_browsing()
 		var conversation: Conversation = Conversation.find(self)
 		if _tom.start_talking(player) and conversation.is_active():
 			conversation.ended.connect(_finish_talk, CONNECT_ONE_SHOT)
@@ -299,6 +305,8 @@ func _inspect() -> void:
 	var price: int = offer.row.price
 	var unit: String = "coin" if price == 1 else "coins"
 	_name.text = "%s    ·    %d %s" % [offer.item.display_name, price, unit]
+	if offer.prepaid:
+		_name.text += "  (Nell's account)"
 	_caption.text = offer.item.lore
 	var back: String = "[B] Put back" if _pad else "[Esc] Put back"
 	var take: String = "[X] Buy" if _pad else "[E / Click] Buy"
@@ -361,13 +369,22 @@ func close() -> void:
 		_put_back()
 	_highlight(false)
 	_selected = null
+	_end_browsing()
+	_restore_view()
+
+
+func _end_browsing() -> void:
+	var player: Player3D = _session.player
+	if is_instance_valid(player):
+		player.controls_enabled = _had_controls
+		player.set_physics_process(_had_physics)
+		player.camera_rig.process_mode = _rig_mode
 	_session.close()
 	_session = null
 	hide()
-	_hud.visible = _show_hud
+	if is_instance_valid(_hud):
+		_hud.visible = _show_hud
 	Input.mouse_mode = _mouse
-	get_tree().paused = false
-	_restore_view()
 
 
 func _restore_view() -> void:
@@ -379,6 +396,4 @@ func _restore_view() -> void:
 
 func _exit_tree() -> void:
 	if _session != null:
-		_session.close()
-		Input.mouse_mode = _mouse
-		get_tree().paused = false
+		_end_browsing()

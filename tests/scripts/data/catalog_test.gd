@@ -31,7 +31,7 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"pan_fried_herring", &"saucepan", &"bowl", &"rainwater", &"boiling_water",
 		&"chopped_onion", &"mackerel", &"mackerel_fillet", &"pan_fried_mackerel",
 		&"crab_meat", &"pan_seared_crab", &"chilli", &"chopped_chilli", &"spicy_tomato_soup",
-		&"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
+		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
 	])
 
 
@@ -397,3 +397,35 @@ func _inputs_key(reaction: Reaction) -> String:
 		elements.append(String(element.id))
 	elements.sort()
 	return "%s|%s|%s" % [consumes, requires, elements]
+
+
+func test_grans_stew_requires_stock_and_gives_credit_for_serving_on_gold() -> void:
+	var pan: Item = _catalog.find_item(&"saucepan")
+	var heat: Element = _catalog.find_element(&"fire")
+	var stock: Item = _catalog.find_item(&"fish_stock")
+	var empty: VesselContents = ItemInstance.new(pan).contents
+	empty.add_element(heat)
+	empty.add_item(ItemInstance.new(_catalog.find_item(&"herring_fillet")))
+	empty.add_item(ItemInstance.new(_catalog.find_item(&"thyme")))
+	empty.tick(8.0)
+	assert_int(empty.get_contents().size()).is_equal(2)
+	for caught: bool in [true, false]:
+		var pot: VesselContents = ItemInstance.new(pan).contents
+		pot.add_element(heat)
+		pot.add_item(ItemInstance.new(_catalog.find_item(&"boiling_water"), 2))
+		pot.add_item(ItemInstance.new(_catalog.find_item(&"herring"), 2))
+		pot.tick(8.0)
+		pot.remove_element(heat)
+		assert_object(pot.get_contents()[0].item).is_same(stock)
+		assert_int(pot.get_contents()[0].quality).is_equal(3)
+		pot.add_item(ItemInstance.new(_catalog.find_item(&"herring_fillet")))
+		pot.add_item(ItemInstance.new(_catalog.find_item(&"thyme")))
+		pot.add_element(heat)
+		pot.tick(5.0)
+		assert_int(pot.get_golden_moments().size()).is_equal(1)
+		if not caught:
+			pot.tick(pan.golden_window)
+		pot.remove_element(heat)
+		assert_int(pot.get_contents().size()).is_equal(1)
+		assert_object(pot.get_contents()[0].item).is_same(_catalog.find_item(&"family_stew"))
+		assert_int(pot.get_contents()[0].quality).is_equal(3 if caught else 2)

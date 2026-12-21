@@ -47,6 +47,18 @@ func _ready() -> void:
 	var cap: Button = _button(_settings, GameSettings.frame_cap_text(), GameSettings.next_frame_cap)
 	cap.name = "FrameCap"
 	cap.pressed.connect(func() -> void: cap.text = GameSettings.frame_cap_text())
+	var shadows: Button = _button(_settings, GameSettings.shadows_text(),
+			GameSettings.next_shadow_level)
+	shadows.name = "Shadows"
+	shadows.pressed.connect(func() -> void: shadows.text = GameSettings.shadows_text())
+	var stones: Button = _button(_settings, GameSettings.stone_shadows_text(),
+			GameSettings.toggle_stone_shadows)
+	stones.name = "StoneShadows"
+	stones.pressed.connect(func() -> void: stones.text = GameSettings.stone_shadows_text())
+	var reach: Button = _button(_settings, GameSettings.draw_distance_text(),
+			GameSettings.next_draw_distance)
+	reach.name = "DrawDistance"
+	reach.pressed.connect(func() -> void: reach.text = GameSettings.draw_distance_text())
 	_button(_settings, "Back", _toggle_settings)
 	resized.connect(_layout)
 	_layout()
@@ -58,11 +70,15 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var center: float = size.x * 0.21
-	logo.size = Vector2(size.x * 0.42, size.y * 0.53)
+	# The settings are a longer list than fits under the whole logo (#714), so
+	# while they show the logo is drawn smaller, higher up.
+	var open: bool = _settings.visible
+	logo.size = Vector2(size.x * 0.42, size.y * (0.3 if open else 0.53))
 	logo.position = Vector2(center - logo.size.x * 0.5, size.y * 0.044)
 	for column: VBoxContainer in [_main, _settings]:
 		column.size = Vector2(138, 0)
-		column.position = Vector2(center - column.size.x / 2.0, size.y * 0.62)
+		column.position = Vector2(center - column.size.x / 2.0,
+				size.y * (0.36 if column == _settings else 0.62))
 
 
 func _process(delta: float) -> void:
@@ -144,6 +160,7 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> Button
 func _toggle_settings() -> void:
 	_settings.visible = not _settings.visible
 	_main.visible = not _settings.visible
+	_layout()
 	var entry: Node = _settings.get_child(0) if _settings.visible else _main.get_child(2)
 	var first: Control = entry as Control
 	first.grab_focus()

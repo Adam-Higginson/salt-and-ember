@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
+[ext_resource type="Resource" path="res://data/items/fish_stock.tres" id="2_dish"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"fish_stock"
+dish = ExtResource("2_dish")
+title = "Fish Stock"
+steps = PackedStringArray("Bring water to the boil in the pot.", "Add a whole herring and simmer for eight seconds.", "Lift the pot when the ring turns gold.")

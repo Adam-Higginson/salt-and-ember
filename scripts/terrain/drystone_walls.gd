@@ -209,4 +209,5 @@ func _add(stone_material: Material) -> void:
 		instance.name = "WallStones%d" % k
 		instance.multimesh = multi
 		instance.material_override = stone_material
+		PictureDetail.draw_stones(instance, StoneMesh.size_of(StoneMesh.SLAB))
 		add_child(instance)

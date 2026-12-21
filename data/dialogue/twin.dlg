@@ -9,6 +9,8 @@
 # before the supper request.
 
 ~ start
+? home_wood_trip and not home_wood_entered
+-> woodland
 ? home_stew and home_reported
 -> landing
 ? home_first_watch and not home_notice
@@ -29,6 +31,8 @@ twin: Fish and herbs. I'm not asking twice.
 -> remind
 
 ~ lookout
+? home_wood_entered
+-> trees
 ? find_hideout_spyglass
 twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
 ? else
@@ -222,4 +226,44 @@ set home_box_open
 ~ song
 twin: Keep the flute. I like the way he listens to you.
 twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
+-> END
+
+~ trees
+? home_briar_cleared
+-> after_briar
+? home_stumpback_defeated
+twin: Let's try the path through the ferns.
+? else
+twin: I forgot how lovely it is in here. You can hardly hear the sea.
+-> END
+
+~ listening
+twin: It's quiet.
+- Even the birds. -> END
+
+~ startled
+twin: What on earth was—
+-> END
+
+~ standing_up
+twin: Where did you learn to do that?
+- I didn't. -> fog_touched
+
+~ fog_touched
+twin: That was fog-touched.
+- Here? The beacon's still burning. -> END
+
+~ stone_marks
+twin: Those marks… I've never seen them before.
+-> END
+
+~ after_briar
+twin: Let's tell Nell what we saw. She'll be down at the jetty.
+-> END
+
+~ woodland
+? home_wood_unlocked
+twin: Come through! I forgot how lovely it is in here.
+? else
+twin: Across the plank bridge, past Tess's beans. Select the Old Woodland Key and use it at the gate.
 -> END

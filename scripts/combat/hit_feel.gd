@@ -60,6 +60,7 @@ var _glint_burst: CPUParticles3D = null
 
 
 func _ready() -> void:
+	_duellist.woodland_cut.connect(_on_woodland_cut)
 	_duellist.strike_landed.connect(_on_strike_landed)
 	_duellist.parried.connect(_on_parried)
 	_duellist.parried_perfectly.connect(_on_parried_perfectly)
@@ -102,6 +103,13 @@ static func strike_ticks(cut: KnifeCut, killed: bool, flipped: bool,
 	if flipped:
 		return maxi(cut.hitstop_ticks, HitStop.FLIP_TICKS)
 	return cut.hitstop_ticks + (HitStop.CRITICAL_EXTRA_TICKS if critical else 0)
+
+
+func _on_woodland_cut(point: Vector3, killed: bool, cut: KnifeCut) -> void:
+	_hit_stop.freeze(strike_ticks(cut, killed, false))
+	var travel: Vector3 = Duellist.flat_direction(_model.global_position, point)
+	_burst(point + Vector3.UP * 0.59 - travel * 0.38, travel, 0.92, killed)
+	_camera_rig.shake(kill_shake if killed else strike_shake)
 
 
 func _on_strike_landed(crab: Crab, killed: bool, cut: KnifeCut) -> void:
