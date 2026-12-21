@@ -121,7 +121,7 @@ edge_density = 0.15
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
 
 [node name="WallLamp" parent="." instance=ExtResource("8_lamp")]
-position = Vector3(25, 29.75, 87.02)
+position = Vector3(25, 29.75, 86.9)
 rotation = Vector3(0, 3.141593, 0)
 
 [node name="Shrine" parent="." instance=ExtResource("4_shrine")]

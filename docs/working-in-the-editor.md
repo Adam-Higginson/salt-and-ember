@@ -600,7 +600,7 @@ Scene: `scenes/props/home/home_island.tscn`.
 | Clear grass | Paint **Worn earth** or any other non-grass texture |
 | Move a tree, rock or cliff | Click it in the 3D view. W moves, E turns, R scales. It keeps its height over the ground |
 | Add a tree, rock or cliff | Drag a scene from `scenes/props/home/nature/` onto `Objects/Trees`, `Rocks` or `Cliffs`. Ctrl+D copies one |
-| Let one tree or rock be walked through | Click it and tick **Walk Through** under **Solid** in the Inspector. Trees and rocks stop you; pebbles and cliff pieces don't. **Solid Middle** and **Solid Half** set the trunk or body, in the model's own units |
+| Let one tree or rock be walked through | Click it and tick **Walk Through** under **Solid** in the Inspector. Trees, rocks and cliff pieces stop you; pebbles don't. **Solid Middle** and **Solid Half** set the trunk or body, in the model's own units; a cliff piece uses **Solid Shape** instead, its rock's outline, made by `tools/terrain/fit_solid_shape.gd` |
 | Move a cottage or lamp | They are under the scene's root and under `Lamps` |
 | Reshape a path, wall or stream | `Lines` > `Paths`, `Walls` or `Stream`. Drag the points |
 | Sit a path into a hillside | Select it and press **Fit ground** in the Inspector. It carves the ground to the path, and Ctrl+Z undoes it. **Snap points to ground** moves the points instead of the ground |
