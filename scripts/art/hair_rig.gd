@@ -17,8 +17,8 @@ const BONE_PREFIX: String = "Hair_"
 const WEIGHTS_PER_POINT: int = 4
 ## How much of a point must follow the head before it can swing at all, and
 ## from how much it can swing fully (see [method reweight]).
-const HEAD_FROM: float = 0.5
-const HEAD_FULL: float = 0.9
+const HEAD_FROM: float = 0.75
+const HEAD_FULL: float = 0.98
 
 
 ## The name of joint [param joint] of chain [param chain].

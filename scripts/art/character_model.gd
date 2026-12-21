@@ -1574,6 +1574,9 @@ func _hook_whole() -> void:
 	_whole_meshes.clear()
 	_whole_hips = skeleton.find_bone(_bone("pelvis"))
 	var mouth: ShaderMaterial = null
+	# The hair is on the body's own mesh, its biggest: not the tucked-in
+	# face or neck.
+	var hair_body: MeshInstance3D = null
 	for found: Node in dresser.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
@@ -1597,8 +1600,11 @@ func _hook_whole() -> void:
 					_whole_parts.whole_loose_hair)
 			if _whole_parts.twin_detail:
 				_apply_twin_detail(mesh_node)
-		if is_body:
-			_rig_hair(mesh_node)
+		if is_body and mesh_node.mesh is ArrayMesh and (hair_body == null
+				or _points_in(mesh_node.mesh as ArrayMesh) > _points_in(hair_body.mesh as ArrayMesh)):
+			hair_body = mesh_node
+	if hair_body != null:
+		_rig_hair(hair_body)
 	_add_hair_springs(dresser.outfit != null and dresser.outfit.tucks_hair)
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
@@ -1702,8 +1708,8 @@ func _prepare_resting_mouth(node: MeshInstance3D) -> ShaderMaterial:
 
 # Gives [param node]'s hair the bones of the character's hair chains (#710,
 # [HairRig]): the bones on the skeleton, binds on a copy of its skin and the
-# hair points handed over to them. Only a mesh with no face shapes: the
-# moving face is never hair.
+# hair points handed over to them. Never a mesh with face shapes: the moving
+# face is never hair.
 func _rig_hair(node: MeshInstance3D) -> void:
 	var chains: Array[HairChain] = _whole_parts.hair_chains
 	var body: ArrayMesh = node.mesh as ArrayMesh
@@ -1722,6 +1728,14 @@ func _rig_hair(node: MeshInstance3D) -> void:
 		_hair_rigged[body] = HairRig.reweight(body, first, chains, head_bind,
 				_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius)
 	node.mesh = _hair_rigged[body]
+
+
+# How many points [param mesh] has, all its surfaces together.
+static func _points_in(mesh: ArrayMesh) -> int:
+	var count: int = 0
+	for surface: int in mesh.get_surface_count():
+		count += mesh.surface_get_array_len(surface)
+	return count
 
 
 # Swings the hair chains [method _rig_hair] made, after every other bone
