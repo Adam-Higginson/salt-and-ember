@@ -112,7 +112,9 @@ func _exit_tree() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if guide != null:
-		guide.enabled = _is_on_foot()
+		# After bedtime the lantern follows the night route. A daytime nudge
+		# could otherwise send the player to the bells during a Hollow duel.
+		guide.enabled = _is_on_foot() and not Game.dialogue.is_set(&"home_twins_asleep")
 
 
 ## The errand in [param tree], or null when there's none (another island).
