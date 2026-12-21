@@ -34,16 +34,17 @@ func prepare(wake: CPUParticles3D, burst: CPUParticles3D) -> void:
 		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(cloud)
 		_clouds.append(cloud)
-	for i: int in 16:
+	for i: int in 40:
 		var strand: MeshInstance3D = MeshInstance3D.new()
 		var ribbon: QuadMesh = QuadMesh.new()
 		ribbon.subdivide_depth = 72
 		var vapour: ShaderMaterial = _material(COIL)
-		var legs: bool = i % 8 < 4
-		vapour.set_shader_parameter("phase", i * 3.37)
-		vapour.set_shader_parameter("turns", 0.79 if legs else 1.38)
-		vapour.set_shader_parameter("radius", 0.108 if legs else 0.148)
-		vapour.set_shader_parameter("width", 0.36 if legs else 0.56)
+		var legs: bool = i % 20 < 8
+		vapour.set_shader_parameter("veil", i % 4 == 3)
+		vapour.set_shader_parameter("phase", i * 2.17)
+		vapour.set_shader_parameter("turns", 0.62 if legs else 1.14)
+		vapour.set_shader_parameter("radius", 0.098 if legs else 0.136)
+		vapour.set_shader_parameter("width", 0.30 if legs else 0.54)
 		ribbon.material = vapour
 		strand.mesh = ribbon
 		strand.extra_cull_margin = 0.6
@@ -72,7 +73,7 @@ func finish(kind: String) -> ShaderMaterial:
 			return _materials[1]
 		"Depth":
 			return _materials[2]
-		"Phalanx":
+		"Phalanx", "Digit", "Palm", "Claw":
 			return _materials[3]
 		_:
 			return _materials[0]
@@ -105,13 +106,12 @@ func wrap(head: Vector3, chest: Vector3, hip: Vector3, bend: float, clock: float
 			cloud.scale.y = width * 1.55
 
 
-
-## Two separate curls per bone. The limb itself hides the back half of each turn.
+## Three curls and a continuous veil per bone. The limb itself hides the back half of each turn.
 func coil(side: float, bone: int, start: Vector3, end: Vector3) -> void:
-	var first: int = (0 if side < 0.0 else 8) + bone * 2
+	var first: int = (0 if side < 0.0 else 20) + bone * 4
 	var axis: Vector3 = end - start
 	var axes: Basis = Basis(Quaternion(Vector3.UP, axis.normalized()))
-	var frame: Transform3D = Transform3D(axes.scaled_local(Vector3(1, axis.length(), 1)),
+	var frame: Transform3D = Transform3D(axes.scaled_local(Vector3(1, axis.length() * 1.27, 1)),
 			start.lerp(end, 0.5))
-	for i: int in range(first, first + 2):
+	for i: int in range(first, first + 4):
 		_coils[i].transform = frame

@@ -7,6 +7,7 @@ var _last: int = -1
 var _next_cut: float = 0.0
 var _blocked: bool = false
 var _camera: Camera3D
+var _detail: bool = false
 
 @onready var _enemy: Crab = $"../Hollow"
 @onready var _hero: Player3D = $"../Player"
@@ -17,6 +18,7 @@ func _ready() -> void:
 	if not "--hollow-demo" in OS.get_cmdline_user_args():
 		set_physics_process(false)
 		return
+	_detail = "--hollow-detail" in OS.get_cmdline_user_args()
 	_camera = Camera3D.new()
 	_hud.hide()
 	add_child(_camera)
@@ -28,6 +30,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
+	if _detail:
+		var track: float = smoothstep(1.65, 3.65, _elapsed)
+		_camera.position = Vector3(-2.25 + 0.8 * track, 0.46 - 0.16 * track, 2.96)
+		_camera.look_at(Vector3(-0.67, 0.78 - 0.43 * smoothstep(1.78, 2.35, _elapsed), 0.96))
+		_camera.fov = 49.0
+		if _elapsed > 4.06:
+			get_tree().quit()
+		return
 	if is_instance_valid(_camera):
 		var close: float = smoothstep(0.06, 1.65, _elapsed) * (1.0 - smoothstep(1.66, 2.58, _elapsed))
 		var drop: float = smoothstep(1.55, 3.25, _elapsed)

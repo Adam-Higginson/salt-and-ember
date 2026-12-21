@@ -35,7 +35,7 @@ void fragment() {
 		float stria = texture(field, uv * 2.4 + vec2(0., TIME * 0.08)).r;
 		vec3 tide = mix(vec3(0.004, 0.006, 0.018), vec3(0.064, 0.084, 0.18), smoothstep(0.32, 0.79, stria));
 		if (finish == 3) {
-			tide = vec3(0.4, 0.29, 0.26) * (0.42 + stria) * (1.0 - wear);
+			tide = mix(vec3(0.115, 0.068, 0.055), vec3(0.46, 0.35, 0.29), stria) * (1.0 - wear * 0.66);
 		}
 		ALBEDO = tide + rim * vec3(0.06, 0.078, 0.14);
 	}
