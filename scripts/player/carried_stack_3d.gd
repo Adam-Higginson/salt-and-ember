@@ -63,7 +63,7 @@ func _process(_delta: float) -> void:
 func _place() -> void:
 	var hand: Node3D = held_in()
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 \
-			and (_duel == null or not _duel.showing_pan())
+			and (_duel == null or (_duel.woodland_opponent == null and not _duel.showing_pan()))
 	if not visible:
 		return
 	var palm: Vector3 = _character.palm_contact(true)

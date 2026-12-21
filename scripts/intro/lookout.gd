@@ -2,6 +2,7 @@ extends Node
 ## The twins spot the Returners and set off for Shrine Wood.
 ## Keep the old dash to Nell for standalone openings without the cottage chapter.
 
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const WoodGate = preload("res://scripts/intro/wood_gate.gd")
 const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
@@ -27,6 +28,7 @@ var _racing: bool = false
 var _speed: float
 var _space: float
 var _home: Transform3D
+var _ambush: Ambush
 
 @onready var _gate: WoodGate = get_node_or_null(^"../../ShrineWood/WoodGate") as WoodGate
 @onready var _walk: HomeWalk = get_node_or_null(^"../../Walk") as HomeWalk
@@ -50,6 +52,10 @@ func _ready() -> void:
 	Game.dialogue.restored.connect(_reset)
 	Game.dialogue.flag_changed.connect(_story_changed)
 	if _walk != null:
+		if _gate != null:
+			_ambush = Ambush.new()
+			_ambush.name = "Ambush"
+			add_child(_ambush)
 		_walk.came_ashore.connect(_lead)
 		if _walk.conversation != null:
 			_walk.conversation.ended.connect(_left_cottage)
@@ -68,12 +74,16 @@ func _meet_at_lookout() -> void:
 	_twin.directed = false
 	_twin.set_present(true)
 	_twin.global_transform = _home
+	if Game.dialogue.is_set(&"home_notice"):
+		return
 	if Game.dialogue.is_set(&"home_wood_trip") and _gate != null:
 		_player = _walk.player
 		_twin.global_position = _inside() if Game.pockets.wood_unlocked() else _outside()
 		_twin.face_towards(_gate.global_position)
 		if not Game.dialogue.is_set(&"home_wood_entered"):
 			_begin_wood(true)
+		else:
+			_ambush.follow()
 	elif not Game.dialogue.is_set(&"find_hideout_spyglass"):
 		_twin.global_position = _waiting_spot()
 		_twin.face_towards(_glass.global_position)
@@ -401,6 +411,7 @@ func _at_gate() -> bool:
 		_stop_leading()
 		_twin.head.say("I forgot how lovely it is in here.")
 		Game.dialogue.set_flag(&"home_wood_entered")
+		_ambush.follow()
 	return true
 
 
@@ -439,6 +450,8 @@ func _finish() -> void:
 
 
 func _reset() -> void:
+	if _ambush != null:
+		_ambush.cancel()
 	if _leading:
 		_stop_leading()
 		_twin.global_transform = _home

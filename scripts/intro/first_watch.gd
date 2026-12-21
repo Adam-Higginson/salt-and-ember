@@ -38,6 +38,7 @@ var _objective: String = ""
 @onready var _fern: Crewmate = $"../Neighbours/Fern"
 @onready var _may: Crewmate = $"../Neighbours/May"
 @onready var _walk: HomeWalk = get_node_or_null("../../Walk") as HomeWalk
+@onready var _fighter: Duellist = get_node_or_null(^"../../Player/Duellist") as Duellist
 @onready var _box: MusicBox = $"../MusicBox"
 @onready var _twin: Crewmate = $"../Twin"
 
@@ -237,9 +238,10 @@ func _process(delta: float) -> void:
 		var words: String = ""
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
-			# Leave room for Clem's greeting before the existing jetty story resumes.
+			# The woodland detour takes priority over reporting the flag.
 			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
-				words = ""
+				if not Game.dialogue.is_set(&"home_briar_cleared"):
+					words = "Follow Clem towards the shrine."
 			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
 				if Game.dialogue.is_set(&"home_clean_kitchen"):
 					words = "Scrub the muddy boards by the front door."
@@ -258,7 +260,7 @@ func _process(delta: float) -> void:
 			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
 	_badge.visible = exploring and _has_journal() and Notes.has_unread(Game.dialogue)
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and exploring \
-			and _remaining > 0.0
+			and _remaining > 0.0 and (_fighter == null or _fighter.woodland_opponent == null)
 	if _note.visible:
 		_note.modulate.a = smoothstep(0.0, 0.8, _remaining)
 		_remaining = maxf(0.0, _remaining - delta)

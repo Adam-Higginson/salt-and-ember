@@ -29,6 +29,8 @@ signal struck(hit: bool)
 ## Emitted for each crab a cut counts on (or flips). [param killed] says
 ## whether it was the cut that killed it.
 signal strike_landed(crab: Crab, killed: bool, cut: KnifeCut)
+## Contact with exposed roots, without any crab or lantern rewards.
+signal woodland_cut(point: Vector3, killed: bool, cut: KnifeCut)
 ## Emitted when a swing reaches a creature that isn't open, so it doesn't count.
 signal glanced
 ## Emitted when the pan goes up.
@@ -113,6 +115,8 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 
 ## The player's health. Created once and never replaced.
 var hearts: Hearts = null
+## During the first duel Nell's loan is held independently of the toolbar.
+var woodland_opponent: Stumpback
 ## The timing of the pan. Created once and never replaced.
 var parry: ParryWindow = ParryWindow.new()
 ## Which cut the knife makes. Created once and never replaced.
@@ -188,6 +192,11 @@ func _ready() -> void:
 		_character.dressed.connect(_hold)
 		_character.rigged.connect(_fit_handles)
 		_hold(_character.character != null)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and is_instance_valid(woodland_opponent):
+		combo.cancel_charge()
 
 
 func _physics_process(delta: float) -> void:
@@ -383,7 +392,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 		if not hearts.is_empty():
 			return
 	_player.reset_motion()
-	if not is_instance_valid(_player.shore):
+	if is_instance_valid(woodland_opponent) or not is_instance_valid(_player.shore):
 		_fall()
 		return
 	# A fall at home must never remove an ingredient needed for the errand.
@@ -396,9 +405,22 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 	_spirit.remark(&"pulled_out")
 
 
-# The defeat: half the items go, the lantern pulls the player back to the
-# landing, and their hearts are full again.
+## Start, retry or leave the woodland duel without carrying a buffered attack across.
+func reset_woodland_duel(opponent: Stumpback) -> void:
+	woodland_opponent = opponent
+	_detector.duelling = opponent != null
+	_lock_on.release()
+	combo.reset()
+	_landing = null
+	_invulnerable_left = 0.0
+	_player.knock_back(Vector3.ZERO, 0.0)
+
+
 func _fall() -> void:
+	if is_instance_valid(woodland_opponent):
+		hearts.refill()
+		woodland_opponent.retry_requested.emit()
+		return
 	var lost: Array[ItemInstance] = DefeatLoss.take_half(_player.toolbar)
 	_lock_on.release()
 	var landing: Node3D = get_tree().get_first_node_in_group(LANDING_GROUP) as Node3D
@@ -423,6 +445,8 @@ func _can_cut() -> bool:
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
+	if is_instance_valid(woodland_opponent):
+		return true
 	var tool: HandTool = _player.toolbar.selected_tool()
 	return tool != null and tool.element != null and tool.element.id == &"cut"
 
@@ -455,6 +479,18 @@ func _fit_parry_to_pan() -> void:
 func _land(cut: KnifeCut) -> void:
 	var hit: bool = false
 	var reached: bool = false
+	if is_instance_valid(woodland_opponent):
+		reached = _player.controls_enabled and absf(_player.global_position.y
+				- woodland_opponent.global_position.y) < 1.25 and in_reach(_player.global_position,
+				_player.facing, woodland_opponent.global_position, cut.reach, cut.arc_degrees)
+		var opponent: Stumpback = woodland_opponent
+		hit = reached and opponent.cut(cut.damage)
+		if hit:
+			woodland_cut.emit(opponent.global_position, opponent.life == 0, cut)
+		struck.emit(hit)
+		if reached and not hit:
+			glanced.emit()
+		return
 	for crab: Crab in _crabs():
 		if not in_reach(_player.global_position, _player.facing, crab.global_position,
 				cut.reach, cut.arc_degrees):
@@ -487,7 +523,7 @@ func _on_target_changed(target: Node3D) -> void:
 	if is_instance_valid(_shown):
 		_shown.cycle.state_changed.disconnect(_on_crab_state_changed)
 	_shown = target as Crab
-	_spirit.watch(target)
+	_spirit.watch(_shown)
 	if _shown == null:
 		_spirit.set_mood(LanternSpirit.Mood.CALM)
 		return

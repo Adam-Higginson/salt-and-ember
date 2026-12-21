@@ -1,4 +1,6 @@
 ~ start
+? home_wood_entered and not home_briar_cleared and not home_notice
+-> shrine
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? find_hideout_spyglass and not home_notice
@@ -80,6 +82,10 @@ narrator: You still need Nell's permission to take the boat out.
 
 ~ nets
 narrator: Kit is calling from the nets.
+-> END
+
+~ shrine
+narrator: Follow Clem towards the shrine.
 -> END
 
 ~ woodland
