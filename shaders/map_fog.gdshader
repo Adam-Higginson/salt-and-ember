@@ -36,11 +36,17 @@ uniform float pocket = 30.;
 // The offshore beacon holds the fog back while it burns (0 dark, 1 lit).
 uniform vec2 beacon;
 uniform float beacon_light = 0.;
-uniform float beacon_reach = 34.;
+uniform float beacon_reach = 30.;
 // How thick the mist is at the very edge of the page, wherever it looks.
 uniform float page_mist = .62;
 // Seconds between strikes, on average.
 uniform float strike_gap = 7.4;
+
+float soft_min(float a, float b, float k) {
+	float h = max(k - abs(a - b), 0.) / k;
+	return min(a, b) - h * h * k * .25;
+}
+
 
 // A thin, broken bolt from a to b. Distances are in page heights, so it is
 // a fine streak on screen at any zoom.
@@ -61,15 +67,21 @@ void fragment() {
 	vec2 warp = vec2(billows(p * .021 + drift * .02), billows(p * .021 - drift * .02 + 4.1)) - .5;
 	vec2 q = (p + warp * 34.) - clearing_centre;
 	float reach = length(q / clearing_radii);
+	// The beacon breathes and holds the fog back: the clear water runs out
+	// along the chain to it and opens wide round its light.
+	float to_beacon = length(p + warp * 12. - beacon);
+	float held = beacon_reach * (1. + .05 * sin(t * 1.3) + .03 * sin(t * 3.1 + 1.));
+	vec2 lane = beacon - clearing_centre;
+	vec2 along = p + warp * 20. - clearing_centre;
+	float u = clamp(dot(along, lane) / dot(lane, lane), 0., 1.);
+	float width = mix(clearing_radii.x * .5, held * 1.1, u * u);
+	float light = min(length(along - lane * u) / width, to_beacon / (held * 1.25));
+	reach = mix(reach, soft_min(reach, light, .35), beacon_light);
 	float banks = billows(p * .034 + drift * .03);
 	float fog = smoothstep(1., 1.5, reach + (banks - .5) * .45);
 	float wisp = (banks - .5) * pocket * .6;
 	fog *= smoothstep(pocket * .55, pocket * 1.25, length(p + warp * 10. - ship) + wisp);
 	fog *= smoothstep(pocket * .55, pocket * 1.25, length(p + warp * 10. - balloon) + wisp);
-	// The beacon breathes, and the banks give way before it.
-	float to_beacon = length(p + warp * 12. - beacon);
-	float held = beacon_reach * (1. + .05 * sin(t * 1.3) + .03 * sin(t * 3.1 + 1.));
-	fog *= mix(1., smoothstep(held * .55, held * 1.2, to_beacon + wisp), beacon_light);
 	// The page's own border is never quite clear.
 	vec2 border = min(UV, 1. - UV) * vec2(span.x / span.y, 1.);
 	float edge = 1. - smoothstep(.0, .2, min(border.x, border.y) + (banks - .5) * .09);
@@ -105,7 +117,7 @@ void fragment() {
 	}
 	// The fog it holds back is lit warm from inside, and the water under
 	// it glows round a bright point of flame.
-	float rim = exp(-max(0., to_beacon - held * .75) / (held * .45));
+	float rim = exp(-max(0., to_beacon - held) / (held * .9));
 	colour = mix(colour, vec3(.98, .70, .36), rim * beacon_light * .6);
 	vec2 near = (p - beacon) / span.y;
 	float core = length(near);
