@@ -10,7 +10,7 @@ extends StaticBody3D
 ##
 ## Chop mode (#152, #207): knife selected, facing a board with food to cut,
 ## Use starts it. The player stands rooted at the board, the camera leans in
-## over their shoulder ([code]ChopShot[/code]), and the [member meter] sweeps
+## from the side ([code]ChopShot[/code]), and the [member meter] sweeps
 ## while the HUD draws it ([ChopMeterBar]). Each Use is a cut, graded by where
 ## the marker is (see [ChopMeter]); the grade sets how well the food is cut.
 ## Interact or Esc stops, and it stops by itself after the last cut. Facing
@@ -19,6 +19,9 @@ extends StaticBody3D
 ## Emitted after each cut on the board, with how well it was made (a
 ## [enum ChopMeter.Grade]).
 signal chopped(grade: int)
+## Emitted when the counter replaces the item model, including on a delayed cut.
+signal item_shown
+signal chopping_stopped
 
 ## The group every counter is in, so the HUD can find the one being chopped at.
 const GROUP: StringName = &"counters"
@@ -39,7 +42,7 @@ const FINISH_SECONDS: float = 0.5
 @export var lean_in: bool = true
 ## How far the character is drawn forward over the board while chopping, in
 ## metres: the counter keeps the body this far short of reaching it.
-@export var chop_lean_in: float = 0.28
+@export var chop_lean_in: float = 0.226
 
 ## What's on the counter. Created when the counter is ready, never replaced.
 var slot: CounterSlot:
@@ -53,6 +56,8 @@ var meter: ChopMeter = ChopMeter.new()
 var last_grade: int = 0
 var flash_left: float = 0.0
 
+## Slot changes during a cut are drawn when the blade lands.
+var _cutting: bool = false
 var _slot: CounterSlot = null
 var _needs_knife: bool = false
 ## Seconds left of stepping up to the board, and how far off it was last.
@@ -73,14 +78,23 @@ var _leaning: Player3D = null
 var _last_chopper: Player3D = null
 ## Whoever is stepping up to the board, or null.
 var _stepping: Player3D = null
+var _step_open: float = 0.0
+var _step_model: CharacterModel
 
+## A pull-out step on the high galley counter. Its origin marks the tread.
+@onready var _step_box: Node3D = get_node_or_null("BoardStep") as Node3D
 @onready var _interactable: Interactable3D = $Interactable
 @onready var _item_spot: Node3D = $ItemSpot
+@onready var _feel: ChopFeel = get_node_or_null("ChopFeel") as ChopFeel
 @onready var _chop_shot: Marker3D = get_node_or_null("ChopShot") as Marker3D
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if _step_box != null:
+		_step_box.hide()
+		if _chop_shot != null:
+			_chop_shot.position += Vector3(0.06, 0.11, 0.01)
 	_slot = CounterSlot.new(start_item)
 	_slot.changed.connect(_show_item)
 	_interactable.interacted.connect(_on_interacted)
@@ -103,6 +117,20 @@ func _process(delta: float) -> void:
 	_needs_knife = _chopping == null and facing != null and has_food_to_cut() \
 			and not _can_cut_with(facing.toolbar.selected_tool())
 	_step(_chopping, delta)
+	if _step_box != null:
+		_draw_step(delta)
+
+
+# Only the rooted pose rides the step. Keep the player's collision body on
+# the moving ship so the closed step never catches someone walking past.
+func _draw_step(delta: float) -> void:
+	_step_open = move_toward(_step_open, 1.0 if _chopping != null else 0.0, delta * 3.5)
+	_step_box.position.z = lerpf(0.06, 0.56, smoothstep(0.16, 0.94, _step_open))
+	_step_box.visible = _step_open > 0.0
+	if is_instance_valid(_step_model) and _chopping != null:
+		var height: float = _step_box.position.y - to_local(_chopping.global_position).y
+		_step_model.board_lift = maxf(height, 0.0) * smoothstep(0.0, 0.45, _step_open)
+		_step_model.position.z = -chop_lean_in * smoothstep(0.30, 1.0, _step_open)
 
 
 # Chop mode owns the buttons while it's on, ahead of everything else (the
@@ -155,7 +183,7 @@ func has_food_to_cut() -> bool:
 
 
 ## Starts chop mode (#207): [param player], knife in hand, stands rooted at the
-## board, the camera leans in over their shoulder and the meter sweeps. Use
+## board, the camera leans in from the side and the meter sweeps. Use
 ## cuts ([method cut_with]); Interact or Esc stops ([method stop_chopping]),
 ## and it stops by itself once there's nothing left to cut. Returns whether
 ## it started: not with nothing to cut, a tool that doesn't cut, or someone
@@ -186,6 +214,8 @@ func stop_chopping() -> void:
 		return
 	var player: Player3D = _chopping
 	_chopping = null
+	chopping_stopped.emit()
+	_show_item()
 	_tool = null
 	_stepping = null
 	if is_instance_valid(player):
@@ -209,6 +239,11 @@ func cut_progress() -> Vector2i:
 	return Vector2i.ZERO
 
 
+## The player currently standing at the board.
+func chopper() -> Player3D:
+	return _chopping if is_instance_valid(_chopping) else null
+
+
 ## Whoever cut here last, or null.
 func last_chopper() -> Player3D:
 	return _last_chopper if is_instance_valid(_last_chopper) else null
@@ -224,19 +259,29 @@ func meter_anchor() -> Vector3:
 ## cut. The last cut ends chop mode a moment later.
 func cut_with(player: Player3D, tool: HandTool) -> bool:
 	var grade: int = meter.grade() if _chopping != null else 0
-	if not _slot.use_tool(tool, grade):
+	_cutting = _chopping != null and _feel != null
+	var cut: bool = _slot.use_tool(tool, grade)
+	_cutting = false
+	if not cut:
 		return false
 	_last_chopper = player
 	last_grade = grade if grade > 0 else ChopMeter.Grade.GOOD
-	flash_left = FLASH_SECONDS
 	chopped.emit(last_grade)
 	if _chopping != null and not has_food_to_cut():
 		_finish_left = FINISH_SECONDS
 	return true
 
 
+## Reveal the result at contact. Grading and progress still belong to the press.
+func show_cut() -> void:
+	_show_item()
+	flash_left = FLASH_SECONDS
+
+
 # Swaps the old model for one of what's here now.
 func _show_item() -> void:
+	if _cutting:
+		return
 	var item: ItemInstance = _slot.get_item()
 	var inside: Array[ItemInstance] = []
 	if item != null and item.is_vessel():
@@ -256,6 +301,7 @@ func _show_item() -> void:
 		child.queue_free()
 	if item != null:
 		_item_spot.add_child(ItemModel.build(item))
+		item_shown.emit()
 
 
 # The player facing this counter, if they are, or null.
@@ -334,9 +380,11 @@ func _set_stance(player: Player3D, on: bool) -> void:
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
 	if model != null:
 		model.chopping = on
+		if _step_box != null:
+			_step_model = model if on else null
 		# The counter stops the body short of the board: the character leans
 		# in over it (only how it's drawn moves; the body stays put).
-		model.position = Vector3.FORWARD * chop_lean_in if on else Vector3.ZERO
+		model.position.z = -chop_lean_in if on and _step_box == null else 0.0
 
 
 func _detector_of(player: Player3D) -> InteractionDetector3D:

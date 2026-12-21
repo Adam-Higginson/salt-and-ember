@@ -17,6 +17,15 @@ extends SkeletonModifier3D
 ## ([code]_l[/code]).
 const FINGERS: PackedStringArray = ["index", "middle", "ring", "pinky"]
 
+## Joint bends in degrees, from knuckle to fingertip.
+const BOARD_CURL: Dictionary[String, Vector3] = {
+	"index": Vector3(56, 73, 32),
+	"middle": Vector3(65, 79, 35),
+	"ring": Vector3(67, 78, 34),
+	"pinky": Vector3(70, 80, 34),
+	"thumb": Vector3(26, 18, 12),
+}
+
 ## Blender poses use local offsets from each humanoid bone's rest rotation.
 const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 
@@ -79,6 +88,10 @@ var sleeve_clearance: float = 0.0
 var chest_bone: StringName
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
+## Optional world orientation for a wrist holding a tool. When set, target
+## denotes the wrist itself, since the palm no longer follows the forearm.
+var wrist_basis: Basis = Basis.IDENTITY
+var orient_wrist: bool = false
 var _fingers: Dictionary[int, Quaternion] = {}
 
 
@@ -107,6 +120,13 @@ func _process_modification() -> void:
 				skeleton.set_bone_pose_scale(hand_index, Vector3.ONE.lerp(fist, amount))
 	if sleeve_clearance > 0.0:
 		_clear_sleeve(skeleton)
+	if orient_wrist and amount > 0.0:
+		var wrist: int = skeleton.find_bone(hand_bone)
+		if wrist >= 0:
+			var pose: Transform3D = skeleton.get_bone_global_pose(wrist)
+			var local: Basis = skeleton.global_basis.orthonormalized().inverse() * wrist_basis
+			pose.basis = pose.basis.orthonormalized().slerp(local, amount)
+			skeleton.set_bone_global_pose(wrist, pose)
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
@@ -142,6 +162,22 @@ func _clear_sleeve(rig: Skeleton3D) -> void:
 	aim(rig, upper_bone, lower_bone, shoulder + arm + outside * missing, 1.0)
 	if amount > 0.0:
 		aim(rig, lower_bone, hand_bone, rig.to_local(target), amount)
+
+
+## A lighter pinch near the heel of the kitchen knife. Let the index
+## lead and curl the smaller fingers more tightly under the handle.
+func shape_board_hand(rig: Skeleton3D, delta: float) -> void:
+	var blend: float = 1.0 - exp(-32.0 * delta)
+	for finger: String in BOARD_CURL:
+		var angles: Vector3 = BOARD_CURL[finger]
+		var axis: Vector3 = thumb_axis if finger == "thumb" else curl_axis
+		for joint: int in 3:
+			var name_in_rig: String = _named(finger_names, "%s_0%d_r" % [finger, joint + 1])
+			var bone: int = rig.find_bone(name_in_rig)
+			if bone >= 0:
+				var curl: Quaternion = Quaternion(axis, deg_to_rad(angles[joint]))
+				var previous: Quaternion = _fingers.get(bone, curl)
+				_fingers[bone] = previous.slerp(curl, blend)
 
 
 ## Blend once per gameplay frame. Skeleton modifiers can run several times per frame.
@@ -236,7 +272,9 @@ func elbow_for(skeleton: Skeleton3D, aim_at: Vector3, pole: Vector3) -> Vector3:
 		return aim_at
 	var shoulder: Vector3 = skeleton.get_bone_global_pose(upper).origin
 	var upper_length: float = skeleton.get_bone_rest(lower).origin.length()
-	var fore_length: float = skeleton.get_bone_rest(hand).origin.length() * (1.0 + palm_share)
+	var fore_length: float = skeleton.get_bone_rest(hand).origin.length()
+	if not orient_wrist:
+		fore_length *= 1.0 + palm_share
 	var towards: Vector3 = aim_at - shoulder
 	var reach_length: float = clampf(towards.length(), absf(upper_length - fore_length) + 0.001,
 			upper_length + fore_length - 0.0001)
