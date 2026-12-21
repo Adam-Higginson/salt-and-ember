@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/back_landing_life.tscn" id="708_life"]
 [ext_resource type="Script" path="res://scripts/sea/starback.gd" id="702_whale"]
 [ext_resource type="Script" path="res://scripts/life/garden_drift.gd" id="13_drift"]
 [ext_resource type="Script" path="res://scripts/sea/mail_balloon.gd" id="13_mail"]
@@ -678,6 +679,12 @@ transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 
 
 [node name="OuterSound" type="Marker3D" parent="Starback"]
 transform = Transform3D(0.34202, 0, 0.939693, 0, 1, 0, -0.939693, 0, 0.34202, 19, -0.28, -44)
+
+[node name="BackLanding" type="Marker3D" parent="Starback"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 16, -0.28, 183)
+
+[node name="BackLandingLife" parent="." node_paths=PackedStringArray("spray") instance=ExtResource("708_life")]
+spray = NodePath("../SeaSpray/Splashes")
 
 [node name="Rowboat" parent="." unique_id=435009818 instance=ExtResource("4_boat")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.8, 0, 7)
