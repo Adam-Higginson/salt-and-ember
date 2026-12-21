@@ -232,9 +232,23 @@ Measured in Godot on the real character (`scripts/art/clip_check.gd`), so they h
 - **Wrong take:** a library file holding several clips plays the first when no `--take` is given. The tool refuses to guess when there is more than one.
 - **Meshy gives a different body proportion** than ours: the clip is retargeted, but a long reach on a small person looks wrong. Judge the sheet, not the numbers.
 
+## Hair that moves (#710)
+
+A whole character's hair is part of its one body mesh, with no bones of its own, so out of the box it follows the head like a helmet. A cast file can give it **locks**: `hair_chains` in `data/characters/cast/<name>.tres`, each a `HairChain`. As the character loads, each lock gets a short chain of bones under the head (`HairRig`), the hair around it is handed over to them, and a Godot spring bone simulator (`HairSprings`) swings them: the hair lags as the character runs and turns, springs back, and leans in the wind. The approved model file is never touched.
+
+- **A lock** is a line, `from` (where it leaves the scalp) to `to` (its tip), in the model's own rest coordinates: metres, +Y up, +Z the face's front, +X the character's left (the same as `whole_loose_hair`). `joints` (2 to 8) is how many bones it bends at.
+- **What it moves:** hair within `reach` of the line, fading out over the outer half, and only once it hangs clear of the skull: the hand-over fades in over `hang` past the ball `hair_skull_centre`/`hair_skull_radius`, so the roots stay put and a strand bends rather than tears. Only what follows the head moves, so a scarf or collar under a lock stays still. Two locks that meet share the hair between them.
+- **How it swings:** `stiffness` (springs back harder), `drag` (settles sooner), `gravity` (hangs down as it swings). The skull is in the way, so hair can't swing into the head. `HairSprings` (a child of the skeleton) has the wind's push (`wind`), how much each lock's push wavers (`flutter`) and how much of the character's run the hair feels (`momentum`).
+- **The wind:** each lock blows in gusts of its own, out of step with its neighbours, so the hair flickers strand by strand; one shared push only made the whole head of hair lean a few degrees and hold still, which nobody sees. Above the usual wind the hair feels only part of the extra (`GALE_SHARE`), so a gale tosses it without whipping it across the face.
+- **Indoors:** under a roof (a `ShelterZone`, the same one that muffles the rain: the galley, the twins' kitchen, Nell's cottage) the wind eases out of anyone's hair over a second, player or not, and back on coming out; faded straight into a room, it's out at once. A new room needs a `ShelterZone` with a box covering everywhere people stand in it (`shelter_zone_test.gd` checks every mark in the rooms it lists).
+- **Cover all of it:** hair no lock reaches doesn't move at all. Each twin has five hand-placed locks (fringe, sides, back, the curl) and twelve crown locks, one for each group of the rest of the hair, grouped by which way it points out from the skull.
+- **Placing a lock:** paint which hair each lock takes, look at it from four sides, and move `from`/`to` until a lock takes a whole strand and nothing else. Look for white: hair no lock takes. Too wide a `reach` drags in its neighbours; too small a `hang` swings the roots off the scalp.
+- A pose held for a picture (`hold`) puts the hair at rest and holds it still; a film joined part way puts it back at rest so it isn't whipped across the jump, and so does a move of more than 0.75 m in one frame.
+
 ## Known limits
 
 - One technique. A creature, or a person whose head is hidden, needs another.
+- Hair locks are only on the twins so far. A lock collides only with the skull, not the shoulders or a collar.
 - The mouth does not yet move with speech, and cutscenes cannot yet set a mood.
 - A change to any option rebuilds the whole head (about four minutes).
 - Starter faces: a boy, a girl, a man and an old man. There is no woman's face

@@ -176,6 +176,51 @@ func test_given_a_pose_to_hold_it_holds_it_still_whatever_you_do() -> void:
 	assert_bool(animator.is_playing()).is_false()
 
 
+func test_a_pose_held_for_a_picture_holds_the_hair_still_too() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var springs: HairSprings = _hair_on(model)
+
+	assert_bool(model.hold(&"Walk", 0.3)).is_true()
+
+	assert_bool(springs.active).is_false()
+
+
+func test_the_hair_swings_again_once_a_held_character_moves_on() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var springs: HairSprings = _hair_on(model)
+	model.hold(&"Walk", 0.3)
+
+	model.play(CharacterModel.Pose.WALK)
+
+	assert_bool(springs.active).is_true()
+
+
+func test_a_film_joined_part_way_puts_the_hair_back_at_rest() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var springs: HairSprings = _hair_on(model)
+	var frame: Node3D = springs.get_node("Frame") as Node3D
+	springs._process(1.0 / 60.0)
+	# A small step, which the hair would otherwise lag behind.
+	player.global_position += Vector3(0.3, 0.0, 0.0)
+
+	model.direct(&"Walk")
+	model.settle_direct(0.3)
+	springs._process(1.0 / 60.0)
+
+	assert_vector(frame.global_position).is_equal_approx(model.skeleton.global_position,
+			Vector3.ONE * 0.0001)
+	assert_bool(springs.active).is_true()
+
+
 func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)
@@ -466,6 +511,18 @@ func _parts() -> CharacterParts:
 
 func _model(player: Player3D) -> CharacterModel:
 	return player.get_node("Model/Character") as CharacterModel
+
+
+# Hair springs on [param model]'s skeleton, as a whole character with hair
+# locks has them (the stand-in parts have none of their own), stepped by the
+# test itself.
+func _hair_on(model: CharacterModel) -> HairSprings:
+	var springs: HairSprings = HairSprings.new()
+	springs.name = "HairSprings"
+	model.skeleton.add_child(springs)
+	springs.set_process(false)
+	springs.configure([] as Array[HairChain], [] as Array[PackedInt32Array], 0, Vector3.ZERO, 0.0)
+	return springs
 
 
 # --- A whole character (the Meshy boy, #172) ---------------------------------------

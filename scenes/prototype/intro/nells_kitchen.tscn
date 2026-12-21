@@ -29,6 +29,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_upstairs.tscn" id="nells_upstairs"]
 [ext_resource type="Script" path="res://scripts/art/third_party_texture.gd" id="soft_texture"]
+[ext_resource type="Script" uid="uid://by833y24qiy30" path="res://scripts/weather/shelter_zone.gd" id="shelter_710"]
 
 [sub_resource type="StandardMaterial3D" id="Putty"]
 albedo_color = Color(0.666667, 0.52549, 0.360784, 1)
@@ -616,6 +617,9 @@ roughness = 0.91
 [sub_resource type="BoxMesh" id="Mesh110"]
 material = SubResource("Mat_StoneDark")
 size = Vector3(1.885, 0.15, 1.211)
+
+[sub_resource type="BoxShape3D" id="S_Shelter_710"]
+size = Vector3(8.6, 7.7, 10.5)
 
 [node name="NellsKitchen" type="Node3D"]
 
@@ -3324,6 +3328,14 @@ script = ExtResource("soft_texture")
 targets = [NodePath("../../Room/TwinsFirstVoyage")]
 path = "res://assets/third_party/textures/nells_kitchen/decal_story.png"
 parameter = &"texture_albedo"
+
+[node name="Shelter" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.55, 0.95)
+editor_description = "Under Nell's roof, upstairs too: the rain is muffled and nobody's hair is in the wind (#710). Covers the whole cottage."
+script = ExtResource("shelter_710")
+
+[node name="Room" type="CollisionShape3D" parent="Shelter"]
+shape = SubResource("S_Shelter_710")
 
 [node name="StoreyLights" type="Node3D" parent="." node_paths=PackedStringArray("upstairs_only", "downstairs_only")]
 script = ExtResource("storey_lights")
