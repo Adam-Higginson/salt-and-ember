@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="Mist"]
 [ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="MapLandmark"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/map/woodland.svg" id="WoodlandIcon"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/wood_gate.tscn" id="Gate"]
@@ -27,6 +28,18 @@
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i4tv5"]
 albedo_color = Color(0.33, 0.34, 0.36, 1)
+
+[sub_resource type="FastNoiseLite" id="Noise_cloud"]
+noise_type = 3
+seed = 31
+frequency = 0.012
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="Texture_cloud"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("Noise_cloud")
 
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
@@ -733,6 +746,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.5, 24, 92.5)
 extents = Vector3(6.5, 8, 6.5)
 
 [node name="Air" type="Node3D" parent="." unique_id=1034207324]
+script = ExtResource("Mist")
+billows = SubResource("Texture_cloud")
 
 [node name="SeedBank" parent="Air" instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.996815, -0.0788745, 0.0117523, 0.0797452, 0.985931, -0.146904, 0, 0.147373, 0.989081, -25, 23.86, 79)

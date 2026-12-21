@@ -11,6 +11,9 @@ uniform vec3 half_extents = vec3(10.0, 4.0, 10.0);
 uniform vec4 haze_color : source_color = vec4(0.93, 0.9, 0.76, 1.0);
 // Haze per metre of view ray, in the box's middle.
 uniform bool wisps = false;
+uniform sampler2D billows : filter_linear_mipmap, repeat_enable;
+uniform sampler2D footsteps : filter_linear, repeat_disable, hint_default_black;
+uniform vec3 trail_uv;
 uniform float density = 0.05;
 // How many metres in from a face the haze fades to nothing.
 uniform float edge_falloff = 4.0;
@@ -25,21 +28,6 @@ varying vec3 v_local;
 varying vec3 v_camera;
 
 const int STEPS = 10;
-
-// Bilinear value noise stretched along the breeze. Sample in world space
-// so the two currents flow continuously through neighbouring pools.
-float hash_cell(vec2 cell) {
-	vec3 p = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vapour(vec2 at) {
-	vec2 cell = floor(at);
-	vec2 f = smoothstep(vec2(0.0), vec2(1.0), fract(at));
-	return mix(mix(hash_cell(cell), hash_cell(cell + vec2(1, 0)), f.x),
-			mix(hash_cell(cell + vec2(0, 1)), hash_cell(cell + vec2(1)), f.x), f.y);
-}
 
 void vertex() {
 	v_local = VERTEX;
@@ -69,6 +57,7 @@ void fragment() {
 	}
 	float step_len = length_in / float(STEPS);
 	float optical = 0.0;
+	float light = 0.0;
 	for (int i = 0; i < STEPS; i++) {
 		vec3 p = v_camera + dir * (near_t + (float(i) + 0.5) * step_len);
 		vec3 inside = half_extents - abs(p);
@@ -77,15 +66,25 @@ void fragment() {
 		float up = clamp((p.y + half_extents.y) / (2.0 * half_extents.y), 0.0, 1.0);
 		if (wisps) {
 			vec3 world = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
-			vec2 drift = world.xz + vec2(-0.23, 0.053) * TIME;
-			float curl = vapour(drift * vec2(0.54, 1.23));
-			float wisp = vapour(drift * vec2(0.87, 2.7) + curl + world.y * 1.7
-					+ vec2(0.08, 0.0) * TIME);
-			edge *= smoothstep(0.28, 0.76, mix(curl, wisp, 0.45));
-			edge *= 1.0 - smoothstep(0.42, 0.86, up + (wisp - 0.5) * 0.38);
+			// The cove fog bank's two counter-moving cloud layers, seen from inside.
+			vec2 uv = world.xz * vec2(0.055, 0.085) + vec2(-0.022, 0.008) * TIME;
+			float lump = textureLod(billows, uv + world.y * 0.065, 1.0).r;
+			float wisp = textureLod(billows, uv * 2.3 + vec2(0.074, -0.012) * TIME
+					+ vec2(lump * 0.14, world.y * 0.25), 1.0).r;
+			vec2 trail = (world.xz - trail_uv.xy) * trail_uv.z;
+			float part = textureLod(footsteps, trail + (wisp - 0.5) * 0.012, 0.0).r;
+			float crest = up + (0.5 - lump) * 0.8 + (0.5 - wisp) * 0.42;
+			float cloud = smoothstep(0.31, 0.69, mix(lump, wisp, 0.36));
+			edge *= (1.0 - smoothstep(0.45, 0.87, crest)) * cloud;
+			// A little vapour piles up along the outside of a moving foot.
+			edge *= (1.0 - part) * (1.0 + 2.4 * part * (1.0 - part));
+			light += edge * smoothstep(0.4, 0.8, lump) * density * step_len;
 		}
 		optical += edge * (1.0 - height_falloff * up) * density * step_len;
 	}
 	ALBEDO = haze_color.rgb * luminosity;
+	if (wisps) {
+		ALBEDO = mix(ALBEDO, vec3(0.91, 0.86, 0.71), 0.32 * light / max(0.001, optical));
+	}
 	ALPHA = (1.0 - exp(-optical)) * max_opacity * haze_color.a;
 }
