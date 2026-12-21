@@ -30,6 +30,43 @@ vec3 lightning(vec2 p, float age, float seed) {
 			+ vec3(1.13, .78, 2.3) * arc);
 }
 
+// Sweep a taper along a cubic. The wrist leads and the tip follows behind,
+// so the outer curl briefly hangs in the air as the limb sinks.
+float tendril(vec2 p, float phase, float reach, float width) {
+	float wave = sin(phase);
+	vec2 a = vec2(0., -3.);
+	vec2 b = vec2(-8. + 3. * wave, 9.);
+	vec2 c = vec2(14. + 4. * wave, reach + 9.);
+	vec2 d = vec2(6. + sin(phase - 1.) * 2., reach - 4. + 1.8 * cos(phase));
+	vec2 previous = a;
+	float nearest = 100.;
+	for (int i = 1; i <= 10; i++) {
+		float t = float(i) * .1;
+		float u = 1. - t;
+		vec2 tip = u*u*u*a + 3.*u*t*(u*b + t*c) + t*t*t*d;
+		vec2 step_to = tip - previous;
+		float along = clamp(dot(p - previous, step_to) / max(dot(step_to, step_to), .001), 0., 1.);
+		float radius = width * (1. - t + .1 * (1. - along)) + .06;
+		nearest = min(nearest, length(p - previous - along * step_to) - radius);
+		previous = tip;
+	}
+	return 1. - smoothstep(-.23, .62, nearest);
+}
+
+float leviathan(vec2 p, float t) {
+	// The bulk slips behind the tower. The far arms trail on a different beat.
+	p.x -= (t - 5.) * 2.3;
+	p.y -= sin(t * .78) * 1.3;
+	float crown = length((p - vec2(-10., 1.)) / vec2(9., 11.));
+	float mass = 1. - smoothstep(.92, 1.1, crown);
+	mass = max(mass, tendril(p - vec2(-8., -2.), t * .86, 14., 2.8));
+	mass = max(mass, tendril(vec2(-p.x - 17., p.y), t * .71 + 2., 18., 3.3));
+	// A thin limb snakes across the second strike.
+	p.x += 2.3 * sin(p.y * .33 - t * .76);
+	mass = max(mass, tendril(p - vec2(1., -1.), t * .98 + 1.6, 15., 1.95));
+	return mass * smoothstep(3., 10., p.y);
+}
+
 void fragment() {
 	// Keep the folds rolling even if the player lingers over a line.
 	vec2 p = metres + vec2(0., 30.);
@@ -49,13 +86,18 @@ void fragment() {
 	shade += lightning((p - vec2(-14., 12.)) / 94., elapsed - 3.6, 4.);
 	shade += lightning((p - vec2(9., 9.)) / vec2(-70., 70.), elapsed - 7.8, 9.);
 	shade += lightning((p - vec2(-24., 13.)) / 115., elapsed - 11.3, 13.);
-	// A passing mass interrupts the backlight. Only its broken, submerged
-	// upper contour is visible, never a complete silhouette.
-	float pass = smoothstep(3.33, 3.77, elapsed) * (1. - smoothstep(3.83, 4.9, elapsed));
-	float x = p.x + 7. - 16. * (elapsed - 3.75);
-	float ridge = 15. - .022 * x * x + sin(x * .43) * 1.25 + warp.y * 3.;
-	float hollow = smoothstep(-1.4, 2.6, ridge - p.y) * smoothstep(1., 11., p.y);
-	shade *= 1. - hollow * pass * .92;
+	// Light from deep in the bank, intermittently cut off by something
+	// swimming against the folds. Leave a moving veil in front of it.
+	float pulse = .5 + .5 * sin(elapsed * 1.55 - p.x * .12 + warp.y * 3.);
+	shade += vec3(.128, .019, .31) * (.24 + pulse * .76) * (.25 + fold);
+	float reveal = smoothstep(1.5, 3.55, elapsed) * (1. - smoothstep(11.6, 13., elapsed));
+	if (reveal > 0. && cover > 0.) {
+		float shadow = leviathan(p + warp * 1.6, elapsed);
+		float veil = smoothstep(.27, .73, billows(q * .115 - drift));
+		vec3 beats = abs(vec3(elapsed) - vec3(3.8, 8., 11.5));
+		float glimpse = 1. - smoothstep(.17, 1.54, min(beats.x, min(beats.y, beats.z)));
+		shade *= 1. - reveal * shadow * mix(.29, .98, glimpse) * (1. - .48 * veil);
+	}
 	shade *= .45 + .55 * smoothstep(.13, .64, fold + billows(q * .22) * .33);
 	// Feather the painted edge into the volumetric mist over the waves.
 	float foot = smoothstep(0., 8., p.y * (1. + warp.y));
