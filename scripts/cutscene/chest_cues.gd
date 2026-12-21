@@ -72,7 +72,7 @@ var _lift: float = 1.0
 var _rise: Tween
 var _sound: AudioStreamPlayer = null
 ## The camera's mark for a gift held up without a chest, or null.
-var _gift_shot: Marker3D = null
+var _gift_shot: Node3D = null
 ## The shot the camera was holding before the scene began (the captain's
 ## conversation by the stove), to go back to after; null for the free camera.
 var _shot_before: Node3D = null
@@ -138,7 +138,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		_put_away()
 		return
 	if cue == &"hold_up" and not args.is_empty():
-		_hold_up_gift(StringName(args[0]))
+		_hold_up_gift(StringName(args[0]), args.size() > 1 and args[1] == "close")
 		return
 	var chest: TreasureChest = TreasureChest.opening_in(get_tree())
 	if chest == null:
@@ -183,6 +183,9 @@ func _on_skip_started() -> void:
 
 
 func _hold_up(chest: TreasureChest) -> void:
+	if chest.coins > 0:
+		_raise(_souvenir(false), chest.hold_shot(), chest.get_parent())
+		return
 	if chest.contents == null and chest.item == null and chest.keepsake != null:
 		var book: Node3D = _treasure_of("", Vector3(0.3, 0.21, 0.04), Color.SADDLE_BROWN, 0.0)
 		var turn: Node3D = book.get_node(^"Turn") as Node3D
@@ -200,25 +203,32 @@ func _hold_up(chest: TreasureChest) -> void:
 # Holds up [param id] (an item's or a tool's), handed over rather than found
 # in a chest, with the camera looking at you from in front, a little to one
 # side.
-func _hold_up_gift(id: StringName) -> void:
+func _hold_up_gift(id: StringName, close_up: bool = false) -> void:
 	var catalog: Catalog = Catalog.load_default()
 	var treasure_node: Node3D = null
 	var tool: HandTool = catalog.find_tool(id)
 	var item: Item = catalog.find_item(id)
-	if tool != null:
+	if id == &"island_map":
+		treasure_node = _souvenir(true)
+	elif tool != null:
 		treasure_node = make_treasure(tool)
 	elif item != null:
 		treasure_node = make_item_treasure(item)
 	else:
 		warn("@hold_up: there's no item or tool called '%s'" % id)
 		return
-	_gift_shot = Marker3D.new()
+	_gift_shot = Camera3D.new() if close_up else Marker3D.new()
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
 	var round_by: Vector3 = player.facing.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
-	var head: Vector3 = player.global_position + Vector3.UP * 1.75
-	var at: Vector3 = clear_of_walls(head, player.global_position + round_by * gift_shot_distance
-			+ Vector3.UP * gift_shot_height)
+	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
+	var distance: float = 1.65 if close_up else gift_shot_distance
+	var height: float = 1.53 if close_up else gift_shot_height
+	var at: Vector3 = clear_of_walls(head, player.global_position + round_by * distance
+			+ Vector3.UP * height)
+	if close_up:
+		# Keep the raised treasure above the text even when the wall shortens the shot.
+		(_gift_shot as Camera3D).fov = clampf(rad_to_deg(2.0 * atan2(.74, at.distance_to(head))), 1, 160)
 	_gift_shot.global_transform = Transform3D(Basis.looking_at(head - at, Vector3.UP), at)
 	_raise(treasure_node, _gift_shot, player.get_parent())
 
@@ -460,3 +470,45 @@ static func _bounds_of(model: Node3D) -> AABB:
 		box = part if first else box.merge(part)
 		first = false
 	return Transform3D(model.basis, Vector3.ZERO) * box
+
+
+# A rolled chart and a tied coin purse share the usual treasure light and turn.
+static func _souvenir(chart: bool) -> Node3D:
+	var prize: Node3D = _treasure_of("", Vector3.ONE, Color.WHITE, 0.0)
+	var turn: Node3D = prize.get_node(^"Turn") as Node3D
+	(turn.get_node(^"Greybox") as Node3D).hide()
+	if chart:
+		turn.rotation_degrees.z = 63.0
+		_band(turn, 0.045, 0.045, 0.41, 0.0, Color("f4ce8e"))
+		for side: float in [-1.0, 1.0]:
+			_band(turn, .046, .046, .006, .184 * side, Color("804334"))
+			_band(turn, .032, .032, .009, .205 * side, Color("906637"))
+			_band(turn, .025, .025, .012, .205 * side, Color("f4ce8e"))
+		_band(turn, .048, .048, .039, 0, Color("8d2e1c"))
+		_band(turn, .051, .051, .009, 0, Color.GOLD)
+	else:
+		var leather: Color = Color("8c3822")
+		_band(turn, .122, .082, .06, -.082, leather)
+		_band(turn, .115, .122, .082, -.011, leather)
+		_band(turn, .049, .115, .069, .064, leather)
+		_band(turn, .079, .049, .055, .126, leather)
+		_band(turn, .06, .061, .021, .098, Color.GOLD)
+		_band(turn, .065, .065, .012, .154, Color.GOLD)
+	return prize
+
+
+static func _band(parent: Node3D, top: float, bottom: float, height: float,
+		y: float, tint: Color) -> void:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 24
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = .65 if tint == Color.GOLD else .0
+	mesh.material = material
+	part.mesh = mesh
+	part.position.y = y
+	parent.add_child(part)

@@ -172,3 +172,15 @@ func test_a_save_from_the_old_opening_counts_as_no_save() -> void:
 	assert_int(SaveGame.VERSION).is_greater(1)
 	SaveGame.write(SaveGame.capture(null, 1.0))
 	assert_bool(SaveGame.exists()).is_true()
+
+
+func test_the_map_is_carried_forward_only_after_the_old_cottage_story() -> void:
+	var state: DialogueState = DialogueState.new()
+	SaveGame.restore({"flags": {"home_at_nells": 1, "home_journal": 1}}, null, null, state)
+	assert_bool(state.is_set(&"home_island_map")).is_false()
+	SaveGame.restore({"flags": {"home_journal_shared": 1}}, null, null, state)
+	assert_bool(state.is_set(&"home_island_map")).is_true()
+	assert_bool(state.is_set(&"has_cleaning_bag")).is_true()
+	assert_bool(state.is_set(&"home_clean_door")).is_true()
+	assert_bool(state.is_set(&"home_clean_kitchen")).is_true()
+	assert_bool(state.is_set(&"home_clean_landing")).is_false()

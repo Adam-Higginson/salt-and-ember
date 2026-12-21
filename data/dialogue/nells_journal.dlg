@@ -10,12 +10,48 @@ nell: Plenty, if you leave a little for it to grow back. I'll see what the boats
 twin: I was hoping we'd have time to draw those ships before they turn into the wind. From our lookout you can see every stitch of the sails.
 nell: You will, love. Clem, would you bring the bread over from the pantry and help me get the table ready while I see to these leeks?
 set home_journal_asked
-? home_journal
--> book
-twin: Of course. Would you go upstairs and fetch our journal while I help Nell? I tucked it away with the passage money, in the chest beyond our beds.
+-> bag
+
+~ bag
+nell: Would you give me a hand as well, love? There's salt all over the kitchen window, and I can see just where the two of you came in with your muddy boots.
+nell: Here, take my cleaning bag. Would you wash the glass and scrub the boards by the front door while we lay the table?
+@hold_up cleaning_bag close
+set has_cleaning_bag
+narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on dirty windows or muddy boards.
+@put_away
 -> END
 
 ~ fetch
+? home_island_map
+-> reminder
+? not has_cleaning_bag
+-> bag
+? not home_clean_kitchen
+-> glass
+? not home_clean_door
+-> boards
+-> chart
+
+~ glass
+nell: Would you see to the kitchen window, love? By the time the sun comes round, I can hardly see the boats through the salt.
+-> END
+~ boards
+nell: There's still a little mud by the front door. Best get it up before we tread it all through the house.
+-> END
+~ chart
+nell: Thank you, love. I can see right across the bay again. Come here a moment, there's something I've been keeping for the two of you.
+nell: I used to take this map out with me when I was your age. I thought you might like to mark the places you've been together. Leave a little room round the edges for the places you mean to go.
+@hold_up island_map
+set home_island_map
+narrator: You got the *Island Map*! Press *M* or the *View* button to see where you've been.
+@put_away
+nell: If you fancy finishing the upstairs windows and the mud at both ends of the stairs, there's a little money in the chest by the door. You can come back to it whenever you like.
+? home_journal
+-> book
+twin: Shall we put the map in our journal? I tucked it away with the passage money, in the chest beyond our beds. Would you fetch it while I finish here?
+-> END
+
+~ reminder
 ? home_journal
 -> book
 nell: I'll keep Clem busy here, love. I think she said she'd put your journal in the chest at the far end of your room.

@@ -3,7 +3,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/twins_papers.png" id="papers"]
 [ext_resource type="Texture2D" path="res://assets/art/nells_watercolours.png" id="watercolours"]
 [ext_resource type="Script" path="res://scripts/props/shelf_book.gd" id="shelf_book"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/blanket_stack.tscn" id="blankets"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_front_door.tscn" id="cupboard"]
 [ext_resource type="Script" path="res://scripts/intro/kitchen_pottery.gd" id="pottery"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ceiling_beam.tscn" id="oak"]
@@ -58,7 +57,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/boots.tscn" id="d_boots"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/props/sea_chest.tscn" id="p_sea_chest"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/treasure_chest.tscn" id="p_sea_chest"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/window_cushion.tscn" id="tripo_window_cushion"]
 
@@ -339,9 +338,6 @@ roughness = 0.91
 [sub_resource type="BoxMesh" id="Mesh29"]
 material = SubResource("Mat_Honey")
 size = Vector3(0.015, 0.4408, 0.015)
-
-[sub_resource type="BoxShape3D" id="Shape15"]
-size = Vector3(0.88, 0.53, 0.55)
 
 [sub_resource type="BoxShape3D" id="Shape16"]
 size = Vector3(1.45, 0.48, 0.52)
@@ -889,18 +885,10 @@ transform = Transform3D(0.970296, 0, -0.241922, 0, 1, 0, 0.241922, 0, 0.970296, 
 transform = Transform3D(0.772409, 0, 0.108555, 0, 0.78, 0, -0.108555, 0, 0.772409, 2.5, 0, -3.555)
 
 [node name="SeaChest" parent="Entrance" instance=ExtResource("p_sea_chest")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.235, 0, -3.48)
-script = ExtResource("prop_tint")
-tint = Color(0.678431, 0.584314, 0.486275, 1)
-
-[node name="SeaChestBody" type="CollisionShape3D" parent="FurnitureCollision"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.235, 0.265, -3.48)
-shape = SubResource("Shape15")
-
-[node name="OldBlankets" parent="Entrance" instance=ExtResource("blankets")]
-position = Vector3(3.21, 0.522, -3.49)
-rotation_degrees = Vector3(0, -6, 0)
-scale = Vector3(1.18, 0.94, 0.97)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.13, 0, -3.36)
+flag = &"home_clean_reward"
+coins = 20
+locked = true
 
 [node name="ShipDrawing" type="MeshInstance3D" parent="Entrance"]
 position = Vector3(-0.452, 1.434, -3.84)
