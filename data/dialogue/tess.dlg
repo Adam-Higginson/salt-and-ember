@@ -1,4 +1,6 @@
 ~ start
+? home_wood_trip and not home_wood_entered
+-> woodland
 ? home_stew and home_reported
 -> landing
 ? home_help_tess and not home_reported
@@ -72,4 +74,11 @@ tess: Two of them in Tess. Terrible luck.
 tess: Two perfect eels, right there in the Fleet's book. Dot ran all the way home to tell her aunt.
 ? else
 tess: I signed my own name. Dot held the inkpot steady with both hands.
+-> END
+
+~ woodland
+? home_wood_unlocked
+narrator: Meet Clem just inside the woodland gate.
+? else
+tess: Mind my beans, you two! The gate's just through there.
 -> END
