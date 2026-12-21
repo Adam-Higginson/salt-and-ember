@@ -48,7 +48,7 @@ trap restore EXIT
 sed -E 's@"res://addons/terrain_3d/plugin\.cfg", ?@@g' builds/project.godot.bak > project.godot
 
 echo "== Importing"
-"$GODOT" --headless --path . --import
+GODOT="$GODOT" tools/build/import.sh
 echo "== Stamping the build and listing its files"
 "$GODOT" --headless --path . -s res://tools/build/prepare_export.gd -- "$commit"
 # shellcheck source=/dev/null
