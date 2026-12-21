@@ -192,9 +192,9 @@ group_uniforms wet;
 uniform float wet_darkening : hint_range(0.0, 1.0) = 0.38;
 uniform float wet_hair_darkening : hint_range(0.0, 1.0) = 0.42;
 uniform float wet_richness : hint_range(0.0, 1.0) = 0.3;
-uniform float wet_shine : hint_range(0.0, 4.0) = 0.9;
+uniform float wet_shine : hint_range(0.0, 4.0) = 0.25;
 uniform float wet_skin_shine : hint_range(0.0, 4.0) = 0.45;
-uniform float wet_hair_shine : hint_range(0.0, 4.0) = 0.9;
+uniform float wet_hair_shine : hint_range(0.0, 4.0) = 0.7;
 uniform float wet_hair_rim : hint_range(0.0, 4.0) = 1.5;
 group_uniforms;
 
@@ -600,15 +600,13 @@ void light() {
 	float softness = mix(specular_softness, specular_softness * 0.5, wet_here);
 	// Wet hair clumps into strands: its highlight follows the strands' own
 	// lumps, not the smooth shape the hair is lit as.
-	vec3 shining = normalize(mix(shading, normalize(true_normal), wet_here * hair_here));
+	vec3 shining = normalize(mix(shading, normalize(true_normal), 0.5 * wet_here * hair_here));
 	float shine = smoothstep(1.0 - size - softness, 1.0 - size + softness, dot(shining, half_way));
 	// Water is glossy whatever shape is under it.
 	shine *= 1.0 - round_form * (1.0 - 0.7 * wet_here);
 	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, hair_here);
 	float gloss = mix(surface.x, wet_gloss, wet_here);
-	// Water's highlight is paler than the light that makes it.
-	vec3 glint = mix(light, vec3(max(light.r, max(light.g, light.b))), 0.45 * wet_here);
-	SPECULAR_LIGHT += glint * shine * specular_strength * gloss * lit;
+	SPECULAR_LIGHT += light * shine * specular_strength * gloss * lit;
 
 	// The rim: the edge seen side-on, on the side the light reaches.
 	float edge_on = 1.0 - clamp(dot(normalize(true_normal), VIEW), 0.0, 1.0);
