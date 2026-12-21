@@ -52,6 +52,15 @@ void fragment() {
 	float cliffs = smoothstep(.055, .14, abs(slope));
 	float contour = fract(h * 15.0 + pigment * .35);
 	land -= vec3(.22,.17,.12) * cliffs * smoothstep(.77,.94,contour);
+	// Built floors (MapGround) are grey setts in staggered rows, under their walls.
+	vec2 tile = (p + (pigment - .5) * .3) * vec2(1.25, 1.7);
+	tile.x += .5 * mod(floor(tile.y), 2.);
+	vec2 inset = fract(tile);
+	vec2 soft = fwidth(tile) * 1.5;
+	vec2 face = smoothstep(vec2(0.), soft, inset) * smoothstep(vec2(0.), soft, 1. - inset);
+	vec3 setts = mix(vec3(.70,.69,.66), vec3(.58,.58,.56), grain(floor(tile)));
+	setts = mix(vec3(.47,.46,.44), setts, mix(.55, 1., face.x * face.y));
+	land = mix(land, setts, smoothstep(.3,.7,texture(trail, uv).a));
 	land = mix(land, vec3(.50,.40,.29), smoothstep(.23,.48,field.b));
 	land += .19 * smoothstep(.52,.78,field.b) * noise(p * 3.);
 	land = mix(land, vec3(.99,.84,.54), smoothstep(.15,.7,field.r));

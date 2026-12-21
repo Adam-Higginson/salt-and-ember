@@ -1,7 +1,8 @@
 class_name ChartLines
 extends RefCounted
-## Red paths, green stream, blue walls. Repaint only if a visible curve
-## changes, including moving its parent or duplicating a trail.
+## Red paths, green stream, blue walls, alpha paving. Repaint only if a
+## visible curve or built ground changes, including moving its parent or
+## duplicating a trail.
 
 var _image: Image
 var _signature: Array[int] = []
@@ -23,13 +24,33 @@ func sheet(root: Node) -> Image:
 			signature.append(int((line as IslandWall).closed))
 		elif line is IslandStream:
 			signature.append((line as IslandStream).rounding_passes)
+	var grounds: Array[MapGround] = MapGround.under(root)
+	for ground: MapGround in grounds:
+		signature.append(ground.signature())
 	if _image != null and signature == _signature:
 		return _image
 	_signature = signature
-	_image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE, false, Image.FORMAT_RGB8)
+	_image = Image.create_empty(HomeExploration.SIDE, HomeExploration.SIDE, false, Image.FORMAT_RGBA8)
+	for ground: MapGround in grounds:
+		_pave(ground, GroundSnap.terrain_in(root.get_tree()))
 	for curve: IslandCurve in curves:
 		_trace(curve)
 	return _image
+
+
+func _pave(ground: MapGround, terrain: Terrain3D) -> void:
+	var outline: PackedVector2Array = ground.outline()
+	if ground.paved:
+		for cell: Vector2i in HomeSurvey.cells_inside(outline):
+			var pixel: Color = _image.get_pixelv(cell)
+			pixel.a = 1.0
+			_image.set_pixelv(cell, pixel)
+	if not ground.walled:
+		return
+	var sea: Array[bool] = ground.seaward(terrain)
+	for i: int in outline.size():
+		if sea[i]:
+			_line(outline[i], outline[(i + 1) % outline.size()], 2, 0.9)
 
 
 func _trace(curve: IslandCurve) -> void:
@@ -53,11 +74,16 @@ func _trace(curve: IslandCurve) -> void:
 		if (curve as IslandWall).closed:
 			points.append(points[0])
 	for i: int in range(1, points.size()):
-		var a: Vector2 = points[i - 1] - Vector2(HomeExploration.ORIGIN)
-		var b: Vector2 = points[i] - Vector2(HomeExploration.ORIGIN)
-		var count: int = maxi(1, ceili(a.distance_to(b) * 2.0))
-		for step: int in count + 1:
-			_stamp(a.lerp(b, float(step) / count), channel, width)
+		_line(points[i - 1], points[i], channel, width)
+
+
+## Both ends are world X/Z points.
+func _line(from: Vector2, to: Vector2, channel: int, width: float) -> void:
+	var a: Vector2 = from - Vector2(HomeExploration.ORIGIN)
+	var b: Vector2 = to - Vector2(HomeExploration.ORIGIN)
+	var count: int = maxi(1, ceili(a.distance_to(b) * 2.0))
+	for step: int in count + 1:
+		_stamp(a.lerp(b, float(step) / count), channel, width)
 
 
 func _stamp(at: Vector2, channel: int, width: float) -> void:

@@ -5,6 +5,10 @@ extends RefCounted
 
 const TILT: float = 28.0 * PI / 180.0
 const LIFT: float = 0.68
+## True north on the home island, as a flat world direction: 23 degrees
+## east of -Z, so the sun the jetty looks out on (SkySun) sets in the
+## north-west, a midsummer evening. The page itself never turns.
+const NORTH: Vector3 = Vector3(0.39073, 0.0, -0.92050)
 
 
 class Place:
@@ -26,6 +30,11 @@ var trees: PackedVector2Array = PackedVector2Array()
 var rocks: PackedVector2Array = PackedVector2Array()
 var position: Vector2
 var heading: float
+## Where the offshore beacon stands, in survey cells, and whether it is
+## burning. The map's fog keeps clear of it while it burns.
+var beacon: Vector2
+var has_beacon: bool = false
+var beacon_lit: bool = false
 
 
 func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
@@ -34,7 +43,7 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 			walk.player.global_position)
 	position = HomeExploration.point(island * walk.player.global_position)
 	var aim: Vector3 = island.basis * walk.player.facing
-	heading = Vector2(aim.x, aim.z * cos(TILT)).angle() + PI / 2.0
+	heading = page_angle(aim)
 	wash = exploration.wash()
 	previous = exploration.turn_page()
 	var root: Node = walk.get_parent()
@@ -43,8 +52,15 @@ func _init(walk: HomeWalk, exploration: HomeExploration) -> void:
 		survey = HomeSurvey.new(GroundSnap.terrain_in(root.get_tree()))
 	lines = survey.lines.sheet(root)
 	places = landmarks(root, exploration)
-	relief = survey.relief()
+	relief = survey.relief(root)
 	_landscape(root)
+	_find_beacon(root)
+
+
+## How far clockwise from the top of the page a flat world direction
+## points, foreshortened like the hills.
+static func page_angle(direction: Vector3) -> float:
+	return Vector2(direction.x, direction.z * cos(TILT)).angle() + PI / 2.0
 
 
 ## Same orthographic projection as the mesh camera. Sample between grid
@@ -91,9 +107,10 @@ static func _elevation(image: Image, cell: Vector2i) -> float:
 
 func _landscape(root: Node) -> void:
 	var tree: SceneTree = root.get_tree()
+	var grounds: Array[MapGround] = MapGround.under(root)
 	for node: Node in tree.get_nodes_in_group(IslandPiece.MAP_GROUP):
 		var piece: IslandPiece = node as IslandPiece
-		if piece == null or not _known(root, piece):
+		if piece == null or not _known(root, piece) or _buried(piece, grounds):
 			continue
 		var at: Vector2 = HomeExploration.point(piece.global_position)
 		match piece.stand_in:
@@ -111,6 +128,25 @@ func _landscape(root: Node) -> void:
 		place.extent = 21.0
 		place.angle = -field.global_rotation.y
 		places.push_front(place)
+
+
+## A rock or tree under a built floor can't be seen from it.
+static func _buried(piece: Node3D, grounds: Array[MapGround]) -> bool:
+	var at: Vector2 = Vector2(piece.global_position.x, piece.global_position.z)
+	for ground: MapGround in grounds:
+		if piece.global_position.y < ground.height() \
+				and Geometry2D.is_point_in_polygon(at, ground.outline()):
+			return true
+	return false
+
+
+func _find_beacon(root: Node) -> void:
+	var waters: HomeWaters = root as HomeWaters
+	if waters == null or not is_instance_valid(waters.buoy) or not waters.buoy.is_inside_tree():
+		return
+	has_beacon = true
+	beacon = HomeExploration.point(waters.buoy.global_position)
+	beacon_lit = Game.dialogue.is_set(&"home_beacon_lit")
 
 
 func _known(root: Node, node: Node3D) -> bool:
