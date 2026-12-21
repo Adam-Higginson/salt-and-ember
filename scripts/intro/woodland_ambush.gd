@@ -461,28 +461,45 @@ func _rush_in(delta: float) -> void:
 	_run_time += delta
 	for child: Crewmate in _runners:
 		var dot: bool = child.name == &"Dot"
-		var elapsed: float = _run_time - (0.0 if dot else 0.48)
-		var duration: float = 1.37 if dot else 1.13
+		var elapsed: float = _run_time - (0.0 if dot else 0.57)
+		var duration: float = 1.37 if dot else 1.23
 		var animator: CrewAnimator = child.get_node(^"Animator") as CrewAnimator
-		if elapsed >= 0.0 and elapsed < duration:
+		if elapsed < duration:
 			_stride(child, animator, elapsed)
+			if _run_time <= delta and animator.character != null:
+				animator.character.settle_direct(0.08 if dot else 0.25)
 		elif elapsed >= duration and animator.is_directed():
 			animator.release_pose()
 		# Run at a steady speed, then shorten the last step to a stop.
 		var left: float = clampf(duration - elapsed, 0.0, duration)
 		var braking: float = 0.28
-		var distance: float = left - braking * 0.5 if left > braking else left * left / (2.0 * braking)
+		var distance: float = left - braking * 0.5
+		if left < braking:
+			distance = left * left / (2.0 * braking)
 		var remaining: float = distance / (duration - braking * 0.5)
-		var x: float = lerpf(-1.26 if dot else -1.95, -4.71, remaining)
-		var z: float = lerpf(2.05, 2.45, remaining) if dot else lerpf(2.89, 3.03, remaining)
+		var x: float = lerpf(-1.26 if dot else -1.62, -4.71, remaining) + minf(0.0, elapsed) * 2.8
+		var z: float = _runner_lane(x, dot)
 		child.global_position = _hut.to_global(Vector3(x, _deck_height(x), z))
-		child.look_at(_hut.to_global(Vector3(0.5, _deck_height(x), 2.4)))
+		var forward: Vector3 = Vector3(x + 0.32, _deck_height(x), _runner_lane(x + 0.32, dot))
+		var face: Vector3 = Vector3(0.5, _deck_height(x), 2.4)
+		child.look_at(_hut.to_global(forward.lerp(face, 1.0 - smoothstep(0.0, 0.3, left))))
 		child.rest()
 		if _run_time <= delta:
 			child.reset_physics_interpolation()
 
 
+# One line through the gate. Only separate once clear of both posts.
+func _runner_lane(x: float, dot: bool) -> float:
+	if x < -4.71:
+		return lerpf(1.5, 2.6, smoothstep(-6.4, -4.71, x))
+	return lerpf(2.6, 2.05 if dot else 3.0, smoothstep(-2.76, -1.62, x))
+
+
 func _deck_height(x: float) -> float:
+	if x < -4.71:
+		var path: Vector3 = _hut.to_global(Vector3(x, 0, _runner_lane(x, false)))
+		var ground: float = GroundSnap.height_or_sea(_ground, path.x, path.z) - _hut.global_position.y
+		return lerpf(ground, -0.575, smoothstep(-5.1, -4.71, x))
 	# Top of the sloping gangplank where it meets the boards.
 	return minf(0.02, -0.36 + 0.06 / cos(0.31) + (x + 3.84) * tan(0.31))
 
@@ -492,7 +509,9 @@ func _stride(child: Crewmate, animator: CrewAnimator, elapsed: float) -> void:
 		if not animator.direct(&"Jog_Fwd", &"loop"):
 			animator.direct(&"Walk", &"loop")
 	var step: int = _steps[child]
-	var period: float = animator.character.clip_length(&"Jog_Fwd") * 0.5
+	var period: float = 0.33
+	if animator.character != null:
+		period = animator.character.clip_length(&"Jog_Fwd") * 0.5
 	if elapsed >= 0.09 + step * maxf(period, 0.28):
 		var take: int = step + (0 if child.name == &"Dot" else 1)
 		_sound(Step.clip(&"wood", take % Step.TAKES), -23.0)
@@ -539,8 +558,8 @@ func _depart() -> void:
 		(runner.get_node(^"Animator") as CrewAnimator).release_pose()
 		_steps[runner] = -1
 	_crossing = create_tween()
-	_crossing.tween_method(_run_out, 0.0, 1.56, 1.56)
-	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(0.98)
+	_crossing.tween_method(_run_out, 0.0, 1.86, 1.86)
+	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(1.28)
 	_crossing.tween_callback(_to_quay)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
@@ -586,7 +605,7 @@ func _frame_speech(section: StringName) -> void:
 
 func _run_out(seconds: float) -> void:
 	for runner: Crewmate in _exits:
-		var elapsed: float = seconds - (0.17 if runner.name == &"Dot" else 0.0)
+		var elapsed: float = seconds - (0.35 if runner.name == &"Dot" else 0.0)
 		if elapsed < 0.0:
 			continue
 		var animator: CrewAnimator = runner.get_node(^"Animator") as CrewAnimator
@@ -602,7 +621,10 @@ func _run_out(seconds: float) -> void:
 		var run: float = elapsed - 0.32
 		_stride(runner, animator, run)
 		var spot: Vector3 = _exits[runner]
-		spot.x = maxf(-4.77, spot.x - 3.0 * run * smoothstep(0.0, 0.2, run))
+		spot.x -= 2.85 * run * smoothstep(0.0, 0.2, run)
+		spot.z = _runner_lane(spot.x, runner.name == &"Dot")
+		var ahead: float = _runner_lane(spot.x - 0.2, runner.name == &"Dot")
+		runner.global_rotation.y = yaw - atan2(spot.z - ahead, 0.2)
 		spot.y = _deck_height(spot.x)
 		runner.global_position = _hut.to_global(spot)
 
