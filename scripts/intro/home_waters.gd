@@ -496,6 +496,10 @@ func _set_off() -> void:
 	boat.turn_speed = 58.0
 	boat.velocity = Vector2.ZERO
 	boat.ride()
+	# The bright fair-weather ribbons read as hard streaks in the dark.
+	var ribbons: WindStreaks = get_node_or_null(^"WindStreaks") as WindStreaks
+	if ribbons != null:
+		ribbons.hide()
 	_crossing_storm.night = 1.0
 	_crossing_storm.rain = 0.88
 	_mist = _crossing_storm.bank.material.duplicate() as ShaderMaterial
