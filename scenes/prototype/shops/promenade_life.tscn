@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/promenade_life.gd" id="Life"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="Brass"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/red_cloth.tres" id="Ribbon"]
+
+[sub_resource type="TorusMesh" id="Ring"]
+inner_radius = 0.292
+outer_radius = 0.34
+rings = 40
+ring_segments = 8
+
+[sub_resource type="CylinderShape3D" id="Rim"]
+radius = 0.34
+height = 0.045
+
+[sub_resource type="BoxMesh" id="Binding"]
+size = Vector3(0.056, 0.058, 0.11)
+
+[node name="PromenadeLife" type="Node3D"]
+script = ExtResource("Life")
+
+[node name="Hoop" type="RigidBody3D" parent="."]
+visible = false
+position = Vector3(-3.3, 0.342, 0)
+rotation = Vector3(1.570796, 0, 0)
+collision_layer = 0
+mass = 0.32
+freeze = true
+axis_lock_linear_z = true
+axis_lock_angular_x = true
+axis_lock_angular_y = true
+
+[node name="Shape" type="CollisionShape3D" parent="Hoop"]
+shape = SubResource("Rim")
+
+[node name="Brass" type="MeshInstance3D" parent="Hoop"]
+mesh = SubResource("Ring")
+material_override = ExtResource("Brass")
+
+[node name="Binding" type="MeshInstance3D" parent="Hoop"]
+position = Vector3(0.316, 0, 0)
+mesh = SubResource("Binding")
+material_override = ExtResource("Ribbon")

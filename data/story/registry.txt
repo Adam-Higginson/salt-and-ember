@@ -61,6 +61,7 @@ flag home_journal The twins' voyage journal is in your keeping.
 flag home_journal_asked Nell and Clem asked for the twins' book.
 flag home_cottage_visit You have stepped inside Nell's cottage.
 flag home_at_nells Your twin has led you to Nell's door and gone in.
+flag home_herring_gaps Which places on Tom's trays have been emptied, one bit per fish.
 flag home_fish The fish for the stew is caught.
 flag home_herbs The herbs for the stew are picked.
 flag home_chain You have put a hand on the chain.
