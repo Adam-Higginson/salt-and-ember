@@ -1,10 +1,14 @@
-[gd_resource type="Resource" script_class="Craft" format=3]
+[gd_resource type="Resource" script_class="Craft" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/craft.gd" id="1_craft"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/crafts/cooking_icon.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/crafts/cooking_glyph.png" id="3_glyph"]
 
 [resource]
 script = ExtResource("1_craft")
 id = &"cooking"
+icon = ExtResource("2_icon")
+glyph = ExtResource("3_glyph")
 display_name = "Cooking"
 colour = Color(1, 0.8, 0.5, 1)
 thresholds = Array[int]([12, 50])
