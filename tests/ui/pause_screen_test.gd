@@ -1,6 +1,6 @@
 extends GameTestSuite
 ## Tests for the pause screen (#582): the buttons that open and close it, its
-## two pages, where each may open, and leaving. Page one's contents are in
+## three pages (Crafts since #743), where each may open, and leaving. Page one's contents are in
 ## inventory_screen_test.gd.
 ##
 ## The buttons are sent as real key and pad events, so the Input Map is tested
@@ -84,13 +84,18 @@ func test_the_bumpers_and_q_and_e_turn_the_page() -> void:
 	_screen.open()
 	await get_tree().process_frame
 	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	# The last page doesn't wrap round to the first.
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
 	await _tap_button(JOY_BUTTON_LEFT_SHOULDER)
-	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
-	await _key(KEY_E)
-	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
 	await _key(KEY_Q)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.THINGS)
+	await _key(KEY_E)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
 
 
 func test_only_the_page_on_show_is_visible() -> void:
@@ -99,6 +104,44 @@ func test_only_the_page_on_show_is_visible() -> void:
 	assert_bool((_node("InventoryScreen") as Control).visible).is_false()
 	assert_bool((_node("SystemPage") as Control).visible).is_true()
 	assert_bool((_node("Volume") as Control).has_focus()).is_true()
+
+
+func test_the_crafts_page_shows_the_levels_the_crafts_hold() -> void:
+	var crafts: Crafts = Crafts.new()
+	var cooking: Craft = crafts.craft(Crafts.COOKING)
+	for source: StringName in cooking.home_path:
+		crafts.grant(Crafts.COOKING, source)
+	_screen.use_crafts(crafts)
+	_screen.open()
+	(_node("CraftsTab") as Button).pressed.emit()
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
+	var page: PauseCraftsPage = _node("CraftsPage") as PauseCraftsPage
+	assert_bool(page.visible).is_true()
+	assert_bool((_node("InventoryScreen") as Control).visible).is_false()
+	assert_bool((_node("SystemPage") as Control).visible).is_false()
+	var shown: Dictionary[StringName, int] = page.levels_shown()
+	assert_array(shown.keys()).contains_exactly(crafts.ids())
+	for id: StringName in crafts.ids():
+		assert_int(shown[id]).is_equal(crafts.level(id))
+	assert_int(shown[Crafts.COOKING]).is_greater_equal(2)
+	# Each card says its level in words too.
+	var words: Array[String] = []
+	for label: Node in page.find_children("*", "Label", true, false):
+		words.append((label as Label).text)
+	assert_array(words).contains(["Level %d" % crafts.level(Crafts.COOKING)])
+
+
+func test_the_crafts_page_is_up_to_date_each_time_it_opens() -> void:
+	var crafts: Crafts = Crafts.new()
+	_screen.use_crafts(crafts)
+	var page: PauseCraftsPage = _node("CraftsPage") as PauseCraftsPage
+	_screen.open(PauseScreen.Page.CRAFTS)
+	assert_int(page.levels_shown()[Crafts.COMBAT]).is_equal(1)
+	_screen.close()
+	crafts.grant(Crafts.COMBAT, crafts.craft(Crafts.COMBAT).home_path[0])
+	_screen.open(PauseScreen.Page.CRAFTS)
+	assert_int(page.levels_shown()[Crafts.COMBAT]).is_equal(crafts.level(Crafts.COMBAT))
+	assert_int(crafts.level(Crafts.COMBAT)).is_greater(1)
 
 
 # --- Where it opens -----------------------------------------------------------
@@ -117,8 +160,11 @@ func test_a_conversation_gets_the_settings_with_the_inventory_locked() -> void:
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
 	assert_bool(_screen.is_open()).is_true()
 	assert_bool((_node("ThingsTab") as Button).disabled).is_true()
+	# Crafts only shows things, so it turns to; the inventory stays locked.
 	await _key(KEY_Q)
-	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
+	await _key(KEY_Q)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
 
 
 func test_i_does_nothing_while_the_inventory_are_locked() -> void:

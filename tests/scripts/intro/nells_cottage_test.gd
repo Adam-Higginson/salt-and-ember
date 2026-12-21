@@ -411,6 +411,8 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	player.face_towards(family.table.global_position)
 	await physics_ticks(_runner, 5)
 	assert_object(detector.focused).is_same(family.table)
+	var fillets: int = Game.crafts.times_paid(Crafts.COOKING, Family.FILLET_XP)
+	var stews: int = Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)
 	detector.try_interact()
 	var board: Counter3D = family.board
 	assert_bool(board.is_chopping()).is_true()
@@ -425,6 +427,8 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	await physics_ticks(_runner, 55)
 	assert_bool(player.controls_enabled).is_true()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fish")
+	# The fillet pays Cooking once, when it's cut (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.FILLET_XP)).is_equal(fillets + 1)
 	var fillet: ItemInstance = board.slot.get_item().contents.get_contents()[0]
 	assert_object(detector.focused).is_same(family.table)
 	if full:
@@ -453,9 +457,12 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	family.pot.tick(5.0)
 	await physics_ticks(_runner, 4)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews)
 	detector.try_interact()
 	await physics_ticks(_runner, 155)
 	assert_int(Game.dialogue.value(&"home_stew_stars")).is_equal(3)
+	# Serving the stew pays Cooking once (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews + 1)
 	assert_bool(Game.quests.is_done(&"home_family")).is_true()
 	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
 	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
