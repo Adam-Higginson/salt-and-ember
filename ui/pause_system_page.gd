@@ -23,8 +23,8 @@ const GOLD: Color = Color(1.0, 0.804, 0.447)
 const BEAD: float = 4.0
 
 var _slate: Texture2D = null
-var _steady: Button = Button.new()
-var _contrast: Button = Button.new()
+@onready var _steady: Button = Button.new()
+@onready var _contrast: Button = Button.new()
 
 @onready var _board: Panel = %Board
 @onready var _volume: HSlider = %Volume
