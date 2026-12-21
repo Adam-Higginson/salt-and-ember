@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/weather.tscn" id="2_weather"]
 [ext_resource type="Script" path="res://scripts/cutscene/island_storm_cues.gd" id="3_cues"]
 [ext_resource type="Shader" path="res://shaders/fog_bank.gdshader" id="4_wall"]
+[ext_resource type="Script" path="res://scripts/weather/island_puddles.gd" id="5_puddles"]
 
 [sub_resource type="FastNoiseLite" id="Noise_bank"]
 noise_type = 3
@@ -83,5 +84,10 @@ mesh = SubResource("Mesh_wall")
 
 [node name="IslandStormCues" type="Node" parent="."]
 script = ExtResource("3_cues")
+
+[node name="Puddles" type="Node3D" parent="." node_paths=PackedStringArray("storm")]
+editor_description = "Puddles on the lanes near the lamps (#747): built as the island loads, they spread from the ground's low spots while it rains and shrink slowly after. Count, Spacing, Reach and Seed Value choose where; Fill Seconds and Drain Seconds how fast."
+script = ExtResource("5_puddles")
+storm = NodePath("..")
 
 [editable path="Weather"]
