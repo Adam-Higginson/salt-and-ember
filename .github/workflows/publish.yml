@@ -159,7 +159,7 @@ jobs:
           EOF
           gh release create "$TAG" "builds/$WINDOWS_ZIP" "builds/$MACOS_ZIP" \
               --target "$GITHUB_SHA" \
-              --title "Salt and Ember $LABEL — Audio by elevenlabs.io" \
+              --title "Salt and Ember $LABEL - Audio by elevenlabs.io" \
               --notes-file notes.md \
               --generate-notes "${since[@]}"
           echo "Published $(gh release view "$TAG" --json url --jq .url)"
