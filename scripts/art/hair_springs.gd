@@ -1,3 +1,4 @@
+@tool
 class_name HairSprings
 extends SpringBoneSimulator3D
 ## Swings a whole character's hair chains (#710, see [HairRig]): each chain
@@ -77,6 +78,8 @@ func _process(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	if skeleton == null:
 		return
+	# The skeleton's own position, not the drawn (interpolated) one: the
+	# springs read the bones by it, so the frame must move with it.
 	var at: Vector3 = skeleton.global_position
 	if not _placed or at.distance_to(_last_at) > JUMP_METRES:
 		if _placed:

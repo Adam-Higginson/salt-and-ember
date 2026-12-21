@@ -1,3 +1,4 @@
+@tool
 class_name HairChain
 extends Resource
 ## One lock of a whole character's hair that swings on its own (#710): a

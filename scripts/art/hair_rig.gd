@@ -1,3 +1,4 @@
+@tool
 class_name HairRig
 extends RefCounted
 ## Gives a whole character's hair bones to swing on (#710). Our Meshy bodies
