@@ -123,6 +123,14 @@ func pose(tip: Vector3, palm: Vector3, seconds: float, phase: float) -> void:
 	for mat: ShaderMaterial in [_stock, _pieces]:
 		mat.set_shader_parameter(&"dip", dip)
 		mat.set_shader_parameter(&"spoon", Vector2(contact.x, contact.z))
+	align_spoon(tip, palm)
+	_bite.visible = phase < 1.94 or phase > 4.15
+	var remaining: float = 1.0 - smoothstep(1.68, 1.94, phase) if phase < 2.0 else 1.0
+	_bite.scale = Vector3.ONE * maxf(0.001, remaining)
+
+
+## Update again after the skeleton settles so the handle follows the current frame.
+func align_spoon(tip: Vector3, palm: Vector3) -> void:
 	_scoop.show()
 	_handle.show()
 	_scoop.global_position = tip
@@ -133,6 +141,3 @@ func pose(tip: Vector3, palm: Vector3, seconds: float, phase: float) -> void:
 	var length: float = heel.distance_to(palm) + 0.036
 	var shaft: Basis = Basis(Quaternion(Vector3.UP, dir)).scaled_local(Vector3(1, length, 1))
 	_handle.global_transform = Transform3D(shaft, heel + dir * length * 0.5)
-	_bite.visible = phase < 1.94 or phase > 4.15
-	var remaining: float = 1.0 - smoothstep(1.68, 1.94, phase) if phase < 2.0 else 1.0
-	_bite.scale = Vector3.ONE * maxf(0.001, remaining)

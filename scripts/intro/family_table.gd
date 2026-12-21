@@ -100,6 +100,8 @@ func _seat(i: int, at: Vector3) -> void:
 	if i == 1 and rig != null:
 		_grip = _helpers.spoon_grip()
 		_grip.amount = 1.0
+		_grip.dining = true
+		_grip.table_axes = global_basis.orthonormalized()
 	model.reach_for = hand
 	model.reach = 1.0
 	model.hand_grip = 1.0
@@ -113,6 +115,8 @@ func _seat(i: int, at: Vector3) -> void:
 	serving.position = bowl
 	serving.set_table(i, _dishes)
 	_servings.append(serving)
+	if i == 1 and is_instance_valid(_grip):
+		_grip.dining_contact.connect(serving.align_spoon)
 
 
 func _process(delta: float) -> void:
@@ -123,17 +127,23 @@ func _process(delta: float) -> void:
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
 		var height: float = _servings[i].level(_elapsed)
 		var dip: Vector3 = _bowls[i] + Vector3(0.012 * cos(phase * TAU / 5.4), height - 0.016, 0.0)
-		var lip: Vector3 = _bowls[i] + Vector3(0, 0.226 if i == 1 else 0.187, -0.142)
+		var mouth: Vector3 = Vector3(0, 0.204, -0.234) if i == 1 else Vector3(0, 0.187, -0.142)
+		var lip: Vector3 = _bowls[i] + mouth
 		var tip: Vector3 = dip.lerp(lip, lift)
 		tip.z += 0.028 * sin(PI * lift)
 		tip.y += 0.056 * sin(PI * lift) * (1.0 - lift)
-		_hands[i].position = tip + Vector3(0.14 if i == 1 else 0.105, 0.111 - lift * 0.136, -0.05)
 		if i == 1:
-			_hands[i].position += Vector3(0.025, -0.056, -0.02)
+			# The wrist leads the spoon up and stays outside the rim of the bowl.
+			_hands[i].position = _bowls[i] + Vector3(0.17, 0.194, -0.031).lerp(
+					Vector3(0.175, 0.235, -0.146), lift)
+			_hands[i].position.y += 0.029 * sin(PI * lift)
+		else:
+			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
 		if model.left_hand == null:
 			continue
 		var palm: Vector3 = model.left_hand.to_global(model.palm_contact(true))
 		if i == 1 and is_instance_valid(_grip):
+			_grip.lift = lift
 			_grip.tip = to_global(tip)
 			if not _grip.contact.is_zero_approx():
 				palm = _grip.contact
@@ -169,6 +179,7 @@ func _input(event: InputEvent) -> void:
 	hide()
 	if is_instance_valid(_grip):
 		_grip.amount = 0.0
+		_grip.dining = false
 	_helpers.set_process(true)
 	_player.set_physics_process(true)
 	_player.camera_rig.release_shot(true)
