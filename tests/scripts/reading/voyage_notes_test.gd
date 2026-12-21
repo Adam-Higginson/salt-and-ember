@@ -5,6 +5,29 @@ const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Watch = preload("res://scripts/intro/first_watch.gd")
 
 
+func test_read_shrine_spread_survives_a_reload_without_a_second_badge() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_journal")
+	Notes.record(state, Notes.PASSAGE, false)
+	state.set_flag(&"home_briar_cleared")
+	Notes.changed(state, &"home_briar_cleared")
+	var first: Book = Watch.island_journal(QuestBook.load_default(state), state)
+	var index: int = first.opens_at
+	assert_str(first.pages[index].unread_flag).is_equal(Notes.UNREAD[Notes.BRIAR])
+	state.clear(first.pages[index].unread_flag)
+	var loaded: DialogueState = DialogueState.new()
+	loaded.restore(state.to_dict())
+	var quests: QuestBook = QuestBook.load_default(loaded)
+	Notes.restore(loaded, quests)
+	var again: Book = Watch.island_journal(quests, loaded)
+	assert_int(again.pages.size()).is_equal(first.pages.size())
+	assert_bool(loaded.is_set(Notes.UNREAD[Notes.BRIAR])).is_false()
+	for side: int in 2:
+		var page: BookPage = again.pages[index + side]
+		assert_object(page.illustration.atlas).is_same(Notes.STUMP)
+		assert_str(page.unread_flag).is_equal(Notes.UNREAD[Notes.BRIAR])
+
+
 func test_optional_sighting_keeps_its_place_across_revisions_and_saves() -> void:
 	for whale_first: bool in [true, false]:
 		var state: DialogueState = DialogueState.new()

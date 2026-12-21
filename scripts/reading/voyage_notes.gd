@@ -25,6 +25,7 @@ const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
 const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
+const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
 
 
@@ -113,7 +114,11 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 			active = start
 		match entry:
 			BRIAR:
-				_briar(pages)
+				_pair(pages, entry, STUMP, "The walking stump",
+						"Its bark turned the knife. I stepped aside and waited for its fist to stick."
+						+ "\nHow am I going to explain that nick to Nell?",
+						"Something fog-touched, here on our island. With the beacon still burning."
+						+ "\nClem knows every inch of that stone. Neither of us remembers those marks.")
 			HOUSE:
 				_house(pages, state)
 			PASSAGE:
@@ -144,19 +149,6 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
-
-
-static func _briar(pages: Book) -> void:
-	var roots: BookPage = BookPage.make("The walking stump", PackedStringArray([
-		"Its bark turned the knife. I had to move aside and wait for its fist to stick.",
-		"Nell is going to ask where the nick in her blade came from."]))
-	var stone: BookPage = BookPage.make("By the shrine", PackedStringArray([
-		"Something fog-touched, here on our island. With the beacon still burning.",
-		"Clem knows every inch of that stone. Neither of us remembers those marks."]))
-	for page: BookPage in [roots, stone]:
-		page.handwritten = true
-		page.unread_flag = UNREAD[BRIAR]
-		pages.pages.append(page)
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
