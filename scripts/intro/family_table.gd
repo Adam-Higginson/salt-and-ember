@@ -1,6 +1,7 @@
 extends Node3D
 ## The meal leads into a player-paced story at the table.
 const Journal = preload("res://scripts/intro/supper_journal.gd")
+const Song = preload("res://scripts/intro/supper_song.gd")
 const SupperCamera = preload("res://scripts/intro/supper_camera.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
 const Helpers = preload("res://scripts/intro/nells_supper.gd")
@@ -33,6 +34,9 @@ var _section: StringName
 var _speaker: int = 1
 var _cut: float
 var _line_in_shot: int
+var _song: Song
+var _score: StringName
+var _flames: Dictionary[Node3D, Transform3D] = {}
 
 
 func serve(room: Node3D, player: Player3D) -> void:
@@ -77,6 +81,8 @@ func serve(room: Node3D, player: Player3D) -> void:
 		var prop: Node3D = room.get_node("Dressing/Supper/" + part) as Node3D
 		_lantern[prop] = prop.position
 		prop.position += Vector3(-0.37, -1.059, -0.41)
+		if part != "HangingLantern":
+			_flames[prop] = prop.transform
 		prop.reset_physics_interpolation()
 	_light = room.get_node("Dressing/Supper/HangingLantern/Light") as Flicker
 	_energy = _light.base_energy
@@ -157,20 +163,23 @@ func _process(delta: float) -> void:
 	if _shown and _clock >= 10.5 and _talk == null:
 		_talk = Conversation.find(_player)
 		_talk.line_said.connect(_line)
-		_talk.ended.connect(_ended)
-		_talk.set_aside.connect(_ended)
+		_talk.cue.connect(_cue)
+		_talk.ended.connect(_aside)
+		_talk.set_aside.connect(_aside)
 		_hud.show()
-		if not _talk.play(&"family_table", _player):
+		if not _talk.play(&"family_table", _player, DialogueTree.START, false):
 			_finish()
 	if _section != &"":
 		_lens.story_frame(_section, _clock - _cut, _book.position)
+	if _song != null:
+		_perform(_clock - _cut)
 	var rest: float = smoothstep(8.92, 9.8, _elapsed)
 	for i: int in _models.size():
 		var model: CharacterModel = _models[i]
 		var phase: float = fmod(minf(_elapsed + i * 1.58, 9.4), 5.4)
 		model.reach = 1.0 - rest
 		model.hand_grip = 1.0 - rest
-		if _shown and _section != &"" and model.watch != null:
+		if _shown and _song == null and _section != &"" and model.watch != null:
 			var other: int = _speaker if i != _speaker else (1 if i == 2 else 2)
 			var look: Vector3 = _bowls[other] + Vector3(0, 0.288, 0.09)
 			if _section == &"photograph" or (_section == &"remembers" and i == 1) \
@@ -225,10 +234,61 @@ func _line(speaker: Person) -> void:
 	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
 	if face != null:
 		var smiling: bool = _section == &"start" or (_section == &"remembers" and _line_in_shot == 0)
-		face.express(&"smile" if smiling else &"neutral", 0.55)
+		face.set_mood(&"smile" if smiling else &"neutral", 0.55)
 
 
-func _ended(tree_id: StringName) -> void:
+func _cue(cue: StringName, _args: PackedStringArray) -> void:
+	if cue != &"hum_together" or _song != null:
+		return
+	var hold: int = _talk.hold(self)
+	_score = Audio.music.current()
+	if _score != &"":
+		Audio.stop_music(0.45)
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 16
+	add_child(layer)
+	_song = Song.new()
+	_song.shot_changed.connect(_shot)
+	_song.learned.connect(func() -> void: Game.dialogue.set_flag(&"home_grans_song"))
+	_song.finished.connect(_talk.release.bind(hold))
+	layer.add_child(_song)
+	_shot(&"song")
+
+
+func _shot(shot: StringName) -> void:
+	_section = shot
+	_cut = _clock
+	for i: int in _models.size():
+		var face: ShapeFace = _models[i].get_node_or_null("Face") as ShapeFace
+		if face != null:
+			face.set_mood(&"smile", 0.46 if i == 1 or shot == &"together" else 0.12)
+		var other: int = 1 if shot == &"song" else 0
+		if i == other:
+			other = 2
+		_models[i].watch.position = _bowls[other] + Vector3(0.0, 0.27, 0.18)
+
+
+func _perform(seconds: float) -> void:
+	if not _shown:
+		return
+	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
+	if _section == &"song":
+		var breath: float = smoothstep(0.0, 0.43, seconds)
+		_models[1].watch.position = Vector3(0.53, 1.07 + breath * 0.14, 0.08)
+		if face != null:
+			face.closed_amount = breath * 1.12
+	elif face != null:
+		face.closed_amount = 0.0
+	if _section == &"draught":
+		var lean: float = smoothstep(0.0, 0.41, seconds) * (1.0 - smoothstep(0.58, 1.58, seconds))
+		for prop: Node3D in _flames:
+			var original: Transform3D = _flames[prop]
+			var foot: Vector3 = original.origin - original.basis.y * 0.45
+			var tilt: Basis = original.basis.rotated(Vector3.FORWARD, lean * 0.48)
+			prop.transform = Transform3D(tilt, foot + tilt.y * 0.45)
+
+
+func _aside(tree_id: StringName) -> void:
 	if tree_id == &"family_table":
 		_finish()
 
@@ -239,16 +299,14 @@ func _input(event: InputEvent) -> void:
 	if not _shown or not (back or event.is_action_pressed("ui_cancel")):
 		return
 	get_viewport().set_input_as_handled()
-	if _talk != null:
-		_talk.skip()
-	else:
-		_finish()
 
 
 func _finish() -> void:
 	if not _shown:
 		return
 	_shown = false
+	if _score != &"" and Audio.music.current() == &"":
+		Audio.play_music(_score, 1.5)
 	_player.controls_enabled = false
 	_hud.hide()
 	await _fade.fade_out(0.35)
@@ -257,10 +315,11 @@ func _finish() -> void:
 		_actors[i].global_transform = _places[i]
 		_actors[i].reset_physics_interpolation()
 		var model: CharacterModel = _models[i]
-		if i == 1:
+		if _song != null or i == 1:
 			var face: ShapeFace = model.get_node_or_null("Face") as ShapeFace
 			if face != null:
 				face.express(&"")
+				face.closed_amount = 0.0
 		if _actors[i] is Crewmate:
 			(_actors[i].get_node("Walker") as GroundWalker).set_physics_process(true)
 		if model.skeleton != null and model.skeleton.has_node("ArmReach"):
@@ -276,6 +335,8 @@ func _finish() -> void:
 		model.watch = null
 		model.turn_head(0.0)
 	for prop: Node3D in _lantern:
+		if _flames.has(prop):
+			prop.transform = _flames[prop]
 		prop.position = _lantern[prop]
 		prop.reset_physics_interpolation()
 	_light.base_energy = _energy

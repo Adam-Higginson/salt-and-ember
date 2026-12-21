@@ -100,6 +100,8 @@ func _started(tree_id: StringName) -> void:
 
 
 func _ended(tree_id: StringName) -> void:
+	if tree_id == &"family_table":
+		return
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
 			and not Game.dialogue.is_set(&"home_asked") and not Game.quests.is_started(&"home_sail"):
 		_inside = true

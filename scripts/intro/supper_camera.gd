@@ -89,6 +89,29 @@ func story_frame(section: StringName, seconds: float, book: Vector3) -> void:
 			aim = Vector3(0.45, 0.958, -0.48)
 			subject = aim
 			fov = 34.0
+		&"song":
+			position = Vector3(0.19, 1.042, 0.195).lerp(Vector3(0.235, 1.055, 0.13), t)
+			aim = Vector3(0.43, 0.995, -0.51)
+			subject = aim
+			depth = 0.075
+			fov = 32.0
+		&"echo":
+			position = Vector3(0.26, 1.1, 0.21).lerp(Vector3(0.20, 1.07, 0.14), t)
+			aim = Vector3(-0.07, 0.966, -0.42)
+			subject = aim
+			depth = 0.075
+			fov = 33.0
+		&"together":
+			position = Vector3(0.45, 1.06, 1.24 - 0.066 * seconds)
+			aim = Vector3(0.45, 1.027, -0.48)
+			subject = aim
+			fov = 29.0
+		&"draught":
+			position = Vector3(0.49, 1.76, 0.45).lerp(Vector3(0.44, 1.73, 0.39), t)
+			subject = Vector3(0.25, 1.423, -0.29)
+			aim = subject + Vector3(0.22, -0.085, 0.0)
+			depth = 0.055
+			fov = 36.0
 		_:
 			frame(RETURN, Vector3.ZERO, Vector3.ZERO)
 			return

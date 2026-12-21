@@ -56,6 +56,8 @@ var weights: Dictionary[StringName, float] = {}
 var mouth_material: ShaderMaterial
 ## How shut the eyes are now by blinking, 0 to 1.
 var lid: float = 0.0
+## A sustained eye closure for a directed performance. Natural blinks continue underneath.
+var closed_amount: float = 0.0
 ## A mood asked for by hand ([method express]): it wins over what the
 ## character is doing until it is cleared with an empty name.
 var asked: StringName = &""
@@ -302,7 +304,7 @@ func blink_weight() -> float:
 	var own: float = 0.0
 	for mood: StringName in EYES_OWN:
 		own = maxf(own, weights[mood])
-	return lid * (1.0 - own)
+	return maxf(closed_amount, lid * (1.0 - own))
 
 
 ## Open on vowels, then relax through the consonants and pauses between words.

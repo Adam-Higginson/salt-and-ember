@@ -7,6 +7,7 @@ const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
+const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const UNREAD: Dictionary[StringName, StringName] = {
@@ -14,6 +15,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	PASSAGE: &"home_unread_passage",
 	HOUSE: &"home_unread_cleaning",
 	FAMILY: &"home_unread_family",
+	SONG: &"home_unread_song",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 }
@@ -21,6 +23,7 @@ const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
+const TUNE: Texture2D = preload("res://assets/journal/grans_song.png")
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
 const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
@@ -47,6 +50,11 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, PASSAGE)
 			if state.is_set(&"has_cleaning_bag"):
 				record(state, HOUSE)
+			if state.is_set(&"home_grans_song"):
+				record(state, SONG)
+		&"home_grans_song":
+			if state.is_set(&"home_journal"):
+				record(state, SONG)
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
@@ -84,6 +92,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
+	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
+		record(state, SONG, false)
 	if state.is_set(&"home_briar_cleared"):
 		record(state, BRIAR, false)
 	if book.is_started(&"home_sail"):
@@ -122,6 +132,10 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"We earned 15 gold. Nell added another coin for the journey.")
 			FAMILY:
 				_supper(pages, state, book)
+			SONG:
+				_pair(pages, entry, TUNE, "Gran's song",
+						"Nell followed a little gold light through the fog. The harbour lamp was empty.",
+						"A, C, B. Left, up, right. Clem came in on the last note.")
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
 				var trip: bool = state.is_set(&"home_wood_trip")
