@@ -125,6 +125,11 @@ func _opening(at: Vector3, extent: Vector2) -> AABB:
 func _window(mark: Marker3D, inside: PortalWindow, at: Vector3,
 		factor: float = LOFT_SCALE) -> void:
 	mark.global_position = _house.to_global(at)
+	# Build both directions together. Export drops overrides on the windows
+	# nested inside the upstairs scene, leaving cameras at the world origin.
+	inside.outside = mark
+	inside.house_walls = [_house]
+	inside.blocker = _room.get_node(^"Room/CeilingShape") as CollisionShape3D
 	inside.layers = 1 << (PortalWindow.HOUSE_LAYER - 1)
 	var target: Node3D = Node3D.new()
 	inside.add_child(target)

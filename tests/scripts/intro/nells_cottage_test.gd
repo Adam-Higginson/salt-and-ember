@@ -59,6 +59,21 @@ func test_the_window_maps_the_same_sight_line_both_ways() -> void:
 	assert_bool(returned.basis.is_equal_approx(eye.basis)).is_true()
 
 
+func test_each_inside_window_is_paired_with_its_own_outside_view() -> void:
+	var room: Node = _world.get_node(^"NellsCottage")
+	var views: Node = _world.get_node(^"NellsCottageViews")
+	var marks: Array[Node] = views.find_children("*", "Marker3D", false)
+	assert_array(marks).is_not_empty()
+	for mark: Node in marks:
+		var pane: PortalWindow = room.find_child(mark.name) as PortalWindow
+		assert_object(pane).is_not_null()
+		if not pane:
+			continue
+		assert_object(pane.outside).is_same(mark)
+		assert_object(pane.blocker).is_same(room.get_node(^"Room/CeilingShape"))
+		assert_array(pane.house_walls).contains([_world.get_node(^"Island/Cottage3")])
+
+
 func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
 	var storeys: StoreyLights = _world.get_node(^"NellsCottage/StoreyLights") as StoreyLights
 	assert_object(storeys).is_not_null()

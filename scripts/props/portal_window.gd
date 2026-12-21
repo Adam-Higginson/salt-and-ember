@@ -49,7 +49,8 @@ func _ready() -> void:
 		return
 	_viewport = SubViewport.new()
 	_viewport.name = "View"
-	_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	# Never draw from the default camera before the two sides are paired.
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_viewport)
 	_camera = Camera3D.new()
 	# Follow the already moving eye without a second interpolation pass.
@@ -67,15 +68,20 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _viewport == null or outside == null:
+	if _viewport == null:
 		return
 	var eye: Camera3D = get_viewport().get_camera_3d()
-	var looking: bool = eye != null and is_visible_in_tree() and _on_screen.is_on_screen() \
+	var looking: bool = is_instance_valid(outside) and eye != null \
+			and is_visible_in_tree() and _on_screen.is_on_screen() \
 			and (max_distance <= 0.0 or global_position.distance_to(eye.global_position) < max_distance) \
-			and to_local(eye.global_position).z > 0.0 and not is_obscured_from(eye.global_position)
+			and to_local(eye.global_position).z > 0.0 and overlaps_view(eye) \
+			and not is_obscured_from(eye.global_position)
 	_viewport.render_target_update_mode = (
 		SubViewport.UPDATE_ALWAYS if looking else SubViewport.UPDATE_DISABLED)
 	if not looking:
+		# A hidden room can otherwise keep a full screen per window after leaving.
+		if not is_visible_in_tree() and _viewport.size != Vector2i(2, 2):
+			_viewport.size = Vector2i(2, 2)
 		return
 	# Late, not in _ready: a house drawn from a model file builds its meshes as it loads.
 	if not _walls_hidden:
@@ -114,6 +120,18 @@ func pane_near(eye: Camera3D) -> float:
 	var pane: Transform3D = eye.global_transform.affine_inverse() * global_transform
 	var half_depth: float = (absf(pane.basis.x.z) * size.x + absf(pane.basis.y.z) * size.y) * 0.5
 	return maxf(eye.near, -pane.origin.z - half_depth - 0.02)
+
+
+## The notifier can still see the pane from another camera or the previous frame.
+## Reject only if the entire pane lies beyond one plane of the current view.
+func overlaps_view(eye: Camera3D) -> bool:
+	var half_x: Vector3 = global_basis.x * size.x * 0.5
+	var half_y: Vector3 = global_basis.y * size.y * 0.5
+	for plane: Plane in eye.get_frustum():
+		var reach: float = absf(plane.normal.dot(half_x)) + absf(plane.normal.dot(half_y))
+		if plane.distance_to(global_position) > reach:
+			return false
+	return true
 
 
 # Round up in blocks so a step forward doesn't allocate a new render target every frame.
