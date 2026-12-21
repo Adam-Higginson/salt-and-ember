@@ -123,7 +123,13 @@ func _ended(tree_id: StringName) -> void:
 		_twin.talk = &"nells_journal" if fetching else &"clem_kitchen"
 		if _task == Task.WAITING and Game.dialogue.is_set(&"home_journal_asked"):
 			_begin_supper()
-		_cooking(true)
+		var teaching: bool = Game.dialogue.is_set(&"home_family_supper") \
+				and Game.dialogue.is_set(&"home_supper_thyme") \
+				and Game.dialogue.is_set(&"shop.fishmonger.herring")
+		_cooking(not teaching)
+		if teaching:
+			_nell_walk.walk_to_point(_kitchen.to_global(Vector3(1.0, 0, 2.04)),
+					_kitchen.global_basis * Vector3(0.6, 0, -0.8))
 		if _twin.head.said.is_connected(_answer):
 			for listener: CharacterModel in [_player, _cook]:
 				if listener != null:
@@ -229,6 +235,13 @@ func _help(delta: float) -> void:
 				_helper.reach_for = null
 
 
+func spoon_grip() -> SpoonGrip:
+	if not is_instance_valid(_fingers):
+		_fingers = SpoonGrip.new()
+		_cook.skeleton.add_child(_fingers)
+	return _fingers
+
+
 func _process(delta: float) -> void:
 	if _task != Task.WAITING:
 		_help(delta)
@@ -262,10 +275,7 @@ func _process(delta: float) -> void:
 	_target.global_position = bottom + Vector3.UP * (0.28 + 0.024 * sin(_phase))
 	if not is_instance_valid(_cook.left_hand) or _cook.skeleton == null:
 		return
-	if not is_instance_valid(_fingers):
-		_fingers = SpoonGrip.new()
-		_cook.skeleton.add_child(_fingers)
-	_fingers.amount = _cook.reach
+	spoon_grip().amount = _cook.reach
 	_fingers.tip = bottom
 	var palm: Vector3 = _fingers.contact
 	if palm.is_zero_approx():

@@ -6,7 +6,7 @@
 -> fetch
 nell: I thought I heard the two of you coming up the path. I've had the bones on since breakfast, and I think we've finally got a decent stock.
 twin: We could make our fish stew tonight. Is there still some thyme in the garden?
-nell: Plenty, if you leave a little for it to grow back. I'll see what the boats have brought in when I go down to the jetty.
+nell: Plenty, if you leave a little for it to grow back. I heard Tom had a fine catch in this morning.
 twin: I was hoping we'd have time to draw those ships before they turn into the wind. From our lookout you can see every stitch of the sails.
 nell: You will, love. Clem, would you bring the bread over from the pantry and help me get the table ready while I see to these leeks?
 set home_journal_asked
@@ -61,10 +61,47 @@ nell: I'll keep Clem busy here, love. I think she said she'd put your journal in
 twin: There it is. Look, I've worked out what we ought to put by each week. If we can earn a little more over the summer, we could go together next spring.
 nell: You used to sit on those stairs with your heads together, deciding which end of the world to visit first.
 twin: We still haven't settled that. I'd like to take the first ship that'll have us and find out where she's bound once we're aboard.
-nell: Well, you might begin by finding out where these ones have come from. I'll be down at the jetty if you can make out a flag.
-twin: You keep the book. I'll go on ahead to the spyglass, up on the ridge beyond the high cottage. We'll draw them from there.
+nell: I remember the first time your gran let me choose the fish for supper. I stood so long at the counter she had time to walk all the way home for her purse.
+twin: Shall we make her stew? There's still time to eat before we go up to the lookout.
+nell: The stock's nearly ready. Would you pick a sprig of thyme from Bea's garden for me, love?
+? shop.fishmonger.herring
+-> already
+
+nell: And choose a herring from Tom's counter on the promenade. He's keeping one for me. Tell him to put it on my account.
+-> arrange
+
+~ already
+nell: You've already got us a herring, I see. That'll do nicely.
+
+~ arrange
+twin: I'll clear the board and lay the table. Leave the book here with me for a minute. I want to finish drawing the harbour while I can still see it.
 set home_journal_shared
+set home_family_supper
 -> END
 
 ~ leaving
+? home_family_supper
+-> cooking
 nell: Take your time over the drawing. I'll be at the jetty when you want me, and we can see what the boats have brought in for supper.
+-> END
+
+~ cooking
+? home_supper_served
+-> satisfied
+? home_supper_thyme and shop.fishmonger.herring
+-> board
+? not home_supper_thyme
+nell: Take a little thyme from the garden. A sprig off the top will do nicely, and it'll grow back all the stronger for it.
+? not shop.fishmonger.herring
+nell: Tom's expecting you at his fish counter on the promenade. I've seen to the money.
+-> END
+
+~ board
+? not home_supper_cut
+nell: I've left my knife by the board for you. Take your time with the fish. I'll see to the fire.
+? else
+nell: Come over to the range, love. The stock's ready for you now.
+
+~ satisfied
+nell: Your gran always said it tasted better the next day. I don't think we ever left her enough to find out.
+-> END

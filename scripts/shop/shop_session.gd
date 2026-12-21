@@ -25,6 +25,7 @@ class Offer extends RefCounted:
 	var left: int = -1
 	## Whether the purse covers it and there's some left.
 	var affordable: bool = false
+	var prepaid: bool = false
 
 	## Whether none are left.
 	func sold_out() -> bool:
@@ -69,7 +70,8 @@ func offers() -> Array[Offer]:
 		offer.row = row
 		offer.item = _item_file(row.item)
 		offer.left = _left(row)
-		offer.affordable = offer.left != 0 and pockets.coins >= row.price
+		offer.prepaid = _prepaid(row)
+		offer.affordable = offer.left != 0 and (offer.prepaid or pockets.coins >= row.price)
 		found.append(offer)
 	return found
 
@@ -89,7 +91,7 @@ func buy(item_id: StringName) -> Result:
 		return Result.NOT_FOR_SALE
 	if _left(row) == 0:
 		return Result.SOLD_OUT
-	if not pockets.spend(row.price):
+	if not _prepaid(row) and not pockets.spend(row.price):
 		return Result.TOO_POOR
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
 	_hand_over(row.item)
@@ -114,6 +116,11 @@ func describe(result: Result, item_id: StringName) -> String:
 			return "No more %s today." % name
 		_:
 			return "That isn't for sale."
+
+
+func _prepaid(row: ShopStock) -> bool:
+	return not row.prepaid_when.is_empty() and sold(row.item) == 0 \
+			and DialogueCondition.holds(row.prepaid_when, dialogue)
 
 
 func _on_shelf(row: ShopStock) -> bool:

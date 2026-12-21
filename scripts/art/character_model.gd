@@ -499,6 +499,8 @@ func _process(delta: float) -> void:
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):
 		_arm.target = reach_for.global_position
+		if _arm.sleeve_clearance > 0.0:
+			_arm.elbow_pole = skeleton.global_basis * Vector3(1.0, -0.65, -0.15)
 	if _head != null and is_instance_valid(watch):
 		# A person's origin is at their feet, so watching one used to aim the
 		# head at the ground in front of them. look_point follows the watched
@@ -1527,6 +1529,8 @@ func _hook_whole() -> void:
 	_arm.shoulder_bone = StringName(_bone("clavicle_l"))
 	_arm.amount = reach
 	_arm.grip = hand_grip
+	_arm.sleeve_clearance = _whole_parts.sleeve_clearance
+	_arm.chest_bone = StringName(_bone("spine_03"))
 	_give_fingers(_arm, RELAXED_GRIP)
 	skeleton.add_child(_arm)
 	_lifts.clear()
@@ -1550,6 +1554,8 @@ func _hook_whole() -> void:
 	_chop_arm.side = "_r"
 	_chop_arm.shoulder_bone = StringName(_bone("clavicle_r"))
 	_chop_arm.shoulder_share = 0.15
+	_chop_arm.sleeve_clearance = _whole_parts.sleeve_clearance
+	_chop_arm.chest_bone = StringName(_bone("spine_03"))
 	_give_fingers(_chop_arm, RELAXED_GRIP)
 	skeleton.add_child(_chop_arm)
 	_head = HeadLook.new()
@@ -1967,6 +1973,15 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	# The poses it has no clip for.
 	var forward: Vector3 = Vector3.RIGHT
 	var across: Vector3 = Vector3.BACK
+	if not library.has_animation(&"Sitting_Idle"):
+		# A stool pose for villagers whose pack only contains standing clips.
+		library.add_animation(&"Sitting_Idle", _pose_clip({
+			"thigh_l": [[forward, -94.0]], "thigh_r": [[forward, -94.0]],
+			"calf_l": [[forward, 91.0]], "calf_r": [[forward, 91.0]],
+			"upperarm_l": [[across, -58.0], [forward, -12.0]],
+			"upperarm_r": [[across, 58.0], [forward, -12.0]],
+			"lowerarm_r": [[forward, -65.0]],
+		}, 4.0, Vector3(0.0, 0.58, 0.0)))
 	var limp: Animation = _pose_clip({
 		"spine_01": [[forward, 10.0]], "spine_02": [[forward, 10.0]], "spine_03": [[forward, 8.0]],
 		"neck_01": [[forward, 18.0]], "Head": [[forward, 22.0]],

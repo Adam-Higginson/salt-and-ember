@@ -56,7 +56,14 @@ flag home_clean_front_left Washed the front left window upstairs.
 flag home_clean_front_right Washed the front right window upstairs.
 flag home_clean_rear_left Washed the rear left window upstairs.
 flag home_clean_rear_right Washed the rear right window upstairs.
-flag home_journal_shared You and Clem have made plans to draw the ships.
+flag home_family_supper Nell asked us to finish the family stew.
+flag home_supper_thyme Picked thyme for Nell.
+flag home_supper_cut Filleted the herring.
+flag home_supper_fish_in The fish is in the stock.
+flag home_supper_thyme_in Added thyme to the stock.
+flag home_supper_ready The stew has simmered.
+flag home_supper_served The three of us sat down to supper.
+flag home_journal_shared You and Clem shared the voyage journal.
 flag home_journal The twins' voyage journal is in your keeping.
 flag home_journal_asked Nell and Clem asked for the twins' book.
 flag home_cottage_visit You have stepped inside Nell's cottage.

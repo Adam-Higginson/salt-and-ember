@@ -1,4 +1,6 @@
 ~ start
+? home_family_supper
+-> family
 ? find_hideout_spyglass and not home_notice
 -> tell_nell
 ? not home_notice
@@ -78,4 +80,8 @@ narrator: You still need Nell's permission to take the boat out.
 
 ~ nets
 narrator: Kit is calling from the nets.
+-> END
+
+~ family
+narrator: The boat can wait until morning. You're spending the evening with Nell and Clem.
 -> END
