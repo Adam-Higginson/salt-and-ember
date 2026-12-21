@@ -7,6 +7,14 @@ var _stage: String = "boot"
 func _ready() -> void:
 	var tree: SceneTree = get_tree()
 	tree.create_timer(120.0).timeout.connect(_timeout)
+	# Check the actual pack before the public fallback can hide a missing mix.
+	for id: String in FoleyPreview.MIXES:
+		var mix: AudioStream = FoleyPreview.recording(id)
+		if mix == null or mix.get_length() <= 0.0:
+			push_error("Missing or empty playtest sound: " + id)
+			tree.quit(1)
+			return
+	print("Loaded %d playtest sounds" % FoleyPreview.MIXES.size())
 	var main: String = ProjectSettings.get_setting("application/run/main_scene")
 	if tree.change_scene_to_file(main) != OK:
 		tree.quit(1)
