@@ -1,7 +1,7 @@
 extends GameTestSuite
 ## Tests for how a cut at the chopping board feels (#152): the knife shows
-## in the hand, you step up to the board, and how well the cut was timed is
-## said over the board as the knife lands. (How it looks isn't tested.)
+## in the hand, you step up to the board, and only perfect cuts earn a
+## handwritten label as the knife lands. (How it looks isn't tested.)
 
 const COUNTER_SCENE: String = "res://scenes/prototype/props/counter.tscn"
 const BOARD: Item = preload("res://data/items/chopping_board.tres")
@@ -19,7 +19,8 @@ func test_a_perfect_cut_says_so_as_the_knife_lands() -> void:
 	counter.cut_with(player, KNIFE)
 	await physics_ticks(runner, 30)
 
-	assert_array(_words_said(counter)).contains(["Perfect!"])
+	assert_int(counter.last_grade).is_equal(ChopMeter.Grade.PERFECT)
+	assert_int(_words_said(counter).size()).is_equal(1)
 
 
 func test_cancelling_before_contact_leaves_no_late_hit() -> void:
@@ -37,7 +38,7 @@ func test_cancelling_before_contact_leaves_no_late_hit() -> void:
 	assert_object(counter.cut_progress()).is_equal(Vector2i(1, 2))
 
 
-func test_a_ragged_cut_says_so() -> void:
+func test_a_ragged_cut_keeps_its_grade_without_a_label() -> void:
 	var setup: Array = await _board_with_tomato()
 	var counter: Counter3D = setup[0]
 	var player: Player3D = setup[1]
@@ -47,7 +48,35 @@ func test_a_ragged_cut_says_so() -> void:
 	counter.cut_with(player, KNIFE)
 	await physics_ticks(runner, 30)
 
-	assert_array(_words_said(counter)).contains(["Ragged"])
+	assert_int(counter.last_grade).is_equal(ChopMeter.Grade.RAGGED)
+	assert_array(_words_said(counter)).is_empty()
+
+
+func test_a_good_cut_keeps_its_grade_without_a_label() -> void:
+	var setup: Array = await _board_with_tomato()
+	var counter: Counter3D = setup[0]
+	var player: Player3D = setup[1]
+	var runner: GdUnitSceneRunner = setup[2]
+	counter.meter.position = counter.meter.centre \
+			+ (counter.meter.good_width + counter.meter.perfect_width) * 0.25
+	counter.cut_with(player, KNIFE)
+	await physics_ticks(runner, 30)
+
+	assert_int(counter.last_grade).is_equal(ChopMeter.Grade.GOOD)
+	assert_array(_words_said(counter)).is_empty()
+
+
+func test_leaving_the_board_restores_the_ordinary_knife_grip() -> void:
+	var setup: Array = await _board_with_tomato()
+	var counter: Counter3D = setup[0]
+	var player: Player3D = setup[1]
+	var runner: GdUnitSceneRunner = setup[2]
+	var knife: Node3D = duellist_of(player).knife
+	var original: Transform3D = knife.transform
+	counter.cut_with(player, KNIFE)
+	await physics_ticks(runner, 5)
+	counter.stop_chopping()
+	assert_bool(knife.transform.is_equal_approx(original)).is_true()
 
 
 func test_the_knife_shows_in_the_hand_for_a_cut() -> void:

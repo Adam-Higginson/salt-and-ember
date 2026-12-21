@@ -42,7 +42,7 @@ const FINISH_SECONDS: float = 0.5
 @export var lean_in: bool = true
 ## How far the character is drawn forward over the board while chopping, in
 ## metres: the counter keeps the body this far short of reaching it.
-@export var chop_lean_in: float = 0.28
+@export var chop_lean_in: float = 0.226
 
 ## What's on the counter. Created when the counter is ready, never replaced.
 var slot: CounterSlot:

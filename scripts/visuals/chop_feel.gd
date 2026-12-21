@@ -6,10 +6,9 @@ extends Node3D
 ##
 ## - [b]Perfect[/b]: a short freeze (hitstop), a bright slice and knock with a
 ##   glassy chime, a spray of juice and a burst of gold glints, and
-##   "Perfect!" pops up in gold.
-## - [b]Good[/b]: a shorter freeze, the slice and knock, the juice, "Good".
-## - [b]Ragged[/b]: no freeze, a dull low knock and no slice, a little juice,
-##   "Ragged" in grey.
+##   a handwritten "Perfect" rises above the board.
+## - [b]Good[/b]: a shorter freeze, the slice and knock, the juice.
+## - [b]Ragged[/b]: no freeze, a dull low knock and no slice, a little juice.
 ##
 ## A child of a [Counter3D], placed on its top; it listens for the counter's
 ## [signal Counter3D.chopped]. The knife and the freeze belong to whoever cut
@@ -18,9 +17,8 @@ extends Node3D
 const Bell = preload("res://scripts/combat/lantern_bell.gd")
 const PITCHES: Array[float] = [1.0, 1.12246, 1.49831] # D, E, A as in the duel.
 
-const PERFECT_COLOUR: Color = Color(1.0, 0.8, 0.3)
-const GOOD_COLOUR: Color = Color(0.98, 0.95, 0.88)
-const RAGGED_COLOUR: Color = Color(0.62, 0.6, 0.58)
+const PERFECT_COLOUR: Color = Color("ffda70")
+const HANDWRITING: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
 
 ## The knife going through, the knock of it on the board, and the chime of a
 ## perfect cut.
@@ -125,11 +123,16 @@ func _land(player: Player3D, grade: int) -> void:
 		_play(_chime, 1.3)
 		_glints.restart()
 	_spray(ragged)
-	var words: String = "Perfect!" if perfect else ("Ragged" if ragged else "Good")
-	var colour: Color = PERFECT_COLOUR if perfect else (RAGGED_COLOUR if ragged else GOOD_COLOUR)
-	# In the world the counter's in, so it rises from where the cut was.
-	var world: Node = _counter.get_parent() if _counter != null else self
-	DamageNumber.spawn_words(world, to_global(Vector3(-0.20, 0.32, 0.0)), words, colour, perfect)
+	if perfect:
+		var world: Node = _counter.get_parent() if _counter != null else self
+		var at: Vector3 = to_global(Vector3(-0.20, 0.32, 0.0))
+		var label: DamageNumber = DamageNumber.spawn_words(world, at, "Perfect", PERFECT_COLOUR)
+		label.font = HANDWRITING
+		label.font_size = 37
+		label.outline_size = 7
+		label.outline_modulate = Color(0.18, 0.085, 0.035)
+		label.rise = 0.10
+		label.steady()
 
 
 # Juice in the colour of what's on the board.

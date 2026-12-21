@@ -361,7 +361,13 @@ var chopping: bool = false:
 			_chop_lean = 0.0
 			_chop_arm.amount = 0.0
 			_chop_arm.elbow_pole = Vector3.ZERO
+			_chop_arm.orient_wrist = false
 			_arm.amount = reach
+			_arm.elbow_pole = Vector3.ZERO
+			_arm.palm_down = false
+			_arm.grip = hand_grip
+			if is_instance_valid(_duellist):
+				_duellist.board_grip(0.0)
 ## The character, or null while the greybox shows.
 var character: Node3D = null
 ## The character's skeleton, or null.
@@ -1069,14 +1075,25 @@ func pose_chop(board: Node3D, through: float, delta: float) -> void:
 	var lift: float = smoothstep(0.0, 0.21, through)
 	var strike: float = clampf((through - 0.21) / (CHOP_CONTACT - 0.21), 0.0, 1.0)
 	var return_up: float = smoothstep(0.50, 0.93, through)
-	var height: float = 0.10 + 0.12 * lift - 0.22 * strike * strike + 0.10 * return_up
+	var arc: float = 0.46 + 0.54 * lift - strike * strike + 0.46 * return_up
 	var weight: float = minf(1.0, _chop_arm.amount + delta * 6.0)
-	_chop_lean = 0.04 * (strike - return_up) * weight
+	_chop_lean = (0.055 - 0.035 * arc) * weight
+	var frame: Basis = board.global_basis.orthonormalized()
+	# Keep the blade running away from the player, on the right of the
+	# curled guide hand. Rock the heel higher than the tip on the lift.
 	_chop_arm.amount = weight
-	_chop_arm.elbow_pole = board.global_basis * Vector3(0.4, -0.6, 1.0)
-	_chop_arm.target = board.to_global(Vector3(0.13, 0.055 + height, 0.10 + height * 0.2))
-	_arm.amount = weight * 0.9
-	_arm.target = board.to_global(Vector3(-0.09, 0.03, -0.09))
+	_chop_arm.elbow_pole = frame * Vector3(0.6, -0.65, 0.3)
+	_chop_arm.target = board.to_global(Vector3(0.035, 0.065 + 0.194 * arc, 0.13 + 0.02 * arc))
+	_chop_arm.orient_wrist = true
+	var fix: Basis = _hand_fixes.get(right_hand, Basis.IDENTITY)
+	_chop_arm.wrist_basis = frame * Basis(Vector3.RIGHT, -0.40 * PI - 0.10 * arc) * fix.inverse()
+	if _duellist != null:
+		_duellist.board_grip((-0.60 * PI - 0.17 * arc) * weight)
+	_arm.amount = weight
+	_arm.elbow_pole = frame * Vector3(-0.55, -0.6, 1.0)
+	_arm.palm_down = true
+	_arm.grip = 0.62 * weight
+	_arm.target = board.to_global(Vector3(-0.075, 0.08, 0.015))
 
 
 ## Where the treasure sits while it's held up: between the two hands as

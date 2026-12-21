@@ -22,7 +22,7 @@ const CRITICAL_COLOUR: Color = Color(1.0, 0.78, 0.25)
 
 ## The damage it shows.
 var amount: int = 0
-## Words to show instead of a number ("Perfect!" over the chopping board),
+## Words to show instead of a number ("Perfect" over the chopping board),
 ## or "" for the [member amount].
 var words: String = ""
 ## The words' colour, when there are words.
@@ -124,6 +124,11 @@ func _ready() -> void:
 		_add_glyph()
 	_start = position
 	_drift = Vector3(_rng.randf_range(-0.25, 0.25), 0.0, _rng.randf_range(-0.1, 0.1))
+
+
+## Rise directly above the point of contact without drifting sideways.
+func steady() -> void:
+	_drift = Vector3.ZERO
 
 
 func _process(delta: float) -> void:

@@ -79,6 +79,10 @@ var sleeve_clearance: float = 0.0
 var chest_bone: StringName
 ## Where it's reaching, in the world.
 var target: Vector3 = Vector3.ZERO
+## Optional world orientation for a wrist holding a tool. When set, target
+## denotes the wrist itself, since the palm no longer follows the forearm.
+var wrist_basis: Basis = Basis.IDENTITY
+var orient_wrist: bool = false
 var _fingers: Dictionary[int, Quaternion] = {}
 
 
@@ -107,6 +111,13 @@ func _process_modification() -> void:
 				skeleton.set_bone_pose_scale(hand_index, Vector3.ONE.lerp(fist, amount))
 	if sleeve_clearance > 0.0:
 		_clear_sleeve(skeleton)
+	if orient_wrist and amount > 0.0:
+		var wrist: int = skeleton.find_bone(hand_bone)
+		if wrist >= 0:
+			var pose: Transform3D = skeleton.get_bone_global_pose(wrist)
+			var local: Basis = skeleton.global_basis.orthonormalized().inverse() * wrist_basis
+			pose.basis = pose.basis.orthonormalized().slerp(local, amount)
+			skeleton.set_bone_global_pose(wrist, pose)
 	if grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
@@ -236,7 +247,9 @@ func elbow_for(skeleton: Skeleton3D, aim_at: Vector3, pole: Vector3) -> Vector3:
 		return aim_at
 	var shoulder: Vector3 = skeleton.get_bone_global_pose(upper).origin
 	var upper_length: float = skeleton.get_bone_rest(lower).origin.length()
-	var fore_length: float = skeleton.get_bone_rest(hand).origin.length() * (1.0 + palm_share)
+	var fore_length: float = skeleton.get_bone_rest(hand).origin.length()
+	if not orient_wrist:
+		fore_length *= 1.0 + palm_share
 	var towards: Vector3 = aim_at - shoulder
 	var reach_length: float = clampf(towards.length(), absf(upper_length - fore_length) + 0.001,
 			upper_length + fore_length - 0.0001)
