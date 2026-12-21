@@ -1,0 +1,22 @@
+# Nell, over the pot, as you serve Gran's stew. Which version she says depends
+# on home_stew_stars (how well the cut went, and whether the stew was caught
+# at its golden moment). Every version is kind. Placeholder writing: rewrite freely.
+
+~ start
+? home_stew_stars == 3
+-> best
+? home_stew_stars == 2
+-> good
+-> plain
+
+~ best
+nell: Oh, that's it exactly. Your gran would've taken the ladle off you.
+-> END
+
+~ good
+nell: That'll warm us through nicely.
+-> END
+
+~ plain
+nell: Never mind the look of it, love. It's ours.
+-> END

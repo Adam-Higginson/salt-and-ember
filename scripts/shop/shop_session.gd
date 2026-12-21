@@ -94,7 +94,7 @@ func buy(item_id: StringName) -> Result:
 	if not _prepaid(row) and not pockets.spend(row.price):
 		return Result.TOO_POOR
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
-	_hand_over(row.item)
+	_hand_over(row.item, row.quality)
 	_run(row)
 	changed.emit()
 	return Result.BOUGHT
@@ -142,11 +142,11 @@ func _item_file(item_id: StringName) -> Item:
 
 
 # Onto the toolbar, or at the player's feet when their hands are full.
-func _hand_over(item_id: StringName) -> void:
+func _hand_over(item_id: StringName, quality: int = ItemInstance.MIN_QUALITY) -> void:
 	var found: Item = _item_file(item_id)
 	if player == null or found == null:
 		return
-	var thing: ItemInstance = ItemInstance.new(found)
+	var thing: ItemInstance = ItemInstance.new(found, quality)
 	if not player.toolbar.add(thing):
 		Pickup3D.spawn(player.get_parent(), player.global_position + player.facing * 0.6, thing)
 

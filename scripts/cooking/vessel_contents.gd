@@ -285,7 +285,9 @@ func _finish(active: ActiveReaction) -> void:
 	_active.erase(active)
 	var qualities: Array[int] = []
 	for instance: ItemInstance in active.consumed + active.required:
-		qualities.append(instance.quality)
+		if active.reaction.quality_from.is_empty() \
+				or active.reaction.quality_from.has(instance.item):
+			qualities.append(instance.quality)
 	var golden: bool = active.reaction.golden_moment
 	# Food with a golden moment starts out merely done, and gets its best if
 	# it's caught (see _catch).

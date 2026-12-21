@@ -20,3 +20,4 @@ amount = 5.0
 result = ExtResource("6_res")
 quality = 3
 golden_moment = true
+quality_from = Array[ExtResource("1_item")]([ExtResource("8_c")])
