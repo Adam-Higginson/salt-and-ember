@@ -302,6 +302,14 @@ func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	assert_bool(badge.visible).is_false()
 
 
+func test_a_save_made_on_three_sails_keeps_its_journal() -> void:
+	Game.dialogue.restore({&"home_first_watch": 1, &"quest.home_errand.started": 1})
+	assert_bool(Watch._has_journal()).is_false()
+	Game.dialogue.restore({&"home_first_watch": 1, &"quest.home_errand.started": 1,
+			&"quest.home_sail.started": 1})
+	assert_bool(Watch._has_journal()).is_true()
+
+
 func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
 	var original: PlayerLook.Body = Game.look
 	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:

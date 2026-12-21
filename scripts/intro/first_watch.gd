@@ -330,8 +330,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # Earlier saves that already reached the ridge or supper keep their journal.
-func _has_journal() -> bool:
+# Three sails is cut (#761), but a save made on it keeps its started flag, and
+# its journal with it.
+static func _has_journal() -> bool:
 	return Game.quests.is_started(&"home_errand") and (Game.dialogue.is_set(&"home_journal") \
+			or Game.quests.is_started(&"home_sail") \
 			or Game.dialogue.is_set(&"home_asked") \
 			or not Game.dialogue.is_set(&"home_first_watch"))
 
