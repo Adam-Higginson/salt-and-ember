@@ -5,7 +5,8 @@ extends SpringBoneSimulator3D
 ## lags behind as the character moves and turns, then springs back, and
 ## blows in the shared wind ([member WindModel.shared]), each lock in gusts of
 ## its own, out of step with its neighbours, so the hair flickers strand by
-## strand rather than leaning as one.
+## strand rather than leaning as one. Under a roof ([ShelterZone]) the wind
+## eases away.
 ##
 ## It's a Godot spring bone simulator: a bone modifier, so it runs after the
 ## animation and after the modifiers added before it ([HeadLook] turning the
@@ -23,10 +24,16 @@ const GUST_STEP: float = 2.39996
 ## the share the hair feels: a gale still tosses it, but doesn't whip it
 ## across the face.
 const GALE_SHARE: float = 0.4
+## How long the wind takes to ease away on going in under a roof, or back on
+## coming out, in seconds.
+const SHELTER_SECONDS: float = 1.0
+## How high above the character's feet its hair is, in metres, for asking
+## whether it's under a roof (when there's no skull to ask by).
+const HAIR_HEIGHT: float = 1.25
 
 ## How hard the wind pushes the hair, as metres a second for each unit of the
 ## wind's strength.
-@export var wind: float = 0.3
+@export var wind: float = 0.45
 ## How much each lock's push wavers between its gusts, as a share of it, so
 ## the hair stirs even in a steady wind. At 1 a lock's push dips to nothing
 ## and rises to double.
@@ -42,6 +49,8 @@ var _frame: Node3D = null
 var _last_at: Vector3 = Vector3.ZERO
 var _placed: bool = false
 var _time: float = 0.0
+# How much of the wind reaches the hair: 1 out in it, 0 under a roof.
+var _open: float = 1.0
 # Each setting's own droop (its chain's gravity), which the wind is added to.
 var _droop: PackedFloat32Array = PackedFloat32Array()
 
@@ -91,6 +100,14 @@ func configure(chains: Array[HairChain], bones: Array[PackedInt32Array], head_bo
 func settle() -> void:
 	reset()
 	_placed = false
+	_open = 0.0 if sheltered() else 1.0
+
+
+## Whether this character's hair is under a roof ([ShelterZone]) now.
+func sheltered() -> bool:
+	if not is_inside_tree():
+		return false
+	return ShelterZone.any_covers(get_tree(), _hair_point())
 
 
 func _process(delta: float) -> void:
@@ -104,6 +121,9 @@ func _process(delta: float) -> void:
 	if not _placed or at.distance_to(_last_at) > JUMP_METRES:
 		if _placed:
 			reset()
+		# Put somewhere new, the hair is at once as in or out of the wind as
+		# it now stands.
+		_open = 0.0 if sheltered() else 1.0
 		if _frame != null:
 			_frame.global_position = at
 	elif _frame != null:
@@ -116,8 +136,9 @@ func _process(delta: float) -> void:
 	# The editor has no weather (the wind script doesn't run there).
 	var weather: WindModel = WindModel.shared
 	var blow: Vector3 = Vector3.ZERO
+	_open = move_toward(_open, 0.0 if sheltered() else 1.0, delta / SHELTER_SECONDS)
 	if weather != null:
-		blow = weather.direction3() * felt(weather.push()) * wind
+		blow = weather.direction3() * felt(weather.push()) * wind * _open
 	for s: int in mini(setting_count, _droop.size()):
 		var push: Vector3 = Vector3.DOWN * _droop[s] + blow * gust(_time, s, flutter)
 		if push.is_zero_approx():
@@ -125,6 +146,19 @@ func _process(delta: float) -> void:
 			continue
 		set_gravity_direction(s, push.normalized())
 		set_gravity(s, push.length())
+
+
+# Where to ask whether the hair is under a roof: the skull, or a head's
+# height above the feet.
+func _hair_point() -> Vector3:
+	var skeleton: Skeleton3D = get_skeleton()
+	if skeleton == null:
+		return global_position
+	var skull: SpringBoneCollisionSphere3D = get_node_or_null(^"Skull") as SpringBoneCollisionSphere3D
+	if skull != null and skull.bone >= 0 and skull.bone < skeleton.get_bone_count():
+		return skeleton.global_transform * skeleton.get_bone_global_pose(skull.bone) \
+				* skull.position_offset
+	return skeleton.global_position + Vector3.UP * HAIR_HEIGHT
 
 
 ## How much of the wind's push [param push] the hair feels (see

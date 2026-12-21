@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="veg"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/firewood.tscn" id="wood_pile"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/picture_frame.tscn" id="picture"]
+[ext_resource type="Script" uid="uid://by833y24qiy30" path="res://scripts/weather/shelter_zone.gd" id="shelter_710"]
 
 [sub_resource type="BoxShape3D" id="S_Floor"]
 size = Vector3(6, 0.2, 5)
@@ -58,6 +59,9 @@ size = Vector3(1.1, 2.0, 0.08)
 
 [sub_resource type="BoxMesh" id="M_Window"]
 size = Vector3(0.06, 1.2, 1.6)
+
+[sub_resource type="BoxShape3D" id="S_Shelter_710"]
+size = Vector3(6.6, 3.8, 5.6)
 
 [node name="HomeStew" type="Node3D"]
 editor_description = "Your twin's kitchen (#299): a small room built out of sight above the island, where the stew beat happens. StewBeat (in home_waters.tscn) fades you in at Entry, hands the fish and herbs over, and has you fillet on Board and put the herbs in Pot. Nothing here is the island's: the ship's galley props are reused as dressing."
@@ -185,5 +189,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 1.8, -0.5)
 light_color = Color(1, 0.55, 0.25, 1)
 light_energy = 1.2
 omni_range = 4.0
+
+[node name="Shelter" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+editor_description = "Under the kitchen's roof: the rain is muffled and nobody's hair is in the wind (#710). Covers the whole room."
+script = ExtResource("shelter_710")
+
+[node name="Room" type="CollisionShape3D" parent="Shelter"]
+shape = SubResource("S_Shelter_710")
 
 [editable path="Twin"]

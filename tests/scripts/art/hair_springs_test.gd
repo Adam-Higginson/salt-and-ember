@@ -2,7 +2,8 @@ extends GameTestSuite
 ## Tests for swinging the hair chains ([HairSprings], #710): one spring per
 ## lock that can bend, the skull to swing round, and the hair only feeling
 ## part of the character's travel, put back at rest after a jump instead of
-## whipped across it; and each lock blowing in the wind in gusts of its own.
+## whipped across it; and each lock blowing in the wind in gusts of its own,
+## and out of it under a roof.
 
 const HEAD: int = 0
 
@@ -116,6 +117,57 @@ func test_a_gale_tosses_the_hair_less_than_it_blows() -> void:
 	assert_float(HairSprings.felt(usual * 2.0)).is_between(usual, usual * 2.0)
 	assert_float(HairSprings.felt(usual * 3.0)).is_greater(HairSprings.felt(usual * 2.0))
 	assert_float(HairSprings.felt(usual * 3.0)).is_less(usual * 3.0)
+
+
+func test_under_a_roof_the_wind_eases_away_and_comes_back_outside() -> void:
+	WindModel.shared = WindModel.new()
+	var springs: HairSprings = _new_springs([PackedInt32Array([1, 2])])
+	var skeleton: Skeleton3D = springs.get_parent() as Skeleton3D
+	_new_roof(Vector3(0.5, 0.0, 0.0))
+	springs._process(1.0 / 60.0)
+	assert_float(springs.get_gravity(0)).is_greater(0.0)
+
+	# A step in under the roof: the wind goes, but not all at once.
+	skeleton.global_position = Vector3(0.5, 0.0, 0.0)
+	springs._process(1.0 / 60.0)
+	assert_float(springs.get_gravity(0)).is_greater(0.0)
+	for i: int in ceili(HairSprings.SHELTER_SECONDS * 60.0):
+		springs._process(1.0 / 60.0)
+	assert_float(springs.get_gravity(0)).is_equal_approx(0.0, 0.0001)
+
+	skeleton.global_position = Vector3(0.0, 0.0, 0.0)
+	for i: int in 10:
+		springs._process(1.0 / 60.0)
+	assert_float(springs.get_gravity(0)).is_greater(0.0)
+
+
+func test_put_straight_into_a_room_the_hair_is_out_of_the_wind_at_once() -> void:
+	WindModel.shared = WindModel.new()
+	var springs: HairSprings = _new_springs([PackedInt32Array([1, 2])])
+	var skeleton: Skeleton3D = springs.get_parent() as Skeleton3D
+	_new_roof(Vector3(0.0, 300.0, 0.0))
+	springs._process(1.0 / 60.0)
+
+	skeleton.global_position = Vector3(0.0, 300.0, 0.0)
+	springs._process(1.0 / 60.0)
+
+	assert_bool(springs.sheltered()).is_true()
+	assert_float(springs.get_gravity(0)).is_equal_approx(0.0, 0.0001)
+
+
+# A roof in the tree, freed after the test, a little over a metre across at
+# [param at], round where a skull at a skeleton standing there would be.
+func _new_roof(at: Vector3) -> ShelterZone:
+	var zone: ShelterZone = ShelterZone.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.6, 1.0, 0.6)
+	shape.shape = box
+	zone.add_child(shape)
+	auto_free(zone)
+	add_child(zone)
+	zone.global_position = at
+	return zone
 
 
 # A skeleton in the tree, freed after the test, with a head and seven hair bones under it, and
