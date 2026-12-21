@@ -169,6 +169,8 @@ func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> voi
 	await _finish(talk)
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
+	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
 	assert_float(twin.global_position.distance_to(_mark("bread_end").global_position)).is_less(NEAR)
 	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
 	assert_float(bread.global_position.distance_to(place.global_position)).is_less(0.01)
@@ -235,6 +237,19 @@ func _visit(early: bool) -> void:
 	else:
 		assert_bool(twin.start_talking(player)).is_true()
 	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
+	var first: StringName = &"home_clean_door" if early else &"home_clean_kitchen"
+	var second: StringName = &"home_clean_kitchen" if early else &"home_clean_door"
+	Game.dialogue.set_flag(first)
+	assert_bool(nell.start_talking(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
+	Game.dialogue.set_flag(second)
+	assert_bool(nell.start_talking(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
@@ -246,6 +261,17 @@ func _visit(early: bool) -> void:
 	await _finish(talk)
 	assert_bool(chest.is_opened()).is_true()
 	assert_float(nell.global_position.distance_to(outside)).is_less(NEAR)
+	var reward: TreasureChest = _world.get_node(^"NellsCottage/Dressing/Entrance/SeaChest") as TreasureChest
+	assert_bool(reward.open_for(player)).is_false()
+	for flag: StringName in [&"home_clean_front_left", &"home_clean_front_right", &"home_clean_stair",
+			&"home_clean_rear_left", &"home_clean_rear_right", &"home_clean_landing"]:
+		Game.dialogue.set_flag(flag)
+	var coins: int = Game.pockets.coins
+	place_player_3d(_runner, reward.stand_mark().global_position)
+	assert_bool(reward.open_for(player)).is_true()
+	await _finish(talk)
+	assert_int(Game.pockets.coins).is_equal(coins + 20)
+	assert_bool(reward.open_for(player)).is_false()
 	Game.pockets.restore(saved)
 
 

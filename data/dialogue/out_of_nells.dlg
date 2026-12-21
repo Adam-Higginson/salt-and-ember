@@ -6,8 +6,8 @@
 @fade out 0.4
 @place player nells_step_out
 @hide nells_cottage
-? home_journal_shared and not quest.home_sail.started
+? home_island_map and home_journal_shared and not quest.home_sail.started
 @place nell nell_home
-? home_journal_shared and not quest.home_sail.started
+? home_island_map and home_journal_shared and not quest.home_sail.started
 @quest start home_sail
 @fade in 0.6

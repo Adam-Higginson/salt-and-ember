@@ -9,6 +9,11 @@ twin: I think you'd better go and see what Nell wants. She was asking after us b
 -> END
 
 ~ fetch
+? home_island_map
+-> journal
+twin: I'll finish setting the table. Once the window and the floor are clean, go and see Nell. I think she's got something for us.
+-> END
+~ journal
 twin: I left the book upstairs, in the chest beyond our beds. Bring it down and I'll show you something.
 -> END
 
