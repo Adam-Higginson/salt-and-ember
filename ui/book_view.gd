@@ -3,7 +3,8 @@ extends Control
 ## The open book you read in (#145). Play pauses, the world dims, and the
 ## book lies open across the screen: two pages of painted paper in a leather
 ## cover, the words in ink. Left and right turn the pages; Interact (or
-## Cancel) closes it.
+## Cancel) closes it. The handwritten journal is held up in the reader's hands
+## instead, and Jump (or the mouse wheel) leans in to read it close (#720).
 ##
 ## Display only: which pages are open is a [BookReading]'s business. Props
 ## open a book with [method open], finding this view through its group.
@@ -36,6 +37,9 @@ const TEXT_SIZE: Vector2 = Vector2(148, 164)
 ## Ink, and the red-brown the headings are picked out in, as old books did.
 const INK: Color = Color(0.22, 0.13, 0.07)
 const RUBRIC: Color = Color(0.48, 0.14, 0.08)
+## The dark edge round the prompt's letters, so it still reads over the
+## paper when the reader leans in close.
+const PROMPT_EDGE: Color = Color(0.13, 0.08, 0.05, 0.9)
 
 ## The page sounds (Kenney's RPG Audio, CC0), each at the volume that sits it
 ## level with the conversation's clicks.
@@ -95,8 +99,11 @@ func _ready() -> void:
 	_scan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_scan.offset_top = 4
 	_scan.offset_bottom = -28
+	_scan.draw.connect(_draw_scan_ticks)
 	_scan.hide()
 	Seeding.apply(_rng, self, &"book_view")
+	_prompt.add_theme_color_override(&"font_outline_color", PROMPT_EDGE)
+	_prompt.add_theme_constant_override(&"outline_size", 3)
 	for heading: Label in [_left_heading, _right_heading]:
 		heading.add_theme_font_override("font", FONT)
 		heading.add_theme_font_size_override("font_size", HEADING_SIZE)
@@ -126,12 +133,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			or (_reading.book.title == "Journal" and event.is_action_pressed("journal")):
 		get_viewport().set_input_as_handled()
 		close()
+	elif _physical != null and (event.is_action_pressed("jump")
+			or event.is_action_pressed("zoom_in") or event.is_action_pressed("zoom_out")):
+		get_viewport().set_input_as_handled()
+		# The wheel leans one way each; Jump goes whichever way it isn't.
+		var closer: bool = event.is_action_pressed("zoom_in") if not event.is_action_pressed(
+				"jump") else not is_closer()
+		if closer:
+			lean_closer()
+		else:
+			lean_back()
 	elif _newly_pushed(event, &"move_right") or _newly_pushed(event, &"ui_right"):
 		get_viewport().set_input_as_handled()
-		turn_forward()
+		_read_across(1)
 	elif _newly_pushed(event, &"move_left") or _newly_pushed(event, &"ui_left"):
 		get_viewport().set_input_as_handled()
-		turn_back()
+		_read_across(-1)
+	else:
+		# Up and down only look close up, but their letting go always counts,
+		# or one held while leaning back would stay held.
+		var row: int = 0
+		if _newly_pushed(event, &"move_up") or _newly_pushed(event, &"ui_up"):
+			row = 1
+		elif _newly_pushed(event, &"move_down") or _newly_pushed(event, &"ui_down"):
+			row = -1
+		if row != 0 and is_closer():
+			get_viewport().set_input_as_handled()
+			_physical.look(_physical.close_page(), row)
 
 
 ## The world's book view, looked for from [param from], or null if there's
@@ -209,6 +237,42 @@ func is_open() -> bool:
 	return _reading != null
 
 
+## Whether the held journal is open and leant in close to read.
+func is_closer() -> bool:
+	return is_open() and _physical != null and _physical.is_closer()
+
+
+## Leans in to the left page of the held journal. Returns whether it did: not
+## for a printed book, or when already close.
+func lean_closer() -> bool:
+	if not is_open() or _physical == null or _physical.is_closer():
+		return false
+	_physical.lean(true, -1)
+	_refresh_prompt()
+	return true
+
+
+## Holds the journal back at arm's length. Returns whether it moved.
+func lean_back() -> bool:
+	if not is_closer():
+		return false
+	_physical.lean(false)
+	_refresh_prompt()
+	return true
+
+
+## Which page the close view is on, -1 the left or 1 the right; 0 when not
+## leant in.
+func close_page() -> int:
+	return _physical.close_page() if is_closer() else 0
+
+
+## Whether the close view is at the top of its page (1) or the foot (-1); 0
+## when not leant in.
+func close_row() -> int:
+	return _physical.close_row() if is_closer() else 0
+
+
 ## Turns to the next two pages. Returns whether it turned.
 func turn_forward() -> bool:
 	return is_open() and _turned(_reading.turn_forward())
@@ -260,6 +324,19 @@ static func fits(page: BookPage) -> bool:
 	return page_height(page, HAND_SIZES[-1] if page.handwritten else BODY_SIZES[-1]) <= TEXT_SIZE.y
 
 
+# Close up, left and right go to the other page before they turn one.
+func _read_across(way: int) -> void:
+	if not is_closer():
+		if way > 0:
+			turn_forward()
+		else:
+			turn_back()
+	elif _physical.close_page() != way:
+		_physical.look(way, 1)
+	elif (turn_forward() if way > 0 else turn_back()):
+		_physical.look(-way, 1)
+
+
 # Whether [param event] pushes [param action] from let go to held. A stick
 # held over sends a stream of events; only the first of them turns a page.
 func _newly_pushed(event: InputEvent, action: StringName) -> bool:
@@ -286,12 +363,24 @@ func _turned(did_turn: bool) -> bool:
 	return true
 
 
+func _draw_scan_ticks() -> void:
+	if _reading == null or _scan.texture == null:
+		return
+	var full: Vector2 = _scan.texture.get_size()
+	var factor: float = minf(_scan.size.x / full.x, _scan.size.y / full.y)
+	var corner: Vector2 = (_scan.size - full * factor) * 0.5
+	for page: BookPage in [_reading.left_page(), _reading.right_page()]:
+		if page != null and page.illustration != null:
+			HeldJournal.Leaf.draw_ticks(_scan, page, corner + page.illustration.region.position * factor, factor)
+
+
 func _show_pages() -> void:
 	if _physical != null:
 		_physical.show_spread(_reading)
 	var left: BookPage = _reading.left_page()
 	_scan.visible = _physical == null and left != null and left.illustration != null
 	_scan.texture = left.illustration.atlas if _scan.visible else null
+	_scan.queue_redraw()
 	_spread.visible = _physical == null and not _scan.visible
 	var left_number: int = _reading.left_index + 1
 	_show_page(_reading.left_page(), _left_heading, _left_lines, _left_picture)
@@ -351,8 +440,20 @@ func _refresh_prompt() -> void:
 			ActionPrompt.button_name(&"move_right", _device)]
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
-	_prompt.text = "[%s] Turn the page      [%s] Close" % [
-			turn, ActionPrompt.button_name(action, _device)]
+	var close: String = "[%s] Close" % ActionPrompt.button_name(action, _device)
+	if _physical == null:
+		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
+		return
+	var lean: String = ActionPrompt.button_name(&"jump", _device)
+	if not _physical.is_closer():
+		_prompt.text = "[%s] Turn the page      [%s] Look closer      %s" % [turn, lean, close]
+		return
+	if _device != ActionPrompt.Device.PAD:
+		turn = "/".join([ActionPrompt.button_name(&"move_up", _device),
+				ActionPrompt.button_name(&"move_left", _device),
+				ActionPrompt.button_name(&"move_down", _device),
+				ActionPrompt.button_name(&"move_right", _device)])
+	_prompt.text = "[%s] Read on      [%s] Hold it back      %s" % [turn, lean, close]
 
 
 func _play(sound: AudioStream, volume_db: float) -> void:

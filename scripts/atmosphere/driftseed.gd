@@ -51,6 +51,21 @@ func _ready() -> void:
 		_leaf = _part(LEAF, self)
 
 
+## During the ambush the little carrier can use its leaf as a shield.
+func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float) -> void:
+	set_process(false)
+	visible = true
+	_body.rotation.x = 0.25 * shield
+	_body.rotation.z = 0.08 * sin(t * 4.0) + 0.03 * flutter * sin(t * 51.0)
+	for i: int in _wing_rest.size():
+		var flap: float = 0.09 * sin(t * 5.0) + flutter * 0.6 * sin(t * 45.0)
+		_wings[i].basis = Basis(Vector3.BACK, flap if i == 0 else -flap) * _wing_rest[i]
+	var hat: Transform3D = _body.transform * _leaf_rest
+	var flat: Transform3D = Transform3D(Basis(Vector3.UP, -0.9), Vector3(0.18, 0.04, 0.12))
+	var cover: Transform3D = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3(0, 0.067, 0.16))
+	_leaf.transform = flat.interpolate_with(hat, lift).interpolate_with(cover, shield)
+
+
 func _process(delta: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null or camera.global_position.distance_to(global_position) > 24.0:

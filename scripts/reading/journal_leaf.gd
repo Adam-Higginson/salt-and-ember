@@ -19,6 +19,7 @@ func _draw() -> void:
 		return
 	if page.illustration != null:
 		draw_texture_rect(page.illustration, Rect2(Vector2.ZERO, size), false)
+		draw_ticks(self, page, Vector2.ZERO, 1.0)
 		return
 	var x: float = 72.0
 	draw_string(PEN, Vector2(x, 106), page.heading, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, 51, RED)
@@ -39,6 +40,21 @@ func _draw() -> void:
 	draw_string(PEN, Vector2(290, 790), label, HORIZONTAL_ALIGNMENT_CENTER, 60, 28, RED)
 	draw_line(Vector2(239, 782), Vector2(277, 780), RED, 1.5)
 	draw_line(Vector2(364, 781), Vector2(401, 780), RED, 1.5)
+
+
+## The held leaf draws at full resolution. The flat scan fits the screen.
+static func draw_ticks(canvas: CanvasItem, leaf: BookPage, origin: Vector2, scale_factor: float) -> void:
+	for centre: Vector2 in leaf.pencil_ticks:
+		var at: Vector2 = origin + centre * scale_factor
+		var rise: float = 21.0 + fmod(centre.x + centre.y, 6.0)
+		var stroke: PackedVector2Array = PackedVector2Array([
+			at + Vector2(-12, -2) * scale_factor,
+			at + Vector2(-4, 10) * scale_factor,
+			at + Vector2(6, -5) * scale_factor,
+			at + Vector2(22, -rise) * scale_factor])
+		canvas.draw_polyline(stroke, Color("41372ee0"), 4.2 * scale_factor, true)
+		canvas.draw_line(stroke[1], stroke[3] + Vector2(4, -2) * scale_factor,
+				Color("58473799"), 1.6 * scale_factor, true)
 
 
 func _height(point: int) -> float:

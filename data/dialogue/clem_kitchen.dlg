@@ -22,4 +22,25 @@ twin: Oh, you found our book. Keep it with you a moment, will you? We'd better s
 -> END
 
 ~ leaving
+? home_family_supper
+-> table
 twin: I'll meet you up at the spyglass. If we get there while the sails are still full, I think I can get the shape of them right this time.
+
+~ table
+? home_supper_served
+-> finished
+? home_supper_cut
+-> range
+? home_supper_thyme and shop.fishmonger.herring
+twin: There's room on the table for the fish now. I'll bring the bowls over when you're ready.
+? else
+twin: I'll see to the bread. Nell wanted a sprig of thyme from the garden and a herring from Tom's counter.
+-> END
+
+~ range
+twin: Nell's left the stock on the range for you. I'll get the bowls.
+-> END
+
+~ finished
+twin: I think that's the first time we've made Gran's stew together.
+-> END

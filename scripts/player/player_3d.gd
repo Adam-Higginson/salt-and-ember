@@ -532,10 +532,18 @@ func _give(flag: StringName) -> void:
 	var tool: HandTool = catalog.find_tool(id)
 	var item: Item = catalog.find_item(id)
 	if tool != null:
-		toolbar.add_tool(tool)
+		# A gift can arrive with a full belt. Wait for the current transaction
+		# to finish before trying the free slot, so a swap stays atomic.
+		if not toolbar.add_tool(tool) and not toolbar.changed.is_connected(_retry_owned_tools):
+			toolbar.changed.connect(_retry_owned_tools, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	elif item != null and not toolbar.has_item(id):
 		toolbar.add(ItemInstance.new(item))
 	toolbar.select(selected)
+
+
+func _retry_owned_tools() -> void:
+	for tool: HandTool in Catalog.load_default().tools:
+		_give(tool.owned_flag)
 
 
 # Just this flag's: a pan you've already put down on the hob isn't handed to

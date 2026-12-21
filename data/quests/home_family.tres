@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://c6qf1448i78d0"]
+
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="1_bdasd"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="gather"]
+script = ExtResource("2")
+id = &"gather"
+done_when = "home_supper_thyme and shop.fishmonger.herring"
+objective = "Pick thyme in Bea's garden and buy a herring from Tom."
+journal = "I need thyme from Bea's garden and a herring from Tom. Nell has paid for the fish."
+
+[sub_resource type="Resource" id="fillet"]
+script = ExtResource("2")
+id = &"fillet"
+done_when = "home_supper_cut"
+objective = "Fillet the herring at Nell's kitchen table."
+journal = "Clem cleared the board at Nell's. Three cuts with Grandad's knife to fillet the fish."
+
+[sub_resource type="Resource" id="fish"]
+script = ExtResource("2")
+id = &"fish"
+done_when = "home_supper_fish_in"
+objective = "Add the fillet to the stock on Nell's range."
+journal = "The stock has been going since breakfast. I'll put the fish in."
+
+[sub_resource type="Resource" id="thyme"]
+script = ExtResource("2")
+id = &"thyme"
+done_when = "home_supper_thyme_in"
+objective = "Add the thyme to the pot."
+journal = "A sprig of thyme to finish Gran's stew."
+
+[sub_resource type="Resource" id="simmer"]
+script = ExtResource("2")
+id = &"simmer"
+done_when = "home_supper_ready"
+objective = "Watch for the simmer at the range."
+journal = "I'll let the stew simmer until it's ready."
+
+[sub_resource type="Resource" id="serve"]
+script = ExtResource("2")
+id = &"serve"
+done_when = "home_supper_served"
+objective = "Serve the stew at the range."
+journal = "I'll serve the stew from the range. Clem has set out three bowls."
+
+[resource]
+script = ExtResource("1")
+id = &"home_family"
+title = "Supper for Three"
+journal = "We made Gran's fish stew together."
+priority = 31
+starts_when = "home_family_supper"
+stages = Array[ExtResource("2")]([SubResource("gather"), SubResource("fillet"), SubResource("fish"), SubResource("thyme"), SubResource("simmer"), SubResource("serve")])

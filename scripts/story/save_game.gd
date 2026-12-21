@@ -94,6 +94,10 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 			flags = flags.duplicate()
 			for key: String in ["home_island_map", "has_cleaning_bag", "home_clean_kitchen", "home_clean_door"]:
 				flags[key] = 1
+		# The first supper saves only lent the knife while filleting.
+		if flags.get("home_family_supper", 0) and not flags.get("has_chefs_knife", 0):
+			flags = flags.duplicate()
+			flags["has_chefs_knife"] = 1
 		dialogue.restore(flags)
 	if pockets != null:
 		# A save from before coins has none, which restores empty pockets.

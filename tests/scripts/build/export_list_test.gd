@@ -18,6 +18,14 @@ func test_finds_pack_paths_named_in_a_scene() -> void:
 	])
 
 
+func test_foley_source_layers_cannot_bypass_the_mix_list() -> void:
+	var text: String = '"%sone.wav" "res://assets/third_party/audio/ship.wav"' % FoleyPreview.FOLDER
+
+	assert_array(Array(ExportList.named_in(text))).contains_exactly([
+		"res://assets/third_party/audio/ship.wav",
+	])
+
+
 func test_a_path_named_twice_is_listed_once() -> void:
 	var text: String = "\"res://assets/third_party/a.ogg\" and again \"res://assets/third_party/a.ogg\""
 
@@ -55,6 +63,9 @@ func test_dot_folders_like_the_nested_worktrees_are_left_out() -> void:
 func test_the_list_has_the_game_and_none_of_the_tests() -> void:
 	var listed: PackedStringArray = ExportList.build()
 
+	for id: String in FoleyPreview.MIXES:
+		var mix_path: String = FoleyPreview.path_for(id)
+		assert_bool(listed.has(mix_path)).is_equal(ResourceLoader.exists(mix_path))
 	assert_bool(listed.has(str(ProjectSettings.get_setting("application/run/main_scene")))).is_true()
 	assert_bool(listed.has("res://scripts/build/export_list.gd")).is_true()
 	assert_bool(listed.has("res://ui/build_tag.tscn")).is_true()

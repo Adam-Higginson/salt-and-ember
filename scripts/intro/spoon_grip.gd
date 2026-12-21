@@ -94,10 +94,10 @@ func _process_modification() -> void:
 	var pose: Transform3D = rig.get_bone_global_pose(_hand)
 	var arm: Vector3 = pose.origin - rig.get_bone_global_pose(rig.get_bone_parent(_hand)).origin
 	var down: Vector3 = pose.origin.direction_to(rig.to_local(tip))
-	var across: Vector3 = down.cross(arm).normalized()
-	if across.is_zero_approx():
-		return
-	var basis_goal: Basis = Basis(down, across.cross(down), across)
-	pose.basis = pose.basis.orthonormalized().slerp(basis_goal, amount)
-	rig.set_bone_global_pose(_hand, pose)
+	# When the spoon lines up with the forearm there is no stable twist axis.
+	var across: Vector3 = down.cross(arm.normalized())
+	if across.length_squared() >= 0.000001:
+		var basis_goal: Basis = Basis(down, across.cross(down), across).orthonormalized()
+		pose.basis = pose.basis.orthonormalized().slerp(basis_goal, amount)
+		rig.set_bone_global_pose(_hand, pose)
 	contact = rig.to_global(pose * GRIP)

@@ -8,6 +8,7 @@
 script = ExtResource("Stock")
 item = &"herring"
 stock_count = 8
+prepaid_when = "home_family_supper"
 
 [resource]
 script = ExtResource("Shop")

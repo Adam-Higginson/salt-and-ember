@@ -229,7 +229,13 @@ twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 -> END
 
 ~ trees
+? home_briar_cleared
+-> after_briar
 twin: I forgot how lovely it is in here. You can hardly hear the sea.
+-> END
+
+~ after_briar
+twin: Let's tell Nell what we saw. She'll be down at the jetty.
 -> END
 
 ~ woodland

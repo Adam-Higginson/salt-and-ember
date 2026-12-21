@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_tool")
 id = &"chefs_knife"
-display_name = "Cheap Chef's Knife"
-lore = "Nothing fancy, and yours. It goes through an onion, and through fog if it has to."
+display_name = "Grandad's Knife"
+lore = "My thumb fits the little hollow Grandad wore in the handle."
 verb = "Chop"
 color = Color(0.78, 0.8, 0.84, 1)
 element = ExtResource("2_cut")
