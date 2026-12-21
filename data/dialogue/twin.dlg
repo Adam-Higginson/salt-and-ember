@@ -234,6 +234,35 @@ twin: Go and play that tune for Ivo at the bell tower. See if he knows it.
 twin: I forgot how lovely it is in here. You can hardly hear the sea.
 -> END
 
+~ driftseeds
+twin: Oh! Driftseeds!
+twin: I used to think they were little pinecones until one ran away from me.
+set home_driftseeds
+-> END
+
+~ listening
+twin: It's quiet.
+hero: Even the birds.
+-> END
+
+~ startled
+twin: What on earth was—
+-> END
+
+~ standing_up
+twin: Where did you learn to do that?
+hero: I didn't.
+twin: That was fog-touched.
+-> still_burning
+
+~ still_burning
+hero: Here? The beacon's still burning.
+-> END
+
+~ stone_marks
+twin: Those marks… I've never seen them before.
+-> END
+
 ~ after_briar
 twin: Let's tell Nell what we saw. She'll be down at the jetty.
 -> END

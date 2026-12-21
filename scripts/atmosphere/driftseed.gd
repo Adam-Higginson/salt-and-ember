@@ -3,6 +3,8 @@ extends Node3D
 ## A shy cone at the edge of a woodland path. Its nest and lookout are
 ## authored on the same bank, so its escape never crosses the walking line.
 
+signal startled
+
 const MODEL: String = "res://assets/third_party/tripo/driftseed/Driftseed_Leaf.glb"
 const SHELL: Mesh = preload("res://assets/placeholder/shrine_wood/driftseed.res")
 const WING: Mesh = preload("res://assets/placeholder/shrine_wood/seed_wing.res")
@@ -52,7 +54,8 @@ func _ready() -> void:
 
 
 ## During the ambush the little carrier can use its leaf as a shield.
-func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float) -> void:
+func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float,
+		bark: Vector3) -> void:
 	set_process(false)
 	visible = true
 	_body.rotation.x = 0.25 * shield
@@ -61,7 +64,10 @@ func shelter_behind_leaf(t: float, lift: float, shield: float, flutter: float) -
 		var flap: float = 0.09 * sin(t * 5.0) + flutter * 0.6 * sin(t * 45.0)
 		_wings[i].basis = Basis(Vector3.BACK, flap if i == 0 else -flap) * _wing_rest[i]
 	var hat: Transform3D = _body.transform * _leaf_rest
-	var flat: Transform3D = Transform3D(Basis(Vector3.UP, -0.9), Vector3(0.18, 0.04, 0.12))
+	# Leave the loose leaf on the bark until the carrier reaches it.
+	var perch: Transform3D = Transform3D(Basis(Vector3.UP, PI - 0.9),
+			bark + Vector3(-0.18, 0.016, -0.04))
+	var flat: Transform3D = global_transform.affine_inverse() * perch
 	var cover: Transform3D = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3(0, 0.067, 0.16))
 	_leaf.transform = flat.interpolate_with(hat, lift).interpolate_with(cover, shield)
 
@@ -87,7 +93,10 @@ func _process(delta: float) -> void:
 		_quiet = 0.0
 	else:
 		_quiet += delta
-	_shy = should_hide(_shy, distance, _quiet, phase)
+	var retreating: bool = should_hide(_shy, distance, _quiet, phase)
+	if retreating and not _shy:
+		startled.emit()
+	_shy = retreating
 	var waking: bool = distance < WAKE or (_alert > 0.0 and (not _landed or distance < RESET))
 	_alert = move_toward(_alert, 1.0 if waking else 0.0, delta * 0.52)
 	if _alert >= 0.49:

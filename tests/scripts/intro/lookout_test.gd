@@ -152,6 +152,26 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(Game.quests.is_done(&"home_wood")).is_true()
 	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 
+	var seed: Driftseed = world.get_node(^"ShrineWood").find_children(
+			"*", "Driftseed", true, false)[0] as Driftseed
+	var conversation: Conversation = world.walk.conversation
+	seed.startled.emit()
+	assert_bool(conversation.is_active()).is_true()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	assert_bool(conversation.is_active()).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_driftseeds")).is_false()
+	seed.startled.emit()
+	for i: int in 12:
+		if not conversation.is_active():
+			break
+		conversation.press()
+	assert_bool(Game.dialogue.is_set(&"home_driftseeds")).is_true()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	seed.startled.emit()
+	assert_bool(conversation.is_active()).is_false()
+	assert_bool(player.controls_enabled).is_true()
 	await _first_duel(runner, world, player)
 
 
@@ -169,10 +189,15 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 		talk.advance()
 	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	place_player_3d(runner, centre + Vector3(0, 0.3, -2))
-	await physics_ticks(runner, 55)
+	for i: int in 660:
+		if world.walk.conversation.is_active():
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(world.walk.conversation.is_active()).is_true()
 	assert_bool(player.controls_enabled).is_false()
 	_press(ambush, &"skip_cutscene")
 	await physics_ticks(runner, 4)
+	assert_bool(world.walk.conversation.is_active()).is_false()
 	assert_object(fighter.woodland_opponent).is_not_null()
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	assert_object(fighter.woodland_opponent).is_null()

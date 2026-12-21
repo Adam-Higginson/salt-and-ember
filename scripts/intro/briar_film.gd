@@ -2,6 +2,9 @@ extends Node
 ## Continuous stage in the clearing. Coordinates are relative to the stump.
 ## The seed carries one loose leaf from the first hop to its escape.
 
+const Step = preload("res://scripts/player/step_sound.gd")
+const CREAK: String = "res://assets/third_party/elevenlabs/shrine_wood/soft_creak.mp3"
+const APPROACH: float = 11.6
 const CONTACT: float = 7.62
 const END: float = 12.55
 const CUES: Dictionary[float, StringName] = {
@@ -10,7 +13,13 @@ const CUES: Dictionary[float, StringName] = {
 }
 
 var caption: Label = Label.new()
-var time: float = 0.0
+var time: float = -APPROACH
+var _talk: Conversation
+var _speaking: bool = false
+var _woods: AmbienceZone
+var _normal: float
+var _glance: Node3D = Node3D.new()
+var _listening: Node3D = Node3D.new()
 var _camera: Camera3D = Camera3D.new()
 var _seed: Driftseed = Driftseed.new()
 var _enemy: Stumpback
@@ -31,7 +40,12 @@ var _end_fov: float
 
 
 func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterModel,
-		wood: Node3D, terrain: Terrain3D) -> void:
+		wood: Node3D, terrain: Terrain3D, talk: Conversation) -> void:
+	_talk = talk
+	_woods = wood.get_node(^"Sound/Wood") as AmbienceZone
+	_normal = _woods.silence
+	add_child(_glance)
+	add_child(_listening)
 	_enemy = enemy
 	_player = player
 	_twin = twin
@@ -75,13 +89,15 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	caption.add_theme_color_override(&"font_outline_color", Color("221b19db"))
 	caption.add_theme_constant_override(&"outline_size", 6)
 	caption.add_theme_font_size_override(&"font_size", 19)
-	_twin.global_position = _floor(0.16, -1.02)
-	_twin.hide()
-	_player.hide()
-	_twin.face_towards(_centre)
+	_enemy.hide()
+	_seed.set_process(false)
+	_hero.watch = _glance
+	_clem.watch = _listening
+	_approach(0.0, 0.0)
+	_hero.turn_head(0.9, 0.6)
+	_clem.turn_head(0.9, 0.6)
 	_twin.reset_physics_interpolation()
-	_stand(1.03, -2.24)
-	opening(0.0)
+	_player.reset_physics_interpolation()
 
 
 func _stand(x: float, z: float) -> void:
@@ -106,8 +122,95 @@ func words(line: String) -> void:
 	caption.position.x = screen.x * 0.04
 
 
+# The film already owns the actors and camera. Passing no player keeps
+# Conversation from giving movement back between exchanges.
+func _say(section: StringName) -> void:
+	_speaking = _talk.begin(&"twin", null, null, section)
+
+
+func _reading() -> bool:
+	_speaking = _speaking and _talk.is_active()
+	return _speaking
+
+
+func _release_cast() -> void:
+	if _reading():
+		_talk.drop()
+	_speaking = false
+	for model: CharacterModel in [_hero, _clem]:
+		model.watch = null
+		model.turn_head(0.0)
+		model.shown_clip = &""
+
+
+func _sound(stream: AudioStream, volume: float) -> void:
+	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+	add_child(voice)
+	voice.stream = stream
+	voice.volume_db = volume
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+func _approach(t: float, delta: float) -> void:
+	var pace: float = minf(t, 7.6)
+	var left: float = 7.6 - pace
+	var x: float = left * 0.52
+	var z: float = -left * 0.78
+	_twin.global_position = _floor(0.16 + x, -1.02 + z)
+	_player.global_position = _floor(1.03 + x, -2.24 + z)
+	_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78))
+	_player.face_towards(_player.global_position + Vector3(-0.52, 0, 0.78))
+	_glance.global_position = _player.global_position + Vector3(3.5 * cos(t), 2.1, 3.5)
+	_listening.global_position = _twin.global_position + Vector3(-3.0, 2.3, 3.0 * sin(t * 0.7))
+	_woods.silence = lerpf(_normal, 1.0, smoothstep(2.4, 7.2, t))
+	if t < 7.6:
+		for model: CharacterModel in [_hero, _clem]:
+			model.shown_clip = &"Walk"
+			var cycle: float = maxf(0.1, model.clip_length(&"Walk"))
+			model.shown_at = fmod(t * 0.82 + (0.26 if model == _hero else 0.0), cycle)
+		if int(t * 4.0) != int((t - delta) * 4.0):
+			_sound(Step.clip(&"grass", int(t * 4.0) % 3), -15.0)
+		var track: float = smoothstep(0.0, 4.0, t)
+		_shot(Vector3(x - 4.3, 1.0, z + 1.14 - 1.74 * track),
+				Vector3(x + 0.6, 1.0, z - 1.6), 47)
+	elif t < 9.4:
+		if t - delta < 7.6:
+			_hero.shown_clip = &""
+			_clem.shown_clip = &""
+			_hero.watch = _twin
+			_hero.turn_head(1.0, 0.65)
+			_clem.watch = _player
+			_clem.turn_head(1.0, 0.85)
+		var turn: float = smoothstep(7.6, 8.22, t)
+		_twin.face_towards(_twin.global_position + Vector3(-0.52, 0, 0.78).rotated(
+				Vector3.UP, PI * turn))
+		_shot(Vector3(-2.6, 1.45, -2.7), Vector3(0.55, 0.88, -1.6), 38)
+		if t >= 8.25 and t - delta < 8.25:
+			_say(&"listening")
+	else:
+		if t - delta < 9.4:
+			_player.hide()
+			_twin.hide()
+			if Ambience.has_sound(CREAK):
+				_sound(load(CREAK) as AudioStream, -8.0)
+		_shot(Vector3(0.7, 1.25, -2.1), Vector3(-3.0, 1.55, 4.7), 49 - (t - 9.4) * 2)
+
+
 func opening(delta: float) -> bool:
+	if _reading():
+		return false
+	if time >= 0.0 and time < 4.9:
+		delta *= 0.62
 	time += delta
+	if time < 0.0:
+		_approach(time + APPROACH, delta)
+		return false
+	if time - delta < 0.0:
+		_release_cast()
+		_enemy.show()
+		_twin.face_towards(_centre)
+		_stand(1.03, -2.24)
 	var t: float = time
 	for cue: float in CUES:
 		if t >= cue and t - delta < cue:
@@ -122,10 +225,10 @@ func opening(delta: float) -> bool:
 	_enemy.rig.position.z = 0.23 * sin(smoothstep(7.4, 7.87, t) * PI)
 	_enemy.rig.pose(t, wind * (1.0 - hit), hit * (1.0 - settle), 0, 0,
 			1.0 - rise, smoothstep(3.16, 3.43, t))
-	_carrier(t, rise)
+	_carrier(t)
 	if t < 2.38:
 		_shot(Vector3(0.44 - t * 0.12, 1.32, -1.32),
-				Vector3(0.13, 1.13, -0.13), 33 - t)
+				Vector3(0.15, 1.21, -0.1), 40 - t)
 	elif t < 4.9:
 		_shot(Vector3(-0.14 + (t - 2.38) * 0.06, 0.74, -1.95),
 				Vector3(0, 0.84, -0.2), 43 - (t - 2.38) * 1.5)
@@ -133,7 +236,8 @@ func opening(delta: float) -> bool:
 		_shot(Vector3(1.48, 0.43, -2.68), Vector3(0, 0.8 + rise * 0.19, 0), 46)
 	elif t < 7.29:
 		_shot(Vector3(0.72, 1.19, -0.26), Vector3(0.16, 1.03, -1.18), 36)
-		words("What on earth was—")
+		if t - delta < 6.28:
+			_say(&"startled")
 	elif t < 8.86:
 		words("")
 		var follow: float = smoothstep(CONTACT, 8.42, t)
@@ -200,17 +304,17 @@ func _fall(seconds: float) -> void:
 			+ 0.44 * smoothstep(0.86, 1.65, seconds)
 
 
-func _carrier(t: float, rise: float) -> void:
+func _carrier(t: float) -> void:
 	var flutter: float = smoothstep(4.9, 5.3, t)
 	var hop: float = sin(smoothstep(0.14, 0.83, t) * PI)
 	var start: float = smoothstep(0.14, 0.83, t)
 	var fly: float = smoothstep(5.15, 6.4, t)
 	var shield: float = smoothstep(3.68, 4.36, t)
-	_seed.global_position = _centre + Vector3(0.32 * (1.0 - start) - fly * 2.3,
-			0.91 + 0.1 * hop + rise * 0.37 + 0.51 * sin(fly * PI) - fly,
-			-0.13 - fly * 0.5)
+	var bark: Vector3 = _enemy.rig.to_global(_enemy.rig.crown)
+	_seed.global_position = bark + Vector3(0.075 * (1.0 - start) - fly * 2.3,
+			0.1 * hop + 0.51 * sin(fly * PI) - fly, -fly * 0.5)
 	_seed.rotation.y = PI + 0.55 * (1.0 - start) + fly * 1.5
-	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop)
+	_seed.shelter_behind_leaf(t, smoothstep(0.85, 1.51, t), shield, flutter + hop, bark)
 	_seed.visible = t < 6.35
 
 
@@ -238,6 +342,9 @@ func impact() -> void:
 
 
 func hand_over() -> void:
+	_woods.silence = 1.0
+	_release_cast()
+	_enemy.show()
 	_twin.show()
 	_player.show()
 	caption.position.y = 40.0
@@ -279,6 +386,10 @@ func begin_afterwards() -> void:
 
 
 func afterwards(delta: float) -> bool:
+	if _reading():
+		if _talk.section() == &"still_burning":
+			_twin.face_towards(_stone.global_position)
+		return false
 	time += delta
 	var t: float = time
 	var fade: float = smoothstep(0.2, 1.8, t)
@@ -288,7 +399,7 @@ func afterwards(delta: float) -> bool:
 	if t < 2.0:
 		_camera.global_transform = _end_view
 		_camera.fov = _end_fov - t * 5
-	elif t < 9.3:
+	elif t < 5.0:
 		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
@@ -296,33 +407,33 @@ func afterwards(delta: float) -> bool:
 			_clem.shown_clip = &""
 			_clem.direct(&"Idle", &"loop")
 		_player.face_towards(_twin.global_position)
-		_twin.face_towards(_player.global_position if t < 8.51 else _stone.global_position)
+		if t < 3.7:
+			_twin.face_towards(_player.global_position)
+		elif t - delta >= 3.7:
+			_twin.face_towards(_stone.global_position)
 		var mid: Vector3 = (_twin.global_position + _player.global_position) * 0.5 - _centre
 		var line: Vector3 = _player.global_position - _twin.global_position
 		var right: Vector3 = line.cross(Vector3.UP).normalized()
 		var side: Vector3 = right if right.z >= 0.0 else -right
 		_shot(mid + side * maxf(3.1, line.length()) + Vector3.UP * 1.52,
 				mid + Vector3.UP * 0.88, 42)
-		if t < 4.65:
-			words("Clem    Where did you learn to do that?")
-		elif t < 6.0:
-			words("I didn’t.")
-		elif t < 7.7:
-			words("Clem    That was fog-touched.")
-		else:
-			words("Here? The beacon’s still burning.")
+		if t >= 3.7 and t - delta < 3.7:
+			_say(&"standing_up")
 	else:
 		_twin.face_towards(_stone.global_position)
 		_player.face_towards(_stone.global_position)
 		var stone: Vector3 = _stone.global_position - _centre
 		_key.global_position = _stone.global_position + Vector3(-2.1, 2.6, -1.3)
-		_shot(stone + Vector3(-5.8 + (t - 9.3) * 0.29, 1.52, -2.1),
+		_shot(stone + Vector3(-5.8 + (t - 5.0) * 0.29, 1.52, -2.1),
 				stone + Vector3.UP * 0.85, 36)
-		words("Clem    Those marks… I’ve never seen them before.")
-	return t >= 12.7
+		if t >= 6.4 and t - delta < 6.4:
+			_say(&"stone_marks")
+	return t >= 7.5
 
 
 func clear() -> void:
+	_release_cast()
+	_woods.silence = _normal
 	_twin.show()
 	_player.show()
 	_hero.shown_clip = &""

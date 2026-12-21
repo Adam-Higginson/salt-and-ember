@@ -1,5 +1,5 @@
 extends Node
-## One trip through the wood. The only durable transition is seeing the stone.
+## One trip through the wood, from the scattering seeds to the stone.
 ## A restored unfinished trip picks up on the path, never halfway through a shot.
 
 enum Beat { OFF, PATH, FILM, DUEL, AFTER }
@@ -78,6 +78,17 @@ func follow() -> void:
 		_twin.global_position = _path[0]
 		_twin.reset_physics_interpolation()
 	beat = Beat.PATH
+	for node: Node in _wood.find_children("*", "Node3D", true, false):
+		if node is Driftseed:
+			var seed: Driftseed = node as Driftseed
+			if not seed.startled.is_connected(_scatter):
+				seed.startled.connect(_scatter)
+
+
+func _scatter() -> void:
+	if beat != Beat.PATH or not _player.controls_enabled or Game.dialogue.is_set(&"home_driftseeds"):
+		return
+	_walk.conversation.begin(&"twin", _player, null, &"driftseeds")
 
 
 func at(x: float, z: float) -> Vector3:
@@ -129,7 +140,7 @@ func _follow_path() -> void:
 		_actor.direct(&"Jog_Fwd", &"loop")
 	elif not _walker.is_walking:
 		_actor.release_pose()
-	if _player.global_position.distance_to(centre) > 4.7 or not _player.is_on_floor():
+	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor():
 		return
 	_stop_walk()
 	beat = Beat.FILM
@@ -154,7 +165,8 @@ func _follow_path() -> void:
 	enemy.felled.connect(_win)
 	film = Film.new()
 	add_child(film)
-	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground)
+	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground,
+			_walk.conversation)
 	enemy.impact.connect(film.impact)
 
 
@@ -240,6 +252,9 @@ func _finish() -> void:
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	var talk: Conversation = _walk.conversation
+	if beat == Beat.PATH and talk.talking == &"twin" and talk.section() == &"driftseeds":
+		talk.drop()
 	_stop_walk()
 	for chatter: Node in _hushed:
 		if is_instance_valid(chatter):
