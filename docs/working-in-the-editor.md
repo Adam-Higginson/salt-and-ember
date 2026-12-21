@@ -779,6 +779,7 @@ relaunch                                     close the game and start it again
 quit
 ```
 
+- **The storm's fog front** is tuned on the `IslandStorm` node in home waters: **Front From** and **Front To** (how far from the beacon the wall stands at fog 0 and at fog 1), **Drown Depth** (how many metres behind the wall a lamp takes to go out) and, on `EveningLight`, **Halo Bloom** (how much a lamp's halo swells in the fog before it fades). Try them with `storm {"fog": 0.5}` and `restart`.
 - **Work from "Home: the New Game film".** The older "opening cinematic (draft)" beat stands you ashore first, and shows different ships and a stray call from your twin.
 - **What picks up a saved change**, cheapest first:
 
