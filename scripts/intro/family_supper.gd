@@ -167,7 +167,9 @@ func _chop(player: Player3D) -> void:
 		if tool != null and tool.id == KNIFE.id:
 			_loan = -1 if owned else index
 			bar.select(index)
-			board.start_chopping(player, tool)
+			if board.start_chopping(player, tool) and board.cut_progress().x == 0:
+				var nell: Crewmate = get_node("../../Islanders/Neighbours/Nell") as Crewmate
+				nell.head.say_now("Three cuts, love. Try to catch the middle of the bar with each one.")
 			return
 
 

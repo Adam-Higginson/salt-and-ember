@@ -49,3 +49,26 @@ func test_restoring_an_old_save_does_not_announce_old_writing() -> void:
 	var pages: Book = Watch.island_journal(book, state)
 	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.LOOKOUT)
 	assert_bool(Notes.has_unread(state)).is_false()
+
+
+func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> void:
+	for first: StringName in [&"home_supper_thyme", &"shop.fishmonger.herring"]:
+		var state: DialogueState = DialogueState.new()
+		var quests: QuestBook = QuestBook.load_default(state)
+		state.set_flag(&"home_journal")
+		state.set_flag(&"home_family_supper")
+		quests.start(&"home_family")
+		state.set_flag(first)
+		var loaded: DialogueState = DialogueState.new()
+		loaded.restore(state.to_dict())
+		var restored: QuestBook = QuestBook.load_default(loaded)
+		restored.recheck()
+		var pages: Book = Watch.island_journal(restored, loaded)
+		assert_int(pages.pages.size()).is_equal(4)
+		assert_int(pages.opens_at).is_equal(2)
+		var task: BookPage = pages.pages[pages.opens_at]
+		assert_str(task.heading).is_equal("Supper for Three")
+		assert_str(task.lines[0]).contains("Tom" if first == &"home_supper_thyme" else "Bea")
+		assert_bool(BookView.fits(task)).is_true()
+		assert_bool(BookView.fits(pages.pages[3])).is_true()
+		assert_bool(restored.is_started(&"home_sail")).is_false()
