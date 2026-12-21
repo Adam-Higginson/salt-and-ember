@@ -84,7 +84,9 @@ func test_optional_sighting_keeps_its_place_across_revisions_and_saves() -> void
 		state.clear(Notes.UNREAD[Notes.PASSAGE])
 		if whale_first:
 			Notes.record(state, Notes.STARBACK)
-		quests.start(&"home_sail")
+		# Three sails is cut (#761): this is a voyage whose page was written before.
+		state.set_flag(Quest.started_flag(&"home_sail"))
+		Notes.record(state, Notes.SAILS)
 		Notes.record(state, Notes.STARBACK)
 		var before: Book = Watch.island_journal(quests, state)
 		var first: StringName = Notes.STARBACK if whale_first else Notes.SAILS
@@ -112,10 +114,53 @@ func test_restoring_an_old_save_does_not_announce_old_writing() -> void:
 	var state: DialogueState = DialogueState.new()
 	state.set_flag(&"home_journal")
 	var book: QuestBook = QuestBook.load_default(state)
-	book.start(&"home_sail")
+	state.set_flag(Quest.started_flag(&"home_sail"))
 	var pages: Book = Watch.island_journal(book, state)
-	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.LOOKOUT)
+	for page: BookPage in pages.pages:
+		if page.illustration != null:
+			assert_object(page.illustration.atlas).is_not_same(Notes.LOOKOUT)
 	assert_bool(Notes.has_unread(state)).is_false()
+
+
+## Three sails is cut (#761), but a save that wrote its page keeps it: the book
+## builds, the spread is still there with its heading, and it names no quest.
+func test_a_save_that_already_has_the_sails_page_still_shows_it() -> void:
+	for variant: int in 4:
+		var state: DialogueState = DialogueState.new()
+		state.set_flag(&"home_journal")
+		state.set_flag(Quest.started_flag(&"home_sail"))
+		Notes.record(state, Notes.PASSAGE, false)
+		Notes.record(state, Notes.SAILS, variant == 3)
+		var seen: bool = variant >= 1
+		if seen:
+			state.set_flag(&"find_hideout_spyglass")
+		if variant == 2:
+			state.set_flag(&"home_wood_trip")
+			state.set_flag(&"find_twins_flag")
+		var loaded: DialogueState = DialogueState.new()
+		loaded.restore(state.to_dict())
+		var book: QuestBook = QuestBook.load_default(loaded)
+		var journal: Book = Watch.island_journal(book, loaded)
+		var left: BookPage = null
+		for page: BookPage in journal.pages:
+			if page.unread_flag == Notes.UNREAD[Notes.SAILS] and page.heading != "":
+				left = page
+		assert_object(left).override_failure_message(
+				"variant %d has no sails spread" % variant).is_not_null()
+		if left == null:
+			continue
+		var index: int = journal.pages.find(left)
+		assert_bool(BookView.fits(left)).is_true()
+		assert_bool(BookView.fits(journal.pages[index + 1])).is_true()
+		assert_bool(left.pennant).is_equal(seen)
+		if variant != 2:
+			assert_str(left.heading).is_equal("Three sails")
+		assert_bool(loaded.is_set(Notes.UNREAD[Notes.SAILS])).is_equal(variant == 3)
+		if variant == 3:
+			assert_int(journal.opens_at).is_equal(index)
+		if variant == 2:
+			assert_str(" ".join(journal.pages[index + 1].lines)).not_contains("jetty")
+			assert_str(" ".join(journal.pages[index + 1].lines)).not_contains("Nell")
 
 
 func test_cottage_notes_follow_progress_in_either_pickup_order() -> void:
@@ -158,7 +203,6 @@ func test_cottage_notes_follow_progress_in_either_pickup_order() -> void:
 		assert_int(chores.pages[index + 1].pencil_ticks.size()).is_equal(3)
 		assert_bool(BookView.fits(chores.pages[index + 1])).is_true()
 		state.clear(unread)
-		quests.start(&"home_sail")
 		for flag: StringName in Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys():
 			state.set_flag(flag)
 		assert_bool(state.is_set(unread)).is_true()
@@ -198,7 +242,6 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_str(task.lines[0]).contains("Tom" if first == &"home_supper_thyme" else "Bea")
 		assert_bool(BookView.fits(task)).is_true()
 		assert_bool(BookView.fits(pages.pages[3])).is_true()
-		assert_bool(restored.is_started(&"home_sail")).is_false()
 		assert_object(task.illustration.atlas).is_same(Notes.SUPPER)
 		assert_bool(Notes.has_unread(loaded)).is_false()
 		loaded.set_flag(&"home_supper_served")

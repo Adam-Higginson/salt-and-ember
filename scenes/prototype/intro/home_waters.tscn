@@ -466,7 +466,19 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 8.83),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(31.379986, 13.099975, 40.029995), Vector3(30.979986, 12.749974, 38.749996)]
+"values": [Vector3(40.15, 5.35, 11.82), Vector3(30.4, 3.2, 10.0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Shots/VillageEvening:fov")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 8.83),
+"transitions": PackedFloat32Array(-1.6, 1),
+"update": 0,
+"values": [40.0, 30.0]
 }
 
 [sub_resource type="Animation" id="Animation_words"]
@@ -1659,9 +1671,9 @@ fov = 33.0
 far = 1200.0
 
 [node name="VillageEvening" type="Camera3D" parent="Shots" unique_id=1700000004 groups=["shots"]]
-editor_description = "Shot 4: Look down the path past the cottage. Let the chain lead out to sea."
-transform = Transform3D(0.892813, -0.118167, 0.434652, 0, 0.964975, 0.262343, -0.450428, -0.234223, 0.861542, 30.979986, 12.749974, 38.749996)
-fov = 40.0
+editor_description = "Shot 4, village life: push in along the promenade from the east, past Tom's stall, onto the children at their hoop. Keep the quay lamps off the children's line."
+transform = Transform3D(0.183951, -0.212746, 0.959636, 0, 0.976296, 0.21644, -0.982935, -0.039814, 0.179591, 30.4, 3.2, 10.0)
+fov = 30.0
 far = 1200.0
 
 [node name="HomeAndBoy" type="Camera3D" parent="Shots" unique_id=1700000005 groups=["shots"]]
@@ -1750,13 +1762,8 @@ editor_description = "Where Nell stands to call them in: her washing rail by Cot
      Checked from the bench at four heights, ankle to head, and all four are
      clear: one ray to a head says nothing, and a spot two metres west of
      here hides everything but her hair behind the retaining wall. Move the
-     rail and move this. Scene 1 only; back to nell_home as the cut ends."
+     rail and move this. Scene 1 only; she goes out of sight again as the cut ends."
 transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.0, 9.83, 27.6)
-
-[node name="nell_home" type="Marker3D" parent="CinematicMarks" unique_id=1700001021 groups=["marks"]]
-editor_description = "Nell's own spot by the jetty cottage, so the film can put her back after
-     she waves from the mill."
-transform = Transform3D(0.5403, 0, 0.8415, 0, 1, 0, -0.8415, 0, 0.5403, 45.6, 1.6, 18.1)
 
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from

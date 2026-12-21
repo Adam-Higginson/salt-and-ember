@@ -2,6 +2,7 @@ extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 var _saved: Dictionary
 var _pockets: Dictionary
@@ -49,7 +50,10 @@ func _play_lookout(shared: bool) -> void:
 	if shared:
 		Game.dialogue.set_flag(&"home_journal_shared")
 		Game.dialogue.set_flag(&"home_journal")
-		Game.quests.start(&"home_sail")
+		_open_the_lookout_errand()
+		# Starting the quest used to write its journal spread; a voyage that has it
+		# is what the rest of this walk reads.
+		Notes.record(Game.dialogue, Notes.SAILS)
 		lookout.call(&"_meet_at_lookout")
 	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate
@@ -64,7 +68,7 @@ func _play_lookout(shared: bool) -> void:
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(glass.is_found()).is_false()
 	Game.dialogue.set_flag(&"home_island_map")
-	Game.quests.start(&"home_sail")
+	_open_the_lookout_errand()
 	glass.use(player)
 	assert_bool(world.walk.hud.visible).is_false()
 	assert_bool(player.controls_enabled).is_false()
@@ -121,13 +125,6 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	await physics_ticks(runner, 3)
 	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_sails")).is_true()
-	var talk: DialogueRunner = DialogueRunner.new()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	var approach: Marker3D = gate.get_node(^"Approach") as Marker3D
 	place_player_3d(runner, approach.global_position)
 	await physics_ticks(runner, 20)
@@ -180,13 +177,6 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	var fighter: Duellist = player.get_node(^"Duellist") as Duellist
 	var lock: LockOn = player.get_node(^"LockOn") as LockOn
 	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
-	var talk: DialogueRunner = DialogueRunner.new()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	var clem: Crewmate = world.get_node(^"Islanders/Twin") as Crewmate
 	clem.head.say("A passing remark")
 	clem.head.say("A queued remark")
@@ -304,12 +294,6 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	await physics_ticks(runner, 8)
 	assert_bool(Game.dialogue.is_set(&"home_briar_cleared")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_unread_flag")).is_false()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
-	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
 	assert_bool(pickup.enabled).is_true()
 	place_player_3d(runner, flag.global_position + Vector3(-0.95, 0.1, 0))
 	await physics_ticks(runner, 35)
@@ -341,15 +325,8 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.dialogue.is_set(&"home_unread_answer")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_quay_heard")).is_true()
 	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
-	assert_bool(Game.quests.is_done(&"home_sail")).is_true()
-	assert_bool(await walk_to_3d(runner, player, Vector3(30.25, 1.62, 9.65), 180, 0.6)).is_true()
-	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
-	for i: int in 10:
-		if not talk.is_active():
-			break
-		talk.advance()
+	# Nell's jetty conversation and Before they land are cut (#761).
 	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
-	assert_bool(Game.quests.is_started(&"home_company")).is_false()
 	assert_bool(vale.is_present()).is_true()
 	assert_object(fighter.woodland_opponent).is_null()
 	assert_bool(player.controls_enabled).is_true()
@@ -387,6 +364,12 @@ func _finish_opening(enemy: Stumpback, damage: int) -> void:
 	for i: int in enemy.life:
 		if not enemy.cut(damage):
 			break
+
+
+## Three sails is cut (#761) but the lookout, spyglass and woodland still run when
+## its started flag is set, until they are reworked: set it the way the quest did.
+func _open_the_lookout_errand() -> void:
+	Game.dialogue.set_flag(Quest.started_flag(&"home_sail"))
 
 
 func _press(lookout: Node, action: StringName) -> void:

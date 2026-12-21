@@ -24,13 +24,7 @@ func test_hear_the_roll_once_and_ask_again_after_waiting() -> void:
 			assert_bool(book.is_active(&"home_landing")).is_true()
 			_talk(state, &"vale", [first, reply % 2])
 			assert_bool(book.is_done(&"home_landing")).is_true()
-			assert_bool(book.is_active(&"home_watch")).is_true()
-			_talk(state, &"vale", [])
-			_talk(state, &"nell", [1])
-			assert_bool(state.is_set(&"home_watch_agreed")).is_false()
-			_talk(state, &"nell", [0])
-			assert_bool(book.is_done(&"home_watch")).is_true()
-			_talk(state, &"nell", [])
+			assert_bool(state.is_set(&"home_roll_read")).is_true()
 			_talk(state, &"vale", [])
 
 
@@ -95,8 +89,8 @@ func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	assert_vector(fern.position).is_equal_approx(beds, Vector3.ONE * 0.05)
 	Game.dialogue.restore(saved)
 	assert_bool(vale.is_present()).is_true()
-	assert_bool(walk.is_ready()).is_false()
-	_talk(Game.dialogue, &"nell", [0])
+	# Hearing the roll is all the landing asks: the beacon permission Nell gave
+	# is cut (#761), so the old boat route is open again.
 	assert_bool(walk.is_ready()).is_true()
 
 

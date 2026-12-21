@@ -432,8 +432,6 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	assert_bool((_walk.player.get_node(^"LanternSpirit") as Node3D).is_visible_in_tree()).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_lantern_awake")).is_false()
-	# Three sails is parked until the prologue is reordered, so nothing starts it.
-	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 	var stage: QuestStage = Game.quests.current_stage(&"home_errand")
 	assert_object(stage).is_not_null()
 	if stage != null:
@@ -524,13 +522,12 @@ func test_the_cutscene_cuts_through_its_shots_in_order() -> void:
 			"OverYourShoulder"])
 
 
-func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_back() -> void:
-	# The film puts every neighbour away the moment it starts (first_watch.gd
-	# hides each Crewmate but the twin), so the cut to Nell calling is of an
-	# empty hillside unless the script shows her first. This is that guard.
+func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_away() -> void:
+	# Nell is out of sight on the island except in her kitchen (#761), so the cut
+	# to her calling is of an empty hillside unless the script shows her first.
 	var nell: Crewmate = _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
 	var hill: Marker3D = _world.get_node(^"CinematicMarks/cine_hill_call") as Marker3D
-	var home: Marker3D = _world.get_node(^"CinematicMarks/nell_home") as Marker3D
+	assert_bool(nell.is_present()).is_false()
 	assert_bool(_walk.conversation.play(
 			HomeWalk.OPENING_FILM, _walk.player, &"dinner_bell")).is_true()
 	var waved: bool = false
@@ -541,10 +538,11 @@ func test_the_call_to_supper_shows_nell_on_the_hill_then_puts_her_back() -> void
 		await physics_ticks(_runner, 1)
 		ticks += 1
 	assert_bool(waved).is_true()
-	# Afterwards she is back by the jetty cottage, and away again, so nothing
-	# later in the opening finds her on the wrong side of the island.
-	assert_float(nell.global_position.distance_to(home.global_position)).is_less(0.5)
+	# Afterwards she is away again, and her animator is let go of the Call_Out
+	# pose, so she can still talk and listen in her kitchen.
 	assert_bool(nell.is_present()).is_false()
+	var model: CharacterModel = nell.get_node(^"Model/Character") as CharacterModel
+	assert_bool(model.is_directed()).is_false()
 
 
 func test_he_wakes_on_his_hook_then_flies_all_the_way_to_your_side() -> void:

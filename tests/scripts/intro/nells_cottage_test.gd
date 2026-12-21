@@ -106,6 +106,9 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	assert_bool(cottage.visible).override_failure_message(
 			"You're in Nell's kitchen but it isn't shown.").is_true()
 	var cues: ActorCues = _cues()
+	# Nell is only ever seen in her kitchen (#761).
+	var kitchen_nell: Crewmate = cues.find_actor("nell") as Crewmate
+	assert_bool(kitchen_nell.is_present()).is_true()
 	# Let them go on living (the suite holds the islanders still): left there, they stay.
 	for who: String in ["twin", "nell"]:
 		cues.find_actor(who).process_mode = Node.PROCESS_MODE_INHERIT
@@ -130,6 +133,8 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	await physics_ticks(_runner, 60)
 	assert_bool(cottage.visible).override_failure_message(
 			"Nell's kitchen is still shown after you've come out.").is_false()
+	assert_bool(kitchen_nell.is_present()).override_failure_message(
+			"Nell is still about outside her kitchen.").is_false()
 
 
 func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() -> void:
@@ -281,7 +286,6 @@ func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> voi
 	await _finish(talk)
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
 	assert_float(twin.global_position.distance_to(_mark("bread_end").global_position)).is_less(NEAR)
 	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
@@ -313,7 +317,6 @@ func _visit(early: bool) -> void:
 		await _check_listeners(player, nell, twin, talk)
 		await _finish(talk)
 		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
-		assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 		await _watch_supper(nell)
 		assert_bool(nell.start_talking(player)).is_true()
 		assert_str(talk.shown_speaker()).is_equal("nell")
@@ -382,7 +385,6 @@ func _visit(early: bool) -> void:
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(Game.quests.is_active(&"home_family")).is_true()
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
@@ -480,7 +482,6 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews + 1)
 	assert_bool(Game.quests.is_done(&"home_family")).is_true()
 	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_object(player.camera_rig.held_shot()).is_not_null()
 
