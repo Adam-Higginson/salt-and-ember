@@ -3,6 +3,11 @@ extends Node3D
 ## opening so walking across it gives the correct parallax on both sides.
 
 const DOOR: PackedScene = preload("res://scenes/prototype/dressing/nells_front_door.tscn")
+const Openings = preload("res://scripts/intro/cottage_openings.gd")
+const LOFT_SCALE: float = 0.85
+const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
+const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
+const DOOR_SIZE: Vector2 = Vector2(1.15, 2.1)
 const RANGE: float = 18.0
 
 var _display: Node3D
@@ -22,21 +27,33 @@ var _warming: bool = false
 
 func _ready() -> void:
 	# Match the stand-in walls to the fitted stone shell in art-free builds.
-	if not (_house.get_node(^"Model") as ThirdPartyModel).model:
+	var model: Node3D = (_house.get_node(^"Model") as ThirdPartyModel).model
+	var kitchen: PortalWindow = _room.get_node(^"Window") as PortalWindow
+	var cuts: Array[AABB] = [
+		_opening(DOOR_AT, DOOR_SIZE),
+		_opening(GLASS_AT, kitchen.size),
+	]
+	var cutter: Openings = Openings.new()
+	if model:
+		for mesh: Node in model.find_children("*", "MeshInstance3D", true, false):
+			cutter.fit(mesh as MeshInstance3D, _house, cuts)
+		cutter.fit(_house.get_node(^"Joinery").get_child(0) as MeshInstance3D, _house, cuts)
+	else:
 		var body: MeshInstance3D = _house.get_node(^"Body") as MeshInstance3D
 		body.scale.z = 0.78
 		body.position.z = -0.25
+		cutter.fit(body, _house, cuts)
 		(_house.get_node(^"WindowUpper") as Node3D).hide()
 		(_house.get_node(^"WindowLower") as Node3D).hide()
 	_oak = (_leaf.get_node(^"Plank1") as MeshInstance3D).material_override
 	# The joinery also seals a hole in the stone gable. Keep its boards and cap
 	# the single old casement with one common head, centre post and sill.
 	(_house.get_node(^"Joinery/Glass") as Node3D).hide()
-	_rail(_house, Vector3(0.11, 3.06, 2.01), Vector3(0.32, 1.29, 0.32))
-	_rail(_house, Vector3(0.11, 3.67, 2.01), Vector3(2.61, 0.17, 0.34))
-	_rail(_house, Vector3(0.11, 2.43, 2.01), Vector3(2.65, 0.17, 0.36))
-	_window($Window as Marker3D, _room.get_node(^"Window") as PortalWindow,
-			Vector3(1.27, 0.43, 1.82))
+	_rail(_house, Vector3(0.11, 3.03, 1.94), Vector3(0.47, 1.05, 0.40))
+	_rail(_house, Vector3(0.11, 3.56, 1.96), Vector3(2.41, 0.15, 0.45))
+	_rail(_house, Vector3(0.11, 3.70, 1.89), Vector3(2.19, 0.16, 0.35))
+	_rail(_house, Vector3(0.11, 2.50, 1.96), Vector3(2.45, 0.15, 0.47))
+	_window($Window as Marker3D, kitchen, GLASS_AT, 1.0)
 	var loft: Node = _room.get_node(^"Upstairs/Windows")
 	_window($FrontWindow0 as Marker3D, loft.get_node(^"FrontWindow0") as PortalWindow,
 			Vector3(0.78, 3.01, 2.05))
@@ -99,20 +116,30 @@ func _preview(node: Node) -> void:
 		_preview(child)
 
 
-func _window(mark: Marker3D, inside: PortalWindow, at: Vector3) -> void:
+# Stop short of the flowers on the outside. The frame overlaps the cut edge.
+func _opening(at: Vector3, extent: Vector2) -> AABB:
+	return AABB(Vector3(at.x - extent.x / 2, at.y - extent.y / 2, 1.25),
+			Vector3(extent.x, extent.y, 0.58))
+
+
+func _window(mark: Marker3D, inside: PortalWindow, at: Vector3,
+		factor: float = LOFT_SCALE) -> void:
 	mark.global_position = _house.to_global(at)
 	inside.layers = 1 << (PortalWindow.HOUSE_LAYER - 1)
 	var target: Node3D = Node3D.new()
 	inside.add_child(target)
 	target.rotation.y = PI
-	var pane: PortalWindow = _pane(mark, target, inside.size)
+	var extent: Vector2 = inside.size * factor
+	var pane: PortalWindow = _pane(mark, target, extent)
 	pane.rotation.y = PI
-	var half: Vector2 = inside.size * 0.5
+	var depth: float = 0.18 * factor if factor < 1.0 else 0.43
 	for side: int in [-1, 1]:
-		_rail(pane, Vector3(side * half.x, 0, 0), Vector3(0.11, inside.size.y, 0.18))
-		_rail(pane, Vector3(0, side * half.y, 0), Vector3(inside.size.x + 0.24, 0.12, 0.21))
-	_rail(pane, Vector3.ZERO, Vector3(0.045, inside.size.y, 0.075))
-	_rail(pane, Vector3.ZERO, Vector3(inside.size.x, 0.045, 0.075))
+		_rail(pane, Vector3(side * extent.x / 2, 0, 0),
+				Vector3(0.11 * factor, extent.y, depth))
+		_rail(pane, Vector3(0, side * extent.y / 2, 0),
+				Vector3(extent.x + 0.24 * factor, 0.12 * factor, depth + 0.03))
+	_rail(pane, Vector3.ZERO, Vector3(0.045 * factor, extent.y, 0.075))
+	_rail(pane, Vector3.ZERO, Vector3(extent.x, 0.045 * factor, 0.075))
 
 
 func _rail(frame: Node3D, at: Vector3, extent: Vector3) -> void:
@@ -145,7 +172,7 @@ func _pane(frame: Node3D, target: Node3D, extent: Vector2,
 func _doors_setup() -> void:
 	var step: Node3D = Node3D.new()
 	_house.add_child(step)
-	step.position = Vector3(-0.98, -0.35, 1.82)
+	step.position = DOOR_AT
 	var entry: Node3D = Node3D.new()
 	_room.add_child(entry)
 	entry.position = Vector3(0.7, 1.025, -4.04)
@@ -155,7 +182,7 @@ func _doors_setup() -> void:
 	var outward: Node3D = Node3D.new()
 	step.add_child(outward)
 	outward.rotation.y = PI
-	var extent: Vector2 = Vector2(1.15, 2.1)
+	var extent: Vector2 = DOOR_SIZE
 	_doors.append(_pane(step, inward, extent, true))
 	var exit: PortalWindow = _pane(entry, outward, extent, true)
 	exit.house_walls.append(_house)
@@ -181,8 +208,9 @@ func _doors_setup() -> void:
 		if part is GeometryInstance3D:
 			(part as GeometryInstance3D).visibility_range_end = 40
 	for side: int in [-1, 1]:
-		_rail(step, Vector3(side * 0.615, 0, 0), Vector3(0.12, 2.2, 0.18))
-	_rail(step, Vector3(0, 1.085, 0), Vector3(1.35, 0.12, 0.18))
+		_rail(step, Vector3(side * 0.615, 0, 0), Vector3(0.12, 2.2, 0.49))
+	_rail(step, Vector3(0, 1.085, 0), Vector3(1.35, 0.12, 0.49))
+	_rail(step, Vector3(0, -1.04, 0.05), Vector3(1.27, 0.105, 0.51))
 
 
 func _started(tree: StringName) -> void:
