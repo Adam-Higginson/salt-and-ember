@@ -28,6 +28,27 @@ func test_a_gift_is_held_up_without_a_chest() -> void:
 	assert_float(cues.treasure().global_position.y - model.held_point().y).is_greater(0.22)
 
 
+func test_cleaning_bag_gets_a_spinning_close_up() -> void:
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var cues: ChestCues = setup[2]
+	var runner: GdUnitSceneRunner = setup[3]
+	await physics_ticks(runner, 2)
+	play_cutscene(conversation, player,
+			"~ start\n@hold_up cleaning_bag close\nnarrator: You got it!\n@put_away")
+	await physics_ticks(runner, 80)
+	assert_bool(player.camera_rig.held_shot() is Camera3D).is_true()
+	var turn: Node3D = cues.treasure().get_node(^"Turn") as Node3D
+	var before: Basis = turn.global_basis
+	await physics_ticks(runner, 45)
+	assert_bool(turn.global_basis.is_equal_approx(before)).is_false()
+	conversation.skip()
+	await physics_ticks(runner, 5)
+	assert_object(cues.treasure()).is_null()
+	assert_object(player.camera_rig.held_shot()).is_null()
+
+
 func test_putting_it_away_goes_back_to_the_shot_before() -> void:
 	var setup: Array = _build()
 	var player: Player3D = setup[0]

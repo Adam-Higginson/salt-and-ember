@@ -87,6 +87,13 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 		spirit.warmth = warmth
 	if dialogue != null:
 		var flags: Dictionary = data.get("flags", {})
+		# Voyages already sent to the ridge predate the cleaning bag.
+		if not flags.has("home_island_map") and (flags.get("home_journal_shared", 0) \
+				or flags.get("quest.home_sail.started", 0) or flags.get("home_asked", 0) \
+				or flags.get("find_hideout_spyglass", 0)):
+			flags = flags.duplicate()
+			for key: String in ["home_island_map", "has_cleaning_bag", "home_clean_kitchen", "home_clean_door"]:
+				flags[key] = 1
 		dialogue.restore(flags)
 	if pockets != null:
 		# A save from before coins has none, which restores empty pockets.

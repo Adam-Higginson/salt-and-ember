@@ -58,6 +58,12 @@ func _play_lookout(shared: bool) -> void:
 	var camera: Camera3D = world.get_viewport().get_camera_3d()
 	var hud_was_visible: bool = world.walk.hud.visible
 	glass.use(player)
+	assert_bool(player.controls_enabled).is_true()
+	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
+	assert_bool(glass.is_found()).is_false()
+	Game.dialogue.set_flag(&"home_island_map")
+	Game.quests.start(&"home_sail")
+	glass.use(player)
 	assert_bool(world.walk.hud.visible).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_bool(glass.is_found()).is_false()

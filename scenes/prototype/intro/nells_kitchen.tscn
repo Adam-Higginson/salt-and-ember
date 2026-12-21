@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/cottage_cleaning.gd" id="cleaning"]
+
 [ext_resource type="Shader" path="res://assets/placeholder/materials/nells_glass.gdshader" id="old_glass"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_front_door.tscn" id="front_door"]
@@ -3160,6 +3162,9 @@ fov = 44
 near = 0.045
 
 [node name="Upstairs" parent="." instance=ExtResource("nells_upstairs")]
+
+[node name="Cleaning" type="Node" parent="."]
+script = ExtResource("cleaning")
 
 [node name="ArtTextures" type="Node" parent="."]
 editor_description = "The third-party pictures, put on their materials and decals when the files are there (soft_art.py): the scene never names them directly, so it loads without the art."
