@@ -644,6 +644,8 @@ func _restore_dusk() -> void:
 		if _halos[i] != null and is_instance_valid(_halos[i]):
 			_halos[i].transparency = _halo_transparency[i]
 			_halos[i].scale = _halo_scale[i]
+	# Dusk lights every lamp in full, so a fog that comes later starts from there.
+	_lamps_level = 1.0
 	if _fog_front != -INF:
 		_light_lamps(1.0)
 	for windows: CottageWindows in _windows:

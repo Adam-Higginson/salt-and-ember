@@ -64,6 +64,25 @@ func test_someone_out_in_the_storm_soaks_and_under_a_roof_stops() -> void:
 	assert_float(soaking.soaked).is_less_equal(under)
 
 
+func test_soaking_reaches_the_springs_in_the_hair() -> void:
+	var weather: Weather = (load(WEATHER) as PackedScene).instantiate() as Weather
+	auto_free(weather)
+	add_child(weather)
+	weather.intensity = 1.0
+	var body: Node3D = Node3D.new()
+	auto_free(body)
+	add_child(body)
+	var hair: HairSprings = HairSprings.new()
+	body.add_child(hair)
+	var soaking: Soaking = Soaking.new()
+	soaking.soak_seconds = 0.5
+	body.add_child(soaking)
+
+	await _frames(48)
+
+	assert_float(hair.soaked).is_greater(0.5)
+
+
 func test_every_character_carries_its_own_wetness() -> void:
 	var model: CharacterModel = CharacterModel.new()
 	auto_free(model)

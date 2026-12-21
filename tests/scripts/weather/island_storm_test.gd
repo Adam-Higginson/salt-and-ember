@@ -234,6 +234,22 @@ func test_the_fog_drowns_the_lamps_nearest_the_beacon_first_and_none_ahead_of_it
 			"the front never stood among the lamps").is_true()
 
 
+func test_fog_after_the_evening_reaches_dusk_leaves_the_lamps_ahead_of_it_lit() -> void:
+	await _open()
+	_light.snap_to(_light.dusk_step())
+	var lamps: Array[Lantern] = _light.lanterns()
+	_storm.ease_dial(&"fog", 0.3)
+	var front: float = _storm.fog_front()
+	var ahead: int = 0
+
+	for lamp: Lantern in lamps:
+		if _from_the_beacon(lamp) >= front + _storm.drown_depth and lamp.lit:
+			ahead += 1
+			assert_float(lamp.flame_burning()).is_equal(1.0)
+
+	assert_int(ahead).override_failure_message("no lamp stood ahead of the fog").is_greater(0)
+
+
 func test_the_fog_in_drowns_every_lamp_and_clearing_it_gives_them_back_exactly() -> void:
 	await _open()
 	_storm.ease_dial(&"night", 1.0)
