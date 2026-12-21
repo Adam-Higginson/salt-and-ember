@@ -3,7 +3,7 @@ extends Node
 
 const SURGE: Shader = preload("res://shaders/jetty_surge.gdshader")
 
-var _cloud: FogVolume = FogVolume.new()
+var _cloud: FogVolume
 var _jetty: Node3D
 var _dot: Islander
 var _otis: Islander
@@ -22,6 +22,7 @@ func setup(world: HomeWaters) -> void:
 func start() -> void:
 	var fog: ShaderMaterial = ShaderMaterial.new()
 	fog.shader = SURGE
+	_cloud = FogVolume.new()
 	_cloud.material = fog
 	_cloud.size = Vector3(32, 18, 32)
 	add_child(_cloud)

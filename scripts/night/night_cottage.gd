@@ -11,6 +11,7 @@ const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
+const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const PEAL: AudioStream = preload("res://assets/audio/intro/island_bells.mp3")
@@ -225,6 +226,8 @@ func begin() -> void:
 	var was_enabled: bool = reach.enabled
 	reach.enabled = false
 	_twin_walk.speed = 2.65
+	var door: NellsDoor = _house.get_node(^"KitchenDoorway") as NellsDoor
+	door.waiting_for_warning = true
 	_twin_walk.walk_via(_way_down(), Vector3.RIGHT)
 	await _wait(0.7)
 	_player.camera_rig.look_along(Vector3.BACK)
@@ -257,6 +260,7 @@ func begin() -> void:
 	_camera.queue_free()
 	_walk.hud.show()
 	_leaving = true
+	door.waiting_for_warning = false
 	_player.controls_enabled = true
 
 
@@ -283,6 +287,11 @@ func _front_door() -> void:
 	_clem.global_position = _house.to_global(KITCHEN)
 	_clem.reset_physics_interpolation()
 	_clem.face_towards(_house.to_global(inside))
+	# A player who raced to the latch can otherwise block Nell's first step.
+	var here: Vector3 = _house.to_local(_player.global_position)
+	if here.x > -0.7 and here.z < -2.0:
+		_player.global_position = _house.to_global(Vector3(-1.34, 0.03, -2.1))
+		_player.reset_physics_interpolation()
 	_player.face_towards(_house.to_global(inside))
 	await _wait(2.0)
 	_latch()
@@ -371,7 +380,10 @@ func _face_for_stride(destination: Vector3) -> void:
 	_nell.rest()
 	var model: Node3D = _cook.get_parent() as Node3D
 	model.rotation.y = 0.0
-	_nell.look_at(_house.to_global(destination))
+	var target: Vector3 = _house.to_global(destination)
+	target.y = _nell.global_position.y
+	if not _nell.global_position.is_equal_approx(target):
+		_nell.look_at(target)
 	_nell.reset_physics_interpolation()
 
 

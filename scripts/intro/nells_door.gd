@@ -2,6 +2,12 @@
 extends StoryTrigger
 ## Keep the story conditions and repeat visits, but require a deliberate interaction.
 
+## Hold the inside handle while Clem comes downstairs and Nell gives her warning.
+var waiting_for_warning: bool = false:
+	set(value):
+		waiting_for_warning = value
+		_refresh()
+
 var _handle: Interactable3D
 
 @onready var _shape: CollisionShape3D = $Shape
@@ -24,6 +30,11 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_refresh()
+
+
+func _refresh() -> void:
 	if _handle:
 		var outside: bool = cutscene == &"into_nells"
-		_handle.enabled = is_ready_to_play() and not (outside and Game.dialogue.is_set(&"home_twins_asleep"))
+		_handle.enabled = not waiting_for_warning and is_ready_to_play() \
+				and not (outside and Game.dialogue.is_set(&"home_twins_asleep"))

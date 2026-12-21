@@ -5,6 +5,7 @@ extends GameTestSuite
 ## step. Walked for real, with the island's own collision and story triggers.
 
 const NightCottage = preload("res://scripts/night/night_cottage.gd")
+const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
@@ -220,6 +221,14 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	var exit: Interactable3D = house.get_node(^"KitchenDoorway/Handle") as Interactable3D
 	assert_bool(exit.enabled).is_true()
 	var outside: Interactable3D = _world.get_node(^"NellsDoorway/Handle") as Interactable3D
+	assert_bool(outside.enabled).is_false()
+	var door: NellsDoor = house.get_node(^"KitchenDoorway") as NellsDoor
+	door.waiting_for_warning = true
+	await physics_ticks(_runner, 3)
+	assert_bool(exit.enabled).is_false()
+	door.waiting_for_warning = false
+	await physics_ticks(_runner, 3)
+	assert_bool(exit.enabled).is_true()
 	assert_bool(outside.enabled).is_false()
 	Game.dialogue.clear(&"home_twins_asleep")
 	assert_bool(player.controls_enabled).is_true()
