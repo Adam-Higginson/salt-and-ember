@@ -23,7 +23,8 @@ var _pad: bool = false
 var _runners: Dictionary[Crewmate, Transform3D] = {}
 var _exits: Dictionary[Crewmate, Vector3] = {}
 var _run_time: float = 0.0
-var _steps: int = 0
+var _steps: Dictionary[Crewmate, int] = {}
+var _turns: Dictionary[Crewmate, float] = {}
 var _curtain: CanvasLayer
 var _crossing: Tween
 var _arrived: bool = false
@@ -405,7 +406,7 @@ func _take_flag(who: Player3D) -> bool:
 	_stop_walk()
 	beat = Beat.FLAG
 	_run_time = 0.0
-	_steps = 0
+	_steps.clear()
 	_arrived = false
 	_previous = get_viewport().get_camera_3d()
 	_hud_visible = _walk.hud.visible
@@ -427,7 +428,7 @@ func _rush_in(delta: float) -> void:
 			_runners[child] = child.global_transform
 			child.directed = true
 			(child.get_node(^"Walker") as GroundWalker).stop()
-			(child.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+			_steps[child] = 0
 		_twin.global_position = _hut.to_global(Vector3(0.1, 0.02, 1.94))
 		_twin.reset_physics_interpolation()
 		_twin.show()
@@ -439,23 +440,44 @@ func _rush_in(delta: float) -> void:
 		_reveal.fov = 42.0
 		_reveal.reset_physics_interpolation()
 	_run_time += delta
-	if _steps < 7 and _run_time >= 0.14 * _steps:
-		_sound(Step.clip(&"wood", _steps % Step.TAKES), -21.0 - _steps)
-		_steps += 1
 	for child: Crewmate in _runners:
 		var dot: bool = child.name == &"Dot"
-		var t: float = clampf((_run_time - (0.0 if dot else 0.17)) / 1.2, 0.0, 1.0)
-		var x: float = lerpf(-4.25, -1.26 if dot else -1.95, t)
-		var height: float = 0.02 - maxf(-3.0 - x, 0.0) * 0.35
-		var z: float = lerpf(2.49, 2.05, t) if dot else lerpf(2.92, 2.89, t)
-		child.global_position = _hut.to_global(Vector3(x, height, z))
-		child.look_at(_hut.to_global(Vector3(0.5, height, 2.4)))
+		var elapsed: float = _run_time - (0.0 if dot else 0.48)
+		var duration: float = 1.37 if dot else 1.13
+		var animator: CrewAnimator = child.get_node(^"Animator") as CrewAnimator
+		if elapsed >= 0.0 and elapsed < duration:
+			_stride(child, animator, elapsed)
+		elif elapsed >= duration and animator.is_directed():
+			animator.release_pose()
+		# Run at a steady speed, then shorten the last step to a stop.
+		var left: float = clampf(duration - elapsed, 0.0, duration)
+		var braking: float = 0.28
+		var distance: float = left - braking * 0.5 if left > braking else left * left / (2.0 * braking)
+		var remaining: float = distance / (duration - braking * 0.5)
+		var x: float = lerpf(-1.26 if dot else -1.95, -4.71, remaining)
+		var z: float = lerpf(2.05, 2.45, remaining) if dot else lerpf(2.89, 3.03, remaining)
+		child.global_position = _hut.to_global(Vector3(x, _deck_height(x), z))
+		child.look_at(_hut.to_global(Vector3(0.5, _deck_height(x), 2.4)))
 		child.rest()
 		if _run_time <= delta:
 			child.reset_physics_interpolation()
-		var animator: CrewAnimator = child.get_node(^"Animator") as CrewAnimator
-		if t >= 1.0 and animator.is_directed():
-			animator.release_pose()
+
+
+func _deck_height(x: float) -> float:
+	# Top of the sloping gangplank where it meets the boards.
+	return minf(0.02, -0.36 + 0.06 / cos(0.31) + (x + 3.84) * tan(0.31))
+
+
+func _stride(child: Crewmate, animator: CrewAnimator, elapsed: float) -> void:
+	if not animator.is_directed():
+		if not animator.direct(&"Jog_Fwd", &"loop"):
+			animator.direct(&"Walk", &"loop")
+	var step: int = _steps[child]
+	var period: float = animator.character.clip_length(&"Jog_Fwd") * 0.5
+	if elapsed >= 0.09 + step * maxf(period, 0.28):
+		var take: int = step + (0 if child.name == &"Dot" else 1)
+		_sound(Step.clip(&"wood", take % Step.TAKES), -23.0)
+		_steps[child] += 1
 
 
 func _return_children() -> void:
@@ -467,6 +489,8 @@ func _return_children() -> void:
 		child.rest()
 	_runners.clear()
 	_exits.clear()
+	_turns.clear()
+	_steps.clear()
 
 
 func _sound(stream: AudioStream, volume: float) -> void:
@@ -492,10 +516,12 @@ func _depart() -> void:
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for runner: Crewmate in _runners:
 		_exits[runner] = _hut.to_local(runner.global_position)
-		(runner.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+		_turns[runner] = runner.global_rotation.y
+		(runner.get_node(^"Animator") as CrewAnimator).release_pose()
+		_steps[runner] = -1
 	_crossing = create_tween()
-	_crossing.tween_method(_run_out, 0.0, 1.0, 0.88)
-	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.51).set_delay(0.37)
+	_crossing.tween_method(_run_out, 0.0, 1.56, 1.56)
+	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(0.98)
 	_crossing.tween_callback(_to_quay)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
@@ -539,14 +565,27 @@ func _frame_speech(section: StringName) -> void:
 		_reveal.reset_physics_interpolation()
 
 
-func _run_out(t: float) -> void:
+func _run_out(seconds: float) -> void:
 	for runner: Crewmate in _exits:
-		var spot: Vector3 = _exits[runner]
-		spot.x -= 2.95 * t
-		spot.y = 0.02 - maxf(-3.0 - spot.x, 0.0) * 0.35
-		runner.global_position = _hut.to_global(spot)
+		var elapsed: float = seconds - (0.17 if runner.name == &"Dot" else 0.0)
+		if elapsed < 0.0:
+			continue
+		var animator: CrewAnimator = runner.get_node(^"Animator") as CrewAnimator
 		var yaw: float = _hut.global_rotation.y + PI * 0.5
-		runner.global_rotation.y = lerp_angle(runner.global_rotation.y, yaw, minf(t * 2.8, 1.0))
+		runner.global_rotation.y = lerp_angle(_turns[runner], yaw, smoothstep(0.0, 0.37, elapsed))
+		if elapsed < 0.32:
+			if not animator.is_directed():
+				animator.direct(&"Walk", &"loop")
+			continue
+		if _steps[runner] < 0:
+			_steps[runner] = 0
+			animator.release_pose()
+		var run: float = elapsed - 0.32
+		_stride(runner, animator, run)
+		var spot: Vector3 = _exits[runner]
+		spot.x = maxf(-4.77, spot.x - 3.0 * run * smoothstep(0.0, 0.2, run))
+		spot.y = _deck_height(spot.x)
+		runner.global_position = _hut.to_global(spot)
 
 
 func _to_quay() -> void:
