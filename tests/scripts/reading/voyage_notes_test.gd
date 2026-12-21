@@ -28,6 +28,31 @@ func test_read_shrine_spread_survives_a_reload_without_a_second_badge() -> void:
 		assert_str(page.unread_flag).is_equal(Notes.UNREAD[Notes.BRIAR])
 
 
+func test_flag_spread_waits_its_turn_and_stays_read_on_reload() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_journal")
+	Notes.record(state, Notes.PASSAGE, false)
+	state.set_flag(&"home_briar_cleared")
+	Notes.changed(state, &"home_briar_cleared")
+	var quests: QuestBook = QuestBook.load_default(state)
+	var before: Book = Watch.island_journal(quests, state)
+	assert_bool(state.is_set(Notes.FLAG)).is_false()
+	state.set_flag(&"find_twins_flag")
+	Notes.changed(state, &"find_twins_flag")
+	var both: Book = Watch.island_journal(quests, state)
+	assert_int(both.pages.size()).is_equal(before.pages.size() + 2)
+	assert_str(both.pages[both.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.BRIAR])
+	state.clear(Notes.UNREAD[Notes.BRIAR])
+	var flag: Book = Watch.island_journal(quests, state)
+	assert_str(flag.pages[flag.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.FLAG])
+	assert_object(flag.pages[flag.opens_at].illustration.atlas).is_same(Notes.OUR_FLAG)
+	state.clear(Notes.UNREAD[Notes.FLAG])
+	var loaded: DialogueState = DialogueState.new()
+	loaded.restore(state.to_dict())
+	Notes.restore(loaded, QuestBook.load_default(loaded))
+	assert_bool(Notes.has_unread(loaded)).is_false()
+
+
 func test_optional_sighting_keeps_its_place_across_revisions_and_saves() -> void:
 	for whale_first: bool in [true, false]:
 		var state: DialogueState = DialogueState.new()

@@ -217,7 +217,7 @@ func test_the_keepsake_frame_shows_the_latest_and_names_the_others() -> void:
 
 
 func test_every_keepsake_in_the_world_is_written_up() -> void:
-	for id: StringName in [&"shell", &"brass_cap"]:
+	for id: StringName in [&"shell", &"brass_cap", &"twins_flag"]:
 		var kept: Keepsake = InventoryFacts.keepsake(id)
 		assert_object(kept).is_not_null()
 		assert_str(kept.lore).is_not_empty()

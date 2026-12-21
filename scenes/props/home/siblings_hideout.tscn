@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/props/woodland_shelter.gd" id="Shell"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/twins_flag.svg" id="Boats"]
+
 [ext_resource type="Material" path="res://assets/placeholder/materials/braided_rug.tres" id="1_tcbhi"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="2_nsfc8"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/sail_canvas.tres" id="3_po2hb"]
@@ -77,10 +80,63 @@ size = Vector3(0.14, 1.9, 0.14)
 [sub_resource type="BoxShape3D" id="SolidCrate"]
 size = Vector3(0.54, 0.42, 0.54)
 
+[sub_resource type="StandardMaterial3D" id="FlagCloth"]
+transparency = 2
+cull_mode = 2
+albedo_texture = ExtResource("Boats")
+emission_enabled = true
+emission = Color(0.42, 0.4, 0.34, 1)
+emission_texture = ExtResource("Boats")
+emission_energy_multiplier = 0.21
+roughness = 1.0
+
+[sub_resource type="QuadMesh" id="FlagMesh"]
+material = SubResource("FlagCloth")
+size = Vector2(1.04, 0.65)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(4.25, 0.25, 3.46)
+
+[sub_resource type="BoxShape3D" id="Ramp"]
+size = Vector3(2.1, 0.12, 2.0)
+
 [node name="SiblingsHideout" type="Node3D" unique_id=1821967165]
-editor_description = "The siblings' hideout (#446): a lean-to of driftwood and sailcloth on the high meadow, beside the copse at the island's east edge. Open side +Z (the sea); rotate this node to face yours. Five looks, each a Find (look.dlg hideout_*): the place says what the two of them are to each other, so no speech here does. Everything else is dressing."
+script = ExtResource("Shell")
+editor_description = "The siblings' hideout (#446): a shelter of driftwood and sailcloth on the side path in Shrine Wood. Open side +Z (the sea); rotate this node to face yours. Five looks, each a Find (look.dlg hideout_*): the place says what the two of them are to each other, so no speech here does. Everything else is dressing."
 
 [node name="Shelter" type="Node3D" parent="." unique_id=1208994318]
+
+[node name="OurFlag" parent="Shelter" node_paths=PackedStringArray("taken_node") instance=ExtResource("13_caqrp")]
+position = Vector3(1.15, 1.05, 1.17)
+id = &"twins_flag"
+what = "our flag"
+verb = "Take"
+keepsake = true
+taken_node = NodePath("Cloth")
+
+[node name="Cloth" type="MeshInstance3D" parent="Shelter/OurFlag"]
+rotation = Vector3(-0.08, 0, -0.06)
+mesh = SubResource("FlagMesh")
+
+[node name="LeftTie" type="MeshInstance3D" parent="Shelter/OurFlag/Cloth"]
+position = Vector3(-0.44, 0.31, 0.016)
+rotation = Vector3(0, 0, -0.12)
+scale = Vector3(0.018, 0.19, 0.018)
+mesh = SubResource("CylinderMesh_f36k8")
+material_override = ExtResource("11_451h4")
+
+[node name="RightTie" type="MeshInstance3D" parent="Shelter/OurFlag/Cloth"]
+position = Vector3(0.42, 0.34, 0.014)
+rotation = Vector3(0, 0, 0.19)
+scale = Vector3(0.02, 0.22, 0.02)
+mesh = SubResource("CylinderMesh_f36k8")
+material_override = ExtResource("11_451h4")
+
+[node name="Peg" type="MeshInstance3D" parent="Shelter"]
+position = Vector3(1.4, 1.39, 1.1)
+scale = Vector3(1.45, 0.07, 0.07)
+mesh = SubResource("BoxMesh_3vuwy")
+material_override = ExtResource("2_nsfc8")
 
 [node name="PaperGlow" type="OmniLight3D" parent="Shelter"]
 position = Vector3(0.05, 1.4, 0.46)
@@ -717,8 +773,24 @@ scale = Vector3(0.035, 0.035, 2)
 material_override = ExtResource("11_451h4")
 mesh = SubResource("BoxMesh_3vuwy")
 
-[node name="Underfoot" type="StaticBody3D" parent="Foredeck"]
+[node name="Underfoot" type="StaticBody3D" parent="Foredeck" groups=["walkable"]]
 collision_mask = 0
+
+[node name="DeckFloor" type="CollisionShape3D" parent="Foredeck/Underfoot"]
+position = Vector3(0, -0.105, 0.1)
+shape = SubResource("FloorShape")
+
+[node name="WayUp" type="CollisionShape3D" parent="Foredeck/Underfoot"]
+position = Vector3(-3.84, -0.36, 2.62)
+rotation = Vector3(0, 0, 0.31)
+shape = SubResource("Ramp")
+
+[node name="Gangplank" type="MeshInstance3D" parent="Foredeck"]
+position = Vector3(-3.84, -0.36, 2.62)
+rotation = Vector3(0, 0, 0.31)
+scale = Vector3(2.1, 0.12, 2.0)
+material_override = ExtResource("DeckOak")
+mesh = SubResource("BoxMesh_3vuwy")
 
 [node name="Landing" type="CollisionShape3D" parent="Foredeck/Underfoot"]
 position = Vector3(0.17, -0.2, 2.62)
@@ -731,3 +803,5 @@ shape = SubResource("Rail")
 [node name="EndRail" type="CollisionShape3D" parent="Solid"]
 position = Vector3(3.16, 0.36, 2.66)
 shape = SubResource("EndRail")
+
+[editable path="Shelter/OurFlag"]

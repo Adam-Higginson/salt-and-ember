@@ -74,7 +74,7 @@ func _meet_at_lookout() -> void:
 	_twin.directed = false
 	_twin.set_present(true)
 	_twin.global_transform = _home
-	if Game.dialogue.is_set(&"home_notice"):
+	if Game.dialogue.is_set(&"home_notice") or Game.dialogue.is_set(&"find_twins_flag"):
 		return
 	if Game.dialogue.is_set(&"home_wood_trip") and _gate != null:
 		_player = _walk.player

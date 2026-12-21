@@ -242,6 +242,10 @@ func _process(delta: float) -> void:
 			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
 				if not Game.dialogue.is_set(&"home_briar_cleared"):
 					words = "Follow Clem towards the shrine."
+				elif not Game.dialogue.is_set(&"find_twins_flag"):
+					words = "Take the side path to the hideout and fetch your flag."
+				else:
+					words = "Take your flag back to Nell at the jetty."
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
 				if Game.dialogue.is_set(&"home_supper_thyme"):
 					words = "Buy a herring at Tom's counter on the promenade."
