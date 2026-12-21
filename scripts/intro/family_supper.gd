@@ -261,6 +261,7 @@ func _cook(player: Player3D) -> void:
 				_stock.global_position + Vector3.UP * 0.7)
 		player.controls_enabled = false
 		# The pot's bubble names the dish, gold only if the moment was caught.
+		_feel.show_done(stew, PanFeel.DONE_COLOUR if _has(&"home_supper_missed") else PanFeel.GOLD)
 		_nell_says_it()
 		await get_tree().create_timer(SERVE_SECONDS, false).timeout
 		Game.dialogue.set_flag(&"home_supper_served")
@@ -296,7 +297,7 @@ func _cook(player: Player3D) -> void:
 
 # Nell's line over the pot, by how the stew came out (supper_serve.dlg).
 func _nell_says_it() -> void:
-	var nell: Crewmate = get_node_or_null(^"../Islanders/Neighbours/Nell") as Crewmate
+	var nell: Crewmate = get_node_or_null(^"../../Islanders/Neighbours/Nell") as Crewmate
 	var tree: DialogueTree = DialogueLibrary.find(&"supper_serve")
 	if nell == null or nell.head == null or tree == null:
 		return

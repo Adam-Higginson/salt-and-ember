@@ -423,6 +423,8 @@ func _visit(early: bool) -> void:
 
 func _finish_stew(player: Player3D, full: bool) -> void:
 	var family: Family = _world.get_node("NellsCottage/FamilySupper") as Family
+	# Nell is there to say her line over the pot as it's served (#772).
+	assert_object(family.get_node_or_null(^"../../Islanders/Neighbours/Nell")).is_not_null()
 	var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
 	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
 	player.face_towards(family.table.global_position)

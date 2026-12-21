@@ -118,6 +118,14 @@ func follow_pot(pan: ItemInstance, heat: Element) -> void:
 	_follow(pan)
 
 
+## Names [param food] in the bubble for a moment, in [param colour]: for a pot
+## served after its golden moment's report has faded.
+func show_done(food: ItemInstance, colour: Color) -> void:
+	_done_words = dish_words(food)
+	_done_colour = colour
+	_done_left = DONE_SECONDS
+
+
 ## Puts the bubble away, for when the pot is out of sight.
 func hush() -> void:
 	if _bubble_up:
