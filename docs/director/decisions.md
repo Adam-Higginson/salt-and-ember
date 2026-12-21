@@ -179,6 +179,20 @@ side-by-side flame cards (read as streaks, then as a steeple); one wide body wit
 close-up and keeping the ship clear of it in the bench shot, which would move the sunset
 composition. The brazier is built from greybox shapes; a modelled one is undecided.
 
+### 21 December 2026 — Scene 10, the shrine — the storyboard, and Clem stays
+
+**Approved:** the ten-beat storyboard, with Claude's changes, as the target. Clem isn't lost
+at the stone: the fog takes hold of her, the player hangs on, and she goes with them to the
+boat. The pull itself is six quick close shots, always towards the right of the picture.
+
+**Because:** losing her there "feels a bit cheap here" (Adam).
+
+**Rejected along the way:** one wide shot of the whole pull (the bodies looked unnatural);
+the search for her afterwards; the white wipe.
+
+**Still open:** the beats around the pull are a first rough, the new lines are drafts, and
+what makes Clem stay behind at the boat.
+
 ### 18 December 2026 — Director Mode — how we will work
 
 **Approved:** Adam directs scene by scene, at his pace. Claude operates Godot and

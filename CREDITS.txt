@@ -93,6 +93,7 @@ The gate latch, hinge and runner bridge brook (assets/third_party/elevenlabs/woo
 were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v2.
 Kept in the private art library under the ElevenLabs terms.
 
+The great mossy shrine stone was generated with Tripo Studio.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember.
 The model and source are in the private art library. Woodland ambush sounds
 (assets/audio/briar/) are original synthesised foley for Salt and Ember.
