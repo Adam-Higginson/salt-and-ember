@@ -2,6 +2,7 @@ extends TextureRect
 ## First-person reading layer. The island camera supplies the view past the
 ## reader's hands. The near geometry has its own depth buffer, even at a wall.
 
+const GRIP_X: float = 1.83
 const Leaf = preload("res://scripts/reading/journal_leaf.gd")
 const Grip = preload("res://scripts/reading/journal_grip.gd")
 const PAPER: Shader = preload("res://shaders/journal_paper.gdshader")
@@ -27,6 +28,8 @@ func _ready() -> void:
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_stage = SubViewport.new()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	get_viewport().size_changed.connect(_fit)
 	resized.connect(_fit)
 	_fit()
 	_stage.transparent_bg = true
@@ -36,7 +39,7 @@ func _ready() -> void:
 	texture = _stage.get_texture()
 	var camera: Camera3D = Camera3D.new()
 	camera.position.z = 6.5
-	camera.fov = 25.0
+	camera.fov = 22.6
 	var environment: Environment = Environment.new()
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("ffe8cc")
@@ -64,7 +67,10 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var ratio: float = size.x / maxf(1.0, size.y)
-	_stage.size = Vector2i(roundi(960 * clampf(ratio, 1.52, 2.5)), 960)
+	# UI units stay constant at integer stretch factors. Sample in display pixels.
+	var pixels: int = get_viewport().get_texture().get_height()
+	var height: int = clampi(roundi(pixels * 1.4), 1080, 1800)
+	_stage.size = Vector2i(roundi(height * clampf(ratio, 1.52, 2.5)), height)
 
 
 func present(player: Player3D) -> void:
@@ -74,7 +80,7 @@ func present(player: Player3D) -> void:
 			_hands.append(_grip(side))
 		else:
 			var hand: Node3D = Node3D.new()
-			hand.position = Vector3(side * 1.67, -0.63, 0.0)
+			hand.position = Vector3(side * GRIP_X, -0.63, 0.0)
 			_book.add_child(hand)
 			hand.add_child(grip)
 			_hands.append(hand)
@@ -156,7 +162,7 @@ func _curl(amount: float) -> void:
 	var material: ShaderMaterial = _fold.material_override as ShaderMaterial
 	material.set_shader_parameter("turn", amount)
 	for hand: Node3D in _hands:
-		hand.position.x = signf(hand.position.x) * (1.67 + 0.08 * sin(amount * PI))
+		hand.position.x = signf(hand.position.x) * (GRIP_X + 0.08 * sin(amount * PI))
 
 
 func _ink(page: BookPage, number: int) -> SubViewport:
@@ -173,6 +179,11 @@ func _ink(page: BookPage, number: int) -> SubViewport:
 
 func _paint(sheet: SubViewport, page: BookPage, number: int) -> void:
 	var leaf: Leaf = sheet.get_child(0) as Leaf
+	if page != null and page.illustration != null:
+		sheet.size = Vector2i(page.illustration.get_size())
+	else:
+		sheet.size = Leaf.SIZE
+	leaf.size = sheet.size
 	leaf.page = page
 	leaf.number = number
 	leaf.queue_redraw()
@@ -243,7 +254,7 @@ func _piece(root: Node3D, mesh: PrimitiveMesh, at: Vector3, color: Color) -> Mes
 # leather, with the pad of each thumb resting on the outer margin.
 func _grip(side: int) -> Node3D:
 	var hand: Node3D = Node3D.new()
-	hand.position = Vector3(1.67 * side, -0.63, 0)
+	hand.position = Vector3(GRIP_X * side, -0.63, 0)
 	hand.scale.x = float(side)
 	_book.add_child(hand)
 	var skin: Color = Color("c58560")

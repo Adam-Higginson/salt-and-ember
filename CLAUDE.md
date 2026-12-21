@@ -33,6 +33,20 @@ We pay for two generation services. **For both: credits are real money.** Before
 - **Meshy** is a paid subscription for crew and creature models. Costs in credits: a picture 9, an edit 12, a model 15, a rig 5, an animation 3. Show the concept picture and get it approved before making the model. Files go in `assets/third_party/meshy/<name>/`. The recipe and gotchas are in the `art-assets` skill and `docs/meshy.md`.
 - **Tripo** (18 December 2026) is the `tripo` MCP server, added at user scope so every worktree sees it: `cmd /c npx -y tripo-cli@0.11.6 mcp --toolset full`. The sign-in is stored on the machine, so there is no API key to handle. It bills the developer account at developers.tripo3d.ai in US dollars, not Meshy credits: text-to-3D $0.10–0.20, image-to-3D $0.20–0.30, texturing $0.10–0.30, retopology $0.10–0.40, segmentation $0.30–0.50, auto-rig $0.25, animation retarget $0.10, an image $0.05. A task won't start without enough credit, and failed tasks are refunded. `tripo_balance` is free. Files go in `assets/third_party/tripo/<name>/` — Tripo's own sample prompts say to save into `assets/`, which would commit them to a public repo, so always give it a path.
 
+## Voyage journal
+Use the [journal-artist skill](.claude/skills/journal-artist/SKILL.md) when planning
+a new quest, gameplay mechanic, tutorial, scripted introduction or discovery, even when
+the task never mentions the journal. Also use it for any change to a journal entry.
+
+- In the plan, identify what the player learns, the exact moment they learn it and
+  which spread to add or revise. If nothing needs recording, say why.
+- When a script introduces something the player should remember, include the entry
+  and its trigger in the same work. Use `scripts/reading/voyage_notes.gd`
+  and the shared unread book icon under the hearts. Never invent a separate popup
+  or mark a page read just because the journal opened elsewhere.
+- Check discovery order, saves, the reveal and the HUD in play. Include the trigger
+  and how to see the new writing in the PR test steps.
+
 ## Characters
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**

@@ -46,6 +46,12 @@ flag home_help_may Helped may prepare for the landing.
 flag home_help_tess Helped tess prepare for the landing.
 flag home_help_mara Helped mara prepare for the landing.
 flag home_asked Your twin has asked you to fetch the fish and herbs.
+flag home_page_passage First position of the twins' savings spread.
+flag home_page_sails First position of the lookout spread.
+flag home_page_starback First position of the spotted Starback.
+flag home_unread_passage The savings spread has not been seen.
+flag home_unread_sails New ink at the lookout.
+flag home_unread_starback The whale sketch has not been seen.
 flag home_journal_shared You and Clem have made plans to draw the ships.
 flag home_journal The twins' voyage journal is in your keeping.
 flag home_journal_asked Nell and Clem asked for the twins' book.

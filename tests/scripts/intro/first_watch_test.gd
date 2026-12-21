@@ -274,6 +274,29 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	view.close()
 
 
+func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
+	var world: HomeWaters = _moment(&"welcome_jobs")
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	var badge: Control = world.walk.hud.get_node(^"JournalUnread") as Control
+	Game.dialogue.set_flag(&"home_journal")
+	Watch.Notes.record(Game.dialogue, Watch.Notes.STARBACK)
+	await physics_ticks(runner, 3)
+	assert_bool(badge.visible).is_true()
+	await press(runner, "journal")
+	var view: BookView = BookView.find(world.walk.player)
+	assert_bool(view.is_open()).is_true()
+	assert_bool(Watch.Notes.has_unread(Game.dialogue)).is_true()
+	assert_bool(view.turn_forward()).is_true()
+	assert_bool(Watch.Notes.has_unread(Game.dialogue)).is_false()
+	view.close()
+	await physics_ticks(runner, 40)
+	assert_bool(badge.visible).is_false()
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 3)
+	assert_bool(badge.visible).is_false()
+
+
 func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
 	var original: PlayerLook.Body = Game.look
 	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:

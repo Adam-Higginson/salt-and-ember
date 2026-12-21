@@ -2,6 +2,9 @@ extends Node
 ## The new prologue's companion and the two responses to the player's song.
 ## Restoring flags places the companion without replaying either discovery.
 
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
+const Sighting = preload("res://scripts/reading/starback_sighting.gd")
+const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const Favours = preload("res://scripts/intro/helping_hands.gd")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
@@ -27,6 +30,7 @@ var _guides: Array[Guide] = []
 var _away: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
 var _note: PanelContainer
+var _badge: TextureRect
 var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
@@ -132,6 +136,22 @@ func _ready() -> void:
 	if _walk.hud is Hud3D:
 		_note = NOTE.instantiate() as PanelContainer
 		_walk.hud.add_child(_note)
+		_badge = TextureRect.new()
+		_badge.name = "JournalUnread"
+		_badge.texture = BADGE
+		_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_badge.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_badge.position = Vector2(6, 21)
+		_badge.size = Vector2(24, 24)
+		_badge.hide()
+		_walk.hud.add_child(_badge)
+	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
+	if whale != null:
+		var observer: Sighting = Sighting.new()
+		add_child(observer)
+		observer.watch(whale, _walk)
+	Notes.restore(Game.dialogue, Game.quests)
 	_walk.came_ashore.connect(_restore)
 	if _walk.conversation != null:
 		_walk.conversation.started.connect(_start_film)
@@ -226,9 +246,11 @@ func _process(delta: float) -> void:
 			(_note.get_node(^"Lines/Next") as Label).text = words
 			_note.size.y = 0.0
 			_remaining = 6.0 if not words.is_empty() else 0.0
-	_note.visible = Game.dialogue.is_set(&"home_first_watch") and _walk.phase == HomeWalk.Phase.ASHORE \
-			and not _walk.is_holding() and _walk.player.controls_enabled \
-			and (_walk.hud as Hud3D).wants_play_parts() and _remaining > 0.0
+	var exploring: bool = _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
+			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
+	_badge.visible = exploring and _has_journal() and Notes.has_unread(Game.dialogue)
+	_note.visible = Game.dialogue.is_set(&"home_first_watch") and exploring \
+			and _remaining > 0.0
 	if _note.visible:
 		_note.modulate.a = smoothstep(0.0, 0.8, _remaining)
 		_remaining = maxf(0.0, _remaining - delta)
@@ -253,12 +275,18 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 	var pages: Book = Book.new()
 	pages.title = "Journal"
 	var lead: Quest = next_quest(book)
+	Notes.restore(state, book)
+	if state.is_set(&"home_journal") or book.is_active(&"home_sail"):
+		Notes.append_to(pages, state, book)
+		return pages
 	var quests: Array[Quest] = book.all().duplicate()
 	if lead != null:
 		quests.erase(lead)
 		quests.push_front(lead)
 	for quest: Quest in quests:
 		if not String(quest.id).begins_with("home_") or not book.is_started(quest.id):
+			continue
+		if quest.id == &"home_voyage" or quest.id == &"home_sail":
 			continue
 		# The supper quest starts in the film to initialise the island.
 		# Don't reveal it before Nell sends us home or the twin asks.
@@ -275,12 +303,7 @@ static func island_journal(book: QuestBook, state: DialogueState) -> Book:
 		else:
 			var entry: String = quest.journal if stage == null else stage.journal
 			_write(pages, quest.title, entry)
-			if quest.id == &"home_sail" and not entry.is_empty():
-				pages.pages[-1].pennant = state.is_set(&"find_hideout_spyglass")
-	if state.is_set(&"home_journal"):
-		_write(pages, "A note in the binding",
-				"Passage for two.\nEleven shillings from mending nets. Four for the blackberries.\n"
-				+ "Sixpence more, in Nell's handwriting. I wonder how long she's known.")
+	Notes.append_to(pages, state, book)
 	return pages
 
 
@@ -342,11 +365,26 @@ func _has_journal() -> bool:
 
 func _read_journal() -> bool:
 	var view: BookView = BookView.find(_walk.player)
-	return view != null and _has_journal() \
-			and view.open(island_journal(Game.quests, Game.dialogue), _walk.player)
+	if view == null or not _has_journal() or view.is_open():
+		return false
+	if not view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
+		return false
+	var mark: Callable = _mark_read.bind(view)
+	view.page_turned.connect(mark)
+	view.closed.connect(func(_book: Book) -> void:
+		view.page_turned.disconnect(mark), CONNECT_ONE_SHOT)
+	_mark_read(view)
+	return true
+
+
+func _mark_read(view: BookView) -> void:
+	var page: BookPage = view.reading.left_page()
+	if page != null and page.unread_flag != &"":
+		Game.dialogue.clear(page.unread_flag)
 
 
 func _restore() -> void:
+	Notes.restore(Game.dialogue, Game.quests)
 	_objective = ""
 	_remaining = 0.0
 	_dirty = true
@@ -360,6 +398,8 @@ func _restore() -> void:
 
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	_dirty = true
+	if value != 0:
+		Notes.changed(Game.dialogue, flag)
 	if value == 0 or _walk.phase != HomeWalk.Phase.ASHORE or not _box.is_node_ready():
 		return
 	if flag == &"home_lantern_awake" and Game.dialogue.is_set(&"home_box_open"):
