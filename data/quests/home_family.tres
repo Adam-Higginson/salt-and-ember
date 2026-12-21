@@ -8,15 +8,15 @@
 script = ExtResource("2")
 id = &"gather"
 done_when = "home_supper_thyme and shop.fishmonger.herring"
-objective = "Pick thyme in the garden and buy a herring from Tom."
-journal = "I need thyme from the garden and a herring from the promenade. Nell has paid for the fish."
+objective = "Pick thyme in Bea's garden and buy a herring from Tom."
+journal = "I need thyme from Bea's garden and a herring from Tom. Nell has paid for the fish."
 
 [sub_resource type="Resource" id="fillet"]
 script = ExtResource("2")
 id = &"fillet"
 done_when = "home_supper_cut"
 objective = "Fillet the herring at Nell's kitchen table."
-journal = "Clem cleared the board. Nell left her knife out for me."
+journal = "Clem cleared the board at Nell's. Three cuts with her knife to fillet the fish."
 
 [sub_resource type="Resource" id="fish"]
 script = ExtResource("2")
@@ -37,14 +37,14 @@ script = ExtResource("2")
 id = &"simmer"
 done_when = "home_supper_ready"
 objective = "Watch for the simmer at the range."
-journal = "I can smell the thyme from here."
+journal = "I'll let the stew simmer until it's ready."
 
 [sub_resource type="Resource" id="serve"]
 script = ExtResource("2")
 id = &"serve"
 done_when = "home_supper_served"
 objective = "Serve the stew at the range."
-journal = "Clem has set out three bowls."
+journal = "I'll serve the stew from the range. Clem has set out three bowls."
 
 [resource]
 script = ExtResource("1")
