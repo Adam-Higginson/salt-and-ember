@@ -7,6 +7,10 @@
 -> woodland
 ? home_family_supper
 -> family
+# Three sails is cut (#761): Nell is at her cottage, not the jetty, so on a
+# first watch the evening with her is all there is to say.
+? home_first_watch and not home_notice
+-> family
 ? find_hideout_spyglass and not home_notice
 -> tell_nell
 ? not home_notice

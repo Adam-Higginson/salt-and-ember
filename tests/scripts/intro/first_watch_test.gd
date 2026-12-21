@@ -558,6 +558,14 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()
 
 
+func test_a_new_games_boat_reminder_never_sends_you_to_the_jetty() -> void:
+	# Nell is only at her cottage now (#761): the jetty errand is cut.
+	Game.dialogue.set_flag(&"home_first_watch")
+	assert_str(_boat_reminder()).not_contains("jetty")
+	Game.dialogue.set_flag(&"find_hideout_spyglass")
+	assert_str(_boat_reminder()).not_contains("jetty")
+
+
 func _boat_reminder() -> String:
 	var talk: DialogueRunner = DialogueRunner.new()
 	assert_bool(talk.start(DialogueLibrary.find(&"home_before_light"), Game.dialogue)).is_true()
