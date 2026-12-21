@@ -78,7 +78,11 @@ var _leaning: Player3D = null
 var _last_chopper: Player3D = null
 ## Whoever is stepping up to the board, or null.
 var _stepping: Player3D = null
+var _step_open: float = 0.0
+var _step_model: CharacterModel
 
+## A pull-out step on the high galley counter. Its origin marks the tread.
+@onready var _step_box: Node3D = get_node_or_null("BoardStep") as Node3D
 @onready var _interactable: Interactable3D = $Interactable
 @onready var _item_spot: Node3D = $ItemSpot
 @onready var _feel: ChopFeel = get_node_or_null("ChopFeel") as ChopFeel
@@ -87,6 +91,10 @@ var _stepping: Player3D = null
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if _step_box != null:
+		_step_box.hide()
+		if _chop_shot != null:
+			_chop_shot.position += Vector3(0.06, 0.11, 0.01)
 	_slot = CounterSlot.new(start_item)
 	_slot.changed.connect(_show_item)
 	_interactable.interacted.connect(_on_interacted)
@@ -109,6 +117,20 @@ func _process(delta: float) -> void:
 	_needs_knife = _chopping == null and facing != null and has_food_to_cut() \
 			and not _can_cut_with(facing.toolbar.selected_tool())
 	_step(_chopping, delta)
+	if _step_box != null:
+		_draw_step(delta)
+
+
+# Only the rooted pose rides the step. Keep the player's collision body on
+# the moving ship so the closed step never catches someone walking past.
+func _draw_step(delta: float) -> void:
+	_step_open = move_toward(_step_open, 1.0 if _chopping != null else 0.0, delta * 3.5)
+	_step_box.position.z = lerpf(0.06, 0.56, smoothstep(0.16, 0.94, _step_open))
+	_step_box.visible = _step_open > 0.0
+	if is_instance_valid(_step_model) and _chopping != null:
+		var height: float = _step_box.position.y - to_local(_chopping.global_position).y
+		_step_model.board_lift = maxf(height, 0.0) * smoothstep(0.0, 0.45, _step_open)
+		_step_model.position.z = -chop_lean_in * smoothstep(0.30, 1.0, _step_open)
 
 
 # Chop mode owns the buttons while it's on, ahead of everything else (the
@@ -358,9 +380,11 @@ func _set_stance(player: Player3D, on: bool) -> void:
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
 	if model != null:
 		model.chopping = on
+		if _step_box != null:
+			_step_model = model if on else null
 		# The counter stops the body short of the board: the character leans
 		# in over it (only how it's drawn moves; the body stays put).
-		model.position = Vector3.FORWARD * chop_lean_in if on else Vector3.ZERO
+		model.position.z = -chop_lean_in if on and _step_box == null else 0.0
 
 
 func _detector_of(player: Player3D) -> InteractionDetector3D:

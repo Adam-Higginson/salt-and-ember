@@ -352,6 +352,11 @@ var _head_turn_gone: float = 0.0
 var shown_clip: StringName = &""
 ## How many seconds into [member shown_clip] to show.
 var shown_at: float = 0.0
+## How far the boots rise onto a pull-out step while the player is rooted.
+var board_lift: float = 0.0:
+	set(value):
+		board_lift = value
+		position.y = value
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false:
@@ -359,6 +364,8 @@ var chopping: bool = false:
 		chopping = value
 		if not value and _chop_arm != null:
 			_chop_lean = 0.0
+			if _head != null:
+				_head.amount = head_turn
 			_chop_arm.amount = 0.0
 			_chop_arm.elbow_pole = Vector3.ZERO
 			_chop_arm.orient_wrist = false
@@ -489,6 +496,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not chopping and board_lift > 0.0:
+		board_lift = move_toward(board_lift, 0.0, delta * 0.85)
 	# Before the animator check: turning the head is a number easing towards
 	# another number, and has no reason to wait for a body that can animate.
 	if _head_turn_seconds > 0.0:
@@ -675,7 +684,7 @@ func _move_body(delta: float) -> void:
 			tilt.y += 0.24 * recoil
 	if is_instance_valid(_knees):
 		_knees.amount = bend + tuck
-	position.y = -0.105 * bend * bend
+	position.y = board_lift - 0.105 * bend * bend
 	if _brace_left > 0.0 and _arm != null:
 		_brace_left = maxf(0.0, _brace_left - delta)
 		if _directed or is_instance_valid(reach_for) or not player.controls_enabled:
@@ -1080,6 +1089,9 @@ func pose_chop(board: Node3D, through: float, delta: float) -> void:
 	var return_up: float = smoothstep(0.50, 0.93, through)
 	var arc: float = 0.46 + 0.54 * lift - strike * strike + 0.46 * return_up
 	var weight: float = minf(1.0, _chop_arm.amount + delta * 6.0)
+	if board_lift > 0.0 and _head != null:
+		_head.target = board.global_position
+		_head.amount = 0.57 * weight
 	_chop_lean = (0.055 - 0.035 * arc) * weight
 	var frame: Basis = board.global_basis.orthonormalized()
 	# Keep the blade running away from the player, on the right of the

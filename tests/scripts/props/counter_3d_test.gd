@@ -104,6 +104,35 @@ func test_chopping_in_the_galley_while_the_ship_sails() -> void:
 	assert_object(food[0].item).is_same(CHOPPED_LETTUCE)
 
 
+func test_galley_step_supports_the_player_and_retracts_on_cancel() -> void:
+	var rig: Array[Node3D] = new_moored_ship_with_player(AT_BOARD)
+	var ship: Ship = rig[0] as Ship
+	var player: Player3D = rig[1] as Player3D
+	var board: Counter3D = ship.get_node("Galley/BoardCounter") as Counter3D
+	var step: Node3D = board.get_node("BoardStep") as Node3D
+	var model: CharacterModel = player.get_node("Model/Character") as CharacterModel
+	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
+	await physics_ticks(runner, 10)
+	ship.set_sail()
+	await physics_ticks(runner, 30)
+	var floor_height: float = ship.to_local(model.global_position).y
+	assert_bool(step.visible).is_false()
+	board.slot.get_item().contents.add_item(ItemInstance.new(TOMATO))
+	player.toolbar.select(0)
+	assert_bool(board.start_chopping(player, KNIFE)).is_true()
+	await physics_ticks(runner, 45)
+	assert_bool(step.visible).is_true()
+	assert_float(step.to_local(model.global_position).y).is_equal_approx(0.0, 0.02)
+	assert_float(ship.to_local(model.global_position).y).is_greater(floor_height)
+	await press(runner, "ui_cancel")
+	await physics_ticks(runner, 30)
+	assert_bool(step.visible).is_false()
+	assert_float(ship.to_local(model.global_position).y).is_equal_approx(floor_height, 0.02)
+	var before: float = ship.to_local(player.global_position).x
+	await walk(runner, "move_right", 30)
+	assert_float(ship.to_local(player.global_position).x).is_greater(before + 0.4)
+
+
 func test_the_detector_prompts_for_the_board() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	_add_counter(player, BOARD)
