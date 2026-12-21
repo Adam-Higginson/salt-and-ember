@@ -45,6 +45,9 @@ const CATCHER_STEP: float = 4.0
 @export var catcher: GPUParticlesCollisionHeightField3D
 ## The fog bank that rolls in from the sea.
 @export var bank: FogVolume
+## The bank's face, a painted sheet standing at its front: the sea paints its
+## own fog, so out over the water the bank shows only on this.
+@export var wall: MeshInstance3D
 ## Home waters, whose own fog (thicker out at sea) the storm's can only add
 ## to, and whose far fog banks darken with the night. Optional.
 @export var home: HomeWaters
@@ -56,9 +59,15 @@ const CATCHER_STEP: float = 4.0
 @export_group("")
 
 @export_group("The fog")
-## Where the bank stands at 0, out at sea, and where it has come to at 1.
-@export var bank_from: Vector3 = Vector3(0.0, 0.0, -260.0)
-@export var bank_to: Vector3 = Vector3(0.0, 0.0, 20.0)
+## The fog comes in as a wall from the beacon's side (#747). Its front starts
+## this far from the beacon, behind it out at sea (negative), and has come
+## this far past it, over the island and beyond, at 1.
+@export var front_from: float = -140.0
+@export var front_to: float = 230.0
+## How deep the fog has to be over a lamp to drown it.
+@export var drown_depth: float = 30.0
+## The wall's colour at full night, lit by the moon through the cloud.
+@export var night_wall: Color = Color(0.22, 0.25, 0.32)
 ## How thick the bank is once it's in.
 @export var bank_density: float = 0.03
 ## The thin fog everywhere when it's closed in (the environment's own), and
@@ -93,6 +102,8 @@ var _far: Array[GeometryInstance3D] = []
 var _far_transparency: Array[float] = []
 ## Whether the storm's fog was showing, so its colour is handed back once.
 var _fog_shown: bool = false
+## How far the camera is from where the fog comes from, as last looked.
+var _camera_distance: float = 0.0
 
 
 func _ready() -> void:
@@ -125,9 +136,34 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	_follow_with_catcher()
 	_keep_the_rain_outdoors()
+	# The fog everywhere thickens as the front reaches the camera.
+	if fog > 0.0:
+		var seen_from: float = _distance_of(_camera_at())
+		if absf(seen_from - _camera_distance) > 0.5:
+			_camera_distance = seen_from
+			_apply_fog()
 	# Lamps or a cue can hand the evening back short of dusk: the night needs it.
 	if night > 0.0 and evening != null and not evening.is_dusk() and not evening.is_easing():
 		evening.snap_to(evening.dusk_step())
+
+
+## Where the fog wall comes from: the beacon, or out to sea north of the
+## island without one.
+func fog_origin() -> Vector3:
+	if beacon != null and beacon.is_inside_tree():
+		return beacon.global_position
+	return global_position + Vector3(0.0, 0.0, -120.0)
+
+
+## How far from [method fog_origin] the front of the fog has come: closed in,
+## it is past [member front_to] and deep over every lamp.
+func fog_front() -> float:
+	var furthest: float = -INF
+	if evening != null:
+		for lantern: Lantern in evening.lanterns():
+			furthest = maxf(furthest, _distance_of(lantern.global_position))
+	var closed: float = maxf(front_to, furthest + drown_depth)
+	return lerpf(front_from, closed, smoothstep(0.0, 0.85, fog))
 
 
 ## The dial called [param dial] ([constant DIALS]).
@@ -263,10 +299,38 @@ func _apply_fog() -> void:
 	# The bank comes in first; the fog everywhere thickens only as it arrives,
 	# so the island is swallowed from the sea inwards rather than all at once.
 	var arriving: float = smoothstep(0.0, 0.7, fog)
-	var closing: float = smoothstep(0.45, 1.0, fog)
+	var origin: Vector3 = fog_origin()
+	var front: float = fog_front()
+	if _camera_distance == 0.0:
+		_camera_distance = _distance_of(_camera_at())
+	var closing: float = smoothstep(-30.0, 30.0, front - _camera_distance) if fog > 0.0 else 0.0
+	if evening != null:
+		evening.drown_lamps(origin, front if fog > 0.0 else -INF, drown_depth)
 	if bank != null:
-		bank.position = bank_from.lerp(bank_to, arriving)
+		var heading: Vector3 = _heading()
+		bank.global_basis = Basis.looking_at(heading)
+		bank.global_position = Vector3(origin.x, global_position.y, origin.z) \
+				+ heading * (front - bank.size.z * 0.5)
 		bank.visible = fog > 0.0
+	if wall != null:
+		var facing: Vector3 = _heading()
+		wall.global_basis = Basis.looking_at(facing)
+		var quad: QuadMesh = wall.mesh as QuadMesh
+		var half_height: float = quad.size.y * 0.5 if quad != null else 30.0
+		wall.global_position = Vector3(origin.x, global_position.y + half_height, origin.z) \
+				+ facing * front
+		# Over the land real fog shows, and a flat sheet would cut the
+		# island in two: the painted face is for the water.
+		var shore: float = _shore()
+		var showing: float = smoothstep(0.0, 0.15, fog) * (1.0 - closing) \
+				* (1.0 - smoothstep(shore - 25.0, shore + 15.0, front))
+		wall.visible = showing > 0.0
+		var painted: ShaderMaterial = wall.material_override as ShaderMaterial
+		if painted != null:
+			painted.set_shader_parameter(&"thickness", showing)
+			var tint: Color = fog_colour.lerp(night_wall, night)
+			painted.set_shader_parameter(&"colour", tint)
+			painted.set_shader_parameter(&"sunlit", tint.lightened(0.15))
 		var bank_material: FogMaterial = bank.material as FogMaterial
 		if bank_material != null:
 			bank_material.density = bank_density * smoothstep(0.0, 0.25, fog)
@@ -291,6 +355,34 @@ func _apply_fog() -> void:
 	if fog > 0.0 or _fog_shown:
 		_environment.fog_light_color = _fog_light().lerp(closed_fog_light, closing)
 	_fog_shown = fog > 0.0
+
+
+# Level, from the fog's origin towards the island.
+func _heading() -> Vector3:
+	var origin: Vector3 = fog_origin()
+	var toward: Vector3 = Vector3(global_position.x - origin.x, 0.0, global_position.z - origin.z)
+	return toward.normalized() if toward.length() > 0.01 else Vector3.BACK
+
+
+# How far from the fog's origin the island begins: a little short of its
+# nearest lamp.
+func _shore() -> float:
+	var nearest: float = INF
+	if evening != null:
+		for lantern: Lantern in evening.lanterns():
+			nearest = minf(nearest, _distance_of(lantern.global_position))
+	return nearest - 15.0 if nearest < INF else _distance_of(global_position) * 0.6
+
+
+# Level distance from the fog's origin to [param at].
+func _distance_of(at: Vector3) -> float:
+	var origin: Vector3 = fog_origin()
+	return Vector2(at.x - origin.x, at.z - origin.z).length()
+
+
+func _camera_at() -> Vector3:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera.global_position if camera != null else global_position
 
 
 # Fades the far ships and isles by [param gone] (0 as built, 1 not there).
@@ -345,5 +437,7 @@ func _put_back() -> void:
 		_environment.volumetric_fog_emission = _home["volumetric_fog_emission"]
 		_environment.volumetric_fog_albedo = _home["volumetric_fog_albedo"]
 	_fade_far(0.0)
+	if evening != null and is_instance_valid(evening):
+		evening.drown_lamps(Vector3.ZERO, -INF, drown_depth)
 	if not is_zero_approx(rain):
 		RenderingServer.global_shader_parameter_set(Weather.WETNESS, 0.0)

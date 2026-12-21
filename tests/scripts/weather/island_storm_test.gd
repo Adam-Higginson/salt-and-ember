@@ -2,8 +2,9 @@ extends GameTestSuite
 ## Tests for the home island's night and storm (#747): the dials change
 ## nothing until a scene asks for them, so the last evening still stops at
 ## dusk; the night needs dusk and hands it back exactly; the rain is caught
-## over every room someone can stand in; and the beacon going out is a moment,
-## not a change to the story.
+## over every room someone can stand in; the beacon going out is a moment,
+## not a change to the story; and the fog comes in as a front from the beacon,
+## drowning the lamps nearest it first.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 
@@ -201,6 +202,72 @@ func test_a_scene_saved_at_night_starts_with_its_horizon_dark() -> void:
 	var veiled: float = paint.get_shader_parameter(&"veiled")
 	assert_float(light).is_less(1.0)
 	assert_float(veiled).is_greater(0.0)
+
+
+func test_the_fog_drowns_the_lamps_nearest_the_beacon_first_and_none_ahead_of_it() -> void:
+	await _open()
+	_storm.ease_dial(&"night", 1.0)
+	var lamps: Array[Lantern] = _light.lanterns()
+	assert_int(lamps.size()).is_greater(1)
+	var some_under_some_not: bool = false
+
+	for step: int in range(1, 20):
+		_storm.ease_dial(&"fog", float(step) / 20.0)
+		var front: float = _storm.fog_front()
+		var under: int = 0
+		for i: int in lamps.size():
+			var away: float = _from_the_beacon(lamps[i])
+			if away >= front:
+				assert_float(_light.drowned(i)).override_failure_message(
+						"lamp %d drowned ahead of the fog" % i).is_zero()
+				assert_float(lamps[i].flame_burning()).is_equal(1.0)
+			else:
+				under += 1
+			for j: int in lamps.size():
+				if away < _from_the_beacon(lamps[j]):
+					assert_float(_light.drowned(i)).is_greater_equal(_light.drowned(j))
+		if under > 0 and under < lamps.size():
+			some_under_some_not = true
+
+	assert_bool(some_under_some_not).override_failure_message(
+			"the front never stood among the lamps").is_true()
+
+
+func test_the_fog_in_drowns_every_lamp_and_clearing_it_gives_them_back_exactly() -> void:
+	await _open()
+	_storm.ease_dial(&"night", 1.0)
+	var lamps: Array[Lantern] = _light.lanterns()
+	var lit: Array[bool] = []
+	var halos: Array[Transform3D] = []
+	var halo_seen: Array[float] = []
+	for lamp: Lantern in lamps:
+		lit.append(lamp.lit)
+		var halo: GeometryInstance3D = lamp.find_child("Halo", true, false) as GeometryInstance3D
+		halos.append(halo.transform if halo != null else Transform3D.IDENTITY)
+		halo_seen.append(halo.transparency if halo != null else 0.0)
+
+	# As a skipped cutscene lands it.
+	_storm.ease_dial(&"fog", 1.0)
+
+	for i: int in lamps.size():
+		assert_float(_light.drowned(i)).is_equal(1.0)
+		assert_float(lamps[i].flame_burning()).is_zero()
+
+	_storm.ease_dial(&"fog", 0.0)
+
+	for i: int in lamps.size():
+		assert_float(_light.drowned(i)).is_zero()
+		assert_bool(lamps[i].lit).is_equal(lit[i])
+		var halo: GeometryInstance3D = lamps[i].find_child("Halo", true, false) as GeometryInstance3D
+		if halo != null:
+			assert_bool(halo.transform.is_equal_approx(halos[i])).is_true()
+			assert_float(halo.transparency).is_equal_approx(halo_seen[i], 0.0001)
+
+
+func _from_the_beacon(lamp: Lantern) -> float:
+	var origin: Vector3 = _storm.fog_origin()
+	var at: Vector3 = lamp.global_position
+	return Vector2(at.x - origin.x, at.z - origin.z).length()
 
 
 func _camera() -> Camera3D:

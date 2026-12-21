@@ -95,6 +95,9 @@ const SUN_PARAMETERS: PackedStringArray = ["sky_sun_direction", "sun_direction"]
 @export_range(0.05, 1.0) var lamp_spread: float = 0.3
 ## The colour of a window pane with no light behind it, in daylight.
 @export var unlit_pane: Color = Color(0.2, 0.16, 0.15)
+## How much wider a lamp's halo spreads as the fog front reaches it, before
+## the fog drowns it (#747): 1 doubles it.
+@export_range(0.0, 4.0) var halo_bloom: float = 1.4
 
 ## Where the evening is now: 0 [constant SUNSET] up to [method dusk_step].
 ## Setting it shows that light at once; [method step_to] eases there.
@@ -122,6 +125,12 @@ var _lanterns: Array[Lantern] = []
 var _lantern_lit: Array[bool] = []
 var _halos: Array[GeometryInstance3D] = []
 var _halo_transparency: Array[float] = []
+var _halo_scale: Array[Vector3] = []
+## The fog front drowning the lamps (#747): where it comes from, how far from
+## there it has reached (-INF none) and how deep over a lamp it drowns it.
+var _fog_origin: Vector3 = Vector3.ZERO
+var _fog_front: float = -INF
+var _fog_depth: float = 1.0
 var _windows: Array[CottageWindows] = []
 ## Materials with a sun direction, and their direction at dusk.
 var _sun_materials: Array[ShaderMaterial] = []
@@ -337,6 +346,34 @@ static func lamp_level(level: float, index: int, count: int, spread: float) -> f
 	return smoothstep(start, start + spread, level)
 
 
+## How drowned a lamp [param distance] from where a fog front came from is,
+## once the front has come [param front] from there: 0 while it is still
+## ahead of the lamp, 1 once the fog over it is [param depth] deep.
+static func drowning(distance: float, front: float, depth: float) -> float:
+	return clampf((front - distance) / maxf(depth, 0.001), 0.0, 1.0)
+
+
+## A fog front coming in from [param origin] has reached [param front] metres
+## from it, and drowns each lamp it passes: the nearest to where it came from
+## first (#747). Its halo blooms as the fog reaches it, then the lamp fades
+## out. A [param front] of -INF drowns nothing, and gives every lamp back.
+func drown_lamps(origin: Vector3, front: float, depth: float) -> void:
+	_fog_origin = origin
+	_fog_front = front
+	_fog_depth = depth
+	if _captured:
+		_apply()
+
+
+## How drowned lamp [param index] of [method lanterns] is now, 0 to 1.
+func drowned(index: int) -> float:
+	if _fog_front == -INF or index < 0 or index >= _lanterns.size():
+		return 0.0
+	var at: Vector3 = _lanterns[index].global_position
+	var distance: float = Vector2(at.x - _fog_origin.x, at.z - _fog_origin.z).length()
+	return drowning(distance, _fog_front, _fog_depth)
+
+
 ## The value of [param key] the scene had at dusk.
 func dusk_value(key: String) -> Variant:
 	return _dusk.get(key)
@@ -480,6 +517,7 @@ func _capture_lamps() -> void:
 		var halo: GeometryInstance3D = lantern.find_child("Halo", true, false) as GeometryInstance3D
 		_halos.append(halo)
 		_halo_transparency.append(halo.transparency if halo != null else 0.0)
+		_halo_scale.append(halo.scale if halo != null else Vector3.ONE)
 
 
 static func _lower_first(a: Lantern, b: Lantern) -> bool:
@@ -580,6 +618,9 @@ func _restore_dusk() -> void:
 			_lanterns[i].set_lit(_lantern_lit[i])
 		if _halos[i] != null and is_instance_valid(_halos[i]):
 			_halos[i].transparency = _halo_transparency[i]
+			_halos[i].scale = _halo_scale[i]
+	if _fog_front != -INF:
+		_light_lamps(1.0)
 	for windows: CottageWindows in _windows:
 		for pane: GeometryInstance3D in windows.panes:
 			if is_instance_valid(pane):
@@ -609,9 +650,12 @@ func _light_lamps(level: float) -> void:
 	var count: int = _lanterns.size()
 	for i: int in count:
 		var own: float = lamp_level(level, i, count, lamp_spread) if _lantern_lit[i] else 0.0
+		var under: float = drowned(i)
+		own *= 1.0 - smoothstep(0.35, 1.0, under)
 		_lanterns[i].set_glow(own)
 		if _halos[i] != null:
 			_halos[i].transparency = lerpf(1.0, _halo_transparency[i], own)
+			_halos[i].scale = _halo_scale[i] * (1.0 + halo_bloom * smoothstep(0.0, 0.5, under))
 
 
 func _light_windows(level: float) -> void:
