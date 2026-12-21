@@ -127,6 +127,11 @@ const CATCHER_STEP: float = 4.0
 ## How long [method beacon_out] takes to bring the storm on, in seconds.
 @export var beacon_out_seconds: float = 20.0
 
+## Moving air behind the two figures, for the ground wisps.
+var wake: Vector4 = Vector4.ZERO
+var companion_wake: Vector4 = Vector4.ZERO
+var sanctuary: Vector4 = Vector4.ZERO
+
 var _tweens: Dictionary[StringName, Tween] = {}
 var _ready_done: bool = false
 var _lightning: Lightning
@@ -212,10 +217,12 @@ func _process(delta: float) -> void:
 			var material: ShaderMaterial = bank.material as ShaderMaterial
 			if material != null:
 				material.set_shader_parameter(&"eye", eye)
+				material.set_shader_parameter(&"sanctuary", sanctuary)
 				var flash: float = _lightning.brightness if _lightning else 0.0
 				material.set_shader_parameter(&"flash", flash)
 				if _folds != null and _shell.visible:
 					_folds.set_shader_parameter(&"flash", flash)
+					_folds.set_shader_parameter(&"sanctuary", sanctuary)
 					_folds.set_shader_parameter(&"after_strike", _after_strike)
 					_folds.set_shader_parameter(&"clearing",
 							material.get_shader_parameter(&"beacon_front"))

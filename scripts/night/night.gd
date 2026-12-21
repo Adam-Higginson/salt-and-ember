@@ -34,13 +34,13 @@ var _route: PackedVector3Array
 var _waiting: PackedVector3Array
 var _remind: float = 0
 var _camera: Camera3D
-var _mist: ShaderMaterial
+var _guarded: bool = false
+var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
 var _seen: bool = false
 var _fright: float = 0.0
 var _flight: Flight
 var _trail: NightPath
-var _ribbons: bool
 var _guide: Marker3D = Marker3D.new()
 var _path: Curve3D
 var _guided_part: Part = Part.DAY
@@ -130,6 +130,14 @@ func _dark() -> void:
 	var bells: SoundSpot = _world.get_node(^"Island/Bells") as SoundSpot
 	bells.automatic = false
 	bells.stop()
+	(_world.get_node(^"WindStreaks") as WindStreaks).hide()
+	_wood_air.clear()
+	for node: Node in _world.get_node(^"ShrineWood/Air").get_children():
+		var haze: WarmHaze = node as WarmHaze
+		if haze != null:
+			var air: ShaderMaterial = haze.material_override as ShaderMaterial
+			_wood_air.append(air)
+			air.set_shader_parameter(&"storm", true)
 	_storm.night = 1
 	_storm.rain = 0.95
 	_storm.beacon.doused = true
@@ -203,10 +211,6 @@ func _reveal() -> void:
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_world.buoy.global_position)
 	_player.face_towards(_world.buoy.global_position)
-	# The long lens magnifies the fair-weather ribbons into white bars.
-	var streaks: WindStreaks = _world.get_node(^"WindStreaks") as WindStreaks
-	_ribbons = streaks.visible
-	streaks.hide()
 	# During this shot only the cued flashes should break the darkness.
 	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
 	var threshold: float = lightning.min_intensity
@@ -345,8 +349,17 @@ func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _mist != null:
-		_mist.set_shader_parameter(&"flame", _spirit.global_position)
+	if _guarded:
+		_shelter()
+	if part >= Part.STONE:
+		for air: ShaderMaterial in _wood_air:
+			air.set_shader_parameter(&"sanctuary", _storm.sanctuary)
+	if part >= Part.RUN:
+		_storm.wake = _wake(_storm.wake, _player, delta)
+		if _twin.is_present():
+			_storm.companion_wake = _wake(_storm.companion_wake, _twin, delta)
+		else:
+			_storm.companion_wake = Vector4.ZERO
 	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
 		if _voice.is_busy():
 			_voice.hush()
@@ -368,7 +381,6 @@ func _physics_process(delta: float) -> void:
 			if pos.distance_to(_stone.global_position) < 4.1 and _player.is_on_floor():
 				part = Part.STONE
 				_trail.finish()
-				(_world.get_node(^"WindStreaks") as WindStreaks).visible = _ribbons
 				if is_instance_valid(_watcher):
 					_watcher.queue_free()
 				_voice.hush()
@@ -387,11 +399,59 @@ func _physics_process(delta: float) -> void:
 		_hint()
 
 
+# Let the ground mist close a little way behind each moving figure. Snap
+# on a checkpoint restore so no wake crosses the island in a single frame.
+func _wake(previous: Vector4, actor: Node3D, delta: float) -> Vector4:
+	var foot: Vector3 = actor.global_position
+	var lag: Vector3 = Vector3(previous.x, previous.y, previous.z)
+	if previous.w == 0.0 or foot.distance_squared_to(lag) > 9.0:
+		lag = foot
+	lag = lag.lerp(foot, 1.0 - exp(-3.4 * delta))
+	return Vector4(lag.x, lag.y, lag.z, 0.55 + minf(0.85, lag.distance_to(foot)))
+
+
 func _open_mist() -> void:
-	_mist = _storm.bank.material.duplicate() as ShaderMaterial
-	_storm.bank.material = _mist
-	_mist.set_shader_parameter(&"flame", _spirit.global_position)
-	_mist.set_shader_parameter(&"shelter", 5.4)
+	if not _guarded:
+		_motes()
+	_guarded = true
+	_shelter()
+
+
+# Moisture in the light. World coordinates let each fleck drift away as
+# the Guardian flies on, instead of travelling with him like an accessory.
+func _motes() -> void:
+	var drops: GPUParticles3D = GPUParticles3D.new()
+	drops.name = "Glimmers"
+	drops.amount = 42
+	drops.lifetime = 2.2
+	drops.local_coords = false
+	drops.visibility_aabb = AABB(Vector3(-8, -5, -8), Vector3(16, 10, 16))
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mist: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	mist.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	mist.emission_sphere_radius = 1.45
+	mist.gravity = Vector3(.13, .15, -.08)
+	mist.scale_min = .35
+	mist.scale_max = 1.0
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0., .23, .62, 1.])
+	fade.colors = PackedColorArray([Color.TRANSPARENT, Color.WHITE, Color.WHITE, Color.TRANSPARENT])
+	var ramp: GradientTexture1D = GradientTexture1D.new()
+	ramp.gradient = fade
+	mist.color_ramp = ramp
+	drops.process_material = mist
+	var fleck: QuadMesh = QuadMesh.new()
+	fleck.size = Vector2(.019, .019)
+	var gold: ShaderMaterial = ShaderMaterial.new()
+	gold.shader = preload("res://shaders/mist_glint.gdshader")
+	fleck.material = gold
+	drops.draw_pass_1 = fleck
+	_spirit.add_child(drops)
+
+
+func _shelter() -> void:
+	var light: Vector3 = _spirit.global_position
+	_storm.sanctuary = Vector4(light.x, light.y, light.z, 5.4 * _spirit.flame_strength())
 
 
 # The same path leads home. Every few seconds the lantern goes a couple
