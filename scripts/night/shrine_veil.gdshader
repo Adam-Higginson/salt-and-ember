@@ -10,8 +10,11 @@ float cloud(vec2 p) {
 void fragment() {
 	vec2 p = UV * vec2(5.0, 3.0) + vec2(-TIME * 1.35, TIME * 0.27);
 	float billow = 0.56 * cloud(p) + 0.28 * cloud(2.1 * p) + 0.16 * cloud(4.3 * p);
-	float front = UV.x * 0.53 + (1.0 - billow) * 0.47;
+	float stripe = UV.y - .46 + (billow - .5) * .32;
+	float thread = 1. - smoothstep(.01, .22, abs(stripe));
+	float front = (1. - UV.x) * .52 + (1. - billow) * .48 - .21 * thread;
 	float veil = smoothstep(front - 0.22, front + 0.22, COLOR.a * 1.44 - 0.22);
-	COLOR.rgb *= 0.72 + billow * 0.36;
+	COLOR.rgb = mix(vec3(.082, .075, .16), vec3(.39, .31, .59), billow);
+	COLOR.rgb += .08 * smoothstep(.6, .88, cloud(p * 2. + billow));
 	COLOR.a = max(COLOR.a * 0.25, veil);
 }

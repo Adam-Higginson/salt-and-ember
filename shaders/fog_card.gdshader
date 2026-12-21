@@ -27,6 +27,11 @@ uniform sampler2D billows : filter_linear_mipmap, repeat_enable;
 uniform float drift = 0.01;
 uniform sampler2D depth_texture : hint_depth_texture, filter_linear;
 
+#include "res://shaders/lantern_mist.gdshaderinc"
+uniform vec4 wake;
+uniform vec4 companion;
+uniform float night;
+varying float streamer;
 varying float behind;
 varying float seed;
 // 1 for a card out on the water, whose mist lies thinner.
@@ -35,6 +40,7 @@ varying vec3 world;
 
 
 void vertex() {
+	streamer = INSTANCE_CUSTOM.a;
 	behind = INSTANCE_CUSTOM.r;
 	seed = INSTANCE_CUSTOM.g;
 	water = INSTANCE_CUSTOM.b;
@@ -47,13 +53,27 @@ void vertex() {
 	float wide = length(MODEL_MATRIX[0].xyz);
 	float tall = length(MODEL_MATRIX[1].xyz);
 	world = centre + side * VERTEX.x * wide + vec3(0.0, 1.0, 0.0) * VERTEX.y * tall;
+	if (streamer > .5) {
+		float gust = sin(seed * 61. + TIME * .9);
+		world.x += gust * .76;
+		world.y += .13 * sin(world.x * 1.5 + TIME * 1.2 + seed * 7.);
+	}
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
 	NORMAL = (inverse(MODEL_MATRIX) * vec4(facing, 0.0)).xyz;
 }
 
 
+float parted(vec4 foot, vec3 p) {
+	return 1. - smoothstep(.0, .45, foot.w) * (1. - smoothstep(.12, foot.w + .6, distance(p, foot.xyz)));
+}
+
+
 void fragment() {
-	if (amount <= 0.0) {
+	if (amount <= 0.0 || (streamer > .5 && night <= 0.)) {
+		discard;
+	}
+	float dist = length(world - CAMERA_POSITION_WORLD);
+	if (streamer > .5 && (dist > 27. || dist < .7)) {
 		discard;
 	}
 	vec2 uv = UV;
@@ -70,12 +90,27 @@ void fragment() {
 	float passed = smoothstep(behind, behind + thicken, front);
 	// Clear round the camera.
 	float near = smoothstep(clear_near, clear_near + clear_span, length(world - CAMERA_POSITION_WORLD));
+	if (streamer > .5) {
+		near = smoothstep(.7, 2.6, dist) * (1. - smoothstep(12., 27., dist));
+		vec2 flow = vec2(world.x * .16 + world.z * .08 - TIME * .16, uv.y + seed);
+		float strand = texture(billows, flow + vec2(wisp * .14, lump * .24)).r;
+		float parted_air = parted(wake, world) * parted(companion, world);
+		vec3 route = companion.xyz - wake.xyz;
+		float along = clamp(dot(world - wake.xyz, route) / max(dot(route, route), .01), 0., 1.);
+		float lane = distance(world, wake.xyz + along * route);
+		float keep = smoothstep(.15, .6, companion.w) * (1. - smoothstep(.32, 1.6, lane));
+		body *= night * smoothstep(.16, .76, strand) * parted_air * (1.08 - keep * .63);
+		body *= 1. - smoothstep(.26, .5, abs(uv.y - .56));
+	}
 	// Soft where it meets the ground and anything in it.
 	float scene = texture(depth_texture, SCREEN_UV).r;
 	vec4 at = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene, 1.0);
 	float gap = -VERTEX.z - (-(at.z / at.w));
-	float meet = clamp(-gap / soft_edge, 0.0, 1.0);
+	float meet = smoothstep(0., mix(soft_edge, .42, streamer), -gap);
+	vec2 rim = lantern_mist(world, wisp, TIME);
+	body *= mix(.04, 1., rim.x);
 	ALBEDO = colour.rgb;
-	EMISSION = glow.rgb;
+	EMISSION = mix(glow.rgb, vec3(.088, .066, .17), night * (.32 + .54 * streamer));
+	EMISSION += vec3(.28, .115, .032) * rim.y;
 	ALPHA = clamp(body * passed * near * meet * thickness * amount * mix(1.0, 0.55, water), 0.0, 1.0);
 }

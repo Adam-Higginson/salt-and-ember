@@ -272,7 +272,7 @@ func _reach(amount: float) -> void:
 	if amount > 0.47:
 		_frame(_contact.global_position + FRONT * 1.32 + Vector3.UP * 0.23,
 				_contact.global_position, 25)
-	_veil.modulate.a = 0.34 * amount
+	_veil.modulate.a = 0.48 * amount
 
 
 func _lost() -> void:
@@ -349,6 +349,7 @@ func _ember() -> void:
 func _wake(amount: float) -> void:
 	var spark: float = maxf(0.0, sin(minf(1.0, amount / 0.31) * PI)) * 0.43
 	var flame: float = spark + smoothstep(0.4, 0.76, amount)
+	_repel(_sleeping.global_position, flame * 1.6)
 	_sleeping.swell = flame
 	_sleeping.strength = flame
 	_key.light_energy = 0.11 + flame * 0.9
@@ -369,7 +370,7 @@ func _shield() -> void:
 	_spirit.show()
 	_spirit.face_actor(_shade)
 	_spirit.face().direct("determined")
-	_key.omni_range = 8.0
+	_key.omni_range = 5.4
 	_storm.ease_dial(&"fog", 0.6, 1.75)
 	_sound(Hum.recording(), -9.0)
 	_frame(_centre + FRONT * 2.12 + Vector3.UP * 1.58,
@@ -382,10 +383,15 @@ func _flare(amount: float) -> void:
 	var flash: float = sin(PI * smoothstep(0.24, 0.81, amount))
 	_contact.global_position = _sleeping.global_position.lerp(_centre + Vector3.UP * 1.24, rise)
 	_key.global_position = _contact.global_position + FRONT * 0.4
-	_key.light_energy = 0.8 + 16.0 * flash
+	_repel(_contact.global_position, 1.6 + away * 3.8 + flash * 2.8)
+	_key.light_energy = 0.8 + 10.2 * flash
 	_spirit.face().swell = 1.0 + flash
 	_shade.global_position = _site(2.65, 1.82 + away * 4.1) - Vector3.UP * away * away * 2.3
 	_shade.rotation.z = -0.46 * away
+
+
+func _repel(origin: Vector3, radius: float) -> void:
+	_storm.sanctuary = Vector4(origin.x, origin.y, origin.z, radius)
 
 
 func _close() -> void:
@@ -407,6 +413,7 @@ func _finish() -> void:
 
 
 func _release() -> void:
+	_storm.sanctuary = Vector4.ZERO
 	_notice.clear()
 	stage = ShrineBeat.OFF
 	_sequence.kill()
