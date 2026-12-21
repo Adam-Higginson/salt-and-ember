@@ -18,6 +18,9 @@ uniform vec4 albedo : source_color = vec4(0.6, 0.66, 0.74, 1.0);
 uniform vec4 emission = vec4(0.0, 0.0, 0.0, 1.0);
 // How much brighter than that it glows, inside the bank.
 uniform float glow_gain = 4.0;
+uniform float night = 0.;
+uniform float flash = 0.;
+uniform vec3 eye;
 // How much brighter its leading billows glow, so the bank shows as a pale
 // wall coming over the dark sea.
 uniform float front_glow = 3.0;
@@ -37,9 +40,22 @@ uniform float soft_front : hint_range(0.0, 0.5) = 0.12;
 void fog() {
 	vec3 p = WORLD_POSITION / billow_size + drift * TIME / billow_size;
 	float big = texture(billows, p).r;
-	float small = texture(billows, p * 2.7 + vec3(0.37, 0.11, 0.53) - drift * TIME * 0.02).r;
-	float billow = clamp(big * 0.7 + small * 0.3, 0.0, 1.0);
+	// The high folds travel with the wind. Shear the underside back across
+	// them and let it tear into finer strands as it passes the viewer.
+	vec3 warp = vec3(big - .5, .5 - big, big * .5);
+	vec3 crosswind = vec3(-.063, .008, .025) * TIME;
+	float roll = texture(billows, p * vec3(1.8, 2.5, 1.8) + crosswind + warp * .6).r;
+	float close = 1. - smoothstep(12., 32., distance(WORLD_POSITION, eye));
+	float silk = .5;
+	if (close > 0.) {
+		vec3 fine = p * vec3(3., 8., 3.) + .39 * warp + .23 * roll;
+		silk = texture(billows, fine - crosswind * 2.6).r;
+	}
+	float billow = big * .52 + roll * .48 + (silk - .5) * close * .22;
 	float body = mix(1.0, smoothstep(0.25, 0.75, billow) * 1.6, breakup);
+	float fold = smoothstep(.37, .64, billow);
+	float lace = smoothstep(.39, .73, silk) * close;
+	body *= mix(1., .35 + fold * 1.25 + lace * .45, night);
 	float over = (UVW.y) * SIZE.y;
 	float low = 1.0 - smoothstep(low_height * 0.4, low_height * 2.5, over + (billow - 0.5) * 8.0);
 	low = mix(low, 1.0, 0.25) * (1.0 - smoothstep(0.85, 1.0, UVW.y));
@@ -58,5 +74,14 @@ void fog() {
 	}
 	ALBEDO = albedo.rgb;
 	float leading = 1.0 - smoothstep(0.0, 0.3, UVW.z);
-	EMISSION = emission.rgb * glow_gain * (1.0 + front_glow * leading * billow) * mist;
+	// A slow pulse moves across the storm. A strike catches the edges
+	// first, with pockets of darkness between the lit folds.
+	float edge = 4. * fold * (1. - fold);
+	float surge = sin(dot(WORLD_POSITION, vec3(.19, .1, -.14)) + TIME * .82 + big * 5.);
+	float stirring = smoothstep(.22, 1., surge);
+	vec3 under = vec3(.20, .10, .45) * (edge * (.48 + stirring) + lace * .32);
+	vec3 lit = vec3(.92, .66, 1.65) * flash * (.28 + edge + stirring);
+	vec3 hue = mix(vec3(1.), vec3(.81, .69, .82) + under + lit, night);
+	ALBEDO *= mix(vec3(1.), vec3(1., .94, 1.), night);
+	EMISSION = emission.rgb * hue * glow_gain * (1. + front_glow * leading * billow) * mist;
 }

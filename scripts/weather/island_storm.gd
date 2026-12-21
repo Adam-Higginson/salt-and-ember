@@ -17,6 +17,7 @@ signal settled
 
 ## The group this node is in, so cues and the live preview can find it.
 const GROUP: StringName = &"island_storm"
+const FOLDS: Shader = preload("res://shaders/storm_folds.gdshader")
 ## The dials, by name.
 const DIALS: Array[StringName] = [&"night", &"rain", &"fog"]
 ## How far the camera moves before the rain catcher catches up, in metres. It
@@ -128,6 +129,8 @@ const CATCHER_STEP: float = 4.0
 
 var _tweens: Dictionary[StringName, Tween] = {}
 var _ready_done: bool = false
+var _lightning: Lightning
+var _after_strike: float = 2.0
 ## The scene's own fog and sky, put back on leaving.
 var _environment: Environment = null
 var _sky: ShaderMaterial = null
@@ -150,6 +153,7 @@ var _spirits_found: bool = false
 # The fog-coloured shell round the camera that ends the view when closed in.
 var _shell: MeshInstance3D = null
 var _shell_paint: StandardMaterial3D = null
+var _folds: ShaderMaterial
 # The wind and the rain's slant before the storm blew them up (NAN until then).
 var _wind_was: float = NAN
 var _slant_was: float = NAN
@@ -157,6 +161,10 @@ var _slant_was: float = NAN
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	if weather != null:
+		_lightning = weather.get_node_or_null(^"Lightning") as Lightning
+		if _lightning != null:
+			_lightning.struck.connect(_on_struck)
 	var world: WorldEnvironment = evening.world if evening != null else null
 	_environment = world.environment if world != null else null
 	if _environment != null and _environment.sky != null:
@@ -186,14 +194,31 @@ func _exit_tree() -> void:
 		_put_back()
 
 
-func _process(_delta: float) -> void:
+func _on_struck() -> void:
+	_after_strike = 0.0
+
+
+func _process(delta: float) -> void:
+	_after_strike = minf(2.0, _after_strike + delta)
 	_follow_with_catcher()
 	if _shell != null and _shell.visible:
 		_shell.global_position = _camera_at()
 	_keep_the_rain_outdoors()
 	# The fog everywhere thickens as the front reaches the camera.
 	if fog > 0.0:
-		var seen_from: float = _distance_of(_camera_at())
+		var eye: Vector3 = _camera_at()
+		var seen_from: float = _distance_of(eye)
+		if bank != null:
+			var material: ShaderMaterial = bank.material as ShaderMaterial
+			if material != null:
+				material.set_shader_parameter(&"eye", eye)
+				var flash: float = _lightning.brightness if _lightning else 0.0
+				material.set_shader_parameter(&"flash", flash)
+				if _folds != null and _shell.visible:
+					_folds.set_shader_parameter(&"flash", flash)
+					_folds.set_shader_parameter(&"after_strike", _after_strike)
+					_folds.set_shader_parameter(&"clearing",
+							material.get_shader_parameter(&"beacon_front"))
 		if absf(seen_from - _camera_distance) > 0.5:
 			_camera_distance = seen_from
 			_apply_fog()
@@ -271,10 +296,8 @@ func beacon_lit() -> void:
 
 ## Lightning, now, if the weather has any.
 func strike() -> void:
-	var lightning: Lightning = weather.get_node_or_null("Lightning") as Lightning \
-			if weather != null else null
-	if lightning != null:
-		lightning.strike()
+	if _lightning != null:
+		_lightning.strike()
 
 
 ## Brings every dial still easing to where it was going, at once: a skipped
@@ -439,6 +462,7 @@ func _apply_fog() -> void:
 		if bank_material != null:
 			bank_material.set_shader_parameter(&"density", bank_density * smoothstep(0.0, 0.25, fog))
 			bank_material.set_shader_parameter(&"albedo", fog_tint())
+			bank_material.set_shader_parameter(&"night", night)
 			bank_material.set_shader_parameter(&"emission", night_glow * night)
 	if _environment == null:
 		return
@@ -498,6 +522,16 @@ func _close_the_shell(amount: float) -> void:
 		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shell.extra_cull_margin = closed_shell_reach
 		add_child(_shell)
+		var volume: ShaderMaterial = bank.material as ShaderMaterial if bank else null
+		if volume != null:
+			_folds = ShaderMaterial.new()
+			_folds.shader = FOLDS
+			_folds.render_priority = 4
+			_folds.set_shader_parameter(&"bank_noise", volume.get_shader_parameter(&"billows"))
+			_folds.set_shader_parameter(&"sea_level", global_position.y)
+	if _folds != null:
+		_shell.material_overlay = _folds if night > 0.0 else null
+		_folds.set_shader_parameter(&"amount", amount * night)
 	_shell.visible = true
 	_shell.global_position = _camera_at()
 	# The fog's own colour: however much fog covers it, it stays that colour.
