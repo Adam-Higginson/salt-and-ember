@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_roll_read
 -> book
 ? home_help_tess
@@ -15,4 +17,9 @@ dot: If anyone asks, we sold it.
 ~ book
 dot: She did it. Both esses.
 dot: I was hoping they'd run out of ink.
+-> END
+
+~ after_vale
+dot: I thought he'd say the gate was still there.
+dot: I wanted to know if I'd fit through it with my arms out.
 -> END

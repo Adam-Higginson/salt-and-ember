@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="748_hideout"]
+
 [ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="Mist"]
 [ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="MapLandmark"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/map/woodland.svg" id="WoodlandIcon"]
@@ -110,22 +112,22 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_4",
 "yaw": -116.0
 }, {
-"pos": Vector3(-35.8, 0, 80.5),
+"pos": Vector3(-34.5, 0, 82.7),
 "scale": 0.55,
 "tree": "twisted_tree_3",
 "yaw": -118.0
 }, {
-"pos": Vector3(-34.1, 0, 81),
+"pos": Vector3(-32.9, 0, 81.8),
 "scale": 0.35000000000000003,
 "tree": "common_tree_5",
 "yaw": -247.0
 }, {
-"pos": Vector3(-37.6, 0, 80.5),
+"pos": Vector3(-38.6, 0, 83.1),
 "scale": 0.4,
 "tree": "common_tree_1",
 "yaw": -31.0
 }, {
-"pos": Vector3(-40.5, 0, 81.7),
+"pos": Vector3(-41.8, 0, 82.9),
 "scale": 0.58,
 "tree": "twisted_tree_4",
 "yaw": -209.0
@@ -687,6 +689,10 @@ edge_fade = 0.6
 height_factor = 0.25
 density_factor = 0.18
 pale = 1.0
+
+[node name="Hideout" parent="." instance=ExtResource("748_hideout")]
+position = Vector3(-36, 22.04, 78.4)
+rotation = Vector3(0, -1.5707963, 0)
 
 [node name="HideoutSpur" type="Node3D" parent="."]
 editor_description = "A narrower trace of feet in the grass, leaving the earth track to the shrine."

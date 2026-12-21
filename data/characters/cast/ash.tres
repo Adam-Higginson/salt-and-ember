@@ -8,6 +8,9 @@ quiet_idle = true
 idle_left_arm = Vector3(14, -5, 11)
 idle_right_arm = Vector3(18, 8, 23)
 idle_turn = Vector2(9, -2)
+eye_centres = Vector4(-33, 1086, 33, 1086)
+eye_shape = Vector4(12, 9.7, 0, 9.6)
+iris_colour = Color(0.5216, 0.3922, 0.2314, 1)
 whole = "res://assets/third_party/characters/ash/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",

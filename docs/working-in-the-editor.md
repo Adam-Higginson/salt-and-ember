@@ -88,7 +88,7 @@ Edit, play from a beat, look, replay, check, save, checkpoint.
 | F6 | Run the open scene. With a beat on its `StartAtBeat` node, it starts there |
 | F1 | Overlay: scene, where you are, what's playing, flags, quests and a log. Press again for the performance page (frame times, a stutter graph, drawing, memory), and a third time to hide it |
 | F3 | Moment picker, by chapter: press a moment's key (1 to 9, then A to Z), use arrows and Enter, or click |
-| F4 or ` | Console. Type `help` |
+| F4 or ` | Console. Type `help`. `crafts` lists the crafts' levels; `crafts give cooking grans_stew` pays one as the work would, to see the XP and the level-up ribbon |
 | F7 | Restart: the last moment you started, from clean |
 | F8 | Replay: the last cutscene or conversation, in place, re-reading its `.dlg` file |
 | F2 | Painted look on or off, to compare (home waters, the cove and the sea; it was F7) |

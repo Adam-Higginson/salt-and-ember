@@ -16,12 +16,12 @@ func after_test() -> void:
 	Game.dialogue.restore(_saved)
 
 
-func test_both_twins_can_reach_each_favour_and_call_supper() -> void:
+func test_both_twins_can_reach_each_favour() -> void:
 	var original: PlayerLook.Body = Game.look
 	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
 		Game.dialogue.reset()
 		Game.set_look(body)
-		var world: HomeWaters = _moment(&"welcome_jobs")
+		var world: HomeWaters = _favours_moment()
 		var runner: GdUnitSceneRunner = scene_runner(world)
 		await physics_ticks(runner, 95)
 		var hands: Hands = world.get_node(^"Islanders/HelpingHands") as Hands
@@ -57,8 +57,6 @@ func test_both_twins_can_reach_each_favour_and_call_supper() -> void:
 			world.walk.conversation.stop()
 			await physics_ticks(runner, 4)
 			assert_bool(player.controls_enabled).is_true()
-		_choose(&"nell", 0)
-		assert_bool(Game.dialogue.is_set(&"home_reported")).is_true()
 		world.queue_free()
 		await get_tree().process_frame
 	Game.set_look(original)
@@ -178,18 +176,23 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool((world.walk.hud.get_node(^"WatchNote") as Control).visible).is_false()
 	var kit: Crewmate = world.get_node(^"Islanders/Neighbours/Kit") as Crewmate
 	var gardener: Crewmate = world.get_node(^"Islanders/Gardener") as Crewmate
-	assert_bool(gardener.is_present()).is_false()
-	assert_bool(kit.is_present()).is_false()
+	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	# Nobody is put away for the film, so nobody appears when it hands over:
+	# they only keep quiet through it. Nell is only seen in her kitchen.
+	assert_bool(gardener.is_present()).is_true()
+	assert_bool(kit.is_present()).is_true()
+	assert_bool(gardener.head.muted).is_true()
+	assert_bool(kit.head.muted).is_true()
+	assert_bool(nell.is_present()).is_false()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
 	assert_bool(gardener.is_present()).is_true()
-	assert_bool(kit.is_present()).is_false()
+	assert_bool(gardener.head.muted).is_false()
+	assert_bool(kit.is_present()).is_true()
 	assert_bool(kit.head.muted).is_true()
+	assert_bool(nell.is_present()).is_false()
 	var spirit: LanternSpirit = world.walk.player.get_node(^"LanternSpirit") as LanternSpirit
 	assert_bool(spirit.visible).is_false()
-	# Three sails is parked until the prologue is reordered: the film hands over
-	# to following Clem to Nell's instead.
-	assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 	assert_str(String(Game.quests.current_stage(&"home_errand").id)).is_equal("follow")
 	assert_bool(world.walk.player.controls_enabled).is_true()
 	var light: EveningLight = world.get_node(^"EveningLight") as EveningLight
@@ -214,9 +217,8 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	Game.dialogue.set_flag(&"home_help_kit")
 	await physics_ticks(runner, 2)
 	assert_bool(note.visible).is_false()
-	# Down by the nets, Kit is there to be helped. (Clem used to guide you here on
-	# the way to the spyglass, for Three sails; it is parked until the prologue is
-	# reordered, and the film's @lead to Nell's isn't reached when it's stopped.)
+	# Down by the nets, Kit has been there all along: walking away from the
+	# bench is what lets him speak again.
 	place_player_3d(runner, Vector3(17.5, 10.4, 23.3))
 	await physics_ticks(runner, 45)
 	assert_bool(kit.is_present()).is_true()
@@ -224,12 +226,8 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)
 	assert_bool(note.visible).is_true()
-	# Nothing starts Three sails while it's parked: start it by hand for its journal.
-	Game.quests.start(&"home_sail")
-	await physics_ticks(runner, 3)
-	var before: Book = Watch.island_journal(Game.quests, Game.dialogue)
-	assert_bool(before.pages[0].pennant).is_false()
-	Game.dialogue.set_flag(&"find_hideout_spyglass")
+	# The journal is Nell's gift in her kitchen; nothing else hands it over.
+	Game.dialogue.set_flag(&"home_journal")
 	await physics_ticks(runner, 3)
 	assert_str(entry.text).contains("Nell")
 	await press(runner, "journal")
@@ -237,10 +235,8 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	assert_bool(view.is_open()).is_true()
 	var paused: PauseScreen = PauseScreen.find(world.walk.player)
 	assert_bool(paused.can_open()).is_false()
-	assert_str(view.reading.left_page().lines[0]).contains("Nell")
 	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
 	assert_bool(view.reading.left_page().handwritten).is_true()
-	assert_bool(view.reading.left_page().pennant).is_true()
 	assert_object(world.walk.player.camera_rig.held_shot()).is_not_null()
 	assert_bool(note.visible).is_false()
 	assert_bool(Game.dialogue.is_set(RecipeBook.OWNED_FLAG)).is_false()
@@ -284,7 +280,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 
 
 func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
-	var world: HomeWaters = _moment(&"welcome_jobs")
+	var world: HomeWaters = _favours_moment()
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	await physics_ticks(runner, 95)
 	var badge: Control = world.walk.hud.get_node(^"JournalUnread") as Control
@@ -306,15 +302,27 @@ func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	assert_bool(badge.visible).is_false()
 
 
+func test_a_save_made_on_three_sails_keeps_its_journal() -> void:
+	Game.dialogue.restore({&"home_first_watch": 1, &"quest.home_errand.started": 1})
+	assert_bool(Watch._has_journal()).is_false()
+	Game.dialogue.restore({&"home_first_watch": 1, &"quest.home_errand.started": 1,
+			&"quest.home_sail.started": 1})
+	assert_bool(Watch._has_journal()).is_true()
+
+
 func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
 	var original: PlayerLook.Body = Game.look
 	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
 		Game.set_look(body)
-		var world: HomeWaters = _moment(&"welcome_jobs")
+		var world: HomeWaters = _favours_moment()
 		var runner: GdUnitSceneRunner = scene_runner(world)
 		await physics_ticks(runner, 95)
 		var player: Player3D = world.walk.player
 		var view: BookView = BookView.find(player)
+		Game.dialogue.set_flag(&"home_journal")
+		# A second spread to turn to.
+		Watch.Notes.record(Game.dialogue, Watch.Notes.STARBACK)
+		await physics_ticks(runner, 3)
 		await press(runner, "journal")
 		assert_bool(view.is_open()).is_true()
 		assert_object(player.camera_rig.held_shot()).is_not_null()
@@ -388,9 +396,6 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		await physics_ticks(runner, 310)
 		assert_bool(talk.is_active()).is_false()
 		assert_bool(world.walk.player.controls_enabled).is_true()
-		# Three sails is parked until the prologue is reordered: supper starts
-		# with following Clem to Nell's.
-		assert_bool(Game.quests.is_active(&"home_sail")).is_false()
 		assert_str(String(Game.quests.current_stage(&"home_errand").id)).is_equal("follow")
 		assert_bool((world.get_node(^"EveningLight") as EveningLight).is_dusk()).is_true()
 		assert_float(twin.global_position.x).is_less(world.walk.player.global_position.x)
@@ -401,23 +406,18 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	Game.dialogue.set_flag(&"home_first_watch")
 	Game.quests.start(&"home_errand")
-	# Three sails is parked until the prologue is reordered: start it by hand.
-	Game.quests.start(&"home_sail")
-	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_sail")
+	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
 	Game.dialogue.set_flag(&"find_hideout_spyglass")
 	_choose(&"twin", 0)
 	assert_bool(Game.dialogue.is_set(&"home_asked")).is_false()
-	_choose(&"nell", 0)
-	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_company")
+	# Nell's letter used to set this, and the twin waits for it before asking
+	# for supper; nothing sets it now (#761). The same goes for the report that
+	# the households were helped, which the landing waits for.
+	Game.dialogue.set_flag(&"home_notice")
+	Game.dialogue.set_flag(&"home_reported")
 	var supper: String = Game.quests.find(&"home_errand").title
-	for page: BookPage in Watch.island_journal(Game.quests, Game.dialogue).pages:
-		assert_str(page.heading).is_not_equal(supper)
-	Game.dialogue.set_flag(&"home_helped")
-	Game.dialogue.set_flag(&"home_welcome")
-	_choose(&"nell", 0)
-	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_errand")
 	assert_str(Watch.island_journal(Game.quests, Game.dialogue).pages[0].heading).is_equal(supper)
 	Game.dialogue.set_flag(&"home_at_nells")
 	_choose(&"twin", 0)
@@ -432,46 +432,6 @@ func test_journal_follows_discoveries_and_restores_the_missing_chain() -> void:
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_landing")
 	Game.dialogue.restore(saved)
 	assert_str(String(Watch.next_quest(Game.quests).id)).is_equal("home_chain_round")
-
-
-func test_nells_directions_only_show_unfinished_visits_after_restoring() -> void:
-	var state: DialogueState = DialogueState.new()
-	var book: QuestBook = QuestBook.load_default(state)
-	book.tree = null
-	var saved: Dictionary = {"home_first_watch": 1, "quest.home_errand.started": 1,
-			"quest.home_sail.started": 1, "find_hideout_spyglass": 1}
-	state.restore(saved)
-	assert_str(_directions(Watch.island_journal(book, state))).is_empty()
-	saved["home_notice"] = 1
-	for mask: int in 32:
-		var flags: Dictionary = saved.duplicate()
-		var done: int = 0
-		for job: int in range(1, Hands.DONE.size()):
-			if mask & (1 << (job - 1)):
-				flags[Hands.DONE[job]] = 1
-				done += 1
-		flags["home_helped"] = int(done >= 1)
-		flags["home_welcome"] = int(done >= 2)
-		state.restore(flags)
-		var journal: Book = Watch.island_journal(book, state)
-		var visits: String = _directions(journal)
-		for job: int in range(1, Hands.DONE.size()):
-			var person: String = String(Hands.PEOPLE[job]).capitalize()
-			assert_bool(visits.contains(person)).is_equal(not state.is_set(Hands.DONE[job]))
-		if done < 5:
-			assert_str(journal.pages[1].heading).is_equal(
-					"Who else?" if done >= 2 else "Where is everyone?")
-			assert_bool(BookView.fits(journal.pages[1])).is_true()
-		else:
-			assert_str(journal.pages[0].lines[0]).contains("That's everyone")
-		assert_bool(BookView.fits(journal.pages[0])).is_true()
-		if done == 1:
-			assert_int(journal.pages[0].lines.size()).is_equal(2)
-			assert_str(journal.pages[0].lines[1]).contains("One more family")
-		if done >= 2:
-			assert_str(journal.pages[0].lines[0]).contains("Nell")
-			state.set_flag(&"home_reported")
-			assert_str(_directions(Watch.island_journal(book, state))).is_empty()
 
 
 func test_every_island_entry_fits_in_handwriting_and_has_a_short_hud_reminder() -> void:
@@ -606,17 +566,35 @@ func test_watch_shortcuts_are_in_the_book_and_have_a_way_forward() -> void:
 			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()
 
 
-func _directions(journal: Book) -> String:
-	for page: BookPage in journal.pages:
-		if page.heading in ["Where is everyone?", "Who else?"]:
-			return " ".join(page.lines)
-	return ""
+func test_a_new_games_boat_reminder_never_sends_you_to_the_jetty() -> void:
+	# Nell is only at her cottage now (#761): the jetty errand is cut.
+	Game.dialogue.set_flag(&"home_first_watch")
+	assert_str(_boat_reminder()).not_contains("jetty")
+	Game.dialogue.set_flag(&"find_hideout_spyglass")
+	assert_str(_boat_reminder()).not_contains("jetty")
 
 
 func _boat_reminder() -> String:
 	var talk: DialogueRunner = DialogueRunner.new()
 	assert_bool(talk.start(DialogueLibrary.find(&"home_before_light"), Game.dialogue)).is_true()
 	return talk.line.text
+
+
+## The island once the neighbours have been asked for help. Nothing sets
+## home_notice any more (Nell's jetty conversation is cut, #761), so the moment
+## is built here: the favours still read it.
+func _favours_moment() -> HomeWaters:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.title = "Favours"
+	preset.scene = "res://scenes/prototype/intro/home_waters.tscn"
+	preset.home_entry = BeatPreset.HomeEntry.ASHORE
+	preset.flags = {&"home_first_watch": 1, &"find_hideout_spyglass": 1,
+			&"home_notice": 1, &"quest.home_errand.started": 1}
+	var world: HomeWaters = (load(preset.scene) as PackedScene).instantiate() as HomeWaters
+	auto_free(world)
+	BeatStarter.prepare(preset, world, Game.dialogue, Game.quests)
+	world.walk.hand_over_seconds = 0.1
+	return world
 
 
 func _moment(id: StringName) -> HomeWaters:

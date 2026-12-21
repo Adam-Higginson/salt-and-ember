@@ -2,7 +2,6 @@
 
 [ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="1_trigger"]
 [ext_resource type="PackedScene" path="res://scenes/story/speech_spot.tscn" id="2_spot"]
-[ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="3_hideout"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/forgotten_shrine.tscn" id="4_shrine"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/brass_cap.tscn" id="5_brass"]
 [ext_resource type="Script" path="res://scripts/terrain/headland_walk.gd" id="6_walk"]
@@ -32,7 +31,7 @@ size = Vector3(6, 5, 6)
 size = Vector3(7, 5, 7)
 
 [node name="HomeLongWay" type="Node3D"]
-editor_description = "The long way home (#446): the ridge path from the summit round the north and east of the island and down the east flank to the jetty, over paths that were already there. The quest is data/quests/home_long_way.tres: its stages' lantern leans go to the marks below (Marker3Ds in group 'marks'; a mark's snake_case name is the stage's Hint Target) and each is done by the StoryTrigger beside it. Hideout, shrine and the brass cap are finds beside the route, not stages. The lantern's offer is the SpeechSpot at the head of the ridge path. 'Home' sets the quest's own done flag, so a player who took the short way down isn't led back by the flame."
+editor_description = "The long way home (#446): the ridge path from the summit round the north and east of the island and down the east flank to the jetty, over paths that were already there. The quest is data/quests/home_long_way.tres: its stages' lantern leans go to the marks below (Marker3Ds in group 'marks'; a mark's snake_case name is the stage's Hint Target) and each is done by the StoryTrigger beside it. The shrine and the brass cap are finds beside the route, not stages. The lantern's offer is the SpeechSpot at the head of the ridge path. 'Home' sets the quest's own done flag, so a player who took the short way down isn't led back by the flame."
 
 [node name="Marks" type="Node3D" parent="."]
 
@@ -109,16 +108,13 @@ radius = 6.0
 once = true
 
 [node name="LookoutWalk" type="Path3D" parent="."]
-editor_description = "Fork off HiveWalk alongside the high plot wall. The seaward end follows the opening between the trees to the hideout deck."
+editor_description = "Fork off HiveWalk alongside the high plot wall. The seaward end follows the opening between the trees to the old lookout."
 curve = SubResource("RidgeTrail")
 script = ExtResource("6_walk")
 seed_value = 572
 width = 1.28
 bank_width = 1.5
 edge_density = 0.15
-
-[node name="Hideout" parent="." instance=ExtResource("3_hideout")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39.2, 27.4, 80)
 
 [node name="WallLamp" parent="." instance=ExtResource("8_lamp")]
 position = Vector3(25, 29.75, 86.9)

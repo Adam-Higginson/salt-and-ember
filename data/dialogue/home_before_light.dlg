@@ -1,9 +1,17 @@
 ~ start
+? home_bedtime
+-> bedtime
+? home_wood_entered and home_briar_cleared and not find_twins_flag and not home_notice
+-> our_flag
 ? home_wood_entered and not home_briar_cleared and not home_notice
 -> shrine
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? home_family_supper
+-> family
+# Three sails is cut (#761): Nell is at her cottage, not the jetty, so on a
+# first watch the evening with her is all there is to say.
+? home_first_watch and not home_notice
 -> family
 ? find_hideout_spyglass and not home_notice
 -> tell_nell
@@ -99,4 +107,12 @@ narrator: Follow Clem towards the shrine.
 narrator: Meet Clem just inside the woodland gate.
 ? else
 narrator: Follow Clem past Tess's beans. Use the Old Woodland Key at the gate.
+-> END
+
+~ our_flag
+narrator: Take the narrow path between the shrine and the gate. Fetch your flag from the hideout.
+-> END
+
+~ bedtime
+narrator: It's getting dark. You should head home to Nell's cottage.
 -> END

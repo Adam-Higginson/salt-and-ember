@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_first_watch and home_watch_agreed
 -> nets
 ? home_stew and home_reported
@@ -89,4 +91,9 @@ set home_net_clear
 ~ freed
 kit: Blue again. Did you see where the fog went? Straight out to sea. Against the wind.
 kit: Your twin's at the cottage with the music box. Go on. I'll stay with Dad.
+-> END
+
+~ after_vale
+kit: Dad's been tying the same knot since Vale mentioned the names.
+kit: I'm going to sit with him a bit.
 -> END

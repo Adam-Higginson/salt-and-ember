@@ -14,12 +14,15 @@ const REACH: float = 2.15
 const VITALITY: int = 70
 const PULL_FREE_DAMAGE: int = 20
 const LAST_STAND: int = 30
+const TURN_SPEED: float = deg_to_rad(245.0)
+const TURN_ACCEL: float = TURN_SPEED / 0.1
 
 var phase: Phase = Phase.SLEEP
 var life: int = VITALITY
 var rig: Rig = Rig.new()
 var elapsed: float = 0.0
 var _direction: Vector3
+var _turn_speed: float = 0.0
 var _step: float = 0.0
 var _flinch: float = 0.0
 var _life_at_impact: int
@@ -32,6 +35,8 @@ func _ready() -> void:
 
 func begin() -> void:
 	life = VITALITY
+	_turn_speed = 0.0
+	_step = 0.0
 	_flinch = 0.0
 	add_to_group(LockOn.GROUP)
 	_enter(Phase.WATCH)
@@ -68,13 +73,13 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			if elapsed >= 1.65:
 				_enter(Phase.HUNT)
 		Phase.HUNT:
-			_direction = Duellist.flat_direction(global_position, player.global_position)
-			rotation.y = atan2(_direction.x, _direction.z)
-			if gap > 1.68:
-				_step += delta * 8.0
-				stride = sin(_step)
+			var remaining: float = _pivot(player.global_position, delta)
+			var walking: bool = gap > 1.68 and remaining < deg_to_rad(25.0)
+			stride = _shuffle(delta, walking)
+			if walking:
 				_move(delta * 1.85, ground)
-			else:
+			elif gap <= 1.68 and remaining < deg_to_rad(5.0):
+				_turn_speed = 0.0
 				_enter(Phase.WIND)
 				rig.sound(&"roots")
 		Phase.WIND:
@@ -105,9 +110,35 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 		Phase.RISE:
 			var recovery: float = 0.52 if life <= LAST_STAND else 0.72
 			slam = 1.0 - smoothstep(0.0, recovery, elapsed)
+			if slam < 0.65:
+				_pivot(player.global_position, delta)
+				stride = _shuffle(delta, false)
 			if elapsed >= recovery:
 				_enter(Phase.HUNT)
 	rig.pose(elapsed, lift, slam, stride, sin(_flinch * PI / 0.24))
+
+
+# Accelerate out of the planted pose and brake over the last few degrees.
+# Only recovery and pursuit may change the line used for movement and damage.
+func _pivot(target: Vector3, delta: float) -> float:
+	var aim: Vector3 = Duellist.flat_direction(global_position, target)
+	var yaw: float = rotation.y if aim.is_zero_approx() else atan2(aim.x, aim.z)
+	var angle: float = angle_difference(rotation.y, yaw)
+	var limit: float = minf(TURN_SPEED, sqrt(2.0 * TURN_ACCEL * absf(angle)))
+	_turn_speed = move_toward(_turn_speed, signf(angle) * limit, TURN_ACCEL * delta)
+	var turn: float = _turn_speed * delta
+	if absf(turn) >= absf(angle) and turn * angle >= 0.0:
+		turn = angle
+		_turn_speed = 0.0
+	rotation.y += turn
+	_direction = Vector3(sin(rotation.y), 0.0, cos(rotation.y))
+	return absf(angle - turn)
+
+
+func _shuffle(delta: float, walking: bool) -> float:
+	var weight: float = absf(_turn_speed) / TURN_SPEED
+	_step += delta * (8.0 if walking else 15.0 * weight)
+	return sin(_step) * (1.0 if walking else 0.55 * weight)
 
 
 func _move(distance: float, ground: Terrain3D) -> void:

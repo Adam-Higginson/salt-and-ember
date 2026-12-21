@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/placeholder/twins_flag.svg" id="1_flag"]
+
+[sub_resource type="StandardMaterial3D" id="Cloth"]
+transparency = 2
+shading_mode = 0
+albedo_texture = ExtResource("1_flag")
+
+[sub_resource type="QuadMesh" id="Flag"]
+material = SubResource("Cloth")
+size = Vector2(1, 0.625)
+
+[node name="OurFlag" type="Node3D"]
+
+[node name="Cloth" type="MeshInstance3D" parent="."]
+mesh = SubResource("Flag")

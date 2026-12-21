@@ -34,6 +34,7 @@ signal applied
 
 ## The steps, in order. The errand pushes each after its beat (#297).
 ## Of the fish, the herbs and the chain, in any order:
+const LAMPLIT: EveningLook = preload("res://data/art/evening/lamplit.tres")
 const SUNSET: int = 0 ## The start, on the jetty: a golden sun about 14 degrees up.
 const LOW_SUN: int = 1 ## The first of the three done.
 const SINKING: int = 2 ## The second: a few windows lit.
@@ -171,6 +172,10 @@ class CottageWindows:
 func _ready() -> void:
 	add_to_group(GROUP)
 	_capture()
+	if walk != null:
+		Game.dialogue.restored.connect(_restore_walk_home)
+		if Game.dialogue.is_set(&"home_bedtime"):
+			_restore_walk_home.call_deferred()
 	var first: int = start_step
 	if first < 0:
 		first = SUNSET if walk != null and walk.walks else dusk_step()
@@ -594,6 +599,21 @@ func _add_glow_shader(windows: CottageWindows, material: Material) -> void:
 
 
 # --- Showing the light ---
+
+## The quiet walk after Vale. Start from dusk so the lamps and windows
+## stay on. Only touch properties this controller can restore on exit.
+func show_lamplit_quay() -> void:
+	snap_to(dusk_step())
+	for key: String in LAMPLIT.values:
+		if _dusk.has(key):
+			_write(key, _copy(LAMPLIT.values[key]))
+	_follow_the_sun()
+
+
+func _restore_walk_home() -> void:
+	if Game.dialogue.is_set(&"home_bedtime") and not Game.dialogue.is_set(&"home_twins_asleep"):
+		show_lamplit_quay()
+
 
 func _apply() -> void:
 	_apply_look()

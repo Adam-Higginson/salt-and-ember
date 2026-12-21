@@ -9,6 +9,8 @@
 # before the supper request.
 
 ~ start
+? home_bedtime
+-> bedtime
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? home_stew and home_reported
@@ -257,8 +259,23 @@ twin: That was fog-touched.
 twin: Those marks… I've never seen them before.
 -> END
 
+~ take_flag
+twin: You did the wonky bit.
+-> runners
+
+~ runners
+dot: CLEM!
+dot: The Returners are here! Can you believe it?
+otis: We saw them tie up. We ran all the way!
+twin: Come on!
+-> END
+
 ~ after_briar
-twin: Let's tell Nell what we saw. She'll be down at the jetty.
+? not find_twins_flag
+twin: Our flag! We left it hanging up at the hideout.
+? not find_twins_flag
+-> END
+twin: There's Nell, by the Returners!
 -> END
 
 ~ woodland
@@ -266,4 +283,9 @@ twin: Let's tell Nell what we saw. She'll be down at the jetty.
 twin: Come through! I forgot how lovely it is in here.
 ? else
 twin: Across the plank bridge, past Tess's beans. Select the Old Woodland Key and use it at the gate.
+-> END
+
+~ bedtime
+twin: I keep thinking about the first person who saw our lamps.
+twin: Do you think they ran to fetch everyone too?
 -> END

@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_stew and home_reported
 -> flag
 ? home_help_may
@@ -16,4 +18,9 @@ ada: Mind the wobbly leg. My mother's kitchen is holding it up.
 ada: That little curl on their flag. See it?
 ada: My dad painted it on every tile he made at the old harbour.
 ada: I've got one left. Here, under my chair.
+-> END
+
+~ after_vale
+ada: May says a light's been calling out names.
+ada: Well? Did anybody wave back?
 -> END

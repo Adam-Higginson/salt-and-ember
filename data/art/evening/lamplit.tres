@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EveningLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/evening_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+label = "lamplit"
+values = Dictionary[String, Variant]({
+"sun:rotation": Vector3(-0.68, -2.53, 0),
+"sun:light_color": Color(0.6353, 0.7294, 0.9804, 1),
+"sun:light_energy": 0.42,
+"sky_sun:rotation": Vector3(0.19, -2.763, 0),
+"fill:light_color": Color(1.0, 0.8471, 0.7098, 1),
+"fill:light_energy": 0.21,
+"env:ambient_light_color": Color(0.6275, 0.7059, 0.9098, 1),
+"env:ambient_light_energy": 0.36,
+"env:fog_light_color": Color(0.2706, 0.3451, 0.502, 1),
+"env:fog_sun_scatter": 0.0,
+"grade:colors": PackedColorArray(0.0018, 0.0012, 0.0288, 1, 0.3436, 0.3412, 0.3664, 1, 0.7248, 0.7024, 0.6688, 1, 1, 0.9712, 0.9, 1),
+"sky:zenith_color": Color(0.0376, 0.0494, 0.1153, 1),
+"sky:high_color": Color(0.0753, 0.0988, 0.193, 1),
+"sky:mid_color": Color(0.1223, 0.167, 0.2753, 1),
+"sky:horizon_color": Color(0.2683, 0.2729, 0.3623, 1),
+"sky:horizon_away_color": Color(0.1647, 0.2212, 0.313, 1),
+"sky:glow_color": Color(0.1882, 0.1459, 0.2471, 1),
+"sky:sun_color": Color(0.2659, 0.1976, 0.2753, 1),
+"sky:lit_color": Color(0.1906, 0.2353, 0.3577, 1),
+"sky:shade_color": Color(0.0965, 0.1318, 0.2306, 1),
+"sky:shadow_color": Color(0.0565, 0.0847, 0.1553, 1),
+"sky:rim_color": Color(0.2847, 0.3176, 0.4376, 1),
+"water:sky_horizon": Color(0.1861, 0.2348, 0.3522, 1),
+"water:sky_mid": Color(0.1088, 0.1546, 0.2662, 1),
+"water:sky_zenith": Color(0.0602, 0.0858, 0.1889, 1),
+"water:horizon_haze_color": Color(0.2683, 0.2729, 0.3623, 1),
+"water:horizon_haze_color_away": Color(0.1647, 0.2212, 0.313, 1),
+"water:sky_sun_color": Color(0.1689, 0.1918, 0.2691, 1),
+"water:glitter_color": Color(0.355, 0.4179, 0.5268, 1),
+"water:sky_reflection": Color(0.2233, 0.2892, 0.4036, 1),
+"water:far_color": Color(0.1031, 0.1345, 0.2462, 1),
+"water:deep_color": Color(0.0458, 0.0687, 0.1432, 1),
+"water:crest_color": Color(0.2405, 0.2777, 0.3979, 1),
+"water:sky_cloud_lit": Color(0.2777, 0.3235, 0.4408, 1),
+"water:sky_cloud_shade": Color(0.1059, 0.1575, 0.2777, 1)
+})
+lamps = 1
+windows = 1.0

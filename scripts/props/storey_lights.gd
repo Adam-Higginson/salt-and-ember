@@ -25,6 +25,9 @@ const _OPENING_HALF: float = 0.2
 ## How much wider than the camera's own view the opening is looked for, so a
 ## camera turning or cutting towards it never sees it before the lights are back.
 const _VIEW_WIDENING: float = 1.1
+## A small turn at the stairwell edge can alternate between floors every frame.
+## Restore lights immediately, but require a steady view before culling again.
+const _CLEAR_FRAMES: int = 6
 
 ## The inside of the house, in this node's space. Outside it every light stays lit.
 @export var house_bounds: AABB = AABB(Vector3(-4.5, -0.5, -4.5), Vector3(9.0, 8.0, 9.0))
@@ -49,6 +52,7 @@ const _VIEW_WIDENING: float = 1.1
 
 var _storey: Storey = Storey.ALL_LIT
 var _settle_left: int = 0
+var _clear_left: int = 0
 var _was_visible: bool = false
 ## Each light put out, by instance id: its own fade settings, to put back.
 var _saved: Dictionary[int, SavedFade] = {}
@@ -63,12 +67,18 @@ func _process(_delta: float) -> void:
 	var shown: bool = is_visible_in_tree()
 	if shown and not _was_visible:
 		_settle_left = settle_frames
+		_clear_left = 0
 	_was_visible = shown
 	var wanted: Storey = Storey.ALL_LIT
 	if shown and _settle_left <= 0:
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		if camera != null:
 			wanted = storey_seen(camera)
+		if wanted == Storey.ALL_LIT:
+			_clear_left = _CLEAR_FRAMES
+		elif _clear_left > 0:
+			_clear_left -= 1
+			wanted = Storey.ALL_LIT
 	_settle_left = maxi(_settle_left - 1, 0)
 	set_storey(wanted)
 

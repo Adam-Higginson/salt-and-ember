@@ -3,6 +3,7 @@ extends Node
 ## bread to the table while Nell goes between the leeks and the range.
 
 enum Task { WAITING, SHELF, PICK_UP, CARRY, SET_DOWN, READY }
+const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
 var _fingers: SpoonGrip
 
@@ -40,6 +41,10 @@ func _ready() -> void:
 	_talk = Conversation.find(self)
 	if _pot == null or _talk == null or _bread == null:
 		return
+	if _kitchen.has_node(^"Upstairs/Twins"):
+		var bedtime: Bedtime = Bedtime.new()
+		bedtime.name = "Bedtime"
+		_kitchen.add_child(bedtime)
 	_shelf_position = _bread.global_position
 	_talk.started.connect(_started)
 	_talk.ended.connect(_ended)
@@ -86,7 +91,8 @@ func _started(tree_id: StringName) -> void:
 			_at_board = false
 			_work_time = 0.0
 		_twin.talk = &"twin"
-		_nell.talk = &"nell"
+		# Outside her kitchen Nell is out of sight, with nothing to say (#761).
+		_nell.talk = &""
 		_steam.emitting = false
 		_cooking(false)
 	elif tree_id == &"nells_journal" or tree_id == &"clem_kitchen":
@@ -101,7 +107,7 @@ func _started(tree_id: StringName) -> void:
 
 func _ended(tree_id: StringName) -> void:
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
-			and not Game.dialogue.is_set(&"home_asked") and not Game.quests.is_started(&"home_sail"):
+			and not Game.dialogue.is_set(&"home_asked"):
 		_inside = true
 		_muted_nell = _nell.head.muted
 		_muted_clem = _twin.head.muted

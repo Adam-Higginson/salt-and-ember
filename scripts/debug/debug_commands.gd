@@ -11,6 +11,11 @@ extends RefCounted
 ##   beat [preset]              starts at a beat; without a name, lists them
 ##   quest                      lists the quests and where each is up to
 ##   quest set <quest> <stage>  jumps a quest to a stage (running nothing)
+##   crafts                     lists each craft's level and XP (#743)
+##   crafts give <craft> <source> [quality]
+##                              pays a craft for a piece of its work, as doing
+##                              it well (quality 1, the default) to poorly (0)
+##                              would, so the HUD's pop-up and ribbon show
 ##   help                       lists these
 ##
 ## Flag names are checked against [StoryRegistry], so a misspelt one is
@@ -26,6 +31,8 @@ const HELP: PackedStringArray = [
 	"beat [preset]           start at a beat (no name: list them)",
 	"quest                   list the quests and where each is",
 	"quest set <quest> <stage>  jump a quest to a stage (no rewards)",
+	"crafts                  list each craft's level and XP",
+	"crafts give <craft> <source> [quality]  pay a craft for its work",
 ]
 
 ## Whether the last command did what it said. False means its answer is an
@@ -37,6 +44,9 @@ var beat_starter: Callable = Callable()
 ## What couldn't be done while a beat was being set up (see [BeatStarter]), for
 ## a tool that has to stop rather than record the wrong moment.
 var beat_failures: PackedStringArray = PackedStringArray()
+## The crafts [code]crafts[/code] reads and pays: the game's own unless a test
+## gives others.
+var crafts: Crafts = null
 
 var _tree: SceneTree = null
 var _state: DialogueState = null
@@ -72,6 +82,8 @@ func execute(line: String) -> String:
 			return _beat(rest)
 		"quest":
 			return _quest(rest)
+		"crafts":
+			return _crafts(rest)
 	return _fail("Unknown command '%s'. Try help." % words[0])
 
 
@@ -160,6 +172,33 @@ func set_quest_stage(quest: StringName, stage: StringName) -> String:
 	if not why.is_empty():
 		return _fail(why)
 	return _quests.status(quest)
+
+
+func _crafts(rest: PackedStringArray) -> String:
+	var known: Crafts = crafts if crafts != null else Game.crafts
+	if rest.is_empty():
+		var lines: PackedStringArray = PackedStringArray()
+		for id: StringName in known.ids():
+			lines.append("%s: level %d, %d XP" % [id, known.level(id), known.xp(id)])
+		return "\n".join(lines)
+	if rest[0].to_lower() != "give" or rest.size() < 3:
+		return _fail("crafts, or crafts give <craft> <source> [quality].")
+	var craft: Craft = known.craft(StringName(rest[1]))
+	if craft == null:
+		return _fail("No craft called '%s'. Try crafts." % rest[1])
+	var source: StringName = StringName(rest[2])
+	if not craft.sources.has(source):
+		var names: PackedStringArray = PackedStringArray()
+		for each: StringName in craft.sources:
+			names.append(String(each))
+		return _fail("%s pays for %s." % [craft.display_name, ", ".join(names)])
+	var quality: float = rest[3].to_float() if rest.size() > 3 else 1.0
+	var player: Node3D = _tree.get_first_node_in_group(Player3D.GROUP) as Node3D
+	var where: Vector3 = player.global_position + Vector3.UP * 1.6 if player != null \
+			else Crafts.NOWHERE
+	var paid: int = known.grant(craft.id, source, quality, where)
+	return "%s +%d: level %d, %d XP" % [craft.display_name, paid, known.level(craft.id),
+			known.xp(craft.id)]
 
 
 func _list_flags() -> String:

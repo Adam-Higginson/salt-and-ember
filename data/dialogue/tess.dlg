@@ -1,4 +1,6 @@
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_wood_trip and not home_wood_entered
 -> woodland
 ? home_stew and home_reported
@@ -81,4 +83,9 @@ tess: I signed my own name. Dot held the inkpot steady with both hands.
 narrator: Meet Clem just inside the woodland gate.
 ? else
 tess: Mind my beans, you two! The gate's just through there.
+-> END
+
+~ after_vale
+tess: What if he got as far as the first S in Tess and ran out of paper?
+tess: I'd want him to squeeze the other one in.
 -> END

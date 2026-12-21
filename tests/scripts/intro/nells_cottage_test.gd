@@ -59,6 +59,21 @@ func test_the_window_maps_the_same_sight_line_both_ways() -> void:
 	assert_bool(returned.basis.is_equal_approx(eye.basis)).is_true()
 
 
+func test_each_inside_window_is_paired_with_its_own_outside_view() -> void:
+	var room: Node = _world.get_node(^"NellsCottage")
+	var views: Node = _world.get_node(^"NellsCottageViews")
+	var marks: Array[Node] = views.find_children("*", "Marker3D", false)
+	assert_array(marks).is_not_empty()
+	for mark: Node in marks:
+		var pane: PortalWindow = room.find_child(mark.name) as PortalWindow
+		assert_object(pane).is_not_null()
+		if not pane:
+			continue
+		assert_object(pane.outside).is_same(mark)
+		assert_object(pane.blocker).is_same(room.get_node(^"Room/CeilingShape"))
+		assert_array(pane.house_walls).contains([_world.get_node(^"Island/Cottage3")])
+
+
 func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
 	var storeys: StoreyLights = _world.get_node(^"NellsCottage/StoreyLights") as StoreyLights
 	assert_object(storeys).is_not_null()
@@ -91,6 +106,9 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	assert_bool(cottage.visible).override_failure_message(
 			"You're in Nell's kitchen but it isn't shown.").is_true()
 	var cues: ActorCues = _cues()
+	# Nell is only ever seen in her kitchen (#761).
+	var kitchen_nell: Crewmate = cues.find_actor("nell") as Crewmate
+	assert_bool(kitchen_nell.is_present()).is_true()
 	# Let them go on living (the suite holds the islanders still): left there, they stay.
 	for who: String in ["twin", "nell"]:
 		cues.find_actor(who).process_mode = Node.PROCESS_MODE_INHERIT
@@ -115,6 +133,8 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	await physics_ticks(_runner, 60)
 	assert_bool(cottage.visible).override_failure_message(
 			"Nell's kitchen is still shown after you've come out.").is_false()
+	assert_bool(kitchen_nell.is_present()).override_failure_message(
+			"Nell is still about outside her kitchen.").is_false()
 
 
 func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() -> void:
@@ -145,6 +165,48 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	if not await _walk_route(player, cottage, route):
 		return
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
+
+
+func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var bedside: Interactable3D = house.get_node(^"Bedtime/WindowBed") as Interactable3D
+	var other: Interactable3D = house.get_node(^"Bedtime/MapBed") as Interactable3D
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(player, _mark("nells_door").global_position,
+			^"NellsDoorway")).is_true()
+	assert_bool(await _until_near(player, _mark("kitchen_player"))).is_true()
+	await physics_ticks(_runner, 60)
+	assert_bool(bedside.enabled or other.enabled).is_false()
+	Game.dialogue.set_flag(&"home_bedtime")
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_bool(bedside.enabled and other.enabled).is_true()
+	var route: Array[Vector3] = [
+		Vector3(0.5, 0, -1.8), Vector3(-2.05, 0, -2.25), Vector3(-2.12, 0, -3.19),
+		house.to_local(_mark("kitchen_stairs").global_position),
+		Vector3(-3.2, 3.63, 3.19), Vector3(-1.55, 3.63, 3.19),
+		Vector3(-1.55, 3.63, -1.95),
+	]
+	if not await _walk_route(player, house, route):
+		return
+	assert_bool(await walk_to_3d(_runner, player, bedside.global_position, 100, 1.3)).is_true()
+	player.face_towards(bedside.global_position)
+	await physics_ticks(_runner, 6)
+	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") as InteractionDetector3D
+	assert_object(detector.focused).is_same(bedside)
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	assert_float(twin.global_position.distance_to(other.global_position)).is_less(3.0)
+	var awake: Dictionary = Game.dialogue.to_dict()
+	detector.try_interact()
+	await physics_ticks(_runner, 110)
+	assert_bool(Game.dialogue.is_set(&"home_twins_asleep")).is_true()
+	assert_bool(Game.quests.is_done(&"home_bedtime")).is_true()
+	assert_bool(bedside.enabled or other.enabled or player.controls_enabled).is_false()
+	Game.dialogue.clear(&"home_twins_asleep")
+	assert_bool(player.controls_enabled).is_true()
+	Game.dialogue.restore(awake)
+	assert_bool(player.controls_enabled and bedside.enabled).is_true()
 
 
 func test_the_map_puts_you_at_nells_cottage_while_you_are_inside() -> void:
@@ -224,7 +286,6 @@ func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> voi
 	await _finish(talk)
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
 	assert_float(twin.global_position.distance_to(_mark("bread_end").global_position)).is_less(NEAR)
 	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
@@ -256,7 +317,6 @@ func _visit(early: bool) -> void:
 		await _check_listeners(player, nell, twin, talk)
 		await _finish(talk)
 		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
-		assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 		await _watch_supper(nell)
 		assert_bool(nell.start_talking(player)).is_true()
 		assert_str(talk.shown_speaker()).is_equal("nell")
@@ -325,7 +385,6 @@ func _visit(early: bool) -> void:
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(Game.quests.is_active(&"home_family")).is_true()
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
@@ -369,6 +428,8 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	player.face_towards(family.table.global_position)
 	await physics_ticks(_runner, 5)
 	assert_object(detector.focused).is_same(family.table)
+	var fillets: int = Game.crafts.times_paid(Crafts.COOKING, Family.FILLET_XP)
+	var stews: int = Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)
 	detector.try_interact()
 	var board: Counter3D = family.board
 	assert_bool(board.is_chopping()).is_true()
@@ -383,6 +444,8 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	await physics_ticks(_runner, 55)
 	assert_bool(player.controls_enabled).is_true()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fish")
+	# The fillet pays Cooking once, when it's cut (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.FILLET_XP)).is_equal(fillets + 1)
 	var fillet: ItemInstance = board.slot.get_item().contents.get_contents()[0]
 	assert_object(detector.focused).is_same(family.table)
 	if full:
@@ -411,12 +474,14 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	family.pot.tick(5.0)
 	await physics_ticks(_runner, 4)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews)
 	detector.try_interact()
 	await physics_ticks(_runner, 155)
 	assert_int(Game.dialogue.value(&"home_stew_stars")).is_equal(3)
+	# Serving the stew pays Cooking once (#743).
+	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews + 1)
 	assert_bool(Game.quests.is_done(&"home_family")).is_true()
 	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
-	assert_bool(Game.quests.is_started(&"home_sail")).is_false()
 	assert_bool(player.controls_enabled).is_false()
 	assert_object(player.camera_rig.held_shot()).is_not_null()
 

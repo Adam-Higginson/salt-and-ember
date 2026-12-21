@@ -3,6 +3,8 @@
 # done (home_bells; scripts/intro/home_errand.gd). The tower is #301's.
 
 ~ start
+? home_bedtime and not home_twins_asleep
+-> after_vale
 ? home_lantern_awake and not home_bell_song
 -> signal
 ? home_bells
@@ -60,3 +62,8 @@ bell_ringer: One for the day done, and one for the tide. The island likes to be 
 bell_ringer: That? Older than the bells. Older than the tower, some say.
 bell_ringer: Nobody knows who cut it. I dust round it, and I don't ask.
 -> ask
+
+~ after_vale
+bell_ringer: You can miss a flash if you blink. A bell will find you round a corner.
+bell_ringer: I'd take a bell.
+-> END

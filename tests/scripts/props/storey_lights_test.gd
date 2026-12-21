@@ -129,6 +129,23 @@ func test_follows_the_camera_once_the_house_has_settled() -> void:
 	assert_bool(_is_out(_upstairs) or _is_out(_downstairs)).is_false()
 
 
+func test_turning_back_and_forth_at_the_stairs_does_not_flash_the_lights() -> void:
+	var eye: Vector3 = Vector3(2.0, 1.5, 0.0)
+	var away: Vector3 = Vector3(3.0, 1.0, 1.0)
+	_view(eye, away)
+	await _frames(_lights.settle_frames + 2)
+	assert_bool(_is_out(_upstairs)).is_true()
+	for turn: int in 4:
+		_view(eye, _opening_centre())
+		await _frames(1)
+		assert_bool(_is_out(_upstairs)).is_false()
+		_view(eye, away)
+		await _frames(1)
+		assert_bool(_is_out(_upstairs)).is_false()
+	await _frames(20)
+	assert_bool(_is_out(_upstairs)).is_true()
+
+
 func test_a_hidden_house_keeps_every_light_lit_and_settles_again_when_shown() -> void:
 	_camera.position = Vector3(2.0, 1.5, 0.0)
 	_camera.look_at(Vector3(3.0, 1.0, 1.0))

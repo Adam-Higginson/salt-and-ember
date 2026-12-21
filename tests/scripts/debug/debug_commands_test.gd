@@ -130,3 +130,17 @@ func test_quest_lists_the_quests_and_set_jumps_without_rewards() -> void:
 	assert_bool(commands.ok).is_false()
 	commands.execute("quest begin")
 	assert_bool(commands.ok).is_false()
+
+
+func test_crafts_lists_and_pays_the_crafts() -> void:
+	var crafts: Crafts = Crafts.new()
+	_commands.crafts = crafts
+	assert_str(_commands.execute("crafts")).contains("cleaning: level 1")
+	var source: StringName = crafts.craft(Crafts.COOKING).home_path[0]
+	_commands.execute("crafts give cooking %s" % source)
+	assert_bool(_commands.ok).is_true()
+	assert_int(crafts.xp(Crafts.COOKING)).is_greater(0)
+	for line: String in ["crafts give", "crafts give baking %s" % source,
+			"crafts give cooking no_such_dish"]:
+		_commands.execute(line)
+		assert_bool(_commands.ok).is_false()

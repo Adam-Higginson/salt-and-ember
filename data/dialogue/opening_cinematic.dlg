@@ -83,7 +83,7 @@ set home_beacon_lit
 -> island_life
 
 ~ island_life
-# Shot 4, 54.63 to 63.46. Drift over the quiet gardens.
+# Shot 4, 54.63 to 63.46. Push in on the children at their hoop on the promenade.
 @shot village_evening cut
 @show wind_streaks
 @start village_drift
@@ -293,13 +293,12 @@ twin: I wonder what's on the other side.
 # cuts to her there: shot from just behind the seat and looking up, so it is
 # the twins' own view. That terrace really can be seen from the bench, unlike
 # the mill, which a cottage hides, so the look they give the hill is honest.
-# She is put back by the jetty cottage the moment the cut ends, so nothing
-# later in the opening finds her on the wrong side of the island. There is no
-# longer a stand-in: Call_Out is her own clip, a lean-and-call. It must not set
-# home_bells, which opens the cottage door.
-# The film puts every neighbour away when it starts (first_watch.gd), Nell
-# included, so she has to be shown before she can be seen, and hidden again
-# after: otherwise the cut is of an empty hillside.
+# She goes out of sight again the moment the cut ends: outside the film she is
+# only ever seen in her kitchen (#761). There is no longer a stand-in:
+# Call_Out is her own clip, a lean-and-call. It must not set home_bells, which
+# opens the cottage door.
+# The rest of the island stays in place through the film, but Nell starts out
+# of sight, so she has to be shown before she can be seen.
 @show nell
 @place nell cine_hill_call
 @anim nell Call_Out loop
@@ -312,11 +311,10 @@ twin: I wonder what's on the other side.
 @shot hill_call cut
 @wait 2.0
 @shot bench_behind cut
-@place nell nell_home
 # @home before @hide, or she keeps the Call_Out pose for the rest of the game:
 # a looped @anim holds the animator directed until something releases it, and
 # @hide only puts her away. Directed, she won't talk or listen in any
-# conversation after this -- including reporting the flag and arranging supper.
+# conversation after this, in her kitchen included.
 @home nell
 @hide nell
 @wait 0.6
