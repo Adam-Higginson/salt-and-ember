@@ -140,6 +140,14 @@ func _build() -> void:
 
 func _show_food() -> void:
 	var item: Node3D = board.get_node("ItemSpot/Item") as Node3D
+	var food: Array[ItemInstance] = board.slot.get_item().contents.get_contents()
+	if not food.is_empty() and food[0].item == HERRING:
+		# Roll the belly-based model onto its side, then turn it across the blade.
+		# Re-centre the flank and rest it on the carved top below the hidden board.
+		var fish: Node3D = item.get_node_or_null("Food0/Model") as Node3D
+		if fish != null:
+			fish.rotation_degrees = Vector3(0, 90, 90)
+			fish.position = Vector3(0, -0.007, -0.036)
 	for child: Node in item.get_children():
 		if child is Node3D and not child.name.begins_with("Food"):
 			(child as Node3D).hide()
