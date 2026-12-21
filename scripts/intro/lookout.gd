@@ -1,7 +1,8 @@
 extends Node
-## The twins' first sight of the Returners. Only finding the flag is permanent.
-## The downhill dash can be ignored or overtaken without affecting Nell's letter.
+## The twins spot the Returners and set off for Shrine Wood.
+## Keep the old dash to Nell for standalone openings without the cottage chapter.
 
+const WoodGate = preload("res://scripts/intro/wood_gate.gd")
 const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
@@ -21,11 +22,13 @@ var _steady: float
 var _leading: bool = false
 var _waiting: PackedVector3Array
 var _route: PackedVector3Array
+var _crossing: bool = false
 var _racing: bool = false
 var _speed: float
 var _space: float
 var _home: Transform3D
 
+@onready var _gate: WoodGate = get_node_or_null(^"../../ShrineWood/WoodGate") as WoodGate
 @onready var _walk: HomeWalk = get_node_or_null(^"../../Walk") as HomeWalk
 @onready var _glass: Find = get_node_or_null(
 		^"../../SummitLookout/Spyglass") as Find
@@ -45,6 +48,7 @@ func _ready() -> void:
 		return
 	_glass.inspect_first = _inspect
 	Game.dialogue.restored.connect(_reset)
+	Game.dialogue.flag_changed.connect(_story_changed)
 	if _walk != null:
 		_walk.came_ashore.connect(_lead)
 		if _walk.conversation != null:
@@ -54,7 +58,7 @@ func _ready() -> void:
 
 func _left_cottage(tree_id: StringName) -> void:
 	if tree_id == &"out_of_nells" and Game.dialogue.is_set(&"home_journal_shared") \
-			and Game.quests.is_active(&"home_sail") and not _racing:
+			and Game.quests.is_active(&"home_sail") and not _racing and not _leading:
 		_meet_at_lookout()
 
 
@@ -64,7 +68,13 @@ func _meet_at_lookout() -> void:
 	_twin.directed = false
 	_twin.set_present(true)
 	_twin.global_transform = _home
-	if not Game.dialogue.is_set(&"find_hideout_spyglass"):
+	if Game.dialogue.is_set(&"home_wood_trip") and _gate != null:
+		_player = _walk.player
+		_twin.global_position = _inside() if Game.pockets.wood_unlocked() else _outside()
+		_twin.face_towards(_gate.global_position)
+		if not Game.dialogue.is_set(&"home_wood_entered"):
+			_begin_wood(true)
+	elif not Game.dialogue.is_set(&"find_hideout_spyglass"):
 		_twin.global_position = _waiting_spot()
 		_twin.face_towards(_glass.global_position)
 	_twin.reset_physics_interpolation()
@@ -85,12 +95,14 @@ func _trail() -> PackedVector3Array:
 
 
 func _lead() -> void:
+	if _leading:
+		return
 	if Game.dialogue.is_set(&"home_journal_shared") and Game.quests.is_active(&"home_sail"):
 		_meet_at_lookout()
 		return
 	if _walk.view_talk == HomeWalk.VIEW_TALK or _walk.view_talk == &"home_sails":
 		return
-	if _leading or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
+	if _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
 			or not Game.dialogue.is_set(&"home_first_watch") \
 			or Game.dialogue.is_set(&"find_hideout_spyglass") \
 			or not Game.quests.is_active(&"home_sail"):
@@ -126,12 +138,17 @@ func _lead() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if Game.dialogue.is_set(&"find_hideout_spyglass"):
+	var to_wood: bool = Game.dialogue.is_set(&"home_wood_trip")
+	if to_wood:
+		if _at_gate():
+			return
+	elif Game.dialogue.is_set(&"find_hideout_spyglass"):
 		_stop_leading()
 		_twin.global_transform = _home
 		return
 	var gap: float = _player.global_position.distance_to(_twin.global_position)
-	var ahead: bool = gap >= 4.5 and _player_ahead()
+	var ahead: bool = gap >= 4.5 and (_player_ahead() or (to_wood and (
+			Game.pockets.wood_unlocked() or _player.global_position.distance_to(_outside()) < 5.0)))
 	if _walker.is_walking and ((gap > 7.0 and not ahead) or not _player.controls_enabled):
 		_waiting = _walker.remaining()
 		_walker.stop()
@@ -141,7 +158,7 @@ func _physics_process(_delta: float) -> void:
 		_walker.walk_via(_waiting)
 		_waiting.clear()
 		_animator.direct(&"Jog_Fwd", &"loop")
-	elif not _walker.is_walking and _waiting.is_empty():
+	elif not to_wood and not _walker.is_walking and _waiting.is_empty():
 		_animator.release_pose()
 		_twin.face_towards(_glass.global_position)
 		set_physics_process(false)
@@ -294,7 +311,12 @@ func _confirm() -> void:
 	_twin.global_position = _waiting_spot()
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
-	_glass.complete(_player, &"pennant")
+	if Game.dialogue.is_set(&"home_journal_shared") and _gate != null:
+		Game.dialogue.set_flag(&"home_wood_trip")
+		_lend_key()
+		_glass.complete(_player, &"borrowed_key")
+	else:
+		_glass.complete(_player, &"pennant")
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.is_active():
 		conversation.ended.connect(_start_race, CONNECT_ONE_SHOT)
@@ -302,7 +324,92 @@ func _confirm() -> void:
 		_start_race(&"look")
 
 
+func _outside() -> Vector3:
+	return _gate.to_global(Vector3(0.25, 0.2, -1.75))
+
+
+func _inside() -> Vector3:
+	return _gate.to_global(Vector3(2.1, 0.2, 2.6))
+
+
+func _wood_route() -> PackedVector3Array:
+	var route: PackedVector3Array = _trail()
+	route.reverse()
+	var bridge: IslandPath = $"../../Island/Lines/Paths/ToRunnerBridge"
+	var field: IslandPath = $"../../Island/Lines/Paths/ToRunnerField"
+	var cottage: IslandPath = $"../../Island/Lines/Paths/ToCottage5"
+	var approach: PackedVector3Array = cottage.world_points()
+	# Leave the summit stairs at the bend nearest the field path.
+	var bend: int = 0
+	for i: int in route.size():
+		if route[i].distance_to(approach[0]) < route[bend].distance_to(approach[0]):
+			bend = i
+	route.resize(bend)
+	route.append_array(approach)
+	route.append_array(bridge.world_points().slice(1))
+	route.append(($"../../Island/RunnerBridge" as Node3D).global_position)
+	var beans: PackedVector3Array = field.world_points()
+	route.append_array(beans.slice(0, beans.size() - 1))
+	route.append(_outside())
+	return route
+
+
+func _lend_key() -> void:
+	if Game.pockets.wood_unlocked():
+		return
+	if _player.toolbar.is_full() and not _player.toolbar.has_item(Pockets.WOODLAND_KEY):
+		return
+	Game.dialogue.set_flag(&"has_old_woodland_key")
+
+
+func _begin_wood(restoring: bool) -> void:
+	_leading = true
+	_speed = _walker.speed
+	_space = _walker.personal_space
+	_walker.speed = 4.2
+	_walker.personal_space = 0.0
+	_route = _wood_route()
+	_crossing = restoring and Game.pockets.wood_unlocked()
+	if not restoring:
+		_twin.rest()
+		_walker.walk_via(_route)
+		_animator.direct(&"Jog_Fwd", &"loop")
+	set_physics_process(true)
+
+
+func _at_gate() -> bool:
+	# A full toolbar defers the gift until the first free slot.
+	if not Game.dialogue.is_set(&"has_old_woodland_key"):
+		_lend_key()
+	if _walker.is_walking or not _waiting.is_empty():
+		return false
+	_animator.release_pose()
+	_twin.face_towards(_player.global_position)
+	if not _crossing:
+		if not _gate.is_clear():
+			return true
+		_crossing = true
+		_route = PackedVector3Array([_gate.to_global(Vector3(1.25, 0.0, 0.0)), _inside()])
+		_walker.walk_via(_route)
+		_animator.direct(&"Jog_Fwd", &"loop")
+	elif _gate.to_local(_player.global_position).z > 0.3 \
+			and _player.global_position.distance_to(_inside()) < 5.0:
+		_stop_leading()
+		_twin.head.say("I forgot how lovely it is in here.")
+		Game.dialogue.set_flag(&"home_wood_entered")
+	return true
+
+
+func _story_changed(flag: StringName, value: int) -> void:
+	if flag == &"home_notice" and value > 0 and Game.dialogue.is_set(&"home_wood_entered"):
+		_twin.global_transform = _home
+		_twin.reset_physics_interpolation()
+
+
 func _start_race(_talk: StringName) -> void:
+	if Game.dialogue.is_set(&"home_wood_trip"):
+		_begin_wood(false)
+		return
 	_twin.rest()
 	_speed = _walker.speed
 	_space = _walker.personal_space

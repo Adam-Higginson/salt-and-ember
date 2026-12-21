@@ -1,4 +1,6 @@
 ~ start
+? home_wood_trip and not home_wood_entered
+-> woodland
 ? find_hideout_spyglass and not home_notice
 -> tell_nell
 ? not home_notice
@@ -78,4 +80,11 @@ narrator: You still need Nell's permission to take the boat out.
 
 ~ nets
 narrator: Kit is calling from the nets.
+-> END
+
+~ woodland
+? home_wood_unlocked
+narrator: Meet Clem just inside the woodland gate.
+? else
+narrator: Follow Clem past Tess's beans. Use the Old Woodland Key at the gate.
 -> END

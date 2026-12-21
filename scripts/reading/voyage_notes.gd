@@ -12,6 +12,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 }
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
+const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
 
@@ -80,11 +81,14 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"We earned 15 gold. Nell added another coin for the journey.")
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
-				var quest: Quest = book.find(&"home_sail")
+				var trip: bool = state.is_set(&"home_wood_trip")
+				var quest: Quest = book.find(&"home_wood" if trip else &"home_sail")
 				var stage: QuestStage = book.current_stage(quest.id)
 				var words: String = stage.journal if stage != null else quest.journal
-				_pair(pages, entry, RETURNERS if seen else LOOKOUT, quest.title,
-						words, "I drew the lights of the three beacons.")
+				var art: Texture2D = RETURNERS if seen else LOOKOUT
+				_pair(pages, entry, BORROWED if trip else art, quest.title, words,
+						"Over the plank bridge and past Tess's beans." if trip
+						else "I drew the lights of the three beacons.")
 				pages.pages[start].pennant = seen
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",

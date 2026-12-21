@@ -2,18 +2,30 @@ extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
 var _saved: Dictionary
+var _pockets: Dictionary
 
 
 func before_test() -> void:
 	_saved = Game.dialogue.to_dict()
+	_pockets = Game.pockets.to_dict()
+	Game.pockets.reset()
 	Game.dialogue.reset()
 
 
 func after_test() -> void:
+	Game.pockets.restore(_pockets)
 	Game.dialogue.restore(_saved)
 
 
 func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
+	await _play_lookout(false)
+
+
+func test_shared_journal_leads_through_the_wood_before_nells_letter() -> void:
+	await _play_lookout(true)
+
+
+func _play_lookout(shared: bool) -> void:
 	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
 	auto_free(world)
 	var villagers: Node = world.get_node(^"Islanders")
@@ -32,6 +44,11 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	await physics_ticks(runner, 45)
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
+	if shared:
+		Game.dialogue.set_flag(&"home_journal_shared")
+		Game.dialogue.set_flag(&"home_journal")
+		Game.quests.start(&"home_sail")
+		lookout.call(&"_meet_at_lookout")
 	var glass: Find = world.get_node(^"SummitLookout/Spyglass") as Find
 	var twin: Crewmate = villagers.get_node(^"Twin") as Crewmate
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
@@ -57,6 +74,11 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()
 	assert_object(world.get_viewport().get_camera_3d()).is_same(camera)
+	if shared:
+		for i: int in Toolbar.SLOT_COUNT:
+			if player.toolbar.is_full():
+				break
+			player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))
 	glass.use(player)
 	lens = world.get_viewport().get_camera_3d()
 	assert_float(lens.fov).is_equal(wide)
@@ -69,6 +91,9 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 5)
 	assert_bool(player.controls_enabled).is_true()
+	if shared:
+		await _through_gate(runner, world, twin, player)
+		return
 	assert_bool(walker.is_walking).is_true()
 	assert_float(twin.global_position.distance_to(start)).is_greater(40.0)
 	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
@@ -77,6 +102,49 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 	assert_bool(walker.is_walking).is_false()
 	assert_float(walker.speed).is_equal(speed)
 	assert_float(twin.global_position.distance_to(start)).is_less(0.3)
+
+
+func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
+		player: Player3D) -> void:
+	var gate: Node3D = world.get_node(^"ShrineWood/WoodGate") as Node3D
+	assert_bool(Game.quests.is_active(&"home_wood")).is_true()
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_false()
+	player.toolbar.take_top()
+	await physics_ticks(runner, 3)
+	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_unread_sails")).is_true()
+	var talk: DialogueRunner = DialogueRunner.new()
+	talk.start(DialogueLibrary.find(&"nell"), Game.dialogue)
+	for i: int in 10:
+		if not talk.is_active():
+			break
+		talk.advance()
+	assert_bool(Game.dialogue.is_set(&"home_notice")).is_false()
+	var approach: Marker3D = gate.get_node(^"Approach") as Marker3D
+	place_player_3d(runner, approach.global_position)
+	await physics_ticks(runner, 20)
+	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
+	assert_bool(walker.is_walking).is_true()
+	walker.speed = 30.0
+	await physics_ticks(runner, 320)
+	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
+	assert_float(gate.to_local(twin.global_position).z).is_less(0.0)
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
+	for slot: int in Toolbar.SLOT_COUNT:
+		var item: ItemInstance = player.toolbar.get_item(slot)
+		if item != null and item.item.id == Pockets.WOODLAND_KEY:
+			player.toolbar.select(slot)
+	var reach: Interactable3D = gate.get_node(^"Reach") as Interactable3D
+	reach.use(player)
+	await physics_ticks(runner, 220)
+	assert_float(gate.to_local(twin.global_position).z).is_greater(0.0)
+	assert_bool(Game.quests.is_done(&"home_wood")).is_false()
+	place_player_3d(runner, gate.to_global(Vector3(1.0, 0.3, 1.0)))
+	await physics_ticks(runner, 8)
+	assert_bool(Game.quests.is_done(&"home_wood")).is_true()
+	assert_bool(Game.quests.is_active(&"home_sail")).is_true()
 
 
 func _press(lookout: Node, action: StringName) -> void:
