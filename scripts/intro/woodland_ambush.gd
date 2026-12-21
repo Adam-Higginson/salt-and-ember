@@ -272,7 +272,7 @@ func _leave_fight() -> void:
 	cancel()
 	Game.dialogue.set_flag(&"home_stumpback_defeated")
 	_to_clearing(false)
-	_player.camera_rig.look_along(_path[0] - _player.global_position)
+	_player.camera_rig.look_along(_end_of_path() - _player.global_position)
 
 
 func _to_clearing(restoring: bool) -> void:
