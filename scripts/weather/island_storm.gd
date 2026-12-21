@@ -137,6 +137,10 @@ var _far: Array[GeometryInstance3D] = []
 var _far_transparency: Array[float] = []
 ## Whether the storm's fog was showing, so its colour is handed back once.
 var _fog_shown: bool = false
+# How far the fog had closed round the camera, and shut the view, when it was
+# last laid: the evening's own look goes back under it at those.
+var _closing: float = 0.0
+var _shut: float = 0.0
 ## How far the camera is from where the fog comes from, as last looked.
 var _camera_distance: float = 0.0
 # The lantern spirits' lights, and how much they glowed in fog before the storm.
@@ -168,7 +172,7 @@ func _ready() -> void:
 	if evening != null:
 		# The evening writes its whole look again now and then: the overcast
 		# goes back over it each time, so the sky never depends on what moved last.
-		evening.applied.connect(_cover_the_sky_for_rain)
+		evening.applied.connect(_after_the_evening)
 	_apply_night()
 	_apply_rain()
 	_apply_fog()
@@ -355,6 +359,18 @@ func _apply_rain() -> void:
 	_blow(rain)
 
 
+# The evening has written its whole look again (a cue, an errand, the fog
+# drowning a lamp): the overcast and the fog's colour go back over it, so
+# neither depends on what moved last. Only the colours: laying the fog again
+# would ask the evening to write its look once more.
+func _after_the_evening() -> void:
+	_cover_the_sky_for_rain()
+	if not _ready_done or _environment == null or fog <= 0.0:
+		return
+	_environment.fog_light_color = _fog_light().lerp(closed_fog_light, _closing)
+	_close_the_shell(_shut)
+
+
 func _cover_the_sky_for_rain() -> void:
 	if not _ready_done:
 		return
@@ -452,6 +468,8 @@ func _apply_fog() -> void:
 	if fog > 0.0 or _fog_shown:
 		_environment.fog_light_color = _fog_light().lerp(closed_fog_light, closing)
 	_fog_shown = fog > 0.0
+	_closing = closing
+	_shut = shut
 	_close_the_shell(shut)
 
 
@@ -602,8 +620,8 @@ func _put_back() -> void:
 	# Lighting the lamps again below re-applies the evening; it must not cover
 	# the sky for the rain again once the sky is put back.
 	if evening != null and is_instance_valid(evening) \
-			and evening.applied.is_connected(_cover_the_sky_for_rain):
-		evening.applied.disconnect(_cover_the_sky_for_rain)
+			and evening.applied.is_connected(_after_the_evening):
+		evening.applied.disconnect(_after_the_evening)
 	if _sky != null and _home.has("cloud_cover"):
 		_sky.set_shader_parameter(&"cloud_cover", _home["cloud_cover"])
 	_cover_the_sky(0.0)
