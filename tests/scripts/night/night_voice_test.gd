@@ -6,6 +6,7 @@ const NightVoice = preload("res://scripts/night/night_voice.gd")
 
 func test_consecutive_remarks_finish_on_their_own_speakers() -> void:
 	var voice: NightVoice = NightVoice.new()
+	auto_free(voice)
 	var runner: GdUnitSceneRunner = scene_runner(voice)
 	var heard: Array[StringName] = []
 	voice.said.connect(func(_words: String) -> void: heard.append(voice.who))
