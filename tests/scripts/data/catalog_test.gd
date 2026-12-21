@@ -418,7 +418,8 @@ func test_grans_stew_requires_stock_and_gives_credit_for_serving_on_gold() -> vo
 		pot.remove_element(heat)
 		assert_object(pot.get_contents()[0].item).is_same(stock)
 		assert_int(pot.get_contents()[0].quality).is_equal(3)
-		pot.add_item(ItemInstance.new(_catalog.find_item(&"herring_fillet")))
+		# Only the fillet's cut sets the stew (Reaction.quality_from): a ★★ fillet.
+		pot.add_item(ItemInstance.new(_catalog.find_item(&"herring_fillet"), 2))
 		pot.add_item(ItemInstance.new(_catalog.find_item(&"thyme")))
 		pot.add_element(heat)
 		pot.tick(5.0)
