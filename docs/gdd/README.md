@@ -44,9 +44,10 @@ OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (din
 
 ## [Player](player.md)
 
-The player character, the inventory screen, the free third-person camera and the Controls table (what each button does, both input devices).
+The player character, crafts and XP, the pause and inventory screens, the free third-person camera and the Controls table (what each button does, both input devices).
 
 - Player
+  - Crafts and XP (#743)
   - The pause screen (#582)
   - Inventory screen (#546)
   - Camera

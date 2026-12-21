@@ -49,6 +49,11 @@ var pockets: Pockets:
 	get:
 		return _pockets
 
+## The player's crafts and their levels (#743), which are kept in the save.
+var crafts: Crafts:
+	get:
+		return _crafts
+
 ## What conversations remember (flags) and can ask about (facts).
 var dialogue: DialogueState:
 	get:
@@ -93,6 +98,7 @@ var _stats: DayStats = DayStats.new()
 var _dialogue: DialogueState = DialogueState.new()
 var _quests: QuestBook = QuestBook.load_default(_dialogue)
 var _pockets: Pockets = Pockets.new()
+var _crafts: Crafts = Crafts.new()
 var _is_open: bool = false
 var _look: PlayerLook.Body = PlayerLook.Body.BOY
 var _is_day_over: bool = false
@@ -109,6 +115,7 @@ func new_game() -> void:
 	_stats.reset()
 	_dialogue.reset()
 	_pockets.reset()
+	_crafts.reset()
 	home_exploration.reset()
 	_set_money(STARTING_MONEY)
 	_is_day_over = false

@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://ui/hurt_overlay.gd" id="11_hurt"]
 [ext_resource type="Script" path="res://ui/chop_meter_bar.gd" id="13_chop"]
 [ext_resource type="Shader" path="res://shaders/hurt_overlay.gdshader" id="12_hurt_shader"]
+[ext_resource type="Script" path="res://ui/craft_feedback.gd" id="14_crafts"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hurt"]
 shader = ExtResource("12_hurt_shader")
@@ -101,6 +102,17 @@ offset_right = 68.0
 offset_bottom = 18.0
 mouse_filter = 2
 script = ExtResource("13_chop")
+
+[node name="CraftFeedback" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("14_crafts")
 
 [node name="PauseScreen" parent="." instance=ExtResource("23_inventory")]
 unique_name_in_owner = true
