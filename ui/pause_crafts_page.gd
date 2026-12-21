@@ -2,8 +2,7 @@ class_name PauseCraftsPage
 extends Control
 ## Page two of the [PauseScreen], Crafts (#743): one parchment card pinned to
 ## the board for each craft, with its hand-drawn icon, the level it has
-## reached, a pencilled tally against a brass bar for how far it is to the
-## next, and its abilities: those learned ticked, the next one faint.
+## reached, a brass bar for how far it is to the next, and its abilities: those learned ticked, the next one faint.
 ##
 ## Read-only: it shows what [Crafts] holds and changes nothing, so it opens
 ## wherever Settings does.
@@ -111,9 +110,6 @@ func _draw_board() -> void:
 class Card:
 	extends Control
 
-	## How many pencil strokes make a full tally to the next level.
-	const STROKES: int = 10
-
 	var craft: Craft
 	var level: int = 1
 	var progress: float = 0.0
@@ -174,7 +170,7 @@ class Card:
 		if craft.icon != null:
 			draw_texture_rect(craft.icon, Rect2(Vector2(size.x / 2.0 - 32.0, 30.0),
 					Vector2(64.0, 64.0)), false)
-		_draw_tally(Rect2(14.0, 119.0, size.x - 28.0, 9.0))
+		_draw_bar(Rect2(14.0, 121.0, size.x - 28.0, 5.0))
 		# The next ability: an empty box, faint, until abilities come.
 		draw_rect(Rect2(16.0, 142.5, 6.0, 6.0), Color(GRAPHITE, 0.42), false, 0.8)
 		var pin_at: Vector2 = Vector2(size.x / 2.0, 2.0)
@@ -183,26 +179,13 @@ class Card:
 		else:
 			draw_circle(pin_at, 3.5, InventoryScreen.BRASS, true, -1.0, true)
 
-	# A brass bar filled as far as the craft has come, with a pencil stroke
-	# above it for every tenth of the way, a five-bar gate at a time.
-	func _draw_tally(box: Rect2) -> void:
-		var bar: Rect2 = Rect2(box.position + Vector2(0.0, box.size.y - 3.0),
-				Vector2(box.size.x, 3.0))
-		draw_rect(bar.grow(0.5), Color(InventoryScreen.EDGE, 0.8))
-		draw_rect(bar, InventoryScreen.BRASS.darkened(0.5))
+	# A brass bar in a dark rim, filled as far as the craft has come.
+	func _draw_bar(bar: Rect2) -> void:
+		draw_rect(bar.grow(1.0), Color(InventoryScreen.EDGE, 0.85))
+		draw_rect(bar, InventoryScreen.BRASS.darkened(0.55))
 		if progress > 0.0:
 			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)),
 					InventoryScreen.BRASS)
-		var strokes: int = floori(progress * STROKES + 0.001)
-		var step: float = box.size.x / (STROKES + 1.0)
-		var pencil: Color = Color(GRAPHITE, 0.85)
-		for i: int in strokes:
-			var x: float = box.position.x + step * (i + 0.5 + floorf(i / 5.0) * 0.3)
-			if i % 5 == 4:
-				# The fifth stroke crosses the four before it.
-				var start: float = box.position.x + step * (i - 4 + 0.3 + floorf(i / 5.0) * 0.3)
-				draw_line(Vector2(start, box.position.y + 4.0), Vector2(x, box.position.y),
-						pencil, 0.8, true)
-			else:
-				draw_line(Vector2(x, box.position.y + 5.0), Vector2(x + 0.6, box.position.y),
-						pencil, 0.8, true)
+			# A thin light along the top of the fill, as polished brass catches it.
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, 1.0)),
+					InventoryScreen.BRASS.lightened(0.35))

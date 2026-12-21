@@ -41,7 +41,7 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 ### The pause screen (#582)
 `Esc` or Start pauses into one screen with three pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts** and page three **Settings**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
 
-- **Crafts** (#743) is the board with one pinned parchment card for each craft: its hand-drawn icon, its level in pencil, a pencilled tally against a brass bar for how far it is to the next, and its abilities, the learned ones ticked and the next one faint ("next: ?" for now). It only shows, so like Settings it opens anywhere.
+- **Crafts** (#743) is the board with one pinned parchment card for each craft: its hand-drawn icon, its level in pencil, a brass bar for how far it is to the next, and its abilities, the learned ones ticked and the next one faint ("next: ?" for now). It only shows, so like Settings it opens anywhere.
 
 - **Settings** is the same painted board with a slate pinned to it: sound, fullscreen, Quit to title and Quit to desktop. The settings last for one run of the game.
 - **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
