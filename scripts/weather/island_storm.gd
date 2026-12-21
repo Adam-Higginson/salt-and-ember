@@ -380,6 +380,9 @@ func _apply_fog() -> void:
 	if _camera_distance == 0.0:
 		_camera_distance = _distance_of(_camera_at())
 	var closing: float = smoothstep(-30.0, 30.0, front - _camera_distance) if fog > 0.0 else 0.0
+	# The far distance is gone once the fog is all the way in, wherever you
+	# stand: the front can stop short of the camera at the island's far side.
+	var shut: float = maxf(closing, smoothstep(0.8, 1.0, fog))
 	if evening != null:
 		evening.drown_lamps(origin, front if fog > 0.0 else -INF, drown_depth)
 	if bank != null:
@@ -419,7 +422,7 @@ func _apply_fog() -> void:
 	_fade_far(maxf(night, arriving))
 	if home != null:
 		home.fog_floor = thick if fog > 0.0 else 0.0
-		home.set_horizon(lerpf(1.0, night_horizon, night), closing, arriving)
+		home.set_horizon(lerpf(1.0, night_horizon, night), shut, arriving)
 	else:
 		_environment.fog_density = thick
 	_environment.volumetric_fog_enabled = fog > 0.0
@@ -428,9 +431,9 @@ func _apply_fog() -> void:
 	var home_sky: float = _home["fog_sky_affect"]
 	var home_height: float = _home["fog_height_density"]
 	var home_aerial: float = _home["fog_aerial_perspective"]
-	_environment.fog_sky_affect = lerpf(home_sky, 1.0, closing)
-	_environment.fog_height_density = lerpf(home_height, 0.0, closing)
-	_environment.fog_aerial_perspective = lerpf(home_aerial, 0.0, closing)
+	_environment.fog_sky_affect = lerpf(home_sky, 1.0, shut)
+	_environment.fog_height_density = lerpf(home_height, 0.0, shut)
+	_environment.fog_aerial_perspective = lerpf(home_aerial, 0.0, shut)
 	_environment.volumetric_fog_length = lerpf(fog_reach, closed_fog_reach, closing) \
 			if fog > 0.0 else _home["volumetric_fog_length"]
 	_environment.volumetric_fog_density = closed_volume_fog * closing
