@@ -140,10 +140,12 @@ func test_a_script_sets_the_dials_and_they_stay_when_it_ends() -> void:
 	assert_float(_storm.night).is_equal(1.0)
 	assert_float(_storm.rain).is_equal_approx(0.8, 0.001)
 	assert_float(_storm.fog).is_equal_approx(0.5, 0.001)
+	await physics_ticks(_runner, 40)
 	conversation.press()
 	await physics_ticks(_runner, 2)
 	assert_float(_storm.fog).is_equal(1.0)
 	assert_bool((_world.get_node(^"Buoy/Lamp") as BuoyLamp).doused).is_true()
+	await physics_ticks(_runner, 40)
 	conversation.press()
 	await physics_ticks(_runner, 2)
 
