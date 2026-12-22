@@ -74,7 +74,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _lit.is_empty():
 		if _duellist.is_invulnerable():
-			_rim_time += delta
+			_rim_time = 0.0 if GameSettings.steady_hud else _rim_time + delta
 			_rim.set_shader_parameter(&"strength", 0.68 + 0.22 * cos(_rim_time * 14.0))
 		else:
 			_clear_rim()

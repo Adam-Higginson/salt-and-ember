@@ -28,6 +28,10 @@ const _DISPLAY: String = "display"
 ## set it so, so they never touch the player's own.
 static var path: String = "user://settings.cfg"
 
+## The HUD and hit effects read these even in scenes without a player.
+static var steady_hud: bool = false
+static var high_contrast: bool = false
+
 static var _shadow_level: int = 0
 static var _stone_shadows: bool = true
 static var _draw_distance: int = 0
@@ -171,6 +175,20 @@ static func draw_distance_text() -> String:
 	return "Draw distance: %s" % DRAW_DISTANCES[_draw_distance]
 
 
+## Apply both preferences together. Controls that normally sleep redraw once.
+static func set_interface(steady: bool, contrast: bool) -> void:
+	steady_hud = steady
+	high_contrast = contrast
+	save()
+	_refresh_interface()
+
+
+static func _refresh_interface() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group(&"interface_preferences", &"refresh_interface")
+
+
 ## Writes the settings as they are now to [member path] (nothing if it's empty).
 static func save() -> void:
 	if path.is_empty():
@@ -178,6 +196,8 @@ static func save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(_AUDIO, "volume", AudioServer.get_bus_volume_linear(MASTER_BUS))
 	file.set_value(_AUDIO, "muted", AudioServer.is_bus_mute(MASTER_BUS))
+	file.set_value("interface", "steady", steady_hud)
+	file.set_value("interface", "contrast", high_contrast)
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
 	file.set_value(_DISPLAY, "render_scale", render_scale())
 	file.set_value(_DISPLAY, "frame_cap", frame_cap())
@@ -197,6 +217,9 @@ static func load_saved() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) != OK:
 		return
+	steady_hud = _flag(file.get_value("interface", "steady", false))
+	high_contrast = _flag(file.get_value("interface", "contrast", false))
+	_refresh_interface()
 	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
 	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
 	_set_render_scale(_number(file.get_value(_DISPLAY, "render_scale",
@@ -225,6 +248,9 @@ static func restore_defaults() -> void:
 	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
 	_set_render_scale(default_render_scale())
 	Engine.max_fps = 0
+	steady_hud = false
+	high_contrast = false
+	_refresh_interface()
 	_shadow_level = 0
 	_stone_shadows = true
 	_draw_distance = 0

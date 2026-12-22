@@ -4,6 +4,8 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const LampSightline = preload("res://scripts/night/lamp_sightline.gd")
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const Sightings = preload("res://scripts/night/night_sightings.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Flight = preload("res://scripts/night/night_flight.gd")
@@ -42,6 +44,9 @@ var _camera: Camera3D
 var _guarded: bool = false
 var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
+var _reply: MistVoice
+var _posts: Array[LampSightline] = []
+var _flank: Marker3D
 var _sightings: Sightings
 var _seen: bool = false
 var _fright: float = 0.0
@@ -111,6 +116,7 @@ func _jump() -> void:
 	shrine.sync_sleeping(true)
 	_blackout(220.0)
 	_storm.fog = 0.86
+	_listen()
 	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
 		part = Part.PIER
@@ -272,6 +278,7 @@ func _reveal() -> void:
 	add_child(_trail)
 	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
 	_trail.begin(_player, _twin, _voice, _route)
+	_listen()
 	_harbour.climb(_player)
 	Game.dialogue.set_flag(&"home_night_path")
 	_release()
@@ -308,7 +315,7 @@ func _bank_crosses(tower: Vector3) -> void:
 	painted.shader = BANK
 	painted.render_priority = 1
 	_storm.wall.material_override = painted
-	_hold(tower + Vector3(6, 6, 54), tower + Vector3.UP * 6.8, 26)
+	_hold(tower + Vector3(17, 8, 40), tower + Vector3.UP * 6.8, 31)
 	var clap: Thunder = Thunder.new(true)
 	var sweep: Tween = create_tween().set_parallel()
 	var clock: Callable = func(seconds: float) -> void:
@@ -366,11 +373,40 @@ func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
 	sound.play()
 
 
+func _listen() -> void:
+	if _reply == null:
+		MistVoice.limit_peaks(self)
+		_reply = MistVoice.new()
+		add_child(_reply)
+		_reply.follow(_storm, _player, false)
+
+
+# During a duel keep the light just outside the line between eye and opponent.
+# The marker belongs to this night only. Never take it from a story hold.
+func _clear_sight() -> void:
+	var fighting: bool = fights.phase in [Encounters.Phase.BRIAR, Encounters.Phase.DUEL]
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if not fighting or eye == null or not _player.controls_enabled:
+		if _spirit.held == _flank:
+			_spirit.let_go()
+		for post: LampSightline in _posts:
+			post.restore()
+		return
+	var centre: Vector3 = _player.global_position + Vector3.UP * .9
+	var across: Vector3 = eye.global_basis.x
+	_flank.global_position = centre - across * 1.24 + Vector3.UP * .66 - eye.global_basis.z * .45
+	if _spirit.held == null:
+		_spirit.hold_at(_flank)
+	for post: LampSightline in _posts:
+		post.adjust(eye.global_position, centre)
+
+
 func _physics_process(delta: float) -> void:
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
 		companion.step(delta, fights.is_near())
 	if _guarded:
+		_clear_sight()
 		_shelter()
 	if part >= Part.STONE:
 		for air: ShaderMaterial in _wood_air:
@@ -440,9 +476,20 @@ func _wake(previous: Vector4, actor: Node3D, delta: float) -> Vector4:
 
 
 func _open_mist() -> void:
-	if not _guarded:
-		_motes()
+	if _guarded:
+		_shelter()
+		return
+	_motes()
 	_guarded = true
+	_flank = Marker3D.new()
+	add_child(_flank)
+	for lamp: Node in get_tree().get_nodes_in_group(Lantern.GROUP):
+		var hook: Node = lamp.get_parent()
+		if hook != null and hook.name == &"LanternHook":
+			var post: Node3D = hook.get_parent() as Node3D
+			if post != null and _world.is_ancestor_of(post) \
+					and post.scene_file_path == "res://scenes/props/home/lamp_post.tscn":
+				_posts.append(LampSightline.new(post))
 	_shelter()
 
 

@@ -2,6 +2,7 @@
 shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform bool still = false;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform float fog : hint_range(0.0, 1.0) = 0.0;
 uniform float drain : hint_range(0.0, 1.0) = 0.0;
@@ -11,8 +12,9 @@ void fragment() {
 	vec3 scene = texture(screen, SCREEN_UV).rgb;
 	vec2 p = UV * 2.0 - 1.0;
 	float edge = length(p);
-	float curl = sin(p.y * 14.0 + TIME * 0.65 + 2.0 * sin(p.x * 9.0));
-	float fold = sin(edge * 34.0 + 2.8 * curl - TIME * 0.84);
+	float clock = still ? 0.0 : TIME;
+	float curl = sin(p.y * 14.0 + clock * 0.65 + 2.0 * sin(p.x * 9.0));
+	float fold = sin(edge * 34.0 + 2.8 * curl - clock * 0.84);
 	float veil = smoothstep(0.80, 1.38, edge + 0.052 * curl + 0.025 * fold);
 	float grey = dot(scene, vec3(0.299, 0.587, 0.114));
 	scene = mix(scene, vec3(grey), drain * veil * 0.55);

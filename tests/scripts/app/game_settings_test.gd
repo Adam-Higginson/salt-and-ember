@@ -150,3 +150,18 @@ func test_with_no_file_named_nothing_is_kept() -> void:
 	assert_str(GameSettings.path).is_empty()
 	GameSettings.set_frame_cap(60)
 	assert_bool(FileAccess.file_exists(_file)).is_false()
+
+
+func test_interface_options_round_trip_and_old_files_keep_the_defaults() -> void:
+	GameSettings.path = _file
+	GameSettings.set_interface(true, true)
+	GameSettings.restore_defaults()
+	GameSettings.load_saved()
+	assert_bool(GameSettings.steady_hud).is_true()
+	assert_bool(GameSettings.high_contrast).is_true()
+	var older: ConfigFile = ConfigFile.new()
+	older.set_value("audio", "volume", 0.5)
+	assert_int(older.save(_file)).is_equal(OK)
+	GameSettings.load_saved()
+	assert_bool(GameSettings.steady_hud).is_false()
+	assert_bool(GameSettings.high_contrast).is_false()

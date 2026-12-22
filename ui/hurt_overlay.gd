@@ -73,6 +73,7 @@ func _show() -> void:
 	var shader: ShaderMaterial = material as ShaderMaterial
 	if shader == null:
 		return
-	shader.set_shader_parameter(&"flash", _flash)
+	shader.set_shader_parameter(&"still", GameSettings.steady_hud)
+	shader.set_shader_parameter(&"flash", 0.0 if GameSettings.steady_hud else _flash)
 	shader.set_shader_parameter(&"fog", _fog)
 	shader.set_shader_parameter(&"drain", _drain)
