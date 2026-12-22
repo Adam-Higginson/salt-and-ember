@@ -143,6 +143,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			lean_closer()
 		else:
 			lean_back()
+	elif event.is_action_pressed(&"journal_recipes"):
+		get_viewport().set_input_as_handled()
+		flip_section()
+	elif event is InputEventJoypadButton and (event.is_action_pressed(&"page_previous")
+			or event.is_action_pressed(&"page_next")):
+		get_viewport().set_input_as_handled()
+		_turn_page(1 if event.is_action_pressed(&"page_next") else -1)
 	elif _newly_pushed(event, &"move_right") or _newly_pushed(event, &"ui_right"):
 		get_viewport().set_input_as_handled()
 		_read_across(1)
@@ -283,6 +290,16 @@ func turn_back() -> bool:
 	return is_open() and _turned(_reading.turn_back())
 
 
+## Jumps from anywhere in the story to the recipes, or back again, to the top of the left
+## page if leant in. Returns whether it did: not in a book without both.
+func flip_section() -> bool:
+	if not is_open() or not _turned(_reading.flip_section()):
+		return false
+	if is_closer():
+		_physical.look(-1, 1)
+	return true
+
+
 ## The words showing on the open pages, headings first, for tests.
 func shown_text() -> PackedStringArray:
 	var text: PackedStringArray = PackedStringArray()
@@ -337,6 +354,12 @@ func _read_across(way: int) -> void:
 		_physical.look(-way, 1)
 
 
+# A bumper turns the whole page, to the top of its left leaf if leant in.
+func _turn_page(way: int) -> void:
+	if (turn_forward() if way > 0 else turn_back()) and is_closer():
+		_physical.look(-1, 1)
+
+
 # Whether [param event] pushes [param action] from let go to held. A stick
 # held over sends a stream of events; only the first of them turns a page.
 func _newly_pushed(event: InputEvent, action: StringName) -> bool:
@@ -353,6 +376,7 @@ func _turned(did_turn: bool) -> bool:
 	if not did_turn:
 		return false
 	_show_pages()
+	_refresh_prompt()
 	# Never the same rustle twice running.
 	var flip: int = _rng.randi() % FLIP_SOUNDS.size()
 	if flip == _last_flip:
@@ -435,12 +459,20 @@ func _set_device(device: ActionPrompt.Device) -> void:
 func _refresh_prompt() -> void:
 	if not is_node_ready():
 		return
-	var turn: String = "Stick" if _device == ActionPrompt.Device.PAD else "%s/%s" % [
+	var stick: String = "Stick"
+	if _physical == null or not _physical.is_closer():
+		stick = "%s/%s" % [ActionPrompt.button_name(&"page_previous", _device),
+				ActionPrompt.button_name(&"page_next", _device)]
+	var turn: String = stick if _device == ActionPrompt.Device.PAD else "%s/%s" % [
 			ActionPrompt.button_name(&"move_left", _device),
 			ActionPrompt.button_name(&"move_right", _device)]
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
 	var close: String = "[%s] Close" % ActionPrompt.button_name(action, _device)
+	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
+		var section: String = "Voyage" if _reading.in_recipes() else "Recipes"
+		close = "[%s] %s      %s" % [
+				ActionPrompt.button_name(&"journal_recipes", _device), section, close]
 	if _physical == null:
 		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
 		return
