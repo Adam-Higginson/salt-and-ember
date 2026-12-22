@@ -1,11 +1,10 @@
 extends GameTestSuite
-## The last evening as five quests (#465): each can be finished, the boat waits
-## for supper, the chain and the bells in whatever order they're done, the long
-## way is left to you, and someone who hasn't done the chain can find that out.
+## The last evening as four quests (#465): each can be finished, the boat waits
+## for supper, the chain and the bells in whatever order they're done, and someone who hasn't done the chain can find that out.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const QUESTS: Array[StringName] = [&"home_errand", &"home_chain_round", &"home_before_bells",
-	&"home_last_light", &"home_long_way"]
+	&"home_last_light"]
 ## Everything the boat waits for that the player does, in one order of many.
 const HOLDING: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain"]
 
@@ -20,6 +19,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Game.dialogue.reset()
+	Game.pockets.reset()
 
 
 func _open() -> void:
@@ -45,7 +45,7 @@ func _ring_the_bells() -> void:
 	Game.dialogue.set_flag(&"home_bells")
 
 
-func test_there_are_five_quests_and_each_has_nothing_wrong_with_it() -> void:
+func test_there_are_four_quests_and_each_has_nothing_wrong_with_it() -> void:
 	var registry: StoryRegistry = StoryRegistry.load_default()
 	for id: StringName in QUESTS:
 		var quest: Quest = Game.quests.find(id)
@@ -74,17 +74,6 @@ func test_every_order_of_fish_herbs_and_chain_reaches_the_last_light() -> void:
 		for flag: StringName in [&"home_rowed_out", &"home_at_buoy", &"home_buoy_tended"]:
 			Game.dialogue.set_flag(flag)
 		assert_bool(Game.quests.is_done(&"home_last_light")).is_true()
-		# The long way was never taken, and nothing waited for it.
-		assert_bool(Game.quests.is_done(&"home_long_way")).is_false()
-
-
-func test_the_long_way_can_be_finished_too() -> void:
-	Game.quests.start(&"home_errand")
-	Game.dialogue.set_flag(&"home_chain")
-	assert_bool(Game.quests.is_started(&"home_long_way")).is_true()
-	for stage: QuestStage in (Game.quests.find(&"home_long_way") as Quest).stages:
-		Game.dialogue.set_flag(StringName(stage.done_when))
-	assert_bool(Game.quests.is_done(&"home_long_way")).is_true()
 
 
 func test_the_lantern_leans_to_supper_first_then_to_the_chain() -> void:
@@ -154,29 +143,32 @@ func test_bells_that_could_never_ring_are_reported() -> void:
 	assert_int(problems.size()).is_equal(1)
 
 
-# The long way set out on and left (#489): on the ridge stage, and it has not
-# been closed by the jetty path (an off-path walk, or a debug jump).
-func _leave_the_long_way_open(up_to_the_stew: bool) -> void:
+func _finish_up_to_the_stew() -> void:
 	Game.quests.start(&"home_errand")
-	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain",
-			&"home_long_out"]:
+	for flag: StringName in [&"home_at_nells", &"home_asked", &"home_fish", &"home_herbs", &"home_chain"]:
 		Game.dialogue.set_flag(flag)
 	_ring_the_bells()
-	if up_to_the_stew:
-		Game.dialogue.set_flag(&"home_stew")
-	assert_str(String(Game.quests.current_stage(&"home_long_way").id)).is_equal("ridge")
+	Game.dialogue.set_flag(&"home_stew")
 
 
-func test_after_the_stew_the_boat_leads_over_a_ridge_left_open() -> void:
-	_leave_the_long_way_open(true)
+# The long way home was cut (#837). A save made partway along it still holds its
+# flags, and the brass cap if it was found: the cap is kept, and the quest is
+# gone without holding up the evening.
+func test_an_old_save_partway_along_the_cut_walk_keeps_its_cap_and_goes_on() -> void:
+	_finish_up_to_the_stew()
+	for flag: StringName in [&"quest.home_long_way.started", &"home_long_out", &"find_brass_cap"]:
+		Game.dialogue.set_flag(flag)
+	Game.pockets.keep(&"brass_cap")
+	SaveGame.write(SaveGame.capture(null, 1.0, Game.dialogue, PlayerLook.Body.BOY,
+			Game.pockets))
+	Game.dialogue.reset()
+	Game.pockets.reset()
+	SaveGame.restore(SaveGame.read(), null, null, Game.dialogue, Game.pockets)
+	assert_bool(Game.pockets.has(&"brass_cap")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_long_out")).is_true()
+	assert_object(Game.quests.find(&"home_long_way")).is_null()
 	var here: Callable = func(_target: StringName) -> bool: return true
 	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_last_light")
-
-
-func test_before_the_stew_the_ridge_still_leads() -> void:
-	_leave_the_long_way_open(false)
-	var here: Callable = func(_target: StringName) -> bool: return true
-	assert_str(String(Game.quests.lead_quest(here).id)).is_equal("home_long_way")
 
 
 func test_the_lantern_has_something_to_say_about_the_boat() -> void:
@@ -188,12 +180,11 @@ func test_the_lantern_has_something_to_say_about_the_boat() -> void:
 
 func test_the_lantern_stops_leading_from_the_moment_you_board() -> void:
 	await _open()
-	_leave_the_long_way_open(true)
+	_finish_up_to_the_stew()
 	var lead: Marker3D = _world.get_node(^"Errand/Guide/Lead") as Marker3D
 	_walk.phase = HomeWalk.Phase.ASHORE
 	await physics_ticks(_runner, 2)
 	assert_bool(lead.is_in_group(LanternSpirit.LEADS_TO_GROUP)).is_true()
-	# Rowing and the buoy have nowhere to point, so the ridge would be left to.
 	for phase: HomeWalk.Phase in [HomeWalk.Phase.BOARDING, HomeWalk.Phase.ROWING]:
 		_walk.phase = phase
 		await physics_ticks(_runner, 2)

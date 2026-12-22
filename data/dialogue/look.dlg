@@ -88,29 +88,6 @@ narrator: Gran's old stone, soft with moss. The carving has a ship in it, and th
 narrator: You put your ear against it. Nothing.
 -> END
 
-# The forgotten shrine in the twisted trees (#446). Reveal nothing.
-~ shrine_lanterns
-narrator: Small iron lanterns, none bigger than a fist, in a row along the ledge. Every one is dark. Every one has been set down facing the sea.
-narrator: There's room for one more at the end, and a clean ring in the dust where one has stood.
-
-~ shrine_stone
-? home_bell_song
--> old_harbour
-narrator: A chain cut down the face of the stone, link by link, and at the bottom of it a wave.
-narrator: The wave has been cut deeper than the rest. More than once, by more than one hand.
-
-# A brass find by the lamp post at the east lip (#446). Do not explain it.
-~ brass_cap
-narrator: Brass, green with salt: the cap of a lantern, its ring still on.
-narrator: It is bigger than any lantern on the island.
-
-~ old_harbour
-narrator: In the sideways light a second line runs under the wave. Steps. Roofs. An arch just like the one on Vale's flag.
-lantern: Hold me a little lower.
-narrator: A path goes down from your cottage, past the jetty and all the way to the arch.
-lantern: Where's the sea?
--> END
-
 # Gran's wild thyme (#792). The two jars on Nell's shelf, the hives on the ridge
 # and what their bees fly to. The green lid is the clue: keep it a taste, never
 # an instruction. Asking the bees gets you no words back, only where they go.

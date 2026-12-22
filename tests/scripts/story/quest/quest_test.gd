@@ -136,3 +136,21 @@ func test_set_flag_action_sets_and_clears() -> void:
 	action.value = 0
 	action.perform(context)
 	assert_bool(state.is_set(&"home_herbs")).is_false()
+
+
+func test_the_validator_catches_a_broken_copy_of_a_real_quest() -> void:
+	var registry: StoryRegistry = StoryRegistry.load_default()
+	var real: Quest = load("res://data/quests/home_errand.tres") as Quest
+	# It only ever points at people, so there are no marks to find.
+	var marks: Callable = func(_target: String) -> bool: return false
+	assert_array(real.problems(registry, marks)).is_empty()
+	var broken: Quest = real.duplicate(true) as Quest
+	broken.stages[1].done_when = "home_fishh"
+	broken.stages[2].hint_target = &"nowhere_at_all"
+	broken.stages[3].id = broken.stages[2].id
+	broken.stages[3].nudge = &"nudge_missing"
+	var text: String = "\n".join(broken.problems(registry, marks))
+	assert_str(text).contains("home_fishh")
+	assert_str(text).contains("nowhere_at_all")
+	assert_str(text).contains("two stages have this id")
+	assert_str(text).contains("nudge_missing")
