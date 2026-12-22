@@ -379,3 +379,7 @@ func test_an_old_storm_save_opens_at_the_storm_even_with_supper_unfinished() -> 
 		state.clear(flag)
 	var book: Book = Watch.island_journal(quests, state)
 	assert_str(book.pages[book.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
+	# Nor does an older page nobody has read yet get in the way.
+	state.set_flag(Notes.UNREAD[Notes.FAMILY])
+	var unread: Book = Watch.island_journal(quests, state)
+	assert_str(unread.pages[unread.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])

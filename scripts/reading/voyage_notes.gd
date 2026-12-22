@@ -210,11 +210,12 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
 						"Little flecks of gold all along its back.")
-	if first_unread >= 0:
-		pages.opens_at = first_unread
-	elif night >= 0:
-		# Once the storm starts, this is where the directions are.
+	if night >= 0:
+		# Once the storm starts, this is where the directions are. It's the last
+		# thing written on the island, so older unread pages wait their turn.
 		pages.opens_at = night
+	elif first_unread >= 0:
+		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
 
