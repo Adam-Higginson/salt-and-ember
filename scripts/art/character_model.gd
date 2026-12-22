@@ -389,6 +389,9 @@ var left_hand: Node3D = null
 ## axes are the character's own as it stands at rest: +X to its right, +Z
 ## behind it. The slung frying pan hangs from it.
 var back: Node3D = null
+## A mount at the middle of the hips, with the same axes as [member back], or
+## null. The lamp hangs beside it.
+var belt: Node3D = null
 ## How soaked this character is by the rain (#747); made in [method _ready],
 ## null in the editor.
 var soaking: Soaking = null
@@ -1405,6 +1408,10 @@ func _build(parts: CharacterParts) -> void:
 	back.name = "Back"
 	spine.add_child(back)
 	back.basis = _upright_fix(skeleton.find_bone("spine_03"))
+	belt = Node3D.new()
+	belt.name = "Belt"
+	_hand("pelvis").add_child(belt)
+	belt.basis = _upright_fix(skeleton.find_bone("pelvis"))
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
 	_show_eyes()
@@ -2596,6 +2603,7 @@ func _undress() -> void:
 	right_hand = null
 	left_hand = null
 	back = null
+	belt = null
 	_animator = null
 	_arm = null
 	_lifts.clear()

@@ -34,7 +34,14 @@ var _wood_unlocked: bool = false
 
 ## The lock stays open even after the player puts the key down.
 func unlock_wood(held: ItemInstance) -> bool:
-	if _wood_unlocked or held == null or held.item.id != WOODLAND_KEY:
+	if held == null or held.item.id != WOODLAND_KEY:
+		return false
+	return open_wood()
+
+
+## Clem has the key and turns it for you. False if it was open already.
+func open_wood() -> bool:
+	if _wood_unlocked:
 		return false
 	_wood_unlocked = true
 	return true

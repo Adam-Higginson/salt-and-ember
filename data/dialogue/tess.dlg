@@ -82,7 +82,7 @@ tess: I signed my own name. Dot held the inkpot steady with both hands.
 ? home_wood_unlocked
 narrator: Meet Clem just inside the woodland gate.
 ? else
-tess: Mind my beans, you two! The gate's just through there.
+tess: Mind my beans! Clem's just through there, by the gate.
 -> END
 
 ~ after_vale

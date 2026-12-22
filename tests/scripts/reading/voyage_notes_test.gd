@@ -147,6 +147,23 @@ func test_restoring_an_old_save_does_not_announce_old_writing() -> void:
 	assert_bool(Notes.has_unread(state)).is_false()
 
 
+## Clem used to lend the key. A voyage from then keeps the page that drew it.
+func test_the_lamp_page_is_only_for_voyages_that_need_one() -> void:
+	for errand: bool in [true, false]:
+		var state: DialogueState = DialogueState.new()
+		state.set_flag(&"home_journal")
+		state.set_flag(Quest.started_flag(&"home_sail"))
+		Notes.record(state, Notes.SAILS)
+		if errand:
+			state.set_flag(&"home_lamp_errand")
+		state.set_flag(&"find_hideout_spyglass")
+		state.set_flag(&"home_wood_trip")
+		var pages: Book = Watch.island_journal(QuestBook.load_default(state), state)
+		var art: Texture2D = Notes.LAMP if errand else Notes.BORROWED
+		assert_bool(pages.pages.any(func(page: BookPage) -> bool:
+			return page.illustration != null and page.illustration.atlas == art)).is_true()
+
+
 ## A save that wrote the sails page keeps it at every point along the way, and no
 ## page sends you to Nell at the jetty, where she no longer is (#761).
 func test_a_save_that_already_has_the_sails_page_still_shows_it() -> void:

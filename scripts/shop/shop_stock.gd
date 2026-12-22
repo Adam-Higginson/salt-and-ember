@@ -22,6 +22,9 @@ var prepaid_when: String = ""
 ## joined by [code]and[/code] ([code]home_spice_seen[/code]). Empty is always.
 @export_custom(PROPERTY_HINT_NONE, "story:condition")
 var requires: String = ""
+## Worn, not carried: buying it never fills the toolbar. Its
+## [member on_bought] sets the flag that puts it on the player, so it is saved.
+@export var worn: bool = false
 ## What buying one does, in order: set a flag, move a quest on, the lantern
 ## says something. The same actions a quest stage uses.
 @export var on_bought: Array[QuestAction] = []
