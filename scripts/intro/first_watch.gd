@@ -228,8 +228,11 @@ func _process(delta: float) -> void:
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
 				if Game.dialogue.is_set(&"home_supper_thyme"):
 					words = "Buy a herring at Tom's counter on the promenade."
+				elif not Game.dialogue.is_set(&"home_bees_told"):
+					# An older voyage, from when the thyme was in Bea's garden.
+					words = "Ask Nell where to find the thyme for Gran's stew."
 				elif Game.dialogue.is_set(&"shop.fishmonger.herring"):
-					words = "Pick a sprig of thyme in Bea's garden."
+					words = "Find the wild thyme Gran used in her stew."
 			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
 				if Game.dialogue.is_set(&"home_clean_kitchen"):
 					words = "Scrub the muddy boards by the front door."

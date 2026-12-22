@@ -1,46 +1,152 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/placeholder/households/headland_hives.glb" id="Art"]
-
-[sub_resource type="BoxShape3D" id="Stand"]
-size = Vector3(0.75, 1.32, 0.72)
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/hive_wall.glb" id="Wall"]
+[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
+[ext_resource type="Script" path="res://scripts/life/beehive.gd" id="Hive"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="Model"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="Reach"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="Snap"]
+[ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/map/bee.svg" id="Bee"]
 
 [sub_resource type="BoxShape3D" id="Stone"]
 size = Vector3(0.97, 0.82, 0.4)
 
-[node name="HeadlandHives" instance=ExtResource("Art")]
+[sub_resource type="SphereShape3D" id="Near"]
+radius = 1.1
+
+[sub_resource type="BoxMesh" id="GreenBox"]
+size = Vector3(0.62, 1.28, 0.62)
+
+[sub_resource type="StandardMaterial3D" id="GreenPaint"]
+albedo_color = Color(0.31, 0.54, 0.39, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="GreenBody"]
+size = Vector3(0.78, 1.28, 0.8)
+
+[sub_resource type="BoxMesh" id="YellowBox"]
+size = Vector3(0.62, 1.04, 0.62)
+
+[sub_resource type="StandardMaterial3D" id="YellowPaint"]
+albedo_color = Color(0.85, 0.66, 0.23, 1)
+roughness = 1.0
+
+[sub_resource type="BoxShape3D" id="YellowBody"]
+size = Vector3(0.78, 1.04, 0.8)
+
+[node name="HeadlandHives" type="Node3D"]
+
+[node name="Wall" parent="." instance=ExtResource("Wall")]
+script = ExtResource("Pigment")
 
 [node name="Frame" type="StaticBody3D" parent="."]
 
-[node name="SeaGreen" type="CollisionShape3D" parent="Frame"]
-position = Vector3(-0.71, 0.76, 0.06)
-shape = SubResource("Stand")
-
-[node name="Ochre" type="CollisionShape3D" parent="Frame"]
-position = Vector3(0.69, 0.56, -0.10)
-shape = SubResource("Stand")
-
 [node name="Wall1" type="CollisionShape3D" parent="Frame"]
-position = Vector3(-1.6230, 0.3673, 0.7379)
-rotation = Vector3(0, -1.0240, 0)
+position = Vector3(-1.623, 0.3673, 0.7379)
+rotation = Vector3(0, -1.024, 0)
 shape = SubResource("Stone")
 
 [node name="Wall2" type="CollisionShape3D" parent="Frame"]
 position = Vector3(-0.9309, 0.0912, 1.4064)
-rotation = Vector3(0, -0.5120, 0)
+rotation = Vector3(0, -0.512, 0)
 shape = SubResource("Stone")
 
 [node name="Wall3" type="CollisionShape3D" parent="Frame"]
-position = Vector3(0.0000, -0.1036, 1.6500)
-rotation = Vector3(0, 0.0000, 0)
+position = Vector3(0.0, -0.1036, 1.65)
+rotation = Vector3(0, 0.0, 0)
 shape = SubResource("Stone")
 
 [node name="Wall4" type="CollisionShape3D" parent="Frame"]
 position = Vector3(0.9309, -0.1696, 1.4064)
-rotation = Vector3(0, 0.5120, 0)
+rotation = Vector3(0, 0.512, 0)
 shape = SubResource("Stone")
 
 [node name="Wall5" type="CollisionShape3D" parent="Frame"]
-position = Vector3(1.6230, -0.0952, 0.7379)
-rotation = Vector3(0, 1.0240, 0)
+position = Vector3(1.623, -0.0952, 0.7379)
+rotation = Vector3(0, 1.024, 0)
 shape = SubResource("Stone")
+
+[node name="GreenHive" type="Node3D" parent="."]
+position = Vector3(-0.8, 0.2, -0.05)
+script = ExtResource("Hive")
+hive = &"green"
+looked = &"hive_green"
+asked = &"bees_green"
+
+[node name="Model" type="Node3D" parent="GreenHive" node_paths=PackedStringArray("stand_ins")]
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("Model")
+path = "res://assets/third_party/tripo/beehive/beehive_green.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="GreenHive/Model"]
+position = Vector3(0, 0.64, 0)
+mesh = SubResource("GreenBox")
+material_override = SubResource("GreenPaint")
+
+[node name="Body" type="StaticBody3D" parent="GreenHive"]
+
+[node name="Shape" type="CollisionShape3D" parent="GreenHive/Body"]
+position = Vector3(0, 0.64, 0)
+shape = SubResource("GreenBody")
+
+[node name="Reach" type="Area3D" parent="GreenHive"]
+script = ExtResource("Reach")
+focus_height = 1.7
+
+[node name="Shape" type="CollisionShape3D" parent="GreenHive/Reach"]
+position = Vector3(0, 0.6, -0.75)
+shape = SubResource("Near")
+
+[node name="GroundSnap" type="Node" parent="GreenHive"]
+script = ExtResource("Snap")
+sink = 0.03
+
+[node name="YellowHive" type="Node3D" parent="."]
+position = Vector3(0.8, 0.2, -0.05)
+script = ExtResource("Hive")
+hive = &"yellow"
+looked = &"hive_yellow"
+asked = &"bees_yellow"
+
+[node name="Model" type="Node3D" parent="YellowHive" node_paths=PackedStringArray("stand_ins")]
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("Model")
+path = "res://assets/third_party/tripo/beehive/beehive_yellow.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="YellowHive/Model"]
+position = Vector3(0, 0.52, 0)
+mesh = SubResource("YellowBox")
+material_override = SubResource("YellowPaint")
+
+[node name="Body" type="StaticBody3D" parent="YellowHive"]
+
+[node name="Shape" type="CollisionShape3D" parent="YellowHive/Body"]
+position = Vector3(0, 0.52, 0)
+shape = SubResource("YellowBody")
+
+[node name="Reach" type="Area3D" parent="YellowHive"]
+script = ExtResource("Reach")
+focus_height = 1.7
+
+[node name="Shape" type="CollisionShape3D" parent="YellowHive/Reach"]
+position = Vector3(0, 0.6, -0.75)
+shape = SubResource("Near")
+
+[node name="GroundSnap" type="Node" parent="YellowHive"]
+script = ExtResource("Snap")
+sink = 0.03
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+editor_description = "The bee Nell draws on your map when she tells you to ask them (#792)."
+position = Vector3(0, 0.3, -0.6)
+script = ExtResource("map_landmark")
+display_name = "The hives"
+illustration = ExtResource("Bee")
+size_on_page = 34.0
+follow_rotation = false
+marked_when = &"home_bees_told"

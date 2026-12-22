@@ -69,6 +69,7 @@
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="PegWood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="PegTie"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_detail.gd" id="GroundDetail"]
 
 [sub_resource type="Curve3D" id="Curve3D_ShopWalk"]
 _data = {
@@ -210,6 +211,9 @@ vertex_spacing = 0.5
 displacement_sharpness = 0.5
 top_level = true
 metadata/_edit_lock_ = true
+
+[node name="FollowTheCamera" type="Node" parent="Terrain"]
+script = ExtResource("GroundDetail")
 
 [node name="Grass" type="Node3D" parent="." unique_id=1559258011 node_paths=PackedStringArray("terrain")]
 editor_description = "The near grass carpet (#281): short blades and wildflower clumps grown in 8 m squares round the camera, thickest close by and gone by fade_gone metres, kept off the paths, rock, steep ground, doors, lamps and the washing line by the baked grass map (data/terrain/home_island/grass_map.res). Nothing is saved: it grows when the scene runs."
@@ -1583,7 +1587,6 @@ editor_description = "Old landing below the hives. The piles are cut to the rock
 
 [node name="HeadlandHives" parent="." groups=["apiary"] instance=ExtResource("Hives")]
 position = Vector3(21, 27.7, 99.75)
-script = ExtResource("Pigment")
 editor_description = "The stands and wall follow this slope. Leave room on the uphill side for the keeper."
 
 [node name="BarleyMill" parent="." instance=ExtResource("Mill")]

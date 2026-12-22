@@ -211,6 +211,8 @@ func _draw_map() -> void:
 	for place: HomeChart.Place in _chart.places:
 		var at: Vector2 = _screen(place.at)
 		if not Rect2(Vector2(6, 12), size - Vector2(12, 40)).has_point(at):
+			if place.pointed_out:
+				_point_out(at, place)
 			continue
 		_symbol(at, place)
 		visible_places.append(place)
@@ -276,6 +278,24 @@ func _symbol(at: Vector2, place: HomeChart.Place) -> void:
 		var origin: Vector2 = Vector2(index % 2, floori(float(index) / 2)) * cell
 		_ink.draw_texture_rect_region(VILLAGE, rect, Rect2(origin, cell))
 	_ink.draw_set_transform(Vector2.ZERO)
+
+
+# At the edge of the page, on the way to somewhere you've been told about.
+func _point_out(at: Vector2, place: HomeChart.Place) -> void:
+	var middle: Vector2 = _page.size * 0.5
+	var room: Vector2 = middle - Vector2(44, 66)
+	var away: Vector2 = at - middle
+	var spot: Vector2 = middle + away / maxf(absf(away.x) / room.x, absf(away.y) / room.y)
+	_ink.draw_circle(spot, 21, PAPER, true, -1, true)
+	_ink.draw_arc(spot, 21, 0, TAU, 48, INK, 1.0, true)
+	if place.illustration != null:
+		_ink.draw_texture_rect(place.illustration, Rect2(spot - Vector2(15, 15), Vector2(30, 30)), false)
+	_arrow(spot + away.normalized() * 30, away.angle() + PI / 2, GOLD)
+	var width: float = BOOK_FONT.get_string_size(place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var side: float = -width - 25 if spot.x > middle.x else 25.0
+	var pen: Vector2 = spot + Vector2(side, 3)
+	_ink.draw_string_outline(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, PAPER)
+	_ink.draw_string(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
 
 
 func _arrow(at: Vector2, angle: float, tint: Color) -> void:

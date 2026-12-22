@@ -13,6 +13,7 @@ const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
+const BEES: StringName = &"home_page_bees"
 const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
@@ -24,6 +25,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	FAMILY: &"home_unread_family",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
+	BEES: &"home_unread_bees",
 }
 const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
@@ -35,6 +37,8 @@ const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
+const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
+const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
 
 
 static func record(state: DialogueState, entry: StringName, notify: bool = true) -> void:
@@ -79,6 +83,14 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 				state.set_flag(UNREAD[HOUSE])
 		&"quest.home_family.started":
 			record(state, FAMILY)
+		&"home_bees_told":
+			record(state, BEES, state.is_set(&"home_journal"))
+		&"home_honey_green", &"home_thyme_found":
+			if state.is_set(BEES):
+				state.set_flag(UNREAD[BEES])
+		&"home_supper_thyme", &"shop.fishmonger.herring":
+			if state.is_set(FAMILY):
+				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
@@ -104,6 +116,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
+	if state.is_set(&"home_bees_told"):
+		record(state, BEES, false)
 	if state.is_set(&"home_briar_cleared"):
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
@@ -161,6 +175,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"We earned 15 gold. Nell added another coin for the journey.")
 			FAMILY:
 				_supper(pages, state, book)
+			BEES:
+				_bees(pages, state)
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
 				var trip: bool = state.is_set(&"home_wood_trip")
@@ -251,14 +267,14 @@ static func _house(pages: Book, state: DialogueState) -> void:
 
 
 static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
-		left: String, right: String) -> void:
+		left: String, right: String, right_art: Texture2D = null) -> void:
 	var half: float = art.get_width() * 0.5
 	for side: int in 2:
 		var page: BookPage = BookPage.make(heading if side == 0 else "",
 				(left if side == 0 else right).split("\n"))
 		page.handwritten = true
 		page.illustration = AtlasTexture.new()
-		page.illustration.atlas = art
+		page.illustration.atlas = right_art if side == 1 and right_art != null else art
 		page.illustration.region = Rect2(side * half, 0, half, art.get_height())
 		page.unread_flag = UNREAD[entry]
 		pages.pages.append(page)
@@ -272,8 +288,26 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 		if state.is_set(&"home_supper_thyme"):
 			words = "I've picked the thyme. Tom has a herring for us on the promenade."
 		elif state.is_set(&"shop.fishmonger.herring"):
-			words = "I've got the herring. I still need a sprig of thyme from Bea's garden."
+			words = "I've got the herring. I still need some wild thyme, the kind Gran used."
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
 			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
 			if cooked else "Clem used to stand on a stool to stir the pot.")
+	# The boxes on the left leaf, both ticked by hand.
+	var list: BookPage = pages.pages[pages.pages.size() - 2]
+	if state.is_set(&"shop.fishmonger.herring") or cooked:
+		list.pencil_ticks.append(Vector2(84, 527))
+	if state.is_set(&"home_supper_thyme") or cooked:
+		list.pencil_ticks.append(Vector2(84, 600))
+
+
+# Each leaf is added to on its own: the honey on the left, the patch on the right.
+static func _bees(pages: Book, state: DialogueState) -> void:
+	var left: String = "Gran's stew always had wild thyme in it. She told Nell to ask the bees."
+	left += "\nThe hives are past Ivo and Mara's, up on the ridge."
+	if state.is_set(&"home_honey_green"):
+		left += "\nThe honey with the green lid tastes like Gran's stew."
+	var found: bool = state.is_set(&"home_thyme_found")
+	_pair(pages, BEES, PATCH if state.is_set(&"home_honey_green") else HIVES, "Ask the bees", left,
+			"Gran's patch. It goes all the way down the bank.\nI think this is where she sat."
+			if found else "", PATCH if found else HIVES)

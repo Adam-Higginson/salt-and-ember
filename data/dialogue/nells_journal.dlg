@@ -5,8 +5,8 @@
 ? home_journal_asked
 -> fetch
 nell: I thought I heard the two of you coming up the path. I've had the bones on since breakfast, and I think we've finally got a decent stock.
-twin: We could make our fish stew tonight. Is there still some thyme in the garden?
-nell: Plenty, if you leave a little for it to grow back. I heard Tom had a fine catch in this morning.
+twin: We could make our fish stew tonight, the way Gran did.
+nell: I was hoping one of you would say that. I heard Tom had a fine catch in this morning.
 twin: I was hoping we'd have time to draw those ships before they turn into the wind. From our lookout you can see every stitch of the sails.
 nell: You will, love. Clem, would you bring the bread over from the pantry and help me get the table ready while I see to these leeks?
 set home_journal_asked
@@ -63,7 +63,24 @@ nell: You used to sit on those stairs with your heads together, deciding which e
 twin: We still haven't settled that. I'd like to take the first ship that'll have us and find out where she's bound once we're aboard.
 nell: I remember the first time your gran let me choose the fish for supper. I stood so long at the counter she had time to walk all the way home for her purse.
 twin: I remember her letting me stir it. She used to stand me on that little stool so I could see into the pot.
-nell: I still have to stop myself putting it out for you. The stock's nearly ready. Would you pick a sprig of thyme from Bea's garden for me, love?
+nell: I still have to stop myself putting it out for you.
+-> bees
+
+# Gran's wild thyme (#792). What Gran told Nell is the whole riddle: say it once,
+# plainly, and let the hives answer it.
+~ bees
+twin: Can we make it taste exactly how Gran did?
+nell: We can try, love. She always put wild thyme in, though. Bea's is lovely, but it never tasted the same.
+twin: Where did she pick it?
+nell: She'd never say. When I was little she told me to ask the bees. I went up to the hives, past Ivo and Mara's, and stood there half the afternoon asking them out loud.
+twin: Did they say anything?
+nell: Not a word. You might have more luck than I did. Here, I'll put the hives on your map.
+set home_bees_told
+narrator: Nell has drawn a little bee on your *Island Map*.
+nell: There's a jar of honey from each hive on the cupboard by the door. Have a taste before you go, and see if one of them reminds you of anything.
+nell: If you do find it, only take the tips, so it grows back.
+? home_family_supper
+-> END
 ? shop.fishmonger.herring
 -> already
 
@@ -99,13 +116,50 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 ~ cooking
 ? home_supper_served
 -> satisfied
+? home_thyme_found and not home_thyme_shown
+-> patch
 ? home_supper_thyme and shop.fishmonger.herring
 -> board
 ? not home_supper_thyme
-nell: Take a little thyme from the garden. A sprig off the top will do nicely, and it'll grow back all the stronger for it.
+-> thyme
+-> fish
+
+~ fish
 ? not shop.fishmonger.herring
 nell: Tom's expecting you at his fish counter on the promenade. I've seen to the money.
 -> END
+
+# A little more help each time you come back without it.
+~ thyme
+? not home_bees_told
+-> bees
+? not home_hives_asked
+-> thyme_hives
+? home_bees_hint
+-> thyme_wall
+nell: Your gran always went up late in the day. She liked to stand and watch where they were all off to.
+nell: You had a taste of the honey, didn't you? Each jar has a lid to match its hive.
+set home_bees_hint
+-> fish
+
+~ thyme_hives
+nell: The hives are up on the ridge, past Ivo and Mara's. I've put a little bee on your map. Go and ask them, love.
+-> fish
+
+~ thyme_wall
+nell: I followed the green hive's bees as far as the wall once. They went straight over the edge, and I'd been told not to, so I went home for my tea.
+-> fish
+
+~ patch
+set home_thyme_shown
+nell: Oh, that's the one. I can smell it from here. Where did you find it?
+- (Tell her about the patch below the hives) -> patch_told
+
+~ patch_told
+nell: She always said she was going up to see to the bees. All those years, and it was just over the edge.
+nell: Will you take me up there tomorrow?
+twin: We'll all go.
+-> cooking
 
 ~ board
 ? not home_supper_cut

@@ -52,6 +52,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/summit_lookout.tscn" id="summit_view"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/ask_the_bees.tscn" id="792_bees"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade_life.tscn" id="448_life"]
@@ -1166,6 +1167,8 @@ far = 1200.0
 position = Vector3(-6.7, 40, 67.5)
 
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
+
+[node name="AskTheBees" parent="." instance=ExtResource("792_bees")]
 
 [node name="ShrineWood" parent="." instance=ExtResource("647_shrine_wood")]
 

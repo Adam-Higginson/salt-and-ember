@@ -16,6 +16,9 @@ class Place:
 	var caption: String
 	var picture: MapLandmark.Picture
 	var illustration: Texture2D
+	## Somewhere you've been told about and not reached: the map's edge says
+	## which way it is when it's off the page.
+	var pointed_out: bool = false
 	var extent: float
 	var angle: float
 	var oriented: bool
@@ -94,6 +97,7 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		place.caption = mark.caption()
 		place.picture = mark.picture
 		place.illustration = mark.illustration
+		place.pointed_out = not mark.marked_when.is_empty() and not exploration.has_reached(mark)
 		place.extent = mark.size_on_page
 		place.oriented = mark.follow_rotation
 		place.angle = -mark.global_rotation.y if mark.follow_rotation else 0.0

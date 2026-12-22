@@ -83,6 +83,15 @@ flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_family_supper Nell asked us to finish the family stew.
 flag home_supper_thyme Picked thyme for Nell.
+flag home_bees_told Nell told us Gran used to say "ask the bees".
+flag home_honey_yellow Tasted the honey with the yellow lid.
+flag home_honey_green Tasted the honey with the green lid, the one like Gran's stew.
+flag home_hives_asked Asked the bees at one of the hives.
+flag home_bees_hint Nell has given her first hint about the bees.
+flag home_thyme_found Found Gran's patch and picked the wild thyme there.
+flag home_thyme_shown Told Nell about Gran's patch.
+flag home_page_bees First position of the bees spread.
+flag home_unread_bees New writing about Gran's thyme.
 flag home_supper_cut Filleted the herring.
 flag home_fillet_taken Picked up the fillet from the kitchen table.
 flag home_supper_fish_in The fish is in the stock.

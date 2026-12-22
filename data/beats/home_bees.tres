@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: ask the bees"
+order = 28
+note = "You've just given Nell your journal. Talk to her again to hear about the bees."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"NellsStepOut"
+flags = Dictionary[StringName, int]({
+&"home_roll_read": 1,
+&"home_first_watch": 1,
+&"home_at_nells": 1,
+&"home_journal_asked": 1,
+&"has_cleaning_bag": 1,
+&"home_clean_kitchen": 1,
+&"home_clean_door": 1,
+&"home_island_map": 1,
+&"home_journal": 1
+})
