@@ -115,6 +115,8 @@ var _tween: Tween
 var _lids: Tween
 var _time: float = 0.0
 var _skip_held: float = 0.0
+# This hold has already skipped something, so it must be let go of first.
+var _skip_spent: bool = false
 # How far his light holds the fog off, in metres, before it breathes.
 var _bubble: float = 0.0
 var _light_level: float = 0.0
@@ -134,6 +136,7 @@ var _sounds: Array[AudioStreamPlayer] = []
 var _fog_sound: AudioStreamPlayer
 var _deep_sound: AudioStreamPlayer
 
+@onready var _pause: PauseScreen = $PauseScreen
 @onready var _eye: Camera3D = $Eye
 @onready var _you: Node3D = $You
 @onready var _model: CharacterModel = $You/Character
@@ -207,6 +210,7 @@ func begin() -> bool:
 	if beat != Beat.WAITING:
 		return false
 	beat = Beat.DRIFT
+	_pause.skip_can_be_held = true
 	_drift()
 	return true
 
@@ -228,6 +232,8 @@ func take_hand() -> bool:
 
 ## Goes on to the next part that's yours, or to the end.
 func skip() -> void:
+	_skip_spent = true
+	_pause.forget_tap()
 	if beat == Beat.DRIFT or beat == Beat.CAPSIZE:
 		_stop_film()
 		_begin_swim()
@@ -1032,6 +1038,7 @@ func _gold(t: float, middle: Vector3) -> void:
 
 func _end() -> void:
 	beat = Beat.DONE
+	_pause.skip_can_be_held = false
 	var run: int = _new_run()
 	fade.cover_white_now()
 	# Silence: everything here stops, and the sea with it.
@@ -1358,9 +1365,11 @@ func _shout(section: StringName, after: float, seconds: float, run: int) -> void
 
 
 func _watch_for_skip(delta: float) -> void:
+	var pressed: bool = Input.is_action_pressed(SKIP_ACTION)
+	_skip_spent = _skip_spent and pressed
 	# While he's speaking the conversation watches for it itself.
 	if beat == Beat.WAITING or beat == Beat.DONE or conversation.is_active() \
-			or not Input.is_action_pressed(SKIP_ACTION):
+			or not pressed or _skip_spent:
 		_skip_held = 0.0
 		return
 	_skip_held += delta

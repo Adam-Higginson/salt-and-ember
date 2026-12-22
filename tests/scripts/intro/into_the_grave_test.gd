@@ -15,6 +15,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Input.action_release(&"skip_cutscene")
 	Game.dialogue.reset()
 
 
@@ -195,6 +196,58 @@ func test_skipping_while_he_speaks_works_the_same() -> void:
 	assert_bool(_beat.is_swimming()).is_true()
 
 
+func test_one_long_hold_of_skip_never_costs_you_the_swim() -> void:
+	# The hold that skips the film, or his line, is spent until it's let go of.
+	for while_he_speaks: bool in [false, true]:
+		_start()
+		if while_he_speaks:
+			for tick: int in 3000:
+				if _beat.conversation.is_active():
+					break
+				await physics_ticks(_runner, 1)
+			assert_bool(_beat.conversation.is_active()).is_true()
+		Input.action_press(&"skip_cutscene")
+		for tick: int in 300:
+			if _beat.is_swimming():
+				break
+			await physics_ticks(_runner, 1)
+		assert_bool(_beat.is_swimming()).is_true()
+		await physics_ticks(_runner, 90)
+		assert_bool(_beat.is_swimming()).is_true()
+
+		Input.action_release(&"skip_cutscene")
+		await physics_ticks(_runner, 2)
+		Input.action_press(&"skip_cutscene")
+		await physics_ticks(_runner, 90)
+		Input.action_release(&"skip_cutscene")
+		assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
+
+
+func test_holding_start_on_a_controller_skips_and_a_tap_pauses() -> void:
+	_start()
+	var screen: PauseScreen = _beat.get_node(^"PauseScreen") as PauseScreen
+	await physics_ticks(_runner, 2)
+	_beat.skip()
+	await physics_ticks(_runner, 2)
+
+	# A tap in the swim, where nobody's speaking.
+	_press_start(true)
+	await physics_ticks(_runner, 5)
+	assert_bool(screen.is_open()).is_false()
+	_press_start(false)
+	await physics_ticks(_runner, 2)
+	assert_bool(screen.is_open()).is_true()
+	screen.close()
+	await physics_ticks(_runner, 2)
+
+	_press_start(true)
+	await physics_ticks(_runner, 90)
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
+	_press_start(false)
+	await physics_ticks(_runner, 2)
+	assert_bool(screen.is_open()).is_false()
+
+
 func test_skipping_the_swim_or_the_rescue_ends_it_once() -> void:
 	for from: IntoTheGrave.Beat in [IntoTheGrave.Beat.SWIM, IntoTheGrave.Beat.HAND]:
 		_start()
@@ -218,6 +271,14 @@ func _start(begin_now: bool = true) -> void:
 	auto_free(_beat)
 	_runner = scene_runner(_beat)
 	_beat.prompt.delay_seconds = 0.0
+
+
+func _press_start(pressed: bool) -> void:
+	var event: InputEventJoypadButton = InputEventJoypadButton.new()
+	event.button_index = JOY_BUTTON_START
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 # Reads his lines, swims and takes his hand.
