@@ -14,16 +14,9 @@ signal typed
 ## Emitted as each letter of a line appears.
 signal letter_typed(letter: String)
 
-const BACKGROUND: Color = Color(0.04, 0.1, 0.13, 0.88)
-const BACKGROUND_EDGE: Color = Color(0.1, 0.2, 0.23, 0.9)
-const BRASS_DARK: Color = Color(0.36, 0.24, 0.09)
-const BRASS: Color = Color(0.8, 0.6, 0.26)
-const BRASS_LIGHT: Color = Color(0.98, 0.85, 0.5)
-const PLANK: Color = Color(0.37, 0.24, 0.14)
-const PLANK_DARK: Color = Color(0.19, 0.12, 0.07)
-const PLANK_LIGHT: Color = Color(0.5, 0.34, 0.2)
+const FRAME: Texture2D = preload("res://assets/placeholder/hud/tide_slate.svg")
+const COAL: Texture2D = preload("res://assets/placeholder/hud/coal.svg")
 const AMBER: Color = Color(1.0, 0.74, 0.34)
-const FLAME_CORE: Color = Color(1.0, 0.95, 0.7)
 const CHOICE_COLOR: Color = Color(0.78, 0.8, 0.76)
 const SELECTED_COLOR: Color = Color(1.0, 0.96, 0.85)
 
@@ -37,7 +30,6 @@ const SENTENCE_PAUSE: float = 0.3
 
 ## How tall the box is, and how many choices it then has room for.
 const HEIGHT: float = 58.0
-const CHOICES_THAT_FIT: int = 3
 ## The most choices shown at once: the box grows upwards to fit this many,
 ## and a longer list scrolls.
 const MOST_CHOICES_SHOWN: int = 4
@@ -58,7 +50,7 @@ var selected: int:
 var _typing: bool = false
 ## How many letters are showing, as a fraction so slow speeds still add up.
 var _letters: float = 0.0
-## Whether the line showing is the last, so the arrow becomes a square.
+## Whether the line showing is the last, so the arrow becomes an ember.
 var _last: bool = false
 ## Whether the line showing is waiting to be read (an arrow invites a press).
 var _waits: bool = true
@@ -69,6 +61,8 @@ var _selected: int = 0
 var _options: PackedStringArray = PackedStringArray()
 var _first_shown: int = 0
 var _time: float = 0.0
+var _plank: StyleBoxFlat = HearthUI.panel(Color("482c20"), HearthUI.BRASS, 4, 2)
+var _wash: StyleBoxFlat = HearthUI.panel(Color("f9b65220"), Color("eab76133"), 4)
 
 @onready var _name: Label = %Name
 @onready var _text: RichTextLabel = %Text
@@ -77,6 +71,10 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_name.clip_text = true
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	# No name until someone speaks: choices offered with nobody speaking (the
 	# title's menu) have no name plate.
 	_name.hide()
@@ -105,15 +103,18 @@ func _draw() -> void:
 
 ## Types out [param text] as said by [param person]. With no person, or one
 ## with no name yet, there's no name (a narrator). [param is_last] says
-## nothing follows, so the arrow shows a square instead. With [param waits]
+## nothing follows, so the arrow shows an ember instead. With [param waits]
 ## false the line isn't waiting to be read (it will go by itself), so there's
 ## no arrow at all.
 func show_line(person: Person, text: String, is_last: bool = false, waits: bool = true) -> void:
 	_choices.hide()
 	_text.show()
 	_show_name(person)
-	_set_height(HEIGHT)
 	_text.text = to_bbcode(text)
+	# Reserve the whole line before typing so the frame never jumps mid-word.
+	_text.visible_characters = -1
+	_set_height(maxf(HEIGHT, _text.get_content_height() + 15.0))
+	_text.offset_bottom = size.y - 6.0
 	_text.visible_characters = 0
 	_letters = 0.0
 	_pause = 0.0
@@ -135,7 +136,6 @@ func show_choices(options: PackedStringArray, person: Person = null) -> void:
 	_typing = false
 	_text.hide()
 	_choices.show()
-	_set_height(HEIGHT + CHOICE_HEIGHT * maxi(shown_count() - CHOICES_THAT_FIT, 0))
 	show()
 	select(0)
 
@@ -256,67 +256,48 @@ func _type(delta: float) -> void:
 		finish_typing()
 
 
-# The panel, its brass border and a rivet in each corner.
 func _draw_frame() -> void:
-	var box: Rect2 = Rect2(Vector2.ZERO, size)
-	draw_rect(box.grow(-3.0), BACKGROUND)
-	PixelDraw.outline(self, box.grow(-3.0), BACKGROUND_EDGE)
-	PixelDraw.outline(self, box, BRASS_DARK)
-	PixelDraw.outline(self, box.grow(-1.0), BRASS)
-	PixelDraw.outline(self, box.grow(-2.0), BRASS_DARK)
-	# A highlight along the top of the brass, as if lit from above.
-	draw_rect(Rect2(2, 1, size.x - 4, 1), BRASS_LIGHT)
-	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x - 5, 0), Vector2(0, size.y - 5),
-			Vector2(size.x - 5, size.y - 5)]:
-		draw_rect(Rect2(corner, Vector2(5, 5)), BRASS_DARK)
-		draw_rect(Rect2(corner + Vector2(1, 1), Vector2(3, 3)), BRASS)
-		draw_rect(Rect2(corner + Vector2(1, 1), Vector2(1, 1)), BRASS_LIGHT)
+	draw_texture_rect(FRAME, Rect2(Vector2.ZERO, size), false)
 
 
-# The little plank the name is written on, pinned over the frame's top edge.
 func _draw_name_plank() -> void:
-	var wide: float = _name.get_minimum_size().x + 16.0
-	var plank: Rect2 = Rect2(10, -9, wide, 14)
-	draw_rect(plank, PLANK)
-	PixelDraw.outline(self, plank, PLANK_DARK)
-	draw_rect(Rect2(plank.position + Vector2(1, 1), Vector2(wide - 2, 1)), PLANK_LIGHT)
-	# A pin at each end.
-	draw_rect(Rect2(plank.position + Vector2(3, 6), Vector2(2, 2)), BRASS)
-	draw_rect(Rect2(plank.position + Vector2(wide - 5, 6), Vector2(2, 2)), BRASS)
+	var width: float = _name.size.x + 16.0
+	var plank: Rect2 = Rect2(10, -9, width, 14)
+	draw_style_box(_plank, plank)
+	for x: float in [plank.position.x + 4, plank.end.x - 4]:
+		draw_circle(Vector2(x, -2), 1.0, HearthUI.BRASS, true, -1, true)
+		draw_circle(Vector2(x - 0.2, -2.3), 0.4, HearthUI.IVORY, true, -1, true)
 
 
-# A bobbing triangle when there's more to read; a still square at the end.
+func _chevron(at: Vector2, direction: float) -> void:
+	var side: float = -1.6 * direction
+	draw_polyline(PackedVector2Array([at + Vector2(-2.6, side), at + Vector2(0, -side),
+			at + Vector2(2.6, side)]), AMBER, 1.1, true)
+
+
 func _draw_arrow() -> void:
-	var at: Vector2 = Vector2(size.x - 16, size.y - 12)
+	var at: Vector2 = Vector2(size.x - 12, size.y - 9)
 	if _last:
-		draw_rect(Rect2(at + Vector2(1, 0), Vector2(5, 5)), AMBER)
-		return
-	at.y += roundf(sin(_time * arrow_bob_rate * TAU) * arrow_bob)
-	for row: int in 4:
-		draw_rect(Rect2(at + Vector2(row, row), Vector2(7 - row * 2, 1)), AMBER)
+		HearthUI.ember(self, at, 1.5)
+	else:
+		at.y += sin(_time * arrow_bob_rate * TAU) * arrow_bob
+		_chevron(at, 1)
 
 
-# A small flame beside the choice the cursor is on, and a little arrow
-# above or below the list when there's more that way.
 func _draw_cursor() -> void:
 	var row: int = _selected - _first_shown
 	if row < 0 or row >= _choices.get_child_count():
 		return
 	var label: Control = _choices.get_child(row) as Control
-	var middle: float = _choices.position.y + label.position.y + label.size.y / 2.0
-	var at: Vector2 = Vector2(_choices.position.x - 11, roundf(middle) - 3)
-	var flicker: float = 1.0 if fmod(_time * 6.0, 2.0) < 1.0 else 0.0
-	draw_rect(Rect2(at + Vector2(2, -flicker), Vector2(2, 1 + flicker)), AMBER)
-	draw_rect(Rect2(at + Vector2(1, 1), Vector2(4, 4)), AMBER)
-	draw_rect(Rect2(at + Vector2(0, 2), Vector2(6, 2)), AMBER)
-	draw_rect(Rect2(at + Vector2(2, 2), Vector2(2, 2)), FLAME_CORE)
-	var right: float = size.x - 16.0
+	var middle: float = _choices.position.y + label.get_rect().get_center().y
+	var wash: Rect2 = Rect2(10, middle - label.size.y * 0.5, size.x - 30, label.size.y)
+	draw_style_box(_wash, wash)
+	var height: float = 10.0 + 0.5 * sin(_time * 5.0)
+	draw_texture_rect(COAL, Rect2(14, middle - height * 0.5, 8, height), false)
 	if _first_shown > 0:
-		for step: int in 4:
-			draw_rect(Rect2(right + 3 - step, 8 + step, 1 + step * 2, 1), AMBER)
+		_chevron(Vector2(size.x - 12, 10), -1)
 	if _first_shown + shown_count() < _options.size():
-		for step: int in 4:
-			draw_rect(Rect2(right + step, size.y - 12 + step, 7 - step * 2, 1), AMBER)
+		_chevron(Vector2(size.x - 12, size.y - 10), 1)
 
 
 # The name plate for [param person]: their name, or no plate for nobody or
@@ -325,6 +306,9 @@ func _show_name(person: Person) -> void:
 	_name.visible = person != null and not person.display_name.is_empty()
 	if _name.visible:
 		_name.text = person.display_name
+		var wide: float = FONT.get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT,
+				-1, FONT_SIZE).x
+		_name.size.x = minf(size.x - 36, ceilf(wide) + 2)
 
 
 # Shows the choices in view, the chosen one brightest.
@@ -332,10 +316,15 @@ func _fill_choices() -> void:
 	for child: Node in _choices.get_children():
 		_choices.remove_child(child)
 		child.queue_free()
+	var tall: float = 0.0
 	for i: int in range(_first_shown, _first_shown + shown_count()):
 		var label: Label = Label.new()
 		label.text = _options[i]
-		label.custom_minimum_size.y = CHOICE_HEIGHT
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var measured: Vector2 = FONT.get_multiline_string_size(label.text,
+				HORIZONTAL_ALIGNMENT_LEFT, _choices.size.x, FONT_SIZE)
+		label.custom_minimum_size.y = maxf(CHOICE_HEIGHT, ceilf(measured.y) + 2)
+		tall += label.custom_minimum_size.y
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_override("font", FONT)
 		label.add_theme_font_size_override("font_size", FONT_SIZE)
@@ -343,6 +332,8 @@ func _fill_choices() -> void:
 		label.add_theme_color_override("font_color",
 				SELECTED_COLOR if i == _selected else CHOICE_COLOR)
 		_choices.add_child(label)
+	_set_height(maxf(HEIGHT, tall + 13.0))
+	_choices.offset_bottom = size.y - 7
 
 
 # Makes the box [param tall], growing upwards from its bottom edge.
