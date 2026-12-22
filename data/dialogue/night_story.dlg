@@ -4,8 +4,16 @@ nell: Gran used to hum that up at the old stone.
 # The night in Nell's house (#834, scripts/night/night_house.gd). First drafts:
 # rewrite freely. Nobody ever says what is in the house, or that anything is.
 
+~ on_the_stairs
+twin: There’s somebody on the stairs.
+hero: It’s only Nell.
+twin: Nell doesn’t creep.
+
+~ only_me
+nell: Only me, my loves.
+
 ~ start
-nell: Up you get, my loves. Quietly.
+nell: Up you get. Quietly.
 twin: Is it morning?
 nell: Not yet.
 

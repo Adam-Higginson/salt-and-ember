@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/open_door.tscn" id="door"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/belfry/sundown_Salt oak grain.png" id="grain"]
+
+[sub_resource type="StandardMaterial3D" id="Oak"]
+albedo_texture = ExtResource("grain")
+albedo_color = Color(1.02, 1.2, 1.2, 1)
+roughness = 0.82
+uv1_triplanar = true
+uv1_scale = Vector3(0.73, 0.44, 1)
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.48, 0.41, 0.34, 1)
+metallic = 0.28
+roughness = 0.56
+
+[sub_resource type="TorusMesh" id="Ring"]
+material = SubResource("Iron")
+inner_radius = 0.043
+outer_radius = 0.06
+rings = 24
+ring_segments = 10
+
+[sub_resource type="BoxMesh" id="Plate"]
+material = SubResource("Iron")
+size = Vector3(0.075, 0.12, 0.016)
+
+[node name="BedroomDoor" instance=ExtResource("door")]
+editor_description = "The twins' bedroom door. It stands open against the landing wall; the storm night shuts it (scripts/night/night_visitor.gd)."
+
+[node name="Plank1" parent="." index="0"]
+material_override = SubResource("Oak")
+
+[node name="Plank2" parent="." index="1"]
+material_override = SubResource("Oak")
+
+[node name="Plank3" parent="." index="2"]
+material_override = SubResource("Oak")
+
+[node name="Plank4" parent="." index="3"]
+material_override = SubResource("Oak")
+
+[node name="Batten1" parent="." index="4"]
+material_override = SubResource("Oak")
+
+[node name="Batten2" parent="." index="7"]
+material_override = SubResource("Oak")
+
+[node name="InnerPlate" type="MeshInstance3D" parent="."]
+position = Vector3(0.86, 1.07, 0.003)
+mesh = SubResource("Plate")
+
+[node name="InnerRing" type="Node3D" parent="."]
+position = Vector3(0.86, 1.09, 0.02)
+
+[node name="Iron" type="MeshInstance3D" parent="InnerRing"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.055, 0)
+mesh = SubResource("Ring")

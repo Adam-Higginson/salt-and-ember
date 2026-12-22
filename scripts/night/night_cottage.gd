@@ -11,6 +11,7 @@ const Thunder = preload("res://scripts/night/night_thunder.gd")
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const House = preload("res://scripts/night/night_house.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
+const Visitor = preload("res://scripts/night/night_visitor.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
@@ -19,6 +20,16 @@ const LANDING: Vector3 = Vector3(-1.56, 3.64, 2.99)
 const DOOR: Vector3 = Vector3(-1.56, 3.64, -0.52)
 ## Where Nell stands to wake you, and where she stops at the front door.
 const NELL_AT_BED: Vector3 = Vector3(-2.0, 3.64, -3.0)
+## And where she stands when the bedroom door opens, seen from the beds.
+const NELL_ON_LANDING: Vector3 = Vector3(-1.62, 3.64, 0.3)
+const DOOR_EYE: Vector3 = Vector3(-1.47, 4.42, -3.5)
+const DOOR_TARGET: Vector3 = Vector3(-1.56, 4.6, -1.2)
+## Down at the height of a mattress, where the light comes in.
+const UNDER_THE_DOOR_EYE: Vector3 = Vector3(-1.5, 4.12, -2.8)
+const UNDER_THE_DOOR: Vector3 = Vector3(-1.6, 4.0, -1.2)
+## The bedroom before anyone has lit anything.
+const ASLEEP: Color = Color(0.6, 0.68, 0.95)
+const TWIN_PILLOW: Vector3 = Vector3(0.36, 4.32, -3.3)
 const INSIDE: Vector3 = Vector3(0.53, 0.02, -3.05)
 const LEAVING_EYE: Vector3 = Vector3(-1.95, 1.72, 0.55)
 const LEAVING_TARGET: Vector3 = Vector3(0.25, 1.0, -3.7)
@@ -181,23 +192,91 @@ func _skip_to_the_kitchen(hero: CharacterModel, before: Vector3) -> void:
 	(_house.get_node(^"Bedtime") as Bedtime).wake_up()
 
 
-# Nell is already dressed to go out. She makes it sound like nothing.
+# You wake because something outside the room did not want to wake you. Nobody
+# comes in until you have had time to think about who it is, and it is Nell,
+# already dressed to go out. She makes it sound like nothing.
 func _wake(hero: CharacterModel, sleeper: ShapeFace, pillow: Vector3, before: Vector3) -> void:
+	var visitor: Visitor = Visitor.new()
+	visitor.shut(_house, _stage)
 	_cook.outfit_name = &"raincoat"
-	_nell.set_present(true)
-	_stage.put(_nell, NELL_AT_BED, pillow)
-	_hold_lamp()
+	_lamp.set_glow(0.0)
+	var twin: CharacterModel = _clem.get_node(^"Model/Character") as CharacterModel
+	var twin_before: Vector3 = twin.position
+	var twin_face: ShapeFace = twin.get_node_or_null(^"Face") as ShapeFace
+	await _lie_down(twin, twin_face)
 	_stage.shot(pillow + Vector3(0.35, 0.63, 0.22), pillow + Vector3(0, 0.07, -0.04), 32.0)
-	_sound(BELL, -24.0, 0.62)
-	await _wait(2.2)
 	(_house.get_node(^"Bedtime") as Bedtime).wake_up()
-	_beacon_sweep(1.0)
-	await _wait(3.4)
+	_stage.darken(ASLEEP, 0.1)
+	_stage.dim_the_air(0.12, 0.1)
+	_stage.lull(-4.0, 3.0)
+	await _wait(3.0)
+	visitor.step(0, -7.0)
+	await _wait(2.9)
+	visitor.step(1, -3.0)
+	await _wait(0.7)
 	if sleeper != null:
 		sleeper.eyes_closed = false
-	await _wait(1.3)
+	_stage.mood(_player, &"worried", 0.6)
+	# Long enough to decide you imagined it.
+	await _wait(2.6)
+	twin.global_position += _house.global_basis * (TWIN_PILLOW - _head(twin, TWIN_PILLOW))
+	_clem.reset_physics_interpolation()
+	_stage.shot(TWIN_PILLOW + Vector3(-0.22, 0.63, 0.35), TWIN_PILLOW + Vector3(0.04, 0.07, 0), 32.0)
+	await _wait(0.9)
+	visitor.step(2, 0.0)
+	await _wait(0.45)
+	if twin_face != null:
+		twin_face.eyes_closed = false
+	_stage.mood(_clem, &"worried", 0.8)
+	await _wait(1.5)
+	await _stage.say(&"on_the_stairs")
+	await _wait(0.4)
+	_stage.shot(UNDER_THE_DOOR_EYE, UNDER_THE_DOOR, 62.0)
+	_stage.creep(0.3, 13.0)
+	await _wait(1.1)
+	await visitor.light_comes(2.6)
+	await visitor.feet_stop()
+	# And then they just stand there.
+	_stage.lull(-9.0, 1.5)
+	await _wait(3.2)
+	_stage.shot(Vector3(-1.72, 4.74, -1.78), Vector3(-2.02, 4.62, -1.2), 34.0)
+	await _wait(0.5)
+	await visitor.turn_ring()
+	await _wait(0.35)
+	_stage.put(_nell, NELL_ON_LANDING, DOOR_EYE)
+	_nell.set_present(true)
+	_hold_lamp()
+	var dark: StandardMaterial3D = visitor.in_shadow(_nell)
+	_stage.shot(DOOR_EYE + Vector3(0, 0, 0.3), DOOR_TARGET, 54.0)
+	await visitor.open(3.4)
+	await _wait(0.5)
+	_silhouette()
+	_stage.storm.strike(1.3, -8.0)
+	await _wait(1.5)
+	_stage.lull(0.0, 2.0)
+	create_tween().tween_method(_lamp.set_glow, 0.0, 1.0, 0.8)
+	visitor.out_of_shadow(_nell, dark, 0.8)
+	twin.position = twin_before
+	twin.set_process(true)
+	# Standing leaves the shoulders as lying down had them, so start afresh.
+	if twin.skeleton != null:
+		twin.skeleton.reset_bone_poses()
+	twin.direct(&"Idle", &"loop")
+	twin.settle_direct(0.5)
+	_clem.face_towards(_house.to_global(NELL_AT_BED))
+	_clem.reset_physics_interpolation()
+	_stage.darken(House.EVENING, 2.0)
+	_stage.dim_the_air(_house.get_world_3d().environment.ambient_light_energy, 2.0)
+	_stage.shot(Vector3(-1.86, 5.02, -1.5), NELL_ON_LANDING + Vector3(0, 1.4, 0), 36.0)
+	await _wait(0.9)
+	await _stage.say(&"only_me")
+	_stage.put(_nell, NELL_AT_BED, pillow)
+	visitor.queue_free()
+	_stage.camera.environment = null
 	_stage.shot(Vector3(-3.42, 4.86, -2.52), NELL_AT_BED + Vector3(0, 1.14, 0.06), 52.0)
-	await _wait(1.0)
+	_sound(BELL, -24.0, 0.62)
+	_beacon_sweep(1.0)
+	await _wait(1.6)
 	await _stage.say(&"start")
 	_beacon_sweep(0.45)
 	# Cut away to Clem while the player sits up on the edge of the mattress.
@@ -227,6 +306,7 @@ func _wake(hero: CharacterModel, sleeper: ShapeFace, pillow: Vector3, before: Ve
 	await _wait(1.0)
 	_sound(_thunder, -7.0)
 	await _stage.say(&"big_coat")
+	(_clem.get_node(^"Model/Character") as CharacterModel).release_pose()
 	hero.direct(&"Sitting_Exit")
 	create_tween().tween_property(hero, "position", before, 0.95)
 	_stage.send(_nell, PackedVector3Array([DOOR, LANDING]), 1.9)
@@ -291,6 +371,33 @@ func _hold_lamp() -> void:
 	_cook.reach = 0.45
 	_cook.hand_grip = 1.0
 	set_process(true)
+
+
+# Clem asleep, with their head on the other bed's pillow.
+func _lie_down(twin: CharacterModel, face: ShapeFace) -> void:
+	_clem.face_towards(_clem.global_position + _house.global_basis * Vector3.LEFT)
+	twin.hold(&"LayToIdle", 0.0)
+	if face != null:
+		face.eyes_closed = true
+	await get_tree().process_frame
+	twin.global_position += _house.global_basis * (TWIN_PILLOW - _head(twin, TWIN_PILLOW))
+	_clem.reset_physics_interpolation()
+
+
+# The storm in the landing window, behind whoever has opened the door.
+func _silhouette() -> void:
+	var behind: OmniLight3D = OmniLight3D.new()
+	behind.light_color = Color("b9cfff")
+	behind.light_energy = 9.0
+	behind.omni_range = 5.5
+	behind.shadow_enabled = true
+	behind.position = Vector3(-1.75, 5.35, 2.7)
+	_house.add_child(behind)
+	var flicker: Tween = create_tween()
+	flicker.tween_property(behind, "light_energy", 1.5, 0.16)
+	flicker.tween_property(behind, "light_energy", 7.0, 0.07)
+	flicker.tween_property(behind, "light_energy", 0.0, 1.1).set_trans(Tween.TRANS_EXPO)
+	flicker.tween_callback(behind.queue_free)
 
 
 # The beacon's light going over the bedroom wall. It is weaker each time.
