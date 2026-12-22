@@ -195,9 +195,15 @@ enemy, because meeting one here "only for them to get immediately killed" is lam
 the lantern's rescue needs the storyboard's weight. Clem no longer takes the player's hand
 when the stone lights.
 
+**Drafted overnight on 22 December, for Adam to judge (#802):** the goodbye on the jetty.
+Clem stays because somebody has to find Nell. The lantern lights her lamp from his own
+flame, so the light Adam's screenplay takes away later is partly his. The promise is made
+on the tune. She walks off with the lamp low, so that raising it still belongs to the
+breaking. The lines are drafts. "Just a little. Doesn't hurt." is reused on purpose: the
+ship's stove pays it off, and the storm crossing had lost its setup.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
-spark, the fog pushing back, the lit ring). The new lines are drafts, and so is what makes
-Clem stay behind at the boat.
+spark, the fog pushing back, the lit ring). The new lines are drafts.
 
 ### 18 December 2026 — Director Mode — how we will work
 

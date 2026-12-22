@@ -56,6 +56,38 @@ twin: If the fog lifts, we can find Nell.
 lantern: That’s a very big light.
 hero: We’re going to need it.
 
+# The end of the jetty (#771). First drafts: rewrite freely. "Just a little.
+# Doesn't hurt." is said again at the ship's stove, so keep it whole.
+
+~ ours
+twin: Our boat’s still here.
+hero: Get in. I’ll row.
+
+~ what_about
+twin: What about Nell?
+
+~ stay_behind
+twin: Somebody’s got to find her. I’ll tell her where you’ve gone.
+hero: On your own?
+twin: There’s a lamp here. I know every step of this jetty.
+
+~ in_the_dark
+twin: It’s wet through. It won’t light.
+lantern: Hold it still.
+
+~ doesnt_hurt
+lantern: Just a little. Doesn’t hurt.
+
+~ hold_it_up
+twin: I’ll find her, and then I’ll stand here and hold this up.
+twin: You’ll be able to see which way’s home.
+
+~ straight_back
+twin: Straight there and straight back. Promise?
+
+~ go_on
+twin: Go on, then.
+
 ~ start_hum
 twin: You start. I’ll come in with you.
 
