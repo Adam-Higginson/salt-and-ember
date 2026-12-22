@@ -322,4 +322,6 @@ func test_climbing_and_humming_share_a_page_without_revealing_the_tune_early() -
 	var song: Book = Watch.island_journal(quests, state)
 	assert_int(song.pages.size()).is_equal(climb.pages.size())
 	assert_bool(song.pages[page].lines != climb.pages[page].lines).is_true()
+	# Read or not, the way through the storm is where the book falls open.
+	assert_int(song.opens_at).is_equal(page)
 	assert_bool(Notes.has_unread(state)).is_false()

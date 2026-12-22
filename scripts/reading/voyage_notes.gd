@@ -129,7 +129,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		var start: int = pages.pages.size()
 		if state.is_set(UNREAD[entry]) and first_unread < 0:
 			first_unread = start
-		if (entry == ANSWER and book.is_active(&"home_bedtime")) \
+		# Once the storm starts, its pages are where the directions are.
+		if entry == NIGHT or (entry == ANSWER and book.is_active(&"home_bedtime")) \
 				or (entry == FAMILY and book.is_active(&"home_family")) \
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
