@@ -46,6 +46,15 @@ before notifying. Opening a different spread must leave this one unread.
   the player didn't choose.
 - Never assume a prior encounter, weather, or knowledge just because a quest is active.
 
+## Recipes
+
+A recipe the player learns goes in the Recipes section at the back, never among the
+story pages. Story pages may say what cooking it was like, but not how it's made.
+Give its file in `data/recipes/` a drawn `spread`, the `note` on the right leaf, and three
+flags declared in the registry: `learned_by` (the story moment), `page_flag` and
+`unread_flag`. `scripts/reading/recipe_notes.gd` does the rest. The left leaf is the
+method: `steps` must say what the drawing says.
+
 ## Draw and review
 
 Use imagegen with the full approved scans in assets/journal as visual references.

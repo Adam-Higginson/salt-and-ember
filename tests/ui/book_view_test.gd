@@ -304,3 +304,41 @@ func _book(pages: int) -> Book:
 		book.pages.append(BookPage.make("Page %d" % (i + 1),
 				PackedStringArray(["Words of page %d." % (i + 1)])))
 	return book
+
+
+func test_one_button_flips_to_the_recipes_and_back() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var view: BookView = _new_view(player.get_parent())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var book: Book = _book(6)
+	book.recipes_at = 4
+	for page: BookPage in book.pages:
+		page.handwritten = true
+	view.open(book, player)
+	await physics_ticks(runner, 2)
+	var prompt: Label = view.get_node("%Prompt") as Label
+	assert_str(prompt.text).contains("Recipes")
+
+	await press(runner, "page_previous")
+	assert_int(view.reading.left_index).is_equal(4)
+	assert_str(prompt.text).contains("Voyage")
+	await press(runner, "page_previous")
+	assert_int(view.reading.left_index).is_equal(0)
+	view.close()
+
+
+func test_flipping_close_up_lands_at_the_top_of_the_left_page() -> void:
+	var held: Array = await _hold_journal(6)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	view.reading.book.recipes_at = 4
+	await press(runner, "jump")
+	await press(runner, "move_down")
+	assert_int(view.close_row()).is_equal(-1)
+
+	await press(runner, "page_previous")
+
+	assert_int(view.reading.left_index).is_equal(4)
+	assert_int(view.close_page()).is_equal(-1)
+	assert_int(view.close_row()).is_equal(1)

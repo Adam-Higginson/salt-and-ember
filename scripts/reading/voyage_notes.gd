@@ -3,6 +3,7 @@ extends RefCounted
 ## first-discovery position and a separate unread flag for its current revision.
 
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const ANSWER: StringName = &"home_page_answer"
 const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
 const FLAG: StringName = &"home_page_flag"
@@ -61,6 +62,7 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 
 
 static func changed(state: DialogueState, flag: StringName) -> void:
+	Recipes.changed(state, flag)
 	match flag:
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
@@ -118,11 +120,12 @@ static func has_unread(state: DialogueState) -> bool:
 	for flag: StringName in UNREAD.values():
 		if state.is_set(flag):
 			return true
-	return false
+	return Recipes.has_unread(state)
 
 
 ## Older voyages have story progress but no page positions.
 static func restore(state: DialogueState, book: QuestBook) -> void:
+	Recipes.restore(state)
 	if state.is_set(&"home_journal"):
 		record(state, PASSAGE, false)
 		if state.is_set(&"has_cleaning_bag"):
@@ -229,12 +232,16 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
 						"Little flecks of gold all along its back.")
+	# Always at the back, however much of the voyage is still to be written.
+	var new_recipe: int = Recipes.append_to(pages, state)
 	if night >= 0:
 		# Once the storm starts, this is where the directions are. It's the last
 		# thing written on the island, so older unread pages wait their turn.
 		pages.opens_at = night
 	elif first_unread >= 0:
 		pages.opens_at = first_unread
+	elif new_recipe >= 0:
+		pages.opens_at = new_recipe
 	elif active >= 0:
 		pages.opens_at = active
 
@@ -297,14 +304,8 @@ static func _house(pages: Book, state: DialogueState) -> void:
 
 static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
 		left: String, right: String, right_art: Texture2D = null) -> void:
-	var half: float = art.get_width() * 0.5
-	for side: int in 2:
-		var page: BookPage = BookPage.make(heading if side == 0 else "",
-				(left if side == 0 else right).split("\n"))
-		page.handwritten = true
-		page.illustration = AtlasTexture.new()
-		page.illustration.atlas = right_art if side == 1 and right_art != null else art
-		page.illustration.region = Rect2(side * half, 0, half, art.get_height())
+	for page: BookPage in BookPage.spread(art, heading, left.split("\n"), right.split("\n"),
+			right_art):
 		page.unread_flag = UNREAD[entry]
 		pages.pages.append(page)
 
@@ -320,7 +321,8 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 			words = "I've got the herring. I still need some wild thyme, the kind Gran used."
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
-			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
+			"Nell says Gran would have been pleased. She used to stand at Nell's elbow"
+			+ " with a spoon, in case the fish had a minute too long."
 			if cooked else "Clem used to stand on a stool to stir the pot.")
 	# The boxes on the left leaf, both ticked by hand.
 	var list: BookPage = pages.pages[pages.pages.size() - 2]

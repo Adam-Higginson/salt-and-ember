@@ -2,10 +2,16 @@
 
 [ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
 [ext_resource type="Resource" path="res://data/items/family_stew.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_stew.png" id="3_spread"]
 
 [resource]
 script = ExtResource("1_recipe")
 id = &"family_stew"
 dish = ExtResource("2_dish")
-title = "Gran's Stew"
-steps = PackedStringArray("Start with fish stock in the pot.", "Fillet a herring on the board with three cuts.", "Add the fillet, then a sprig of thyme.", "Simmer for five seconds and serve on gold.")
+title = "Gran's Fish Stew"
+steps = PackedStringArray("Start with Nell's fish stock.", "Three cuts to fillet the herring.", "Fish in first, then the thyme.", "Off the heat when the ring turns gold.")
+spread = ExtResource("3_spread")
+note = "Nell's fish stock: ask Nell how she makes it."
+learned_by = &"home_supper_served"
+page_flag = &"home_recipe_stew"
+unread_flag = &"home_unread_recipe_stew"

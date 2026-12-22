@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 
+#include "res://shaders/journal_leaf.gdshaderinc"
+
 uniform sampler2D ink : source_color, filter_linear;
 uniform sampler2D reverse_ink : source_color, filter_linear;
 uniform float side = 1.0;
@@ -19,11 +21,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	float u = side > 0.0 ? UV.x : 1.0 - UV.x;
-	float rise = .095 * sin(u * PI) + .034 * smoothstep(.0, .17, u);
-	float arc = turn * PI - sin(turn * PI) * (.53 * u + .12 * UV.y);
-	VERTEX.x = side * 1.58 * u * cos(arc);
-	VERTEX.z = rise + sin(arc) * 1.58 * u;
-	VERTEX.y += .018 * sin(u * 5.0 + side) + .042 * sin(turn * PI) * u;
+	VERTEX = leaf_at(u, UV.y, side, turn);
 }
 
 void fragment() {

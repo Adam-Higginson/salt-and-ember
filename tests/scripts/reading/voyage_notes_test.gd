@@ -276,7 +276,8 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		var cooked: Book = Watch.island_journal(restored, loaded)
 		assert_int(cooked.opens_at).is_equal(2)
 		assert_object(cooked.pages[3].illustration.atlas).is_same(Notes.STEW)
-		assert_int(cooked.pages.size()).is_equal(pages.pages.size())
+		# The story gains nothing: the recipe goes behind it.
+		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
 
 
 func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:
@@ -402,6 +403,7 @@ func test_grans_song_needs_the_last_note_and_stays_read_on_reload() -> void:
 	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.TUNE)
 	assert_bool(saved.is_set(Notes.UNREAD[Notes.SONG])).is_true()
 	saved.clear(Notes.UNREAD[Notes.SONG])
+	saved.clear(&"home_unread_recipe_stew")
 	Notes.changed(saved, &"home_grans_song")
 	Notes.restore(saved, quests)
 	assert_bool(Notes.has_unread(saved)).is_false()

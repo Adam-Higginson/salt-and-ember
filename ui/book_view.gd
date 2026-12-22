@@ -143,6 +143,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			lean_closer()
 		else:
 			lean_back()
+	elif event.is_action_pressed(&"page_previous") or event.is_action_pressed(&"page_next"):
+		get_viewport().set_input_as_handled()
+		flip_section()
 	elif _newly_pushed(event, &"move_right") or _newly_pushed(event, &"ui_right"):
 		get_viewport().set_input_as_handled()
 		_read_across(1)
@@ -283,6 +286,16 @@ func turn_back() -> bool:
 	return is_open() and _turned(_reading.turn_back())
 
 
+## Flips between the journal's story and its recipes, to the top of the left
+## page if leant in. Returns whether it did: not in a book without both.
+func flip_section() -> bool:
+	if not is_open() or not _turned(_reading.flip_section()):
+		return false
+	if is_closer():
+		_physical.look(-1, 1)
+	return true
+
+
 ## The words showing on the open pages, headings first, for tests.
 func shown_text() -> PackedStringArray:
 	var text: PackedStringArray = PackedStringArray()
@@ -353,6 +366,7 @@ func _turned(did_turn: bool) -> bool:
 	if not did_turn:
 		return false
 	_show_pages()
+	_refresh_prompt()
 	# Never the same rustle twice running.
 	var flip: int = _rng.randi() % FLIP_SOUNDS.size()
 	if flip == _last_flip:
@@ -441,6 +455,11 @@ func _refresh_prompt() -> void:
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
 	var close: String = "[%s] Close" % ActionPrompt.button_name(action, _device)
+	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
+		var section: String = "Voyage" if _reading.in_recipes() else (
+				"New recipe" if _reading.has_new_recipe() else "Recipes")
+		close = "[%s] %s      %s" % [
+				ActionPrompt.button_name(&"page_previous", _device), section, close]
 	if _physical == null:
 		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
 		return
