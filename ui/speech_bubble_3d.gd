@@ -19,6 +19,14 @@ const NEAR: float = 3.0
 ## It starts to fade at the first distance, in metres, and is gone by the second.
 const FADE_START: float = 9.0
 const FADE_END: float = 13.0
+## The room kept between a bubble and the edges of the screen, as a share of
+## half its height. There's more at the top, where the objective is.
+const EDGE: float = 0.04
+const TOP_EDGE: float = 0.17
+## A speaker's head can be this far above the top of the screen, as a share of
+## half its height, and still have their bubble brought into view: up close you
+## see the rest of them.
+const OVERHEAD: float = 0.7
 
 ## Bubbles are placed after anything with a lower process priority, such as
 ## the camera rig (0), so they line up with where the camera is this frame.
@@ -151,6 +159,22 @@ static func fade_at(distance: float) -> float:
 	return 1.0 - smoothstep(FADE_START, FADE_END, distance)
 
 
+## How far to slide a bubble so all of it is on screen. It's [param extent]
+## big, and its middle is [param offset] from the speaker's head, which is at
+## [param tip] from the middle of a view [param half] wide and tall each way.
+## Once the speaker leaves the view the bubble goes with them, at the same
+## distance: it never sticks to the edge.
+static func nudge(tip: Vector2, offset: Vector2, extent: Vector2, half: Vector2) -> Vector2:
+	var seen: Vector2 = Vector2(clampf(tip.x, -half.x, half.x),
+			clampf(tip.y, -half.y, half.y * (1.0 + OVERHEAD)))
+	var middle: Vector2 = seen + offset
+	var least: Vector2 = -half + extent / 2.0 + Vector2.ONE * half.y * EDGE
+	var most: Vector2 = half - extent / 2.0 - Vector2(EDGE, TOP_EDGE) * half.y
+	if least.x > most.x or least.y > most.y:
+		return Vector2.ZERO
+	return middle.clamp(least, most) - middle
+
+
 # Sits beside the anchor, where it's drawn this frame, turned to the camera,
 # with the tail's tip at the anchor.
 func _follow() -> void:
@@ -167,8 +191,25 @@ func _follow() -> void:
 	var view: Basis = camera.global_basis
 	var centre: Vector3 = tip + view.x * (wide / 2.0 - SpeechBubble.TAIL_X * unit) \
 			+ view.y * (tall / 2.0)
+	if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		var here: Vector3 = camera.global_transform.affine_inverse() * tip
+		if here.z < 0.0:
+			var shift: Vector2 = nudge(Vector2(here.x, here.y),
+					Vector2(wide / 2.0 - SpeechBubble.TAIL_X * unit, tall / 2.0),
+					Vector2(wide, tall), _half_view(camera, -here.z))
+			centre += view.x * shift.x + view.y * shift.y
 	_panel.global_transform = Transform3D(view.scaled_local(Vector3(wide, tall, 1.0)), centre)
 	_material.albedo_color.a = shown * sight * fade_at(distance)
+
+
+# Half the width and height of what [param camera] sees, [param depth] metres
+# in front of it.
+func _half_view(camera: Camera3D, depth: float) -> Vector2:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var reach: float = depth * tan(deg_to_rad(camera.fov) / 2.0)
+	if camera.keep_aspect == Camera3D.KEEP_WIDTH:
+		return Vector2(reach, reach * screen.y / screen.x)
+	return Vector2(reach * screen.x / screen.y, reach)
 
 
 func _fade_to(alpha: float) -> void:

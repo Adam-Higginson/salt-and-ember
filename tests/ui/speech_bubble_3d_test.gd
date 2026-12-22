@@ -60,3 +60,27 @@ func test_a_bubble_draws_its_picture_only_while_it_shows() -> void:
 	bubble.shown = 0.0
 	bubble._process(0.0)
 	assert_bool(bubble.is_drawing()).is_false()
+
+
+func test_a_bubble_with_room_is_left_where_it_is() -> void:
+	assert_vector(SpeechBubble3D.nudge(Vector2.ZERO, Vector2(0.4, 0.1), Vector2(1.0, 0.2),
+			Vector2(3.0, 2.0))).is_equal(Vector2.ZERO)
+
+
+func test_a_bubble_at_the_edge_slides_in_until_all_of_it_shows() -> void:
+	var offset: Vector2 = Vector2(0.4, 0.1)
+	var extent: Vector2 = Vector2(1.0, 0.2)
+	var half: Vector2 = Vector2(3.0, 2.0)
+	for tip: Vector2 in [Vector2(2.9, 0.0), Vector2(-2.95, 1.9), Vector2(0.0, 2.3)]:
+		var middle: Vector2 = tip + offset + SpeechBubble3D.nudge(tip, offset, extent, half)
+		assert_float(absf(middle.x) + extent.x / 2.0).is_less_equal(half.x)
+		assert_float(absf(middle.y) + extent.y / 2.0).is_less_equal(half.y)
+
+
+func test_a_bubble_leaves_the_screen_with_its_speaker() -> void:
+	var offset: Vector2 = Vector2(0.4, 0.1)
+	var extent: Vector2 = Vector2(1.0, 0.2)
+	var half: Vector2 = Vector2(3.0, 2.0)
+	var tip: Vector2 = Vector2(5.0, 0.0)
+	var middle: Vector2 = tip + offset + SpeechBubble3D.nudge(tip, offset, extent, half)
+	assert_float(middle.x - extent.x / 2.0).is_greater(half.x)
