@@ -31,6 +31,22 @@ func test_buying_spends_the_price_and_counts_the_sale() -> void:
 	assert_int(_dialogue.value(&"shop.general_store.lamp_oil")).is_equal(1)
 
 
+func test_something_worn_goes_on_you_and_not_in_your_hands() -> void:
+	var player: Player3D = (load("res://scenes/prototype/player.tscn") as PackedScene) \
+			.instantiate() as Player3D
+	auto_free(player)
+	add_child(player)
+	_session.player = player
+	var beside: int = get_child_count()
+	_pockets.earn(_shop.row_for(&"lamp").price)
+
+	assert_int(_session.buy(&"lamp")).is_equal(ShopSession.Result.BOUGHT)
+
+	assert_bool(_dialogue.is_set(&"home_lamp")).is_true()
+	assert_bool(player.toolbar.has_item(&"lamp")).is_false()
+	assert_int(get_child_count()).is_equal(beside)
+
+
 func test_buying_with_too_few_coins_changes_nothing() -> void:
 	_pockets.earn(2)
 

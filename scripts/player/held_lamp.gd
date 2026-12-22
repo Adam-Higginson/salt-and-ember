@@ -8,7 +8,8 @@ const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 
 
 func _ready() -> void:
-	_lamp.remove_from_group(Lantern.GROUP)
+	# It joins the group in its own _ready, which runs after this one.
+	_lamp.ready.connect(_lamp.remove_from_group.bind(Lantern.GROUP), CONNECT_ONE_SHOT)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	_lamp.set_lit(Game.dialogue.is_set(LampErrand.LIT))
 	get_tree().call_group(BeltLamp.GROUP, &"set_in_hand", true)

@@ -143,7 +143,8 @@ func _give_back_talk() -> void:
 
 func _lamp_shown(talk: StringName) -> void:
 	# Loading a voyage cuts the talk short, and nobody has lit it then.
-	if talk != TALK or not Game.dialogue.is_set(LampErrand.LIT):
+	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
+			or not Game.dialogue.is_set(LampErrand.LIT):
 		return
 	_give_back_talk()
 	if Game.pockets.open_wood():
@@ -189,6 +190,8 @@ func _open() -> void:
 
 
 func _restore() -> void:
+	# The voyage loaded may be from before the lamp was bought.
+	_give_back_talk()
 	_latch.stop()
 	_creak.stop()
 	_stage()
