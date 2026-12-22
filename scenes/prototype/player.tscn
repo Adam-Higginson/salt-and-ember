@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/combat/duellist.gd" id="22_duel"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="23_iron"]
 [ext_resource type="Script" path="res://scripts/combat/duel_sounds.gd" id="24_sounds"]
+[ext_resource type="Script" path="res://scripts/player/player_voice.gd" id="49_voice"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/swing.tres" id="30_swing"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/slice.tres" id="31_slice"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/tink.tres" id="32_tink"]
@@ -366,6 +367,10 @@ volume_db = -2.0
 [node name="Land" type="AudioStreamPlayer" parent="DuelSounds"]
 stream = ExtResource("48_land")
 volume_db = -8.0
+
+[node name="Voice" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+script = ExtResource("49_voice")
 
 [node name="LanternSpirit" parent="." unique_id=1650650065 node_paths=PackedStringArray("player", "detector") instance=ExtResource("20_spirit")]
 player = NodePath("..")

@@ -45,6 +45,8 @@ Noncommercial playtest audio (elevenlabs.io)
   are for noncommercial playtesting only.
   The Light Goes Out uses edited ElevenLabs Sound Effects v2 for storm,
   harbour and pursuit sounds under the same noncommercial playtest terms.
+  The chain-tender's shouts, jumps and hurts use edited ElevenLabs
+  eleven_text_to_sound_v3 recordings under the same noncommercial terms.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
 Kenney (kenney.nl), CC0
   Impact Sounds, Interface Sounds, RPG Audio

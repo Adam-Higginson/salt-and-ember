@@ -18,6 +18,8 @@ extends CharacterBody3D
 signal dodged(move: DodgeMove)
 ## Drop from the last grounded takeoff, excluding the height of the jump.
 signal landed(drop: float, takeoff: Vector3)
+## Emitted as the player leaves the ground in a jump.
+signal jumped
 signal mantle_started(seconds: float, lip: Vector3)
 
 ## The group the player is in, so others can find them.
@@ -319,6 +321,7 @@ func _update_jump(delta: float) -> void:
 		_can_shorten = true
 		_queued = 0.0
 		_grace = 0.0
+		jumped.emit()
 	if jumping and _can_shorten and not Input.is_action_pressed("jump"):
 		_can_shorten = false
 		if velocity.y > 0.0:
