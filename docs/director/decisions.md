@@ -179,6 +179,52 @@ side-by-side flame cards (read as streaks, then as a steeple); one wide body wit
 close-up and keeping the ship clear of it in the bench shot, which would move the sunset
 composition. The brazier is built from greybox shapes; a modelled one is undecided.
 
+### 21 December 2026 — Scene 10, the shrine — the storyboard, and Clem stays
+
+**Approved:** the ten-beat storyboard, with Claude's changes, as the target. Clem isn't lost
+at the stone: the fog takes hold of her, the player hangs on, and she goes with them to the
+boat. The pull itself is six quick close shots, always towards the right of the picture.
+
+**Because:** losing her there "feels a bit cheap here" (Adam).
+
+**Rejected along the way:** one wide shot of the whole pull (the bodies looked unnatural);
+the search for her afterwards; the white wipe.
+
+**Changed the same day, on Adam's word:** no creature in this scene. The fog itself is the
+enemy, because meeting one here "only for them to get immediately killed" is lame, and
+the lantern's rescue needs the storyboard's weight. Clem no longer takes the player's hand
+when the stone lights.
+
+**Drafted overnight on 22 December, for Adam to judge (#802):** the goodbye on the jetty.
+Clem stays because somebody has to find Nell. The lantern lights her lamp from his own
+flame, so the light Adam's screenplay takes away later is partly his. The promise is made
+on the tune. She walks off with the lamp low, so that raising it still belongs to the
+breaking. The lines are drafts. "Just a little. Doesn't hurt." is reused on purpose: the
+ship's stove pays it off, and the storm crossing had lost its setup.
+
+**Also drafted overnight, for Adam to judge (#805):** Clem runs a few steps ahead on the way
+down, in sight, and hangs back from each fight. The lantern talks on the crossing, in the
+caption panel because bubbles are lost in the fog. At the beacon there are five seconds of joy,
+framed with the chain, home and the boat, before the hum stops. When the chain goes, we see
+Clem close once, lamp raised. After that Clem is only a light, which goes out after the village,
+and everything is silent for two seconds. Nothing says what became of Clem.
+
+**Also drafted overnight, for Adam to judge (#807):** the promise. The game has the stew before
+Vale's speech, so it comes on the way to bed and Clem says "after breakfast". The twins hum the
+three notes together where the screenplay has them link little fingers, because close shots of
+joined hands have looked wrong, and so that the jetty can ask for the same thing again. After
+the storm, two screenplay beats come back: the lantern calls out and says they'll find the
+others before he sees the lights, and at the ship he says "You always wanted one of those."
+**Different from the screenplay, left alone:** the ship arrives dark, because bringing light
+back aboard is the next thing you play.
+
+**Also drafted overnight, for Adam to judge (#811):** Gran's story is back as the reason the twins
+go to the shrine: whoever is asleep there has to be found if the island ever loses its light.
+Humming Nell's song there is still the hero's idea.
+
+**Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
+spark, the fog pushing back, the lit ring). The new lines are drafts.
+
 ### 18 December 2026 — Director Mode — how we will work
 
 **Approved:** Adam directs scene by scene, at his pace. Claude operates Godot and

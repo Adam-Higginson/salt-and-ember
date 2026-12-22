@@ -1,0 +1,155 @@
+extends GameTestSuite
+## Nobody can lose Clem at the stone, and stopping the scene anywhere gives the
+## player back.
+
+const SCENE_FILE: String = "res://scenes/prototype/intro/home_waters.tscn"
+const Pull = preload("res://scripts/night/shrine_pull.gd")
+const Night = preload("res://scripts/night/night.gd")
+const Shrine = preload("res://scripts/night/night_shrine.gd")
+const Follows = preload("res://scripts/night/clem_follows.gd")
+const Route = preload("res://scripts/night/night_route.gd")
+
+var _runner: GdUnitSceneRunner
+var _world: HomeWaters
+var _walk: HomeWalk
+var _night: Night
+
+
+func after_test() -> void:
+	Input.action_release(&"interact")
+	Game.dialogue.reset()
+
+
+func _ashore() -> void:
+	Game.dialogue.reset()
+	_world = (load(SCENE_FILE) as PackedScene).instantiate() as HomeWaters
+	_world.title.enabled = true
+	_world.title.settle_seconds = 0.1
+	_world.title.pullback_seconds = 0.4
+	_world.title.lettering_fade = 0.05
+	_walk = _world.get_node(^"Walk") as HomeWalk
+	_walk.hold_seconds = 0.5
+	_walk.view_talk = &""
+	_walk.hand_over_seconds = 0.3
+	auto_free(_world)
+	_runner = scene_runner(_world)
+	hold_islanders_still(_world)
+	_night = _world.get_node(^"Night") as Night
+	# The night keeps a checkpoint in the player's own folder: not from a test.
+	_night.shrine.rescued.disconnect(_night._rescued)
+	await physics_ticks(_runner, 2)
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await wait_for_signal(_walk.came_ashore, 8.0)
+	await physics_ticks(_runner, 2)
+
+
+# Taps through the lines and the prompt until the scene reaches [param beat].
+func _play_to(beat: Shrine.ShrineBeat) -> bool:
+	for i: int in 1800:
+		if _night.shrine.stage == beat:
+			Input.action_release(&"interact")
+			return true
+		if i % 12 == 0:
+			_runner.simulate_action_press("interact")
+		elif i % 12 == 6:
+			_runner.simulate_action_release("interact")
+		await physics_ticks(_runner, 1)
+	return false
+
+
+func test_letting_go_slows_the_pull_but_never_loses_her() -> void:
+	var seconds: Array[float] = [0.0, 0.0]
+	for holding: int in 2:
+		var pull: Pull = Pull.new()
+		add_child(pull)
+		auto_free(pull)
+		var camera: Camera3D = Camera3D.new()
+		add_child(camera)
+		auto_free(camera)
+		var ends: Array[int] = []
+		pull.held_on.connect(func() -> void: ends.append(1))
+		pull.ready_up(null, null, Transform3D.IDENTITY)
+		pull.begin(camera)
+		pull.set_process(false)
+		while pull.playing and seconds[holding] < 60.0:
+			pull.advance(1.0 / 30.0, holding == 1)
+			seconds[holding] += 1.0 / 30.0
+		assert_int(ends.size()).is_equal(1)
+		pull.stop()
+		assert_object(camera.attributes).is_null()
+	assert_float(seconds[0]).is_greater(seconds[1])
+
+
+func test_stopping_in_the_pull_frees_the_player_and_keeps_clem() -> void:
+	await _ashore()
+	_night.shrine.begin()
+	assert_bool(_walk.player.controls_enabled).is_false()
+	assert_bool(await _play_to(Shrine.ShrineBeat.PULL)).is_true()
+	await physics_ticks(_runner, 20)
+	_night.shrine.reset()
+	await physics_ticks(_runner, 3)
+	assert_bool(_walk.player.controls_enabled).is_true()
+	assert_bool(duellist_of(_walk.player).is_processing()).is_true()
+	assert_object(_world.get_viewport().get_camera_3d()).is_same(_walk.player.camera_rig.camera)
+	assert_bool((_world.get_node(^"Islanders/Twin") as Crewmate).is_present()).is_true()
+
+
+func test_she_keeps_up_on_the_path_down_from_the_stone() -> void:
+	await _ashore()
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	var player: Player3D = _walk.player
+	var path: PackedVector3Array = Route.to_stone(_world)
+	path.reverse()
+	var way: Curve3D = Curve3D.new()
+	for point: Vector3 in path:
+		way.add_point(point)
+	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
+	player.controls_enabled = false
+	_put(player, way, ground, 0.0)
+	await physics_ticks(_runner, 5)
+	_night.companion.appear()
+	var worst: float = 0.0
+	for i: int in 900:
+		_put(player, way, ground, i * 4.0 / 60.0)
+		_night.companion.step(1.0 / 60.0, false)
+		await physics_ticks(_runner, 1)
+		worst = maxf(worst, twin.global_position.distance_to(player.global_position))
+	assert_float(worst).is_less(Follows.LOST)
+	for i: int in 180:
+		_night.companion.step(1.0 / 60.0, false)
+		await physics_ticks(_runner, 1)
+	assert_float(twin.global_position.distance_to(player.global_position)) \
+			.is_less(Follows.FAR + 0.5)
+
+
+func test_she_comes_along_while_the_next_foe_is_only_waiting() -> void:
+	await _ashore()
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	var player: Player3D = _walk.player
+	var path: PackedVector3Array = Route.to_stone(_world)
+	path.reverse()
+	var way: Curve3D = Curve3D.new()
+	for point: Vector3 in path:
+		way.add_point(point)
+	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
+	_put(player, way, ground, 0.0)
+	_night.companion.appear()
+	_night.fights.start_hollow()
+	_night.part = Night.Part.DOOR
+	assert_bool(player.controls_enabled).is_true()
+	for i: int in 420:
+		_put(player, way, ground, i * 4.0 / 60.0)
+		await physics_ticks(_runner, 1)
+	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.LISTEN)
+	assert_float(twin.global_position.distance_to(player.global_position)) \
+			.is_less(Follows.LOST * 0.5)
+	player.global_position = Night.Encounters.DOOR + Vector3(0.0, 0.0, 8.0)
+	assert_bool(_night.fights.is_near()).is_true()
+
+
+func _put(player: Player3D, way: Curve3D, ground: Terrain3D, along: float) -> void:
+	var spot: Vector3 = way.sample_baked(along)
+	spot.y = GroundSnap.height_or_sea(ground, spot.x, spot.z)
+	player.global_position = spot
+	player.velocity = Vector3.ZERO

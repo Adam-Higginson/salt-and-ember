@@ -34,6 +34,9 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	print("Storm crossing seconds at full pull: ", ticks / 60.0)
 	var last_guide: Vector3 = waters.guide_position()
 	assert_bool(waters.at_buoy).is_true()
+	# Even at full pull there's time for everything he has to say.
+	for moment: StringName in HomeWaters.STORM_CUES:
+		assert_array(waters.played).contains([moment])
 	assert_bool(waters.boat.controls_enabled).is_false()
 	assert_bool(await signal_within_ticks(runner, flow.beat_started, 1800)).is_true()
 	var rescue: StormBreak = flow.scene as StormBreak

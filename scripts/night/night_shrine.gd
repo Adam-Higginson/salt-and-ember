@@ -1,20 +1,27 @@
 extends Node
 ## A second visit to the woodland stone. The storm and save flags belong to
 ## the night director. One cancellable timeline owns the actors until rescue.
+## The song works, then something answers it: the fog takes hold of Clem and the
+## player hangs on until the two of them finish the tune and wake the lantern.
 
 signal hummed
 signal rescued
 
-enum ShrineBeat { OFF, INTRO, HUM, SWEEP, SEARCH, RESCUE }
+enum ShrineBeat { OFF, INTRO, HUM, SONG, PULL, RESCUE }
 
 const NightNotice = preload("res://scripts/night/night_notice.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
+const Pull = preload("res://scripts/night/shrine_pull.gd")
+const Boulder = preload("res://scripts/night/shrine_boulder.gd")
 const BODY: PackedScene = preload("res://scenes/prototype/lantern_body.tscn")
-const HOLLOW: PackedScene = preload("res://hollow/foe.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const WIND: AudioStream = preload("res://assets/audio/combat/swing.tres")
-const STEP: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
+const MIST: AudioStream = preload("res://assets/audio/briar/mist.wav")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 const Shadow = preload("res://scripts/weather/mist_shadow.gd")
+const Fog = preload("res://scripts/night/shrine_fog.gd")
+const BLOW: AudioStream = preload("res://assets/audio/briar/blow.wav")
+const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 # Face of the inscription and the axis across it, in world space.
 const FRONT: Vector3 = Vector3(-0.938, 0, -0.347)
 const ACROSS: Vector3 = Vector3(-0.347, 0, 0.938)
@@ -26,6 +33,8 @@ var _twin: Crewmate
 var _hero: CharacterModel
 var _clem: CharacterModel
 var _walk: HomeWalk
+var _duellist: Duellist
+var _air: Ambience
 var _storm: IslandStorm
 var _stone: Node3D
 var _ground: Terrain3D
@@ -34,18 +43,20 @@ var _sleeping: LanternFace
 var _camera: Camera3D
 var _notice: NightNotice = NightNotice.new()
 var _voice: Voice
-var _veil: ColorRect
+var _pull: Pull
+var _boulder: Boulder
 var _marks: ShaderMaterial
 var _key: OmniLight3D
 var _contact: Marker3D
-var _shade: Crab
-var _finger: Shadow
+var _fog: Fog
+var _fingers: Array[Shadow] = []
 var _sequence: Tween
 var _centre: Vector3
 var _previous: Camera3D
 var _before: Transform3D
 var _directed: bool
 var _saved_fog: float
+var _saved_dial: float = 0.0
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -54,7 +65,9 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_walk = world.get_node(^"Walk") as HomeWalk
 	_twin = world.get_node(^"Islanders/Twin") as Crewmate
 	_hero = player.get_node(^"Model/Character") as CharacterModel
+	_duellist = player.get_node(^"Duellist") as Duellist
 	_storm = world.get_node(^"IslandStorm") as IslandStorm
+	_air = _storm.weather.get_node(^"Ambience") as Ambience
 	_stone = world.get_node(^"ShrineWood/ShrineStone") as Node3D
 	_ground = GroundSnap.terrain_in(get_tree())
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
@@ -66,6 +79,20 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_sleeping.remove_from_group(LanternFace.GROUP)
 	_sleeping.set_process(false)
 	_place_lantern.call_deferred()
+
+
+## Stands the great stone in the wood, once the night has begun.
+func raise_stone() -> void:
+	if _boulder != null:
+		return
+	_boulder = Boulder.new()
+	add_child(_boulder)
+	if not _boulder.raise(_stone, _site(1.5, 0.0).y):
+		_boulder.queue_free()
+		_boulder = null
+		return
+	# He sleeps in the grass between where they stand, clear of the big stone.
+	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
 
 
 func sync_sleeping(awake: bool) -> void:
@@ -84,7 +111,12 @@ func begin() -> void:
 	(_twin.get_node(^"Walker") as GroundWalker).stop()
 	_clem = (_twin.get_node(^"Animator") as CrewAnimator).character
 	_saved_fog = _storm.closed_depth_fog
+	_saved_dial = _storm.fog
 	_player.controls_enabled = false
+	# The knife would come out again every frame, in the hand that holds hers.
+	_duellist.set_process(false)
+	_duellist.knife.hide()
+	_player.add_collision_exception_with(_twin)
 	_player.reset_motion()
 	_walk.hud.hide()
 	_centre = _site(2.65, 0.0)
@@ -111,25 +143,22 @@ func begin() -> void:
 	_key.light_volumetric_fog_energy = 0.12
 	_voice = Voice.new()
 	add_child(_voice)
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.layer = 2
-	_camera.add_child(layer)
-	_veil = ColorRect.new()
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vapour: ShaderMaterial = ShaderMaterial.new()
-	vapour.shader = preload("res://scripts/night/shrine_veil.gdshader")
-	_veil.material = vapour
-	_veil.color = Color("a3b9cf")
-	_veil.modulate.a = 0.0
-	layer.add_child(_veil)
-	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fog = Fog.new()
+	add_child(_fog)
+	var along: Vector3 = (_site(2.65, 2.0) - _site(2.65, -2.0)).normalized()
+	var out: Vector3 = (_site(4.6, 0.0) - _site(1.8, 0.0)).normalized()
+	var up: Vector3 = out.cross(along).normalized()
+	_fog.gather(_site(2.9, 0.0), Basis(along, up, along.cross(up)).orthonormalized())
+	_pull = Pull.new()
+	add_child(_pull)
+	_pull.held_on.connect(_held)
 	for child: Node in _stone.get_children(true):
 		if child is MeshInstance3D:
 			_marks = (child as MeshInstance3D).material_overlay as ShaderMaterial
 			if _marks != null:
 				break
-	_frame(_centre + FRONT * 2.95 + Vector3.UP * 1.62,
-			_stone.global_position + Vector3.UP * 0.96, 39)
+	_frame(_centre + FRONT * 2.6 + Vector3.UP * 1.1,
+			_stone.global_position + Vector3.UP * 1.1, 46)
 	_sequence = create_tween()
 	_line(&"start_hum")
 	_sequence.tween_callback(_prompt)
@@ -155,18 +184,25 @@ func _site(forward: float, side: float) -> Vector3:
 func _place_lantern() -> void:
 	if not is_inside_tree():
 		return
-	_sleeping.global_position = _site(1.68, -0.64) + Vector3.UP * 0.24
+	_rest_lantern(_site(1.68, -0.64) + Vector3.UP * 0.24)
+
+
+func _rest_lantern(at: Vector3) -> void:
+	_sleeping.global_position = at
 	_sleeping.look_at(_sleeping.global_position + FRONT)
 	_sleeping.reset_physics_interpolation()
 
 
 func _prompt() -> void:
 	stage = ShrineBeat.HUM
+	_notice.show_text("%s    Hum Nell’s song" % _button(), 3600.0)
+
+
+func _button() -> String:
 	var pad: bool = not Input.get_connected_joypads().is_empty()
 	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if pad \
 			else ActionPrompt.Device.KEYBOARD_MOUSE
-	var button: String = ActionPrompt.button_name(&"interact", device)
-	_notice.show_text("%s    Hum Nell’s song" % button, 3600.0)
+	return ActionPrompt.button_name(&"interact", device)
 
 
 func _input(event: InputEvent) -> void:
@@ -176,7 +212,7 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	_sequence.kill()
 	_notice.clear()
-	stage = ShrineBeat.SWEEP
+	stage = ShrineBeat.SONG
 	_sequence = create_tween()
 	_sound(Hum.recording(), -10.0)
 	_key.light_color = Color("ffbf66")
@@ -188,36 +224,45 @@ func _input(event: InputEvent) -> void:
 		_sequence.tween_method(_glow, float(i), float(i + 1), Hum.LENGTHS[i])
 	_sequence.tween_callback(func() -> void: hummed.emit())
 	_sequence.tween_interval(0.45)
-	_sequence.tween_callback(_turn)
+	_sequence.tween_callback(_delight)
+	_sequence.tween_interval(0.7)
 	_line(&"worked")
-	_sequence.tween_method(_glow, 3.0, 0.0, 0.18)
-	_sequence.tween_callback(_sound.bind(WIND, -4.0, 0.42))
-	_sequence.tween_method(_reach, 0.0, 1.0, 1.08)
-	_sequence.tween_interval(0.25)
-	_sequence.tween_property(_veil, "modulate:a", 1.0, 0.29)
-	_sequence.tween_callback(_lost)
-	_sequence.tween_property(_veil, "modulate:a", 0.13, 0.9)
-	_line(&"clem")
-	_sequence.tween_callback(_search)
-	_sequence.tween_interval(2.1)
-	_sequence.tween_callback(_voice.cue.bind(&"lost", 1.5))
-	_sequence.tween_interval(1.5)
-	_sequence.tween_callback(_sound.bind(STEP, -8.0, 0.67))
-	_sequence.tween_interval(0.6)
-	_sequence.tween_callback(_sound.bind(STEP, -5.0, 0.58))
-	_sequence.tween_interval(2.8)
-	_sequence.tween_callback(_mask)
-	_sequence.tween_method(_loom, 0.0, 1.0, 2.1)
-	_sequence.tween_callback(_sound.bind(CLINK, -5.0))
-	_sequence.tween_interval(0.42)
+	_sequence.tween_interval(0.35)
+	_sequence.tween_callback(_answer)
+	_sequence.tween_method(_glow, 3.0, 0.0, 1.3)
+	_sequence.tween_interval(0.5)
+	_sequence.tween_callback(_fog_comes)
+	_sequence.tween_method(_creep, 0.0, 1.0, 2.3)
+	_sequence.tween_callback(_seize)
+
+
+# She has held on: both hands now, and Clem is hauled closer. Then the end of
+# the tune, whole, before anything else happens. The children do this part.
+func _held() -> void:
+	_notice.clear()
+	stage = ShrineBeat.RESCUE
+	_sequence = create_tween()
+	_sequence.tween_method(_pull.wind, 2.4, 0.25, 1.15).set_trans(Tween.TRANS_SINE)
+	# The tune, whole, while the fog closes over them.
+	_sequence.tween_callback(_together)
+	_sequence.tween_method(_close_in, 0.0, 1.0, Hum.melody_seconds() + 1.2)
+	# Nothing answers. One spark, and it goes out.
 	_sequence.tween_callback(_ember)
-	_sequence.tween_method(_wake, 0.0, 1.0, 2.75)
-	_sequence.tween_callback(_shield)
-	_sequence.tween_method(_flare, 0.0, 1.0, 1.8)
+	_sequence.tween_method(_spark, 0.0, 1.0, 2.5)
+	_sequence.tween_method(_wake, 0.0, 1.0, 1.9)
+	# He rises into the dark, and the fog leans in on him.
+	_sequence.tween_callback(_rise)
+	_sequence.tween_method(_climb, 0.0, 1.0, 3.0)
+	_sequence.tween_callback(_faces)
+	_sequence.tween_method(_warm, 0.0, 1.0, 2.3)
+	# It pushes back once before the light has its way.
+	_sequence.tween_callback(_stand_fast)
+	_sequence.tween_method(_push, 0.0, 1.0, 5.2)
+	_sequence.tween_interval(1.1)
 	_sequence.tween_callback(_close)
 	_line(&"alright")
-	_sequence.tween_callback(_spirit.face().direct.bind("determined"))
-	_sequence.tween_interval(0.7)
+	_sequence.tween_callback(_notice_beacon)
+	_sequence.tween_interval(0.9)
 	_line(&"better")
 	_sequence.tween_callback(_finish)
 
@@ -252,49 +297,126 @@ func _sound(stream: AudioStream, db: float, pitch: float = 1.0, offset: float = 
 
 func _glow(level: float) -> void:
 	_key.light_energy = 0.48 + level * 0.68
-	if _marks != null:
+	if _boulder != null:
+		_boulder.sing(level / Hum.LENGTHS.size())
+	elif _marks != null:
 		_marks.set_shader_parameter(&"song", level)
 
 
-func _turn() -> void:
-	# It passes behind Clem during the apparent reprieve. The shot can
-	# wait for dialogue indefinitely, but the movement happens just once.
-	_finger = Shadow.new()
-	add_child(_finger)
-	_finger.rotation.y = -1.92
-	_finger.scale = Vector3.ONE * .265
-	_finger.appear(Shadow.Shape.CURL, _centre + ACROSS * 2.11 - FRONT * .78
-			- Vector3.UP * 1.13, -ACROSS * .37 - Vector3.UP * .33, 2.2)
-	_player.face_towards(_twin.global_position)
-	_twin.face_towards(_player.global_position)
+# It worked. They grin at each other.
+func _delight() -> void:
+	_player.global_position = _site(2.65, -0.5)
+	_twin.global_position = _site(2.65, 0.5)
+	for child: Node3D in [_player, _twin]:
+		child.reset_physics_interpolation()
+	_player.face_towards(_twin.global_position + FRONT * 0.5)
+	_twin.face_towards(_player.global_position + FRONT * 0.5)
+	_frame(_centre + FRONT * 2.5 + Vector3.UP * 1.25, _centre + Vector3.UP * 0.98, 38)
+	_feel(_hero, &"smile", 1.0)
+	_feel(_clem, &"smile", 1.0)
+
+
+# The carving dies away note by note. Clem's smile goes before her head turns.
+func _answer() -> void:
+	_sound(Hum.recording(), -7.0, 0.42)
 	_key.light_color = Color("cee5ff")
-	_frame(_centre + FRONT * 2.1 + Vector3.UP * 1.3,
-			_centre + Vector3.UP, 37)
-	for actor: CharacterModel in [_hero, _clem]:
-		if actor != null:
-			actor.reach_for = _contact
+	_feel(_clem, &"worried", 1.0, 0.5)
+	var face: Vector3 = _twin.global_position + Vector3.UP * 1.12
+	_frame(face + FRONT * 1.05 - ACROSS * 0.62 + Vector3.UP * 0.06, face - ACROSS * 0.06, 34)
+	var turn: Tween = _sequence_child()
+	turn.tween_interval(0.85)
+	turn.tween_callback(_look_right)
 
 
-func _reach(amount: float) -> void:
-	for actor: CharacterModel in [_hero, _clem]:
-		if actor != null:
-			actor.reach = smoothstep(0.0, 0.8, amount)
-	if amount > 0.47:
-		_frame(_contact.global_position + FRONT * 1.32 + Vector3.UP * 0.23,
-				_contact.global_position, 25)
-	var pull: Vector3 = _twin.global_position
-	_storm.draw_point = Vector4(pull.x, pull.y, pull.z, 9.0 * amount)
-	_veil.modulate.a = 0.48 * amount
+func _look_right() -> void:
+	_twin.face_towards(_twin.global_position + ACROSS + FRONT * 0.75)
+	_feel(_clem, &"surprised", 0.8, 0.2)
 
 
-func _lost() -> void:
-	_storm.draw_point = Vector4.ZERO
-	_twin.set_present(false)
-	_glow(0.0)
-	_storm.closed_depth_fog = 0.28
-	_storm.ease_dial(&"fog", 1.0)
-	_frame(_centre + FRONT * 3.4 + Vector3.UP * 1.45,
-			_centre + Vector3.UP * 0.83, 42)
+# A side movement that dies with the timeline it belongs to.
+func _sequence_child() -> Tween:
+	return _camera.create_tween()
+
+
+# Low in the grass, from Clem's side: only fog, but it knows where it's going.
+func _fog_comes() -> void:
+	_sound(MIST, -6.0, 0.8)
+	_sound(WIND, -8.0, 0.42)
+	_feel(_hero, &"worried", 1.0)
+	_player.face_towards(_site(2.65, 3.0))
+	_reach_out(_site(1.7, 2.7), -ACROSS * 0.7, 0.24, 2.8)
+	_key.light_energy = 0.7
+	_fog.global_position = _site(2.65, 0.0) - ACROSS * 3.4
+	_fog.watch(_key.global_position)
+	_frame(_site(5.1, -0.1) + Vector3.UP * 0.42, _site(2.65, 0.5) + Vector3.UP * 0.74, 50)
+
+
+# A dark arm of it, seen through the pale.
+func _reach_out(at: Vector3, travel: Vector3, size: float, seconds: float) -> void:
+	var arm: Shadow = Shadow.new()
+	add_child(arm)
+	arm.rotation.y = -1.92
+	arm.scale = Vector3.ONE * size
+	arm.appear(Shadow.Shape.CURL, at - Vector3.UP * 0.3, travel, seconds)
+	_fingers.append(arm)
+
+
+func _creep(amount: float) -> void:
+	_storm.closed_depth_fog = lerpf(_saved_fog, _saved_fog + 0.05, amount)
+	_fog.thick = 0.9 * smoothstep(0.0, 0.35, amount)
+	_fog.radius = lerpf(8.6, 4.9, smoothstep(0.0, 1.0, amount))
+
+
+func _seize() -> void:
+	stage = ShrineBeat.PULL
+	_lower_arms()
+	# Out from behind their hands for the close shots.
+	_rest_lantern(_site(2.0, -0.6) + Vector3.UP * 0.2)
+	_key.light_energy = 0.0
+	_fog.thick = 0.0
+	_storm.closed_depth_fog = _saved_fog
+	# The night's own haze would grey out faces this close.
+	_storm.ease_dial(&"fog", minf(_saved_dial, 0.5), 0.8)
+	_pull.ready_up(_hero, _clem, Transform3D(
+			Basis(ACROSS.normalized(), Vector3.UP, ACROSS.normalized().cross(Vector3.UP)),
+			_stone.global_position))
+	_pull.begin(_camera)
+	_notice.show_text("Hold %s    Don’t let go" % _button(), 3600.0, true)
+
+
+# On their knees, hand in hand, with the fog coming down over them.
+func _together() -> void:
+	_air.submerged = true
+	_sound(Takes.clip(Takes.INHALE, WIND), -13.0, 0.85)
+	_pull.kneel(&"together")
+	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
+	_pull.loose_camera()
+	_fog.global_position = _site(3.05, 0.0)
+	_key.light_color = Color("b3d8ff")
+	_key.global_position = _site(4.4, 0.3) + Vector3.UP * 1.7
+	_fog.watch(_key.global_position)
+	_feel(_hero, &"worried", 0.45, 0.3)
+	_feel(_clem, &"worried", 0.7, 0.3)
+	_sound(Hum.recording(), -8.0)
+	_sound(Hum.recording(), -11.0, 0.995)
+	_sound(MIST, -10.0, 0.55)
+	_reach_out(_site(1.5, 1.7), -ACROSS * 0.5, 0.25, 3.5)
+	_reach_out(_site(1.6, -2.3), ACROSS * 0.5, 0.22, 3.4)
+
+
+func _close_in(amount: float) -> void:
+	_pull.settle(amount * 3.9)
+	_fog.thick = smoothstep(0.0, 0.3, amount)
+	_fog.radius = lerpf(4.2, 1.75, smoothstep(0.0, 1.0, amount))
+	_key.light_energy = lerpf(1.1, 0.2, smoothstep(0.35, 1.0, amount))
+	_frame(_site(lerpf(5.0, 4.8, amount), 0.0) + Vector3.UP * 0.95,
+			_site(3.05, 0.0) + Vector3.UP * lerpf(0.6, 0.55, amount), 42)
+
+
+func _feel(actor: CharacterModel, mood: StringName, much: float, seconds: float = 0.2) -> void:
+	var face: FacePerformer = FacePerformer.of(actor)
+	if face != null:
+		face.set_mood(mood, much, seconds)
 
 
 func _lower_arms() -> void:
@@ -304,130 +426,177 @@ func _lower_arms() -> void:
 			actor.reach_for = null
 
 
-func _search() -> void:
-	stage = ShrineBeat.SEARCH
-	_lower_arms()
-	_previous.make_current()
-	_player.camera_rig.look_along(ACROSS)
-	_player.controls_enabled = true
-
-
-func _physics_process(_delta: float) -> void:
-	if stage == ShrineBeat.SEARCH:
-		var drift: Vector3 = _player.global_position - _centre
-		drift.y = 0
-		if drift.length() > 3.8:
-			_player.global_position -= drift - drift.limit_length(3.8)
-
-
-func _mask() -> void:
-	stage = ShrineBeat.RESCUE
-	_player.controls_enabled = false
-	_player.reset_motion()
-	_camera.make_current()
-	_shade = HOLLOW.instantiate() as Crab
-	_shade.collision_layer = 0
-	_shade.collision_mask = 0
-	add_child(_shade)
-	_shade.remove_from_group(LockOn.GROUP)
-	_shade.set_physics_process(false)
-	_shade.global_position = _site(2.65, 1.82)
-	_shade.look_at(_shade.global_position - ACROSS)
-	_shade.reset_physics_interpolation()
-	# The camera takes the child's place for a single close-up.
-	_player.hide()
-	_key.light_energy = 0.98
-	_key.global_position = _shade.global_position + FRONT * 1.3 - ACROSS + Vector3.UP * 2
-
-
-func _loom(amount: float) -> void:
-	var mask: Vector3 = _shade.global_position + Vector3.UP * 1.64 - ACROSS * 0.56
-	var distance: float = lerpf(3.45, 0.61, smoothstep(0, 1, amount))
-	_frame(mask - ACROSS * distance - Vector3.UP * 0.09, mask, 44)
-	_veil.modulate.a = lerpf(0.71, 0.0, smoothstep(0.12, 0.88, amount))
-
-
 func _ember() -> void:
+	_air.submerged = false
+	_air.hushed = true
 	_storm.closed_depth_fog = _saved_fog
-	_storm.ease_dial(&"fog", 1.0)
-	_veil.hide()
+	_fog.thick = 0.0
 	var spot: Vector3 = _sleeping.global_position
-	_frame(spot + FRONT * 0.86 + Vector3.UP * 0.69, spot + Vector3.UP * 0.04, 38)
+	_frame(spot + FRONT * 0.8 + Vector3.UP * 0.5, spot + Vector3.UP * 0.05, 36)
 	_key.global_position = spot + FRONT * 0.52 + Vector3.UP * 0.34
 	_key.light_color = Color("ffb553")
+	_key.light_energy = 0.05
 	_sleeping.set_process(true)
-	_sound(CLINK, -6.0, 1.35)
+
+
+# It catches for a moment and dies. Then a long breath of nothing.
+func _spark(amount: float) -> void:
+	var flame: float = 0.34 * sin(PI * clampf((amount - 0.22) / 0.24, 0.0, 1.0))
+	if flame > 0.0 and _sleeping.strength <= 0.0:
+		_sound(CLINK, -9.0, 1.5)
+	_burn(flame)
 
 
 func _wake(amount: float) -> void:
-	var spark: float = maxf(0.0, sin(minf(1.0, amount / 0.31) * PI)) * 0.43
-	var flame: float = spark + smoothstep(0.4, 0.76, amount)
-	_repel(_sleeping.global_position, flame * 1.6)
-	_sleeping.swell = flame
-	_sleeping.strength = flame
-	_key.light_energy = 0.11 + flame * 0.9
-	if amount > 0.86:
+	if amount > 0.0 and _sleeping.strength <= 0.01:
+		_sound(CLINK, -5.0, 1.2)
+	_burn(smoothstep(0.0, 0.55, amount))
+	if amount > 0.8:
 		_sleeping.expression = LanternFace.Look.SURPRISED
-	elif amount > 0.52:
+	elif amount > 0.35:
 		_sleeping.expression = LanternFace.Look.TIRED
 
 
-func _shield() -> void:
-	_player.global_position = _site(2.65, -0.81)
-	_player.reset_physics_interpolation()
-	_player.face_towards(_shade.global_position)
-	_player.show()
+func _burn(flame: float) -> void:
+	_repel(_sleeping.global_position, flame * 1.4)
+	_sleeping.swell = flame
+	_sleeping.strength = flame
+	_key.light_energy = 0.05 + flame * 0.95
+
+
+# Small and high up: two children, one light, and fog on every side.
+func _rise() -> void:
+	_pull.kneel(&"huddle")
+	_fog.global_position = _site(3.05, 0.0)
+	_fog.thick = 1.0
+	_feel(_hero, &"worried", 0.9)
+	_feel(_clem, &"worried", 1.0)
 	_contact.global_position = _sleeping.global_position
 	_sleeping.hide()
 	_spirit.hold_at(_contact, true)
 	_spirit.show()
-	_spirit.face_actor(_shade)
+	_spirit.face_actor(_camera)
 	_spirit.face().direct("determined")
-	_key.omni_range = 5.4
-	_storm.ease_dial(&"fog", 0.6, 1.75)
-	_sound(Hum.recording(), -9.0)
-	_frame(_centre + FRONT * 2.12 + Vector3.UP * 1.58,
-			_centre + ACROSS * 0.35 + Vector3.UP, 58)
+	_key.omni_range = 6.0
+	_sound(MIST, -5.0, 0.6)
+	_sound(Hum.recording(), -14.0, 0.5)
+	_reach_out(_site(1.7, 1.8), -ACROSS * 0.7, 0.3, 3.2)
+	_reach_out(_site(1.6, -1.9), ACROSS * 0.7, 0.28, 3.0)
 
 
-func _flare(amount: float) -> void:
-	var rise: float = smoothstep(0.0, 0.31, amount)
-	var away: float = smoothstep(0.29, 0.98, amount)
-	var flash: float = sin(PI * smoothstep(0.24, 0.81, amount))
-	_contact.global_position = _sleeping.global_position.lerp(_centre + Vector3.UP * 1.24, rise)
-	_key.global_position = _contact.global_position + FRONT * 0.4
-	_repel(_contact.global_position, 1.6 + away * 3.8 + flash * 2.8)
-	_key.light_energy = 0.8 + 10.2 * flash
-	_spirit.face().swell = 1.0 + flash
-	_shade.global_position = _site(2.65, 1.82 + away * 4.1) - Vector3.UP * away * away * 2.3
-	_shade.rotation.z = -0.46 * away
+func _climb(amount: float) -> void:
+	_pull.settle(amount * 1.4)
+	var up: float = smoothstep(0.1, 1.0, amount)
+	_lamp(_sleeping.global_position.lerp(_perch(), up), 0.45 + 0.35 * up, 1.0)
+	# It gives a little, then comes in harder than before.
+	_fog.radius = 1.75 + 0.35 * sin(PI * smoothstep(0.0, 0.6, amount)) \
+			- 0.35 * smoothstep(0.6, 1.0, amount)
+	_frame(_site(4.95, -0.9) + Vector3.UP * lerpf(1.6, 1.8, amount),
+			_site(2.95, 0.2) + Vector3.UP * 0.62, 56)
+
+
+# Where he hangs over them: ahead of the two, on the side it came from.
+func _perch() -> Vector3:
+	return _site(3.2, 0.72) + Vector3.UP * 1.32
+
+
+func _lamp(at: Vector3, power: float, swell: float) -> void:
+	_contact.global_position = at
+	# A little to our side of him, so it falls on their faces.
+	_key.global_position = at + FRONT * 0.7 - ACROSS * 0.25
+	_key.light_energy = power * 1.7
+	_spirit.face().swell = swell
+	_fog.watch(at)
+	_fog.glow = power
+	_repel(at, 1.2 + power)
+
+
+# The light finds their faces before it finds the fog.
+func _faces() -> void:
+	_frame(_site(4.55, 0.42) + Vector3.UP * 0.74, _site(3.05, 0.0) + Vector3.UP * 0.7, 30)
+	_sound(Hum.recording(), -12.0, 0.75)
+
+
+func _warm(amount: float) -> void:
+	_pull.settle(lerpf(1.5, 4.2, amount))
+	_lamp(_perch(), lerpf(0.5, 1.7, smoothstep(0.25, 1.0, amount)), 1.0 + 0.4 * amount)
+	_fog.radius = 1.6
+	if amount > 0.45:
+		_feel(_hero, &"surprised", 0.55, 0.5)
+		_feel(_clem, &"surprised", 0.55, 0.5)
+
+
+func _stand_fast() -> void:
+	_sound(BLOW, -9.0, 0.5)
+	_sound(Hum.recording(), -13.0, 0.5)
+	_sound(Hum.recording(), -13.0, 0.75)
+	var toll: Tween = _sequence_child()
+	toll.tween_interval(2.3)
+	toll.tween_callback(_ring_out)
+
+
+func _ring_out() -> void:
+	_air.hushed = false
+	_sound(Takes.clip(Takes.RUSH, WIND), -13.0, 0.68)
+	_sound(BELL, -11.0, 0.5)
+	_sound(Hum.recording(), -10.0)
+	_sound(Hum.recording(), -13.0, 1.5)
+	_sound(BLOW, -9.0, 0.7)
+
+
+func _push(amount: float) -> void:
+	_pull.settle(lerpf(4.2, 5.9, amount))
+	var first: float = smoothstep(0.0, 0.2, amount)
+	var fight: float = smoothstep(0.2, 0.42, amount)
+	var won: float = smoothstep(0.44, 0.92, amount)
+	_fog.radius = 1.6 + 0.8 * first - 0.75 * fight + 1.05 * won
+	var flash: float = sin(PI * smoothstep(0.42, 0.95, amount))
+	_lamp(_perch(), 1.7 + 0.5 * first - 1.3 * fight + 1.3 * won + 3.4 * flash,
+			1.4 - 0.6 * fight + 0.4 * won + 0.8 * flash)
+	_frame(_site(4.95, -0.9) + Vector3.UP * 1.8,
+			_site(2.95, 0.25) + Vector3.UP * lerpf(0.62, 0.42, won), lerpf(54.0, 64.0, won))
 
 
 func _repel(origin: Vector3, radius: float) -> void:
 	_storm.sanctuary = Vector4(origin.x, origin.y, origin.z, radius)
 
 
+# It hasn't gone. It waits at the edge of his light while they meet.
 func _close() -> void:
-	_shade.queue_free()
-	_shade = null
-	_contact.global_position = _centre + ACROSS * 0.27 + Vector3.UP * 1.32
-	_spirit.face_actor(_player)
+	_lamp(_site(3.0, 0.78) + Vector3.UP * 0.92, 1.15, 1.0)
+	_fog.radius = 2.7
+	_feel(_hero, &"smile", 0.5, 0.5)
+	_feel(_clem, &"smile", 0.7, 0.5)
+	_spirit.face_actor(_camera)
+	_spirit.face().direct("tired")
+	_frame(_site(5.0, 0.25) + Vector3.UP * 0.86, _site(3.0, 0.22) + Vector3.UP * 0.66, 38)
+
+
+# He is the first to see that the big light has gone.
+func _notice_beacon() -> void:
+	# The end of a conversation lets everyone in it go, him too.
+	_spirit.hold_at(_contact, true)
+	_spirit.face_actor(_camera)
 	_spirit.face().direct("worried")
-	_hero.watch = _spirit
-	_frame(_centre + FRONT * 1.26 - ACROSS * 1.32 + Vector3.UP * 1.34,
-			_centre + Vector3.UP * 1.12, 41)
+	_feel(_hero, &"worried", 0.6, 0.4)
+	_feel(_clem, &"worried", 0.6, 0.4)
 
 
 func _finish() -> void:
 	_release()
+	_storm.ease_dial(&"fog", 0.6, 1.75)
 	_spirit.snap_to_player()
 	_player.camera_rig.look_along(FRONT)
 	rescued.emit()
 
 
 func _release() -> void:
-	if is_instance_valid(_finger):
-		_finger.queue_free()
+	_air.submerged = false
+	_air.hushed = false
+	for arm: Shadow in _fingers:
+		if is_instance_valid(arm):
+			arm.queue_free()
+	_fingers.clear()
 	_storm.draw_point = Vector4.ZERO
 	_storm.sanctuary = Vector4.ZERO
 	_notice.clear()
@@ -435,12 +604,21 @@ func _release() -> void:
 	_sequence.kill()
 	_glow(0.0)
 	_lower_arms()
-	_hero.watch = null
+	_pull.stop()
+	for actor: CharacterModel in [_hero, _clem]:
+		if actor != null:
+			actor.watch = null
+			var face: FacePerformer = FacePerformer.of(actor)
+			if face != null:
+				face.release()
 	_storm.closed_depth_fog = _saved_fog
+	_storm.ease_dial(&"fog", _saved_dial, 1.5)
 	_twin.directed = _directed
 	_previous.make_current()
 	_player.show()
 	_player.controls_enabled = true
+	_duellist.set_process(true)
+	_player.remove_collision_exception_with(_twin)
 	_walk.hud.show()
 	_spirit.let_go()
 	_spirit.face_actor(null)
@@ -451,6 +629,6 @@ func _release() -> void:
 	_sleeping.swell = 0
 	_sleeping.strength = 0
 	_sleeping.snap()
-	for node: Node in [_camera, _key, _contact, _voice, _shade]:
+	for node: Node in [_camera, _key, _contact, _voice, _fog, _pull]:
 		if is_instance_valid(node):
 			node.queue_free()

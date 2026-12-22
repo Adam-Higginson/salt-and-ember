@@ -1,7 +1,7 @@
 class_name ActionPrompt
 extends VBoxContainer
 ## The corner prompt saying what Interact and Use tool would do right now,
-## like OoT's A-button text: "[E] Put down Tomato" above "[F] Chop". Each line
+## with a separate keycap for each action. Each line
 ## hides when its button would do nothing.
 ##
 ## On keyboard and mouse it names the mouse buttons, as in Stardew Valley
@@ -19,6 +19,10 @@ enum Device { KEYBOARD_MOUSE, PAD }
 ## How far a stick must move to count as using the controller, so a resting
 ## stick's drift doesn't switch the names.
 const STICK_THRESHOLD: float = 0.5
+
+const MAX_WORDS_WIDTH: float = 136.0
+const KEY_HEIGHT: float = 13.0
+const KEY_GAP: float = 4.0
 
 ## Whose button names are shown: the last device used.
 var device: Device:
@@ -39,11 +43,35 @@ var _player: Player3D = null
 
 func _ready() -> void:
 	_journal_line.theme_type_variation = &"HudLabel"
-	_journal_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(_journal_line)
 	_journal_line.hide()
+	add_to_group(&"hud_actions")
+	add_to_group(&"interface_preferences")
+	# Grow left with the longest phrase. Every row then shares one key column.
+	offset_left = offset_right
+	add_theme_constant_override(&"separation", 2)
+	for row: Label in [_interact_line, _tool_line, _journal_line]:
+		HearthUI.caption(row)
+		row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.size_flags_horizontal = Control.SIZE_FILL
+		var key: Label = Label.new()
+		key.name = "Keycap"
+		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		key.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		key.add_theme_font_override(&"font", HearthUI.BODY)
+		key.add_theme_font_size_override(&"font_size", 8)
+		row.add_child(key)
 	add_child(_fill_bar)
-	_fill_bar.custom_minimum_size = Vector2(80, 6)
+	_fill_bar.custom_minimum_size = Vector2(80, 5)
+	_fill_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fill_bar.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_fill_bar.add_theme_stylebox_override(&"background",
+			HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 2))
+	_fill_bar.add_theme_stylebox_override(&"fill",
+			HearthUI.panel(Color("66bdc5"), Color("a3e1df"), 2))
 	_fill_bar.max_value = 1.0
 	_fill_bar.show_percentage = false
 	_fill_bar.hide()
@@ -59,14 +87,26 @@ func _process(_delta: float) -> void:
 # _input rather than _unhandled_input: it sees every press first, even ones
 # the game then handles, and never marks them handled.
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton \
-			or event is InputEventMouseMotion:
-		_device = Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton:
+	# Releasing a held key after picking up the pad is still pad play.
+	if event is InputEventKey or event is InputEventMouseButton:
+		if event.is_pressed() and not event.is_echo():
+			_device = Device.KEYBOARD_MOUSE
+	elif event is InputEventMouseMotion:
+		if not (event as InputEventMouseMotion).relative.is_zero_approx():
+			_device = Device.KEYBOARD_MOUSE
+	elif event is InputEventJoypadButton and event.is_pressed():
 		_device = Device.PAD
 	elif event is InputEventJoypadMotion \
 			and absf((event as InputEventJoypadMotion).axis_value) > STICK_THRESHOLD:
 		_device = Device.PAD
+
+
+func refresh_interface() -> void:
+	for row: Label in [_interact_line, _tool_line, _journal_line]:
+		var key: Label = row.get_node("Keycap") as Label
+		if key.has_meta(&"device"):
+			key.remove_meta(&"device")
+	refresh()
 
 
 ## Starts prompting for [param player].
@@ -84,13 +124,12 @@ func refresh() -> void:
 	_journal_line.visible = is_instance_valid(_player) and _player.controls_enabled \
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG)
 	if _journal_line.visible:
-		_journal_line.text = line_text(&"journal", "Journal")
+		_present(_journal_line, &"journal", "Journal")
 	_fill_bar.visible = is_instance_valid(_player) and _player.fill_progress >= 0.0
 	if _fill_bar.visible:
 		_fill_bar.value = _player.fill_progress
-		_show_lines("", "")
-		_tool_line.text = "Filling pot…"
-		_tool_line.show()
+		_interact_line.hide()
+		_present(_tool_line, &"", "Filling pot…")
 		return
 	var interact: String = _detector.interact_prompt()
 	# Only with nothing in front at all: a prop there takes the press.
@@ -100,11 +139,6 @@ func refresh() -> void:
 		_show_lines("", "")
 	else:
 		_show_lines(interact, _detector.tool_prompt())
-
-
-## The text of a prompt line: [param action]'s button, then [param text].
-func line_text(action: StringName, text: String) -> String:
-	return "[%s] %s" % [button_name(action, _device), text]
 
 
 ## The name of the button of device [param on] bound to [param action]: on
@@ -171,7 +205,44 @@ static func pad_button_name(index: JoyButton) -> String:
 
 
 func _show_lines(interact_text: String, tool_text: String) -> void:
-	_interact_line.visible = not interact_text.is_empty()
-	_interact_line.text = line_text(&"interact", interact_text) if _interact_line.visible else ""
-	_tool_line.visible = not tool_text.is_empty()
-	_tool_line.text = line_text(&"use_tool", tool_text) if _tool_line.visible else ""
+	_present(_interact_line, &"interact", interact_text)
+	_present(_tool_line, &"use_tool", tool_text)
+
+
+# Keep the sentence as real, wrappable text. A remapped button can be as long
+# as "D-pad Right", so the inset follows its measured width.
+func _present(row: Label, action: StringName, words: String) -> void:
+	row.visible = not words.is_empty()
+	if not row.visible:
+		return
+	var key: Label = row.get_node("Keycap") as Label
+	var binding: String = button_name(action, _device) if action != &"" else ""
+	var round_key: bool = _device == Device.PAD and binding.length() == 1
+	if row.text == words and key.text == binding and key.has_meta(&"device") \
+			and key.get_meta(&"device") == _device:
+		return
+	key.set_meta(&"device", _device)
+	row.text = words
+	key.text = binding
+	key.visible = not binding.is_empty()
+	var inset: float = 0.0
+	if key.visible:
+		var cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS,
+				7 if round_key else 3, 1)
+		key.add_theme_stylebox_override(&"normal", cap)
+		var colour: Color = HearthUI.IVORY
+		if round_key:
+			match binding:
+				"X": colour = Color("93d1ff")
+				"B": colour = Color("ff947c")
+				"A": colour = Color("a6dfa5")
+				"Y": colour = Color("ffdc79")
+		key.add_theme_color_override(&"font_color", colour)
+		var width: float = HearthUI.BODY.get_string_size(binding, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if round_key else 7)), KEY_HEIGHT)
+		var column: float = 15.0 if _device == Device.PAD else 26.0
+		inset = maxf(column, key.size.x) + KEY_GAP
+		key.position.x = inset - KEY_GAP - key.size.x
+	row.add_theme_stylebox_override(&"normal", HearthUI.backing(inset))
+	var letters: float = HearthUI.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	row.custom_minimum_size = Vector2(inset + minf(MAX_WORDS_WIDTH, ceilf(letters) + 1), KEY_HEIGHT)

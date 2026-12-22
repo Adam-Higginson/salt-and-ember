@@ -35,7 +35,21 @@ func test_storm_relights_before_the_break_and_hands_back_the_oars() -> void:
 	assert_bool(rescue.chain.visible).is_false()
 	await physics_ticks(runner, 5)
 	assert_bool(rescue.boat.controls_enabled).is_true()
-	assert_bool(await signal_within_ticks(runner, rescue.finished, 60 * 35)).is_true()
+	# The look at Clem never takes the oars, and gives the camera back.
+	var cut: bool = false
+	for i: int in 600:
+		if rescue.get_viewport().get_camera_3d() != rescue.camera:
+			cut = true
+			assert_bool(rescue.boat.controls_enabled).is_true()
+		elif cut:
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(cut).is_true()
+	assert_object(rescue.get_viewport().get_camera_3d()).is_same(rescue.camera)
+	assert_bool(rescue.twin.visible).is_true()
+	assert_bool(await signal_within_ticks(runner, rescue.finished, 60 * 50)).is_true()
+	# The fog has taken the lamp by the end.
+	assert_bool(rescue.twin.visible).is_false()
 	assert_float(rescue.boat.own_share()).is_zero()
 
 

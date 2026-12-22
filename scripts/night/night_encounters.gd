@@ -12,6 +12,8 @@ const FOE: PackedScene = preload("res://hollow/foe.tscn")
 const BRIAR: Vector3 = Vector3(-31.65, 23, 91)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
+## How near a waiting Hollow is before Clem should hang back.
+const UNEASY: float = 11.0
 const KNOCKS: Array[float] = [0.25, 0.68, 1.11]
 
 var phase: Phase = Phase.OFF
@@ -82,6 +84,14 @@ func reset() -> void:
 	briar = null
 	hollow = null
 	phase = Phase.OFF
+
+
+## Whether there's a fight on, or one close enough to walk into. One that is
+## only waiting further down the hill doesn't count.
+func is_near() -> bool:
+	if phase == Phase.LISTEN:
+		return _player.global_position.distance_to(_spawn) < UNEASY
+	return phase != Phase.OFF
 
 
 func _begin_briar() -> void:

@@ -1,0 +1,75 @@
+extends GameTestSuite
+## Continue brings back the storm night (#811): the newest save wins, a save
+## from before the shrine or another version is no save, and the title screen
+## leads back to the shore.
+
+const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
+const Night = preload("res://scripts/night/night.gd")
+
+var _pockets: Dictionary
+
+
+func before_test() -> void:
+	_pockets = Game.pockets.to_dict()
+	Game.dialogue.reset()
+	_forget()
+
+
+func after_test() -> void:
+	Checkpoint.continuing = false
+	Game.dialogue.reset()
+	Game.pockets.restore(_pockets)
+	_forget()
+
+
+func test_there_is_nothing_to_continue_without_a_night() -> void:
+	assert_bool(Checkpoint.is_latest()).is_false()
+
+
+func test_a_night_kept_before_the_lantern_wakes_is_no_save() -> void:
+	Checkpoint.keep()
+	assert_bool(Checkpoint.is_latest()).is_false()
+
+
+func test_the_night_is_the_latest_until_you_sleep_aboard() -> void:
+	Game.dialogue.set_flag(&"home_night_rescue")
+	Checkpoint.keep()
+	assert_bool(Checkpoint.is_latest()).is_true()
+	assert_bool(SaveGame.write(SaveGame.capture(null, 0.5))).is_true()
+	assert_bool(Checkpoint.is_latest()).is_false()
+
+
+func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
+	for flag: StringName in [&"home_first_watch", &"home_night_rescue", &"home_night_beacon",
+			&"home_night_door", &"home_night_quay"]:
+		Game.dialogue.set_flag(flag)
+	Checkpoint.keep()
+	Game.dialogue.reset()
+	var flow: OpeningFlow = OpeningFlow.new()
+	auto_free(flow)
+	flow.auto_begin = false
+	add_child(flow)
+	flow.beats = OpeningFlow.default_beats()
+	flow.begin()
+	await wait_for_signal(flow.beat_started)
+	var menu: VoyageMenu = (flow.scene as HomeWaters).title.voyage_menu
+	assert_bool(menu.has_save).is_true()
+	(menu.find_child("Continue", true, false) as Button).pressed.emit()
+	await wait_for_signal(flow.beat_started, 12.0)
+	assert_array(flow.played).is_equal([&"home_waters", &"home_waters"])
+	var shore: HomeWaters = flow.scene as HomeWaters
+	var night: Night = shore.get_node(^"Night") as Night
+	for i: int in 600:
+		if night.part == Night.Part.PIER:
+			break
+		await get_tree().physics_frame
+	assert_int(night.part).is_equal(Night.Part.PIER)
+	assert_bool(Game.dialogue.is_set(&"home_night_quay")).is_true()
+	assert_bool(shore.walk.player.controls_enabled).is_true()
+	assert_bool(Checkpoint.continuing).is_false()
+
+
+func _forget() -> void:
+	for file: String in [SaveGame.path, Checkpoint.path]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))

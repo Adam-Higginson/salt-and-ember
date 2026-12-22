@@ -5,7 +5,7 @@ twin: Did you see that?
 twin: Up to the old stone, past Tess’s beans!
 
 ~ calling [on calling]
-hero: Clem! Can you hear me? I’m coming back down the path.
+hero: Nell! Can you hear us? We’re coming back down the path.
 
 ~ gate [on gate]
 lantern: Back through the gate. Let’s look by Nell’s door.
@@ -15,9 +15,6 @@ lantern: Over the mill bridge and down to the quay. Stay close.
 
 ~ jetty [on jetty]
 hero: Along the quay, then straight down the wooden jetty.
-
-~ lost [on lost]
-hero: Clem!
 
 ~ closer [on closer]
 lantern: Don’t go any closer.

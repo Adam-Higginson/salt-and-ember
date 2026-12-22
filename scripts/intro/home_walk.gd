@@ -128,6 +128,8 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 
 ## Terrain and line caches for this walk only.
 var survey: HomeSurvey
+## Whether the storm night comes before the crossing, so the boat waits for it.
+var night_first: bool = false
 ## Where it's up to.
 var phase: Phase = Phase.ROWING
 ## Whether this run walks the island first: there's a title, and
@@ -301,7 +303,8 @@ func _gate_quests() -> Array[Quest]:
 				&"home_nets", &"home_music_box", &"home_song_of_chain"]
 		if Game.dialogue.is_set(&"home_first_watch") and quest.id == &"home_bedtime":
 			at_quay = true
-		if quest.holds_the_boat or (at_quay and Game.quests.is_active(quest.id)):
+		var bed: bool = night_first and quest.id == &"home_bedtime"
+		if quest.holds_the_boat or bed or (at_quay and Game.quests.is_active(quest.id)):
 			found.append(quest)
 	return found
 
@@ -365,6 +368,12 @@ func board() -> bool:
 		return false
 	_begin_boarding()
 	return true
+
+
+## Gets in whatever is left of the round: the night the beacon goes out.
+func board_in_the_storm() -> void:
+	if phase == Phase.ASHORE and _blend_camera == null:
+		_begin_boarding()
 
 
 ## The opening's tower strokes: shot 10's single stroke over the evening sky,

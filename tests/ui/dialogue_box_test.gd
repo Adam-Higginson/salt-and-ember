@@ -228,3 +228,26 @@ func _new_box() -> DialogueBox:
 
 func _captain() -> Person:
 	return Catalog.load_default().find_person(&"heron")
+
+
+func test_a_wrapped_reply_leaves_room_for_the_last_choice() -> void:
+	var box: DialogueBox = _new_box()
+	var long_reply: String = "Is there another way down to the landing before the ships arrive? "
+	box.show_choices(PackedStringArray([long_reply.repeat(2), "Wait", "Tell me more", "Leave"]))
+	box.select(3)
+	await _ticks(4)
+	var list: VBoxContainer = box.get_node("Choices") as VBoxContainer
+	var last: Label = list.get_child(3) as Label
+	assert_float(last.get_global_rect().end.y).is_less(box.get_global_rect().end.y)
+	assert_str(last.text).is_equal("Leave")
+
+
+func test_a_long_line_reserves_its_height_before_the_first_letter() -> void:
+	var box: DialogueBox = _new_box()
+	box.show_line(_captain(), "There is a light on the other side of the bay. ".repeat(6))
+	var reserved: float = box.size.y
+	box.finish_typing()
+	await _ticks(3)
+	var words: RichTextLabel = box.get_node("Text") as RichTextLabel
+	assert_float(box.size.y).is_equal(reserved)
+	assert_float(words.size.y).is_greater_equal(float(words.get_content_height()))

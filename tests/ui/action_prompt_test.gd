@@ -28,16 +28,15 @@ func test_names_the_mouse_buttons_by_default() -> void:
 	await physics_ticks(runner, 5)
 
 	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
-	assert_str(_line(prompt, "ToolLine").text) \
-			.is_equal("[LMB] Put Lettuce on Chopping Board")
-	assert_str(_line(prompt, "InteractLine").text).is_equal("[RMB] Pick up Chopping Board")
+	_check_action(prompt, "ToolLine", "LMB", "Put Lettuce on Chopping Board")
+	_check_action(prompt, "InteractLine", "RMB", "Pick up Chopping Board")
 
 	await press(runner, "use_tool")
 	player.toolbar.select(0)
 	await physics_ticks(runner, 2)
 
-	assert_str(_line(prompt, "InteractLine").text).is_equal("[RMB] Take Lettuce")
-	assert_str(_line(prompt, "ToolLine").text).is_equal("[LMB] Chop")
+	_check_action(prompt, "InteractLine", "RMB", "Take Lettuce")
+	_check_action(prompt, "ToolLine", "LMB", "Chop")
 
 
 func test_names_controller_buttons_until_the_keyboard_is_used() -> void:
@@ -55,7 +54,7 @@ func test_names_controller_buttons_until_the_keyboard_is_used() -> void:
 	await physics_ticks(runner, 2)
 
 	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
-	assert_str(_line(prompt, "InteractLine").text).is_equal("[X] Pick up Chopping Board")
+	_check_action(prompt, "InteractLine", "X", "Pick up Chopping Board")
 
 	# Walking with WASD is keyboard and mouse again: back to the mouse names.
 	var key: InputEventKey = InputEventKey.new()
@@ -65,7 +64,7 @@ func test_names_controller_buttons_until_the_keyboard_is_used() -> void:
 	await physics_ticks(runner, 2)
 
 	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
-	assert_str(_line(prompt, "InteractLine").text).is_equal("[RMB] Pick up Chopping Board")
+	_check_action(prompt, "InteractLine", "RMB", "Pick up Chopping Board")
 
 
 func test_a_drifting_stick_keeps_the_mouse_names() -> void:
@@ -128,3 +127,48 @@ func _prompt(hud: Hud3D) -> ActionPrompt:
 func _line(prompt: ActionPrompt, line_name: String) -> Label:
 	prompt.refresh()
 	return prompt.get_node(line_name) as Label
+
+
+func _check_action(prompt: ActionPrompt, path: String, button: String, words: String) -> void:
+	var line: Label = _line(prompt, path)
+	var cap: Label = line.get_node("Keycap") as Label
+	assert_bool(line.visible).is_true()
+	assert_bool(cap.visible).is_true()
+	assert_str(cap.text).is_equal(button)
+	assert_str(line.text).is_equal(words)
+	assert_float(line.get_theme_stylebox(&"normal").content_margin_left).is_greater(cap.size.x)
+
+
+func test_long_actions_wrap_inside_the_view_and_leave_the_tool_line_clear() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var prompt: ActionPrompt = _prompt(new_hud_3d(player))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	prompt.set_process(false)
+	prompt._show_lines("Put the bowl of sliced tomatoes on the kitchen table by the door", "Chop")
+	await physics_ticks(runner, 4)
+	var top: Label = prompt.get_node("InteractLine") as Label
+	var bottom: Label = prompt.get_node("ToolLine") as Label
+	assert_int(top.get_line_count()).is_greater(1)
+	assert_float(top.get_global_rect().end.y).is_less_equal(bottom.global_position.y)
+	assert_float(top.global_position.x).is_equal(bottom.global_position.x)
+	assert_bool(prompt.get_viewport_rect().encloses(prompt.get_global_rect())).is_true()
+
+
+func test_old_releases_and_idle_motion_do_not_change_the_active_controls() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var prompt: ActionPrompt = _prompt(new_hud_3d(player))
+	scene_runner(player.get_parent())
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.pressed = true
+	prompt._input(pad)
+	prompt._input(InputEventKey.new())
+	prompt._input(InputEventMouseButton.new())
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	prompt._input(motion)
+	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
+
+	motion.relative = Vector2(5, 2)
+	prompt._input(motion)
+	pad.pressed = false
+	prompt._input(pad)
+	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)

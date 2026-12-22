@@ -78,3 +78,30 @@
 @break fog 12.0
 @wait 11.0
 @break end
+
+# The storm's own way home. Clem is at the end of the jetty with the lamp the
+# lantern lit. We see the lamp raised once, close (StormBreak.twin_runs), and
+# then only its light, which is the last thing the fog takes. First drafts.
+
+~ storm_home
+@break row 24.0
+@break twin_runs 3.0
+@say lantern 2.4 Row!
+@wait 4.4
+@say twin 2.0 I'm here!
+@wait 3.2
+@break look_back 4.0
+@wait 1.2
+@look bow_lantern pleading
+@say lantern 2.4 Row for the light!
+@wait 5.4
+@look bow_lantern calm
+@say lantern 3.2 I can still see the kitchen window.
+@wait 1.2
+@break fog 12.0
+@wait 5.2
+@say twin 1.8 I'm here!
+# The light goes out, and everything stops with it.
+@wait 6.6
+@wait 11.0
+@break end

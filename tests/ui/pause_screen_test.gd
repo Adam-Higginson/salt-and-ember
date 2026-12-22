@@ -367,10 +367,12 @@ func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
 	for expected: String in ["Fullscreen", "RenderScale", "FrameCap", "Shadows",
-			"StoneShadows", "DrawDistance", "QuitToTitle", "QuitToDesktop"]:
+			"StoneShadows", "DrawDistance", "SteadyHUD", "HighContrast",
+			"QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "DrawDistance", "StoneShadows", "Shadows",
+	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "DrawDistance",
+			"StoneShadows", "Shadows",
 			"FrameCap", "RenderScale", "Fullscreen", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
@@ -471,3 +473,33 @@ func _send_button(button: JoyButton, down: bool) -> void:
 func _send(event: InputEvent) -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
+
+
+func test_steady_controls_keep_selection_without_shake_and_fit_above_quit() -> void:
+	await _key(KEY_ESCAPE)
+	_screen.show_page(PauseScreen.Page.SHIP)
+	await get_tree().process_frame
+	var still: Button = _node("SteadyHUD") as Button
+	var contrast: Button = _node("HighContrast") as Button
+	still.pressed.emit()
+	contrast.pressed.emit()
+	await get_tree().process_frame
+	assert_bool(GameSettings.steady_hud).is_true()
+	assert_bool(GameSettings.high_contrast).is_true()
+	var quit: Control = _node("QuitToTitle") as Control
+	assert_float(contrast.get_global_rect().end.y).is_less(quit.global_position.y)
+	var board: Control = _node("Board") as Control
+	var last: Control = _node("QuitToDesktop") as Control
+	assert_bool(board.get_global_rect().encloses(last.get_global_rect())).is_true()
+	_screen.close()
+	_player.camera_rig.shake(0.2)
+	assert_float(_player.camera_rig.shake_amount()).is_equal(0.0)
+	_player.toolbar.select(2)
+	assert_int(_player.toolbar.selected_index).is_equal(2)
+	var bar: ToolbarBar = _screen.get_parent().get_node("Toolbar") as ToolbarBar
+	assert_bool(bar.is_processing()).is_false()
+	var hearts: HeartsBar = _screen.get_parent().get_node("HeartsBar") as HeartsBar
+	duellist_of(_player).hearts.hurt()
+	assert_int(hearts.shown_halves).is_equal(5)
+	assert_int(hearts.cracked_heart).is_equal(-1)
+	assert_bool(HearthUI.backing(0) is StyleBoxFlat).is_true()

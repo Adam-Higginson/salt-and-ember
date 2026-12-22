@@ -30,14 +30,14 @@ match — that is Adam's to direct.
 | 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
 | 5 | Not built |
 | 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
-| 7 | Not built |
-| 8 | Not built as a scene. `the_break.dlg` exists |
+| 7 | **Drafted, awaiting Adam** (#807). The promise, `twins_promise.gd`: on the way to bed, after the stew, not before it |
+| 8 | **Built as play** (#771): bed, the dead beacon and the storm. Not checked against the scene. Awaiting Adam |
 | 9 | Not built |
-| 10 | Not built. `lantern.dlg` and `awakening.dlg` exist |
-| 11 | Not built. `first_light.dlg` exists |
-| 12 | Not built. `home_waters.dlg` exists |
-| 13 | Not built |
-| 14 | Not built as a scene. `the_break.dlg` exists |
+| 10 | **Built, awaiting Adam** (#801). The shrine: the pull, the fog, the lantern waking |
+| 11 | **Drafted, awaiting Adam** (#802). The goodbye on the jetty, `night_goodbye.gd` |
+| 12 | **Drafted, awaiting Adam** (#805). The storm crossing (`home_waters.gd`), with the lantern's talk |
+| 13 | **Drafted, awaiting Adam** (#805). A few seconds of joy at the beacon, in `storm_break.gd`. No jetty crowd or music |
+| 14 | **Drafted, awaiting Adam** (#805). `storm_home` in `the_break.dlg`: Clem raises the lamp, and it is the last light the fog takes |
 | 15 | Not built as a scene. `into_the_grave.dlg` exists |
 | 16 | Not built |
 | 17 | Not built as a scene. `ship_finds_you.dlg` exists |
@@ -72,6 +72,9 @@ wordless.
 
 Newest first. One line each.
 
+- **21 December 2026** — Scene 10: the shrine built against the storyboard. Adam likes the
+  six close shots of the pull; the rescue was reworked with the fog as the enemy and waits
+  for Adam to watch it. Next: the walk down, the three fights and the boat with Clem.
 - **20 December 2026** — Scene 3: the forest floor, a dirt track to the stone and a thicker
   sea edge kept on Adam's word, then every tree, rock and plant checked against the ground
   and the floating ones moved, removed or kept off the banks (see decisions).
