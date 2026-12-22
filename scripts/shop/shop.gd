@@ -162,6 +162,8 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 		found.append("%s: the price must be at least 1 coin" % place)
 	if row.stock_count == 0 or row.stock_count < -1:
 		found.append("%s: stock_count must be -1 (no limit) or at least 1" % place)
+	if row.worn and row.on_bought.is_empty():
+		found.append("%s: it is worn, so on_bought must set the flag that puts it on" % place)
 	for field: String in ["requires", "prepaid_when"]:
 		var condition: String = row.requires if field == "requires" else row.prepaid_when
 		_condition_problems("%s %s" % [place, field], condition, registry, found)

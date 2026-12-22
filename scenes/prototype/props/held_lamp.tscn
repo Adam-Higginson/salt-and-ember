@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/hand_lamp.tscn" id="1_lamp"]
+[ext_resource type="Script" path="res://scripts/player/held_lamp.gd" id="2_held"]
+
+[node name="HeldLamp" instance=ExtResource("1_lamp")]
+editor_description = "The lamp while you hold it up at the woodland gate. It lights when Clem lights it."
+
+[node name="InHand" type="Node" parent="."]
+script = ExtResource("2_held")

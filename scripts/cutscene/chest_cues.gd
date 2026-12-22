@@ -27,7 +27,6 @@ const TREASURE_GOLD: Color = Color(1.0, 0.76, 0.4)
 ## degrees: our Meshy tools and pans lie along X, the knife's point and the
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
 const TOOL_TURN_DEGREES: float = -90.0
-const ITEM_TURN_DEGREES: float = 90.0
 
 ## The player who opens chests.
 @export var player: Player3D
@@ -337,11 +336,14 @@ static func make_treasure(tool: HandTool) -> Node3D:
 ## The model of [param item] to hold up (the captain's pot): its own model
 ## stood on end, handle up, turning on the spot; otherwise a greybox block.
 static func make_item_treasure(item: Item) -> Node3D:
-	if not item.hold_up_path.is_empty():
-		return _treasure_of(item.hold_up_path, item.hold_up_size, item.color,
-				ITEM_TURN_DEGREES)
-	return _treasure_of(item.model_path, item.model_size, item.color,
-			ITEM_TURN_DEGREES)
+	var own: bool = item.hold_up_path.is_empty()
+	var size: Vector3 = item.model_size if own else item.hold_up_size
+	var treasure: Node3D = _treasure_of(item.model_path if own else item.hold_up_path, size,
+			item.color, item.hold_up_turn_degrees)
+	if is_zero_approx(item.hold_up_turn_degrees):
+		# Something already upright rests on the hands, clear of your face.
+		(treasure.get_node(^"Turn") as Node3D).position.y = size.y * 0.5
+	return treasure
 
 
 # A treasure to hold up: the model at [param path] fitted into [param size]

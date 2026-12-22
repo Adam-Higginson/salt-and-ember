@@ -109,6 +109,12 @@ func test_an_action_that_sets_an_unregistered_flag() -> void:
 	assert_bool(_says(_shop([row]).problems(_registry), "on_bought")).is_true()
 
 
+func test_something_worn_that_nothing_puts_on() -> void:
+	var row: ShopStock = _row(&"lamp")
+	row.worn = true
+	assert_bool(_says(_shop([row]).problems(_registry), "worn")).is_true()
+
+
 func test_a_greeting_with_no_file() -> void:
 	var shop: Shop = _shop([_row(&"loaf")])
 	shop.greeting = &"no_such_talk"

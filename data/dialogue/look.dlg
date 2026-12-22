@@ -52,19 +52,21 @@ narrator: The Returners. Our flag is ready to wave at the jetty.
 narrator: The Returners. Our own flag's still at the hideout.
 -> END
 
-~ borrowed_key
+~ to_the_wood
 twin: A white arch on blue! It's the Returners!
 twin: They're still outside the reef. We've got time to fetch our flag!
 twin: The one we stitched together. It's still at the hideout.
-twin: And before you say anything about the gate...
-? has_old_woodland_key
-@hold_up old_woodland_key
-? has_old_woodland_key
-narrator: Clem drops the *Old Woodland Key* into your palm.
-? else
-twin: Make room for the *Old Woodland Key*. I'll hang on to it until you do.
-@put_away
-twin: Borrowed it.
+? home_lamp
+-> lamp_already
+twin: We'll need a lamp. Gran never took us in there without one.
+twin: I dropped the last one. The glass went everywhere.
+twin: Jo's got one on her counter. You get that, and I'll meet you at the gate.
+twin: And before you say anything about the key, I borrowed it.
+-> END
+
+~ lamp_already
+twin: And you've got a lamp. Gran never took us in there without one.
+twin: Before you say anything about the key, I borrowed it.
 twin: Come on! Over the plank bridge, past Tess's beans!
 -> END
 

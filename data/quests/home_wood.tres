@@ -4,12 +4,19 @@
 [ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="1_quest"]
 [ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="2_stage"]
 
+[sub_resource type="Resource" id="Lamp"]
+script = ExtResource("2_stage")
+id = &"lamp"
+done_when = "home_lamp"
+objective = "Buy a lamp from Jo's store."
+journal = "We can't go into the wood without a lamp. Jo sells them for twelve coins."
+
 [sub_resource type="Resource" id="Gate"]
 script = ExtResource("2_stage")
 id = &"gate"
 done_when = "home_wood_unlocked"
-objective = "Follow Clem over the plank bridge to the gate past Tess's beans."
-journal = "Clem borrowed the Old Woodland Key. Our flag is still at the hideout."
+objective = "Meet Clem at the gate past Tess's beans and hold up your lamp."
+journal = "I've got a lamp. Clem has the key to the gate. Our flag is still at the hideout."
 
 [sub_resource type="Resource" id="Inside"]
 script = ExtResource("2_stage")
@@ -21,8 +28,8 @@ journal = "The gate's open. Clem's waiting just inside."
 [resource]
 script = ExtResource("1_quest")
 id = &"home_wood"
-title = "The borrowed key"
-journal = "We let ourselves in with the borrowed key."
+title = "A lamp for the wood"
+journal = "Clem lit the lamp and we let ourselves in with the borrowed key."
 priority = 26
 starts_when = "home_wood_trip"
-stages = Array[ExtResource("2_stage")]([SubResource("Gate"), SubResource("Inside")])
+stages = Array[ExtResource("2_stage")]([SubResource("Lamp"), SubResource("Gate"), SubResource("Inside")])

@@ -104,9 +104,18 @@ narrator: Follow Clem towards the shrine.
 
 ~ woodland
 ? home_wood_unlocked
+-> woodland_inside
+? home_lamp
+-> woodland_gate
+narrator: Buy a lamp from Jo's store, then meet Clem at the gate past Tess's beans.
+-> END
+
+~ woodland_inside
 narrator: Meet Clem just inside the woodland gate.
-? else
-narrator: Follow Clem past Tess's beans. Use the Old Woodland Key at the gate.
+-> END
+
+~ woodland_gate
+narrator: Meet Clem at the gate past Tess's beans and hold up your lamp.
 -> END
 
 ~ our_flag

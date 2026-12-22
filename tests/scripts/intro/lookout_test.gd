@@ -1,6 +1,7 @@
 extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
+const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
@@ -26,6 +27,10 @@ func test_steadying_the_glass_unlocks_nell_before_the_twin_arrives() -> void:
 
 func test_shared_journal_leads_through_the_wood_before_nells_letter() -> void:
 	await _play_lookout(true)
+
+
+func test_with_a_lamp_already_you_go_to_the_gate_together() -> void:
+	await _play_lookout(true, true)
 
 
 func test_skipping_during_the_time_cut_cannot_restart_dialogue() -> void:
@@ -137,7 +142,7 @@ func _play_address(skip: bool) -> void:
 	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
 
 
-func _play_lookout(shared: bool) -> void:
+func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	var world: HomeWaters = OpeningFlow.default_beats()[0].scene.instantiate() as HomeWaters
 	auto_free(world)
 	var villagers: Node = world.get_node(^"Islanders")
@@ -182,6 +187,8 @@ func _play_lookout(shared: bool) -> void:
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()
 	assert_object(world.get_viewport().get_camera_3d()).is_same(camera)
+	if has_lamp:
+		_buy_lamp(player)
 	if shared:
 		for i: int in Toolbar.SLOT_COUNT:
 			if player.toolbar.is_full():
@@ -196,6 +203,10 @@ func _play_lookout(shared: bool) -> void:
 	assert_bool(glass.is_found()).is_true()
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(world.walk.conversation.is_active()).is_true()
+	if has_lamp:
+		await _hear_out(runner, world.walk.conversation)
+		await _together(runner, world, twin, player)
+		return
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 5)
 	assert_bool(player.controls_enabled).is_true()
@@ -212,20 +223,56 @@ func _play_lookout(shared: bool) -> void:
 	assert_float(twin.global_position.distance_to(start)).is_less(0.3)
 
 
+func _together(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
+		player: Player3D) -> void:
+	assert_str(String(Game.quests.current_stage(&"home_wood").id)).is_equal("gate")
+	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
+	place_player_3d(runner, twin.global_position + Vector3(1.0, 0.3, 0.0))
+	await physics_ticks(runner, 10)
+	assert_bool(walker.is_walking).is_true()
+	# Hang back and Clem waits, rather than going on alone.
+	await physics_ticks(runner, 300)
+	assert_bool(walker.is_walking).is_false()
+	place_player_3d(runner, twin.global_position + Vector3(1.0, 0.3, 0.0))
+	await physics_ticks(runner, 10)
+	assert_bool(walker.is_walking).is_true()
+	# Loaded on the way, Clem is at the gate and it opens the same.
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 10)
+	var gate: Node3D = world.get_node(^"ShrineWood/WoodGate") as Node3D
+	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
+	place_player_3d(runner, (gate.get_node(^"Approach") as Marker3D).global_position)
+	await physics_ticks(runner, 10)
+	(gate.get_node(^"Reach") as Interactable3D).interact(player)
+	await _hear_out(runner, world.walk.conversation)
+	assert_bool(Game.pockets.wood_unlocked()).is_true()
+
+
+func _buy_lamp(player: Player3D) -> void:
+	Game.pockets.earn(LampErrand.price())
+	var visit: ShopSession = ShopSession.new(Shop.load_shop(LampErrand.SHOP))
+	visit.player = player
+	assert_int(visit.buy(LampErrand.ITEM)).is_equal(ShopSession.Result.BOUGHT)
+	visit.close()
+
+
 func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 		player: Player3D) -> void:
 	var gate: Node3D = world.get_node(^"ShrineWood/WoodGate") as Node3D
 	assert_bool(Game.quests.is_active(&"home_wood")).is_true()
-	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_false()
-	player.toolbar.take_top()
-	await physics_ticks(runner, 3)
-	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	assert_str(String(Game.quests.current_stage(&"home_wood").id)).is_equal("lamp")
 	assert_bool(Game.dialogue.is_set(&"home_unread_sails")).is_true()
-	var approach: Marker3D = gate.get_node(^"Approach") as Marker3D
-	place_player_3d(runner, approach.global_position)
-	await physics_ticks(runner, 20)
+	# Clem has gone on ahead, however far away you are buying the lamp.
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
+	var store: ShopCounter = world.get_node(^"GeneralStore/Counter3D") as ShopCounter
+	place_player_3d(runner, store.global_position)
+	await physics_ticks(runner, 60)
+	assert_float(twin.global_position.distance_to(player.global_position)).is_greater(7.0)
 	assert_bool(walker.is_walking).is_true()
+	Game.dialogue.set_flag(Shop.met_flag(store.shop.id))
+	assert_bool(store.visit(player)).is_true()
+	assert_bool(store.is_open()).is_true()
+	store.display.close()
 	walker.speed = 30.0
 	await physics_ticks(runner, 320)
 	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
@@ -233,12 +280,44 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 5)
 	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
-	for slot: int in Toolbar.SLOT_COUNT:
-		var item: ItemInstance = player.toolbar.get_item(slot)
-		if item != null and item.item.id == Pockets.WOODLAND_KEY:
-			player.toolbar.select(slot)
+	var approach: Marker3D = gate.get_node(^"Approach") as Marker3D
+	place_player_3d(runner, approach.global_position)
+	await physics_ticks(runner, 10)
 	var reach: Interactable3D = gate.get_node(^"Reach") as Interactable3D
-	reach.use(player)
+	var talk: Conversation = world.walk.conversation
+	# Without a lamp Clem says so, and the gate stays shut.
+	reach.interact(player)
+	assert_bool(talk.is_active()).is_true()
+	await _hear_out(runner, talk)
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	# Buying one with your hands full puts it on your belt, not at your feet.
+	assert_bool(player.toolbar.is_full()).is_true()
+	var before_buying: Dictionary = Game.dialogue.to_dict()
+	_buy_lamp(player)
+	await physics_ticks(runner, 3)
+	# Loading a voyage from before you bought it, Clem doesn't light one you haven't got.
+	var bought: Dictionary = Game.dialogue.to_dict()
+	Game.dialogue.restore(before_buying)
+	await physics_ticks(runner, 5)
+	twin.start_talking(player)
+	await _hear_out(runner, talk)
+	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_false()
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	Game.dialogue.restore(bought)
+	await physics_ticks(runner, 5)
+	assert_str(String(Game.quests.current_stage(&"home_wood").id)).is_equal("gate")
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(runner, 5)
+	# Loading in the middle of showing it leaves the gate shut, to try again.
+	reach.interact(player)
+	assert_bool(talk.is_active()).is_true()
+	talk.stop()
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	# Going up to Clem does the same as going up to the gate.
+	twin.start_talking(player)
+	await _hear_out(runner, talk)
+	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
+	assert_bool(Game.pockets.wood_unlocked()).is_true()
 	await physics_ticks(runner, 220)
 	assert_float(gate.to_local(twin.global_position).z).is_greater(0.0)
 	assert_bool(Game.quests.is_done(&"home_wood")).is_false()
@@ -311,7 +390,10 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	# A lost attempt pays no Combat XP (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid)
 	assert_bool(player.toolbar.is_full()).is_true()
-	assert_bool(player.toolbar.has_item(Pockets.WOODLAND_KEY)).is_true()
+	# Losing costs neither the lamp nor the way in.
+	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_true()
+	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
+	assert_bool(Game.pockets.wood_unlocked()).is_true()
 	assert_bool(player.is_stumbling()).is_false()
 	assert_object(lock.target).is_null()
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
@@ -460,6 +542,16 @@ func _finish_opening(enemy: Stumpback, damage: int) -> void:
 	for i: int in enemy.life:
 		if not enemy.cut(damage):
 			break
+
+
+func _hear_out(runner: GdUnitSceneRunner, talk: Conversation) -> void:
+	for i: int in 400:
+		if not talk.is_active():
+			break
+		if talk.is_waiting_for_player():
+			talk.press()
+		await physics_ticks(runner, 2)
+	assert_bool(talk.is_active()).is_false()
 
 
 ## As Clem going ahead from the supper table does.

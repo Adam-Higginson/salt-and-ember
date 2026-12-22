@@ -32,6 +32,7 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"chopped_onion", &"mackerel", &"mackerel_fillet", &"pan_fried_mackerel",
 		&"crab_meat", &"pan_seared_crab", &"chilli", &"chopped_chilli", &"spicy_tomato_soup",
 		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
+		&"lamp",
 	])
 
 

@@ -34,6 +34,9 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## Empty holds up the model itself.
 @export_file("*.gltf", "*.glb", "*.tscn") var hold_up_path: String = ""
 @export var hold_up_size: Vector3 = Vector3(0.4, 0.3, 0.3)
+## How far it is turned to stand on end when held up, in degrees. 0 for a
+## thing that already stands upright, like a lamp.
+@export var hold_up_turn_degrees: float = 90.0
 ## Multiplies the model's colours: a fillet's model browned for the fried
 ## dish, the herring's made greener for a mackerel.
 @export var model_tint: Color = Color.WHITE
