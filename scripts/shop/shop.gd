@@ -18,7 +18,7 @@ const FOLDER: String = "res://data/shops"
 
 ## The name of the shop's file without its ending ([code]general_store[/code]).
 @export var id: StringName = &""
-## What the panel is headed: "General Store".
+## What the shop is called: "General Store".
 @export var title: String = ""
 ## What the shopkeeper says on your first visit: a conversation in
 ## [code]data/dialogue[/code] ([code]home_shops[/code]). Empty says nothing.
@@ -39,6 +39,15 @@ static func sold_flag(shop_id: StringName, item_id: StringName) -> StringName:
 ## bought from you.
 static func bought_flag(shop_id: StringName, item_id: StringName) -> StringName:
 	return StringName("%s.%s.bought.%s" % [FLAG_FAMILY, shop_id, item_id])
+
+
+## The flag remembering which of shop [param shop_id]'s places for
+## [param item_id] stand empty, one bit each. Tom's had its own name before every
+## shop kept gaps (#843), and saves still use it.
+static func gaps_flag(shop_id: StringName, item_id: StringName) -> StringName:
+	if shop_id == &"fishmonger" and item_id == &"herring":
+		return &"home_herring_gaps"
+	return StringName("%s.%s.gaps.%s" % [FLAG_FAMILY, shop_id, item_id])
 
 
 ## The flag that says shop [param shop_id] has greeted you.
@@ -85,7 +94,7 @@ func want_for(item_id: StringName) -> ShopWant:
 
 ## Everything wrong with this shop, one sentence each: an id that isn't the
 ## file's name, no stock, an item with no file, a price under 1, two rows for
-## one item, a greeting with no file, a condition that can't be read or names a
+## one item, an item with no 3D model, a greeting with no file, a condition that can't be read or names a
 ## flag that isn't in [param registry], and anything wrong in an action.
 func problems(registry: StoryRegistry) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
@@ -121,8 +130,20 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 		var sold_for: ShopStock = row_for(want.item)
 		if sold_for != null and sold_for.price < want.pays:
 			found.append("%s: it pays more than it sells them for" % place)
+		_model_problems(place, want.item, found)
 		_condition_problems("%s requires" % place, want.requires, registry, found)
 	return found
+
+
+# Shops show the real thing, never a list or a cube (#843).
+func _model_problems(place: String, item_id: StringName, found: PackedStringArray) -> void:
+	var path: String = "res://data/items/%s.tres" % item_id
+	if not ResourceLoader.exists(path):
+		return
+	var item: Item = load(path) as Item
+	if item != null and item.model_path.is_empty():
+		found.append("%s: it has no 3D model: set Model Path in data/items/%s.tres"
+				% [place, item_id])
 
 
 func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
@@ -136,6 +157,7 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 	elif seen.has(row.item):
 		found.append("%s: two rows sell this item" % place)
 	seen[row.item] = true
+	_model_problems(place, row.item, found)
 	if row.price < 1:
 		found.append("%s: the price must be at least 1 coin" % place)
 	if row.stock_count == 0 or row.stock_count < -1:

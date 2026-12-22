@@ -7,7 +7,7 @@
 size = Vector3(2.4, 1.8, 1.6)
 
 [node name="ShopCounter" type="Node3D"]
-editor_description = "A shop counter (ShopCounter): set its Shop (a file in data/shops) and Interact opens the shop. Move it to where the shopkeeper stands."
+editor_description = "A shop counter (ShopCounter): set its Shop (a file in data/shops) and Interact steps up to the counter. Put a ShopGood on the counter for each thing it sells, and point Shopfront at the node they are under. View is what the customer sees: right-click this node, tick Editable Children, select View and tick Preview."
 script = ExtResource("1_counter")
 
 [node name="Reach" type="Area3D" parent="."]
@@ -15,3 +15,9 @@ script = ExtResource("2_reach")
 
 [node name="Shape" type="CollisionShape3D" parent="Reach"]
 shape = SubResource("Reach")
+
+[node name="View" type="Camera3D" parent="."]
+editor_description = "What the customer sees at the counter. Tick Preview to look through it."
+transform = Transform3D(1, 0, 0, 0, 0.95937, 0.28217, 0, -0.28217, 0.95937, 0, 0.85, 0.5)
+physics_interpolation_mode = 2
+fov = 55.0

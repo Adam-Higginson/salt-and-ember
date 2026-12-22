@@ -2,6 +2,9 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
+# Chosen again at the counter: her welcome is for the first visit.
+? home_spice_seen
+-> browsing
 ? home_asked
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
@@ -11,6 +14,10 @@ shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet c
 shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
 set home_spice_seen
 shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+
+~ browsing
+shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+-> END
 
 ~ after_vale
 shopkeeper: Dot came tearing in here for paper. Nearly took the door off.

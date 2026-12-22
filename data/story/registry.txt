@@ -140,7 +140,7 @@ flag home_oil You have bought lamp oil at the general store.
 flag home_loaf You have bought a loaf at the general store.
 flag home_spice_seen The shopkeeper has shown you the crate of spice.
 flag home_spent_coin You have spent a coin at a shop.
-flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<shop>.met is its greeting heard.
+flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<shop>.gaps.<item> which places on the counter stand empty, shop.<shop>.met is its greeting heard.
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------
 flag home_workshop_met Your twin has welcomed you to the workshop.

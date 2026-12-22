@@ -179,10 +179,14 @@ position = Vector3(0, 0.56, 0)
 [node name="Shape" type="CollisionShape3D" parent="Fishmonger/Counter"]
 shape = SubResource("Counter")
 
-[node name="Browse" parent="Fishmonger" instance=ExtResource("Shop")]
+[node name="Browse" parent="Fishmonger" node_paths=PackedStringArray("shopfront") instance=ExtResource("Shop")]
 position = Vector3(0, 0.8, 1.15)
 shop = ExtResource("Stock")
+shopfront = NodePath("../Stall")
 prompt = "Buy fish"
+
+[node name="View" parent="Fishmonger/Browse" index="1"]
+transform = Transform3D(1, 0, 0, 0, 0.98406, 0.17784, 0, -0.17784, 0.98406, 0, 0.82, 0.51)
 
 [node name="MapLandmark" type="Marker3D" parent="Fishmonger"]
 editor_description = "Tom's model hides the stand-in cottage, and its marker with it, so the map's Fish House is marked here."
@@ -353,3 +357,5 @@ radius = 11.8
 discovery = 2
 
 [editable path="FishHouse"]
+
+[editable path="Fishmonger/Browse"]
