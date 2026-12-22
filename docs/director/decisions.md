@@ -298,6 +298,18 @@ visual critique, when the existing ChatGPT subscription already covers it.
 **Still open:** everything about the screenplay itself. Nothing in Chapter One has been
 directed yet.
 
+### 22 December 2026 — The opening legend (#851)
+
+**Approved:** five woodcut pictures that move, in place of the two cards before the film. Adam
+chose the woodcut look, asked for the last line to say where people go back to and the fourth to
+say they fled to the islands, and asked for fitting sound on every picture, with the fog the most
+atmospheric.
+
+**Because:** a new player should know about the fog, the lights and the chains before the first
+shot, as The Wind Waker's opening does it.
+
+**Still open:** Adam hasn't yet watched it in the game or heard the sounds.
+
 ---
 
 *No shot has been approved yet. The `our_protagonist` work on 18 December was a

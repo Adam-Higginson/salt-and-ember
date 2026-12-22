@@ -313,6 +313,18 @@ func test_adding_a_section_leaves_a_gap_around_it() -> void:
 	assert_object(document.add_section(&"more", &"nowhere")).is_null()
 
 
+func test_a_skip_goes_with_the_section_it_names() -> void:
+	var document: DlgDocument = DlgDocument.from_text(
+			"~ start\n@skip_to film\n-> END\n\n~ film\n@wait 1\n-> END\n", false)
+	assert_array(document.errors()).is_empty()
+
+	assert_object(document.remove_section(&"film")).is_null()
+	assert_object(document.rename_section(&"film", &"evening")).is_not_null()
+
+	assert_str(document.text()).contains("@skip_to evening\n")
+	assert_array(document.errors()).is_empty()
+
+
 func test_renaming_a_section_updates_what_jumps_to_it() -> void:
 	var document: DlgDocument = DlgDocument.from_text(TALK)
 

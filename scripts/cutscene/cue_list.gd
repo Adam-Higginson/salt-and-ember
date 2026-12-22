@@ -43,6 +43,8 @@ const USAGE: Dictionary[StringName, String] = {
 			+ "much time the engine has lost; the second number is how long to "
 			+ "hold instead when no music is playing, as when you play one "
 			+ "section on its own)",
+	&"skip_to": "@skip_to island_wide (from here a skip by the player goes only as far as "
+			+ "that section of this script, and the film plays on from there)",
 	&"wait_for": "@wait_for interact or @wait_for any, with a prompt after if you like: "
 			+ "@wait_for interact Take his hand",
 	&"place": "@place heron doorway",
@@ -165,7 +167,7 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"stage":
 			return args.size() == 1 or (args.size() == 2 and args[1] == "cut")
 		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \
-			&"give", &"pay":
+			&"give", &"pay", &"skip_to":
 			return args.size() == 1
 		&"evening":
 			return args.size() == 1 or (args.size() == 2 and args[0] == "errand" \
