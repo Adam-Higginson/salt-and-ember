@@ -400,7 +400,8 @@ func test_the_first_visit_shows_the_spice_so_it_is_not_hidden() -> void:
 
 
 func test_buying_sets_the_flags_the_evening_reads() -> void:
-	Game.pockets.earn(7)
+	for item: StringName in [&"lamp_oil", &"loaf", &"spice_packet"]:
+		Game.pockets.earn(_counter().shop.row_for(item).price)
 	Game.dialogue.set_flag(Shop.met_flag(&"general_store"))
 	_hear_the_greeting()
 	var player: Player3D = place_player_3d(_runner, _counter().global_position
