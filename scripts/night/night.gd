@@ -4,6 +4,7 @@ extends Node
 
 enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, PIER, END }
 
+const LampSightline = preload("res://scripts/night/lamp_sightline.gd")
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const Sightings = preload("res://scripts/night/night_sightings.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
@@ -40,8 +41,7 @@ var _guarded: bool = false
 var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
 var _reply: MistVoice
-var _posts: Array[Node3D] = []
-var _covered: Array[Node3D] = []
+var _posts: Array[LampSightline] = []
 var _flank: Marker3D
 var _sightings: Sightings
 var _seen: bool = false
@@ -376,25 +376,16 @@ func _clear_sight() -> void:
 	if not fighting or eye == null or not _player.controls_enabled:
 		if _spirit.held == _flank:
 			_spirit.let_go()
-		for post: Node3D in _covered:
-			post.show()
-		_covered.clear()
+		for post: LampSightline in _posts:
+			post.restore()
 		return
 	var centre: Vector3 = _player.global_position + Vector3.UP * .9
 	var across: Vector3 = eye.global_basis.x
 	_flank.global_position = centre - across * 1.24 + Vector3.UP * .66 - eye.global_basis.z * .45
 	if _spirit.held == null:
 		_spirit.hold_at(_flank)
-	for post: Node3D in _posts:
-		var nearest: Vector3 = Geometry3D.get_closest_point_to_segment(
-				post.global_position + Vector3.UP * 2., eye.global_position, centre)
-		var gap: float = (post.global_position - nearest).slide(Vector3.UP).length()
-		if gap < 1.32 and post.visible:
-			post.hide()
-			_covered.append(post)
-		elif gap > 1.58 and _covered.has(post):
-			post.show()
-			_covered.erase(post)
+	for post: LampSightline in _posts:
+		post.adjust(eye.global_position, centre)
 
 
 func _physics_process(delta: float) -> void:
@@ -482,7 +473,7 @@ func _open_mist() -> void:
 			var post: Node3D = hook.get_parent() as Node3D
 			if post != null and _world.is_ancestor_of(post) \
 					and post.scene_file_path == "res://scenes/props/home/lamp_post.tscn":
-				_posts.append(post)
+				_posts.append(LampSightline.new(post))
 	_shelter()
 
 
