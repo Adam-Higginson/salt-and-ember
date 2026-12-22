@@ -103,6 +103,9 @@ flag home_supper_missed The stew has passed its golden moment.
 flag home_stew_stars Served quality of Gran's stew.
 flag home_supper_ready The stew has simmered.
 flag home_supper_served The three of us sat down to supper.
+flag home_grans_song The twins hummed the last note of Gran's song together.
+flag home_page_song First position of Gran's song.
+flag home_unread_song The twins remember the tune and Gran's photograph.
 flag home_journal_shared You and Clem shared the voyage journal.
 flag home_page_passage First position of the twins' savings spread.
 flag home_page_sails First position of the lookout spread.

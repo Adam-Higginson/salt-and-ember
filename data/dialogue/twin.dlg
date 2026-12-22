@@ -35,10 +35,16 @@ twin: Fish and herbs. I'm not asking twice.
 ~ lookout
 ? home_wood_entered
 -> trees
+? home_grans_song and quest.home_sail.started and not find_hideout_spyglass
+-> together
 ? find_hideout_spyglass
 twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
 ? else
 twin: Our spyglass is at the summit, beside the chain. Look for the flag on the nearest ship.
+-> END
+
+~ together
+twin: There you are. I've been watching the nearest ship, waiting for the wind to catch her flag. Have a look through the glass and tell me what you see.
 -> END
 
 ~ ask_for

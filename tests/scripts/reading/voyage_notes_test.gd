@@ -110,7 +110,6 @@ func test_optional_sighting_keeps_its_place_across_revisions_and_saves() -> void
 		state.clear(Notes.UNREAD[Notes.PASSAGE])
 		if whale_first:
 			Notes.record(state, Notes.STARBACK)
-		# Three sails is cut (#761): this is a voyage whose page was written before.
 		state.set_flag(Quest.started_flag(&"home_sail"))
 		Notes.record(state, Notes.SAILS)
 		Notes.record(state, Notes.STARBACK)
@@ -142,14 +141,14 @@ func test_restoring_an_old_save_does_not_announce_old_writing() -> void:
 	var book: QuestBook = QuestBook.load_default(state)
 	state.set_flag(Quest.started_flag(&"home_sail"))
 	var pages: Book = Watch.island_journal(book, state)
-	for page: BookPage in pages.pages:
-		if page.illustration != null:
-			assert_object(page.illustration.atlas).is_not_same(Notes.LOOKOUT)
+	var drawn: Array[BookPage] = pages.pages.filter(func(page: BookPage) -> bool:
+		return page.illustration != null and page.illustration.atlas == Notes.LOOKOUT)
+	assert_array(drawn).is_not_empty()
 	assert_bool(Notes.has_unread(state)).is_false()
 
 
-## Three sails is cut (#761), but a save that wrote its page keeps it: the book
-## builds, the spread is still there with its heading, and it names no quest.
+## A save that wrote the sails page keeps it at every point along the way, and no
+## page sends you to Nell at the jetty, where she no longer is (#761).
 func test_a_save_that_already_has_the_sails_page_still_shows_it() -> void:
 	for variant: int in 4:
 		var state: DialogueState = DialogueState.new()
@@ -383,3 +382,45 @@ func test_an_old_storm_save_opens_at_the_storm_even_with_supper_unfinished() -> 
 	state.set_flag(Notes.UNREAD[Notes.FAMILY])
 	var unread: Book = Watch.island_journal(quests, state)
 	assert_str(unread.pages[unread.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
+
+
+func test_grans_song_needs_the_last_note_and_stays_read_on_reload() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	Notes.changed(state, &"home_journal")
+	state.set_flag(&"home_supper_served")
+	Notes.changed(state, &"home_supper_served")
+	assert_bool(state.is_set(Notes.SONG)).is_false()
+	state.clear(Notes.UNREAD[Notes.PASSAGE])
+	state.set_flag(&"home_grans_song")
+	Notes.changed(state, &"home_grans_song")
+	var saved: DialogueState = DialogueState.new()
+	saved.restore(state.to_dict())
+	Notes.restore(saved, quests)
+	var pages: Book = Watch.island_journal(quests, saved)
+	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.TUNE)
+	assert_bool(saved.is_set(Notes.UNREAD[Notes.SONG])).is_true()
+	saved.clear(Notes.UNREAD[Notes.SONG])
+	Notes.changed(saved, &"home_grans_song")
+	Notes.restore(saved, quests)
+	assert_bool(Notes.has_unread(saved)).is_false()
+
+
+func test_the_window_sketch_waits_for_the_invitation_and_keeps_the_flag_blank() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"home_grans_song")
+	Notes.restore(state, quests)
+	assert_bool(state.is_set(Notes.SAILS)).is_false()
+	quests.start(&"home_sail")
+	Notes.changed(state, &"quest.home_sail.started")
+	var pages: Book = Watch.island_journal(quests, state)
+	var index: int = pages.opens_at
+	assert_object(pages.pages[index].illustration.atlas).is_same(Notes.SUPPER_SAILS)
+	assert_bool(pages.pages[index].pennant).is_false()
+	state.set_flag(&"find_hideout_spyglass")
+	pages = Watch.island_journal(quests, state)
+	assert_object(pages.pages[index].illustration.atlas).is_same(Notes.RETURNERS)
+	assert_bool(pages.pages[index].pennant).is_true()

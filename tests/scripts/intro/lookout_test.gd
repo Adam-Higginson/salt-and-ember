@@ -462,10 +462,9 @@ func _finish_opening(enemy: Stumpback, damage: int) -> void:
 			break
 
 
-## Three sails is cut (#761) but the lookout, spyglass and woodland still run when
-## its started flag is set, until they are reworked: set it the way the quest did.
+## As Clem going ahead from the supper table does.
 func _open_the_lookout_errand() -> void:
-	Game.dialogue.set_flag(Quest.started_flag(&"home_sail"))
+	Game.quests.start(&"home_sail")
 
 
 func _press(lookout: Node, action: StringName) -> void:
