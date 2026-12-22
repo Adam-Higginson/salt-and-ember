@@ -590,8 +590,8 @@ func test_a_whole_character_wears_its_outfit_unless_undressed() -> void:
 	assert_object(CharacterModel.outfit_for(boy, true)).is_null()
 
 
-func test_the_castaway_pulled_from_the_sea_is_in_his_underwear() -> void:
-	# The real scenes: in the water he wears only what his model was made in.
+func test_you_go_into_the_sea_as_the_twin_you_play() -> void:
+	# The real scenes: dressed as you were at the oars (#812).
 	for path: String in ["res://scenes/prototype/intro/underwater.tscn",
 			"res://scenes/prototype/intro/grave.tscn"]:
 		var scene: Node = (load(path) as PackedScene).instantiate()
@@ -599,12 +599,11 @@ func test_the_castaway_pulled_from_the_sea_is_in_his_underwear() -> void:
 		var found: Array[Node] = scene.find_children("*", "CharacterModel", true, false)
 		assert_array(found).override_failure_message(path).is_not_empty()
 		for model: Node in found:
-			assert_bool((model as CharacterModel).undressed).override_failure_message(path).is_true()
-			# The approved twins are made clothed; he keeps the underwear body.
+			assert_bool((model as CharacterModel).undressed).override_failure_message(path).is_false()
 			assert_str((model as CharacterModel).boy.resource_path).is_equal(
-					"res://data/characters/kid_boy.tres")
+					"res://data/characters/cast/twin_boy.tres")
 			assert_str((model as CharacterModel).girl.resource_path).is_equal(
-					"res://data/characters/kid_girl.tres")
+					"res://data/characters/cast/twin_girl.tres")
 
 
 # --- The kids (#278) -----------------------------------------------------------------

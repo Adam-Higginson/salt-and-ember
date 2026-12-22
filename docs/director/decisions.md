@@ -222,6 +222,9 @@ back aboard is the next thing you play.
 go to the shrine: whoever is asleep there has to be found if the island ever loses its light.
 Humming Nell's song there is still the hero's idea.
 
+**Decided by Adam, 22 December (#812):** the hero underwater is the twin you play, dressed as they
+were at the oars. The undressed model was a holdover from an earlier version.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
 
