@@ -7,8 +7,8 @@
 [sub_resource type="Resource" id="Catch"]
 script = ExtResource("Stock")
 item = &"herring"
-stock_count = 8
-prepaid_when = "home_family_supper"
+price = 2
+stock_count = 3
 quality = 2
 
 [resource]

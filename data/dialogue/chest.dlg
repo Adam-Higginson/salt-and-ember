@@ -32,8 +32,8 @@ lantern: Now we're ready for anything. Adventure, and supplies!
 ~ coin_purse
 @open
 @hold_up
-narrator: You got *20 gold coins*!
-narrator: A little more to put towards your voyage with Clem.
+narrator: You got *6 gold coins*!
+narrator: Your own money, to spend how you like.
 
 ~ old_woodland_key
 @open

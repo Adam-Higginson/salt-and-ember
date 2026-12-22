@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/gatherable_3d.gd" id="1_gather"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_interact"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="3_snap"]
+[ext_resource type="Resource" path="res://data/items/blackberries.tres" id="4_item"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/blackberry_bush.glb" id="5_bush"]
+[ext_resource type="Material" path="res://assets/placeholder/households/bramble_leaves.tres" id="6_leaves"]
+
+[sub_resource type="SphereMesh" id="Shade"]
+radius = 0.52
+height = 1.04
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereShape3D" id="Reach"]
+radius = 1.05
+
+[node name="BlackberryBush" type="Node3D" node_paths=PackedStringArray("fruit")]
+editor_description = "A blackberry bush (#840): Interact picks a punnet, which Jo buys. Give each one its own picked_flag (home_berries_1 and so on, a family in the registry) so it stays bare in the save. The model is ours: tools/props/forage_props.py builds it."
+script = ExtResource("1_gather")
+item = ExtResource("4_item")
+fruit = NodePath("Bush/Berries")
+
+[node name="Bush" parent="." instance=ExtResource("5_bush")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)
+
+[node name="Leaves" parent="Bush" index="0"]
+cast_shadow = 0
+material_override = ExtResource("6_leaves")
+
+[node name="Shade" type="MeshInstance3D" parent="."]
+editor_description = "Never seen: it casts the bush's shadow as one soft mass. Leaves shading each other came out speckled."
+transform = Transform3D(1, 0, 0, 0, 0.9, 0, 0, 0, 1, 0, 0.45, 0)
+cast_shadow = 3
+mesh = SubResource("Shade")
+
+[node name="Interactable" type="Area3D" parent="."]
+script = ExtResource("2_interact")
+focus_height = 1.3
+
+[node name="Shape" type="CollisionShape3D" parent="Interactable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Reach")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("3_snap")
+sink = 0.59
+
+[editable path="Bush"]

@@ -84,11 +84,11 @@ nell: If you do find it, only take the tips, so it grows back.
 ? shop.fishmonger.herring
 -> already
 
-nell: And choose a herring from Tom's counter on the promenade. He's keeping one for me. Tell him to put it on my account.
+nell: And we'll want a herring from Tom, and a packet of spice from Jo. You've still got last week's shopping money, haven't you?
 -> arrange
 
 ~ already
-nell: You've already got us a herring, I see. That'll do nicely.
+nell: You've already got us a herring, I see. That'll do nicely. A packet of spice from Jo and we're there.
 
 ~ arrange
 ? has_chefs_knife
@@ -118,7 +118,9 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> satisfied
 ? home_thyme_found and not home_thyme_shown
 -> patch
-? home_supper_thyme and shop.fishmonger.herring
+? home_supper_cut
+-> board
+? home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet
 -> board
 ? not home_supper_thyme
 -> thyme
@@ -126,7 +128,9 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 
 ~ fish
 ? not shop.fishmonger.herring
-nell: Tom's expecting you at his fish counter on the promenade. I've seen to the money.
+nell: Tom's got the herring, down on the promenade.
+? not shop.general_store.spice_packet
+nell: Jo keeps the spice behind the bread.
 -> END
 
 # A little more help each time you come back without it.
@@ -163,7 +167,7 @@ twin: We'll all go.
 
 ~ board
 ? not home_supper_cut
-nell: Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
+nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else
 nell: Come over to the range, love. The stock's ready for you now.
 -> END

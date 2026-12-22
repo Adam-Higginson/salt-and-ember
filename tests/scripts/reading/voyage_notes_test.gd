@@ -248,7 +248,8 @@ func test_cottage_notes_follow_progress_in_either_pickup_order() -> void:
 
 
 func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> void:
-	for first: StringName in [&"home_supper_thyme", &"shop.fishmonger.herring"]:
+	for first: StringName in [&"home_supper_thyme", &"shop.fishmonger.herring",
+			&"shop.general_store.spice_packet"]:
 		var state: DialogueState = DialogueState.new()
 		var quests: QuestBook = QuestBook.load_default(state)
 		state.set_flag(&"home_journal")
@@ -278,6 +279,21 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_object(cooked.pages[3].illustration.atlas).is_same(Notes.STEW)
 		# The story gains nothing: the recipe goes behind it.
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
+
+
+func test_the_string_page_is_written_once_clem_has_owned_up() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	var before: int = Watch.island_journal(quests, state).pages.size()
+	state.set_flag(&"home_string_told")
+	Notes.changed(state, &"home_string_told")
+	assert_bool(state.is_set(Notes.UNREAD[Notes.STRING])).is_true()
+	var pages: Book = Watch.island_journal(quests, state)
+	assert_int(pages.pages.size()).is_equal(before + 2)
+	for page: BookPage in pages.pages.slice(before):
+		assert_object(page.illustration.atlas).is_same(Notes.GOOD_STRING)
+		assert_bool(BookView.fits(page)).is_true()
 
 
 func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:

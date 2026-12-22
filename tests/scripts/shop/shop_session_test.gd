@@ -57,28 +57,35 @@ func test_the_refusal_says_how_short_you_are() -> void:
 	assert_str(words).is_equal("A coin short for the Lamp Oil.")
 
 
-func test_bread_and_spice_leave_enough_for_oil_in_either_order() -> void:
+func test_one_of_each_is_all_there_is_whatever_the_order() -> void:
+	var cost: int = 0
+	for item: StringName in [&"loaf", &"spice_packet", &"lamp_oil"]:
+		cost += _shop.row_for(item).price
 	for first: StringName in [&"loaf", &"spice_packet"]:
 		_dialogue.reset()
 		_dialogue.set_flag(&"home_spice_seen")
-		_pockets.earn(7)
+		_pockets.earn(cost)
 		var second: StringName = &"loaf" if first == &"spice_packet" else &"spice_packet"
-		for item: StringName in [first, second]:
+		for item: StringName in [first, second, &"lamp_oil"]:
 			assert_int(_session.buy(item)).is_equal(ShopSession.Result.BOUGHT)
 			assert_int(_session.buy(item)).is_equal(ShopSession.Result.SOLD_OUT)
 			assert_bool(_offer(item).affordable).is_false()
-		assert_int(_pockets.coins).is_equal(3)
-		assert_int(_session.buy(&"lamp_oil")).is_equal(ShopSession.Result.BOUGHT)
 		assert_int(_pockets.coins).is_equal(0)
 
 
 func test_unlimited_stock_never_runs_out() -> void:
-	_pockets.earn(30)
+	var row: ShopStock = ShopStock.new()
+	row.item = &"lamp_oil"
+	row.price = 1
+	row.stock_count = -1
+	var endless: ShopSession = ShopSession.new(_shop_of(row), _dialogue, _pockets)
+	_pockets.earn(8)
 
 	for i: int in 8:
-		assert_int(_session.buy(&"lamp_oil")).is_equal(ShopSession.Result.BOUGHT)
+		assert_int(endless.buy(&"lamp_oil")).is_equal(ShopSession.Result.BOUGHT)
 
-	assert_int(_offer(&"lamp_oil").left).is_equal(-1)
+	assert_int(_find(endless, &"lamp_oil").left).is_equal(-1)
+	endless.close()
 
 
 func test_a_row_is_hidden_until_its_flag_holds() -> void:
@@ -166,8 +173,8 @@ func _find(session: ShopSession, item_id: StringName) -> ShopSession.Offer:
 	return null
 
 
-func test_nell_covers_only_the_first_herring_even_with_an_empty_purse() -> void:
-	var fish: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"), _dialogue, _pockets)
+func test_an_account_covers_only_the_first_even_with_an_empty_purse() -> void:
+	var fish: ShopSession = ShopSession.new(_shop_of(_prepaid_herring()), _dialogue, _pockets)
 	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
 	_dialogue.set_flag(&"home_family_supper")
 	assert_bool(fish.offers()[0].affordable).is_true()
@@ -178,11 +185,59 @@ func test_nell_covers_only_the_first_herring_even_with_an_empty_purse() -> void:
 	fish.close()
 
 
-func test_an_early_herring_counts_without_a_second_free_fish() -> void:
-	var fish: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"), _dialogue, _pockets)
+func test_one_bought_early_counts_without_a_second_free() -> void:
+	var fish: ShopSession = ShopSession.new(_shop_of(_prepaid_herring()), _dialogue, _pockets)
 	_pockets.earn(1)
 	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
 	_dialogue.set_flag(&"home_family_supper")
 	assert_bool(fish.offers()[0].prepaid).is_false()
 	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
 	fish.close()
+
+
+# Nell sends you with an empty purse (#840): nothing on Tom's counter is free.
+func test_nobody_pays_for_the_herring_but_you() -> void:
+	var fish: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"), _dialogue, _pockets)
+	_dialogue.set_flag(&"home_family_supper")
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
+	_pockets.earn(_find(fish, &"herring").row.price)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(_pockets.coins).is_equal(0)
+	fish.close()
+
+
+func test_the_store_buys_what_it_wants_and_only_what_you_carry() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	_session.player = player
+	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
+	assert_int(_pockets.coins).is_equal(0)
+	for item: StringName in [&"blackberries", &"blackberries", &"loaf"]:
+		player.toolbar.add(ItemInstance.new(load("res://data/items/%s.tres" % item) as Item))
+	var pays: int = _shop.want_for(&"blackberries").pays
+
+	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.SOLD)
+	assert_int(_pockets.coins).is_equal(pays)
+	assert_bool(player.toolbar.has_item(&"blackberries")).is_true()
+	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.SOLD)
+	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
+	assert_int(_session.sell(&"loaf")).is_not_equal(ShopSession.Result.SOLD)
+
+	assert_int(_pockets.coins).is_equal(pays * 2)
+	assert_bool(player.toolbar.has_item(&"loaf")).is_true()
+	assert_int(_dialogue.value(Shop.bought_flag(_shop.id, &"blackberries"))).is_equal(2)
+
+
+func _prepaid_herring() -> ShopStock:
+	var row: ShopStock = ShopStock.new()
+	row.item = &"herring"
+	row.price = 1
+	row.stock_count = 3
+	row.prepaid_when = "home_family_supper"
+	return row
+
+
+func _shop_of(row: ShopStock) -> Shop:
+	var shop: Shop = Shop.new()
+	shop.id = &"fishmonger"
+	shop.stock = [row]
+	return shop

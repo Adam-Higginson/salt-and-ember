@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/home_forage.gd" id="1_forage"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/blackberry_bush.tscn" id="2_bush"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/loose_coins.tscn" id="3_coins"]
+
+[node name="HomeForage" type="Node3D"]
+editor_description = "Blackberries to sell and coins to find on the last evening (#840). Move them about freely: each one sits itself on the ground. A new one needs a flag of its own."
+script = ExtResource("1_forage")
+
+[node name="Bushes" type="Node3D" parent="."]
+
+[node name="ByNells" parent="Bushes" instance=ExtResource("2_bush")]
+position = Vector3(-23.6, 16, 29.2)
+rotation_degrees = Vector3(0, 0, 0)
+picked_flag = &"home_berries_1"
+
+[node name="OnTheStair" parent="Bushes" instance=ExtResource("2_bush")]
+position = Vector3(11.0, 28.0, 49.5)
+rotation_degrees = Vector3(0, 77, 0)
+picked_flag = &"home_berries_2"
+
+[node name="OnTheRidge" parent="Bushes" instance=ExtResource("2_bush")]
+position = Vector3(31.5, 28.0, 73.2)
+rotation_degrees = Vector3(0, 154, 0)
+picked_flag = &"home_berries_3"
+
+[node name="ByTheHives" parent="Bushes" instance=ExtResource("2_bush")]
+position = Vector3(27.3, 30.0, 95.5)
+rotation_degrees = Vector3(0, 231, 0)
+picked_flag = &"home_berries_4"
+
+[node name="Coins" type="Node3D" parent="."]
+
+[node name="UnderTheBench" parent="Coins" instance=ExtResource("3_coins")]
+position = Vector3(37.5, 2.2, 17.4)
+found_flag = &"home_coins_1"
+
+[node name="ByThePlankBridge" parent="Coins" instance=ExtResource("3_coins")]
+position = Vector3(-9.6, 28, 44)
+found_flag = &"home_coins_2"
+
+[node name="BelowTheBell" parent="Coins" instance=ExtResource("3_coins")]
+position = Vector3(6.0, 27.5, 46.6)
+found_flag = &"home_coins_3"
+
+[node name="OnTheSummit" parent="Coins" instance=ExtResource("3_coins")]
+position = Vector3(-2.9, 41, 60.7)
+found_flag = &"home_coins_4"

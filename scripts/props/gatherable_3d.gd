@@ -32,6 +32,13 @@ const CROPS: Dictionary[StringName, PackedScene] = {
 @export var blobs: int = 7
 ## How wide the clump is, in metres.
 @export var spread: float = 0.5
+## A flag that remembers it's been picked, so it stays bare after a load. Empty
+## for a clump whose owner keeps track of it (the errand's herbs).
+@export_custom(PROPERTY_HINT_NONE, "story:flag")
+var picked_flag: StringName = &""
+## What goes when it's picked, if the scene draws it itself (a bush's berries).
+## Empty grows a clump of leaves.
+@export var fruit: Node3D
 
 ## Whether it's been picked bare.
 var is_bare: bool:
@@ -47,7 +54,26 @@ var _leaves: Node3D = null
 func _ready() -> void:
 	_interactable.describe_interact = prompt
 	_interactable.interacted.connect(pick)
-	_grow_leaves()
+	if fruit != null:
+		_leaves = fruit
+	else:
+		_grow_leaves()
+	if picked_flag != &"":
+		Game.dialogue.restored.connect(_refresh)
+		_refresh()
+
+
+# Whatever the voyage remembers about this one.
+func _refresh() -> void:
+	_bare = Game.dialogue.is_set(picked_flag)
+	_interactable.enabled = not _bare
+	_leaves.visible = not _bare
+
+
+## Puts back what was picked.
+func grow_back() -> void:
+	Game.dialogue.clear(picked_flag)
+	_refresh()
 
 
 ## What Interact would do: "Pick Thyme", or "" once it's bare.
@@ -69,6 +95,8 @@ func pick(player: Player3D) -> bool:
 		_interactable.enabled = false
 		if _leaves != null:
 			_leaves.visible = false
+		if picked_flag != &"":
+			Game.dialogue.set_flag(picked_flag)
 	picked.emit(item, taken)
 	return taken
 
