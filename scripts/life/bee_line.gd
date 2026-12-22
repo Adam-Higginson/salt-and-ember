@@ -193,26 +193,28 @@ func _place() -> void:
 	if curve == null or length() <= 0.1:
 		_swarm.multimesh.visible_instance_count = 0
 		return
-	_swarm.multimesh.visible_instance_count = -1
-	for i: int in flying:
+	# The flying ones are drawn last, so the ones still at home cost nothing.
+	var out: int = mini(ceili(_out_now()), flying)
+	_swarm.multimesh.visible_instance_count = foraging + SENT + out
+	for i: int in out:
 		var at: Vector3 = bee_at(i, _time)
 		var way: Vector3 = bee_at(i, _time + STEP) - at
 		# Small at the door and at the flowers, where she turns round.
 		var along: float = fposmod(_starts[i] + _time * speed / length(), 1.0) * length()
 		var shown: float = smoothstep(0.0, 0.35, along) * smoothstep(0.0, 0.35, length() - along)
 		shown *= clampf(_out_now() - float(i), 0.0, 1.0)
-		_draw_bee(i, at, way, shown, _beats[i], not is_outward(i))
+		_draw_bee(foraging + SENT + i, at, way, shown, _beats[i], not is_outward(i))
 	for i: int in foraging:
 		var beat: float = _beats[flying + i]
 		var at: Vector3 = _wander(beat, _time)
-		_draw_bee(flying + i, at, (_wander(beat, _time + STEP) - at) * 0.4, 1.0, beat, false)
+		_draw_bee(i, at, (_wander(beat, _time + STEP) - at) * 0.4, 1.0, beat, false)
 	for i: int in SENT:
 		var gone: float = _sent_for * speed * 1.25 - i * SENT_GAP
-		var index: int = flying + foraging + i
+		var index: int = foraging + i
 		if _sent_for < 0.0 or gone <= 0.0 or gone >= length():
 			_draw_bee(index, Vector3.ZERO, Vector3.RIGHT, 0.0, 0.0, false)
 			continue
-		var beat: float = _beats[index]
+		var beat: float = _beats[flying + index]
 		var side: Vector2 = Vector2(sin(beat), cos(beat)) * 0.6
 		var at: Vector3 = _on_line(gone / length(), side, beat, _time)
 		var next: Vector3 = _on_line(minf((gone + 0.15) / length(), 1.0), side, beat, _time + STEP)
