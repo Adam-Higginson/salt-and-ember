@@ -27,9 +27,9 @@ match — that is Adam's to direct.
 | 1 | **Built.** The scene's shape matches; its dialogue has since been rewritten in the screenplay. See its scene record |
 | 2 | **Set built and approved** (Nell's kitchen and upstairs). Not yet staged. See its scene record. `nell.dlg`, `home_errand.dlg` and the `home_asked` flag exist |
 | 3 | **Drafted, awaiting Adam** (#818): Gran's old stone, visited after the stump. The knock, the three replies and the three notes are the screenplay's. The twins are fetching their flag, not thyme |
-| 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
+| 4 | **Partly in, awaiting Adam** (#823). Cooking is play. Nell and Clem talk about the grandparents' stew over your head while you carry the fish (`supper_talk.dlg`) |
 | 5 | Not built |
-| 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
+| 6 | **Partly in, awaiting Adam** (#823). The game's own speech on the jetty, in `vale.dlg`. Asking Vale about becoming a Returner is the screenplay's, on the way to bed |
 | 7 | **Drafted, awaiting Adam** (#807). The promise, `twins_promise.gd`: on the way to bed, after the stew, not before it |
 | 8 | **Built as play** (#771): bed, the dead beacon and the storm. Not checked against the scene. Awaiting Adam |
 | 9 | Not built |

@@ -231,6 +231,11 @@ stone, so there's no line about thyme. The big carved stone now stands there by 
 night, and the lantern isn't seen until the storm. It replaces Clem's line about marks neither of
 them remembered, which made the stone a clue instead of a memory.
 
+**Also drafted, for Adam to judge (#823):** the "terrible stew" talk, said over the player's head
+between the board and the pot so it never stops the cooking. Vale's "Can you read a chart?" is the
+player's question instead of Clem's, because Clem has already gone ahead by then. On the storm
+night, the talk about Gran's story is filmed face to face in three shots.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
 

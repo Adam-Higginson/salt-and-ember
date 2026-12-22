@@ -31,6 +31,7 @@ var _pan: ItemInstance
 var _feel: PanFeel
 var _shot: Camera3D
 var _dinner: Dinner
+var _over_the_fish: RemarkPlayback = RemarkPlayback.new()
 @onready var _player: Player3D = get_node_or_null(^"../../Player") as Player3D
 @onready var _stock: Node3D = $"../Dressing/Hearth/BlueStewPot"
 
@@ -231,6 +232,26 @@ func _filleted(food: ItemInstance) -> void:
 		Game.dialogue.set_flag(&"home_supper_cut")
 		Game.crafts.grant(Crafts.COOKING, FILLET_XP, Crafts.share_of_stars(food.quality),
 				board.global_position + Vector3.UP * 1.25)
+		_talk_over_the_fish()
+
+
+# Nell and Clem carry on around you while you cook (supper_talk.dlg).
+func _talk_over_the_fish() -> void:
+	var tree: DialogueTree = DialogueLibrary.find(&"supper_talk")
+	var cast: Dictionary[StringName, Speaker] = {}
+	for path: NodePath in [^"../../Islanders/Neighbours/Nell", ^"../../Islanders/Twin"]:
+		var actor: Crewmate = get_node_or_null(path) as Crewmate
+		if actor != null and actor.head != null and actor.is_present():
+			cast[actor.head.who] = actor.head
+	if tree == null or cast.size() < 2:
+		return
+	await get_tree().create_timer(1.4, false).timeout
+	if is_visible_in_tree() and not _has(&"home_supper_served"):
+		_over_the_fish.start(Remark.from_section(tree, &"start"), cast, Game.dialogue)
+
+
+func _exit_tree() -> void:
+	_over_the_fish.stop()
 
 
 func _process(delta: float) -> void:
@@ -265,6 +286,7 @@ func _cook(player: Player3D) -> void:
 		return
 	if _has(&"home_supper_ready"):
 		pot.remove_element(FIRE)
+		_over_the_fish.stop()
 		var stew: ItemInstance = pot.get_contents()[0]
 		Game.dialogue.set_flag(&"home_stew_stars", stew.quality)
 		Game.crafts.grant(Crafts.COOKING, STEW_XP, Crafts.share_of_stars(stew.quality),
