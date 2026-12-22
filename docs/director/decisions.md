@@ -24,6 +24,23 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 22 December 2026 — Scene 8 — the night in Nell's house (#834)
+
+**Decided by Adam:** waking up shouldn't be sudden. Nell wakes you, says stay in and goes out.
+Clem goes to the window and you look through it in first person. A knock turns out to be Otis,
+wanting to hide. You make hot chocolate from what's in a creepy cellar, the lights go out, you
+hide, and Vale comes in with a sword and a torch. Outside, the beacon is out, the fog takes Vale
+and Otis from you, and Clem thinks of the stone. It should be really scary and unsettling, with
+long drawn-out tension. The storyboard is approved, and so is Nell's yellow raincoat, modelled by hand.
+
+**Agreed on the way:** opening the door is the mistake, and nobody says so. Three sets of feet
+from the cellar. One slow pour with no score. The thing is drawn to warmth. Vale comes late, and
+the torch only holds it back. What you see from the window can be explained away.
+
+**Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Out.
+Now."; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
+of running on the jetty. The cellar, the thing in the kitchen and the sounds are placeholders.
+
 ### 21 December 2026 — Scene 1, shot 4 (village life) — push in on the hoop children
 
 **Approved:** Shot 4 (`VillageEvening`, clip `village_drift`, 8.83 s, ease in-out) pushes
