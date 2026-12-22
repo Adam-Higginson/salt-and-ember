@@ -285,6 +285,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(tint):
 		tint.color = night.lerp(Color.WHITE, storm.flash)
+		fleet.flash = storm.flash
 	for actor: Node3D in _hips:
 		if is_instance_valid(actor):
 			_settle_hips(actor)

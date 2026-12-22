@@ -196,6 +196,8 @@ func _dark() -> void:
 	bells.automatic = false
 	bells.stop()
 	(_world.get_node(^"WindStreaks") as WindStreaks).hide()
+	# Nobody but the Returners is out in this.
+	(_world.get_node(^"FarWorld/Traffic") as Node3D).hide()
 	# No gull sits out on a post in this.
 	(_world.get_node(^"SmallLife/Gulls") as Node3D).hide()
 	if _sightings == null:
@@ -294,6 +296,7 @@ func _reveal() -> void:
 	add_child(_performance)
 	_performance.setup(_twin, _player, _world.buoy)
 	_harbour.start()
+	cottage.house_night.stage.fleet.gather(_world.buoy.global_position, _view.global_position)
 	await _follow_the_torch()
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	await get_tree().create_timer(1.65, false).timeout
@@ -436,7 +439,7 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_property(_storm, "fog", 0.43, 7.5).set_delay(2.5)
 	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(10.0)
 	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(1.1)
-	sweep.tween_callback(cottage.house_night.stage.fleet.swallow.bind(1.8)).set_delay(1.4)
+	sweep.tween_callback(cottage.house_night.stage.fleet.swallow.bind(3.4)).set_delay(1.1)
 	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
 			Vector3(23, 3, -20), 47)).set_delay(9.3)
 	_strike(sweep, clap, 3.6, 1.45, -14.0, 0.78)

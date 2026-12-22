@@ -1,9 +1,10 @@
 extends Node3D
-## The Returners' ships on the night of the storm (#834): three of them,
-## anchored off the reef with a lantern on each bow, sending up red flares. The
+## The Returners' ships on the night of the storm (#834): the three from the
+## summit's spyglass, anchored off the reef with a lantern on each bow, sending up red flares. The
 ## same three are there from Nell's window and from her doorstep, until the fog
 ## comes over them.
 
+const NightShip = preload("res://scripts/night/night_ship.gd")
 const TRAIL: int = 14
 const FLARE_SECONDS: float = 7.5
 const BURST: float = 2.3
@@ -15,8 +16,19 @@ const BERTHS: Array[Vector3] = [
 	Vector3(-163.0, 0.2, -104.0), Vector3(-116.0, 0.2, -104.0), Vector3(-131.0, 0.2, -176.0)]
 const HEADINGS: Dictionary[String, float] = {
 	"ShipLeft": 118.0, "ShipRight": 62.0, "ShipTiny": 100.0}
+## Where they lie behind the beacon once you are out on the step: metres to its
+## right and metres beyond it, as you look at it.
+const BEYOND: Array[Vector2] = [
+	Vector2(66.0, 190.0), Vector2(-52.0, 150.0), Vector2(24.0, 250.0)]
+const FACING: Dictionary[String, float] = {
+	"ShipLeft": 214.0, "ShipRight": 112.0, "ShipTiny": 188.0}
 
 var ships: Array[FarShip] = []
+## How bright the lightning is on them now, 0 to 1.
+var flash: float = 0.0
+var _hulls: Array[NightShip] = []
+var _berths: Array[Vector3] = BERTHS
+var _headings: Dictionary[String, float] = HEADINGS
 var _lamps: Array[MeshInstance3D] = []
 var _lost: Array[bool] = []
 var _sky: Texture2D
@@ -35,6 +47,9 @@ func begin(world: Node3D) -> void:
 		ships.append(ship)
 		_anchor(ship)
 		_lost.append(false)
+		var hull: NightShip = NightShip.new()
+		hull.board(ship, 2.2 * _hulls.size())
+		_hulls.append(hull)
 		var lamp: MeshInstance3D = _light(LAMP)
 		add_child(lamp)
 		_lamps.append(lamp)
@@ -46,9 +61,20 @@ func begin(world: Node3D) -> void:
 func _anchor(ship: FarShip) -> void:
 	var called: String = ship.name
 	ship.speed = 0.0
-	ship.global_position = BERTHS[SHIPS.find(called)]
-	if not is_equal_approx(ship.heading_degrees, HEADINGS[called]):
-		ship.heading_degrees = HEADINGS[called]
+	ship.global_position = _berths[SHIPS.find(called)]
+	if not is_equal_approx(ship.heading_degrees, _headings[called]):
+		ship.heading_degrees = _headings[called]
+
+
+## Brings them round behind the beacon at [param tower], as seen from
+## [param eye], so that whoever looks at one sees the other.
+func gather(tower: Vector3, eye: Vector3) -> void:
+	var away: Vector3 = Vector3(tower.x - eye.x, 0.0, tower.z - eye.z).normalized()
+	var right: Vector3 = away.cross(Vector3.UP)
+	_berths = []
+	for berth: Vector2 in BEYOND:
+		_berths.append(Vector3(tower.x, BERTHS[0].y, tower.z) + right * berth.x + away * berth.y)
+	_headings = FACING
 
 
 ## Sends one up now from ship [param from], and leaves the others their turns.
@@ -71,15 +97,22 @@ func fire(from: int) -> void:
 	_next = _time + randf_range(5.5, 9.0)
 
 
-## The fog has reached them. They go one after another over [param seconds].
+## The fog has reached them. They go one after another over [param seconds], the
+## farthest out first.
 func swallow(seconds: float) -> void:
 	_next = INF
 	var going: Tween = create_tween()
+	going.set_parallel()
+	var each: float = seconds * 0.55
 	for i: int in ships.size():
-		going.tween_interval(seconds / ships.size())
+		var farther: int = 0
+		for berth: Vector2 in BEYOND:
+			farther += int(berth.y > BEYOND[i].y)
+		var after: float = (seconds - each) * farther / maxf(1.0, BEYOND.size() - 1.0)
+		going.tween_property(_hulls[i], ^"taken", 1.0, each).set_delay(after)
 		going.tween_callback(func() -> void:
 			_lost[i] = true
-			ships[i].hide())
+			ships[i].hide()).set_delay(after + each)
 
 
 func _process(delta: float) -> void:
@@ -91,10 +124,11 @@ func _process(delta: float) -> void:
 		var ship: FarShip = ships[i]
 		_anchor(ship)
 		_lamps[i].visible = not _lost[i]
-		var bow: Vector3 = ship.heading_vector() * ship.hull_length * 0.55
-		_lamps[i].global_position = ship.global_position + bow \
-				+ Vector3.UP * (ship.hull_length * 0.17 + sin(_time * 0.8 + i * 2.0) * 0.3)
-		_lamps[i].scale = Vector3.ONE * (12.0 + 0.8 * sin(_time * 5.0 + i * 1.7))
+		_lamps[i].global_position = _hulls[i].flame()
+		_lamps[i].scale = Vector3.ONE * (12.0 + 0.8 * sin(_time * 5.0 + i * 1.7)) \
+				* maxf(0.01, 1.0 - _hulls[i].taken)
+		_hulls[i].flash = flash
+		_hulls[i].flare = 0.0
 	for flare: Flare in _flares.duplicate():
 		flare.age += delta
 		if flare.age > FLARE_SECONDS:
@@ -123,6 +157,9 @@ func _draw(flare: Flare) -> void:
 			size *= 1.0 + 0.12 * sin(flare.age * 31.0)
 			flare.glow.light_energy = size * 0.7 * fading
 			flare.glow.global_position = bead.global_position
+			for hull: NightShip in _hulls:
+				var near: float = hull.global_position.distance_to(bead.global_position)
+				hull.flare = maxf(hull.flare, fading * exp(-near / 60.0) * minf(1.6, size / 14.0))
 		bead.scale = Vector3.ONE * maxf(0.01, size * fading)
 
 

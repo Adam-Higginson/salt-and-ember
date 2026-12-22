@@ -332,11 +332,20 @@ func _warm_up() -> void:
 # Fog comes over the step and along the floor, further into the room than Otis,
 # and is gone under the table before anyone looks down.
 func _let_fog_in() -> void:
+	for i: int in 3:
+		if i > 0:
+			await stage.wait(0.7)
+		_roll_in()
+
+
+# Each breath of it leaves all at once: a puff still waiting its turn is drawn
+# solid black where the fog starts.
+func _roll_in() -> void:
 	var fog: CPUParticles3D = CPUParticles3D.new()
-	fog.amount = 46
+	fog.amount = 15
 	fog.lifetime = 5.2
 	fog.one_shot = true
-	fog.explosiveness = 0.15
+	fog.explosiveness = 1.0
 	fog.direction = Vector3(-0.12, 0, 1)
 	fog.spread = 17.0
 	fog.flatness = 0.94
