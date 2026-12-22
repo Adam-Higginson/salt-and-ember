@@ -10,6 +10,9 @@ const TEAL: Color = Color("164745")
 const GOLD: Color = Color("efbb58")
 const BOOK_FONT: Font = preload("res://assets/fonts/book_font.tres")
 const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
+const PENCIL: Color = Color("7a2f24")
+## How far apart the dots of a pencilled way are on the page.
+const DOTS: float = 6.5
 const OVERVIEW: float = 1.5
 const CLOUD: Texture2D = preload("res://assets/placeholder/map/cloud.png")
 const HOUSE: Texture2D = preload("res://assets/placeholder/map/cottage.png")
@@ -75,6 +78,7 @@ func _ready() -> void:
 	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_ink.draw.connect(_draw_map)
 	_page.resized.connect(_update_page)
+	_show_told()
 	_update_page()
 
 
@@ -209,10 +213,10 @@ func _draw_map() -> void:
 			Rect2(5, 6, 41, 47)]
 	var visible_places: Array[HomeChart.Place] = []
 	for place: HomeChart.Place in _chart.places:
+		_pencil(place.way)
+	for place: HomeChart.Place in _chart.places:
 		var at: Vector2 = _screen(place.at)
 		if not Rect2(Vector2(6, 12), size - Vector2(12, 40)).has_point(at):
-			if place.pointed_out:
-				_point_out(at, place)
 			continue
 		_symbol(at, place)
 		visible_places.append(place)
@@ -280,22 +284,31 @@ func _symbol(at: Vector2, place: HomeChart.Place) -> void:
 	_ink.draw_set_transform(Vector2.ZERO)
 
 
-# At the edge of the page, on the way to somewhere you've been told about.
-func _point_out(at: Vector2, place: HomeChart.Place) -> void:
-	var middle: Vector2 = _page.size * 0.5
-	var room: Vector2 = middle - Vector2(44, 66)
-	var away: Vector2 = at - middle
-	var spot: Vector2 = middle + away / maxf(absf(away.x) / room.x, absf(away.y) / room.y)
-	_ink.draw_circle(spot, 21, PAPER, true, -1, true)
-	_ink.draw_arc(spot, 21, 0, TAU, 48, INK, 1.0, true)
-	if place.illustration != null:
-		_ink.draw_texture_rect(place.illustration, Rect2(spot - Vector2(15, 15), Vector2(30, 30)), false)
-	_arrow(spot + away.normalized() * 30, away.angle() + PI / 2, GOLD)
-	var width: float = BOOK_FONT.get_string_size(place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-	var side: float = -width - 25 if spot.x > middle.x else 25.0
-	var pen: Vector2 = spot + Vector2(side, 3)
-	_ink.draw_string_outline(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, PAPER)
-	_ink.draw_string(BOOK_FONT, pen, place.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+# The way somebody has pencilled in for you, dotted along the footpaths.
+func _pencil(way: PackedVector2Array) -> void:
+	var gone: float = 0.0
+	var last: Vector2 = Vector2.INF
+	for point: Vector2 in way:
+		var at: Vector2 = _screen(point)
+		gone += at.distance_to(last) if last.is_finite() else DOTS
+		last = at
+		if gone < DOTS:
+			continue
+		gone = 0.0
+		_ink.draw_circle(at, 2.5, PAPER, true, -1, true)
+		_ink.draw_circle(at, 1.4, PENCIL, true, -1, true)
+
+
+# Opens with you and wherever you've been told about both on the page.
+func _show_told() -> void:
+	var seen: Rect2 = Rect2(_centre, Vector2.ZERO)
+	for place: HomeChart.Place in _chart.places:
+		if place.pointed_out:
+			seen = seen.expand(_chart.project(place.at))
+	if seen.has_area():
+		var room: Vector2 = _page.size - Vector2(150, 130)
+		_scale = clampf(minf(room.x / seen.size.x, room.y / seen.size.y), OVERVIEW, _scale)
+		_centre = seen.get_center()
 
 
 func _arrow(at: Vector2, angle: float, tint: Color) -> void:

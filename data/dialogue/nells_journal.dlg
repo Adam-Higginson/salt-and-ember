@@ -74,9 +74,9 @@ nell: We can try, love. She always put wild thyme in, though. Bea's is lovely, b
 twin: Where did she pick it?
 nell: She'd never say. When I was little she told me to ask the bees. I went up to the hives, past Ivo and Mara's, and stood there half the afternoon asking them out loud.
 twin: Did they say anything?
-nell: Not a word. You might have more luck than I did. Here, I'll put the hives on your map.
+nell: Not a word. You might have more luck than I did. Here, give me your map a moment and I'll draw you the way.
 set home_bees_told
-narrator: Nell has drawn a little bee on your *Island Map*.
+narrator: Nell has pencilled the way up to the hives on your *Island Map*, with a little bee at the end of it.
 nell: There's a jar of honey from each hive on the cupboard by the door. Have a taste before you go, and see if one of them reminds you of anything.
 nell: If you do find it, only take the tips, so it grows back.
 ? home_family_supper
@@ -143,7 +143,7 @@ set home_bees_hint
 -> fish
 
 ~ thyme_hives
-nell: The hives are up on the ridge, past Ivo and Mara's. I've put a little bee on your map. Go and ask them, love.
+nell: The hives are up on the ridge, past Ivo and Mara's. I've drawn you the way on your map. Go and ask them, love.
 -> fish
 
 ~ thyme_wall

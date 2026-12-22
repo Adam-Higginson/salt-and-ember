@@ -16,9 +16,10 @@ class Place:
 	var caption: String
 	var picture: MapLandmark.Picture
 	var illustration: Texture2D
-	## Somewhere you've been told about and not reached: the map's edge says
-	## which way it is when it's off the page.
+	## Somewhere you've been told about and not reached. The map opens with it
+	## in view, and the way there drawn in.
 	var pointed_out: bool = false
+	var way: PackedVector2Array = PackedVector2Array()
 	var extent: float
 	var angle: float
 	var oriented: bool
@@ -98,11 +99,56 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		place.picture = mark.picture
 		place.illustration = mark.illustration
 		place.pointed_out = not mark.marked_when.is_empty() and not exploration.has_reached(mark)
+		if place.pointed_out:
+			place.way = way_to(root, mark)
 		place.extent = mark.size_on_page
 		place.oriented = mark.follow_rotation
 		place.angle = -mark.global_rotation.y if mark.follow_rotation else 0.0
 		found.append(place)
 	return found
+
+
+## The footpaths [member MapLandmark.way_there] names, joined where they pass
+## closest: a point about every metre, from the far end of the first to [param mark].
+static func way_to(root: Node, mark: MapLandmark) -> PackedVector2Array:
+	var paths: Array[PackedVector2Array] = []
+	for path_name: StringName in mark.way_there:
+		var path: Path3D = root.find_child(path_name, true, false) as Path3D
+		if path == null or path.curve == null:
+			push_warning("%s: no footpath called '%s'" % [mark.get_path(), path_name])
+			continue
+		var points: PackedVector2Array = PackedVector2Array()
+		var steps: int = maxi(1, roundi(path.curve.get_baked_length()))
+		for i: int in steps + 1:
+			points.append(HomeExploration.point(path.to_global(
+					path.curve.sample_baked(path.curve.get_baked_length() * i / steps))))
+		paths.append(points)
+	var way: PackedVector2Array = PackedVector2Array()
+	var from: int = -1
+	for i: int in paths.size():
+		var next: PackedVector2Array = PackedVector2Array([HomeExploration.point(
+				mark.global_position)]) if i == paths.size() - 1 else paths[i + 1]
+		var join: Vector2i = _closest(paths[i], next)
+		if from < 0:
+			from = 0 if join.x * 2 > paths[i].size() else paths[i].size() - 1
+		var step: int = 1 if join.x >= from else -1
+		for at: int in range(from, join.x + step, step):
+			way.append(paths[i][at])
+		from = join.y
+	return way
+
+
+# Which point of [param a], and which of [param b], are nearest each other.
+static func _closest(a: PackedVector2Array, b: PackedVector2Array) -> Vector2i:
+	var best: Vector2i = Vector2i.ZERO
+	var nearest: float = INF
+	for i: int in a.size():
+		for j: int in b.size():
+			var away: float = a[i].distance_squared_to(b[j])
+			if away < nearest:
+				nearest = away
+				best = Vector2i(i, j)
+	return best
 
 
 static func _elevation(image: Image, cell: Vector2i) -> float:
