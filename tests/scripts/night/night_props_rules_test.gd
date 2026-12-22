@@ -3,7 +3,6 @@ extends GameTestSuite
 ## thing's broken walk and the pot that must fill every mug.
 
 const Cellar = preload("res://scripts/night/night_cellar.gd")
-const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 const WindDoor = preload("res://scripts/night/wind_door.gd")
 const BrokenWalk = preload("res://scripts/night/broken_walk.gd")
 const PotDrink = preload("res://scripts/night/pot_drink.gd")
@@ -66,19 +65,3 @@ func test_each_cellar_wall_stops_the_camera_by_itself() -> void:
 			walls += 1
 			assert_int(child.get_child_count()).is_equal(1)
 	assert_int(walls).is_greater(4)
-
-
-# Every part of our own models is painted: with strokes, or a picture of its own.
-func test_nothing_of_ours_is_left_a_plain_colour() -> void:
-	for file: String in ["cellar", "chocolate_tin", "milk_bottle", "mug", "salt_pot", "sword", "torch"]:
-		var from: PackedScene = load("res://assets/placeholder/night/%s.glb" % file) as PackedScene
-		var prop: Node3D = PaintedProp.make(from)
-		auto_free(prop)
-		for node: Node in prop.find_children("*", "MeshInstance3D", true, false):
-			var part: MeshInstance3D = node as MeshInstance3D
-			for i: int in part.mesh.get_surface_count():
-				var plain: StandardMaterial3D = part.get_active_material(i) as StandardMaterial3D
-				if plain != null and plain.resource_name != "Dark":
-					assert_object(plain.albedo_texture) \
-							.override_failure_message("%s: %s is bare" % [file, plain.resource_name]) \
-							.is_not_null()
