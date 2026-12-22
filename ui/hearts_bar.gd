@@ -28,9 +28,11 @@ var _crack_left: float = 0.0
 var _pulse: float = 0.0
 var _refill_left: float = 0.0
 var _refill_from: int = 0
+var _rekindle: AudioStreamPlayer
 
 
 func _ready() -> void:
+	_rekindle = HearthUI.voice(self, preload("res://assets/audio/ui/rekindle.wav"))
 	add_to_group(&"interface_preferences")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
@@ -126,6 +128,9 @@ static func heart_hit(was: int, now: int) -> int:
 
 func _on_hearts_changed(halves: int) -> void:
 	var hit: int = heart_hit(_was, halves)
+	# A retry refills from zero. Only warmth regained while alive makes a sound.
+	if halves > _was and _was > 0 and is_visible_in_tree() and modulate.a > 0.0:
+		_rekindle.play()
 	_refill_from = _was
 	_was = halves
 	if GameSettings.steady_hud:

@@ -35,6 +35,7 @@ var changer: Callable = Callable()
 var quitter: Callable = Callable()
 
 var _player: Player3D = null
+var _satchel: AudioStreamPlayer
 ## Whether the inventory could be opened when the screen was.
 var _things_allowed: bool = false
 var _leaving_to_title: bool = false
@@ -59,6 +60,7 @@ var _opened_frame: int = -1
 
 
 func _ready() -> void:
+	_satchel = HearthUI.voice(self, preload("res://assets/audio/ui/satchel.wav"))
 	add_to_group(GROUP)
 	hide()
 	# Drawn by their parent, so the plates lie under the words.
@@ -221,6 +223,7 @@ func _turn_to(wanted: Page) -> void:
 	match page:
 		Page.THINGS:
 			_inventory.bring_out()
+			_satchel.play()
 		Page.CRAFTS:
 			_crafts_page.bring_out()
 		Page.SHIP:

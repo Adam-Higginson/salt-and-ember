@@ -48,3 +48,17 @@ func test_quick_changes_leave_the_last_slot_selected_and_stop_animating() -> voi
 	assert_int(player.toolbar.selected_index).is_equal(Toolbar.SLOT_COUNT - 1)
 	assert_bool(bar.is_processing()).is_false()
 	assert_bool(bar.get_viewport_rect().encloses(bar.get_global_rect())).is_true()
+
+
+func test_the_belt_only_sounds_for_a_visible_change_of_slot() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var bar: ToolbarBar = _bar(new_hud_3d(player))
+	scene_runner(player.get_parent())
+	player.toolbar.changed.emit()
+	assert_bool(bar._leather.playing).is_false()
+	bar.hide()
+	player.toolbar.select(1)
+	assert_bool(bar._leather.playing).is_false()
+	bar.show()
+	player.toolbar.select(2)
+	assert_bool(bar._leather.playing).is_true()

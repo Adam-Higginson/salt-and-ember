@@ -233,8 +233,8 @@ static func to_bbcode(text: String) -> String:
 	return stars.sub(safe, "[color=#%s]$1[/color]" % AMBER.to_html(false), true)
 
 
-# Shows the letters that are due, one at a time, each announced so it can
-# sound, and stopping for a moment where pause_after says to.
+# Shows the letters that are due, one at a time, each announced for the speaker's
+# mouth, and stopping for a moment where pause_after says to.
 func _type(delta: float) -> void:
 	if _pause > 0.0:
 		_pause -= delta
