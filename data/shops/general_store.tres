@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://blktxylti0wie" path="res://scripts/story/quest/set_flag_action.gd" id="3_flag"]
 [ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="4_action"]
 
+[ext_resource type="Script" path="res://scripts/shop/shop_want.gd" id="5_want"]
+
 [sub_resource type="Resource" id="OilBought"]
 script = ExtResource("3_flag")
 flag = &"home_oil"
@@ -17,6 +19,7 @@ flag = &"home_spent_coin"
 script = ExtResource("2_stock")
 item = &"lamp_oil"
 price = 3
+stock_count = 1
 on_bought = Array[ExtResource("4_action")]([SubResource("OilBought"), SubResource("OilSpent")])
 
 [sub_resource type="Resource" id="LoafBought"]
@@ -41,10 +44,15 @@ flag = &"home_spent_coin"
 [sub_resource type="Resource" id="Spice"]
 script = ExtResource("2_stock")
 item = &"spice_packet"
-price = 2
+price = 1
 stock_count = 1
 requires = "home_spice_seen"
 on_bought = Array[ExtResource("4_action")]([SubResource("SpiceSpent")])
+
+[sub_resource type="Resource" id="Blackberries"]
+script = ExtResource("5_want")
+item = &"blackberries"
+pays = 2
 
 [resource]
 script = ExtResource("1_shop")
@@ -52,3 +60,4 @@ id = &"general_store"
 title = "General Store"
 greeting = &"home_shops"
 stock = Array[ExtResource("2_stock")]([SubResource("Oil"), SubResource("Loaf"), SubResource("Spice")])
+wants = Array[ExtResource("5_want")]([SubResource("Blackberries")])

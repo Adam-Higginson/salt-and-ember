@@ -1,0 +1,278 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/gatherable_3d.gd" id="1_gather"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="2_interact"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="3_snap"]
+[ext_resource type="Resource" path="res://data/items/blackberries.tres" id="4_item"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/sage_bush.tscn" id="5_bush"]
+
+[sub_resource type="SphereShape3D" id="Reach"]
+radius = 1.05
+
+[sub_resource type="StandardMaterial3D" id="Ripe"]
+albedo_color = Color(0.13, 0.04, 0.17, 1)
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Unripe"]
+albedo_color = Color(0.5, 0.07, 0.11, 1)
+roughness = 0.45
+
+[sub_resource type="SphereMesh" id="Berry"]
+radius = 0.042
+height = 0.084
+radial_segments = 10
+rings = 6
+
+[node name="BlackberryBush" type="Node3D" node_paths=PackedStringArray("fruit")]
+editor_description = "A blackberry bush (#840): Interact picks a punnet, which Jo buys. Give each one its own picked_flag (home_berries_1 and so on, a family in the registry) so it stays bare in the save."
+script = ExtResource("1_gather")
+item = ExtResource("4_item")
+fruit = NodePath("Berries")
+
+[node name="Bush" parent="." instance=ExtResource("5_bush")]
+transform = Transform3D(2.45, 0, 0, 0, 2.3, 0, 0, 0, 2.45, 0, 0, 0)
+
+[node name="Berries" type="Node3D" parent="."]
+transform = Transform3D(1.29, 0, 0, 0, 1.35, 0, 0, 0, 1.29, 0, 0, 0)
+
+[node name="Berry1" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.048, 0.319, 0.549)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry2" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.442, 0.354, 0.338)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry3" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.504, 0.519, 0.224)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry4" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.369, 0.786, -0.209)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry5" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.053, 0.399, -0.557)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry6" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.545, 0.435, -0.128)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry7" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.257, 0.321, 0.487)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry8" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.074, 0.871, 0.323)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry9" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.200, 0.790, -0.369)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry10" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.174, 0.380, -0.531)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry11" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.184, 0.670, 0.466)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry12" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.044, 0.823, -0.387)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry13" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.400, 0.308, -0.375)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry14" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.382, 0.700, -0.299)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry15" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.557, 0.369, -0.021)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry16" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.542, 0.310, 0.091)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry17" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.350, 0.830, -0.152)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry18" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.534, 0.451, -0.165)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry19" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.435, 0.633, -0.280)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry20" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.291, 0.818, -0.265)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry21" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.549, 0.527, -0.029)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry22" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.445, 0.539, -0.319)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry23" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.296, 0.454, 0.474)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry24" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.208, 0.279, -0.501)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry25" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.480, 0.670, 0.144)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry26" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.100, 0.608, 0.518)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry27" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.548, 0.480, 0.100)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry28" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.559, 0.381, -0.010)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry29" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.477, 0.386, 0.291)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry30" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.376, 0.435, -0.414)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry31" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.279, 0.750, 0.356)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry32" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.224, 0.624, 0.471)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry33" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.454, 0.318, -0.311)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry34" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.518, 0.403, 0.211)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry35" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.048, 0.662, -0.503)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry36" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.044, 0.472, 0.556)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry37" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.239, 0.558, 0.488)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry38" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.458, 0.717, 0.126)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry39" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.242, 0.890, -0.186)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry40" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.028, 0.893, -0.298)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry41" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.556, 0.444, 0.064)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry42" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.428, 0.769, -0.093)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry43" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.268, 0.882, 0.169)
+mesh = SubResource("Berry")
+material_override = SubResource("Unripe")
+
+[node name="Berry44" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.300, 0.798, -0.284)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry45" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.150, 0.378, 0.538)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Berry46" type="MeshInstance3D" parent="Berries"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.521, 0.341, 0.191)
+mesh = SubResource("Berry")
+material_override = SubResource("Ripe")
+
+[node name="Interactable" type="Area3D" parent="."]
+script = ExtResource("2_interact")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="Interactable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Reach")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("3_snap")
+sink = 0.05

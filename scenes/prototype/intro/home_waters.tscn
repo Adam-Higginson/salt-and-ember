@@ -55,6 +55,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="837_lamp"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="837_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/ask_the_bees.tscn" id="792_bees"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_forage.tscn" id="840_forage"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade_life.tscn" id="448_life"]
@@ -1185,6 +1186,8 @@ seed_value = 575
 
 [node name="AskTheBees" parent="." instance=ExtResource("792_bees")]
 
+[node name="HomeForage" parent="." instance=ExtResource("840_forage")]
+
 [node name="ShrineWood" parent="." instance=ExtResource("647_shrine_wood")]
 
 [node name="Promenade" parent="." instance=ExtResource("448_quay")]
@@ -1433,6 +1436,10 @@ id = &"nells_step"
 cutscene = &"nells_door"
 requires = &"quest.home_errand.started and not home_asked"
 done = &"home_at_nells"
+
+[node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Where Clem stands to own up about the string (out_of_nells.dlg)."
+position = Vector3(-25.6, 14.35, 31.25)
 
 [node name="NellsStepOut" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "On Nell's step, facing out: where you stand after walking out of her cottage (out_of_nells.dlg)."

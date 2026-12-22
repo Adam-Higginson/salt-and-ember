@@ -8,4 +8,31 @@
 @place player nells_step_out
 @hide nells_cottage
 @hide nell
+? home_family_supper and not home_string_told and not home_supper_cut
+-> string
 @fade in 0.6
+-> END
+
+# Nell thinks you have last week's shopping money (#840). Clem slips out after
+# you to own up, then goes back in to lay the table.
+~ string
+@place twin nells_step_twin
+@face twin player
+@face player twin
+@fade in 0.6
+twin: You didn't tell her about the shopping money.
+twin: You spent it on string.
+- (It's very good string.) -> good_string
+
+~ good_string
+twin: It is very good string.
+twin: Not the passage money. That's for the passage.
+twin: Tom's always after a hand with his crab pots, and Bea's got a basket wants carrying. Jo buys blackberries.
+? job_boat == 0
+twin: And if you see my toy boat washed up anywhere, I'll give you two coins for it.
+? job_boat == 0
+set job_boat = 1
+set home_string_told
+@fade out 0.3
+@place twin kitchen_table_end
+@fade in 0.4

@@ -10,7 +10,7 @@ shopkeeper: See that T? My sister's been practising her name. Dot gives her a fr
 shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet comes.
 shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
 set home_spice_seen
-shopkeeper: Bread on the left. Oil's three coins, if you're saving up.
+shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
 
 ~ after_vale
 shopkeeper: Dot came tearing in here for paper. Nearly took the door off.

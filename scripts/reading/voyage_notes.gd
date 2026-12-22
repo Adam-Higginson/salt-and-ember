@@ -3,6 +3,7 @@ extends RefCounted
 ## first-discovery position and a separate unread flag for its current revision.
 
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const Shopping = preload("res://scripts/intro/shopping.gd")
 const ANSWER: StringName = &"home_page_answer"
 const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
 const FLAG: StringName = &"home_page_flag"
@@ -101,7 +102,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"home_honey_green", &"home_thyme_found":
 			if state.is_set(BEES):
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"shop.fishmonger.herring":
+		&"home_supper_thyme", &"shop.fishmonger.herring", &"shop.general_store.spice_packet":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
@@ -315,9 +316,13 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	var words: String = quest.journal if stage == null else stage.journal
 	if stage != null and stage.id == &"gather":
 		if state.is_set(&"home_supper_thyme"):
-			words = "I've picked the thyme. Tom has a herring for us on the promenade."
-		elif state.is_set(&"shop.fishmonger.herring"):
-			words = "I've got the herring. I still need some wild thyme, the kind Gran used."
+			words = "I've picked the thyme."
+			if not Shopping.has_herring(state):
+				words += " We still need a herring from Tom."
+			if not Shopping.has_spice(state):
+				words += " We still need spice from Jo."
+		elif Shopping.is_done(state):
+			words = "I've done the shopping. I still need some wild thyme, the kind Gran used."
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
 			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
