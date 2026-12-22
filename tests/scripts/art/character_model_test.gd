@@ -743,6 +743,39 @@ func test_a_whole_character_with_face_shapes_gets_a_face() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
+# The twins are whole characters, so this is the way the player's lamp hangs.
+func test_the_lamp_follows_a_whole_characters_hips() -> void:
+	var path: String = "user://belted_whole_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	var rig: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	rig.set_bone_name(rig.find_bone("pelvis"), CharacterModel.whole_bone("pelvis"))
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(body)
+	body.free()
+	assert_int(ResourceSaver.save(packed, path)).is_equal(OK)
+	CharacterModel.packs_enabled = true
+	var player: Player3D = new_player_3d_on_floor()
+	var model: CharacterModel = _model(player)
+	var kid: CharacterParts = CharacterParts.new()
+	kid.whole = path
+	model.boy = kid
+	scene_runner(player.get_parent())
+	await get_tree().process_frame
+	var lamp: BeltLamp = get_tree().get_first_node_in_group(BeltLamp.GROUP) as BeltLamp
+	assert_object(model.belt).is_not_null()
+	assert_object(lamp.get_parent()).is_same(model.belt)
+
+	var hips: int = model.skeleton.find_bone(CharacterModel.whole_bone("pelvis"))
+	assert_int(hips).is_not_equal(-1)
+	model._place_hands()
+	var before: Vector3 = model.belt.global_position
+	model.skeleton.set_bone_pose_position(hips,
+			model.skeleton.get_bone_pose_position(hips) + Vector3.UP * 0.2)
+	model._place_hands()
+	assert_float(model.belt.global_position.distance_to(before)).is_greater(0.05)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
 func test_without_the_kids_art_the_greybox_stays() -> void:
 	CharacterModel.packs_enabled = true
 	var player: Player3D = new_player_3d_on_floor()
