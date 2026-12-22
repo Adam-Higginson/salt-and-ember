@@ -198,14 +198,14 @@ whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
 &"sea": ExtResource("3_sea")
 })
 whole_clips = Dictionary[StringName, String]({
-&"Swim_Kick": "res://assets/third_party/characters/_grave_clips/Swim_Kick.glb",
-&"Swim_Reach": "res://assets/third_party/characters/_grave_clips/Swim_Reach.glb",
-&"Swim_Sink": "res://assets/third_party/characters/_grave_clips/Swim_Sink.glb",
-&"Swim_Struck": "res://assets/third_party/characters/_grave_clips/Swim_Struck.glb",
-&"Swim_Choke": "res://assets/third_party/characters/_grave_clips/Swim_Choke.glb",
-&"Drift_Lean": "res://assets/third_party/characters/_grave_clips/Drift_Lean.glb",
-&"Drift_Hold": "res://assets/third_party/characters/_grave_clips/Drift_Hold.glb",
-&"Swim_Hold": "res://assets/third_party/characters/_grave_clips/Swim_Hold.glb",
+&"Swim_Kick": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Kick.glb",
+&"Swim_Reach": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Reach.glb",
+&"Swim_Sink": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Sink.glb",
+&"Swim_Struck": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Struck.glb",
+&"Swim_Choke": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Choke.glb",
+&"Drift_Lean": "res://assets/third_party/characters/twin_girl/clips/approved/Drift_Lean.glb",
+&"Drift_Hold": "res://assets/third_party/characters/twin_girl/clips/approved/Drift_Hold.glb",
+&"Swim_Hold": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Hold.glb",
 &"Chest_Open": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Chop": "res://assets/third_party/meshy/kid_anims/meshy_chop.glb",
 &"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
