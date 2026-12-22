@@ -21,7 +21,7 @@ const RIBBON_PATH: String = "res://assets/placeholder/crafts/ribbon.png"
 const MEDALLION: Rect2 = Rect2(0.114, 0.167, 0.125, 0.667)
 ## Where the words go on the ribbon, as fractions of it.
 const BAND: Rect2 = Rect2(0.28, 0.14, 0.58, 0.72)
-const CHIME: AudioStream = preload("res://assets/audio/combat/charged.tres")
+const CHIME: AudioStream = preload("res://assets/audio/ui/brass.wav")
 const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
 const SLATE: Color = Color(0.17, 0.23, 0.25)
 ## How long the ring and a ribbon stay, and fade, in seconds on screen.
@@ -72,11 +72,8 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if ResourceLoader.exists(RIBBON_PATH):
 		_ribbon_art = load(RIBBON_PATH) as Texture2D
-	_chime = AudioStreamPlayer.new()
-	_chime.stream = CHIME
+	_chime = HearthUI.voice(self, CHIME)
 	_chime.volume_db = -4.0
-	_chime.pitch_scale = 0.84
-	add_child(_chime)
 
 
 ## Shows [param crafts] for [param player], who must be free before a ring

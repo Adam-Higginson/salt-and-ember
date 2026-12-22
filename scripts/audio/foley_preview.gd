@@ -6,8 +6,7 @@ extends RefCounted
 const FOLDER: String = "res://assets/third_party/elevenlabs/foley_preview/"
 ## Only finished mixes go into playtest builds. The folder also holds source layers.
 const MIXES: PackedStringArray = [
-	"text1", "text2", "text3", "text4", "advance", "choice", "confirm", "close",
-	"chest", "treasure",
+	"chest",
 	"knife1", "knife2", "knife3", "cleave", "spin", "hit", "deflect", "pan", "dodge",
 ]
 

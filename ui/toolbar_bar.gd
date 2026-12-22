@@ -14,9 +14,11 @@ var _selected: int = -1
 var _lift: float = 0.0
 var _player: Player3D = null
 var _icons: ItemIcons = null
+var _leather: AudioStreamPlayer
 
 
 func _ready() -> void:
+	_leather = HearthUI.voice(self, preload("res://assets/audio/ui/leather.wav"))
 	add_to_group(&"interface_preferences")
 	custom_minimum_size = Vector2(
 		Toolbar.SLOT_COUNT * (SLOT_SIZE + GAP) - GAP, SLOT_SIZE
@@ -33,6 +35,8 @@ func _on_selection() -> void:
 	if _selected == _player.toolbar.selected_index:
 		return
 	_selected = _player.toolbar.selected_index
+	if is_visible_in_tree() and not _leather.playing:
+		_leather.play()
 	if not GameSettings.steady_hud:
 		_lift = SETTLE
 		set_process(true)

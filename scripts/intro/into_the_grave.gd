@@ -82,7 +82,7 @@ const REACH_WORDS: String = "Reach for him"
 @export var prompt: CutscenePrompt
 ## Where his words are shown. Given to [member conversation].
 @export var dialogue_box: DialogueBox
-## The blips under his words. Optional.
+## The sounds of turning a line and making a choice. Optional.
 @export var dialogue_sounds: DialogueSounds
 ## Shown when it's over, until #231 carries on from there.
 @export var ending: Control
@@ -129,7 +129,7 @@ func _ready() -> void:
 		if dialogue_box != null:
 			conversation.box = dialogue_box
 			if dialogue_sounds != null:
-				dialogue_sounds.setup(conversation, dialogue_box)
+				dialogue_sounds.setup(conversation)
 		conversation.ended.connect(_on_talk_ended)
 	if begin_on_start:
 		begin.call_deferred()

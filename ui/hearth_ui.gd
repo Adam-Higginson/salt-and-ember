@@ -67,3 +67,12 @@ static func caption(label: Label) -> void:
 	label.add_theme_constant_override(&"shadow_offset_x", 0)
 	label.add_theme_constant_override(&"shadow_offset_y", 1)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Each control owns its sound. It follows the control's pause mode, and
+## repeated input replaces the previous touch instead of stacking voices.
+static func voice(parent: Node, sound: AudioStream) -> AudioStreamPlayer:
+	var player: AudioStreamPlayer = AudioStreamPlayer.new()
+	player.stream = sound
+	parent.add_child(player)
+	return player
