@@ -44,6 +44,13 @@ const DISTANCE_CUES: Dictionary[StringName, float] = {
 	&"out_half": 0.5,
 	&"out_most": 0.85,
 }
+## The storm's own moments, between the things seen in the fog.
+const STORM_CUES: Dictionary[StringName, float] = {
+	&"storm_boat": 0.05,
+	&"storm_oars": 0.3,
+	&"storm_bright": 0.52,
+	&"storm_big": 0.74,
+}
 ## The moment said again and again (in turn) while you stay far out.
 const TOO_FAR: StringName = &"too_far"
 ## At full swell the bow travels farther than the height of the close-up.
@@ -127,6 +134,8 @@ var emergency_crossing: bool = false
 var _scud: CrossingMist
 var _guide: Node3D
 var _mist: ShaderMaterial
+var _bright: float = 0.0
+var _captions: Tween
 var _outbound: bool = false
 var _course: Vector2
 var _crossing_time: float = 0.0
@@ -332,6 +341,9 @@ func notice(delta: float) -> void:
 		return
 	var here: Vector3 = boat.global_position
 	if emergency_crossing:
+		for moment: StringName in STORM_CUES:
+			if progress_at(here) >= STORM_CUES[moment]:
+				cue(moment)
 		if _flat_distance(here, buoy.global_position) < alongside_distance:
 			_arrive()
 		return
@@ -374,15 +386,32 @@ func play_next() -> bool:
 	if moment == TOO_FAR:
 		_nudges += 1
 	played.append(moment)
-	if lantern != null:
+	if moment == &"storm_bright":
+		_brighten()
+	if emergency_crossing:
+		_say_in_the_storm(lines)
+	elif lantern != null:
 		for line: DialogueStep in lines:
 			lantern.say(line.text, Speaker.style_for(line.tag))
 	cue_played.emit(moment)
 	return true
 
 
+# A bubble over his head is lost in the fog, so the storm uses the same panel
+# as the chain breaking. It never holds the oars up.
+func _say_in_the_storm(lines: Array[DialogueStep]) -> void:
+	var talk: Conversation = (get_node(^"Walk") as HomeWalk).conversation
+	_captions = create_tween()
+	for line: DialogueStep in lines:
+		_captions.tween_callback(talk.say_aside.bind(&"lantern", line.text))
+		_captions.tween_interval(1.0 + line.text.length() * 0.04)
+	_captions.tween_callback(talk.end_aside)
+
+
 ## Whether the lantern or your sibling is saying something.
 func is_anyone_speaking() -> bool:
+	if _captions != null and _captions.is_running():
+		return true
 	return (lantern != null and lantern.is_busy()) or (sibling != null and sibling.is_busy())
 
 
@@ -570,6 +599,14 @@ func _guide_crossing(delta: float) -> void:
 	_scud.advance(delta, along / maxf(_start_distance, .1), _guide.global_position)
 
 
+# He says he's bright, and then shows it: a slow swell that opens the fog.
+func _brighten() -> void:
+	var swell: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	swell.tween_property(self, "_bright", 1.0, 1.6).set_delay(1.9)
+	swell.tween_interval(1.2)
+	swell.tween_property(self, "_bright", 0.3, 2.5)
+
+
 # Lead by distance, not elapsed time. The last few metres are his climb
 # to the beacon, so wait clear of the buoy until the boat comes alongside.
 func _lead_boat() -> void:
@@ -587,9 +624,10 @@ func _lead_boat() -> void:
 	ahead.y = sea.global_position.y + 1.9 + 0.15 * sin(_crossing_time * 2.4)
 	var hook: Node3D = _bow.get_parent_node_3d()
 	_guide.global_position = hook.global_position.lerp(ahead, lift)
-	_guide.scale = Vector3.ONE * lerpf(1.0, 2.8, lift)
+	_guide.scale = Vector3.ONE * (lerpf(1.0, 2.8, lift) + 1.3 * _bright)
+	_bow.light.omni_range = 7.0 + 4.0 * _bright
 	var centre: Vector3 = _guide.global_position
-	_mist.set_shader_parameter(&"beacon_front", Vector4(centre.x, centre.y, centre.z, lift * 9.5))
+	_mist.set_shader_parameter(&"beacon_front", Vector4(centre.x, centre.y, centre.z, lift * (9.5 + 5.0 * _bright)))
 
 
 # Your sibling calls once, from the lit window by the jetty.

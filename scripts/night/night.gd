@@ -404,7 +404,10 @@ func _clear_sight() -> void:
 func _physics_process(delta: float) -> void:
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
-		companion.step(delta, fights.is_near())
+		# Down the wooded path and the lanes she can go in front, but never up
+		# to a foe, and not on the pier.
+		var known: bool = _guided_part == part and part != Part.PIER
+		companion.step(delta, fights.is_near(), _path if known else null, _clear_until())
 	if _guarded:
 		_clear_sight()
 		_shelter()
@@ -462,6 +465,16 @@ func _physics_process(delta: float) -> void:
 				_end()
 	if _remind <= 0 and not _voice.is_busy():
 		_hint()
+
+
+# How far along the path home it's safe for Clem to run in front.
+func _clear_until() -> float:
+	var foe: Vector3 = Encounters.BRIAR
+	if part == Part.DOOR:
+		foe = Encounters.DOOR
+	elif part == Part.QUAY:
+		foe = Encounters.QUAY
+	return _path.get_closest_offset(foe) - Encounters.UNEASY - 2.0 if _path != null else 0.0
 
 
 # Let the ground mist close a little way behind each moving figure. Snap
@@ -546,6 +559,8 @@ func _show_way(pos: Vector3, delta: float) -> void:
 			var lane: Path3D = _world.get_node(^"NellsWay") as Path3D
 			for i: int in range(lane.curve.point_count - 1, -1, -1):
 				points.append(lane.to_global(lane.curve.get_point_position(i)))
+			# Round the lamp post at the turn onto the quay, not through it.
+			points.append(Vector3(33.6, 1.62, 15.6))
 			points.append(Encounters.QUAY)
 		else:
 			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),

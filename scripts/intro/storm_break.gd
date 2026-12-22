@@ -9,7 +9,11 @@ const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001
 const SURF: AudioStream = preload("res://assets/audio/sea/open_swell.wav")
 const FRACTURE: AudioStream = preload("res://assets/audio/briar/split.wav")
 const CURTAIN: Shader = preload("res://shaders/iron_curtain.gdshader")
+const LastLight = preload("res://scripts/intro/last_light.gd")
 const PLUME: PackedScene = preload("res://scenes/prototype/intro/iron_spray.tscn")
+
+## How long home is safe again, in seconds.
+const JOY: float = 5.2
 
 ## The guide's last position before the cut. Standalone starts use the pole.
 var approach_from: Vector3 = Vector3.INF
@@ -26,6 +30,8 @@ var _last_hit: float = -1.0
 var _reach: Vector3
 var _mist: ShaderMaterial
 var _closing: bool = false
+var _twice: bool = false
+var _last: LastLight = LastLight.new()
 
 @onready var _island: Node3D = $Island
 @onready var _terrain: Terrain3D = $Island/Terrain
@@ -57,6 +63,8 @@ func _ready() -> void:
 		_friend.follow(_guide)
 		_friend.jump_to(approach_from)
 		_friend.grow_to_walking(0.01)
+	add_child(_last)
+	_last.setup(twin, twin_to, _shot)
 	_shot.make_current()
 	_frame_flight(0.0)
 
@@ -78,6 +86,9 @@ func begin() -> bool:
 	cue.tween_method(_struggle, 0.0, 1.0, 4.8)
 	cue.tween_callback(_ignite)
 	cue.tween_method(_reveal, 0.0, 1.0, 5.6)
+	cue.tween_callback(_we_did_it)
+	cue.tween_method(_circle, 0.0, 1.0, JOY)
+	cue.tween_callback(_joy_over)
 	cue.tween_callback(stop_hum)
 	cue.tween_interval(2.3)
 	cue.tween_callback(_warning)
@@ -193,6 +204,41 @@ func _reveal(t: float) -> void:
 	storm.fog = 1.0 - .64 * smoothstep(2., 58., radius) - .36 * smoothstep(58., 235., radius)
 
 
+# For a few seconds everything is all right. He can't keep still.
+func _we_did_it() -> void:
+	_friend.follow(_guide)
+	_friend.glide_response = 9.0
+	_friend.face.streaked = false
+	_friend.face.direct("smile")
+	conversation.say_aside(&"lantern", "We did it!")
+	_sound(BELL, 1.2, -15.0)
+
+
+func _circle(t: float) -> void:
+	var home: Vector3 = boat.global_position.direction_to(chain.to_global(chain.top))
+	home.y = 0.0
+	home = home.normalized()
+	var side: Vector3 = Vector3.UP.cross(home)
+	var turn: float = -TAU * 2.0 * smoothstep(0.0, 0.92, t)
+	_guide.global_position = boat.global_position + Vector3.UP * (2.1 + 0.35 * sin(turn * 1.5)) \
+			+ (home * cos(turn) + side * sin(turn)) * 1.5
+	_shot.fov = 50.0
+	_shot.global_position = boat.global_position - home * lerpf(8.6, 7.6, t) \
+			+ side * 2.6 + Vector3.UP * 3.5
+	_shot.look_at(boat.global_position + home * 9.0 + Vector3.UP * 0.7)
+	if t > 0.5 and not _twice:
+		_twice = true
+		conversation.say_aside(&"lantern", "We actually did it!")
+
+
+func _joy_over() -> void:
+	conversation.end_aside()
+	_friend.stop_following(_guide)
+	_friend.glide_response = 3.5
+	_friend.send_home()
+	_friend.face.direct("calm")
+
+
 func _warning() -> void:
 	_sound(BELL, 0.39, -3.0)
 	storm.strike()
@@ -240,7 +286,7 @@ func _physics_process(delta: float) -> void:
 		boat.capsize_roll = 0.0
 		camera.make_current()
 		chain_fell.emit()
-		if not conversation.play(LINES, null, &"row_home"):
+		if not conversation.play(LINES, null, &"storm_home"):
 			finish()
 
 
@@ -332,21 +378,62 @@ func _rockfall(point: Vector3) -> void:
 		spray.emitting = true
 
 
+## Clem runs out along the jetty, and we are there for the moment the lamp
+## goes up. The oars stay live through it.
+func twin_runs(seconds: float) -> void:
+	super(seconds)
+	_last.ready_clem()
+	var cut: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	cut.tween_interval(seconds + 0.6)
+	cut.tween_callback(_last.raise_lamp)
+	cut.tween_method(_last.watch, 0.0, 1.0, 3.6)
+	cut.tween_callback(func() -> void:
+		_last.from_the_boat()
+		camera.make_current())
+
+
+# The bells, the surf and the rain all stop with the light.
+func _fall_silent() -> void:
+	storm.ease_dial(&"rain", 0.0, 0.5)
+	# The sea, wind and rain set their own volumes every frame, so their whole
+	# bus is hushed. Anything else still ringing is faded where it plays.
+	_hush(true)
+	for kind: String in ["AudioStreamPlayer", "AudioStreamPlayer3D"]:
+		for source: Node in find_children("*", kind, true, false):
+			if source.get(&"bus") != Ambience.BUS:
+				source.create_tween().tween_property(source, "volume_db", -60.0, 0.35)
+
+
+func _hush(hushed: bool) -> void:
+	(storm.weather.get_node(^"Ambience") as Ambience).hushed = hushed
+
+
+## The fog takes the village, then the lamp. Then nothing, for a moment, before
+## the storm shows what is in it.
 func close_fog(seconds: float) -> void:
 	beat = Beat.FOG
+	_last.take(LastLight.HOLDS)
+	storm.ease_dial(&"fog", 1.0, seconds * 0.4)
 	var flashes: Tween = create_tween()
+	flashes.tween_interval(LastLight.HOLDS)
+	flashes.tween_callback(_fall_silent)
+	flashes.tween_interval(LastLight.SILENCE)
+	flashes.tween_callback(_swell.bind(seconds * 0.86))
 	flashes.tween_method(_raise_view, 0.0, 1.0, 4.0)
 	flashes.tween_callback(_flash.bind(0))
 	flashes.tween_interval(2.65)
 	flashes.tween_callback(_flash.bind(1))
 	flashes.tween_interval(2.65)
 	flashes.tween_callback(_flash.bind(2))
-	storm.ease_dial(&"fog", 1.0, seconds * 0.4)
-	storm.ease_dial(&"rain", 1.0, seconds * 0.65)
+
+
+func _swell(seconds: float) -> void:
+	_hush(false)
+	storm.ease_dial(&"rain", 1.0, 3.0)
 	var swell: AudioStreamPlayer = _sound(SURF, 0.65, -22.0)
 	var build: Tween = create_tween().set_parallel()
-	build.tween_property(swell, "volume_db", 0.0, seconds * 0.86)
-	build.tween_property(swell, "pitch_scale", 1.4, seconds * 0.86)
+	build.tween_property(swell, "volume_db", 0.0, seconds)
+	build.tween_property(swell, "pitch_scale", 1.4, seconds)
 
 
 func _raise_view(t: float) -> void:
