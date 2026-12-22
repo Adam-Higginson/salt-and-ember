@@ -281,10 +281,30 @@ twin: There's Nell, by the Returners!
 -> END
 
 ~ woodland
+? job_boat == 2
+-> gate_boat
+-> gate_wait
+
+~ gate_boat
+twin: My boat! I thought it would be halfway to the mainland by now.
+@pay boat
+-> gate_wait
+
+~ gate_wait
 ? home_wood_unlocked
+-> gate_open
+? home_lamp
+-> gate_lamp
+twin: Not without a lamp. It'll be dark by the time we come back.
+twin: Jo's is twelve coins.
+-> END
+
+~ gate_open
 twin: Come through! I forgot how lovely it is in here.
-? else
-twin: Across the plank bridge, past Tess's beans. Select the Old Woodland Key and use it at the gate.
+-> END
+
+~ gate_lamp
+twin: You've got it! Hold it up at the gate and I'll light it.
 -> END
 
 ~ bedtime

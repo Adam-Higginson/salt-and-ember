@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/hand_lamp.tscn" id="849_lamp"]
 [ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="map_landmark"]
 
 [ext_resource type="Script" path="res://scripts/shop/shop_good.gd" id="Good"]
@@ -284,13 +285,13 @@ script = ExtResource("Good")
 item = &"loaf"
 
 [node name="SpicePacket" type="Node3D" parent="Shopfront"]
-position = Vector3(-0.2, 1.082, -0.14)
+position = Vector3(-0.27, 1.082, -0.14)
 rotation = Vector3(0, -0.15, 0)
 script = ExtResource("Good")
 item = &"spice_packet"
 
 [node name="YourBlackberries" type="Node3D" parent="Shopfront"]
-position = Vector3(0.24, 1.082, -0.12)
+position = Vector3(0.06, 1.082, -0.12)
 rotation = Vector3(0, 0.2, 0)
 editor_description = "Kept clear. The player's own punnet appears here when they are carrying one, to sell."
 script = ExtResource("Good")
@@ -299,10 +300,19 @@ from_player = true
 held_tilt = 28.0
 
 [node name="LampOil" type="Node3D" parent="Shopfront"]
-position = Vector3(0.7, 1.082, -0.18)
+position = Vector3(0.38, 1.082, -0.18)
 rotation = Vector3(0, -0.35, 0)
 script = ExtResource("Good")
 item = &"lamp_oil"
+
+[node name="Lamp" type="Node3D" parent="Shopfront"]
+position = Vector3(0.7, 1.082, -0.2)
+rotation = Vector3(0, -0.5, 0)
+script = ExtResource("Good")
+item = &"lamp"
+
+[node name="HandLamp" parent="Shopfront/Lamp" instance=ExtResource("849_lamp")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0.546, 0)
 
 [node name="ShelfLoaf1" parent="Shopfront" instance=ExtResource("Bread")]
 editor_description = "Only dressing: what's for sale stands on the counter."

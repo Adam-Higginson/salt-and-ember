@@ -35,6 +35,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/charged.tres" id="46_charged"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/dodge.tres" id="47_dodge"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/land.tres" id="48_land"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/belt_lamp.tscn" id="849_lamp"]
 [ext_resource type="Script" path="res://scripts/player/pan_sling.gd" id="49_sling"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_raosb"]
@@ -237,6 +238,8 @@ stand_ins = [NodePath("../Plate")]
 [node name="PanSling" type="Node3D" parent="Model"]
 visible = false
 script = ExtResource("49_sling")
+
+[node name="BeltLamp" parent="Model" instance=ExtResource("849_lamp")]
 
 [node name="Sparks" type="CPUParticles3D" parent="Model"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -0.6)

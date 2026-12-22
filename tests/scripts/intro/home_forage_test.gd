@@ -2,6 +2,7 @@ extends GameTestSuite
 ## The money hunt on the last evening (#840): every bush and lost coin can be
 ## walked to, pays once, and nobody can spend or lose their way into a corner.
 
+const CottageCleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 
@@ -141,6 +142,53 @@ func test_every_job_can_be_had_and_paid_before_supper() -> void:
 	assert_bool(talk.begin(&"clem_kitchen", player)).is_true()
 	await _hear_out(talk)
 	assert_int(boat.state()).is_equal(SideJob.State.PAID)
+
+
+# The lamp is asked for after the telescope (#849). With every other shelf bought
+# out, what can still be had by then has to cover it.
+func test_the_lamp_can_always_be_afforded_after_the_telescope() -> void:
+	_send_shopping()
+	Game.quests.start(&"home_sail")
+	for flag: StringName in [&"home_string_told", Shopping.HERRING, Shopping.SPICE,
+			&"home_supper_cut", &"home_supper_served", &"find_hideout_spyglass",
+			&"home_lamp_errand", &"home_wood_trip"]:
+		Game.dialogue.set_flag(flag)
+	for id: StringName in CottageCleaning.WINDOWS.keys() + CottageCleaning.FLOORS.keys():
+		Game.dialogue.set_flag(id)
+	# The chest looks at the cleaning when you come in, or when a voyage is loaded.
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	await physics_ticks(_runner, 10)
+	var player: Player3D = _world.walk.player
+	var talk: Conversation = _world.walk.conversation
+	var givers: Dictionary[StringName, NodePath] = {
+		&"crabs": ^"Islanders/Fisherman", &"veg": ^"Islanders/Gardener",
+		&"boat": ^"Islanders/Twin",
+	}
+	for id: StringName in givers:
+		var who: Crewmate = _world.get_node(givers[id]) as Crewmate
+		assert_bool(who.is_present()).is_true()
+		await _ask_for_work(talk, who, player)
+		var job: SideJob = SideJob.find(get_tree(), id)
+		job.finish()
+		await _ask_for_work(talk, who, player)
+		assert_int(job.state()).override_failure_message("%s wasn't paid" % id).is_equal(
+				SideJob.State.PAID)
+	for coins: Node3D in _coins():
+		assert_bool((coins as LooseCoins).pick_up(player)).is_true()
+	var store: ShopSession = ShopSession.new(Shop.load_shop(&"general_store"))
+	store.player = player
+	for bush: Node3D in _bushes():
+		assert_bool((bush as Gatherable3D).pick(player)).is_true()
+		assert_int(store.sell(&"blackberries")).is_equal(ShopSession.Result.SOLD)
+	var chest: TreasureChest = _world.find_child("SeaChest", true, false) as TreasureChest
+	assert_bool(chest.locked).is_false()
+	Game.pockets.earn(chest.coins)
+	for shop: Shop in [store.shop, Shop.load_shop(&"fishmonger")]:
+		for row: ShopStock in shop.stock:
+			if row.item != &"lamp":
+				assert_bool(Game.pockets.spend(row.price * row.stock_count)).is_true()
+	assert_int(store.buy(&"lamp")).is_equal(ShopSession.Result.BOUGHT)
+	store.close()
 
 
 func test_clem_owns_up_about_the_string_once() -> void:

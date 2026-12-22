@@ -42,6 +42,7 @@ const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
 const SUPPER_SAILS: Texture2D = preload("res://assets/journal/supper_sails.png")
 const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
+const LAMP: Texture2D = preload("res://assets/journal/lamp_for_the_wood.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
@@ -235,6 +236,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				if not seen and state.is_set(&"home_grans_song"):
 					art = SUPPER_SAILS
 					route = "Clem saw the sails from Nell's window. There's still time to draw them."
+				# An older voyage was lent the key, and drew that instead (#849).
+				var lamp: bool = state.is_set(&"home_lamp_errand")
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"find_twins_flag"):
@@ -243,8 +246,10 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						route = "Back to the fork. The side path leads to our flag at the hideout."
 					elif state.is_set(&"home_wood_entered"):
 						route = "Clem took the path past the little cones towards the shrine."
-				_pair(pages, entry, BORROWED if trip else art,
-						quest.title, words, route)
+				if trip:
+					art = LAMP if lamp else BORROWED
+				_pair(pages, entry, art,
+						"The borrowed key" if trip and not lamp else quest.title, words, route)
 				pages.pages[start].pennant = seen
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",

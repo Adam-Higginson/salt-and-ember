@@ -4,6 +4,7 @@ extends Node
 
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
+const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
@@ -241,6 +242,8 @@ func _process(delta: float) -> void:
 					and not Game.dialogue.is_set(&"home_thyme_shown") \
 					and not Game.dialogue.is_set(&"home_supper_cut"):
 				words = "Show Nell the thyme you found."
+			if quest.id == &"home_wood" and Game.quests.current_stage(quest.id).id == &"lamp":
+				words = LampErrand.objective(Game.pockets.coins)
 			# In the wood the trip to the hideout takes the note.
 			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
 				if not Game.dialogue.is_set(&"home_briar_cleared"):

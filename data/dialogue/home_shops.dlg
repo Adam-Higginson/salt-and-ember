@@ -14,9 +14,13 @@ shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet c
 shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
 set home_spice_seen
 shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+? not home_lamp
+shopkeeper: The lamp's twelve. It's filled, and I've trimmed the wick.
 
 ~ browsing
 shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+? not home_lamp
+shopkeeper: The lamp's twelve. It's filled, and I've trimmed the wick.
 -> END
 
 ~ after_vale
