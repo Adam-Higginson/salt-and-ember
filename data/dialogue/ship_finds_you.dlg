@@ -48,7 +48,10 @@
 @shot she_looms
 @wait 5.5
 @shot alongside
-@wait 7.5
+@wait 3.0
+? home_promise
+@say lantern 2.2 A ship.
+@wait 4.5
 @shot her_stern
 @wait 6.5
 -> her_name
@@ -68,6 +71,9 @@
 # and come over her side onto the dark deck.
 ~ the_ladder
 @shot the_ladder
+# The twins wanted one of their own (the_promise.dlg).
+? home_promise
+@say_in 0.6 lantern 3.0 You always wanted one of those.
 @play swims_to_the_ladder
 @shot up_the_ladder
 @play climb_aboard

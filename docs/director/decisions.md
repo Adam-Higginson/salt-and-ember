@@ -212,7 +212,11 @@ and everything is silent for two seconds. Nothing says what became of Clem.
 **Also drafted overnight, for Adam to judge (#807):** the promise. The game has the stew before
 Vale's speech, so it comes on the way to bed and Clem says "after breakfast". The twins hum the
 three notes together where the screenplay has them link little fingers, because close shots of
-joined hands have looked wrong, and so that the jetty can ask for the same thing again.
+joined hands have looked wrong, and so that the jetty can ask for the same thing again. After
+the storm, two screenplay beats come back: the lantern calls out and says they'll find the
+others before he sees the lights, and at the ship he says "You always wanted one of those."
+**Different from the screenplay, left alone:** the ship arrives dark, because bringing light
+back aboard is the next thing you play.
 
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
