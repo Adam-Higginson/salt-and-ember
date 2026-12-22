@@ -369,7 +369,7 @@ func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
 func _physics_process(delta: float) -> void:
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
-		companion.step(delta, fights.phase != Encounters.Phase.OFF)
+		companion.step(delta, fights.is_near())
 	if _guarded:
 		_shelter()
 	if part >= Part.STONE:
