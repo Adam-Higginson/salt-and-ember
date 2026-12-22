@@ -35,15 +35,15 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if pockets == null:
 		pockets = Game.pockets
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = Color(0.08, 0.06, 0.05, 0.82)
-	box.border_color = Color(0.93, 0.74, 0.35, 1.0)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
-	box.set_content_margin_all(4)
+	var box: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 5, 2)
+	box.set_content_margin_all(3)
+	box.content_margin_left = 6
+	box.content_margin_right = 6
 	_panel.add_theme_stylebox_override(&"panel", box)
-	_label.add_theme_color_override(&"font_color", Color(1.0, 0.92, 0.7, 1.0))
-	_label.add_theme_font_size_override(&"font_size", 9)
+	HearthUI.caption(_label)
+	_label.add_theme_color_override(&"font_color", HearthUI.GOLD)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_process(false)
 	_panel.add_child(_label)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -53,6 +53,17 @@ func _ready() -> void:
 	_panel.modulate.a = 0.0
 	add_child(_panel)
 	pockets.coins_changed.connect(_on_coins_changed)
+
+
+# Long action descriptions can wrap. Follow their lower edge only while
+# the purse is on screen, including during device changes.
+func _process(_delta: float) -> void:
+	var top: float = 56.0
+	for node: Node in get_tree().get_nodes_in_group(&"hud_actions"):
+		var actions: Control = node as Control
+		if actions.get_viewport() == get_viewport() and actions.is_visible_in_tree():
+			top = maxf(top, actions.get_global_rect().end.y + 5.0)
+	_panel.position.y = top
 
 
 ## The words for a change of [param change] to [param coins]: "+3  (5 coins)".
@@ -73,7 +84,9 @@ func _on_coins_changed(coins: int, change: int) -> void:
 	_label.text = describe(coins, change)
 	if _tween != null:
 		_tween.kill()
+	set_process(true)
 	_tween = create_tween()
 	_tween.tween_property(_panel, "modulate:a", 1.0, fade_seconds)
 	_tween.tween_interval(hold_seconds)
 	_tween.tween_property(_panel, "modulate:a", 0.0, fade_seconds * 2.0)
+	_tween.tween_callback(set_process.bind(false))

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80">
+ <linearGradient id="fire" x1="0" y1="1" x2=".25" y2="0">
+  <stop stop-color="#e95b17"/><stop offset=".55" stop-color="#ffae28"/><stop offset="1" stop-color="#fff8ad"/>
+ </linearGradient>
+ <path d="M33 76Q1 72 9 36Q14 46 19 45Q14 23 40 4Q35 19 47 31Q50 28 51 21Q75 65 33 76Z" fill="url(#fire)" stroke="#803317" stroke-width="3"/>
+ <path d="M32 70Q14 63 25 43Q26 49 31 49Q38 42 36 32Q57 62 32 70Z" fill="#ffffbd"/>
+</svg>

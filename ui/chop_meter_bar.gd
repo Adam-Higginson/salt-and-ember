@@ -14,7 +14,6 @@ const BRASS: Color = Color(0.8, 0.6, 0.26)
 const GOOD: Color = Color(0.62, 0.45, 0.2)
 const PERFECT: Color = Color(1.0, 0.8, 0.36)
 const MARKER: Color = Color(1.0, 0.97, 0.9)
-const SHADOW: Color = Color(0.0, 0.0, 0.0, 0.5)
 const TEXT: Color = Color(0.95, 0.9, 0.8)
 const PIP_EMPTY: Color = Color(0.1, 0.2, 0.23, 0.9)
 ## The bar's size, in the HUD's pixels.
@@ -29,6 +28,7 @@ var counter: Counter3D:
 
 var _counter: Counter3D = null
 var _needs_knife: bool = false
+var _rail: StyleBoxFlat = HearthUI.panel(BACKGROUND, BRASS, 3, 2)
 
 
 func _ready() -> void:
@@ -48,7 +48,7 @@ func _process(_delta: float) -> void:
 	visible = _counter != null
 	if visible:
 		position = pinned_position(get_viewport_rect().size, size)
-	queue_redraw()
+		queue_redraw()
 
 
 ## Where the bar sits on a screen of [param screen] pixels: held still in the
@@ -73,13 +73,16 @@ func _draw() -> void:
 		var glow: Color = PERFECT if perfect else MARKER
 		glow.a = flash * (0.9 if perfect else 0.45)
 		draw_rect(bar.grow(3 if perfect else 2), glow)
-	draw_rect(bar.grow(1), BRASS)
-	draw_rect(bar, BACKGROUND)
+	draw_style_box(_rail, bar.grow(1))
 	_draw_zone(bar, meter.good_width, GOOD)
 	_draw_zone(bar, meter.perfect_width, PERFECT)
-	var x: float = roundf(bar.position.x + meter.position * bar.size.x)
-	draw_rect(Rect2(x, bar.position.y - 2, 2, bar.size.y + 4), SHADOW)
-	draw_rect(Rect2(x - 1, bar.position.y - 3, 2, bar.size.y + 4), MARKER)
+	var x: float = bar.position.x + meter.position * bar.size.x
+	var tip: Vector2 = Vector2(x, bar.position.y - 1)
+	var end: Vector2 = Vector2(x, bar.end.y + 1)
+	draw_line(tip, end, HearthUI.INK, 2.5, true)
+	draw_line(tip, end, MARKER, 1.15, true)
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-2.5, -3),
+			tip + Vector2(2.5, -3), tip + Vector2(0, 0.5)]), MARKER)
 	_draw_pips(bar, _counter.cut_progress())
 
 
@@ -89,24 +92,26 @@ func _draw_pips(bar: Rect2, progress: Vector2i) -> void:
 	if progress.y <= 0:
 		return
 	var step: float = 5.0
-	var left: float = roundf(bar.get_center().x - (progress.y * step - 2.0) / 2.0)
+	var left: float = bar.get_center().x - (progress.y - 1) * step * 0.5
 	for pip: int in progress.y:
-		var at: Rect2 = Rect2(left + pip * step, bar.end.y + 3, 3, 3)
-		draw_rect(at.grow(0.5), BRASS)
-		draw_rect(at, PERFECT if pip < progress.x else PIP_EMPTY)
+		var at: Vector2 = Vector2(left + pip * step, bar.end.y + 4.5)
+		draw_circle(at, 2.0, BRASS, true, -1, true)
+		draw_circle(at, 1.5, PERFECT if pip < progress.x else PIP_EMPTY, true, -1, true)
+		if pip < progress.x:
+			HearthUI.ember(self, at, 0.9)
 
 
 # A band of [param width] (a share of the bar) round the meter's centre.
 func _draw_zone(bar: Rect2, width: float, colour: Color) -> void:
 	var centre: float = bar.position.x + _counter.meter.centre * bar.size.x
 	var half: float = width * bar.size.x / 2.0
-	draw_rect(Rect2(roundf(centre - half), bar.position.y, roundf(half * 2.0), bar.size.y), colour)
+	draw_rect(Rect2(centre - half, bar.position.y, half * 2.0, bar.size.y), colour)
 
 
 func _draw_words(words: String) -> void:
-	var font: Font = get_theme_default_font()
+	var font: Font = HearthUI.BODY
 	var font_size: int = 9
 	var width: float = font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var at: Vector2 = Vector2(roundf(size.x / 2.0 - width / 2.0), 10)
-	draw_string(font, at + Vector2(1, 1), words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, SHADOW)
+	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 2, HearthUI.INK)
 	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, TEXT)

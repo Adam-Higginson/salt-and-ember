@@ -10,6 +10,9 @@ func test_empty_with_free_hands() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var label: HeldItemLabel3D = _label(new_hud_3d(player))
 	scene_runner(player.get_parent())
+	var tool: HandTool = player.toolbar.selected_tool()
+	assert_str(label.text).is_equal(tool.display_name)
+	player.toolbar.select(1)
 	assert_str(label.text).is_empty()
 
 
