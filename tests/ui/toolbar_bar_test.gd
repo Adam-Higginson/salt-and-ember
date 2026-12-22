@@ -35,3 +35,16 @@ func test_fits_on_the_smallest_screen() -> void:
 
 func _bar(hud: Hud3D) -> ToolbarBar:
 	return hud.find_child("Toolbar") as ToolbarBar
+
+
+func test_quick_changes_leave_the_last_slot_selected_and_stop_animating() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var bar: ToolbarBar = _bar(new_hud_3d(player))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	player.toolbar.select(1)
+	player.toolbar.select(Toolbar.SLOT_COUNT - 1)
+	assert_bool(bar.is_processing()).is_true()
+	await physics_ticks(runner, 24)
+	assert_int(player.toolbar.selected_index).is_equal(Toolbar.SLOT_COUNT - 1)
+	assert_bool(bar.is_processing()).is_false()
+	assert_bool(bar.get_viewport_rect().encloses(bar.get_global_rect())).is_true()
