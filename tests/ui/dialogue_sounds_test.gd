@@ -1,53 +1,64 @@
 extends GameTestSuite
-## Tests for the sounds of a conversation: which letters blip, and the blip
-## itself being a short sound made on the spot.
+## Listen to the signals the conversation sends, including pairs of events
+## on one tick. No recording pack is needed.
+
+var _sounds: DialogueSounds
+var _talk: Conversation
 
 
-func test_the_blip_is_a_short_sound() -> void:
-	var blip: AudioStreamWAV = DialogueSounds.make_blip()
-
-	assert_int(blip.mix_rate).is_equal(DialogueSounds.MIX_RATE)
-	assert_float(blip.get_length()).is_between(0.02, 0.1)
-	# It fades to nothing, so it doesn't click at its end.
-	assert_int(absi(blip.data.decode_s16(blip.data.size() - 2))).is_less(400)
-
-
-func test_it_blips_on_every_other_letter_and_never_on_spaces() -> void:
-	var sounds: DialogueSounds = DialogueSounds.new()
-	add_child(sounds)
-	auto_free(sounds)
-	sounds.letters_per_blip = 2
-	var blipped: Array[bool] = []
-
-	for letter: String in ["H", "m", " ", "o", "k"]:
-		blipped.append(sounds.on_letter(letter))
-
-	assert_array(blipped).contains_exactly([true, false, false, true, false])
+func before_test() -> void:
+	_sounds = DialogueSounds.new()
+	_talk = Conversation.new()
+	auto_free(_sounds)
+	auto_free(_talk)
+	add_child(_sounds)
+	_sounds.setup(_talk)
 
 
-func test_confirming_a_final_reply_can_ring_through_close() -> void:
-	var sounds: DialogueSounds = DialogueSounds.new()
-	var conversation: Conversation = Conversation.new()
-	var box: DialogueBox = DialogueBox.new()
-	auto_free(sounds)
-	auto_free(conversation)
-	auto_free(box)
-	add_child(sounds)
-	sounds.setup(conversation, box)
-
-	conversation.choice_made.emit()
-	conversation.ended.emit(&"test")
-
-	var playing: int = 0
-	for child: Node in sounds.get_children():
-		var voice: AudioStreamPlayer = child as AudioStreamPlayer
-		if voice != null and voice.playing:
-			playing += 1
-	assert_int(playing).is_equal(2)
+func test_an_ordinary_line_and_the_final_advance_are_silent() -> void:
+	_talk.line_said.emit(null)
+	_talk.advanced.emit()
+	_talk.ended.emit(&"test")
+	assert_bool(_sounds._touch.playing).is_false()
+	assert_bool(_sounds._glass.playing).is_false()
 
 
-func test_each_speaker_has_their_own_pitch() -> void:
-	var catalog: Catalog = Catalog.load_default()
+func test_a_manual_turn_only_sounds_when_there_is_another_page() -> void:
+	_talk.advanced.emit()
+	_talk.line_said.emit(null)
+	assert_bool(_sounds._touch.playing).is_true()
+	assert_object(_sounds._touch.stream).is_same(DialogueSounds.LINEN)
 
-	assert_float(catalog.find_person(&"heron").voice_pitch) \
-			.is_less(catalog.find_person(&"lantern").voice_pitch)
+
+func test_a_held_cue_does_not_leave_a_turn_pending() -> void:
+	_talk.advanced.emit()
+	await get_tree().process_frame
+	_talk.line_said.emit(null)
+	assert_bool(_sounds._touch.playing).is_false()
+
+
+func test_confirming_a_final_reply_plays_only_wood_through_close() -> void:
+	_talk.choice_moved.emit()
+	assert_object(_sounds._touch.stream).is_same(DialogueSounds.WOOD)
+	_talk.choice_made.emit()
+	_talk.ended.emit(&"test")
+	assert_bool(_sounds._touch.playing).is_true()
+	assert_object(_sounds._touch.stream).is_same(DialogueSounds.REPLY)
+	assert_bool(_sounds._glass.playing).is_false()
+
+
+func test_the_lantern_sounds_once_per_conversation_even_after_a_reply() -> void:
+	var lantern: Person = Person.new()
+	lantern.id = &"lantern"
+	_talk.choice_made.emit()
+	_talk.line_said.emit(lantern)
+	assert_bool(_sounds._touch.playing).is_true()
+	assert_bool(_sounds._glass.playing).is_true()
+	_sounds._glass.stop()
+	_talk.line_said.emit(null)
+	_talk.line_said.emit(lantern)
+	assert_bool(_sounds._glass.playing).is_false()
+	_talk.set_aside.emit(&"test")
+	_talk.started.emit(&"new")
+	_talk.line_said.emit(lantern)
+	assert_bool(_sounds._glass.playing).is_true()

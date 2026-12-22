@@ -503,3 +503,12 @@ func test_steady_controls_keep_selection_without_shake_and_fit_above_quit() -> v
 	assert_int(hearts.shown_halves).is_equal(5)
 	assert_int(hearts.cracked_heart).is_equal(-1)
 	assert_bool(HearthUI.backing(0) is StyleBoxFlat).is_true()
+
+
+func test_the_satchel_opens_on_things_only() -> void:
+	_screen.open(PauseScreen.Page.SHIP)
+	assert_bool(_screen._satchel.playing).is_false()
+	_screen.show_page(PauseScreen.Page.THINGS)
+	assert_bool(_screen._satchel.playing).is_true()
+	assert_bool(_screen._satchel.can_process()).is_true()
+	_screen.close()

@@ -249,6 +249,10 @@ func _play(beat: FlowBeat) -> void:
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarPort") as Node3D)
 		waters.title.lettering_fade = 1.2
 	_remove_scene()
+	if not first:
+		# Under the cover. The next scene may read a save as it comes in, and the
+		# old one's people would answer to that when they're nowhere.
+		await get_tree().process_frame
 	_beat_done = false
 	_scene = next
 	add_child(next)

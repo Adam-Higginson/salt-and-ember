@@ -13,6 +13,7 @@ const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
+const BEES: StringName = &"home_page_bees"
 const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
@@ -24,6 +25,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	FAMILY: &"home_unread_family",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
+	BEES: &"home_unread_bees",
 }
 const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
@@ -35,6 +37,12 @@ const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
 const WHALE: Texture2D = preload("res://assets/journal/starback.png")
+const STORM_PATH: Texture2D = preload("res://assets/journal/storm_path.png")
+const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
+const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
+const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
+const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
+const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
 
 
 static func record(state: DialogueState, entry: StringName, notify: bool = true) -> void:
@@ -79,6 +87,14 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 				state.set_flag(UNREAD[HOUSE])
 		&"quest.home_family.started":
 			record(state, FAMILY)
+		&"home_bees_told":
+			record(state, BEES, state.is_set(&"home_journal"))
+		&"home_honey_green", &"home_thyme_found":
+			if state.is_set(BEES):
+				state.set_flag(UNREAD[BEES])
+		&"home_supper_thyme", &"shop.fishmonger.herring":
+			if state.is_set(FAMILY):
+				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
@@ -96,20 +112,22 @@ static func has_unread(state: DialogueState) -> bool:
 
 ## Older voyages have story progress but no page positions.
 static func restore(state: DialogueState, book: QuestBook) -> void:
-	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
-		record(state, NIGHT, false)
 	if state.is_set(&"home_journal"):
 		record(state, PASSAGE, false)
 		if state.is_set(&"has_cleaning_bag"):
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
+	if state.is_set(&"home_bees_told"):
+		record(state, BEES, false)
 	if state.is_set(&"home_briar_cleared"):
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
 		record(state, FLAG, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
+	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
+		record(state, NIGHT, false)
 
 
 static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> void:
@@ -121,6 +139,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 		return state.value(a) < state.value(b))
 	var first_unread: int = -1
 	var active: int = -1
+	var night: int = -1
 	for entry: StringName in entries:
 		if pages.pages.size() % 2 != 0:
 			var blank: BookPage = BookPage.new()
@@ -135,6 +154,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 			active = start
 		match entry:
 			NIGHT:
+				night = start
 				_night(pages, state)
 			ANSWER:
 				_pair(pages, entry, SIGNALS, "The Returners",
@@ -152,7 +172,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"Its bark turned the knife. I stepped aside and waited for its fist to stick."
 						+ "\nHow am I going to explain that nick to Nell?",
 						"Something fog-touched, here on our island. With the beacon still burning."
-						+ "\nClem knows every inch of that stone. Neither of us remembers those marks.")
+						+ "\nGran said someone was sleeping in there. Clem knocked. Still asleep.")
 			HOUSE:
 				_house(pages, state)
 			PASSAGE:
@@ -161,6 +181,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"We earned 15 gold. Nell added another coin for the journey.")
 			FAMILY:
 				_supper(pages, state, book)
+			BEES:
+				_bees(pages, state)
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
 				var trip: bool = state.is_set(&"home_wood_trip")
@@ -188,33 +210,34 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
 						"Little flecks of gold all along its back.")
-	if first_unread >= 0:
+	if night >= 0:
+		# Once the storm starts, this is where the directions are. It's the last
+		# thing written on the island, so older unread pages wait their turn.
+		pages.opens_at = night
+	elif first_unread >= 0:
 		pages.opens_at = first_unread
 	elif active >= 0:
 		pages.opens_at = active
 
 
+# One spread, filled in as the night goes on. The tune and what happened at the
+# stone wait until the fog has let go.
 static func _night(pages: Book, state: DialogueState) -> void:
-	var words: String = "A, C, B. Clem and I hummed Nell’s song together at the stone."
+	var art: Texture2D = STORM_PATH
+	var words: String = "The beacon’s out. The fog swallowed the jetty, then the lanes."
+	var clue: String = "Keep close to Clem. Up past Tess’s beans, through the wood gate to the shrine."
 	if state.is_set(&"home_night_rescue"):
-		words += "\nThe fog got hold of Clem. I didn’t let go."
-		words += "\nThe little brass lantern woke up. The fog draws back wherever he goes."
-	var clue: String = "We’re going back down the woodland path to look for Nell."
+		art = STORM_RESCUE
+		words += "\nA, C, B. The fog got hold of Clem. I didn’t let go."
+		words += "\nThe little brass lantern woke up! We’re going back to look for Nell."
 	if state.is_set(&"home_night_beacon"):
-		clue = "The Driftseed spoke to him! We need to light the beacon to find Nell."
-		clue += "\nBack past Nell’s, over the mill bridge and down the steps to the harbour."
+		art = STORM_BEACON
+		clue += "\nThe Driftseed spoke to him! Light the beacon to find Nell."
+		clue += "\nOver the mill bridge and down to the harbour."
 	if state.is_set(&"home_promise"):
-		clue = "Clem’s staying to find Nell. The lantern lit Clem’s lamp from his own flame."
-		clue += "\nClem’ll hold it up at the end of the jetty. Straight there and straight back. I promised."
-	if not state.is_set(&"home_night_song"):
-		words = "The beacon’s out. The fog swallowed the jetty, then the lanes."
-		clue = "Keep close to Clem. Over the mill bridge, up the steps and past Tess’s beans."
-		clue += "\nThe shrine is just beyond the wood gate."
-	for leaf: String in [words, clue]:
-		var page: BookPage = BookPage.make("The light goes out", leaf.split("\n"))
-		page.handwritten = true
-		page.unread_flag = UNREAD[NIGHT]
-		pages.pages.append(page)
+		art = STORM_PROMISE
+		clue += "\nClem’s staying to find Nell. Straight there and straight back. I promised."
+	_pair(pages, NIGHT, art, "The light goes out", words, clue)
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
@@ -254,14 +277,14 @@ static func _house(pages: Book, state: DialogueState) -> void:
 
 
 static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
-		left: String, right: String) -> void:
+		left: String, right: String, right_art: Texture2D = null) -> void:
 	var half: float = art.get_width() * 0.5
 	for side: int in 2:
 		var page: BookPage = BookPage.make(heading if side == 0 else "",
 				(left if side == 0 else right).split("\n"))
 		page.handwritten = true
 		page.illustration = AtlasTexture.new()
-		page.illustration.atlas = art
+		page.illustration.atlas = right_art if side == 1 and right_art != null else art
 		page.illustration.region = Rect2(side * half, 0, half, art.get_height())
 		page.unread_flag = UNREAD[entry]
 		pages.pages.append(page)
@@ -275,8 +298,26 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 		if state.is_set(&"home_supper_thyme"):
 			words = "I've picked the thyme. Tom has a herring for us on the promenade."
 		elif state.is_set(&"shop.fishmonger.herring"):
-			words = "I've got the herring. I still need a sprig of thyme from Bea's garden."
+			words = "I've got the herring. I still need some wild thyme, the kind Gran used."
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
 			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
 			if cooked else "Clem used to stand on a stool to stir the pot.")
+	# The boxes on the left leaf, both ticked by hand.
+	var list: BookPage = pages.pages[pages.pages.size() - 2]
+	if state.is_set(&"shop.fishmonger.herring") or cooked:
+		list.pencil_ticks.append(Vector2(84, 527))
+	if state.is_set(&"home_supper_thyme") or cooked:
+		list.pencil_ticks.append(Vector2(84, 600))
+
+
+# Each leaf is added to on its own: the honey on the left, the patch on the right.
+static func _bees(pages: Book, state: DialogueState) -> void:
+	var left: String = "Gran told Nell to ask the bees where her wild thyme grew."
+	left += "\nNell drew the way to the hives on my map."
+	if state.is_set(&"home_honey_green"):
+		left += "\nThe green lid tastes like Gran's stew."
+	var found: bool = state.is_set(&"home_thyme_found")
+	_pair(pages, BEES, PATCH if state.is_set(&"home_honey_green") else HIVES, "Ask the bees", left,
+			"Gran's patch. I think this is where she sat."
+			if found else "", PATCH if found else HIVES)

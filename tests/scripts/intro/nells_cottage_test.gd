@@ -236,6 +236,25 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	assert_bool(player.controls_enabled and bedside.enabled).is_true()
 
 
+# Low ledges are climbed outdoors by pressing into them. Not Nell's cupboards.
+func test_nobody_climbs_on_the_furniture() -> void:
+	Game.dialogue.set_flag(&"home_at_nells")
+	var inside: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
+	await physics_ticks(_runner, 4)
+	assert_bool(await _walk_through(inside, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
+	await _finish(Conversation.find(inside))
+	var room: Node3D = _world.get_node(^"NellsCottage/Dressing/FurnitureCollision") as Node3D
+	# The sea chest is the low one, and the cupboard is a step up from it.
+	var chest: Vector3 = Vector3(3.13, 0.1, -3.36)
+	for away: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3(-0.8, 0, 0.8)]:
+		var player: Player3D = place_player_3d(_runner, room.to_global(chest + away * 1.2))
+		await physics_ticks(_runner, 20)
+		var floor_y: float = player.global_position.y
+		await walk_to_3d(_runner, player, room.to_global(chest), 90, 0.1)
+		assert_float(player.global_position.y - floor_y).override_failure_message(
+				"climbed onto the furniture, to %s" % player.global_position).is_less(0.2)
+
+
 func test_the_map_puts_you_at_nells_cottage_while_you_are_inside() -> void:
 	Game.dialogue.set_flag(&"home_at_nells")
 	Game.home_exploration.reset()
@@ -416,17 +435,21 @@ func _visit(early: bool) -> void:
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
 	shop.player = player
-	var sprig: Gatherable3D = _world.get_node("Errand/Herbs/Thyme") as Gatherable3D
-	assert_bool(sprig.is_pickable()).is_true()
+	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
+	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
+	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
+	assert_bool(bees.is_wanted()).is_true()
 	if early:
-		assert_bool(sprig.pick(player)).is_true()
+		assert_bool(bees.pick(player)).is_true()
+		await _finish(talk)
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 	assert_int(shop.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
 	shop.close()
 	if not early:
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
-		assert_bool(sprig.pick(player)).is_true()
-	assert_bool(sprig.is_pickable()).is_false()
+		assert_bool(bees.pick(player)).is_true()
+		await _finish(talk)
+	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()

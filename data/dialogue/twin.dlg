@@ -255,10 +255,6 @@ twin: Where did you learn to do that?
 twin: That was fog-touched.
 - Here? The beacon's still burning. -> END
 
-~ stone_marks
-twin: Those marks… I've never seen them before.
--> END
-
 ~ take_flag
 twin: You did the wonky bit.
 -> runners

@@ -18,6 +18,8 @@ For writing, `docs/voice.md` is the companion page: who each character is in one
 
 For hearts, damage and healing, read **Living embers** in [Combat](gdd/combat.md#combat) before changing the HUD or hit effects. Painted glass holds the player's warmth. The fog reaches in from the edges as that warmth fades, and a meal brings it back. Keep the fight readable throughout.
 
+For interface sound follow [Conversations](gdd/conversations-and-books.md) and [Player](gdd/player.md). Let the player hear their hands on cloth, wood and leather. Keep typing and closing silent. Save glass for the lantern. The original sounds live in `assets/audio/ui/` and play the same with or without the private pack.
+
 For the toolbar, prompts and inventory, follow [Player](gdd/player.md#player) and reuse `HearthUI`. Keep the 12 item pictures and the active control legible in a bright sky or a dark room. Verify the 480 × 270 layout with keyboard, mouse and controller, including a wrapped action, a journal entry and a purse change together.
 
 ## Principles

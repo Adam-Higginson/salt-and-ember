@@ -10,6 +10,7 @@ const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
+const Memory = preload("res://scripts/intro/old_shrine.gd")
 ## The Combat source the duel pays into (#743).
 const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
@@ -19,6 +20,7 @@ const WORST_BLOWS: int = 2
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
 var film: Film
+var _memory: Memory
 var centre: Vector3
 var _player: Player3D
 var _fighter: Duellist
@@ -53,6 +55,7 @@ var _blows: int = 0
 @onready var _flag: Find = $"../../../ShrineWood/Hideout/Shelter/OurFlag"
 @onready var _reach: Interactable3D = $"../../../ShrineWood/Hideout/Shelter/OurFlag/Reach"
 @onready var _stone: Node3D = $"../../../ShrineWood/ShrineStone"
+@onready var _look: Interactable3D = $"../../../ShrineWood/LookAtStone/Reach"
 @onready var _way: Path3D = $"../../../ShrineWood/WayToTheShrine"
 @onready var _twin: Crewmate = $"../../Twin"
 @onready var _walker: GroundWalker = $"../../Twin/Walker"
@@ -62,6 +65,9 @@ var _blows: int = 0
 func _ready() -> void:
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
+	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
+		if flag == &"home_bedtime":
+			_sync_flag())
 	_sync_flag()
 	Game.dialogue.restored.connect(_engrave)
 	_engrave.call_deferred()
@@ -70,6 +76,8 @@ func _ready() -> void:
 func _engrave() -> void:
 	if not is_instance_valid(_stone) or not _stone.is_inside_tree():
 		return
+	# The stone they knew as small children, and the one they come back to at night.
+	Memory.stand_boulder(_stone)
 	# The inland stone can be glimpsed through the trees on the way in.
 	# Older saves record only the completed discovery.
 	var marks: ShaderMaterial
@@ -178,9 +186,6 @@ func _physics_process(delta: float) -> void:
 		Beat.ASIDE:
 			if not _walker.is_walking and not _twin.head.is_busy():
 				cancel()
-		Beat.MARKS:
-			if not _walk.conversation.is_active():
-				_finish()
 
 
 func _input(event: InputEvent) -> void:
@@ -371,24 +376,14 @@ func _to_clearing(restoring: bool) -> void:
 
 
 func _notice_marks() -> void:
-	if not _walk.conversation.begin(&"twin", _player, null, &"stone_marks"):
+	if _walk.conversation.is_active():
 		return
 	beat = Beat.MARKS
 	_stop_walk()
-	_twin.face_towards(_stone.global_position)
-	_player.face_towards(_stone.global_position)
-	_previous = get_viewport().get_camera_3d()
-	_hud_visible = _walk.hud.visible
-	_walk.hud.hide()
-	# Both twins can be standing between the camera and the carving.
-	_player.hide()
-	_twin.hide()
-	_reveal = Camera3D.new()
-	add_child(_reveal)
-	_reveal.global_position = _stone.global_position + Vector3(-3.75, 1.48, -1.36)
-	_reveal.look_at(_stone.global_position + Vector3.UP * 0.76)
-	_reveal.fov = 47.0
-	_reveal.make_current()
+	_memory = Memory.new()
+	add_child(_memory)
+	_memory.finished.connect(_finish)
+	_memory.begin(_walk, _twin, _stone)
 
 
 func _finish() -> void:
@@ -401,6 +396,9 @@ func _sync_flag() -> void:
 	var gone: bool = _flag.is_found() or Game.dialogue.is_set(&"home_notice")
 	_flag.taken_node.visible = not gone
 	_reach.enabled = not gone and Game.dialogue.is_set(&"home_briar_cleared")
+	# Not until Clem has knocked, and not on the night he wakes.
+	_look.enabled = Game.dialogue.is_set(&"home_briar_cleared") \
+			and not Game.dialogue.is_set(&"home_bedtime")
 
 
 func _to_hideout(restoring: bool) -> void:
@@ -828,9 +826,11 @@ func cancel() -> void:
 			_curtain.queue_free()
 			_curtain = null
 	var talk: Conversation = _walk.conversation
-	if beat in [Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
-		if talk.talking == &"twin" and talk.section() in [
-				&"stone_marks", &"take_flag", &"runners"]:
+	if is_instance_valid(_memory):
+		_memory.stop()
+		_memory = null
+	if beat in [Beat.FLAG, Beat.ADDRESS]:
+		if talk.talking == &"twin" and talk.section() in [&"take_flag", &"runners"]:
 			talk.drop()
 		_player.show()
 		_twin.show()

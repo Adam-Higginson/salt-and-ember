@@ -84,7 +84,7 @@ func _join_conversation() -> void:
 		return
 	_conversation = conversation
 	conversation.box = _dialogue_box
-	_dialogue_sounds.setup(conversation, _dialogue_box)
+	_dialogue_sounds.setup(conversation)
 	conversation.started.connect(func(_tree_id: StringName) -> void:
 		_refresh_play_parts()
 		# A cutscene is a picture, not play: nothing of the HUD over it.

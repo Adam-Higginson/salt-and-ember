@@ -28,6 +28,11 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## on a fresh clone, it's drawn as a greybox in [member color].
 @export_file("*.gltf", "*.glb", "*.tscn") var model_path: String = ""
 @export var model_size: Vector3 = Vector3(0.2, 0.2, 0.2)
+## What you hold up when you find it, if the model is too small or dull a
+## thing to show off (a sprig of thyme): it lies along X and is stood on end.
+## Empty holds up the model itself.
+@export_file("*.gltf", "*.glb", "*.tscn") var hold_up_path: String = ""
+@export var hold_up_size: Vector3 = Vector3(0.4, 0.3, 0.3)
 ## Multiplies the model's colours: a fillet's model browned for the fried
 ## dish, the herring's made greener for a mackerel.
 @export var model_tint: Color = Color.WHITE

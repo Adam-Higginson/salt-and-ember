@@ -66,3 +66,17 @@ func test_the_cracked_heart_is_the_one_holding_the_half_lost() -> void:
 
 func _bar(hud: Hud3D) -> HeartsBar:
 	return hud.find_child("HeartsBar") as HeartsBar
+
+
+func test_only_a_living_refill_rekindles_the_sound() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var bar: HeartsBar = _bar(new_hud_3d(player))
+	scene_runner(player.get_parent())
+	var hearts: Hearts = duellist_of(player).hearts
+	hearts.hurt(hearts.max_halves)
+	hearts.refill()
+	assert_bool(bar._rekindle.playing).is_false()
+	hearts.hurt(1)
+	assert_bool(bar._rekindle.playing).is_false()
+	hearts.refill()
+	assert_bool(bar._rekindle.playing).is_true()

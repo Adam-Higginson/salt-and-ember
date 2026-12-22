@@ -11,7 +11,9 @@ extends Node3D
 ## The file of things to look at.
 const CUTSCENE: StringName = &"look"
 
-## What it is, after "Look at": [code]the chart[/code].
+## What you do to it, first in the prompt: "Look at", or "Taste" for a jar.
+@export var verb: String = "Look at"
+## What it is, after the verb: [code]the chart[/code].
 @export var what: String = "the chart"
 ## The section of look.dlg it plays.
 @export_custom(PROPERTY_HINT_NONE, "story:section:look")
@@ -27,7 +29,7 @@ func _ready() -> void:
 
 ## What Interact says: "Look at the chart".
 func prompt() -> String:
-	return "Look at %s" % what
+	return "%s %s" % [verb, what]
 
 
 ## Plays its lines for [param player]. Returns whether they started (not if

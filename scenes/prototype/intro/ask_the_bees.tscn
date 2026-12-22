@@ -1,0 +1,475 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/ask_the_bees.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/life/bee_line.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/terrain/island_path.gd" id="path"]
+[ext_resource type="Script" path="res://scripts/props/inspectable.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/cut_thyme.glb" id="cut"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/flat_stone.glb" id="cut_stone"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/thyme_mat.glb" id="mat"]
+[ext_resource type="Script" path="res://scripts/terrain/ground_lay.gd" id="lay"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/boulders.tscn" id="b"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_1.tscn" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_2.tscn" id="r2"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_3.tscn" id="r3"]
+[ext_resource type="AudioStream" path="res://assets/audio/life/bees.wav" id="hum"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="flowers_h"]
+
+[sub_resource type="Curve3D" id="GreenWay"]
+_data = {
+"points": PackedVector3Array(-0.008, -0.067, 0.133, 0.008, 0.067, -0.133, 0, 0, 0, -0.2, -0.233, 0.167, 0.2, 0.233, -0.167, 0.05, 0.4, -0.8, -0.558, -0.117, -0.283, 0.558, 0.117, 0.283, 1.2, 1.4, -1, -0.8, 0.2, -0.617, 0.8, -0.2, 0.617, 3.4, 1.1, 0.9, -0.783, 0.333, -0.5, 0.783, -0.333, 0.5, 6, 0.2, 2.7, -0.55, 0.45, -0.367, 0.55, -0.45, 0.367, 8.1, -0.9, 3.9, -0.267, 0.517, -0.3, 0.267, -0.517, 0.3, 9.3, -2.5, 4.9, -0.067, 0.25, -0.133, 0.067, -0.25, 0.133, 9.7, -4, 5.7),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 8
+
+[sub_resource type="Curve3D" id="YellowWay"]
+_data = {
+"points": PackedVector3Array(-0.008, -0.067, 0.133, 0.008, 0.067, -0.133, 0, 0, 0, -0.117, -0.233, 0.3, 0.117, 0.233, -0.3, 0.05, 0.4, -0.8, -0.392, -0.233, 0.383, 0.392, 0.233, -0.383, 0.7, 1.4, -1.8, -0.617, -0.033, 0.383, 0.617, 0.033, -0.383, 2.4, 1.8, -3.1, -0.567, 0.1, 0.3, 0.567, -0.1, -0.3, 4.4, 1.6, -4.1, -0.333, 0.125, 0.183, 0.333, -0.125, -0.183, 5.8, 1.2, -4.9, -0.1, 0.058, 0.05, 0.1, -0.058, -0.05, 6.4, 0.85, -5.2),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[sub_resource type="Curve3D" id="StepsWay"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 31.2, 24.87, 102.9, 0, 0, 0, 0, 0, 0, 31.65, 24.15, 104.1, 0, 0, 0, 0, 0, 0, 31.2, 23.4, 105.2, 0, 0, 0, 0, 0, 0, 30.4, 22.95, 105.9),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="SphereShape3D" id="Near"]
+radius = 1.2
+
+[sub_resource type="BoxShape3D" id="Seat"]
+size = Vector3(1.5, 0.42, 0.95)
+
+[sub_resource type="BoxShape3D" id="Rim1"]
+size = Vector3(2.10, 2.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="Rim2"]
+size = Vector3(1.93, 2.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="Rim3"]
+size = Vector3(1.90, 2.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="Rim4"]
+size = Vector3(1.95, 2.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="Rim5"]
+size = Vector3(1.93, 2.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="Rim6"]
+size = Vector3(0.3, 4.6, 4.6)
+
+[node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums")]
+editor_description = "Gran's wild thyme (#792). Two lines of bees leave the headland hives: the yellow hive's go to the heather by the path, the green hive's go over the brow to the ledge below. Drag a line's points to change where its bees fly. The ledge itself was laid by tools/terrain/lay_thyme_ledge.gd. Nothing up by the hives should show there's a way down."
+script = ExtResource("1")
+lines = [NodePath("GreenLine"), NodePath("YellowLine")]
+thyme = NodePath("Patch/Thyme/Reach")
+hums = [NodePath("HiveHum"), NodePath("Patch/Hum")]
+
+[node name="GreenLine" type="Path3D" parent="."]
+editor_description = "The green hive's bees: over the wall and the brow, to Gran's thyme."
+position = Vector3(20.2, 28.2, 99.1)
+curve = SubResource("GreenWay")
+script = ExtResource("2")
+hive = &"green"
+bee_size = 0.12
+flying = 40
+foraging = 22
+forage_area = Vector3(1.9, 0.45, 0.9)
+
+[node name="YellowLine" type="Path3D" parent="."]
+editor_description = "The yellow hive's bees: back along the path to the heather."
+position = Vector3(21.8, 28.1, 99.1)
+curve = SubResource("YellowWay")
+script = ExtResource("2")
+hive = &"yellow"
+bee_size = 0.12
+flying = 36
+foraging = 14
+forage_area = Vector3(1.3, 0.3, 0.9)
+pollen = Color(0.72, 0.56, 0.78, 1)
+seed_value = 793
+
+[node name="HiveHum" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(21, 28.6, 99.4)
+stream = ExtResource("hum")
+volume_db = -9.0
+unit_size = 3.0
+max_distance = 22.0
+bus = &"Ambience"
+
+[node name="Heather" type="Node3D" parent="."]
+editor_description = "What you find if you follow the yellow hive's bees."
+position = Vector3(28.2, 28.4, 93.9)
+script = ExtResource("4")
+what = "the heather"
+lines = &"bee_heather"
+
+[node name="Big" parent="Heather" instance=ExtResource("flowers_h")]
+position = Vector3(0, 0, 0)
+count = 70
+radius = 0.95
+height = 0.72
+seed_value = 31
+
+[node name="Uphill" parent="Heather" instance=ExtResource("flowers_h")]
+position = Vector3(1.15, 0, -0.75)
+count = 40
+radius = 0.65
+height = 0.62
+seed_value = 32
+
+[node name="Path" parent="Heather" instance=ExtResource("flowers_h")]
+position = Vector3(-1.1, 0, 0.45)
+count = 34
+radius = 0.55
+height = 0.56
+seed_value = 33
+
+[node name="Reach" type="Area3D" parent="Heather"]
+script = ExtResource("3")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="Heather/Reach"]
+shape = SubResource("Near")
+
+[node name="BeesOverTheBrow" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Where you look from when the green hive answers: along the bees, to where they drop out of sight."
+transform = Transform3D(-0.54962, 0.37697, -0.74553, 0.00000, 0.89240, 0.45124, 0.83542, 0.24801, -0.49048, 19.4, 31.2, 96.6)
+fov = 48.0
+
+[node name="BeesToTheHeather" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "The same, for the yellow hive: along its bees to the heather by the path."
+transform = Transform3D(0.54283, 0.31839, -0.77716, 0.00000, 0.92536, 0.37910, 0.83984, -0.20579, 0.50231, 19.2, 31.4, 99.6)
+fov = 48.0
+
+[node name="Strays" type="Node3D" parent="."]
+editor_description = "Thyme that has crept up over the brow at the head of the way down: the first sign of the patch, from above."
+
+[node name="Mat1" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(0.645, 0, 0.273, 0, 0.7, 0, -0.273, 0, 0.645, 28.2, 27, 101.85)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat1"]
+script = ExtResource("lay")
+
+[node name="Mat2" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(-0.404, 0, 0.691, 0, 0.8, 0, -0.691, 0, -0.404, 29.05, 27, 102.1)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat2"]
+script = ExtResource("lay")
+
+[node name="Mat3" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(0.272, 0, 0.699, 0, 0.75, 0, -0.699, 0, 0.272, 28.6, 27, 102.6)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat3"]
+script = ExtResource("lay")
+
+[node name="Patch" type="Node3D" parent="."]
+editor_description = "Gran's patch, on the ledge over the brow, a few steps east of the way down to the back landing."
+
+[node name="Hum" type="AudioStreamPlayer3D" parent="Patch"]
+position = Vector3(29.8, 24, 104.9)
+stream = ExtResource("hum")
+volume_db = -14.0
+pitch_scale = 1.08
+unit_size = 2.5
+max_distance = 14.0
+bus = &"Ambience"
+
+[node name="Thyme" type="Node3D" parent="Patch"]
+position = Vector3(30.1, 23.2, 104.75)
+
+[node name="Reach" type="Area3D" parent="Patch/Thyme"]
+script = ExtResource("3")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="Patch/Thyme/Reach"]
+shape = SubResource("Near")
+
+[node name="Stone" type="Node3D" parent="Patch"]
+editor_description = "The flat stone Gran sat on: the cut stems are all on this side of the patch."
+position = Vector3(29.05, 22.95, 106.55)
+rotation = Vector3(0, 0.12, 0)
+script = ExtResource("4")
+what = "the flat stone"
+lines = &"thyme_stone"
+
+[node name="Reach" type="Area3D" parent="Patch/Stone"]
+script = ExtResource("3")
+focus_height = 1.0
+
+[node name="Shape" type="CollisionShape3D" parent="Patch/Stone/Reach"]
+position = Vector3(0, 0.2, 0)
+shape = SubResource("Near")
+
+[node name="Slab" parent="Patch/Stone" instance=ExtResource("cut_stone")]
+script = ExtResource("Pigment")
+
+[node name="Body" type="StaticBody3D" parent="Patch/Stone"]
+collision_layer = 8
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Patch/Stone/Body"]
+position = Vector3(0, 0.12, 0)
+shape = SubResource("Seat")
+
+[node name="Mat1" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.018, 0, -1.000, 0, 1.0, 0, 1.000, 0, 0.018, 28.11, 24, 104.95)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat1"]
+script = ExtResource("lay")
+
+[node name="Mat2" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.928, 0, -0.696, 0, 1.16, 0, 0.696, 0, 0.928, 28.84, 24, 105.04)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat2"]
+script = ExtResource("lay")
+
+[node name="Mat3" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.804, 0, -0.358, 0, 0.88, 0, 0.358, 0, -0.804, 29.2, 24, 104.92)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat3"]
+script = ExtResource("lay")
+
+[node name="Mat4" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.703, 0, -0.608, 0, 0.93, 0, 0.608, 0, 0.703, 29.83, 24, 104.86)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat4"]
+script = ExtResource("lay")
+
+[node name="Mat5" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.742, 0, 0.798, 0, 1.09, 0, -0.798, 0, -0.742, 27.87, 24, 104.6)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat5"]
+script = ExtResource("lay")
+
+[node name="Mat6" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.995, 0, 0.266, 0, 1.03, 0, -0.266, 0, -0.995, 28.63, 24, 104.51)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat6"]
+script = ExtResource("lay")
+
+[node name="Mat7" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.260, 0, 1.059, 0, 1.09, 0, -1.059, 0, 0.260, 29.11, 24, 104.63)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat7"]
+script = ExtResource("lay")
+
+[node name="Mat8" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.015, 0, -1.200, 0, 1.2, 0, 1.200, 0, -0.015, 29.62, 24, 104.64)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat8"]
+script = ExtResource("lay")
+
+[node name="Mat9" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.543, 0, -0.816, 0, 0.98, 0, 0.816, 0, 0.543, 30.33, 24, 104.49)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat9"]
+script = ExtResource("lay")
+
+[node name="Mat10" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-1.047, 0, 0.337, 0, 1.1, 0, -0.337, 0, -1.047, 27.73, 24, 104.17)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat10"]
+script = ExtResource("lay")
+
+[node name="Mat11" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.683, 0, 0.554, 0, 0.88, 0, -0.554, 0, -0.683, 28.4, 24, 104.18)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat11"]
+script = ExtResource("lay")
+
+[node name="Mat12" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.884, 0, 0.171, 0, 0.9, 0, -0.171, 0, -0.884, 28.94, 24, 104.2)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat12"]
+script = ExtResource("lay")
+
+[node name="Mat13" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.179, 0, -0.943, 0, 0.96, 0, 0.943, 0, 0.179, 29.71, 24, 104.13)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat13"]
+script = ExtResource("lay")
+
+[node name="Mat14" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.916, 0, 0.084, 0, 0.92, 0, -0.084, 0, -0.916, 30.29, 24, 104.09)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat14"]
+script = ExtResource("lay")
+
+[node name="Mat15" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.974, 0, 0.683, 0, 1.19, 0, -0.683, 0, -0.974, 30.94, 24, 104.1)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat15"]
+script = ExtResource("lay")
+
+[node name="Mat16" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.754, 0, -0.577, 0, 0.95, 0, 0.577, 0, 0.754, 28.58, 24, 103.67)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat16"]
+script = ExtResource("lay")
+
+[node name="Mat17" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.519, 0, 0.760, 0, 0.92, 0, -0.760, 0, -0.519, 29.23, 24, 103.79)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat17"]
+script = ExtResource("lay")
+
+[node name="Mat18" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.441, 0, -0.784, 0, 0.9, 0, 0.784, 0, -0.441, 29.75, 24, 103.77)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat18"]
+script = ExtResource("lay")
+
+[node name="Mat19" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.698, 0, -0.702, 0, 0.99, 0, 0.702, 0, -0.698, 30.27, 24, 103.8)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat19"]
+script = ExtResource("lay")
+
+[node name="Mat20" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(-0.637, 0, 0.758, 0, 0.99, 0, -0.758, 0, -0.637, 28.99, 24, 103.39)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat20"]
+script = ExtResource("lay")
+
+[node name="Mat21" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.524, 0, -0.921, 0, 1.06, 0, 0.921, 0, 0.524, 29.48, 24, 103.38)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat21"]
+script = ExtResource("lay")
+
+[node name="Mat22" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.557, 0, 0.574, 0, 0.8, 0, -0.574, 0, 0.557, 27.8, 24, 105.6)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat22"]
+script = ExtResource("lay")
+
+[node name="Mat23" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.527, 0, 0.288, 0, 0.6, 0, -0.288, 0, 0.527, 30.95, 24, 107.0)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat23"]
+script = ExtResource("lay")
+
+[node name="Mat24" parent="Patch" instance=ExtResource("mat")]
+transform = Transform3D(0.249, 0, 0.490, 0, 0.55, 0, -0.490, 0, 0.249, 30.75, 24, 105.3)
+
+[node name="GroundSnap" type="Node" parent="Patch/Mat24"]
+script = ExtResource("lay")
+
+[node name="Cut1" parent="Patch" instance=ExtResource("cut")]
+transform = Transform3D(1.700, 0, 0.000, 0, 1.7, 0, -0.000, 0, 1.700, 28.6, 23.2, 105.65)
+
+[node name="GroundSnap" type="Node" parent="Patch/Cut1"]
+script = ExtResource("5")
+sink = 0.03
+
+[node name="Cut2" parent="Patch" instance=ExtResource("cut")]
+transform = Transform3D(0.810, 0, 1.262, 0, 1.5, 0, -1.262, 0, 0.810, 29.15, 23.2, 105.6)
+
+[node name="GroundSnap" type="Node" parent="Patch/Cut2"]
+script = ExtResource("5")
+sink = 0.03
+
+[node name="Cut3" parent="Patch" instance=ExtResource("cut")]
+transform = Transform3D(-0.583, 0, 1.273, 0, 1.4, 0, -1.273, 0, -0.583, 28.95, 23.2, 106.25)
+
+[node name="GroundSnap" type="Node" parent="Patch/Cut3"]
+script = ExtResource("5")
+sink = 0.03
+
+[node name="Rock1" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(-0.291, 0, 0.175, 0, 0.34, 0, -0.175, 0, -0.291, 28.35, 22.82, 106.85)
+
+[node name="Rock2" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(0.221, 0, 0.093, 0, 0.24, 0, -0.093, 0, 0.221, 28.95, 22.79, 107.0)
+
+[node name="Rock3" parent="Patch" instance=ExtResource("r2")]
+transform = Transform3D(0.051, 0, 0.296, 0, 0.3, 0, -0.296, 0, 0.051, 29.75, 22.82, 106.95)
+
+[node name="Rock4" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(0.181, 0, 0.187, 0, 0.26, 0, -0.187, 0, 0.181, 30.55, 22.84, 106.95)
+
+[node name="Rock5" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(-0.177, 0, 0.243, 0, 0.3, 0, -0.243, 0, -0.177, 31.35, 22.91, 106.55)
+
+[node name="Rock6" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(0.215, 0, 0.147, 0, 0.26, 0, -0.147, 0, 0.215, 31.95, 23.17, 105.9)
+
+[node name="Rock7" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(0.235, 0, 0.048, 0, 0.24, 0, -0.048, 0, 0.235, 32.3, 23.01, 105.2)
+
+[node name="Rock8" parent="Patch" instance=ExtResource("r2")]
+transform = Transform3D(-0.108, 0, 0.236, 0, 0.26, 0, -0.236, 0, -0.108, 32.55, 23.64, 104.1)
+
+[node name="Rock9" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(0.188, 0, 0.194, 0, 0.27, 0, -0.194, 0, 0.188, 32.45, 23.95, 103.2)
+
+[node name="Rock10" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(-0.126, 0, 0.216, 0, 0.25, 0, -0.216, 0, -0.126, 32.5, 24.42, 102.35)
+
+[node name="Rock11" parent="Patch" instance=ExtResource("r2")]
+transform = Transform3D(0.267, 0, 0.083, 0, 0.28, 0, -0.083, 0, 0.267, 32.6, 24.62, 101.5)
+
+[node name="Rock12" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(-0.174, 0, -0.165, 0, 0.24, 0, 0.165, 0, -0.174, 32.75, 24.75, 100.7)
+
+[node name="Rock13" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(0.042, 0, 0.246, 0, 0.25, 0, -0.246, 0, 0.042, 33.0, 24.95, 99.95)
+
+[node name="Rim" type="StaticBody3D" parent="Patch"]
+editor_description = "Behind the rocks, along the ledge and up beside the steps, so nobody can step off into the sea."
+collision_layer = 8
+collision_mask = 0
+
+[node name="Edge1" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(28.650, 24, 108.000)
+rotation = Vector3(0, -0.0000, 0)
+shape = SubResource("Rim1")
+
+[node name="Edge2" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(30.450, 24, 107.850)
+rotation = Vector3(0, 0.1747, 0)
+shape = SubResource("Rim2")
+
+[node name="Edge3" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(31.950, 24, 107.150)
+rotation = Vector3(0, 0.7023, 0)
+shape = SubResource("Rim3")
+
+[node name="Edge4" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(32.500, 24, 105.750)
+rotation = Vector3(0, 1.3397, 0)
+shape = SubResource("Rim4")
+
+[node name="Edge5" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(32.500, 24, 104.050)
+rotation = Vector3(0, 1.7455, 0)
+shape = SubResource("Rim5")
+
+[node name="Edge6" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(32.75, 25.6, 101.3)
+rotation = Vector3(0, -0.13, 0)
+shape = SubResource("Rim6")
+
+[node name="GransSteps" type="Path3D" parent="Patch"]
+editor_description = "The way back up. It starts below the brow, so it can't be seen from the hives, but from the thyme it should be the first thing you see."
+curve = SubResource("StepsWay")
+script = ExtResource("path")
+width = 1.05
+bank_width = 1.2
+edge_density = 0.0
+seed_value = 425
+
+[node name="LastLight" type="OmniLight3D" parent="Patch"]
+editor_description = "The last of the sun off the water. Without it the bank is in the shade of its own brow."
+position = Vector3(30.2, 25.7, 106.6)
+light_color = Color(1, 0.74, 0.5, 1)
+light_energy = 1.8
+light_specular = 0.1
+omni_range = 6.0
+omni_attenuation = 0.8
