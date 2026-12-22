@@ -431,7 +431,7 @@ func _physics_process(delta: float) -> void:
 		var under: bool = _here().y < UNDERGROUND
 		if under != _under:
 			_under = under
-			stage.storm.outside.bury(under, 0.8)
+			stage.storm.go_under(under, 0.8)
 
 
 func _process(_delta: float) -> void:
@@ -459,7 +459,7 @@ func _down_the_cellar() -> void:
 	# and never has to be turned for you.
 	stage.put(stage.player, Vector3(-3.25, 0.03, 1.12), Vector3(-3.25, 0, -2.0))
 	stage.let_go(Vector3(0, -0.3, -1))
-	stage.storm.outside.bury(true)
+	stage.storm.go_under(true)
 	await _walk_down()
 	stage.notice.show_text("Find the milk and the chocolate", 4.0)
 	# The ordinary sound of two friends overhead, so you know what two is.
@@ -484,7 +484,7 @@ func _down_the_cellar() -> void:
 	stage.let_go(Vector3(-1, 0, -0.2))
 	while CellarStairs.below(_here()):
 		await get_tree().physics_frame
-	stage.storm.outside.bury(false, 0.8)
+	stage.storm.go_under(false, 0.8)
 	await _back_upstairs()
 
 
@@ -908,7 +908,7 @@ func _run_for_it() -> void:
 	for friend: Crewmate in [stage.clem, _otis]:
 		friend.set_present(false)
 	stage.put(stage.player, _place.out, _place.aim)
-	stage.storm.outside.bury(_place.below, 0.4)
+	stage.storm.go_under(_place.below, 0.4)
 	stage.lull(-9.0, 1.0)
 	stage.fade.fade_in(0.5)
 
@@ -1010,7 +1010,7 @@ func _vale_comes() -> void:
 	stage.notice.show_text("Get out to Vale", 5.0)
 	while CellarStairs.below(_here()) and _here().y < 0.5:
 		await get_tree().physics_frame
-	stage.storm.outside.bury(false, 0.8)
+	stage.storm.go_under(false, 0.8)
 
 
 ## Leaves everyone where they are, for the step outside.

@@ -62,6 +62,13 @@ func begin(world: Node3D, facade: Facade) -> void:
 	set_lightning(0.0)
 
 
+## The player goes down under the floor, or comes back up. Spray from the open
+## door would fall through the boards on them.
+func go_under(under: bool, seconds: float = 2.5) -> void:
+	outside.bury(under, seconds)
+	_spray.visible = not under
+
+
 ## You are out in it now, and it can strike when it likes again.
 func finish() -> void:
 	_lightning.min_intensity = _threshold
