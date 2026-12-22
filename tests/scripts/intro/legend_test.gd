@@ -57,7 +57,8 @@ func test_every_picture_starts_its_own_sound_as_it_comes() -> void:
 	from.sort()
 	assert_int(from.size()).is_equal(_legend.starts.size())
 	for i: int in from.size():
-		assert_int(_legend.picture_at(from[i])).is_equal(i)
+		# A key is stored a hair short of the second it was put at.
+		assert_int(_legend.picture_at(from[i] + 0.01)).is_equal(i)
 
 
 func test_nothing_is_drawn_once_its_away() -> void:
