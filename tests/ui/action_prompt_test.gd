@@ -152,3 +152,23 @@ func test_long_actions_wrap_inside_the_view_and_leave_the_tool_line_clear() -> v
 	assert_float(top.get_global_rect().end.y).is_less_equal(bottom.global_position.y)
 	assert_float(top.global_position.x).is_equal(bottom.global_position.x)
 	assert_bool(prompt.get_viewport_rect().encloses(prompt.get_global_rect())).is_true()
+
+
+func test_old_releases_and_idle_motion_do_not_change_the_active_controls() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var prompt: ActionPrompt = _prompt(new_hud_3d(player))
+	scene_runner(player.get_parent())
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.pressed = true
+	prompt._input(pad)
+	prompt._input(InputEventKey.new())
+	prompt._input(InputEventMouseButton.new())
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	prompt._input(motion)
+	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
+
+	motion.relative = Vector2(5, 2)
+	prompt._input(motion)
+	pad.pressed = false
+	prompt._input(pad)
+	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
