@@ -185,7 +185,7 @@ func _look_out() -> void:
 	await stage.wait(1.6)
 	# Close under the window, among Nell's bushes. It is only there while it's lit.
 	var still: Lurker.Hollow = Lurker.make(self)
-	still.global_position = stage.on_ground(out.global_position + ahead * 6.8 + side * 2.4)
+	still.global_position = stage.on_ground(out.global_position + ahead * 4.6 + side * 2.2)
 	# Its back is to the house. All you get is that somebody is there.
 	still.rotation.y = out.global_rotation.y + 0.5
 	still.hide()
@@ -420,6 +420,8 @@ func _down_the_cellar() -> void:
 	stage.sound_at(CREAK, Vector3(-2.4, 1.0, 1.8), 3.0, 0.42)
 	_stairs.swing(true, 3.4)
 	await stage.wait(4.6)
+	# Alone with one candle under your chin is no place for a smile.
+	stage.mood(stage.player, &"worried", 0.75)
 	stage.let_go(Vector3(-1, -0.25, -0.35))
 	await _walk_down()
 	stage.notice.show_text("Find the milk and the chocolate", 4.0)

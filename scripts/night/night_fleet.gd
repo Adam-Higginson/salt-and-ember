@@ -32,15 +32,23 @@ func begin(world: Node3D) -> void:
 		var ship: FarShip = world.get_node_or_null("FarWorld/Ships/" + called) as FarShip
 		if ship == null:
 			continue
-		ship.speed = 0.0
-		ship.heading_degrees = HEADINGS[called]
-		ship.global_position = BERTHS[SHIPS.find(called)]
 		ships.append(ship)
+		_anchor(ship)
 		_lost.append(false)
 		var lamp: MeshInstance3D = _light(LAMP)
 		add_child(lamp)
 		_lamps.append(lamp)
 	_next = 3.0
+
+
+# The evening may still have them under way, closing on the reef
+# (scripts/intro/returning_fleet.gd), so this is asked of them every frame.
+func _anchor(ship: FarShip) -> void:
+	var called: String = ship.name
+	ship.speed = 0.0
+	ship.global_position = BERTHS[SHIPS.find(called)]
+	if not is_equal_approx(ship.heading_degrees, HEADINGS[called]):
+		ship.heading_degrees = HEADINGS[called]
 
 
 ## Sends one up now from ship [param from], and leaves the others their turns.
@@ -81,6 +89,7 @@ func _process(delta: float) -> void:
 		_turn += 1
 	for i: int in ships.size():
 		var ship: FarShip = ships[i]
+		_anchor(ship)
 		_lamps[i].visible = not _lost[i]
 		var bow: Vector3 = ship.heading_vector() * ship.hull_length * 0.55
 		_lamps[i].global_position = ship.global_position + bow \

@@ -28,8 +28,9 @@ extends Node3D
 ## arm to nothing, the camera first rises over it ([member lift]): the arm is
 ## tried at steeper tilts and the first that leaves [member lift_comfort]
 ## metres wins. Where the arm is long enough the lift is zero and nothing
-## changes, and under a roof (below deck, indoors) the camera never rises. If the camera still ends up close, the player's meshes fade out
-## ([method fade_amount]) so it never fills the view with the back of a head.
+## changes, and under a roof (below deck, indoors) the camera never rises. If the camera
+## still ends up close, the player steps out of the picture
+## ([member fade_start]) so it never fills the view with the back of a head.
 ## People ([constant Crewmate.GROUP]) don't stop the arm at all: someone
 ## standing behind the player is no wall. Instead one goes see-through while
 ## they're between the camera and the player, and fades right out if the
@@ -47,6 +48,10 @@ const LIFT_WORTH: float = 0.7
 ## How far above a person's feet the camera can still be inside them, in metres.
 const PERSON_TALL: float = 2.1
 ## And how far below them.
+## How long the player takes to go, or come back, when the camera is up against
+## them, and how far it must back off first, past [member fade_start].
+const STEP_ASIDE_SECONDS: float = 0.12
+const STEP_ASIDE_METRES: float = 0.05
 const PERSON_BELOW: float = 0.3
 ## A person this far to one side of the line from the player to the camera
 ## hides nothing, in metres.
@@ -84,12 +89,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How quickly it settles back once clear. Slow on purpose: a stair is a run
 ## of small ledges, and a quick fall would make the camera bob on every step.
 @export var lift_fall_ease: float = 1.2
-## From this close to the player's head the player's meshes start to fade, in
-## metres. Kept just above [member fade_end]: a half-faded character shows the
-## eyes through the back of the head, so it should pass through quickly.
+## From this close to the player's head the player steps out of the picture, in
+## metres: all the way, however long the camera stays there, because a head left
+## half faded shows its teeth and the backs of its eyes.
 @export var fade_start: float = 0.45
-## At this distance or closer the player is fully faded out, in metres.
-@export var fade_end: float = 0.35
 ## Seconds to glide between the free camera and a zone's fixed shot.
 @export var blend_seconds: float = 0.6
 ## The closest the free camera zooms in, in metres from the player.
@@ -195,6 +198,8 @@ var _lift: float = 0.0
 ## The meshes that are faded (the player's or a person's), by instance id,
 ## and what each one's transparency was.
 var _faded: Dictionary[int, float] = {}
+## How far gone the player is for being in the camera's way, from 0 to 1.
+var _gone: float = 0.0
 ## The bodies of the people the arm passes through.
 var _people: Array[RID] = []
 var _lead: Vector3 = Vector3.ZERO
@@ -622,8 +627,7 @@ func _fade_near() -> void:
 		near_face = 1.0 if blend_curve(_blend) >= 0.65 else 0.0
 	if _target != null and (shown > 0.0 or near_face > 0.0):
 		var eye: Vector3 = _free_spot.global_position
-		var amount: float = fade_amount(eye.distance_to(global_position), fade_start,
-				fade_end) * shown
+		var amount: float = _step_aside(eye.distance_to(global_position)) * shown
 		amount = maxf(amount, near_face)
 		# The body, and what's carried, so nothing is left hanging in the air.
 		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
@@ -642,6 +646,15 @@ func _fade_near() -> void:
 		if not _faded.has(id):
 			_faded[id] = mesh.transparency
 		mesh.transparency = lerpf(_faded[id], 1.0, wanted[id])
+
+
+# There or gone, and quick about it. A squeezed camera can rest at any distance,
+# and a head left half faded shows its teeth and the backs of its eyes.
+func _step_aside(distance: float) -> float:
+	var limit: float = fade_start + (STEP_ASIDE_METRES if _gone > 0.0 else 0.0)
+	var goal: float = 1.0 if distance < limit else 0.0
+	_gone = move_toward(_gone, goal, get_process_delta_time() / STEP_ASIDE_SECONDS)
+	return _gone
 
 
 # How far a person fades with the camera at [param eye]: all the way as it

@@ -32,6 +32,8 @@ func start() -> void:
 	_cues.tween_method(roll, 3.0, 19.0, 2.35).set_delay(16.95)
 	_place(_dot, -0.42, -1.9, 15.95, 3.05)
 	_place(_tom, -0.18, -4.15, 16.94, 3.5)
+	# Once the fog has him there must be no line drawn round where he was.
+	_cues.tween_callback(_tom.crewmate.set_present.bind(false)).set_delay(17.95)
 
 
 func finish() -> void:

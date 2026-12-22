@@ -24,7 +24,8 @@ const EMPTY: Color = Color(0.03, 0.045, 0.085)
 ## How high the drink stands in the pot, and how much each mug takes off it.
 const LEVEL: float = 0.126
 const A_MUG: float = 0.011
-const MOST_TILT: float = 0.46
+## How far over the lip the drink stands when it runs at its fullest.
+const HEAD: float = 0.02
 const POUR_SECONDS: float = 3.6
 const ENOUGH: float = 0.78
 
@@ -190,6 +191,8 @@ func _pour_milk(from: Vector3) -> void:
 	_trickle.volume_db = -13.0
 	_trickle.pitch_scale = 0.8
 	_trickle.play()
+	# So that it starts here, and not wherever it last ran.
+	_run(from, 0.0, 0.0)
 	var gone: float = 0.0
 	while gone < 1.5:
 		await get_tree().process_frame
@@ -277,11 +280,13 @@ func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
 		# Let go when it looks right. Stopping early just means pouring again.
 		if not wants and amount >= ENOUGH and tilt < 0.02:
 			break
-		tilt = move_toward(tilt, MOST_TILT if wants else 0.0, delta * (0.62 if wants else 1.5))
 		var now: float = level - A_MUG * amount
+		# Always as far as what is left needs, or the last mug would never fill.
+		tilt = move_toward(tilt, PotDrink.tilt_for(now - HEAD) if wants else 0.0,
+				delta * (0.62 if wants else 1.5))
 		_pose_pot(lip, tilt, now, last)
 		# It runs only once the drink is over the lip, as it does in a real pot.
-		var flow: float = clampf((now - PotDrink.brim(tilt)) / 0.02, 0.0, 1.0)
+		var flow: float = clampf((now - PotDrink.brim(tilt)) / HEAD, 0.0, 1.0)
 		last = flow
 		amount = minf(1.0, amount + flow * delta / POUR_SECONDS)
 		_run(_edge_now(), flow * 0.62, delta)

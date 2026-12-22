@@ -7,6 +7,7 @@ enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, 
 const LampSightline = preload("res://scripts/night/lamp_sightline.gd")
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const Sightings = preload("res://scripts/night/night_sightings.gd")
+const Spray = preload("res://scripts/night/night_spray.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Flight = preload("res://scripts/night/night_flight.gd")
 const NightPath = preload("res://scripts/night/night_path.gd")
@@ -200,6 +201,9 @@ func _dark() -> void:
 	if _sightings == null:
 		_sightings = Sightings.new()
 		add_child(_sightings)
+		var spray: Spray = Spray.new()
+		add_child(spray)
+		spray.darken(_world.get_node(^"SeaSpray") as SeaSpray)
 	_wood_air.clear()
 	for node: Node in _world.get_node(^"ShrineWood/Air").get_children():
 		var haze: WarmHaze = node as WarmHaze

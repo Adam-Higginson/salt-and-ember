@@ -24,6 +24,15 @@ static func brim(tilt: float) -> float:
 	return RIM_UP - RIM_OUT * tan(tilt) + RIM_THICK / cos(tilt)
 
 
+## How far the pot has to tip to bring a drink [param level] high to the lip.
+## The emptier it is, the further.
+static func tilt_for(level: float) -> float:
+	var tilt: float = 0.0
+	for again: int in 4:
+		tilt = atan((RIM_UP + RIM_THICK / cos(tilt) - level) / RIM_OUT)
+	return tilt
+
+
 ## Where the sheet lets go of the rim and falls.
 static func edge(tilt: float) -> Vector3:
 	return _on_rim(0.0, tilt, RIM_THICK + FILM)
