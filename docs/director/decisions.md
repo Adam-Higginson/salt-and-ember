@@ -218,6 +218,10 @@ others before he sees the lights, and at the ship he says "You always wanted one
 **Different from the screenplay, left alone:** the ship arrives dark, because bringing light
 back aboard is the next thing you play.
 
+**Also drafted overnight, for Adam to judge (#811):** Gran's story is back as the reason the twins
+go to the shrine: whoever is asleep there has to be found if the island ever loses its light.
+Humming Nell's song there is still the hero's idea.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
 
