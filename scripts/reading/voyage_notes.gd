@@ -197,11 +197,11 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 static func _night(pages: Book, state: DialogueState) -> void:
 	var words: String = "A, C, B. Clem and I hummed Nell’s song together at the stone."
 	if state.is_set(&"home_night_rescue"):
-		words += "\nI nearly had Clem’s hand. Then the fog took them."
+		words += "\nThe fog got hold of Clem. I didn’t let go."
 		words += "\nThe little brass lantern woke up. The fog draws back wherever he goes."
-	var clue: String = "I’m going back down the woodland path to look for Clem."
+	var clue: String = "We’re going back down the woodland path to look for Nell."
 	if state.is_set(&"home_night_beacon"):
-		clue = "The Driftseed spoke to him! We need to light the beacon to find Clem."
+		clue = "The Driftseed spoke to him! We need to light the beacon to find Nell."
 		clue += "\nBack past Nell’s, over the mill bridge and down the steps to the harbour."
 	if not state.is_set(&"home_night_song"):
 		words = "The beacon’s out. The fog swallowed the jetty, then the lanes."

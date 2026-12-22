@@ -23,11 +23,13 @@ const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
 const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
+const ClemFollows = preload("res://scripts/night/clem_follows.gd")
 
 var part: Part = Part.DAY
 var cottage: Cottage = Cottage.new()
 var shrine: Shrine = Shrine.new()
 var fights: Encounters = Encounters.new()
+var companion: ClemFollows = ClemFollows.new()
 var _notice: NightNotice = NightNotice.new()
 var _harbour: BeaconSound = BeaconSound.new()
 var _performance: BeaconPerformance
@@ -77,9 +79,11 @@ func _ready() -> void:
 	add_child(cottage)
 	add_child(shrine)
 	add_child(fights)
+	add_child(companion)
 	cottage.setup(_world, _player)
 	shrine.setup(_world, _player)
 	fights.setup(_world, _player)
+	companion.setup(_player, _twin)
 	_bed.fell_asleep.connect(_sleep)
 	cottage.outside.connect(_reveal)
 	shrine.hummed.connect(_song)
@@ -103,7 +107,6 @@ func _jump() -> void:
 		return
 	_dark()
 	_empty_village()
-	_twin.set_present(false)
 	shrine.sync_sleeping(true)
 	_blackout(220.0)
 	_storm.fog = 0.86
@@ -125,10 +128,12 @@ func _jump() -> void:
 		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
 	_spirit.show()
 	_spirit.snap_to_player()
+	companion.appear()
 	_remind = 0
 
 
 func _dark() -> void:
+	shrine.raise_stone()
 	Audio.stop_music(0.8)
 	# The promenade lamps live outside EveningLight's island lamp group.
 	for node: Node in _world.get_node(^"Promenade").find_children("*", "", true, false):
@@ -389,6 +394,9 @@ func _clear_sight() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
+			and not _walk.conversation.is_active():
+		companion.step(delta, fights.is_near())
 	if _guarded:
 		_clear_sight()
 		_shelter()
@@ -615,7 +623,7 @@ func _song() -> void:
 func _rescued() -> void:
 	part = Part.RETURN
 	_open_mist()
-	_twin.set_present(false)
+	companion.join()
 	Game.dialogue.set_flag(&"home_lantern_awake")
 	Game.dialogue.set_flag(&"home_night_rescue")
 	_storm.ease_dial(&"fog", 0.86, 11)

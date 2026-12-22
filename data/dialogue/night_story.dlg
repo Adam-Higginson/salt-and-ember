@@ -50,7 +50,7 @@ hero: You can understand it?
 
 ~ light
 lantern: It says we’ve got to light the beacon.
-hero: If the fog lifts, we can find Clem.
+twin: If the fog lifts, we can find Nell.
 
 ~ big
 lantern: That’s a very big light.
@@ -62,14 +62,11 @@ twin: You start. I’ll come in with you.
 ~ worked
 twin: You did it.
 
-~ clem
-hero: Clem?
-
 ~ alright
 lantern: Are you all right?
-hero: Where’s Clem?
-lantern: Who’s Clem?
-hero: My sister. She was right here.
+twin: You can talk.
+lantern: So can you.
 
 ~ better
-lantern: Then we’d better find her.
+lantern: Where’s the big light gone?
+hero: It went out. Nell’s down there.
