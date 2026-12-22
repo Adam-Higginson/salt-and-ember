@@ -179,6 +179,33 @@ func test_nobody_walks_off_the_lip_of_the_ledge() -> void:
 				"fell to %s going towards %s" % [player.global_position, towards]).is_greater(22.0)
 
 
+# Two paths can pass close on the page with a cliff between them, so this walks
+# the pencilled way for real, from outside Nell's door to the hives.
+func test_nells_pencilled_way_can_be_walked_and_goes_once_youve_been() -> void:
+	Game.dialogue.set_flag(&"home_bees_told")
+	var been: HomeExploration = HomeExploration.new()
+	var hives: HomeChart.Place = null
+	for place: HomeChart.Place in HomeChart.landmarks(_world, been):
+		if place.pointed_out:
+			hives = place
+	assert_object(hives).is_not_null()
+	await _come_ashore()
+	var out: Vector3 = (_world.get_node(^"NellsStepOut") as Marker3D).global_position
+	var player: Player3D = place_player_3d(_runner, out + Vector3.UP * 0.5)
+	await physics_ticks(_runner, 20)
+	for i: int in range(2, hives.way.size(), 2):
+		var cell: Vector2 = hives.way[i] + Vector2(HomeExploration.ORIGIN)
+		var reached: bool = await walk_to_3d(_runner, player, Vector3(cell.x, 0, cell.y), 240, 1.2)
+		assert_bool(reached).override_failure_message("Nell's way is blocked at %s, going to %s"
+				% [player.global_position, cell]).is_true()
+		if not reached:
+			return
+	assert_float(player.global_position.distance_to(_hive(&"green").global_position)).is_less(6.0)
+	been.visit(_hive(&"green").global_position)
+	for place: HomeChart.Place in HomeChart.landmarks(_world, been):
+		assert_array(place.way).is_empty()
+
+
 func test_the_bees_are_in_bed_before_you_are() -> void:
 	Game.dialogue.set_flag(&"home_bees_told")
 	Game.dialogue.set_flag(&"home_bedtime")

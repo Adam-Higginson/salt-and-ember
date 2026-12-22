@@ -85,6 +85,13 @@ _data = {
 }
 point_count = 8
 
+[sub_resource type="Curve3D" id="Curve3D_GardenWalk"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 18.7, 9.65, 23.3, 0, 0, 0, 0, 0, 0, 20.2, 9.7, 25.1, 0, 0, 0, 0, 0, 0, 22.4, 9.8, 26.1, 0, 0, 0, 0, 0, 0, 24.3, 9.8, 26.9, 0, 0, 0, 0, 0, 0, 25.5, 9.8, 28.2, 0, 0, 0, 0, 0, 0, 27, 9.82, 30, 0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
 [sub_resource type="Curve3D" id="Curve3D_HerbWalk"]
 _data = {
 "points": PackedVector3Array(0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4, 0, 0, 0, 0, 0, 0, 27.88, 9.98, 33.11, 0, 0, 0, 0, 0, 0, 28.16, 10.06, 35.48, 0, 0, 0, 0, 0, 0, 27.68, 9.97, 37.18),
@@ -1244,6 +1251,14 @@ width = 1.06
 bank_width = 1.5
 edge_density = 0.0
 seed_value = 423
+
+[node name="GardenWalk" type="Path3D" parent="Lines/Paths"]
+curve = SubResource("Curve3D_GardenWalk")
+script = ExtResource("37_vjmqe")
+width = 1.05
+bank_width = 1.2
+edge_density = 0.0
+seed_value = 424
 
 [node name="HerbWalk" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_HerbWalk")
