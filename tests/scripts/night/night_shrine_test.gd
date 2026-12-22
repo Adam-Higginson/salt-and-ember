@@ -108,7 +108,7 @@ func test_she_keeps_up_on_the_path_down_from_the_stone() -> void:
 	player.controls_enabled = false
 	_put(player, way, ground, 0.0)
 	await physics_ticks(_runner, 5)
-	_night.companion.appear()
+	_night.companion.appear(way.sample_baked(1.0) - way.sample_baked(0.0))
 	var worst: float = 0.0
 	for i: int in 900:
 		_put(player, way, ground, i * 4.0 / 60.0)
@@ -134,7 +134,7 @@ func test_she_comes_along_while_the_next_foe_is_only_waiting() -> void:
 		way.add_point(point)
 	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
 	_put(player, way, ground, 0.0)
-	_night.companion.appear()
+	_night.companion.appear(way.sample_baked(1.0) - way.sample_baked(0.0))
 	_night.fights.start_hollow()
 	_night.part = Night.Part.DOOR
 	assert_bool(player.controls_enabled).is_true()

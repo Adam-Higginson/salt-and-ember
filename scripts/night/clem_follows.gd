@@ -46,10 +46,20 @@ func join() -> void:
 	_player.add_collision_exception_with(_twin)
 
 
-## Stands her just behind the player, for a checkpoint.
-func appear() -> void:
+## Stands Clem at the player's side and a little ahead, in sight, for a
+## checkpoint. [param facing] is the way the player looks.
+func appear(facing: Vector3) -> void:
 	join()
-	_twin.global_position = _player.global_position + _player.camera_rig.global_basis.z * NEAR
+	var ahead: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
+	var spot: Vector3 = _player.global_position + ahead * 0.9 - ahead.cross(Vector3.UP) * 1.1
+	# A ray finds the quay's boards as well as the ground.
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			spot + Vector3.UP * 1.2, spot + Vector3.DOWN * 1.2)
+	ray.exclude = [_player.get_rid()]
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		spot = hit["position"]
+	_twin.global_position = spot
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
 

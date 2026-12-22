@@ -56,6 +56,8 @@ var _guide: Marker3D = Marker3D.new()
 var _path: Curve3D
 var _guided_part: Part = Part.DAY
 var _guide_delay: float = 0
+## Black over a checkpoint until the player has been moved to it.
+var _cover: ColorRect
 
 @onready var _world: HomeWaters = get_parent() as HomeWaters
 @onready var _bed: Bedtime = $"../NellsCottage/Bedtime"
@@ -97,6 +99,7 @@ func _ready() -> void:
 	fights.cleared.connect(_cleared)
 	if Checkpoint.requested():
 		_walk.came_ashore.connect(_jump, CONNECT_ONE_SHOT)
+		_cover = _black_out()
 
 
 func _place(at: Vector3, facing: Vector3) -> void:
@@ -107,7 +110,30 @@ func _place(at: Vector3, facing: Vector3) -> void:
 	_player.camera_rig.look_along(facing)
 
 
+# A checkpoint starts on the evening jetty and is moved from there. Nobody should
+# see that.
+func _black_out() -> ColorRect:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 60
+	add_child(layer)
+	var black: ColorRect = ColorRect.new()
+	black.color = Color.BLACK
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(black)
+	return black
+
+
+# Holds a moment for the fog and the lantern to settle, then shows the night.
+func _uncover() -> void:
+	var lift: Tween = create_tween()
+	lift.tween_interval(0.5)
+	lift.tween_property(_cover, ^"modulate:a", 0.0, 1.1)
+	lift.tween_callback(_cover.get_parent().queue_free)
+
+
 func _jump() -> void:
+	_uncover()
 	Checkpoint.continuing = false
 	if not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
@@ -135,7 +161,7 @@ func _jump() -> void:
 		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
 	_spirit.show()
 	_spirit.snap_to_player()
-	companion.appear()
+	companion.appear(-_player.camera_rig.global_basis.z)
 	_remind = 0
 
 
