@@ -353,6 +353,26 @@ func test_one_button_jumps_to_the_recipes_and_back() -> void:
 	view.close()
 
 
+func test_the_recipes_button_opens_the_journal_there_from_play() -> void:
+	var saved: Dictionary = Game.dialogue.to_dict()
+	var player: Player3D = new_player_3d_on_floor()
+	var view: BookView = _new_view(player.get_parent())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	Game.dialogue.clear(RecipeBook.OWNED_FLAG)
+	runner.simulate_key_pressed(KEY_R)
+	await physics_ticks(runner, 2)
+	assert_bool(view.is_open()).is_false()
+
+	Game.dialogue.set_flag(RecipeBook.OWNED_FLAG)
+	runner.simulate_key_pressed(KEY_R)
+	await physics_ticks(runner, 2)
+	assert_bool(view.is_open()).is_true()
+	assert_bool(view.reading.in_recipes()).is_true()
+	view.close()
+	Game.dialogue.restore(saved)
+
+
 func test_flipping_close_up_lands_at_the_top_of_the_left_page() -> void:
 	var held: Array = await _hold_journal(6)
 	var view: BookView = held[0]

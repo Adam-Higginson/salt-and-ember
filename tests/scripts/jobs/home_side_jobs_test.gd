@@ -157,6 +157,17 @@ func test_the_purse_chip_shows_what_was_earned() -> void:
 	assert_str(chip.text).is_equal("+3  (3 coins)")
 
 
+func test_the_count_of_coins_stays_up_after_the_news_of_them_fades() -> void:
+	var chip: PurseChip = _jobs.get_node("PurseChip") as PurseChip
+	assert_str(chip.count_text).is_equal("0 coins")
+
+	_pockets.earn(1)
+
+	assert_str(chip.count_text).is_equal("1 coin")
+	_pockets.earn(4)
+	assert_str(chip.count_text).is_equal("5 coins")
+
+
 func test_the_chip_says_coin_for_one() -> void:
 	assert_str(PurseChip.describe(1, 1)).is_equal("+1  (1 coin)")
 	assert_str(PurseChip.describe(4, -2)).is_equal("-2  (4 coins)")

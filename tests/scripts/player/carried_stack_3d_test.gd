@@ -69,5 +69,22 @@ func test_nothing_floats_over_the_head() -> void:
 	assert_bool(_stack(player).visible).is_false()
 
 
+func test_a_basket_takes_both_hands_and_putting_it_away_frees_them() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var body: CharacterModel = player.get_node("Model/Character") as CharacterModel
+	var stack: CarriedStack3D = _stack(player)
+
+	stack._hold_in_front(true)
+	assert_object(body.grip_left).is_not_null()
+	assert_object(body.grip_right).is_not_null()
+	assert_object(body.grip_left).is_not_same(body.grip_right)
+
+	stack._hold_in_front(false)
+	assert_object(body.grip_left).is_null()
+	assert_object(body.grip_right).is_null()
+	assert_float(body.grip).is_zero()
+
+
 func _stack(player: Player3D) -> CarriedStack3D:
 	return player.get_node("CarriedStack") as CarriedStack3D

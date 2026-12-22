@@ -720,3 +720,20 @@ func _cues() -> ActorCues:
 
 func _across(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func test_nell_notices_a_house_cleaned_before_she_asked() -> void:
+	var state: DialogueState = DialogueState.new()
+	for flag: StringName in [&"home_journal_asked", &"has_cleaning_bag", &"home_clean_kitchen",
+			&"home_clean_door", &"home_clean_front_left", &"home_clean_front_right",
+			&"home_clean_rear_left", &"home_clean_rear_right", &"home_clean_stair",
+			&"home_clean_landing"]:
+		state.set_flag(flag)
+	assert_bool(state.is_set(&"home_clean_praised")).is_false()
+	var talk: DialogueRunner = DialogueRunner.new()
+	assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state)).is_true()
+	for step: int in 30:
+		if talk.is_active():
+			talk.advance()
+	assert_bool(state.is_set(&"home_island_map")).is_true()
+	assert_bool(state.is_set(&"home_clean_praised")).is_true()

@@ -2,6 +2,7 @@ extends GameTestSuite
 
 const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
 const Surface := preload("res://scripts/cleaning/cleaning_surface.gd")
+const Pail := preload("res://scripts/cleaning/pail.gd")
 
 
 func _window() -> Surface:
@@ -226,3 +227,11 @@ func test_custom_regions_exclude_gaps_and_choose_cloth_when_washed() -> void:
 		item.stroke(Vector2(.01, y/40.))
 		item.stroke(Vector2(.99, y/40.))
 	assert_bool(item.finish_if_clean()).is_true()
+
+
+func test_the_bucket_comes_nearer_rather_than_through_a_close_floor() -> void:
+	var spread: float = 0.2
+	assert_float(Pail.held_at(0.9, INF, spread)).is_equal(0.9)
+	assert_float(Pail.held_at(0.9, 5.0, spread)).is_equal(0.9)
+	var near: float = Pail.held_at(0.9, 0.6, spread)
+	assert_float(near + near * spread * Pail.REACH).is_less(0.6)
