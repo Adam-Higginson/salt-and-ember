@@ -624,6 +624,7 @@ Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` ar
 1. Select `YellowLine`. The line in the 3D view is the way its bees fly, from the hive to the flowers. Drag a point to bend it. The first point stays at the hive.
 2. In the Inspector, **Flying** is how many go back and forth, **Foraging** how many fuss about at the far end and **Forage Area** how big a patch they cover. **Pollen** is the colour they carry home.
 3. Start at the beat **Home: ask the bees** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
+4. The camera turns to watch them go. That view is `BeesToTheHeather` (and `BeesOverTheBrow` for the green hive), a camera you can move like any other shot.
 
 The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. You can sculpt it by hand as well, but running the tool again starts from the ground before it.
 

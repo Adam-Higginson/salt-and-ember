@@ -76,6 +76,11 @@ func test_each_hive_has_bees_of_its_own_and_only_answers_once_nell_has_said() ->
 	assert_bool(_walk.conversation.is_active()).is_true()
 	await _hush()
 	assert_bool(Game.dialogue.is_set(&"home_hives_asked")).is_true()
+	# One string to follow at a time: the hive you asked is out, the other's in.
+	_hive(&"green").ask(_walk.player)
+	await _hush()
+	assert_float(_hive(&"green").bees.bustle).is_greater(_hive(&"yellow").bees.bustle)
+	assert_object(_walk.player.camera_rig.held_shot()).is_null()
 
 
 func test_the_green_bees_end_at_the_thyme_and_the_yellow_ones_dont() -> void:
@@ -135,6 +140,31 @@ func test_the_ledge_can_be_walked_down_to_and_back_up_from() -> void:
 			var detector: InteractionDetector3D = player.get_node(
 					^"InteractionDetector") as InteractionDetector3D
 			assert_str(detector.interact_prompt()).is_equal("Pick wild thyme")
+
+
+# Trusting the bees has to work: straight after them, over the edge, no path.
+func test_walking_straight_after_the_green_bees_lands_you_at_the_thyme() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_bees_told")
+	var player: Player3D = place_player_3d(_runner, Vector3(24.9, 28.0, 100.3))
+	await physics_ticks(_runner, 20)
+	await walk_to_3d(_runner, player, Vector3(29.4, 23.0, 105.0), 300, 0.6)
+	await physics_ticks(_runner, 45)
+	assert_float(player.global_position.distance_to(Vector3(29.4, 23.2, 105.0))
+			).override_failure_message("ended up at %s" % player.global_position).is_less(1.5)
+
+
+# The step stops you short, facing the door: that has to be near enough.
+func test_nells_door_opens_from_square_in_front_of_it() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_at_nells")
+	var player: Player3D = place_player_3d(_runner, Vector3(-25.0, 14.6, 32.5))
+	await physics_ticks(_runner, 20)
+	await walk_to_3d(_runner, player, Vector3(-23.8, 14.35, 34.2), 90, 0.3)
+	await physics_ticks(_runner, 5)
+	var detector: InteractionDetector3D = player.get_node(
+			^"InteractionDetector") as InteractionDetector3D
+	assert_str(detector.interact_prompt()).is_equal("Open door")
 
 
 func test_nobody_walks_off_the_lip_of_the_ledge() -> void:
