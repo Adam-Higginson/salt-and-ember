@@ -99,7 +99,18 @@ func _meet_at_lookout() -> void:
 
 
 func _resume() -> void:
+	pick_up_after_supper.call_deferred()
 	_lead.call_deferred()
+
+
+# Supper used to end with nowhere to go, and a save can be made before Clem has
+# said where to meet (#838). Either way the ships are still coming.
+static func pick_up_after_supper() -> void:
+	var story: DialogueState = Game.dialogue
+	if story.is_set(&"home_supper_served") and story.is_set(&"home_island_map") \
+			and story.is_set(&"home_journal_shared") and not story.is_set(&"find_hideout_spyglass") \
+			and not story.is_set(&"home_bedtime") and not Game.quests.is_started(&"home_sail"):
+		Game.quests.start(&"home_sail")
 
 
 # Use the path marks in the landscape, so moving a bend moves both walks.

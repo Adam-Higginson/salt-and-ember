@@ -106,6 +106,8 @@ func _started(tree_id: StringName) -> void:
 
 
 func _ended(tree_id: StringName) -> void:
+	if tree_id == &"family_table":
+		return
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
 			and not Game.dialogue.is_set(&"home_asked"):
 		_inside = true
@@ -197,6 +199,8 @@ func _to_board(board: bool) -> void:
 
 
 func _help(delta: float) -> void:
+	if Game.dialogue.is_set(&"home_supper_served"):
+		return
 	if _task == Task.READY:
 		if _talk.is_active():
 			_helper.reach = 0.0

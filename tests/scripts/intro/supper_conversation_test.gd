@@ -5,6 +5,25 @@ const REPLY: StringName = &"home_crossing_reply"
 const ANSWERS: Array[StringName] = [&"keen", &"together", &"stay"]
 
 
+func test_clem_listens_after_the_song_and_reaches_the_window_before_counting_sails() -> void:
+	var talk: DialogueRunner = DialogueRunner.new()
+	var cues: Array[StringName] = []
+	talk.cue.connect(func(cue: StringName, _args: PackedStringArray) -> void: cues.append(cue))
+	talk.cue.connect(talk.hold.unbind(2))
+	assert_bool(talk.start(DialogueLibrary.find(&"family_table"), DialogueState.new(), &"remember_song")).is_true()
+	talk.advance()
+	assert_array(cues).is_equal([&"hum_together"])
+	talk.release()
+	assert_str(talk.section()).is_equal("bell")
+	talk.advance()
+	assert_array(cues).is_equal([&"hum_together", &"leave_table"])
+	talk.advance()
+	assert_bool(talk.is_held()).is_true()
+	talk.release()
+	assert_str(talk.section()).is_equal("window")
+	talk.stop()
+
+
 func test_each_reply_is_remembered_after_the_herbs_go_in() -> void:
 	for index: int in ANSWERS.size():
 		var state: DialogueState = DialogueState.new()
