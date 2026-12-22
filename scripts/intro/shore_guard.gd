@@ -7,6 +7,14 @@ extends Node
 ## under the sea and you aren't up on something (the jetty), you're put back
 ## where you last stood safely (on the ground, never partway through a fall)
 ## and stopped.
+##
+## Rocks and steep banks also leave pockets at the waterline that are shallow
+## enough to stand in but have no way out (#808). There it goes by what you
+## do: if you push more than one way and get nowhere, the screen dips and
+## you're back on dry ground.
+
+## Emitted when you've been helped out of a pocket at the waterline.
+signal brought_ashore
 
 ## The island's land.
 @export var terrain: Terrain3D
@@ -21,9 +29,25 @@ extends Node
 ## Highest ledge the twins can pull themselves onto, in metres.
 @export_range(0.45, 1.4) var mantle_height: float = 1.12
 
+@export_group("Stuck at the waterline")
+## How long you can push and get nowhere before you're helped, in seconds.
+@export var stuck_seconds: float = 2.5
+## Moving further than this counts as getting somewhere, in metres.
+@export var stuck_reach: float = 0.8
+## The fade the help happens behind. Without one, it just happens.
+@export var fade: ScreenFade
+
 var _rings: Array[SplashRing] = []
 var _last_safe: Vector3 = Vector3.ZERO
 var _has_safe: bool = false
+# The last two places you stood on dry land, a few steps apart, oldest first.
+# The older one is clear of the bank you've just come down.
+var _dry: PackedVector3Array = []
+var _stuck_from: Vector3 = Vector3.ZERO
+var _stuck_time: float = 0.0
+var _first_push: Vector3 = Vector3.ZERO
+var _tried_another: bool = false
+var _helping: bool = false
 
 @onready var _sea: Sea = get_node_or_null("../SeaSurface") as Sea
 @onready var _spray: SeaSplashes = get_node_or_null("../SeaSpray/Splashes") as SeaSplashes
@@ -52,7 +76,54 @@ func _physics_process(delta: float) -> void:
 		player.global_position = _last_safe
 		player.reset_motion()
 		player.reset_physics_interpolation()
+	_watch_for_stuck(delta)
 	_update_wake(delta)
+
+
+func _watch_for_stuck(delta: float) -> void:
+	if _helping or not player.controls_enabled:
+		return
+	var here: Vector3 = player.global_position
+	if here.y > deck_height:
+		_stuck_time = 0.0
+		_stuck_from = here
+		if player.is_on_floor() and (_dry.is_empty() or _dry[-1].distance_to(here) > 3.0):
+			_dry.append(here)
+			if _dry.size() > 2:
+				_dry.remove_at(0)
+		return
+	if here.distance_to(_stuck_from) > stuck_reach:
+		_stuck_time = 0.0
+		_stuck_from = here
+	var push: Vector3 = player.stick_direction().slide(Vector3.UP)
+	if push.length() < 0.3 or _dry.is_empty():
+		return
+	push = push.normalized()
+	if _stuck_time == 0.0:
+		_first_push = push
+		_tried_another = false
+	# Leaning on one rock isn't being stuck.
+	_tried_another = _tried_another or push.dot(_first_push) < 0.3
+	_stuck_time += delta
+	if _stuck_time >= stuck_seconds and _tried_another:
+		_bring_ashore()
+
+
+func _bring_ashore() -> void:
+	_helping = true
+	player.controls_enabled = false
+	player.reset_motion()
+	if fade != null:
+		await fade.fade_out(0.35)
+	player.global_position = _dry[0]
+	player.reset_motion()
+	player.reset_physics_interpolation()
+	_stuck_time = 0.0
+	player.controls_enabled = true
+	if fade != null:
+		await fade.fade_in(0.5)
+	_helping = false
+	brought_ashore.emit()
 
 
 ## Whether [param spot] is somewhere you may stand: the land there is above

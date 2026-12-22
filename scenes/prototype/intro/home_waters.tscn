@@ -1292,9 +1292,10 @@ script = ExtResource("106_interactable")
 [node name="Reach" type="CollisionShape3D" parent="BoatSteps/Boarding" unique_id=1975128240]
 shape = SubResource("BoardingReach")
 
-[node name="ShoreGuard" type="Node" parent="." unique_id=1639460855 node_paths=PackedStringArray("terrain", "player")]
+[node name="ShoreGuard" type="Node" parent="." unique_id=1639460855 node_paths=PackedStringArray("terrain", "player", "fade")]
 editor_description = "Keeps you on the island (#294): you can wade, not swim. See ShoreGuard."
 script = ExtResource("105_guard")
+fade = NodePath("../StewFade")
 terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
