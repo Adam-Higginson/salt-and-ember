@@ -205,6 +205,13 @@ func brush_share(distance: float) -> float:
 	return paint * lerpf(1.0, far_brush, smoothstep(far_start, far_end, distance))
 
 
+## Draws the light line round people at [param share] of its strength. It is laid
+## over the finished picture, so it shows straight through a bank of fog.
+func rim_people(share: float) -> void:
+	if _screen_materials.size() > 1:
+		_screen_materials[1].set_shader_parameter(&"silhouette_rim", character_rim * share)
+
+
 func _apply() -> void:
 	_apply_sharpness()
 	_apply_environment()

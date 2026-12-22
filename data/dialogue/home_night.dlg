@@ -5,7 +5,7 @@ twin: Did you see that?
 twin: Up to the old stone, past Tess’s beans!
 
 ~ calling [on calling]
-hero: Nell! Can you hear us? We’re coming back down the path.
+twin: Nell! Can you hear us? We’re coming back down the path.
 
 ~ gate [on gate]
 lantern: Back through the gate. Let’s look by Nell’s door.
@@ -14,10 +14,32 @@ lantern: Back through the gate. Let’s look by Nell’s door.
 lantern: Over the mill bridge and down to the quay. Stay close.
 
 ~ jetty [on jetty]
-hero: Along the quay, then straight down the wooden jetty.
+lantern: Along the quay, then straight down the wooden jetty.
 
 ~ closer [on closer]
 lantern: Don’t go any closer.
 
 ~ stay_close [on stay_close]
 twin: Wait! Stay with me!
+
+# In Nell's house, before any of that (#834).
+~ come_and_see [on come_and_see]
+twin: Come and look at the ships.
+
+~ shut_it [on shut_it]
+twin: Shut the door!
+
+~ cellar_door [on cellar_door]
+twin: It’s the doors under the stairs.
+
+~ spoons [on spoons]
+twin: Three spoons or four?
+
+~ four [on four]
+otis: Four!
+
+~ where_to [on where_to]
+twin: The cellar, or the beds!
+
+~ the_candle [on the_candle]
+twin: The candle.

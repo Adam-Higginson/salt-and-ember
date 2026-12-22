@@ -1,41 +1,39 @@
 extends CanvasLayer
-## The shrine action prompt and end card.
+## What a button does while a shot has the player's own HUD out of the way: the
+## same small corner prompt as everywhere else. Where to go and what to do next
+## is never written on the screen: somebody says it. Also the end card.
 
+var _prompt: ActionPrompt
 var _words: Label = Label.new()
-var _sequence: int = 0
 
 
 func _ready() -> void:
 	layer = 7
+	_prompt = ActionPrompt.make()
+	add_child(_prompt)
+	# The purse makes room for the HUD's prompt, not for this one.
+	_prompt.remove_from_group(&"hud_actions")
 	add_child(_words)
 	_words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_words.anchor_left = 0.08
-	_words.anchor_right = 0.92
 	_words.anchor_top = 0.72
 	_words.anchor_bottom = 0.92
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.theme_type_variation = &"HudLabel"
-	_words.add_theme_color_override(&"font_color", Color("fff2d3"))
-	_words.add_theme_color_override(&"font_outline_color", Color("0a1019ee"))
-	_words.add_theme_constant_override(&"outline_size", 7)
-	_words.add_theme_font_size_override(&"font_size", 21)
 
 
-## Shows [param line] for [param seconds]. [param low] keeps it at the foot of
-## the picture, off whatever is happening there.
-func show_text(line: String, seconds: float, low: bool = false) -> void:
-	_words.anchor_top = 0.88 if low else 0.72
-	_words.anchor_bottom = 0.98 if low else 0.92
-	_sequence += 1
-	var cue: int = _sequence
+## Says that Interact does [param words], until [method clear].
+func ask(words: String) -> void:
+	_prompt.says = words
+
+
+## The last words of a prototype, for [param seconds].
+func end_card(line: String, seconds: float) -> void:
 	_words.text = line
 	await get_tree().create_timer(seconds, false).timeout
-	if cue == _sequence:
-		clear()
+	_words.text = ""
 
 
 func clear() -> void:
-	_sequence += 1
-	_words.text = ""
+	if _prompt != null:
+		_prompt.says = ""

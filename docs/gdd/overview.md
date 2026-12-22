@@ -16,6 +16,7 @@ A cosy 3D adventure in the spirit of Ocarina of Time. Your island is held in pla
 
 ## The world (#233)
 *Planned (decided; the opening's first piece, the rowing, is built: see "The Unmooring" under "The opening as intended").*
+- **What everyone knows (told by the opening legend, #851).** People all lived on the mainland once. Then the fog came in, very quietly. With a light you could find your way; without one it kept you. Those who got away fled to the islands, and because islands drift, each was chained to a light of its own. Every spring somebody sails back towards the mainland to ask if anyone is still there. Nobody says who made the chains or why the fog came.
 - **The chains.** The islands were once anchored by great chains running down into the sea; your island's rises from the water to the island, with a marker buoy out over it. The chains are breaking, and the islands drift away through the fog.
 - **Finding your way.** People find their way by an island's cooking and its songs: a dish or a tune says where it's from. This is why food and music are the map (pillar 3).
 - **Sea spirits.** Lanterns are one kind of sea spirit among many. Nobody ever told the lantern where lanterns go; the Grave of the Lanterns is the answer, and he finds it out the hard way (#230).

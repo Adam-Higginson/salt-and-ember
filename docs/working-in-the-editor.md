@@ -690,7 +690,9 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
-- **If a command does nothing on the home island:** fifteen of the forty-five commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle`, `@hush` and `@stage`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
+- **The legend that opens the game (#851)** is `scenes/prototype/intro/legend_stage.tscn`. Select **Clips**, open the clip `legend` in the Animation panel and drag the playhead: the pictures move as they do in the game. A caption is a Label (`Words1` to `Words5`), and its fade is that Label's track. Each picture's sound is a block on its own audio track: drop another recording on it to replace it. To change when a picture begins, change **Starts** on `View`, then move its caption's and its sound's keys to match. How the pictures themselves move is in `scripts/intro/legend.gd`. Scrubbing poses the pieces, so close the scene without saving if you were only looking.
+- **Where a skip stops:** `@skip_to a_section` means a player who holds skip from here goes to that section and no further. They let go and hold again to skip the rest. The legend uses it so that skipping it still leaves the film.
+- **If a command does nothing on the home island:** some commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle` and `@hush`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
 - **`@break` works only in `the_break.tscn`** (the chain breaking, #229): it directs one scene, so the home island skips it. To direct that beat, press F3 and pick "Home: the chain breaks", edit `data/dialogue/the_break.dlg` (the order and the lantern's words) and the `Twin`, `TwinFrom` and `TwinTo` nodes in the scene, then F8 or F3 again. The oars are given by `@break row N`: N seconds is how long the sea takes to take the steering. It must never feel like you failed to catch the chain, so keep a gap between the chain being gone and the oars, and keep the line "It's not us. It's the sea." while they are still rowing.
 - **`@quest` works only on the home island today.** The ship and the cove have no handler for it.
 - **If `@shot` does nothing:** it only works while you're on foot, not in the boat.
@@ -1021,6 +1023,7 @@ A beat is a story moment you can start at. Beats are files in `data/beats/`.
 - **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6. F7 starts it again from clean.
 - A beat clears every flag, then sets its own, so it always starts the same way.
 - The home island's are in the chapter **Home**.
+- **Night** (home waters only) starts the night in Nell's house on one of its beats: `window` (asleep in bed), `knock`, `otis`, `cellar`, `mugs`, `dark`, `hide` or `vale`. It brings its own flags, and saves to a copy, so trying one never replaces your own storm night. Six are ready in the picker, under **The night in Nell's house**.
 
 ## The checker
 

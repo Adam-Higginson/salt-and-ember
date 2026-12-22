@@ -4,6 +4,7 @@ extends Node3D
 
 const DOOR: PackedScene = preload("res://scenes/prototype/dressing/nells_front_door.tscn")
 const Openings = preload("res://scripts/intro/cottage_openings.gd")
+const WindDoor = preload("res://scripts/night/wind_door.gd")
 const LOFT_SCALE: float = 0.85
 const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
 const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
@@ -13,6 +14,8 @@ const RANGE: float = 18.0
 var _display: Node3D
 var _outer_leaf: Node3D
 var _hinge: Tween
+## The wind has the front door, or null.
+var wind: WindDoor
 var _doors: Array[PortalWindow] = []
 var _preview_leaf: Node3D
 var _pivot: Node3D
@@ -71,7 +74,11 @@ func _ready() -> void:
 	_talk.cue.connect(_cue)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if wind != null:
+		wind.advance(delta)
+		_pivot.rotation.y = wind.angle
+		_preview_leaf.rotation.y = wind.angle
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	var near_house: bool = eye and not _room.visible and (
 			eye.global_position.distance_to(_house.global_position) < RANGE)
@@ -238,6 +245,30 @@ func swing_door(open: bool) -> void:
 	_swing(open)
 
 
+## Where a place in the room, or just past its front door, really is on the
+## island. The two doorways are one opening, seen from either side.
+func outdoors(at: Vector3) -> Vector3:
+	var pane: PortalWindow = _doors[1]
+	return pane.outside.global_transform * (pane.global_transform.affine_inverse() * at)
+
+
+## The kitchen window as it is on the island, its -Z facing out to sea.
+func outdoor_window() -> Transform3D:
+	return ($Window as Node3D).global_transform.orthonormalized()
+
+
+## Lets the wind have the door, from wherever it stands. It keeps it until the
+## door is next opened or shut.
+func blow_open() -> WindDoor:
+	var from: float = _pivot.rotation.y
+	_swing(true)
+	_hinge.kill()
+	_pivot.rotation.y = from
+	_preview_leaf.rotation.y = from
+	wind = WindDoor.new(from)
+	return wind
+
+
 func lift_latch() -> void:
 	var ring: Node3D = _leaf.get_node(^"Ring") as Node3D
 	var rest: Vector3 = ring.position
@@ -248,6 +279,7 @@ func lift_latch() -> void:
 
 
 func _swing(open: bool) -> void:
+	wind = null
 	if _hinge:
 		_hinge.kill()
 	_warming = open
@@ -263,6 +295,7 @@ func _swing(open: bool) -> void:
 
 
 func _closed() -> void:
+	wind = null
 	if _hinge and _hinge.is_running():
 		_hinge.kill()
 	_warming = false

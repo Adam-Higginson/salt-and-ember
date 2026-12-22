@@ -88,6 +88,8 @@ All five under the SIL Open Font Licence 1.1. See the licences folder.
 SEA SOUNDS (the opening shot)
 Gull calls from "Solo Seagull Sound Effects" and wave recordings from "Beach Ocean Waves"
 (recorded by jasinski), both on OpenGameArt.org and both CC0. See assets/audio/sea/LICENSE-sea.txt.
+The opening legend's sounds (assets/audio/legend/) were synthesised for Salt and Ember over
+those same gulls and waves. See assets/audio/legend/LICENSE-legend.txt.
 
 
 CC0 doesn't ask for credit, but these people made the game look and sound
@@ -101,7 +103,8 @@ The great mossy shrine stone was generated with Tripo Studio.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
 headland beehive was generated with Tripo Studio and painted two ways.
 The models and sources are in the private art library. Woodland ambush sounds
-(assets/audio/briar/) are original synthesised foley for Salt and Ember.
+(assets/audio/briar/) are original synthesised foley for Salt and Ember, and so are
+the screams in the storm night.
 The promenade crowd (assets/audio/intro/quay_murmur.wav) was synthesised for Salt and Ember, and so was the bees' hum (assets/audio/life/bees.wav).
 
 Vale and Dot calling out (George and Chloe, eleven_v4) and the promenade crowd (four

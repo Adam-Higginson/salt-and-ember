@@ -7,6 +7,7 @@ enum Part { DAY, BELLS, REVEAL, RUN, STONE, RETURN, ROOTS, WITNESS, DOOR, QUAY, 
 const LampSightline = preload("res://scripts/night/lamp_sightline.gd")
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const Sightings = preload("res://scripts/night/night_sightings.gd")
+const Spray = preload("res://scripts/night/night_spray.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Flight = preload("res://scripts/night/night_flight.gd")
 const NightPath = preload("res://scripts/night/night_path.gd")
@@ -17,6 +18,8 @@ const BANK: Shader = preload("res://shaders/beacon_bank.gdshader")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Landing = preload("res://scripts/intro/landing.gd")
 const NightNotice = preload("res://scripts/night/night_notice.gd")
+## How long the fog takes to have Vale, in seconds.
+const FOG_ON_VALE: float = 3.6
 const Voice = preload("res://scripts/night/night_voice.gd")
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
@@ -51,6 +54,9 @@ var _sightings: Sightings
 var _seen: bool = false
 var _fright: float = 0.0
 var _flight: Flight
+# The way down the lane, and which way that is from the step.
+var _down_the_lane: PackedVector3Array = PackedVector3Array()
+var _along: Vector3 = Vector3.FORWARD
 var _trail: NightPath
 var _guide: Marker3D = Marker3D.new()
 var _path: Curve3D
@@ -102,6 +108,10 @@ func _ready() -> void:
 		_cover = _black_out()
 
 
+func _exit_tree() -> void:
+	Checkpoint.stop_trying()
+
+
 func _place(at: Vector3, facing: Vector3) -> void:
 	_player.global_position = at + Vector3.UP * 0.12
 	_player.reset_motion()
@@ -135,6 +145,9 @@ func _uncover() -> void:
 func _jump() -> void:
 	_uncover()
 	Checkpoint.continuing = false
+	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
+		_put_to_bed()
+		return
 	if not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
 		return
@@ -165,6 +178,17 @@ func _jump() -> void:
 	_remind = 0
 
 
+# Straight to the night in the house, for trying it.
+func _put_to_bed() -> void:
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	(_world.get_node(^"EveningLight") as EveningLight).show_lamplit_quay()
+	house.visible = true
+	cottage.first_beat = Checkpoint.house_beat()
+	Checkpoint.keep_a_copy()
+	_place(house.to_global(Vector3(-1.56, 3.7, 0.5)), Vector3.FORWARD)
+	_bed.go_to_sleep(_player)
+
+
 func _dark() -> void:
 	shrine.raise_stone()
 	Audio.stop_music(0.8)
@@ -177,11 +201,16 @@ func _dark() -> void:
 	bells.automatic = false
 	bells.stop()
 	(_world.get_node(^"WindStreaks") as WindStreaks).hide()
+	# Nobody but the Returners is out in this.
+	(_world.get_node(^"FarWorld/Traffic") as Node3D).hide()
 	# No gull sits out on a post in this.
 	(_world.get_node(^"SmallLife/Gulls") as Node3D).hide()
 	if _sightings == null:
 		_sightings = Sightings.new()
 		add_child(_sightings)
+		var spray: Spray = Spray.new()
+		add_child(spray)
+		spray.darken(_world.get_node(^"SeaSpray") as SeaSpray)
 	_wood_air.clear()
 	for node: Node in _world.get_node(^"ShrineWood/Air").get_children():
 		var haze: WarmHaze = node as WarmHaze
@@ -212,6 +241,8 @@ func _sleep() -> void:
 		return
 	part = Part.BELLS
 	_dark()
+	# The window looks out on the real lane, so nobody may be left strolling in it.
+	_empty_village()
 	cottage.begin()
 
 
@@ -270,8 +301,10 @@ func _reveal() -> void:
 	add_child(_performance)
 	_performance.setup(_twin, _player, _world.buoy)
 	_harbour.start()
-	_twins()
-	await get_tree().create_timer(3.2, false).timeout
+	cottage.house_night.stage.fleet.gather(_world.buoy.global_position, _view.global_position)
+	await _vale_tells_them()
+	_player.face_towards(_world.buoy.global_position)
+	_twin.face_towards(_world.buoy.global_position)
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	await get_tree().create_timer(1.65, false).timeout
 	var tower: Vector3 = _world.buoy.global_position
@@ -281,12 +314,12 @@ func _reveal() -> void:
 	_hold(tower + Vector3(7, 7.9, 15), bowl, 24)
 	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(
 			_camera, "fov", 17.0, 2.8).finished
-	await Voice.talk(_walk.conversation, &"out")
 	_twins()
 	await Voice.talk(_walk.conversation, &"never")
+	await _follow_the_torch()
 	await _bank_crosses(tower)
 	_twin.face_towards(_player.global_position)
-	await Voice.talk(_walk.conversation, &"nell")
+	await _look_for_the_torch()
 	_harbour.wrong_song()
 	_performance.listen(_stone)
 	await get_tree().create_timer(2.55, false).timeout
@@ -316,6 +349,7 @@ func _reveal() -> void:
 	_trail = NightPath.new()
 	add_child(_trail)
 	(_twin.get_node(^"Reach") as Interactable3D).enabled = false
+	_trail.turned_back.connect(func(left: PackedVector3Array) -> void: _waiting = left)
 	_trail.begin(_player, _twin, _voice, _route)
 	_listen()
 	_harbour.climb(_player)
@@ -323,6 +357,116 @@ func _reveal() -> void:
 	_release()
 	part = Part.RUN
 	_remind = 14
+
+
+# Vale has the torch up and has already seen it. Otis is close by.
+func _vale_tells_them() -> void:
+	_down_the_lane.clear()
+	var way: Node3D = _world.get_node(^"NellsWay") as Node3D
+	var lane: Curve3D = (way as Path3D).curve
+	for i: int in range(lane.point_count - 2, maxi(-1, lane.point_count - 7), -1):
+		_down_the_lane.append(way.to_global(lane.get_point_position(i)))
+	_along = _step.global_position.direction_to(_down_the_lane[2])
+	_along = Vector3(_along.x, 0, _along.z).normalized()
+	_put_escorts(2.7)
+	for actor: Crewmate in cottage.house_night.escorts():
+		actor.face_towards(_player.global_position)
+	var vale: Crewmate = cottage.house_night.escorts()[0]
+	_player.face_towards(vale.global_position)
+	_twin.face_towards(vale.global_position)
+	_hold_on_vale()
+	await get_tree().create_timer(0.9, false).timeout
+	await Voice.talk(_walk.conversation, &"out")
+
+
+func _hold_on_vale() -> void:
+	var vale: Crewmate = cottage.house_night.escorts()[0]
+	var face: Vector3 = vale.global_position + Vector3.UP * 1.45
+	var side: Vector3 = _along.cross(Vector3.UP)
+	# Low enough that Otis, half the height, is clear of the words.
+	_hold(face - _along * 2.0 + side * 0.55 - Vector3.UP * 0.1,
+			face - side * 0.15 - Vector3.UP * 0.31, 45)
+
+
+# Vale [param far] down the lane, and Otis a step behind and to one side.
+func _put_escorts(far: float) -> void:
+	var two: Array[Crewmate] = cottage.house_night.escorts()
+	var side: Vector3 = _along.cross(Vector3.UP)
+	for i: int in 2:
+		var walker: GroundWalker = two[i].get_node(^"Walker") as GroundWalker
+		walker.stop()
+		(two[i].get_node(^"Animator") as CrewAnimator).release_pose()
+		two[i].set_present(true)
+		two[i].global_position = cottage.house_night.stage.on_ground(
+				_step.global_position + _along * (far + 0.5 * i) - side * 0.85 * i)
+		two[i].rest()
+		two[i].reset_physics_interpolation()
+
+
+func _send_escorts(speed: float) -> void:
+	for actor: Crewmate in cottage.house_night.escorts():
+		var walker: GroundWalker = actor.get_node(^"Walker") as GroundWalker
+		(actor.get_node(^"Model") as Node3D).rotation.y = 0.0
+		actor.look_at(Vector3(_down_the_lane[2].x, actor.global_position.y, _down_the_lane[2].z))
+		actor.reset_physics_interpolation()
+		walker.follow_ground = true
+		walker.speed = speed
+		walker.walk_via(_down_the_lane.slice(2))
+		(actor.get_node(^"Animator") as CrewAnimator).direct(&"Jog_Fwd", &"loop")
+
+
+# Vale goes first with the torch, and Otis after. They are only ever a few steps
+# ahead.
+func _follow_the_torch() -> void:
+	_hold_on_vale()
+	await Voice.talk(_walk.conversation, &"run_for_it")
+	_send_escorts(3.2)
+	var here: Vector3 = _player.global_position
+	_hold(here - _along * 2.5 + Vector3.UP * 1.75, here + _along * 5.0 + Vector3.UP * 0.7, 46)
+	await get_tree().create_timer(1.5, false).timeout
+
+
+# It comes up the lane to meet them. Vale stops, and looks back for the twins,
+# and that is the last anybody sees: the torch, and then not the torch.
+func _fog_takes_vale() -> void:
+	_put_escorts(5.2)
+	_send_escorts(2.6)
+	var here: Vector3 = _player.global_position
+	var side: Vector3 = _along.cross(Vector3.UP)
+	_hold(here - _along * 0.4 + side * 0.5 + Vector3.UP * 1.5,
+			here + _along * 7.0 + Vector3.UP * 1.0, 38)
+	var fog: ShaderMaterial = ShaderMaterial.new()
+	fog.shader = Flight.SURGE
+	fog.set_shader_parameter(&"way", -_along)
+	var bank: FogVolume = FogVolume.new()
+	bank.material = fog
+	bank.size = Vector3(30, 14, 30)
+	add_child(bank)
+	bank.global_position = here + _along * 11.0 + Vector3.UP * 2.0
+	var near: float = here.dot(-_along)
+	var comes: Tween = create_tween().set_parallel()
+	comes.tween_method(func(front: float) -> void:
+		fog.set_shader_parameter(&"front", front), near - 15.0, near - 1.5, FOG_ON_VALE)
+	comes.tween_callback(func() -> void:
+		for actor: Crewmate in cottage.house_night.escorts():
+			(actor.get_node(^"Walker") as GroundWalker).stop()
+			(actor.get_node(^"Animator") as CrewAnimator).release_pose()
+			actor.face_towards(here)).set_delay(1.25)
+	comes.tween_callback(cottage.house_night.lose_the_torch.bind(0.6)).set_delay(1.9)
+	var look: PaintedLook = _world.get_node(^"PaintedLook") as PaintedLook
+	comes.tween_method(look.rim_people, 1.0, 0.0, 0.8).set_delay(1.4)
+	comes.tween_callback(func() -> void:
+		for actor: Crewmate in cottage.house_night.escorts():
+			actor.set_present(false)).set_delay(FOG_ON_VALE - 0.1)
+	comes.chain().tween_interval(0.6)
+	comes.chain().tween_callback(bank.queue_free)
+	comes.tween_callback(look.rim_people.bind(1.0))
+
+
+# The torch went into the fog and didn't come out.
+func _look_for_the_torch() -> void:
+	cottage.house_night.finish()
+	await Voice.talk(_walk.conversation, &"lost")
 
 
 func _twins() -> void:
@@ -379,6 +523,7 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_property(_storm, "fog", 0.43, 7.5).set_delay(2.5)
 	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(10.0)
 	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(1.1)
+	sweep.tween_callback(cottage.house_night.stage.fleet.swallow.bind(3.4)).set_delay(1.1)
 	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
 			Vector3(23, 3, -20), 47)).set_delay(9.3)
 	_strike(sweep, clap, 3.6, 1.45, -14.0, 0.78)
@@ -393,19 +538,20 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_callback(_harbour.cry).set_delay(17.55)
 	sweep.tween_callback(_hold.bind(Vector3(41.8, 2.85, 15.2),
 			Vector3(37.8, 1.95, 11.7), 45)).set_delay(16.8)
-	sweep.tween_callback(_twins).set_delay(19.5)
-	sweep.tween_callback(_flight.finish).set_delay(19.5)
-	sweep.tween_callback(_performance.recoil).set_delay(19.8)
-	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(19.5)
-	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(19.5)
-	sweep.tween_callback(_performance.flash).set_delay(20.8)
-	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(20.98)
-	sweep.tween_callback(_harbour.impact).set_delay(21.35)
-	sweep.tween_callback(_performance.engulf).set_delay(21.7)
+	sweep.tween_callback(_fog_takes_vale).set_delay(19.5)
+	sweep.tween_callback(_twins).set_delay(19.5 + FOG_ON_VALE)
+	sweep.tween_callback(_flight.finish).set_delay(19.5 + FOG_ON_VALE)
+	sweep.tween_callback(_performance.recoil).set_delay(19.8 + FOG_ON_VALE)
+	sweep.tween_property(_storm, "fog", 0.68, 4.0).set_delay(19.5 + FOG_ON_VALE)
+	sweep.tween_method(_blackout, 159.0, 220.0, 4.0).set_delay(19.5 + FOG_ON_VALE)
+	sweep.tween_callback(_performance.flash).set_delay(20.8 + FOG_ON_VALE)
+	sweep.tween_callback(_thunder.bind(clap, -6.0, 1.0)).set_delay(20.98 + FOG_ON_VALE)
+	sweep.tween_callback(_harbour.impact).set_delay(21.35 + FOG_ON_VALE)
+	sweep.tween_callback(_performance.engulf).set_delay(21.7 + FOG_ON_VALE)
 	var close: Vector3 = _player.global_position + Vector3(-0.38, 1.16, 0.03)
 	sweep.tween_callback(_hold.bind(close + Vector3(-0.14, 0.07, -1.35),
-			close, 32)).set_delay(22.55)
-	sweep.tween_callback(_performance.let_go).set_delay(22.32)
+			close, 32)).set_delay(22.55 + FOG_ON_VALE)
+	sweep.tween_callback(_performance.let_go).set_delay(22.32 + FOG_ON_VALE)
 	await get_tree().create_timer(18.2, false).timeout
 	await Voice.talk(_walk.conversation, &"fog")
 	if sweep.is_running():
@@ -786,6 +932,5 @@ func _parted() -> void:
 	_guarded = false
 	_storm.draw_point = Vector4.ZERO
 	_world.emergency_crossing = true
-	_world.reached_buoy.connect(func() -> void:
-		if not _world.get_parent() is OpeningFlow:
-			_notice.show_text("The Light Goes Out     ·     End of prototype", 6))
+	if not _world.get_parent() is OpeningFlow:
+		OpeningFlow.follow_on(_world)

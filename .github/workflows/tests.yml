@@ -79,9 +79,57 @@ jobs:
       - name: Test the footage tools
         run: python3 tools/director/test_footage.py
 
-  gdunit4:
-    name: gdUnit4
+      - name: Test the sharing out of the suites
+        run: python3 tools/ci/test_suite_times.py
+
+  # How long each suite took last time, so run_tests.sh can share the suites
+  # out evenly. Fetched once and handed to every machine, because they must all
+  # deal from the same times or a suite could land on none of them (#857).
+  times:
+    name: Suite times
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # main's own times, which the time budget compares with. The cache only
+      # restores to the path it was saved from, so this one is moved aside.
+      - uses: actions/cache/restore@v4
+        with:
+          path: reports/suite_times.txt
+          key: suite-times-main-${{ github.run_id }}
+          restore-keys: suite-times-main-
+
+      - run: |
+          mkdir -p reports
+          touch reports/suite_times.txt
+          mv reports/suite_times.txt reports/main_times.txt
+
+      # The newest times: this pull request's last run, or else main's.
+      - uses: actions/cache/restore@v4
+        with:
+          path: reports/suite_times.txt
+          key: suite-times-${{ github.run_id }}
+          restore-keys: suite-times-
+
+      - run: touch reports/suite_times.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suite-times
+          path: reports/*_times.txt
+          overwrite: true
+          retention-days: 7
+
+  # Every test, a quarter on each of four machines. To use more or fewer,
+  # change the list and the 4 in PART and the name.
+  shares:
+    name: Tests ${{ matrix.part }} of 4
+    needs: times
+    runs-on: ubuntu-latest
+    strategy:
+      # One machine's failure shouldn't hide what the others would have found.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     # A backstop: the test run below stops itself well before this.
     timeout-minutes: 25
     steps:
@@ -111,17 +159,14 @@ jobs:
           "$GODOT" --version
           tools/build/import.sh
 
-      # How long each suite took last time, so run_tests.sh can share the
-      # suites out evenly between the copies of Godot. A PR's run reads the
-      # times main's last run saved; every run saves its own.
-      - name: Restore the suite times
-        uses: actions/cache/restore@v4
+      - name: Get the suite times
+        uses: actions/download-artifact@v4
         with:
-          path: reports/suite_times.txt
-          key: suite-times-${{ github.run_id }}
-          restore-keys: suite-times-
+          name: suite-times
+          path: reports
 
-      # run_tests.sh, as on our own machines: the suites split across one copy
+      # run_tests.sh, as on our own machines: this machine's share of the suites
+      # (PART) split across one copy
       # of Godot per core (the runner has four), headless, with -c and
       # --fixed-fps 60 (see its header). Each copy's output is in
       # reports/shard_<n>.log.
@@ -139,6 +184,7 @@ jobs:
       - name: Run the tests
         run: |
           export GODOT_BIN="$GODOT" GODOT_ARGS="--audio-driver Dummy" JOBS=$(nproc)
+          export PART="${{ matrix.part }}/4"
           mkdir -p reports
           ./run_tests.sh > run_tests.log 2>&1 &
           pid=$!
@@ -184,12 +230,62 @@ jobs:
           fi
           exit $code
 
+      - name: Hand over the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: |
+            reports/ran_times.txt
+            reports/**/*.xml
+          overwrite: true
+          retention-days: 7
+
+      - name: Keep the logs when something went wrong
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-log-${{ matrix.part }}
+          overwrite: true
+          path: |
+            run_tests.log
+            reports/
+
+  # The one to look at: green only if all four shares passed and every suite
+  # finished on one of them.
+  gdunit4:
+    name: gdUnit4
+    needs: [times, shares]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+
+      - name: Check every suite ran, and report the time
+        run: >-
+          python3 tools/ci/suite_times.py --ran parts
+          --old parts/suite-times/suite_times.txt
+          --main parts/suite-times/main_times.txt
+          --out reports/suite_times.txt
+
+      - name: Check every share passed
+        if: ${{ !cancelled() && needs.shares.result != 'success' }}
+        run: |
+          echo "::error::A share of the tests failed: see the red 'Tests n of 4' job."
+          exit 1
+
+      # Apart from main's, so the time budget can compare with those.
       - name: Save the suite times
         if: ${{ success() }}
         uses: actions/cache/save@v4
         with:
           path: reports/suite_times.txt
-          key: suite-times-${{ github.run_id }}
+          key: suite-times-${{ github.ref == 'refs/heads/main' && 'main-' || '' }}${{ github.run_id }}
 
       # The reporter creates its check run, then updates it half a second later.
       # GitHub sometimes hasn't caught up and answers the update with 404, which
@@ -204,17 +300,8 @@ jobs:
         uses: dorny/test-reporter@79b4b4400dc2354b89e9dd811ef9caa9bdd4f665 # main after v3.2.0, with #867
         with:
           name: test-report.xml
-          path: 'reports/**/*.xml'
+          path: 'parts/**/*.xml'
           reporter: java-junit
           fail-on-error: 'false'
           fail-on-empty: 'false'
           use-actions-summary: 'false'
-
-      - name: Keep the logs when something went wrong
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-log
-          path: |
-            run_tests.log
-            reports/

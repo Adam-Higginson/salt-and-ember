@@ -248,6 +248,9 @@ static func _check_targets(tree: DialogueTree, remarks: bool) -> void:
 	if not remarks and not tree.steps.is_empty() and not tree.has_section(DialogueTree.START):
 		tree.errors.append("there's no '~ start' section to begin at")
 	for step: DialogueStep in tree.steps:
+		if step.kind == DialogueStep.Kind.CUE and step.cue == Conversation.SKIP_TO_CUE \
+				and not tree.has_section(StringName(step.args[0])):
+			_error(tree, step.line_number, "there's no section called '%s'" % step.args[0])
 		if step.kind != DialogueStep.Kind.JUMP and step.kind != DialogueStep.Kind.CHOICE:
 			continue
 		if step.target != DialogueStep.END and not tree.has_section(step.target):

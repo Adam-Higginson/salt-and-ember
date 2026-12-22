@@ -5,7 +5,7 @@
 # It is narrow: booting loads the autoloads and the main scene, so a broken
 # script reached from neither goes unnoticed unless --play or --render loads it.
 # tests/code_standards_test.gd loads all of scripts/, ui/ and tests/ (play it),
-# and ./run_tests.sh is the gate before you push.
+# and the full suite in CI is the gate before a merge.
 #
 # Usage (Git Bash, from the project folder):
 #   tools/verify.sh                        boot the game, check the story

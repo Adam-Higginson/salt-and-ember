@@ -24,6 +24,10 @@ const GROUP: StringName = &"sound_bed"
 ## How hard the wind blows, 0 to 1. The wind layers follow it.
 @export_range(0.0, 1.0) var wind: float = 0.35
 
+## How far the whole bed is hushed, 0 to 1, for a scene with sounds of its own
+## over it (the opening's [Legend]). At 1 none of it is heard.
+var hush: float = 0.0
+
 
 func _enter_tree() -> void:
 	add_to_group(GROUP)

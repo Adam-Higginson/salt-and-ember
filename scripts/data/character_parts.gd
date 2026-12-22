@@ -65,6 +65,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## Forearm lift in degrees for the seated idle, sitting down and rising.
 ## The twins also ease their elbows out as their hands pass their knees.
 @export_range(0.0, 20.0) var seated_lift: float = 0.0
+## Its own painted style, for a model whose pictures are laid out differently
+## from the rest of the cast. Empty means the shared one.
+@export var whole_style: CharacterStyle
 ## What the whole character wears every day.
 @export var whole_outfit: CharacterOutfit
 ## The other outfits it can change into, by name (&"sea": the sea coat and

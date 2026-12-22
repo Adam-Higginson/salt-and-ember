@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Night: run and hide"
+chapter = "The night in Nell's house"
+order = 64
+kind = 3
+note = "The door is open. Hide in the cellar or under a bed. Interact pinches the candle out (#834)."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+night = &"hide"

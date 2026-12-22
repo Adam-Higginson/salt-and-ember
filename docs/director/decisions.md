@@ -24,6 +24,49 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 22 December 2026 — Scene 8 — the night in Nell's house (#834)
+
+**Decided by Adam:** waking up shouldn't be sudden. Nell wakes you, says stay in and goes out.
+Clem goes to the window and you look through it in first person. A knock turns out to be Otis,
+wanting to hide. You make hot chocolate from what's in a creepy cellar, the lights go out, you
+hide, and Vale comes in with a sword and a torch. Outside, the beacon is out, the fog takes Vale
+and Otis from you, and Clem thinks of the stone. It should be really scary and unsettling, with
+long drawn-out tension. The storyboard is approved. Nell's yellow raincoat is modelled by
+hand, not bought, at Adam's word.
+
+**Agreed on the way:** opening the door is the mistake, and nobody says so. Three sets of feet
+from the cellar. One slow pour with no score. The thing is drawn to warmth. Vale comes late, and
+the torch only holds it back. What you see from the window can be explained away.
+
+**Changed after Adam watched the first cut:** the Returners' ships, the ones from the summit's
+spyglass, lie offshore with their bow lanterns lit and send up red flares, instead of lamps
+running along the quay. The same ships are behind the dead beacon outside, until the fog takes
+them. The cellar is a real place under the house, down real stairs. You take the milk and the
+chocolate off the shelves, cook them in the pot on the hob and pour with the washing-up game's
+liquid. Its shadow crosses the window, the wind blows the door open, and the thing that walks
+to the table in jerks is the Hollow from the later fights, not a new creature. You can't lean
+out to look: not seeing is worse. Vale is the original model with modelled fingers, a real sword
+and a real torch. All cutscene lines are on the banner.
+
+**Changed after Adam played it:** a noise outside the bedroom wakes both twins, and it turns out
+to be Nell. The front door stays shut until it bursts open. The player chooses where to hide, in
+the cellar or under a bed, and has a set time to do it. Nothing appears meanwhile. When the time
+runs out it has them, with a jump scare (this replaces "no game over"). Vale only shouts from outside, and the thing comes apart. The storm is muffled
+indoors and extreme when the door opens, with rain on every window. Things hanging in the cellar
+can be bumped into. The camera is free on the cellar stairs. Adam really likes the way the
+player adds, shakes, tips and pours when cooking, and wants it used elsewhere.
+
+**Changed after Adam's second play:** the view from the window never moves in, so the mask is there
+for whoever is watching. When the door bursts open all three start, drop their mugs and turn. The
+thing screams under the table and as it catches you. Vale speaks to you outside: the beacon is out,
+run for the ships. Then the fog takes Vale and Otis. Vale's sword hangs straight down. The night
+carries on into the crossing and the lighting of the beacon however it was opened.
+
+**Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Come
+out to the light. Now!"; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
+of running on the jetty; "It's only the wind" and "You shut it. I watched you." The sounds are
+placeholders.
+
 ### 21 December 2026 — Scene 1, shot 4 (village life) — push in on the hoop children
 
 **Approved:** Shot 4 (`VillageEvening`, clip `village_drift`, 8.83 s, ease in-out) pushes
@@ -254,6 +297,18 @@ visual critique, when the existing ChatGPT subscription already covers it.
 
 **Still open:** everything about the screenplay itself. Nothing in Chapter One has been
 directed yet.
+
+### 22 December 2026 — The opening legend (#851)
+
+**Approved:** five woodcut pictures that move, in place of the two cards before the film. Adam
+chose the woodcut look, asked for the last line to say where people go back to and the fourth to
+say they fled to the islands, and asked for fitting sound on every picture, with the fog the most
+atmospheric.
+
+**Because:** a new player should know about the fog, the lights and the chains before the first
+shot, as The Wind Waker's opening does it.
+
+**Still open:** Adam hasn't yet watched it in the game or heard the sounds.
 
 ---
 

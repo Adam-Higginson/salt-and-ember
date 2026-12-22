@@ -72,6 +72,11 @@ wordless.
 
 Newest first. One line each.
 
+- **22 December 2026** — Scene 8: third pass, on what Adam found playing it (see decisions): choose
+  where to hide, or be caught. Next: Adam plays it again.
+- **22 December 2026** — Scene 8: second pass on Adam's 24 notes (see decisions). Next: Adam plays it.
+- **22 December 2026** — Scene 8: the night in Nell's house, from Nell waking you to Vale's torch,
+  built as a rough first cut against the approved storyboard (#834). Next: Adam plays it.
 - **21 December 2026** — Scene 10: the shrine built against the storyboard. Adam likes the
   six close shots of the pull; the rescue was reworked with the fog as the enemy and waits
   for Adam to watch it. Next: the walk down, the three fights and the boat with Clem.

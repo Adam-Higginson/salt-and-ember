@@ -20,6 +20,9 @@ const HUSHED_DROP_DB: float = -80.0
 
 ## Seconds to glide between outside and sheltered.
 var fade_seconds: float = 0.8
+## How far a scene has turned the weather down, in decibels: 0 as usual, less for
+## a storm that seems to hold its breath.
+var lull_db: float = 0.0
 
 ## How sheltered the sound is now: 0 outside, 1 under a roof.
 var shelter: float:
@@ -98,7 +101,7 @@ func submerged_drop_db() -> float:
 	return SUBMERGED_DROP_DB * _depth
 
 
-## How loud the whole of the weather is for the current [member hush], in
-## decibels: 0 as usual, down to silence.
+## How loud the whole of the weather is for the current [member hush] and
+## [member lull_db], in decibels: 0 as usual, down to silence.
 func hush_db() -> float:
-	return HUSHED_DROP_DB * _hush
+	return maxf(HUSHED_DROP_DB, HUSHED_DROP_DB * _hush + minf(lull_db, 0.0))

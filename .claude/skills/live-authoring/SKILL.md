@@ -101,8 +101,8 @@ after a jump. Judge framing and composition from one; judge a performance
 only from a played-through run.
 
 **Reaching "N seconds into a shot" is arithmetic you do yourself.** Section
-time is music time plus the shot's offset — shot 1 has 7.5 s before the piano
-starts — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
+time is music time plus the shot's offset — shot 1 has 1 s before the piano
+starts, and the legend before it is a section of its own — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
 30 fps, so a cut 4.0 s in is frame 120.
 
 ## The loop
@@ -368,8 +368,7 @@ Do **not** run the test suite between creative adjustments. Judge by looking.
 When a coherent piece is done: `save`, then verify against a clean launch —
 the saved file must reproduce what you saw live. Then `tools/verify.sh` for
 the quick pass. Push once per coherent pass, not per commit, and let CI run the
-full suite; run it locally once, before the PR is called ready (CLAUDE.md
-"One gate per pass").
+full suite (CLAUDE.md "One gate per pass").
 
 Shader correctness is permanently outside CI, because headless Godot does not
 compile shaders. Anything in that class must be checked in a windowed run, and

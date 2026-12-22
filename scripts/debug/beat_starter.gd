@@ -6,6 +6,8 @@ extends RefCounted
 ## [method settle] once it's all ready (to put the player at a mark and start
 ## a cutscene).
 
+const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
+
 
 ## Sets the preset's flags (clearing all the others first) and tells
 ## [param root] how to open. Call it before the scene's nodes are ready.
@@ -29,6 +31,12 @@ static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 	if opens and not opens_with_film(preset, request):
 		entry = BeatPreset.HomeEntry.ASHORE
 	var waters: HomeWaters = root as HomeWaters
+	NightCheckpoint.trying = preset.night
+	if preset.night != &"" and waters != null:
+		NightCheckpoint.prepare()
+		waters.walk.first_watch = true
+		waters.begin_at_opening(true)
+		return
 	if waters != null and entry != BeatPreset.HomeEntry.NONE:
 		waters.begin_at_opening(entry == BeatPreset.HomeEntry.ASHORE)
 		if entry == BeatPreset.HomeEntry.NEW_GAME:

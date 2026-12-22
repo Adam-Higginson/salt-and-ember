@@ -191,7 +191,7 @@ func test_renaming_a_section_changes_its_header_and_its_jumps() -> void:
 				continue
 			var expected: PackedStringArray = PackedStringArray()
 			var header: RegEx = RegEx.create_from_string("^(\\s*~\\s*)%s(?![a-z0-9_.])" % name)
-			var jump: RegEx = RegEx.create_from_string("(->\\s*)%s(\\s*)$" % name)
+			var jump: RegEx = RegEx.create_from_string("(->\\s*|@skip_to\\s+)%s(\\s*)$" % name)
 			for line: String in DlgTestFiles.contents(lines):
 				var rewritten: String = line
 				if header.search(line) != null:

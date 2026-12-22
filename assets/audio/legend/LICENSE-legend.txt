@@ -1,0 +1,7 @@
+Sounds for the opening legend (#851), one for each picture, December 2026.
+
+mainland.ogg, fog_comes.ogg, lantern.ogg, chained.ogg, spring.ogg
+  Made here by tools/art/sound_legend.py: the fog, bells, footsteps, chain and fire are
+  synthesised (our own), laid over sounds already in this project. Those are the gulls and
+  swell in assets/audio/sea (sources CC0 1.0, see LICENSE-sea.txt there), and our own
+  soft_wind.wav and quay_murmur.wav.

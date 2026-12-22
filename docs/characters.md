@@ -253,13 +253,24 @@ bodies the shader does that by bone. A sculpted body follows up to eight bones a
 shader is told of, so `ThirdPartyModel` draws a copy of it with the covered triangles left out.
 
 - `long_sleeves` and `closed_top` cover the arms and trunk by bone.
-- `covered_box` covers a region whatever its bones: a box round the body in its T-pose, in metres. Nell
-  needs it, because half her cardigan hangs off her thighs. Keep its bottom above the hem.
+- `covered_box` covers a region whatever its bones: a box round the body in its T-pose, in metres. Keep its bottom above the hem.
 
-Nell's raincoat is modelled by `tools/character/raincoat.py`, round her own body, and worn as the
-`raincoat` outfit in `nell.tres`. Its files are in `assets/third_party/characters/nell/raincoat/`,
-because they hold her skeleton. Known fault: an arm held high across the face shows the lining at the
-shoulder.
+## Nell, modelled from code
+
+Nell (`data/characters/cast/nell.tres`) is built by `tools/character/nell/`, not by a recipe: her body, face,
+hair and each piece of clothing are Python scripts run in Blender 4.4. Nothing is paid for. She has finger
+and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nell_cardigan` (every day),
+`nell_kitchen` and `nell_raincoat`.
+
+- Build the parts, side by side if you like: `blender -b --factory-startup -P tools/character/nell/part.py --
+  <part> <folder>`, for `head`, `hair`, `body`, `cardigan`, `kitchen`, `raincoat`, `trousers` and `boots`.
+- Put her together: `blender -b --factory-startup -P tools/character/nell/assemble.py -- <folder>
+  assets/third_party/characters/nell_rebuilt`, then let Godot import. This writes over her models.
+- `whole_style` in her cast file is her own painted style (`data/art/styles/nell.tres`). Her face picture is
+  laid out differently, so the shared brush size drew bristles on her jaw. Empty uses the shared style.
+
+Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
+sharply on a long stride.
 
 ## Known limits
 

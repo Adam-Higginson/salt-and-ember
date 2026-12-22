@@ -26,6 +26,12 @@ func test_a_misspelt_flag_is_a_problem() -> void:
 	assert_str(problems[0]).contains("home_fish")
 
 
+func test_a_misspelt_beat_of_the_night_is_a_problem() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.night = &"celler"
+	assert_int(preset.problems(StoryRegistry.load_default()).size()).is_equal(1)
+
+
 func test_a_missing_scene_or_cutscene_is_a_problem() -> void:
 	var preset: BeatPreset = BeatPreset.new()
 	preset.scene = "res://scenes/nowhere.tscn"

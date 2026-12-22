@@ -28,7 +28,7 @@ func test_every_cue_written_properly_is_fine() -> void:
 		"music stop", "music stop 3",
 		"evening dusk", "evening sunset", "evening errand 3.0",
 		"night 1", "night 0.5 20", "fog 1.0 30.0", "fog 0", "rain 0.9 10",
-		"beacon out", "beacon out 20", "beacon lit",
+		"beacon out", "beacon out 20", "beacon lit", "skip_to island_wide",
 	]
 	for written: String in fine:
 		assert_str(_error(written)).override_failure_message("@%s" % written).is_empty()
@@ -51,7 +51,7 @@ func test_a_cue_written_wrongly_says_how_its_written() -> void:
 		"say 2.0 Hello", "say_in 3.5 lantern Hello", "say_in soon lantern 2.0 Hello",
 		"say_in 1.0 lantern 2.0",
 		"muffle", "muffle half", "muffle on now", "hush", "hush a little", "hush on now",
-		"lightning now",
+		"lightning now", "skip_to", "skip_to island_wide now",
 		"look", "look lantern", "look lantern grumpy", "look lantern calm now",
 		"who_are_you now", "title_drop SALT AND EMBER", "quest", "quest start",
 		"quest begin home_errand", "quest start a b",

@@ -94,3 +94,13 @@ func test_hushed_the_weather_drops_to_silence_almost_at_once_and_comes_back() ->
 
 	_mix.quiet(1.0, false, 0.0)
 	assert_float(_mix.hush_db()).is_equal(0.0)
+
+
+func test_a_lull_turns_the_weather_down_and_never_up() -> void:
+	_mix.lull_db = -20.0
+	assert_float(_mix.hush_db()).is_equal(-20.0)
+	_mix.quiet(1.0, true, 0.0)
+	assert_float(_mix.hush_db()).is_equal(AmbienceMix.HUSHED_DROP_DB)
+	_mix.quiet(1.0, false, 0.0)
+	_mix.lull_db = 12.0
+	assert_float(_mix.hush_db()).is_equal(0.0)

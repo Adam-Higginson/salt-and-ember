@@ -59,6 +59,26 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	assert_int(ship.beat).is_not_equal(ShipFindsYou.Beat.WAITING)
 
 
+func test_home_waters_opened_by_itself_still_goes_on_to_the_beacon() -> void:
+	# Held here so the scenes are in memory already: the disk doesn't keep simulated time.
+	var beats: Array[FlowBeat] = OpeningFlow.default_beats(true)
+	var waters: HomeWaters = beats[0].scene.instantiate() as HomeWaters
+	beats[0].prepare.call(waters)
+	var runner: GdUnitSceneRunner = scene_runner(waters)
+	hold_islanders_still(waters)
+	var flow: OpeningFlow = OpeningFlow.follow_on(waters)
+	auto_free(flow)
+	await physics_ticks(runner, 30)
+	waters.reached_buoy.emit()
+	# The runner's own scene is the one that goes, so wait on the tree.
+	for i: int in 1800:
+		if flow.current == &"sweep":
+			break
+		await get_tree().physics_frame
+	assert_str(String(flow.current)).is_equal("sweep")
+	assert_bool(flow.scene is StormBreak).is_true()
+
+
 func test_turning_away_then_releasing_the_oars_cannot_strand_the_boat() -> void:
 	var home: FlowBeat = OpeningFlow.default_beats(true)[0]
 	var waters: HomeWaters = home.scene.instantiate() as HomeWaters

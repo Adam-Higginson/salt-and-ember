@@ -515,7 +515,7 @@ func test_someone_standing_behind_you_is_no_wall() -> void:
 	assert_object(person).is_not_null()
 
 
-func test_someone_between_you_and_the_camera_goes_see_through() -> void:
+func test_someone_between_you_and_the_camera_steps_out_of_the_picture() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
 	var person: Crewmate = _person_at(player, Vector3(0, 0, 0.8))
@@ -524,7 +524,7 @@ func test_someone_between_you_and_the_camera_goes_see_through() -> void:
 	var mesh: MeshInstance3D = person.get_node("Model").find_children("*", "MeshInstance3D",
 			true, false)[0] as MeshInstance3D
 
-	assert_float(mesh.transparency).is_equal_approx(CameraRig.PERSON_SEE_THROUGH, 0.01)
+	assert_float(mesh.transparency).is_equal(1.0)
 
 	# Turned round, they're beyond you, not in the way.
 	rig.yaw = PI

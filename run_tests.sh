@@ -28,16 +28,20 @@
 #
 # --fast leaves out the slowest suites, the ones that took 10 seconds or more
 # last time, for while you're working. It is not a substitute for the full run:
-# the slow suites are the ones that walk the island and sail the ship, so run
-# the whole thing before you push. Set FAST_UNDER_MS to move the line.
+# the slow suites are the ones that walk the island and sail the ship, which
+# CI runs for every pull request. Set FAST_UNDER_MS to move the line.
 #
 # --changed runs only the suites your changes could affect (how it works is
 # above pick_changed_suites); --list prints them and runs nothing. They are
-# for iterating, not for before a push. CHANGED_BASE compares with something
+# for iterating: CI runs everything. CHANGED_BASE compares with something
 # other than origin/main, and CHANGED_FILES names the changed files outright.
 # A data file with a short, common id is also matched by that word on its own,
 # so it picks far more suites than load it (look.dlg 160, tomato.tres 155 on
 # 16 December 2026). It errs towards running too much, so it is left that way.
+#
+# PART=2/4 runs only the second of four shares of the suites. CI uses it to
+# split the run across four machines (#857). Every machine must start from the
+# same reports/suite_times.txt, or they would deal the suites out differently.
 #
 # Usage (Git Bash):
 #   ./run_tests.sh                                  every test, in parallel
@@ -64,6 +68,16 @@ while :; do
     esac
 done
 fast_under_ms="${FAST_UNDER_MS:-10000}"
+part=1
+parts=1
+if [ -n "${PART:-}" ]; then
+    part="${PART%/*}"
+    parts="${PART#*/}"
+    if ! [[ $PART =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] || [ "$part" -gt "$parts" ]; then
+        echo "PART should be like 2/4, the second of four shares, not '$PART'."
+        exit 1
+    fi
+fi
 
 godot="${GODOT_BIN:-/c/Godot/godot_console.exe}"
 if [ ! -f "$godot" ]; then
@@ -112,8 +126,8 @@ fi
 #
 # Anything that can't be mapped -- the test base, project.godot, an addon, a
 # tool, or a content file nothing names by path (or, for data, by id) -- means
-# the whole suite runs. This is for iterating: it can under-select, so run the
-# whole suite before pushing.
+# the whole suite runs. This is for iterating: it can under-select, so CI
+# always runs the whole suite.
 
 # Where a file that loads content can be. Of the add-ons only ours, which
 # lists content folders.
@@ -320,11 +334,12 @@ default_jobs=$(( cores * 3 / 4 ))
 jobs="${JOBS:-$default_jobs}"
 times="reports/suite_times.txt"
 mkdir -p reports
-rm -f reports/shard_*.log reports/shard_*.suites
+rm -f reports/shard_*.log reports/shard_*.suites reports/ran_times.txt
 started=$(date +%s)
 
 # Deal the suites out: slowest first, each to whichever share is lightest so
-# far. A suite never timed before counts as one second.
+# far. A suite never timed before counts as one second. With PART, they are
+# dealt between every machine's copies and only this machine's are kept.
 [ -f "$times" ] || : > "$times"
 #
 # With --fast, a suite that took fast_under_ms or more last time is left out.
@@ -352,12 +367,14 @@ suites | awk -v times="$times" -v fast="$fast" \
             next
         }
         printf "%d %s\n", ms, suite
-    }' 2> reports/left_out.txt | sort -rn | awk -v jobs="$jobs" '
+    }' 2> reports/left_out.txt | sort -rn | awk -v jobs="$jobs" \
+        -v part="$part" -v parts="$parts" '
     {
         lightest = 0
-        for (i = 1; i < jobs; i++) if (load[i] < load[lightest]) lightest = i
+        for (i = 1; i < jobs * parts; i++) if (load[i] < load[lightest]) lightest = i
         load[lightest] += $1
-        print $2 > ("reports/shard_" lightest ".suites")
+        if (lightest % parts == part - 1)
+            print $2 > ("reports/shard_" lightest ".suites")
     }'
 
 left_out=$(wc -l < reports/left_out.txt | tr -d ' ')
@@ -372,9 +389,10 @@ fi
 
 if [ "$fast" = "1" ]; then
     echo "Leaving out $left_out slow suites (they took ${fast_under_ms}ms or more last time)."
-    echo "They are listed in reports/left_out.txt. Run the whole suite before you push."
+    echo "They are listed in reports/left_out.txt. CI runs the whole suite."
 fi
 
+[ "$parts" -gt 1 ] && echo "Share $part of $parts of the suites."
 echo "Running the tests across $jobs copies of Godot..."
 pids=()
 shards=()
@@ -425,7 +443,8 @@ awk '
     END { for (suite in fresh) printf "%d %s\n", fresh[suite], suite }
 ' "$times.fresh" "$times" | sort -k2 > "$times.merged"
 mv "$times.merged" "$times"
-rm -f "$times.fresh"
+# Just this run's, so CI can check that every suite finished somewhere.
+mv "$times.fresh" reports/ran_times.txt
 
 # What failed, with gdUnit's account of why: from each FAILED line up to the
 # next test starting.

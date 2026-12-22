@@ -8,7 +8,7 @@
 @place player nells_step_out
 @hide nells_cottage
 @hide nell
-? home_family_supper and not home_string_told and not home_supper_cut
+? home_family_supper and not home_string_told and not home_supper_cut and not home_bedtime
 -> string
 @fade in 0.6
 -> END

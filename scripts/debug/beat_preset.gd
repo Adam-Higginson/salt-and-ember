@@ -59,6 +59,10 @@ const NO_CHAPTER: String = "Other"
 ## The mark (or any node) the player is put at once the scene is up. Empty
 ## leaves them where the scene puts them.
 @export var spawn: StringName = &""
+## Starts the night in Nell's house (home waters only), on this beat of it:
+## "window" from asleep in bed, or knock, otis, cellar, mugs, dark, hide, vale.
+## Brings the flags the night needs, so [member flags] can stay empty.
+@export var night: StringName = &""
 ## A cutscene to play once the scene is up: a file in data/dialogue, or
 ## "file.section" to start at a section. Empty plays nothing.
 @export var run: String = ""
@@ -106,6 +110,11 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 			found.append("flag: %s" % why)
 	if scene != "" and not ResourceLoader.exists(scene):
 		found.append("scene: %s isn't there" % scene)
+	# Loaded here, not above: the editor workspace reads presets and has no use
+	# for the whole night.
+	const NightHouse = preload("res://scripts/night/night_house.gd")
+	if night != &"" and night not in NightHouse.BEATS:
+		found.append("night: Nell's house has no beat '%s'" % night)
 	_check_run(found)
 	_check_quest(found)
 	return found
