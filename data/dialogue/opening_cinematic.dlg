@@ -1,11 +1,11 @@
-# The opening cinematic: the last ordinary evening at home. Thirteen shots,
-# cut to Adam's piano (assets/third_party/audio/music/piano_intro.wav).
+# The opening cinematic: a legend in five pictures (#851), then the last
+# ordinary evening at home. Thirteen shots, cut to Adam's piano (assets/third_party/audio/music/piano_intro.wav).
 #
 # A fresh New Game runs this after the choice. The Story moment plays the
 # same cut without the title menu. Use New Game to check the final call.
 # Play this section starts without earlier music or staging.
 #
-# @sync follows Adam's piano. Times below are relative to the piano, after the cards.
+# @sync follows Adam's piano. Times below are relative to the piano, after the legend.
 # The title crests at 44.12. Hold the face over 90.1 and the look at 118.6.
 # The last note starts at 132.75. See docs/cinematics/opening-recovery.md.
 #
@@ -26,6 +26,18 @@
 # The beacon has always burned, so it is already alight before the first frame
 # (the lamp follows this flag; it does not spark or glow up).
 set home_beacon_lit
+-> legend
+
+~ legend
+# What everybody at home grew up knowing: the fog, the lights, the chains. Its
+# words, pictures and sounds are in scenes/prototype/intro/legend_stage.tscn:
+# select Clips there and open the clip "legend" to scrub it. Holding skip here
+# goes to the evening and no further.
+@fade out 0
+@skip_to island_wide
+@stage legend cut
+@play legend
+@stage off cut
 -> island_wide
 
 ~ island_wide
@@ -45,9 +57,8 @@ set home_beacon_lit
 # Sitting_Idle bows the head about forty degrees and the eyes alone cannot
 # answer that: @watch turns the head itself, out to the horizon he is watching.
 @watch player cine_horizon 0.95
-# The second line fades during the silence before the first note.
-@start opening_words
-@wait 7.5
+# A breath in the dark between the legend's fire and the first note.
+@wait 1.0
 @music piano_intro 0
 @start inbound_sail
 @sync 2.76 2.76

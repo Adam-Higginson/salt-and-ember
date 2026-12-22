@@ -238,6 +238,36 @@ func test_holding_the_skip_button_for_a_second_skips() -> void:
 	assert_bool(Game.dialogue.is_set(&"done")).is_true()
 
 
+func test_a_skip_goes_only_as_far_as_the_script_says_and_the_next_goes_on() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	play_cutscene(_conversation, _player, "@skip_to film\nheron: One.\nset first\n-> film\n"
+			+ "~ film\nheron: Two.\nheron: Three.\nset second")
+
+	runner.simulate_action_press(String(Conversation.SKIP_ACTION))
+	# Held well past a second skip: the button has to be let go between them.
+	await physics_ticks(runner, 200)
+	assert_bool(Game.dialogue.is_set(&"first")).is_true()
+	assert_bool(Game.dialogue.is_set(&"second")).is_false()
+	assert_bool(_conversation.is_skipping()).is_false()
+	assert_array(_said).contains_exactly(["One.", "Two."])
+
+	runner.simulate_action_release(String(Conversation.SKIP_ACTION))
+	await physics_ticks(runner, 3)
+	runner.simulate_action_press(String(Conversation.SKIP_ACTION))
+	await physics_ticks(runner, 70)
+	runner.simulate_action_release(String(Conversation.SKIP_ACTION))
+	assert_bool(_conversation.is_active()).is_false()
+	assert_bool(Game.dialogue.is_set(&"second")).is_true()
+
+
+func test_a_skip_can_only_be_sent_to_a_section_there_is() -> void:
+	var tree: DialogueTree = DialogueScript.parse("~ start\n@skip_to nowhere\nheron: One.", &"test")
+	assert_int(tree.errors.size()).is_equal(1)
+	assert_str(tree.errors[0]).contains("nowhere")
+
+
 func test_letting_go_of_the_skip_button_early_starts_the_count_again() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())

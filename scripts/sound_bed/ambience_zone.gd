@@ -181,6 +181,10 @@ static func quiet_factor(tree: SceneTree) -> float:
 	var factor: float = 1.0
 	for zone: AmbienceZone in zones_in(tree):
 		factor = minf(factor, 1.0 - zone.weight * zone.silence * (1.0 - SILENCE_FLOOR))
+	if tree != null:
+		var bed: SoundBed = tree.get_first_node_in_group(SoundBed.GROUP) as SoundBed
+		if bed != null:
+			factor *= 1.0 - bed.hush
 	return factor
 
 

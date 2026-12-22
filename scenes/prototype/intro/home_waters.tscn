@@ -35,7 +35,8 @@
 [ext_resource type="Script" uid="uid://33c4v2n6w5oq" path="res://scripts/terrain/sea_stack.gd" id="95_sea_stack"]
 [ext_resource type="Script" uid="uid://bw4lsyaj8stdg" path="res://scripts/intro/home_title.gd" id="96_title"]
 [ext_resource type="PackedScene" path="res://ui/look_choice.tscn" id="97_choice"]
-[ext_resource type="FontVariation" path="res://assets/fonts/book_font.tres" id="prologue_font"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/legend_stage.tscn" id="851_legend"]
+[ext_resource type="Script" path="res://scripts/cutscene/stage_cues.gd" id="851_stages"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
 [ext_resource type="Script" uid="uid://bfp7sr6i1o6w4" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
@@ -487,37 +488,8 @@ tracks/1/keys = {
 "values": [40.0, 30.0]
 }
 
-[sub_resource type="Animation" id="Animation_words"]
-resource_name = "opening_words"
-length = 9.6
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Prologue/Fog:modulate")
-tracks/0/interp = 1
-tracks/0/loop_wrap = false
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.55, 1.45, 4.05, 4.95, 9.6),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Prologue/Return:modulate")
-tracks/1/interp = 1
-tracks/1/loop_wrap = false
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 5.35, 6.2, 8.55, 9.5, 9.6),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
-}
-
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_titles"]
 _data = {
-&"opening_words": SubResource("Animation_words"),
 &"opening_title": SubResource("Animation_opening_title")
 }
 
@@ -1253,6 +1225,10 @@ editor_description = "@fade in/out/white in a .dlg (#328), using the screen fade
 script = ExtResource("132_fades")
 fade = NodePath("../../StewFade")
 
+[node name="StageCues" type="Node" parent="Story"]
+editor_description = "@stage legend and @stage off in a .dlg (#851): brings up something shown over the whole game, the Legend here."
+script = ExtResource("851_stages")
+
 [node name="CutscenePrompt" parent="Story" unique_id=939216838 instance=ExtResource("135_prompt")]
 
 [node name="BuildTag" parent="Story" unique_id=458758199 instance=ExtResource("136_tag")]
@@ -1540,34 +1516,8 @@ herbs = ExtResource("114_herbs")
 [node name="Errand" parent="." unique_id=809833415 node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")
 
-[node name="Prologue" type="CanvasLayer" parent="."]
-layer = 101
-
-[node name="Fog" type="Label" parent="Prologue"]
-modulate = Color(1, 1, 1, 0)
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.916, 0.812, 1)
-theme_override_fonts/font = ExtResource("prologue_font")
-theme_override_font_sizes/font_size = 16
-text = "Nobody remembers what lies beyond the fog."
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Return" type="Label" parent="Prologue"]
-modulate = Color(1, 1, 1, 0)
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.916, 0.812, 1)
-theme_override_fonts/font = ExtResource("prologue_font")
-theme_override_font_sizes/font_size = 16
-text = "But every year, we send people back."
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Legend" parent="." instance=ExtResource("851_legend")]
+visible = false
 
 [node name="Titles" type="AnimationPlayer" parent="." unique_id=1700000300 groups=["clips"]]
 editor_description = "The game's name coming up over the island reveal. It has a player to itself because an AnimationPlayer plays one clip at a time: on Moves, starting the title would have stopped the reveal camera's rise halfway through. Open 'opening_title' at the bottom of the editor to change when the name appears and how long it holds."
