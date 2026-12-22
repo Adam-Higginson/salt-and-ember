@@ -35,6 +35,8 @@ const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
 ## The chain breaking and the sweep (#229).
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
+const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
+
 ## The fade that hides the hand-overs. Without one, the beats just cut.
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
@@ -162,9 +164,20 @@ func begin() -> void:
 			continue
 		await _play(beat)
 		if _continuing:
-			await _play(continue_beat())
+			_continuing = false
+			for later: FlowBeat in _beats_from_the_save():
+				await _play(later)
 			break
 	_finish()
+
+
+# Back into the storm night if that's the newest save, and on from there to
+# the ship. Otherwise straight aboard.
+func _beats_from_the_save() -> Array[FlowBeat]:
+	if not NightCheckpoint.is_latest():
+		return [continue_beat()]
+	NightCheckpoint.continuing = true
+	return default_beats(true)
 
 
 ## Hold references until the flow has taken ownership of the cached scenes.
@@ -227,7 +240,8 @@ func _play(beat: FlowBeat) -> void:
 	if first and next is HomeWaters and not start_at_jetty:
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
-		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
+		waters.title.voyage_menu.has_save = Boot.has_saved_voyage() \
+				or NightCheckpoint.is_latest()
 		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
 		waters.title.look_offset.x = 0.57
 		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)

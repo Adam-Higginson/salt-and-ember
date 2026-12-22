@@ -108,6 +108,7 @@ func _place(at: Vector3, facing: Vector3) -> void:
 
 
 func _jump() -> void:
+	Checkpoint.continuing = false
 	if not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
 		return

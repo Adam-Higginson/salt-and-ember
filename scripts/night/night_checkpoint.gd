@@ -1,6 +1,5 @@
 extends RefCounted
 ## The storm has its own shore checkpoint. Never redirect the ship's SaveGame.path.
-const FILE: String = "user://light_goes_out_v1.json"
 const BED: Array[StringName] = [
 	&"home_first_watch", &"home_at_nells", &"home_asked", &"home_journal",
 	&"home_journal_shared", &"home_island_map", &"home_family_supper",
@@ -10,26 +9,51 @@ const BED: Array[StringName] = [
 	&"quest.home_errand.started"
 ]
 
+## Where the night is kept. Tests point it somewhere else.
+static var path: String = "user://light_goes_out_v1.json"
+## Set by Continue on the title screen: the next home waters opens on the night.
+static var continuing: bool = false
+
 
 static func requested() -> bool:
 	return "--light-goes-out" in OS.get_cmdline_user_args() or resume_requested()
 
 
 static func resume_requested() -> bool:
-	return "--resume-night" in OS.get_cmdline_user_args()
+	return continuing or "--resume-night" in OS.get_cmdline_user_args()
+
+
+## Whether the storm night is the last thing the player saved. A voyage slept
+## aboard since then is further on, so it wins.
+static func is_latest() -> bool:
+	if read().is_empty():
+		return false
+	return not SaveGame.exists() or FileAccess.get_modified_time(path) \
+			> FileAccess.get_modified_time(SaveGame.path)
+
+
+## The kept night, or an empty dictionary if there isn't one that can be used.
+static func read() -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return {}
+	var save: Dictionary = parsed
+	var flags: Dictionary = save.get("flags", {})
+	if not flags.get("home_night_rescue", 0) or save.get("version") != SaveGame.VERSION:
+		return {}
+	return save
 
 
 static func prepare() -> void:
-	if resume_requested() and FileAccess.file_exists(FILE):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-		if parsed is Dictionary:
-			var save: Dictionary = parsed
-			var flags: Dictionary = save.get("flags", {})
-			if flags.get("home_night_rescue", 0) and save.get("version") == SaveGame.VERSION:
-				Game.set_look(SaveGame.look_of(save))
-				SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
-						Game.home_exploration, Game.crafts)
-				return
+	if resume_requested():
+		var save: Dictionary = read()
+		if not save.is_empty():
+			Game.set_look(SaveGame.look_of(save))
+			SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
+					Game.home_exploration, Game.crafts)
+			return
 	Game.pockets.restore({"wood_unlocked": true})
 	Game.quests.quietly(func() -> void:
 		for flag: StringName in BED:
@@ -40,12 +64,12 @@ static func prepare() -> void:
 static func keep() -> void:
 	var data: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look,
 			Game.pockets, Game.home_exploration, Game.crafts)
-	var file: FileAccess = FileAccess.open(FILE + ".tmp", FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		push_warning("Cannot write the night checkpoint.")
 		return
 	file.store_string(JSON.stringify(data))
 	file.close()
 	var folder: DirAccess = DirAccess.open("user://")
-	if folder.rename(FILE + ".tmp", FILE) != OK:
+	if folder.rename(path + ".tmp", path) != OK:
 		push_warning("Cannot replace the night checkpoint.")
