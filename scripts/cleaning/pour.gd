@@ -18,6 +18,18 @@ var beads: Array[Vector3] = []
 var velocities: Array[Vector3] = []
 var delay: float = 0.
 var tail: float = 0.
+## The bucket's own numbers. A small pan over a mug is finer and falls straighter
+## (#834): how wide it leaves the lip, how flat, how far it is thrown, how much it
+## wanders, how big its drops are and how far down they last.
+var girth: float = .073
+var flatness: float = .31
+var throw: float = .5
+var wander: float = .041
+var bead: float = .011
+var ends_at: float = -.85
+## How flat it is as it leaves, when it has just come over a round rim. Below
+## nothing, as flat as the rest.
+var leaves_at: float = -1.
 
 
 func _ready() -> void:
@@ -41,6 +53,12 @@ func _ready() -> void:
 	drips.multimesh.instance_count = 40
 	drips.multimesh.visible_instance_count = 0
 	add_child(drips)
+
+
+## Pours something that isn't water, in [param colour].
+func be(colour: Color) -> void:
+	for coat: ShaderMaterial in [water, drips.material_override as ShaderMaterial]:
+		coat.set_shader_parameter("thick", colour)
 
 
 func clear() -> void:
@@ -115,16 +133,17 @@ func _ring(source: Vector4, age: float) -> PackedVector3Array:
 	var rate: float = source.w
 	var speed: float = .15 + .4*rate
 	var centre: Vector3 = Vector3(source.x,source.y,source.z)
-	centre += Vector3(0., -speed*age - GRAVITY*age*age*.5, .5*age)
+	centre += Vector3(0., -speed*age - GRAVITY*age*age*.5, throw*age)
 	var phase: float = (clock-age)*19.
-	var radius: float = .073*sqrt(rate*speed/(speed+GRAVITY*age))
-	centre.x += sin(phase)*age*.041
+	var radius: float = girth*sqrt(rate*speed/(speed+GRAVITY*age))
+	centre.x += sin(phase)*age*wander
 	radius *= 1. + .075*sin(phase*2.) + .08*cos(phase*1.27) + .19*exp(-age*24.)
+	var flat: float = flatness if leaves_at < 0. else lerpf(flatness, leaves_at, exp(-age*22.))
 	points.resize(SIDES + 1)
 	for j: int in SIDES + 1:
 		var u: float = float(j)/SIDES
 		var a: float = u*TAU
-		var p: Vector3 = centre + Vector3(cos(a)*radius, 0., sin(a)*radius*.31)
+		var p: Vector3 = centre + Vector3(cos(a)*radius, 0., sin(a)*radius*flat)
 		p.y -= .15 * radius * cos(a)*cos(a) * exp(-age*14.)
 		points[j] = p
 	return points
@@ -136,15 +155,15 @@ func _update_drops(lip: Vector3, rate: float, delta: float) -> void:
 	if delay <= 0. and (rate > .04 or tail > 0.) and beads.size() < 40:
 		delay = .035 if rate > .04 else .15
 		var side: float = sin(clock*98.)
-		beads.append(lip + Vector3.RIGHT*side*rate*.065)
-		velocities.append(Vector3(side*rate*.37,-.1-rate*.46,.47))
+		beads.append(lip + Vector3.RIGHT*side*rate*girth*.89)
+		velocities.append(Vector3(side*rate*girth*5.07,-.1-rate*.46,throw*.94))
 	for i: int in range(beads.size()-1,-1,-1):
 		velocities[i].y -= GRAVITY*delta
 		beads[i] += velocities[i]*delta
-		if beads[i].y < -.85:
+		if beads[i].y < ends_at:
 			beads.remove_at(i)
 			velocities.remove_at(i)
 	for i: int in beads.size():
-		var size: Vector3 = Vector3(.011, .014-.009*velocities[i].y, .011)
+		var size: Vector3 = Vector3(bead, bead*1.27-bead*.82*velocities[i].y, bead)
 		drips.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(size),beads[i]))
 	drips.multimesh.visible_instance_count = beads.size()

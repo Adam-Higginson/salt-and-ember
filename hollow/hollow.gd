@@ -14,6 +14,16 @@ var unfolding: float = 0.0
 var mask_yaw: float = 0.0
 var hand_raised: float = 0.0
 var knock: float = 0.0
+## Joints thrown out of place, for one that walks as if it had borrowed the body:
+## the head turned, nodded and tipped, the rest shifted. The left side is first.
+## All of it is nothing in a fight.
+var thrown_head: Vector3 = Vector3.ZERO
+var thrown_chest: Vector3 = Vector3.ZERO
+var thrown_hands: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var thrown_knees: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Seconds it has been coming apart without a fight, or less than nothing.
+var _parting: float = -1.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
 var _mist: Mantle = Mantle.new()
@@ -134,6 +144,19 @@ func _process(delta: float) -> void:
 	_show_flash(_flash_left > 0.0)
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
+	elif _parting >= 0.0:
+		_parting += delta
+		_mist.disperse(_parting, global_position.y)
+
+
+## Comes apart into fog where it stands, without being beaten: something has
+## called it off.
+func come_apart(seconds: float = 3.3) -> void:
+	_parting = 0.0
+	_wake.emitting = false
+	_breath.play()
+	await get_tree().create_timer(seconds, false).timeout
+	hide()
 
 
 func _piece(kind: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY) -> void:
@@ -162,6 +185,7 @@ func _pose() -> void:
 	var chest: Vector3 = Vector3(0, 1.42 - bend * 0.57 + lift, -0.35 * bend - thrust * 0.45)
 	chest.y += 0.026 * sin(_time * 3.0) + _walk * 0.065 * sin(_gait * 2.0)
 	chest.z += _pull * 0.21 + _flinch_left
+	chest += thrown_chest
 	var hip: Vector3 = Vector3(0, 0.8 - 0.35 * bend, bend * 0.19)
 	if is_dead():
 		var slump: float = smoothstep(0.28, 0.89, _dead_for)
@@ -176,7 +200,8 @@ func _pose() -> void:
 	var roll: float = tilt * 0.68 - bend * 0.30 + 0.65 * _sag + 0.42 * flipped_amount()
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
 	var face: Basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08 + _pull * 0.23)
-	face = Basis(Vector3.UP, mask_yaw) * face
+	face = Basis(Vector3.UP, mask_yaw + thrown_head.x) * Basis(Vector3.BACK, thrown_head.z) \
+			* Basis(Vector3.RIGHT, thrown_head.y) * face
 	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
 	for i: int in 11:
 		var angle: float = TAU * i / 11.0
@@ -191,8 +216,9 @@ func _pose() -> void:
 	for side: float in [-1.0, 1.0]:
 		var wave: float = sin(_gait) * side * _walk
 		var ankle: Vector3 = Vector3(side * (0.075 + bend * 0.19), 0.075, 0.13 * bend)
-		ankle += Vector3(0, maxf(0, -wave) * 0.15, wave * 0.23)
+		ankle += Vector3(0, maxf(0, -wave) * 0.15, wave * 0.23) + thrown_feet[int(side > 0.0)]
 		var knee: Vector3 = ankle.lerp(hip, 0.51) + Vector3(side * (0.065 + bend * 0.11), 0, -0.13 - bend * 0.2)
+		knee += thrown_knees[int(side > 0.0)]
 		_mist.coil(side, 0, hip, knee)
 		_mist.coil(side, 1, knee, ankle)
 		_link(hip, knee, 0.098)
@@ -230,7 +256,7 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	planted.y += _pull * (0.65 if side > 0 else 0.0)
 	var wrist: Vector3 = folded.lerp(planted, spread) + Vector3(side * swing * 0.6, swing * 0.60, 0)
 	var give: float = smoothstep(0.12, 0.65, _dead_for - (0.12 if side < 0 else 0.0))
-	wrist += Vector3(side * 0.39, -0.025, 0.31) * give
+	wrist += Vector3(side * 0.39, -0.025, 0.31) * give + thrown_hands[int(side > 0.0)] * (1.0 - spread)
 	wrist.y += 0.075 * sin(PI * give)
 	# Two equal bones. Swing the elbow around the shoulder/wrist axis as the hand opens.
 	var axis: Vector3 = (wrist - shoulder).normalized()

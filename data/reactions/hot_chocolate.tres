@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Reaction" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/data/element.gd" id="2_element"]
+[ext_resource type="Script" path="res://scripts/data/reaction.gd" id="3_reaction"]
+[ext_resource type="Resource" path="res://data/elements/fire.tres" id="4_el"]
+[ext_resource type="Resource" path="res://data/items/saucepan.tres" id="5_req"]
+[ext_resource type="Resource" path="res://data/items/hot_chocolate.tres" id="6_res"]
+[ext_resource type="Resource" path="res://data/items/milk.tres" id="7_c"]
+[ext_resource type="Resource" path="res://data/items/chocolate.tres" id="8_c"]
+
+[resource]
+script = ExtResource("3_reaction")
+id = &"hot_chocolate"
+consumes = Array[ExtResource("1_item")]([ExtResource("7_c"), ExtResource("8_c")])
+requires = Array[ExtResource("1_item")]([ExtResource("5_req")])
+elements = Array[ExtResource("2_element")]([ExtResource("4_el")])
+amount = 11.0
+result = ExtResource("6_res")
+quality = 3

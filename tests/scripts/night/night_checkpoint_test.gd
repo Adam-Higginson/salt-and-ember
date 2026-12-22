@@ -79,3 +79,17 @@ func _forget() -> void:
 	for file: String in [SaveGame.path, Checkpoint.path]:
 		if FileAccess.file_exists(file):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+
+
+func test_trying_a_moment_never_touches_the_players_own_night() -> void:
+	var own: String = Checkpoint.path
+	Checkpoint.trying = &"cellar"
+	Checkpoint.keep_a_copy()
+	assert_str(Checkpoint.path).is_not_equal(own)
+	assert_str(String(Checkpoint.house_beat())).is_empty()
+	# Trying another straight after must still find the way back.
+	Checkpoint.keep_a_copy()
+	Checkpoint.stop_trying()
+	assert_str(Checkpoint.path).is_equal(own)
+	Checkpoint.stop_trying()
+	assert_str(Checkpoint.path).is_equal(own)

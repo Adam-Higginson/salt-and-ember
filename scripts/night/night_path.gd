@@ -2,10 +2,18 @@ extends Node3D
 ## The twins can cut corners or stop. Going down a side lane or leaving Clem
 ## behind lets the fog close in. Recover on ground the player actually walked.
 
+## They have been turned back, and Clem is beside them again with this much of
+## the way still to go.
+signal turned_back(left: PackedVector3Array)
+
 const Sounds = preload("res://scripts/night/night_pursuit_audio.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const VEIL: Shader = preload("res://scripts/night/shrine_veil.gdshader")
 const FOG: Shader = preload("res://shaders/night_path.gdshader")
+## How far in front Clem waits after they are turned back, in metres.
+const WAITS: float = 2.4
+## How long after that before it can have them again, in seconds.
+const MERCY: float = 6.0
 const FOE: PackedScene = preload("res://hollow/foe.tscn")
 
 var sounds: Sounds = Sounds.new()
@@ -21,6 +29,7 @@ var _veil: ColorRect = ColorRect.new()
 var _bank: FogVolume = FogVolume.new()
 var _rim: OmniLight3D = OmniLight3D.new()
 var _pressure: float = 0.0
+var _mercy: float = 0.0
 
 
 func begin(player: Player3D, clem: Crewmate, voice: Voice, road: PackedVector3Array) -> void:
@@ -72,6 +81,7 @@ func step(delta: float) -> bool:
 	var apart: float = pos.distance_to(_clem.global_position)
 	var depth: float = danger(gap, apart)
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_mercy = maxf(0.0, _mercy - delta)
 	_pressure = move_toward(_pressure, depth, delta * 2.6)
 	if depth < 0.1 and apart > 2.2 and not ahead():
 		_player.camera_rig.follow_heading(_clem.global_position - pos, delta)
@@ -88,7 +98,7 @@ func step(delta: float) -> bool:
 			_voice.cue(&"stay_close", 2.2)
 			sounds.warning()
 			_cooldown = 5.0
-	if depth >= 1.0:
+	if depth >= 1.0 and _mercy <= 0.0:
 		_repel()
 		return true
 	return false
@@ -118,7 +128,25 @@ static func apparition(parent: Node) -> Crab:
 	return figure
 
 
+## Where Clem waits on [param road] for somebody put back at [param safe].
+static func beside(road: Curve3D, safe: Vector3) -> Vector3:
+	return road.sample_baked(minf(road.get_closest_offset(safe) + WAITS, road.get_baked_length()))
+
+
+# What is left of the way from [param at] on.
+func _rest_of_the_way(at: Vector3) -> PackedVector3Array:
+	var left: PackedVector3Array = PackedVector3Array()
+	var gone: float = _road.get_closest_offset(at) + 0.5
+	for i: int in _road.point_count:
+		if _road.get_closest_offset(_road.get_point_position(i)) > gone:
+			left.append(_road.get_point_position(i))
+	return left
+
+
 func _repel() -> void:
+	# Clem would run on through all of this, and be out of reach by the end of it.
+	(_clem.get_node(^"Walker") as GroundWalker).stop()
+	(_clem.get_node(^"Animator") as CrewAnimator).release_pose()
 	_player.controls_enabled = false
 	_player.reset_motion()
 	var camera: Camera3D = _player.camera_rig.camera
@@ -151,6 +179,12 @@ func _repel() -> void:
 	_player.global_position = _last_safe
 	_player.reset_motion()
 	_player.reset_physics_interpolation()
+	_clem.global_position = beside(_road, _last_safe)
+	_clem.reset_physics_interpolation()
+	_clem.face_towards(_last_safe)
+	turned_back.emit(_rest_of_the_way(_clem.global_position))
+	_mercy = MERCY
+	_warning = false
 	var direction: Vector3 = _clem.global_position - _last_safe
 	_player.camera_rig.look_along(direction)
 	_player.face_towards(_clem.global_position)

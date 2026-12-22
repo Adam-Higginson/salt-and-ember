@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Night: the knock"
+chapter = "The night in Nell's house"
+order = 61
+kind = 3
+note = "Otis at the door, and what came in behind (#834)."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+night = &"knock"

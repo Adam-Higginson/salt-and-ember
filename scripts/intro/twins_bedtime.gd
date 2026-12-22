@@ -52,6 +52,11 @@ func wake_up() -> void:
 	await _fade.fade_in(0.85)
 
 
+## Goes to sleep without walking up to a bed, for starting the night there.
+func go_to_sleep(player: Player3D) -> void:
+	_sleep(player)
+
+
 func _changed(flag: StringName, value: int) -> void:
 	if flag == &"home_twins_asleep" and value == 0:
 		_restore()

@@ -7,7 +7,7 @@ extends GameTestSuite
 ## Items with no reaction producing them: what the shop and the kitchen provide.
 const RAW: Array[String] = [
 	"lettuce", "tomato", "onion", "bread", "cheese", "chopping_board", "plate", "herring",
-	"frying_pan", "saucepan", "bowl", "rainwater", "mackerel", "crab_meat",
+	"frying_pan", "saucepan", "bowl", "rainwater", "mackerel", "crab_meat", "milk", "chocolate",
 ]
 
 var _catalog: Catalog
@@ -32,6 +32,7 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"chopped_onion", &"mackerel", &"mackerel_fillet", &"pan_fried_mackerel",
 		&"crab_meat", &"pan_seared_crab", &"chilli", &"chopped_chilli", &"spicy_tomato_soup",
 		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
+		&"milk", &"chocolate", &"hot_chocolate",
 		&"lamp",
 	])
 

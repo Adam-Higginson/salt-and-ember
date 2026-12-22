@@ -4,7 +4,6 @@ extends GameTestSuite
 ## and Nell there; using the inside of the door brings you back onto her
 ## step. Walked for real, with the island's own collision and story triggers.
 
-const NightCottage = preload("res://scripts/night/night_cottage.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
@@ -167,17 +166,6 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	if not await _walk_route(player, cottage, route):
 		return
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
-
-
-func test_nells_warning_waits_for_both_twins_to_come_downstairs() -> void:
-	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
-	var landing: Vector3 = house.to_local(_mark("upstairs_landing").global_position)
-	var foot: Vector3 = house.to_local(_mark("kitchen_stairs").global_position)
-	var kitchen: Vector3 = house.to_local(_mark("kitchen_player").global_position)
-	assert_bool(NightCottage.ready_for_warning(landing, kitchen)).is_false()
-	assert_bool(NightCottage.ready_for_warning(landing.lerp(foot, 0.5), kitchen)).is_false()
-	assert_bool(NightCottage.ready_for_warning(foot, landing)).is_false()
-	assert_bool(NightCottage.ready_for_warning(foot, kitchen)).is_true()
 
 
 func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:

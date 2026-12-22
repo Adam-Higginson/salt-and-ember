@@ -24,6 +24,13 @@ const MAX_WORDS_WIDTH: float = 136.0
 const KEY_HEIGHT: float = 13.0
 const KEY_GAP: float = 4.0
 
+## What Interact does while there is no player to ask, as in a shot with the HUD
+## away. Empty for nothing.
+var says: String = "":
+	set(value):
+		says = value
+		if is_node_ready():
+			refresh()
 ## Whose button names are shown: the last device used.
 var device: Device:
 	get:
@@ -78,6 +85,25 @@ func _ready() -> void:
 	_show_lines("", "")
 
 
+## A prompt of its own, in the HUD's corner, for a scene to set [member says] on.
+static func make() -> ActionPrompt:
+	var prompt: ActionPrompt = ActionPrompt.new()
+	for line: String in ["InteractLine", "ToolLine"]:
+		var row: Label = Label.new()
+		row.name = line
+		row.theme_type_variation = &"HudLabel"
+		prompt.add_child(row)
+	prompt.anchor_left = 1.0
+	prompt.anchor_right = 1.0
+	prompt.offset_left = -164.0
+	prompt.offset_top = 6.0
+	prompt.offset_right = -6.0
+	prompt.offset_bottom = 30.0
+	prompt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return prompt
+
+
 # Every frame, because what the buttons would do depends on what's in front of
 # the player as well as what they hold, and both change as they walk.
 func _process(_delta: float) -> void:
@@ -120,6 +146,7 @@ func setup(player: Player3D) -> void:
 ## frame; tests call it to check the lines without waiting for one.
 func refresh() -> void:
 	if _detector == null:
+		_show_lines(says, "")
 		return
 	_journal_line.visible = is_instance_valid(_player) and _player.controls_enabled \
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG)

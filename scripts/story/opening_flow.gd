@@ -68,6 +68,7 @@ var _continuing: bool = false
 var _scene: Node = null
 var _beat_done: bool = false
 var _leaving_white: bool = false
+var _swapping: bool = false
 
 signal _beat_over
 
@@ -139,6 +140,43 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 	return [home, sweep, grave, rescue]
 
 
+## Carries on from [param waters], a home waters opened by itself (from the F3
+## menu, say) and not by a flow: once its boat reaches the beacon, the rest of
+## the voyage follows as it would have. Call it as the boat sets off, so what
+## comes next can load on the way.
+static func follow_on(waters: HomeWaters) -> OpeningFlow:
+	var flow: OpeningFlow = (load(FLOW_SCENE) as PackedScene).instantiate() as OpeningFlow
+	flow.auto_begin = false
+	flow._scene = waters
+	flow.current = &"home_waters"
+	flow.played.append(flow.current)
+	waters.tree_exiting.connect(flow._on_left_behind)
+	waters.get_tree().root.add_child(flow)
+	flow._carry_on(waters)
+	return flow
+
+
+func _carry_on(waters: HomeWaters) -> void:
+	waters.reached_buoy.connect(_on_beat_done, CONNECT_ONE_SHOT)
+	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
+	var loaded: Array[PackedScene] = await _load_scenes(paths)
+	if loaded.is_empty():
+		push_error("The rest of the voyage didn't load")
+		return
+	beats = default_beats(true).slice(1)
+	while not _beat_done:
+		await _beat_over
+	for beat: FlowBeat in beats:
+		await _play(beat)
+	_finish()
+
+
+# Another scene was opened from the menu before the boat got there.
+func _on_left_behind() -> void:
+	if not _swapping:
+		queue_free()
+
+
 ## Plays the beats from the first. Returns when the last has started.
 func begin() -> void:
 	if _loading != null or current != &"" or is_finished:
@@ -186,10 +224,12 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 	for path: String in paths:
 		var packed: PackedScene = await _request(path, scenes.size(), paths.size())
 		if packed == null:
-			_panel.failed = true
+			if _panel != null:
+				_panel.failed = true
 			return []
 		scenes.append(packed)
-	_panel.progress = 1.0
+	if _panel != null:
+		_panel.progress = 1.0
 	await get_tree().process_frame
 	return scenes
 
@@ -214,7 +254,7 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_pending = ""
 			return null
-		if not fraction.is_empty():
+		if _panel != null and not fraction.is_empty():
 			_panel.progress = maxf(_panel.progress, (index + fraction[0]) / count)
 	return null
 
@@ -290,8 +330,11 @@ func _on_beat_done() -> void:
 func _remove_scene() -> void:
 	if _scene == null:
 		return
-	remove_child(_scene)
+	_swapping = true
+	_scene.get_parent().remove_child(_scene)
 	_scene.queue_free()
+	if get_tree().current_scene == null and get_parent() == get_tree().root:
+		get_tree().current_scene = self
 	_scene = null
 
 

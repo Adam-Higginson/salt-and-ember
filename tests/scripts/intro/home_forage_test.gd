@@ -201,6 +201,15 @@ func test_clem_owns_up_about_the_string_once() -> void:
 		assert_bool(_world.walk.player.controls_enabled).is_true()
 
 
+func test_clem_says_nothing_about_the_string_on_the_storm_night() -> void:
+	_send_shopping()
+	Game.dialogue.set_flag(&"home_bedtime")
+	var talk: Conversation = _world.walk.conversation
+	assert_bool(talk.play(&"out_of_nells", _world.walk.player)).is_true()
+	assert_bool(await _hear_out(talk)).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_string_told")).is_false()
+
+
 func test_the_note_asks_for_coins_only_while_you_are_short() -> void:
 	_send_shopping()
 	var state: DialogueState = Game.dialogue

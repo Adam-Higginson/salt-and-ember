@@ -8,15 +8,54 @@ const BED: Array[StringName] = [
 	&"home_briar_cleared", &"find_twins_flag", &"home_quay_heard", &"home_bedtime",
 	&"quest.home_errand.started"
 ]
+## Where a night you only jumped into is kept, so trying a moment never replaces
+## the player's own.
+const TRIED: String = "user://light_goes_out_v1.preview.json"
 
 ## Where the night is kept. Tests point it somewhere else.
 static var path: String = "user://light_goes_out_v1.json"
 ## Set by Continue on the title screen: the next home waters opens on the night.
 static var continuing: bool = false
+## A beat of the night in Nell's house to start on, set by the moment picker (F3).
+## Empty for none. One use: it's cleared as the night opens.
+static var trying: StringName = &""
+# The player's own path, while a tried night borrows it. Empty when none does.
+static var _own: String = ""
+
+
+## Keeps the night on in a copy, until [method stop_trying].
+static func keep_a_copy() -> void:
+	trying = &""
+	if _own.is_empty():
+		_own = path
+		path = TRIED
+
+
+## Back to the player's own night, before anything asks whether there is one.
+static func stop_trying() -> void:
+	if not _own.is_empty():
+		path = _own
+		_own = ""
 
 
 static func requested() -> bool:
-	return "--light-goes-out" in OS.get_cmdline_user_args() or resume_requested()
+	return "--light-goes-out" in OS.get_cmdline_user_args() or house_beat() != &"" \
+			or resume_requested()
+
+
+## Where to start the night in Nell's house, for trying it: from the picker, or
+## from "-- --whatever-you-hear" (asleep in bed) or "-- --whatever-you-hear cellar"
+## (that beat). Empty when nobody asked.
+static func house_beat() -> StringName:
+	if trying != &"":
+		return trying
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	var at: int = asked.find("--whatever-you-hear")
+	if at < 0:
+		return &""
+	if at + 1 < asked.size() and not asked[at + 1].begins_with("--"):
+		return StringName(asked[at + 1])
+	return &"window"
 
 
 static func resume_requested() -> bool:

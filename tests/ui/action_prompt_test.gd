@@ -154,6 +154,16 @@ func test_long_actions_wrap_inside_the_view_and_leave_the_tool_line_clear() -> v
 	assert_bool(prompt.get_viewport_rect().encloses(prompt.get_global_rect())).is_true()
 
 
+func test_a_scene_can_say_what_interact_does_with_no_player_to_ask() -> void:
+	var prompt: ActionPrompt = auto_free(ActionPrompt.make())
+	add_child(prompt)
+	assert_bool(_line(prompt, "InteractLine").visible).is_false()
+	prompt.says = "Pinch out the candle"
+	_check_action(prompt, "InteractLine", "RMB", "Pinch out the candle")
+	prompt.says = ""
+	assert_bool(_line(prompt, "InteractLine").visible).is_false()
+
+
 func test_old_releases_and_idle_motion_do_not_change_the_active_controls() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var prompt: ActionPrompt = _prompt(new_hud_3d(player))
