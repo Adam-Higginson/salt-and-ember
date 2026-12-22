@@ -592,7 +592,8 @@ Scene: `scenes/props/home/home_island.tscn`.
 5. Save and press **F5**. Stand up and press **M** or **Select/View**. Zoom all the way out to see the whole island. Close with **Esc** or **B**, walk into the next region and look again. Check that the clouds part, the paths rise over the painted slopes and Mill Bridge stays over the stream. Move the building and play again. Its current location determines which region reveals it. The shop lives under **GeneralStore** in `scenes/prototype/intro/home_waters.tscn`.
 6. **A room built out of sight** (Nell's cottage and your twin's kitchen hang 300 m above the island) needs a **MapInterior** (#719), or the map draws you under the room instead of at the house. Select the room in `home_waters.tscn`, click **Add Child Node**, search for **MapInterior** and click **Create**. Put it in the middle of the room and size **Bounds** (in the Inspector) to hold every floor. Then pick one spot twice: **Inside** is a node in the room, **Outside** a marker on the island at the same spot facing the same way. A portal window and its outside marker are such a pair already (Nell's uses the kitchen window). Press **F5**, go in, press **M**: the arrow should be at the house, pointing the way you face. `NellsCottage/MapInterior` and `Kitchen/MapInterior` are the examples.
 7. **A floor built over the sea** (a quay or a deck that isn't terrain) needs a **MapGround** (#735), or the map paints the seabed under it and you stand in the water. Select the floor's **CSGPolygon3D** (the promenade's is `Promenade/Quay` in `scenes/prototype/shops/promenade.tscn`), click **Add Child Node**, search for **MapGround** and click **Create**. It reads the floor's outline and height itself, so reshaping or moving the floor moves it on the map. **Paved** fills it with grey setts; **Walled** draws a stone wall on the edges that face open water. Leave **Deck** empty when it sits under the floor; set it to point at a floor elsewhere. A rock or tree buried under the floor is left off the map. If a building's model hides its stand-in cottage (Tom's Fish House does), put the **MapLandmark** on something that stays visible and set the stand-in's to **Hidden**.
-8. To adjust a boundary, double-click `data/maps/home_regions.tres` in the FileSystem dock. Expand **Anchors** and one region. Each pair is a world X and Z position in metres. Every metre of the survey belongs to the nearest point, so shifting a point moves the boundary. Keep the region keys unchanged for saves and keep at least one point per region on a walkable route. You can move buildings without editing these points.
+8. **Somewhere a person tells you about** (Nell and the hives, #792) can be drawn on the map before you've been there. Select its **MapLandmark** and set **Marked When** to the story flag their conversation sets. From then on its picture shows through the clouds, and while it's off the page a badge at the edge points the way, until you've been to that region.
+9. To adjust a boundary, double-click `data/maps/home_regions.tres` in the FileSystem dock. Expand **Anchors** and one region. Each pair is a world X and Z position in metres. Every metre of the survey belongs to the nearest point, so shifting a point moves the boundary. Keep the region keys unchanged for saves and keep at least one point per region on a walkable route. You can move buildings without editing these points.
 
 | To do this | Do this |
 |---|---|
@@ -615,6 +616,18 @@ Scene: `scenes/props/home/home_island.tscn`.
 - **Saved:** the ground, in `data/terrain/home_island/`, and the curves and pieces in the scene.
 - **Not saved:** stones, steps, grass and plants, and the flags and flowers of bunting and flower clumps (you keep their settings). They are rebuilt each time.
 - **If a piece shows as a plain box:** the art folder isn't in this copy of the project. The game still runs.
+
+### Bees that lead somewhere (#792)
+
+Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` are paths with bees on them (**BeeLine**).
+
+1. Select `YellowLine`. The line in the 3D view is the way its bees fly, from the hive to the flowers. Drag a point to bend it. The first point stays at the hive.
+2. In the Inspector, **Flying** is how many go back and forth, **Foraging** how many fuss about at the far end and **Forage Area** how big a patch they cover. **Pollen** is the colour they carry home.
+3. Start at the beat **Home: ask the bees** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
+
+The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. You can sculpt it by hand as well, but running the tool again starts from the ground before it.
+
+A thing you look at (**Inspectable**) can say something other than "Look at": type it in **Verb**, like "Taste" on the honey.
 
 ### Checking what can be seen
 

@@ -24,7 +24,7 @@ const BANK: float = 2.1
 const EDGE: float = 0.8
 ## The way down: the middle of the tread, with its height.
 const WAY: PackedVector3Array = [Vector3(30.0, 25.62, 101.9), Vector3(31.3, 24.8, 103.0),
-		Vector3(31.75, 24.0, 104.4), Vector3(31.4, 23.25, 105.7), Vector3(30.6, 22.95, 106.1)]
+		Vector3(31.65, 24.15, 104.1), Vector3(31.2, 23.4, 105.2), Vector3(30.4, 22.95, 105.9)]
 const TREAD: float = 0.75
 ## How far either side of the way the tall meadow plants keep off, so they
 ## don't stand between you and the camera on the way down.

@@ -416,17 +416,21 @@ func _visit(early: bool) -> void:
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
 	shop.player = player
-	var sprig: Gatherable3D = _world.get_node("Errand/Herbs/Thyme") as Gatherable3D
-	assert_bool(sprig.is_pickable()).is_true()
+	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
+	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
+	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
+	assert_bool(bees.is_wanted()).is_true()
 	if early:
-		assert_bool(sprig.pick(player)).is_true()
+		assert_bool(bees.pick(player)).is_true()
+		await _finish(talk)
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 	assert_int(shop.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
 	shop.close()
 	if not early:
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
-		assert_bool(sprig.pick(player)).is_true()
-	assert_bool(sprig.is_pickable()).is_false()
+		assert_bool(bees.pick(player)).is_true()
+		await _finish(talk)
+	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()

@@ -303,11 +303,11 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 
 # Each leaf is added to on its own: the honey on the left, the patch on the right.
 static func _bees(pages: Book, state: DialogueState) -> void:
-	var left: String = "Gran's stew always had wild thyme in it. She told Nell to ask the bees."
-	left += "\nThe hives are past Ivo and Mara's, up on the ridge."
+	var left: String = "Gran told Nell to ask the bees where her wild thyme grew."
+	left += "\nThe hives are past Ivo and Mara's."
 	if state.is_set(&"home_honey_green"):
-		left += "\nThe honey with the green lid tastes like Gran's stew."
+		left += "\nThe green lid tastes like Gran's stew."
 	var found: bool = state.is_set(&"home_thyme_found")
 	_pair(pages, BEES, PATCH if state.is_set(&"home_honey_green") else HIVES, "Ask the bees", left,
-			"Gran's patch. It goes all the way down the bank.\nI think this is where she sat."
+			"Gran's patch. I think this is where she sat."
 			if found else "", PATCH if found else HIVES)

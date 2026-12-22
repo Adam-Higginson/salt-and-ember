@@ -233,6 +233,10 @@ func _process(delta: float) -> void:
 					words = "Ask Nell where to find the thyme for Gran's stew."
 				elif Game.dialogue.is_set(&"shop.fishmonger.herring"):
 					words = "Find the wild thyme Gran used in her stew."
+			elif quest.id == &"home_family" and Game.dialogue.is_set(&"home_thyme_found") \
+					and not Game.dialogue.is_set(&"home_thyme_shown") \
+					and not Game.dialogue.is_set(&"home_supper_cut"):
+				words = "Show Nell the thyme you found."
 			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
 				if Game.dialogue.is_set(&"home_clean_kitchen"):
 					words = "Scrub the muddy boards by the front door."

@@ -1,0 +1,169 @@
+extends GameTestSuite
+## Finding Gran's wild thyme (#792): the hives answer only once Nell has told
+## you to ask, the thyme can be picked once and is never lost to a full
+## toolbar, and the ledge it grows on can be walked down to and back up from.
+
+const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
+
+var _runner: GdUnitSceneRunner = null
+var _world: HomeWaters = null
+var _walk: HomeWalk = null
+var _bees: AskTheBees = null
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
+	root.title.enabled = true
+	root.title.settle_seconds = 0.1
+	root.title.pullback_seconds = 0.4
+	root.title.lettering_fade = 0.05
+	var walk: HomeWalk = root.get_node(^"Walk") as HomeWalk
+	walk.hold_seconds = 0.5
+	walk.view_talk = &""
+	walk.hand_over_seconds = 0.3
+	walk.wake_seconds = 0.2
+	auto_free(root)
+	_runner = scene_runner(root)
+	hold_islanders_still(root)
+	(root.get_node(^"Clips") as AnimationPlayer).speed_scale = 4.0
+	_world = root
+	_walk = walk
+	_bees = root.find_child("AskTheBees", true, false) as AskTheBees
+	await physics_ticks(_runner, 5)
+
+
+func after_test() -> void:
+	Game.pockets.reset()
+	Game.set_look(PlayerLook.Body.BOY)
+	Game.dialogue.reset()
+
+
+func _hive(whose: StringName) -> Beehive:
+	for node: Node in _world.get_tree().get_nodes_in_group(Beehive.GROUP):
+		if (node as Beehive).hive == whose:
+			return node as Beehive
+	return null
+
+
+# Through the title, so the player can be walked.
+func _come_ashore() -> void:
+	_world.title.press()
+	_world.title.choice.choose(PlayerLook.Body.BOY)
+	await wait_for_signal(_walk.came_ashore, 8.0)
+	await physics_ticks(_runner, 2)
+	assert_bool(_walk.player.controls_enabled).is_true()
+
+
+func _hush() -> void:
+	while _walk.conversation.is_active():
+		_walk.conversation.skip()
+		await physics_ticks(_runner, 2)
+
+
+func test_each_hive_has_bees_of_its_own_and_only_answers_once_nell_has_said() -> void:
+	for whose: StringName in [&"green", &"yellow"]:
+		var hive: Beehive = _hive(whose)
+		assert_object(hive.bees).is_not_null()
+		assert_str(hive.bees.hive).is_equal(whose)
+		assert_bool(hive.can_ask()).is_false()
+	Game.dialogue.set_flag(&"home_bees_told")
+	for whose: StringName in [&"green", &"yellow"]:
+		assert_bool(_hive(whose).can_ask()).is_true()
+	# Asking is never a wrong turn: both can be asked, whatever you've tasted.
+	assert_bool(Game.dialogue.is_set(&"home_honey_green")).is_false()
+	_hive(&"yellow").ask(_walk.player)
+	assert_bool(_walk.conversation.is_active()).is_true()
+	await _hush()
+	assert_bool(Game.dialogue.is_set(&"home_hives_asked")).is_true()
+
+
+func test_the_green_bees_end_at_the_thyme_and_the_yellow_ones_dont() -> void:
+	var ends: Dictionary[StringName, float] = {}
+	for line: BeeLine in _bees.lines:
+		var end: Vector3 = line.to_global(line.curve.sample_baked(line.curve.get_baked_length()))
+		ends[line.hive] = end.distance_to(_bees.thyme.global_position)
+	assert_float(ends[&"green"]).is_less(2.5)
+	assert_float(ends[&"yellow"]).is_greater(8.0)
+
+
+func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
+	var player: Player3D = _walk.player
+	assert_bool(_bees.pick(player)).is_false()
+	await _hush()
+	assert_bool(player.toolbar.has_item(&"thyme")).is_false()
+	Game.dialogue.set_flag(&"home_bees_told")
+	var onion: Item = Catalog.load_default().find_item(&"onion")
+	while not player.toolbar.is_full():
+		player.toolbar.add(ItemInstance.new(onion))
+	assert_bool(_bees.pick(player)).is_false()
+	await _hush()
+	assert_bool(_bees.is_wanted()).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_false()
+	player.toolbar.take_item(Toolbar.SLOT_COUNT - 1)
+	assert_bool(_bees.pick(player)).is_true()
+	await _hush()
+	assert_bool(player.toolbar.has_item(&"thyme")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_thyme_found")).is_true()
+	player.toolbar.take_item(Toolbar.SLOT_COUNT - 1)
+	assert_bool(_bees.pick(player)).is_false()
+	await _hush()
+	await physics_ticks(_runner, 2)
+
+
+# The real player, collision and floor rules, down the worn way and back up it.
+func test_the_ledge_can_be_walked_down_to_and_back_up_from() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_bees_told")
+	var way: Array[Vector3] = [Vector3(21.8, 28, 98.2), Vector3(25.5, 27, 100.5),
+			Vector3(28.0, 26.4, 101.3), Vector3(30.0, 25.6, 101.9), Vector3(31.3, 24.8, 103.0),
+			Vector3(31.65, 24.1, 104.1), Vector3(31.0, 23.2, 105.3), Vector3(30.2, 22.95, 105.3)]
+	var player: Player3D = place_player_3d(_runner, way[0] + Vector3.UP)
+	await physics_ticks(_runner, 30)
+	for back: bool in [false, true]:
+		if back:
+			way.reverse()
+		for i: int in range(1, way.size()):
+			var reached: bool = await walk_to_3d(_runner, player, way[i], 200, 0.6)
+			assert_bool(reached).override_failure_message("blocked at %s towards %s, %s"
+					% [player.global_position, way[i], "back up" if back else "down"]).is_true()
+			if not reached:
+				return
+		if not back:
+			await physics_ticks(_runner, 5)
+			var detector: InteractionDetector3D = player.get_node(
+					^"InteractionDetector") as InteractionDetector3D
+			assert_str(detector.interact_prompt()).is_equal("Pick wild thyme")
+
+
+func test_nobody_walks_off_the_lip_of_the_ledge() -> void:
+	await _come_ashore()
+	for towards: Vector3 in [Vector3(29.9, 23, 112), Vector3(33, 23, 111), Vector3(36, 23, 106)]:
+		var player: Player3D = place_player_3d(_runner, Vector3(30.4, 23.6, 105.8))
+		await physics_ticks(_runner, 20)
+		var from: Vector3 = player.global_position
+		await walk_to_3d(_runner, player, towards, 150, 0.5)
+		assert_float(player.global_position.distance_to(from)).is_greater(0.3)
+		assert_float(player.global_position.y).override_failure_message(
+				"fell to %s going towards %s" % [player.global_position, towards]).is_greater(22.0)
+
+
+func test_the_bees_are_in_bed_before_you_are() -> void:
+	Game.dialogue.set_flag(&"home_bees_told")
+	Game.dialogue.set_flag(&"home_bedtime")
+	for line: BeeLine in _bees.lines:
+		assert_bool(line.visible).is_false()
+	assert_bool(_hive(&"green").can_ask()).is_false()
+
+
+func test_the_ground_follows_the_camera_you_look_through() -> void:
+	var ground: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
+	for i: int in 2:
+		var camera: Camera3D = Camera3D.new()
+		_world.add_child(camera)
+		camera.make_current()
+		await await_idle_frame()
+		await await_idle_frame()
+		assert_object(ground.get_camera()).is_same(camera)
+		camera.free()
