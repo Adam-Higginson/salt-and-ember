@@ -1,0 +1,37 @@
+# The twins on the lane home, after Vale's speech and before bed (#807). Clem
+# is at the rail above the harbour, looking at the ships. The promise is made
+# on the family's three notes, and asked for again on the jetty that night
+# (night_story.dlg, straight_back). An ordinary, happy evening: nothing here
+# knows what's coming. First drafts: rewrite freely.
+
+~ start
+twin: Did you hear Vale? A cook, another pilot and six hands.
+twin: We could actually do it. Our own ship one day, with sails and everything.
+-> END
+
+~ choose
+twin: What do you think?
+- You can be the captain. -> captain
+- I’ll do the cooking. -> cooking
+- As long as we go together. -> together
+
+~ captain
+twin: I’d need a cook I can trust, though. That’s you.
+-> together
+
+~ cooking
+twin: Good. I’m not sailing anywhere on my own stew.
+-> together
+
+~ together
+twin: Obviously we’re going together.
+-> END
+
+~ promise
+twin: Promise?
+-> END
+
+~ settled
+twin: Right. That’s settled.
+twin: Adventure after breakfast.
+-> END

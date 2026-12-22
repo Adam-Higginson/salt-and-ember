@@ -30,7 +30,7 @@ match — that is Adam's to direct.
 | 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
 | 5 | Not built |
 | 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
-| 7 | Not built |
+| 7 | **Drafted, awaiting Adam** (#807). The promise, `twins_promise.gd`: on the way to bed, after the stew, not before it |
 | 8 | **Built as play** (#771): bed, the dead beacon and the storm. Not checked against the scene. Awaiting Adam |
 | 9 | Not built |
 | 10 | **Built, awaiting Adam** (#801). The shrine: the pull, the fog, the lantern waking |

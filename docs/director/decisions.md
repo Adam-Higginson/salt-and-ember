@@ -209,6 +209,11 @@ framed with the chain, home and the boat, before the hum stops. When the chain g
 Clem close once, lamp raised. After that Clem is only a light, which goes out after the village,
 and everything is silent for two seconds. Nothing says what became of Clem.
 
+**Also drafted overnight, for Adam to judge (#807):** the promise. The game has the stew before
+Vale's speech, so it comes on the way to bed and Clem says "after breakfast". The twins hum the
+three notes together where the screenplay has them link little fingers, because close shots of
+joined hands have looked wrong, and so that the jetty can ask for the same thing again.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
 
