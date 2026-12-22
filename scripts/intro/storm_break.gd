@@ -12,6 +12,9 @@ const CURTAIN: Shader = preload("res://shaders/iron_curtain.gdshader")
 const LastLight = preload("res://scripts/intro/last_light.gd")
 const PLUME: PackedScene = preload("res://scenes/prototype/intro/iron_spray.tscn")
 
+## How long home is safe again, in seconds.
+const JOY: float = 5.2
+
 ## The guide's last position before the cut. Standalone starts use the pole.
 var approach_from: Vector3 = Vector3.INF
 
@@ -27,6 +30,7 @@ var _last_hit: float = -1.0
 var _reach: Vector3
 var _mist: ShaderMaterial
 var _closing: bool = false
+var _twice: bool = false
 var _last: LastLight = LastLight.new()
 
 @onready var _island: Node3D = $Island
@@ -82,6 +86,9 @@ func begin() -> bool:
 	cue.tween_method(_struggle, 0.0, 1.0, 4.8)
 	cue.tween_callback(_ignite)
 	cue.tween_method(_reveal, 0.0, 1.0, 5.6)
+	cue.tween_callback(_we_did_it)
+	cue.tween_method(_circle, 0.0, 1.0, JOY)
+	cue.tween_callback(_joy_over)
 	cue.tween_callback(stop_hum)
 	cue.tween_interval(2.3)
 	cue.tween_callback(_warning)
@@ -195,6 +202,41 @@ func _reveal(t: float) -> void:
 	_mist.set_shader_parameter(&"beacon_front", front if t < 1.0 else Vector4.ZERO)
 	# Keep lamps on the far shore veiled after the air around the boat clears.
 	storm.fog = 1.0 - .64 * smoothstep(2., 58., radius) - .36 * smoothstep(58., 235., radius)
+
+
+# For a few seconds everything is all right. He can't keep still.
+func _we_did_it() -> void:
+	_friend.follow(_guide)
+	_friend.glide_response = 9.0
+	_friend.face.streaked = false
+	_friend.face.direct("smile")
+	conversation.say_aside(&"lantern", "We did it!")
+	_sound(BELL, 1.2, -15.0)
+
+
+func _circle(t: float) -> void:
+	var home: Vector3 = boat.global_position.direction_to(chain.to_global(chain.top))
+	home.y = 0.0
+	home = home.normalized()
+	var side: Vector3 = Vector3.UP.cross(home)
+	var turn: float = -TAU * 2.0 * smoothstep(0.0, 0.92, t)
+	_guide.global_position = boat.global_position + Vector3.UP * (2.1 + 0.35 * sin(turn * 1.5)) \
+			+ (home * cos(turn) + side * sin(turn)) * 1.5
+	_shot.fov = 50.0
+	_shot.global_position = boat.global_position - home * lerpf(8.6, 7.6, t) \
+			+ side * 2.6 + Vector3.UP * 3.5
+	_shot.look_at(boat.global_position + home * 9.0 + Vector3.UP * 0.7)
+	if t > 0.5 and not _twice:
+		_twice = true
+		conversation.say_aside(&"lantern", "We actually did it!")
+
+
+func _joy_over() -> void:
+	conversation.end_aside()
+	_friend.stop_following(_guide)
+	_friend.glide_response = 3.5
+	_friend.send_home()
+	_friend.face.direct("calm")
 
 
 func _warning() -> void:

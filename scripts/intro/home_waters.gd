@@ -47,9 +47,9 @@ const DISTANCE_CUES: Dictionary[StringName, float] = {
 ## The storm's own moments, between the things seen in the fog.
 const STORM_CUES: Dictionary[StringName, float] = {
 	&"storm_boat": 0.05,
-	&"storm_oars": 0.27,
-	&"storm_bright": 0.55,
-	&"storm_big": 0.84,
+	&"storm_oars": 0.3,
+	&"storm_bright": 0.52,
+	&"storm_big": 0.74,
 }
 ## The moment said again and again (in turn) while you stay far out.
 const TOO_FAR: StringName = &"too_far"
@@ -135,6 +135,7 @@ var _scud: CrossingMist
 var _guide: Node3D
 var _mist: ShaderMaterial
 var _bright: float = 0.0
+var _captions: Tween
 var _outbound: bool = false
 var _course: Vector2
 var _crossing_time: float = 0.0
@@ -387,15 +388,30 @@ func play_next() -> bool:
 	played.append(moment)
 	if moment == &"storm_bright":
 		_brighten()
-	if lantern != null:
+	if emergency_crossing:
+		_say_in_the_storm(lines)
+	elif lantern != null:
 		for line: DialogueStep in lines:
 			lantern.say(line.text, Speaker.style_for(line.tag))
 	cue_played.emit(moment)
 	return true
 
 
+# A bubble over his head is lost in the fog, so the storm uses the same panel
+# as the chain breaking. It never holds the oars up.
+func _say_in_the_storm(lines: Array[DialogueStep]) -> void:
+	var talk: Conversation = (get_node(^"Walk") as HomeWalk).conversation
+	_captions = create_tween()
+	for line: DialogueStep in lines:
+		_captions.tween_callback(talk.say_aside.bind(&"lantern", line.text))
+		_captions.tween_interval(1.0 + line.text.length() * 0.04)
+	_captions.tween_callback(talk.end_aside)
+
+
 ## Whether the lantern or your sibling is saying something.
 func is_anyone_speaking() -> bool:
+	if _captions != null and _captions.is_running():
+		return true
 	return (lantern != null and lantern.is_busy()) or (sibling != null and sibling.is_busy())
 
 
@@ -586,7 +602,7 @@ func _guide_crossing(delta: float) -> void:
 # He says he's bright, and then shows it: a slow swell that opens the fog.
 func _brighten() -> void:
 	var swell: Tween = create_tween().set_trans(Tween.TRANS_SINE)
-	swell.tween_property(self, "_bright", 1.0, 1.6).set_delay(1.6)
+	swell.tween_property(self, "_bright", 1.0, 1.6).set_delay(1.9)
 	swell.tween_interval(1.2)
 	swell.tween_property(self, "_bright", 0.3, 2.5)
 

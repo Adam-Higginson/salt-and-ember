@@ -559,6 +559,8 @@ func _show_way(pos: Vector3, delta: float) -> void:
 			var lane: Path3D = _world.get_node(^"NellsWay") as Path3D
 			for i: int in range(lane.curve.point_count - 1, -1, -1):
 				points.append(lane.to_global(lane.curve.get_point_position(i)))
+			# Round the lamp post at the turn onto the quay, not through it.
+			points.append(Vector3(33.6, 1.62, 15.6))
 			points.append(Encounters.QUAY)
 		else:
 			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),

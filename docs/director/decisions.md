@@ -202,6 +202,13 @@ on the tune. She walks off with the lamp low, so that raising it still belongs t
 breaking. The lines are drafts. "Just a little. Doesn't hurt." is reused on purpose: the
 ship's stove pays it off, and the storm crossing had lost its setup.
 
+**Also drafted overnight, for Adam to judge (#805):** Clem runs a few steps ahead on the way
+down, in sight, and hangs back from each fight. The lantern talks on the crossing, in the
+caption panel because bubbles are lost in the fog. At the beacon there are five seconds of joy,
+framed with the chain, home and the boat, before the hum stops. When the chain goes, we see
+Clem close once, lamp raised. After that Clem is only a light, which goes out after the village,
+and everything is silent for two seconds. Nothing says what became of Clem.
+
 **Still open:** Adam hasn't yet approved the reworked rescue (kneeling together, the failed
 spark, the fog pushing back, the lit ring). The new lines are drafts.
 

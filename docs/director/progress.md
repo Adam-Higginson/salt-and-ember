@@ -35,9 +35,9 @@ match — that is Adam's to direct.
 | 9 | Not built |
 | 10 | **Built, awaiting Adam** (#801). The shrine: the pull, the fog, the lantern waking |
 | 11 | **Drafted, awaiting Adam** (#802). The goodbye on the jetty, `night_goodbye.gd` |
-| 12 | Built as play (`home_waters.gd`, the storm crossing). Its talk is not written yet |
-| 13 | Not built |
-| 14 | Built as `the_break.dlg` in the storm. Clem is only a far light in it so far |
+| 12 | **Drafted, awaiting Adam** (#805). The storm crossing (`home_waters.gd`), with the lantern's talk |
+| 13 | **Drafted, awaiting Adam** (#805). A few seconds of joy at the beacon, in `storm_break.gd`. No jetty crowd or music |
+| 14 | **Drafted, awaiting Adam** (#805). `storm_home` in `the_break.dlg`: Clem raises the lamp, and it is the last light the fog takes |
 | 15 | Not built as a scene. `into_the_grave.dlg` exists |
 | 16 | Not built |
 | 17 | Not built as a scene. `ship_finds_you.dlg` exists |
