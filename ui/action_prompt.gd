@@ -87,10 +87,14 @@ func _process(_delta: float) -> void:
 # _input rather than _unhandled_input: it sees every press first, even ones
 # the game then handles, and never marks them handled.
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton \
-			or event is InputEventMouseMotion:
-		_device = Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton:
+	# Releasing a held key after picking up the pad is still pad play.
+	if event is InputEventKey or event is InputEventMouseButton:
+		if event.is_pressed() and not event.is_echo():
+			_device = Device.KEYBOARD_MOUSE
+	elif event is InputEventMouseMotion:
+		if not (event as InputEventMouseMotion).relative.is_zero_approx():
+			_device = Device.KEYBOARD_MOUSE
+	elif event is InputEventJoypadButton and event.is_pressed():
 		_device = Device.PAD
 	elif event is InputEventJoypadMotion \
 			and absf((event as InputEventJoypadMotion).axis_value) > STICK_THRESHOLD:

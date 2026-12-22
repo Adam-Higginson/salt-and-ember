@@ -116,3 +116,34 @@ func test_restocking_keeps_one_picture_listener_and_a_focusable_buy_button() -> 
 	assert_bool(button.is_visible_in_tree()).is_true()
 	assert_bool(button.get_parent().get_child(0) is InventorySlot).is_true()
 	assert_bool(button.has_focus()).is_true()
+
+
+func test_a_purse_change_leaves_the_exit_selected() -> void:
+	_counter.visit(_player)
+	var leave: Button = _counter.panel()._leave
+	leave.grab_focus()
+	_pockets.earn(1)
+	await get_tree().process_frame
+	assert_bool(leave.has_focus()).is_true()
+
+
+func test_buying_the_last_loaf_and_reopening_both_offer_a_live_row() -> void:
+	_pockets.earn(8)
+	_counter.visit(_player)
+	_buy_button(&"loaf").grab_focus()
+	_buy_button(&"loaf").pressed.emit()
+	await get_tree().process_frame
+	assert_bool(_buy_button(&"loaf").disabled).is_true()
+	assert_bool(_buy_button(&"lamp_oil").has_focus()).is_true()
+	_counter.panel().close()
+	_counter.visit(_player)
+	await get_tree().process_frame
+	assert_bool(_buy_button(&"lamp_oil").has_focus()).is_true()
+
+
+func test_a_purse_change_preserves_the_selected_buy_button() -> void:
+	_counter.visit(_player)
+	_buy_button(&"loaf").grab_focus()
+	_pockets.earn(1)
+	await get_tree().process_frame
+	assert_bool(_buy_button(&"loaf").has_focus()).is_true()

@@ -20,8 +20,6 @@ const FONT_SIZE: int = 12
 
 var _session: ShopSession = null
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
-## The item whose Buy button had focus, so a redraw gives it back.
-var _focused_item: StringName = &""
 ## The purse chips hidden while the window is open (it shows the purse itself).
 var _hidden_chips: Array[CanvasLayer] = []
 
@@ -82,7 +80,7 @@ func open(session: ShopSession) -> void:
 	_mouse_mode_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh()
-	_focus_first()
+	_focus_available()
 
 
 ## Closes it, resuming the game and putting the mouse back as it was.
@@ -144,6 +142,10 @@ func _dress() -> void:
 
 
 func _refresh() -> void:
+	# The purse and stock can change several times in a sale. Carry only the
+	# current row across each rebuild. Leave and other controls keep focus.
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	var item: StringName = focus.name if focus != null and _rows.is_ancestor_of(focus) else &""
 	_waiting.clear()
 	_samples.clear()
 	for child: Node in _rows.get_children():
@@ -155,7 +157,8 @@ func _refresh() -> void:
 	_shelf.custom_minimum_size.y = minf(132, _rows.get_child_count() * 28.0)
 	var coins: int = _session.pockets.coins
 	_purse.text = "Purse: %d %s" % [coins, "coin" if coins == 1 else "coins"]
-	_focus_remembered()
+	if item != &"":
+		_focus_available(item)
 
 
 func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
@@ -186,7 +189,6 @@ func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
 	buy.text = "Sold out" if offer.sold_out() else "Buy"
 	buy.disabled = offer.sold_out()
 	buy.pressed.connect(_on_buy.bind(offer.row.item))
-	buy.focus_entered.connect(func() -> void: _focused_item = offer.row.item)
 	buy.name = String(offer.row.item)
 	var quiet: bool = offer.sold_out() or not offer.affordable
 	for label: Label in [name_label, price]:
@@ -218,34 +220,21 @@ func _name_of(offer: ShopSession.Offer) -> String:
 
 
 func _on_buy(item_id: StringName) -> void:
-	_focused_item = item_id
 	var result: ShopSession.Result = _session.buy(item_id)
 	# The sale redraws the rows (through changed); a refusal changes nothing,
 	# so the words alone are new.
 	_message.text = _session.describe(result, item_id)
-	_focus_remembered()
 
 
-func _focus_remembered() -> void:
-	if _focused_item == &"":
-		return
-	_grab.call_deferred(_focused_item)
-
-
-func _focus_first() -> void:
+func _focus_available(preferred: StringName = &"") -> void:
+	var target: Button = _leave
 	for row: Node in _rows.get_children():
-		var buy: Button = row.get_child(row.get_child_count() - 1) as Button
-		if buy != null and not buy.disabled:
-			buy.grab_focus()
-			return
-	_leave.grab_focus()
-
-
-func _grab(item_id: StringName) -> void:
-	for row: Node in _rows.get_children():
-		var buy: Button = row.get_child(row.get_child_count() - 1) as Button
-		if buy != null and buy.name == String(item_id) and not buy.disabled:
-			buy.grab_focus()
-			return
-	if visible:
-		_leave.grab_focus()
+		var buy: Button = row.get_child(-1) as Button
+		if buy.disabled:
+			continue
+		if buy.name == preferred:
+			target = buy
+			break
+		if target == _leave:
+			target = buy
+	target.grab_focus()
