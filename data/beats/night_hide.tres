@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("1_preset")
-title = "Night: under the table"
+title = "Night: run and hide"
 chapter = "The night in Nell's house"
 order = 64
 kind = 3
-note = "Hold forward to lean out. Interact pinches the candle out (#834)."
+note = "The door is open. Hide in the cellar or under a bed. Interact pinches the candle out (#834)."
 scene = "res://scenes/prototype/intro/home_waters.tscn"
 night = &"hide"
