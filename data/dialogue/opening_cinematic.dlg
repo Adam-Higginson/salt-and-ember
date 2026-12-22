@@ -34,6 +34,8 @@ set home_beacon_lit
 # select Clips there and open the clip "legend" to scrub it. Holding skip here
 # goes to the evening and no further.
 @fade out 0
+# Dusk from the first moment, so it's dusk however early the film is left.
+@evening dusk
 @skip_to island_wide
 @stage legend cut
 @play legend

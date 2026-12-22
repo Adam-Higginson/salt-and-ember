@@ -199,6 +199,16 @@ func jumps_to(section_name: StringName) -> Array[DlgLine]:
 	return found
 
 
+## The [code]@skip_to[/code] cues that name [param section_name].
+func skips_to(section_name: StringName) -> Array[DlgLine]:
+	var found: Array[DlgLine] = []
+	for line: DlgLine in all_lines():
+		if line.kind == DlgLine.Kind.CUE and line.verb == Conversation.SKIP_TO_CUE \
+				and line.args.size() == 1 and line.args[0] == String(section_name):
+			found.append(line)
+	return found
+
+
 ## The mistakes the game's parser finds, as [member DialogueTree.errors].
 func errors() -> PackedStringArray:
 	return _parsed().errors
@@ -507,6 +517,9 @@ func rename_section(from: StringName, to: StringName) -> DlgEdit:
 	for jump: DlgLine in jumps_to(from):
 		stored[jump.number - 1] = _replaced(jump.raw, jump.target_span, String(to)) \
 				+ _ending_of(jump)
+	for cue: DlgLine in skips_to(from):
+		stored[cue.number - 1] = _replaced(cue.raw, cue.arg_spans[0], String(to)) \
+				+ _ending_of(cue)
 	return _commit(stored, _ids, "Rename section", header.id, header.id)
 
 
@@ -520,7 +533,7 @@ func remove_section(section_name: StringName) -> DlgEdit:
 	if not wrong.is_empty():
 		return _refuse(wrong)
 	var inbound: PackedStringArray = PackedStringArray()
-	for jump: DlgLine in jumps_to(section_name):
+	for jump: DlgLine in jumps_to(section_name) + skips_to(section_name):
 		if jump.number < section.first_number or jump.number > section.last_number:
 			inbound.append(str(jump.number))
 	if not inbound.is_empty():
