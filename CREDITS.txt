@@ -45,6 +45,8 @@ Noncommercial playtest audio (elevenlabs.io)
   are for noncommercial playtesting only.
   The Light Goes Out uses edited ElevenLabs Sound Effects v2 for storm,
   harbour and pursuit sounds under the same noncommercial playtest terms.
+  The chain-tender's shouts, jumps and hurts use edited ElevenLabs
+  eleven_text_to_sound_v3 recordings under the same noncommercial terms.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
   linen, wood, reply, lantern_glass, leather, satchel, rekindle and brass.
 Original synthesised sounds for the mill stream, wheel, cricket and brass fittings.
