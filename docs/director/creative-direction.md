@@ -72,6 +72,8 @@ screenplay as the twins' guardian, but marked provisional in Adam's own notes.
   `director.py scene` instead. This file and the scene records are written to that rule.
 - **Dialogue in a cutscene uses the full dialogue banner.** Speech bubbles are only for lines said
   while the player has control (Adam, 22 December 2026).
+- **Your own lines are always chosen.** Whatever the player's character says is a reply to pick,
+  even when there is only one, so it feels like you speaking (Adam, 22 December 2026).
 - **No big objective text.** Somebody says what to do next. A button that does something in a shot
   gets the same small corner prompt as everywhere else (`night_notice.gd`; Adam, 22 December 2026).
 - **Cooking is done with the hands.** Adam really likes how the hot chocolate is made: the thing

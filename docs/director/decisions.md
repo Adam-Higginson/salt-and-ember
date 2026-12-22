@@ -56,6 +56,12 @@ indoors and extreme when the door opens, with rain on every window. Things hangi
 can be bumped into. The camera is free on the cellar stairs. Adam really likes the way the
 player adds, shakes, tips and pours when cooking, and wants it used elsewhere.
 
+**Changed after Adam's second play:** the view from the window never moves in, so the mask is there
+for whoever is watching. When the door bursts open all three start, drop their mugs and turn. The
+thing screams under the table and as it catches you. Vale speaks to you outside: the beacon is out,
+run for the ships. Then the fog takes Vale and Otis. Vale's sword hangs straight down. The night
+carries on into the crossing and the lighting of the beacon however it was opened.
+
 **Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Come
 out to the light. Now!"; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
 of running on the jetty; "It's only the wind" and "You shut it. I watched you." The sounds are

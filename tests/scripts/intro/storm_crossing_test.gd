@@ -59,6 +59,21 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	assert_int(ship.beat).is_not_equal(ShipFindsYou.Beat.WAITING)
 
 
+func test_home_waters_opened_by_itself_still_goes_on_to_the_beacon() -> void:
+	var home: FlowBeat = OpeningFlow.default_beats(true)[0]
+	var waters: HomeWaters = home.scene.instantiate() as HomeWaters
+	home.prepare.call(waters)
+	var runner: GdUnitSceneRunner = scene_runner(waters)
+	hold_islanders_still(waters)
+	var flow: OpeningFlow = OpeningFlow.follow_on(waters)
+	auto_free(flow)
+	await physics_ticks(runner, 30)
+	waters.reached_buoy.emit()
+	assert_bool(await signal_within_ticks(runner, flow.beat_started, 1800)).is_true()
+	assert_str(String(flow.current)).is_equal("sweep")
+	assert_bool(flow.scene is StormBreak).is_true()
+
+
 func test_turning_away_then_releasing_the_oars_cannot_strand_the_boat() -> void:
 	var home: FlowBeat = OpeningFlow.default_beats(true)[0]
 	var waters: HomeWaters = home.scene.instantiate() as HomeWaters

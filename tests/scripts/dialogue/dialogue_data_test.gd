@@ -25,6 +25,15 @@ func test_every_conversation_reads_without_mistakes() -> void:
 					.override_failure_message("%s.dlg has no '~ start'" % id).is_true()
 
 
+## Whatever the player's character says is a reply to pick, even a lone one.
+func test_the_player_never_speaks_without_choosing_to() -> void:
+	for id: StringName in DialogueLibrary.all_ids():
+		for step: DialogueStep in _read(id).steps:
+			assert_bool(step.speaker == DialogueStep.HERO) \
+					.override_failure_message("%s.dlg:%d: make this a reply (- ... -> section)" \
+					% [id, step.line_number]).is_false()
+
+
 func test_the_lantern_has_something_to_say_at_every_moment() -> void:
 	for moment: StringName in MOMENTS:
 		assert_array(Array(moment_lines(moment))) \
