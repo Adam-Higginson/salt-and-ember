@@ -29,6 +29,8 @@ const LEVEL: float = 0.126
 const A_MUG: float = 0.011
 ## How far over the lip the drink stands when it runs at its fullest.
 const HEAD: float = 0.02
+## Enough to carry the pot over the mugs, in metres.
+const CLEAR: float = 0.088
 const POUR_SECONDS: float = 3.6
 const ENOUGH: float = 0.78
 
@@ -271,7 +273,7 @@ func take_up(mugs: Array[Node3D]) -> void:
 	_stream.leaves_at = 0.2
 	_stream.be(Props.CHOCOLATE.lightened(0.05))
 	_hold_pot()
-	_pose_pot(_lip_over(mugs[0]) + Vector3(0, 0.06, 0.1), 0.0, LEVEL)
+	_pose_pot(_lip_over(mugs[0]) + Vector3(0, CLEAR + 0.02, 0.1), 0.0, LEVEL)
 
 
 ## Each mug in turn, after [method take_up]. [param on_fill] is told how full
@@ -295,12 +297,20 @@ func _lip_over(mug: Node3D) -> Vector3:
 	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2, 0.012)
 
 
+## How much higher the lip is held while the pot is level or nearly: its foot is
+## straight under the lip then, and would go through the mug. Tipped far enough
+## to pour, the foot has swung back out of the way.
+static func lift(tilt: float) -> float:
+	return CLEAR * (1.0 - smoothstep(0.26, 0.42, tilt))
+
+
 func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
 	var lip: Vector3 = _lip_over(mug)
+	var above: Vector3 = lip + Vector3.UP * lift(0.0)
 	var from: Vector3 = _lip_now()
 	var move: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	move.tween_method(func(t: float) -> void:
-		_pose_pot(from.lerp(lip, t) + Vector3.UP * 0.03 * sin(t * PI), 0.0, level), 0.0, 1.0, 0.6)
+		_pose_pot(from.lerp(above, t) + Vector3.UP * 0.03 * sin(t * PI), 0.0, level), 0.0, 1.0, 0.6)
 	await move.finished
 	var amount: float = 0.0
 	var tilt: float = 0.0
@@ -317,7 +327,7 @@ func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
 		# Always as far as what is left needs, or the last mug would never fill.
 		tilt = move_toward(tilt, PotDrink.tilt_for(now - HEAD) if wants else 0.0,
 				delta * (0.62 if wants else 1.5))
-		_pose_pot(lip, tilt, now, last)
+		_pose_pot(lip + Vector3.UP * lift(tilt), tilt, now, last)
 		# It runs only once the drink is over the lip, as it does in a real pot.
 		var flow: float = clampf((now - PotDrink.brim(tilt)) / HEAD, 0.0, 1.0)
 		last = flow
@@ -361,8 +371,11 @@ func _pose_pot(lip: Vector3, tilt: float, level: float, flow: float = 0.0) -> vo
 	var tipped: Basis = Basis(Vector3.RIGHT, -tilt)
 	# Whoever is pouring moves along with it.
 	if not _hands.is_empty():
-		stage.player.global_position = stage.house.to_global(Vector3(lip.x, 0.03, 0.7))
-		stage.player.reset_physics_interpolation()
+		var stands: Vector3 = stage.house.to_global(Vector3(lip.x, 0.03, 0.7))
+		# Only when they do: put back every frame, their hair never settles.
+		if not stage.player.global_position.is_equal_approx(stands):
+			stage.player.global_position = stands
+			stage.player.reset_physics_interpolation()
 	_model.global_transform = stage.house.global_transform \
 			* Transform3D(tipped, lip - tipped * Vector3(0, RIM, -RIM_RADIUS))
 	_poured.draw(tilt, minf(level, PotDrink.brim(tilt)), LIP_WIDTH * sqrt(flow))
@@ -387,6 +400,9 @@ func _colour(colour: Color, ripples: float) -> void:
 
 # A hand on each of the pot's ears.
 func _hold_pot() -> void:
+	# The pot says where they stand. Their own feet would argue with it every
+	# tick, and the argument comes out in their hair.
+	stage.player.set_physics_process(false)
 	if stage.hero.skeleton == null:
 		return
 	for left: bool in [true, false]:

@@ -17,7 +17,7 @@ const TURNED_SECONDS: float = 12.0
 const PASSING_SECONDS: float = 9.0
 const STILL_SECONDS: float = 5.5
 ## It was never gone.
-const FOUND_SECONDS: float = 3.4
+const FOUND_SECONDS: float = 4.8
 
 var step: Step = Step.LISTENING
 ## Seconds spent in this step.

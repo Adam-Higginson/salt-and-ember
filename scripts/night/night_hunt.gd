@@ -16,6 +16,7 @@ const Recordings = preload("res://scripts/night/night_recordings.gd")
 const HEAVY: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
 const CRACK: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
 const HIT: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_002.ogg")
+const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_strike.wav")
 const SNAP: AudioStream = preload("res://assets/audio/combat/crab_lunge.tres")
 
 const DOORWAY: Vector3 = Vector3(0.7, 0.0, -3.55)
@@ -138,7 +139,7 @@ func take() -> void:
 	stage.lull(-60.0, 0.05)
 	await stage.wait(0.62)
 	var close: Vector3 = eye + ahead * (0.3 - MASK.z) - Vector3.UP * (MASK.y - 0.03)
-	stage.sound(Recordings.clip(Recordings.CRY, SNAP), 3.0, 0.72)
+	stage.sound(SCREAM, 2.0)
 	stage.sound(Recordings.clip(Recordings.RUSH, SNAP), 4.0, 0.9)
 	stage.sound(HIT, 0.0, 0.5)
 	glare.light_energy = 2.6

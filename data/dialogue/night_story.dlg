@@ -6,7 +6,9 @@ nell: Gran used to hum that up at the old stone.
 
 ~ on_the_stairs
 twin: There’s somebody on the stairs.
-hero: It’s only Nell.
+- It’s only Nell. -> creep
+
+~ creep
 twin: Nell doesn’t creep.
 
 ~ only_me
@@ -18,7 +20,9 @@ twin: Is it morning?
 nell: Not yet.
 
 ~ harbour_bell
-hero: That’s the harbour bell.
+- That’s the harbour bell. -> loose_boat
+
+~ loose_boat
 nell: Somebody’s boat’s come loose, I expect. I’ll go down and see.
 
 ~ big_coat
@@ -35,16 +39,22 @@ nell: Whatever you hear.
 
 ~ flares
 twin: The Returners are sending up flares.
-hero: Can you see Nell?
+- Can you see Nell? -> only_ships
+
+~ only_ships
 twin: No. Only the ships.
 
 ~ why_flares
-hero: What does it mean, when they do that?
+- What does it mean, when they do that? -> come_and_help
+
+~ come_and_help
 twin: It means come and help.
-hero: Nobody’s going.
+- Nobody’s going. -> END
 
 ~ who
-hero: Who’s that? Down by the wall.
+- Who’s that? Down by the wall. -> where
+
+~ where
 twin: Where?
 
 ~ nobody
@@ -54,7 +64,9 @@ twin: There’s nobody there.
 twin: Did you hear that?
 
 ~ might_be_nell
-hero: It might be Nell.
+- It might be Nell. -> wouldnt_knock
+
+~ wouldnt_knock
 twin: Nell said she wouldn’t knock.
 
 ~ please
@@ -81,7 +93,9 @@ twin: It’s all down in the cellar. I’ll get the fire going. You take the can
 twin: Have you found it?
 
 ~ walking_about
-hero: Were you two walking about?
+- Were you two walking about? -> standing_here
+
+~ standing_here
 twin: No. We’ve been standing right here.
 otis: Did you get the milk?
 
@@ -96,14 +110,14 @@ otis: All right.
 
 ~ gone_quiet
 otis: It’s gone quiet.
-hero: The bell’s stopped.
+- The bell’s stopped. -> END
 
 ~ did_you
 otis: It’s only the wind.
 
 ~ i_shut_it
 twin: You shut it. I watched you.
-hero: I shut it.
+- I shut it. -> END
 
 ~ hide
 twin: That isn’t the wind.
@@ -117,24 +131,27 @@ vale: Nell sent me. Come out to the light. Now!
 
 ~ is_it_gone
 twin: Has it gone?
-hero: Don’t stop to look.
+- Don’t stop to look. -> thats_vale
+
+~ thats_vale
 otis: That’s Vale! Come on!
 
-~ follow
-vale: Hold on to each other and follow this torch. Don’t stop for anything.
-
 ~ out
-twin: The beacon’s gone out.
+vale: The beacon’s gone out.
 
 ~ never
 twin: It’s never gone out.
+
+~ run_for_it
+vale: We’re making a run for the ships. Quickly!
+vale: Hold on to each other and follow this torch. Don’t stop for anything.
 
 ~ fog
 twin: The fog!
 
 ~ lost
 twin: Where’s the torch?
-hero: Vale! Otis!
+- Vale! Otis! -> END
 
 ~ shrine
 twin: Gran’s story. The one who’s asleep in the shrine.
@@ -142,12 +159,16 @@ twin: She said if the island ever lost its light, we’d have to go and find the
 -> END
 
 ~ made_up
-hero: I thought she’d made that up.
+- I thought she’d made that up. -> so_did_i
+
+~ so_did_i
 twin: So did I.
 -> END
 
 ~ up_there
-hero: We could hum Nell’s song up there.
+- We could hum Nell’s song up there. -> come_on_then
+
+~ come_on_then
 twin: Come on, then. Stay with me.
 -> END
 
@@ -155,7 +176,7 @@ twin: Come on, then. Stay with me.
 lantern: Hello. Are you hurt?
 
 ~ understand
-hero: You can understand it?
+- You can understand it? -> END
 
 ~ light
 lantern: It says we’ve got to light the beacon.
@@ -163,21 +184,23 @@ twin: If the fog lifts, we can find Nell.
 
 ~ big
 lantern: That’s a very big light.
-hero: We’re going to need it.
+- We’re going to need it. -> END
 
 # The end of the jetty (#771). First drafts: rewrite freely. "Just a little.
 # Doesn't hurt." is said again at the ship's stove, so keep it whole.
 
 ~ ours
 twin: Our boat’s still here.
-hero: Get in. I’ll row.
+- Get in. I’ll row. -> END
 
 ~ what_about
 twin: What about Nell?
 
 ~ stay_behind
 twin: Somebody’s got to find her. I’ll tell her where you’ve gone.
-hero: On your own?
+- On your own? -> every_step
+
+~ every_step
 twin: There’s a lamp here. I know every step of this jetty.
 
 ~ in_the_dark
@@ -210,4 +233,4 @@ lantern: So can you.
 
 ~ better
 lantern: Where’s the big light gone?
-hero: It went out. Nell’s down there.
+- It went out. Nell’s down there. -> END

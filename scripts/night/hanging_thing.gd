@@ -9,8 +9,12 @@ const GRAVITY: float = 9.8
 ## From the hook to the middle of its weight, and how wide it is there.
 var drop: float
 var girth: float
+## From the hook to the lowest of it.
+var reach: float
 ## How quickly it settles.
 var drag: float
+## The way out from the wall it hangs against, or nothing if it hangs free.
+var wall: Vector2 = Vector2.ZERO
 ## Where its weight is, to the side of its hook, in metres.
 var offset: Vector2 = Vector2.ZERO
 var speed: Vector2 = Vector2.ZERO
@@ -19,6 +23,7 @@ var speed: Vector2 = Vector2.ZERO
 func _init(hangs: float, wide: float, settles: float = 0.55) -> void:
 	drop = hangs
 	girth = wide
+	reach = hangs + wide
 	drag = settles
 
 
@@ -40,6 +45,11 @@ func meet(at: Vector2, wide: float, pace: Vector2) -> float:
 	if gap.length() >= room:
 		return 0.0
 	var away: Vector2 = gap.normalized() if gap.length() > 0.001 else Vector2.RIGHT
+	# It can't go into the wall behind it, so it slides out of the way along it.
+	if away.dot(wall) < 0.0:
+		var along: Vector2 = wall.orthogonal()
+		var way: float = pace.dot(along) if absf(pace.dot(along)) > 0.05 else gap.dot(along)
+		away = along if way >= 0.0 else -along
 	offset = at + away * room
 	_hold()
 	var closing: float = (pace - speed).dot(away)
@@ -55,4 +65,8 @@ func lean() -> Vector2:
 
 
 func _hold() -> void:
+	var into: float = minf(offset.dot(wall), 0.0)
+	if into < 0.0:
+		offset -= wall * into
+		speed -= wall * minf(speed.dot(wall), 0.0) * 1.3
 	offset = offset.limit_length(drop * FURTHEST)

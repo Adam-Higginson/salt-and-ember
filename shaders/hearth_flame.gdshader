@@ -63,5 +63,6 @@ void fragment() {
 	vec3 colour = mix(edge.rgb, body.rgb, smoothstep(0.1, 0.5, heat));
 	colour = mix(colour, core.rgb, smoothstep(0.6, 0.95, heat));
 	ALBEDO = colour * intensity * heat;
-	ALPHA = 1.0;
+	// Fog is laid over whatever is drawn, so draw only where there is fire.
+	ALPHA = step(0.004, heat) * smoothstep(0.0, 0.8, intensity);
 }

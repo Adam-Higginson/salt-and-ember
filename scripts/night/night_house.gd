@@ -20,6 +20,7 @@ const Facade = preload("res://scripts/intro/nells_facade.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Lurker = preload("res://scripts/night/night_lurker.gd")
 const Kitchen = preload("res://scripts/night/night_kitchen.gd")
+const Startle = preload("res://scripts/night/night_startle.gd")
 const Props = preload("res://scripts/night/night_props.gd")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 const THUD: AudioStream = preload("res://assets/audio/cooking/board_knock.tres")
@@ -49,6 +50,9 @@ const BY_WINDOW: Vector3 = Vector3(-0.95, 0.03, -2.95)
 const WINDOW: Vector3 = Vector3(-1.6, 1.5, -4.01)
 const CELLAR_DOOR: Vector3 = Vector3(-2.2, 0.03, 1.785)
 const RANGE: Vector3 = Vector3(1.85, 0.03, 1.75)
+## tools/props/clear_table.py makes this from the table that is there.
+const CLEAR_TABLE: String = "res://assets/third_party/tripo/nells_table/nells_table_clear.glb"
+const TABLE_TINT: Color = Color(0.764706, 0.666667, 0.54902)
 const TABLE_TOP: float = 0.748
 const STOOLS: Array[Vector3] = [
 	Vector3(-0.14, 0.6, -0.61), Vector3(0.45, 0.6, -0.655), Vector3(1.04, 0.6, -0.595)]
@@ -57,8 +61,6 @@ const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d
 ## the door over the other.
 const AT_TABLE: Vector3 = Vector3(0.1, 1.24, 1.32)
 const OVER_TABLE: Vector3 = Vector3(0.36, 1.06, -1.0)
-## Over the table at the window, with the player in front of it, looking at Otis.
-const PAST_THE_PLAYER: Vector3 = Vector3(-0.05, 1.22, 0.75)
 const CANDLE_ON_TABLE: Vector3 = Vector3(0.75, TABLE_TOP, 0.16)
 ## Where each mug is held while they drink, and how far it is tipped. Otis keeps
 ## theirs up in front of a mouth that is always smiling.
@@ -68,6 +70,7 @@ const TIPPED: Array[float] = [0.0, -0.3, 0.0]
 
 var stage: NightStage
 var _otis: Crewmate
+var _startle: Startle
 var _vale: Crewmate
 var _clem_walk: GroundWalker
 var _mugs: Array[Node3D] = []
@@ -560,7 +563,25 @@ func _back_upstairs() -> void:
 	stage.let_go(Vector3(1, 0, -0.5))
 
 
+# The same table with the chopping board put away. Without the art there was
+# never a board on it.
+func _clear_the_table() -> void:
+	var table: Node3D = stage.house.get_node(^"Dressing/Supper/FamilyTable") as Node3D
+	if not ResourceLoader.exists(CLEAR_TABLE) or not table.visible:
+		return
+	var clear: ThirdPartyModel = ThirdPartyModel.new()
+	clear.path = CLEAR_TABLE
+	clear.keep_placement = true
+	clear.tint = TABLE_TINT
+	stage.house.add_child(clear)
+	clear.global_transform = (table.get_node(^"Model/Model") as Node3D).global_transform
+	table.hide()
+	_hidden.append(table)
+	_moved.append(clear.queue_free)
+
+
 func _lay_mugs() -> void:
+	_clear_the_table()
 	for prop: String in ["ChoppedLeek", "CarrotsAndLeeks", "Onion", "SecondOnion", "LeafBowl",
 			"NellsTea", "NellsCoin1", "NellsCoin2", "NellsCoin3", "VegetableCrate", "TeaTowel"]:
 		var thing: Node3D = stage.house.get_node("Dressing/Supper/" + prop) as Node3D
@@ -631,6 +652,10 @@ func _put_mugs_down() -> void:
 		if is_instance_valid(hold):
 			hold.queue_free()
 	_cupped.clear()
+	# They stay where they were dropped.
+	if is_instance_valid(_startle):
+		_startle.finish()
+		return
 	for i: int in _mugs.size():
 		_mugs[i].position = Vector3(STOOLS[i].x, TABLE_TOP, -0.2)
 		_mugs[i].rotation = Vector3.ZERO
@@ -653,10 +678,10 @@ func _drink() -> void:
 	await _past_the_window()
 
 
-# Behind all three of them. Nobody sees it move. The lightning shows somebody a
-# way down the garden, then a face at the glass, then nobody.
+# Behind all three of them, and nobody points it out: the picture stays on the
+# table. The lightning shows somebody a way down the garden, then a face at the
+# glass, then nobody. Whoever is watching the window sees it.
 func _past_the_window() -> void:
-	stage.shot(PAST_THE_PLAYER, Vector3(-1.12, 1.38, -4.0), 28.0)
 	var it: Lurker.Hollow = Lurker.make(stage.house.get_parent())
 	var fog: MeshInstance3D = Props.lit_fog()
 	stage.house.get_parent().add_child(fog)
@@ -666,12 +691,12 @@ func _past_the_window() -> void:
 	_only_in_the_flash(it)
 	_only_in_the_flash(fog)
 	await stage.wait(1.9)
-	_stand_outside(it, Vector3(-3.1, 0.0, -8.6), PAST_THE_PLAYER, Vector3(0, 0, 0.12))
+	_stand_outside(it, Vector3(-3.1, 0.0, -8.6), AT_TABLE, Vector3(0, 0, 0.12))
 	stage.storm.strike(2.6, -12.0)
 	await stage.wait(2.7)
 	# Its face to the pane, and its head on one side.
-	var at_the_glass: Vector3 = Vector3(-1.8, -0.1, -4.8)
-	_stand_outside(it, at_the_glass, PAST_THE_PLAYER, Vector3(0.0, 0.05, 0.5))
+	var at_the_glass: Vector3 = Vector3(-1.6, 0.3, -4.8)
+	_stand_outside(it, at_the_glass, AT_TABLE, Vector3(0.0, 0.05, 0.5))
 	var glare: OmniLight3D = OmniLight3D.new()
 	glare.light_color = Color("cfe0ff")
 	glare.light_energy = 3.0
@@ -690,7 +715,6 @@ func _past_the_window() -> void:
 	await stage.wait(1.9)
 	fog.queue_free()
 	await stage.wait(1.4)
-	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 
 
 # Puts it in the garden, looking at [param towards], both in the house's space.
@@ -734,10 +758,18 @@ func _lights_out() -> void:
 	# The draught has the cellar doors open as well.
 	_stairs.swing(true, 0.5)
 	_put_out_the_lights(2.6)
-	await stage.wait(3.4)
+	# The same moment again, from the table.
+	await stage.wait(0.35)
 	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
+	stage.jolt(0.03)
+	_jump()
+	await stage.wait(3.0)
 	_cold_light()
-	await stage.wait(1.6)
+	await stage.wait(1.3)
+	_startle.ease_back()
+	for who: Node3D in [stage.player, _otis, stage.clem]:
+		stage.mood(who, &"worried", 1.0)
+	await stage.wait(0.9)
 	await stage.say(&"did_you")
 	await stage.wait(2.2)
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 2.0, 0.4)
@@ -746,6 +778,17 @@ func _lights_out() -> void:
 	stage.lull(-6.0, 2.5)
 	await stage.wait(1.4)
 	await stage.say(&"hide")
+
+
+func _jump() -> void:
+	_startle = Startle.new()
+	_startle.stage = stage
+	stage.house.add_child(_startle)
+	for steam: CPUParticles3D in _steam:
+		if is_instance_valid(steam):
+			steam.emitting = false
+	_startle.begin([stage.player, _otis, stage.clem], _mugs, _cupped, TABLE_TOP)
+	_cupped.clear()
 
 
 # Whatever the wind had with it, along the floor and over the table.
@@ -954,6 +997,8 @@ func _part() -> void:
 	_friends.clear()
 	for actor: Crewmate in [stage.clem, _otis]:
 		(actor.get_node(^"Walker") as GroundWalker).stop()
+		# Stopped is not the same as told to stop running.
+		(actor.get_node(^"Animator") as CrewAnimator).release_pose()
 		stage.player.remove_collision_exception_with(actor)
 
 
@@ -1028,22 +1073,36 @@ func stop_following() -> void:
 	_part()
 
 
-# The torch high and well out to the side, clear of the eyes that need the light; the sword low, its
-# point at what it is meant for.
+# The torch high and well out to the side, clear of the eyes that need the light; the sword
+# low at the other side, blade straight down out of a thumb-up fist.
 func _arm_vale() -> void:
 	var model: CharacterModel = _vale.get_node(^"Model/Character") as CharacterModel
 	_torch = Props.torch()
+	var sword: Node3D = Props.sword()
+	sword.basis = Basis(Vector3.RIGHT, PI) * sword.basis
+	sword.position.y = 0.07
 	_vales_arms = [
 		CarryArm.handle(model, true, Vector3(-0.54, 1.46, -0.24), Vector3(-0.6, 0.3, -1),
 				Vector3(-0.35, -1, 0), Vector3(-0.22, 0, 0.14), _torch),
-		CarryArm.handle(model, false, Vector3(0.38, 1.02, -0.1), Vector3(-0.1, 0.1, -1),
-				Vector3(0.45, -1, 0.5), Vector3(-1.45, 0, 0.25), Props.sword())]
+		CarryArm.handle(model, false, Vector3(0.36, 0.94, -0.16), Vector3(-0.12, 0, -1),
+				Vector3(0.4, -1, 0.6), Vector3.ZERO, sword)]
 	set_process(true)
 
 
 ## Vale's torch and whoever is behind it, for the walk away down the lane.
 func escorts() -> Array[Crewmate]:
 	return [_vale, _otis]
+
+
+## The fog has Vale. The torch goes with them, over [param seconds].
+func lose_the_torch(seconds: float) -> void:
+	if not is_instance_valid(_torch):
+		return
+	create_tween().tween_property(_torch.get_node(^"Fire"), "light_energy", 0.0, seconds)
+	for part: Node in _torch.find_children("Tongue*", "MeshInstance3D", false, false):
+		create_tween().tween_property(((part as MeshInstance3D).mesh as QuadMesh).material,
+				"shader_parameter/intensity", 0.0, seconds)
+	create_tween().tween_callback(_torch.hide).set_delay(seconds)
 
 
 ## Puts the house and everyone borrowed back as they were.
@@ -1053,8 +1112,9 @@ func finish() -> void:
 	stage.stand(_vale)
 	stage.give_back()
 	_put_mugs_down()
+	stage.player.set_physics_process(true)
 	Kitchen.empty_pockets(stage.player)
-	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen, _cellar, _stairs]:
+	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen, _cellar, _stairs, _startle]:
 		if is_instance_valid(thing):
 			thing.queue_free()
 	_vales_arms.clear()

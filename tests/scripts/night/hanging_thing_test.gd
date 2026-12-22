@@ -19,6 +19,18 @@ func test_passing_clear_of_it_does_nothing() -> void:
 	assert_vector(ham.offset).is_equal(Vector2.ZERO)
 
 
+func test_against_a_wall_it_gets_out_of_your_way_and_never_goes_into_it() -> void:
+	var herbs: HangingThing = HangingThing.new(0.4, 0.15)
+	herbs.wall = Vector2.RIGHT
+	assert_float(herbs.meet(Vector2(0.2, 0.1), 0.25, Vector2(-1.5, 0.4))).is_greater(0.0)
+	var swung: float = 0.0
+	for i: int in 120:
+		herbs.advance(TICK)
+		swung = maxf(swung, absf(herbs.offset.y))
+		assert_float(herbs.offset.x).is_greater_equal(-0.001)
+	assert_float(swung).is_greater(0.03)
+
+
 func test_it_swings_back_and_settles() -> void:
 	var ham: HangingThing = HangingThing.new(0.8, 0.18)
 	ham.meet(Vector2(-0.2, 0.0), 0.25, Vector2(2.0, 0.0))

@@ -19,6 +19,8 @@ const HEAVY: AudioStream = preload("res://assets/audio/combat/impactPunch_medium
 const TICK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 ## Something in a neck.
 const CRACK: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
+## It has found you.
+const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_long.wav")
 const PINCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 
 ## Lightning behind it as it comes: each time it is nearer.
@@ -186,6 +188,14 @@ func _find_you() -> void:
 	glint.position = place.eye + Vector3(0, -0.12, 0)
 	stage.sound_at(NightStage.BOARD, place.found, 5.0, 0.42)
 	stage.storm.strike(0.9, -6.0, true)
+	# It looks at you first.
+	await stage.wait(0.7)
+	if _gone or clock.step != Clock.Step.FOUND:
+		return
+	stage.sound_at(SCREAM, place.found + Vector3.UP * 0.5, 5.0)
+	await stage.wait(1.5)
+	if not _gone:
+		stage.jolt(0.05)
 
 
 # The flame leans away and turns blue as the frost comes up to it.

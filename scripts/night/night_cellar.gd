@@ -58,7 +58,7 @@ const HAM_BY_THE_THIRD: int = 4
 ## An old kitchen table, with room under it.
 const TABLE_AT: Vector3 = Vector3(1.0, 0.0, -3.45)
 ## How wide somebody is, and how tall.
-const SOMEBODY: Vector2 = Vector2(0.24, 1.3)
+const SOMEBODY: Vector2 = Vector2(0.24, 1.42)
 
 var _gaps: Array[ShaderMaterial] = []
 var _feet: Vector3 = Vector3(CLEM_AT, OTIS_AT, -50.0)
@@ -146,10 +146,10 @@ func _furnish() -> void:
 	_put(LEEKS, Vector3(1.98, 0.89, -1.13), 0.85, 1.3)
 	_put(LOGS, Vector3(-1.98, 0.0, -0.75), 1.0, 0.7)
 	_put(TABLE, TABLE_AT, 0.95, PI)
-	_hang(GARLIC, Vector3(-2.16, 2.08, -1.85), 1.15, 0.6, 0.0)
-	_hang(GARLIC, Vector3(-2.18, 2.02, -1.66), 0.95, 2.2, 0.0)
-	_hang(HERBS, Vector3(-2.12, 2.0, -1.2), 1.0, PI * 0.5, 0.0)
-	_hang(HERBS, Vector3(-2.12, 2.05, -4.6), 1.05, PI * 0.5, 0.0)
+	_hang(GARLIC, Vector3(-2.14, 1.9, -1.85), 1.15, 0.6, 0.0)
+	_hang(GARLIC, Vector3(-2.14, 1.84, -1.62), 0.95, 2.2, 0.0)
+	_hang(HERBS, Vector3(-2.08, 1.82, -1.2), 1.0, PI * 0.5, 0.0)
+	_hang(HERBS, Vector3(-2.08, 1.84, -4.6), 1.05, PI * 0.5, 0.0)
 	# From the beams, where you have to duck past them.
 	_hang(GARLIC, Vector3(0.15, 2.3, -1.75), 1.2, 1.1, 0.42)
 	_hang(GARLIC, Vector3(0.32, 2.3, -1.85), 1.0, 2.7, 0.3)
@@ -181,7 +181,13 @@ func _hang(scene: PackedScene, hook: Vector3, size: float, turn: float, cord: fl
 		string.mesh = line
 		string.position.y = -cord * 0.5
 		from.add_child(string)
-	_hanging[from] = HangingThing.new(cord + tall * 0.6, 0.07 if scene == GARLIC else 0.15, 0.8)
+	var swings: HangingThing = HangingThing.new(cord + tall * 0.6,
+			0.07 if scene == GARLIC else 0.15, 0.8)
+	# You brush through the ends of it long before you reach the middle.
+	swings.reach = cord + tall
+	if hook.x < 0.4 - HALF_WIDTH:
+		swings.wall = Vector2.RIGHT
+	_hanging[from] = swings
 
 
 func _put(scene: PackedScene, at: Vector3, size: float, turn: float) -> void:
@@ -259,7 +265,7 @@ func _physics_process(delta: float) -> void:
 		for hook: Node3D in _hanging:
 			var thing: HangingThing = _hanging[hook]
 			# Over their heads.
-			if hook.position.y - thing.drop - thing.girth > feet.y + SOMEBODY.y:
+			if hook.position.y - thing.reach > feet.y + SOMEBODY.y:
 				continue
 			var hit: float = thing.meet(Vector2(feet.x - hook.position.x, feet.z - hook.position.z),
 					SOMEBODY.x, Vector2(pace.x, pace.z))
