@@ -154,7 +154,7 @@ func _move(delta: float) -> void:
 	_next_step -= delta
 	if gap > 0.12 and _next_step <= 0.0:
 		_next_step = 1.15
-		stage.sound_at(HEAVY, _shape.position, 1.0, randf_range(0.52, 0.58))
+		stage.sound_at(HEAVY, _shape.position, -4.0, randf_range(0.52, 0.58))
 	_next_tick -= delta
 	if (clock.step == Clock.Step.MUGS or (clock.step == Clock.Step.TURNED and clock.candle_lit)) \
 			and _next_tick <= 0.0:

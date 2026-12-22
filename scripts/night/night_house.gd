@@ -724,6 +724,8 @@ func _put_out_the_lights(seconds: float) -> void:
 		var out: Tween = create_tween()
 		out.tween_property(lit[i], "light_energy", 0.0, 0.35).set_delay(
 				seconds * 0.92 * i / lit.size())
+		# A guttering candle sets its own strength every frame, so put it out of sight.
+		out.tween_callback(lit[i].hide)
 
 
 # Every lantern and candle that stands in the room, not only the painted light.
@@ -746,7 +748,7 @@ func _cold_light() -> void:
 		moon.light_color = Color("7fa6e8")
 		moon.light_energy = 0.0
 		moon.omni_range = 4.2
-		stage.house.add_child(moon)
+		stage.house.add_child(moon, true)
 		moon.position = at
 		create_tween().tween_property(moon, "light_energy", 0.75, 1.5)
 
