@@ -31,7 +31,7 @@ var _notice: NightNotice = NightNotice.new()
 var _lamp: Lantern
 var _hook: Marker3D
 var _hold: Marker3D
-var _palm: BoneAttachment3D
+var _palm: Node3D
 var _grip: Vector3
 var _perch: Marker3D
 var _key: OmniLight3D
@@ -181,11 +181,14 @@ func _take_the_lamp() -> void:
 	add_child(_hook)
 	_hook.add_child(_lamp)
 	# An attachment, because her reach is only added after the pose is read.
-	_palm = BoneAttachment3D.new()
-	_palm.bone_name = "LeftHand"
-	_clem.skeleton.add_child(_palm)
-	_grip = _clem.skeleton.get_bone_rest(
-			_clem.skeleton.find_bone("LeftMiddleProximal")).origin * 0.9
+	# The greybox figure has no hand, so there it hangs from the mark.
+	var rig: Skeleton3D = _clem.skeleton
+	if rig != null and rig.find_bone("LeftMiddleProximal") >= 0:
+		var hand: BoneAttachment3D = BoneAttachment3D.new()
+		hand.bone_name = "LeftHand"
+		rig.add_child(hand)
+		_grip = rig.get_bone_rest(rig.find_bone("LeftMiddleProximal")).origin * 0.9
+		_palm = hand
 	# By its ring, not by the cord it hung on.
 	(_lamp.get_node(^"Cord") as Node3D).hide()
 	_lamp.position.y = 0.21
@@ -194,6 +197,8 @@ func _take_the_lamp() -> void:
 	add_child(_hold)
 	_hold.global_position = CLEM_AT + Vector3(0.36, 0.9, -0.16)
 	_clem.reach_for = _hold
+	if _palm == null:
+		_palm = _hold
 	_clem.reach = 1.0
 	_spirit.face_actor(_hook)
 	_spirit.face().direct("worried")

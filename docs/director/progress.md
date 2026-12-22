@@ -31,13 +31,13 @@ match — that is Adam's to direct.
 | 5 | Not built |
 | 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
 | 7 | Not built |
-| 8 | Not built as a scene. `the_break.dlg` exists |
+| 8 | **Built as play** (#771): bed, the dead beacon and the storm. Not checked against the scene. Awaiting Adam |
 | 9 | Not built |
-| 10 | Not built. `lantern.dlg` and `awakening.dlg` exist |
-| 11 | Not built. `first_light.dlg` exists |
-| 12 | Not built. `home_waters.dlg` exists |
+| 10 | **Built, awaiting Adam** (#801). The shrine: the pull, the fog, the lantern waking |
+| 11 | **Drafted, awaiting Adam** (#802). The goodbye on the jetty, `night_goodbye.gd` |
+| 12 | Built as play (`home_waters.gd`, the storm crossing). Its talk is not written yet |
 | 13 | Not built |
-| 14 | Not built as a scene. `the_break.dlg` exists |
+| 14 | Built as `the_break.dlg` in the storm. Clem is only a far light in it so far |
 | 15 | Not built as a scene. `into_the_grave.dlg` exists |
 | 16 | Not built |
 | 17 | Not built as a scene. `ship_finds_you.dlg` exists |
