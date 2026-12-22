@@ -45,6 +45,6 @@ shape = SubResource("Reach")
 
 [node name="GroundSnap" type="Node" parent="."]
 script = ExtResource("3_snap")
-sink = 1.13
+sink = 0.59
 
 [editable path="Bush"]

@@ -167,6 +167,9 @@ def leaf(paint, root, out, tip, size, cell, depth, rng):
             u = col / 2
             bend = -0.30 * v * v + 0.16 * abs(u - 0.5) * 2 + 0.05
             p = root + side * (u - 0.5) * size + tip * v * size + out * bend * size
+            # Leaves lie on the ground, not in it (and stay clear of the root's
+            # foot, or GroundSnap would measure the ground under them too).
+            p.z = max(p.z, -0.08)
             verts.append(p)
             uvs.append((u0 + 0.01 + u * 0.48, v0 + 0.01 + v * 0.48))
             colours.append((depth, 0.25 + 0.75 * v, rng.random()))
@@ -230,13 +233,14 @@ def bush():
             spread = rng.uniform(0.02, 0.075)
             way = rng.uniform(0, 6.28)
             end = at + d * rng.uniform(0.0, 0.04) + Vector((math.cos(way) * spread, math.sin(way) * spread, -drop))
+            end.z = max(end.z, 0.03)
             tube(fruit, [at - d * 0.09 + Vector((0, 0, 0.06)), at.lerp(end, 0.55) + Vector((0, 0, 0.06)), end + Vector((0, 0, size))],
                     [0.005, 0.0045, 0.0035], [(0.35, 0.36, 0.16), (0.58, 0.55, 0.26)], 4)
             berry(fruit, end, size, ripe, 1, rng)
             drop += rng.uniform(0.02, 0.06)
     # The root is the only part GroundSnap measures the ground under: a small
     # foot, set deep, so the bush doesn't sink on a slope by its widest cane.
-    tube(roots, [Vector((0, 0, -0.95)), Vector((0, 0, -0.3)), Vector((0.01, 0, 0.12))], [0.09, 0.07, 0.03],
+    tube(roots, [Vector((0, 0, -0.52)), Vector((0, 0, -0.2)), Vector((0.01, 0, 0.12))], [0.09, 0.07, 0.03],
             [(0.27, 0.13, 0.13), (0.50, 0.30, 0.22)])
     # A few late blossoms.
     for a, z in ((0.4, 0.62), (2.3, 0.35), (3.6, 0.7), (5.2, 0.25)):
