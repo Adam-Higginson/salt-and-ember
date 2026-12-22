@@ -152,4 +152,24 @@ vale: Give us a moment to get our land legs. Nell's got the letter.
 ~ bedtime
 vale: I thought the hard part would be getting an answer.
 vale: Now I've got to decide whose name to read out first.
+- (Could we be Returners one day?) -> chart
+- (What's it like inside the fog?) -> quiet
+- (Goodnight.) -> goodnight
+
+~ chart
+vale: Can you read a chart?
+- (A bit.) -> practising
+
+~ practising
+vale: Then you're already doing better than some of my crew.
+orrin: I heard that.
+vale: Keep practising.
+-> END
+
+~ quiet
+vale: Very quiet.
+-> END
+
+~ goodnight
+vale: Goodnight. Mind the wet boards.
 -> END
