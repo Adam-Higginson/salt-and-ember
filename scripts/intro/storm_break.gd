@@ -395,9 +395,17 @@ func twin_runs(seconds: float) -> void:
 # The bells, the surf and the rain all stop with the light.
 func _fall_silent() -> void:
 	storm.ease_dial(&"rain", 0.0, 0.5)
+	# The sea, wind and rain set their own volumes every frame, so their whole
+	# bus is hushed. Anything else still ringing is faded where it plays.
+	_hush(true)
 	for kind: String in ["AudioStreamPlayer", "AudioStreamPlayer3D"]:
 		for source: Node in find_children("*", kind, true, false):
-			source.create_tween().tween_property(source, "volume_db", -60.0, 0.35)
+			if source.get(&"bus") != Ambience.BUS:
+				source.create_tween().tween_property(source, "volume_db", -60.0, 0.35)
+
+
+func _hush(hushed: bool) -> void:
+	(storm.weather.get_node(^"Ambience") as Ambience).hushed = hushed
 
 
 ## The fog takes the village, then the lamp. Then nothing, for a moment, before
@@ -420,6 +428,7 @@ func close_fog(seconds: float) -> void:
 
 
 func _swell(seconds: float) -> void:
+	_hush(false)
 	storm.ease_dial(&"rain", 1.0, 3.0)
 	var swell: AudioStreamPlayer = _sound(SURF, 0.65, -22.0)
 	var build: Tween = create_tween().set_parallel()
