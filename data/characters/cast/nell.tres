@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="CharacterParts" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="outfit"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_raincoat.tres" id="raincoat"]
 
 [resource]
 script = ExtResource("1")
@@ -16,6 +18,9 @@ eye_centres = Vector4(-33.6, 1394.1, 33.6, 1394.1)
 eye_shape = Vector4(14.5, 5.15, 0.143, 8.95)
 iris_colour = Color(0.5922, 0.3412, 0.1725, 1)
 whole = "res://assets/third_party/characters/nell/sculpt/model.glb"
+whole_wardrobe = Dictionary[StringName, ExtResource("outfit")]({
+&"raincoat": ExtResource("raincoat")
+})
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",

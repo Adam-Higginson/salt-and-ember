@@ -246,6 +246,21 @@ A whole character's hair is part of its one body mesh, with no bones of its own,
 - **Wet (#747):** everyone carries their own wetness (`Soaking`, a child of the character: 0 dry to 1 soaked). It builds out in the rain, stops under a `ShelterZone`, and dries slowly, fastest beside a hearth (anything in the `hearths` group: Nell's hearth, the galley stove). It isn't saved. Soaked hair hangs heavier and settles sooner, and the wind moves it less (`HairSprings`, group "Wet": `wet_weight`, `wet_spring`, `wet_drag`, `wet_wind`). The character shader darkens soaked cloth from the shoulders down and wet hair most, gives hair a tighter, brighter highlight and a stronger rim, and leaves skin with only a sheen (`stylised_character.gdshader`, group "wet"). The live `storm {"soaked": 1}` drenches everyone at once, and `0` dries them.
 - A pose held for a picture (`hold`) puts the hair at rest and holds it still; a film joined part way puts it back at rest so it isn't whipped across the jump, and so does a move of more than 0.75 m in one frame.
 
+## Clothes over a sculpted body (#834)
+
+A `CharacterOutfit` (`data/art/outfits/`) hides the body under it so nothing pokes through. On most
+bodies the shader does that by bone. A sculpted body follows up to eight bones a point, more than the
+shader is told of, so `ThirdPartyModel` draws a copy of it with the covered triangles left out.
+
+- `long_sleeves` and `closed_top` cover the arms and trunk by bone.
+- `covered_box` covers a region whatever its bones: a box round the body in its T-pose, in metres. Nell
+  needs it, because half her cardigan hangs off her thighs. Keep its bottom above the hem.
+
+Nell's raincoat is modelled by `tools/character/raincoat.py`, round her own body, and worn as the
+`raincoat` outfit in `nell.tres`. Its files are in `assets/third_party/characters/nell/raincoat/`,
+because they hold her skeleton. Known fault: an arm held high across the face shows the lining at the
+shoulder.
+
 ## Known limits
 
 - One technique. A creature, or a person whose head is hidden, needs another.
