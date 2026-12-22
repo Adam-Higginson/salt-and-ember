@@ -42,6 +42,8 @@ before notifying. Opening a different spread must leave this one unread.
   under the bowsprit and keeps fog off the ship. Only after the spyglass reveal may
   the player sketch the Returners' triangular blue pennant with an open white arch
   and no bar underneath. Optional discoveries must make sense in every order.
+- Never call Clem he, she, him or her, on a page or in dialogue. Clem is whichever twin
+  the player didn't choose.
 - Never assume a prior encounter, weather, or knowledge just because a quest is active.
 
 ## Draw and review

@@ -54,7 +54,7 @@ twin: Shall we put the map in our journal? I tucked it away with the passage mon
 ~ reminder
 ? home_journal
 -> book
-nell: I'll keep Clem busy here, love. I think she said she'd put your journal in the chest at the far end of your room.
+nell: I'll keep Clem busy here, love. Your journal ought to be in the chest at the far end of your room.
 -> END
 
 ~ book
