@@ -31,6 +31,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	# Models swapped out of the hand are freed at the end of the frame.
+	await get_tree().process_frame
 	Game.pockets.reset()
 	Game.set_look(PlayerLook.Body.BOY)
 	Game.dialogue.reset()
