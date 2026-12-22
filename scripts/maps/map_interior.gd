@@ -25,11 +25,17 @@ func _enter_tree() -> void:
 ## Island space for something at [param world]: identity outdoors, and the
 ## room's mapping onto its house indoors. Apply it to positions and facings alike.
 static func island_transform(tree: SceneTree, world: Vector3) -> Transform3D:
+	var room: MapInterior = room_at(tree, world)
+	return room.mapping() if room != null else Transform3D.IDENTITY
+
+
+## The room [param world] is in, or null outdoors.
+static func room_at(tree: SceneTree, world: Vector3) -> MapInterior:
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		var room: MapInterior = node as MapInterior
 		if room != null and room.holds(world):
-			return room.mapping()
-	return Transform3D.IDENTITY
+			return room
+	return null
 
 
 func holds(world: Vector3) -> bool:

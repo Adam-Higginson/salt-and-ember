@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/intro/ask_the_bees.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/life/bee_line.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/terrain/island_path.gd" id="path"]
 [ext_resource type="Script" path="res://scripts/props/inspectable.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
@@ -30,6 +31,13 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 7
+
+[sub_resource type="Curve3D" id="StepsWay"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 31.2, 24.87, 102.9, 0, 0, 0, 0, 0, 0, 31.65, 24.15, 104.1, 0, 0, 0, 0, 0, 0, 31.2, 23.4, 105.2, 0, 0, 0, 0, 0, 0, 30.4, 22.95, 105.9),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
 
 [sub_resource type="SphereShape3D" id="Near"]
 radius = 1.2
@@ -457,11 +465,20 @@ position = Vector3(32.850, 24, 104.050)
 rotation = Vector3(0, 1.7455, 0)
 shape = SubResource("Rim5")
 
+[node name="GransSteps" type="Path3D" parent="Patch"]
+editor_description = "The way back up. It starts below the brow, so it can't be seen from the hives, but from the thyme it should be the first thing you see."
+curve = SubResource("StepsWay")
+script = ExtResource("path")
+width = 1.05
+bank_width = 1.2
+edge_density = 0.0
+seed_value = 425
+
 [node name="LastLight" type="OmniLight3D" parent="Patch"]
 editor_description = "The last of the sun off the water. Without it the bank is in the shade of its own brow."
-position = Vector3(29.7, 25.6, 106.9)
+position = Vector3(30.2, 25.7, 106.6)
 light_color = Color(1, 0.74, 0.5, 1)
-light_energy = 1.1
+light_energy = 1.8
 light_specular = 0.1
-omni_range = 5.0
+omni_range = 6.0
 omni_attenuation = 0.8

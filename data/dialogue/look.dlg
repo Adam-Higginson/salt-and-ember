@@ -147,7 +147,7 @@ narrator: Nobody answers. A few of them hurry off along the path you came by.
 set home_hives_asked
 narrator: You ask the green hive where Gran picked her thyme.
 @shot bees_over_the_brow
-narrator: Nobody answers. A few of them hurry off across the grass, and drop out of sight over the edge.
+narrator: Nobody answers. A few of them hurry off across the grass, as if they were late for something.
 -> END
 
 ~ bee_heather
