@@ -69,7 +69,7 @@ She never takes the camera or interrupts a conversation. Nothing depends on seei
 
 **What survives the sea.** Pockets survive, hands don't: the purse with your coins and the shell come through the capsize, and the toolbar is empty when you're aboard (you come aboard with nothing, as Quests says).
 
-**Into the break (#229).** The calm dusk stays calm. The alarm bells are the bell-ringer's. As the island turns away, the last light of home you see is your twin, small and far, running to the jetty's end with a lamp.
+**Into the break (#229).** The calm dusk stays calm. The alarm bells are the bell-ringer's. As the island turns away, the last light of home you see is your twin, small and far, running to the jetty's end with a lamp. In the storm (`StormBreak`, `scripts/intro/last_light.gd`) you see Clem once, close, holding it up and calling. Then it is only a point of light. The fog takes the village first and the lamp last, and for a moment everything goes silent.
 
 **Built to reuse** on later islands: islanders with routines and overheard speech bubbles, gathering, side jobs that pay, the purse, and the lantern's lean as the only direction.
 
