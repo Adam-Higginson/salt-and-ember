@@ -123,10 +123,14 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 
 
 static func has_unread(state: DialogueState) -> bool:
+	return has_unread_story(state) or Recipes.has_unread(state)
+
+
+static func has_unread_story(state: DialogueState) -> bool:
 	for flag: StringName in UNREAD.values():
 		if state.is_set(flag):
 			return true
-	return Recipes.has_unread(state)
+	return false
 
 
 ## Older voyages have story progress but no page positions.

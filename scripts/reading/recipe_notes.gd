@@ -29,6 +29,11 @@ static func has_unread(state: DialogueState) -> bool:
 	return drawn().any(func(recipe: Recipe) -> bool: return state.is_set(recipe.unread_flag))
 
 
+## Whether [param flag] is the one that says a recipe is new.
+static func is_unread_flag(flag: StringName) -> bool:
+	return drawn().any(func(recipe: Recipe) -> bool: return recipe.unread_flag == flag)
+
+
 ## The learned recipes, first learned first.
 static func learned(state: DialogueState) -> Array[Recipe]:
 	var known: Array[Recipe] = drawn().filter(func(recipe: Recipe) -> bool:
