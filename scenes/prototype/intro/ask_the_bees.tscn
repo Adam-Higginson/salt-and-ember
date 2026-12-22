@@ -442,17 +442,17 @@ rotation = Vector3(0, 0.7023, 0)
 shape = SubResource("Rim3")
 
 [node name="Edge4" type="CollisionShape3D" parent="Patch/Rim"]
-position = Vector3(32.800, 24, 105.750)
+position = Vector3(32.500, 24, 105.750)
 rotation = Vector3(0, 1.3397, 0)
 shape = SubResource("Rim4")
 
 [node name="Edge5" type="CollisionShape3D" parent="Patch/Rim"]
-position = Vector3(32.850, 24, 104.050)
+position = Vector3(32.500, 24, 104.050)
 rotation = Vector3(0, 1.7455, 0)
 shape = SubResource("Rim5")
 
 [node name="Edge6" type="CollisionShape3D" parent="Patch/Rim"]
-position = Vector3(33.05, 25.6, 101.3)
+position = Vector3(32.75, 25.6, 101.3)
 rotation = Vector3(0, -0.13, 0)
 shape = SubResource("Rim6")
 
