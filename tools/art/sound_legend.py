@@ -15,6 +15,8 @@ import soundfile
 from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
 RATE = 44100
+# As in legend.gd: how fast the pictures play. The times below are the pictures' own seconds.
+PACE = 0.89
 dice = np.random.default_rng(851)
 AUDIO = pathlib.Path(__file__).resolve().parents[2] / "assets" / "audio"
 
@@ -29,10 +31,10 @@ def clock(seconds):
 
 def curve(length, *points):
     """A level that goes through (second, value) points, with soft corners."""
-    at, to = zip(*points)
+    at, to = np.array(points, float).T
+    at = at / PACE
     t = np.arange(length) / RATE
     where = np.clip(np.searchsorted(at, t, "right") - 1, 0, len(at) - 2)
-    at, to = np.array(at, float), np.array(to, float)
     k = np.clip((t - at[where]) / (at[where + 1] - at[where]), 0, 1)
     return (to[where] + (to[where + 1] - to[where]) * k * k * (3 - 2 * k))[:, None]
 
@@ -63,7 +65,7 @@ def add(whole, sound, at, level=1.0, pan=0.0):
     """Lays a sound in at a second, from the left (-1) to the right (1)."""
     if sound.ndim == 1:
         sound = np.repeat(sound[:, None], 2, axis=1)
-    first = int(at * RATE)
+    first = int(at / PACE * RATE)
     sound = sound[:max(0, len(whole) - first)]
     whole[first:first + len(sound)] += sound * level * [np.sqrt((1 - pan) / 2 + 0.02),
             np.sqrt((1 + pan) / 2 + 0.02)]
@@ -129,7 +131,7 @@ def fire(seconds, lively=1.0):
     for _ in range(int(seconds * 13 * lively)):
         crack = passed(dice.normal(size=int(RATE * 0.03)), dice.uniform(500, 1800), 7000)
         crack *= np.exp(-clock(0.03) * dice.uniform(150, 600))[:len(crack)]
-        add(made, crack, dice.uniform(0, seconds - 0.05), 0.16 * dice.random() ** 2.5,
+        add(made, crack, dice.uniform(0, seconds - 0.05) * PACE, 0.16 * dice.random() ** 2.5,
                 dice.uniform(-0.5, 0.5))
     return made
 
@@ -172,9 +174,9 @@ def lap(seconds=0.9):
 
 
 def mainland():
-    """Picture 1, 9 s: a harbour town in the evening, everybody home."""
-    whole = recording("sea/open_swell.wav", 9.4, 4) * 0.75
-    whole += passed(recording("intro/quay_murmur.wav", 9.4), 180, 2400) * 0.085
+    """Picture 1, 9.4 s: a harbour town in the evening, everybody home."""
+    whole = recording("sea/open_swell.wav", 9.4 / PACE, 4) * 0.75
+    whole += passed(recording("intro/quay_murmur.wav", 9.4 / PACE), 180, 2400) * 0.085
     for name, at, level, pan in (("sea/gull_1.wav", 0.9, 0.2, 0.5), ("sea/gull_3.wav", 4.3, 0.13, -0.6),
             ("sea/gull_2.wav", 5.4, 0.1, 0.1)):
         add(whole, far_off(recording(name, 0), 1.4, 5000, 0.35), at, level, pan)
@@ -189,12 +191,12 @@ def mainland():
 def fog_comes():
     """Picture 2, 10.5 s: the sounds of the town are put out one after another."""
     length = 10.5
-    town = recording("sea/open_swell.wav", length, 10.6) * 0.75
-    town += passed(recording("intro/quay_murmur.wav", length, 6.6), 180, 2400) * 0.085
+    town = recording("sea/open_swell.wav", length / PACE, 10.6) * 0.75
+    town += passed(recording("intro/quay_murmur.wav", length / PACE, 6.6), 180, 2400) * 0.085
     # The voices go with the windows: from 3.6 seconds, and all of them by 6.2.
     town = muffled(town, (0, 0), (1.2, 0.4), (4.0, 2.4), (6.6, 4), (length, 4))
     whole = town * curve(len(town), (0, 0), (0.7, 1), (3.0, 0.9), (6.6, 0.28), (length, 0.16))
-    whole += hollow(length) * 0.17 * curve(len(whole), (0, 0), (1.0, 0), (5.5, 1), (length, 0.8))
+    whole += hollow(length / PACE) * 0.17 * curve(len(whole), (0, 0), (1.0, 0), (5.5, 1), (length, 0.8))
     for at, lasts, hz, level in ((0.2, 5.2, 330, 0.034), (3.6, 5.4, 250, 0.03), (6.6, 3.9, 290, 0.02)):
         add(whole, breath(lasts, hz), at, level)
     # The harbour bell again, once, a little flat, from much further off.
@@ -206,8 +208,9 @@ def fog_comes():
 def lantern():
     """Picture 3, 11.5 s: two sets of steps, a lamp, and people you stop hearing."""
     length = 11.5
-    whole = hollow(length, 46.2) * 0.13 * curve(int(RATE * length), (0, 0.6), (3, 0.75), (length, 0.5))
-    whole += noise(length, 150, 520) * 0.007
+    whole = hollow(length / PACE, 46.2) * 0.13
+    whole *= curve(len(whole), (0, 0.6), (3, 0.75), (length, 0.5))
+    whole += noise(length / PACE, 150, 520) * 0.007
     for at, lasts, hz in ((0.0, 4.6, 270), (4.0, 5.0, 230), (7.2, 4.2, 300)):
         add(whole, breath(lasts, hz), at, 0.019)
     # A step each time the traveller dips, and the child's lighter one behind it.
@@ -222,7 +225,7 @@ def lantern():
             creak = np.sin(2 * np.pi * np.cumsum(1180 + 260 * np.sin(np.pi * t / 0.24)) / RATE)
             add(whole, far_off(creak * np.sin(np.pi * t / 0.24) ** 2, 0.4, 4000, 0.4),
                     at + 0.12, 0.012, -0.2)
-    whole += fire(length, 0.35) * 0.16
+    whole += fire(length / PACE, 0.35) * 0.16
     # Each of the lost, as they fade: a breath let go, on the side they stand.
     for at, hz, pan in ((1.8, 620, 0.65), (3.3, 540, 0.4), (4.8, 680, -0.8), (6.3, 500, 0.8)):
         add(whole, far_off(breath(2.4, hz), 3.2, 1300, 0.85), at, 0.03, pan)
@@ -232,9 +235,9 @@ def lantern():
 def chained():
     """Picture 4, 11 s: open sea, a great fire, and a chain taking the strain."""
     length = 11.0
-    whole = recording("sea/open_swell.wav", length, 17) * 1.0
-    whole += recording("sea/soft_wind.wav", length, 3) * 0.22
-    whole += fire(length) * 0.75
+    whole = recording("sea/open_swell.wav", length / PACE, 17) * 1.0
+    whole += recording("sea/soft_wind.wav", length / PACE, 3) * 0.22
+    whole += fire(length / PACE) * 0.75
     at = 1.3
     while at < 4.6:
         add(whole, far_off(link(dice.uniform(92, 128)), 1.6, 2400, 0.35), at,
@@ -248,7 +251,7 @@ def chained():
 def spring():
     """Picture 5, 8.5 s: a bell for each ship as the fog takes it, then only the fire."""
     length = 8.5
-    sea = recording("sea/open_swell.wav", length, 25) * 0.8
+    sea = recording("sea/open_swell.wav", length / PACE, 25) * 0.8
     whole = sea * curve(len(sea), (0, 1), (4.5, 1), (7.6, 0.25), (length, 0.1))
     add(whole, far_off(recording("sea/gull_4.wav", 0), 2.2, 2600, 0.6), 0.9, 0.08, 0.3)
     for at, note, level, dark, pan in ((1.9, 523, 0.26, 2600, 0.7), (3.9, 466, 0.24, 1700, 0.5),
@@ -257,7 +260,7 @@ def spring():
     for at in (0.7, 2.6):
         add(whole, groan(1.1, 30, 46), at, 0.05, 0.2)
         add(whole, lap(), at + 0.6, 0.08, 0.1)
-    whole += fire(length, 1.3) * curve(len(whole), (0, 0.3), (4.4, 0.4), (7.6, 1.25), (length, 1.1))
+    whole += fire(length / PACE, 1.3) * curve(len(whole), (0, 0.3), (4.4, 0.4), (7.6, 1.25), (length, 1.1))
     return whole * curve(len(whole), (0, 0), (1.0, 1), (7.6, 1), (length, 0))
 
 

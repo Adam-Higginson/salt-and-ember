@@ -25,9 +25,13 @@ const FIT: float = SHOWN.x / PAINTED.x
 const UNEDGED: float = 1.035
 ## How often a carved thing moves, in times a second.
 const STEPS: float = 12.0
+## How fast everything in the pictures goes: below 1 is slower. The times in the
+## poses below are the pictures' own seconds, before this. The sounds are made to
+## the same pace ([code]tools/art/sound_legend.py[/code]).
+const PACE: float = 0.89
 ## How the pictures arrive, and over how many seconds.
 const TURNS: Array[Turn] = [Turn.NONE, Turn.FOG, Turn.LIGHT, Turn.LIGHT, Turn.LIGHT]
-const TURN_SECONDS: Array[float] = [0.0, 2.8, 1.8, 1.6, 1.7]
+const TURN_SECONDS: Array[float] = [0.0, 3.6, 2.6, 2.4, 2.5]
 ## The light each picture opens from (x and y, as shown), and how wide it
 ## already is.
 const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0, 0.0),
@@ -41,7 +45,7 @@ const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0
 			_pose()
 ## The second each picture begins. Move one and its caption and sound in the
 ## clip want moving with it.
-@export var starts: Array[float] = [0.0, 6.6, 14.6, 24.4, 34.0]
+@export var starts: Array[float] = [0.0, 7.2, 16.4, 27.4, 38.2]
 ## How long the island's own sea and gulls take to come back afterwards.
 @export var sea_returns_seconds: float = 2.0
 
@@ -110,11 +114,11 @@ func _pose() -> void:
 	_turn.set_shader_parameter(&"small", LIGHTS[now].z)
 	_turn.set_shader_parameter(&"k", into / maxf(TURN_SECONDS[now], 0.01))
 	_turn.set_shader_parameter(&"t", step)
-	_pose_mainland(step - starts[0], time - starts[0])
-	_pose_fog_comes(step - starts[1], time - starts[1])
-	_pose_lantern(step - starts[2], time - starts[2])
-	_pose_chained(step - starts[3], time - starts[3])
-	_pose_spring(step - starts[4], time - starts[4])
+	_pose_mainland((step - starts[0]) * PACE, (time - starts[0]) * PACE)
+	_pose_fog_comes((step - starts[1]) * PACE, (time - starts[1]) * PACE)
+	_pose_lantern((step - starts[2]) * PACE, (time - starts[2]) * PACE)
+	_pose_chained((step - starts[3]) * PACE, (time - starts[3]) * PACE)
+	_pose_spring((step - starts[4]) * PACE, (time - starts[4]) * PACE)
 
 
 # In each of these, s is seconds into the picture in carved steps, and t the
@@ -154,7 +158,7 @@ func _pose_fog_comes(s: float, t: float) -> void:
 	var in_closer: float = smoothstep(2.8, 9.0, t)
 	_look(page, 1.05 + 0.05 * in_closer,
 			Vector2(836.0, 520.0).lerp(Vector2(560.0, 560.0), in_closer),
-			24.0 - 6.0 * (starts[1] + t))
+			24.0 - 6.0 * (starts[1] * PACE + t))
 
 
 # Two people walk in a ring of light, and the ones without are lost.

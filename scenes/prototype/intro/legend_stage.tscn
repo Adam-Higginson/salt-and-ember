@@ -135,7 +135,7 @@ shader = ExtResource("sh_cutout")
 
 [sub_resource type="Animation" id="clip"]
 resource_name = "legend"
-length = 42.5
+length = 47.8
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -143,10 +143,10 @@ tracks/0/path = NodePath("View:time")
 tracks/0/interp = 1
 tracks/0/loop_wrap = false
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 42.5),
+"times": PackedFloat32Array(0, 47.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, 42.5]
+"values": [0.0, 47.8]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -155,7 +155,7 @@ tracks/1/path = NodePath("View/Frame/Picture/Words1:modulate")
 tracks/1/interp = 1
 tracks/1/loop_wrap = false
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 1, 1.8, 6, 6.6),
+"times": PackedFloat32Array(0, 1, 1.8, 6.6, 7.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -167,7 +167,7 @@ tracks/2/path = NodePath("View/Frame/Picture/Words2:modulate")
 tracks/2/interp = 1
 tracks/2/loop_wrap = false
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 8.28, 9.08, 14, 14.6),
+"times": PackedFloat32Array(0, 9.36, 10.16, 15.8, 16.4),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -179,7 +179,7 @@ tracks/3/path = NodePath("View/Frame/Picture/Words3:modulate")
 tracks/3/interp = 1
 tracks/3/loop_wrap = false
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 15.68, 16.48, 23.8, 24.4),
+"times": PackedFloat32Array(0, 17.96, 18.76, 26.8, 27.4),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -191,7 +191,7 @@ tracks/4/path = NodePath("View/Frame/Picture/Words4:modulate")
 tracks/4/interp = 1
 tracks/4/loop_wrap = false
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 25.36, 26.16, 33.4, 34),
+"times": PackedFloat32Array(0, 28.84, 29.64, 37.6, 38.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -203,7 +203,7 @@ tracks/5/path = NodePath("View/Frame/Picture/Words5:modulate")
 tracks/5/interp = 1
 tracks/5/loop_wrap = false
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 35.02, 35.82, 39.6, 40.2),
+"times": PackedFloat32Array(0, 39.7, 40.5, 44.6, 45.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -215,7 +215,7 @@ tracks/6/path = NodePath("View/Frame/Picture/Curtain:modulate")
 tracks/6/interp = 1
 tracks/6/loop_wrap = false
 tracks/6/keys = {
-"times": PackedFloat32Array(0, 1.2, 41.5, 42.4),
+"times": PackedFloat32Array(0, 1.2, 46.8, 47.7),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
@@ -247,7 +247,7 @@ tracks/8/keys = {
 "start_offset": 0.0,
 "stream": ExtResource("a_fog_comes")
 }],
-"times": PackedFloat32Array(6.6)
+"times": PackedFloat32Array(7.2)
 }
 tracks/8/use_blend = false
 tracks/9/type = "audio"
@@ -262,7 +262,7 @@ tracks/9/keys = {
 "start_offset": 0.0,
 "stream": ExtResource("a_lantern")
 }],
-"times": PackedFloat32Array(14.6)
+"times": PackedFloat32Array(16.4)
 }
 tracks/9/use_blend = false
 tracks/10/type = "audio"
@@ -277,7 +277,7 @@ tracks/10/keys = {
 "start_offset": 0.0,
 "stream": ExtResource("a_chained")
 }],
-"times": PackedFloat32Array(24.4)
+"times": PackedFloat32Array(27.4)
 }
 tracks/10/use_blend = false
 tracks/11/type = "audio"
@@ -292,7 +292,7 @@ tracks/11/keys = {
 "start_offset": 0.0,
 "stream": ExtResource("a_spring")
 }],
-"times": PackedFloat32Array(34)
+"times": PackedFloat32Array(38.2)
 }
 tracks/11/use_blend = false
 
