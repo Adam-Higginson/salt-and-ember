@@ -182,9 +182,12 @@ func supported(spot: Vector3) -> bool:
 
 
 ## Look for a low, solid lip and enough space to move the full capsule over it.
-## This also works on terrain banks behind the decorative stonework.
+## This also works on terrain banks behind the decorative stonework. Never indoors:
+## nobody climbs on Nell's cupboards.
 func mantle_offset(direction: Vector3) -> Vector3:
 	var here: Vector3 = player.global_position
+	if MapInterior.room_at(player.get_tree(), here) != null:
+		return Vector3.ZERO
 	var forward: Vector3 = direction.normalized()
 	var lip: Vector3 = here + forward * 0.55
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(

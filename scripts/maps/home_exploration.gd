@@ -74,8 +74,15 @@ func restore(steps: Variant, details: Variant = null) -> void:
 func knows(mark: MapLandmark) -> bool:
 	if mark.discovery == MapLandmark.Discovery.HIDDEN:
 		return false
+	if not mark.marked_when.is_empty():
+		return Game.dialogue.is_set(mark.marked_when)
 	if mark.discovery == MapLandmark.Discovery.APPROACH:
 		return _doors.has(mark.key())
+	return has_reached(mark)
+
+
+## Whether you've been to the part of the island [param mark] is in.
+func has_reached(mark: MapLandmark) -> bool:
 	var cell: Vector2i = Vector2i(point(mark.global_position).round())
 	return BOUNDS.has_point(cell) and _regions.has(REGIONS.region_at(cell + ORIGIN))
 

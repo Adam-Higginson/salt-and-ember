@@ -265,7 +265,8 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(pages.opens_at).is_equal(2)
 		var task: BookPage = pages.pages[pages.opens_at]
 		assert_str(task.heading).is_equal("Supper for Three")
-		assert_str(task.lines[0]).contains("Tom" if first == &"home_supper_thyme" else "Bea")
+		assert_str(task.lines[0]).contains("Tom" if first == &"home_supper_thyme" else "Gran")
+		assert_int(task.pencil_ticks.size()).is_equal(1)
 		assert_bool(BookView.fits(task)).is_true()
 		assert_bool(BookView.fits(pages.pages[3])).is_true()
 		assert_object(task.illustration.atlas).is_same(Notes.SUPPER)
@@ -277,6 +278,38 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(cooked.opens_at).is_equal(2)
 		assert_object(cooked.pages[3].illustration.atlas).is_same(Notes.STEW)
 		assert_int(cooked.pages.size()).is_equal(pages.pages.size())
+
+
+func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:
+	for tasted: bool in [false, true]:
+		var state: DialogueState = DialogueState.new()
+		var quests: QuestBook = QuestBook.load_default(state)
+		state.set_flag(&"home_journal")
+		state.set_flag(&"home_bees_told")
+		Notes.changed(state, &"home_bees_told")
+		var unread: StringName = Notes.UNREAD[Notes.BEES]
+		assert_bool(state.is_set(unread)).is_true()
+		state.clear(unread)
+		if tasted:
+			state.set_flag(&"home_honey_green")
+			Notes.changed(state, &"home_honey_green")
+			assert_bool(state.is_set(unread)).is_true()
+			state.clear(unread)
+		state.set_flag(&"home_thyme_found")
+		Notes.changed(state, &"home_thyme_found")
+		assert_bool(state.is_set(unread)).is_true()
+		var loaded: DialogueState = DialogueState.new()
+		loaded.restore(state.to_dict())
+		var pages: Book = Watch.island_journal(quests, loaded)
+		var leaves: Array[BookPage] = []
+		for page: BookPage in pages.pages:
+			if page.unread_flag == unread:
+				leaves.append(page)
+		assert_int(leaves.size()).is_equal(2)
+		assert_object(leaves[0].illustration.atlas).is_same(Notes.PATCH if tasted else Notes.HIVES)
+		assert_object(leaves[1].illustration.atlas).is_same(Notes.PATCH)
+		for leaf: BookPage in leaves:
+			assert_bool(BookView.fits(leaf)).is_true()
 
 
 func test_cleaning_updates_keep_the_recipe_in_place() -> void:

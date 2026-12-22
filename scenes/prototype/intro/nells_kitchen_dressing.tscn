@@ -112,6 +112,14 @@
 [ext_resource type="Shader" path="res://scripts/intro/tea_towel.gdshader" id="weave"]
 [ext_resource type="Script" path="res://scripts/intro/supper_table.gd" id="settle"]
 
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/honey_jar_green.glb" id="honey_green"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/honey_jar_yellow.glb" id="honey_yellow"]
+[ext_resource type="Script" path="res://scripts/props/inspectable.gd" id="inspect"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="reach"]
+
+[sub_resource type="SphereShape3D" id="HoneyReach"]
+radius = 0.7
+
 [sub_resource type="ShaderMaterial" id="Linen"]
 shader = ExtResource("weave")
 
@@ -1376,6 +1384,28 @@ script = ExtResource("soft_texture")
 material = SubResource("Mat_PlankB")
 path = "res://assets/third_party/textures/nells_kitchen/floor_normal.png"
 parameter = &"normal_texture"
+
+[node name="HoneyJars" type="Node3D" parent="Worktop"]
+editor_description = "A jar from each of the headland hives (#792), each lid the colour of its hive. The green one tastes like Gran's stew."
+position = Vector3(3.37, 1.005, -1.94)
+script = ExtResource("inspect")
+verb = "Taste"
+what = "the honey"
+lines = &"honey"
+
+[node name="Green" parent="Worktop/HoneyJars" instance=ExtResource("honey_green")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0.01, 0, -0.17)
+
+[node name="Yellow" parent="Worktop/HoneyJars" instance=ExtResource("honey_yellow")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, -0.04, 0, 0.1)
+
+[node name="Reach" type="Area3D" parent="Worktop/HoneyJars"]
+position = Vector3(-0.3, -0.5, 0)
+script = ExtResource("reach")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="Worktop/HoneyJars/Reach"]
+shape = SubResource("HoneyReach")
 
 [editable path="Supper/HangingLantern"]
 

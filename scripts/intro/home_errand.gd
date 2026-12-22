@@ -197,11 +197,9 @@ func _refresh() -> void:
 	var asked: bool = Game.dialogue.is_set(&"home_asked")
 	var have_herbs: bool = Game.dialogue.is_set(&"home_herbs")
 	for herb: Gatherable3D in herbs:
-		if Game.dialogue.is_set(&"home_family_supper"):
-			herb.set_pickable(herb.item != null and herb.item.id == &"thyme"
-					and not Game.dialogue.is_set(&"home_supper_thyme"))
-		else:
-			herb.set_pickable(asked and not have_herbs)
+		# Nell's supper wants Gran's wild thyme, not Bea's ([AskTheBees], #792).
+		herb.set_pickable(asked and not have_herbs
+				and not Game.dialogue.is_set(&"home_family_supper"))
 	if _bells_are_due() \
 			and not Game.dialogue.is_set(&"home_bells") and not _bells_ringing \
 			and is_inside_tree():
@@ -248,10 +246,6 @@ func _is_lantern_talking() -> bool:
 
 
 func _on_herb_picked(item: Item, taken: bool, herb: Gatherable3D) -> void:
-	if Game.dialogue.is_set(&"home_family_supper"):
-		if taken and item.id == &"thyme":
-			Game.dialogue.set_flag(&"home_supper_thyme")
-		return
 	if not herb.takes:
 		_tease(item)
 		return
