@@ -24,11 +24,34 @@
 #   not_yet       you tried the ladder before the chain and the lamp were done
 #   supper        you're back in the boat
 #
+# The storm crossing has its own (#805): the lantern has never been in a boat
+# before, and he's trying to be brave about it.
+#   storm_boat    you've pulled away
+#   storm_oars    a quarter of the way
+#   storm_bright  past halfway, once the dark shape has gone under the boat;
+#                 his flame grows with it
+#   storm_big     under the dead beacon
+#
 # First drafts: rewrite freely.
 
 ~ left_jetty [on left_jetty]
 lantern: Off we go. Out to the buoy, light it, home for stew.
 lantern: Mind that post. Do you reckon I could swim?
+
+~ storm_boat [on storm_boat]
+lantern: Oh! I’ve never been in a boat before.
+lantern: I don’t think I have, anyway.
+
+~ storm_oars [on storm_oars]
+lantern: Is it supposed to make that noise?
+
+~ storm_bright [on storm_bright]
+lantern: Don’t worry. I’m quite bright.
+lantern: See?
+
+~ storm_big [on storm_big]
+lantern: That’s a very big lantern.
+lantern: Makes me feel rather small.
 
 ~ out_quarter [on out_quarter]
 lantern: Smell that? The onions are on already.
