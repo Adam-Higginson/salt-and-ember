@@ -253,9 +253,8 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 		level -= A_MUG
 	steam.queue_free()
 	await _drain(_edge_now())
-	_let_go()
-	_model.global_transform = _stood
-	_poured.draw(0.0, level, 0.0)
+	# The pot stays in their hands until the picture has gone. Put down here, it
+	# would jump back to the hob and leave their arms out in front of them.
 
 
 func _lip_over(mug: Node3D) -> Vector3:

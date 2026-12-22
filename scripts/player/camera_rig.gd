@@ -47,11 +47,11 @@ const ROOF_METRES: float = 2.5
 const LIFT_WORTH: float = 0.7
 ## How far above a person's feet the camera can still be inside them, in metres.
 const PERSON_TALL: float = 2.1
-## And how far below them.
 ## How long the player takes to go, or come back, when the camera is up against
 ## them, and how far it must back off first, past [member fade_start].
 const STEP_ASIDE_SECONDS: float = 0.12
 const STEP_ASIDE_METRES: float = 0.05
+## How far below their feet it can still be inside them, in metres.
 const PERSON_BELOW: float = 0.3
 ## A person this far to one side of the line from the player to the camera
 ## hides nothing, in metres.

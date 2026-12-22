@@ -59,6 +59,19 @@ var _turned: Vector2
 var _looking: bool = false
 
 
+func _notification(what: int) -> void:
+	# What a night that never began had ready and never used.
+	if what == NOTIFICATION_PREDELETE:
+		if is_instance_valid(notice) and notice.get_parent() == null:
+			notice.free()
+		if is_instance_valid(voice) and voice.get_parent() == null:
+			voice.free()
+		if is_instance_valid(storm) and storm.get_parent() == null:
+			storm.free()
+		if is_instance_valid(fleet) and fleet.get_parent() == null:
+			fleet.free()
+
+
 func setup(world: Node3D, who: Player3D) -> void:
 	house = world.get_node(^"NellsCottage") as Node3D
 	facade = world.get_node(^"NellsCottageViews") as Facade
@@ -449,6 +462,10 @@ func sit(actor: Node3D, hips: Vector3, towards: Vector3, at: Vector3) -> void:
 	house.add_child(gaze)
 	gaze.position = at
 	_seated[actor] = gaze
+	# Whoever is taken out of the world gives up their stool.
+	var leave: Callable = _forget_seat.bind(actor)
+	if not actor.tree_exiting.is_connected(leave):
+		actor.tree_exiting.connect(leave)
 	_hold_seat(actor)
 	await get_tree().process_frame
 	if model.skeleton == null:
@@ -496,7 +513,8 @@ func _keep_seated() -> void:
 func _forget_seat(actor: Node3D) -> void:
 	_hips.erase(actor)
 	if _seated.has(actor):
-		_seated[actor].queue_free()
+		if is_instance_valid(_seated[actor]):
+			_seated[actor].queue_free()
 		_seated.erase(actor)
 
 

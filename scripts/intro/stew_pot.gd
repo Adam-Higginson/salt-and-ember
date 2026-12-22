@@ -2,6 +2,8 @@ extends Node3D
 ## Open the blue enamel pot at its rolled edge, keeping the handles and
 ## original paint below the lid. The imported mesh is shared with other scenes.
 
+## Scratched, rubbed enamel, evened out to mid grey to go over any colour.
+const ENAMEL: Texture2D = preload("res://assets/placeholder/night/paint/enamel.webp")
 const LIQUID_SHADER: Shader = preload("res://shaders/liquid_surface.gdshader")
 
 
@@ -56,8 +58,11 @@ func _open(part: MeshInstance3D) -> void:
 
 func _add(shape: PrimitiveMesh, height: float, colour: Color) -> void:
 	var surface: StandardMaterial3D = StandardMaterial3D.new()
-	surface.albedo_color = colour
-	surface.roughness = 0.29
+	surface.albedo_color = colour * 1.35
+	surface.albedo_texture = ENAMEL
+	surface.uv1_triplanar = true
+	surface.uv1_scale = Vector3.ONE * 5.0
+	surface.roughness = 0.45
 	shape.material = surface
 	var part: MeshInstance3D = MeshInstance3D.new()
 	part.mesh = shape

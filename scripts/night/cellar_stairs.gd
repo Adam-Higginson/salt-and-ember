@@ -20,7 +20,6 @@ const SLAB: float = 0.22
 var _room: Node3D
 var _doors: Array[Node3D] = []
 var _shut: Array[Basis] = []
-var _solid: StaticBody3D
 var _gate: CollisionShape3D
 var _undo: Array[Callable] = []
 var _swing: Tween
@@ -34,10 +33,6 @@ func fit(house: Node3D) -> void:
 		var door: Node3D = pantry.get_node("Door%d" % i) as Node3D
 		_doors.append(door)
 		_shut.append(door.basis)
-	_solid = StaticBody3D.new()
-	_solid.name = "StairsBody"
-	_solid.add_to_group(&"walkable")
-	add_child(_solid)
 	_open_the_floor()
 	_hollow_the_stairs()
 	_gate = house.get_node(^"Dressing/FurnitureCollision/PantryFace") as CollisionShape3D
@@ -195,12 +190,21 @@ func _switch_off(shape: CollisionShape3D) -> void:
 			shape.disabled = false)
 
 
+# Each its own body: a camera whose arm starts inside one of a body's shapes
+# passes through all the others.
+func _stand(shape: CollisionShape3D) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.add_to_group(&"walkable")
+	body.add_child(shape)
+	add_child(body)
+
+
 func _hull(points: PackedVector3Array) -> void:
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var solid: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
 	solid.points = points
 	shape.shape = solid
-	_solid.add_child(shape)
+	_stand(shape)
 
 
 func _block(at: Vector3, size: Vector3) -> void:
@@ -209,4 +213,4 @@ func _block(at: Vector3, size: Vector3) -> void:
 	solid.size = size
 	shape.shape = solid
 	shape.position = at
-	_solid.add_child(shape)
+	_stand(shape)

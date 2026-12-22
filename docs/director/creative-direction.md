@@ -70,5 +70,7 @@ screenplay as the twins' guardian, but marked provisional in Adam's own notes.
 - Do not resolve the lore his notes leave open.
 - Do not copy the screenplay, or quote it at length, into this public repository. Point at
   `director.py scene` instead. This file and the scene records are written to that rule.
+- **Dialogue in a cutscene uses the full dialogue banner.** Speech bubbles are only for lines said
+  while the player has control (Adam, 22 December 2026).
 - Do not judge a look in a session where `py tools/art/art.py check` says NOT READY.
 - When you and Astra disagree, show Adam both. Do not average them into a recommendation.

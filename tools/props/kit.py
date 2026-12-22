@@ -1,7 +1,10 @@
 """Small parts for modelling props by script in Blender (#834).
 
-Everything is measured in metres with Z up, painted in vertex colours with a
-little mottling so nothing is one flat tone, and written as a .glb.
+Everything is measured in metres with Z up and written as a .glb. The vertex
+colours carry each part's colour, a little mottling, rubbed edges and dark
+corners. The brush strokes are painted pictures that scripts/art/painted_prop.gd
+lays over them, in the space `paint` keeps for each part in its two UVs. A part
+with a picture of its own (`picture`, `wrap`) keeps that instead.
 """
 import math
 import random
@@ -9,6 +12,7 @@ import random
 import bmesh
 import bpy
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 
 
 def clear():
@@ -32,6 +36,84 @@ def coat(name, colour, rough=0.85, metal=0.0, glow=0.0):
         face.inputs["Emission Strength"].default_value = glow
     m["paint"] = colour
     return m
+
+
+def picture(name, path, rough=0.85, metal=0.0, tint=(1, 1, 1)):
+    """A material with a painted picture of its own, laid on with `wrap`."""
+    m = coat(name, tint, rough, metal)
+    tree = m.node_tree
+    face = tree.nodes["Principled BSDF"]
+    image = tree.nodes.new("ShaderNodeTexImage")
+    image.image = bpy.data.images.load(path, check_existing=True)
+    both = tree.nodes.new("ShaderNodeMix")
+    both.data_type, both.blend_type = "RGBA", "MULTIPLY"
+    both.inputs["Factor"].default_value = 1
+    paint = next(n for n in tree.nodes if n.type == "VERTEX_COLOR")
+    tree.links.new(image.outputs["Color"], both.inputs["A"])
+    tree.links.new(paint.outputs["Color"], both.inputs["B"])
+    tree.links.new(both.outputs["Result"], face.inputs["Base Color"])
+    m["pictured"] = True
+    return m
+
+
+def wrap(ob, where):
+    """Lays a part's picture: [where] takes a corner's place and the middle of its
+    face, and answers how far across and up the picture that is (0 to 1)."""
+    me = ob.data
+    layer = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        for i in poly.loop_indices:
+            layer.data[i].uv = where(me.vertices[me.loops[i].vertex_index].co, poly.center)
+    return ob
+
+
+def around(co, centre):
+    """How far round Z a corner is, 0 to 1, the same side of the join as its face."""
+    a = math.atan2(centre.y, centre.x)
+    if co.x * co.x + co.y * co.y > 1e-10:
+        turn = math.atan2(co.y, co.x) - a
+        a += (turn + math.pi) % math.tau - math.pi
+    return a / math.tau + .5
+
+
+def own_space(ob):
+    """Keeps where each corner is in its own part, its longest side last, for the
+    strokes to be laid in. Every part starts somewhere else in the picture."""
+    me = ob.data
+    if any(m.get("pictured") for m in me.materials):
+        return
+    own_space.parts += 1
+    luck = random.Random(own_space.parts * 7919)
+    start = [luck.uniform(0, 7) for _ in range(3)]
+    spans = [max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices) for i in range(3)]
+    long = spans.index(max(spans))
+    axes = [i for i in range(3) if i != long] + [long]
+    flat = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    deep = me.uv_layers.get("Deep") or me.uv_layers.new(name="Deep")
+    for loop in me.loops:
+        p = [me.vertices[loop.vertex_index].co[a] + start[i] for i, a in enumerate(axes)]
+        flat.data[loop.index].uv = (p[0], p[1])
+        deep.data[loop.index].uv = (p[2], 0)
+
+
+own_space.parts = 0
+
+
+def rubbed(me):
+    """How far each corner sticks out (above 0) or lies in a fold (below)."""
+    out = [0.0] * len(me.vertices)
+    count = [0] * len(me.vertices)
+    for e in me.edges:
+        a, b = (me.vertices[i] for i in e.vertices)
+        d = b.co - a.co
+        if d.length < 1e-7:
+            continue
+        d.normalize()
+        out[a.index] -= d.dot(a.normal)
+        out[b.index] += d.dot(b.normal)
+        count[a.index] += 1
+        count[b.index] += 1
+    return [o / c if c else 0.0 for o, c in zip(out, count)]
 
 
 def hexed(code):
@@ -212,6 +294,15 @@ def paint(ob, mottle=0.16, scale=9.0, shade=None, seed=0):
         layer.data[v.index].color = (*[max(0.0, x * k) for x in c], 1)
     me.color_attributes.active_color = layer
     me.color_attributes.render_color_index = 0
+    wear = rubbed(me)
+    for v in me.vertices:
+        # Rubbed in patches, not ruled along every edge.
+        worn = wear[v.index] - .1
+        worn *= .55 + .9 * max(0, noise.noise((ob.matrix_basis @ v.co) * 6 + Vector((seed, 3, 0))) + .4)
+        k = 1 + .9 * min(.5, max(0, worn)) - .7 * min(.6, max(0, -worn - .15))
+        c = layer.data[v.index].color
+        layer.data[v.index].color = (c[0] * k, c[1] * k, c[2] * k * (1 - .06 * (k > 1)), 1)
+    own_space(ob)
     return ob
 
 
@@ -242,6 +333,40 @@ def joined(name, obs):
     return done
 
 
+def shade_corners(reach, depth=.75, rays=20):
+    """Darkens what is hemmed in, by looking [reach] metres out of every corner."""
+    luck = random.Random(5)
+    ways = []
+    for i in range(rays):
+        up = (i + .5) / rays
+        a, r = i * 2.39996, math.sqrt(1 - up * up)
+        ways.append(Vector((r * math.cos(a), r * math.sin(a), up)))
+    bodies = [ob for ob in bpy.data.objects if ob.type == "MESH"]
+    points, faces = [], []
+    for ob in bodies:
+        n = len(points)
+        points += [ob.matrix_basis @ v.co for v in ob.data.vertices]
+        faces += [tuple(n + i for i in p.vertices) for p in ob.data.polygons]
+    tree = BVHTree.FromPolygons(points, faces)
+    for ob in bodies:
+        layer = ob.data.color_attributes["Col"]
+        for v in ob.data.vertices:
+            n = v.normal
+            side = n.orthogonal().normalized()
+            side.rotate(Matrix.Rotation(luck.uniform(0, math.tau), 3, n))
+            other = n.cross(side)
+            at = ob.matrix_basis @ v.co + n * reach * .02
+            shut = 0.0
+            for w in ways:
+                hit = tree.ray_cast(at, side * w.x + other * w.y + n * w.z, reach)
+                if hit[0] is not None:
+                    shut += w.z * (1 - hit[3] / reach) ** .5
+            k = 1 - depth * min(1, shut / (rays * .5))
+            c = layer.data[v.index].color
+            # The dark in a painted corner is warm brown going to violet, not grey.
+            layer.data[v.index].color = (c[0] * k, c[1] * k ** 1.12, c[2] * k ** .98, 1)
+
+
 def save(path):
     # Kept as the eye sees them: eight bits of linear light turn the darks to steps.
     # painted_prop.gd tells Godot so.
@@ -251,7 +376,8 @@ def save(path):
             dot.color = (*[12.92 * c if c <= 0.0031308 else 1.055 * min(c, 1) ** (1 / 2.4) - 0.055
                     for c in dot.color[:3]], 1)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True,
-            export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+            export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
+            export_image_format="JPEG", export_image_quality=88, export_tangents=False)
 
 
 def rng(seed):

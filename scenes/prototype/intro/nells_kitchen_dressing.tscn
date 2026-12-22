@@ -660,16 +660,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4199, 0)
 mesh = SubResource("SoftBox8")
 material_override = ExtResource("soft_greybox")
 [node name="SaltCrock" type="Node3D" parent="Supper"]
-transform = Transform3D(-0.386205, 0, 0.054278, 0, 0.39, 0, -0.054278, 0, -0.386205, -0.022, 0.746, 0.294)
+transform = Transform3D(-0.990269, 0, 0.139174, 0, 1, 0, -0.139174, 0, -0.990269, -0.022, 0.746, 0.294)
 
 [node name="Model" type="Node3D" parent="Supper/SaltCrock" node_paths=PackedStringArray("stand_ins")]
 script = ExtResource("soft_model")
-path = "res://assets/third_party/tiny_treats_charming_kitchen/Assets/gltf/container_kitchen_B_white.gltf"
+path = "res://assets/placeholder/night/salt_pot.glb"
 keep_placement = true
 stand_ins = [NodePath("StandIn")]
 
 [node name="StandIn" type="MeshInstance3D" parent="Supper/SaltCrock/Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1998, 0)
+transform = Transform3D(0.39, 0, 0, 0, 0.39, 0, 0, 0, 0.39, 0, 0.0779, 0)
 mesh = SubResource("SoftBox9")
 material_override = ExtResource("soft_greybox")
 [node name="NellsTea" type="Node3D" parent="Supper"]

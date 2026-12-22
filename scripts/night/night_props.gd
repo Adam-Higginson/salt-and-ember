@@ -71,14 +71,14 @@ static func snuff(whole: Node3D) -> void:
 	whole.add_child(smoke)
 
 
-## A thick potter's mug. [code]Drink[/code] rises as it is filled.
+## A thick potter's mug with fishes painted round it. [code]Drink[/code] rises as it is filled.
 static func mug(colour: Color) -> Node3D:
 	var whole: Node3D = PaintedProp.make(MUG)
 	var body: MeshInstance3D = whole.find_children("*", "MeshInstance3D", true, false)[0] \
 			as MeshInstance3D
 	for i: int in body.mesh.get_surface_count():
 		var coat: StandardMaterial3D = body.mesh.surface_get_material(i) as StandardMaterial3D
-		if coat.resource_name == "Glaze":
+		if coat.resource_name == "MugGlaze":
 			coat = coat.duplicate() as StandardMaterial3D
 			coat.albedo_color = colour
 			coat.set_meta(&"warm", colour)

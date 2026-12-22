@@ -240,6 +240,8 @@ Cost (GPU timer, RTX 4090, 1920x1080, 600 frames each, two runs, the hero view a
 
 Only characters get the cel shader and outline. Rooms and props keep their own materials (and so their texture detail), and are drawn into the same palette by the light: the warm sun, the ambient colour, and the tone mapping.
 
+**Our own modelled props are painted too** (Adam, 22 December 2026: nothing of ours should look cleaner than the models we bought). Use a painted model we already have before making one. What we do make comes from `tools/props/`: `kit.py` keeps each part's colour, rubbed edges and dark corners in its vertex colours, and `scripts/art/painted_prop.gd` lays painted brush strokes over them (`shaders/painted_prop.gdshader`, pictures in `assets/placeholder/night/paint/`). Something seen close, like a mug or a tin, gets a painted picture of its own wrapped round it. To change a picture, change its original in `tools/props/originals/` and run `tools/props/paints.py`.
+
 ## The home island's land (Terrain3D)
 
 The island is a `Terrain3D` node (`scenes/props/home/home_island.tscn`), seen only from the water, so it is built to read from a rowboat. The target is the painting in the island notes: a gently terraced, lived-in coastal hillside on a rocky base, grass dominant and rock as an accent, in warm olive and ochre.

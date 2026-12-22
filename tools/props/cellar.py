@@ -438,41 +438,6 @@ def shaft(mat, flag):
     return obs
 
 
-def barrel(at, mat, iron, size=1.0, seed=0):
-    sides, verts, faces = 60, [], []
-    outline = [(0, .03), (.215, .03), (.232, 0)] + [
-            (.235 + .055 * math.sin(math.pi * t / 10), .8 * t / 10) for t in range(1, 10)] \
-            + [(.232, .8), (.214, .8), (.210, .765), (0, .765)]
-    for r, z in outline:
-        for i in range(sides):
-            a = math.tau * i / sides
-            groove = .985 if i % 5 == 0 else 1
-            verts.append((r * groove * math.cos(a), r * groove * math.sin(a), z))
-    for j in range(len(outline) - 1):
-        for i in range(sides):
-            n = (i + 1) % sides
-            faces.append((j * sides + i, j * sides + n, (j + 1) * sides + n, (j + 1) * sides + i))
-    cask = kit.thing("Barrel", verts, faces, mat)
-    base = Vector(kit.hexed("6d3f26"))
-
-    def shade(p, _n):
-        a = math.atan2(p.y, p.x) % math.tau
-        stave = int(a / math.tau * 12)
-        k = .8 + .35 * noise.noise(Vector((stave * 7.7, seed, 0)))
-        k *= 1 + .3 * noise.noise(Vector((a * 14, p.z * 1.2, seed)))
-        seam = min(a / math.tau * 12 % 1, 1 - a / math.tau * 12 % 1)
-        return tuple(base * k * (.45 if seam < .06 else 1))
-    obs = [kit.paint(cask, .1, 12, shade)]
-    for z in (.1, .27, .53, .7):
-        r = .238 + .055 * math.sin(math.pi * z / .8)
-        hoop = kit.lathe("Hoop", [(r, z - .022), (r + .007, z - .02), (r + .007, z + .02), (r, z + .022)],
-                iron, 40)
-        obs.append(kit.paint(hoop, .35, 14))
-    for ob in obs:
-        ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(seed, 4, "Z") @ Matrix.Scale(size, 4)
-    return obs
-
-
 def sack(at, cloth, rope, size=1.0, seed=0):
     out = [(0, 0), (.2, .0), (.245, .05), (.255, .14), (.225, .27), (.15, .37), (.075, .42), (.045, .445),
             (.07, .475), (.105, .505), (.085, .51), (0, .47)]
@@ -497,22 +462,6 @@ def sack(at, cloth, rope, size=1.0, seed=0):
     obs.append(kit.paint(kit.sweep("Tie", tie, .009, rope, 7), .2, 60))
     for ob in obs:
         ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(seed, 4, "Z") @ Matrix.Scale(size, 4)
-    return obs
-
-
-def crate(at, mat, turn, seed):
-    obs = []
-    for sx in (-.25, .25):
-        for sy in (-.17, .17):
-            obs.append(beam("Post", (.045, .045, .36), (sx * .93, sy * .9, .18), mat, "5d3b25", 2, seed, .003, .004))
-    for i, z in enumerate((.05, .15, .25, .34)):
-        for sy in (-.18, .18):
-            obs.append(beam("Slat", (.55, .018, .07), (0, sy, z), mat, "7a5033", 0, seed + i * 3 + int(sy * 9), .004, .004))
-        for sx in (-.27, .27):
-            obs.append(beam("Slat", (.018, .36, .07), (sx, 0, z), mat, "6e472c", 1, seed + i * 5 + int(sx * 9), .004, .004))
-    obs.append(beam("Base", (.52, .34, .02), (0, 0, .02), mat, "4a2e1d", 0, seed, .002, .003))
-    for ob in obs:
-        ob.matrix_world = Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ ob.matrix_basis
     return obs
 
 
@@ -541,8 +490,12 @@ def ham(at, drop, cloth, rope, seed):
     for i in range(90):
         t = i / 89
         z = .3 - .68 * t
-        r = .07 + .125 * math.sin(math.pi * min(1, .1 + t * .82)) ** .8
-        wind.append((r * math.cos(t * math.tau * 3 + seed), r * math.sin(t * math.tau * 3 + seed), z))
+        # Drawn tight: the cord bites a little into whatever is under it.
+        r = next(a + (c - a) * (z - b) / (d - b) for (a, b), (c, d) in zip(out, out[1:]) if b <= z <= d) * 1.03 + .002
+        up = max(0, z) / .4
+        turn = t * math.tau * 3 + seed
+        r *= 1 + .09 * up * math.sin(turn * 9 + seed)
+        wind.append((r * math.cos(turn) + .02 * math.sin(z * 4 + seed), r * math.sin(turn), z))
     cord = kit.sweep("Cord", wind, .008, rope, 7)
     obs.append(kit.paint(cord, .2, 60))
     neck = [(.055 * math.cos(a * math.tau / 18), .055 * math.sin(a * math.tau / 18), .385 + .0012 * a) for a in range(46)]
@@ -563,8 +516,8 @@ def jar(at, glass, cloth, rope, seed, tall):
             glass, 20)
     c = Vector(kit.hexed(JAM[seed % len(JAM)]))
     obs = [kit.paint(body, .2, 25, lambda p, _n: tuple(c * (.75 + .6 * p.z / h) if p.z < h * .72 else c * .35))]
-    lid = kit.lathe("Lid", [(0, h + .008), (r * .84, h + .006), (r * .92, h - .012), (r * 1.04, h - .034), (r * .99, h - .036)],
-            cloth, 24, .25, seed)
+    lid = kit.lathe("Lid", [(0, h + .014), (r * .5, h + .015), (r * .86, h + .011), (r * .95, h - .008), (r * 1.09, h - .034), (r * 1.05, h - .036)],
+            cloth, 24, .1, seed)
     tone = ["a58c6c", "8f4a3a", "9a8a78"][seed % 3]
     obs.append(kit.paint(lid, .15, 30, lambda _p, _n: tuple(kit.hexed(tone))))
     loop = [(r * .95 * math.cos(a * math.tau / 16), r * .95 * math.sin(a * math.tau / 16), h - .014) for a in range(17)]
@@ -585,41 +538,37 @@ def crock(at, glaze, seed, tall):
     return obs
 
 
-def pantry(m):
-    obs = []
-    top = {}
-    for n, y in enumerate((.48, 1.0, 1.52)):
-        plank = beam("Shelf", (3.5, .46, .055), (0, 0, 0), m["wood"], "5b3822", 0, n + 120, .006, .01)
-        sag = .05 + .015 * n
-        for v in plank.data.vertices:
-            v.co.z -= sag * (1 - (v.co.x / 1.75) ** 2)
-        plank.location = g(.2, y, -6.78)
-        obs.append(plank)
-        top[n] = (y + .028, sag)
-    for x in (-1.55, 1.95):
-        obs.append(beam("Upright", (.1, .5, 2.15), g(x, 1.05, -6.78), m["wood"], "482a1b", 2, int(x * 10) + 140, .01, .014))
+# The painted bookcases along the far wall, which scripts/night/night_cellar.gd
+# puts there: their middles, and how high each of their boards is.
+CASES = (-.93, .2, 1.33)
+BOARDS = (.194, .646, 1.099, 1.529)
 
-    def rest(n, x):
-        y, sag = top[n]
-        return y - sag * (1 - ((x - .2) / 1.75) ** 2)
-    k = 0
-    # The middle shelf keeps a space round the tin, under the light.
-    for n in (0, 1, 2):
-        x = -1.38
-        while x < 1.8:
-            k += 1
-            if n == 1 and abs(x - .35) < .22:
-                x = .6
-                continue
-            z = -6.76 + R.uniform(-.05, .06)
-            if R.random() < (.45 if n == 0 else .2):
-                obs += crock(g(x, rest(n, x), z), m["glaze"], k, R.uniform(.17, .27))
-                x += .23
-            else:
-                obs += jar(g(x, rest(n, x), z), m["glass"], m["cloth"], m["rope"], k, R.uniform(.13, .2))
-                x += R.uniform(.14, .2)
-            if R.random() < .16:
-                x += .16
+
+def pantry(m):
+    """What stands on the shelves."""
+    obs, k = [], 0
+    for middle in CASES:
+        for n, y in enumerate(BOARDS):
+            x = -.38 + R.uniform(0, .05)
+            while x < .4:
+                k += 1
+                # A space round the tin, under the light.
+                if n == 2 and middle == .2 and abs(x - .1) < .2:
+                    x += .1
+                    continue
+                at = g(middle + x, y, -6.77 + R.uniform(-.04, .06))
+                if R.random() < (.55 if n == 0 else .2):
+                    # Fat ones stand further back, clear of the lip.
+                    at.y = 6.81 + R.uniform(-.02, .02)
+                    obs += crock(at, m["glaze"], k, R.uniform(.19, .28))
+                    x += .24
+                else:
+                    obs += jar(at, m["glass"], m["cloth"], m["rope"], k, R.uniform(.14, .22))
+                    x += R.uniform(.145, .2)
+                if R.random() < .2:
+                    x += .14
+    # What the tin stands on, to clear the board's lip.
+    obs.append(beam("Riser", (.27, .2, .085), g(.3, BOARDS[2] + .042, -6.76), m["wood"], "6a4329", 0, 71, .003, .008))
     return obs
 
 
@@ -640,30 +589,6 @@ def slab(m):
     return obs + [churn, handle]
 
 
-def strings(m):
-    obs = []
-    # Onions on a plait.
-    for n in range(17):
-        a, h = n * 2.4, 1.92 - .048 * n
-        bulb = kit.lathe("Onion", [(0, -.045), (.03, -.04), (.052, -.012), (.05, .015), (.03, .038), (.01, .058), (.005, .085), (0, .086)],
-                m["glaze"], 16)
-        kit.paint(bulb, .2, 20, lambda p, _n: tuple(Vector(kit.hexed("a5622f"))
-                * (.8 + .5 * noise.noise(Vector((math.atan2(p.y, p.x) * 6, 0, n))))))
-        bulb.matrix_world = Matrix.Translation(g(-2.12 + .055 * math.cos(a), h, -1.95 + .06 * math.sin(a))) \
-                @ Matrix.Rotation(.5, 4, "Y")
-        obs.append(bulb)
-    obs.append(kit.paint(kit.sweep("Plait", [g(-2.12, 2.24, -1.95), g(-2.12, 1.9, -1.95), g(-2.1, 1.05, -1.95)], .012, m["rope"], 8), .3, 40))
-    for z, tone in ((-1.35, "4a5a2c"), (-4.45, "4a4058"), (-4.75, "50602f")):
-        for n in range(26):
-            a, lean = n * 2.4, .045 + .075 * R.random()
-            foot = g(-2.08 + lean * math.cos(a), 1.32 + R.uniform(0, .2), z + lean * 1.3 * math.sin(a))
-            stem = kit.sweep("Stem", kit.curve([g(-2.1, 1.98, z), g(-2.1 + lean * .4 * math.cos(a), 1.75, z + lean * .5 * math.sin(a)), foot], 3),
-                    [.003] * 4 + [.013, .012, .004], m["cloth"], 5, .5)
-            obs.append(kit.paint(stem, .3, 20, lambda _p, _n: tuple(kit.hexed(tone))))
-        obs.append(kit.paint(kit.sweep("Twine", [g(-2.1, 2.24, z), g(-2.1, 1.97, z)], .008, m["rope"], 6), .2, 40))
-    return obs
-
-
 def ladder(m):
     obs = []
     for z in (-1.42, -1.82):
@@ -673,14 +598,6 @@ def ladder(m):
     for ob in obs:
         ob.matrix_world = Matrix.Translation((1.98, 0, .02)) @ Matrix.Rotation(.17, 4, "Y") @ ob.matrix_basis
     return obs
-
-
-def coil(at, rope, seed):
-    path = [(at.x + (.17 + .035 * math.sin(i * .21 + seed)) * math.cos(i / 24 * math.tau),
-            at.y + (.15 + .035 * math.cos(i * .17)) * math.sin(i / 24 * math.tau), at.z + .018 + .021 * i / 24 + .004 * math.sin(i))
-            for i in range(24 * 4)]
-    ob = kit.sweep("Coil", path, .017, rope, 8)
-    return [kit.paint(ob, .25, 50)]
 
 
 def room():
@@ -720,7 +637,6 @@ def room():
     kit.joined("Steps", steps(m["wood"]))
     kit.joined("Pantry", pantry(m))
     kit.joined("Slab", slab(m))
-    kit.joined("Hanging", strings(m))
     # Each on its own hook, so a draught can turn it.
     for n, (x, y, z, drop, seed) in enumerate(((-1.45, 1.52, -1.3, .3, 1), (1.3, 1.45, -2.55, .37, 2.3),
             (-1.25, 1.47, -4.0, .35, 4.1), (1.5, 1.5, -5.05, .32, 5.2), (-1.05, 1.42, -5.2, .4, 6.6))):
@@ -728,71 +644,109 @@ def room():
         hook = g(x, y + .42 + drop, z)
         one.data.transform(Matrix.Translation(-hook))
         one.location = hook
-    low = barrel(g(-2.02, 0, -4.35), m["wood"], m["iron"], 1.12, 1) + barrel(g(-2.05, 0, -5.05), m["wood"], m["iron"], .95, 2)
-    low += barrel(g(1.98, 0, -4.6), m["wood"], m["iron"], 1.1, 3) + barrel(g(2.05, 0, -5.3), m["wood"], m["iron"], 1.0, 4)
-    low += barrel(g(1.98, 0, -2.2), m["wood"], m["iron"], 1.05, 5)
-    low += sack(g(1.62, 0, -1.95), m["cloth"], m["rope"], 1.05, 1) + sack(g(-1.62, 0, -4.75), m["cloth"], m["rope"], .95, 2)
-    low += sack(g(-1.98, 0, -5.75), m["cloth"], m["rope"], 1.0, 4) + sack(g(1.95, 0, -.55), m["cloth"], m["rope"], 1.0, 5)
-    low += crate(g(1.98, 0, -1.1), m["wood"], .15, 11) + crate(g(1.95, .37, -1.12), m["wood"], -.1, 12)
-    low += crate(g(-1.95, 0, -2.0), m["wood"], .1, 13) + crate(g(-1.55, 0, -5.5), m["wood"], .5, 14)
-    low += ladder(m) + coil(g(-1.55, 0, -3.75), m["rope"], 1) + coil(g(-1.95, .37, -2.0), m["rope"], 2)
+    # Barrels, crates and rope we already have, painted: night_cellar.gd brings them.
+    low = sack(g(1.62, 0, -1.95), m["cloth"], m["rope"], 1.05, 1) + sack(g(-1.62, 0, -4.75), m["cloth"], m["rope"], .95, 2)
+    low += sack(g(-1.98, 0, -5.8), m["cloth"], m["rope"], 1.0, 4) + sack(g(1.95, 0, -.55), m["cloth"], m["rope"], 1.0, 5)
+    low += ladder(m)
     kit.joined("Clutter", low)
     total = sum(len(o.data.polygons) for o in bpy.data.objects)
     print("CELLAR faces", total)
+    kit.shade_corners(.45)
     kit.save(os.path.join(OUT, "cellar.glb"))
 
 
+def pictured(name, picture, rough):
+    return kit.picture(name, os.path.join(os.path.abspath(OUT), "paint", picture + ".webp"), rough)
+
+
 def tin():
-    """Nell's chocolate tin: round, red, and rubbed where hands go."""
+    """Nell's chocolate tin: round, red, and rubbed where hands go. The top half of
+    its picture goes round it and the bottom left is its lid."""
     kit.clear()
-    red = kit.coat("Red", kit.hexed("8d2a22"), .4, .25)
-    gold = kit.coat("Gold", kit.hexed("c9973f"), .38, .6)
-    parts = [kit.lathe("Side", [(0, 0), (.088, 0), (.092, .004), (.092, .088), (.09, .09)], red, 48),
-            kit.lathe("Lid", [(.0935, .072), (.096, .074), (.096, .104), (.091, .111), (.06, .114), (0, .115)], red, 48)]
-    for p in parts:
-        kit.paint(p, .16, 24, lambda q, _n: .8 + .5 * max(0, noise.noise(q * 22)))
-    for z in (.012, .066, .1):
-        parts.append(kit.paint(kit.lathe("Line", [(.0925 + (z > .07) * .004, z - .003), (.0945 + (z > .07) * .004, z),
-                (.0925 + (z > .07) * .004, z + .003)], gold, 48), .15, 40))
-    # A little sun pressed into the lid.
-    parts.append(kit.paint(kit.lathe("Sun", [(0, .119), (.016, .118), (.019, .114)], gold, 24), .1, 40))
-    for i in range(12):
-        a = math.tau * i / 12
-        ray = kit.sweep("Ray", [(.025 * math.cos(a), .025 * math.sin(a), .1155), (.05 * math.cos(a), .05 * math.sin(a), .1145)],
-                [.0035, .0012], gold, 6, .6)
-        parts.append(kit.paint(ray, .1, 40))
+    paint = pictured("ChocolateTin", "tin", .62)
+    side = kit.lathe("Side", [(.080, .003), (.087, 0), (.0915, .003), (.0925, .010), (.0918, .04), (.0922, .074)], paint, 48, .012, 3)
+    kit.wrap(side, lambda p, c: (kit.around(p, c), .505 + .46 * p.z / .074))
+    skirt = kit.lathe("Skirt", [(.0935, .070), (.0958, .0715), (.0962, .078), (.0958, .100), (.0948, .1055), (.092, .1085)], paint, 48, .012, 3)
+    kit.wrap(skirt, lambda p, c: (kit.around(p, c), .93 + .065 * (p.z - .070) / .0385))
+    # Pressed up in the middle, with a dent where it was dropped.
+    top = kit.lathe("Top", [(r, z) for r, z in ((.092, .1085), (.089, .1078), (.084, .1072), (.078, .1085), (.06, .1105),
+            (.045, .1115), (.03, .1122), (.015, .1126), (0, .1127))], paint, 48, .012, 3)
+    for v in top.data.vertices:
+        v.co.z -= .004 * math.exp(-((v.co.x - .05) ** 2 + (v.co.y + .035) ** 2) / .0004)
+    kit.wrap(top, lambda p, _c: (.25 + p.x / .092 * .242, .25 + p.y / .092 * .242))
+    base = kit.lathe("Base", [(.080, .003), (0, .003)], paint, 48)
+    kit.wrap(base, lambda p, _c: (.75 + p.x, .25 + p.y))
+    parts = [kit.paint(o, .12, 24, lambda _p, _n: 1.0) for o in (side, skirt, top, base)]
     kit.joined("ChocolateTin", parts)
+    kit.shade_corners(.03, .5)
     kit.save(os.path.join(OUT, "chocolate_tin.glb"))
 
 
 def milk():
+    """Milk in thick old glass, with a cloth tied over it."""
     kit.clear()
-    glass = kit.coat("Bottle", kit.hexed("aebfc0"), .08)
-    white = kit.coat("Milk", kit.hexed("efe6d3"), .35)
-    foil = kit.coat("Cloth", kit.hexed("b8a27d"), .95)
-    parts = [kit.paint(kit.lathe("Milk", [(0, .004), (.036, .004), (.0405, .012), (.0405, .135), (.036, .155), (0, .157)], white, 32), .04, 20),
-            kit.paint(kit.lathe("Neck", [(.036, .156), (.027, .185), (.019, .205), (.018, .235), (.021, .24), (.021, .25), (0, .25)], glass, 32), .06, 20),
-            kit.paint(kit.lathe("Cap", [(0, .262), (.02, .261), (.025, .252), (.028, .232), (.026, .229)], foil, 32, .2), .15, 40)]
+    white, cap = pictured("Milk", "mug", .4), pictured("Cap", "linen", .95)
+    jug = kit.lathe("Milk", [(0, .004), (.034, .003), (.0395, .009), (.0412, .03), (.0408, .08), (.0412, .132), (.038, .152), (.031, .172),
+            (.0235, .190), (.0195, .206), (.0185, .222), (.0195, .236)], white, 32, .03, 2)
+    # The plain glaze between the brown and the fishes, for its strokes.
+    kit.wrap(jug, lambda p, c: (kit.around(p, c), .70 + .17 * p.z / .236))
+    lid = kit.lathe("Cap", [(0, .263), (.012, .2635), (.021, .261), (.0255, .253), (.0245, .240), (.0225, .234), (.0275, .222), (.031, .212), (.0285, .2125),
+            (.0215, .231)], cap, 36, .1, 4)
+    for v in lid.data.vertices:
+        if v.co.z < .229:
+            k = 1 + .10 * math.sin(math.atan2(v.co.y, v.co.x) * 9)
+            v.co.x *= k
+            v.co.y *= k
+    kit.wrap(lid, lambda p, _c: (.5 + p.x * 8, .5 + p.y * 8 + p.z * 5))
+    loop = kit.sweep("Tie", [(.0238 * math.cos(a * math.tau / 20), .0238 * math.sin(a * math.tau / 20), .2335 + .0004 * a) for a in range(29)], .0019, cap, 7)
+    kit.wrap(loop, lambda p, _c: (p.x * 9, p.y * 9))
+    pale, glass = Vector((1.0, 1.0, 1.0)), Vector((.62, .78, .82))
+    parts = [kit.paint(jug, .06, 20, lambda p, _n: tuple(pale if p.z < .158 else glass)), kit.paint(lid, .15, 40),
+            kit.paint(loop, .1, 40, lambda _p, _n: .45)]
     kit.joined("MilkBottle", parts)
+    kit.shade_corners(.02, .5)
     kit.save(os.path.join(OUT, "milk_bottle.glb"))
 
 
 def mug():
-    """A thick potter's mug, thrown a little off true. Its coat is the glaze."""
+    """A thick potter's mug, thrown a little off true, with fishes dashed round it.
+    scripts/night/night_props.gd glazes it."""
     kit.clear()
-    glaze = kit.coat("Glaze", (.8, .8, .8), .3)
-    bare = kit.coat("Clay", kit.hexed("9c7558"), .9)
-    body = kit.lathe("Body", [(0, .012), (.037, .012), (.0405, .03), (.042, .06), (.0425, .092), (.0445, .0965), (.047, .0975),
-            (.049, .095), (.0488, .088), (.0475, .06), (.0468, .03), (.044, .012), (.040, .008)], glaze, 40, .02, 1)
-    kit.paint(body, .1, 24, lambda p, _n: .92 + .12 * math.sin(p.z * 420) * (p.z > .02) - .25 * (p.z > .092))
-    foot = kit.paint(kit.lathe("Foot", [(.040, .008), (.038, .001), (.030, 0), (0, .002)], bare, 40), .1, 30)
-    ear = kit.curve([(.045, 0, .080), (.066, 0, .086), (.083, 0, .072), (.085, 0, .050), (.072, 0, .030), (.045, 0, .024)], 6)
-    ear = kit.paint(kit.sweep("Ear", ear, .0068, glaze, 12, 1.55), .1, 24)
-    kit.joined("Mug", [body, foot, ear])
+    glaze = pictured("MugGlaze", "mug", .5)
+    outer = kit.lathe("Body", [(.030, .0005), (.038, .001), (.0402, .008), (.0445, .012), (.0466, .03), (.0478, .045), (.0474, .06), (.0486, .08), (.0488, .088),
+            (.049, .095), (.047, .0975)], glaze, 48, .03, 1)
+    kit.wrap(outer, lambda p, c: (kit.around(p, c), .02 + .97 * p.z / .0975))
+    inner = kit.lathe("Inside", [(.047, .0975), (.0445, .0965), (.0425, .092), (.042, .06), (.0405, .03), (.037, .014), (.02, .012), (0, .012)], glaze, 48, .02, 1)
+    kit.wrap(inner, lambda p, c: (kit.around(p, c), .985 - .30 * (.0975 - p.z) / .0855))
+    base = kit.lathe("Foot", [(0, .003), (.027, .003), (.030, .0005)], glaze, 48)
+    kit.wrap(base, lambda p, _c: (.5 + p.x, .07 + p.y))
+    ear = kit.curve([(.045, 0, .080), (.066, 0, .087), (.083, 0, .073), (.085, 0, .050), (.072, 0, .030), (.045, 0, .023)], 6)
+    ear = kit.sweep("Ear", ear, [.0078, .0074, .007, .0068, .0067, .0067] + [.0066] * 19 + [.0068, .007, .0072, .0075, .008, .0085][:6], glaze, 12, 1.55, .06)
+    kit.wrap(ear, lambda p, _c: (.1 + p.x * 3 + p.y * 2, .72 + (p.z - .02) * 1.9))
+    parts = [kit.paint(o, .1, 24, lambda _p, _n: 1.0) for o in (outer, inner, base, ear)]
+    kit.joined("Mug", parts)
+    kit.shade_corners(.05, .6)
     kit.save(os.path.join(OUT, "mug.glb"))
+
+
+def salt():
+    """Nell's salt pot, by whoever made the mugs. It lives on the kitchen table."""
+    kit.clear()
+    glaze = pictured("SaltGlaze", "mug", .55)
+    body = kit.lathe("Pot", [(0, .002), (.044, .002), (.049, .0), (.054, .008), (.066, .030), (.0705, .052), (.069, .074), (.061, .092), (.055, .099), (.057, .104),
+            (.052, .106)], glaze, 48, .03, 6)
+    kit.wrap(body, lambda p, c: (kit.around(p, c), .02 + .97 * p.z / .106))
+    lid = kit.lathe("Lid", [(.050, .101), (.060, .104), (.0615, .108), (.056, .115), (.038, .124), (.018, .129), (.0085, .131), (.0075, .136), (.012, .142),
+            (.0135, .148), (.0095, .154), (0, .1555)], glaze, 40, .03, 8)
+    # Clay showing at the lid's edge, glaze over the rest.
+    kit.wrap(lid, lambda p, c: (kit.around(p, c), min(.985, max(.70, .985 - (p.z - .106) * 11))))
+    kit.joined("SaltPot", [kit.paint(o, .1, 24, lambda _p, _n: 1.0) for o in (body, lid)])
+    kit.shade_corners(.04, .6)
+    kit.save(os.path.join(OUT, "salt_pot.glb"))
 
 
 room()
 tin()
 milk()
 mug()
+salt()

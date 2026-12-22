@@ -66,6 +66,7 @@ def sword():
     parts.append(kit.paint(kit.sweep("Quillon", quill, [.006] * 6 + [.0066] * 4 + [.0085] * 3,
             brass, 10), .15, 40))
     kit.joined("Sword", parts)
+    kit.shade_corners(.03, .7)
     kit.save(os.path.join(OUT, "sword.glb"))
 
 
@@ -113,6 +114,7 @@ def torch():
         parts.append(kit.paint(kit.sweep("Rib", rib, [.0046] * 20 + [.004, .0036, .003, .0026, .002, .0015],
                 iron, 8), .3, 40))
     kit.joined("Torch", parts)
+    kit.shade_corners(.04, .7)
     kit.save(os.path.join(OUT, "torch.glb"))
 
 

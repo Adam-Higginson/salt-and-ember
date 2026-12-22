@@ -38,9 +38,20 @@ hand, not bought, at Adam's word.
 from the cellar. One slow pour with no score. The thing is drawn to warmth. Vale comes late, and
 the torch only holds it back. What you see from the window can be explained away.
 
+**Changed after Adam watched the first cut:** the Returners' ships, the ones from the summit's
+spyglass, lie offshore with their bow lanterns lit and send up red flares, instead of lamps
+running along the quay. The same ships are behind the dead beacon outside, until the fog takes
+them. The cellar is a real place under the house, down real stairs. You take the milk and the
+chocolate off the shelves, cook them in the pot on the hob and pour with the washing-up game's
+liquid. Its shadow crosses the window, the wind blows the door open, and the thing that walks
+to the table in jerks is the Hollow from the later fights, not a new creature. You can't lean
+out to look: not seeing is worse. Vale is the original model with modelled fingers, a real sword
+and a real torch. All cutscene lines are on the banner.
+
 **Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Out.
 Now."; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
-of running on the jetty. The cellar, the thing in the kitchen and the sounds are placeholders.
+of running on the jetty; "It's only the wind" and "You shut it. I watched you." The sounds are
+placeholders.
 
 ### 21 December 2026 — Scene 1, shot 4 (village life) — push in on the hoop children
 

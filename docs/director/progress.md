@@ -72,6 +72,7 @@ wordless.
 
 Newest first. One line each.
 
+- **22 December 2026** — Scene 8: second pass on Adam's 24 notes (see decisions). Next: Adam plays it.
 - **22 December 2026** — Scene 8: the night in Nell's house, from Nell waking you to Vale's torch,
   built as a rough first cut against the approved storyboard (#834). Next: Adam plays it.
 - **21 December 2026** — Scene 10: the shrine built against the storyboard. Adam likes the

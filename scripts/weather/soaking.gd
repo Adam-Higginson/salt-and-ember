@@ -54,7 +54,7 @@ var _under_roof: bool = false
 var _by_fire: bool = false
 var _shown: float = -1.0
 # Each mesh's own gloss (the [code]surface[/code] uniform's x), kept as it was.
-var _gloss: Dictionary[GeometryInstance3D, float] = {}
+var _gloss: Dictionary[int, float] = {}
 var _hair: Array[HairSprings] = []
 
 
@@ -125,9 +125,12 @@ func _show() -> void:
 	_shown = wet
 	if _gloss.is_empty():
 		_find_parts()
-	for mesh: GeometryInstance3D in _gloss:
-		if is_instance_valid(mesh):
-			mesh.set_instance_shader_parameter(&"surface", Vector2(_gloss[mesh], wet))
+	# By id: a mesh taken off them since would otherwise end the walk there and
+	# leave the rest of them dry.
+	for id: int in _gloss:
+		var mesh: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
+		if mesh != null:
+			mesh.set_instance_shader_parameter(&"surface", Vector2(_gloss[id], wet))
 	for hair: HairSprings in _hair:
 		if is_instance_valid(hair):
 			hair.soaked = soaked
@@ -141,6 +144,6 @@ func _find_parts() -> void:
 		var was: Variant = mesh.get_instance_shader_parameter(&"surface")
 		if was is Vector2:
 			var surface: Vector2 = was
-			_gloss[mesh] = surface.x
+			_gloss[mesh.get_instance_id()] = surface.x
 	for found: Node in body.find_children("*", "HairSprings", true, false):
 		_hair.append(found as HairSprings)

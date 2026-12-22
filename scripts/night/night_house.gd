@@ -564,7 +564,8 @@ func _lay_mugs() -> void:
 
 func _pour(i: int, amount: float) -> void:
 	Props.fill(_mugs[i], amount)
-	if amount >= 1.0 and _steam[i] == null:
+	# As soon as you could stop: whatever comes in later reads every mug's steam.
+	if amount >= Kitchen.ENOUGH and _steam[i] == null:
 		_steam[i] = Props.steam_over(_mugs[i])
 
 

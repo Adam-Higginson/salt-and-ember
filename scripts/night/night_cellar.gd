@@ -2,14 +2,29 @@ extends Node3D
 ## The cellar under Nell's kitchen (#834): somewhere to go down to for the
 ## chocolate and the milk, with the kitchen floor for a ceiling. The way down is
 ## scripts/night/cellar_stairs.gd, through the cupboard doors. The room itself is
-## modelled by tools/props/cellar.py; this gives it its solid parts, its feet and
-## its light.
+## modelled by tools/props/cellar.py and furnished with painted things we already
+## have; this gives it its solid parts, its feet and its light.
 
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 const ROOM: PackedScene = preload("res://assets/placeholder/night/cellar.glb")
 const TIN_MODEL: PackedScene = preload("res://assets/placeholder/night/chocolate_tin.glb")
 const MILK_MODEL: PackedScene = preload("res://assets/placeholder/night/milk_bottle.glb")
+const BARREL: PackedScene = preload("res://scenes/prototype/props/barrel.tscn")
+const CRATE: PackedScene = preload("res://scenes/prototype/props/crate.tscn")
+const GARLIC: PackedScene = preload("res://scenes/prototype/dressing/garlic_braid.tscn")
+const HERBS: PackedScene = preload("res://scenes/prototype/dressing/hanging_herbs.tscn")
+const LEEKS: PackedScene = preload("res://scenes/prototype/dressing/nells_carrots_leeks.tscn")
+const LOGS: PackedScene = preload("res://scenes/prototype/dressing/log_basket.tscn")
+const BOOKCASE: String = "res://assets/third_party/meshy/bookshelf_empty/model/model.glb"
+const CROCKS: String = "res://assets/third_party/meshy/crock_shelf/model/model.glb"
+const COIL: String = "res://assets/third_party/meshy/rope_coil/model/model.glb"
+## The bookcases that make the pantry. tools/props/cellar.py stands the jars on
+## their boards, so it has these numbers too.
+const CASES: Array[float] = [-0.93, 0.2, 1.33]
+const CASE_SIZE: Vector3 = Vector3(1.12, 2.05, 0.46)
+## Down here for longer than the ones on deck, and damper.
+const AGED: Color = Color(0.66, 0.68, 0.74)
 const FLOOR_LIGHT: Shader = preload("res://shaders/floor_light.gdshader")
 const STEP: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
 const HEAVY: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
@@ -26,7 +41,7 @@ const HALF_WIDTH: float = 2.4
 const DEPTH: float = 7.2
 const HEAD_ROOM: float = 2.35
 const MILK: Vector3 = Vector3(-1.8, 0.69, -2.75)
-const TIN: Vector3 = Vector3(0.35, 0.965, -6.72)
+const TIN: Vector3 = Vector3(0.3, 1.184, -6.75)
 ## Where the two upstairs are, along the gaps in the boards. The third comes in
 ## from the side the front door is on.
 const CLEM_AT: float = 1.35
@@ -59,26 +74,23 @@ func _init() -> void:
 	tin = PaintedProp.make(TIN_MODEL)
 	add_child(tin)
 	tin.position = TIN
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "Body"
-	body.add_to_group(&"walkable")
-	add_child(body)
+	_furnish()
 	var middle: float = -DEPTH * 0.5
-	_solid(body, Vector3(0, -0.1, middle + 0.8), Vector3(5.2, 0.2, DEPTH + 1.8))
+	_solid(Vector3(0, -0.1, middle + 0.8), Vector3(5.2, 0.2, DEPTH + 1.8))
 	for side: float in [-1.0, 1.0]:
-		_solid(body, Vector3(side * (HALF_WIDTH + 0.12), 1.17, middle), Vector3(0.3, 2.34, DEPTH))
-	_solid(body, Vector3(0, 1.17, -DEPTH), Vector3(5.2, 2.34, 0.3))
-	_solid(body, Vector3(0, HEAD_ROOM + 0.06, middle), Vector3(5.2, 0.1, DEPTH))
+		_solid(Vector3(side * (HALF_WIDTH + 0.12), 1.17, middle), Vector3(0.3, 2.34, DEPTH))
+	_solid(Vector3(0, 1.17, -DEPTH), Vector3(5.2, 2.34, 0.3))
+	_solid(Vector3(0, HEAD_ROOM + 0.06, middle), Vector3(5.2, 0.1, DEPTH))
 	# The wall the stairs come through, either side of the doorway and over it.
-	_solid(body, Vector3((DOORWAY.x - 2.6) * 0.5, 1.17, 0.15), Vector3(DOORWAY.x + 2.6, 2.34, 0.3))
-	_solid(body, Vector3((DOORWAY.y + 2.6) * 0.5, 1.17, 0.15), Vector3(2.6 - DOORWAY.y, 2.34, 0.3))
-	_solid(body, Vector3((DOORWAY.x + DOORWAY.y) * 0.5, 2.17, 0.15), Vector3(1.0, 0.34, 0.3))
+	_solid(Vector3((DOORWAY.x - 2.6) * 0.5, 1.17, 0.15), Vector3(DOORWAY.x + 2.6, 2.34, 0.3))
+	_solid(Vector3((DOORWAY.y + 2.6) * 0.5, 1.17, 0.15), Vector3(2.6 - DOORWAY.y, 2.34, 0.3))
+	_solid(Vector3((DOORWAY.x + DOORWAY.y) * 0.5, 2.17, 0.15), Vector3(1.0, 0.34, 0.3))
 	# What stands along the walls, in as few boxes as will keep you out of it.
-	_solid(body, Vector3(-2.0, 0.45, -2.9), Vector3(0.95, 0.9, 1.4))
-	_solid(body, Vector3(0.2, 1.0, -6.82), Vector3(3.8, 2.0, 0.6))
-	_solid(body, Vector3(-2.0, 0.6, -5.0), Vector3(1.0, 1.2, 2.0))
-	_solid(body, Vector3(2.0, 0.6, -5.0), Vector3(0.9, 1.2, 1.5))
-	_solid(body, Vector3(1.95, 0.6, -1.5), Vector3(1.0, 1.2, 2.4))
+	_solid(Vector3(-2.0, 0.45, -2.9), Vector3(0.95, 0.9, 1.4))
+	_solid(Vector3(0.2, 1.0, -6.82), Vector3(3.8, 2.0, 0.6))
+	_solid(Vector3(-2.0, 0.6, -5.0), Vector3(1.0, 1.2, 2.0))
+	_solid(Vector3(2.0, 0.6, -5.0), Vector3(0.9, 1.2, 1.5))
+	_solid(Vector3(1.95, 0.6, -1.5), Vector3(1.0, 1.2, 2.4))
 	for z: float in [-5.75, -6.2]:
 		_gaps.append(_gap(z))
 		_shine_through(z)
@@ -102,6 +114,50 @@ func _init() -> void:
 	mote.material = NightStage.paint(Color("cbb48c"), 0.5)
 	_dust.mesh = mote
 	add_child(_dust)
+
+
+func _furnish() -> void:
+	for x: float in CASES:
+		_model(BOOKCASE, Vector3(x, 0.0, -6.78), CASE_SIZE, 0.0)
+	_model(CROCKS, Vector3(-2.18, 1.12, -2.9), Vector3(1.0, 0.65, 0.34), PI * 0.5)
+	_model(COIL, Vector3(-1.5, 0.0, -3.75), Vector3(0.5, 0.13, 0.5), 0.4)
+	_model(COIL, Vector3(-1.95, 0.47, -1.98), Vector3(0.38, 0.1, 0.38), 2.0)
+	_put(BARREL, Vector3(-2.0, 0.0, -4.35), 0.9, 1.0)
+	_put(BARREL, Vector3(-2.06, 0.0, -5.05), 0.78, 2.4)
+	_put(BARREL, Vector3(1.98, 0.0, -4.6), 0.92, 3.1)
+	_put(BARREL, Vector3(2.04, 0.0, -5.3), 0.82, 4.4)
+	_put(BARREL, Vector3(1.98, 0.0, -2.25), 0.88, 5.2)
+	_put(CRATE, Vector3(1.98, 0.0, -1.15), 0.84, 0.12)
+	_put(CRATE, Vector3(2.0, 0.51, -1.13), 0.62, -0.2)
+	_put(CRATE, Vector3(-1.95, 0.0, -1.98), 0.76, 0.1)
+	_put(CRATE, Vector3(-1.5, 0.0, -5.5), 0.62, 0.55)
+	_put(LEEKS, Vector3(1.98, 0.89, -1.13), 0.85, 1.3)
+	_put(LOGS, Vector3(-1.98, 0.0, -0.75), 1.0, 0.7)
+	_put(GARLIC, Vector3(-2.16, 1.35, -1.85), 1.15, 0.6)
+	_put(GARLIC, Vector3(-2.18, 1.42, -1.66), 0.95, 2.2)
+	_put(HERBS, Vector3(-2.12, 1.4, -1.2), 1.0, PI * 0.5)
+	_put(HERBS, Vector3(-2.12, 1.42, -4.6), 1.05, PI * 0.5)
+
+
+func _put(scene: PackedScene, at: Vector3, size: float, turn: float) -> void:
+	var thing: Node3D = scene.instantiate() as Node3D
+	thing.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at)
+	if scene == BARREL or scene == CRATE:
+		for model: Node in thing.find_children("*", "ThirdPartyModel", true, false):
+			(model as ThirdPartyModel).tint = AGED
+	add_child(thing)
+
+
+# One of our painted models, stretched to [param size].
+func _model(path: String, at: Vector3, size: Vector3, turn: float) -> void:
+	var thing: ThirdPartyModel = ThirdPartyModel.new()
+	thing.path = path
+	thing.fit_size = size
+	thing.stretch = true
+	thing.tint = AGED
+	thing.position = at
+	thing.rotation.y = turn
+	add_child(thing)
 
 
 ## Puts it under [param house]. The lamps are put right when the night is over.
@@ -143,7 +199,12 @@ func _process(delta: float) -> void:
 	_stirred = move_toward(_stirred, 0.0, delta * 0.012)
 
 
-func _solid(body: StaticBody3D, at: Vector3, size: Vector3) -> void:
+# Each its own body: a camera whose arm starts inside one of a body's shapes
+# passes through all the others.
+func _solid(at: Vector3, size: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.add_to_group(&"walkable")
+	add_child(body)
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var solid: BoxShape3D = BoxShape3D.new()
 	solid.size = size
