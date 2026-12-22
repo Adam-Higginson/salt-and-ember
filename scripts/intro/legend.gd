@@ -31,7 +31,7 @@ const TURN_SECONDS: Array[float] = [0.0, 2.8, 1.8, 1.6, 1.7]
 ## The light each picture opens from (x and y, as shown), and how wide it
 ## already is.
 const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0, 0.0),
-		Vector3(516.0, 290.0, 268.0), Vector3(714.0, 88.0, 0.0)]
+		Vector3(514.0, 289.0, 277.0), Vector3(714.0, 70.0, 0.0)]
 
 ## Seconds into the legend. The clip moves this.
 @export_range(0.0, 60.0, 0.01) var time: float = 0.0:
@@ -184,7 +184,8 @@ func _pose_chained(s: float, t: float) -> void:
 	(page.get_node(^"Wake") as Node2D).modulate.a = 1.0 - 0.75 * smoothstep(0.55, 1.0, away)
 	_paint(page, ^"BankBehind", &"at", Vector2(1090.0 - 120.0 * away, -75.0))
 	_paint(page, ^"BankBefore", &"at", Vector2(1370.0 - 560.0 * away, -70.0))
-	_look(page, UNEDGED + 0.05 * smoothstep(0.0, 9.0, t), Vector2(980.0, 430.0))
+	# Closing in on a spot this low keeps the water still under the words.
+	_look(page, 1.015 + 0.05 * smoothstep(0.0, 9.0, t), Vector2(980.0, 800.0))
 
 
 # Three ships go off into the fog, furthest first, and last of all we go in to
