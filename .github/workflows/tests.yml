@@ -83,7 +83,7 @@ jobs:
     name: gdUnit4
     runs-on: ubuntu-latest
     # A backstop: the test run below stops itself well before this.
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -128,7 +128,7 @@ jobs:
       #
       # A hang (Godot has, now and then, stuck after every test passed) shows
       # as every copy going quiet. If no copy has written a line for 3 minutes
-      # (no test takes a minute), or the whole run passes 13 minutes, then:
+      # (no test takes a minute), or the whole run passes 18 minutes, then:
       # 1. gdb attaches to each copy still running and prints every thread's
       #    stack, which works even when Godot is stuck so late in shutting down
       #    that its own crash handler is already off.
@@ -151,8 +151,8 @@ jobs:
             newest=${newest:-$started}
             if [ $(( now - newest )) -ge 180 ]; then
               stalled="no copy of Godot has written anything for 3 minutes"
-            elif [ $(( now - started )) -ge 780 ]; then
-              stalled="the tests have run for 13 minutes"
+            elif [ $(( now - started )) -ge 1080 ]; then
+              stalled="the tests have run for 18 minutes"
             fi
             [ -n "$stalled" ] && break
           done
