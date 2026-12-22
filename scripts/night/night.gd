@@ -102,6 +102,10 @@ func _ready() -> void:
 		_cover = _black_out()
 
 
+func _exit_tree() -> void:
+	Checkpoint.stop_trying()
+
+
 func _place(at: Vector3, facing: Vector3) -> void:
 	_player.global_position = at + Vector3.UP * 0.12
 	_player.reset_motion()
@@ -174,8 +178,7 @@ func _put_to_bed() -> void:
 	(_world.get_node(^"EveningLight") as EveningLight).show_lamplit_quay()
 	house.visible = true
 	cottage.first_beat = Checkpoint.house_beat()
-	Checkpoint.trying = &""
-	Checkpoint.path = Checkpoint.TRIED
+	Checkpoint.keep_a_copy()
 	_place(house.to_global(Vector3(-1.56, 3.7, 0.5)), Vector3.FORWARD)
 	_bed.go_to_sleep(_player)
 

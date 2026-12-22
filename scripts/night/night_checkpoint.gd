@@ -19,6 +19,23 @@ static var continuing: bool = false
 ## A beat of the night in Nell's house to start on, set by the moment picker (F3).
 ## Empty for none. One use: it's cleared as the night opens.
 static var trying: StringName = &""
+# The player's own path, while a tried night borrows it. Empty when none does.
+static var _own: String = ""
+
+
+## Keeps the night on in a copy, until [method stop_trying].
+static func keep_a_copy() -> void:
+	trying = &""
+	if _own.is_empty():
+		_own = path
+		path = TRIED
+
+
+## Back to the player's own night, before anything asks whether there is one.
+static func stop_trying() -> void:
+	if not _own.is_empty():
+		path = _own
+		_own = ""
 
 
 static func requested() -> bool:
