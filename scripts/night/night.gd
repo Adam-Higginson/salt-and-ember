@@ -135,6 +135,9 @@ func _uncover() -> void:
 func _jump() -> void:
 	_uncover()
 	Checkpoint.continuing = false
+	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
+		_put_to_bed()
+		return
 	if not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
 		return
@@ -163,6 +166,16 @@ func _jump() -> void:
 	_spirit.snap_to_player()
 	companion.appear(-_player.camera_rig.global_basis.z)
 	_remind = 0
+
+
+# Straight to the night in the house, for trying it.
+func _put_to_bed() -> void:
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	(_world.get_node(^"EveningLight") as EveningLight).show_lamplit_quay()
+	house.visible = true
+	cottage.first_beat = Checkpoint.house_beat()
+	_place(house.to_global(Vector3(-1.56, 3.7, 0.5)), Vector3.FORWARD)
+	_bed.go_to_sleep(_player)
 
 
 func _dark() -> void:

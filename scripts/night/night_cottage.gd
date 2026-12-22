@@ -102,11 +102,6 @@ func _kitchen_song() -> void:
 		_walk.conversation.begin(&"night_story", _player, null, &"old_stone")
 
 
-## Both positions are in cottage space. The landing is directly over the kitchen.
-static func ready_for_warning(player: Vector3, twin: Vector3) -> bool:
-	return player.y < 0.06 and twin.y < 0.06
-
-
 func begin() -> void:
 	_supper.set_process(false)
 	_cook.watch = null

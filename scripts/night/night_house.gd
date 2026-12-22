@@ -74,7 +74,7 @@ func play(from: StringName = &"window") -> void:
 	_clem_walk.personal_space = 0.0
 	_clem_walk.follow_ground = false
 	var first: int = maxi(0, BEATS.find(from))
-	_set_out(first)
+	await _set_out(first)
 	for beat: StringName in BEATS.slice(first):
 		match beat:
 			&"window": await _window()
@@ -107,7 +107,12 @@ func _set_out(first: int) -> void:
 			_pour(i, 1.0)
 		_put_down_candle(CANDLE_ON_TABLE)
 		await _sit_down()
-	stage.let_go(Vector3(0.4, 0, -1))
+		stage.shot(Vector3(0.58, 1.13, 1.12), Vector3(0.48, 1.0, -1.0), 46.0)
+	else:
+		stage.let_go(Vector3(0.4, 0, -1))
+	if first > BEATS.find(&"dark"):
+		_put_out_the_lights(0.1)
+		_cold_light()
 
 
 #region The window
@@ -440,7 +445,10 @@ func _process(_delta: float) -> void:
 				* sin(Time.get_ticks_msec() * 0.0041)
 	if is_instance_valid(_torch):
 		var model: CharacterModel = _vale.get_node(^"Model/Character") as CharacterModel
-		_torch.global_position = _palm(model, true, Vector3(-0.35, 1.3, -0.3))
+		# Vale's hands are one piece, and the bone sits at the wrist: on into the fist.
+		var fist: Vector3 = _palm(model, true, Vector3(-0.35, 1.3, -0.3))
+		var shoulder: Vector3 = _vale.global_position + Vector3.UP * 1.42
+		_torch.global_position = fist + shoulder.direction_to(fist) * 0.12
 		_sword.global_position = _palm(model, false, Vector3(0.35, 0.85, -0.2))
 		var fire: OmniLight3D = _torch.get_node(^"Fire") as OmniLight3D
 		var beat: float = sin(Time.get_ticks_msec() * 0.017) * sin(Time.get_ticks_msec() * 0.0073)
@@ -678,18 +686,7 @@ func _drink() -> void:
 func _lights_out() -> void:
 	stage.mood(_otis, &"worried", 0.9)
 	stage.mood(stage.clem, &"worried", 0.9)
-	stage.darken(DARK, 5.0)
-	stage.dim_the_air(0.045, 5.0)
-	_snuff_the_house()
-	var lit: Array[Light3D] = []
-	for node: Node in stage.house.get_children():
-		var light: Light3D = node as Light3D
-		if light != null and light.visible and light.light_energy > 0.0:
-			lit.append(light)
-	lit.sort_custom(func(a: Light3D, b: Light3D) -> bool: return a.position.z < b.position.z)
-	for i: int in lit.size():
-		var out: Tween = create_tween()
-		out.tween_property(lit[i], "light_energy", 0.0, 0.35).set_delay(4.6 * i / lit.size())
+	_put_out_the_lights(5.0)
 	stage.sound(GUST, -7.0, 0.7)
 	await stage.wait(5.4)
 	_cold_light()
@@ -702,14 +699,35 @@ func _lights_out() -> void:
 	await stage.say(&"under_the_table")
 
 
+func _put_out_the_lights(seconds: float) -> void:
+	stage.darken(DARK, seconds)
+	stage.dim_the_air(0.045, seconds)
+	_snuff_the_house(seconds * 0.92)
+	var lit: Array[Light3D] = []
+	for node: Node in stage.house.find_children("*", "Light3D", true, false):
+		var light: Light3D = node as Light3D
+		# Lanterns look after their own; the one on the table is yours.
+		if light.get_parent() != _candle and not light.get_parent() is Lantern \
+				and light.is_visible_in_tree() and light.light_energy > 0.0:
+			lit.append(light)
+	lit.sort_custom(func(a: Light3D, b: Light3D) -> bool:
+		return stage.house.to_local(a.global_position).z < stage.house.to_local(b.global_position).z)
+	for i: int in lit.size():
+		var out: Tween = create_tween()
+		out.tween_property(lit[i], "light_energy", 0.0, 0.35).set_delay(
+				seconds * 0.92 * i / lit.size())
+
+
 # Every lantern and candle that stands in the room, not only the painted light.
-func _snuff_the_house() -> void:
+func _snuff_the_house(seconds: float) -> void:
 	var lamps: Array[Node] = stage.house.find_children("*", "Lantern", true, false)
 	for i: int in lamps.size():
-		get_tree().create_timer(4.6 * i / lamps.size(), false).timeout.connect(
+		get_tree().create_timer(seconds * i / lamps.size(), false).timeout.connect(
 				(lamps[i] as Lantern).set_lit.bind(false))
-	for part: Node in stage.house.find_children("*Lit*", "MeshInstance3D", true, false):
-		(part as Node3D).hide()
+	for called: String in ["*Lit*", "*Flame*"]:
+		for part: Node in stage.house.find_children(called, "MeshInstance3D", true, false):
+			if not _candle.is_ancestor_of(part):
+				(part as Node3D).hide()
 
 
 # Just enough blue to read a shape against: the window and the open door.

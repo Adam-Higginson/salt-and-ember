@@ -16,7 +16,21 @@ static var continuing: bool = false
 
 
 static func requested() -> bool:
-	return "--light-goes-out" in OS.get_cmdline_user_args() or resume_requested()
+	return "--light-goes-out" in OS.get_cmdline_user_args() or house_beat() != &"" \
+			or resume_requested()
+
+
+## For trying the night in Nell's house: "-- --whatever-you-hear" starts asleep in
+## bed, and a beat after it ("-- --whatever-you-hear cellar") starts there. Empty
+## when the house wasn't asked for.
+static func house_beat() -> StringName:
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	var at: int = asked.find("--whatever-you-hear")
+	if at < 0:
+		return &""
+	if at + 1 < asked.size() and not asked[at + 1].begins_with("--"):
+		return StringName(asked[at + 1])
+	return &"window"
 
 
 static func resume_requested() -> bool:
