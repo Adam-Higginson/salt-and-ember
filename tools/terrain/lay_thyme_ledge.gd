@@ -30,6 +30,9 @@ const TREAD: float = 0.75
 ## don't stand between you and the camera on the way down.
 const LOW: float = 2.2
 const SHOULDER: float = 1.0
+## Where a little of the thyme has crept up over the brow, and cleared the grass.
+const STRAYS: Vector2 = Vector2(28.6, 102.0)
+const STRAYS_REACH: Vector2 = Vector2(1.15, 0.75)
 
 
 func _initialize() -> void:
@@ -50,6 +53,7 @@ func _lay() -> void:
 		laid = lerpf(laid, tread.y, 1.0 - smoothstep(TREAD, TREAD + SHOULDER, tread.x))
 		var bare: float = ((at - SHELF) / (REACH + Vector2(0.55, 0.35))).length()
 		bare = minf(bare, ((at - THYME) / THYME_REACH).length())
+		bare = minf(bare, ((at - STRAYS) / STRAYS_REACH).length())
 		if bare < 1.0 + 0.12 * sin(at.x * 5.0 + at.y * 3.0):
 			# Trodden bare, or the grass would stand over the stone and the thyme.
 			IslandCurve.paint(ground.data, at.x, at.y, EARTH)

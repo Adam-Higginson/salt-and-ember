@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Its child [code]Reach[/code] (an [Interactable3D]) is where you stand.
 
-## Emitted when you've asked and the bees have set off.
+## Emitted when you've asked and the bees set off.
 signal answered
 
 const GROUP: StringName = &"beehives"
@@ -22,6 +22,8 @@ var asked: StringName = &""
 
 ## The line this hive's bees fly, set by whoever owns it.
 var bees: BeeLine = null
+
+var _is_answering: bool = false
 
 @onready var _reach: Interactable3D = $Reach
 
@@ -42,15 +44,37 @@ func can_ask() -> bool:
 	return Game.dialogue.is_set(&"home_bees_told") and bees != null and bees.visible
 
 
-## Asks (or looks), for [param player]. The bees set off as the words close.
+## Asks (or looks), for [param player]. The bees set off as the camera turns to
+## watch them, and you're left looking the way they went.
 func ask(player: Player3D) -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null or talk.is_active():
 		return
 	var asking: bool = can_ask()
-	if not talk.play(WORDS, player, asked if asking else looked) or not asking:
+	if asking:
+		talk.cue.connect(_on_cue)
+	var began: bool = talk.play(WORDS, player, asked if asking else looked)
+	if began and asking:
+		await talk.ended
+	if talk.cue.is_connected(_on_cue):
+		talk.cue.disconnect(_on_cue)
+	if not began or not asking or not is_instance_valid(bees):
 		return
-	await talk.ended
-	if is_instance_valid(bees):
-		bees.send_off()
-		answered.emit()
+	if not _is_answering:
+		_answer()
+	_is_answering = false
+	if is_instance_valid(player):
+		var way: Vector3 = bees.flowers() - player.global_position
+		player.face_towards(bees.flowers())
+		player.camera_rig.look_along(way)
+
+
+func _on_cue(cue: StringName, _args: PackedStringArray) -> void:
+	if cue == ShotCues.CUE and is_instance_valid(bees) and not _is_answering:
+		_answer()
+
+
+func _answer() -> void:
+	_is_answering = true
+	bees.send_off()
+	answered.emit()

@@ -70,6 +70,13 @@ func _introduce() -> void:
 		for line: BeeLine in lines:
 			if hive != null and line.hive == hive.hive:
 				hive.bees = line
+				hive.answered.connect(_on_answered.bind(line))
+
+
+# One string of bees to follow at a time: the hive you asked last.
+func _on_answered(theirs: BeeLine) -> void:
+	for line: BeeLine in lines:
+		line.bustle = 1.0 if line == theirs else 0.0
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:

@@ -139,13 +139,15 @@ narrator: The green hive. The paint has worn off one corner, where somebody used
 ~ bees_yellow
 set home_hives_asked
 narrator: You ask the yellow hive where Gran picked her thyme.
+@shot bees_to_the_heather
 narrator: Nobody answers. A few of them hurry off along the path you came by.
 -> END
 
 ~ bees_green
 set home_hives_asked
 narrator: You ask the green hive where Gran picked her thyme.
-narrator: Nobody answers. A few of them hurry off over the wall, towards the sea.
+@shot bees_over_the_brow
+narrator: Nobody answers. A few of them hurry off across the grass, and drop out of sight over the edge.
 -> END
 
 ~ bee_heather

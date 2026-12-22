@@ -126,6 +126,37 @@ focus_height = 1.0
 [node name="Shape" type="CollisionShape3D" parent="Heather/Reach"]
 shape = SubResource("Near")
 
+[node name="BeesOverTheBrow" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Where you look from when the green hive answers: along the bees, to where they drop out of sight."
+transform = Transform3D(-0.54962, 0.37697, -0.74553, 0.00000, 0.89240, 0.45124, 0.83542, 0.24801, -0.49048, 19.4, 31.2, 96.6)
+fov = 48.0
+
+[node name="BeesToTheHeather" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "The same, for the yellow hive: along its bees to the heather by the path."
+transform = Transform3D(0.54283, 0.31839, -0.77716, 0.00000, 0.92536, 0.37910, 0.83984, -0.20579, 0.50231, 19.2, 31.4, 99.6)
+fov = 48.0
+
+[node name="Strays" type="Node3D" parent="."]
+editor_description = "Thyme that has crept up over the brow at the head of the way down: the first sign of the patch, from above."
+
+[node name="Mat1" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(0.645, 0, 0.273, 0, 0.7, 0, -0.273, 0, 0.645, 28.2, 27, 101.85)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat1"]
+script = ExtResource("lay")
+
+[node name="Mat2" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(-0.404, 0, 0.691, 0, 0.8, 0, -0.691, 0, -0.404, 29.05, 27, 102.1)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat2"]
+script = ExtResource("lay")
+
+[node name="Mat3" parent="Strays" instance=ExtResource("mat")]
+transform = Transform3D(0.272, 0, 0.699, 0, 0.75, 0, -0.699, 0, 0.272, 28.6, 27, 102.6)
+
+[node name="GroundSnap" type="Node" parent="Strays/Mat3"]
+script = ExtResource("lay")
+
 [node name="Patch" type="Node3D" parent="."]
 editor_description = "Gran's patch, on the ledge over the brow, a few steps east of the way down to the back landing."
 

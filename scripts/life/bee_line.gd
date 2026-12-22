@@ -14,8 +14,11 @@ const SHADER: Shader = preload("res://shaders/bee.gdshader")
 ## Further than this from the camera nobody could see them, so they rest.
 const REACH: float = 90.0
 ## The bees a [method send_off] lets go, and how far apart they leave, in metres.
-const SENT: int = 9
+const SENT: int = 14
 const SENT_GAP: float = 0.42
+## How much of the traffic there is on a quiet evening, and how fast it changes.
+const QUIET: float = 0.2
+const STIR: float = 0.4
 ## How far ahead to look for which way a bee is going, in seconds.
 const STEP: float = 0.05
 
@@ -47,6 +50,11 @@ const STEP: float = 0.05
 		seed_value = value
 		_build()
 
+## How much of [member flying] is out, from 0 to 1. A hive that's been asked
+## sends them all, so there's one clear string to follow.
+var bustle: float = QUIET
+
+var _busy: float = QUIET
 var _swarm: MultiMeshInstance3D = null
 var _time: float = 0.0
 ## Where each flying bee started along the line (0 to 1), her side of it and
@@ -66,6 +74,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _swarm == null or not is_visible_in_tree():
 		return
+	_busy = move_toward(_busy, bustle, STIR * delta)
 	if _sent_for >= 0.0:
 		_sent_for += delta
 		if _sent_for * speed * 1.25 > length() + SENT * SENT_GAP:
@@ -128,6 +137,11 @@ func _on_line(along: float, side: Vector2, beat: float, time: float) -> Vector3:
 	return at + (across * sway.x + Vector3.UP * sway.y) * loose
 
 
+# How many are flying: all of them in the editor, where you're drawing the line.
+func _out_now() -> float:
+	return float(flying) * (1.0 if Engine.is_editor_hint() else _busy)
+
+
 func _wander(beat: float, time: float) -> Vector3:
 	var drift: Vector3 = Vector3(sin(time * 0.62 + beat * 5.0) + 0.35 * sin(time * 2.1 + beat),
 			0.8 * absf(sin(time * 0.9 + beat * 3.0)),
@@ -186,6 +200,7 @@ func _place() -> void:
 		# Small at the door and at the flowers, where she turns round.
 		var along: float = fposmod(_starts[i] + _time * speed / length(), 1.0) * length()
 		var shown: float = smoothstep(0.0, 0.35, along) * smoothstep(0.0, 0.35, length() - along)
+		shown *= clampf(_out_now() - float(i), 0.0, 1.0)
 		_draw_bee(i, at, way, shown, _beats[i], not is_outward(i))
 	for i: int in foraging:
 		var beat: float = _beats[flying + i]
@@ -202,7 +217,7 @@ func _place() -> void:
 		var at: Vector3 = _on_line(gone / length(), side, beat, _time)
 		var next: Vector3 = _on_line(minf((gone + 0.15) / length(), 1.0), side, beat, _time + STEP)
 		_draw_bee(index, at, (next - at).normalized() * speed * STEP,
-				1.25 * smoothstep(0.0, 0.3, gone), beat, false)
+				1.4 * smoothstep(0.0, 0.3, gone), beat, false)
 
 
 func _draw_bee(index: int, at: Vector3, way: Vector3, shown: float, beat: float,
