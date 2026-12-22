@@ -10,6 +10,7 @@ extends Node3D
 ## [method open_book] opens it in the [BookView]: a page for each dish the
 ## galley knows, and how to make it.
 
+const RecipeNotes = preload("res://scripts/reading/recipe_notes.gd")
 ## The cutscene picking it up plays.
 const CUTSCENE: StringName = &"recipe_book"
 ## The flag that says it's yours (see [member HandTool.owned_flag]).
@@ -66,30 +67,53 @@ static func make_journal() -> Book:
 	if state.is_set(&"ship_warmed_lantern"):
 		entries.append("I was looking at the captain when the light came back. "
 				+ "I saw it on his face first.")
-	var heading: String = "Voyage · A Little Warmth"
+	var heading: String = "A Little Warmth"
 	if first_watch and state.is_set(&"ship_deck_talk"):
-		heading = "Voyage · The First Cove"
+		heading = "The First Cove"
 		entries.append("Gran's crooked B, right there on the chart.")
 	var book: Book = Book.new()
 	book.title = "Journal"
-	book.pages.append(BookPage.make(heading, PackedStringArray([
-		"Next · " + _next_step(state), entries[0]
-	])))
-	var recent: PackedStringArray = entries.slice(1)
-	book.pages.append(BookPage.make("Voyage", recent))
-	book.pages.append(BookPage.make("Recipes", PackedStringArray([
+	_write(book, heading, PackedStringArray(["Next · " + _next_step(state), entries[0]]))
+	_write(book, "", entries.slice(1))
+	if book.pages.size() % 2 != 0:
+		_write(book, "", PackedStringArray())
+	# The spreads drawn at home come first, on facing leaves.
+	book.recipes_at = book.pages.size()
+	for recipe: Recipe in RecipeNotes.learned(state):
+		book.pages.append_array(BookPage.spread(recipe.spread, recipe.title, recipe.steps,
+				recipe.note.split("\n", false)))
+	_write(book, "Recipes", PackedStringArray([
 		"Some of these are mine. Some I've picked up since I came aboard."
-	])))
+	]))
 	var recipes: Array[Recipe] = Catalog.load_default().recipes
 	for recipe: Recipe in recipes:
+		if recipe.spread != null and state.is_set(recipe.page_flag):
+			continue
 		if recipe.id == &"spicy_tomato_soup" and not state.is_set(&"ship_read_fire_spirits"):
 			continue
 		var steps: PackedStringArray = recipe.steps.duplicate()
 		if recipe.id == &"tomato_soup":
 			steps.insert(0, "If I'm in a hurry, everything can go in cold. I always think I'll "
 					+ "get away with it. I can always taste it.")
-		book.pages.append(BookPage.make(recipe.title, steps))
+		_write(book, recipe.title, steps)
 	return book
+
+
+# Writes [param words] under [param heading], running on to another leaf when one
+# is full.
+static func _write(book: Book, heading: String, words: PackedStringArray) -> void:
+	var leaf: BookPage = BookPage.make(heading, PackedStringArray())
+	leaf.handwritten = true
+	book.pages.append(leaf)
+	for line: String in words:
+		var longer: BookPage = BookPage.make(leaf.heading, leaf.lines + PackedStringArray([line]))
+		longer.handwritten = true
+		if leaf.lines.is_empty() or BookView.fits(longer):
+			leaf.lines.append(line)
+			continue
+		leaf = BookPage.make("", PackedStringArray([line]))
+		leaf.handwritten = true
+		book.pages.append(leaf)
 
 
 ## Whether you've picked it up: it's yours, and no longer on the table.
