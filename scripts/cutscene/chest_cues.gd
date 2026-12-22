@@ -88,6 +88,7 @@ var _looking: bool = false
 func _ready() -> void:
 	super._ready()
 	creak = FoleyPreview.recording("chest", creak)
+	fanfare = FoleyPreview.recording("treasure", fanfare)
 	_sound = AudioStreamPlayer.new()
 	_sound.name = "ChestSound"
 	add_child(_sound)
