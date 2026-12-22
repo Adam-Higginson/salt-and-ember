@@ -44,6 +44,11 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	assert_bool(_walk.is_talking()).is_true()
 	assert_bool(_walk.player.controls_enabled).is_false()
 	var tower: BellTower = _world.get_node(^"Finds/BellTower") as BellTower
+	# The first skip is only of the legend (#851): the film is still to come.
+	_walk.conversation.skip()
+	await physics_ticks(_runner, 2)
+	assert_str(String(_walk.conversation.section())).is_equal("island_wide")
+	assert_bool(_walk.conversation.is_skipping()).is_false()
 	_walk.conversation.skip()
 	await physics_ticks(_runner, 2)
 	assert_bool(tower.is_ringing()).is_false()

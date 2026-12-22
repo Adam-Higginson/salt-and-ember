@@ -1,0 +1,639 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscene/stage.gd" id="stage"]
+[ext_resource type="Script" path="res://scripts/intro/legend.gd" id="legend"]
+[ext_resource type="FontVariation" path="res://assets/fonts/book_font.tres" id="font"]
+[ext_resource type="Shader" path="res://shaders/legend_plate.gdshader" id="sh_plate"]
+[ext_resource type="Shader" path="res://shaders/legend_bank.gdshader" id="sh_bank"]
+[ext_resource type="Shader" path="res://shaders/legend_cutout.gdshader" id="sh_cutout"]
+[ext_resource type="Shader" path="res://shaders/legend_island.gdshader" id="sh_island"]
+[ext_resource type="Shader" path="res://shaders/legend_glow.gdshader" id="sh_glow"]
+[ext_resource type="Shader" path="res://shaders/legend_turn.gdshader" id="sh_turn"]
+[ext_resource type="Texture2D" path="res://assets/legend/mainland.png" id="t_mainland"]
+[ext_resource type="Texture2D" path="res://assets/legend/mainland_boat_a.png" id="t_mainland_boat_a"]
+[ext_resource type="Texture2D" path="res://assets/legend/mainland_boat_b.png" id="t_mainland_boat_b"]
+[ext_resource type="Texture2D" path="res://assets/legend/fog_comes.png" id="t_fog_comes"]
+[ext_resource type="Texture2D" path="res://assets/legend/fog_comes_boat.png" id="t_fog_comes_boat"]
+[ext_resource type="Texture2D" path="res://assets/legend/fog_bank.png" id="t_fog_bank"]
+[ext_resource type="Texture2D" path="res://assets/legend/lantern.png" id="t_lantern"]
+[ext_resource type="Texture2D" path="res://assets/legend/lantern_traveller.png" id="t_lantern_traveller"]
+[ext_resource type="Texture2D" path="res://assets/legend/chained.png" id="t_chained"]
+[ext_resource type="Texture2D" path="res://assets/legend/chained_island.png" id="t_chained_island"]
+[ext_resource type="Texture2D" path="res://assets/legend/chained_wake.png" id="t_chained_wake"]
+[ext_resource type="Texture2D" path="res://assets/legend/spring.png" id="t_spring"]
+[ext_resource type="Texture2D" path="res://assets/legend/spring_ship_0.png" id="t_spring_ship_0"]
+[ext_resource type="Texture2D" path="res://assets/legend/spring_ship_1.png" id="t_spring_ship_1"]
+[ext_resource type="Texture2D" path="res://assets/legend/spring_ship_2.png" id="t_spring_ship_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/legend/mainland.ogg" id="a_mainland"]
+[ext_resource type="AudioStream" path="res://assets/audio/legend/fog_comes.ogg" id="a_fog_comes"]
+[ext_resource type="AudioStream" path="res://assets/audio/legend/lantern.ogg" id="a_lantern"]
+[ext_resource type="AudioStream" path="res://assets/audio/legend/chained.ogg" id="a_chained"]
+[ext_resource type="AudioStream" path="res://assets/audio/legend/spring.ogg" id="a_spring"]
+
+[sub_resource type="PlaceholderTexture2D" id="blank"]
+size = Vector2(256, 256)
+
+[sub_resource type="ShaderMaterial" id="m_turn"]
+shader = ExtResource("sh_turn")
+
+
+[sub_resource type="ShaderMaterial" id="m1"]
+shader = ExtResource("sh_plate")
+shader_parameter/sea = 765.0
+
+[sub_resource type="ShaderMaterial" id="m1a"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m1b"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m2"]
+shader = ExtResource("sh_plate")
+shader_parameter/fog_a = Vector4(850, -90, 1770, 420)
+shader_parameter/fog_b = Vector4(-90, -90, 285, 420)
+shader_parameter/dark = 3.6
+
+[sub_resource type="ShaderMaterial" id="m2b"]
+shader = ExtResource("sh_bank")
+shader_parameter/rest = 585.0
+
+[sub_resource type="ShaderMaterial" id="m2g"]
+shader = ExtResource("sh_glow")
+shader_parameter/power = 0.8
+
+[sub_resource type="ShaderMaterial" id="m2s"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m3"]
+shader = ExtResource("sh_plate")
+shader_parameter/sea = 805.0
+shader_parameter/lost = PackedVector4Array(1300, 60, 1440, 215, 1060, 180, 1265, 470, 20, 230, 250, 590, 1290, 285, 1530, 735)
+
+[sub_resource type="ShaderMaterial" id="m3t"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m4"]
+shader = ExtResource("sh_plate")
+shader_parameter/flame = Vector4(855, 66, 1012, 200)
+shader_parameter/glint_a = Vector4(790, 486, 1075, 672)
+shader_parameter/glint_b = Vector4(545, 185, 815, 425)
+shader_parameter/fog_a = Vector4(-60, -60, 790, 165)
+shader_parameter/fog_b = Vector4(1200, -60, 1760, 600)
+
+[sub_resource type="ShaderMaterial" id="m4b"]
+shader = ExtResource("sh_bank")
+shader_parameter/shade = 0.93
+shader_parameter/light = true
+
+[sub_resource type="ShaderMaterial" id="m4i"]
+shader = ExtResource("sh_island")
+
+
+[sub_resource type="ShaderMaterial" id="m4f"]
+shader = ExtResource("sh_bank")
+shader_parameter/light = true
+
+[sub_resource type="ShaderMaterial" id="m5"]
+shader = ExtResource("sh_plate")
+shader_parameter/flame = Vector4(400, 84, 590, 235)
+shader_parameter/glint_a = Vector4(400, 612, 580, 712)
+shader_parameter/fog_a = Vector4(1120, -90, 1770, 640)
+shader_parameter/sea = 780.0
+shader_parameter/quiet = Vector4(205, 800, 1640, 990)
+
+[sub_resource type="ShaderMaterial" id="m5l2"]
+shader = ExtResource("sh_glow")
+
+
+[sub_resource type="ShaderMaterial" id="m5s2"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m5l1"]
+shader = ExtResource("sh_glow")
+
+
+[sub_resource type="ShaderMaterial" id="m5s1"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="ShaderMaterial" id="m5b"]
+shader = ExtResource("sh_bank")
+shader_parameter/rest = 672.0
+
+[sub_resource type="ShaderMaterial" id="m5l0"]
+shader = ExtResource("sh_glow")
+
+
+[sub_resource type="ShaderMaterial" id="m5s0"]
+shader = ExtResource("sh_cutout")
+
+
+[sub_resource type="Animation" id="clip"]
+resource_name = "legend"
+length = 47.8
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("View:time")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 47.8),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 47.8]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("View/Frame/Picture/Words1:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1, 1.8, 6.6, 7.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("View/Frame/Picture/Words2:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = false
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 9.36, 10.16, 15.8, 16.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("View/Frame/Picture/Words3:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = false
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 17.96, 18.76, 26.8, 27.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("View/Frame/Picture/Words4:modulate")
+tracks/4/interp = 1
+tracks/4/loop_wrap = false
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 28.84, 29.64, 37.6, 38.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("View/Frame/Picture/Words5:modulate")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 39.7, 40.5, 44.6, 45.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("View/Frame/Picture/Curtain:modulate")
+tracks/6/interp = 1
+tracks/6/loop_wrap = false
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 1.2, 46.8, 47.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
+}
+tracks/7/type = "audio"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("View/Sounds/Mainland")
+tracks/7/interp = 1
+tracks/7/loop_wrap = false
+tracks/7/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("a_mainland")
+}],
+"times": PackedFloat32Array(0)
+}
+tracks/7/use_blend = false
+tracks/8/type = "audio"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("View/Sounds/FogComes")
+tracks/8/interp = 1
+tracks/8/loop_wrap = false
+tracks/8/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("a_fog_comes")
+}],
+"times": PackedFloat32Array(7.2)
+}
+tracks/8/use_blend = false
+tracks/9/type = "audio"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("View/Sounds/Lantern")
+tracks/9/interp = 1
+tracks/9/loop_wrap = false
+tracks/9/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("a_lantern")
+}],
+"times": PackedFloat32Array(16.4)
+}
+tracks/9/use_blend = false
+tracks/10/type = "audio"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("View/Sounds/Chained")
+tracks/10/interp = 1
+tracks/10/loop_wrap = false
+tracks/10/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("a_chained")
+}],
+"times": PackedFloat32Array(27.4)
+}
+tracks/10/use_blend = false
+tracks/11/type = "audio"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("View/Sounds/Spring")
+tracks/11/interp = 1
+tracks/11/loop_wrap = false
+tracks/11/keys = {
+"clips": [{
+"end_offset": 0.0,
+"start_offset": 0.0,
+"stream": ExtResource("a_spring")
+}],
+"times": PackedFloat32Array(38.2)
+}
+tracks/11/use_blend = false
+
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {
+&"legend": SubResource("clip")
+}
+
+[node name="Legend" type="CanvasLayer"]
+editor_description = "The legend the game opens with (#851). Select Clips and open legend at the bottom of the editor to scrub it: the words fade, the sounds and the pictures' clock are its tracks. Change a caption in its Label (Frame/Picture/Words1 to Words5). See Legend (scripts/intro/legend.gd)."
+layer = 101
+script = ExtResource("stage")
+covers_world = true
+
+[node name="View" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("legend")
+
+[node name="Dark" type="ColorRect" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Frame" type="AspectRatioContainer" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+ratio = 1.7778
+
+[node name="Picture" type="Control" parent="View/Frame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Screen" type="TextureRect" parent="View/Frame/Picture"]
+material = SubResource("m_turn")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Words1" type="Label" parent="View/Frame/Picture"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.864
+anchor_right = 1.0
+anchor_bottom = 0.981
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 10
+text = "We all lived on the mainland once."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Words2" type="Label" parent="View/Frame/Picture"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.864
+anchor_right = 1.0
+anchor_bottom = 0.981
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 10
+text = "Then the fog came in. It was very quiet."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Words3" type="Label" parent="View/Frame/Picture"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.864
+anchor_right = 1.0
+anchor_bottom = 0.981
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 10
+text = "If you had a light, you could find your way.
+If you didn't, it kept you."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Words4" type="Label" parent="View/Frame/Picture"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.864
+anchor_right = 1.0
+anchor_bottom = 0.981
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 10
+text = "Those who got away fled to the islands.
+But islands drift, so each was chained to a light of its own."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Words5" type="Label" parent="View/Frame/Picture"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.864
+anchor_right = 1.0
+anchor_bottom = 0.981
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 10
+text = "And every spring, somebody sails back towards the mainland,
+to ask if anyone's still there."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Curtain" type="ColorRect" parent="View/Frame/Picture"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Pages" type="Node" parent="View"]
+
+
+[node name="Mainland" type="SubViewport" parent="View/Pages"]
+disable_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="Page" type="Node2D" parent="View/Pages/Mainland"]
+
+
+[node name="FogComes" type="SubViewport" parent="View/Pages"]
+disable_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="Page" type="Node2D" parent="View/Pages/FogComes"]
+
+
+[node name="Lantern" type="SubViewport" parent="View/Pages"]
+disable_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="Page" type="Node2D" parent="View/Pages/Lantern"]
+
+
+[node name="Chained" type="SubViewport" parent="View/Pages"]
+disable_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="Page" type="Node2D" parent="View/Pages/Chained"]
+
+
+[node name="Spring" type="SubViewport" parent="View/Pages"]
+disable_3d = true
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="Page" type="Node2D" parent="View/Pages/Spring"]
+
+
+[node name="Plate" type="Sprite2D" parent="View/Pages/Mainland/Page"]
+material = SubResource("m1")
+texture = ExtResource("t_mainland")
+centered = false
+
+[node name="BoatA" type="Sprite2D" parent="View/Pages/Mainland/Page"]
+material = SubResource("m1a")
+texture = ExtResource("t_mainland_boat_a")
+centered = false
+offset = Vector2(-83, -206)
+
+[node name="BoatB" type="Sprite2D" parent="View/Pages/Mainland/Page"]
+material = SubResource("m1b")
+texture = ExtResource("t_mainland_boat_b")
+centered = false
+offset = Vector2(-108, -286)
+
+[node name="Plate" type="Sprite2D" parent="View/Pages/FogComes/Page"]
+material = SubResource("m2")
+texture = ExtResource("t_fog_comes")
+centered = false
+
+[node name="Bank" type="Sprite2D" parent="View/Pages/FogComes/Page"]
+material = SubResource("m2b")
+texture = ExtResource("t_fog_bank")
+centered = false
+
+[node name="Glow" type="Sprite2D" parent="View/Pages/FogComes/Page"]
+material = SubResource("m2g")
+texture = SubResource("blank")
+centered = false
+offset = Vector2(-128, -128)
+
+[node name="Gold" type="Node2D" parent="View/Pages/FogComes/Page"]
+
+
+[node name="Stroke0" type="Polygon2D" parent="View/Pages/FogComes/Page/Gold"]
+position = Vector2(0, 10)
+color = Color(0.85, 0.58, 0.16, 1)
+polygon = PackedVector2Array(-18.6, 0, -3.72, -3, 18.6, 0, 3.72, 3)
+
+[node name="Stroke1" type="Polygon2D" parent="View/Pages/FogComes/Page/Gold"]
+position = Vector2(0, 22)
+color = Color(0.85, 0.58, 0.16, 1)
+polygon = PackedVector2Array(-30, 0, -6, -3, 30, 0, 6, 3)
+
+[node name="Stroke2" type="Polygon2D" parent="View/Pages/FogComes/Page/Gold"]
+position = Vector2(0, 34)
+color = Color(0.85, 0.58, 0.16, 1)
+polygon = PackedVector2Array(-22.5, 0, -4.5, -3, 22.5, 0, 4.5, 3)
+
+[node name="Stroke3" type="Polygon2D" parent="View/Pages/FogComes/Page/Gold"]
+position = Vector2(0, 46)
+color = Color(0.85, 0.58, 0.16, 1)
+polygon = PackedVector2Array(-15, 0, -3, -3, 15, 0, 3, 3)
+
+[node name="Stroke4" type="Polygon2D" parent="View/Pages/FogComes/Page/Gold"]
+position = Vector2(0, 58)
+color = Color(0.85, 0.58, 0.16, 1)
+polygon = PackedVector2Array(-9, 0, -1.8, -3, 9, 0, 1.8, 3)
+
+[node name="Boat" type="Sprite2D" parent="View/Pages/FogComes/Page"]
+material = SubResource("m2s")
+texture = ExtResource("t_fog_comes_boat")
+centered = false
+offset = Vector2(-75, -121)
+
+[node name="Plate" type="Sprite2D" parent="View/Pages/Lantern/Page"]
+material = SubResource("m3")
+texture = ExtResource("t_lantern")
+centered = false
+
+[node name="Traveller" type="Sprite2D" parent="View/Pages/Lantern/Page"]
+material = SubResource("m3t")
+texture = ExtResource("t_lantern_traveller")
+centered = false
+offset = Vector2(-357, -356)
+
+[node name="Plate" type="Sprite2D" parent="View/Pages/Chained/Page"]
+material = SubResource("m4")
+texture = ExtResource("t_chained")
+centered = false
+
+[node name="BankBehind" type="Sprite2D" parent="View/Pages/Chained/Page"]
+material = SubResource("m4b")
+texture = ExtResource("t_fog_bank")
+centered = false
+
+[node name="Wake" type="Sprite2D" parent="View/Pages/Chained/Page"]
+texture = ExtResource("t_chained_wake")
+centered = false
+
+[node name="Island" type="Sprite2D" parent="View/Pages/Chained/Page"]
+material = SubResource("m4i")
+texture = ExtResource("t_chained_island")
+centered = false
+offset = Vector2(-1370, -680)
+
+[node name="BankBefore" type="Sprite2D" parent="View/Pages/Chained/Page"]
+material = SubResource("m4f")
+texture = ExtResource("t_fog_bank")
+centered = false
+
+[node name="Plate" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5")
+texture = ExtResource("t_spring")
+centered = false
+
+[node name="Lamp2" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5l2")
+texture = SubResource("blank")
+centered = false
+offset = Vector2(-128, -128)
+
+[node name="Ship2" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5s2")
+texture = ExtResource("t_spring_ship_2")
+centered = false
+offset = Vector2(-86, -134)
+
+[node name="Lamp1" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5l1")
+texture = SubResource("blank")
+centered = false
+offset = Vector2(-128, -128)
+
+[node name="Ship1" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5s1")
+texture = ExtResource("t_spring_ship_1")
+centered = false
+offset = Vector2(-112, -170)
+
+[node name="Bank" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5b")
+texture = ExtResource("t_fog_bank")
+centered = false
+
+[node name="Lamp0" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5l0")
+texture = SubResource("blank")
+centered = false
+offset = Vector2(-128, -128)
+
+[node name="Ship0" type="Sprite2D" parent="View/Pages/Spring/Page"]
+material = SubResource("m5s0")
+texture = ExtResource("t_spring_ship_0")
+centered = false
+offset = Vector2(-137, -210)
+
+[node name="Sounds" type="Node" parent="View"]
+
+
+[node name="Mainland" type="AudioStreamPlayer" parent="View/Sounds"]
+
+
+[node name="FogComes" type="AudioStreamPlayer" parent="View/Sounds"]
+
+
+[node name="Lantern" type="AudioStreamPlayer" parent="View/Sounds"]
+
+
+[node name="Chained" type="AudioStreamPlayer" parent="View/Sounds"]
+
+
+[node name="Spring" type="AudioStreamPlayer" parent="View/Sounds"]
+
+
+[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
+libraries/ = SubResource("clips")

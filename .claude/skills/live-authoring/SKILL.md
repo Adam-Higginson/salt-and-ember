@@ -101,8 +101,8 @@ after a jump. Judge framing and composition from one; judge a performance
 only from a played-through run.
 
 **Reaching "N seconds into a shot" is arithmetic you do yourself.** Section
-time is music time plus the shot's offset — shot 1 has 7.5 s before the piano
-starts — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
+time is music time plus the shot's offset — shot 1 has 1 s before the piano
+starts, and the legend before it is a section of its own — and `transport {"step": n}` steps at 60 a second. `cut.py`'s AVI is
 30 fps, so a cut 4.0 s in is frame 120.
 
 ## The loop

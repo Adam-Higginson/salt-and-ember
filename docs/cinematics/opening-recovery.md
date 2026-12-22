@@ -303,6 +303,12 @@ reported four existing unused flags, zero errors. Beyond-the-Fog.html is a
 12 fps mono review copy resampled to the recorded score at the cuts, not
 a frame-time benchmark. Bench performances remain provisional.
 
+**Superseded by #851 (22 December 2026):** the two cards and `opening_words` are gone. Five
+moving woodcut pictures, the legend, play in their place, with a sound for each. They are the
+`legend` section of `opening_cinematic.dlg` and `scenes/prototype/intro/legend_stage.tscn`. The
+score starts a second after it ends, and every score-relative cut is unchanged. Holding skip in
+the legend goes to the first shot; holding it again skips the film.
+
 ## Pass 13 — Home Waters, 13 December 2026 (#436)
 
 Adam approved a visual pass with the piano and cut held. The girl wears sea

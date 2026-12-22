@@ -61,7 +61,11 @@ const PREVIEW_CUES: Array[StringName] = [&"shot", &"look", &"place", &"face", &"
 		&"show", &"home", &"go", &"walk", &"send", &"lead", &"anim", &"mood", &"gaze", &"blink",
 		&"watch", &"play", &"start", &"queue", &"say", &"say_in", &"sound", &"muffle",
 		&"hush", &"lightning", &"rain", &"fade", &"title", &"evening", &"stage", &"wait",
-		&"sync", &"grave", &"leaping_fish", &"night", &"fog", &"beacon"]
+		&"sync", &"grave", &"leaping_fish", &"night", &"fog", &"beacon", &"skip_to"]
+## The cue that says how far a player's skip goes from here
+## ([code]@skip_to island_wide[/code]): to that section and no further, once.
+## The opening's legend has it, so skipping that leaves the film to be watched.
+const SKIP_TO_CUE: StringName = &"skip_to"
 
 ## Where the words are shown. Set by the HUD; without one the conversation
 ## still runs (tests do this).
@@ -96,6 +100,11 @@ var _skipping: bool = false
 # The section a fast-forward stops at (see rewind_to), or nothing: a player's
 # skip runs to the end.
 var _stop_skip_at: StringName = &""
+# How far a player's skip goes from here (see SKIP_TO_CUE), or nothing: to the end.
+var _skip_reaches: StringName = &""
+# Whether the button that has just skipped is still down: it has to be let go
+# before it can skip anything more.
+var _skip_spent: bool = false
 ## Which reply a rewind gives at each real question on its way, in order, and
 ## how many it has given. Empty for a skip the player started.
 var _skip_answers: PackedInt32Array = PackedInt32Array()
@@ -167,10 +176,12 @@ func _process(delta: float) -> void:
 			holder = instance_from_id(_holds[id]) as Node
 		if holder == null or not holder.is_inside_tree():
 			release(id)
-	if _cutscene and _skippable and not _skipping and InputMap.has_action(SKIP_ACTION) \
-			and Input.is_action_pressed(SKIP_ACTION):
+	var pressed: bool = InputMap.has_action(SKIP_ACTION) and Input.is_action_pressed(SKIP_ACTION)
+	_skip_spent = _skip_spent and pressed
+	if _cutscene and _skippable and not _skipping and pressed and not _skip_spent:
 		_skip_held += delta
 		if _skip_held >= SKIP_HOLD_SECONDS:
+			_skip_spent = true
 			skip()
 	else:
 		_skip_held = 0.0
@@ -516,6 +527,7 @@ func skip() -> void:
 	if _stop_skip_at == &"":
 		_skip_answers = PackedInt32Array()
 		_skip_answered = 0
+		_stop_skip_at = _skip_reaches
 	_skipping = true
 	_skip_held = 0.0
 	_aside = false
@@ -652,6 +664,7 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	if not cutscene:
 		_talk_flags = reads.to_dict()
 	_stop_skip_at = &""
+	_skip_reaches = &""
 	_rewound = _rewinding
 	# A replay or a rewind starts a film already under way: how it found the
 	# story and the drifting scenery stands.
@@ -756,6 +769,9 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 
 func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	_end_skip_on_arrival()
+	if cue_name == SKIP_TO_CUE:
+		_skip_reaches = StringName(args[0])
+		return
 	if _preview != null and not PREVIEW_CUES.has(cue_name):
 		skipped_cues.append(("%s %s" % [cue_name, " ".join(args)]).strip_edges())
 		return
@@ -765,6 +781,8 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 # A fast-forward to a section (see rewind_to) ends as the script gets there,
 # before anything is done or said.
 func _end_skip_on_arrival() -> void:
+	if _runner.section() == _skip_reaches:
+		_skip_reaches = &""
 	if _skipping and _stop_skip_at != &"" and _runner.section() == _stop_skip_at:
 		_stop_skip_at = &""
 		# The replies were for the way here. Any the rewind did not need are
