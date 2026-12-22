@@ -132,6 +132,11 @@ static func steam_over(of: Node3D) -> CPUParticles3D:
 	steam.scale_amount_max = 0.46
 	steam.initial_velocity_min = 0.08
 	steam.initial_velocity_max = 0.16
+	# It throws no shadow, and thins out against whatever it drifts into.
+	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var soft: StandardMaterial3D = (steam.mesh as QuadMesh).material as StandardMaterial3D
+	soft.proximity_fade_enabled = true
+	soft.proximity_fade_distance = 0.05
 	steam.emitting = true
 	of.add_child(steam)
 	return steam

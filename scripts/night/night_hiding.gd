@@ -11,13 +11,19 @@ const NightStage = preload("res://scripts/night/night_stage.gd")
 const Clock = preload("res://scripts/night/hiding_clock.gd")
 const Props = preload("res://scripts/night/night_props.gd")
 const Lurker = preload("res://scripts/night/night_lurker.gd")
+const BrokenWalk = preload("res://scripts/night/broken_walk.gd")
 const FROST: Shader = preload("res://shaders/floor_frost.gdshader")
 const HEAVY: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
 const TICK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
+## Something in a neck.
+const CRACK: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
 const PINCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 
 ## Under the table, looking at the front door.
-const UNDER: Array[Vector3] = [Vector3(0.5, 0.47, 0.62), Vector3(0.42, 0.3, -1.2)]
+const UNDER: Array[Vector3] = [Vector3(0.5, 0.27, 0.42), Vector3(0.56, 0.42, -1.4)]
+## Lightning behind it while it comes: each time it is nearer, and never where the
+## last step was.
+const FLASHES: Array[float] = [0.7, 3.1, 5.6]
 const DOOR: Vector3 = Vector3(0.7, 0, -3.3)
 const SEEN_FROM: float = 1.05
 ## It walks upright, like anybody. Once it wants the candle it comes down on its
@@ -31,7 +37,9 @@ var steam: Array[CPUParticles3D] = []
 var candle: Node3D
 var _shape: Lurker.Hollow
 var _frost: ShaderMaterial
-var _next_step: float = 0.0
+var _gait: BrokenWalk = BrokenWalk.new()
+var _carried: float = 0.0
+var _flashed: int = 0
 var _next_tick: float = 0.0
 var _was: Clock.Step = Clock.Step.COMING
 
@@ -40,6 +48,9 @@ func begin() -> void:
 	_shape = Lurker.make(self)
 	_shape.position = DOOR
 	_shape.rotation.y = PI
+	_gait.landed.connect(_put_foot_down)
+	_gait.cracked.connect(func() -> void:
+		stage.sound_at(CRACK, _shape.position + Vector3(0, 1.6, 0), -9.0, randf_range(1.15, 1.7)))
 	var floor_frost: MeshInstance3D = MeshInstance3D.new()
 	var sheet: PlaneMesh = PlaneMesh.new()
 	sheet.size = Vector2(2.6, 2.5)
@@ -49,13 +60,17 @@ func begin() -> void:
 	floor_frost.mesh = sheet
 	floor_frost.position = Vector3(0.45, 0.034, -1.18)
 	add_child(floor_frost)
-	stage.peer(UNDER[0], UNDER[1], 62.0, Vector2(28, 12))
+	stage.peer(UNDER[0], UNDER[1], 60.0, Vector2(28, 10))
 
 
 func _process(delta: float) -> void:
 	if stage == null or clock.step == Clock.Step.DONE:
 		return
 	clock.advance(delta)
+	if clock.step == Clock.Step.COMING and _flashed < FLASHES.size() \
+			and clock.elapsed > FLASHES[_flashed]:
+		_flashed += 1
+		stage.storm.strike(1.9, -9.0)
 	if clock.step != _was:
 		_was = clock.step
 		_changed()
@@ -127,24 +142,41 @@ func _by_mug(i: int) -> Vector3:
 func _move(delta: float) -> void:
 	var goal: Vector3 = _place_now()
 	var gap: float = _shape.position.distance_to(goal)
-	_shape.position = _shape.position.move_toward(goal, delta * 0.85)
+	var before: Vector3 = _shape.position
+	var turned: bool = clock.step == Clock.Step.TURNED
+	# Down on its hands it has other things to do than twitch.
+	_gait.advance(delta, gap > 0.12, 0.35 if turned else 1.0)
+	_shape.position = before.move_toward(goal, delta * _gait.pace)
+	_carried += before.distance_to(_shape.position)
+	_shape.thrown_head = _gait.head
+	_shape.thrown_chest = _gait.chest
+	_shape.thrown_hands = _gait.hands
+	_shape.thrown_knees = _gait.knees
+	_shape.thrown_feet = _gait.feet
 	# It looks where it is going, and then down at what is warm.
 	# From mug to mug it only sidles, so its back is never turned to you.
 	var sidling: bool = clock.step == Clock.Step.MUGS or clock.step == Clock.Step.TURNED
 	var towards: Vector3 = _shape.position + Vector3.BACK if sidling or gap < 0.12 else goal
-	Lurker.walk(_shape, to_global(towards), gap > 0.12)
-	var down: bool = clock.step == Clock.Step.TURNED
+	if _gait.pace > 0.0 or turned:
+		Lurker.walk(_shape, to_global(towards), _gait.pace > 0.0)
+	else:
+		_shape.velocity = Vector3.ZERO
+	var down: bool = turned
 	_shape.unfolding = move_toward(_shape.unfolding, _shape.REVEAL if down else 0.0,
 			delta * _shape.REVEAL / (UNFOLD_SECONDS if down else 1.6))
-	_next_step -= delta
-	if gap > 0.12 and _next_step <= 0.0:
-		_next_step = 1.15
-		stage.sound_at(HEAVY, _shape.position, -4.0, randf_range(0.52, 0.58))
 	_next_tick -= delta
 	if (clock.step == Clock.Step.MUGS or (clock.step == Clock.Step.TURNED and clock.candle_lit)) \
 			and _next_tick <= 0.0:
 		_next_tick = randf_range(0.25, 0.7)
 		stage.sound_at(TICK, Vector3(_shape.position.x, 0.8, -0.5), -17.0, randf_range(1.9, 2.8))
+
+
+# Each lurch ends in one step, and they never come when you expect them.
+func _put_foot_down() -> void:
+	if _carried < 0.05:
+		return
+	_carried = 0.0
+	stage.sound_at(HEAVY, _shape.position, -3.0, randf_range(0.46, 0.6))
 
 
 func _unhandled_input(event: InputEvent) -> void:

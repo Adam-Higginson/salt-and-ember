@@ -4,6 +4,7 @@ extends Node3D
 
 const DOOR: PackedScene = preload("res://scenes/prototype/dressing/nells_front_door.tscn")
 const Openings = preload("res://scripts/intro/cottage_openings.gd")
+const WindDoor = preload("res://scripts/night/wind_door.gd")
 const LOFT_SCALE: float = 0.85
 const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
 const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
@@ -15,6 +16,8 @@ const AJAR: float = 0.5
 var _display: Node3D
 var _outer_leaf: Node3D
 var _hinge: Tween
+## The wind has the front door, or null.
+var wind: WindDoor
 var _doors: Array[PortalWindow] = []
 var _preview_leaf: Node3D
 var _pivot: Node3D
@@ -73,7 +76,11 @@ func _ready() -> void:
 	_talk.cue.connect(_cue)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if wind != null:
+		wind.advance(delta)
+		_pivot.rotation.y = wind.angle
+		_preview_leaf.rotation.y = wind.angle
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	var near_house: bool = eye and not _room.visible and (
 			eye.global_position.distance_to(_house.global_position) < RANGE)
@@ -252,6 +259,18 @@ func outdoor_window() -> Transform3D:
 	return ($Window as Node3D).global_transform.orthonormalized()
 
 
+## Lets the wind have the door, from wherever it stands. It keeps it until the
+## door is next opened, shut or set ajar.
+func blow_open() -> WindDoor:
+	var from: float = _pivot.rotation.y
+	_swing(true)
+	_hinge.kill()
+	_pivot.rotation.y = from
+	_preview_leaf.rotation.y = from
+	wind = WindDoor.new(from)
+	return wind
+
+
 ## Leaves the door standing open by a hand's width, without anyone hearing it.
 ## [param by] radians instead, taking [param seconds], for a draught to do it.
 func leave_ajar(by: float = AJAR, seconds: float = 0.0) -> void:
@@ -278,6 +297,7 @@ func lift_latch() -> void:
 
 
 func _swing(open: bool) -> void:
+	wind = null
 	if _hinge:
 		_hinge.kill()
 	_warming = open
@@ -293,6 +313,7 @@ func _swing(open: bool) -> void:
 
 
 func _closed() -> void:
+	wind = null
 	if _hinge and _hinge.is_running():
 		_hinge.kill()
 	_warming = false

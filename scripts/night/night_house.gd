@@ -9,6 +9,7 @@ extends Node
 
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cellar = preload("res://scripts/night/night_cellar.gd")
+const CellarStairs = preload("res://scripts/night/cellar_stairs.gd")
 const Hiding = preload("res://scripts/night/night_hiding.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
@@ -68,9 +69,12 @@ var _arm: CarryArm
 var _vales_arms: Array[CarryArm] = []
 var _cupped: Array[HandHold] = []
 var _kitchen: Kitchen
+var _cellar: Cellar
+var _stairs: CellarStairs
 var _drips: Dripping
 var _torch: Node3D
 var _hidden: Array[Node3D] = []
+var _moved: Array[Callable] = []
 
 
 func setup(world: Node3D, on: NightStage) -> void:
@@ -85,6 +89,11 @@ func setup(world: Node3D, on: NightStage) -> void:
 func play(from: StringName = &"window") -> void:
 	stage.borrow(_otis)
 	stage.borrow(_vale)
+	_cellar = Cellar.new()
+	_cellar.fit(stage.house)
+	_stairs = CellarStairs.new()
+	stage.house.add_child(_stairs)
+	_stairs.fit(stage.house)
 	(stage.clem.get_node(^"Reach") as Interactable3D).enabled = false
 	_clem_walk.personal_space = 0.0
 	_clem_walk.follow_ground = false
@@ -402,86 +411,106 @@ func _process(_delta: float) -> void:
 func _down_the_cellar() -> void:
 	stage.let_go(Vector3(-0.9, 0, 1))
 	await stage.ask(CELLAR_DOOR + Vector3(0, 0.95, 0), Vector3(1.0, 1.7, 1.5),
-			"Go down to the cellar", func() -> void: stage.voice.cue(&"cellar_door", 3.0))
-	stage.player.controls_enabled = false
-	stage.player.reset_motion()
-	stage.sound(CREAK, 0.0, 0.5)
-	stage.lull(-15.0, 2.0)
-	await stage.fade.fade_out(0.7)
-	var cellar: Cellar = Cellar.new()
-	stage.house.get_parent().add_child(cellar)
-	cellar.global_transform = stage.house.global_transform.translated_local(Cellar.OFFSET)
-	var up: Vector3 = Cellar.OFFSET
-	stage.put(stage.player, up + Cellar.START, up + Vector3(0, 0, -5))
-	stage.shot(up + Vector3(0.55, 0.42, -3.1), up + Vector3(0.02, 0.98, 0.6), 60.0)
-	for i: int in 3:
-		stage.sound(CREAK, -5.0, 0.62 - 0.05 * i)
-		await stage.wait(0.6)
-	await stage.fade.fade_in(1.4)
-	await stage.wait(3.2)
-	stage.let_go(Vector3(0, 0, -1))
+			"Open the cellar", func() -> void: stage.voice.cue(&"cellar_door", 3.0))
+	# From inside, in the dark: a crack of light, and then you in it.
+	stage.put(stage.player, Vector3(-1.72, 0.03, 1.72), Vector3(-3.2, 0, 1.72))
+	stage.shot(Vector3(-3.78, 0.5, 1.32), Vector3(-2.2, 0.88, 1.8), 68.0)
+	stage.lull(-15.0, 4.0)
+	await stage.wait(1.1)
+	stage.sound_at(CREAK, Vector3(-2.4, 1.0, 1.8), 3.0, 0.42)
+	_stairs.swing(true, 3.4)
+	await stage.wait(4.6)
+	stage.let_go(Vector3(-1, -0.25, -0.35))
+	await _walk_down()
 	stage.notice.show_text("Find the milk and the chocolate", 4.0)
 	# The ordinary sound of two friends overhead, so you know what two is.
-	_potter(cellar)
-	await stage.ask(up + Cellar.MILK + Vector3(0.5, 0.2, 0), Vector3(1.3, 1.3, 1.2), "Take the milk")
+	_potter()
+	await stage.ask(_cellar.up(Cellar.MILK + Vector3(0.5, 0.2, 0)), Vector3(1.2, 1.3, 1.3),
+			"Take the milk")
 	stage.sound(CLOTH, -8.0)
-	cellar.milk.queue_free()
+	_cellar.milk.hide()
 	Kitchen.pocket(stage.player, Kitchen.MILK)
 	stage.voice.cue(&"spoons", 2.8)
 	await stage.wait(3.0)
 	stage.voice.cue(&"four", 2.4)
-	await stage.ask(up + Vector3(Cellar.TIN.x, 1.0, -6.3), Vector3(1.3, 1.4, 1.1),
+	await stage.ask(_cellar.up(Vector3(Cellar.TIN.x, 1.0, -6.3)), Vector3(1.1, 1.4, 1.3),
 			"Take the chocolate")
-	cellar.tin.queue_free()
+	_cellar.tin.hide()
 	Kitchen.pocket(stage.player, Kitchen.TIN)
-	await _three_sets_of_feet(cellar, up)
-	# Clear of the shelves, or the camera is squeezed up against your face.
-	stage.put(stage.player, up + Vector3(0, 0.02, -3.6), up + Vector3(0, 0, 1))
-	stage.let_go(Vector3(0, 0, 1))
-	await stage.ask(up + Vector3(0, 1.0, 0.75), Vector3(1.6, 2.0, 1.3), "Go back up")
-	stage.player.controls_enabled = false
-	stage.player.reset_motion()
-	await stage.fade.fade_out(0.6)
-	stage.put(stage.player, CELLAR_DOOR, RANGE)
-	cellar.queue_free()
+	await _three_sets_of_feet()
 	# The door you latched is open by a hand's width. Nothing points at it.
 	stage.facade.leave_ajar()
+	stage.put(stage.clem, Vector3(1.4, 0.03, 1.85), CELLAR_DOOR)
+	stage.put(_otis, Vector3(1.15, 0.02, 1.1), CELLAR_DOOR)
+	# Clear of the shelves, or the camera is squeezed up against your face.
+	stage.put(stage.player, _cellar.up(Vector3(-0.4, 0.02, -3.6)), _cellar.up(Vector3(-1.3, 0, 1)))
+	stage.let_go(Vector3(-1, 0, -0.2))
+	while CellarStairs.below(_here()):
+		_guide(Vector3.BACK if _here().x < -2.7 else Vector3.LEFT)
+		await get_tree().physics_frame
 	await _back_upstairs()
 
 
-func _potter(cellar: Cellar) -> void:
-	for step: Vector2 in [Vector2(0, -0.9), Vector2(1, -0.2), Vector2(0, -0.45), Vector2(1, 0.2),
-			Vector2(0, -0.9), Vector2(1, -0.2), Vector2(0, Cellar.CLEM_AT), Vector2(1, Cellar.OTIS_AT)]:
+# Every third tread has something to say about it.
+func _walk_down() -> void:
+	var last: int = 0
+	while _here().y > Cellar.PLACE.y + 0.4:
+		var tread: int = ceili(-_here().y / 0.6)
+		if tread != last and CellarStairs.below(_here()):
+			last = tread
+			stage.sound_at(CREAK, _here(), -5.0, randf_range(0.5, 0.64))
+		if CellarStairs.below(_here()):
+			_guide(Vector3.FORWARD)
+		await get_tree().physics_frame
+	for i: int in 50:
+		_guide(Vector3.RIGHT)
+		await get_tree().physics_frame
+
+
+# Swings the player's own camera round to look along the stairs. Left alone it
+# would be squashed against the wall beside them.
+func _guide(along: Vector3) -> void:
+	var rig: CameraRig = stage.player.camera_rig
+	var goal: float = CameraRig.yaw_along(stage.house.global_basis * along)
+	rig.yaw = rotate_toward(rig.yaw, goal, 2.6 * get_physics_process_delta_time())
+
+
+# Where the player is in the house.
+func _here() -> Vector3:
+	return stage.house.to_local(stage.player.global_position)
+
+
+func _potter() -> void:
+	for step: Vector2 in [Vector2(0, 0.9), Vector2(1, 0.2), Vector2(0, 0.45), Vector2(1, -0.2),
+			Vector2(0, 0.9), Vector2(1, 0.2), Vector2(0, Cellar.CLEM_AT), Vector2(1, Cellar.OTIS_AT)]:
 		await stage.wait(1.35)
-		if not is_instance_valid(cellar):
-			return
-		cellar.tread(int(step.x), step.y)
+		_cellar.tread(int(step.x), step.y)
 
 
-func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
-	stage.put(stage.player, up + Vector3(0.0, 0.02, -5.85), up + Vector3(0.3, 0, -7))
+func _three_sets_of_feet() -> void:
+	stage.put(stage.player, _cellar.up(Vector3(0.0, 0.02, -5.85)), _cellar.up(Vector3(-0.3, 0, -7)))
 	# From behind, down the length of the shelves: whatever is over there is over
 	# there with you.
-	stage.shot(up + Vector3(-0.9, 1.45, -3.9), up + Vector3(0.5, 1.45, -6.2), 58.0)
+	stage.shot(_cellar.up(Vector3(0.9, 1.45, -3.9)), _cellar.up(Vector3(-0.5, 1.45, -6.2)), 58.0)
 	var height: Marker3D = Marker3D.new()
-	cellar.add_child(height)
-	height.position = Vector3(0.95, 2.3, -5.4)
+	_cellar.add_child(height)
+	height.position = Vector3(-0.95, 2.3, -5.4)
 	await stage.wait(2.4)
 	# Both of them have stopped. Something hasn't.
 	stage.lull(-24.0, 3.0)
-	cellar.tread(2, Cellar.THIRD_FROM - 0.45, true)
+	_cellar.tread(2, Cellar.THIRD_FROM + 0.45, true)
 	await stage.wait(1.7)
 	stage.hero.watch = height
-	stage.hero.turn_head(0.9, 0.8)
+	stage.hero.turn_head(-0.9, 0.8)
 	stage.mood(stage.player, &"worried", 0.9)
-	stage.shot(up + Vector3(0, 1.05, -4.35), up + Vector3(0.75, 2.35, -6.05), 60.0)
-	cellar.tread(2, 1.72, true)
+	stage.shot(_cellar.up(Vector3(0, 1.05, -4.35)), _cellar.up(Vector3(-0.75, 2.35, -6.05)), 60.0)
+	_cellar.tread(2, -1.72, true)
 	await stage.wait(2.3)
-	cellar.tread(2, 1.36, true)
+	_cellar.tread(2, -1.36, true)
 	await stage.wait(2.9)
-	cellar.tread(2, Cellar.THIRD_AT, true)
+	_cellar.tread(2, Cellar.THIRD_AT, true)
 	await stage.wait(0.5)
-	cellar.dust(Cellar.THIRD_AT)
+	_cellar.dust(Cellar.THIRD_AT)
 	# It stands there. So do they. So do you.
 	await stage.wait(9.0)
 	await stage.say(&"found_it")
@@ -496,11 +525,11 @@ func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
 
 
 func _back_upstairs() -> void:
-	stage.put(stage.clem, Vector3(1.4, 0.03, 1.85), CELLAR_DOOR)
-	stage.put(_otis, Vector3(1.15, 0.02, 1.1), CELLAR_DOOR)
+	stage.put(stage.player, Vector3(-1.75, 0.03, 1.6), RANGE)
 	stage.shot(Vector3(-1.9, 1.35, 1.2), Vector3(1.0, 0.95, 1.3), 46.0)
-	await stage.fade.fade_in(0.7)
-	await stage.wait(0.8)
+	stage.sound_at(CREAK, Vector3(-2.4, 1.0, 1.8), -4.0, 0.55)
+	_stairs.swing(false, 1.3)
+	await stage.wait(1.4)
 	stage.lull(-5.0, 2.0)
 	await stage.say(&"walking_about")
 	stage.let_go(Vector3(1, 0, -0.5))
@@ -517,14 +546,14 @@ func _lay_mugs() -> void:
 		var mug: Node3D = Props.mug(MUG_COLOURS[i])
 		stage.house.add_child(mug)
 		# Together by the pot, to be handed round once they are full.
-		mug.position = Vector3(0.45 + (i - 1) * 0.17, TABLE_TOP, 0.1)
+		mug.position = Vector3(0.45 + (i - 1) * 0.17, TABLE_TOP, 0.2)
 		_mugs.append(mug)
 		_steam.append(null)
 
 
 func _pour(i: int, amount: float) -> void:
 	Props.fill(_mugs[i], amount)
-	if amount > 0.35 and _steam[i] == null:
+	if amount >= 1.0 and _steam[i] == null:
 		_steam[i] = Props.steam_over(_mugs[i])
 
 
@@ -636,13 +665,23 @@ func _through_the_glass(at: Vector3) -> Vector3:
 func _lights_out() -> void:
 	stage.mood(_otis, &"worried", 0.9)
 	stage.mood(stage.clem, &"worried", 0.9)
-	# The door gives a little more, and what comes in with the cold takes the lights.
-	stage.facade.leave_ajar(1.05, 2.8)
+	# The wind works at the door, and then it has it. What comes in takes the lights.
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 0.0, 0.36)
-	_put_out_the_lights(5.0)
-	stage.sound(GUST, -7.0, 0.7)
-	await stage.wait(5.4)
+	await stage.wait(1.3)
+	stage.shot(Vector3(-0.85, 1.02, -0.95), Vector3(0.82, 1.0, -4.0), 52.0)
+	stage.creep(0.16, 1.4)
+	stage.sound(GUST, -12.0, 0.6)
+	stage.blow_door_open()
+	await stage.wait(NightStage.Facade.WindDoor.BURSTS_AT)
+	stage.storm.door(true)
+	stage.storm.strike(0.25, -3.0)
+	stage.sound(GUST, -1.0, 0.85)
+	_blow_in()
+	_put_out_the_lights(2.6)
+	await stage.wait(3.4)
+	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 	_cold_light()
+	await stage.wait(1.6)
 	await stage.say(&"did_you")
 	await stage.wait(2.2)
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 2.0, 0.4)
@@ -650,6 +689,54 @@ func _lights_out() -> void:
 	await stage.say(&"i_shut_it")
 	await stage.wait(1.4)
 	await stage.say(&"under_the_table")
+
+
+# Whatever the wind had with it, along the floor and over the table.
+func _blow_in() -> void:
+	var leaves: CPUParticles3D = CPUParticles3D.new()
+	leaves.one_shot = true
+	leaves.explosiveness = 0.72
+	leaves.amount = 34
+	leaves.lifetime = 2.6
+	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	leaves.emission_box_extents = Vector3(0.45, 0.8, 0.1)
+	leaves.direction = Vector3(-0.12, 0.12, 1.0)
+	leaves.spread = 17.0
+	leaves.gravity = Vector3(0, -2.1, 0)
+	leaves.initial_velocity_min = 2.4
+	leaves.initial_velocity_max = 5.6
+	leaves.damping_min = 0.9
+	leaves.damping_max = 1.8
+	leaves.particle_flag_rotate_y = true
+	leaves.angle_max = 360.0
+	leaves.angular_velocity_min = -420.0
+	leaves.angular_velocity_max = 420.0
+	leaves.scale_amount_min = 0.6
+	leaves.scale_amount_max = 1.3
+	leaves.mesh = _leaf()
+	stage.house.add_child(leaves)
+	leaves.position = Vector3(0.7, 0.95, -3.7)
+	leaves.emitting = true
+	leaves.finished.connect(leaves.queue_free)
+
+
+# A leaf, folded a little along its middle.
+func _leaf() -> Mesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along: Array[Vector2] = [Vector2(0, -0.032), Vector2(0.011, -0.016), Vector2(0.015, 0.002),
+			Vector2(0.009, 0.02), Vector2(0, 0.034)]
+	for side: float in [-1.0, 1.0]:
+		for i: int in 4:
+			var a: Vector3 = Vector3(along[i].x * side, along[i].y, along[i].x * 0.45)
+			var b: Vector3 = Vector3(along[i + 1].x * side, along[i + 1].y, along[i + 1].x * 0.45)
+			for corner: Vector3 in [a, b, Vector3(0, b.y, 0), a, Vector3(0, b.y, 0), Vector3(0, a.y, 0)]:
+				st.set_normal(Vector3(-0.4 * side, 0, 0.9))
+				st.add_vertex(corner)
+	var skin: StandardMaterial3D = NightStage.paint(Color("3b3a22"), 0.75)
+	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(skin)
+	return st.commit()
 
 
 func _put_out_the_lights(seconds: float) -> void:
@@ -709,6 +796,7 @@ func _hide() -> void:
 			Vector3(0.75, 0.42, -0.5))
 	await stage.sit(_otis, Vector3(1.12, 0.07, -0.05), Vector3(0.0, 0, -0.35),
 			Vector3(0.35, 0.4, -0.9))
+	_kick_the_stools_away()
 	stage.hero.hide()
 	stage.lull(-28.0, 1.5)
 	var hiding: Hiding = Hiding.new()
@@ -721,6 +809,22 @@ func _hide() -> void:
 	await hiding.over
 	hiding.queue_free()
 	stage.hero.show()
+
+
+# Nobody pushed one in. One is on its side, and there is nothing now between you
+# and the door.
+func _kick_the_stools_away() -> void:
+	var gone: Array[Transform3D] = [
+		Transform3D(Basis(Vector3.UP, 0.5), Vector3(-0.78, 0.0, -0.92)),
+		Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.35, 0.17, -1.95)),
+		Transform3D(Basis(Vector3.UP, -0.7), Vector3(1.62, 0.0, -0.85))]
+	for i: int in 3:
+		var stool: Node3D = stage.house.get_node("Dressing/Supper/Stool%d" % (i + 1)) as Node3D
+		var stood: Transform3D = stool.transform
+		stool.transform = Transform3D(gone[i].basis * stood.basis, gone[i].origin)
+		_moved.append(func() -> void:
+			if is_instance_valid(stool):
+				stool.transform = stood)
 
 
 # Vale is frightened too. The torch only makes it lean back.
@@ -795,7 +899,7 @@ func finish() -> void:
 	stage.give_back()
 	_put_mugs_down()
 	Kitchen.empty_pockets(stage.player)
-	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen]:
+	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen, _cellar, _stairs]:
 		if is_instance_valid(thing):
 			thing.queue_free()
 	_vales_arms.clear()
@@ -805,6 +909,9 @@ func finish() -> void:
 	for thing: Node3D in _hidden:
 		thing.show()
 	_hidden.clear()
+	for back: Callable in _moved:
+		back.call()
+	_moved.clear()
 
 
 #endregion

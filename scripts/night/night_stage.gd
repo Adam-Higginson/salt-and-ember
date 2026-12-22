@@ -14,6 +14,9 @@ const FADE: PackedScene = preload("res://ui/screen_fade.tscn")
 const CATCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const SLAM: AudioStream = preload("res://assets/audio/combat/impactWood_light_002.ogg")
 const BOARD: AudioStream = preload("res://assets/audio/combat/impactWood_light_004.ogg")
+const BOARDS: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_000.ogg")
+## The front door's hinge, at the height you would hear it.
+const HINGE: Vector3 = Vector3(1.27, 1.0, -3.8)
 ## How fast a stick turns a view you are looking through, in radians a second.
 const STICK_TURN: float = 1.1
 const MOUSE_TURN: float = 0.0022
@@ -38,6 +41,7 @@ var fleet: Fleet = Fleet.new()
 ## What the player is being waited for to do (see [method ask]), or null.
 var asking: Interactable3D
 var _creeping: Tween
+var _jolting: Tween
 var _restore: Array[Callable] = []
 var _ambience: Ambience
 var _roof: AudioStreamPlayer
@@ -149,6 +153,34 @@ func open_door() -> void:
 	facade.swing_door(true)
 	storm.door(true)
 	sound(SLAM, -6.0, 0.63)
+
+
+## The wind takes the front door. It slams, comes back and goes on swinging.
+func blow_door_open() -> void:
+	var wind: Facade.WindDoor = facade.blow_open()
+	wind.banged.connect(func(speed: float) -> void:
+		var hard: float = clampf(speed / 9.0, 0.0, 1.0)
+		sound_at(SLAM, HINGE, lerpf(-14.0, 7.0, hard), lerpf(0.72, 0.5, hard))
+		sound_at(BOARDS, HINGE, lerpf(-16.0, 5.0, hard), lerpf(0.7, 0.42, hard))
+		jolt(0.045 * hard))
+	wind.creaked.connect(func() -> void:
+		sound_at(BOARD, HINGE, -9.0, randf_range(0.42, 0.56)))
+	for shove: Vector3 in Facade.WindDoor.SHOVES.slice(0, 2):
+		get_tree().create_timer(shove.x + 0.05, false).timeout.connect(
+				sound_at.bind(BOARDS, HINGE, -3.0, randf_range(0.55, 0.65)))
+
+
+## Shakes the shot now showing, once.
+func jolt(by: float) -> void:
+	if camera == null:
+		return
+	if _jolting != null:
+		_jolting.kill()
+	_jolting = create_tween()
+	_jolting.tween_method(func(left: float) -> void:
+		if camera != null:
+			camera.h_offset = sin(left * 47.0) * by * left * left
+			camera.v_offset = cos(left * 61.0) * by * left * left, 1.0, 0.0, 0.55)
 
 
 func shut_door() -> void:

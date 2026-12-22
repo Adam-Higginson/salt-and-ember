@@ -1,8 +1,9 @@
 extends Node3D
-## The cellar under Nell's stairs (#834): somewhere to go down to for the
-## chocolate and the milk, with the kitchen floor for a ceiling. It stands apart
-## from the cottage and is reached by a fade. The room itself is modelled by
-## tools/props/cellar.py; this gives it its solid parts, its feet and its light.
+## The cellar under Nell's kitchen (#834): somewhere to go down to for the
+## chocolate and the milk, with the kitchen floor for a ceiling. The way down is
+## scripts/night/cellar_stairs.gd, through the cupboard doors. The room itself is
+## modelled by tools/props/cellar.py; this gives it its solid parts, its feet and
+## its light.
 
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const PaintedProp = preload("res://scripts/art/painted_prop.gd")
@@ -13,26 +14,31 @@ const FLOOR_LIGHT: Shader = preload("res://shaders/floor_light.gdshader")
 const STEP: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
 const HEAVY: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
 
-## From the cottage: well below it, so neither can be seen from the other.
-const OFFSET: Vector3 = Vector3(0, -14, 0)
+## Where its near wall's middle is in the cottage. It lies along the kitchen, its
+## far end under the hearth.
+const PLACE: Vector3 = Vector3(-2.3, -2.6, -1.3)
+## Lamps upstairs that throw no shadows would shine straight through the floor, so
+## what is down here is on a layer of its own that they leave out.
+const LAYER: int = 1 << 15
+## The doorway at the bottom of the stairs, from side to side.
+const DOORWAY: Vector2 = Vector2(-1.8, -0.8)
 const HALF_WIDTH: float = 2.4
 const DEPTH: float = 7.2
 const HEAD_ROOM: float = 2.35
-const START: Vector3 = Vector3(0, 0.63, 0.98)
 const MILK: Vector3 = Vector3(-1.8, 0.69, -2.75)
 const TIN: Vector3 = Vector3(0.35, 0.965, -6.72)
 ## Where the two upstairs are, along the gaps in the boards. The third comes in
 ## from the side the front door is on.
-const CLEM_AT: float = -1.35
-const OTIS_AT: float = -0.55
-const THIRD_FROM: float = 2.6
-const THIRD_AT: float = 1.0
+const CLEM_AT: float = 1.35
+const OTIS_AT: float = 0.55
+const THIRD_FROM: float = -2.6
+const THIRD_AT: float = -1.0
 ## The ham hanging under where the third one stops. It swings, and nothing down
 ## here has touched it.
 const HAM_BY_THE_THIRD: int = 4
 
 var _gaps: Array[ShaderMaterial] = []
-var _feet: Vector3 = Vector3(CLEM_AT, OTIS_AT, 50.0)
+var _feet: Vector3 = Vector3(CLEM_AT, OTIS_AT, -50.0)
 ## What there is to fetch.
 var milk: Node3D
 var tin: Node3D
@@ -41,6 +47,7 @@ var _dust: CPUParticles3D
 var _time: float = 0.0
 ## How far the nearest ham is swinging, in radians.
 var _stirred: float = 0.0
+var _spared: Array[Light3D] = []
 
 
 func _init() -> void:
@@ -57,16 +64,15 @@ func _init() -> void:
 	body.add_to_group(&"walkable")
 	add_child(body)
 	var middle: float = -DEPTH * 0.5
-	_solid(body, Vector3(0, -0.1, middle + 1.2), Vector3(5.2, 0.2, DEPTH + 2.6))
-	_solid(body, Vector3(-HALF_WIDTH - 0.12, 1.6, middle + 1.2), Vector3(0.3, 3.6, DEPTH + 2.6))
-	_solid(body, Vector3(HALF_WIDTH + 0.12, 1.6, middle + 1.2), Vector3(0.3, 3.6, DEPTH + 2.6))
-	_solid(body, Vector3(0, 1.6, -DEPTH), Vector3(5.2, 3.6, 0.3))
-	_solid(body, Vector3(0, HEAD_ROOM + 0.1, middle - 0.1), Vector3(5.2, 0.16, DEPTH))
+	_solid(body, Vector3(0, -0.1, middle + 0.8), Vector3(5.2, 0.2, DEPTH + 1.8))
 	for side: float in [-1.0, 1.0]:
-		_solid(body, Vector3(side * 1.6, 1.6, 1.2), Vector3(1.55, 3.6, 2.4))
-	for i: int in 6:
-		_solid(body, Vector3(0, 0.1 + 0.1 * i, 0.4 + 0.3 * i), Vector3(1.6, 0.2 + 0.2 * i, 0.3))
-	_solid(body, Vector3(0, 1.7, 2.35), Vector3(1.6, 3.4, 0.2))
+		_solid(body, Vector3(side * (HALF_WIDTH + 0.12), 1.17, middle), Vector3(0.3, 2.34, DEPTH))
+	_solid(body, Vector3(0, 1.17, -DEPTH), Vector3(5.2, 2.34, 0.3))
+	_solid(body, Vector3(0, HEAD_ROOM + 0.06, middle), Vector3(5.2, 0.1, DEPTH))
+	# The wall the stairs come through, either side of the doorway and over it.
+	_solid(body, Vector3((DOORWAY.x - 2.6) * 0.5, 1.17, 0.15), Vector3(DOORWAY.x + 2.6, 2.34, 0.3))
+	_solid(body, Vector3((DOORWAY.y + 2.6) * 0.5, 1.17, 0.15), Vector3(2.6 - DOORWAY.y, 2.34, 0.3))
+	_solid(body, Vector3((DOORWAY.x + DOORWAY.y) * 0.5, 2.17, 0.15), Vector3(1.0, 0.34, 0.3))
 	# What stands along the walls, in as few boxes as will keep you out of it.
 	_solid(body, Vector3(-2.0, 0.45, -2.9), Vector3(0.95, 0.9, 1.4))
 	_solid(body, Vector3(0.2, 1.0, -6.82), Vector3(3.8, 2.0, 0.6))
@@ -96,6 +102,33 @@ func _init() -> void:
 	mote.material = NightStage.paint(Color("cbb48c"), 0.5)
 	_dust.mesh = mote
 	add_child(_dust)
+
+
+## Puts it under [param house]. The lamps are put right when the night is over.
+func fit(house: Node3D) -> void:
+	for lamp: Node in house.find_children("*", "Light3D", true, false):
+		var light: Light3D = lamp as Light3D
+		if not light.shadow_enabled:
+			light.light_cull_mask &= ~LAYER
+			_spared.append(light)
+	house.add_child(self)
+	position = PLACE
+	rotation.y = -PI * 0.5
+	for part: Node in find_children("*", "VisualInstance3D", true, false):
+		if not part is Light3D:
+			(part as VisualInstance3D).layers = LAYER
+
+
+func _exit_tree() -> void:
+	for light: Light3D in _spared:
+		if is_instance_valid(light):
+			light.light_cull_mask |= LAYER
+	_spared.clear()
+
+
+## Where [param place] in the cellar is in the house.
+func up(place: Vector3) -> Vector3:
+	return transform * place
 
 
 func _process(delta: float) -> void:

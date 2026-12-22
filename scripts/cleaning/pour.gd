@@ -27,6 +27,9 @@ var throw: float = .5
 var wander: float = .041
 var bead: float = .011
 var ends_at: float = -.85
+## How flat it is as it leaves, when it has just come over a round rim. Below
+## nothing, as flat as the rest.
+var leaves_at: float = -1.
 
 
 func _ready() -> void:
@@ -135,11 +138,12 @@ func _ring(source: Vector4, age: float) -> PackedVector3Array:
 	var radius: float = girth*sqrt(rate*speed/(speed+GRAVITY*age))
 	centre.x += sin(phase)*age*wander
 	radius *= 1. + .075*sin(phase*2.) + .08*cos(phase*1.27) + .19*exp(-age*24.)
+	var flat: float = flatness if leaves_at < 0. else lerpf(flatness, leaves_at, exp(-age*22.))
 	points.resize(SIDES + 1)
 	for j: int in SIDES + 1:
 		var u: float = float(j)/SIDES
 		var a: float = u*TAU
-		var p: Vector3 = centre + Vector3(cos(a)*radius, 0., sin(a)*radius*flatness)
+		var p: Vector3 = centre + Vector3(cos(a)*radius, 0., sin(a)*radius*flat)
 		p.y -= .15 * radius * cos(a)*cos(a) * exp(-age*14.)
 		points[j] = p
 	return points

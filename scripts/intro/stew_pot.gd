@@ -16,11 +16,12 @@ func _ready() -> void:
 	_add(rim, 0.155, Color("254982"))
 	var lining: CylinderMesh = CylinderMesh.new()
 	lining.top_radius = 0.128
-	lining.bottom_radius = 0.125
-	lining.height = 0.035
+	# All the way down, for when it is tipped and the drink runs off the bottom.
+	lining.bottom_radius = 0.118
+	lining.height = 0.14
 	lining.cap_top = false
 	lining.flip_faces = true
-	_add(lining, 0.137, Color("152747"))
+	_add(lining, 0.085, Color("152747"))
 	var stock: CylinderMesh = CylinderMesh.new()
 	stock.top_radius = 0.128
 	stock.bottom_radius = 0.124

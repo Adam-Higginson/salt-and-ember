@@ -91,11 +91,10 @@ otis: It’s gone quiet.
 hero: The bell’s stopped.
 
 ~ did_you
-otis: Did you do that?
-twin: No.
+otis: It’s only the wind.
 
 ~ i_shut_it
-twin: The door’s open.
+twin: You shut it. I watched you.
 hero: I shut it.
 
 ~ under_the_table

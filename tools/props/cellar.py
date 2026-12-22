@@ -1,9 +1,9 @@
-"""The cellar under Nell's stairs, modelled from the concept painting (#834).
+"""The cellar under Nell's kitchen and the stairs down to it, modelled from the concept painting (#834).
 
     blender -b --factory-startup -P tools/props/cellar.py -- assets/placeholder/night
 
 Written in the cellar's own space, the one scripts/night/night_cellar.gd uses:
-X across, Y up, Z back towards the steps, in metres. `g` turns that into
+X across, Y up, Z back towards the stairs, in metres. `g` turns that into
 Blender's. The two things you carry upstairs are files of their own.
 """
 import math
@@ -17,7 +17,14 @@ import kit  # noqa: E402
 from mathutils import Matrix, Vector, noise  # noqa: E402
 
 OUT = sys.argv[sys.argv.index("--") + 1]
-HALF, NEAR, FAR, ROOF = 2.4, 2.4, -7.2, 2.35
+HALF, NEAR, FAR, ROOF = 2.4, -.1, -7.2, 2.35
+# The stairs run along the outside of the near wall, from the landing behind the
+# kitchen's cupboard doors down to a doorway in the wall. They stand between these
+# two depths; the doorway is between these two places across.
+SHAFT = (.3, 1.6)
+DOORWAY = (-1.8, -.8, 2.0)
+KITCHEN, RISE, RUN = 2.6, .2, .25
+TREADS = 12
 # The archway in the right-hand wall: middle, half width, springing height.
 ARCH_Z, ARCH_HALF, ARCH_SPRING = -3.35, .62, 1.15
 GAPS = (-5.75, -6.2)
@@ -80,9 +87,9 @@ def in_arch(z, y, grow=0.0):
 def wall(mat, side):
     """One long wall. [side] is -1 for the left, 1 for the right."""
     obs, y, row = [], -.06, 0
-    while y < 2.75:
-        tall = R.uniform(.24, .44) * (1.12 if y < .6 else .9)
-        z = NEAR + R.uniform(0, .4)
+    while y < ROOF - .06:
+        tall = min(R.uniform(.24, .44) * (1.12 if y < .6 else .9), ROOF - .02 - y)
+        z = NEAR + R.uniform(0, .1)
         while z > FAR - .2:
             wide = R.uniform(.3, .74)
             mid, up = z - wide / 2, y + tall / 2
@@ -100,8 +107,8 @@ def wall(mat, side):
 
 def far_wall(mat):
     obs, y = [], -.05
-    while y < 2.5:
-        tall = R.uniform(.28, .44)
+    while y < ROOF - .06:
+        tall = min(R.uniform(.28, .44), ROOF - .02 - y)
         x = -HALF - R.uniform(0, .3)
         while x < HALF + .1:
             wide = R.uniform(.34, .75)
@@ -249,7 +256,7 @@ def floor(mat):
                 x += wide
                 k += 1
         z -= deep
-    bed = kit.block("Bed", (5.2, 10.4, .1), mat, g(0, -.115, (NEAR + FAR) / 2), 0)
+    bed = kit.block("Bed", (5.2, 7.6, .1), mat, g(0, -.115, (NEAR + FAR) / 2), 0)
     obs.append(kit.paint(bed, .2, 5, lambda _p, _n: .32))
     grate = [kit.block("Bar", (.012, .2, .018), mat, g(drain - .05 + .02 * i, -.004, -5.0), .003)
             for i in range(6)]
@@ -317,40 +324,117 @@ def roof(mat):
 
 
 def steps(mat):
+    """Planks with nothing behind them, on two strings."""
     obs = []
-    for i in range(6):
-        y, z = .2 + .2 * i, .4 + .3 * i
-        obs.append(beam("Tread", (1.5, .36, .055), g(0, y - .028, z), mat, "6d452b", 0, i + 60, .008, .012))
-        obs.append(beam("Riser", (1.42, .03, .17), g(0, y - .13, z - .13), mat, "472b1c", 0, i + 70, .004, .004))
-    for x in (-.78, .78):
-        rail = beam("String", (.06, 2.25, .26), (0, 0, 0), mat, "50301f", 1, int(x * 9) + 90, .008, .012)
-        rail.rotation_euler = (-math.atan2(1.2, 1.8), 0, 0)
-        rail.location = g(x, .62, 1.12)
+    near, far = SHAFT
+    middle, wide = (near + far) / 2, far - near
+    foot = DOORWAY[1]
+    for i in range(TREADS):
+        x, y = foot + RUN * (i + .5), RISE * (i + 1)
+        obs.append(beam("Tread", (RUN + .045, wide - .16, .05), g(x - .012, y - .025, middle), mat,
+                R.choice(["6d452b", "654026", "744b30"]), 1, i + 60, .009, .012))
+    run, rise = RUN * (TREADS + 1), RISE * (TREADS + 1)
+    slope = math.atan2(rise, run)
+    for k, z in enumerate((near + .1, far - .1)):
+        rail = beam("String", (math.hypot(run, rise), .055, .27), (0, 0, 0), mat, "50301f", 0, 90 + k, .008, .012)
+        rail.rotation_euler = (0, -slope, 0)
+        rail.location = g(foot + run / 2 - .02, rise / 2 - .08, z)
         obs.append(rail)
-    obs.append(beam("Door", (1.5, .08, 2.0), g(0, 2.15, 2.3), mat, "4a2c1d", 2, 95, .006, .01))
+    # Something to hold, worn smooth, on the outside wall.
+    hold = kit.sweep("Handrail", [g(foot - .35 + (run + .2) * t / 12, .62 + (rise + .05) * t / 12 + .012 * math.sin(t * 2.1), far - .1)
+            for t in range(13)], [.021] * 13, mat, 12, 1.15)
+    obs.append(grained(hold, "7a5034", 0, 97))
+    for t in (.12, .5, .88):
+        obs.append(beam("Bracket", (.05, .12, .05), g(foot - .35 + (run + .2) * t, .57 + (rise + .05) * t, far - .05),
+                mat, "472b1c", 1, int(t * 9) + 110, .003, .006))
+    # The landing, level with the kitchen.
+    edge = foot + RUN * TREADS
+    obs.append(beam("LandingEdge", (.12, wide - .02, .2), g(edge + .06, KITCHEN - .115, middle), mat, "4b2a1b", 1, 120, .008))
+    # The doorway at the bottom, and a low roof over the last of the stairs.
+    for x in DOORWAY[:2]:
+        obs.append(beam("Jamb", (.13, .42, DOORWAY[2] + .05), g(x, DOORWAY[2] / 2, .14), mat, "4b2a1b", 2, int(x * 5) + 130, .02))
+    obs.append(beam("Lintel", (1.5, .44, .2), g(sum(DOORWAY[:2]) / 2, DOORWAY[2] + .08, .14), mat, "432619", 0, 140, .025))
+    for i in range(6):
+        x = DOORWAY[0] - .06 + .2 * i
+        obs.append(beam("Board", (.196, wide + .1, .045), g(x, ROOF + .02, middle), mat, "3c241a", 1, 150 + i, .004, .004))
     return obs
 
 
-def side_walls_at_steps(mat):
+def near_wall(mat):
+    """The wall the stairs come through."""
+    obs, y = [], -.05
+    while y < ROOF - .06:
+        tall = min(R.uniform(.26, .42), ROOF - .02 - y)
+        for left, right in ((-HALF - .1, DOORWAY[0]), (DOORWAY[1], HALF + .1)) if y < DOORWAY[2] + .05 \
+                else ((-HALF - .1, HALF + .1),):
+            x = left
+            while x < right - .02:
+                wide = min(R.uniform(.32, .66), right - x)
+                if right - x - wide < .16:
+                    wide = right - x
+                s = stone("Stone", g(x + wide / 2, y + tall / 2, .14), (wide * 1.04, .4, tall * 1.06),
+                        mat, len(obs) + 900, cuts=3)
+                obs.append(tint(s, R.choice(STONES), len(obs)))
+                x += wide
+        y += tall
+    for left, right, low, high in ((-HALF - .3, DOORWAY[0] - .02, -.1, ROOF - .02), (DOORWAY[1] + .02, HALF + .3, -.1, ROOF - .02),
+            (DOORWAY[0] - .1, DOORWAY[1] + .1, DOORWAY[2] + .05, ROOF - .02)):
+        obs.append(mortar((right - left, .12, high - low), g((left + right) / 2, (low + high) / 2, .14), mat))
+    return obs
+
+
+def mortar(size, at, mat):
+    return kit.paint(kit.block("Mortar", size, mat, at, 0), .2, 4, lambda _p, _n: tuple(kit.hexed("2b2224")))
+
+
+def shaft(mat, flag):
+    """The three outside walls of the stairs, up to the kitchen's boards, and what
+    is underfoot at the bottom."""
     obs = []
-    for side in (-1, 1):
-        y = -.05
-        while y < 3.3:
-            tall, z = R.uniform(.26, .4), 0.0
-            while z < 2.4:
-                wide = R.uniform(.3, .6)
-                s = stone("Stone", g(side * .98, y + tall / 2, z + wide / 2 + .05),
-                        (.34, wide * 1.05, tall * 1.06), mat, len(obs) + 900, cuts=3)
+    near, far = SHAFT
+    left, right = DOORWAY[0] - .05, 3.9
+    y = -.05
+    while y < KITCHEN - .1:
+        tall = min(R.uniform(.26, .42), KITCHEN - .02 - y)
+        x = left - R.uniform(0, .3)
+        while x < right:
+            wide = R.uniform(.32, .7)
+            s = stone("Stone", g(x + wide / 2, y + tall / 2, far + .14), (wide * 1.04, .34, tall * 1.06),
+                    mat, len(obs) + 1200, cuts=3)
+            obs.append(tint(s, R.choice(STONES), len(obs)))
+            x += wide
+        # Beyond the cellar's own near wall there is only this to look at.
+        x = HALF + .1
+        low = min(tall, ROOF - .02 - y)
+        while x < right and low > .05:
+            wide = R.uniform(.32, .6)
+            s = stone("Stone", g(x + wide / 2, y + low / 2, near - .16), (wide * 1.04, .4, low * 1.06),
+                    mat, len(obs) + 1400, cuts=3)
+            obs.append(tint(s, R.choice(STONES), len(obs)))
+            x += wide
+        for x in (left - .14, right + .12):
+            z = near - .1
+            while z < far:
+                wide = R.uniform(.35, .6)
+                s = stone("Stone", g(x, y + tall / 2, z + wide / 2), (.36, wide * 1.04, tall * 1.06),
+                        mat, len(obs) + 1600, cuts=3)
                 obs.append(tint(s, R.choice(STONES), len(obs)))
                 z += wide
-            for x in (1.25, 1.7, 2.15):
-                s = stone("Stone", g(side * (x + R.uniform(-.04, .04)), y + tall / 2, .1),
-                        (.5, .3, tall * 1.06), mat, len(obs) + 1100, cuts=3)
-                obs.append(tint(s, R.choice(STONES), len(obs)))
-            y += tall
-        for size, at in (((.1, 2.6, 3.6), (side * 1.13, 1.6, 1.3)), ((1.7, .1, 3.6), (side * 1.9, 1.6, .2))):
-            back = kit.block("Mortar", size, mat, g(*at), 0)
-            obs.append(kit.paint(back, .2, 4, lambda _p, _n: tuple(kit.hexed("2b2224"))))
+        y += tall
+    high = KITCHEN - .06
+    obs.append(mortar((right - left + .4, .08, high), g((left + right) / 2, high / 2, far + .2), mat))
+    obs.append(mortar((right - HALF, .08, ROOF), g((right + HALF) / 2 + .1, ROOF / 2, near - .2), mat))
+    for x in (left - .2, right + .2):
+        obs.append(mortar((.08, far - near + .3, high), g(x, high / 2, (far + near) / 2), mat))
+    obs.append(kit.paint(kit.block("Bed", (right - left + .3, far - near + .5, .1), flag,
+            g((left + right) / 2, -.09, (far + near) / 2 - .05), 0), .2, 5, lambda _p, _n: .32))
+    x = left - .05
+    while x < 1.4:
+        wide = R.uniform(.42, .62)
+        for z, deep in ((.16, .55), (.72, .58), (1.32, .6)):
+            s = stone("Flag", g(x + wide / 2, -.045, z), (wide * .97, deep * .97, .1), flag, len(obs) + 1800, .16, 4, .02)
+            obs.append(tint(s, R.choice(["5c4d4c", "675550", "54494c"]), len(obs)))
+        x += wide
     return obs
 
 
@@ -615,21 +699,22 @@ def room():
         "dark": kit.coat("Dark", (0, 0, 0), 1.0),
     }
     for side, name in ((-1, "WallLeft"), (1, "WallRight")):
-        back = kit.block("Mortar", (.1, 10.2, 3.4), m["stone"], g(side * (HALF + .2), 1.6, -2.4), 0, cuts=0)
+        back = kit.block("Mortar", (.1, 7.7, 2.6), m["stone"], g(side * (HALF + .2), 1.2, -3.65), 0, cuts=0)
         kit.paint(back, .2, 4, lambda _p, _n: tuple(kit.hexed("2b2224")))
         extra = arch(m["stone"], m["dark"]) if side > 0 else []
         if side > 0:
             # Leave the archway out of the mortar behind the stones.
             bpy.data.objects.remove(back)
             back = None
-            for size, at in (((.1, 3.9, 3.4), g(HALF + .2, 1.6, .55)), ((.1, 3.4, 3.4), g(HALF + .2, 1.6, -5.65)),
+            for size, at in (((.1, 2.75, 2.6), g(HALF + .2, 1.2, -1.175)), ((.1, 3.4, 2.6), g(HALF + .2, 1.2, -5.65)),
                     ((.1, 1.6, .7), g(HALF + .2, 2.35, ARCH_Z))):
                 extra.append(kit.paint(kit.block("Mortar", size, m["stone"], at, 0), .2, 4,
                         lambda _p, _n: tuple(kit.hexed("2b2224"))))
         kit.joined(name, wall(m["stone"], side) + [plaster(m["plaster"], side)] + extra + ([back] if back else []))
     kit.joined("WallFar", far_wall(m["stone"]) + [kit.paint(kit.block("Mortar", (5.2, .1, 3.0), m["stone"],
             g(0, 1.4, FAR - .1), 0), .2, 4, lambda _p, _n: tuple(kit.hexed("2b2224")))])
-    kit.joined("StepWalls", side_walls_at_steps(m["stone"]))
+    kit.joined("NearWall", near_wall(m["stone"]))
+    kit.joined("Shaft", shaft(m["stone"], m["flag"]))
     kit.joined("Floor", floor(m["flag"]))
     kit.joined("Roof", roof(m["wood"]))
     kit.joined("Steps", steps(m["wood"]))
@@ -638,7 +723,7 @@ def room():
     kit.joined("Hanging", strings(m))
     # Each on its own hook, so a draught can turn it.
     for n, (x, y, z, drop, seed) in enumerate(((-1.45, 1.52, -1.3, .3, 1), (1.3, 1.45, -2.55, .37, 2.3),
-            (-1.25, 1.47, -4.0, .35, 4.1), (1.5, 1.5, -5.05, .32, 5.2), (1.05, 1.42, -5.2, .4, 6.6))):
+            (-1.25, 1.47, -4.0, .35, 4.1), (1.5, 1.5, -5.05, .32, 5.2), (-1.05, 1.42, -5.2, .4, 6.6))):
         one = kit.joined("Ham%d" % (n + 1), ham(g(x, y, z), drop, m["cloth"], m["rope"], seed))
         hook = g(x, y + .42 + drop, z)
         one.data.transform(Matrix.Translation(-hook))

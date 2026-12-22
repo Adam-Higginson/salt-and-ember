@@ -6,6 +6,7 @@ extends Node3D
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Props = preload("res://scripts/night/night_props.gd")
 const Pour = preload("res://scripts/cleaning/pour.gd")
+const PotDrink = preload("res://scripts/night/pot_drink.gd")
 const POT: Item = preload("res://data/items/saucepan.tres")
 const MILK: Item = preload("res://data/items/milk.tres")
 const TIN: Item = preload("res://data/items/chocolate.tres")
@@ -17,6 +18,8 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 const AT_RANGE: Vector3 = Vector3(2.04, 0.98, 2.4)
 const RIM: float = 0.155
 const RIM_RADIUS: float = 0.128
+## Half as wide as the sheet that runs over the lip at its fullest.
+const LIP_WIDTH: float = 0.026
 const EMPTY: Color = Color(0.03, 0.045, 0.085)
 ## How high the drink stands in the pot, and how much each mug takes off it.
 const LEVEL: float = 0.126
@@ -33,6 +36,8 @@ var _drink: MeshInstance3D
 var _stood: Transform3D
 var _was_drink: Material
 var _was_height: float
+var _was_mesh: Mesh
+var _poured: PotDrink
 var _cooking: bool = false
 var _creaked: bool = false
 var _stream: Pour
@@ -62,6 +67,7 @@ func setup(on: NightStage) -> void:
 	_drink = _model.get_node(^"Stock") as MeshInstance3D
 	_was_drink = _drink.material_override
 	_was_height = _drink.position.y
+	_was_mesh = _drink.mesh
 	_drink.material_override = Props.chocolate(9.0)
 	_colour(EMPTY, 0.0)
 	_pot.contents.add_element(FIRE)
@@ -86,9 +92,8 @@ func _exit_tree() -> void:
 	if is_instance_valid(_model):
 		_model.global_transform = _stood
 		_drink.material_override = _was_drink
+		_drink.mesh = _was_mesh
 		_drink.position.y = _was_height
-		_drink.rotation = Vector3.ZERO
-		_drink.scale = Vector3.ONE
 
 
 func _process(delta: float) -> void:
@@ -226,6 +231,11 @@ func _shake_in(from: Vector3) -> void:
 ## Each mug in turn. [param on_fill] is told how full each one is getting.
 func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 	ready_made()
+	_poured = PotDrink.new()
+	_drink.mesh = _poured
+	_drink.position = Vector3.ZERO
+	# The sheet keeps its shape as it leaves the rim, and gathers as it falls.
+	_stream.leaves_at = 0.2
 	_stream.be(Props.CHOCOLATE.lightened(0.05))
 	_hold_pot()
 	var steam: CPUParticles3D = Props.steam_over(_model)
@@ -239,11 +249,10 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 		await _pour_one(i, mugs[i], level, on_fill)
 		level -= A_MUG
 	steam.queue_free()
-	var last: Vector3 = _lip_over(mugs[mugs.size() - 1])
-	await _drain(last)
+	await _drain(_edge_now())
 	_let_go()
 	_model.global_transform = _stood
-	_drink.transform = Transform3D(Basis.IDENTITY, Vector3.UP * level)
+	_poured.draw(0.0, level, 0.0)
 
 
 func _lip_over(mug: Node3D) -> Vector3:
@@ -259,6 +268,7 @@ func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
 	await move.finished
 	var amount: float = 0.0
 	var tilt: float = 0.0
+	var last: float = 0.0
 	var surface: ShaderMaterial = (mug.get_node(^"Drink") as MeshInstance3D).mesh.surface_get_material(0)
 	while true:
 		await get_tree().process_frame
@@ -269,11 +279,12 @@ func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
 			break
 		tilt = move_toward(tilt, MOST_TILT if wants else 0.0, delta * (0.62 if wants else 1.5))
 		var now: float = level - A_MUG * amount
-		_pose_pot(lip, tilt, now)
+		_pose_pot(lip, tilt, now, last)
 		# It runs only once the drink is over the lip, as it does in a real pot.
-		var flow: float = clampf((now - _lip_height(tilt)) / 0.02, 0.0, 1.0)
+		var flow: float = clampf((now - PotDrink.brim(tilt)) / 0.02, 0.0, 1.0)
+		last = flow
 		amount = minf(1.0, amount + flow * delta / POUR_SECONDS)
-		_run(lip, flow * 0.62, delta)
+		_run(_edge_now(), flow * 0.62, delta)
 		surface.set_shader_parameter(&"ripple_strength", lerpf(0.5, 2.6, flow))
 		_hear(flow, amount)
 		on_fill.call(i, amount)
@@ -290,9 +301,9 @@ func _hear(flow: float, full: float) -> void:
 	_trickle.pitch_scale = 0.72 + 0.62 * full
 
 
-# How high the drink must stand in the pot to reach the lip at this tilt.
-func _lip_height(tilt: float) -> float:
-	return RIM - RIM_RADIUS * tan(tilt)
+# Where the drink leaves the pot, whichever way it is leaning.
+func _edge_now() -> Vector3:
+	return stage.house.to_local(_model.to_global(PotDrink.edge(_tilt_of(_model))))
 
 
 func _lip_now() -> Vector3:
@@ -308,16 +319,15 @@ func _tilt_of(pot: Node3D) -> float:
 
 # The pot tipped about its lip, away from whoever holds it, with the drink in it
 # lying level.
-func _pose_pot(lip: Vector3, tilt: float, level: float) -> void:
+func _pose_pot(lip: Vector3, tilt: float, level: float, flow: float = 0.0) -> void:
 	var tipped: Basis = Basis(Vector3.RIGHT, -tilt)
 	# Whoever is pouring moves along with it.
 	if not _hands.is_empty():
-		stage.player.global_position = stage.house.to_global(Vector3(lip.x, 0.03, 0.72))
+		stage.player.global_position = stage.house.to_global(Vector3(lip.x, 0.03, 0.7))
 		stage.player.reset_physics_interpolation()
 	_model.global_transform = stage.house.global_transform \
 			* Transform3D(tipped, lip - tipped * Vector3(0, RIM, -RIM_RADIUS))
-	_drink.position = Vector3.UP * minf(level, _lip_height(tilt))
-	_drink.basis = Basis(Vector3.RIGHT, tilt) * Basis.from_scale(Vector3(1, 1, 1.0 / cos(tilt)))
+	_poured.draw(tilt, minf(level, PotDrink.brim(tilt)), LIP_WIDTH * sqrt(flow))
 
 
 func _run(lip: Vector3, rate: float, delta: float) -> void:
@@ -346,13 +356,16 @@ func _hold_pot() -> void:
 		var side: float = -1.0 if left else 1.0
 		var ear: Marker3D = Marker3D.new()
 		_model.add_child(ear)
-		ear.position = Vector3(side * 0.165, 0.125, 0.0)
-		ear.basis = CarryArm.lie(Vector3(-side * 0.3, -0.1, -1.0), Vector3(-side, 0.35, 0.0))
+		# Palm up under the loop, the fingers coming up through it and over.
+		ear.position = Vector3(side * 0.152, 0.142, 0.0)
+		ear.basis = CarryArm.lie(Vector3(-side * 0.85, 0.0, -0.55), Vector3(-side * 0.15, 1.0, 0.0))
 		var hold: HandHold = HandHold.take(stage.hero, left, ear)
-		hold.palm_out = 0.018
-		hold.curl = Vector3(46, 60, 40)
+		hold.palm_along = 0.08
+		hold.palm_out = 0.016
+		hold.curl = Vector3(56, 78, 52)
+		hold.thumb = Vector3(10, 20, 26)
 		hold.body = stage.house
-		hold.elbow_pole = Vector3(side * 0.6, -1.0, 0.4)
+		hold.elbow_pole = Vector3(side, -0.7, 0.35)
 		_hands.append(hold)
 
 
