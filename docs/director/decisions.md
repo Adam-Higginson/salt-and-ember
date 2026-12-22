@@ -31,7 +31,8 @@ Clem goes to the window and you look through it in first person. A knock turns o
 wanting to hide. You make hot chocolate from what's in a creepy cellar, the lights go out, you
 hide, and Vale comes in with a sword and a torch. Outside, the beacon is out, the fog takes Vale
 and Otis from you, and Clem thinks of the stone. It should be really scary and unsettling, with
-long drawn-out tension. The storyboard is approved, and so is Nell's yellow raincoat, modelled by hand.
+long drawn-out tension. The storyboard is approved. Nell's yellow raincoat is modelled by
+hand, not bought, at Adam's word.
 
 **Agreed on the way:** opening the door is the mistake, and nobody says so. Three sets of feet
 from the cellar. One slow pour with no score. The thing is drawn to warmth. Vale comes late, and
