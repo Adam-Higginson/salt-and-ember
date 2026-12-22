@@ -537,7 +537,7 @@ func _three_mugs() -> void:
 	_lay_mugs()
 	_put_down_candle(Vector3(0.9, TABLE_TOP, 0.12))
 	stage.put(stage.player, Vector3(0.45, 0.03, 0.76), Vector3(0.45, 0, -1))
-	stage.put(stage.clem, Vector3(1.24, 0.03, 1.2), Vector3(0.4, 0, 0))
+	stage.put(stage.clem, Vector3(1.72, 0.03, 1.3), Vector3(0.4, 0, 0))
 	stage.put(_otis, Vector3(-0.12, 0.02, 0.98), Vector3(0.4, 0, 0))
 	stage.shot(Vector3(0.98, 1.28, -0.72), Vector3(0.44, 0.93, 0.2), 42.0)
 	stage.notice.show_text("Hold Interact to pour", 5.0, true)
@@ -579,6 +579,7 @@ func _put_mugs_down() -> void:
 # Nearly cosy. The door behind them is open, and nobody has noticed.
 func _drink() -> void:
 	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
+	stage.creep(0.34, 34.0)
 	stage.calm(stage.player)
 	stage.calm(stage.clem)
 	await stage.wait(4.0)
@@ -610,7 +611,7 @@ func _past_the_window() -> void:
 		it.global_position = from.lerp(to, t)
 		Lurker.walk(it, to, true)
 		(fog.material_override as BaseMaterial3D).albedo_color.a = lerpf(
-				0.14, 0.95, stage.storm.flash), 0.0, 1.0, 7.5)
+				0.5, 1.0, stage.storm.flash), 0.0, 1.0, 7.5)
 	await stage.wait(3.6)
 	stage.storm.strike(2.4, -12.0)
 	await stage.wait(0.9)
@@ -625,10 +626,6 @@ func _past_the_window() -> void:
 # Where a place beyond the kitchen window, in the house, is on the island.
 func _through_the_glass(at: Vector3) -> Vector3:
 	return stage.facade.outdoors(stage.house.to_global(at))
-
-
-func _outside(at: Vector3) -> Vector3:
-	return stage.on_ground(stage.facade.outdoors(stage.house.to_global(at)))
 
 
 #endregion
@@ -773,13 +770,13 @@ func _vale_comes() -> void:
 	stage.let_go(Vector3(0.5, 0, -1))
 
 
-# The torch high and out in front, where the light is wanted; the sword low, its
+# The torch high and well out to the side, clear of the eyes that need the light; the sword low, its
 # point at what it is meant for.
 func _arm_vale() -> void:
 	var model: CharacterModel = _vale.get_node(^"Model/Character") as CharacterModel
 	_torch = Props.torch()
 	_vales_arms = [
-		CarryArm.handle(model, true, Vector3(-0.36, 1.44, -0.36), Vector3(-0.25, 0.3, -1),
+		CarryArm.handle(model, true, Vector3(-0.54, 1.46, -0.24), Vector3(-0.6, 0.3, -1),
 				Vector3(-0.35, -1, 0), Vector3(-0.22, 0, 0.14), _torch),
 		CarryArm.handle(model, false, Vector3(0.38, 1.02, -0.1), Vector3(-0.1, 0.1, -1),
 				Vector3(0.45, -1, 0.5), Vector3(-1.45, 0, 0.25), Props.sword())]

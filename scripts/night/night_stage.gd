@@ -37,6 +37,7 @@ var storm: Storm = Storm.new()
 var fleet: Fleet = Fleet.new()
 ## What the player is being waited for to do (see [method ask]), or null.
 var asking: Interactable3D
+var _creeping: Tween
 var _restore: Array[Callable] = []
 var _ambience: Ambience
 var _roof: AudioStreamPlayer
@@ -172,6 +173,8 @@ func shot(eye: Vector3, target: Vector3, fov: float) -> void:
 		camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		house.add_child(camera)
 	_stop_looking()
+	if _creeping != null:
+		_creeping.kill()
 	storm.restless = false
 	voice.hush()
 	player.controls_enabled = false
@@ -182,6 +185,12 @@ func shot(eye: Vector3, target: Vector3, fov: float) -> void:
 	camera.fov = fov
 	camera.reset_physics_interpolation()
 	camera.make_current()
+
+
+## Lets the shot now showing creep forward, so slowly it is felt before it is seen.
+func creep(by: float, seconds: float) -> void:
+	_creeping = create_tween()
+	_creeping.tween_property(camera, "position", camera.position - camera.basis.z * by, seconds)
 
 
 ## Like [method shot], but the player can turn the view a little: up to
