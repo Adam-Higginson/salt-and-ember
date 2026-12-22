@@ -44,6 +44,8 @@ var _roof_db: float
 var _easing: Tween
 ## Who is sitting, and what each of them is looking at (null for nothing).
 var _seated: Dictionary[Node3D, Node3D] = {}
+# Where each sitting person's hips belong, in the house.
+var _hips: Dictionary[Node3D, Vector3] = {}
 ## The middle of a view the player can turn, and how far it may turn either way.
 var _aim: Vector3
 var _eye: Camera3D
@@ -194,13 +196,6 @@ func peer(eye: Vector3, target: Vector3, fov: float, reach: Vector2) -> void:
 	set_process_unhandled_input(true)
 
 
-## Moves a [method peer] view while it is being looked through.
-func lean(eye: Vector3, target: Vector3) -> void:
-	camera.position = eye
-	camera.look_at(house.to_global(target))
-	_aim = camera.rotation
-
-
 ## Gives the player's own camera and the controls back, facing [param towards].
 func let_go(towards: Vector3 = Vector3.ZERO) -> void:
 	_stop_looking()
@@ -249,6 +244,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if is_instance_valid(tint):
 		tint.color = night.lerp(Color.WHITE, storm.flash)
+	for actor: Node3D in _hips:
+		if is_instance_valid(actor):
+			_settle_hips(actor)
 	if not _looking:
 		return
 	_turn(-Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
@@ -416,9 +414,18 @@ func sit(actor: Node3D, hips: Vector3, towards: Vector3, at: Vector3) -> void:
 	var bone: int = model.skeleton.find_bone(model.bone_name("pelvis"))
 	if bone < 0:
 		return
+	_hips[actor] = hips
+	_settle_hips(actor)
+
+
+# A body goes on turning for a while after it sits, and carries the hips round
+# with it, so they are held to the stool for as long as anyone is on it.
+func _settle_hips(actor: Node3D) -> void:
+	var model: CharacterModel = actor.get_node(^"Model/Character") as CharacterModel
+	var bone: int = model.skeleton.find_bone(model.bone_name("pelvis"))
 	var centre: Vector3 = model.skeleton.to_global(
 			model.skeleton.get_bone_global_pose(bone).origin)
-	actor.global_position += house.to_global(hips) - centre
+	actor.global_position += house.to_global(_hips[actor]) - centre
 	actor.reset_physics_interpolation()
 
 
@@ -445,6 +452,7 @@ func _keep_seated() -> void:
 
 
 func _forget_seat(actor: Node3D) -> void:
+	_hips.erase(actor)
 	if _seated.has(actor):
 		_seated[actor].queue_free()
 		_seated.erase(actor)
@@ -493,104 +501,6 @@ static func paint(colour: Color, glow: float = 0.0) -> StandardMaterial3D:
 		coat.emission = colour
 		coat.emission_energy_multiplier = glow
 	return coat
-
-
-static func round_part(top: float, bottom: float, height: float, coat: Material) -> MeshInstance3D:
-	var part: MeshInstance3D = MeshInstance3D.new()
-	var mesh: CylinderMesh = CylinderMesh.new()
-	mesh.top_radius = top
-	mesh.bottom_radius = bottom
-	mesh.height = height
-	mesh.radial_segments = 20
-	mesh.material = coat
-	part.mesh = mesh
-	return part
-
-
-## A candle on a tin dish, its flame and its light. [code]Flame[/code] and
-## [code]Glow[/code] go out together (see [method snuff]).
-static func make_candle() -> Node3D:
-	var candle: Node3D = Node3D.new()
-	var dish: MeshInstance3D = round_part(0.075, 0.055, 0.016, paint(Color("6b5a3f")))
-	dish.position.y = 0.008
-	candle.add_child(dish)
-	var wax: MeshInstance3D = round_part(0.021, 0.025, 0.105, paint(Color("e8c98f"), 0.3))
-	wax.position.y = 0.066
-	candle.add_child(wax)
-	var flame: MeshInstance3D = MeshInstance3D.new()
-	var drop: SphereMesh = SphereMesh.new()
-	drop.radius = 0.013
-	drop.height = 0.058
-	drop.material = paint(Color("ffa63d"), 1.7)
-	flame.mesh = drop
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	flame.name = "Flame"
-	flame.position.y = 0.147
-	candle.add_child(flame)
-	var glow: OmniLight3D = OmniLight3D.new()
-	glow.name = "Glow"
-	glow.light_color = Color("ffb566")
-	glow.light_energy = 1.2
-	glow.omni_range = 4.2
-	glow.omni_attenuation = 1.3
-	glow.light_volumetric_fog_energy = 0.2
-	glow.position.y = 0.2
-	candle.add_child(glow)
-	return candle
-
-
-static func snuff(candle: Node3D) -> void:
-	(candle.get_node(^"Flame") as Node3D).hide()
-	(candle.get_node(^"Glow") as OmniLight3D).hide()
-
-
-## A mug with its chocolate inside. [code]Drink[/code] rises as it is poured.
-static func make_mug(colour: Color) -> Node3D:
-	var mug: Node3D = Node3D.new()
-	var glaze: StandardMaterial3D = paint(colour)
-	glaze.roughness = 0.35
-	glaze.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var wall: MeshInstance3D = round_part(0.047, 0.042, 0.1, glaze)
-	(wall.mesh as CylinderMesh).cap_top = false
-	wall.name = "Wall"
-	wall.position.y = 0.05
-	mug.add_child(wall)
-	var ear: MeshInstance3D = MeshInstance3D.new()
-	var ring: TorusMesh = TorusMesh.new()
-	ring.inner_radius = 0.02
-	ring.outer_radius = 0.031
-	ring.material = glaze
-	ear.mesh = ring
-	ear.rotation.x = PI * 0.5
-	ear.position = Vector3(0.056, 0.05, 0.0)
-	mug.add_child(ear)
-	var drink: MeshInstance3D = round_part(0.043, 0.043, 0.004, paint(Color("4a2817")))
-	drink.name = "Drink"
-	drink.hide()
-	mug.add_child(drink)
-	return mug
-
-
-## How full a mug is, from empty (0) to brimming (1).
-static func fill(mug: Node3D, amount: float) -> void:
-	var drink: Node3D = mug.get_node(^"Drink") as Node3D
-	drink.visible = amount > 0.02
-	drink.position.y = lerpf(0.012, 0.094, clampf(amount, 0.0, 1.0))
-
-
-static func steam_over(mug: Node3D) -> CPUParticles3D:
-	var steam: CPUParticles3D = PanFeel.make_steam()
-	steam.position.y = 0.11
-	steam.emission_sphere_radius = 0.022
-	steam.amount = 7
-	steam.lifetime = 1.3
-	steam.scale_amount_min = 0.22
-	steam.scale_amount_max = 0.46
-	steam.initial_velocity_min = 0.08
-	steam.initial_velocity_max = 0.16
-	steam.emitting = true
-	mug.add_child(steam)
-	return steam
 
 
 #endregion

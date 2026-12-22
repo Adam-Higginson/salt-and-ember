@@ -15,10 +15,11 @@ const Thunder = preload("res://scripts/night/night_thunder.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Lurker = preload("res://scripts/night/night_lurker.gd")
+const Kitchen = preload("res://scripts/night/night_kitchen.gd")
+const Props = preload("res://scripts/night/night_props.gd")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 const THUD: AudioStream = preload("res://assets/audio/cooking/board_knock.tres")
 const CREAK: AudioStream = preload("res://assets/audio/ui/wood.wav")
-const POUR: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 const CLOTH: AudioStream = preload("res://assets/audio/combat/cloth2.ogg")
 const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const CLANG: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_002.ogg")
@@ -43,9 +44,18 @@ const TABLE_TOP: float = 0.748
 const STOOLS: Array[Vector3] = [
 	Vector3(-0.14, 0.6, -0.61), Vector3(0.45, 0.6, -0.655), Vector3(1.04, 0.6, -0.595)]
 const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d78")]
+## The three of them from across the table, with the window over one shoulder and
+## the door over the other.
+const AT_TABLE: Vector3 = Vector3(0.1, 1.24, 1.32)
+const OVER_TABLE: Vector3 = Vector3(0.36, 1.06, -1.0)
+## Over the table at the window, with the player in front of it, looking at Otis.
+const PAST_THE_PLAYER: Vector3 = Vector3(-0.05, 1.22, 0.75)
 const CANDLE_ON_TABLE: Vector3 = Vector3(0.75, TABLE_TOP, 0.16)
-const FULL: float = 0.78
-const POUR_SECONDS: float = 3.4
+## Where each mug is held while they drink, and how far it is tipped. Otis keeps
+## theirs up in front of a mouth that is always smiling.
+const HELD: Array[Vector3] = [
+	Vector3(-0.14, 0.75, -0.27), Vector3(0.45, 0.9, -0.375), Vector3(1.04, 0.84, -0.3)]
+const TIPPED: Array[float] = [0.0, -0.3, 0.0]
 
 var stage: NightStage
 var _otis: Crewmate
@@ -54,10 +64,12 @@ var _clem_walk: GroundWalker
 var _mugs: Array[Node3D] = []
 var _steam: Array[CPUParticles3D] = []
 var _candle: Node3D
-var _carried: bool = false
+var _arm: CarryArm
+var _vales_arms: Array[CarryArm] = []
+var _cupped: Array[HandHold] = []
+var _kitchen: Kitchen
 var _drips: Dripping
 var _torch: Node3D
-var _sword: Node3D
 var _hidden: Array[Node3D] = []
 
 
@@ -109,8 +121,9 @@ func _set_out(first: int) -> void:
 		for i: int in 3:
 			_pour(i, 1.0)
 		_put_down_candle(CANDLE_ON_TABLE)
-		await _sit_down()
-		stage.shot(Vector3(0.58, 1.13, 1.12), Vector3(0.48, 1.0, -1.0), 46.0)
+		if first <= BEATS.find(&"hide"):
+			await _sit_down()
+		stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 	else:
 		stage.let_go(Vector3(0.4, 0, -1))
 	if first > BEATS.find(&"dark"):
@@ -365,56 +378,24 @@ func _kindle() -> void:
 
 
 func _take_candle() -> void:
-	_candle = NightStage.make_candle()
-	add_child(_candle)
-	_carried = true
-	var hand: Marker3D = Marker3D.new()
-	hand.name = "Hand"
-	stage.player.get_node(^"Model").add_child(hand)
-	hand.position = Vector3(-0.2, 0.92, -0.4)
-	stage.hero.reach_for = hand
-	stage.hero.reach = 0.85
-	stage.hero.hand_grip = 0.8
-	set_process(true)
-	_process(0.0)
+	_candle = Props.candle()
+	_arm = CarryArm.candle(stage.hero)
+	_arm.grip.add_child(_candle)
+	_candle.position.y = 0.008
 
 
 func _put_down_candle(at: Vector3) -> void:
-	_carried = false
-	stage.hero.reach_for = null
-	stage.hero.reach = 0.0
-	stage.hero.hand_grip = 0.0
-	var hand: Node = stage.player.get_node_or_null(^"Model/Hand")
-	if hand != null:
-		hand.queue_free()
-	(_candle.get_node(^"Glow") as OmniLight3D).light_energy = 0.62
+	if is_instance_valid(_arm):
+		_candle.reparent(stage.house)
+		_arm.queue_free()
+		_arm = null
 	_candle.global_transform = Transform3D(stage.house.global_basis, stage.house.to_global(at))
 
 
 func _process(_delta: float) -> void:
-	if _carried:
-		_candle.global_position = _palm(stage.hero, true, Vector3(-0.2, 0.95, -0.4)) \
-				+ Vector3.UP * 0.015
-		var glow: OmniLight3D = _candle.get_node(^"Glow") as OmniLight3D
-		glow.light_energy = 1.5 + 0.16 * sin(Time.get_ticks_msec() * 0.009) \
-				* sin(Time.get_ticks_msec() * 0.0041)
 	if is_instance_valid(_torch):
-		var model: CharacterModel = _vale.get_node(^"Model/Character") as CharacterModel
-		# Vale's hands are one piece, and the bone sits at the wrist: on into the fist.
-		var fist: Vector3 = _palm(model, true, Vector3(-0.35, 1.3, -0.3))
-		var shoulder: Vector3 = _vale.global_position + Vector3.UP * 1.42
-		_torch.global_position = fist + shoulder.direction_to(fist) * 0.12
-		_sword.global_position = _palm(model, false, Vector3(0.35, 0.85, -0.2))
-		var fire: OmniLight3D = _torch.get_node(^"Fire") as OmniLight3D
 		var beat: float = sin(Time.get_ticks_msec() * 0.017) * sin(Time.get_ticks_msec() * 0.0073)
-		fire.light_energy = 3.0 + beat * 1.1
-
-
-func _palm(model: CharacterModel, left: bool, otherwise: Vector3) -> Vector3:
-	var hand: Node3D = model.left_hand if left else model.right_hand
-	if is_instance_valid(hand):
-		return hand.to_global(model.palm_contact(left))
-	return (model.get_parent() as Node3D).to_global(otherwise)
+		(_torch.get_node(^"Fire") as OmniLight3D).light_energy = Props.TORCHLIGHT + beat * 0.2
 
 
 # Down for the tin and the milk. Two people are upstairs. You count three.
@@ -445,13 +426,17 @@ func _down_the_cellar() -> void:
 	await stage.ask(up + Cellar.MILK + Vector3(0.5, 0.2, 0), Vector3(1.3, 1.3, 1.2), "Take the milk")
 	stage.sound(CLOTH, -8.0)
 	cellar.milk.queue_free()
+	Kitchen.pocket(stage.player, Kitchen.MILK)
 	stage.voice.cue(&"spoons", 2.8)
 	await stage.wait(3.0)
 	stage.voice.cue(&"four", 2.4)
 	await stage.ask(up + Vector3(Cellar.TIN.x, 1.0, -6.3), Vector3(1.3, 1.4, 1.1),
 			"Take the chocolate")
 	cellar.tin.queue_free()
+	Kitchen.pocket(stage.player, Kitchen.TIN)
 	await _three_sets_of_feet(cellar, up)
+	# Clear of the shelves, or the camera is squeezed up against your face.
+	stage.put(stage.player, up + Vector3(0, 0.02, -3.6), up + Vector3(0, 0, 1))
 	stage.let_go(Vector3(0, 0, 1))
 	await stage.ask(up + Vector3(0, 1.0, 0.75), Vector3(1.6, 2.0, 1.3), "Go back up")
 	stage.player.controls_enabled = false
@@ -475,7 +460,9 @@ func _potter(cellar: Cellar) -> void:
 
 func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
 	stage.put(stage.player, up + Vector3(0.0, 0.02, -5.85), up + Vector3(0.3, 0, -7))
-	stage.shot(up + Vector3(-1.75, 0.72, -4.35), up + Vector3(0.1, 1.25, -5.95), 58.0)
+	# From behind, down the length of the shelves: whatever is over there is over
+	# there with you.
+	stage.shot(up + Vector3(-0.9, 1.45, -3.9), up + Vector3(0.5, 1.45, -6.2), 58.0)
 	var height: Marker3D = Marker3D.new()
 	cellar.add_child(height)
 	height.position = Vector3(0.95, 2.3, -5.4)
@@ -487,11 +474,7 @@ func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
 	stage.hero.watch = height
 	stage.hero.turn_head(0.9, 0.8)
 	stage.mood(stage.player, &"worried", 0.9)
-	var tilt: Tween = create_tween()
-	tilt.tween_method(func(t: float) -> void:
-		stage.shot(up + Vector3(-1.75, 0.72, -4.35),
-				up + Vector3(0.1, lerpf(1.25, 1.95, t), -5.95), 58.0),
-			0.0, 1.0, 3.4).set_trans(Tween.TRANS_SINE)
+	stage.shot(up + Vector3(0, 1.05, -4.35), up + Vector3(0.75, 2.35, -6.05), 60.0)
 	cellar.tread(2, 1.72, true)
 	await stage.wait(2.3)
 	cellar.tread(2, 1.36, true)
@@ -501,8 +484,8 @@ func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
 	cellar.dust(Cellar.THIRD_AT)
 	# It stands there. So do they. So do you.
 	await stage.wait(9.0)
-	stage.voice.cue(&"found_it", 2.8)
-	await stage.wait(3.6)
+	await stage.say(&"found_it")
+	await stage.wait(1.2)
 	stage.hero.turn_head(0.0, 0.5)
 	stage.hero.watch = null
 	height.queue_free()
@@ -531,73 +514,43 @@ func _lay_mugs() -> void:
 			thing.hide()
 			_hidden.append(thing)
 	for i: int in 3:
-		var mug: Node3D = NightStage.make_mug(MUG_COLOURS[i])
+		var mug: Node3D = Props.mug(MUG_COLOURS[i])
 		stage.house.add_child(mug)
-		mug.position = Vector3(STOOLS[i].x, TABLE_TOP, -0.2)
-		var glaze: Material = (mug.get_node(^"Wall") as MeshInstance3D).mesh.surface_get_material(0)
-		glaze.set_meta(&"warm", MUG_COLOURS[i])
+		# Together by the pot, to be handed round once they are full.
+		mug.position = Vector3(0.45 + (i - 1) * 0.17, TABLE_TOP, 0.1)
 		_mugs.append(mug)
 		_steam.append(null)
 
 
 func _pour(i: int, amount: float) -> void:
-	NightStage.fill(_mugs[i], amount)
+	Props.fill(_mugs[i], amount)
 	if amount > 0.35 and _steam[i] == null:
-		_steam[i] = NightStage.steam_over(_mugs[i])
+		_steam[i] = Props.steam_over(_mugs[i])
 
 
 # One slow pour each. No score and no stars: it is the last kind thing tonight.
 func _three_mugs() -> void:
-	await stage.ask(Vector3(0.45, 0.85, 0.75), Vector3(1.9, 1.2, 0.9), "Pour the hot chocolate",
-			func() -> void: _groan())
+	_kitchen = Kitchen.new()
+	stage.house.add_child(_kitchen)
+	_kitchen.setup(stage)
+	await _kitchen.cook(func() -> void: _groan())
 	_lay_mugs()
-	_put_down_candle(CANDLE_ON_TABLE)
-	stage.put(stage.player, Vector3(0.45, 0.03, 0.85), Vector3(0.45, 0, -1))
-	stage.shot(Vector3(0.45, 1.42, 0.66), Vector3(0.45, 0.76, -0.24), 44.0)
-	var pan: MeshInstance3D = NightStage.round_part(0.095, 0.082, 0.1, NightStage.paint(Color("6e4a34")))
-	stage.house.add_child(pan)
-	var stream: MeshInstance3D = NightStage.round_part(0.007, 0.009, 1.0, NightStage.paint(Color("5a321c")))
-	stage.house.add_child(stream)
+	_put_down_candle(Vector3(0.9, TABLE_TOP, 0.12))
+	stage.put(stage.player, Vector3(0.45, 0.03, 0.76), Vector3(0.45, 0, -1))
+	stage.put(stage.clem, Vector3(1.24, 0.03, 1.2), Vector3(0.4, 0, 0))
+	stage.put(_otis, Vector3(-0.12, 0.02, 0.98), Vector3(0.4, 0, 0))
+	stage.shot(Vector3(0.98, 1.28, -0.72), Vector3(0.44, 0.93, 0.2), 42.0)
 	stage.notice.show_text("Hold Interact to pour", 5.0, true)
-	for i: int in 3:
-		await _pour_one(i, pan, stream)
-	pan.queue_free()
-	stream.queue_free()
+	await _kitchen.pour(_mugs, _pour)
 	await stage.wait(0.6)
+	await stage.fade.fade_out(0.5)
+	_kitchen.queue_free()
+	_kitchen = null
+	_put_down_candle(CANDLE_ON_TABLE)
 	await _sit_down()
+	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
+	stage.fade.fade_in(0.9)
 	await _drink()
-
-
-func _pour_one(i: int, pan: Node3D, stream: Node3D) -> void:
-	var over: Vector3 = _mugs[i].position + Vector3(-0.13, 0.25, 0.0)
-	await create_tween().set_trans(Tween.TRANS_SINE).tween_property(
-			pan, "position", over, 0.55).finished
-	var amount: float = 0.0
-	var tilt: float = 0.0
-	var next_glug: float = 0.0
-	# Let go when it looks right. Stopping early just means pouring again.
-	while true:
-		await get_tree().process_frame
-		var delta: float = get_process_delta_time()
-		var pouring: bool = Input.is_action_pressed(&"interact") and amount < 1.0
-		if not pouring and amount >= FULL:
-			break
-		tilt = move_toward(tilt, 1.0 if pouring else 0.0, delta * 4.0)
-		pan.rotation.z = -0.95 * tilt
-		stream.visible = tilt > 0.8
-		if stream.visible:
-			amount += delta / POUR_SECONDS
-			var top: Vector3 = pan.position + Vector3(0.11, 0.0, 0.0)
-			var foot: float = TABLE_TOP + 0.02 + 0.08 * amount
-			stream.position = Vector3(_mugs[i].position.x - 0.01, (top.y + foot) * 0.5, top.z)
-			stream.scale.y = maxf(0.02, top.y - foot)
-			next_glug -= delta
-			if next_glug <= 0.0:
-				next_glug = 0.75
-				stage.sound(POUR, -13.0, 1.0 + 0.35 * amount)
-		_pour(i, amount)
-	stream.hide()
-	create_tween().tween_property(pan, "rotation:z", 0.0, 0.25)
 
 
 func _sit_down() -> void:
@@ -606,21 +559,28 @@ func _sit_down() -> void:
 	for i: int in 3:
 		await stage.sit(seats[i], STOOLS[i], Vector3(STOOLS[i].x, 0, 1.0),
 				Vector3(looks[i], 1.12, 0.35))
-		var palm: Marker3D = Marker3D.new()
-		_mugs[i].add_child(palm)
-		palm.position = Vector3(-0.05, 0.05, -0.02)
-		var model: CharacterModel = seats[i].get_node(^"Model/Character") as CharacterModel
-		model.reach_for = palm
-		model.reach = 1.0
-		model.hand_grip = 0.7
+		_mugs[i].position = HELD[i]
+		_mugs[i].rotation = Vector3(TIPPED[i], 0, 0)
+		_cupped.append_array(CarryArm.cup(seats[i].get_node(^"Model/Character") as CharacterModel,
+				_mugs[i], stage.house))
+
+
+# Hands off the mugs, which are set down where they were.
+func _put_mugs_down() -> void:
+	for hold: HandHold in _cupped:
+		if is_instance_valid(hold):
+			hold.queue_free()
+	_cupped.clear()
+	for i: int in _mugs.size():
+		_mugs[i].position = Vector3(STOOLS[i].x, TABLE_TOP, -0.2)
+		_mugs[i].rotation = Vector3.ZERO
 
 
 # Nearly cosy. The door behind them is open, and nobody has noticed.
 func _drink() -> void:
-	stage.shot(Vector3(0.58, 1.13, 1.12), Vector3(0.48, 1.0, -1.0), 46.0)
+	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 	stage.calm(stage.player)
 	stage.calm(stage.clem)
-	stage.mood(_otis, &"happy", 0.5)
 	await stage.wait(4.0)
 	await stage.say(&"stay_up")
 	await stage.wait(4.5)
@@ -628,7 +588,47 @@ func _drink() -> void:
 	await stage.say(&"find_them")
 	await stage.wait(5.0)
 	await stage.say(&"gone_quiet")
-	await stage.wait(3.0)
+	await stage.wait(2.0)
+	await _past_the_window()
+
+
+# Behind all three of them. Somebody tall goes along the front of the house, and
+# only the lightning shows it, on its way to a door that isn't shut.
+func _past_the_window() -> void:
+	stage.shot(PAST_THE_PLAYER, Vector3(-1.12, 1.38, -4.0), 28.0)
+	var it: Lurker.Hollow = Lurker.make(stage.house.get_parent())
+	var fog: MeshInstance3D = Props.lit_fog()
+	stage.house.get_parent().add_child(fog)
+	fog.global_position = _through_the_glass(Vector3(-2.5, 1.6, -9.5))
+	fog.look_at(_through_the_glass(Vector3(-2.5, 1.6, -4.0)))
+	var from: Vector3 = _through_the_glass(Vector3(-5.2, 0.1, -6.0))
+	var to: Vector3 = _through_the_glass(Vector3(0.8, 0.1, -6.0))
+	it.global_position = from
+	it.look_at(to)
+	var walk: Tween = create_tween()
+	walk.tween_method(func(t: float) -> void:
+		it.global_position = from.lerp(to, t)
+		Lurker.walk(it, to, true)
+		(fog.material_override as BaseMaterial3D).albedo_color.a = lerpf(
+				0.14, 0.95, stage.storm.flash), 0.0, 1.0, 7.5)
+	await stage.wait(3.6)
+	stage.storm.strike(2.4, -12.0)
+	await stage.wait(0.9)
+	stage.storm.strike(2.0, -10.0)
+	await walk.finished
+	it.queue_free()
+	fog.queue_free()
+	await stage.wait(1.8)
+	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
+
+
+# Where a place beyond the kitchen window, in the house, is on the island.
+func _through_the_glass(at: Vector3) -> Vector3:
+	return stage.facade.outdoors(stage.house.to_global(at))
+
+
+func _outside(at: Vector3) -> Vector3:
+	return stage.on_ground(stage.facade.outdoors(stage.house.to_global(at)))
 
 
 #endregion
@@ -639,6 +639,9 @@ func _drink() -> void:
 func _lights_out() -> void:
 	stage.mood(_otis, &"worried", 0.9)
 	stage.mood(stage.clem, &"worried", 0.9)
+	# The door gives a little more, and what comes in with the cold takes the lights.
+	stage.facade.leave_ajar(1.05, 2.8)
+	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 0.0, 0.36)
 	_put_out_the_lights(5.0)
 	stage.sound(GUST, -7.0, 0.7)
 	await stage.wait(5.4)
@@ -660,7 +663,7 @@ func _put_out_the_lights(seconds: float) -> void:
 	for node: Node in stage.house.find_children("*", "Light3D", true, false):
 		var light: Light3D = node as Light3D
 		# Lanterns look after their own; the one on the table is yours.
-		if light.get_parent() != _candle and not light.get_parent() is Lantern \
+		if not _candle.is_ancestor_of(light) and not light.get_parent() is Lantern \
 				and light.is_visible_in_tree() and light.light_energy > 0.0:
 			lit.append(light)
 	lit.sort_custom(func(a: Light3D, b: Light3D) -> bool:
@@ -699,6 +702,7 @@ func _cold_light() -> void:
 
 
 func _hide() -> void:
+	_put_mugs_down()
 	_put_down_candle(Vector3(0.62, 0.035, 0.02))
 	stage.put(stage.player, Vector3(0.5, 0.03, 1.7), Vector3(0.5, 0, 0))
 	# On the floor, knees up. Their feet are below the boards, out of sight.
@@ -734,13 +738,14 @@ func _vale_comes() -> void:
 	stage.darken(TORCHLIT, 0.6)
 	stage.dim_the_air(0.16, 0.8)
 	stage.shot(Vector3(-0.75, 0.5, -0.55), Vector3(0.55, 1.08, -3.6), 50.0)
-	var dark: Node3D = Hiding.make_shape()
-	stage.house.add_child(dark)
+	# It gives ground to the fire, and no more than that.
+	var dark: Lurker.Hollow = Lurker.make(stage.house)
+	dark.unfolding = 3.9
 	dark.position = Vector3(1.75, 0, -0.9)
+	dark.rotation.y = 0.3
 	var back: Tween = create_tween()
 	back.tween_interval(0.5)
-	back.tween_property(dark, "position", Vector3(3.2, 0, 1.6), 2.2).set_trans(Tween.TRANS_SINE)
-	back.parallel().tween_property(dark, "rotation:z", -0.4, 1.2)
+	back.tween_property(dark, "position", Vector3(3.1, 0, 1.5), 2.4).set_trans(Tween.TRANS_SINE)
 	stage.send(_vale, PackedVector3Array([Vector3(0.7, 0.02, -2.6)]), 2.0, Vector3(0, 0, 1))
 	await stage.wait(1.7)
 	stage.sound(CLANG, -15.0, 0.6)
@@ -754,9 +759,12 @@ func _vale_comes() -> void:
 	await stage.wait(0.5)
 	await stage.say(&"what_is_it")
 	stage.send(_otis, PackedVector3Array([Vector3(0.45, 0.02, -2.9), THRESHOLD]), 2.6)
-	await stage.wait(0.7)
+	await stage.wait(1.15)
+	stage.send_outside(_otis, PackedVector3Array([Vector3(1.5, 0, -6.6)]), 2.4, Vector3(0, 0, 1))
 	stage.send(_vale, PackedVector3Array([THRESHOLD]), 2.3)
-	await stage.wait(0.6)
+	await stage.wait(0.7)
+	# They wait for you in the rain, looking anywhere but at the house.
+	stage.send_outside(_vale, PackedVector3Array([Vector3(0.6, 0, -7.0)]), 2.2, Vector3(0.4, 0, -1))
 	dark.queue_free()
 	for light: Node in stage.house.find_children("ColdLight*", "OmniLight3D", false, false):
 		(light as OmniLight3D).light_energy = 1.5
@@ -765,50 +773,16 @@ func _vale_comes() -> void:
 	stage.let_go(Vector3(0.5, 0, -1))
 
 
+# The torch high and out in front, where the light is wanted; the sword low, its
+# point at what it is meant for.
 func _arm_vale() -> void:
-	_torch = Node3D.new()
-	add_child(_torch)
-	var stick: MeshInstance3D = NightStage.round_part(0.022, 0.016, 0.52, NightStage.paint(Color("4b3423")))
-	stick.position.y = 0.12
-	_torch.add_child(stick)
-	var flames: Array[Color] = [Color("ff8a2e"), Color("ffb347"), Color("ffe6a0")]
-	for i: int in 3:
-		var tongue: MeshInstance3D = MeshInstance3D.new()
-		var drop: SphereMesh = SphereMesh.new()
-		drop.radius = 0.055 - 0.012 * i
-		drop.height = 0.2 - 0.02 * i
-		drop.material = NightStage.paint(flames[i], 3.5)
-		tongue.mesh = drop
-		tongue.position = Vector3(0.012 * i, 0.44 + 0.035 * i, 0)
-		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_torch.add_child(tongue)
-	var fire: OmniLight3D = OmniLight3D.new()
-	fire.name = "Fire"
-	fire.light_color = Color("ff9d4d")
-	fire.omni_range = 5.5
-	fire.position.y = 0.5
-	_torch.add_child(fire)
-	_sword = Node3D.new()
-	add_child(_sword)
-	_sword.rotation = Vector3(-0.5, stage.house.global_rotation.y, 0.35)
-	var blade: MeshInstance3D = MeshInstance3D.new()
-	var steel: BoxMesh = BoxMesh.new()
-	steel.size = Vector3(0.035, 0.72, 0.01)
-	var shine: StandardMaterial3D = NightStage.paint(Color("aab4be"))
-	shine.metallic = 0.7
-	shine.roughness = 0.35
-	steel.material = shine
-	blade.mesh = steel
-	blade.position.y = -0.42
-	_sword.add_child(blade)
-	# Held up and out to the side, so his face is lit and not hidden.
-	var up: Marker3D = Marker3D.new()
-	_vale.get_node(^"Model").add_child(up)
-	up.position = Vector3(-0.62, 1.42, -0.3)
 	var model: CharacterModel = _vale.get_node(^"Model/Character") as CharacterModel
-	model.reach_for = up
-	model.reach = 1.0
-	model.hand_grip = 1.0
+	_torch = Props.torch()
+	_vales_arms = [
+		CarryArm.handle(model, true, Vector3(-0.36, 1.44, -0.36), Vector3(-0.25, 0.3, -1),
+				Vector3(-0.35, -1, 0), Vector3(-0.22, 0, 0.14), _torch),
+		CarryArm.handle(model, false, Vector3(0.38, 1.02, -0.1), Vector3(-0.1, 0.1, -1),
+				Vector3(0.45, -1, 0.5), Vector3(-1.45, 0, 0.25), Props.sword())]
 	set_process(true)
 
 
@@ -822,9 +796,12 @@ func finish() -> void:
 	set_process(false)
 	stage.stand(_vale)
 	stage.give_back()
-	for thing: Node in [_torch, _sword, _candle, _drips]:
+	_put_mugs_down()
+	Kitchen.empty_pockets(stage.player)
+	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen]:
 		if is_instance_valid(thing):
 			thing.queue_free()
+	_vales_arms.clear()
 	for mug: Node3D in _mugs:
 		mug.queue_free()
 	_mugs.clear()

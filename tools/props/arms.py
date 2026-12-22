@@ -1,12 +1,9 @@
-"""Vale's sword and torch, each with the gloved fist that holds it (#834).
+"""Vale's sword and torch (#834).
 
     blender -b --factory-startup -P tools/props/arms.py -- assets/placeholder/night
 
-Vale's hands are one flat piece with no fingers, so they can't close on
-anything. Whatever Vale holds brings its own closed glove, which takes the place
-of the hand at the cuff. Each prop's origin is the middle of its grip, with the
-handle upright; the forearm comes in from behind (Blender -Y, Godot +Z). The fist
-in fist.glb is a right hand: mirror it across X for a left.
+Each prop's origin is the middle of its grip, with the handle upright, so a hand
+closed there is holding it.
 """
 import math
 import os
@@ -17,39 +14,6 @@ import kit  # noqa: E402
 from mathutils import Vector, noise  # noqa: E402
 
 OUT = sys.argv[sys.argv.index("--") + 1]
-
-
-def fist():
-    kit.clear()
-    glove = kit.coat("Glove", kit.hexed("e9e2d6"), 0.9)
-    spots = []
-    # Squared at the knuckles and tight to the handle, not a ring of dough.
-    line = [(.029, -.014), (.032, .006), (.031, .024), (.018, .033), (.0, .034), (-.018, .031),
-            (-.027, .017), (-.027, .0), (-.021, -.014), (-.008, -.017)]
-    for i in range(4):
-        z = .033 - .0225 * i
-        small = [1.0, 1.05, 1.0, .88][i]
-        reach = [1.0, 1.04, 1.0, .92][i]
-        for p in kit.curve([(x * reach, y * reach, z) for x, y in line], 4):
-            spots.append((p, .0112 * small))
-        # The back of the hand, from the wrist out to each knuckle.
-        for s in range(9):
-            t = s / 8
-            spots.append((Vector((.018 + .012 * t, -.088 + .080 * t, z * (.62 + .38 * t))), .0158))
-    for p in kit.curve([(.014, -.07, .02), (-.004, -.048, .036), (-.026, -.024, .041),
-            (-.041, .0, .036), (-.043, .022, .026)], 6):
-        spots.append((p, .0132))
-    for s in range(8):
-        spots.append((Vector((.017 - .001 * s, -.085 - .012 * s, 0)), .029))
-    hand = kit.balls("Fist", spots, glove, voxel=.0026, smooth=3, keep=.35)
-
-    def seams(p, n):
-        # Three stitched darts on the back, and shade where fingers meet.
-        dart = min(abs(p.z - z) for z in (.022, -.001, -.023))
-        k = 1 - .30 * math.exp(-(dart / .0016) ** 2) * (n.x > .55 and -.07 < p.y < -.02)
-        return k * (.80 + .20 * min(1, max(0, .5 + n.x * .4 + n.z * .35)))
-    kit.paint(hand, .06, 30, seams)
-    kit.save(os.path.join(OUT, "fist.glb"))
 
 
 def sword():
@@ -152,6 +116,5 @@ def torch():
     kit.save(os.path.join(OUT, "torch.glb"))
 
 
-fist()
 sword()
 torch()

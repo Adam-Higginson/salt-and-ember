@@ -38,8 +38,5 @@ twin: Three spoons or four?
 ~ four [on four]
 otis: Four!
 
-~ found_it [on found_it]
-twin: Have you found it?
-
 ~ the_candle [on the_candle]
 twin: The candle.

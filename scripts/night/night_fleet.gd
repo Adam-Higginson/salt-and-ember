@@ -10,12 +10,9 @@ const BURST: float = 2.3
 const RED: Color = Color(1.0, 0.2, 0.07)
 const LAMP: Color = Color(1.0, 0.72, 0.34)
 const SHIPS: Array[String] = ["ShipLeft", "ShipRight", "ShipTiny"]
-## Where each lies: off the point that Nell's window looks at, and then, once you
-## are out on the lane, round where the beacon is seen from.
-const OFF_THE_WINDOW: Array[Vector3] = [
+## Where each lies: seen from Nell's window, and either side of the beacon from her step.
+const BERTHS: Array[Vector3] = [
 	Vector3(-163.0, 0.2, -104.0), Vector3(-116.0, 0.2, -104.0), Vector3(-131.0, 0.2, -176.0)]
-const OFF_THE_BEACON: Array[Vector3] = [
-	Vector3(-124.0, 0.2, -236.0), Vector3(-74.0, 0.2, -222.0), Vector3(-46.0, 0.2, -282.0)]
 const HEADINGS: Dictionary[String, float] = {
 	"ShipLeft": 118.0, "ShipRight": 62.0, "ShipTiny": 100.0}
 
@@ -37,18 +34,13 @@ func begin(world: Node3D) -> void:
 			continue
 		ship.speed = 0.0
 		ship.heading_degrees = HEADINGS[called]
+		ship.global_position = BERTHS[SHIPS.find(called)]
 		ships.append(ship)
 		_lost.append(false)
 		var lamp: MeshInstance3D = _light(LAMP)
 		add_child(lamp)
 		_lamps.append(lamp)
-	lie(OFF_THE_WINDOW)
 	_next = 3.0
-
-
-func lie(at: Array[Vector3]) -> void:
-	for i: int in ships.size():
-		ships[i].global_position = at[i]
 
 
 ## Sends one up now from ship [param from], and leaves the others their turns.

@@ -11,7 +11,7 @@ const FIST: Vector3 = Vector3(62, 78, 48)
 ## Resting round something as wide as a mug.
 const CUPPED: Vector3 = Vector3(24, 34, 26)
 
-## Where the hand goes. While it is gone, so is the hold.
+## Where the hand goes.
 var at: Node3D
 ## How the fingers close: near, middle and end joint, in degrees.
 var curl: Vector3 = FIST
@@ -22,9 +22,6 @@ var palm_along: float = 0.075
 var palm_out: float = 0.03
 ## Whose sense of direction [member elbow_pole] is in; the world's without one.
 var body: Node3D
-## Takes the hand itself away, for a rig whose hands can't close and that has
-## been given a modelled fist instead.
-var gone: bool = false
 
 
 ## Gives [param model]'s hand something to hold. Free the answer to let go.
@@ -72,9 +69,6 @@ func _process_modification() -> void:
 	var rig: Skeleton3D = get_skeleton()
 	_share_the_turn(rig)
 	_close(rig)
-	if gone:
-		var hand: int = rig.find_bone(hand_bone)
-		rig.set_bone_pose_scale(hand, Vector3.ONE * 0.01)
 
 
 # A hand turned on a still forearm pinches at the wrist like a sweet wrapper.

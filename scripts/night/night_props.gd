@@ -11,13 +11,14 @@ const LIQUID: Shader = preload("res://shaders/liquid_surface.gdshader")
 const MUG: PackedScene = preload("res://assets/placeholder/night/mug.glb")
 const TORCH: PackedScene = preload("res://assets/placeholder/night/torch.glb")
 const SWORD: PackedScene = preload("res://assets/placeholder/night/sword.glb")
-const FIST: PackedScene = preload("res://assets/placeholder/night/fist.glb")
 const CHOCOLATE: Color = Color("4a2415")
 ## Where the wick is on the chamberstick, and where drink sits in a mug: empty
 ## and brimming.
 const WICK: float = 0.104
 const DREGS: float = 0.016
 const BRIM: float = 0.086
+## How bright the torch burns when it is steady.
+const TORCHLIGHT: float = 0.8
 
 
 ## A candle in its dish. [code]Flame[/code] and [code]Glow[/code] go out
@@ -140,14 +141,6 @@ static func sword() -> Node3D:
 	return PaintedProp.make(SWORD)
 
 
-## A closed glove, for a hand with no fingers of its own.
-static func fist(left: bool) -> Node3D:
-	var glove: Node3D = PaintedProp.make(FIST)
-	if left:
-		glove.scale.x = -1.0
-	return glove
-
-
 ## Vale's torch, burning. [code]Fire[/code] is its light.
 static func torch() -> Node3D:
 	var whole: Node3D = PaintedProp.make(TORCH)
@@ -189,10 +182,11 @@ static func torch() -> Node3D:
 	whole.add_child(sparks)
 	var fire: OmniLight3D = OmniLight3D.new()
 	fire.name = "Fire"
-	fire.light_color = Color("ff9d4d")
-	fire.light_energy = 2.0
-	fire.omni_range = 5.5
-	fire.omni_attenuation = 0.8
+	fire.light_color = Color("ff8a3c")
+	fire.light_energy = TORCHLIGHT
+	fire.omni_range = 7.0
+	# Gentle close to, or it bleaches the hand and face beside it.
+	fire.omni_attenuation = 0.35
 	fire.position.y = 0.5
 	whole.add_child(fire)
 	return whole
@@ -205,3 +199,29 @@ static func _quad(size: Vector2, shader: Shader) -> QuadMesh:
 	coat.shader = shader
 	sheet.material = coat
 	return sheet
+
+
+## A bank of fog with lightning in it, to stand something dark in front of. Its
+## colour's alpha is how bright it is.
+static func lit_fog() -> MeshInstance3D:
+	var fade: Gradient = Gradient.new()
+	fade.set_color(0, Color(0.72, 0.84, 1.0, 1.0))
+	fade.set_color(1, Color(0.3, 0.45, 0.9, 0.0))
+	var soft: GradientTexture2D = GradientTexture2D.new()
+	soft.gradient = fade
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.albedo_texture = soft
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.disable_fog = true
+	var sheet: QuadMesh = QuadMesh.new()
+	sheet.size = Vector2(9.0, 7.0)
+	var bank: MeshInstance3D = MeshInstance3D.new()
+	bank.mesh = sheet
+	bank.material_override = glow
+	bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return bank

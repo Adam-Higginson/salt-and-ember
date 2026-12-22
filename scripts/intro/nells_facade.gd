@@ -253,11 +253,19 @@ func outdoor_window() -> Transform3D:
 
 
 ## Leaves the door standing open by a hand's width, without anyone hearing it.
-func leave_ajar() -> void:
+## [param by] radians instead, taking [param seconds], for a draught to do it.
+func leave_ajar(by: float = AJAR, seconds: float = 0.0) -> void:
+	var from: float = _pivot.rotation.y
 	_swing(true)
 	_hinge.kill()
-	_preview_leaf.rotation.y = AJAR
-	_pivot.rotation.y = AJAR
+	if seconds <= 0.0:
+		_preview_leaf.rotation.y = by
+		_pivot.rotation.y = by
+		return
+	_pivot.rotation.y = from
+	_hinge = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for leaf: Node3D in [_preview_leaf, _pivot]:
+		_hinge.tween_property(leaf, ^"rotation:y", by, seconds)
 
 
 func lift_latch() -> void:

@@ -69,6 +69,9 @@ twin: Let’s make hot chocolate. Nell won’t mind.
 otis: With the good milk?
 twin: It’s all down in the cellar. I’ll get the fire going. You take the candle.
 
+~ found_it
+twin: Have you found it?
+
 ~ walking_about
 hero: Were you two walking about?
 twin: No. We’ve been standing right here.

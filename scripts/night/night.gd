@@ -432,6 +432,7 @@ func _bank_crosses(tower: Vector3) -> void:
 	sweep.tween_property(_storm, "fog", 0.43, 7.5).set_delay(2.5)
 	sweep.tween_property(_storm, "fog", 0.49, 3.0).set_delay(10.0)
 	sweep.tween_callback(_performance.advance.bind(tower)).set_delay(1.1)
+	sweep.tween_callback(cottage.house_night.stage.fleet.swallow.bind(1.8)).set_delay(1.4)
 	sweep.tween_callback(_hold.bind(Vector3(19, 28, 41),
 			Vector3(23, 3, -20), 47)).set_delay(9.3)
 	_strike(sweep, clap, 3.6, 1.45, -14.0, 0.78)

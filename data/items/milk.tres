@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"milk"
+display_name = "Milk"
+lore = "The good milk, from the cold end of the cellar."
+color = Color(0.93, 0.89, 0.8, 1)
+model_path = "res://assets/placeholder/night/milk_bottle.glb"
+model_size = Vector3(0.12, 0.26, 0.12)
+liquid = true

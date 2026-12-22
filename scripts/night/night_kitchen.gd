@@ -1,0 +1,365 @@
+extends Node3D
+## Hot chocolate at Nell's range (#834). The pot is an ordinary cooking pot with
+## the fire under it, so milk and chocolate become a drink by the same rules as
+## any dish. Then it is poured, slowly, into three mugs. No score and no stars.
+
+const NightStage = preload("res://scripts/night/night_stage.gd")
+const Props = preload("res://scripts/night/night_props.gd")
+const Pour = preload("res://scripts/cleaning/pour.gd")
+const POT: Item = preload("res://data/items/saucepan.tres")
+const MILK: Item = preload("res://data/items/milk.tres")
+const TIN: Item = preload("res://data/items/chocolate.tres")
+const FIRE: Element = preload("res://data/elements/fire.tres")
+const TRICKLE: AudioStream = preload("res://assets/audio/water/brass_tap.ogg")
+const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
+
+## The front of the range, and the middle of the pot's rolled rim.
+const AT_RANGE: Vector3 = Vector3(2.04, 0.98, 2.4)
+const RIM: float = 0.155
+const RIM_RADIUS: float = 0.128
+const EMPTY: Color = Color(0.03, 0.045, 0.085)
+## How high the drink stands in the pot, and how much each mug takes off it.
+const LEVEL: float = 0.126
+const A_MUG: float = 0.011
+const MOST_TILT: float = 0.46
+const POUR_SECONDS: float = 3.6
+const ENOUGH: float = 0.78
+
+var stage: NightStage
+var _pot: ItemInstance = ItemInstance.new(POT)
+var _feel: PanFeel
+var _model: Node3D
+var _drink: MeshInstance3D
+var _stood: Transform3D
+var _was_drink: Material
+var _was_height: float
+var _cooking: bool = false
+var _creaked: bool = false
+var _stream: Pour
+var _trickle: AudioStreamPlayer
+var _hands: Array[HandHold] = []
+
+
+## Puts [param item] in the player's toolbar, with whatever they were holding
+## still in their hand. With no room it is simply carried.
+static func pocket(player: Player3D, item: Item) -> void:
+	var held: int = player.toolbar.selected_index
+	if player.toolbar.add(ItemInstance.new(item)):
+		player.toolbar.select(held)
+
+
+static func empty_pockets(player: Player3D) -> void:
+	for i: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(i)
+		if held != null and held.item in [MILK, TIN]:
+			player.toolbar.take_item(i)
+
+
+func setup(on: NightStage) -> void:
+	stage = on
+	_model = stage.house.get_node(^"Dressing/Hearth/BlueStewPot") as Node3D
+	_stood = _model.global_transform
+	_drink = _model.get_node(^"Stock") as MeshInstance3D
+	_was_drink = _drink.material_override
+	_was_height = _drink.position.y
+	_drink.material_override = Props.chocolate(9.0)
+	_colour(EMPTY, 0.0)
+	_pot.contents.add_element(FIRE)
+	_stream = Pour.new()
+	add_child(_stream)
+	_stream.layers |= 1
+	_stream.drips.layers |= 1
+	# Its throw is along +Z. Here that is away from whoever is pouring.
+	_stream.rotation.y = PI
+	_stream.girth = 0.034
+	_stream.flatness = 0.8
+	_stream.throw = 0.07
+	_stream.wander = 0.012
+	_stream.bead = 0.0032
+	_trickle = AudioStreamPlayer.new()
+	_trickle.stream = TRICKLE
+	add_child(_trickle)
+
+
+func _exit_tree() -> void:
+	_let_go()
+	if is_instance_valid(_model):
+		_model.global_transform = _stood
+		_drink.material_override = _was_drink
+		_drink.position.y = _was_height
+		_drink.rotation = Vector3.ZERO
+		_drink.scale = Vector3.ONE
+
+
+func _process(delta: float) -> void:
+	if not _cooking:
+		return
+	_pot.contents.tick(delta)
+	var active: Array[ActiveReaction] = _pot.contents.get_active_reactions()
+	_colour(VesselLook.liquid_colour(_pot.contents), 0.8)
+	if not active.is_empty() and active[0].get_fraction() > 0.55 and not _creaked:
+		# Behind you, by the table. A board gives.
+		_creaked = true
+		stage.sound_at(NightStage.BOARD, Vector3(0.3, 0.0, -0.9), 1.0, 0.5)
+
+
+## Milk and chocolate into the pot, in either order, and then the wait.
+func cook(nudge: Callable) -> void:
+	for i: int in 2:
+		await stage.ask(AT_RANGE, Vector3(1.3, 1.3, 1.2),
+				"Add the %s" % _next_in().display_name.to_lower(), nudge)
+		await _add(_next_in())
+	_feel = PanFeel.new()
+	add_child(_feel)
+	_feel.global_position = _model.global_position + Vector3.UP * 0.05
+	_feel.follow_pot(_pot, FIRE)
+	_cooking = true
+	stage.let_go(Vector3(0, 0, 1))
+	while _pot.contents.get_contents()[0].item in [MILK, TIN]:
+		await get_tree().process_frame
+	# Done. Its steam goes on; nobody marks it out of three.
+	_feel.set_process(false)
+	_feel.hush()
+	await stage.ask(AT_RANGE, Vector3(1.3, 1.3, 1.2), "Take the hot chocolate to the table", nudge)
+	_cooking = false
+	_feel.queue_free()
+
+
+## Everything as it is once the pot is ready, for starting from the pour.
+func ready_made() -> void:
+	_colour(Props.CHOCOLATE, 0.8)
+
+
+# Whichever is in your hand, or the one still to go in.
+func _next_in() -> Item:
+	var held: ItemInstance = stage.player.toolbar.top()
+	for item: Item in [MILK, TIN]:
+		if held != null and held.item == item:
+			return item
+	return MILK if not _has(MILK) else TIN
+
+
+func _has(item: Item) -> bool:
+	return _pot.contents.get_contents().any(
+			func(piece: ItemInstance) -> bool: return piece.item == item)
+
+
+func _add(item: Item) -> void:
+	var bar: Toolbar = stage.player.toolbar
+	for i: int in Toolbar.SLOT_COUNT:
+		if bar.get_item(i) != null and bar.get_item(i).item == item:
+			bar.take_item(i)
+			break
+	stage.player.face_towards(_model.global_position)
+	stage.shot(Vector3(2.62, 1.66, 2.05), Vector3(2.02, 1.12, 2.85), 38.0)
+	var thing: Node3D = ItemModel.food(item, ItemModel.FOOD_SIZE)
+	add_child(thing)
+	var tall: float = 0.24 if item == MILK else 0.11
+	var over: Vector3 = stage.house.to_local(_model.global_position) + Vector3(-0.05, RIM + 0.13, 0)
+	# Tipped about its lip, which stays over the pot.
+	var tip: Callable = func(t: float) -> void:
+		var lean: Basis = Basis(Vector3.BACK, -t * 1.95)
+		var lip: Vector3 = over + Vector3(-0.32, 0.12, 0) * (1.0 - smoothstep(0.0, 0.4, t))
+		thing.transform = Transform3D(lean, lip - lean * Vector3(0.03, tall, 0))
+	tip.call(0.0)
+	var lift: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	lift.tween_method(tip, 0.0, 1.0, 0.9)
+	await lift.finished
+	if item == MILK:
+		await _pour_milk(over)
+	else:
+		await _shake_in(over)
+	_pot.contents.add_item(ItemInstance.new(item))
+	_colour(VesselLook.liquid_colour(_pot.contents) if _has(MILK) else TIN.color.darkened(0.5),
+			0.8 if _has(MILK) else 0.1)
+	var away: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	away.tween_method(tip, 1.0, 0.0, 0.6)
+	await away.finished
+	thing.queue_free()
+	stage.let_go(Vector3(0, 0, 1))
+
+
+func _pour_milk(from: Vector3) -> void:
+	_stream.be(MILK.color)
+	_stream.ends_at = -INF
+	_trickle.volume_db = -13.0
+	_trickle.pitch_scale = 0.8
+	_trickle.play()
+	var gone: float = 0.0
+	while gone < 1.5:
+		await get_tree().process_frame
+		var delta: float = get_process_delta_time()
+		gone += delta
+		_run(from, 0.6 * smoothstep(0.0, 0.2, gone) * (1.0 - smoothstep(1.3, 1.5, gone)), delta)
+		_colour(EMPTY.lerp(MILK.color, smoothstep(0.1, 0.9, gone)), 1.6)
+	_trickle.stop()
+	await _drain(from)
+
+
+func _shake_in(from: Vector3) -> void:
+	var dust: CPUParticles3D = CPUParticles3D.new()
+	dust.amount = 90
+	dust.lifetime = 0.26
+	dust.direction = Vector3.DOWN
+	dust.spread = 9.0
+	dust.initial_velocity_min = 0.3
+	dust.initial_velocity_max = 0.6
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	dust.emission_sphere_radius = 0.022
+	var grain: SphereMesh = SphereMesh.new()
+	grain.radius = 0.004
+	grain.height = 0.008
+	grain.radial_segments = 5
+	grain.rings = 3
+	grain.material = NightStage.paint(TIN.color)
+	dust.mesh = grain
+	add_child(dust)
+	dust.position = from
+	for i: int in 3:
+		stage.sound(PLOP, -19.0, 1.7 + 0.1 * i)
+		await stage.wait(0.42)
+	dust.emitting = false
+	await stage.wait(0.3)
+	dust.queue_free()
+
+
+## Each mug in turn. [param on_fill] is told how full each one is getting.
+func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
+	ready_made()
+	_stream.be(Props.CHOCOLATE.lightened(0.05))
+	_hold_pot()
+	var steam: CPUParticles3D = Props.steam_over(_model)
+	steam.position.y = 0.17
+	steam.emission_sphere_radius = 0.08
+	steam.amount = 5
+	var level: float = LEVEL
+	var first: Vector3 = _lip_over(mugs[0])
+	_pose_pot(first + Vector3(0, 0.06, 0.1), 0.0, level)
+	for i: int in mugs.size():
+		await _pour_one(i, mugs[i], level, on_fill)
+		level -= A_MUG
+	steam.queue_free()
+	var last: Vector3 = _lip_over(mugs[mugs.size() - 1])
+	await _drain(last)
+	_let_go()
+	_model.global_transform = _stood
+	_drink.transform = Transform3D(Basis.IDENTITY, Vector3.UP * level)
+
+
+func _lip_over(mug: Node3D) -> Vector3:
+	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2, 0.012)
+
+
+func _pour_one(i: int, mug: Node3D, level: float, on_fill: Callable) -> void:
+	var lip: Vector3 = _lip_over(mug)
+	var from: Vector3 = _lip_now()
+	var move: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	move.tween_method(func(t: float) -> void:
+		_pose_pot(from.lerp(lip, t) + Vector3.UP * 0.03 * sin(t * PI), 0.0, level), 0.0, 1.0, 0.6)
+	await move.finished
+	var amount: float = 0.0
+	var tilt: float = 0.0
+	var surface: ShaderMaterial = (mug.get_node(^"Drink") as MeshInstance3D).mesh.surface_get_material(0)
+	while true:
+		await get_tree().process_frame
+		var delta: float = get_process_delta_time()
+		var wants: bool = Input.is_action_pressed(&"interact") and amount < 1.0
+		# Let go when it looks right. Stopping early just means pouring again.
+		if not wants and amount >= ENOUGH and tilt < 0.02:
+			break
+		tilt = move_toward(tilt, MOST_TILT if wants else 0.0, delta * (0.62 if wants else 1.5))
+		var now: float = level - A_MUG * amount
+		_pose_pot(lip, tilt, now)
+		# It runs only once the drink is over the lip, as it does in a real pot.
+		var flow: float = clampf((now - _lip_height(tilt)) / 0.02, 0.0, 1.0)
+		amount = minf(1.0, amount + flow * delta / POUR_SECONDS)
+		_run(lip, flow * 0.62, delta)
+		surface.set_shader_parameter(&"ripple_strength", lerpf(0.5, 2.6, flow))
+		_hear(flow, amount)
+		on_fill.call(i, amount)
+	_trickle.stop()
+
+
+func _hear(flow: float, full: float) -> void:
+	if flow > 0.05 and not _trickle.playing:
+		_trickle.play()
+	elif flow <= 0.05 and _trickle.playing:
+		_trickle.stop()
+	_trickle.volume_db = linear_to_db(maxf(0.0001, flow * 0.3))
+	# A filling mug sings higher.
+	_trickle.pitch_scale = 0.72 + 0.62 * full
+
+
+# How high the drink must stand in the pot to reach the lip at this tilt.
+func _lip_height(tilt: float) -> float:
+	return RIM - RIM_RADIUS * tan(tilt)
+
+
+func _lip_now() -> Vector3:
+	var tilt: float = _tilt_of(_model)
+	return stage.house.to_local(_model.global_position) \
+			+ Basis(Vector3.RIGHT, -tilt) * Vector3(0, RIM, -RIM_RADIUS)
+
+
+func _tilt_of(pot: Node3D) -> float:
+	var up: Vector3 = stage.house.global_basis.inverse() * pot.global_basis.y
+	return atan2(-up.z, up.y)
+
+
+# The pot tipped about its lip, away from whoever holds it, with the drink in it
+# lying level.
+func _pose_pot(lip: Vector3, tilt: float, level: float) -> void:
+	var tipped: Basis = Basis(Vector3.RIGHT, -tilt)
+	# Whoever is pouring moves along with it.
+	if not _hands.is_empty():
+		stage.player.global_position = stage.house.to_global(Vector3(lip.x, 0.03, 0.72))
+		stage.player.reset_physics_interpolation()
+	_model.global_transform = stage.house.global_transform \
+			* Transform3D(tipped, lip - tipped * Vector3(0, RIM, -RIM_RADIUS))
+	_drink.position = Vector3.UP * minf(level, _lip_height(tilt))
+	_drink.basis = Basis(Vector3.RIGHT, tilt) * Basis.from_scale(Vector3(1, 1, 1.0 / cos(tilt)))
+
+
+func _run(lip: Vector3, rate: float, delta: float) -> void:
+	_stream.advance(_stream.transform.affine_inverse() * lip, rate, 0.0, delta)
+
+
+func _drain(lip: Vector3) -> void:
+	for i: int in 24:
+		await get_tree().process_frame
+		_run(lip, 0.0, get_process_delta_time())
+	_stream.clear()
+
+
+func _colour(colour: Color, ripples: float) -> void:
+	var coat: ShaderMaterial = _drink.material_override as ShaderMaterial
+	coat.set_shader_parameter(&"colour", colour)
+	coat.set_shader_parameter(&"ripple_strength", ripples)
+
+
+# A hand on each of the pot's ears.
+func _hold_pot() -> void:
+	if stage.hero.skeleton == null:
+		return
+	for left: bool in [true, false]:
+		# You face -Z here, so your left is -X.
+		var side: float = -1.0 if left else 1.0
+		var ear: Marker3D = Marker3D.new()
+		_model.add_child(ear)
+		ear.position = Vector3(side * 0.165, 0.125, 0.0)
+		ear.basis = CarryArm.lie(Vector3(-side * 0.3, -0.1, -1.0), Vector3(-side, 0.35, 0.0))
+		var hold: HandHold = HandHold.take(stage.hero, left, ear)
+		hold.palm_out = 0.018
+		hold.curl = Vector3(46, 60, 40)
+		hold.body = stage.house
+		hold.elbow_pole = Vector3(side * 0.6, -1.0, 0.4)
+		_hands.append(hold)
+
+
+func _let_go() -> void:
+	for hold: HandHold in _hands:
+		if is_instance_valid(hold):
+			if is_instance_valid(hold.at):
+				hold.at.queue_free()
+			hold.queue_free()
+	_hands.clear()

@@ -5,8 +5,6 @@ extends Node3D
 ## little behind the body, and never quite still. What is carried is a child of
 ## [member grip], upright whatever the hand is doing. Free this to let go.
 
-const Props = preload("res://scripts/night/night_props.gd")
-
 ## Where the arm rests, in the model's own space, and how much it bobs.
 var rest: Vector3
 var bob: float = 0.008
@@ -86,26 +84,22 @@ static func candle(model: CharacterModel) -> CarryArm:
 	return arm
 
 
-## A hand closed on a handle, for a rig whose hands are one flat piece: a
-## modelled fist goes where the hand was. The handle is tipped by
-## [param tipped] from upright.
-static func fist(model: CharacterModel, left: bool, at: Vector3, fingers: Vector3,
+## A hand closed on a handle that stands at [param tipped] from upright.
+static func handle(model: CharacterModel, left: bool, at: Vector3, fingers: Vector3,
 		elbow: Vector3, tipped: Vector3, thing: Node3D) -> CarryArm:
 	var side: float = 1.0 if left else -1.0
-	var handle: Basis = Basis.from_euler(tipped)
+	var stands: Basis = Basis.from_euler(tipped)
 	# A fist closes square to its handle, and the wrist follows the fist.
-	fingers = (fingers - handle.y * fingers.dot(handle.y)).normalized()
-	var arm: CarryArm = carry(model, left, at, fingers, handle.y.cross(fingers) * -side, elbow)
+	fingers = (fingers - stands.y * fingers.dot(stands.y)).normalized()
+	var arm: CarryArm = carry(model, left, at, fingers, stands.y.cross(fingers) * -side, elbow)
 	arm.grip.add_child(thing)
-	thing.basis = handle * thing.basis
+	thing.basis = stands * thing.basis
 	var closed: HandHold = arm.hold()
 	if closed != null:
-		closed.palm_out = 0.0
-		closed.palm_along = 0.088
-		closed.gone = true
-		var glove: Node3D = Props.fist(left)
-		arm.grip.add_child(glove)
-		glove.basis = Basis(handle.y.cross(-fingers), handle.y, -fingers) * glove.basis
+		closed.palm_along = 0.105
+		closed.palm_out = 0.030
+		closed.curl = Vector3(58, 82, 52)
+		closed.thumb = Vector3(22, 26, 30)
 	return arm
 
 
