@@ -841,8 +841,8 @@ func _cold_light() -> void:
 		create_tween().tween_property(moon, "light_energy", 0.75, 1.5)
 
 
-# Where to? Down the cellar, or up under the beds. It is on its way in, and
-# whoever it finds still running gets the table again.
+# Where to? Down the cellar, or up under the beds. There isn't long, and whoever
+# is still about when it runs out gets the table again.
 func _hide() -> void:
 	_put_mugs_down()
 	_kick_the_stools_away()
@@ -879,6 +879,7 @@ func _run_for_it() -> void:
 	_together()
 	var hunt: Hunt = Hunt.new()
 	hunt.stage = stage
+	hunt.candle = _candle
 	stage.house.add_child(hunt)
 	hunt.begin(_hiding_places())
 	if stage.fade.is_covering():
@@ -891,6 +892,9 @@ func _run_for_it() -> void:
 	stage.notice.clear()
 	_part()
 	if _place == null:
+		# Only you and it.
+		for friend: Crewmate in [stage.clem, _otis]:
+			friend.set_present(false)
 		await hunt.take()
 		hunt.queue_free()
 		# Nothing at all, for longer than you would like.

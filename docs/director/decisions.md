@@ -50,8 +50,8 @@ and a real torch. All cutscene lines are on the banner.
 
 **Changed after Adam played it:** a noise outside the bedroom wakes both twins, and it turns out
 to be Nell. The front door stays shut until it bursts open. The player chooses where to hide, in
-the cellar or under a bed, and is killed with a jump scare if they are too slow (this replaces
-"no game over"). Vale only shouts from outside, and the thing comes apart. The storm is muffled
+the cellar or under a bed, and has a set time to do it. Nothing appears meanwhile. When the time
+runs out it has them, with a jump scare (this replaces "no game over"). Vale only shouts from outside, and the thing comes apart. The storm is muffled
 indoors and extreme when the door opens, with rain on every window. Things hanging in the cellar
 can be bumped into. The camera is free on the cellar stairs. Adam really likes the way the
 player adds, shakes, tips and pours when cooking, and wants it used elsewhere.

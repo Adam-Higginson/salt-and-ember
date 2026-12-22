@@ -1,36 +1,26 @@
 extends RefCounted
-## How long you have to hide in Nell's house (#834). It stands in the doorway for
-## a moment, then it comes, by the way you went, slowly at first and then not. It
-## catches whoever it reaches, and nobody who is hidden. Kept apart from the
-## staging so the rule can be tested.
+## How long you have to hide in Nell's house once the door is open (#834).
+## Nothing shows itself. When the time is up it has you, unless you are hidden.
+## Kept apart from the staging so the rule can be tested.
 
-## How long it only stands there.
-const STANDS: float = 4.0
-## What its lurching pace is multiplied by as it sets off, and how much is added
-## every second. It never stops quickening, so nobody can run rings round it.
-const SETS_OFF: float = 0.8
-const QUICKENS: float = 0.2
-## How near it has to be.
-const REACH: float = 1.05
+## Long enough to get lost once on the way to any of the hiding places.
+const SECONDS: float = 20.0
 
 var elapsed: float = 0.0
 var hidden: bool = false
 var caught: bool = false
 
 
-## [param gap] is how far it is from the player, in metres.
-func advance(delta: float, gap: float) -> void:
+func advance(delta: float) -> void:
 	if hidden or caught:
 		return
 	elapsed += delta
-	caught = elapsed > STANDS and gap < REACH
+	caught = elapsed >= SECONDS
 
 
-## What to multiply its pace by now: nothing while it stands in the doorway.
-func haste() -> float:
-	if elapsed <= STANDS:
-		return 0.0
-	return SETS_OFF + QUICKENS * (elapsed - STANDS)
+## How close it has come, from 0 as the door opens to 1 when it has you.
+func nearness() -> float:
+	return clampf(elapsed / SECONDS, 0.0, 1.0)
 
 
 ## Out of its sight. False when it is too late.
