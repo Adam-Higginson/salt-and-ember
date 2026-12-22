@@ -153,3 +153,47 @@ func test_shallows_follow_the_wave_without_changing_the_safe_limit() -> void:
 	assert_bool(_guard.in_shallows(spot + Vector3.DOWN * 0.6)).is_false()
 	assert_bool(_guard.in_shallows(spot + Vector3.UP * 1.3)).is_false()
 	assert_bool(_guard.is_safe(Vector3(0.0, 0.0, -60.0))).is_false()
+
+
+func test_you_are_helped_out_of_a_pocket_with_no_way_out() -> void:
+	var player: Player3D = await _in_a_pocket()
+	var dry: Vector3 = Vector3(6.0, 0.9, 2.0)
+	var helped: Array[bool] = []
+	_guard.brought_ashore.connect(func() -> void: helped.append(true))
+	for action: String in ["move_up", "move_right", "move_down", "move_left", "move_up"]:
+		await walk(_runner, action, 45)
+	await physics_ticks(_runner, 60)
+	assert_array(helped).has_size(1)
+	assert_float(player.global_position.distance_to(dry)).is_less(6.0)
+	assert_bool(player.controls_enabled).is_true()
+
+
+func test_leaning_on_a_rock_in_the_shallows_is_left_alone() -> void:
+	var player: Player3D = await _in_a_pocket()
+	var helped: Array[bool] = []
+	_guard.brought_ashore.connect(func() -> void: helped.append(true))
+	await walk(_runner, "move_up", 240)
+	assert_array(helped).is_empty()
+	assert_float(player.global_position.y).is_less(_guard.deck_height)
+
+
+# Walls all round you at the waterline, after standing on the meadow.
+func _in_a_pocket() -> Player3D:
+	var player: Player3D = _guard.player
+	place_player_3d(_runner, Vector3(6.0, 0.9, 2.0))
+	player.controls_enabled = true
+	await physics_ticks(_runner, 20)
+	var at: Vector3 = Vector3(-22.9, 0.12, 8.4)
+	for side: int in 8:
+		var wall: StaticBody3D = StaticBody3D.new()
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(1.4, 6.0, 0.4)
+		shape.shape = box
+		wall.add_child(shape)
+		_world.add_child(wall)
+		wall.global_position = at + Vector3.FORWARD.rotated(Vector3.UP, TAU * side / 8.0) * 0.75
+		wall.rotation.y = TAU * side / 8.0
+	place_player_3d(_runner, at)
+	await physics_ticks(_runner, 10)
+	return player

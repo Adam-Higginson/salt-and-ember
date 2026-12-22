@@ -24,6 +24,7 @@ static var test_save: String = "user://test_voyage%s_%d.save" % [
 
 func _init() -> void:
 	SaveGame.path = test_save
+	(preload("res://scripts/night/night_checkpoint.gd")).path = test_save + ".night"
 	# Tests never build the player from the pack files, so they run the same
 	# with or without them (CI has none). CharacterModel's own tests turn it
 	# back on with small stand-in files.
