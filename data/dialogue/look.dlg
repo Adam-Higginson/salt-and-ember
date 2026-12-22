@@ -82,6 +82,12 @@ narrator: Except the button. There's only one button.
 narrator: A tin on a string. The string goes over the edge and down toward the village, taut as a fishing line.
 narrator: The knot at this end has been retied more times than it needed.
 
+# Gran's stone in the wood, once Clem has knocked on it (#818). It doesn't open.
+~ old_stone
+narrator: Gran's old stone, soft with moss. The carving has a ship in it, and three notes.
+narrator: You put your ear against it. Nothing.
+-> END
+
 # The forgotten shrine in the twisted trees (#446). Reveal nothing.
 ~ shrine_lanterns
 narrator: Small iron lanterns, none bigger than a fist, in a row along the ledge. Every one is dark. Every one has been set down facing the sea.

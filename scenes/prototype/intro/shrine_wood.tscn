@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="748_hideout"]
 
 [ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="Mist"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/find_spot.tscn" id="818_look"]
 [ext_resource type="Script" path="res://scripts/maps/map_landmark.gd" id="MapLandmark"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/map/woodland.svg" id="WoodlandIcon"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/wood_gate.tscn" id="Gate"]
@@ -601,9 +602,16 @@ transform = Transform3D(2.55, 0, 1.37, 0, 3.2, 0, -1.37, 0, 2.55, -38.9, 20.55, 
 transform = Transform3D(1.95, 0, 1.65, 0, 3.64, 0, -1.65, 0, 1.95, -42.5, 19.9, 92.8)
 
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
-editor_description = "A stand-in for the shrine, where the lantern spirit sleeps until Scene 10."
+editor_description = "Where the shrine stands: the carved boulder takes this one's place when the game runs with the art. The lantern spirit sleeps here until Scene 10."
 transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -19, 24.32, 92)
 surface = SubResource("StandardMaterial3D_i4tv5")
+
+[node name="LookAtStone" parent="." instance=ExtResource("818_look")]
+editor_description = "Where you stand to look at Gran's old stone, once Clem has knocked on it (#818)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.6, 24.9, 91.4)
+id = &"old_stone"
+what = "the old stone"
+lines = &"old_stone"
 
 [node name="ShrineTarget" type="Node3D" parent="." unique_id=1597679254]
 editor_description = "What the sightline check looks for: the shrine stone (docs/sightline.md)."

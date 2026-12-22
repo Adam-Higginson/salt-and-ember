@@ -1,0 +1,31 @@
+# The old stone in the wood, by daylight. An ordinary childhood memory, passed
+# on the way to somewhere else: nothing here is a clue, and nothing opens. The
+# storm night comes back to it (night_story.dlg, shrine). First drafts from the
+# screenplay: rewrite freely.
+
+~ start
+twin: Do you remember this place?
+-> END
+
+~ gran
+twin: Gran used to bring us here.
+- What for? -> sleeping
+- I remember. -> sleeping
+- Is there anything inside? -> sleeping
+
+~ sleeping
+twin: She said someone was sleeping in there.
+-> END
+
+~ hello
+twin: Hello?
+-> END
+
+~ asleep
+twin: Still asleep, apparently.
+-> END
+
+~ tune
+twin: Do you remember that tune she used to play?
+twin: She always made us remember the ending.
+-> END

@@ -13,6 +13,7 @@ const NightNotice = preload("res://scripts/night/night_notice.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const Pull = preload("res://scripts/night/shrine_pull.gd")
 const Boulder = preload("res://scripts/night/shrine_boulder.gd")
+const Memory = preload("res://scripts/intro/old_shrine.gd")
 const BODY: PackedScene = preload("res://scenes/prototype/lantern_body.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const WIND: AudioStream = preload("res://assets/audio/combat/swing.tres")
@@ -78,6 +79,8 @@ func setup(world: Node3D, player: Player3D) -> void:
 	add_child(_sleeping)
 	_sleeping.remove_from_group(LanternFace.GROUP)
 	_sleeping.set_process(false)
+	# By day there's only Gran's story: nobody to be seen.
+	_sleeping.hide()
 	_place_lantern.call_deferred()
 
 
@@ -85,11 +88,9 @@ func setup(world: Node3D, player: Player3D) -> void:
 func raise_stone() -> void:
 	if _boulder != null:
 		return
-	_boulder = Boulder.new()
-	add_child(_boulder)
-	if not _boulder.raise(_stone, _site(1.5, 0.0).y):
-		_boulder.queue_free()
-		_boulder = null
+	_sleeping.show()
+	_boulder = Memory.stand_boulder(_stone)
+	if _boulder == null:
 		return
 	# He sleeps in the grass between where they stand, clear of the big stone.
 	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)

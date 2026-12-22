@@ -1,6 +1,7 @@
 extends Node3D
-## The great mossy stone the twins sing to on the night the beacon goes out,
-## its carving lit by the song. Without the art the old stand-in stays.
+## The great mossy stone in the wood: the one Gran used to bring the twins to
+## (#818), and the one they sing to on the night the beacon goes out, its
+## carving lit by the song. Without the art the old stand-in stays.
 
 const MODEL: String = "res://assets/third_party/tripo/shrine_stone/shrine_stone.fbx"
 const CARVING: String = "res://assets/third_party/tripo/shrine_stone/shrine_stone_carving_mask.png"
