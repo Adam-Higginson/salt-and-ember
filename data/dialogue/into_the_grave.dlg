@@ -49,9 +49,10 @@ lantern: Something’s wrong.
 @wait 0.5
 lantern: I can’t...
 
-# You, holding on to him as the boat goes over. It isn't waited for.
+# You, holding on to him as the boat goes over. Yours to press, but the boat
+# doesn't wait for you to.
 ~ dont_leave
-hero: Hey, wait! Don’t leave me!
+- Hey, wait! Don’t leave me! -> END
 
 # In the deep. He's climbed back up out of the dark to you.
 ~ found

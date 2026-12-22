@@ -79,8 +79,7 @@ func test_he_says_each_thing_once_and_in_order() -> void:
 			"res://data/dialogue/into_the_grave.dlg").split("\n"):
 		if line.begins_with("~ "):
 			section = StringName(line.trim_prefix("~ ").strip_edges())
-		elif (line.begins_with("lantern: ") or line.begins_with("hero: ")) \
-				and not written.has(section):
+		elif line.begins_with("lantern: ") and not written.has(section):
 			written.append(section)
 	assert_array(said).is_equal(written)
 
