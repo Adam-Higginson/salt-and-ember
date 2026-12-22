@@ -61,6 +61,16 @@ func test_the_lights_come_up_under_the_sea() -> void:
 
 
 func test_the_reveal_plays_each_line_once_in_order() -> void:
+	await _expect_reveal([&"start", &"lights", &"the_dead"])
+
+
+func test_after_the_storm_night_he_calls_out_first() -> void:
+	Game.dialogue.set_flag(&"home_promise")
+	await _expect_reveal([&"start", &"nobody", &"lights", &"the_dead"])
+	Game.dialogue.reset()
+
+
+func _expect_reveal(played: Array[StringName]) -> void:
 	_start()
 	var sections: Array[StringName] = []
 	_beat.conversation.line_said.connect(func(_speaker: Person) -> void:
@@ -75,7 +85,7 @@ func test_the_reveal_plays_each_line_once_in_order() -> void:
 
 	var tree: DialogueTree = DialogueLibrary.find(IntoTheGrave.LINES)
 	var expected: Array[StringName] = []
-	for section: StringName in [&"start", &"the_dead"]:
+	for section: StringName in played:
 		for step: DialogueStep in Remark.steps_of(tree, section):
 			if step.kind == DialogueStep.Kind.LINE:
 				expected.append(section)
