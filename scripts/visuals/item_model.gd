@@ -1,3 +1,4 @@
+@tool
 class_name ItemModel
 extends RefCounted
 ## Builds 3D models for items: food is its real model ([member Item.model_path],

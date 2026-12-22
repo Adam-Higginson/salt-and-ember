@@ -127,3 +127,8 @@ func test_the_story_checker_runs_the_shops() -> void:
 	check.check_shops()
 
 	assert_array(check.lines(StoryCheck.Severity.ERROR)).is_empty()
+
+
+func test_an_item_with_no_3d_model() -> void:
+	# Water has none: it's drawn as liquid.
+	assert_bool(_says(_shop([_row(&"boiling_water")]).problems(_registry), "no 3D model")).is_true()

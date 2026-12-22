@@ -40,7 +40,7 @@ func before_test() -> void:
 func after_test() -> void:
 	var counter: ShopCounter = _counter()
 	if counter != null and counter.is_open():
-		counter.panel().close()
+		counter.display.close()
 	get_tree().paused = false
 	await get_tree().process_frame
 	Game.set_look(PlayerLook.Body.BOY)
@@ -53,7 +53,15 @@ func _counter() -> ShopCounter:
 
 
 func _buy(item: StringName) -> void:
-	(_counter().panel().find_child(String(item), true, false) as Button).pressed.emit()
+	var display: ShopDisplay = _counter().display
+	display.move_selection(Vector2.DOWN)
+	for i: int in display._goods.size():
+		if (display._selected as ShopGood).item == item:
+			break
+		display.move_selection(Vector2.RIGHT)
+	display.confirm()
+	assert_int(display.trade()).is_equal(ShopSession.Result.BOUGHT)
+	display._process(1.0)
 
 
 # The shopkeeper's first-visit lines, run to the end on their own.
@@ -152,7 +160,6 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	assert_object(player.get_viewport().get_camera_3d()).is_not_same(camera)
 	counter.display.move_selection(Vector2.DOWN)
 	counter.display.confirm()
-	assert_object(counter.panel()).is_null()
 	counter.display.close()
 	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
 	assert_int(Game.pockets.coins).is_equal(price)
@@ -161,7 +168,7 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	counter.display.move_selection(Vector2.DOWN)
 	counter.display.confirm()
 	var bought: Node3D = counter.display._selected
-	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(counter.display.trade()).is_equal(ShopSession.Result.BOUGHT)
 	assert_bool(player.toolbar.has_item(&"herring")).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
 	counter.display.close()
@@ -178,7 +185,7 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 	assert_bool(counter.visit(player)).is_true()
 	counter.display.move_selection(Vector2.DOWN)
 	counter.display.confirm()
-	assert_int(counter.display.buy()).is_equal(ShopSession.Result.TOO_POOR)
+	assert_int(counter.display.trade()).is_equal(ShopSession.Result.TOO_POOR)
 	counter.display.close()
 	assert_int(counter.display._goods.size()).is_equal(count - 1)
 	Game.pockets.earn(price * count)
@@ -188,7 +195,7 @@ func test_the_fish_counter_is_reachable_over_deep_water_and_sells_the_catch() ->
 		counter.display.confirm()
 		var chosen: Node3D = counter.display._selected
 		assert_bool(chosen.visible).is_true()
-		assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+		assert_int(counter.display.trade()).is_equal(ShopSession.Result.BOUGHT)
 		counter.display._process(1.0)
 		assert_bool(chosen.visible).is_false()
 		assert_int(counter.display._goods.size()).is_equal(count - i - 1)
@@ -256,7 +263,7 @@ func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
 	assert_bool(counter.visit(player)).is_true()
 	counter.display.move_selection(Vector2.DOWN)
 	counter.display.confirm()
-	assert_int(counter.display.buy()).is_equal(ShopSession.Result.TOO_POOR)
+	assert_int(counter.display.trade()).is_equal(ShopSession.Result.TOO_POOR)
 	assert_bool(player.toolbar.has_item(&"herring")).is_false()
 	counter.display.close()
 	var filler: Item = load("res://data/items/loaf.tres") as Item
@@ -268,7 +275,7 @@ func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
 	assert_bool(counter.visit(player)).is_true()
 	counter.display.move_selection(Vector2.DOWN)
 	counter.display.confirm()
-	assert_int(counter.display.buy()).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(counter.display.trade()).is_equal(ShopSession.Result.BOUGHT)
 	counter.display.close()
 	var dropped: bool = false
 	for child: Node in player.get_parent().get_children():
@@ -416,3 +423,32 @@ func test_buying_sets_the_flags_the_evening_reads() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_loaf")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_spent_coin")).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
+
+
+func test_jo_can_be_talked_to_at_her_counter() -> void:
+	Game.dialogue.set_flag(&"home_spice_seen")
+	Game.dialogue.set_flag(Shop.met_flag(&"general_store"))
+	var player: Player3D = place_player_3d(_runner, _counter().global_position)
+	var camera: Camera3D = player.get_viewport().get_camera_3d()
+	assert_bool(_counter().visit(player)).is_true()
+	_counter().display.move_selection(Vector2.UP)
+	assert_object(_counter().display._selected).is_same(_counter().keeper)
+	_counter().display.confirm()
+
+	assert_bool(_walk.conversation.is_active()).is_true()
+	assert_bool(_counter().is_open()).is_false()
+	# Not her first-visit welcome over again.
+	assert_str(String(_walk.conversation._runner.section())).is_equal("browsing")
+	_walk.conversation.stop()
+	assert_bool(player.controls_enabled).is_true()
+	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+
+
+func test_a_save_from_before_shared_counters_keeps_its_gap_on_toms_trays() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var places: Array[ShopGood] = counter.display._places.duplicate()
+	# The names and the bit are what those saves hold: the second fish along.
+	Game.dialogue.restore({"shop.fishmonger.herring": 1, "home_herring_gaps": 2})
+
+	for i: int in places.size():
+		assert_bool(places[i].visible).is_equal(i != 1)

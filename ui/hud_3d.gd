@@ -10,6 +10,9 @@ extends CanvasLayer
 ##
 ## Set [member player] in the scene; this hands it to each part when ready.
 
+## The group every HUD is in, so what takes over the screen can find it.
+const GROUP: StringName = &"hud_3d"
+
 ## The player the HUD shows. Set in the scene.
 @export var player: Player3D
 
@@ -29,6 +32,7 @@ var _conversation: Conversation = null
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if player == null:
 		push_error("Hud3D: no player set")
 		return

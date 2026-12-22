@@ -985,16 +985,19 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 ## Shops
 
-A shop is a file, like a quest. It lists what is for sale; a **counter** in a scene lets the player open it. Nothing here needs code.
+A shop is a file, like a quest: it lists what is for sale. A **counter** in a scene is where the player buys it. **Every shop shows its real goods in 3D (#843):** the view moves to the counter, and the player picks a thing up, reads about it, and buys it or puts it back. There is no list window. Nothing here needs code.
 
 1. **Make the shop:** in the FileSystem dock, right-click `data/shops` > **New Resource** > **Shop**, save it as `bakery.tres`, and set its **Id** to `bakery` (the file's name).
 2. **Fill it in:** set a **Title**, and add rows to **Stock**. Each row is a **Shop Stock**: the **Item** (the name of a file in `data/items`, `loaf`), its **Price** in coins, **Stock Count** (-1 sells without end, otherwise how many ever), **Requires** (a flag that must hold before the row shows, `home_spice_seen`) and **On Bought** (what buying one does: the same Set Flag, Give Item and Lantern Says actions a quest stage uses). **Greeting** is an optional conversation, played once on the first visit.
-3. **Put the counter in a scene:** drag `scenes/story/shop_counter.tscn` in, move it to where the shopkeeper stands, and set its **Shop** to your file. A yellow triangle says what is wrong with the shop. `scenes/prototype/shops/home_shops.tscn` is a whole example (a greybox shopfront with a counter), made to be instanced into an island.
-4. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
-5. **Let the shop buy things too:** add rows to **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. The row shows a Sell button while the player is carrying any.
-6. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file, a price under 1, a condition it can't read, or a flag that isn't in the registry.
+3. **Put the counter in a scene:** drag `scenes/story/shop_counter.tscn` in, move it to where the customer stands, and set its **Shop** to your file. Set **Shopfront** to the node your counter and shelves are under. `scenes/prototype/shops/home_shops.tscn` is a whole example.
+4. **Put the goods out:** under the shopfront, add a node, choose **ShopGood**, and type its **Item** (`loaf`). The real model appears: put it where the shop keeps it. Add one for each the shop has to sell (three herrings, three goods); one is enough if the stock never runs out. **Held Turn** turns it in the player's hand, and **Held Tilt** tips its top towards them. To show something other than the item's own model, give the good a child of its own, as Tom's fish have.
+5. **Choose the customer's view:** right-click the counter > **Editable Children**, select `View`, and tick **Preview** in the viewport. Move it until all the goods and the shopkeeper's face fit.
+6. **Let the shop buy things too:** add rows to the shop's **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. Then add a ShopGood for it on a clear part of the counter with **From Player** on. It is there only while the player is carrying one, and picking it up offers to sell it.
+7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
+8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
+9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
 
-What has been sold is kept in the flags `shop.<shop>.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
+What has been sold is kept in the flags `shop.<shop>.<item>`, which places stand empty in `shop.<shop>.gaps.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
 
 ### Things to pick and coins to find
 
@@ -1136,4 +1139,4 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **The follow camera keeps out of terrain and cliffs** (#636): a `FollowCamera` pulls in when something on physics layer 1 or 4 (terrain, cliffs, rocks, walls, trunks) is between it and its target, and eases back out. Leaves never block. `avoid_geometry` turns it off. It sees through the target's own body and people; a camera that is hard against a wall stays at least `min_distance` (1 m) from the target. See `docs/atmosphere.md`.
 - There is no blank place to start a new island or room from.
 - "Making anything new" is a plan. No real thing has been through its six steps.
-- **Shops:** no panel yet: a shop is made in the FileSystem dock and Inspector. Its window can't be previewed without playing. What you buy goes into your hands (or at your feet when they are full); there is no selling back, and no way yet for a shop's price to change with a flag.
+- **Shops:** no panel yet: a shop is made in the FileSystem dock and Inspector. Picking things up can't be tried without playing. What you buy goes into your hands (or at your feet when they are full); the player can't sell back what they bought, and there is no way yet for a shop's price to change with a flag.

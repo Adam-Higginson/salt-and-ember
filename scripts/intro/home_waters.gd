@@ -197,6 +197,7 @@ func _staff_store() -> void:
 			as PackedScene).instantiate() as Crewmate
 	jo.name = "Jo"
 	jo.person = preload("res://data/people/shopkeeper.tres")
+	jo.talk = &"home_shops"
 	jo.position = Vector3(0, 0, -1.08)
 	jo.rotation.y = PI
 	(jo.get_node(^"Reach/Shape") as CollisionShape3D).disabled = true

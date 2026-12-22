@@ -1,3 +1,4 @@
+@tool
 class_name Item
 extends Resource
 ## Anything physical in the world: an ingredient, prepared food, a dish or a
