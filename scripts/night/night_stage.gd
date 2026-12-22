@@ -30,6 +30,10 @@ var tint: ColorRect
 ## What the player is being waited for to do (see [method ask]), or null.
 var asking: Interactable3D
 var _restore: Array[Callable] = []
+var _ambience: Ambience
+var _roof: AudioStreamPlayer
+var _roof_db: float
+var _easing: Tween
 ## Who is sitting, and what each of them is looking at (null for nothing).
 var _seated: Dictionary[Node3D, Node3D] = {}
 ## The middle of a view the player can turn, and how far it may turn either way.
@@ -49,10 +53,28 @@ func setup(world: Node3D, who: Player3D) -> void:
 	walk.conversation.ended.connect(_keep_seated.unbind(1))
 	add_child(notice)
 	add_child(voice)
+	_ambience = world.get_node(^"IslandStorm/Weather/Ambience") as Ambience
 	fade = FADE.instantiate() as ScreenFade
 	add_child(fade)
 	set_process(false)
 	set_process_unhandled_input(false)
+
+
+## The rain on this roof, which [method lull] turns down with the rest.
+func hear_roof(rain: AudioStreamPlayer, db: float) -> void:
+	_roof = rain
+	_roof_db = db
+
+
+## Turns the whole storm down by [param db] (0 brings it back), over
+## [param seconds]. A quiet house only frightens anyone who has heard it loud.
+func lull(db: float, seconds: float) -> void:
+	if _easing != null:
+		_easing.kill()
+	_easing = create_tween().set_parallel()
+	_easing.tween_property(_ambience.mix, "lull_db", db, seconds)
+	if is_instance_valid(_roof):
+		_easing.tween_property(_roof, "volume_db", _roof_db + db, seconds)
 
 
 ## Eases the whole picture to a darker or lighter night.

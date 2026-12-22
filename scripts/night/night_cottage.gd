@@ -5,6 +5,7 @@ extends Node
 signal outside
 
 const Recordings = preload("res://scripts/night/night_recordings.gd")
+const ROOF_DB: float = -10.0
 const GUST: AudioStream = preload("res://assets/audio/sea/soft_wind.wav")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
 const NightStage = preload("res://scripts/night/night_stage.gd")
@@ -147,7 +148,8 @@ func begin() -> void:
 	var rain: AudioStream = Recordings.clip(Recordings.ROOF)
 	if rain != null:
 		_roof = _sound(rain, -20.0)
-		create_tween().tween_property(_roof, "volume_db", -10.0, 2.8)
+		_stage.hear_roof(_roof, ROOF_DB)
+		_stage.lull(0.0, 2.8)
 	var previous: Camera3D = get_viewport().get_camera_3d()
 	var door: NellsDoor = _house.get_node(^"KitchenDoorway") as NellsDoor
 	door.waiting_for_warning = true

@@ -132,6 +132,7 @@ func _window() -> void:
 	stage.put(stage.player, AT_WINDOW, WINDOW)
 	stage.let_go(Vector3(0.4, 0, -1))
 	# Long enough to turn round and find the room is still empty.
+	stage.lull(-7.0, 9.0)
 	await stage.wait(6.0)
 	_groan()
 	await stage.wait(5.5)
@@ -239,6 +240,7 @@ func _knock() -> void:
 	stage.put(stage.player, Vector3(-0.32, 0.03, -1.95), THRESHOLD)
 	stage.put(stage.clem, Vector3(-0.8, 0.03, -1.85), THRESHOLD)
 	stage.mood(stage.clem, &"worried", 0.8)
+	stage.lull(-9.0, 1.0)
 	var gap: Node3D = _light_under_the_door()
 	stage.shot(Vector3(-1.15, 0.8, -0.05), Vector3(0.28, 0.78, -3.8), 44.0)
 	await stage.wait(2.6)
@@ -304,6 +306,7 @@ func _let_otis_in() -> void:
 	stage.mood(_otis, &"worried", 1.0)
 	stage.open_door()
 	stage.sound(GUST, -3.0, 1.2)
+	stage.lull(0.0, 0.25)
 	_let_fog_in()
 	await stage.wait(1.9)
 	await stage.say(&"hide_in_here")
@@ -319,6 +322,7 @@ func _let_otis_in() -> void:
 	stage.put(stage.clem, Vector3(-1.75, 0.03, -1.7), THRESHOLD)
 	stage.shot(Vector3(-0.35, 1.3, -1.95), Vector3(0.82, 1.0, -3.8), 42.0)
 	await stage.shut_door()
+	stage.lull(-6.0, 0.4)
 	# You see the latch drop. You shut it. Remember that.
 	await stage.latch()
 	await stage.wait(1.6)
@@ -470,6 +474,7 @@ func _down_the_cellar() -> void:
 	stage.player.controls_enabled = false
 	stage.player.reset_motion()
 	stage.sound(CREAK, 0.0, 0.5)
+	stage.lull(-15.0, 2.0)
 	await stage.fade.fade_out(0.7)
 	var cellar: Cellar = Cellar.new()
 	stage.house.get_parent().add_child(cellar)
@@ -531,6 +536,7 @@ func _three_sets_of_feet(cellar: Cellar, up: Vector3) -> void:
 	height.position = Vector3(0.95, 2.3, -5.4)
 	await stage.wait(2.4)
 	# Both of them have stopped. Something hasn't.
+	stage.lull(-24.0, 3.0)
 	cellar.tread(2, Cellar.THIRD_FROM - 0.45, true)
 	await stage.wait(1.7)
 	stage.hero.watch = height
@@ -567,6 +573,7 @@ func _back_upstairs() -> void:
 	stage.shot(Vector3(-1.9, 1.35, 1.2), Vector3(1.0, 0.95, 1.3), 46.0)
 	await stage.fade.fade_in(0.7)
 	await stage.wait(0.8)
+	stage.lull(-5.0, 2.0)
 	await stage.say(&"walking_about")
 	stage.let_go(Vector3(1, 0, -0.5))
 
@@ -672,6 +679,7 @@ func _drink() -> void:
 	await stage.wait(4.0)
 	await stage.say(&"stay_up")
 	await stage.wait(4.5)
+	stage.lull(-28.0, 8.0)
 	await stage.say(&"find_them")
 	await stage.wait(5.0)
 	await stage.say(&"gone_quiet")
@@ -754,6 +762,7 @@ func _hide() -> void:
 	await stage.sit(_otis, Vector3(1.12, 0.07, -0.05), Vector3(0.0, 0, -0.35),
 			Vector3(0.35, 0.4, -0.9))
 	stage.hero.hide()
+	stage.lull(-28.0, 1.5)
 	var hiding: Hiding = Hiding.new()
 	hiding.stage = stage
 	hiding.mugs = _mugs
@@ -772,6 +781,7 @@ func _vale_comes() -> void:
 	stage.put(_vale, THRESHOLD, Vector3(0.45, 0, 0))
 	_arm_vale()
 	stage.open_door()
+	stage.lull(0.0, 0.15)
 	stage.sound(Recordings.clip(Recordings.CRACK, Thunder.new(true)), -4.0)
 	stage.sound(GUST, -2.0, 1.3)
 	stage.darken(TORCHLIT, 0.6)

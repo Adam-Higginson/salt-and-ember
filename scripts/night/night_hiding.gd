@@ -88,6 +88,8 @@ func _changed() -> void:
 			_told_candle = true
 		Clock.Step.PASSING:
 			stage.notice.clear()
+		Clock.Step.STILL:
+			stage.lull(-42.0, 1.5)
 		Clock.Step.BOARD:
 			# It was never gone. A board gives, close enough to touch.
 			stage.sound_at(NightStage.BOARD, Vector3(1.0, 0.0, 0.7), 5.0, 0.42)
