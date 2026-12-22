@@ -152,7 +152,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"Its bark turned the knife. I stepped aside and waited for its fist to stick."
 						+ "\nHow am I going to explain that nick to Nell?",
 						"Something fog-touched, here on our island. With the beacon still burning."
-						+ "\nGran used to bring us to the old stone. She said someone was sleeping in there.\nClem knocked. Still asleep, apparently.")
+						+ "\nGran said someone was sleeping in there. Clem knocked. Still asleep.")
 			HOUSE:
 				_house(pages, state)
 			PASSAGE:
