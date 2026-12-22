@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Recipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
+[ext_resource type="Resource" path="res://data/items/hot_chocolate.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_chocolate.png" id="3_spread"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"hot_chocolate"
+dish = ExtResource("2_dish")
+title = "Hot Chocolate"
+steps = PackedStringArray("Milk and chocolate in the pot.", "Wait until it steams.", "Pour slowly.")
+spread = ExtResource("3_spread")
+note = "One for me, one for Clem, one for Otis. Nell won't mind."
+learned_by = &"home_hot_chocolate"
+page_flag = &"home_recipe_chocolate"
+unread_flag = &"home_unread_recipe_chocolate"

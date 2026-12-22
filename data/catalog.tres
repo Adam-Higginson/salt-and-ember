@@ -105,6 +105,7 @@
 [ext_resource type="Resource" path="res://data/reactions/family_stew.tres" id="reactions_family_stew"]
 [ext_resource type="Resource" path="res://data/recipes/fish_stock.tres" id="recipes_fish_stock"]
 [ext_resource type="Resource" path="res://data/recipes/family_stew.tres" id="recipes_family_stew"]
+[ext_resource type="Resource" path="res://data/recipes/hot_chocolate.tres" id="recipes_hot_chocolate"]
 [ext_resource type="Resource" path="res://data/items/milk.tres" id="items_milk"]
 [ext_resource type="Resource" path="res://data/items/chocolate.tres" id="items_chocolate"]
 [ext_resource type="Resource" path="res://data/items/hot_chocolate.tres" id="items_hot_chocolate"]
@@ -117,4 +118,4 @@ reactions = Array[ExtResource("17_gx03v")]([ExtResource("18_dxvgn"), ExtResource
 tools = Array[ExtResource("24_tool")]([ExtResource("25_knife"), ExtResource("25_recipe_book"), ExtResource("bag")])
 people = Array[ExtResource("17_7671r")]([ExtResource("18_5u5l8"), ExtResource("19_lcsjk"), ExtResource("20_vx4vr"), ExtResource("21_cta3b"), ExtResource("22_wwfey"), ExtResource("23_rhhc8")])
 crew = Array[ExtResource("17_7671r")]([ExtResource("90_heron"), ExtResource("91_lantern"), ExtResource("92_fisherman"), ExtResource("93_gardener"), ExtResource("94_bell"), ExtResource("95_twin"), ExtResource("96_shopkeeper"), ExtResource("home_fern"), ExtResource("home_kit"), ExtResource("home_len"), ExtResource("home_mara"), ExtResource("home_may"), ExtResource("home_orrin"), ExtResource("home_vale"), ExtResource("home_nell"), ExtResource("home_hero"), ExtResource("home_sol"), ExtResource("home_tess"), ExtResource("home_otis"), ExtResource("home_ada"), ExtResource("home_dot"), ExtResource("home_ash")])
-recipes = Array[ExtResource("69_recipe")]([ExtResource("70_rec"), ExtResource("71_rec"), ExtResource("100_rec"), ExtResource("72_rec"), ExtResource("93_rec"), ExtResource("recipes_fish_stock"), ExtResource("recipes_family_stew")])
+recipes = Array[ExtResource("69_recipe")]([ExtResource("70_rec"), ExtResource("71_rec"), ExtResource("100_rec"), ExtResource("72_rec"), ExtResource("93_rec"), ExtResource("recipes_fish_stock"), ExtResource("recipes_family_stew"), ExtResource("recipes_hot_chocolate")])
