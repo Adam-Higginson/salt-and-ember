@@ -5,6 +5,7 @@ extends MeshInstance3D
 enum Shape { WATCHER, PASSAGE, CURL, SHOAL }
 
 const Spine = preload("res://scripts/weather/mist_spine.gd")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 const INK: Shader = preload("res://shaders/mist_shadow.gdshader")
 
 var _ink: ShaderMaterial = ShaderMaterial.new()
@@ -41,9 +42,11 @@ func appear(kind: Shape, at: Vector3, travel: Vector3, seconds: float) -> void:
 					Vector3(1, .8, 0), Vector3(5, .3, 0), Vector3(10, -3, -1)],
 					[.4, 2.6, 3.1, 1.6, .16])
 			for i: int in 7:
+				if i == 2 or i == 5:
+					continue
 				var x: float = float(i) * .76 - 2.6
-				Spine.tube(tool, [Vector3(x, 2, 0), Vector3(x - .38, 3.7, 0),
-						Vector3(x - 2., 4.2 + sin(x * 2.) * .7, .37)], [.46, .32, .01])
+				Spine.tube(tool, [Vector3(x, 2, 0), Vector3(x - .38, 3.43 + .36 * cos(x), 0),
+						Vector3(x - 2., 4.3 + sin(x * 2.) * .87, .37)], [.46, .32, .01])
 		Shape.CURL:
 			Spine.tube(tool, [Vector3(-4, -4, 0), Vector3(-2, .5, 0), Vector3(.3, 3.7, .24),
 					Vector3(.76, 6.7, -.18), Vector3(-1.34, 8.4, -.26),
@@ -58,12 +61,36 @@ func appear(kind: Shape, at: Vector3, travel: Vector3, seconds: float) -> void:
 						offset + Vector3(.21, .06, 0)], [.01, .044, .108, .01])
 	tool.generate_normals()
 	mesh = tool.commit()
+	if kind == Shape.PASSAGE:
+		_whisper(Takes.CHAIN, -13., .62)
+	elif kind == Shape.WATCHER:
+		_whisper(Takes.INHALE, -12., .72)
+	elif kind == Shape.SHOAL:
+		_whisper(Takes.RUSH, -16., .88)
+
+
+func _whisper(path: String, level: float, pitch: float) -> void:
+	var clip: AudioStream = Takes.clip(path)
+	if clip == null:
+		return
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.bus = Ambience.BUS
+	voice.stream = clip
+	voice.unit_size = 12.
+	voice.pitch_scale = pitch
+	voice.volume_db = level
+	voice.max_db = level + 2.
+	add_child(voice)
+	voice.play()
+	var fade: Tween = create_tween()
+	fade.tween_interval(_seconds * .57)
+	fade.tween_property(voice, "volume_db", -55., _seconds * .34)
 
 
 ## Offshore a flash shows the edge of a limb through the nearest fold.
 func backlight(curl: bool) -> void:
 	_ink.render_priority = 5
-	_ink.set_shader_parameter(&"offshore", 1. if curl else .4)
+	_ink.set_shader_parameter(&"offshore", 1. if curl else .22)
 
 
 func _process(delta: float) -> void:

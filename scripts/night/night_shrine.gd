@@ -14,6 +14,7 @@ const HOLLOW: PackedScene = preload("res://hollow/foe.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const WIND: AudioStream = preload("res://assets/audio/combat/swing.tres")
 const STEP: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 const Shadow = preload("res://scripts/weather/mist_shadow.gd")
 # Face of the inscription and the axis across it, in world space.
 const FRONT: Vector3 = Vector3(-0.938, 0, -0.347)
@@ -26,6 +27,7 @@ var _twin: Crewmate
 var _hero: CharacterModel
 var _clem: CharacterModel
 var _walk: HomeWalk
+var _air: Ambience
 var _storm: IslandStorm
 var _stone: Node3D
 var _ground: Terrain3D
@@ -55,6 +57,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_twin = world.get_node(^"Islanders/Twin") as Crewmate
 	_hero = player.get_node(^"Model/Character") as CharacterModel
 	_storm = world.get_node(^"IslandStorm") as IslandStorm
+	_air = _storm.weather.get_node(^"Ambience") as Ambience
 	_stone = world.get_node(^"ShrineWood/ShrineStone") as Node3D
 	_ground = GroundSnap.terrain_in(get_tree())
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
@@ -288,6 +291,8 @@ func _reach(amount: float) -> void:
 
 
 func _lost() -> void:
+	_air.submerged = true
+	_sound(Takes.clip(Takes.INHALE, WIND), -13., .85)
 	_storm.draw_point = Vector4.ZERO
 	_twin.set_present(false)
 	_glow(0.0)
@@ -305,6 +310,7 @@ func _lower_arms() -> void:
 
 
 func _search() -> void:
+	_air.submerged = false
 	stage = ShrineBeat.SEARCH
 	_lower_arms()
 	_previous.make_current()
@@ -321,6 +327,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _mask() -> void:
+	_air.hushed = true
 	stage = ShrineBeat.RESCUE
 	_player.controls_enabled = false
 	_player.reset_motion()
@@ -373,6 +380,8 @@ func _wake(amount: float) -> void:
 
 
 func _shield() -> void:
+	_air.hushed = false
+	_sound(Takes.clip(Takes.RUSH, WIND), -13., .68)
 	_player.global_position = _site(2.65, -0.81)
 	_player.reset_physics_interpolation()
 	_player.face_towards(_shade.global_position)
@@ -426,6 +435,8 @@ func _finish() -> void:
 
 
 func _release() -> void:
+	_air.submerged = false
+	_air.hushed = false
 	if is_instance_valid(_finger):
 		_finger.queue_free()
 	_storm.draw_point = Vector4.ZERO
