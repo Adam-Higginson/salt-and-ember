@@ -26,11 +26,19 @@ const FOLDER: String = "res://data/shops"
 var greeting: StringName = &""
 ## What is for sale, top to bottom.
 @export var stock: Array[ShopStock] = []
+## What it buys from you, if you are carrying it. Empty buys nothing.
+@export var wants: Array[ShopWant] = []
 
 
 ## The flag counting how many of [param item_id] shop [param shop_id] has sold.
 static func sold_flag(shop_id: StringName, item_id: StringName) -> StringName:
 	return StringName("%s.%s.%s" % [FLAG_FAMILY, shop_id, item_id])
+
+
+## The flag counting how many of [param item_id] shop [param shop_id] has
+## bought from you.
+static func bought_flag(shop_id: StringName, item_id: StringName) -> StringName:
+	return StringName("%s.%s.bought.%s" % [FLAG_FAMILY, shop_id, item_id])
 
 
 ## The flag that says shop [param shop_id] has greeted you.
@@ -67,6 +75,14 @@ func row_for(item_id: StringName) -> ShopStock:
 	return null
 
 
+## The row buying [param item_id] from you, or null.
+func want_for(item_id: StringName) -> ShopWant:
+	for want: ShopWant in wants:
+		if want != null and want.item == item_id:
+			return want
+	return null
+
+
 ## Everything wrong with this shop, one sentence each: an id that isn't the
 ## file's name, no stock, an item with no file, a price under 1, two rows for
 ## one item, a greeting with no file, a condition that can't be read or names a
@@ -89,6 +105,23 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 			found.append("a stock slot is empty")
 			continue
 		_row_problems(row, seen, registry, found)
+	var wanted: Dictionary[StringName, bool] = {}
+	for want: ShopWant in wants:
+		if want == null:
+			found.append("a wants slot is empty")
+			continue
+		var place: String = "wants '%s'" % want.item
+		if not ResourceLoader.exists("res://data/items/%s.tres" % want.item):
+			found.append("%s: there's no item file data/items/%s.tres" % [place, want.item])
+		elif wanted.has(want.item):
+			found.append("%s: two rows buy this item" % place)
+		wanted[want.item] = true
+		if want.pays < 1:
+			found.append("%s: it must pay at least 1 coin" % place)
+		var sold_for: ShopStock = row_for(want.item)
+		if sold_for != null and sold_for.price < want.pays:
+			found.append("%s: it pays more than it sells them for" % place)
+		_condition_problems("%s requires" % place, want.requires, registry, found)
 	return found
 
 
@@ -109,18 +142,23 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 		found.append("%s: stock_count must be -1 (no limit) or at least 1" % place)
 	for field: String in ["requires", "prepaid_when"]:
 		var condition: String = row.requires if field == "requires" else row.prepaid_when
-		if condition.strip_edges().is_empty():
-			continue
-		var unreadable: String = DialogueCondition.error_in(condition)
-		if not unreadable.is_empty():
-			found.append("%s %s: %s" % [place, field, unreadable])
-		else:
-			for name: StringName in DialogueCondition.names_in(condition):
-				if not registry.knows_name(name):
-					found.append("%s %s: %s" % [place, field, registry.unknown_name(name)])
+		_condition_problems("%s %s" % [place, field], condition, registry, found)
 	for action: QuestAction in row.on_bought:
 		if action == null:
 			found.append("%s on_bought: an action slot is empty" % place)
 			continue
 		for why: String in action.problems(null, registry):
 			found.append("%s on_bought: %s" % [place, why])
+
+
+func _condition_problems(place: String, condition: String, registry: StoryRegistry,
+		found: PackedStringArray) -> void:
+	if condition.strip_edges().is_empty():
+		return
+	var unreadable: String = DialogueCondition.error_in(condition)
+	if not unreadable.is_empty():
+		found.append("%s: %s" % [place, unreadable])
+		return
+	for name: StringName in DialogueCondition.names_in(condition):
+		if not registry.knows_name(name):
+			found.append("%s: %s" % [place, registry.unknown_name(name)])

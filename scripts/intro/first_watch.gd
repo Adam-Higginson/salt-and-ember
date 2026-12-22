@@ -3,6 +3,7 @@ extends Node
 ## Restoring flags places the companion without replaying either discovery.
 
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
+const Shopping = preload("res://scripts/intro/shopping.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
@@ -148,6 +149,8 @@ func _ready() -> void:
 	_box.home_tune_played.connect(_sing_along)
 	Game.dialogue.restored.connect(_restore)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	# Whether you can afford the shopping changes the note.
+	Game.pockets.coins_changed.connect(_on_coins_changed)
 
 
 func _start_film(tree_id: StringName) -> void:
@@ -226,12 +229,13 @@ func _process(delta: float) -> void:
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
+				var to_buy: String = Shopping.objective(Game.dialogue, Game.pockets.coins)
 				if Game.dialogue.is_set(&"home_supper_thyme"):
-					words = "Buy a herring at Tom's counter on the promenade."
+					words = to_buy
 				elif not Game.dialogue.is_set(&"home_bees_told"):
 					# An older voyage, from when the thyme was in Bea's garden.
 					words = "Ask Nell where to find the thyme for Gran's stew."
-				elif Game.dialogue.is_set(&"shop.fishmonger.herring"):
+				elif to_buy.is_empty():
 					words = "Find the wild thyme Gran used in her stew."
 			elif quest.id == &"home_family" and Game.dialogue.is_set(&"home_thyme_found") \
 					and not Game.dialogue.is_set(&"home_thyme_shown") \
@@ -387,6 +391,10 @@ func _restore() -> void:
 	spirit.visible = Game.dialogue.is_set(&"home_lantern_awake")
 	if spirit.visible:
 		spirit.snap_to_player()
+
+
+func _on_coins_changed(_coins: int, _change: int) -> void:
+	_dirty = true
 
 
 func _on_flag_changed(flag: StringName, value: int) -> void:

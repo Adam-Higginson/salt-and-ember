@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://b03xib70qyqdc"]
+
+[ext_resource type="Shader" path="res://shaders/bramble_leaf.gdshader" id="1_leaf"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/households/bramble_leaves.png" id="2_paint"]
+
+[resource]
+shader = ExtResource("1_leaf")
+shader_parameter/leaves = ExtResource("2_paint")

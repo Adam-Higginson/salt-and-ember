@@ -6,7 +6,8 @@ extends CanvasLayer
 ## chip: dark warm panel, brass edge, cream writing.
 ##
 ## Display only. The [ShopSession] holds every rule: this reads its
-## [method ShopSession.offers], tells it to [method ShopSession.buy] and shows
+## [method ShopSession.offers] and [method ShopSession.bids], tells it to
+## [method ShopSession.buy] or [method ShopSession.sell] and shows
 ## the words it gives back. While it's open the game is paused and the mouse
 ## is free; Esc or Leave closes it.
 
@@ -153,6 +154,8 @@ func _refresh() -> void:
 		child.queue_free()
 	for offer: ShopSession.Offer in _session.offers():
 		_rows.add_child(_row_for(offer))
+	for bid: ShopSession.Bid in _session.bids():
+		_rows.add_child(_row_to_sell(bid))
 	# Keep the purse and Leave in view even when the shop gains stock.
 	_shelf.custom_minimum_size.y = minf(132, _rows.get_child_count() * 28.0)
 	var coins: int = _session.pockets.coins
@@ -162,14 +165,39 @@ func _refresh() -> void:
 
 
 func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
+	var buy: Button = Button.new()
+	buy.text = "Sold out" if offer.sold_out() else "Buy"
+	buy.disabled = offer.sold_out()
+	buy.pressed.connect(_on_buy.bind(offer.row.item))
+	buy.name = String(offer.row.item)
+	var line: HBoxContainer = _line(offer.item, offer.row.item, _name_of(offer), offer.row.price,
+			buy, offer.sold_out() or not offer.affordable)
+	(line.get_child(0) as Control).modulate.a = 0.4 if offer.sold_out() else 1.0
+	return line
+
+
+# What you could sell sits under what you could buy.
+func _row_to_sell(bid: ShopSession.Bid) -> HBoxContainer:
+	var sell: Button = Button.new()
+	sell.text = "Sell"
+	sell.pressed.connect(_on_sell.bind(bid.want.item))
+	sell.name = "sell_%s" % bid.want.item
+	var words: String = bid.item.display_name if bid.item != null else String(bid.want.item)
+	return _line(bid.item, bid.want.item, "%s  (you have %d)" % [words, bid.carried],
+			bid.want.pays, sell, false)
+
+
+func _line(item: Item, id: StringName, words: String, coins: int, button: Button,
+		quiet: bool) -> HBoxContainer:
 	var line: HBoxContainer = HBoxContainer.new()
+	line.name = "Row_%s" % id
 	line.add_theme_constant_override(&"separation", 12)
 	var swatch: InventorySlot = InventorySlot.new()
 	swatch.focus_mode = Control.FOCUS_NONE
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if offer.item != null:
-		var sample: ItemInstance = ItemInstance.new(offer.item)
-		swatch.stand_in = offer.item.color
+	if item != null:
+		var sample: ItemInstance = ItemInstance.new(item)
+		swatch.stand_in = item.color
 		swatch.picture = _icons.icon_for_item(sample)
 		if swatch.picture == null:
 			var key: String = ItemIcons.key_of(sample)
@@ -177,29 +205,22 @@ func _row_for(offer: ShopSession.Offer) -> HBoxContainer:
 			_samples[key] = sample
 	var name_label: Label = Label.new()
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.text = _name_of(offer)
+	name_label.text = words
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_override(&"font", HearthUI.BODY)
 	var price: Label = Label.new()
-	price.text = "%d %s" % [offer.row.price, "coin" if offer.row.price == 1 else "coins"]
-	var buy: Button = Button.new()
-	ContainerPanel.dress_shelf(buy)
-	buy.custom_minimum_size = Vector2(84.0, 0.0)
-	buy.text = "Sold out" if offer.sold_out() else "Buy"
-	buy.disabled = offer.sold_out()
-	buy.pressed.connect(_on_buy.bind(offer.row.item))
-	buy.name = String(offer.row.item)
-	var quiet: bool = offer.sold_out() or not offer.affordable
+	price.text = "%d %s" % [coins, "coin" if coins == 1 else "coins"]
+	ContainerPanel.dress_shelf(button)
+	button.custom_minimum_size = Vector2(84.0, 0.0)
 	for label: Label in [name_label, price]:
 		label.add_theme_font_size_override(&"font_size", FONT_SIZE)
 		label.add_theme_color_override(&"font_color", DIM if quiet else CREAM)
-	buy.add_theme_font_size_override(&"font_size", FONT_SIZE)
-	swatch.modulate.a = 0.4 if offer.sold_out() else 1.0
+	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
 	line.add_child(swatch)
 	line.add_child(name_label)
 	line.add_child(price)
-	line.add_child(buy)
+	line.add_child(button)
 	return line
 
 
@@ -224,6 +245,10 @@ func _on_buy(item_id: StringName) -> void:
 	# The sale redraws the rows (through changed); a refusal changes nothing,
 	# so the words alone are new.
 	_message.text = _session.describe(result, item_id)
+
+
+func _on_sell(item_id: StringName) -> void:
+	_message.text = _session.describe(_session.sell(item_id), item_id)
 
 
 func _focus_available(preferred: StringName = &"") -> void:

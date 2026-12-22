@@ -12,8 +12,8 @@ extends RefCounted
 ## Emitted after anything changes (a purchase, the purse, a flag).
 signal changed
 
-## What buying one thing came to.
-enum Result { BOUGHT, TOO_POOR, SOLD_OUT, NOT_FOR_SALE }
+## What buying or selling one thing came to.
+enum Result { BOUGHT, TOO_POOR, SOLD_OUT, NOT_FOR_SALE, SOLD, NOTHING_TO_SELL }
 
 ## One row as the shopper sees it now.
 class Offer extends RefCounted:
@@ -30,6 +30,15 @@ class Offer extends RefCounted:
 	## Whether none are left.
 	func sold_out() -> bool:
 		return left == 0
+
+## One thing the shop would buy from you now.
+class Bid extends RefCounted:
+	## The row it was made from.
+	var want: ShopWant = null
+	## The item, or null if the file can't be read.
+	var item: Item = null
+	## How many you are carrying.
+	var carried: int = 0
 
 ## The shop being visited.
 var shop: Shop = null
@@ -100,6 +109,38 @@ func buy(item_id: StringName) -> Result:
 	return Result.BOUGHT
 
 
+## What the shop would buy that [member player] is carrying, top to bottom.
+func bids() -> Array[Bid]:
+	var found: Array[Bid] = []
+	for want: ShopWant in shop.wants:
+		if want == null or not DialogueCondition.holds(want.requires, dialogue):
+			continue
+		var bid: Bid = Bid.new()
+		bid.want = want
+		bid.item = _item_file(want.item)
+		bid.carried = _carried(want.item).size()
+		if bid.carried > 0:
+			found.append(bid)
+	return found
+
+
+## Sells the shop one [param item_id] from the player's toolbar. Refuses,
+## changing nothing, if it isn't wanted or they have none.
+func sell(item_id: StringName) -> Result:
+	var want: ShopWant = shop.want_for(item_id)
+	if want == null or not DialogueCondition.holds(want.requires, dialogue):
+		return Result.NOT_FOR_SALE
+	var slots: Array[int] = _carried(item_id)
+	if slots.is_empty():
+		return Result.NOTHING_TO_SELL
+	player.toolbar.take_item(slots[0])
+	var tally: StringName = Shop.bought_flag(shop.id, item_id)
+	dialogue.set_flag(tally, dialogue.value(tally) + 1)
+	pockets.earn(want.pays)
+	changed.emit()
+	return Result.SOLD
+
+
 ## The words for a result, for the panel: "Bought Loaf." and so on.
 func describe(result: Result, item_id: StringName) -> String:
 	var item: Item = _item_file(item_id)
@@ -114,8 +155,24 @@ func describe(result: Result, item_id: StringName) -> String:
 					else "%d coins short for the %s." % [short, name]
 		Result.SOLD_OUT:
 			return "No more %s today." % name
+		Result.SOLD:
+			return "Sold %s." % name
+		Result.NOTHING_TO_SELL:
+			return "You haven't any %s." % name
 		_:
 			return "That isn't for sale."
+
+
+# The toolbar slots holding [param item_id].
+func _carried(item_id: StringName) -> Array[int]:
+	var slots: Array[int] = []
+	if player == null:
+		return slots
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(index)
+		if held != null and held.item.id == item_id:
+			slots.append(index)
+	return slots
 
 
 func _prepaid(row: ShopStock) -> bool:

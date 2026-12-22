@@ -7,9 +7,9 @@
 [sub_resource type="Resource" id="gather"]
 script = ExtResource("2")
 id = &"gather"
-done_when = "home_supper_thyme and shop.fishmonger.herring"
-objective = "Find wild thyme for Gran's stew and buy a herring from Tom."
-journal = "I need some wild thyme, the kind Gran used, and a herring from Tom. Nell has paid for the fish."
+done_when = "home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet"
+objective = "Find Gran's wild thyme, and buy a herring and some spice for the stew."
+journal = "I need some wild thyme, the kind Gran used, and a herring from Tom and spice from Jo. Nell thinks we've still got last week's shopping money."
 
 [sub_resource type="Resource" id="fillet"]
 script = ExtResource("2")
