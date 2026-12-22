@@ -18,6 +18,9 @@ extends Node3D
 ## Emitted when the player steps up to the counter.
 signal opened
 
+## The group every counter is in, so the goods on it can tell it they changed.
+const GROUP: StringName = &"shop_counters"
+
 ## The shop it runs: a file in data/shops.
 @export var shop: Shop:
 	set(value):
@@ -51,6 +54,7 @@ var _player: Player3D = null
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if Engine.is_editor_hint():
 		return
 	_reach = $Reach as Interactable3D

@@ -17,9 +17,13 @@ extends Node3D
 		if is_node_ready():
 			_show_item()
 		update_configuration_warnings()
+		_tell_counters()
 ## Off: the shop sells this. On: the shop buys it, and this is the clear spot
 ## where the player's own appears when they are carrying one.
-@export var from_player: bool = false
+@export var from_player: bool = false:
+	set(value):
+		from_player = value
+		_tell_counters()
 ## How it is turned in the hand, in degrees, from facing the player: a fish is
 ## held side on.
 @export var held_turn: float = 0.0
@@ -32,6 +36,11 @@ var _model: Node3D = null
 
 func _ready() -> void:
 	_show_item()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_EXIT_TREE:
+		_tell_counters()
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -70,6 +79,13 @@ func middle() -> Vector3:
 func above() -> Vector3:
 	var bounds: AABB = global_transform * box()
 	return Vector3(bounds.get_center().x, bounds.end.y, bounds.get_center().z)
+
+
+# In the editor, a counter's yellow triangle keeps up with what's put on it.
+func _tell_counters() -> void:
+	if Engine.is_editor_hint() and is_inside_tree():
+		get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, ShopCounter.GROUP,
+				&"update_configuration_warnings")
 
 
 # The model is made here and never saved into the scene, like ThirdPartyModel's.

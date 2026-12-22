@@ -426,6 +426,7 @@ func test_buying_sets_the_flags_the_evening_reads() -> void:
 
 
 func test_jo_can_be_talked_to_at_her_counter() -> void:
+	Game.dialogue.set_flag(&"home_spice_seen")
 	Game.dialogue.set_flag(Shop.met_flag(&"general_store"))
 	var player: Player3D = place_player_3d(_runner, _counter().global_position)
 	var camera: Camera3D = player.get_viewport().get_camera_3d()
@@ -436,6 +437,18 @@ func test_jo_can_be_talked_to_at_her_counter() -> void:
 
 	assert_bool(_walk.conversation.is_active()).is_true()
 	assert_bool(_counter().is_open()).is_false()
+	# Not her first-visit welcome over again.
+	assert_str(String(_walk.conversation._runner.section())).is_equal("browsing")
 	_walk.conversation.stop()
 	assert_bool(player.controls_enabled).is_true()
 	assert_object(player.get_viewport().get_camera_3d()).is_same(camera)
+
+
+func test_a_save_from_before_shared_counters_keeps_its_gap_on_toms_trays() -> void:
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	var places: Array[ShopGood] = counter.display._places.duplicate()
+	# The names and the bit are what those saves hold: the second fish along.
+	Game.dialogue.restore({"shop.fishmonger.herring": 1, "home_herring_gaps": 2})
+
+	for i: int in places.size():
+		assert_bool(places[i].visible).is_equal(i != 1)

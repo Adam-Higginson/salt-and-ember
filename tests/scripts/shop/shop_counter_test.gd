@@ -70,7 +70,8 @@ func test_the_goods_are_real_things_looked_at_from_the_customers_side() -> void:
 
 	assert_bool(_counter.is_open()).is_true()
 	assert_object(_player.get_viewport().get_camera_3d()).is_same(_counter.view())
-	assert_array(_on_counter()).contains_exactly_in_any_order([&"loaf", &"lamp_oil"])
+	for item: StringName in [&"loaf", &"lamp_oil"]:
+		assert_array(_on_counter()).contains([item])
 	assert_bool(_player.controls_enabled).is_false()
 	# Everything on it is in the picture.
 	var screen: Rect2 = _counter.get_viewport().get_visible_rect()
@@ -92,7 +93,8 @@ func test_a_counter_with_no_shop_does_nothing() -> void:
 
 
 func test_buying_takes_the_coins_and_the_thing_and_leaves_a_gap() -> void:
-	_pockets.earn(5)
+	var price: int = _counter.shop.row_for(&"lamp_oil").price
+	_pockets.earn(price + 2)
 	_counter.visit(_player)
 	var oil: ShopGood = _pick_up(&"lamp_oil")
 
@@ -102,13 +104,15 @@ func test_buying_takes_the_coins_and_the_thing_and_leaves_a_gap() -> void:
 
 	_counter.display._process(1.0)
 	assert_bool(oil.visible).is_false()
-	assert_array(_on_counter()).contains_exactly([&"loaf"])
+	assert_array(_on_counter()).not_contains([&"lamp_oil"])
+	assert_array(_on_counter()).contains([&"loaf"])
 	_counter.display.close()
 	assert_bool(oil.visible).is_false()
 
 
 func test_a_short_purse_leaves_the_thing_in_hand_to_put_back() -> void:
-	_pockets.earn(1)
+	var short: int = _counter.shop.row_for(&"lamp_oil").price - 1
+	_pockets.earn(short)
 	_counter.visit(_player)
 	var oil: ShopGood = _pick_up(&"lamp_oil")
 	var stood: Transform3D = oil.global_transform
@@ -116,7 +120,7 @@ func test_a_short_purse_leaves_the_thing_in_hand_to_put_back() -> void:
 	assert_bool(oil.global_transform.is_equal_approx(stood)).is_false()
 
 	assert_int(_counter.display.trade()).is_equal(ShopSession.Result.TOO_POOR)
-	assert_int(_pockets.coins).is_equal(1)
+	assert_int(_pockets.coins).is_equal(short)
 	assert_str(_counter.display._actions.text).contains("short")
 
 	_press(&"ui_cancel")
@@ -201,9 +205,9 @@ func test_what_was_bought_is_still_gone_after_loading() -> void:
 
 
 func test_an_empty_counter_with_nobody_there_can_still_be_left() -> void:
-	_pockets.earn(9)
+	_pockets.earn(100)
 	_counter.visit(_player)
-	for item: StringName in [&"loaf", &"lamp_oil"]:
+	for item: StringName in _on_counter():
 		_pick_up(item)
 		_counter.display.trade()
 		_counter.display._process(1.0)

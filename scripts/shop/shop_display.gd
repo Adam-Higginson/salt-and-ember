@@ -463,7 +463,7 @@ func _describe(good: ShopGood) -> void:
 		var offer: ShopSession.Offer = _offer(good.item)
 		_name.text = "%s    ·    %s" % [item.display_name, _coins(offer.row.price)]
 		if offer.prepaid:
-			_name.text += "  (Nell's account)"
+			_name.text += "  (already paid)"
 		take = button + "Buy"
 		if offer.sold_out():
 			take = "Sold out"
