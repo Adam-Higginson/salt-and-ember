@@ -1,5 +1,5 @@
 extends Node3D
-## The old ambush ground, the knocking at Nell's, then the crossing to the pier.
+## The trees below the shrine, the knocking at Nell's, then the crossing to the pier.
 ## The controller owns story checkpoints. Defeat retries only the current foe.
 
 signal cleared
@@ -9,7 +9,9 @@ enum Phase { OFF, BRIAR, LISTEN, TURN, DUEL, AFTER }
 const Hollow = preload("res://hollow/hollow.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const FOE: PackedScene = preload("res://hollow/foe.tscn")
-const BRIAR: Vector3 = Vector3(-31.65, 23, 91)
+## Among the trees where something darted on the way up, far enough from the
+## stone that the rescue has a quiet walk after it.
+const BRIAR: Vector3 = Vector3(-25.0, 23.9, 77.5)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
 ## How near a waiting Hollow is before Clem should hang back.
