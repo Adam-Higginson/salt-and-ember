@@ -491,21 +491,15 @@ func _down_the_cellar() -> void:
 	stage.notice.show_text("Find the milk and the chocolate", 4.0)
 	# The ordinary sound of two friends overhead, so you know what two is.
 	_potter(cellar)
-	var milk: Node3D = NightStage.round_part(0.09, 0.12, 0.27, NightStage.paint(Color("d9d4c6")))
-	cellar.add_child(milk)
-	milk.position = Cellar.MILK + Vector3.UP * 0.12
 	await stage.ask(up + Cellar.MILK + Vector3(0.5, 0.2, 0), Vector3(1.3, 1.3, 1.2), "Take the milk")
 	stage.sound(CLOTH, -8.0)
-	milk.queue_free()
+	cellar.milk.queue_free()
 	stage.voice.cue(&"spoons", 2.8)
 	await stage.wait(3.0)
 	stage.voice.cue(&"four", 2.4)
-	var tin: Node3D = NightStage.round_part(0.085, 0.085, 0.19, NightStage.paint(Color("8a5a2b")))
-	cellar.add_child(tin)
-	tin.position = Cellar.TIN + Vector3.UP * 0.1
 	await stage.ask(up + Vector3(Cellar.TIN.x, 1.0, -6.3), Vector3(1.3, 1.4, 1.1),
 			"Take the chocolate")
-	tin.queue_free()
+	cellar.tin.queue_free()
 	await _three_sets_of_feet(cellar, up)
 	stage.let_go(Vector3(0, 0, 1))
 	await stage.ask(up + Vector3(0, 1.0, 0.75), Vector3(1.6, 2.0, 1.3), "Go back up")
