@@ -155,7 +155,7 @@ func _changed() -> void:
 			stage.lull(-20.0, 3.0)
 		Clock.Step.TURNED:
 			stage.voice.cue(&"the_candle", 2.6)
-			stage.notice.show_text("Interact: pinch out the candle", 9.0, true)
+			stage.notice.ask("Pinch out the candle")
 		Clock.Step.PASSING:
 			stage.notice.clear()
 		Clock.Step.STILL:

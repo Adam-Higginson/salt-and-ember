@@ -849,4 +849,4 @@ func _parted() -> void:
 	_world.emergency_crossing = true
 	_world.reached_buoy.connect(func() -> void:
 		if not _world.get_parent() is OpeningFlow:
-			_notice.show_text("The Light Goes Out     ·     End of prototype", 6))
+			_notice.end_card("The Light Goes Out     ·     End of prototype", 6))

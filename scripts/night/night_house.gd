@@ -94,10 +94,12 @@ func setup(world: Node3D, on: NightStage) -> void:
 	_vale = world.get_node(^"Islanders/Landing/Vale") as Crewmate
 	_clem_walk = stage.clem.get_node(^"Walker") as GroundWalker
 	set_process(false)
+	set_physics_process(false)
 
 
 ## Plays the night from [param from] to the open door.
 func play(from: StringName = &"window") -> void:
+	set_physics_process(true)
 	stage.borrow(_otis)
 	stage.borrow(_vale)
 	_cellar = Cellar.new()
@@ -461,7 +463,6 @@ func _down_the_cellar() -> void:
 	stage.let_go(Vector3(0, -0.3, -1))
 	stage.storm.go_under(true)
 	await _walk_down()
-	stage.notice.show_text("Find the milk and the chocolate", 4.0)
 	# The ordinary sound of two friends overhead, so you know what two is.
 	_potter()
 	await stage.ask(_cellar.up(Cellar.MILK + Vector3(0.5, 0.2, 0)), Vector3(1.2, 1.3, 1.3),
@@ -598,8 +599,9 @@ func _three_mugs() -> void:
 	_kitchen.take_up(_mugs)
 	await stage.wait(0.6)
 	stage.fade.fade_in(0.5)
-	stage.notice.show_text("Hold Interact to pour", 5.0, true)
+	stage.notice.ask("Hold to pour")
 	await _kitchen.pour(_mugs, _pour)
+	stage.notice.clear()
 	await stage.wait(0.6)
 	await stage.fade.fade_out(0.5)
 	_kitchen.queue_free()
@@ -847,8 +849,10 @@ func _hide() -> void:
 	_put_mugs_down()
 	_kick_the_stools_away()
 	_place = null
+	var again: bool = false
 	while _place == null:
-		await _run_for_it()
+		await _run_for_it(again)
+		again = true
 	var hiding: Hiding = Hiding.new()
 	hiding.stage = stage
 	hiding.place = _place
@@ -869,7 +873,8 @@ func _hide() -> void:
 	hiding.queue_free()
 
 
-func _run_for_it() -> void:
+# The second time, nobody has just told you where to go.
+func _run_for_it(again: bool) -> void:
 	var three: Array[Node3D] = [stage.player, stage.clem, _otis]
 	for i: int in 3:
 		stage.stand(three[i])
@@ -886,10 +891,10 @@ func _run_for_it() -> void:
 		stage.fade.fade_in(0.3)
 	stage.lull(2.0, 0.4)
 	stage.let_go(Vector3(-1, -0.1, 0.15))
-	stage.notice.show_text("Hide in the cellar, or under a bed upstairs", 8.0, true)
+	if again:
+		stage.voice.cue(&"where_to", 3.0)
 	stage.storm.strike(0.5, 0.0, true)
 	_place = await hunt.over
-	stage.notice.clear()
 	_part()
 	if _place == null:
 		# Only you and it.
@@ -989,14 +994,8 @@ func _vale_comes() -> void:
 	for light: Node in stage.house.find_children("ColdLight*", "OmniLight3D", false, false):
 		(light as OmniLight3D).light_energy = 1.5
 	# The torch, all the way in from the front door, to find your way out by.
-	var glow: OmniLight3D = OmniLight3D.new()
-	glow.name = "ColdLight"
-	glow.light_color = Color("ff9a50")
-	glow.light_energy = 1.7
-	glow.omni_range = 6.0
-	glow.light_volumetric_fog_energy = 0.3
-	stage.house.add_child(glow, true)
-	glow.position = _place.behind
+	_torchlight(_place.behind)
+	_torchlight(Vector3(0.6, 1.5, -2.7))
 	stage.let_go(_place.aim - _place.out)
 	stage.player.controls_enabled = false
 	stage.fade.fade_in(0.5)
@@ -1007,14 +1006,25 @@ func _vale_comes() -> void:
 	stage.send_outside(_otis, PackedVector3Array([Vector3(1.5, 0, -6.6)]), 2.8, Vector3(0, 0, 1))
 	_together([stage.clem])
 	stage.let_go()
-	stage.notice.show_text("Get out to Vale", 5.0)
 	while CellarStairs.below(_here()) and _here().y < 0.5:
 		await get_tree().physics_frame
 	stage.storm.go_under(false, 0.8)
 
 
+func _torchlight(at: Vector3) -> void:
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.name = "ColdLight"
+	glow.light_color = Color("ff9a50")
+	glow.light_energy = 1.7
+	glow.omni_range = 6.0
+	glow.light_volumetric_fog_energy = 0.3
+	stage.house.add_child(glow, true)
+	glow.position = at
+
+
 ## Leaves everyone where they are, for the step outside.
 func stop_following() -> void:
+	set_physics_process(false)
 	_part()
 
 

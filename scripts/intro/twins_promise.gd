@@ -156,9 +156,7 @@ func _asks() -> void:
 
 func _prompt() -> void:
 	_asking = true
-	var pad: bool = not Input.get_connected_joypads().is_empty()
-	_notice.show_text("%s    Promise" % ActionPrompt.button_name(&"interact",
-			ActionPrompt.Device.PAD if pad else ActionPrompt.Device.KEYBOARD_MOUSE), 3600.0)
+	_notice.ask("Promise")
 
 
 func _answers() -> void:

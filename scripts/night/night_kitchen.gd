@@ -120,8 +120,6 @@ func cook(nudge: Callable) -> void:
 			await stage.ask_by(AT_RANGE, Vector3(1.3, 1.3, 1.2), _prompt, nudge)
 			if _in_hand() != null:
 				break
-			stage.notice.show_text("Choose the %s in your bag first" % _still_to_add(), 4.0)
-		stage.notice.clear()
 		await _add(_in_hand())
 	_feel = PanFeel.new()
 	add_child(_feel)
@@ -146,7 +144,9 @@ func ready_made() -> void:
 
 func _prompt() -> String:
 	var held: Item = _in_hand()
-	return "Add the %s" % (held.display_name.to_lower() if held != null else _still_to_add())
+	if held == null:
+		return "Choose the %s in your bag" % _still_to_add()
+	return "Add the %s" % held.display_name.to_lower()
 
 
 func _in_hand() -> Item:

@@ -196,14 +196,7 @@ func _rest_lantern(at: Vector3) -> void:
 
 func _prompt() -> void:
 	stage = ShrineBeat.HUM
-	_notice.show_text("%s    Hum Nell’s song" % _button(), 3600.0)
-
-
-func _button() -> String:
-	var pad: bool = not Input.get_connected_joypads().is_empty()
-	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if pad \
-			else ActionPrompt.Device.KEYBOARD_MOUSE
-	return ActionPrompt.button_name(&"interact", device)
+	_notice.ask("Hum Nell’s song")
 
 
 func _input(event: InputEvent) -> void:
@@ -382,7 +375,7 @@ func _seize() -> void:
 			Basis(ACROSS.normalized(), Vector3.UP, ACROSS.normalized().cross(Vector3.UP)),
 			_stone.global_position))
 	_pull.begin(_camera)
-	_notice.show_text("Hold %s    Don’t let go" % _button(), 3600.0, true)
+	_notice.ask("Hold on")
 
 
 # On their knees, hand in hand, with the fog coming down over them.
