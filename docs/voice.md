@@ -49,10 +49,11 @@ Rule 4 in practice. **If you change anything on the left, check the right.** A l
 
 | Setup | Payoff |
 |---|---|
-| `first_light` "I'm still getting the hang of up." | `into_the_grave` "I've got the hang of up now." — said as he gives away the last of his light. Cutting the early joke destroys the best line in the game. |
-| `first_light` / `twin` the lamp dropping into your hands | `into_the_grave` "You held your hands out for me. Remember?" |
+| `first_light` "I'm still getting the hang of up." | Open. It paid off in `into_the_grave`, in a line the reworked scene no longer has: find it a new home or let it be a joke. |
+| `first_light` / `twin` the lamp dropping into your hands | `into_the_grave` you catch him in both hands as he's dragged off, and won't let go. |
 | `first_light` "The glass mists up from the inside." | `remedy` "Just like it did by the cottage door." |
-| `into_the_grave` "Here. Take my hand." | `remedy` "I remember you reaching for me. I'm glad you did." |
+| `into_the_grave` "Here.", and his hand held out. | `remedy` "I remember you reaching for me. I'm glad you did." |
+| `the_break` "I can still see the kitchen window." | `into_the_grave` "I could. I can't see it now." |
 | `home_waters` "Do you reckon I could swim?" | He dives the Grave. |
 | `home_waters` "There's no light in her. / Don't worry. I've got plenty." | He gives all of it away. |
 | `home_waters` "Just a little. Doesn't hurt." (the buoy lamp) | `awakening` "Just a little. It doesn't hurt." (the ship's stove) |

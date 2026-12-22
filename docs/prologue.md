@@ -93,6 +93,8 @@ They're dead lanterns, his own kind. Nobody ever told him where lanterns go.
 
 **LANTERN:** "...Oh."
 
+*(December 2026: this draft has been replaced. As built, you and he go into the sea together, you swim down after his light, and there's no "Reach for him": see "Into the Grave" in [unmooring.md](gdd/unmooring.md). What follows is the earlier version.)*
+
 The ringing, the pull, the capsize: the Grave pulls him off the pole, you reach for him and go in after him.
 
 Then the rescue as built (Scene 1 below, `underwater.tscn`), with his lines rewritten for a friend rather than a stranger. This replaces Scene 0's rail talk. *(Built as a greybox in #230, `data/dialogue/into_the_grave.dlg`; first drafts.)*

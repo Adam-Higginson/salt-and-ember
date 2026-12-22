@@ -44,14 +44,14 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	assert_vector(rescue.approach_from).is_equal_approx(last_guide, Vector3.ONE * 0.1)
 	assert_bool(await signal_within_ticks(runner, flow.beat_started, 60 * 75)).is_true()
 	var grave: IntoTheGrave = flow.scene as IntoTheGrave
-	await _read(runner, grave)
-	if not grave.can_reach():
-		assert_bool(await signal_within_ticks(runner, grave.reach_offered, 600)).is_true()
-	assert_bool(grave.reach()).is_true()
-	assert_bool(await signal_within_ticks(runner, grave.capsized, 600)).is_true()
-	await physics_ticks(runner, 120)
-	assert_int(grave.beat).is_equal(IntoTheGrave.Beat.RESCUE)
-	await _read(runner, grave)
+	grave.pace = 0.1
+	await _read_until(runner, grave, IntoTheGrave.Beat.SWIM)
+	assert_bool(grave.is_swimming()).is_true()
+	runner.simulate_action_press("move_up")
+	await _read_until(runner, grave, IntoTheGrave.Beat.HAND)
+	runner.simulate_action_release("move_up")
+	assert_bool(grave.take_hand()).is_true()
+	await _read_until(runner, grave, IntoTheGrave.Beat.DONE)
 	if not flow.is_finished:
 		assert_bool(await signal_within_ticks(runner, flow.finished, 1800)).is_true()
 	assert_str(String(flow.current)).is_equal("rescue")
@@ -87,9 +87,10 @@ func test_turning_away_then_releasing_the_oars_cannot_strand_the_boat() -> void:
 	assert_bool(reached).is_true()
 
 
-func _read(runner: GdUnitSceneRunner, grave: IntoTheGrave) -> void:
-	for i: int in 900:
-		if not grave.conversation.is_active():
+func _read_until(runner: GdUnitSceneRunner, grave: IntoTheGrave,
+		there: IntoTheGrave.Beat) -> void:
+	for i: int in 1500:
+		if grave.beat == there:
 			return
 		await physics_ticks(runner, 4)
 		grave.conversation.press()

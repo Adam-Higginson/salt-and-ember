@@ -1,0 +1,4 @@
+Sounds for the Grave of the Lanterns, added December 2026.
+
+fog_dread.ogg, deep_dread.ogg, pull.ogg, stir.ogg, flare.ogg
+  Our own: made from noise and sums by tools/audio/grave_sounds.py. No recordings.
