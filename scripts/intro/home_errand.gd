@@ -7,7 +7,7 @@ extends Node
 ## all three are done the bell-ringer rings the sundown bells, your cue to go
 ## back to the cottage (where the stew is #299's).
 ##
-## [b]The order is data now[/b] (#327): the evening is five quests in
+## [b]The order is data now[/b] (#327): the evening is four quests in
 ## [code]data/quests[/code] (#465, listed in docs/gdd/last-evening.md), which say
 ## what the stages are, what each one needs, what the lantern
 ## leans to and says, and what the fisherman's fish gives you. Its [member guide]

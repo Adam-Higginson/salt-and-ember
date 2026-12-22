@@ -1,10 +1,9 @@
 extends GameTestSuite
-## The long way home (#446) walked for real: the player is put at the head of
-## the ridge path on the summit and walked, with the real collision and floor
-## rules, along the island's own paths down to the jetty. The route is only
-## existing paths, so this is what keeps it true if the island is reshaped.
-## Also that every mark the quest leans to is in the scene, and every find
-## beside the route can be reached.
+## The home island's paths walked for real, with the real collision and floor
+## rules: both climbs to the summit, the ridge path down to the jetty, the way
+## through Shrine Wood and its spur to the hideout. This is what keeps them
+## walkable if the island is reshaped. Also that every find in the hideout, and
+## the summit telescope, can be reached.
 
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## Metres between the points the walker aims for.
@@ -137,30 +136,17 @@ func test_the_jetty_stair_bend_is_walkable_across_its_width() -> void:
 		_runner.simulate_action_release("sprint")
 
 
-func test_every_mark_the_quest_leans_to_is_in_the_scene() -> void:
-	var quest: Quest = Game.quests.find(&"home_long_way")
-	for stage: QuestStage in quest.stages:
-		if stage.hint_target == &"":
-			continue
-		assert_object(QuestGuide.find_target(_world.get_tree(), stage.hint_target)) \
-				.override_failure_message("no mark '%s' for stage %s" % [stage.hint_target,
-				stage.id]).is_not_null()
-
-
-func test_each_find_beside_the_route_can_be_used_from_the_ground() -> void:
+func test_each_find_in_the_hideout_can_be_used_from_the_ground() -> void:
 	var finds: Array[Find] = []
 	for node: Node in _world.find_children("*", "Node3D", true, false):
 		var find: Find = node as Find
-		if find != null and (String(find.id).begins_with("hideout_")
-				or String(find.id).begins_with("shrine_") or find.id == &"brass_cap"):
+		if find != null and String(find.id).begins_with("hideout_"):
 			finds.append(find)
-	assert_int(finds.size()).is_equal(8)
+	assert_int(finds.size()).is_equal(5)
 	for find: Find in finds:
 		var approach: Vector3 = Vector3(0.9, 1.6, 0.0)
 		if find.get_parent().name == &"Shelter":
 			approach = Vector3(-0.9, 1.6, 0.0)
-		if String(find.id).begins_with("shrine_"):
-			approach = Vector3(0.0, 1.6, -0.9)
 		var player: Player3D = place_player_3d(_runner, find.global_position + approach)
 		await physics_ticks(_runner, 40)
 		player.face_towards(find.global_position)
@@ -179,28 +165,6 @@ func test_the_spyglass_can_be_used_from_the_summit_path() -> void:
 			as InteractionDetector3D
 	var glass: Find = _world.get_node(^"SummitLookout/Spyglass") as Find
 	await _inspect_from(player, detector, glass, Vector3(0.9, 0, 0))
-
-
-func test_the_fork_leads_to_the_old_shrine_and_back() -> void:
-	var route: Array[Vector3] = [_points("HiveWalk", false)[0]]
-	route.append_array(_points("LookoutWalk", false))
-	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP)
-	await physics_ticks(_runner, 25)
-	var detector: InteractionDetector3D = player.get_node(^"InteractionDetector") \
-			as InteractionDetector3D
-	var lamps: Find = _world.get_node(^"LongWay/Shrine/Niche/DarkLanterns") as Find
-	var checked_lamps: bool = false
-	for point: Vector3 in route:
-		if not await _reach(player, point):
-			return
-		if not checked_lamps and point.x >= lamps.global_position.x:
-			await _inspect_from(player, detector, lamps, Vector3(0, 0, -0.95))
-			checked_lamps = true
-	assert_bool(checked_lamps).is_true()
-	route.reverse()
-	for point: Vector3 in route:
-		if not await _reach(player, point):
-			return
 
 
 func test_the_woodland_spur_leads_to_the_drawings_and_back() -> void:
@@ -249,17 +213,3 @@ func _inspect_from(player: Player3D, detector: InteractionDetector3D, find: Find
 	player.face_towards(find.global_position)
 	await physics_ticks(_runner, 6)
 	assert_str(detector.interact_prompt()).is_equal(find.prompt())
-
-
-# You answer the lantern's "Shall we?" by walking, so a few steps mustn't do it.
-func test_a_few_steps_past_the_offer_is_not_setting_out() -> void:
-	Game.dialogue.set_flag(&"home_chain")
-	var route: Array[Vector3] = _points("Cottage4ToSummit", true)
-	var player: Player3D = place_player_3d(_runner, route[0] + Vector3.UP * 1.5)
-	await physics_ticks(_runner, 30)
-	for i: int in range(1, 5):
-		assert_bool(await walk_to_3d(_runner, player, route[i], 240, 1.6)).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_long_out")).is_false()
-	for i: int in range(5, 10):
-		assert_bool(await walk_to_3d(_runner, player, route[i], 240, 1.6)).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_long_out")).is_true()
