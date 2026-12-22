@@ -1,5 +1,5 @@
 extends Node
-## The end of the jetty (#771). Clem won't leave without word of Nell, so she
+## The end of the jetty (#802). Clem won't leave without word of Nell, so she
 ## stays with a lamp lit from the lantern's own flame, and the two promise on
 ## the tune. The oars are the player's as soon as it's over.
 
@@ -12,10 +12,10 @@ const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const KINDLE: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 ## Where the two stand on the deck, he by the boat and she towards home.
-const HERO_AT: Vector3 = Vector3(38.45, 1.33, 4.2)
-const CLEM_AT: Vector3 = Vector3(37.5, 1.33, 4.3)
-## Where she waits with the lamp held up: the last of the boards.
-const LAST_BOARD: Vector3 = Vector3(38.0, 1.33, 2.9)
+const HERO_AT: Vector3 = Vector3(38.15, 1.04, 5.0)
+const CLEM_AT: Vector3 = Vector3(37.2, 1.04, 5.05)
+## The way she goes, back up the boards to look for Nell.
+const HOMEWARD: Vector3 = Vector3(37.4, 1.1, 14.0)
 
 var _world: HomeWaters
 var _walk: HomeWalk
@@ -31,7 +31,8 @@ var _notice: NightNotice = NightNotice.new()
 var _lamp: Lantern
 var _hook: Marker3D
 var _hold: Marker3D
-var _aloft: bool = false
+var _palm: BoneAttachment3D
+var _grip: Vector3
 var _perch: Marker3D
 var _key: OmniLight3D
 var _sequence: Tween
@@ -76,7 +77,6 @@ func begin() -> void:
 	_spirit.face_actor(_world.buoy)
 	_key = OmniLight3D.new()
 	add_child(_key)
-	_key.global_position = Vector3(38.9, 2.9, 3.0)
 	_key.light_color = Color("ffc27a")
 	_key.omni_range = 4.5
 	_key.light_energy = 0.7
@@ -98,7 +98,7 @@ func begin() -> void:
 	_line(&"in_the_dark")
 	_sequence.tween_method(_share_the_flame, 0.0, 1.0, 3.2)
 	_line(&"doesnt_hurt")
-	_sequence.tween_callback(_two_of_them)
+	_sequence.tween_callback(_lower_the_lamp)
 	_line(&"hold_it_up")
 	_sequence.tween_callback(_closer)
 	_line(&"straight_back")
@@ -108,24 +108,17 @@ func begin() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _hook == null or _clem.skeleton == null:
-		return
-	# The lamp hangs from her hand, or from both once she holds it up.
-	var at: Vector3 = _palm(&"LeftHand")
-	if _aloft:
-		at = at.lerp(_palm(&"RightHand"), 0.5)
-	_hook.global_position = at
-
-
-func _palm(bone: StringName) -> Vector3:
-	var rig: Skeleton3D = _clem.skeleton
-	var hand: Transform3D = rig.get_bone_global_pose(rig.find_bone(bone))
-	var finger: Transform3D = rig.get_bone_global_pose(rig.find_bone(
-			String(bone).trim_suffix("Hand") + "MiddleProximal"))
-	return rig.to_global(hand.origin.lerp(finger.origin, 0.9))
+	# Each conversation lets him go as it ends.
+	if _perch != null and _spirit.held != _perch and _spirit.visible:
+		_spirit.hold_at(_perch)
+	# The lamp hangs from her fingers, wherever the arm ends up.
+	if _hook != null:
+		_hook.global_position = _palm.to_global(_grip)
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_palm):
+		_palm.queue_free()
 	if _sequence != null:
 		_sequence.kill()
 
@@ -151,22 +144,22 @@ func _stand(who: Node3D, at: Vector3) -> void:
 
 
 func _across_the_water(t: float) -> void:
-	_frame(Vector3(39.6, 2.35, lerpf(10.2, 9.3, smoothstep(0.0, 1.0, t))),
-			_world.buoy.global_position + Vector3.UP * 5.0, 34)
+	_frame(Vector3(37.4, 2.3, lerpf(10.6, 9.7, smoothstep(0.0, 1.0, t))),
+			Vector3(36.6, 2.75, -2.0), 38)
 
 
 func _the_boat() -> void:
 	_player.face_towards(_world.boat.global_position)
 	_spirit.face_actor(_world.boat)
 	_spirit.face().direct("surprised")
-	_frame(Vector3(43.7, 2.7, 9.0), Vector3(39.8, 1.45, 5.4), 42)
+	_frame(Vector3(44.6, 2.6, 0.6), Vector3(39.7, 1.25, 5.8), 40)
 
 
 # He's already on his way down. She isn't.
 func _she_stops() -> void:
 	_twin.face_towards(CLEM_AT + Vector3(-0.6, 0.0, 4.0))
 	_look(_clem, &"worried", 0.8)
-	_frame(Vector3(37.75, 2.5, 6.35), CLEM_AT + Vector3(0.12, 0.98, 0.0), 32)
+	_frame(CLEM_AT + Vector3(0.05, 1.2, 1.9), CLEM_AT + Vector3(0.1, 0.92, 0.0), 32)
 
 
 func _two_of_them() -> void:
@@ -175,7 +168,7 @@ func _two_of_them() -> void:
 	_spirit.face_actor(_twin)
 	_look(_hero, &"worried", 0.7)
 	_look(_clem, &"worried", 0.35)
-	_frame(Vector3(37.9, 2.35, 6.5), Vector3(38.0, 2.05, 4.2), 38)
+	_frame(CLEM_AT + Vector3(0.35, 1.15, -2.5), CLEM_AT + Vector3(0.5, 0.82, 0.0), 38)
 
 
 func _take_the_lamp() -> void:
@@ -187,25 +180,31 @@ func _take_the_lamp() -> void:
 	_hook = Marker3D.new()
 	add_child(_hook)
 	_hook.add_child(_lamp)
+	# An attachment, because her reach is only added after the pose is read.
+	_palm = BoneAttachment3D.new()
+	_palm.bone_name = "LeftHand"
+	_clem.skeleton.add_child(_palm)
+	_grip = _clem.skeleton.get_bone_rest(
+			_clem.skeleton.find_bone("LeftMiddleProximal")).origin * 0.9
 	# By its ring, not by the cord it hung on.
 	(_lamp.get_node(^"Cord") as Node3D).hide()
-	_lamp.position.y = 0.2
-	_lamp.scale = Vector3.ONE * 0.72
+	_lamp.position.y = 0.21
+	_lamp.scale = Vector3.ONE * 0.6
 	_hold = Marker3D.new()
 	add_child(_hold)
-	_hold.global_position = CLEM_AT + Vector3(0.36, 0.86, 0.06)
+	_hold.global_position = CLEM_AT + Vector3(0.36, 0.9, -0.16)
 	_clem.reach_for = _hold
 	_clem.reach = 1.0
 	_spirit.face_actor(_hook)
 	_spirit.face().direct("worried")
-	_perch.global_position = CLEM_AT + Vector3(0.74, 0.62, -0.35)
-	_frame(CLEM_AT + Vector3(0.5, 1.02, 1.75), CLEM_AT + Vector3(0.36, 0.76, 0.0), 40)
+	_perch.global_position = CLEM_AT + Vector3(0.78, 0.62, -0.4)
+	_frame(CLEM_AT + Vector3(0.35, 0.98, -1.95), CLEM_AT + Vector3(0.45, 0.7, 0.0), 40)
 
 
 # He gives her a little of himself, and it takes.
 func _share_the_flame(t: float) -> void:
 	var lean: float = sin(PI * smoothstep(0.0, 0.72, t))
-	_perch.global_position = CLEM_AT + Vector3(0.74 - 0.16 * lean, 0.62, -0.35 + 0.2 * lean)
+	_perch.global_position = CLEM_AT + Vector3(0.78 - 0.16 * lean, 0.62, -0.4 + 0.14 * lean)
 	_spirit.face().swell = 1.0 + 0.5 * lean
 	var before: bool = _lamp.lit
 	_lamp.set_glow(smoothstep(0.42, 0.8, t))
@@ -216,10 +215,15 @@ func _share_the_flame(t: float) -> void:
 		_look(_clem, &"smile", 0.35)
 
 
+func _lower_the_lamp() -> void:
+	create_tween().tween_property(_clem, "reach", 0.0, 0.7).set_trans(Tween.TRANS_SINE)
+	_perch.global_position = HERO_AT + Vector3(0.6, 1.2, -0.3)
+	_two_of_them()
+
+
 func _closer() -> void:
 	_look(_clem, &"smile", 0.2)
-	_perch.global_position = Vector3(38.95, 2.75, 3.3)
-	_frame(Vector3(38.65, 2.4, 5.2), CLEM_AT + Vector3(0.05, 0.93, 0.0), 32)
+	_frame(CLEM_AT + Vector3(1.35, 1.12, -1.0), CLEM_AT + Vector3(0.0, 0.93, 0.0), 32)
 
 
 func _ask() -> void:
@@ -235,22 +239,21 @@ func _answer() -> void:
 	Game.dialogue.set_flag(&"home_promise")
 	_look(_hero, &"smile", 0.5)
 	_look(_clem, &"smile", 0.6)
-	_frame(Vector3(37.35, 2.4, 5.35), HERO_AT + Vector3(0.0, 0.95, 0.0), 32)
+	_frame(HERO_AT + Vector3(-1.3, 1.1, -1.0), HERO_AT + Vector3(0.0, 0.93, 0.0), 32)
 
 
-# From the water: her light, and the island going out behind it.
+# From the water: her light going up the jetty, away from him.
 func _left_behind() -> void:
 	parted.emit()
 	_player.hide()
 	_spirit.hide()
 	_key.light_energy = 0.0
-	_stand(_twin, LAST_BOARD)
-	_twin.face_towards(LAST_BOARD + Vector3(0.6, 0.0, -4.0))
-	_animator.direct(CharacterModel.HOLD_UP_STILL, &"loop")
-	_aloft = true
 	_clem.reach = 0.0
-	_look(_clem, &"worried", 0.4)
-	_lamp.position.y = 0.3
+	var walker: GroundWalker = _twin.get_node(^"Walker") as GroundWalker
+	# The boards, not the seabed under them.
+	walker.follow_ground = false
+	walker.speed = 1.5
+	walker.walk_to_point(HOMEWARD)
 	var halo: MeshInstance3D = MeshInstance3D.new()
 	var glow: ShaderMaterial = ShaderMaterial.new()
 	glow.shader = preload("res://shaders/beacon_halo.gdshader")
@@ -258,7 +261,7 @@ func _left_behind() -> void:
 	glow.set_shader_parameter(&"strength", 1.1)
 	halo.mesh = QuadMesh.new()
 	halo.position.y = -0.15
-	halo.scale = Vector3.ONE * 2.4
+	halo.scale = Vector3.ONE * 1.4
 	halo.material_override = glow
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hook.add_child(halo)
@@ -269,8 +272,8 @@ func _left_behind() -> void:
 func _from_the_boat(t: float) -> void:
 	_storm.sanctuary = Vector4(_hook.global_position.x, _hook.global_position.y,
 			_hook.global_position.z, 5.0)
-	_frame(Vector3(lerpf(40.3, 40.9, t), 1.25, lerpf(-0.2, -5.5, smoothstep(0.0, 1.0, t))),
-			LAST_BOARD + Vector3(0.0, 1.5, 0.0), 40)
+	_frame(Vector3(lerpf(39.6, 40.6, t), 1.7, lerpf(1.6, -3.5, smoothstep(0.0, 1.0, t))),
+			Vector3(37.6, 2.1, 7.0), 40)
 
 
 func _part() -> void:
@@ -283,6 +286,7 @@ func _part() -> void:
 func _frame(eye: Vector3, target: Vector3, fov: float) -> void:
 	_camera.global_position = eye
 	_camera.look_at(target)
+	_key.global_position = eye.lerp(target, 0.3) + Vector3.UP * 0.45
 	_camera.fov = fov
 
 

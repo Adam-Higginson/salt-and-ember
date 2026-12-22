@@ -54,7 +54,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
 			record(state, NIGHT, false)
-		&"home_night_rescue", &"home_night_beacon":
+		&"home_night_rescue", &"home_night_beacon", &"home_promise":
 			record(state, NIGHT, false)
 			state.set_flag(UNREAD[NIGHT])
 		&"home_quay_heard":

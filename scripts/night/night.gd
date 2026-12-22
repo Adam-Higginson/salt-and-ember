@@ -68,6 +68,7 @@ var _guide_delay: float = 0
 
 
 func _ready() -> void:
+	_walk.night_first = _world.emergency_crossing
 	add_child(_harbour)
 	_harbour.setup(_storm)
 	add_child(_guide)
@@ -143,6 +144,8 @@ func _dark() -> void:
 	bells.automatic = false
 	bells.stop()
 	(_world.get_node(^"WindStreaks") as WindStreaks).hide()
+	# No gull sits out on a post in this.
+	(_world.get_node(^"SmallLife/Gulls") as Node3D).hide()
 	if _sightings == null:
 		_sightings = Sightings.new()
 		add_child(_sightings)
