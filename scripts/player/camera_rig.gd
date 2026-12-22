@@ -32,9 +32,9 @@ extends Node3D
 ## still ends up close, the player steps out of the picture
 ## ([member fade_start]) so it never fills the view with the back of a head.
 ## People ([constant Crewmate.GROUP]) don't stop the arm at all: someone
-## standing behind the player is no wall. Instead one goes see-through while
-## they're between the camera and the player, and fades right out if the
-## camera ends up inside them.
+## standing behind the player is no wall. Instead they step out of the picture
+## too, while they're between the camera and the player or the camera is inside
+## them.
 
 ## The steps the camera rises over an obstacle by, in degrees, tried in order.
 const LIFT_STEP_DEGREES: float = 7.5
@@ -61,8 +61,10 @@ const PERSON_BLOCKING: float = 0.35
 ## How far from the player towards the camera someone must be to count as in
 ## the way, in metres.
 const PERSON_AHEAD: float = 0.3
-## How see-through someone in the way goes, 0 to 1: a ghost, not gone.
-const PERSON_SEE_THROUGH: float = 0.75
+## How much in the way a person must be to step out of the picture, and how
+## little before they come back, from 0 to 1.
+const PERSON_GOES: float = 0.5
+const PERSON_RETURNS: float = 0.15
 ## How far the camera can tilt down, in degrees.
 const PITCH_MIN_DEGREES: float = -70.0
 ## How far the camera can tilt up, in degrees.
@@ -200,6 +202,8 @@ var _lift: float = 0.0
 var _faded: Dictionary[int, float] = {}
 ## How far gone the player is for being in the camera's way, from 0 to 1.
 var _gone: float = 0.0
+## The same for each person who has, by instance id.
+var _people_gone: Dictionary[int, float] = {}
 ## The bodies of the people the arm passes through.
 var _people: Array[RID] = []
 var _lead: Vector3 = Vector3.ZERO
@@ -637,7 +641,7 @@ func _fade_near() -> void:
 			if person != null:
 				# Their body only: what they're saying stays readable.
 				_want_faded(wanted, person.get_node_or_null(^"Model"),
-						_person_fade(person, eye) * shown)
+						_person_aside(person, eye) * shown)
 	for id: int in _faded.keys():
 		if not wanted.has(id):
 			_give_back(id)
@@ -657,9 +661,23 @@ func _step_aside(distance: float) -> float:
 	return _gone
 
 
-# How far a person fades with the camera at [param eye]: all the way as it
-# gets inside them, and part way while they stand between it and the player.
-func _person_fade(person: Node3D, eye: Vector3) -> float:
+# There or gone, like the player.
+func _person_aside(person: Node3D, eye: Vector3) -> float:
+	var id: int = person.get_instance_id()
+	var gone: float = _people_gone.get(id, 0.0)
+	var limit: float = PERSON_RETURNS if gone > 0.0 else PERSON_GOES
+	var goal: float = 1.0 if _person_in_the_way(person, eye) > limit else 0.0
+	gone = move_toward(gone, goal, get_process_delta_time() / STEP_ASIDE_SECONDS)
+	if gone > 0.0:
+		_people_gone[id] = gone
+	else:
+		_people_gone.erase(id)
+	return gone
+
+
+# How much a person is in the way of the camera at [param eye]: 1 as it gets
+# inside them, or while they stand squarely between it and the player.
+func _person_in_the_way(person: Node3D, eye: Vector3) -> float:
 	var up: float = eye.y - person.global_position.y
 	var them: Vector2 = Vector2(person.global_position.x, person.global_position.z)
 	var seen_from: Vector2 = Vector2(eye.x, eye.z)
@@ -675,8 +693,7 @@ func _person_fade(person: Node3D, eye: Vector3) -> float:
 	var along: float = (them - head).dot(line / length)
 	if along > PERSON_AHEAD and along < length:
 		var aside: float = absf((them - head).cross(line / length))
-		amount = maxf(amount, fade_amount(aside, PERSON_CLEAR, PERSON_BLOCKING)
-				* PERSON_SEE_THROUGH)
+		amount = maxf(amount, fade_amount(aside, PERSON_CLEAR, PERSON_BLOCKING))
 	return amount
 
 
