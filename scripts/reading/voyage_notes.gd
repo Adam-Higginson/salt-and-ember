@@ -16,6 +16,7 @@ const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const BEES: StringName = &"home_page_bees"
+const STRING: StringName = &"home_page_string"
 const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
@@ -29,6 +30,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
+	STRING: &"home_unread_string",
 }
 const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
@@ -47,6 +49,7 @@ const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
 const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
 const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
 const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
+const GOOD_STRING: Texture2D = preload("res://assets/journal/shopping_money.png")
 const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
 
 
@@ -99,6 +102,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, FAMILY)
 		&"home_bees_told":
 			record(state, BEES, state.is_set(&"home_journal"))
+		&"home_string_told":
+			record(state, STRING, state.is_set(&"home_journal"))
 		&"home_honey_green", &"home_thyme_found":
 			if state.is_set(BEES):
 				state.set_flag(UNREAD[BEES])
@@ -132,6 +137,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, FAMILY, false)
 	if state.is_set(&"home_bees_told"):
 		record(state, BEES, false)
+	if state.is_set(&"home_string_told"):
+		record(state, STRING, false)
 	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
 		record(state, SONG, false)
 	if book.is_started(&"home_sail"):
@@ -200,6 +207,12 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_supper(pages, state, book)
 			BEES:
 				_bees(pages, state)
+			STRING:
+				_pair(pages, entry, GOOD_STRING, "The shopping money",
+						"Nell thinks we've still got it.\nI spent it on string.\nIt's very good string.",
+						"Jo gives two coins for a punnet of blackberries. There's a bush by Nell's step."
+						+ "\nTom wants a hand with his crab pots.\nBea has a basket to carry."
+						+ "\nClem's toy boat. Two coins if I find it.")
 			SONG:
 				_pair(pages, entry, TUNE, "Gran's song",
 						"Nell followed a little gold light through the fog. The harbour lamp was empty.",
@@ -327,12 +340,14 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
 			"Three cuts to fillet the fish. Add it to the stock with thyme and serve on gold."
 			if cooked else "Clem used to stand on a stool to stir the pot.")
-	# The boxes on the left leaf, both ticked by hand.
+	# The boxes on the left leaf, all ticked by hand.
 	var list: BookPage = pages.pages[pages.pages.size() - 2]
 	if state.is_set(&"shop.fishmonger.herring") or cooked:
 		list.pencil_ticks.append(Vector2(84, 527))
 	if state.is_set(&"home_supper_thyme") or cooked:
 		list.pencil_ticks.append(Vector2(84, 600))
+	if Shopping.has_spice(state) or cooked:
+		list.pencil_ticks.append(Vector2(84, 663))
 
 
 # Each leaf is added to on its own: the honey on the left, the patch on the right.

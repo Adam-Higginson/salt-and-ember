@@ -991,9 +991,19 @@ A shop is a file, like a quest. It lists what is for sale; a **counter** in a sc
 2. **Fill it in:** set a **Title**, and add rows to **Stock**. Each row is a **Shop Stock**: the **Item** (the name of a file in `data/items`, `loaf`), its **Price** in coins, **Stock Count** (-1 sells without end, otherwise how many ever), **Requires** (a flag that must hold before the row shows, `home_spice_seen`) and **On Bought** (what buying one does: the same Set Flag, Give Item and Lantern Says actions a quest stage uses). **Greeting** is an optional conversation, played once on the first visit.
 3. **Put the counter in a scene:** drag `scenes/story/shop_counter.tscn` in, move it to where the shopkeeper stands, and set its **Shop** to your file. A yellow triangle says what is wrong with the shop. `scenes/prototype/shops/home_shops.tscn` is a whole example (a greybox shopfront with a counter), made to be instanced into an island.
 4. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
-5. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file, a price under 1, a condition it can't read, or a flag that isn't in the registry.
+5. **Let the shop buy things too:** add rows to **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. The row shows a Sell button while the player is carrying any.
+6. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file, a price under 1, a condition it can't read, or a flag that isn't in the registry.
 
-What has been sold is kept in the flags `shop.<shop>.<item>`, so it is saved with the voyage. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
+What has been sold is kept in the flags `shop.<shop>.<item>`, and what the shop has bought in `shop.<shop>.bought.<item>`, so both are saved with the voyage. A shop you can empty needs a **Stock Count** on every row: with -1 a player could spend coins they need for a quest.
+
+### Things to pick and coins to find
+
+Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold what is lying about the home island.
+
+- **Move one:** select it and drag. It sits itself on the ground when the game runs.
+- **Add one:** duplicate it (Ctrl+D), move it, and give it a flag of its own: **Picked Flag** `home_berries_5`, or **Found Flag** `home_coins_5`. Two that share a flag vanish together.
+- **How much:** set **Coins** on a coin find. A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
+- Known limit: a find on a rock, a deck or a step sinks to the ground beneath it, because only the terrain counts as ground. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
 
 ## Beats
 

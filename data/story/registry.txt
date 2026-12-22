@@ -96,6 +96,8 @@ flag home_bees_hint Nell has given her first hint about the bees.
 flag home_thyme_found Found Gran's patch and picked the wild thyme there.
 flag home_thyme_shown Told Nell about Gran's patch.
 flag home_page_bees First position of the bees spread.
+flag home_page_string First position of the string spread.
+flag home_unread_string New writing about earning the shopping money.
 flag home_unread_bees New writing about Gran's thyme.
 flag home_supper_cut Filleted the herring.
 flag home_fillet_taken Picked up the fillet from the kitchen table.
