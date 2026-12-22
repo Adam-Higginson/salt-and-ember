@@ -11,3 +11,16 @@ extends Resource
 @export var title: String = ""
 ## The steps, in order, a line each.
 @export_multiline var steps: PackedStringArray = PackedStringArray()
+
+@export_group("Journal")
+## Both leaves of its drawn page in the journal's Recipes section, or null if
+## it hasn't got one.
+@export var spread: Texture2D = null
+## What the right-hand leaf says, beside the steps on the left.
+@export_multiline var note: String = ""
+## The story flag that means the player has learned it.
+@export_custom(PROPERTY_HINT_NONE, "story:condition") var learned_by: StringName = &""
+## The flag that keeps its place among the recipes, set when it's learned.
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var page_flag: StringName = &""
+## Set until the player has seen the page.
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var unread_flag: StringName = &""
