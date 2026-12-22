@@ -223,6 +223,21 @@ func test_one_long_hold_of_skip_never_costs_you_the_swim() -> void:
 		assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
 
 
+func test_holding_skip_at_a_question_skips_it_too() -> void:
+	_start()
+	for tick: int in 3000:
+		if _beat.conversation.choices_waiting() > 1:
+			break
+		if _beat.conversation.is_active():
+			_beat.conversation.press()
+		await physics_ticks(_runner, 1)
+	assert_int(_beat.conversation.choices_waiting()).is_greater(1)
+	Input.action_press(&"skip_cutscene")
+	await physics_ticks(_runner, 90)
+	assert_bool(_beat.is_swimming()).is_true()
+	assert_bool(_beat.conversation.is_active()).is_false()
+
+
 func test_holding_start_on_a_controller_skips_and_a_tap_pauses() -> void:
 	_start()
 	var screen: PauseScreen = _beat.get_node(^"PauseScreen") as PauseScreen

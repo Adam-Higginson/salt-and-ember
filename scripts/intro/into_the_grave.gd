@@ -1367,9 +1367,10 @@ func _shout(section: StringName, after: float, seconds: float, run: int) -> void
 func _watch_for_skip(delta: float) -> void:
 	var pressed: bool = Input.is_action_pressed(SKIP_ACTION)
 	_skip_spent = _skip_spent and pressed
-	# While he's speaking the conversation watches for it itself.
-	if beat == Beat.WAITING or beat == Beat.DONE or conversation.is_active() \
-			or not pressed or _skip_spent:
+	# While he's speaking the conversation watches for it itself, but it won't
+	# skip a question: here the whole film goes, and the question with it.
+	var he_speaks: bool = conversation.is_active() and conversation.choices_waiting() == 0
+	if beat == Beat.WAITING or beat == Beat.DONE or he_speaks or not pressed or _skip_spent:
 		_skip_held = 0.0
 		return
 	_skip_held += delta
