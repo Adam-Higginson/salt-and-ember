@@ -369,7 +369,10 @@ func _thunder(clip: Thunder, volume: float, pitch: float) -> void:
 func _physics_process(delta: float) -> void:
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
-		companion.step(delta, fights.is_near())
+		# Down the wooded path and the lanes she can go in front, but never up
+		# to a foe, and not on the pier.
+		var known: bool = _guided_part == part and part != Part.PIER
+		companion.step(delta, fights.is_near(), _path if known else null, _clear_until())
 	if _guarded:
 		_shelter()
 	if part >= Part.STONE:
@@ -426,6 +429,16 @@ func _physics_process(delta: float) -> void:
 				_end()
 	if _remind <= 0 and not _voice.is_busy():
 		_hint()
+
+
+# How far along the path home it's safe for Clem to run in front.
+func _clear_until() -> float:
+	var foe: Vector3 = Encounters.BRIAR
+	if part == Part.DOOR:
+		foe = Encounters.DOOR
+	elif part == Part.QUAY:
+		foe = Encounters.QUAY
+	return _path.get_closest_offset(foe) - Encounters.UNEASY - 2.0 if _path != null else 0.0
 
 
 # Let the ground mist close a little way behind each moving figure. Snap
