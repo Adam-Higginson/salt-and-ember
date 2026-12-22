@@ -7,6 +7,8 @@
 - flat_stone.glb: the slab Gran sat on, worn smooth along its front.
 - thyme_mat.glb: a low cushion of wild thyme in flower, a step across.
 - cut_thyme.glb: an old thyme root with its woody stems cut low, new leaf at the foot.
+- thyme_bunch.glb: a tied bunch in flower, to hold up when you find it. It lies along X, as
+  a held-up item does before it is stood on end.
 """
 import math
 import os
@@ -224,7 +226,60 @@ def cushion():
     save("thyme_mat")
 
 
+
+def bunch():
+    fresh()
+    dice = random.Random(12)
+    bark, twine = paint("bark", "8a6a48", 0.95), paint("twine", "e2cb94", 0.9)
+    greens = [paint("leaf%d" % i, c, 0.9) for i, c in enumerate(("6f8f49", "86a659", "a0bb6c"))]
+    petals = [paint("petal%d" % i, c, 0.85) for i, c in enumerate(("d38fce", "e8b2e0", "bb70bf"))]
+
+    def leaf(at, along, size, wide, skin):
+        side = along.cross(Vector((dice.uniform(-1, 1), dice.uniform(-1, 1), dice.uniform(-1, 1))))
+        side = side.normalized() * size * wide * 0.5
+        mesh = bpy.data.meshes.new("Leaf")
+        mesh.from_pydata([tuple(at), tuple(at + along * size * .5 + side), tuple(at + along * size),
+                tuple(at + along * size * .5 - side)], [], [(0, 1, 2, 3)])
+        skin.use_backface_culling = False
+        mesh.materials.append(skin)
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("Leaf", mesh))
+
+    # Stems pinched together at the twine, fanning out to the flowers.
+    for i in range(13):
+        turn = math.tau * i / 13 + dice.uniform(-.2, .2)
+        fan = 0.0 if i == 0 else dice.uniform(0.035, 0.125)
+        tall = dice.uniform(0.27, 0.36)
+        spread = Vector((math.cos(turn), math.sin(turn), 0))
+
+        def on(share):
+            bow = abs(share - 0.26) ** 1.25 * 1.45
+            return spread * (0.008 + fan * bow) + Vector((0, 0, tall * share))
+
+        last = on(0)
+        for n in range(1, 9):
+            here = on(n / 8)
+            way = here - last
+            piece = lathe("Stem", [(.0036, 0), (.003, way.length * 1.05)], bark, 5)
+            piece.data.transform(Matrix.Translation(last)
+                    @ way.to_track_quat("Z", "Y").to_matrix().to_4x4())
+            last = here
+        for n in range(26):
+            share = dice.uniform(0.38, 0.92)
+            out = Vector((dice.uniform(-1, 1), dice.uniform(-1, 1), dice.uniform(0.1, 0.9))).normalized()
+            leaf(on(share), out, dice.uniform(0.022, 0.036), 0.55, dice.choice(greens))
+        for n in range(24):
+            out = Vector((dice.uniform(-1, 1), dice.uniform(-1, 1), dice.uniform(-0.1, 1))).normalized()
+            leaf(on(dice.uniform(0.9, 1.05)), out, dice.uniform(0.02, 0.032), 0.8, dice.choice(petals))
+    for n in range(3):
+        band = lathe("Twine", [(.0175, 0), (.021, .004), (.0175, .008)], twine, 14)
+        band.data.transform(Matrix.Translation(Vector((0, 0, 0.084 + n * .0075))))
+    for thing in bpy.context.scene.objects:
+        thing.data.transform(Matrix.Rotation(math.radians(90), 4, "Y"))
+    save("thyme_bunch")
+
+
 cushion()
 jar("honey_jar_green", "4f8a63", "a8480a")
 jar("honey_jar_yellow", "d9a93a", "e08c10")
 thyme()
+bunch()

@@ -87,10 +87,10 @@ point_count = 8
 
 [sub_resource type="Curve3D" id="Curve3D_GardenWalk"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 18.7, 9.65, 23.3, 0, 0, 0, 0, 0, 0, 20.2, 9.7, 25.1, 0, 0, 0, 0, 0, 0, 22.4, 9.8, 26.1, 0, 0, 0, 0, 0, 0, 24.3, 9.8, 26.9, 0, 0, 0, 0, 0, 0, 25.5, 9.8, 28.2, 0, 0, 0, 0, 0, 0, 27, 9.82, 30, 0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 18.7, 9.58, 23.3, 0, 0, 0, 0, 0, 0, 19.6, 9.4, 24.38, 0, 0, 0, 0, 0, 0, 20.2, 9.48, 25.1, 0, 0, 0, 0, 0, 0, 22.4, 9.8, 26.1, 0, 0, 0, 0, 0, 0, 24.3, 9.8, 26.9, 0, 0, 0, 0, 0, 0, 25.5, 9.8, 28.2, 0, 0, 0, 0, 0, 0, 27, 9.82, 30, 0, 0, 0, 0, 0, 0, 28.4, 9.84, 31.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
 }
-point_count = 7
+point_count = 8
 
 [sub_resource type="Curve3D" id="Curve3D_HerbWalk"]
 _data = {
@@ -1168,6 +1168,10 @@ transform = Transform3D(-0.64284277, 0, -0.7659981, 0, 1, 0, 0.7659981, 0, -0.64
 
 [node name="Lamp16" parent="Lamps" unique_id=2064033510 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.6948445, 0, 0.71916, 0, 1, 0, -0.71916, 0, -0.6948445, 9.1, 25.8, 42)
+
+[node name="Lamp17" parent="Lamps" groups=["lamp"] instance=ExtResource("36_dk5hf")]
+transform = Transform3D(-0.17825, 0, -0.98399, 0, 1, 0, 0.98399, 0, -0.17825, 18.5, 28.63, 97.5)
+editor_description = "By the hives (#792). The sun sets behind the hill, so this side of the island is in shade. It stands where neither view of the bees leaving can see it."
 
 [node name="Bells" type="AudioStreamPlayer3D" parent="." unique_id=1764017377]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 28, 56.7)

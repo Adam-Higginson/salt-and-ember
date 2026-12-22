@@ -179,6 +179,19 @@ func test_nobody_walks_off_the_lip_of_the_ledge() -> void:
 				"fell to %s going towards %s" % [player.global_position, towards]).is_greater(22.0)
 
 
+# The steps run beside the drop, and a fresh player walked over it going home.
+func test_nobody_walks_off_the_side_of_the_steps() -> void:
+	await _come_ashore()
+	for from: Vector3 in [Vector3(31.2, 23.8, 105.2), Vector3(31.6, 24.6, 104.1),
+			Vector3(31.4, 25.2, 103.2), Vector3(31.3, 25.6, 102.2), Vector3(31.6, 26.0, 101.0)]:
+		for aside: Vector3 in [Vector3(8, 0, 0), Vector3(6, 0, -3), Vector3(6, 0, 3)]:
+			var player: Player3D = place_player_3d(_runner, from)
+			await physics_ticks(_runner, 20)
+			await walk_to_3d(_runner, player, from + aside, 120, 0.5)
+			assert_float(player.global_position.y).override_failure_message(
+					"fell to %s from %s" % [player.global_position, from]).is_greater(22.0)
+
+
 # Two paths can pass close on the page with a cliff between them, so this walks
 # the pencilled way for real, from outside Nell's door to the hives.
 func test_nells_pencilled_way_can_be_walked_and_goes_once_youve_been() -> void:

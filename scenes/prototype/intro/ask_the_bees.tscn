@@ -60,6 +60,9 @@ size = Vector3(1.95, 2.4, 0.3)
 [sub_resource type="BoxShape3D" id="Rim5"]
 size = Vector3(1.93, 2.4, 0.3)
 
+[sub_resource type="BoxShape3D" id="Rim6"]
+size = Vector3(0.3, 4.6, 4.6)
+
 [node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums")]
 editor_description = "Gran's wild thyme (#792). Two lines of bees leave the headland hives: the yellow hive's go to the heather by the path, the green hive's go over the brow to the ledge below. Drag a line's points to change where its bees fly. The ledge itself was laid by tools/terrain/lay_thyme_ledge.gd. Nothing up by the hives should show there's a way down."
 script = ExtResource("1")
@@ -373,70 +376,53 @@ script = ExtResource("5")
 sink = 0.03
 
 [node name="Cut3" parent="Patch" instance=ExtResource("cut")]
-transform = Transform3D(-0.583, 0, 1.273, 0, 1.4, 0, -1.273, 0, -0.583, 28.15, 23.2, 106.0)
+transform = Transform3D(-0.583, 0, 1.273, 0, 1.4, 0, -1.273, 0, -0.583, 28.95, 23.2, 106.25)
 
 [node name="GroundSnap" type="Node" parent="Patch/Cut3"]
 script = ExtResource("5")
 sink = 0.03
 
 [node name="Rock1" parent="Patch" instance=ExtResource("r3")]
-transform = Transform3D(-0.291, 0, 0.175, 0, 0.34, 0, -0.175, 0, -0.291, 28.35, 22.8, 106.85)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock1"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(-0.291, 0, 0.175, 0, 0.34, 0, -0.175, 0, -0.291, 28.35, 22.82, 106.85)
 
 [node name="Rock2" parent="Patch" instance=ExtResource("r1")]
-transform = Transform3D(0.221, 0, 0.093, 0, 0.24, 0, -0.093, 0, 0.221, 28.95, 22.8, 107.0)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock2"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(0.221, 0, 0.093, 0, 0.24, 0, -0.093, 0, 0.221, 28.95, 22.79, 107.0)
 
 [node name="Rock3" parent="Patch" instance=ExtResource("r2")]
-transform = Transform3D(0.051, 0, 0.296, 0, 0.3, 0, -0.296, 0, 0.051, 29.75, 22.8, 106.95)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock3"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(0.051, 0, 0.296, 0, 0.3, 0, -0.296, 0, 0.051, 29.75, 22.82, 106.95)
 
 [node name="Rock4" parent="Patch" instance=ExtResource("r1")]
-transform = Transform3D(0.181, 0, 0.187, 0, 0.26, 0, -0.187, 0, 0.181, 30.55, 22.8, 106.95)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock4"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(0.181, 0, 0.187, 0, 0.26, 0, -0.187, 0, 0.181, 30.55, 22.84, 106.95)
 
 [node name="Rock5" parent="Patch" instance=ExtResource("r3")]
-transform = Transform3D(-0.177, 0, 0.243, 0, 0.3, 0, -0.243, 0, -0.177, 31.35, 22.8, 106.55)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock5"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(-0.177, 0, 0.243, 0, 0.3, 0, -0.243, 0, -0.177, 31.35, 22.91, 106.55)
 
 [node name="Rock6" parent="Patch" instance=ExtResource("r1")]
-transform = Transform3D(0.215, 0, 0.147, 0, 0.26, 0, -0.147, 0, 0.215, 31.95, 22.8, 105.9)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock6"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(0.215, 0, 0.147, 0, 0.26, 0, -0.147, 0, 0.215, 31.95, 23.17, 105.9)
 
 [node name="Rock7" parent="Patch" instance=ExtResource("r3")]
-transform = Transform3D(0.235, 0, 0.048, 0, 0.24, 0, -0.048, 0, 0.235, 32.3, 22.8, 105.2)
-
-[node name="GroundSnap" type="Node" parent="Patch/Rock7"]
-script = ExtResource("5")
-sink = 0.12
+transform = Transform3D(0.235, 0, 0.048, 0, 0.24, 0, -0.048, 0, 0.235, 32.3, 23.01, 105.2)
 
 [node name="Rock8" parent="Patch" instance=ExtResource("r2")]
-transform = Transform3D(-0.108, 0, 0.236, 0, 0.26, 0, -0.236, 0, -0.108, 32.55, 22.8, 104.1)
+transform = Transform3D(-0.108, 0, 0.236, 0, 0.26, 0, -0.236, 0, -0.108, 32.55, 23.64, 104.1)
 
-[node name="GroundSnap" type="Node" parent="Patch/Rock8"]
-script = ExtResource("5")
-sink = 0.12
+[node name="Rock9" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(0.188, 0, 0.194, 0, 0.27, 0, -0.194, 0, 0.188, 32.45, 23.95, 103.2)
+
+[node name="Rock10" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(-0.126, 0, 0.216, 0, 0.25, 0, -0.216, 0, -0.126, 32.5, 24.42, 102.35)
+
+[node name="Rock11" parent="Patch" instance=ExtResource("r2")]
+transform = Transform3D(0.267, 0, 0.083, 0, 0.28, 0, -0.083, 0, 0.267, 32.6, 24.62, 101.5)
+
+[node name="Rock12" parent="Patch" instance=ExtResource("r1")]
+transform = Transform3D(-0.174, 0, -0.165, 0, 0.24, 0, 0.165, 0, -0.174, 32.75, 24.75, 100.7)
+
+[node name="Rock13" parent="Patch" instance=ExtResource("r3")]
+transform = Transform3D(0.042, 0, 0.246, 0, 0.25, 0, -0.246, 0, 0.042, 33.0, 24.95, 99.95)
 
 [node name="Rim" type="StaticBody3D" parent="Patch"]
-editor_description = "Behind the rocks, so nobody can step off the ledge into the sea."
+editor_description = "Behind the rocks, along the ledge and up beside the steps, so nobody can step off into the sea."
 collision_layer = 8
 collision_mask = 0
 
@@ -464,6 +450,11 @@ shape = SubResource("Rim4")
 position = Vector3(32.850, 24, 104.050)
 rotation = Vector3(0, 1.7455, 0)
 shape = SubResource("Rim5")
+
+[node name="Edge6" type="CollisionShape3D" parent="Patch/Rim"]
+position = Vector3(33.05, 25.6, 101.3)
+rotation = Vector3(0, -0.13, 0)
+shape = SubResource("Rim6")
 
 [node name="GransSteps" type="Path3D" parent="Patch"]
 editor_description = "The way back up. It starts below the brow, so it can't be seen from the hives, but from the thyme it should be the first thing you see."

@@ -12,6 +12,11 @@ uniform vec3 streak : source_color = vec3(1.0, 0.80, 0.36);
 /** How long the streak behind her is, in bee lengths. */
 uniform float trail : hint_range(0.0, 12.0) = 4.0;
 uniform float streak_strength : hint_range(0.0, 1.0) = 0.5;
+/** How brightly she catches the last of the light from across the field, in
+ the dusk. Close to, she is only a bee: the glow and the streak both go. */
+uniform float glow : hint_range(0.0, 4.0) = 1.4;
+uniform float glow_from = 5.0;
+uniform float glow_full = 14.0;
 /** Beyond this many metres she is drawn a little larger than life. */
 uniform float grow_from = 7.0;
 uniform float grow_most = 3.0;
@@ -19,6 +24,8 @@ uniform float grow_most = 3.0;
 varying vec2 spot;
 varying vec4 load;
 varying float beat;
+varying float far;
+varying float near;
 
 void vertex() {
 	vec3 middle = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
@@ -38,6 +45,8 @@ void vertex() {
 	VERTEX = middle + vec3(along * drawn * size + up * y * size, 0.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	load = COLOR;
+	far = smoothstep(glow_from, glow_full, -middle.z);
+	near = smoothstep(1.0, 4.0, -middle.z);
 	beat = INSTANCE_CUSTOM.w;
 }
 
@@ -65,8 +74,8 @@ void fragment() {
 
 	float behind = clamp((-0.3 - spot.x) / max(trail, 0.01), 0.0, 1.0);
 	float line = step(spot.x, -0.3) * pow(1.0 - behind, 2.0)
-			* (1.0 - smoothstep(0.0, 0.11, abs(spot.y + 0.05))) * streak_strength;
+			* (1.0 - smoothstep(0.0, 0.11, abs(spot.y + 0.05))) * mix(streak_strength, 0.8, far) * near;
 	made = vec4(mix(streak, made.rgb, made.a), max(made.a, line));
-	ALBEDO = made.rgb;
+	ALBEDO = made.rgb * (1.0 + glow * far);
 	ALPHA = made.a;
 }
