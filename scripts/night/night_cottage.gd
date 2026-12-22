@@ -20,8 +20,9 @@ const DOOR: Vector3 = Vector3(-1.56, 3.64, -0.52)
 ## Where Nell stands to wake you, and where she stops at the front door.
 const NELL_AT_BED: Vector3 = Vector3(-2.0, 3.64, -3.0)
 const INSIDE: Vector3 = Vector3(0.53, 0.02, -3.05)
-const LEAVING_EYE: Vector3 = Vector3(-3.55, 3.05, 0.95)
-const LEAVING_TARGET: Vector3 = Vector3(-0.6, 0.85, -3.3)
+const LEAVING_EYE: Vector3 = Vector3(-1.95, 1.72, 0.55)
+const LEAVING_TARGET: Vector3 = Vector3(0.25, 1.0, -3.7)
+const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 
@@ -77,6 +78,7 @@ func _ended(tree_id: StringName) -> void:
 			var fade: Tween = create_tween()
 			fade.tween_property(_roof, "volume_db", -60.0, .65)
 			fade.tween_callback(_roof.queue_free)
+		_stage.storm.finish()
 		outside.emit()
 	elif tree_id == &"into_nells" and not _heard_song and _nell.is_present() \
 			and not Game.dialogue.is_set(&"home_bedtime"):
@@ -142,6 +144,7 @@ func begin() -> void:
 	for person: Node3D in [_nell, _clem, _player]:
 		person.reset_physics_interpolation()
 	_dim_rooms()
+	_stage.begin(_house.get_parent() as Node3D)
 	# Nell is wearing the yellow coat that hangs here.
 	(_house.get_node(^"Dressing/Entrance/Oilskins") as Node3D).hide()
 	_thunder = Recordings.clip(Recordings.ROLL, Thunder.new())
@@ -231,28 +234,37 @@ func _wake(hero: CharacterModel, sleeper: ShapeFace, pillow: Vector3, before: Ve
 	hero.release_pose()
 
 
-# From the stairs, very small across all that floor: the last safe adult leaving.
+# The last safe adult leaving. You see her face while she says it, and then you
+# see her go: out, along the front of the house, and away into the rain.
 func _left_behind(previous: Camera3D) -> void:
-	_stage.put(_player, Vector3(-3.4, 1.4, -0.72), INSIDE)
-	_stage.put(_clem, Vector3(-2.98, 1.12, -1.1), INSIDE)
-	_stage.put(_nell, INSIDE, THRESHOLD)
-	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 58.0)
-	await _wait(1.6)
-	_nell.face_towards(_house.to_global(Vector3(-3.0, 0, -0.5)))
-	await _wait(0.7)
+	_stage.put(_player, Vector3(-1.62, 0.03, -1.15), INSIDE)
+	_stage.put(_clem, Vector3(-0.95, 0.03, -0.95), INSIDE)
+	_stage.put(_nell, INSIDE, Vector3(-1.4, 0, -1.6))
+	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
+	await _wait(2.3)
+	_stage.shot(NELL_EYE, INSIDE + Vector3(0, 1.36, 0), 33.0)
+	_stage.mood(_nell, &"worried", 0.75)
+	await _wait(0.5)
 	await _stage.say(&"stay")
 	await _wait(1.2)
 	await _stage.say(&"whatever")
+	await _wait(0.7)
+	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
 	_nell.face_towards(_house.to_global(THRESHOLD))
 	await _stage.latch()
 	await _wait(0.3)
 	_stage.open_door()
 	_sound(GUST, -6.0, 1.42)
+	_stage.storm.strike(1.0, -7.0)
 	await _wait(0.6)
-	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 2.0)
-	await _wait(0.75)
-	_nell_walk.stop()
+	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 1.7)
+	await _wait(0.62)
+	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.75, 0, -4.9),
+			Vector3(1.5, 0, -5.5), Vector3(4.6, 0, -5.9), Vector3(8.0, 0, -6.2)]), 1.7)
+	await _wait(3.6)
 	set_process(false)
+	_nell_walk.stop()
+	_nell_walk.follow_ground = false
 	_cook.reach = 0.0
 	_cook.reach_for = null
 	_cook.hand_grip = 0.0
@@ -328,6 +340,7 @@ func _dim_rooms() -> void:
 	multiply.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
 	shade.material = multiply
 	_stage.tint = shade
+	_stage.night = House.EVENING
 	tint.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	outside.connect(tint.queue_free, CONNECT_ONE_SHOT)

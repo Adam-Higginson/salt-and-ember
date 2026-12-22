@@ -24,22 +24,7 @@ twin: Wait! Stay with me!
 
 # In Nell's house, before any of that (#834).
 ~ come_and_see [on come_and_see]
-twin: Come and look. There are lamps going past.
-
-~ see_nell [on see_nell]
-hero: Can you see Nell?
-
-~ same_way [on same_way]
-twin: No. They’re all running the same way.
-
-~ who [on who]
-hero: Who’s that? By the rock.
-
-~ where [on where]
-twin: Where?
-
-~ nobody [on nobody]
-twin: There’s nobody there.
+twin: Come and look at the ships.
 
 ~ shut_it [on shut_it]
 twin: Shut the door!

@@ -25,6 +25,23 @@ nell: I won’t knock.
 ~ whatever
 nell: Whatever you hear.
 
+~ flares
+twin: The Returners are sending up flares.
+hero: Can you see Nell?
+twin: No. Only the ships.
+
+~ why_flares
+hero: What does it mean, when they do that?
+twin: It means come and help.
+hero: Nobody’s going.
+
+~ who
+hero: Who’s that? Down by the wall.
+twin: Where?
+
+~ nobody
+twin: There’s nobody there.
+
 ~ did_you_hear
 twin: Did you hear that?
 

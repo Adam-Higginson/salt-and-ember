@@ -180,7 +180,8 @@ instance uniform float ball_radius = 1.0;
 instance uniform float shell = 0.0;
 // x: how much of its own highlight this mesh shows (painted skin can carry
 // its own highlights; the silhouette rim stays). y: how soaked the character
-// is, 0 dry to 1 drenched (#747, set by Soaking): the two share one uniform
+// is, 0 dry to 1 drenched (#747, set by Soaking), and past 1, up to 2, with the
+// rain still running off them (#834): the two share one uniform
 // because a shader may have no more than sixteen of them.
 instance uniform vec2 surface = vec2(1.0, 0.0);
 
@@ -227,6 +228,9 @@ varying vec3 shell_point;
 varying vec3 shell_facing;
 // 1 where the inside of clothes is seen (from fragment() to light()).
 varying float seen_inside;
+// Water standing on this point: x is a bead or a rivulet, and y, z are which
+// way its surface leans (fragment, for light).
+varying vec3 running;
 
 // How much of a point hangs off hidden bones, 0 to 1.
 float under_cloth(uvec4 bones, vec4 weights) {
@@ -284,7 +288,7 @@ void vertex() {
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	// Soaked through by 0.8: the line runs from over the head to the feet.
-	soak_line = height - 1.35 * (1.0 - surface.y * 1.25);
+	soak_line = height - 1.35 * (1.0 - min(surface.y, 1.0) * 1.25);
 	// The twins mark their hair by how it flexes (green); everyone else's
 	// loose hair has no red.
 	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 ? 1.0 : 0.0);
@@ -427,6 +431,37 @@ float skin_oval(vec2 uv, vec2 centre, vec2 radius) {
 }
 
 
+// Beads and rivulets on a wet surface, as a height from 0 to 1. [param at] is
+// in metres: across the body, and up it. Small beads stand still. Others
+// gather, let go, and run down with a trail behind them.
+float water_on(vec2 at) {
+	vec2 grid = at * 105.0;
+	vec2 cell = floor(grid);
+	vec2 from = fract(grid) - 0.5;
+	float r = brush_hash(cell);
+	from += (vec2(r, brush_hash(cell + 9.7)) - 0.5) * 0.55;
+	float swell = 0.55 + 0.45 * sin(TIME * (0.25 + r * 0.5) + r * 40.0);
+	float size = (0.12 + 0.2 * r) * swell;
+	float water = smoothstep(size, size * 0.35, length(from)) * step(0.62, r);
+	for (int i = 0; i < 2; i++) {
+		float lanes = i == 0 ? 30.0 : 53.0;
+		float x = at.x * lanes + float(i) * 3.3;
+		float lane = floor(x);
+		float q = brush_hash(vec2(lane, 3.0 + float(i)));
+		float across = fract(x) - 0.5 + 0.2 * sin(at.y * 33.0 + q * 50.0);
+		// It sticks, then runs.
+		float t = TIME * (0.12 + 0.2 * q) + q * 13.0;
+		float down = fract(t + 0.09 * sin(t * 19.0));
+		float gap = at.y - (1.75 - down * 1.95);
+		float head = smoothstep(0.24, 0.05, length(vec2(across, gap * lanes * 0.42)));
+		float trail = smoothstep(0.15, 0.03, abs(across)) * step(0.0, gap)
+				* (1.0 - smoothstep(0.0, 0.3, gap)) * 0.8;
+		water = max(water, max(head, trail) * step(0.4, q));
+	}
+	return water;
+}
+
+
 void fragment() {
 	if (covered > 0.5 || (!FRONT_FACING && cloth < 0.5)) {
 		discard;
@@ -434,6 +469,7 @@ void fragment() {
 	seen_inside = FRONT_FACING ? 0.0 : 1.0;
 	wet_here = 0.0;
 	skin_here = 0.0;
+	running = vec3(0.0);
 	vec4 painted = texture(albedo_texture, UV) * albedo_color;
 	if (cutout && painted.a < 0.5) {
 		discard;
@@ -641,6 +677,19 @@ void fragment() {
 		float darker = mix(wet_darkening, wet_hair_darkening, hair_here) * (1.0 - skin);
 		paint = mix(paint, mix(deeper, paint, skin) * (1.0 - darker), wet_here);
 		skin_here = skin;
+		float streaming = clamp(surface.y - 1.0, 0.0, 1.0);
+		if (streaming > 0.0) {
+			// Laid on from the side the surface faces, in the body's own space, so
+			// it runs down whatever the paint's layout is.
+			bool sideways = abs(shell_facing.x) > abs(shell_facing.z);
+			vec2 on = vec2(sideways ? shell_point.z : shell_point.x, height);
+			float water = water_on(on);
+			float slip = 0.0012;
+			running = vec3(water, water_on(on + vec2(slip, 0.0)) - water,
+					water_on(on + vec2(0.0, slip)) - water) * vec3(streaming, 1.0, 1.0);
+			// A drop darkens what is under it, and bends the light round its foot.
+			paint *= 1.0 - 0.3 * running.x;
+		}
 	}
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
@@ -728,6 +777,15 @@ void light() {
 	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, hair_here);
 	float gloss = mix(surface.x, wet_gloss, wet_here);
 	SPECULAR_LIGHT += light * shine * specular_strength * gloss * lit;
+
+	if (running.x > 0.01) {
+		// Water's own highlight: small, hard and white, off the drop's own curve,
+		// whatever the cloth under it is doing.
+		vec3 bent = normalize(normalize(true_normal) - vec3(running.y, running.z, 0.0) * 1.4);
+		float spark = pow(max(0.0, dot(bent, half_way)), 42.0);
+		float edge_lit = 0.16 * pow(1.0 - clamp(dot(bent, VIEW), 0.0, 1.0), 2.0);
+		SPECULAR_LIGHT += light * (spark * 0.55 + edge_lit) * running.x * (1.0 - seen_inside);
+	}
 
 	// The rim: the edge seen side-on, on the side the light reaches.
 	float edge_on = 1.0 - clamp(dot(normalize(true_normal), VIEW), 0.0, 1.0);

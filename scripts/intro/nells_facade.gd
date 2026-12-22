@@ -240,6 +240,18 @@ func swing_door(open: bool) -> void:
 	_swing(open)
 
 
+## Where a place in the room, or just past its front door, really is on the
+## island. The two doorways are one opening, seen from either side.
+func outdoors(at: Vector3) -> Vector3:
+	var pane: PortalWindow = _doors[1]
+	return pane.outside.global_transform * (pane.global_transform.affine_inverse() * at)
+
+
+## The kitchen window as it is on the island, its -Z facing out to sea.
+func outdoor_window() -> Transform3D:
+	return ($Window as Node3D).global_transform.orthonormalized()
+
+
 ## Leaves the door standing open by a hand's width, without anyone hearing it.
 func leave_ajar() -> void:
 	_swing(true)

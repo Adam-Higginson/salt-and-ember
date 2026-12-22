@@ -42,6 +42,12 @@ const SHOW_STEP: float = 0.004
 		if is_node_ready():
 			_show()
 
+## Water still running off them, 0 to 1: beads and rivulets over the clothes and
+## face. Only a [Dripping] sets it. It runs dry long before they do.
+var streaming: float = 0.0
+## Seconds for the last of it to run off.
+var stream_seconds: float = 150.0
+
 var _until_look: float = 0.0
 var _rain: float = 0.0
 var _under_roof: bool = false
@@ -64,6 +70,8 @@ func _process(delta: float) -> void:
 	if _until_look <= 0.0:
 		_until_look = LOOK_SECONDS
 		_look_around()
+	if streaming > 0.0:
+		streaming = maxf(0.0, streaming - delta / stream_seconds)
 	soaked = next(soaked, delta, _rain, _under_roof, _by_fire)
 
 
@@ -110,14 +118,16 @@ func _where() -> Vector3:
 
 # Puts the wetness on the character's meshes and hair.
 func _show() -> void:
-	if body == null or absf(soaked - _shown) < SHOW_STEP and not (soaked == 0.0 and _shown != 0.0):
+	# The shader reads the streaming as wetness past drenched.
+	var wet: float = soaked + streaming if streaming > 0.0 else soaked
+	if body == null or absf(wet - _shown) < SHOW_STEP and not (wet == 0.0 and _shown != 0.0):
 		return
-	_shown = soaked
+	_shown = wet
 	if _gloss.is_empty():
 		_find_parts()
 	for mesh: GeometryInstance3D in _gloss:
 		if is_instance_valid(mesh):
-			mesh.set_instance_shader_parameter(&"surface", Vector2(_gloss[mesh], soaked))
+			mesh.set_instance_shader_parameter(&"surface", Vector2(_gloss[mesh], wet))
 	for hair: HairSprings in _hair:
 		if is_instance_valid(hair):
 			hair.soaked = soaked

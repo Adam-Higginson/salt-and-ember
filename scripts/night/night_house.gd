@@ -14,7 +14,9 @@ const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
+const Lurker = preload("res://scripts/night/night_lurker.gd")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
+const THUD: AudioStream = preload("res://assets/audio/cooking/board_knock.tres")
 const CREAK: AudioStream = preload("res://assets/audio/ui/wood.wav")
 const POUR: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 const CLOTH: AudioStream = preload("res://assets/audio/combat/cloth2.ogg")
@@ -53,6 +55,7 @@ var _mugs: Array[Node3D] = []
 var _steam: Array[CPUParticles3D] = []
 var _candle: Node3D
 var _carried: bool = false
+var _drips: Dripping
 var _torch: Node3D
 var _sword: Node3D
 var _hidden: Array[Node3D] = []
@@ -118,13 +121,15 @@ func _set_out(first: int) -> void:
 #region The window
 
 
-# Clem goes to look, and you can too. Nothing comes of it: lamps going the wrong
-# way, and somebody standing still who might be a post.
+# Clem goes to look, and you can too. Nothing comes of it: ships asking for help
+# that nobody is going to, and somebody standing still who might be a post.
 func _window() -> void:
 	stage.clem.rest()
 	stage.send(stage.clem, PackedVector3Array([BY_WINDOW]), 1.7, Vector3.FORWARD)
 	stage.let_go(Vector3(1, 0, 0.2))
-	await stage.wait(5.0)
+	await stage.wait(3.5)
+	stage.fleet.fire(1)
+	await stage.wait(1.5)
 	stage.voice.cue(&"come_and_see", 3.4)
 	await stage.ask(Vector3(-1.7, 0.9, -3.1), Vector3(1.3, 1.6, 1.1), "Look outside",
 			func() -> void: _groan())
@@ -147,186 +152,132 @@ func _look_out() -> void:
 	var out: Node3D = stage.facade.get_node(^"Window") as Node3D
 	var ahead: Vector3 = -out.global_basis.z
 	var side: Vector3 = out.global_basis.x
-	var lane: Node3D = Node3D.new()
-	add_child(lane)
-	var runners: Array[Node3D] = []
-	for i: int in 5:
-		var lamp: OmniLight3D = OmniLight3D.new()
-		lamp.light_color = Color("ffb35c")
-		lamp.light_energy = 2.6
-		lamp.omni_range = 5.0
-		var ball: MeshInstance3D = MeshInstance3D.new()
-		var glass: SphereMesh = SphereMesh.new()
-		glass.radius = 0.07
-		glass.height = 0.16
-		glass.material = NightStage.paint(Color("ffc46a"), 5.0)
-		ball.mesh = glass
-		lamp.add_child(ball)
-		lamp.hide()
-		lane.add_child(lamp)
-		runners.append(lamp)
-	var still: Node3D = Hiding.make_shape()
-	still.scale = Vector3(0.62, 1.05, 0.62)
-	lane.add_child(still)
-	still.global_position = _on_ground(out.global_position + ahead * 8.2 + side * 1.5)
-	still.hide()
-	stage.peer(WINDOW + Vector3(0.28, 0.02, 0.36), WINDOW + Vector3(0.34, -1.05, -3.0), 52.0,
-			Vector2(18, 9))
-	await stage.wait(1.4)
-	for i: int in runners.size():
-		_run_past(runners[i], out.global_position + ahead * (4.2 + 0.7 * (i % 3)), side,
-				0.9 * i + 0.35 * (i % 2))
-	await stage.voice.cue(&"see_nell", 2.2)
-	await stage.wait(1.0)
-	await stage.voice.cue(&"same_way", 3.2)
-	_strike(still, 0.5)
+	var view: NightStage.WindowView = stage.look_out(out.global_position + ahead * 20.0 + side * 1.4 + Vector3.UP * 0.6,
+			50.0, Vector2(20, 9))
+	stage.fleet.fire(1)
+	await stage.wait(3.2)
+	await stage.say(&"flares")
+	stage.fleet.fire(2)
 	await stage.wait(2.4)
-	await stage.voice.cue(&"who", 2.6)
-	await stage.voice.cue(&"where", 1.6)
-	await stage.wait(1.3)
-	_strike(still, 0.42)
+	await stage.say(&"why_flares")
+	await stage.wait(1.6)
+	# Close under the window, among Nell's bushes. It is only there while it's lit.
+	var still: Lurker.Hollow = Lurker.make(self)
+	still.global_position = stage.on_ground(out.global_position + ahead * 6.8 + side * 2.4)
+	# Its back is to the house. All you get is that somebody is there.
+	still.rotation.y = out.global_rotation.y + 0.5
+	still.hide()
+	_only_in_the_flash(still)
+	stage.storm.strike(1.3, -7.0)
+	await stage.wait(2.3)
+	await stage.say(&"who")
+	await stage.wait(0.7)
+	stage.storm.strike(1.0, -6.0)
 	await stage.wait(2.2)
-	# The third flash shows the same stretch of wall with nobody by it.
-	_strike(null, 0.5)
-	await stage.wait(1.7)
-	await stage.voice.cue(&"nobody", 2.6)
-	lane.queue_free()
+	# The third flash shows the same patch of garden with nobody in it.
+	still.queue_free()
+	stage.storm.strike(0.7, -4.0)
+	await stage.wait(1.5)
+	await stage.say(&"nobody")
+	view.finish()
 
 
-func _on_ground(at: Vector3) -> Vector3:
-	at.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), at.x, at.z)
-	return at
-
-
-func _run_past(lamp: Node3D, middle: Vector3, side: Vector3, late: float) -> void:
-	var from: Vector3 = _on_ground(middle - side * 7.0) + Vector3.UP * 0.8
-	var to: Vector3 = _on_ground(middle + side * 7.0) + Vector3.UP * 0.8
-	var run: Tween = lamp.create_tween()
-	run.tween_interval(late)
-	run.tween_callback(lamp.show)
-	run.tween_method(func(t: float) -> void:
-		lamp.global_position = from.lerp(to, t) + Vector3.UP * absf(sin(t * 26.0)) * 0.1,
-		0.0, 1.0, 4.6)
-	run.tween_callback(lamp.hide)
-
-
-# One flash over the lane. [param shown] is only there while it lasts.
-func _strike(shown: Node3D, seconds: float) -> void:
-	var out: Node3D = stage.facade.get_node(^"Window") as Node3D
-	var flash: OmniLight3D = OmniLight3D.new()
-	flash.light_color = Color("cfe2ff")
-	flash.omni_range = 26.0
-	flash.light_energy = 9.0
-	add_child(flash)
-	flash.global_position = out.global_position - out.global_basis.z * 15.0 + Vector3.UP * 7.0
-	if shown != null:
-		shown.show()
-	var pulse: Tween = create_tween()
-	pulse.tween_property(flash, "light_energy", 0.0, seconds).set_trans(Tween.TRANS_EXPO)
-	pulse.tween_callback(func() -> void:
-		flash.queue_free()
-		if shown != null:
-			shown.hide())
-	await stage.wait(1.1)
-	stage.sound(Recordings.clip(Recordings.ROLL, Thunder.new()), -9.0, 0.9)
+func _only_in_the_flash(it: Node3D) -> void:
+	while is_instance_valid(it) and not it.is_queued_for_deletion():
+		it.visible = stage.storm.flash > 0.02
+		await get_tree().process_frame
 
 
 #endregion
 #region The door
 
 
-# A small knock, held far longer than is comfortable.
+# Somebody knocks, and it is held far longer than is comfortable. All you get to
+# see of them is where their feet stop the light.
 func _knock() -> void:
 	stage.put(stage.player, Vector3(-0.32, 0.03, -1.95), THRESHOLD)
 	stage.put(stage.clem, Vector3(-0.8, 0.03, -1.85), THRESHOLD)
 	stage.mood(stage.clem, &"worried", 0.8)
-	stage.lull(-9.0, 1.0)
-	var gap: Node3D = _light_under_the_door()
+	stage.lull(-14.0, 1.0)
 	stage.shot(Vector3(-1.15, 0.8, -0.05), Vector3(0.28, 0.78, -3.8), 44.0)
 	await stage.wait(2.6)
-	_rap(2, -13.0)
+	stage.storm.feet(true)
+	_rap(2, 0.0)
 	await stage.wait(4.2)
 	await stage.say(&"did_you_hear")
-	await stage.wait(3.4)
-	_rap(3, -7.0)
+	await stage.wait(2.2)
+	# Down at the boards, where the light is.
+	stage.shot(Vector3(0.24, 0.2, -1.75), Vector3(0.74, 0.16, -3.9), 40.0)
+	await stage.wait(1.6)
+	stage.storm.strike(1.9, -8.0)
+	await stage.wait(0.45)
+	stage.storm.strike(1.5, -8.0)
+	await stage.wait(2.1)
+	_rap(3, 3.0)
 	await stage.wait(1.8)
+	stage.shot(Vector3(-1.15, 0.8, -0.05), Vector3(0.28, 0.78, -3.8), 44.0)
 	await stage.say(&"might_be_nell")
-	await stage.wait(3.6)
-	_rap(2, -9.0)
+	await stage.wait(3.2)
+	_rap(2, 2.0)
 	await stage.wait(1.2)
 	await stage.say(&"please")
 	stage.let_go(Vector3(0.2, 0, -1))
 	await stage.ask(Vector3(0.7, 0.95, -3.5), Vector3(1.2, 1.7, 0.95), "Open the door",
-			func() -> void: _rap(3, -8.0), 9.0)
-	gap.queue_free()
+			func() -> void: _rap(3, 2.0), 9.0)
 
 
+# Knuckles on a thick plank: the tap of them, and the whole door under it.
 func _rap(times: int, db: float) -> void:
 	for i: int in times:
-		stage.sound_at(KNOCK, THRESHOLD + Vector3.UP * 0.8, db + 6.0, randf_range(0.7, 0.76))
+		var at: Vector3 = THRESHOLD + Vector3.UP * 0.8
+		stage.sound_at(KNOCK, at, db + 4.0, randf_range(0.7, 0.76))
+		stage.sound_at(THUD, at, db + 6.0, randf_range(0.9, 0.96))
 		await stage.wait(0.34)
-
-
-# A line of storm light under the door, with two small feet standing in it.
-func _light_under_the_door() -> Node3D:
-	var gap: Node3D = Node3D.new()
-	stage.house.add_child(gap)
-	gap.position = Vector3(0.7, 0.028, -3.93)
-	var strip: MeshInstance3D = MeshInstance3D.new()
-	var plank: BoxMesh = BoxMesh.new()
-	plank.size = Vector3(0.96, 0.018, 0.05)
-	plank.material = NightStage.paint(Color("9dc1ff"), 1.6)
-	strip.mesh = plank
-	gap.add_child(strip)
-	var dark: StandardMaterial3D = NightStage.paint(Color("04060a"))
-	for x: float in [-0.1, 0.09]:
-		var foot: MeshInstance3D = MeshInstance3D.new()
-		var sole: BoxMesh = BoxMesh.new()
-		sole.size = Vector3(0.09, 0.03, 0.07)
-		sole.material = dark
-		foot.mesh = sole
-		foot.position = Vector3(x, 0, 0.005)
-		gap.add_child(foot)
-		var shuffle: Tween = foot.create_tween().set_loops()
-		shuffle.tween_interval(2.1 + x * 4.0)
-		shuffle.tween_property(foot, "position:x", x + 0.05, 0.16)
-		shuffle.tween_interval(1.3)
-		shuffle.tween_property(foot, "position:x", x, 0.2)
-	return gap
 
 
 # It is only Otis. The relief is real, and it lasts long enough to believe in.
 func _let_otis_in() -> void:
-	stage.shot(Vector3(-0.75, 1.02, -0.62), Vector3(0.5, 0.86, -3.7), 48.0)
-	stage.put(stage.player, Vector3(1.32, 0.03, -3.02), THRESHOLD)
-	stage.put(stage.clem, Vector3(-0.3, 0.03, -2.55), THRESHOLD)
+	stage.shot(Vector3(1.05, 1.14, -0.7), Vector3(0.52, 0.86, -3.7), 44.0)
+	# Beside the latch, clear of the leaf as it comes round.
+	stage.put(stage.player, Vector3(-0.12, 0.03, -3.2), THRESHOLD)
+	stage.put(stage.clem, Vector3(-0.45, 0.03, -2.1), THRESHOLD)
 	await stage.latch()
+	stage.storm.feet(false)
 	_otis.set_present(true)
-	stage.put(_otis, THRESHOLD, INSIDE)
+	stage.put(_otis, Vector3(0.74, 0.02, -3.8), INSIDE)
 	stage.mood(_otis, &"worried", 1.0)
+	_drench(_otis)
 	stage.open_door()
 	stage.sound(GUST, -3.0, 1.2)
-	stage.lull(0.0, 0.25)
+	stage.lull(3.0, 0.25)
+	stage.storm.strike(0.8, -3.0, true)
 	_let_fog_in()
 	await stage.wait(1.9)
 	await stage.say(&"hide_in_here")
 	stage.calm(stage.clem)
 	await stage.say(&"come_in")
-	stage.send(_otis, PackedVector3Array([Vector3(0.05, 0.02, -1.75)]), 1.7,
-			Vector3(-1, 0, 0))
+	stage.send(_otis, PackedVector3Array([Vector3(0.5, 0.02, -2.5), Vector3(0.05, 0.02, -1.75)]),
+			1.7, Vector3(-1, 0, 0.1))
 	await stage.wait(2.0)
-	stage.let_go(Vector3(-0.35, 0, -1))
+	stage.let_go(Vector3(0.35, 0, -1))
 	stage.voice.cue(&"shut_it", 2.4)
-	await stage.ask(Vector3(0.8, 0.95, -3.4), Vector3(1.3, 1.7, 1.1), "Shut the door",
+	await stage.ask(Vector3(0.6, 0.95, -3.4), Vector3(1.4, 1.7, 1.1), "Shut the door",
 			func() -> void: stage.voice.cue(&"shut_it", 2.4), 10.0)
+	stage.put(stage.player, Vector3(-0.05, 0.03, -3.15), THRESHOLD)
 	stage.put(stage.clem, Vector3(-1.75, 0.03, -1.7), THRESHOLD)
-	stage.shot(Vector3(-0.35, 1.3, -1.95), Vector3(0.82, 1.0, -3.8), 42.0)
+	stage.shot(Vector3(-0.75, 1.3, -1.6), Vector3(0.62, 1.0, -3.8), 42.0)
 	await stage.shut_door()
 	stage.lull(-6.0, 0.4)
 	# You see the latch drop. You shut it. Remember that.
 	await stage.latch()
 	await stage.wait(1.6)
 	await _warm_up()
+
+
+func _drench(who: Crewmate) -> void:
+	var model: CharacterModel = who.get_node(^"Model/Character") as CharacterModel
+	if model.soaking != null and not is_instance_valid(_drips):
+		_drips = Dripping.start(who, model.soaking)
 
 
 func _warm_up() -> void:
@@ -871,7 +822,7 @@ func finish() -> void:
 	set_process(false)
 	stage.stand(_vale)
 	stage.give_back()
-	for thing: Node in [_torch, _sword, _candle]:
+	for thing: Node in [_torch, _sword, _candle, _drips]:
 		if is_instance_valid(thing):
 			thing.queue_free()
 	for mug: Node3D in _mugs:

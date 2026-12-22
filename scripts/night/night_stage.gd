@@ -7,6 +7,9 @@ const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
 const NightNotice = preload("res://scripts/night/night_notice.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
+const Storm = preload("res://scripts/night/night_storm.gd")
+const WindowView = preload("res://scripts/night/window_view.gd")
+const Fleet = preload("res://scripts/night/night_fleet.gd")
 const FADE: PackedScene = preload("res://ui/screen_fade.tscn")
 const CATCH: AudioStream = preload("res://assets/audio/ui/click_002.wav")
 const SLAM: AudioStream = preload("res://assets/audio/combat/impactWood_light_002.ogg")
@@ -27,6 +30,11 @@ var voice: Voice = Voice.new()
 var fade: ScreenFade
 ## Laid over the whole picture and multiplied into it, so black stays black.
 var tint: ColorRect
+## What [member tint] is between flashes of lightning.
+var night: Color = Color.WHITE
+var storm: Storm = Storm.new()
+## Outlasts the house: the ships are still there when you come out of it.
+var fleet: Fleet = Fleet.new()
 ## What the player is being waited for to do (see [method ask]), or null.
 var asking: Interactable3D
 var _restore: Array[Callable] = []
@@ -38,8 +46,10 @@ var _easing: Tween
 var _seated: Dictionary[Node3D, Node3D] = {}
 ## The middle of a view the player can turn, and how far it may turn either way.
 var _aim: Vector3
+var _eye: Camera3D
 var _reach: Vector2
 var _turned: Vector2
+var _looking: bool = false
 
 
 func setup(world: Node3D, who: Player3D) -> void:
@@ -56,8 +66,15 @@ func setup(world: Node3D, who: Player3D) -> void:
 	_ambience = world.get_node(^"IslandStorm/Weather/Ambience") as Ambience
 	fade = FADE.instantiate() as ScreenFade
 	add_child(fade)
-	set_process(false)
 	set_process_unhandled_input(false)
+
+
+## Brings the storm to the house and the ships to the bay, for the whole night.
+func begin(world: Node3D) -> void:
+	house.add_child(storm)
+	storm.begin(world, facade)
+	world.add_child(fleet)
+	fleet.begin(world)
 
 
 ## The rain on this roof, which [method lull] turns down with the rest.
@@ -79,8 +96,7 @@ func lull(db: float, seconds: float) -> void:
 
 ## Eases the whole picture to a darker or lighter night.
 func darken(to: Color, seconds: float) -> void:
-	if is_instance_valid(tint):
-		create_tween().tween_property(tint, "color", to, seconds)
+	create_tween().tween_property(self, "night", to, seconds)
 
 
 ## Turns down the light that has no lamp behind it, for the film camera only.
@@ -114,6 +130,7 @@ func sound_at(clip: AudioStream, at: Vector3, db: float, pitch: float = 1.0) -> 
 	spot.volume_db = db
 	spot.pitch_scale = pitch
 	spot.unit_size = 6.0
+	spot.max_db = 6.0
 	spot.finished.connect(spot.queue_free)
 	spot.play()
 
@@ -127,12 +144,14 @@ func latch() -> void:
 
 func open_door() -> void:
 	facade.swing_door(true)
+	storm.door(true)
 	sound(SLAM, -6.0, 0.63)
 
 
 func shut_door() -> void:
 	facade.swing_door(false)
 	await wait(0.42)
+	storm.door(false)
 	sound(SLAM, -3.0, 0.55)
 
 
@@ -151,6 +170,8 @@ func shot(eye: Vector3, target: Vector3, fov: float) -> void:
 		camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		house.add_child(camera)
 	_stop_looking()
+	storm.restless = false
+	voice.hush()
 	player.controls_enabled = false
 	player.reset_motion()
 	walk.hud.hide()
@@ -165,10 +186,11 @@ func shot(eye: Vector3, target: Vector3, fov: float) -> void:
 ## [param reach] degrees across and up.
 func peer(eye: Vector3, target: Vector3, fov: float, reach: Vector2) -> void:
 	shot(eye, target, fov)
+	_eye = camera
 	_aim = camera.rotation
 	_reach = Vector2(deg_to_rad(reach.x), deg_to_rad(reach.y))
 	_turned = Vector2.ZERO
-	set_process(true)
+	_looking = true
 	set_process_unhandled_input(true)
 
 
@@ -187,6 +209,7 @@ func let_go(towards: Vector3 = Vector3.ZERO) -> void:
 	player.camera_rig.camera.make_current()
 	player.controls_enabled = true
 	walk.hud.show()
+	storm.restless = true
 
 
 func drop_camera() -> void:
@@ -196,8 +219,24 @@ func drop_camera() -> void:
 		camera = null
 
 
+## Puts the player's nose to the glass, looking out towards [param target], a
+## place on the island. End it with [method WindowView.finish] and another shot.
+func look_out(target: Vector3, fov: float, reach: Vector2) -> WindowView:
+	peer(Vector3(-1.6, 1.5, -3.5), Vector3(-1.6, 1.5, -7.0), fov, reach)
+	var view: WindowView = WindowView.new()
+	facade.add_child(view)
+	view.begin(facade.get_node(^"Window") as Node3D,
+			facade.get_node(^"../Island/Cottage3") as Node3D)
+	view.camera.fov = fov
+	view.camera.look_at(target)
+	view.camera.make_current()
+	_eye = view.camera
+	_aim = _eye.rotation
+	return view
+
+
 func _stop_looking() -> void:
-	set_process(false)
+	_looking = false
 	set_process_unhandled_input(false)
 
 
@@ -208,6 +247,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(tint):
+		tint.color = night.lerp(Color.WHITE, storm.flash)
+	if not _looking:
+		return
 	_turn(-Input.get_vector(&"camera_left", &"camera_right", &"camera_up", &"camera_down")
 			* STICK_TURN * delta)
 
@@ -216,7 +259,7 @@ func _turn(by: Vector2) -> void:
 	_turned = (_turned + by).clamp(-_reach, _reach)
 	# A held breath: the view is never quite still.
 	var sway: float = sin(Time.get_ticks_msec() * 0.0012) * 0.0035
-	camera.rotation = _aim + Vector3(_turned.y + sway, _turned.x, 0.0)
+	_eye.rotation = _aim + Vector3(_turned.y + sway, _turned.x, 0.0)
 
 
 #endregion
@@ -286,7 +329,33 @@ func send(actor: Crewmate, points: PackedVector3Array, speed: float,
 		actor.look_at(first)
 	actor.reset_physics_interpolation()
 	walker.speed = speed
-	walker.walk_via(route, facing)
+	walker.walk_via(route, house.global_basis * facing)
+
+
+## Takes an actor who has reached the threshold out onto the island and away
+## through [param points], still in the house's space but past its front door,
+## so the doorway shows them go. Follow it with [method Crewmate.set_present].
+func send_outside(actor: Crewmate, points: PackedVector3Array, speed: float,
+		facing: Vector3 = Vector3.ZERO) -> void:
+	var walker: GroundWalker = actor.get_node(^"Walker") as GroundWalker
+	var route: PackedVector3Array = PackedVector3Array()
+	for point: Vector3 in points:
+		route.append(on_ground(facade.outdoors(house.to_global(point))))
+	walker.stop()
+	actor.global_position = on_ground(facade.outdoors(actor.global_position))
+	(actor.get_node(^"Model") as Node3D).rotation.y = 0.0
+	actor.look_at(Vector3(route[0].x, actor.global_position.y, route[0].z))
+	actor.reset_physics_interpolation()
+	walker.follow_ground = true
+	walker.speed = speed
+	var turned: Vector3 = facade.outdoors(house.to_global(facing)) \
+			- facade.outdoors(house.to_global(Vector3.ZERO))
+	walker.walk_via(route, turned)
+
+
+func on_ground(at: Vector3) -> Vector3:
+	at.y = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), at.x, at.z)
+	return at
 
 
 ## Takes an islander off their round for the night. [method give_back] returns
