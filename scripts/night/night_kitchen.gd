@@ -132,6 +132,7 @@ func cook(nudge: Callable) -> void:
 	while _pot.contents.get_contents()[0].item in [MILK, TIN]:
 		await get_tree().process_frame
 	# Done. Its steam goes on; nobody marks it out of three.
+	Game.dialogue.set_flag(&"home_hot_chocolate")
 	_feel.set_process(false)
 	_feel.hush()
 	await stage.ask(AT_RANGE, Vector3(1.3, 1.3, 1.2), "Take the hot chocolate to the table", nudge)
