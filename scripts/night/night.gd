@@ -266,7 +266,19 @@ func _reveal() -> void:
 	await get_tree().create_timer(2.55, false).timeout
 	_performance.exchange_look()
 	_player.face_towards(_twin.global_position)
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.light_color = Color("b9ccff")
+	glow.omni_range = 3.2
+	glow.light_energy = 1.1
+	glow.light_volumetric_fog_energy = 0.0
+	add_child(glow)
+	_over_shoulder(_twin, _player, glow)
 	await Voice.talk(_walk.conversation, &"shrine")
+	_over_shoulder(_player, _twin, glow)
+	await Voice.talk(_walk.conversation, &"made_up")
+	_twins()
+	await Voice.talk(_walk.conversation, &"up_there")
+	glow.queue_free()
 	await _performance.finish()
 	lightning.min_intensity = threshold
 	_route = Route.to_stone(_world)
@@ -290,6 +302,19 @@ func _reveal() -> void:
 func _twins() -> void:
 	var centre: Vector3 = _player.global_position + Vector3(-0.6, 1.07, 0)
 	_hold(centre + Vector3(-0.65, 0.18, -2.39), centre, 38)
+
+
+## Close on [param who] past the shoulder of [param listener], from the side
+## the two of them have been filmed from, with [param glow] on their face.
+func _over_shoulder(who: Node3D, listener: Node3D, glow: OmniLight3D) -> void:
+	var along: Vector3 = (listener.global_position - who.global_position).normalized()
+	var side: Vector3 = along.cross(Vector3.UP)
+	if side.z > 0.0:
+		side = -side
+	var face: Vector3 = who.global_position + Vector3.UP * 1.2
+	var eye: Vector3 = listener.global_position + along * 0.55 + side * 0.62 + Vector3.UP * 1.38
+	_hold(eye, face, 33)
+	glow.global_position = face + along * 0.75 + side * 0.55 + Vector3.UP * 0.35
 
 
 func _blackout(radius: float) -> void:
