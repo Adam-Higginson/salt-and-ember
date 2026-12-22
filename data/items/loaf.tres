@@ -8,4 +8,5 @@ id = &"loaf"
 display_name = "Loaf"
 lore = "Still warm in the middle."
 color = Color(0.76, 0.52, 0.28, 1)
-model_size = Vector3(0.28, 0.14, 0.16)
+model_path = "res://assets/placeholder/households/loaf.glb"
+model_size = Vector3(0.28, 0.14, 0.17)

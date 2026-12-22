@@ -4,6 +4,7 @@ extends Node
 
 enum Task { WAITING, SHELF, PICK_UP, CARRY, SET_DOWN, READY }
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
+const Shopping = preload("res://scripts/intro/shopping.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
 var _fingers: SpoonGrip
 
@@ -133,7 +134,7 @@ func _ended(tree_id: StringName) -> void:
 			_begin_supper()
 		var teaching: bool = Game.dialogue.is_set(&"home_family_supper") \
 				and Game.dialogue.is_set(&"home_supper_thyme") \
-				and Game.dialogue.is_set(&"shop.fishmonger.herring")
+				and Shopping.is_done(Game.dialogue)
 		_cooking(not teaching)
 		if teaching:
 			# By the armchair, where she can see both the table and the range. On

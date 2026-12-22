@@ -435,6 +435,7 @@ func _visit(early: bool) -> void:
 	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
 	shop.player = player
+	Game.pockets.earn(10)
 	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
 	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
@@ -445,6 +446,11 @@ func _visit(early: bool) -> void:
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 	assert_int(shop.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
 	shop.close()
+	Game.dialogue.set_flag(&"home_spice_seen")
+	var store: ShopSession = ShopSession.new(Shop.load_shop(&"general_store"))
+	store.player = player
+	assert_int(store.buy(&"spice_packet")).is_equal(ShopSession.Result.BOUGHT)
+	store.close()
 	if not early:
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 		assert_bool(bees.pick(player)).is_true()
@@ -465,7 +471,7 @@ func _visit(early: bool) -> void:
 	place_player_3d(_runner, reward.stand_mark().global_position)
 	assert_bool(reward.open_for(player)).is_true()
 	await _finish(talk)
-	assert_int(Game.pockets.coins).is_equal(coins + 20)
+	assert_int(Game.pockets.coins).is_equal(coins + reward.coins)
 	assert_bool(reward.open_for(player)).is_false()
 	await _finish_stew(player, early)
 	Game.pockets.restore(saved)

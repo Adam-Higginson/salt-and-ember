@@ -1,4 +1,6 @@
 ~ start
+? job_boat == 2
+-> boat
 ? home_journal_shared
 -> leaving
 ? home_journal_asked
@@ -17,6 +19,16 @@ twin: I'll finish setting the table. Once the window and the floor are clean, go
 twin: I left the book upstairs, in the chest beyond our beds. Bring it down and I'll show you something.
 -> END
 
+# The toy boat (#300). Clem asks about it outside (out_of_nells.dlg).
+~ boat
+twin: My boat! Where was it?
+@pay boat
+? home_string_told
+twin: Here. Two coins, like I said. Not for string.
+? else
+twin: Here, two coins. I'd have given three if you'd asked.
+-> END
+
 ~ early
 twin: Oh, you found our book. Keep it with you a moment, will you? We'd better see what Nell wants before we go anywhere.
 -> END
@@ -31,8 +43,10 @@ twin: I'll meet you up at the spyglass. If we get there while the sails are stil
 -> finished
 ? home_supper_cut
 -> range
-? home_supper_thyme and shop.fishmonger.herring
+? home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet
 -> ready
+? home_supper_thyme and shop.fishmonger.herring
+-> need_spice
 ? home_supper_thyme
 -> need_fish
 ? home_bees_told
@@ -45,7 +59,11 @@ twin: There's room on the table for the fish now. I'll bring the bowls over when
 -> END
 
 ~ need_fish
-twin: That smells just like Gran's kitchen. We only need the herring from Tom's counter now.
+twin: That smells just like Gran's kitchen. Now we need that herring from Tom.
+-> END
+
+~ need_spice
+twin: Jo's got the spice. It's only a coin.
 -> END
 
 ~ honey

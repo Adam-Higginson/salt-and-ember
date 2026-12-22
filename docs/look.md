@@ -307,6 +307,14 @@ Cost (the viewport's GPU timer, RTX 4090, 1440x810, the nine walking views; othe
 Check it: run `home_waters.tscn` from the title and walk from the jetty up to the summit. The views in the PR's sheets are a views file for `tools/capture/` (the session notes have `walk_views2.json`).
 
 
+## Things to find and buy (#840)
+
+The blackberry bush, the punnet, the lantern coins, the loaf and the spice packet are our own models, built by `tools/props/forage_props.py` in Blender into `assets/placeholder/households/` (the command is at the top of the script). They are painted in vertex colours: a material named `-vcol` is what makes Godot use them.
+
+- **The bush's leaves** are cards cut from one painted sheet (`bramble_leaves.png`), drawn by `shaders/bramble_leaf.gdshader`. Their normals point out of the bush, so it shades as one soft mass. They cast no shadow, because leaves shading each other came out speckled: an unseen ball (`Shade`) casts it instead.
+- **The berries are uneven on purpose:** lopsided, with mixed sizes and ripeness, in ragged clusters half lost in the leaves. A first version with matching berries looked like beads.
+- **The root goes deep** so `GroundSnap` measures the ground under it alone, and the bush doesn't sink on a slope by its widest leaf.
+
 ## Grass blade by blade (#319)
 
 The home island's grass (`Grass` and `FarGrass`, both `IslandGrass`) is drawn by `shaders/meadow_grass.gdshader`, a shader any island can use with its own colours. It follows the Ghost of Tsushima grass talk and its open versions (GodotGrass, Unity-Grass): research notes are in the session notes (`grass-319/research.md`).

@@ -1,6 +1,7 @@
 extends Node3D
 ## Nell gives you Grandad's knife before the errand. The board owns
 ## the cut timing, camera, grading and both sets of controls.
+const Shopping = preload("res://scripts/intro/shopping.gd")
 const COUNTER: PackedScene = preload("res://scenes/prototype/props/counter.tscn")
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
 const HERRING: Item = preload("res://data/items/herring.tres")
@@ -58,10 +59,11 @@ func _has(flag: StringName) -> bool:
 
 func _refresh() -> void:
 	var active: bool = is_visible_in_tree() and _has(&"home_family_supper") \
-			and _has(&"home_supper_thyme") and _has(&"shop.fishmonger.herring") \
+			and _has(&"home_supper_thyme") and Shopping.is_done(Game.dialogue) \
 			and not _has(&"home_supper_served")
 	if active and board == null:
 		_build()
+		_hand_nell_the_spice()
 	if board == null:
 		return
 	set_process(active)
@@ -143,6 +145,14 @@ func _build() -> void:
 				pot.tick(reactions[0].reaction.amount)
 			if _has(&"home_supper_missed"):
 				pot.tick(PAN.golden_window)
+
+
+# It goes in Nell's stock, so it isn't yours to carry about all evening.
+func _hand_nell_the_spice() -> void:
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = _player.toolbar.get_item(index)
+		if held != null and held.item.id == &"spice_packet":
+			_player.toolbar.take_item(index)
 
 
 func _show_food() -> void:

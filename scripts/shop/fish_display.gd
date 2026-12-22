@@ -58,6 +58,7 @@ func setup(stall: Node3D, tom: Crewmate, hud: Hud3D) -> void:
 			if prop.model == null:
 				prop.add_child(ItemModel.food(HERRING, 0.14))
 			_places.append(prop)
+	_lay_out(Shop.load_shop(&"fishmonger").row_for(ITEM).stock_count)
 	Game.dialogue.restored.connect(_restore_trays)
 	_restore_trays()
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -69,6 +70,19 @@ func setup(stall: Node3D, tom: Crewmate, hud: Hud3D) -> void:
 	_camera.fov = 55.0
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_dress()
+
+
+# The trays are dressed fuller than Tom's catch (#840). Lay out only what he has
+# to sell, spread along them, so no fish on show is one you can't buy.
+func _lay_out(count: int) -> void:
+	if count <= 0 or count >= _places.size():
+		return
+	var kept: Array[Node3D] = []
+	for i: int in count:
+		kept.append(_places[(2 * i + 1) * _places.size() / (2 * count)])
+	for prop: Node3D in _places:
+		prop.visible = prop in kept
+	_places = kept
 
 
 func _restore_trays() -> void:
