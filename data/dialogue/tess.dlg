@@ -5,40 +5,7 @@
 -> woodland
 ? home_stew and home_reported
 -> landing
-? home_help_tess and not home_reported
--> helped
-? home_notice and not home_reported
--> offer
 -> ordinary
-
-~ offer
-tess: Can you show me how to write an S in the flour? I need two for my name.
-- (Show Tess how to write an S) -> assist
-- (Maybe later) -> ordinary
-
-~ assist
-? home_first_watch
--> hands
-narrator: You draw two winding eels in the flour. Tess joins them to the end of her name.
-set home_help_tess
-? home_helped
-set home_welcome
-set home_helped
--> helped
-
-~ hands
-set home_hands = 4
--> END
-
-~ finished
-narrator: Tess signs the receipt herself. Dot claps her floury hands.
--> helped
-
-~ helped
-tess: Look. I did the whole receipt. Dot's going to want to frame it.
-? home_welcome
-tess: Let Nell know we're ready. She's by the jetty.
--> END
 
 ~ ordinary
 ? home_spice_seen
@@ -72,9 +39,6 @@ tess: Two of them in Tess. Terrible luck.
 -> END
 
 ~ landing
-? home_help_tess
-tess: Two perfect eels, right there in the Fleet's book. Dot ran all the way home to tell her aunt.
-? else
 tess: I signed my own name. Dot held the inkpot steady with both hands.
 -> END
 

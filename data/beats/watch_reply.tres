@@ -23,7 +23,6 @@ flags = Dictionary[StringName, int]({
 &"home_first_watch": 1,
 &"find_hideout_spyglass": 1,
 &"home_notice": 1,
-&"home_help_tess": 1,
 &"home_help_mara": 1,
 &"home_helped": 1,
 &"home_welcome": 1,

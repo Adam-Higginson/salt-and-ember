@@ -115,8 +115,8 @@ func test_five_households_have_an_exchange_in_earshot_before_supper() -> void:
 			hear.append(remark.section)
 	# Kit mends at the back nets, out of the film (#761), too far from Otis for
 	# their own exchange.
-	for moment: StringName in [&"stand_still", &"passage", &"dumplings", &"flour",
-			&"bedtime"]:
+	for moment: StringName in [&"stand_still", &"passage", &"dumplings",
+			&"receipt", &"bedtime"]:
 		assert_array(hear).contains([moment])
 
 

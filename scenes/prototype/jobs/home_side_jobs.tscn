@@ -131,7 +131,7 @@ shape = SubResource("PotReach")
 
 [node name="CrabBarrel" type="Node3D" parent="." node_paths=PackedStringArray("shown")]
 editor_description = "Tom's barrel, beside his fish counter (his job: crabs). Hold a crab and press Use to put it in; with both in, he owes you. It stands on the paved quay, so no GroundSnap. Shown lists what appears as each one goes in."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.8, 1.62, 13.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.75, 1.62, 12.75)
 script = ExtResource("3_dropoff")
 accepts = &"crab"
 needed = 2

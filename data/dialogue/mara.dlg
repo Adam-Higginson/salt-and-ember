@@ -31,7 +31,7 @@ set home_helped
 -> helped
 
 ~ hands
-set home_hands = 5
+set home_hands = 4
 -> END
 
 ~ finished

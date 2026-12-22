@@ -11,14 +11,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="9_iron"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="10_paint"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/work_table.tscn" id="11_table"]
 [sub_resource type="StandardMaterial3D" id="White"]
 albedo_color = Color(0.99, 0.91, 0.73, 1)
-
-[sub_resource type="SphereMesh" id="Flour"]
-material = SubResource("White")
-radius = 0.5
-height = 1.0
 
 [sub_resource type="CylinderMesh" id="Stake"]
 material = ExtResource("6_wood")
@@ -169,7 +163,6 @@ position = Vector3(0, -0.05, 0.2)
 mesh = SubResource("Latch")
 
 [node name="Tess" type="Node3D" parent="."]
-visible = false
 transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)
 editor_description = "Tess pins her first signed receipt to the counter and sets out the bread."
 
@@ -214,17 +207,3 @@ colours = PackedColorArray(0.23, 0.42, 0.15, 1, 0.83, 0.65, 0.28, 1, 0.34, 0.54,
 position = Vector3(40.2, 16.42, 59.15)
 
 [node name="Table" type="Node3D" parent="Porch"]
-
-[node name="Bakery" type="Node3D" parent="."]
-position = Vector3(37.46, 13.72, 44.73)
-
-[node name="FlourView" type="Marker3D" parent="Bakery"]
-position = Vector3(0, 2.35, -0.56)
-rotation = Vector3(-1.22, 3.141593, 0)
-
-[node name="Counter" parent="Bakery" instance=ExtResource("11_table")]
-
-[node name="Flour" type="MeshInstance3D" parent="Bakery"]
-position = Vector3(0, 0.827, 0)
-scale = Vector3(1.26, 0.036, 0.72)
-mesh = SubResource("Flour")

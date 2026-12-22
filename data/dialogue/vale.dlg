@@ -10,8 +10,6 @@
 ? home_roll_read
 -> wait_for_nell
 narrator: The officer shakes the spray off a little book. Tom is still looking into the empty launch.
-? home_help_tess
-tess: Let me go first. Before I forget the second S.
 ? home_help_fern
 fern: Here. I'll hold the page flat for you.
 ? home_help_kit

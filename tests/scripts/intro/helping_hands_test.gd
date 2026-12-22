@@ -30,13 +30,13 @@ func after_test() -> void:
 
 
 func test_each_job_can_be_left_and_all_pairs_count_once() -> void:
-	for first: int in range(1, 6):
+	for first: int in range(1, Hands.DONE.size()):
 		_offer(first)
 		assert_int(_hands._job).is_equal(first)
 		Game.dialogue.clear(&"home_hands")
 		assert_bool(_player.controls_enabled).is_true()
 		assert_bool(Game.dialogue.is_set(&"home_helped")).is_false()
-		for second: int in range(1, 6):
+		for second: int in range(1, Hands.DONE.size()):
 			if first == second:
 				continue
 			_complete(first)
@@ -69,13 +69,12 @@ func test_supper_ends_an_unfinished_delivery_without_credit() -> void:
 
 
 func test_letting_go_early_and_leaving_the_porch_allow_retry() -> void:
-	for job: int in [4, 5]:
-		_offer(job)
-		_act(Hands.Spot.BREAD if job == 4 else Hands.Spot.LATCH)
-		_hands._physics_process(0.1)
-		assert_bool(Game.dialogue.is_set(Hands.DONE[job])).is_false()
-		assert_bool(_hands._holding == null).is_true()
-	_offer(3)
+	_offer(Hands.Job.SHUTTERS)
+	_act(Hands.Spot.LATCH)
+	_hands._physics_process(0.1)
+	assert_bool(Game.dialogue.is_set(Hands.DONE[Hands.Job.SHUTTERS])).is_false()
+	assert_bool(_hands._holding == null).is_true()
+	_offer(Hands.Job.TABLE)
 	_act(Hands.Spot.TABLE)
 	_player.position += Vector3.RIGHT * 5.0
 	_hands._physics_process(0.1)
@@ -110,8 +109,8 @@ func _complete(job: int) -> void:
 			_player.position += Hands.TABLE_RUN
 			_hands._physics_process(0.1)
 			_act(Hands.Spot.TILE)
-		Hands.Job.FLOUR, Hands.Job.SHUTTERS:
-			_act(Hands.Spot.BREAD if job == Hands.Job.FLOUR else Hands.Spot.LATCH)
+		Hands.Job.SHUTTERS:
+			_act(Hands.Spot.LATCH)
 			Input.action_press(&"interact")
 			_hands._physics_process(3.5)
 			Input.action_release(&"interact")

@@ -3,13 +3,6 @@
 -> after_vale
 ? home_roll_read
 -> book
-? home_help_tess
--> receipt
-dot: I wrote Mum's name in the flour for her.
-dot: She kneaded it right into a loaf. We'll have to start again.
--> END
-
-~ receipt
 dot: I'm keeping the receipt. It's the first thing Mum ever wrote.
 dot: If anyone asks, we sold it.
 -> END

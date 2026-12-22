@@ -78,13 +78,7 @@ ada: I like hearing you say it.
 len: Shall I take that chair in?
 ada: Leave it. Someone might come.
 
-? not home_help_tess and not home_stew
-~ flour [priority 2] [cooldown 300]
-dot: Round the bend, Mum. Now back the other way.
-tess: That's a lovely S.
-dot: That's your elbow.
-
-? home_help_tess and not home_stew
+? not home_stew
 ~ receipt [priority 2] [cooldown 300]
 tess: Dot, where's that receipt?
 dot: It's drying. Don't put the kettle on.
