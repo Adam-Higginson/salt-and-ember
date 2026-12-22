@@ -1485,7 +1485,7 @@ func _build_whole(parts: CharacterParts) -> void:
 	dresser.outfit = pieces_for(wearing)
 	# Always stylised: the body under the clothes is only left undrawn by the
 	# stylised look's shader, so drawn as made its feet show through its boots.
-	dresser.style = WHOLE_STYLE
+	dresser.style = _whole_parts.whole_style if _whole_parts.whole_style != null else WHOLE_STYLE
 	# Meshy models face +Z; our forward is -Z.
 	dresser.rotation.y = PI
 	dresser.scale = Vector3.ONE * parts.whole_scale

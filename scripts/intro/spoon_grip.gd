@@ -4,6 +4,10 @@ extends SkeletonModifier3D
 signal dining_contact(end: Vector3, palm: Vector3)
 
 const GRIP: Vector3 = Vector3(0.012, 0.088, 0.04)
+## How far each finger joint closes round the shaft, in degrees, from the palm out,
+## on a hand that has finger bones.
+const JOINTS: Dictionary[String, float] = {"Proximal": 62.0, "Intermediate": 78.0, "Distal": 48.0}
+const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Little"]
 var dining: bool = false
 var table_axes: Basis
 var lift: float
@@ -13,12 +17,16 @@ var contact: Vector3
 var _hand: int
 var _body: MeshInstance3D
 var _shape: int
+# Each finger bone, how it rests, and its closed turn.
+var _bones: Array[int] = []
+var _open: Array[Quaternion] = []
+var _shut: Array[Quaternion] = []
 
 
 func _ready() -> void:
 	var rig: Skeleton3D = get_skeleton()
 	_hand = rig.find_bone("LeftHand")
-	if _hand < 0:
+	if _hand < 0 or _find_fingers(rig):
 		return
 	for node: Node in rig.find_children("*", "MeshInstance3D", true, false):
 		var body: MeshInstance3D = node as MeshInstance3D
@@ -31,6 +39,28 @@ func _ready() -> void:
 				if _shape < 0:
 					_make_grip(body.mesh as ArrayMesh, bind)
 				return
+
+
+# Whether this hand has finger bones of its own, noting how each one closes.
+func _find_fingers(rig: Skeleton3D) -> bool:
+	var wrist: Basis = rig.get_bone_global_rest(_hand).basis.orthonormalized()
+	for finger: String in FINGERS:
+		for joint: String in JOINTS:
+			var bone: int = rig.find_bone("Left" + finger + joint)
+			if bone < 0:
+				continue
+			var across: Vector3 = (rig.get_bone_global_rest(bone).basis.orthonormalized().inverse()
+					* wrist * Vector3.RIGHT).normalized()
+			var rest: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+			_bones.append(bone)
+			_open.append(rest)
+			_shut.append(rest * Quaternion(across, deg_to_rad(JOINTS[joint])))
+	return not _bones.is_empty()
+
+
+func _close_fingers(rig: Skeleton3D, much: float) -> void:
+	for i: int in _bones.size():
+		rig.set_bone_pose_rotation(_bones[i], _open[i].slerp(_shut[i], much))
 
 
 func _make_grip(source: ArrayMesh, bind: int) -> void:
@@ -90,12 +120,15 @@ func _curl(p: Vector3) -> Vector3:
 
 
 func _process_modification() -> void:
-	if not is_instance_valid(_body):
+	var rig: Skeleton3D = get_skeleton()
+	var closed: float = amount * 0.88 if dining else amount
+	if is_instance_valid(_body):
+		_body.set_blend_shape_value(_shape, closed)
+	elif _bones.is_empty():
 		return
-	_body.set_blend_shape_value(_shape, amount * 0.88 if dining else amount)
 	if amount <= 0.0:
 		return
-	var rig: Skeleton3D = get_skeleton()
+	_close_fingers(rig, closed)
 	var pose: Transform3D = rig.get_bone_global_pose(_hand)
 	if dining:
 		# Keep the thumb above the shaft as the forearm comes towards her face.

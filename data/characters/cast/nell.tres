@@ -2,23 +2,24 @@
 
 [ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="outfit"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_cardigan.tres" id="cardigan"]
+[ext_resource type="Resource" path="res://data/art/outfits/nell_kitchen.tres" id="kitchen"]
 [ext_resource type="Resource" path="res://data/art/outfits/nell_raincoat.tres" id="raincoat"]
+[ext_resource type="Resource" path="res://data/art/styles/nell.tres" id="style"]
 
 [resource]
 script = ExtResource("1")
 quiet_idle = true
+surface_gloss = 0.2
+whole_style = ExtResource("style")
 sleeve_clearance = 30.0
 idle_left_arm = Vector3(37, 1, 20)
 idle_right_arm = Vector3(37, 9, 26)
 idle_turn = Vector2(-8, -2)
-soften_smile_at = 1.35
-speech_opening = 0.26
-face_relief = "res://assets/third_party/characters/nell/sculpt/relief.res"
-eye_centres = Vector4(-33.6, 1394.1, 33.6, 1394.1)
-eye_shape = Vector4(14.5, 5.15, 0.143, 8.95)
-iris_colour = Color(0.5922, 0.3412, 0.1725, 1)
-whole = "res://assets/third_party/characters/nell/sculpt/model.glb"
+whole = "res://assets/third_party/characters/nell_rebuilt/nell.glb"
+whole_outfit = ExtResource("cardigan")
 whole_wardrobe = Dictionary[StringName, ExtResource("outfit")]({
+&"kitchen": ExtResource("kitchen"),
 &"raincoat": ExtResource("raincoat")
 })
 whole_clips = Dictionary[StringName, String]({
@@ -26,9 +27,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
-&"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb"
+&"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb",
+&"Hello": "res://assets/third_party/characters/nell_rebuilt/hello.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Idle": "Long_Breathe_and_Look_Around",
-&"Call_Out": "Idle_Rail_Call"
+&"Call_Out": "Idle_Rail_Call",
+&"Hello": "Nell_Hello"
 })
