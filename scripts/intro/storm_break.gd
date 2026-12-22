@@ -3,6 +3,8 @@ extends TheBreak
 ## The emergency crossing. The lantern makes the trip to the glass alone.
 ## Once the iron is under, the original playable sweep takes over.
 
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const SURF: AudioStream = preload("res://assets/audio/sea/open_swell.wav")
 const FRACTURE: AudioStream = preload("res://assets/audio/briar/split.wav")
@@ -40,6 +42,7 @@ var _closing: bool = false
 func _ready() -> void:
 	super()
 	ending = null
+	MistVoice.limit_peaks(self)
 	# This material is local to the storm scene. Prepare the release before the shot.
 	var wave: ShaderMaterial = _wave.material_override as ShaderMaterial
 	wave.shader = preload("res://shaders/beacon_release.gdshader")
@@ -149,6 +152,10 @@ func _ignite() -> void:
 	_wave.global_position = _fire.global_position
 	_wave.visible = true
 	_sound(BELL, 1.6, -8.0)
+	_sound(Takes.clip(Takes.RUSH, FRACTURE), .62, -12.)
+	var swell: Tween = create_tween()
+	swell.tween_interval(1.31)
+	swell.tween_callback(_sound.bind(Takes.clip(Takes.SURGE, FRACTURE), .81, -13.))
 	storm.ease_dial(&"rain", 0.18, 2.5)
 	_mist = storm.bank.material.duplicate() as ShaderMaterial
 	storm.bank.material = _mist

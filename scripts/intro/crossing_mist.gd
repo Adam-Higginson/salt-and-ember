@@ -2,8 +2,10 @@ extends Node3D
 ## One passage towards the glass. The wind continues in a lull at the oars.
 ## Sightings start once by distance, then finish even if the rower stops.
 
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const Shadow = preload("res://scripts/weather/mist_shadow.gd")
 
+var _reply: MistVoice = MistVoice.new()
 var _boat: Rowboat
 var _sea: Sea
 var _storm: IslandStorm
@@ -16,6 +18,8 @@ var _blink: float = -1.
 
 
 func begin(boat: Rowboat, sea: Sea, storm: IslandStorm, course: Vector2) -> void:
+	add_child(_reply)
+	_reply.follow(storm, boat, true)
 	_boat = boat
 	_sea = sea
 	_storm = storm
@@ -28,11 +32,11 @@ func begin(boat: Rowboat, sea: Sea, storm: IslandStorm, course: Vector2) -> void
 				(child as MeshInstance3D).set_instance_shader_parameter(&"night_foam", 1.)
 	var bounce: OmniLight3D = OmniLight3D.new()
 	bounce.light_color = Color("f7b069")
-	bounce.light_energy = .36
+	bounce.light_energy = .55
 	bounce.light_volumetric_fog_energy = 0.
 	bounce.omni_range = 4.7
 	_boat.add_child(bounce)
-	bounce.position = Vector3(0., 1.37, -.74)
+	bounce.position = Vector3(.34, 1.42, .48)
 
 
 func _catch() -> void:
@@ -64,6 +68,8 @@ func advance(delta: float, progress: float, guide: Vector3) -> void:
 		_under = 0.
 		_swim = (side * .86 + _course * .51).normalized()
 		_from = Vector2(here.x, here.z) + _course * 15. - _swim * 20.
+		var start: Vector3 = Vector3(_from.x, _sea.global_position.y, _from.y)
+		_reply.passage(start, Vector3(_swim.x, 0., _swim.y) * 37.)
 	elif _next == 2 and progress >= .72:
 		_next += 1
 		_glimpse(Shadow.Shape.CURL, _course * 22. - side * 6.8, -side * .9, 3.9, .82)
