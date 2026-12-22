@@ -174,6 +174,8 @@ func _put_to_bed() -> void:
 	(_world.get_node(^"EveningLight") as EveningLight).show_lamplit_quay()
 	house.visible = true
 	cottage.first_beat = Checkpoint.house_beat()
+	Checkpoint.trying = &""
+	Checkpoint.path = Checkpoint.TRIED
 	_place(house.to_global(Vector3(-1.56, 3.7, 0.5)), Vector3.FORWARD)
 	_bed.go_to_sleep(_player)
 
