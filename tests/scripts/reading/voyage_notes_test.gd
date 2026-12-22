@@ -321,7 +321,28 @@ func test_climbing_and_humming_share_a_page_without_revealing_the_tune_early() -
 	Notes.changed(state, &"home_night_song")
 	var song: Book = Watch.island_journal(quests, state)
 	assert_int(song.pages.size()).is_equal(climb.pages.size())
-	assert_bool(song.pages[page].lines != climb.pages[page].lines).is_true()
+	# Nothing at the stone is written down until the fog has let go.
+	assert_array(song.pages[page].lines).is_equal(climb.pages[page].lines)
 	# Read or not, the way through the storm is where the book falls open.
 	assert_int(song.opens_at).is_equal(page)
 	assert_bool(Notes.has_unread(state)).is_false()
+	state.set_flag(&"home_night_rescue")
+	Notes.changed(state, &"home_night_rescue")
+	var safe: Book = Watch.island_journal(quests, state)
+	assert_int(safe.pages.size()).is_equal(climb.pages.size())
+	assert_bool(safe.pages[page].lines != climb.pages[page].lines).is_true()
+	assert_bool(Notes.has_unread(state)).is_true()
+
+
+func test_an_old_storm_save_opens_at_the_storm_even_with_supper_unfinished() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	for flag: StringName in [&"home_journal", &"home_family_supper", &"home_night_path",
+			&"home_night_rescue"]:
+		state.set_flag(flag)
+	quests.start(&"home_family")
+	Notes.restore(state, quests)
+	for flag: StringName in Notes.UNREAD.values():
+		state.clear(flag)
+	var book: Book = Watch.island_journal(quests, state)
+	assert_str(book.pages[book.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
