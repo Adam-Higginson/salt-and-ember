@@ -17,6 +17,7 @@ const BODY: PackedScene = preload("res://scenes/prototype/lantern_body.tscn")
 const CLINK: AudioStream = preload("res://assets/audio/combat/glass_002.ogg")
 const WIND: AudioStream = preload("res://assets/audio/combat/swing.tres")
 const MIST: AudioStream = preload("res://assets/audio/briar/mist.wav")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 const Shadow = preload("res://scripts/weather/mist_shadow.gd")
 const Fog = preload("res://scripts/night/shrine_fog.gd")
 const BLOW: AudioStream = preload("res://assets/audio/briar/blow.wav")
@@ -33,6 +34,7 @@ var _hero: CharacterModel
 var _clem: CharacterModel
 var _walk: HomeWalk
 var _duellist: Duellist
+var _air: Ambience
 var _storm: IslandStorm
 var _stone: Node3D
 var _ground: Terrain3D
@@ -65,6 +67,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_hero = player.get_node(^"Model/Character") as CharacterModel
 	_duellist = player.get_node(^"Duellist") as Duellist
 	_storm = world.get_node(^"IslandStorm") as IslandStorm
+	_air = _storm.weather.get_node(^"Ambience") as Ambience
 	_stone = world.get_node(^"ShrineWood/ShrineStone") as Node3D
 	_ground = GroundSnap.terrain_in(get_tree())
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
@@ -383,6 +386,8 @@ func _seize() -> void:
 
 # On their knees, hand in hand, with the fog coming down over them.
 func _together() -> void:
+	_air.submerged = true
+	_sound(Takes.clip(Takes.INHALE, WIND), -13.0, 0.85)
 	_pull.kneel(&"together")
 	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
 	_pull.loose_camera()
@@ -422,6 +427,8 @@ func _lower_arms() -> void:
 
 
 func _ember() -> void:
+	_air.submerged = false
+	_air.hushed = true
 	_storm.closed_depth_fog = _saved_fog
 	_fog.thick = 0.0
 	var spot: Vector3 = _sleeping.global_position
@@ -529,6 +536,8 @@ func _stand_fast() -> void:
 
 
 func _ring_out() -> void:
+	_air.hushed = false
+	_sound(Takes.clip(Takes.RUSH, WIND), -13.0, 0.68)
 	_sound(BELL, -11.0, 0.5)
 	_sound(Hum.recording(), -10.0)
 	_sound(Hum.recording(), -13.0, 1.5)
@@ -582,6 +591,8 @@ func _finish() -> void:
 
 
 func _release() -> void:
+	_air.submerged = false
+	_air.hushed = false
 	for arm: Shadow in _fingers:
 		if is_instance_valid(arm):
 			arm.queue_free()

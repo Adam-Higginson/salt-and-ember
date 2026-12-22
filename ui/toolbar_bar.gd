@@ -17,6 +17,7 @@ var _icons: ItemIcons = null
 
 
 func _ready() -> void:
+	add_to_group(&"interface_preferences")
 	custom_minimum_size = Vector2(
 		Toolbar.SLOT_COUNT * (SLOT_SIZE + GAP) - GAP, SLOT_SIZE
 	)
@@ -32,8 +33,15 @@ func _on_selection() -> void:
 	if _selected == _player.toolbar.selected_index:
 		return
 	_selected = _player.toolbar.selected_index
-	_lift = SETTLE
-	set_process(true)
+	if not GameSettings.steady_hud:
+		_lift = SETTLE
+		set_process(true)
+
+
+func refresh_interface() -> void:
+	_lift = 0.0
+	set_process(false)
+	queue_redraw()
 
 
 func _process(delta: float) -> void:

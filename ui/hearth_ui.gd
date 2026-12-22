@@ -41,9 +41,22 @@ static func slot(canvas: CanvasItem, box: Rect2, occupied: bool, equipped: bool,
 	var tint: Color = Color.WHITE
 	if locked:
 		tint = Color(0.45, 0.39, 0.38, 0.48)
+	elif not occupied and GameSettings.high_contrast:
+		tint = Color(0.72, 0.75, 0.8)
 	elif not occupied:
 		tint = Color(0.63, 0.68, 0.74, 0.64)
 	canvas.draw_texture_rect(WELL, box, false, tint)
+
+
+static func backing(inset: float) -> StyleBox:
+	var style: StyleBox = StyleBoxEmpty.new()
+	if GameSettings.high_contrast:
+		var dark: StyleBoxFlat = panel(INK, INK, 3)
+		dark.expand_margin_left = 2.0
+		dark.expand_margin_right = 2.0
+		style = dark
+	style.content_margin_left = inset
+	return style
 
 
 static func caption(label: Label) -> void:

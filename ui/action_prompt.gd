@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_child(_journal_line)
 	_journal_line.hide()
 	add_to_group(&"hud_actions")
+	add_to_group(&"interface_preferences")
 	# Grow left with the longest phrase. Every row then shares one key column.
 	offset_left = offset_right
 	add_theme_constant_override(&"separation", 2)
@@ -94,6 +95,14 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventJoypadMotion \
 			and absf((event as InputEventJoypadMotion).axis_value) > STICK_THRESHOLD:
 		_device = Device.PAD
+
+
+func refresh_interface() -> void:
+	for row: Label in [_interact_line, _tool_line, _journal_line]:
+		var key: Label = row.get_node("Keycap") as Label
+		if key.has_meta(&"device"):
+			key.remove_meta(&"device")
+	refresh()
 
 
 ## Starts prompting for [param player].
@@ -230,8 +239,6 @@ func _present(row: Label, action: StringName, words: String) -> void:
 		var column: float = 15.0 if _device == Device.PAD else 26.0
 		inset = maxf(column, key.size.x) + KEY_GAP
 		key.position.x = inset - KEY_GAP - key.size.x
-	var margin: StyleBoxEmpty = StyleBoxEmpty.new()
-	margin.content_margin_left = inset
-	row.add_theme_stylebox_override(&"normal", margin)
+	row.add_theme_stylebox_override(&"normal", HearthUI.backing(inset))
 	var letters: float = HearthUI.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 	row.custom_minimum_size = Vector2(inset + minf(MAX_WORDS_WIDTH, ceilf(letters) + 1), KEY_HEIGHT)

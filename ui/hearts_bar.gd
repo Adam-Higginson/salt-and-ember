@@ -31,6 +31,7 @@ var _refill_from: int = 0
 
 
 func _ready() -> void:
+	add_to_group(&"interface_preferences")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
@@ -46,8 +47,15 @@ func setup(player: Player3D) -> void:
 	queue_redraw()
 
 
+func refresh_interface() -> void:
+	_crack_left = 0.0
+	_refill_left = 0.0
+	_pulse = PI * 0.5
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
-	if _hearts == null:
+	if _hearts == null or GameSettings.steady_hud:
 		return
 	if _hearts.is_last_heart():
 		_pulse = fmod(_pulse + delta * 4.0, TAU)
@@ -65,6 +73,8 @@ func _draw() -> void:
 	var count: int = _hearts.max_halves / Hearts.HALVES_PER_HEART
 	for heart: int in count:
 		var at: Vector2 = Vector2(heart * SPACING, 0)
+		if GameSettings.high_contrast:
+			draw_circle(at + SIZE * 0.5, 7.8, HearthUI.INK, true, -1, true)
 		if heart == 0 and _hearts.is_last_heart():
 			var glow: float = 0.5 + 0.5 * sin(_pulse)
 			for ring: int in 5:
@@ -118,6 +128,9 @@ func _on_hearts_changed(halves: int) -> void:
 	var hit: int = heart_hit(_was, halves)
 	_refill_from = _was
 	_was = halves
+	if GameSettings.steady_hud:
+		refresh_interface()
+		return
 	if hit >= 0:
 		_cracked = hit
 		_crack_left = CRACK_SECONDS
