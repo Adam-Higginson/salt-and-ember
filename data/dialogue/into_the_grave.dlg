@@ -19,6 +19,23 @@
 
 # Lights below, coming up. He's thrilled: he thinks it's home.
 ~ start
+? home_promise
+-> nobody
+-> lights
+
+# After the storm, home has only just gone (#807).
+~ nobody
+@look bow_lantern worried
+@wait 1.5
+lantern: Hello? Can anyone hear us?
+@wait 1.6
+lantern: We’ll find them.
+@wait 0.9
+lantern: I’m sure we will.
+@wait 0.8
+-> lights
+
+~ lights
 @look bow_lantern pleased
 @wait 1.5
 lantern: There you are...

@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/back_landing_life.tscn" id="708_life"]
 [ext_resource type="Script" path="res://scripts/sea/starback.gd" id="702_whale"]
@@ -1397,6 +1398,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
 [node name="NellsWay" type="Path3D" parent="." groups=["routes"]]
 editor_description = "The way your twin will lead you to Nell's cottage (@lead twin nells_way; not used by the film yet): off the bench, up the steps, along the top and over the mill bridge to her door. It follows the island's own paths (JettyToSummit, then ToCottage3), and its last stretch comes straight in to the foot of her doorstep, because your twin ends facing the way it points: at the door. Drag its points to change the way."
 curve = SubResource("Curve3D_NellsWay")
+
+[node name="TwinsPromise" type="Node3D" parent="."]
+editor_description = "Where Clem waits on the way home to bed, looking at the ships, and the twins make their promise (the_promise.dlg, #807). This node is where Clem stands, facing its -Z (the water). Move or turn it and the shots follow."
+transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, 7.4, 14.29, 29.9)
+script = ExtResource("807_promise")
 
 [node name="NellsDoor" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "Nell's front door: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."

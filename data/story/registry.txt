@@ -36,6 +36,7 @@ flag home_night_beacon The Driftseed told us to relight the beacon.
 flag home_night_door The first Hollow fell outside Nell's.
 flag home_night_quay The way to the boat is clear.
 flag home_night_pier We reached the boat in the storm.
+flag home_little_promise The twins promised to go together, on the way home to bed.
 flag home_promise Clem stayed on the jetty with a lamp, and I promised to come straight back.
 flag home_page_night Discovery order of the storm spread.
 flag home_unread_night Unread storm spread.
