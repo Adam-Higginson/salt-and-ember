@@ -302,6 +302,36 @@ func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	assert_bool(badge.visible).is_false()
 
 
+func test_a_new_recipe_flashes_its_own_badge_until_it_is_read() -> void:
+	var world: HomeWaters = _favours_moment()
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	var book: UnreadBadge = world.walk.hud.get_node(^"JournalUnread") as UnreadBadge
+	var pot: UnreadBadge = world.walk.hud.get_node(^"RecipeUnread") as UnreadBadge
+	Game.dialogue.set_flag(&"home_journal")
+	for flag: StringName in Watch.Notes.UNREAD.values():
+		Game.dialogue.clear(flag)
+	await physics_ticks(runner, 3)
+	assert_bool(pot.visible).is_false()
+
+	for recipe: Recipe in Watch.Recipes.drawn():
+		Game.dialogue.set_flag(recipe.learned_by)
+	for flag: StringName in Watch.Notes.UNREAD.values():
+		Game.dialogue.clear(flag)
+	await physics_ticks(runner, 3)
+	assert_bool(pot.visible).is_true()
+	assert_bool(pot.is_flashing()).is_true()
+	assert_bool(book.visible).is_false()
+
+	await press(runner, "journal")
+	var view: BookView = BookView.find(world.walk.player)
+	while view.turn_forward():
+		pass
+	view.close()
+	await physics_ticks(runner, 40)
+	assert_bool(pot.visible).is_false()
+
+
 func test_a_save_made_on_three_sails_keeps_its_journal() -> void:
 	Game.dialogue.restore({&"home_first_watch": 1, &"quest.home_errand.started": 1})
 	assert_bool(Watch._has_journal()).is_false()

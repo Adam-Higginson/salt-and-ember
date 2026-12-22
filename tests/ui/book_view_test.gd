@@ -286,6 +286,15 @@ func _hold_journal(pages: int) -> Array:
 	return [view, runner, player]
 
 
+func _press_pad(runner: GdUnitSceneRunner, button: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = down
+		Input.parse_input_event(event)
+		await physics_ticks(runner, 2)
+
+
 # A book view added to [param parent] (the test suite if none): freed with it,
 # or after the test.
 func _new_view(parent: Node = null) -> BookView:
@@ -304,3 +313,57 @@ func _book(pages: int) -> Book:
 		book.pages.append(BookPage.make("Page %d" % (i + 1),
 				PackedStringArray(["Words of page %d." % (i + 1)])))
 	return book
+
+
+func test_the_bumpers_turn_one_page_at_a_time_into_the_recipes() -> void:
+	var held: Array = await _hold_journal(6)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	view.reading.book.recipes_at = 4
+	for left: int in [2, 4, 4]:
+		await _press_pad(runner, JOY_BUTTON_RIGHT_SHOULDER)
+		assert_int(view.reading.left_index).is_equal(left)
+	assert_bool(view.reading.in_recipes()).is_true()
+	await _press_pad(runner, JOY_BUTTON_LEFT_SHOULDER)
+	assert_int(view.reading.left_index).is_equal(2)
+	await _press_pad(runner, JOY_BUTTON_Y)
+	assert_bool(view.reading.in_recipes()).is_true()
+	assert_bool(view.is_open()).is_true()
+
+
+func test_one_button_jumps_to_the_recipes_and_back() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var view: BookView = _new_view(player.get_parent())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var book: Book = _book(6)
+	book.recipes_at = 4
+	for page: BookPage in book.pages:
+		page.handwritten = true
+	view.open(book, player)
+	await physics_ticks(runner, 2)
+	var prompt: Label = view.get_node("%Prompt") as Label
+	assert_str(prompt.text).contains("Recipes")
+
+	await press(runner, "journal_recipes")
+	assert_int(view.reading.left_index).is_equal(4)
+	assert_str(prompt.text).contains("Voyage")
+	await press(runner, "journal_recipes")
+	assert_int(view.reading.left_index).is_equal(0)
+	view.close()
+
+
+func test_flipping_close_up_lands_at_the_top_of_the_left_page() -> void:
+	var held: Array = await _hold_journal(6)
+	var view: BookView = held[0]
+	var runner: GdUnitSceneRunner = held[1]
+	view.reading.book.recipes_at = 4
+	await press(runner, "jump")
+	await press(runner, "move_down")
+	assert_int(view.close_row()).is_equal(-1)
+
+	await press(runner, "journal_recipes")
+
+	assert_int(view.reading.left_index).is_equal(4)
+	assert_int(view.close_page()).is_equal(-1)
+	assert_int(view.close_row()).is_equal(1)

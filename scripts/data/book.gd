@@ -11,3 +11,8 @@ extends Resource
 ## The page it falls open at, counting from 0: a page someone marked. It opens
 ## at the pair of pages holding it.
 @export var opens_at: int = 0
+
+## The first page of the journal's Recipes section, or -1 if it has none.
+var recipes_at: int = -1
+## Whether that section has a page the player hasn't seen.
+var new_recipe: bool = false

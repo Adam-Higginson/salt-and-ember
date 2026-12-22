@@ -46,6 +46,25 @@ before notifying. Opening a different spread must leave this one unread.
   the player didn't choose.
 - Never assume a prior encounter, weather, or knowledge just because a quest is active.
 
+## Recipes
+
+A recipe the player learns goes in the Recipes section at the back, never among the
+story pages. Story pages may say what cooking it was like, but not how it's made.
+Give its file in `data/recipes/` a drawn `spread`, the `note` on the right leaf, and three
+flags declared in the registry: `learned_by` (the story moment), `page_flag` and
+`unread_flag`. `scripts/reading/recipe_notes.gd` does the rest. The left leaf is the
+method: `steps` must say what the drawing says.
+
+**Every new recipe must flash the pot icon** (Adam's rule, 22 December 2026).
+`assets/journal/new_recipe.png` swells under the hearts when `unread_flag` is set, waits out
+any conversation or film first, then stays until the page is read. The book icon is for
+story writing only. Setting the three flags is all it takes: `first_watch.gd` flashes the
+`UnreadBadge` (`ui/unread_badge.gd`). Check in play that it flashes at the moment the
+recipe is learned, and put that in the PR test steps.
+
+In the book the bumpers turn one page at a time, on into the recipes. R (Y on a
+controller, the `journal_recipes` action) jumps straight there and back.
+
 ## Draw and review
 
 Use imagegen with the full approved scans in assets/journal as visual references.

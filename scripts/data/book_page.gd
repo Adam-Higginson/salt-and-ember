@@ -17,6 +17,8 @@ var illustration: AtlasTexture
 ## Positions of completed tasks in this leaf's own illustration pixels.
 var pencil_ticks: PackedVector2Array = PackedVector2Array()
 var unread_flag: StringName = &""
+## Whether it was still unread when the book was opened.
+var fresh: bool = false
 ## The twin sketches the pennant only after looking through the spyglass.
 var pennant: bool = false
 
@@ -27,3 +29,18 @@ static func make(page_heading: String, page_lines: PackedStringArray) -> BookPag
 	page.heading = page_heading
 	page.lines = page_lines
 	return page
+
+
+## Two facing leaves of one drawing, with the words that are written on each.
+static func spread(art: Texture2D, page_heading: String, left: PackedStringArray,
+		right: PackedStringArray, right_art: Texture2D = null) -> Array[BookPage]:
+	var leaves: Array[BookPage] = []
+	var half: float = art.get_width() * 0.5
+	for side: int in 2:
+		var page: BookPage = make(page_heading if side == 0 else "", left if side == 0 else right)
+		page.handwritten = true
+		page.illustration = AtlasTexture.new()
+		page.illustration.atlas = right_art if side == 1 and right_art != null else art
+		page.illustration.region = Rect2(side * half, 0, half, art.get_height())
+		leaves.append(page)
+	return leaves

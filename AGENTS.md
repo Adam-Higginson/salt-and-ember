@@ -49,6 +49,10 @@ the task never mentions the journal. Also use it for any change to a journal ent
   and its trigger in the same work. Use `scripts/reading/voyage_notes.gd`
   and the shared unread book icon under the hearts. Never invent a separate popup
   or mark a page read just because the journal opened elsewhere.
+- **A new recipe always announces itself.** Whenever the player learns one, the pot icon
+  (`assets/journal/new_recipe.png`) flashes under the hearts beside the book icon, then
+  waits until its page is read. It happens by itself for a recipe set up as the skill's
+  "Recipes" section says: never teach one any other way.
 - Check discovery order, saves, the reveal and the HUD in play. Include the trigger
   and how to see the new writing in the PR test steps.
 

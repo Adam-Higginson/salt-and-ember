@@ -19,6 +19,9 @@ var left_index: int:
 
 var _book: Book = null
 var _left_index: int = 0
+# The story page to go back to from the recipes, or -1 for the last of them.
+var _story_index: int = -1
+var _seen_recipes: bool = false
 
 
 ## Opens [param open_book] at the pair of pages holding its
@@ -28,6 +31,7 @@ func _init(open_book: Book) -> void:
 	if _book != null and _book.opens_at > 0 and _book.opens_at < page_count():
 		@warning_ignore("integer_division")
 		_left_index = _book.opens_at / 2 * 2
+	_note_place()
 
 
 ## How many pages the book has.
@@ -70,6 +74,7 @@ func turn_forward() -> bool:
 	if not can_turn_forward():
 		return false
 	_left_index += 2
+	_note_place()
 	return true
 
 
@@ -79,7 +84,51 @@ func turn_back() -> bool:
 	if not can_turn_back():
 		return false
 	_left_index -= 2
+	_note_place()
 	return true
+
+
+## Whether the open pages are in the journal's Recipes section.
+func in_recipes() -> bool:
+	return has_recipes() and _left_index >= _book.recipes_at
+
+
+func has_recipes() -> bool:
+	return _book != null and _book.recipes_at >= 0 and _book.recipes_at < page_count()
+
+
+## Whether a recipe is waiting to be seen, and the section hasn't been opened.
+func has_new_recipe() -> bool:
+	return has_recipes() and _book.new_recipe and not _seen_recipes
+
+
+## Goes from the story to the first recipe (or the one it hasn't shown yet),
+## or back to where the story was left. Returns whether it moved: not in a book
+## with only one of the two.
+func flip_section() -> bool:
+	if not has_recipes() or _book.recipes_at == 0:
+		return false
+	if in_recipes():
+		_left_index = _story_index if _story_index >= 0 else _book.recipes_at - 2
+	else:
+		_left_index = _first_unseen_recipe()
+	_note_place()
+	return true
+
+
+func _first_unseen_recipe() -> int:
+	if has_new_recipe():
+		for index: int in range(_book.recipes_at, page_count(), 2):
+			if _book.pages[index].unread_flag != &"" and _book.pages[index].fresh:
+				return index
+	return _book.recipes_at
+
+
+func _note_place() -> void:
+	if in_recipes():
+		_seen_recipes = true
+	else:
+		_story_index = _left_index
 
 
 func _page_at(index: int) -> BookPage:
