@@ -262,7 +262,7 @@ pick_changed_suites() {
                 fi
                 echo "$found" >> "$picks"
                 ;;
-            docs/* | *.md | .github/*)
+            docs/* | *.md | .github/* | CREDITS.txt)
                 # Nothing under tests or scripts reads these.
                 ;;
             scenes/* | data/* | shaders/* | assets/* | ui/*)
