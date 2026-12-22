@@ -285,6 +285,8 @@ func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
 ## Shakes the camera by up to [param metres], fading away: a blow landing.
 ## A stronger shake already running isn't weakened.
 func shake(metres: float, direction: Vector3 = Vector3.ZERO) -> void:
+	if GameSettings.steady_hud:
+		return
 	if metres >= _shake:
 		_recoil = direction
 		_shake = metres
@@ -740,6 +742,8 @@ func _forget_freed_zones() -> void:
 # game is frozen by a hit, delta is tiny, so the shake holds at full strength
 # until the freeze ends, then fades.
 func _apply_shake(delta: float) -> void:
+	if GameSettings.steady_hud:
+		_shake = 0.0
 	if _shake <= 0.0:
 		return
 	var jolt: Vector3 = Vector3(_shake_rng.randf_range(-1.0, 1.0),

@@ -13,6 +13,7 @@ var _player: Player3D = null
 
 ## Starts showing what [param player] holds.
 func setup(player: Player3D) -> void:
+	add_to_group(&"interface_preferences")
 	HearthUI.caption(self)
 	text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	clip_text = true
@@ -31,3 +32,9 @@ func _update() -> void:
 		text = tool.display_name
 	else:
 		text = "" if held == null else HeldItemLabel.describe(held)
+	refresh_interface()
+
+
+func refresh_interface() -> void:
+	var backing: StyleBox = HearthUI.backing(0.0) if not text.is_empty() else StyleBoxEmpty.new()
+	add_theme_stylebox_override(&"normal", backing)
