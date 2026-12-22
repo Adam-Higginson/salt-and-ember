@@ -41,10 +41,17 @@ twin: Nell!
 ~ shrine
 twin: Gran’s story. The one who’s asleep in the shrine.
 twin: She said if the island ever lost its light, we’d have to go and find them.
+-> END
+
+~ made_up
 hero: I thought she’d made that up.
 twin: So did I.
+-> END
+
+~ up_there
 hero: We could hum Nell’s song up there.
 twin: Come on, then. Stay with me.
+-> END
 
 ~ hurt
 lantern: Hello. Are you hurt?
