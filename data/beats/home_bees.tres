@@ -15,6 +15,7 @@ flags = Dictionary[StringName, int]({
 &"home_roll_read": 1,
 &"home_first_watch": 1,
 &"home_at_nells": 1,
+&"home_cottage_visit": 1,
 &"home_journal_asked": 1,
 &"has_cleaning_bag": 1,
 &"home_clean_kitchen": 1,
