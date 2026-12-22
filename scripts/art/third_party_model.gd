@@ -311,7 +311,9 @@ func _wear(node: Node3D) -> void:
 			# Its back faces, seen through a sleeve or a hem, are its inside.
 			skinned.set_instance_shader_parameter(&"cloth", 1.0)
 		piece.free()
-	_hide_under_outfit(skeleton)
+	# With none of it there to wear (art not fetched yet), the body stays whole.
+	if not skeleton.find_children("Outfit_*", "MeshInstance3D", false, false).is_empty():
+		_hide_under_outfit(skeleton)
 
 
 # Tells each of the body's own meshes (not the pieces) which of its skin's
@@ -333,6 +335,56 @@ func _hide_under_outfit(skeleton: Skeleton3D) -> void:
 			if hidden.has(bone):
 				mask |= 1 << bind
 		body.set_instance_shader_parameter(&"hidden_bones", mask)
+		var drawn: ArrayMesh = body.mesh as ArrayMesh
+		if drawn != null and (_is_finely_skinned(drawn) or outfit.covered_box.has_volume()):
+			body.mesh = without_covered(drawn, mask, outfit.covered_box)
+
+
+# Whether a mesh follows up to eight bones a point (a sculpted body), where
+# the shaders are only told of four, and hide nothing on it.
+static func _is_finely_skinned(mesh: ArrayMesh) -> bool:
+	return mesh.get_surface_count() > 0 \
+			and mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS != 0
+
+
+## A copy of [param mesh] without the triangles that hang mostly off the bones
+## in [param mask] (one bit per bone of its skin) or lie inside [param box]:
+## the shaders' hiding, for a body they can't do it on.
+static func without_covered(mesh: ArrayMesh, mask: int, box: AABB = AABB()) -> ArrayMesh:
+	var trimmed: ArrayMesh = ArrayMesh.new()
+	trimmed.blend_shape_mode = mesh.blend_shape_mode
+	for shape: int in mesh.get_blend_shape_count():
+		trimmed.add_blend_shape(mesh.get_blend_shape_name(shape))
+	for index: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(index)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var each: int = bones.size() / points.size()
+		var covered: PackedByteArray = []
+		covered.resize(points.size())
+		for point: int in points.size():
+			var share: float = 0.0
+			for slot: int in range(point * each, (point + 1) * each):
+				if (mask >> bones[slot]) & 1 == 1:
+					share += weights[slot]
+			var boxed: bool = box.has_volume() and box.has_point(points[point])
+			covered[point] = 1 if share > 0.5 or boxed else 0
+		var kept: PackedInt32Array = []
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for corner: int in range(0, corners.size(), 3):
+			if covered[corners[corner]] + covered[corners[corner + 1]] \
+					+ covered[corners[corner + 2]] < 3:
+				kept.append_array(corners.slice(corner, corner + 3))
+		# A surface can't be empty: one all under the clothes keeps one point.
+		arrays[Mesh.ARRAY_INDEX] = kept if not kept.is_empty() \
+				else PackedInt32Array([0, 0, 0])
+		trimmed.add_surface_from_arrays(mesh.surface_get_primitive_type(index), arrays,
+				mesh.surface_get_blend_shape_arrays(index), {},
+				mesh.surface_get_format(index) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		trimmed.surface_set_name(index, mesh.surface_get_name(index))
+		trimmed.surface_set_material(index, mesh.surface_get_material(index))
+	return trimmed
 
 
 ## [param file] loaded, from [member _loaded] if it was loaded before. In the

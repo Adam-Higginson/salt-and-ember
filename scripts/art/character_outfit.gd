@@ -66,6 +66,14 @@ const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "R
 	set(value):
 		closed_top = value
 		emit_changed()
+## The part of the body the top covers whatever bones it hangs off, as a box
+## round the body standing in its T-pose, in the model's own metres. For a
+## sculpted body whose clothes hang off the wrong bones (Nell's cardigan is
+## half on her thighs). No size: nothing.
+@export var covered_box: AABB = AABB():
+	set(value):
+		covered_box = value
+		emit_changed()
 ## Whether hair hanging down over the shoulders goes inside it (a coat with a
 ## high collar): the character's loose hair ([member
 ## CharacterParts.whole_loose_hair]) isn't drawn, as if tucked in.
