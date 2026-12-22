@@ -32,13 +32,18 @@ var _opening: Tween
 var _burying: Tween
 
 
-func _ready() -> void:
+# Every time it comes into the tree: it moves out of the house when you do, and
+# would leave its bus behind.
+func _enter_tree() -> void:
 	if AudioServer.get_bus_index(BUS) < 0:
 		AudioServer.add_bus()
 		var bus: int = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(bus, BUS)
 		AudioServer.set_bus_send(bus, &"Master")
 		AudioServer.add_bus_effect(bus, _filter)
+
+
+func _ready() -> void:
 	_wind = _loop(Recordings.clip(Recordings.GALE, WIND))
 	_rain = _loop(Recordings.clip(DOWNPOUR))
 	_panes = _loop(Recordings.clip(PANES))

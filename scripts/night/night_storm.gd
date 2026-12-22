@@ -48,13 +48,6 @@ var _seen_from: Vector3
 var _out: Vector3
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(_bolt) and _bolt.get_parent() == null:
-		_bolt.free()
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(outside) and outside.get_parent() == null:
-		outside.free()
-
-
 func begin(world: Node3D, facade: Facade) -> void:
 	_storm = world.get_node(^"IslandStorm") as IslandStorm
 	_lightning = _storm.weather.get_node(^"Lightning") as Lightning

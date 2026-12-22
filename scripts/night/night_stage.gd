@@ -35,9 +35,10 @@ var fade: ScreenFade
 var tint: ColorRect
 ## What [member tint] is between flashes of lightning.
 var night: Color = Color.WHITE
-var storm: Storm = Storm.new()
+## Both are made when the night begins ([method begin]).
+var storm: Storm
 ## Outlasts the house: the ships are still there when you come out of it.
-var fleet: Fleet = Fleet.new()
+var fleet: Fleet
 ## What the player is being waited for to do (see [method ask]), or null.
 var asking: Interactable3D
 var _creeping: Tween
@@ -66,10 +67,6 @@ func _notification(what: int) -> void:
 			notice.free()
 		if is_instance_valid(voice) and voice.get_parent() == null:
 			voice.free()
-		if is_instance_valid(storm) and storm.get_parent() == null:
-			storm.free()
-		if is_instance_valid(fleet) and fleet.get_parent() == null:
-			fleet.free()
 
 
 func setup(world: Node3D, who: Player3D) -> void:
@@ -91,8 +88,10 @@ func setup(world: Node3D, who: Player3D) -> void:
 
 ## Brings the storm to the house and the ships to the bay, for the whole night.
 func begin(world: Node3D) -> void:
+	storm = Storm.new()
 	house.add_child(storm)
 	storm.begin(world, facade)
+	fleet = Fleet.new()
 	world.add_child(fleet)
 	fleet.begin(world)
 

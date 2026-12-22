@@ -149,10 +149,22 @@ func _prompt() -> String:
 	return "Add the %s" % (held.display_name.to_lower() if held != null else _still_to_add())
 
 
-# Whichever of the two is in your hand, or null.
 func _in_hand() -> Item:
-	var held: ItemInstance = stage.player.toolbar.top()
-	return held.item if held != null and held.item in [MILK, TIN] else null
+	return next_to_add(stage.player.toolbar, _pot.contents.get_contents())
+
+
+## Whichever of the two is in your hand, or null while both wait in the bag. One
+## that is neither in the bag nor [param in_pot] had no room there and is simply
+## carried, so a full bag can never stop the night.
+static func next_to_add(bag: Toolbar, in_pot: Array[ItemInstance]) -> Item:
+	var held: ItemInstance = bag.top()
+	if held != null and held.item in [MILK, TIN]:
+		return held.item
+	for wanted: Item in [MILK, TIN]:
+		if not bag.has_item(wanted.id) and not in_pot.any(
+				func(piece: ItemInstance) -> bool: return piece.item == wanted):
+			return wanted
+	return null
 
 
 func _still_to_add() -> String:

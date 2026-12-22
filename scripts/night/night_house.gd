@@ -36,6 +36,8 @@ const BEATS: Array[StringName] = [
 const EVENING: Color = Color(0.7, 0.72, 0.88)
 const DARK: Color = Color(0.72, 0.8, 1.0)
 const TORCHLIT: Color = Color(0.62, 0.58, 0.68)
+## Below this, in metres, the kitchen floor is over your head.
+const UNDERGROUND: float = -1.2
 ## Where the three of them stand up from the table and run from.
 const RUN_FROM: Array[Vector3] = [
 	Vector3(-0.55, 0.03, 0.95), Vector3(0.55, 0.03, 1.0), Vector3(1.05, 0.02, 1.1)]
@@ -80,6 +82,7 @@ var _stairs: CellarStairs
 var _drips: Dripping
 var _torch: Node3D
 var _place: HidingPlace
+var _under: bool = false
 var _friends: Array[ClemFollows] = []
 var _hidden: Array[Node3D] = []
 var _moved: Array[Callable] = []
@@ -144,6 +147,7 @@ func _set_out(first: int) -> void:
 		stage.let_go(Vector3(0.4, 0, -1))
 	if first > BEATS.find(&"dark"):
 		stage.blow_door_open()
+		stage.storm.door(true)
 		_stairs.swing(true, 0.5)
 		_put_out_the_lights(0.1)
 		_cold_light()
@@ -423,6 +427,11 @@ func _physics_process(delta: float) -> void:
 	if stage != null and stage.player.controls_enabled:
 		for friend: ClemFollows in _friends:
 			friend.step(delta, false)
+		# Down under the floor the storm is further off, whenever you go there.
+		var under: bool = _here().y < UNDERGROUND
+		if under != _under:
+			_under = under
+			stage.storm.outside.bury(under, 0.8)
 
 
 func _process(_delta: float) -> void:

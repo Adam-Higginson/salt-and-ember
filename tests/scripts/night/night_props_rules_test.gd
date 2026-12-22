@@ -58,6 +58,36 @@ func test_what_is_left_in_the_pot_always_reaches_the_lip() -> void:
 		assert_float(PotDrink.brim(tilt)).is_equal_approx(level, 0.002)
 
 
+func test_a_full_bag_never_leaves_you_without_the_milk_and_the_chocolate() -> void:
+	var player: Player3D = auto_free(Player3D.new())
+	player.toolbar = auto_free(Toolbar.new())
+	var catalog: Catalog = Catalog.load_default()
+	while player.toolbar.add(ItemInstance.new(catalog.find_item(&"onion"))):
+		pass
+	Kitchen.pocket(player, Kitchen.MILK)
+	Kitchen.pocket(player, Kitchen.TIN)
+	var in_pot: Array[ItemInstance] = []
+	for i: int in 2:
+		var next: Item = Kitchen.next_to_add(player.toolbar, in_pot)
+		assert_object(next).is_not_null()
+		in_pot.append(ItemInstance.new(next))
+	assert_object(Kitchen.next_to_add(player.toolbar, in_pot)).is_null()
+
+
+func test_with_both_in_the_bag_you_choose_which_goes_in() -> void:
+	var bag: Toolbar = auto_free(Toolbar.new())
+	bag.add(ItemInstance.new(Kitchen.MILK))
+	bag.add(ItemInstance.new(Kitchen.TIN))
+	var in_pot: Array[ItemInstance] = []
+	for i: int in Toolbar.SLOT_COUNT:
+		bag.select(i)
+		var held: ItemInstance = bag.get_item(i)
+		if held == null:
+			assert_object(Kitchen.next_to_add(bag, in_pot)).is_null()
+		else:
+			assert_object(Kitchen.next_to_add(bag, in_pot)).is_same(held.item)
+
+
 # A camera whose arm starts inside one of a body's shapes passes through all the
 # others, so brushing past a crate would let it out through the cellar's walls.
 func test_each_cellar_wall_stops_the_camera_by_itself() -> void:
