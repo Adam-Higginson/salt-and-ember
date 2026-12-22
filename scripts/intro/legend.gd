@@ -49,6 +49,8 @@ const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0
 ## How long the island's own sea and gulls take to come back afterwards.
 @export var sea_returns_seconds: float = 2.0
 
+var _sea_returns: Tween
+
 @onready var _screen: TextureRect = $Frame/Picture/Screen
 @onready var _turn: ShaderMaterial = _screen.material as ShaderMaterial
 @onready var _stages: Array[SubViewport] = [
@@ -78,6 +80,9 @@ func picture_at(seconds: float) -> int:
 
 func _on_opened() -> void:
 	time = 0.0
+	# Started again before the sea was back: it has to wait once more.
+	if _sea_returns != null:
+		_sea_returns.kill()
 	var bed: SoundBed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	if bed != null:
 		bed.hush = 1.0
@@ -87,7 +92,8 @@ func _on_closed() -> void:
 	_rest()
 	var bed: SoundBed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	if bed != null:
-		bed.create_tween().tween_property(bed, ^"hush", 0.0, sea_returns_seconds)
+		_sea_returns = bed.create_tween()
+		_sea_returns.tween_property(bed, ^"hush", 0.0, sea_returns_seconds)
 
 
 # Nothing is drawn while the stage is away.

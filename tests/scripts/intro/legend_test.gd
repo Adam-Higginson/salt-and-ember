@@ -87,6 +87,20 @@ func test_the_islands_own_sound_waits_for_it() -> void:
 	assert_float(AmbienceZone.quiet_factor(get_tree())).is_equal(1.0)
 
 
+func test_starting_it_again_keeps_the_islands_own_sound_away() -> void:
+	_build()
+	var bed: SoundBed = SoundBed.new()
+	_player.get_parent().add_child(bed)
+	_legend.sea_returns_seconds = 0.1
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_stage.open(true)
+	_stage.close(true)
+	_stage.open(true)
+	await physics_ticks(runner, 30)
+	assert_float(AmbienceZone.quiet_factor(get_tree())).is_equal(0.0)
+
+
 func test_skipping_it_leaves_the_film_to_be_watched() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
