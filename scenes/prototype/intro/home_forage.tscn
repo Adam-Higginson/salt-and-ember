@@ -32,8 +32,8 @@ picked_flag = &"home_berries_4"
 
 [node name="Coins" type="Node3D" parent="."]
 
-[node name="UnderTheBench" parent="Coins" instance=ExtResource("3_coins")]
-position = Vector3(37.5, 2.2, 17.4)
+[node name="ByTheMill" parent="Coins" instance=ExtResource("3_coins")]
+position = Vector3(-19.2, 14.8, 34.4)
 found_flag = &"home_coins_1"
 
 [node name="ByThePlankBridge" parent="Coins" instance=ExtResource("3_coins")]

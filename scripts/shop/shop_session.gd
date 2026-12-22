@@ -37,7 +37,7 @@ class Bid extends RefCounted:
 	var want: ShopWant = null
 	## The item, or null if the file can't be read.
 	var item: Item = null
-	## How many you are carrying.
+	## How many you are carrying and could sell.
 	var carried: int = 0
 
 ## The shop being visited.
@@ -119,7 +119,7 @@ func bids() -> Array[Bid]:
 		var bid: Bid = Bid.new()
 		bid.want = want
 		bid.item = _item_file(want.item)
-		bid.carried = _carried(want.item).size()
+		bid.carried = _to_spare(want)
 		if bid.carried > 0:
 			found.append(bid)
 	return found
@@ -131,10 +131,9 @@ func sell(item_id: StringName) -> Result:
 	var want: ShopWant = shop.want_for(item_id)
 	if want == null or not DialogueCondition.holds(want.requires, dialogue):
 		return Result.NOT_FOR_SALE
-	var slots: Array[int] = _carried(item_id)
-	if slots.is_empty():
+	if _to_spare(want) <= 0:
 		return Result.NOTHING_TO_SELL
-	player.toolbar.take_item(slots[0])
+	player.toolbar.take_item(_carried(item_id)[0])
 	var tally: StringName = Shop.bought_flag(shop.id, item_id)
 	dialogue.set_flag(tally, dialogue.value(tally) + 1)
 	pockets.earn(want.pays)
@@ -174,6 +173,12 @@ func _carried(item_id: StringName) -> Array[int]:
 		if held != null and held.item.id == item_id:
 			slots.append(index)
 	return slots
+
+
+# How many the player could sell, less any they need themselves.
+func _to_spare(want: ShopWant) -> int:
+	var kept: int = want.keep if DialogueCondition.holds(want.keep_while, dialogue) else 0
+	return maxi(0, _carried(want.item).size() - kept)
 
 
 func _prepaid(row: ShopStock) -> bool:

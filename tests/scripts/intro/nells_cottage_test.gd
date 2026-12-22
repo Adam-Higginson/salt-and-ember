@@ -465,6 +465,15 @@ func _visit(early: bool) -> void:
 	Game.pockets.restore(saved)
 
 
+# Selects a slot that has [param item] in it, or one that hasn't.
+func _select(player: Player3D, item: StringName, holding: bool) -> void:
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(index)
+		if (held != null and held.item.id == item) == holding:
+			player.toolbar.select(index)
+			return
+
+
 func _finish_stew(player: Player3D, full: bool) -> void:
 	var family: Family = _world.get_node("NellsCottage/FamilySupper") as Family
 	# Nell is there to say her line over the pot as it's served (#772).
@@ -504,7 +513,6 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 		assert_object(player.toolbar.top()).is_same(fillet)
 		assert_bool(family.table.enabled).is_false()
 		assert_bool(board.slot.get_item().contents.get_contents().is_empty()).is_true()
-		player.toolbar.select_next()
 	place_player_3d(_runner, family.to_global(Vector3(2.04, 0.01, 1.98)))
 	player.face_towards(family.range_area.global_position)
 	await physics_ticks(_runner, 5)
@@ -514,6 +522,15 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
 	assert_bool(player.toolbar.get_items().has(fillet)).is_false()
 	assert_bool(family.pot.get_contents().has(fillet)).is_true()
+	# Only what's in the selected slot goes in: with something else chosen,
+	# the pot takes nothing.
+	_select(player, Family.THYME.id, false)
+	var stock: int = family.pot.get_contents().size()
+	detector.try_interact()
+	await physics_ticks(_runner, 65)
+	assert_int(family.pot.get_contents().size()).is_equal(stock)
+	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
+	_select(player, Family.THYME.id, true)
 	detector.try_interact()
 	await physics_ticks(_runner, 65)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("simmer")

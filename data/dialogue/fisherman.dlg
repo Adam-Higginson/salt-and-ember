@@ -29,7 +29,7 @@ narrator: You got a *Herring*! For your twin's stew.
 - (Say goodnight) -> END
 
 # A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
-# the crabs in his basket (up by the cottage), and he pays when you talk.
+# the crabs in the barrel by his counter, and he pays when you talk.
 ~ crabs
 ? job_crabs == 3
 -> crabs_paid
@@ -38,12 +38,12 @@ narrator: You got a *Herring*! For your twin's stew.
 ? job_crabs == 1
 -> crabs_again
 fisherman: A hand? Aye. My pots are still down at the jetty's end, and my back's not what it was.
-fisherman: Haul them up and put whatever's in them in my basket. There's a few coins in it for you.
+fisherman: Haul them up and put whatever's in them in the barrel by my counter. There's a few coins in it for you.
 set job_crabs = 1
 -> ask
 
 ~ crabs_again
-fisherman: Pots are on the end of the jetty, past your boat. Crabs go in the basket, by the cottage.
+fisherman: Pots are on the end of the jetty, past your boat. Crabs go in the barrel, right here by my counter.
 -> ask
 
 ~ crabs_pay

@@ -10,6 +10,8 @@ const SIDE: float = 0.59
 const CATCH_SIDE: float = 0.29
 const CATCH_TIME: float = 0.68
 const PASS_GAP: float = 1.08
+## They jog after the hoop: below this many metres a second a child walks.
+const JOG_FROM: float = 2.0
 
 # Direction of the incoming roll. Otis starts with the hoop at the west end.
 var _direction: float = -1.0
@@ -220,6 +222,7 @@ func _sender() -> Islander:
 
 
 func _chase(child: Islander, leads: bool) -> void:
+	(_dot_model if child == _dot else _otis_model).run_from = JOG_FROM
 	var finish: float = _direction * (RUN if leads else RUN - PASS_GAP)
 	var side: float = -1.0 if child == _dot else 1.0
 	var z: float = side * (CATCH_SIDE if leads else SIDE)

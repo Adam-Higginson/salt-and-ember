@@ -299,6 +299,14 @@ item = &"blackberries"
 from_player = true
 held_tilt = 28.0
 
+[node name="YourLoaf" type="Node3D" parent="Shopfront"]
+position = Vector3(-0.42, 1.082, 0.06)
+rotation = Vector3(0, 0.2, 0)
+editor_description = "Kept clear. The player's own loaf appears here while they are selling."
+script = ExtResource("Good")
+item = &"loaf"
+from_player = true
+
 [node name="LampOil" type="Node3D" parent="Shopfront"]
 position = Vector3(0.38, 1.082, -0.18)
 rotation = Vector3(0, -0.35, 0)

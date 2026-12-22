@@ -1,12 +1,11 @@
 class_name PurseChip
 extends CanvasLayer
-## Shows the purse simply, only when it changes (#300): a small chip at the top
-## right, "+3  (5 coins)", that fades in, holds a moment and fades away. No
-## always-on counter: the coins aren't a toolbar item, and there's nothing to
-## buy yet.
+## Shows the purse: the count in the bottom right corner all the while you play,
+## and a chip at the top right when it changes (#300), "+3  (5 coins)", that
+## fades in, holds a moment and fades away.
 ##
 ## Display only: it listens to [signal Pockets.coins_changed] and draws its
-## label and panel in code.
+## labels and panels in code.
 
 ## The group every chip is in, so a shop window can hide them while it is open.
 const GROUP: StringName = &"purse_chips"
@@ -28,6 +27,14 @@ var text: String:
 var _label: Label = Label.new()
 var _panel: PanelContainer = PanelContainer.new()
 var _tween: Tween = null
+var _count: Label = Label.new()
+var _count_panel: PanelContainer = PanelContainer.new()
+var _announcing: bool = false
+
+## What the count in the corner says now (what a test reads).
+var count_text: String:
+	get:
+		return _count.text
 
 
 func _ready() -> void:
@@ -43,7 +50,6 @@ func _ready() -> void:
 	HearthUI.caption(_label)
 	_label.add_theme_color_override(&"font_color", HearthUI.GOLD)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_process(false)
 	_panel.add_child(_label)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -52,12 +58,27 @@ func _ready() -> void:
 	_panel.offset_right = -6.0
 	_panel.modulate.a = 0.0
 	add_child(_panel)
+	_count_panel.add_theme_stylebox_override(&"panel", box)
+	_count_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	HearthUI.caption(_count)
+	_count.add_theme_color_override(&"font_color", HearthUI.GOLD)
+	_count_panel.add_child(_count)
+	_count_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_count_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_count_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_count_panel.offset_right = -6.0
+	_count_panel.offset_bottom = -5.0
+	add_child(_count_panel)
+	_count.text = _coins(pockets.coins)
 	pockets.coins_changed.connect(_on_coins_changed)
 
 
 # Long action descriptions can wrap. Follow their lower edge only while
 # the purse is on screen, including during device changes.
 func _process(_delta: float) -> void:
+	_count_panel.visible = _in_play()
+	if not _announcing:
+		return
 	var top: float = 56.0
 	for node: Node in get_tree().get_nodes_in_group(&"hud_actions"):
 		var actions: Control = node as Control
@@ -66,11 +87,20 @@ func _process(_delta: float) -> void:
 	_panel.position.y = top
 
 
+# The count steps aside with the toolbar: for talk, cutscenes, books and pausing.
+func _in_play() -> bool:
+	var hud: Hud3D = get_tree().get_first_node_in_group(Hud3D.GROUP) as Hud3D
+	return hud == null or (hud.visible and hud.shows_play_parts())
+
+
+static func _coins(coins: int) -> String:
+	return "%d %s" % [coins, "coin" if coins == 1 else "coins"]
+
+
 ## The words for a change of [param change] to [param coins]: "+3  (5 coins)".
 static func describe(coins: int, change: int) -> String:
-	var unit: String = "coin" if coins == 1 else "coins"
 	var sign_text: String = "+" if change > 0 else "-"
-	return "%s%d  (%d %s)" % [sign_text, absi(change), coins, unit]
+	return "%s%d  (%s)" % [sign_text, absi(change), _coins(coins)]
 
 
 ## Whether the chip is showing at all now.
@@ -79,14 +109,15 @@ func is_showing() -> bool:
 
 
 func _on_coins_changed(coins: int, change: int) -> void:
+	_count.text = _coins(coins)
 	if change == 0:
 		return
 	_label.text = describe(coins, change)
 	if _tween != null:
 		_tween.kill()
-	set_process(true)
+	_announcing = true
 	_tween = create_tween()
 	_tween.tween_property(_panel, "modulate:a", 1.0, fade_seconds)
 	_tween.tween_interval(hold_seconds)
 	_tween.tween_property(_panel, "modulate:a", 0.0, fade_seconds * 2.0)
-	_tween.tween_callback(set_process.bind(false))
+	_tween.tween_callback(func() -> void: _announcing = false)

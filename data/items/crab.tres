@@ -8,4 +8,6 @@ id = &"crab"
 display_name = "Crab"
 lore = "Still cross about it."
 color = Color(0.86, 0.36, 0.24, 1)
-model_size = Vector3(0.22, 0.12, 0.18)
+storage = 1
+model_path = "res://assets/third_party/meshy/crab_meat/model/model.glb"
+model_size = Vector3(0.28, 0.28, 0.28)

@@ -45,13 +45,35 @@ nell: I used to take this map out with me when I was your age. I thought you mig
 set home_island_map
 narrator: You got the *Island Map*! Press *M* or the *View* button to see where you've been.
 @put_away
+? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing
+-> spotless
 nell: If you fancy finishing the upstairs windows and the mud at both ends of the stairs, there's a little money in the chest by the door. You can come back to it whenever you like.
+-> after_chart
+
+# Everything upstairs was done before she'd thought to ask.
+~ spotless
+nell: Hang on. You've done upstairs as well? Every window, and both ends of the stairs?
+nell: I was going to pay you to finish those, and you've gone and done the lot without anybody asking. I've not seen this house shine like that since your gran had it. I'm proud of you, love.
+nell: The money's in the chest by the front door. Go on, open it. You've earned every bit.
+set home_clean_praised
+-> after_chart
+
+~ after_chart
 ? home_journal
 -> book
 twin: Shall we put the map in our journal? I tucked it away with the passage money, in the chest beyond our beds. Would you fetch it while I finish here?
 -> END
 
+# Finished since she offered. She says so once, then carries on.
+~ praise
+nell: I've just been upstairs. Every window, and not a speck of mud from the top step to the bottom. I've not seen this house shine like that since your gran had it.
+nell: I'm proud of you, love. The money's in the chest by the front door, and you've earned every bit.
+set home_clean_praised
+-> END
+
 ~ reminder
+? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
+-> praise
 ? home_journal
 -> book
 nell: I'll keep Clem busy here, love. Your journal ought to be in the chest at the far end of your room.
@@ -114,6 +136,8 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> END
 
 ~ cooking
+? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
+-> praise
 ? home_supper_served
 -> satisfied
 ? home_thyme_found and not home_thyme_shown

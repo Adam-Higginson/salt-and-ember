@@ -350,7 +350,9 @@ func _process(delta: float) -> void:
 		_work_bucket(delta, pressure)
 	else:
 		_wipe(bounds, pressure, delta)
-	pail.update_view(camera, surface.kit, opened, delta)
+	var room: float = absf((camera.global_position - pane.global_position).dot(
+			pane.global_basis.z.normalized()))
+	pail.update_view(camera, surface.kit, opened, delta, room)
 	var contact: Vector2 = (cursor - bounds.position) / bounds.size
 	var shadow: float = 0.46 if pressed else 0.22
 	if not prop.visible or opened:

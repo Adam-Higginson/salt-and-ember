@@ -166,6 +166,17 @@ func test_pressing_the_box_already_held_shows_its_card() -> void:
 	assert_str(_card().note().title).is_equal("Grandad's Knife")
 
 
+func test_picking_the_same_box_again_puts_its_card_away() -> void:
+	_screen.open()
+	var held: InventorySlot = _things.get_slots()[_player.toolbar.selected_index]
+	held.pressed.emit()
+	assert_bool(_card().visible).is_true()
+	held.pressed.emit()
+	assert_bool(_card().visible).is_false()
+	held.pressed.emit()
+	assert_bool(_card().visible).is_true()
+
+
 func test_accepting_on_a_focused_frame_shows_its_card_again() -> void:
 	_screen.open()
 	var frame: InventoryFrame = _frame("OffHandFrame")

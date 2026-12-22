@@ -8,6 +8,24 @@ extends GameTestSuite
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## Metres between the points the walker aims for.
 const STEP: float = 3.0
+## On the shelf under the wood's cliff, over the bridge to the foot of its trail,
+## and from the top of the trail to the village.
+const SHELF: Array[Vector3] = [
+	Vector3(-50.2, 7.4, 88),
+	Vector3(-51.8, 7.2, 85.5),
+	Vector3(-51.8, 7, 81.2),
+	Vector3(-51.8, 6.7, 77),
+]
+const ABOVE_THE_SHELF: Array[Vector3] = [
+	Vector3(-43, 12.4, 50),
+	Vector3(-41, 12.5, 47),
+	Vector3(-38, 12.6, 43.5),
+	Vector3(-34, 13.2, 42),
+	Vector3(-30, 14.3, 41),
+	Vector3(-30, 14.3, 37.5),
+	Vector3(-28.5, 14.3, 34.2),
+	Vector3(-27.6, 14.2, 32.2),
+]
 
 var _runner: GdUnitSceneRunner = null
 var _world: HomeWaters = null
@@ -213,3 +231,17 @@ func _inspect_from(player: Player3D, detector: InteractionDetector3D, find: Find
 	player.face_towards(find.global_position)
 	await physics_ticks(_runner, 6)
 	assert_str(detector.interact_prompt()).is_equal(find.prompt())
+
+
+# Under the cliff west of the wood there's a shelf you can drop to and nobody
+# goes by (snag list, December). There has to be a way back up to the village.
+func test_the_shelf_below_the_wood_has_a_way_back() -> void:
+	var way: Array[Vector3] = SHELF + _points("ShelfTrail", false) + ABOVE_THE_SHELF
+	var player: Player3D = place_player_3d(_runner, way[0] + Vector3.UP * 1.3)
+	await physics_ticks(_runner, 35)
+	for i: int in range(1, way.size()):
+		var reached: bool = await walk_to_3d(_runner, player, way[i], 175, 0.9)
+		assert_bool(reached).override_failure_message("Blocked at %s towards %s" % [
+				player.global_position, way[i]]).is_true()
+		if not reached:
+			return

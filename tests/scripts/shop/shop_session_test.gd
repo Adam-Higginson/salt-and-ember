@@ -227,7 +227,7 @@ func test_the_store_buys_what_it_wants_and_only_what_you_carry() -> void:
 	_session.player = player
 	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
 	assert_int(_pockets.coins).is_equal(0)
-	for item: StringName in [&"blackberries", &"blackberries", &"loaf"]:
+	for item: StringName in [&"blackberries", &"blackberries", &"spice_packet"]:
 		player.toolbar.add(ItemInstance.new(load("res://data/items/%s.tres" % item) as Item))
 	var pays: int = _shop.want_for(&"blackberries").pays
 
@@ -236,11 +236,29 @@ func test_the_store_buys_what_it_wants_and_only_what_you_carry() -> void:
 	assert_bool(player.toolbar.has_item(&"blackberries")).is_true()
 	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.SOLD)
 	assert_int(_session.sell(&"blackberries")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
-	assert_int(_session.sell(&"loaf")).is_not_equal(ShopSession.Result.SOLD)
+	assert_int(_session.sell(&"spice_packet")).is_not_equal(ShopSession.Result.SOLD)
 
 	assert_int(_pockets.coins).is_equal(pays * 2)
-	assert_bool(player.toolbar.has_item(&"loaf")).is_true()
+	assert_bool(player.toolbar.has_item(&"spice_packet")).is_true()
 	assert_int(_dialogue.value(Shop.bought_flag(_shop.id, &"blackberries"))).is_equal(2)
+
+
+func test_what_you_still_need_yourself_cannot_be_sold() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	_session.player = player
+	var want: ShopWant = _shop.want_for(&"loaf").duplicate() as ShopWant
+	want.keep = 1
+	want.keep_while = "not home_supper_cut"
+	_shop = _shop.duplicate() as Shop
+	_shop.wants = [want]
+	_session.shop = _shop
+	for i: int in 2:
+		player.toolbar.add(ItemInstance.new(load("res://data/items/loaf.tres") as Item))
+
+	assert_int(_session.sell(&"loaf")).is_equal(ShopSession.Result.SOLD)
+	assert_int(_session.sell(&"loaf")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
+	_dialogue.set_flag(&"home_supper_cut")
+	assert_int(_session.sell(&"loaf")).is_equal(ShopSession.Result.SOLD)
 
 
 func _prepaid_herring() -> ShopStock:

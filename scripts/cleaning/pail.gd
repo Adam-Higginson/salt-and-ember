@@ -1,6 +1,8 @@
 extends Node3D
 ## Open oak bucket, iron hoops and a separate water surface.
 const Kit := preload("res://scripts/cleaning/cleaning_kit.gd")
+## How far the bucket reaches behind its middle at any tilt, in its own radii.
+const REACH: float = 1.32
 var liquid: MeshInstance3D
 var ripple: float = 0.0
 var bloom: float = 0.0
@@ -59,13 +61,23 @@ func _part(mesh: Mesh, kind: int, y: float) -> MeshInstance3D:
 	return item
 
 
-func update_view(camera: Camera3D, kit: Kit, opened: bool, delta: float) -> void:
+## How far from the camera the bucket can be held, up to [param wanted], and still
+## clear a floor [param room] metres away. [param spread] is its radius over its depth.
+static func held_at(wanted: float, room: float, spread: float) -> float:
+	return minf(wanted, room * 0.96 / (1.0 + spread * REACH))
+
+
+## [param room] is how far the floor or the glass is from the camera.
+func update_view(camera: Camera3D, kit: Kit, opened: bool, delta: float, room: float = INF) -> void:
 	zoom = move_toward(zoom, float(opened), delta * 3.2)
 	var t: float = smoothstep(0.0, 1.0, zoom)
 	var centre: Vector2 = camera.get_viewport().get_visible_rect().size * .5
 	var point: Vector2 = centre + Vector2(-157, 74).lerp(Vector2(12, -8 - tilt*22), t)
 	var depth: float = lerpf(.46, .96, t)
 	var radius: float = lerpf(26.0, 74.0, t)
+	var spread: float = camera.project_position(centre, 1.0).distance_to(
+			camera.project_position(centre + Vector2.RIGHT * radius, 1.0))
+	depth = held_at(depth, room, spread)
 	global_position = camera.project_position(point, depth)
 	scale = Vector3.ONE * global_position.distance_to(camera.project_position(
 			point + Vector2.RIGHT * radius, depth))

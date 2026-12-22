@@ -15,21 +15,12 @@
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/creel_arm.tscn" id="CreelArm"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/crab_pot.tscn" id="HangingPot"]
-
-[sub_resource type="StandardMaterial3D" id="Wicker"]
-albedo_color = Color(0.5, 0.36, 0.2, 1)
-roughness = 1.0
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="Barrel"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="Model"]
 
 [sub_resource type="StandardMaterial3D" id="Rope"]
 albedo_color = Color(0.55, 0.5, 0.36, 1)
 roughness = 1.0
-
-[sub_resource type="CylinderMesh" id="BasketMesh"]
-top_radius = 0.34
-bottom_radius = 0.26
-height = 0.38
-radial_segments = 10
-rings = 1
 
 [sub_resource type="BoxMesh" id="DoorstepMesh"]
 size = Vector3(1.1, 0.12, 0.7)
@@ -138,29 +129,37 @@ focus_height = 1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("PotReach")
 
-[node name="FishermanBasket" type="Node3D" parent="."]
-editor_description = "The fisherman's basket by his cottage (his job: crabs). Hold a crab and press Use to put it in; with both in, he owes you."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.2, 1.9, 21.0)
+[node name="CrabBarrel" type="Node3D" parent="." node_paths=PackedStringArray("shown")]
+editor_description = "Tom's barrel, beside his fish counter (his job: crabs). Hold a crab and press Use to put it in; with both in, he owes you. It stands on the paved quay, so no GroundSnap. Shown lists what appears as each one goes in."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.8, 1.62, 13.0)
 script = ExtResource("3_dropoff")
 accepts = &"crab"
 needed = 2
 job = &"crabs"
-prompt_text = "Put the crab in the basket"
+prompt_text = "Put the crab in the barrel"
+shown = [NodePath("Crab1"), NodePath("Crab2")]
 
-[node name="Wicker" type="MeshInstance3D" parent="FishermanBasket"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.19, 0)
-material_override = SubResource("Wicker")
-mesh = SubResource("BasketMesh")
+[node name="Barrel" parent="CrabBarrel" instance=ExtResource("Barrel")]
 
-[node name="GroundSnap" type="Node" parent="FishermanBasket"]
-script = ExtResource("7_snap")
-sink = 0.02
+[node name="Crab1" type="Node3D" parent="CrabBarrel"]
+transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -0.12, 0.88, 0.05)
+visible = false
+script = ExtResource("Model")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.3, 0.3, 0.3)
 
-[node name="Reach" type="Area3D" parent="FishermanBasket"]
+[node name="Crab2" type="Node3D" parent="CrabBarrel"]
+transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, 0.14, 0.88, -0.08)
+visible = false
+script = ExtResource("Model")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.28, 0.28, 0.28)
+
+[node name="Reach" type="Area3D" parent="CrabBarrel"]
 script = ExtResource("5_reach")
 focus_height = 1.0
 
-[node name="Shape" type="CollisionShape3D" parent="FishermanBasket/Reach"]
+[node name="Shape" type="CollisionShape3D" parent="CrabBarrel/Reach"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("BasketReach")
 

@@ -300,6 +300,12 @@ func flip_section() -> bool:
 	return true
 
 
+## Turns to the Recipes section, unless the book is open there already.
+func show_recipes() -> void:
+	if is_open() and not _reading.in_recipes():
+		flip_section()
+
+
 ## The words showing on the open pages, headings first, for tests.
 func shown_text() -> PackedStringArray:
 	var text: PackedStringArray = PackedStringArray()

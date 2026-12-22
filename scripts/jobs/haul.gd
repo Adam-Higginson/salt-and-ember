@@ -7,7 +7,7 @@ extends Node3D
 ##
 ## Give it an [Interactable3D] child named Reach. [member finishes_job] names
 ## a job to finish the moment it's taken (the toy boat). The crab pots leave
-## that empty: their job finishes when the crabs are in the basket, a
+## that empty: their job finishes when the crabs are in the barrel, a
 ## [Dropoff].
 
 ## Emitted when it's been picked up.

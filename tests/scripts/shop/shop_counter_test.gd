@@ -163,6 +163,10 @@ func test_what_you_carry_that_she_wants_is_on_the_counter_to_sell() -> void:
 	for i: int in 2:
 		_player.toolbar.add(ItemInstance.new(berries))
 	_counter.visit(_player)
+	# Yours only come out to sell, and then nothing of the shop's is in reach.
+	assert_array(_on_counter()).not_contains([&"blackberries"])
+	_counter.display.set_selling(true)
+	assert_array(_on_counter()).contains_exactly([&"blackberries"])
 	var pays: int = _counter.shop.want_for(&"blackberries").pays
 
 	# One at a time: the next punnet takes the place of the one sold.
@@ -171,13 +175,41 @@ func test_what_you_carry_that_she_wants_is_on_the_counter_to_sell() -> void:
 		assert_int(_counter.display.trade()).is_equal(ShopSession.Result.SOLD)
 		_counter.display._process(1.0)
 		assert_int(_pockets.coins).is_equal(pays * sold)
+	# With nothing left to sell, the shop's goods are back.
 	assert_array(_on_counter()).not_contains([&"blackberries"])
+	assert_array(_on_counter()).contains([&"loaf"])
 	assert_bool(_player.toolbar.has_item(&"blackberries")).is_false()
+
+
+func test_only_the_buy_button_buys_what_is_in_hand() -> void:
+	_pockets.earn(50)
+	_counter.visit(_player)
+	_pick_up(&"lamp_oil")
+	await await_idle_frame()
+
+	_counter.display._process(1.0)
+	# The right button is Interact elsewhere: it must do nothing here.
+	_click(MOUSE_BUTTON_RIGHT, _counter.display._accept.get_global_rect().get_center())
+	_click(MOUSE_BUTTON_LEFT, Vector2(2, 2))
+	assert_int(_pockets.coins).is_equal(50)
+	_click(MOUSE_BUTTON_LEFT, _counter.display._accept.get_global_rect().get_center())
+
+	assert_int(_pockets.coins).is_less(50)
+	assert_bool(_player.toolbar.has_item(&"lamp_oil")).is_true()
+
+
+func _click(button: MouseButton, at: Vector2) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = at
+	_counter.display._input(event)
 
 
 func test_your_own_things_leave_the_counter_with_you() -> void:
 	_player.toolbar.add(ItemInstance.new(load("res://data/items/blackberries.tres") as Item))
 	_counter.visit(_player)
+	_counter.display.set_selling(true)
 	assert_array(_on_counter()).contains([&"blackberries"])
 
 	_counter.display.close()

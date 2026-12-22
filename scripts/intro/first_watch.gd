@@ -353,6 +353,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"journal") and _read_journal():
 		get_viewport().set_input_as_handled()
+	# Only the key: the pad's button for it plays the flute out here.
+	elif event is InputEventKey and event.is_action_pressed(&"journal_recipes") \
+			and _read_journal():
+		get_viewport().set_input_as_handled()
+		BookView.find(_walk.player).show_recipes()
 	elif event.is_action_pressed(&"pocket_flute") and _walk.player.can_dodge() \
 			and _box.open_free_play():
 		get_viewport().set_input_as_handled()

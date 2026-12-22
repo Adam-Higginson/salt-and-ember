@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="3_bhrck"]
 [ext_resource type="Script" uid="uid://c2vshu3fgcwxi" path="res://scripts/shop/shop.gd" id="Shop"]
 [ext_resource type="Script" uid="uid://078iw8q8hnyh" path="res://scripts/shop/shop_stock.gd" id="Stock"]
+[ext_resource type="Script" uid="uid://2ese2rs0kvi2" path="res://scripts/shop/shop_want.gd" id="Want"]
 
 [sub_resource type="Resource" id="Catch"]
 script = ExtResource("Stock")
@@ -11,8 +12,16 @@ price = 2
 stock_count = 3
 quality = 2
 
+[sub_resource type="Resource" id="HerringBack"]
+script = ExtResource("Want")
+item = &"herring"
+pays = 2
+keep = 1
+keep_while = "not home_supper_cut"
+
 [resource]
 script = ExtResource("Shop")
 id = &"fishmonger"
 title = "Fishmonger"
 stock = Array[ExtResource("Stock")]([SubResource("Catch")])
+wants = Array[ExtResource("Want")]([SubResource("HerringBack")])
