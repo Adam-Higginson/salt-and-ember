@@ -38,7 +38,7 @@ twin: Fish and herbs. I'm not asking twice.
 ? home_grans_song and quest.home_sail.started and not find_hideout_spyglass
 -> together
 ? find_hideout_spyglass
-twin: A white arch on blue! Nell will know whose flag that is. She's down at the jetty.
+twin: A white arch on blue. They're really here!
 ? else
 twin: Our spyglass is at the summit, beside the chain. Look for the flag on the nearest ship.
 -> END

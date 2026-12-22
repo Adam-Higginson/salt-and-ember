@@ -65,7 +65,9 @@ func serve(room: Node3D, player: Player3D) -> void:
 	var bread: Node3D = room.get_node("Dressing/Worktop/BreadBasket") as Node3D
 	_hidden.append(bread)
 	bread.hide()
-	for part: String in ["NellsTea", "LeafBowl", "NellsCoin1", "NellsCoin2", "NellsCoin3"]:
+	# The cooking is cleared away, so nothing lies across the notebook.
+	for part: String in ["NellsTea", "LeafBowl", "NellsCoin1", "NellsCoin2", "NellsCoin3",
+			"ChoppedLeek", "CarrotsAndLeeks", "Onion", "SecondOnion"]:
 		var prop: Node3D = room.get_node("Dressing/Supper/" + part) as Node3D
 		if prop.visible:
 			_hidden.append(prop)
