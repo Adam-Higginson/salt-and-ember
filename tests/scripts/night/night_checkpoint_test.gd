@@ -67,6 +67,12 @@ func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_night_quay")).is_true()
 	assert_bool(shore.walk.player.controls_enabled).is_true()
 	assert_bool(Checkpoint.continuing).is_false()
+	# Clem is there too, at your side and on the same ground.
+	var clem: Crewmate = shore.get_node(^"Islanders/Twin") as Crewmate
+	assert_bool(clem.is_present()).is_true()
+	var apart: Vector3 = clem.global_position - shore.walk.player.global_position
+	assert_float(Vector2(apart.x, apart.z).length()).is_between(0.6, 3.0)
+	assert_float(absf(apart.y)).is_less(0.5)
 
 
 func _forget() -> void:
