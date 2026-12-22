@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/runner_field.tscn" id="RunnerField"]
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/supper_setting.tscn" id="hx_supper"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/households/willow_rims.glb" id="hx_willow"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/basket_porch.tscn" id="hx_Porch"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/storm_shutters.glb" id="hx_Storm"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/menders_net.tscn" id="hx_Floatline"]
@@ -1590,11 +1589,6 @@ fallback_depth = 0.772
 [node name="DeliveryShelter" parent="Cottage4" instance=ExtResource("hx_Porch")]
 editor_description = "The sheltered shelf beside the hill delivery mark. Keep the grass off the lantern stand and the approach open."
 transform = Transform3D(0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, 0.2631, -4.941402, -2.043472, 3.524256)
-script = ExtResource("hx_mount")
-
-[node name="WillowRims" parent="Cottage2" instance=ExtResource("hx_willow")]
-editor_description = "Low woven edging around the three herb beds. Keep aligned with Islanders/Beds and the herb marks."
-transform = Transform3D(-0.7489314, 0, -0.662598, 0, 1, 0, 0.662598, 0, -0.7489314, -3.9450318, -2.033263, 1.3864869)
 script = ExtResource("hx_mount")
 
 [node name="SupperSetting" parent="Cottage4" instance=ExtResource("hx_supper")]

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/intro/lookout.gd" id="71_glass"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/herb_bed.tscn" id="72_planter"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/helping_hands.tscn" id="70_hands"]
 
@@ -27,7 +28,7 @@
 [ext_resource type="Resource" path="res://data/characters/cast/gardener.tres" id="cast_gardener"]
 
 [sub_resource type="BoxMesh" id="Bed"]
-size = Vector3(1.5, 0.3, 0.9)
+size = Vector3(1.5, 0.3, 0.62)
 
 [sub_resource type="StandardMaterial3D" id="Soil"]
 albedo_color = Color(0.27, 0.19, 0.13, 1)
@@ -47,7 +48,7 @@ transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
 
 [node name="GardenerWater" type="Marker3D" parent="Spots"]
-transform = Transform3D(0.8619, 0, 0.5070, 0, 1, 0, -0.5070, 0, 0.8619, 29.5, 10.31, 33.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 26.75, 10.0, 32.8)
 
 [node name="BellTowerSpot" type="Marker3D" parent="Spots"]
 editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
@@ -57,7 +58,7 @@ transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.8, 1.6, 18.8)
 
 [node name="Beds" type="Node3D" parent="."]
-editor_description = "Soil under the three herb patches. GroundSnap leaves 2–4 cm exposed to suit the slope. Move only with the matching Errand/Herbs markers."
+editor_description = "The three herb beds: a timber planter each, on a slab sunk into the slope that keeps the grass off. Move only with the matching Errand/Herbs markers."
 
 [node name="Bed1" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 33.4)
@@ -66,7 +67,10 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed1"]
 script = ExtResource("6_snap")
-sink = 0.275
+sink = 0.31
+
+[node name="Planter" parent="Beds/Bed1" instance=ExtResource("72_planter")]
+position = Vector3(0, 0.12, 0)
 
 [node name="Bed2" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 35.2)
@@ -75,7 +79,10 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed2"]
 script = ExtResource("6_snap")
-sink = 0.26
+sink = 0.31
+
+[node name="Planter" parent="Beds/Bed2" instance=ExtResource("72_planter")]
+position = Vector3(0, 0.12, 0)
 
 [node name="Bed3" type="MeshInstance3D" parent="Beds" groups=["herb_bed"]]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 25.7, 9.72, 37.0)
@@ -84,7 +91,10 @@ mesh = SubResource("Bed")
 
 [node name="GroundSnap" type="Node" parent="Beds/Bed3"]
 script = ExtResource("6_snap")
-sink = 0.28
+sink = 0.31
+
+[node name="Planter" parent="Beds/Bed3" instance=ExtResource("72_planter")]
+position = Vector3(0, 0.12, 0)
 
 [node name="Fisherman" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.9037, 0, 0.4281, 0, 1, 0, -0.4281, 0, 0.9037, 39.6, 1.6, 15.8)
@@ -130,7 +140,7 @@ home = NodePath("../../Spots/GardenerBeds")
 errand = NodePath("../../Spots/GardenerWater")
 coat_colour = Color(0.36, 0.5, 0.3, 1)
 home_animation = &"Idle"
-errand_animation = &"Female_Crouch_Pick_Up_Place_Side"
+errand_animation = &"Farm_PlantSeed"
 
 [node name="BellRinger" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)

@@ -7,15 +7,17 @@ extends Path3D
 ## home, in loose strings, and a few always wander over the flowers, so you can
 ## follow either way and find what's at the other end.
 ##
-## It draws itself: one MultiMesh of [code]shaders/bee.gdshader[/code], rebuilt
+## It draws itself: one MultiMesh of a modelled bee (tools/props/forage_props.py)
+## whose wings [code]shaders/bee.gdshader[/code] beats, rebuilt
 ## from the settings below and never saved with the scene.
 
 const SHADER: Shader = preload("res://shaders/bee.gdshader")
+const BEE: PackedScene = preload("res://assets/placeholder/households/bee.glb")
 ## Further than this from the camera nobody could see them, so they rest.
 const REACH: float = 90.0
 ## The bees a [method send_off] lets go, and how far apart they leave, in metres.
-const SENT: int = 14
-const SENT_GAP: float = 0.42
+const SENT: int = 8
+const SENT_GAP: float = 0.7
 ## How much of the traffic there is on a quiet evening, and how fast it changes.
 const QUIET: float = 0.2
 const STIR: float = 0.4
@@ -25,12 +27,12 @@ const STEP: float = 0.05
 ## Whose bees they are: the [member Beehive.hive] of the hive they come from.
 @export var hive: StringName = &""
 ## How many fly the line.
-@export_range(0, 200) var flying: int = 34:
+@export_range(0, 200) var flying: int = 14:
 	set(value):
 		flying = value
 		_build()
 ## How many wander over the flowers at the far end.
-@export_range(0, 100) var foraging: int = 12:
+@export_range(0, 100) var foraging: int = 5:
 	set(value):
 		foraging = value
 		_build()
@@ -43,7 +45,11 @@ const STEP: float = 0.05
 ## How long a bee is, in metres. Larger than life, or you'd never see one.
 @export_range(0.02, 0.4, 0.005) var bee_size: float = 0.1
 ## The pollen the ones coming home carry.
-@export var pollen: Color = Color(0.93, 0.86, 0.62)
+@export var pollen: Color = Color(0.93, 0.86, 0.62):
+	set(value):
+		pollen = value
+		if _swarm != null:
+			(_swarm.material_override as ShaderMaterial).set_shader_parameter(&"pollen", pollen)
 ## The same line of bees from run to run.
 @export var seed_value: int = 792:
 	set(value):
@@ -160,14 +166,15 @@ func _build() -> void:
 		add_child(_swarm)
 		var look: ShaderMaterial = ShaderMaterial.new()
 		look.shader = SHADER
-		var card: QuadMesh = QuadMesh.new()
-		card.material = look
+		look.set_shader_parameter(&"pollen", pollen)
 		var made: MultiMesh = MultiMesh.new()
 		made.transform_format = MultiMesh.TRANSFORM_3D
-		made.use_colors = true
 		made.use_custom_data = true
-		made.mesh = card
-		# The card is turned and stretched in the shader, out of its own box.
+		var model: Node = BEE.instantiate()
+		made.mesh = (model.find_children("*", "MeshInstance3D")[0] as MeshInstance3D).mesh
+		model.free()
+		_swarm.material_override = look
+		# From across the field the shader draws her larger than her own box.
 		_swarm.extra_cull_margin = 4.0
 		_swarm.multimesh = made
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -225,10 +232,10 @@ func _place() -> void:
 func _draw_bee(index: int, at: Vector3, way: Vector3, shown: float, beat: float,
 		laden: bool) -> void:
 	var made: MultiMesh = _swarm.multimesh
+	# Nose first, but never on her nose: a bee climbs and drops nearly level.
+	var level: Vector3 = Vector3(way.x, way.y * 0.45, way.z)
+	var faced: Basis = Basis.looking_at(level) if level.slide(Vector3.UP).length() > 0.0001 \
+			else Basis(Vector3.UP, beat)
 	made.set_instance_transform(index, Transform3D(
-			Basis.IDENTITY.scaled(Vector3.ONE * maxf(bee_size * shown, 0.0001)), at))
-	# As long as she is fast: a bee hanging over a flower trails no streak.
-	var pace: float = clampf(way.length() / (speed * STEP), 0.0, 1.0)
-	var turned: Vector3 = (global_basis * way).normalized() * pace if is_inside_tree() else way
-	made.set_instance_custom_data(index, Color(turned.x, turned.y, turned.z, beat / TAU))
-	made.set_instance_color(index, Color(pollen, 1.0 if laden else 0.0))
+			faced.scaled(Vector3.ONE * maxf(bee_size * shown, 0.0001)), at))
+	made.set_instance_custom_data(index, Color(1.0 if laden else 0.0, 0.0, 0.0, beat / TAU))
