@@ -62,6 +62,28 @@ func test_the_body_uses_idle_animation_processing() -> void:
 			.is_equal(AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
 
 
+func test_the_lamp_hangs_from_the_belt_of_whoever_is_dressed() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	scene_runner(player.get_parent())
+	await get_tree().process_frame
+	var lamp: BeltLamp = get_tree().get_first_node_in_group(BeltLamp.GROUP) as BeltLamp
+	assert_object(model.belt).is_not_null()
+	assert_object(lamp.get_parent()).is_same(model.belt)
+	assert_vector(lamp.position).is_equal(lamp.at_hip)
+
+	# Dressed again, it moves to the new body before the old one goes.
+	model.dress()
+	await get_tree().process_frame
+	assert_object(lamp.get_parent()).is_same(model.belt)
+
+	CharacterModel.packs_enabled = false
+	model.dress()
+	await get_tree().process_frame
+	assert_object(lamp.get_parent()).is_same(model.get_parent())
+	assert_vector(lamp.position).is_equal(lamp.on_greybox)
+
+
 func test_parts_given_to_it_win_over_who_you_are() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)

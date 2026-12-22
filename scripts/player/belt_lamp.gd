@@ -30,9 +30,8 @@ func _ready() -> void:
 	Game.dialogue.restored.connect(_refresh)
 	if _character != null:
 		_character.dressed.connect(_hang)
-		_hang(_character.belt != null)
-	else:
-		_hang(false)
+	# A node can't be moved to another parent from its own _ready.
+	_hang_first.call_deferred()
 	_refresh()
 
 
@@ -40,6 +39,11 @@ func _ready() -> void:
 func set_in_hand(held: bool) -> void:
 	_in_hand = held
 	_refresh()
+
+
+func _hang_first() -> void:
+	if is_inside_tree():
+		_hang(_character != null and _character.belt != null)
 
 
 func _hang(dressed: bool) -> void:
