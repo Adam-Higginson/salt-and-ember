@@ -134,8 +134,10 @@ func _ended(tree_id: StringName) -> void:
 				and Game.dialogue.is_set(&"shop.fishmonger.herring")
 		_cooking(not teaching)
 		if teaching:
-			_nell_walk.walk_to_point(_kitchen.to_global(Vector3(1.0, 0, 2.04)),
-					_kitchen.global_basis * Vector3(0.6, 0, -0.8))
+			# By the armchair, where she can see both the table and the range. On
+			# the near side of the range she stood between you and the camera.
+			_nell_walk.walk_to_point(_kitchen.to_global(Vector3(2.9, 0, 0.9)),
+					_kitchen.global_basis * Vector3(-0.9, 0, 0.45))
 		if _twin.head.said.is_connected(_answer):
 			for listener: CharacterModel in [_player, _cook]:
 				if listener != null:

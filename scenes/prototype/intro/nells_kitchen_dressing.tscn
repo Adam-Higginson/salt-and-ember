@@ -893,6 +893,13 @@ flag = &"home_clean_reward"
 coins = 20
 locked = true
 
+[node name="OpenShot" parent="Entrance/SeaChest" index="17"]
+position = Vector3(1.18, 1.1, -1.46)
+rotation_degrees = Vector3(-11, 134, 0)
+
+[node name="HoldShot" parent="Entrance/SeaChest" index="18"]
+rotation_degrees = Vector3(-13, 172, 0)
+
 [node name="ShipDrawing" type="MeshInstance3D" parent="Entrance"]
 position = Vector3(-0.452, 1.434, -3.84)
 rotation_degrees = Vector3(0, 0, -4)
@@ -1401,3 +1408,5 @@ focus_height = 1.2
 shape = SubResource("HoneyReach")
 
 [editable path="Supper/HangingLantern"]
+
+[editable path="Entrance/SeaChest"]
