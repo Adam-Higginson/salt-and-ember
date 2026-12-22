@@ -123,6 +123,31 @@ func test_she_keeps_up_on_the_path_down_from_the_stone() -> void:
 			.is_less(Follows.FAR + 0.5)
 
 
+func test_she_comes_along_while_the_next_foe_is_only_waiting() -> void:
+	await _ashore()
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	var player: Player3D = _walk.player
+	var path: PackedVector3Array = Route.to_stone(_world)
+	path.reverse()
+	var way: Curve3D = Curve3D.new()
+	for point: Vector3 in path:
+		way.add_point(point)
+	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
+	_put(player, way, ground, 0.0)
+	_night.companion.appear()
+	_night.fights.start_hollow()
+	_night.part = Night.Part.DOOR
+	assert_bool(player.controls_enabled).is_true()
+	for i: int in 420:
+		_put(player, way, ground, i * 4.0 / 60.0)
+		await physics_ticks(_runner, 1)
+	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.LISTEN)
+	assert_float(twin.global_position.distance_to(player.global_position)) \
+			.is_less(Follows.LOST * 0.5)
+	player.global_position = Night.Encounters.DOOR + Vector3(0.0, 0.0, 8.0)
+	assert_bool(_night.fights.is_near()).is_true()
+
+
 func _put(player: Player3D, way: Curve3D, ground: Terrain3D, along: float) -> void:
 	var spot: Vector3 = way.sample_baked(along)
 	spot.y = GroundSnap.height_or_sea(ground, spot.x, spot.z)
