@@ -436,24 +436,21 @@ func test_the_errand_can_still_be_walked_from_the_boat_to_the_chain_and_back() -
 			% player.global_position).is_true()
 
 
-func test_both_entrances_allow_an_approach_and_a_jump_but_stop_at_the_back() -> void:
+func test_the_hideout_entrance_allows_an_approach_and_a_jump_but_stop_at_the_back() -> void:
 	await _go_ashore()
 	var terrain: Terrain3D = _world.get_node(^"Island/Terrain") as Terrain3D
-	for site: String in ["Hideout", "Shrine"]:
-		var parent: String = "ShrineWood/" if site == "Hideout" else "LongWay/"
-		var building: Node3D = _world.get_node(parent + site) as Node3D
-		var start: Vector3 = building.to_global(Vector3(0.35, 0.0, 2.2))
-		start.y = maxf(start.y, GroundSnap.height_at(terrain, start.x, start.z))
-		var player: Player3D = place_player_3d(_runner, start + Vector3.UP * 0.2)
-		await physics_ticks(_runner, 30)
-		var front: float = 0.1 if site == "Hideout" else 0.95
-		var goal: Vector3 = building.to_global(Vector3(0.35, 0.0, front))
-		assert_bool(await walk_to_3d(_runner, player, goal, 100, 0.2)).is_true()
-		_runner.simulate_action_press("jump")
-		await physics_ticks(_runner, 5)
-		_runner.simulate_action_release("jump")
-		assert_bool(player.jumping).is_true()
-		await physics_ticks(_runner, 55)
-		assert_bool(player.is_on_floor()).is_true()
-		var behind: Vector3 = building.to_global(Vector3(0.35, 0.0, -2.4))
-		assert_bool(await walk_to_3d(_runner, player, behind, 120, 0.2)).is_false()
+	var building: Node3D = _world.get_node(^"ShrineWood/Hideout") as Node3D
+	var start: Vector3 = building.to_global(Vector3(0.35, 0.0, 2.2))
+	start.y = maxf(start.y, GroundSnap.height_at(terrain, start.x, start.z))
+	var player: Player3D = place_player_3d(_runner, start + Vector3.UP * 0.2)
+	await physics_ticks(_runner, 30)
+	var goal: Vector3 = building.to_global(Vector3(0.35, 0.0, 0.1))
+	assert_bool(await walk_to_3d(_runner, player, goal, 100, 0.2)).is_true()
+	_runner.simulate_action_press("jump")
+	await physics_ticks(_runner, 5)
+	_runner.simulate_action_release("jump")
+	assert_bool(player.jumping).is_true()
+	await physics_ticks(_runner, 55)
+	assert_bool(player.is_on_floor()).is_true()
+	var behind: Vector3 = building.to_global(Vector3(0.35, 0.0, -2.4))
+	assert_bool(await walk_to_3d(_runner, player, behind, 120, 0.2)).is_false()

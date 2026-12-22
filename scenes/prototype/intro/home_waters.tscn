@@ -52,7 +52,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="109_evening"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/summit_lookout.tscn" id="summit_view"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="837_lamp"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="837_flowers"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/ask_the_bees.tscn" id="792_bees"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
@@ -1167,7 +1168,20 @@ far = 1200.0
 [node name="SummitLookout" parent="." instance=ExtResource("summit_view")]
 position = Vector3(-6.7, 40, 67.5)
 
-[node name="LongWay" parent="." instance=ExtResource("446_long_way")]
+[node name="HiveTurn" type="Node3D" parent="."]
+editor_description = "The lamp and foxgloves by the plot wall, where the track to the beehives leaves the ridge path."
+
+[node name="WallLamp" parent="HiveTurn" instance=ExtResource("837_lamp")]
+position = Vector3(25, 29.75, 86.9)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="CottageTurn" parent="HiveTurn" instance=ExtResource("837_flowers")]
+position = Vector3(25, 30, 86.9)
+kind = 1
+count = 21
+radius = 0.56
+height = 0.85
+seed_value = 575
 
 [node name="AskTheBees" parent="." instance=ExtResource("792_bees")]
 
