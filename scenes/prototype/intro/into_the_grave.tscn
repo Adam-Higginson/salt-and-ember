@@ -1,192 +1,533 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/intro/into_the_grave.gd" id="1_beat"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="2_sea"]
-[ext_resource type="Script" path="res://scripts/sea/sea_current.gd" id="3_current"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="4_boat"]
-[ext_resource type="Script" path="res://scripts/camera/follow_camera.gd" id="5_camera"]
-[ext_resource type="Script" path="res://scripts/weather/weather.gd" id="6_weather"]
-[ext_resource type="Script" path="res://scripts/weather/lightning.gd" id="7_lightning"]
-[ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="8_talk"]
-[ext_resource type="Script" path="res://scripts/cutscene/clip_cues.gd" id="9_clips"]
-[ext_resource type="Script" path="res://scripts/cutscene/look_cues.gd" id="10_looks"]
-[ext_resource type="Script" path="res://scripts/cutscene/sound_cues.gd" id="11_sounds"]
-[ext_resource type="Script" path="res://scripts/cutscene/fade_cues.gd" id="12_fades"]
-[ext_resource type="Script" path="res://scripts/cutscene/wait_cues.gd" id="13_waits"]
-[ext_resource type="Script" path="res://scripts/cutscene/speech_cues.gd" id="14_speech"]
-[ext_resource type="Script" path="res://scripts/cutscene/stage_cues.gd" id="15_stages"]
-[ext_resource type="Script" path="res://scripts/cutscene/storm_cues.gd" id="16_storm"]
-[ext_resource type="PackedScene" path="res://ui/cutscene_prompt.tscn" id="17_prompt"]
-[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="18_fade"]
-[ext_resource type="PackedScene" path="res://ui/dialogue_box.tscn" id="19_box"]
-[ext_resource type="Script" path="res://ui/dialogue_sounds.gd" id="20_dialogue_sounds"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/underwater_stage.tscn" id="21_underwater"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/intro/grave_stage.tscn" id="22_grave"]
-[ext_resource type="AudioStream" path="res://assets/audio/intro/impactBell_heavy_001.ogg" id="23_ring"]
-[ext_resource type="AudioStream" path="res://assets/audio/intro/grasp.tres" id="24_grasp"]
-[ext_resource type="Script" path="res://scripts/audio/optional_sound.gd" id="25_optional"]
-[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="582_pause"]
+[ext_resource type="Script" path="res://scripts/intro/into_the_grave.gd" id="film"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="sea"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="boat"]
+[ext_resource type="Script" path="res://scripts/dialogue/conversation.gd" id="talk"]
+[ext_resource type="Script" path="res://scripts/cutscene/wait_cues.gd" id="waits"]
+[ext_resource type="PackedScene" path="res://ui/cutscene_prompt.tscn" id="prompt"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="fade"]
+[ext_resource type="PackedScene" path="res://ui/dialogue_box.tscn" id="box"]
+[ext_resource type="Script" path="res://ui/dialogue_sounds.gd" id="ticks"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="pause"]
+[ext_resource type="Environment" path="res://data/art/environments/home_dusk.tres" id="env"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/water_grave.tres" id="water"]
+[ext_resource type="Resource" path="res://data/sea/grave_calm.tres" id="calm"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/evening_light.tscn" id="evening"]
+[ext_resource type="Resource" path="res://data/art/night/night.tres" id="night"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/weather/island_storm.tscn" id="storm"]
+[ext_resource type="Script" path="res://scripts/art/painted_look.gd" id="painted"]
+[ext_resource type="Script" path="res://scripts/intro/deep_sea.gd" id="deep"]
+[ext_resource type="Script" path="res://scripts/intro/grave_swim.gd" id="swim"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="model"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_boy.tres" id="boy"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_girl.tres" id="girl"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/lantern_body.tscn" id="body"]
+[ext_resource type="Shader" path="res://shaders/flame_hand.gdshader" id="handshader"]
+[ext_resource type="Script" path="res://scripts/intro/flame_hand.gd" id="hand"]
+[ext_resource type="Shader" path="res://shaders/light_rays.gdshader" id="rays"]
+[ext_resource type="Script" path="res://scripts/intro/light_flow.gd" id="flow"]
+[ext_resource type="Script" path="res://scripts/intro/light_burst.gd" id="burst"]
+[ext_resource type="Shader" path="res://shaders/light_burst.gdshader" id="burstshader"]
+[ext_resource type="Shader" path="res://shaders/fog_veil.gdshader" id="veil"]
+[ext_resource type="Shader" path="res://shaders/waterline.gdshader" id="line"]
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="font"]
+[ext_resource type="Shader" path="res://shaders/spark.gdshader" id="spark"]
+[ext_resource type="Shader" path="res://shaders/lantern_halo.gdshader" id="halo"]
 
-[sub_resource type="ProceduralSkyMaterial" id="NightSky"]
-sky_top_color = Color(0.02, 0.03, 0.05, 1)
-sky_horizon_color = Color(0.09, 0.11, 0.14, 1)
-ground_bottom_color = Color(0.01, 0.015, 0.02, 1)
-ground_horizon_color = Color(0.09, 0.11, 0.14, 1)
+[sub_resource type="PlaneMesh" id="FineSea"]
+size = Vector2(160, 160)
+subdivide_width = 160
+subdivide_depth = 160
 
-[sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("NightSky")
-
-[sub_resource type="Environment" id="Environment_night"]
-background_mode = 2
-sky = SubResource("Sky")
-ambient_light_source = 3
-ambient_light_color = Color(0.2, 0.26, 0.34, 1)
-ambient_light_energy = 0.6
+[sub_resource type="Environment" id="DeepAir"]
+background_mode = 1
+background_color = Color(0.01, 0.03, 0.07, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.16, 0.30, 0.46, 1)
+ambient_light_energy = 0.28
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.8
-glow_bloom = 0.1
+glow_intensity = 0.9
+glow_bloom = 0.06
 fog_enabled = true
-fog_light_color = Color(0.1, 0.13, 0.17, 1)
-fog_density = 0.012
-fog_sky_affect = 0.8
+fog_light_color = Color(0.003, 0.010, 0.020, 1)
+fog_light_energy = 1.0
+fog_density = 0.035
 
-[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "current", "sea", "lantern", "lantern_light", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds", "ending")]
-script = ExtResource("1_beat")
+[sub_resource type="QuadMesh" id="Dot"]
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="SparkGold"]
+shader = ExtResource("spark")
+
+[sub_resource type="ShaderMaterial" id="BubbleLight"]
+shader = ExtResource("spark")
+shader_parameter/ring = 1.0
+shader_parameter/brightness = 0.9
+
+[sub_resource type="Curve" id="Shrink"]
+_data = [Vector2(0, 0.3), 0.0, 4.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ShrinkTexture"]
+curve = SubResource("Shrink")
+
+[sub_resource type="Gradient" id="GoldFade"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 0.9, 0.6, 1, 1, 0.6, 0.22, 1, 0.7, 0.14, 0.05, 0)
+
+[sub_resource type="GradientTexture1D" id="GoldTexture"]
+gradient = SubResource("GoldFade")
+
+[sub_resource type="Gradient" id="PaleFade"]
+offsets = PackedFloat32Array(0, 0.7, 1)
+colors = PackedColorArray(0.7, 0.95, 1, 0.8, 0.55, 0.85, 0.95, 0.6, 0.5, 0.8, 0.9, 0)
+
+[sub_resource type="GradientTexture1D" id="PaleTexture"]
+gradient = SubResource("PaleFade")
+
+[sub_resource type="ParticleProcessMaterial" id="SparkFlight"]
+emission_shape = 1
+emission_sphere_radius = 0.10
+direction = Vector3(0, 0.4, 0)
+spread = 180.0
+initial_velocity_min = 1.4
+initial_velocity_max = 5.2
+gravity = Vector3(0, 0.25, 0)
+damping_min = 1.2
+damping_max = 2.6
+scale_min = 0.012
+scale_max = 0.045
+scale_curve = SubResource("ShrinkTexture")
+color_ramp = SubResource("GoldTexture")
+turbulence_enabled = true
+turbulence_noise_strength = 2.4
+turbulence_noise_scale = 3.0
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.22
+
+[sub_resource type="ParticleProcessMaterial" id="EmberDrift"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 60.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.35
+orbit_velocity_min = 0.02
+orbit_velocity_max = 0.09
+gravity = Vector3(0, 0.06, 0)
+scale_min = 0.008
+scale_max = 0.022
+scale_curve = SubResource("ShrinkTexture")
+color_ramp = SubResource("GoldTexture")
+turbulence_enabled = true
+turbulence_noise_strength = 1.0
+turbulence_noise_scale = 2.0
+
+[sub_resource type="ParticleProcessMaterial" id="BubbleRise"]
+emission_shape = 1
+emission_sphere_radius = 0.42
+direction = Vector3(0, 1, 0)
+spread = 50.0
+initial_velocity_min = 0.3
+initial_velocity_max = 1.6
+gravity = Vector3(0, 1.1, 0)
+damping_min = 0.4
+damping_max = 1.0
+scale_min = 0.015
+scale_max = 0.045
+color_ramp = SubResource("PaleTexture")
+turbulence_enabled = true
+turbulence_noise_strength = 1.4
+turbulence_noise_scale = 1.6
+
+[sub_resource type="ShaderMaterial" id="HaloLight"]
+render_priority = 8
+shader = ExtResource("halo")
+
+[sub_resource type="QuadMesh" id="HaloSheet"]
+size = Vector2(9, 9)
+
+[sub_resource type="ShaderMaterial" id="HandFire"]
+shader = ExtResource("handshader")
+shader_parameter/arm_root = 0.13
+shader_parameter/cold_hot = Color(1, 0.86, 0.58, 1)
+shader_parameter/cold_warm = Color(1, 0.5, 0.17, 1)
+shader_parameter/cold_ember = Color(0.42, 0.14, 0.05, 1)
+
+[sub_resource type="QuadMesh" id="HandSheet"]
+size = Vector2(1.2, 0.625)
+center_offset = Vector3(-0.6, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="HandRays"]
+shader = ExtResource("rays")
+
+[sub_resource type="QuadMesh" id="HandRaySheet"]
+size = Vector2(1.6, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="MoteGold"]
+shading_mode = 0
+albedo_color = Color(3, 1.9, 0.8, 1)
+
+[sub_resource type="SphereMesh" id="Mote"]
+material = SubResource("MoteGold")
+radius = 0.010
+height = 0.020
+radial_segments = 6
+rings = 3
+
+[sub_resource type="ShaderMaterial" id="BurstLight"]
+shader = ExtResource("burstshader")
+
+[sub_resource type="SphereMesh" id="BurstBall"]
+radial_segments = 48
+rings = 24
+
+[sub_resource type="ShaderMaterial" id="VeilFog"]
+shader = ExtResource("veil")
+
+[sub_resource type="ShaderMaterial" id="Line"]
+shader = ExtResource("line")
+
+[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "sea", "storm", "deep", "lantern", "lantern_light", "hand", "flow", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds", "card")]
+script = ExtResource("film")
 boat = NodePath("Rowboat")
-current = NodePath("Current")
 sea = NodePath("SeaSurface")
-lantern = NodePath("Rowboat/BowPole/Lantern")
-lantern_light = NodePath("Rowboat/BowPole/Light")
+storm = NodePath("IslandStorm")
+deep = NodePath("Deep")
+lantern = NodePath("Lantern")
+lantern_light = NodePath("LanternLight")
+hand = NodePath("Hand")
+flow = NodePath("Flow")
 conversation = NodePath("Story/Conversation")
 fade = NodePath("Fade")
 prompt = NodePath("Story/CutscenePrompt")
 dialogue_box = NodePath("SpeechLayer/DialogueBox")
 dialogue_sounds = NodePath("DialogueSounds")
-ending = NodePath("Screen/Ending")
+card = NodePath("Screen/Card")
+deep_air = SubResource("DeepAir")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_night")
+environment = ExtResource("env")
 
-[node name="Moon" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.81915206, 0.4055798, -0.4055798, 0, 0.70710677, 0.70710677, 0.57357645, -0.579228, 0.579228, 0, 0, 0)
-light_color = Color(0.55, 0.65, 0.85, 1)
-light_energy = 0.5
-shadow_enabled = true
-directional_shadow_max_distance = 60.0
+[node name="Sun" type="DirectionalLight3D" parent="."]
+light_energy = 0.3
+sky_mode = 1
 
-[node name="SeaSurface" parent="." instance=ExtResource("2_sea")]
+[node name="Fill" type="DirectionalLight3D" parent="."]
+light_energy = 0.1
+light_specular = 0.0
+sky_mode = 1
+
+[node name="SkySun" type="DirectionalLight3D" parent="."]
+light_energy = 0.1
+sky_mode = 2
+
+[node name="SeaSurface" parent="." instance=ExtResource("sea")]
+material_override = ExtResource("water")
+mesh = SubResource("FineSea")
+settings = ExtResource("calm")
 hull_half = Vector2(0, 0)
 bow_reach = 0.0
 
-[node name="Current" type="Node" parent="."]
-script = ExtResource("3_current")
-speed = 4.0
+[node name="Rowboat" parent="." instance=ExtResource("boat")]
 
-[node name="Rowboat" parent="." node_paths=PackedStringArray("current") instance=ExtResource("4_boat")]
-current = NodePath("../Current")
+[node name="EveningLight" parent="." node_paths=PackedStringArray("world", "sun", "fill", "sky_sun", "sea") instance=ExtResource("evening")]
+night_look = ExtResource("night")
+follow_errand = false
+start_step = 3
+debug_keys = false
+world = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")
+fill = NodePath("../Fill")
+sky_sun = NodePath("../SkySun")
+sea = NodePath("../SeaSurface")
 
-[node name="Lantern" parent="Rowboat/BowPole" index="2"]
+[node name="IslandStorm" parent="." node_paths=PackedStringArray("evening") instance=ExtResource("storm")]
+evening = NodePath("../EveningLight")
+night = 1.0
+fog = 1.0
+night_fog_colour = Color(0.42, 0.36, 0.60, 1)
+night_glow = Color(0.050, 0.040, 0.078, 1)
+closed_fog_light = Color(0.15, 0.115, 0.23, 1)
+
+[node name="Weather" parent="IslandStorm" index="0" node_paths=PackedStringArray("sea")]
+sea = NodePath("../../SeaSurface")
+
+[node name="Deep" type="Node3D" parent="."]
+editor_description = "The painted deep: dead lanterns, chains, jellyfish and the rest (scripts/intro/deep_sea.gd), built as the scene loads. Its numbers are in the Inspector."
+script = ExtResource("deep")
+
+[node name="DeepMoon" type="DirectionalLight3D" parent="."]
+editor_description = "The last of the light from the surface, on you and him under the water."
+transform = Transform3D(0.94, -0.29, 0.17, 0, 0.51, 0.86, -0.34, -0.81, 0.48, 0, 0, 0)
+visible = false
+light_color = Color(0.42, 0.78, 0.92, 1)
+light_energy = 1.3
+light_specular = 0.0
+sky_mode = 1
+
+[node name="PaintedLook" type="Node" parent="." node_paths=PackedStringArray("world")]
+editor_description = "The painted finish, on for the whole scene, above and below."
+script = ExtResource("painted")
+world = NodePath("../WorldEnvironment")
+keep_scene_grade = true
+far_start = 6.0
+far_end = 30.0
+haze_strength = 0.0
+near_paint = 0.18
+paint_from = 3.0
+
+[node name="Eye" type="Camera3D" parent="."]
+current = true
+near = 0.05
+far = 500.0
+
+[node name="Key" type="OmniLight3D" parent="."]
+editor_description = "A little of his light bounced back, so faces read in the close shots."
+light_color = Color(1, 0.76, 0.52, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.0
+omni_range = 3.0
+
+[node name="Astern" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.0, 9)
+
+[node name="You" type="Node3D" parent="."]
+
+[node name="Character" type="Node3D" parent="You"]
+script = ExtResource("model")
+boy = ExtResource("boy")
+girl = ExtResource("girl")
+animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
+idle_animation = &"Swim_Idle"
+
+[node name="Chest" type="Marker3D" parent="You"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.05)
+
+[node name="Bubbles" type="GPUParticles3D" parent="You"]
+cast_shadow = 0
+emitting = false
+amount = 36
+lifetime = 2.6
+process_material = SubResource("BubbleRise")
+draw_pass_1 = SubResource("Dot")
+material_override = SubResource("BubbleLight")
+visibility_aabb = AABB(-12, -12, -12, 24, 24, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="Breath" type="GPUParticles3D" parent="You"]
+editor_description = "The last of your breath, all at once, when the wake hits you."
+cast_shadow = 0
+emitting = false
+one_shot = true
+explosiveness = 0.82
+amount = 110
+lifetime = 3.0
+process_material = SubResource("BubbleRise")
+draw_pass_1 = SubResource("Dot")
+material_override = SubResource("BubbleLight")
+visibility_aabb = AABB(-12, -12, -12, 24, 24, 24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, -0.12)
+
+[node name="Lantern" parent="." instance=ExtResource("body")]
 look_name = "bow_lantern"
 
-[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.9, 6.5)
-current = true
-fov = 60.0
-far = 1200.0
-script = ExtResource("5_camera")
-target = NodePath("../Rowboat")
+[node name="Sparks" type="GPUParticles3D" parent="Lantern"]
+cast_shadow = 0
+emitting = false
+amount = 420
+lifetime = 2.8
+process_material = SubResource("SparkFlight")
+draw_pass_1 = SubResource("Dot")
+material_override = SubResource("SparkGold")
+visibility_aabb = AABB(-12, -12, -12, 24, 24, 24)
+one_shot = true
+explosiveness = 0.94
 
-[node name="Weather" type="Node" parent="."]
-script = ExtResource("6_weather")
-intensity = 0.0
+[node name="Ring" type="GPUParticles3D" parent="Lantern"]
+cast_shadow = 0
+emitting = false
+amount = 90
+lifetime = 4.5
+process_material = SubResource("EmberDrift")
+draw_pass_1 = SubResource("Dot")
+material_override = SubResource("SparkGold")
+visibility_aabb = AABB(-12, -12, -12, 24, 24, 24)
 
-[node name="Lightning" type="Node" parent="Weather"]
-script = ExtResource("7_lightning")
+[node name="Bubbles" type="GPUParticles3D" parent="Lantern"]
+cast_shadow = 0
+emitting = false
+amount = 34
+lifetime = 2.2
+process_material = SubResource("BubbleRise")
+draw_pass_1 = SubResource("Dot")
+material_override = SubResource("BubbleLight")
+visibility_aabb = AABB(-12, -12, -12, 24, 24, 24)
 
-[node name="Story" type="Node" parent="."]
+[node name="Halo" type="MeshInstance3D" parent="Lantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0)
+cast_shadow = 0
+mesh = SubResource("HaloSheet")
+material_override = SubResource("HaloLight")
 
-[node name="Conversation" type="Node" parent="Story"]
-script = ExtResource("8_talk")
+[node name="LanternLight" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.64, 0.3, 1)
+light_energy = 0.0
+shadow_enabled = false
+omni_range = 9.0
+omni_attenuation = 1.1
 
-[node name="ClipCues" type="Node" parent="Story"]
-script = ExtResource("9_clips")
+[node name="Hand" type="MeshInstance3D" parent="." node_paths=PackedStringArray("face", "light", "rays")]
+material_override = SubResource("HandFire")
+cast_shadow = 0
+mesh = SubResource("HandSheet")
+script = ExtResource("hand")
+face = NodePath("../Lantern")
+light = NodePath("../PalmLight")
+rays = NodePath("../HandRays")
+least_warmth = 0.75
 
-[node name="LookCues" type="Node" parent="Story"]
-script = ExtResource("10_looks")
+[node name="PalmLight" type="OmniLight3D" parent="."]
+light_energy = 0.0
+omni_range = 2.0
+omni_attenuation = 1.6
 
-[node name="SoundCues" type="Node" parent="Story"]
-script = ExtResource("11_sounds")
+[node name="HandRays" type="MeshInstance3D" parent="."]
+visible = false
+material_override = SubResource("HandRays")
+cast_shadow = 0
+mesh = SubResource("HandRaySheet")
 
-[node name="Grasp" type="AudioStreamPlayer" parent="Story/SoundCues"]
-stream = ExtResource("24_grasp")
+[node name="Palm" type="Marker3D" parent="."]
 
-[node name="DeepNote" type="AudioStreamPlayer" parent="Story/SoundCues"]
-script = ExtResource("25_optional")
-recording = "res://assets/third_party/audio/deep_note.ogg"
+[node name="Flow" type="Node3D" parent="." node_paths=PackedStringArray("from", "to")]
+script = ExtResource("flow")
+from = NodePath("../Palm")
+to = NodePath("../You/Chest")
+glow_energy = 2.6
+travel_seconds = 0.9
 
-[node name="Bell" type="AudioStreamPlayer" parent="Story/SoundCues"]
-script = ExtResource("25_optional")
-recording = "res://assets/third_party/audio/bell_far.ogg"
+[node name="Motes" type="CPUParticles3D" parent="Flow"]
+cast_shadow = 0
+emitting = false
+amount = 110
+lifetime = 0.9
+local_coords = false
+mesh = SubResource("Mote")
+emission_shape = 1
+emission_sphere_radius = 0.05
+spread = 7.0
+gravity = Vector3(0, 0, 0)
+scale_amount_min = 0.4
 
-[node name="Ring" type="AudioStreamPlayer" parent="Story/SoundCues"]
-stream = ExtResource("23_ring")
-volume_db = -10.0
-pitch_scale = 0.62
+[node name="Glow" type="OmniLight3D" parent="Flow"]
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 0.0
+omni_range = 2.6
 
-[node name="FadeCues" type="Node" parent="Story" node_paths=PackedStringArray("fade")]
-script = ExtResource("12_fades")
-fade = NodePath("../../Fade")
+[node name="TheDeep" type="Marker3D" parent="Lantern"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, -9, -2)
 
-[node name="WaitCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt")]
-script = ExtResource("13_waits")
-prompt = NodePath("../CutscenePrompt")
+[node name="Drain" type="Node3D" parent="." node_paths=PackedStringArray("from", "to")]
+script = ExtResource("flow")
+from = NodePath("../Lantern")
+to = NodePath("../Lantern/TheDeep")
+glow_energy = 0.0
+travel_seconds = 3.2
 
-[node name="SpeechCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt")]
-script = ExtResource("14_speech")
-prompt = NodePath("../CutscenePrompt")
+[node name="Motes" type="CPUParticles3D" parent="Drain"]
+cast_shadow = 0
+emitting = false
+amount = 150
+lifetime = 3.2
+local_coords = false
+mesh = SubResource("Mote")
+emission_shape = 1
+emission_sphere_radius = 0.05
+spread = 7.0
+gravity = Vector3(0, 0, 0)
+scale_amount_min = 0.4
 
-[node name="StageCues" type="Node" parent="Story"]
-script = ExtResource("15_stages")
+[node name="Glow" type="OmniLight3D" parent="Drain"]
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 0.0
+omni_range = 2.6
 
-[node name="StormCues" type="Node" parent="Story" node_paths=PackedStringArray("weather")]
-script = ExtResource("16_storm")
-weather = NodePath("../../Weather")
+[node name="Burst" type="MeshInstance3D" parent="."]
+material_override = SubResource("BurstLight")
+cast_shadow = 0
+extra_cull_margin = 100.0
+mesh = SubResource("BurstBall")
+script = ExtResource("burst")
+reach = 34.0
+brightness = 1.1
 
-[node name="CutscenePrompt" parent="Story" instance=ExtResource("17_prompt")]
+[node name="Swim" type="Node" parent="."]
+script = ExtResource("swim")
 
-[node name="Fade" parent="." instance=ExtResource("18_fade")]
-layer = 20
+[node name="Lens" type="CanvasLayer" parent="."]
+layer = 5
 
-[node name="SpeechLayer" type="CanvasLayer" parent="."]
-layer = 17
-
-[node name="DialogueBox" parent="SpeechLayer" instance=ExtResource("19_box")]
-
-[node name="DialogueSounds" type="Node" parent="."]
-script = ExtResource("20_dialogue_sounds")
-
-[node name="Stages" type="Node" parent="."]
-
-[node name="Underwater" parent="Stages" instance=ExtResource("21_underwater")]
-
-[node name="Grave" parent="Stages" instance=ExtResource("22_grave")]
-
-[node name="Screen" type="CanvasLayer" parent="."]
-layer = 21
-
-[node name="Ending" type="Label" parent="Screen"]
+[node name="Veil" type="ColorRect" parent="Lens"]
+material = SubResource("VeilFog")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.12, 0.12, 0.16, 1)
-theme_override_font_sizes/font_size = 24
-text = "To be continued..."
+mouse_filter = 2
+
+[node name="Waterline" type="ColorRect" parent="Lens"]
+material = SubResource("Line")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Story" type="Node" parent="."]
+
+[node name="Conversation" type="Node" parent="Story"]
+script = ExtResource("talk")
+
+[node name="WaitCues" type="Node" parent="Story" node_paths=PackedStringArray("prompt")]
+script = ExtResource("waits")
+prompt = NodePath("../CutscenePrompt")
+
+[node name="CutscenePrompt" parent="Story" instance=ExtResource("prompt")]
+
+[node name="Fade" parent="." instance=ExtResource("fade")]
+layer = 20
+
+[node name="SpeechLayer" type="CanvasLayer" parent="."]
+layer = 17
+
+[node name="DialogueBox" parent="SpeechLayer" instance=ExtResource("box")]
+
+[node name="DialogueSounds" type="Node" parent="."]
+script = ExtResource("ticks")
+glass_rings = false
+
+[node name="Screen" type="CanvasLayer" parent="."]
+layer = 21
+
+[node name="Card" type="Label" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 40
+text = "End of Prologue"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PauseScreen" parent="." instance=ExtResource("582_pause")]
+[node name="PauseScreen" parent="." instance=ExtResource("pause")]
 
-[editable path="Rowboat"]
+[editable path="IslandStorm"]

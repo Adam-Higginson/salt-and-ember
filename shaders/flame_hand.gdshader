@@ -39,6 +39,8 @@ uniform float grip = 0.0;
 // How long the sheet is against how wide it is (FlameHand sets it from the
 // sheet, so the fingertips stay on it).
 uniform float aspect = 1.6;
+// How thick the arm is where it leaves his flame, in sheet heights.
+uniform float arm_root = 0.035;
 // Draw the hand smoothly; off snaps it to chunky
 // texel squares.
 uniform bool soft = true;
@@ -88,6 +90,8 @@ void fragment() {
 	float shaped = smoothstep(0.3, 1.0, form);
 	float open = 1.0 - grip;
 	float shape = limb(q, vec2(0.0, 0.5), palm, 0.035, mix(0.05, 0.075, shaped));
+	// A broad root narrows to the arm, so it's drawn out of his fire.
+	shape = min(shape, limb(q, vec2(0.0, 0.5), vec2(0.42, 0.5), arm_root, 0.035));
 	float palm_size = mix(0.1, 0.19, shaped) * mix(0.3, 1.0, smoothstep(0.0, 0.2, out_now));
 	shape = melt(shape, length(q - palm) - palm_size, 0.07);
 	// Four fingers fanned out ahead of the palm, and a thumb above it.

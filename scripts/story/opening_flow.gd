@@ -122,11 +122,7 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 	grave.done_signal = &"finished"
 	grave.leave_white = true
 	grave.prepare = func(root: Node) -> void:
-		var beat: IntoTheGrave = root as IntoTheGrave
-		beat.begin_on_start = false
-		if beat.ending != null:
-			beat.ending.visible = false
-		beat.ending = null
+		(root as IntoTheGrave).begin_on_start = false
 	grave.start = func(root: Node) -> void:
 		(root as IntoTheGrave).begin()
 	# The ship finds you (#231), which ends by starting the awakening itself.
