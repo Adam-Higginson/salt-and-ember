@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+ <defs>
+  <linearGradient id="lip" x1="0" y1="0" x2=".25" y2="1">
+   <stop stop-color="#ffe3a1"/><stop offset=".28" stop-color="#ad7345"/>
+   <stop offset=".76" stop-color="#654536"/><stop offset="1" stop-color="#d8a463"/>
+  </linearGradient>
+  <linearGradient id="hide" x1=".4" y1="0" x2=".6" y2="1">
+   <stop stop-color="#130f16"/><stop offset=".44" stop-color="#332524"/>
+   <stop offset="1" stop-color="#543527"/>
+  </linearGradient>
+ </defs>
+ <rect x="2" y="2" width="116" height="116" rx="19" fill="url(#lip)" stroke="#231713" stroke-width="4"/>
+ <rect x="7" y="7" width="106" height="106" rx="15" fill="url(#hide)" stroke="#21131a" stroke-width="3"/>
+ <path d="M13 81Q36 100 106 69L79 89L110 82Q112 115 77 110L34 108Q10 112 13 81" fill="#ffa85d" opacity=".08"/>
+ <path d="M9 78V21Q9 8 23 9H92L27 15Q14 15 14 34Z" fill="#05080d" opacity=".58"/>
+ <path d="M16 101Q31 112 95 105Q58 115 21 108Z" fill="#ffc995" opacity=".22"/>
+ <path d="M5 29Q3 5 25 5H59L25 7Q7 7 5 29M99 114Q113 112 115 97Q113 115 99 114" fill="#fff4cf"/>
+</svg>
