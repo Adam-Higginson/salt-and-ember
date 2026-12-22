@@ -285,4 +285,4 @@ Adam is on Claude Pro and runs out early. Do not run the test suite between crea
 adjustments — judge by looking. Do not consult Astra out of habit. Keep one game running.
 Do not make a worktree per shot, and never duplicate the art: `art.py link` hardlinks it.
 
-Run the checks when a coherent piece is finished, and the full suite only before pushing.
+Run the checks when a coherent piece is finished; CI runs the full suite after the push.
