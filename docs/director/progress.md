@@ -26,7 +26,7 @@ match — that is Adam's to direct.
 |---|---|
 | 1 | **Built.** The scene's shape matches; its dialogue has since been rewritten in the screenplay. See its scene record |
 | 2 | **Set built and approved** (Nell's kitchen and upstairs). Not yet staged. See its scene record. `nell.dlg`, `home_errand.dlg` and the `home_asked` flag exist |
-| 3 | Not built |
+| 3 | **Drafted, awaiting Adam** (#818): Gran's old stone, visited after the stump. The knock, the three replies and the three notes are the screenplay's. The twins are fetching their flag, not thyme |
 | 4 | Not built as a scene. Cooking exists, and the `home_stew` flags |
 | 5 | Not built |
 | 6 | Not built as a scene. `vale.dlg` and `home_roll_read` exist |
