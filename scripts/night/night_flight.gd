@@ -1,12 +1,12 @@
 extends Node
-## The children bolt for the bank as the lamps go out. Tom follows them up the jetty.
+## Dot bolts for the bank as the lamps go out. Tom follows her up the jetty.
+## Otis was in Nell's house that night (#834).
 
 const SURGE: Shader = preload("res://shaders/jetty_surge.gdshader")
 
 var _cloud: FogVolume
 var _jetty: Node3D
 var _dot: Islander
-var _otis: Islander
 var _tom: Islander
 var _cues: Tween
 var _restore: Array[Callable] = []
@@ -15,7 +15,6 @@ var _restore: Array[Callable] = []
 func setup(world: HomeWaters) -> void:
 	_jetty = world.get_node(^"Island/Jetty") as Node3D
 	_dot = world.get_node(^"Islanders/Neighbours/Dot/Routine") as Islander
-	_otis = world.get_node(^"Islanders/Neighbours/Otis/Routine") as Islander
 	_tom = world.get_node(^"Islanders/Fisherman/Routine") as Islander
 
 
@@ -32,7 +31,6 @@ func start() -> void:
 		fog.set_shader_parameter(&"front", front)
 	_cues.tween_method(roll, 3.0, 19.0, 2.35).set_delay(16.95)
 	_place(_dot, -0.42, -1.9, 15.95, 3.05)
-	_place(_otis, 0.39, -2.9, 16.45, 3.2)
 	_place(_tom, -0.18, -4.15, 16.94, 3.5)
 
 

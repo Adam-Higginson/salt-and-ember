@@ -21,3 +21,40 @@ lantern: Don’t go any closer.
 
 ~ stay_close [on stay_close]
 twin: Wait! Stay with me!
+
+# In Nell's house, before any of that (#834).
+~ come_and_see [on come_and_see]
+twin: Come and look. There are lamps going past.
+
+~ see_nell [on see_nell]
+hero: Can you see Nell?
+
+~ same_way [on same_way]
+twin: No. They’re all running the same way.
+
+~ who [on who]
+hero: Who’s that? By the rock.
+
+~ where [on where]
+twin: Where?
+
+~ nobody [on nobody]
+twin: There’s nobody there.
+
+~ shut_it [on shut_it]
+twin: Shut the door!
+
+~ cellar_door [on cellar_door]
+twin: It’s the doors under the stairs.
+
+~ spoons [on spoons]
+twin: Three spoons or four?
+
+~ four [on four]
+otis: Four!
+
+~ found_it [on found_it]
+twin: Have you found it?
+
+~ the_candle [on the_candle]
+twin: The candle.

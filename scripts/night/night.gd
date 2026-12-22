@@ -212,6 +212,8 @@ func _sleep() -> void:
 		return
 	part = Part.BELLS
 	_dark()
+	# The window looks out on the real lane, so nobody may be left strolling in it.
+	_empty_village()
 	cottage.begin()
 
 
@@ -270,8 +272,7 @@ func _reveal() -> void:
 	add_child(_performance)
 	_performance.setup(_twin, _player, _world.buoy)
 	_harbour.start()
-	_twins()
-	await get_tree().create_timer(3.2, false).timeout
+	await _follow_the_torch()
 	_hold(_view.global_position, _view.global_position - _view.global_basis.z, _view.fov)
 	await get_tree().create_timer(1.65, false).timeout
 	var tower: Vector3 = _world.buoy.global_position
@@ -286,7 +287,7 @@ func _reveal() -> void:
 	await Voice.talk(_walk.conversation, &"never")
 	await _bank_crosses(tower)
 	_twin.face_towards(_player.global_position)
-	await Voice.talk(_walk.conversation, &"nell")
+	await _look_for_the_torch()
 	_harbour.wrong_song()
 	_performance.listen(_stone)
 	await get_tree().create_timer(2.55, false).timeout
@@ -323,6 +324,40 @@ func _reveal() -> void:
 	_release()
 	part = Part.RUN
 	_remind = 14
+
+
+# Vale goes first with the torch, and Otis after him. They are only ever a few
+# steps ahead. Then the beacon goes out, and everybody looks the wrong way.
+func _follow_the_torch() -> void:
+	var away: PackedVector3Array = PackedVector3Array()
+	var lane: Curve3D = (_world.get_node(^"NellsWay") as Path3D).curve
+	for i: int in range(lane.point_count - 2, maxi(-1, lane.point_count - 7), -1):
+		away.append((_world.get_node(^"NellsWay") as Node3D).to_global(lane.get_point_position(i)))
+	var along: Vector3 = _step.global_position.direction_to(away[mini(2, away.size() - 1)])
+	var late: float = 2.6
+	for actor: Crewmate in cottage.house_night.escorts():
+		var walker: GroundWalker = actor.get_node(^"Walker") as GroundWalker
+		actor.set_present(true)
+		actor.global_position = _step.global_position + along * late
+		walker.follow_ground = true
+		walker.speed = 2.1
+		actor.rest()
+		(actor.get_node(^"Model") as Node3D).rotation.y = 0.0
+		actor.look_at(Vector3(away[1].x, actor.global_position.y, away[1].z))
+		actor.reset_physics_interpolation()
+		walker.walk_via(away)
+		late -= 1.1
+	var here: Vector3 = _player.global_position
+	_hold(here - along * 2.5 + Vector3.UP * 1.75, here + along * 5.0 + Vector3.UP * 0.7, 46)
+	await get_tree().create_timer(1.2, false).timeout
+	await Voice.talk(_walk.conversation, &"follow")
+	await get_tree().create_timer(1.6, false).timeout
+
+
+# The torch went into the fog and didn't come out.
+func _look_for_the_torch() -> void:
+	cottage.house_night.finish()
+	await Voice.talk(_walk.conversation, &"lost")
 
 
 func _twins() -> void:

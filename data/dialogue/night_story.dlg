@@ -1,30 +1,95 @@
 ~ old_stone
 nell: Gran used to hum that up at the old stone.
 
+# The night in Nell's house (#834, scripts/night/night_house.gd). First drafts:
+# rewrite freely. Nobody ever says what is in the house, or that anything is.
+
 ~ start
-twin: Wake up. Can you hear that?
+nell: Up you get, my loves. Quietly.
+twin: Is it morning?
+nell: Not yet.
 
 ~ harbour_bell
-twin: That’s the harbour bell.
+hero: That’s the harbour bell.
+nell: Somebody’s boat’s come loose, I expect. I’ll go down and see.
 
-~ awake
-nell: You’re both awake. Good.
-
-~ hurry
-nell: I’ve got to get down to the harbour.
-
-~ this
-twin: In this?
+~ big_coat
+twin: You’ve got your big coat on.
+nell: Well. It’s raining.
 
 ~ stay
-nell: Keep the door shut. Both of you stay inside.
+nell: Keep this door shut. Don’t open it for anybody.
+twin: What if it’s you?
+nell: I won’t knock.
 
 ~ whatever
 nell: Whatever you hear.
 
-~ alone
-twin: Nell’s down there on her own.
-hero: Let’s go and see what’s happened.
+~ did_you_hear
+twin: Did you hear that?
+
+~ might_be_nell
+hero: It might be Nell.
+twin: Nell said she wouldn’t knock.
+
+~ please
+otis: Please. It’s me.
+twin: That’s Otis!
+
+~ hide_in_here
+otis: Can I hide in here?
+
+~ come_in
+twin: Quick. Come in.
+
+~ soaked
+twin: You’re soaked. Give me your boots.
+otis: Everybody was running. I couldn’t see anyone I knew.
+twin: You can see us.
+
+~ chocolate
+twin: Let’s make hot chocolate. Nell won’t mind.
+otis: With the good milk?
+twin: It’s all down in the cellar. I’ll get the fire going. You take the candle.
+
+~ walking_about
+hero: Were you two walking about?
+twin: No. We’ve been standing right here.
+otis: Did you get the milk?
+
+~ stay_up
+otis: Does Nell let you stay up this late?
+twin: No.
+otis: I won’t tell.
+
+~ find_them
+twin: When it stops, we’ll all go down and find everybody.
+otis: All right.
+
+~ gone_quiet
+otis: It’s gone quiet.
+hero: The bell’s stopped.
+
+~ did_you
+otis: Did you do that?
+twin: No.
+
+~ i_shut_it
+twin: The door’s open.
+hero: I shut it.
+
+~ under_the_table
+twin: Under the table. Bring the candle.
+
+~ out_now
+vale: Nell sent me. Out. Now.
+
+~ what_is_it
+twin: What is it?
+vale: Don’t look at it. Get behind the light.
+
+~ follow
+vale: Hold on to each other and follow this torch. Don’t stop for anything.
 
 ~ out
 twin: The beacon’s gone out.
@@ -35,8 +100,9 @@ twin: It’s never gone out.
 ~ fog
 twin: The fog!
 
-~ nell
-twin: Nell!
+~ lost
+twin: Where’s the torch?
+hero: Vale! Otis!
 
 ~ shrine
 twin: Gran’s story. The one who’s asleep in the shrine.
