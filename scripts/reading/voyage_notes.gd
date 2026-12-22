@@ -204,8 +204,8 @@ static func _night(pages: Book, state: DialogueState) -> void:
 		clue = "The Driftseed spoke to him! We need to light the beacon to find Nell."
 		clue += "\nBack past Nell’s, over the mill bridge and down the steps to the harbour."
 	if state.is_set(&"home_promise"):
-		clue = "Clem’s staying to find Nell. He lit her lamp from his own flame."
-		clue += "\nShe’ll hold it up at the end of the jetty. Straight there and straight back. I promised."
+		clue = "Clem’s staying to find Nell. The lantern lit Clem’s lamp from his own flame."
+		clue += "\nClem’ll hold it up at the end of the jetty. Straight there and straight back. I promised."
 	if not state.is_set(&"home_night_song"):
 		words = "The beacon’s out. The fog swallowed the jetty, then the lanes."
 		clue = "Keep close to Clem. Over the mill bridge, up the steps and past Tess’s beans."
