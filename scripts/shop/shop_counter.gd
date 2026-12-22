@@ -7,19 +7,27 @@ extends Node3D
 ## Interact opens the shop. On your first visit the shop's greeting plays
 ## first, if it has one.
 ##
-## It connects the player to a [ShopSession] through the goods or a [ShopPanel]. Every rule
-## is in the session. Its child [code]Reach[/code] is the [Interactable3D] the
-## player's detector finds; [member reach_size] sizes it as the game starts.
+## The shop itself is the things standing on its counter (#843): the
+## [ShopGood]s under [member shopfront]. The player looks along them from the
+## child camera [code]View[/code] and picks one up ([ShopDisplay]). There is no
+## list to fall back on, so everything the shop sells or buys needs a place; a
+## yellow triangle says what is missing. Every rule is in the [ShopSession]. Its
+## child [code]Reach[/code] is the [Interactable3D] the player's detector finds;
+## [member reach_size] sizes it as the game starts.
 
-## Emitted when the shop window opens.
+## Emitted when the player steps up to the counter.
 signal opened
-
-const FishDisplay = preload("res://scripts/shop/fish_display.gd")
 
 ## The shop it runs: a file in data/shops.
 @export var shop: Shop:
 	set(value):
 		shop = value
+		update_configuration_warnings()
+## The node its [ShopGood]s are under: the counter, shelves and trays. Empty
+## looks under this node.
+@export var shopfront: Node3D:
+	set(value):
+		shopfront = value
 		update_configuration_warnings()
 ## What the prompt says: "Browse the shelves".
 @export var prompt: String = "Browse the shelves"
@@ -33,13 +41,12 @@ var dialogue: DialogueState = null
 ## The purse. Tests set their own; otherwise [code]Game.pockets[/code].
 var pockets: Pockets = null
 
-## Optional speaker for the greeting.
+## Who keeps the shop: says the greeting, and can be talked to at the counter.
 var keeper: Crewmate
-## At the fishmonger the stock itself replaces the shop window.
-var display: FishDisplay
+## The counter as the customer sees it.
+var display: ShopDisplay = null
 
 var _reach: Interactable3D = null
-var _panel: ShopPanel = null
 var _player: Player3D = null
 
 
@@ -55,24 +62,39 @@ func _ready() -> void:
 	_reach.focus_height = arrow_height
 	_reach.interacted.connect(visit)
 	_reach.describe_interact = func(_player_in: Player3D) -> String: return prompt
+	display = ShopDisplay.new()
+	add_child(display)
+	# The goods may be ready after this node.
+	_set_out.call_deferred()
 
 
 ## Whether a customer is browsing or inspecting a purchase.
 func is_open() -> bool:
-	return display.visible if display != null else _panel != null and _panel.is_open()
+	return display != null and display.visible
 
 
-## Only list-based shops create a window, on their first visit.
-func panel() -> ShopPanel:
-	return _panel
+## The customer's view of the counter: select View in the scene and tick
+## Preview to see it.
+func view() -> Camera3D:
+	return get_node_or_null(^"View") as Camera3D
 
 
-## The visit: the greeting the first time, then the window. Returns false when
+## The places on the counter for [param item]: those it's sold from, or those
+## the player's own is put on ([param from_player]).
+func goods_for(item: StringName, from_player: bool) -> Array[ShopGood]:
+	var found: Array[ShopGood] = []
+	for good: ShopGood in _goods():
+		if good.item == item and good.from_player == from_player:
+			found.append(good)
+	return found
+
+
+## The visit: the greeting the first time, then the counter. Returns false when
 ## there's no shop, a conversation is on, or it's open already.
 func visit(player: Player3D) -> bool:
-	if shop == null or is_open():
+	if shop == null or view() == null or is_open():
 		return false
-	if display != null and (not _reach.enabled or get_tree().paused):
+	if not _reach.enabled or get_tree().paused:
 		return false
 	var conversation: Conversation = get_tree().get_first_node_in_group(
 			Conversation.GROUP) as Conversation
@@ -97,7 +119,47 @@ func _get_configuration_warnings() -> PackedStringArray:
 		return warnings
 	for why: String in shop.problems(StoryRegistry.load_default()):
 		warnings.append("%s." % why)
+	warnings.append_array(_missing())
 	return warnings
+
+
+# What the shop trades in that isn't on the counter, and the other way round.
+func _missing() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	if view() == null:
+		found.append("It needs a Camera3D child called View: what the customer sees.")
+	for row: ShopStock in shop.stock:
+		if row == null:
+			continue
+		var places: int = goods_for(row.item, false).size()
+		if places < maxi(1, row.stock_count):
+			found.append("It sells %d '%s' but %d stand on the counter: add a ShopGood for each."
+					% [maxi(1, row.stock_count), row.item, places])
+	for want: ShopWant in shop.wants:
+		if want != null and goods_for(want.item, true).is_empty():
+			found.append(("It buys '%s' but has no spot for the player's: add a ShopGood with"
+					+ " From Player on.") % want.item)
+	for good: ShopGood in _goods():
+		if good.from_player and shop.want_for(good.item) == null:
+			found.append("%s: the shop doesn't buy '%s'." % [good.name, good.item])
+		elif not good.from_player and shop.row_for(good.item) == null:
+			found.append("%s: the shop doesn't sell '%s'." % [good.name, good.item])
+	return found
+
+
+func _goods() -> Array[ShopGood]:
+	var found: Array[ShopGood] = []
+	var under: Node3D = shopfront if shopfront != null else self
+	for node: Node in under.find_children("*", "Node3D", true, false):
+		var good: ShopGood = node as ShopGood
+		if good != null:
+			found.append(good)
+	return found
+
+
+func _set_out() -> void:
+	if shop != null and view() != null:
+		display.set_out(self, _state())
 
 
 func _should_greet(conversation: Conversation) -> bool:
@@ -116,16 +178,11 @@ func _open_after_greeting(_tree_id: StringName) -> void:
 
 
 func _open() -> void:
+	_set_out()
 	var session: ShopSession = ShopSession.new(shop, _state(), _purse())
 	session.player = _player
 	session.tree = get_tree()
-	if display != null:
-		display.open(session)
-	else:
-		if _panel == null:
-			_panel = ShopPanel.new()
-			add_child(_panel)
-		_panel.open(session)
+	display.open(session)
 	opened.emit()
 
 

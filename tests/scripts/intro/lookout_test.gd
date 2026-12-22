@@ -130,10 +130,10 @@ func _play_address(skip: bool) -> void:
 	assert_object(talk.partner).is_same(shop.keeper)
 	talk.stop()
 	assert_bool(shop.is_open()).is_true()
-	shop.panel().close()
+	shop.display.close()
 	assert_bool(shop.visit(player)).is_true()
 	assert_bool(shop.is_open()).is_true()
-	shop.panel().close()
+	shop.display.close()
 	assert_bool(Game.quests.is_active(&"home_bedtime")).is_true()
 
 

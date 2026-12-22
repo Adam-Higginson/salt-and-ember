@@ -1,7 +1,7 @@
 class_name ShopSession
 extends RefCounted
 ## One visit to a [Shop]: what is on the shelf now and the buying. All the
-## rules are here; the [ShopPanel] only draws them and calls [method buy].
+## rules are here; the [ShopDisplay] shows them and calls [method buy] and [method sell].
 ##
 ## The purse is [member Pockets] (never negative: a sale that can't be paid is
 ## refused before anything changes). What has been sold is counted in flags on
@@ -60,7 +60,7 @@ func _init(shop_to_visit: Shop, state: DialogueState = null, purse: Pockets = nu
 	pockets.coins_changed.connect(_on_coins_changed)
 
 
-## Stops listening, so a panel that closed doesn't keep this alive.
+## Stops listening, so a display that closed doesn't keep this alive.
 func close() -> void:
 	if dialogue.flag_changed.is_connected(_on_flag_changed):
 		dialogue.flag_changed.disconnect(_on_flag_changed)
@@ -141,7 +141,7 @@ func sell(item_id: StringName) -> Result:
 	return Result.SOLD
 
 
-## The words for a result, for the panel: "Bought Loaf." and so on.
+## The words for a result, for the counter: "Bought Loaf." and so on.
 func describe(result: Result, item_id: StringName) -> String:
 	var item: Item = _item_file(item_id)
 	var name: String = item.display_name if item != null else String(item_id)

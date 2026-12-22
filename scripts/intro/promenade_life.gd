@@ -30,8 +30,6 @@ var _hoop_start: Transform3D
 @onready var _stall: Node3D = $"../Promenade/Fishmonger"
 @onready var _counter: ShopCounter = $"../Promenade/Fishmonger/Browse"
 @onready var _sales: Interactable3D = $"../Promenade/Fishmonger/Browse/Reach"
-@onready var _hud: Hud3D = $"../Hud3D"
-@onready var _front: Node3D = $"../Promenade/Fishmonger/Stall"
 @onready var _seller: Islander = $"../Islanders/Fisherman/Routine"
 @onready var _tom: Crewmate = $"../Islanders/Fisherman"
 @onready var _talk: Interactable3D = $"../Islanders/Fisherman/Reach"
@@ -86,9 +84,6 @@ func _open() -> void:
 		_station(_seller, _stall.to_global(Vector3(0, 0.22, -0.62)), _stall.global_rotation.y + PI)
 	_counter.keeper = _tom
 	_counter.prompt = _tom.prompt()
-	_counter.display = ShopCounter.FishDisplay.new()
-	_counter.add_child(_counter.display)
-	_counter.display.setup(_front, _tom, _hud)
 	if not _dot.crewmate.directed:
 		_station(_dot, to_global(Vector3(-RUN + PASS_GAP, 0, -SIDE)), -PI / 2)
 		_station(_otis, to_global(Vector3(-RUN, 0, CATCH_SIDE)), 0.0)
