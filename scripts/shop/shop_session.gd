@@ -103,7 +103,8 @@ func buy(item_id: StringName) -> Result:
 	if not _prepaid(row) and not pockets.spend(row.price):
 		return Result.TOO_POOR
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
-	_hand_over(row.item, row.quality)
+	if not row.worn:
+		_hand_over(row.item, row.quality)
 	_run(row)
 	changed.emit()
 	return Result.BOUGHT

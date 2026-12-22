@@ -99,6 +99,13 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 		if flags.get("home_family_supper", 0) and not flags.get("has_chefs_knife", 0):
 			flags = flags.duplicate()
 			flags["has_chefs_knife"] = 1
+		# Clem used to lend the key. A voyage already sent to the wood has its lamp.
+		if flags.get("home_wood_trip", 0) and not flags.get("home_lamp_errand", 0):
+			flags = flags.duplicate()
+			flags["home_lamp"] = 1
+			var kept: Dictionary = data.get("pockets", {})
+			if kept.get("wood_unlocked", false) == true:
+				flags["home_lamp_lit"] = 1
 		dialogue.restore(flags)
 	if pockets != null:
 		# A save from before coins has none, which restores empty pockets.

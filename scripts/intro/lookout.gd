@@ -6,6 +6,7 @@ const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const WoodGate = preload("res://scripts/intro/wood_gate.gd")
 const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
+const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
 const MAX_ZOOM: float = 1.5
@@ -25,6 +26,8 @@ var _leading: bool = false
 var _waiting: PackedVector3Array
 var _route: PackedVector3Array
 var _crossing: bool = false
+## Clem has gone ahead to the gate while you buy a lamp, and doesn't wait.
+var _alone: bool = false
 var _racing: bool = false
 var _speed: float
 var _space: float
@@ -178,12 +181,15 @@ func _physics_process(_delta: float) -> void:
 	var gap: float = _player.global_position.distance_to(_twin.global_position)
 	var ahead: bool = gap >= 4.5 and (_player_ahead() or (to_wood and (
 			Game.pockets.wood_unlocked() or _player.global_position.distance_to(_outside()) < 5.0)))
-	if _walker.is_walking and ((gap > 7.0 and not ahead) or not _player.controls_enabled):
+	var behind: bool = gap > 7.0 and not ahead and not _alone
+	# Alone, only somebody stopping Clem to talk holds the walk up.
+	var busy: bool = not _player.controls_enabled and (not _alone or gap < 4.5)
+	if _walker.is_walking and (behind or busy):
 		_waiting = _walker.remaining()
 		_walker.stop()
 		_animator.release_pose()
 		_twin.face_towards(_player.global_position)
-	elif not _waiting.is_empty() and (gap < 4.5 or ahead) and _player.controls_enabled:
+	elif not _waiting.is_empty() and (gap < 4.5 or ahead or _alone) and not busy:
 		_walker.walk_via(_waiting)
 		_waiting.clear()
 		_animator.direct(&"Jog_Fwd", &"loop")
@@ -215,6 +221,9 @@ func _waiting_spot() -> Vector3:
 
 func _stop_leading() -> void:
 	_leading = false
+	_alone = false
+	if _gate != null:
+		_gate.keeper = null
 	set_physics_process(false)
 	_waiting.clear()
 	_walker.stop()
@@ -345,9 +354,9 @@ func _confirm() -> void:
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
 	if Game.dialogue.is_set(&"home_journal_shared") and _gate != null:
+		Game.dialogue.set_flag(&"home_lamp_errand")
 		Game.dialogue.set_flag(&"home_wood_trip")
-		_lend_key()
-		_glass.complete(_player, &"borrowed_key")
+		_glass.complete(_player, &"to_the_wood")
 	else:
 		_glass.complete(_player, &"pennant")
 	var conversation: Conversation = Conversation.find(self)
@@ -387,14 +396,6 @@ func _wood_route() -> PackedVector3Array:
 	return route
 
 
-func _lend_key() -> void:
-	if Game.pockets.wood_unlocked():
-		return
-	if _player.toolbar.is_full() and not _player.toolbar.has_item(Pockets.WOODLAND_KEY):
-		return
-	Game.dialogue.set_flag(&"has_old_woodland_key")
-
-
 func _begin_wood(restoring: bool) -> void:
 	_leading = true
 	_speed = _walker.speed
@@ -403,6 +404,7 @@ func _begin_wood(restoring: bool) -> void:
 	_walker.personal_space = 0.0
 	_route = _wood_route()
 	_crossing = restoring and Game.pockets.wood_unlocked()
+	_alone = not restoring and not LampErrand.has_lamp(Game.dialogue)
 	if not restoring:
 		_twin.rest()
 		_walker.walk_via(_route)
@@ -411,13 +413,12 @@ func _begin_wood(restoring: bool) -> void:
 
 
 func _at_gate() -> bool:
-	# A full toolbar defers the gift until the first free slot.
-	if not Game.dialogue.is_set(&"has_old_woodland_key"):
-		_lend_key()
 	if _walker.is_walking or not _waiting.is_empty():
 		return false
 	_animator.release_pose()
 	_twin.face_towards(_player.global_position)
+	_alone = false
+	_gate.keeper = null if Game.pockets.wood_unlocked() else _twin
 	if not _crossing:
 		if not _gate.is_clear():
 			return true

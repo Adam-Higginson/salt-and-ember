@@ -23,7 +23,10 @@ prefix cove The first island, the cove.
 # ---- Home island: the last evening's errand ---------------------------------
 flag home_crossing_reply How the player answered their twin over supper (1 keen, 2 together, 3 stay).
 flag home_beacon_lit The offshore beacon is burning. Set at the start of the chapter: it has always burned.
-flag home_wood_trip Clem lent you the woodland key to fetch your handmade flag.
+flag home_wood_trip You set off with Clem to fetch your handmade flag from the hideout.
+flag home_lamp You own a lamp. It hangs on your belt.
+flag home_lamp_errand Clem said the wood needs a lamp (#849). Older voyages were lent the key instead.
+flag home_lamp_lit Clem lit your lamp at the woodland gate.
 flag home_driftseeds Clem pointed out the scattering Driftseeds.
 flag home_stumpback_defeated Stumpback is gone. The shrine may still be undiscovered.
 flag home_briar_cleared The twins survived the ambush and noticed the shrine.
@@ -48,7 +51,7 @@ flag home_unread_flag Unread flag spread.
 flag home_page_briar Discovery order of the woodland spread.
 flag home_unread_briar Unread woodland spread.
 flag home_wood_entered Both twins reached the inside of the woodland gate.
-fact home_wood_unlocked The Old Woodland Key has been used at the gate.
+fact home_wood_unlocked The gate to Shrine Wood has been unlocked.
 flag home_notice Nell has read the recruitment letter.
 flag home_hands Active preparation (1 Kit, 2 Fern, 3 May, 4 Tess, 5 Mara).
 flag home_helped One household has prepared for the Fleet.

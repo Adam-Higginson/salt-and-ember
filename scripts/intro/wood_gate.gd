@@ -3,6 +3,8 @@ extends Node3D
 ## rails stay solid when the gate swings back. While shut, the cliff and shore
 ## complete the boundary, including the drop from the high side of the wood.
 
+const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
+const TALK: StringName = &"wood_gate"
 const OPEN_ANGLE: float = -108.0
 const SWING_SECONDS: float = 1.38
 const RATTLE_SECONDS: float = 0.57
@@ -13,6 +15,15 @@ const RATTLE_SECONDS: float = 0.57
 @export var shore: PackedVector3Array
 @export var field: PackedVector3Array
 
+## Whoever is waiting here with the key, or null. They unlock it once they see
+## a lamp (#849).
+var keeper: Crewmate = null:
+	set(who):
+		if who != keeper:
+			_give_back_talk()
+		keeper = who
+
+var _own_talk: StringName = &""
 var _outline: PackedVector2Array = PackedVector2Array()
 var _opening: bool = false
 var _armed: bool = false
@@ -41,7 +52,7 @@ func _ready() -> void:
 	_reach.describe_interact = _prompt
 	_reach.describe_use = _use_prompt
 	_reach.used.connect(_try_key)
-	_reach.interacted.connect(_check_lock)
+	_reach.interacted.connect(_ask_keeper)
 	Game.pockets.restored.connect(_restore)
 	_stage()
 
@@ -58,6 +69,7 @@ func _physics_process(delta: float) -> void:
 		if t >= 1.0:
 			_stage()
 		return
+	_offer_light()
 	if _player == null:
 		return
 	var here: Vector3 = to_local(_player.global_position)
@@ -66,7 +78,7 @@ func _physics_process(delta: float) -> void:
 		_armed = true
 	elif _armed and distance < 2.25 and here.z < 0.0 and _player.controls_enabled:
 		_armed = false
-		if not _player.toolbar.has_item(Pockets.WOODLAND_KEY):
+		if keeper == null and not _player.toolbar.has_item(Pockets.WOODLAND_KEY):
 			_shake()
 	if _rattle > 0.0:
 		_rattle = maxf(_rattle - delta, 0.0)
@@ -97,18 +109,58 @@ func _use_prompt(who: Player3D) -> String:
 	return "Unlock with Old Woodland Key" if held != null and held.item.id == Pockets.WOODLAND_KEY else ""
 
 
-func _check_lock(who: Player3D) -> void:
-	if who == _player and _use_prompt(who).is_empty():
-		_shake()
+# With Clem here, show the lamp. Without one, Clem says why not.
+func _ask_keeper(who: Player3D) -> void:
+	if who != _player or _opening or Game.pockets.wood_unlocked():
+		return
+	if keeper == null:
+		if _use_prompt(who).is_empty():
+			_shake()
+		return
+	_offer_light()
+	keeper.start_talking(who)
+
+
+# Once you own a lamp, going up to the keeper lights it, the same as going up
+# to the gate.
+func _offer_light() -> void:
+	if keeper == null or keeper.talk == TALK or not LampErrand.has_lamp(Game.dialogue):
+		return
+	var talk: Conversation = Conversation.find(self)
+	if talk == null:
+		return
+	if not talk.ended.is_connected(_lamp_shown):
+		talk.ended.connect(_lamp_shown)
+	_own_talk = keeper.talk
+	keeper.talk = TALK
+
+
+func _give_back_talk() -> void:
+	if keeper != null and _own_talk != &"":
+		keeper.talk = _own_talk
+	_own_talk = &""
+
+
+func _lamp_shown(talk: StringName) -> void:
+	# Loading a voyage cuts the talk short, and nobody has lit it then.
+	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
+			or not Game.dialogue.is_set(LampErrand.LIT):
+		return
+	_give_back_talk()
+	if Game.pockets.open_wood():
+		_open()
 
 
 func _prompt(who: Player3D) -> String:
+	if keeper != null:
+		return "Hold up the lamp" if LampErrand.has_lamp(Game.dialogue) \
+				else "Locked · Ask Clem"
 	if not _use_prompt(who).is_empty():
 		return ""
 	if who.toolbar.has_item(Pockets.WOODLAND_KEY):
 		return "Locked · Equip the Old Woodland Key"
-	if Game.dialogue.is_set(&"home_wood_trip") and who.toolbar.is_full():
-		return "Free a toolbar slot for the Old Woodland Key"
+	if Game.dialogue.is_set(&"home_wood_trip"):
+		return "Locked · Clem has the key"
 	return "Locked · Needs the Old Woodland Key"
 
 
@@ -122,8 +174,13 @@ func _shake() -> void:
 func _try_key(who: Player3D) -> void:
 	if who != _player or _opening or Game.pockets.wood_unlocked():
 		return
-	if not Game.pockets.unlock_wood(who.toolbar.top()):
-		return
+	if Game.pockets.unlock_wood(who.toolbar.top()):
+		_open()
+
+
+func _open() -> void:
+	if LampErrand.has_lamp(Game.dialogue):
+		Game.dialogue.set_flag(LampErrand.LIT)
 	_reach.enabled = false
 	_latch.stop()
 	_creak.play_now()
@@ -133,6 +190,8 @@ func _try_key(who: Player3D) -> void:
 
 
 func _restore() -> void:
+	# The voyage loaded may be from before the lamp was bought.
+	_give_back_talk()
 	_latch.stop()
 	_creak.stop()
 	_stage()

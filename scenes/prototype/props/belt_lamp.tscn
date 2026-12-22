@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/belt_lamp.gd" id="1_belt"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/hand_lamp.tscn" id="2_lantern"]
+
+[node name="BeltLamp" type="Node3D"]
+editor_description = "The lamp Jo sells, on the player's belt. Move At Hip in the Inspector to hang it somewhere else, and scale Lantern to change its size."
+script = ExtResource("1_belt")
+
+[node name="Lantern" parent="." instance=ExtResource("2_lantern")]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 0, 0.14, 0)
+swing_degrees = 5.0
+period = 1.3
