@@ -10,3 +10,5 @@ lore = "What went in the fish stew at home."
 color = Color(0.42, 0.55, 0.32, 1)
 model_path = "res://assets/third_party/tripo/thyme_clump/thyme_clump.fbx"
 model_size = Vector3(0.14, 0.18, 0.14)
+hold_up_path = "res://assets/placeholder/households/thyme_bunch.glb"
+hold_up_size = Vector3(0.42, 0.34, 0.34)

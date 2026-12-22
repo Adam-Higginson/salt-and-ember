@@ -47,10 +47,18 @@ gardener: If she gets all that way and finds nothing growing, she can make a sta
 -> ask
 
 ~ herbs
+? home_bees_told and not home_supper_thyme
+-> wild
 ? home_asked
 gardener: Thyme and parsley. Whatever's green and smells right, and isn't a bean.
 ? else
 gardener: Whatever's green and smells right. You'll know it when you've got it.
+-> ask
+
+# Bea looks after the hives now (#792). She paints the lids, so the jars match.
+~ wild
+gardener: Wild thyme? It won't take in a bed. I've tried it three times.
+gardener: Your gran would never tell me where hers came from either. I only look after her bees. I paint each lid the same as its hive, so I know whose honey is whose.
 -> ask
 
 ~ terraces

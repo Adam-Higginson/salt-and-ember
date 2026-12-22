@@ -53,6 +53,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_finds.tscn" id="109_finds"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/summit_lookout.tscn" id="summit_view"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_long_way.tscn" id="446_long_way"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/ask_the_bees.tscn" id="792_bees"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/home_shops.tscn" id="448_shops"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade.tscn" id="448_quay"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/promenade_life.tscn" id="448_life"]
@@ -616,7 +617,7 @@ _data = {
 point_count = 13
 
 [sub_resource type="BoxShape3D" id="NellsDoorwayZone"]
-size = Vector3(1.3, 2, 0.9)
+size = Vector3(1.5, 2, 1.8)
 
 [sub_resource type="BoxShape3D" id="KitchenDoorwayZone"]
 size = Vector3(1.3, 2, 0.6)
@@ -1168,6 +1169,8 @@ position = Vector3(-6.7, 40, 67.5)
 
 [node name="LongWay" parent="." instance=ExtResource("446_long_way")]
 
+[node name="AskTheBees" parent="." instance=ExtResource("792_bees")]
+
 [node name="ShrineWood" parent="." instance=ExtResource("647_shrine_wood")]
 
 [node name="Promenade" parent="." instance=ExtResource("448_quay")]
@@ -1431,6 +1434,7 @@ cutscene = &"into_nells"
 requires = &"home_at_nells"
 
 [node name="Shape" parent="NellsDoorway" index="0"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.45)
 shape = SubResource("NellsDoorwayZone")
 
 [node name="NellsCottage" parent="." groups=["props"] instance=ExtResource("140_nells_kitchen")]

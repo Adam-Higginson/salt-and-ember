@@ -7,7 +7,13 @@
 -> helped
 ? home_notice and not home_reported
 -> offer
+? home_bees_told and not home_supper_thyme and not home_supper_served
+-> hives
 -> ordinary
+
+~ hives
+mara: The hives? Take the path by the lamp and keep to the wall. They won't mind you.
+-> END
 
 ~ offer
 mara: Can you hold the ring on this shutter while I fasten it? Keep hold until the bells stop.

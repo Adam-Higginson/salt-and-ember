@@ -110,3 +110,71 @@ lantern: Hold me a little lower.
 narrator: A path goes down from your cottage, past the jetty and all the way to the arch.
 lantern: Where's the sea?
 -> END
+
+# Gran's wild thyme (#792). The two jars on Nell's shelf, the hives on the ridge
+# and what their bees fly to. The green lid is the clue: keep it a taste, never
+# an instruction. Asking the bees gets you no words back, only where they go.
+~ honey
+narrator: A jar of honey from each hive. Bea has painted the lids to match.
+-> honey_which
+
+~ honey_which
+- (Taste the one with the yellow lid) -> honey_yellow
+- (Taste the one with the green lid) -> honey_green
+- (Put the spoon back) -> END
+
+~ honey_yellow
+set home_honey_yellow
+narrator: This one is soft and sweet, with a little heather in it.
+-> honey_which
+
+~ honey_green
+set home_honey_green
+narrator: This one is warm and sharp, like the hillside in the sun.
+narrator: Gran's stew tasted like this, right at the end.
+-> honey_which
+
+~ hive_yellow
+narrator: The yellow hive. It hums if you put your ear to it.
+-> END
+
+~ hive_green
+narrator: The green hive. The paint has worn off one corner, where somebody used to lean.
+-> END
+
+~ bees_yellow
+set home_hives_asked
+narrator: You ask the yellow hive where Gran picked her thyme.
+@shot bees_to_the_heather
+narrator: Nobody answers. A few of them hurry off along the path you came by.
+-> END
+
+~ bees_green
+set home_hives_asked
+narrator: You ask the green hive where Gran picked her thyme.
+@shot bees_over_the_brow
+narrator: Nobody answers. A few of them hurry off across the grass, as if they were late for something.
+-> END
+
+~ bee_heather
+narrator: Heather. The bees are all over it. It smells sweet, and nothing like Gran's stew.
+-> END
+
+~ thyme_patch
+narrator: Wild thyme, all the way down the bank. The bees don't mind you.
+-> END
+
+~ thyme_hands_full
+narrator: You haven't a hand free for the thyme. Make some room and come back to it.
+-> END
+
+~ thyme_picked
+narrator: The oldest stems were cut years ago, all from the side by the flat stone.
+@hold_up thyme
+narrator: You got some of Gran's *Wild Thyme*! Nell will want it for the stew.
+@put_away
+-> END
+
+~ thyme_stone
+narrator: One edge of the stone is worn smooth. If you sit here, you can see every boat that comes round the headland.
+-> END

@@ -145,3 +145,22 @@ func test_relief_is_cached_and_fades_to_paper_only_offshore() -> void:
 	assert_float(relief.get_pixel(99, 48).g).is_equal(1.0)
 	assert_float(relief.get_pixel(75, 48).g).is_zero()
 	assert_object(survey.relief()).is_same(relief)
+
+
+func test_a_place_somebody_marks_shows_before_youve_been() -> void:
+	Game.dialogue.reset()
+	var root: Node3D = Node3D.new()
+	auto_free(root)
+	var mark: MapLandmark = MapLandmark.new()
+	mark.marked_when = &"home_bees_told"
+	root.add_child(mark)
+	mark.position = Vector3(21, 28, 99)
+	var runner: GdUnitSceneRunner = scene_runner(root)
+	await physics_ticks(runner, 1)
+	var home: HomeExploration = HomeExploration.new()
+	assert_int(HomeChart.landmarks(root, home).size()).is_zero()
+	Game.dialogue.set_flag(&"home_bees_told")
+	assert_bool(HomeChart.landmarks(root, home)[0].pointed_out).is_true()
+	home.visit(mark.global_position)
+	assert_bool(HomeChart.landmarks(root, home)[0].pointed_out).is_false()
+	Game.dialogue.reset()

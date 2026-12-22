@@ -10,6 +10,9 @@ const TEAL: Color = Color("164745")
 const GOLD: Color = Color("efbb58")
 const BOOK_FONT: Font = preload("res://assets/fonts/book_font.tres")
 const TITLE_FONT: Font = preload("res://assets/fonts/title_font.tres")
+const PENCIL: Color = Color("7a2f24")
+## How far apart the dots of a pencilled way are on the page.
+const DOTS: float = 6.5
 const OVERVIEW: float = 1.5
 const CLOUD: Texture2D = preload("res://assets/placeholder/map/cloud.png")
 const HOUSE: Texture2D = preload("res://assets/placeholder/map/cottage.png")
@@ -75,6 +78,7 @@ func _ready() -> void:
 	_ink.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_ink.draw.connect(_draw_map)
 	_page.resized.connect(_update_page)
+	_show_told()
 	_update_page()
 
 
@@ -209,6 +213,8 @@ func _draw_map() -> void:
 			Rect2(5, 6, 41, 47)]
 	var visible_places: Array[HomeChart.Place] = []
 	for place: HomeChart.Place in _chart.places:
+		_pencil(place.way)
+	for place: HomeChart.Place in _chart.places:
 		var at: Vector2 = _screen(place.at)
 		if not Rect2(Vector2(6, 12), size - Vector2(12, 40)).has_point(at):
 			continue
@@ -276,6 +282,33 @@ func _symbol(at: Vector2, place: HomeChart.Place) -> void:
 		var origin: Vector2 = Vector2(index % 2, floori(float(index) / 2)) * cell
 		_ink.draw_texture_rect_region(VILLAGE, rect, Rect2(origin, cell))
 	_ink.draw_set_transform(Vector2.ZERO)
+
+
+# The way somebody has pencilled in for you, dotted along the footpaths.
+func _pencil(way: PackedVector2Array) -> void:
+	var gone: float = 0.0
+	var last: Vector2 = Vector2.INF
+	for point: Vector2 in way:
+		var at: Vector2 = _screen(point)
+		gone += at.distance_to(last) if last.is_finite() else DOTS
+		last = at
+		if gone < DOTS:
+			continue
+		gone = 0.0
+		_ink.draw_circle(at, 2.5, PAPER, true, -1, true)
+		_ink.draw_circle(at, 1.4, PENCIL, true, -1, true)
+
+
+# Opens with you and wherever you've been told about both on the page.
+func _show_told() -> void:
+	var seen: Rect2 = Rect2(_centre, Vector2.ZERO)
+	for place: HomeChart.Place in _chart.places:
+		if place.pointed_out:
+			seen = seen.expand(_chart.project(place.at))
+	if seen.has_area():
+		var room: Vector2 = _page.size - Vector2(150, 130)
+		_scale = clampf(minf(room.x / seen.size.x, room.y / seen.size.y), OVERVIEW, _scale)
+		_centre = seen.get_center()
 
 
 func _arrow(at: Vector2, angle: float, tint: Color) -> void:

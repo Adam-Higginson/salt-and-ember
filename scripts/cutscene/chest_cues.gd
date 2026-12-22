@@ -343,6 +343,9 @@ static func make_treasure(tool: HandTool) -> Node3D:
 ## The model of [param item] to hold up (the captain's pot): its own model
 ## stood on end, handle up, turning on the spot; otherwise a greybox block.
 static func make_item_treasure(item: Item) -> Node3D:
+	if not item.hold_up_path.is_empty():
+		return _treasure_of(item.hold_up_path, item.hold_up_size, item.color,
+				ITEM_TURN_DEGREES)
 	return _treasure_of(item.model_path, item.model_size, item.color,
 			ITEM_TURN_DEGREES)
 

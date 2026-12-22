@@ -32,9 +32,27 @@ twin: I'll meet you up at the spyglass. If we get there while the sails are stil
 ? home_supper_cut
 -> range
 ? home_supper_thyme and shop.fishmonger.herring
+-> ready
+? home_supper_thyme
+-> need_fish
+? home_bees_told
+-> honey
+twin: Ask Nell about the thyme. She knows something about it.
+-> END
+
+~ ready
 twin: There's room on the table for the fish now. I'll bring the bowls over when you're ready.
+-> END
+
+~ need_fish
+twin: That smells just like Gran's kitchen. We only need the herring from Tom's counter now.
+-> END
+
+~ honey
+? home_honey_green
+twin: You thought so too? I had some on my finger and I could have been standing on that stool.
 ? else
-twin: I'll see to the bread. Nell wanted a sprig of thyme from the garden and a herring from Tom's counter.
+twin: Have you tried the honey? I think only one of those jars tastes like Gran's stew. I want to know if you pick the same one.
 -> END
 
 ~ range
