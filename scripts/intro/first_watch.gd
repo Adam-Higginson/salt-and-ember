@@ -5,7 +5,11 @@ extends Node
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
+const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
+const RECIPE_BADGE: Texture2D = preload("res://assets/journal/new_recipe.png")
+const BADGE_PLACE: Vector2 = Vector2(6, 21)
+const BADGE_STEP: Vector2 = Vector2(27, 0)
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
 const ROUTE: Array[StringName] = [&"home_bedtime",
@@ -19,7 +23,8 @@ var _guides: Array[Guide] = []
 var _hushed: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
 var _note: PanelContainer
-var _badge: TextureRect
+var _badge: UnreadBadge
+var _recipe_badge: UnreadBadge
 var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
@@ -126,16 +131,11 @@ func _ready() -> void:
 	if _walk.hud is Hud3D:
 		_note = NOTE.instantiate() as PanelContainer
 		_walk.hud.add_child(_note)
-		_badge = TextureRect.new()
-		_badge.name = "JournalUnread"
-		_badge.texture = BADGE
-		_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_badge.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_badge.position = Vector2(6, 21)
-		_badge.size = Vector2(24, 24)
-		_badge.hide()
+		_badge = UnreadBadge.make("JournalUnread", BADGE)
+		_badge.position = BADGE_PLACE
 		_walk.hud.add_child(_badge)
+		_recipe_badge = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
+		_walk.hud.add_child(_recipe_badge)
 	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
 	if whale != null:
 		var observer: Sighting = Sighting.new()
@@ -261,7 +261,11 @@ func _process(delta: float) -> void:
 			_remaining = 6.0 if not words.is_empty() else 0.0
 	var exploring: bool = _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
 			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
-	_badge.visible = exploring and _has_journal() and Notes.has_unread(Game.dialogue)
+	var can_read: bool = exploring and _has_journal()
+	_badge.visible = can_read and Notes.has_unread_story(Game.dialogue)
+	_recipe_badge.visible = can_read and Recipes.has_unread(Game.dialogue)
+	# The pot stands beside the book, or in its place when it's alone.
+	_recipe_badge.position = BADGE_PLACE + (BADGE_STEP if _badge.visible else Vector2.ZERO)
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and exploring \
 			and _remaining > 0.0 and (_fighter == null or _fighter.woodland_opponent == null)
 	if _note.visible:
@@ -401,6 +405,8 @@ func _on_flag_changed(flag: StringName, value: int) -> void:
 	_dirty = true
 	if value != 0:
 		Notes.changed(Game.dialogue, flag)
+		if _recipe_badge != null and Recipes.is_unread_flag(flag):
+			_recipe_badge.flash()
 	if value == 0 or _walk.phase != HomeWalk.Phase.ASHORE or not _box.is_node_ready():
 		return
 	if flag == &"home_lantern_awake" and Game.dialogue.is_set(&"home_box_open") \

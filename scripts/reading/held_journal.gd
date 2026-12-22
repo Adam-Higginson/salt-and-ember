@@ -6,7 +6,14 @@ const GRIP_X: float = 1.83
 const Leaf = preload("res://scripts/reading/journal_leaf.gd")
 const Grip = preload("res://scripts/reading/journal_grip.gd")
 const PAPER: Shader = preload("res://shaders/journal_paper.gdshader")
-const LEATHER: Material = preload("res://assets/placeholder/materials/leather.tres")
+const BINDING: PackedScene = preload("res://assets/placeholder/journal/binding.glb")
+const RECIPE_TAB: PackedScene = preload("res://assets/placeholder/journal/recipe_tab.glb")
+const PAINTED: Shader = preload("res://shaders/journal_binding.gdshader")
+## Which way the brush went on each part, and how small its dabs are.
+const STROKES: Dictionary[String, Vector2] = {
+	"Leather": Vector2(9, 22), "Brass": Vector2(14, 30), "Pages": Vector2(3, 90),
+	"Ribbon": Vector2(40, 9), "Thread": Vector2(30, 30), "Cloth": Vector2(26, 60),
+}
 ## How high the book settles once it has come up into the reader's hands.
 const REST_Y: float = 0.055
 ## How far the reader's eye sits from the spread, held at arm's length.
@@ -18,6 +25,12 @@ const CLOSER: float = 1.6
 const PAGE_X: float = 0.8
 const ROW_Y: float = 0.29
 const LEAN_SECONDS: float = 0.32
+## How far up its leaf the recipe tab is sewn, and how far down it lies when other
+## leaves cover it.
+const TAB_Y: float = 0.62
+const UNDER: float = 0.024
+## A turning leaf is lifted just clear of the ones lying flat.
+const FOLD_Z: float = 0.009
 
 var _stage: SubViewport
 var _book: Node3D
@@ -34,6 +47,11 @@ var _lift: Tween
 var _camera: Camera3D
 var _lean: Tween
 var _closer: bool = false
+var _tab: Node3D
+var _tab_over: bool = false
+var _tab_turns: bool = false
+var _tab_ahead: float = 0.0
+var _tab_was_ahead: float = 0.0
 ## Which page the close view is on (-1 left, 1 right) and whether it looks at
 ## the top of it (1) or the foot (-1).
 var _page: int = -1
@@ -73,8 +91,8 @@ func _ready() -> void:
 	_stage.add_child(_book)
 	_book.position.y = REST_Y
 	_book.rotation_degrees = Vector3(-9, 0, -1.4)
+	_dress(BINDING)
 	for side: int in [-1, 1]:
-		_binding(side)
 		_leaves.append(_sheet(side))
 		_next_leaves.append(_ink(null, 0))
 	_fold = _paper(1)
@@ -182,6 +200,7 @@ func show_spread(reading: BookReading) -> void:
 	if _turning != null and _turning.is_running():
 		_turning.custom_step(1.0)
 	var next: int = reading.left_index
+	_mark_recipes(reading)
 	var right: bool = next > _index
 	var moving: int = 1 if right else 0
 	var back: int = 1 - moving
@@ -197,7 +216,7 @@ func show_spread(reading: BookReading) -> void:
 		material.set_shader_parameter("ink", _leaves[moving].get_texture())
 		material.set_shader_parameter("reverse_ink", _next_leaves[back].get_texture())
 		_paper_faces[moving].set_shader_parameter("ink", _next_leaves[moving].get_texture())
-		_fold.position.z = 0.009
+		_fold.position.z = FOLD_Z
 		_fold.visible = true
 		material.set_shader_parameter("turn", 0.0)
 		_turning.tween_method(_curl, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_SINE)
@@ -214,9 +233,57 @@ func show_spread(reading: BookReading) -> void:
 	_index = next
 
 
+# A linen tab folded round the edge of the first recipe's leaf. It goes over with
+# that leaf, and shows from underneath when other leaves lie on top.
+func _mark_recipes(reading: BookReading) -> void:
+	if not reading.has_recipes() or reading.book.recipes_at == 0:
+		return
+	var over: bool = reading.in_recipes()
+	var ahead: float = 0.0
+	if reading.left_index > reading.book.recipes_at:
+		ahead = UNDER
+	elif reading.left_index < reading.book.recipes_at - 2:
+		ahead = -UNDER
+	if _tab == null:
+		_tab = _dress(RECIPE_TAB)
+		_set_tab(&"sewn", true)
+		_set_tab(&"sewn_at", TAB_Y)
+		_tab_over = over
+		_tab_ahead = ahead
+	_tab_turns = over != _tab_over
+	_tab_over = over
+	_tab_was_ahead = _tab_ahead
+	_tab_ahead = ahead
+	_place_tab(0.0 if _index >= 0 else 1.0)
+
+
+# Bends the tab with its leaf, [param amount] of the way through turning a page.
+func _place_tab(amount: float) -> void:
+	var moving: bool = _tab_turns and amount < 1.0
+	var left: bool = _tab_over != moving
+	_set_tab(&"side", -1.0 if left else 1.0)
+	_set_tab(&"turn", amount if moving else 0.0)
+	_tab.position.z = FOLD_Z if moving else 0.0
+	# It changes places with the other leaves while nobody can see: edge on, or
+	# under the leaf that is turning.
+	var changed: float = smoothstep(0.4, 0.6, amount)
+	if not _tab_turns:
+		var covering: bool = absf(_tab_ahead) > absf(_tab_was_ahead)
+		changed = smoothstep(0.8, 1.0, amount) if covering else smoothstep(0.0, 0.2, amount)
+	_set_tab(&"ahead", lerpf(_tab_was_ahead, _tab_ahead, changed))
+
+
+func _set_tab(setting: StringName, value: Variant) -> void:
+	for found: Node in _tab.find_children("*", "MeshInstance3D", true, false):
+		var coat: ShaderMaterial = (found as MeshInstance3D).material_override as ShaderMaterial
+		coat.set_shader_parameter(setting, value)
+
+
 func _curl(amount: float) -> void:
 	var material: ShaderMaterial = _fold.material_override as ShaderMaterial
 	material.set_shader_parameter("turn", amount)
+	if _tab != null:
+		_place_tab(amount)
 	for hand: Node3D in _hands:
 		hand.position.x = signf(hand.position.x) * (GRIP_X + 0.08 * sin(amount * PI))
 
@@ -271,27 +338,21 @@ func _paper(side: int) -> MeshInstance3D:
 	return paper
 
 
-func _binding(side: int) -> void:
-	var cover: MeshInstance3D = _box(_book, Vector3(0.84 * side, 0, -0.155),
-			Vector3(1.68, 2.29, 0.09), Color("603325"))
-	cover.material_override = LEATHER
-	for i: int in 9:
-		var tint: Color = Color("c8a372") if i % 3 == 0 else Color("eed2a1")
-		_box(_book, Vector3(side * (0.8 - i * 0.001), 0, -0.107 + 0.011 * i),
-				Vector3(1.6, 2.16 - 0.004 * i, 0.012), tint)
-	for end: int in [-1, 1]:
-		_box(_book, Vector3(1.61 * side, 1.076 * end, -0.09),
-				Vector3(0.14, 0.14, 0.054), Color("bc8740"))
-	if side == -1:
-		var tail: MeshInstance3D = _box(_book, Vector3(-0.96, -1.045, -0.10),
-				Vector3(0.115, 0.51, 0.023), Color("9e3524"))
-		tail.rotation.z = -0.13
-
-
-func _box(root: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
-	return _piece(root, mesh, at, color)
+# The cover, its brass and the leaves underneath, in the game's own paint.
+func _dress(model: PackedScene) -> Node3D:
+	var made: Node3D = model.instantiate() as Node3D
+	_book.add_child(made)
+	for found: Node in made.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = found as MeshInstance3D
+		var plain: BaseMaterial3D = part.get_active_material(0) as BaseMaterial3D
+		var coat: ShaderMaterial = ShaderMaterial.new()
+		coat.shader = PAINTED
+		coat.set_shader_parameter("tint", plain.albedo_color)
+		coat.set_shader_parameter("stroke", STROKES.get(String(part.name), Vector2(12, 24)))
+		coat.set_shader_parameter("gleam", 0.6 if part.name == &"Brass" else 0.0)
+		part.material_override = coat
+		part.extra_cull_margin = 2.0
+	return made
 
 
 func _piece(root: Node3D, mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3D:
