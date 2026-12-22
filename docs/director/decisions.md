@@ -48,8 +48,16 @@ to the table in jerks is the Hollow from the later fights, not a new creature. Y
 out to look: not seeing is worse. Vale is the original model with modelled fingers, a real sword
 and a real torch. All cutscene lines are on the banner.
 
-**Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Out.
-Now."; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
+**Changed after Adam played it:** a noise outside the bedroom wakes both twins, and it turns out
+to be Nell. The front door stays shut until it bursts open. The player chooses where to hide, in
+the cellar or under a bed, and is killed with a jump scare if they are too slow (this replaces
+"no game over"). Vale only shouts from outside, and the thing comes apart. The storm is muffled
+indoors and extreme when the door opens, with rain on every window. Things hanging in the cellar
+can be bumped into. The camera is free on the cellar stairs. Adam really likes the way the
+player adds, shakes, tips and pours when cooking, and wants it used elsewhere.
+
+**Drafted, for Adam to judge:** every line of the scene; the timings; Vale's "Nell sent me. Come
+out to the light. Now!"; the storm falling almost silent before "It's gone quiet"; Otis leaving with Vale instead
 of running on the jetty; "It's only the wind" and "You shut it. I watched you." The sounds are
 placeholders.
 

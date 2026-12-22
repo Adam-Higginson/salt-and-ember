@@ -49,7 +49,7 @@ func _step(delta: float) -> void:
 			push = shove.z
 	if elapsed < BURSTS_AT:
 		# Something still holds it: it is dragged back after each shove.
-		push -= (angle - _from) * 90.0 + speed * 6.0
+		push -= (angle - _from) * 220.0 + speed * 6.0
 	elif elapsed > BURSTS_AT + 0.42:
 		push += (HANGS - angle) * HANG + _gust()
 	var before: float = speed
@@ -60,6 +60,9 @@ func _step(delta: float) -> void:
 		if speed > 0.6:
 			banged.emit(speed)
 		speed *= -BOUNCE
+	elif elapsed < BURSTS_AT:
+		# It is still on the latch, and only rattles.
+		angle = maxf(angle, SHUT)
 	elif angle < SHUT + 0.12:
 		angle = SHUT + 0.12
 		speed = absf(speed) * BOUNCE

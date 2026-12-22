@@ -6,6 +6,7 @@ extends Node3D
 ## have; this gives it its solid parts, its feet and its light.
 
 const NightStage = preload("res://scripts/night/night_stage.gd")
+const HangingThing = preload("res://scripts/night/hanging_thing.gd")
 const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 const ROOM: PackedScene = preload("res://assets/placeholder/night/cellar.glb")
 const TIN_MODEL: PackedScene = preload("res://assets/placeholder/night/chocolate_tin.glb")
@@ -15,6 +16,9 @@ const CRATE: PackedScene = preload("res://scenes/prototype/props/crate.tscn")
 const GARLIC: PackedScene = preload("res://scenes/prototype/dressing/garlic_braid.tscn")
 const HERBS: PackedScene = preload("res://scenes/prototype/dressing/hanging_herbs.tscn")
 const LEEKS: PackedScene = preload("res://scenes/prototype/dressing/nells_carrots_leeks.tscn")
+const TABLE: PackedScene = preload("res://scenes/prototype/dressing/nells_table.tscn")
+const THUMP: AudioStream = preload("res://assets/audio/combat/cloth2.ogg")
+const CREAK: AudioStream = preload("res://assets/audio/ui/wood.wav")
 const LOGS: PackedScene = preload("res://scenes/prototype/dressing/log_basket.tscn")
 const BOOKCASE: String = "res://assets/third_party/meshy/bookshelf_empty/model/model.glb"
 const CROCKS: String = "res://assets/third_party/meshy/crock_shelf/model/model.glb"
@@ -51,6 +55,10 @@ const THIRD_AT: float = -1.0
 ## The ham hanging under where the third one stops. It swings, and nothing down
 ## here has touched it.
 const HAM_BY_THE_THIRD: int = 4
+## An old kitchen table, with room under it.
+const TABLE_AT: Vector3 = Vector3(1.0, 0.0, -3.45)
+## How wide somebody is, and how tall.
+const SOMEBODY: Vector2 = Vector2(0.24, 1.3)
 
 var _gaps: Array[ShaderMaterial] = []
 var _feet: Vector3 = Vector3(CLEM_AT, OTIS_AT, -50.0)
@@ -59,9 +67,12 @@ var milk: Node3D
 var tin: Node3D
 var _room: Node3D
 var _dust: CPUParticles3D
+## Whoever may walk into what hangs down here.
+var visitors: Array[Node3D] = []
+var _hanging: Dictionary[Node3D, HangingThing] = {}
+var _were: Dictionary[Node3D, Vector3] = {}
+var _quiet: float = 0.0
 var _time: float = 0.0
-## How far the nearest ham is swinging, in radians.
-var _stirred: float = 0.0
 var _spared: Array[Light3D] = []
 
 
@@ -91,6 +102,7 @@ func _init() -> void:
 	_solid(Vector3(-2.0, 0.6, -5.0), Vector3(1.0, 1.2, 2.0))
 	_solid(Vector3(2.0, 0.6, -5.0), Vector3(0.9, 1.2, 1.5))
 	_solid(Vector3(1.95, 0.6, -1.5), Vector3(1.0, 1.2, 2.4))
+	_solid(TABLE_AT + Vector3(0, 0.37, 0), Vector3(1.8, 0.74, 0.86))
 	for z: float in [-5.75, -6.2]:
 		_gaps.append(_gap(z))
 		_shine_through(z)
@@ -133,10 +145,43 @@ func _furnish() -> void:
 	_put(CRATE, Vector3(-1.5, 0.0, -5.5), 0.62, 0.55)
 	_put(LEEKS, Vector3(1.98, 0.89, -1.13), 0.85, 1.3)
 	_put(LOGS, Vector3(-1.98, 0.0, -0.75), 1.0, 0.7)
-	_put(GARLIC, Vector3(-2.16, 1.35, -1.85), 1.15, 0.6)
-	_put(GARLIC, Vector3(-2.18, 1.42, -1.66), 0.95, 2.2)
-	_put(HERBS, Vector3(-2.12, 1.4, -1.2), 1.0, PI * 0.5)
-	_put(HERBS, Vector3(-2.12, 1.42, -4.6), 1.05, PI * 0.5)
+	_put(TABLE, TABLE_AT, 0.95, PI)
+	_hang(GARLIC, Vector3(-2.16, 2.08, -1.85), 1.15, 0.6, 0.0)
+	_hang(GARLIC, Vector3(-2.18, 2.02, -1.66), 0.95, 2.2, 0.0)
+	_hang(HERBS, Vector3(-2.12, 2.0, -1.2), 1.0, PI * 0.5, 0.0)
+	_hang(HERBS, Vector3(-2.12, 2.05, -4.6), 1.05, PI * 0.5, 0.0)
+	# From the beams, where you have to duck past them.
+	_hang(GARLIC, Vector3(0.15, 2.3, -1.75), 1.2, 1.1, 0.42)
+	_hang(GARLIC, Vector3(0.32, 2.3, -1.85), 1.0, 2.7, 0.3)
+	_hang(HERBS, Vector3(-0.75, 2.3, -2.7), 1.0, 0.5, 0.36)
+	for i: int in 5:
+		var ham: Node3D = _room.get_node_or_null("Ham%d" % (i + 1)) as Node3D
+		if ham != null:
+			_hanging[ham] = HangingThing.new(0.86, 0.17)
+
+
+# On a cord [param cord] long from [param hook], and free to swing.
+func _hang(scene: PackedScene, hook: Vector3, size: float, turn: float, cord: float) -> void:
+	var from: Node3D = Node3D.new()
+	from.position = hook
+	add_child(from)
+	var tall: float = (0.63 if scene == GARLIC else 0.6) * size
+	var thing: Node3D = scene.instantiate() as Node3D
+	thing.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size),
+			Vector3.DOWN * (cord + tall))
+	from.add_child(thing)
+	if cord > 0.0:
+		var string: MeshInstance3D = MeshInstance3D.new()
+		var line: CylinderMesh = CylinderMesh.new()
+		line.top_radius = 0.006
+		line.bottom_radius = 0.006
+		line.height = cord + 0.03
+		line.radial_segments = 6
+		line.material = NightStage.paint(Color("8a6a42"))
+		string.mesh = line
+		string.position.y = -cord * 0.5
+		from.add_child(string)
+	_hanging[from] = HangingThing.new(cord + tall * 0.6, 0.07 if scene == GARLIC else 0.15, 0.8)
 
 
 func _put(scene: PackedScene, at: Vector3, size: float, turn: float) -> void:
@@ -189,14 +234,39 @@ func up(place: Vector3) -> Vector3:
 
 func _process(delta: float) -> void:
 	_time += delta
-	for i: int in 5:
-		var ham: Node3D = _room.get_node_or_null("Ham%d" % (i + 1)) as Node3D
-		if ham == null:
+	var i: int = 0
+	for hook: Node3D in _hanging:
+		i += 1
+		_hanging[hook].advance(delta)
+		# Never quite still: there is always a draught.
+		var lean: Vector2 = _hanging[hook].lean()
+		hook.rotation.x = lean.x + cos(_time * 1.6 + i * 1.3) * 0.008
+		hook.rotation.z = lean.y + sin(_time * 1.9 + i * 2.1) * 0.012
+
+
+# Walk into one and it swings.
+func _physics_process(delta: float) -> void:
+	_quiet -= delta
+	for who: Node3D in visitors:
+		if not is_instance_valid(who):
 			continue
-		var swing: float = 0.012 + (_stirred if i == HAM_BY_THE_THIRD else 0.0)
-		ham.rotation.z = sin(_time * 1.9 + i * 2.1) * swing
-		ham.rotation.x = cos(_time * 1.6 + i * 1.3) * swing * 0.7
-	_stirred = move_toward(_stirred, 0.0, delta * 0.012)
+		var feet: Vector3 = to_local(who.global_position)
+		var pace: Vector3 = (feet - _were[who]) / delta if _were.has(who) else Vector3.ZERO
+		_were[who] = feet
+		# Somebody put there by a cut didn't walk there.
+		if feet.y > 0.6 or pace.length() > 12.0:
+			continue
+		for hook: Node3D in _hanging:
+			var thing: HangingThing = _hanging[hook]
+			# Over their heads.
+			if hook.position.y - thing.drop - thing.girth > feet.y + SOMEBODY.y:
+				continue
+			var hit: float = thing.meet(Vector2(feet.x - hook.position.x, feet.z - hook.position.z),
+					SOMEBODY.x, Vector2(pace.x, pace.z))
+			if hit > 0.5 and _quiet <= 0.0:
+				_quiet = 0.5
+				_sound(THUMP, hook.position + Vector3.DOWN * thing.drop, -10.0, 0.6)
+				_sound(CREAK, hook.position, -12.0, randf_range(0.7, 0.9))
 
 
 # Each its own body: a camera whose arm starts inside one of a body's shapes
@@ -246,12 +316,17 @@ func tread(who: int, to: float, heavy: bool = false) -> void:
 	_feet[who] = to
 	for light: ShaderMaterial in _gaps:
 		light.set_shader_parameter(&"feet", _feet)
+	_sound(HEAVY if heavy else STEP, Vector3(to, HEAD_ROOM, -5.9), 0.0 if heavy else -11.0,
+			0.62 if heavy else 1.25)
+
+
+func _sound(clip: AudioStream, at: Vector3, db: float, pitch: float) -> void:
 	var spot: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	add_child(spot)
-	spot.position = Vector3(to, HEAD_ROOM, -5.9)
-	spot.stream = HEAVY if heavy else STEP
-	spot.pitch_scale = 0.62 if heavy else 1.25
-	spot.volume_db = 0.0 if heavy else -11.0
+	spot.position = at
+	spot.stream = clip
+	spot.pitch_scale = pitch
+	spot.volume_db = db
 	spot.unit_size = 5.0
 	spot.finished.connect(spot.queue_free)
 	spot.play()
@@ -260,4 +335,6 @@ func tread(who: int, to: float, heavy: bool = false) -> void:
 func dust(at: float) -> void:
 	_dust.position = Vector3(at, HEAD_ROOM - 0.02, -5.95)
 	_dust.restart()
-	_stirred = 0.11
+	var ham: Node3D = _room.get_node_or_null("Ham%d" % (HAM_BY_THE_THIRD + 1)) as Node3D
+	if ham != null:
+		_hanging[ham].speed = Vector2(0.34, 0.12)

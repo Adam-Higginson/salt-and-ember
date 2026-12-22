@@ -7,16 +7,20 @@ const WindDoor = preload("res://scripts/night/wind_door.gd")
 const BrokenWalk = preload("res://scripts/night/broken_walk.gd")
 const PotDrink = preload("res://scripts/night/pot_drink.gd")
 const Kitchen = preload("res://scripts/night/night_kitchen.gd")
-const Clock = preload("res://scripts/night/hiding_clock.gd")
+## One each for the twins and Otis.
+const MUGS: int = 3
+## As far as a door still on its latch can give, in radians.
+const RATTLE: float = 0.1
 
 
 func test_the_door_holds_bursts_and_never_goes_through_the_wall() -> void:
 	var door: WindDoor = WindDoor.new()
 	var bangs: Array[float] = []
 	door.banged.connect(func(speed: float) -> void: bangs.append(speed))
-	while door.elapsed < WindDoor.BURSTS_AT:
+	# Shut until it bursts, or somebody at the table would notice.
+	while door.elapsed < WindDoor.BURSTS_AT - 0.05:
 		door.advance(1.0 / 60.0)
-	assert_float(door.angle).is_less(0.6)
+		assert_float(door.angle).is_between(WindDoor.SHUT, RATTLE)
 	assert_array(bangs).is_empty()
 	# Slow frames too: this is where a door is thrown through its wall.
 	for i: int in 200:
@@ -47,7 +51,7 @@ func test_with_nowhere_to_go_it_stays_where_it_is() -> void:
 
 func test_what_is_left_in_the_pot_always_reaches_the_lip() -> void:
 	# As it was for the third mug, which could never be filled.
-	for poured: int in Clock.MUGS:
+	for poured: int in MUGS:
 		var level: float = Kitchen.LEVEL - Kitchen.A_MUG * poured - Kitchen.HEAD
 		var tilt: float = PotDrink.tilt_for(level)
 		assert_float(tilt).is_between(0.0, PI * 0.5)

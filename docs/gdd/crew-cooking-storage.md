@@ -15,6 +15,8 @@ Part of the GDD. Index: [README.md](README.md).
 - Still to design: whether meals other than dinner exist, how crew mood works, and what quality does now that there are no tips (probably a stronger blessing).
 
 ## Cooking
+
+**Show the hands doing it (#834, for every later cooking change).** Adam really likes how the hot chocolate is made on the storm night, and wants it used elsewhere. The player holds the ingredient, and it is lifted over the pot and tipped or shaken in: milk pours, powder falls out of the holes in the tin. Then both hands pick the pot up and pour it, with the liquid moving inside. The galley doesn't do this yet. When you change how the galley cooks, start from `scripts/night/night_kitchen.gd` (`_add`, `_pour_milk`, `_shake_in`, `take_up`, `pour`) and share it rather than writing a second version.
 Cooking is hands-on and works like a small chemistry system, in the spirit of Breath of the Wild: food reacts to where you put it. Every state food can be in is a named, designed item (tomato, sliced tomato, diced tomato, boiling water, tomato soup), so only combinations someone designed exist. Anything else simply doesn't react.
 
 ### Reactions

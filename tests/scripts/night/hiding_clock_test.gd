@@ -1,5 +1,5 @@
 extends GameTestSuite
-## Hiding under Nell's table: your choices change how close it comes, never
+## Hidden in Nell's house in time: your choices change how close it comes, never
 ## whether you get out.
 
 const HidingClock = preload("res://scripts/night/hiding_clock.gd")
@@ -37,17 +37,12 @@ func test_a_candle_goes_out_once() -> void:
 	assert_bool(clock.pinch()).is_false()
 
 
-func test_the_mugs_go_cold_one_after_another() -> void:
+func test_it_is_only_heard_before_it_comes_in() -> void:
 	var clock: HidingClock = HidingClock.new()
-	for mug: int in HidingClock.MUGS:
-		assert_float(clock.cold(mug)).is_equal(0.0)
-	_run_to(clock, HidingClock.Step.MUGS)
-	while clock.step == HidingClock.Step.MUGS:
-		for mug: int in range(1, HidingClock.MUGS):
-			assert_float(clock.cold(mug)).is_less_equal(clock.cold(mug - 1))
+	while clock.step == HidingClock.Step.LISTENING:
+		assert_float(clock.frost).is_equal(0.0)
 		clock.advance(TICK)
-	for mug: int in HidingClock.MUGS:
-		assert_float(clock.cold(mug)).is_equal(1.0)
+	assert_int(clock.step).is_equal(HidingClock.Step.COMING)
 
 
 func _run_to(clock: HidingClock, step: int) -> void:

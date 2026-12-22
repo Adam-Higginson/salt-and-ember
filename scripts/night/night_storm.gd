@@ -9,6 +9,7 @@ const Thunder = preload("res://scripts/night/night_thunder.gd")
 const DoorstepRain = preload("res://scripts/night/doorstep_rain.gd")
 const Bolt = preload("res://scripts/night/lightning_bolt.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
+const StormOutside = preload("res://scripts/night/storm_outside.gd")
 const DOOR_LIGHT: Shader = preload("res://shaders/door_light.gdshader")
 const WINDOW_RAIN: Shader = preload("res://shaders/window_rain.gdshader")
 const COLD: Color = Color("cfe0ff")
@@ -31,6 +32,8 @@ var _through_window: SpotLight3D
 var _through_door: SpotLight3D
 var _over_all: OmniLight3D
 var _over_garden: OmniLight3D
+## What all of it sounds like from in here.
+var outside: StormOutside = StormOutside.new()
 var _bolt: Bolt = Bolt.new()
 var _gap: ShaderMaterial
 var _sheet: MeshInstance3D
@@ -48,6 +51,8 @@ var _out: Vector3
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_bolt) and _bolt.get_parent() == null:
 		_bolt.free()
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(outside) and outside.get_parent() == null:
+		outside.free()
 
 
 func begin(world: Node3D, facade: Facade) -> void:
@@ -57,6 +62,7 @@ func begin(world: Node3D, facade: Facade) -> void:
 	# Only when it is asked for: a flash is part of what is being told.
 	_lightning.min_intensity = 1.0
 	add_to_group(Lightning.LIT_GROUP)
+	add_child(outside)
 	_make_lights()
 	_make_gap()
 	_make_rain(facade)
@@ -66,6 +72,8 @@ func begin(world: Node3D, facade: Facade) -> void:
 ## You are out in it now, and it can strike when it likes again.
 func finish() -> void:
 	_lightning.min_intensity = _threshold
+	outside.reparent(_storm)
+	outside.leave(9.0)
 	queue_free()
 
 
@@ -143,14 +151,19 @@ func _make_rain(facade: Facade) -> void:
 	_glass = ShaderMaterial.new()
 	_glass.shader = WINDOW_RAIN
 	_glass.set_shader_parameter(&"pane", PANE)
-	var wet: QuadMesh = QuadMesh.new()
-	wet.size = PANE
-	wet.material = _glass
-	var pane: MeshInstance3D = MeshInstance3D.new()
-	pane.mesh = wet
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pane)
-	pane.position = WINDOW + Vector3(0, 0, 0.02)
+	# Every window in the house, upstairs and down.
+	for glass: Node in get_parent().find_children("*", "PortalWindow", true, false):
+		var frame: PortalWindow = glass as PortalWindow
+		if frame.name == &"DoorView":
+			continue
+		var wet: QuadMesh = QuadMesh.new()
+		wet.size = frame.size
+		wet.material = _glass
+		var pane: MeshInstance3D = MeshInstance3D.new()
+		pane.mesh = wet
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pane)
+		pane.global_transform = frame.global_transform.translated_local(Vector3(0, 0, 0.02))
 	_spray = CPUParticles3D.new()
 	_spray.amount = 90
 	_spray.lifetime = 0.55
@@ -162,14 +175,11 @@ func _make_rain(facade: Facade) -> void:
 	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_spray.emission_box_extents = Vector3(0.5, 0.95, 0.05)
 	_spray.particle_flag_align_y = true
-	var drop: BoxMesh = BoxMesh.new()
-	drop.size = Vector3(0.0026, 0.08, 0.0026)
 	var coat: StandardMaterial3D = StandardMaterial3D.new()
 	coat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	coat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	coat.albedo_color = Color(0.75, 0.85, 1.0, 0.5)
-	drop.material = coat
-	_spray.mesh = drop
+	_spray.mesh = RainEffect.streak_mesh(0.008, 0.11, coat)
 	_spray.emitting = false
 	add_child(_spray)
 	_spray.position = DOORWAY + Vector3(0, 1.05, 0.02)
@@ -181,6 +191,7 @@ func door(open: bool) -> void:
 	_sheet.visible = not open
 	_slit_piece.visible = not open
 	_spray.emitting = open
+	outside.open_up(open)
 
 
 ## Somebody is standing on the step. You only see where they stop the light.
@@ -208,7 +219,9 @@ func strike(late: float = 1.2, db: float = -8.0, near: bool = false) -> void:
 	await get_tree().create_timer(late, false).timeout
 	var clap: AudioStreamPlayer = AudioStreamPlayer.new()
 	clap.stream = Recordings.clip(Recordings.CRACK if near else Recordings.ROLL, Thunder.new(near))
-	clap.volume_db = db
+	# Through the walls it is all weight and no edge, which wants more of it.
+	clap.volume_db = db + lerpf(9.0, 4.0, outside.openness)
+	clap.bus = StormOutside.BUS
 	clap.pitch_scale = randf_range(0.84, 1.0)
 	add_child(clap)
 	clap.finished.connect(clap.queue_free)

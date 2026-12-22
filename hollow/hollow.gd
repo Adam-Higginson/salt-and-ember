@@ -22,6 +22,8 @@ var thrown_chest: Vector3 = Vector3.ZERO
 var thrown_hands: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var thrown_knees: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## Seconds it has been coming apart without a fight, or less than nothing.
+var _parting: float = -1.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
 var _mist: Mantle = Mantle.new()
@@ -142,6 +144,19 @@ func _process(delta: float) -> void:
 	_show_flash(_flash_left > 0.0)
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
+	elif _parting >= 0.0:
+		_parting += delta
+		_mist.disperse(_parting, global_position.y)
+
+
+## Comes apart into fog where it stands, without being beaten: something has
+## called it off.
+func come_apart(seconds: float = 3.3) -> void:
+	_parting = 0.0
+	_wake.emitting = false
+	_breath.play()
+	await get_tree().create_timer(seconds, false).timeout
+	hide()
 
 
 func _piece(kind: String, at: Vector3, size: Vector3, axes: Basis = Basis.IDENTITY) -> void:

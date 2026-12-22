@@ -11,6 +11,9 @@ const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cellar = preload("res://scripts/night/night_cellar.gd")
 const CellarStairs = preload("res://scripts/night/cellar_stairs.gd")
 const Hiding = preload("res://scripts/night/night_hiding.gd")
+const HidingPlace = preload("res://scripts/night/hiding_place.gd")
+const Hunt = preload("res://scripts/night/night_hunt.gd")
+const ClemFollows = preload("res://scripts/night/clem_follows.gd")
 const Recordings = preload("res://scripts/night/night_recordings.gd")
 const Thunder = preload("res://scripts/night/night_thunder.gd")
 const Facade = preload("res://scripts/intro/nells_facade.gd")
@@ -33,6 +36,9 @@ const BEATS: Array[StringName] = [
 const EVENING: Color = Color(0.7, 0.72, 0.88)
 const DARK: Color = Color(0.72, 0.8, 1.0)
 const TORCHLIT: Color = Color(0.62, 0.58, 0.68)
+## Where the three of them stand up from the table and run from.
+const RUN_FROM: Array[Vector3] = [
+	Vector3(-0.55, 0.03, 0.95), Vector3(0.55, 0.03, 1.0), Vector3(1.05, 0.02, 1.1)]
 
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
 const INSIDE: Vector3 = Vector3(0.62, 0.02, -2.75)
@@ -73,6 +79,8 @@ var _cellar: Cellar
 var _stairs: CellarStairs
 var _drips: Dripping
 var _torch: Node3D
+var _place: HidingPlace
+var _friends: Array[ClemFollows] = []
 var _hidden: Array[Node3D] = []
 var _moved: Array[Callable] = []
 
@@ -91,6 +99,7 @@ func play(from: StringName = &"window") -> void:
 	stage.borrow(_vale)
 	_cellar = Cellar.new()
 	_cellar.fit(stage.house)
+	_cellar.visitors = [stage.player, stage.clem, _otis]
 	_stairs = CellarStairs.new()
 	stage.house.add_child(_stairs)
 	_stairs.fit(stage.house)
@@ -123,8 +132,6 @@ func _set_out(first: int) -> void:
 		stage.put(stage.clem, RANGE, Vector3(2.4, 0, 2.5))
 		_kindle()
 		_take_candle()
-	if first > BEATS.find(&"cellar"):
-		stage.facade.leave_ajar()
 	if first > BEATS.find(&"mugs"):
 		_lay_mugs()
 		for i: int in 3:
@@ -136,6 +143,8 @@ func _set_out(first: int) -> void:
 	else:
 		stage.let_go(Vector3(0.4, 0, -1))
 	if first > BEATS.find(&"dark"):
+		stage.blow_door_open()
+		_stairs.swing(true, 0.5)
 		_put_out_the_lights(0.1)
 		_cold_light()
 
@@ -410,6 +419,12 @@ func _put_down_candle(at: Vector3) -> void:
 	_candle.global_transform = Transform3D(stage.house.global_basis, stage.house.to_global(at))
 
 
+func _physics_process(delta: float) -> void:
+	if stage != null and stage.player.controls_enabled:
+		for friend: ClemFollows in _friends:
+			friend.step(delta, false)
+
+
 func _process(_delta: float) -> void:
 	if is_instance_valid(_torch):
 		var beat: float = sin(Time.get_ticks_msec() * 0.017) * sin(Time.get_ticks_msec() * 0.0073)
@@ -431,7 +446,11 @@ func _down_the_cellar() -> void:
 	await stage.wait(4.6)
 	# Alone with one candle under your chin is no place for a smile.
 	stage.mood(stage.player, &"worried", 0.75)
-	stage.let_go(Vector3(-1, -0.25, -0.35))
+	# On the top step, looking down them, so the camera has the landing behind it
+	# and never has to be turned for you.
+	stage.put(stage.player, Vector3(-3.25, 0.03, 1.12), Vector3(-3.25, 0, -2.0))
+	stage.let_go(Vector3(0, -0.3, -1))
+	stage.storm.outside.bury(true)
 	await _walk_down()
 	stage.notice.show_text("Find the milk and the chocolate", 4.0)
 	# The ordinary sound of two friends overhead, so you know what two is.
@@ -449,16 +468,14 @@ func _down_the_cellar() -> void:
 	_cellar.tin.hide()
 	Kitchen.pocket(stage.player, Kitchen.TIN)
 	await _three_sets_of_feet()
-	# The door you latched is open by a hand's width. Nothing points at it.
-	stage.facade.leave_ajar()
 	stage.put(stage.clem, Vector3(1.4, 0.03, 1.85), CELLAR_DOOR)
 	stage.put(_otis, Vector3(1.15, 0.02, 1.1), CELLAR_DOOR)
 	# Clear of the shelves, or the camera is squeezed up against your face.
 	stage.put(stage.player, _cellar.up(Vector3(-0.4, 0.02, -3.6)), _cellar.up(Vector3(-1.3, 0, 1)))
 	stage.let_go(Vector3(-1, 0, -0.2))
 	while CellarStairs.below(_here()):
-		_guide(Vector3.BACK if _here().x < -2.7 else Vector3.LEFT)
 		await get_tree().physics_frame
+	stage.storm.outside.bury(false, 0.8)
 	await _back_upstairs()
 
 
@@ -470,20 +487,7 @@ func _walk_down() -> void:
 		if tread != last and CellarStairs.below(_here()):
 			last = tread
 			stage.sound_at(CREAK, _here(), -5.0, randf_range(0.5, 0.64))
-		if CellarStairs.below(_here()):
-			_guide(Vector3.FORWARD)
 		await get_tree().physics_frame
-	for i: int in 50:
-		_guide(Vector3.RIGHT)
-		await get_tree().physics_frame
-
-
-# Swings the player's own camera round to look along the stairs. Left alone it
-# would be squashed against the wall beside them.
-func _guide(along: Vector3) -> void:
-	var rig: CameraRig = stage.player.camera_rig
-	var goal: float = CameraRig.yaw_along(stage.house.global_basis * along)
-	rig.yaw = rotate_toward(rig.yaw, goal, 2.6 * get_physics_process_delta_time())
 
 
 # Where the player is in the house.
@@ -575,12 +579,16 @@ func _three_mugs() -> void:
 	stage.house.add_child(_kitchen)
 	_kitchen.setup(stage)
 	await _kitchen.cook(func() -> void: _groan())
+	await stage.fade.fade_out(0.35)
 	_lay_mugs()
 	_put_down_candle(Vector3(0.9, TABLE_TOP, 0.12))
 	stage.put(stage.player, Vector3(0.45, 0.03, 0.76), Vector3(0.45, 0, -1))
 	stage.put(stage.clem, Vector3(1.72, 0.03, 1.3), Vector3(0.4, 0, 0))
 	stage.put(_otis, Vector3(-0.12, 0.02, 0.98), Vector3(0.4, 0, 0))
 	stage.shot(Vector3(0.98, 1.28, -0.72), Vector3(0.44, 0.93, 0.2), 42.0)
+	_kitchen.take_up(_mugs)
+	await stage.wait(0.6)
+	stage.fade.fade_in(0.5)
 	stage.notice.show_text("Hold Interact to pour", 5.0, true)
 	await _kitchen.pour(_mugs, _pour)
 	await stage.wait(0.6)
@@ -617,7 +625,7 @@ func _put_mugs_down() -> void:
 		_mugs[i].rotation = Vector3.ZERO
 
 
-# Nearly cosy. The door behind them is open, and nobody has noticed.
+# Nearly cosy. The door behind them is shut, and you remember shutting it.
 func _drink() -> void:
 	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 	stage.creep(0.34, 34.0)
@@ -634,8 +642,8 @@ func _drink() -> void:
 	await _past_the_window()
 
 
-# Behind all three of them. Somebody tall goes along the front of the house, and
-# only the lightning shows it, on its way to a door that isn't shut.
+# Behind all three of them. Nobody sees it move. The lightning shows somebody a
+# way down the garden, then a face at the glass, then nobody.
 func _past_the_window() -> void:
 	stage.shot(PAST_THE_PLAYER, Vector3(-1.12, 1.38, -4.0), 28.0)
 	var it: Lurker.Hollow = Lurker.make(stage.house.get_parent())
@@ -643,25 +651,44 @@ func _past_the_window() -> void:
 	stage.house.get_parent().add_child(fog)
 	fog.global_position = _through_the_glass(Vector3(-2.5, 1.6, -9.5))
 	fog.look_at(_through_the_glass(Vector3(-2.5, 1.6, -4.0)))
-	var from: Vector3 = _through_the_glass(Vector3(-5.2, 0.1, -6.0))
-	var to: Vector3 = _through_the_glass(Vector3(0.8, 0.1, -6.0))
-	it.global_position = from
-	it.look_at(to)
-	var walk: Tween = create_tween()
-	walk.tween_method(func(t: float) -> void:
-		it.global_position = from.lerp(to, t)
-		Lurker.walk(it, to, true)
-		(fog.material_override as BaseMaterial3D).albedo_color.a = lerpf(
-				0.5, 1.0, stage.storm.flash), 0.0, 1.0, 7.5)
-	await stage.wait(3.6)
-	stage.storm.strike(2.4, -12.0)
-	await stage.wait(0.9)
-	stage.storm.strike(2.0, -10.0)
-	await walk.finished
+	it.hide()
+	_only_in_the_flash(it)
+	_only_in_the_flash(fog)
+	await stage.wait(1.9)
+	_stand_outside(it, Vector3(-3.1, 0.0, -8.6), PAST_THE_PLAYER, Vector3(0, 0, 0.12))
+	stage.storm.strike(2.6, -12.0)
+	await stage.wait(2.7)
+	# Its face to the pane, and its head on one side.
+	var at_the_glass: Vector3 = Vector3(-1.8, -0.1, -4.8)
+	_stand_outside(it, at_the_glass, PAST_THE_PLAYER, Vector3(0.0, 0.05, 0.5))
+	var glare: OmniLight3D = OmniLight3D.new()
+	glare.light_color = Color("cfe0ff")
+	glare.light_energy = 3.0
+	glare.omni_range = 3.0
+	glare.light_volumetric_fog_energy = 0.0
+	stage.house.get_parent().add_child(glare)
+	glare.global_position = _through_the_glass(at_the_glass + Vector3(0.5, 2.1, 1.0))
+	glare.hide()
+	_only_in_the_flash(glare)
+	stage.storm.strike(1.6, -8.0)
+	await stage.wait(2.9)
+	# An empty garden, which is worse. It has gone round to the door.
 	it.queue_free()
+	glare.queue_free()
+	stage.storm.strike(1.2, -6.0)
+	await stage.wait(1.9)
 	fog.queue_free()
-	await stage.wait(1.8)
+	await stage.wait(1.4)
 	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
+
+
+# Puts it in the garden, looking at [param towards], both in the house's space.
+func _stand_outside(it: Lurker.Hollow, at: Vector3, towards: Vector3, head: Vector3) -> void:
+	it.global_position = _through_the_glass(at)
+	var gap: Vector3 = _through_the_glass(towards) - it.global_position
+	it.rotation.y = atan2(-gap.x, -gap.z)
+	it.velocity = Vector3.ZERO
+	it.thrown_head = head
 
 
 # Where a place beyond the kitchen window, in the house, is on the island.
@@ -677,18 +704,24 @@ func _through_the_glass(at: Vector3) -> Vector3:
 func _lights_out() -> void:
 	stage.mood(_otis, &"worried", 0.9)
 	stage.mood(stage.clem, &"worried", 0.9)
-	# The wind works at the door, and then it has it. What comes in takes the lights.
+	# The latch lifts by itself, and drops. Then the wind has the door, and what
+	# comes in takes the lights.
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 0.0, 0.36)
-	await stage.wait(1.3)
+	await stage.wait(1.0)
+	await stage.latch()
+	await stage.wait(1.1)
 	stage.shot(Vector3(-0.85, 1.02, -0.95), Vector3(0.82, 1.0, -4.0), 52.0)
 	stage.creep(0.16, 1.4)
 	stage.sound(GUST, -12.0, 0.6)
 	stage.blow_door_open()
 	await stage.wait(NightStage.Facade.WindDoor.BURSTS_AT)
 	stage.storm.door(true)
-	stage.storm.strike(0.25, -3.0)
-	stage.sound(GUST, -1.0, 0.85)
+	stage.lull(4.0, 0.1)
+	stage.storm.strike(0.12, 2.0, true)
+	stage.sound(GUST, 2.0, 0.85)
 	_blow_in()
+	# The draught has the cellar doors open as well.
+	_stairs.swing(true, 0.5)
 	_put_out_the_lights(2.6)
 	await stage.wait(3.4)
 	stage.shot(AT_TABLE, OVER_TABLE, 46.0)
@@ -699,8 +732,9 @@ func _lights_out() -> void:
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 2.0, 0.4)
 	await stage.wait(1.6)
 	await stage.say(&"i_shut_it")
+	stage.lull(-6.0, 2.5)
 	await stage.wait(1.4)
-	await stage.say(&"under_the_table")
+	await stage.say(&"hide")
 
 
 # Whatever the wind had with it, along the floor and over the table.
@@ -791,36 +825,118 @@ func _cold_light() -> void:
 		moon.name = "ColdLight"
 		moon.light_color = Color("7fa6e8")
 		moon.light_energy = 0.0
+		moon.light_cull_mask &= ~Cellar.LAYER
 		moon.omni_range = 4.2
 		stage.house.add_child(moon, true)
 		moon.position = at
 		create_tween().tween_property(moon, "light_energy", 0.75, 1.5)
 
 
+# Where to? Down the cellar, or up under the beds. It is on its way in, and
+# whoever it finds still running gets the table again.
 func _hide() -> void:
 	_put_mugs_down()
-	_put_down_candle(Vector3(0.62, 0.035, 0.02))
-	stage.put(stage.player, Vector3(0.5, 0.03, 1.7), Vector3(0.5, 0, 0))
-	# On the floor, knees up. Their feet are below the boards, out of sight.
-	for actor: Node3D in [stage.clem, _otis, stage.player]:
-		stage.stand(actor)
-	await stage.sit(stage.clem, Vector3(0.02, 0.03, -0.1), Vector3(0.9, 0, 0.1),
-			Vector3(0.75, 0.42, -0.5))
-	await stage.sit(_otis, Vector3(1.12, 0.07, -0.05), Vector3(0.0, 0, -0.35),
-			Vector3(0.35, 0.4, -0.9))
 	_kick_the_stools_away()
-	stage.hero.hide()
-	stage.lull(-28.0, 1.5)
+	_place = null
+	while _place == null:
+		await _run_for_it()
 	var hiding: Hiding = Hiding.new()
 	hiding.stage = stage
-	hiding.mugs = _mugs
-	hiding.steam = _steam
+	hiding.place = _place
 	hiding.candle = _candle
 	stage.house.add_child(hiding)
 	hiding.begin()
 	await hiding.over
+	# Nobody comes in. One voice from outside is enough.
+	stage.lull(0.0, 0.3)
+	stage.sound(CLANG, -8.0, 0.6)
+	hiding.hear()
+	await stage.say(&"out_now")
+	hiding.dissolve()
+	await stage.wait(1.5)
+	await stage.say(&"nell_sent_me")
+	await stage.wait(1.6)
+	await stage.fade.fade_out(0.4)
 	hiding.queue_free()
-	stage.hero.show()
+
+
+func _run_for_it() -> void:
+	var three: Array[Node3D] = [stage.player, stage.clem, _otis]
+	for i: int in 3:
+		stage.stand(three[i])
+		stage.put(three[i], RUN_FROM[i], CELLAR_DOOR if i == 0 else RUN_FROM[0])
+	_pick_up_candle()
+	stage.mood(stage.player, &"worried", 0.9)
+	_together()
+	var hunt: Hunt = Hunt.new()
+	hunt.stage = stage
+	stage.house.add_child(hunt)
+	hunt.begin(_hiding_places())
+	if stage.fade.is_covering():
+		stage.fade.fade_in(0.3)
+	stage.lull(2.0, 0.4)
+	stage.let_go(Vector3(-1, -0.1, 0.15))
+	stage.notice.show_text("Hide in the cellar, or under a bed upstairs", 8.0, true)
+	stage.storm.strike(0.5, 0.0, true)
+	_place = await hunt.over
+	stage.notice.clear()
+	_part()
+	if _place == null:
+		await hunt.take()
+		hunt.queue_free()
+		# Nothing at all, for longer than you would like.
+		await stage.wait(1.9)
+		return
+	hunt.queue_free()
+	stage.player.controls_enabled = false
+	await stage.fade.fade_out(0.22)
+	_put_down_candle(_place.candle)
+	stage.hero.hide()
+	for friend: Crewmate in [stage.clem, _otis]:
+		friend.set_present(false)
+	stage.put(stage.player, _place.out, _place.aim)
+	stage.storm.outside.bury(_place.below, 0.4)
+	stage.lull(-9.0, 1.0)
+	stage.fade.fade_in(0.5)
+
+
+func _hiding_places() -> Array[HidingPlace]:
+	var table: HidingPlace = HidingPlace.new()
+	table.in_cellar(_cellar)
+	var by_window: HidingPlace = HidingPlace.new()
+	by_window.under_bed(Vector3(-2.43, 3.88, -2.95), Vector3(-2.3, 4.245, -2.9),
+			Vector3(0.9, 1.5, 1.8))
+	var by_map: HidingPlace = HidingPlace.new()
+	by_map.under_bed(Vector3(0.08, 3.88, -2.74), Vector3(0.06, 4.245, -2.6),
+			Vector3(1.8, 1.5, 0.9))
+	return [table, by_window, by_map]
+
+
+func _pick_up_candle() -> void:
+	if is_instance_valid(_arm):
+		return
+	_arm = CarryArm.candle(stage.hero)
+	_candle.reparent(_arm.grip)
+	_candle.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.008, 0))
+
+
+# Whoever is with the player keeps up with them, wherever they go.
+func _together(whom: Array[Crewmate] = [stage.clem, _otis]) -> void:
+	for actor: Crewmate in whom:
+		var friend: ClemFollows = ClemFollows.new()
+		add_child(friend)
+		friend.setup(stage.player, actor)
+		friend.join()
+		_friends.append(friend)
+
+
+func _part() -> void:
+	for friend: ClemFollows in _friends:
+		friend.queue_free()
+	_friends.clear()
+	for actor: Crewmate in [stage.clem, _otis]:
+		(actor.get_node(^"Walker") as GroundWalker).stop()
+		stage.player.remove_collision_exception_with(actor)
 
 
 # Nobody pushed one in. One is on its side, and there is nothing now between you
@@ -839,51 +955,54 @@ func _kick_the_stools_away() -> void:
 				stool.transform = stood)
 
 
-# Vale is frightened too. The torch only makes it lean back.
+# It has gone, or it says it has. Vale is outside with a torch, and will not come
+# one step nearer the house.
 func _vale_comes() -> void:
+	if _place == null:
+		_place = _hiding_places()[0]
+	stage.stand(stage.player)
+	stage.stand(stage.clem)
+	stage.stand(_otis)
 	_vale.set_present(true)
-	stage.put(_vale, THRESHOLD, Vector3(0.45, 0, 0))
+	stage.put(_vale, THRESHOLD, Vector3(0.7, 0, -8.0))
 	_arm_vale()
-	stage.open_door()
-	stage.lull(0.0, 0.15)
-	stage.sound(Recordings.clip(Recordings.CRACK, Thunder.new(true)), -4.0)
-	stage.sound(GUST, -2.0, 1.3)
+	stage.send_outside(_vale, PackedVector3Array([Vector3(0.6, 0, -7.0)]), 3.0, Vector3(0.1, 0, 1))
+	stage.clem.set_present(true)
+	stage.hero.show()
+	stage.put(stage.player, _place.out, _place.aim)
+	stage.put(stage.clem, _place.beside, _place.out)
 	stage.darken(TORCHLIT, 0.6)
-	stage.dim_the_air(0.16, 0.8)
-	stage.shot(Vector3(-0.75, 0.5, -0.55), Vector3(0.55, 1.08, -3.6), 50.0)
-	# It gives ground to the fire, and no more than that.
-	var dark: Lurker.Hollow = Lurker.make(stage.house)
-	dark.unfolding = 3.9
-	dark.position = Vector3(1.75, 0, -0.9)
-	dark.rotation.y = 0.3
-	var back: Tween = create_tween()
-	back.tween_interval(0.5)
-	back.tween_property(dark, "position", Vector3(3.1, 0, 1.5), 2.4).set_trans(Tween.TRANS_SINE)
-	stage.send(_vale, PackedVector3Array([Vector3(0.7, 0.02, -2.6)]), 2.0, Vector3(0, 0, 1))
-	await stage.wait(1.7)
-	stage.sound(CLANG, -15.0, 0.6)
-	await stage.say(&"out_now")
-	for actor: Node3D in [stage.clem, _otis, stage.player]:
-		stage.stand(actor)
-	stage.put(stage.clem, Vector3(-0.72, 0.03, -1.45), THRESHOLD)
-	stage.put(_otis, Vector3(-0.25, 0.02, -1.75), THRESHOLD)
-	stage.put(stage.player, Vector3(-0.62, 0.03, -0.75), THRESHOLD)
-	stage.shot(Vector3(-1.5, 1.35, -0.2), Vector3(0.45, 1.1, -2.9), 46.0)
-	await stage.wait(0.5)
-	await stage.say(&"what_is_it")
-	stage.send(_otis, PackedVector3Array([Vector3(0.45, 0.02, -2.9), THRESHOLD]), 2.6)
-	await stage.wait(1.15)
-	stage.send_outside(_otis, PackedVector3Array([Vector3(1.5, 0, -6.6)]), 2.4, Vector3(0, 0, 1))
-	stage.send(_vale, PackedVector3Array([THRESHOLD]), 2.3)
-	await stage.wait(0.7)
-	# They wait for you in the rain, looking anywhere but at the house.
-	stage.send_outside(_vale, PackedVector3Array([Vector3(0.6, 0, -7.0)]), 2.2, Vector3(0.4, 0, -1))
-	dark.queue_free()
+	stage.lull(-3.0, 0.5)
 	for light: Node in stage.house.find_children("ColdLight*", "OmniLight3D", false, false):
 		(light as OmniLight3D).light_energy = 1.5
-	stage.send(stage.clem, PackedVector3Array([Vector3(0.1, 0.03, -2.95)]), 2.2,
-			Vector3(1, 0, -0.7))
-	stage.let_go(Vector3(0.5, 0, -1))
+	# The torch, all the way in from the front door, to find your way out by.
+	var glow: OmniLight3D = OmniLight3D.new()
+	glow.name = "ColdLight"
+	glow.light_color = Color("ff9a50")
+	glow.light_energy = 1.7
+	glow.omni_range = 6.0
+	glow.light_volumetric_fog_energy = 0.3
+	stage.house.add_child(glow, true)
+	glow.position = _place.behind
+	stage.let_go(_place.aim - _place.out)
+	stage.player.controls_enabled = false
+	stage.fade.fade_in(0.5)
+	await stage.say(&"is_it_gone")
+	# Otis is out of the door before either of them.
+	_otis.set_present(true)
+	stage.put(_otis, THRESHOLD, Vector3(0.7, 0, -8.0))
+	stage.send_outside(_otis, PackedVector3Array([Vector3(1.5, 0, -6.6)]), 2.8, Vector3(0, 0, 1))
+	_together([stage.clem])
+	stage.let_go()
+	stage.notice.show_text("Get out to Vale", 5.0)
+	while CellarStairs.below(_here()) and _here().y < 0.5:
+		await get_tree().physics_frame
+	stage.storm.outside.bury(false, 0.8)
+
+
+## Leaves everyone where they are, for the step outside.
+func stop_following() -> void:
+	_part()
 
 
 # The torch high and well out to the side, clear of the eyes that need the light; the sword low, its
@@ -907,6 +1026,7 @@ func escorts() -> Array[Crewmate]:
 ## Puts the house and everyone borrowed back as they were.
 func finish() -> void:
 	set_process(false)
+	_part()
 	stage.stand(_vale)
 	stage.give_back()
 	_put_mugs_down()

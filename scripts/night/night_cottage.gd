@@ -82,6 +82,7 @@ func _ended(tree_id: StringName) -> void:
 		if is_instance_valid(_alarm):
 			_alarm.stop()
 			_alarm.queue_free()
+		house_night.stop_following()
 		_twin_walk.stop()
 		_twin_walk.follow_ground = true
 		_clem.talk = &""

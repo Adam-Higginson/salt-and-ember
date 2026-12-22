@@ -676,18 +676,29 @@ def tin():
     kit.wrap(top, lambda p, _c: (.25 + p.x / .092 * .242, .25 + p.y / .092 * .242))
     base = kit.lathe("Base", [(.080, .003), (0, .003)], paint, 48)
     kit.wrap(base, lambda p, _c: (.75 + p.x, .25 + p.y))
-    parts = [kit.paint(o, .12, 24, lambda _p, _n: 1.0) for o in (side, skirt, top, base)]
+    # Pierced for shaking: one hole in the middle and two rings round it.
+    dark, holes = kit.coat("Hole", (.012, .006, .004), 1.0), []
+    for ring, count in ((0, 1), (.017, 6), (.034, 12)):
+        for n in range(count):
+            turn = n * math.tau / count + ring * 9
+            hole = kit.lathe("Hole", [(.0034, 0), (0, .0002)], dark, 12)
+            for v in hole.data.vertices:
+                v.co += Vector((ring * math.cos(turn), ring * math.sin(turn), .1131 - .0009 * ring / .034))
+            holes.append(hole)
+    parts = [kit.paint(o, .12, 24, lambda _p, _n: 1.0) for o in (side, skirt, top, base)] + holes
     kit.joined("ChocolateTin", parts)
     kit.shade_corners(.03, .5)
     kit.save(os.path.join(OUT, "chocolate_tin.glb"))
 
 
-def milk():
-    """Milk in thick old glass, with a cloth tied over it."""
+def milk(uncovered=False):
+    """Milk in thick old glass, with a cloth tied over it until it is wanted."""
     kit.clear()
     white, cap = pictured("Milk", "mug", .4), pictured("Cap", "linen", .95)
     jug = kit.lathe("Milk", [(0, .004), (.034, .003), (.0395, .009), (.0412, .03), (.0408, .08), (.0412, .132), (.038, .152), (.031, .172),
-            (.0235, .190), (.0195, .206), (.0185, .222), (.0195, .236)], white, 32, .03, 2)
+            (.0235, .190), (.0195, .206), (.0185, .222), (.0195, .236)]
+            + ([(.0200, .2395), (.0182, .2405), (.0160, .238), (.0155, .222), (.0165, .206), (0, .205)] if uncovered else []),
+            white, 32, .03, 2)
     # The plain glaze between the brown and the fishes, for its strokes.
     kit.wrap(jug, lambda p, c: (kit.around(p, c), .70 + .17 * p.z / .236))
     lid = kit.lathe("Cap", [(0, .263), (.012, .2635), (.021, .261), (.0255, .253), (.0245, .240), (.0225, .234), (.0275, .222), (.031, .212), (.0285, .2125),
@@ -703,9 +714,13 @@ def milk():
     pale, glass = Vector((1.0, 1.0, 1.0)), Vector((.62, .78, .82))
     parts = [kit.paint(jug, .06, 20, lambda p, _n: tuple(pale if p.z < .158 else glass)), kit.paint(lid, .15, 40),
             kit.paint(loop, .1, 40, lambda _p, _n: .45)]
+    if uncovered:
+        for ob in parts[1:]:
+            bpy.data.objects.remove(ob)
+        parts = parts[:1]
     kit.joined("MilkBottle", parts)
     kit.shade_corners(.02, .5)
-    kit.save(os.path.join(OUT, "milk_bottle.glb"))
+    kit.save(os.path.join(OUT, "milk_open.glb" if uncovered else "milk_bottle.glb"))
 
 
 def mug():
@@ -748,5 +763,6 @@ def salt():
 room()
 tin()
 milk()
+milk(uncovered=True)
 mug()
 salt()

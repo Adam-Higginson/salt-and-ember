@@ -105,15 +105,20 @@ otis: It’s only the wind.
 twin: You shut it. I watched you.
 hero: I shut it.
 
-~ under_the_table
-twin: Under the table. Bring the candle.
+~ hide
+twin: That isn’t the wind.
+twin: Hide. The cellar, or under the beds. Quick!
 
 ~ out_now
-vale: Nell sent me. Out. Now.
+vale: You in there! Twins!
 
-~ what_is_it
-twin: What is it?
-vale: Don’t look at it. Get behind the light.
+~ nell_sent_me
+vale: Nell sent me. Come out to the light. Now!
+
+~ is_it_gone
+twin: Has it gone?
+hero: Don’t stop to look.
+otis: That’s Vale! Come on!
 
 ~ follow
 vale: Hold on to each other and follow this torch. Don’t stop for anything.

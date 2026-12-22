@@ -7,6 +7,9 @@ const NightStage = preload("res://scripts/night/night_stage.gd")
 const Props = preload("res://scripts/night/night_props.gd")
 const Pour = preload("res://scripts/cleaning/pour.gd")
 const PotDrink = preload("res://scripts/night/pot_drink.gd")
+const PaintedProp = preload("res://scripts/art/painted_prop.gd")
+## The bottle with its cloth off, for pouring.
+const MILK_OPEN: PackedScene = preload("res://assets/placeholder/night/milk_open.glb")
 const POT: Item = preload("res://data/items/saucepan.tres")
 const MILK: Item = preload("res://data/items/milk.tres")
 const TIN: Item = preload("res://data/items/chocolate.tres")
@@ -109,12 +112,17 @@ func _process(delta: float) -> void:
 		stage.sound_at(NightStage.BOARD, Vector3(0.3, 0.0, -0.9), 1.0, 0.5)
 
 
-## Milk and chocolate into the pot, in either order, and then the wait.
+## Milk and chocolate into the pot, in either order, and then the wait. Only
+## what is in the player's hand goes in, as in any other cooking.
 func cook(nudge: Callable) -> void:
 	for i: int in 2:
-		await stage.ask(AT_RANGE, Vector3(1.3, 1.3, 1.2),
-				"Add the %s" % _next_in().display_name.to_lower(), nudge)
-		await _add(_next_in())
+		while true:
+			await stage.ask_by(AT_RANGE, Vector3(1.3, 1.3, 1.2), _prompt, nudge)
+			if _in_hand() != null:
+				break
+			stage.notice.show_text("Choose the %s in your bag first" % _still_to_add(), 4.0)
+		stage.notice.clear()
+		await _add(_in_hand())
 	_feel = PanFeel.new()
 	add_child(_feel)
 	_feel.global_position = _model.global_position + Vector3.UP * 0.05
@@ -136,13 +144,21 @@ func ready_made() -> void:
 	_colour(Props.CHOCOLATE, 0.8)
 
 
-# Whichever is in your hand, or the one still to go in.
-func _next_in() -> Item:
+func _prompt() -> String:
+	var held: Item = _in_hand()
+	return "Add the %s" % (held.display_name.to_lower() if held != null else _still_to_add())
+
+
+# Whichever of the two is in your hand, or null.
+func _in_hand() -> Item:
 	var held: ItemInstance = stage.player.toolbar.top()
-	for item: Item in [MILK, TIN]:
-		if held != null and held.item == item:
-			return item
-	return MILK if not _has(MILK) else TIN
+	return held.item if held != null and held.item in [MILK, TIN] else null
+
+
+func _still_to_add() -> String:
+	if _has(MILK):
+		return "chocolate"
+	return "milk" if _has(TIN) else "milk or the chocolate"
 
 
 func _has(item: Item) -> bool:
@@ -158,7 +174,8 @@ func _add(item: Item) -> void:
 			break
 	stage.player.face_towards(_model.global_position)
 	stage.shot(Vector3(2.62, 1.66, 2.05), Vector3(2.02, 1.12, 2.85), 38.0)
-	var thing: Node3D = ItemModel.food(item, ItemModel.FOOD_SIZE)
+	var thing: Node3D = PaintedProp.make(MILK_OPEN) if item == MILK \
+			else ItemModel.food(item, ItemModel.FOOD_SIZE)
 	add_child(thing)
 	var tall: float = 0.24 if item == MILK else 0.11
 	var over: Vector3 = stage.house.to_local(_model.global_position) + Vector3(-0.05, RIM + 0.13, 0)
@@ -231,8 +248,9 @@ func _shake_in(from: Vector3) -> void:
 	dust.queue_free()
 
 
-## Each mug in turn. [param on_fill] is told how full each one is getting.
-func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
+## Puts the pot in the player's hands over the first of [param mugs]. Do it with
+## the picture dark: arms take a moment to settle, and would be seen to jump.
+func take_up(mugs: Array[Node3D]) -> void:
 	ready_made()
 	_poured = PotDrink.new()
 	_drink.mesh = _poured
@@ -241,13 +259,17 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 	_stream.leaves_at = 0.2
 	_stream.be(Props.CHOCOLATE.lightened(0.05))
 	_hold_pot()
+	_pose_pot(_lip_over(mugs[0]) + Vector3(0, 0.06, 0.1), 0.0, LEVEL)
+
+
+## Each mug in turn, after [method take_up]. [param on_fill] is told how full
+## each one is getting.
+func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 	var steam: CPUParticles3D = Props.steam_over(_model)
 	steam.position.y = 0.17
 	steam.emission_sphere_radius = 0.08
 	steam.amount = 5
 	var level: float = LEVEL
-	var first: Vector3 = _lip_over(mugs[0])
-	_pose_pot(first + Vector3(0, 0.06, 0.1), 0.0, level)
 	for i: int in mugs.size():
 		await _pour_one(i, mugs[i], level, on_fill)
 		level -= A_MUG

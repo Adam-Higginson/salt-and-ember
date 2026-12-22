@@ -110,6 +110,7 @@ func lull(db: float, seconds: float) -> void:
 		_easing.kill()
 	_easing = create_tween().set_parallel()
 	_easing.tween_property(_ambience.mix, "lull_db", db, seconds)
+	_easing.tween_property(storm.outside, "lull_db", db, seconds)
 	if is_instance_valid(_roof):
 		_easing.tween_property(_roof, "volume_db", _roof_db + db, seconds)
 
@@ -319,10 +320,9 @@ func _turn(by: Vector2) -> void:
 #region Things to do
 
 
-## Waits for the player to walk up to a place in the house and press Interact.
-## [param nudge] is called every [param every] seconds while they don't.
-func ask(at: Vector3, size: Vector3, words: String, nudge: Callable = Callable(),
-		every: float = 14.0) -> void:
+## A place in the house with something to do at it. [param words] is a function
+## that answers with the prompt. Free the place when it is no longer wanted.
+func offer(at: Vector3, size: Vector3, words: Callable) -> Interactable3D:
 	var spot: Interactable3D = Interactable3D.new()
 	spot.focus_height = 0.4
 	var shape: CollisionShape3D = CollisionShape3D.new()
@@ -330,9 +330,23 @@ func ask(at: Vector3, size: Vector3, words: String, nudge: Callable = Callable()
 	box.size = size
 	shape.shape = box
 	spot.add_child(shape)
-	spot.describe_interact = func(_who: Player3D) -> String: return words
+	spot.describe_interact = words.unbind(1)
 	house.add_child(spot)
 	spot.position = at
+	return spot
+
+
+## Waits for the player to walk up to a place in the house and press Interact.
+## [param nudge] is called every [param every] seconds while they don't.
+func ask(at: Vector3, size: Vector3, words: String, nudge: Callable = Callable(),
+		every: float = 14.0) -> void:
+	await ask_by(at, size, func() -> String: return words, nudge, every)
+
+
+## The same, with a prompt that can change: [param words] is asked for it.
+func ask_by(at: Vector3, size: Vector3, words: Callable, nudge: Callable = Callable(),
+		every: float = 14.0) -> void:
+	var spot: Interactable3D = offer(at, size, words)
 	if nudge.is_valid():
 		var clock: Timer = Timer.new()
 		clock.wait_time = every
@@ -519,8 +533,12 @@ func _forget_seat(actor: Node3D) -> void:
 
 
 func stand(actor: Node3D) -> void:
+	var sat: bool = _seated.has(actor)
 	_forget_seat(actor)
 	var model: CharacterModel = actor.get_node(^"Model/Character") as CharacterModel
+	# Or they would keep the stool's bend in their back.
+	if sat and model.skeleton != null:
+		model.skeleton.reset_bone_poses()
 	if actor is Crewmate:
 		(actor.get_node(^"Walker") as Node).set_physics_process(true)
 		(actor.get_node(^"Animator") as CrewAnimator).release_pose()

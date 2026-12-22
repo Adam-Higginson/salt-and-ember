@@ -10,8 +10,6 @@ const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
 const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
 const DOOR_SIZE: Vector2 = Vector2(1.15, 2.1)
 const RANGE: float = 18.0
-## How far the front door stands open when it should have been shut, in radians.
-const AJAR: float = 0.5
 
 var _display: Node3D
 var _outer_leaf: Node3D
@@ -260,7 +258,7 @@ func outdoor_window() -> Transform3D:
 
 
 ## Lets the wind have the door, from wherever it stands. It keeps it until the
-## door is next opened, shut or set ajar.
+## door is next opened or shut.
 func blow_open() -> WindDoor:
 	var from: float = _pivot.rotation.y
 	_swing(true)
@@ -269,22 +267,6 @@ func blow_open() -> WindDoor:
 	_preview_leaf.rotation.y = from
 	wind = WindDoor.new(from)
 	return wind
-
-
-## Leaves the door standing open by a hand's width, without anyone hearing it.
-## [param by] radians instead, taking [param seconds], for a draught to do it.
-func leave_ajar(by: float = AJAR, seconds: float = 0.0) -> void:
-	var from: float = _pivot.rotation.y
-	_swing(true)
-	_hinge.kill()
-	if seconds <= 0.0:
-		_preview_leaf.rotation.y = by
-		_pivot.rotation.y = by
-		return
-	_pivot.rotation.y = from
-	_hinge = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	for leaf: Node3D in [_preview_leaf, _pivot]:
-		_hinge.tween_property(leaf, ^"rotation:y", by, seconds)
 
 
 func lift_latch() -> void:

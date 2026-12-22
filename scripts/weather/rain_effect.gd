@@ -27,8 +27,8 @@ const STREAK_SPREAD: float = 14.0
 const DROPS_SHADER: Shader = preload("res://shaders/rain_drops.gdshader")
 ## The streaks' colour, and what they're lit to at the brightest moment of a
 ## lightning flash.
-const STREAK_COLOR: Color = Color(0.62, 0.7, 0.78, 0.16)
-const FLASH_COLOR: Color = Color(0.9, 0.95, 1.0, 0.5)
+const STREAK_COLOR: Color = Color(0.62, 0.7, 0.78, 0.26)
+const FLASH_COLOR: Color = Color(0.9, 0.95, 1.0, 0.72)
 
 ## The camera the rain surrounds.
 @export var camera: Node3D
@@ -47,6 +47,8 @@ var intensity: float = 1.0:
 	set(value):
 		intensity = clampf(value, 0.0, 1.0)
 		_update_emitting()
+
+static var _streak_picture: ImageTexture = null
 
 var _streaks: GPUParticles3D = null
 var _splashes: GPUParticles3D = null
@@ -136,10 +138,8 @@ func _make_streaks() -> GPUParticles3D:
 	process.set_shader_parameter("box_extents", Vector3(STREAK_SPREAD, 0.5, STREAK_SPREAD))
 	process.set_shader_parameter("wind", wind)
 
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(0.006, 0.5, 0.006)
 	_streak_material = _rain_material(STREAK_COLOR)
-	mesh.material = _streak_material
+	var mesh: ArrayMesh = streak_mesh(0.016, 0.62, _streak_material)
 
 	var particles: GPUParticles3D = GPUParticles3D.new()
 	particles.name = "Streaks"
@@ -157,6 +157,39 @@ func _make_streaks() -> GPUParticles3D:
 	particles.visibility_aabb = AABB(Vector3(-20, -25, -20), Vector3(40, 30, 40))
 	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return particles
+
+
+## One falling drop as the eye keeps it: a soft thread, thin where it came from
+## and fullest at its foot, its Y the way it falls. Two sheets crossed, so it is
+## there from any side. [param coat] is given the streak's own picture.
+static func streak_mesh(width: float, length: float, coat: StandardMaterial3D) -> ArrayMesh:
+	coat.albedo_texture = _streak_texture()
+	coat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for across: Vector3 in [Vector3(width * 0.5, 0, 0), Vector3(0, 0, width * 0.5)]:
+		var foot: Vector3 = Vector3(0, length * 0.5, 0)
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1),
+				Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			tool.set_uv(corner)
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(across * (corner.x * 2.0 - 1.0) + foot * (corner.y * 2.0 - 1.0))
+	tool.set_material(coat)
+	return tool.commit()
+
+
+static func _streak_texture() -> ImageTexture:
+	if _streak_picture == null:
+		var picture: Image = Image.create_empty(16, 64, true, Image.FORMAT_RGBA8)
+		for y: int in 64:
+			var along: float = (y + 0.5) / 64.0
+			var body: float = smoothstep(0.0, 0.8, along) * (1.0 - smoothstep(0.93, 1.0, along))
+			for x: int in 16:
+				var side: float = ((x + 0.5) / 16.0 * 2.0 - 1.0) * 2.3
+				picture.set_pixel(x, y, Color(1, 1, 1, exp(-side * side) * body))
+		picture.generate_mipmaps()
+		_streak_picture = ImageTexture.create_from_image(picture)
+	return _streak_picture
 
 
 func _make_splashes() -> GPUParticles3D:

@@ -67,6 +67,7 @@ static func snuff(whole: Node3D) -> void:
 	smoke.scale_amount_min = 0.12
 	smoke.scale_amount_max = 0.3
 	smoke.emission_sphere_radius = 0.004
+	smoke.color = Color(0.42, 0.48, 0.62, 0.3)
 	smoke.emitting = true
 	whole.add_child(smoke)
 
