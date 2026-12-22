@@ -26,6 +26,20 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
+func test_required_lesson_blocks_skip_only_for_that_film() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	assert_bool(_conversation.play(&"family_table", _player, DialogueTree.START, false)).is_true()
+	_conversation.skip()
+	assert_bool(_conversation.is_active()).is_true()
+	assert_str(_conversation.section()).is_equal(DialogueTree.START)
+	_conversation.stop()
+	assert_bool(_conversation.play_tree(DialogueScript.parse(TWO_LINES), _player)).is_true()
+	_conversation.skip()
+	assert_bool(_conversation.is_active()).is_false()
+
+
 func test_you_cant_walk_while_you_talk_and_can_after() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())

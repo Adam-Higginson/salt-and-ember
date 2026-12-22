@@ -60,6 +60,9 @@ twin: Nell's left the stock on the range for you. I'll get the bowls.
 -> END
 
 ~ finished
+? quest.home_sail.started
+twin: I'll meet you up at the spyglass. I want to see what colours they're flying while there's still light enough to tell.
+? else
 twin: I think that's the first time we've made Gran's stew together.
 ? home_stew_stars == 3
 twin: And it tasted like hers.

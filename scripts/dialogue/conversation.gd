@@ -91,6 +91,7 @@ var _selected: int = 0
 var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
 var _cutscene: bool = false
+var _skippable: bool = true
 var _skipping: bool = false
 # The section a fast-forward stops at (see rewind_to), or nothing: a player's
 # skip runs to the end.
@@ -166,7 +167,7 @@ func _process(delta: float) -> void:
 			holder = instance_from_id(_holds[id]) as Node
 		if holder == null or not holder.is_inside_tree():
 			release(id)
-	if _cutscene and not _skipping and InputMap.has_action(SKIP_ACTION) \
+	if _cutscene and _skippable and not _skipping and InputMap.has_action(SKIP_ACTION) \
 			and Input.is_action_pressed(SKIP_ACTION):
 		_skip_held += delta
 		if _skip_held >= SKIP_HOLD_SECONDS:
@@ -219,10 +220,10 @@ func begin_tree(tree: DialogueTree, player: Player3D, speaker: Crewmate = null,
 ## [code]data/dialogue[/code]) for [param player], from [param from_section].
 ## Returns whether it started.
 func play(tree_id: StringName, player: Player3D,
-		from_section: StringName = DialogueTree.START) -> bool:
+		from_section: StringName = DialogueTree.START, skippable: bool = true) -> bool:
 	if _active:
 		return false
-	return play_tree(DialogueLibrary.find(tree_id), player, from_section)
+	return _start(DialogueLibrary.find(tree_id), player, null, from_section, true, null, skippable)
 
 
 ## Plays [param tree], a cutscene already read (see [method play]).
@@ -506,7 +507,7 @@ func is_aside_up() -> bool:
 ## (a choice with only one answer is made for you).
 ## Does nothing in an ordinary conversation.
 func skip() -> void:
-	if not _active or not _cutscene or _skipping or _runner.is_choosing():
+	if not _active or not _cutscene or not _skippable or _skipping or _runner.is_choosing():
 		return
 	# Replies belong to the rewind that was given them, and a rewind gets here
 	# with its section to stop at already set. A skip of the player's own takes
@@ -622,11 +623,12 @@ func _replay_talk(tree: DialogueTree, speaker: Crewmate, from: StringName) -> bo
 
 
 func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: StringName,
-		cutscene: bool, state: DialogueState = null) -> bool:
+		cutscene: bool, state: DialogueState = null, skippable: bool = true) -> bool:
 	if _active or tree == null or not tree.has_section(from):
 		return false
 	_active = true
 	_cutscene = cutscene
+	_skippable = skippable
 	_skipping = false
 	_skip_held = 0.0
 	_holds.clear()

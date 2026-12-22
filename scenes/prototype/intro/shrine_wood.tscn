@@ -685,7 +685,7 @@ expect = "hidden"
 target_name = "ShrineTarget"
 
 [node name="WayToTheShrine" type="Path3D" parent="." unique_id=1941786656]
-editor_description = "The way the twins walk from the meadow to the shrine, on the ground, with a spur to the hideout site. Walked end to end by tests/scripts/intro/home_long_way_walk_test.gd. TroddenGrass presses the grass along its main route."
+editor_description = "The way the twins walk from the meadow to the shrine, on the ground, with a spur to the hideout site. Walked end to end by tests/scripts/intro/home_paths_walk_test.gd. TroddenGrass presses the grass along its main route."
 curve = SubResource("Curve3D_w1xwa")
 
 [node name="TroddenGrass" type="Node3D" parent="." unique_id=1647000643]

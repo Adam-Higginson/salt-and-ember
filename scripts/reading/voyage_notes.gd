@@ -11,6 +11,7 @@ const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
+const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const BEES: StringName = &"home_page_bees"
@@ -23,6 +24,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	PASSAGE: &"home_unread_passage",
 	HOUSE: &"home_unread_cleaning",
 	FAMILY: &"home_unread_family",
+	SONG: &"home_unread_song",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
@@ -31,8 +33,10 @@ const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
+const TUNE: Texture2D = preload("res://assets/journal/grans_song.png")
 const MONEY: Texture2D = preload("res://assets/journal/passage.png")
 const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
+const SUPPER_SAILS: Texture2D = preload("res://assets/journal/supper_sails.png")
 const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
 const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
 const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
@@ -75,6 +79,11 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			record(state, PASSAGE)
 			if state.is_set(&"has_cleaning_bag"):
 				record(state, HOUSE)
+			if state.is_set(&"home_grans_song"):
+				record(state, SONG)
+		&"home_grans_song":
+			if state.is_set(&"home_journal"):
+				record(state, SONG)
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
@@ -98,6 +107,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"home_supper_served":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
+		&"quest.home_sail.started":
+			record(state, SAILS, state.is_set(&"home_journal"))
 		&"find_hideout_spyglass":
 			if state.is_set(SAILS):
 				state.set_flag(UNREAD[SAILS])
@@ -120,6 +131,10 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, FAMILY, false)
 	if state.is_set(&"home_bees_told"):
 		record(state, BEES, false)
+	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
+		record(state, SONG, false)
+	if book.is_started(&"home_sail"):
+		record(state, SAILS, false)
 	if state.is_set(&"home_briar_cleared"):
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
@@ -150,6 +165,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 			first_unread = start
 		if (entry == ANSWER and book.is_active(&"home_bedtime")) \
 				or (entry == FAMILY and book.is_active(&"home_family")) \
+				or (entry == SAILS and book.is_active(&"home_sail")) \
 				or (entry == PASSAGE and book.is_active(&"home_voyage")):
 			active = start
 		match entry:
@@ -183,18 +199,21 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_supper(pages, state, book)
 			BEES:
 				_bees(pages, state)
+			SONG:
+				_pair(pages, entry, TUNE, "Gran's song",
+						"Nell followed a little gold light through the fog. The harbour lamp was empty.",
+						"A, C, B. Left, up, right. Clem came in on the last note.")
 			SAILS:
 				var seen: bool = state.is_set(&"find_hideout_spyglass")
 				var trip: bool = state.is_set(&"home_wood_trip")
-				# Three sails is cut (#761): a save that wrote this page before then
-				# keeps it, with the heading and none of the quest's words.
-				var quest: Quest = book.find(&"home_wood") if trip else null
-				var stage: QuestStage = book.current_stage(quest.id) if quest != null else null
-				var words: String = ""
-				if quest != null:
-					words = stage.journal if stage != null else quest.journal
+				var quest: Quest = book.find(&"home_wood" if trip else &"home_sail")
+				var stage: QuestStage = book.current_stage(quest.id)
+				var words: String = stage.journal if stage != null else quest.journal
 				var art: Texture2D = RETURNERS if seen else LOOKOUT
 				var route: String = "I drew the lights of the three beacons."
+				if not seen and state.is_set(&"home_grans_song"):
+					art = SUPPER_SAILS
+					route = "Clem saw the sails from Nell's window. There's still time to draw them."
 				if trip:
 					route = "Over the plank bridge and past Tess's beans."
 					if state.is_set(&"find_twins_flag"):
@@ -204,7 +223,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 					elif state.is_set(&"home_wood_entered"):
 						route = "Clem took the path past the little cones towards the shrine."
 				_pair(pages, entry, BORROWED if trip else art,
-						quest.title if quest != null else "Three sails", words, route)
+						quest.title, words, route)
 				pages.pages[start].pennant = seen
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",

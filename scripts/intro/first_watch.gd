@@ -8,7 +8,7 @@ const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
 const ROUTE: Array[StringName] = [&"home_bedtime",
-		&"home_family", &"home_voyage", &"home_wood",
+		&"home_family", &"home_voyage", &"home_wood", &"home_sail",
 	&"home_errand", &"home_chain_round", &"home_landing", &"home_nets",
 	&"home_music_box", &"home_song_of_chain", &"home_last_light"]
 ## Those near the bench, kept quiet after the film until you walk away from it.
@@ -237,6 +237,14 @@ func _process(delta: float) -> void:
 					and not Game.dialogue.is_set(&"home_thyme_shown") \
 					and not Game.dialogue.is_set(&"home_supper_cut"):
 				words = "Show Nell the thyme you found."
+			# In the wood the trip to the hideout takes the note.
+			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
+				if not Game.dialogue.is_set(&"home_briar_cleared"):
+					words = "Follow Clem towards the shrine."
+				elif not Game.dialogue.is_set(&"find_twins_flag"):
+					words = "Take the side path to the hideout and fetch your flag."
+				else:
+					words = "Hear what the Returners have to say."
 			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
 				if Game.dialogue.is_set(&"home_clean_kitchen"):
 					words = "Scrub the muddy boards by the front door."
@@ -340,8 +348,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # Earlier saves that already reached the ridge or supper keep their journal.
-# Three sails is cut (#761), but a save made on it keeps its started flag, and
-# its journal with it.
+# A save made on the older Three sails (#761) keeps its journal too.
 static func _has_journal() -> bool:
 	return Game.quests.is_started(&"home_errand") and (Game.dialogue.is_set(&"home_journal") \
 			or Game.quests.is_started(&"home_sail") \

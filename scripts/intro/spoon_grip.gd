@@ -1,7 +1,12 @@
 extends SkeletonModifier3D
 ## Nell has one bone for the whole left hand. Bend the fingers in wrist
 ## space with a local blend shape and roll the palm around the spoon shaft.
+signal dining_contact(end: Vector3, palm: Vector3)
+
 const GRIP: Vector3 = Vector3(0.012, 0.088, 0.04)
+var dining: bool = false
+var table_axes: Basis
+var lift: float
 var amount: float = 0.0
 var tip: Vector3
 var contact: Vector3
@@ -87,11 +92,22 @@ func _curl(p: Vector3) -> Vector3:
 func _process_modification() -> void:
 	if not is_instance_valid(_body):
 		return
-	_body.set_blend_shape_value(_shape, amount)
+	_body.set_blend_shape_value(_shape, amount * 0.88 if dining else amount)
 	if amount <= 0.0:
 		return
 	var rig: Skeleton3D = get_skeleton()
 	var pose: Transform3D = rig.get_bone_global_pose(_hand)
+	if dining:
+		# Keep the thumb above the shaft as the forearm comes towards her face.
+		# The stirring grip below would turn palm-up as the handle levels out.
+		var knuckles: Vector3 = Vector3(-0.65, 0.12 + lift * 0.22, 0.75).normalized()
+		var side: Vector3 = knuckles.cross(Vector3.DOWN).normalized().rotated(knuckles, -0.46)
+		pose.basis = rig.global_basis.inverse() * table_axes * Basis(
+				side, knuckles, side.cross(knuckles)).scaled_local(Vector3(0.94, 0.89, 0.94))
+		rig.set_bone_global_pose(_hand, pose)
+		contact = rig.to_global(pose * GRIP)
+		dining_contact.emit(tip, contact)
+		return
 	var arm: Vector3 = pose.origin - rig.get_bone_global_pose(rig.get_bone_parent(_hand)).origin
 	var down: Vector3 = pose.origin.direction_to(rig.to_local(tip))
 	# When the spoon lines up with the forearm there is no stable twist axis.
