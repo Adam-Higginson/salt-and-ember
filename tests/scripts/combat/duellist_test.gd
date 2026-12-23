@@ -8,6 +8,7 @@ extends GameTestSuite
 ## tick 49, and it's open from about tick 64 for 1.2 s.
 
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
+const CANDLE: HandTool = preload("res://data/tools/candle.tres")
 const PAN: Item = preload("res://data/items/frying_pan.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
 const LETTUCE: Item = preload("res://data/items/lettuce.tres")
@@ -201,6 +202,18 @@ func test_a_parry_too_early_doesnt_stop_the_hit() -> void:
 
 	assert_int(duellist_of(player).hearts.halves).is_equal(5)
 	assert_int(crab.cycle.state).is_not_equal(CrabCycle.State.STAGGERED)
+
+
+func test_the_pan_stays_down_while_a_candle_is_carried() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	player.toolbar.add(ItemInstance.new(PAN))
+	player.toolbar.carry(CANDLE)
+	await physics_ticks(runner, 10)
+
+	assert_bool(duellist_of(player).raise_pan()).is_false()
+	player.toolbar.put_down_carried()
+	assert_bool(duellist_of(player).raise_pan()).is_true()
 
 
 func test_without_a_pan_there_is_no_parry() -> void:
