@@ -25,14 +25,18 @@ func test_no_script_mentions_the_deleted_formulas() -> void:
 
 
 func test_every_model_the_plants_use_is_found_by_the_export_list() -> void:
-	# The export list finds a file only where its whole path is written in a
-	# script, scene or resource: a path built up in code would ship without it.
+	# The export list finds a pack's file only where its whole path is written in
+	# a script, scene or resource: a path built up in code would ship without it.
+	# Our own models it finds by walking the project's folders.
 	var named: PackedStringArray = ExportList.named_in(
 			FileAccess.get_file_as_string("res://scripts/terrain/island_models.gd"))
 	var missing: Array[String] = []
 	for models: PackedStringArray in MODEL_LISTS:
 		for model: String in models:
-			if not named.has(model):
+			var found: bool = named.has(model)
+			if not model.begins_with(ExportList.THIRD_PARTY):
+				found = ResourceLoader.exists(model) and not ExportList.is_left_out(model)
+			if not found:
 				missing.append(model)
 	assert_array(missing).override_failure_message("Not named in full: %s" % [missing]).is_empty()
 	assert_bool(named.has(IslandModels.LANDMARK)).is_true()
