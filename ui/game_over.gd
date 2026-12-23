@@ -123,6 +123,14 @@ func is_asking() -> bool:
 	return _asking
 
 
+## Brings the choices up at once.
+func hurry() -> void:
+	if get_tree().paused and _coming.is_running():
+		# They may still be pressing: longer, before a press can choose.
+		guard_seconds = maxf(guard_seconds, 0.6)
+		_coming.custom_step(10.0)
+
+
 ## Back to the last save, or, with none, up again where the fight began.
 func carry_on() -> void:
 	if not _asking:
@@ -151,10 +159,7 @@ func _input(event: InputEvent) -> void:
 			or event.is_action_pressed(&"use_tool")
 	if pressed:
 		get_viewport().set_input_as_handled()
-		if get_tree().paused and _coming.is_running():
-			# They may still be pressing: longer, before a press can choose.
-			guard_seconds = maxf(guard_seconds, 0.6)
-			_coming.custom_step(10.0)
+		hurry()
 
 
 func _unhandled_input(event: InputEvent) -> void:
