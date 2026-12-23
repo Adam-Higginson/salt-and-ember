@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://data/items/lettuce.tres" id="12_lettuce"]
 [ext_resource type="PackedScene" path="res://hollow/drowned.tscn" id="5_place"]
 
+[ext_resource type="Script" path="res://hollow/reckoning.gd" id="6_stages"]
+
 [node name="DrownedArena" type="Node3D" node_paths=PackedStringArray("player")]
 script = ExtResource("1_arena")
 player = NodePath("Player")
@@ -26,6 +28,9 @@ notice_range = 24.0
 health_override = 210
 drained = 1.0
 opening_limit = 35
+
+[node name="Reckoning" type="Node" parent="."]
+script = ExtResource("6_stages")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.1, 5)

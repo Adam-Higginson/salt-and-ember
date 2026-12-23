@@ -1,11 +1,14 @@
 extends DuelArena
 ## The Hollow's own place, to try by itself: open drowned_arena.tscn, press F6.
+## Set [member start_at] to begin at a later stage.
 
-const START: Vector3 = Vector3(0.0, 0.1, 5.0)
-const FOE_START: Vector3 = Vector3(0.0, 0.0, -2.5)
+const Hollow = preload("res://hollow/hollow.gd")
+
+@export var start_at: Reckoning.Act = Reckoning.Act.DUEL
 
 @onready var _place: DrownedPlace = $Drowned
-@onready var _hollow: Crab = $Hollow
+@onready var _hollow: Hollow = $Hollow
+@onready var _reckoning: Reckoning = $Reckoning
 
 
 func _ready() -> void:
@@ -13,12 +16,6 @@ func _ready() -> void:
 	_place.enter(player, _hollow)
 	player.face_towards(_hollow.global_position)
 	player.camera_rig.look_along(_hollow.global_position - player.global_position)
-
-
-func _on_defeated(lost: Array[ItemInstance]) -> void:
-	super(lost)
-	player.face_towards(FOE_START)
-	player.camera_rig.look_along(Vector3.FORWARD)
-	if is_instance_valid(_hollow):
-		_hollow.set_deferred(&"position", FOE_START)
-		_hollow.set_deferred(&"unfolding", 2.9)
+	_reckoning.begin(player, _hollow, _place)
+	if start_at != Reckoning.Act.DUEL:
+		_hollow.cycle.reset(_reckoning.ends[start_at - 1])

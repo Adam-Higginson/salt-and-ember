@@ -265,3 +265,48 @@ func test_one_opening_can_only_do_so_much() -> void:
 	cycle.parry()
 	cycle.take_strike(30)
 	assert_int(cycle.damage_taken).is_equal(65)
+
+
+func test_a_stage_holds_however_hard_the_last_blow() -> void:
+	_cycle.health = 100
+	_cycle.hold_at = 40
+	_open_up()
+	assert_bool(_cycle.take_strike(300)).is_true()
+	assert_int(_cycle.damage_taken).is_equal(40)
+	assert_bool(_cycle.is_open()).is_false()
+	_cycle.hold_at = 0
+	_open_up()
+	_cycle.take_strike(300)
+	assert_int(_cycle.state).is_equal(CrabCycle.State.DEAD)
+
+
+func test_it_can_strike_twice_before_it_tires() -> void:
+	_cycle.blows = 2
+	_cycle.engage()
+	_cycle.tick(_cycle.windup_seconds)
+	# Turning the first aside doesn't stop the second.
+	_cycle.parry()
+	_cycle.tick(_cycle.attack_seconds)
+	assert_int(_cycle.state).is_equal(CrabCycle.State.WINDUP)
+	assert_bool(_cycle.is_following_up()).is_true()
+	assert_float(_cycle.tell_seconds()).is_equal(_cycle.follow_seconds)
+	_cycle.tick(_cycle.follow_seconds)
+	assert_int(_cycle.state).is_equal(CrabCycle.State.ATTACK)
+	_cycle.parry()
+	assert_int(_cycle.state).is_equal(CrabCycle.State.STAGGERED)
+	_cycle.tick(_cycle.stagger_seconds)
+	assert_bool(_cycle.is_following_up()).is_false()
+
+
+func test_a_perfect_parry_stops_the_second_blow() -> void:
+	_cycle.blows = 2
+	_cycle.engage()
+	_cycle.tick(_cycle.windup_seconds)
+	_cycle.parry(true)
+	assert_int(_cycle.state).is_equal(CrabCycle.State.FLIPPED)
+
+
+func _open_up() -> void:
+	_cycle.engage()
+	_cycle.tick(_cycle.windup_seconds)
+	_cycle.parry()

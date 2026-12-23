@@ -19,6 +19,8 @@ const LAMPS: Array[PackedScene] = [
 ]
 const FOG_DREAD: AudioStreamOggVorbis = preload("res://assets/audio/grave/fog_dread.ogg")
 const DEEP_DREAD: AudioStreamOggVorbis = preload("res://assets/audio/grave/deep_dread.ogg")
+const HEART: AudioStreamOggVorbis = preload("res://assets/audio/grave/heart.ogg")
+const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 const STIR: AudioStream = preload("res://assets/audio/grave/stir.ogg")
 const FLAME: Color = Color("ff9a45")
 ## How far out the lamps stand, in metres, and how far you can walk.
@@ -32,6 +34,13 @@ const TIP: float = 0.7
 ## Where Nell's door stands: past the lamps, seen and never reached.
 const DOOR: Vector3 = Vector3(0.0, 0.0, -14.2)
 const DOOR_SCENE: PackedScene = preload("res://scenes/prototype/dressing/nells_front_door.tscn")
+## The other doors: how far out they come to rest, how far off they start, and
+## the gaps between the lamps they stand in, counted round from Nell's.
+const DOORS_AT: float = 13.1
+const DOORS_FROM: float = 25.0
+const DOOR_GAPS: Array[int] = [2, 4, 5, 7]
+## What shows round the edge of a door it is behind.
+const COLD: Color = Color("aebfd0")
 ## How plain the face is while it only waits, and when it rises.
 const DOUBT: float = 0.07
 const RISEN: float = 1.0
@@ -61,8 +70,15 @@ var _lit: Array[float] = []
 var _way: Vector3 = Vector3.FORWARD
 var _shown: float = DOUBT
 var _rising: Tween
-var _half: bool = false
-var _gone: bool = false
+var _doors: Array[Array] = []
+var _cracks: Array[StandardMaterial3D] = []
+var _knocks: Array[AudioStreamPlayer3D] = []
+var _doors_out: float = DOORS_FROM
+var _gliding: Tween
+var _burning: Tween
+## How far everything has hushed for a blow about to fall, from 0 to 1.
+var _hush: float = 0.0
+var _heart: AudioStreamPlayer
 var _shoulder: Marker3D = Marker3D.new()
 var _time: float = 0.0
 var _drone: AudioStreamPlayer
@@ -86,6 +102,9 @@ func _ready() -> void:
 	_make_water()
 	_make_face()
 	_make_door()
+	for i: int in DOOR_GAPS.size():
+		_make_other_door()
+	_place_doors(DOORS_FROM)
 	for i: int in LAMP_COUNT:
 		_make_lamp(i)
 	_make_fingers()
@@ -93,6 +112,7 @@ func _ready() -> void:
 	_drone = _voice(FOG_DREAD, true)
 	_deep = _voice(DEEP_DREAD, true)
 	_groan = _voice(STIR, false)
+	_heart = _voice(HEART, true)
 	set_process(false)
 	set_physics_process(false)
 
@@ -102,8 +122,6 @@ func enter(player: Player3D, foe: Node3D = null) -> void:
 	_player = player
 	_foe = foe
 	_last_step.clear()
-	_half = false
-	_gone = false
 	_look_up(1000.0)
 	_player.camera_rig.camera.environment = air
 	# From one side of the lamps to the other is further than a duel usually is.
@@ -116,7 +134,7 @@ func enter(player: Player3D, foe: Node3D = null) -> void:
 		_spirit.hold_at(_shoulder)
 	_drone.play()
 	_deep.play()
-	create_tween().tween_property(_drone, "volume_db", -8.0, 4.0).from(-50.0)
+	_drone.volume_db = -60.0
 	set_process(true)
 	set_physics_process(true)
 	rise(1.5)
@@ -131,7 +149,7 @@ func leave() -> void:
 		focus.release_distance = _focus_was.y
 	if is_instance_valid(_spirit):
 		_spirit.let_go()
-	for sound: AudioStreamPlayer in [_drone, _deep, _groan]:
+	for sound: AudioStreamPlayer in [_drone, _deep, _groan, _heart]:
 		sound.stop()
 	set_process(false)
 	set_physics_process(false)
@@ -154,19 +172,19 @@ func _process(delta: float) -> void:
 	for i: int in _lights.size():
 		_lights[i].light_energy = (3.0 + 0.35 * sin(_time * 1.7 + i * 2.1) * sin(_time * 0.9 + i)) \
 				* _lit[i]
+	# Just before a blow the drone stops, and what is under you looks away.
 	var foe: Crab = null
 	if is_instance_valid(_foe):
 		foe = _foe as Crab
-	if foe != null and not _half and foe.health_left() * 2 <= foe.cycle.health:
-		_half = true
-		rise()
-	if foe != null and not _gone and foe.is_dead():
-		_gone = true
-		rise()
+	var braced: bool = foe != null and foe.cycle.state == CrabCycle.State.WINDUP
+	_hush = move_toward(_hush, 1.0 if braced else 0.0, delta * (4.0 if braced else 1.0))
+	_drone.volume_db = move_toward(_drone.volume_db, -60.0 if braced else -8.0,
+			delta * (150.0 if braced else 24.0))
 
 
-## The face comes up out of the doubt, slowly, looks, and goes down again.
-func rise(after: float = 0.0) -> void:
+## The face comes up out of the doubt, slowly, looks, and goes down again; or
+## with [param for_good], down until there is nothing there.
+func rise(after: float = 0.0, for_good: bool = false) -> void:
 	if _rising != null:
 		_rising.kill()
 	_rising = create_tween()
@@ -177,19 +195,81 @@ func rise(after: float = 0.0) -> void:
 		_groan.play())
 	_rising.tween_property(self, "_shown", RISEN, 5.0).set_trans(Tween.TRANS_SINE)
 	_rising.tween_interval(3.0)
-	_rising.tween_property(self, "_shown", DOUBT, 6.0).set_trans(Tween.TRANS_SINE)
+	_rising.tween_property(self, "_shown", 0.0 if for_good else DOUBT, 6.0).set_trans(Tween.TRANS_SINE)
 
 
 ## Leaves [param count] lamps burning, the rest going out over [param seconds].
 ## The dark comes in as they go, and the last one reaches further.
 func leave_lit(count: int, seconds: float = 1.6) -> void:
-	var change: Tween = create_tween().set_parallel()
+	if _burning != null:
+		_burning.kill()
+	_burning = create_tween().set_parallel()
+	var change: Tween = _burning
 	for i: int in _lights.size():
 		var on: float = 1.0 if i < count else 0.0
 		change.tween_method(_burn.bind(i), _lit[i], on, seconds)
 		_lights[i].omni_range = 12.0 if count == 1 and i == 0 else 7.5
 	change.tween_property(air, "ambient_light_energy",
 			lerpf(0.2, 0.42, float(count) / _lights.size()), seconds)
+
+
+## Doors come in out of the fog and stand among the lamps, or go back to it.
+func gather_doors(here: bool, seconds: float = 4.0) -> void:
+	if _gliding != null:
+		_gliding.kill()
+	_gliding = create_tween()
+	_gliding.tween_method(_place_doors, _doors_out, DOORS_AT if here else DOORS_FROM, seconds) \
+			.set_trans(Tween.TRANS_SINE)
+
+
+## Something knocks three times behind door [param which], and a cold light
+## comes up round the edge of it and goes again.
+func knock(which: int) -> void:
+	var crack: StandardMaterial3D = _cracks[which]
+	var light: Tween = create_tween()
+	light.tween_property(crack, "emission_energy_multiplier", 1.6, 0.7)
+	light.tween_interval(1.4)
+	light.tween_property(crack, "emission_energy_multiplier", 0.0, 1.2)
+	var raps: Tween = create_tween()
+	for i: int in 3:
+		raps.tween_callback(_knocks[which].play)
+		raps.tween_interval(0.42)
+
+
+func door_count() -> int:
+	return _doors.size()
+
+
+## Where whatever is behind door [param which] steps out.
+func doorstep(which: int) -> Vector3:
+	return to_global(_door_way(which) * (EDGE - 0.4))
+
+
+## A heartbeat, for the end of it.
+func beat(on: bool) -> void:
+	if on and not _heart.playing:
+		_heart.volume_db = -9.0
+		_heart.play()
+	elif not on:
+		_heart.stop()
+
+
+func _door_way(which: int) -> Vector3:
+	var angle: float = -PI * 0.5 + TAU * DOOR_GAPS[which] / LAMP_COUNT
+	return Vector3(cos(angle), 0, sin(angle))
+
+
+func _place_doors(out: float) -> void:
+	_doors_out = out
+	for i: int in _doors.size():
+		var way: Vector3 = _door_way(i)
+		var turn: Basis = Basis(Vector3.UP, atan2(-way.x, -way.z))
+		for half: int in 2:
+			var side: Node3D = _doors[i][half]
+			side.transform = Transform3D(turn.scaled_local(Vector3(1, 1 if half == 0 else -1, 1)),
+					way * out)
+			side.visible = out < DOORS_FROM - 0.1
+		_knocks[i].position = way * out + Vector3.UP * 1.2
 
 
 func _burn(strength: float, i: int) -> void:
@@ -203,9 +283,10 @@ func _burn(strength: float, i: int) -> void:
 # The lamps are as far as anyone goes. A limit and not a wall, or the camera
 # would be pushed off it into your back.
 func _physics_process(_delta: float) -> void:
-	for walker: Node3D in [_player, _foe]:
-		if not is_instance_valid(walker):
-			continue
+	var walkers: Array[Node3D] = [_player]
+	if is_instance_valid(_foe):
+		walkers.append(_foe)
+	for walker: Node3D in walkers:
 		var out_from: Vector3 = walker.global_position - global_position
 		out_from.y = 0.0
 		var over: float = out_from.length() - EDGE
@@ -228,7 +309,7 @@ func _look_up(delta: float) -> void:
 	_face.position = _face.position.lerp(under, settle)
 	var gaze: Vector3 = Vector3.UP * cos(TIP) - _way * sin(TIP)
 	_face.basis = Basis.looking_at(gaze, _way).rotated(Vector3.UP, 0.09 * sin(_time * 0.13))
-	_bone.set_shader_parameter(&"shown", _shown)
+	_bone.set_shader_parameter(&"shown", _shown * (1.0 - 0.6 * _hush))
 	_deep.volume_db = lerpf(-30.0, -12.0, _shown)
 	_next_groan -= delta
 	if _next_groan <= 0.0 and _groan != null and not _groan.playing:
@@ -310,15 +391,7 @@ func _make_door() -> void:
 	var sides: Array[Node3D] = _stand()
 	for i: int in 2:
 		# The light of the kitchen behind it, all round the edges of the leaf.
-		var warm: StandardMaterial3D = _glow(FLAME, 1.3 if i == 0 else 0.6)
-		var leaf: Node3D = DOOR_SCENE.instantiate() as Node3D
-		sides[i].add_child(leaf)
-		leaf.transform = Transform3D(Basis(Vector3.UP, PI), DOOR + Vector3(0.5, 0.13, 0.0))
-		_block(sides[i], DOOR + Vector3(0, 1.16, -0.05), Vector3(1.05, 2.16, 0.02), warm)
-		for x: float in [-0.59, 0.59]:
-			_block(sides[i], DOOR + Vector3(x, 1.16, 0), Vector3(0.19, 2.1, 0.22), timber)
-		_block(sides[i], DOOR + Vector3(0, 2.28, 0), Vector3(1.5, 0.2, 0.26), timber)
-		_block(sides[i], DOOR + Vector3(0, 0.06, 0.2), Vector3(1.5, 0.14, 0.75), stone)
+		_hang_door(sides[i], DOOR, _glow(FLAME, 1.3 if i == 0 else 0.6), timber, stone)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = FLAME
 	light.light_energy = 1.5
@@ -326,6 +399,42 @@ func _make_door() -> void:
 	light.omni_range = 5.5
 	add_child(light)
 	light.position = DOOR + Vector3(0, 0.7, 0.9)
+
+
+# The same door again, with nobody's kitchen behind it.
+func _make_other_door() -> void:
+	var timber: StandardMaterial3D = _paint(Color("23222b"), 0.95)
+	var stone: StandardMaterial3D = _paint(Color("34343d"), 0.95)
+	var crack: StandardMaterial3D = _glow(COLD, 0.0)
+	crack.albedo_color = Color("08080c")
+	var sides: Array[Node3D] = _stand()
+	for side: Node3D in sides:
+		_hang_door(side, Vector3.ZERO, crack, timber, stone)
+		for part: Node in side.get_child(0).find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).material_override = timber
+	_doors.append(sides)
+	_cracks.append(crack)
+	var rap: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	rap.stream = KNOCK
+	rap.pitch_scale = 0.46
+	rap.unit_size = 14.0
+	rap.volume_db = 4.0
+	if AudioServer.get_bus_index(&"SFX") >= 0:
+		rap.bus = &"SFX"
+	add_child(rap)
+	_knocks.append(rap)
+
+
+func _hang_door(side: Node3D, at: Vector3, behind: Material, timber: Material,
+		stone: Material) -> void:
+	var leaf: Node3D = DOOR_SCENE.instantiate() as Node3D
+	side.add_child(leaf)
+	leaf.transform = Transform3D(Basis(Vector3.UP, PI), at + Vector3(0.5, 0.13, 0.0))
+	_block(side, at + Vector3(0, 1.16, -0.05), Vector3(1.05, 2.16, 0.02), behind)
+	for x: float in [-0.59, 0.59]:
+		_block(side, at + Vector3(x, 1.16, 0), Vector3(0.19, 2.1, 0.22), timber)
+	_block(side, at + Vector3(0, 2.28, 0), Vector3(1.5, 0.2, 0.26), timber)
+	_block(side, at + Vector3(0, 0.06, 0.2), Vector3(1.5, 0.14, 0.75), stone)
 
 
 func _make_lamp(i: int) -> void:

@@ -28,8 +28,12 @@ var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 @export_range(0.0, 1.0) var drained: float = 0.0
 ## The most damage one opening can do (see [member CrabCycle.opening_limit]).
 @export var opening_limit: int = 0
+## Whether it's here to be fought, and not somewhere out in the fog.
+var present: bool = true
 ## Seconds it has been coming apart without a fight, or less than nothing.
 var _parting: float = -1.0
+## How fast it comes apart. Below nothing, it draws together again.
+var _parting_rate: float = 1.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
 var _mist: Mantle = Mantle.new()
@@ -144,7 +148,38 @@ func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
 		position = Vector3.ZERO
 
 
+## Goes out like smoke, leaving nothing to strike or lock on to.
+func vanish() -> void:
+	present = false
+	remove_from_group(GROUP)
+	_shape.set_deferred("disabled", true)
+	_wake.emitting = false
+	_parting = maxf(_parting, 0.0)
+	_parting_rate = 2.4
+	_breath.play()
+	cycle.disengage()
+
+
+## Draws together out of the dark at [param spot], unfolded and on its way.
+func come_from(spot: Vector3) -> void:
+	present = true
+	global_position = spot
+	velocity = Vector3.ZERO
+	_skid = Vector3.ZERO
+	reset_physics_interpolation()
+	add_to_group(GROUP)
+	_shape.set_deferred("disabled", false)
+	_wake.emitting = true
+	unfolding = REVEAL
+	_parting = 2.2
+	_parting_rate = -2.6
+	show()
+
+
 func _fight(delta: float) -> void:
+	if not present:
+		velocity = Vector3.ZERO
+		return
 	var target: Duellist = _find_duellist()
 	if target == null:
 		return
@@ -171,8 +206,13 @@ func _fight(delta: float) -> void:
 		velocity.z = step.z
 		return
 	cycle.engage()
+	if cycle.is_following_up() and not cycle.is_committed() and distance > attack_reach * 0.8:
+		var follow: Vector3 = offset.normalized() * scuttle_speed
+		velocity.x = follow.x
+		velocity.z = follow.z
 	cycle.tick(delta)
-	if cycle.state == CrabCycle.State.WINDUP and cycle.time_in_state < delta * 1.1 \
+	if cycle.state == CrabCycle.State.WINDUP and not cycle.is_following_up() \
+			and cycle.time_in_state < delta * 1.1 \
 			and distance > attack_reach * 0.8:
 		cycle.disengage()
 
@@ -188,8 +228,10 @@ func _process(delta: float) -> void:
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
 	elif _parting >= 0.0:
-		_parting += delta
-		_mist.disperse(_parting, global_position.y)
+		_parting += delta * _parting_rate
+		_mist.disperse(maxf(_parting, 0.0), global_position.y)
+		if not present and _parting > 3.3:
+			hide()
 
 
 ## Comes apart into fog where it stands, without being beaten: something has
@@ -223,7 +265,8 @@ func _pose() -> void:
 	_index = 0
 	var bend: float = smoothstep(1.45, 3.25, unfolding)
 	var tilt: float = smoothstep(0.72, 1.43, unfolding)
-	var thrust: float = extension(cycle.state, cycle.progress, windup_seconds, commit_seconds)
+	var thrust: float = extension(cycle.state, cycle.progress, cycle.tell_seconds(),
+			commit_seconds)
 	var lift: float = _pull * 0.31 - _sag * 0.32 - thrust * 0.21
 	var chest: Vector3 = Vector3(0, 1.42 - bend * 0.57 + lift, -0.35 * bend - thrust * 0.45)
 	chest.y += 0.026 * sin(_time * 3.0) + _walk * 0.065 * sin(_gait * 2.0)
