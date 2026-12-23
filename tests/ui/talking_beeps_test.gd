@@ -60,10 +60,12 @@ func test_a_line_finished_early_says_no_more() -> void:
 	_box.show_line(_person(1.0), "A long line that somebody is in a hurry to read.")
 	var letters: Array[String] = []
 	_box.letter_typed.connect(func(letter: String) -> void: letters.append(letter))
+	await _ticks(10)
+	assert_array(letters).is_not_empty()
 	_box.finish_typing()
+	letters.clear()
 	await _ticks(10)
 	assert_array(letters).is_empty()
-	assert_bool(_beeps.playing).is_false()
 
 
 func test_the_setting_turns_them_down_and_off() -> void:

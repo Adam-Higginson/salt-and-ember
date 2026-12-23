@@ -1,10 +1,10 @@
 class_name PauseSystemPage
 extends Control
-## Page two of the [PauseScreen], Settings: how loud the game is
-## and people's talking (#864), fullscreen, the render scale and frame-rate cap (#669), how much of the
-## world is drawn (shadows, small stones' shadows, draw distance, #714), and
-## leaving. It's the painted board of page one with a slate
-## pinned over it.
+## Page two of the [PauseScreen], Settings: how loud the game is and people's
+## talking (#864), fullscreen, the render scale and frame-rate cap (#669), how
+## much of the world is drawn (shadows, small stones' shadows, draw distance,
+## #714), and leaving. It's the painted board of page one with a slate pinned
+## over it.
 ##
 ## It only asks to leave; [PauseScreen] decides whether and how.
 
