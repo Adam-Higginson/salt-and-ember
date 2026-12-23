@@ -29,7 +29,7 @@ const LET_BE: float = 0.2
 const HANG: float = 1.7
 ## Where the dial hangs, over the patch and clear of the crowd, in metres.
 const DIAL_HEIGHT: float = 3.3
-const AMBER: Color = Color(1.0, 0.66, 0.24)
+const AMBER: Color = Color(1.0, 0.74, 0.34)
 ## How far from the patch's middle it will ever go for you, in metres.
 const LEASH: float = 3.2
 ## How long they take to reach you before the first sting lands, in seconds.
@@ -371,7 +371,7 @@ func _build() -> void:
 	var look: ShaderMaterial = ShaderMaterial.new()
 	look.shader = SHADER
 	# The crowd reads as a crowd close to, where a line of bees has to be followed.
-	look.set_shader_parameter(&"glow", 0.8)
+	look.set_shader_parameter(&"glow", 0.6)
 	look.set_shader_parameter(&"glow_tint", AMBER)
 	look.set_shader_parameter(&"glow_from", 2.5)
 	look.set_shader_parameter(&"glow_full", 9.0)
