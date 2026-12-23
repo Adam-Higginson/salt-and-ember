@@ -17,6 +17,11 @@ uniform float ragged : hint_range(0.0, 1.0) = 0.4;
 uniform float ink : hint_range(0.0, 1.0) = 0.0;
 // An ember in the middle.
 uniform bool ember = false;
+// Lies on whatever ground is under it instead of flat, and stops where that's lower than
+// dry_above, so it never crosses water.
+uniform bool drape = false;
+uniform float dry_above = -10000.0;
+uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -32,6 +37,17 @@ float noise(vec2 p) {
 
 void fragment() {
 	vec2 at = (UV * 2.0 - 1.0) * half_size;
+	float dry = 1.0;
+	if (drape) {
+		vec4 view = INV_PROJECTION_MATRIX
+				* vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_texture, SCREEN_UV, 0.0).r, 1.0);
+		vec3 ground = (INV_VIEW_MATRIX * vec4(view.xyz / view.w, 1.0)).xyz;
+		at = ground.xz - NODE_POSITION_WORLD.xz;
+		// Not up walls and heads, but well below, for food held or hung over the ground.
+		float over = ground.y - NODE_POSITION_WORLD.y;
+		dry = smoothstep(dry_above, dry_above + 0.06, ground.y)
+				* (1.0 - smoothstep(0.7, 1.0, over)) * smoothstep(-3.0, -2.4, over);
+	}
 	float out_from = length(at);
 	vec2 way = at / max(out_from, 0.001);
 	float brush = noise(way * 3.0 + 7.0) * 0.6 + noise(way * 11.0 + 3.0) * 0.4;
@@ -52,5 +68,5 @@ void fragment() {
 	float shown = max(max(line, smoke), heart);
 	vec3 light = mix(tint.rgb, vec3(1.0, 0.85, 0.5), max(core * 0.35, heart * 0.6));
 	ALBEDO = mix(vec3(0.05, 0.012, 0.01), light, clamp(shown / max(max(shown, edging), 0.001), 0.0, 1.0));
-	ALPHA = clamp(max(shown, edging) * strength, 0.0, 1.0) * tint.a;
+	ALPHA = clamp(max(shown, edging) * strength, 0.0, 1.0) * tint.a * dry;
 }

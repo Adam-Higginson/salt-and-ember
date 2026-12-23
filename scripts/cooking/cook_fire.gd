@@ -27,6 +27,7 @@ static func near(tree: SceneTree, at: Vector3) -> CookFire:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	Kept.join(self)
 	reach.describe_interact = func(_player: Player3D) -> String:
 		return "" if item == null else "Take %s" % item.item.display_name
 	reach.describe_use = func(player: Player3D) -> String:
@@ -48,6 +49,23 @@ func lay(what: ItemInstance) -> bool:
 	_heat = 0.0
 	_show()
 	return true
+
+
+## Part of [Kept]: what's over the flames, and how far on it is.
+func to_dict() -> Dictionary:
+	return {} if item == null else {"food": item.to_dict(), "heat": _heat}
+
+
+func restore(data: Dictionary) -> void:
+	_clear()
+	var kept: Variant = data.get("food")
+	if not kept is Dictionary:
+		return
+	var food: Dictionary = kept
+	item = ItemInstance.from_dict(food)
+	if item != null:
+		_heat = str(data.get("heat", 0.0)).to_float()
+		_show()
 
 
 func is_cooked() -> bool:

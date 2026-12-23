@@ -15,14 +15,19 @@ enum State {
 
 const GROUP: StringName = &"big_fish"
 const LOOK: Shader = preload("res://shaders/fish.gdshader")
-const LENGTH: float = 1.2
+const LENGTH: float = 1.5
 const CRUISE: float = 1.1
 const BOLT: float = 6.5
 const BOLT_SECONDS: float = 7.0
 const RETURNS_AFTER: float = 20.0
 ## The least water it will come into, and how deep it swims, in metres.
 const LEAST: float = 0.65
-const SWIM_DEPTH: float = 0.26
+const SWIM_DEPTH: float = 0.45
+## How often it rolls at the top, so you can tell it's there, how long that takes, and how
+## far its back comes out of the water. In seconds and metres.
+const ROLL_EVERY: float = 5.0
+const ROLL_SECONDS: float = 1.5
+const ROLL_ABOVE: float = 0.16
 
 @export var cove: FishingCove
 @export var player: Player3D
@@ -42,6 +47,9 @@ var _from: Vector3 = Vector3.ZERO
 var _meal: Smell = null
 var _meal_time: float = 0.0
 var _body: MeshInstance3D = null
+# How long until it rolls, and how far through it is: below 0 while it isn't.
+var _until_roll: float = 2.0
+var _roll: float = -1.0
 
 
 func _ready() -> void:
@@ -53,9 +61,9 @@ func _ready() -> void:
 	_body.scale = Vector3.ONE * LENGTH
 	var look: ShaderMaterial = ShaderMaterial.new()
 	look.shader = LOOK
-	look.set_shader_parameter(&"back_color", Color(0.05, 0.24, 0.24))
-	look.set_shader_parameter(&"belly_color", Color(0.72, 0.86, 0.78))
-	look.set_shader_parameter(&"glow", 0.5)
+	look.set_shader_parameter(&"back_color", Color(0.05, 0.12, 0.17))
+	look.set_shader_parameter(&"belly_color", Color(0.62, 0.64, 0.74))
+	look.set_shader_parameter(&"glow", 0.12)
 	look.set_shader_parameter(&"wag_speed", 6.0)
 	_body.material_override = look
 	add_child(_body)
@@ -64,6 +72,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	_roll_over(delta)
 	match state:
 		State.SWIMMING:
 			_feed(delta)
@@ -76,7 +85,7 @@ func _physics_process(delta: float) -> void:
 			_left -= delta
 			var away: Vector3 = Shoal._flat(global_position - _from).normalized() * 6.0
 			var out: Vector3 = cove.to_local(global_position + away)
-			out.z = 29.0
+			out.z = cove.reach - 3.0
 			_swim(cove.to_global(out), BOLT if _left > BOLT_SECONDS - 1.5 else CRUISE, 7.0, delta)
 			if _left <= 0.0:
 				state = State.SWIMMING
@@ -131,10 +140,34 @@ func lie(at: Vector3, way: Vector3, roll: float) -> void:
 	global_transform = Transform3D(Basis.looking_at(way, up) * Basis(Vector3.BACK, roll), at)
 
 
+# Only the body moves, so whoever hooks it or feeds it never notices.
+func _roll_over(delta: float) -> void:
+	if state != State.SWIMMING:
+		_roll = -1.0
+		_until_roll = ROLL_EVERY
+	elif _roll < 0.0:
+		_until_roll -= delta
+		if _until_roll <= 0.0:
+			_until_roll = ROLL_EVERY
+			_roll = 0.0
+	else:
+		var before: float = _roll
+		_roll += delta / ROLL_SECONDS
+		for mark: float in [0.3, 0.72]:
+			if before < mark and _roll >= mark:
+				WaterSplash.make(get_parent(), cove.surface(mouth()), 0.8, false)
+		if _roll >= 1.0:
+			_roll = -1.0
+	var along: float = maxf(_roll, 0.0)
+	_body.position.y = sin(along * PI) * (SWIM_DEPTH + ROLL_ABOVE)
+	_body.rotation = Vector3(cos(along * PI) * 0.45, 0.0, sin(along * PI) * 0.9) \
+			if _roll >= 0.0 else Vector3.ZERO
+
+
 func _come_back() -> void:
 	state = State.SWIMMING
 	_time = 0.0
-	global_position = _place(cove.to_global(Vector3(home.x, 0, 29.0)))
+	global_position = _place(cove.to_global(Vector3(home.x, 0, cove.reach - 3.0)))
 	show()
 
 

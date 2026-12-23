@@ -246,6 +246,9 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
 	var routine: Islander = _crewmate(_errand.bell_ringer).get_node(^"Routine") as Islander
 	routine.process_mode = Node.PROCESS_MODE_INHERIT
+	# From well away, so there is a walk to stop them on wherever the rope hangs.
+	var far_off: Node3D = routine.stops.get_node(^"ByTheLamp") as Node3D
+	routine.crewmate.global_position = far_off.global_position
 	routine.set_off()
 	await physics_ticks(_runner, 40)
 	Game.dialogue.set_flag(&"home_at_nells")

@@ -23,7 +23,12 @@ static func coat(made_of: String) -> ShaderMaterial:
 			return strokes(STONE, 0.7, 0.97, 0.55)
 		"Wood", "WoodPale":
 			return strokes(WOOD, 1.5)
-		"Cloth", "Rag":
+		"Ember":
+			var coals: ShaderMaterial = strokes(STONE, 3.0)
+			coals.set_shader_parameter(&"glow", 1.3)
+			coals.set_shader_parameter(&"glow_colour", Color("ff6a1e"))
+			return coals
+		"Cloth", "Rag", "Leaf":
 			return strokes(CLOTH, 2.4)
 		"Rope":
 			return strokes(WOOD, 7.0)

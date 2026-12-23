@@ -13,6 +13,9 @@ extends MeshInstance3D
 # seconds since impact and amplitude. Keep the profile in water.gdshaderinc.
 const FRONTS: Array[StringName] = [&"break_far", &"break_mid", &"break_near"]
 
+## How much of the waves is left in sheltered water, as in water.gdshaderinc.
+const CALM_LEFT: float = 0.06
+
 ## The waves. Shared with [Waves], so heights asked about match what's drawn.
 @export var settings: WaveSettings
 ## The ship riding the sea. Optional: without one the sea stays put.
@@ -39,6 +42,10 @@ var rain: float = 0.0:
 var grave: float = 0.0:
 	set(value):
 		grave = clampf(value, 0.0, 1.0)
+
+## Sheltered water, where the waves lie down: x and z of its middle, how far out it's
+## calm, and how far out they're whole again. Zero is none. A [FishingCove] sets it.
+var calm: Vector4 = Vector4.ZERO
 
 ## Seconds of wave time. Shared with [Waves] calls so they agree with the shader.
 var time: float:
@@ -78,11 +85,18 @@ func _process(delta: float) -> void:
 func height_at(spot: Vector2) -> float:
 	if settings == null:
 		return 0.0
-	var level: float = Waves.height_at(settings, spot, _time)
+	var level: float = Waves.height_at(settings, spot, _time) * lerpf(1.0, CALM_LEFT, calm_at(spot))
 	for front: Vector4 in _fronts:
 		if front.w > 0.0:
 			level += impact_height(spot, front)
 	return level
+
+
+## How sheltered the water is at [param spot]: 0 for the open sea, 1 for still.
+func calm_at(spot: Vector2) -> float:
+	if calm.w <= 0.0:
+		return 0.0
+	return 1.0 - smoothstep(calm.z, calm.w, spot.distance_to(Vector2(calm.x, calm.y)))
 
 
 ## Start one expanding surge per section of the span.
@@ -142,6 +156,7 @@ func _apply() -> void:
 	if _material == null or settings == null:
 		return
 	apply_waves_to(_material)
+	_material.set_shader_parameter("calm_pool", calm)
 	_material.set_shader_parameter("rain", rain)
 	_material.set_shader_parameter("grave", grave)
 	_material.set_shader_parameter("hull_half", hull_half)

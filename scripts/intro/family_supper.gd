@@ -218,17 +218,12 @@ static func make_stock() -> VesselContents:
 	return make_saucepan().contents
 
 
-func _ingredient(item: Item) -> ItemInstance:
-	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = _player.toolbar.get_item(index)
-		if held != null and held.item.id == item.id:
-			return _player.toolbar.take_item(index)
-	# The island saves the purchase and harvest, but loose food may be gone on reload.
-	return ItemInstance.new(item, _handed_over_quality(item))
+# Nell's herring was put by for her, bought or netted. Any in your bag are your own.
+func _nells_herring() -> ItemInstance:
+	return ItemInstance.new(HERRING, _handed_over_quality(HERRING))
 
 
-# What Tom hands over is better than plain: a herring rebuilt after a reload
-# keeps the stars it was sold at, so reloading never costs you the cut.
+# As good as Tom's, wherever it came from, so netting your own never costs you the cut.
 func _handed_over_quality(item: Item) -> int:
 	var tom: Shop = load("res://data/shops/fishmonger.tres") as Shop
 	var row: ShopStock = tom.row_for(item.id) if tom != null else null
@@ -237,10 +232,10 @@ func _handed_over_quality(item: Item) -> int:
 
 func _can_equip() -> bool:
 	var bar: Toolbar = _player.toolbar
-	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
+	return not bar.is_full() or bar.has_tool(KNIFE.id)
 
 
-# Tom's herring never had to be carried, so your hands can be full of other
+# Nell's herring never had to be carried, so your hands can be full of other
 # things here. The last of them goes down at your feet to free one for the knife.
 func _make_room() -> void:
 	var bar: Toolbar = _player.toolbar
@@ -272,7 +267,7 @@ func _use_table(player: Player3D) -> void:
 		_make_room()
 	var contents: VesselContents = board.slot.get_item().contents
 	if contents.get_contents().is_empty():
-		contents.add_item(_ingredient(HERRING))
+		contents.add_item(_nells_herring())
 	var bar: Toolbar = player.toolbar
 	_previous = bar.selected_index
 	if not bar.add_tool(KNIFE):
