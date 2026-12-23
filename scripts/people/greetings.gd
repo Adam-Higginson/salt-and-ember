@@ -5,11 +5,17 @@ extends Node
 ## a hand free, and one may say a short line you can overhear. The same two don't
 ## greet again for [member pair_cooldown] seconds, so it stays a pleasure.
 ##
+## People who've gone somewhere for the company ([member IslanderStop.company])
+## chat there: every so often one of them turns to another and makes a small
+## gesture, and now and then you overhear a line or two.
+##
 ## One of these serves a whole island. It greets on behalf of every [Islander]
 ## that's running, and leaves alone anybody in a conversation or a cutscene.
 
 ## Emitted when somebody greets somebody (or the player).
 signal greeted(who: Crewmate, whom: Node3D)
+## Emitted when somebody standing in company says something to somebody.
+signal chatted(who: Crewmate, whom: Crewmate)
 
 ## The file of short lines they greet each other with.
 @export var file: StringName = &"home_greetings"
@@ -22,6 +28,13 @@ signal greeted(who: Crewmate, whom: Node3D)
 @export var stop_seconds: float = 2.0
 ## The wave, by its name in their cast file. Without it they look and speak.
 @export var wave: StringName = &"Wave"
+## The file of what they say in company, and how near they stand, in metres.
+@export var company_file: StringName = &"home_company"
+@export var company_near: float = 2.6
+## How long between one gesture and the next, in seconds: somewhere between.
+@export var chat_gap: Vector2 = Vector2(5.0, 9.0)
+## How long between lines you can overhear.
+@export var line_gap: float = 22.0
 ## How often to look for people passing, in seconds.
 @export var look_every: float = 0.25
 
@@ -31,6 +44,9 @@ var rng: RandomNumberGenerator = null
 var _picker: RemarkPicker = null
 var _playback: RemarkPlayback = RemarkPlayback.new()
 var _remarks: Array[Remark] = []
+var _company: Array[Remark] = []
+var _next_chat: float = 0.0
+var _next_line: float = 0.0
 var _clock: float = 0.0
 var _until_look: float = 0.0
 ## When each pair may greet again, by both their ids.
@@ -46,6 +62,7 @@ func _ready() -> void:
 	_picker = RemarkPicker.new(rng)
 	_picker.near = near + 1.0
 	_remarks = DialogueLibrary.remarks(file)
+	_company = DialogueLibrary.remarks(company_file)
 	add_to_group(Chatter.GROUP)
 	# The conversation may be ready after us.
 	_find_conversation.call_deferred()
@@ -102,6 +119,51 @@ func _look_about() -> void:
 				and _may_greet(about[i], player) and _can_see(about[i].crewmate, player):
 			_greet_player(about[i], player)
 			return
+	if _clock >= _next_chat:
+		_next_chat = _clock + rng.randf_range(chat_gap.x, maxf(chat_gap.x, chat_gap.y))
+		_keep_company(about)
+
+
+# One of two people standing together says something to the other.
+func _keep_company(about: Array[Islander]) -> void:
+	var pairs: Array[PackedInt32Array] = []
+	for i: int in about.size():
+		var stop: IslanderStop = about[i].current_stop()
+		if stop == null or not stop.company or about[i].is_carrying():
+			continue
+		for j: int in about.size():
+			if i != j and _is_company(about[i], about[j]):
+				pairs.append(PackedInt32Array([i, j]))
+	if pairs.is_empty():
+		return
+	var pair: PackedInt32Array = pairs[rng.randi_range(0, pairs.size() - 1)]
+	if rng.randf() < 0.5:
+		pair.reverse()
+	_chat(about[pair[0]], about[pair[1]])
+
+
+# Whether [param other] is standing with [param one], with nothing to do.
+func _is_company(one: Islander, other: Islander) -> bool:
+	if other.is_carrying() or other.is_resting() \
+			or other.walker == null or other.walker.is_walking:
+		return false
+	var stop: IslanderStop = other.current_stop()
+	if stop != null and not stop.company:
+		return false
+	return one.crewmate.global_position.distance_to(other.crewmate.global_position) <= company_near \
+			and _can_see(one.crewmate, other.crewmate, 0.0) \
+			and _can_see(other.crewmate, one.crewmate, 0.0)
+
+
+func _chat(one: Islander, other: Islander) -> void:
+	_turn_to(one, other.crewmate)
+	_turn_to(other, one.crewmate)
+	if one.animator != null and not one.animator.talk_animations.is_empty():
+		var talks: Array[StringName] = one.animator.talk_animations
+		_gesture(one, talks[rng.randi_range(0, talks.size() - 1)])
+	if _clock >= _next_line and _speak([one.crewmate, other.crewmate], _company):
+		_next_line = _clock + line_gap
+	chatted.emit(one.crewmate, other.crewmate)
 
 
 func _is_free(islander: Islander) -> bool:
@@ -125,10 +187,11 @@ func _may_greet(islander: Islander, whom: Node3D) -> bool:
 	return gap.length() <= near and _clock >= _again.get(_pair(islander.crewmate, whom), 0.0)
 
 
-# Whether [param whom] is somewhere in front of [param who].
-func _can_see(who: Crewmate, whom: Node3D) -> bool:
+# Whether [param whom] is somewhere in front of [param who]: 1 is dead ahead, 0
+# at their shoulder.
+func _can_see(who: Crewmate, whom: Node3D, ahead: float = 0.2) -> bool:
 	var gap: Vector3 = whom.global_position - who.global_position
-	return gap.normalized().dot(-who.global_basis.z) > 0.2
+	return gap.normalized().dot(-who.global_basis.z) > ahead
 
 
 func _pair(one: Node3D, other: Node3D) -> String:
@@ -143,7 +206,7 @@ func _greet(one: Islander, other: Islander) -> void:
 	var second: Islander = other if first == one else one
 	_turn_to(first, second.crewmate, _wave(first))
 	_turn_to(second, first.crewmate)
-	_speak([first.crewmate, second.crewmate])
+	_speak([first.crewmate, second.crewmate], _remarks)
 	greeted.emit(first.crewmate, second.crewmate)
 
 
@@ -191,26 +254,35 @@ func _is_looking(model: CharacterModel, at: Node3D) -> bool:
 func _wave(islander: Islander) -> float:
 	if islander.is_carrying() or islander.animator == null or islander.current_stop() != null:
 		return 0.0
-	var length: float = islander.animator.play_once(wave)
+	return _gesture(islander, wave)
+
+
+# Plays [param clip] once. Returns how long it takes, or 0 for none.
+func _gesture(islander: Islander, clip: StringName) -> float:
+	var length: float = islander.animator.play_once(clip)
 	if length > 0.0:
 		_waves[islander.animator] = _clock + length
 	return length
 
 
-func _speak(people: Array[Crewmate]) -> void:
+# Has two people say one of [param lines], if there's one for them. Returns
+# whether they did.
+func _speak(people: Array[Crewmate], lines: Array[Remark]) -> bool:
 	if _playback.is_playing():
-		return
+		return false
 	var speakers: Dictionary[StringName, Speaker] = {}
 	var places: Dictionary[StringName, Vector3] = {}
 	for who: Crewmate in people:
 		if who.head == null or who.head.muted:
-			return
+			return false
 		who.head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 		speakers[who.head.who] = who.head
 		places[who.head.who] = who.head.global_position
-	var remark: Remark = _picker.pick(_remarks, places, Game.dialogue, _clock)
-	if remark != null and _playback.start(remark, speakers, Game.dialogue):
-		_picker.said(remark, _clock)
+	var remark: Remark = _picker.pick(lines, places, Game.dialogue, _clock)
+	if remark == null or not _playback.start(remark, speakers, Game.dialogue):
+		return false
+	_picker.said(remark, _clock)
+	return true
 
 
 func _model_of(islander: Islander) -> CharacterModel:

@@ -194,19 +194,15 @@ func test_clem_shows_nobody_the_way_on_the_storm_night_or_while_cooking() -> voi
 		Game.dialogue.clear(flag)
 
 
-func test_the_note_names_only_what_is_left_to_get() -> void:
-	var names: Dictionary[StringName, String] = {
-		Shopping.HERRING: "Tom", Shopping.SPICE: "Jo", Shopping.THYME: "thyme",
-	}
-	for first: StringName in names:
+func test_the_list_ticks_each_thing_as_you_get_it_in_any_order() -> void:
+	var things: Array[StringName] = [Shopping.HERRING, Shopping.SPICE, Shopping.THYME]
+	for first: int in things.size():
 		var state: DialogueState = DialogueState.new()
-		for who: String in names.values():
-			assert_str(Shopping.objective(state)).contains(who)
-		state.set_flag(first)
-		assert_str(Shopping.objective(state)).not_contains(names[first])
-		for flag: StringName in names:
-			state.set_flag(flag)
-		assert_str(Shopping.objective(state)).is_empty()
+		state.set_flag(things[first])
+		var steps: Array[QuestNote.Step] = Shopping.steps(state)
+		assert_int(steps.size()).is_equal(things.size())
+		for i: int in steps.size():
+			assert_bool(steps[i].done).is_equal(i == first)
 
 
 func test_supper_waits_for_both_things_but_not_in_a_voyage_already_cooking() -> void:

@@ -163,7 +163,7 @@ static func claims(from: Node, event: InputEvent) -> bool:
 ## tree is paused (another panel is up, and closing this one would unpause
 ## under it), or while the title is asking something.
 func can_pause() -> bool:
-	if visible or get_tree().paused:
+	if visible or get_tree().paused or VoyageCover.is_up():
 		return false
 	for node: Node in get_tree().get_nodes_in_group(HomeTitle.GROUP):
 		if (node as HomeTitle).is_asking():

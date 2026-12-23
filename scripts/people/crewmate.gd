@@ -78,6 +78,11 @@ func rest() -> void:
 	_facing = 0.0
 
 
+## Whether they've turned from the way they stand, to face somebody.
+func is_turned_away() -> bool:
+	return absf(angle_difference(_model.rotation.y, 0.0)) > 0.25
+
+
 ## Whether they're about. Away, they can't be seen, bumped into or talked
 ## to, as if they'd left the room: a cutscene uses this to bring someone in.
 func set_present(present: bool) -> void:

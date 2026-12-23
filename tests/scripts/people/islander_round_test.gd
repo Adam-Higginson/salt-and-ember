@@ -144,6 +144,48 @@ func test_starting_over_off_the_round_keeps_them_there_until_told() -> void:
 	assert_str(_stop_name(routine)).is_equal("Stop0")
 
 
+func test_somebody_given_a_new_place_ends_their_round_there() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(1, 0, -3)])
+	(routine.stops.get_child(0) as IslanderStop).seconds = Vector2(0.5, 0.5)
+	var post: Vector3 = Vector3(1, 0, -4.5)
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	routine.set_off()
+	await physics_ticks(runner, 20)
+	routine.move_home(Transform3D(Basis.IDENTITY, post))
+	await physics_ticks(runner, 5 * 60)
+	assert_int(routine.place).is_equal(Islander.Place.HOME)
+	assert_vector(routine.crewmate.global_position).is_equal_approx(post, NEAR)
+
+
+func test_somebody_in_a_hurry_runs_there_and_walks_home() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(3, 0, -3)])
+	(routine.stops.get_child(0) as IslanderStop).hurries = true
+	scene_runner(_world)
+	var stroll: float = routine.walker.speed
+	routine.set_off()
+	assert_float(routine.walker.speed).is_greater(stroll)
+	routine.send_home()
+	assert_float(routine.walker.speed).is_equal_approx(stroll, 0.001)
+
+
+func test_a_thing_put_down_somewhere_new_stays_there() -> void:
+	_build()
+	var basket: HeldProp = HeldProp.new()
+	_world.add_child(basket)
+	var there: Marker3D = Marker3D.new()
+	there.position = Vector3(2, 0, -3)
+	_world.add_child(there)
+	scene_runner(_world)
+	basket.put_back(there)
+	basket.drop()
+	assert_vector(basket.global_position).is_equal_approx(there.position, NEAR)
+	# A round begun again finds it where the round expects it.
+	basket.start_again()
+	assert_vector(basket.global_position).is_equal_approx(Vector3.ZERO, NEAR)
+
+
 func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:
 	_build()
 	var greetings: Greetings = Greetings.new()
@@ -159,6 +201,45 @@ func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:
 	assert_bool(greetings._playback.start(remark, speakers, Game.dialogue)).is_true()
 	Conversation.find(greetings).started.emit(&"anything")
 	assert_bool(greetings._playback.is_playing()).is_false()
+
+
+func test_people_who_came_for_company_chat_with_whoever_is_facing_them() -> void:
+	_build()
+	var here: Islander = _islander(HOME, [Vector3(1, 0, -3)])
+	(here.stops.get_child(0) as IslanderStop).company = true
+	var friend: Islander = _islander(Vector3(1, 0, -4.6), [])
+	friend.crewmate.rotation.y = PI
+	var turned_away: Islander = _islander(Vector3(2.2, 0, -4.0), [])
+	assert_dict(await _who_chats(here)).contains_keys([here.crewmate, friend.crewmate]) \
+			.not_contains_keys([turned_away.crewmate])
+
+
+func test_somebody_at_their_work_isnt_chatted_to() -> void:
+	_build()
+	var here: Islander = _islander(HOME, [Vector3(1, 0, -3)])
+	(here.stops.get_child(0) as IslanderStop).company = true
+	var working: Islander = _islander(Vector3(3, 0, -4.6), [Vector3(1, 0, -4.6)])
+	(working.stops.get_child(0) as IslanderStop).rotation.y = PI
+	working.set_off.call_deferred()
+	assert_dict(await _who_chats(here)).is_empty()
+	assert_str(_stop_name(working)).is_equal("Stop0")
+
+
+# Sends [param here] to their stop, and returns everybody who talked or was
+# talked to in the next few seconds.
+func _who_chats(here: Islander) -> Dictionary[Crewmate, bool]:
+	var greetings: Greetings = Greetings.new()
+	greetings.chat_gap = Vector2(0.3, 0.3)
+	_world.add_child(greetings)
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	var chatting: Dictionary[Crewmate, bool] = {}
+	greetings.chatted.connect(func(who: Crewmate, whom: Crewmate) -> void:
+		chatting[who] = true
+		chatting[whom] = true)
+	here.set_off()
+	# They stop to say hello on the way.
+	await physics_ticks(runner, 9 * 60)
+	return chatting
 
 
 # The world, with the player well out of the way.

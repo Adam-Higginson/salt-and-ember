@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/held_prop.gd" id="1_held"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/garden_basket.glb" id="2_model"]
+
+[node name="BeanBasket" type="Node3D" node_paths=PackedStringArray("grip")]
+editor_description = "The basket Tess carries along the bean rows (#885). Put it where it first stands. Grip is where the hand closes: green arrow along the handle towards the thumb, blue out of the palm."
+script = ExtResource("1_held")
+grip = NodePath("Grip")
+grip_radius = 0.0125
+hangs = true
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0.313, 0)

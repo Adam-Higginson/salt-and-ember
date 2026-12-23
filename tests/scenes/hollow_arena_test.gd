@@ -46,6 +46,7 @@ func test_defeat_resets_the_encounter() -> void:
 	assert_bool(enemy.take_strike()).is_true()
 	await physics_ticks(runner, 80)
 	duellist_of(hero).receive_hit(100, Vector3.ZERO)
+	await try_again(runner)
 	await physics_ticks(runner, 5)
 	assert_int(enemy.health_left()).is_equal(health)
 	assert_int(enemy.cycle.state).is_equal(CrabCycle.State.IDLE)

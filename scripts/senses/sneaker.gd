@@ -22,6 +22,8 @@ const CUT: float = 7.0
 const GENTLE_STICK: float = 0.6
 
 @export var player: Player3D
+## Whether they can crouch. Off, it only makes their noises.
+@export var can_sneak: bool = true
 
 ## How far the noise being made now carries, in metres.
 var loudness: float = 0.0
@@ -55,7 +57,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(ACTION) and player.controls_enabled:
+	if can_sneak and event.is_action_pressed(ACTION) and player.controls_enabled:
 		get_viewport().set_input_as_handled()
 		_toggled = not _toggled
 
@@ -81,7 +83,7 @@ func _process(delta: float) -> void:
 
 ## Whether they're crouched, by the key or a gentle stick.
 func is_sneaking() -> bool:
-	if not player.controls_enabled or not player.is_on_floor():
+	if not can_sneak or not player.controls_enabled or not player.is_on_floor():
 		return false
 	var stick: float = Input.get_vector("move_left", "move_right", "move_up", "move_down").length()
 	return _toggled or (stick > 0.05 and stick < GENTLE_STICK)
