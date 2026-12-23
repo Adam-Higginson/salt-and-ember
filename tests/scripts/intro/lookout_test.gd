@@ -279,7 +279,7 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(Game.quests.is_active(&"home_wood")).is_true()
 	assert_str(String(Game.quests.current_stage(&"home_wood").id)).is_equal("lamp")
 	assert_bool(Game.dialogue.is_set(&"home_unread_sails")).is_true()
-	# Clem has gone on ahead, however far away you are buying the lamp.
+	# Clem has gone on ahead, however far away you are fetching the lamp.
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
 	var store: ShopCounter = world.get_node(^"GeneralStore/Counter3D") as ShopCounter
 	place_player_3d(runner, store.global_position)
@@ -287,9 +287,13 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_float(twin.global_position.distance_to(player.global_position)).is_greater(7.0)
 	assert_bool(walker.is_walking).is_true()
 	Game.dialogue.set_flag(Shop.met_flag(store.shop.id))
+	var talk: Conversation = world.walk.conversation
+	# Jo offers it before anything's for sale (#862). Leave without it for now.
 	assert_bool(store.visit(player)).is_true()
-	assert_bool(store.is_open()).is_true()
-	store.display.close()
+	assert_bool(talk.is_active()).is_true()
+	assert_bool(store.is_open()).is_false()
+	talk.stop()
+	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_false()
 	walker.speed = 30.0
 	await physics_ticks(runner, 320)
 	assert_float(twin.global_position.distance_to(gate.global_position)).is_less(4.0)
@@ -301,26 +305,28 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	place_player_3d(runner, approach.global_position)
 	await physics_ticks(runner, 10)
 	var reach: Interactable3D = gate.get_node(^"Reach") as Interactable3D
-	var talk: Conversation = world.walk.conversation
 	# Without a lamp Clem says so, and the gate stays shut.
 	reach.interact(player)
 	assert_bool(talk.is_active()).is_true()
 	await _hear_out(runner, talk)
 	assert_bool(Game.pockets.wood_unlocked()).is_false()
-	# Buying one with your hands full puts it on your belt, not at your feet.
+	# Given one with your hands full, it goes on your belt, and costs nothing.
 	assert_bool(player.toolbar.is_full()).is_true()
-	var before_buying: Dictionary = Game.dialogue.to_dict()
-	_buy_lamp(player)
-	await physics_ticks(runner, 3)
-	# Loading a voyage from before you bought it, Clem doesn't light one you haven't got.
-	var bought: Dictionary = Game.dialogue.to_dict()
-	Game.dialogue.restore(before_buying)
+	var without: Dictionary = Game.dialogue.to_dict()
+	var coins: int = Game.pockets.coins
+	assert_bool(store.visit(player)).is_true()
+	await _hear_out(runner, talk)
+	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_true()
+	assert_int(Game.pockets.coins).is_equal(coins)
+	# Loading a voyage from before you had it, Clem doesn't light one you haven't got.
+	var given: Dictionary = Game.dialogue.to_dict()
+	Game.dialogue.restore(without)
 	await physics_ticks(runner, 5)
 	twin.start_talking(player)
 	await _hear_out(runner, talk)
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_false()
 	assert_bool(Game.pockets.wood_unlocked()).is_false()
-	Game.dialogue.restore(bought)
+	Game.dialogue.restore(given)
 	await physics_ticks(runner, 5)
 	assert_str(String(Game.quests.current_stage(&"home_wood").id)).is_equal("gate")
 	Game.dialogue.restore(Game.dialogue.to_dict())
