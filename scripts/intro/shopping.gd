@@ -37,7 +37,7 @@ static func steps(state: DialogueState) -> Array[QuestNote.Step]:
 		# An older voyage, from when the thyme was in Bea's garden.
 		thyme = "Ask Nell where the thyme is"
 	return [
-		QuestNote.Step.new("Herring from Tom", has_herring(state)),
+		QuestNote.Step.new("A herring: ask Tom", has_herring(state)),
 		QuestNote.Step.new("Spice from Jo", has_spice(state)),
 		QuestNote.Step.new(thyme, has_thyme(state)),
 	]

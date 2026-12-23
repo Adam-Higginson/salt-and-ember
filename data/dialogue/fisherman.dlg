@@ -19,7 +19,7 @@ fisherman: Evening! What can I do for you?
 # He never buys what you netted: the cove would be coins for nothing (#905).
 ~ been_fishing
 set home_fished_told
-fisherman: You've been down at the cove, I can smell it on you. No, you keep those, I've plenty of my own.
+fisherman: You've been down at the cove, I can smell it on you. What you catch there is yours, I've plenty.
 fisherman: I left a fire going down there. A herring straight off the coals beats anything on this counter.
 -> ask
 

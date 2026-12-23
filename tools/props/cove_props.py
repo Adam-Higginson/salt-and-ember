@@ -55,8 +55,8 @@ def rack():
     bits = []
     for s in (-1, 1):
         x = s * .62
-        bits.append(pole([(x + .04 * s, -.02, -.4), (x, 0, .6), (x - .02 * s, .02, 1.26)], .062, wood, 3 + s))
-        bits.append(pole([(x + .02 * s, .52, -.4), (x + .01 * s, .28, .3), (x, .03, .95)], .045, pale, 7 + s))
+        bits.append(pole([(x + .04 * s, -.02, -1.0), (x, 0, .6), (x - .02 * s, .02, 1.26)], .062, wood, 3 + s))
+        bits.append(pole([(x + .02 * s, .62, -.9), (x + .01 * s, .28, .3), (x, .03, .95)], .045, pale, 7 + s))
         bits.append(bound(Vector((x, .01, .9)), .085, 5, .034, rope))
     bits.append(pole([(-.95, .02, 1.05), (0, .02, 1.0), (.98, .02, 1.07)], .05, pale, 12))
     # The rag, knotted round the bar's end and hanging.
@@ -190,7 +190,7 @@ def fire_ring():
     bits.append(bed)
     # Two forked sticks and a spit to lay a fish on.
     for s in (-1, 1):
-        bits.append(pole([(.62 * s, .02, -.1), (.6 * s, 0, .32), (.63 * s, 0, .62)], .026, pale, 9 + s))
+        bits.append(pole([(.62 * s, .02, -.4), (.6 * s, 0, .32), (.63 * s, 0, .62)], .026, pale, 9 + s))
         bits.append(pole([(.61 * s, 0, .5), (.55 * s, 0, .64)], .018, pale, 14 + s))
     bits.append(pole([(-.72, 0, .575), (0, 0, .56), (.74, 0, .58)], .017, pale, 17))
     kit.shade_corners(.2, .5)
@@ -203,14 +203,13 @@ def driftwood():
     kit.clear()
     pale = kit.coat("WoodPale", BLEACHED)
     bits = []
-    trunk = kit.curve([(-1.15, .05, .16), (-.4, -.03, .2), (.4, .04, .22), (1.1, -.05, .3), (1.35, -.08, .42)], 7)
+    trunk = kit.curve([(-1.75, .1, .1), (-.7, -.06, .13), (.5, .07, .14), (1.5, -.06, .2), (2.0, -.14, .34)], 7)
     n = len(trunk)
-    log = kit.sweep("Log", trunk, [.17 + .035 * math.sin(i * .5) - .09 * max(0, i / n - .72) * 3.5 for i in range(n)],
+    log = kit.sweep("Log", trunk, [.135 + .012 * math.sin(i * .6) - .085 * max(0, i / n - .6) * 2 for i in range(n)],
             pale, 16, .92, .3, 4)
     kit.paint(log, .28, 4, lambda p, q: .82 + .25 * abs(math.sin(math.atan2(p.y, p.z - .2) * 6 + p.x * 1.5)))
     bits.append(log)
-    for a, b, c, r in (((-.55, 0, .3), (-.72, -.12, .52), (-.7, -.2, .74), .045), ((.62, .02, .32), (.78, .16, .5), (1.0, .22, .58), .05),
-            ((-1.1, .05, .18), (-1.3, .16, .3), (-1.42, .2, .5), .06)):
+    for a, b, c, r in (((.5, .05, .2), (.72, .2, .42), (1.0, .3, .56), .05),):
         bits.append(pole([a, b, c], r, pale, int(r * 900), .25))
     kit.shade_corners(.25, .5)
     kit.joined("Driftwood", bits)

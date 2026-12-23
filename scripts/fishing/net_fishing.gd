@@ -221,7 +221,7 @@ func _show(delta: float) -> void:
 	_pose.at = clampf(_swing, 0.0, _pose.length())
 
 
-# From hand to hand along the pole. Carried, it stands up beside them like a staff.
+# From hand to hand along the pole. Carried, it leans out beside them.
 func _place() -> void:
 	if not is_instance_valid(_pose) or not _net.visible:
 		return
@@ -230,7 +230,8 @@ func _place() -> void:
 			else rig.get_global_transform_interpolated()
 	var back: Vector3 = frame * _pose.knuckles(0)
 	var front: Vector3 = frame * _pose.knuckles(1)
-	var carried: Vector3 = (Vector3.UP + player.facing * 0.28).normalized()
-	var way: Vector3 = carried.slerp(back.direction_to(front), _pose.amount)
 	var side: Vector3 = player.facing.cross(Vector3.UP)
+	# Leant right out to the side, so the hoop's never over the water you're watching.
+	var carried: Vector3 = (Vector3.UP * 0.42 + side + player.facing * 0.1).normalized()
+	var way: Vector3 = carried.slerp(back.direction_to(front), _pose.amount)
 	_net.global_transform = Transform3D(Basis.looking_at(way, side.cross(way)), back)

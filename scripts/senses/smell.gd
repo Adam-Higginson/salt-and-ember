@@ -17,6 +17,11 @@ const GRILLED: StringName = &"grilled_herring"
 
 ## Food is drawn this much bigger here, to be seen across a beach.
 const SHOWN: float = 2.0
+## How far out the ring is drawn, raw and cooked, and how strongly. Far short of how far it
+## carries: a hint, not a hoop across the bay.
+const RING_RAW: float = 2.4
+const RING_COOKED: float = 4.0
+const RING_STRENGTH: float = 0.35
 const RING_LOOK: Shader = preload("res://shaders/ground_ring.gdshader")
 ## Raw fish smells of the sea, and cooked fish of the fire.
 const RAW_TINT: Color = Color("127684")
@@ -114,20 +119,25 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_ring = MeshInstance3D.new()
 	_ring.top_level = true
-	_ring_look = lay_ring(_ring, COOKED + 1.0)
+	_ring_look = lay_ring(_ring, RING_COOKED + 1.5)
+	_ring_look.set_shader_parameter(&"drape", true)
+	var cove: FishingCove = get_tree().get_first_node_in_group(FishingCove.GROUP) as FishingCove
+	if cove != null:
+		_ring_look.set_shader_parameter(&"dry_above", cove.surface(Vector3.ZERO).y + 0.02)
 	_ring_look.set_shader_parameter(&"trail", 2.2)
 	_ring_look.set_shader_parameter(&"ragged", 0.9)
 	add_child(_ring)
 
 
-# A faint ring drifts out as far as it carries, so you can see that cooking it
-# made a difference.
+# A faint ring drifts out, further when it's cooked, so you can see that cooking it made a
+# difference.
 func _process(delta: float) -> void:
 	age += delta
 	var out: float = fposmod(age, 2.5) / 2.5
-	_ring.global_position = Vector3(global_position.x, 0.06, global_position.z)
+	# Over the food, so the ground never hides it: it's drawn where the ground is.
+	_ring.global_position = global_position + Vector3.UP * 0.15
 	var warmth: float = inverse_lerp(RAW, COOKED, strength)
-	_ring_look.set_shader_parameter(&"radius", out * strength)
+	_ring_look.set_shader_parameter(&"radius", out * lerpf(RING_RAW, RING_COOKED, warmth))
 	_ring_look.set_shader_parameter(&"width", lerpf(0.22, 0.42, out))
 	_ring_look.set_shader_parameter(&"tint", RAW_TINT.lerp(COOKED_TINT, warmth))
-	_ring_look.set_shader_parameter(&"strength", (1.0 - out) * minf(1.0, out * 6.0))
+	_ring_look.set_shader_parameter(&"strength", RING_STRENGTH * (1.0 - out) * minf(1.0, out * 6.0))

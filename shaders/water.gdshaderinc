@@ -676,18 +676,19 @@ void fragment() {
 	}
 
 	float bare = 0.0;
-	float shoreline = 1.0;
+	float glare = 1.0;
+	float shore_depth = 1000.0;
 #ifdef CLEAR_WATER
 	float calm = calm_at(v_world.xz) * shallows;
 	if (calm > 0.0) {
 		vec3 bed = behind_water(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		bare = calm * (1.0 - smoothstep(0.0, shallows_deep, v_world.y - bed.y));
-		// Foam only where the water runs out, never round the fish swimming in it.
-		shoreline = 1.0 - calm * smoothstep(0.10, 0.16, v_world.y - bed.y);
+		shore_depth = v_world.y - bed.y;
+		// No sun on water you can see the bottom of.
+		glare = 1.0 - clamp(calm * 1.5, 0.0, 1.0) * (1.0 - smoothstep(0.5, 2.5, shore_depth));
 	}
 #endif
 	float mirror = 1.0 - 0.6 * bare;
-	float glare = 1.0 - 0.9 * bare;
 
 	// The fine chop, from two normal maps drifting different ways.
 	vec2 uv = v_world.xz * detail_scale;
@@ -816,7 +817,15 @@ void fragment() {
 		float ring_at = width * (0.8 + travel * 0.9);
 		float ring = (1.0 - smoothstep(width * 0.06, width * 0.14, abs(gap + ragged * 0.5 - ring_at)))
 				* (1.0 - travel) * smoothstep(0.35, 0.5, fine);
-		edge_band = max(core, ring * 0.8) * edge_foam * shoreline * mix(1.0, 0.75, calm);
+		edge_band = max(core, ring * 0.8);
+		if (calm > 0.0) {
+			// On a sheltered beach it goes by how deep the water is, which is smooth where the
+			// gap is dotted: a broken line where it runs out, and none round the fish.
+			float broke = (broken * 0.6 + fine * 0.4 - 0.5) * 0.07;
+			float lapping = (1.0 - smoothstep(0.012, 0.026, shore_depth + broke)) * 0.75;
+			edge_band = mix(edge_band, lapping, calm);
+		}
+		edge_band *= edge_foam;
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that
 		// points at the sun (the foam on the thing's sunny side).

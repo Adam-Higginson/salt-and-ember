@@ -50,7 +50,10 @@ const SHORE_WAY: PackedVector3Array = [Vector3(4.4, 1.55, 10.4), Vector3(3.0, 2.
 ## The headland is worn down here, so the cove opens up as you come round to it.
 const BROW: Vector3 = Vector3(-8.9, 2.35, 8.7)
 const BROW_ROUND: Vector2 = Vector2(1.5, 3.4)
+## How high the sand is banked against the stack, so no straight rock edge shows under water.
+const BANKED: float = 0.42
 const TREAD: float = 0.75
+const SLIT: float = 0.8
 const SHOULDER: float = 1.1
 
 
@@ -75,6 +78,8 @@ func _lay() -> void:
 		# It gives way to the bank behind it, and never fills over the rock.
 		var bank: float = smoothstep(-1.4, 0.2, out)
 		var sand: float = _height(_along(at.x, out)) + 0.035 * sin(at.x * 1.7 + at.y * 0.6) * sin(at.y * 1.1)
+		sand += BANKED * (1.0 - smoothstep(WEST - 0.4, WEST + 2.0, at.x)) \
+				* smoothstep(1.4, 3.0, out) * (1.0 - smoothstep(5.6, 7.4, out))
 		var laid: float = lerpf(here, maxf(sand, minf(here, sand + 3.0)) if out > 0.6 else sand,
 				share * bank)
 		laid -= GROOVE * _groove(at)
@@ -98,10 +103,28 @@ func _lay() -> void:
 			IslandCurve.paint(ground.data, at.x, at.y, SAND)
 		elif tread.x < 0.6:
 			IslandCurve.paint(ground.data, at.x, at.y, EARTH)
+	changed += _close_slits(ground)
 	ground.data.update_maps()
 	ground.data.save_directory(FOLDER)
 	print("COVE laid: %d points" % changed)
 	quit()
+
+
+# A single low point with rock standing over it on both sides shows as a dark gash with
+# straight edges, so it's brought up to the lower side.
+func _close_slits(ground: Terrain3D) -> int:
+	var raise: Dictionary[Vector3, float] = {}
+	for at: Vector2 in IslandCurve.vertices_in(ground, BAND):
+		if STREAM.has_point(at) or at.distance_to(Vector2(POOL.x, POOL.z)) < POOL_ROUND + 0.6:
+			continue
+		var spot: Vector3 = Vector3(at.x, 0.0, at.y)
+		var sides: float = minf(ground.data.get_height(spot + Vector3.LEFT * 0.5),
+				ground.data.get_height(spot + Vector3.RIGHT * 0.5))
+		if sides - ground.data.get_height(spot) > SLIT and sides > -1.0:
+			raise[spot] = sides
+	for spot: Vector3 in raise:
+		ground.data.set_height(spot, raise[spot])
+	return raise.size()
 
 
 func _foot(x: float) -> float:

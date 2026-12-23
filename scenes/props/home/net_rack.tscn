@@ -50,4 +50,4 @@ shape = SubResource("Near")
 
 [node name="GroundSnap" type="Node" parent="."]
 script = ExtResource("5_snap")
-sink = 0.2
+sink = 0.82

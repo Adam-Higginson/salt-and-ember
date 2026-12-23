@@ -64,7 +64,7 @@ func test_you_can_walk_there_and_out_again_either_way() -> void:
 	await _follow(WEST)
 
 
-func test_the_net_is_lent_for_the_free_hour() -> void:
+func test_the_net_is_lent_and_its_first_herring_is_nells() -> void:
 	assert_bool(_rack.take()).is_false()
 	_world.walk.conversation.stop()
 	Game.dialogue.set_flag(LentTool.FROM)
@@ -76,15 +76,6 @@ func test_the_net_is_lent_for_the_free_hour() -> void:
 	bar.restore(_player.toolbar.to_dict())
 	assert_bool(bar.has_tool(NetFishing.TOOL.id)).is_true()
 
-	Game.dialogue.set_flag(LentTool.UNTIL)
-	assert_bool(_player.toolbar.has_tool(NetFishing.TOOL.id)).is_false()
-	assert_bool(_rack.is_taken()).is_false()
-
-
-func test_the_first_herring_is_nells_and_the_rest_are_yours() -> void:
-	Game.dialogue.set_flag(LentTool.FROM)
-	assert_bool(_rack.take()).is_true()
-	_world.walk.conversation.stop()
 	var first: int = await _scoop()
 	assert_int(first).is_between(1, NetFishing.MOST)
 	assert_bool(Shopping.has_herring(Game.dialogue)).is_true()
@@ -102,6 +93,10 @@ func test_the_first_herring_is_nells_and_the_rest_are_yours() -> void:
 	stall.player = _player
 	assert_int(stall.sell(&"herring")).is_equal(ShopSession.Result.NOTHING_TO_SELL)
 	stall.close()
+
+	Game.dialogue.set_flag(LentTool.UNTIL)
+	assert_bool(_player.toolbar.has_tool(NetFishing.TOOL.id)).is_false()
+	assert_bool(_rack.is_taken()).is_false()
 
 
 # Wades out to the shoal, however deep it lets them, and scoops. Answers the catch.
