@@ -55,6 +55,13 @@ static func house_beat() -> StringName:
 	return &"window"
 
 
+# Whether this whole run is for trying the night, so nothing in it may reach the
+# player's own voyages.
+static func _asked_by_the_command_line() -> bool:
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	return "--light-goes-out" in asked or "--whatever-you-hear" in asked
+
+
 static func resume_requested() -> bool:
 	return continuing or "--resume-night" in OS.get_cmdline_user_args()
 
@@ -82,6 +89,8 @@ static func prepare() -> void:
 			SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
 					Game.home_exploration, Game.crafts)
 			return
+	if _asked_by_the_command_line():
+		VoyageSlots.use_copies()
 	Game.pockets.restore({"wood_unlocked": true})
 	Game.quests.quietly(func() -> void:
 		for flag: StringName in BED:

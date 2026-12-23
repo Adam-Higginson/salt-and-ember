@@ -16,7 +16,7 @@ func _ready() -> void:
 
 ## Whether any slot has a saved voyage to carry on.
 static func has_saved_voyage() -> bool:
-	return VoyageSlots.newest() != 0
+	return VoyageSlots.last_played() != 0
 
 
 ## Goes to the shared title.

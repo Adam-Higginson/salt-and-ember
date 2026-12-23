@@ -29,20 +29,29 @@ func test_voyages_do_not_touch_each_other() -> void:
 	assert_bool(VoyageSlots.summary(3).is_empty()).is_true()
 
 
-func test_the_newest_is_the_one_kept_last() -> void:
-	assert_int(VoyageSlots.newest()).is_equal(0)
+func test_the_last_played_is_the_one_opened_last_even_with_nothing_kept_since() -> void:
+	assert_int(VoyageSlots.last_played()).is_equal(0)
 	_begin(1, "Ola")
 	_begin(2, "Bea")
-	assert_int(VoyageSlots.newest()).is_equal(2)
-	await get_tree().create_timer(0.05).timeout
+	assert_int(VoyageSlots.last_played()).is_equal(2)
 	VoyageSlots.resume(1)
-	SaveGame.write(SaveGame.capture(null, 1.0), SaveGame.SHIP)
-	assert_int(VoyageSlots.newest()).is_equal(1)
+	assert_int(VoyageSlots.last_played()).is_equal(1)
+	VoyageSlots.erase(1)
+	assert_int(VoyageSlots.last_played()).is_equal(2)
+
+
+func test_a_new_voyage_that_cannot_be_written_leaves_no_trace_of_the_old_player() -> void:
+	_begin(1, "Ola")
+	var blocked: String = VoyageSlots.path_of(1) + ".tmp"
+	DirAccess.make_dir_absolute(blocked)
+	_begin(1, "Bea")
+	DirAccess.remove_absolute(blocked)
+	assert_bool(VoyageSlots.summary(1).is_empty()).is_true()
 
 
 func test_a_voyage_that_cannot_be_read_is_not_offered_but_keeps_its_slot() -> void:
 	_scribble(1)
-	assert_int(VoyageSlots.newest()).is_equal(0)
+	assert_int(VoyageSlots.last_played()).is_equal(0)
 	assert_int(VoyageSlots.first_empty()).is_equal(2)
 	assert_bool(VoyageSlots.summary(1).can_continue()).is_false()
 	_begin(2, "Ola")

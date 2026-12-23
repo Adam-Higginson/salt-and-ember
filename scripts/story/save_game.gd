@@ -67,7 +67,7 @@ static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = nu
 
 ## Keeps [param data] as the voyage being played, or in [param at] if given,
 ## saying it was kept at [param where]. Returns whether it worked: if not, the
-## save there was before is untouched.
+## save there was before can still be read.
 static func write(data: Dictionary, where: StringName = &"", at: String = "") -> bool:
 	var file_path: String = path if at.is_empty() else at
 	var kept: Dictionary = data.duplicate()
@@ -89,7 +89,11 @@ static func write(data: Dictionary, where: StringName = &"", at: String = "") ->
 		return false
 	# A damaged save mustn't take the place of a good backup.
 	if not _parse(file_path).is_empty():
-		DirAccess.rename_absolute(file_path, file_path + BACKUP)
+		# Copied, not moved: the save stays where it is until the new one is ready.
+		if DirAccess.copy_absolute(file_path, file_path + BACKUP) != OK:
+			push_warning("Can't back up the save %s." % file_path)
+			_remove(file_path + _UNFINISHED)
+			return false
 	if DirAccess.rename_absolute(file_path + _UNFINISHED, file_path) != OK:
 		push_warning("Can't put the new save %s in place." % file_path)
 		return false

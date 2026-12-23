@@ -37,16 +37,22 @@ static func use(slot: int, played_seconds: float = 0.0) -> void:
 ## Goes back to the voyage in [param slot], to be read with [method SaveGame.read].
 static func resume(slot: int) -> void:
 	use(slot, summary(slot).played_seconds)
+	_remember_last(slot)
 
 
 ## Begins a voyage in [param slot] for the character just named, in place of
 ## any that was there.
 static func begin(slot: int) -> void:
 	use(slot)
-	if SaveGame.write(SaveGame.capture(null, 1.0, null, Game.look, null, null, null,
-			Game.hero_name), SaveGame.HOME):
-		# The backup is now somebody else's voyage.
+	_remember_last(slot)
+	var kept: bool = SaveGame.write(SaveGame.capture(null, 1.0, null, Game.look, null, null, null,
+			Game.hero_name), SaveGame.HOME)
+	# Whatever is left of the old voyage is somebody else's: the backup, or, if the
+	# new one couldn't be written, all of it.
+	if kept:
 		SaveGame.erase_backup(SaveGame.path)
+	else:
+		SaveGame.erase(SaveGame.path)
 
 
 ## How long the voyage being played has been played altogether, in seconds.
@@ -59,8 +65,13 @@ static func summary(slot: int) -> VoyageSummary:
 	return VoyageSummary.read(path_of(slot))
 
 
-## The slot whose voyage was kept last, or 0 if none can be carried on.
-static func newest() -> int:
+## The slot whose voyage was opened last, even if nothing was kept since, or 0 if
+## none can be carried on. If that one is gone, it's the one kept last.
+static func last_played() -> int:
+	var opened: int = FileAccess.get_file_as_string(_last_path()).to_int() \
+			if FileAccess.file_exists(_last_path()) else 0
+	if opened >= 1 and opened <= COUNT and summary(opened).can_continue():
+		return opened
 	var found: int = 0
 	var latest: float = -1.0
 	for slot: int in range(1, COUNT + 1):
@@ -93,7 +104,10 @@ static func use_copies() -> bool:
 	var own: PackedStringArray = PackedStringArray()
 	for slot: int in range(1, COUNT + 1):
 		own.append(path_of(slot))
+	var last: String = _last_path()
 	prefix += "_preview"
+	if FileAccess.file_exists(last):
+		DirAccess.copy_absolute(last, _last_path())
 	for slot: int in range(1, COUNT + 1):
 		erase(slot)
 		for ending: String in ["", SaveGame.BACKUP]:
@@ -101,3 +115,14 @@ static func use_copies() -> bool:
 				DirAccess.copy_absolute(own[slot - 1] + ending, path_of(slot) + ending)
 	use(current, seconds_played())
 	return true
+
+
+# A small file beside the voyages with the number of the slot opened last.
+static func _last_path() -> String:
+	return prefix + "_last.txt"
+
+
+static func _remember_last(slot: int) -> void:
+	var file: FileAccess = FileAccess.open(_last_path(), FileAccess.WRITE)
+	if file != null:
+		file.store_string(str(slot))

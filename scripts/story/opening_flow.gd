@@ -295,11 +295,16 @@ func _play(beat: FlowBeat) -> void:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
 	if first and next is HomeWaters and not start_at_jetty:
+		# Left over if the last night was quit before it had opened.
+		NightCheckpoint.continuing = false
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
 		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
 		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
-		waters.title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT)
+		# Only a new game the player asked for takes a slot: the title can also be
+		# passed over (see [method HomeTitle.skip]).
+		waters.title.voyage_menu.new_game_requested.connect(func() -> void:
+			waters.title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT))
 		waters.title.look_offset.x = 0.57
 		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)

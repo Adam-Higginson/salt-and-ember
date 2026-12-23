@@ -67,6 +67,8 @@ static func erase_test_save() -> void:
 		for slot: int in range(1, VoyageSlots.COUNT + 1):
 			SaveGame.erase("%s_%d.save" % [stem, slot])
 		SaveGame.erase(stem + "_tried.save")
+		if FileAccess.file_exists(stem + "_last.txt"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(stem + "_last.txt"))
 
 
 func _notification(what: int) -> void:

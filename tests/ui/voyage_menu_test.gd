@@ -64,6 +64,10 @@ func test_deleting_asks_first_and_the_last_one_leaves_nothing_to_continue() -> v
 	_open()
 	_press("Voyages")
 	_press("Slot1/Delete")
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("NoButton"))
+	# The mouse passing over a card behind the question leaves it be.
+	(_node("Slot1/Card") as Button).mouse_entered.emit()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("NoButton"))
 	_answer(false)
 	assert_bool(VoyageSlots.summary(1).can_continue()).is_true()
 	_press("Slot1/Delete")
@@ -96,7 +100,7 @@ func _fill(slots: Array[int]) -> void:
 func _open() -> void:
 	_menu = VoyageMenu.new()
 	auto_free(_menu)
-	_menu.has_save = VoyageSlots.newest() != 0
+	_menu.has_save = VoyageSlots.last_played() != 0
 	_menu.new_game_requested.connect(func() -> void: _asked.append("new"))
 	_menu.continue_requested.connect(func() -> void: _asked.append("continue"))
 	add_child(_menu)

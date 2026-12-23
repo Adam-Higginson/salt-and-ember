@@ -119,5 +119,6 @@ func _dress(button: Button, fill_colour: Color) -> void:
 	button.add_theme_color_override(&"font_focus_color", HearthUI.GOLD)
 	button.add_theme_color_override(&"font_hover_color", HearthUI.GOLD)
 	button.mouse_entered.connect(func() -> void:
-		if not button.disabled:
+		# Not from behind a question, which pauses the game.
+		if not button.disabled and not get_tree().paused:
 			button.grab_focus())

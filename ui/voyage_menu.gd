@@ -12,8 +12,8 @@ const GOLD: Color = Color("#ffcd72")
 const CONFIRM: PackedScene = preload("res://ui/confirm_panel.tscn")
 
 var has_save: bool = false
-## The slot the voyage asked for is in, once one is.
-var chosen_slot: int = 1
+## The slot the voyage asked for is in, or 0 until one is.
+var chosen_slot: int = 0
 var logo: TextureRect = TextureRect.new()
 var _main: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
@@ -211,7 +211,7 @@ func _open_voyages(to_replace: bool) -> void:
 	_main.hide()
 	_voyages.show()
 	_layout()
-	_cards.focus_card(maxi(VoyageSlots.newest(), 1))
+	_cards.focus_card(maxi(VoyageSlots.last_played(), 1))
 
 
 func _close_voyages() -> void:
@@ -248,7 +248,7 @@ func _delete(slot: int) -> void:
 	VoyageSlots.erase(slot)
 	_cards.fill(false)
 	_cards.focus_card(slot)
-	has_save = VoyageSlots.newest() != 0
+	has_save = VoyageSlots.last_played() != 0
 	var resume: Button = _main.get_node(^"Continue") as Button
 	resume.disabled = not has_save
 	resume.focus_mode = FOCUS_ALL if has_save else FOCUS_NONE
@@ -274,7 +274,7 @@ func _start(slot: int) -> void:
 
 func _resume() -> void:
 	if has_save:
-		_continue(VoyageSlots.newest())
+		_continue(VoyageSlots.last_played())
 
 
 func _continue(slot: int) -> void:

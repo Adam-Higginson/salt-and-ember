@@ -85,15 +85,36 @@ func _forget() -> void:
 	SaveGame.erase()
 
 
-func test_trying_a_moment_never_touches_the_players_own_night() -> void:
-	var own: String = Checkpoint.file()
+func test_trying_a_moment_never_touches_the_players_own_voyage() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.5), SaveGame.SHIP)
+	var own: String = FileAccess.get_file_as_string(SaveGame.path)
+	Game.dialogue.set_flag(&"home_night_rescue")
 	Checkpoint.trying = &"cellar"
 	Checkpoint.keep_a_copy()
-	assert_str(Checkpoint.file()).is_not_equal(own)
 	assert_str(String(Checkpoint.house_beat())).is_empty()
-	# Trying another straight after must still find the way back.
-	Checkpoint.keep_a_copy()
+	Checkpoint.keep()
+	assert_bool(Checkpoint.is_latest()).is_true()
+	assert_str(FileAccess.get_file_as_string(SaveGame.path)).is_equal(own)
 	Checkpoint.stop_trying()
-	assert_str(Checkpoint.file()).is_equal(own)
-	Checkpoint.stop_trying()
-	assert_str(Checkpoint.file()).is_equal(own)
+	assert_str(Checkpoint.file()).is_equal(SaveGame.path)
+	assert_bool(Checkpoint.is_latest()).is_false()
+
+
+func test_a_night_quit_before_it_opened_does_not_skip_the_title_or_touch_a_voyage() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.5), SaveGame.SHIP)
+	var own: String = FileAccess.get_file_as_string(SaveGame.path)
+	Checkpoint.continuing = true
+	var flow: OpeningFlow = OpeningFlow.new()
+	auto_free(flow)
+	flow.auto_begin = false
+	add_child(flow)
+	flow.beats = OpeningFlow.default_beats()
+	flow.begin()
+	await wait_for_signal(flow.beat_started)
+	var title: HomeTitle = (flow.scene as HomeWaters).title
+	assert_int(title.phase).is_equal(HomeTitle.Phase.HELD)
+	# However it comes to be passed over, a title nobody answered takes no slot.
+	title.skip()
+	await wait_for_signal(title.started, 10.0)
+	assert_str(FileAccess.get_file_as_string(SaveGame.path)).is_equal(own)
+	(flow.scene as HomeWaters).walk.conversation.stop()
