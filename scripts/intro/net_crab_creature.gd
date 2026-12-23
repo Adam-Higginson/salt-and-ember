@@ -10,6 +10,8 @@ var _dodge: Dodge
 var _fighter: Duellist
 var _dodged: bool = false
 
+@onready var _hint: Label3D = $Hint
+
 
 func _ready() -> void:
 	super()
@@ -22,20 +24,20 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	var distance: float = LockOn.flat_distance(player.global_position, global_position)
-	_level_label.visible = player.controls_enabled and distance <= notice_range
+	_hint.visible = player.controls_enabled and distance <= notice_range
 	if not player.controls_enabled:
 		return
 	_fight(delta)
 	if _lock.target != self:
-		_level_label.text = "Hold Q / LT to focus"
+		_hint.text = "Hold Q / LT to focus"
 	elif not _dodged:
-		_level_label.text = "E / X to dodge"
+		_hint.text = "E / X to dodge"
 	elif not cycle.is_open():
-		_level_label.text = "Wait for it to sag"
+		_hint.text = "Wait for it to sag"
 	elif distance > _fighter.chain[0].reach:
-		_level_label.text = "Step closer"
+		_hint.text = "Step closer"
 	else:
-		_level_label.text = "F / B to strike"
+		_hint.text = "F / B to strike"
 
 
 # While focused, take priority over nearby talk prompts. Kit's borrowed

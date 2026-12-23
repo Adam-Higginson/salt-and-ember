@@ -463,6 +463,11 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 			assert_int(tell).is_less(first_tell)
 		_finish_opening(enemy, light_cut)
 	assert_int(enemy.phase).is_equal(Stumpback.Phase.FALL)
+	# The film that follows goes on from the recoil, instead of standing it up again.
+	var eyes: Node3D = enemy.rig._eyes
+	var thrown: Vector3 = eyes.position
+	await physics_ticks(runner, 1)
+	assert_vector(eyes.position).is_equal_approx(thrown, Vector3.ONE * 0.03)
 	# Winning pays Combat once (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid + 1)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(combat_xp)

@@ -91,7 +91,7 @@ func _ready() -> void:
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
 	_duellist.strike_landed.connect(_on_contact)
 	_duellist.struck.connect(_on_struck)
-	_duellist.glanced.connect(play.bind(TINK))
+	_duellist.glanced.connect(play.bind(TINK).unbind(1))
 	_duellist.pan_raised.connect(play.bind(PAN_UP))
 	_duellist.parried.connect(play.bind(CLANG))
 	_duellist.hurt.connect(_on_hurt)
@@ -134,8 +134,8 @@ func _use_take(cue: StringName, stream: AudioStream) -> void:
 
 
 # There can be many contacts before one struck signal. A kill anywhere
-# in the arc wins, regardless of the order the crabs were found in.
-func _on_contact(_crab: Crab, killed: bool, cut: KnifeCut) -> void:
+# in the arc wins, regardless of the order the creatures were found in.
+func _on_contact(_foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	_finish = _finish or killed
 	match cut.id:
 		&"slice":

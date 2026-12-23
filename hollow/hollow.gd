@@ -7,6 +7,8 @@ const Mantle = preload("res://hollow/mantle.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
 const REVEAL: float = 3.9
 const IMPACT: float = 1.04
+## How long a cut throws it back, in seconds.
+const FLINCH: float = 0.2
 const REST: Vector3 = Vector3(0.69, 0.145, -0.72)
 
 var unfolding: float = 0.0
@@ -32,6 +34,8 @@ var _gait: float = 0.0
 var _walk: float = 0.0
 var _sag: float = 0.0
 var _pull: float = 0.0
+## Where its face is, in its model's space: what a cut lands on.
+var _face: Vector3 = Vector3.UP
 
 
 @onready var _wake: CPUParticles3D = $Wake
@@ -56,8 +60,32 @@ func _ready() -> void:
 	_mist.prepare(_wake, _chips)
 	_pose()
 	super()
-	_level_label.hide()
+	# It hangs over you, so its strokes are kept small and back, off the player.
+	stroke_pull = 0.1
+	stroke_limit = 1.05
+	stroke_fleck = Color("8f8b84")
 	cycle.state_changed.connect(_cue)
+
+
+## A cut meets the mask, wherever it hangs, not the middle of the smoke. To
+## one side of it, or up close the stroke would cover the player.
+func strike_point(from: Vector3) -> Vector3:
+	var mask: Vector3 = _model.to_global(_face)
+	var away: Vector3 = Duellist.flat_direction(from, mask)
+	return mask + away * 0.1 + away.cross(Vector3.UP) * 0.2 + Vector3.UP * 0.08
+
+
+func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
+		flips_lunging: bool = false) -> bool:
+	# The smoke tears out behind the face that was cut, away from whoever cut it.
+	# Only for a cut that counts: setting the amount clears the smoke already out.
+	if cycle.is_open() or (flips_lunging and cycle.state == CrabCycle.State.ATTACK):
+		var away: Vector3 = global_basis.inverse() * push.normalized()
+		_chips.position = _face + away * 0.35
+		_chips.direction = away + Vector3.UP * 0.6
+		_chips.spread = 40.0
+		_chips.amount = 15
+	return super(push, damage_done, flips_lunging)
 
 
 func _cue(state: CrabCycle.State) -> void:
@@ -72,6 +100,7 @@ func _cue(state: CrabCycle.State) -> void:
 func _on_died() -> void:
 	remove_from_group(GROUP)
 	_wake.emitting = false
+	_chips.amount = 32
 	_chips.restart()
 	_shape.set_deferred("disabled", true)
 	died.emit()
@@ -88,6 +117,8 @@ func _lie_dead(delta: float) -> void:
 		_porcelain.play()
 	if before < 2.36 and _dead_for >= 2.36:
 		_chips.position = REST
+		_chips.direction = Vector3.UP
+		_chips.spread = 90.0
 		_chips.amount = 18
 		_chips.initial_velocity_min = 0.24
 		_chips.initial_velocity_max = 0.78
@@ -141,7 +172,7 @@ func _process(delta: float) -> void:
 	_pull = move_toward(_pull, cycle.progress if cycle.state == CrabCycle.State.WINDUP else 0.0,
 			delta * 8)
 	_pose()
-	_show_flash(_flash_left > 0.0)
+	_mist.crack(float(cycle.damage_taken) / maxf(1.0, cycle.health))
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
 	elif _parting >= 0.0:
@@ -184,7 +215,10 @@ func _pose() -> void:
 	var lift: float = _pull * 0.31 - _sag * 0.32 - thrust * 0.21
 	var chest: Vector3 = Vector3(0, 1.42 - bend * 0.57 + lift, -0.35 * bend - thrust * 0.45)
 	chest.y += 0.026 * sin(_time * 3.0) + _walk * 0.065 * sin(_gait * 2.0)
-	chest.z += _pull * 0.21 + _flinch_left
+	# Thrown back at the instant of contact, so the freeze holds it there.
+	var jolt: float = smoothstep(0.0, FLINCH, _flinch_left)
+	chest += Vector3(0.09, 0.05, 0.27) * jolt
+	chest.z += _pull * 0.21
 	chest += thrown_chest
 	var hip: Vector3 = Vector3(0, 0.8 - 0.35 * bend, bend * 0.19)
 	if is_dead():
@@ -199,8 +233,9 @@ func _pose() -> void:
 	_mist.transform = _model.transform
 	var roll: float = tilt * 0.68 - bend * 0.30 + 0.65 * _sag + 0.42 * flipped_amount()
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
+	roll += 0.46 * jolt
 	var face: Basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08 + _pull * 0.23)
-	face = Basis(Vector3.UP, mask_yaw + thrown_head.x) * Basis(Vector3.BACK, thrown_head.z) \
+	face = Basis(Vector3.UP, mask_yaw + thrown_head.x + 0.38 * jolt) * Basis(Vector3.BACK, thrown_head.z) \
 			* Basis(Vector3.RIGHT, thrown_head.y) * face
 	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
 	for i: int in 11:
@@ -209,6 +244,7 @@ func _pose() -> void:
 		var curl: Vector3 = fan.rotated(Vector3.BACK, 0.48 + sin(_time * 2 + i) * 0.16)
 		_link(head + fan * 0.29, head + curl * 0.41 + Vector3.BACK * 0.32, 0.074, "Ridge")
 	var mask: Transform3D = Transform3D(face, head - face.z * 0.39)
+	_face = mask.origin
 	if is_dead():
 		mask = _falling_mask(mask)
 	for kind: String in ["Mask", "Depth"]:

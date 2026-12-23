@@ -27,13 +27,11 @@ signal cut_started(cut: KnifeCut)
 ## Emitted when a cut reaches the moment it lands. [param hit] says whether
 ## it counted on anything.
 signal struck(hit: bool)
-## Emitted for each crab a cut counts on (or flips). [param killed] says
-## whether it was the cut that killed it.
-signal strike_landed(crab: Crab, killed: bool, cut: KnifeCut)
-## Contact with exposed roots, without any crab or lantern rewards.
-signal woodland_cut(point: Vector3, killed: bool, cut: KnifeCut)
-## Emitted when a swing reaches a creature that isn't open, so it doesn't count.
-signal glanced
+## Emitted for each creature a cut counts on (or flips), whatever its kind.
+## [param killed] says whether it was the cut that killed it.
+signal strike_landed(foe: Node3D, killed: bool, cut: KnifeCut)
+## Emitted when a swing reaches [param foe] but it isn't open, so it doesn't count.
+signal glanced(foe: Node3D)
 ## Emitted when the pan goes up.
 signal pan_raised
 ## Emitted when a hit is turned away by the pan.
@@ -576,6 +574,7 @@ func _fit_parry_to_pan() -> void:
 func _land(cut: KnifeCut) -> void:
 	var hit: bool = false
 	var reached: bool = false
+	var turned: Crab = null
 	if is_instance_valid(woodland_opponent):
 		reached = _player.controls_enabled and absf(_player.global_position.y
 				- woodland_opponent.global_position.y) < 1.25 and in_reach(_player.global_position,
@@ -583,16 +582,16 @@ func _land(cut: KnifeCut) -> void:
 		var opponent: Stumpback = woodland_opponent
 		hit = reached and opponent.cut(cut.damage)
 		if hit:
-			woodland_cut.emit(opponent.global_position, opponent.life == 0, cut)
+			strike_landed.emit(opponent, opponent.life == 0, cut)
 		struck.emit(hit)
 		if reached and not hit:
-			glanced.emit()
+			glanced.emit(opponent)
 		return
 	for crab: Crab in _crabs():
 		if not in_reach(_player.global_position, _player.facing, crab.global_position,
 				cut.reach, cut.arc_degrees):
 			continue
-		reached = true
+		turned = crab if turned == null else turned
 		var push: Vector3 = flat_direction(_player.global_position, crab.global_position) \
 				* cut.push
 		if crab.take_strike(push, roundi(cut.damage * knife_damage()), cut.flips_lunging):
@@ -601,8 +600,8 @@ func _land(cut: KnifeCut) -> void:
 			if crab.is_dead() and crab.victory_remark != &"":
 				_spirit.remark(crab.victory_remark)
 	struck.emit(hit)
-	if reached and not hit:
-		glanced.emit()
+	if turned != null and not hit:
+		glanced.emit(turned)
 
 
 func _crabs() -> Array[Crab]:
