@@ -1,9 +1,9 @@
 extends Node3D
 ## The blackberries and lost coins about the home island (#840).
 ##
-## What you carry isn't saved, so berries picked but not sold are gone when a
-## voyage is loaded, and with them coins you may need. Bushes you never sold
-## from grow back on loading, last picked first in the order they stand here.
+## Berries that are neither sold, carried nor lying about when a voyage is loaded
+## are gone, and with them coins you may need. So as many bushes grow back, last
+## picked first in the order they stand here.
 
 const STORE: StringName = &"general_store"
 
@@ -33,5 +33,9 @@ func _carried() -> int:
 	for index: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = _player.toolbar.get_item(index)
 		if held != null and held.item.id == &"blackberries":
+			count += 1
+	for node: Node in get_tree().get_nodes_in_group(Pickup3D.GROUP):
+		var lying: Pickup3D = node as Pickup3D
+		if lying != null and lying.item != null and lying.item.item.id == &"blackberries":
 			count += 1
 	return count

@@ -14,11 +14,16 @@ const CONFIRM: PackedScene = preload("res://ui/confirm_panel.tscn")
 var has_save: bool = false
 ## The slot the voyage asked for is in, or 0 until one is.
 var chosen_slot: int = 0
+## The save to go on from, or "" for the voyage's newest.
+var chosen_file: String = ""
 var logo: TextureRect = TextureRect.new()
 var _main: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
 var _voyages: VBoxContainer = VBoxContainer.new()
 var _cards: VoyageCards = VoyageCards.new()
+var _saves: VBoxContainer = VBoxContainer.new()
+var _save_list: SaveList = SaveList.new()
+var _saves_of: int = 1
 var _confirm: ConfirmPanel
 # What Yes does, for the question being asked, and the slot it is about.
 var _on_yes: Callable
@@ -37,11 +42,12 @@ func _ready() -> void:
 	logo.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	logo.texture = LOGO
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for column: VBoxContainer in [_main, _settings, _voyages]:
+	for column: VBoxContainer in [_main, _settings, _voyages, _saves]:
 		add_child(column)
 		column.add_theme_constant_override(&"separation", 1)
 	_settings.hide()
 	_voyages.hide()
+	_saves.hide()
 	var start: Button = _button(_main, "New Game", _new_game)
 	var resume: Button = _button(_main, "Continue", _resume)
 	resume.disabled = not has_save
@@ -75,6 +81,12 @@ func _ready() -> void:
 	_cards.picked.connect(_on_picked)
 	_cards.delete_asked.connect(_ask_to_delete)
 	_button(_voyages, "Back", _close_voyages).size_flags_horizontal = SIZE_SHRINK_BEGIN
+	_cards.saves_asked.connect(_open_saves)
+	_save_list.custom_minimum_size.y = 118
+	_saves.add_child(_save_list)
+	_save_list.picked.connect(func(file: String, _number: int) -> void:
+		_continue(_saves_of, file))
+	_button(_saves, "Back", _close_saves).size_flags_horizontal = SIZE_SHRINK_BEGIN
 	_confirm = CONFIRM.instantiate() as ConfirmPanel
 	add_child(_confirm)
 	_confirm.confirmed.connect(func() -> void: _on_yes.call())
@@ -91,7 +103,7 @@ func _layout() -> void:
 	var center: float = size.x * 0.21
 	# The settings and the voyages are longer than fits under the whole logo
 	# (#714), so while they show the logo is drawn smaller, higher up.
-	var open: bool = _settings.visible or _voyages.visible
+	var open: bool = _settings.visible or _voyages.visible or _saves.visible
 	logo.size = Vector2(size.x * 0.42, size.y * (0.3 if open else 0.53))
 	logo.position = Vector2(center - logo.size.x * 0.5, size.y * 0.044)
 	for column: VBoxContainer in [_main, _settings]:
@@ -101,6 +113,8 @@ func _layout() -> void:
 	# Left of the middle, so the delete buttons have room beside the cards.
 	_voyages.size = Vector2(VoyageCards.CARD_SIZE.x, 0)
 	_voyages.position = Vector2(maxf(center - VoyageCards.CARD_SIZE.x / 2.0, 8.0), size.y * 0.36)
+	_saves.size = Vector2(SaveList.ROW.x + 10.0, 0)
+	_saves.position = Vector2(maxf(center - SaveList.ROW.x / 2.0, 8.0), size.y * 0.36)
 
 
 func _process(delta: float) -> void:
@@ -143,6 +157,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _settings.visible:
 		get_viewport().set_input_as_handled()
 		_toggle_settings()
+	elif _saves.visible:
+		get_viewport().set_input_as_handled()
+		_close_saves()
 	elif _voyages.visible:
 		get_viewport().set_input_as_handled()
 		_close_voyages()
@@ -222,6 +239,26 @@ func _close_voyages() -> void:
 	(_main.get_node(^"Voyages") as Button).grab_focus()
 
 
+# Every save of the voyage in [param slot], to go on from any of them.
+func _open_saves(slot: int) -> void:
+	if _leaving:
+		return
+	_saves_of = slot
+	_save_list.fill(slot, false)
+	_voyages.hide()
+	_saves.show()
+	_layout()
+	if not _save_list.focus_row():
+		(_saves.get_node(^"Back") as Button).grab_focus()
+
+
+func _close_saves() -> void:
+	_saves.hide()
+	_voyages.show()
+	_layout()
+	_cards.focus_card(_saves_of)
+
+
 func _on_picked(slot: int) -> void:
 	var held: VoyageSummary = VoyageSlots.summary(slot)
 	if _cards.replacing:
@@ -278,11 +315,13 @@ func _resume() -> void:
 		_continue(VoyageSlots.last_played())
 
 
-func _continue(slot: int) -> void:
+func _continue(slot: int, file: String = "") -> void:
 	if _leaving:
 		return
 	_leaving = true
 	chosen_slot = slot
+	chosen_file = file
 	_main.hide()
 	_voyages.hide()
+	_saves.hide()
 	continue_requested.emit()

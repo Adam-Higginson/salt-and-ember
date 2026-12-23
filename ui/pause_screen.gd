@@ -1,8 +1,9 @@
 class_name PauseScreen
 extends CanvasLayer
 ## The paused screen: Inventory ([InventoryScreen]), Crafts
-## ([PauseCraftsPage], #743) and Settings ([PauseSystemPage]), turned with the
-## bumpers. It owns the pause, the mouse, the paging and when it may open.
+## ([PauseCraftsPage], #743), Settings ([PauseSystemPage]) and Voyage
+## ([PauseVoyagePage], #878), turned with the bumpers. It owns the pause, the
+## mouse, the paging, when it may open and the quick save and load keys.
 ##
 ## The inventory needs a player who is free to act. Crafts and Settings only
 ## show things, so they open anywhere, conversations and cutscenes included,
@@ -13,7 +14,7 @@ extends CanvasLayer
 signal opened
 signal closed
 
-enum Page { THINGS, CRAFTS, SHIP }
+enum Page { THINGS, CRAFTS, SHIP, VOYAGE }
 
 ## The brass plate under the inventory's purse, in the board's own pixels: the
 ## tabs are cut from it. Its ends, pins and all, are [constant PLATE_END] wide.
@@ -50,6 +51,12 @@ var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _focus_before: Control = null
 ## The frame it opened on: the press that opened it mustn't close it.
 var _opened_frame: int = -1
+## What Yes does to the question being asked.
+var _on_yes: Callable = Callable()
+## Whether the question came from a quick key, so that No goes back to playing.
+var _asked_in_play: bool = false
+var _keeper: VoyageKeeper = VoyageKeeper.new()
+var _voyage_page: PauseVoyagePage = PauseVoyagePage.new()
 
 @onready var _inventory: InventoryScreen = %InventoryScreen
 @onready var _system: PauseSystemPage = %SystemPage
@@ -57,6 +64,7 @@ var _opened_frame: int = -1
 @onready var _things_tab: Button = %ThingsTab
 @onready var _crafts_tab: Button = %CraftsTab
 @onready var _ship_tab: Button = %ShipTab
+@onready var _voyage_tab: Button = %VoyageTab
 @onready var _tabs: Control = %ThingsTab.get_parent()
 @onready var _confirm: ConfirmPanel = %ConfirmPanel
 ## Catches the mouse behind the question, which only covers its own panel.
@@ -74,10 +82,18 @@ func _ready() -> void:
 	_things_tab.pressed.connect(show_page.bind(Page.THINGS))
 	_crafts_tab.pressed.connect(show_page.bind(Page.CRAFTS))
 	_ship_tab.pressed.connect(show_page.bind(Page.SHIP))
+	_voyage_tab.pressed.connect(show_page.bind(Page.VOYAGE))
+	_voyage_page.theme = _system.theme
+	add_child(_voyage_page)
+	move_child(_voyage_page, _crafts_page.get_index() + 1)
+	add_child(_keeper)
+	_voyage_page.save_asked.connect(_ask_to_save)
+	_voyage_page.quick_save_asked.connect(_save.bind(VoyageSlots.Kind.QUICK, 1))
+	_voyage_page.load_asked.connect(_ask_to_load)
 	use_crafts(Game.crafts)
 	_system.title_requested.connect(_ask_to_leave.bind(true))
 	_system.desktop_requested.connect(_ask_to_leave.bind(false))
-	_confirm.confirmed.connect(_leave)
+	_confirm.confirmed.connect(func() -> void: _on_yes.call())
 	_confirm.cancelled.connect(_on_stayed)
 
 
@@ -101,6 +117,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_tap_waiting = false
 		get_viewport().set_input_as_handled()
 		open(Page.THINGS if can_open() else Page.SHIP)
+	elif event.is_action_pressed(&"quick_save"):
+		get_viewport().set_input_as_handled()
+		if visible or can_pause():
+			_save(VoyageSlots.Kind.QUICK, 1)
+	elif event.is_action_pressed(&"quick_load"):
+		get_viewport().set_input_as_handled()
+		_quick_load()
 	elif visible:
 		_input_while_open(event)
 	else:
@@ -213,7 +236,7 @@ func turn(step: int) -> void:
 	var wanted: int = page + step
 	if wanted == Page.THINGS and not _things_allowed:
 		wanted += step
-	if wanted < Page.THINGS or wanted > Page.SHIP:
+	if wanted < Page.THINGS or wanted > Page.VOYAGE:
 		return
 	show_page(wanted as Page)
 
@@ -223,6 +246,7 @@ func _turn_to(wanted: Page) -> void:
 	_things_tab.set_pressed_no_signal(page == Page.THINGS)
 	_crafts_tab.set_pressed_no_signal(page == Page.CRAFTS)
 	_ship_tab.set_pressed_no_signal(page == Page.SHIP)
+	_voyage_tab.set_pressed_no_signal(page == Page.VOYAGE)
 	_light_tabs()
 	if page != Page.THINGS:
 		_inventory.put_away()
@@ -230,6 +254,8 @@ func _turn_to(wanted: Page) -> void:
 		_system.hide()
 	if page != Page.CRAFTS:
 		_crafts_page.hide()
+	if page != Page.VOYAGE:
+		_voyage_page.hide()
 	match page:
 		Page.THINGS:
 			_inventory.bring_out()
@@ -238,10 +264,12 @@ func _turn_to(wanted: Page) -> void:
 			_crafts_page.bring_out()
 		Page.SHIP:
 			_system.bring_out()
+		Page.VOYAGE:
+			_voyage_page.bring_out(_keeper.why_not())
 
 
 func _tab_buttons() -> Array[Button]:
-	return [_things_tab, _crafts_tab, _ship_tab]
+	return [_things_tab, _crafts_tab, _ship_tab, _voyage_tab]
 
 
 func _light_tabs() -> void:
@@ -333,22 +361,111 @@ func _input_while_open(event: InputEvent) -> void:
 
 func _ask_to_leave(to_title: bool) -> void:
 	_leaving_to_title = to_title
-	var warning: String = "Nothing is saved yet: sleep in your bunk to keep your voyage."
+	_ask("Quit to title?" if to_title else "Quit the game?", _what_leaving_costs(), _leave)
+
+
+func _what_leaving_costs() -> String:
+	if not VoyageSlots.being_played and not SaveGame.exists():
+		return "Nothing is saved yet: sleep in your bunk to keep your voyage."
 	if NightCheckpoint.is_latest():
-		warning = "You'll carry on from the last safe place you reached in the storm."
-	elif SaveGame.exists():
-		var begun: bool = SaveGame.where_of(SaveGame.read()) == SaveGame.HOME
-		warning = "This evening isn't saved yet: you'll start it again." if begun \
-				else "You'll wake again at your last sleep in your bunk."
+		return "You'll carry on from the last safe place you reached in the storm."
+	match SaveGame.where_of(SaveGame.read()):
+		SaveGame.HOME:
+			return "This evening isn't saved yet: you'll start it again."
+		SaveGame.EVENING:
+			if not _keeper.would_lose_something():
+				return "Your voyage is saved."
+			var minutes: int = _keeper.minutes_since()
+			if minutes < 1:
+				return "You'll lose what you've done in the last minute."
+			return "You'll lose what you've done since your last save, %d minute%s ago." \
+					% [minutes, "" if minutes == 1 else "s"]
+	return "You'll wake again at your last sleep in your bunk."
+
+
+# Asks, over the page on show. No is ready, so a second press can't say Yes.
+func _ask(question: String, detail: String, on_yes: Callable) -> void:
+	_on_yes = on_yes
 	_shield.show()
-	_confirm.ask("Quit to title?" if to_title else "Quit the game?", warning)
+	_confirm.ask(question, detail, true)
+
+
+func _ask_to_save(file: String, number: int) -> void:
+	var held: VoyageSummary = VoyageSummary.read(file)
+	if held.is_empty():
+		_save(VoyageSlots.Kind.MANUAL, number)
+	else:
+		_ask("Save over this?", "Save %d: %s" % [number, held.moment()],
+				_save_over.bind(number))
+
+
+func _save_over(number: int) -> void:
+	_stay()
+	_save(VoyageSlots.Kind.MANUAL, number)
+
+
+func _save(kind: VoyageSlots.Kind, number: int) -> void:
+	_keeper.save(kind, number)
+	if visible and page == Page.VOYAGE:
+		_voyage_page.refresh(VoyageSlots.file_of(VoyageSlots.current, kind, number))
+
+
+func _ask_to_load(file: String) -> void:
+	if _keeper.would_lose_something():
+		_ask("Go back to this save?", "You'll lose what you've done since you last saved.",
+				_load.bind(file))
+	else:
+		_load(file)
+
+
+func _quick_load() -> void:
+	if not visible and not can_pause():
+		return
+	if not VoyageKeeper.has_quick_save():
+		_keeper.say("There's no quick save yet.")
+		return
+	if not visible:
+		open(Page.VOYAGE)
+		_asked_in_play = true
+	_ask_to_load(VoyageKeeper.quick_file())
+
+
+func _load(file: String) -> void:
+	_shield.hide()
+	if SaveGame.state(file) != SaveGame.State.READY:
+		_keeper.say("That save can't be loaded.")
+		_stay()
+		return
+	_put_away()
+	_keeper.changer = changer
+	_keeper.load_from(file)
+	closed.emit()
+
+
+func _put_away() -> void:
+	_asked_in_play = false
+	_inventory.put_away()
+	hide()
+	get_tree().paused = false
+	Audio.hold_music(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 # The panel unpauses on any answer, and staying means staying paused.
-func _on_stayed() -> void:
+func _stay() -> void:
 	_shield.hide()
 	get_tree().paused = true
-	_system.bring_out()
+
+
+func _on_stayed() -> void:
+	_stay()
+	if _asked_in_play:
+		_asked_in_play = false
+		close()
+	elif page == Page.VOYAGE:
+		_voyage_page.refresh()
+	else:
+		_system.bring_out()
 
 
 func _leave() -> void:
@@ -361,10 +478,8 @@ func _leave() -> void:
 		return
 	# Changing scene takes this screen out of the tree, so finish with it first.
 	var tree: SceneTree = get_tree()
-	_inventory.put_away()
-	hide()
-	Audio.hold_music(false)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_put_away()
+	VoyageSlots.being_played = false
 	if changer.is_valid():
 		changer.call(OpeningFlow.FLOW_SCENE)
 	else:

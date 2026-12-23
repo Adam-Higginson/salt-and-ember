@@ -33,19 +33,40 @@ Build it in the same PR as the feature. It is never a follow-up.
 A scene must look right from its flags alone: set it up from them as it loads and on
 `Game.dialogue.restored`, not only when a flag changes.
 
-**Not kept yet:** where you stand, loose items you carry, hearts, and food on counters and
-in pots (#878 home island, #879 ship and cove, #880 storm night). Until those land, the
-voyage is kept only when it begins, at the storm night's checkpoints, on waking in the
-bunk and on arriving at the cove. Update this skill in each of those PRs.
+### Saving where you stand
+On the home island the player can save at any moment (#878), so ask what happens if they do
+it **between any two steps**, not only at the end.
+- **A prop whose state no flag remembers** (a pot half cooked, a crate carried off) joins
+  `Kept`: `Kept.join(self)` in `_ready`, with `to_dict()` and `restore(data)`. Give one made
+  in code a name of its own, because it is found again by its path.
+- **A new prop the player can use** must join `Kept` or be listed with its reason in
+  `data/story/not_kept.txt`. `not_kept_test.gd` fails if it does neither.
+- **What the player carries, their hearts and things lying loose** are kept already
+  (`HomeKeeper`). If a step hands something over as it sets up, check it isn't already in
+  their hands: loading runs that set-up again.
+- **Something that can't be stopped halfway** (a duel, a chase, a hands-on job that takes the
+  controls) needs no saving, but must block it. Taking away `controls_enabled`, or a
+  conversation, already does. Otherwise add it to the group `HomeKeeper.BUSY` with
+  `is_busy() -> bool`.
+- **A new place to save in** has a node in the group `HomeKeeper.GROUP` with `why_not()`,
+  `capture()`, `where()` and a `reached` signal for autosaves.
+
+**Not kept yet:** the storm night between its checkpoints (#880), and the ship and the cove
+(#879), which keep the voyage only on waking in the bunk and on arriving. Update this skill
+in each of those PRs.
 
 ## Where it lives
 - `SaveGame` (`scripts/story/save_game.gd`): one voyage's file. Safe writing, the backup,
   the version, and where it carries on (`SaveGame.WHERE`).
-- `VoyageSlots`: the three voyages, and which is being played.
+- `VoyageSlots`: the three voyages, and which is being played. Each has a main file (where it
+  is now) and its saves: ten of the player's own, a quick one and three of the game's.
+- `VoyageKeeper`: the quick keys, the Voyage page and the game's own saves.
+- `HomeKeeper`: what is saved of the home island, and the way back to the spot.
 - `VoyageSummary` and `ui/voyage_cards.gd`: what the title screen shows of each.
 - A new place to carry on from needs a `SaveGame` place, its words in
   `VoyageSummary.place()`, and a way back in `OpeningFlow._beats_from_the_save()`.
-- Never write a save file any other way, and never add a second file for one voyage.
+- Save with `VoyageSlots.keep(kind, data, where)`, never by writing a file yourself: it
+  numbers the save, so Continue finds the newest.
 
 ## Changing what a save holds
 - **Something new with a sensible default** needs nothing else: read it with
@@ -60,5 +81,7 @@ bunk and on arriving at the cove. Update this skill in each of those PRs.
 ## Check it
 - A test where the rule is logic: capture, write, read and restore, then the thing still holds.
   Suites use `use_test_saves()` and `erase_test_save()` from `GameTestSuite`.
+- For a step at home: `HomeKeeperSuite.holds_together()` saves, loads a fresh island and
+  checks that every quest, every prompt and what's carried are the same.
 - In play: save partway through, quit to the title, Continue, and finish it.
 - Put those steps in the PR's test steps.

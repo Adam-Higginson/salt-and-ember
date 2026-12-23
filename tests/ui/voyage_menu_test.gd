@@ -63,14 +63,14 @@ func test_deleting_asks_first_and_the_last_one_leaves_nothing_to_continue() -> v
 	_fill([1])
 	_open()
 	_press("Voyages")
-	_press("Slot1/Delete")
+	_press("Slot1/Beside/Delete")
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("NoButton"))
 	# The mouse passing over a card behind the question leaves it be.
 	(_node("Slot1/Card") as Button).mouse_entered.emit()
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("NoButton"))
 	_answer(false)
 	assert_bool(VoyageSlots.summary(1).can_continue()).is_true()
-	_press("Slot1/Delete")
+	_press("Slot1/Beside/Delete")
 	_answer(true)
 	assert_bool(VoyageSlots.summary(1).is_empty()).is_true()
 	assert_bool((_node("Continue") as Button).disabled).is_true()
@@ -85,7 +85,7 @@ func test_a_voyage_that_cannot_be_read_can_only_be_deleted_or_replaced() -> void
 	_open()
 	_press("Voyages")
 	assert_bool((_node("Slot1/Card") as Button).disabled).is_true()
-	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("Slot1/Delete"))
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("Slot1/Beside/Delete"))
 	_menu._close_voyages()
 	_press("NewGame")
 	assert_bool((_node("Slot1/Card") as Button).disabled).is_false()
@@ -113,7 +113,7 @@ func _press(which: String) -> void:
 func _node(which: String) -> Node:
 	var parts: PackedStringArray = which.split("/")
 	var found: Node = _menu.find_child(parts[0], true, false)
-	return found if parts.size() == 1 else found.get_node(parts[1])
+	return found if parts.size() == 1 else found.get_node("/".join(parts.slice(1)))
 
 
 func _answer(yes: bool) -> void:
