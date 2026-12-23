@@ -186,11 +186,14 @@ func test_a_save_from_the_old_opening_counts_as_no_save() -> void:
 	assert_bool(SaveGame.exists()).is_true()
 
 
-func test_grandads_knife_stays_with_the_twins_from_the_errand_onwards() -> void:
+func test_grandads_knife_is_never_missing_once_the_fish_is_cut() -> void:
 	var state: DialogueState = DialogueState.new()
 	SaveGame.restore({"flags": {"home_journal_shared": 1}}, null, null, state)
 	assert_bool(state.is_set(&"has_chefs_knife")).is_false()
+	# Nell gives it at the table, just before the cut (#862).
 	SaveGame.restore({"flags": {"home_family_supper": 1}}, null, null, state)
+	assert_bool(state.is_set(&"has_chefs_knife")).is_false()
+	SaveGame.restore({"flags": {"home_family_supper": 1, "home_supper_cut": 1}}, null, null, state)
 	assert_bool(state.is_set(&"has_chefs_knife")).is_true()
 	SaveGame.restore({"flags": state.to_dict()}, null, null, state)
 	assert_bool(state.is_set(&"has_chefs_knife")).is_true()

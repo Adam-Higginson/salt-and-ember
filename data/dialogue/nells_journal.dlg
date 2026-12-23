@@ -1,134 +1,62 @@
-# Nell asks for help. Once she has, Clem can carry on from the journal request.
+# Nell asks for three things for supper (#862): what they are, that they're paid
+# for, and where they're marked. Keep it short. Players who heard a long ask left
+# not knowing what they were getting, so stories go somewhere else.
 ~ start
+? home_family_supper
+-> cooking
 ? home_journal_shared
 -> leaving
-? home_journal_asked
--> fetch
-nell: I thought I heard the two of you coming up the path. I've had the bones on since breakfast, and I think we've finally got a decent stock.
-twin: We could make our fish stew tonight, the way Gran did.
-nell: I was hoping one of you would say that. I heard Tom had a fine catch in this morning.
-twin: I was hoping we'd have time to draw those ships before they turn into the wind. From our lookout you can see every stitch of the sails.
-nell: You will, love. Clem, would you bring the bread over from the pantry and help me get the table ready while I see to these leeks?
+nell: Shall we make your gran's stew tonight? It wants three things. Tom's put a herring by, and Jo has the spice. Both paid for.
+nell: And her own wild thyme. She'd only ever say, *ask the bees*.
+- (I'll find them.) -> map
+
+# A voyage saved part-way through the old cleaning may have the map or the book.
+~ map
 set home_journal_asked
--> bag
+set home_bees_told
+? home_island_map
+-> list
+nell: They're all on my old map. Take it with you.
+@hold_up island_map
+set home_island_map
+narrator: You got the *Island Map*! Press *M* or the *View* button to look at it.
+@put_away
+-> list
+
+~ list
+? home_journal
+-> away
+twin: And here's our journal. I've drawn us a list.
+set home_journal
+narrator: Press *J* to read it, or open it from the map.
+-> away
+
+~ away
+set home_journal_shared
+set home_family_supper
+-> END
+
+# A favour, only if you ask for one.
+~ offer
+- (Ask if she needs a hand) -> bag
+- (I'll be off, then.) -> END
 
 ~ bag
-nell: Would you give me a hand as well, {name}? There's salt all over the kitchen window, and I can see just where the two of you came in with your muddy boots.
-nell: Here, take my cleaning bag. Would you wash the glass and scrub the boards by the front door while we lay the table?
+nell: I won't say no, love. There's salt on every window, and I can see just where the two of you came in with your muddy boots.
+nell: Here, take my cleaning bag. Do the whole house and there's a little money in the chest by the door. Whenever you like.
 @hold_up cleaning_bag close
 set has_cleaning_bag
 narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on dirty windows or muddy boards.
 @put_away
 -> END
 
-~ fetch
-? home_island_map
--> reminder
-? not has_cleaning_bag
--> bag
-? not home_clean_kitchen
--> glass
-? not home_clean_door
--> boards
--> chart
-
-~ glass
-nell: Would you see to the kitchen window, love? By the time the sun comes round, I can hardly see the boats through the salt.
--> END
-~ boards
-nell: There's still a little mud by the front door. Best get it up before we tread it all through the house.
--> END
-~ chart
-nell: Thank you, love. I can see right across the bay again. Come here a moment, there's something I've been keeping for the two of you.
-nell: I used to take this map out with me when I was your age. I thought you might like to mark the places you've been together. Leave a little room round the edges for the places you mean to go.
-@hold_up island_map
-set home_island_map
-narrator: You got the *Island Map*! Press *M* or the *View* button to see where you've been.
-@put_away
-? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing
--> spotless
-nell: If you fancy finishing the upstairs windows and the mud at both ends of the stairs, there's a little money in the chest by the door. You can come back to it whenever you like.
--> after_chart
-
-# Everything upstairs was done before she'd thought to ask.
-~ spotless
-nell: Hang on. You've done upstairs as well? Every window, and both ends of the stairs?
-nell: I was going to pay you to finish those, and you've gone and done the lot without anybody asking. I've not seen this house shine like that since your gran had it. I'm proud of you, {name}.
-nell: The money's in the chest by the front door. Go on, open it. You've earned every bit.
-set home_clean_praised
--> after_chart
-
-~ after_chart
-? home_journal
--> book
-twin: Shall we put the map in our journal? I tucked it away with the passage money, in the chest beyond our beds. Would you fetch it while I finish here?
--> END
-
-# Finished since she offered. She says so once, then carries on.
+# The whole house done. She says so once, then carries on.
 ~ praise
 nell: I've just been upstairs. Every window, and not a speck of mud from the top step to the bottom. I've not seen this house shine like that since your gran had it.
 set home_clean_praised
 nell: I'm proud of you, {name}.
 ? not home_clean_reward
 nell: The money's in the chest by the front door, and you've earned every bit.
--> END
-
-~ reminder
-? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
--> praise
-? home_journal
--> book
-nell: I'll keep Clem busy here, love. Your journal ought to be in the chest at the far end of your room.
--> END
-
-~ book
-twin: There it is. Look, I've worked out what we ought to put by each week. If we can earn a little more over the summer, we could go together next spring.
-nell: You used to sit on those stairs with your heads together, deciding which end of the world to visit first.
-twin: We still haven't settled that. I'd like to take the first ship that'll have us and find out where she's bound once we're aboard.
-nell: I remember the first time your gran let me choose the fish for supper. I stood so long at the counter she had time to walk all the way home for her purse.
-twin: I remember her letting me stir it. She used to stand me on that little stool so I could see into the pot.
-nell: I still catch myself putting it out for you.
--> bees
-
-# Gran's wild thyme (#792). What Gran told Nell is the whole riddle: say it once,
-# plainly, and let the hives answer it.
-~ bees
-twin: Can we make it taste exactly how Gran did?
-nell: We can try, love. She always put wild thyme in, though. Bea's is lovely, but it never tasted the same.
-twin: Where did she pick it?
-nell: She'd never say. When I was little she told me to ask the bees. I went up to the hives, past Ivo and Mara's, and stood there half the afternoon asking them out loud.
-twin: Did they say anything?
-nell: Not a word. You might have more luck than I did. Here, give me your map a moment and I'll draw you the way.
-set home_bees_told
-narrator: Nell has pencilled the way up to the hives on your *Island Map*, with a little bee at the end of it.
-nell: There's a jar of honey from each hive on the cupboard by the door. Have a taste before you go, and see if one of them reminds you of anything.
-nell: If you do find it, only take the tips, so it grows back.
-? home_family_supper
--> END
-? shop.fishmonger.herring
--> already
-
-nell: And we'll want a herring from Tom, and a packet of spice from Jo. You've still got last week's shopping money, haven't you?
--> arrange
-
-~ already
-nell: You've already got us a herring, I see. That'll do nicely. A packet of spice from Jo and we're there.
-
-~ arrange
-? has_chefs_knife
--> lay_table
-nell: Before you go, love, give me your hand. This was your grandad's favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
-nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
-@hold_up chefs_knife close
-set has_chefs_knife
-narrator: You got *Grandad's Knife*! Use it at the kitchen table to fillet the herring.
-@put_away
--> lay_table
-
-~ lay_table
-twin: I'll clear the board and lay the table. Take the book with you, will you? I'd like to have Gran's recipe written down before we go away.
-set home_journal_shared
-set home_family_supper
 -> END
 
 ~ leaving
@@ -138,7 +66,7 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> END
 
 ~ cooking
-? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
+? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
 -> praise
 ? home_supper_served
 -> satisfied
@@ -154,10 +82,18 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 
 ~ fish
 ? not shop.fishmonger.herring
-nell: Tom's got the herring, down on the promenade.
+nell: Tom's put a herring by for us, down on the promenade.
 ? not shop.general_store.spice_packet
-nell: Jo keeps the spice behind the bread.
+nell: Jo has the spice, up at the store.
+? not has_cleaning_bag
+-> offer
 -> END
+
+# An older voyage, from when the thyme was in Bea's garden.
+~ bees
+nell: We'll want your gran's own wild thyme. She'd only ever say, *ask the bees*. I've marked the hives on your map.
+set home_bees_told
+-> fish
 
 # A little more help each time you come back without it.
 ~ thyme
@@ -192,11 +128,23 @@ twin: We'll all go.
 -> cooking
 
 ~ board
+? not home_supper_cut and not has_chefs_knife
+-> knife
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else
 nell: Come over to the range, love. The stock's ready for you now.
 -> END
+
+# Just before you need it (#862). Using the table without it plays this too.
+~ knife
+nell: Before you start, love, give me your hand. This was your grandad's favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
+nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
+@hold_up chefs_knife close
+set has_chefs_knife
+narrator: You got *Grandad's Knife*! Use it at the kitchen table to fillet the herring.
+@put_away
+-> board
 
 ~ satisfied
 ? home_stew_stars == 3

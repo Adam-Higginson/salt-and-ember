@@ -19,6 +19,9 @@ class Place:
 	## Somewhere you've been told about and not reached. The map opens with it
 	## in view, and the way there drawn in.
 	var pointed_out: bool = false
+	## Somewhere you've been told about, been there or not: its name is always
+	## written in.
+	var told: bool = false
 	var way: PackedVector2Array = PackedVector2Array()
 	var extent: float
 	var angle: float
@@ -98,7 +101,8 @@ static func landmarks(root: Node, exploration: HomeExploration) -> Array[Place]:
 		place.caption = mark.caption()
 		place.picture = mark.picture
 		place.illustration = mark.illustration
-		place.pointed_out = not mark.marked_when.is_empty() and not exploration.has_reached(mark)
+		place.told = not mark.marked_when.is_empty()
+		place.pointed_out = place.told and not exploration.has_reached(mark)
 		if place.pointed_out:
 			place.way = way_to(root, mark)
 		place.extent = mark.size_on_page

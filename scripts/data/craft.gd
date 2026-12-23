@@ -26,9 +26,9 @@ extends Resource
 @export var thresholds: Array[int] = []
 ## What each piece of work pays the first time it's done well, by its id.
 @export var sources: Dictionary[StringName, int] = {}
-## The sources on the home island's required path, which every voyage
-## passes. Between them they must reach level 2 even done poorly (a test
-## checks it).
+## The sources the home island puts in front of you first. Every voyage passes
+## Combat's and Cooking's; Cleaning's are a favour you can offer Nell (#862).
+## Between them they must reach level 2 even done poorly (a test checks it).
 @export var home_path: Array[StringName] = []
 ## What the poorest work pays, as a share of the best.
 @export_range(0.0, 1.0) var worst_share: float = 0.5

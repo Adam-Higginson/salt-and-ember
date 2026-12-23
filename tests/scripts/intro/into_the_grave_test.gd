@@ -1,7 +1,6 @@
 extends GameTestSuite
 ## Tests for IntoTheGrave (#230): it waits to be begun, you and the lantern go
-## into the sea together, the swim is yours, his hand can only be taken while
-## it's held out, skipping never costs you a part you play before you've had
+## into the sea together, the swim is yours, he comes and gets you, skipping never costs you a part you play before you've had
 ## the chance, and it ends once, on the white, with the end of the Prologue.
 
 const SCENE: PackedScene = preload("res://scenes/prototype/intro/into_the_grave.tscn")
@@ -50,6 +49,7 @@ func test_you_both_go_into_the_sea_together_and_then_you_swim() -> void:
 			in_at[1] = tick
 		if _beat.beat != IntoTheGrave.Beat.CAPSIZE:
 			break
+		_carry_on()
 		await physics_ticks(_runner, 1)
 
 	assert_array(in_at).not_contains([-1])
@@ -107,45 +107,114 @@ func test_nothing_waits_for_what_you_shout_as_you_go_over() -> void:
 	assert_bool(await _play_until(IntoTheGrave.Beat.CAPSIZE)).is_true()
 	# Nobody presses anything.
 	for tick: int in 1200:
-		if _beat.is_swimming():
+		if _beat.conversation.section() == &"let_go":
 			break
 		await physics_ticks(_runner, 1)
-	assert_bool(_beat.is_swimming()).is_true()
+	assert_str(String(_beat.conversation.section())).is_equal("let_go")
+	assert_bool(_beat.under).is_true()
 
 
-func test_your_eyes_are_shut_when_he_finds_you_and_open_to_take_his_hand() -> void:
+func test_he_takes_you_down_and_tells_you_to_let_go_before_you_swim_up() -> void:
+	_start()
+	var you: Node3D = _beat.get_node(^"You") as Node3D
+	var asked_at: Array[float] = []
+	_beat.conversation.line_said.connect(func(_speaker: Person) -> void:
+		if _beat.conversation.section() == &"let_go":
+			asked_at.append(you.global_position.distance_to(_beat.lantern.global_position)))
+	assert_bool(await _play_until(IntoTheGrave.Beat.SWIM)).is_true()
+	# He asks while you've still got him, and by the swim he's gone from you.
+	assert_array(asked_at).is_not_empty()
+	for apart: float in asked_at:
+		assert_float(apart).is_less(3.0)
+	assert_float(you.global_position.distance_to(_beat.lantern.global_position)).is_greater(3.0)
+	var depth: float = you.global_position.y
+	assert_float(depth).is_less(-15.0)
+	assert_float(_beat.lantern.global_position.y).is_less(depth)
+	await physics_ticks(_runner, 120)
+	assert_float(you.global_position.y).is_greater(depth)
+
+
+func test_the_film_goes_on_when_your_time_is_up_and_throws_you_back_down() -> void:
+	_start()
+	await physics_ticks(_runner, 5)
+	_beat.skip()
+	var swim: GraveSwim = _beat.get_node(^"Swim") as GraveSwim
+	swim.seconds = 1.0
+	# You don't touch a thing.
+	for tick: int in 600:
+		if _beat.conversation.is_active():
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(swim.swimming).is_false()
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.RESCUE)
+	assert_str(String(_beat.conversation.section())).is_equal("found")
+	assert_float((_beat.get_node(^"You") as Node3D).global_position.y).is_less(-10.0)
+
+
+func test_youre_out_cold_from_the_wake_until_the_white() -> void:
 	_start()
 	var face: ShapeFace = FacePerformer.of(_beat.get_node(^"You/Character") as CharacterModel) as ShapeFace
 	if face == null:
 		# Without the art there's no face to shut.
 		return
 	assert_bool(await _play_until(IntoTheGrave.Beat.RESCUE)).is_true()
-	var shut: float = 0.0
 	for tick: int in 6000:
-		if _beat.beat == IntoTheGrave.Beat.HAND:
+		if _beat.conversation.section() == &"found" or _beat.beat == IntoTheGrave.Beat.DONE:
 			break
-		shut = maxf(shut, face.closed_amount)
+		await physics_ticks(_runner, 1)
+	var least: float = 1.0
+	for tick: int in 6000:
+		if _beat.beat == IntoTheGrave.Beat.DONE:
+			break
+		least = minf(least, face.closed_amount)
 		_carry_on()
 		await physics_ticks(_runner, 1)
-	assert_float(shut).is_equal_approx(1.0, 0.01)
-	await physics_ticks(_runner, 20)
-	assert_float(face.closed_amount).is_less(0.1)
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
+	assert_float(least).is_equal_approx(1.0, 0.01)
 
 
-func test_his_hand_can_only_be_taken_while_its_held_out_and_once() -> void:
+func test_he_comes_up_from_below_and_the_rescue_asks_nothing_of_you() -> void:
 	_start()
-	assert_bool(_beat.take_hand()).is_false()
-	assert_bool(await _play_until(IntoTheGrave.Beat.SWIM)).is_true()
-	assert_bool(_beat.take_hand()).is_false()
-	assert_bool(await _play_until(IntoTheGrave.Beat.HAND)).is_true()
-	assert_bool(_beat.prompt.is_prompting).is_true()
-	# It waits for you.
-	await physics_ticks(_runner, 120)
-	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.HAND)
+	await physics_ticks(_runner, 5)
+	_beat.skip()
+	(_beat.get_node(^"Swim") as GraveSwim).seconds = 0.5
+	assert_bool(await _play_until(IntoTheGrave.Beat.RESCUE)).is_true()
+	var you: Node3D = _beat.get_node(^"You") as Node3D
+	var furthest: float = 0.0
+	for tick: int in 6000:
+		if _beat.conversation.is_active():
+			break
+		furthest = maxf(furthest, you.global_position.y - _beat.lantern.global_position.y)
+		await physics_ticks(_runner, 1)
+	assert_float(furthest).is_greater(6.0)
+	assert_float(you.global_position.distance_to(_beat.lantern.global_position)).is_less(2.5)
+	# His words are read, and that's all there is to press.
+	for tick: int in 6000:
+		if _beat.beat == IntoTheGrave.Beat.DONE:
+			break
+		assert_int(_beat.conversation.choices_waiting()).is_equal(0)
+		assert_bool(_beat.prompt.is_prompting).is_false()
+		_carry_on()
+		await physics_ticks(_runner, 1)
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
 
-	assert_bool(_beat.take_hand()).is_true()
-	assert_bool(_beat.take_hand()).is_false()
-	assert_bool(_beat.prompt.is_prompting).is_false()
+
+func test_both_your_hands_are_on_his_ring_while_he_takes_you_down() -> void:
+	_start()
+	var limbs: FilmLimbs = _beat.get_node(^"You/Limbs") as FilmLimbs
+	for tick: int in 6000:
+		if _beat.conversation.section() == &"let_go":
+			break
+		if _beat.beat < IntoTheGrave.Beat.CAPSIZE:
+			_carry_on()
+		await physics_ticks(_runner, 1)
+	await physics_ticks(_runner, 20)
+	assert_float(limbs.hands).is_equal(1.0)
+	# (Without the art there are no hands, and both are 0.)
+	for side: int in 2:
+		assert_float(limbs.palm_miss(side)).is_less(0.05)
+	assert_bool(await _play_until(IntoTheGrave.Beat.SWIM)).is_true()
+	assert_float(limbs.hands).is_equal(0.0)
 
 
 func test_it_ends_once_on_the_white_with_the_end_of_the_prologue() -> void:
@@ -264,7 +333,7 @@ func test_holding_start_on_a_controller_skips_and_a_tap_pauses() -> void:
 
 
 func test_skipping_the_swim_or_the_rescue_ends_it_once() -> void:
-	for from: IntoTheGrave.Beat in [IntoTheGrave.Beat.SWIM, IntoTheGrave.Beat.HAND]:
+	for from: IntoTheGrave.Beat in [IntoTheGrave.Beat.SWIM, IntoTheGrave.Beat.GIVING]:
 		_start()
 		var ends: Array[bool] = []
 		_beat.finished.connect(func() -> void: ends.append(true))
@@ -296,14 +365,12 @@ func _press_start(pressed: bool) -> void:
 	Input.flush_buffered_events()
 
 
-# Reads his lines, swims and takes his hand.
+# Reads his lines, and swims.
 func _carry_on() -> void:
 	if _beat.conversation.is_active():
 		_beat.conversation.press()
 	if _beat.is_swimming():
 		(_beat.get_node(^"Swim") as GraveSwim).swim(Vector2(0.0, -1.0), 0.5)
-	if _beat.beat == IntoTheGrave.Beat.HAND:
-		_beat.take_hand()
 
 
 func _play_until(there: IntoTheGrave.Beat) -> bool:

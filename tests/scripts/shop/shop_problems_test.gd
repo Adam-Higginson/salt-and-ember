@@ -122,6 +122,17 @@ func test_a_greeting_with_no_file() -> void:
 	assert_bool(_says(shop.problems(_registry), "no file data/dialogue/no_such_talk.dlg")).is_true()
 
 
+func test_an_errand_that_could_never_play_or_never_end() -> void:
+	var shop: Shop = _shop([_row(&"loaf")])
+	shop.errand = &"no_such_talk"
+	assert_bool(_says(shop.problems(_registry), "no file data/dialogue/no_such_talk.dlg")).is_true()
+	assert_bool(_says(shop.problems(_registry), "never plays")).is_true()
+	shop.errand_when = PackedStringArray([" "])
+	assert_bool(_says(shop.problems(_registry), "never end")).is_true()
+	shop.errand_when = PackedStringArray(["no_such_flag_anywhere"])
+	assert_bool(_says(shop.problems(_registry), "errand_when")).is_true()
+
+
 func test_an_empty_stock_slot() -> void:
 	var rows: Array[ShopStock] = [_row(&"loaf"), null]
 

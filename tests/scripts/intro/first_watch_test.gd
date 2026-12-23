@@ -302,6 +302,7 @@ func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	await physics_ticks(runner, 95)
 	var badge: Control = world.walk.hud.get_node(^"JournalUnread") as Control
 	Game.dialogue.set_flag(&"home_journal")
+	Game.dialogue.set_flag(Watch.Notes.UNREAD[Watch.Notes.PASSAGE])
 	Watch.Notes.record(Game.dialogue, Watch.Notes.STARBACK)
 	await physics_ticks(runner, 3)
 	assert_bool(badge.visible).is_true()
@@ -367,7 +368,8 @@ func test_journal_can_reverse_a_turn_and_close_with_either_twin() -> void:
 		var player: Player3D = world.walk.player
 		var view: BookView = BookView.find(player)
 		Game.dialogue.set_flag(&"home_journal")
-		# A second spread to turn to.
+		# Open at the first spread, with a second to turn to.
+		Game.dialogue.set_flag(Watch.Notes.UNREAD[Watch.Notes.PASSAGE])
 		Watch.Notes.record(Game.dialogue, Watch.Notes.STARBACK)
 		await physics_ticks(runner, 3)
 		await press(runner, "journal")
