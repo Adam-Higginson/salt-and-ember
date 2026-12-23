@@ -1,6 +1,6 @@
 """The sounds of the Grave of the Lanterns, made here from noise and sums (no recordings).
 
-    python tools/audio/grave_sounds.py [OUT_FOLDER]
+    python tools/audio/grave_sounds.py [OUT_FOLDER [NAME ...]]
 
 A place that is nearly the one you know and wrong: a drone that never settles on a note,
 breath with nobody breathing, wet clicks close to your ear, and far off things calling
@@ -11,6 +11,11 @@ deep_dread.ogg  the same place from under the water, a loop
 pull.ogg        the dead drawing his light down: it swells and stops short
 stir.ogg        the vast thing, turning over
 flare.ogg       his light thrown out: breath and warmth, no bell in it
+deep_water.ogg  being under water: the weight of it on your ears, and air going up past them, a loop
+plunge.ogg      going in: the slap, the roar of air, and then your ears full
+stroke.ogg      an arm pulled through the water
+breath_out.ogg  the last of your air
+heart.ogg       one beat of your own heart, from inside
 """
 
 import os
@@ -203,6 +208,116 @@ def flare(seconds=3.2):
     return level(room(level(rush, 0.7) + level(low, 0.8) + level(warm, 0.35), 3.0, 2600, 0.4), 0.75)
 
 
+# ---------------------------------------------------------------- under the water
+# These take their chances from a generator each, so making one never changes another.
+
+def bubble(own, radius):
+    """One bubble. It rings at a note set by its size (Minnaert: 3.26 / radius, in metres),
+    and the note bends up as it breaks away."""
+    note = 3.26 / radius
+    seconds = min(0.32, 26.0 / note)
+    t = times(seconds)
+    bend = 1 + own.uniform(0.15, 0.7) * (t / seconds) ** 1.5
+    return tone(note * bend) * np.exp(-t * 5.5 / seconds) * np.minimum(t * note * 0.5, 1)
+
+
+def bubbles(own, seconds, how_many, small=0.0016, big=0.011, when=None):
+    """A crowd of them, each on its own side of your head."""
+    bed = np.zeros((int((seconds + 0.5) * RATE), 2))
+    for _i in range(how_many):
+        radius = small * (big / small) ** (own.random() ** 1.4)
+        sound = bubble(own, radius) * (radius / big) ** 0.7 * own.uniform(0.3, 1.0)
+        at = seconds * (own.random() if when is None else when(own.random()))
+        side = own.uniform(-0.85, 0.85)
+        i = int(at * RATE)
+        end = min(i + len(sound), len(bed))
+        # The far ear gets it later as well as quieter.
+        late = int(abs(side) * 0.0004 * RATE)
+        for ear, sign in ((0, -1), (1, 1)):
+            j = i + (late if side * sign < 0 else 0)
+            stop = min(j + len(sound), len(bed))
+            bed[j:stop, ear] += sound[:stop - j] * (1 + sign * side) * 0.5
+    return bed
+
+
+def under(sound, high):
+    """What water leaves of a sound: nothing sharp."""
+    return np.stack([between(sound[:, ear], 0, high) for ear in range(2)], 1)
+
+
+def deep_water(seconds=36.0, over=4.0):
+    own = np.random.default_rng(101)
+    whole = seconds + over
+    n = int(whole * RATE)
+    bed = np.zeros((n, 2))
+    place = np.arange(n) / RATE
+
+    def slow(every, low, high):
+        knots = own.uniform(low, high, int(whole / every) + 3)
+        return np.interp(place / every, np.arange(len(knots)), knots)
+
+    for ear in range(2):
+        # The weight of it, and the slow wash going by.
+        weight = between(own.standard_normal(n), 24, 95)
+        wash = between(own.standard_normal(n), 90, 420) * slow(1.7, 0.1, 1.0) ** 2
+        hiss = between(own.standard_normal(n), 500, 1100) * slow(2.3, 0.0, 1.0) ** 3
+        bed[:, ear] = level(weight, 0.34) + level(wash, 0.30) + level(hiss, 0.05)
+    # Your ears, pressed on: a dull note you'd not notice until it stopped.
+    bed += (tone(np.full(n, 61.0)) * slow(3.0, 0.4, 1.0))[:, None] * 0.07
+    bed = closed(bed, over)
+    # Air going up past you, near and then far.
+    for at, how_long, many, loud in ((1.5, 1.6, 26, 0.55), (7.4, 0.9, 12, 0.4), (11.8, 2.4, 44, 0.6),
+                                     (18.6, 1.2, 16, 0.38), (24.0, 2.0, 34, 0.55), (31.0, 1.4, 20, 0.42)):
+        lay(bed, level(under(bubbles(own, how_long, many), 1900), 1.0), at, loud * 0.6)
+    lay(bed, level(under(bubbles(own, seconds - 0.6, 60, 0.0014, 0.005), 2400), 1.0), 0.0, 0.12)
+    return level(bed, 0.72)
+
+
+def plunge(seconds=4.6):
+    own = np.random.default_rng(102)
+    t = times(seconds)
+    out = np.zeros((len(t), 2))
+    # Above the water for a moment; then it's over your ears and the top goes off everything.
+    for ear in range(2):
+        slap = between(own.standard_normal(len(t)), 160, 5200) * np.exp(-t * 13) * np.minimum(t * 300, 1)
+        roar = between(own.standard_normal(len(t)), 70, 700) * np.minimum(np.maximum(t - 0.05, 0) * 9, 1) \
+            * np.exp(-np.maximum(t - 0.25, 0) * 1.7)
+        out[:, ear] = level(slap, 0.55) + level(roar, 0.85)
+    out += (tone(34 + 58 * np.exp(-t * 5)) * np.exp(-t * 2.6) * np.minimum(t * 60, 1))[:, None] * 0.8
+    air = under(bubbles(own, seconds - 0.8, 210, 0.0015, 0.013, lambda r: 0.03 + r ** 2.2 * 0.95), 2600)
+    out[:len(air)] += level(air, 0.75)[:len(out)]
+    return level(out * np.minimum((seconds - t) * 1.6, 1)[:, None], 0.8)
+
+
+def stroke(seconds=1.5):
+    own = np.random.default_rng(103)
+    t = times(seconds)
+    swell = np.sin(np.pi * np.minimum(t / 1.15, 1) ** 0.75) ** 2
+    out = np.stack([level(between(own.standard_normal(len(t)), 80, 520) * swell, 0.8) for _ear in range(2)], 1)
+    air = level(under(bubbles(own, 0.9, 16, 0.0014, 0.006), 2000), 0.22)
+    out[:len(air)] += air[:len(out)]
+    return level(out, 0.6)
+
+
+def breath_out(seconds=3.0):
+    own = np.random.default_rng(104)
+    out = bubbles(own, seconds - 0.5, 260, 0.0016, 0.016, lambda r: r ** 2.4)
+    t = np.arange(len(out)) / RATE
+    rush = np.stack([between(own.standard_normal(len(out)), 110, 800) for _ear in range(2)], 1) \
+        * (np.minimum(t * 25, 1) * np.exp(-t * 3.0))[:, None]
+    return level(under(level(out, 1.0) + level(rush, 0.6), 2600), 0.8)
+
+
+def heart():
+    t = times(0.62)
+    out = np.zeros(len(t))
+    for at, note, loud in ((0.0, 52.0, 1.0), (0.23, 61.0, 0.62)):
+        u = np.maximum(t - at, 0)
+        out += np.sin(2 * np.pi * note * u * (1 - 0.9 * u)) * np.exp(-u * 21) * np.minimum(u * 160, 1) * loud
+    out = np.tanh(level(out, 1.0) * 1.8)
+    return level(np.stack([out, out], 1), 0.85)
+
+
 def save(sound, path):
     whole = (np.clip(sound, -1, 1) * 32767).astype("<i2")
     with tempfile.TemporaryDirectory() as folder:
@@ -220,8 +335,12 @@ def save(sound, path):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/audio/grave"
     os.makedirs(out, exist_ok=True)
-    for make in (fog_dread, deep_dread, pull, stir, flare):
-        save(make(), os.path.join(out, make.__name__ + ".ogg"))
+    # The first five share one generator, so they're only themselves made all together, in order.
+    shared = (fog_dread, deep_dread, pull, stir, flare)
+    wanted = sys.argv[2:]
+    for make in shared + (deep_water, plunge, stroke, breath_out, heart):
+        if not wanted or make.__name__ in wanted:
+            save(make(), os.path.join(out, make.__name__ + ".ogg"))
 
 
 if __name__ == "__main__":

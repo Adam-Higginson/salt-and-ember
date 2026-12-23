@@ -101,14 +101,9 @@ func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
 	var onion: Item = Catalog.load_default().find_item(&"onion")
 	while not player.toolbar.is_full():
 		player.toolbar.add(ItemInstance.new(onion))
-	assert_bool(_bees.pick(player)).is_false()
-	await _hush()
-	assert_bool(_bees.is_wanted()).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_false()
-	player.toolbar.take_item(Toolbar.SLOT_COUNT - 1)
+	# Hands full of other things don't stop you: Nell's range hands you a sprig.
 	assert_bool(_bees.pick(player)).is_true()
 	await _hush()
-	assert_bool(player.toolbar.has_item(&"thyme")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_thyme_found")).is_true()
 	player.toolbar.take_item(Toolbar.SLOT_COUNT - 1)

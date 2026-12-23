@@ -42,6 +42,13 @@ set has_old_woodland_key
 narrator: You got the *Old Woodland Key*!
 narrator: A little brass leaf, worn smooth. It fits the gate beyond the beans.
 
+# The twins' savings, upstairs at Nell's (#862). You only look.
+~ passage_money
+@open
+narrator: The passage money. Fifteen gold coins, and the one Nell added.
+narrator: You leave it where it is.
+-> END
+
 ~ voyage_journal
 @open
 @hold_up

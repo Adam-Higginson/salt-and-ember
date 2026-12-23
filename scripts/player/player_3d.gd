@@ -231,8 +231,9 @@ func _physics_process(delta: float) -> void:
 	var previous: Vector3 = travel
 	travel = relative.slide(Vector3.UP).limit_length(_drive.length())
 	acceleration = (travel - previous) / delta
-	if is_on_wall():
-		_drive = _drive.slide(get_wall_normal()).slide(Vector3.UP)
+	# Squeezed between two walls, they cancel out and there is no one normal.
+	if is_on_wall() and not get_wall_normal().is_zero_approx():
+		_drive = _drive.slide(get_wall_normal().normalized()).slide(Vector3.UP)
 	_walking = not direction.is_zero_approx()
 	if is_instance_valid(lock_target):
 		face_towards(lock_target.global_position)

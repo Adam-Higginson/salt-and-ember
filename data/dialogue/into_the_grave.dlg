@@ -54,17 +54,25 @@ lantern: I can’t...
 ~ dont_leave
 - Hey, wait! Don’t leave me! -> END
 
-# In the deep. He's climbed back up out of the dark to you.
+# Under, and going down. You've still got hold of him, and he sees what it's
+# doing to you.
+~ let_go
+lantern: Let go!
+@wait 0.5
+lantern: You have to let go!
+- (Hold on tighter.) -> please
+
+~ please
+lantern: Please. Swim!
+
+# You're out cold. He's torn himself free, and swum up out of the dark to you.
 ~ found
 lantern: There you are!
 
 ~ come_on
 lantern: Come on. Come on!
 
-# His own door open, and a hand of flame held out.
-~ here
-lantern: Here.
-
+# He can't lift you. There's one thing he can do.
 ~ not_much
 lantern: I don’t think I’ve got much left.
 @wait 0.6
