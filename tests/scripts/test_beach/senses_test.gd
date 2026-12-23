@@ -84,6 +84,31 @@ func test_lose_it_and_it_calms_down_and_can_be_tempted_again() -> void:
 	assert_bool(_crab.is_eating()).is_true()
 
 
+func test_get_well_ahead_of_it_in_the_open_and_it_goes_home() -> void:
+	await _start()
+	var post: Vector3 = _crab.global_position
+	await _make_it_fight()
+
+	await _stand(_crab.global_position + Vector3(0, 0.1, _crab.give_up_range + 1.0))
+	assert_int(_crab.mood).is_equal(HungryCrab.Mood.CALM)
+
+	await _until(func() -> bool: return _crab.global_position.distance_to(post) < 0.6, 600)
+	assert_float(_crab.global_position.distance_to(post)).is_less(0.6)
+
+
+func test_out_of_its_sight_it_gives_up_however_much_noise_you_make() -> void:
+	await _start()
+	await _make_it_fight()
+	_player.global_position = _crab.global_position + Vector3(0, 0.1, 9.5)
+	_beach.add_child(static_box(Vector3(30, 4, 0.5), _crab.global_position + Vector3(0, 0, 5)))
+
+	for i: int in int(_crab.lose_seconds * 60.0) + 60:
+		Sneaker.noise(get_tree(), _player.global_position, Sneaker.RUN)
+		await physics_ticks(_runner, 1)
+
+	assert_int(_crab.mood).is_not_equal(HungryCrab.Mood.FIGHTING)
+
+
 func test_a_noise_brings_it_to_look_but_not_to_fight() -> void:
 	await _start()
 	var from: Vector3 = _crab.global_position + Vector3(0, 0, -7)

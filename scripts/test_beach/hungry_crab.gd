@@ -4,6 +4,10 @@ extends Crab
 ## side to side. It turns to look at any noise, and goes to see what's making
 ## one that keeps on. Once it's had a good look at you, it fights.
 ##
+## You can always get away: keep out of its sight, get well ahead of it or lead
+## it too far from its post, and it gives up and goes home. A dial over it runs
+## down while it's losing you, and while it eats.
+##
 ## Only a calm crab can be tempted with food. Fighting, it takes no notice of
 ## any until you've lost it. Hit while it hasn't noticed you, or while it's
 ## eating, it takes one good blow and then rounds on you.
@@ -11,6 +15,12 @@ extends Crab
 
 enum Mood { CALM, WARY, FIGHTING }
 
+const DIAL: Shader = preload("res://shaders/crab_dial.gdshader")
+const EATING_TINT: Color = Color("ffa51f")
+const LOSING_TINT: Color = Color("6cc4ff")
+const HURRY_TINT: Color = Color("ff5a3c")
+## Its meal nearly gone, in seconds: the dial turns red and blinks.
+const NEARLY_DONE: float = 1.5
 const GROUP_NAME: StringName = &"hungry_crab"
 const SOLID: int = 1 | IslandPiece.SOLID_LAYER
 ## Somebody riding a line is over its head, in metres.
@@ -46,9 +56,17 @@ const UNSEEN_ALARM: float = 0.95
 @export_range(0.0, 1.0) var distracted: float = 0.35
 ## How long it must see you, a good way off, before it fights.
 @export var notice_seconds: float = 1.0
-## How long out of sight and hearing before it gives up a fight.
-@export var lose_seconds: float = 4.0
-@export var give_up_range: float = 14.0
+## How long out of its sight before it gives up a fight.
+@export var lose_seconds: float = 3.0
+## How far ahead of it you must get for it to give up, and how far from its
+## post it will chase, in metres.
+@export var give_up_range: float = 10.0
+@export var leash: float = 17.0
+@export var chase_speed: float = 2.9
+## In a chase it only hears you this near, however much noise you make.
+@export var chase_hearing: float = 4.0
+## Going home after a chase, it only minds you if you come this near.
+@export var homing_sight: float = 3.0
 ## How far it looks to each side on guard, in degrees, and how long it takes.
 @export var look_degrees: float = 40.0
 @export var look_seconds: float = 8.0
@@ -69,6 +87,11 @@ var _look: float = 0.0
 var _heed: Vector3 = Vector3.ZERO
 var _heard: bool = false
 var _unnoticed: float = 0.0
+## Whether it has given up a chase and is on its way back.
+var _homing: bool = false
+var _meal_scale: Vector3 = Vector3.ONE
+var _dial: MeshInstance3D = null
+var _dial_look: ShaderMaterial = ShaderMaterial.new()
 var _shout: float = 0.0
 var _mark: Label3D = null
 
@@ -88,6 +111,15 @@ func _ready() -> void:
 	_mark.pixel_size = 0.005
 	_mark.position.y = 2.0
 	add_child(_mark)
+	_dial = MeshInstance3D.new()
+	var face: QuadMesh = QuadMesh.new()
+	face.size = Vector2(1.1, 1.1)
+	_dial.mesh = face
+	_dial_look.shader = DIAL
+	_dial.material_override = _dial_look
+	_dial.position.y = 2.2
+	_dial.hide()
+	add_child(_dial)
 
 
 func is_eating() -> bool:
@@ -96,6 +128,17 @@ func is_eating() -> bool:
 
 func is_distracted() -> bool:
 	return is_eating() or _following
+
+
+## How much of its meal is left, from 1 to 0.
+func meal_left() -> float:
+	return clampf(1.0 - _eaten / eat_seconds, 0.0, 1.0) if is_eating() else 0.0
+
+
+## How near it is to giving up a fight, from 1 (it has just lost sight of you)
+## to 0. 1 while it can see you.
+func chase_left() -> float:
+	return clampf(1.0 - _unnoticed / lose_seconds, 0.0, 1.0)
 
 
 ## Whether a noise at [param at] carrying [param metres] reaches it.
@@ -125,6 +168,8 @@ func sees(who: Player3D) -> bool:
 		far = GRASS_SIGHT
 	if is_distracted():
 		far *= distracted
+	if _homing:
+		far = minf(far, homing_sight)
 	if distance > far or rad_to_deg((-global_basis.z).angle_to(away)) > sight_arc * 0.5:
 		return false
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
@@ -166,7 +211,8 @@ func _fight(delta: float) -> void:
 	if seen:
 		_heed = who.global_position
 	if mood == Mood.FIGHTING:
-		_press_fight(delta, who, seen or heard)
+		var near: bool = _flat(who.global_position).length() <= chase_hearing
+		_press_fight(delta, who, seen or (heard and near))
 	else:
 		_keep_watch(delta, who, seen, heard)
 
@@ -177,21 +223,26 @@ func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
 		super._fight(delta)
 		return
 	var distance: float = _flat(who.global_position).length()
-	if _unnoticed >= lose_seconds or distance > give_up_range:
+	if _unnoticed >= lose_seconds or distance > give_up_range \
+			or global_position.distance_to(_post) > leash:
 		cycle.disengage()
-		mood = Mood.WARY
-		alarm = 0.7
+		mood = Mood.CALM
+		alarm = 0.0
+		_homing = true
 		return
 	if _unnoticed > 0.6 or distance > notice_range * 0.75:
 		# After you, or off to where it last noticed you.
 		cycle.disengage()
-		_walk_to(_heed, 0.5)
+		if not _walk_to(_heed, 0.5, chase_speed):
+			# Nobody here: it casts about.
+			rotation.y += 2.2 * delta
 		return
 	super._fight(delta)
 
 
 func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 	var near: float = 1.0 - clampf(_flat(who.global_position).length() / sight, 0.0, 1.0)
+	heard = heard and not _homing
 	if seen:
 		alarm += delta * lerpf(1.0, 3.5, near) / notice_seconds
 	elif heard:
@@ -217,6 +268,7 @@ func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 		return
 	cycle.disengage()
 	if not _walk_to(_post, 0.4):
+		_homing = false
 		_look += delta
 		var aside: float = deg_to_rad(look_degrees) * sin(_look * TAU / look_seconds)
 		rotation.y = rotate_toward(rotation.y, _post_yaw + aside, 2.5 * delta)
@@ -236,6 +288,7 @@ func _go_to_food() -> bool:
 		_meal = food
 		_meal.claimed = true
 		_eaten = 0.0
+		_meal_scale = (_meal.get_parent() as Node3D).scale
 		cycle.tire()
 	return true
 
@@ -248,7 +301,9 @@ func _eat(delta: float) -> void:
 		return
 	_eaten += delta
 	# It worries at it, so you can see it's busy.
-	(_meal.get_parent() as Node3D).rotation.z = sin(_eaten * 14.0) * 0.5
+	var food: Node3D = _meal.get_parent() as Node3D
+	food.rotation.z = sin(_eaten * 14.0) * 0.5
+	food.scale = _meal_scale * lerpf(0.35, 1.0, meal_left())
 	cycle.tire()
 	if _eaten >= eat_seconds:
 		_meal.take()
@@ -259,6 +314,7 @@ func _eat(delta: float) -> void:
 func _stop_eating(full_for: float) -> void:
 	if is_instance_valid(_meal):
 		_meal.claimed = false
+		(_meal.get_parent() as Node3D).scale = _meal_scale
 	_meal = null
 	_following = false
 	_full = maxf(_full, full_for)
@@ -269,6 +325,7 @@ func _start_fight() -> void:
 	mood = Mood.FIGHTING
 	alarm = 1.0
 	_unnoticed = 0.0
+	_homing = false
 	_shout = 1.2
 	if not cycle.is_open():
 		return
@@ -310,7 +367,8 @@ func _act_out() -> void:
 		_claw_left.position.y = 0.45 + 0.5 * alarm
 		_claw_right.position.y = 0.45 + 0.5 * alarm
 		_model.rotation.x = 0.3 * alarm
-	_mark.visible = not is_dead() and (_shout > 0.0
+	_show_dial()
+	_mark.visible = not is_dead() and not _dial.visible and (_shout > 0.0
 			or (mood != Mood.FIGHTING and alarm > STARES_AT))
 	_mark.text = "!" if mood == Mood.FIGHTING else "?"
 	_mark.modulate = Color("ff5a3c") if mood == Mood.FIGHTING \
@@ -318,8 +376,26 @@ func _act_out() -> void:
 	_mark.scale = Vector3.ONE * (1.0 if mood == Mood.FIGHTING else lerpf(0.45, 1.0, alarm))
 
 
+func _show_dial() -> void:
+	var losing: bool = mood == Mood.FIGHTING and _unnoticed > 0.2
+	_dial.visible = not is_dead() and (is_eating() or losing)
+	if not _dial.visible:
+		return
+	var tint: Color = LOSING_TINT
+	var left: float = chase_left()
+	if is_eating():
+		left = meal_left()
+		tint = EATING_TINT
+		if left * eat_seconds < NEARLY_DONE:
+			tint = HURRY_TINT if fmod(_eaten, 0.3) < 0.18 else EATING_TINT
+	_dial_look.set_shader_parameter(&"fill", left)
+	_dial_look.set_shader_parameter(&"tint", tint)
+
+
 func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
 	super(lost)
 	_stop_eating(0.0)
 	mood = Mood.CALM
 	alarm = 0.0
+	_unnoticed = 0.0
+	_homing = false
