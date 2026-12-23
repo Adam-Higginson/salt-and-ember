@@ -125,6 +125,9 @@ var hurt_direction: Vector3 = Vector3.ZERO
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false
+## Whether this fight keeps your place: [GameOver] stands you up again in the part you lost,
+## rather than going back to a save from before it all began.
+var keeps_place: bool = false
 ## Whether you've been beaten and are still down. Nothing more can hurt you.
 var is_down: bool:
 	get:

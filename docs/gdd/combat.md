@@ -77,6 +77,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 With no hearts left you go down, the fog closes over the game, and the painting from the title comes out of it with every light out. Only the lantern is left, down to an ember. It says **Game Over**, he has a word for you, and there are three choices: **Continue**, **Earlier saves** and **Quit to title** (#903).
 
 - **Continue goes back to your last save**, and says how old it is. What you did since is lost, and nothing else: no items are taken.
+- **The Hollow keeps your place** (#876). It has three stages, and Continue puts you back at the start of the one you lost, with nothing lost and nothing loaded. Earlier saves are still offered.
 - **You come back with full hearts**, whatever the save had left, so a save made at half a heart can't be a trap.
 - **There's a save close to every fight.** The game makes one as the Stumpback is about to appear, before each fight of the storm night, and at the cove as you step ashore and when you take the pan from the chest. After losing to the Stumpback you go straight back into the duel, with no film.
 - **The wait is the lantern lighting the harbour again.** The light spreads as the place loads. Under it is what to try next time against what beat you.

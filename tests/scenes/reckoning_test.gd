@@ -33,6 +33,7 @@ func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
 	_open(hollow)
 	hollow.cycle.take_strike(10)
 	fighter.receive_hit(fighter.hearts.max_halves, hollow.global_position)
+	await try_again(runner)
 	assert_int(fight.stage).is_equal(Reckoning.Act.DOORS)
 	assert_int(hollow.cycle.damage_taken).is_equal(fight.ends[0])
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
