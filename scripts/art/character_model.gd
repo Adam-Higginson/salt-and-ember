@@ -485,6 +485,7 @@ var _landing_weight: float = 0.0
 var _feet: GroundedFeet
 ## What puts the boots on the treads of a staircase (see [StairFlight]).
 var _stairs: StairFeet
+var _stair_phase: float = 0.0
 var _posture: PlayablePosture
 var _recoil_left: float = 0.0
 var _hop_side: float = 0.0
@@ -2300,7 +2301,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	for source: Node in sources.values():
 		source.free()
 	if player != null and _has_fingers:
-		var stairs: Dictionary[StringName, Animation] = StairFeet.fitted(hips_at, motion)
+		var stairs: Dictionary[StringName, Animation] = StairFeet.fitted(hips_at, motion,
+				_length_in(library, &"Walk"), _length_in(library, &"Jog_Fwd"))
 		for climb: StringName in stairs:
 			library.add_animation(climb, stairs[climb])
 	if parts.quiet_idle and library.has_animation(&"Idle"):
@@ -2918,20 +2920,29 @@ func _fit_knees() -> void:
 	skeleton.add_child(_stairs)
 
 
+func _length_in(library: AnimationLibrary, move: StringName) -> float:
+	return library.get_animation(move).length if library.has_animation(move) else 1.0
+
+
 # How much of the walk a staircase has taken over, 0 to 1.
 func _on_stairs() -> float:
 	return _stairs.influence if is_instance_valid(_stairs) else 0.0
 
 
-# Plays the clip on to where the feet have got to on the stairs, so they and
-# the body are always in step.
+# Plays the clip as fast as the feet go round on the stairs, so they and the
+# body are in step. Any difference between them is eased away, not jumped.
 func _keep_step(delta: float) -> void:
 	var length: float = _animator.current_animation_length
 	if length <= 0.0 or delta <= 0.0:
 		return
-	var behind: float = wrapf(_stairs.gait.phase - _animator.current_animation_position / length,
+	var gone: float = wrapf(_stairs.gait.phase - _stair_phase, -0.5, 0.5)
+	if absf(gone) > 0.2:
+		gone = 0.0
+	_stair_phase = _stairs.gait.phase
+	var behind: float = wrapf(_stair_phase - _animator.current_animation_position / length,
 			-0.5, 0.5)
-	_animator.speed_scale = clampf(behind * length / delta, 0.0, 8.0)
+	var on: float = gone + behind * (1.0 - exp(-10.0 * delta))
+	_animator.speed_scale = clampf(on * length / delta, 0.0, 4.0)
 
 
 func _on_mantle_started(seconds: float, lip: Vector3) -> void:

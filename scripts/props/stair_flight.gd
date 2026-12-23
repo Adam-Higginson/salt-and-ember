@@ -135,25 +135,32 @@ func measure() -> Dictionary[StringName, float]:
 			elif top - heights[-1] < -0.05:
 				break
 		from = i
-	# The first flat is the floor, and the last the landing.
-	var treads: int = heights.size() - 2
-	if treads < 1:
+	# The first flat is the floor. The treads after it are evenly spaced, so the
+	# landing is the one with nothing where the next should be. Whatever comes
+	# after that, a bench or another flight, isn't part of this one.
+	if heights.size() < 3:
 		return {}
+	var spacing: float = fronts[2] - fronts[1]
+	var landing: int = 2
+	while landing + 1 < fronts.size() \
+			and absf(fronts[landing + 1] - fronts[landing] - spacing) < spacing * 0.3:
+		landing += 1
+	var treads: int = landing - 1
 	return {
 		&"start": fronts[1],
 		&"steps": float(treads),
-		&"step_depth": (fronts[-1] - fronts[1]) / treads,
-		&"step_height": (heights[-2] - heights[1]) / maxf(1.0, treads - 1.0) if treads > 1 \
+		&"step_depth": (fronts[landing] - fronts[1]) / treads,
+		&"step_height": (heights[treads] - heights[1]) / (treads - 1.0) if treads > 1 \
 				else heights[2] - heights[1],
 		&"first_height": heights[1],
-		&"landing_height": heights[-1],
+		&"landing_height": heights[landing],
 	}
 
 
 # The height of what's drawn every so often up the middle of the flight, in this
 # node's space. It climbs as it goes, so a ceiling or a floor above isn't it.
 func _profile(every: float) -> PackedFloat32Array:
-	const LONGEST: float = 16.0
+	const LONGEST: float = 24.0
 	var count: int = int(LONGEST / every)
 	# At each sample, every height something is drawn at.
 	var hits: Array[PackedFloat32Array] = []

@@ -17,9 +17,9 @@ const STRAIGHT: float = 0.985
 const SINK: float = 0.14
 ## From this speed along the floor they take the stairs at a run.
 const RUN_FROM: float = 1.7
-## How many times longer a clip takes to blend in here: a cycle is made a second
-## long and played as fast as the treads go by, and the blend goes with it.
-const BLEND: float = 5.0
+## How many times longer a clip takes to blend in here: it's played as fast as
+## the treads go by, and the blend goes with it.
+const BLEND: float = 3.5
 
 var gait: Gait = Gait.new()
 ## The model's own node, whose lean the soles don't share.
@@ -93,7 +93,7 @@ func _take(flight: StairFlight, rig: Skeleton3D, cycle: float) -> void:
 		raised.append(ball.y - sole_height - top > 0.07)
 		spots.append(Vector3(ball.x, top, ball.z))
 	gait.begin(flight, flight.to_local(player.global_position), spots[0], spots[1],
-			maxf(cycle, 0.0))
+			cycle if player.travel.length() > RUN_FROM * 0.3 else -1.0)
 	# Already mid-stride: the foot in the air carries on from where it is.
 	for side: int in 2:
 		if raised[side] and not raised[1 - side]:
@@ -155,17 +155,32 @@ func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> floa
 
 
 ## The clips, fitted to a skeleton whose hips rest at [param hips_at] and
-## whose positions are scaled by [param motion].
-static func fitted(hips_at: Vector3, motion: float) -> Dictionary[StringName, Animation]:
+## whose positions are scaled by [param motion]. A cycle at a run takes
+## [param run_length] and at a walk [param walk_length], the same as on the flat:
+## a clip fading out is played at the speed of the one coming in, so if their
+## lengths differed it would race through its steps.
+static func fitted(hips_at: Vector3, motion: float, walk_length: float,
+		run_length: float) -> Dictionary[StringName, Animation]:
 	var found: Dictionary[StringName, Animation] = {}
 	for named: StringName in CLIPS.get_animation_list():
 		var clip_copy: Animation = CLIPS.get_animation(named).duplicate(true) as Animation
+		var pace: float = (run_length if named.ends_with("_Run") else walk_length) / clip_copy.length
 		for track: int in clip_copy.get_track_count():
+			_retime(clip_copy, track, pace)
 			if clip_copy.track_get_type(track) != Animation.TYPE_POSITION_3D:
 				continue
 			for key: int in clip_copy.track_get_key_count(track):
 				var share: Vector3 = clip_copy.track_get_key_value(track, key)
 				var at: Vector3 = share * hips_at.y + Vector3(hips_at.x, 0.0, hips_at.z)
 				clip_copy.track_set_key_value(track, key, at / motion)
+		clip_copy.length *= pace
 		found[named] = clip_copy
 	return found
+
+
+# Stretches a track's keys by [param pace], from whichever end keeps their order.
+static func _retime(clip_copy: Animation, track: int, pace: float) -> void:
+	var count: int = clip_copy.track_get_key_count(track)
+	for i: int in count:
+		var key: int = i if pace < 1.0 else count - 1 - i
+		clip_copy.track_set_key_time(track, key, clip_copy.track_get_key_time(track, key) * pace)

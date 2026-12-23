@@ -51,6 +51,8 @@ var support: float = 0.0
 var _next: int = 0
 var _aim: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _stride: float = 0.4
+# Whether they walked onto the stairs, and so carry on with the step they're in.
+var _mid_stride: bool = false
 var _body: Vector3 = Vector3.ZERO
 var _way: Vector3 = Vector3.FORWARD
 # Where they came to rest and which way they faced, and where the feet go for it.
@@ -60,13 +62,15 @@ var _home: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
 ## Starts on [param stairs] with the body at [param body], the feet at
-## [param left] and [param right], and the cycle at [param at].
+## [param left] and [param right], and the cycle at [param at], or below 0 if
+## they were standing.
 func begin(stairs: StairFlight, body: Vector3, left: Vector3, right: Vector3, at: float) -> void:
 	flight = stairs
 	_body = body
 	striding = false
 	_rested = Vector3.INF
-	phase = at
+	phase = maxf(at, 0.0)
+	_mid_stride = at >= 0.0
 	var spots: Array[Vector3] = [left, right]
 	for side: int in 2:
 		var foot: Foot = feet[side]
@@ -87,7 +91,11 @@ func advance(delta: float, body: Vector3, facing: Vector3, motion: Vector3) -> v
 	moved.y = 0.0
 	_body = body
 	if speed > STILL:
-		_way = flat / speed
+		var way: Vector3 = flat / speed
+		# Brushing a post for a moment doesn't change where the feet are going.
+		if striding and way.dot(_way) > 0.0:
+			way = _way.lerp(way, 1.0 - exp(-14.0 * delta)).normalized()
+		_way = way
 		_go(moved.dot(_way), facing, speed)
 	else:
 		_settle(delta, facing)
@@ -162,12 +170,18 @@ func _carry_on(side: int, left: float, moved: float) -> void:
 func _set_off(facing: Vector3, speed: float) -> void:
 	striding = true
 	_rested = Vector3.INF
-	# Whichever foot is behind goes first, or the one that's already off.
-	_next = 0 if _left(feet[0].to) < _left(feet[1].to) else 1
-	if feet[0].down != feet[1].down:
-		_next = 0 if not feet[0].down else 1
 	_stride = _wanted(speed)
-	var ahead: float = maxf(_lead() + 0.25 * _stride, _left(feet[1 - _next].to) + _stride)
+	var ahead: float = 0.0
+	if _mid_stride:
+		_next = 0 if fposmod(phase - 0.75, 1.0) < 0.5 else 1
+		ahead = _lead() + _stride * 2.0 * fposmod((0.25 if _next == 0 else 0.75) - phase, 1.0)
+	else:
+		# Whichever foot is behind goes first, or the one that's already off.
+		_next = 0 if _left(feet[0].to) < _left(feet[1].to) else 1
+		if feet[0].down != feet[1].down:
+			_next = 0 if not feet[0].down else 1
+		ahead = maxf(_lead() + 0.25 * _stride, _left(feet[1 - _next].to) + _stride)
+	_mid_stride = false
 	_aim[_next] = _tread(minf(ahead, _lead() + _stride), _next, facing)
 	_send(feet[_next], _aim[_next])
 	_plan(facing, speed)
