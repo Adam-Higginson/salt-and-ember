@@ -1,7 +1,8 @@
 """Builds the small things about the island and Nell's house that are thin, clear
 or simple enough to model ourselves: nets, rope, crab pots, the bunting post, the
 hearth's flagstones, the chimney hood, the shelf of keepsakes, a book left face
-down, playing cards, the ship in a bottle and the ink jar.
+down, playing cards, the ship in a bottle and the ink jar; and the quay's bread table,
+fish trays and net frame, and the island's fern.
 
     blender -b --factory-startup -P tools/props/home_props.py -- assets/placeholder/home_props [name ...]
 
@@ -37,6 +38,8 @@ COATS = {
     "paper": ("Cloth", "ecd9ae", .95, 0), "shell": ("Glaze", "f2cdb4", .6, 0),
     "whelk": ("Glaze", "dda873", .6, 0), "sail": ("Cloth", "f1e4c6", .95, 0),
     "putty": ("Glaze", "2f7f93", .5, 0), "ink": ("Glass", "24548a", .3, 0),
+    "linen": ("Cloth", "efe0bf", .95, 0), "scrubbed": ("Wood", "d2ac7a", .9, 0), "sea_paint": ("Wood", "4f918f", .8, 0),
+    "weed": ("Glaze", "5d6b2c", .5, 0), "rust_twine": ("Rope", "c0582f", .95, 0),
     "feather": ("Cloth", "e9eef0", .95, 0),
 }
 
@@ -708,14 +711,304 @@ def ink_jar():
     return [kit.joined("InkJar", obs)]
 
 
+# --- the quay --------------------------------------------------------------
+
+def draped(name, across, along, at, thick, key, shade, seed=0):
+    """A cloth: [at] takes how far across and along it (0 to 1) and answers a place."""
+    verts = [at(i / across, j / along) for j in range(along + 1) for i in range(across + 1)]
+    row = across + 1
+    ob = kit.thing(name, verts, [(j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i)
+            for j in range(along) for i in range(across)], mat(key))
+    ob.modifiers.new("Thick", "SOLIDIFY").thickness = thick
+    kit.apply(ob)
+    kit.tidy(ob)
+    return paint(ob, key, .1, 9, shade, seed)
+
+
+def bread_table():
+    """A board on two trestles, 2 m by 0.78, its top 0.78 m up, with a linen cloth
+    thrown over it and a sack of flour underneath. The front is -Z, the origin the
+    ground."""
+    obs, luck = [], kit.rng(21)
+    for i, (z, deep) in enumerate(((-.262, .25), (.002, .27), (.265, .248))):
+        obs.append(plank((2 + luck.uniform(-.03, .03), .05, deep), (luck.uniform(-.01, .01), .747, z), "wood", .011, .009, 5, i))
+    for x in (-.72, .72):
+        obs.append(plank((.085, .07, .7), (x, .69, 0), "dark_wood", .012, .006, 3, 5))
+        for z in (-1, 1):
+            for dx in (-.03, .03):  # Two boards to a leg, splayed.
+                leg = kit.sweep("Leg", [g(x + dx, .7, z * .1), g(x + dx * 1.6, .36, z * .2), g(x + dx * 2.2, 0, z * .31)],
+                        [.026, .028, .027], mat("wood"), 8, .8, .14, 7)
+                obs.append(paint(leg, "wood", .3, 9, lambda p, _n: .62 + .6 * min(1, p.z * 2.4), 7))
+        obs.append(plank((.03, .06, .47), (x, .25, 0), "dark_wood", .008, .005, 2, 9))
+    obs.append(plank((1.5, .055, .035), (0, .285, 0), "dark_wood", .009, .007, 4, 11))
+    # The cloth: over the back a little, across the top, and well down the front.
+    back, top, front, wide = .13, .82, .24, 1.52
+    whole = back + top + front
+    cream, teal, red = (Vector(kit.hexed(c)) for c in ("efe0bf", "3f8f8c", "c4503a"))
+
+    def cloth(u, v):
+        x, d = (u - .5) * wide, v * whole
+        fold = math.sin(x * 11 + 1.2) * .6 + math.sin(x * 23 + .5) * .4
+        if d < back:
+            hang, z, y = back - d, .41, .7815 - (back - d)
+        elif d < back + top:
+            hang, z, y = 0, .41 - (d - back), .7815
+        else:
+            hang, z, y = d - back - top, -.41, .7815 - (d - back - top)
+        out = (.012 + hang * .16) * (1 if z < 0 else -1)
+        skew = .03 * math.sin(x * 2.1 + .6) * hang / front
+        soft = .006 * max(0, 1 - hang / .02) if hang else .006 * max(0, 1 - (.41 - abs(z)) / .02)
+        return g(x + .02 * fold * hang, y - soft + skew, z - out - fold * hang * .1)
+
+    def woven(p, n):
+        c = cream
+        low = front if p.y > 0 else back
+        drop = (.7815 - p.z) / (1 - .03 * math.sin(p.x * 2.1 + .6) / front)
+        hem = low - drop
+        if drop > .012:
+            c = teal if .04 < hem < .075 else red if .09 < hem < .102 else cream
+        end = wide / 2 - abs(p.x)
+        if .045 < end < .085:
+            c = teal
+        return tuple(c * (.84 + .18 * max(0, n.z) + .1 * abs(n.y)))
+    obs.append(draped("Cloth", 40, 60, cloth, .004, "linen", woven, 3))
+    # Flour, slumped against the back trestle.
+    sack = kit.lathe("Sack", [(0, 0), (.12, 0), (.165, .03), (.178, .1), (.172, .19), (.15, .27), (.1, .325), (.045, .352),
+            (.035, .366), (.06, .4), (.072, .425), (.05, .42), (0, .39)], mat("linen"), 22, .16, 4)
+    for v in sack.data.vertices:
+        a = math.atan2(v.co.y, v.co.x)
+        v.co += Vector((math.cos(a), math.sin(a), 0)) * .006 * math.sin(a * 9 + v.co.z * 14) * (1 if v.co.z > .2 else .4)
+        v.co.x += .1 * max(0, v.co.z - .1) ** 1.3
+    kit.move(sack, g(.3, 0, -.1), (0, 0, .7), 1.12)
+    flour = Vector(kit.hexed("b48a58"))
+    obs.append(paint(sack, "linen", .2, 12, lambda p, n: tuple(flour * (.7 + .3 * min(1, p.z * 4) + .1 * n.z)), 6))
+    obs.append(ring((.334, .4, -.128), .048, .01, "rope", "y", 16, 6))
+    return [kit.joined("Table", obs)]
+
+
+def fish_tray():
+    """One of the stall's fish boxes: pale scrubbed slats, painted sides, a rope
+    handle at each end and wet weed in the corners. The origin is the middle of the
+    floor, 0.045 thick; the fish lie 0.0225 up."""
+    obs, luck = [], kit.rng(33)
+    wide, deep = .835, .68
+    for i in range(6):
+        z = -deep / 2 + .02 + (deep - .04) * (i + .5) / 6
+        obs.append(plank((wide - .03, .024, .1), (0, .009 + luck.uniform(-.002, .001), z), "scrubbed", .005, .003, 2, i))
+    for x in (-.27, .27):
+        obs.append(plank((.05, .02, deep - .03), (x, -.012, 0), "wood", .004, .003, 2, 8))
+    bare = Vector(kit.hexed("b58a5c"))
+
+    def worn(base):
+        c = Vector(kit.hexed(base))
+
+        def shade(p, n):
+            rub = max(0, noise.noise(p * 13)) * 1.1 + (.75 if p.z > .092 else 0) * (.6 + noise.noise(p * 21))
+            return tuple(c.lerp(bare, min(1, max(0, rub - .18))) * (.84 + .2 * n.z))
+        return shade
+    for z in (-deep / 2 + .014, deep / 2 - .014):
+        for j, (y, tall) in enumerate(((.012, .056), (.0735, .062))):
+            ob = kit.block("Side", (wide, .026, tall), mat("sea_paint"), (0, 0, 0), .005, .004, 3, j + (3 if z > 0 else 0))
+            kit.move(ob, g(0, y, z))
+            obs.append(paint(ob, "sea_paint", .22, 10, worn("4f918f" if j else "47837f"), j))
+    for x in (-wide / 2 + .013, wide / 2 - .013):
+        ob = kit.block("End", (.024, deep - .05, .108), mat("sea_paint"), (0, 0, 0), .005, .004, 3, 9)
+        kit.move(ob, g(x, .044, 0))
+        obs.append(paint(ob, "sea_paint", .22, 10, worn("4a8b89"), 5))
+        for z in (-1, 1):
+            obs.append(plank((.03, .085, .03), (x * .955, .055, z * (deep / 2 - .042)), "wood", .005, .003, 1, 12))
+    for z in (-1, 1):
+        face = z * (deep / 2)
+        obs.append(cord(kit.curve([g(-.09, .078, face - z * .004), g(-.088, .062, face + z * .012), g(-.05, .036, face + z * .016),
+                g(0, .028, face + z * .017), g(.05, .036, face + z * .016), g(.088, .062, face + z * .012), g(.09, .078, face - z * .004)], 4),
+                .0085, "rope", 7, 4))
+        for x in (-.09, .09):
+            obs.append(ball((x, .08, face + z * .003), .014, "rope", 2, 1, 8))
+        for x in (-.37, .37):
+            for y in (.025, .085):
+                obs.append(turned([(0, .004), (.006, .003), (.008, 0)], "iron", 7, (x, y, face), (math.pi / 2 * z, 0, 0)))
+    # Bladderwrack, left on from keeping them wet.
+    weeds = [Vector(kit.hexed(c)) for c in ("5d6b2c", "7a7a32", "465a2f")]
+    k = 0
+    for cx, cz, way in ((-.36, .27, -.6), (.35, .27, 3.8), (-.36, -.26, .5), (.36, -.25, 2.6), (.02, .29, 3.2)):
+        for i in range(4):
+            a, long = way + luck.uniform(-.55, .55), luck.uniform(.1, .2)
+            path = [g(cx + long * t * math.cos(a + t * .7 * math.sin(k)), .026 + .008 * math.sin(t * 7 + k) + .004 * i,
+                    cz - long * t * math.sin(a + t * .7 * math.sin(k))) for t in [j / 6 for j in range(7)]]
+            path = [g(max(-.385, min(.385, p.x)), p.z, max(-.305, min(.305, -p.y))) for p in path]
+            if any((b - c).length < 1e-4 for b, c in zip(path, path[1:])):
+                continue
+            ob = kit.sweep("Weed", path, [.006, .012, .015, .012, .016, .013, .004], mat("weed"), 6, .35, 0, k)
+            obs.append(paint(ob, "weed", .3, 30, lambda _p, n, c=weeds[k % 3]: tuple(c * (.75 + .35 * n.z)), k))
+            obs.append(ball((path[4].x, path[4].z + .003, -path[4].y), .009, "weed", k, 1, 7))
+            k += 1
+    return [kit.joined("Tray", obs)]
+
+
+def menders_frame():
+    """The mender's rack: a pole across two posts, a net hung along it with a patch
+    half mended. The right-hand end of the pole is left free to hang things on. The
+    origin is 1.02 m over the ground."""
+    obs, floor, bar_y, bar_z = [], -1.02, .23, .08
+    bark = [Vector(kit.hexed(c)) for c in ("7d5a3f", "a98a68")]
+
+    def weathered(p, n):
+        k = min(1, max(0, .45 + .8 * noise.noise(Vector((p.x * 3, p.y * 14, p.z * 3)))))
+        return tuple(bark[0].lerp(bark[1], k) * (.85 + .2 * n.z))
+    bar = kit.sweep("Bar", [g(-1.24 + 2.48 * i / 14, bar_y + .014 * math.sin(i * .6), bar_z + .008 * math.cos(i * .9)) for i in range(15)],
+            [.05 - .009 * i / 14 for i in range(15)], mat("wood"), 11, 1, .2, 3)
+    obs.append(paint(bar, "wood", .24, 9, weathered, 3))
+    for x in (-.93, .93):
+        post = kit.sweep("Post", [g(x + .01 * math.sin(i), floor + 1.35 * i / 9, bar_z - .085 + .006 * math.cos(i)) for i in range(10)],
+                [.058, .053, .05, .049, .048, .047, .046, .045, .045, .038], mat("wood"), 11, 1, .2, 5)
+        obs.append(paint(post, "wood", .24, 9, weathered, 5))
+        obs.append(plank((.11, .075, .46), (x, floor + .037, .03), "dark_wood", .014, .01, 3, 4))
+        for z, up in ((.21, .2), (-.15, .2)):
+            obs.append(paint(kit.sweep("Brace", [g(x, floor + .05, z), g(x, floor + up + .12, bar_z - .085 + (.03 if z > 0 else -.03))],
+                    [.024, .021], mat("wood"), 8, 1, .1, 6), "wood", .24, 9, weathered, 6))
+        # Lashed where they cross.
+        for i in range(5):
+            y, lean = bar_y - .036 + .018 * i, .03 * (1 if i % 2 else -1)
+            obs.append(cord(loop([g(x + a, y + lean * a / .06 * .5, bar_z + b) for a, b in (
+                    (.06, .03), (0, .058), (-.06, .03), (-.066, -.08), (0, -.142), (.066, -.08))], 3), .0095, "rope", 6, i))
+    # The net, hung in swags from the pole.
+    across, high, half = 34, 20, .82
+
+    def at(i, j):
+        u, v = i / across, j / high
+        x = (u - .5) * 2 * half * (1 - .16 * v * v)
+        swag = .05 * abs(math.sin(u * math.pi * 6)) ** .8
+        belly = .82 + .13 * math.sin(math.pi * u) + .03 * math.sin(u * 17)
+        z = bar_z + .055 + (.02 + .05 * v) * math.sin(u * TAU * 2.6 + v * 1.7) + .03 * v
+        return g(x, bar_y - .055 - swag * (1 - v * .7) - belly * v, z)
+
+    def mending(i, j):
+        u, v = i / across, j / high
+        return ((u - .24) / .15) ** 2 + ((v - .5) / .24) ** 2 < 1
+    for way in (-1, 1):
+        for start in range(-high, across + high + 1, 2):
+            run, kind = [], None
+            for j in range(high + 1):
+                i = start + way * j
+                if not 0 <= i <= across:
+                    continue
+                now = mending(i, j)
+                if kind is not None and now != kind and len(run) > 0:
+                    run.append(at(i, j))
+                    if len(run) > 1:
+                        obs.append(cord(run, .0062 if kind else .005, "rust_twine" if kind else "teal_net", 3, start))
+                    run = []
+                run.append(at(i, j))
+                kind = now
+            if len(run) > 1:
+                obs.append(cord(run, .0062 if kind else .005, "rust_twine" if kind else "teal_net", 3, start))
+    obs.append(cord([at(i, 0) for i in range(across + 1)], .013, "rope", 7, 1))
+    obs.append(cord([at(i, high) for i in range(across + 1)], .011, "rope", 6, 2))
+    for side in (0, across):
+        obs.append(cord([at(side, j) for j in range(high + 1)], .008, "rope", 5, side))
+    for k in range(7):
+        x = (k / 6 - .5) * 2 * half * .985
+        for d in (-.012, .012):
+            obs.append(cord(loop([g(x + d + .004 * math.sin(a * 3), bar_y - .012 + .066 * math.sin(a) - (.02 if math.sin(a) < -.5 else 0), bar_z + .057 * math.cos(a))
+                    for a in [TAU * i / 8 for i in range(8)]], 2), .0075, "rope", 5, k))
+    # Painted floats on the head rope, corks along the foot.
+    cream = Vector(kit.hexed("f0dfba"))
+    tones = ("c8432f", "e0a84a", "2f8a86", "c8432f", "2f8a86", "e0a84a")
+    for k in range(6):
+        p = at(round((k + .5) * across / 6), 0)
+        at_y, c = p.z - .062, Vector(kit.hexed(tones[k]))
+        r = .052 + .005 * math.sin(k * 5)
+        obs.append(turned([(0, -.072), (.02, -.07), (r * .78, -.05), (r * .97, -.025), (r, -.016), (r, .016), (r * .97, .025), (r * .78, .05), (.02, .07), (0, .072)],
+                "red", 18, (p.x, at_y, -p.y + .012), (.12 * math.sin(k * 4), .16 * math.sin(k * 2.3), k), .03, k,
+                lambda q, _n, y=at_y, c=c: tuple(cream if abs(q.z - y) < .0205 else c)))
+        obs.append(ring((p.x, at_y + .078, -p.y + .012), .013, .005, "rope", "z", 10, 5))
+    for k in range(8):
+        p = at(2 + round(k * (across - 4) / 7), high)
+        obs.append(cork_float((p.x, p.z, -p.y), (.2 * math.sin(k * 3), 1.57 + .3 * math.sin(k * 5), .2), k, 1.05))
+    # The netting needle, left hanging from the last knot.
+    p = at(9, 14)
+    obs.append(cord(kit.curve([p, p + g(.012, -.06, .02), p + g(-.004, -.13, .025), p + g(.004, -.2, .03)], 4), .004, "rust_twine", 4))
+    needle = kit.sweep("Needle", [p + g(.004, -.18, .03), p + g(.006, -.2, .03), p + g(.01, -.3, .032), p + g(.013, -.35, .033), p + g(.014, -.375, .033)],
+            [.012, .02, .021, .015, .003], mat("pale_wood"), 8, .35)
+    obs.append(paint(needle, "pale_wood", .2, 20))
+    obs.append(cord([p + g(.007, -.215 - .014 * i, .03 + (.011 if i % 2 else -.007)) for i in range(6)], .006, "rust_twine", 4))
+    return [kit.joined("Rack", obs)]
+
+
+def broad_fern():
+    """A fern for scattering over the island: arching fronds round a crown of young
+    ones, 1 m tall with its foot at 0. Drawn by shaders/island_leaf.gdshader."""
+    luck, obs = kit.rng(17), []
+    old, fresh, rib, gold = (Vector(kit.hexed(c)) for c in ("40632f", "87a147", "aeac60", "b59f49"))
+    plan = [(i * 2.39996, .78 + .3 * luck.random(), 1.0 + .3 * luck.random(), 1) for i in range(10)]
+    plan += [(i * 2.39996 + 1, .98 + .1 * luck.random(), .42 + .12 * luck.random(), 0) for i in range(4)]
+    for k, (a, tall, reach, grown) in enumerate(plan):
+        out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        bow = luck.uniform(-.14, .14)
+        droop = luck.uniform(.45, .7) if grown else .12
+
+        def on(t):
+            """Up out of the crown, over, and down to the tip."""
+            rise = tall * (1.75 * t - (1 + droop) * t * t * .82)
+            return out * (reach * t ** 1.15 + .02) + side * bow * t * t + Vector((0, 0, max(.03 * t, rise)))
+        verts, faces, tones = [], [], []
+        pairs = 11 if grown else 7
+        steps = pairs + 1
+        for i in range(steps + 1):
+            t = i / steps
+            w = .013 * (1 - t) + .002
+            verts += [on(t) - side * w, on(t) + side * w]
+            tones += [rib.lerp(old, .3 * (1 - t))] * 2
+            if i:
+                n = len(verts)
+                faces.append((n - 4, n - 3, n - 1, n - 2))
+        lift = Vector((0, 0, 1))
+        for i in range(pairs):
+            t = .13 + .85 * i / (pairs - 1) * .98
+            base = on(t)
+            ahead = (on(min(1, t + .03)) - on(t - .03)).normalized()
+            up = side.cross(ahead)
+            up = up if up.dot(lift) > 0 else -up
+            long = (.36 if grown else .2) * math.sin(math.pi * min(1, .16 + t * .86)) ** .75 + .035
+            wide = long * .2 + .012
+            for s in (-1, 1):
+                way = (side * s * (1 - .35 * t) + ahead * (.42 + .55 * t)).normalized()
+                cross = way.cross(up).normalized()
+                n = len(verts)
+                sag = -.16 * long
+                tip = base + way * long + up * sag * 1.5
+                mid = base + way * long * .45 + up * .035 * long
+                verts += [base, mid - cross * wide - up * .02, mid + up * .012, mid + cross * wide - up * .02, tip]
+                leaf = old.lerp(fresh, min(1, max(0, .15 + .7 * t + luck.uniform(-.12, .12) + (.25 if not grown else 0))))
+                if luck.random() < .06:
+                    leaf = leaf.lerp(gold, .6)
+                tones += [leaf * .55, leaf * .85, leaf * 1.12, leaf * .85, leaf * 1.18]
+                faces += [(n, n + 1, n + 2), (n, n + 2, n + 3), (n + 1, n + 4, n + 2), (n + 2, n + 4, n + 3)]
+        me = bpy.data.meshes.new("Frond")
+        me.from_pydata([tuple(v) for v in verts], [], faces)
+        me.materials.append(kit.coat("Leaf", tuple(old), .85))
+        ob = bpy.data.objects.new("Frond", me)
+        bpy.context.scene.collection.objects.link(ob)
+        layer = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        for i, c in enumerate(tones):
+            shade = .55 + .5 * min(1, math.hypot(verts[i].x, verts[i].y) * 1.4 + verts[i].z * .3)
+            layer.data[i].color = (*(c * shade), 1)
+        for p in me.polygons:
+            p.use_smooth = True
+        obs.append(ob)
+    return [kit.joined("Fern", obs)]
+
+
 THINGS = {
     "net_bag_onions": lambda: bag("onions"), "net_bag_floats": lambda: bag("floats"), "hung_net": hung_net,
     "rope_hank": rope_hank, "crab_pot": crab_pot, "creel_arm": creel_arm, "bunting_post": bunting_post, "washing_pole": washing_pole,
     "hearthstone": hearthstone, "chimney_hood": chimney_hood, "keepsakes": keepsakes, "half_read_book": half_read_book,
     "playing_cards": cards, "ship_in_bottle": ship_in_bottle, "ink_jar": ink_jar,
+    "bread_table": bread_table, "fish_tray": fish_tray, "menders_frame": menders_frame, "broad_fern": broad_fern,
 }
 # How far to look for what shades a corner, in metres.
-REACH = {"crab_pot": .12, "creel_arm": .2, "bunting_post": .15, "washing_pole": .12, "hearthstone": .12, "hung_net": .04}
+REACH = {"crab_pot": .12, "creel_arm": .2, "bunting_post": .15, "washing_pole": .12, "hearthstone": .12, "hung_net": .04,
+        "bread_table": .2, "fish_tray": .08, "menders_frame": .06}
 os.makedirs(OUT, exist_ok=True)
 for name in ONLY or THINGS:
     kit.clear()
@@ -725,6 +1018,7 @@ for name in ONLY or THINGS:
     if name == "chimney_hood":
         bpy.ops.wm.obj_export(filepath=path + ".obj", export_materials=False, export_uv=False)
     else:
-        kit.shade_corners(REACH.get(name, .05), .7)
+        if name != "broad_fern":
+            kit.shade_corners(REACH.get(name, .05), .7)
         kit.save(path + ".glb")
     print("MADE", name, sum(len(p.vertices) - 2 for ob in made for p in ob.data.polygons), "triangles")

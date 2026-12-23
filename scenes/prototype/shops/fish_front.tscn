@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="green_bottle"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/island_cooking_pot.tscn" id="copper_pot"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="blooms"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/fish_tray.glb" id="tray"]
 
 [sub_resource type="StandardMaterial3D" id="oak"]
 albedo_color = Color(1,0.72,0.42,1)
@@ -504,35 +506,9 @@ mesh = SubResource("Board")
 position = Vector3(-0.49, 1.02, 0.145)
 rotation = Vector3(0.31, 0, 0)
 
-[node name="Bottom" type="MeshInstance3D" parent="FishTray0"]
-position = Vector3(0, 0, 0)
-scale = Vector3(0.835, 0.045, 0.68)
-material_override = SubResource("slats")
-mesh = SubResource("Board")
-
-[node name="Rim0" type="MeshInstance3D" parent="FishTray0"]
-position = Vector3(0, 0.046, -0.325)
-scale = Vector3(0.835, 0.102, 0.03)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Side0" type="MeshInstance3D" parent="FishTray0"]
-position = Vector3(-0.404, 0.045, 0)
-scale = Vector3(0.03, 0.11, 0.62)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Rim2" type="MeshInstance3D" parent="FishTray0"]
-position = Vector3(0, 0.046, 0.325)
-scale = Vector3(0.835, 0.102, 0.03)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Side2" type="MeshInstance3D" parent="FishTray0"]
-position = Vector3(0.404, 0.045, 0)
-scale = Vector3(0.03, 0.11, 0.62)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
+[node name="Box" type="Node3D" parent="FishTray0"]
+script = ExtResource("painted")
+model = ExtResource("tray")
 
 [node name="Herring0" type="Node3D" parent="FishTray0"]
 position = Vector3(-0.185, 0.079, 0.038)
@@ -600,35 +576,9 @@ fit_size = Vector3(0.5, 0.5, 0.5)
 position = Vector3(0.39, 1.02, 0.145)
 rotation = Vector3(0.31, 0, 0)
 
-[node name="Bottom" type="MeshInstance3D" parent="FishTray1"]
-position = Vector3(0, 0, 0)
-scale = Vector3(0.835, 0.045, 0.68)
-material_override = SubResource("slats")
-mesh = SubResource("Board")
-
-[node name="Rim0" type="MeshInstance3D" parent="FishTray1"]
-position = Vector3(0, 0.046, -0.325)
-scale = Vector3(0.835, 0.102, 0.03)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Side0" type="MeshInstance3D" parent="FishTray1"]
-position = Vector3(-0.404, 0.045, 0)
-scale = Vector3(0.03, 0.11, 0.62)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Rim2" type="MeshInstance3D" parent="FishTray1"]
-position = Vector3(0, 0.046, 0.325)
-scale = Vector3(0.835, 0.102, 0.03)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
-
-[node name="Side2" type="MeshInstance3D" parent="FishTray1"]
-position = Vector3(0.404, 0.045, 0)
-scale = Vector3(0.03, 0.11, 0.62)
-material_override = SubResource("oak")
-mesh = SubResource("Board")
+[node name="Box" type="Node3D" parent="FishTray1"]
+script = ExtResource("painted")
+model = ExtResource("tray")
 
 [node name="Herring0" type="Node3D" parent="FishTray1"]
 position = Vector3(-0.357, 0.079, 0.038)
