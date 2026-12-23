@@ -182,6 +182,7 @@ mesh = SubResource("DoorstepMesh")
 [node name="Voice" type="Marker3D" parent="HillCottageDoor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.0, 0)
 script = ExtResource("6_speaker")
+shown_name = "Ada"
 
 [node name="Reach" type="Area3D" parent="HillCottageDoor"]
 script = ExtResource("5_reach")

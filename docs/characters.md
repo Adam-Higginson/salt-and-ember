@@ -272,6 +272,18 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
 
+## Jo, modelled from code
+
+Jo (`data/characters/cast/jo.tres`), who keeps the general store, is made the same way by `tools/character/jo/`.
+She has her own head, hair, body and shop clothes, and borrows Nell's hands and bones, so she takes the same
+clips. `HomeWaters` puts her behind the counter.
+
+- Build `head`, `hair`, `body`, `apron`, `trousers` and `shoes` with `tools/character/jo/part.py`, then
+  `tools/character/jo/assemble.py -- <folder> assets/third_party/characters/jo`.
+- `tools/character/jo/check.py -- assets/third_party/characters/jo <pictures> turn faces poses hands` photographs her.
+
+Known faults: her apron's hem bends on a long stride, and her open mouth is slightly lopsided from the side.
+
 ## Known limits
 
 - One technique. A creature, or a person whose head is hidden, needs another.

@@ -24,6 +24,9 @@ const SIGHT_EVERY: int = 6
 
 ## Who this is: a [member Person.id], as written in dialogue scripts.
 @export var who: StringName = &""
+## Their name, shown on the bubble when you can't see who's talking (someone
+## behind a door). Usually empty.
+@export var shown_name: String = ""
 ## Seconds to read a line: this, plus [member seconds_per_letter] per letter.
 @export var base_seconds: float = 1.6
 @export var seconds_per_letter: float = 0.055
@@ -211,6 +214,7 @@ func _next() -> void:
 	_seen = is_seen()
 	_bubble.sight = 1.0 if _seen else 0.0
 	_ticks_to_look = SIGHT_EVERY
+	_bubble.face().speaker_name = shown_name
 	_bubble.say(line.words, self, line.style)
 	if _tween != null:
 		_tween.kill()

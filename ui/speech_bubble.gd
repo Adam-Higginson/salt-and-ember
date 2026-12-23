@@ -39,11 +39,18 @@ const SLANT: float = 0.18
 const TAIL: float = 6.0
 ## How far along the panel the tail's tip is, from its left edge.
 const TAIL_X: float = 14.0
+## The size of a speaker's name, and the room it takes above the words.
+const NAME_SIZE: int = 8
+const NAME_ROOM: float = 11.0
 
 ## The words showing.
 var text: String:
 	get:
 		return _words
+
+## Who's talking, written above the words when you can't see them (through a
+## door). Empty shows no name. Set it before [method show_words].
+var speaker_name: String = ""
 
 ## [constant FONT], leaning by [constant SLANT]. Made the first time it's needed.
 static var _slanted: FontVariation = null
@@ -89,7 +96,12 @@ func _draw() -> void:
 func show_words(words: String, style: Style = Style.SPEECH) -> void:
 	_words = words
 	_style = style
-	size = text_size(words) + PADDING * 2.0 + Vector2(0, TAIL)
+	var room: Vector2 = text_size(words)
+	if speaker_name != "":
+		room.x = maxf(room.x, ceilf(words_font().get_string_size(speaker_name,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x))
+		room.y += NAME_ROOM
+	size = room + PADDING * 2.0 + Vector2(0, TAIL)
 	queue_redraw()
 
 
@@ -131,6 +143,10 @@ func _draw_words(color: Color) -> void:
 	var font: Font = words_font()
 	var wide: float = size.x - PADDING.x * 2.0
 	var at: Vector2 = PADDING + Vector2(0, font.get_ascent(FONT_SIZE))
+	if speaker_name != "":
+		draw_string(font, PADDING + Vector2(0, font.get_ascent(NAME_SIZE)), speaker_name,
+				HORIZONTAL_ALIGNMENT_CENTER, wide, NAME_SIZE, AMBER)
+		at.y += NAME_ROOM
 	draw_multiline_string(font, at + Vector2(0.4, 0.5), _words, HORIZONTAL_ALIGNMENT_CENTER,
 			wide, FONT_SIZE, -1, SHADOW)
 	draw_multiline_string(font, at, _words, HORIZONTAL_ALIGNMENT_CENTER, wide, FONT_SIZE, -1,
