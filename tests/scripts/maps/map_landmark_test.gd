@@ -114,7 +114,7 @@ func test_secret_entrance_requires_a_close_clear_visit_even_after_region_entry()
 	survey.observe(player, home, 0.2)
 	assert_bool(home.knows(mark)).is_true()
 	var copy: HomeExploration = HomeExploration.new()
-	copy.restore([], JSON.parse_string(JSON.stringify(home.discoveries())))
+	copy.restore(JSON.parse_string(JSON.stringify(home.discoveries())))
 	assert_bool(copy.knows(mark)).is_true()
 	mark.discovery = MapLandmark.Discovery.HIDDEN
 	assert_int(HomeChart.landmarks(root, copy).size()).is_zero()

@@ -35,7 +35,7 @@ His lines in the water are in the dialogue box, with his name. Most wait to be r
 
 Hold Tab (Start on a controller) for a second to skip it. (In `sea.tscn`, the `Opening` node; tick its Skip to start on deck, or set its Start Section to open on a later beat. The script is `data/dialogue/intro.dlg`: see Cutscenes under Conversations. The underwater set is `scenes/prototype/intro/underwater.tscn`, the plunge beside the ship is in `rescue_set.tscn` next to it, and the nameboard's letters, the hook, the lantern on it and his clips are in `stern_watch.tscn`.)
 
-**Keeping the voyage (first sketch):** sleeping in your bunk is where the game saves: the day and whether it's morning, and the lantern's warmth. Start again and the opening carries on ("Day 3. Morning", "You're back. I kept the light on.") instead of beginning anew. To start a new voyage, delete `voyage.save` from the user data folder.
+**Keeping the voyage.** Up to three players each keep a voyage of their own on one computer (#877). The voyage is kept as soon as your character is named, at the storm night's checkpoints, on waking in your bunk and on arriving at the cove. Saving wherever you are, by hand, quickly and by itself, is planned: the home island (#878), the ship and the cove (#879), the storm night (#880). It will be blocked during films, conversations and danger. Start again and the opening carries on ("Day 3. Morning", "You're back. I kept the light on.") instead of beginning anew.
 
 ### A Little Warmth (#224)
 

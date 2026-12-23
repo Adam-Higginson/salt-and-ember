@@ -37,14 +37,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Shows [param question], with an optional smaller [param detail] line under
-## it, and pauses the game until the player answers.
-func ask(question: String, detail: String = "") -> void:
+## it, and pauses the game until the player answers. A [param risky] question
+## starts on No, so a second press of the button can't say Yes by accident.
+func ask(question: String, detail: String = "", risky: bool = false) -> void:
 	_question.text = question
 	_detail.text = detail
 	_detail.visible = not detail.is_empty()
 	show()
 	get_tree().paused = true
-	_yes_button.grab_focus()
+	(_no_button if risky else _yes_button).grab_focus()
 
 
 func is_open() -> bool:

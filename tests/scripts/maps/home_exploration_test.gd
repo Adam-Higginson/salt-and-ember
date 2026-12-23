@@ -42,11 +42,10 @@ func test_regions_round_trip_through_the_voyage_without_replaying_the_reveal() -
 	assert_float(home.wash().get_pixel(96, 48).r).is_zero()
 
 
-func test_legacy_footprints_count_as_visits_and_invalid_regions_are_ignored() -> void:
+func test_regions_that_are_not_on_the_map_are_ignored() -> void:
 	var home: HomeExploration = HomeExploration.new()
-	var legacy: Dictionary = {"home_steps": [58.0 * 192 + 134, -1, 90000, null],
-			"home_map": {"regions": ["removed", false], "ink": "old paint"}}
-	SaveGame.restore(legacy, null, null, null, null, home)
+	SaveGame.restore({"home_map": {"regions": ["removed", false, "jetty"]}}, null, null, null,
+			null, home)
 	assert_array(home.save()).contains_exactly(["jetty"])
 	assert_float(home.wash().get_pixel(138, 71).r).is_equal(1.0)
 	assert_float(home.wash().get_pixel(136, 95).r).is_zero()

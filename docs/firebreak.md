@@ -19,7 +19,7 @@ The night's theme: **the ship became a place you live, and the lantern became so
 9. Take a dish down to the little **round table by the bunk room's stove** and **share it with the lantern**. He drifts down, eats, glows warm again ("I'm glowing. Am I glowing?"). Left alone for half an hour he dims and asks for soup.
 10. **Sleep** at the foot of your bunk: "Day 2. Morning". Go up on deck: a misty grey-rose dawn, the rain a drizzle, and out in the mist, the **lighthouse island** the light came from. Stand at the bow.
 
-To see every memory you've got back, read your note again. Ring the bell once more to set sail. Quit and start again: the voyage carries on from your last sleep (delete `voyage.save` from the user data folder for a fresh start).
+To see every memory you've got back, read your note again. Ring the bell once more to set sail. Quit and start again: the voyage carries on from your last sleep (for a fresh start, pick New Game on the title).
 
 ## What's new in the code (the shape of it)
 - **The lantern** (`scripts/companion/`): `LanternSpirit` (follow, hover, blink, excite, warmth, visit), `LanternVoice` (his floating lines), `LanternLines` (everything he says: rewrite it in your own voice), `Hum` (the synthesised melody), `Lookout` (the bow).
@@ -138,7 +138,7 @@ What bites depends on the time: herring at night, **mackerel** at dawn. Mackerel
 - Tests: `fishing_spot_test` (at dawn the mackerel bite instead), `catalog_test` (the mackerel's reactions).
 
 ### 17. The voyage is kept: sleeping saves, starting again carries on
-Sleeping in your bunk is the save point. When you wake, the game keeps the memories you've got back, the day, whether it's morning, and the lantern's warmth (a small JSON file, `voyage.save`, in the user data folder). Start `sea.tscn` again and the opening carries on: "Day 3. Morning" over black, you wake by your bunk with your memories still in your note, and the lantern says "You're back. I kept the light on." Delete the file (Project > Open User Data Folder) to start a new voyage.
+Sleeping in your bunk is the save point. When you wake, the game keeps the memories you've got back, the day, whether it's morning, and the lantern's warmth (a small JSON file for each voyage, `voyage_1.save` and so on, in the user data folder). Start `sea.tscn` again and the opening carries on: "Day 3. Morning" over black, you wake by your bunk with your memories still in your note, and the lantern says "You're back. I kept the light on." Pick New Game on the title to start another voyage.
 - `scripts/story/save_game.gd` (`SaveGame`: capture, write, read, restore, erase; tolerant of a missing or garbled file), `MemoryBook.remembered_ids()` / `restore()` (quietly, no cards), the bedside saves on waking, the `Opening` loads (its `load_save` can be turned off).
 - Tests never touch your real save: `GameTestSuite` points `SaveGame.path` at a test file.
 - Tests: `tests/scripts/story/save_game_test.gd` (saves and reads back, nothing for a missing or garbled file, restoring is quiet and skips unknown memories, sleeping saves, starting again carries on).

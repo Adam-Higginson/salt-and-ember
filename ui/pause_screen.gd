@@ -333,11 +333,13 @@ func _input_while_open(event: InputEvent) -> void:
 
 func _ask_to_leave(to_title: bool) -> void:
 	_leaving_to_title = to_title
-	var warning: String = "You'll wake again at your last sleep in your bunk." \
-			if Boot.has_saved_voyage() \
-			else "Nothing is saved yet: sleep in your bunk to keep your voyage."
+	var warning: String = "Nothing is saved yet: sleep in your bunk to keep your voyage."
 	if NightCheckpoint.is_latest():
 		warning = "You'll carry on from the last safe place you reached in the storm."
+	elif SaveGame.exists():
+		var begun: bool = SaveGame.where_of(SaveGame.read()) == SaveGame.HOME
+		warning = "This evening isn't saved yet: you'll start it again." if begun \
+				else "You'll wake again at your last sleep in your bunk."
 	_shield.show()
 	_confirm.ask("Quit to title?" if to_title else "Quit the game?", warning)
 

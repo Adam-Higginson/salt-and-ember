@@ -40,21 +40,5 @@ func test_a_place_putting_out_its_lanterns_leaves_yours_alone() -> void:
 	assert_bool(_lantern().lit).is_true()
 
 
-# Voyages from when Clem lent the key (#849).
-func test_an_older_voyage_already_sent_to_the_wood_has_its_lamp() -> void:
-	for opened: bool in [false, true]:
-		var old: Dictionary = {"flags": {"home_wood_trip": 1},
-				"pockets": {"coins": 3, "keepsakes": [], "wood_unlocked": opened}}
-		SaveGame.restore(old, null, null, Game.dialogue, Game.pockets)
-		assert_bool(_lamp.visible).is_true()
-		assert_bool(_lantern().lit).is_equal(opened)
-
-
-func test_a_voyage_still_buying_one_is_not_given_it() -> void:
-	var fresh: Dictionary = {"flags": {"home_wood_trip": 1, "home_lamp_errand": 1}}
-	SaveGame.restore(fresh, null, null, Game.dialogue, Game.pockets)
-	assert_bool(_lamp.visible).is_false()
-
-
 func _lantern() -> Lantern:
 	return _lamp.get_node(^"Lantern") as Lantern

@@ -205,13 +205,34 @@ func begin() -> void:
 	_finish()
 
 
-# Back into the storm night if that's the newest save, and on from there to
-# the ship. Otherwise straight aboard.
+# Back into the storm night if the voyage was kept there, or to its first film
+# if it had only begun, and on from there to the ship. Otherwise straight aboard.
 func _beats_from_the_save() -> Array[FlowBeat]:
-	if not NightCheckpoint.is_latest():
+	if NightCheckpoint.is_latest():
+		NightCheckpoint.continuing = true
+		return default_beats(true)
+	var save: Dictionary = SaveGame.read()
+	if SaveGame.where_of(save) != SaveGame.HOME:
 		return [continue_beat()]
-	NightCheckpoint.continuing = true
-	return default_beats(true)
+	Game.set_look(SaveGame.look_of(save))
+	Game.set_hero_name(SaveGame.name_of(save))
+	SaveGame.restore(save, null, null, Game.dialogue, Game.pockets, Game.home_exploration,
+			Game.crafts)
+	return beats_from_the_first_film()
+
+
+## The opening's beats for a voyage already named: the title is passed over in
+## the dark, and the film opens as it does after the questions.
+static func beats_from_the_first_film() -> Array[FlowBeat]:
+	var from_film: Array[FlowBeat] = default_beats()
+	var home: FlowBeat = from_film[0]
+	var open: Callable = home.prepare
+	home.prepare = func(root: Node) -> void:
+		open.call(root)
+		(root as HomeWaters).title.exit_fade_seconds = 0.0
+	home.start = func(root: Node) -> void:
+		(root as HomeWaters).title.skip()
+	return from_film
 
 
 ## Hold references until the flow has taken ownership of the cached scenes.
@@ -274,11 +295,17 @@ func _play(beat: FlowBeat) -> void:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
 	if first and next is HomeWaters and not start_at_jetty:
+		# Left over if the last night was quit before it had opened.
+		NightCheckpoint.continuing = false
+		NightCheckpoint.trying = &""
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
-		waters.title.voyage_menu.has_save = Boot.has_saved_voyage() \
-				or NightCheckpoint.is_latest()
+		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
 		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
+		# Only a new game the player asked for takes a slot: the title can also be
+		# passed over (see [method HomeTitle.skip]).
+		waters.title.voyage_menu.new_game_requested.connect(func() -> void:
+			waters.title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT))
 		waters.title.look_offset.x = 0.57
 		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)
@@ -313,7 +340,13 @@ func _play(beat: FlowBeat) -> void:
 		await _beat_over
 
 
+# The new character has been named: only now is the slot theirs.
+func _begin_voyage() -> void:
+	VoyageSlots.begin((_scene as HomeWaters).title.voyage_menu.chosen_slot)
+
+
 func _continue_voyage() -> void:
+	VoyageSlots.resume((_scene as HomeWaters).title.voyage_menu.chosen_slot)
 	_continuing = true
 	_on_beat_done()
 

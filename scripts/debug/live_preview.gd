@@ -60,18 +60,13 @@ func _physics_process(_delta: float) -> void:
 		jump(_loop, _last_answers)
 
 
-## Sends saves to a copy of the player's own, so nothing done in this run can
-## reach it. The copy starts as the real one is, so Continue shows the same.
+## Sends saves to copies of the player's own voyages, so nothing done in this run
+## can reach them. The copies start as the real ones are, so Continue shows the
+## same.
 static func protect_saves() -> void:
-	if SaveGame.path.ends_with(".preview"):
-		return
-	var copy: String = SaveGame.path + ".preview"
-	if FileAccess.file_exists(SaveGame.path):
-		DirAccess.copy_absolute(SaveGame.path, copy)
-	elif FileAccess.file_exists(copy):
-		DirAccess.remove_absolute(copy)
-	SaveGame.path = copy
-	print("Previewing: from here on this run saves to %s, not your voyage." % copy.get_file())
+	if VoyageSlots.use_copies():
+		print("Previewing: from here on this run saves to %s, not your voyage."
+				% SaveGame.path.get_file())
 
 
 ## Acts on one of the link's messages for a film.
