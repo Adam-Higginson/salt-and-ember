@@ -61,7 +61,7 @@ var _selected: int = 0
 var _options: PackedStringArray = PackedStringArray()
 var _first_shown: int = 0
 var _time: float = 0.0
-var _beeps: TalkingBeeps = TalkingBeeps.new()
+var _beeps: TalkingBeeps = null
 var _plank: StyleBoxFlat = HearthUI.panel(Color("482c20"), HearthUI.BRASS, 4, 2)
 var _wash: StyleBoxFlat = HearthUI.panel(Color("f9b65220"), Color("eab76133"), 4)
 
@@ -71,6 +71,8 @@ var _wash: StyleBoxFlat = HearthUI.panel(Color("f9b65220"), Color("eab76133"), 4
 
 
 func _ready() -> void:
+	# Not before now: a box freed before it enters the tree would leave it behind.
+	_beeps = TalkingBeeps.new()
 	_beeps.name = "TalkingBeeps"
 	add_child(_beeps)
 	letter_typed.connect(_beeps.on_letter)
