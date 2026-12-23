@@ -1,9 +1,11 @@
 extends Node3D
-## The trees below the shrine, then the knocking at Nell's: go near and it looks at you, and
-## you are somewhere else ([NightCrossing]).
+## The trees below the shrine, then the knocking at Nell's: go near and it looks at
+## you, and comes for you ([NightStalk]), and you are somewhere else ([NightCrossing]).
 ## The controller owns story checkpoints. Defeat retries only the current foe.
 
 signal cleared
+## The mask has fallen, though you are still a long way from home: worth keeping at once.
+signal beaten
 ## Back on Nell's step after the last of it, while the fog still hides everything.
 signal landed
 
@@ -19,9 +21,9 @@ const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
 const KNOCKS: Array[float] = [0.25, 0.68, 1.11]
-## When the mask is all the way round and on you, and how long it only looks.
-const SEEN: float = 1.03
-const STARE: float = 2.3
+## Near enough for it to know, once it has knocked again; and near enough not to wait for that.
+const HEARD: float = 9.0
+const HEARD_NOW: float = 7.0
 ## How many blows in all make the last fight a poor one.
 const POOR: float = 6.0
 
@@ -29,6 +31,7 @@ var phase: Phase = Phase.OFF
 var briar: Stumpback
 var hollow: Hollow
 var crossing: NightCrossing = NightCrossing.new()
+var stalk: NightStalk = NightStalk.new()
 
 var _ground: Terrain3D
 var _player: Player3D
@@ -38,8 +41,6 @@ var _here: Vector3
 var _spawn: Vector3
 var _blows: int
 var _time: float
-var _camera: Camera3D
-var _previous: Camera3D
 var _tap: AudioStreamPlayer3D
 var _warned: bool = false
 var _voice: Voice
@@ -56,10 +57,13 @@ func setup(world: Node3D, player: Player3D) -> void:
 		_voice = Voice.new()
 		add_child(_voice)
 		add_child(crossing)
+		add_child(stalk)
+		stalk.took.connect(_cross)
 		crossing.won.connect(_won)
 		crossing.landed.connect(_landed)
 		crossing.returned.connect(_returned)
 	crossing.setup(world, player)
+	stalk.setup(player, _ground, world.get_node_or_null(^"IslandStorm") as IslandStorm)
 
 
 func start_briar() -> void:
@@ -97,7 +101,8 @@ func start_hollow() -> void:
 
 func reset() -> void:
 	if phase == Phase.TURN:
-		_end_shot()
+		stalk.stop()
+		crossing.give_up()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
@@ -162,21 +167,21 @@ func _physics_process(delta: float) -> void:
 				_player.global_position += away * (1.05 - gap)
 		Phase.LISTEN:
 			_knock(delta)
-			# Through the kitchen wall the Hollow can hear us, but it can't reach us.
-			var in_lane: bool = hollow.to_local(pos).z > -0.35
-			if not _warned and in_lane and distance < 12.0 and _player.controls_enabled:
+			# Not through a wall: it has to be there to be seen.
+			var in_sight: bool = distance < 16.0 and stalk.can_see(hollow, pos)
+			stalk.show_through(hollow, NightStalk.GLIMPSE if in_sight else 0.0, delta)
+			if not _warned and in_sight and _player.controls_enabled:
 				_warned = true
 				_voice.cue(&"closer", 1.95)
-			if in_lane and distance < 7.0 and _player.controls_enabled and _player.is_on_floor():
-				_here = pos
-				_shot()
-		Phase.TURN:
-			_turn(delta)
+			if in_sight and _player.controls_enabled and (distance < HEARD_NOW \
+					or (distance < HEARD and _time > KNOCKS[1] and _time < KNOCKS[2])):
+				_hear()
 		Phase.AFTER:
 			_time += delta
 			if _time > 0.7:
 				reset()
 				cleared.emit()
+
 
 func _knock(delta: float) -> void:
 	hollow.knock = 0.0
@@ -187,50 +192,27 @@ func _knock(delta: float) -> void:
 	_time = fmod(_time + delta, 4.9)
 
 
-func _shot() -> void:
+# It stops in the middle of a knock, and so does everything else.
+func _hear() -> void:
 	phase = Phase.TURN
-	_time = 0.0
-	_previous = get_viewport().get_camera_3d()
-	_voice.hush()
-	crossing.clear_the_view()
-	_player.reset_motion()
-	_player.controls_enabled = false
-	_player.face_towards(_spawn)
-	_camera = Camera3D.new()
-	add_child(_camera)
-	_camera.global_position = hollow.to_global(Vector3(-1.28, 1.62, 2.1))
-	_camera.look_at(_spawn + Vector3.UP * 1.6)
-	_camera.fov = 34.0
-	_camera.make_current()
-
-
-# Its head comes round and nothing else does. Then the rain stops, and it only looks.
-func _turn(delta: float) -> void:
-	var before: float = _time
-	_time += delta
 	hollow.knock = 0.0
-	hollow.mask_yaw = 2.58 * smoothstep(0.38, SEEN, _time)
-	if before < SEEN and _time >= SEEN:
-		crossing.hush()
-	# And slowly tips over, as if to see you better.
-	hollow.thrown_head.z = 0.42 * smoothstep(SEEN + 0.5, SEEN + STARE + 0.6, _time)
-	_camera.fov = lerpf(34.0, 23.0, smoothstep(SEEN, SEEN + STARE + 1.6, _time))
-	if before < SEEN + STARE and _time >= SEEN + STARE:
-		_cross()
+	_voice.hush()
+	crossing.hush()
+	stalk.begin(hollow)
 
 
 func _cross() -> void:
 	_blows = 0
 	phase = Phase.AWAY
+	crossing.clear_the_view()
 	await crossing.go()
-	_camera.queue_free()
-
-
-func _end_shot() -> void:
-	_camera.queue_free()
-	if is_instance_valid(_previous):
-		_previous.make_current()
-	_player.controls_enabled = true
+	if not is_instance_valid(crossing.reckoning):
+		return
+	# Being beaten costs the try and nothing else: only the blows of the run that won count.
+	var before: Array[int] = [_blows]
+	crossing.reckoning.stage_reached.connect(func(_stage: Reckoning.Act) -> void:
+		before[0] = _blows)
+	crossing.reckoning.fell.connect(func() -> void: _blows = before[0])
 
 
 func _hurt(_halves: int) -> void:
@@ -250,6 +232,7 @@ func _returned() -> void:
 
 func _won() -> void:
 	if phase == Phase.AWAY:
+		beaten.emit()
 		Game.crafts.grant(Crafts.COMBAT, &"hollow_door", 1.0 - minf(1.0, _blows / POOR),
 				crossing.foe.global_position + Vector3.UP)
 		return

@@ -2,6 +2,8 @@ extends Crab
 ## Isolated duel prototype. Borrow the existing lock, damage and parry contract.
 ## Stay idle through the reveal, then close distance before starting the tell.
 
+## Seconds its breaks flare for when it is cut.
+const SMOULDER: float = 1.1
 const Sinew = preload("res://hollow/sinew.gd")
 const Mantle = preload("res://hollow/mantle.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
@@ -95,9 +97,16 @@ var _parting_rate: float = 1.0
 var _parts: Dictionary[String, Mesh] = {}
 var _pieces: Array[MeshInstance3D] = []
 var _mist: Mantle = Mantle.new()
+# How much had been cut from it when last looked at, and how lately that was, from 1 to 0.
+var _hurt: int = 0
+var _flinch: float = 0.0
 var _index: int = 0
 var _gait: float = 0.0
 var _walk: float = 0.0
+## A clip it is being taken through by whoever is staging it, and the time into it, in seconds.
+## Empty for none: then it moves itself.
+var staged: StringName = &""
+var staged_at: float = 0.0
 ## Where its face is, in its model's space: what a cut lands on.
 var _face: Vector3 = Vector3.UP
 
@@ -325,6 +334,17 @@ func vanish() -> void:
 	cycle.disengage()
 
 
+## Turns to [param spot] without moving any of itself: what was its back is now its front, which
+## is where its head was already looking.
+func face_with_its_head(spot: Vector3) -> void:
+	var was: Transform3D = global_transform
+	rotation.y = atan2(global_position.x - spot.x, global_position.z - spot.z)
+	reset_physics_interpolation()
+	var carried: Transform3D = global_transform.affine_inverse() * was
+	for i: int in _joints.size():
+		_joints[i] = carried * _joints[i]
+
+
 ## Draws together out of the dark at [param spot], unfolded and on its way.
 func come_from(spot: Vector3) -> void:
 	present = true
@@ -410,6 +430,11 @@ func _process(delta: float) -> void:
 	_mist.expose(_exposed)
 	_mist.gather(smoothstep(0.05, 0.5, cycle.progress) if cycle.state == CrabCycle.State.WINDUP else 0.0)
 	_mist.crack(float(cycle.damage_taken) / maxf(1.0, cycle.health))
+	if cycle.damage_taken > _hurt:
+		_flinch = 1.0
+	_hurt = cycle.damage_taken
+	_mist.flinch(_flinch * _flinch)
+	_flinch = move_toward(_flinch, 0.0, delta / SMOULDER)
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
 	elif _parting >= 0.0:
@@ -477,6 +502,8 @@ static func _finger(side: float, finger: int, joint: int) -> int:
 
 # The clip for what it's doing, or none while it only stands, walks or dies.
 func _clip_now() -> StringName:
+	if staged != &"":
+		return staged
 	if unfolding < REVEAL or not present:
 		return &""
 	match cycle.state:
@@ -501,7 +528,9 @@ func _pose(delta: float) -> void:
 		_stand()
 	else:
 		var at: float = move.clip_time(cycle.state, cycle.progress)
-		if clip != move.clip:
+		if staged != &"":
+			at = staged_at
+		elif clip != move.clip:
 			at = cycle.progress * _clips.get_animation(clip).length
 		_clips.play(clip)
 		_clips.seek(at, true)

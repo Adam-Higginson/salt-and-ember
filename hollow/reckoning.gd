@@ -10,6 +10,8 @@ extends Node
 signal stage_reached(stage: Act)
 ## The mask has fallen.
 signal won
+## You were beaten, and are about to begin this stage again.
+signal fell
 
 enum Act { DUEL, DOORS, LAST }
 
@@ -172,6 +174,7 @@ func _send_away() -> void:
 
 # Beaten: the same stage from its beginning, with nothing lost.
 func _start_again() -> void:
+	fell.emit()
 	_fighter.reset_woodland_duel(null, _start_again)
 	_foe.cycle.reset(0 if stage == Act.DUEL else ends[stage - 1])
 	_player.global_position = _place.to_global(player_start)

@@ -12,7 +12,11 @@ writes what the game plays. The game draws the body itself, from where each bone
     blender -b --python tools/anim/hollow/hollow_moves.py -- make [--again]
 
 made the file in the first place, from the key poses below. It won't write over the .blend
-without --again, which throws away anything changed in it by hand.
+without --again, which throws away anything changed in it by hand. To put in a clip that has
+been written below since, and touch nothing else:
+
+    blender -b tools/anim/hollow/hollow_moves.blend --python tools/anim/hollow/hollow_moves.py \
+        -- add CLIP ...
 
     blender -b tools/anim/hollow/hollow_moves.blend --python tools/anim/hollow/hollow_moves.py \
         -- sheet OUT_FOLDER [CLIP ...]
@@ -279,6 +283,67 @@ CLIPS = {
         "elbow.R": [(0, None), (6, (1.9, 1.4, 1.0)), (19, (2.0, 1.2, -0.2)), (70, (2.0, 1.2, -0.2)), (90, None)],
         "elbow.L": [(0, None), (7, (-1.9, 1.4, 1.0)), (20, (-2.0, 1.2, 0.0)), (72, (-2.0, 1.2, 0.0)), (90, None)],
     },
+    # At Nell's door, its head already right round and looking at you. The head stays where it is
+    # and the body goes round underneath, the arms over the top, down on to its hands to scream.
+    # It faces you from the first frame: its hands start behind it, on the door.
+    "Snap": {
+        "strike": 0, "open": 0, "end": 36,
+        "hip": [(0, (0, 0.8, 0)), (7, (0, 0.86, 0.04)), (14, (0, 0.46, 0.22)), (27, (0, 0.5, 0.24)), (36, HIP)],
+        "chest": [(0, (0, 1.42, 0)), (7, (0.05, 1.52, -0.06)), (14, (0, 0.92, -0.34)), (18, (0, 1.08, -0.28)),
+                  (27, (0, 1.12, -0.26)), (36, CHEST)],
+        "head": [(0, (0, 1.64, 0.17)), (8, (0, 1.65, 0.14)), (15, (0, 1.08, -0.86)), (19, (0, 1.24, -0.92)),
+                 (28, (0, 1.26, -0.94)), (36, HEAD)],
+        "head_turn": [(0, (0, 0, 24)), (9, (0, 0, 24)), (15, (-10, 0, -12)), (17, (-20, 7, 14)), (19, (-22, -7, -16)),
+                      (21, (-20, 6, 12)), (23, (-22, -6, -18)), (25, (-20, 7, 10)), (28, (-18, 0, -14)), (36, (0, 0, 0))],
+        "hand.R": [(0, (-0.42, 0.97, 0.73)), (4, (0.1, 2.1, 0.62)), (8, (1.15, 2.4, 0.1)), (11, (1.65, 1.5, -0.5)),
+                   (14, (1.3, 0.14, -1.05)), (28, (1.3, 0.15, -1.02)), (36, R)],
+        "hand.L": [(0, (0.32, 1.1, 0.7)), (5, (-0.1, 2.2, 0.58)), (10, (-1.2, 2.3, 0.0)), (13, (-1.6, 1.3, -0.45)),
+                   (16, (-1.22, 0.14, -0.86)), (28, (-1.22, 0.15, -0.84)), (36, L)],
+        "hand_turn.R": [(0, (-90, 0, 0)), (8, (-70, 0, 20)), (14, (0, 0, 0)), (36, (0, 0, 0))],
+        "hand_turn.L": [(0, (-90, 0, 0)), (10, (-70, 0, -20)), (16, (0, 0, 0)), (36, (0, 0, 0))],
+        "curl.R": [(0, 0.4), (8, -0.4), (14, 0.0), (20, 0.5), (28, 0.3), (36, 0)],
+        "curl.L": [(0, 0.4), (10, -0.4), (16, 0.0), (22, 0.5), (28, 0.3), (36, 0)],
+        "elbow.R": [(0, (-1.6, 1.4, -0.3)), (8, (1.6, 2.0, 0.9)), (14, (1.7, 1.9, 0.1)), (36, None)],
+        "elbow.L": [(0, (1.6, 1.4, -0.3)), (10, (-1.6, 2.0, 0.9)), (16, (-1.7, 1.9, 0.1)), (36, None)],
+    },
+    # What brings it to you, over and over: hauled along by its arms, the legs only catching up.
+    # The last frame is the first.
+    "Charge": {
+        "strike": 0, "open": 0, "end": 18,
+        "hip": [(0, (0, 0.56, 0.16)), (5, (0.07, 0.42, 0.22)), (9, (0, 0.6, 0.12)), (14, (-0.07, 0.42, 0.22)), (18, (0, 0.56, 0.16))],
+        "chest": [(0, (0.12, 0.7, -0.52)), (5, (0.06, 0.93, -0.4)), (9, (-0.12, 0.7, -0.52)), (14, (-0.06, 0.96, -0.4)),
+                  (18, (0.12, 0.7, -0.52))],
+        "head": [(0, (0.03, 0.88, -1.02)), (5, (0.0, 1.0, -0.98)), (9, (-0.03, 0.86, -1.04)), (14, (0.0, 1.02, -0.98)),
+                 (18, (0.03, 0.88, -1.02))],
+        "head_turn": [(0, (-6, 0, 18)), (4, (-6, 0, 22)), (6, (-4, 0, -36)), (13, (-4, 0, -30)), (15, (-6, 0, 24)), (18, (-6, 0, 18))],
+        "hand.R": [(0, (0.62, 0.14, -2.0)), (8, (0.95, 0.14, -0.05)), (11, (1.3, 0.95, 0.1)), (15, (1.0, 1.35, -1.25)), (18, (0.62, 0.14, -2.0))],
+        "hand.L": [(0, (-1.0, 0.3, 0.0)), (2, (-1.3, 0.95, 0.1)), (6, (-1.0, 1.35, -1.25)), (9, (-0.62, 0.14, -2.0)),
+                   (17, (-0.95, 0.14, -0.05)), (18, (-1.0, 0.3, 0.0))],
+        "hand_turn.R": [(0, (0, 0, 0)), (8, (0, 0, 0)), (11, (40, 0, 0)), (15, (-40, 0, 0)), (18, (0, 0, 0))],
+        "hand_turn.L": [(0, (20, 0, 0)), (2, (40, 0, 0)), (6, (-40, 0, 0)), (9, (0, 0, 0)), (17, (0, 0, 0)), (18, (20, 0, 0))],
+        "curl.R": [(0, -0.1), (8, 0.0), (11, 0.7), (15, -0.35), (18, -0.1)],
+        "curl.L": [(0, 0.5), (2, 0.7), (6, -0.35), (9, -0.1), (17, 0.0), (18, 0.5)],
+        "elbow.R": [(0, (1.5, 2.0, -0.6)), (9, (1.6, 2.3, 0.6)), (18, (1.5, 2.0, -0.6))],
+        "elbow.L": [(0, (-1.6, 2.3, 0.6)), (9, (-1.5, 2.0, -0.6)), (18, (-1.6, 2.3, 0.6))],
+        "foot.R": [(0, (0.26, 0.24, 0.72)), (4, (0.26, 0.3, 0.25)), (8, (0.28, 0.075, -0.1)), (14, (0.28, 0.075, 0.55)), (18, (0.26, 0.24, 0.72))],
+        "foot.L": [(0, (-0.28, 0.075, -0.05)), (6, (-0.28, 0.075, 0.55)), (9, (-0.26, 0.24, 0.72)), (13, (-0.26, 0.3, 0.25)), (18, (-0.28, 0.075, -0.05))],
+    },
+    # The end of it: up off the ground with its arms wide, and the mask is all there is.
+    "Take": {
+        "strike": 0, "open": 0, "end": 16,
+        "hip": [(0, (0, 0.5, 0.18)), (4, (0, 0.32, 0.36)), (9, (0, 0.95, 0.3)), (16, (0, 1.1, 0.3))],
+        "chest": [(0, (0, 0.82, -0.42)), (4, (0, 0.52, -0.08)), (9, (0, 1.24, -0.34)), (16, (0, 1.34, -0.36))],
+        "head": [(0, (0, 0.92, -1.0)), (4, (0, 0.62, -0.55)), (9, (0, 1.42, -0.82)), (16, (0, 1.5, -0.95))],
+        "head_turn": [(0, (-6, 0, 18)), (4, (-12, 0, 26)), (9, (0, 0, 4)), (16, (0, 0, -8))],
+        "hand.R": [(0, (0.95, 0.15, -1.2)), (4, (1.1, 0.18, -0.55)), (9, (1.6, 2.05, -0.95)), (16, (0.7, 1.75, -2.05))],
+        "hand.L": [(0, (-1.0, 0.15, -0.9)), (4, (-1.1, 0.18, -0.45)), (10, (-1.6, 2.15, -0.9)), (16, (-0.75, 1.6, -2.0))],
+        "hand_turn.R": [(0, (0, 0, 0)), (4, (0, 0, 0)), (9, (-70, 0, 10)), (16, (-50, 30, 0))],
+        "hand_turn.L": [(0, (0, 0, 0)), (4, (0, 0, 0)), (10, (-70, 0, -10)), (16, (-50, -30, 0))],
+        "curl.R": [(0, 0.1), (4, 0.5), (9, -0.45), (16, 0.3)],
+        "curl.L": [(0, 0.1), (4, 0.5), (10, -0.45), (16, 0.3)],
+        "elbow.R": [(0, None), (9, (2.0, 1.4, 0.5)), (16, (2.2, 1.4, -0.7))],
+        "elbow.L": [(0, None), (10, (-2.0, 1.4, 0.5)), (16, (-2.2, 1.4, -0.7))],
+    },
 }
 
 
@@ -539,6 +604,18 @@ def make(again):
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
 
 
+def add(names):
+    """Makes clips written above since the file was made, and leaves every other one as it is."""
+    rig = bpy.data.objects["Hollow"]
+    for name in names:
+        if name in bpy.data.actions:
+            sys.exit("%s is already in the file: open it and change it there." % name)
+        key_clip(rig, name, CLIPS[name])
+    rig.animation_data.action = bpy.data.actions["Reach"]
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
+
+
 def export(out):
     """Bakes what the controls do on to the bones, and writes only those."""
     rig = bpy.data.objects["Hollow"]
@@ -606,7 +683,7 @@ def sheet(folder, only):
         rig.animation_data.action = action
         s, o, e = action["strike"], action["open"], action["end"]
         frames = [0, s * 0.4, s * 0.7, s - 4, s - 1, s, s + (o - s) * 0.5, o, o + (e - o) * 0.4, e - 6] if s else \
-            [0, 4, 9, 13, 18, 24, e * 0.5, e * 0.7, e - 8, e]
+            ([0, 4, 9, 13, 18, 24, e * 0.5, e * 0.7, e - 8, e] if e > 40 else [e * i / 9 for i in range(10)])
         for view, eye, aim in (("front", (1.5, 1.75, -5.6), (0, 0.95, -0.7)), ("side", (6.2, 1.5, -1.6), (0, 0.95, -0.9))):
             lens.location = B(*eye)
             lens.rotation_euler = (B(*aim) - lens.location).to_track_quat("-Z", "Y").to_euler()
@@ -621,6 +698,8 @@ if args[0] == "make":
     make("--again" in args)
 elif args[0] == "export":
     export(os.path.abspath(args[1]))
+elif args[0] == "add":
+    add(args[1:])
 elif args[0] == "check":
     sys.exit(check(bpy.data.objects["Hollow"]))
 elif args[0] == "sheet":

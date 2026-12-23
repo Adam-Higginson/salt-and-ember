@@ -59,7 +59,10 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	night.start_hollow()
 	await physics_ticks(runner, 6)
 	assert_int(night.phase).is_equal(Encounters.Phase.TURN)
-	assert_bool(hero.controls_enabled).is_false()
+	# You can move all the while it looks at you, and until it has you.
+	assert_bool(hero.controls_enabled).is_true()
+	await _until(runner, func() -> bool: return not hero.controls_enabled)
+	assert_int(night.stalk.beat).is_equal(NightStalk.Beat.LEAP)
 	await _until(runner, func() -> bool: return hero.controls_enabled)
 	assert_int(night.phase).is_equal(Encounters.Phase.AWAY)
 	assert_float(hero.global_position.y).is_greater(Encounters.DOOR.y + 100.0)
@@ -88,6 +91,42 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	assert_object(hero.camera_rig.camera.environment).is_null()
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()
+
+
+func test_running_from_the_knocker_or_turning_it_away_only_puts_it_off() -> void:
+	var hero: Player3D = new_player_3d_on_floor()
+	var stage: Node3D = hero.get_parent() as Node3D
+	stage.position = Encounters.DOOR
+	hero.position = Vector3(3, 0, -4)
+	var night: Encounters = Encounters.new()
+	stage.add_child(night)
+	var runner: GdUnitSceneRunner = scene_runner(stage)
+	await physics_ticks(runner, 4)
+	night.setup(stage, hero)
+	var fighter: Duellist = duellist_of(hero)
+	var whole: int = fighter.hearts.halves
+	night.start_hollow()
+	await _until(runner, func() -> bool: return night.stalk.beat == NightStalk.Beat.CHASE)
+
+	# Given up part way: everything it took is given back.
+	night.reset()
+	assert_int(night.stalk.beat).is_equal(NightStalk.Beat.OFF)
+	assert_bool(hero.controls_enabled).is_true()
+	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
+
+	night.start_hollow()
+	await _until(runner, func() -> bool: return night.stalk.beat == NightStalk.Beat.CHASE)
+	# As far as you like, as fast as you like.
+	hero.position += Vector3(4, 0, -5)
+	hero.reset_physics_interpolation()
+	var loose: Array[int] = [0]
+	await _until(runner, func() -> bool:
+		loose[0] += 1
+		return night.phase == Encounters.Phase.AWAY)
+	assert_int(night.phase).is_equal(Encounters.Phase.AWAY)
+	assert_int(loose[0]).is_less(roundi((NightStalk.CAUGHT_BY + 2.0) * 60.0))
+	assert_int(fighter.hearts.halves).is_equal(whole)
+	assert_bool(fighter.hearts.is_empty()).is_false()
 
 
 func _until(runner: GdUnitSceneRunner, done: Callable) -> void:

@@ -42,9 +42,15 @@ const COLD: Color = Color("aebfd0")
 ## How plain the face is while it only waits, and when it rises.
 const DOUBT: float = 0.07
 const RISEN: float = 1.0
+## How much of that is ever let through: it is something you are not sure you saw.
+const FAINT: float = 0.28
 ## How far down the bottom is: under all of the face, however it lies.
 const BED: float = 60.0
 const STRIDE: float = 0.72
+## How far the lens moves over while you are locked on.
+const SIDESTEP: float = 0.55
+## A lamp nearer the lens than this would only be in the way, so it isn't drawn.
+const CROWDED: float = 3.0
 ## Seconds the face shows itself for when the mask is cut.
 const FLINCH: float = 1.8
 ## What is under the water or lies on it, left out of the picture the mirror takes.
@@ -96,6 +102,7 @@ var _shown: float = DOUBT
 # How hard it still feels the last cut, and how hurt it was by then.
 var _struck: float = 0.0
 var _hurt: int = 0
+var _posts: Array[Node3D] = []
 var _rising: Tween
 var _doors: Array[Node3D] = []
 var _cracks: Array[StandardMaterial3D] = []
@@ -182,6 +189,7 @@ func enter(player: Player3D, foe: Node3D = null) -> void:
 func leave() -> void:
 	if is_instance_valid(_player):
 		_player.camera_rig.camera.environment = null
+		_player.camera_rig.camera.h_offset = 0.0
 		var focus: LockOn = _player.get_node(^"LockOn") as LockOn
 		focus.reach = _focus_was.x
 		focus.release_distance = _focus_was.y
@@ -207,6 +215,13 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_foe):
 		_tread(_foe, 1.5)
 	_water.set_shader_parameter(&"treads", _treads)
+	# Locked on, you stand to one side of the picture, and what you face has the middle.
+	var own: Camera3D = _player.camera_rig.camera
+	own.h_offset = lerpf(own.h_offset, SIDESTEP if _player.lock_target != null else 0.0,
+			1.0 - exp(-delta * 4.0))
+	var eye: Vector3 = get_viewport().get_camera_3d().global_position
+	for post: Node3D in _posts:
+		post.visible = post.global_position.distance_to(eye - Vector3.UP * 1.2) > CROWDED
 	_look_up(delta)
 	_reflect()
 	if not is_instance_valid(_foe):
@@ -330,7 +345,7 @@ func open_the_door(seconds: float) -> void:
 	var swing: Tween = create_tween().set_parallel()
 	swing.tween_property(_home_leaf, "rotation:y", PI - 1.75, seconds) \
 			.set_trans(Tween.TRANS_SINE)
-	swing.tween_property(_home_glow, "emission_energy_multiplier", 3.2, seconds)
+	swing.tween_property(_home_glow, "emission_energy_multiplier", 1.9, seconds)
 	swing.tween_property(_home_light, "light_energy", 5.0, seconds)
 	swing.tween_property(_home_light, "omni_range", 13.0, seconds)
 
@@ -395,7 +410,7 @@ func _look_up(delta: float) -> void:
 	_face.position = _face.position.lerp(under, settle)
 	var gaze: Vector3 = Vector3.UP * cos(face_tip) - _way * sin(face_tip)
 	_face.basis = Basis.looking_at(gaze, _way).rotated(Vector3.UP, 0.09 * sin(_time * 0.13))
-	_bone.set_shader_parameter(&"shown", maxf(_shown * (1.0 - 0.6 * _hush), 0.45 * _struck))
+	_bone.set_shader_parameter(&"shown", maxf(_shown * FAINT * (1.0 - 0.6 * _hush), 0.12 * _struck))
 	_deep.volume_db = lerpf(-30.0, -12.0, _shown)
 	_next_groan -= delta
 	if _next_groan <= 0.0 and _groan != null and not _groan.playing:
@@ -538,7 +553,7 @@ func _make_door() -> void:
 	_home_glow = _glow(FLAME, 0.55)
 	_home_leaf = _hang_door(self, DOOR, _home_glow, timber, stone)
 	var light: OmniLight3D = OmniLight3D.new()
-	light.light_color = FLAME
+	light.light_color = FLAME.lerp(Color("ff7a24"), 0.5)
 	light.light_energy = 1.5
 	light.light_specular = 0.0
 	light.omni_range = 5.5
@@ -614,6 +629,7 @@ func _make_lamp(i: int) -> void:
 	var post: Node3D = Node3D.new()
 	add_child(post)
 	post.transform = Transform3D(lean, at)
+	_posts.append(post)
 	_block(post, Vector3(0, 0.85, 0), Vector3(0.075, 2.1, 0.075), iron)
 	_block(post, Vector3(-0.2, 1.93, 0), Vector3(0.5, 0.05, 0.05), iron)
 	var lamp: Node3D = LAMPS[i % LAMPS.size()].instantiate() as Node3D

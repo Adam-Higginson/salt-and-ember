@@ -5,6 +5,11 @@ uniform float floor_y = 0.0;
 uniform float drained = 0.0;
 // How far the mask has broken. It is the only sign of how the fight is going.
 uniform float crack : hint_range(0.0, 1.0) = 0.0;
+// The last cut, from 1 as it lands to 0: its breaks burn, and flare when it is struck.
+uniform float struck : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 ember : source_color = vec3(1.0, 0.17, 0.035);
+uniform float burn = 1.5;
+uniform float flare = 5.0;
 // Lit warm from inside while it can be cut.
 uniform float open : hint_range(0.0, 1.0) = 0.0;
 // How far a blow has gathered: its hands catch a cold light, to be read against the dark.
@@ -56,6 +61,13 @@ void fragment() {
 		float grey = dot(ALBEDO, vec3(0.3, 0.5, 0.2));
 		ALBEDO = mix(ALBEDO, vec3(0.55, 0.6, 0.64) * grey, drained);
 		EMISSION += vec3(0.48, 0.55, 0.6) * grey * 0.34 * drained * (1.0 - 0.75 * open);
+		// Whitest in the middle of a break, with its light on the bone to either side.
+		float spill = breaks(p, crack, field, 0.5, 7.0).y;
+		float heat = (burn * (0.6 + 0.4 * crack) + flare * struck) * smoothstep(0.0, 0.06, crack);
+		heat *= 0.85 + 0.15 * sin(TIME * 2.3 + grain * 9.0);
+		vec3 fire = ember * (split * 0.6 + spill * spill * 0.4);
+		fire += mix(ember, vec3(1.0, 0.7, 0.4), 0.55) * inside * 1.2;
+		EMISSION += fire * heat * (1.0 - lost);
 		float hearth = clamp(line + inside, 0.0, 1.0) * (1.0 - lost) + stain * 0.5 + rim * 0.35;
 		EMISSION += vec3(1.0, 0.46, 0.12) * hearth * open * (1.5 + 0.35 * sin(TIME * 9.0));
 		EMISSION += vec3(0.5, 0.2, 0.05) * grey * open;

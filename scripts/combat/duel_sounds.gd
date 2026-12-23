@@ -10,7 +10,24 @@ extends Node
 ## at a slightly different pitch, so a repeated sound doesn't feel stamped
 ## out. The recordings are Kenney's (CC0); their licences are beside them.
 
-const Bell = preload("res://scripts/combat/lantern_bell.gd")
+## The orchestra's answer to a cut, a finish and a perfect parry (tools/audio/orchestra_hits.py).
+## Two takes of each, and never off the note: they play the lantern's tune.
+const HITS: Array[Array] = [
+	[preload("res://assets/audio/combat/orchestra/hit_a_1.ogg"),
+			preload("res://assets/audio/combat/orchestra/hit_a_2.ogg")],
+	[preload("res://assets/audio/combat/orchestra/hit_c_1.ogg"),
+			preload("res://assets/audio/combat/orchestra/hit_c_2.ogg")],
+	[preload("res://assets/audio/combat/orchestra/hit_b_1.ogg"),
+			preload("res://assets/audio/combat/orchestra/hit_b_2.ogg")],
+]
+const FINISHES: Array[AudioStream] = [
+	preload("res://assets/audio/combat/orchestra/finish_1.ogg"),
+	preload("res://assets/audio/combat/orchestra/finish_2.ogg"),
+]
+const PARRIES: Array[AudioStream] = [
+	preload("res://assets/audio/combat/orchestra/parry_1.ogg"),
+	preload("res://assets/audio/combat/orchestra/parry_2.ogg"),
+]
 const NOTE: StringName = &"Note"
 const RESOLVE: StringName = &"Resolve"
 const CHIME: StringName = &"Chime"
@@ -59,7 +76,10 @@ var _beat_time: float = -1.0
 ## Whether the player was mid-dodge last frame, to hear them land.
 var _was_dodging: bool = false
 var _finish: bool = false
-var _pitch: float = 1.0
+## Which of the tune's notes the next cut to land plays.
+var note: int = 0
+## The three notes, each with its takes.
+var _notes: Array[AudioStreamRandomizer] = []
 
 @onready var _duellist: Duellist = $"../Duellist"
 @onready var _player: Player3D = get_parent() as Player3D
@@ -82,12 +102,18 @@ func _ready() -> void:
 	for cue: StringName in [NOTE, RESOLVE, CHIME] as Array[StringName]:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.name = cue
-		voice.stream = Bell.note(cue)
-		voice.volume_db = -11.0 if cue == CHIME else -9.0
+		voice.volume_db = -9.0 if cue == CHIME else -7.0
+		# One hit rings on under the next.
+		voice.max_polyphony = 3
 		voice.bus = ($Slice as AudioStreamPlayer).bus
-		if cue == CHIME:
-			voice.pitch_scale = 1.5
 		add_child(voice)
+	for takes: Array in HITS:
+		var both: Array[AudioStream] = []
+		both.assign(takes)
+		_notes.append(_either(both))
+	($Note as AudioStreamPlayer).stream = _notes[0]
+	($Resolve as AudioStreamPlayer).stream = _either(FINISHES)
+	($Chime as AudioStreamPlayer).stream = _either(PARRIES)
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
 	_duellist.strike_landed.connect(_on_contact)
 	_duellist.struck.connect(_on_struck)
@@ -133,17 +159,26 @@ func _use_take(cue: StringName, stream: AudioStream) -> void:
 	voice.volume_db = 0.0
 
 
+# One take or the other, exactly as it was played.
+func _either(takes: Array[AudioStream]) -> AudioStreamRandomizer:
+	var pick: AudioStreamRandomizer = AudioStreamRandomizer.new()
+	pick.random_pitch = 1.0
+	for take: AudioStream in takes:
+		pick.add_stream(-1, take)
+	return pick
+
+
 # There can be many contacts before one struck signal. A kill anywhere
 # in the arc wins, regardless of the order the creatures were found in.
 func _on_contact(_foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	_finish = _finish or killed
 	match cut.id:
 		&"slice":
-			_pitch = 1.12246 # E
+			note = 1 # C
 		&"cleave", &"fillet":
-			_pitch = 1.49831 # A
+			note = 2 # B
 		_:
-			_pitch = 1.0 # D
+			note = 0 # A
 
 
 func _on_struck(hit: bool) -> void:
@@ -152,10 +187,9 @@ func _on_struck(hit: bool) -> void:
 		if _finish:
 			play(RESOLVE)
 		else:
-			($Note as AudioStreamPlayer).pitch_scale = _pitch
+			($Note as AudioStreamPlayer).stream = _notes[note]
 			play(NOTE)
 	_finish = false
-	_pitch = 1.0
 
 
 func _on_hurt(_halves: int) -> void:

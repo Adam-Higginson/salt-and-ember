@@ -109,6 +109,9 @@ func _ready() -> void:
 	shrine.hummed.connect(_song)
 	shrine.rescued.connect(_rescued)
 	fights.cleared.connect(_cleared)
+	fights.beaten.connect(func() -> void:
+		Game.dialogue.set_flag(&"home_night_door")
+		Checkpoint.keep())
 	fights.landed.connect(_land_on_the_step)
 	if Checkpoint.requested():
 		_walk.came_ashore.connect(_jump, CONNECT_ONE_SHOT)
@@ -889,7 +892,8 @@ func _land_on_the_step() -> void:
 	out.y = 0.0
 	_place(_step.global_position, out.normalized())
 	_spirit.snap_to_player()
-	companion.appear(-_player.camera_rig.global_basis.z)
+	# Beside you, not between you and the lane.
+	companion.appear((-_player.camera_rig.global_basis.z).rotated(Vector3.UP, 0.9))
 
 
 func _witness() -> void:

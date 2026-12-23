@@ -135,6 +135,8 @@ var wake: Vector4 = Vector4.ZERO
 var draw_point: Vector4 = Vector4.ZERO
 var companion_wake: Vector4 = Vector4.ZERO
 var sanctuary: Vector4 = Vector4.ZERO
+## What the fog is drawing aside to show, and how far aside it has gone (0 to 1).
+var parting: Vector4 = Vector4.ZERO
 
 var _tweens: Dictionary[StringName, Tween] = {}
 var _ready_done: bool = false
@@ -222,11 +224,13 @@ func _process(delta: float) -> void:
 			if material != null:
 				material.set_shader_parameter(&"eye", eye)
 				material.set_shader_parameter(&"sanctuary", sanctuary)
+				material.set_shader_parameter(&"parting", parting)
 				var flash: float = _lightning.brightness if _lightning else 0.0
 				material.set_shader_parameter(&"flash", flash)
 				if _folds != null and _shell.visible:
 					_folds.set_shader_parameter(&"flash", flash)
 					_folds.set_shader_parameter(&"sanctuary", sanctuary)
+					_folds.set_shader_parameter(&"parting", parting)
 					_folds.set_shader_parameter(&"after_strike", _after_strike)
 					_folds.set_shader_parameter(&"keel", keel)
 					_folds.set_shader_parameter(&"blades", blades)

@@ -1,6 +1,6 @@
 // The face below the water. The same mask, the size of a village, and hurt wherever the mask is.
-// It has no light of its own, only as much as reaches down to it, but for its breaks: they
-// burn, whether the rest of it is shown or not, and flare when it's struck.
+// It has no light of its own, only as much as reaches down to it. Its breaks keep the least
+// ember, an echo of the ones that burn on the mask above.
 shader_type spatial;
 render_mode unshaded, fog_disabled;
 
@@ -14,8 +14,8 @@ uniform float crack : hint_range(0.0, 1.0) = 0.0;
 uniform float struck : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 ember : source_color = vec3(1.0, 0.42, 0.09);
 // How brightly the breaks burn at rest, and how much more when struck.
-uniform float burn = 1.3;
-uniform float flare = 3.5;
+uniform float burn = 0.03;
+uniform float flare = 0.09;
 // How far it has broken up, from 0 to 1.
 uniform float erosion : hint_range(0.0, 1.0) = 0.0;
 varying vec3 here;

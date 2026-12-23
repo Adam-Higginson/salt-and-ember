@@ -20,8 +20,18 @@ const STIR: AudioStream = preload("res://assets/audio/grave/stir.ogg")
 const HEIGHT: float = 600.0
 ## How open the veil is when none of it shows.
 const CLEAR: float = 3.4
+## How fast the fog shuts as it reaches you.
+const SLAM: float = 0.12
 ## From the mask falling to the door opening: the face below has gone by then.
 const AFTERMATH: float = 6.4
+## How long the fog stays shut when you are beaten, and how long it takes to open again.
+const BEATEN: float = 0.45
+const BACK_UP: float = 0.9
+## How many of its blows the button for the pan is shown for, if you never use it.
+const REMINDERS: int = 3
+## The view as the fog first opens: from over your shoulder, all of the place and what is in it.
+const WIDE: Vector3 = Vector3(1.6, 4.4, 6.2)
+const WIDE_SECONDS: float = 2.6
 ## Where you stand as Nell's door opens, clear of the lamps.
 const FACING_HOME: Vector3 = Vector3(0.0, 0.05, -2.5)
 
@@ -42,6 +52,10 @@ var _veil: ColorRect = ColorRect.new()
 var _paint: ShaderMaterial = ShaderMaterial.new()
 var _drawing: Tween
 var _eye: Camera3D
+var _words: Label = Label.new()
+var _pad: bool = false
+var _reminded: int = 0
+var _winding: bool = false
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -61,6 +75,17 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lens.add_child(_veil)
+	lens.add_child(_words)
+	_words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_words.anchor_top = 0.72
+	_words.anchor_bottom = 0.86
+	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_words.theme_type_variation = &"HudLabel"
+	_words.add_theme_font_size_override(&"font_size", 15)
+	(_player.get_node(^"Duellist") as Duellist).parried.connect(func() -> void:
+		if away:
+			_reminded = REMINDERS)
 	_draw_veil(CLEAR)
 
 
@@ -93,7 +118,19 @@ func hush() -> void:
 		_storm.ease_dial(&"rain", 0.0, 0.3)
 
 
-## The fog closes, and opens on the other place. The player must already be held.
+## It never came to that: the storm goes on as it was.
+func give_up() -> void:
+	if away or not _hushed:
+		return
+	if _storm != null:
+		_storm.ease_dial(&"rain", _rain_was, 1.2)
+	if _hud != null:
+		_hud.show()
+	_mute(false)
+	_hushed = false
+
+
+## The fog slams shut, and opens on the other place. The player must already be held.
 func go() -> void:
 	away = true
 	hush()
@@ -102,8 +139,10 @@ func go() -> void:
 	stir.pitch_scale = 0.5
 	add_child(stir)
 	stir.finished.connect(stir.queue_free)
+	await _veil_to(0.0, SLAM, 0.0)
+	# Nothing at all, for as long as it takes to wonder.
+	await get_tree().create_timer(0.7, false).timeout
 	stir.play()
-	await _veil_to(0.0, 1.5, 0.0)
 	_put_the_storm_away()
 	place.show()
 	foe = FOE.instantiate() as Hollow
@@ -119,19 +158,91 @@ func go() -> void:
 	_player.camera_rig.look_along((toward - _player.global_position).rotated(Vector3.UP, 0.17))
 	_player.camera_rig.camera.make_current()
 	place.enter(_player, foe)
+	_look_from_above(toward)
 	# What hasn't been drawn before is made ready behind the fog.
 	await get_tree().create_timer(0.9, false).timeout
+	_veil_to(CLEAR, 2.4, 0.5)
+	await get_tree().create_timer(0.9, false).timeout
+	await _come_down()
 	if _hud != null:
 		_hud.show()
-	_veil_to(CLEAR, 3.0, 0.5)
-	await get_tree().create_timer(1.5, false).timeout
 	reckoning.won.connect(_on_won)
+	reckoning.fell.connect(_on_fell)
 	reckoning.begin(_player, foe, place)
 	foe.set_physics_process(true)
 	_player.controls_enabled = true
+	# There is nothing else here to look at.
+	(_player.get_node(^"LockOn") as LockOn).focus(foe)
+
+
+func _look_from_above(toward: Vector3) -> void:
+	var way: Vector3 = Duellist.flat_direction(_player.global_position, toward)
+	_eye = Camera3D.new()
+	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_eye.environment = place.air
+	add_child(_eye)
+	_eye.fov = 52.0
+	_eye.global_position = _player.global_position + way.cross(Vector3.UP) * WIDE.x \
+			+ Vector3.UP * WIDE.y - way * WIDE.z
+	_eye.look_at(_player.global_position.lerp(toward, 0.45))
+	_eye.make_current()
+
+
+# Down to where you see from, which must not jump as it takes over.
+func _come_down() -> void:
+	var own: Camera3D = _player.camera_rig.camera
+	var from: Transform3D = _eye.global_transform
+	var lens: float = _eye.fov
+	var down: Tween = create_tween()
+	down.tween_method(func(share: float) -> void:
+		_eye.global_transform = from.interpolate_with(own.global_transform, share)
+		_eye.fov = lerpf(lens, own.fov, share), 0.0, 1.0, WIDE_SECONDS) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await down.finished
+	own.make_current()
+	_eye.queue_free()
+
+
+# Everything has already been put back by the time the fog opens again.
+func _on_fell() -> void:
+	_draw_veil(0.0)
+	var under: AudioStreamPlayer = AudioStreamPlayer.new()
+	under.stream = STIR
+	under.pitch_scale = 0.8
+	add_child(under)
+	under.finished.connect(under.queue_free)
+	under.play()
+	if _drawing != null:
+		_drawing.kill()
+	_drawing = create_tween()
+	_drawing.tween_interval(BEATEN)
+	_drawing.tween_method(_draw_veil, 0.0, CLEAR, BACK_UP).set_trans(Tween.TRANS_CUBIC) \
+			.set_ease(Tween.EASE_IN)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = false
+
+
+# Which button brings the pan up, as a blow gathers, until you have used it.
+func _remind() -> void:
+	var now: bool = is_instance_valid(foe) and foe.present \
+			and foe.move.can_parry and foe.cycle.state == CrabCycle.State.WINDUP and _player.controls_enabled
+	if _winding and not now:
+		_reminded += 1
+	_winding = now
+	var show_it: bool = now and _reminded < REMINDERS \
+			and (_player.get_node(^"Duellist") as Duellist).has_pan()
+	_words.text = "%s   Pan up, as it swings" % ("RT" if _pad else ActionPrompt.button_name(
+			&"parry", ActionPrompt.Device.KEYBOARD_MOUSE)) if show_it else ""
 
 
 func _process(_delta: float) -> void:
+	if away:
+		_remind()
 	if is_instance_valid(foe) and is_instance_valid(_player) and not foe.is_dead():
 		# Everything waits while a menu or a line has the player.
 		if is_instance_valid(reckoning) and reckoning.is_physics_processing():
@@ -148,6 +259,7 @@ func _on_won() -> void:
 func _go_home() -> void:
 	_player.reset_motion()
 	_player.controls_enabled = false
+	await _veil_to(0.0, 0.5, 0.0)
 	if _hud != null:
 		_hud.hide()
 	var door: Vector3 = place.to_global(DrownedPlace.DOOR)
@@ -163,7 +275,8 @@ func _go_home() -> void:
 	_eye.global_position = stood - way * 2.9 + side * 0.8 + Vector3.UP * 1.7
 	_eye.look_at(door + Vector3.UP * 1.15)
 	_eye.make_current()
-	await get_tree().create_timer(0.8, false).timeout
+	_veil_to(CLEAR, 1.0, 0.0)
+	await get_tree().create_timer(1.1, false).timeout
 	place.open_the_door(2.2)
 	var nearer: Tween = create_tween()
 	nearer.tween_property(_eye, "global_position", stood - way * 0.9 + side * 0.72 + Vector3.UP * 1.6,
@@ -179,6 +292,7 @@ func _go_home() -> void:
 	_bring_the_storm_back()
 	_player.camera_rig.camera.make_current()
 	landed.emit()
+	_warm_the_step()
 	await get_tree().create_timer(0.9, false).timeout
 	if _hud != null:
 		_hud.show()
@@ -187,6 +301,20 @@ func _go_home() -> void:
 	away = false
 	_player.controls_enabled = true
 	returned.emit()
+
+
+# Some of the kitchen's light comes back out with you, for a moment.
+func _warm_the_step() -> void:
+	var spill: OmniLight3D = OmniLight3D.new()
+	spill.light_color = DrownedPlace.FLAME
+	spill.light_energy = 3.5
+	spill.omni_range = 6.0
+	add_child(spill)
+	spill.global_position = _player.global_position - _player.facing * 1.1 + Vector3.UP * 1.3
+	var fade: Tween = create_tween()
+	fade.tween_interval(2.2)
+	fade.tween_property(spill, "light_energy", 0.0, 2.6)
+	fade.tween_callback(spill.queue_free)
 
 
 func _stand(at: Vector3, facing: Vector3) -> void:
