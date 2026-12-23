@@ -1,4 +1,4 @@
-[gd_resource type="Terrain3DAssets" format=3]
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://c3lu08hu8vbj6"]
 
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_albedo.webp" id="1_tutie"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/grass_normal.webp" id="2_7pfcn"]

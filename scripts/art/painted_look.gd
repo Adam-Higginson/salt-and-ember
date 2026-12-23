@@ -338,7 +338,14 @@ func _on_node_added(node: Node) -> void:
 	_styled.append(model)
 	if not model.dressed.is_connected(_on_dressed):
 		model.dressed.connect(_on_dressed.bind(model))
-	_on_dressed.call_deferred(model.model != null, model)
+	# It can be gone again before the end of the frame, so ask by its id.
+	_dress_later.call_deferred(model.get_instance_id())
+
+
+func _dress_later(id: int) -> void:
+	var model: ThirdPartyModel = instance_from_id(id) as ThirdPartyModel
+	if model != null:
+		_on_dressed(model.model != null, model)
 
 
 # Whether [param model] is a creature with a shell: a [Crab]'s model.

@@ -1,4 +1,4 @@
-[gd_resource type="Terrain3DMaterial" format=3]
+[gd_resource type="Terrain3DMaterial" format=3 uid="uid://dxuxg0ijiiwt7"]
 
 [sub_resource type="Gradient" id="Gradient_mygof"]
 offsets = PackedFloat32Array(0.2, 1)
