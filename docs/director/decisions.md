@@ -24,6 +24,21 @@ anything, and this is the record of what was *meant*.
 
 ---
 
+### 23 December 2026 — Scene 1 — the twins on the bench (`together` to `rise`, #865)
+
+**Approved:** the twins sit side by side in the middle of the bench, 0.4 m apart. On the
+piano's own beats Clem glances over and bumps your shoulder, you rock, look round and nudge
+back, and Clem's head comes to rest against yours. They stay leaning through the ship talk and
+sit up at Nell's shout. The moves are ours (`tools/anim/bench_clips.py`). The cameras follow
+the new seat; their framing and the music's timing are as they were. Also: the beacon's small
+hanging chain is put away, its fire keeps inside the bowl, and the far gulls are the herring
+gull used elsewhere.
+
+**Because:** Clem sat quite far from you. Sitting closer and sharing a moment shows their bond.
+
+**Tried on the way:** a gentler lean, which couldn't be seen: the children's backs are so short
+that 14 degrees moves the head 4 cm.
+
 ### 22 December 2026 — Scene 8 — the night in Nell's house (#834)
 
 **Decided by Adam:** waking up shouldn't be sudden. Nell wakes you, says stay in and goes out.
