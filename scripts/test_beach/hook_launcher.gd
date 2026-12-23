@@ -14,17 +14,21 @@ enum Mode {
 	COMING,
 }
 
+## The real models, and the greybox ones that stand in when the art isn't there.
+const GUN_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher.glb"
+const HOOK_ART: String = "res://assets/third_party/tripo/chain_launcher/launcher_hook.glb"
 const GUN: PackedScene = preload("res://assets/placeholder/tools/launcher.glb")
 const HOOK: PackedScene = preload("res://assets/placeholder/tools/launcher_hook.glb")
 const CLANK: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_003.ogg")
 ## Where the chain leaves the gun, and where the hook's bite sits when it's home.
-const MUZZLE: Vector3 = Vector3(0, 0.081, -0.20)
-const SEAT: Vector3 = Vector3(0, 0.081, -0.29)
+const MUZZLE: Vector3 = Vector3(0, 0.080, -0.21)
+const SEAT: Vector3 = Vector3(0, 0.080, -0.32)
 ## From the hook's bite back to the ring the chain is tied to, in metres.
-const EYE: float = 0.115
+const EYE: float = 0.10
 ## How low the chain hangs, as a share of its length, going out and coming back.
 const OUT_SAG: float = 0.10
 const BACK_SAG: float = 0.17
+const GLOW: Color = Color(0.34, 0.24, 0.18)
 const STEAM: Color = Color(1.0, 0.97, 0.92, 0.55)
 const SPARK: Color = Color("ff8a2a")
 const FLASH: float = 1.3
@@ -61,9 +65,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_gun = GUN.instantiate() as Node3D
+	_gun = _model(GUN_ART, GUN)
 	add_child(_gun)
-	_hook = HOOK.instantiate() as Node3D
+	_hook = _model(HOOK_ART, HOOK)
 	_hook.top_level = true
 	add_child(_hook)
 	_chain = RopeLine.chain()
@@ -210,6 +214,26 @@ func _seat() -> void:
 	add_child(speaker)
 	speaker.finished.connect(speaker.queue_free)
 	speaker.play()
+
+
+static func _model(art: String, greybox: PackedScene) -> Node3D:
+	var scene: PackedScene = load(art) as PackedScene if ResourceLoader.exists(art) else greybox
+	var model: Node3D = scene.instantiate() as Node3D
+	for part: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (part as MeshInstance3D).mesh
+		for i: int in mesh.get_surface_count():
+			_warm(mesh.surface_get_material(i) as StandardMaterial3D)
+	return model
+
+
+# Brass turns olive in the sea's blue shade, so it keeps a little of its own colour.
+static func _warm(look: StandardMaterial3D) -> void:
+	if look == null:
+		return
+	look.emission_enabled = true
+	look.emission_texture = look.albedo_texture
+	look.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	look.emission = GLOW * look.albedo_color
 
 
 func _puff(many: int, seconds: float, size: float, colour: Color) -> CPUParticles3D:
