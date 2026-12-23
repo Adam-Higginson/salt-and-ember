@@ -419,6 +419,9 @@ func begin_afterwards() -> void:
 	caption.position.y = get_viewport().get_visible_rect().size.y * 0.82
 	_end_view = _player.camera_rig.camera.global_transform
 	_end_fov = _player.camera_rig.camera.fov
+	# Placed at once: the last blow draws its mark facing whatever camera is current.
+	_camera.global_transform = _end_view
+	_camera.fov = _end_fov
 	_camera.make_current()
 	_enemy.rig.sound(&"mist")
 	for i: int in 9:
@@ -449,7 +452,10 @@ func afterwards(delta: float) -> bool:
 	time += delta
 	var t: float = time
 	var fade: float = smoothstep(0.2, 1.8, t)
-	_enemy.rig.pose(t, 0, 0.86, 0, 0, fade, 1.0 - fade)
+	# It goes on from where the last blow threw it, so the freeze holds that.
+	var settle: float = smoothstep(0.0, 0.7, t)
+	_enemy.rig.pose(t, 0, lerpf(1.0, 0.86, settle), 0,
+			Stumpback.KILL_RECOIL * (1.0 - settle), fade, 1.0 - fade)
 	_enemy.rig.position.y = -fade * 1.3
 	_enemy.visible = fade < 1.0
 	if t < 2.0:

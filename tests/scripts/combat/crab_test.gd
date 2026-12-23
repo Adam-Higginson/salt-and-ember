@@ -1,8 +1,7 @@
 extends GameTestSuite
 ## Tests for the crab's model: with the real crab model it plays its own
-## idle and walk, lifts its claws as it rears up, and flashes white when a
-## strike lands; without the model file the greybox crab stays. (How it looks
-## isn't tested.)
+## idle and walk, lifts its claws as it rears up; without the
+## model file the greybox crab stays. (How it looks isn't tested.)
 ##
 ## Built from a small stand-in for the model (tests/fixtures/crab_rig.tscn):
 ## the real crab's body and upper arm bones, and "idle" and "walk".

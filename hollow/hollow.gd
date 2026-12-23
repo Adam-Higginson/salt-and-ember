@@ -86,13 +86,15 @@ func strike_point(from: Vector3) -> Vector3:
 func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
 	# The smoke tears out behind the face that was cut, away from whoever cut it.
-	var away: Vector3 = global_basis.inverse() * push.normalized()
-	_chips.position = _face + away * 0.6 + Vector3.UP * 0.15
-	_chips.direction = away + Vector3.UP * 0.6
-	_chips.spread = 40.0
-	_chips.amount = 9
-	_chips.scale_amount_max = 0.7
-	_chips.scale_amount_min = 0.45
+	# Only for a cut that counts: setting the amount clears the smoke already out.
+	if cycle.is_open() or (flips_lunging and cycle.state == CrabCycle.State.ATTACK):
+		var away: Vector3 = global_basis.inverse() * push.normalized()
+		_chips.position = _face + away * 0.6 + Vector3.UP * 0.15
+		_chips.direction = away + Vector3.UP * 0.6
+		_chips.spread = 40.0
+		_chips.amount = 9
+		_chips.scale_amount_max = 0.7
+		_chips.scale_amount_min = 0.45
 	return super(push, damage_done, flips_lunging)
 
 

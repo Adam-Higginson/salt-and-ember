@@ -121,11 +121,6 @@ func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	var flipped: bool = crab != null and crab.is_flipped() and cut.flips_lunging
 	_hit_stop.freeze(strike_ticks(cut, killed, flipped, critical))
 	var from: Vector3 = _model.global_position
-	var contact: Vector3 = foe.global_position
-	if crab != null:
-		contact = crab.strike_point(from)
-	elif foe is Stumpback:
-		contact = (foe as Stumpback).strike_point(from)
 	var major: bool = killed or flipped
 	var size: float = 1.32 if major else (1.1 if critical or cut.hitstop_ticks >= 7 else 0.92)
 	var travel: Vector3 = Duellist.flat_direction(from, foe.global_position)
@@ -135,7 +130,7 @@ func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 		burst.fleck = crab.stroke_fleck
 		burst.tone = crab.stroke_tone
 		size = minf(size, crab.stroke_limit)
-	_burst(burst, contact, travel, size, major)
+	_burst(burst, _contact(foe, from), travel, size, major)
 	# The bigger the blow, the bigger the shake.
 	var shake: float = strike_shake * float(cut.hitstop_ticks) / 4.0
 	_camera_rig.shake(kill_shake if major else shake)
@@ -143,12 +138,22 @@ func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 
 # Reached it, but it wasn't open: a few grey chips and a nudge, so with the
 # sound off it doesn't look like a miss. No freeze: nothing gave way.
-func _on_glanced() -> void:
+func _on_glanced(foe: Node3D) -> void:
 	var burst: ImpactBurst = ImpactBurst.new()
 	burst.dull = true
-	var ahead: Vector3 = -_model.global_basis.z
-	_burst(burst, _model.global_position + Vector3.UP * 0.62 + ahead * 0.85, ahead, 1.0, false)
+	var from: Vector3 = _model.global_position
+	_burst(burst, _contact(foe, from), Duellist.flat_direction(from, foe.global_position),
+			1.0, false)
 	_camera_rig.shake(glance_shake)
+
+
+# Where a cut from [param from] meets [param foe], whatever its kind.
+func _contact(foe: Node3D, from: Vector3) -> Vector3:
+	if foe is Crab:
+		return (foe as Crab).strike_point(from)
+	if foe is Stumpback:
+		return (foe as Stumpback).strike_point(from)
+	return foe.global_position
 
 
 func _burst(burst: ImpactBurst, point: Vector3, travel: Vector3, size: float, major: bool,
