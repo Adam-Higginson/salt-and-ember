@@ -54,6 +54,9 @@ var stagger_seconds: float = 1.5
 var flip_seconds: float = 3.0
 ## How much health it has: the damage, from strikes while it's open, that kills it.
 var health: int = 80
+## The most damage one opening can do, or 0 for no limit. At the limit it breaks
+## free, so a long fight is won over many openings and not in one lucky one.
+var opening_limit: int = 0
 
 ## The state it's in now.
 var state: State:
@@ -79,6 +82,8 @@ var time_in_state: float:
 
 var _state: State = State.IDLE
 var _damage: int = 0
+## Damage done since it last opened up.
+var _this_opening: int = 0
 ## Seconds spent in the current state.
 var _time: float = 0.0
 
@@ -135,10 +140,16 @@ func is_committed() -> bool:
 func take_strike(damage: int = 1) -> bool:
 	if not is_open():
 		return false
-	_damage += maxi(damage, 0)
+	var dealt: int = maxi(damage, 0)
+	if opening_limit > 0:
+		dealt = mini(dealt, opening_limit - _this_opening)
+	_damage += dealt
+	_this_opening += dealt
 	if _damage >= health:
 		_enter(State.DEAD)
 		died.emit()
+	elif opening_limit > 0 and _this_opening >= opening_limit:
+		_enter(State.IDLE)
 	return true
 
 
@@ -161,6 +172,7 @@ func flip() -> bool:
 func _enter(next: State) -> void:
 	_state = next
 	_time = 0.0
+	_this_opening = 0
 	state_changed.emit(next)
 	if next == State.ATTACK:
 		attacked.emit()

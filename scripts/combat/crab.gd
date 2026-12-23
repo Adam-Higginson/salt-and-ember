@@ -135,6 +135,7 @@ var _stride: float = 0.0
 var stroke_pull: float = 0.42
 var stroke_limit: float = 1.32
 var stroke_fleck: Color = Color("c55932")
+var stroke_tone: Color = Color.WHITE
 
 @onready var _chips: CPUParticles3D = $Chips
 @onready var _shape: CollisionShape3D = $Shape

@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled;
 
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
-uniform vec3 pale : source_color = vec3(0.45, 0.47, 0.5);
+uniform vec3 pale : source_color = vec3(0.52, 0.57, 0.61);
 uniform float shown : hint_range(0.0, 1.0) = 1.0;
 varying vec3 here;
 
@@ -17,7 +17,9 @@ void fragment() {
 	float turned = pow(max(dot(NORMAL, VIEW), 0.0), 1.7);
 	// Silt passes over it, so it is never all there at once.
 	float silt = texture(field, here.xy * 0.5 + vec2(TIME * 0.006, TIME * 0.004)).r;
-	turned *= smoothstep(0.62, 0.36, silt - shown * 0.16);
+	turned *= smoothstep(0.62, 0.36, silt - shown * 0.3);
 	vec3 colour = pale * mix(0.35, 1.0, smoothstep(0.3, 0.62, worn)) * (0.03 + 0.97 * turned);
-	ALBEDO = colour * shown;
+	// Brow and cheek fall away into the dark, so it is a head and not a plate.
+	float hollowed = 0.35 + 0.65 * smoothstep(0.34, 0.02, length(here.xy * vec2(1.25, 0.8)));
+	ALBEDO = colour * hollowed * shown;
 }

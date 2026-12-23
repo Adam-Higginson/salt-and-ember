@@ -17,14 +17,18 @@ start_items = Array[ExtResource("9_item")]([ExtResource("10_pan"), ExtResource("
 
 [node name="Drowned" parent="." instance=ExtResource("5_place")]
 
-[node name="Landing" type="Marker3D" parent="."]
-position = Vector3(0, 0.1, 7.5)
+[node name="Landing" type="Marker3D" parent="." groups=["landing"]]
+position = Vector3(0, 0.1, 5)
 
 [node name="Hollow" parent="." instance=ExtResource("4_crab")]
-position = Vector3(1.8, 0, -1.6)
+position = Vector3(0, 0, -2.5)
+notice_range = 24.0
+health_override = 210
+drained = 1.0
+opening_limit = 35
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
-position = Vector3(0, 0.1, 7.5)
+position = Vector3(0, 0.1, 5)
 
 [node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_hud")]
 player = NodePath("../Player")

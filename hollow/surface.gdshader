@@ -2,6 +2,7 @@ shader_type spatial;
 uniform int finish = 0;
 uniform float erosion = 0.0;
 uniform float floor_y = 0.0;
+uniform float drained = 0.0;
 // How far the mask has broken. It is the only sign of how the fight is going.
 uniform float crack : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world_pos;
@@ -81,6 +82,10 @@ void fragment() {
 		float seep = smoothstep(0.42, 0.62, fleck) * 0.6 + 0.6 * (1.0 - smoothstep(0.05, 0.2, eyes));
 		EMISSION = vec3(0.078, 0.147, 0.133) * inside * seep * (1.0 - lost)
 				* smoothstep(0.45, 0.95, crack) * 1.5;
+		// Drained, the lamps cannot warm it: it keeps a cold light of its own.
+		float grey = dot(ALBEDO, vec3(0.3, 0.5, 0.2));
+		ALBEDO = mix(ALBEDO, vec3(0.55, 0.6, 0.64) * grey, drained);
+		EMISSION += vec3(0.48, 0.55, 0.6) * grey * 0.34 * drained;
 	} else if (finish == 2) {
 		ALBEDO = vec3(0.0001);
 		SPECULAR = 0.0;

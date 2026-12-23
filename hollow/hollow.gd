@@ -24,6 +24,10 @@ var thrown_chest: Vector3 = Vector3.ZERO
 var thrown_hands: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var thrown_knees: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## How far its colour is drained, from 0 to 1: its own place has no moon.
+@export_range(0.0, 1.0) var drained: float = 0.0
+## The most damage one opening can do (see [member CrabCycle.opening_limit]).
+@export var opening_limit: int = 0
 ## Seconds it has been coming apart without a fight, or less than nothing.
 var _parting: float = -1.0
 var _parts: Dictionary[String, Mesh] = {}
@@ -64,6 +68,10 @@ func _ready() -> void:
 	stroke_pull = 0.1
 	stroke_limit = 1.05
 	stroke_fleck = Color("8f8b84")
+	stroke_limit = lerpf(1.05, 0.78, drained)
+	stroke_tone = Color.WHITE.lerp(Color(0.6, 0.64, 0.7), drained)
+	_mist.drain(drained)
+	cycle.opening_limit = opening_limit
 	cycle.state_changed.connect(_cue)
 
 
@@ -79,10 +87,12 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
 	# The smoke tears out behind the face that was cut, away from whoever cut it.
 	var away: Vector3 = global_basis.inverse() * push.normalized()
-	_chips.position = _face + away * 0.35
+	_chips.position = _face + away * 0.6 + Vector3.UP * 0.15
 	_chips.direction = away + Vector3.UP * 0.6
 	_chips.spread = 40.0
-	_chips.amount = 15
+	_chips.amount = 9
+	_chips.scale_amount_max = 0.7
+	_chips.scale_amount_min = 0.45
 	return super(push, damage_done, flips_lunging)
 
 
@@ -99,6 +109,8 @@ func _on_died() -> void:
 	remove_from_group(GROUP)
 	_wake.emitting = false
 	_chips.amount = 32
+	_chips.scale_amount_max = 1.0
+	_chips.scale_amount_min = 1.0
 	_chips.restart()
 	_shape.set_deferred("disabled", true)
 	died.emit()

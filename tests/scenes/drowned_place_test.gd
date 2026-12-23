@@ -25,5 +25,11 @@ func test_the_air_is_only_borrowed() -> void:
 	await physics_ticks(runner, 2)
 	place.enter(player)
 	assert_object(player.camera_rig.camera.environment).is_same(place.air)
+	var spirit: LanternSpirit = player.get_node("LanternSpirit") as LanternSpirit
+	var focus: LockOn = player.get_node("LockOn") as LockOn
+	assert_object(spirit.held).is_not_null()
+	var far: float = focus.reach
 	place.leave()
+	assert_object(spirit.held).is_null()
+	assert_float(focus.reach).is_less(far)
 	assert_object(player.camera_rig.camera.environment).is_null()

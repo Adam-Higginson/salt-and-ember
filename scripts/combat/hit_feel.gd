@@ -133,6 +133,7 @@ func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	if crab != null:
 		burst.pull = crab.stroke_pull
 		burst.fleck = crab.stroke_fleck
+		burst.tone = crab.stroke_tone
 		size = minf(size, crab.stroke_limit)
 	_burst(burst, contact, travel, size, major)
 	# The bigger the blow, the bigger the shake.

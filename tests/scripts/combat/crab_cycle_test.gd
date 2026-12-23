@@ -246,3 +246,22 @@ func test_flipped_lasts_longer_than_a_stagger_or_an_opening() -> void:
 func _open() -> void:
 	_cycle.engage()
 	_cycle.tick(_cycle.windup_seconds + _cycle.attack_seconds)
+
+
+func test_one_opening_can_only_do_so_much() -> void:
+	var cycle: CrabCycle = CrabCycle.new()
+	cycle.health = 100
+	cycle.opening_limit = 35
+	cycle.engage()
+	cycle.tick(cycle.windup_seconds)
+	cycle.parry(true)
+	assert_bool(cycle.take_strike(20)).is_true()
+	assert_bool(cycle.is_open()).is_true()
+	assert_bool(cycle.take_strike(200)).is_true()
+	assert_int(cycle.damage_taken).is_equal(35)
+	assert_bool(cycle.is_open()).is_false()
+	cycle.engage()
+	cycle.tick(cycle.windup_seconds)
+	cycle.parry()
+	cycle.take_strike(30)
+	assert_int(cycle.damage_taken).is_equal(65)

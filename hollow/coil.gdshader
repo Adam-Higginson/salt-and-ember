@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+uniform float drained = 0.0;
 uniform bool veil = false;
 uniform float phase;
 uniform float dispersal = 0.0;
@@ -47,5 +48,6 @@ void fragment() {
 		density = (1.0 - smoothstep(0.07, 0.48, edge)) * (0.24 + 0.56 * ink)
 			* smoothstep(0., 0.14, UV.y) * (1.0 - smoothstep(0.84, 1., UV.y));
 	}
+	ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.3, 0.45, 0.25)) * vec3(0.42, 0.44, 0.66), drained);
 	ALPHA = density * 0.87 * (1.0 - dispersal);
 }

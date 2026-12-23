@@ -12,7 +12,7 @@ uniform float mist_begin = 6.0;
 uniform float mist_end = 27.0;
 uniform float mist_curve = 1.5;
 // How quickly the dark takes what is below, for each metre looked through.
-uniform float murk = 0.045;
+uniform float murk = 0.026;
 // Where feet have come down: x and z, how long ago, and how heavily.
 uniform vec4 treads[12];
 
