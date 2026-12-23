@@ -110,6 +110,9 @@ func _paint() -> bool:
 		if not art.dress():
 			art.free()
 			return false
+		# The flock's own setting doesn't reach the meshes inside each bird.
+		for found: Node in art.find_children("*", "GeometryInstance3D", true, false):
+			(found as GeometryInstance3D).cast_shadow = cast_shadow
 		var bird: Node3D = Node3D.new()
 		bird.add_child(art)
 		add_child(bird)

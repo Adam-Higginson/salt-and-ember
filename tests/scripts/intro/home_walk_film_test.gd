@@ -28,8 +28,15 @@ func test_the_bench_turn_releases_the_sibling_on_a_skip() -> void:
 func test_the_twins_are_solid_to_each_other_again_once_they_part_after_the_bench() -> void:
 	var player: Player3D = _walk.player
 	var twin: Crewmate = _walk.film_sibling.crewmate
-	_walk._let_them_sit_close()
+	# Started part way through, as the jump points do: the title isn't needed.
+	var talk: Conversation = _walk.conversation
+	assert_bool(talk.play(HomeWalk.OPENING_FILM, player, &"check_bench_talk")).is_true()
 	assert_array(player.get_collision_exceptions()).contains([twin])
+	twin.global_position = player.global_position + Vector3(3.0, 0.0, 0.0)
+	player.controls_enabled = true
+	_walk._part_from_the_bench()
+	assert_array(player.get_collision_exceptions()).contains([twin])
+	talk.stop()
 	# Still side by side when the film lets go: not yet, or they'd be thrown apart.
 	player.controls_enabled = true
 	twin.global_position = player.global_position + Vector3(0.4, 0.0, 0.0)
