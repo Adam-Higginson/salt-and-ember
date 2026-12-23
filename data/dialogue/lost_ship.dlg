@@ -39,6 +39,7 @@ heron: ...You came back.
 heron: ...Knew one of you would.
 @wait 0.6
 heron: ...Light the flame. ...Don't let it go out again.
+@place player before_the_captain
 @hold_up captains_key
 narrator: You got the Captain's Key!
 set has_captains_key

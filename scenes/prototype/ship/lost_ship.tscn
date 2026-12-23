@@ -124,7 +124,7 @@ veiled = 1.0
 material = SubResource("DeckMurk")
 
 [node name="GreatLanternRelit" parent="."]
-cold_density = 0.045
+cold_density = 0.062
 looks = Array[Resource]([ExtResource("look_aboard"), ExtResource("look_thinning"), ExtResource("look_free")])
 
 [node name="StewPot" parent="Model/Things"]

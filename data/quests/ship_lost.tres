@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="Quest" format=3 uid="uid://babbq1gjssffy"]
 
-[ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="1_xmiab"]
-[ext_resource type="Script" path="res://scripts/story/quest/quest.gd" id="quest"]
-[ext_resource type="Script" path="res://scripts/story/quest/quest_stage.gd" id="stage"]
+[ext_resource type="Script" uid="uid://dohfl6eoqt01q" path="res://scripts/story/quest/quest_action.gd" id="1_xmiab"]
+[ext_resource type="Script" uid="uid://cot2e1xwaa5ed" path="res://scripts/story/quest/quest.gd" id="quest"]
+[ext_resource type="Script" uid="uid://byqvbr6wsjjau" path="res://scripts/story/quest/quest_stage.gd" id="stage"]
 
 [sub_resource type="Resource" id="Aboard"]
 script = ExtResource("stage")
