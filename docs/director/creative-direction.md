@@ -74,8 +74,9 @@ screenplay as the twins' guardian, but marked provisional in Adam's own notes.
   while the player has control (Adam, 22 December 2026).
 - **Your own lines are always chosen.** Whatever the player's character says is a reply to pick,
   even when there is only one, so it feels like you speaking (Adam, 22 December 2026).
-- **No big objective text.** Somebody says what to do next. A button that does something in a shot
-  gets the same small corner prompt as everywhere else (`night_notice.gd`; Adam, 22 December 2026).
+- **No big objective text.** Somebody says what to do next, and while you explore a small slip of
+  journal paper at the side of the screen keeps it (`ui/objective_slip.gd`; Adam, 23 December 2026).
+  A button that does something in a shot gets the same small corner prompt as everywhere else (`night_notice.gd`; Adam, 22 December 2026).
 - **Cooking is done with the hands.** Adam really likes how the hot chocolate is made: the thing
   you chose is lifted over the pot, tipped or shaken in, and the pot is picked up and poured. Use
   that wherever the game cooks, instead of an item vanishing into a pan. It lives in

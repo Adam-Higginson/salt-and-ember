@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c21x16ubn7aa7"
-path="res://.godot/imported/list_herring.png-c0d9cd7c0370de5c1049e8d5c4f422d9.ctex"
+uid="uid://b6dxfvrdul0q7"
+path="res://.godot/imported/objective_slip.png-a7a5d07acb1550c78e77a917620ac3da.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/journal/list_herring.png"
-dest_files=["res://.godot/imported/list_herring.png-c0d9cd7c0370de5c1049e8d5c4f422d9.ctex"]
+source_file="res://assets/journal/objective_slip.png"
+dest_files=["res://.godot/imported/objective_slip.png-a7a5d07acb1550c78e77a917620ac3da.ctex"]
 
 [params]
 

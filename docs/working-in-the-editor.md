@@ -944,6 +944,7 @@ A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 | **ID** | Must match the file name |
 | **Stages** | The objectives, in order. The current one is the first not done |
 | Stage **Title** | What you call the stage in the editor. The player never sees it |
+| Stage **Objective** | What the slip at the side of the screen says while this is the current stage, on the home island's main quests. One short sentence: about 50 letters is three lines. The quest's **Title** is written above it |
 | Stage **Done When** | A flag, or several joined by `and` (see the table below). Empty means never done by itself |
 | Stage **Hint Target** | Where the lantern leans: a person's id (`fisherman`) or a mark's name |
 | Stage **On Done** | What happens then: give an item, set a flag, play a section, have the lantern speak |

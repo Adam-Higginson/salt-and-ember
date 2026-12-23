@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5oqs00tw385b"
-path="res://.godot/imported/list_thyme.png-3e15ba36f341a765da9fc8f4e36cf40d.ctex"
+uid="uid://doel3415lt37q"
+path="res://.godot/imported/slip_herring.png-7f93e8f886da88e0ea0038749f368e35.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/journal/list_thyme.png"
-dest_files=["res://.godot/imported/list_thyme.png-3e15ba36f341a765da9fc8f4e36cf40d.ctex"]
+source_file="res://assets/journal/slip_herring.png"
+dest_files=["res://.godot/imported/slip_herring.png-7f93e8f886da88e0ea0038749f368e35.ctex"]
 
 [params]
 
