@@ -43,3 +43,10 @@ func _fillets() -> int:
 		if item.item.id == &"herring_fillet":
 			count += 1
 	return count
+
+
+func test_nell_can_be_asked_about_supper_after_loading_in_her_kitchen() -> void:
+	await open_at([&"quest.home_errand.started", &"home_at_nells"] as Array[StringName],
+			^"NellsCottage/Marks/kitchen_player", true)
+	assert_str(String(nell().talk)).is_equal("nells_journal")
+	await holds_together(3.0)

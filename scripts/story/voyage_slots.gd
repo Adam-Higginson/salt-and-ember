@@ -84,8 +84,9 @@ static func keep(kind: Kind, data: Dictionary, where: StringName, number: int = 
 	return SaveGame.put(SaveGame.read(file), path_of(current))
 
 
-## Makes the save in [param file] where the voyage being played is now, so that
-## carrying on goes back to it. The others stay as they are.
+## Makes the save in [param file] where the voyage being played is now. The others
+## stay as they are, so until something is saved here, Continue on the title still
+## goes on from the newest of them.
 static func go_back_to(file: String) -> bool:
 	var data: Dictionary = SaveGame.read(file)
 	if data.is_empty() or (file != SaveGame.path and not SaveGame.put(data, SaveGame.path)):

@@ -16,6 +16,9 @@ func _ready() -> void:
 
 
 func _grow_back() -> void:
+	# It waits a moment, and the island may be gone by then.
+	if not is_inside_tree():
+		return
 	var picked: Array[Gatherable3D] = []
 	for child: Node in $Bushes.get_children():
 		var bush: Gatherable3D = child as Gatherable3D

@@ -5,6 +5,8 @@ extends Node
 ## the props remember ([Kept]). [HomeWaters] makes one. [VoyageKeeper] asks it
 ## whether you may save, and for what to save.
 
+const TWIN: String = "Islanders/Twin"
+const NellsSupper = preload("res://scripts/intro/nells_supper.gd")
 ## The group of whatever can save the place it's in: it has [method why_not],
 ## [method capture] and [method where].
 const GROUP: StringName = &"keeps_place"
@@ -89,9 +91,8 @@ func capture() -> Dictionary:
 		"hearts": _hearts().halves,
 		"props": Kept.capture(_waters),
 		"loose": _loose(),
+		"company": _company_now(),
 	}
-	if indoors:
-		here["company"] = _company_now()
 	data[HERE] = here
 	data["doing"] = _doing()
 	return data
@@ -192,6 +193,7 @@ func _arrive() -> void:
 	if not _player.is_on_floor() or _player.global_position.y < _vector(_here.get("at")).y - DROP:
 		if _house != null:
 			_house.visible = false
+		_here["indoors"] = false
 		Island.stand_at(_player, _walk.stand)
 	_here = {}
 	var talk: Conversation = Conversation.find(self)
@@ -203,7 +205,7 @@ func _arrive() -> void:
 	lift.tween_callback(_cover.queue_free)
 
 
-# Who was in the cottage with you, and where.
+# Where Nell and Clem are.
 func _company_now() -> Dictionary:
 	var company: Dictionary = {}
 	for path: String in _company():
@@ -217,30 +219,40 @@ func _company_now() -> Dictionary:
 
 
 func _seat_the_company() -> void:
-	var clem: Crewmate = _waters.get_node_or_null(^"Islanders/Twin") as Crewmate
+	var clem: Crewmate = _waters.get_node_or_null(TWIN) as Crewmate
 	var step: Node3D = _waters.get_node_or_null(^"NellsStepTwin") as Node3D
-	if clem != null and step != null and not is_indoors() \
-			and not Game.dialogue.is_set(&"home_asked"):
+	if is_indoors():
+		for path: String in _company():
+			_seat(path)
+		var supper: NellsSupper = _waters.get_node_or_null(^"Islanders/NellsSupper") as NellsSupper
+		if supper != null:
+			supper.carry_on_inside()
+	elif clem != null and step != null and not Game.dialogue.is_set(&"home_at_nells"):
 		# Clem ran on ahead of you from the bench, and has got there by now.
 		clem.set_present(true)
 		clem.global_transform = step.global_transform
 		clem.reset_physics_interpolation()
-	var company: Dictionary = _part(_here, "company")
-	for path: String in _company():
-		if not company.get(path) is Dictionary:
-			continue
-		var person: Crewmate = _company()[path]
-		var spot: Dictionary = company[path]
-		var about: bool = spot.get("about", true)
-		person.set_present(about)
-		person.global_position = _vector(spot.get("at"))
-		person.global_rotation.y = str(spot.get("yaw", 0.0)).to_float()
-		person.reset_physics_interpolation()
+	elif not Game.quests.is_active(&"home_sail"):
+		# Helping Nell. From the spyglass on, Lookout has put Clem where they wait.
+		_seat(TWIN)
+
+
+# Puts one of them back where the save says they were.
+func _seat(path: String) -> void:
+	var spot: Dictionary = _part(_part(_here, "company"), path)
+	var person: Crewmate = _company().get(path)
+	if spot.is_empty() or person == null:
+		return
+	var about: bool = spot.get("about", true)
+	person.set_present(about)
+	person.global_position = _vector(spot.get("at"))
+	person.global_rotation.y = str(spot.get("yaw", 0.0)).to_float()
+	person.reset_physics_interpolation()
 
 
 func _company() -> Dictionary[String, Crewmate]:
 	var found: Dictionary[String, Crewmate] = {}
-	for path: String in ["Islanders/Neighbours/Nell", "Islanders/Twin"]:
+	for path: String in ["Islanders/Neighbours/Nell", TWIN]:
 		var person: Crewmate = _waters.get_node_or_null(path) as Crewmate
 		if person != null:
 			found[path] = person

@@ -9,7 +9,7 @@ scripts/intro/ask_the_bees.gd        The thyme is home_supper_thyme; the bees fl
 scripts/intro/nells_door.gd          Opens and shuts by the story flags.
 scripts/intro/twins_bedtime.gd       Going to bed is home_twins_asleep, and the night saves itself.
 scripts/intro/wood_gate.gd           The gate, its key and the lamp are in your pockets and flags.
-scripts/people/crewmate.gd           What people have said is in the flags; they walk their rounds again.
+scripts/people/crewmate.gd           What's been said is in the flags, HomeKeeper puts Nell and Clem back, and the rest walk their rounds.
 scripts/props/find.gd                Each find has its own flag and goes in your pockets.
 scripts/props/gatherable_3d.gd       A bush has its own flag; one without a flag joins Kept.
 scripts/props/loose_coins.gd         The flag remembers they were found.

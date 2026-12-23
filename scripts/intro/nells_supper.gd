@@ -68,6 +68,12 @@ func _ready() -> void:
 	_pot.add_child(_spoon)
 
 
+## A voyage loaded inside Nell's: they do and say what they would if you'd just
+## come in at her door.
+func carry_on_inside() -> void:
+	_ended(&"into_nells")
+
+
 func _started(tree_id: StringName) -> void:
 	if not _inside:
 		return

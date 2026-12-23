@@ -55,8 +55,8 @@ var _opened_frame: int = -1
 var _on_yes: Callable = Callable()
 ## Whether the question came from a quick key, so that No goes back to playing.
 var _asked_in_play: bool = false
-var _keeper: VoyageKeeper = VoyageKeeper.new()
-var _voyage_page: PauseVoyagePage = PauseVoyagePage.new()
+var _keeper: VoyageKeeper = null
+var _voyage_page: PauseVoyagePage = null
 
 @onready var _inventory: InventoryScreen = %InventoryScreen
 @onready var _system: PauseSystemPage = %SystemPage
@@ -83,6 +83,8 @@ func _ready() -> void:
 	_crafts_tab.pressed.connect(show_page.bind(Page.CRAFTS))
 	_ship_tab.pressed.connect(show_page.bind(Page.SHIP))
 	_voyage_tab.pressed.connect(show_page.bind(Page.VOYAGE))
+	_keeper = VoyageKeeper.new()
+	_voyage_page = PauseVoyagePage.new()
 	_voyage_page.theme = _system.theme
 	add_child(_voyage_page)
 	move_child(_voyage_page, _crafts_page.get_index() + 1)

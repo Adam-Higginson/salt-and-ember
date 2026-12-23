@@ -10,9 +10,7 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	for flag: StringName in ASKED:
 		Game.dialogue.set_flag(flag)
 	Game.dialogue.set_flag(&"home_first_watch")
-	var probe: Node = SCENE.instantiate()
-	var at: Vector3 = (probe.get_node(^"NellsStepOut") as Node3D).position
-	probe.free()
+	var at: Vector3 = _place_of(&"NellsStepOut")
 	var toolbar: Toolbar = Toolbar.new()
 	toolbar.add(ItemInstance.from_dict({"id": "bread", "quality": 2}))
 	var save: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
@@ -33,8 +31,25 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	await ticks(HomeKeeper.SETTLE_TICKS + 6)
 	assert_float(home.walk.player.global_position.distance_to(at)).is_less(0.5)
 	assert_bool(home.walk.player.toolbar.has_item(&"bread")).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_asked")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
 	assert_str(Game.hero_name).is_equal("Ola")
 	assert_bool(VoyageSlots.being_played).is_true()
 	assert_bool(OpeningFlow.straight_back).is_false()
 	assert_str((home.get_node(^"Keeper") as HomeKeeper).why_not()).is_empty()
+
+
+# Read from the scene's file: the island itself takes seconds to build.
+func _place_of(mark: StringName) -> Vector3:
+	var nodes: SceneState = SCENE.get_state()
+	for node: int in nodes.get_node_count():
+		if nodes.get_node_name(node) != mark:
+			continue
+		for property: int in nodes.get_node_property_count(node):
+			match nodes.get_node_property_name(node, property):
+				&"transform":
+					var transform: Transform3D = nodes.get_node_property_value(node, property)
+					return transform.origin
+				&"position":
+					return nodes.get_node_property_value(node, property)
+	fail("There's no %s" % mark)
+	return Vector3.ZERO

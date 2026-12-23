@@ -6,18 +6,19 @@ extends GameTestSuite
 
 const SCENE: PackedScene = preload("res://scenes/prototype/intro/home_waters.tscn")
 
-## The evening's steps, each with all that comes before it.
+## The evening's steps, each with all that comes before it. Only flags the evening
+## really sets: home_asked, for one, belongs to the older chapter.
 const TO_NELL: Array[StringName] = [&"quest.home_errand.started"]
 const ASKED: Array[StringName] = [&"quest.home_errand.started", &"home_at_nells",
-		&"home_asked", &"home_journal", &"home_journal_shared", &"home_island_map",
+		&"home_journal", &"home_journal_shared", &"home_island_map",
 		&"home_family_supper", &"home_shown_way"]
 const SHOPPED: Array[StringName] = [&"quest.home_errand.started", &"home_at_nells",
-		&"home_asked", &"home_journal", &"home_journal_shared", &"home_island_map",
+		&"home_journal", &"home_journal_shared", &"home_island_map",
 		&"home_family_supper", &"home_shown_way", &"home_supper_thyme", &"home_thyme_found",
 		&"home_thyme_shown", &"shop.fishmonger.met", &"shop.general_store.met",
 		&"has_chefs_knife"]
 const FED: Array[StringName] = [&"quest.home_errand.started", &"home_at_nells",
-		&"home_asked", &"home_journal", &"home_journal_shared", &"home_island_map",
+		&"home_journal", &"home_journal_shared", &"home_island_map",
 		&"home_family_supper", &"home_shown_way", &"has_chefs_knife", &"home_supper_served",
 		&"home_lamp"]
 const WOOD: Array[StringName] = [&"find_hideout_spyglass", &"home_lamp_errand",
@@ -51,7 +52,7 @@ func open_at(flags: Array[StringName], mark: NodePath, indoors: bool = false,
 		world.walk.hand_over_seconds = 0.0
 		world.begin_at_opening(true))
 	if indoors:
-		(_world.get_node(^"NellsCottage") as Node3D).visible = true
+		await _go_in()
 	var spot: Node3D = _world.get_node(mark) as Node3D
 	player().global_position = spot.to_global(offset) + Vector3.UP * 0.1
 	player().reset_motion()
@@ -78,6 +79,7 @@ func holds_together(clem_within: float = 9.0) -> void:
 	assert_str(keeper().why_not()).is_empty()
 	var before: Dictionary[String, String] = offers()
 	var clem: Vector3 = twin().global_position
+	var talks: Array[StringName] = [twin().talk, nell().talk]
 	var at: Vector3 = player().global_position
 	var stages: Array[String] = quests()
 	var carried: Dictionary = player().toolbar.to_dict()
@@ -93,6 +95,7 @@ func holds_together(clem_within: float = 9.0) -> void:
 	assert_dict(player().toolbar.to_dict()).is_equal(carried)
 	assert_float(player().global_position.distance_to(at)).is_less(0.2)
 	assert_float(twin().global_position.distance_to(clem)).is_less(clem_within)
+	assert_array([twin().talk, nell().talk]).is_equal(talks)
 	assert_bool(player().controls_enabled).is_true()
 	assert_str(keeper().why_not()).is_empty()
 
@@ -125,6 +128,10 @@ func player() -> Player3D:
 	return _world.walk.player
 
 
+func nell() -> Crewmate:
+	return _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+
+
 func keeper() -> HomeKeeper:
 	return _world.get_node(^"Keeper") as HomeKeeper
 
@@ -152,6 +159,14 @@ func _open(prepare: Callable) -> void:
 	add_child(_world)
 	hold_islanders_still(_world)
 	assert_bool(await wait_for_signal(_world.walk.came_ashore, 12.0)).is_true()
+
+
+# Through Nell's door, so everyone in there is as they'd be.
+func _go_in() -> void:
+	var talk: Conversation = Conversation.find(_world)
+	assert_bool(talk.play(&"into_nells", player())).is_true()
+	while talk.is_active():
+		await get_tree().physics_frame
 
 
 # The spot is near a mark, and the ground there slopes.
