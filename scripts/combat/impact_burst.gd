@@ -9,6 +9,10 @@ const RUST: Color = Color("c55932")
 const DULL: Color = Color("85827c")
 const LIFETIME: float = 0.45
 
+## Shared by every burst and kept: with a material of its own, each burst made
+## the graphics card's programs for it again, a hitch on every blow.
+static var _paint: StandardMaterial3D = null
+
 ## How far the mark is pulled towards the camera, clear of the body it is on.
 var pull: float = 0.42
 ## The second colour of the flecks a finishing blow throws.
@@ -19,7 +23,6 @@ var tone: Color = Color.WHITE
 var dull: bool = false
 
 var _ink: ImmediateMesh = ImmediateMesh.new()
-var _paint: StandardMaterial3D = StandardMaterial3D.new()
 var _age: float = 0.0
 var _angle: float = 0.0
 var _accent: Color = GOLD
@@ -45,17 +48,38 @@ func start(stop: HitStop, point: Vector3, travel: Vector3, size: float, major: b
 			global_position += point.direction_to(camera.global_position) * pull
 		var local: Vector3 = camera.global_basis.inverse() * travel
 		_angle = Vector2(local.x, local.y).angle() if absf(local.x) > 0.15 else 0.38
-	_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_paint.vertex_color_use_as_albedo = true
-	_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_paint.billboard_keep_scale = true
 	mesh = _ink
 	_draw_burst()
 
 
+## Draws a mark with no size, so nothing shows, wherever the camera looks. The
+## first mark drawn in a game stops it for a moment, so this is drawn before
+## there's a fight. Whoever calls this frees it.
+func rehearse() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	extra_cull_margin = 16384.0
+	_ink.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _shared_paint())
+	_ink.surface_set_color(FOAM)
+	for corner: int in 3:
+		_ink.surface_add_vertex(Vector3.ZERO)
+	_ink.surface_end()
+	mesh = _ink
+
+
+static func _shared_paint() -> StandardMaterial3D:
+	if _paint == null:
+		_paint = StandardMaterial3D.new()
+		_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_paint.vertex_color_use_as_albedo = true
+		_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_paint.billboard_keep_scale = true
+	return _paint
+
+
 func _process(delta: float) -> void:
-	if _stop.is_frozen():
+	if _stop == null or _stop.is_frozen():
 		return
 	_age += delta
 	if _age >= LIFETIME:
@@ -66,7 +90,7 @@ func _process(delta: float) -> void:
 
 func _draw_burst() -> void:
 	_ink.clear_surfaces()
-	_ink.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _paint)
+	_ink.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _shared_paint())
 	if dull:
 		_draw_dull()
 		_ink.surface_end()

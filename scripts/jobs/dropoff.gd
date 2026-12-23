@@ -38,7 +38,7 @@ func _ready() -> void:
 	_reach.describe_use = func(player: Player3D) -> String:
 		return prompt_text if _can_take(player) else ""
 	_reach.used.connect(put_in)
-	# How many are in isn't saved, but whether the job is done is.
+	Kept.join(self)
 	var owner_job: SideJob = SideJob.find(get_tree(), job)
 	_show_what_is_in(needed if owner_job != null \
 			and owner_job.state() >= SideJob.State.DONE else 0)
@@ -93,3 +93,14 @@ func _slot_of(player: Player3D) -> int:
 		if other != null and other.item.id == accepts:
 			return slot
 	return -1
+
+
+## For a save: how many are in (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"count": count} if count > 0 else {}
+
+
+func restore(data: Dictionary) -> void:
+	count = clampi(str(data.get("count", 0)).to_int(), 0, needed)
+	_reach.enabled = not is_complete()
+	_show_what_is_in(count)

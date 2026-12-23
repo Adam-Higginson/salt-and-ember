@@ -41,9 +41,8 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Game.dialogue.reset()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save + ".preview"))
-	SaveGame.path = test_save
-	SaveGame.erase()
+	use_test_saves()
+	erase_test_save()
 
 
 func test_a_preview_cannot_touch_the_real_save() -> void:

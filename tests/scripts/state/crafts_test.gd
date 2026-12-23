@@ -159,7 +159,7 @@ func test_loading_replays_no_level_up() -> void:
 	assert_int(_crafts.level(&"whittling")).is_equal(3)
 
 
-func test_an_old_save_starts_every_craft_at_level_one() -> void:
+func test_a_save_without_crafts_starts_every_craft_at_level_one() -> void:
 	_crafts.grant(&"whittling", &"huge")
 	SaveGame.write({"version": SaveGame.VERSION, "flags": {"home_clean_kitchen": 1}})
 	SaveGame.restore(SaveGame.read(), null, null, null, null, null, _crafts)

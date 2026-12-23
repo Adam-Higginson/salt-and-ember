@@ -9,7 +9,6 @@ const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Follows = preload("res://scripts/night/clem_follows.gd")
 const Tether = preload("res://scripts/night/night_tether.gd")
 const Route = preload("res://scripts/night/night_route.gd")
-const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters
@@ -152,8 +151,6 @@ func test_she_comes_along_while_the_next_foe_is_only_waiting() -> void:
 
 func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fight() -> void:
 	await _ashore()
-	var kept_at: String = Checkpoint.path
-	Checkpoint.path = "user://night_walk_test_%d.json" % OS.get_process_id()
 	var player: Player3D = _walk.player
 	_night.part = Night.Part.DOOR
 	_night._wait_at_the_door()
@@ -203,8 +200,6 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 	assert_int(_night.part).is_equal(Night.Part.PIER)
 	assert_bool(Game.dialogue.is_set(&"home_night_quay")).is_true()
 	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.OFF)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Checkpoint.path))
-	Checkpoint.path = kept_at
 
 
 # Reads through whatever is being said until the player can move.

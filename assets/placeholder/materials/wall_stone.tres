@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3 uid="uid://bt6lbubafa7ek"]
+
+[ext_resource type="Shader" path="res://shaders/path_stone.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_albedo.webp" id="2_albedo"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/rock_normal.webp" id="3_normal"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/rock_albedo = ExtResource("2_albedo")
+shader_parameter/rock_normal = ExtResource("3_normal")
+shader_parameter/tile = 1.1
+shader_parameter/top_color = Color(0.82, 0.75, 0.67, 1)
+shader_parameter/side_color = Color(0.8, 0.72, 0.64, 1)
+shader_parameter/foot_color = Color(0.2, 0.16, 0.15, 1)
+shader_parameter/texture_amount = 0.6
+shader_parameter/normal_strength = 0.8
+shader_parameter/moss_amount = 0.6
+shader_parameter/squared_stones = true

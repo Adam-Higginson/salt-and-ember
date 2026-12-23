@@ -563,12 +563,15 @@ func check_scene_text(path: String, text: String) -> void:
 	_check_scene_actions(path, scene)
 
 
-## Checks one scene or resource's text for a mesh saved into it.
+## Checks one scene or resource's text for a mesh saved into it. Pointing at a
+## model file of its own (an .obj) is fine: the scene holds none of its data.
 func check_meshes(path: String, text: String) -> void:
 	if registry.own_meshes.has(path):
 		return
+	var held: String = SceneText.regex("model_file",
+			"\\[ext_resource [^\\n]*path=\"[^\"]*\\.obj\"[^\\n]*\\]").sub(text, "", true)
 	for mesh: String in MESH_TYPES:
-		if text.contains("type=\"%s\"" % mesh):
+		if held.contains("type=\"%s\"" % mesh):
 			_add(Severity.ERROR, &"mesh", path,
 					"has %s data saved in it. A model from third-party art must never be saved "
 					% mesh + "into a scene (this repo is public). If this one is our own, "

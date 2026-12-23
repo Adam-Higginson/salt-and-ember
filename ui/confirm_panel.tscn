@@ -2,12 +2,6 @@
 
 [ext_resource type="Script" uid="uid://cd0pj4458g4mi" path="res://ui/confirm_panel.gd" id="1"]
 [ext_resource type="Theme" uid="uid://bts1as288dssw" path="res://ui/menu_theme.tres" id="2_theme"]
-[ext_resource type="FontVariation" path="res://assets/fonts/book_font.tres" id="3_book"]
-
-[sub_resource type="StyleBoxFlat" id="chosen"]
-draw_center = false
-border_width_bottom = 1
-border_color = Color(0.9, 0.7, 0.35, 1)
 
 [node name="ConfirmPanel" type="CanvasLayer" unique_id=2141306868]
 process_mode = 3
@@ -41,8 +35,6 @@ horizontal_alignment = 1
 [node name="Detail" type="Label" parent="Panel/VBox" unique_id=237865145]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_fonts/font = ExtResource("3_book")
-theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/VBox" unique_id=1759098862]
@@ -53,11 +45,9 @@ alignment = 1
 [node name="YesButton" type="Button" parent="Panel/VBox/Buttons" unique_id=1533312593]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_styles/focus = SubResource("chosen")
 text = "Yes"
 
 [node name="NoButton" type="Button" parent="Panel/VBox/Buttons" unique_id=593365903]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_styles/focus = SubResource("chosen")
 text = "No"

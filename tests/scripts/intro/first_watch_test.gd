@@ -89,6 +89,8 @@ func test_detours_prompt_once_and_release_the_guides_after_the_map() -> void:
 	world.title.exit_fade_seconds = 0.05
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	hold_islanders_still(world)
+	var fern: Crewmate = world.get_node(^"Islanders/Neighbours/Fern") as Crewmate
+	(fern.get_node(^"Routine") as Islander).process_mode = Node.PROCESS_MODE_INHERIT
 	var watch: Watch = world.get_node(^"Islanders/FirstWatch") as Watch
 	var may: Crewmate = world.get_node(^"Islanders/Neighbours/May") as Crewmate
 	var home: Vector3 = may.global_position
@@ -97,9 +99,14 @@ func test_detours_prompt_once_and_release_the_guides_after_the_map() -> void:
 	world.title.choice.choose(PlayerLook.Body.BOY)
 	await physics_ticks(runner, 45)
 	assert_bool(watch._guides.is_empty()).is_true()
+	# Fern is out on a round (#885) when the film ends, and must still hold the lane.
+	(fern.get_node(^"Routine") as Islander).set_off()
+	await physics_ticks(runner, 5)
+	assert_bool((fern.get_node(^"Walker") as GroundWalker).is_walking).is_true()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
 	assert_bool(watch._guides.is_empty()).is_false()
+	assert_bool((fern.get_node(^"Walker") as GroundWalker).is_walking).is_false()
 	var route: Path3D = world.get_node(^"NellsWay") as Path3D
 	for guide: Watch.Guide in watch._guides:
 		var spot: Vector3 = guide.person.global_position

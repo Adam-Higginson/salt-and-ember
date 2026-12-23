@@ -380,6 +380,12 @@ func give_owned_tools() -> void:
 		_give(StringName("has_%s" % item.id))
 
 
+## Hands you any tool you own that isn't on your toolbar. Tools only: an item you
+## own may be somewhere you put it down.
+func give_missing_tools() -> void:
+	_retry_owned_tools()
+
+
 ## Stop after a rescue or teleport, including any movement queued before it.
 func reset_motion() -> void:
 	if _contact != null:

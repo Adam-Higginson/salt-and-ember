@@ -12,12 +12,51 @@ extends RefCounted
 ## The cells, in metres, the pieces are sorted into.
 const CELL: float = 3.0
 
-static var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
-static var _from: PackedVector3Array = PackedVector3Array()
-static var _to: PackedVector3Array = PackedVector3Array()
-static var _half_span: float = 0.0
+static var _pieces: Pieces = Pieces.new()
 static var _built_for: int = 0
 static var _stamp: int = 0
+
+
+## Every path's pieces, sorted into cells. Never changed once built (a path that
+## changes gets new ones made), so a background thread can keep asking the
+## ones it was given.
+class Pieces extends RefCounted:
+	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	var from: PackedVector3Array = PackedVector3Array()
+	var to: PackedVector3Array = PackedVector3Array()
+	var half_span: float = 0.0
+
+
+	## How far (x, z) is from the nearest path, or [param limit] beyond that.
+	func capped_distance(x: float, z: float, limit: float) -> float:
+		if from.is_empty():
+			return limit
+		# Pieces are indexed at their midpoints. Include those just outside the
+		# search square whose ends can still reach inside it.
+		var reach: float = limit + half_span
+		var low: Vector2i = IslandPaths._cell_of(x - reach, z - reach)
+		var high: Vector2i = IslandPaths._cell_of(x + reach, z + reach)
+		var p: Vector2 = Vector2(x, z)
+		var best: float = limit
+		for cz: int in range(low.y, high.y + 1):
+			for cx: int in range(low.x, high.x + 1):
+				var cell: Vector2i = Vector2i(cx, cz)
+				if not cells.has(cell):
+					continue
+				for i: int in cells[cell]:
+					best = minf(best, to_piece(p, i).x)
+		return best
+
+
+	## How far [param p] is from piece [param index], and the path's height at
+	## its nearest point.
+	func to_piece(p: Vector2, index: int) -> Vector2:
+		var a3: Vector3 = from[index]
+		var b3: Vector3 = to[index]
+		var a: Vector2 = Vector2(a3.x, a3.z)
+		var ab: Vector2 = Vector2(b3.x, b3.z) - a
+		var t: float = clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
+		return Vector2(p.distance_to(a + ab * t), lerpf(a3.y, b3.y, t))
 
 
 ## Forgets the cells: call when a path has changed.
@@ -42,7 +81,7 @@ static func lines(tree: SceneTree) -> Array[PathLine]:
 static func nearest(tree: SceneTree, x: float, z: float) -> Vector2:
 	_prepare(tree)
 	var best: Vector2 = Vector2(INF, 0.0)
-	if _from.is_empty():
+	if _pieces.from.is_empty():
 		return best
 	var p: Vector2 = Vector2(x, z)
 	var cell: Vector2i = _cell_of(x, z)
@@ -53,9 +92,9 @@ static func nearest(tree: SceneTree, x: float, z: float) -> Vector2:
 			for cx: int in range(cell.x - reach, cell.x + reach + 1):
 				if absi(cx - cell.x) != reach and absi(cz - cell.y) != reach:
 					continue
-				var pieces: PackedInt32Array = _cells.get(Vector2i(cx, cz), PackedInt32Array())
-				for i: int in pieces:
-					var found: Vector2 = _to_piece(p, i)
+				var here: PackedInt32Array = _pieces.cells.get(Vector2i(cx, cz), PackedInt32Array())
+				for i: int in here:
+					var found: Vector2 = _pieces.to_piece(p, i)
 					if found.x < best.x:
 						best = found
 		if best.x <= (reach - 1) * CELL + 0.001 * CELL and best.x < INF:
@@ -64,27 +103,17 @@ static func nearest(tree: SceneTree, x: float, z: float) -> Vector2:
 	return best
 
 
+## Every path's pieces as they are now, for asking about many spots (or from
+## another thread). Main thread only.
+static func pieces(tree: SceneTree) -> Pieces:
+	_prepare(tree)
+	return _pieces
+
+
 ## Nearest horizontal distance capped at limit. Ground cover stops changing
 ## beyond this distance, so it never needs to search the rest of the island.
 static func capped_distance(tree: SceneTree, x: float, z: float, limit: float) -> float:
-	_prepare(tree)
-	if _from.is_empty():
-		return limit
-	# Pieces are indexed at their midpoints. Include those just outside the
-	# search square whose ends can still reach inside it.
-	var reach: float = limit + _half_span
-	var low: Vector2i = _cell_of(x - reach, z - reach)
-	var high: Vector2i = _cell_of(x + reach, z + reach)
-	var p: Vector2 = Vector2(x, z)
-	var best: float = limit
-	for cz: int in range(low.y, high.y + 1):
-		for cx: int in range(low.x, high.x + 1):
-			var cell: Vector2i = Vector2i(cx, cz)
-			if not _cells.has(cell):
-				continue
-			for i: int in _cells[cell]:
-				best = minf(best, _to_piece(p, i).x)
-	return best
+	return pieces(tree).capped_distance(x, z, limit)
 
 
 ## Every path's points (x, height, z), one array a path, about every
@@ -109,38 +138,25 @@ static func walked(tree: SceneTree,
 
 static func _prepare(tree: SceneTree) -> void:
 	var key: int = tree.get_instance_id() * 1000003 + _stamp
-	if key == _built_for and not _cells.is_empty():
+	if key == _built_for and not _pieces.cells.is_empty():
 		return
 	_built_for = key
-	_cells = {}
-	_half_span = 0.0
-	_from = PackedVector3Array()
-	_to = PackedVector3Array()
+	var made: Pieces = Pieces.new()
 	for line: PathLine in lines(tree):
 		for k: int in line.points.size() - 1:
 			var a: Vector3 = line.points[k]
 			var b: Vector3 = line.points[k + 1]
 			var span: float = maxf(absf(a.x - b.x), absf(a.z - b.z))
-			_half_span = maxf(_half_span, span * 0.5)
-			var index: int = _from.size()
-			_from.append(a)
-			_to.append(b)
+			made.half_span = maxf(made.half_span, span * 0.5)
+			var index: int = made.from.size()
+			made.from.append(a)
+			made.to.append(b)
 			var cell: Vector2i = _cell_of((a.x + b.x) * 0.5, (a.z + b.z) * 0.5)
-			var bucket: PackedInt32Array = _cells.get(cell, PackedInt32Array())
+			var bucket: PackedInt32Array = made.cells.get(cell, PackedInt32Array())
 			bucket.append(index)
-			_cells[cell] = bucket
+			made.cells[cell] = bucket
+	_pieces = made
 
 
 static func _cell_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori(x / CELL), floori(z / CELL))
-
-
-## How far [param p] is from piece [param index], and the path's height at
-## its nearest point.
-static func _to_piece(p: Vector2, index: int) -> Vector2:
-	var a3: Vector3 = _from[index]
-	var b3: Vector3 = _to[index]
-	var a: Vector2 = Vector2(a3.x, a3.z)
-	var ab: Vector2 = Vector2(b3.x, b3.z) - a
-	var t: float = clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
-	return Vector2(p.distance_to(a + ab * t), lerpf(a3.y, b3.y, t))

@@ -24,6 +24,11 @@ const WALKABLE: StringName = &"walkable"
 ## How far above their feet something walkable can be for them to step onto
 ## it, in metres: a bridge's end, not a deck they pass under.
 const STEP_UP: float = 0.6
+## How near somebody ahead must be before they step round them, how far to the
+## side they step, and how close to their line counts as in the way, in metres.
+const ROUND_FROM: float = 1.7
+const ROUND_BY: float = 0.75
+const IN_THE_WAY: float = 0.6
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
@@ -31,7 +36,12 @@ const LOOKS: int = 4
 ## Whether to keep their feet on the island's ground.
 @export var follow_ground: bool = true
 
+## Whether they step round other people on the way (#885).
+@export var steps_round: bool = true
+
 var _terrain: Terrain3D = null
+## Who they're stepping round just now, so they only do it once each.
+var _rounding: Node3D = null
 
 
 func _ready() -> void:
@@ -41,6 +51,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# A cutscene's or a guide's way is laid out by hand: they keep to it.
+	if steps_round and is_walking and _moving and not is_leading \
+			and not _crewmate.get(&"directed"):
+		_step_round()
 	_level_the_way()
 	super(delta)
 	_put_on_ground()
@@ -70,6 +84,63 @@ func walk_via(points: PackedVector3Array, facing: Vector3 = Vector3.ZERO) -> boo
 		along[i].y = _ground_at(along[i])
 	_begin(along, facing)
 	return true
+
+
+# Adds a step to the side when somebody is close ahead on their line. Everyone
+# steps to their own right, so two people meeting pass each other; to the left
+# if there's something solid on that side.
+func _step_round() -> void:
+	var here: Vector3 = _crewmate.global_position
+	if is_instance_valid(_rounding):
+		if _flat(_rounding.global_position - here).length() < ROUND_FROM + 0.4:
+			return
+		_rounding = null
+	var ahead: Vector3 = _flat(_path[_next] - here)
+	var left_to_go: float = ahead.length()
+	if left_to_go < 0.05:
+		return
+	ahead /= left_to_go
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		var other: Crewmate = node.get_parent() as Crewmate
+		if other == null or other == _crewmate or not other.is_present():
+			continue
+		var gap: Vector3 = _flat(other.global_position - here)
+		var along: float = gap.dot(ahead)
+		if along <= 0.0 or along > minf(ROUND_FROM, left_to_go) \
+				or (gap - ahead * along).length() > IN_THE_WAY \
+				or absf(other.global_position.y - here.y) > 1.5:
+			continue
+		var right: Vector3 = ahead.cross(Vector3.UP)
+		for side: Vector3 in [right, -right]:
+			var step: Vector3 = here + ahead * along + side * ROUND_BY
+			if _is_clear(here, step):
+				step.y = _ground_at(step)
+				_path.insert(_next, step)
+				break
+		_rounding = other
+		return
+
+
+# Whether nothing solid (people aside) stands between two points at knee height.
+func _is_clear(from: Vector3, to: Vector3) -> bool:
+	var up: Vector3 = Vector3.UP * 0.45
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + up, to + up)
+	var passed: Array[RID] = []
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		var body: CollisionObject3D = node.get_parent() as CollisionObject3D
+		if body != null:
+			passed.append(body.get_rid())
+	query.exclude = passed
+	return _crewmate.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _flat(way: Vector3) -> Vector3:
+	return Vector3(way.x, 0.0, way.z)
+
+
+## Whether nothing solid (people aside) is between them and [param point] (world).
+func is_way_clear(point: Vector3) -> bool:
+	return _is_clear(_crewmate.global_position, Vector3(point.x, _crewmate.global_position.y, point.z))
 
 
 # The height of the ground at [param point] (world), or the point's own

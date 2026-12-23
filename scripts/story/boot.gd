@@ -14,9 +14,9 @@ func _ready() -> void:
 		go.call_deferred()
 
 
-## Whether there's a saved voyage to carry on.
+## Whether any slot has a saved voyage to carry on.
 static func has_saved_voyage() -> bool:
-	return not SaveGame.read().is_empty()
+	return VoyageSlots.last_played() != 0
 
 
 ## Goes to the shared title.

@@ -28,6 +28,17 @@ const LIQUID_SHADER: Shader = preload("res://shaders/liquid_surface.gdshader")
 static var _materials: Dictionary[Color, StandardMaterial3D] = {}
 
 
+## Starts reading the model files [method build] needs for [param instance], and
+## says whether they're in, so it can be built without a pause (see
+## [method ThirdPartyModel.fetch]).
+static func fetch(instance: ItemInstance) -> bool:
+	var ready: bool = ThirdPartyModel.fetch(instance.item.model_path)
+	if instance.is_vessel():
+		for piece: ItemInstance in instance.contents.get_contents():
+			ready = ThirdPartyModel.fetch(piece.item.model_path) and ready
+	return ready
+
+
 ## A new model of [param instance], standing on its base at the origin.
 static func build(instance: ItemInstance) -> Node3D:
 	var root: Node3D = Node3D.new()

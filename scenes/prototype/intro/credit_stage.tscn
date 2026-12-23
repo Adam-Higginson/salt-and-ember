@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cutscene/stage.gd" id="stage"]
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="font"]
+
+[sub_resource type="Animation" id="clip"]
+resource_name = "credit"
+length = 5.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("View/Words:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 1.8, 4, 5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {
+&"credit": SubResource("clip")
+}
+
+[node name="Credit" type="CanvasLayer"]
+editor_description = "Who made the game, on black, before the legend (#894). Select Clips and open credit at the bottom of the editor to scrub it: the one track is the words' fade, and the clip's length is how long the dark lasts. The words are the Words label. Played by the credit section of data/dialogue/opening_cinematic.dlg."
+layer = 101
+script = ExtResource("stage")
+covers_world = true
+
+[node name="View" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Dark" type="ColorRect" parent="View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Words" type="Label" parent="View"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.98, 0.9, 0.75, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 14
+text = "A game by Adam Higginson"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
+libraries/ = SubResource("clips")

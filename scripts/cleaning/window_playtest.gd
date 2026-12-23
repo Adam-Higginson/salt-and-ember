@@ -3,7 +3,8 @@ extends "res://scripts/cleaning/wash_activity.gd"
 func _ready() -> void:
 	set_process(false)
 	set_process_input(false)
-	SaveGame.path = "user://window_playtest_%s.save" % OS.get_process_id()
+	VoyageSlots.prefix = "user://window_playtest_%s" % OS.get_process_id()
+	VoyageSlots.use(1)
 	_start.call_deferred()
 
 

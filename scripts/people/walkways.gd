@@ -11,13 +11,19 @@ extends Node3D
 
 ## The group the walkways are in, so a walker can find them.
 const GROUP: StringName = &"walkways"
+## The group an island's footpaths are in (#885).
+const FOOTPATHS: StringName = &"footpaths"
+
+## The group these ways are in. An island's footpaths have their own
+## ([constant FOOTPATHS]), so an islander never takes the ship's.
+@export var group: StringName = GROUP
 
 var _astar: AStar3D = AStar3D.new()
 var _ids: Dictionary[StringName, int] = {}
 
 
 func _ready() -> void:
-	add_to_group(GROUP)
+	add_to_group(group)
 	rebuild()
 
 
@@ -26,6 +32,33 @@ static func find(from: Node) -> Walkways:
 	if from == null or not from.is_inside_tree():
 		return null
 	return from.get_tree().get_first_node_in_group(GROUP) as Walkways
+
+
+## The footpaths nearest [param point] (world), looked for from [param from],
+## or null where nobody has laid any.
+static func footpaths_near(from: Node, point: Vector3) -> Walkways:
+	var best: Walkways = null
+	var nearest: float = INF
+	if from == null or not from.is_inside_tree():
+		return null
+	for node: Node in from.get_tree().get_nodes_in_group(FOOTPATHS):
+		var ways: Walkways = node as Walkways
+		if ways == null:
+			continue
+		for waypoint: Waypoint in ways.waypoints():
+			var away: float = waypoint.global_position.distance_squared_to(point)
+			if away < nearest:
+				nearest = away
+				best = ways
+	return best
+
+
+## [method route] in the world's space at both ends.
+func route_in_world(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var path: PackedVector3Array = route(to_local(from), to_local(to))
+	for i: int in path.size():
+		path[i] = to_global(path[i])
+	return path
 
 
 ## Reads the waypoints and their links again (after they've been changed).

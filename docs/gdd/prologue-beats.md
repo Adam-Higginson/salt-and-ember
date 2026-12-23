@@ -54,8 +54,10 @@ Built (#119, #120, rebuilt in #183): the descent, the reach, the light going int
 
 The gold loading bar follows the opening scenes as they load. When the island is ready, the title opens offshore with Lantern asleep on the bow. The logo catches his light as he swings.
 
-- **New Game** rings a bell and wakes Lantern. Choose who you are, then the camera sweeps towards home. The same lettering returns on the piano swell. The boat is back at its mooring before the film starts.
-- **Continue** is available and selected by default when a compatible save exists. It goes straight to the ship's welcome and restores your voyage, including a return to the cove when appropriate. Starting again leaves that save alone until the next sleep in your bunk replaces it.
+- **New Game** rings a bell and wakes Lantern. Choose who you are, then the camera sweeps towards home. The same lettering returns on the piano swell. The boat is back at its mooring before the film starts. The film opens on one line on black, "A game by Adam Higginson", and then the legend (#894).
+- **Continue** is available and selected by default when there is a voyage to carry on. It takes the one played last and goes back to where it was kept: the first film, the storm night, the ship's welcome or the cove.
+- **Voyages** (#877) shows a card for each of the three slots: name, boy or girl, how far they've come and how long they've played. Pick one to carry it on, pick an empty one to begin there, or delete one (it asks first). A voyage that is damaged or from another version of the game says so.
+- **New Game** takes the first empty slot. With all three taken it asks which to replace, and that voyage goes only once the new character is named.
 - **Settings** toggles sound and fullscreen for this session.
 
 For later, the ship's nameboard could reflect the hour, Lantern's warmth and a small carved mark for each crewmate who stays.

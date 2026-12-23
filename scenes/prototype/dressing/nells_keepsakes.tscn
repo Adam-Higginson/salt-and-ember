@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/keepsakes.glb" id="keepsakes"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/drawing.tres" id="drawing"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/chart.tres" id="chart"]
+
+[sub_resource type="QuadMesh" id="Tall"]
+size = Vector2(0.108, 0.148)
+center_offset = Vector3(0, 0.095, 0.002)
+
+[sub_resource type="QuadMesh" id="Wide"]
+size = Vector2(0.138, 0.118)
+center_offset = Vector3(0, 0.08, 0.002)
+
+[node name="NellsKeepsakes" type="Node3D"]
+editor_description = "What stands on Nell's shelf: two pictures, a carved whale, shells, a bottle and a watch. Built by tools/props/home_props.py."
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("painted")
+model = ExtResource("keepsakes")
+
+[node name="Drawing" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.985585, -0.029456, 0.166598, 0.000000, 0.984727, 0.174108, -0.169182, -0.171598, 0.970531, -0.28, 0, -0.06)
+material_override = ExtResource("drawing")
+cast_shadow = 0
+mesh = SubResource("Tall")
+
+[node name="Chart" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.966390, 0.044760, -0.253154, 0.000000, 0.984727, 0.174108, 0.257081, -0.168256, 0.951630, -0.1, 0, -0.1)
+material_override = ExtResource("chart")
+cast_shadow = 0
+mesh = SubResource("Wide")

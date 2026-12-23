@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/open_door.tscn" id="door"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/belfry/sundown_Salt oak grain.png" id="grain"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
 
 [sub_resource type="StandardMaterial3D" id="Oak"]
 albedo_texture = ExtResource("grain")
@@ -86,3 +87,11 @@ mesh = SubResource("Stud")
 [node name="Rivet12" type="MeshInstance3D" parent="."]
 position = Vector3(0.69, 1.68, -0.107)
 mesh = SubResource("Stud")
+
+[node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+editor_description = "Tripo door leaf (Studio, 23 Dec 2026). The planks, straps and ring beside it only show when the art isn't there."
+transform = Transform3D(1.5576, 0, 0, 0, 2.1, 0, 0, 0, -0.45, 0.5, 0, -0.0666)
+script = ExtResource("model")
+path = "res://assets/third_party/tripo/nells_door/nells_door.glb"
+keep_placement = true
+stand_ins = [NodePath("../Plank1"), NodePath("../Plank2"), NodePath("../Plank3"), NodePath("../Plank4"), NodePath("../Batten1"), NodePath("../Strap1"), NodePath("../Pin1"), NodePath("../Batten2"), NodePath("../Strap2"), NodePath("../Pin2"), NodePath("../Ring"), NodePath("../RingPlate"), NodePath("../Rivet00"), NodePath("../Rivet01"), NodePath("../Rivet02"), NodePath("../Rivet10"), NodePath("../Rivet11"), NodePath("../Rivet12")]
