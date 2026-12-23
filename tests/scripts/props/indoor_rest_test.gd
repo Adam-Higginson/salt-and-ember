@@ -73,13 +73,25 @@ func test_something_in_the_house_does_not_rest() -> void:
 	assert_bool(_bird.can_process()).is_true()
 
 
-func test_something_brought_into_the_house_wakes_at_once() -> void:
-	await _go_in()
-	assert_bool(_bird.can_process()).is_false()
-	_bird.position = HOUSE_AT
+func test_those_brought_into_the_house_all_wake_at_once() -> void:
+	# More than are looked at in the two frames, so taking turns isn't enough.
+	var flock: Array[Node3D] = []
+	for bird: int in IndoorRest.LOOKS_PER_FRAME * 4:
+		var one: Node3D = Node3D.new()
+		one.add_child(_box())
+		_world.add_child(one)
+		flock.append(one)
+	_rest.outdoors = flock
+	_camera.position = HOUSE_AT + Vector3(0, 1.5, 0)
+	await _frames()
+	await _frames()
+	for bird: Node3D in flock:
+		assert_bool(bird.can_process()).is_false()
+		bird.position = HOUSE_AT
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_bool(_bird.can_process()).is_true()
+	for bird: Node3D in flock:
+		assert_bool(bird.can_process()).is_true()
 
 
 func test_only_what_a_window_shows_counts_as_seen() -> void:

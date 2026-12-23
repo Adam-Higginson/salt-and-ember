@@ -95,3 +95,17 @@ func test_a_still_light_stays_put_while_its_lantern_swings() -> void:
 	assert_bool(lantern.basis.is_equal_approx(tilt)).is_false()
 	assert_vector(light.global_position).is_equal_approx(hung, Vector3.ONE * 0.0001)
 	assert_float(hung.distance_to(Vector3(1.0, 2.0, 3.0))).is_less(1.0)
+
+
+func test_a_still_light_goes_with_its_lantern_once_let_go() -> void:
+	var lantern: Lantern = (load(LANTERN_SCENE) as PackedScene).instantiate() as Lantern
+	lantern.still_light = true
+	auto_free(lantern)
+	add_child(lantern)
+	var light: Node3D = lantern.get_node("Light") as Node3D
+	var hung: Vector3 = light.global_position
+	var move: Vector3 = Vector3(0.0, -2.0, 1.0)
+	lantern.position += move
+	assert_vector(light.global_position).is_equal_approx(hung, Vector3.ONE * 0.0001)
+	lantern.still_light = false
+	assert_vector(light.global_position).is_equal_approx(hung + move, Vector3.ONE * 0.0001)
