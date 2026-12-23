@@ -3,9 +3,11 @@ extends Node
 ## Saves the last evening at home from wherever you stand, and brings you back to
 ## the same spot: where you stand and look, what you carry, your hearts, and what
 ## the props remember ([Kept]). [HomeWaters] makes one. [VoyageKeeper] asks it
-## whether you may save, and for what to save.
+## whether you may save, and for what to save. In the storm night it asks the
+## night, which has its own way back.
 
 const TWIN: String = "Islanders/Twin"
+const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 const NellsSupper = preload("res://scripts/intro/nells_supper.gd")
 ## The group of whatever can save the place it's in: it has [method why_not],
 ## [method capture] and [method where].
@@ -52,9 +54,13 @@ func _ready() -> void:
 	_house = _waters.get_node_or_null(^"NellsCottage") as Node3D
 	Kept.forget(_waters)
 	if not returning.is_empty():
-		_here = _part(returning, HERE)
+		_here = part_of(returning, HERE)
 		returning = {}
-		_bring_back()
+		if _here.has(NightCheckpoint.NIGHT_MARK):
+			_give_back()
+			_here = {}
+		else:
+			_bring_back()
 	if _house != null:
 		_house.visibility_changed.connect(reached.emit)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
@@ -68,7 +74,7 @@ func _exit_tree() -> void:
 
 ## What to call the place in a save (see [constant SaveGame.WHERE]).
 func where() -> StringName:
-	return SaveGame.EVENING
+	return SaveGame.NIGHT if _night() != null else SaveGame.EVENING
 
 
 ## Why you can't save here now, in words for the player, or "" if you can.
@@ -76,8 +82,26 @@ func why_not() -> String:
 	return "" if _is_free() else NOT_NOW
 
 
+## What to tell the player about a save made here, besides that it's made: "" when
+## it comes back to this very spot.
+func saving_note() -> String:
+	const Night = preload("res://scripts/night/night.gd")
+	var night: Night = _night() as Night
+	return "You'll carry on from the start of this part of the night." \
+			if night != null and not night.house_save.is_empty() else ""
+
+
 ## Everything to save, as [method SaveGame.capture] does, with this place's own.
 func capture() -> Dictionary:
+	const Night = preload("res://scripts/night/night.gd")
+	var night: Night = _night() as Night
+	if night == null:
+		return capture_spot()
+	return night.capture(self)
+
+
+## The story, and all there is to say of where you stand.
+func capture_spot() -> Dictionary:
 	var data: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
 			Game.home_exploration, Game.crafts, Game.hero_name)
 	var indoors: bool = is_indoors()
@@ -119,9 +143,13 @@ static func is_inside(house: Node3D, who: Player3D) -> bool:
 
 
 func _is_free() -> bool:
+	const Night = preload("res://scripts/night/night.gd")
 	var story: DialogueState = Game.dialogue
-	# The storm night keeps its own places to go back to.
-	if not story.is_set(&"home_first_watch") or story.is_set(&"home_twins_asleep") \
+	var night: Night = _night() as Night
+	if night != null:
+		if not night.is_calm():
+			return false
+	elif not story.is_set(&"home_first_watch") or story.is_set(&"home_twins_asleep") \
 			or story.is_set(&"home_night_rescue"):
 		return false
 	if not _here.is_empty() or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
@@ -138,6 +166,13 @@ func _is_free() -> bool:
 		if node.call(&"is_busy"):
 			return false
 	return true
+
+
+# The storm night, once it has begun.
+func _night() -> Node:
+	const Night = preload("res://scripts/night/night.gd")
+	var night: Night = _waters.get_node_or_null(^"Night") as Night
+	return night if night != null and night.part != Night.Part.DAY else null
 
 
 func _on_flag_changed(flag: StringName, value: int) -> void:
@@ -158,29 +193,39 @@ func _bring_back() -> void:
 	_cover.add_child(black)
 	if _here.get("indoors", false) and _house != null:
 		_house.visible = true
-	_player.toolbar.restore(_part(_here, "toolbar"))
-	_player.give_missing_tools()
-	_hearts().restore(str(_here.get("hearts", _hearts().max_halves)).to_int())
-	Kept.restore(_waters, _part(_here, "props"))
-	var loose: Array = _here["loose"] if _here.get("loose") is Array else []
-	for each: Variant in loose:
-		if each is Dictionary:
-			var lying: Dictionary = each
-			var item: ItemInstance = ItemInstance.from_dict(_part(lying, "item"))
-			if item != null:
-				Pickup3D.spawn(_waters, _vector(lying.get("at")), item)
+	_give_back()
 	_place()
 	_walk.before_ashore = _place
 	_walk.came_ashore.connect(_arrive, CONNECT_ONE_SHOT)
 
 
+# What you carry, your hearts, the props and whatever was lying about.
+func _give_back() -> void:
+	_player.toolbar.restore(part_of(_here, "toolbar"))
+	_player.give_missing_tools()
+	_hearts().restore(str(_here.get("hearts", _hearts().max_halves)).to_int())
+	Kept.restore(_waters, part_of(_here, "props"))
+	var loose: Array = _here["loose"] if _here.get("loose") is Array else []
+	for each: Variant in loose:
+		if each is Dictionary:
+			var lying: Dictionary = each
+			var item: ItemInstance = ItemInstance.from_dict(part_of(lying, "item"))
+			if item != null:
+				Pickup3D.spawn(_waters, vector_of(lying.get("at")), item)
+
+
 func _place() -> void:
-	_player.global_position = _vector(_here.get("at")) + Vector3.UP * 0.05
-	_player.reset_motion()
-	_player.reset_physics_interpolation()
-	_player.face_towards(_player.global_position + _vector(_here.get("facing")))
-	_player.camera_rig.yaw = str(_here.get("yaw", 0.0)).to_float()
-	_player.camera_rig.pitch = str(_here.get("pitch", 0.0)).to_float()
+	stand(_player, _here)
+
+
+## Puts [param player] on the spot [param here] tells of, looking the same way.
+static func stand(player: Player3D, here: Dictionary) -> void:
+	player.global_position = vector_of(here.get("at")) + Vector3.UP * 0.05
+	player.reset_motion()
+	player.reset_physics_interpolation()
+	player.face_towards(player.global_position + vector_of(here.get("facing")))
+	player.camera_rig.yaw = str(here.get("yaw", 0.0)).to_float()
+	player.camera_rig.pitch = str(here.get("pitch", 0.0)).to_float()
 
 
 func _arrive() -> void:
@@ -189,7 +234,7 @@ func _arrive() -> void:
 		await get_tree().physics_frame
 	# The island may have changed since: then it's the jetty, where every evening
 	# starts.
-	if not _player.is_on_floor() or _player.global_position.y < _vector(_here.get("at")).y - DROP:
+	if not has_landed(_player, _here):
 		if _house != null:
 			_house.visible = false
 		Island.stand_at(_player, _walk.stand)
@@ -202,6 +247,11 @@ func _arrive() -> void:
 	lift.tween_interval(0.3)
 	lift.tween_property(_cover.get_child(0), ^"modulate:a", 0.0, 0.9)
 	lift.tween_callback(_cover.queue_free)
+
+
+## Whether [param player] has come to rest on the spot [param here] tells of.
+static func has_landed(player: Player3D, here: Dictionary) -> bool:
+	return player.is_on_floor() and player.global_position.y >= vector_of(here.get("at")).y - DROP
 
 
 # Where Nell and Clem are.
@@ -238,13 +288,13 @@ func _seat_the_company() -> void:
 
 # Puts one of them back where the save says they were.
 func _seat(path: String) -> void:
-	var spot: Dictionary = _part(_part(_here, "company"), path)
+	var spot: Dictionary = part_of(part_of(_here, "company"), path)
 	var person: Crewmate = _company().get(path)
 	if spot.is_empty() or person == null:
 		return
 	var about: bool = spot.get("about", true)
 	person.set_present(about)
-	person.global_position = _vector(spot.get("at"))
+	person.global_position = vector_of(spot.get("at"))
 	person.global_rotation.y = str(spot.get("yaw", 0.0)).to_float()
 	person.reset_physics_interpolation()
 
@@ -275,7 +325,8 @@ func _hearts() -> Hearts:
 	return (_player.get_node(^"Duellist") as Duellist).hearts
 
 
-static func _part(data: Dictionary, key: String) -> Dictionary:
+## The dictionary under [param key] in [param data], or an empty one.
+static func part_of(data: Dictionary, key: String) -> Dictionary:
 	return data[key] if data.get(key) is Dictionary else {}
 
 
@@ -283,7 +334,8 @@ static func _numbers(at: Vector3) -> Array[float]:
 	return [at.x, at.y, at.z]
 
 
-static func _vector(value: Variant) -> Vector3:
+## The place written as three numbers in a save.
+static func vector_of(value: Variant) -> Vector3:
 	var numbers: Array = value if value is Array else []
 	if numbers.size() != 3:
 		return Vector3.ZERO

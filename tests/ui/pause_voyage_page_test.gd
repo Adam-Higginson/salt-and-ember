@@ -72,7 +72,7 @@ func test_the_quick_keys_save_and_go_back() -> void:
 	await _key(KEY_F5)
 	assert_int(_kept(VoyageSlots.Kind.QUICK)).is_equal(5)
 	assert_bool(_screen.is_open()).is_false()
-	_keeper()._since = 60.0
+	_keeper()._since_saved = 60.0
 	await _key(KEY_F9)
 	# No, and you're playing again.
 	_answer(false)
