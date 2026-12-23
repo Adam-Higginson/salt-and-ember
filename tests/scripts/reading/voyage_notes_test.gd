@@ -247,8 +247,8 @@ func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
 
 
 func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> void:
-	for first: StringName in [&"home_supper_thyme", &"shop.fishmonger.herring",
-			&"shop.general_store.spice_packet"]:
+	for first: StringName in [&"home_supper_thyme", &"home_supper_herring",
+			&"home_supper_spice"]:
 		var state: DialogueState = DialogueState.new()
 		var quests: QuestBook = QuestBook.load_default(state)
 		state.set_flag(&"home_journal")

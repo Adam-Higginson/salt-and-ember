@@ -381,6 +381,8 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 	light.light_color = TREASURE_GOLD
 	light.light_energy = 0.6
 	light.omni_range = 1.2
+	# On the camera's side of it, or a solid thing shows only its dark back.
+	light.position.z = 0.3
 	root.add_child(light)
 	var halo_mesh: QuadMesh = QuadMesh.new()
 	halo_mesh.size = Vector2(0.55, 0.55)
