@@ -36,7 +36,7 @@ How islands work (each is a verse), and the first island, the cove.
 
 ## [The free hour](the-free-hour.md)
 
-Between Nell's step and cooking supper: several ways to get the fish, the spice and the thyme, the chain launchers and their routes, the cove, the crab beach, the bees, and the money (the launchers and the cove are built, #904 and #905; the rest is planned, #906 to #908).
+Between Nell's step and cooking supper: several ways to get the fish, the spice and the thyme, the chain launchers and their routes, the cove, the crab beach, the bees, and the money (the launchers, the cove and the crab beach are built, #904 to #906; the rest is planned, #907 and #908).
 
 - The launchers
 - The cove under the falls

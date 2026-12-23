@@ -441,7 +441,7 @@ transform = Transform3D(0.74322206, 0, -2.6571653, 0, 2.7653608, 0, 2.675133, 0,
 foot_offset = -0.34344646061663564
 
 [node name="Boulders_10" parent="Objects/Rocks" unique_id=54841487 instance=ExtResource("16_1vhds")]
-transform = Transform3D(-2.0446663, 0, 1.3665799, 0, 2.4546065, 0, -1.3758205, 0, -2.0309334, -42.10793, 3.6093774, 25.326458)
+transform = Transform3D(-2.0446663, 0, 1.3665799, 0, 2.4546065, 0, -1.3758205, 0, -2.0309334, -40.8, 3.62, 27.2)
 foot_offset = -0.2767584702463366
 
 [node name="Boulders_11" parent="Objects/Rocks" unique_id=2139403928 instance=ExtResource("16_1vhds")]
@@ -848,7 +848,7 @@ transform = Transform3D(-1.3225634, -1.7136831, 3.2579832, -0.4750079, 6.3923807
 foot_offset = -0.8117692093444315
 
 [node name="Formation19" type="Node3D" parent="Objects/Cliffs" unique_id=1993406430]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.658607, 0.08663595, 28.837292)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, -0.5, 28.9)
 
 [node name="CliffA_45" parent="Objects/Cliffs/Formation19" unique_id=1017824802 instance=ExtResource("24_i5d4a")]
 transform = Transform3D(-1.2152443, -0.30182406, -3.7503424, -0.9068832, 6.190528, 0.8682487, 1.7436652, 3.009348, -2.1622164, 0.076114655, 0.3858472, -0.16258812)
@@ -1027,7 +1027,7 @@ transform = Transform3D(0.28177518, -0.014932869, 0.0784781, -0.00392274, 0.2847
 transform = Transform3D(0.30534038, -0.008143201, -0.04659146, 0.018291071, 0.3010171, 0.06726039, 0.043617807, -0.0692258, 0.29795155, 15.5, 0.49390748, 13.4)
 
 [node name="Driftwood_03" parent="Objects/Props" unique_id=196345923 groups=["grounded"] instance=ExtResource("25_yv16o")]
-transform = Transform3D(-0.12666287, -0.042901833, -0.23659274, -0.013906269, 0.26827085, -0.041201193, 0.24004853, -0.007096157, -0.1272262, -51.3, 0.89773226, 31.699999)
+transform = Transform3D(-0.12666287, -0.042901833, -0.23659274, -0.013906269, 0.26827085, -0.041201193, 0.24004853, -0.007096157, -0.1272262, -49.6, 0.755, 33)
 
 [node name="Driftwood_04" parent="Objects/Props" unique_id=986826822 groups=["grounded"] instance=ExtResource("25_yv16o")]
 transform = Transform3D(0.2713022, 0.0017347967, -0.013830011, -0.0017325472, 0.27165446, 8.831902e-05, 0.013830293, 0, 0.27130774, 43.3, 1.5570799, 16)

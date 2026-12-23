@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://cog0q4aypctfv"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="1_crab"]
+[ext_resource type="Script" uid="uid://hwijwaa6t0fu" path="res://scripts/combat/hungry_crab.gd" id="2_hungry"]
+
+[ext_resource type="Script" uid="uid://y1ojlrk5jjgt" path="res://scripts/combat/ground_shade.gd" id="3_shade"]
+
+[sub_resource type="Gradient" id="Soft"]
+offsets = PackedFloat32Array(0, 0.38, 0.88)
+colors = PackedColorArray(0.34, 0.28, 0.42, 1, 0.48, 0.42, 0.55, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="Blot"]
+gradient = SubResource("Soft")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Shade"]
+transparency = 1
+blend_mode = 3
+shading_mode = 0
+disable_fog = true
+albedo_texture = SubResource("Blot")
+
+[sub_resource type="PlaneMesh" id="Under"]
+size = Vector2(1.9, 1.75)
+material = SubResource("Shade")
+
+[node name="GuardCrab" instance=ExtResource("1_crab")]
+script = ExtResource("2_hungry")
+sight = 7.5
+crouched_sight = 0.5
+sight_arc = 90.0
+look_degrees = 30.0
+notice_seconds = 1.5
+give_up_range = 8.0
+leash = 6.5
+damage = 2
+windup_seconds = 0.65
+opening_seconds = 1.0
+scuttle_speed = 3.6
+
+[node name="Shade" type="MeshInstance3D" parent="."]
+editor_description = "The dark under its belly."
+cast_shadow = 0
+mesh = SubResource("Under")
+script = ExtResource("3_shade")
+
+[node name="Crab" parent="Model" index="7"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -0.06, 0)
+
+[node name="LevelLabel" parent="." index="0"]
+visible = false

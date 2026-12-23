@@ -15,6 +15,8 @@ const FRONTS: Array[StringName] = [&"break_far", &"break_mid", &"break_near"]
 
 ## How much of the waves is left in sheltered water, as in water.gdshaderinc.
 const CALM_LEFT: float = 0.06
+## How many sheltered places the water shader has room for.
+const MOST_CALM: int = 2
 
 ## The waves. Shared with [Waves], so heights asked about match what's drawn.
 @export var settings: WaveSettings
@@ -44,8 +46,8 @@ var grave: float = 0.0:
 		grave = clampf(value, 0.0, 1.0)
 
 ## Sheltered water, where the waves lie down: x and z of its middle, how far out it's
-## calm, and how far out they're whole again. Zero is none. A [FishingCove] sets it.
-var calm: Vector4 = Vector4.ZERO
+## calm, and how far out they're whole again. [method shelter] adds one.
+var calm: PackedVector4Array = PackedVector4Array()
 
 ## Seconds of wave time. Shared with [Waves] calls so they agree with the shader.
 var time: float:
@@ -94,9 +96,20 @@ func height_at(spot: Vector2) -> float:
 
 ## How sheltered the water is at [param spot]: 0 for the open sea, 1 for still.
 func calm_at(spot: Vector2) -> float:
-	if calm.w <= 0.0:
-		return 0.0
-	return 1.0 - smoothstep(calm.z, calm.w, spot.distance_to(Vector2(calm.x, calm.y)))
+	var still: float = 0.0
+	for pool: Vector4 in calm:
+		still = maxf(still, 1.0 - smoothstep(pool.z, pool.w,
+				spot.distance_to(Vector2(pool.x, pool.y))))
+	return still
+
+
+## Makes the water still [param radius] metres round [param middle], and rough again by
+## [param edge]. There's room for [constant MOST_CALM] such places.
+func shelter(middle: Vector3, radius: float, edge: float) -> void:
+	if calm.size() >= MOST_CALM:
+		push_error("The sea has no room for another sheltered place.")
+		return
+	calm.append(Vector4(middle.x, middle.z, radius, edge))
 
 
 ## Start one expanding surge per section of the span.
@@ -156,7 +169,7 @@ func _apply() -> void:
 	if _material == null or settings == null:
 		return
 	apply_waves_to(_material)
-	_material.set_shader_parameter("calm_pool", calm)
+	_material.set_shader_parameter("calm_pools", _calm_pools())
 	_material.set_shader_parameter("rain", rain)
 	_material.set_shader_parameter("grave", grave)
 	_material.set_shader_parameter("hull_half", hull_half)
@@ -165,3 +178,10 @@ func _apply() -> void:
 		var hull: Transform3D = ship.get_global_transform_interpolated()
 		_material.set_shader_parameter("hull_inverse", Projection(hull.affine_inverse()))
 		_material.set_shader_parameter("wake", ship.way)
+
+
+# As many as the shader has room for, the spare ones empty.
+func _calm_pools() -> PackedVector4Array:
+	var pools: PackedVector4Array = calm.duplicate()
+	pools.resize(MOST_CALM)
+	return pools

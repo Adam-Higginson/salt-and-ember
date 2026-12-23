@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_item")
 id = &"crab"
+throwable = false
 display_name = "Crab"
 lore = "Still cross about it."
 color = Color(0.86, 0.36, 0.24, 1)
