@@ -28,9 +28,13 @@
 - **The first herring is put by for Nell at once,** so it can't be grilled or lost, and her list is ticked there and then. The rest are yours. Tom buys back only what he sold.
 - Creep, scoop up to three herring, then choose: one for Nell, one to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
-## The west beach (planned, #906)
-- Shingle in a closed C of dark rock, about 15 by 12 m, with one shaft of light on Jo's split crate. First seen from a safe ledge.
-- Creep between the rocks, bait it, or reach the far rocks and hook the packet, which can't be seen from the way in. **No fight:** the player is unarmed and the first duel comes later. A nip costs one heart and puts you back at the entrance.
+## The west beach (built, #906)
+- A pocket of sand and shingle, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.
+- **Three ways, and all of them work:** creep round behind the rocks on the south side, throw the crab something to eat (any herring), or hook the packet. It lies behind the crate, so you can't see it from the way in.
+- **No fight:** the player is unarmed and the first duel comes later. A nip costs one heart, never the last, and puts you back up the path, where the crab can't see you.
+- The spice is Nell's the moment you have it. She notices the sand in the packet.
+- Jo still gives you the lamp for the wood, whoever the spice came from.
+- Food can be thrown on the island for the free hour only.
 
 ## The bees (planned, #907)
 - The bees that show the way never hurt. A dense swarm sits on the patch. Within 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.

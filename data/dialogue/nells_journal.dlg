@@ -68,6 +68,8 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 ~ cooking
 ? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
 -> praise
+? home_spice_from_crab and not home_spice_crab_told and not home_supper_cut
+-> crab_spice
 ? home_supper_served
 -> satisfied
 ? home_thyme_found and not home_thyme_shown
@@ -79,6 +81,16 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 ? not home_supper_thyme
 -> thyme
 -> fish
+
+# The spice that came from the crab's beach, not from Jo (#906).
+~ crab_spice
+set home_spice_crab_told
+nell: There's sand in this packet. You've been down on the west beach.
+? home_crab_nipped
+nell: And I see you've met the crab. It had one of your gran's shoes, once.
+? else
+nell: And past that crab, too. Your gran would have liked to see it.
+-> cooking
 
 ~ fish
 ? not home_supper_herring

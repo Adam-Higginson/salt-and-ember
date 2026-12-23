@@ -20,7 +20,7 @@ const POINTS: int = 40
 ## How near something has to be to be worth creeping up on, in metres: fish while the
 ## net's in hand, and anything with a [SenseDial].
 const NEAR_FISH: float = 8.0
-const NEAR_CREATURE: float = 16.0
+const NEAR_CREATURE: float = 11.0
 
 @export var sneaker: Sneaker
 ## Shown only while there's something about to creep up on. Off, it's always there.
@@ -77,9 +77,12 @@ func quarry() -> String:
 				and shoal.middle().distance_to(player.global_position) < NEAR_FISH:
 			return "Creep up on the herring"
 	for node: Node in get_tree().get_nodes_in_group(SenseDial.GROUP):
-		var dial: SenseDial = node as SenseDial
-		if dial.is_visible_in_tree() \
-				and dial.global_position.distance_to(player.global_position) < NEAR_CREATURE:
+		# The creature, not its dial, which only shows once it has noticed something.
+		var creature: Node3D = node.get_parent() as Node3D
+		var crab: Crab = creature as Crab
+		if creature == null or not creature.is_visible_in_tree() or (crab != null and crab.is_dead()):
+			continue
+		if creature.global_position.distance_to(player.global_position) < NEAR_CREATURE:
 			return "Creep past it"
 	return ""
 

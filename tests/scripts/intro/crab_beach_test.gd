@@ -7,8 +7,9 @@ const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const DOWN: PackedVector3Array = [Vector3(-41.6, 3.8, 25.2), Vector3(-43.6, 3.1, 24.7),
 		Vector3(-45.4, 2.3, 24.9), Vector3(-46.9, 1.5, 26.0)]
 ## Round behind the rocks on the south side, from the foot of the way down.
-const BEHIND: PackedVector3Array = [Vector3(-46.2, 1.2, 28.0), Vector3(-46.2, 1.1, 30.4),
-		Vector3(-48.0, 1.0, 32.6), Vector3(-50.6, 0.7, 33.0), Vector3(-51.9, 0.7, 32.3)]
+const BEHIND: PackedVector3Array = [Vector3(-46.6, 1.2, 28.0), Vector3(-46.6, 1.1, 30.0),
+		Vector3(-47.0, 1.1, 31.2), Vector3(-47.9, 1.0, 32.5), Vector3(-49.2, 0.9, 33.0),
+		Vector3(-50.6, 0.7, 32.6), Vector3(-51.9, 0.7, 32.3)]
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters

@@ -655,6 +655,15 @@ Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the b
 
 The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
 
+### The crab's beach (#906)
+
+Open `scenes/prototype/intro/crab_beach.tscn`: the crate, the rocks you hide behind, the packet, the crab and the way in.
+1. **Make the crab sharper or duller:** open `scenes/prototype/creatures/guard_crab.tscn` and select **GuardCrab**. **Sight** is how far it sees, **Crouched Sight** the share of that when you creep, **Look Degrees** how far it looks to each side, and **Notice Seconds** how long you can be in view before it comes.
+2. **Move its post:** in `crab_beach.tscn`, move **Crab**. It looks from side to side about the way its blue arrow points *away* from.
+3. **Move where a nip puts you back:** move **WayIn**. Keep it further from the crab than its Sight.
+
+The ground was laid by `tools/terrain/lay_crab_beach.gd`. Known limits: the crab walks in straight lines and can't find its way round a rock, and **Packet** doesn't drop onto the ground by itself, so set its height by hand. `crab_beach_test.gd` walks the way in and the way round, so a moved rock may need its points changed there.
+
 ### Checking what can be seen
 
 To check that a place hides (or shows) something, put a **Sight Target** (`scripts/sightline/sight_target.gd`) on the thing and a **Sight Viewpoint** (`sight_viewpoint.gd`) where the player's feet are, on empty `Node3D`s. Set the viewpoint's **Expect** to `hidden` or `visible`. Run the check from a terminal and read the verdict, or let `tools/render_loop/render_loop.py` write one picture sheet with the view from each viewpoint. These nodes do nothing in the game. Steps, commands and examples: `docs/sightline.md`. `scenes/tools/sightline_demo.tscn` is a tiny example.
