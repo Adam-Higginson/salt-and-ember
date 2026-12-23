@@ -10,7 +10,7 @@ extends AudioStreamPlayer3D
 ## [code]Waterfalls[/code] and [code]Stream[/code] ([AmbienceZone]).
 
 const FALLING: String = "res://assets/third_party/elevenlabs/home_stream/waterfall.ogg"
-const RUNNING: String = "res://assets/third_party/elevenlabs/wood_gate/brook.ogg"
+const RUNNING: String = "res://assets/third_party/elevenlabs/home_stream/brook.ogg"
 ## A fall this tall (metres) is as loud as any, and one this low the quietest.
 const HEIGHTS: Vector2 = Vector2(0.65, 7.0)
 ## From the lowest fall to the tallest: how much quieter than the loudest (decibels), how

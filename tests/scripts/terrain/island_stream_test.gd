@@ -186,3 +186,10 @@ func test_the_running_water_is_heard_from_the_nearest_place_on_it() -> void:
 	running.follow(PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 5), Vector3(0, 0, 10)]), 3, 0.0)
 	assert_int(running.nearest(Vector3(4, 1, 6))).is_equal(1)
 	assert_int(running.nearest(Vector3(0, 0, 40))).is_equal(2)
+
+
+func test_a_fall_is_heard_from_where_it_lands() -> void:
+	var water: StreamWater = _ledge(3.0)
+	var fall: Waterfall = water.get_node("Fall1") as Waterfall
+	var heard: WaterSound = water.get_node("Fall1Sound") as WaterSound
+	assert_vector(heard.position).is_equal_approx(fall.foot(), Vector3.ONE * 0.001)

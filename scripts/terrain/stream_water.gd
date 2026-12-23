@@ -132,7 +132,7 @@ var swell_amount: float = 0.45
 var runnel: float = 0.0
 ## How loud the tallest fall and the running water are, in decibels.
 var falls_db: float = -4.0
-var running_db: float = -8.0
+var running_db: float = -4.0
 ## What the water's randomness is seeded from.
 var seed_value: int = 317
 ## How far (x, z) is from the nearest path (none: no path).

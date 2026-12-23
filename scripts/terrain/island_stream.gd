@@ -44,7 +44,7 @@ const STEEP: float = 0.6
 		falls_db = value
 		_settings_changed()
 ## How loud the water running between the falls is, in decibels.
-@export_range(-40.0, 6.0, 0.5) var running_db: float = -8.0:
+@export_range(-40.0, 6.0, 0.5) var running_db: float = -4.0:
 	set(value):
 		running_db = value
 		_settings_changed()
