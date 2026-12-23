@@ -116,3 +116,7 @@ The promenade crowd (assets/audio/intro/quay_murmur.wav) was synthesised for Sal
 Vale and Dot calling out (George and Chloe, eleven_v4) and the promenade crowd (four
 eleven_text_to_sound_v2 recordings) were generated with ElevenLabs. Both
 are kept in the private audio/voice library under the ElevenLabs terms.
+
+The island's bell tower was generated with Tripo Studio. Its bell is mixed for Salt and
+Ember (tools/art/tower_bell.py) from ElevenLabs sound effect recordings and
+synthesised notes. The model, takes and mix are kept in the private art library.
