@@ -1,4 +1,4 @@
-# The opening cinematic: a legend in five pictures (#851), then the last
+# The opening cinematic: who made it, a legend in five pictures (#851), then the last
 # ordinary evening at home. Thirteen shots, cut to Adam's piano (assets/third_party/audio/music/piano_intro.wav).
 #
 # A fresh New Game runs this after the choice. The Story moment plays the
@@ -26,6 +26,18 @@
 # The beacon has always burned, so it is already alight before the first frame
 # (the lamp follows this flag; it does not spark or glow up).
 set home_beacon_lit
+-> credit
+
+~ credit
+# Who made it, on black, with the sea under it (#894). Its words and timing are
+# in scenes/prototype/intro/credit_stage.tscn, in the clip "credit". Holding
+# skip here goes to the evening, as it does in the legend.
+@fade out 0
+@evening dusk
+@skip_to island_wide
+@stage credit cut
+@play credit
+@stage off cut
 -> legend
 
 ~ legend
