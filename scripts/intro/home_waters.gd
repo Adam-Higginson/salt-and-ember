@@ -170,6 +170,7 @@ func _enter_tree() -> void:
 	if Checkpoint.requested() and walk != null and title != null:
 		Checkpoint.prepare()
 		walk.first_watch = true
+		walk.going_back = not Checkpoint.going_back.is_empty()
 		begin_at_opening(true)
 	elif not HomeKeeper.returning.is_empty() and walk != null and title != null:
 		HomeKeeper.prepare()

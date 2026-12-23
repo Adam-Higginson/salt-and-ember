@@ -34,7 +34,7 @@ A scene must look right from its flags alone: set it up from them as it loads an
 `Game.dialogue.restored`, not only when a flag changes.
 
 ### Saving where you stand
-On the home island the player can save at any moment (#878), so ask what happens if they do
+On the home island the player can save at almost any moment (#878, #880), so ask what happens if they do
 it **between any two steps**, not only at the end.
 - **A prop whose state no flag remembers** (a pot half cooked, a crate carried off) joins
   `Kept`: `Kept.join(self)` in `_ready`, with `to_dict()` and `restore(data)`. Give one made
@@ -51,9 +51,20 @@ it **between any two steps**, not only at the end.
 - **A new place to save in** has a node in the group `HomeKeeper.GROUP` with `why_not()`,
   `capture()`, `where()` and a `reached` signal for autosaves.
 
-**Not kept yet:** the storm night between its checkpoints (#880), and the ship and the cove
-(#879), which keep the voyage only on waking in the bunk and on arriving. Update this skill
-in each of those PRs.
+### The storm night
+`Night` (`scripts/night/night.gd`) says when it is calm (`is_calm()`) and where a save goes
+back to; `HomeKeeper` asks it. A save's `here.night.stage` is one of the places in
+`night_checkpoint.gd`.
+- **Out of doors** a save comes back to the spot. A new part needs its line in `is_calm()` and
+  `_jump()`.
+- **In Nell's house** it comes back to the start of the beat, because too much is in people's
+  hands. A new beat needs its place in `NightHouse.BEATS`, what came before it in `_set_out()`,
+  and to be in `CALM` if the player has time to themselves in it.
+- **Before a new danger or film,** call `_keep()` so quitting in it costs only that.
+- Tests: `NightKeeperSuite`.
+
+**Not kept yet:** the ship and the cove (#879), which keep the voyage only on waking in the
+bunk and on arriving. Update this skill in that PR.
 
 ## Where it lives
 - `SaveGame` (`scripts/story/save_game.gd`): one voyage's file. Safe writing, the backup,
