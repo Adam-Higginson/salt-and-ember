@@ -496,6 +496,7 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 	woodland_opponent = opponent
 	_retry_duel = retry
 	_detector.duelling = opponent != null or retry.is_valid()
+	_detector.duel_prompts = {}
 	_lock_on.release()
 	combo.reset()
 	_landing = null

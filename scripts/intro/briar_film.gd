@@ -17,7 +17,6 @@ const CUES: Dictionary[float, StringName] = {
 	5.25: &"flutter", CONTACT - 0.17: &"blow", 9.52: &"draw",
 }
 
-var caption: Label = Label.new()
 var time: float = -APPROACH
 var _talk: Conversation
 var _speaking: bool = false
@@ -85,20 +84,6 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	_key.light_color = Color("ffdc9e")
 	_key.light_energy = 1.16
 	_key.omni_range = 6.0
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.layer = 7
-	add_child(layer)
-	layer.add_child(caption)
-	caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	caption.position.y = get_viewport().get_visible_rect().size.y * 0.79
-	caption.theme_type_variation = &"HudLabel"
-	caption.add_theme_color_override(&"font_color", Color("fff2cf"))
-	caption.add_theme_color_override(&"font_outline_color", Color("221b19db"))
-	caption.add_theme_constant_override(&"outline_size", 6)
-	caption.add_theme_font_size_override(&"font_size", 19)
 	_enemy.hide()
 	_seed.set_process(false)
 	_hero.watch = _glance
@@ -123,13 +108,6 @@ func _floor(x: float, z: float) -> Vector3:
 	var spot: Vector3 = _centre + _round(Vector3(x, 0, z))
 	spot.y = GroundSnap.height_or_sea(_terrain, spot.x, spot.z)
 	return spot
-
-
-func words(line: String) -> void:
-	caption.text = line
-	var screen: Vector2 = get_viewport().get_visible_rect().size
-	caption.size.x = screen.x * 0.92
-	caption.position.x = screen.x * 0.04
 
 
 # The film already owns the actors and camera. Passing no player keeps
@@ -299,7 +277,6 @@ func opening(delta: float) -> bool:
 		if t - delta < 6.28:
 			_say(&"startled")
 	elif t < 8.86:
-		words("")
 		var follow: float = smoothstep(CONTACT, 8.42, t)
 		_shot(Vector3(2.47, 1.54, -0.88 - follow), Vector3(0, 0.88 - follow * 0.4,
 				-0.56 - follow * 1.06), 46)
@@ -411,19 +388,16 @@ func hand_over() -> void:
 	_enemy.show()
 	_twin.show()
 	_player.show()
-	caption.position.y = get_viewport().get_visible_rect().size.y * 0.7
 	_key.create_tween().tween_property(_key, "light_energy", 0.0, 1.2)
 	_seed.hide()
 	_hero.shown_clip = &""
 	_enemy.rig.position = Vector3.ZERO
 	_fall(2.0)
 	_stand(0, -2.06)
-	words("")
 
 
 func begin_afterwards() -> void:
 	time = 0.0
-	caption.position.y = get_viewport().get_visible_rect().size.y * 0.79
 	_end_view = _player.camera_rig.camera.global_transform
 	_end_fov = _player.camera_rig.camera.fov
 	# Placed at once: the last blow draws its mark facing whatever camera is current.
@@ -452,7 +426,6 @@ func begin_afterwards() -> void:
 			veil.set_shader_parameter(&"age", age), 0.0, 1.0, 1.9)
 		tween.tween_callback(wisp.queue_free)
 	impact()
-	words("")
 
 
 func afterwards(delta: float) -> bool:

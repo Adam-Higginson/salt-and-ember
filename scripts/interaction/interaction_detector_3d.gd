@@ -28,6 +28,9 @@ signal interact_missed
 var focused: Interactable3D = null
 ## In the clearing the two buttons always dodge and cut, even beside Clem.
 var duelling: bool = false
+## What the buttons do in a fight you're still learning, up to two of them: what each does, by its
+## action. The corner prompt shows these instead of what's in front of you.
+var duel_prompts: Dictionary[StringName, String] = {}
 
 ## Says what Use would do with nothing in reach that wants what's held: a
 ## function taking a [Player3D], like [member Interactable3D.describe_use].

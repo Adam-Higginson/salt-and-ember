@@ -165,8 +165,8 @@ func refresh() -> void:
 	var held: String = _detector.hold_prompt()
 	if not held.is_empty() and not is_instance_valid(_detector.focused):
 		interact = held
-	if _detector.duelling:
-		_show_lines("", "")
+	if _detector.duelling or not _detector.duel_prompts.is_empty():
+		_show_duel(_detector.duel_prompts)
 	else:
 		_show_lines(interact, _detector.tool_prompt())
 
@@ -180,6 +180,12 @@ static func button_name(action: StringName, on: Device) -> String:
 	for event: InputEvent in InputMap.action_get_events(action):
 		if on == Device.PAD and event is InputEventJoypadButton:
 			return pad_button_name((event as InputEventJoypadButton).button_index)
+		if on == Device.PAD and event is InputEventJoypadMotion:
+			match (event as InputEventJoypadMotion).axis:
+				JOY_AXIS_TRIGGER_LEFT:
+					return "LT"
+				JOY_AXIS_TRIGGER_RIGHT:
+					return "RT"
 		if on == Device.KEYBOARD_MOUSE and event is InputEventMouseButton:
 			return mouse_button_name((event as InputEventMouseButton).button_index)
 		if event is InputEventKey and key_name == "?":
@@ -232,6 +238,16 @@ static func pad_button_name(index: JoyButton) -> String:
 		JOY_BUTTON_DPAD_RIGHT:
 			return "D-pad Right"
 	return "Button %d" % index
+
+
+func _show_duel(prompts: Dictionary[StringName, String]) -> void:
+	var rows: Array[Label] = [_interact_line, _tool_line]
+	var actions: Array[StringName] = prompts.keys()
+	for at: int in rows.size():
+		if at < actions.size():
+			_present(rows[at], actions[at], prompts[actions[at]])
+		else:
+			rows[at].hide()
 
 
 func _show_lines(interact_text: String, tool_text: String) -> void:

@@ -1,0 +1,97 @@
+# What your friend says while you fight, instead of words across the picture (#902).
+# Each time the moment comes round the next one is said, and when there are no more, nothing is.
+# So two sections for a moment means it is said twice in a fight. The button is in the corner.
+
+# The briarthorn at the shrine: Clem, from behind the stone.
+~ briar_face_1 [on briar_face]
+twin: Don’t take your eyes off it!
+
+~ briar_watch_1 [on briar_watch]
+twin: Watch its fist! When its eyes flash, jump!
+
+~ briar_punch_1 [on briar_punch]
+twin: Now!
+
+~ briar_punch_2 [on briar_punch]
+twin: Jump!
+
+~ briar_stuck_1 [on briar_stuck]
+twin: Its fist’s stuck! Get in close!
+
+~ briar_stuck_2 [on briar_stuck]
+twin: It’s stuck again! Go on!
+
+~ briar_paw_1 [on briar_paw]
+twin: It’s going to run at you! Get a stump behind you!
+
+~ briar_paw_2 [on briar_paw]
+twin: It’s going to run again! Find a stump!
+
+~ briar_charge_1 [on briar_charge]
+twin: Now! Out of the way!
+
+~ briar_charge_2 [on briar_charge]
+twin: Jump!
+
+~ briar_missed_1 [on briar_missed]
+twin: Make it run into something!
+
+~ briar_stunned_1 [on briar_stunned]
+twin: It’s knocked itself silly! Go on!
+
+~ briar_hit_1 [on briar_hit]
+twin: Not till its eyes flash!
+
+~ briar_hit_2 [on briar_hit]
+twin: Wait for its eyes, then jump!
+
+~ briar_run_down_1 [on briar_run_down]
+twin: Get up! Jump sideways next time!
+
+~ briar_again_1 [on briar_again]
+twin: Again! I’ll be all right.
+
+# The one on the storm night: the lantern, at your shoulder.
+~ night_briar_1 [on night_briar]
+lantern: It’s quicker than the last one. Watch its eyes.
+
+~ night_feint_1 [on night_feint]
+lantern: It’s only pretending. Wait for the flash.
+
+~ night_roots_1 [on night_roots]
+lantern: It’s under us! Keep moving!
+
+~ night_paw_1 [on night_paw]
+lantern: It’s going to run. Find a stump!
+
+~ night_stunned_1 [on night_stunned]
+lantern: It’s down! Go on!
+
+# What was at Nell’s door.
+~ hollow_pan_1 [on hollow_pan]
+lantern: Get Nell’s pan up as it swings!
+
+~ hollow_pan_2 [on hollow_pan]
+lantern: The pan! As it swings!
+
+~ hollow_pan_3 [on hollow_pan]
+lantern: Pan up!
+
+~ hollow_jump_1 [on hollow_jump]
+lantern: The pan won’t stop that one. Jump!
+
+~ hollow_open_1 [on hollow_open]
+lantern: It’s left itself open. Go on!
+
+# The crab in Kit’s net.
+~ crab_face_1 [on crab_face]
+lantern: Keep your eyes on its claws.
+
+~ crab_dodge_1 [on crab_dodge]
+lantern: It’s going to snap. Jump clear!
+
+~ crab_wait_1 [on crab_wait]
+lantern: Wait for it to sag.
+
+~ crab_cut_1 [on crab_cut]
+lantern: Now get in close and cut the net.

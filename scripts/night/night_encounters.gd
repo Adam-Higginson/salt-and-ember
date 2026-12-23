@@ -40,6 +40,8 @@ var briar: Stumpback
 var hollow: Hollow
 var crossing: NightCrossing = NightCrossing.new()
 var stalk: NightStalk = NightStalk.new()
+## The lantern, at your shoulder.
+var coach: FightCoach = FightCoach.new()
 
 var _ground: Terrain3D
 var _player: Player3D
@@ -67,6 +69,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 		_voice = Voice.new()
 		add_child(_voice)
 		add_child(_view)
+		add_child(coach)
 		add_child(crossing)
 		add_child(stalk)
 		stalk.took.connect(_cross)
@@ -92,6 +95,7 @@ func start_briar() -> void:
 	briar.rammed.connect(func(_at: Vector3) -> void: _player.camera_rig.shake(0.17))
 	briar.retry_requested.connect(_begin_briar)
 	briar.felled.connect(_won)
+	briar.phase_changed.connect(_call_out)
 	_begin_briar()
 
 
@@ -121,6 +125,7 @@ func reset() -> void:
 		stalk.stop()
 		crossing.give_up()
 	_view.stop()
+	coach.start_over()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
@@ -173,6 +178,24 @@ func _begin_briar() -> void:
 	_fighter.reset_woodland_duel(briar)
 	_view.start(_player, briar, CLEARING, BRIAR_RING + 2.4)
 	_face_enemy()
+	coach.start_over()
+
+
+# Only what's new since the first one: you know the rest.
+func _call_out(doing: Stumpback.Phase) -> void:
+	match doing:
+		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
+			if not coach.is_busy():
+				coach.tell(&"night_briar")
+		Stumpback.Phase.WIND:
+			if briar.is_feinting():
+				coach.tell(&"night_feint")
+		Stumpback.Phase.PLUNGE:
+			coach.tell(&"night_roots")
+		Stumpback.Phase.PAW:
+			coach.tell(&"night_paw")
+		Stumpback.Phase.STUNNED:
+			coach.tell(&"night_stunned")
 
 
 func _face_enemy() -> void:
@@ -299,6 +322,7 @@ func _won() -> void:
 	phase = Phase.AFTER
 	_time = 0.0
 	_view.stop()
+	coach.start_over()
 	var quality: float = 1.0 - minf(1.0, _blows / 3.0)
 	Game.crafts.grant(Crafts.COMBAT, &"night_briar", quality, briar.global_position + Vector3.UP)
 	_fighter.reset_woodland_duel(null)

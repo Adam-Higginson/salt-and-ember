@@ -24,9 +24,10 @@ const ARENA: float = 9.0
 const REFUGE: int = 13
 ## How many times you must do each thing the fight teaches before it stops telling you to.
 const LESSONS: int = 2
+## How long you may look elsewhere before Clem says something, in seconds.
+const ASTRAY: float = 1.5
 const CUTS_LEARNT: int = 5
 
-const AGAIN: String = "Again! I'll be all right."
 
 ## Whether you've just lost this duel and are coming back to it from a save, so
 ## there's no film to sit through again. One use.
@@ -35,6 +36,7 @@ static var lost: bool = false
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
 var film: Film
+var coach: FightCoach = FightCoach.new()
 var _memory: Memory
 var centre: Vector3
 var _player: Player3D
@@ -44,7 +46,6 @@ var _path: PackedVector3Array
 var _speed: float
 var _space: float
 var _hud_visible: bool
-var _pad: bool = false
 var _runners: Dictionary[Crewmate, Transform3D] = {}
 var _exits: Dictionary[Crewmate, Vector3] = {}
 var _run_time: float = 0.0
@@ -65,10 +66,12 @@ var _blows: int = 0
 ## counted. Being caught, or beaten, starts that lesson again.
 var _learnt: Dictionary[Stumpback.Attack, int] = {}
 var _cuts: int = 0
+# How long you have not been facing it, and what it last told you to do.
+var _astray: float = 0.0
+var _sign: LockOn.Sign = LockOn.Sign.WATCH
 ## Where you stood as it began, to begin again from.
 var _stood: Vector3
 var _view: DuelView = DuelView.new()
-var _said: Dictionary[Stumpback.Phase, bool] = {}
 # Whether Clem still has to call to you, once a duel gone back to can be seen.
 var _greet: bool = false
 var _save_wait: float = 0.0
@@ -91,6 +94,7 @@ var _unsaved: bool = false
 
 func _ready() -> void:
 	add_child(_view)
+	add_child(coach)
 	add_to_group(HomeKeeper.BUSY)
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
@@ -224,10 +228,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
-		_pad = true
-	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
-		_pad = event is InputEventJoypadButton
 	if not event.is_action_pressed(&"skip_cutscene"):
 		return
 	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
@@ -314,8 +314,7 @@ func _follow_path() -> void:
 	enemy.impact.connect(_shake.bind(0.05))
 	enemy.rammed.connect(func(_at: Vector3) -> void: _shake(0.16))
 	enemy.phase_changed.connect(_watch_it)
-	enemy.answered.connect(func(attack: Stumpback.Attack, caught: bool) -> void:
-		_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1)
+	enemy.answered.connect(_answered)
 	if not _fighter.strike_landed.is_connected(_count_cut):
 		_fighter.strike_landed.connect(_count_cut)
 	if lost:
@@ -349,6 +348,8 @@ func _begin_duel() -> void:
 	_blows = 0
 	_learnt.clear()
 	_cuts = 0
+	_astray = 0.0
+	coach.start_over()
 	_stood = _player.global_position
 	enemy.begin()
 	_view.start(_player, enemy, centre, ARENA + 2.4)
@@ -371,13 +372,12 @@ func _retry() -> void:
 	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
 	_begin_duel()
-	_twin.head.say(AGAIN)
+	coach.tell(&"briar_again")
 
 
 func _duel(delta: float) -> void:
 	# Going back to a lost duel, it's set up under the cover, and the Stumpback waits
 	# for that to clear.
-	film.caption.visible = _player.controls_enabled
 	if not _player.controls_enabled:
 		_fighter.combo.cancel_charge()
 		return
@@ -392,7 +392,7 @@ func _duel(delta: float) -> void:
 		return
 	if _greet:
 		_greet = false
-		_twin.head.say(AGAIN)
+		coach.tell(&"briar_again")
 	enemy.advance(delta, _player, _fighter, _ground)
 	if not _walker.is_walking and beat == Beat.DUEL and _walker.speed > 4.0:
 		_walker.speed = _speed
@@ -404,36 +404,42 @@ func _duel(delta: float) -> void:
 		if away.is_zero_approx():
 			away = enemy.global_basis.z
 		_player.global_position += away * (1.05 - gap)
-	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if _pad \
-			else ActionPrompt.Device.KEYBOARD_MOUSE
-	var lock: String = "LT" if _pad else "Q"
-	var dodge: String = ActionPrompt.button_name(&"interact", device) if _pad else "E / RMB"
-	var cut: String = ActionPrompt.button_name(&"use_tool", device) if _pad else "F / LMB"
-	if _player.lock_target == null and enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]:
-		film.words("Press  %s  to face it" % lock)
-		return
-	film.words(_lesson("Move sideways  +  %s   Dodge!" % dodge, "Get close     %s   Cut" % cut))
+	_guide(delta)
 
 
-# What to say now: nothing about a thing you've shown you can do. The word to dodge comes when it's
-# time to, never sooner.
-func _lesson(dodge: String, cut: String) -> String:
-	var now: bool = enemy.lock_sign() == LockOn.Sign.DODGE
-	var punch: bool = _learnt.get(Stumpback.Attack.PUNCH, 0) < LESSONS
-	var charge: bool = _learnt.get(Stumpback.Attack.CHARGE, 0) < LESSONS
-	if enemy.phase == Stumpback.Phase.CHARGE and not now:
-		return ""
-	match enemy.phase:
-		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
-			return "Watch its fist…" if punch and enemy.life == enemy.whole() else ""
-		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
-			return "" if not punch else (dodge if now else "Wait for its eyes to flash…")
-		Stumpback.Phase.SPRING, Stumpback.Phase.PAW, Stumpback.Phase.CHARGE:
-			return "" if not charge else (dodge if now \
-					else "It’s going to charge. Get a stump behind you…")
-		Stumpback.Phase.STUCK, Stumpback.Phase.SKID, Stumpback.Phase.STUNNED:
-			return cut if _cuts < CUTS_LEARNT and enemy.lock_sign() == LockOn.Sign.STRIKE else ""
-	return ""
+# Clem calls out what to do as it comes, and nothing about a thing you've shown you can do. The
+# word to jump comes when it's time to, never sooner. The buttons are in the corner until then.
+func _guide(delta: float) -> void:
+	var locked: bool = _player.lock_target != null
+	var now: LockOn.Sign = enemy.lock_sign()
+	var sizing_up: bool = enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]
+	_astray = _astray + delta if sizing_up and not locked else 0.0
+	if sizing_up and not coach.is_busy():
+		# What its eyes mean comes first: nothing else is any use without it.
+		if enemy.life == enemy.whole() and _learning(Stumpback.Attack.PUNCH):
+			coach.tell(&"briar_watch")
+		if _astray > ASTRAY and not coach.is_busy():
+			coach.tell(&"briar_face")
+	if now != _sign:
+		_sign = now
+		if now == LockOn.Sign.DODGE:
+			if enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP]:
+				if _learning(Stumpback.Attack.PUNCH):
+					coach.tell(&"briar_punch")
+			elif _learning(Stumpback.Attack.CHARGE):
+				coach.tell(&"briar_charge")
+	var prompts: Dictionary[StringName, String] = {}
+	if not locked:
+		prompts[&"lock_on"] = "Face it"
+	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
+		prompts[&"interact"] = "Dodge"
+	if _cuts < CUTS_LEARNT:
+		prompts[&"use_tool"] = "Cut"
+	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
+
+
+func _learning(attack: Stumpback.Attack) -> bool:
+	return _learnt.get(attack, 0) < LESSONS
 
 
 # Clem is no fighter: out of its way, to where they came in, and shouting.
@@ -450,18 +456,26 @@ func _get_clear() -> void:
 
 
 func _watch_it(phase: Stumpback.Phase) -> void:
-	if _said.get(phase, false):
-		return
 	match phase:
 		Stumpback.Phase.PAW:
-			_twin.head.say_now("It’s going to run at you!")
-		Stumpback.Phase.SKID:
-			_twin.head.say_now("Make it run into something!")
+			if _learning(Stumpback.Attack.CHARGE):
+				coach.tell(&"briar_paw")
+		Stumpback.Phase.STUCK:
+			if _cuts < CUTS_LEARNT and enemy.lock_sign() == LockOn.Sign.STRIKE:
+				coach.tell(&"briar_stuck")
 		Stumpback.Phase.STUNNED:
-			_twin.head.say_now("It’s knocked itself silly! Go on!")
-		_:
-			return
-	_said[phase] = true
+			coach.tell(&"briar_stunned")
+
+
+# Caught or not, there is something to say about it.
+func _answered(attack: Stumpback.Attack, caught: bool) -> void:
+	_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1
+	if attack == Stumpback.Attack.PUNCH and caught:
+		coach.tell(&"briar_hit")
+	elif attack == Stumpback.Attack.CHARGE and caught:
+		coach.tell(&"briar_run_down")
+	elif attack == Stumpback.Attack.CHARGE and enemy.phase != Stumpback.Phase.STUNNED:
+		coach.tell(&"briar_missed")
 
 
 func _shake(amount: float) -> void:
@@ -479,6 +493,7 @@ func _win() -> void:
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_walk.hud.hide()
+	coach.start_over()
 	film.begin_afterwards()
 	_view.stop()
 
@@ -959,6 +974,7 @@ func cancel() -> void:
 	if beat == Beat.OFF:
 		return
 	_view.stop()
+	coach.start_over()
 	if is_instance_valid(_call):
 		_call.stop()
 		_call.queue_free()

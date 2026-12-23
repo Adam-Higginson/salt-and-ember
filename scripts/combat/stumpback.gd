@@ -192,6 +192,11 @@ func strike_point(from: Vector3) -> Vector3:
 			- Duellist.flat_direction(from, global_position) * 0.38
 
 
+## Whether the fist it has up is only for show.
+func is_feinting() -> bool:
+	return _feinting and phase in [Phase.WIND, Phase.SWEEP]
+
+
 ## Where the lock-on arrow hangs.
 func lock_point() -> Vector3:
 	return global_position + Vector3.UP * 1.75

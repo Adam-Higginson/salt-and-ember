@@ -27,10 +27,6 @@ const AFTERMATH: float = 6.4
 ## How long the fog stays shut when you are beaten, and how long it takes to open again.
 const BEATEN: float = 0.45
 const BACK_UP: float = 0.9
-## How many of its blows the button for the pan is shown for, if you never use it.
-const REMINDERS: int = 3
-## The words light up this long before the blow comes: a press then turns it.
-const PRESS_NOW: float = 0.28
 ## The view as the fog first opens: from over your shoulder, all of the place and what is in it.
 const WIDE: Vector3 = Vector3(1.6, 4.4, 6.2)
 const WIDE_SECONDS: float = 2.6
@@ -42,6 +38,7 @@ var foe: Hollow
 var reckoning: Reckoning
 ## Whether you are there, or on the way.
 var away: bool = false
+var coach: FightCoach = FightCoach.new()
 
 var _player: Player3D
 var _storm: IslandStorm
@@ -54,10 +51,10 @@ var _veil: ColorRect = ColorRect.new()
 var _paint: ShaderMaterial = ShaderMaterial.new()
 var _drawing: Tween
 var _eye: Camera3D
-var _words: Label = Label.new()
-var _pad: bool = false
-var _reminded: int = 0
-var _winding: bool = false
+# Whether the pan has turned a blow yet.
+var _turned: bool = false
+var _gathering: bool = false
+var _open: bool = false
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -77,17 +74,10 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lens.add_child(_veil)
-	lens.add_child(_words)
-	_words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_words.anchor_top = 0.72
-	_words.anchor_bottom = 0.86
-	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_words.theme_type_variation = &"HudLabel"
-	_words.add_theme_font_size_override(&"font_size", 15)
+	add_child(coach)
 	(_player.get_node(^"Duellist") as Duellist).parried.connect(func() -> void:
 		if away:
-			_reminded = REMINDERS)
+			_turned = true)
 	_draw_veil(CLEAR)
 
 
@@ -222,32 +212,32 @@ func _on_fell() -> void:
 			.set_ease(Tween.EASE_IN)
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		_pad = false
-
-
-# Which button brings the pan up, as a blow gathers, until you have used it.
-func _remind() -> void:
-	var now: bool = is_instance_valid(foe) and foe.present \
-			and foe.move.can_parry and foe.cycle.state == CrabCycle.State.WINDUP and _player.controls_enabled
-	if _winding and not now:
-		_reminded += 1
-	_winding = now
-	var show_it: bool = now and _reminded < REMINDERS \
-			and (_player.get_node(^"Duellist") as Duellist).has_pan()
-	# Faint while it gathers, and bright at the moment to press it.
-	var left: float = foe.cycle.windup_seconds * (1.0 - foe.cycle.progress) if now else 1.0
-	_words.modulate.a = 1.0 if left < PRESS_NOW else 0.35
-	_words.text = "%s   Pan up, as it swings" % ("RT / R2" if _pad else ActionPrompt.button_name(
-			&"parry", ActionPrompt.Device.KEYBOARD_MOUSE)) if show_it else ""
+# The lantern says what to do as a blow gathers, until you have turned one with the pan. Its button
+# stays in the corner as long.
+func _guide() -> void:
+	var fighting: bool = is_instance_valid(foe) and foe.present and not foe.is_dead() \
+			and _player.controls_enabled
+	var has_pan: bool = (_player.get_node(^"Duellist") as Duellist).has_pan()
+	var gathering: bool = fighting and foe.cycle.state == CrabCycle.State.WINDUP
+	if gathering and not _gathering:
+		if has_pan and not foe.move.can_parry:
+			coach.tell(&"hollow_jump")
+		elif has_pan and not _turned:
+			coach.tell(&"hollow_pan")
+	_gathering = gathering
+	var open: bool = fighting and foe.cycle.is_open()
+	if open and not _open:
+		coach.tell(&"hollow_open")
+	_open = open
+	var prompts: Dictionary[StringName, String] = {}
+	if fighting and has_pan and not _turned:
+		prompts[&"parry"] = "Pan up"
+	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
 
 
 func _process(_delta: float) -> void:
 	if away:
-		_remind()
+		_guide()
 	if is_instance_valid(foe) and is_instance_valid(_player) and not foe.is_dead():
 		# Everything waits while a menu or a line has the player.
 		if is_instance_valid(reckoning) and reckoning.is_physics_processing():
@@ -255,6 +245,7 @@ func _process(_delta: float) -> void:
 
 
 func _on_won() -> void:
+	coach.start_over()
 	won.emit()
 	await get_tree().create_timer(AFTERMATH, false).timeout
 	await _go_home()
