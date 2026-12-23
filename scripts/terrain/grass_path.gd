@@ -64,8 +64,76 @@ const GROUP: StringName = &"grass_modifiers"
 		pale = value
 		_changed()
 
-var _world: PackedVector2Array = PackedVector2Array()
-var _dirty: bool = true
+var _ribbon: Ribbon = null
+
+
+## The ribbon as it lies on the ground, copied out of the node. Never changed once
+## made (a path that changes makes a new one), so the grass can ask it from
+## a background thread.
+class Ribbon extends RefCounted:
+	## The line, in world x and z.
+	var line: PackedVector2Array = PackedVector2Array()
+	var width: float = 0.0
+	var edge_fade: float = 0.0
+	var ragged: float = 0.0
+	var height_factor: float = 1.0
+	var density_factor: float = 1.0
+	var tuft_chance: float = 0.0
+	var flowers: Vector2 = Vector2.ONE
+	var pale: float = 0.0
+
+
+	## See [method GrassPath.weight_at].
+	func weight_at(at: Vector2) -> float:
+		var distance: float = _distance_to(at)
+		if distance == INF:
+			return 0.0
+		distance += (_wander(at) - 0.5) * 2.0 * ragged
+		var half: float = width * 0.5
+		return 1.0 - smoothstep(half, half + maxf(edge_fade, 0.001), distance)
+
+
+	## See [method GrassPath.reaches].
+	func reaches(rect: Rect2) -> bool:
+		if line.is_empty():
+			return false
+		var bounds: Rect2 = Rect2(line[0], Vector2.ZERO)
+		for point: Vector2 in line:
+			bounds = bounds.expand(point)
+		return bounds.grow(width * 0.5 + maxf(edge_fade, 0.001) + ragged).intersects(rect, true)
+
+
+	## See [method GrassPath.change_at].
+	func change_at(at: Vector2, luck: float) -> Vector4:
+		var weight: float = weight_at(at)
+		if weight <= 0.0:
+			return Vector4(1.0, 1.0, 1.0, 0.0)
+		var tall: bool = luck < tuft_chance
+		var flower: float = lerpf(1.0, flowers.x, smoothstep(0.5, 0.9, weight)) \
+				* lerpf(1.0, flowers.y, GrassPath.edge_band(weight))
+		return Vector4(lerpf(1.0, density_factor, weight),
+				1.0 if tall else lerpf(1.0, height_factor, weight), flower, weight * pale)
+
+
+	func _distance_to(at: Vector2) -> float:
+		var best: float = INF
+		for i: int in range(line.size() - 1):
+			var a: Vector2 = line[i]
+			var b: Vector2 = line[i + 1]
+			var along: Vector2 = b - a
+			var length_squared: float = along.length_squared()
+			var t: float = 0.0
+			if length_squared > 0.0:
+				t = clampf((at - a).dot(along) / length_squared, 0.0, 1.0)
+			best = minf(best, at.distance_to(a + along * t))
+		if line.size() == 1:
+			best = at.distance_to(line[0])
+		return best
+
+
+	# A smooth wander from the place, so the same spot is always the same.
+	func _wander(at: Vector2) -> float:
+		return IslandGrass.noise_at(at * 2.3 + Vector2(7.0, 3.0))
 
 
 func _ready() -> void:
@@ -87,12 +155,7 @@ func _notification(what: int) -> void:
 ## How much of the ribbon is at ([param at].x, [param at].y): 1 in the middle,
 ## 0 beyond the edge and its fade. The edge wanders by [member ragged].
 func weight_at(at: Vector2) -> float:
-	var distance: float = _distance_to(at)
-	if distance == INF:
-		return 0.0
-	distance += (_wander(at) - 0.5) * 2.0 * ragged
-	var half: float = width * 0.5
-	return 1.0 - smoothstep(half, half + maxf(edge_fade, 0.001), distance)
+	return ribbon().weight_at(at)
 
 
 ## Whether the ribbon can change anything in [param rect] (world x, z): false
@@ -100,14 +163,7 @@ func weight_at(at: Vector2) -> float:
 ## ragged edge and its fade can reach, so [method change_at] there is
 ## unchanged grass (#669). Lets the grass ask only the paths near a square.
 func reaches(rect: Rect2) -> bool:
-	if _dirty:
-		_rebuild()
-	if _world.is_empty():
-		return false
-	var bounds: Rect2 = Rect2(_world[0], Vector2.ZERO)
-	for point: Vector2 in _world:
-		bounds = bounds.expand(point)
-	return bounds.grow(width * 0.5 + maxf(edge_fade, 0.001) + ragged).intersects(rect, true)
+	return ribbon().reaches(rect)
 
 
 ## How near the ribbon's edge band [param weight] is, 0 to 1 (1 along the edge,
@@ -121,50 +177,31 @@ static func edge_band(weight: float) -> float:
 ## and w how pale. [param luck] (0 to 1, from the tuft's own draw) decides
 ## whether it is one of the tall tufts left standing.
 func change_at(at: Vector2, luck: float) -> Vector4:
-	var weight: float = weight_at(at)
-	if weight <= 0.0:
-		return Vector4(1.0, 1.0, 1.0, 0.0)
-	var tall: bool = luck < tuft_chance
-	var flower: float = lerpf(1.0, flowers.x, smoothstep(0.5, 0.9, weight)) \
-			* lerpf(1.0, flowers.y, edge_band(weight))
-	return Vector4(lerpf(1.0, density_factor, weight),
-			1.0 if tall else lerpf(1.0, height_factor, weight), flower, weight * pale)
+	return ribbon().change_at(at, luck)
 
 
-func _distance_to(at: Vector2) -> float:
-	if _dirty:
-		_rebuild()
-	var best: float = INF
-	for i: int in range(_world.size() - 1):
-		var a: Vector2 = _world[i]
-		var b: Vector2 = _world[i + 1]
-		var along: Vector2 = b - a
-		var length_squared: float = along.length_squared()
-		var t: float = 0.0
-		if length_squared > 0.0:
-			t = clampf((at - a).dot(along) / length_squared, 0.0, 1.0)
-		best = minf(best, at.distance_to(a + along * t))
-	if _world.size() == 1:
-		best = at.distance_to(_world[0])
-	return best
-
-
-# A smooth wander from the place, so the same spot is always the same.
-func _wander(at: Vector2) -> float:
-	return IslandGrass.noise_at(at * 2.3 + Vector2(7.0, 3.0))
-
-
-func _rebuild() -> void:
-	_world = PackedVector2Array()
-	var here: Transform3D = global_transform if is_inside_tree() else transform
-	for point: Vector3 in points:
-		var world: Vector3 = here * point
-		_world.append(Vector2(world.x, world.z))
-	_dirty = false
+## The ribbon as it lies now, copied out of the node.
+func ribbon() -> Ribbon:
+	if _ribbon == null:
+		var made: Ribbon = Ribbon.new()
+		var here: Transform3D = global_transform if is_inside_tree() else transform
+		for point: Vector3 in points:
+			var world: Vector3 = here * point
+			made.line.append(Vector2(world.x, world.z))
+		made.width = width
+		made.edge_fade = edge_fade
+		made.ragged = ragged
+		made.height_factor = height_factor
+		made.density_factor = density_factor
+		made.tuft_chance = tuft_chance
+		made.flowers = flowers
+		made.pale = pale
+		_ribbon = made
+	return _ribbon
 
 
 func _changed() -> void:
-	_dirty = true
+	_ribbon = null
 	GrassPath.regrow(self)
 
 

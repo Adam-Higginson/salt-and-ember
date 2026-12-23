@@ -30,11 +30,12 @@ extends Node3D
 ##
 ## Growing a square is slow (#669): every spot is weighed against the painted
 ## ground, the paths, the clearings and the trees' shade. So the camera's
-## [method _process] grows squares a row at a time, within
-## [constant GROW_BUDGET_USEC] a frame, nearest first, and remembers what each
-## grew. Only a square that would show thick grass straight away (after a cut,
-## or on arriving) is grown at once. Walking, new squares come in at the far
-## edge, where the carpet has faded to nothing, so the budget keeps ahead.
+## [method _process] grows squares one at a time on a background thread, nearest
+## first, and remembers what each grew. The main thread only copies out what
+## the square needs to know ([GrassPlot]) and, once it has grown, draws it.
+## Only a square that would show thick grass straight away (after a cut, or on
+## arriving) is grown at once. Walking, new squares come in at the far edge,
+## where the carpet has faded to nothing, so the thread keeps ahead.
 
 ## A square's side, in metres.
 const CHUNK: float = 8.0
@@ -43,15 +44,15 @@ const CHUNK: float = 8.0
 const GROUP: StringName = &"island_grass"
 ## The seed every square's own seed is made from.
 const SEED: int = 281
-## How long the camera's carpet may spend growing squares in one frame, in
-## microseconds (a row can run over it by one row's worth).
-const GROW_BUDGET_USEC: int = 1500
 ## A missing square at least this thick at its nearest point is grown at once,
 ## whatever the budget: it would otherwise show as a bare patch.
 const URGENT: float = 0.5
 ## How far the camera can move, across the ground, before the squares wanted
 ## and how thick each is are worked out again (metres).
-const STILL: float = 0.25
+const STILL: float = 1.0
+## How much further it can move while waiting for a frame in which no other
+## layer of grass is doing the same (metres).
+const PATIENCE: float = 0.5
 ## The most tufts drawn at once, anywhere: the carpet's budget.
 const BUDGET: int = 70000
 ## How many rank steps a square's tufts are sorted into.
@@ -172,12 +173,20 @@ var _grown: Dictionary[Vector2i, Growth] = {}
 ## Whether each square has any grass at all (the painted ground never changes
 ## while the game runs).
 var _has_grass: Dictionary[Vector2i, bool] = {}
-## The square being grown a row at a time, if any.
-var _sprout: Sprout = null
+## The square being grown on a background thread, if any, and its task there.
+## Kept until the task is done: the thread is still using it.
+var _growing: GrassPlot = null
+var _task: int = -1
+## Whether something changed since [member _growing] was copied out, so what it
+## grows must be thrown away.
+var _stale: bool = false
 ## The squares wanted round where the camera last moved to, nearest first.
 var _wanted: Array[Vector2i] = []
 ## Where the camera was when [member _wanted] was worked out.
 var _tended_at: Vector3 = Vector3.INF
+## The frame in which a layer of grass last worked out its squares, so the near
+## and the far grass don't both do it in one.
+static var _listed_frame: int = -1
 
 
 ## One square of the carpet.
@@ -190,25 +199,6 @@ class Chunk extends RefCounted:
 	## so many.
 	var blade_marks: PackedInt32Array = PackedInt32Array()
 	var flower_marks: PackedInt32Array = PackedInt32Array()
-
-
-## A square part grown: the rows grown so far and where its seed has got to.
-class Sprout extends RefCounted:
-	var cell: Vector2i = Vector2i.ZERO
-	var rng: RandomNumberGenerator = null
-	var grown: Growth = null
-	var row: int = 0
-	var per_side: int = 0
-	var nearby: Nearby = null
-
-
-## The things that can change the grass in one square, found once for it, so
-## each spot asks only those (#669). Leaving out the rest changes nothing.
-class Nearby extends RefCounted:
-	var clearers: PackedVector4Array = PackedVector4Array()
-	var fields: Array[Rect2] = []
-	var paths: Array[GrassPath] = []
-	var clearings: Array[GrassClearing] = []
 
 
 ## What grows in one square, before it is drawn: per tuft its place and turn
@@ -227,6 +217,12 @@ class Growth extends RefCounted:
 	var flower_slopes: PackedVector2Array = PackedVector2Array()
 
 
+	## Puts the tufts and the flower clumps in order of rank step.
+	func sort() -> void:
+		IslandGrass._by_rank(self, false)
+		IslandGrass._by_rank(self, true)
+
+
 func _ready() -> void:
 	# It grows round the camera: the capture tool keeps nodes in this group
 	# running while it freezes the game (tools/capture/capture.gd).
@@ -238,12 +234,18 @@ func _ready() -> void:
 	_flower_material = _material(true)
 
 
+func _exit_tree() -> void:
+	# The thread must be done with the square before anything is freed.
+	_stale = true
+	_finish_growing()
+
+
 func _process(delta: float) -> void:
 	if not enabled or not grows_by_itself or terrain == null:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera != null:
-		tend(camera.global_position, GROW_BUDGET_USEC)
+		tend(camera.global_position)
 	if _pusher == null or not is_instance_valid(_pusher):
 		_pusher = get_tree().get_first_node_in_group(PUSHER_GROUP) as Node3D
 	if _pusher == null or not _pusher.is_visible_in_tree():
@@ -287,49 +289,51 @@ func update(at: Vector3, most: int = -1) -> void:
 		_thin(chunks[cell], at)
 
 
-## What the camera's carpet does each frame: works out the squares wanted
-## round [param at] once the camera has moved [constant STILL] metres, grows
-## at once any missing square thick enough to show, then grows the rest a
-## row at a time, nearest first, for up to [param budget_usec] microseconds
-## (at least one row a call).
-## Squares grown before come back from memory.
-func tend(at: Vector3, budget_usec: int) -> void:
-	var deadline: int = Time.get_ticks_usec() + budget_usec
-	var flat: Vector2 = Vector2(at.x, at.z)
-	var moved: bool = not _tended_at.is_finite() \
-			or flat.distance_to(Vector2(_tended_at.x, _tended_at.z)) >= STILL
-	if moved:
+## What the camera's carpet does each frame: takes in the square the background
+## thread has grown, works out the squares wanted round [param at] once the
+## camera has moved [constant STILL] metres, grows at once any missing square
+## thick enough to show, then starts the thread on the next, nearest first.
+## Squares grown before come back from memory, one a call.
+func tend(at: Vector3) -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		_finish_growing()
+	var moved: float = INF
+	if _tended_at.is_finite():
+		moved = Vector2(at.x, at.z).distance_to(Vector2(_tended_at.x, _tended_at.z))
+	var frame: int = Engine.get_process_frames()
+	if moved >= STILL + PATIENCE or (moved >= STILL and frame != _listed_frame):
+		_listed_frame = frame
 		_tended_at = at
 		_wanted = squares_near(at)
 		_free_out_of_reach(at)
-		if _sprout != null and not _wanted.has(_sprout.cell):
-			_sprout = null
 		for cell: Vector2i in chunks:
-			_thin(chunks[cell], at, STILL)
+			_thin(chunks[cell], at, STILL + PATIENCE)
 		for cell: Vector2i in _wanted:
-			if not chunks.has(cell) and _square_thickness(cell, at, STILL) >= URGENT:
+			if not chunks.has(cell) \
+					and _square_thickness(cell, at, STILL + PATIENCE) >= URGENT:
 				_settle(cell, at)
-	# At least one step a call, so a slow machine still gets there.
-	while true:
-		if _sprout == null:
-			var next: Vector2i = Vector2i.ZERO
-			var found: bool = false
-			for cell: Vector2i in _wanted:
-				if not chunks.has(cell):
-					next = cell
-					found = true
-					break
-			if not found:
-				return
-			if _grown.has(next):
-				_settle(next, at)
-			else:
-				_sprout = _sprout_at(next)
-		elif _grow_row(_sprout):
-			_grown[_sprout.cell] = _ripen(_sprout)
-			_settle(_sprout.cell, at)
-		if Time.get_ticks_usec() >= deadline:
-			return
+	for cell: Vector2i in _wanted:
+		if chunks.has(cell):
+			continue
+		if _grown.has(cell):
+			_settle(cell, at)
+		elif _task < 0:
+			_growing = _plot(cell)
+			_stale = false
+			_task = WorkerThreadPool.add_task(_growing.grow, false, "Grow island grass")
+		return
+
+
+## Waits for the background thread, if it is growing a square, and remembers
+## what grew unless something has changed since it began.
+func _finish_growing() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	if not _stale:
+		_grown[_growing.cell] = _growing.grown
+	_growing = null
 
 
 ## The squares within [member fade_gone] of [param at] that have any grass,
@@ -338,6 +342,8 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
 	if terrain == null:
 		return found
+	# How far each is and its place, so sorting them needs no more questions.
+	var ranked: PackedVector3Array = PackedVector3Array()
 	var reach: int = ceili(fade_gone / CHUNK)
 	var middle: Vector2i = Vector2i(floori(at.x / CHUNK), floori(at.z / CHUNK))
 	for j: int in range(-reach, reach + 1):
@@ -350,9 +356,10 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 				_has_grass[cell] = _any_grass(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * CHUNK))
 			if not _has_grass[cell]:
 				continue
-			found.append(cell)
-	found.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return _nearest(a, at) < _nearest(b, at))
+			ranked.append(Vector3(near, cell.x, cell.y))
+	ranked.sort()
+	for square: Vector3 in ranked:
+		found.append(Vector2i(int(square.y), int(square.z)))
 	return found
 
 
@@ -381,92 +388,58 @@ func drawn() -> int:
 ## tuft is tried, kept by the map's density there, jittered, turned and sized
 ## from the square's own seed.
 func growth(cell: Vector2i) -> Growth:
-	var sprout: Sprout = _sprout_at(cell)
-	while not _grow_row(sprout):
-		pass
-	return _ripen(sprout)
+	var plot: GrassPlot = _plot(cell)
+	plot.grow()
+	return plot.grown
 
 
-## A square ready to grow from its first row.
-func _sprout_at(cell: Vector2i) -> Sprout:
-	var sprout: Sprout = Sprout.new()
-	sprout.cell = cell
-	sprout.grown = Growth.new()
-	sprout.rng = RandomNumberGenerator.new()
-	sprout.rng.seed = hash(Vector3i(cell.x, cell.y, SEED))
-	sprout.per_side = roundi(CHUNK / spacing)
-	# A square's spots reach per_side * spacing, a little past CHUNK when the
-	# spacing doesn't divide it.
-	var across: float = maxf(CHUNK, sprout.per_side * spacing)
-	sprout.nearby = _nearby(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * across))
-	return sprout
+## The square at [param cell], ready to grow.
+func _plot(cell: Vector2i) -> GrassPlot:
+	# A square's spots reach a little past CHUNK when the spacing doesn't
+	# divide it.
+	var across: float = maxf(CHUNK, roundi(CHUNK / spacing) * spacing)
+	var plot: GrassPlot = _plot_over(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * across))
+	plot.cell = cell
+	return plot
 
 
-## Grows [param sprout]'s next row of spots; true once it has grown them all.
-func _grow_row(sprout: Sprout) -> bool:
-	if sprout.row >= sprout.per_side:
-		return true
-	var grown: Growth = sprout.grown
-	var rng: RandomNumberGenerator = sprout.rng
-	var nearby: Nearby = sprout.nearby
-	var corner: Vector2 = Vector2(sprout.cell) * CHUNK
-	var j: int = sprout.row
-	for i: int in sprout.per_side:
-		# Every draw is made whether the tuft is kept or not, so a square's
-		# grass never depends on anything but its own seed.
-		var jitter: Vector2 = Vector2(rng.randf(), rng.randf())
-		var keep: float = rng.randf()
-		var rank: float = rng.randf()
-		var turn: float = rng.randf() * TAU
-		var size: float = rng.randf()
-		var pick: float = rng.randf()
-		var hue: int = rng.randi()
-		var at: Vector2 = corner + (Vector2(i, j) + jitter) * spacing
-		# Each factor below can only thin the grass, so a spot the draw has
-		# already left bare is left before the slower questions (#669).
-		var cover: Vector2 = _cover(at.x, at.y, keep, nearby)
-		if keep >= cover.x:
-			continue
-		# Pressed-grass paths (#643): less, shorter, paler grass, and its flowers.
-		var pressed: Vector4 = _pressed(at, float(hue & 1023) / 1024.0, nearby)
-		# Under a tree's crown (#655): thinner, shorter and cooler.
-		var shaded: float = _shade(at)
-		var thick: float = cover.x * pressed.x * (1.0 - shaded * shade_thins)
-		if keep >= thick:
-			continue
-		var ground: float = GroundSnap.height_at(terrain, at.x, at.y)
-		if is_nan(ground):
-			continue
-		var tall: float = lerpf(0.7, 1.3, size) * lerpf(0.75, 1.0, thick) * _lushness(at)
-		# Leave variation between tufts, even across a well-used verge.
-		tall *= cover.y * pressed.y * (1.0 - shaded * shade_shortens)
-		var tuft_basis: Basis = Basis(Vector3.UP, turn).scaled(
-				Vector3(lerpf(0.85, 1.2, size), tall,
-				lerpf(0.85, 1.2, size)))
-		var place: Transform3D = Transform3D(tuft_basis, Vector3(at.x, ground - 0.02, at.y))
-		var slope: Vector2 = _slope(at)
-		if pick < _flower_odds(at) * pressed.z:
-			grown.flowers.append(place)
-			grown.flower_ranks.append(rank)
-			grown.flower_tints.append(flower_colors[hue % flower_colors.size()])
-			grown.flower_slopes.append(slope)
-		else:
-			grown.blades.append(place)
-			grown.blade_ranks.append(rank)
-			grown.blade_tints.append(_tint(at).lerp(PALE_TIP, pressed.w).lerp(
-					SHADE_TIP, shaded * shade_darkens))
-			grown.blade_greens.append(_greenness(at))
-			grown.blade_slopes.append(slope)
-	sprout.row += 1
-	return sprout.row >= sprout.per_side
-
-
-## [param sprout]'s growth once every row is grown, in rank order.
-func _ripen(sprout: Sprout) -> Growth:
-	var grown: Growth = sprout.grown
-	_by_rank(grown, false)
-	_by_rank(grown, true)
-	return grown
+## A copy of all that decides what grows in [param rect] (world x and z), with
+## only the clearers, fields, paths and clearings that can reach it: a
+## clearer's fade and the yard's softening reach [constant YARD_REACH] past its
+## own ring, so one further off changes nothing.
+func _plot_over(rect: Rect2) -> GrassPlot:
+	_find_modifiers()
+	var plot: GrassPlot = GrassPlot.new()
+	plot.spacing = spacing
+	plot.centre = centre
+	plot.flower_chance = flower_chance
+	plot.flower_colors = flower_colors
+	plot.shade_thins = shade_thins
+	plot.shade_shortens = shade_shortens
+	plot.shade_darkens = shade_darkens
+	plot.take_ground(terrain, rect)
+	if is_inside_tree():
+		plot.paths = IslandPaths.pieces(get_tree())
+	for spot: Vector4 in _clearing():
+		var middle: Vector2 = Vector2(spot.x, spot.y)
+		var nearest: Vector2 = middle.clamp(rect.position, rect.end)
+		if nearest.distance_to(middle) < spot.z + spot.w + YARD_REACH:
+			plot.clearers.append(spot)
+	for field: Rect2 in _fields:
+		if field.intersects(rect, true):
+			plot.fields.append(field)
+	for path: GrassPath in _paths:
+		if path.reaches(rect):
+			plot.ribbons.append(path.ribbon())
+	for clearing: GrassClearing in _clearings:
+		var footprint: GrassClearing.Footprint = clearing.copied()
+		if footprint.reaches(rect):
+			plot.footprints.append(footprint)
+	for source: Node in _shades:
+		if is_instance_valid(source):
+			var map: CanopyShade = source.call(&"shade_map")
+			plot.shades.append(map)
+	return plot
 
 
 ## A patch of ground [param across] metres wide with [param count] blades
@@ -604,6 +577,8 @@ static func _by_rank(grown: Growth, flowers: bool) -> void:
 func _grow(cell: Vector2i) -> Chunk:
 	var chunk: Chunk = Chunk.new()
 	chunk.cell = cell
+	if _growing != null and not _stale and _growing.cell == cell:
+		_finish_growing()
 	if not _grown.has(cell):
 		_grown[cell] = growth(cell)
 	var grown: Growth = _grown[cell]
@@ -685,12 +660,10 @@ func _square_thickness(cell: Vector2i, at: Vector3, slack: float = 0.0) -> float
 ## Grows [param cell] now (from memory if it grew before), and draws it as
 ## thick as it is seen from [param at].
 func _settle(cell: Vector2i, at: Vector3) -> void:
-	if _sprout != null and _sprout.cell == cell:
-		_sprout = null
 	if chunks.has(cell):
 		_free_chunk(chunks[cell])
 	chunks[cell] = _grow(cell)
-	_thin(chunks[cell], at, STILL)
+	_thin(chunks[cell], at, STILL + PATIENCE)
 
 
 ## Frees the squares now out of reach of [param at].
@@ -725,59 +698,15 @@ func _nearest(cell: Vector2i, at: Vector3) -> float:
 ## on steep ground and by the sea, and kept clear of the paths, the lamps and
 ## the cottages.
 func density(x: float, z: float) -> float:
-	return _cover(x, z).x
+	if terrain == null:
+		return 0.0
+	return _plot_over(Rect2(x, z, 0.0, 0.0)).cover(x, z).x
 
 
 ## Share of natural height beside a path. The tallest meadow plants
 ## return to full size farther from the track than the grass carpet.
 static func verge_height(distance: float, full_at: float = FULL_VERGE) -> float:
 	return lerpf(0.28, 1.0, smoothstep(1.35, full_at, distance))
-
-
-# Density and relative height share the path lookup and the walk over the
-# clearings. Both grass layers use the same ground distances.
-# A spot whose thickness falls to [param keep] or below is bare: once it does,
-# the rest is skipped (every later step only thins it). [param nearby] narrows
-# the clearings to those near its square.
-func _cover(x: float, z: float, keep: float = -1.0, nearby: Nearby = null) -> Vector2:
-	if terrain == null:
-		return Vector2.ZERO
-	var at: Vector3 = Vector3(x, 0.0, z)
-	var id: int = terrain.data.get_control_base_id(at)
-	if id != GRASS and id != MEADOW:
-		return Vector2.ZERO
-	var height: float = GroundSnap.height_at(terrain, x, z)
-	if is_nan(height):
-		return Vector2.ZERO
-	var thick: float = smoothstep(SEA_CLEAR.x, SEA_CLEAR.y, height)
-	var normal: Vector3 = terrain.data.get_normal(at)
-	if not is_nan(normal.x):
-		thick *= 1.0 - smoothstep(SLOPE.x, SLOPE.y, rad_to_deg(acos(clampf(normal.y, -1.0, 1.0))))
-	if thick <= 0.0 or thick <= keep:
-		return Vector2.ZERO
-	var verge: float = 1.0
-	if is_inside_tree():
-		var path: float = IslandPaths.capped_distance(get_tree(), x, z, FULL_VERGE)
-		thick *= _clear(path, PATH_CLEAR)
-		if thick <= 0.0 or thick <= keep:
-			return Vector2.ZERO
-		verge = verge_height(path)
-	var edge: float = INF
-	var ground: Vector2 = Vector2(x, z)
-	for spot: Vector4 in (nearby.clearers if nearby != null else _clearing()):
-		var distance: float = Vector2(spot.x, spot.y).distance_to(ground)
-		thick *= smoothstep(spot.z, spot.z + spot.w, distance)
-		edge = minf(edge, distance - spot.z - spot.w)
-	for field: Rect2 in (nearby.fields if nearby != null else _fields):
-		if field.has_point(ground):
-			return Vector2.ZERO
-	thick *= 1.0 - _cleared(ground, nearby)
-	if thick <= 0.0 or thick <= keep:
-		return Vector2.ZERO
-	# A yard still has flowers and soft grass. Overlapping verges take
-	# the shorter height once so the junction never becomes a bald patch.
-	var yard: float = lerpf(0.42, 1.0, smoothstep(0.38, YARD_REACH, edge))
-	return Vector2(clampf(thick, 0.0, 1.0), minf(verge, yard))
 
 
 ## Forgets the lamps, beds, landings and cottages found, so the next question looks again.
@@ -800,68 +729,8 @@ func regrow() -> void:
 # What grew before was grown round the old paths and clearings.
 func _forget_growth() -> void:
 	_grown.clear()
-	_sprout = null
+	_stale = true
 	_tended_at = Vector3.INF
-
-
-## What the pressed-grass paths do to a tuft at [param at]: x the share of the
-## usual density, y of the height, z the flower multiplier, w how pale (the
-## tint is moved that far towards [constant PALE_TIP]). [param luck] is the
-## tuft's own 0 to 1 draw.
-func _pressed(at: Vector2, luck: float, nearby: Nearby = null) -> Vector4:
-	_find_modifiers()
-	var kept: Vector4 = Vector4(1.0, 1.0, 1.0, 0.0)
-	for path: GrassPath in (nearby.paths if nearby != null else _paths):
-		var change: Vector4 = path.change_at(at, luck)
-		# A path that doesn't reach here changes nothing (z is 1), so flower
-		# boosts and cuts from different paths multiply.
-		kept = Vector4(minf(kept.x, change.x), minf(kept.y, change.y), kept.z * change.z,
-				maxf(kept.w, change.w))
-	return kept
-
-
-## How shaded the ground at [param at] is by the trees' crowns, 0 to 1: the
-## deepest of the canopy shade maps ([CanopyShade]) in the world.
-func _shade(at: Vector2) -> float:
-	_find_modifiers()
-	var deepest: float = 0.0
-	for source: Node in _shades:
-		if is_instance_valid(source):
-			var here: float = source.call(&"shade_at", at)
-			deepest = maxf(deepest, here)
-	return deepest
-
-
-## How much of the grass at [param at] a [GrassClearing] keeps off, 0 to 1.
-func _cleared(at: Vector2, nearby: Nearby = null) -> float:
-	_find_modifiers()
-	var cleared: float = 0.0
-	for clearing: GrassClearing in (nearby.clearings if nearby != null else _clearings):
-		cleared = maxf(cleared, clearing.weight_at(at))
-	return cleared
-
-
-## The clearers, fields, paths and clearings that can reach [param rect]: a
-## clearer's fade and the yard's softening reach [constant YARD_REACH] past
-## its own ring, so one further off changes nothing.
-func _nearby(rect: Rect2) -> Nearby:
-	_find_modifiers()
-	var found: Nearby = Nearby.new()
-	for spot: Vector4 in _clearing():
-		var middle: Vector2 = Vector2(spot.x, spot.y)
-		var nearest: Vector2 = middle.clamp(rect.position, rect.end)
-		if nearest.distance_to(middle) < spot.z + spot.w + YARD_REACH:
-			found.clearers.append(spot)
-	for field: Rect2 in _fields:
-		if field.intersects(rect, true):
-			found.fields.append(field)
-	for path: GrassPath in _paths:
-		if path.reaches(rect):
-			found.paths.append(path)
-	for clearing: GrassClearing in _clearings:
-		if clearing.reaches(rect):
-			found.clearings.append(clearing)
-	return found
 
 
 func _find_modifiers() -> void:
@@ -882,45 +751,6 @@ func _find_modifiers() -> void:
 ## The smooth value noise over the ground (0 to 1), for others to wander by.
 static func noise_at(p: Vector2) -> float:
 	return _noise(p)
-
-
-## The ground's rise per metre along x and z at (x, z), from its normal, so
-## blades scattered across a tuft's patch sit on a bank. Ground steeper than
-## 60 degrees (no grass grows there) counts as flat.
-func _slope(at: Vector2) -> Vector2:
-	var normal: Vector3 = terrain.data.get_normal(Vector3(at.x, 0.0, at.y))
-	if is_nan(normal.x) or normal.y < 0.5:
-		return Vector2.ZERO
-	return Vector2(-normal.x / normal.y, -normal.z / normal.y)
-
-
-## The ground's own tint at (x, z) (the terrain's colour map), so the blades
-## take on the warm and cool patches the ground is painted with.
-func _tint(at: Vector2) -> Color:
-	var tint: Color = terrain.data.get_pixel(Terrain3DRegion.TYPE_COLOR, Vector3(at.x, 0.0, at.y))
-	if is_nan(tint.r):
-		return Color.WHITE
-	return Color(tint.r, tint.g, tint.b, 1.0)
-
-
-## How likely a cell is to grow flowers rather than grass: in patches, from
-## a slow noise over the island.
-func _flower_odds(at: Vector2) -> float:
-	var patch: float = smoothstep(0.55, 0.85, _noise(at * 0.22))
-	return lerpf(flower_chance.x, flower_chance.y, patch)
-
-
-## How green a tuft's tips are, 0 (dry gold) to 1: in broad patches, greener
-## higher up the island, where the headlands' salt wind doesn't reach.
-func _greenness(at: Vector2) -> float:
-	var patch: float = smoothstep(0.25, 0.75, _noise(at * 0.07 + Vector2(-13.0, 52.0)))
-	var away: float = smoothstep(45.0, 25.0, at.distance_to(centre))
-	return clampf(patch * 0.7 + away * 0.3, 0.0, 1.0)
-
-
-## Some stretches grow longer grass than others, in broad patches.
-func _lushness(at: Vector2) -> float:
-	return lerpf(0.8, 1.35, smoothstep(0.3, 0.8, _noise(at * 0.09 + Vector2(31.0, 17.0))))
 
 
 ## A smooth value noise over the ground, 0 to 1.
@@ -964,11 +794,6 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"flower_heads", heads)
 	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
-
-
-## 0 up to [param clear].x from something, rising to 1 by [param clear].y.
-func _clear(distance: float, clear: Vector2) -> float:
-	return smoothstep(clear.x, clear.y, distance)
 
 
 ## Whether anything grows in [param rect] (x, z): the painted ground there
