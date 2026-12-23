@@ -65,9 +65,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	_gun = _model(GUN_ART, GUN)
+	_gun = model_of(GUN_ART, GUN)
 	add_child(_gun)
-	_hook = _model(HOOK_ART, HOOK)
+	_hook = model_of(HOOK_ART, HOOK)
 	_hook.top_level = true
 	add_child(_hook)
 	_chain = RopeLine.chain()
@@ -229,7 +229,7 @@ func _seat() -> void:
 	speaker.play()
 
 
-static func _model(art: String, greybox: PackedScene) -> Node3D:
+static func model_of(art: String, greybox: PackedScene) -> Node3D:
 	var scene: PackedScene = load(art) as PackedScene if ResourceLoader.exists(art) else greybox
 	var model: Node3D = scene.instantiate() as Node3D
 	for part: Node in model.find_children("*", "MeshInstance3D", true, false):

@@ -280,6 +280,11 @@ func is_dead() -> bool:
 	return cycle.state == CrabCycle.State.DEAD
 
 
+## Whether it's alive and has someone to fight, locked on or not.
+func is_fighting() -> bool:
+	return not cycle.state in [CrabCycle.State.IDLE, CrabCycle.State.DEAD]
+
+
 ## How much health it has left.
 func health_left() -> int:
 	return maxi(cycle.health - cycle.damage_taken, 0)
@@ -377,7 +382,7 @@ func _on_died() -> void:
 
 
 # It forgets the damage it did when it wins: the fight starts again.
-func _on_duellist_defeated(_lost: Array[ItemInstance]) -> void:
+func _on_duellist_defeated() -> void:
 	cycle.reset()
 
 

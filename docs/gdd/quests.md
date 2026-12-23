@@ -3,9 +3,10 @@
 Part of the GDD. Index: [README.md](README.md).
 
 ## Quests (first sketch)
-Nothing floats over anyone's head: no exclamation marks, no quest log, no markers on the screen. With a handful of people on a small ship there's no crowd to scan, so work reaches you the way it does aboard, from people, as in OoT.
+Nothing floats over anyone's head: no exclamation marks, no quest log, no markers over the world. With a handful of people on a small ship there's no crowd to scan, so work reaches you the way it does aboard, from people, as in OoT.
 - **The crew ask outright.** Talk to someone and, if they want something, they say so, in their own voice: "Nets want mending. Unless you're too grand." What they ask for, and how they put it, is part of who they are.
 - **The lantern keeps you pointed.** When you're lost, help comes from a friend, never from the interface. His flame leans toward what's next (the pot, the captain, the bow at night), and if you go and sit with him at his round table he says something gently pointed ("That pot smells... important."). Asking what now is visiting him.
+- **What to do next is written small at the right side of the screen** (Adam, 23 December 2026), in the journal's hand with no panel behind it, so the view shows through: the quest's title underlined by hand and a pencilled box beside the thing to do, or beside each of a short list (the three things for supper). What you've done is ticked where you can see it, then it slides away and the next slides in. It is plain for a few seconds, then fades back, and comes up again when something changes. Only the main way on is there, never optional finds, and it says what, never where on the screen. It steps aside for talk, books, cutscenes, pausing and the fight in the wood. `ObjectiveSlip` (`ui/objective_slip.gd`) draws a `QuestNote`; the words are each stage's **Objective**, and the few that depend on more are in `scripts/intro/home_objective.gd`. So far only the home island shows it.
 - **Clues are things in the world:** a page in a book, a smell, a name someone lets drop.
 - **Kept for later:** crew lamps lit when someone has something to say; jobs chalked on a galley slate; the lantern's own to-do list, cheerfully wrong ("1. Find home (nearest island, easy). 2. Soup."); the folded note by your pillow in your own hand.
 

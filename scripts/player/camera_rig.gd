@@ -98,7 +98,7 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export var shoulder_zoom: float = 1.9
 @export var shoulder_aside: float = 0.5
 @export var shoulder_fov: float = -8.0
-@export var shoulder_up: float = 45.0
+@export var shoulder_up: float = 55.0
 @export_range(0.0, 30.0) var align_degrees: float = 12.0
 ## How long the arm must stay (up to its own length) before the camera rises
 ## over whatever is behind the player, in metres. Shorter than this and it lifts.

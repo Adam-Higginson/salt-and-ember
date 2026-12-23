@@ -41,6 +41,9 @@ var when: StringName = &"":
 @export_group("")
 ## Whether they run here.
 @export var hurries: bool = false
+## Whether they've come for the company: they chat with whoever stands near
+## ([Greetings]).
+@export var company: bool = false
 
 
 ## Whether they'd come here now, for the story in [param state].
