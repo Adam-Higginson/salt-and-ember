@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="talk"]
 script = ExtResource("2")
-id = &"talk"
+id = &"ask"
 done_when = "home_journal_shared"
 objective = "Speak with Nell in the kitchen."
 journal = "Nell wanted a word with us in the kitchen."

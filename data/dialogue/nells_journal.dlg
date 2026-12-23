@@ -66,7 +66,7 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> END
 
 ~ cooking
-? home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
+? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
 -> praise
 ? home_supper_served
 -> satisfied

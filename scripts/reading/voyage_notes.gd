@@ -17,6 +17,8 @@ const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const BEES: StringName = &"home_page_bees"
+## What you can learn about the bees for yourself.
+const BEE_CLUES: Array[StringName] = [&"home_hives_asked", &"home_honey_green", &"home_thyme_found"]
 const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
@@ -100,11 +102,15 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 				state.set_flag(UNREAD[HOUSE])
 		&"quest.home_family.started":
 			record(state, FAMILY)
+			# Tasted before Nell asked: behind Clem's list, and not news.
+			if BEE_CLUES.any(state.is_set):
+				record(state, BEES, false)
 		# The first thing you learn about the bees for yourself. Until then all
 		# there is to know is on the map and Clem's list.
-		&"home_hives_asked", &"home_honey_green", &"home_thyme_found":
-			record(state, BEES, false)
-			state.set_flag(UNREAD[BEES])
+		_ when flag in BEE_CLUES:
+			if state.is_set(&"home_journal"):
+				record(state, BEES, false)
+				state.set_flag(UNREAD[BEES])
 		&"home_supper_thyme", &"shop.fishmonger.herring", &"shop.general_store.spice_packet":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])

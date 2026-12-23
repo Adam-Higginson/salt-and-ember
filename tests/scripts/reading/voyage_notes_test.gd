@@ -281,16 +281,22 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 
 
 func test_the_book_is_new_to_you_and_opens_at_clems_list() -> void:
-	var state: DialogueState = DialogueState.new()
-	var quests: QuestBook = QuestBook.load_default(state)
-	state.set_flag(&"home_journal")
-	Notes.changed(state, &"home_journal")
-	assert_bool(Notes.has_unread(state)).is_false()
-	quests.start(&"home_family")
-	Notes.changed(state, &"quest.home_family.started")
-	assert_bool(Notes.has_unread(state)).is_true()
-	var pages: Book = Watch.island_journal(quests, state)
-	assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.SUPPER)
+	# The honey can be tasted before Nell has asked for anything.
+	for tasted: bool in [false, true]:
+		var state: DialogueState = DialogueState.new()
+		var quests: QuestBook = QuestBook.load_default(state)
+		if tasted:
+			state.set_flag(&"home_honey_green")
+			Notes.changed(state, &"home_honey_green")
+		state.set_flag(&"home_journal")
+		Notes.changed(state, &"home_journal")
+		assert_bool(Notes.has_unread(state)).is_false()
+		quests.start(&"home_family")
+		Notes.changed(state, &"quest.home_family.started")
+		assert_bool(Notes.has_unread(state)).is_true()
+		assert_bool(state.is_set(Notes.BEES)).is_equal(tasted)
+		var pages: Book = Watch.island_journal(quests, state)
+		assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.SUPPER)
 
 
 func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:

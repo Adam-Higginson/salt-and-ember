@@ -39,6 +39,18 @@ func test_it_stays_up_until_the_last_thing_whatever_the_order() -> void:
 		assert_bool(_shown()).is_false()
 
 
+# The thing is handed over in a conversation, which sets more flags as it ends.
+func test_a_new_tick_waits_to_be_seen() -> void:
+	_state.set_flag(&"home_family_supper")
+	_list.refresh(_state, true)
+	_state.set_flag(Shopping.SPICE)
+	_list.refresh(_state)
+	_list.refresh(_state)
+	assert_float(_list._fresh[1]).is_greater(0.0)
+	_list.step(_state, true, SupperList.SETTLE)
+	assert_float(_list._fresh[1]).is_equal(0.0)
+
+
 func test_a_voyage_loaded_later_on_shows_nothing() -> void:
 	_state.set_flag(&"home_family_supper")
 	_list.refresh(_state)

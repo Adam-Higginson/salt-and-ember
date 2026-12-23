@@ -55,7 +55,7 @@ func setup(icons: ItemIcons) -> void:
 
 ## Whether [param state] still has something to fetch for supper.
 static func is_wanted(state: DialogueState) -> bool:
-	return state.is_set(&"home_family_supper") and not state.is_set(&"home_supper_cut") \
+	return state.is_set(&"home_family_supper") and not _is_cooking(state) \
 			and not (Shopping.is_done(state) and Shopping.has_thyme(state))
 
 
@@ -66,11 +66,14 @@ func refresh(state: DialogueState, at_once: bool = false) -> void:
 		Shopping.has_herring(state), Shopping.has_spice(state), Shopping.has_thyme(state)
 	]
 	for i: int in now.size():
-		_fresh[i] = SETTLE if now[i] and not got[i] and not at_once else 0.0
+		if at_once or not now[i]:
+			_fresh[i] = 0.0
+		elif not got[i]:
+			_fresh[i] = SETTLE
 	got = now
 	if is_wanted(state):
 		_left = LINGER
-	elif at_once or state.is_set(&"home_supper_cut"):
+	elif at_once or _is_cooking(state):
 		_left = 0.0
 	queue_redraw()
 
@@ -88,6 +91,10 @@ func step(state: DialogueState, exploring: bool, delta: float) -> void:
 		if _fresh[i] > 0.0:
 			_fresh[i] = maxf(0.0, _fresh[i] - delta)
 			queue_redraw()
+
+
+static func _is_cooking(state: DialogueState) -> bool:
+	return state.is_set(&"home_supper_cut") or state.is_set(&"home_supper_served")
 
 
 func _draw() -> void:

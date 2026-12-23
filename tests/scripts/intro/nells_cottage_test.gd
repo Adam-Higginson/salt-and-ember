@@ -748,6 +748,19 @@ func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() 
 		assert_bool(_read(state).contains("chest")).is_false()
 
 
+# Any order (#862), and the chest only opens on the last one.
+func test_nell_waits_for_the_last_window_or_floor_before_she_praises_the_house() -> void:
+	var places: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys()
+	for left: StringName in places:
+		var state: DialogueState = DialogueState.new()
+		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] + places:
+			if flag != left:
+				state.set_flag(flag)
+		_read(state)
+		assert_bool(state.is_set(&"home_clean_praised")).override_failure_message(
+				"praised with %s left" % left).is_false()
+
+
 # Saved half-way through the old cleaning, or sent upstairs for the journal (#862).
 func test_a_voyage_part_way_through_the_old_errand_gets_the_whole_ask() -> void:
 	for had: Array in [

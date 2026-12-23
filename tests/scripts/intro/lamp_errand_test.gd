@@ -6,9 +6,15 @@ const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 
 
 func test_a_voyage_on_the_lamp_errand_is_handed_one_for_nothing() -> void:
+	_is_handed_one([&"home_family_supper", &"shop.general_store.spice_packet",
+			&"home_supper_cut", &"home_supper_served", &"home_lamp_errand", &"home_wood_trip"])
+	# From when the sails came before supper.
+	_is_handed_one([&"home_lamp_errand", &"home_wood_trip"])
+
+
+func _is_handed_one(flags: Array[StringName]) -> void:
 	var state: DialogueState = DialogueState.new()
-	for flag: StringName in [&"home_family_supper", &"shop.general_store.spice_packet",
-			&"home_supper_cut", &"home_supper_served", &"home_lamp_errand", &"home_wood_trip"]:
+	for flag: StringName in flags:
 		state.set_flag(flag)
 	var store: Shop = Shop.load_shop(&"general_store")
 	assert_bool(LampErrand.has_lamp(state)).is_false()

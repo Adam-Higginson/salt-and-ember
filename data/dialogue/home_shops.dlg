@@ -6,6 +6,9 @@
 -> nells_spice
 ? home_family_supper and not home_lamp
 -> lamp
+# An older voyage, sent for the lamp before supper.
+? home_lamp_errand and not home_lamp
+-> lamp
 # Chosen again at the counter: her welcome is for the first visit.
 ? home_spice_seen
 -> browsing

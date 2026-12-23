@@ -11,6 +11,10 @@ class Trail extends IslandPath:
 		pass
 
 
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
 func test_duplicating_turning_renaming_hiding_and_removing_a_cottage() -> void:
 	var root: Node3D = Node3D.new()
 	auto_free(root)
