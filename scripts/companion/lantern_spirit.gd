@@ -620,8 +620,8 @@ func _on_focus_changed(interactable: Interactable3D) -> void:
 # player faces.
 func _face(delta: float) -> void:
 	_body.rotation.z = rotate_toward(_body.rotation.z, slumped, delta * 7.0)
-	if slumped != 0.0 and is_instance_valid(_held):
-		# Fallen, he lies whichever way the mark points.
+	if (slumped != 0.0 or set_down) and is_instance_valid(_held):
+		# Fallen, or set down on something, he sits whichever way the mark points.
 		_turn_towards(-_held.global_basis.z, delta)
 		return
 	var look: Vector3 = player.facing

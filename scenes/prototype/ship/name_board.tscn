@@ -8,6 +8,7 @@
 shader = ExtResource("shader")
 shader_parameter/plank_size = Vector2(3.3, 0.42)
 shader_parameter/ember_glow = 0.008
+shader_parameter/flash_gain = 5.0
 
 [sub_resource type="QuadMesh" id="Board"]
 size = Vector2(3.3, 0.42)

@@ -32,6 +32,10 @@ signal struck
 ## How much of the storm the fog in front of it hides while she's lost, 0 to 1.
 @export_range(0.0, 1.0) var veiled: float = 0.0
 
+## Rooms the fog only seeps into (two at most, in the world), and how much of it does.
+@export var rooms: Array[AABB] = []
+@export_range(0.0, 1.0) var room_share: float = 0.26
+
 const _POCKETS: Array[StringName] = [&"sanctuary", &"sanctuary_b", &"sanctuary_c"]
 
 ## How far the storm has drawn off, 0 to 1.
@@ -65,6 +69,18 @@ var _strike: int = 0
 
 
 func _ready() -> void:
+	if murk != null and not rooms.is_empty():
+		var from: PackedVector3Array = PackedVector3Array()
+		var to: PackedVector3Array = PackedVector3Array()
+		for room: AABB in rooms:
+			from.append(room.position)
+			to.append(room.end)
+		from.resize(2)
+		to.resize(2)
+		var murky: ShaderMaterial = murk.material as ShaderMaterial
+		murky.set_shader_parameter("room_from", from)
+		murky.set_shader_parameter("room_to", to)
+		murky.set_shader_parameter("room_share", room_share)
 	_stand()
 
 

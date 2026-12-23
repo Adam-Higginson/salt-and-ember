@@ -149,7 +149,7 @@ height = 0.4
 radius = 0.24
 
 [sub_resource type="QuadMesh" id="GlintQuad"]
-size = Vector2(2.2, 2.2)
+size = Vector2(0.8, 0.8)
 
 [sub_resource type="ShaderMaterial" id="GlintPaint"]
 shader = ExtResource("sparkle")
@@ -160,6 +160,7 @@ metadata/location_name = "The Salt and Ember, lost"
 metadata/step_surface = "wood"
 
 [node name="Storm" parent="."]
+rooms = Array[AABB]([AABB(-4.3, 6.4, 6.27, 8.6, 3, 5.6), AABB(-6.7, 0, -1.05, 13.4, 6.4, 13.4)])
 thickness = 0.075
 lost_length = 46.0
 veiled = 1.0
@@ -742,7 +743,7 @@ rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheHook" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(1.95, 2, 1)
-rotation = Vector3(0, 3.4907, 0)
+rotation = Vector3(0, 3.4383, 0)
 
 [node name="ByTheCaptain" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(-1.5, 7.85, 9.95)
@@ -913,7 +914,7 @@ scale = Vector3(0.74, 0.74, 0.74)
 rotation = Vector3(0, -1.5708, 0)
 
 [node name="Glint" type="MeshInstance3D" parent="."]
-position = Vector3(0.32, 7.35, -24.35)
+position = Vector3(1.75, 8.5, -23.7)
 visible = false
 cast_shadow = 0
 mesh = SubResource("GlintQuad")

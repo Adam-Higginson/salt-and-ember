@@ -380,7 +380,7 @@ func _cling(_delta: float) -> void:
 
 # A gust takes the ladder halfway up, and somewhere above you her bell answers it.
 func _on_the_ladder() -> void:
-	if climb.share() > 0.16 and not _said.has(&"her_name"):
+	if climb.share() > 0.2 and not _said.has(&"her_name"):
 		_said[&"her_name"] = true
 		sounds.storm.strike_now()
 	if climb.share() < 0.45 or _said.has(&"ladder"):
@@ -677,7 +677,7 @@ func _gleam() -> void:
 # The murmuring you've heard since you came aboard has stopped.
 func _gone_quiet() -> void:
 	await _wait(9.0)
-	if is_inside_tree() and not _is(DONE):
+	if is_inside_tree() and not _is(AWAKE):
 		_say(&"gone_quiet")
 
 
@@ -727,6 +727,7 @@ func _on_flag(flag: StringName, value: int) -> void:
 			create_tween().tween_property(captain, ^"frost", 0.0, 6.0)
 			_gone_quiet()
 		AWAKE:
+			_waiting.clear()  # whatever he had to say, this is bigger
 			captain.wake()
 
 
