@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen_dressing.tscn" id="dressing"]
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/nells_plaster_bulge.tres" id="limewash"]
+[ext_resource type="ArrayMesh" path="res://assets/placeholder/home_props/chimney_hood.obj" id="chimney_hood"]
 
 [ext_resource type="Material" path="res://assets/placeholder/materials/nells_floor.tres" id="floor_oak"]
 
@@ -579,20 +580,9 @@ subdivide_width = 6
 subdivide_height = 43
 subdivide_depth = 0
 
-[sub_resource type="BoxMesh" id="Mesh109"]
-material = ExtResource("limewash")
-size = Vector3(1.81, 1.375, 1.175)
-subdivide_width = 30
-subdivide_height = 22
-subdivide_depth = 19
-
 [sub_resource type="StandardMaterial3D" id="Mat_StoneDark"]
 albedo_color = Color(0.505, 0.405, 0.33, 1)
 roughness = 0.91
-
-[sub_resource type="BoxMesh" id="Mesh110"]
-material = SubResource("Mat_StoneDark")
-size = Vector3(1.885, 0.15, 1.211)
 
 [sub_resource type="BoxShape3D" id="S_Shelter_710"]
 size = Vector3(8.6, 7.7, 10.5)
@@ -2318,14 +2308,11 @@ tint = Color(0.737255, 0.670588, 0.588235, 1)
 
 [node name="ChimneyBreast" type="MeshInstance3D" parent="Joinery"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 2.7625, 3.2625)
-mesh = SubResource("Mesh109")
+mesh = ExtResource("chimney_hood")
 layers = 65537
-instance_shader_parameters/half_size = Vector3(0.905, 0.6875, 0.5875)
+instance_shader_parameters/half_size = Vector3(4, 4, 4)
+material_override = ExtResource("limewash")
 extra_cull_margin = 0.09
-
-[node name="ChimneyCap" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 3.26, 3.2445)
-mesh = SubResource("Mesh110")
 
 [node name="WearEntrance" type="Decal" parent="Room"]
 transform = Transform3D(0.94626, 0, 0.323405, 0, 1, 0, -0.323405, 0, 0.94626, 0.985, 0.028, -2.6)

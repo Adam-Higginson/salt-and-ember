@@ -7,9 +7,11 @@
 [ext_resource type="Script" path="res://scripts/intro/kitchen_pottery.gd" id="pottery"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ceiling_beam.tscn" id="oak"]
 [ext_resource type="Script" path="res://scripts/intro/stew_pot.gd" id="open_pot"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/half_read_book.tscn" id="d_half_read_book"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/face_down_book.tscn" id="d_half_read_book"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_hearth.tscn" id="tripo_hearth"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_hearthstone.tscn" id="hearthstone"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_range.tscn" id="tripo_nells_range"]
 
@@ -45,11 +47,11 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="p_barrel"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/copper_pot.tscn" id="d_copper_pot"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/island_cooking_pot.tscn" id="d_copper_pot"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="tripo_bread_basket"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="d_hanging_net"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/net_bag_onions.tscn" id="d_hanging_net"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/coat_hooks.tscn" id="d_coat_hooks"]
 
@@ -65,15 +67,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/knitting_bag.tscn" id="tripo_knitting_bag"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/keepsakes.tscn" id="d_keepsakes"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_keepsakes.tscn" id="d_keepsakes"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_work_cupboard.tscn" id="work_cupboard"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/keepsake_shelf.tscn" id="keepsake_shelf"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/candle.tscn" id="d_candle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_candle.tscn" id="d_candle"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/fishing_net.tscn" id="d_fishing_net"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hung_net.tscn" id="d_fishing_net"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="d_rope_coil"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_hank.tscn" id="d_rope_coil"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/accordion.tscn" id="d_accordion"]
 
@@ -388,9 +390,8 @@ transform = Transform3D(0.100118, 0, 0.632121, 0, 0.64, 0, -0.632121, 0, 0.10011
 [node name="HearthSurround" parent="Hearth" instance=ExtResource("tripo_hearth")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.24, 0, 3.38)
 
-[node name="Hearthstone" type="MeshInstance3D" parent="Hearth"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.24, 0.0425, 2.825)
-mesh = SubResource("Mesh0")
+[node name="Hearthstone" parent="Hearth" instance=ExtResource("hearthstone")]
+position = Vector3(2.24, 0.0425, 2.825)
 
 [node name="NellsRange" parent="Hearth" instance=ExtResource("tripo_nells_range")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.16, 0.085, 2.955)

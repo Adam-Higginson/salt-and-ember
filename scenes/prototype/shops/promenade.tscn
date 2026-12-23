@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/art/fish_shop_model.gd" id="FishModel"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="Bag"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/net_bag_floats.tscn" id="Bag"]
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="Flowers"]
 [ext_resource type="Script" path="res://scripts/terrain/quay_paving.gd" id="Setts"]
@@ -11,7 +11,9 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_front.tscn" id="Fish"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="Bread"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lamp_post.tscn" id="Lamp"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/fishing_net.tscn" id="Net"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/menders_net.glb" id="Net"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="Painted"]
+[ext_resource type="Material" path="res://assets/placeholder/households/pigment.tres" id="Pigment"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/cottage.tscn" id="House"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="Barrel"]
 [ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="Shop"]
@@ -255,31 +257,10 @@ rotation = Vector3(0, 3.56047, 0)
 position = Vector3(0, -0.18, 0)
 shape = SubResource("Rack")
 
-[node name="Left" parent="Mending" type="MeshInstance3D"]
-position = Vector3(-1.18, -0.05, 0)
-rotation = Vector3(0, 0, 0.045)
-scale = Vector3(0.14, 2.02, 0.16)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Right" parent="Mending" type="MeshInstance3D"]
-position = Vector3(1.18, -0.09, 0)
-rotation = Vector3(0, 0, -0.03)
-scale = Vector3(0.16, 1.94, 0.15)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Crossbar" parent="Mending" type="MeshInstance3D"]
-position = Vector3(0, 0.62, 0.13)
-rotation = Vector3(0, 0, -0.025)
-scale = Vector3(2.96, 0.13, 0.12)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Drying" parent="Mending" instance=ExtResource("Net")]
-position = Vector3(-0.26, 0.626, 0.19)
-rotation = Vector3(0, 0, -0.025)
-scale = Vector3(1.82, 1.44, 1.1)
+[node name="Drying" type="Node3D" parent="Mending"]
+script = ExtResource("Painted")
+model = ExtResource("Net")
+all_over = ExtResource("Pigment")
 
 [node name="Catch" parent="Mending" instance=ExtResource("Bag")]
 position = Vector3(0.95, 0.59, 0.19)
@@ -337,18 +318,6 @@ position = Vector3(28.06, 0, 11.87)
 
 [node name="Keg" parent="." instance=ExtResource("Barrel")]
 position = Vector3(17.8, 0, 12)
-
-[node name="LeftFoot" parent="Mending" type="MeshInstance3D"]
-position = Vector3(-1.13, -0.69, 0)
-scale = Vector3(0.18, 0.68, 0.18)
-mesh = SubResource("Block")
-material_override = ExtResource("Wood")
-
-[node name="RightFoot" parent="Mending" type="MeshInstance3D"]
-position = Vector3(1.13, -0.69, 0)
-scale = Vector3(0.18, 0.68, 0.18)
-mesh = SubResource("Block")
-material_override = ExtResource("Wood")
 
 [node name="BoatClearance" parent="." type="Marker3D"]
 position = Vector3(25, 0, 15)
