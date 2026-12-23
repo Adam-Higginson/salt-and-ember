@@ -6,38 +6,10 @@
 
 [sub_resource type="Resource" id="talk"]
 script = ExtResource("2")
-id = &"talk"
-done_when = "has_cleaning_bag"
-objective = "Speak with Nell in the kitchen."
-journal = "Nell wanted a word with us before she went down to the jetty."
-
-[sub_resource type="Resource" id="clean"]
-script = ExtResource("2")
-id = &"clean"
-done_when = "home_clean_kitchen and home_clean_door"
-objective = "Wash the kitchen window and scrub the floor by the front door."
-journal = "Nell lent me her cleaning bag. Clem is laying the table while I wash the window and scrub our footprints off the boards."
-
-[sub_resource type="Resource" id="map"]
-script = ExtResource("2")
-id = &"map"
-done_when = "home_island_map"
-objective = "Go back to Nell in the kitchen."
-journal = "I can see the bay through the glass again. I'll tell Nell we're done."
-
-[sub_resource type="Resource" id="find"]
-script = ExtResource("2")
-id = &"find"
-done_when = "home_journal"
-objective = "Open the chest beyond the beds upstairs."
-journal = "We keep our journal with the passage money."
-
-[sub_resource type="Resource" id="share"]
-script = ExtResource("2")
-id = &"share"
+id = &"ask"
 done_when = "home_journal_shared"
-objective = "Show Clem the journal downstairs."
-journal = "Clem has something to show me in the book."
+objective = "Speak with Nell in the kitchen."
+journal = "Nell wanted a word with us in the kitchen."
 
 [resource]
 script = ExtResource("1")
@@ -46,4 +18,4 @@ title = "Passage for two"
 journal = "Clem reckons we could sail next spring if we put a little more by each week."
 priority = 30
 starts_when = "home_cottage_visit"
-stages = Array[ExtResource("2")]([SubResource("talk"), SubResource("clean"), SubResource("map"), SubResource("find"), SubResource("share")])
+stages = Array[ExtResource("2")]([SubResource("talk")])

@@ -40,7 +40,6 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_stool.tscn" id="tripo_stool"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/treasure_chest.tscn" id="voyage_chest"]
-[ext_resource type="Resource" path="res://data/keepsakes/voyage_journal.tres" id="journal"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ship_in_bottle.tscn" id="d_ship_in_bottle"]
 
@@ -3275,8 +3274,8 @@ shape = SubResource("S37")
 
 [node name="SharedSeaChest" parent="Twins" instance=ExtResource("voyage_chest")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.23, 3.632, -1.92)
-keepsake = ExtResource("journal")
-flag = &"home_journal"
+only_look = &"passage_money"
+flag = &"home_passage_found"
 
 [node name="OpenShot" parent="Twins/SharedSeaChest" index="17"]
 position = Vector3(1.18, 1.1, -1.46)

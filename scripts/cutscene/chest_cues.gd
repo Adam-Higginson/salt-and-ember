@@ -12,6 +12,9 @@ extends CueHandler
 ##                      head, turning slowly in the light, with a fanfare
 ## @hold_up frying_pan  you hold that up, no chest needed: a gift (the
 ##                      heron's pan), by its item or tool id
+## @hold_up herring away  as a gift, but turning round first: for something
+##                      handed over a counter, where the view from in front
+##                      would be from inside the stall
 ## @put_away            you lower it, and the camera's back as it was
 ## [/codeblock]
 ##
@@ -139,7 +142,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		_put_away()
 		return
 	if cue == &"hold_up" and not args.is_empty():
-		_hold_up_gift(StringName(args[0]), args.size() > 1 and args[1] == "close")
+		_hold_up_gift(StringName(args[0]), args.has("close"), args.has("away"))
 		return
 	var chest: TreasureChest = TreasureChest.opening_in(get_tree())
 	if chest == null:
@@ -204,8 +207,8 @@ func _hold_up(chest: TreasureChest) -> void:
 
 # Holds up [param id] (an item's or a tool's), handed over rather than found
 # in a chest, with the camera looking at you from in front, a little to one
-# side.
-func _hold_up_gift(id: StringName, close_up: bool = false) -> void:
+# side. [param away] turns you round for it.
+func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -> void:
 	var catalog: Catalog = Catalog.load_default()
 	var treasure_node: Node3D = null
 	var tool: HandTool = catalog.find_tool(id)
@@ -222,7 +225,8 @@ func _hold_up_gift(id: StringName, close_up: bool = false) -> void:
 	_gift_shot = Camera3D.new() if close_up else Marker3D.new()
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
-	var round_by: Vector3 = player.facing.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
+	var front: Vector3 = -player.facing if away else player.facing
+	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
 	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
 	var distance: float = 1.65 if close_up else gift_shot_distance
 	var height: float = 1.53 if close_up else gift_shot_height

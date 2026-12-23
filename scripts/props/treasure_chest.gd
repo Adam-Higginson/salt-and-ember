@@ -34,6 +34,8 @@ const CUTSCENE: StringName = &"chest"
 ## A permanent pocket treasure. Needs no space on the toolbar.
 @export var keepsake: Keepsake
 @export var coins: int = 0
+## Or nothing to take: a section of [constant CUTSCENE] that says what you see.
+@export var only_look: StringName = &""
 @export var locked: bool = false:
 	set(value):
 		locked = value
@@ -129,7 +131,7 @@ func treasure_id() -> StringName:
 		return contents.id
 	if item != null:
 		return item.id
-	return keepsake.id if keepsake != null else &""
+	return keepsake.id if keepsake != null else only_look
 
 
 ## Opens it for [param player]: plays the chest's cutscene. Returns whether

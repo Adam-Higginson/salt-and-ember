@@ -29,6 +29,10 @@ func _metres(relief: Image, world: Vector3) -> float:
 	return relief.get_pixelv(_cell(world)).r * 50.0 - 4.0
 
 
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
 func test_a_floor_over_the_sea_surveys_as_land_at_its_height() -> void:
 	var quay: Dictionary[String, Node3D] = _quay()
 	var runner: GdUnitSceneRunner = scene_runner(quay["root"])
@@ -91,11 +95,12 @@ func test_the_promenade_is_land_and_its_fish_house_shows_once() -> void:
 					.override_failure_message("A built floor is sea on the map at %s." % cell) \
 					.is_equal_approx(ground.height(), 0.2)
 	# Tom's model hides the stand-in cottage when the art is there; either
-	# way the map marks the Fish House exactly once.
+	# way Nell's map marks the Fish House exactly once.
+	Game.dialogue.set_flag(&"home_island_map")
 	var known: HomeExploration = HomeExploration.new()
 	known.restore([], {"regions": HomeExploration.REGIONS.anchors.keys(), "doors": []})
 	var fish_houses: int = 0
 	for place: HomeChart.Place in HomeChart.landmarks(root, known):
-		if place.caption == "Fish House":
+		if place.caption.ends_with("Fish House"):
 			fish_houses += 1
 	assert_int(fish_houses).is_equal(1)

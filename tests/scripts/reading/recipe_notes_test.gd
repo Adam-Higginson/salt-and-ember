@@ -29,7 +29,7 @@ func test_recipes_stay_behind_the_voyage_whatever_is_found_later() -> void:
 	var state: DialogueState = _with_book()
 	_happen(state, &"home_supper_served")
 	assert_bool(Recipes.has_unread(state)).is_true()
-	for later: StringName in [&"home_bees_told", &"find_twins_flag", &"home_quay_heard"]:
+	for later: StringName in [&"home_hives_asked", &"find_twins_flag", &"home_quay_heard"]:
 		_happen(state, later)
 		var book: Book = _read(state)
 		assert_int(book.recipes_at % 2).is_equal(0)
@@ -49,7 +49,7 @@ func test_no_section_until_something_is_learned() -> void:
 func test_the_book_opens_at_new_story_first_then_the_new_recipe() -> void:
 	var state: DialogueState = _with_book()
 	_happen(state, &"home_supper_served")
-	_happen(state, &"home_bees_told")
+	_happen(state, &"home_hives_asked")
 	var book: Book = _read(state)
 	assert_str(book.pages[book.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.BEES])
 	assert_bool(book.new_recipe).is_true()

@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_preset")
 chapter = "Home"
-title = "Home: ask the bees"
+title = "Home: Nell asks for three things"
 order = 28
-note = "You've just given Nell your journal. Talk to her again to hear about the bees."
+note = "On Nell's step. Go in and talk to her: she asks for the fish, the spice and the thyme."
 scene = "res://scenes/prototype/intro/home_waters.tscn"
 home_entry = 2
 spawn = &"NellsStepOut"
@@ -15,11 +15,5 @@ flags = Dictionary[StringName, int]({
 &"home_roll_read": 1,
 &"home_first_watch": 1,
 &"home_at_nells": 1,
-&"home_cottage_visit": 1,
-&"home_journal_asked": 1,
-&"has_cleaning_bag": 1,
-&"home_clean_kitchen": 1,
-&"home_clean_door": 1,
-&"home_island_map": 1,
-&"home_journal": 1
+&"home_cottage_visit": 1
 })
