@@ -24,7 +24,11 @@ func _ready() -> void:
 
 func track(point: Vector2, delta: float) -> void:
 	_mast = point
-	turn(Input.get_axis("move_left", "move_right") * 0.4 * delta)
+	var push: float = Input.get_axis("move_left", "move_right")
+	# The D-pad, which doesn't walk.
+	if is_zero_approx(push):
+		push = Input.get_axis("ui_left", "ui_right")
+	turn(push * 0.4 * delta)
 	if assisted and Input.is_action_pressed("interact"):
 		_hold += delta
 		if _hold >= 0.35:

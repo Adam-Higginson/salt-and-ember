@@ -3,8 +3,9 @@ extends Control
 ## What to do next, written small at the right side of the screen in the
 ## journal's hand, with nothing behind it but a soft shade: the quest's title,
 ## and a box to tick beside each thing to do. It fades back once there has been
-## time to read it, and stays like that while you explore. What you have done is
-## ticked where you can see it, then the next thing slides in.
+## time to read it: right out, or to faint while [member stays] or the settings
+## keep the HUD up. What you have done is ticked where you can see it, then the
+## next thing slides in.
 ##
 ## Display only: it is handed a [QuestNote]. Its time only runs while it can be
 ## seen, so a tick isn't missed behind a conversation. Measurements are in the
@@ -31,6 +32,7 @@ const STEP_GAP: float = 0.5
 ## How long it is plain to see for, and how much of it is left after that.
 const READ_SECONDS: float = 6.0
 const FADE_SECONDS: float = 1.2
+const RISE_SECONDS: float = 0.15
 const FAINT: float = 0.65
 const TICK_SECONDS: float = 0.35
 ## How long a finished slip stays to be seen, and how long one takes to slide.
@@ -41,6 +43,9 @@ const SLIDE_SECONDS: float = 0.4
 var note: QuestNote:
 	get:
 		return _now
+
+## Only fades back to faint, never right out.
+var stays: bool = false
 
 var _now: QuestNote = null
 var _next: QuestNote = null
@@ -128,8 +133,15 @@ func step(can_show: bool, delta: float) -> void:
 			_seen = true
 			_draw_ticks(pace)
 			_fresh = maxf(0.0, _fresh - delta)
-	modulate.a = 1.0 if GameSettings.high_contrast \
-			else lerpf(FAINT, 1.0, clampf(_fresh / FADE_SECONDS, 0.0, 1.0))
+	var low: float = FAINT if stays or not GameSettings.fades_hud() else 0.0
+	var plain: float = 1.0 if GameSettings.high_contrast \
+			else lerpf(low, 1.0, clampf(_fresh / FADE_SECONDS, 0.0, 1.0))
+	modulate.a = minf(plain, modulate.a + delta / RISE_SECONDS)
+
+
+## Brings it up again to be read, as it did when it was new.
+func remind() -> void:
+	_fresh = READ_SECONDS
 
 
 # Everything there is to read on it, ticks and all.
