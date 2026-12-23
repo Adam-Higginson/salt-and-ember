@@ -170,8 +170,8 @@ bus = &"Ambience"
 [node name="HeatherSmoke" parent="." instance=ExtResource("smoke")]
 
 [node name="LampReach" type="Area3D" parent="."]
-editor_description = "The lamp by the hives, where you light the heather."
-position = Vector3(18.5, 28.63, 97.5)
+editor_description = "The lamp by the hives, where you light the heather. Just beside its post, not in it."
+position = Vector3(18.7, 28.63, 97.36)
 script = ExtResource("3")
 focus_height = 2.0
 
