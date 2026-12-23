@@ -2,6 +2,8 @@ extends Node3D
 ## The two volunteers leave their posts during supper. Their original bodies
 ## move with them so there is never a second Tess or Fern to talk to.
 
+## How far from home somebody's round can take them, in metres.
+const ROUND_REACH: float = 8.0
 const Gathering = preload("res://scripts/intro/quay_gathering.gd")
 
 var _crowd: Gathering
@@ -172,5 +174,12 @@ func _stage() -> void:
 				_dot.crewmate.reset_physics_interpolation()
 			var animator: CrewAnimator = person.get_node(^"Animator") as CrewAnimator
 			animator.set_idle(&"Talk_with_Right_Hand_Open" if tending else &"Idle")
+		var routine: Islander = person.get_node_or_null(^"Routine") as Islander
+		if routine != null and routine.stops != null:
+			# Out on their round, they carry on with it: it ends back at home.
+			if not here and not routine.is_resting() and not person.directed \
+					and person.global_position.distance_to(post.origin) < ROUND_REACH:
+				continue
+			routine.start_over(not here)
 		person.global_transform = post
 		person.reset_physics_interpolation()
