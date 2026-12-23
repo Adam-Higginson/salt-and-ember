@@ -6,6 +6,7 @@ extends GameTestSuite
 
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
+const NightStage = preload("res://scripts/night/night_stage.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
 const NEAR: float = 0.6
@@ -166,6 +167,34 @@ func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() ->
 	if not await _walk_route(player, cottage, route):
 		return
 	assert_float(absf(player.global_position.y - arrival.global_position.y)).is_less(0.3)
+
+
+func test_someone_sent_out_of_the_front_door_goes_down_the_steps() -> void:
+	var stage: NightStage = NightStage.new()
+	_world.add_child(stage)
+	stage.setup(_world, _world.walk.player)
+	var nell: Crewmate = _world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
+	# As the night has her: off her supper, with nobody to wait for.
+	_world.get_node(^"Islanders/NellsSupper").set_process(false)
+	nell.directed = true
+	nell.set_present(true)
+	var walker: GroundWalker = nell.get_node(^"Walker") as GroundWalker
+	walker.follow_ground = false
+	walker.personal_space = 0.0
+	stage.put(nell, Vector3(0.7, 0.02, -3.94), Vector3(0.7, 0, -8))
+	stage.send_outside(nell, PackedVector3Array([Vector3(0.72, 0, -5.4),
+			Vector3(0.72, 0, -6.6)]), 1.7)
+	var top: float = nell.global_position.y
+	var height: float = top
+	var furthest_drop: float = 0.0
+	for i: int in 120:
+		await physics_ticks(_runner, 1)
+		furthest_drop = maxf(furthest_drop, height - nell.global_position.y)
+		height = nell.global_position.y
+
+	# Down to the grass a little at a time, never dropped through the step.
+	assert_float(top - height).is_greater(0.4)
+	assert_float(furthest_drop).is_less(0.12)
 
 
 func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:

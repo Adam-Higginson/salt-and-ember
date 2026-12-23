@@ -1048,7 +1048,8 @@ func _vale_comes() -> void:
 	# Otis is out of the door before either of them.
 	_otis.set_present(true)
 	stage.put(_otis, THRESHOLD, Vector3(0.7, 0, -8.0))
-	stage.send_outside(_otis, PackedVector3Array([Vector3(1.5, 0, -6.6)]), 2.8, Vector3(0, 0, 1))
+	stage.send_outside(_otis, PackedVector3Array([Vector3(0.7, 0, -5.4),
+			Vector3(0.75, 0, -6.4), Vector3(1.5, 0, -6.75)]), 2.8, Vector3(0, 0, 1))
 	_together([stage.clem])
 	stage.let_go()
 	while CellarStairs.below(_here()) and _here().y < 0.5:
