@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/held_prop.gd" id="1_held"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/post.glb" id="2_model"]
+
+[node name="Post" type="Node3D" node_paths=PackedStringArray("grip", "shoulder")]
+editor_description = "The post Len is cutting (#885), carried on the shoulder. Grip is where the hand closes: green arrow along the handle towards the thumb, blue out of the palm."
+script = ExtResource("1_held")
+grip = NodePath("Grip")
+grip_radius = 0.0325
+shoulder = NodePath("Shoulder")
+lift_seconds = 0.7
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.034, -0.3)
+
+[node name="Shoulder" type="Marker3D" parent="."]
+position = Vector3(0, 0, 0.02)
