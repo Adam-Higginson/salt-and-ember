@@ -44,97 +44,97 @@ _subresources={
 "Canvas": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/canvas.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/canvas.tres"
+"use_external/path": "uid://do4ffhakulihh"
 },
 "Cedar": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/cedar.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/cedar.tres"
+"use_external/path": "uid://7hjyl15k7hoe"
 },
 "Copper": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/copper.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/copper.tres"
+"use_external/path": "uid://d15d6leo14hcx"
 },
 "Cream": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/cream.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/cream.tres"
+"use_external/path": "uid://dw2q73wxd7vw7"
 },
 "Deck": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/deck.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/deck.tres"
+"use_external/path": "uid://jbm0fqmfww0j"
 },
 "Flame": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/flame.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/flame.tres"
+"use_external/path": "uid://b3cyevfwabjht"
 },
 "Gilt": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/gilt.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/gilt.tres"
+"use_external/path": "uid://csts4iecvqxg5"
 },
 "Glass": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/glass.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/glass.tres"
+"use_external/path": "uid://dmy1eij15cf03"
 },
 "Glaze": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/glaze.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/glaze.tres"
+"use_external/path": "uid://ccwswhfamgrcs"
 },
 "Ink": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/ink.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/ink.tres"
+"use_external/path": "uid://b3007g6gfqpvj"
 },
 "Iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/iron.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/iron.tres"
+"use_external/path": "uid://cjpk2igafxt3g"
 },
 "Lining": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/lining.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/lining.tres"
+"use_external/path": "uid://dg10r8vjyy6tg"
 },
 "Moss": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/moss.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/moss.tres"
+"use_external/path": "uid://c7cmc1sormcs3"
 },
 "Pane": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/pane.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/pane.tres"
+"use_external/path": "uid://27vhsrq0uurs"
 },
 "Rope": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/rope.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/rope.tres"
+"use_external/path": "uid://bh2be7tom4pgq"
 },
 "Rug": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/rug.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/rug.tres"
+"use_external/path": "uid://chad5cgk2tmf5"
 },
 "Shell": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/shell.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/shell.tres"
+"use_external/path": "uid://dg6xd2ryys7w3"
 },
 "Slate": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/slate.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/slate.tres"
+"use_external/path": "uid://d0gnow802qaac"
 },
 "Wool": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/wool.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/wool.tres"
+"use_external/path": "uid://bcw5vfbfkfply"
 }
 }
 }

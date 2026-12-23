@@ -1346,7 +1346,7 @@ def homely():
         for z0, z1 in ((1.35, 3.0), (4.0, 5.75)) if s > 0 else ((1.5, 5.6),):
             tube(part, [(x, 3.12, z0), (x, 3.12, z1)], .017, "Iron", 7)
             for z in (z0 + .05, z1 - .05):
-                tube(part, [(x, 3.12, z), (x, 3.62, z)], .013, "Iron", 6)
+                tube(part, [(x, 3.12, z), (x, 3.87, z)], .013, "Iron", 6)
             z = z0 + .25
             while z < z1 - .2:
                 size = rng.uniform(.1, .19)
