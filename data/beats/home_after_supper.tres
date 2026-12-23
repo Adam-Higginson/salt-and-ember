@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: after supper"
+order = 29
+note = "Out of Nell's after supper, with three sails to look for. The neighbours have put their tools down for the evening."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"NellsStepOut"
+flags = Dictionary[StringName, int]({
+&"home_first_watch": 1,
+&"home_at_nells": 1,
+&"home_cottage_visit": 1,
+&"home_journal": 1,
+&"home_journal_shared": 1,
+&"home_island_map": 1,
+&"home_family_supper": 1,
+&"home_shown_way": 1,
+&"home_bees_told": 1,
+&"home_supper_thyme": 1,
+&"shop.fishmonger.herring": 1,
+&"shop.general_store.spice_packet": 1,
+&"home_lamp": 1,
+&"shop.general_store.lamp": 1,
+&"home_supper_cut": 1,
+&"home_supper_fish_in": 1,
+&"home_supper_thyme_in": 1,
+&"home_supper_ready": 1,
+&"home_supper_served": 1,
+&"quest.home_sail.started": 1,
+&"quest.home_errand.started": 1
+})

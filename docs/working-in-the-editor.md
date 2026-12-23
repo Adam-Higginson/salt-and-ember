@@ -990,17 +990,20 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 ### An islander's round (#885)
 
-Bea, Fern and Sol each go round a list of places, doing something at each, then home, then round again. The places are markers you can drag.
+Most islanders go round a list of places, doing something at each, then home, then round again. The places are markers you can drag. (Dot and Otis have their hoop, and Tom keeps his stall.)
 
-1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (Bea's is **BeaRound**, in `home_islanders.tscn`.)
+1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (**KitRound**, **MayRound**, **AdaRound**, **LenRound**, **MaraRound**, **AshRound**, **TessRound** and Sol's are beside it. **BeaRound** and **IvoRound** are in `home_islanders.tscn`.)
 2. Click **WaterParsley** and drag it along the bed. That is where Fern stands; the marker's -Z is the way Fern faces.
 3. In the Inspector: **Animation** is what they do there (a clip in their cast file), **Seconds** is how long they stay (between the two numbers), **When** is a story condition that opens the place.
 4. To add a place, copy one with Ctrl+D and drag it. The order in the scene tree is the order they go in.
-5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands.
+5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands. **Puts At** is a marker to put it down on instead, and it stays there: Tess's basket goes to the end of the beans and back.
+6. **Steadying hand** closes a hand on something fixed while they stay: drag a marker onto it (green arrow along it towards the thumb, blue out of the palm) and set **Steadies** to that marker. Ivo's bell rope is the example. **Hurries** has them run there, as Ash does.
+7. On a thing itself: **Shoulder** is a marker for the part that lies on the shoulder when it's carried (Len's post), and **Walks Upright** has it held upright in one hand on the way (the brooms).
+8. **The evening:** a place with `not home_work_done` in **When** is for the working day, and one with `home_work_done` is for after supper (or the sundown bells, on the older route). Leave the place that puts a thing down open always, so whoever is mid-job can still put it back. Tick **Company** and they chat with anybody standing within 2.6 m who faces them: a gesture every few seconds, and now and then a line from `data/dialogue/home_company.dlg`. Try it: drag **SolRound/WithBea** a step closer to Bea, then press F3 in the game and start from *Home: after supper*.
 
-- **Footpaths:** `TerracePaths` in `home_islanders.tscn` holds the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
+- **Footpaths:** `TerracePaths`, `PorchPaths`, `RidgePaths` and `BeanPaths` in `home_islanders.tscn` hold the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
 - **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.
-- They won't walk off while you stand beside them, and a place somebody else is standing at is passed over.
+- They won't walk off while you stand beside them, and a place somebody else is standing at, or within 0.8 m of, is passed over. So keep two people's places further apart than that if both should be there at once.
 
 ## Shops
 

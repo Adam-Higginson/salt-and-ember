@@ -1,0 +1,38 @@
+class_name HookCatch
+extends RefCounted
+## What the hook would do if it were fired now (#873), found by [HookAim].
+
+enum Kind {
+	## Onto the top of something: [member goal] is where you'll stand.
+	LAND,
+	## To the side of something, to hang where it bit.
+	HANG,
+	## Up to a [HookLine], to ride it from there.
+	LINE,
+	## Something light, which comes to you instead.
+	FETCH,
+	## A big fish, and a fight to bring it in.
+	FISH,
+	## Nothing to hold on to: it flies out and comes back.
+	MISS,
+}
+
+var kind: Kind = Kind.HANG
+## Where the hook bites.
+var point: Vector3 = Vector3.ZERO
+## Where your feet are taken.
+var goal: Vector3 = Vector3.ZERO
+## Which way what it bit faces, flat along the ground.
+var out: Vector3 = Vector3.ZERO
+## Whether there's an edge near enough to climb over from there, and where
+## you'd stand.
+var has_top: bool = false
+var top: Vector3 = Vector3.ZERO
+## Whether it's thin enough to swing round, such as a mast, and its middle.
+var is_slim: bool = false
+var middle: Vector3 = Vector3.ZERO
+var line: HookLine = null
+## How far along [member line], 0 at the top.
+var along: float = 0.0
+var food: Smell = null
+var fish: BigFish = null

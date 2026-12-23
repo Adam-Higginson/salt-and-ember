@@ -189,6 +189,7 @@ flag job_* A side job's state, saved as one number: job_crabs.
 flag has_* You own that tool or item: has_frying_pan, has_recipe_book, has_old_woodland_key.
 
 # ---- Facts the game works out (read only) -----------------------------------
+fact home_work_done The island has put its tools down for the evening: supper is over, or the sundown bells have rung.
 fact home_waiting_for_song The new watch still needs Ivo's bells before the beacon run.
 fact night It is night on the ship's clock.
 fact morning It is morning on the ship's clock.

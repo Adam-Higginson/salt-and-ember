@@ -8,6 +8,7 @@ id = &"herring"
 display_name = "Herring"
 lore = "Silver and quick, until just now."
 color = Color(0.62, 0.72, 0.78, 1)
+food_kinds = Array[int]([1])
 storage = 1
 model_path = "res://assets/third_party/meshy/herring/model/model.glb"
 model_size = Vector3(0.32, 0.32, 0.32)

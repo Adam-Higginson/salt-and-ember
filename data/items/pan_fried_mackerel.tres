@@ -8,6 +8,7 @@ id = &"pan_fried_mackerel"
 display_name = "Pan-fried Mackerel"
 lore = "The smell brings people up on deck."
 color = Color(0.8, 0.55, 0.3, 1)
+food_kinds = Array[int]([1])
 storage = 1
 model_path = "res://assets/third_party/meshy/herring_fillet/model/model.glb"
 model_tint = Color(0.85, 0.6, 0.38, 1)

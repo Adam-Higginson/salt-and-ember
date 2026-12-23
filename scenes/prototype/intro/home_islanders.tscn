@@ -160,8 +160,120 @@ links = Array[StringName]([&"BedsSouth"])
 position = Vector3(27.6, 9.8, 36.6)
 script = ExtResource("32_point")
 
+[node name="PorchPaths" type="Node3D" parent="."]
+editor_description = "The way people walk past May's door, along to the bench and the path below (#885). Waypoints joined by their Links: keep each pair with clear ground between them."
+script = ExtResource("31_ways")
+group = &"footpaths"
+
+[node name="PorchGap" type="Marker3D" parent="PorchPaths"]
+position = Vector3(40.45, 16.42, 63.0)
+script = ExtResource("32_point")
+links = Array[StringName]([&"PastTheDoor"])
+
+[node name="PastTheDoor" type="Marker3D" parent="PorchPaths"]
+position = Vector3(40.55, 16.42, 61.2)
+script = ExtResource("32_point")
+links = Array[StringName]([&"DoorPath"])
+
+[node name="DoorPath" type="Marker3D" parent="PorchPaths"]
+position = Vector3(40.92, 16.42, 59.3)
+script = ExtResource("32_point")
+links = Array[StringName]([&"MidPath"])
+
+[node name="MidPath" type="Marker3D" parent="PorchPaths"]
+position = Vector3(40.7, 16.42, 57.7)
+script = ExtResource("32_point")
+links = Array[StringName]([&"LowPath"])
+
+[node name="LowPath" type="Marker3D" parent="PorchPaths"]
+position = Vector3(40.5, 16.42, 56)
+script = ExtResource("32_point")
+links = Array[StringName]([&"PathFoot", &"BenchCorner"])
+
+[node name="PathFoot" type="Marker3D" parent="PorchPaths"]
+position = Vector3(39.6, 16.35, 55.0)
+script = ExtResource("32_point")
+
+[node name="BenchCorner" type="Marker3D" parent="PorchPaths"]
+position = Vector3(41.9, 16.38, 54.1)
+script = ExtResource("32_point")
+links = Array[StringName]([&"BehindBench"])
+
+[node name="BehindBench" type="Marker3D" parent="PorchPaths"]
+position = Vector3(42.55, 16.24, 54.4)
+script = ExtResource("32_point")
+
+[node name="RidgePaths" type="Node3D" parent="."]
+editor_description = "The way people walk by Mara's door and down towards the hives (#885). Waypoints joined by their Links: keep each pair with clear ground between them."
+script = ExtResource("31_ways")
+group = &"footpaths"
+
+[node name="ByTheStep" type="Marker3D" parent="RidgePaths"]
+position = Vector3(20.0, 31.2, 81.4)
+script = ExtResource("32_point")
+links = Array[StringName]([&"OnTheRidge"])
+
+[node name="OnTheRidge" type="Marker3D" parent="RidgePaths"]
+position = Vector3(21.2, 31.2, 81.3)
+script = ExtResource("32_point")
+links = Array[StringName]([&"RidgeSouth"])
+
+[node name="RidgeSouth" type="Marker3D" parent="RidgePaths"]
+position = Vector3(22.0, 30.9, 84.8)
+script = ExtResource("32_point")
+links = Array[StringName]([&"HiveTurn"])
+
+[node name="HiveTurn" type="Marker3D" parent="RidgePaths"]
+position = Vector3(22.9, 30.6, 86.9)
+script = ExtResource("32_point")
+links = Array[StringName]([&"HiveWalk"])
+
+[node name="HiveWalk" type="Marker3D" parent="RidgePaths"]
+position = Vector3(25.2, 29.9, 87.8)
+script = ExtResource("32_point")
+
+[node name="BeanPaths" type="Node3D" parent="."]
+editor_description = "Along the bean row, outside it (#885). Waypoints joined by their Links: keep each pair with clear ground between them."
+script = ExtResource("31_ways")
+group = &"footpaths"
+
+[node name="RowNear" type="Marker3D" parent="BeanPaths"]
+position = Vector3(-22.6, 25.18, 55.6)
+script = ExtResource("32_point")
+links = Array[StringName]([&"RowFar"])
+
+[node name="RowFar" type="Marker3D" parent="BeanPaths"]
+position = Vector3(-25.2, 25.18, 55.6)
+script = ExtResource("32_point")
+
+[node name="BellRopeGrip" type="Marker3D" parent="."]
+editor_description = "Where Ivo's hand closes on the bell rope (#885)."
+transform = Transform3D(0.79, 0, -0.61, 0, 1, 0, 0.61, 0, 0.79, 2.998, 27.74, 45.802)
+
+[node name="IvoRound" type="Node3D" parent="."]
+editor_description = "Ivo's round (#885): a hand on the bell rope, a look out to sea, and in the evening a stroll to the lamp. Before that he keeps by the tower."
+
+[node name="HoldTheRope" type="Marker3D" parent="IvoRound" node_paths=PackedStringArray("steadies")]
+transform = Transform3D(0.6112, 0, 0.7915, 0, 1, 0, -0.7915, 0, 0.6112, 3.36, 26.557, 46.08)
+script = ExtResource("30_stop")
+seconds = Vector2(10, 16)
+steadies = NodePath("../../BellRopeGrip")
+steadies_radius = 0.016
+steadies_left = false
+
+[node name="LookToSea" type="Marker3D" parent="IvoRound"]
+transform = Transform3D(0.8619, 0, -0.507, 0, 1, 0, 0.507, 0, 0.8619, 5.3, 26.623, 46.8)
+script = ExtResource("30_stop")
+seconds = Vector2(8, 13)
+
+[node name="ByTheLamp" type="Marker3D" parent="IvoRound"]
+transform = Transform3D(0.9138, 0, -0.4061, 0, 1, 0, 0.4061, 0, 0.9138, 7.6, 25.8, 44.2)
+script = ExtResource("30_stop")
+seconds = Vector2(12, 20)
+when = &"home_work_done and not home_lantern_awake"
+
 [node name="Greetings" type="Node" parent="."]
-editor_description = "Islanders saying hello as they pass each other and you (#885). The lines are in data/dialogue/home_greetings.dlg."
+editor_description = "Islanders saying hello as they pass each other and you (#885). The lines are in data/dialogue/home_greetings.dlg. In the evening those standing together chat: home_company.dlg."
 script = ExtResource("33_greet")
 
 [node name="BeaRound" type="Node3D" parent="."]
@@ -172,18 +284,28 @@ transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9
 script = ExtResource("30_stop")
 animation = &"Farm_PlantSeed"
 seconds = Vector2(10, 16)
+when = &"not home_work_done"
 
 [node name="PickParsley" type="Marker3D" parent="BeaRound"]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 37.2)
 script = ExtResource("30_stop")
 animation = &"Farm_Harvest"
 seconds = Vector2(9, 14)
+when = &"not home_work_done"
 
 [node name="LookOverBeds" type="Marker3D" parent="BeaRound"]
 transform = Transform3D(0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, 0.0995, 28.1, 10.2, 33.7)
 script = ExtResource("30_stop")
 animation = &"Idle_FoldArms"
 seconds = Vector2(8, 14)
+when = &"not home_work_done"
+
+[node name="InTheEvening" type="Marker3D" parent="BeaRound"]
+transform = Transform3D(0.9285, 0, 0.3714, 0, 1, 0, -0.3714, 0, 0.9285, 28.3, 10.29, 33.95)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_work_done"
+company = true
 
 [node name="Gardener" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
@@ -224,7 +346,9 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_Passionately", &"Talk_with_Hands_Open"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home")]
+[node name="Routine" parent="BellRinger" index="6" node_paths=PackedStringArray("home", "stops")]
+stops = NodePath("../../IvoRound")
+home_seconds = Vector2(8, 15)
 home = NodePath("../../Spots/BellTowerSpot")
 coat_colour = Color(0.5, 0.28, 0.24, 1)
 home_animation = &"Idle"

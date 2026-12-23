@@ -26,11 +26,18 @@ signal returned
 ## The handle for the other hand, if it takes two.
 @export var second_grip: Marker3D
 @export var second_radius: float = 0.012
+## Set for something carried on the shoulder: the mark on it that lies there. The
+## hand steadies it from above at [member grip].
+@export var shoulder: Marker3D
+## Whether it's carried upright in one hand while they walk: a broom.
+@export var walks_upright: bool = false
 ## Seconds for the hand to get to it, and to come away with it.
 @export var reach_seconds: float = 0.45
 @export var lift_seconds: float = 0.4
 
 var _rests: Transform3D
+## Where it stood when the scene began.
+var _first: Transform3D
 var _lead: HandClasp
 var _second: HandClasp
 var _busy: Tween
@@ -38,6 +45,7 @@ var _busy: Tween
 
 func _ready() -> void:
 	_rests = transform
+	_first = transform
 	PaintedProp.dress(self)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
@@ -56,7 +64,11 @@ func leading_clasp() -> HandClasp:
 func hold_now(model: CharacterModel) -> bool:
 	if not _clasp(model):
 		return false
-	_lead.leads = true
+	if shoulder != null:
+		_lead.shouldered = 1.0
+		_lead.amount = 1.0
+	else:
+		_lead.leads = true
 	if _second != null:
 		_second.amount = 1.0
 	return true
@@ -71,6 +83,10 @@ func take(model: CharacterModel) -> bool:
 	var steps: Tween = _start()
 	steps.tween_property(_lead, "amount", 1.0, reach_seconds)
 	steps.tween_property(_lead, "closed", 1.0, 0.16)
+	if shoulder != null:
+		steps.tween_property(_lead, "shouldered", 1.0, lift_seconds)
+		steps.tween_callback(taken.emit)
+		return true
 	steps.tween_callback(func() -> void: _lead.leads = true)
 	steps.tween_property(_lead, "amount", 0.0, lift_seconds)
 	if _second != null:
@@ -81,12 +97,39 @@ func take(model: CharacterModel) -> bool:
 	return true
 
 
-## Has whoever holds it set it down where it rests and let go.
-func put_back() -> void:
+## Settles it for walking with, or gets it ready to work with again.
+func carry(walking: bool) -> void:
+	if not walks_upright or not is_held() or _lead.walks == walking:
+		return
+	var steps: Tween = _start().set_parallel()
+	if walking:
+		_lead.walks = true
+	steps.tween_property(_lead, "amount", 1.0 if walking else 0.0, lift_seconds)
+	if _second != null:
+		steps.tween_property(_second, "closed", 0.0 if walking else 1.0, lift_seconds)
+		steps.tween_property(_second, "amount", 0.0 if walking else 1.0, lift_seconds)
+	if not walking:
+		steps.chain().tween_callback(func() -> void: _lead.walks = false)
+
+
+## Has whoever holds it set it down and let go: where it rests, or at
+## [param there], which is where it rests from then on.
+func put_back(there: Node3D = null) -> void:
+	if there != null:
+		var parent: Node3D = get_parent_node_3d()
+		_rests = there.global_transform if parent == null \
+				else parent.global_transform.affine_inverse() * there.global_transform
 	if not is_held():
 		returned.emit()
 		return
 	var steps: Tween = _start()
+	if shoulder != null:
+		steps.tween_callback(func() -> void: _lead.lifted_from = _rests_in_world())
+		steps.tween_property(_lead, "shouldered", 0.0, lift_seconds)
+		steps.tween_property(_lead, "closed", 0.0, 0.16)
+		steps.tween_property(_lead, "amount", 0.0, lift_seconds * 0.5)
+		steps.tween_callback(drop)
+		return
 	if _second != null:
 		steps.tween_property(_second, "closed", 0.0, 0.12)
 		steps.tween_property(_second, "amount", 0.0, 0.2)
@@ -94,6 +137,7 @@ func put_back() -> void:
 	steps.tween_callback(func() -> void:
 		from[0] = transform
 		_lead.leads = false
+		_lead.walks = false
 		_lead.amount = 1.0)
 	steps.tween_method(func(how_far: float) -> void:
 		transform = from[0].interpolate_with(_rests, how_far), 0.0, 1.0, reach_seconds)
@@ -115,6 +159,12 @@ func drop() -> void:
 	returned.emit()
 
 
+## Lets go of it and stands it where the scene has it, wherever a round has left it.
+func start_again() -> void:
+	_rests = _first
+	drop()
+
+
 func _clasp(model: CharacterModel) -> bool:
 	if is_held() or grip == null:
 		return false
@@ -124,10 +174,17 @@ func _clasp(model: CharacterModel) -> bool:
 	_lead.thing = self
 	_lead.hangs = hangs
 	_lead.body = model
+	_lead.shoulder = shoulder
+	_lead.lifted_from = global_transform
 	if second_grip != null:
 		_second = HandClasp.close_on(model, not left_hand, second_grip, second_radius)
 		_second.body = model
 	return true
+
+
+func _rests_in_world() -> Transform3D:
+	var parent: Node3D = get_parent_node_3d()
+	return _rests if parent == null else parent.global_transform * _rests
 
 
 func _open(hand: HandClasp) -> void:

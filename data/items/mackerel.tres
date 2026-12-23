@@ -8,6 +8,7 @@ id = &"mackerel"
 display_name = "Mackerel"
 lore = "Striped like the water it came out of."
 color = Color(0.38, 0.55, 0.52, 1)
+food_kinds = Array[int]([1])
 storage = 1
 model_path = "res://assets/third_party/meshy/herring/model/model.glb"
 model_tint = Color(0.78, 1, 0.85, 1)
