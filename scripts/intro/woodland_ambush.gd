@@ -280,8 +280,7 @@ func _begin_duel() -> void:
 	_blows = 0
 	enemy.begin()
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
-	if lock.mode == LockOn.Mode.HOLD and Input.is_action_pressed(&"lock_on"):
-		lock.press()
+	lock.resume()
 
 
 func _retry() -> void:
@@ -318,7 +317,7 @@ func _duel(delta: float) -> void:
 	var cut: String = ActionPrompt.button_name(&"use_tool", device) if _pad else "F / LMB"
 	match enemy.phase:
 		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
-			film.words("Hold  %s  to face it" % lock if _player.lock_target == null
+			film.words("Press  %s  to face it" % lock if _player.lock_target == null
 					else "Watch its fist…")
 		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
 			film.words("Move sideways  +  %s   Dodge" % dodge)

@@ -700,6 +700,7 @@ func test_the_lantern_warns_of_the_windup_and_brightens_at_the_opening() -> void
 	assert_int(spirit.mood).is_equal(LanternSpirit.Mood.OPEN)
 
 	await release(runner, "lock_on")
+	await press(runner, "lock_on")
 	assert_int(spirit.mood).is_equal(LanternSpirit.Mood.CALM)
 
 

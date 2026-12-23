@@ -230,6 +230,16 @@ func strike_point(from: Vector3) -> Vector3:
 			- Duellist.flat_direction(from, global_position) * 0.28
 
 
+## Where the lock-on arrow hangs.
+func lock_point() -> Vector3:
+	return global_position + Vector3.UP * 1.12
+
+
+## Whether it's one to strike now.
+func lock_sign() -> LockOn.Sign:
+	return LockOn.Sign.STRIKE if cycle.is_open() else LockOn.Sign.WATCH
+
+
 ## The real model's animation that should play: walking while it moves
 ## across the ground, standing otherwise.
 static func animation_for(moving: bool) -> StringName:

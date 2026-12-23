@@ -114,8 +114,7 @@ func _face_enemy() -> void:
 	_player.reset_physics_interpolation()
 	_player.face_towards(_spawn)
 	_player.camera_rig.look_along(_spawn - _here)
-	if _lock.mode == LockOn.Mode.HOLD and Input.is_action_pressed(&"lock_on"):
-		_lock.press()
+	_lock.resume()
 
 
 func _listen(quay: bool) -> void:

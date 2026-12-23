@@ -29,7 +29,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_fight(delta)
 	if _lock.target != self:
-		_hint.text = "Hold Q / LT to focus"
+		_hint.text = "Q / LT to focus"
 	elif not _dodged:
 		_hint.text = "E / X to dodge"
 	elif not cycle.is_open():

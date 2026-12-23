@@ -70,6 +70,18 @@ func strike_point(from: Vector3) -> Vector3:
 			- Duellist.flat_direction(from, global_position) * 0.38
 
 
+## Where the lock-on arrow hangs.
+func lock_point() -> Vector3:
+	return global_position + Vector3.UP * 1.75
+
+
+## Dodge its fist, and strike while that's stuck.
+func lock_sign() -> LockOn.Sign:
+	if phase == Phase.STUCK:
+		return LockOn.Sign.STRIKE
+	return LockOn.Sign.DODGE if phase in [Phase.WIND, Phase.SWEEP] else LockOn.Sign.WATCH
+
+
 func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
 	if not player.controls_enabled or phase in [Phase.FALL, Phase.SLEEP]:
 		return

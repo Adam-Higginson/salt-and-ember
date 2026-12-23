@@ -418,9 +418,9 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
 	assert_bool(Game.pockets.wood_unlocked()).is_true()
 	assert_bool(player.is_stumbling()).is_false()
-	assert_object(lock.target).is_null()
+	# Locked on when you fell, so still locked on for the next try.
+	assert_object(lock.target).is_same(enemy)
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
-	lock.press()
 	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
 	# Start side-on. The first step must turn partway without sliding sideways.
 	enemy.rotation.y += PI * 0.5

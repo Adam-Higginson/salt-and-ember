@@ -43,6 +43,8 @@ var _knocked: bool = false
 ## Whether it has struck at you since it came to a door, and is done with it.
 var _struck: bool = false
 var _spent: bool = false
+## Whether you were locked on to it when it last went.
+var _was_locked: bool = false
 var _stride: float = 0.0
 var _left: bool = false
 var _tread: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -80,7 +82,7 @@ func _physics_process(delta: float) -> void:
 	if _spent:
 		# Not inside the blow that did it: the cycle is still changing state.
 		_spent = false
-		_foe.vanish()
+		_send_away()
 		_wait = GONE
 		_knocked = false
 	if _foe.present:
@@ -96,9 +98,9 @@ func _physics_process(delta: float) -> void:
 		_wait = KNOCK
 		return
 	_foe.come_from(_place.doorstep(door) if stage == Act.DOORS else _far_side())
-	# Still holding on for it: found, the moment it shows itself.
-	if Input.is_action_pressed(&"lock_on"):
-		(_player.get_node(^"LockOn") as LockOn).press()
+	# Locked on when it went: found again, the moment it shows itself.
+	if _was_locked:
+		(_player.get_node(^"LockOn") as LockOn).focus(_foe)
 
 
 func _reach(next: Act) -> void:
@@ -118,15 +120,21 @@ func _reach(next: Act) -> void:
 		Act.DUEL:
 			_place.leave_lit(DrownedPlace.LAMP_COUNT)
 		Act.DOORS:
-			_foe.vanish()
+			_send_away()
 			_place.leave_lit(4, 2.4)
 			_place.rise(0.8)
 			_wait = 5.0
 		Act.LAST:
-			_foe.vanish()
+			_send_away()
 			_place.leave_lit(1, 2.4)
 			_wait = 3.6
 	stage_reached.emit(stage)
+
+
+func _send_away() -> void:
+	if _foe.present:
+		_was_locked = _player.lock_target == _foe
+	_foe.vanish()
 
 
 # Beaten: the same stage from its beginning, with nothing lost.
