@@ -4,6 +4,7 @@ extends GameTestSuite
 
 func test_a_thinned_stump_leaves_others_alone_and_gets_its_paint_back() -> void:
 	var view: DuelView = auto_free(DuelView.new())
+	add_child(view)
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = preload("res://shaders/island_leaf.gdshader")
 	var shape: BoxMesh = BoxMesh.new()
