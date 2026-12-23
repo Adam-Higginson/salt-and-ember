@@ -20,7 +20,7 @@ const EATING_TINT: Color = Color("ffa51f")
 const LOSING_TINT: Color = Color("6cc4ff")
 const HURRY_TINT: Color = Color("ff5a3c")
 ## Its meal nearly gone, in seconds: the dial turns red and blinks.
-const NEARLY_DONE: float = 1.5
+const NEARLY_DONE: float = 3.0
 const GROUP_NAME: StringName = &"hungry_crab"
 const SOLID: int = 1 | IslandPiece.SOLID_LAYER
 ## Somebody riding a line is over its head, in metres.
@@ -43,7 +43,7 @@ const UNSEEN_ALARM: float = 0.95
 @export var walk_speed: float = 3.4
 ## How fast it goes to look into a noise.
 @export var search_speed: float = 2.4
-@export var eat_seconds: float = 5.0
+@export var eat_seconds: float = 20.0
 ## How long after a meal before it's hungry again, and after being hit at one.
 @export var full_seconds: float = 8.0
 @export var wary_seconds: float = 12.0
