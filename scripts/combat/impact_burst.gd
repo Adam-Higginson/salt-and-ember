@@ -73,7 +73,7 @@ func _draw_burst() -> void:
 	if flare > 0.0:
 		var direction: Vector2 = Vector2.from_angle(_angle)
 		# A warm silhouette under the light keeps the strike legible against
-		# a flashing shell. Leave a sliver of air between the two strokes.
+		# a pale shell. Leave a sliver of air between the two strokes.
 		var shade: Color = Color("257975") if _accent == GLASS else RUST
 		_sweep(direction, flare, 0.0, 0.115, shade, -0.006)
 		_sweep(direction, flare, 0.012, 0.095, _accent, 0.0)

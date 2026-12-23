@@ -29,6 +29,8 @@ func test_a_strike_that_counts_freezes_the_game_briefly() -> void:
 	assert_int(_hit_stop(player).ticks_left).is_between(Duellist.CHOP.hitstop_ticks - 1,
 			Duellist.CHOP.hitstop_ticks)
 	assert_float(player.camera_rig.shake_amount()).is_greater(0.0)
+	# No number floats up from it.
+	assert_array(player.get_parent().find_children("*", "Label3D", true, false)).is_empty()
 
 
 func test_the_strike_that_kills_freezes_longest() -> void:
@@ -64,7 +66,6 @@ func test_every_kind_of_creature_takes_a_cut_the_same_way() -> void:
 			assert_int(stop.ticks_left).override_failure_message("%s, killed %s" % [foe, killed]) \
 					.is_equal(HitStop.KILL_TICKS if killed else Duellist.CHOP.hitstop_ticks)
 			await physics_ticks(runner, HitStop.KILL_TICKS + 2)
-	assert_array(player.get_parent().find_children("*", "Label3D", true, false)).is_empty()
 
 
 func test_the_briarthorn_is_thrown_back_as_the_blow_lands_even_by_the_last() -> void:
@@ -80,14 +81,42 @@ func test_the_briarthorn_is_thrown_back_as_the_blow_lands_even_by_the_last() -> 
 		assert_vector(eyes.position).is_not_equal(before)
 
 
+func test_the_knife_tells_everyone_when_it_meets_the_briarthorn() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var briar: Stumpback = Stumpback.new()
+	player.get_parent().add_child(briar)
+	briar.position = CLOSE
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var duellist: Duellist = duellist_of(player)
+	duellist.woodland_opponent = briar
+	var landed: Array[Node3D] = []
+	var turned: Array[Node3D] = []
+	duellist.strike_landed.connect(func(foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
+		landed.append(foe))
+	duellist.glanced.connect(func(foe: Node3D) -> void: turned.append(foe))
+	briar.phase = Stumpback.Phase.HUNT
+	duellist.call(&"_land", Duellist.CHOP)
+	assert_array(turned).contains_exactly([briar])
+	assert_array(landed).is_empty()
+	briar.phase = Stumpback.Phase.STUCK
+	duellist.call(&"_land", Duellist.CHOP)
+	assert_array(turned).has_size(1)
+	assert_array(landed).contains_exactly([briar])
+
+
 func test_a_cut_turned_away_shows_chips_and_freezes_nothing() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 2)
 	var feel: Node = player.get_node("HitFeel")
 	var before: int = feel.get_child_count()
-	duellist_of(player).glanced.emit()
+	# Behind them, where a spin still reaches: the chips fly off the creature.
+	var crab: Crab = new_crab(player, -CLOSE)
+	duellist_of(player).glanced.emit(crab)
 	assert_int(feel.get_child_count()).is_equal(before + 1)
+	var chips: Node3D = feel.get_child(before) as Node3D
+	assert_float(chips.global_position.distance_to(crab.global_position)).is_less(0.8)
 	assert_int(_hit_stop(player).ticks_left).is_zero()
 
 

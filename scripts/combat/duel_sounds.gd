@@ -91,7 +91,7 @@ func _ready() -> void:
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
 	_duellist.strike_landed.connect(_on_contact)
 	_duellist.struck.connect(_on_struck)
-	_duellist.glanced.connect(play.bind(TINK))
+	_duellist.glanced.connect(play.bind(TINK).unbind(1))
 	_duellist.pan_raised.connect(play.bind(PAN_UP))
 	_duellist.parried.connect(play.bind(CLANG))
 	_duellist.hurt.connect(_on_hurt)
