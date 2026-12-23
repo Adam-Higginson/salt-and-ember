@@ -74,13 +74,12 @@ func test_the_storyteller_reads_each_caption_while_its_up() -> void:
 			var number: int = clip.method_track_get_params(track, key)[0]
 			told.append(number)
 			var at: float = clip.track_get_key_time(track, key)
-			assert_int(_legend.picture_at(at)).is_equal(number - 1)
-			# With the recordings here, he finishes before the picture does.
+			assert_float(_caption_at(clip, number, at)).is_greater(0.0)
+			# With the recordings here, he finishes before the words have gone.
 			var line: OptionalSound = _voices()[number - 1]
 			if line.has_recording():
 				var done: float = at + line.stream.get_length()
-				assert_float(done).is_less(clip.length)
-				assert_int(_legend.picture_at(done)).is_equal(number - 1)
+				assert_float(_caption_at(clip, number, done)).is_greater(0.0)
 	assert_array(told).contains_exactly([1, 2, 3, 4, 5])
 	assert_int(_voices().size()).is_equal(_legend.starts.size())
 
@@ -102,6 +101,23 @@ func test_the_storyteller_stops_when_the_legend_does() -> void:
 	# As a skip does: the keys left in the clip go off after it's away.
 	_legend.tell(5)
 	assert_bool(_voices()[4].playing).is_false()
+
+
+func test_a_pictures_sound_drops_while_he_speaks_and_comes_back() -> void:
+	_build()
+	var sound: AudioStreamPlayer = _legend.get_node(^"Sounds").get_child(1) as AudioStreamPlayer
+	# A level of its own, set in the editor, is what it drops from and goes back to.
+	sound.volume_db = -6.0
+	_legend.makes_room_seconds = 0.1
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_voices()[1].stream = _long_sound()
+	_stage.open(true)
+	_legend.tell(2)
+	await physics_ticks(runner, 30)
+	assert_float(sound.volume_db).is_equal_approx(-6.0 - _legend.makes_room_db, 0.01)
+	_stage.close(true)
+	assert_float(sound.volume_db).is_equal_approx(-6.0, 0.01)
 
 
 func test_a_missing_recording_leaves_the_pictures_sounds_alone() -> void:
@@ -197,6 +213,14 @@ func _words() -> Array[Label]:
 		if child is Label:
 			found.append(child as Label)
 	return found
+
+
+# How clearly caption [param number] shows at a second of the clip, from 0 to 1.
+func _caption_at(clip: Animation, number: int, at: float) -> float:
+	var path: NodePath = NodePath("View/Frame/Picture/Words%d:modulate" % number)
+	var shown: Color = clip.value_track_interpolate(
+			clip.find_track(path, Animation.TYPE_VALUE), at)
+	return shown.a
 
 
 func _voices() -> Array[OptionalSound]:

@@ -56,6 +56,8 @@ const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0
 
 var _sea_returns: Tween
 var _room: Tween
+# How loud each picture's sound is set to be.
+var _levels: Array[float] = []
 
 @onready var _screen: TextureRect = $Frame/Picture/Screen
 @onready var _turn: ShaderMaterial = _screen.material as ShaderMaterial
@@ -69,6 +71,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		_pose()
 		return
+	for sound: AudioStreamPlayer in _sounds.get_children():
+		_levels.append(sound.volume_db)
 	_rest()
 	var stage: Stage = get_parent() as Stage
 	if stage != null:
@@ -114,9 +118,9 @@ func hush() -> void:
 		line.stop()
 
 
-func _make_room(level_db: float) -> void:
-	for sound: AudioStreamPlayer in _sounds.get_children():
-		sound.volume_db = level_db
+func _make_room(by_db: float) -> void:
+	for i: int in _levels.size():
+		(_sounds.get_child(i) as AudioStreamPlayer).volume_db = _levels[i] + by_db
 
 
 func _on_opened() -> void:

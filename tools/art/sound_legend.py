@@ -249,10 +249,10 @@ def chained():
 
 
 def spring():
-    """Picture 5, 8.5 s: a bell for each ship as the fog takes it, then only the fire."""
-    length = 8.5
+    """Picture 5, 9.35 s: a bell for each ship as the fog takes it, then only the fire."""
+    length = 9.35
     sea = recording("sea/open_swell.wav", length / PACE, 25) * 0.8
-    whole = sea * curve(len(sea), (0, 1), (4.5, 1), (7.6, 0.25), (length, 0.1))
+    whole = sea * curve(len(sea), (0, 1), (5.6, 1), (8.4, 0.25), (length, 0.1))
     add(whole, far_off(recording("sea/gull_4.wav", 0), 2.2, 2600, 0.6), 0.9, 0.08, 0.3)
     for at, note, level, dark, pan in ((1.9, 523, 0.26, 2600, 0.7), (3.9, 466, 0.24, 1700, 0.5),
             (6.2, 392, 0.24, 1100, 0.25)):
@@ -260,8 +260,8 @@ def spring():
     for at in (0.7, 2.6):
         add(whole, groan(1.1, 30, 46), at, 0.05, 0.2)
         add(whole, lap(), at + 0.6, 0.08, 0.1)
-    whole += fire(length / PACE, 1.3) * curve(len(whole), (0, 0.3), (4.4, 0.4), (7.6, 1.25), (length, 1.1))
-    return whole * curve(len(whole), (0, 0), (1.0, 1), (7.6, 1), (length, 0))
+    whole += fire(length / PACE, 1.3) * curve(len(whole), (0, 0.3), (5.6, 0.4), (8.4, 1.25), (length, 1.1))
+    return whole * curve(len(whole), (0, 0), (1.0, 1), (8.4, 1), (length, 0))
 
 
 if __name__ == "__main__":
