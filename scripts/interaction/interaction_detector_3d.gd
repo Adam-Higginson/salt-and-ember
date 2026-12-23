@@ -32,6 +32,9 @@ var duelling: bool = false
 ## Says what Use would do with nothing in reach that wants what's held: a
 ## function taking a [Player3D], like [member Interactable3D.describe_use].
 var describe_miss: Callable = Callable()
+## Says what holding Interact down would do with nothing in reach, or "": a
+## function taking a [Player3D].
+var describe_hold: Callable = Callable()
 
 var _bob_time: float = 0.0
 ## Whether something has the player busy, and the prompts it shows meanwhile.
@@ -173,6 +176,11 @@ func tool_prompt() -> String:
 	if text.is_empty() and describe_miss.is_valid():
 		text = describe_miss.call(_player)
 	return text
+
+
+## What holding Interact down would do right now, or "" for nothing.
+func hold_prompt() -> String:
+	return str(describe_hold.call(_player)) if describe_hold.is_valid() else ""
 
 
 # Whether the recipe book is the selected slot: Use reads it.

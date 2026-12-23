@@ -18,27 +18,106 @@ func test_it_bites_wood_rope_and_iron_but_never_stone() -> void:
 	assert_bool(HookAim.bites(_block(""))).is_false()
 
 
-func test_it_takes_you_up_onto_a_roof_and_gives_you_back_your_feet() -> void:
-	await _start(Vector3(16, 0.1, 12))
-	_look_at(Vector3(18, 3, 20))
+func test_it_stops_you_dead_where_it_bit_and_you_climb_from_there() -> void:
+	await _start(Vector3(16, 0.1, 6))
+	await _sight(Vector3(18, 2, 18))
+	var caught: HookCatch = _hook.aim
+	assert_int(caught.kind).is_equal(HookCatch.Kind.HANG)
 
-	assert_bool(_hook.fire()).is_true()
-	await _until_down()
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
 
+	assert_float(_player.global_position.distance_to(caught.goal)).is_less(0.15)
+	assert_float(_player.velocity.length()).is_equal(0.0)
+	await physics_ticks(_runner, 40)
+	assert_float(_player.global_position.distance_to(caught.goal)).is_less(0.15)
+
+	await press(_runner, "jump")
+	await _until(func() -> bool: return _is_down())
 	_is_free()
 	assert_float(_player.global_position.y).is_greater(3.0)
 
 
-func test_flinging_past_a_mast_keeps_your_speed_and_lets_you_fire_again() -> void:
+func test_the_pull_is_straight_and_starts_heavy() -> void:
 	await _start(Vector3(-2, 0.1, -6))
-	_look_at(Vector3(-7, 4, -13))
-	_hook.fire()
-	await _until(func() -> bool: return _hook.is_flying())
+	await _sight(Vector3(-7, 4, -13))
+	var goal: Vector3 = _hook.aim.goal
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
+	var from: Vector3 = _player.global_position
+	var speeds: Array[float] = []
+	var astray: float = 0.0
+	while _hook.state == Grapple.State.PULLING and speeds.size() < 200:
+		speeds.append(_player.velocity.length())
+		astray = maxf(astray, _player.global_position.distance_to(
+				Geometry3D.get_closest_point_to_segment(_player.global_position, from, goal)))
+		await physics_ticks(_runner, 1)
 
-	assert_float(_player.velocity.slide(Vector3.UP).length()).is_greater(_player.speed * 1.6)
-	assert_bool(_player.is_on_floor()).is_false()
-	await physics_ticks(_runner, 12)
-	assert_bool(_hook.can_fire()).is_true()
+	assert_float(astray).is_less(0.4)
+	var third: int = floori(speeds.size() / 3.0)
+	assert_float(speeds[third]).is_less(speeds[third * 2] * 0.7)
+
+
+func test_from_where_you_hang_you_can_aim_and_fire_again() -> void:
+	await _start(Vector3(-2, 0.1, -6))
+	await _sight(Vector3(-7, 4, -13))
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+	var first: Vector3 = _player.global_position
+
+	# Past the very mast they're hanging on.
+	await _sight(Vector3(-16, 4, -20), 40)
+	assert_int(_hook.aim.kind).is_equal(HookCatch.Kind.HANG)
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+
+	assert_float(_player.global_position.distance_to(first)).is_greater(6.0)
+
+
+func test_letting_go_of_a_hang_drops_you_on_your_feet() -> void:
+	await _start(Vector3(-2, 0.1, -6))
+	await _sight(Vector3(-7, 4, -13))
+	await _click()
+	_runner.simulate_action_release("interact")
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+	await physics_ticks(_runner, 3)
+
+	await _click()
+
+	_is_free()
+	await _until(func() -> bool: return _player.is_on_floor())
+
+
+func test_a_miss_comes_back_and_leaves_you_where_you_were() -> void:
+	await _start(FAR_OUT)
+	await _sight(Vector3(23, 3, 3.5))
+	assert_int(_hook.aim.kind).is_equal(HookCatch.Kind.MISS)
+
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
+
+	_is_free()
+	assert_float(_player.global_position.distance_to(FAR_OUT)).is_less(0.5)
+
+
+func test_a_tap_still_does_what_the_button_does_and_a_hold_only_aims() -> void:
+	await _start(Vector3(3, 0.1, 12.6))
+	_player.face_towards(_beach.fish_barrel.global_position)
+	await physics_ticks(_runner, 6)
+
+	_runner.simulate_action_press("interact")
+	await physics_ticks(_runner, 30)
+	assert_bool(_hook.is_aiming()).is_true()
+	_runner.simulate_action_release("interact")
+	await physics_ticks(_runner, 6)
+	assert_bool(_has(TestBeach.HERRING.id)).is_false()
+
+	_runner.simulate_action_press("interact")
+	await physics_ticks(_runner, 3)
+	_runner.simulate_action_release("interact")
+	await physics_ticks(_runner, 6)
+	assert_bool(_has(TestBeach.HERRING.id)).is_true()
 
 
 func test_a_wall_in_the_way_stops_you_and_lets_you_go() -> void:
@@ -90,12 +169,13 @@ func test_being_moved_away_frees_you() -> void:
 
 
 func test_hooking_a_line_rides_it_from_there() -> void:
-	await _start(Vector3(5, 0.1, -12))
+	await _start(Vector3(12, 0.1, -12))
+	var line_at: Vector3 = (_beach.get_node("LongLine") as HookLine).point(0.4)
 	var caught: Array[HookCatch] = []
 	_hook.bit.connect(func(what: HookCatch) -> void: caught.append(what))
-	_look_at(Vector3(2, 7, -12), 14.0)
+	await _sight(line_at)
 
-	_hook.fire()
+	await _click()
 	await _until(func() -> bool: return not caught.is_empty())
 	assert_int(caught[0].kind).is_equal(HookCatch.Kind.LINE)
 	var line: HookLine = caught[0].line
@@ -111,9 +191,9 @@ func test_something_light_comes_to_you_and_the_hook_stays_in_hand() -> void:
 	var at: Vector3 = FAR_OUT + Vector3(3, 0, -6)
 	Smell.lay(_beach, Vector3(at.x, 0, at.z), ItemInstance.new(TestBeach.HERRING))
 	await physics_ticks(_runner, 3)
-	_look_at(at, -12.0)
+	await _sight(at)
 
-	_hook.fire()
+	await _click()
 	await physics_ticks(_runner, 60)
 
 	assert_bool(_has(TestBeach.HERRING.id)).is_true()
@@ -123,11 +203,11 @@ func test_something_light_comes_to_you_and_the_hook_stays_in_hand() -> void:
 
 func test_the_crab_hears_it_bite() -> void:
 	await _start(Vector3(0.5, 0.1, 7))
-	_look_at(Vector3(0, 1, -9))
+	await _sight(Vector3(0, 0.8, -9))
 	assert_float(_beach.crab.alarm).is_less(HungryCrab.NOISE_ALARM)
 	_beach.crab.sight = 0.0
 
-	_hook.fire()
+	await _click()
 	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
 	await physics_ticks(_runner, 3)
 
@@ -174,19 +254,24 @@ func _start(at: Vector3) -> void:
 
 func _start_pulling() -> void:
 	await _start(Vector3(16, 0.1, 6))
-	_look_at(Vector3(18, 3, 20))
-	_hook.fire()
+	await _sight(Vector3(18, 2, 18))
+	await _click()
 	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
 	await physics_ticks(_runner, 4)
 
 
-func _look_at(at: Vector3, pitch: float = 5.0) -> void:
-	_player.camera_rig.yaw = CameraRig.yaw_along(at - _player.global_position)
-	_player.camera_rig.pitch = deg_to_rad(pitch)
-	_player.camera_rig.camera.global_transform = Transform3D(
-			Basis(Vector3.UP, _player.camera_rig.yaw) * Basis(Vector3.RIGHT, deg_to_rad(pitch)),
-			_player.global_position + Vector3.UP * 1.3
-			- Vector3.FORWARD.rotated(Vector3.UP, _player.camera_rig.yaw) * 4.0)
+# Holds the button and looks right at a place, as you would with the mouse.
+func _sight(at: Vector3, ticks: int = 20) -> void:
+	_runner.simulate_action_press("interact")
+	for i: int in ticks:
+		var way: Vector3 = at - _player.camera_rig.camera.global_position
+		_player.camera_rig.yaw = CameraRig.yaw_along(way)
+		_player.camera_rig.pitch = asin(way.normalized().y)
+		await physics_ticks(_runner, 1)
+
+
+func _click() -> void:
+	await press(_runner, "use_tool")
 
 
 func _until(ready: Callable) -> void:

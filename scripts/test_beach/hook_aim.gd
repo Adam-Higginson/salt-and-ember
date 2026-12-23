@@ -1,33 +1,33 @@
 class_name HookAim
 extends RefCounted
-## Finds what the hook would catch on (#873), near the middle of the view. It
+## Finds what the hook would catch on (#873), right where you're looking. It
 ## bites into anything tagged as wood, rope or iron (the same [code]step_surface[/code]
 ## tag that footsteps use), so there are no special targets to place.
 
 const BITES: Array[StringName] = [&"wood", &"rope", &"iron"]
-const NEAREST: float = 2.5
+const NEAREST: float = 2.0
 const SOLID: int = 1 | IslandPiece.SOLID_LAYER
-## How far off the middle of the view it looks, in degrees. The camera can't look
-## up far, so it looks a good way above.
-const ACROSS: float = 12.0
-const BELOW: float = -10.0
-const ABOVE: float = 38.0
-const STEP: float = 3.0
-## Slightly above the middle is what people mean, and up and down matters less.
-const MEANT: float = 6.0
-const UPRIGHT: float = 0.55
-## A line is thin and hard to look straight at, so it wins a close call.
-const LINES_FIRST: float = 0.6
-## How far below a top edge it can bite and still get you up there, in metres.
-const CLIMB: float = 3.2
+## How far off the middle of the view it will still help you, in degrees: only
+## enough to forgive a shaky hand on something thin.
+const HELP: float = 3.0
+const HELP_STEP: float = 1.0
+## Lines and dropped food are thin or small, so they get a little more.
+const SMALL_HELP: float = 3.5
+## Looking within this of one takes it before something solid straight ahead.
+const SMALL_FIRST: float = 1.2
+## The thickest thing you can swing round, in metres.
+const SLIM: float = 1.4
 const HEAD: float = 1.3
-## How far up a mast from where you look it bites, in metres, so you fly high.
-const RAISE: float = 3.0
+## How far below the hook your feet hang, and how far out from the wall.
+const HANG: float = 1.5
+const OUT: float = 0.42
+## How far above the hook an edge can be and still be climbed, in metres.
+const CLIMB: float = 1.8
 ## How wide a top must be to stand on, from its middle, in metres.
 const FOOTING: float = 0.35
 const STANDING: float = 0.7
 
-var reach: float = 20.0
+var reach: float = 22.0
 
 var _player: Player3D = null
 var _space: PhysicsDirectSpaceState3D = null
@@ -47,42 +47,61 @@ static func bites(body: Object) -> bool:
 	return false
 
 
-## The best thing to fire at as seen from [param eye], or null.
+## What it would catch, fired from [param eye]'s view: never null, but a
+## [constant HookCatch.Kind.MISS] if there's nothing there to hold.
 func find(eye: Transform3D) -> HookCatch:
 	_space = _player.get_world_3d().direct_space_state
 	var best: HookCatch = null
-	var least: float = INF
-	for food: HookCatch in _foods():
-		var off: float = _off(eye, food.point, 0.0) * 0.8
-		if off < 7.0 and off < least and _is_clear(food.point):
-			least = off
-			best = food
-	for spot: HookCatch in _line_spots():
-		var off: float = _off(eye, spot.point, MEANT) * LINES_FIRST
-		if off < 9.0 and off < least and _is_clear(spot.point):
+	var least: float = SMALL_HELP
+	var small: Array[HookCatch] = _foods()
+	small.append_array(_line_spots())
+	for spot: HookCatch in small:
+		var off: float = _off(eye, spot.point)
+		if off < least and _is_clear(spot.point):
 			least = off
 			best = spot
-	var start: float = eye.origin.distance_to(_hand()) - 0.5
-	var bite: Dictionary = {}
-	var up: float = BELOW
-	while up <= ABOVE:
-		var across: float = -ACROSS
-		while across <= ACROSS:
-			var off: float = Vector2(across, (up - MEANT) * UPRIGHT).length()
-			if off < least:
-				var way: Vector3 = eye.basis * Vector3.FORWARD.rotated(Vector3.RIGHT,
-						deg_to_rad(up)).rotated(Vector3.UP, deg_to_rad(across))
-				var hit: Dictionary = _ray(eye.origin + way * start,
-						eye.origin + way * (start + reach + 3.0))
-				if not hit.is_empty() and _holds(hit):
-					least = off
-					bite = hit
-			across += STEP
-		up += STEP
-	return best if bite.is_empty() else _plan(bite)
+	if best != null and least < SMALL_FIRST:
+		return best
+	var straight: Dictionary = _sight(eye, 0.0, 0.0)
+	if _holds(straight):
+		return _plan(straight)
+	if best != null:
+		return best
+	var off_by: float = HELP_STEP
+	while off_by <= HELP:
+		for i: int in 8:
+			var hit: Dictionary = _sight(eye, off_by, i * TAU / 8.0)
+			if _holds(hit):
+				return _plan(hit)
+		off_by += HELP_STEP
+	return _miss(eye, straight)
+
+
+# What's seen [param off] degrees off the middle, round to [param turn].
+func _sight(eye: Transform3D, off: float, turn: float) -> Dictionary:
+	var way: Vector3 = eye.basis.orthonormalized() * Vector3.FORWARD.rotated(Vector3.RIGHT,
+			deg_to_rad(off)).rotated(Vector3.FORWARD, turn)
+	# From level with the player, not from behind them.
+	var past: float = maxf(0.0, (_hand() - eye.origin).dot(way) - 0.2)
+	return _ray(eye.origin + way * past, eye.origin + way * (past + reach + 3.0))
+
+
+func _miss(eye: Transform3D, straight: Dictionary) -> HookCatch:
+	var caught: HookCatch = HookCatch.new()
+	caught.kind = HookCatch.Kind.MISS
+	var end: Vector3 = eye.origin - eye.basis.orthonormalized().z * (reach + 3.0)
+	if not straight.is_empty():
+		end = straight["position"]
+	caught.point = _hand() + (end - _hand()).limit_length(reach)
+	var hit: Dictionary = _ray(_hand(), caught.point)
+	if not hit.is_empty():
+		caught.point = hit["position"]
+	return caught
 
 
 func _holds(hit: Dictionary) -> bool:
+	if hit.is_empty():
+		return false
 	var point: Vector3 = hit["position"]
 	var body: Object = hit["collider"]
 	return bites(body) and _is_in_reach(point) and _is_clear(point)
@@ -93,7 +112,7 @@ func _is_in_reach(point: Vector3) -> bool:
 	return far >= NEAREST and far <= reach
 
 
-# What catching there does to you.
+# What catching there does to you: it takes you to where it bit and no further.
 func _plan(hit: Dictionary) -> HookCatch:
 	var caught: HookCatch = HookCatch.new()
 	caught.point = hit["position"]
@@ -102,43 +121,41 @@ func _plan(hit: Dictionary) -> HookCatch:
 		caught.kind = HookCatch.Kind.LAND
 		caught.goal = caught.point
 		return caught
-	var out: Vector3 = face.slide(Vector3.UP).normalized()
-	if out.is_zero_approx():
-		out = (_player.global_position - caught.point).slide(Vector3.UP).normalized()
-	var above: Vector3 = caught.point - out * 0.5
-	var top: Dictionary = _ray(above + Vector3.UP * CLIMB, above + Vector3.DOWN * 0.2)
-	if not top.is_empty():
-		var level: Vector3 = top["normal"]
-		var stand: Vector3 = top["position"]
-		if level.y > STANDING and _has_room(stand):
-			caught.kind = HookCatch.Kind.LAND
-			caught.goal = stand
-			return caught
-	var side: Vector3 = out.cross(Vector3.UP)
-	var lean: Vector3 = _player.global_position - caught.point + _player.velocity * 0.3
-	if lean.dot(side) < 0.0:
-		side = -side
-	for way: Vector3 in [side, -side]:
-		var past: Vector3 = caught.point + way * 0.95 + out * 0.4
-		if _ray(past, past - out * 2.5).is_empty():
-			caught.kind = HookCatch.Kind.FLING
-			caught.point = _further_up(caught.point, out)
-			caught.goal = caught.point + way * 0.8 + out * 0.2 + Vector3.DOWN * HEAD
-			return caught
-	caught.goal = caught.point + out * 0.6 + Vector3.DOWN * HEAD
+	caught.out = face.slide(Vector3.UP).normalized()
+	if caught.out.is_zero_approx():
+		caught.out = (_player.global_position - caught.point).slide(Vector3.UP).normalized()
+	if caught.out.is_zero_approx():
+		caught.out = Vector3.BACK
+	caught.goal = caught.point + caught.out * OUT + Vector3.DOWN * HANG
+	# Never through the floor: low down, you end on your feet.
+	var over: Vector3 = Vector3(caught.goal.x, caught.point.y, caught.goal.z)
+	var floor_hit: Dictionary = _ray(over, caught.goal)
+	if not floor_hit.is_empty():
+		var ground: Vector3 = floor_hit["position"]
+		caught.goal.y = ground.y
+	var above: Vector3 = caught.point - caught.out * 0.45
+	var edge: Dictionary = _ray(above + Vector3.UP * CLIMB, above + Vector3.DOWN * 0.1)
+	if not edge.is_empty():
+		var level: Vector3 = edge["normal"]
+		caught.top = edge["position"]
+		caught.has_top = level.y > STANDING and _has_room(caught.top)
+	_measure(caught)
 	return caught
 
 
-# The highest place above [param point] it would also hold.
-func _further_up(point: Vector3, out: Vector3) -> Vector3:
-	var up: float = RAISE
-	while up > 0.0:
-		var from: Vector3 = point + out * 0.5 + Vector3.UP * up
-		var hit: Dictionary = _ray(from, from - out * 0.9)
-		if not hit.is_empty() and _holds(hit):
-			return hit["position"]
-		up -= 0.5
-	return point
+# Whether you could swing round it: nothing either side, and a back not far behind.
+func _measure(caught: HookCatch) -> void:
+	var side: Vector3 = caught.out.cross(Vector3.UP) * SLIM * 0.5
+	var back: Vector3 = caught.point - caught.out * SLIM
+	for past: Vector3 in [side, -side]:
+		if not _ray(caught.point + past + caught.out * OUT, back + past).is_empty():
+			return
+	var behind: Dictionary = _ray(back, caught.point)
+	if behind.is_empty():
+		return
+	var far: Vector3 = behind["position"]
+	caught.is_slim = true
+	caught.middle = (caught.point + far) * 0.5
 
 
 func _foods() -> Array[HookCatch]:
@@ -164,8 +181,8 @@ func _line_spots() -> Array[HookCatch]:
 		var line: HookLine = node as HookLine
 		if line == null or not line.can_join():
 			continue
-		for i: int in 41:
-			var along: float = i / 40.0 * HookLine.LAST_JOIN
+		for i: int in 61:
+			var along: float = i / 60.0 * HookLine.LAST_JOIN
 			var caught: HookCatch = HookCatch.new()
 			caught.kind = HookCatch.Kind.LINE
 			caught.line = line
@@ -177,16 +194,9 @@ func _line_spots() -> Array[HookCatch]:
 	return found
 
 
-# How far from what they mean, in degrees.
-func _off(eye: Transform3D, point: Vector3, meant: float) -> float:
-	var seen: Vector3 = eye.affine_inverse() * point
-	if seen.z >= -0.5:
-		return INF
-	var across: float = rad_to_deg(atan2(seen.x, -seen.z))
-	var up: float = rad_to_deg(atan2(seen.y, -seen.z))
-	if absf(across) > ACROSS or up < -30.0 or up > ABOVE:
-		return INF
-	return Vector2(across, (up - meant) * UPRIGHT).length()
+# How far off the middle of the view, in degrees.
+func _off(eye: Transform3D, point: Vector3) -> float:
+	return rad_to_deg((-eye.basis.z).angle_to(point - eye.origin))
 
 
 func _is_clear(point: Vector3) -> bool:
