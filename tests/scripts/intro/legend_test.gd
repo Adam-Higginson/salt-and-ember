@@ -4,6 +4,7 @@ extends GameTestSuite
 ## waits for it, and skipping it leaves the opening film still to be watched.
 
 const LEGEND: PackedScene = preload("res://scenes/prototype/intro/legend_stage.tscn")
+const CREDIT: PackedScene = preload("res://scenes/prototype/intro/credit_stage.tscn")
 const CLIP: StringName = &"legend"
 
 var _player: Player3D
@@ -201,6 +202,27 @@ func test_skipping_it_leaves_the_film_to_be_watched() -> void:
 
 	_conversation.skip()
 	assert_bool(_conversation.is_active()).is_false()
+
+
+func test_skipping_the_credit_before_it_leaves_the_film_too() -> void:
+	_build()
+	var credit: Stage = CREDIT.instantiate() as Stage
+	_player.get_parent().add_child(credit)
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	var reached: Array[StringName] = []
+	_conversation.skip_ended.connect(func() -> void: reached.append(_conversation.section()))
+	assert_bool(_conversation.play(HomeWalk.OPENING_FILM, _player)).is_true()
+	await physics_ticks(runner, 3)
+	assert_bool(credit.is_open).is_true()
+	assert_bool(_stage.is_open).is_false()
+
+	_conversation.skip()
+
+	assert_array(reached).contains_exactly([&"island_wide"])
+	assert_bool(credit.is_open).is_false()
+	assert_bool(_stage.is_open).is_false()
+	assert_bool(_conversation.is_active()).is_true()
 
 
 func _build() -> void:
