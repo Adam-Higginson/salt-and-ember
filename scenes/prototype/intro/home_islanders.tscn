@@ -248,13 +248,13 @@ script = ExtResource("32_point")
 
 [node name="BellRopeGrip" type="Marker3D" parent="."]
 editor_description = "Where Ivo's hand closes on the bell rope (#885)."
-transform = Transform3D(0.79, 0, -0.61, 0, 1, 0, 0.61, 0, 0.79, 2.998, 27.74, 45.802)
+transform = Transform3D(0.79, 0, -0.61, 0, 1, 0, 0.61, 0, 0.79, 3.69, 27.74, 45.84)
 
 [node name="IvoRound" type="Node3D" parent="."]
 editor_description = "Ivo's round (#885): a hand on the bell rope, a look out to sea, and once the bells have rung a stroll to the lamp. Before that he keeps by the tower."
 
 [node name="HoldTheRope" type="Marker3D" parent="IvoRound" node_paths=PackedStringArray("steadies")]
-transform = Transform3D(0.6112, 0, 0.7915, 0, 1, 0, -0.7915, 0, 0.6112, 3.36, 26.557, 46.08)
+transform = Transform3D(0.6112, 0, 0.7915, 0, 1, 0, -0.7915, 0, 0.6112, 4.05, 26.557, 46.12)
 script = ExtResource("30_stop")
 seconds = Vector2(10, 16)
 steadies = NodePath("../../BellRopeGrip")

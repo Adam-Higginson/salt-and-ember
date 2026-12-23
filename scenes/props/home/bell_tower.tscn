@@ -78,6 +78,9 @@ recording = "res://assets/third_party/elevenlabs/tower_bell/strike.ogg"
 
 [node name="Sundown" parent="." instance=ExtResource("tower_frame")]
 
+[node name="Pull" parent="Sundown" index="2"]
+visible = false
+
 [node name="Tower" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
 editor_description = "The driftwood tower (Tripo). Its footing is sunk so its deck meets the slab you stand on. Without the art the timber frame, Sundown, shows instead."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.61, 0)
@@ -85,7 +88,7 @@ script = ExtResource("art")
 path = "res://assets/third_party/tripo/bell_tower/bell_tower.glb"
 fit_size = Vector3(6.06, 12.5, 6.36)
 stretch = true
-stand_ins = [NodePath("../Sundown/Stone footing"), NodePath("../Sundown/Scarfed oak"), NodePath("../Sundown/Pull"), NodePath("../Sundown/Scalloped tiles"), NodePath("../Sundown/Homeward vane")]
+stand_ins = [NodePath("../Sundown/Stone footing"), NodePath("../Sundown/Scarfed oak"), NodePath("../Sundown/Scalloped tiles"), NodePath("../Sundown/Homeward vane")]
 
 [node name="Headstock" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.62, 0)

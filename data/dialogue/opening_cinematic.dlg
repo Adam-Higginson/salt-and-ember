@@ -255,6 +255,7 @@ set home_beacon_lit
 @anim player Bench_Rest_Right loop
 # Two strokes, a bell each. Leave the later sundown quest peal to the bell-ringer.
 @start evening_strike
+@place bell_ringer cine_ringer
 @anim bell_ringer Pull_Rope loop
 @sync 125.80 2.20
 # Shot 10b, 125.80 to 128.55. The whole tower, the ringer hauling on the rope,

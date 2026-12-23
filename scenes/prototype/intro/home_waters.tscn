@@ -1769,7 +1769,7 @@ transform = Transform3D(0.917345, 0.041121, 0.395964, 0, 0.994651, -0.103295, -0
 fov = 32.0
 far = 1200.0
 
-[node name="BellWide" type="Camera3D" parent="Shots" unique_id=1700000013 groups=["shots"]]
+[node name="BellWide" type="Camera3D" parent="Shots" unique_id=1700000025 groups=["shots"]]
 editor_description = "Shot 10b: the whole tower from below, against the sunset, with the ringer on the rope, the gulls going up and the chain running out to sea. evening_strike in Moves draws it slowly back."
 transform = Transform3D(0.816024, 0.139842, 0.560846, 0, 0.970293, -0.241934, -0.578017, 0.197424, 0.791783, 9.3, 29.5, 53.2)
 fov = 56.0
@@ -1863,6 +1863,10 @@ transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 38.449, 1.6, 15.60
 [node name="cine_horizon" type="Marker3D" parent="CinematicMarks" unique_id=1700001008 groups=["marks"]]
 editor_description = "A point far out to sea, level with a seated child's eyes, for @watch."
 transform = Transform3D(-0.452411, 0, -0.89181, 0, 1, 0, 0.89181, 0, -0.452411, 5.76, 2.7, -56.54)
+
+[node name="cine_ringer" type="Marker3D" parent="CinematicMarks" groups=["marks"]]
+editor_description = "Where the bell-ringer hauls on the rope for the wide bell shot, the rope between their hands. Without this they are wherever their round has taken them."
+transform = Transform3D(0.853, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.853, 3.87, 26.6, 46.14)
 
 [node name="cine_gardener" type="Marker3D" parent="CinematicMarks" unique_id=1700001005 groups=["marks"]]
 editor_description = "Where the gardener stands for the village shot, at the end of the
