@@ -34,6 +34,9 @@ const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Stop": "res://assets/placeholder/anims/hook/Hook_Stop.glb",
 	&"Hook_Hang": "res://assets/placeholder/anims/hook/Hook_Hang.glb",
 	&"Hook_Climb": "res://assets/placeholder/anims/hook/Hook_Climb.glb",
+	&"Hook_Kick": "res://assets/placeholder/anims/hook/Hook_Kick.glb",
+	&"Hook_Kick_L": "res://assets/placeholder/anims/hook/Hook_Kick_L.glb",
+	&"Hook_Grip": "res://assets/placeholder/anims/hook/Hook_Grip.glb",
 	&"Hook_Aim_L": "res://assets/placeholder/anims/hook/Hook_Aim_L.glb",
 	&"Hook_Yank_L": "res://assets/placeholder/anims/hook/Hook_Yank_L.glb",
 	&"Hook_Fly_L": "res://assets/placeholder/anims/hook/Hook_Fly_L.glb",
@@ -129,8 +132,6 @@ var _mark_look: ShaderMaterial = null
 var _food: Node3D = null
 var _pose: HookPose = null
 var _clip: StringName = &""
-# Where the grip sits in each hand, the right first.
-var _palms: Array[Vector3] = []
 # The slot to go back to, and in how many frames. Not at once: the toolbar would
 # build a model of what's held and throw it away before it was drawn.
 var _reselect: int = -1
@@ -308,7 +309,7 @@ func fire_at(caught: HookCatch) -> bool:
 	player.face_towards(caught.point)
 	player.camera_rig.shake(0.05, player.camera_rig.camera.global_basis.z)
 	if _pose != null:
-		_pose.kick = 1.0
+		_pose.recoil(_firing == 1)
 	_sound(FIRE_SOUND, _hand(), 0.8)
 	_sound(MISS_SOUND, _hand(), 0.7, -9.0)
 	_enter(State.OUT)
@@ -675,14 +676,14 @@ func _show() -> void:
 				TO_YOU if aim.kind == HookCatch.Kind.FETCH else TO_IT)
 		_mark_look.set_shader_parameter(&"holds",
 				0.0 if aim.kind == HookCatch.Kind.MISS else 1.0)
-	_show_guns()
+	_aim_guns()
 	if is_instance_valid(_food):
 		_food.global_position = _guns[_firing].tip
 
 
-# A launcher in each hand, pointing along the forearm, or down its chain, or where
-# you're looking.
-func _show_guns() -> void:
+# Which way each launcher should point: along the forearm, or down its chain, or where
+# you're looking. The wrists do the rest.
+func _aim_guns() -> void:
 	var stack: CarriedStack3D = player.get_node_or_null("CarriedStack") as CarriedStack3D
 	var drawn: Node3D = stack.get_node_or_null("Tool") as Node3D if stack != null else null
 	if drawn != null and is_in_hand():
@@ -690,8 +691,6 @@ func _show_guns() -> void:
 		drawn.visible = false
 	var hands: Array[Node3D] = [_character.right_hand, _character.left_hand]
 	var ready_hands: bool = is_instance_valid(hands[0]) and is_instance_valid(hands[1])
-	if ready_hands and _palms.is_empty():
-		_palms = [_character.palm_contact(false), _character.palm_contact(true)]
 	var chest: Vector3 = player.get_global_transform_interpolated().origin \
 			+ Vector3.UP * HookAim.HEAD
 	var right: Vector3 = player.facing.cross(Vector3.UP)
@@ -702,14 +701,28 @@ func _show_guns() -> void:
 		var grip: Vector3 = chest
 		var way: Vector3 = player.facing
 		if ready_hands:
-			grip = hands[i].to_global(_palms[i])
+			grip = hands[i].global_position
 			way = (hands[i].global_position - _elbow(i)).normalized()
-		if i == _aiming_gun() and _pose != null:
+		if i == _aiming_gun() and is_instance_valid(_pose):
 			way = way.slerp(-player.camera_rig.camera.global_basis.z, _pose.amount)
 		if gun.mode in [HookLauncher.Mode.OUT, HookLauncher.Mode.HELD] \
 				and gun.tip.distance_to(grip) > 0.35:
 			way = grip.direction_to(gun.tip)
-		gun.place(grip, way, right, player.global_position.y)
+		if is_instance_valid(_pose):
+			_pose.aims[i] = gun.lie(way, right)
+		else:
+			gun.place(Transform3D(gun.lie(way, right), grip), player.global_position.y)
+
+
+# Once the arms are posed, so a launcher never trails the hand it's in.
+func _place_guns() -> void:
+	if not is_instance_valid(_pose):
+		return
+	var rig: Skeleton3D = _character.skeleton
+	var frame: Transform3D = rig.global_transform if Engine.is_in_physics_frame() \
+			else rig.get_global_transform_interpolated()
+	for i: int in 2:
+		_guns[i].place(frame * _pose.gun_in(i), player.global_position.y)
 
 
 func _elbow(side: int) -> Vector3:
@@ -724,6 +737,19 @@ func _aiming_gun() -> int:
 	return _firing if state == State.OUT else _next_gun()
 
 
+# How that hand is closed: clenched when it has your weight, and a finger on the trigger
+# only when it's this one's turn.
+func _hand_shape(side: int, raised: bool) -> HookPose.Shape:
+	var gun: HookLauncher = _guns[side]
+	if gun.mode == HookLauncher.Mode.HELD or state == State.CLIMBING:
+		return HookPose.Shape.HOLDING
+	if gun.mode == HookLauncher.Mode.OUT and gun.kick > 0.3:
+		return HookPose.Shape.FIRING
+	if raised and side == _aiming_gun():
+		return HookPose.Shape.AIMING
+	return HookPose.Shape.READY
+
+
 # The arm up while aiming, and the body along the line in flight.
 func _strike_pose(delta: float) -> void:
 	if _character == null or _character.skeleton == null:
@@ -734,6 +760,8 @@ func _strike_pose(delta: float) -> void:
 		_pose = HookPose.fit(_character)
 		if _pose == null:
 			return
+		if not _character.hands_placed.is_connected(_place_guns):
+			_character.hands_placed.connect(_place_guns)
 	var raised: bool = is_aiming() or state == State.OUT
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
@@ -742,7 +770,8 @@ func _strike_pose(delta: float) -> void:
 	if raised:
 		_pose.left = _aiming_gun() == 1
 	_pose.gripping = is_in_hand() or _held
-	_pose.kick = move_toward(_pose.kick, 0.0, delta * 5.0)
+	var shapes: Array[HookPose.Shape] = [_hand_shape(0, raised), _hand_shape(1, raised)]
+	_pose.advance(delta, shapes)
 	if raised:
 		var sight: Vector3 = -player.camera_rig.camera.global_basis.z
 		if state == State.OUT:

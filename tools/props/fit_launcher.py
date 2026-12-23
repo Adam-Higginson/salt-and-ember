@@ -2,10 +2,11 @@
 
     blender -b --python tools/props/fit_launcher.py -- SOURCE.fbx OUT_FOLDER
 
-Cuts the hook off at the muzzle, so it can fly, and gives back the crank and the gauge's
-dial, which the picture it was made from didn't show. Writes launcher.glb (its grip at the
-origin) and launcher_hook.glb (its bite at the origin), both pointing along Godot's -Z,
-like the greybox ones tools/props/launcher.py makes.
+Cuts the hook off at the muzzle, so it can fly, slims the handle and its trigger guard to a
+child's hand, and gives back the crank and the gauge's dial, which the picture it was made
+from didn't show. Writes launcher.glb (its grip at the origin) and launcher_hook.glb (its
+bite at the origin), both pointing along Godot's -Z, like the greybox ones
+tools/props/launcher.py makes.
 """
 
 import math
@@ -21,6 +22,8 @@ SIZE = 0.41
 GRIP = Vector((0, -0.330, 0.218))
 BITE = Vector((0, 0.465, 0.411))
 CUT = 0.222
+GUARD = 0.58  # and how deep to leave the trigger guard, so three fingers fit under it
+HANDLE = 0.60  # how thick to leave the handle, as a share of how it came
 DRUM = Vector((0, -0.282, 0.521))
 GAUGE = Vector((0, -0.5, 0.496))
 
@@ -82,6 +85,24 @@ def fittings():
     ]
 
 
+def slim(gun):
+    """The handle, made to fit a child's hand: as thick as it came, no finger went round it."""
+    for vertex in gun.data.vertices:
+        at = (vertex.co - GRIP) * SIZE
+        # The handle leans, its foot behind its head, and the trigger stays as it is.
+        middle = 0.003 + at.z * 0.30
+        if at.z > 0.022:
+            continue
+        if at.y - middle > 0.0315:
+            vertex.co.z = GRIP.z + (0.022 + (at.z - 0.022) * GUARD) / SIZE
+            continue
+        top = min(1.0, max(0.0, (at.z - 0.008) / 0.014))
+        foot = min(1.0, max(0.0, (-0.058 - at.z) / 0.014))
+        thin = HANDLE + (1.0 - HANDLE) * max(top, foot * 0.55)
+        vertex.co.x = GRIP.x + at.x * thin / SIZE
+        vertex.co.y = GRIP.y + (middle + (at.y - middle) * thin) / SIZE
+
+
 def save(things, middle, path):
     bpy.ops.object.select_all(action="DESELECT")
     for thing in things:
@@ -107,5 +128,6 @@ source.parent = None
 source.matrix_world = Matrix.Identity(4)
 gun, hook = keep(source, "Launcher", False), keep(source, "Hook", True)
 bpy.data.objects.remove(source)
+slim(gun)
 save([gun] + fittings(), GRIP, os.path.join(out, "launcher.glb"))
 save([hook], BITE, os.path.join(out, "launcher_hook.glb"))

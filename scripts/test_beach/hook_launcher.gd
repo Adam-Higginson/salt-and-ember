@@ -45,6 +45,8 @@ var mode: Mode = Mode.HOME
 var tip: Vector3 = Vector3.ZERO
 ## Which hand it's in.
 var left: bool = false
+## The kick of firing, 1 fading to 0.
+var kick: float = 0.0
 
 var _gun: Node3D = null
 var _hook: Node3D = null
@@ -53,9 +55,7 @@ var _steam: CPUParticles3D = null
 var _sparks: CPUParticles3D = null
 var _flash: OmniLight3D = null
 var _from: Vector3 = Vector3.ZERO
-var _way: Vector3 = Vector3.FORWARD
 var _slack: float = 0.0
-var _kick: float = 0.0
 var _purr: float = 0.0
 
 
@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_flash.light_energy = move_toward(_flash.light_energy, 0.0, delta * FLASH / 0.12)
-	_kick = move_toward(_kick, 0.0, delta * 5.0)
+	kick = move_toward(kick, 0.0, delta * 5.0)
 	var goal: float = 0.0
 	if mode == Mode.OUT:
 		goal = OUT_SAG
@@ -137,7 +137,7 @@ func fire(from: Vector3) -> void:
 	tip = from
 	_from = from
 	_slack = 0.02
-	_kick = 1.0
+	kick = 1.0
 	_flash.light_energy = FLASH
 	_steam.restart()
 	_sparks.restart()
@@ -165,20 +165,23 @@ func reel() -> void:
 		mode = Mode.COMING
 
 
-## Puts it in the hand at [param grip] pointing [param way], the top of it turned so
-## [param right] is on its right. [param floor_at] is how low the chain may hang.
-func place(grip: Vector3, way: Vector3, right: Vector3, floor_at: float) -> void:
-	_way = way.normalized()
-	var up: Vector3 = right.cross(_way)
+## How it should lie to point [param way], the top of it turned so [param right] is on
+## its right.
+func lie(way: Vector3, right: Vector3) -> Basis:
+	way = way.normalized()
+	var up: Vector3 = right.cross(way)
 	if up.length() < 0.1:
-		up = Vector3.UP if absf(_way.y) < 0.9 else Vector3.BACK
+		up = Vector3.UP if absf(way.y) < 0.9 else Vector3.BACK
 	elif mode in [Mode.OUT, Mode.HELD] and up.y < 0.0:
 		# Looking away from what it's holding: still the right way up.
 		up = -up
-	var frame: Basis = Basis.looking_at(_way, up.normalized())
-	# Firing throws the muzzle up and the whole gun back.
-	frame = frame * Basis(Vector3.RIGHT, _kick * _kick * 0.5)
-	global_transform = Transform3D(frame, grip - _way * _kick * 0.07)
+	# Firing throws the muzzle up.
+	return Basis.looking_at(way, up.normalized()) * Basis(Vector3.RIGHT, kick * kick * 0.4)
+
+
+## Puts it where the hand has it. [param floor_at] is how low the chain may hang.
+func place(at: Transform3D, floor_at: float) -> void:
+	global_transform = at
 	_steam.position = MUZZLE
 	_sparks.position = MUZZLE
 	var away: bool = mode != Mode.HOME
@@ -190,7 +193,7 @@ func place(grip: Vector3, way: Vector3, right: Vector3, floor_at: float) -> void
 	var from: Vector3 = muzzle()
 	var line: Vector3 = tip - from
 	if line.length() < 0.05:
-		line = _way * 0.05
+		line = -global_basis.z * 0.05
 	var facing: Basis = Basis.looking_at(line,
 			Vector3.UP if absf(line.normalized().y) < 0.98 else Vector3.RIGHT)
 	_hook.global_transform = Transform3D(facing, tip)
@@ -205,7 +208,7 @@ func place(grip: Vector3, way: Vector3, right: Vector3, floor_at: float) -> void
 
 func _seat() -> void:
 	mode = Mode.HOME
-	_kick = maxf(_kick, 0.25)
+	kick = maxf(kick, 0.25)
 	rumble(0.3, 0.25, 0.07)
 	var speaker: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	speaker.stream = CLANK

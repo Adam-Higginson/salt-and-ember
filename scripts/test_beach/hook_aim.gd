@@ -19,7 +19,7 @@ const SMALL_FIRST: float = 1.2
 const SLIM: float = 1.4
 const HEAD: float = 1.3
 ## How far below the hook your feet hang, and how far out from the wall.
-const HANG: float = 1.5
+const HANG: float = 1.65
 const OUT: float = 0.42
 ## How far above the hook an edge can be and still be climbed, in metres.
 const CLIMB: float = 1.8

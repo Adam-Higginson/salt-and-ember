@@ -43,7 +43,8 @@ FLY = dict(ra=(-0.10, -0.06, 1), rf=(0.04, -0.03, 1), rh=(0.02, 0.0, 1),
            rt=(-0.08, -0.22, -0.97), rs=(-0.04, 0.62, -0.78), ro=(-0.03, 0.5, -0.87),
            bend=-12, twist=-10, lean=0, nod=-46, turn=6, loll=0, tip=72, hips=(0, 0, 0.06))
 
-HANG = dict(ra=(-0.06, -0.14, 1), rf=(0.10, -0.05, 1), rh=(0.05, 0, 1),
+# The arm drawn out towards the hook, so arm, launcher and chain are one line.
+HANG = dict(ra=(-0.10, -0.50, 0.80), rf=(0.14, -0.60, 0.76), rh=(0.12, -0.60, 0.78),
             # By one hand, the other launcher out to the side.
             la=(0.72, -0.30, -0.62), lf=(0.38, -0.80, -0.46), lh=(0.30, -0.86, -0.40),
             lt=(0.08, -0.20, -0.98), ls=(0.04, 0.26, -0.96), lo=(0.05, -0.25, -0.97),
@@ -55,6 +56,17 @@ G.CLIPS.update({
     # Not a movement: from aiming steeply down to steeply up, for the game to hold it at the
     # angle you're looking (60 degrees below level at the start, 60 above at the end).
     "Hook_Aim": (False, [(int((up + 60) / 3), aim(up)) for up in (-60, -30, 0, 30, 60)]),
+    # The kick of firing, which the game adds to wherever the arm is aiming: the elbow gives,
+    # the shoulder goes back with it, then the weight of the launcher drops it past level.
+    "Hook_Kick": (False, [
+        (0, aim(0)),
+        (2, dict(ra=(-0.42, -0.72, -0.34), rf=ahead(32, 6), rh=ahead(40, 6), bend=-5,
+                 twist=TURNED - 12, nod=6, turn=-TURNED + 9, hips=(0, 0.03, -0.045))),
+        (5, dict(ra=(-0.36, -0.82, -0.26), rf=ahead(20, 4), rh=ahead(22, 4), bend=-1,
+                 twist=TURNED - 8, nod=3, turn=-TURNED + 6)),
+        (9, dict(ra=ahead(-10), rf=ahead(-6), rh=ahead(-7), bend=6, twist=TURNED + 2,
+                 nod=-1, turn=-TURNED - 1)),
+        (14, aim(0))]),
     # The line snaps tight: the arm goes first, the head is left behind, then the legs.
     "Hook_Yank": (False, [
         (0, aim(0)),
@@ -132,7 +144,7 @@ def mirrored(change):
 
 
 # As above with the left launcher. Climbing takes both hands, so it needs no other side.
-for clip in ("Hook_Aim", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang"):
+for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang"):
     loops, keys = G.CLIPS[clip]
     G.CLIPS[clip + "_L"] = (loops, [(frame, mirrored(pose)) for frame, pose in keys])
 
