@@ -4,6 +4,7 @@ extends GameTestSuite
 ## keep the quality they always had.
 
 const Supper = preload("res://scripts/intro/family_supper.gd")
+const HERRING: Item = preload("res://data/items/herring.tres")
 const FILLET: Item = preload("res://data/items/herring_fillet.tres")
 const THYME: Item = preload("res://data/items/thyme.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
@@ -120,6 +121,16 @@ func _cooked(cut: int, thyme: int) -> ItemInstance:
 	pan.contents.add_item(ItemInstance.new(THYME, thyme))
 	pan.contents.tick(STEW.amount)
 	return pan
+
+
+func test_the_table_uses_nells_herring_and_leaves_yours() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	player.toolbar.add(ItemInstance.new(HERRING))
+	var supper: Supper = Supper.new()
+	auto_free(supper)
+	supper._player = player
+	assert_int(supper._nells_herring().quality).is_greater(ItemInstance.MIN_QUALITY)
+	assert_bool(player.toolbar.has_item(HERRING.id)).is_true()
 
 
 func test_a_herring_rebuilt_after_a_reload_keeps_toms_stars() -> void:

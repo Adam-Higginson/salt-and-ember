@@ -35,6 +35,7 @@ var _heard: float = 0.0
 ## How far what the player is working at carries: the crate creaking.
 var _nearby: float = 0.0
 # Whether they've ever crept here, so the words can go from the lesson to a reminder.
+var _wanted: String = ""
 var _crept: bool = false
 var _cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 3, 1)
 
@@ -63,7 +64,7 @@ func is_heard() -> bool:
 	return _heard > 0.0
 
 
-## What there is to creep up on, as the lesson calls it, or "" for nothing.
+## What there is to creep up on now, as the lesson calls it, or "" for nothing.
 func quarry() -> String:
 	var player: Player3D = sneaker.player
 	if not player.controls_enabled:
@@ -84,7 +85,10 @@ func quarry() -> String:
 
 func _process(delta: float) -> void:
 	if only_when_wanted:
-		modulate.a = move_toward(modulate.a, 0.0 if quarry().is_empty() else 1.0, delta * 4.0)
+		var near: String = quarry()
+		# It keeps its words while it fades.
+		_wanted = _wanted if near.is_empty() else near
+		modulate.a = move_toward(modulate.a, 0.0 if near.is_empty() else 1.0, delta * 4.0)
 	_crept = _crept or sneaker.is_sneaking()
 	if not GameSettings.steady_hud:
 		_time += delta
@@ -145,7 +149,7 @@ func _draw_words(top: Vector2) -> void:
 	if on_pad:
 		words = "Ease to sneak"
 	if only_when_wanted and not _crept:
-		words = "Creep up on %s" % quarry()
+		words = "Creep up on %s" % _wanted
 	var font: Font = HearthUI.BODY
 	var key_wide: float = maxf(12.0, ceilf(_width(font, key)) + 6.0)
 	var wide: float = key_wide + 4.0 + _width(font, words)

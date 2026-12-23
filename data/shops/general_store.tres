@@ -40,13 +40,17 @@ on_bought = Array[ExtResource("4_action")]([SubResource("LoafBought"), SubResour
 script = ExtResource("3_flag")
 flag = &"home_spent_coin"
 
+[sub_resource type="Resource" id="SpiceHers"]
+script = ExtResource("3_flag")
+flag = &"home_supper_spice"
+
 [sub_resource type="Resource" id="Spice"]
 script = ExtResource("2_stock")
 item = &"spice_packet"
 price = 1
 stock_count = 1
 requires = "home_spice_seen"
-on_bought = Array[ExtResource("4_action")]([SubResource("SpiceSpent")])
+on_bought = Array[ExtResource("4_action")]([SubResource("SpiceHers"), SubResource("SpiceSpent")])
 
 [sub_resource type="Resource" id="LampBought"]
 script = ExtResource("3_flag")

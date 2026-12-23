@@ -109,6 +109,11 @@ func surface(where: Vector3) -> Vector3:
 	return Vector3(where.x, to_global(Vector3.UP * level).y, where.z)
 
 
+## How high the water is at [param where] just now, with the swell.
+func waterline(where: Vector3) -> float:
+	return FloatOnSea.surface_height(sea, where) if sea != null else surface(where).y
+
+
 func is_under(where: Vector3) -> bool:
 	return depth(where) > 0.0 and where.y < surface(where).y
 

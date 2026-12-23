@@ -66,5 +66,5 @@ void fragment() {
 	float shown = max(max(line, smoke), heart);
 	vec3 light = mix(tint.rgb, vec3(1.0, 0.85, 0.5), max(core * 0.35, heart * 0.6));
 	ALBEDO = mix(vec3(0.05, 0.012, 0.01), light, clamp(shown / max(max(shown, edging), 0.001), 0.0, 1.0));
-	ALPHA = clamp(max(shown, edging) * strength, 0.0, 1.0) * tint.a;
+	ALPHA = clamp(max(shown, edging) * strength, 0.0, 1.0) * tint.a * dry;
 }

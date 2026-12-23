@@ -2,9 +2,9 @@ extends RefCounted
 ## The three things Nell wants for supper (#840, #862), asked in one place: the
 ## list on screen, the journal, the kitchen and Nell all go by it.
 ##
-## The fish and the spice are paid for. Tom and Jo hand them over in
-## conversation, which marks them sold, so a voyage that bought them with its
-## own coins before #862 has them too.
+## A flag says Nell has each, however it was come by: handed over by Tom or Jo,
+## bought off their counters, or netted at the cove (#905). It's put by for her, so
+## nothing in the player's bag counts.
 
 const HERRING: StringName = &"home_supper_herring"
 const SPICE: StringName = &"home_supper_spice"

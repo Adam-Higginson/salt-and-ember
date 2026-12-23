@@ -822,7 +822,10 @@ void fragment() {
 			// On a sheltered beach it goes by how deep the water is, which is smooth where the
 			// gap is dotted: a broken line where it runs out, and none round the fish.
 			float broke = (broken * 0.6 + fine * 0.4 - 0.5) * 0.07;
-			float lapping = (1.0 - smoothstep(0.012, 0.026, shore_depth + broke)) * 0.75;
+			// It thins out before the very edge, which is as straight as the ground's triangles.
+			float thins = (texture(foam_noise, v_world.xz * 0.9).r - 0.5) * 0.04;
+			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth + broke)) * 0.75
+					* smoothstep(0.004, 0.016, shore_depth + thins);
 			edge_band = mix(edge_band, lapping, calm);
 		}
 		edge_band *= edge_foam;
