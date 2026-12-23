@@ -50,6 +50,7 @@ func test_you_both_go_into_the_sea_together_and_then_you_swim() -> void:
 			in_at[1] = tick
 		if _beat.beat != IntoTheGrave.Beat.CAPSIZE:
 			break
+		_carry_on()
 		await physics_ticks(_runner, 1)
 
 	assert_array(in_at).not_contains([-1])
@@ -107,10 +108,48 @@ func test_nothing_waits_for_what_you_shout_as_you_go_over() -> void:
 	assert_bool(await _play_until(IntoTheGrave.Beat.CAPSIZE)).is_true()
 	# Nobody presses anything.
 	for tick: int in 1200:
-		if _beat.is_swimming():
+		if _beat.conversation.section() == &"let_go":
 			break
 		await physics_ticks(_runner, 1)
-	assert_bool(_beat.is_swimming()).is_true()
+	assert_str(String(_beat.conversation.section())).is_equal("let_go")
+	assert_bool(_beat.under).is_true()
+
+
+func test_he_takes_you_down_and_tells_you_to_let_go_before_you_swim_up() -> void:
+	_start()
+	var you: Node3D = _beat.get_node(^"You") as Node3D
+	var asked_at: Array[float] = []
+	_beat.conversation.line_said.connect(func(_speaker: Person) -> void:
+		if _beat.conversation.section() == &"let_go":
+			asked_at.append(you.global_position.distance_to(_beat.lantern.global_position)))
+	assert_bool(await _play_until(IntoTheGrave.Beat.SWIM)).is_true()
+	# He asks while you've still got him, and by the swim he's gone from you.
+	assert_array(asked_at).is_not_empty()
+	for apart: float in asked_at:
+		assert_float(apart).is_less(3.0)
+	assert_float(you.global_position.distance_to(_beat.lantern.global_position)).is_greater(3.0)
+	var depth: float = you.global_position.y
+	assert_float(depth).is_less(-15.0)
+	assert_float(_beat.lantern.global_position.y).is_less(depth)
+	await physics_ticks(_runner, 120)
+	assert_float(you.global_position.y).is_greater(depth)
+
+
+func test_the_film_goes_on_when_your_time_is_up_and_throws_you_back_down() -> void:
+	_start()
+	await physics_ticks(_runner, 5)
+	_beat.skip()
+	var swim: GraveSwim = _beat.get_node(^"Swim") as GraveSwim
+	swim.seconds = 1.0
+	# You don't touch a thing.
+	for tick: int in 600:
+		if _beat.conversation.is_active():
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(swim.swimming).is_false()
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.RESCUE)
+	assert_str(String(_beat.conversation.section())).is_equal("found")
+	assert_float((_beat.get_node(^"You") as Node3D).global_position.y).is_less(-10.0)
 
 
 func test_your_eyes_are_shut_when_he_finds_you_and_open_to_take_his_hand() -> void:

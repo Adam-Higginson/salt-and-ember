@@ -37,8 +37,9 @@ class Swimmer:
 const MODELS: String = "res://assets/placeholder/grave/"
 const SHADERS: String = "res://shaders/"
 const HERO_KINDS: PackedStringArray = ["onion", "hexagon", "tall", "broken"]
-## Along this line, down from the boat, nothing is hung: you swim down it.
-const LANE_END: Vector3 = Vector3(0.0, -20.0, -33.0)
+## Along this line, down from the boat, nothing is hung: you're
+## dragged down it, and swim back up.
+const LANE_END: Vector3 = Vector3(0.0, -34.0, -15.0)
 const LANE_RADIUS: float = 3.2
 ## How many lights the shaders can be told of at once (LAMPS in deep_sea.gdshaderinc).
 const LAMPS: int = 24
@@ -57,6 +58,11 @@ const MIDDLE: Vector3 = Vector3(0.0, 0.0, -16.0)
 	set(value):
 		surface_glow = value
 		_tell(&"surface_glow", value)
+## How bright the one pale patch of it is, over the boat: the way out.
+@export_range(0.0, 2.0) var way_out: float = 0.0:
+	set(value):
+		way_out = value
+		_tell(&"patch_glow", value)
 ## How far you can see, in metres or so.
 @export var clarity: float = 15.0:
 	set(value):
@@ -85,9 +91,15 @@ var kindled: float = 0.0:
 		for paint: ShaderMaterial in _risen_paints:
 			paint.set_shader_parameter(&"kindled", value)
 
-## The vast thing that passes underneath.
+## The vast thing that goes by.
 var giant: Node3D
+## How much of a shadow it is, 1 for nothing but its shape against the light.
+var giant_gloom: float = 0.0:
+	set(value):
+		giant_gloom = value
+		_giant_paint.set_shader_parameter(&"gloom", value)
 
+var _giant_paint: ShaderMaterial
 var _paints: Array[ShaderMaterial] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _swimmers: Array[Swimmer] = []
@@ -119,6 +131,7 @@ func _ready() -> void:
 	_build_risen()
 	_tell(&"surface_y", global_position.y)
 	_tell(&"surface_glow", surface_glow)
+	_tell(&"patch_glow", way_out)
 	_tell(&"clarity", clarity)
 	# They're only just under you.
 	for paint: ShaderMaterial in _risen_paints:
@@ -248,7 +261,7 @@ func _build_chains() -> void:
 			var t: float = float(i) / count
 			var at: Vector3 = _on_chain(top, bottom, bow, t)
 			var next: Vector3 = _on_chain(top, bottom, bow, t + 1.0 / count)
-			# Never through the lane you swim down: it bows round it.
+			# Never through the lane you swim: it bows round it.
 			at = _clear_of_the_lane(at)
 			next = _clear_of_the_lane(next)
 			var along: Basis = Basis(Quaternion(Vector3.UP, (next - at).normalized())) \
@@ -449,8 +462,9 @@ func _build_life() -> void:
 	giant = Node3D.new()
 	giant.name = "Giant"
 	add_child(giant)
-	var vast: MeshInstance3D = _show(giant, _mesh("giant", "Body"), _paint("deep_paint",
-			{&"wriggle": 2.2, &"wriggle_speed": 0.55, &"detail": 0.55, &"roams": 1.0}))
+	_giant_paint = _paint("deep_paint",
+			{&"wriggle": 2.2, &"wriggle_speed": 0.55, &"detail": 0.55, &"roams": 1.0})
+	var vast: MeshInstance3D = _show(giant, _mesh("giant", "Body"), _giant_paint)
 	vast.extra_cull_margin = 12.0
 	giant.visible = false
 

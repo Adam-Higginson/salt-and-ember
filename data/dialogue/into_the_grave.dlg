@@ -54,6 +54,17 @@ lantern: I can’t...
 ~ dont_leave
 - Hey, wait! Don’t leave me! -> END
 
+# Under, and going down. You've still got hold of him, and he sees what it's
+# doing to you.
+~ let_go
+lantern: Let go!
+@wait 0.5
+lantern: You have to let go!
+- (Hold on tighter.) -> please
+
+~ please
+lantern: Please. Swim!
+
 # In the deep. He's climbed back up out of the dark to you.
 ~ found
 lantern: There you are!
