@@ -56,7 +56,7 @@ lantern: I can’t...
 
 # In the deep. He's climbed back up out of the dark to you.
 ~ found
-lantern: There you are!
+lantern: {name}! There you are!
 
 ~ come_on
 lantern: Come on. Come on!

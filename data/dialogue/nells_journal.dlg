@@ -13,7 +13,7 @@ set home_journal_asked
 -> bag
 
 ~ bag
-nell: Would you give me a hand as well, love? There's salt all over the kitchen window, and I can see just where the two of you came in with your muddy boots.
+nell: Would you give me a hand as well, {name}? There's salt all over the kitchen window, and I can see just where the two of you came in with your muddy boots.
 nell: Here, take my cleaning bag. Would you wash the glass and scrub the boards by the front door while we lay the table?
 @hold_up cleaning_bag close
 set has_cleaning_bag
@@ -53,7 +53,7 @@ nell: If you fancy finishing the upstairs windows and the mud at both ends of th
 # Everything upstairs was done before she'd thought to ask.
 ~ spotless
 nell: Hang on. You've done upstairs as well? Every window, and both ends of the stairs?
-nell: I was going to pay you to finish those, and you've gone and done the lot without anybody asking. I've not seen this house shine like that since your gran had it. I'm proud of you, love.
+nell: I was going to pay you to finish those, and you've gone and done the lot without anybody asking. I've not seen this house shine like that since your gran had it. I'm proud of you, {name}.
 nell: The money's in the chest by the front door. Go on, open it. You've earned every bit.
 set home_clean_praised
 -> after_chart
@@ -68,7 +68,7 @@ twin: Shall we put the map in our journal? I tucked it away with the passage mon
 ~ praise
 nell: I've just been upstairs. Every window, and not a speck of mud from the top step to the bottom. I've not seen this house shine like that since your gran had it.
 set home_clean_praised
-nell: I'm proud of you, love.
+nell: I'm proud of you, {name}.
 ? not home_clean_reward
 nell: The money's in the chest by the front door, and you've earned every bit.
 -> END

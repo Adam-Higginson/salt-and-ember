@@ -297,14 +297,20 @@ func line_number() -> int:
 ## The words on screen: the line being said, the choice the cursor is on, or
 ## something said in passing. "" when there are none (a cue is working).
 func shown_text() -> String:
+	return Game.with_name(written_text())
+
+
+## [method shown_text] as the script file has it, with [code]{name}[/code] not
+## filled in: for finding the line in the file again.
+func written_text() -> String:
 	if not _active:
 		return ""
 	if _aside:
 		return _aside_text
 	if _runner.line != null:
-		return Game.with_name(_runner.line.text)
+		return _runner.line.text
 	if _runner.is_choosing():
-		return Game.with_name(_runner.choices[_selected].text)
+		return _runner.choices[_selected].text
 	return ""
 
 
@@ -486,10 +492,10 @@ func stop() -> void:
 ## [SpeechCues].
 func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside = true
-	_aside_text = Game.with_name(text)
+	_aside_text = text
 	_aside_speaker = speaker_id
 	if box != null:
-		box.show_line(_people.find_person(speaker_id), _aside_text, true, false)
+		box.show_line(_people.find_person(speaker_id), Game.with_name(text), true, false)
 
 
 ## The hero (the player) as a [Person], for the name on what he says, or

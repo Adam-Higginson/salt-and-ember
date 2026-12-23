@@ -315,6 +315,8 @@ func test_your_name_is_said_in_lines_and_replies_and_shown_over_the_replies() ->
 	await physics_ticks(runner, 3)
 	assert_str(_box().line_text()).is_equal("Well Maisie-Rose?")
 	assert_str(_conversation.shown_text()).is_equal("Well Maisie-Rose?")
+	# The script panel finds the line in the file by its written words.
+	assert_str(_conversation.written_text()).is_equal("Well {name}?")
 
 	await press(runner, "interact")
 

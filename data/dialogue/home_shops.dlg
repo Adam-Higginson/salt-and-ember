@@ -8,7 +8,7 @@
 ? home_asked
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
-shopkeeper: Hello, love. Have a look round, and pick up anything you like the look of.
+shopkeeper: Hello, {name}. Have a look round, and pick up anything you like the look of.
 shopkeeper: Here, smell this. It's from the new crate of spice. You could smell it right across the harbour when we opened it.
 set home_spice_seen
 shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
