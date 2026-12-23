@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="1_painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/tile_bench.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="Bench"]
+size = Vector3(1.05, 0.86, 0.44)
+
+[node name="TileBench" type="StaticBody3D"]
+editor_description = "Ada's bench (#885), her tiles drying on it. She stands at its blue-arrow side, where the rail and the pot are."
+
+[node name="Drawn" type="Node3D" parent="."]
+script = ExtResource("1_painted")
+model = ExtResource("2_model")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.43, 0)
+shape = SubResource("Bench")

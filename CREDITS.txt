@@ -107,7 +107,8 @@ Kept in the private art library under the ElevenLabs terms.
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
-headland beehive was generated with Tripo Studio and painted two ways.
+headland beehive was generated with Tripo Studio and painted two ways. The chain
+launcher was generated with Tripo Studio from our own model.
 The models and sources are in the private art library. Woodland ambush sounds
 (assets/audio/briar/) are original synthesised foley for Salt and Ember, and so are
 the screams in the storm night.

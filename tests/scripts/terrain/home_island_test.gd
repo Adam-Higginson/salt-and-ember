@@ -106,9 +106,61 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 		standing.append(islanders.get_node(name) as Node3D)
 	for node: Node3D in standing:
 		var ground: float = GroundSnap.height_at(terrain, (node.global_position).x, (node.global_position).z)
+		if node is IslanderStop:
+			ground = _underfoot(node, ground)
 		assert_float(node.global_position.y - ground).override_failure_message(
 				"%s is %.2f m off the ground" % [node.name, node.global_position.y - ground]
 				).is_between(-0.05, 0.05)
+
+
+func test_whatever_a_round_picks_up_it_puts_down_again() -> void:
+	# A thing taken and never put down would go round in their hands for good (#885).
+	var islanders: Node3D = _new_scene(HOME_WATERS).get_node("Islanders") as Node3D
+	var rounds: int = 0
+	for node: Node in islanders.find_children("*", "Node", true, false):
+		var routine: Islander = node as Islander
+		if routine == null or routine.stops == null:
+			continue
+		rounds += 1
+		var holding: HeldProp = null
+		var lying: Dictionary[HeldProp, Vector3] = {}
+		for child: Node in routine.stops.get_children():
+			var stop: IslanderStop = child as IslanderStop
+			var at: String = "%s/%s" % [routine.stops.name, stop.name]
+			if stop.needs != null:
+				assert_object(stop.needs).override_failure_message(
+						"%s needs something they haven't got" % at).is_same(holding)
+			if stop.takes != null:
+				assert_object(holding).override_failure_message(
+						"%s takes something with their hands full" % at).is_null()
+				holding = stop.takes
+				var there: Vector3 = lying.get(holding, holding.global_position)
+				assert_float(Vector2(there.x - stop.global_position.x, there.z - stop.global_position.z).length()
+						).override_failure_message("%s is out of reach at %s" % [holding.name, at]
+						).is_less_equal(Islander.ARMS_REACH)
+			if stop.puts_down != null and stop.puts_down == holding:
+				if stop.puts_at != null:
+					lying[holding] = stop.puts_at.global_position
+				holding = null
+		assert_object(holding).override_failure_message(
+				"%s ends with something still in their hands" % routine.stops.name).is_null()
+	assert_int(rounds).is_greater(0)
+
+
+func test_nobodys_round_stands_them_inside_the_furniture() -> void:
+	# May's table and Ada's chair move as the evening goes on (#885).
+	var world: Node3D = _new_scene(HOME_WATERS) as Node3D
+	for flag: StringName in [&"", &"home_notice", &"home_help_may"]:
+		if flag != &"":
+			Game.dialogue.set_flag(flag)
+		for i: int in 3:
+			await get_tree().physics_frame
+		for mark: Node in world.get_node("Islanders").find_children("*", "Marker3D", true, false):
+			var stop: IslanderStop = mark as IslanderStop
+			if stop != null:
+				assert_str(_in_the_way(stop)).override_failure_message("%s/%s is inside %s, after '%s'"
+						% [stop.get_parent().name, stop.name, _in_the_way(stop), flag]).is_empty()
+	Game.dialogue.reset()
 
 
 func test_the_flower_pots_are_grounded() -> void:
@@ -169,6 +221,35 @@ func test_the_jetty_stands_in_water_beside_the_beach() -> void:
 
 
 
+
+
+# What solid thing fills the place somebody at [param stop] would stand, if any.
+func _in_the_way(stop: Node3D) -> String:
+	var body: SphereShape3D = SphereShape3D.new()
+	body.radius = 0.15
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.transform.origin = stop.global_position + Vector3.UP * 0.6
+	for hit: Dictionary in stop.get_world_3d().direct_space_state.intersect_shape(query):
+		var thing: Node = hit["collider"]
+		if not thing is CharacterBody3D and not thing is Crewmate:
+			return String(thing.get_path())
+	return ""
+
+
+# What somebody at [param stop] would stand on: paving laid over the ground, as
+# the quay has, or [param ground] itself. People and what they use don't count.
+func _underfoot(stop: Node3D, ground: float) -> float:
+	var from: Vector3 = stop.global_position + Vector3.UP * 0.5
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, from + Vector3.DOWN)
+	for body: Node in get_tree().root.find_children("*", "CharacterBody3D", true, false):
+		query.exclude += [(body as CollisionObject3D).get_rid()]
+	var hit: Dictionary = stop.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return ground
+	var point: Vector3 = hit["position"]
+	return maxf(ground, point.y)
 
 
 func _new_scene(path: String) -> Node:

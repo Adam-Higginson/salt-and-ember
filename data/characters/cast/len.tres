@@ -11,8 +11,11 @@ idle_turn = Vector2(9, -2)
 eye_centres = Vector4(-33, 1578, 33, 1578)
 eye_shape = Vector4(13, 6.2, 0.09, 9.3)
 iris_colour = Color(0.4745, 0.2784, 0.1176, 1)
-whole = "res://assets/third_party/characters/len/source_face/model.glb"
+whole = "res://assets/third_party/characters/len/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
+&"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
+&"Fixing_Kneeling": "res://assets/third_party/meshy/kid_anims/ual1.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
