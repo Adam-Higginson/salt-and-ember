@@ -642,6 +642,20 @@ Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings th
 
 `launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
 
+### Stairs: boots on the steps
+
+The player walks stairs on a smooth hidden slope. A **StairFlight** node says where the drawn steps are, so each boot lands on one. Any straight flight with even steps can have it. The ship's stairs built with a **Stairs** node make their own.
+
+1. Open the scene with the stairs. Add a **StairFlight** node near them (Ctrl+A, type "StairFlight").
+2. Move it to the floor at the front edge of the bottom step, in the middle, and turn it so its blue Z arrow points **away** from the stairs.
+3. In the Inspector press **Fit To The Steps**. Green lines appear along the steps. They should sit on the front edges.
+4. Set **Width** to how wide the steps are. Save.
+5. Play and walk up and down it.
+
+If you move or resize the steps, press **Fit To The Steps** again. To see one that's done, open `scenes/prototype/intro/nells_kitchen.tscn` and select **Room/StairFlight**.
+
+The way they move their body on stairs is four clips made in Blender by `tools/anim/stair_clips.py`. They suit any flight: the game moves the feet to its steps.
+
 ### Checking what can be seen
 
 To check that a place hides (or shows) something, put a **Sight Target** (`scripts/sightline/sight_target.gd`) on the thing and a **Sight Viewpoint** (`sight_viewpoint.gd`) where the player's feet are, on empty `Node3D`s. Set the viewpoint's **Expect** to `hidden` or `visible`. Run the check from a terminal and read the verdict, or let `tools/render_loop/render_loop.py` write one picture sheet with the view from each viewpoint. These nodes do nothing in the game. Steps, commands and examples: `docs/sightline.md`. `scenes/tools/sightline_demo.tscn` is a tiny example.
@@ -1097,6 +1111,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own voyage, as a build does: the one you picked on the title, or the first slot if you didn't come through the title. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to copies of your voyages made just then (`voyage_preview_1.save` and so on). Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it. Saving where you stand (F5, the Voyage page, and the game's own every five minutes) works only in a voyage begun or continued from the title: in a scene or moment opened to try something, it says "You can't save just now" and leaves your saves alone.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration. Indoors, a **MapInterior** puts you at the house, but the map still shows the island, not the room; a room with none draws you under it in the sky. A floor over the sea shows only with a **MapGround**, and only a CSGPolygon3D extruded by **Depth** (flat on top) can be one. The compass points to the island's true north, 23 degrees east of the top of the page (`HomeChart.NORTH`), because the sun sets in the north-west. The fog round the island is painted on the map, not read from the world: its clearing is `FOG_CLEARING` and `FOG_RADII` in `ui/local_map.gd`, in map metres. It also parts round the ship and the balloon, and while `home_beacon_lit` is set the beacon (the scene's **Buoy**) holds it back along a channel from the island; move the Buoy and the channel follows.
 
+- **Stairs:** a **StairFlight** is for straight flights with even steps, going up one way. Winding steps and rough stones still use the ordinary slope feet. Only the player steps on the treads: islanders and crew still walk the slope. **Fit To The Steps** reads what's drawn up the middle of the flight, so move anything lying on the steps there first. It doesn't set **Width**.
 - **Islanders' rounds (#885):** nothing in the editor checks that a stop or a footpath is clear, or that a thing taken is put down again; watch one round in the game. Only somebody whose model has fingers can hold a thing: anyone else stands at that place without miming the work.
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
