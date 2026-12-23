@@ -19,11 +19,17 @@ const CUTSCENE: StringName = &"look"
 @export_custom(PROPERTY_HINT_NONE, "story:section:look")
 var lines: StringName = &""
 
+## Set by whoever wants more to happen here than looking: a function taking a [Player3D]
+## that returns whether it dealt with it.
+var instead: Callable = Callable()
+
 @onready var _reach: Interactable3D = $Reach
 
 
 func _ready() -> void:
-	_reach.interacted.connect(func(player: Player3D) -> void: look(player))
+	_reach.interacted.connect(func(player: Player3D) -> void:
+		if not instead.is_valid() or not instead.call(player):
+			look(player))
 	_reach.describe_interact = func(_player: Player3D) -> String: return prompt()
 
 

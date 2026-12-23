@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="Item" format=3]
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://cxtktgbxxruf4"]
 
-[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://dj1hww6uo0ttx" path="res://scripts/data/item.gd" id="1_item"]
 
 [resource]
 script = ExtResource("1_item")
@@ -9,6 +9,7 @@ display_name = "Heather"
 lore = "It smokes more than it burns."
 color = Color(0.68, 0.38, 0.62, 1)
 model_path = "res://assets/placeholder/households/heather_bundle.glb"
+held_aloft = true
 model_size = Vector3(0.24, 0.36, 0.24)
 hold_up_path = "res://assets/placeholder/households/heather_bundle.glb"
 hold_up_size = Vector3(0.34, 0.46, 0.34)

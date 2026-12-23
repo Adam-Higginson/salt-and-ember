@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bsdsy47ivj6ck"]
 
-[ext_resource type="Script" path="res://scripts/life/heather_smoke.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/wind/wind_smoke.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/vfx/smoke_puff.png" id="3"]
+[ext_resource type="Script" uid="uid://d2ma578nhkskb" path="res://scripts/life/heather_smoke.gd" id="1"]
+[ext_resource type="Script" uid="uid://cf0iyfe3x2jjo" path="res://scripts/wind/wind_smoke.gd" id="2"]
+[ext_resource type="Texture2D" uid="uid://64cqqrq8qusd" path="res://assets/placeholder/vfx/smoke_puff.png" id="3"]
 
 [sub_resource type="Gradient" id="CloudFade"]
 offsets = PackedFloat32Array(0, 0.1, 0.55, 1)
-colors = PackedColorArray(1, 0.8, 0.62, 0, 0.97, 0.86, 0.82, 0.5, 0.82, 0.77, 0.88, 0.34, 0.72, 0.68, 0.84, 0)
+colors = PackedColorArray(1, 0.7, 0.42, 0, 1, 0.8, 0.64, 0.66, 0.96, 0.78, 0.82, 0.5, 0.74, 0.62, 0.86, 0)
 
 [sub_resource type="GradientTexture1D" id="CloudRamp"]
 gradient = SubResource("CloudFade")
 
 [sub_resource type="Curve" id="CloudGrow"]
-_data = [Vector2(0, 0.18), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+_data = [Vector2(0, 0.1), 0.0, 1.0, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
 point_count = 2
 
 [sub_resource type="CurveTexture" id="CloudGrowTex"]
@@ -21,19 +21,20 @@ curve = SubResource("CloudGrow")
 [sub_resource type="ParticleProcessMaterial" id="CloudRise"]
 emission_shape = 1
 emission_sphere_radius = 0.06
-angle_min = -180.0
-angle_max = 180.0
+angle_min = -35.0
+angle_max = 35.0
 angular_velocity_min = -14.0
 angular_velocity_max = 14.0
 direction = Vector3(0, 1, 0)
-spread = 38.0
-initial_velocity_min = 0.35
-initial_velocity_max = 0.75
+spread = 24.0
+initial_velocity_min = 0.7
+initial_velocity_max = 1.1
 gravity = Vector3(0.1, 0.1, 0.05)
 damping_min = 0.15
 damping_max = 0.3
 scale_min = 1.1
-scale_max = 1.9
+scale_max = 2.3
+anim_offset_max = 1.0
 scale_curve = SubResource("CloudGrowTex")
 color_ramp = SubResource("CloudRamp")
 
@@ -44,8 +45,8 @@ vertex_color_use_as_albedo = true
 albedo_texture = ExtResource("3")
 billboard_mode = 3
 billboard_keep_scale = true
-particles_anim_h_frames = 1
-particles_anim_v_frames = 1
+particles_anim_h_frames = 2
+particles_anim_v_frames = 2
 particles_anim_loop = false
 proximity_fade_enabled = true
 proximity_fade_distance = 0.5

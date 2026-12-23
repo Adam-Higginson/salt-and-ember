@@ -13,6 +13,7 @@ signal stung
 enum Mood { SETTLED, LIFTED, STINGING, DROWSY, FEEDING }
 
 const SHADER: Shader = preload("res://shaders/bee.gdshader")
+const MEAL: Texture2D = preload("res://assets/placeholder/hud/sense_berry.svg")
 const BEE: PackedScene = preload("res://assets/placeholder/households/bee.glb")
 ## Further than this from the camera nobody could see them, so they rest.
 const REACH: float = 70.0
@@ -23,9 +24,12 @@ const DROWSY_SECONDS: float = 8.0
 ## How far they'll go for something sweet, in metres.
 const SWEET_REACH: float = 12.0
 ## How far past [member near] you must step for them to let you be, in metres.
-const LET_BE: float = 0.4
+const LET_BE: float = 0.2
 ## Where the crowd hangs while it hums at you: over the patch, in metres.
 const HANG: float = 1.7
+## Where the dial hangs, over the patch and clear of the crowd, in metres.
+const DIAL_HEIGHT: float = 3.3
+const AMBER: Color = Color(1.0, 0.82, 0.4)
 ## How far from the patch's middle it will ever go for you, in metres.
 const LEASH: float = 3.2
 
@@ -37,7 +41,7 @@ const LEASH: float = 3.2
 ## The sound of them, which climbs as they lift.
 @export var hum: AudioStreamPlayer3D
 ## You're too near inside this, in metres.
-@export_range(1.0, 8.0, 0.1) var near: float = 3.0
+@export_range(1.0, 8.0, 0.1) var near: float = 2.7
 ## How long they hum at you before they sting, in seconds.
 @export_range(0.2, 5.0, 0.1) var warning_seconds: float = 1.5
 ## How long from one sting to the next, in seconds.
@@ -71,6 +75,7 @@ var _luck: PackedVector3Array = PackedVector3Array()
 func _ready() -> void:
 	_middle = global_position
 	_dial.called = ""
+	_dial.meal = MEAL
 	_dial.top_level = true
 	add_child(_dial)
 	if hum != null:
@@ -177,7 +182,9 @@ func _is_smoked() -> bool:
 
 
 func _show_dial() -> void:
-	_dial.global_position = _middle + Vector3.UP * 1.25
+	_dial.global_position = global_position + Vector3.UP * DIAL_HEIGHT
+	if mood == Mood.FEEDING and is_instance_valid(_meal):
+		_dial.global_position = _meal.global_position + Vector3.UP * 1.4
 	match mood:
 		Mood.LIFTED:
 			_dial.tell(SenseDial.Sign.UNSURE, alarm)
@@ -284,7 +291,8 @@ func _build() -> void:
 	var look: ShaderMaterial = ShaderMaterial.new()
 	look.shader = SHADER
 	# The crowd reads as a crowd close to, where a line of bees has to be followed.
-	look.set_shader_parameter(&"glow", 1.5)
+	look.set_shader_parameter(&"glow", 1.9)
+	look.set_shader_parameter(&"glow_tint", AMBER)
 	look.set_shader_parameter(&"glow_from", 2.5)
 	look.set_shader_parameter(&"glow_full", 9.0)
 	_swarm.material_override = look

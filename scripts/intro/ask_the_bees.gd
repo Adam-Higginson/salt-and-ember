@@ -56,8 +56,7 @@ func _ready() -> void:
 	var heather_reach: Interactable3D = heather.get_node(^"Reach") as Interactable3D
 	heather_reach.describe_interact = func(who: Player3D) -> String:
 		return "Pull some heather" if _can_pull(who) else heather.prompt()
-	heather_reach.interacted.disconnect(heather_reach.interacted.get_connections()[0]["callable"])
-	heather_reach.interacted.connect(pull_heather)
+	heather.instead = pull_heather
 	lamp.describe_use = func(who: Player3D) -> String:
 		return "Light the heather" if smoke.can_light(who.toolbar.top()) else ""
 	lamp.used.connect(light_heather)
@@ -101,16 +100,14 @@ func pick(player: Player3D) -> bool:
 	return _get_sprig(player, talk)
 
 
-## Pulls a bunch of heather for [param who], or just looks at it.
-func pull_heather(who: Player3D) -> void:
-	var talk: Conversation = Conversation.find(self)
-	if talk == null or talk.is_active():
-		return
+## Pulls a bunch of heather for [param who]. Returns whether there was any to be had, or
+## you just look at it.
+func pull_heather(who: Player3D) -> bool:
 	if not _can_pull(who):
-		heather.look(who)
-		return
+		return false
 	who.toolbar.add(ItemInstance.new(HEATHER))
 	_explain_once(PULLED, &"heather_pulled")
+	return true
 
 
 ## Lights what [param who] is holding at the lamp.

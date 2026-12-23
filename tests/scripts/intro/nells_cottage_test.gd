@@ -461,6 +461,8 @@ func _visit(early: bool) -> void:
 
 func _pick_thyme(player: Player3D, talk: Conversation) -> void:
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
+	# As if you'd come with smoking heather.
+	bees.swarm.mood = BeeSwarm.Mood.DROWSY
 	assert_bool(bees.pick(player)).is_true()
 	await _finish(talk)
 
