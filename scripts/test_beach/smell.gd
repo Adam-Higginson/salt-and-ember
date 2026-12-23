@@ -78,16 +78,20 @@ static func lay(parent: Node, at: Vector3, what: ItemInstance) -> Smell:
 
 ## The food a nose at [param from] notices most: the strongest for how near it
 ## is, or null. [param nose] is how keen: 2 smells it from twice as far.
+## [param pull] says how much each food draws it, 0 for not at all:
+## [code]func(smell: Smell) -> float[/code]. See [Appetite].
 static func best_for(tree: SceneTree, from: Vector3, nose: float = 1.0,
-		wants: Callable = Callable()) -> Smell:
+		pull: Callable = Callable()) -> Smell:
 	var best: Smell = null
 	var most: float = 0.0
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		var smell: Smell = node as Smell
-		if smell == null or smell.is_queued_for_deletion() \
-				or (wants.is_valid() and not wants.call(smell)):
+		if smell == null or smell.is_queued_for_deletion():
 			continue
-		var left: float = smell.strength * nose - smell.flat_distance(from)
+		var draw: float = 1.0
+		if pull.is_valid():
+			draw = pull.call(smell)
+		var left: float = smell.strength * nose * draw - smell.flat_distance(from)
 		if left > most:
 			most = left
 			best = smell

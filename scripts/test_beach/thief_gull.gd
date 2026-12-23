@@ -3,11 +3,9 @@ extends Gull
 ## A gull that steals food left lying about (#873). It waits a moment first, so
 ## food you've only just thrown is safe, and stays off if you're standing by it.
 
-const NOSE: float = 2.0
-const WAIT: float = 5.0
-const SHY: float = 2.6
-const CARRY_SECONDS: float = 12.0
-
+## What it will steal, how long it waits first, how shy it is of you, and how
+## long it carries it about. Empty for a gull that steals nothing.
+var appetite: Appetite = preload("res://data/test_beach/gull_appetite.tres")
 var prize: ItemInstance = null
 
 var _target: Smell = null
@@ -18,12 +16,12 @@ var _carried: float = 0.0
 func step(delta: float, boat: Vector3, wind: WindModel) -> void:
 	if prize != null:
 		_carried += delta
-		if _carried > CARRY_SECONDS:
+		if _carried > appetite.seconds_for(prize.item):
 			prize = null
 			_model.queue_free()
-	elif _target == null and state in [State.PERCHED, State.CIRCLING]:
-		_target = Smell.best_for(get_tree(), global_position, NOSE, func(smell: Smell) -> bool:
-			return _is_fair_game(smell, boat))
+	elif appetite != null and _target == null and state in [State.PERCHED, State.CIRCLING]:
+		_target = appetite.best(get_tree(), global_position, boat, func(smell: Smell) -> bool:
+			return smell.lying)
 	if _target == null:
 		super(delta, boat, wind)
 		return
@@ -36,8 +34,7 @@ func step(delta: float, boat: Vector3, wind: WindModel) -> void:
 
 
 func _is_fair_game(smell: Smell, boat: Vector3) -> bool:
-	return smell.lying and not smell.claimed and smell.age >= WAIT \
-			and smell.is_in_group(Smell.GROUP) and smell.flat_distance(boat) > SHY
+	return smell.lying and appetite.wants(smell, boat)
 
 
 func _swoop(delta: float, boat: Vector3) -> void:

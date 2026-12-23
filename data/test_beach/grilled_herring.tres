@@ -8,6 +8,7 @@ id = &"grilled_herring"
 display_name = "Grilled Herring"
 lore = "Smoky, and you can smell it from the other end of the beach."
 color = Color(0.72, 0.42, 0.2, 1)
+food_kinds = Array[int]([1])
 storage = 1
 model_path = "res://assets/third_party/meshy/herring/model/model.glb"
 model_tint = Color(0.8, 0.5, 0.3, 1)

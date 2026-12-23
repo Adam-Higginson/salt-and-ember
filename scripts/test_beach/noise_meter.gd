@@ -9,7 +9,7 @@ extends Control
 ## Measured in the HUD's 480 by 270 design space.
 
 const GLASS: Texture2D = preload("res://assets/placeholder/hud/sense_glass.svg")
-const RADIUS: float = 20.0
+const RADIUS: float = 16.0
 ## The groove in the rim, and the thread's room, as shares of the radius.
 const GROOVE: float = 0.777
 const ROOM: float = 0.56
@@ -73,18 +73,18 @@ func _draw() -> void:
 	if chase > 0.0:
 		_draw_chase(middle)
 	_draw_thread(middle)
-	_draw_words(middle + Vector2(0.0, RADIUS + 5.0))
+	_draw_words(middle + Vector2(0.0, RADIUS + 4.0))
 
 
 func _draw_chase(middle: Vector2) -> void:
 	var out: float = RADIUS * GROOVE
 	var light: Color = HEARD if chase >= 1.0 else SenseDial.SAFE
 	var from: float = -PI * 0.5 + TAU * (1.0 - chase)
-	draw_arc(middle, out, from, PI * 1.5, 48, Color(light, 0.35), 3.6, true)
-	draw_arc(middle, out, from, PI * 1.5, 48, light, 2.0, true)
-	draw_arc(middle, out, from, PI * 1.5, 48, Color(HearthUI.IVORY, 0.6), 0.6, true)
+	draw_arc(middle, out, from, PI * 1.5, 48, Color(light, 0.35), 2.9, true)
+	draw_arc(middle, out, from, PI * 1.5, 48, light, 1.6, true)
+	draw_arc(middle, out, from, PI * 1.5, 48, Color(HearthUI.IVORY, 0.6), 0.5, true)
 	if chase < 1.0:
-		HearthUI.ember(self, middle + Vector2.from_angle(from) * out, 1.5)
+		HearthUI.ember(self, middle + Vector2.from_angle(from) * out, 1.2)
 
 
 func _draw_thread(middle: Vector2) -> void:
@@ -96,9 +96,9 @@ func _draw_thread(middle: Vector2) -> void:
 		var y: float = sin(x * 9.0 + _time * 13.0) * 0.72 + sin(x * 19.0 - _time * 8.0) * 0.28
 		thread.append(middle + Vector2(x * RADIUS * ROOM, y * tall))
 	var glow: float = 1.0 if is_heard() else lerpf(0.55, 1.0, _level)
-	draw_polyline(thread, Color(light, 0.22 * glow), 4.6, true)
-	draw_polyline(thread, Color(light, 0.75 * glow), 2.1, true)
-	draw_polyline(thread, Color(HearthUI.IVORY, lerpf(0.7, 1.0, glow)), 0.8, true)
+	draw_polyline(thread, Color(light, 0.22 * glow), 3.8, true)
+	draw_polyline(thread, Color(light, 0.75 * glow), 1.7, true)
+	draw_polyline(thread, Color(HearthUI.IVORY, lerpf(0.7, 1.0, glow)), 0.7, true)
 
 
 # A keycap and what it does, as the corner prompt draws them.

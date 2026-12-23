@@ -34,15 +34,11 @@ const GOES_TO_SEE: float = 0.7
 const UNSEEN_ALARM: float = 0.95
 
 @export_group("Nose")
-## How keen its nose is (see [method Smell.best_for]).
-@export var nose: float = 1.0
+## What food distracts it. Empty for a crab that can't be.
+@export var appetite: Appetite = preload("res://data/test_beach/crab_appetite.tres")
 @export var walk_speed: float = 3.4
 ## How fast it goes to look into a noise.
 @export var search_speed: float = 2.4
-@export var eat_seconds: float = 20.0
-## How long after a meal before it's hungry again, and after being hit at one.
-@export var full_seconds: float = 8.0
-@export var wary_seconds: float = 12.0
 @export_group("Eyes and ears")
 @export var sight: float = 9.0
 @export_range(10.0, 360.0) var sight_arc: float = 110.0
@@ -76,6 +72,8 @@ var sneaker: Sneaker = null
 var _meal: Smell = null
 var _following: bool = false
 var _eaten: float = 0.0
+## How long this meal takes.
+var _meal_seconds: float = 1.0
 var _full: float = 0.0
 var _post: Vector3 = Vector3.ZERO
 var _post_yaw: float = 0.0
@@ -112,7 +110,7 @@ func is_distracted() -> bool:
 
 ## How much of its meal is left, from 1 to 0.
 func meal_left() -> float:
-	return clampf(1.0 - _eaten / eat_seconds, 0.0, 1.0) if is_eating() else 0.0
+	return clampf(1.0 - _eaten / _meal_seconds, 0.0, 1.0) if is_eating() else 0.0
 
 
 ## How near it is to giving up a fight, from 1 (it has just lost sight of you)
@@ -163,6 +161,8 @@ func sees(who: Player3D) -> bool:
 func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
 	if is_dead() or mood == Mood.FIGHTING:
+		if is_eating():
+			_stop_eating(appetite.put_off_seconds)
 		return super(push, damage_done, flips_lunging)
 	var caught: bool = is_eating() or mood == Mood.CALM
 	if caught:
@@ -171,7 +171,7 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 	if counted:
 		last_hit_critical = true
 	_start_fight()
-	_full = wary_seconds
+	_full = appetite.put_off_seconds if appetite != null else 0.0
 	if counted:
 		cycle.rouse()
 	return counted
@@ -199,6 +199,9 @@ func _fight(delta: float) -> void:
 
 func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
 	_unnoticed = 0.0 if noticed else _unnoticed + delta
+	if is_eating():
+		_eat(delta)
+		return
 	if _is_mid_blow():
 		super._fight(delta)
 		return
@@ -209,6 +212,8 @@ func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
 		mood = Mood.CALM
 		alarm = 0.0
 		_homing = true
+		return
+	if appetite != null and appetite.tempted_in_a_fight and _go_to_food(who):
 		return
 	if _unnoticed > 0.6 or distance > notice_range * 0.75:
 		# After you, or off to where it last noticed you.
@@ -244,7 +249,7 @@ func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 			_turn_to(_heed, delta)
 		return
 	mood = Mood.CALM
-	if _go_to_food():
+	if _go_to_food(who):
 		return
 	cycle.disengage()
 	if not _walk_to(_post, 0.4):
@@ -255,10 +260,10 @@ func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 
 
 # Returns whether there's any it wants.
-func _go_to_food() -> bool:
+func _go_to_food(who: Player3D) -> bool:
 	var food: Smell = null
-	if _full <= 0.0:
-		food = Smell.best_for(get_tree(), global_position, nose)
+	if _full <= 0.0 and appetite != null:
+		food = appetite.best(get_tree(), global_position, who.global_position)
 	_following = food != null
 	if food == null:
 		return false
@@ -268,6 +273,7 @@ func _go_to_food() -> bool:
 		_meal = food
 		_meal.claimed = true
 		_eaten = 0.0
+		_meal_seconds = appetite.seconds_for(food.item.item)
 		_meal_scale = (_meal.get_parent() as Node3D).scale
 		cycle.tire()
 	return true
@@ -285,9 +291,9 @@ func _eat(delta: float) -> void:
 	food.rotation.z = sin(_eaten * 14.0) * 0.5
 	food.scale = _meal_scale * lerpf(0.35, 1.0, meal_left())
 	cycle.tire()
-	if _eaten >= eat_seconds:
+	if _eaten >= _meal_seconds:
 		_meal.take()
-		_stop_eating(full_seconds)
+		_stop_eating(appetite.full_seconds)
 		cycle.disengage()
 
 
@@ -355,7 +361,7 @@ func _show_dial() -> void:
 	if is_dead():
 		_dial.hide()
 	elif is_eating():
-		_dial.tell(SenseDial.Sign.MEAL, meal_left(), meal_left() * eat_seconds < NEARLY_DONE)
+		_dial.tell(SenseDial.Sign.MEAL, meal_left(), meal_left() * _meal_seconds < NEARLY_DONE)
 	elif mood == Mood.FIGHTING and _unnoticed > 0.2:
 		_dial.tell(SenseDial.Sign.LOSING, chase_left())
 	elif _shout > 0.0 and mood == Mood.FIGHTING:
