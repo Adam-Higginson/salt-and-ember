@@ -206,25 +206,29 @@ func test_the_arm_pulls_in_when_something_is_in_the_way() -> void:
 	assert_float(arm.get_hit_length()).is_less(2.5)
 
 
-func test_running_along_a_wall_never_flips_the_arm_out_through_it() -> void:
+func test_running_up_to_a_wall_never_flips_the_arm_out_through_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
 	var arm: SpringArm3D = rig.get_node("Pitch/SpringArm3D") as SpringArm3D
-	# Close on the left, with the camera on the far side of it: the look-ahead
-	# leans into the wall for as long as you push against it.
-	player.get_parent().add_child(static_box(Vector3(0.3, 8, 30), Vector3(-0.6, 4, 0)))
-	rig.look_along(Vector3.RIGHT)
+	# Run at the camera, at a wall behind it: as you stop, the look-ahead is
+	# still leaning the arm's pivot into the wall.
+	var face: float = 2.5
+	player.get_parent().add_child(static_box(Vector3(30, 8, 0.3), Vector3(0, 4, face + 0.15)))
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 10)
 	var longest: float = 0.0
+	var at_wall: int = 0
 
 	runner.simulate_action_press("move_down")
-	for i: int in 40:
+	for i: int in 90:
 		await physics_ticks(runner, 1)
-		longest = maxf(longest, arm.get_hit_length())
+		if player.global_position.z > face - 0.5:
+			at_wall += 1
+			longest = maxf(longest, arm.get_hit_length())
 	runner.simulate_action_release("move_down")
 
-	assert_float(longest).is_less(0.6)
+	assert_int(at_wall).is_greater(20)
+	assert_float(longest).is_less(0.8)
 
 
 func test_the_lantern_spirit_goes_before_he_can_cross_the_lens() -> void:
