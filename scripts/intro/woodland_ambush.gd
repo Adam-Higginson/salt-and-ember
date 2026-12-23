@@ -295,7 +295,7 @@ func _begin_duel() -> void:
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
 	enemy.begin()
-	_view.start(_player)
+	_view.start(_player, enemy, centre, ARENA + 2.4)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	lock.resume()
 	_get_clear()

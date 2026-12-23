@@ -113,13 +113,14 @@ func cut(damage: int) -> bool:
 		return false
 	life = maxi(0, life - damage)
 	_flinch = FLINCH
-	rig.sound(&"split")
+	rig.sound(&"crack", -5.0, randf_range(0.94, 1.06))
 	if life == 0:
 		remove_from_group(LockOn.GROUP)
 		_clear_roots()
 		rig.anger = 0.0
 		_enter(Phase.FALL)
 		rig.act(&"fall", 0.0, 0.0, 0.0)
+		rig.sound(&"fall", -3.0)
 		felled.emit()
 		return true
 	# Thrown back at the instant of contact, so the freeze holds it there.
@@ -175,7 +176,7 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			rig.act(&"feint" if _feinting else &"punch", lifted * elapsed / _tell, delta)
 			if elapsed >= _tell:
 				_enter(Phase.SWEEP)
-				rig.sound(&"blow")
+				rig.sound(&"punch", -3.0, randf_range(0.95, 1.05))
 		Phase.SWEEP:
 			_sweep(delta, player, fighter, ground)
 		Phase.STUCK:
@@ -243,7 +244,7 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 			_turn_speed = 0.0
 			if gap < RUN_UP and _clear_way(-_direction, 2.0):
 				_enter(Phase.SPRING)
-				rig.sound(&"roots", -11.0, 1.35)
+				rig.sound(&"paw", -8.0, 0.8)
 			elif gap < 2.8:
 				# Its back to something: no room for a run.
 				_next = Attack.PUNCH
@@ -268,7 +269,8 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 			_feinting = _next == Attack.FEINT
 			_tell = _punch_seconds()
 			_enter(Phase.WIND)
-			rig.sound(&"roots")
+			# It climbs for as long as the fist does.
+			rig.sound(&"lift", -5.0, 1.1 / _tell)
 
 
 func _punch_seconds() -> float:
@@ -307,14 +309,14 @@ func _paw(delta: float, player: Player3D) -> void:
 	for scrape: float in [14.0, 22.0]:
 		if through >= scrape and through - delta / _tell * 36.0 < scrape:
 			rig.dust.thump(global_position - _direction * 0.4, 0.35)
-			rig.sound(&"roots", -9.0, 1.2)
+			rig.sound(&"paw", -4.0, randf_range(0.94, 1.06))
 	if elapsed >= _tell:
 		_enter(Phase.CHARGE)
 		_went = 0.0
 		_run = LockOn.flat_distance(global_position, player.global_position) + 2.6
 		_caught = false
 		rig.dust.trail(true)
-		rig.sound(&"blow", -6.0, 0.8)
+		rig.sound(&"charge", -4.0)
 
 
 func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
@@ -339,7 +341,7 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	if out or spent or _went > 14.0:
 		_opening((1.35 if meaner else 1.9) if not _caught else 0.8)
 		_enter(Phase.SKID)
-		rig.sound(&"roots", -6.0, 0.85)
+		rig.sound(&"skid", -5.0)
 
 
 func _ram(wall: Dictionary) -> void:
@@ -348,8 +350,8 @@ func _ram(wall: Dictionary) -> void:
 	_enter(Phase.STUNNED)
 	rig.dust.trail(false)
 	rig.dust.crash(at, -_direction)
-	rig.sound(&"blow", 0.0, 0.7)
-	rig.sound(&"split", -2.0, 0.6)
+	rig.sound(&"ram", 0.0)
+	rig.sound(&"dazed", -9.0)
 	rammed.emit(at)
 
 
@@ -363,7 +365,7 @@ func _plunge(delta: float, player: Player3D) -> void:
 		_opening(3.6)
 		_enter(Phase.ROOTED)
 		rig.dust.thump(global_position + _direction * 0.7, 0.8)
-		rig.sound(&"blow", -4.0, 0.75)
+		rig.sound(&"plunge", -3.0)
 		impact.emit()
 
 
@@ -377,10 +379,9 @@ func _send_roots(player: Player3D, fighter: Duellist, ground: Terrain3D) -> void
 		spot.y = GroundSnap.height_or_sea(ground, spot.x, spot.z)
 	var roots: Roots = Roots.new()
 	add_child(roots)
-	roots.speak(Rig.SOUNDS[&"split"], -2.0)
+	roots.speak(Rig.take_of(&"rumble"), Rig.take_of(&"burst"))
 	roots.start(spot, 0.78, player, fighter)
 	_roots.append(roots)
-	rig.sound(&"roots", -10.0, 0.8)
 
 
 func _clear_roots() -> void:
@@ -445,7 +446,7 @@ func _choose() -> void:
 func _prepare() -> void:
 	if _next == Attack.ROOTS:
 		_enter(Phase.PLUNGE)
-		rig.sound(&"roots", -6.0, 0.9)
+		rig.sound(&"lift", -5.0, 1.1 / 0.95)
 		return
 	_tell = 1.0 if meaner else (1.2 if life <= LAST_STAND else 1.45)
 	_enter(Phase.PAW)
@@ -476,7 +477,7 @@ func _tread(strides: float, weight: float) -> void:
 	_stamp = strides
 	rig.dust.thump(global_position, weight)
 	if phase == Phase.CHARGE:
-		rig.sound(&"blow", -13.0, 1.5)
+		rig.sound(&"gallop", -5.0, randf_range(0.95, 1.05))
 
 
 # Moves it over the ground, not through anything or off its own patch. Says whether it could.

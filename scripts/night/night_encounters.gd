@@ -147,7 +147,7 @@ func _begin_briar() -> void:
 	briar.begin()
 	briar.rig.sound(&"roots")
 	_fighter.reset_woodland_duel(briar)
-	_view.start(_player)
+	_view.start(_player, briar, CLEARING, BRIAR_RING + 2.4)
 	_face_enemy()
 
 

@@ -14,6 +14,30 @@ const SOUNDS: Dictionary[StringName, AudioStream] = {
 	&"draw": preload("res://assets/audio/briar/draw.wav"),
 	&"mist": preload("res://assets/audio/briar/mist.wav"),
 }
+## Its own fight (tools/audio/briar_fight.py), a take of each at random.
+const FIGHT: Dictionary[StringName, Array] = {
+	&"lift": [preload("res://assets/audio/briar/fight/lift_1.ogg"),
+			preload("res://assets/audio/briar/fight/lift_2.ogg")],
+	&"punch": [preload("res://assets/audio/briar/fight/punch_1.ogg"),
+			preload("res://assets/audio/briar/fight/punch_2.ogg")],
+	&"paw": [preload("res://assets/audio/briar/fight/paw_1.ogg"),
+			preload("res://assets/audio/briar/fight/paw_2.ogg")],
+	&"gallop": [preload("res://assets/audio/briar/fight/gallop_1.ogg"),
+			preload("res://assets/audio/briar/fight/gallop_2.ogg"),
+			preload("res://assets/audio/briar/fight/gallop_3.ogg")],
+	&"charge": [preload("res://assets/audio/briar/fight/charge_1.ogg")],
+	&"skid": [preload("res://assets/audio/briar/fight/skid_1.ogg")],
+	&"ram": [preload("res://assets/audio/briar/fight/ram_1.ogg")],
+	&"dazed": [preload("res://assets/audio/briar/fight/dazed_1.ogg")],
+	&"crack": [preload("res://assets/audio/briar/fight/crack_1.ogg"),
+			preload("res://assets/audio/briar/fight/crack_2.ogg"),
+			preload("res://assets/audio/briar/fight/crack_3.ogg")],
+	&"plunge": [preload("res://assets/audio/briar/fight/plunge_1.ogg")],
+	&"rumble": [preload("res://assets/audio/briar/fight/rumble_1.ogg")],
+	&"burst": [preload("res://assets/audio/briar/fight/burst_1.ogg"),
+			preload("res://assets/audio/briar/fight/burst_2.ogg")],
+	&"fall": [preload("res://assets/audio/briar/fight/fall_1.ogg")],
+}
 ## The clips that go round.
 const LOOPS: Array[StringName] = [&"stand", &"circle", &"walk", &"stuck", &"charge", &"tired",
 		&"dazed", &"rooted"]
@@ -131,7 +155,7 @@ func length_of(clip: StringName) -> float:
 
 func sound(cue: StringName, volume: float = -7.0, pitch: float = 1.0) -> void:
 	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
-	voice.stream = SOUNDS[cue]
+	voice.stream = take_of(cue)
 	voice.volume_db = volume
 	voice.pitch_scale = pitch
 	if AudioServer.get_bus_index(&"SFX") >= 0:
@@ -139,6 +163,15 @@ func sound(cue: StringName, volume: float = -7.0, pitch: float = 1.0) -> void:
 	add_child(voice)
 	voice.finished.connect(voice.queue_free)
 	voice.play()
+
+
+## One of the recordings of [param cue].
+static func take_of(cue: StringName) -> AudioStream:
+	if SOUNDS.has(cue):
+		return SOUNDS[cue]
+	var takes: Array = FIGHT[cue]
+	var one: AudioStream = takes[randi() % takes.size()]
+	return one
 
 
 func _read_clips() -> void:

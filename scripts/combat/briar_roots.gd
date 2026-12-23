@@ -22,6 +22,7 @@ var _ring: MeshInstance3D = MeshInstance3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
 var _clip: AnimationPlayer
 var _voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+var _burst: AudioStream
 var _done: bool = false
 
 
@@ -54,6 +55,8 @@ func start(spot: Vector3, seconds: float, player: Player3D, fighter: Duellist) -
 	_clip.play(&"burst")
 	_clip.advance(0.0)
 	_dust.thump(spot, 0.1)
+	if _burst != null:
+		_voice.play()
 
 
 func _physics_process(delta: float) -> void:
@@ -85,14 +88,16 @@ func _physics_process(delta: float) -> void:
 
 ## What they sound like coming up, given by the rig that sends them.
 func erupted() -> void:
-	if _voice.stream != null:
+	if _burst != null:
+		_voice.stream = _burst
 		_voice.play()
 
 
-## Gives them a voice, heard from where they are.
-func speak(stream: AudioStream, volume: float) -> void:
-	_voice.stream = stream
-	_voice.volume_db = volume
+## Gives them a voice, heard from where they are: on their way, and there.
+func speak(coming: AudioStream, burst: AudioStream) -> void:
+	_voice.stream = coming
+	_burst = burst
+	_voice.volume_db = -1.0
 	_voice.unit_size = 9.0
 	if AudioServer.get_bus_index(&"SFX") >= 0:
 		_voice.bus = &"SFX"

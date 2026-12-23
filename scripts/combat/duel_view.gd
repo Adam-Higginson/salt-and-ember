@@ -7,11 +7,19 @@ extends Node
 ## How far the lens moves over while you're locked on, and how far back it stands at least.
 const SIDESTEP: float = 0.5
 const BACK: float = 4.7
+## The least it stands back, however near the edge of the ground you are.
+const NEAREST: float = 3.0
 ## How far it looks down: less than usual, so the trunks and boughs stay in the picture.
 const TILT: float = -13.0
 
+## The music of the duel; its heat follows how much of the foe is left.
+var music: DuelMusic = DuelMusic.new()
+
 var _player: Player3D
+var _foe: Stumpback
 var _spirit: LanternSpirit
+var _middle: Vector3
+var _room: float
 var _shoulder: Marker3D = Marker3D.new()
 var _reach_was: Vector2
 var _zoom_was: float
@@ -20,10 +28,16 @@ var _tilt_was: float
 
 func _ready() -> void:
 	add_child(_shoulder)
+	add_child(music)
 	set_process(false)
 
 
-func start(player: Player3D) -> void:
+## Frames [param player] against [param foe], with the lens kept within [param room] metres of
+## [param middle]: past that are the trees.
+func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> void:
+	_foe = foe
+	_middle = middle
+	_room = room
 	if is_processing():
 		return
 	_player = player
@@ -32,13 +46,13 @@ func start(player: Player3D) -> void:
 	lock.reach = 16.0
 	lock.release_distance = 24.0
 	_zoom_was = _player.camera_rig.zoom
-	_player.camera_rig.zoom = maxf(_zoom_was, BACK)
 	_tilt_was = _player.camera_rig.lock_pitch_degrees
 	_player.camera_rig.lock_pitch_degrees = TILT
 	_place()
 	_spirit = _player.get_node_or_null(^"LanternSpirit") as LanternSpirit
 	if _spirit != null:
 		_spirit.hold_at(_shoulder)
+	music.strike_up()
 	set_process(true)
 
 
@@ -46,6 +60,7 @@ func stop() -> void:
 	if not is_processing():
 		return
 	set_process(false)
+	music.leave_off()
 	if is_instance_valid(_player):
 		var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 		lock.reach = _reach_was.x
@@ -62,10 +77,29 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_foe):
+		var whole: float = Stumpback.NIGHT_VITALITY if _foe.meaner else Stumpback.VITALITY
+		var left: float = _foe.life / whole
+		music.heat = 1.0 if left < 0.5 else (0.6 if left < 0.8 else 0.0)
+		if _foe.phase == Stumpback.Phase.FALL:
+			music.leave_off()
 	_place()
+	_player.camera_rig.zoom = _stand_back()
 	var lens: Camera3D = _player.camera_rig.camera
 	var over: float = SIDESTEP if _player.lock_target != null else 0.0
 	lens.h_offset = lerpf(lens.h_offset, over, 1.0 - exp(-delta * 4.0))
+
+
+# How far behind you the lens may be before it leaves the ground.
+func _stand_back() -> float:
+	var back: Vector3 = _player.camera_rig.camera.global_basis.z
+	back.y = 0.0
+	back = back.normalized()
+	var from: Vector3 = _player.global_position - _middle
+	from.y = 0.0
+	var along: float = from.dot(back)
+	var out: float = _room * _room - from.length_squared() + along * along
+	return clampf(sqrt(maxf(out, 0.0)) - along, NEAREST, BACK)
 
 
 func _place() -> void:

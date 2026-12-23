@@ -184,16 +184,6 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": -133.0
 }, {
-"pos": Vector3(-11.2, 0, 86.4),
-"scale": 0.64,
-"tree": "twisted_tree_1",
-"yaw": -218.0
-}, {
-"pos": Vector3(-7.2, 0, 93.2),
-"scale": 0.65,
-"tree": "twisted_tree_3",
-"yaw": -139.0
-}, {
 "pos": Vector3(-20, 0, 70),
 "scale": 0.34,
 "tree": "common_tree_1",
@@ -214,55 +204,15 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": -302.0
 }, {
-"pos": Vector3(-19.1, 0, 81.7),
-"scale": 0.3,
-"tree": "common_tree_3",
-"yaw": -165.0
-}, {
-"pos": Vector3(-13.3, 0, 85.2),
-"scale": 0.44,
-"tree": "common_tree_5",
-"yaw": -28.0
-}, {
-"pos": Vector3(-11, 0, 84.4),
-"scale": 0.37,
-"tree": "common_tree_1",
-"yaw": -251.0
-}, {
-"pos": Vector3(-5.7, 0, 94.8),
-"scale": 0.72,
-"tree": "twisted_tree_3",
-"yaw": -350.0
-}, {
 "pos": Vector3(-12.6, 0, 106.7),
 "scale": 0.75,
 "tree": "twisted_tree_1",
 "yaw": -236.0
 }, {
-"pos": Vector3(-13, 0, 104),
-"scale": 0.32,
-"tree": "common_tree_1",
-"yaw": -286.0
-}, {
 "pos": Vector3(-32.3, 0, 103.2),
 "scale": 0.77,
 "tree": "twisted_tree_5",
 "yaw": -174.0
-}, {
-"pos": Vector3(-28.5, 0, 103.7),
-"scale": 0.34,
-"tree": "common_tree_5",
-"yaw": -47.0
-}, {
-"pos": Vector3(-29, 0, 102.3),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -184.0
-}, {
-"pos": Vector3(-22.2, 0, 108),
-"scale": 0.31,
-"tree": "common_tree_3",
-"yaw": -235.0
 }, {
 "pos": Vector3(-34.5, 0, 106),
 "scale": 0.54,
@@ -274,16 +224,6 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_5",
 "yaw": -171.0
 }, {
-"pos": Vector3(-12.6, 0, 105),
-"scale": 0.61,
-"tree": "twisted_tree_4",
-"yaw": -85.0
-}, {
-"pos": Vector3(-8.1, 0, 95),
-"scale": 0.58,
-"tree": "twisted_tree_3",
-"yaw": -359.0
-}, {
 "pos": Vector3(-12, 0, 82.4),
 "scale": 0.53,
 "tree": "twisted_tree_3",
@@ -293,11 +233,6 @@ placements = Array[Dictionary]([{
 "scale": 0.39,
 "tree": "common_tree_5",
 "yaw": -178.0
-}, {
-"pos": Vector3(-14.7, 0, 107.2),
-"scale": 0.36,
-"tree": "common_tree_3",
-"yaw": -315.0
 }, {
 "pos": Vector3(-31.5, 0, 63),
 "scale": 0.32,
@@ -343,16 +278,6 @@ placements = Array[Dictionary]([{
 "scale": 1.15,
 "tree": "twisted_tree_4",
 "yaw": 40.0
-}, {
-"pos": Vector3(-29.4, 0, 104.4),
-"scale": 0.12,
-"tree": "common_tree_5",
-"yaw": 30.0
-}, {
-"pos": Vector3(-33.5, 0, 96.9),
-"scale": 0.97,
-"tree": "twisted_tree_2",
-"yaw": -35.0
 }, {
 "pos": Vector3(-44.5, 0, 77.5),
 "scale": 0.8,
@@ -653,8 +578,11 @@ transform = Transform3D(-0.54000, 0, -0.93531, 0, 1.08, 0, 0.93531, 0, -0.54000,
 [node name="Great8" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
 transform = Transform3D(-0.92178, 0, -0.22983, 0, 0.95, 0, 0.22983, 0, -0.92178, -9.55, 23.6, 88.68)
 
+[node name="Great9" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-1.09397, 0, 0.11498, 0, 1.1, 0, -0.11498, 0, -1.09397, -4.99, 23.6, 96.13)
+
 [node name="WestStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
-transform = Transform3D(1.08065, 0, 0.393323, 0, 1.15, 0, -0.393323, 0, 1.08065, -26.4, 23.56, 99.6)
+transform = Transform3D(1.08065, 0, 0.393323, 0, 1.15, 0, -0.393323, 0, 1.08065, -24.6, 23.75, 98.2)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_1.glb"
 stand_in = "standin_rock"
@@ -663,7 +591,7 @@ solid_half = Vector2(0.7, 0.7)
 solid_top = 0.85
 
 [node name="NorthStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
-transform = Transform3D(-0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, -0.642788, -16.6, 24.43, 88)
+transform = Transform3D(-0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, -0.642788, -18.2, 24.3, 89.4)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_3.glb"
 stand_in = "standin_rock"
@@ -672,7 +600,7 @@ solid_half = Vector2(0.7, 0.7)
 solid_top = 0.85
 
 [node name="SouthStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
-transform = Transform3D(-0.410424, 0, -1.12763, 0, 1.2, 0, 1.12763, 0, -0.410424, -15.4, 23.87, 101.4)
+transform = Transform3D(-0.410424, 0, -1.12763, 0, 1.2, 0, 1.12763, 0, -0.410424, -16.7, 23.95, 98.9)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_3.glb"
 stand_in = "standin_rock"
