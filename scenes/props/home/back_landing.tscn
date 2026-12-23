@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Paint"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/old_book.tscn" id="OldBook"]
 [ext_resource type="Resource" path="res://data/books/passing_lights.tres" id="Journal"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ink_jar.tscn" id="InkJar"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/lantern.tscn" id="Lamp"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Oak"]
@@ -157,6 +158,10 @@ position = Vector3(-2.93, 1.985, -1.38)
 light_energy = 1.08
 light_range = 2.8
 casts_shadows = false
+
+[node name="InkJar" parent="." instance=ExtResource("InkJar")]
+position = Vector3(-1.8, 0.889, -1.455)
+scale = Vector3(1.6, 1.6, 1.6)
 
 [node name="KeepersRecord" parent="." instance=ExtResource("OldBook")]
 position = Vector3(-2.35, 0.887, -1.31)

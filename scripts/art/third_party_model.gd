@@ -128,6 +128,13 @@ const TUCKED_HAIR_BIT: int = 30
 ## it from disk again: the ship is made many times in the tests, and freeing it
 ## would otherwise free its models too (#196).
 static var _loaded: Dictionary[String, PackedScene] = {}
+## The files being read on another thread now (see [method fetch]).
+static var _fetching: Dictionary[String, bool] = {}
+# Files that are there but could not be read, so nothing waits for them again.
+static var _broken: Dictionary[String, bool] = {}
+## Reads every file on the spot instead, so a run takes the same number of
+## frames however busy the machine is. For tests.
+static var reads_at_once: bool = false
 
 ## The loaded model, or null when its file isn't there.
 var model: Node3D = null
@@ -387,14 +394,52 @@ static func without_covered(mesh: ArrayMesh, mask: int, box: AABB = AABB()) -> A
 	return trimmed
 
 
-## [param file] loaded, from [member _loaded] if it was loaded before. In the
+## Starts reading [param file] on another thread, and says whether showing it
+## now would be quick: ask again each frame until it is. Reading a model freezes
+## the game for up to a tenth of a second the first time, so something that turns
+## up while you play waits for this first. A file that isn't there, or can't be
+## read, is always ready: the greybox shows.
+static func fetch(file: String) -> bool:
+	if Engine.is_editor_hint() or reads_at_once or Seeding.is_on() \
+			or _loaded.has(file) or _broken.has(file):
+		return true
+	if not _fetching.has(file):
+		if file.is_empty() or not ResourceLoader.exists(file) or ResourceLoader.has_cached(file) \
+				or ResourceLoader.load_threaded_request(file, "PackedScene") != OK:
+			return true
+		_fetching[file] = true
+		return false
+	if ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	_load_model(file)
+	return true
+
+
+## Waits for every file still being read. Whoever calls [method fetch] while you
+## play sees that this runs as the scene goes, so none is left half read as the
+## game closes.
+static func finish_fetching() -> void:
+	for file: String in _fetching.duplicate():
+		_load_model(file)
+
+
+## [param file] loaded, from [member _loaded] if it was loaded before. One that's
+## being read on another thread is waited for, and taken from there. In the
 ## editor it's always loaded afresh, so a model imported again shows at once.
 static func _load_model(file: String) -> PackedScene:
 	if not Engine.is_editor_hint() and _loaded.has(file):
 		return _loaded[file]
-	var scene: PackedScene = load(file) as PackedScene
-	if scene != null and not Engine.is_editor_hint():
+	var scene: PackedScene = null
+	if _fetching.erase(file):
+		scene = ResourceLoader.load_threaded_get(file) as PackedScene
+	else:
+		scene = load(file) as PackedScene
+	if Engine.is_editor_hint():
+		return scene
+	if scene != null:
 		_loaded[file] = scene
+	else:
+		_broken[file] = true
 	return scene
 
 

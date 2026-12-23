@@ -466,6 +466,24 @@ func test_a_mesh_saved_into_a_scene_is_an_error() -> void:
 	_assert_one_error(check, &"mesh", "must never be saved into a scene")
 
 
+func test_pointing_at_a_model_file_is_not_saving_a_mesh() -> void:
+	var check: StoryCheck = _check()
+	var points: String = "[ext_resource type=\"ArrayMesh\" path=\"res://a/hood.obj\" id=\"1\"]\n"
+	check.check_meshes("res://scenes/ok.tscn", points)
+	assert_array(Array(check.lines(StoryCheck.Severity.ERROR))).is_empty()
+
+	check.check_meshes("res://scenes/x.tscn",
+			points + "[sub_resource type=\"ArrayMesh\" id=\"A_1\"]\n")
+	_assert_one_error(check, &"mesh", "must never be saved into a scene")
+
+
+func test_pointing_at_a_baked_mesh_is_still_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_meshes("res://scenes/x.tscn",
+			"[ext_resource type=\"ArrayMesh\" path=\"res://a/hood.res\" id=\"1\"]\n")
+	_assert_one_error(check, &"mesh", "must never be saved into a scene")
+
+
 func test_a_mesh_we_made_ourselves_can_be_listed_as_such() -> void:
 	var check: StoryCheck = _check(REGISTRY_TEXT
 			+ "own_mesh res://scenes/x.tscn Made in code.\n")

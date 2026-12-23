@@ -23,6 +23,8 @@ const HEM_SHARE: float = 0.14
 ## How many pixels tall the hem texture is (it is one pixel wide).
 const HEM_PIXELS: int = 24
 const POLE_HEIGHT: float = 2.4
+## Built by tools/props/home_props.py, POLE_HEIGHT tall.
+const POLE: PackedScene = preload("res://assets/placeholder/home_props/washing_pole.glb")
 ## How far the line sags in the middle, in metres.
 const SAG: float = 0.14
 const LINE_SEGMENTS: int = 8
@@ -173,15 +175,8 @@ func _pole(foot: Vector3) -> Node3D:
 	var pole: Node3D = Node3D.new()
 	pole.position = foot
 	add_child(pole)
-	var mesh: CylinderMesh = CylinderMesh.new()
-	mesh.top_radius = 0.06
-	mesh.bottom_radius = 0.08
-	mesh.height = POLE_HEIGHT
-	mesh.radial_segments = 6
-	var shaft: MeshInstance3D = MeshInstance3D.new()
-	shaft.mesh = mesh
-	shaft.position = Vector3(0.0, POLE_HEIGHT * 0.5, 0.0)
-	shaft.material_override = _material(Color(0.36, 0.26, 0.18), false)
+	var shaft: PaintedModel = PaintedModel.new()
+	shaft.model = POLE
 	pole.add_child(shaft)
 	return pole
 

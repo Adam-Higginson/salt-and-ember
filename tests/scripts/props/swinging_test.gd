@@ -46,6 +46,39 @@ func test_keeps_facing_the_way_it_was_turned() -> void:
 	assert_float(swing.rotation.length()).is_greater(0.0)
 
 
+func test_a_gale_never_tips_it_sideways_past_its_limit() -> void:
+	# Like the bag of floats beside its post: whichever way the wind blows.
+	var swing: Swinging = _new_swing(0.0, 2.0, 0.0)
+	swing.wind_lean_degrees = 8.0
+	swing.gale_shake_degrees = 9.0
+	swing.most_sideways_degrees = 2.0
+	var wind: WindModel = WindModel.new()
+	wind.strength = WindModel.MAX_STRENGTH
+	for step: int in 200:
+		wind.time = step * 0.31
+		var angle: Vector3 = swing.wind_angle(wind, Basis.from_euler(Vector3(0.0, step * 0.1, 0.0)))
+		assert_float(absf(angle.z)).is_less_equal(deg_to_rad(2.0) + 0.0001)
+
+
+func test_only_a_strong_wind_shakes_it() -> void:
+	var still: Swinging = _new_swing(0.0, 2.0, 0.0)
+	var shaken: Swinging = _new_swing(0.0, 2.0, 0.0)
+	shaken.gale_shake_degrees = 9.0
+	var added: Array[float] = []
+	for strength: float in [0.0, 1.0, WindModel.MAX_STRENGTH]:
+		var wind: WindModel = WindModel.new()
+		wind.strength = strength
+		var most: float = 0.0
+		for step: int in 60:
+			wind.time = step * 0.05
+			most = maxf(most, (shaken.wind_angle(wind, Basis.IDENTITY)
+					- still.wind_angle(wind, Basis.IDENTITY)).length())
+		added.append(most)
+	assert_float(added[0]).is_equal_approx(0.0, 0.0001)
+	assert_float(added[2]).is_greater(added[1] * 4.0)
+
+
+
 func _new_swing(degrees: float, period: float, phase: float) -> Swinging:
 	var swing: Swinging = Swinging.new()
 	swing.swing_degrees = degrees

@@ -215,6 +215,12 @@ func shade_rect() -> Rect2:
 	return _shade.rect
 
 
+## The shade map itself. Building the wood again makes a new one, so this one
+## never changes.
+func shade_map() -> CanopyShade:
+	return _shade
+
+
 ## How many trees were planted by the last build.
 func planted_count() -> int:
 	return _planted

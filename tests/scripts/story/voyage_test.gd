@@ -193,8 +193,7 @@ func test_somewhere_unknown_is_warned_about_and_goes_nowhere() -> void:
 
 func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	Game.dialogue.set_flag(CoveArrival.ARRIVING_FLAG)
-	if FileAccess.file_exists(SaveGame.path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+	SaveGame.erase()
 	var runner: GdUnitSceneRunner = scene_runner(COVE)
 	var arrival: CoveArrival = runner.find_child("Arrival") as CoveArrival
 	var ship: Ship = runner.find_child("Ship") as Ship

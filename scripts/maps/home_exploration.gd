@@ -44,7 +44,7 @@ func discoveries() -> Dictionary:
 	return {"regions": save(), "doors": _doors.duplicate()}
 
 
-func restore(steps: Variant, details: Variant = null) -> void:
+func restore(details: Variant) -> void:
 	reset()
 	if details is Dictionary:
 		var data: Dictionary = details
@@ -58,15 +58,6 @@ func restore(steps: Variant, details: Variant = null) -> void:
 			for key: Variant in doors:
 				if key is String and not _doors.has(str(key)):
 					_doors.append(str(key))
-		_restore_visits(data.get("places"))
-	# Older voyages saved metre-grid indices. A footprint counts as entry,
-	# but ground seen from a distance doesn't.
-	if steps is Array:
-		for value: Variant in steps:
-			if (value is float or value is int) and value >= 0 and value < SIDE * SIDE:
-				var index: float = value
-				var cell: Vector2i = Vector2i(int(index) % SIDE, floori(index / SIDE))
-				_learn(REGIONS.region_at(cell + ORIGIN))
 	if not _regions.is_empty():
 		_last_page = wash()
 
@@ -121,14 +112,3 @@ func _learn(id: String) -> void:
 	if not id.is_empty() and not _regions.has(id):
 		_regions.append(id)
 		_wash = null
-
-
-func _restore_visits(saved: Variant) -> void:
-	if saved is Dictionary:
-		var entries: Dictionary = saved
-		for key: Variant in entries:
-			var value: Variant = entries[key]
-			if key is String and (value is float or value is int):
-				var level: float = value
-				if level == 2.0:
-					_doors.append(str(key))

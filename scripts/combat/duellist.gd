@@ -189,6 +189,7 @@ var _pan_home: Transform3D
 
 
 func _ready() -> void:
+	add_to_group(HomeKeeper.BUSY)
 	add_to_group(GROUP)
 	hearts = Hearts.new(max_hearts)
 	_player.landed.connect(_on_landed)
@@ -468,6 +469,11 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 	_cut_wanted = false
 	_invulnerable_left = 0.0
 	_player.knock_back(Vector3.ZERO, 0.0)
+
+
+## Whether you're in a fight, which stops you saving.
+func is_busy() -> bool:
+	return _in_story_duel() or is_instance_valid(_shown)
 
 
 func _in_story_duel() -> bool:

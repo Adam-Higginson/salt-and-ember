@@ -81,6 +81,10 @@ class Guide:
 		who.add_child(_block)
 		_block.global_transform = Transform3D(Basis.looking_at(front), spot + Vector3.UP)
 		line = words
+		# They may be out on their round: they'd walk on out of the lane.
+		var walker: PersonWalker = who.get_node_or_null(^"Walker") as PersonWalker
+		if walker != null:
+			walker.stop()
 		_home = who.global_transform
 		_talk = who.talk
 		_directed = who.directed

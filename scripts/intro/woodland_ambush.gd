@@ -79,6 +79,7 @@ var _said: Dictionary[Stumpback.Phase, bool] = {}
 
 func _ready() -> void:
 	add_child(_view)
+	add_to_group(HomeKeeper.BUSY)
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
 	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
@@ -105,6 +106,11 @@ func _engrave() -> void:
 	for child: Node in _stone.get_children(true):
 		if child is MeshInstance3D:
 			(child as MeshInstance3D).material_overlay = marks
+
+
+## Whether it's at a part that can't be picked up halfway.
+func is_busy() -> bool:
+	return beat in [Beat.FILM, Beat.DUEL, Beat.AFTER, Beat.MARKS, Beat.FLAG, Beat.ADDRESS]
 
 
 func follow() -> void:

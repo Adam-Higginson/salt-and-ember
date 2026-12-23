@@ -59,7 +59,7 @@ func _build() -> void:
 	var face: PackedVector2Array = layout["face"]
 	var outs: PackedVector2Array = layout["outs"]
 	var tops: PackedFloat32Array = layout["tops"]
-	walls.lay(IslandPath.STONE_MATERIAL, face, outs, tops, PATH_CLEAR)
+	walls.lay(DrystoneWalls.STONE, face, outs, tops, PATH_CLEAR)
 	stones = walls.stones
 	spots = walls.spots
 

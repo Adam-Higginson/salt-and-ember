@@ -41,6 +41,9 @@ func lay(player: Player3D, door: Vector3) -> void:
 	if not planks.is_empty():
 		spot = planks["position"]
 	_pan = Pickup3D.spawn(self, spot + Vector3.UP * 0.05, ItemInstance.new(PAN))
+	# It lies here again whenever you come back without it, so a save must not keep
+	# it as a thing left lying about: there would be two.
+	_pan.remove_from_group(Pickup3D.GROUP)
 	_pan.rotation = Vector3(0.12, 0.7, 0.0)
 	var gleam: OmniLight3D = OmniLight3D.new()
 	gleam.light_color = GLEAM

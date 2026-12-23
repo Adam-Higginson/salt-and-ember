@@ -1,11 +1,19 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/placeholder/households/menders_net.glb" id="Art"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/wall_net.glb" id="Art"]
 
 [sub_resource type="BoxShape3D" id="hx_mending"]
 size = Vector3(2.39, 1.27, 0.26)
 
-[node name="Mending" instance=ExtResource("Art")]
+[node name="Mending" type="Node3D"]
+editor_description = "A net hung to dry on a cottage wall. It blows in the island's wind. Built by tools/props/home_props.py."
+
+[node name="Net" type="Node3D" parent="."]
+position = Vector3(0, 0.42, 0)
+script = ExtResource("painted")
+model = ExtResource("Art")
+wind = 1.0
 
 [node name="Frame" type="StaticBody3D" parent="."]
 

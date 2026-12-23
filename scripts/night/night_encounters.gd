@@ -264,9 +264,10 @@ func _go_down() -> void:
 
 func _won() -> void:
 	if phase == Phase.AWAY:
-		beaten.emit()
+		# Paid first: the win is saved as it is told, and the save has to hold the pay.
 		Game.crafts.grant(Crafts.COMBAT, &"hollow_door", 1.0 - minf(1.0, _blows / POOR),
 				crossing.foe.global_position + Vector3.UP)
+		beaten.emit()
 		return
 	phase = Phase.AFTER
 	_time = 0.0

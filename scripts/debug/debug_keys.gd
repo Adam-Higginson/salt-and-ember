@@ -4,7 +4,7 @@ extends Node
 ## lunch. They only work in debug builds (running from the editor), never in
 ## an exported game.
 ##
-## F9 skips an hour, F10 switches fast forward on and off, F11 brings a
+## F6 skips an hour, F10 switches fast forward on and off, F11 brings a
 ## customer in now.
 
 ## How much faster the clock runs while fast forward is on.

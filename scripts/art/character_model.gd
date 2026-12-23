@@ -148,7 +148,11 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
-		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit"]
+		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
+		"Take_Up"]
+## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
+## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
+const OVER_STANDING: Array[StringName] = [&"Wave", &"Water_Beds", &"Take_Up"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -1740,7 +1744,48 @@ func _fit_clothing(node: MeshInstance3D, fit: CharacterParts.ClothingFit) -> voi
 		elif joint not in ["Hips", "Spine", "Chest", "UpperChest"]:
 			continue
 		skin.set_bind_pose(index, bind.affine_inverse())
+	for hand: String in ["LeftHand", "RightHand"]:
+		_fingers_follow(node.skin, skin, hand)
 	node.skin = skin
+
+
+# Fitting the clothes can turn a hand's skin over on its bone (Fern's by 166
+# degrees), which would leave the finger joints outside the fingers. Puts each
+# joint of [param hand] back inside its own finger, pointing along it and still
+# bending towards the palm (#885). [param was] and [param now] are the skin
+# before and after fitting.
+func _fingers_follow(was: Skin, now: Skin, hand: String) -> void:
+	var binds: Dictionary[String, int] = {}
+	for index: int in was.get_bind_count():
+		binds[String(was.get_bind_name(index))] = index
+	var at: int = skeleton.find_bone(hand)
+	if at < 0 or not binds.has(hand) \
+			or was.get_bind_pose(binds[hand]).is_equal_approx(now.get_bind_pose(binds[hand])):
+		return
+	# Where the hand's skin sits now, which the skin of its fingers must match.
+	var sits: Transform3D = skeleton.get_bone_global_rest(at) * now.get_bind_pose(binds[hand])
+	var palm: Dictionary[int, Vector3] = {}
+	for bone: int in skeleton.get_bone_count():
+		palm[bone] = skeleton.get_bone_global_rest(bone).basis.z
+	# A parent always comes before its children, so each rest is set on a settled one.
+	for bone: int in skeleton.get_bone_count():
+		var joint: String = skeleton.get_bone_name(bone)
+		if not binds.has(joint) or not joint.begins_with(hand.trim_suffix("Hand")) \
+				or joint not in PROFILE_FINGERS.values():
+			continue
+		var parent: Transform3D = skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))
+		var start: Vector3 = sits * was.get_bind_pose(binds[joint]).affine_inverse().origin
+		var along: Vector3 = parent.basis.y
+		for child: int in skeleton.get_bone_children(bone):
+			var next: String = skeleton.get_bone_name(child)
+			if binds.has(next):
+				along = sits * was.get_bind_pose(binds[next]).affine_inverse().origin - start
+		along = along.normalized()
+		var side: Vector3 = along.cross(palm[bone]).normalized()
+		var rest: Transform3D = Transform3D(Basis(side, along, side.cross(along)), start)
+		skeleton.set_bone_rest(bone, parent.affine_inverse() * rest)
+		skeleton.reset_bone_pose(bone)
+		now.set_bind_pose(binds[joint], rest.affine_inverse() * sits)
 
 
 # Relax just the corners in the original skin. Relative shapes store deltas,
@@ -2124,6 +2169,29 @@ static func _standing_gesture(talk: Animation, idle: Animation, resting_side: St
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
 
 
+# Puts the legs and the left arm of [param idle] under [param move]. Godot's
+# import drops a track that never moves, so a leg the clip leaves still has no
+# track at all: it's given one, or it would stay where the last step left it.
+static func _stand_under(move: Animation, idle: Animation) -> void:
+	for source: int in idle.get_track_count():
+		var bone: String = String(idle.track_get_path(source).get_concatenated_subnames())
+		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
+				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))):
+			continue
+		var type: Animation.TrackType = idle.track_get_type(source)
+		if idle.track_get_key_count(source) == 0 \
+				or not type in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var track: int = move.find_track(idle.track_get_path(source), type)
+		if track < 0:
+			track = move.add_track(type)
+			move.track_set_path(track, idle.track_get_path(source))
+			move.track_insert_key(track, 0.0, idle.track_get_key_value(source, 0))
+			continue
+		for key: int in move.track_get_key_count(track):
+			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -2185,6 +2253,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 					elif move == &"Talk_with_Right_Hand_Open":
 						resting = "Left"
 				_standing_gesture(library.get_animation(move), library.get_animation(&"Idle"), resting)
+	if library.has_animation(&"Idle"):
+		for move: StringName in OVER_STANDING:
+			if library.has_animation(move):
+				_stand_under(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:

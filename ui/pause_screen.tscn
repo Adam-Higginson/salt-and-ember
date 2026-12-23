@@ -177,9 +177,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
+offset_left = -166.0
 offset_top = -126.0
-offset_right = 150.0
+offset_right = 166.0
 offset_bottom = -113.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -196,7 +196,7 @@ text = "Q / LB"
 [node name="ThingsTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
@@ -205,7 +205,7 @@ text = "Inventory"
 [node name="CraftsTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
@@ -214,11 +214,20 @@ text = "Crafts"
 [node name="ShipTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
 text = "Settings"
+
+[node name="VoyageTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(58, 13)
+focus_mode = 0
+toggle_mode = true
+theme_override_font_sizes/font_size = 8
+text = "Voyage"
 
 [node name="NextHint" type="Label" parent="Tabs"]
 layout_mode = 2

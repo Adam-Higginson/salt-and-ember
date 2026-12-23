@@ -15,7 +15,7 @@ func test_a_new_game_walks_ashore_after_the_title() -> void:
 
 func test_resuming_the_night_keeps_discovered_doors_through_the_title() -> void:
 	Game.dialogue.set_flag(&"home_night_rescue")
-	Game.home_exploration.restore([], {"doors": ["saved_door"]})
+	Game.home_exploration.restore({"doors": ["saved_door"]})
 	await _walk_ashore()
 	var doors: Array = Game.home_exploration.discoveries()["doors"]
 	assert_array(doors).contains(["saved_door"])

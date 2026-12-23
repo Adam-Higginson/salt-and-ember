@@ -46,8 +46,8 @@ func test_wall_feet_reach_the_ground() -> void:
 	var wall: IslandWall = _wall(_ring(), true)
 	for spot: Transform3D in wall.spots:
 		var ground: float = GroundSnap.height_at(terrain, spot.origin.x, spot.origin.z)
-		# The stone's origin is its top: it stands at most its top over the
-		# ground and is never wholly under it.
+		# The stone's origin is the middle of its face (a cope stone's, of
+		# its top): it is never wholly under the ground.
 		assert_float(spot.origin.y).is_greater(ground - 0.3)
 
 

@@ -76,7 +76,9 @@ var _stick_ready: bool = true
 @onready var _player: Player3D = get_parent() as Player3D
 
 
-func _ready() -> void:
+# Attached at once, not when ready: a player that never joins a scene would leave
+# its arrow behind.
+func _init() -> void:
 	add_child(_arrow)
 
 

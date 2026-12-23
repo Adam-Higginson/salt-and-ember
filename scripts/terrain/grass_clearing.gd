@@ -24,6 +24,38 @@ extends Node3D
 		_changed()
 
 
+## The footprint as it lies on the ground, copied out of the node, so the grass can
+## ask it from a background thread.
+class Footprint extends RefCounted:
+	## The corners, in world x and z.
+	var ground: PackedVector2Array = PackedVector2Array()
+	var margin: float = 0.0
+
+
+	## See [method GrassClearing.weight_at].
+	func weight_at(at: Vector2) -> float:
+		if ground.size() < 3:
+			return 0.0
+		if Geometry2D.is_point_in_polygon(at, ground):
+			return 1.0
+		var best: float = INF
+		for i: int in ground.size():
+			var a: Vector2 = ground[i]
+			var b: Vector2 = ground[(i + 1) % ground.size()]
+			best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)))
+		return 1.0 - smoothstep(0.0, maxf(margin, 0.001), best)
+
+
+	## See [method GrassClearing.reaches].
+	func reaches(rect: Rect2) -> bool:
+		if ground.size() < 3:
+			return false
+		var bounds: Rect2 = Rect2(ground[0], Vector2.ZERO)
+		for corner: Vector2 in ground:
+			bounds = bounds.expand(corner)
+		return bounds.grow(maxf(margin, 0.001)).intersects(rect, true)
+
+
 func _ready() -> void:
 	add_to_group(GrassPath.GROUP)
 	set_notify_transform(true)
@@ -46,30 +78,22 @@ func _notification(what: int) -> void:
 ## onto the ground (x, z), so a raised or tilted clearing still covers the
 ## ground under it.
 func weight_at(at: Vector2) -> float:
-	var ground: PackedVector2Array = footprint()
-	if ground.size() < 3:
-		return 0.0
-	if Geometry2D.is_point_in_polygon(at, ground):
-		return 1.0
-	var best: float = INF
-	for i: int in ground.size():
-		var a: Vector2 = ground[i]
-		var b: Vector2 = ground[(i + 1) % ground.size()]
-		best = minf(best, at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)))
-	return 1.0 - smoothstep(0.0, maxf(margin, 0.001), best)
+	return copied().weight_at(at)
 
 
 ## Whether the clearing keeps grass off anywhere in [param rect] (world x,
 ## z): false only when all of it is beyond the footprint and its margin, so
 ## [method weight_at] there is 0 (#669).
 func reaches(rect: Rect2) -> bool:
-	var ground: PackedVector2Array = footprint()
-	if ground.size() < 3:
-		return false
-	var bounds: Rect2 = Rect2(ground[0], Vector2.ZERO)
-	for corner: Vector2 in ground:
-		bounds = bounds.expand(corner)
-	return bounds.grow(maxf(margin, 0.001)).intersects(rect, true)
+	return copied().reaches(rect)
+
+
+## The footprint as it lies now, copied out of the node.
+func copied() -> Footprint:
+	var made: Footprint = Footprint.new()
+	made.ground = footprint()
+	made.margin = margin
+	return made
 
 
 ## The footprint's corners on the ground, in world x and z.

@@ -81,3 +81,15 @@ func test_painted_pot_takes_its_paint() -> void:
 	var band: MeshInstance3D = pot.get_node("Band") as MeshInstance3D
 	var material: StandardMaterial3D = band.material_override as StandardMaterial3D
 	assert_bool(material.albedo_color.is_equal_approx(Color(0.15, 0.42, 0.45))).is_true()
+
+
+func test_saving_a_painted_pot_keeps_its_turned_meshes_out() -> void:
+	var pot: PaintedPot = (load(POT_SCENE) as PackedScene).instantiate() as PaintedPot
+	add_child(pot)
+	auto_free(pot)
+	assert_object((pot.get_node("Body") as MeshInstance3D).mesh).is_not_null()
+	var saved: PackedScene = PackedScene.new()
+	saved.pack(pot)
+	var again: Node = saved.instantiate()
+	auto_free(again)
+	assert_object(again.get_node_or_null("Body")).is_null()
