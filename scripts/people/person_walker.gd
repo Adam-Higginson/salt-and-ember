@@ -67,6 +67,10 @@ var _moving: bool = false
 var _follower: Node3D = null
 ## Whether they've stopped to let the one they lead catch up.
 var _waiting_for_follower: bool = false
+## Seconds they're still stopping on the way, to greet somebody.
+var _pause: float = 0.0
+## Where they're turned meanwhile, in the world.
+var _pause_at: Vector3 = Vector3.ZERO
 ## Their own speed while a lead has them running, or NAN.
 var _speed_before_lead: float = NAN
 
@@ -108,6 +112,15 @@ func lead(follower: Node3D, running: bool = false) -> void:
 			walking_changed.emit(true)
 
 
+## Stops them on their way for [param seconds] (to say hello), turned towards
+## [param point] (world); then they go on.
+func pause_for(seconds: float, point: Vector3) -> void:
+	if not is_walking:
+		return
+	_pause = maxf(_pause, seconds)
+	_pause_at = point
+
+
 ## The way still to go (in the frame's space), for tests and the editor.
 func remaining() -> PackedVector3Array:
 	return _path.slice(_next)
@@ -121,6 +134,13 @@ func _physics_process(delta: float) -> void:
 			_turn_to(_end_yaw, delta)
 			if is_zero_approx(angle_difference(_crewmate.rotation.y, _end_yaw)):
 				_end_yaw = NAN
+		return
+	if _pause > 0.0:
+		_pause -= delta
+		_set_moving(false)
+		var towards: Vector3 = _pause_at - _crewmate.global_position
+		if Vector2(towards.x, towards.z).length() > 0.05:
+			_turn_to(_yaw_of(towards), delta)
 		return
 	if _is_held():
 		_set_moving(false)
@@ -160,6 +180,7 @@ func _frame() -> Node3D:
 func _begin(path: PackedVector3Array, facing: Vector3) -> void:
 	_path = path
 	_next = 0
+	_pause = 0.0
 	var was_running: bool = not is_nan(_speed_before_lead)
 	_stop_leading()
 	_end_yaw = NAN if facing.is_zero_approx() else _yaw_of(facing)

@@ -984,8 +984,22 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 - **ID** fills itself in. If you copy a node with Ctrl+D, both show a triangle; clear the copy's **ID** and it gets a new one.
 - **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
 - **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
-- **Islanders on the home island** still use their older routine, not schedules.
+- **Islanders on the home island** walk a round, not a schedule (next section).
 - **An islander can wear an approved character (#421).** Instance `scenes/prototype/people/islander_cast.tscn` instead of `islander.tscn`, select its `Model/Character` node and drop the character's cast file (`data/characters/cast/<name>.tres`) into **Parts Override**. It then blinks, looks about and takes `@mood`, `@gaze` and `@blink`. Its idle, talk and errand animations are the clips listed in the cast file (`Whole Clips`), named in the islander's Animator and Routine as before; without the art the greybox shows. The fisherman and the bell ringer are set up this way; the gardener still uses her Meshy model.
+
+### An islander's round (#885)
+
+Bea, Fern and Sol each go round a list of places, doing something at each, then home, then round again. The places are markers you can drag.
+
+1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (Bea's is **BeaRound**, in `home_islanders.tscn`.)
+2. Click **WaterParsley** and drag it along the bed. That is where Fern stands; the marker's -Z is the way Fern faces.
+3. In the Inspector: **Animation** is what they do there (a clip in their cast file), **Seconds** is how long they stay (between the two numbers), **When** is a story condition that opens the place.
+4. To add a place, copy one with Ctrl+D and drag it. The order in the scene tree is the order they go in.
+5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands.
+
+- **Footpaths:** `TerracePaths` in `home_islanders.tscn` holds the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
+- **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.
+- They won't walk off while you stand beside them, and a place somebody else is standing at is passed over.
 
 ## Shops
 
@@ -1066,6 +1080,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own voyage, as a build does: the one you picked on the title, or the first slot if you didn't come through the title. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to copies of your voyages made just then (`voyage_preview_1.save` and so on). Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it. Saving where you stand (F5, the Voyage page, and the game's own every five minutes) works only in a voyage begun or continued from the title: in a scene or moment opened to try something, it says "You can't save just now" and leaves your saves alone.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration. Indoors, a **MapInterior** puts you at the house, but the map still shows the island, not the room; a room with none draws you under it in the sky. A floor over the sea shows only with a **MapGround**, and only a CSGPolygon3D extruded by **Depth** (flat on top) can be one. The compass points to the island's true north, 23 degrees east of the top of the page (`HomeChart.NORTH`), because the sun sets in the north-west. The fog round the island is painted on the map, not read from the world: its clearing is `FOG_CLEARING` and `FOG_RADII` in `ui/local_map.gd`, in map metres. It also parts round the ship and the balloon, and while `home_beacon_lit` is set the beacon (the scene's **Buoy**) holds it back along a channel from the island; move the Buoy and the channel follows.
 
+- **Islanders' rounds (#885):** nothing in the editor checks that a stop or a footpath is clear, or that a thing taken is put down again; watch one round in the game. Only somebody whose model has fingers can hold a thing: anyone else stands at that place without miming the work.
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.
