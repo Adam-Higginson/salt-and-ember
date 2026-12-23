@@ -7,16 +7,10 @@ extends RefCounted
 class Step:
 	var words: String
 	var done: bool
-	## A drawing to go with it, or an item to take the picture of. Both may be null.
-	var picture: Texture2D
-	var item: Item
 
-	func _init(what: String, is_done: bool = false, drawing: Texture2D = null,
-			thing: Item = null) -> void:
+	func _init(what: String, is_done: bool = false) -> void:
 		words = what
 		done = is_done
-		picture = drawing
-		item = thing
 
 
 var quest: StringName

@@ -9,11 +9,6 @@ extends RefCounted
 const HERRING: StringName = &"shop.fishmonger.herring"
 const SPICE: StringName = &"shop.general_store.spice_packet"
 const THYME: StringName = &"home_supper_thyme"
-## The fish and the thyme are the drawings from the journal's supper page. Nobody
-## has drawn the spice, so it is a photograph of the packet.
-const HERRING_PICTURE: Texture2D = preload("res://assets/journal/slip_herring.png")
-const THYME_PICTURE: Texture2D = preload("res://assets/journal/slip_thyme.png")
-const SPICE_ITEM: Item = preload("res://data/items/spice_packet.tres")
 
 
 static func has_herring(state: DialogueState) -> bool:
@@ -37,12 +32,12 @@ static func is_done(state: DialogueState) -> bool:
 
 ## The list on screen: each thing, who has it, and whether you've got it.
 static func steps(state: DialogueState) -> Array[QuestNote.Step]:
-	var thyme: String = "Gran's thyme, up by the hives"
+	var thyme: String = "Thyme, up by the hives"
 	if not has_thyme(state) and not state.is_set(&"home_bees_told"):
 		# An older voyage, from when the thyme was in Bea's garden.
 		thyme = "Ask Nell where the thyme is"
 	return [
-		QuestNote.Step.new("Herring from Tom", has_herring(state), HERRING_PICTURE),
-		QuestNote.Step.new("Spice from Jo", has_spice(state), null, SPICE_ITEM),
-		QuestNote.Step.new(thyme, has_thyme(state), THYME_PICTURE),
+		QuestNote.Step.new("Herring from Tom", has_herring(state)),
+		QuestNote.Step.new("Spice from Jo", has_spice(state)),
+		QuestNote.Step.new(thyme, has_thyme(state)),
 	]

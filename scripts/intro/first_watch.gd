@@ -141,12 +141,6 @@ func _ready() -> void:
 		_walk.hud.add_child(_badge)
 		_recipe_badge = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
 		_walk.hud.add_child(_recipe_badge)
-		var hud: Hud3D = _walk.hud as Hud3D
-		# The HUD makes its toolbar, which takes the pictures, as it starts.
-		if hud.is_node_ready():
-			_slip.setup(hud.icons())
-		else:
-			hud.ready.connect(func() -> void: _slip.setup(hud.icons()), CONNECT_ONE_SHOT)
 	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
 	if whale != null:
 		var observer: Sighting = Sighting.new()

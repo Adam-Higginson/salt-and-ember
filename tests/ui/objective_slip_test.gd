@@ -84,6 +84,20 @@ func test_a_loaded_voyage_and_a_note_never_seen_are_not_ticked_off() -> void:
 	assert_str(String(_slip.note.stage)).is_equal("three")
 
 
+func test_it_fades_back_once_read_and_comes_up_again_for_a_tick() -> void:
+	_slip.show_note(_note(&"one", ["Fish", "Spice"]))
+	_slip.step(true, 0.1)
+	assert_float(_slip.modulate.a).is_equal(1.0)
+	for i: int in 200:
+		_slip.step(true, 0.05)
+	assert_float(_slip.modulate.a).is_less(1.0)
+	var ticked: QuestNote = _note(&"one", ["Fish", "Spice"])
+	ticked.steps[0].done = true
+	_slip.show_note(ticked)
+	_slip.step(true, 0.05)
+	assert_float(_slip.modulate.a).is_equal(1.0)
+
+
 func test_pausing_puts_it_away() -> void:
 	_slip.show_note(_note(&"one", ["Find Clem."]))
 	_run(A_LONG_TIME)
