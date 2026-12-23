@@ -103,7 +103,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
 		_pad = event is InputEventJoypadButton
 		_ink.queue_redraw()
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("local_map"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back") \
+			or event.is_action_pressed("local_map"):
 		_close()
 	elif _can_read and (event.is_action_pressed("journal") or event.is_action_pressed("map_read")):
 		_close()

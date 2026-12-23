@@ -130,6 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Engine.get_process_frames() == _opened_frame:
 		return
 	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") \
+			or event.is_action_pressed("menu_back") \
 			or (_reading.book.title == "Journal" and event.is_action_pressed("journal")):
 		get_viewport().set_input_as_handled()
 		close()

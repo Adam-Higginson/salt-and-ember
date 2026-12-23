@@ -126,6 +126,19 @@ func test_the_wheel_zooms_out_and_in() -> void:
 	assert_float(rig.zoom).is_equal_approx(start - rig.zoom_step, 0.001)
 
 
+func test_a_controller_steps_out_through_the_zooms_and_back_to_the_nearest() -> void:
+	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
+	var runner: GdUnitSceneRunner = scene_runner(rig.get_parent().get_parent())
+	rig.zoom = rig.zoom_stops[0]
+
+	await press(runner, "camera_zoom")
+	assert_float(rig.zoom).is_greater(rig.zoom_stops[0])
+
+	rig.zoom = rig.zoom_max
+	await press(runner, "camera_zoom")
+	assert_float(rig.zoom).is_equal_approx(rig.zoom_stops[0], 0.001)
+
+
 func test_zoom_stays_within_its_limits() -> void:
 	var rig: CameraRig = _rig_of(new_player_3d_on_floor())
 	scene_runner(rig.get_parent().get_parent())

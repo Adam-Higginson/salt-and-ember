@@ -256,7 +256,7 @@ func _input(event: InputEvent) -> void:
 	# Marked first, so the same press doesn't open the inventory once you can
 	# move again.
 	get_viewport().set_input_as_handled()
-	if event.is_action_pressed(&"ui_cancel"):
+	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back"):
 		_close()
 	elif event.is_action_pressed(&"interact"):
 		_offset = Vector2.ZERO

@@ -185,7 +185,7 @@ func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	assert_float(lens.fov).is_less(wide)
 	assert_bool(lens.global_basis.z.is_equal_approx(bearing)).is_true()
 	assert_bool(glass.is_found()).is_false()
-	_press(lookout, &"ui_cancel")
+	_press(lookout, &"menu_back")
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()

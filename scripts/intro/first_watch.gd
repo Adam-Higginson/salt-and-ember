@@ -9,7 +9,8 @@ const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
 const RECIPE_BADGE: Texture2D = preload("res://assets/journal/new_recipe.png")
-const BADGE_PLACE: Vector2 = Vector2(6, 21)
+# Under the hearts and the coins.
+const BADGE_PLACE: Vector2 = Vector2(6, 39)
 const BADGE_STEP: Vector2 = Vector2(27, 0)
 const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.

@@ -43,8 +43,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		# So nothing else also reacts to this Esc press.
+	if visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")):
+		# So nothing else also reacts to this press.
 		get_viewport().set_input_as_handled()
 		close()
 

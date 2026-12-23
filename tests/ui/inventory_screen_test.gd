@@ -91,7 +91,7 @@ func test_the_cancel_that_closes_a_container_does_not_open_it() -> void:
 	panel.open("Fridge", StorageContents.new(Item.StorageKind.FRIDGE, 12), _player.toolbar)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await _tap(&"ui_cancel")
+	await _tap(&"menu_back")
 	assert_bool(panel.is_open()).is_false()
 	assert_bool(_screen.is_open()).is_false()
 

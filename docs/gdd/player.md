@@ -82,6 +82,7 @@ Every object follows these, so new ones need no new buttons.
 | Move | WASD / arrows | Left stick | Walk, relative to the camera |
 | Jump | Space | A | Tap to hop or hold for a full jump. In a conversation these buttons still advance the line or choose a reply. |
 | Camera | Mouse | Right stick | Orbit the free camera |
+| Zoom the camera | Mouse wheel | Y | Y steps through near, middle and far |
 | Interact | E / right click | X | Pick up, take, open, ring, talk, gather. In a conversation: next line, or pick the reply. Chopping: stop |
 | Move (in a conversation) | W and S / arrows | Left stick or D-pad | Move between replies |
 | Skip a cutscene | Hold Tab | Hold Start | Held for a second, runs the cutscene to its end |
@@ -96,8 +97,11 @@ Every object follows these, so new ones need no new buttons.
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
+| Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
 | Inventory | I | Start | Open the pause screen on the inventory |
+| Choose (menus) | Enter / Space / click | A | Press the lit button |
+| Back (menus) | Esc | B | Close the pause screen, map, journal, a box or a question; step away from the telescope or a window you are washing |
 | Turn the page (paused) | Q and E | Bumpers | Between Inventory and Settings |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.

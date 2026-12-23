@@ -1,17 +1,25 @@
 class_name PurseChip
 extends CanvasLayer
-## Shows the purse: the count in the bottom right corner all the while you play,
-## and a chip at the top right when it changes (#300), "+3  (5 coins)", that
-## fades in, holds a moment and fades away.
+## Shows the purse: a coin and how many you have, in the top left under your
+## hearts, all the while you play. When it changes (#300) the coin swells and
+## "+3" shows beside the count for a moment.
 ##
 ## Display only: it listens to [signal Pockets.coins_changed] and draws its
-## labels and panels in code.
+## coin and labels in code. Measurements are in the HUD's 480 by 270 design space.
 
 ## The group every chip is in, so a shop window can hide them while it is open.
 const GROUP: StringName = &"purse_chips"
 
-## How long it takes to fade in and to fade out, and how long it holds, in
-## seconds.
+const COIN: Texture2D = preload("res://assets/placeholder/hud/coin.png")
+const COIN_SIZE: Vector2 = Vector2(15, 15)
+## Under the hearts, and over the journal's icons.
+const PLACE: Vector2 = Vector2(5.5, 21)
+const FONT_SIZE: int = 12
+## How much the coin swells when coins come or go.
+const SWELL: float = 1.35
+
+## How long the change takes to fade in and to fade out, and how long it holds,
+## in seconds.
 @export var fade_seconds: float = 0.25
 @export var hold_seconds: float = 2.4
 
@@ -19,22 +27,22 @@ const GROUP: StringName = &"purse_chips"
 ## [code]Game.pockets[/code].
 var pockets: Pockets = null
 
-## The text on the chip now (what a test reads).
+## What it says changed (what a test reads).
 var text: String:
 	get:
-		return _label.text
+		return _change.text
 
-var _label: Label = Label.new()
-var _panel: PanelContainer = PanelContainer.new()
-var _tween: Tween = null
-var _count: Label = Label.new()
-var _count_panel: PanelContainer = PanelContainer.new()
-var _announcing: bool = false
-
-## What the count in the corner says now (what a test reads).
+## What the count says now (what a test reads).
 var count_text: String:
 	get:
 		return _count.text
+
+var _row: HBoxContainer = HBoxContainer.new()
+var _coin: TextureRect = TextureRect.new()
+var _count: Label = Label.new()
+var _change: Label = Label.new()
+var _tween: Tween = null
+var _announcing: bool = false
 
 
 func _ready() -> void:
@@ -42,55 +50,39 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if pockets == null:
 		pockets = Game.pockets
-	var box: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 5, 2)
-	box.set_content_margin_all(3)
-	box.content_margin_left = 6
-	box.content_margin_right = 6
-	_panel.add_theme_stylebox_override(&"panel", box)
-	HearthUI.caption(_label)
-	_label.add_theme_color_override(&"font_color", HearthUI.GOLD)
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(_label)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	# Below the action prompt's lines, which have the corner.
-	_panel.offset_top = 56.0
-	_panel.offset_right = -6.0
-	_panel.modulate.a = 0.0
-	add_child(_panel)
-	_count_panel.add_theme_stylebox_override(&"panel", box)
-	_count_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	HearthUI.caption(_count)
-	_count.add_theme_color_override(&"font_color", HearthUI.GOLD)
-	_count_panel.add_child(_count)
-	_count_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_count_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_count_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_count_panel.offset_right = -6.0
-	_count_panel.offset_bottom = -5.0
-	add_child(_count_panel)
-	_count.text = _coins(pockets.coins)
+	_row.position = PLACE
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_theme_constant_override(&"separation", 3)
+	add_child(_row)
+	_coin.texture = COIN
+	_coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_coin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin.custom_minimum_size = COIN_SIZE
+	_coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_coin.pivot_offset = COIN_SIZE * 0.5
+	_row.add_child(_coin)
+	for label: Label in [_count, _change]:
+		HearthUI.caption(label)
+		label.add_theme_font_size_override(&"font_size", FONT_SIZE)
+		label.add_theme_constant_override(&"outline_size", 4)
+		_row.add_child(label)
+	_change.add_theme_color_override(&"font_color", HearthUI.GOLD)
+	_change.modulate.a = 0.0
+	_count.text = str(pockets.coins)
 	pockets.coins_changed.connect(_on_coins_changed)
 
 
 # Whatever pauses the game takes the screen, and _process stops with it.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED:
-		_count_panel.hide()
+		_row.hide()
 
 
-# Long action descriptions can wrap. Follow their lower edge only while
-# the purse is on screen, including during device changes.
+# You are mostly paid in the middle of a talk, so a change shows then too.
 func _process(_delta: float) -> void:
-	_count_panel.visible = _in_play()
-	if not _announcing:
-		return
-	var top: float = 56.0
-	for node: Node in get_tree().get_nodes_in_group(&"hud_actions"):
-		var actions: Control = node as Control
-		if actions.get_viewport() == get_viewport() and actions.is_visible_in_tree():
-			top = maxf(top, actions.get_global_rect().end.y + 5.0)
-	_panel.position.y = top
+	_row.visible = _announcing or _in_play()
 
 
 # The count steps aside with the toolbar: for talk, cutscenes, books and pausing.
@@ -99,36 +91,35 @@ func _in_play() -> bool:
 	return hud == null or (hud.visible and hud.shows_play_parts())
 
 
-static func _coins(coins: int) -> String:
-	return "%d %s" % [coins, "coin" if coins == 1 else "coins"]
+## The words for a change of [param change] coins: "+3" or "-2".
+static func describe(change: int) -> String:
+	return "%+d" % change
 
 
-## The words for a change of [param change] to [param coins]: "+3  (5 coins)".
-static func describe(coins: int, change: int) -> String:
-	var sign_text: String = "+" if change > 0 else "-"
-	return "%s%d  (%s)" % [sign_text, absi(change), _coins(coins)]
-
-
-## Whether the chip is showing at all now.
+## Whether what changed is showing now.
 func is_showing() -> bool:
-	return _panel.modulate.a > 0.01
+	return _change.modulate.a > 0.01
 
 
-## Whether the count in the corner is showing now.
+## Whether the count is showing now.
 func is_counting() -> bool:
-	return _count_panel.visible
+	return _row.visible
 
 
 func _on_coins_changed(coins: int, change: int) -> void:
-	_count.text = _coins(coins)
+	_count.text = str(coins)
 	if change == 0:
 		return
-	_label.text = describe(coins, change)
+	_change.text = describe(change)
 	if _tween != null:
 		_tween.kill()
 	_announcing = true
+	_coin.scale = Vector2.ONE
 	_tween = create_tween()
-	_tween.tween_property(_panel, "modulate:a", 1.0, fade_seconds)
+	_tween.tween_property(_change, "modulate:a", 1.0, fade_seconds)
+	if not GameSettings.steady_hud:
+		_tween.parallel().tween_property(_coin, "scale", Vector2.ONE * SWELL, fade_seconds * 0.6)
+		_tween.tween_property(_coin, "scale", Vector2.ONE, fade_seconds)
 	_tween.tween_interval(hold_seconds)
-	_tween.tween_property(_panel, "modulate:a", 0.0, fade_seconds * 2.0)
+	_tween.tween_property(_change, "modulate:a", 0.0, fade_seconds * 2.0)
 	_tween.tween_callback(func() -> void: _announcing = false)

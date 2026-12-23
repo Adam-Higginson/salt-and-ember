@@ -266,11 +266,12 @@ func _bucket() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var back: bool = event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")
 	if in_game:
 		get_viewport().set_input_as_handled()
 		if returning:
 			return
-		if event.is_action_pressed("ui_cancel") and not opened:
+		if back and not opened:
 			returning = true
 			finished.emit(done)
 			return
@@ -294,7 +295,7 @@ func _input(event: InputEvent) -> void:
 			controls.reset(event.device)
 	elif event is InputEventKey:
 		pad = false
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
+	if back or event.is_action_pressed("ui_accept"):
 		if opened:
 			_bucket()
 		else:
