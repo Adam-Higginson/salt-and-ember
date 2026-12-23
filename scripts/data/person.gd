@@ -21,7 +21,8 @@ const OTHER_WEIGHT: int = 1
 @export var loved: Array[Item] = []
 @export var liked: Array[Item] = []
 @export var disliked: Array[Item] = []
-## Relative pitch for voice direction. Text appears silently.
+## How high the beeps under their words are ([TalkingBeeps]): 1 is the
+## ordinary beep, lower is deeper, higher is brighter.
 @export var voice_pitch: float = 1.0
 ## Real seconds they'll wait for their order before leaving.
 @export var patience_seconds: float = 120.0

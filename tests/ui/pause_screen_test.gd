@@ -325,6 +325,15 @@ func test_the_slider_sets_the_volume_and_the_bottom_mutes() -> void:
 	assert_float(GameSettings.volume()).is_equal_approx(0.5, 0.01)
 
 
+func test_the_talking_slider_leaves_the_rest_of_the_sound_alone() -> void:
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	var before: float = GameSettings.volume()
+	(_node("Talking") as HSlider).value = 0.0
+	assert_float(GameSettings.talking()).is_equal(0.0)
+	assert_float(GameSettings.volume()).is_equal(before)
+
+
 func test_the_picture_rows_change_the_picture_and_say_what_it_is() -> void:
 	# #669: the render scale and the frame-rate cap, each a row that steps
 	# through what's offered.
@@ -366,14 +375,14 @@ func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	await _key(KEY_ESCAPE)
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
-	for expected: String in ["Fullscreen", "RenderScale", "FrameCap", "Shadows",
+	for expected: String in ["Talking", "Fullscreen", "RenderScale", "FrameCap", "Shadows",
 			"StoneShadows", "DrawDistance", "SteadyHUD", "HighContrast",
 			"QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
 	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "DrawDistance",
 			"StoneShadows", "Shadows",
-			"FrameCap", "RenderScale", "Fullscreen", "Volume"]:
+			"FrameCap", "RenderScale", "Fullscreen", "Talking", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
 
