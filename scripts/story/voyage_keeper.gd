@@ -25,7 +25,6 @@ var _notice: Notice
 var _since: float = 0.0
 # Since the last save that worked, or since you came if there's been none.
 var _since_saved: float = 0.0
-var _has_saved: bool = false
 var _wanted: bool = false
 var _place: Node = null
 
@@ -115,16 +114,25 @@ func kept_by_the_story() -> void:
 	_wanted = false
 
 
-## How long ago the last save was, in playing time, in words for the player.
-func last_save_words() -> String:
-	var minutes: int = floori(_since_saved / 60.0)
-	if minutes < 1 and not _has_saved:
-		return "You've only just come back."
-	var ago: String = "less than a minute" if minutes < 1 \
-			else "%d minute%s" % [minutes, "" if minutes == 1 else "s"]
-	if _has_saved:
-		return "Your last save was %s ago." % ago
-	return "You came back %s ago and haven't saved since." % ago
+## How long ago the voyage was last saved, in words for the player.
+static func last_save_words() -> String:
+	var save: Dictionary = SaveGame.read()
+	if save.is_empty():
+		return "Nothing is saved yet."
+	var at: float = save.get("saved_at", 0.0)
+	return "Your last save was %s ago." % how_long(Time.get_unix_time_from_system() - at)
+
+
+## [param seconds] in words, to the minute, hour or day.
+static func how_long(seconds: float) -> String:
+	var minutes: int = floori(seconds / 60.0)
+	if minutes < 1:
+		return "less than a minute"
+	if minutes < 60:
+		return _count(minutes, "minute")
+	if minutes < 60 * 24:
+		return _count(floori(minutes / 60.0), "hour")
+	return _count(floori(minutes / (60.0 * 24.0)), "day")
 
 
 ## Whether anything would be lost by going back to a save now: not in the moment
@@ -171,9 +179,12 @@ func hush() -> void:
 	_notice.dismiss()
 
 
+static func _count(number: int, unit: String) -> String:
+	return "%d %s%s" % [number, unit, "" if number == 1 else "s"]
+
+
 func _mark_saved() -> void:
 	_since_saved = 0.0
-	_has_saved = true
 
 
 func _on_quest_finished(_quest: Quest) -> void:

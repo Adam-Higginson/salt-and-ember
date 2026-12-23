@@ -18,7 +18,6 @@ enum Page { THINGS, CRAFTS, SHIP, VOYAGE }
 
 ## The brass plate under the inventory's purse, in the board's own pixels: the
 ## tabs are cut from it. Its ends, pins and all, are [constant PLATE_END] wide.
-const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 const PLATE: Rect2 = Rect2(549.0, 641.0, 350.0, 46.0)
 const PLATE_END: float = 40.0
 ## How dim a tab is that isn't the page on show, and one that's locked.
@@ -364,23 +363,7 @@ func _input_while_open(event: InputEvent) -> void:
 
 func _ask_to_leave(to_title: bool) -> void:
 	_leaving_to_title = to_title
-	_ask("Quit to title?" if to_title else "Quit the game?", _what_leaving_costs(), _leave)
-
-
-func _what_leaving_costs() -> String:
-	if not VoyageSlots.being_played and not SaveGame.exists():
-		return "Nothing is saved yet: sleep in your bunk to keep your voyage."
-	var note: String = _keeper.saving_note()
-	if not note.is_empty():
-		return _keeper.last_save_words() + "\n" + note
-	if NightCheckpoint.is_latest() and not _keeper.has_a_place():
-		return "You'll carry on from the last safe place you reached in the storm."
-	match SaveGame.where_of(SaveGame.read()):
-		SaveGame.HOME:
-			return "This evening isn't saved yet: you'll start it again."
-		SaveGame.EVENING, SaveGame.NIGHT:
-			return _keeper.last_save_words()
-	return "You'll wake again at your last sleep in your bunk."
+	_ask("Quit to title?" if to_title else "Quit the game?", VoyageKeeper.last_save_words(), _leave)
 
 
 # Asks, over the page on show. No is ready, so a second press can't say Yes.
