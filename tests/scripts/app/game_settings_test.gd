@@ -155,6 +155,23 @@ func test_with_no_file_named_nothing_is_kept() -> void:
 	assert_bool(FileAccess.file_exists(_file)).is_false()
 
 
+func test_the_fading_hud_is_on_until_turned_off_and_is_kept() -> void:
+	assert_bool(GameSettings.fades_hud()).is_true()
+	GameSettings.path = _file
+	GameSettings.toggle_hud_fades()
+	GameSettings.learn_show_hud()
+	GameSettings.restore_defaults()
+	assert_bool(GameSettings.fades_hud()).is_true()
+	GameSettings.load_saved()
+	assert_bool(GameSettings.fades_hud()).is_false()
+	assert_bool(GameSettings.knows_show_hud).is_true()
+
+
+func test_high_contrast_keeps_the_hud_up() -> void:
+	GameSettings.set_interface(false, true)
+	assert_bool(GameSettings.fades_hud()).is_false()
+
+
 func test_interface_options_round_trip_and_old_files_keep_the_defaults() -> void:
 	GameSettings.path = _file
 	GameSettings.set_interface(true, true)

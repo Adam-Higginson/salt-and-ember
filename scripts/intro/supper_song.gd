@@ -61,7 +61,7 @@ func _input(event: InputEvent) -> void:
 		if _stick or push.length() < 0.65:
 			return
 	for i: int in NOTES:
-		if not event.is_action_pressed(MusicBox.NOTES[i], false, stick):
+		if not MusicBox.plays(event, i):
 			continue
 		_stick = stick
 		get_viewport().set_input_as_handled()

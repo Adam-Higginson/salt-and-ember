@@ -14,7 +14,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
-	GameSettings.steady_hud = false
+	GameSettings.restore_defaults()
 	get_tree().paused = false
 
 
@@ -84,27 +84,47 @@ func test_a_loaded_voyage_and_a_note_never_seen_are_not_ticked_off() -> void:
 	assert_str(String(_slip.note.stage)).is_equal("three")
 
 
-func test_it_fades_back_once_read_and_comes_up_again_for_a_tick() -> void:
+func test_it_fades_out_once_read_and_comes_up_again_for_a_tick() -> void:
 	_slip.show_note(_note(&"one", ["Fish", "Spice"]))
 	_slip.step(true, 0.1)
 	assert_float(_slip.modulate.a).is_equal(1.0)
 	for i: int in 200:
 		_slip.step(true, 0.05)
-	assert_float(_slip.modulate.a).is_less(1.0)
+	assert_float(_slip.modulate.a).is_equal(0.0)
 	var ticked: QuestNote = _note(&"one", ["Fish", "Spice"])
 	ticked.steps[0].done = true
 	_slip.show_note(ticked)
-	_slip.step(true, 0.05)
+	_run(0.3)
 	assert_float(_slip.modulate.a).is_equal(1.0)
 	for i: int in 200:
 		_slip.step(true, 0.05)
-	assert_float(_slip.modulate.a).is_less(1.0)
+	assert_float(_slip.modulate.a).is_equal(0.0)
 	# New words on a line are news too.
 	var reworded: QuestNote = _note(&"one", ["Fish", "Spice from Jo"])
 	reworded.steps[0].done = true
 	_slip.show_note(reworded)
-	_slip.step(true, 0.05)
+	_run(0.3)
 	assert_float(_slip.modulate.a).is_equal(1.0)
+
+
+func test_being_reminded_brings_it_back() -> void:
+	_slip.show_note(_note(&"one", ["Fish"]))
+	_run(A_LONG_TIME)
+	assert_float(_slip.modulate.a).is_equal(0.0)
+	_slip.remind()
+	_run(0.3)
+	assert_float(_slip.modulate.a).is_equal(1.0)
+
+
+func test_it_only_goes_faint_when_the_hud_stays_up() -> void:
+	_slip.stays = true
+	_slip.show_note(_note(&"one", ["Fish"]))
+	_run(A_LONG_TIME)
+	assert_float(_slip.modulate.a).is_equal_approx(ObjectiveSlip.FAINT, 0.001)
+	_slip.stays = false
+	GameSettings.toggle_hud_fades()
+	_run(0.3)
+	assert_float(_slip.modulate.a).is_equal_approx(ObjectiveSlip.FAINT, 0.001)
 
 
 func test_pausing_puts_it_away() -> void:
@@ -148,7 +168,7 @@ func test_every_objective_fits_between_the_prompt_and_the_toolbar() -> void:
 
 
 func _run(seconds: float) -> void:
-	for i: int in ceili(minf(seconds, 6.0) / 0.05):
+	for i: int in ceili(minf(seconds, 10.0) / 0.05):
 		_slip.step(true, 0.05)
 
 

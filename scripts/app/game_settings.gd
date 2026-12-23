@@ -31,6 +31,10 @@ static var path: String = "user://settings.cfg"
 ## The HUD and hit effects read these even in scenes without a player.
 static var steady_hud: bool = false
 static var high_contrast: bool = false
+## What isn't needed on the HUD fades out while you explore ([HudPresence]).
+static var hud_fades: bool = true
+## The player has used the button that shows it all, so needn't be told of it.
+static var knows_show_hud: bool = false
 
 static var _talking: float = 1.0
 static var _shadow_level: int = 0
@@ -194,6 +198,29 @@ static func set_interface(steady: bool, contrast: bool) -> void:
 	_refresh_interface()
 
 
+## Whether to fade what isn't needed now. High contrast wants it all in sight.
+static func fades_hud() -> bool:
+	return hud_fades and not high_contrast
+
+
+static func toggle_hud_fades() -> void:
+	hud_fades = not hud_fades
+	save()
+
+
+## "HUD: Fades away", or that high contrast is keeping it on.
+static func hud_text() -> String:
+	if high_contrast:
+		return "HUD: Always on (high contrast)"
+	return "HUD: %s" % ("Fades away" if hud_fades else "Always on")
+
+
+static func learn_show_hud() -> void:
+	if not knows_show_hud:
+		knows_show_hud = true
+		save()
+
+
 static func _refresh_interface() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree != null:
@@ -210,6 +237,8 @@ static func save() -> void:
 	file.set_value(_AUDIO, "talking", _talking)
 	file.set_value("interface", "steady", steady_hud)
 	file.set_value("interface", "contrast", high_contrast)
+	file.set_value("interface", "hud_fades", hud_fades)
+	file.set_value("interface", "knows_show_hud", knows_show_hud)
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
 	file.set_value(_DISPLAY, "render_scale", render_scale())
 	file.set_value(_DISPLAY, "frame_cap", frame_cap())
@@ -231,6 +260,10 @@ static func load_saved() -> void:
 		return
 	steady_hud = _flag(file.get_value("interface", "steady", false))
 	high_contrast = _flag(file.get_value("interface", "contrast", false))
+	# As it is by default unless it plainly says otherwise.
+	var fades: Variant = file.get_value("interface", "hud_fades", true)
+	hud_fades = _flag(fades) if fades is bool else true
+	knows_show_hud = _flag(file.get_value("interface", "knows_show_hud", false))
 	_refresh_interface()
 	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
 	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
@@ -264,6 +297,8 @@ static func restore_defaults() -> void:
 	Engine.max_fps = 0
 	steady_hud = false
 	high_contrast = false
+	hud_fades = true
+	knows_show_hud = false
 	_refresh_interface()
 	_shadow_level = 0
 	_stone_shadows = true

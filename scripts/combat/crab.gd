@@ -285,6 +285,11 @@ func is_fighting() -> bool:
 	return not cycle.state in [CrabCycle.State.IDLE, CrabCycle.State.DEAD]
 
 
+## Whether it means you harm, near enough to strike or not.
+func is_after_you() -> bool:
+	return is_fighting()
+
+
 ## How much health it has left.
 func health_left() -> int:
 	return maxi(cycle.health - cycle.damage_taken, 0)
