@@ -72,6 +72,12 @@ func _ready() -> void:
 	hide()
 
 
+# Whatever pauses the game takes the screen, and step stops being called.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		hide()
+
+
 ## Takes its pictures of items from [param icons], the toolbar's own.
 func setup(icons: ItemIcons) -> void:
 	_icons = icons
@@ -86,15 +92,19 @@ func refresh_interface() -> void:
 ## slip says now before it goes. [param at_once] is for a voyage just loaded:
 ## nothing has just been done, so nothing is ticked off.
 func show_note(next: QuestNote, finished: bool = false, at_once: bool = false) -> void:
-	if at_once or not _seen or _now == null:
+	if at_once or _now == null:
 		_put_up(next)
 		return
 	if _changing:
 		_next = next
 		return
+	# First, so a flag that changes nothing here can't start the slide again.
 	if _now.is_same(next):
 		_now = next
 		queue_redraw()
+		return
+	if not _seen:
+		_put_up(next)
 		return
 	if finished:
 		for step_now: QuestNote.Step in _now.steps:

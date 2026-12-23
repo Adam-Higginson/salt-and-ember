@@ -250,7 +250,8 @@ func _write_objective() -> void:
 	var next: QuestNote = null
 	if quest != null:
 		next = HomeObjective.note(quest, Game.quests.current_stage(quest.id), Game.dialogue)
-	var finished: bool = _objective != null and _objective.is_finished(Game.quests, next)
+	var finished: bool = _objective != null and _objective.is_finished(
+			Game.quests, Game.dialogue, next)
 	_slip.show_note(next, finished, _loaded)
 	_objective = next
 	_loaded = false

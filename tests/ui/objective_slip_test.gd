@@ -15,6 +15,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	GameSettings.steady_hud = false
+	get_tree().paused = false
 
 
 func test_it_stays_while_you_explore_and_steps_aside_when_you_are_not_free() -> void:
@@ -81,6 +82,25 @@ func test_a_loaded_voyage_and_a_note_never_seen_are_not_ticked_off() -> void:
 	_run(A_LONG_TIME)
 	_slip.show_note(_note(&"three", ["Go to bed."]), true, true)
 	assert_str(String(_slip.note.stage)).is_equal("three")
+
+
+func test_pausing_puts_it_away() -> void:
+	_slip.show_note(_note(&"one", ["Find Clem."]))
+	_run(A_LONG_TIME)
+	get_tree().paused = true
+	assert_bool(_slip.visible).is_false()
+	get_tree().paused = false
+	_slip.step(true, 0.1)
+	assert_bool(_slip.visible).is_true()
+
+
+func test_the_same_note_again_does_not_restart_the_slide() -> void:
+	_slip.show_note(_note(&"one", ["Find Clem."]))
+	_slip.step(true, ObjectiveSlip.SLIDE_SECONDS * 0.5)
+	var part_way: float = _slip._in
+	assert_float(part_way).is_greater(0.0)
+	_slip.show_note(_note(&"one", ["Find Clem."]))
+	assert_float(_slip._in).is_equal(part_way)
 
 
 func test_the_steady_hud_does_not_slide_but_still_shows_what_was_done() -> void:

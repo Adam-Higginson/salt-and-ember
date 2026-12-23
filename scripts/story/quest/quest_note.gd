@@ -23,6 +23,9 @@ var quest: StringName
 var stage: StringName
 var title: String
 var steps: Array[Step] = []
+## The flag that says this was done, when it asks for something other than what
+## finishes its stage. Empty goes by the stage.
+var done_flag: StringName = &""
 
 
 func _init(quest_id: StringName, stage_id: StringName, heading: String,
@@ -44,6 +47,8 @@ func is_same(other: QuestNote) -> bool:
 
 ## Whether this has been done, now that [param next] is what to do. Within one
 ## stage the words only move on when what they asked for has been.
-func is_finished(book: QuestBook, next: QuestNote) -> bool:
+func is_finished(book: QuestBook, state: DialogueState, next: QuestNote) -> bool:
+	if done_flag != &"":
+		return state.is_set(done_flag)
 	return book.is_stage_done(quest, stage) \
 			or (next != null and next.quest == quest and next.stage == stage)

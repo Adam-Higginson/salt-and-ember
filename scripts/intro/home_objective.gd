@@ -12,23 +12,28 @@ static func note(quest: Quest, stage: QuestStage, state: DialogueState) -> Quest
 	if quest == null or stage == null:
 		return null
 	var steps: Array[QuestNote.Step] = []
+	var done_flag: StringName = &""
 	if quest.id == &"home_family" and stage.id == &"gather":
 		if Shopping.is_done(state) and Shopping.has_thyme(state):
 			return null
 		steps = Shopping.steps(state)
+	elif quest.id == &"home_family" and state.is_set(&"home_thyme_found") \
+			and not state.is_set(&"home_thyme_shown") \
+			and not state.is_set(&"home_supper_cut"):
+		# You can go straight to the table without showing her.
+		steps.append(QuestNote.Step.new("Show Nell the thyme you found."))
+		done_flag = &"home_thyme_shown"
 	else:
 		var words: String = _words(quest, stage, state)
 		if words.is_empty():
 			return null
 		steps.append(QuestNote.Step.new(words))
-	return QuestNote.new(quest.id, stage.id, quest.title, steps)
+	var made: QuestNote = QuestNote.new(quest.id, stage.id, quest.title, steps)
+	made.done_flag = done_flag
+	return made
 
 
 static func _words(quest: Quest, stage: QuestStage, state: DialogueState) -> String:
-	if quest.id == &"home_family" and state.is_set(&"home_thyme_found") \
-			and not state.is_set(&"home_thyme_shown") \
-			and not state.is_set(&"home_supper_cut"):
-		return "Show Nell the thyme you found."
 	if quest.id == &"home_wood" and stage.id == &"lamp":
 		return LampErrand.OBJECTIVE
 	# In the wood the trip to the hideout takes the note.
