@@ -58,7 +58,10 @@ func test_the_tin_holds_three_pinches_and_a_save_remembers_how_many_are_left() -
 	await _start()
 	var thrower: Thrower = _runner.find_child("Thrower") as Thrower
 	_player.toolbar.add(ItemInstance.new(TIN))
-	_player.toolbar.select(0)
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = _player.toolbar.get_item(index)
+		if held != null and held.item.id == TIN.id:
+			_player.toolbar.select(index)
 	await physics_ticks(_runner, 3)
 	for left: int in [2, 1]:
 		var pinch: ThrownFood = thrower.throw()

@@ -21,6 +21,8 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	# Models swapped out of the hand are freed at the end of the frame.
+	await get_tree().process_frame
 	Game.dialogue.reset()
 
 
@@ -41,6 +43,8 @@ func test_a_saved_voyage_remembers_which_post() -> void:
 	var saved: Dictionary = Game.dialogue.to_dict()
 	Game.dialogue.reset()
 	Game.dialogue.restore(saved)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	assert_bool(_second.has_kite()).is_true()
 	assert_int(_kites(_second)).is_equal(1)
 	assert_int(_kites(_first)).is_equal(0)
