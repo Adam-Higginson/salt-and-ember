@@ -41,13 +41,13 @@ fern: Let Nell know we're ready. She's by the jetty.
 ~ ordinary
 ? job_veg == 3
 -> later
-fern: Bea offered me her greenhouse money for the passage.
-fern: I said I'd think about it. I've packed twice.
+fern: I want to sail with the Returners this year, but I haven't got enough for the fare.
+fern: Bea's offered me the money she was saving for her greenhouse. I said I'd think about it, but I've already packed my bag twice.
 -> END
 
 ~ later
-fern: Bea's put beans in my bag. Half a pound of them.
-fern: She counts those beans, you know.
+fern: Bea's put half a pound of beans in my bag, so I've something to plant when I get there.
+fern: She counts those beans every night, you know. She must have wanted me to have them.
 -> END
 
 ~ landing
@@ -59,5 +59,6 @@ fern: She just took my bag and stood beside me in the queue.
 -> END
 
 ~ after_vale
-fern: I'd have written on my apron. Look, there's the whole other side.
+fern: Did you hear Vale say they ran out of paper for all those names?
+fern: I'd have written them on my apron. Look, there's a whole other side.
 -> END

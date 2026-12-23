@@ -3,8 +3,8 @@
 -> after_vale
 ? home_herbs
 -> later
-sol: See those sticks? Corners of the greenhouse.
-sol: Bea and I move them every year to catch a little more sun.
+sol: See those sticks in the ground? Those are the corners of the greenhouse Bea and I are going to build.
+sol: We move them a little every year, to catch more of the sun.
 -> END
 
 ~ later
@@ -13,6 +13,6 @@ sol: She can go. The sticks will keep.
 -> END
 
 ~ after_vale
-sol: Bea's already sorting beans into envelopes.
-sol: I keep thinking how strange it'd be to plant something in ground that stays put.
+sol: Bea's already sorting beans into envelopes to send with the ships.
+sol: I keep thinking how strange it would be, planting something in ground that stays put.
 -> END

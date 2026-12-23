@@ -193,10 +193,16 @@ func _staff_store() -> void:
 	var counter: ShopCounter = get_node_or_null(^"GeneralStore/Counter3D") as ShopCounter
 	if counter == null:
 		return
-	var jo: Crewmate = (preload("res://scenes/prototype/people/islander.tscn")
+	var jo: Crewmate = (preload("res://scenes/prototype/people/islander_cast.tscn")
 			as PackedScene).instantiate() as Crewmate
 	jo.name = "Jo"
 	jo.person = preload("res://data/people/shopkeeper.tres")
+	(jo.get_node(^"Model/Character") as CharacterModel).parts_override = preload(
+			"res://data/characters/cast/jo.tres")
+	var moves: CrewAnimator = jo.get_node(^"Animator") as CrewAnimator
+	moves.idle_animation = &"Idle"
+	moves.listen_animation = &"Idle"
+	moves.talk_animations = [&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"]
 	jo.talk = &"home_shops"
 	jo.position = Vector3(0, 0, -1.08)
 	jo.rotation.y = PI

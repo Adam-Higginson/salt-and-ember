@@ -8,34 +8,16 @@
 -> ordinary
 
 ~ ordinary
-? home_spice_seen
--> later
-? not home_notice
--> beans
-? home_reported
--> beans
-tess: You haven't been in the shop yet, have you?
-tess: If you see writing on the counter, leave it there. I'm halfway through.
--> END
-
-~ beans
 ? home_wood_unlocked
 -> open
-tess: The wood’s been shut a good while. These beans were still in my apron pocket when they tied that gate.
-tess: Now I need a stool to pick the top ones.
+tess: Dot's been teaching me to write my name. My S still comes out looking like an eel, and I need two of them.
+tess: I signed my first receipt today, though. All by myself.
+tess: I know you two like playing in the wood. But we've been hearing noises in there at night, so the gate's locked.
+tess: Stay out of there for now, will you, loves?
 -> END
 
 ~ open
-tess: Mind the beans on your way through. That one’s got hold of your sleeve.
--> END
-
-~ later
-tess: Dot says my S looks like an eel. She's right.
-? not home_notice
--> beans
-? home_reported
--> beans
-tess: Two of them in Tess. Terrible luck.
+tess: Mind my beans on your way past, love. They've got hold of your sleeve.
 -> END
 
 ~ landing
@@ -50,6 +32,6 @@ tess: Mind my beans! Clem's just through there, by the gate.
 -> END
 
 ~ after_vale
-tess: What if he got as far as the first S in Tess and ran out of paper?
+tess: What if Vale was writing down somebody's name, and it was Tess, and he ran out of paper after the first S?
 tess: I'd want him to squeeze the other one in.
 -> END

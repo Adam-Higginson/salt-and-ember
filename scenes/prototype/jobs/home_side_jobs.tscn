@@ -171,7 +171,7 @@ accepts = &"vegetable_basket"
 needed = 1
 job = &"veg"
 prompt_text = "Leave the basket at the door"
-thanks = "Oh, from the dear girl on the terraces. Thank you, love!"
+thanks = "Is that from Bea? Oh, how kind. Thank you, love! Would you tell her it got here safely?"
 speaker = NodePath("Voice")
 
 [node name="Doorstep" type="MeshInstance3D" parent="HillCottageDoor"]
