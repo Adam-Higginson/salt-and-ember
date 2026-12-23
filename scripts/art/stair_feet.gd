@@ -205,8 +205,8 @@ static func fitted(hips_at: Vector3, motion: float, walk_length: float,
 			if clip_copy.track_get_type(track) != Animation.TYPE_POSITION_3D:
 				continue
 			for key: int in clip_copy.track_get_key_count(track):
-				var share: Vector3 = clip_copy.track_get_key_value(track, key)
-				var at: Vector3 = share * hips_at.y + Vector3(hips_at.x, 0.0, hips_at.z)
+				var place: Vector3 = clip_copy.track_get_key_value(track, key)
+				var at: Vector3 = place * hips_at.y + Vector3(hips_at.x, 0.0, hips_at.z)
 				clip_copy.track_set_key_value(track, key, at / motion)
 		clip_copy.length *= pace
 		found[named] = clip_copy

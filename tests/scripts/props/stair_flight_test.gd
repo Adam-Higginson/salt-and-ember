@@ -75,7 +75,8 @@ func test_the_cellar_stairs_match_their_model() -> void:
 	room.position = Cellar.PLACE
 	room.rotation.y = -PI * 0.5
 	stairs.add_child(room)
-	_check(flight, "the cellar")
+	# The kitchen floor is a little above the top of the model.
+	_check(flight, "the cellar", 0.045)
 
 
 func test_ship_stairs_lay_their_own_treads() -> void:
@@ -98,7 +99,7 @@ func _has_real_art() -> bool:
 	return true
 
 
-func _check(flight: StairFlight, path: String) -> void:
+func _check(flight: StairFlight, path: String, slack: float = 0.03) -> void:
 	var drawn: Dictionary[StringName, float] = flight.measure()
 	var named: String = "%s in %s" % [flight.get_path(), path]
 	assert_bool(drawn.is_empty()).override_failure_message("No steps at " + named).is_false()
@@ -113,7 +114,7 @@ func _check(flight: StairFlight, path: String) -> void:
 	for key: StringName in set_as:
 		var set_to: float = set_as[key]
 		assert_float(drawn[key]).override_failure_message("%s: %s is %.3f, not %.3f"
-				% [named, key, drawn[key], set_to]).is_equal_approx(set_to, 0.045)
+				% [named, key, drawn[key], set_to]).is_equal_approx(set_to, slack)
 	assert_float(drawn[&"step_depth"] * flight.steps).is_equal_approx(flight.run(), 0.06)
 
 
