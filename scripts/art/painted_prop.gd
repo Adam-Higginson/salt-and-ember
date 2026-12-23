@@ -54,6 +54,13 @@ static func strokes(picture: Texture2D, repeats: float, rough: float = 0.95,
 	return paint
 
 
+## The same coat, blown by the island's shared wind where its model hangs loose.
+static func windblown(paint: ShaderMaterial, scale: float) -> ShaderMaterial:
+	var loose: ShaderMaterial = paint.duplicate() as ShaderMaterial
+	loose.set_shader_parameter(&"wind_scale", scale)
+	return loose
+
+
 static func make(from: PackedScene) -> Node3D:
 	var prop: Node3D = from.instantiate() as Node3D
 	dress(prop)

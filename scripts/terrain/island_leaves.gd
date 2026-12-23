@@ -51,7 +51,8 @@ static var _made: Dictionary[String, ShaderMaterial] = {}
 static func material_for(source: BaseMaterial3D, height: float) -> ShaderMaterial:
 	var texture: Texture2D = source.albedo_texture
 	var file: String = texture.resource_path.get_file() if texture != null else ""
-	var key: String = "%s %.2f %s" % [file, height, source.albedo_color.to_html()]
+	var key: String = "%s %s %.2f %s" % [texture == null, file, height,
+			source.albedo_color.to_html()]
 	var made: ShaderMaterial = _made.get(key, null)
 	if made != null:
 		return made

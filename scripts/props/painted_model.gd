@@ -6,6 +6,8 @@ extends Node3D
 ## a child when the scene starts and is never saved into the scene.
 
 const PaintedProp = preload("res://scripts/art/painted_prop.gd")
+## How far a loose part may blow out of the box Godot thinks it fills, in metres.
+const BLOWN_MARGIN: float = 0.7
 
 ## The model, from assets/placeholder/.
 @export var model: PackedScene:
@@ -21,6 +23,9 @@ const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 @export var all_over: Material
 ## Whether it casts a shadow. Off for small things nobody would miss it from.
 @export var casts_shadow: bool = true
+## How much of the island's wind its loose parts take, for a net or a cloth: 0
+## indoors, 1 out in the open. It follows the storm by itself.
+@export_range(0.0, 1.5, 0.05) var wind: float = 0.0
 ## How far away it stops being drawn, in metres. Zero is always drawn.
 @export var seen_from: float = 0.0
 
@@ -51,6 +56,8 @@ func _coat(part: MeshInstance3D) -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if seen_from > 0.0:
 		part.visibility_range_end = seen_from
+	if wind > 0.0:
+		part.extra_cull_margin = BLOWN_MARGIN
 	if all_over != null:
 		part.material_override = all_over
 		return
@@ -62,10 +69,14 @@ func _coat(part: MeshInstance3D) -> void:
 		if instead.has(made_of):
 			part.set_surface_override_material(i, instead[made_of])
 			continue
-		if not _coats.has(made_of):
-			_coats[made_of] = PaintedProp.coat(made_of)
-		if _coats[made_of] != null:
-			part.set_surface_override_material(i, _coats[made_of])
+		var coat: String = made_of if wind <= 0.0 else "%s in the wind %.2f" % [made_of, wind]
+		if not _coats.has(coat):
+			var paint: ShaderMaterial = PaintedProp.coat(made_of)
+			if paint != null and wind > 0.0:
+				paint = PaintedProp.windblown(paint, wind)
+			_coats[coat] = paint
+		if _coats[coat] != null:
+			part.set_surface_override_material(i, _coats[coat])
 		else:
 			# Godot's importer forgets this for the first material in a file.
 			was.vertex_color_use_as_albedo = true
