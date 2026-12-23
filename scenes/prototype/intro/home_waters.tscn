@@ -37,6 +37,7 @@
 [ext_resource type="Script" uid="uid://bw4lsyaj8stdg" path="res://scripts/intro/home_title.gd" id="96_title"]
 [ext_resource type="PackedScene" path="res://ui/look_choice.tscn" id="97_choice"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/legend_stage.tscn" id="851_legend"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/credit_stage.tscn" id="894_credit"]
 [ext_resource type="Script" path="res://scripts/cutscene/stage_cues.gd" id="851_stages"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
@@ -1541,6 +1542,9 @@ herbs = ExtResource("114_herbs")
 
 [node name="Errand" parent="." unique_id=809833415 node_paths=PackedStringArray("walk") instance=ExtResource("110_errand")]
 walk = NodePath("../Walk")
+
+[node name="Credit" parent="." instance=ExtResource("894_credit")]
+visible = false
 
 [node name="Legend" parent="." instance=ExtResource("851_legend")]
 visible = false
