@@ -5,7 +5,7 @@ extends HomeKeeperSuite
 
 func test_the_walk_home_to_bed() -> void:
 	await open_at(_heard_the_news(), ^"NellsStepOut")
-	await holds_together(400.0)
+	await holds_together()
 
 
 func test_bed_is_still_upstairs() -> void:

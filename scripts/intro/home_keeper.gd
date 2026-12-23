@@ -184,7 +184,6 @@ func _place() -> void:
 
 
 func _arrive() -> void:
-	_seat_the_company()
 	_player.controls_enabled = false
 	for i: int in SETTLE_TICKS:
 		await get_tree().physics_frame
@@ -193,8 +192,8 @@ func _arrive() -> void:
 	if not _player.is_on_floor() or _player.global_position.y < _vector(_here.get("at")).y - DROP:
 		if _house != null:
 			_house.visible = false
-		_here["indoors"] = false
 		Island.stand_at(_player, _walk.stand)
+	_seat_the_company()
 	_here = {}
 	var talk: Conversation = Conversation.find(self)
 	if talk == null or not talk.is_active():

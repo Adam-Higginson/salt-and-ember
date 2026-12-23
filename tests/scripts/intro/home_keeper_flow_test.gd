@@ -22,7 +22,11 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	VoyageSlots.being_played = false
 	OpeningFlow.straight_back = true
 	var flow: OpeningFlow = auto_free(OpeningFlow.new())
+	flow.auto_begin = false
+	# Loaded here at once: a test's clock runs away while a thread loads them.
+	flow.beats = OpeningFlow.default_beats()
 	add_child(flow)
+	flow.begin()
 	assert_bool(await wait_for_signal(flow.beat_started, 20.0)).is_true()
 	var home: HomeWaters = flow.scene as HomeWaters
 	hold_islanders_still(home)
