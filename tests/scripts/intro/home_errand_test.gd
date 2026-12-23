@@ -249,9 +249,18 @@ func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
 	routine.set_off()
 	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
 	Game.dialogue.set_flag(&"home_at_nells")
+	var tower: BellTower = _world.get_tree().get_first_node_in_group(HomeErrand.BELL_TOWER_GROUP) as BellTower
 	_errand.ring_bells()
-	assert_bool(await wait_for_signal(_errand.bells_rang, 9.0)).is_true()
+	for i: int in 9 * 60:
+		if tower.is_ringing():
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(tower.is_ringing()).is_true()
 	assert_int(routine.place).is_equal(Islander.Place.HOME)
+	assert_bool(routine.is_resting()).is_true()
+	if _errand.is_ringing():
+		await wait_for_signal(_errand.bells_rang, 9.0)
+	assert_bool(routine.is_resting()).is_false()
 
 
 func test_may_leaves_her_round_while_theres_a_table_to_move() -> void:

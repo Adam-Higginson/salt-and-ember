@@ -101,9 +101,12 @@ func _restore() -> void:
 			or state.is_set(&"home_reported") or state.is_set(DONE[_job])):
 		state.clear(&"home_hands")
 		return
-	# May leaves her broom while there's a table to move.
+	# May leaves her broom and comes to her door while there's a table to move.
 	if _may_round != null and before != _job and Job.TABLE in [before, _job]:
-		_may_round.start_over(_job != Job.TABLE)
+		if _job == Job.TABLE:
+			_may_round.stay_home()
+		else:
+			_may_round.start_over()
 	_refresh()
 
 

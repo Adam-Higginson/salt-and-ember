@@ -51,6 +51,8 @@ const A_FEW_STEPS: float = 2.6
 const HURRY: float = 2.3
 ## Seconds for a hand to settle on something fixed, and to come away.
 const STEADY_SECONDS: float = 0.45
+## How near a thing has to be for them to pick it up, in metres.
+const ARMS_REACH: float = 1.2
 
 ## The person this is the routine of: the parent, found if unset.
 @export var crewmate: Crewmate
@@ -140,6 +142,7 @@ func _physics_process(delta: float) -> void:
 			_let_go()
 		return
 	_stood_down = false
+	_mind_the_hand()
 	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
 		return
 	if _busy or _resting:
@@ -195,7 +198,19 @@ func start_over(on_round: bool = true) -> void:
 	_let_go()
 	_resting = not on_round
 	_to = null
+	if stops != null:
+		for child: Node in stops.get_children():
+			var stop: IslanderStop = child as IslanderStop
+			if stop != null and stop.takes != null:
+				stop.takes.start_again()
 	_settle(Place.HOME)
+
+
+## Has them walk home now, and stay there until [method start_over].
+func stay_home() -> void:
+	_resting = true
+	if _place != Place.HOME:
+		send_home()
 
 
 ## Moves where they belong to [param post], for somebody the story has given
@@ -326,6 +341,17 @@ func _hurry(running: bool) -> void:
 	walker.speed = _stroll * (HURRY if running else 1.0)
 
 
+# Turned to somebody, they take their hand off what it rests on, or the arm would
+# be pulled across them. It goes back when they turn back.
+func _mind_the_hand() -> void:
+	if _place != Place.ERRAND or _busy or _at == null or _at.steadies == null:
+		return
+	if crewmate.is_turned_away():
+		_take_hand_away(STEADY_SECONDS)
+	elif _steady == null and (_at.takes == null or _prop == _at.takes):
+		_steady_a_hand()
+
+
 # Closes a hand on the fixed thing here, if there is one.
 func _steady_a_hand() -> void:
 	if _at == null or _at.steadies == null or animator == null:
@@ -371,15 +397,26 @@ func _start_work() -> void:
 		return
 	_show(home_animation)
 	# A body with no fingers can't hold it, so they don't mime the work either.
-	if not _at.takes.take(animator.character):
+	# Nor can they reach it if it was dropped somewhere else.
+	if not _is_in_reach(_at.takes) or not _at.takes.take(animator.character):
 		return
 	_prop = _at.takes
 	_busy = true
 	animator.play_once(LEAN)
-	_prop.taken.connect(func() -> void:
-		_busy = false
-		_show(clip)
-		_steady_a_hand(), CONNECT_ONE_SHOT)
+	_prop.taken.connect(_on_taken, CONNECT_ONE_SHOT)
+
+
+func _on_taken() -> void:
+	_busy = false
+	if _at == null:
+		return
+	_show(_at.animation if _at.animation != &"" else home_animation)
+	_steady_a_hand()
+
+
+func _is_in_reach(prop: HeldProp) -> bool:
+	var gap: Vector3 = prop.global_position - crewmate.global_position
+	return Vector2(gap.x, gap.z).length() <= ARMS_REACH
 
 
 # Lets go of anything at once and stops work: a cutscene wants them, or they're
@@ -390,6 +427,8 @@ func _let_go() -> void:
 	var held: HeldProp = _prop
 	_prop = null
 	if is_instance_valid(held):
+		if held.taken.is_connected(_on_taken):
+			held.taken.disconnect(_on_taken)
 		held.drop()
 	if stops != null and _place == Place.ERRAND:
 		_wait = minf(_wait, retry_seconds)

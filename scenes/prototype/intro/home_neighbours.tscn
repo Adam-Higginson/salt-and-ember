@@ -168,13 +168,13 @@ script = ExtResource("30_stop")
 seconds = Vector2(7, 12)
 
 [node name="MaysBroom" parent="." instance=ExtResource("40_broom")]
-transform = Transform3D(0.978, -0.2079, 0, 0.2079, 0.978, 0, 0, 0, 1, 39.55, 16.42, 58.95)
+transform = Transform3D(0.978, -0.2079, 0, 0.2079, 0.978, 0, 0, 0, 1, 39.62, 16.42, 59.5)
 
 [node name="MayRound" type="Node3D" parent="."]
 editor_description = "May's round (#885): she sweeps the step and the path, stands the broom by the wall, and goes to see how Ada's tiles are getting on. She keeps by the door while the table is being moved."
 
 [node name="SweepStep" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("takes")]
-transform = Transform3D(-0.8, 0, 0.6, 0, 1, 0, -0.6, 0, -0.8, 40.1, 16.47, 59.15)
+transform = Transform3D(0.2873, 0, 0.9578, 0, 1, 0, -0.9578, 0, 0.2873, 40.15, 16.45, 59.95)
 script = ExtResource("30_stop")
 animation = &"Sweep"
 seconds = Vector2(10, 15)
@@ -190,29 +190,29 @@ when = &"home_hands != 3"
 needs = NodePath("../../MaysBroom")
 
 [node name="PutBroomBack" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("needs", "puts_down")]
-transform = Transform3D(0.5547, 0, 0.8321, 0, 1, 0, -0.8321, 0, 0.5547, 40.1, 16.47, 59.15)
+transform = Transform3D(0.6862, 0, 0.7274, 0, 1, 0, -0.7274, 0, 0.6862, 40.15, 16.45, 59.95)
 script = ExtResource("30_stop")
 seconds = Vector2(0.6, 1.2)
 needs = NodePath("../../MaysBroom")
 puts_down = NodePath("../../MaysBroom")
 
 [node name="SeeTheTiles" type="Marker3D" parent="MayRound"]
-transform = Transform3D(0.0995, 0, -0.995, 0, 1, 0, 0.995, 0, 0.0995, 41.7, 16.42, 57.85)
+transform = Transform3D(0.0995, 0, -0.995, 0, 1, 0, 0.995, 0, 0.0995, 41.35, 16.42, 55.35)
 script = ExtResource("30_stop")
 seconds = Vector2(8, 13)
 when = &"home_hands != 3"
 
 [node name="TileBench" parent="." instance=ExtResource("45_bench")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.36, 16.42, 57.65)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42, 16.32, 55.1)
 
 [node name="PaintBrush" parent="." instance=ExtResource("42_brush")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.42, 17.273, 57.23)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.06, 17.173, 54.68)
 
 [node name="AdaRound" type="Node3D" parent="."]
 editor_description = "Ada's round (#885): she paints her tiles at the bench, a hand on its edge, then looks for the boats."
 
 [node name="PaintTiles" type="Marker3D" parent="AdaRound" node_paths=PackedStringArray("takes", "puts_down", "steadies")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.81, 16.44, 57.65)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.45, 16.34, 55.1)
 script = ExtResource("30_stop")
 animation = &"Paint"
 seconds = Vector2(22, 34)
@@ -253,7 +253,7 @@ seconds = Vector2(0.4, 0.8)
 takes = NodePath("../../Post")
 
 [node name="ShowAda" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("needs")]
-transform = Transform3D(-0.5767, 0, -0.817, 0, 1, 0, 0.817, 0, -0.5767, 41.55, 16.42, 56.75)
+transform = Transform3D(-0.4472, 0, -0.8944, 0, 1, 0, 0.8944, 0, -0.4472, 41.1, 16.42, 54.2)
 script = ExtResource("30_stop")
 seconds = Vector2(6, 10)
 needs = NodePath("../../Post")
@@ -554,7 +554,7 @@ position = Vector3(36.2, 1.6, 17.7)
 rotation = Vector3(0, -1, 0)
 
 [node name="Ada" parent="." instance=ExtResource("1_islander")]
-transform = Transform3D(0.6549, 0, -0.7557, 0, 1, 0, 0.7557, 0, 0.6549, 42.75, 16.38, 55.5)
+transform = Transform3D(0.4061, 0, -0.9138, 0, 1, 0, 0.9138, 0, 0.4061, 42.95, 16.28, 55.85)
 person = ExtResource("home_ada")
 talk = &"ada"
 

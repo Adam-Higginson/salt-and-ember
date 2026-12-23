@@ -152,8 +152,14 @@ func ring_bells() -> void:
 		return
 	_bells_ringing = true
 	var ringer: Crewmate = _person(bell_ringer)
-	await _back_at_the_rope(ringer)
+	var routine: Islander = _hold_at_the_rope(ringer)
+	var were_talking: bool = _is_busy()
+	await _back_at_the_rope(routine)
+	# You may have stopped them to talk on the way.
+	while is_inside_tree() and not were_talking and _is_busy():
+		await get_tree().create_timer(0.2, false).timeout
 	if not is_inside_tree():
+		_bells_ringing = false
 		return
 	_islander_says(bell_ringer, &"sundown")
 	if ringer != null:
@@ -176,21 +182,27 @@ func ring_bells() -> void:
 			if bell != null:
 				bell.play()
 			await get_tree().create_timer(strike_gap, false).timeout
+	if is_instance_valid(routine):
+		routine.start_over()
 	_bells_ringing = false
 	Game.dialogue.set_flag(&"home_bells")
 	_say(&"bells")
 	bells_rang.emit()
 
 
-# Waits for [param ringer] to come back to the rope, if they've strolled off, and
-# keeps them there. Never for long: the stew waits on these bells.
-func _back_at_the_rope(ringer: Crewmate) -> void:
+# Sends [param ringer] back to the rope, to stay there while the bells ring.
+# Returns their round, or null if they've none or a scene has them.
+func _hold_at_the_rope(ringer: Crewmate) -> Islander:
 	var routine: Islander = null if ringer == null \
 			else ringer.get_node_or_null(^"Routine") as Islander
-	if routine == null or routine.stops == null or ringer.directed \
-			or routine.place == Islander.Place.HOME:
-		return
-	routine.send_home()
+	if routine == null or routine.stops == null or ringer.directed or routine.is_resting():
+		return null
+	routine.stay_home()
+	return routine
+
+
+# Never for long: the stew waits on these bells.
+func _back_at_the_rope(routine: Islander) -> void:
 	var waited: float = 0.0
 	while is_inside_tree() and is_instance_valid(routine) \
 			and routine.place != Islander.Place.HOME and waited < BACK_AT_THE_ROPE:

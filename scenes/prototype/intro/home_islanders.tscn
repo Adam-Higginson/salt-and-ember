@@ -176,17 +176,17 @@ script = ExtResource("32_point")
 links = Array[StringName]([&"DoorPath"])
 
 [node name="DoorPath" type="Marker3D" parent="PorchPaths"]
-position = Vector3(41.1, 16.42, 59.5)
+position = Vector3(40.92, 16.42, 59.3)
 script = ExtResource("32_point")
 links = Array[StringName]([&"MidPath"])
 
 [node name="MidPath" type="Marker3D" parent="PorchPaths"]
-position = Vector3(41.2, 16.42, 57.9)
+position = Vector3(40.7, 16.42, 57.7)
 script = ExtResource("32_point")
 links = Array[StringName]([&"LowPath"])
 
 [node name="LowPath" type="Marker3D" parent="PorchPaths"]
-position = Vector3(40.9, 16.42, 55.9)
+position = Vector3(40.5, 16.42, 56)
 script = ExtResource("32_point")
 links = Array[StringName]([&"PathFoot", &"BenchCorner"])
 
@@ -195,12 +195,12 @@ position = Vector3(39.6, 16.35, 55.0)
 script = ExtResource("32_point")
 
 [node name="BenchCorner" type="Marker3D" parent="PorchPaths"]
-position = Vector3(42.6, 16.42, 55.75)
+position = Vector3(41.9, 16.38, 54.1)
 script = ExtResource("32_point")
 links = Array[StringName]([&"BehindBench"])
 
 [node name="BehindBench" type="Marker3D" parent="PorchPaths"]
-position = Vector3(42.95, 16.42, 56.6)
+position = Vector3(42.55, 16.24, 54.4)
 script = ExtResource("32_point")
 
 [node name="RidgePaths" type="Node3D" parent="."]

@@ -181,6 +181,9 @@ func test_a_thing_put_down_somewhere_new_stays_there() -> void:
 	basket.put_back(there)
 	basket.drop()
 	assert_vector(basket.global_position).is_equal_approx(there.position, NEAR)
+	# A round begun again finds it where the round expects it.
+	basket.start_again()
+	assert_vector(basket.global_position).is_equal_approx(Vector3.ZERO, NEAR)
 
 
 func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:

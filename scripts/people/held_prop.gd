@@ -36,6 +36,8 @@ signal returned
 @export var lift_seconds: float = 0.4
 
 var _rests: Transform3D
+## Where it stood when the scene began.
+var _first: Transform3D
 var _lead: HandClasp
 var _second: HandClasp
 var _busy: Tween
@@ -43,6 +45,7 @@ var _busy: Tween
 
 func _ready() -> void:
 	_rests = transform
+	_first = transform
 	PaintedProp.dress(self)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
@@ -154,6 +157,12 @@ func drop() -> void:
 	_second = null
 	transform = _rests
 	returned.emit()
+
+
+## Lets go of it and stands it where the scene has it, wherever a round has left it.
+func start_again() -> void:
+	_rests = _first
+	drop()
 
 
 func _clasp(model: CharacterModel) -> bool:
