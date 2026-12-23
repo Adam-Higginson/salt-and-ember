@@ -18,20 +18,22 @@ import kit
 OUT = sys.argv[sys.argv.index("--") + 1]
 STEM, LEAF = kit.hexed("7a5236"), kit.hexed("6f7f45")
 BLOOM = [kit.hexed(c) for c in ("c76bb0", "a955a6", "e08cc0")]
+CHAR, ASH = kit.hexed("4a3630"), [kit.hexed(c) for c in ("3a2c2c", "5a464a", "7d5a68")]
 TWINE = kit.hexed("e2c58a")
 TALL, WAIST = .34, .13
 
 
-def bundle():
+def bundle(name="heather_bundle", burnt=False):
+    """The bundle, or with `burnt` what's left of one: short, black and bare at the top."""
     kit.clear()
     rng = kit.rng(907)
-    stem, leaf, twine = kit.coat("Stem", STEM), kit.coat("Leaf", LEAF), kit.coat("Twine", TWINE)
-    blooms = [kit.coat("Bloom%d" % i, c) for i, c in enumerate(BLOOM)]
+    stem, leaf, twine = kit.coat("Wood", CHAR if burnt else STEM), kit.coat("Leaf", CHAR if burnt else LEAF), kit.coat("Rope", TWINE)
+    blooms = [kit.coat("Bloom%d" % i, c) for i, c in enumerate(ASH if burnt else BLOOM)]
     bits = []
     for i in range(24):
         a, r = i * 2.4, math.sqrt((i + .5) / 24)
         way = Vector((math.cos(a), math.sin(a), 0))
-        tall = TALL * rng.uniform(.8, 1.05) * (1.05 - .18 * r)
+        tall = (TALL * .72 if burnt else TALL) * rng.uniform(.8, 1.05) * (1.05 - .18 * r)
         foot, waist = way * r * .04 + Vector((0, 0, rng.uniform(0, .02))), way * r * .024 + Vector((0, 0, WAIST))
         top = way * r * .095 + Vector((rng.uniform(-.01, .01), rng.uniform(-.01, .01), tall))
         line = kit.curve([foot, waist, waist.lerp(top, .5) + way * r * .012, top], 3)
@@ -39,7 +41,7 @@ def bundle():
         kit.paint(ob, .2, seed=i)
         bits.append(ob)
         # Bells crowd the top half of each stem, smaller towards its tip.
-        for k in range(7):
+        for k in range(3 if burnt else 7):
             u = k / 6
             at = waist.lerp(top, .42 + .6 * u) + Vector((math.cos(k * 2.4 + i), math.sin(k * 2.4 + i), 0)) * .011 * (1.2 - u)
             size = .0135 * (1.15 - .55 * u) * rng.uniform(.85, 1.2)
@@ -58,8 +60,9 @@ def bundle():
     bits.append(tail)
     kit.shade_corners(.05, .5)
     kit.joined("Heather", bits)
-    kit.save(f"{OUT}/heather_bundle.glb")
-    print("WROTE heather_bundle")
+    kit.save(f"{OUT}/{name}.glb")
+    print("WROTE", name)
 
 
 bundle()
+bundle("heather_burnt", True)

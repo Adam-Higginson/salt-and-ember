@@ -29,9 +29,17 @@ const LET_BE: float = 0.2
 const HANG: float = 1.7
 ## Where the dial hangs, over the patch and clear of the crowd, in metres.
 const DIAL_HEIGHT: float = 3.3
-const AMBER: Color = Color(1.0, 0.82, 0.4)
+const AMBER: Color = Color(1.0, 0.66, 0.24)
 ## How far from the patch's middle it will ever go for you, in metres.
 const LEASH: float = 3.2
+## How long they take to reach you before the first sting lands, in seconds.
+const STRIKE_SECONDS: float = 0.35
+## The smoke thins this long before they rouse, in seconds, so you can see it coming.
+const CLEARING_SECONDS: float = 2.5
+## Mats further than this from the middle are nobody's seat, in metres.
+const SEAT_REACH: float = 2.4
+## How loud the angry recording is at its height, and when it can't be heard, in decibels.
+const ANGRY_DB: Vector2 = Vector2(-40.0, 0.0)
 
 ## Whether they mind anybody at all.
 @export var guards: bool = true
@@ -40,6 +48,12 @@ const LEASH: float = 3.2
 @export var appetite: Appetite
 ## The sound of them, which climbs as they lift.
 @export var hum: AudioStreamPlayer3D
+## What they sound like with their blood up, over the hum.
+@export var angry: AudioStreamPlayer3D
+## The smoke that lies over the patch for as long as they're drowsy.
+@export var veil: GPUParticles3D
+## Whatever holds the mats of thyme: they settle on the flowers when they're drowsy.
+@export var flowers: Node3D
 ## You're too near inside this, in metres.
 @export_range(1.0, 8.0, 0.1) var near: float = 2.7
 ## How long they hum at you before they sting, in seconds.
@@ -70,6 +84,8 @@ var _swarm: MultiMeshInstance3D = null
 var _dial: SenseDial = SenseDial.new()
 var _at: PackedVector3Array = PackedVector3Array()
 var _luck: PackedVector3Array = PackedVector3Array()
+# Where each of them sits when it's drowsy. Found the first time, once the mats are laid.
+var _seats: PackedVector3Array = PackedVector3Array()
 
 
 func _ready() -> void:
@@ -109,10 +125,22 @@ static func comma(index: int, of: int) -> Vector3:
 func _physics_process(delta: float) -> void:
 	_mind(delta)
 	_show_dial()
+	if veil != null:
+		veil.emitting = mood == Mood.DROWSY and _drowsy > CLEARING_SECONDS
+	_sound_angry(delta)
 	if hum != null:
 		var stirred: float = alarm if mood != Mood.DROWSY else -0.5
 		hum.pitch_scale = lerpf(hum.pitch_scale, _hum_pitch * (1.0 + 0.45 * stirred), 6.0 * delta)
 		hum.volume_db = lerpf(hum.volume_db, _hum_volume + 9.0 * stirred, 6.0 * delta)
+
+
+func _sound_angry(delta: float) -> void:
+	if angry == null or angry.stream == null:
+		return
+	angry.volume_db = lerpf(angry.volume_db, lerpf(ANGRY_DB.x, ANGRY_DB.y, sqrt(alarm)), 8.0 * delta)
+	var heard: bool = alarm > 0.0 or angry.volume_db > ANGRY_DB.x + 2.0
+	if angry.playing != heard:
+		angry.playing = heard
 
 
 func _mind(delta: float) -> void:
@@ -138,7 +166,7 @@ func _mind(delta: float) -> void:
 	alarm = minf(1.0, alarm + delta / warning_seconds)
 	if alarm < 1.0:
 		mood = Mood.LIFTED
-		_until_sting = 0.0
+		_until_sting = STRIKE_SECONDS
 		return
 	mood = Mood.STINGING
 	_until_sting -= delta
@@ -205,18 +233,21 @@ func _process(delta: float) -> void:
 	_time += delta * _pace
 	var wanted: Vector3 = _middle_now()
 	var way: Vector3 = wanted - _middle
+	if mood == Mood.STINGING:
+		# Always headed for you, even on the way out of a dart.
+		way = _chest()
 	if way.length() > 0.3:
 		var turned: Vector3 = _heading.lerp(way.normalized(), 1.0 - exp(-5.0 * delta))
 		if turned.length() > 0.05:
 			_heading = turned.normalized()
-	_middle = _middle.lerp(wanted, 1.0 - exp(-(4.5 if mood == Mood.STINGING else 2.2) * delta))
+	_middle = _middle.lerp(wanted, 1.0 - exp(-(9.0 if mood == Mood.STINGING else 2.2) * delta))
 	var made: MultiMesh = _swarm.multimesh
 	var home: Transform3D = global_transform.affine_inverse()
 	for i: int in count:
 		var to: Vector3 = _place_for(i)
 		var luck: Vector3 = _luck[i]
 		var before: Vector3 = _at[i]
-		var keen: float = (2.0 + 3.5 * luck.x) * (0.45 if mood == Mood.DROWSY else 1.0)
+		var keen: float = (2.0 + 3.5 * luck.x) * _keenness()
 		_at[i] = before.lerp(to, 1.0 - exp(-keen * delta))
 		var move: Vector3 = _at[i] - before
 		var flat: Vector3 = Vector3(move.x, move.y * 0.45, move.z)
@@ -224,6 +255,20 @@ func _process(delta: float) -> void:
 				else Basis(Vector3.UP, luck.y * TAU + 0.4 * sin(_time + luck.z * 9.0))
 		made.set_instance_transform(i, home * Transform3D(
 				faced.scaled(Vector3.ONE * bee_size * (0.8 + 0.4 * luck.z)), _at[i]))
+
+
+func _keenness() -> float:
+	match mood:
+		Mood.DROWSY:
+			return 0.45
+		Mood.STINGING:
+			return 2.0
+	return 1.0
+
+
+# The way from the patch to the middle of whoever they're cross with.
+func _chest() -> Vector3:
+	return player.global_position + Vector3.UP * 1.1 - global_position
 
 
 func _pace_now() -> float:
@@ -243,13 +288,12 @@ func _middle_now() -> Vector3:
 		Mood.LIFTED:
 			return global_position + Vector3.UP * lerpf(0.6, HANG, alarm)
 		Mood.STINGING:
-			var chest: Vector3 = player.global_position + Vector3.UP * 1.1 - global_position
-			# In and out: they dart, they don't cling.
-			var dart: float = 0.72 + 0.28 * sin(_time * 3.0)
-			return global_position + (chest * dart).limit_length(LEASH)
+			# In and out: they dart, they don't cling, and they're on you as each sting lands.
+			var dart: float = 0.88 + 0.12 * cos(TAU * _until_sting / sting_seconds)
+			return global_position + (_chest() * dart).limit_length(LEASH)
 		Mood.FEEDING:
 			if is_instance_valid(_meal):
-				return _meal.global_position + Vector3.UP * 0.35
+				return _meal.global_position + Vector3.UP * 0.12
 	return global_position
 
 
@@ -264,21 +308,57 @@ func _place_for(index: int) -> Vector3:
 		Mood.SETTLED:
 			return global_position + (drift + luck * 0.6 - Vector3(0.3, -0.5, 0.3)) * spread
 		Mood.DROWSY:
-			# Down onto the flowers, one here and one there.
-			var seat: Vector3 = (luck * 2.0 - Vector3.ONE) * spread
-			return global_position + Vector3(seat.x, -0.12 + 0.1 * luck.y, seat.z) \
-					+ Vector3.UP * 0.05 * sin(_time + beat)
+			# Down onto the flowers, but for one here and there that hasn't dropped off yet.
+			if index % 10 == 0:
+				return _seat(index) + Vector3.UP * 0.4 + drift * 0.25
+			return _seat(index) + Vector3.UP * 0.008 * sin(_time + beat)
 	var out: Vector3 = (luck * 2.0 - Vector3.ONE).limit_length(1.0)
 	var circling: Vector3 = out.rotated(Vector3.UP, _time * (1.4 + luck.z) + beat)
 	if mood == Mood.FEEDING:
-		return _middle + circling * Vector3(0.5, 0.35, 0.5) + drift * 0.08
+		return _middle + circling * Vector3(0.8, 0.12, 0.8) + drift * 0.03
 	var tail: Vector3 = comma(index, count)
 	var thick: float = 0.62 if tail == Vector3.ZERO else lerpf(0.42, 0.1, -tail.y / 1.35)
 	if mood == Mood.STINGING:
 		# The comma stretches into a dart along the way they're going.
-		tail = _heading * tail.y * 0.8
-		thick *= 0.75
+		tail = _heading * tail.y * 1.4
+		thick *= 0.5
 	return _middle + tail + circling * thick + drift * 0.1
+
+
+func _seat(index: int) -> Vector3:
+	if _seats.is_empty():
+		_find_seats()
+	return _seats[index]
+
+
+# On top of a tuft of thyme for each of them. The bank slopes, so it goes by the mats.
+func _find_seats() -> void:
+	var mats: Array[MeshInstance3D] = []
+	if flowers != null:
+		for mat: Node in flowers.find_children("Mat*", "Node3D", false):
+			for part: Node in mat.find_children("*", "MeshInstance3D", true, false):
+				var mesh: MeshInstance3D = part as MeshInstance3D
+				if mesh.global_position.distance_to(global_position) < SEAT_REACH:
+					mats.append(mesh)
+	var points: Dictionary[Mesh, PackedVector3Array] = {}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 908
+	for i: int in count:
+		var seat: Vector3 = global_position + (_luck[i] * 2.0 - Vector3.ONE) * spread
+		if not mats.is_empty():
+			var on: MeshInstance3D = mats[i % mats.size()]
+			if not points.has(on.mesh):
+				points[on.mesh] = on.mesh.get_faces()
+			var tops: PackedVector3Array = points[on.mesh]
+			if not tops.is_empty():
+				# The highest of a handful: a flower, not a root.
+				var best: Vector3 = tops[rng.randi() % tops.size()]
+				for _try: int in 7:
+					var other: Vector3 = tops[rng.randi() % tops.size()]
+					if other.y > best.y:
+						best = other
+				seat = on.global_transform * best + Vector3.UP * 0.02
+		_seats.append(seat)
 
 
 func _build() -> void:
@@ -291,7 +371,7 @@ func _build() -> void:
 	var look: ShaderMaterial = ShaderMaterial.new()
 	look.shader = SHADER
 	# The crowd reads as a crowd close to, where a line of bees has to be followed.
-	look.set_shader_parameter(&"glow", 1.9)
+	look.set_shader_parameter(&"glow", 0.8)
 	look.set_shader_parameter(&"glow_tint", AMBER)
 	look.set_shader_parameter(&"glow_from", 2.5)
 	look.set_shader_parameter(&"glow_full", 9.0)

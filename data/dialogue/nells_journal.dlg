@@ -111,10 +111,10 @@ set home_bees_told
 ~ thyme
 ? not home_bees_told
 -> bees
+? home_bees_first_sting and not home_bees_smoke_told
+-> thyme_smoke
 ? not home_hives_asked
 -> thyme_hives
-? home_bees_stung and not home_bees_smoke_told
--> thyme_smoke
 ? home_bees_hint
 -> thyme_wall
 nell: Your gran always went up late in the day. She liked to stand and watch where they were all off to.

@@ -9,7 +9,7 @@ extends Node3D
 ## The bees that show the way never hurt. The ones on the patch do (#907): see
 ## [BeeSwarm]. Pull some heather by the path, light it at the lamp by the hives, and the
 ## smoke settles them. Something sweet draws them off, or a hook can fetch a sprig from the
-## brow. Stung to your last half-heart, you wake under that lamp with all you carried. Once
+## brow. Stung to your last half-heart, you wake on that path with all you carried. Once
 ## you have the thyme they never mind you again.
 ##
 ## The words are in look.dlg. This hands each [Beehive] its [BeeLine], lets you
@@ -22,6 +22,8 @@ const WORDS: StringName = &"look"
 const PULLED: StringName = &"home_heather_pulled"
 const LIT: StringName = &"home_heather_lit"
 const STUNG: StringName = &"home_bees_stung"
+## Set by the very first sting, which is enough for Nell to notice your hands.
+const FIRST_STING: StringName = &"home_bees_first_sting"
 ## How long the hook may take to bring a sprig home, in seconds.
 const REEL_SECONDS: float = 4.0
 
@@ -41,6 +43,8 @@ const REEL_SECONDS: float = 4.0
 @export var lamp: Interactable3D
 ## Where you wake if they get the better of you, facing the way it faces.
 @export var wake_spot: Marker3D
+@export var sting_sound: AudioStreamPlayer
+@export var light_sound: AudioStreamPlayer
 
 var _sprig: Smell = null
 var _hooking: bool = false
@@ -74,9 +78,7 @@ func _exit_tree() -> void:
 
 ## What Interact says at the patch.
 func prompt() -> String:
-	if not is_wanted():
-		return "Look at the thyme"
-	return "Pick wild thyme" if swarm.lets_you_pick() else ""
+	return "Pick wild thyme" if is_wanted() and swarm.lets_you_pick() else "Look at the thyme"
 
 
 ## Whether Nell is waiting for some.
@@ -87,7 +89,8 @@ func is_wanted() -> bool:
 
 ## Picks a sprig for [param player], if it's wanted. With your hands full it's
 ## still picked: Nell's range hands you the sprig when the stew wants it.
-## Returns whether you got one.
+## Returns whether you got one. With the bees thick on it you only look, and looking is safe:
+## they mind you only while you can move.
 func pick(player: Player3D) -> bool:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null or talk.is_active():
@@ -96,6 +99,7 @@ func pick(player: Player3D) -> bool:
 		talk.play(WORDS, player, &"thyme_patch")
 		return false
 	if not swarm.lets_you_pick():
+		talk.play(WORDS, player, &"thyme_guarded")
 		return false
 	return _get_sprig(player, talk)
 
@@ -115,6 +119,7 @@ func light_heather(who: Player3D) -> void:
 	if not smoke.can_light(who.toolbar.top()):
 		return
 	smoke.light(who.toolbar.top())
+	light_sound.play()
 	_explain_once(LIT, &"heather_lit")
 
 
@@ -143,6 +148,9 @@ func _get_sprig(who: Player3D, talk: Conversation) -> bool:
 func _on_stung() -> void:
 	if _fainting:
 		return
+	Game.dialogue.set_flag(FIRST_STING)
+	sting_sound.pitch_scale = randf_range(0.92, 1.12)
+	sting_sound.play()
 	var duellist: Duellist = player.get_node(^"Duellist") as Duellist
 	if duellist.hearts.halves > 1:
 		duellist.sting()

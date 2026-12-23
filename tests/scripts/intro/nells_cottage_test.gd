@@ -822,10 +822,23 @@ func test_a_voyage_part_way_through_the_old_errand_gets_the_whole_ask() -> void:
 					"%s was left without %s" % [had, flag]).is_true()
 
 
-# What Nell says from the top, taking the first reply each time.
-func _read(state: DialogueState) -> String:
+# One sting is enough for her to say how your gran did it, and she says it once, whether
+# or not you've been to the hives.
+func test_nell_sees_your_stung_hands_and_tells_you_about_the_smoke() -> void:
+	for asked: bool in [true, false]:
+		var state: DialogueState = DialogueState.new()
+		state.set_flag(&"home_bees_told")
+		state.set_flag(&"home_bees_first_sting")
+		if asked:
+			state.set_flag(&"home_hives_asked")
+		assert_str(_read(state, &"thyme")).contains("smoking heather")
+		assert_str(_read(state, &"thyme")).not_contains("smoking heather")
+
+
+# What Nell says from [param section], taking the first reply each time.
+func _read(state: DialogueState, section: StringName = DialogueTree.START) -> String:
 	var talk: DialogueRunner = DialogueRunner.new()
-	assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state)).is_true()
+	assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state, section)).is_true()
 	var said: String = ""
 	for step: int in 40:
 		if not talk.is_active():

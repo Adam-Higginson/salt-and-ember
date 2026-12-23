@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d2ma578nhkskb" path="res://scripts/life/heather_smoke.gd" id="1"]
 [ext_resource type="Script" uid="uid://cf0iyfe3x2jjo" path="res://scripts/wind/wind_smoke.gd" id="2"]
+[ext_resource type="Script" uid="uid://b61fjofoekh2d" path="res://scripts/audio/optional_sound_3d.gd" id="4"]
 [ext_resource type="Texture2D" uid="uid://64cqqrq8qusd" path="res://assets/placeholder/vfx/smoke_puff.png" id="3"]
 
 [sub_resource type="Gradient" id="CloudFade"]
@@ -59,10 +60,17 @@ material = SubResource("PuffLook")
 
 [sub_resource type="Gradient" id="RibbonFade"]
 offsets = PackedFloat32Array(0, 0.15, 1)
-colors = PackedColorArray(1, 0.7, 0.42, 0, 1, 0.86, 0.76, 0.55, 0.85, 0.78, 0.86, 0)
+colors = PackedColorArray(1, 0.7, 0.42, 0, 1, 0.86, 0.76, 0.36, 0.85, 0.78, 0.86, 0)
 
 [sub_resource type="GradientTexture1D" id="RibbonRamp"]
 gradient = SubResource("RibbonFade")
+
+[sub_resource type="Curve" id="RibbonGrow"]
+_data = [Vector2(0, 0.45), 0.0, 0.6, 0, 0, Vector2(1, 1), 0.4, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="RibbonGrowTex"]
+curve = SubResource("RibbonGrow")
 
 [sub_resource type="ParticleProcessMaterial" id="RibbonRise"]
 direction = Vector3(0, 1, 0)
@@ -72,6 +80,7 @@ initial_velocity_max = 0.6
 gravity = Vector3(0.1, 0.1, 0.05)
 scale_min = 0.1
 scale_max = 0.16
+scale_curve = SubResource("RibbonGrowTex")
 color_ramp = SubResource("RibbonRamp")
 turbulence_enabled = true
 turbulence_noise_strength = 0.5
@@ -125,3 +134,12 @@ mesh = SubResource("EmberBall")
 light_color = Color(1, 0.55, 0.25, 1)
 light_energy = 0.7
 omni_range = 1.6
+
+[node name="Hiss" type="AudioStreamPlayer3D" parent="."]
+volume_db = 8.0
+unit_size = 2.0
+max_distance = 14.0
+bus = &"Ambience"
+script = ExtResource("4")
+recording = "res://assets/third_party/elevenlabs/bees/smoulder.ogg"
+loop = true

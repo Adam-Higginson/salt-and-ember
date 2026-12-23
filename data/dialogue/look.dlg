@@ -145,6 +145,11 @@ narrator: Wild thyme, all the way down the bank.
 narrator: The bees don't mind you now.
 -> END
 
+# Reaching for it with the bees still on it (AskTheBees, #907).
+~ thyme_guarded
+narrator: The bees are thick on it, and they don't like you this close. There's a burnt end of heather on the flat stone.
+-> END
+
 # Pulling heather, lighting it, and what happens without it (AskTheBees, #907).
 ~ heather_pulled
 @hold_up heather
@@ -157,7 +162,7 @@ narrator: It catches, and smokes more than it burns. Enough for about a minute.
 -> END
 
 ~ bees_stung
-narrator: You wake under the lamp by the hives, stung all over. Nothing's lost but your pride. Along the path the heather is still in flower.
+narrator: You wake on the path by the hives, stung all over. Smoke would quiet them, and the heather along the path is dry.
 -> END
 
 ~ thyme_picked

@@ -104,6 +104,10 @@ The gate latch, hinge and runner bridge brook (assets/third_party/elevenlabs/woo
 were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v2.
 Kept in the private art library under the ElevenLabs terms.
 
+The angry swarm, the sting, the heather catching and its smoulder
+(assets/third_party/elevenlabs/bees/) were generated with ElevenLabs (elevenlabs.io),
+eleven_text_to_sound_v3, under a commercial licence. Kept in the private art library.
+
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The

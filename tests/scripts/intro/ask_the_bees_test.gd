@@ -112,6 +112,7 @@ func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
 	while not player.toolbar.is_full():
 		player.toolbar.add(ItemInstance.new(onion))
 	assert_bool(_bees.pick(player)).is_false()
+	await _hush()
 	_bees.swarm.mood = BeeSwarm.Mood.DROWSY
 	# Hands full of other things don't stop you: Nell's range hands you a sprig.
 	assert_bool(_bees.pick(player)).is_true()
@@ -248,8 +249,21 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	await physics_ticks(_runner, 180)
 	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.SETTLED)
 	assert_int(hearts.halves).is_equal(6)
+	# Reaching for it says why not, and reading that costs you nothing.
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 20)
+	assert_str(_bees.prompt()).is_not_empty()
+	assert_bool(_bees.pick(player)).is_false()
+	await physics_ticks(_runner, 200)
+	assert_int(hearts.halves).is_equal(6)
+	assert_bool(Game.dialogue.is_set(AskTheBees.FIRST_STING)).is_false()
+	await _hush()
 	# Stay, and they see you off.
 	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	var slot: int = 0
+	while player.toolbar.get_item(slot) == null \
+			or player.toolbar.get_item(slot).item.id != &"heather":
+		slot += 1
 	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
 	for i: int in 900:
 		if Game.dialogue.is_set(AskTheBees.STUNG):
@@ -263,16 +277,16 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	assert_bool(player.controls_enabled).is_true()
 	# Smoke settles them until it's spent. Put away, it makes none.
 	Game.dialogue.set_flag(AskTheBees.LIT)
-	player.toolbar.select(0)
+	player.toolbar.select(slot)
 	_bees.light_heather(player)
 	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
 	await physics_ticks(_runner, 10)
 	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.DROWSY)
 	assert_bool(_bees.smoke.can_light(player.toolbar.top())).is_false()
-	player.toolbar.select(5)
+	player.toolbar.select((slot + 1) % Toolbar.SLOT_COUNT)
 	await physics_ticks(_runner, 5)
 	assert_bool(_bees.smoke.is_smoking()).is_false()
-	player.toolbar.select(0)
+	player.toolbar.select(slot)
 	_bees.smoke._left = 0.05
 	await physics_ticks(_runner, 10)
 	assert_bool(player.toolbar.has_item(&"heather")).is_false()
