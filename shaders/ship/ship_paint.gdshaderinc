@@ -102,7 +102,25 @@ void vertex() {
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 
+#ifdef NEAR
+// Gone by the first, whole by the second, in metres from the camera.
+uniform float gone_by = 2.2;
+uniform float whole_by = 2.8;
+// How far either side of the middle of the picture, where the player is.
+uniform float middle = 0.13;
+#endif
+
 void fragment() {
+#ifdef NEAR
+	if (!IN_SHADOW_PASS) {
+		vec2 speck = floor(FRAGCOORD.xy);
+		if (fract(52.9829189 * fract(dot(speck, vec2(0.06711056, 0.00583715))))
+				>= max(smoothstep(gone_by, whole_by, length(VERTEX)),
+				smoothstep(middle * 0.6, middle, abs(SCREEN_UV.x - 0.5)))) {
+			discard;
+		}
+	}
+#endif
 	float out_by = 0.0;
 	float lit = reach > 0.0 ? 1.0 : 0.0;
 	bool spreading = reach > 0.0 && reach < WHOLE;

@@ -73,9 +73,10 @@ lantern: It didn't work.
 @look lantern tired
 @wait 1.1
 set ship_lantern_spent
-@go lantern on_the_table
 @wait 0.5
+@place lantern over_the_table
 @shot table_close cut
+@go lantern on_the_table
 @look lantern asleep
 @wait 1.6
 @shot free
@@ -165,7 +166,8 @@ lantern: Oh.
 lantern: We lit the wrong one.
 set ship_saw_great_lantern
 @home lantern
-@shot free
+@wait 0.6
+@shot free cut
 
 ~ enough
 @shot on_the_walkway cut
@@ -178,7 +180,7 @@ lantern: What if I'm not enough?
 set ship_enough_for_me
 @wait 1.4
 @home lantern
-@shot free
+@shot free cut
 
 # The great lantern takes flame, and the ship comes back to herself.
 ~ relight

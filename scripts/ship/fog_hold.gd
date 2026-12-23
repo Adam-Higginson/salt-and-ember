@@ -60,6 +60,13 @@ func _process(delta: float) -> void:
 		storm.sanctuaries = pockets()
 
 
+## The fog is at once where the lights hold it, with nothing left of where it was:
+## for behind a cut.
+func settle() -> void:
+	for light: Light in _lights:
+		light.shown = _reach_of(light)
+
+
 ## The clear air as the fog draws it: where, and how many metres. The widest first.
 func pockets() -> PackedVector4Array:
 	var held: PackedVector4Array = PackedVector4Array()
@@ -76,7 +83,7 @@ func pockets() -> PackedVector4Array:
 func depth_at(point: Vector3) -> float:
 	var deepest: float = -INF
 	for light: Light in _lights:
-		if is_instance_valid(light.node):
+		if is_instance_valid(light.node) and light.shown > 0.0:
 			deepest = maxf(deepest, light.shown - light.at.distance_to(point))
 	return deepest
 

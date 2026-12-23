@@ -107,6 +107,15 @@ func test_a_voyage_saved_with_the_key_or_just_fed_can_go_on() -> void:
 	assert_float(film.bow_fog.thickness).is_equal(0.0)
 
 
+## You walk out into it: it's shut over the bow until you've lit her.
+func test_the_fog_shuts_over_the_bow_again_until_she_is_lit() -> void:
+	_reach(LostShip.SEEN)
+	var film: LostShip = await _aboard()
+	assert_float(film.sounds.storm.thickness).is_greater(film.seen_fog)
+	var bow: Vector3 = (film.ship.get_node(^"Marks/OverTheBurner") as Node3D).global_position
+	assert_bool(film.hold.holds(bow)).is_false()
+
+
 ## The crew's everyday chatter is for a ship that's at home. Here the captain's frozen and
 ## the lantern hasn't met him.
 func test_nobody_chats_on_the_lost_ship() -> void:

@@ -34,8 +34,15 @@ const CARD: StringName = &"ship_soup_card_read"
 ## The captain's cabin and the galley with its crawl, in the ship's space.
 const CABIN: AABB = AABB(Vector3(-4.3, 6.4, 6.27), Vector3(8.6, 3.0, 5.6))
 const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
+## How far he leans to drink, in radians.
+const SIP_LEAN: float = -0.32
+## What goes in the soup before the chilli, whole or cut, and what it's cooked in.
+const SOUP: Array[StringName] = [&"tomato", &"diced_tomato", &"onion", &"chopped_onion"]
+const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
+## Where he hangs as you climb: at your side, clear of your back.
+const HIP: Vector3 = Vector3(0.44, 0.85, 0.2)
 const FIREWOOD: StringName = &"firewood"
 ## Said as often as they're needed. Everything else is said once.
 const AGAIN: Array[StringName] = [&"go_back", &"locked", &"fog_at_the_hatch",
@@ -91,24 +98,38 @@ const STALE: float = 9.0
 @export var water_fog: float = 0.075
 @export var deck_fog: float = 0.27
 @export var seen_fog: float = 0.055
+## How thick it closes in again over the bow once you leave the glass, and how far he
+## holds it as you walk out into it: more, the nearer you come to the great lantern.
+@export var walk_fog: float = 0.36
+@export var walk_reach: float = 5.4
+@export var bow_reach: float = 10.5
 @export_group("Shots and lights")
 ## The camera while you go over the rail, and the board her lightning reads out.
 @export var over_the_rail: Node3D
 @export var name_board: CarvedName
+## Where he goes ahead of you, over the rail.
+@export var he_goes_first: Node3D
 ## The gleam on the brass, once the fog's off it.
 @export var glint: MeshInstance3D
 ## How thick the far fog is once he has pushed it back from the bow (see
 ## [member GreatLanternRelit.cold_density]).
 @export var seen_density: float = 0.012
+## And once it has shut again, as you walk out into it.
+@export var walk_density: float = 0.04
+## Where he goes over her rail, before he waits for you inside it.
+@export var over_her_rail: Node3D
 
 var running: bool = false
 
 var _spirit: LanternSpirit
 var _model: CharacterModel
+var _hip: Node3D = Node3D.new()
 var _clock: float = 0.0
 var _said: Dictionary[StringName, bool] = {}
 var _clinging: bool = false
 var _window_open: float = 0.0
+## How far the fog has gathered over the bow again since, 0 to 1.
+var _gathered: float = 0.0
 var _lit_as_far_as: float = -1.0
 # How well he was fed, 0 to 1, until there's a moment to say so.
 var _cooked: float = -1.0
@@ -126,22 +147,30 @@ var _pot_wanted: StringName = &""
 var _nudges: Dictionary[StringName, int] = {}
 var _news: JournalNews
 var _tween: Tween
+var _gathering: Tween
 
 
 func _ready() -> void:
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
 	_model = player.get_node(^"Model/Character") as CharacterModel
+	_hip.position = HIP
+	player.get_node(^"Model").add_child(_hip)
 	relit.can_light = func() -> bool: return _is(FED) and _is(ENOUGH)
 	hold.add(_spirit, _his_reach)
 	# From the glass outwards: the deck, the rail, the boom, and last what hangs off it.
-	hold.add(by_the_window, func() -> float: return 19.0 * _window_open)
+	hold.add(by_the_window, func() -> float: return 19.0 * _window_open * (1.0 - _gathered))
 	hold.add(ship.get_node(^"Marks/OverTheBurner") as Node3D,
-			func() -> float: return 0.0 if _is(LIT) else 10.0 * smoothstep(0.62, 1.0, _window_open))
+			func() -> float: return 0.0 if _is(LIT) \
+					else 10.0 * smoothstep(0.62, 1.0, _window_open) * (1.0 - _gathered))
 	Game.dialogue.flag_changed.connect(_on_flag)
 	climb.topping_out.connect(func() -> void:
 		if _murmur != null:
 			_murmur.stop()
 		player.camera_rig.hold_shot(over_the_rail, true)
+		_spirit.hold_at(over_her_rail)
+		get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
+			if _spirit.held == over_her_rail:
+				_spirit.hold_at(he_goes_first))
 		# Turned now, so it has settled behind you by the time it's wanted.
 		player.camera_rig.look_along(Vector3(0.35, 0.0, 0.94)))
 	climb.topped_out.connect(_over_the_rail)
@@ -184,6 +213,14 @@ func _join_the_talk() -> void:
 
 # The first sight of all of her comes by lightning: something hangs off the bow.
 func _on_cue(cue: StringName, args: PackedStringArray) -> void:
+	if cue == &"start":
+		# The two of them together have no trouble with it.
+		_gather(0.0, 2.4)
+	if cue == &"shot" and not args.is_empty() and args[0] == "free" and _is(SEEN) and not _is(LIT):
+		# It has shut behind the cut, so you walk out into it.
+		_gathered = 1.0
+		_far_fog()
+		hold.settle()
 	if cue == &"shot" and not args.is_empty() and args[0] == "boat_wide":
 		await _wait(0.6)
 		sounds.storm.strike_now()
@@ -233,8 +270,9 @@ func stand() -> void:
 	log_in_the_grate.visible = _is(LAID)
 	blanket_on_him.visible = _is(BLANKET_ON)
 	_window_open = 1.0 if _is(SEEN) else 0.0
+	_gathered = 1.0 if _is(SEEN) and not _is(LIT) else 0.0
 	if _is(SEEN):
-		relit.cold_density = seen_density
+		_far_fog()
 	captain.frost = 0.0 if _is(LIT) else 1.0
 	if _is(AWAKE):
 		captain.awake_already()
@@ -250,6 +288,7 @@ func stand() -> void:
 		if keeper.bring_back():
 			_spirit.snap_to_player()
 			_put_him(true)
+	hold.settle()
 
 
 func _place_by_flags() -> void:
@@ -277,13 +316,17 @@ func _process(delta: float) -> void:
 	if _clinging:
 		_cling(delta)
 	var talking: bool = _in_a_scene()
-	hud.visible = talking or not _clinging
+	hud.visible = talking or not (_clinging or climb.is_climbing())
 	_hear()
 	if _lit_as_far_as != relit.spread:
 		_lit_as_far_as = relit.spread
 		captain.light_from(relit.global_position, relit.spread * relit.whole_ship, relit.spread >= 1.0)
 	if climb.is_climbing():
 		_on_the_ladder()
+	if _is(SEEN):
+		sounds.storm.thickness = _fog_now()
+		if not _is(LIT):
+			_far_fog()
 	# A table or a hook has his weight only while he's on it.
 	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
@@ -312,7 +355,7 @@ func _how_far_gone() -> float:
 
 func _fog_now() -> float:
 	if _is(SEEN):
-		return seen_fog
+		return lerpf(seen_fog, walk_fog, _gathered)
 	return deck_fog if _is(ABOARD) else water_fog
 
 
@@ -329,7 +372,8 @@ func _in_a_scene() -> bool:
 func _his_reach() -> float:
 	if _is(FED):
 		# He doesn't know his own strength until he puts it to the glass.
-		return lerpf(low_reach, well_reach, _window_open)
+		var ahead: float = lerpf(walk_reach, bow_reach, smoothstep(-13.0, -18.0, _here().z))
+		return lerpf(lerpf(low_reach, well_reach, _window_open), ahead, _gathered)
 	if _is(SPENT):
 		return 0.0
 	var pressed: float = smoothstep(-5.0, -13.0, _here().z) if _here().z < -5.0 else 0.0
@@ -371,10 +415,8 @@ func take_the_ladder() -> void:
 	_clinging = false
 	_model.shown_clip = &""
 	climb.start(player, 0)
-	if _model.belt != null:
-		_spirit.hold_at(_model.belt, false)
-	else:
-		_spirit.let_go()
+	# At your side, clear of your back.
+	_spirit.hold_at(_hip, false)
 	player.camera_rig.look_along(-climb.ladder.outward())
 
 
@@ -442,7 +484,7 @@ func _notice(delta: float) -> void:
 	if _is(SEEN) and not _is(LIT):
 		if at.y > 3.3 and at.z < -7.0 and not below:
 			_say(&"follow")
-		if at.z < -14.5 and at.y > 3.3:
+		if at.z < -16.6 and at.y > 3.3:
 			_say(&"enormous")
 		if at.z < -18.6 and not _is(ENOUGH):
 			_play(&"enough")
@@ -625,7 +667,9 @@ static func what_the_pot_wants(pot: ItemInstance, knows_how: bool) -> StringName
 	if inside.is_empty() or not pot.contents.get_active_reactions().is_empty() \
 			or &"tomato_soup" in inside or &"spicy_tomato_soup" in inside:
 		return &""
-	if pot.contents.room() <= 0:
+	var dry: Array[StringName] = inside.filter(func(id: StringName) -> bool: return id not in WET)
+	if pot.contents.room() <= 0 or dry.any(func(id: StringName) -> bool:
+			return id not in SOUP or dry.count(id) > 1) or inside.size() - dry.size() > 1:
 		return &"pot_spoilt"
 	if not knows_how:
 		return &"pot_wants_what"
@@ -670,6 +714,47 @@ func _open_the_fog(seconds: float) -> void:
 	_tween.tween_callback(_gleam)
 
 
+# Lets the fog off the bow, or back over it.
+func _gather(goal: float, seconds: float) -> void:
+	if _gathering != null:
+		_gathering.kill()
+	_gathering = create_tween()
+	_gathering.tween_property(self, ^"_gathered", goal, seconds).set_trans(Tween.TRANS_SINE)
+
+
+func _far_fog() -> void:
+	relit.cold_density = lerpf(seen_density, walk_density, _gathered)
+
+
+# He leans over the bowl and draws it up.
+func _sip() -> void:
+	var bowl: Vector3 = (supper.get_node(^"PlateSpot") as Node3D).global_position + Vector3.UP * 0.08
+	var way: Vector3 = _spirit.global_position + Vector3.UP * 0.12 - bowl
+	var lean: Tween = create_tween()
+	lean.tween_property(_spirit, ^"slumped", SIP_LEAN, 0.5).set_trans(Tween.TRANS_SINE)
+	lean.tween_interval(supper.eat_seconds - 1.0)
+	lean.tween_property(_spirit, ^"slumped", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	var drawn: CPUParticles3D = PanFeel.make_steam()
+	drawn.color = Color(1.0, 0.3, 0.12, 3.2)
+	drawn.amount = 26
+	drawn.lifetime = 0.7
+	drawn.emission_sphere_radius = 0.035
+	drawn.direction = way.normalized()
+	drawn.spread = 5.0
+	drawn.gravity = Vector3.ZERO
+	drawn.initial_velocity_min = way.length() / drawn.lifetime
+	drawn.initial_velocity_max = drawn.initial_velocity_min
+	drawn.scale_amount_min = 0.35
+	drawn.scale_amount_max = 0.7
+	add_child(drawn)
+	drawn.global_position = bowl
+	drawn.emitting = true
+	await _wait(supper.eat_seconds - 0.5)
+	drawn.emitting = false
+	await _wait(1.0)
+	drawn.queue_free()
+
+
 # The last of it slides off the brass.
 func _gleam() -> void:
 	glint.show()
@@ -699,6 +784,7 @@ func _on_flag(flag: StringName, value: int) -> void:
 	if not running or value == 0:
 		if running and flag == LanternSpirit.LOW_FLAG:
 			_spirit.rekindle(1.0, COMES_ROUND)
+			_sip()
 			var clear: Tween = create_tween()
 			clear.tween_property(_spirit.face(), ^"dying", 0.0, COMES_ROUND * 0.7) \
 					.set_trans(Tween.TRANS_SINE)
@@ -728,7 +814,16 @@ func _on_flag(flag: StringName, value: int) -> void:
 			_set_edges()
 			# When you have the camera back, it's on the way to her.
 			player.camera_rig.look_along(Vector3.FORWARD)
+			if _tween != null:
+				_tween.kill()
+			_window_open = 1.0
+		ENOUGH:
+			# A little to one side, or a rope hangs down the middle of you.
+			player.camera_rig.look_along(Vector3(0.24, 0.0, -1.0))
 		LIT:
+			if _gathering != null:
+				_gathering.kill()
+			_gathered = 0.0
 			_set_edges()
 			create_tween().tween_property(captain, ^"frost", 0.0, 6.0)
 			_gone_quiet()

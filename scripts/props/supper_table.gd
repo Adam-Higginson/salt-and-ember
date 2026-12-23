@@ -255,7 +255,19 @@ func _drink(food: ItemInstance, seconds: float) -> void:
 		var down: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		down.tween_property(soup, ^"position:y", 0.024, seconds)
 		down.tween_property(soup, ^"scale", Vector3(0.48, 1.0, 0.48), seconds)
-		await down.finished
+		down.chain().tween_property(soup, ^"scale", Vector3(0.02, 1.0, 0.02), 0.35)
+		down.parallel().tween_property(soup, ^"position:y", 0.018, 0.35)
+		await get_tree().create_timer(seconds * 0.7, false).timeout
+		# What steam there is drifts off by itself.
+		var steam: CPUParticles3D = _plate_spot.find_child("Steam", true, false) as CPUParticles3D
+		if steam != null:
+			steam.emitting = false
+		if down.is_running():
+			await down.finished
+		if is_instance_valid(soup):
+			soup.hide()
+			_eating = false
+			return
 	_clear(food)
 
 

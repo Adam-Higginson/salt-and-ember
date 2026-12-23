@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://bh2be7tom4pgq"]
 
-[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
+[ext_resource type="Shader" path="res://shaders/ship/ship_paint_near.gdshader" id="1"]
 [ext_resource type="Texture2D" uid="uid://lero210np3qm" path="res://assets/placeholder/ship/rope_paint.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://b87d6poyvxuvn" path="res://assets/placeholder/ship/rope_relief.png" id="3"]
 
