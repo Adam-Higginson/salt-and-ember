@@ -48,9 +48,8 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	await _read_until(runner, grave, IntoTheGrave.Beat.SWIM)
 	assert_bool(grave.is_swimming()).is_true()
 	runner.simulate_action_press("move_up")
-	await _read_until(runner, grave, IntoTheGrave.Beat.HAND)
+	await _read_until(runner, grave, IntoTheGrave.Beat.GIVING)
 	runner.simulate_action_release("move_up")
-	assert_bool(grave.take_hand()).is_true()
 	await _read_until(runner, grave, IntoTheGrave.Beat.DONE)
 	if not flow.is_finished:
 		assert_bool(await signal_within_ticks(runner, flow.finished, 1800)).is_true()

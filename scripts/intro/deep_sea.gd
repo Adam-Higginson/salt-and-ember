@@ -351,8 +351,10 @@ func _build_risen() -> void:
 				* Basis(Vector3.UP, chance.randf() * TAU)
 		hung[chance.randi() % HERO_KINDS.size()].append(Transform3D(
 				turn.scaled(Vector3.ONE * chance.randf_range(1.2, 1.9)), at))
-	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16})
-	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"glass": 1.0})
+	# They ride with the sea, so their swing can't come from where they are: it
+	# would be a new one every frame.
+	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"roams": 1.0})
+	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"roams": 1.0, &"glass": 1.0})
 	var glow: ShaderMaterial = _paint("shallow_glow")
 	# Over the top of the sea, which is drawn first of the see-through things.
 	glow.render_priority = 6
