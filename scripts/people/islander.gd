@@ -40,6 +40,8 @@ const GROUP: StringName = &"islanders"
 const PLAYER_CLOSE: float = 2.2
 ## How near a stop somebody else has to be for it to be taken, in metres.
 const ELBOW_ROOM: float = 0.8
+## The lean that goes with picking something up or putting it back.
+const LEAN: StringName = &"Take_Up"
 ## Nearer than this, with nothing in the way, they go straight there rather than
 ## out to the footpath and back, in metres.
 const A_FEW_STEPS: float = 2.6
@@ -198,6 +200,7 @@ func _go_round() -> bool:
 		_busy = true
 		if animator != null:
 			animator.set_idle(home_animation)
+			animator.play_once(LEAN)
 		_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
 		_prop.put_back()
 		return true
@@ -280,6 +283,7 @@ func _start_work() -> void:
 		return
 	_prop = _at.takes
 	_busy = true
+	animator.play_once(LEAN)
 	_prop.taken.connect(func() -> void:
 		_busy = false
 		_show(clip), CONNECT_ONE_SHOT)
@@ -301,8 +305,15 @@ func _is_player_close() -> bool:
 
 
 func _show(clip: StringName) -> void:
-	if animator != null and clip != &"":
-		animator.set_idle(clip)
+	if animator == null or clip == &"":
+		return
+	var body: CharacterModel = animator.character
+	# Without this they'd go on with the last stop's work here.
+	if body != null and clip != home_animation and body.clip_length(&"Idle") > 0.0 \
+			and body.clip_length(clip) <= 0.0:
+		push_warning("Islander: %s has no animation '%s' in their cast file" % [crewmate.name, clip])
+		clip = home_animation
+	animator.set_idle(clip)
 
 
 # Dyes the greybox's coat.

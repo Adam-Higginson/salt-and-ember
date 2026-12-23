@@ -148,10 +148,11 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
-		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave"]
+		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
+		"Take_Up"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
-const OVER_STANDING: Array[StringName] = [&"Wave", &"Water_Beds"]
+const OVER_STANDING: Array[StringName] = [&"Wave", &"Water_Beds", &"Take_Up"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -2168,15 +2169,24 @@ static func _standing_gesture(talk: Animation, idle: Animation, resting_side: St
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
 
 
-# Puts the legs and the left arm of [param idle] under [param move].
+# Puts the legs and the left arm of [param idle] under [param move]. Godot's
+# import drops a track that never moves, so a leg the clip leaves still has no
+# track at all: it's given one, or it would stay where the last step left it.
 static func _stand_under(move: Animation, idle: Animation) -> void:
-	for track: int in move.get_track_count():
-		var bone: String = String(move.track_get_path(track).get_concatenated_subnames())
+	for source: int in idle.get_track_count():
+		var bone: String = String(idle.track_get_path(source).get_concatenated_subnames())
 		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
 				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))):
 			continue
-		var source: int = idle.find_track(move.track_get_path(track), move.track_get_type(track))
-		if source < 0 or idle.track_get_key_count(source) == 0:
+		var type: Animation.TrackType = idle.track_get_type(source)
+		if idle.track_get_key_count(source) == 0 \
+				or not type in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var track: int = move.find_track(idle.track_get_path(source), type)
+		if track < 0:
+			track = move.add_track(type)
+			move.track_set_path(track, idle.track_get_path(source))
+			move.track_insert_key(track, 0.0, idle.track_get_key_value(source, 0))
 			continue
 		for key: int in move.track_get_key_count(track):
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))

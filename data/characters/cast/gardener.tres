@@ -26,6 +26,5 @@ whole_clips = Dictionary[StringName, String]({
 &"Farm_PlantSeed": "res://assets/third_party/meshy/kid_anims/ual2.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
-&"Idle_FoldArms": "Idle_FoldArms_Loop",
 &"Idle": "Long_Breathe_and_Look_Around"
 })

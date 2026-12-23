@@ -9,6 +9,8 @@ nobody shuffles into another stance to wave. Writes one GLB per clip, which a ca
 by path like any other.
 
     Wave         a hand up beside the head, two swings, and down again (once)
+    Take_Up      a lean over something at knee height and up again (once). The game's own
+                 reach takes the hand to the handle (HeldProp), so only the back is moved here
     Water_Beds   leaning over with a can by its top handle, tipping it along the bed (loops)
 
 The body faces -Y with its left at +X. A hand is said by where the wrist is (metres), the way the
@@ -56,7 +58,12 @@ def water():
         (None, dict(bend=17, nod=26, turn=-6), hand(-.05, 20))]
 
 
-CLIPS = {"Wave": wave, "Water_Beds": water}
+def take_up():
+    return False, [(0, {}, {}), (.45, dict(bend=34, nod=30, turn=-9), {}), (.72, dict(bend=35, nod=30, turn=-9), {}),
+            (1.3, dict(bend=0, nod=0, turn=0), {})]
+
+
+CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water}
 
 
 def filled(keys, whole):

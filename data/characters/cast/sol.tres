@@ -14,14 +14,13 @@ eye_shape = Vector4(12, 5.6, -0.02, 9)
 iris_colour = Color(0.3059, 0.3373, 0.2353, 1)
 whole = "res://assets/third_party/characters/sol/source_face/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Fixing_Kneeling": "res://assets/third_party/meshy/kid_anims/ual1.glb",
-&"Idle_FoldArms": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
-&"Idle_FoldArms": "Idle_FoldArms_Loop",
 &"Idle": "Long_Breathe_and_Look_Around"
 })

@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="30_stop"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/people/watering_can.tscn" id="31_can"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/people/mallet.tscn" id="32_mallet"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stool.tscn" id="33_stool"]
 [ext_resource type="Script" path="res://scripts/dialogue/chatter.gd" id="15_chatter"]
 [ext_resource type="Resource" path="res://data/characters/cast/nell.tres" id="cast_nell"]
 [ext_resource type="Resource" path="res://data/characters/cast/kit.tres" id="cast_kit"]
@@ -78,11 +79,17 @@ listen_animation = &"Idle"
 [node name="Routine" parent="Kit" index="6"]
 coat_colour = Color(0.69, 0.33, 0.22, 1)
 
+[node name="CanStool" parent="." instance=ExtResource("33_stool")]
+position = Vector3(26.3, 9.8, 32.85)
+
+[node name="MalletStool" parent="." instance=ExtResource("33_stool")]
+position = Vector3(26.55, 9.8, 28.42)
+
 [node name="WateringCan" parent="." instance=ExtResource("31_can")]
-transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.35, 9.8, 32.95)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.3, 10.08, 32.85)
 
 [node name="Mallet" parent="." instance=ExtResource("32_mallet")]
-transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 26.25, 9.8, 28.15)
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 26.55, 10.08, 28.42)
 
 [node name="FernRound" type="Node3D" parent="."]
 editor_description = "Fern's round (#885): she takes the can, waters the beds along the row, brings it back, and stands by her thyme again."
@@ -125,7 +132,6 @@ seconds = Vector2(6, 10)
 [node name="SeeTheBeds" type="Marker3D" parent="SolRound"]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 28.3, 10.2, 35.2)
 script = ExtResource("30_stop")
-animation = &"Idle_FoldArms"
 seconds = Vector2(9, 15)
 
 [node name="Fern" parent="." instance=ExtResource("1_islander")]
