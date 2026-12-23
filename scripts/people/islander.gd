@@ -11,6 +11,11 @@ extends Node
 ## round until it's over, and a person who can't be reached (the walk was
 ## stopped) tries again after a pause.
 ##
+## Somebody with more to do has a longer round (#885): [member stops], places
+## gone to in order, each with its own work and perhaps something to pick up
+## there. They keep to the island's footpaths ([constant Walkways.FOOTPATHS])
+## where there are any.
+##
 ## Who they are is data (their [Person], their dialogue, their model): nothing
 ## here belongs to any one islander, so later islands reuse it.
 
@@ -29,6 +34,16 @@ enum Place {
 ## Emitted when they've set off, arrived or settled somewhere new.
 signal place_changed(place: Place)
 
+## The group every islander's routine is in.
+const GROUP: StringName = &"islanders"
+## Somebody on a round doesn't walk off while the player is this close, in metres.
+const PLAYER_CLOSE: float = 2.2
+## How near a stop somebody else has to be for it to be taken, in metres.
+const ELBOW_ROOM: float = 0.8
+## Nearer than this, with nothing in the way, they go straight there rather than
+## out to the footpath and back, in metres.
+const A_FEW_STEPS: float = 2.6
+
 ## The person this is the routine of: the parent, found if unset.
 @export var crewmate: Crewmate
 ## Their walker.
@@ -40,6 +55,9 @@ signal place_changed(place: Place)
 @export var home: Node3D
 ## The one other place they go, a mark. Unset means they stay home.
 @export var errand: Node3D
+## Their round: a node whose [IslanderStop] children they go to in turn, then
+## home. Set, it takes the place of [member errand].
+@export var stops: Node3D
 ## The animation at home, and at the errand (names in the model's file).
 @export var home_animation: StringName = &""
 @export var errand_animation: StringName = &""
@@ -70,9 +88,17 @@ var _place: Place = Place.HOME
 var _wait: float = 0.0
 var _arrived: bool = false
 var _home_spot: Transform3D = Transform3D.IDENTITY
+## The stop they're at and the one they're off to; null for home (or the errand).
+var _at: IslanderStop = null
+var _to: IslanderStop = null
+## What they've picked up, and whether their hands are busy taking or putting it
+## back: they stay until that's done.
+var _prop: HeldProp = null
+var _busy: bool = false
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if crewmate == null:
 		crewmate = get_parent() as Crewmate
 	if rng == null:
@@ -90,11 +116,14 @@ func _physics_process(delta: float) -> void:
 		return
 	# A cutscene is directing them: the round waits (#328).
 	if crewmate.directed:
+		_let_go()
 		return
-	if errand == null or walker == null or _is_talking():
+	if _busy:
+		return
+	if (errand == null and stops == null) or walker == null or _is_talking():
 		return
 	_wait -= delta
-	if _wait <= 0.0:
+	if _wait <= 0.0 and not (stops != null and _is_player_close()):
 		set_off()
 
 
@@ -102,8 +131,11 @@ func _physics_process(delta: float) -> void:
 ## errand), straight away rather than when their wait is over. Returns
 ## whether they set off.
 func set_off() -> bool:
-	if walker == null or errand == null or _place == Place.TO_ERRAND \
-			or _place == Place.TO_HOME:
+	if _place == Place.TO_ERRAND or _place == Place.TO_HOME or walker == null:
+		return false
+	if stops != null:
+		return _go_round()
+	if errand == null:
 		return false
 	_arrived = false
 	if _place == Place.HOME:
@@ -121,15 +153,156 @@ func send_home() -> void:
 		walker.stop()
 	elif _place == Place.TO_HOME:
 		return
+	_let_go()
 	_arrived = false
+	_to = null
 	_set_place(Place.TO_HOME)
-	if not walker.walk_to_point(_home_spot.origin, -_home_spot.basis.z):
+	if not _walk(_home_spot.origin, -_home_spot.basis.z):
 		_settle(Place.HOME)
 
 
 ## Where the errand is, in the world, or their home if they've none.
 func errand_point() -> Vector3:
+	var next: IslanderStop = _to if _to != null else _at
+	if next != null:
+		return next.global_position
 	return _home_spot.origin if errand == null else errand.global_position
+
+
+## The stop they're at, or null at home or on the way.
+func current_stop() -> IslanderStop:
+	return _at if _place == Place.ERRAND else null
+
+
+## Whether they've something in their hands.
+func is_carrying() -> bool:
+	return _prop != null
+
+
+## Whether their hands are busy picking something up or putting it back.
+func is_busy() -> bool:
+	return _busy
+
+
+# Off to the next stop that's open, or home after the last. What this stop has
+# them put down goes back first.
+func _go_round() -> bool:
+	if _busy:
+		return false
+	var next: IslanderStop = _next_stop()
+	if next == _at:
+		# Nowhere to be just now: stay, and look again in a while.
+		_wait = retry_seconds
+		return false
+	if _at != null and _prop != null and _at.puts_down == _prop:
+		_busy = true
+		if animator != null:
+			animator.set_idle(home_animation)
+		_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
+		_prop.put_back()
+		return true
+	_arrived = false
+	_to = next
+	if next == null:
+		_set_place(Place.TO_HOME)
+		return _walk(_home_spot.origin, -_home_spot.basis.z)
+	_set_place(Place.TO_ERRAND)
+	return _walk(next.global_position, -next.global_basis.z)
+
+
+func _on_put_back() -> void:
+	_prop = null
+	if not _busy:
+		return
+	_busy = false
+	# They may have been called away or spoken to meanwhile.
+	if crewmate.directed or _is_talking():
+		_wait = 0.0
+		return
+	_go_round()
+
+
+# The first open stop after the one they're at.
+func _next_stop() -> IslanderStop:
+	var passed: bool = _at == null
+	for child: Node in stops.get_children():
+		var stop: IslanderStop = child as IslanderStop
+		if stop == null:
+			continue
+		if passed and stop.is_open(Game.dialogue):
+			if not _is_taken(stop):
+				return stop
+			# What they're carrying has to go back here, so nowhere else will do.
+			if _prop != null and stop.puts_down == _prop:
+				return _at
+		if stop == _at:
+			passed = true
+	return null
+
+
+# Whether somebody else is standing at [param stop], or on their way to it.
+func _is_taken(stop: IslanderStop) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Islander = node as Islander
+		if other == null or other == self or other.crewmate == null:
+			continue
+		var there: Vector3 = other.crewmate.global_position
+		if other._place == Place.TO_HOME:
+			there = other._home_spot.origin
+		elif other._place == Place.TO_ERRAND:
+			there = other.errand_point()
+		if there.distance_to(stop.global_position) < ELBOW_ROOM:
+			return true
+	return false
+
+
+# Along the footpaths, if there are any here, or straight there.
+func _walk(point: Vector3, facing: Vector3) -> bool:
+	var from: Vector3 = crewmate.global_position
+	var ways: Walkways = Walkways.footpaths_near(self, from) if stops != null else null
+	var nearby: bool = from.distance_to(point) < A_FEW_STEPS and walker.is_way_clear(point)
+	if ways != null and not nearby:
+		var path: PackedVector3Array = ways.route_in_world(from, point)
+		if not path.is_empty():
+			return walker.walk_via(path, facing)
+	return walker.walk_to_point(point, facing)
+
+
+# Picks up what this stop has for them, then gets to work.
+func _start_work() -> void:
+	var clip: StringName = _at.animation if _at.animation != &"" else home_animation
+	if _at.takes == null or _prop != null or animator == null or animator.character == null:
+		_show(clip)
+		return
+	_show(home_animation)
+	# A body with no fingers can't hold it, so they don't mime the work either.
+	if not _at.takes.take(animator.character):
+		return
+	_prop = _at.takes
+	_busy = true
+	_prop.taken.connect(func() -> void:
+		_busy = false
+		_show(clip), CONNECT_ONE_SHOT)
+
+
+# Lets go of anything at once: a cutscene wants them, or they're sent home.
+func _let_go() -> void:
+	_busy = false
+	if _prop != null:
+		var held: HeldProp = _prop
+		_prop = null
+		held.drop()
+
+
+func _is_player_close() -> bool:
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	return player != null and player.visible \
+			and player.global_position.distance_to(crewmate.global_position) < PLAYER_CLOSE
+
+
+func _show(clip: StringName) -> void:
+	if animator != null and clip != &"":
+		animator.set_idle(clip)
 
 
 # Dyes the greybox's coat.
@@ -146,11 +319,16 @@ func _dye_coat() -> void:
 # They stay at [param where] for a while: the animation for it, and a wait.
 func _settle(where: Place) -> void:
 	_set_place(where)
+	_at = _to if where == Place.ERRAND else null
+	_to = null
+	if _at != null:
+		_wait = rng.randf_range(_at.seconds.x, maxf(_at.seconds.x, _at.seconds.y))
+		_start_work()
+		return
 	var staying: Vector2 = home_seconds if where == Place.HOME else errand_seconds
 	_wait = rng.randf_range(staying.x, maxf(staying.x, staying.y))
 	var clip: StringName = home_animation if where == Place.HOME else errand_animation
-	if animator != null and clip != &"":
-		animator.set_idle(clip)
+	_show(clip)
 
 
 func _on_walk_ended() -> void:
@@ -159,7 +337,11 @@ func _on_walk_ended() -> void:
 		return
 	# Stopped on the way (a cutscene, or the walk was cancelled): back to
 	# where they set off from, to try again in a moment.
-	_set_place(Place.ERRAND if _place == Place.TO_HOME else Place.HOME)
+	_to = null
+	if stops != null:
+		_set_place(Place.HOME if _at == null else Place.ERRAND)
+	else:
+		_set_place(Place.ERRAND if _place == Place.TO_HOME else Place.HOME)
 	_wait = retry_seconds
 
 

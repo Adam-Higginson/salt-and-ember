@@ -29,6 +29,9 @@ var radius: float = 0.015
 ## What is held, moved to stay in the hand while this hand leads.
 var thing: Node3D
 var leads: bool = false
+## Whether the thing's weight swings it upright under its handle (a pail, a can),
+## rather than staying as the hand turns it (a mallet).
+var hangs: bool = false
 ## How far the fingers have closed: 0 as the animation has them, 1 on the handle.
 var closed: float = 1.0
 
@@ -85,7 +88,23 @@ func _close(rig: Skeleton3D) -> void:
 	if leads and is_instance_valid(thing) and is_instance_valid(handle):
 		var from_handle: Transform3D = thing.global_transform.affine_inverse() \
 				* handle.global_transform
-		thing.global_transform = handle_in_hand() * from_handle.orthonormalized().affine_inverse()
+		var held: Transform3D = handle_in_hand()
+		if hangs:
+			held = _hung(held, from_handle.basis.orthonormalized().inverse() * Vector3.UP)
+		thing.global_transform = held * from_handle.orthonormalized().affine_inverse()
+
+
+# [param held] turned about the handle's own length until [param top], the thing's
+# top as its handle sees it, is as near straight up as it goes.
+func _hung(held: Transform3D, top: Vector3) -> Transform3D:
+	var along: Vector3 = held.basis.y
+	var now: Vector3 = held.basis * top
+	now -= along * now.dot(along)
+	var up: Vector3 = Vector3.UP - along * along.y
+	if now.length() < 0.05 or up.length() < 0.05:
+		return held
+	var turn: float = now.normalized().signed_angle_to(up.normalized(), along)
+	return Transform3D(held.basis.rotated(along, turn), held.origin)
 
 
 # Works out where the handle lies and how far each joint bends, from the rest

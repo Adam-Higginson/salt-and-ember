@@ -148,7 +148,10 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
-		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit"]
+		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave"]
+## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
+## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
+const OVER_STANDING: Array[StringName] = [&"Wave", &"Water_Beds"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -2165,6 +2168,20 @@ static func _standing_gesture(talk: Animation, idle: Animation, resting_side: St
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
 
 
+# Puts the legs and the left arm of [param idle] under [param move].
+static func _stand_under(move: Animation, idle: Animation) -> void:
+	for track: int in move.get_track_count():
+		var bone: String = String(move.track_get_path(track).get_concatenated_subnames())
+		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
+				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))):
+			continue
+		var source: int = idle.find_track(move.track_get_path(track), move.track_get_type(track))
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		for key: int in move.track_get_key_count(track):
+			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -2226,6 +2243,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 					elif move == &"Talk_with_Right_Hand_Open":
 						resting = "Left"
 				_standing_gesture(library.get_animation(move), library.get_animation(&"Idle"), resting)
+	if library.has_animation(&"Idle"):
+		for move: StringName in OVER_STANDING:
+			if library.has_animation(move):
+				_stand_under(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:

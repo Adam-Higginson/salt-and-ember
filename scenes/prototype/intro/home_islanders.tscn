@@ -27,6 +27,11 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_preparations.tscn" id="12_ready"]
 [ext_resource type="Resource" path="res://data/characters/cast/gardener.tres" id="cast_gardener"]
 
+[ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="30_stop"]
+[ext_resource type="Script" path="res://scripts/people/walkways.gd" id="31_ways"]
+[ext_resource type="Script" path="res://scripts/people/waypoint.gd" id="32_point"]
+[ext_resource type="Script" path="res://scripts/people/greetings.gd" id="33_greet"]
+
 [sub_resource type="BoxMesh" id="Bed"]
 size = Vector3(1.5, 0.3, 0.62)
 
@@ -46,9 +51,6 @@ transform = Transform3D(0.8321, 0, -0.5547, 0, 1, 0, 0.5547, 0, 0.8321, 36.5, 1.
 
 [node name="GardenerBeds" type="Marker3D" parent="Spots"]
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
-
-[node name="GardenerWater" type="Marker3D" parent="Spots"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 26.75, 9.85, 37.2)
 
 [node name="BellTowerSpot" type="Marker3D" parent="Spots"]
 editor_description = "Where the bell tower will stand (#301). The bell-ringer waits here until it does."
@@ -119,6 +121,70 @@ coat_colour = Color(0.2, 0.32, 0.42, 1)
 home_animation = &"Idle"
 errand_animation = &"Male_Bend_Over_Pick_Up"
 
+[node name="TerracePaths" type="Node3D" parent="."]
+editor_description = "The way people walk along the garden terrace (#885). Waypoints joined by their Links: keep each pair with clear ground between them."
+script = ExtResource("31_ways")
+group = &"footpaths"
+
+[node name="SolsCorner" type="Marker3D" parent="TerracePaths"]
+position = Vector3(24.0, 9.8, 28.0)
+script = ExtResource("32_point")
+links = Array[StringName]([&"AboveSteps"])
+
+[node name="AboveSteps" type="Marker3D" parent="TerracePaths"]
+position = Vector3(25.2, 9.8, 28.8)
+script = ExtResource("32_point")
+links = Array[StringName]([&"PastPots"])
+
+[node name="PastPots" type="Marker3D" parent="TerracePaths"]
+position = Vector3(27.0, 9.8, 29.7)
+script = ExtResource("32_point")
+links = Array[StringName]([&"PastHeather"])
+
+[node name="PastHeather" type="Marker3D" parent="TerracePaths"]
+position = Vector3(28.2, 9.8, 30.9)
+script = ExtResource("32_point")
+links = Array[StringName]([&"BedsNorth"])
+
+[node name="BedsNorth" type="Marker3D" parent="TerracePaths"]
+position = Vector3(28.0, 9.8, 32.6)
+script = ExtResource("32_point")
+links = Array[StringName]([&"BedsMiddle"])
+
+[node name="BedsMiddle" type="Marker3D" parent="TerracePaths"]
+position = Vector3(27.8, 9.8, 34.4)
+script = ExtResource("32_point")
+links = Array[StringName]([&"BedsSouth"])
+
+[node name="BedsSouth" type="Marker3D" parent="TerracePaths"]
+position = Vector3(27.6, 9.8, 36.6)
+script = ExtResource("32_point")
+
+[node name="Greetings" type="Node" parent="."]
+editor_description = "Islanders saying hello as they pass each other and you (#885). The lines are in data/dialogue/home_greetings.dlg."
+script = ExtResource("33_greet")
+
+[node name="BeaRound" type="Node3D" parent="."]
+editor_description = "Bea's round (#885): she goes to each of these in order, then back to her beds."
+
+[node name="SowBeans" type="Marker3D" parent="BeaRound"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 35.3)
+script = ExtResource("30_stop")
+animation = &"Farm_PlantSeed"
+seconds = Vector2(10, 16)
+
+[node name="PickParsley" type="Marker3D" parent="BeaRound"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 37.2)
+script = ExtResource("30_stop")
+animation = &"Farm_Harvest"
+seconds = Vector2(9, 14)
+
+[node name="LookOverBeds" type="Marker3D" parent="BeaRound"]
+transform = Transform3D(0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, 0.0995, 28.1, 10, 33.7)
+script = ExtResource("30_stop")
+animation = &"Idle_FoldArms"
+seconds = Vector2(8, 14)
+
 [node name="Gardener" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)
 person = ExtResource("4_gardener")
@@ -135,12 +201,12 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Gardener" index="6" node_paths=PackedStringArray("home", "errand")]
+[node name="Routine" parent="Gardener" index="6" node_paths=PackedStringArray("home", "stops")]
 home = NodePath("../../Spots/GardenerBeds")
-errand = NodePath("../../Spots/GardenerWater")
+stops = NodePath("../../BeaRound")
+home_seconds = Vector2(10, 20)
 coat_colour = Color(0.36, 0.5, 0.3, 1)
 home_animation = &"Idle"
-errand_animation = &"Farm_PlantSeed"
 
 [node name="BellRinger" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.8530, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.8530, 4.0, 26.61, 46.0)

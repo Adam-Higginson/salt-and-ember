@@ -10,6 +10,8 @@ extends Node3D
 ## round, so it is never seen popping into a hand. A second handle brings the
 ## other hand to it.
 
+const PaintedProp := preload("res://scripts/art/painted_prop.gd")
+
 ## Emitted once it's in the hand, and once it's back where it rests.
 signal taken
 signal returned
@@ -19,6 +21,8 @@ signal returned
 @export var grip: Marker3D
 @export var grip_radius: float = 0.012
 @export var left_hand: bool = false
+## Whether it hangs from its handle, its own weight keeping it upright.
+@export var hangs: bool = false
 ## The handle for the other hand, if it takes two.
 @export var second_grip: Marker3D
 @export var second_radius: float = 0.012
@@ -34,6 +38,7 @@ var _busy: Tween
 
 func _ready() -> void:
 	_rests = transform
+	PaintedProp.dress(self)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 
 
@@ -117,6 +122,7 @@ func _clasp(model: CharacterModel) -> bool:
 	if _lead == null:
 		return false
 	_lead.thing = self
+	_lead.hangs = hangs
 	_lead.body = model
 	if second_grip != null:
 		_second = HandClasp.close_on(model, not left_hand, second_grip, second_radius)
