@@ -61,6 +61,62 @@ func test_every_picture_starts_its_own_sound_as_it_comes() -> void:
 		assert_int(_legend.picture_at(from[i] + 0.01)).is_equal(i)
 
 
+func test_the_storyteller_reads_each_caption_while_its_up() -> void:
+	_build()
+	var clip: Animation = _clips.get_animation(CLIP)
+	var told: Array[int] = []
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_METHOD:
+			continue
+		var asked: Node = _stage.get_node(clip.track_get_path(track))
+		for key: int in clip.track_get_key_count(track):
+			assert_bool(asked.has_method(clip.method_track_get_name(track, key))).is_true()
+			var number: int = clip.method_track_get_params(track, key)[0]
+			told.append(number)
+			var at: float = clip.track_get_key_time(track, key)
+			assert_int(_legend.picture_at(at)).is_equal(number - 1)
+			# With the recordings here, he finishes before the picture does.
+			var line: OptionalSound = _voices()[number - 1]
+			if line.has_recording():
+				var done: float = at + line.stream.get_length()
+				assert_float(done).is_less(clip.length)
+				assert_int(_legend.picture_at(done)).is_equal(number - 1)
+	assert_array(told).contains_exactly([1, 2, 3, 4, 5])
+	assert_int(_voices().size()).is_equal(_legend.starts.size())
+
+
+func test_the_storyteller_stops_when_the_legend_does() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	for line: OptionalSound in _voices():
+		line.stream = _long_sound()
+	_stage.open(true)
+	_legend.tell(1)
+	assert_bool(_voices()[0].playing).is_true()
+	_legend.tell(2)
+	assert_bool(_voices()[0].playing).is_false()
+	assert_bool(_voices()[1].playing).is_true()
+	_stage.close(true)
+	assert_bool(_voices()[1].playing).is_false()
+	# As a skip does: the keys left in the clip go off after it's away.
+	_legend.tell(5)
+	assert_bool(_voices()[4].playing).is_false()
+
+
+func test_a_missing_recording_leaves_the_pictures_sounds_alone() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_voices()[0].stream = null
+	_stage.open(true)
+	_legend.tell(1)
+	await physics_ticks(runner, 30)
+	assert_bool(_voices()[0].playing).is_false()
+	for sound: AudioStreamPlayer in _legend.get_node(^"Sounds").get_children():
+		assert_float(sound.volume_db).is_equal(0.0)
+
+
 func test_nothing_is_drawn_once_its_away() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
@@ -141,6 +197,22 @@ func _words() -> Array[Label]:
 		if child is Label:
 			found.append(child as Label)
 	return found
+
+
+func _voices() -> Array[OptionalSound]:
+	var found: Array[OptionalSound] = []
+	for child: Node in _legend.get_node(^"Voice").get_children():
+		found.append(child as OptionalSound)
+	return found
+
+
+func _long_sound() -> AudioStreamWAV:
+	var sound: AudioStreamWAV = AudioStreamWAV.new()
+	sound.mix_rate = 8000
+	var silence: PackedByteArray = PackedByteArray()
+	silence.resize(8000 * 30)
+	sound.data = silence
+	return sound
 
 
 func _drawn() -> int:

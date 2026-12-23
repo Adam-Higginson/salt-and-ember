@@ -2,7 +2,8 @@
 class_name Legend
 extends Control
 ## The legend the game opens with (#851): five woodcut pictures that move like
-## a paper theatre, each with a line of words and its own sound.
+## a paper theatre, each with a line of words, its own sound and a storyteller
+## reading the words aloud.
 ##
 ## Its scene is a [Stage] ([code]@stage legend[/code]), and the clip
 ## [code]legend[/code] plays it: open the scene, select Clips, and scrub. The
@@ -48,13 +49,20 @@ const LIGHTS: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3(362.0, 479.0
 @export var starts: Array[float] = [0.0, 7.2, 16.4, 27.4, 38.2]
 ## How long the island's own sea and gulls take to come back afterwards.
 @export var sea_returns_seconds: float = 2.0
+## How far a picture's own sound drops while the storyteller speaks, in decibels.
+@export_range(0.0, 24.0, 0.5, "suffix:dB") var makes_room_db: float = 5.0
+## How long that sound takes to drop, and to come back.
+@export var makes_room_seconds: float = 0.4
 
 var _sea_returns: Tween
+var _room: Tween
 
 @onready var _screen: TextureRect = $Frame/Picture/Screen
 @onready var _turn: ShaderMaterial = _screen.material as ShaderMaterial
 @onready var _stages: Array[SubViewport] = [
 		$Pages/Mainland, $Pages/FogComes, $Pages/Lantern, $Pages/Chained, $Pages/Spring]
+@onready var _sounds: Node = $Sounds
+@onready var _voice: Node = $Voice
 
 
 func _ready() -> void:
@@ -78,6 +86,39 @@ func picture_at(seconds: float) -> int:
 	return now
 
 
+## The storyteller reads caption [param number] (1 is the first). The clip calls
+## this: drag its key to move when he starts. His recordings are in the private
+## art library, so without them there are only the words.
+func tell(number: int) -> void:
+	# A skip jumps the clip to its end, which sets off every key left in it.
+	var stage: Stage = get_parent() as Stage
+	if Engine.is_editor_hint() or stage == null or not stage.is_open:
+		return
+	hush()
+	var line: OptionalSound = _voice.get_child(number - 1) as OptionalSound
+	if not line.has_recording():
+		return
+	line.play()
+	_room = create_tween()
+	_room.tween_method(_make_room, 0.0, -makes_room_db, makes_room_seconds)
+	_room.tween_interval(maxf(line.stream.get_length() - makes_room_seconds, 0.0))
+	_room.tween_method(_make_room, -makes_room_db, 0.0, makes_room_seconds)
+
+
+## Stops the storyteller at once, and gives the pictures' sounds back their level.
+func hush() -> void:
+	if _room != null:
+		_room.kill()
+	_make_room(0.0)
+	for line: AudioStreamPlayer in _voice.get_children():
+		line.stop()
+
+
+func _make_room(level_db: float) -> void:
+	for sound: AudioStreamPlayer in _sounds.get_children():
+		sound.volume_db = level_db
+
+
 func _on_opened() -> void:
 	time = 0.0
 	# Started again before the sea was back: it has to wait once more.
@@ -89,6 +130,7 @@ func _on_opened() -> void:
 
 
 func _on_closed() -> void:
+	hush()
 	_rest()
 	var bed: SoundBed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	if bed != null:
@@ -211,7 +253,8 @@ func _pose_spring(s: float, t: float) -> void:
 			0.5, smoothstep(2.6, 5.4, s))
 	_pose_ship(page, 2, s, Vector2(1398.0, 500.0), Vector2(18.0, -4.0), Vector2(70.0, -61.0),
 			0.38, smoothstep(0.8, 3.4, s))
-	_look(page, UNEDGED + 0.8 * smoothstep(4.6, 8.6, t), Vector2(490.0, 190.0))
+	# Not before the words are nearly done: going in brings the pale fog behind them.
+	_look(page, UNEDGED + 0.8 * smoothstep(5.9, 9.5, t), Vector2(490.0, 190.0))
 
 
 func _pose_ship(page: Node2D, which: int, s: float, from: Vector2, sails: Vector2,
