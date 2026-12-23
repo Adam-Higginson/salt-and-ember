@@ -32,14 +32,14 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
    *Test: is the fifth time still worth doing?*
 3. **Silence is a choice.** The score runs underneath (see the GDD's Music), but quiet is a tool. Some moments land harder with only the place: sea, wind, bells, people. Then the music coming back is an event.
    *Test: would this moment be stronger with less sound?*
-4. **Curiosity, not markers.** People, light and sound lead you. No markers, exclamation marks or quest log (the GDD's Quests).
+4. **Curiosity, not markers.** People, light and sound lead you. No markers, exclamation marks or quest log (the GDD's Quests). The one exception is the few handwritten words at the side of the screen that say what to do next (Adam, 23 December 2026): they say what, never where on the screen.
    *Test: would a player find it with the overlay off?*
 5. **Placed by hand.** Every prop, path and person is somewhere for a reason. Models can be generated; where they go is authored.
    *Test: can you say why it's here?*
 
 ## What we avoid
 
-- Markers, logs, minimaps and checklists.
+- Markers, logs, minimaps and checklists, beyond the one [objective slip](gdd/quests.md).
 - Grind: tasks that repeat without changing.
 - Music that never stops to breathe.
 - A menu where a place could be.

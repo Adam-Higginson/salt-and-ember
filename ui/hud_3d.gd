@@ -92,11 +92,6 @@ func _come_back_after_a_cover() -> void:
 		create_tween().tween_property(part, ^"modulate:a", shown, 0.25)
 
 
-## Who takes the pictures of things, for whatever else on the HUD shows them.
-func icons() -> ItemIcons:
-	return _toolbar.icons()
-
-
 ## Whether the toolbar, the held item's name and the action prompt are
 ## showing: not while you're talking or reading.
 func shows_play_parts() -> bool:
