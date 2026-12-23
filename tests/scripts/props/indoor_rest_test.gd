@@ -20,6 +20,8 @@ func before_test() -> void:
 	_room.position = HOUSE_AT
 	_world.add_child(_room)
 	_camera = Camera3D.new()
+	# Like the cameras behind the windows.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_world.add_child(_camera)
 	_bird = Node3D.new()
 	_bird.add_child(_box())

@@ -166,7 +166,8 @@ func _wake(unit: Node3D) -> void:
 # Out of view only if the whole box is beyond one side of the view.
 func _in_view(box: AABB, planes: Array[Plane]) -> bool:
 	for plane: Plane in planes:
-		if plane.is_point_over(box.get_support(-plane.normal)):
+		var reach: float = plane.normal.abs().dot(box.size) * 0.5
+		if plane.distance_to(box.get_center()) > reach:
 			return false
 	return true
 
