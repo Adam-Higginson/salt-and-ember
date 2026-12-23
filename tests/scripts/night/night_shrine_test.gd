@@ -185,7 +185,10 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 		player.global_position = spot
 		await physics_ticks(_runner, 3)
 		if not player.controls_enabled:
-			# Finding it is a scene, and it lets you go again.
+			# Finding it is a scene, and it lets you go again. Clem stands still for it.
+			await physics_ticks(_runner, 5)
+			assert_bool(_night._walker.is_walking).is_false()
+			assert_bool((_night._twin.get_node(^"Animator") as CrewAnimator).is_directed()).is_false()
 			assert_bool(await _given_back(player)).is_true()
 	assert_bool(duellist_of(player).has_pan()).is_true()
 	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.TURN)

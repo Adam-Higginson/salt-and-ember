@@ -970,6 +970,7 @@ func _find_the_pan() -> void:
 	_voice.hush()
 	_player.controls_enabled = false
 	_player.reset_motion()
+	companion.halt()
 	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
 	var threshold: float = lightning.min_intensity
 	lightning.min_intensity = 1.0
@@ -1049,6 +1050,9 @@ func _find_the_pan() -> void:
 	_spirit.let_go()
 	between.queue_free()
 	_player.camera_rig.look_along(on)
+	# Setting off from in front of you, not past the lens.
+	_twin.global_position = _on_the_planks(here + across * 0.6 + on * 2.2)
+	_twin.reset_physics_interpolation()
 	_release()
 	_remind = 14
 

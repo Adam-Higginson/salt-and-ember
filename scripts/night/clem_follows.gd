@@ -32,8 +32,9 @@ func setup(player: Player3D, twin: Crewmate) -> void:
 	_animator = twin.get_node(^"Animator") as CrewAnimator
 
 
-## Brings her to the player's side, ready to walk.
+## Brings Clem to the player's side, standing still and ready to walk.
 func join() -> void:
+	halt()
 	_twin.set_present(true)
 	_twin.directed = true
 	# Her marks are where the player stood, so she keeps to bridges and boards
@@ -143,9 +144,16 @@ func _lead(way: Curve3D, until: float) -> bool:
 
 ## Stops where she is, watching the player.
 func wait_here() -> void:
+	halt()
+	_twin.face_towards(_player.global_position)
+
+
+## Stops the running, and the look of running. A scene that takes the controls must call this:
+## nothing else will.
+func halt() -> void:
+	_leading = false
+	_again = 0.0
 	if _walker.is_walking:
 		_walker.stop()
+	if _animator.is_directed():
 		_animator.release_pose()
-	elif _animator.is_directed():
-		_animator.release_pose()
-	_twin.face_towards(_player.global_position)
