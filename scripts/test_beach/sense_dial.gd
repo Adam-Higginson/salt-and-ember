@@ -8,7 +8,7 @@ extends MeshInstance3D
 ## [method hide] as its mind changes, keep [member chase] up to date, and give it
 ## [member hearing] if it has ears. It knows nothing about the creature.
 
-enum Sign { UNSURE, ALERT, MEAL, LOSING }
+enum Sign { UNSURE, ALERT, MEAL, LOSING, REFUSES }
 
 const GROUP: StringName = &"sense_dials"
 const LOOK: Shader = preload("res://shaders/sense_dial.gdshader")
@@ -18,6 +18,7 @@ const PICTURES: Dictionary[Sign, Texture2D] = {
 	Sign.ALERT: preload("res://assets/placeholder/hud/sense_alert.svg"),
 	Sign.MEAL: preload("res://assets/placeholder/hud/sense_meal.svg"),
 	Sign.LOSING: preload("res://assets/placeholder/hud/sense_losing.svg"),
+	Sign.REFUSES: preload("res://assets/placeholder/hud/sense_refuses.svg"),
 }
 ## Warm while there's time, hot when it's against you, and the sea glass of a
 ## parry when it's going your way.

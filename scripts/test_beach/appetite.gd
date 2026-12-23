@@ -36,6 +36,21 @@ func taste_for(item: Item) -> Temptation:
 	return by_kind if by_kind != null and by_kind.pull > 0.0 else null
 
 
+## Food lying where a creature at [param from] can smell it that it doesn't like
+## and hasn't turned down before, or null. [param turned_down] is the creature's
+## own list, which this adds to, so it makes up its mind once for each.
+func newly_refused(tree: SceneTree, from: Vector3, turned_down: Array[int]) -> Smell:
+	for node: Node in tree.get_nodes_in_group(Smell.GROUP):
+		var smell: Smell = node as Smell
+		if smell == null or not smell.lying or smell.get_instance_id() in turned_down \
+				or smell.flat_distance(from) > smell.strength * nose \
+				or taste_for(smell.item.item) != null:
+			continue
+		turned_down.append(smell.get_instance_id())
+		return smell
+	return null
+
+
 ## How long [param item] keeps it busy, in seconds.
 func seconds_for(item: Item) -> float:
 	var taste: Temptation = taste_for(item)

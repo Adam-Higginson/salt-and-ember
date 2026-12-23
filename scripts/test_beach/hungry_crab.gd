@@ -28,6 +28,8 @@ const GRASS_SIGHT: float = 1.6
 ## How alarmed it must be to stop and stare, how alarmed any noise makes it,
 ## and how alarmed it must be to go and see.
 const STARES_AT: float = 0.15
+## How long it takes to turn its nose up at food it doesn't like.
+const REFUSES_SECONDS: float = 2.4
 const NOISE_ALARM: float = 0.5
 const GOES_TO_SEE: float = 0.7
 ## The most a noise alone can alarm it: it won't fight what it hasn't seen.
@@ -72,6 +74,10 @@ var sneaker: Sneaker = null
 var _meal: Smell = null
 var _following: bool = false
 var _eaten: float = 0.0
+## Food it has turned down, and how much longer it will make a show of it.
+var _turned_down: Array[int] = []
+var _refusing: float = 0.0
+var _refused_at: Vector3 = Vector3.ZERO
 ## How long this meal takes.
 var _meal_seconds: float = 1.0
 var _full: float = 0.0
@@ -180,6 +186,7 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 func _fight(delta: float) -> void:
 	_full = maxf(0.0, _full - delta)
 	_shout = maxf(0.0, _shout - delta)
+	_refusing = maxf(0.0, _refusing - delta)
 	var duellist: Duellist = _find_duellist()
 	if duellist == null:
 		cycle.disengage()
@@ -250,8 +257,11 @@ func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
 		return
 	mood = Mood.CALM
 	if _go_to_food(who):
+		_refusing = 0.0
 		return
 	cycle.disengage()
+	if _turn_down_food(delta):
+		return
 	if not _walk_to(_post, 0.4):
 		_homing = false
 		_look += delta
@@ -276,6 +286,20 @@ func _go_to_food(who: Player3D) -> bool:
 		_meal_seconds = appetite.seconds_for(food.item.item)
 		_meal_scale = (_meal.get_parent() as Node3D).scale
 		cycle.tire()
+	return true
+
+
+# Looks at food it doesn't like and shakes its head, so you know it has noticed.
+# Returns whether it's busy doing that.
+func _turn_down_food(delta: float) -> bool:
+	if _refusing <= 0.0 and appetite != null:
+		var food: Smell = appetite.newly_refused(get_tree(), global_position, _turned_down)
+		if food != null:
+			_refusing = REFUSES_SECONDS
+			_refused_at = food.global_position
+	if _refusing <= 0.0:
+		return false
+	_turn_to(_refused_at, delta)
 	return true
 
 
@@ -353,6 +377,8 @@ func _act_out() -> void:
 		_claw_left.position.y = 0.45 + 0.5 * alarm
 		_claw_right.position.y = 0.45 + 0.5 * alarm
 		_model.rotation.x = 0.3 * alarm
+	var refusing: bool = _refusing > 0.0 and mood == Mood.CALM and not is_dead()
+	_model.rotation.y = sin(_refusing * 15.0) * 0.32 if refusing else 0.0
 	_show_dial()
 
 
@@ -366,6 +392,8 @@ func _show_dial() -> void:
 		_dial.tell(SenseDial.Sign.LOSING, chase_left())
 	elif _shout > 0.0 and mood == Mood.FIGHTING:
 		_dial.tell(SenseDial.Sign.ALERT, 1.0)
+	elif _refusing > 0.0 and mood == Mood.CALM:
+		_dial.tell(SenseDial.Sign.REFUSES, 0.0)
 	elif mood != Mood.FIGHTING and alarm > STARES_AT:
 		_dial.tell(SenseDial.Sign.UNSURE, alarm)
 	else:

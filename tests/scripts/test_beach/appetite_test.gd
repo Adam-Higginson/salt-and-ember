@@ -55,6 +55,19 @@ func test_a_shy_creature_leaves_food_you_are_standing_by() -> void:
 	assert_bool(likes.wants(fish, Vector3(0, 0, 4))).is_true()
 
 
+func test_it_turns_down_each_food_it_dislikes_once() -> void:
+	var likes: Appetite = _likes([_kind(Item.FoodKind.FISH)])
+	var spice: Smell = _lay(_food(&"spice", [Item.FoodKind.SPICY]), Vector3(0, 0, 3))
+	var fish: Smell = _lay(_food(&"fish", [Item.FoodKind.FISH]), Vector3(0, 0, 2))
+	spice.lying = true
+	fish.lying = true
+	var turned_down: Array[int] = []
+
+	assert_object(likes.newly_refused(get_tree(), Vector3(0, 0, -40), turned_down)).is_null()
+	assert_object(likes.newly_refused(get_tree(), Vector3.ZERO, turned_down)).is_same(spice)
+	assert_object(likes.newly_refused(get_tree(), Vector3.ZERO, turned_down)).is_null()
+
+
 func test_the_crab_eats_for_as_long_as_its_appetite_says() -> void:
 	await _start_fed(0.5, false)
 	assert_bool(_crab.is_eating()).is_true()
