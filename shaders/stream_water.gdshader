@@ -246,7 +246,7 @@ void fragment() {
 	mirror *= 1.0 - white_water;
 	ALBEDO = colour * cover * (1.0 - 0.34 * sheet) * (1.0 - mirror);
 	EMISSION = bed * (1.0 - cover) * (1.0 - mirror) + colour * sheet * 0.22;
-	EMISSION += reflected * mirror + vec3(0.14, 0.18, 0.19) * white_water;
+	EMISSION += reflected * mirror + vec3(0.035, 0.045, 0.048) * white_water;
 	ROUGHNESS = mix(0.05, 0.6, white_water);
 	SPECULAR = 0.6 * cover;
 	// Thinning to nothing at its very edge.
