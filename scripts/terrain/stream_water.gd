@@ -130,6 +130,9 @@ var swell_amount: float = 0.45
 ## How far from the end of the course it runs out over a beach as a shallow runnel, in
 ## metres. 0: it falls straight into the sea.
 var runnel: float = 0.0
+## How loud the tallest fall and the running water are, in decibels.
+var falls_db: float = -4.0
+var running_db: float = -8.0
 ## What the water's randomness is seeded from.
 var seed_value: int = 317
 ## How far (x, z) is from the nearest path (none: no path).
@@ -379,6 +382,7 @@ func build(stone_material: Material) -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
+	_give_it_a_voice(points, surface, sheets, far)
 	if ended:
 		_add_mouth(points[rows - 1], (points[rows - 1] - points[maxi(rows - 4, 0)]).normalized())
 	stones = bank_spots.size()
@@ -388,6 +392,32 @@ func build(stone_material: Material) -> void:
 		var drawn: GeometryInstance3D = node as GeometryInstance3D
 		if drawn.layers != Waterfall.WATER_LAYER:
 			drawn.layers |= Waterfall.WET_LAYER
+
+
+# A sound at the foot of each fall, and one that goes along the rest with you.
+func _give_it_a_voice(points: PackedVector2Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, far: PackedFloat32Array) -> void:
+	for child: Node in get_children():
+		var fall: Waterfall = child as Waterfall
+		if fall == null:
+			continue
+		var roar: WaterSound = WaterSound.new()
+		roar.name = "%sSound" % fall.name
+		roar.position = fall.foot()
+		roar.fall(fall.height, falls_db)
+		add_child(roar)
+	var line: PackedVector3Array = PackedVector3Array()
+	var beach_from: int = -1
+	for row: int in points.size():
+		if sheets[row] > 0.0:
+			continue
+		if beach_from < 0 and _beach(far[row]) > 0.5:
+			beach_from = line.size()
+		line.append(Vector3(points[row].x, surface[row], points[row].y))
+	var running: WaterSound = WaterSound.new()
+	running.name = "RunningSound"
+	running.follow(line, beach_from if beach_from >= 0 else line.size(), running_db)
+	add_child(running)
 
 
 ## The stream's look, for anything it runs through (the mill's race as well).
