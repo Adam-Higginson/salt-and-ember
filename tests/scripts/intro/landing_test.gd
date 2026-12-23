@@ -79,6 +79,8 @@ func test_one_landing_restores_the_households_and_the_old_boat_route() -> void:
 	assert_bool(vale.is_present() and pilot.is_present()).is_true()
 	assert_float(tess.position.distance_to(vale.position)).is_less(5.0)
 	assert_float(fern.position.distance_to(vale.position)).is_less(6.0)
+	# Tess's round is along the beans, so she keeps still on the quay.
+	assert_bool((tess.get_node(^"Routine") as Islander).is_resting()).is_true()
 	assert_bool(walk.is_ready()).is_false()
 	_talk(Game.dialogue, &"vale", [1, 1])
 	var saved: Dictionary = Game.dialogue.to_dict()

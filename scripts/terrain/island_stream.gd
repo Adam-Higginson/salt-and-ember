@@ -32,6 +32,22 @@ const STEEP: float = 0.6
 	set(value):
 		swell = value
 		_settings_changed()
+## How far from its end it runs over a beach, spread thin, in metres (0: it falls straight
+## into the sea).
+@export_range(0.0, 10.0, 0.1) var runnel: float = 0.0:
+	set(value):
+		runnel = value
+		_settings_changed()
+## How loud the tallest waterfall is, in decibels; the lower ones follow it.
+@export_range(-40.0, 6.0, 0.5) var falls_db: float = -4.0:
+	set(value):
+		falls_db = value
+		_settings_changed()
+## How loud the water running between the falls is, in decibels.
+@export_range(-40.0, 6.0, 0.5) var running_db: float = -4.0:
+	set(value):
+		running_db = value
+		_settings_changed()
 ## How many times the line's corners are cut to round them.
 @export_range(0, 4) var rounding_passes: int = 2:
 	set(value):
@@ -90,6 +106,9 @@ func _build() -> void:
 	water.course = course()
 	water.bed = bed
 	water.swell_amount = swell
+	water.runnel = runnel
+	water.falls_db = falls_db
+	water.running_db = running_db
 	water.seed_value = seed_value
 	water.ground = func(x: float, z: float) -> float:
 		return GroundSnap.height_at(terrain, x, z)
@@ -101,6 +120,8 @@ func _build() -> void:
 	water.walked_paths = walked
 	Unsaved.keep_in_world(self, water)
 	water.build(IslandPath.STONE_MATERIAL)
+	if not Engine.is_editor_hint():
+		terrain.render_layers |= Waterfall.WET_LAYER
 
 
 func _fit_band() -> Rect2:

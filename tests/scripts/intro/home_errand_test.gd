@@ -243,6 +243,53 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 	assert_bool(_errand.is_ready_for_stew()).is_true()
 
 
+func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
+	var routine: Islander = _crewmate(_errand.bell_ringer).get_node(^"Routine") as Islander
+	routine.process_mode = Node.PROCESS_MODE_INHERIT
+	# From well away, so there is a walk to stop them on wherever the rope hangs.
+	var far_off: Node3D = routine.stops.get_node(^"ByTheLamp") as Node3D
+	routine.crewmate.global_position = far_off.global_position
+	routine.set_off()
+	await physics_ticks(_runner, 40)
+	Game.dialogue.set_flag(&"home_at_nells")
+	var tower: BellTower = _world.get_tree().get_first_node_in_group(HomeErrand.BELL_TOWER_GROUP) as BellTower
+	_errand.ring_bells()
+	# Stopped to talk on the way, for longer than anybody waits for him to walk back.
+	assert_bool(_crewmate(_errand.bell_ringer).start_talking(_walk.player)).is_true()
+	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	_walk.conversation.stop()
+	# And stopped again before they get there.
+	await physics_ticks(_runner, 20)
+	assert_bool(_crewmate(_errand.bell_ringer).start_talking(_walk.player)).is_true()
+	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
+	assert_bool(tower.is_ringing()).is_false()
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	_walk.conversation.stop()
+	for i: int in 9 * 60:
+		if tower.is_ringing():
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(tower.is_ringing()).is_true()
+	assert_int(routine.place).is_equal(Islander.Place.HOME)
+	assert_bool(routine.is_resting()).is_true()
+	if _errand.is_ringing():
+		await wait_for_signal(_errand.bells_rang, 9.0)
+	assert_bool(routine.is_resting()).is_false()
+
+
+func test_may_leaves_her_round_while_theres_a_table_to_move() -> void:
+	var routine: Islander = _crewmate(&"may").get_node(^"Routine") as Islander
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.dialogue.set_flag(&"home_notice")
+	Game.dialogue.set_flag(&"home_hands", 3)
+	await physics_ticks(_runner, 3)
+	assert_bool(routine.is_resting()).is_true()
+	Game.dialogue.clear(&"home_hands")
+	await physics_ticks(_runner, 3)
+	assert_bool(routine.is_resting()).is_false()
+
+
 func test_the_bells_wait_for_your_twin_to_have_asked() -> void:
 	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)

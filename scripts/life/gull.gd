@@ -137,6 +137,12 @@ func is_perched() -> bool:
 	return state == State.PERCHED
 
 
+## Puts it up off its perch, away from [param from]: a sudden noise.
+func startle(from: Vector3) -> void:
+	if is_perched():
+		_take_off(from)
+
+
 func _step_perched(boat: Vector3) -> void:
 	position = perch.point()
 	if position.distance_to(boat) < flee_range:

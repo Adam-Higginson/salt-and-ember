@@ -6,12 +6,21 @@
 -> after_vale
 ? home_asked and not home_fish
 -> give_fish
-? home_family_supper and not shop.fishmonger.herring and not home_supper_cut
+? home_family_supper and not home_supper_herring and not home_supper_cut
 -> nells_herring
+? home_fished and not home_fished_told
+-> been_fishing
 ? talked.fisherman >= 2
 fisherman: Hello again. What can I do for you?
 ? else
 fisherman: Evening! What can I do for you?
+-> ask
+
+# He never buys what you netted: the cove would be coins for nothing (#905).
+~ been_fishing
+set home_fished_told
+fisherman: You've been down at the cove, I can smell it on you. What you catch there is yours, I've plenty.
+fisherman: I left a fire going down there. A herring straight off the coals beats anything on this counter.
 -> ask
 
 ~ give_fish
@@ -30,7 +39,7 @@ narrator: You got a *Herring*! For your twin's stew.
 ~ nells_herring
 fisherman: Stew night, is it? I've put the best one by for you. Nell's settled up.
 @hold_up herring away
-set shop.fishmonger.herring
+set home_supper_herring
 narrator: You got a *Herring*! For Gran's stew.
 @put_away
 -> END

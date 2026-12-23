@@ -15,6 +15,9 @@ enum StorageKind { NONE, FRIDGE, CUPBOARD, PANTRY }
 ## How a vessel is drawn: flat (a board or plate), a bowl, a pan with a long
 ## handle, or a deep pot. New shapes go at the end (saved as numbers).
 enum VesselShape { FLAT, BOWL, PAN, POT }
+## What sort of food it is, to a creature that might be tempted by it. New kinds
+## go at the end (saved as numbers).
+enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY }
 
 ## Stable internal name (e.g. &"sliced_tomato"). Saves will refer to this, so don't change it.
 @export var id: StringName = &""
@@ -54,6 +57,8 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## Whether it's carried in front in both hands at its real size, held by the
 ## sides [member model_size] wide (a basket), and not in the palm of one.
 @export var both_hands: bool = false
+## Whether it's held up in front in one hand, like a torch (smoking heather).
+@export var held_aloft: bool = false
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false
@@ -64,6 +69,12 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## pick up takes its top food item, and the vessel itself only once it's empty
 ## (a chopping board or pan).
 @export var carried_whole: bool = false
+## What sorts of food it is: honey cake is both bread and sweet. Empty for
+## things nothing would eat.
+@export var food_kinds: Array[FoodKind] = []
+## Whether it can be thrown. Not for anything a job needs and can't be had twice: the
+## sea doesn't give things back.
+@export var throwable: bool = true
 ## Which container it can be put away in. See Storage in docs/gdd/crew-cooking-storage.md.
 @export var storage: StorageKind = StorageKind.NONE
 ## For vessels, how it's drawn (see [ItemModel]).

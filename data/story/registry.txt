@@ -90,6 +90,13 @@ flag home_family_supper Nell asked us to finish the family stew.
 flag home_shown_way Clem pointed out Tom's, Jo's and the hives from Nell's step.
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.
+flag home_supper_herring There is a herring for Nell, from Tom or the cove.
+flag home_fished Caught a herring at the cove.
+flag home_fished_told Tom has said you can keep what you catch.
+flag home_supper_spice There is spice for Nell.
+flag home_spice_from_crab The spice came from the crab's beach, not Jo's counter (#906).
+flag home_spice_crab_told Nell has said something about where the spice came from (#906).
+flag home_crab_nipped The crab on the west beach has nipped you once (#906).
 flag home_string_told Clem owned up that you spent the shopping money on string. Only in voyages from before #862.
 flag home_berries_* A blackberry bush has been picked: home_berries_1.
 flag home_coins_* Some lost coins have been found: home_coins_1.
@@ -98,6 +105,11 @@ flag home_honey_yellow Tasted the honey with the yellow lid.
 flag home_honey_green Tasted the honey with the green lid, the one like Gran's stew.
 flag home_hives_asked Asked the bees at one of the hives.
 flag home_bees_hint Nell has given her first hint about the bees.
+flag home_heather_pulled Pulled some heather for the first time.
+flag home_heather_lit Lit the heather for the first time.
+flag home_bees_first_sting A bee on Gran's patch has stung you.
+flag home_bees_stung The bees on Gran's patch got the better of you once.
+flag home_bees_smoke_told Nell has said Gran took smoking heather up to the bees.
 flag home_thyme_found Found Gran's patch and picked the wild thyme there.
 flag home_thyme_shown Told Nell about Gran's patch.
 flag home_page_bees First position of the bees spread.
@@ -214,6 +226,7 @@ flag job_* A side job's state, saved as one number: job_crabs.
 flag has_* You own that tool or item: has_frying_pan, has_recipe_book, has_old_woodland_key.
 
 # ---- Facts the game works out (read only) -----------------------------------
+fact home_work_done The island has put its tools down for the evening: supper is over, or the sundown bells have rung.
 fact home_waiting_for_song The new watch still needs Ivo's bells before the beacon run.
 fact night It is night on the ship's clock.
 fact morning It is morning on the ship's clock.

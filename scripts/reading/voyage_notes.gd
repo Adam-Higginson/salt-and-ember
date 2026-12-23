@@ -116,7 +116,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			if state.is_set(&"home_journal"):
 				record(state, BEES, false)
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"shop.fishmonger.herring", &"shop.general_store.spice_packet":
+		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":

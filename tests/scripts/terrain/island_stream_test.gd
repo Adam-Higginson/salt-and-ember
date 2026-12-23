@@ -96,7 +96,7 @@ func test_one_ledge_has_one_landing_even_with_a_long_level_pool() -> void:
 		return 8.0 if z < 4.0 else 3.0
 	water.build(IslandPath.STONE_MATERIAL)
 	assert_int(water.falls).is_equal(1)
-	assert_int(water.sprays).is_equal(1)
+	assert_int(water.find_children("Fall*", "Waterfall", false, false).size()).is_equal(1)
 	assert_float(water.top - water.bottom).is_equal_approx(5.0, 0.001)
 
 
@@ -109,3 +109,101 @@ func test_last_drop_reaches_the_sea() -> void:
 	assert_int(water.falls).is_equal(1)
 	assert_float(water.bottom).is_less(0.1)
 	assert_float(water.run).is_greater(6.0)
+
+
+func _ledge(foot_height: float) -> StreamWater:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 12)])
+	water.ground = func(_x: float, z: float) -> float:
+		return 8.0 if z < 4.0 else foot_height
+	water.build(IslandPath.STONE_MATERIAL)
+	return water
+
+
+func test_a_fall_lands_on_its_pool() -> void:
+	var water: StreamWater = _ledge(3.0)
+	var fall: Waterfall = water.find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	assert_float(fall.height).is_equal_approx(5.0, 0.001)
+	assert_float(fall.foot().y).is_equal_approx(water.bottom, 0.001)
+
+
+func test_a_step_too_low_to_leave_the_rock_is_not_a_waterfall() -> void:
+	var water: StreamWater = _ledge(7.6)
+	assert_int(water.falls).is_equal(1)
+	assert_array(water.find_children("Fall*", "Waterfall", false, false)).is_empty()
+
+
+func test_a_taller_fall_throws_up_more() -> void:
+	var low: Waterfall = _ledge(7.0).find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	var tall: Waterfall = _ledge(3.0).find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	for part: String in ["Mist", "Drops"]:
+		var few: MultiMeshInstance3D = low.get_node(part) as MultiMeshInstance3D
+		var many: MultiMeshInstance3D = tall.get_node(part) as MultiMeshInstance3D
+		assert_int(many.multimesh.instance_count).is_greater(few.multimesh.instance_count)
+
+
+func test_a_pool_stops_where_the_ground_falls_away_beside_it() -> void:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 12)])
+	water.ground = func(x: float, _z: float) -> float:
+		return 5.0 if x < 0.7 else 1.0
+	water.build(IslandPath.STONE_MATERIAL)
+	var laid: AABB = (water.get_node("Water") as MeshInstance3D).get_aabb()
+	# None of it hangs down the drop, and the bank on the other side is as wide as ever.
+	assert_float(laid.position.y).is_greater(4.5)
+	assert_float(-laid.position.x).is_greater(laid.end.x)
+	# And stones reach from the water down to the ground below.
+	assert_float(water.dam_foot).is_less(1.8)
+
+
+func test_no_grass_grows_in_the_water() -> void:
+	new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	var bare: Array[Node] = stream.water.find_children("Bare*", "GrassClearing", false, false)
+	var kept_off: Callable = func(at: Vector2) -> bool:
+		return bare.any(func(node: Node) -> bool: return (node as GrassClearing).weight_at(at) > 0.9)
+	var line: PackedVector2Array = stream.course()
+	for i: int in range(2, line.size() - 2):
+		assert_bool(kept_off.call(line[i])).is_true()
+	assert_bool(kept_off.call(Vector2(45, 15))).is_false()
+
+
+func test_a_taller_fall_is_louder_and_heard_from_further() -> void:
+	var low: WaterSound = _ledge(7.0).get_node("Fall1Sound") as WaterSound
+	var tall: WaterSound = _ledge(3.0).get_node("Fall1Sound") as WaterSound
+	assert_float(tall.full_db).is_greater(low.full_db)
+	assert_float(tall.max_distance).is_greater(low.max_distance)
+	# And deeper.
+	assert_float(tall.pitch_scale).is_less(low.pitch_scale)
+
+
+func test_a_step_too_low_for_a_waterfall_makes_no_sound_of_its_own() -> void:
+	assert_array(_ledge(7.6).find_children("Fall*Sound", "", false, false)).is_empty()
+
+
+func test_the_running_water_is_heard_from_the_nearest_place_on_it() -> void:
+	var running: WaterSound = auto_free(WaterSound.new())
+	running.follow(PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 5), Vector3(0, 0, 10)]),
+			PackedFloat32Array([0.0, 0.0, 0.0]), 0.0)
+	assert_int(running.nearest(Vector3(4, 1, 6))).is_equal(1)
+	assert_int(running.nearest(Vector3(0, 0, 40))).is_equal(2)
+
+
+func test_a_fall_is_heard_from_where_it_lands() -> void:
+	var water: StreamWater = _ledge(3.0)
+	var fall: Waterfall = water.get_node("Fall1") as Waterfall
+	var heard: WaterSound = water.get_node("Fall1Sound") as WaterSound
+	assert_vector(heard.position).is_equal_approx(fall.foot(), Vector3.ONE * 0.001)
+
+
+func test_a_near_silent_place_hushes_the_falls_as_well() -> void:
+	var heard: WaterSound = auto_free(WaterSound.new())
+	heard.fall(5.0, 0.0)
+	add_child(heard)
+	assert_float(heard.left_by_the_zones()).is_equal_approx(1.0, 0.001)
+	var zone: AmbienceZone = auto_free(AmbienceZone.new())
+	zone.silence = 1.0
+	add_child(zone)
+	zone.set_process(false)
+	zone.weight = 1.0
+	assert_float(heard.left_by_the_zones()).is_less(0.1)

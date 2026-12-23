@@ -26,6 +26,9 @@ signal mantle_started(seconds: float, lip: Vector3)
 const GROUP: StringName = &"player"
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const MANTLE_SECONDS: float = 0.34
+## How much of their speed they keep on stairs as steep as a cottage's, so the
+## feet can keep up. A gentle flight hardly slows them.
+const STAIR_PACE: float = 0.78
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
@@ -47,6 +50,9 @@ const MANTLE_SECONDS: float = 0.34
 @export var reaim_degrees: float = 45.0
 ## How fast a knock back dies away, in metres per second, per second.
 @export var knockback_fade: float = 20.0
+## How fast pushing back slows them after a [method launch], in metres per
+## second, per second.
+@export var launch_brake: float = 22.0
 ## The tools on the toolbar at the start, from the first slot on.
 @export var start_tools: Array[HandTool] = []
 ## The items on the toolbar at the start, after the tools: the frying pan
@@ -55,7 +61,10 @@ const MANTLE_SECONDS: float = 0.34
 
 ## Whether the player walks when you push the stick. Off while asleep or in
 ## a cutscene: they stand still, but the deck still carries them as it sails.
-var controls_enabled: bool = true
+var controls_enabled: bool = true:
+	set(on):
+		controls_enabled = on
+		_controls_set += 1
 
 ## Player-driven speed over the floor, excluding the deck's own motion.
 var travel: Vector3 = Vector3.ZERO
@@ -65,7 +74,8 @@ var shore: ShoreGuard
 ## True once the feet have dropped clear of an edge, ignoring ordinary steps.
 var falling: bool:
 	get:
-		return _track_drop and not is_on_floor() and _takeoff.y - global_position.y > 0.35
+		return not is_on_floor() and (_launched
+				or (_track_drop and _takeoff.y - global_position.y > 0.35))
 
 ## Aim follows input immediately even while the visible model catches up.
 var facing: Vector3:
@@ -76,11 +86,14 @@ var facing: Vector3:
 ## something slows them (charging the knife). Set by whatever slows them.
 var stride_factor: float = 1.0
 
+## The staircase they're on or stepping onto, or null.
+var stairs: StairFlight = null
+
 ## How fast the player moves when they walk, in metres per second: their
 ## [member speed], or faster while sprinting, times the [member stride_factor].
 var move_speed: float:
 	get:
-		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor
+		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor * _stair_pace()
 
 ## Whether the player walked on the last physics tick, from your input
 ## (riding the sailing ship doesn't count).
@@ -128,6 +141,12 @@ var _track_drop: bool = false
 var _aim: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _carry: Vector3 = Vector3.ZERO
+var _controls_set: int = 0
+# What the last [method take_controls] returned, and whether they were on before it.
+var _controls_taken: int = -1
+var _controls_were_on: bool = true
+# Whether [method launch] threw them, so pushing back slows them in the air.
+var _launched: bool = false
 var _grace: float = 0.0
 var _queued: float = 0.0
 var _walking: bool = false
@@ -183,6 +202,7 @@ func _physics_process(delta: float) -> void:
 	elif is_on_floor():
 		_takeoff = global_position
 		_track_drop = true
+	stairs = StairFlight.at(get_tree(), global_position)
 	var input: Vector2 = Vector2.ZERO
 	_stumble_left = maxf(_stumble_left - delta, 0.0)
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
@@ -193,6 +213,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_on_floor():
 		_carry = Vector3.ZERO
+		_launched = false
+	elif _launched and direction.dot(_carry) < 0.0:
+		_carry = _carry.move_toward(Vector3.ZERO, launch_brake * delta)
 	_update_jump(delta)
 	_steer(direction, delta)
 	# The platform already moves us on the take-off tick.
@@ -303,6 +326,15 @@ func _steer(direction: Vector3, delta: float) -> void:
 	_drive = _drive.move_toward(target, rate * delta)
 
 
+func _stair_pace() -> float:
+	if not is_instance_valid(stairs):
+		return 1.0
+	var along: float = -stairs.to_local(global_position).z
+	if along < 0.0 or along > stairs.run():
+		return 1.0
+	return lerpf(1.0, STAIR_PACE, smoothstep(14.0, 34.0, stairs.steepness()))
+
+
 func _update_jump(delta: float) -> void:
 	_jump_remaining = maxf(0.0, _jump_remaining - delta)
 	if not controls_enabled or is_stumbling() or is_dodging():
@@ -384,6 +416,29 @@ func give_missing_tools() -> void:
 	_retry_owned_tools()
 
 
+## Switches the controls off for something that carries the player for a while.
+## Keep what it returns for [method give_back_controls].
+func take_controls() -> int:
+	# Taking them over from another ride isn't finding them off.
+	if not holds_controls(_controls_taken):
+		_controls_were_on = controls_enabled
+	controls_enabled = false
+	_controls_taken = _controls_set
+	return _controls_set
+
+
+## Whether nothing has switched the controls on or off since [param taken].
+func holds_controls(taken: int) -> bool:
+	return _controls_set == taken
+
+
+## Puts them back as they were, unless something else has switched them since: a
+## conversation keeps them, whether it began before or on the way.
+func give_back_controls(taken: int) -> void:
+	if holds_controls(taken):
+		controls_enabled = _controls_were_on
+
+
 ## Stop after a rescue or teleport, including any movement queued before it.
 func reset_motion() -> void:
 	if _contact != null:
@@ -395,6 +450,7 @@ func reset_motion() -> void:
 	velocity = Vector3.ZERO
 	_drive = Vector3.ZERO
 	_carry = Vector3.ZERO
+	_launched = false
 	_push = Vector3.ZERO
 	_queued = 0.0
 	_grace = 0.0
@@ -420,6 +476,18 @@ func knock_back(push: Vector3, stumble_seconds: float) -> void:
 ## step into a cut.
 func lunge(push: Vector3) -> void:
 	_push = Vector3(push.x, 0.0, push.z)
+
+
+## Throws the player into the air at [param speed_now], keeping its flat part until
+## they land: letting go of something moving.
+func launch(speed_now: Vector3) -> void:
+	reset_motion()
+	velocity = speed_now
+	# Moves off the ground at once: it still remembers where it last stood.
+	move_and_slide()
+	velocity = speed_now
+	_carry = speed_now.slide(Vector3.UP)
+	_launched = true
 
 
 ## Makes [param move] (a sidehop, backflip or roll) along [param direction],

@@ -15,6 +15,9 @@ extends Arms
 ## The frying pan has a home of its own besides: [member off_hand], on the
 ## player's back. An empty pan goes there by itself, and comes off only to be
 ## put down on a counter ([method take_off_hand]).
+##
+## A scene can also put something in the player's hand for a while, in the
+## knife's place ([method carry]): Nell's candle (#918).
 
 ## Emitted when the contents of any vessel on the toolbar change.
 signal vessel_contents_changed
@@ -40,6 +43,12 @@ var _off_hand: ItemInstance = null
 ## Each slot holds a tool, an item, or neither; never both.
 var _tools: Array[HandTool] = []
 var _slot_items: Array[ItemInstance] = []
+## What a scene has put in the hand (see [method carry]), the slot it's in (-1
+## for none), the tool that was there and the slot that was selected.
+var _carried: HandTool = null
+var _carried_slot: int = -1
+var _stowed: HandTool = null
+var _selected_before: int = 0
 
 
 func _init() -> void:
@@ -119,13 +128,15 @@ func take_off_hand() -> ItemInstance:
 
 
 ## Removes and returns the selected item, or null if none is selected. The
-## slot stays selected, now empty.
+## slot stays selected, now empty, unless something is carried (see
+## [method carry]): then that is selected again.
 func take_top() -> ItemInstance:
 	var item: ItemInstance = _slot_items[_selected]
 	if item == null:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[_selected] = null
+	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -138,6 +149,7 @@ func take_item(index: int) -> ItemInstance:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[index] = null
+	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -196,7 +208,8 @@ func add_tool(tool: HandTool) -> bool:
 	if slot == -1:
 		return false
 	_tools[slot] = tool
-	_selected = slot
+	if not is_carrying():
+		_selected = slot
 	changed.emit()
 	return true
 
@@ -206,7 +219,7 @@ func has_tool(id: StringName) -> bool:
 	for tool: HandTool in _tools:
 		if tool != null and tool.id == id:
 			return true
-	return false
+	return _stowed != null and _stowed.id == id
 
 
 ## The tool in the selected slot, or null.
@@ -223,22 +236,70 @@ func get_tools() -> Array[HandTool]:
 	return tools
 
 
-## Selects slot [param index]. Ignores numbers outside the toolbar.
+## Puts [param tool] in the hand for as long as a scene needs it there, in the
+## knife's slot, or the first free one without a knife. Until
+## [method put_down_carried], no other tool can be selected; items still can.
+## It is never saved: a save made meanwhile holds what was there before.
+func carry(tool: HandTool) -> void:
+	if tool == null:
+		push_error("Toolbar: tool is null")
+		return
+	if is_carrying():
+		return
+	_selected_before = _selected
+	_carried = tool
+	_carried_slot = _knife_slot()
+	if _carried_slot == -1:
+		_carried_slot = _free_slot()
+	if _carried_slot != -1:
+		_stowed = _tools[_carried_slot]
+		_tools[_carried_slot] = tool
+		_selected = _carried_slot
+	else:
+		# No room to show it, but still no hand for another tool.
+		for i: int in SLOT_COUNT:
+			if _can_select(i):
+				_selected = i
+				break
+	changed.emit()
+
+
+## Ends [method carry]: the knife is back in its slot, and the slot selected
+## before is selected again.
+func put_down_carried() -> void:
+	if not is_carrying():
+		return
+	if _carried_slot != -1:
+		_tools[_carried_slot] = _stowed
+	_selected = _selected_before
+	_forget_carried()
+	changed.emit()
+
+
+## Whether a scene has put something in the player's hand (see [method carry]).
+func is_carrying() -> bool:
+	return _carried != null
+
+
+## Selects slot [param index]. Ignores numbers outside the toolbar, and other
+## tools while something is carried (see [method carry]).
 func select(index: int) -> void:
-	if not _is_valid(index) or index == _selected:
+	if not _is_valid(index) or index == _selected or not _can_select(index):
 		return
 	_selected = index
 	changed.emit()
 
 
-## Selects the next slot, wrapping from the last back to the first.
+## Selects the next slot, wrapping from the last back to the first. Skips any
+## that can't be selected now.
 func select_next() -> void:
-	select(posmod(_selected + 1, SLOT_COUNT))
+	_step(1)
 
 
 ## Selects the previous slot, wrapping from the first to the last.
+## Skips any that can't be selected now.
 func select_previous() -> void:
-	select(posmod(_selected - 1, SLOT_COUNT))
+	_step(-1)
 
 
 ## Everything on it as plain data, for a save: each slot's tool or item, the slot
@@ -246,15 +307,16 @@ func select_previous() -> void:
 func to_dict() -> Dictionary:
 	var slots: Array[Dictionary] = []
 	for i: int in SLOT_COUNT:
-		if _tools[i] != null:
-			slots.append({"tool": String(_tools[i].id)})
+		var tool: HandTool = _stowed if is_carrying() and i == _carried_slot else _tools[i]
+		if tool != null:
+			slots.append({"tool": String(tool.id)})
 		elif _slot_items[i] != null:
 			slots.append({"item": _slot_items[i].to_dict()})
 		else:
 			slots.append({})
 	return {
 		"slots": slots,
-		"selected": _selected,
+		"selected": _selected_before if is_carrying() else _selected,
 		"back": _off_hand.to_dict() if _off_hand != null else {},
 	}
 
@@ -262,6 +324,7 @@ func to_dict() -> Dictionary:
 ## Puts back what [param data] holds (see [method to_dict]) in place of
 ## everything here.
 func restore(data: Dictionary) -> void:
+	_forget_carried()
 	for i: int in SLOT_COUNT:
 		if _slot_items[i] != null:
 			_watch_vessel(_slot_items[i], false)
@@ -290,6 +353,39 @@ func _item_from(data: Variant) -> ItemInstance:
 	if item != null:
 		_watch_vessel(item, true)
 	return item
+
+
+func _step(by: int) -> void:
+	for i: int in range(1, SLOT_COUNT):
+		var slot: int = posmod(_selected + by * i, SLOT_COUNT)
+		if _can_select(slot):
+			select(slot)
+			return
+
+
+# While something is carried, there's no hand for another tool.
+func _can_select(index: int) -> bool:
+	return not is_carrying() or index == _carried_slot or _tools[index] == null
+
+
+# Once the item in hand has gone, what's carried is what's held again.
+func _back_to_carried() -> void:
+	if is_carrying() and _carried_slot != -1 and top() == null:
+		_selected = _carried_slot
+
+
+func _forget_carried() -> void:
+	_carried = null
+	_carried_slot = -1
+	_stowed = null
+
+
+# The first slot with a tool that cuts, or -1.
+func _knife_slot() -> int:
+	for i: int in SLOT_COUNT:
+		if _tools[i] != null and _tools[i].element != null and _tools[i].element.id == &"cut":
+			return i
+	return -1
 
 
 # The first slot with neither a tool nor an item, or -1.

@@ -128,3 +128,12 @@ func test_conditions_that_cant_be_read_are_reported_and_never_hold(condition: St
 func test_a_good_condition_has_no_error() -> void:
 	assert_str(DialogueCondition.error_in("ship_met_heron and visits >= 2")).is_empty()
 	assert_str(DialogueCondition.error_in("")).is_not_empty()
+
+
+func test_the_islands_work_is_done_after_supper_or_the_bells() -> void:
+	# The bells are the older route's; a new voyage has supper instead (#885).
+	for flag: StringName in [&"home_supper_served", &"home_bells"]:
+		var state: DialogueState = DialogueState.new()
+		assert_bool(state.is_set(&"home_work_done")).is_false()
+		state.set_flag(flag)
+		assert_bool(state.is_set(&"home_work_done")).is_true()

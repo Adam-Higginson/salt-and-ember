@@ -5,7 +5,7 @@
 # One script a line, from the project's root, then the reason.
 
 # Remembered by a story flag, or in your pockets
-scripts/intro/ask_the_bees.gd        The thyme is home_supper_thyme; the bees fly from the flags.
+scripts/intro/ask_the_bees.gd        The thyme is home_supper_thyme; the bees fly from the flags. Lit heather goes out, and can be lit again.
 scripts/intro/nells_door.gd          Opens and shuts by the story flags.
 scripts/intro/twins_bedtime.gd       Going to bed is home_twins_asleep, and the night saves itself.
 scripts/intro/wood_gate.gd           The gate, its key and the lamp are in your pockets and flags.
@@ -20,6 +20,10 @@ scripts/intro/home_preparations.gd   What each neighbour has got ready follows t
 
 # Nothing about it changes
 scripts/intro/summit_chain.gd        It hums while your hand is on it; the first time is a flag.
+scripts/intro/launcher_board.gd      The flag has_chain_launchers remembers who has them.
+scripts/intro/crab_beach.gd         The spice is home_supper_spice; the crab goes back to its post.
+scripts/intro/lent_tool.gd           The tool's own has_ flag remembers who has it.
+scripts/grapple/hook_line.gd         You ride it as often as you like, and can't save on it.
 scripts/life/beehive.gd              You look, or ask the bees, as often as you like.
 scripts/props/inspectable.gd         Only something to look at.
 scripts/props/sit.gd                 Only somewhere to sit, and you can't save sitting.

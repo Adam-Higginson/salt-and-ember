@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"chain_launchers"
+display_name = "Chain Launchers"
+lore = "It bites wood, rope and iron. Stone only shrugs."
+color = Color(0.76, 0.58, 0.37, 1)
+verb = "Fire"
+model_path = "res://assets/placeholder/tools/launcher.glb"
+model_size = Vector3(0.14, 0.26, 0.34)

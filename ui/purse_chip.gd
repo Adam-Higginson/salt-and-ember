@@ -1,8 +1,9 @@
 class_name PurseChip
 extends CanvasLayer
 ## Shows the purse: a coin and how many you have, in the top left under your
-## hearts, all the while you play. When it changes (#300) the coin swells and
-## "+3" shows beside the count for a moment.
+## hearts, when they change, at a shop's counter and when you ask to see the HUD
+## ([HudPresence]). When it changes (#300) the coin swells and "+3" shows beside
+## the count for a moment.
 ##
 ## Display only: it listens to [signal Pockets.coins_changed] and draws its
 ## coin and labels in code. Measurements are in the HUD's 480 by 270 design space.
@@ -83,12 +84,19 @@ func _notification(what: int) -> void:
 # You are mostly paid in the middle of a talk, so a change shows then too.
 func _process(_delta: float) -> void:
 	_row.visible = _announcing or _in_play()
+	var hud: Hud3D = _hud()
+	_row.modulate.a = 1.0 if _announcing or hud == null \
+			else hud.presence.strength(HudPresence.Part.COINS)
 
 
 # The count steps aside with the toolbar: for talk, cutscenes, books and pausing.
 func _in_play() -> bool:
-	var hud: Hud3D = get_tree().get_first_node_in_group(Hud3D.GROUP) as Hud3D
+	var hud: Hud3D = _hud()
 	return hud == null or (hud.visible and hud.shows_play_parts())
+
+
+func _hud() -> Hud3D:
+	return get_tree().get_first_node_in_group(Hud3D.GROUP) as Hud3D
 
 
 ## The words for a change of [param change] coins: "+3" or "-2".
@@ -111,6 +119,10 @@ func _on_coins_changed(coins: int, change: int) -> void:
 	if change == 0:
 		return
 	_change.text = describe(change)
+	var hud: Hud3D = _hud()
+	if hud != null:
+		# Past the end of what follows, so the count fades rather than vanishing.
+		hud.presence.wake(HudPresence.Part.COINS, fade_seconds * 4.0 + hold_seconds + 0.5)
 	if _tween != null:
 		_tween.kill()
 	_announcing = true

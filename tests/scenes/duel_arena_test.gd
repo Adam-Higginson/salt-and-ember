@@ -73,29 +73,28 @@ func test_a_duel_won_parry_then_strike_until_the_crab_dies() -> void:
 	await release(runner, "lock_on")
 
 
-func test_a_duel_lost_back_at_the_landing_with_half_your_basket() -> void:
+func test_a_duel_lost_is_tried_again_from_the_landing_with_all_you_had() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ARENA)
 	await physics_ticks(runner, 10)
 	var player: Player3D = place_player_3d(runner, BY_THE_CRAB)
 	var landing: Node3D = runner.find_child("Landing") as Node3D
 	var defeats: Array[int] = [0]
-	duellist_of(player).defeated.connect(
-			func(_lost: Array[ItemInstance]) -> void: defeats[0] += 1)
+	duellist_of(player).beaten.connect(func() -> void: defeats[0] += 1)
+	var carried: int = player.toolbar.size()
 
 	# Stand there and take it: six hits, 2.25 s apart. Up to 20 seconds.
 	for tick: int in 1200:
 		if defeats[0] > 0:
 			break
 		await physics_ticks(runner, 1)
-	await physics_ticks(runner, 5)
+	await try_again(runner)
 
 	assert_int(defeats[0]).is_equal(1)
 	assert_float(LockOn.flat_distance(player.global_position, landing.global_position)) \
 			.is_less(0.5)
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
-	# The pan is on your back; of the three in slots one goes, and the knife is kept.
 	assert_object(player.toolbar.get_tool(0)).is_same(KNIFE)
-	assert_int(player.toolbar.size()).is_equal(2)
+	assert_int(player.toolbar.size()).is_equal(carried)
 	assert_bool(duellist_of(player).has_pan()).is_true()
 
 
@@ -106,26 +105,26 @@ func test_a_pan_on_your_back_is_not_handed_out_twice_after_a_defeat() -> void:
 	var pan: ItemInstance = player.toolbar.off_hand
 
 	duellist_of(player).receive_hit(6, Vector3.ZERO)
-	await physics_ticks(runner, 2)
+	await try_again(runner)
 
 	assert_object(player.toolbar.off_hand).is_same(pan)
 	for item: ItemInstance in player.toolbar.get_items():
 		assert_str(String(item.item.id)).is_not_equal("frying_pan")
 
 
-func test_a_pan_lost_in_defeat_is_given_back_here() -> void:
+func test_a_pan_you_carry_in_a_slot_is_kept_in_defeat_with_its_supper() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ARENA)
 	await physics_ticks(runner, 10)
 	var player: Player3D = runner.find_child("Player") as Player3D
-	# A pan with supper in it, in the last filled slot: a defeat takes it.
 	var pan: ItemInstance = player.toolbar.take_off_hand()
 	pan.contents.add_item(ItemInstance.new(preload("res://data/items/tomato.tres")))
+	var as_carried: Dictionary = pan.to_dict()
 	player.toolbar.add(pan)
 	player.toolbar.select(0)
 
 	duellist_of(player).receive_hit(6, Vector3.ZERO)
-	await physics_ticks(runner, 2)
+	await try_again(runner)
 
-	assert_bool(player.toolbar.get_items().has(pan)).is_false()
-	assert_object(player.toolbar.off_hand).is_not_null()
+	assert_bool(player.toolbar.get_items().has(pan)).is_true()
+	assert_dict(pan.to_dict()).is_equal(as_carried)
 	assert_int(player.toolbar.selected_index).is_equal(0)

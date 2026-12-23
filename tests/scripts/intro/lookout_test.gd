@@ -410,6 +410,7 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(enemy.cut(1000)).is_false()
 	var combat_paid: int = Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)
 	fighter.receive_hit(fighter.hearts.max_halves, enemy.global_position)
+	await try_again(runner)
 	# A lost attempt pays no Combat XP (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid)
 	assert_bool(player.toolbar.is_full()).is_true()

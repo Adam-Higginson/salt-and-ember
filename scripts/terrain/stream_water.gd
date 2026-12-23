@@ -31,8 +31,9 @@ const FALL_DEPTH: float = 0.34
 ## An edge of the water lies no higher than this above the ground under it,
 ## so it always ends in the bank, never in the air.
 const EDGE_OVER: float = -0.02
-## The water ends where the bed is this close to the sea's height.
-const SHORE: float = 0.25
+## The water ends where its bed is this high above the sea (it runs out over
+## the wet shelf below the last cliff, and spills off the edge of that).
+const SHORE: float = -0.1
 ## It fades in over this many metres from the spring.
 const SPRING_FADE: float = 0.6
 ## Water falling this steeply (rise over run) is white water.
@@ -54,12 +55,50 @@ const STEPPING_PAST: float = 0.5
 ## Below a fall the water is churned white for this many metres.
 const CHURN_REACH: float = 1.8
 ## A fall at least this tall (metres) gets rocks at its lip and foot, each
-## lip rock this big; one at least [constant SPRAY_FROM] tall gets spray.
+## lip rock this big; one taller than [constant CURTAIN_FROM] leaves the rock
+## altogether, and is drawn by a [Waterfall].
 const FALL_LEAST: float = 0.3
 const LIP_SIZE: Vector2 = Vector2(0.5, 0.85)
-const SPRAY_FROM: float = 0.55
-## How wide the patch of white water is where the stream meets the sea.
-const MOUTH_FOAM: float = 5.0
+const CURTAIN_FROM: float = 0.65
+## How wide a fall is where it leaves its lip, as a share of the bed there.
+const FALL_WIDTH: float = 0.95
+## How many cross-pieces of pool lie in under a fall.
+const UNDER_ROWS: int = 6
+## Over how many cross-pieces before a lip the pool draws in to the width of
+## the fall.
+const DRAW_IN: int = 9
+## How far the foam reaches where the stream meets the sea, and how far out
+## from the water's end its middle is, in metres.
+const MOUTH_FOAM: float = 4.2
+const MOUTH_OUT: float = -0.3
+## Over how much of its end the stream breaks white, in metres.
+const MOUTH_BREAK: float = 2.6
+## The last pool stands at least this high above the sea, in metres, so the
+## swell doesn't come up through it, until it spills out.
+const SEA_CLEAR: float = 0.42
+## A pool stops where the ground under it lies further below its water than
+## this, in metres, and a weir of piled boulders holds it in there: how many
+## cross-pieces apart they lie, how big they are, how far each course is below
+## the one above and how much further out it lies.
+const DAM_BELOW: float = 0.5
+const DAM_EVERY: int = 3
+const DAM_SIZE: Vector2 = Vector2(0.5, 0.95)
+const DAM_COURSE: float = 0.34
+const DAM_COURSES: int = 40
+const DAM_LEAN: float = 0.13
+## No grass grows in the water: it is kept off in lengths of this many
+## cross-pieces, and grows back over this many metres of bank.
+const BARE_ROWS: int = 16
+const BARE_MARGIN: float = 0.22
+## Over a beach (see [member runnel]) it spreads thin: half its width, how deep, and how
+## near the sea's height it runs before it's lost in it.
+const RUNNEL_HALF: float = 0.36
+const RUNNEL_DEPTH: float = 0.09
+const RUNNEL_SHORE: float = 0.02
+## The foam where it runs out over a beach into sheltered water: how far it reaches, in
+## metres, and how much of the swell it rides.
+const RUNNEL_FOAM: float = 0.8
+const RUNNEL_SWELL: float = 0.06
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -76,8 +115,9 @@ var top: float = 0.0
 var bottom: float = 0.0
 var falls: int = 0
 var stones: int = 0
+## How low the boulders holding its pools in are piled (INF: none are), for the tests.
+var dam_foot: float = INF
 var stepping_stones: int = 0
-var sprays: int = 0
 
 ## The course (x, z), from the spring down to the sea ([IslandStream] gives it).
 var course: PackedVector2Array = PackedVector2Array()
@@ -87,6 +127,12 @@ var bed: float = 1.0
 var plunge_wider: float = 0.45
 ## How much the stream swells and narrows as it goes (a share of its width).
 var swell_amount: float = 0.45
+## How far from the end of the course it runs out over a beach as a shallow runnel, in
+## metres. 0: it falls straight into the sea.
+var runnel: float = 0.0
+## How loud the tallest fall and the running water are, in decibels.
+var falls_db: float = -4.0
+var running_db: float = -4.0
 ## What the water's randomness is seeded from.
 var seed_value: int = 317
 ## How far (x, z) is from the nearest path (none: no path).
@@ -96,7 +142,9 @@ var walked_paths: Array[PackedVector3Array] = []
 
 var _along: PackedFloat32Array = PackedFloat32Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _puff_mesh: QuadMesh = null
+# Each fall drawn by a [Waterfall]: the cross-pieces of its lip and its foot,
+# and how far it drops in millimetres.
+var _drops: Array[Vector3i] = []
 
 
 ## Lays the water and the stones. [param stone_material] draws the stones.
@@ -121,7 +169,8 @@ func build(stone_material: Material) -> void:
 		while at < piece and not ended:
 			var point: Vector2 = a.lerp(b, at / piece)
 			var bed_height: float = _over_near(point, (b - a).normalized())
-			if bed_height < SHORE:
+			var beach: float = _beach(along + at)
+			if bed_height < lerpf(SHORE, RUNNEL_SHORE, beach):
 				# Carry the last fall into the sea instead of clipping it at the cliff.
 				ended = true
 				if not points.is_empty():
@@ -132,7 +181,7 @@ func build(stone_material: Material) -> void:
 						far.append(along + at + STEP * tail)
 				break
 			# Never uphill: no higher than the water just upstream.
-			level = minf(level, bed_height + DEPTH)
+			level = minf(level, bed_height + lerpf(DEPTH, RUNNEL_DEPTH, beach))
 			points.append(point)
 			far.append(along + at)
 			surface.append(level)
@@ -143,6 +192,11 @@ func build(stone_material: Material) -> void:
 	if rows < 2:
 		return
 	run = far[rows - 1]
+	var lifted: PackedFloat32Array = PackedFloat32Array()
+	for i: int in rows:
+		var spill: float = smoothstep(0.0, MOUTH_BREAK * 0.6, run - far[i])
+		lifted.append(maxf(SEA_CLEAR - surface[i], 0.0) * spill if ended and runnel <= 0.0 else 0.0)
+		surface[i] += lifted[i]
 	top = surface[0]
 	bottom = surface[rows - 1]
 
@@ -169,6 +223,7 @@ func build(stone_material: Material) -> void:
 		churns.append(clampf(1.0 - since_fall / CHURN_REACH, 0.0, 1.0) * (1.0 - steep))
 	var sheets: PackedFloat32Array = PackedFloat32Array()
 	sheets.resize(rows)
+	_drops.clear()
 	_dress_the_falls(points, surface, steeps, bank_spots, bank_tints, sheets)
 	# Churn starts at the new impact point, after the water has cleared the ledge.
 	for row: int in range(1, rows):
@@ -177,7 +232,14 @@ func build(stone_material: Material) -> void:
 				if sheets[k] > 0.0:
 					break
 				churns[k] = 1.0 - smoothstep(0.0, 1.6, (k - row) * STEP)
+	# How far each cross-piece is below the last fall, and how tall that was.
+	var landed: PackedVector2Array = _landings(far)
+	var struck: PackedFloat32Array = PackedFloat32Array()
 	var travel: float = 0.0
+	var halves: PackedFloat32Array = PackedFloat32Array()
+	for i: int in rows:
+		halves.append(bed * width_at(far[i]) * (1.0 + plunge_wider * churns[i]) + PAST_BED)
+	var held: PackedVector2Array = _held_in(points, surface, sheets, steeps, halves)
 	_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
 	for i: int in rows:
 		var point: Vector2 = points[i]
@@ -191,40 +253,57 @@ func build(stone_material: Material) -> void:
 		var bed_half: float = bed * width_at(far[i])
 		# As wide as its bed all the way down a fall (narrower, the bed's
 		# pebbles showed beside it), and wide in the plunge pool at its foot.
-		var half: float = (bed_half * (1.0 + plunge_wider * churns[i])
-				+ PAST_BED)
+		var half: float = halves[i]
 		var sheet: float = sheets[i]
-		var lip: float = sheets[mini(rows - 1, i + 2)]
-		var narrow: float = maxf(sheet, lip * 0.75)
-		half = lerpf(half, bed_half * (0.85 + 0.09 * sin(far[i] * 2.1)), narrow)
-		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
+		# It draws in to the width of the fall over the last of the pool.
+		var lip: float = 0.0
+		for ahead_row: int in range(i, mini(rows, i + DRAW_IN)):
+			if sheets[ahead_row] > 0.0:
+				lip = 1.0 - smoothstep(0.0, DRAW_IN, ahead_row - i)
+				break
+		var narrow: float = maxf(sheet, lip)
+		half = lerpf(half, bed_half * FALL_WIDTH, narrow)
+		var beach: float = _beach(far[i])
+		half = lerpf(half, RUNNEL_HALF + 0.07 * sin(far[i] * 4.3), beach)
+		var deep: float = lerpf(lerpf(DEPTH, FALL_DEPTH, steep), RUNNEL_DEPTH, beach)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
+		# It breaks white as it spills off its last shelf into the sea.
+		var breaking: float = smoothstep(MOUTH_BREAK, MOUTH_BREAK * 0.4, run - far[i]) if ended and runnel <= 0.0 else 0.0
 		# Several points across, each no higher over the ground under it than
 		# the water is deep (and its two edges on the ground), so the water
 		# hugs the bed and the banks: it never hangs out over a bank that
 		# falls away, and a fall runs down the slope, not through it.
 		for column: int in ACROSS:
-			var side: float = column * 2.0 / (ACROSS - 1) - 1.0
+			var wanted: float = column * 2.0 / (ACROSS - 1) - 1.0
+			var side: float = clampf(wanted, -held[i].x, held[i].y)
 			var spot: Vector2 = point + across * side * half
 			# Deepest down the middle, thinning to nothing at the edges, so
 			# where it reaches past the channel it lies in the bank, not on it.
 			# On a fall it keeps its depth nearly to the edge.
-			var thin: float = pow(absf(side), 6.0)
+			# Against a wall of rock it is as deep as ever.
+			var walled: bool = (held[i].x if wanted < 0.0 else held[i].y) < 0.99
+			var thin: float = 0.0 if walled else pow(absf(side), 6.0)
 			var over: float = lerpf(deep, EDGE_OVER, thin)
 			# In a pool the water lies level (never above the pool's own
 			# height); down a fall it lies on the ground under it, all the way.
-			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over
-			var in_pool: float = minf(surface[i] + deep - DEPTH, on_ground)
+			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over \
+					+ lifted[i] * (1.0 - thin)
+			var in_pool: float = surface[i] + deep - lerpf(DEPTH, RUNNEL_DEPTH, beach)
+			if not walled:
+				in_pool = minf(in_pool, on_ground)
 			# Clear the lip as a single curved sheet. Ridges travel with the flow.
 			var ridge: float = 0.055 * sin(side * 15.0 + 0.3 * travel) + 0.04 * sin(side * 27.0)
 			spot += flow * sheet * (ridge - 0.13 * thin)
-			var y: float = lerpf(in_pool, surface[i] - thin * 0.08, narrow)
+			var y: float = lerpf(in_pool, surface[i] - thin * 0.08, maxf(sheet, lip * lip))
 			vertices.append(Vector3(spot.x, y, spot.y))
 			uvs.append(Vector2(side * 0.5 + 0.5, travel))
 			colours.append(Color(steep, churns[i], sheet, shows))
 			normals.append(Vector3.UP)
 			tangents.append_array(PackedFloat32Array([across.x, 0.0, across.y, 1.0]))
-		if i > 0:
+			struck.append_array(PackedFloat32Array([side * half, landed[i].x, landed[i].y,
+					1.0 + breaking]))
+		# Where the water is in the air the [Waterfall] draws it.
+		if i > 0 and sheets[i - 1] < 0.2:
 			for column: int in ACROSS - 1:
 				var base: int = (i - 1) * ACROSS + column
 				indices.append_array(PackedInt32Array([base, base + 1, base + ACROSS,
@@ -234,7 +313,7 @@ func build(stone_material: Material) -> void:
 			continue
 		# None on a fall or in its plunge pool: they heaped up there and hid
 		# the water (the falls have their own rocks).
-		if steep > 0.2 or churns[i] > 0.35:
+		if steep > 0.2 or churns[i] > 0.35 or beach > 0.0:
 			continue
 		for side: float in [-1.0, 1.0]:
 			if _rng.randf() > BANK_CHANCE:
@@ -251,6 +330,34 @@ func build(stone_material: Material) -> void:
 			bank_tints.append(_tint())
 
 	_clear_banks(bank_spots, bank_tints)
+	_dam_the_pools(vertices, surface, sheets, held, bank_spots, bank_tints)
+	_keep_grass_out(vertices, rows)
+	# The pool goes on in under each fall, to the rock behind it.
+	for drop: Vector3i in _drops:
+		var rim: int = drop.y * ACROSS
+		var flow: Vector2 = (points[drop.y] - points[drop.x]).normalized()
+		var back: float = points[drop.y].distance_to(points[drop.x]) * 0.8
+		var first: int = vertices.size()
+		for row: int in UNDER_ROWS:
+			var behind: float = back * (UNDER_ROWS - 1 - row) / (UNDER_ROWS - 1)
+			for column: int in ACROSS:
+				var at: Vector3 = vertices[rim + column]
+				# Narrower as it goes back, and thin at the sides, where there may
+				# be no rock to hide its edge.
+				var in_from: Vector3 = Vector3(points[drop.y].x, at.y, points[drop.y].y) - at
+				var share: float = float(UNDER_ROWS - 1 - row) / (UNDER_ROWS - 1)
+				vertices.append(at + in_from * 0.35 * share - Vector3(flow.x, 0.0, flow.y) * behind)
+				uvs.append(uvs[rim + column] - Vector2(0.0, behind))
+				var side: float = absf(column * 2.0 / (ACROSS - 1) - 1.0)
+				colours.append(Color(0.0, 1.0, 0.0, 1.0 - share * smoothstep(0.5, 0.95, side)))
+				normals.append(Vector3.UP)
+				tangents.append_array(tangents.slice((rim + column) * 4, (rim + column) * 4 + 4))
+				struck.append_array(PackedFloat32Array([struck[(rim + column) * 4], -behind,
+						struck[(rim + column) * 4 + 2], 1.0]))
+				if row > 0 and column > 0:
+					var here: int = first + row * ACROSS + column
+					indices.append_array(PackedInt32Array([here - ACROSS - 1, here - ACROSS, here - 1,
+							here - ACROSS, here, here - 1]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -259,48 +366,231 @@ func build(stone_material: Material) -> void:
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _wakes(vertices, points, steeps, bank_spots)
 	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_CUSTOM0] = struck
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var ribbon: ArrayMesh = ArrayMesh.new()
-	ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	ribbon.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var water: MeshInstance3D = MeshInstance3D.new()
 	water.name = "Water"
+	water.layers = Waterfall.WATER_LAYER
 	water.mesh = ribbon
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = SHADER
+	var material: ShaderMaterial = running_water()
+	# The falls and their mist lie over it, wherever you stand.
+	material.render_priority = -1
 	water.material_override = material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
 
+	_give_it_a_voice(points, surface, sheets, far)
 	if ended:
 		_add_mouth(points[rows - 1], (points[rows - 1] - points[maxi(rows - 4, 0)]).normalized())
 	stones = bank_spots.size()
 	_add("BankStones", bank_spots, bank_tints, stone_material, 500, StoneMesh.PEBBLE)
 	_lay_stepping_stones(stone_material)
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		var drawn: GeometryInstance3D = node as GeometryInstance3D
+		if drawn.layers != Waterfall.WATER_LAYER:
+			drawn.layers |= Waterfall.WET_LAYER
+
+
+# A sound at the foot of each fall, and one that goes along the rest with you.
+func _give_it_a_voice(points: PackedVector2Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, far: PackedFloat32Array) -> void:
+	for child: Node in get_children():
+		var fall: Waterfall = child as Waterfall
+		if fall == null:
+			continue
+		var roar: WaterSound = WaterSound.new()
+		roar.name = "%sSound" % fall.name
+		roar.position = fall.foot()
+		roar.fall(fall.height, falls_db)
+		add_child(roar)
+	var line: PackedVector3Array = PackedVector3Array()
+	var beach: PackedFloat32Array = PackedFloat32Array()
+	for row: int in points.size():
+		if sheets[row] > 0.0:
+			continue
+		beach.append(_beach(far[row]))
+		line.append(Vector3(points[row].x, surface[row], points[row].y))
+	var running: WaterSound = WaterSound.new()
+	running.name = "RunningSound"
+	running.follow(line, beach, running_db)
+	add_child(running)
+
+
+## The stream's look, for anything it runs through (the mill's race as well).
+static func running_water() -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter(&"strands", Waterfall.STRANDS)
+	material.set_shader_parameter(&"foam", Waterfall.FOAM)
+	return material
+
+
+# For each cross-piece at [param far] metres along: x how far it is below the
+# foot of the last fall, y how much of a tall fall that was (0 with none).
+func _landings(far: PackedFloat32Array) -> PackedVector2Array:
+	var landed: PackedVector2Array = PackedVector2Array()
+	var next: int = 0
+	var foot: float = -INF
+	var might: float = 0.0
+	for row: int in far.size():
+		if next < _drops.size() and row >= _drops[next].y:
+			foot = far[row]
+			might = clampf(_drops[next].z / 1000.0 / Waterfall.TALL, 0.0, 1.0)
+			next += 1
+		landed.append(Vector2(minf(far[row] - foot, 99.0), might))
+	return landed
 
 
 # Cull after placing so the rest of the seeded river stays unchanged.
 func _clear_banks(spots: Array[Transform3D], tints: PackedColorArray) -> void:
-	var intakes: PackedVector3Array = PackedVector3Array()
-	if is_inside_tree():
-		for node: Node in get_tree().get_nodes_in_group(&"stream_intake"):
-			intakes.append((node as Node3D).global_position)
+	_clear_intakes(spots, tints)
 	for i: int in range(spots.size() - 1, -1, -1):
 		var at: Vector3 = spots[i].origin
 		var radius: float = spots[i].basis.x.length() * 0.5
-		var blocked: bool = false
-		for inlet: Vector3 in intakes:
-			if inlet.distance_to(at) < radius + 1.07:
-				blocked = true
-				break
 		# Reject pebbles projecting from a near-vertical face.
 		for offset: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
 			var xy: Vector2 = Vector2(at.x, at.z)
 			var edge: Vector2 = offset * radius
 			if absf(_height(xy - edge) - _height(xy + edge)) > 2.6 * radius:
-				blocked = true
-		if blocked:
-			spots.remove_at(i)
-			tints.remove_at(i)
+				spots.remove_at(i)
+				tints.remove_at(i)
+				break
+
+
+# No stone stands in the mouth of the mill's race.
+func _clear_intakes(spots: Array[Transform3D], tints: PackedColorArray) -> void:
+	var intakes: PackedVector3Array = _intakes()
+	for i: int in range(spots.size() - 1, -1, -1):
+		var at: Vector3 = spots[i].origin
+		var radius: float = spots[i].basis.x.length() * 0.5
+		for inlet: Vector3 in intakes:
+			if inlet.distance_to(at) < radius + 1.07:
+				spots.remove_at(i)
+				tints.remove_at(i)
+				break
+
+
+# How far each cross-piece of a pool may reach to its left (x) and right (y), as
+# a share of its half width: all the way (1), or only to where the ground under
+# it falls away. Falls and fords are left as they are.
+func _held_in(points: PackedVector2Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, steeps: PackedFloat32Array,
+		halves: PackedFloat32Array) -> PackedVector2Array:
+	var rows: int = points.size()
+	var found: PackedVector2Array = PackedVector2Array()
+	for row: int in rows:
+		var reach: Vector2 = Vector2.ONE
+		if sheets[row] == 0.0 and steeps[row] < 0.2 and _path_near(points[row]) > PATH_CLEAR:
+			var flow: Vector2 = points[mini(row + 1, rows - 1)] - points[maxi(row - 1, 0)]
+			var across: Vector2 = flow.normalized().orthogonal() * halves[row]
+			for step: int in range(5, 11):
+				var share: float = step / 10.0
+				if reach.x == 1.0 and surface[row] - _height(points[row] - across * share) > DAM_BELOW:
+					reach.x = share - 0.1
+				if reach.y == 1.0 and surface[row] - _height(points[row] + across * share) > DAM_BELOW:
+					reach.y = share - 0.1
+		found.append(reach)
+	# Eased along the stream, so the wall runs smoothly.
+	var eased: PackedVector2Array = PackedVector2Array()
+	for row: int in rows:
+		var sum: Vector2 = Vector2.ZERO
+		var count: int = 0
+		for near: int in range(maxi(row - 2, 0), mini(row + 3, rows)):
+			sum += found[near]
+			count += 1
+		var mean: Vector2 = sum / count
+		eased.append(Vector2(minf(mean.x, found[row].x), minf(mean.y, found[row].y)))
+	return eased
+
+
+# Boulders piled from the ground up to the water wherever a pool was held in.
+func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, held: PackedVector2Array, spots: Array[Transform3D],
+		tints: PackedColorArray) -> void:
+	# Its own dice, so the rest of the seeded stream stays as it was.
+	dam_foot = INF
+	var before: RandomNumberGenerator = _rng
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = seed_value + 7
+	var intakes: PackedVector3Array = _intakes()
+	for row: int in range(0, surface.size(), DAM_EVERY):
+		if sheets[maxi(row - 2, 0)] > 0.0 or sheets[row] > 0.0:
+			continue
+		for column: int in [0, ACROSS - 1]:
+			if (held[row].x if column == 0 else held[row].y) > 0.95:
+				continue
+			var edge: Vector3 = vertices[row * ACROSS + column]
+			var middle: Vector3 = vertices[row * ACROSS + ACROSS / 2]
+			var out: Vector2 = Vector2(edge.x - middle.x, edge.z - middle.z).normalized()
+			for course_down: int in DAM_COURSES:
+				var size: float = _rng.randf_range(DAM_SIZE.x, DAM_SIZE.y)
+				var at: Vector2 = Vector2(edge.x, edge.z) + out.orthogonal() * _rng.randf_range(-0.12, 0.12) \
+						+ out * (0.04 + DAM_LEAN * course_down + _rng.randf_range(-0.08, 0.08))
+				var stone_middle: float = surface[row] + 0.02 - DAM_COURSE * course_down \
+						+ _rng.randf_range(-0.06, 0.06)
+				# The last course is half sunk in the ground.
+				if stone_middle + size * 0.3 < _height(at):
+					break
+				var stone_at: Vector3 = Vector3(at.x, stone_middle, at.y)
+				if _blocks_a_race(stone_at, size * 0.5, intakes):
+					continue
+				dam_foot = minf(dam_foot, stone_middle)
+				spots.append(_stone(at, stone_middle, size))
+				tints.append(_tint() * lerpf(0.92, 0.7, minf(course_down / 4.0, 1.0)))
+	_rng = before
+
+
+# Whether a stone at [param at] would stand in the mouth of the mill's race
+# (one below its floor doesn't).
+func _blocks_a_race(at: Vector3, radius: float, intakes: PackedVector3Array) -> bool:
+	for inlet: Vector3 in intakes:
+		if at.y + radius * 0.7 > inlet.y - 0.3 \
+				and Vector2(at.x - inlet.x, at.z - inlet.z).length() < radius + 0.75:
+			return true
+	return false
+
+
+func _intakes() -> PackedVector3Array:
+	var intakes: PackedVector3Array = PackedVector3Array()
+	if is_inside_tree():
+		for node: Node in get_tree().get_nodes_in_group(&"stream_intake"):
+			intakes.append((node as Node3D).global_position)
+	return intakes
+
+
+# Tells the grass where the water lies, a length of the stream at a time: from
+# the outermost points on each side where it stands over the ground.
+func _keep_grass_out(vertices: PackedVector3Array, rows: int) -> void:
+	for start: int in range(0, rows - 1, BARE_ROWS):
+		var left: PackedVector2Array = PackedVector2Array()
+		var right: PackedVector2Array = PackedVector2Array()
+		var last: int = mini(start + BARE_ROWS, rows - 1)
+		for row: int in range(start, last + 1, 4):
+			var first: int = 0
+			var end: int = ACROSS - 1
+			while first < ACROSS / 2 and _is_dry(vertices[row * ACROSS + first]):
+				first += 1
+			while end > ACROSS / 2 and _is_dry(vertices[row * ACROSS + end]):
+				end -= 1
+			var a: Vector3 = vertices[row * ACROSS + first]
+			var b: Vector3 = vertices[row * ACROSS + end]
+			left.append(Vector2(a.x, a.z))
+			right.append(Vector2(b.x, b.z))
+		if left.size() < 2:
+			continue
+		right.reverse()
+		var bare: GrassClearing = GrassClearing.new()
+		bare.name = "Bare%d" % (start / BARE_ROWS)
+		bare.outline = left + right
+		bare.margin = BARE_MARGIN
+		add_child(bare)
+
+
+func _is_dry(at: Vector3) -> bool:
+	return at.y < _height(Vector2(at.x, at.z)) + 0.02
 
 
 # Bake short, diverging wakes once. Never sample the terrain from the shader.
@@ -335,7 +625,7 @@ func _wakes(vertices: PackedVector3Array, points: PackedVector2Array,
 
 ## Each fall of [constant FALL_LEAST] metres or more gets rocks: a big one
 ## either side of its lip, which the water pours between, and a few round
-## its foot. A fall of [constant SPRAY_FROM] or more also gets spray.
+## its foot. One of [constant CURTAIN_FROM] or more is hung with water.
 func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 		steeps: PackedFloat32Array, spots: Array[Transform3D], tints: PackedColorArray,
 		sheets: PackedFloat32Array) -> void:
@@ -360,7 +650,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 			continue
 		var flow: Vector2 = (points[last] - points[lip]).normalized()
 		var across: Vector2 = flow.orthogonal()
-		if height > 0.65:
+		if height > CURTAIN_FROM:
 			# Use only the flat apron before the next drop. Let gravity steepen the arc.
 			var foot: int = last
 			while foot < mini(last + 6, rows - 1) and steeps[foot + 1] < 0.15:
@@ -370,13 +660,23 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 				surface[row] = surface[lip] - height * t * t
 				sheets[row] = smoothstep(0.0, 0.22, t)
 				steeps[row] = smoothstep(0.0, 0.46, t)
+			# It has landed: the foot is the pool's first cross-piece.
+			sheets[foot] = 0.0
+			steeps[foot] = 0.0
+			_drops.append(Vector3i(lip, foot, roundi(height * 1000.0)))
+			var fall: Waterfall = Waterfall.new()
+			fall.name = "Fall%d" % _drops.size()
+			add_child(fall)
+			fall.build(points.slice(lip, foot + 1), surface[lip], height,
+					bed * width_at(lip * STEP) * FALL_WIDTH, seed_value + lip)
 			last = foot
 			i = foot + 1
 			for side: float in [-1.0, 1.0]:
 				var bank: Vector2 = points[lip] + across * side * (bed + 0.09)
 				if _path_near(bank + flow * 0.45) > PATH_CLEAR:
 					var start: Vector3 = Vector3(bank.x, surface[lip], bank.y)
-					cliffs.bank(start, Vector3(flow.x, 0, flow.y), side, height)
+					cliffs.bank(start, Vector3(flow.x, 0, flow.y), side, height,
+							runnel > 0.0 and last > rows - 60)
 		if _path_near(Vector2(points[lip].x, points[lip].y)) > PATH_CLEAR:
 			for side: float in [-1.0, 1.0]:
 				var size: float = _rng.randf_range(LIP_SIZE.x, LIP_SIZE.y)
@@ -396,10 +696,11 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 				continue
 			spots.append(_stone(at, _height(at) + size * 0.55, size))
 			tints.append(_tint())
-		if height >= SPRAY_FROM:
-			_add_spray(points[last] + flow * 0.15, surface[last], height)
 
 	cliffs.finish(self)
+	for child: Node in get_children():
+		if child is Waterfall:
+			(child as Waterfall).break_on(cliffs.in_the_way())
 
 
 ## A few big rocks round the spring's head, which the water comes out from
@@ -416,86 +717,17 @@ func _rocks_at_the_spring(points: PackedVector2Array, surface: PackedFloat32Arra
 		tints.append(_tint())
 
 
-# Spray at a fall's foot: a few soft white puffs drifting up and fading,
-# more of them the taller the fall.
-func _add_spray(at: Vector2, water: float, height: float) -> void:
-	var spray: CPUParticles3D = CPUParticles3D.new()
-	spray.name = "Spray%d" % sprays
-	sprays += 1
-	spray.position = Vector3(at.x, water + 0.05, at.y)
-	spray.amount = clampi(roundi(height * 9.0), 5, 16)
-	spray.lifetime = 0.94
-	spray.preprocess = 0.94
-	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	spray.emission_sphere_radius = 0.52
-	spray.direction = Vector3.UP
-	spray.spread = 50.0
-	spray.initial_velocity_min = 0.25
-	spray.initial_velocity_max = 0.7
-	spray.gravity = Vector3(0.0, -0.5, 0.0)
-	spray.scale_amount_min = 0.11
-	spray.scale_amount_max = 0.49
-	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	fade.add_point(0.25, Color(1.0, 1.0, 1.0, 0.19))
-	spray.color_ramp = fade
-	spray.mesh = _puff()
-	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(spray)
-
-
-# Where the stream meets the sea: a patch of white water on the sea round
-# its foot, and spray.
+# Where the stream meets the sea: a round of foam on the swell at its foot.
 func _add_mouth(at: Vector2, flow: Vector2) -> void:
-	var foot: Vector2 = at - flow * 0.24
-	var patch: MeshInstance3D = MeshInstance3D.new()
-	patch.name = "MouthFoam"
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(MOUTH_FOAM, MOUTH_FOAM)
-	quad.orientation = PlaneMesh.FACE_Y
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(0.95, 0.95, 0.98, 0.28)
-	material.albedo_texture = _round_fade()
-	quad.material = material
-	patch.mesh = quad
-	patch.position = Vector3(foot.x, 0.045, foot.y)
-	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(patch)
-	_add_spray(foot, 0.1, 2.0)
-
-
-# A soft round puff that always faces the camera, shared by every spray.
-func _puff() -> QuadMesh:
-	if _puff_mesh != null:
-		return _puff_mesh
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.vertex_color_use_as_albedo = true
-	material.albedo_color = Color(0.96, 0.94, 0.97)
-	material.albedo_texture = _round_fade()
-	_puff_mesh = QuadMesh.new()
-	_puff_mesh.material = material
-	return _puff_mesh
-
-
-# A round picture, white in the middle fading to nothing at its rim.
-func _round_fade() -> GradientTexture2D:
-	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	var picture: GradientTexture2D = GradientTexture2D.new()
-	picture.gradient = fade
-	picture.fill = GradientTexture2D.FILL_RADIAL
-	picture.fill_from = Vector2(0.5, 0.5)
-	picture.fill_to = Vector2(1.0, 0.5)
-	picture.width = 64
-	picture.height = 64
-	return picture
+	var mouth: StreamMouth = StreamMouth.new()
+	mouth.name = "MouthFoam"
+	var foot: Vector2 = at + flow * MOUTH_OUT
+	mouth.position = Vector3(foot.x, 0.0, foot.y)
+	add_child(mouth)
+	if runnel > 0.0:
+		mouth.build(RUNNEL_FOAM, RUNNEL_SWELL)
+	else:
+		mouth.build(MOUTH_FOAM)
 
 
 ## Flat stones along each path through the ford, standing in the water.
@@ -636,6 +868,14 @@ func _measure() -> void:
 	_along = PackedFloat32Array([0.0])
 	for i: int in range(1, course.size()):
 		_along.append(_along[i - 1] + course[i - 1].distance_to(course[i]))
+
+
+# How much of a runnel it is [param far] metres along (1: all of it).
+func _beach(far: float) -> float:
+	if runnel <= 0.0:
+		return 0.0
+	var from: float = _along[_along.size() - 1] - runnel
+	return smoothstep(from - 0.4, from + 0.4, far)
 
 
 func _path_near(at: Vector2) -> float:
