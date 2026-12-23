@@ -113,7 +113,7 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 				).is_between(-0.05, 0.05)
 
 
-func test_whatever_a_round_picks_up_it_puts_down_again() -> void:
+func test_rounds_put_everything_down_and_bring_people_face_to_face() -> void:
 	# A thing taken and never put down would go round in their hands for good (#885),
 	# and a round with nowhere open would leave them standing at home. Both when
 	# the work is on and once it's done for the evening.
@@ -130,6 +130,9 @@ func test_whatever_a_round_picks_up_it_puts_down_again() -> void:
 				_check_round(routine, " after '%s'" % flag)
 		assert_int(rounds).is_greater(0)
 	Game.dialogue.reset()
+	# On the same island, since each one takes seconds to build.
+	_check_supper_ending_mid_job(islanders)
+	_check_company_lines(islanders)
 
 
 # Goes round the stops that are open now, minding what's in their hands.
@@ -144,7 +147,8 @@ func _check_round(routine: Islander, now: String) -> void:
 		var at: String = "%s/%s%s" % [routine.stops.name, stop.name, now]
 		if stop.needs != null and stop.needs != holding:
 			# In the evening it's only there for whoever still had it out.
-			assert_bool(Game.dialogue.is_set(&"home_work_done")).override_failure_message(
+			assert_bool(Game.dialogue.is_set(&"home_work_done") and holding == null
+					).override_failure_message(
 					"%s needs something they haven't got" % at).is_true()
 			continue
 		open += 1
@@ -164,6 +168,66 @@ func _check_round(routine: Islander, now: String) -> void:
 			"%s ends with something still in their hands%s" % [routine.stops.name, now]).is_null()
 	assert_int(open).override_failure_message(
 			"%s has nowhere to go%s" % [routine.stops.name, now]).is_greater(0)
+
+
+# Supper can end with a tool in anybody's hand: it still gets put down.
+func _check_supper_ending_mid_job(islanders: Node3D) -> void:
+	var taken: int = 0
+	for node: Node in islanders.find_children("*", "Node", true, false):
+		var routine: Islander = node as Islander
+		if routine == null or routine.stops == null:
+			continue
+		var stops: Array[Node] = routine.stops.get_children()
+		for i: int in stops.size():
+			var held: HeldProp = (stops[i] as IslanderStop).takes
+			if held == null:
+				continue
+			taken += 1
+			assert_bool(_is_put_down(stops, i, held)).override_failure_message(
+					"%s is never put down if supper ends at %s" % [held.name, stops[i].name]).is_true()
+	assert_int(taken).is_greater(0)
+	Game.dialogue.reset()
+
+
+# Whether [param held], taken at stop [param from] just before the work ended,
+# is put down by the end of the round.
+func _is_put_down(stops: Array[Node], from: int, held: HeldProp) -> bool:
+	Game.dialogue.reset()
+	Game.dialogue.set_flag(&"home_supper_served")
+	for i: int in range(from, stops.size()):
+		var stop: IslanderStop = stops[i] as IslanderStop
+		if stop.puts_down == held and (i == from or stop.is_open(Game.dialogue)):
+			return true
+	return false
+
+
+# Everybody with a line for company goes to stand facing who they say it to.
+func _check_company_lines(islanders: Node3D) -> void:
+	var greetings: Greetings = islanders.get_node(^"Greetings") as Greetings
+	var places: Dictionary[StringName, IslanderStop] = {}
+	for node: Node in islanders.find_children("*", "Node", true, false):
+		var routine: Islander = node as Islander
+		if routine == null or routine.stops == null:
+			continue
+		for child: Node in routine.stops.get_children():
+			var stop: IslanderStop = child as IslanderStop
+			if stop.company:
+				places[(routine.get_parent() as Crewmate).person.id] = stop
+	for remark: Remark in DialogueLibrary.remarks(greetings.company_file):
+		for one: StringName in remark.speakers:
+			assert_bool(places.has(one)).override_failure_message(
+					"%s: %s never goes to stand with anyone" % [remark.section, one]).is_true()
+			for other: StringName in remark.speakers:
+				if one == other or not places.has(one) or not places.has(other):
+					continue
+				var way: Vector3 = places[other].global_position - places[one].global_position
+				assert_float(way.length()).override_failure_message(
+						"%s: %s is too far from %s" % [remark.section, one, other]
+						).is_less_equal(greetings.company_near)
+				assert_float(-places[one].global_basis.z.dot(way.normalized())
+						).override_failure_message(
+						"%s: %s has their back to %s" % [remark.section, one, other]
+						).is_greater(0.0)
 
 
 func test_nobodys_round_stands_them_inside_the_furniture() -> void:

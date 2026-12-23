@@ -155,11 +155,11 @@ func ring_bells() -> void:
 	var routine: Islander = _hold_at_the_rope(ringer)
 	var were_talking: bool = _is_busy()
 	await _back_at_the_rope(routine)
-	# You may have stopped them to talk on the way.
+	# You may have stopped them to talk on the way, more than once. Each time
+	# they've still the rest of the way to walk.
 	while is_inside_tree() and not were_talking and _is_busy():
-		await get_tree().create_timer(0.2, false).timeout
-	# Then they've still the rest of the way to walk.
-	if not were_talking:
+		while is_inside_tree() and _is_busy():
+			await get_tree().create_timer(0.2, false).timeout
 		await _back_at_the_rope(routine)
 	if not is_inside_tree():
 		_bells_ringing = false

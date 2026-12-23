@@ -256,6 +256,13 @@ func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
 	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
 	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
 	_walk.conversation.stop()
+	# And stopped again before they get there.
+	await physics_ticks(_runner, 20)
+	assert_bool(_crewmate(_errand.bell_ringer).start_talking(_walk.player)).is_true()
+	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
+	assert_bool(tower.is_ringing()).is_false()
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	_walk.conversation.stop()
 	for i: int in 9 * 60:
 		if tower.is_ringing():
 			break

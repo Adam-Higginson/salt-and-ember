@@ -229,7 +229,7 @@ seconds = Vector2(8, 13)
 when = &"home_hands != 3 and not home_work_done"
 
 [node name="WithAda" type="Marker3D" parent="MayRound"]
-transform = Transform3D(0.0995, 0, -0.995, 0, 1, 0, 0.995, 0, 0.0995, 41.35, 16.42, 55.35)
+transform = Transform3D(0.436, 0, -0.9, 0, 1, 0, 0.9, 0, 0.436, 41.35, 16.42, 55.35)
 script = ExtResource("30_stop")
 seconds = Vector2(35, 55)
 when = &"home_hands != 3 and home_work_done"
@@ -388,7 +388,7 @@ editor_description = "Where Tess sets the basket down at the far end of the row 
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.4, 25.18, 55.95)
 
 [node name="TessRound" type="Node3D" parent="."]
-editor_description = "Tess's round (#885): she picks along the row of beans, moving her basket as she goes. In the evening she hears Dot read. Only while she's at the beans (Landing)."
+editor_description = "Tess's round (#885): she picks along the row of beans, moving her basket as she goes. In the evening she looks down to the quay, where Dot is playing. Only while she's at the beans (Landing)."
 
 [node name="PickHere" type="Marker3D" parent="TessRound"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.4, 25.18, 55.45)
@@ -434,12 +434,11 @@ needs = NodePath("../../BeanBasket")
 puts_down = NodePath("../../BeanBasket")
 puts_at = NodePath("../../BasketAtTheGate")
 
-[node name="HearDotRead" type="Marker3D" parent="TessRound"]
-transform = Transform3D(-0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, -0.0995, -22.7, 25.18, 55.35)
+[node name="LookForDot" type="Marker3D" parent="TessRound"]
+transform = Transform3D(0.69, 0, -0.7238, 0, 1, 0, 0.7238, 0, 0.69, -22.7, 25.18, 55.35)
 script = ExtResource("30_stop")
 seconds = Vector2(40, 60)
 when = &"home_work_done"
-company = true
 
 [node name="BasketAtTheGate" type="Marker3D" parent="."]
 editor_description = "Where the basket first stands (#885)."

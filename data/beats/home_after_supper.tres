@@ -19,6 +19,16 @@ flags = Dictionary[StringName, int]({
 &"home_journal_shared": 1,
 &"home_island_map": 1,
 &"home_family_supper": 1,
+&"home_shown_way": 1,
+&"home_bees_told": 1,
+&"home_supper_thyme": 1,
+&"shop.fishmonger.herring": 1,
+&"shop.general_store.spice_packet": 1,
+&"home_supper_cut": 1,
+&"home_supper_fish_in": 1,
+&"home_supper_thyme_in": 1,
+&"home_supper_ready": 1,
 &"home_supper_served": 1,
+&"quest.home_sail.started": 1,
 &"quest.home_errand.started": 1
 })
