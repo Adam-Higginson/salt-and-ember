@@ -104,5 +104,9 @@ static func prepare() -> void:
 static func keep() -> void:
 	if not Game.dialogue.is_set(&"home_night_rescue"):
 		return
-	SaveGame.write(SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
-			Game.home_exploration, Game.crafts, Game.hero_name), SaveGame.NIGHT, file())
+	var night: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
+			Game.home_exploration, Game.crafts, Game.hero_name)
+	if _tried:
+		SaveGame.write(night, SaveGame.NIGHT, file())
+	else:
+		VoyageSlots.keep(VoyageSlots.Kind.AUTO, night, SaveGame.NIGHT)

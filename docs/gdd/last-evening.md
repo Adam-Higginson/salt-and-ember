@@ -133,7 +133,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 | Four blackberry bushes, sold to Jo at 2 a punnet | 8 | Lamp oil (one). The lamp is 12, but Jo gives you it | 3 |
 | Four finds of lost coins, 2 each | 8 | A loaf (one, and Jo buys it back at the same price) | 2 |
 
-- **Nobody can get stuck.** Everything on sale costs less than the island holds, however you spend it (`home_forage_test.gd` adds up the real rows), and nothing sells without end. What you carry isn't saved, so berries picked but never sold grow back when a voyage is loaded. Coins and sales are saved.
+- **Nobody can get stuck.** Everything on sale costs less than the island holds, however you spend it (`home_forage_test.gd` adds up the real rows), and nothing sells without end. What you carry is saved with the voyage (#878), and so are coins and sales. Berries that are neither carried nor sold grow back when a voyage is loaded.
 - **The pieces.** `home_forage.tscn` holds the bushes and the coins. A `Gatherable3D` with a `picked_flag` stays bare once picked, and `LooseCoins` pays once. A shop's `wants` list (`ShopWant`) is what it buys, sold from the same panel. The kitchen waits for both things (`scripts/intro/shopping.gd`). A voyage saved after the cooking began carries on without the spice.
 - **No craft XP:** picking berries and finding coins isn't practice at Cleaning, Combat or Cooking.
 

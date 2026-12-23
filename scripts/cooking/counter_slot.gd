@@ -56,6 +56,16 @@ func is_empty() -> bool:
 	return _item == null
 
 
+## What's here as plain data, for a save.
+func to_dict() -> Dictionary:
+	return _item.to_dict() if _item != null else {}
+
+
+## Puts back what [param data] holds in place of what's here.
+func restore(data: Dictionary) -> void:
+	_set_item(ItemInstance.from_dict(data))
+
+
 ## Puts [param item] here. If it's already holding something, changes nothing
 ## and returns false.
 func place(item: ItemInstance) -> bool:

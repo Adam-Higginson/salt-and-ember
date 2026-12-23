@@ -10,6 +10,8 @@ extends VBoxContainer
 signal picked(slot: int)
 ## Emitted when the player asks to delete [param slot]'s voyage.
 signal delete_asked(slot: int)
+## Emitted when the player asks to see all of [param slot]'s saves.
+signal saves_asked(slot: int)
 
 const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const CARD_SIZE: Vector2 = Vector2(176, 33)
@@ -48,7 +50,7 @@ func focus_card(slot: int = 1) -> void:
 			break
 		card = _card(other)
 	if card.disabled:
-		card = _card(1).get_parent().get_node(^"Delete") as Button
+		card = _card(1).get_parent().get_node(^"Beside/Delete") as Button
 	card.grab_focus()
 
 
@@ -66,7 +68,8 @@ func _add_card(slot: int, held: VoyageSummary) -> void:
 	card.custom_minimum_size = CARD_SIZE
 	card.disabled = not (replacing or held.can_continue() or held.is_empty())
 	card.focus_mode = FOCUS_NONE if card.disabled else FOCUS_ALL
-	_dress(card, HearthUI.SLATE)
+	dress(card, HearthUI.SLATE)
+	_focus_with_the_mouse(card)
 	card.pressed.connect(picked.emit.bind(slot))
 	row.add_child(card)
 	var words: VBoxContainer = VBoxContainer.new()
@@ -83,13 +86,27 @@ func _add_card(slot: int, held: VoyageSummary) -> void:
 	_write(words, "Detail", held.detail(), 9, faint)
 	if replacing or held.is_empty():
 		return
+	var beside: VBoxContainer = VBoxContainer.new()
+	beside.name = "Beside"
+	beside.add_theme_constant_override(&"separation", 1)
+	row.add_child(beside)
+	if held.can_continue():
+		var saves: Button = Button.new()
+		saves.name = "Saves"
+		saves.text = "Saves"
+		saves.add_theme_font_size_override(&"font_size", 8)
+		dress(saves, Color(HearthUI.SLATE, 0.6))
+		_focus_with_the_mouse(saves)
+		saves.pressed.connect(saves_asked.emit.bind(slot))
+		beside.add_child(saves)
 	var remove: Button = Button.new()
 	remove.name = "Delete"
 	remove.text = "Delete"
-	remove.add_theme_font_size_override(&"font_size", 9)
-	_dress(remove, Color(HearthUI.SLATE, 0.6))
+	remove.add_theme_font_size_override(&"font_size", 8)
+	dress(remove, Color(HearthUI.SLATE, 0.6))
+	_focus_with_the_mouse(remove)
 	remove.pressed.connect(delete_asked.emit.bind(slot))
-	row.add_child(remove)
+	beside.add_child(remove)
 
 
 func _write(words: VBoxContainer, called: String, text: String, font_size: int,
@@ -104,7 +121,8 @@ func _write(words: VBoxContainer, called: String, text: String, font_size: int,
 	return label
 
 
-func _dress(button: Button, fill_colour: Color) -> void:
+## Dresses [param button] as a card: slate edged with brass, gold when it's lit.
+static func dress(button: Button, fill_colour: Color) -> void:
 	var plain: StyleBoxFlat = HearthUI.panel(fill_colour, Color(HearthUI.BRASS, 0.55), 4)
 	var lit: StyleBoxFlat = HearthUI.panel(fill_colour, HearthUI.GOLD, 4)
 	for style: StyleBoxFlat in [plain, lit]:
@@ -118,6 +136,9 @@ func _dress(button: Button, fill_colour: Color) -> void:
 	button.add_theme_color_override(&"font_color", HearthUI.IVORY)
 	button.add_theme_color_override(&"font_focus_color", HearthUI.GOLD)
 	button.add_theme_color_override(&"font_hover_color", HearthUI.GOLD)
+
+
+func _focus_with_the_mouse(button: Button) -> void:
 	button.mouse_entered.connect(func() -> void:
 		# Not from behind a question, which pauses the game.
 		if not button.disabled and not get_tree().paused:
