@@ -107,7 +107,7 @@ Kept in the private art library under the ElevenLabs terms.
 The home stream's waterfall (assets/third_party/elevenlabs/home_stream/waterfall.ogg) was
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, on 23 December 2026
 under a paid plan with a commercial licence. The brook beside it is an edit of the runner
-bridge's. Not CC0: both are kept out of the public repository.
+bridge's, made before that plan. Not CC0: both are kept out of the public repository.
 
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
