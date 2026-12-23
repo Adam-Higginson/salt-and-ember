@@ -3261,6 +3261,8 @@ mesh = SubResource("SoftBox3")
 material_override = ExtResource("soft_greybox")
 [node name="PencilMug" parent="Twins" instance=ExtResource("d_mug")]
 transform = Transform3D(0.888652, 0, 0.238114, 0, 0.92, 0, -0.238114, 0, 0.888652, 1.97, 4.23, -3.59)
+tip_degrees = 0.0
+slide_metres = 0.0
 
 [node name="DeskStool" parent="Twins" instance=ExtResource("tripo_stool")]
 transform = Transform3D(0.990268, 0, 0.139173, 0, 1, 0, -0.139173, 0, 0.990268, 2.12, 3.632, -2.82)
@@ -3538,6 +3540,7 @@ cast_shadow = 0
 
 [node name="TwinsLantern" parent="Practicals" instance=ExtResource("p_lantern")]
 transform = Transform3D(0.706772, 0, 0.137382, 0, 0.72, 0, -0.137382, 0, 0.706772, -1.47, 6.3816, -2.65)
+still_light = true
 
 [node name="LanternChain" type="MeshInstance3D" parent="Practicals"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 6.443133, -2.65)
@@ -3555,6 +3558,7 @@ cast_shadow = 0
 
 [node name="GalleryLantern" parent="Practicals" instance=ExtResource("p_lantern")]
 transform = Transform3D(0.706772, 0, 0.137382, 0, 0.72, 0, -0.137382, 0, 0.706772, -1.88, 6.23, 0.12)
+still_light = true
 
 [node name="GalleryLanternChain" type="MeshInstance3D" parent="Practicals"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.88, 6.298, 0.12)

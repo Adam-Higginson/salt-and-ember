@@ -27,6 +27,9 @@ const GROUP: StringName = &"lanterns"
 ## Whether its light casts shadows. Shadows from point lights are costly, so
 ## only the lanterns that light the important things cast them.
 @export var casts_shadows: bool = true
+## Holds the light still while the lantern swings. A light that moves redraws its
+## shadow every frame; one that stays put only does when something near it moves.
+@export var still_light: bool = false
 ## How much the flame makes the light waver, as a fraction of its brightness:
 ## a little, so the light breathes without flashing.
 @export_range(0.0, 0.5) var flicker: float = 0.08
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_light.omni_range = light_range
 	_light.shadow_enabled = casts_shadows
 	_light.light_color = light_colour
+	_light.top_level = still_light
 	_show_flame()
 
 

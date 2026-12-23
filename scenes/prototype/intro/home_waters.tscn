@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/back_landing_life.tscn" id="708_life"]
@@ -1481,6 +1482,12 @@ transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -21.50
 
 [node name="RearWindow1" type="Marker3D" parent="NellsCottageViews"]
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -19.6059, 20.2815, 40.4249)
+
+[node name="IndoorRest" type="Node" parent="." node_paths=PackedStringArray("room", "outdoors")]
+editor_description = "While you're inside Nell's, the islanders' bodies and the scenery listed in Outdoors stop animating unless a window shows them, which keeps the house fast. Routines, sounds and the story carry on, and everything wakes when you step out."
+script = ExtResource("indoor_rest")
+room = NodePath("../NellsCottage")
+outdoors = [NodePath("../SmallLife"), NodePath("../Flanks"), NodePath("../BackLandingLife"), NodePath("../ShrineWood/Air"), NodePath("../ShrineWood/WoodlandLife"), NodePath("../Rowboat/Rower")]
 
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."

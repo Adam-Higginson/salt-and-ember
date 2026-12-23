@@ -9,6 +9,9 @@ extends Node3D
 ## since the game began), so the whole room's loose things lean together,
 ## like a real roll. A small [member phase] lets each lag a moment behind.
 ## Not physics, just a slow sway.
+##
+## Ashore, give it no tip and no slide: it stands still, and the lamps round it
+## needn't redraw their shadows.
 
 ## The widest tip either way, in degrees.
 @export var tip_degrees: float = 1.0
@@ -26,6 +29,9 @@ var _ship: Node3D = null
 
 func _ready() -> void:
 	_rest = transform
+	if is_zero_approx(tip_degrees) and is_zero_approx(slide_metres):
+		set_physics_process(false)
+		return
 	_ship = _find_ship()
 	apply(sea_time())
 
