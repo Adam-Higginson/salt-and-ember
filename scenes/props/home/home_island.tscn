@@ -1634,3 +1634,5 @@ rotation = Vector3(0, 0.36, 0)
 [node name="MillBridge" parent="." instance=ExtResource("Bridge")]
 position = Vector3(-11.5, 14.65, 32.47)
 rotation = Vector3(0, 0.158655, 0)
+
+[editable path="ShelfBridge"]

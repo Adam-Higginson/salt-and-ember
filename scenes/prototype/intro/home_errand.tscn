@@ -108,3 +108,7 @@ editor_description = "Stages @hold_up in the islanders' talk (the fisherman's fi
 script = ExtResource("10_cues")
 creak = ExtResource("12_creak")
 fanfare = ExtResource("11_fanfare")
+
+[editable path="Herbs/Thyme"]
+[editable path="Herbs/Parsley"]
+[editable path="Herbs/BeanShoots"]

@@ -279,6 +279,23 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	view.close()
 
 
+func test_reading_the_recipes_leaves_an_unread_story_page_unread() -> void:
+	var world: HomeWaters = _favours_moment()
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	Game.dialogue.set_flag(&"home_journal")
+	Game.dialogue.set_flag(&"home_supper_served")
+	Watch.Notes.record(Game.dialogue, Watch.Notes.NIGHT)
+	assert_bool(Watch.Notes.has_unread_story(Game.dialogue)).is_true()
+	runner.simulate_key_pressed(KEY_R)
+	await physics_ticks(runner, 2)
+	var view: BookView = BookView.find(world.walk.player)
+	assert_bool(view.is_open()).is_true()
+	assert_bool(view.reading.in_recipes()).is_true()
+	assert_bool(Watch.Notes.has_unread_story(Game.dialogue)).is_true()
+	view.close()
+
+
 func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	var world: HomeWaters = _favours_moment()
 	var runner: GdUnitSceneRunner = scene_runner(world)

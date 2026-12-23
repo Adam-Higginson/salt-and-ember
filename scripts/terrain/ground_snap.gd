@@ -23,6 +23,8 @@ const FOOT_SLICE: float = 0.4
 
 ## How far below the lowest ground under its footprint the base goes, in
 ## metres.
+## Below zero it stands that far above the ground instead, in or on something
+## that is grounded itself (herbs in a planter), so it isn't counted as grounded.
 @export var sink: float = 0.1
 ## Lean the prop to the slope (rocks, bushes), rather than standing it
 ## upright (posts, walls, buildings).
@@ -49,7 +51,8 @@ static func drop(prop: Node3D, terrain: Terrain3D, sink_by: float = 0.1,
 	# Move by how far the prop's lowest point is from where it should be.
 	var gap: float = bottom(prop) - (lowest - sink_by)
 	prop.global_position.y -= gap
-	prop.add_to_group(GROUNDED_GROUP)
+	if sink_by >= 0.0:
+		prop.add_to_group(GROUNDED_GROUP)
 
 
 ## The lowest point of [param prop]'s visible meshes, in world space (its

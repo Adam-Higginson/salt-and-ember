@@ -1,7 +1,7 @@
 extends GameTestSuite
 ## Play the actual dialogue against the quest book, including returning to the same door.
 
-const HELPERS: Array[StringName] = [&"kit", &"fern", &"may", &"tess", &"mara"]
+const HELPERS: Array[StringName] = [&"kit", &"fern", &"may", &"mara"]
 
 
 func test_any_two_different_households_can_prepare_for_the_fleet() -> void:

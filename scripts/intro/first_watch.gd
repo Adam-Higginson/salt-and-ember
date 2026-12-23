@@ -355,9 +355,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	# Only the key: the pad's button for it plays the flute out here.
 	elif event is InputEventKey and event.is_action_pressed(&"journal_recipes") \
-			and _read_journal():
+			and _read_journal(true):
 		get_viewport().set_input_as_handled()
-		BookView.find(_walk.player).show_recipes()
 	elif event.is_action_pressed(&"pocket_flute") and _walk.player.can_dodge() \
 			and _box.open_free_play():
 		get_viewport().set_input_as_handled()
@@ -372,12 +371,15 @@ static func _has_journal() -> bool:
 			or not Game.dialogue.is_set(&"home_first_watch"))
 
 
-func _read_journal() -> bool:
+# At the recipes, an unread story page stays unread: you haven't seen it.
+func _read_journal(at_recipes: bool = false) -> bool:
 	var view: BookView = BookView.find(_walk.player)
 	if view == null or not _has_journal() or view.is_open():
 		return false
 	if not view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
 		return false
+	if at_recipes:
+		view.show_recipes()
 	var mark: Callable = _mark_read.bind(view)
 	view.page_turned.connect(mark)
 	view.closed.connect(func(_book: Book) -> void:

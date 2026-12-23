@@ -247,8 +247,11 @@ func test_the_three_gathering_points_are_in_soil_clear_of_tall_grass() -> void:
 		var herb: Node3D = herbs.get_node(crops[i]) as Node3D
 		var point: Vector3 = bed.to_local(herb.global_position)
 		var soil: AABB = bed.get_aabb()
-		assert_bool(soil.grow(0.02).has_point(point)).is_true()
-		assert_float(point.y).is_equal_approx(soil.end.y, 0.025)
+		assert_float(point.x).is_between(soil.position.x, soil.end.x)
+		assert_float(point.z).is_between(soil.position.z, soil.end.z)
+		# In the planter on the slab: not under it, nor floating over its rim.
+		var rim: float = GroundSnap.top(bed.get_node(^"Planter") as Node3D)
+		assert_float(herb.global_position.y).is_between(bed.to_global(soil.end).y, rim)
 		assert_float(grass.density(herb.global_position.x, herb.global_position.z)).is_zero()
 
 
