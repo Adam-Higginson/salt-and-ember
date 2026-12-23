@@ -1,7 +1,7 @@
 // Every painted surface of the Salt and Ember, as the ghost and as the ship she
 // was. Both are here, so the light from the great lantern can turn one into the
 // other on the same timber (ship_state.gd says how far it has got).
-#include "res://scenes/workshop/relight.gdshaderinc"
+#include "res://shaders/ship/relight.gdshaderinc"
 
 // Made together by tools/ship/paint_sheets.py: see there for the channels.
 uniform sampler2D paint : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;

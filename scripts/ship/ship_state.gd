@@ -5,19 +5,18 @@ extends Node3D
 ## was. Tick [member well_kept] to see her put right. While the great lantern's
 ## light runs down her, GreatLanternRelit says how far it has got.
 ## Colours are in res://assets/placeholder/ship/paints/, one file a paint, with
-## a ghost set and a kept set in each. For the workshop only.
+## a ghost set and a kept set in each.
 
-const _CUT: Shader = preload("res://scenes/workshop/ship_paint_cut.gdshader")
-const _CLOTH: Shader = preload("res://scenes/workshop/ship_paint_cloth.gdshader")
-const _CLOTH_CUT: Shader = preload("res://scenes/workshop/ship_paint_cloth_cut.gdshader")
-const _GLASS: Shader = preload("res://scenes/workshop/ship_paint_glass.gdshader")
+const _CUT: Shader = preload("res://shaders/ship/ship_paint_cut.gdshader")
+const _CLOTH: Shader = preload("res://shaders/ship/ship_paint_cloth.gdshader")
+const _CLOTH_CUT: Shader = preload("res://shaders/ship/ship_paint_cloth_cut.gdshader")
+const _GLASS: Shader = preload("res://shaders/ship/ship_paint_glass.gdshader")
 ## The shader takes this, or more, as the light having reached everywhere.
 const _WHOLE: float = 1000.0
 const _GHOST: float = 1.0
 const _KEPT: float = 2.0
-## The middles of the wheel and of the boat alongside, where the builder puts them.
+## The middle of the wheel, where the builder puts it.
 const _HUB: Vector3 = Vector3(0.0, 10.35, 8.7)
-const _BOAT: Vector3 = Vector3(-8.05, 0.0, 3.0)
 
 @export_group("Under way")
 ## How far what hangs aboard swings to each side as she rolls, in degrees, and how
@@ -38,7 +37,6 @@ var wind: float = 0.0
 var turns: float = 0.0
 
 var _wheel: MeshInstance3D = null
-var _boat: MeshInstance3D = null
 var _parts: Array[MeshInstance3D] = []
 ## Whose each part is: 0 both ships', or [constant _GHOST] or [constant _KEPT].
 var _whose: Array[float] = []
@@ -60,8 +58,6 @@ func _ready() -> void:
 		_whose.append(_only(part))
 		if part.name == &"Wheel":
 			_wheel = part
-		elif part.name == &"Boat":
-			_boat = part
 		part.set_instance_shader_parameter(&"only", _only(part))
 		if _only(part) == 0.0:
 			continue
@@ -103,9 +99,6 @@ func _roll(delta: float) -> void:
 	var t: float = TAU * turns
 	if _wheel != null:  # nobody at the helm: it hunts to and fro
 		_turn_about(_wheel, _HUB, Vector3(0.0, 0.0, 0.42 * sin(t * 0.37) + 0.13 * sin(t * 1.1 + 1.0)), 0.0)
-	if _boat != null:
-		_turn_about(_boat, _BOAT, Vector3(0.022 * sin(t * 1.3), 0.0, 0.035 * sin(t * 1.7 + 2.0)),
-				0.06 * sin(t * 1.3 + 0.8))
 
 
 func _turn_about(part: MeshInstance3D, middle: Vector3, by: Vector3, lift: float) -> void:

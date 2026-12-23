@@ -11,7 +11,7 @@ collision. Every face takes the board nearest its own width from the timber shee
 She is two ships in one: the ghost found in the fog and the ship she was. Most
 timbers serve both, and their paint decides which you see. Where they differ (a
 sprung plank, a torn sail, weed) the piece is in a mesh whose name ends in Ghost
-or Kept, and scenes/workshop/ship_state.gd shows the right ones.
+or Kept, and scripts/ship/ship_state.gd shows the right ones.
 
 What hangs, billows or trails carries how in a second set of UVs (Part.sway), and
 the paint's shader moves it as she rolls.
@@ -1259,13 +1259,6 @@ def furniture():
     wheel.finish()
     for z in (8.42, 8.98):
         board(part, (0, HELM, z), (0, hub.y + .1, z), .3, .16, (0, 0, 1), "Slate")
-    # The ladder she's boarded by.
-    side = skin(-1, 3, 7.7, -.18)
-    for z in (2.78, 3.22):
-        tube(part, [skin(-1, z, q, -.24) for q in np.linspace(-.6, 7.8, 9)], .04, "Rope", 6)
-    for i in range(17):
-        p = skin(-1, 3, -.4 + i * .5, -.24)
-        board(part, p + V((0, 0, -.27)), p + V((0, 0, .27)), .1, .05, paint="Deck")
     # Round ports by the bunks, seen from both sides.
     for z in (1.3, 3.4, 5.5):
         for depth, way in ((-.06, -1), (.32, 1)):
@@ -1405,43 +1398,83 @@ def homely():
     part.finish()
 
 
-def boat():
-    """The boat you're brought in, lying alongside under the ladder."""
-    part = Part("Boat")
-    x0, z0, long, wide = -8.05, 3.0, 2.15, .82
+def doors():
+    """What opens: each leaf is a mesh of its own, built shut. The scene's locks and
+    doors turn them about their hinges."""
+    def leaf_(name, x0, x1, z0, z1, y, hinge):
+        part = Part(name)
+        n = max(2, round((x1 - x0) / .3))
+        for i in range(n):  # stout planks, with two battens and an iron strap
+            x = x0 + (x1 - x0) * (i + .5) / n
+            board(part, (x, y + .06, z0 + .02), (x, y + .06, z1 - .02), (x1 - x0) / n - .012, .07, paint="Deck", hewn=.006)
+        for t in (.16, .84):
+            z = z0 + (z1 - z0) * t
+            board(part, (x0 + .05, y + .0, z), (x1 - .05, y + .0, z), .16, .06, paint="Slate")
+            far = x1 - .08 if hinge == x0 else x0 + .08
+            board(part, (hinge, y + .104, z), (far, y + .104, z), .075, .014, paint="Iron")
+            tube(part, [(hinge, y + .1, z - .09), (hinge, y + .1, z + .09)], .026, "Iron", 8)
+        grip = x1 - .16 if hinge == x0 else x0 + .16
+        ring = [V((grip + cos(t) * .07, y + .115, z0 + .55 + sin(t) * .07)) for t in np.linspace(0, tau, 15)]
+        tube(part, ring, .012, "Iron", 6, caps=False)
+        part.finish()
+    leaf_("HatchAftIn", 4.66, 5.545, .62, 4.28, MAIN, 4.66)
+    leaf_("HatchAftOut", 5.555, 6.44, .62, 4.28, MAIN, 6.44)
+    leaf_("HatchForePort", -.74, -.005, -11.18, -7.32, FORE, -.74)
+    leaf_("HatchForeStarboard", .005, .74, -11.18, -7.32, FORE, .74)
+    for name, x, z, y in (("PadlockAft", 5.55, .74, MAIN), ("PadlockFore", 0, -11.05, FORE)):
+        part = Part(name)
+        board(part, (x - .2, y + .12, z), (x + .2, y + .12, z), .07, .016, paint="Iron")
+        box(part, (x - .06, x + .06), (y + .13, y + .19), (z - .08, z + .05), "Gilt", bevel=.015)
+        tube(part, [(x - .035, y + .16, z + .04), (x - .035, y + .16, z + .1), (x, y + .16, z + .13), (x + .035, y + .16, z + .1), (x + .035, y + .16, z + .04)], .012, "Iron", 6)
+        part.finish()
+    part = Part("CabinDoor")  # hinged at x 1.3
+    for i in range(4):
+        x = 1.31 + 1.18 * (i + .5) / 4
+        board(part, (x, MAIN + .03, 6.27), (x, 8.68, 6.27), .285, .06, (0, 0, 1), "Cedar")
+    for y in (MAIN + .3, 8.35):
+        for way in (-1, 1):
+            board(part, (1.33, y, 6.27 + way * .045), (2.47, y, 6.27 + way * .045), .17, .035, (0, 0, 1), "Slate")
+        board(part, (1.3, y, 6.2), (2.0, y, 6.2), .06, .012, (0, 0, 1), "Iron")
+    for way in (-1, 1):
+        ring = [V((2.36, 7.62 + cos(t) * .07, 6.27 + way * .07 + .02 * way * sin(t / 2))) for t in np.linspace(0, tau, 15)]
+        tube(part, ring, .014, "Gilt", 7, caps=False)
+    part.finish()
 
-    def rib(t, k):  # t runs bow to stern, k from keel to gunwale
-        w = wide * (1 - abs(t) ** 2.6 * (1 if t < 0 else .45)) * (.16 + .84 * sin(k * pi / 2) ** .8)
-        y = -.32 + .3 * abs(t) ** 2.5 + (.72 + .22 * t * t) * k ** 1.25
-        return w, y
-    ts = np.linspace(-1, 1, 15)
-    for side in (-1, 1):
-        for j in range(6):  # lapped strakes, inside and out
-            k0, k1, tint = j / 6, (j + 1.12) / 6, shade(.95, .12)
-            grain, girth = Grain("Cedar", .2), .2
-            for face, push in ((1, .02), (-1, -.012)):
-                for a, b in zip(ts, ts[1:]):
-                    pts, uv = [], []
-                    for t, k, lap in ((a, k0, .016), (b, k0, .016), (b, k1, 0), (a, k1, 0)):
-                        w, y = rib(t, min(k, 1))
-                        pts.append(V((x0 + side * (max(w, .015) + push + (lap if face > 0 else 0)), y, z0 + t * long)))
-                        uv.append(grain.at((t + 1) * long, 0 if k == k0 else girth))
-                    part.face("Cedar" if face > 0 else "Deck", pts, uv, [tint] * 4, (side * face, .25 * face if face < 0 else -.2, 0))
-        edge = [V((x0 + side * (max(rib(t, 1)[0], .015) + .01), rib(t, 1)[1] + .02, z0 + t * long)) for t in ts]
-        tube(part, edge, .042, "Slate", 8)
-    for t, h in ((-.38, .3), (.15, .3), (.68, .36)):
-        w = rib(t, .75)[0] - .02
-        board(part, (x0 - w, h, z0 + t * long), (x0 + w, h, z0 + t * long), .27, .05, paint="Deck", hewn=.005)
-    tube(part, [V((x0, rib(t, 0)[1] - .02, z0 + t * long)) for t in ts], .05, "Slate", 8)
-    tube(part, [V((x0, rib(-1, k)[1], z0 - long - .02)) for k in (0, .5, 1, 1.12)], .05, "Slate", 8)
-    w = rib(1, 1)[0]
-    for j in range(4):
-        y = rib(1, .1)[1] + .1 + j * .2
-        board(part, (x0 - w * min(1, .55 + j * .17), y, z0 + long), (x0 + w * min(1, .55 + j * .17), y, z0 + long), .2, .05, (0, 0, 1), "Cedar")
-    for side in (-1, 1):  # oars shipped along the thwarts
-        a, b = V((x0 + side * .3, .4, z0 - 1.5)), V((x0 + side * .36, .43, z0 + 1.35))
-        tube(part, [a, a.lerp(b, .5), b], [.024, .028, .026], "Deck", 8)
-        board(part, a.lerp(b, -.01), a.lerp(b, -.24), .15, .025, paint="Deck")
+
+def left_behind():
+    """What her crew left: the falls of a boat cut away, one boot, and a place kept
+    for a lantern at the supper table."""
+    part = Part("LeftBehind")
+    for z, long in ((3.3, 1.5), (5.4, 1.05)):  # davits, swung out, their ropes cut through
+        foot, head = skin(-1, z, 6.7, .3), skin(-1, z, 6.7, -.85) + V((0, 2.75, 0))
+        curve = [V((foot.x, MAIN, z)), V((foot.x, MAIN + 1.7, z)), V((foot.x - .1, MAIN + 2.4, z)), V((foot.x - .5, MAIN + 2.8, z)), head]
+        tube(part, curve, [.07, .065, .055, .05, .045], "Iron", 9)
+        box(part, (head.x - .05, head.x + .05), (head.y - .3, head.y - .08), (z - .07, z + .07), "Cedar")
+        part.sway = hangs(head.y - .2, TRAILS)
+        for k in (-.035, .035):
+            path = [head + V((k + .03 * sin(q * 4 + z), -.25 - long * q, k + .03 * cos(q * 3))) for q in np.linspace(0, 1, 6)]
+            tube(part, path, .017, "Rope", 6)
+            for i in range(5):  # the cut end, burst into strands
+                a = tau * i / 5
+                tube(part, [path[-1], path[-1] + V((cos(a) * .035, -.09, sin(a) * .035))], [.007, .002], "Rope", 4)
+        part.sway = None
+        end = V((foot.x + .16, MAIN + .04, z + .1))  # and the end that stayed aboard
+        tube(part, [V((foot.x + .06, MAIN + 1.0, z)), V((foot.x + .1, MAIN + .4, z + .05)), end, end + V((.35, 0, .12)), end + V((.6, 0, -.1))], .017, "Rope", 6)
+    # One boot, laced to the top, lying where it came off.
+    at, tall = V((3.1, MAIN + .075, 1.7)), []
+    for i in range(6):
+        tall.append(at + V((-.05 * i, .008 * (i > 3), .012 * i)))
+    tube(part, tall, [.05, .062, .06, .058, .062, .068], "Wool", 10, (.55, .38, .28))
+    tube(part, [at + V((0, .0, 0)), at + V((.02, .07, .015)), at + V((.02, .15, .03)), at + V((.015, .19, .035))], [.062, .058, .05, .03], "Wool", 10, (.5, .34, .25))
+    board(part, at + V((.065, -.055, 0)), at + V((.065, .2, .035)), .1, .024, (1, 0, 0), "Slate", (.4, .35, .3))
+    for i in range(4):
+        q = at + V((-.03 - .05 * i, .058, .01 * i))
+        tube(part, [q + V((0, 0, -.03)), q + V((-.03, .006, .03))], .005, "Rope", 4)
+    # A crook to hang him from, small enough for the table, over a scorched bowl.
+    x, z = 1.95, 1.0
+    lathe(part, (x + .18, 1.81, z), [(0, .02), (.07, .02), (.08, 0), (.05, .03), (0, .03)], "Iron", 12)
+    tube(part, [(x + .18, 1.83, z), (x + .18, 2.3, z), (x + .15, 2.38, z), (x + .07, 2.41, z), (x, 2.37, z), (x - .01, 2.33, z), (x + .02, 2.31, z)], .012, "Iron", 7)
+    lathe(part, (x, 1.81, z), [(0, .008), (.05, 0), (.1, .04), (.115, .075), (.105, .075), (.08, .035), (0, .022)], "Glaze", 16, (.32, .27, .25))
     part.finish()
 
 
@@ -1553,11 +1586,35 @@ def shadows():
         mesh.color_attributes.render_color_index = 0
 
 
+def outline():
+    """The shape of her side as numbers, for what hangs on it (HullOutline)."""
+    z0, step, low, up, rows = -15.0, .5, 0.0, .25, 34
+    zs = [z0 + step * i for i in range(55)]
+    rims = [skin(1, z, 4.7 if z < -1.1 else 7.7 if z < 6.2 else 10.4).y + .14 for z in zs]
+    wide = [skin(1, z, (low + up * j + sheer(z) * -1 / 5.7) / (1 + sheer(z) / 5.7)).x if low + up * j <= top + up else 0 for z, top in zip(zs, rims) for j in range(rows)]
+    text = """[gd_resource type="Resource" script_class="HullOutline" format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/hull_outline.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+start_z = %s
+step = %s
+rims = PackedFloat32Array(%s)
+low_y = %s
+height_step = %s
+heights = %d
+widths = PackedFloat32Array(%s)
+""" % (z0, step, ", ".join("%.4f" % r for r in rims), low, up, rows, ", ".join("%.4f" % w for w in wide))
+    (OUT.parents[2] / "data/ship/salt_and_ember_outline.tres").write_text(text, newline="\n")
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_paints()
-    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, homely, boat, overgrowth):
+    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, homely, overgrowth, doors, left_behind):
         build()
+    outline()
     shadows()
     for thing in bpy.context.collection.objects:
         print(thing.name, sum(len(p.vertices) - 2 for p in thing.data.polygons), "triangles")

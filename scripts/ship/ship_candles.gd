@@ -2,7 +2,7 @@
 class_name ShipCandles
 extends Node3D
 ## The flames on one cluster of candles aboard the Salt and Ember, each a little
-## out of step with the rest and leaning as she rolls. For the workshop only.
+## out of step with the rest and leaning as she rolls.
 
 const _FLAME: Shader = preload("res://shaders/candle_flame.gdshader")
 ## Where the flame's foot is on its picture, up from the middle.

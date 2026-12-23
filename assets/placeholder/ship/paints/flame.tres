@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://b3cyevfwabjht"]
 
-[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
 
 [resource]
 resource_name = "Flame"

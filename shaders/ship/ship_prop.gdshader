@@ -1,7 +1,7 @@
 // Our ready-made props aboard the Salt and Ember: their own painted picture,
 // aged with salt and dust until the great lantern's light reaches them.
 shader_type spatial;
-#include "res://scenes/workshop/relight.gdshaderinc"
+#include "res://shaders/ship/relight.gdshaderinc"
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color = vec4(1.0);

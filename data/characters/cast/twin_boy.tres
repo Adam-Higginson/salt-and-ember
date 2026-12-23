@@ -239,7 +239,10 @@ whole_clips = Dictionary[StringName, String]({
 &"Bench_Nudge": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Nudge.glb",
 &"Bench_Nudged": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Nudged.glb",
 &"Bench_Rest_Left": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Left.glb",
-&"Bench_Rest_Right": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Right.glb"
+&"Bench_Rest_Right": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Right.glb",
+&"Climb_Ladder": "res://assets/third_party/characters/twin_boy/clips/approved/Climb_Ladder.glb",
+&"Climb_Over": "res://assets/third_party/characters/twin_boy/clips/approved/Climb_Over.glb",
+&"Cling": "res://assets/third_party/characters/twin_boy/clips/approved/Cling.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",

@@ -6,9 +6,6 @@
 editor_description = "The new Salt and Ember well kept, with her great lantern already lit: ship_ghost.tscn after the relighting. Change her there. Not part of the game yet."
 metadata/location_name = "The new Salt and Ember"
 
-[node name="People" parent="."]
-position = Vector3(0, 0, 0)
-
 [node name="GreatLanternRelit" parent="."]
 flame = 1.0
 spread = 1.0

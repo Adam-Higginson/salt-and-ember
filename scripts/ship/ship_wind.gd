@@ -2,7 +2,7 @@ class_name ShipWind
 extends WindStreaks
 ## The wind on a ship that never moves: it blows from right astern, a breath while
 ## she's lost and a fair wind once the fog clears, and shows itself in the intro's
-## white streaks. None of them blow below deck. For the workshop only.
+## white streaks. None of them blow below deck.
 
 ## Where there's a roof over you: the galley and the cabin, in the ship's space.
 const BELOW: Array[AABB] = [

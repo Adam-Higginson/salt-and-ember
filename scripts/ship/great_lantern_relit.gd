@@ -4,7 +4,7 @@ extends Node3D
 ## The great lantern taking flame again, and the light putting the ship right
 ## as it runs down her. Stands on the burner. Three sliders make the whole
 ## moment, so drag them in the Inspector to look at any instant of it; the clip
-## [code]great_lantern_relit[/code] moves them in the game. For the workshop only.
+## [code]great_lantern_relit[/code] moves them in the game.
 
 ## Metres of the light's edge over which a lamp comes up.
 const _LAMP_RISE: float = 3.0
@@ -33,7 +33,7 @@ const _SWAYING: int = 1 << 18
 
 @export_group("Before and after")
 ## The sky, sea, sun and fog as the fog draws back, from lost in it to clear of
-## it: files like the home island's evening, in res://scenes/workshop/looks/.
+## it: files like the home island's evening, in res://data/ship/looks/.
 @export var looks: Array[EveningLook] = []
 @export var cold_density: float = 0.0055
 @export var warm_density: float = 0.0003
@@ -121,7 +121,7 @@ func _steady_the_shadows() -> void:
 	for lamp: OmniLight3D in _lamp_energy:
 		lamp.shadow_caster_mask &= ~_SWAYING
 	for part: Node in ship.find_children("*", "MeshInstance3D", true, false):
-		if part.name == &"Wheel" or part.name == &"Boat":
+		if part.name == &"Wheel":
 			(part as MeshInstance3D).layers = _SWAYING
 	for hook: Node in ship.find_children("*", "Node3D", true, false):
 		if hook is Swinging:

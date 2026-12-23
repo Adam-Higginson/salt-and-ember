@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dg6xd2ryys7w3"]
 
-[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
 [ext_resource type="Texture2D" uid="uid://bhqbisq8yrd46" path="res://assets/placeholder/ship/metal_paint.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://cp3eomimfc0jw" path="res://assets/placeholder/ship/metal_relief.png" id="3"]
 

@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dmy1eij15cf03"]
 
-[ext_resource type="Shader" uid="uid://cjwtxjf5sqpml" path="res://scenes/workshop/ship_paint_glass.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://cjwtxjf5sqpml" path="res://shaders/ship/ship_paint_glass.gdshader" id="1"]
 
 [resource]
 resource_name = "Glass"

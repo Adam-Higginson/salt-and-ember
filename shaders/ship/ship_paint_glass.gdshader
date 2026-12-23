@@ -3,4 +3,4 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled;
 
 #define GLASS
-#include "res://scenes/workshop/ship_paint.gdshaderinc"
+#include "res://shaders/ship/ship_paint.gdshaderinc"

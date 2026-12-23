@@ -3,7 +3,7 @@ class_name StormWall
 extends MeshInstance3D
 ## The spyglass's violet storm, stood in a ring round the ship. As she escapes,
 ## [member clearing] draws it off and leaves a bank of it standing astern. Now and
-## then lightning goes off inside it. For the workshop only.
+## then lightning goes off inside it.
 
 ## How far off it stands, and how tall it is, in metres.
 @export var near: float = 105.0

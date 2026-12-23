@@ -2,7 +2,7 @@
 class_name PassingBy
 extends Node3D
 ## Makes a ship that never moves look under way: the sea and the banks of fog
-## slide aft past her instead. She points along -Z. For the workshop only.
+## slide aft past her instead. She points along -Z.
 
 ## The speed at which her wake is at its strongest, in metres a second.
 const FULL_SPEED: float = 4.0

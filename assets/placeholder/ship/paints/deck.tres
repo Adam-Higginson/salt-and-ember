@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://jbm0fqmfww0j"]
 
-[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
 [ext_resource type="Texture2D" uid="uid://dd81pb37vkla5" path="res://assets/placeholder/ship/timber_paint.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://d15d1hn7pqu4e" path="res://assets/placeholder/ship/timber_relief.png" id="3"]
 

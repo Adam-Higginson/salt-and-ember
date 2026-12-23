@@ -4,4 +4,4 @@ shader_type spatial;
 render_mode cull_disabled;
 
 #define CUT
-#include "res://scenes/workshop/ship_paint.gdshaderinc"
+#include "res://shaders/ship/ship_paint.gdshaderinc"
