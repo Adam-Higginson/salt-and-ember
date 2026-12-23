@@ -118,8 +118,8 @@ func _check_slides() -> void:
 		var why: String = "%s: " % line.name
 		await _stand(line.top.global_position + Vector3.DOWN * 1.9 - line.direction(0.0).slide(Vector3.UP))
 		# Food left on it would be gone from a saved voyage.
-		var loaf: ItemInstance = ItemInstance.new(load("res://data/items/herring.tres") as Item)
-		assert_bool(line.hang(loaf)).override_failure_message(why + "food can be hung on it").is_false()
+		var fish: ItemInstance = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+		assert_bool(line.hang(fish)).override_failure_message(why + "food can be hung on it").is_false()
 		assert_bool(line.ride(_player)).override_failure_message(why + "can't ride").is_true()
 		var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
 		var brushed: String = ""
