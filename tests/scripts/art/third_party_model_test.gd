@@ -274,6 +274,25 @@ func test_a_model_wanted_at_once_while_its_being_read_is_collected() -> void:
 	ThirdPartyModel.reads_at_once = true
 
 
+func test_a_file_that_cant_be_read_is_not_waited_for_again() -> void:
+	# There, and named like a model, but there's no scene in it.
+	var broken: String = "user://broken_model_%d.tscn" % OS.get_process_id()
+	var file: FileAccess = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string("[gd_resource type=\"Resource\" format=3]\n\n[resource]\n")
+	file.close()
+	ThirdPartyModel.reads_at_once = false
+	assert_bool(ThirdPartyModel.fetch(broken)).is_false()
+
+	await _until(func() -> bool: return ThirdPartyModel.fetch(broken))
+
+	# A bowl with two of them in asks twice over, and both must say yes.
+	assert_bool(ThirdPartyModel.fetch(broken)).is_true()
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	ThirdPartyModel.reads_at_once = true
+	ThirdPartyModel._broken.erase(broken)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))
+
+
 func test_none_is_left_half_read_when_the_player_goes() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var world: Node = player.get_parent()

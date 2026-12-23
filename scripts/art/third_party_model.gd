@@ -130,6 +130,8 @@ const TUCKED_HAIR_BIT: int = 30
 static var _loaded: Dictionary[String, PackedScene] = {}
 ## The files being read on another thread now (see [method fetch]).
 static var _fetching: Dictionary[String, bool] = {}
+# Files that are there but could not be read, so nothing waits for them again.
+static var _broken: Dictionary[String, bool] = {}
 ## Reads every file on the spot instead, so a run takes the same number of
 ## frames however busy the machine is. For tests.
 static var reads_at_once: bool = false
@@ -395,10 +397,11 @@ static func without_covered(mesh: ArrayMesh, mask: int, box: AABB = AABB()) -> A
 ## Starts reading [param file] on another thread, and says whether showing it
 ## now would be quick: ask again each frame until it is. Reading a model freezes
 ## the game for up to a tenth of a second the first time, so something that turns
-## up while you play waits for this first. A file that isn't there is always
-## ready: the greybox shows.
+## up while you play waits for this first. A file that isn't there, or can't be
+## read, is always ready: the greybox shows.
 static func fetch(file: String) -> bool:
-	if Engine.is_editor_hint() or reads_at_once or Seeding.is_on() or _loaded.has(file):
+	if Engine.is_editor_hint() or reads_at_once or Seeding.is_on() \
+			or _loaded.has(file) or _broken.has(file):
 		return true
 	if not _fetching.has(file):
 		if file.is_empty() or not ResourceLoader.exists(file) or ResourceLoader.has_cached(file) \
@@ -431,8 +434,12 @@ static func _load_model(file: String) -> PackedScene:
 		scene = ResourceLoader.load_threaded_get(file) as PackedScene
 	else:
 		scene = load(file) as PackedScene
-	if scene != null and not Engine.is_editor_hint():
+	if Engine.is_editor_hint():
+		return scene
+	if scene != null:
 		_loaded[file] = scene
+	else:
+		_broken[file] = true
 	return scene
 
 
