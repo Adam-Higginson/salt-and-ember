@@ -26,6 +26,8 @@ const LONGEST: float = 8.0
 const FLAMES: float = 0.7
 ## How far ahead [method path] looks, in seconds.
 const LOOK_AHEAD: float = 4.0
+## How far the splash of landing in water can be heard, in metres.
+const PLOP: float = 1.5
 
 var item: ItemInstance = null
 
@@ -133,6 +135,10 @@ func _physics_process(delta: float) -> void:
 			and fire.lay(item):
 		queue_free()
 		return
+	var cove: FishingCove = FishingCove.at(get_tree(), global_position)
+	if cove != null and cove.is_under(global_position):
+		_float(cove)
+		return
 	if global_position.y < -5.0:
 		# Off the edge of the beach: washed back up.
 		Smell.lay(get_parent(), Vector3(global_position.x, 0.0, global_position.z), item)
@@ -143,6 +149,16 @@ func _physics_process(delta: float) -> void:
 	_still = 0.0 if moving and not sleeping else _still + delta
 	if _still >= STILL_SECONDS or _age > LONGEST:
 		_lie()
+
+
+# In the water it floats where it landed, for the fish, and the gulls.
+func _float(cove: FishingCove) -> void:
+	freeze = true
+	global_position = cove.surface(global_position)
+	_model.rotation = Vector3(0, _model.rotation.y, 0)
+	Sneaker.noise(get_tree(), global_position, PLOP)
+	WaterSplash.make(get_parent(), global_position, 0.5)
+	_lie()
 
 
 # It stays just as it fell, and can be picked up. It's still a solid thing: take

@@ -252,10 +252,11 @@ func test_something_light_comes_to_you_and_the_hook_stays_in_hand() -> void:
 
 
 func test_the_crab_hears_it_bite() -> void:
-	await _start(Vector3(0.5, 0.1, 7))
+	await _start(Vector3(0.5, 0.1, 5))
+	# Only its ears, this time.
+	_beach.crab.sight = 0.0
 	await _sight(Vector3(0, 0.8, -9))
 	assert_float(_beach.crab.alarm).is_less(HungryCrab.NOISE_ALARM)
-	_beach.crab.sight = 0.0
 
 	await _click()
 	# It forgets from the moment it hears, so look at once.

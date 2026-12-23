@@ -37,7 +37,7 @@ const FLASH: float = 1.3
 ## chain it drags out weighs on it. In metres per second.
 var quick: float = 44.0
 var slow: float = 18.0
-var reach: float = 22.0
+var reach: float = 15.0
 ## How fast the chain winds back in.
 var wind_in: float = 30.0
 
@@ -157,6 +157,16 @@ func hold(at: Vector3) -> void:
 	tip = at
 	_chain.shiver = 0.10
 	rumble(0.5, 0.75, 0.12)
+
+
+## Something at the other end is fighting it, [param hard] from 0 to 1: the chain shivers
+## and the controller strains.
+func strain(hard: float) -> void:
+	_chain.shiver = maxf(_chain.shiver, 0.05 * hard)
+	_purr -= get_physics_process_delta_time()
+	if _purr <= 0.0:
+		_purr = 0.07
+		rumble(0.28 * hard, 0.4 * hard, 0.09)
 
 
 ## Lets go of whatever it had, and winds back in.

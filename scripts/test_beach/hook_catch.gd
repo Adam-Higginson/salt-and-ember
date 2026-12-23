@@ -11,6 +11,8 @@ enum Kind {
 	LINE,
 	## Something light, which comes to you instead.
 	FETCH,
+	## A big fish, and a fight to bring it in.
+	FISH,
 	## Nothing to hold on to: it flies out and comes back.
 	MISS,
 }
@@ -33,3 +35,4 @@ var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0
 var food: Smell = null
+var fish: BigFish = null

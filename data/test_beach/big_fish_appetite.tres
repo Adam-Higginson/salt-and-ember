@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Appetite" format=3]
+
+[ext_resource type="Script" path="res://scripts/test_beach/appetite.gd" id="1_appetite"]
+[ext_resource type="Script" path="res://scripts/test_beach/temptation.gd" id="2_temptation"]
+
+[sub_resource type="Resource" id="Temptation_fish"]
+script = ExtResource("2_temptation")
+kind = 1
+seconds = 14.0
+
+[resource]
+script = ExtResource("1_appetite")
+tempted_by = Array[ExtResource("2_temptation")]([SubResource("Temptation_fish")])
+nose = 1.6
+waits_seconds = 0.8

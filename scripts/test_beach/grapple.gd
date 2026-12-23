@@ -3,7 +3,8 @@ extends Node3D
 ## The chain launchers (#873), one in each hand. Hold the right button to aim and click
 ## to fire: the hook bites wood, rope or iron, and hauls you straight there and stops you
 ## dead. You hang from it by that hand, and can climb up, drop, leap away, or aim and
-## fire the other. Something light comes to you instead. [HookAim] decides what it would
+## fire the other. Something light comes to you instead, and a big fish has to be fought
+## in ([FishTug]). [HookAim] decides what it would
 ## catch, and [HookLauncher] is the gun, its hook and its chain.
 ##
 ## The player is moved with [method CharacterBody3D.move_and_slide] the whole way,
@@ -21,6 +22,8 @@ enum State {
 	PULLING,
 	HANGING,
 	CLIMBING,
+	## There's a fish on: see [FishTug].
+	FISHING,
 	## The hook is on its way back.
 	BACK,
 }
@@ -77,7 +80,7 @@ const RUSH_FROM: float = 6.5
 const RUSH_FULL: float = 19.0
 ## How the lantern keeps up at full rush: out in front, on a tighter spring.
 const LANTERN_AHEAD: float = -1.3
-## And where he waits while you aim, out of the way of what you're looking at.
+## And where he waits while you aim or fight a fish, out of the way of what you're looking at.
 const LANTERN_ASIDE: Vector3 = Vector3(-1.1, 0.0, -0.2)
 const LANTERN_STIFF: float = 420.0
 const LANTERN_DAMPING: float = 40.0
@@ -103,6 +106,8 @@ const LANTERN_DAMPING: float = 40.0
 var state: State = State.READY
 ## What it would catch if you fired now, or null when you aren't aiming.
 var aim: HookCatch = null
+## Keeps the lantern out of the view for something else in hand, like the net.
+var lantern_aside: bool = false
 
 var _finder: HookAim = null
 var _caught: HookCatch = null
@@ -130,6 +135,7 @@ var _fired: bool = false
 var _mark: MeshInstance3D = null
 var _mark_look: ShaderMaterial = null
 var _food: Node3D = null
+var _tug: FishTug = null
 var _pose: HookPose = null
 var _clip: StringName = &""
 # The slot to go back to, and in how many frames. Not at once: the toolbar would
@@ -139,6 +145,7 @@ var _reselect_in: int = 0
 var _spirit: LanternSpirit = null
 var _spirit_offset: Vector3 = Vector3.ZERO
 var _spirit_keen: float = 0.0
+var _spirit_aside: float = 0.0
 var _spirit_stiff: float = 0.0
 var _spirit_damping: float = 0.0
 
@@ -169,6 +176,10 @@ func _ready() -> void:
 		gun.reach = _finder.reach
 		_guns.append(gun)
 		add_child(gun)
+	_tug = FishTug.new()
+	add_child(_tug)
+	_tug.landed.connect(_on_fish_landed)
+	_tug.lost.connect(func() -> void: release(0.0))
 	_mark = MeshInstance3D.new()
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -193,6 +204,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if state == State.HANGING and not is_aiming():
 			release(0.0)
+		elif state == State.FISHING:
+			_tug.yank()
 		else:
 			fire()
 	elif _aim_button.is_empty() and _may_aim():
@@ -221,6 +234,8 @@ func _physics_process(delta: float) -> void:
 			_hang(delta)
 		State.CLIMBING:
 			_climb()
+		State.FISHING:
+			_tug.step(delta)
 		State.BACK:
 			if _guns[_firing].mode == HookLauncher.Mode.HOME:
 				_come_home()
@@ -257,8 +272,11 @@ func _process(delta: float) -> void:
 		# He's off the moment the hook bites, or the camera would run into him.
 		var keen: float = 1.0 if state in [State.TAUT, State.PULLING] else rig.rush
 		_spirit_keen = move_toward(_spirit_keen, keen, delta * (20.0 if keen > _spirit_keen else 3.0))
+		_spirit_aside = move_toward(_spirit_aside,
+				1.0 if is_aiming() or state == State.FISHING or lantern_aside else 0.0,
+				delta * 6.0)
 		var place: Vector3 = _spirit_offset.lerp(
-				Vector3(LANTERN_ASIDE.x, _spirit_offset.y, LANTERN_ASIDE.z), rig.shoulder)
+				Vector3(LANTERN_ASIDE.x, _spirit_offset.y, LANTERN_ASIDE.z), _spirit_aside)
 		place.z = lerpf(place.z, LANTERN_AHEAD, _spirit_keen)
 		_spirit.follow_offset = place
 		_spirit.stiffness = lerpf(_spirit_stiff, LANTERN_STIFF, _spirit_keen)
@@ -395,6 +413,11 @@ func _fly_out(delta: float) -> void:
 			_wind_back()
 			return
 		_caught.point = _caught.food.global_position
+	elif _caught.kind == HookCatch.Kind.FISH:
+		if not _caught.fish.can_be_hooked():
+			_wind_back()
+			return
+		_caught.point = _caught.fish.mouth()
 	var gun: HookLauncher = _guns[_firing]
 	if not gun.carry(_caught.point, delta):
 		return
@@ -413,6 +436,8 @@ func _fly_out(delta: float) -> void:
 	elif not player.controls_enabled and not _hanging:
 		# Somebody started a conversation, or knocked them down.
 		_wind_back()
+	elif _caught.kind == HookCatch.Kind.FISH:
+		_take_fish()
 	else:
 		_take_player()
 
@@ -420,6 +445,11 @@ func _fly_out(delta: float) -> void:
 # Off stone it rings out, and anything near hears it.
 func _clang() -> void:
 	var at: Vector3 = _guns[_firing].tip
+	var cove: FishingCove = FishingCove.at(get_tree(), at)
+	if cove != null and cove.is_under(at):
+		Sneaker.noise(get_tree(), at, BITE_NOISE)
+		WaterSplash.make(player.get_parent(), cove.surface(at), 0.9)
+		return
 	if at.distance_to(_hand()) < _finder.reach - 0.1:
 		Sneaker.noise(get_tree(), at, BITE_NOISE)
 		_sound(MISS_SOUND, at, 1.3)
@@ -443,6 +473,30 @@ func _take_player() -> void:
 	_holding = _firing
 	_play(&"Hook_Yank", &"hold")
 	_enter(State.TAUT)
+
+
+# The fish has the hook, so they have a fight on, with both feet on the ground.
+func _take_fish() -> void:
+	if _hanging:
+		_wind_back()
+		return
+	player.reset_motion()
+	player.controls_enabled = false
+	player.set_physics_process(false)
+	_was_at = player.global_position
+	_flying = false
+	_held = true
+	_aim_button = &""
+	_guns[_firing].hold(_caught.point)
+	_holding = _firing
+	_enter(State.FISHING)
+	_tug.begin(player, _guns[_firing], _caught.fish, _play)
+
+
+func _on_fish_landed(item: Item) -> void:
+	_free_player()
+	_carrying = ItemInstance.new(item)
+	_come_home()
 
 
 func _pull(delta: float) -> void:
@@ -537,6 +591,8 @@ func _swing_round(delta: float) -> void:
 func _leap() -> void:
 	var stick: Vector3 = player.stick_direction()
 	match state:
+		State.FISHING:
+			release(0.0)
 		State.PULLING:
 			release(keep, lift)
 		State.HANGING:
@@ -611,6 +667,7 @@ func _come_home() -> void:
 
 
 func _free_player() -> void:
+	_tug.stop()
 	_held = false
 	_hanging = false
 	_holding = -1
@@ -633,7 +690,8 @@ func _play(clip: StringName, mode: StringName) -> void:
 	else:
 		# Each move is made for both hands, but climbing takes the two together.
 		var sided: String = String(clip) + ("_L" if _holding == 1 else "")
-		_character.direct(StringName(sided) if CLIPS.has(StringName(sided)) else clip, mode)
+		_character.direct(StringName(sided) if CLIPS.has(StringName(sided)) \
+				or FishTug.CLIPS.has(StringName(sided)) else clip, mode)
 
 
 func _sound(stream: AudioStream, at: Vector3, pitch: float, loud: float = 0.0) -> void:
@@ -653,6 +711,8 @@ func _hand() -> Vector3:
 
 
 func _prompt() -> String:
+	if state == State.FISHING:
+		return "Yank!" if _tug.is_ready() else ""
 	if state == State.HANGING and not is_aiming():
 		return "Let go"
 	if aim == null:
@@ -662,6 +722,8 @@ func _prompt() -> String:
 			return "Pull %s to you" % aim.food.item.item.display_name
 		HookCatch.Kind.LINE:
 			return "Hook the line"
+		HookCatch.Kind.FISH:
+			return "Hook the fish"
 		HookCatch.Kind.MISS:
 			return ""
 	return "Fire"
@@ -673,7 +735,7 @@ func _show() -> void:
 	if aim != null:
 		_mark.global_position = aim.point
 		_mark_look.set_shader_parameter(&"ember",
-				TO_YOU if aim.kind == HookCatch.Kind.FETCH else TO_IT)
+				TO_YOU if aim.kind in [HookCatch.Kind.FETCH, HookCatch.Kind.FISH] else TO_IT)
 		_mark_look.set_shader_parameter(&"holds",
 				0.0 if aim.kind == HookCatch.Kind.MISS else 1.0)
 	_aim_guns()
@@ -757,6 +819,8 @@ func _strike_pose(delta: float) -> void:
 	if not is_instance_valid(_pose):
 		for clip: StringName in CLIPS:
 			_character.learn(clip, CLIPS[clip])
+		for clip: StringName in FishTug.CLIPS:
+			_character.learn(clip, FishTug.CLIPS[clip])
 		_pose = HookPose.fit(_character)
 		if _pose == null:
 			return

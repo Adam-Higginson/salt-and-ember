@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/data/item.gd" id="2_e"]
 [ext_resource type="Resource" path="res://data/items/frying_pan.tres" id="3_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_sand.tres" id="4_e"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/still_water.tres" id="5_e"]
+[ext_resource type="Material" path="res://data/test_beach/shallows.tres" id="5_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="6_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_grass.tres" id="7_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="8_e"]
@@ -26,6 +26,13 @@
 [ext_resource type="Script" path="res://scripts/test_beach/noise_meter.gd" id="24_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/tall_grass.gd" id="25_e"]
 [ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="26_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/fishing_cove.gd" id="27_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/shoal.gd" id="28_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/big_fish.gd" id="29_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/net_fishing.gd" id="30_e"]
+[ext_resource type="Resource" path="res://data/test_beach/shoal_appetite.tres" id="31_e"]
+[ext_resource type="Resource" path="res://data/test_beach/big_fish_appetite.tres" id="32_e"]
+[ext_resource type="Resource" path="res://data/items/mackerel.tres" id="33_e"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -295,6 +302,15 @@ size = Vector3(2, 1.5, 1.4)
 [sub_resource type="BoxShape3D" id="shape_BoulderRight"]
 size = Vector3(2, 1.5, 1.4)
 
+[sub_resource type="BoxShape3D" id="shape_EdgeCove"]
+size = Vector3(16, 20, 1)
+
+[sub_resource type="BoxMesh" id="mesh_CoveArm"]
+size = Vector3(2, 5.2, 32)
+
+[sub_resource type="BoxShape3D" id="shape_CoveArm"]
+size = Vector3(2, 5.2, 32)
+
 [node name="TestBeach" type="Node3D" node_paths=PackedStringArray("player", "fish_barrel", "sneaker", "crab", "perches")]
 script = ExtResource("1_e")
 player = NodePath("Player")
@@ -334,11 +350,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -29)
 [node name="Shape" type="CollisionShape3D" parent="EdgeN"]
 shape = SubResource("shape_EdgeN")
 
-[node name="EdgeS" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 29)
+[node name="EdgeSW" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 10, 29)
 
-[node name="Shape" type="CollisionShape3D" parent="EdgeS"]
-shape = SubResource("shape_EdgeS")
+[node name="Shape" type="CollisionShape3D" parent="EdgeSW"]
+shape = SubResource("shape_EdgeCove")
+
+[node name="EdgeSE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 10, 29)
+
+[node name="Shape" type="CollisionShape3D" parent="EdgeSE"]
+shape = SubResource("shape_EdgeCove")
+
+[node name="CoveArmWest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -1.3, 45.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="CoveArmWest"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CoveArm")
+
+[node name="Shape" type="CollisionShape3D" parent="CoveArmWest"]
+shape = SubResource("shape_CoveArm")
+
+[node name="CoveArmEast" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -1.3, 45.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="CoveArmEast"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CoveArm")
+
+[node name="Shape" type="CollisionShape3D" parent="CoveArmEast"]
+shape = SubResource("shape_CoveArm")
 
 [node name="EdgeW" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 10, 0)
@@ -808,6 +850,29 @@ player = NodePath("../Player")
 script = ExtResource("21_e")
 player = NodePath("../Player")
 sneaker = NodePath("../Sneaker")
+
+[node name="NetFishing" type="Node3D" parent="." node_paths=PackedStringArray("player", "grapple")]
+script = ExtResource("30_e")
+player = NodePath("../Player")
+grapple = NodePath("../Grapple")
+
+[node name="FishingCove" type="StaticBody3D" parent="." node_paths=PackedStringArray("player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 30)
+script = ExtResource("27_e")
+player = NodePath("../Player")
+
+[node name="Shoal" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("cove", "player")]
+script = ExtResource("28_e")
+cove = NodePath("../FishingCove")
+player = NodePath("../Player")
+appetite = ExtResource("31_e")
+
+[node name="BigFish" type="Node3D" parent="." node_paths=PackedStringArray("cove", "player")]
+script = ExtResource("29_e")
+cove = NodePath("../FishingCove")
+player = NodePath("../Player")
+item = ExtResource("33_e")
+appetite = ExtResource("32_e")
 
 [node name="ScreenFade" parent="." instance=ExtResource("22_e")]
 

@@ -27,7 +27,7 @@ const CLIMB: float = 1.8
 const FOOTING: float = 0.35
 const STANDING: float = 0.7
 
-var reach: float = 22.0
+var reach: float = 15.0
 
 var _player: Player3D = null
 var _space: PhysicsDirectSpaceState3D = null
@@ -55,6 +55,7 @@ func find(eye: Transform3D) -> HookCatch:
 	var least: float = SMALL_HELP
 	var small: Array[HookCatch] = _foods()
 	small.append_array(_line_spots())
+	small.append_array(_fish())
 	for spot: HookCatch in small:
 		var off: float = _off(eye, spot.point)
 		if off < least and _is_clear(spot.point):
@@ -170,6 +171,23 @@ func _foods() -> Array[HookCatch]:
 		caught.kind = HookCatch.Kind.FETCH
 		caught.food = smell
 		caught.point = smell.global_position + Vector3.UP * 0.15
+		if _is_in_reach(caught.point):
+			found.append(caught)
+	return found
+
+
+func _fish() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	if _player.toolbar.is_full():
+		return found
+	for node: Node in _player.get_tree().get_nodes_in_group(BigFish.GROUP):
+		var fish: BigFish = node as BigFish
+		if fish == null or not fish.can_be_hooked():
+			continue
+		var caught: HookCatch = HookCatch.new()
+		caught.kind = HookCatch.Kind.FISH
+		caught.fish = fish
+		caught.point = fish.global_position
 		if _is_in_reach(caught.point):
 			found.append(caught)
 	return found

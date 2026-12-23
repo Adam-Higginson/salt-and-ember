@@ -1,7 +1,7 @@
 class_name TestBeach
 extends DuelArena
 ## The test beach (#873): a crab on Jo's crate, gulls, a fire, a barrel of fish
-## and a line to ride, with no instructions. Open
+## a line to ride and a cove to fish, with no instructions. Open
 ## [code]scenes/prototype/islands/test_beach.tscn[/code] and press F6.
 ##
 ## Nobody scripts what beats the crab. Food smells ([Smell]), and the animals
@@ -60,6 +60,7 @@ func _physics_process(delta: float) -> void:
 func _give_hook() -> void:
 	await get_tree().process_frame
 	player.toolbar.add_tool(Grapple.TOOL)
+	player.toolbar.add_tool(NetFishing.TOOL)
 	for i: int in 2:
 		await get_tree().process_frame
 	player.toolbar.select(0)
