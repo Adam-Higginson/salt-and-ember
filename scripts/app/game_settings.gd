@@ -32,6 +32,7 @@ static var path: String = "user://settings.cfg"
 static var steady_hud: bool = false
 static var high_contrast: bool = false
 
+static var _talking: float = 1.0
 static var _shadow_level: int = 0
 static var _stone_shadows: bool = true
 static var _draw_distance: int = 0
@@ -53,6 +54,16 @@ static func set_volume(value: float) -> void:
 ## Mutes the game, or brings it back.
 static func toggle_sound() -> void:
 	AudioServer.set_bus_mute(MASTER_BUS, not AudioServer.is_bus_mute(MASTER_BUS))
+	save()
+
+
+## How loud the beeps are when people talk ([TalkingBeeps]), from 0 (off) to 1.
+static func talking() -> float:
+	return _talking
+
+
+static func set_talking(value: float) -> void:
+	_talking = clampf(value, 0.0, 1.0)
 	save()
 
 
@@ -196,6 +207,7 @@ static func save() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value(_AUDIO, "volume", AudioServer.get_bus_volume_linear(MASTER_BUS))
 	file.set_value(_AUDIO, "muted", AudioServer.is_bus_mute(MASTER_BUS))
+	file.set_value(_AUDIO, "talking", _talking)
 	file.set_value("interface", "steady", steady_hud)
 	file.set_value("interface", "contrast", high_contrast)
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
@@ -222,6 +234,7 @@ static func load_saved() -> void:
 	_refresh_interface()
 	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
 	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
+	_talking = clampf(_number(file.get_value(_AUDIO, "talking", 1.0), 1.0), 0.0, 1.0)
 	_set_render_scale(_number(file.get_value(_DISPLAY, "render_scale",
 			default_render_scale()), default_render_scale()))
 	var cap: int = roundi(_number(file.get_value(_DISPLAY, "frame_cap", 0), 0.0))
@@ -240,12 +253,13 @@ static func load_saved() -> void:
 					DisplayServer.window_get_mode()))
 
 
-## Back to how the game starts with nothing saved: full volume, the project's
+## Back to how the game starts with nothing saved: full volume, talking included, the project's
 ## render scale, no cap and the whole picture (#714). Fullscreen is left as
 ## it is.
 static func restore_defaults() -> void:
 	AudioServer.set_bus_mute(MASTER_BUS, false)
 	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
+	_talking = 1.0
 	_set_render_scale(default_render_scale())
 	Engine.max_fps = 0
 	steady_hud = false

@@ -49,14 +49,17 @@ func test_the_frame_cap_steps_through_those_offered_and_round_again() -> void:
 func test_what_was_set_comes_back_next_time() -> void:
 	GameSettings.path = _file
 	GameSettings.set_volume(0.3)
+	GameSettings.set_talking(0.4)
 	GameSettings.set_render_scale(1.0)
 	GameSettings.set_frame_cap(120)
 	GameSettings.restore_defaults()
+	assert_float(GameSettings.talking()).is_equal(1.0)
 	assert_int(GameSettings.frame_cap()).is_equal(0)
 
 	GameSettings.load_saved()
 
 	assert_float(GameSettings.volume()).is_equal_approx(0.3, 0.01)
+	assert_float(GameSettings.talking()).is_equal_approx(0.4, 0.01)
 	assert_float(GameSettings.render_scale()).is_equal_approx(1.0, 0.001)
 	assert_int(GameSettings.frame_cap()).is_equal(120)
 
