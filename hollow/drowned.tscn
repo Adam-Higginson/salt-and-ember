@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://hollow/drowned.gd" id="1"]
+[ext_resource type="Environment" path="res://hollow/drowned_air.tres" id="2"]
+
+[node name="Drowned" type="Node3D"]
+script = ExtResource("1")
+air = ExtResource("2")
