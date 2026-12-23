@@ -24,7 +24,9 @@ const OUCH: float = 8.0
 ## How near the lens may come to somebody before they're left out of the picture.
 const ELBOW_ROOM: float = 1.6
 ## How far a stump is thinned when it would stand in front of you.
-const THINNED: float = 0.88
+const THINNED: float = 0.9
+## How long it takes to thin, or to come back.
+const THIN_SECONDS: float = 0.3
 
 ## The music of the duel; its heat follows how much of the foe is left.
 var music: DuelMusic = DuelMusic.new()
@@ -37,6 +39,8 @@ var _room: float
 var _shoulder: Marker3D = Marker3D.new()
 var _hidden: Array[CharacterModel] = []
 var _thinned: Dictionary[Node3D, float] = {}
+# What was on it before, for each paint made to thin a stump.
+var _paints: Dictionary[ShaderMaterial, Material] = {}
 var _lamp_side: float = -1.0
 var _reach_was: Vector2
 var _zoom_was: float
@@ -228,10 +232,28 @@ func _thin_the_stumps(eye: Vector3, delta: float) -> void:
 		var was: float = _thinned.get(stump, 0.0)
 		if is_equal_approx(was, wanted):
 			continue
-		var now: float = move_toward(was, wanted, delta * 5.0) if is_finite(delta) else wanted
+		var now: float = move_toward(was, wanted, delta * THINNED / THIN_SECONDS) if is_finite(delta) else wanted
 		_thinned[stump] = now
-		for mesh: Node in stump.find_children("*", "GeometryInstance3D", true, false):
-			(mesh as GeometryInstance3D).transparency = now
+		for mesh: Node in stump.find_children("*", "MeshInstance3D", true, false):
+			_thin(mesh as MeshInstance3D, now)
+
+
+# Its paint is shared with others like it, so it has its own while it's thin.
+func _thin(body: MeshInstance3D, amount: float) -> void:
+	for surface: int in body.mesh.get_surface_count() if body.mesh != null else 0:
+		var own: ShaderMaterial = body.get_surface_override_material(surface) as ShaderMaterial
+		if own == null or not _paints.has(own):
+			var usual: ShaderMaterial = body.get_active_material(surface) as ShaderMaterial
+			if usual == null or amount == 0.0:
+				continue
+			own = usual.duplicate() as ShaderMaterial
+			_paints[own] = body.get_surface_override_material(surface)
+			body.set_surface_override_material(surface, own)
+		if amount == 0.0:
+			body.set_surface_override_material(surface, _paints[own])
+			_paints.erase(own)
+		else:
+			own.set_shader_parameter(&"thinned", amount)
 
 
 # How far behind you the lens may be before it leaves the ground.
