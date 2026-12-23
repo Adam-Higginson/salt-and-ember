@@ -244,7 +244,9 @@ func _tool_model(tool: HandTool) -> Node3D:
 		model.stand_ins = [bar]
 		model.path = tool.model_path
 		root.add_child(model)
-	root.rotation_degrees.z = TOOL_TILT
+	# A lit candle stands up.
+	if not tool.placed_by_scene:
+		root.rotation_degrees.z = TOOL_TILT
 	return root
 
 

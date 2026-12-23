@@ -21,9 +21,13 @@ func test_the_chocolate_can_be_made_after_loading() -> void:
 		return can_save() and asking() != null, 15.0)).is_true()
 	assert_bool(player().toolbar.has_item(&"milk")).is_true()
 	assert_bool(player().toolbar.has_item(&"chocolate")).is_true()
+	# The candle is in your hand, and in no save (#918).
+	assert_bool(player().toolbar.is_carrying()).is_true()
+	assert_str(str(player().toolbar.to_dict())).not_contains("candle")
 	await save_the_night_and_return()
 	assert_bool(await play_until(func() -> bool:
 		return can_save() and asking() != null, 15.0)).is_true()
+	assert_bool(player().toolbar.is_carrying()).is_true()
 	for i: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = player().toolbar.get_item(i)
 		if held != null and held.item == Kitchen.MILK:
