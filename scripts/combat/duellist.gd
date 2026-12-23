@@ -303,9 +303,10 @@ func knife_damage() -> float:
 
 
 ## Raises the pan to parry. Returns whether it went up: not without a pan,
-## too soon after the last time, or while the player can't act.
+## too soon after the last time, while the player can't act, or while they carry
+## something in that hand (a candle).
 func raise_pan() -> bool:
-	if not _player.controls_enabled or not has_pan():
+	if not _player.controls_enabled or not has_pan() or _player.toolbar.is_carrying():
 		return false
 	_fit_parry_to_pan()
 	if not parry.press():

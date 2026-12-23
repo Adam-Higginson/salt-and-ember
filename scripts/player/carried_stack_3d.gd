@@ -186,7 +186,7 @@ func _fetched() -> bool:
 	if _held != null:
 		return ItemModel.fetch(_held)
 	var tool: HandTool = _player.toolbar.selected_tool()
-	return tool == null or _is_knife(tool) or ThirdPartyModel.fetch(tool.model_path)
+	return tool == null or _drawn_elsewhere(tool) or ThirdPartyModel.fetch(tool.model_path)
 
 
 func _clear() -> void:
@@ -213,7 +213,7 @@ func _build() -> void:
 							else Vector3(0.2, 0.15, 0.0)
 		return
 	var tool: HandTool = _player.toolbar.selected_tool()
-	if tool != null and not _is_knife(tool):
+	if tool != null and not _drawn_elsewhere(tool):
 		add_child(ItemModel.tool_model(tool))
 
 
@@ -226,6 +226,11 @@ func _watch(item: ItemInstance, watching: bool) -> void:
 		signal_.connect(_rebuild)
 	elif not watching and signal_.is_connected(_rebuild):
 		signal_.disconnect(_rebuild)
+
+
+# The knife is the [Duellist]'s to draw, and some tools are their scene's.
+func _drawn_elsewhere(tool: HandTool) -> bool:
+	return tool.placed_by_scene or _is_knife(tool)
 
 
 func _is_knife(tool: HandTool) -> bool:

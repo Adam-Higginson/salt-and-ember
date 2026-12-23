@@ -68,6 +68,7 @@ const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d
 ## the door over the other.
 const AT_TABLE: Vector3 = Vector3(0.1, 1.24, 1.32)
 const OVER_TABLE: Vector3 = Vector3(0.36, 1.06, -1.0)
+const CANDLE: HandTool = preload("res://data/tools/candle.tres")
 const CANDLE_ON_TABLE: Vector3 = Vector3(0.75, TABLE_TOP, 0.16)
 ## Where each mug is held while they drink, and how far it is tipped. Otis keeps
 ## theirs up in front of a mouth that is always smiling.
@@ -426,6 +427,7 @@ func _kindle() -> void:
 func _take_candle() -> void:
 	_candle = Props.candle()
 	_arm = CarryArm.candle(stage.hero)
+	stage.player.toolbar.carry(CANDLE)
 	_arm.grip.add_child(_candle)
 	_candle.position.y = 0.008
 
@@ -435,6 +437,7 @@ func _put_down_candle(at: Vector3) -> void:
 		_candle.reparent(stage.house)
 		_arm.queue_free()
 		_arm = null
+	stage.player.toolbar.put_down_carried()
 	_candle.global_transform = Transform3D(stage.house.global_basis, stage.house.to_global(at))
 
 
@@ -989,6 +992,7 @@ func _pick_up_candle() -> void:
 	if is_instance_valid(_arm):
 		return
 	_arm = CarryArm.candle(stage.hero)
+	stage.player.toolbar.carry(CANDLE)
 	_candle.reparent(_arm.grip)
 	_candle.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.008, 0))
 
@@ -1126,6 +1130,7 @@ func finish() -> void:
 	stage.give_back()
 	_put_mugs_down()
 	stage.player.set_physics_process(true)
+	stage.player.toolbar.put_down_carried()
 	Kitchen.empty_pockets(stage.player)
 	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen, _cellar, _stairs, _startle]:
 		if is_instance_valid(thing):
