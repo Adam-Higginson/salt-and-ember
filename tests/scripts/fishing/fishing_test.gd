@@ -1,0 +1,196 @@
+extends GameTestSuite
+## Tests fishing on the test beach (#873): noise scatters fish and food draws them, the net
+## gets a few, the chain gets the big one, and a fight never keeps hold of you.
+
+const BEACH: String = "res://scenes/prototype/islands/test_beach.tscn"
+
+var _runner: GdUnitSceneRunner = null
+var _beach: TestBeach = null
+var _player: Player3D = null
+var _cove: FishingCove = null
+var _shoal: Shoal = null
+var _big: BigFish = null
+var _hook: Grapple = null
+
+
+func test_noise_scatters_the_shoal_and_creeping_does_not() -> void:
+	await _start()
+	var at: Vector3 = _shoal.middle()
+	Sneaker.noise(get_tree(), at + Vector3(0, 0, -1.5), Sneaker.CREEP * 0.1)
+	assert_int(_shoal.near(at, 3.0)).is_equal(_shoal.count)
+
+	Sneaker.noise(get_tree(), at + Vector3(0, 0, -1.5), Sneaker.RUN)
+	await physics_ticks(_runner, 90)
+	assert_int(_shoal.near(at, 1.5)).is_equal(0)
+
+
+func test_food_in_the_water_draws_them_in_and_is_eaten() -> void:
+	await _start()
+	var at: Vector3 = _cove.surface(_shoal.middle() + Vector3(2.5, 0, -1.0))
+	var smell: Smell = Smell.lay(_beach, at, ItemInstance.new(TestBeach.HERRING))
+	await _until(func() -> bool: return _shoal.near(at, 1.5) >= 5, 600)
+	assert_bool(_shoal.is_feeding()).is_true()
+	await _until(func() -> bool: return not is_instance_valid(smell), 1500)
+
+
+func test_the_net_gets_a_few_at_most_and_the_splash_scatters_the_rest() -> void:
+	await _start()
+	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
+	_choose(NetFishing.TOOL)
+	_stand(_shoal.middle() - Vector3(0, 0, NetFishing.AHEAD))
+	_player.face_towards(_shoal.middle())
+	await physics_ticks(_runner, 3)
+	var under: int = _shoal.near(net.spot(), NetFishing.SWEEP)
+	assert_int(under).is_greater(0)
+	var had: int = _herring()
+
+	net.scoop()
+	await _until(func() -> bool: return net.can_use(), 200)
+
+	var got: int = _herring() - had
+	assert_int(got).is_between(1, NetFishing.MOST)
+	assert_int(_shoal.size()).is_equal(_shoal.count - got)
+	assert_int(_shoal.near(net.spot(), NetFishing.SWEEP)).is_equal(0)
+
+
+func test_leaning_and_yanking_lands_the_big_fish() -> void:
+	await _start()
+	var tug: FishTug = await _hook_it()
+	var ticks: int = 0
+	while tug.is_on() and ticks < 1500:
+		var side: float = tug.fight.side
+		_hold("move_right", side < 0.0)
+		_hold("move_left", side > 0.0)
+		if tug.is_ready():
+			tug.yank()
+		ticks += 1
+		await physics_ticks(_runner, 1)
+	_hold("move_right", false)
+	_hold("move_left", false)
+	await physics_ticks(_runner, 5)
+
+	assert_bool(_player.toolbar.has_item(&"mackerel")).is_true()
+	_is_free()
+
+
+func test_a_slip_a_jump_and_a_blow_all_let_the_fish_go_and_you_free() -> void:
+	await _start()
+	for way: String in ["slip", "jump", "blow"]:
+		_big.state = BigFish.State.SWIMMING
+		var tug: FishTug = await _hook_it()
+		await physics_ticks(_runner, 40)
+		match way:
+			"slip":
+				tug.yank()
+			"jump":
+				await press(_runner, "jump")
+			"blow":
+				_hook.release(0.0)
+		await _until(func() -> bool: return _hook.state == Grapple.State.READY, 200)
+		assert_bool(tug.is_on()).is_false()
+		assert_bool(_player.toolbar.has_item(&"mackerel")).is_false()
+		assert_int(_big.state).is_not_equal(BigFish.State.HOOKED)
+		_is_free()
+
+
+func test_you_can_wade_only_so_deep() -> void:
+	await _start()
+	_stand(_cove.to_global(Vector3(0, 0, _cove.wading_limit() - 1.0)))
+	_player.camera_rig.yaw = PI
+	_hold("move_up", true)
+	await physics_ticks(_runner, 150)
+	_hold("move_up", false)
+	assert_float(_cove.depth(_player.global_position)).is_between(
+			FishingCove.DEEPEST * 0.8, FishingCove.DEEPEST + 0.1)
+
+
+func _start() -> void:
+	_runner = scene_runner(BEACH)
+	_beach = _runner.scene() as TestBeach
+	_player = _beach.player
+	_cove = _beach.get_node("FishingCove") as FishingCove
+	_shoal = _beach.get_node("Shoal") as Shoal
+	_big = _beach.get_node("BigFish") as BigFish
+	_hook = _beach.get_node("Grapple") as Grapple
+	_beach.crab.process_mode = Node.PROCESS_MODE_DISABLED
+	await physics_ticks(_runner, 10)
+
+
+func _hook_it() -> FishTug:
+	_choose(Grapple.TOOL)
+	_stand(_cove.to_global(Vector3(2, 0, 9)))
+	await physics_ticks(_runner, 5)
+	_big.global_position = _cove.surface(_player.global_position + Vector3(1, 0, 8))
+	var caught: HookCatch = HookCatch.new()
+	caught.kind = HookCatch.Kind.FISH
+	caught.fish = _big
+	assert_bool(_hook.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _hook.state == Grapple.State.FISHING, 60)
+	return _hook._tug
+
+
+func _choose(tool: HandTool) -> void:
+	for i: int in Toolbar.SLOT_COUNT:
+		if _player.toolbar.get_tool(i) == tool:
+			_player.toolbar.select(i)
+
+
+func _herring() -> int:
+	return _player.toolbar.get_items().filter(func(item: ItemInstance) -> bool:
+		return item.item.id == &"herring").size()
+
+
+func test_only_wading_stops_at_the_deep_water() -> void:
+	await _start()
+	var out: float = _cove.wading_limit() + 4.0
+	var jetty: StaticBody3D = static_box(Vector3(4, 0.4, 4), _cove.to_global(Vector3(0, 0.8, out)))
+	_beach.add_child(jetty)
+	auto_free(jetty)
+	place_player_3d(_runner, _cove.to_global(Vector3(0, 1.05, out)))
+	await physics_ticks(_runner, 20)
+	assert_float(_cove.to_local(_player.global_position).z).is_equal_approx(out, 0.2)
+
+	place_player_3d(_runner, _cove.to_global(Vector3(8, _cove.level - 0.5, out)))
+	await physics_ticks(_runner, 5)
+	assert_float(_cove.to_local(_player.global_position).z).is_less_equal(_cove.wading_limit() + 0.1)
+
+
+func test_letting_go_of_the_net_while_paused_puts_it_down() -> void:
+	await _start()
+	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
+	_choose(NetFishing.TOOL)
+	await physics_ticks(_runner, 3)
+	_hold("use_tool", true)
+	net.is_ready = true
+	await physics_ticks(_runner, 3)
+	assert_bool(net.is_ready).is_true()
+
+	# The release never reaches the net itself.
+	_hold("use_tool", false)
+	await physics_ticks(_runner, 3)
+	assert_bool(net.is_ready).is_false()
+
+
+func _stand(at: Vector3) -> void:
+	var out: float = _cove.to_local(at).z
+	place_player_3d(_runner, Vector3(at.x, FishingCove.bed(out) + 0.05, at.z))
+
+
+func _hold(action: String, down: bool) -> void:
+	if down:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _is_free() -> void:
+	assert_bool(_player.controls_enabled).is_true()
+	assert_bool(_player.is_physics_processing()).is_true()
+
+
+func _until(done: Callable, most: int) -> void:
+	for i: int in most:
+		if done.call():
+			return
+		await physics_ticks(_runner, 1)
+	fail("It never happened")

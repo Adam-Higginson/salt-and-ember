@@ -162,6 +162,9 @@ func refresh() -> void:
 	# Only with nothing in front at all: a prop there takes the press.
 	if not is_instance_valid(_detector.focused) and _dodge != null:
 		interact = _dodge.prompt()
+	var held: String = _detector.hold_prompt()
+	if not held.is_empty() and not is_instance_valid(_detector.focused):
+		interact = held
 	if _detector.duelling:
 		_show_lines("", "")
 	else:

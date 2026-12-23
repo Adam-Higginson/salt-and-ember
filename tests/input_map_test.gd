@@ -39,10 +39,10 @@ func test_menus_can_be_chosen_from_with_a_key_or_a_controller() -> void:
 func test_every_key_has_a_button_on_a_controller() -> void:
 	# These do their work through another button: the bumpers pick the toolbar's
 	# slot, Start pauses, B goes back, fullscreen is a row in Settings, and quick
-	# saving and loading are on the pause screen's Voyage page.
+	# saving and loading are on the pause screen's Voyage page. A gentle stick creeps.
 	var instead: Dictionary[StringName, StringName] = {
 		&"pause": &"inventory", &"ui_cancel": &"menu_back", &"toggle_fullscreen": &"ui_accept",
-		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept",
+		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept", Sneaker.ACTION: &"move_up",
 	}
 	for i: int in Toolbar.SLOT_COUNT:
 		instead[StringName("select_slot_%d" % (i + 1))] = &"select_slot_next"

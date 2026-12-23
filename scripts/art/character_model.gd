@@ -912,6 +912,33 @@ static func still_of(clip: Animation, at: float) -> Animation:
 	return still
 
 
+## Teaches a whole character the clip [param anim_name] from the file [param path],
+## for something only one place needs. Returns whether they know it now.
+func learn(anim_name: StringName, path: String) -> bool:
+	if not _whole or _animator == null:
+		return false
+	var library: AnimationLibrary = _animator.get_animation_library(LIBRARY)
+	if library.has_animation(anim_name):
+		return true
+	var source: Node = (load(path) as PackedScene).instantiate()
+	var clip: Animation = whole_clip(source, anim_name, "")
+	source.free()
+	var hips: int = skeleton.find_bone(_bone("pelvis"))
+	if clip == null or hips < 0:
+		return false
+	var motion: float = skeleton.motion_scale if skeleton.motion_scale > 0.0 else 1.0
+	_fit_whole_clip(clip, skeleton.get_bone_rest(hips).origin, motion)
+	_proportion(clip, _whole_parts)
+	return library.add_animation(anim_name, clip) == OK
+
+
+## The animation [param anim_name], or null.
+func clip_of(anim_name: StringName) -> Animation:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
+	return _animator.get_animation(full) \
+			if _animator != null and _animator.has_animation(full) else null
+
+
 ## How long the animation [param anim_name] is, in seconds, or 0 if there's
 ## no such animation.
 func clip_length(anim_name: StringName) -> float:
@@ -2169,6 +2196,26 @@ static func _standing_gesture(talk: Animation, idle: Animation, resting_side: St
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
 
 
+# Takes out what this skeleton hasn't got, and stands the clip where it stands.
+func _fit_whole_clip(clip: Animation, hips_at: Vector3, motion: float) -> void:
+	for track: int in range(clip.get_track_count() - 1, -1, -1):
+		var bone: String = String(clip.track_get_path(track).get_concatenated_subnames())
+		# Bones this skeleton hasn't got (a library's fingers and root).
+		if not bone.is_empty() and skeleton.find_bone(bone) < 0:
+			clip.remove_track(track)
+			continue
+		if bone != _bone("pelvis") or clip.track_get_type(track) != Animation.TYPE_POSITION_3D:
+			continue
+		# Only where the clip starts off-centre is taken out: the hips
+		# still shift as the clip has them, or the body's lean to balance
+		# them would be left as a slump.
+		var first: Vector3 = clip.track_get_key_value(track, 0)
+		var off: Vector3 = Vector3(first.x - hips_at.x / motion, 0.0, first.z - hips_at.z / motion)
+		for key: int in clip.track_get_key_count(track):
+			var at: Vector3 = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, at - off)
+
+
 # Puts the legs and the left arm of [param idle] under [param move]. Godot's
 # import drops a track that never moves, so a leg the clip leaves still has no
 # track at all: it's given one, or it would stay where the last step left it.
@@ -2217,22 +2264,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		var clip: Animation = whole_clip(sources[path], anim_name, wanted)
 		if clip == null:
 			continue
-		for track: int in range(clip.get_track_count() - 1, -1, -1):
-			var bone: String = String(clip.track_get_path(track).get_concatenated_subnames())
-			# Bones this skeleton hasn't got (a library's fingers and root).
-			if not bone.is_empty() and skeleton.find_bone(bone) < 0:
-				clip.remove_track(track)
-				continue
-			if bone != _bone("pelvis") or clip.track_get_type(track) != Animation.TYPE_POSITION_3D:
-				continue
-			# Only where the clip starts off-centre is taken out: the hips
-			# still shift as the clip has them, or the body's lean to balance
-			# them would be left as a slump.
-			var first: Vector3 = clip.track_get_key_value(track, 0)
-			var off: Vector3 = Vector3(first.x - hips_at.x / motion, 0.0, first.z - hips_at.z / motion)
-			for key: int in clip.track_get_key_count(track):
-				var at: Vector3 = clip.track_get_key_value(track, key)
-				clip.track_set_key_value(track, key, at - off)
+		_fit_whole_clip(clip, hips_at, motion)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
