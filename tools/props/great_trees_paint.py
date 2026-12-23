@@ -85,9 +85,9 @@ def dapple():
             turn, far = rnd.uniform(0, 6.28), wide * rnd.uniform(1.15, 1.9)
             round_of_light(x + math.cos(turn) * far, z + math.sin(turn) * far, rnd.uniform(.12, .38), rnd.randint(110, 200))
         round_of_light(x, z, wide, 255)
-        for _ in range(3):  # leaves across it
+        for _ in range(8):  # leaves across it
             turn, far = rnd.uniform(0, 6.28), wide * rnd.uniform(.35, .9)
-            round_of_light(x + math.cos(turn) * far, z + math.sin(turn) * far, wide * rnd.uniform(.1, .2), 90)
+            round_of_light(x + math.cos(turn) * far, z + math.sin(turn) * far, wide * rnd.uniform(.1, .24), 46)
     for _ in range(60):
         round_of_light(rnd.uniform(-12, 12), rnd.uniform(-12, 12), rnd.uniform(.1, .3), rnd.randint(60, 130))
     img = img.filter(ImageFilter.GaussianBlur(2.2))

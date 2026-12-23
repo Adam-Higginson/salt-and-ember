@@ -4,6 +4,7 @@ extends Node3D
 
 const BODY: String = "res://assets/third_party/tripo/stumpback/Stumpback.glb"
 const MOVES: PackedScene = preload("res://assets/placeholder/briar/moves.glb")
+const RIM: Shader = preload("res://scripts/combat/briar_rim.gdshader")
 const Dust = preload("res://scripts/combat/briar_dust.gd")
 const SOUNDS: Dictionary[StringName, AudioStream] = {
 	&"flutter": preload("res://assets/audio/briar/flutter.wav"),
@@ -14,7 +15,8 @@ const SOUNDS: Dictionary[StringName, AudioStream] = {
 	&"draw": preload("res://assets/audio/briar/draw.wav"),
 	&"mist": preload("res://assets/audio/briar/mist.wav"),
 }
-## Its own fight (tools/audio/briar_fight.py), a take of each at random.
+## Its own fight (tools/audio/briar_fight.py), a take of each at random, never the
+## same one twice running.
 const FIGHT: Dictionary[StringName, Array] = {
 	&"lift": [preload("res://assets/audio/briar/fight/lift_1.ogg"),
 			preload("res://assets/audio/briar/fight/lift_2.ogg")],
@@ -25,8 +27,10 @@ const FIGHT: Dictionary[StringName, Array] = {
 	&"gallop": [preload("res://assets/audio/briar/fight/gallop_1.ogg"),
 			preload("res://assets/audio/briar/fight/gallop_2.ogg"),
 			preload("res://assets/audio/briar/fight/gallop_3.ogg")],
-	&"charge": [preload("res://assets/audio/briar/fight/charge_1.ogg")],
-	&"skid": [preload("res://assets/audio/briar/fight/skid_1.ogg")],
+	&"charge": [preload("res://assets/audio/briar/fight/charge_1.ogg"),
+			preload("res://assets/audio/briar/fight/charge_2.ogg")],
+	&"skid": [preload("res://assets/audio/briar/fight/skid_1.ogg"),
+			preload("res://assets/audio/briar/fight/skid_2.ogg")],
 	&"ram": [preload("res://assets/audio/briar/fight/ram_1.ogg")],
 	&"dazed": [preload("res://assets/audio/briar/fight/dazed_1.ogg")],
 	&"crack": [preload("res://assets/audio/briar/fight/crack_1.ogg"),
@@ -36,7 +40,14 @@ const FIGHT: Dictionary[StringName, Array] = {
 	&"rumble": [preload("res://assets/audio/briar/fight/rumble_1.ogg")],
 	&"burst": [preload("res://assets/audio/briar/fight/burst_1.ogg"),
 			preload("res://assets/audio/briar/fight/burst_2.ogg")],
-	&"fall": [preload("res://assets/audio/briar/fight/fall_1.ogg")],
+	&"wrench": [preload("res://assets/audio/briar/fight/wrench_1.ogg"),
+			preload("res://assets/audio/briar/fight/wrench_2.ogg")],
+	&"step": [preload("res://assets/audio/briar/fight/step_1.ogg"),
+			preload("res://assets/audio/briar/fight/step_2.ogg"),
+			preload("res://assets/audio/briar/fight/step_3.ogg"),
+			preload("res://assets/audio/briar/fight/step_4.ogg")],
+	&"topple": [preload("res://assets/audio/briar/fight/topple_1.ogg")],
+	&"land": [preload("res://assets/audio/briar/fight/land_1.ogg")],
 }
 ## The clips that go round.
 const LOOPS: Array[StringName] = [&"stand", &"circle", &"walk", &"stuck", &"charge", &"tired",
@@ -52,7 +63,13 @@ var dust: Dust = Dust.new()
 ## How lit its eyes are with what it's about to do, from 0 to 1.
 var anger: float = 0.0
 
+var _rest: float = 0.45
+var _held: AudioStreamPlayer
+static var _last: Dictionary[StringName, int] = {}
+
 var _bones: Skeleton3D
+var _skin: MeshInstance3D
+var _rim: ShaderMaterial
 var _stump: MeshInstance3D
 var _eyes: Node3D = Node3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
@@ -80,6 +97,8 @@ func _ready() -> void:
 		_stump.scale = Vector3(0.94, 0.56, 0.94)
 		_stump.position.y = 0.6
 		add_child(_stump)
+	if _bones != null:
+		_skin = skin_of(_bones)
 	add_child(dust)
 	add_child(_eyes)
 	_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -95,6 +114,25 @@ func _ready() -> void:
 	_glow.light_color = CALM
 	_glow.omni_range = 0.87
 	add_child(_glow)
+
+
+## Lights it for the dark: a wider glow at its feet and a cold edge all round.
+func by_night(on: bool) -> void:
+	_glow.omni_range = 2.4 if on else 0.87
+	_rest = 1.2 if on else 0.45
+	if _skin == null:
+		return
+	_rim = null
+	if on:
+		_rim = ShaderMaterial.new()
+		_rim.shader = RIM
+	_skin.material_overlay = _rim
+
+
+static func skin_of(bones: Skeleton3D) -> MeshInstance3D:
+	for part: Node in bones.find_children("*", "MeshInstance3D", true, false):
+		return part as MeshInstance3D
+	return null
 
 
 ## The film's own pose, made from sums.
@@ -145,7 +183,10 @@ func act(clip: StringName, at: float, delta: float = 0.0, blend: float = 0.1,
 			_root = _from_root.lerp(shot.position_track_interpolate(track, time), ease_in)
 	_glow.light_color = CALM.lerp(ANGRY, anger)
 	_light.albedo_color = Color(1.1, 2.8, 2.1).lerp(Color(4.2, 2.0, 0.5), anger)
-	_wear(open, open * (0.45 + anger * 2.4))
+	if _rim != null:
+		_rim.set_shader_parameter(&"colour", CALM.lerp(ANGRY, anger))
+		_rim.set_shader_parameter(&"strength", 0.35 + anger * 0.35)
+	_wear(open, open * (_rest + anger * 2.4))
 
 
 ## How long [param clip] is, in seconds.
@@ -165,12 +206,55 @@ func sound(cue: StringName, volume: float = -7.0, pitch: float = 1.0) -> void:
 	voice.play()
 
 
+## The same, but heard from where it stands: its feet, and what it does while you aren't looking.
+func sound_here(cue: StringName, volume: float = -7.0, pitch: float = 1.0) -> void:
+	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	voice.stream = take_of(cue)
+	voice.volume_db = volume
+	voice.pitch_scale = pitch
+	voice.unit_size = 9.0
+	if AudioServer.get_bus_index(&"SFX") >= 0:
+		voice.bus = &"SFX"
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+## Keeps [param cue] going until [method hush].
+func hold(cue: StringName, volume: float) -> void:
+	hush()
+	_held = AudioStreamPlayer.new()
+	_held.stream = take_of(cue)
+	_held.volume_db = volume
+	if AudioServer.get_bus_index(&"SFX") >= 0:
+		_held.bus = &"SFX"
+	add_child(_held)
+	_held.play()
+
+
+func hush() -> void:
+	if _held == null:
+		return
+	var going: AudioStreamPlayer = _held
+	_held = null
+	if not is_inside_tree():
+		going.queue_free()
+		return
+	var fade: Tween = create_tween()
+	fade.tween_property(going, "volume_db", -60.0, 0.12)
+	fade.tween_callback(going.queue_free)
+
+
 ## One of the recordings of [param cue].
 static func take_of(cue: StringName) -> AudioStream:
 	if SOUNDS.has(cue):
 		return SOUNDS[cue]
 	var takes: Array = FIGHT[cue]
-	var one: AudioStream = takes[randi() % takes.size()]
+	var pick: int = randi() % takes.size()
+	if takes.size() > 1 and pick == _last.get(cue, -1):
+		pick = (pick + 1) % takes.size()
+	_last[cue] = pick
+	var one: AudioStream = takes[pick]
 	return one
 
 

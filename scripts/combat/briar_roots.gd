@@ -22,7 +22,7 @@ var _ring: MeshInstance3D = MeshInstance3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
 var _clip: AnimationPlayer
 var _voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-var _burst: AudioStream
+var _burst: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _done: bool = false
 
 
@@ -49,13 +49,15 @@ func start(spot: Vector3, seconds: float, player: Player3D, fighter: Duellist) -
 	add_child(_glow)
 	var body: Node3D = ROOTS.instantiate() as Node3D
 	body.rotation.y = spot.x * 5.0 + spot.z * 3.0
+	for part: Node in body.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).material_override = _bark()
 	add_child(body)
 	_clip = body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_clip.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_clip.play(&"burst")
 	_clip.advance(0.0)
 	_dust.thump(spot, 0.1)
-	if _burst != null:
+	if _voice.stream != null:
 		_voice.play()
 
 
@@ -86,19 +88,31 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+# Their brown is painted into them, darker than the turf: lifted, with the glow still on it.
+static func _bark() -> StandardMaterial3D:
+	var bark: StandardMaterial3D = StandardMaterial3D.new()
+	bark.vertex_color_use_as_albedo = true
+	bark.albedo_color = Color(2.2, 2.0, 2.0)
+	bark.roughness = 0.95
+	bark.emission_enabled = true
+	bark.emission = Color("ffa030")
+	bark.emission_energy_multiplier = 0.05
+	return bark
+
+
 ## What they sound like coming up, given by the rig that sends them.
 func erupted() -> void:
-	if _burst != null:
-		_voice.stream = _burst
-		_voice.play()
+	if _burst.stream != null:
+		_burst.play()
 
 
 ## Gives them a voice, heard from where they are: on their way, and there.
 func speak(coming: AudioStream, burst: AudioStream) -> void:
+	for voice: AudioStreamPlayer3D in [_voice, _burst]:
+		voice.volume_db = -1.0
+		voice.unit_size = 9.0
+		if AudioServer.get_bus_index(&"SFX") >= 0:
+			voice.bus = &"SFX"
+		add_child(voice)
 	_voice.stream = coming
-	_burst = burst
-	_voice.volume_db = -1.0
-	_voice.unit_size = 9.0
-	if AudioServer.get_bus_index(&"SFX") >= 0:
-		_voice.bus = &"SFX"
-	add_child(_voice)
+	_burst.stream = burst

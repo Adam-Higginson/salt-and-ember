@@ -257,7 +257,7 @@ func _go_down() -> void:
 	if not _down and _time >= 1.12:
 		_down = true
 		briar.rig.dust.thump(briar.global_position - briar.global_basis.z * 0.5, 1.0)
-		briar.rig.sound(&"blow", -4.0, 0.7)
+		briar.rig.sound(&"land", -3.0)
 		briar.rig.sound(&"mist")
 		_player.camera_rig.shake(0.1)
 

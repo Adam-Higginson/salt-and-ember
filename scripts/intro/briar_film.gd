@@ -465,7 +465,7 @@ func afterwards(delta: float) -> bool:
 	_enemy.rig.act(&"fall", t, delta, 0.0, 1.0 - smoothstep(0.3, 1.1, t))
 	if t >= 1.12 and t - delta < 1.12:
 		_enemy.rig.dust.thump(_enemy.global_position - _enemy.global_basis.z * 0.5, 1.0)
-		_enemy.rig.sound(&"blow", -5.0, 0.7)
+		_enemy.rig.sound(&"land", -3.0)
 		_player.camera_rig.shake(0.09)
 	_enemy.rig.position.y = -fade * 1.3
 	_enemy.visible = fade < 1.0

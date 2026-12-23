@@ -101,6 +101,8 @@ func begin() -> void:
 	add_to_group(LockOn.GROUP)
 	_enter(Phase.WATCH)
 	rig.act(&"stand", 0.0, 0.0, 0.0)
+	rig.by_night(meaner)
+	rig.hush()
 
 
 ## Whether a cut would count now.
@@ -113,14 +115,15 @@ func cut(damage: int) -> bool:
 		return false
 	life = maxi(0, life - damage)
 	_flinch = FLINCH
-	rig.sound(&"crack", -5.0, randf_range(0.94, 1.06))
+	rig.sound(&"crack", -6.5, randf_range(0.94, 1.06))
 	if life == 0:
 		remove_from_group(LockOn.GROUP)
 		_clear_roots()
 		rig.anger = 0.0
 		_enter(Phase.FALL)
 		rig.act(&"fall", 0.0, 0.0, 0.0)
-		rig.sound(&"fall", -3.0)
+		rig.hush()
+		rig.sound(&"topple", -5.0)
 		felled.emit()
 		return true
 	# Thrown back at the instant of contact, so the freeze holds it there.
@@ -176,7 +179,7 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			rig.act(&"feint" if _feinting else &"punch", lifted * elapsed / _tell, delta)
 			if elapsed >= _tell:
 				_enter(Phase.SWEEP)
-				rig.sound(&"punch", -3.0, randf_range(0.95, 1.05))
+				rig.sound(&"punch", -4.0, randf_range(0.95, 1.05))
 		Phase.SWEEP:
 			_sweep(delta, player, fighter, ground)
 		Phase.STUCK:
@@ -207,6 +210,8 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 		Phase.STUNNED:
 			if elapsed < 0.2:
 				_go(-_direction, delta * 3.0, ground)
+			if elapsed >= 0.45 and elapsed - delta < 0.45:
+				rig.hold(&"dazed", -5.0)
 			if _flinch > 0.0 or elapsed > rig.length_of(&"ram"):
 				_open(&"dazed", delta)
 			else:
@@ -229,6 +234,7 @@ func _size_up(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> 
 		if not _go(way, delta * (1.35 if meaner else 1.1), ground):
 			_side = -_side
 		rig.act(&"circle", elapsed * (1.2 if meaner else 1.0), delta, 0.25)
+		_tread(elapsed * (1.2 if meaner else 1.0) / (rig.length_of(&"circle") * 0.5), 0.0)
 	else:
 		rig.act(&"stand", elapsed, delta, 0.25)
 	var faced: bool = player.lock_target == self
@@ -269,8 +275,9 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 			_feinting = _next == Attack.FEINT
 			_tell = _punch_seconds()
 			_enter(Phase.WIND)
-			# It climbs for as long as the fist does.
-			rig.sound(&"lift", -5.0, 1.1 / _tell)
+			# It climbs for as long as the fist does. A feint sounds like the real thing, then
+			# goes quiet with the fist still up: that's what gives it away.
+			rig.sound(&"lift", -3.0, 1.1 / (_tell / 1.45 if _feinting else _tell))
 
 
 func _punch_seconds() -> float:
@@ -316,7 +323,7 @@ func _paw(delta: float, player: Player3D) -> void:
 		_run = LockOn.flat_distance(global_position, player.global_position) + 2.6
 		_caught = false
 		rig.dust.trail(true)
-		rig.sound(&"charge", -4.0)
+		rig.sound(&"charge", -4.0, randf_range(0.96, 1.04))
 
 
 func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
@@ -341,7 +348,7 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	if out or spent or _went > 14.0:
 		_opening((1.35 if meaner else 1.9) if not _caught else 0.8)
 		_enter(Phase.SKID)
-		rig.sound(&"skid", -5.0)
+		rig.sound(&"skid", -5.0, randf_range(0.96, 1.04))
 
 
 func _ram(wall: Dictionary) -> void:
@@ -350,8 +357,7 @@ func _ram(wall: Dictionary) -> void:
 	_enter(Phase.STUNNED)
 	rig.dust.trail(false)
 	rig.dust.crash(at, -_direction)
-	rig.sound(&"ram", 0.0)
-	rig.sound(&"dazed", -9.0)
+	rig.sound(&"ram", -2.0)
 	rammed.emit(at)
 
 
@@ -413,6 +419,9 @@ func _rise() -> void:
 	elif phase == Phase.ROOTED:
 		_rise_clip = &"uproot"
 	_enter(Phase.RISE)
+	rig.hush()
+	var heavier: float = 0.85 if _rise_clip == &"get_up" else (0.75 if _rise_clip == &"uproot" else 1.0)
+	rig.sound_here(&"wrench", -5.0, heavier)
 
 
 func _get_up(delta: float, player: Player3D) -> void:
@@ -446,7 +455,7 @@ func _choose() -> void:
 func _prepare() -> void:
 	if _next == Attack.ROOTS:
 		_enter(Phase.PLUNGE)
-		rig.sound(&"lift", -5.0, 1.1 / 0.95)
+		rig.sound(&"lift", -3.0, 1.1 / 0.95)
 		return
 	_tell = 1.0 if meaner else (1.2 if life <= LAST_STAND else 1.45)
 	_enter(Phase.PAW)
@@ -478,6 +487,8 @@ func _tread(strides: float, weight: float) -> void:
 	rig.dust.thump(global_position, weight)
 	if phase == Phase.CHARGE:
 		rig.sound(&"gallop", -5.0, randf_range(0.95, 1.05))
+	else:
+		rig.sound_here(&"step", -12.0 if phase == Phase.HUNT else -16.0, randf_range(0.93, 1.07))
 
 
 # Moves it over the ground, not through anything or off its own patch. Says whether it could.

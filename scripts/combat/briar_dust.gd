@@ -76,7 +76,7 @@ func _cloud(count: int, seconds: float, size: float) -> CPUParticles3D:
 	cloud.damping_max = 4.0
 	cloud.color = EARTH
 	cloud.scale_amount_curve = _curve([0.45, 1.0, 1.25])
-	cloud.color_ramp = _fade(0.5)
+	cloud.color_ramp = _fade(0.4)
 	return cloud
 
 

@@ -18,8 +18,11 @@ crack      your knife opening it
 plunge     both fists going in
 rumble     the roots on their way to you
 burst      the roots arriving
-fall       the last of it: a tree coming down
-duel_drums, duel_brass   the music, 16 bars, going round
+wrench     tearing itself free: your opening is over
+step       it walking
+topple     the last of it going over
+land       a tree coming down
+duel_drums, duel_strings, duel_brass   the music, 16 bars, going round
 """
 import os
 import sys
@@ -112,14 +115,26 @@ def finish(hand, dry, seconds, peak=0.86, wet=0.28, drive=1.6, ring=0.9):
     return level(sound * np.clip((seconds - t) / 0.12, 0, 1)[:, None], peak)
 
 
+def glide(hand, seconds, start, end, low, high):
+    """A bending creak that also climbs in the ear: what's left of the bend is shorter and shorter."""
+    t = times(seconds)
+    dry = creak(hand, seconds, start, end, 1.0)
+    turn = 2 * np.pi * np.cumsum(low * (high / low) ** ((t / seconds) ** 1.3)) / RATE
+    ring = np.sin(turn) + 0.6 * np.sin(1.51 * turn) + 0.35 * np.sin(2.3 * turn)
+    bite = np.clip(np.abs(between(dry, 60, 1200)) * 6, 0, 1.5)
+    return level(ring * bite + 0.35 * between(hiss(hand, len(t)), 700, 4500) * bite, 1.0)
+
+
 def lift(take):
     hand = np.random.default_rng(100 + take)
     s = 1.15
     t = times(s)
     climb = (t / s) ** 1.6
-    dry = creak(hand, s, 14, 62) * (0.35 + climb) + 0.5 * turf(hand, s, 200, 3000) * np.exp(-t / 0.22)
-    dry += 0.16 * splinters(hand, s, 26, 0.5)
-    return finish(hand, dry * np.clip(t / 0.02, 0, 1), s, 0.5)
+    dry = 0.8 * level(creak(hand, s, 14, 62), 1.0) * (0.35 + climb)
+    dry += 0.8 * glide(hand, s, 16, 85, 350, 1100) * (0.2 + 1.2 * climb)
+    dry += 0.35 * level(turf(hand, s, 200, 3000), 1.0) * np.exp(-t / 0.2)
+    dry += 0.5 * splinters(hand, s, 30, 0.5)[::-1] * climb
+    return finish(hand, dry * np.clip(t / 0.02, 0, 1), s, 0.55)
 
 
 def punch(take):
@@ -131,7 +146,7 @@ def punch(take):
     whoosh = between(hiss(hand, len(u)), 180, 1500) * np.sin(np.pi * np.clip(u / 0.22, 0, 1)) ** 2
     put(dry, whoosh, 0.0, 0.8)
     u = times(s - 0.19)
-    hit = 1.7 * boom(hand, u, 44, 95, 0.26) + 0.75 * wood(hand, u, 150, 0.09) \
+    hit = 1.7 * boom(hand, u, 44, 95, 0.26) + 1.0 * wood(hand, u, 150, 0.09) + 0.8 * wood(hand, u, 410, 0.05) \
         + 0.9 * turf(hand, len(u) / RATE)[:len(u)] * np.exp(-u / 0.07)
     put(dry, hit, 0.19)
     put(dry, splinters(hand, 0.7, 20, 0.12), 0.2, 0.3)
@@ -151,8 +166,8 @@ def gallop(take):
     hand = np.random.default_rng(400 + take)
     s = 0.5
     t = times(s)
-    dry = 1.5 * boom(hand, t, 52, 66, 0.11) + 0.75 * wood(hand, t, (165, 142, 178)[take - 1], 0.05) \
-        + 0.55 * turf(hand, s) * np.exp(-t / 0.05)
+    dry = 1.0 * boom(hand, t, 58, 66, 0.09) + 0.7 * wood(hand, t, 390, 0.04) + 1.0 * wood(hand, t, (165, 142, 178)[take - 1], 0.05) \
+        + 1.0 * turf(hand, s) * np.exp(-t / 0.05)
     return finish(hand, dry, s, 0.72, 0.2, 2.0, 0.6)
 
 
@@ -199,13 +214,13 @@ def ram(take):
 
 def dazed(take):
     hand = np.random.default_rng(800 + take)
-    s = 1.9
+    s = 3.4
     t = times(s)
     wave = 0.35 + 0.65 * np.sin(2 * np.pi * t / 0.95) ** 2
-    dry = creak(hand, s, 12, 20) * wave
-    for i, at in enumerate((0.18, 0.55, 0.98, 1.36)):
-        put(dry, wood(hand, times(0.3), (330, 392, 311, 370)[i], 0.06, 0.4), at, 0.10)
-    return finish(hand, dry * np.clip((s - t) / 0.5, 0, 1), s, 0.42, 0.35)
+    dry = level(creak(hand, s, 12, 20), 1.0) * wave
+    for i in range(8):
+        put(dry, wood(hand, times(0.3), (660, 784, 622, 740)[i % 4], 0.09, 0.4), 0.12 + 0.4 * i, 0.34)
+    return finish(hand, dry * np.clip((s - t) / 0.5, 0, 1), s, 0.5, 0.35)
 
 
 def crack(take):
@@ -221,30 +236,30 @@ def plunge(take):
     hand = np.random.default_rng(1000 + take)
     s = 1.9
     t = times(s)
-    dry = 2.0 * boom(hand, t, 38, 90, 0.36) + 0.7 * wood(hand, t, 118, 0.12)
+    dry = 1.6 * boom(hand, t, 42, 90, 0.22) + 1.0 * wood(hand, t, 118, 0.12) + 0.9 * wood(hand, t, 360, 0.07)
     put(dry, boom(hand, times(0.6), 46, 70, 0.2), 0.07, 1.2)
-    dry += 0.8 * turf(hand, s) * np.exp(-t / 0.12)
-    dry += 0.5 * level(between(hiss(hand, len(t)), 28, 95), 1.0) * np.clip(t / 0.3, 0, 1) * np.exp(-np.maximum(t - 0.5, 0) / 0.4)
+    dry += 1.3 * turf(hand, s) * np.exp(-t / 0.12)
+    dry += 0.5 * level(between(hiss(hand, len(t)), 28, 95), 1.0) * np.clip(t / 0.1, 0, 1) * np.exp(-t / 0.22)
     return finish(hand, dry, s, 0.88, 0.3, 2.1, 1.2)
 
 
 def rumble(take):
     hand = np.random.default_rng(1100 + take)
-    s = 0.86
+    s = 0.78
     t = times(s)
-    climb = (t / s) ** 1.8
-    dry = level(between(hiss(hand, len(t)), 30, 150), 1.0) * (0.2 + climb)
-    dry += 0.6 * level(creak(hand, s, 18, 95, 0.9), 1.0) * climb
-    dry += 0.4 * level(turf(hand, s, 300, 2600), 1.0) * climb
+    climb = (t / s) ** 1.5
+    dry = 0.6 * level(between(hiss(hand, len(t)), 40, 150), 1.0) * (0.2 + climb)
+    dry += 1.1 * glide(hand, s, 22, 95, 320, 1500) * (0.35 + climb)
+    dry += 0.8 * level(turf(hand, s, 400, 3200), 1.0) * (0.35 + climb)
     # Shut off a breath before they come, so the burst has room.
-    return finish(hand, dry * np.clip((s - 0.05 - t) / 0.02, 0, 1), s, 0.62, 0.12, 1.5, 0.4)
+    return finish(hand, dry * np.clip((s - 0.10 - t) / 0.02, 0, 1), s, 0.66, 0.08, 1.5, 0.3)
 
 
 def burst(take):
     hand = np.random.default_rng(1200 + take)
     s = 1.5
     t = times(s)
-    dry = 1.5 * boom(hand, t, 50, 130, 0.2) + 0.9 * turf(hand, s) * np.exp(-t / 0.08)
+    dry = 1.5 * boom(hand, t, 50, 130, 0.12) + 0.9 * turf(hand, s) * np.exp(-t / 0.08)
     for i, at in enumerate((0.0, 0.035, 0.075, 0.13)):
         put(dry, wood(hand, times(0.35), 150 * 1.22 ** i, 0.07, 1.5), at, 0.75 - 0.1 * i)
     dry += 0.6 * splinters(hand, s, 46, 0.09)
@@ -253,20 +268,46 @@ def burst(take):
     return finish(hand, dry, s, 0.86, 0.26, 2.1)
 
 
-def fall(take):
-    hand = np.random.default_rng(1300 + take)
-    s = 3.6
+def wrench(take):
+    hand = np.random.default_rng(1400 + take)
+    s = 0.75
     t = times(s)
-    dry = np.zeros(len(t))
-    groan = creak(hand, 1.25, 16, 88, 0.8)
-    put(dry, level(groan, 1.0) * np.linspace(0.4, 1, len(groan)), 0.0, 0.6)
-    put(dry, splinters(hand, 1.1, 60, 0.5), 0.1, 0.45)
-    u = times(s - 1.18)
-    down = 2.2 * boom(hand, u, 34, 100, 0.45) + 0.9 * wood(hand, u, 88, 0.16) + 0.9 * turf(hand, len(u) / RATE)[:len(u)] * np.exp(-u / 0.13)
-    put(dry, down, 1.18, 1.0)
-    put(dry, leaves(hand, 2.2, 0.04), 1.2, 0.5)
-    put(dry, boom(hand, times(0.6), 44, 40, 0.16), 1.52, 0.7)
-    return finish(hand, dry, s, 0.9, 0.36, 1.9, 1.6)
+    dry = 0.8 * glide(hand, s, 30, 90, 260, 620) * np.exp(-np.maximum(t - 0.28, 0) / 0.06)
+    dry += 0.7 * level(turf(hand, s, 200, 3400), 1.0) * np.clip((t - 0.14) / 0.12, 0, 1) * np.exp(-np.maximum(t - 0.3, 0) / 0.07)
+    put(dry, wood(hand, times(0.35), 190, 0.08, 1.6), 0.3, 1.5)
+    put(dry, boom(hand, times(0.3), 60, 60, 0.07), 0.3, 1.0)
+    return finish(hand, dry, s, 0.68, 0.22, 1.8, 0.7)
+
+
+def step(take):
+    hand = np.random.default_rng(1500 + take)
+    s = 0.34
+    t = times(s)
+    dry = 0.6 * boom(hand, t, 62, 50, 0.06) + 1.0 * wood(hand, t, (176, 158, 191, 167)[take - 1], 0.05, 0.7)
+    dry += 0.7 * turf(hand, s, 300, 3400) * np.exp(-t / 0.05)
+    return finish(hand, dry, s, 0.6, 0.16, 1.6, 0.5)
+
+
+def topple(take):
+    hand = np.random.default_rng(1300 + take)
+    s = 1.35
+    t = times(s)
+    dry = 0.8 * glide(hand, s, 16, 88, 520, 210) * np.linspace(0.5, 1.1, len(t))
+    dry += 0.6 * level(creak(hand, s, 16, 80, 0.8), 1.0) * np.linspace(0.4, 1, len(t))
+    dry += 0.6 * splinters(hand, s, 70, 0.6)
+    return finish(hand, dry * np.clip((1.12 - t) / 0.05, 0, 1), s, 0.62, 0.3)
+
+
+def land(take):
+    hand = np.random.default_rng(1350 + take)
+    s = 2.6
+    u = times(s)
+    dry = 1.8 * boom(hand, u, 38, 100, 0.36) + 1.2 * wood(hand, u, 88, 0.16) + 1.0 * wood(hand, u, 330, 0.08) \
+        + 1.3 * turf(hand, s) * np.exp(-u / 0.13)
+    dry += 0.6 * leaves(hand, s, 0.04)
+    put(dry, boom(hand, times(0.6), 48, 40, 0.14), 0.34, 0.7)
+    put(dry, wood(hand, times(0.4), 240, 0.06), 0.34, 0.4)
+    return finish(hand, dry, s, 0.92, 0.36, 2.0, 1.6)
 
 
 # --- the music ---------------------------------------------------------------------------------
@@ -298,22 +339,32 @@ def duel_drums():
     hand = np.random.default_rng(21)
     dry = np.zeros(int(BARS * 4 * BEAT * RATE))
     for bar in range(BARS):
-        root, start = ROOTS[bar], bar * 4 * BEAT
+        start = bar * 4 * BEAT
         # Three, three and two: it never quite lets you stand still.
         for eighth, loud in ((0, 1.0), (3, 0.8), (6, 0.9)):
-            around(dry, skin(hand, 50, 0.2, 0.5), start + eighth * BEAT / 2, 1.5 * loud)
+            around(dry, skin(hand, 74, 0.12, 1.3), start + eighth * BEAT / 2, 1.1 * loud)
         for eighth in (1, 2, 4, 5, 7):
-            around(dry, skin(hand, 118, 0.05, 0.7), start + eighth * BEAT / 2 + hand.uniform(0, 0.004), 0.32)
+            around(dry, skin(hand, 185, 0.045, 1.0), start + eighth * BEAT / 2 + hand.uniform(0, 0.004), 0.5)
         if bar % 4 == 3:
             for i in range(6):
-                around(dry, skin(hand, 74 + 9 * i, 0.09, 0.7), start + (2.5 + i * 0.25) * BEAT, 0.4 + 0.12 * i)
-        third = THIRDS[bar]
+                around(dry, skin(hand, 100 + 14 * i, 0.08, 0.9), start + (2.5 + i * 0.25) * BEAT, 0.4 + 0.12 * i)
+    dry = np.tanh(level(dry, 1.0) * 1.9)
+    return level(bed_of(hand, dry, 0.3, 1.2), 0.72)
+
+
+def duel_strings():
+    """The run underneath, kept apart so it can step back for a blow."""
+    hand = np.random.default_rng(23)
+    dry = np.zeros(int(BARS * 4 * BEAT * RATE))
+    for bar in range(BARS):
+        root, start, third = ROOTS[bar], bar * 4 * BEAT, THIRDS[bar]
         for eighth, up in enumerate((0, 0, 7, 0, 12, 7, third, 7)):
             t = times(0.42)
-            note = strings(hand, t, root + up, 0.075) + 0.5 * strings(hand, t, root + up - 12, 0.075)
-            around(dry, note, start + eighth * BEAT / 2, 0.62 if eighth in (0, 3, 6) else 0.42)
-    dry = np.tanh(level(dry, 1.0) * 1.8)
-    return level(bed_of(hand, dry, 0.32, 1.3), 0.8)
+            note = strings(hand, t, root + up, 0.075) + 0.7 * strings(hand, t, root + up + 12, 0.075) \
+                + 0.3 * strings(hand, t, root + up - 12, 0.075)
+            around(dry, note, start + eighth * BEAT / 2, 1.0 if eighth in (0, 3, 6) else 0.7)
+    dry = np.tanh(level(dry, 1.0) * 1.6)
+    return level(bed_of(hand, dry, 0.34, 1.3), 0.62)
 
 
 def duel_brass():
@@ -345,8 +396,8 @@ def duel_brass():
     return level(bed_of(hand, dry, 0.45, 1.8), 0.72)
 
 
-TAKES = {lift: 2, punch: 2, paw: 2, gallop: 3, charge: 1, skid: 1, ram: 1, dazed: 1, crack: 3, plunge: 1,
-         rumble: 1, burst: 2, fall: 1}
+TAKES = {lift: 2, punch: 2, paw: 2, gallop: 3, charge: 2, skid: 2, ram: 1, dazed: 1, crack: 3, plunge: 1,
+         rumble: 1, burst: 2, wrench: 2, step: 4, topple: 1, land: 1}
 
 
 def main():
@@ -357,7 +408,7 @@ def main():
             continue
         for take in range(1, takes + 1):
             save(make(take), os.path.join(OUT, "%s_%d.ogg" % (make.__name__, take)))
-    for make in (duel_drums, duel_brass):
+    for make in (duel_drums, duel_strings, duel_brass):
         if not wanted or make.__name__ in wanted:
             save(make(), os.path.join(OUT, make.__name__ + ".ogg"))
 

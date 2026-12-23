@@ -4,8 +4,10 @@ extends Node
 ## what you're facing has the middle; the lantern keeps to your shoulder instead of hovering over
 ## its head; and the lock holds right across the ground the duel is fought on.
 
-## How far the lens moves over while you're locked on, and how far back it stands at least.
-const SIDESTEP: float = 0.5
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
+## How far the lens moves over, more so when you're right up against it, and how far back it stands.
+const SIDESTEP: float = 0.85
+const CLOSE_SIDESTEP: float = 1.1
 const BACK: float = 4.7
 ## The least it stands back, however near the edge of the ground you are.
 const NEAREST: float = 3.0
@@ -52,6 +54,10 @@ func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> vo
 	_spirit = _player.get_node_or_null(^"LanternSpirit") as LanternSpirit
 	if _spirit != null:
 		_spirit.hold_at(_shoulder)
+	_guard_the_ears()
+	var duellist: Duellist = _player.get_node(^"Duellist") as Duellist
+	if not duellist.strike_landed.is_connected(_struck):
+		duellist.strike_landed.connect(_struck)
 	music.strike_up()
 	set_process(true)
 
@@ -80,13 +86,16 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_foe):
 		var whole: float = Stumpback.NIGHT_VITALITY if _foe.meaner else Stumpback.VITALITY
 		var left: float = _foe.life / whole
+		music.wary = _foe.phase in [Stumpback.Phase.WIND, Stumpback.Phase.PAW]
 		music.heat = 1.0 if left < 0.5 else (0.6 if left < 0.8 else 0.0)
 		if _foe.phase == Stumpback.Phase.FALL:
-			music.leave_off()
+			music.leave_off(0.35, true)
 	_place()
 	_player.camera_rig.zoom = _stand_back()
 	var lens: Camera3D = _player.camera_rig.camera
-	var over: float = SIDESTEP if _player.lock_target != null else 0.0
+	var gap: float = LockOn.flat_distance(_player.global_position, _foe.global_position) \
+			if is_instance_valid(_foe) else 9.0
+	var over: float = lerpf(CLOSE_SIDESTEP, SIDESTEP, smoothstep(1.5, 3.0, gap))
 	lens.h_offset = lerpf(lens.h_offset, over, 1.0 - exp(-delta * 4.0))
 
 
@@ -100,6 +109,20 @@ func _stand_back() -> float:
 	var along: float = from.dot(back)
 	var out: float = _room * _room - from.length_squared() + along * along
 	return clampf(sqrt(maxf(out, 0.0)) - along, NEAREST, BACK)
+
+
+func _struck(_foe_cut: Node3D, _killed: bool, _cut: KnifeCut) -> void:
+	music.step_back()
+
+
+# So many blows can land on one frame that together they'd distort: the storm has a limiter for
+# that, and by day nothing does.
+func _guard_the_ears() -> void:
+	var bus: int = AudioServer.get_bus_index(&"Master")
+	for index: int in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, index) is AudioEffectHardLimiter:
+			return
+	MistVoice.limit_peaks(self)
 
 
 func _place() -> void:

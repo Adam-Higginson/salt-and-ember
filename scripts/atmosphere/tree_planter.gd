@@ -68,6 +68,11 @@ const NATURE_FOLDER: String = "res://scenes/props/home/nature/"
 	set(value):
 		casts_shadow = value
 		_rebuild_later()
+## The layer the trees are drawn on, for a light that should pass them by without a shadow.
+@export_flags_3d_render var drawn_on: int = 1:
+	set(value):
+		drawn_on = value
+		_rebuild_later()
 @export_group("Canopy shade")
 ## Whether the crowns shade the ground: the grass changes under them and the
 ## soil is tinted. Off: the planter publishes nothing.
@@ -431,6 +436,7 @@ func _draw_cell(cell: Vector2i, by_kind: Dictionary) -> void:
 			drawn.multimesh = multi
 			drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow \
 					else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drawn.layers = drawn_on
 			if draw_distance > 0.0:
 				drawn.visibility_range_end = draw_distance
 				drawn.visibility_range_end_margin = draw_distance * 0.1
