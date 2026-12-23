@@ -136,6 +136,7 @@ func _ready() -> void:
 	if _walk.hud is Hud3D:
 		_slip = ObjectiveSlip.new()
 		_walk.hud.add_child(_slip)
+		(_walk.hud as Hud3D).objective_wanted.connect(_slip.remind)
 		_badge = UnreadBadge.make("JournalUnread", BADGE)
 		_badge.position = BADGE_PLACE
 		_walk.hud.add_child(_badge)
@@ -225,6 +226,12 @@ func _process(delta: float) -> void:
 		_unhush_neighbours(false)
 	if _slip == null:
 		return
+	# The whole HUD stays up on the walk to Nell's, while it's all still new.
+	var learning: bool = Game.quests.is_active(&"home_errand") \
+			and not Game.dialogue.is_set(&"home_island_map") \
+			and not Game.dialogue.is_set(&"home_asked")
+	(_walk.hud as Hud3D).stays_up = learning
+	_slip.stays = learning
 	if _dirty:
 		_dirty = false
 		_write_objective()
