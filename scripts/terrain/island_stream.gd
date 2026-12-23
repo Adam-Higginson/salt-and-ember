@@ -108,6 +108,8 @@ func _build() -> void:
 	water.walked_paths = walked
 	Unsaved.keep_in_world(self, water)
 	water.build(IslandPath.STONE_MATERIAL)
+	if not Engine.is_editor_hint():
+		terrain.render_layers |= Waterfall.WET_LAYER
 
 
 func _fit_band() -> Rect2:

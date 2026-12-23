@@ -84,6 +84,7 @@ const DAM_BELOW: float = 0.5
 const DAM_EVERY: int = 3
 const DAM_SIZE: Vector2 = Vector2(0.5, 0.95)
 const DAM_COURSE: float = 0.34
+const DAM_COURSES: int = 40
 const DAM_LEAN: float = 0.13
 ## No grass grows in the water: it is kept off in lengths of this many
 ## cross-pieces, and grows back over this many metres of bank.
@@ -114,6 +115,8 @@ var top: float = 0.0
 var bottom: float = 0.0
 var falls: int = 0
 var stones: int = 0
+## How low the boulders holding its pools in are piled (INF: none are), for the tests.
+var dam_foot: float = INF
 var stepping_stones: int = 0
 
 ## The course (x, z), from the spring down to the sea ([IslandStream] gives it).
@@ -381,6 +384,10 @@ func build(stone_material: Material) -> void:
 	stones = bank_spots.size()
 	_add("BankStones", bank_spots, bank_tints, stone_material, 500, StoneMesh.PEBBLE)
 	_lay_stepping_stones(stone_material)
+	for node: Node in find_children("*", "GeometryInstance3D", true, false):
+		var drawn: GeometryInstance3D = node as GeometryInstance3D
+		if drawn.layers != Waterfall.WATER_LAYER:
+			drawn.layers |= Waterfall.WET_LAYER
 
 
 ## The stream's look, for anything it runs through (the mill's race as well).
@@ -475,6 +482,7 @@ func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
 		sheets: PackedFloat32Array, held: PackedVector2Array, spots: Array[Transform3D],
 		tints: PackedColorArray) -> void:
 	# Its own dice, so the rest of the seeded stream stays as it was.
+	dam_foot = INF
 	var before: RandomNumberGenerator = _rng
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = seed_value + 7
@@ -488,7 +496,7 @@ func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
 			var edge: Vector3 = vertices[row * ACROSS + column]
 			var middle: Vector3 = vertices[row * ACROSS + ACROSS / 2]
 			var out: Vector2 = Vector2(edge.x - middle.x, edge.z - middle.z).normalized()
-			for course_down: int in 14:
+			for course_down: int in DAM_COURSES:
 				var size: float = _rng.randf_range(DAM_SIZE.x, DAM_SIZE.y)
 				var at: Vector2 = Vector2(edge.x, edge.z) + out.orthogonal() * _rng.randf_range(-0.12, 0.12) \
 						+ out * (0.04 + DAM_LEAN * course_down + _rng.randf_range(-0.08, 0.08))
@@ -500,6 +508,7 @@ func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
 				var stone_at: Vector3 = Vector3(at.x, stone_middle, at.y)
 				if _blocks_a_race(stone_at, size * 0.5, intakes):
 					continue
+				dam_foot = minf(dam_foot, stone_middle)
 				spots.append(_stone(at, stone_middle, size))
 				tints.append(_tint() * lerpf(0.92, 0.7, minf(course_down / 4.0, 1.0)))
 	_rng = before

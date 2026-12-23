@@ -38,6 +38,9 @@ const DROPS_SEEN: float = 45.0
 const MIST_SEEN: float = 160.0
 ## The layer the water is drawn on, so the wet doesn't darken the fall itself.
 const WATER_LAYER: int = 1 << 11
+## Whatever the falls wet is on this one as well: the ground and the rocks, and nobody who
+## walks up to them.
+const WET_LAYER: int = 1 << 12
 ## How far to each side of the water the rock is wet, and how far away it
 ## still looks it, in metres.
 const WET_PAST: float = 2.9
@@ -417,7 +420,8 @@ func _wet_the_rock() -> void:
 	wet.texture_albedo = WET
 	wet.texture_orm = WET_SHINE
 	wet.size = Vector3((half + WET_PAST) * 2.0, 5.2, height + 1.6)
-	wet.cull_mask = 0xFFFFF & ~WATER_LAYER
+	# The ground is only marked in the game, or the mark would be saved into its scene.
+	wet.cull_mask = 0xFFFFF & ~WATER_LAYER if Engine.is_editor_hint() else WET_LAYER
 	# Sharp in front, so a rock standing out in the spray is wet as well.
 	wet.upper_fade = 0.08
 	wet.lower_fade = 0.5

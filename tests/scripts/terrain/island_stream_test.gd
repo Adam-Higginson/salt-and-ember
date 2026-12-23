@@ -153,12 +153,7 @@ func test_a_pool_stops_where_the_ground_falls_away_beside_it() -> void:
 	assert_float(laid.position.y).is_greater(4.5)
 	assert_float(-laid.position.x).is_greater(laid.end.x)
 	# And stones reach from the water down to the ground below.
-	var lowest: float = INF
-	for node: Node in water.get_node("BankStones").get_children():
-		var stones: MultiMesh = (node as MultiMeshInstance3D).multimesh
-		for i: int in stones.instance_count:
-			lowest = minf(lowest, stones.get_instance_transform(i).origin.y)
-	assert_float(lowest).is_less(1.8)
+	assert_float(water.dam_foot).is_less(1.8)
 
 
 func test_no_grass_grows_in_the_water() -> void:
