@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if Engine.is_editor_hint():
 		return
+	add_to_group(HomeKeeper.BUSY)
 	_reach = $Reach as Interactable3D
 	var holder: CollisionShape3D = get_node_or_null(^"Reach/Shape") as CollisionShape3D
 	if holder != null:
@@ -75,6 +76,11 @@ func _ready() -> void:
 ## Whether a customer is browsing or inspecting a purchase.
 func is_open() -> bool:
 	return display != null and display.visible
+
+
+## An open shop stops you saving: what you're holding up isn't yours yet.
+func is_busy() -> bool:
+	return is_open()
 
 
 ## The customer's view of the counter: select View in the scene and tick

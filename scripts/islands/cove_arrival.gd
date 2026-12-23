@@ -121,5 +121,6 @@ func _stand_on_deck() -> void:
 func _save() -> void:
 	var spirit: LanternSpirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
 	var warmth: float = spirit.warmth if spirit != null else 1.0
-	SaveGame.write(SaveGame.capture(null, warmth, Game.dialogue, Game.look,
-			Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name), SaveGame.COVE)
+	VoyageSlots.keep(VoyageSlots.Kind.AUTO, SaveGame.capture(null, warmth, Game.dialogue,
+			Game.look, Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name),
+			SaveGame.COVE)
