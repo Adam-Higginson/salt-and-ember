@@ -58,6 +58,9 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 	made = ShaderMaterial.new()
 	made.shader = SHADER
 	made.set_shader_parameter(&"albedo_texture", texture)
+	# Our own plants have no picture: their colours are in their vertices.
+	var painted: bool = texture == null
+	made.set_shader_parameter(&"painted", painted)
 	made.set_shader_parameter(&"flat_leaf", file.ends_with("_C.png"))
 	made.set_shader_parameter(&"mono", tint_for(file) == GREEN_TINT)
 	made.set_shader_parameter(&"tint", tint_for(file) * source.albedo_color)
@@ -69,7 +72,7 @@ static func material_for(source: BaseMaterial3D, height: float) -> ShaderMateria
 	made.set_shader_parameter(&"leaf_light", LEAF_LIGHT)
 	# Leaves and grass thin out in front of the follow camera (#635); bark,
 	# stone and flowers don't.
-	var leafy: bool = file.ends_with("_C.png") or tint_for(file) == GREEN_TINT
+	var leafy: bool = painted or file.ends_with("_C.png") or tint_for(file) == GREEN_TINT
 	made.set_shader_parameter(&"fades", leafy)
 	if leafy:
 		FoliageFade.track(made)
