@@ -19,6 +19,8 @@ const GROUP: StringName = &"hud_3d"
 ## The world's conversation, once joined, or null.
 var _conversation: Conversation = null
 
+var _covered: bool = false
+
 @onready var _toolbar: ToolbarBar = %Toolbar
 @onready var _held_item: HeldItemLabel3D = %HeldItem
 @onready var _action_prompt: ActionPrompt = %ActionPrompt
@@ -43,6 +45,10 @@ func _ready() -> void:
 	_hurt_overlay.setup(player)
 	_pause.setup(player, _toolbar.icons())
 	_craft_feedback.setup(player, Game.crafts, _pause)
+	var duellist: Duellist = player.get_node_or_null(^"Duellist") as Duellist
+	if duellist != null:
+		duellist.has_an_ending = true
+		duellist.beaten.connect(func() -> void: GameOver.begin(duellist))
 	# Nothing of the HUD over the pause screen. It pauses the tree, so
 	# these can't wait for _process.
 	_pause.opened.connect(func() -> void:
@@ -65,6 +71,25 @@ func _process(_delta: float) -> void:
 	# Checked every frame too, so nothing that ends out of turn (a book closed
 	# part-way through a cutscene) can bring the toolbar back mid-talk.
 	_refresh_play_parts()
+	_come_back_after_a_cover()
+
+
+# Going back to a save, the HUD waits until the picture has gone, then fades in. The
+# hearts of a fight just lost stay to be seen breaking.
+func _come_back_after_a_cover() -> void:
+	var down: Duellist = player.get_node_or_null(^"Duellist") as Duellist if player != null else null
+	var covered: bool = VoyageCover.is_up() and (down == null or not down.is_down)
+	if covered == _covered:
+		return
+	_covered = covered
+	_hearts.visible = not covered
+	if covered:
+		return
+	var parts: Array[CanvasItem] = [_toolbar, _held_item, _action_prompt, _hearts]
+	for part: CanvasItem in parts:
+		var shown: float = part.modulate.a
+		part.modulate.a = 0.0
+		create_tween().tween_property(part, ^"modulate:a", shown, 0.25)
 
 
 ## Who takes the pictures of things, for whatever else on the HUD shows them.
@@ -82,7 +107,8 @@ func shows_play_parts() -> bool:
 ## conversation or cutscene, nor while a book is open (#206).
 func wants_play_parts() -> bool:
 	var talking: bool = _conversation != null and _conversation.is_active()
-	return not talking and not _book_view.is_open() and not _pause.is_open()
+	return not talking and not _book_view.is_open() and not _pause.is_open() \
+			and not VoyageCover.is_up()
 
 
 # Gives the world's conversation (if it has one) the box to speak through,

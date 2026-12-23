@@ -26,6 +26,8 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	# Loaded here at once: a test's clock runs away while a thread loads them.
 	flow.beats = OpeningFlow.default_beats()
 	add_child(flow)
+	# As the pause screen and the game over screen leave it.
+	VoyageCover.raise(get_tree()).begin_loading()
 	flow.begin()
 	assert_bool(await wait_for_signal(flow.beat_started, 20.0)).is_true()
 	var home: HomeWaters = flow.scene as HomeWaters
@@ -39,6 +41,12 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	assert_str(Game.hero_name).is_equal("Ola")
 	assert_bool(VoyageSlots.being_played).is_true()
 	assert_bool(OpeningFlow.straight_back).is_false()
+	if VoyageCover.is_up():
+		await VoyageCover.current.lifted
+	assert_bool(VoyageCover.is_up()).is_false()
+	assert_bool(get_tree().paused).is_false()
+	assert_bool(get_tree().root.gui_disable_input).is_false()
+	assert_bool(get_tree().root.disable_3d).is_false()
 	assert_str((home.get_node(^"Keeper") as HomeKeeper).why_not()).is_empty()
 
 

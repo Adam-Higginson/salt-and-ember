@@ -47,7 +47,7 @@ Between Nell's step and cooking supper: several ways to get the fish, the spice 
 
 ## [Combat](combat.md)
 
-OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (dinner as briefing) and defeat (the lantern pulls you out).
+OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (dinner as briefing) and defeat (game over, and back to your last save).
 
 - Combat
   - Preparation

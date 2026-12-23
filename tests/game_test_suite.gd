@@ -339,6 +339,20 @@ func duellist_of(player: Player3D) -> Duellist:
 	return player.get_node("Duellist") as Duellist
 
 
+## Waits for the game over screen after a lost fight in a scene with a HUD, and
+## picks its first choice: with no voyage being played, to try the fight again.
+func try_again(runner: GdUnitSceneRunner) -> void:
+	var over: GameOver = GameOver.find(get_tree())
+	assert_object(over).is_not_null()
+	if over == null:
+		return
+	over.guard_seconds = 0.0
+	over.lift_seconds = 0.05
+	await over.asked
+	over.carry_on()
+	await physics_ticks(runner, 2)
+
+
 ## Taps the knife and waits until the cut lands (a moment into its swing),
 ## for up to 30 physics ticks. Returns whether a cut started.
 func strike_and_land(runner: GdUnitSceneRunner, player: Player3D) -> bool:
