@@ -36,7 +36,7 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
    *Test: would a player find it with the overlay off?*
 5. **Placed by hand.** Every prop, path and person is somewhere for a reason. Models can be generated; where they go is authored.
    *Test: can you say why it's here?*
-6. **More than one way.** An objective says what is wanted, never how to get it. A quest offers at least two real ways to finish, each good at something different: a net takes a few small fish quietly, the launcher takes one big one loudly. The ways come from rules that hold everywhere (smell, noise, fire, the hook) rather than tricks scripted for one place, so players find ways we didn't plan. No way is marked as the right one, and any XP is for doing it well, not for which way was picked. Story moments that need one shape keep it: the chain breaking, the first fight with Stumpback.
+6. **More than one way.** An objective says what is wanted, never how to get it. A quest offers at least two real ways to finish, each good at something different: a net takes a few small fish quietly, the launcher takes one big one loudly, and buying one costs coins you earned somewhere else. The ways come from rules that hold everywhere (smell, noise, fire, the hook) rather than tricks scripted for one place, so players find ways we didn't plan. No way is marked as the right one, and any XP is for doing it well, not for which way was picked. Story moments that need one shape keep it: the chain breaking, the first fight with Stumpback.
    *Test: could two players finish this and have different stories to tell?*
 
 ## What we avoid
@@ -89,7 +89,7 @@ The GDD's five pillars stand. Of the six principles first suggested, one is alre
 - 13 Dec 2026: the dialogue plays it straight. The humour across the home-island files was lame and the lines were too clipped, so toppers and constructed gags come off and fragments open into full sentences. Crisis scenes stay sparse. See `docs/voice.md`.
 - 13 Dec 2026: the captain keeps his dryness, as deliberate contrast to the lantern's eagerness. Nobody else gets to be dry.
 - 13 Dec 2026: your twin is named **Clem** (unisex; the twin is written they/them throughout). The speaker id stays `twin`.
-- 23 Dec 2026: objectives have more than one way to complete them (principle 6). It came out of the test beach (#873), where a crab can be fought, baited, lured or sneaked past, and fishing will have both a net and the launcher.
+- 23 Dec 2026: objectives have more than one way to complete them (principle 6). It came out of the test beach (#873), where a crab can be fought, baited, lured or sneaked past, and fishing will have both a net and the launcher. A fish can also be bought: that takes coins, from other quests or found around the island, while fishing is free but less direct.
 
 ## Friction log
 
