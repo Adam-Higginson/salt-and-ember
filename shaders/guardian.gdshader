@@ -135,5 +135,6 @@ void fragment() {
 	}
 	ALBEDO = colour;
 	float transmission = mix(clarity, 0.88, front ? opening : 0.0);
-	ALPHA = 1.0 - transmission * (1.0 - opaque);
+	// Times what is there already: that is his own fade, for the camera (camera_rig.gd).
+	ALPHA *= 1.0 - transmission * (1.0 - opaque);
 }

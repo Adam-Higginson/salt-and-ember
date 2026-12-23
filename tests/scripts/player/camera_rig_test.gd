@@ -206,6 +206,50 @@ func test_the_arm_pulls_in_when_something_is_in_the_way() -> void:
 	assert_float(arm.get_hit_length()).is_less(2.5)
 
 
+func test_running_along_a_wall_never_flips_the_arm_out_through_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var arm: SpringArm3D = rig.get_node("Pitch/SpringArm3D") as SpringArm3D
+	# Close on the left, with the camera on the far side of it: the look-ahead
+	# leans into the wall for as long as you push against it.
+	player.get_parent().add_child(static_box(Vector3(0.3, 8, 30), Vector3(-0.6, 4, 0)))
+	rig.look_along(Vector3.RIGHT)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 10)
+	var longest: float = 0.0
+
+	runner.simulate_action_press("move_down")
+	for i: int in 40:
+		await physics_ticks(runner, 1)
+		longest = maxf(longest, arm.get_hit_length())
+	runner.simulate_action_release("move_down")
+
+	assert_float(longest).is_less(0.6)
+
+
+func test_the_lantern_spirit_goes_before_he_can_cross_the_lens() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var spirit: LanternSpirit = player.get_node("LanternSpirit") as LanternSpirit
+	var spot: Marker3D = Marker3D.new()
+	player.get_parent().add_child(spot)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 10)
+	var mesh: GeometryInstance3D = spirit.get_node("Body").find_children("*",
+			"GeometryInstance3D", true, false)[0] as GeometryInstance3D
+	var own: float = mesh.transparency
+
+	spot.global_position = _camera_of(rig).global_position
+	spirit.hold_at(spot, true)
+	await physics_ticks(runner, 20)
+	assert_float(mesh.transparency).is_equal(1.0)
+
+	spot.global_position += Vector3(4, 0, 0)
+	spirit.hold_at(spot, true)
+	await physics_ticks(runner, 20)
+	assert_float(mesh.transparency).is_equal(own)
+
+
 # --- Camera zones -------------------------------------------------------------
 
 func test_glides_to_the_shot_in_a_zone() -> void:
