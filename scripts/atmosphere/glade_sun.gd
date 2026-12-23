@@ -11,7 +11,7 @@ const SOFTER: int = 1 << 12
 @export var full_sun: float = 4.2
 ## How much of it falls on what stands in [constant SOFTER]: enough to be in the sun, not so much
 ## that its paint burns out.
-@export_range(0.0, 1.0) var softer: float = 0.38
+@export_range(0.0, 1.0) var softer: float = 0.36
 
 var _full: float
 var _soft: SpotLight3D

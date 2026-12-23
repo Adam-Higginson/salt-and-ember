@@ -54,6 +54,8 @@ const LOOPS: Array[StringName] = [&"stand", &"circle", &"walk", &"stuck", &"char
 		&"dazed", &"rooted"]
 const TRUNK: StringName = &"Trunk"
 const CALM: Color = Color("66ffce")
+## The edge of low sun on it by day, so it stands off the wood behind it.
+const SUNLIT: Color = Color(1.0, 0.82, 0.5)
 const ANGRY: Color = Color("ffb02e")
 const REST: Vector3 = Vector3(0, 0.551, 0)
 
@@ -71,6 +73,9 @@ static var _last: Dictionary[StringName, int] = {}
 var _bones: Skeleton3D
 var _skin: MeshInstance3D
 var _rim: ShaderMaterial
+var _edge: Color = SUNLIT
+var _edge_rest: float = 0.95
+var _edge_in: float = 0.0
 var _stump: MeshInstance3D
 var _eyes: Node3D = Node3D.new()
 var _glow: OmniLight3D = OmniLight3D.new()
@@ -125,10 +130,12 @@ func by_night(on: bool) -> void:
 	_rest = 1.2 if on else 0.45
 	if _skin == null:
 		return
-	_rim = null
-	if on:
-		_rim = ShaderMaterial.new()
-		_rim.shader = RIM
+	_edge = CALM if on else SUNLIT
+	_edge_rest = 0.35 if on else 0.95
+	_rim = ShaderMaterial.new()
+	_rim.shader = RIM
+	_rim.set_shader_parameter(&"sunlit", 0.0 if on else 1.0)
+	_edge_in = 0.0
 	_skin.material_overlay = _rim
 
 
@@ -187,9 +194,10 @@ func act(clip: StringName, at: float, delta: float = 0.0, blend: float = 0.1,
 	_flash = move_toward(_flash, 0.0, delta / 0.28)
 	_glow.light_color = CALM.lerp(ANGRY, anger)
 	_light.albedo_color = Color(1.1, 2.8, 2.1).lerp(Color(4.2, 2.0, 0.5), anger)
+	_edge_in = move_toward(_edge_in, 1.0, delta / 0.6)
 	if _rim != null:
-		_rim.set_shader_parameter(&"colour", CALM.lerp(ANGRY, anger))
-		_rim.set_shader_parameter(&"strength", 0.35 + anger * 0.35)
+		_rim.set_shader_parameter(&"colour", _edge.lerp(ANGRY, anger))
+		_rim.set_shader_parameter(&"strength", (_edge_rest + anger * 0.35) * _edge_in)
 	_wear(open, open * (_rest + anger * 2.4 + _flash * 4.0))
 
 

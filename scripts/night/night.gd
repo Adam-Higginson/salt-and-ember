@@ -150,7 +150,7 @@ func is_calm() -> bool:
 		Part.BELLS:
 			return not house_save.is_empty() and _beat in cottage.house_night.CALM
 		Part.RETURN:
-			return pos.distance_to(Encounters.BRIAR) > Encounters.UNEASY
+			return pos.distance_to(Encounters.BRIAR) > Encounters.BRIAR_UNEASY
 		Part.DOOR:
 			return fights.phase == Encounters.Phase.LISTEN and not fights.is_near()
 		Part.QUAY, Part.PIER:

@@ -23,14 +23,6 @@ const TILT: float = -13.0
 ## The music of the duel; its heat follows how much of the foe is left.
 var music: DuelMusic = DuelMusic.new()
 
-## Whether they've just been beaten, and the dark is closing before another try.
-var is_down: bool:
-	get:
-		return _curtain != null and _falling
-
-var _curtain: CanvasLayer
-var _fade: Tween
-var _falling: bool = false
 var _player: Player3D
 var _foe: Stumpback
 var _spirit: LanternSpirit
@@ -56,6 +48,7 @@ func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> vo
 	_middle = middle
 	_room = room
 	if is_processing():
+		music.strike_up()
 		return
 	_player = player
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
@@ -74,59 +67,12 @@ func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> vo
 	var duellist: Duellist = _player.get_node(^"Duellist") as Duellist
 	if not duellist.strike_landed.is_connected(_struck):
 		duellist.strike_landed.connect(_struck)
+		duellist.beaten.connect(_beaten)
 	music.strike_up()
 	set_process(true)
 
 
-## Beaten: a moment on the ground, then dark, and [param restart] puts everyone back on their marks
-## before it lifts.
-func try_again(restart: Callable) -> void:
-	if is_down:
-		return
-	_lift_curtain()
-	_falling = true
-	_player.controls_enabled = false
-	_curtain = CanvasLayer.new()
-	_curtain.layer = 90
-	add_child(_curtain)
-	var black: ColorRect = ColorRect.new()
-	black.color = Color.BLACK
-	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	black.modulate.a = 0.0
-	_curtain.add_child(black)
-	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fade = create_tween()
-	_fade.tween_interval(0.5)
-	_fade.tween_property(black, "modulate:a", 1.0, 0.35)
-	_fade.tween_callback(func() -> void:
-		_falling = false
-		_player.controls_enabled = true
-		_refill()
-		restart.call())
-	_fade.tween_interval(0.12)
-	_fade.tween_property(black, "modulate:a", 0.0, 0.4)
-	_fade.tween_callback(_lift_curtain)
-
-
-func _refill() -> void:
-	(_player.get_node(^"Duellist") as Duellist).hearts.refill()
-
-
-func _lift_curtain() -> void:
-	if _falling and is_instance_valid(_player):
-		_refill()
-		_player.controls_enabled = true
-	_falling = false
-	if _fade != null:
-		_fade.kill()
-		_fade = null
-	if is_instance_valid(_curtain):
-		_curtain.queue_free()
-	_curtain = null
-
-
 func stop() -> void:
-	_lift_curtain()
 	if not is_processing():
 		return
 	set_process(false)
@@ -186,6 +132,12 @@ func _stand_back(wanted: float) -> float:
 	var along: float = from.dot(back)
 	var out: float = _room * _room - from.length_squared() + along * along
 	return clampf(sqrt(maxf(out, 0.0)) - along, NEAREST, wanted)
+
+
+# The theme goes down with you. Starting again starts it from the top.
+func _beaten() -> void:
+	if is_processing():
+		music.fall_silent()
 
 
 func _struck(_foe_cut: Node3D, _killed: bool, _cut: KnifeCut) -> void:

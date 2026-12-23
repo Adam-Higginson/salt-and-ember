@@ -410,6 +410,7 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(enemy.cut(1000)).is_false()
 	var combat_paid: int = Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)
 	fighter.receive_hit(fighter.hearts.max_halves, enemy.global_position)
+	await try_again(runner)
 	# A lost attempt pays no Combat XP (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid)
 	assert_bool(player.toolbar.is_full()).is_true()
@@ -417,12 +418,7 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_true()
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
 	assert_bool(Game.pockets.wood_unlocked()).is_true()
-	# A moment on the ground, then everyone's back on their marks for another go.
-	assert_bool(player.controls_enabled).is_false()
-	for i: int in 120:
-		if player.controls_enabled:
-			break
-		await physics_ticks(runner, 1)
+	# Everyone's back on their marks for another go.
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(player.is_stumbling()).is_false()
 	assert_int(enemy.life).is_equal(enemy.whole())

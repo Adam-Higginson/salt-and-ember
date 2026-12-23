@@ -118,6 +118,7 @@ func _play() -> void:
 		Game.set_look(SaveGame.look_of(saved))
 		Game.set_hero_name(SaveGame.name_of(saved))
 		if Game.dialogue.is_set(Bedside.ARRIVED_FLAG):
+			CoveKeeper.returning = saved
 			await _carry_on_ashore(played)
 			return
 		await _carry_on(saved, time, played)

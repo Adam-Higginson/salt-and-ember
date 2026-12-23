@@ -9,7 +9,7 @@ func test_from_the_shrine_past_the_briars() -> void:
 	await saves_here(Night.Part.RETURN)
 	assert_bool(player().toolbar.has_item(&"bread")).is_true()
 	# Up to the briars: no saving once they're close, nor while they're at you.
-	await stand_at(Encounters.BRIAR + Vector3(0, 0, 9))
+	await stand_at(Encounters.BRIAR + Vector3(0, 0, Encounters.BRIAR_UNEASY - 1.0))
 	assert_str(keeper().why_not()).is_not_empty()
 	await stand_at(Encounters.BRIAR + Vector3(0, 0, 3))
 	assert_bool(await play_until(func() -> bool:

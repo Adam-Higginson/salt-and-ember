@@ -28,6 +28,8 @@ signal reached
 
 ## The save the next home waters goes back to, or empty for none.
 static var returning: Dictionary = {}
+## Whether to come back to it with full hearts. One use.
+static var rested: bool = false
 
 var _waters: HomeWaters
 var _walk: HomeWalk
@@ -105,21 +107,39 @@ func capture_spot() -> Dictionary:
 	var data: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
 			Game.home_exploration, Game.crafts, Game.hero_name)
 	var indoors: bool = is_indoors()
-	var here: Dictionary = {
-		"at": _numbers(_player.global_position),
-		"facing": _numbers(_player.facing),
-		"yaw": _player.camera_rig.yaw,
-		"pitch": _player.camera_rig.pitch,
+	var here: Dictionary = spot_of(_player)
+	here.merge({
 		"indoors": indoors,
-		"toolbar": _player.toolbar.to_dict(),
-		"hearts": _hearts().halves,
 		"props": Kept.capture(_waters),
-		"loose": _loose(),
+		"loose": loose_in(_waters),
 		"company": _company_now(),
-	}
+	})
 	data[HERE] = here
 	data["doing"] = _doing()
 	return data
+
+
+## Where [param player] stands and looks, what they carry, and their hearts.
+static func spot_of(player: Player3D) -> Dictionary:
+	return {
+		"at": _numbers(player.global_position),
+		"facing": _numbers(player.facing),
+		"yaw": player.camera_rig.yaw,
+		"pitch": player.camera_rig.pitch,
+		"toolbar": player.toolbar.to_dict(),
+		"hearts": _hearts_of(player).halves,
+	}
+
+
+## Gives [param player] back what [param here] says they carried, and their hearts:
+## all of them if [member rested].
+static func give_back_to(player: Player3D, here: Dictionary) -> void:
+	player.toolbar.restore(part_of(here, "toolbar"))
+	player.give_missing_tools()
+	var hearts: Hearts = _hearts_of(player)
+	hearts.restore(hearts.max_halves if rested
+			else str(here.get("hearts", hearts.max_halves)).to_int())
+	rested = false
 
 
 # The title of the quest that leads the evening now.
@@ -153,16 +173,21 @@ func _is_free() -> bool:
 			or story.is_set(&"home_night_rescue"):
 		return false
 	if not _here.is_empty() or _walk.phase != HomeWalk.Phase.ASHORE or _walk.is_holding() \
-			or _walk.is_handing_over() or not _player.controls_enabled:
+			or _walk.is_handing_over():
 		return false
-	if not _player.is_on_floor() or _player.jumping or _player.is_dodging() \
-			or _player.is_stumbling():
+	return is_settled(_player)
+
+
+## Whether [param player] stands free: not in the air, talking, reading or in a fight.
+static func is_settled(player: Player3D) -> bool:
+	if not player.controls_enabled or not player.is_on_floor() or player.jumping \
+			or player.is_dodging() or player.is_stumbling():
 		return false
-	var talk: Conversation = Conversation.find(self)
-	var book: BookView = BookView.find(self)
+	var talk: Conversation = Conversation.find(player)
+	var book: BookView = BookView.find(player)
 	if (talk != null and talk.is_active()) or (book != null and book.visible):
 		return false
-	for node: Node in get_tree().get_nodes_in_group(BUSY):
+	for node: Node in player.get_tree().get_nodes_in_group(BUSY):
 		if node.call(&"is_busy"):
 			return false
 	return true
@@ -201,17 +226,9 @@ func _bring_back() -> void:
 
 # What you carry, your hearts, the props and whatever was lying about.
 func _give_back() -> void:
-	_player.toolbar.restore(part_of(_here, "toolbar"))
-	_player.give_missing_tools()
-	_hearts().restore(str(_here.get("hearts", _hearts().max_halves)).to_int())
+	give_back_to(_player, _here)
 	Kept.restore(_waters, part_of(_here, "props"))
-	var loose: Array = _here["loose"] if _here.get("loose") is Array else []
-	for each: Variant in loose:
-		if each is Dictionary:
-			var lying: Dictionary = each
-			var item: ItemInstance = ItemInstance.from_dict(part_of(lying, "item"))
-			if item != null:
-				Pickup3D.spawn(_waters, vector_of(lying.get("at")), item)
+	lay_out(_waters, _here)
 
 
 func _place() -> void:
@@ -308,12 +325,23 @@ func _company() -> Dictionary[String, Crewmate]:
 	return found
 
 
-# Things lying on the ground to pick up.
-func _loose() -> Array[Dictionary]:
+## Puts back in [param place] what [param here] says was lying about.
+static func lay_out(place: Node3D, here: Dictionary) -> void:
+	var loose: Array = here["loose"] if here.get("loose") is Array else []
+	for each: Variant in loose:
+		if each is Dictionary:
+			var lying: Dictionary = each
+			var item: ItemInstance = ItemInstance.from_dict(part_of(lying, "item"))
+			if item != null:
+				Pickup3D.spawn(place, vector_of(lying.get("at")), item)
+
+
+## Things lying on the ground in [param place] to pick up.
+static func loose_in(place: Node) -> Array[Dictionary]:
 	var lying: Array[Dictionary] = []
-	for node: Node in get_tree().get_nodes_in_group(Pickup3D.GROUP):
+	for node: Node in place.get_tree().get_nodes_in_group(Pickup3D.GROUP):
 		var pickup: Pickup3D = node as Pickup3D
-		if pickup != null and pickup.item != null and _waters.is_ancestor_of(pickup):
+		if pickup != null and pickup.item != null and place.is_ancestor_of(pickup):
 			lying.append({
 				"at": _numbers(pickup.global_position),
 				"item": pickup.item.to_dict(),
@@ -321,8 +349,8 @@ func _loose() -> Array[Dictionary]:
 	return lying
 
 
-func _hearts() -> Hearts:
-	return (_player.get_node(^"Duellist") as Duellist).hearts
+static func _hearts_of(player: Player3D) -> Hearts:
+	return (player.get_node(^"Duellist") as Duellist).hearts
 
 
 ## The dictionary under [param key] in [param data], or an empty one.

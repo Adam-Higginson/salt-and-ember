@@ -60,7 +60,7 @@ func _photograph(path: String, given: Dictionary[String, String]) -> void:
 			person.hold(&"Idle", 0.0)
 			person.skeleton.reset_bone_poses()
 		await _settle()
-		var held: Transform3D = clasp.handle_in_hand()
+		var held: Transform3D = clasp.handle.global_transform.orthonormalized()
 		var middle: Vector3 = held.origin
 		var side: float = -1.0 if left else 1.0
 		var views: Dictionary[String, Vector3] = {

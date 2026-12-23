@@ -23,6 +23,9 @@ const BRIAR_RING: float = 9.0
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
+## The same for the briarthorn, which lies between the shrine and the way home: you must still be
+## able to save where the night leaves you, by the stone.
+const BRIAR_UNEASY: float = 8.0
 const KNOCKS: Array[float] = [0.25, 0.68, 1.11]
 ## Near enough for it to know, once it has knocked again; and near enough not to wait for that.
 const HEARD: float = 9.0
@@ -85,7 +88,7 @@ func start_briar() -> void:
 	add_child(briar)
 	briar.impact.connect(func() -> void: _player.camera_rig.shake(0.06))
 	briar.rammed.connect(func(_at: Vector3) -> void: _player.camera_rig.shake(0.17))
-	briar.retry_requested.connect(func() -> void: _view.try_again(_begin_briar))
+	briar.retry_requested.connect(_begin_briar)
 	briar.felled.connect(_won)
 	_begin_briar()
 

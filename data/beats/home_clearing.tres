@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: into the wood, to the briarthorn"
+order = 35
+note = "Supper is done and the wood is open: follow Clem to the clearing."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"WoodPath"
+flags = Dictionary[StringName, int]({
+&"find_hideout_spyglass": 1,
+&"home_stew": 1,
+&"home_supper_served": 1,
+&"home_wood_entered": 1,
+&"home_wood_trip": 1
+})

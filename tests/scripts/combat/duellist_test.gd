@@ -602,16 +602,14 @@ func test_a_parry_then_strikes_in_the_stagger_count() -> void:
 
 # --- Defeat ----------------------------------------------------------------------
 
-func test_defeat_returns_you_to_the_landing_with_half_your_items() -> void:
+func test_with_nothing_to_show_it_a_defeat_puts_you_at_the_landing_with_all_you_had() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var landing: Marker3D = _landing(player, Vector3(10, 0, 10))
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	for item: Item in [PAN, TOMATO, LETTUCE, TOMATO] as Array[Item]:
 		player.toolbar.add(ItemInstance.new(item))
-	var lost: Array[int] = []
-	duellist_of(player).defeated.connect(
-			func(items: Array[ItemInstance]) -> void: lost.append(items.size()))
 	await physics_ticks(runner, 2)
+	var carried: Array[ItemInstance] = player.toolbar.get_items()
 
 	duellist_of(player).receive_hit(6, Vector3.ZERO)
 	await physics_ticks(runner, 2)
@@ -620,12 +618,35 @@ func test_defeat_returns_you_to_the_landing_with_half_your_items() -> void:
 			.is_less(0.1)
 	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 	assert_array(player.toolbar.get_tools()).contains_exactly([KNIFE])
-	assert_int(player.toolbar.size()).is_equal(2)
-	# The pan is on your back, where a defeat can't reach it.
+	assert_array(player.toolbar.get_items()).contains_exactly(carried)
 	assert_object(player.toolbar.off_hand.item).is_same(PAN)
-	assert_object(player.toolbar.get_item(1).item).is_same(TOMATO)
-	assert_object(player.toolbar.get_item(2).item).is_same(LETTUCE)
-	assert_array(lost).contains_exactly([1])
+
+
+func test_with_an_ending_you_stay_down_unhurt_until_stood_up() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	_landing(player, Vector3(10, 0, 10))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var duellist: Duellist = duellist_of(player)
+	duellist.has_an_ending = true
+	var times: Array[int] = [0]
+	duellist.beaten.connect(func() -> void: times[0] += 1)
+	await physics_ticks(runner, 2)
+
+	duellist.receive_hit(6, Vector3.ZERO)
+	# Past the moment after a hit when nothing hurts.
+	await physics_ticks(runner, 120)
+	assert_int(duellist.receive_hit(6, Vector3.ZERO)).is_equal(Duellist.Hit.IGNORED)
+
+	assert_int(times[0]).is_equal(1)
+	assert_bool(duellist.is_down).is_true()
+	assert_bool(duellist.is_busy()).is_true()
+	assert_bool(player.controls_enabled).is_false()
+	assert_float(player.global_position.length()).is_less(1.0)
+
+	duellist.stand_up()
+	assert_bool(duellist.is_down).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_int(duellist.hearts.halves).is_equal(6)
 
 
 func test_a_crab_can_beat_you_hit_by_hit() -> void:
@@ -637,7 +658,7 @@ func test_a_crab_can_beat_you_hit_by_hit() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	var defeats: Array[int] = [0]
 	duellist_of(player).defeated.connect(
-			func(_items: Array[ItemInstance]) -> void: defeats[0] += 1)
+			func() -> void: defeats[0] += 1)
 
 	# The second hit lands 2.25 s after the first: about tick 184.
 	await physics_ticks(runner, 200)

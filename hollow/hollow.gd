@@ -315,8 +315,8 @@ func _lie_dead(delta: float) -> void:
 		_chips.restart()
 
 
-func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
-	super(lost)
+func _on_duellist_defeated() -> void:
+	super()
 	if not is_dead():
 		unfolding = 0.0
 		position = Vector3.ZERO

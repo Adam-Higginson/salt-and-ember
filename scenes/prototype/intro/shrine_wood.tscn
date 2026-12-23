@@ -539,6 +539,10 @@ editor_description = "The clearing before the shrine stone (#902): 19 m of open 
 editor_description = "The middle of the fight. Move it with the clearing."
 position = Vector3(-20.5, 24, 94.5)
 
+[node name="WoodPath" type="Marker3D" parent="Glade" groups=["marks"]]
+editor_description = "Just inside the wood, on the way to the clearing: where the quick start puts you."
+transform = Transform3D(-0.75, 0, 0.6614, 0, 1, 0, -0.6614, 0, -0.75, -24.6, 24.2, 80.8)
+
 [node name="Lawn" type="Node3D" parent="Glade"]
 editor_description = "Short grass over the whole clearing, so feet and footwork can be seen."
 script = ExtResource("647_grass_path")

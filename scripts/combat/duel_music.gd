@@ -45,8 +45,9 @@ func _ready() -> void:
 
 
 func strike_up() -> void:
-	_before = Audio.music.current()
-	if _before != &"":
+	var playing_now: StringName = Audio.music.current()
+	if playing_now != &"":
+		_before = playing_now
 		Audio.stop_music(0.5)
 	if _fade != null:
 		_fade.kill()
@@ -58,6 +59,16 @@ func strike_up() -> void:
 	volume_db = LOUD
 	play()
 	set_process(true)
+
+
+## Goes down with whoever was beaten, and brings nothing back in its place.
+func fall_silent() -> void:
+	if not is_processing():
+		return
+	set_process(false)
+	_fade = create_tween()
+	_fade.tween_property(self, "volume_db", SILENT, 1.0)
+	_fade.tween_callback(stop)
 
 
 ## Makes room for a blow of the knife.

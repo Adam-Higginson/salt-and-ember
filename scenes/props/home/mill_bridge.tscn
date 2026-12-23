@@ -40,6 +40,7 @@ script = ExtResource("Bridge")
 
 [node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
 metadata/step_surface = "wood"
+metadata/not_for_hooks = true
 
 [node name="Upstream" type="CollisionShape3D" parent="Deck"]
 position = Vector3(0, 0.63, 0.956)
