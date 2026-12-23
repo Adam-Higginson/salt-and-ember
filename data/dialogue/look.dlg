@@ -140,7 +140,24 @@ narrator: Heather. The bees are all over it. It smells sweet, and nothing like G
 -> END
 
 ~ thyme_patch
-narrator: Wild thyme, all the way down the bank. The bees don't mind you.
+narrator: Wild thyme, all the way down the bank.
+? home_thyme_found
+narrator: The bees don't mind you now.
+-> END
+
+# Pulling heather, lighting it, and what happens without it (AskTheBees, #907).
+~ heather_pulled
+@hold_up heather
+narrator: You pulled up a bunch of *Heather*. It's dry enough to catch, if you had a flame.
+@put_away
+-> END
+
+~ heather_lit
+narrator: It catches, and smokes more than it burns. Enough for about a minute.
+-> END
+
+~ bees_stung
+narrator: You wake under the lamp by the hives, stung all over. Nothing's lost but your pride. Along the path the heather is still in flower.
 -> END
 
 ~ thyme_picked

@@ -8,5 +8,6 @@ id = &"blackberries"
 display_name = "Blackberries"
 lore = "Mostly in the punnet. Jo pays by what arrives."
 color = Color(0.2, 0.09, 0.24, 1)
+food_kinds = Array[int]([7])
 model_path = "res://assets/placeholder/households/blackberry_punnet.glb"
 model_size = Vector3(0.28, 0.24, 0.24)

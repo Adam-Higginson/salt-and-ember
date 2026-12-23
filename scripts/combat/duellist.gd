@@ -366,6 +366,17 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 	return Hit.LANDED
 
 
+## A sting: half a heart, with no blow behind it to throw you back or stop your hand.
+func sting() -> void:
+	if _down:
+		return
+	hearts.hurt(1)
+	hurt_direction = Vector3.ZERO
+	hurt.emit(1)
+	if hearts.is_empty():
+		_fall()
+
+
 ## The flat direction from [param from] to [param to], ignoring height: the
 ## way a blow pushes. Zero if they're in the same spot.
 static func flat_direction(from: Vector3, to: Vector3) -> Vector3:

@@ -29,7 +29,8 @@ const ACROSS: float = 1.25
 ## How long it takes to pop up.
 const POP_SECONDS: float = 0.18
 
-## What its creature is called in a sentence: "the crab".
+## What its creature is called in a sentence: "the crab". Empty for one there's no use
+## creeping past, such as bees.
 var called: String = "it"
 ## How hard its creature is after you: 1 while it can see you, running down to 0
 ## as it loses you, and 0 when it isn't.
