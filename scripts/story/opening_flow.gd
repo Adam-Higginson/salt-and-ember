@@ -37,6 +37,10 @@ const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 
+## How much of a load is done once the scenes are off the disk, from 0 to 1. The
+## rest is building the first of them.
+const LOADED: float = 0.25
+
 ## Set to pass the title and go straight on with the voyage being played, from
 ## where its main file says it is. One use.
 static var straight_back: bool = false
@@ -68,6 +72,8 @@ var scene: Node:
 var _pending: String = ""
 var _panel: VoyageLoading
 var _loading: CanvasLayer
+# What covers going back to a save, if one is being gone back to.
+var _cover: VoyageCover
 var _continuing: bool = false
 var _past_the_title: bool = false
 var _scene: Node = null
@@ -182,12 +188,15 @@ func _on_left_behind() -> void:
 func begin() -> void:
 	if _loading != null or current != &"" or is_finished:
 		return
+	if straight_back and VoyageCover.is_up():
+		_cover = VoyageCover.current
 	if beats.is_empty():
 		_loading = CanvasLayer.new()
 		_loading.layer = 110
 		add_child(_loading)
-		_panel = VoyageLoading.new()
-		_loading.add_child(_panel)
+		if _cover == null:
+			_panel = VoyageLoading.new()
+			_loading.add_child(_panel)
 		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
 		var loaded: Array[PackedScene] = await _load_scenes(paths)
 		if loaded.is_empty():
@@ -258,6 +267,8 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 		if packed == null:
 			if _panel != null:
 				_panel.failed = true
+			if _cover != null:
+				_cover.failed = true
 			return []
 		scenes.append(packed)
 	if _panel != null:
@@ -286,6 +297,8 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_pending = ""
 			return null
+		if _cover != null and not fraction.is_empty():
+			_cover.progress = maxf(_cover.progress, LOADED * (index + fraction[0]) / count)
 		if _panel != null and not fraction.is_empty():
 			_panel.progress = maxf(_panel.progress, (index + fraction[0]) / count)
 	return null
@@ -335,7 +348,11 @@ func _play(beat: FlowBeat) -> void:
 		await get_tree().process_frame
 	_beat_done = false
 	_scene = next
+	if _cover != null:
+		_cover.watch(next)
 	add_child(next)
+	if _cover != null:
+		_cover.settle()
 	current = beat.id
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
@@ -350,7 +367,13 @@ func _play(beat: FlowBeat) -> void:
 	if beat.start.is_valid():
 		beat.start.call(next)
 	beat_started.emit(beat.id)
-	if fade != null:
+	if _cover != null:
+		# It clears to the place itself, so there's nothing for the fade to do.
+		if fade != null:
+			fade.uncover_now()
+		_cover.lift()
+		_cover = null
+	elif fade != null:
 		await fade.fade_in(open_seconds if first else -1.0)
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:

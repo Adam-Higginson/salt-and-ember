@@ -43,6 +43,10 @@ func _ready() -> void:
 	_hurt_overlay.setup(player)
 	_pause.setup(player, _toolbar.icons())
 	_craft_feedback.setup(player, Game.crafts, _pause)
+	var duellist: Duellist = player.get_node_or_null(^"Duellist") as Duellist
+	if duellist != null:
+		duellist.has_an_ending = true
+		duellist.beaten.connect(func() -> void: GameOver.begin(duellist))
 	# Nothing of the HUD over the pause screen. It pauses the tree, so
 	# these can't wait for _process.
 	_pause.opened.connect(func() -> void:
@@ -82,7 +86,8 @@ func shows_play_parts() -> bool:
 ## conversation or cutscene, nor while a book is open (#206).
 func wants_play_parts() -> bool:
 	var talking: bool = _conversation != null and _conversation.is_active()
-	return not talking and not _book_view.is_open() and not _pause.is_open()
+	return not talking and not _book_view.is_open() and not _pause.is_open() \
+			and not VoyageCover.is_covering()
 
 
 # Gives the world's conversation (if it has one) the box to speak through,

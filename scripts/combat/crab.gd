@@ -377,7 +377,7 @@ func _on_died() -> void:
 
 
 # It forgets the damage it did when it wins: the fight starts again.
-func _on_duellist_defeated(_lost: Array[ItemInstance]) -> void:
+func _on_duellist_defeated() -> void:
 	cycle.reset()
 
 

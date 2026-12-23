@@ -153,16 +153,28 @@ static func quick_file() -> String:
 ## Leaves here and goes on from the save in [param file]. Returns false, changing
 ## nothing, if it can't be read.
 func load_from(file: String) -> bool:
+	if go_back(get_tree(), file, false, changer):
+		return true
+	say("That save can't be loaded.")
+	return false
+
+
+## Leaves what [param tree] is playing and goes on from the save in [param file],
+## under a [VoyageCover]. [param rested] fills your hearts, whatever the save had
+## left: after a lost fight, so it can't be lost before it starts. Returns false,
+## changing nothing, if it can't be read.
+static func go_back(tree: SceneTree, file: String, rested: bool = false,
+		change: Callable = Callable()) -> bool:
 	if not VoyageSlots.go_back_to(file):
-		say("That save can't be loaded.")
 		return false
 	# Nothing here may save over what's being gone back to.
 	VoyageSlots.being_played = false
+	HomeKeeper.rested = rested
 	OpeningFlow.straight_back = true
-	var tree: SceneTree = get_tree()
-	if changer.is_valid():
-		changer.call(OpeningFlow.FLOW_SCENE)
+	if change.is_valid():
+		change.call(OpeningFlow.FLOW_SCENE)
 	else:
+		VoyageCover.raise(tree)
 		tree.change_scene_to_file(OpeningFlow.FLOW_SCENE)
 	return true
 

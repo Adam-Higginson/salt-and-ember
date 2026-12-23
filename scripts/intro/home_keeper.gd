@@ -28,6 +28,8 @@ signal reached
 
 ## The save the next home waters goes back to, or empty for none.
 static var returning: Dictionary = {}
+## Whether to come back to it with full hearts. One use.
+static var rested: bool = false
 
 var _waters: HomeWaters
 var _walk: HomeWalk
@@ -203,7 +205,9 @@ func _bring_back() -> void:
 func _give_back() -> void:
 	_player.toolbar.restore(part_of(_here, "toolbar"))
 	_player.give_missing_tools()
-	_hearts().restore(str(_here.get("hearts", _hearts().max_halves)).to_int())
+	_hearts().restore(_hearts().max_halves if rested
+			else str(_here.get("hearts", _hearts().max_halves)).to_int())
+	rested = false
 	Kept.restore(_waters, part_of(_here, "props"))
 	var loose: Array = _here["loose"] if _here.get("loose") is Array else []
 	for each: Variant in loose:

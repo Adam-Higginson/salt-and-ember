@@ -1,10 +1,10 @@
 class_name Duellist
 extends Node
 ## The player's side of a duel: their [Hearts], the knife strike, the
-## frying-pan parry, and what happens when the hearts run out.
+## frying-pan parry, and going down when the hearts run out.
 ##
 ## A child of the [Player3D]. It holds no rules of its own: [Hearts],
-## [ParryWindow], [KnifeCombo] and [DefeatLoss] do the deciding, and this
+## [ParryWindow] and [KnifeCombo] do the deciding, and this
 ## connects them to the buttons, the toolbar, the lantern and the little
 ## knife and pan on the player's model. See Combat in docs/gdd/combat.md.
 ##
@@ -17,9 +17,10 @@ extends Node
 ##   the toolbar. A hit landing in that moment is turned away.
 ## - What all of this sounds like is [DuelSounds]' job, which listens to the
 ##   signals below.
-## - With no hearts left, the lantern pulls the player back to the landing
-##   (a node in the [constant LANDING_GROUP] group) and half of what they
-##   carry is lost.
+## - With no hearts left the player goes down and stays down, and [GameOver]
+##   takes them back to their last save. With no save to go back to, or no HUD
+##   to show it, [method stand_up] starts the fight again, or puts them back at
+##   the landing (a node in the [constant LANDING_GROUP] group).
 
 ## Emitted as a cut of the knife starts.
 signal cut_started(cut: KnifeCut)
@@ -42,8 +43,11 @@ signal parried
 signal parried_perfectly
 ## Emitted when a hit lands, with the half-hearts it cost.
 signal hurt(halves: int)
-## Emitted after a defeat, with the items that were lost.
-signal defeated(lost: Array[ItemInstance])
+## Emitted as the last heart goes and you go down. You stay down until
+## [method stand_up], or until the scene is left for a save.
+signal beaten
+## Emitted when you're up again after a defeat, with nothing lost.
+signal defeated
 
 ## What became of a blow aimed at the player.
 enum Hit {
@@ -61,6 +65,8 @@ enum Hit {
 const GROUP: StringName = &"duellist"
 ## A node in this group is where a defeat puts the player back.
 const LANDING_GROUP: StringName = &"landing"
+## The clip of going down.
+const FALL: StringName = &"Death01"
 ## The item that parries.
 const PAN_ID: StringName = Toolbar.PAN_ID
 const CHOP: KnifeCut = preload("res://data/combat/chop.tres")
@@ -117,6 +123,13 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 var hearts: Hearts = null
 ## Direction of the most recent hurt, away from the attacker or up for a fall.
 var hurt_direction: Vector3 = Vector3.ZERO
+## Whether something shows the end of a lost fight and calls [method stand_up]
+## itself. The HUD sets it. Without it you're up again at once.
+var has_an_ending: bool = false
+## Whether you've been beaten and are still down. Nothing more can hurt you.
+var is_down: bool:
+	get:
+		return _down
 ## During the first duel Nell's loan is held independently of the toolbar.
 var woodland_opponent: Stumpback
 ## The timing of the pan. Created once and never replaced.
@@ -139,6 +152,8 @@ var sling: PanSling:
 	get:
 		return _sling
 
+var _down: bool = false
+var _fell: bool = false
 ## The cut waiting to land, or null.
 var _landing: KnifeCut = null
 ## Seconds until it lands.
@@ -335,8 +350,9 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 			parried_perfectly.emit()
 			return Hit.PARRIED_PERFECTLY
 		return Hit.PARRIED
-	if is_invulnerable():
+	if is_invulnerable() or _down:
 		return Hit.IGNORED
+	_fell = false
 	hearts.hurt(halves)
 	_invulnerable_left = invulnerable_seconds
 	# A blow breaks a cut, its chain and a charge.
@@ -384,7 +400,7 @@ static func fall_cost(drop: float) -> int:
 
 
 func _on_landed(drop: float, takeoff: Vector3) -> void:
-	if drop < 3.0:
+	if drop < 3.0 or _down:
 		return
 	_player.camera_rig.shake(clampf(drop * 0.006, 0.02, 0.07))
 	var cost: int = fall_cost(drop)
@@ -399,6 +415,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 		if not hearts.is_empty():
 			return
 	_player.reset_motion()
+	_fell = true
 	if _in_story_duel() or not is_instance_valid(_player.shore):
 		_fall()
 		return
@@ -426,7 +443,17 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 
 ## Whether you're in a fight, which stops you saving.
 func is_busy() -> bool:
-	return _in_story_duel() or is_instance_valid(_shown)
+	return _down or _in_story_duel() or is_instance_valid(_shown)
+
+
+## What beat you, for what's said about it: &"stumpback", &"hollow", &"crab" or
+## &"fall".
+func foe() -> StringName:
+	if _fell:
+		return &"fall"
+	if is_instance_valid(woodland_opponent):
+		return &"stumpback"
+	return &"hollow" if _retry_duel.is_valid() else &"crab"
 
 
 func _in_story_duel() -> bool:
@@ -434,6 +461,27 @@ func _in_story_duel() -> bool:
 
 
 func _fall() -> void:
+	combo.reset()
+	_landing = null
+	if not has_an_ending:
+		stand_up()
+		return
+	_down = true
+	_lock_on.release()
+	_player.controls_enabled = false
+	if _character != null:
+		_character.direct(FALL, &"hold")
+	beaten.emit()
+
+
+## Up again with full hearts, to try the fight again from its start, or back at the
+## landing if it wasn't one the story set.
+func stand_up() -> void:
+	if _down:
+		_down = false
+		_player.controls_enabled = true
+		if _character != null:
+			_character.release_pose()
 	if _retry_duel.is_valid():
 		hearts.refill()
 		_retry_duel.call()
@@ -442,7 +490,6 @@ func _fall() -> void:
 		hearts.refill()
 		woodland_opponent.retry_requested.emit()
 		return
-	var lost: Array[ItemInstance] = DefeatLoss.take_half(_player.toolbar)
 	_lock_on.release()
 	var landing: Node3D = get_tree().get_first_node_in_group(LANDING_GROUP) as Node3D
 	if landing != null:
@@ -454,7 +501,7 @@ func _fall() -> void:
 	hearts.refill()
 	_spirit.snap_to_player()
 	_spirit.remark(&"pulled_out")
-	defeated.emit(lost)
+	defeated.emit()
 
 
 # Whether the player can use the knife now: they're free to act and carry a
