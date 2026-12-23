@@ -192,14 +192,15 @@ set home_beacon_lit
 # shared_look winds the fov of a camera nobody is looking through.
 @shot together_two_shot cut
 @start shared_look
-@sync 111.26 1.01
+@sync 110.65 0.40
+# Taken up as the weight lands, so sitting down runs on into it without a stop.
 # The two halves of one moment, started together: a bump on the 113.65 accent,
 # a nudge back at 116.42, and leaning on each other from 119. The clips
 # (tools/anim/bench_clips.py) carry the backs; the eyes and faces are here.
 @anim twin Bench_Nudge hold
 @anim player Bench_Nudged hold
 # Your twin looks round first, and you've no idea what's coming.
-@sync 112.48 1.22
+@sync 112.48 1.83
 @gaze twin player 0.24
 @mood twin smile 0.60 0.5
 @wait 0.18

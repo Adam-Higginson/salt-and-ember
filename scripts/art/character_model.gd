@@ -978,7 +978,11 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	# So do two people leaning on each other: they sit up, they don't snap up.
 	var leaning: bool = anim_name.begins_with(BENCH_CLIPS) \
 			or _animator.assigned_animation.begins_with("%s/%s" % [LIBRARY, BENCH_CLIPS])
-	_animator.play(full, 0.42 if clasp or leaning else blend_seconds)
+	var blend: float = 0.42 if clasp or leaning else blend_seconds
+	# Sitting down runs on into it while the weight is still settling.
+	if leaning and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY):
+		blend = 0.65
+	_animator.play(full, blend)
 	return true
 
 
