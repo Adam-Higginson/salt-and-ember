@@ -241,6 +241,57 @@ func select_previous() -> void:
 	select(posmod(_selected - 1, SLOT_COUNT))
 
 
+## Everything on it as plain data, for a save: each slot's tool or item, the slot
+## selected and the pan on your back.
+func to_dict() -> Dictionary:
+	var slots: Array[Dictionary] = []
+	for i: int in SLOT_COUNT:
+		if _tools[i] != null:
+			slots.append({"tool": String(_tools[i].id)})
+		elif _slot_items[i] != null:
+			slots.append({"item": _slot_items[i].to_dict()})
+		else:
+			slots.append({})
+	return {
+		"slots": slots,
+		"selected": _selected,
+		"back": _off_hand.to_dict() if _off_hand != null else {},
+	}
+
+
+## Puts back what [param data] holds (see [method to_dict]) in place of
+## everything here.
+func restore(data: Dictionary) -> void:
+	for i: int in SLOT_COUNT:
+		if _slot_items[i] != null:
+			_watch_vessel(_slot_items[i], false)
+		_slot_items[i] = null
+		_tools[i] = null
+	if _off_hand != null:
+		_watch_vessel(_off_hand, false)
+	_off_hand = _item_from(data.get("back"))
+	var slots: Array = data["slots"] if data.get("slots") is Array else []
+	for i: int in mini(slots.size(), SLOT_COUNT):
+		if not slots[i] is Dictionary:
+			continue
+		var slot: Dictionary = slots[i]
+		_slot_items[i] = _item_from(slot.get("item"))
+		if _slot_items[i] == null and slot.has("tool"):
+			_tools[i] = Catalog.load_default().find_tool(StringName(str(slot["tool"])))
+	_selected = clampi(str(data.get("selected", 0)).to_int(), 0, SLOT_COUNT - 1)
+	changed.emit()
+
+
+func _item_from(data: Variant) -> ItemInstance:
+	if not data is Dictionary:
+		return null
+	var saved: Dictionary = data
+	var item: ItemInstance = ItemInstance.from_dict(saved)
+	if item != null:
+		_watch_vessel(item, true)
+	return item
+
+
 # The first slot with neither a tool nor an item, or -1.
 func _free_slot() -> int:
 	for i: int in SLOT_COUNT:

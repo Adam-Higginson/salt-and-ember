@@ -144,6 +144,11 @@ var walks: bool = false
 ## rehearsals can still select the old flight explicitly.
 var first_watch: bool = false
 
+## Whether this evening goes on from a save made in the middle of it.
+var going_back: bool = false
+## Called just before you're given control, to put you where you should be.
+var before_ashore: Callable = Callable()
+
 ## Whether the view over your shoulder is being held.
 var _holding: bool = false
 var _hold_time: float = 0.0
@@ -560,7 +565,7 @@ func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
 	# Night checkpoints restore the island before this title handoff.
-	if not Game.dialogue.is_set(&"home_night_rescue"):
+	if not going_back and not Game.dialogue.is_set(&"home_night_rescue"):
 		Game.home_exploration.reset()
 	if first_watch:
 		Game.dialogue.set_flag(&"home_first_watch")
@@ -693,6 +698,8 @@ func _take_control() -> void:
 	if hud != null:
 		hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if before_ashore.is_valid():
+		before_ashore.call()
 	came_ashore.emit()
 
 

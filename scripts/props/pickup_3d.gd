@@ -14,6 +14,9 @@ signal picked_up(item: ItemInstance)
 ## a script preloading its own scene is a loop.
 const SCENE_PATH: String = "res://scenes/props/pickup.tscn"
 
+## The group of everything lying loose, which a save looks through.
+const GROUP: StringName = &"lying_loose"
+
 ## What's lying here.
 var item: ItemInstance = null
 
@@ -30,6 +33,7 @@ static func spawn(parent: Node, at: Vector3, what: ItemInstance) -> Pickup3D:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	if item != null:
 		add_child(ItemModel.build(item))
 	_interactable.describe_interact = prompt
