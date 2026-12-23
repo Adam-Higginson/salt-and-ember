@@ -1,0 +1,165 @@
+extends GameTestSuite
+## Tests for what the stairs do to the player's body: that it goes along with
+## them when they jump or are put somewhere else, and that they walk off the
+## end on the same foot. The body needs the real art, so without it these pass
+## by.
+
+const StairFeet = preload("res://scripts/art/stair_feet.gd")
+const PLAYER: PackedScene = preload("res://scenes/prototype/player.tscn")
+const STEPS: int = 12
+## How high the hips are on the flat, in metres.
+const STANDING: float = 0.8
+const STEP: Vector2 = Vector2(0.28, 0.18)
+
+var _world: Node3D
+var _player: Player3D
+var _model: CharacterModel
+var _feet: StairFeet
+var _runner: GdUnitSceneRunner
+# How high the hips were over the player the last time the body was drawn. The
+# pose is only the finished one as the skeleton updates.
+var _hips_drawn: float = 0.0
+
+
+func before() -> void:
+	CharacterModel.packs_enabled = true
+
+
+func after_test() -> void:
+	_stop()
+	_runner.simulate_action_release("jump")
+	_clear()
+
+
+func after() -> void:
+	CharacterModel.packs_enabled = false
+
+
+func test_the_body_goes_along_when_they_jump() -> void:
+	for down: bool in [false, true]:
+		if not await _on_the_stairs(down):
+			return
+		var usual: float = _hips()
+		_runner.simulate_action_press("jump")
+		var last: float = usual
+		for tick: int in 24:
+			await physics_ticks(_runner, 1)
+			var now: float = _hips()
+			assert_float(now).override_failure_message("Tick %d of a jump, down %s: the hips are"
+					% [tick, down] + " %.2f m over the feet, from %.2f" % [now, usual]) \
+					.is_between(usual - 0.2, STANDING + 0.1)
+			assert_float(absf(now - last)).is_less(0.15)
+			last = now
+		_runner.simulate_action_release("jump")
+		_stop()
+
+
+func test_the_body_is_there_at_once_when_they_are_put_somewhere() -> void:
+	if not await _on_the_stairs(false):
+		return
+	var usual: float = _hips()
+	_player.global_position = Vector3(8.0, 0.05, 6.0)
+	await physics_ticks(_runner, 2)
+	assert_float(_hips()).is_equal_approx(usual, 0.25)
+	_stop()
+
+
+func test_they_walk_off_either_end_on_the_same_foot() -> void:
+	for down: bool in [false, true]:
+		if not await _on_the_stairs(down):
+			return
+		var animator: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
+		var share: float = 0.0
+		var changed: bool = false
+		for tick: int in 180:
+			var was: String = animator.current_animation
+			await physics_ticks(_runner, 1)
+			var now: float = animator.current_animation_position / animator.current_animation_length
+			if "/Stairs_" in was and not "/Stairs_" in animator.current_animation:
+				changed = true
+				assert_float(absf(wrapf(now - share, -0.5, 0.5))).is_less(0.2)
+				break
+			share = now
+		assert_bool(changed).is_true()
+		_stop()
+
+
+# Runs the player onto the middle of a flight. False without the real art.
+func _on_the_stairs(down: bool) -> bool:
+	_clear()
+	var world: Node3D = Node3D.new()
+	_world = world
+	var run: float = STEPS * STEP.x
+	var rise: float = (STEPS + 1) * STEP.y
+	_solid(world, [Vector3(0, 0, 20), Vector3(0, 0, 0), Vector3(0, -1, 0), Vector3(0, -1, 20)], 20.0)
+	# The slope goes through the middle of each tread, as the game's do.
+	var head: float = -run - STEP.x * 0.5
+	_solid(world, [Vector3(0, 0, STEP.x * 0.5), Vector3(0, rise, head), Vector3(0, -1, head)], 4.0)
+	_solid(world, [Vector3(0, rise, head), Vector3(0, rise, head - 20), Vector3(0, -1, head - 20),
+			Vector3(0, -1, head)], 20.0)
+	var flight: StairFlight = StairFlight.new()
+	flight.steps = STEPS
+	flight.step_height = STEP.y
+	flight.step_depth = STEP.x
+	flight.first_height = STEP.y
+	flight.landing_height = rise
+	flight.width = 4.0
+	world.add_child(flight)
+	_player = PLAYER.instantiate() as Player3D
+	_player.position = Vector3(0, rise + 0.05, -run - 1.0) if down else Vector3(0, 0.05, 1.0)
+	world.add_child(_player)
+	_runner = scene_runner(world)
+	await physics_ticks(_runner, 10)
+	_model = _player.get_node(^"Model/Character") as CharacterModel
+	_feet = null
+	if _model.skeleton != null:
+		for node: Node in _model.skeleton.get_children():
+			if node is StairFeet:
+				_feet = node as StairFeet
+	if _feet == null:
+		return false
+	_model.skeleton.skeleton_updated.connect(_see_hips)
+	_runner.simulate_action_press("move_down" if down else "move_up")
+	for tick: int in 120:
+		await physics_ticks(_runner, 1)
+		if _feet.share >= 1.0 and absf(flight.to_local(_player.global_position).z + run * 0.5) < 0.5:
+			return true
+	fail("They never got onto the stairs")
+	return false
+
+
+# At once, so no player is left to hear what the next test does.
+func _clear() -> void:
+	if is_instance_valid(_world):
+		if _world.get_parent() != null:
+			_world.get_parent().remove_child(_world)
+		_world.free()
+	_world = null
+
+
+func _stop() -> void:
+	_runner.simulate_action_release("move_down")
+	_runner.simulate_action_release("move_up")
+
+
+func _hips() -> float:
+	return _hips_drawn
+
+
+func _see_hips() -> void:
+	_hips_drawn = (_model.skeleton.global_transform
+			* _model.skeleton.get_bone_global_pose(_feet.hips)).origin.y - _player.global_position.y
+
+
+func _solid(world: Node3D, side: Array[Vector3], wide: float) -> void:
+	var points: PackedVector3Array = []
+	for at: Vector3 in side:
+		points.append(at + Vector3.RIGHT * wide * 0.5)
+		points.append(at + Vector3.LEFT * wide * 0.5)
+	var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	shape.points = points
+	var piece: CollisionShape3D = CollisionShape3D.new()
+	piece.shape = shape
+	var ground: StaticBody3D = StaticBody3D.new()
+	ground.add_child(piece)
+	world.add_child(ground)

@@ -4,7 +4,8 @@ extends Node3D
 ## A flight of solid wooden steps, built from boxes as it loads (#204: the
 ## hatch's ramp became stairs). It's only a look: you walk on a smooth
 ## slope (a ramp's collision shape) laid along the same line, which the
-## treads straddle, so your feet never catch on a step edge.
+## treads straddle, so your feet never catch on a step edge. A [StairFlight]
+## inside it puts the player's boots on the treads.
 ##
 ## The flight starts at this node, at the foot of the bottom step, and climbs
 ## towards -z: [member rise] up over [member run] along. Each tread's middle
@@ -42,6 +43,8 @@ extends Node3D
 	set(value):
 		material = value
 		_rebuild()
+
+var _treads: StairFlight
 
 
 func _ready() -> void:
@@ -89,3 +92,17 @@ func _rebuild() -> void:
 		piece.material_override = material
 		piece.position = box.get_center()
 		add_child(piece, false, Node.INTERNAL_MODE_BACK)
+	_lay_treads()
+
+
+# Where the treads are, for the player's boots.
+func _lay_treads() -> void:
+	if not is_instance_valid(_treads):
+		_treads = StairFlight.new()
+		add_child(_treads, false, Node.INTERNAL_MODE_BACK)
+	_treads.steps = steps
+	_treads.step_height = step_rise()
+	_treads.step_depth = tread()
+	_treads.first_height = step_rise() * 0.5
+	_treads.landing_height = rise
+	_treads.width = width
