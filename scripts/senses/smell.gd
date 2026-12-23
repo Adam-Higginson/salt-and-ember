@@ -41,6 +41,11 @@ var shows: bool = true
 ## Something's already eating it.
 var claimed: bool = false
 
+## Something that draws them on but is never eaten: they only follow it. [member left] is
+## how much longer it will last, from 1 to 0.
+var to_follow: bool = false
+var left: float = 1.0
+
 var _ring: MeshInstance3D = null
 var _ring_look: ShaderMaterial = null
 var _cove: FishingCove = null

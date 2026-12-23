@@ -26,9 +26,11 @@ const FOLDER: String = "res://data/shops"
 var greeting: StringName = &""
 ## What the shopkeeper has to say before you browse, whenever any of
 ## [member errand_when] holds: handing over what somebody has sent you for. The
-## counter doesn't open after it; you come back to browse.
+## counter only opens after it with [member errand_opens].
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var errand: StringName = &""
+## Whether the counter opens once the errand has been said, or leaves you to come back.
+@export var errand_opens: bool = false
 ## When [member errand] plays: conditions like a dialogue's
 ## ([code]home_family_supper and not home_lamp[/code]). Any one is enough.
 @export var errand_when: PackedStringArray = PackedStringArray()
@@ -192,9 +194,11 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 		found.append("%s: stock_count must be -1 (no limit) or at least 1" % place)
 	if row.worn and row.on_bought.is_empty():
 		found.append("%s: it is worn, so on_bought must set the flag that puts it on" % place)
-	for field: String in ["requires", "prepaid_when"]:
-		var condition: String = row.requires if field == "requires" else row.prepaid_when
-		_condition_problems("%s %s" % [place, field], condition, registry, found)
+	_condition_problems("%s requires" % place, row.requires, registry, found)
+	_condition_problems("%s prepaid_when" % place, row.prepaid_when, registry, found)
+	_condition_problems("%s put_by_while" % place, row.put_by_while, registry, found)
+	if row.put_by_while.is_empty() != row.put_by_words.is_empty():
+		found.append("%s: put_by_while and put_by_words go together" % place)
 	for action: QuestAction in row.on_bought:
 		if action == null:
 			found.append("%s on_bought: an action slot is empty" % place)

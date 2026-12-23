@@ -112,11 +112,15 @@ func visit(player: Player3D) -> bool:
 	if conversation != null and conversation.is_active():
 		return false
 	_player = player
-	if conversation != null and shop.has_errand(_state()) \
-			and conversation.begin(shop.errand, player, keeper):
-		# You've met now: no welcome the next time.
-		_state().set_flag(Shop.met_flag(shop.id))
-		return true
+	if conversation != null and shop.has_errand(_state()):
+		if shop.errand_opens:
+			conversation.ended.connect(_open_after_greeting, CONNECT_ONE_SHOT)
+		if conversation.begin(shop.errand, player, keeper):
+			# You've met now: no welcome the next time.
+			_state().set_flag(Shop.met_flag(shop.id))
+			return true
+		if shop.errand_opens:
+			conversation.ended.disconnect(_open_after_greeting)
 	if _should_greet(conversation):
 		conversation.ended.connect(_open_after_greeting, CONNECT_ONE_SHOT)
 		if conversation.begin(shop.greeting, player, keeper):

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://cnkacwoq0odhi" path="res://scenes/props/home/slide.tscn" id="5_slide"]
 
 [node name="Launchers" type="Node3D"]
-editor_description = "The chain launchers on the home island (#904): the board they hang on, the rings and the slides. Rings run from the mill up to the bell, the summit and back; slides run down to the village, the west and the hives. Every errand still works on foot."
+editor_description = "The chain launchers on the home island (#904): the board they hang on, the rings and the slides. Rings run from the mill up to the bell, the summit and back; slides run down to the village, the west and the hives. Three rings (OverTheMill, OverTheLane, BackFromTheWest) are 16 to 19 metres off, out of reach until Jo's longer chain is on. Every errand still works on foot."
 
 [node name="Board" parent="." instance=ExtResource("3_board")]
 transform = Transform3D(-0.8944, 0, -0.4472, 0, 1, 0, 0.4472, 0, -0.8944, -15.06, 14.3, 35.1)
@@ -48,6 +48,24 @@ transform = Transform3D(-0.1961, 0, 0.9806, 0, 1, 0, -0.9806, 0, -0.1961, 13.6, 
 [node name="Landing" parent="Grips/UpFromTheGarden" index="3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.353, 0.3, -1.804)
 
+[node name="OverTheMill" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.9646, 0, -0.2639, 0, 1, 0, 0.2639, 0, -0.9646, -18, 25.5, 46)
+
+[node name="Landing" parent="Grips/OverTheMill" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, -1.8)
+
+[node name="OverTheLane" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.8762, 0, 0.4819, 0, 1, 0, -0.4819, 0, -0.8762, 20, 17.6, 50)
+
+[node name="Landing" parent="Grips/OverTheLane" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, -1.8)
+
+[node name="BackFromTheWest" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.4329, 0, -0.9014, 0, 1, 0, 0.9014, 0, -0.4329, -28.6, 14.3, 40.6)
+
+[node name="Landing" parent="Grips/BackFromTheWest" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.3, -1.8)
+
 [node name="Slides" type="Node3D" parent="."]
 
 [node name="ToTheVillage" parent="Slides" instance=ExtResource("5_slide")]
@@ -83,6 +101,9 @@ position = Vector3(20.5, 31, 86.0)
 [editable path="Grips/UnderTheSummit"]
 [editable path="Grips/BackToTheSummit"]
 [editable path="Grips/UpFromTheGarden"]
+[editable path="Grips/OverTheMill"]
+[editable path="Grips/OverTheLane"]
+[editable path="Grips/BackFromTheWest"]
 [editable path="Slides/ToTheVillage"]
 [editable path="Slides/ToTheWest"]
 [editable path="Slides/ToTheHives"]

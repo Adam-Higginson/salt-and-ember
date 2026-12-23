@@ -75,6 +75,8 @@ var sneaker: Sneaker = null
 
 var _meal: Smell = null
 var _following: bool = false
+# What it can't leave alone but doesn't eat (see [member Smell.to_follow]).
+var _toy: Smell = null
 var _eaten: float = 0.0
 ## Food it has turned down, and how much longer it will make a show of it.
 var _turned_down: Array[int] = []
@@ -316,11 +318,12 @@ func _go_to_food(who: Player3D) -> bool:
 	if _full <= 0.0 and appetite != null:
 		food = appetite.best(get_tree(), global_position, who.global_position)
 	_following = food != null
+	_toy = food if food != null and food.to_follow else null
 	if food == null:
 		return false
 	cycle.disengage()
 	# Food out of reach overhead is followed, not eaten.
-	if not _walk_to(food.global_position, 0.8) \
+	if not _walk_to(food.global_position, 0.8) and not food.to_follow \
 			and food.global_position.y - global_position.y < CLAW_REACH:
 		_meal = food
 		_meal.claimed = true
@@ -430,6 +433,8 @@ func _show_dial() -> void:
 		_dial.hide()
 	elif is_eating():
 		_dial.tell(SenseDial.Sign.MEAL, meal_left(), meal_left() * _meal_seconds < NEARLY_DONE)
+	elif _following and is_instance_valid(_toy) and mood == Mood.CALM:
+		_dial.tell(SenseDial.Sign.MEAL, _toy.left, _toy.left < 0.2)
 	elif mood == Mood.FIGHTING and _unnoticed > 0.2:
 		_dial.tell(SenseDial.Sign.LOSING, chase_left())
 	elif _shout > 0.0 and mood == Mood.FIGHTING:

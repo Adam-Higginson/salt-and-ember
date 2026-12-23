@@ -328,7 +328,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	if stage != null and stage.id == &"gather":
 		var missing: PackedStringArray = PackedStringArray()
 		if not Shopping.has_herring(state):
-			missing.append("Tom's put a herring by.")
+			missing.append("Tom sells herring.")
 		if not Shopping.has_spice(state):
 			missing.append("Jo has the spice.")
 		if not Shopping.has_thyme(state):

@@ -6,7 +6,7 @@
 -> after_vale
 ? home_asked and not home_fish
 -> give_fish
-? home_family_supper and not home_supper_herring and not home_supper_cut
+? home_family_supper and not home_supper_herring and not home_supper_cut and not home_tom_told
 -> nells_herring
 ? home_fished and not home_fished_told
 -> been_fishing
@@ -35,13 +35,12 @@ narrator: You got a *Herring*! For your twin's stew.
 -> END
 -> ask
 
-# Nell's, put by and paid for (#862). His counter plays this first (Shop.errand).
+# What he charges, and what he'll lend you instead (#908). His counter plays this first,
+# once, and then opens (Shop.errand).
 ~ nells_herring
-fisherman: Stew night, is it? I've put the best one by for you. Nell's settled up.
-@hold_up herring away
-set home_supper_herring
-narrator: You got a *Herring*! For Gran's stew.
-@put_away
+set home_tom_told
+fisherman: Stew night, is it? They're six coins each today. The boats hardly found any.
+fisherman: If you're short, my net's by the waterfall. Borrow it.
 -> END
 
 ~ ask

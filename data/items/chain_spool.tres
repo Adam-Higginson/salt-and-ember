@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://wf3bxiqyprfo"]
+
+[ext_resource type="Script" uid="uid://dj1hww6uo0ttx" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"chain_spool"
+display_name = "Longer Chain"
+lore = "Five metres more for your gran's launchers. Rings that were too far, aren't."
+color = Color(0.88, 0.65, 0.24, 1)
+model_path = "res://scenes/prototype/props/goods/chain_spool.tscn"
+model_size = Vector3(0.3, 0.28, 0.42)
+hold_up_path = "res://scenes/prototype/props/goods/chain_spool.tscn"
+hold_up_size = Vector3(0.42, 0.42, 0.42)
+hold_up_turn_degrees = 0.0
+throwable = false

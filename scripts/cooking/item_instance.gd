@@ -12,6 +12,8 @@ const MAX_QUALITY: int = 3
 var item: Item
 ## From 1 (normal) to 3. See the GDD's Quality section.
 var quality: int = MIN_QUALITY
+## How many helpings have been taken from it (see [member Item.helping]).
+var helped: int = 0
 ## What's in it, for a vessel; null for anything else.
 var contents: VesselContents = null
 
@@ -28,9 +30,16 @@ func is_vessel() -> bool:
 	return contents != null
 
 
+## How many helpings are left in it. 0 for anything that hasn't any.
+func helpings_left() -> int:
+	return maxi(0, item.helpings - helped) if item.helping != null else 0
+
+
 ## This item as plain data, for a save: what it is, how good, and what's in it.
 func to_dict() -> Dictionary:
 	var data: Dictionary = {"id": String(item.id), "quality": quality}
+	if helped > 0:
+		data["helped"] = helped
 	if is_vessel():
 		data["contents"] = contents.to_dict()
 	return data
@@ -43,6 +52,7 @@ static func from_dict(data: Dictionary) -> ItemInstance:
 	if kind == null:
 		return null
 	var made: ItemInstance = ItemInstance.new(kind, str(data.get("quality", 1)).to_int())
+	made.helped = str(data.get("helped", 0)).to_int()
 	if made.is_vessel() and data.get("contents") is Dictionary:
 		var inside: Dictionary = data["contents"]
 		made.contents.restore(inside)

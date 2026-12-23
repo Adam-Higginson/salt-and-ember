@@ -31,8 +31,10 @@ const STANDING: float = 0.7
 
 ## How far the hook goes with the longer chain on, in metres.
 const LONGEST_REACH: float = 20.0
+## How far it goes without.
+const REACH: float = 15.0
 
-var reach: float = 15.0
+var reach: float = REACH
 
 var _player: Player3D = null
 var _space: PhysicsDirectSpaceState3D = null

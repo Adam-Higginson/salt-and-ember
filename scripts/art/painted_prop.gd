@@ -12,9 +12,9 @@ const ENAMEL: Texture2D = preload("res://assets/placeholder/night/paint/enamel.w
 
 
 ## A part's material by its name in the model. One not listed keeps its own
-## picture, like the mug's glaze.
+## picture, like the mug's glaze. One stuff in two colours is Cloth and Cloth2.
 static func coat(made_of: String) -> ShaderMaterial:
-	match made_of:
+	match made_of.rstrip("0123456789"):
 		"Stone":
 			return strokes(STONE, 1.3)
 		"Flag":

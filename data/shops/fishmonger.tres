@@ -13,7 +13,9 @@ flag = &"home_supper_herring"
 [sub_resource type="Resource" id="Catch"]
 script = ExtResource("Stock")
 item = &"herring"
-price = 2
+price = 6
+put_by_while = "not home_supper_herring and not home_supper_cut"
+put_by_words = "Put by for Nell's stew."
 stock_count = 3
 quality = 2
 on_bought = Array[ExtResource("3_bhrck")]([SubResource("HerringHers")])
@@ -21,16 +23,21 @@ on_bought = Array[ExtResource("3_bhrck")]([SubResource("HerringHers")])
 [sub_resource type="Resource" id="HerringBack"]
 script = ExtResource("Want")
 item = &"herring"
-pays = 2
-keep = 1
-keep_while = "not home_supper_cut"
+pays = 4
 only_its_own = true
+
+[sub_resource type="Resource" id="Mackerel"]
+script = ExtResource("Want")
+item = &"mackerel"
+pays = 6
+most = 1
 
 [resource]
 script = ExtResource("Shop")
 id = &"fishmonger"
 title = "Fishmonger"
 errand = &"fisherman"
-errand_when = PackedStringArray("home_family_supper and not home_supper_herring and not home_supper_cut")
+errand_when = PackedStringArray("home_family_supper and not home_supper_herring and not home_supper_cut and not home_tom_told")
+errand_opens = true
 stock = Array[ExtResource("Stock")]([SubResource("Catch")])
-wants = Array[ExtResource("Want")]([SubResource("HerringBack")])
+wants = Array[ExtResource("Want")]([SubResource("HerringBack"), SubResource("Mackerel")])

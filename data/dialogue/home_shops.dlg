@@ -2,7 +2,7 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
-? home_family_supper and not home_supper_spice and not home_supper_cut
+? home_family_supper and not home_supper_spice and not home_supper_cut and not home_jo_told
 -> nells_spice
 ? home_family_supper and not home_lamp
 -> lamp
@@ -28,16 +28,13 @@ shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of
 shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it's ready to light.
 -> END
 
-# Nell's, paid for (#862), and a lamp for the wood while you're here. Her counter
-# plays this first (Shop.errand).
+# What she charges, and the crate she can't get back (#908), and a lamp for the wood while
+# you're here. Her counter plays this first, once, and then opens (Shop.errand).
 ~ nells_spice
-shopkeeper: Here's Nell's spice, love. All paid for.
-@hold_up spice_packet away
+set home_jo_told
 set home_spice_seen
-set shop.general_store.spice_packet
-set home_supper_spice
-narrator: You got a *Spice Packet*! For Gran's stew.
-@put_away
+shopkeeper: Spice for Nell? Four coins, love. I lost a whole crate of it over the side.
+shopkeeper: It washed up on the west beach, and now there's a crab sitting on it. Get a packet off that crab and you can have it.
 ? home_lamp
 -> END
 shopkeeper: Take this too, love. It'll be dark before you're done.

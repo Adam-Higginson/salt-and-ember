@@ -322,6 +322,30 @@ item = &"lamp"
 [node name="HandLamp" parent="Shopfront/Lamp" instance=ExtResource("849_lamp")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0.546, 0)
 
+[node name="ClockworkCrab" type="Node3D" parent="Shopfront"]
+position = Vector3(-1.2, 1.082, -0.18)
+rotation = Vector3(0, 0.45, 0)
+script = ExtResource("Good")
+item = &"clockwork_crab"
+
+[node name="StrongBait" type="Node3D" parent="Shopfront"]
+position = Vector3(0.98, 1.082, -0.12)
+rotation = Vector3(0, -0.25, 0)
+script = ExtResource("Good")
+item = &"strong_bait"
+
+[node name="LongerChain" type="Node3D" parent="Shopfront"]
+position = Vector3(1.3, 1.082, -0.24)
+rotation = Vector3(0, -0.4, 0)
+script = ExtResource("Good")
+item = &"chain_spool"
+
+[node name="Kite" type="Node3D" parent="Shopfront"]
+position = Vector3(-1.02, 1.6, -1.12)
+rotation = Vector3(0, 0.12, 0)
+script = ExtResource("Good")
+item = &"kite"
+
 [node name="ShelfLoaf1" parent="Shopfront" instance=ExtResource("Bread")]
 editor_description = "Only dressing: what's for sale stands on the counter."
 position = Vector3(-0.45, 1.607, -1.22)

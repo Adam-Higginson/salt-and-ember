@@ -25,6 +25,12 @@ var requires: String = ""
 ## Worn, not carried: buying it never fills the toolbar. Its
 ## [member on_bought] sets the flag that puts it on the player, so it is saved.
 @export var worn: bool = false
+## The first of these is put by for somebody while this holds, and never reaches your hands
+## ([code]not home_supper_herring[/code]: Nell's). [member on_bought] ticks it off.
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var put_by_while: String = ""
+## What the counter says then: "Put by for Nell."
+@export var put_by_words: String = ""
 ## What buying one does, in order: set a flag, move a quest on, the lantern
 ## says something. The same actions a quest stage uses.
 @export var on_bought: Array[QuestAction] = []
