@@ -1,12 +1,15 @@
-// Banks of fog sliding aft past a ship that never moves (passing_by.gd). Each
-// is a soft card facing you. It thins where it meets the ship, the sea or you.
+// Banks of the storm's own fog sliding aft past a ship that never moves
+// (passing_by.gd). Each is a soft card facing you, curling over on itself like the
+// storm in the spyglass. It thins where it meets the ship, the sea or you.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled,
 		skip_vertex_transform;
 
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
-uniform vec4 colour : source_color = vec4(0.4, 0.49, 0.53, 1.0);
+uniform vec4 colour : source_color = vec4(0.33, 0.28, 0.47, 1.0);
 uniform float thickness : hint_range(0.0, 1.0) = 0.5;
+// How bright the lightning in the storm is now.
+uniform float flash = 0.0;
 // How many times further from the ship the banks have drawn back.
 uniform float apart = 1.0;
 uniform float travel = 0.0;
@@ -17,20 +20,10 @@ varying float ends;
 varying float seed;
 varying float over_sea;
 
-// Whole-number noise: the usual sin() kind leaves square patches here.
-float speck(vec2 p) {
-	uvec2 q = uvec2(ivec2(p) + 32768) * uvec2(1597334673u, 3812015801u);
-	uint n = (q.x ^ q.y) * 1597334673u;
-	n ^= n >> 15u;
-	return float(n & 0xffffu) / 65535.0;
-}
+#include "res://shaders/spyglass_clouds.gdshaderinc"
 
-float cloud(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(speck(i), speck(i + vec2(1, 0)), f.x),
-			mix(speck(i + vec2(0, 1)), speck(i + vec2(1, 1)), f.x), f.y);
+float puffs(vec2 p) {
+	return noise(p) * 0.56 + noise(p * 2.13 + 14.7) * 0.28 + noise(p * 4.4 + 2.3) * 0.16;
 }
 
 void vertex() {
@@ -46,15 +39,25 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = UV * vec2(3.2, 1.7) + seed;
-	float puff = cloud(p + TIME * 0.03) * 0.6 + cloud(p * 2.3 - TIME * 0.05) * 0.4;
 	vec2 from = (UV - 0.5) * 2.0;
 	float soft = 1.0 - smoothstep(0.15, 1.0, length(from));
 	float depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	float room = clamp((VERTEX.z - behind.z / behind.w) / 6.0, 0.0, 1.0);
 	float near = smoothstep(5.0, 18.0, -VERTEX.z);
-	ALBEDO = colour.rgb;
-	ALPHA = soft * smoothstep(0.2, 0.75, puff) * thickness * ends * room * near
-			* smoothstep(-0.2, 4.0, over_sea);
+	float most = soft * thickness * ends * room * near * smoothstep(-0.2, 4.0, over_sea);
+	if (most < 0.004) {
+		discard;
+	}
+	// Two slow eddies turn the bank over on itself.
+	vec2 at = UV * vec2(3.2, 1.7);
+	at = curl(at, vec2(1.0, 0.75), 0.55, 1.5 + 0.5 * sin(TIME * 0.21 + seed));
+	at = curl(at, vec2(2.25, 0.95), 0.5, -1.2 - 0.5 * sin(TIME * 0.17 + seed * 1.7));
+	at += seed;
+	float body = puffs(at + TIME * 0.03);
+	float fine = puffs(at * 3.1 + body * 1.6 - TIME * 0.05);
+	float puff = body * 0.65 + fine * 0.35;
+	float fold = smoothstep(0.3, 0.72, puff);
+	ALBEDO = colour.rgb * mix(0.5, 1.35, fold) + vec3(0.1, 0.06, 0.26) * flash * fold;
+	ALPHA = smoothstep(0.28, 0.66, puff) * most;
 }

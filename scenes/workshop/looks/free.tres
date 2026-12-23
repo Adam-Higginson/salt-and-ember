@@ -51,6 +51,6 @@ values = Dictionary[String, Variant]({
 "water:horizon_fade_start": 350.0,
 "water:horizon_fade_end": 1100.0,
 "fog:colour": Color(0.96, 0.74, 0.62, 1),
-"fog:thickness": 0.28,
+"fog:thickness": 0.14,
 "fog:apart": 2.6
 })

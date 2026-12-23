@@ -40,6 +40,7 @@ noise = SubResource("FastNoiseLite_w24vu")
 seamless = true
 
 [resource]
+render_priority = -2
 render_priority = -20
 shader = ExtResource("1_2f1w5")
 shader_parameter/gone_by = Vector2(0, 0)

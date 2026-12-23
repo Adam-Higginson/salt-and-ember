@@ -35,8 +35,8 @@ const _SWAYING: int = 1 << 18
 ## The sky, sea, sun and fog as the fog draws back, from lost in it to clear of
 ## it: files like the home island's evening, in res://scenes/workshop/looks/.
 @export var looks: Array[EveningLook] = []
-@export var cold_density: float = 0.021
-@export var warm_density: float = 0.0016
+@export var cold_density: float = 0.0055
+@export var warm_density: float = 0.0003
 ## Metres of sea a second going past her.
 @export var drifting: float = 0.5
 @export var under_way: float = 4.5
@@ -49,6 +49,8 @@ const _SWAYING: int = 1 << 18
 @export var air: WorldEnvironment = null
 @export var sun: DirectionalLight3D = null
 @export var passing: PassingBy = null
+@export var storm: StormWall = null
+@export var breeze: ShipWind = null
 @export var lamps: Node3D = null
 @export var light: OmniLight3D = null
 @export var fire: MeshInstance3D = null
@@ -164,7 +166,7 @@ func _show() -> void:
 	for room: ReflectionProbe in rooms:
 		var warmed: float = clampf(
 				(reach - room.global_position.distance_to(global_position)) / 8.0, 0.0, 1.0)
-		room.ambient_color = Color(0.42, 0.56, 0.66).lerp(Color(1.0, 0.74, 0.52), warmed)
+		room.ambient_color = Color(0.5, 0.46, 0.68).lerp(Color(1.0, 0.74, 0.52), warmed)
 		room.ambient_color_energy = lerpf(0.4, 0.8, warmed)
 	if spread >= 1.0 and not _rooms_seen_lit:  # what gleams should mirror the kept ship
 		for room: ReflectionProbe in rooms:
@@ -213,6 +215,13 @@ func _clear_the_air() -> void:
 	# Fog doubles and halves by eye, so go between the two by ratio.
 	weather.fog_density = cold_density * pow(warm_density / cold_density, clearing)
 	passing.speed = lerpf(drifting, under_way, clearing)
+	storm.clearing = clearing
+	if not Engine.is_editor_hint():
+		breeze.blowing = clearing
+	storm.lantern = minf(flame, 1.0)
+	# It holds the graveyard fog off, as he did, and further as the light runs aft.
+	var held: float = minf(flame, 1.0) * lerpf(9.0, whole_ship * 1.3, spread)
+	storm.sanctuary = Vector4(global_position.x, global_position.y + 1.1, global_position.z, held)
 	# The lantern lays its light on the sea.
 	var lamp: Color = light.light_color.srgb_to_linear()
 	var at: Vector3 = light.global_position

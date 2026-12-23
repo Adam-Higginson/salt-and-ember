@@ -36,9 +36,26 @@ uniform float lit_within = 0.0;
 uniform float see_through : hint_range(0.0, 1.0) = 0.0;
 
 varying float up;
+// How far a fold of sailcloth turns to the light, or below nought from it.
+varying float folded;
 
 vec3 ramp(vec3 dark, vec3 body, vec3 light, float t) {
 	return t < 0.5 ? mix(dark, body, t * 2.0) : mix(body, light, t * 2.0 - 1.0);
+}
+
+// How far the wind pushes a sail aft (or, below nought, fills it forward) at p.
+// swing.z is the wind: with none she hangs slack and barely stirs; with it she fills,
+// and gusts roll across the cloth with ripples running after them.
+float canvas(vec3 p, float much) {
+	float turn = TAU * swing.x;
+	float blow = swing.z;
+	float slack = 1.8 * much * (1.0 - much) * (1.0 - blow);
+	float breath = (sin(turn * 0.8 - p.y * 0.35) * 0.26 + sin(turn * 2.1 + p.x * 0.5) * 0.09) * (0.3 + blow);
+	float along = turn * 2.3 - p.x * 0.75 + p.y * 0.45;
+	float gust = smoothstep(-0.1, 1.0, sin(along)) * (0.75 + 0.25 * sin(turn * 0.37)) * blow;
+	float ripples = sin(along * 5.0 + sin(p.y * 1.3) * 0.8) * gust * 0.1;
+	float shiver = sin(turn * 7.0 + p.x * 1.7 + p.y * 1.1) * 0.07 * much * (0.35 + 0.65 * blow);
+	return (slack - breath - 0.75 * gust - ripples - shiver) * much;
 }
 
 // Moves what hangs, billows or trails. The builder's second UVs say how (hangs()
@@ -54,9 +71,7 @@ vec3 swayed(vec3 p, float kind, float much) {
 		return p + vec3(sin(angle.x) * much, much * (1.0 - cos(angle.x)), -sin(angle.y) * much);
 	}
 	if (kind < 2.0) {  // sailcloth: it fills and slackens, and shivers at its foot
-		float fill = sin(turn * 0.8 - p.y * 0.35) * 0.26 + sin(turn * 2.1 + p.x * 0.5) * 0.09;
-		float shiver = sin(TAU * swing.x * 7.0 + p.x * 1.7 + p.y * 1.1) * 0.07;
-		return p + vec3(sin(angle.x) * much * 0.6, 0.0, -(fill + shiver * much) * much * (0.6 + swing.z));
+		return p + vec3(sin(angle.x) * much * 0.6, 0.0, canvas(p, much));
 	}
 	if (kind < 3.0) {  // a taut line
 		float thrum = sin(TAU * swing.x * 5.3 + late * 40.0) * 0.012;
@@ -69,8 +84,19 @@ vec3 swayed(vec3 p, float kind, float much) {
 }
 
 void vertex() {
+	folded = 0.0;
 	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (UV2.y > 0.0) {
+#ifdef CLOTH
+		if (UV2.x >= 1.0 && UV2.x < 2.0) {
+			// Turn the cloth's face with its folds, so they catch the light.
+			float here = canvas(VERTEX, UV2.y);
+			vec2 slope = vec2(canvas(VERTEX + vec3(0.1, 0.0, 0.0), UV2.y),
+					canvas(VERTEX + vec3(0.0, 0.1, 0.0), UV2.y)) - here;
+			folded = clamp((slope.x * 0.8 - slope.y * 0.6) * 24.0, -1.0, 1.0);
+			NORMAL = normalize(NORMAL - vec3(slope * 10.0 * NORMAL.z * 2.0, 0.0));
+		}
+#endif
 		VERTEX = swayed(VERTEX, UV2.x, UV2.y);
 	}
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
@@ -119,6 +145,10 @@ void fragment() {
 	}
 	vec3 colour = mix(old, fresh, lit) * tint;
 	colour *= mix(0.85, 1.0, shut);
+#ifdef CLOTH
+	// Light comes through the cloth as well as off it, so shade both.
+	colour *= mix(vec3(1.0), folded > 0.0 ? vec3(1.15, 1.1, 1.0) : vec3(0.42, 0.34, 0.5), abs(folded));
+#endif
 	ALBEDO = colour;
 	NORMAL_MAP = texture(relief, UV).rgb;
 	NORMAL_MAP_DEPTH = mix(ghost_relief, kept_relief, lit);

@@ -15,6 +15,10 @@
 [ext_resource type="Resource" path="res://scenes/workshop/looks/thinning.tres" id="look_thinning"]
 [ext_resource type="Resource" path="res://scenes/workshop/looks/free.tres" id="look_free"]
 [ext_resource type="Shader" path="res://scenes/workshop/passing_fog.gdshader" id="fog"]
+[ext_resource type="Shader" path="res://scenes/workshop/storm_wall.gdshader" id="storm"]
+[ext_resource type="Shader" uid="uid://rbr6rdn4num6" path="res://shaders/storm_fog.gdshader" id="murk"]
+[ext_resource type="Script" path="res://scenes/workshop/storm_wall.gd" id="storm_wall"]
+[ext_resource type="Script" path="res://scenes/workshop/ship_wind.gd" id="ship_wind"]
 [ext_resource type="Shader" path="res://scenes/workshop/fire.gdshader" id="flame"]
 [ext_resource type="Shader" path="res://scenes/workshop/ember.gdshader" id="ember"]
 [ext_resource type="Texture3D" path="res://scenes/workshop/fire_noise.tres" id="fire_noise"]
@@ -34,7 +38,7 @@ radiance_size = 2
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.68, 0.74, 1)
+ambient_light_color = Color(0.62, 0.58, 0.78, 1)
 ambient_light_energy = 0.5
 tonemap_mode = 2
 ssao_enabled = true
@@ -42,12 +46,55 @@ ssao_radius = 1.4
 ssao_intensity = 2.5
 glow_enabled = true
 fog_enabled = true
-fog_light_color = Color(0.27, 0.35, 0.39, 1)
+fog_light_color = Color(0.25, 0.21, 0.37, 1)
 fog_density = 0.013
 fog_sky_affect = 1.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0
+volumetric_fog_length = 100.0
+volumetric_fog_sky_affect = 0.4
+volumetric_fog_ambient_inject = 0.0
 
 [sub_resource type="BoxShape3D" id="PostShape"]
 size = Vector3(0.28, 2.8, 0.28)
+
+[sub_resource type="ShaderMaterial" id="StormPaint"]
+render_priority = -1
+shader = ExtResource("storm")
+
+[sub_resource type="FastNoiseLite" id="MurkNoise"]
+noise_type = 3
+seed = 747
+frequency = 0.035
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture3D" id="MurkBillows"]
+width = 64
+height = 32
+depth = 64
+noise = SubResource("MurkNoise")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="MurkPaint"]
+shader = ExtResource("murk")
+shader_parameter/billows = SubResource("MurkBillows")
+shader_parameter/albedo = Color(0.42, 0.36, 0.6, 1)
+shader_parameter/emission = Vector4(0.042, 0.042, 0.078, 1)
+shader_parameter/night = 1.0
+shader_parameter/front_glow = 0.0
+shader_parameter/glow_gain = 1.7
+shader_parameter/low_height = 9.0
+shader_parameter/breakup = 1.0
+shader_parameter/soft_front = 0.05
+
+[sub_resource type="CylinderMesh" id="StormRing"]
+top_radius = 1.0
+bottom_radius = 1.0
+height = 1.0
+radial_segments = 72
+rings = 1
+cap_top = false
+cap_bottom = false
 
 [sub_resource type="ShaderMaterial" id="FogPaint"]
 shader = ExtResource("fog")
@@ -371,8 +418,9 @@ metadata/location_name = "The Salt and Ember, a ghost"
 environment = SubResource("Air")
 
 [node name="Sun" parent="."]
+light_volumetric_fog_energy = 0.4
 rotation = Vector3(-0.62, -2.3, 0)
-light_color = Color(0.72, 0.86, 0.95, 1)
+light_color = Color(0.78, 0.74, 1, 1)
 light_energy = 0.65
 
 [node name="Ship" parent="."]
@@ -454,6 +502,31 @@ wicks = PackedVector3Array(-0.055, 0.319, 0.051, -0.077, 0.247, -0.049, 0.029, 0
 size = 0.17
 ship = NodePath("../../Model")
 
+[node name="Murk" type="FogVolume" parent="."]
+editor_description = "The Grave of the Lanterns' own fog, close about her: violet folds that glow and catch the lantern's light. Storm's Thickness says how thick."
+position = Vector3(0, 28, 0)
+size = Vector3(230, 60, 230)
+material = SubResource("MurkPaint")
+
+[node name="Storm" type="MeshInstance3D" parent="." node_paths=PackedStringArray("murk", "air")]
+editor_description = "The violet storm from the spyglass, in a ring round her. It draws off as the fog clears and leaves a bank astern."
+material_override = SubResource("StormPaint")
+cast_shadow = 0
+mesh = SubResource("StormRing")
+script = ExtResource("storm_wall")
+fog = SubResource("FogPaint")
+murk = NodePath("../Murk")
+air = NodePath("../Air")
+
+[node name="Wind" type="Node3D" parent="."]
+editor_description = "The fair wind that comes as the fog clears: white streaks like home waters'. Density is how many, Opacity how plain."
+script = ExtResource("ship_wind")
+density = 0.9
+length = 13.0
+curl_chance = 0.0
+opacity = 0.32
+drift_speed = 6.0
+
 [node name="PaintedLook" type="Node" parent="." node_paths=PackedStringArray("world")]
 editor_description = "The painted finish, a brush over the whole picture, about half strength close by and full from 25 m. A bigger Brush or Paint Mix looks looser, but breaks up the rigging. F2 turns it on and off while you play."
 script = ExtResource("painted")
@@ -478,7 +551,7 @@ intensity = 0.5
 size = Vector3(13.6, 5.5, 12.9)
 interior = true
 ambient_mode = 2
-ambient_color = Color(0.42, 0.56, 0.66, 1)
+ambient_color = Color(0.5, 0.46, 0.68, 1)
 ambient_color_energy = 0.4
 
 [node name="Cabin" type="ReflectionProbe" parent="Rooms"]
@@ -487,7 +560,7 @@ intensity = 0.5
 size = Vector3(8.3, 2.6, 5.5)
 interior = true
 ambient_mode = 2
-ambient_color = Color(0.42, 0.56, 0.66, 1)
+ambient_color = Color(0.5, 0.46, 0.68, 1)
 ambient_color_energy = 0.4
 
 [node name="People" parent="."]
@@ -1075,7 +1148,7 @@ script = ExtResource("passing")
 sea = ExtResource("sea")
 fog = SubResource("FogPaint")
 
-[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "lamps", "light", "fire", "embers", "burst", "fires", "glow", "rooms", "reach_in")]
+[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "storm", "breeze", "lamps", "light", "fire", "embers", "burst", "fires", "glow", "rooms", "reach_in")]
 editor_description = "The relighting. Drag Flame, Spread and Clearing in the Inspector to see any moment of it, and set them back to 0 after."
 position = Vector3(0, 6.6, -25)
 script = ExtResource("relit")
@@ -1084,6 +1157,8 @@ ship = NodePath("../Model")
 air = NodePath("../Air")
 sun = NodePath("../Sun")
 passing = NodePath("../PassingBy")
+storm = NodePath("../Storm")
+breeze = NodePath("../Wind")
 lamps = NodePath("../Lamps")
 light = NodePath("Light")
 fire = NodePath("Fire")
@@ -1132,6 +1207,7 @@ cast_shadow = 0
 mesh = SubResource("GlowQuad")
 
 [node name="Light" type="OmniLight3D" parent="GreatLanternRelit"]
+light_volumetric_fog_energy = 2.2
 visible = false
 position = Vector3(0, 1.1, 0)
 light_color = Color(1, 0.66, 0.32, 1)
