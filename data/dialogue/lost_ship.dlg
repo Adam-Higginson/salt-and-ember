@@ -103,8 +103,10 @@ lantern: Mm. That was kind.
 lantern: It goes in, and it just goes out again.
 ? not ship_soup_card_read
 lantern: Whoever cooked here must have known what one of us eats.
-? ship_soup_card_read
+? ship_soup_card_read and ship_supper_plain_soup
 lantern: Red, it said. And don't be shy with the chilli.
+? ship_soup_card_read and not ship_supper_plain_soup
+lantern: Soup, it said. Tomato and onion, in the water.
 @shot free
 
 ~ soup

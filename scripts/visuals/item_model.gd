@@ -20,12 +20,19 @@ const BOARD_SIZE: Vector3 = Vector3(0.5, 0.06, 0.34)
 ## A plate or bowl (a vessel carried whole).
 const PLATE_RADIUS: float = 0.21
 const PLATE_HEIGHT: float = 0.03
+## A bowl's outline: how far out and how high, from under its foot, up over the lip and
+## down to the middle inside.
+const BOWL_OUTLINE: Array[Vector2] = [Vector2(0.0, 0.004), Vector2(0.06, 0.0), Vector2(0.066, 0.01),
+		Vector2(0.112, 0.036), Vector2(0.14, 0.068), Vector2(0.15, 0.096), Vector2(0.144, 0.099),
+		Vector2(0.134, 0.07), Vector2(0.106, 0.041), Vector2(0.06, 0.02), Vector2(0.0, 0.015)]
+const BOWL_SIDES: int = 28
 
 ## How a liquid's surface is drawn: glossy, gently rippling.
 const LIQUID_SHADER: Shader = preload("res://shaders/liquid_surface.gdshader")
 
 ## One material per colour, shared by every model.
 static var _materials: Dictionary[Color, StandardMaterial3D] = {}
+static var _bowl_mesh: ArrayMesh = null
 
 
 ## Starts reading the model files [method build] needs for [param instance], and
@@ -133,7 +140,7 @@ static func liquid_surface(vessel: Item, liquid: Item) -> MeshInstance3D:
 	var radius: float = 0.14
 	match vessel.vessel_shape:
 		Item.VesselShape.BOWL:
-			radius = 0.13
+			radius = 0.137
 		Item.VesselShape.PAN:
 			radius = 0.17
 	mesh.top_radius = radius
@@ -241,7 +248,7 @@ static func _add_vessel(root: Node3D, item: Item) -> void:
 	var colour: Color = item.color
 	match item.vessel_shape:
 		Item.VesselShape.BOWL:
-			var bowl: MeshInstance3D = _cup(0.15, 0.09, 0.09, colour)
+			var bowl: MeshInstance3D = _mesh_instance(_open_bowl(), colour, Vector3.ZERO)
 			bowl.name = "Bowl"
 			root.add_child(bowl)
 		Item.VesselShape.PAN:
@@ -286,6 +293,30 @@ static func _cup(top: float, bottom: float, height: float, color: Color) -> Mesh
 	mesh.radial_segments = 12
 	mesh.rings = 1
 	return _mesh_instance(mesh, color, Vector3.UP * height / 2.0)
+
+
+# A bowl you can see into: turned from its outline, up the outside, over the lip and
+# down the inside.
+static func _open_bowl() -> ArrayMesh:
+	if _bowl_mesh != null:
+		return _bowl_mesh
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring: int in BOWL_OUTLINE.size() - 1:
+		for i: int in BOWL_SIDES:
+			var corners: Array[Vector3] = []
+			for at: Array in [[ring, i], [ring + 1, i], [ring + 1, i + 1], [ring, i + 1]]:
+				var which: int = at[0]
+				var turn: int = at[1]
+				var out: Vector2 = BOWL_OUTLINE[which]
+				var angle: float = TAU * turn / BOWL_SIDES
+				corners.append(Vector3(cos(angle) * out.x, out.y, sin(angle) * out.x))
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				tool.add_vertex(corners[k])
+	tool.index()
+	tool.generate_normals()
+	_bowl_mesh = tool.commit()
+	return _bowl_mesh
 
 
 # Where food number [param index] of [param count] sits on a vessel, as x and

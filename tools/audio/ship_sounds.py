@@ -123,17 +123,33 @@ def arrival():
         end = min(i + len(sound), len(bed))
         bed[i:end] += sound[:end - i] * loud
 
-    for at, long, tune, under in ((0.3, 3.9, A, (73.42, 146.83, 220.0)),
-                                  (3.5, 3.8, C, (87.31, 174.61, 261.63)),
+    # Each is still sounding as the next begins: one tune, with no hole in it.
+    for at, long, tune, under in ((0.3, 5.0, A, (73.42, 146.83, 220.0)),
+                                  (3.5, 4.6, C, (87.31, 174.61, 261.63)),
                                   (6.4, 10.4, B, (98.0, 146.83, 196.0, 293.66, 392.0))):
-        grow = {A: 0.55, C: 0.75, B: 1.0}[tune]
+        grow = {A: 0.8, C: 0.85, B: 1.0}[tune]
+        fall = 5.0 if tune == B else 1.2
         for note in under:
-            put(at, stringed(note, long, 0.7, min(long * 0.6, 5.0)), 0.34 * grow)
-        put(at + 0.2, stringed(tune, long, 0.12, min(long * 0.6, 5.0)), 0.6 * grow)
-        put(at + 0.2, stringed(tune * 2, long, 0.5, min(long * 0.6, 5.0)), 0.22 * grow)
+            put(at, stringed(note, long, 0.7, fall), 0.34 * grow)
+        put(at + 0.2, stringed(tune, long, 0.12, fall), 0.6 * grow)
+        put(at + 0.2, stringed(tune * 2, long, 0.5, fall), 0.22 * grow)
         put(at + 0.2, plucked(tune), 0.4 * grow)
         put(at + 0.22, plucked(tune * 2), 0.14 * grow)
     return level(ends(settle(bed)[:int((seconds + 1.5) * RATE)], 0.004, 2.5), 0.66)
+
+
+def sea_air():
+    """Open air over moving water: the top of the sound, that the fog kept from her."""
+    seconds, over = 24.0, 3.0
+    whole = seconds + over
+    t = times(whole)
+    ears = []
+    for ear in range(2):
+        swell = 0.62 + 0.24 * np.sin(2 * np.pi * t * 3 / seconds + ear * 0.7) \
+            + 0.14 * np.sin(2 * np.pi * t * 5 / seconds + 2 + ear)
+        low, high = level(between(noise(whole), 1500, 3600), 1), level(between(noise(whole), 3600, 8000), 1)
+        ears.append((low + 0.8 * high * swell) * swell)
+    return level(sea.closed(np.stack(ears, 1), over), 0.6)
 
 
 def under_way():
@@ -265,8 +281,9 @@ MADE = {
     "sail_2": lambda: sail(650),
     "arrival": arrival,
     "under_way": under_way,
+    "sea_air": sea_air,
 }
-LOOPS = ("stove_fire", "soup_simmer", "under_way")
+LOOPS = ("stove_fire", "soup_simmer", "under_way", "sea_air")
 
 
 def main():

@@ -27,6 +27,9 @@ signal rattled
 @export var key_sound: AudioStream
 @export var swing_sound: AudioStream
 @export var rattle_sound: AudioStream
+## How loud it all is, and the most it can be with your ear to it, in decibels.
+@export var volume_db: float = -8.0
+@export var loudest_db: float = -6.0
 
 var is_open: bool = false
 
@@ -41,6 +44,8 @@ func _ready() -> void:
 		_shut.append(leaf.basis)
 	_voice = AudioStreamPlayer3D.new()
 	_voice.unit_size = 5.0
+	_voice.volume_db = volume_db
+	_voice.max_db = loudest_db
 	add_child(_voice)
 	reach.interacted.connect(try_open)
 	reach.describe_interact = func(_who: Player3D) -> String:

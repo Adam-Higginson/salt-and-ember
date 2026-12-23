@@ -1381,7 +1381,7 @@ def homely():
             else:
                 jar(part, (x, y + .022, -.83), .065, rng.uniform(.14, .22), tint=rng.choice([(.55, .8, .85), (1.1, .7, .45), (.95, .95, .9)]))
                 x += .19
-    for x, z in ((-.55, .72), (.35, 1.28), (1.2, .7), (1.7, 1.25)):
+    for x, z in ((-.55, .72), (.35, 1.28), (1.15, .7), (-.3, 1.27)):
         lathe(part, (x, 1.81, z), [(0, .006), (.045, 0), (.09, .035), (.105, .07), (.095, .07), (.07, .03), (0, .02)], "Glaze", 14, rng.choice([(.6, .85, .9), (1, .95, .85), (1.1, .75, .5)]))
         tube(part, [(x + .06, 1.86, z), (x + .16, 1.9, z + .03)], [.012, .008], "Lining", 6, (1.3, 1.2, 1))
     # Rugs where feet are cold.
@@ -1705,11 +1705,11 @@ def left_behind():
         end = V((foot.x + .16, MAIN + .04, z + .1))  # and the end that stayed aboard
         tube(part, [V((foot.x + .06, MAIN + 1.0, z)), V((foot.x + .1, MAIN + .4, z + .05)), end, end + V((.35, 0, .12)), end + V((.6, 0, -.1))], .017, "Rope", 6)
     sea_boot(part, V((3.1, MAIN + .046, 1.7)), V((-.62, 0, .78)))
-    # A crook to hang him from, small enough for the table, over a scorched bowl.
+    # A crook to hang him from, small enough for the table, and a scorched bowl by it.
     x, z = 1.95, 1.0
     lathe(part, (x + .18, 1.81, z), [(0, .02), (.07, .02), (.08, 0), (.05, .03), (0, .03)], "Gilt", 12)
     tube(part, [(x + .18, 1.83, z), (x + .18, 2.3, z), (x + .15, 2.38, z), (x + .07, 2.41, z), (x, 2.37, z), (x - .01, 2.33, z), (x + .02, 2.31, z)], .012, "Gilt", 7)
-    lathe(part, (x, 1.81, z), [(0, .008), (.05, 0), (.1, .04), (.115, .075), (.105, .075), (.08, .035), (0, .022)], "Glaze", 16, (.32, .27, .25))
+    lathe(part, (1.62, 1.81, .74), [(0, .008), (.05, 0), (.1, .04), (.115, .075), (.105, .075), (.08, .035), (0, .022)], "Glaze", 16, (.32, .27, .25))
     lamp_card(part, V((-1.3, 2.08, -.945)))
     stool_over(part, V((2.72, FLOOR, 2.12)), .5)
     log_book(part, V((-.42, 7.528, 9.22)), .1)

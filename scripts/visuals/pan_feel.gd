@@ -26,6 +26,7 @@ const BUBBLE_HEIGHT: float = 0.3
 ## still to come), and the chime of the golden moment.
 @export var sizzle_sound: AudioStream
 @export var chime_sound: AudioStream
+@export var chime_db: float = 0.0
 ## How bright the golden glow gets, at the top of its pulse.
 @export var glow_energy: float = 1.6
 
@@ -63,6 +64,7 @@ func _ready() -> void:
 	add_child(_glow)
 	_sizzle = _sound_player("Sizzle", sizzle_sound)
 	_chime = _sound_player("Chime", chime_sound)
+	_chime.volume_db = chime_db
 	_bubble_anchor = Node3D.new()
 	_bubble_anchor.name = "BubbleAnchor"
 	_bubble_anchor.position = Vector3.UP * BUBBLE_HEIGHT
@@ -238,6 +240,7 @@ static func make_steam() -> CPUParticles3D:
 	var steam: CPUParticles3D = CPUParticles3D.new()
 	steam.name = "Steam"
 	steam.emitting = false
+	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Riding with the pan: the ship sails on, and steam left in the world
 	# would stream away behind it.
 	steam.local_coords = true

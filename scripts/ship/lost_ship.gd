@@ -34,7 +34,19 @@ const CARD: StringName = &"ship_soup_card_read"
 ## The captain's cabin and the galley with its crawl, in the ship's space.
 const CABIN: AABB = AABB(Vector3(-4.3, 6.4, 6.27), Vector3(8.6, 3.0, 5.6))
 const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
+## How long the soup takes to bring him round, in seconds.
+const COMES_ROUND: float = 1.9
 const FIREWOOD: StringName = &"firewood"
+## Said as often as they're needed. Everything else is said once.
+const AGAIN: Array[StringName] = [&"go_back", &"locked", &"fog_at_the_hatch",
+		&"nothing_to_burn", &"pot_spoilt", &"pot_wants_water", &"pot_wants_tomato",
+		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what"]
+## How long a pot can sit with nothing happening in it before he says so, in
+## seconds: full, and with room for more.
+const FULL_STALL: float = 3.0
+const STALL: float = 14.0
+## How long a line waits for a quiet moment before it's too late to say.
+const STALE: float = 9.0
 
 @export var player: Player3D
 @export var ship: Node3D
@@ -66,12 +78,25 @@ const FIREWOOD: StringName = &"firewood"
 @export var locks: Array[Lock] = []
 @export var points: Node3D
 @export var keeper: LostShipKeeper
+## Leans his flame, and has him say something, when you're at a loss.
+@export var guide: QuestGuide
 ## Whether to begin as soon as the scene is ready. Off when the story's flow begins it.
 @export var begin_on_start: bool = true
 ## How far his light holds the fog off, in metres, while he's nearly out and once
 ## he's well.
-@export var low_reach: float = 5.0
+@export var low_reach: float = 4.2
 @export var well_reach: float = 12.0
+## How thick the graveyard's fog is about you: in the water, aboard, and once he has
+## pushed it back from the glass.
+@export var water_fog: float = 0.075
+@export var deck_fog: float = 0.27
+@export var seen_fog: float = 0.055
+@export_group("Shots and lights")
+## The camera while you go over the rail, and the board her lightning reads out.
+@export var over_the_rail: Node3D
+@export var name_board: CarvedName
+## The gleam on the brass, once the fog's off it.
+@export var glint: MeshInstance3D
 ## How thick the far fog is once he has pushed it back from the bow (see
 ## [member GreatLanternRelit.cold_density]).
 @export var seen_density: float = 0.012
@@ -88,7 +113,14 @@ var _lit_as_far_as: float = -1.0
 # How well he was fed, 0 to 1, until there's a moment to say so.
 var _cooked: float = -1.0
 var _rest_in: float = 22.0
+var _stalled: float = 0.0
+# Lines waiting for a quiet moment, and when each was asked for.
+var _waiting: Dictionary[StringName, float] = {}
 var _murmur: RemarkPlayback = null
+var _saying: StringName = &""
+## What he was cut off saying, once each: a second time he lets it go.
+var _cut_off: Array[StringName] = []
+var _pot_wanted: StringName = &""
 var _news: JournalNews
 var _tween: Tween
 
@@ -98,11 +130,17 @@ func _ready() -> void:
 	_model = player.get_node(^"Model/Character") as CharacterModel
 	relit.can_light = func() -> bool: return _is(FED) and _is(ENOUGH)
 	hold.add(_spirit, _his_reach)
-	hold.add(by_the_window, func() -> float: return 9.0 * _window_open)
+	# From the glass outwards: the deck, the rail, the boom, and last what hangs off it.
+	hold.add(by_the_window, func() -> float: return 19.0 * _window_open)
 	hold.add(ship.get_node(^"Marks/OverTheBurner") as Node3D,
-			func() -> float: return 0.0 if _is(LIT) else 11.0 * _window_open)
+			func() -> float: return 0.0 if _is(LIT) else 10.0 * smoothstep(0.62, 1.0, _window_open))
 	Game.dialogue.flag_changed.connect(_on_flag)
+	climb.topping_out.connect(func() -> void:
+		if _murmur != null:
+			_murmur.stop()
+		player.camera_rig.hold_shot(over_the_rail, true))
 	climb.topped_out.connect(_over_the_rail)
+	sounds.storm.struck.connect(_light_the_name)
 	bow_fog.turned_back.connect(_say.bind(&"go_back"))
 	for edge: FogEdge in hatch_fog:
 		edge.turned_back.connect(_say.bind(&"fog_at_the_hatch"))
@@ -120,6 +158,7 @@ func _ready() -> void:
 			point.used.connect(_on_looked)
 	hob.slot.food_made.connect(_on_food_made)
 	supper.shared.connect(_on_shared)
+	guide.nudged.connect(_on_nudged)
 	for part: String in ShipFindsYou.LOST_GEAR:
 		(boat.get_node(part) as Node3D).hide()
 	_join_the_talk.call_deferred()
@@ -162,9 +201,12 @@ func begin() -> bool:
 	_spirit.leave_home()
 	_spirit.min_warmth = 0.12
 	_spirit.weakest_flame = 0.12
+	_spirit.comes_round_in = COMES_ROUND
 	stand()
 	if not _is(ABOARD):
 		_come_up()
+	elif _is(DONE):
+		finished.emit.call_deferred()
 	return true
 
 
@@ -188,8 +230,14 @@ func stand() -> void:
 	if _is(SEEN):
 		relit.cold_density = seen_density
 	captain.frost = 0.0 if _is(LIT) else 1.0
+	if _is(AWAKE):
+		captain.awake_already()
+	_take_the_blanket(_is(BLANKET))
 	if _is(LIT):
 		relit.light_at_once()
+	_spirit.face().dying = _how_far_gone()
+	sounds.storm.rim_light = 2.6 if fed else 1.0
+	sounds.storm.thickness = _fog_now()
 	_set_edges()
 	if _is(ABOARD):
 		_place_by_flags()
@@ -230,8 +278,12 @@ func _process(delta: float) -> void:
 		captain.light_from(relit.global_position, relit.spread * relit.whole_ship, relit.spread >= 1.0)
 	if climb.is_climbing():
 		_on_the_ladder()
+	# A table or a hook has his weight only while he's on it.
+	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
 	_news.show_if(free and hud.wants_play_parts())
+	guide.enabled = free and _is(ABOARD)
+	_say_what_waited()
 	if free:
 		_notice(delta)
 
@@ -243,6 +295,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if (at_recipes or event.is_action_pressed(&"journal")) \
 			and _news.read(FirstWatch.island_journal(Game.quests, Game.dialogue), player, at_recipes):
 		get_viewport().set_input_as_handled()
+
+
+# How near going out he is, for his glass and his flame.
+func _how_far_gone() -> float:
+	if _is(FED):
+		return 0.0
+	return 1.0 if _is(SPENT) else 0.6
+
+
+func _fog_now() -> float:
+	if _is(SEEN):
+		return seen_fog
+	return deck_fog if _is(ABOARD) else water_fog
 
 
 func _is(flag: StringName) -> bool:
@@ -257,7 +322,8 @@ func _in_a_scene() -> bool:
 ## How far his own light holds the fog: hardly at all as it leans on him near the bow.
 func _his_reach() -> float:
 	if _is(FED):
-		return well_reach
+		# He doesn't know his own strength until he puts it to the glass.
+		return lerpf(low_reach, well_reach, _window_open)
 	if _is(SPENT):
 		return 0.0
 	var pressed: float = smoothstep(-5.0, -13.0, _here().z) if _here().z < -5.0 else 0.0
@@ -286,7 +352,7 @@ func _come_up() -> void:
 	await _play(&"start")
 	last_light.visible = false
 	prompt.show_prompt("Take hold of the ladder", true)
-	while not Input.is_action_just_pressed(&"interact"):
+	while get_tree().paused or not Input.is_action_just_pressed(&"interact"):
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
@@ -314,6 +380,9 @@ func _cling(_delta: float) -> void:
 
 # A gust takes the ladder halfway up, and somewhere above you her bell answers it.
 func _on_the_ladder() -> void:
+	if climb.share() > 0.16 and not _said.has(&"her_name"):
+		_said[&"her_name"] = true
+		sounds.storm.strike_now()
 	if climb.share() < 0.45 or _said.has(&"ladder"):
 		return
 	_said[&"ladder"] = true
@@ -329,10 +398,22 @@ func _on_the_ladder() -> void:
 func _over_the_rail() -> void:
 	_spirit.let_go()
 	Game.dialogue.set_flag(ABOARD)
-	# The camera was out over the water behind you: bring it round to look along her.
-	player.camera_rig.look_along(Vector3(0.75, 0.0, 0.65).normalized())
+	# It stays where it is until both your feet are down, then comes in behind you.
+	player.camera_rig.look_along(Vector3(0.35, 0.0, 0.94))
+	player.camera_rig.release_shot()
+	create_tween().tween_property(sounds.storm, ^"thickness", deck_fog, 4.0)
 	await _wait(1.6)
 	_say(&"aboard")
+
+
+# Lightning finds the letters cut in her side, for as long as it lasts.
+func _light_the_name() -> void:
+	if _is(LIT):
+		return
+	var flash: Tween = create_tween()
+	flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)
+	flash.tween_method(name_board.set_lightning, 1.0, 0.0, 1.3).set_ease(Tween.EASE_OUT) \
+			.set_trans(Tween.TRANS_CUBIC)
 
 
 # ------------------------------------------------------------- the dark deck
@@ -364,10 +445,18 @@ func _notice(delta: float) -> void:
 	if _is(FAMISHED) and not _is(FED):
 		if at.distance_to(Vector3(0.0, 1.0, 2.0)) < 2.4:
 			_say(&"hot_enough")
-		_rest_in -= delta
+		# What's wrong in the pot matters more than how he feels.
+		if _stalled <= 0.0:
+			_rest_in -= delta
 		if _rest_in <= 0.0:
 			_rest_in = INF
 			_say(&"resting")
+		_mind_the_pot(delta)
+
+
+func _take_the_blanket(gone: bool) -> void:
+	var her: ShipState = ship.get_node(^"Model") as ShipState
+	her.take(her.get_node(^"CaptainBlanket") as MeshInstance3D, gone)
 
 
 func _on_looked(point: InteractionPoint) -> void:
@@ -379,7 +468,7 @@ func _on_looked(point: InteractionPoint) -> void:
 			_say(&"bell")
 		&"ship_blanket":
 			Game.dialogue.set_flag(BLANKET)
-			(ship.get_node(^"Model/CaptainBlanket") as Node3D).hide()
+			_take_the_blanket(true)
 			_say(&"blanket")
 		&"ship_card":
 			Game.dialogue.set_flag(CARD)
@@ -390,12 +479,17 @@ func _on_looked(point: InteractionPoint) -> void:
 
 # Says section [param section] of the talk file in bubbles, once.
 func _say(section: StringName) -> void:
-	var once: bool = section not in [&"go_back", &"locked", &"fog_at_the_hatch", &"nothing_to_burn"]
+	var once: bool = section not in AGAIN and not String(section).begins_with("nudge_")
 	if once and _said.has(section):
 		return
-	if not once and _murmur != null and _murmur.is_playing():
+	if _in_a_scene() or _hands_busy() or _murmur != null and _murmur.is_playing():
+		# Nobody talks across anybody, or over a scene, or while you're bent over the pot.
+		if once and not _waiting.has(section):
+			_waiting[section] = _clock
 		return
+	_waiting.erase(section)
 	_said[section] = true
+	_saying = section
 	var tree: DialogueTree = DialogueLibrary.find(TALK)
 	if tree == null or not tree.has_section(section):
 		return
@@ -412,6 +506,36 @@ func _say(section: StringName) -> void:
 	speakers[&"narrator"] = speakers.get(&"lantern")
 	_murmur = RemarkPlayback.new()
 	_murmur.start(Remark.from_section(tree, section), speakers, Game.dialogue)
+
+
+func _hands_busy() -> bool:
+	return (hob.get_node(^"HandCooking") as HandCooking).busy
+
+
+func _say_what_waited() -> void:
+	if _hands_busy() and _murmur != null and _murmur.is_playing():
+		# It would hang across the view of the pot. He'll say it again after.
+		_murmur.stop()
+		if _saying not in _cut_off:
+			_cut_off.append(_saying)
+			_waiting[_saying] = _clock
+			_said.erase(_saying)
+		return
+	if _waiting.is_empty() or _in_a_scene() or _hands_busy() \
+			or _murmur != null and _murmur.is_playing():
+		return
+	var section: StringName = _waiting.keys()[0]
+	var asked: float = _waiting[section]
+	_waiting.erase(section)
+	if _clock - asked < STALE:
+		_say(section)
+
+
+# While he's low he hasn't the breath to chatter ([method LanternSpirit.remark]), so
+# what he says when you're at a loss is said here.
+func _on_nudged(_quest: Quest, moment: StringName) -> void:
+	if _spirit.is_low():
+		_say(StringName("%s_%d" % [moment, 1 + randi() % 2]))
 
 
 # ------------------------------------------------------------- the captain
@@ -454,10 +578,56 @@ func _wire_the_furnace() -> void:
 
 func _wire_the_lamp() -> void:
 	lamp_reach.describe_interact = func(_who: Player3D) -> String:
-		return "Stand him up" if _is(SPENT) and not _is(FAMISHED) else ""
+		return "Stand him up" if _is_fallen() else ""
 	lamp_reach.interacted.connect(func(_who: Player3D) -> void:
-		if _is(SPENT) and not _is(FAMISHED):
+		if _is_fallen():
 			_play(&"famished"))
+
+
+func _is_fallen() -> bool:
+	return _is(SPENT) and not _is(FAMISHED) and not _is(FED)
+
+
+# ------------------------------------------------------------- the soup
+
+# A pot with nothing happening in it: he says what's missing, or that it's past
+# saving. Only what the card says, and only once you've read it.
+func _mind_the_pot(delta: float) -> void:
+	var wants: StringName = what_the_pot_wants(hob.slot.get_item(), _is(CARD))
+	if wants != _pot_wanted:
+		_pot_wanted = wants
+		_stalled = 0.0
+	if wants == &"":
+		return
+	var before: float = _stalled
+	_stalled += delta
+	var after: float = FULL_STALL if wants == &"pot_spoilt" else STALL
+	if before < after and _stalled >= after:
+		_say(wants)
+	elif _stalled > after + 40.0:
+		_stalled = 0.0
+
+
+## What to say about [param pot] when nothing is happening in it: a section of the
+## talk file, or "" if it's empty, cooking or soup already.
+static func what_the_pot_wants(pot: ItemInstance, knows_how: bool) -> StringName:
+	if pot == null or not pot.is_vessel():
+		return &""
+	var inside: Array[StringName] = []
+	for food: ItemInstance in pot.contents.get_contents():
+		inside.append(food.item.id)
+	if inside.is_empty() or not pot.contents.get_active_reactions().is_empty() \
+			or &"tomato_soup" in inside or &"spicy_tomato_soup" in inside:
+		return &""
+	if pot.contents.room() <= 0:
+		return &"pot_spoilt"
+	if not knows_how:
+		return &"pot_wants_what"
+	if &"tomato" in inside or &"onion" in inside:
+		return &"pot_wants_cutting"
+	if &"boiling_water" not in inside and &"rainwater" not in inside:
+		return &"pot_wants_water"
+	return &"pot_wants_onion" if &"diced_tomato" in inside else &"pot_wants_tomato"
 
 
 func _on_food_made(food: ItemInstance) -> void:
@@ -477,18 +647,38 @@ func _on_shared(food: ItemInstance, _warmth: float) -> void:
 
 # The fog draws back from him at the glass, and shows what's in the bow.
 func _look_out() -> void:
-	_open_the_fog(5.0)
+	_open_the_fog(4.6)
 	await _play(&"window")
-	_set_edges()
 
 
 func _open_the_fog(seconds: float) -> void:
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
+	# First there's nothing there at all.
+	_tween.tween_interval(0.9)
+	_tween.tween_callback(sounds.play.bind(&"fog_lean", -8.0))
 	_tween.tween_property(self, ^"_window_open", 1.0, seconds).set_trans(Tween.TRANS_SINE)
 	_tween.parallel().tween_property(relit, ^"cold_density", seen_density, seconds)
-	sounds.play(&"fog_lean", -8.0)
+	_tween.parallel().tween_property(sounds.storm, ^"thickness", seen_fog, seconds)
+	_tween.tween_callback(_gleam)
+
+
+# The last of it slides off the brass.
+func _gleam() -> void:
+	glint.show()
+	var shine: Tween = create_tween()
+	shine.tween_property(glint, ^"scale", Vector3.ONE, 0.35).from(Vector3.ONE * 0.05) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	shine.tween_property(glint, ^"scale", Vector3.ONE * 0.05, 0.9).set_trans(Tween.TRANS_SINE)
+	shine.tween_callback(glint.hide)
+
+
+# The murmuring you've heard since you came aboard has stopped.
+func _gone_quiet() -> void:
+	await _wait(9.0)
+	if is_inside_tree() and not _is(DONE):
+		_say(&"gone_quiet")
 
 
 func _last_words() -> void:
@@ -502,8 +692,11 @@ func _last_words() -> void:
 func _on_flag(flag: StringName, value: int) -> void:
 	if not running or value == 0:
 		if running and flag == LanternSpirit.LOW_FLAG:
-			_spirit.set_down = false
-			_spirit.rekindle(1.0)
+			_spirit.rekindle(1.0, COMES_ROUND)
+			var clear: Tween = create_tween()
+			clear.tween_property(_spirit.face(), ^"dying", 0.0, COMES_ROUND * 0.7) \
+					.set_trans(Tween.TRANS_SINE)
+			clear.parallel().tween_property(sounds.storm, ^"rim_light", 2.6, COMES_ROUND)
 		return
 	match flag:
 		&"ship_captain_roused":
@@ -516,15 +709,23 @@ func _on_flag(flag: StringName, value: int) -> void:
 			_catch()
 		SPENT:
 			_spirit.low_warmth = 0.12
+			create_tween().tween_property(_spirit.face(), ^"dying", 1.0, 1.4)
 			_put_him()
 			sounds.play_at(&"lantern_drop", on_the_table.global_position)
+			_set_edges()
+		FAMISHED:
 			_set_edges()
 		FED:
 			_set_edges()
 			_after_soup()
+		SEEN:
+			_set_edges()
+			# When you have the camera back, it's on the way to her.
+			player.camera_rig.look_along(Vector3.FORWARD)
 		LIT:
 			_set_edges()
 			create_tween().tween_property(captain, ^"frost", 0.0, 6.0)
+			_gone_quiet()
 		AWAKE:
 			captain.wake()
 
@@ -557,14 +758,16 @@ func _put_him(at_once: bool = false) -> void:
 			_spirit.hold_at(by_the_window, at_once)
 	elif _is(SPENT):
 		_spirit.hold_at(on_the_hook if _is(FAMISHED) else on_the_table, at_once)
-	_spirit.set_down = _is(SPENT) and not _is(FED)
 	_spirit.slumped = 1.2 if _is(SPENT) and not _is(FAMISHED) else 0.0
 
 
 func _set_edges() -> void:
-	bow_fog.thickness = 0.0 if _is(FED) else 1.0
+	# It opens for what he sees from the window, and you don't go out without him.
+	bow_fog.thickness = 0.0 if _is(SEEN) else 1.0
 	for edge: FogEdge in hatch_fog:
-		edge.thickness = 1.0 if _is(SPENT) and not _is(FED) else 0.0
+		edge.thickness = 1.0 if _is(SPENT) and not _is(SEEN) else 0.0
+	# There's nobody at the table to set a place for until he's on the hook.
+	(supper.get_node(^"Reach") as Interactable3D).enabled = _is(FAMISHED)
 
 
 # ------------------------------------------------------------- the rest

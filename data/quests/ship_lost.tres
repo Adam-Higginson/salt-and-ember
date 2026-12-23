@@ -8,6 +8,8 @@
 script = ExtResource("stage")
 id = &"aboard"
 done_when = "has_captains_key"
+hint_target = &"before_the_captain"
+nudge = &"nudge_aboard"
 objective = "Find out who is aboard."
 journal = "Somebody on this ship is still talking."
 
@@ -15,6 +17,8 @@ journal = "Somebody on this ship is still talking."
 script = ExtResource("stage")
 id = &"flame"
 done_when = "ship_furnace_lit"
+hint_target = &"by_the_furnace"
+nudge = &"nudge_flame"
 objective = "Light the captain's flame."
 journal = "He wants a flame lit. One key, and two hatches it might fit."
 
@@ -22,20 +26,35 @@ journal = "He wants a flame lit. One key, and two hatches it might fit."
 script = ExtResource("stage")
 id = &"fed"
 done_when = "ship_lantern_fed"
+hint_target = &"by_the_card"
+nudge = &"nudge_fed"
 objective = "Find something that will bring the lantern round."
 journal = "He gave the stove all he had. He's hungry, he says."
+
+[sub_resource type="Resource" id="Window"]
+script = ExtResource("stage")
+id = &"window"
+done_when = "ship_saw_great_lantern"
+hint_target = &"by_the_window"
+nudge = &"nudge_window"
+objective = "See what the lantern has found."
+journal = "He's well again. He's up at the window, and he wants me to look."
 
 [sub_resource type="Resource" id="Great"]
 script = ExtResource("stage")
 id = &"great"
 done_when = "ship_great_lantern_lit"
+hint_target = &"at_the_great_lantern"
+nudge = &"nudge_great"
 objective = "Find the flame the captain meant."
-journal = "He's well again, and the captain is still asking."
+journal = "There's a lamp on the front of the ship, and nobody's lit it."
 
 [sub_resource type="Resource" id="Captain"]
 script = ExtResource("stage")
 id = &"captain"
 done_when = "ship_lost_done"
+hint_target = &"before_the_captain"
+nudge = &"nudge_captain"
 objective = "See how the captain is."
 journal = "Sun on the deck. It's gone quiet in the cabin."
 
@@ -46,4 +65,5 @@ title = "A ship in the fog"
 journal = "We lit the great lantern, and the fog let her go."
 priority = 30
 starts_when = "ship_lost_aboard"
-stages = Array[ExtResource("stage")]([SubResource("Aboard"), SubResource("Flame"), SubResource("Fed"), SubResource("Great"), SubResource("Captain")])
+remarks = &"lost_ship_talk"
+stages = Array[ExtResource("stage")]([SubResource("Aboard"), SubResource("Flame"), SubResource("Fed"), SubResource("Window"), SubResource("Great"), SubResource("Captain")])

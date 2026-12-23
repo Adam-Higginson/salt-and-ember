@@ -165,6 +165,10 @@ var _burst: float = 0.0
 var _blink_duration: float = 0.14
 var _previous_look: Look = Look.CALM
 
+## How near he is to going out, 0 to 1: his glass smokes over, his flame is a scrap of
+## blue on an ember, and his brass loses its shine.
+var dying: float = 0.0
+
 @onready var _shell: Node3D = $Shell/Guardian
 @onready var _glass: MeshInstance3D = $Glass
 @onready var _door: Node3D = $Shell/Guardian/Door
@@ -424,8 +428,10 @@ func _apply() -> void:
 	_panel.visible = _door_now > 0.015
 	var colour: Color = flame_colour().srgb_to_linear() * (0.3 + 0.7 * _strength_now)
 	for part: MeshInstance3D in _metal:
-		part.set_instance_shader_parameter("firelight", Vector3(colour.r, colour.g, colour.b))
+		part.set_instance_shader_parameter("firelight", Vector3(colour.r, colour.g, colour.b) * (1.0 - 0.7 * dying))
+		part.set_instance_shader_parameter("dulled", dying)
 	_glass_material.set_shader_parameter("strength", _strength_now)
+	_glass_material.set_shader_parameter("dying", dying)
 	_glass_material.set_shader_parameter("lean", (_lean_now - _drift * 0.065).limit_length())
 	_glass_material.set_shader_parameter("swell", _swell_now)
 	_door.rotation.y = _door_now * DOOR_SWING
@@ -434,4 +440,4 @@ func _apply() -> void:
 	_glass_material.set_shader_parameter("crack", _crack)
 	if is_instance_valid(light):
 		light.light_color = flame_colour()
-		light.light_energy = light_energy * lerpf(0.15, 1.0, _strength_now)
+		light.light_energy = light_energy * lerpf(0.15, 1.0, _strength_now) * (1.0 - 0.55 * dying)

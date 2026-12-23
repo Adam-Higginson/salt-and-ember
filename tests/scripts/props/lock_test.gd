@@ -3,7 +3,7 @@ extends GameTestSuite
 ## one key does for every lock that asks for it.
 
 const KEY: StringName = &"has_captains_key"
-const OPENED: StringName = &"ship_hatch_open"
+const OPENED: StringName = &"ship_hatch_aft_open"
 
 
 func before_test() -> void:

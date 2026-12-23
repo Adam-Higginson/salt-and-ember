@@ -18,6 +18,8 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/water_butt.tscn" id="butt"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/ship/firewood.tscn" id="billet"]
 [ext_resource type="Script" path="res://scripts/ship/lost_ship.gd" id="film"]
+[ext_resource type="Script" path="res://scripts/story/quest/quest_guide.gd" id="guide"]
+[ext_resource type="Script" path="res://scripts/props/slops_bucket.gd" id="slops"]
 [ext_resource type="Script" path="res://scripts/ship/lost_ship_keeper.gd" id="keeper"]
 [ext_resource type="Script" path="res://scripts/ship/fog_edge.gd" id="edge"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="speaker"]
@@ -46,6 +48,11 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/slice.tres" id="slice"]
 [ext_resource type="AudioStream" path="res://assets/audio/cooking/board_knock.tres" id="knock"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/charged.tres" id="chime"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui/brass.wav" id="brass"]
+[ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="dip"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/ship/name_board.tscn" id="board"]
+[ext_resource type="Shader" path="res://shaders/sparkle.gdshader" id="sparkle"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="tub"]
 [ext_resource type="AudioStream" path="res://assets/audio/ship/key_turn.ogg" id="turn"]
 [ext_resource type="AudioStream" path="res://assets/audio/ship/hatch_open.ogg" id="swing"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/impactTin_medium_001.ogg" id="rattle"]
@@ -110,6 +117,43 @@ size = Vector3(1.5, 1.8, 1.4)
 [sub_resource type="BoxShape3D" id="FireReach"]
 size = Vector3(1.0, 1.0, 0.9)
 
+[sub_resource type="CylinderMesh" id="TubMesh"]
+top_radius = 0.25
+bottom_radius = 0.19
+height = 0.36
+cap_top = false
+
+[sub_resource type="CylinderMesh" id="SlopsTop"]
+top_radius = 0.225
+bottom_radius = 0.225
+height = 0.01
+
+[sub_resource type="StandardMaterial3D" id="Murky"]
+albedo_color = Color(0.12, 0.1, 0.07, 1)
+roughness = 0.15
+
+[sub_resource type="TorusMesh" id="Hoop"]
+inner_radius = 0.232
+outer_radius = 0.256
+
+[sub_resource type="StandardMaterial3D" id="HoopIron"]
+albedo_color = Color(0.13, 0.13, 0.15, 1)
+metallic = 0.4
+roughness = 0.6
+
+[sub_resource type="BoxShape3D" id="SlopsReach"]
+size = Vector3(0.7, 0.9, 0.7)
+
+[sub_resource type="CylinderShape3D" id="SolidTub"]
+height = 0.4
+radius = 0.24
+
+[sub_resource type="QuadMesh" id="GlintQuad"]
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="ShaderMaterial" id="GlintPaint"]
+shader = ExtResource("sparkle")
+
 [node name="LostShip" instance=ExtResource("ship")]
 editor_description = "The scene after the Grave of the Lanterns. Press F6 to play it from the water. The director is the Director node; the words are data/dialogue/lost_ship.dlg and lost_ship_talk.dlg. Shots are under Shots, clues under Points."
 metadata/location_name = "The Salt and Ember, lost"
@@ -151,6 +195,8 @@ player = NodePath("../../Player")
 
 [node name="ChestCues" parent="Story" node_paths=PackedStringArray("player")]
 player = NodePath("../../Player")
+fanfare = ExtResource("brass")
+quiet_gift = true
 
 [node name="FadeCues" parent="Story" node_paths=PackedStringArray("fade")]
 fade = NodePath("../../ScreenFade")
@@ -365,12 +411,15 @@ position = Vector3(0, 0.02, 0)
 position = Vector3(0, 0.05, 0)
 script = ExtResource("feel")
 chime_sound = ExtResource("chime")
+chime_db = -9.0
 
-[node name="HandCooking" type="Node3D" parent="Hob" node_paths=PackedStringArray("shot")]
+[node name="HandCooking" type="Node3D" parent="Hob" node_paths=PackedStringArray("shot", "in_the_way")]
 position = Vector3(0, 0.02, 0)
 script = ExtResource("hands")
 shot = NodePath("OverThePot")
 from_side = Vector3(0, 0, 1)
+beside_pot = Vector3(-0.27, 0.045, 0.13)
+in_the_way = [NodePath("../../Model/Things/Lantern1Hook")]
 
 [node name="OverThePot" type="Marker3D" parent="Hob/HandCooking"]
 position = Vector3(0.62, 0.62, 0.62)
@@ -653,7 +702,7 @@ reach_size = Vector3(1, 1.4, 1)
 requires = &"ship_lantern_famished"
 
 [node name="ScorchedBowl" parent="Points" instance=ExtResource("point")]
-position = Vector3(1.95, 1.95, 1)
+position = Vector3(1.62, 1.95, 0.74)
 id = &"ship_scorched_bowl"
 prompt = "Look at the burnt bowl"
 reach_size = Vector3(0.7, 1, 1)
@@ -666,6 +715,10 @@ rotation = Vector3(0, 0.3491, 0)
 [node name="BeforeTheCaptain" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(1.5, 6.6, 7.6)
 rotation = Vector3(0, 3.4907, 0)
+
+[node name="ByTheCard" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-1.4, 1, 0.1)
+rotation = Vector3(0, 0.0000, 0)
 
 [node name="ByTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(-0.75, 1, 1.95)
@@ -696,8 +749,8 @@ position = Vector3(-1.5, 7.85, 9.95)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="AtTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1.6, 1, 2)
-rotation = Vector3(0, 0.0000, 0)
+position = Vector3(2.75, 1, 2.35)
+rotation = Vector3(0, 0.5236, 0)
 
 [node name="BesideYou" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(1.1, 2.5, 1.7)
@@ -740,14 +793,14 @@ rotation = Vector3(-0.1977, 2.3562, 0)
 fov = 50.0
 
 [node name="CaptainClose" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(0.35, 8, 8.15)
-rotation = Vector3(-0.0809, 2.7485, 0)
-fov = 36.0
+position = Vector3(0.14, 7.74, 8.86)
+rotation = Vector3(0.0369, 2.5399, 0)
+fov = 40.0
 
 [node name="CaptainWakes" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-0.05, 8.1, 7.85)
-rotation = Vector3(-0.0626, 2.9524, 0)
-fov = 38.0
+position = Vector3(-0.3, 7.74, 8.75)
+rotation = Vector3(0.1406, 2.7730, 0)
+fov = 42.0
 
 [node name="FurnaceClose" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(1.05, 1.95, 1.75)
@@ -780,9 +833,9 @@ rotation = Vector3(-0.2143, 0.6163, 0)
 fov = 34.0
 
 [node name="SoupClose" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(2.3, 2.3, 2.45)
-rotation = Vector3(-0.1659, 0.3556, 0)
-fov = 30.0
+position = Vector3(2.02, 2.62, 2.3)
+rotation = Vector3(-0.4647, 0.2051, 0)
+fov = 34.0
 
 [node name="SoupWide" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(3.6, 2.6, 4.6)
@@ -795,26 +848,83 @@ rotation = Vector3(0.0394, 0.0132, 0)
 fov = 46.0
 
 [node name="GreatWindowNear" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(0.9, 6.1, -1.9)
-rotation = Vector3(0.0389, 0.0389, 0)
-fov = 30.0
+position = Vector3(4.5, 8.6, -9)
+rotation = Vector3(-0.0967, 0.2450, 0)
+fov = 36.0
 
 [node name="AtTheWindow" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(0.4, 5.2, -2.6)
 rotation = Vector3(-0.1048, -2.7533, 0)
 fov = 42.0
 
+[node name="OverTheRail" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(-2.9, 8, 3.9)
+rotation = Vector3(-0.2039, 0.8543, 0)
+fov = 46.0
+
 [node name="OnTheWalkway" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(-0.1, 7.1, -21.4)
 rotation = Vector3(-0.3098, -3.0525, 0)
 fov = 46.0
+
+[node name="SlopsBucket" type="Node3D" parent="."]
+position = Vector3(2.3, 1.18, 3.4)
+script = ExtResource("slops")
+sound = ExtResource("dip")
+volume_db = -8.0
+editor_description = "Empties whatever is in a pot, so no mistake at the stove is for good."
+
+[node name="Solid" type="StaticBody3D" parent="SlopsBucket"]
+
+[node name="Shape" type="CollisionShape3D" parent="SlopsBucket/Solid"]
+shape = SubResource("SolidTub")
+
+[node name="Tub" type="MeshInstance3D" parent="SlopsBucket"]
+mesh = SubResource("TubMesh")
+material_override = ExtResource("tub")
+
+[node name="Slops" type="MeshInstance3D" parent="SlopsBucket"]
+position = Vector3(0, 0.1, 0)
+mesh = SubResource("SlopsTop")
+material_override = SubResource("Murky")
+
+[node name="HoopTop" type="MeshInstance3D" parent="SlopsBucket"]
+position = Vector3(0, 0.11, 0)
+mesh = SubResource("Hoop")
+material_override = SubResource("HoopIron")
+
+[node name="Reach" type="Area3D" parent="SlopsBucket"]
+script = ExtResource("reach")
+focus_height = 0.6
+
+[node name="Shape" type="CollisionShape3D" parent="SlopsBucket/Reach"]
+shape = SubResource("SlopsReach")
+
+[node name="Guide" type="Node" parent="." node_paths=PackedStringArray("lead")]
+script = ExtResource("guide")
+lead = NodePath("Lead")
+editor_description = "Leans his flame at what is next, and has him say something when you have done nothing for a while. The words are the nudges in lost_ship_talk.dlg."
+
+[node name="Lead" type="Marker3D" parent="Guide"]
+
+[node name="NameBoard" parent="." instance=ExtResource("board")]
+position = Vector3(-7.56, 3.25, -0.42)
+scale = Vector3(0.74, 0.74, 0.74)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Glint" type="MeshInstance3D" parent="."]
+position = Vector3(0.32, 7.35, -24.35)
+visible = false
+cast_shadow = 0
+mesh = SubResource("GlintQuad")
+material_override = SubResource("GlintPaint")
 
 [node name="Keeper" type="Node" parent="." node_paths=PackedStringArray("film", "climb")]
 script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "last_light", "locks", "points", "keeper")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "last_light", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -841,6 +951,10 @@ by_the_window = NodePath("../Marks/ByTheWindow")
 last_light = NodePath("../LastLight")
 points = NodePath("../Points")
 keeper = NodePath("../Keeper")
+guide = NodePath("../Guide")
+over_the_rail = NodePath("../Shots/OverTheRail")
+name_board = NodePath("../NameBoard")
+glint = NodePath("../Glint")
 hatch_fog = [NodePath("../AftHatchFog"), NodePath("../ForeHatchFog")]
 locks = [NodePath("../AftHatch"), NodePath("../ForeHatch"), NodePath("../CabinDoorway")]
 

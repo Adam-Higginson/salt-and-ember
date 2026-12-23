@@ -4,6 +4,9 @@
 uniform vec4 sanctuary = vec4(0.);
 uniform vec4 sanctuary_b = vec4(0.);
 uniform vec4 sanctuary_c = vec4(0.);
+// How torn the edge of the clear air is, and how the light catches it.
+uniform float ragged = .14;
+uniform float rim_light = 1.;
 
 vec2 lantern_mist_round(vec4 held, vec3 p, float grain, float time) {
 	if (held.w <= 0.) {
@@ -11,10 +14,10 @@ vec2 lantern_mist_round(vec4 held, vec3 p, float grain, float time) {
 	}
 	vec3 offset = p - held.xyz;
 	float swell = sin(time * 2.3 + offset.z * 1.7 + sin(offset.x * 1.4 - time));
-	float radius = held.w * (.93 + .068 * swell + .14 * (grain - .5));
+	float radius = held.w * (.93 + .068 * swell + ragged * (grain - .5));
 	float edge = length(offset) / max(.01, radius);
 	float scatter = 1. - smoothstep(.05, .42, abs(edge - .84));
-	return vec2(smoothstep(.52, 1.1, edge), scatter * smoothstep(0., 1., radius));
+	return vec2(smoothstep(.52, 1.1, edge), scatter * smoothstep(0., 1., radius) * rim_light);
 }
 
 vec2 lantern_mist(vec3 p, float grain, float time) {

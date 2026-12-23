@@ -10,6 +10,8 @@ extends Node3D
 
 ## Emitted when a hand or a boot takes a rung. [param hand] is false for a boot.
 signal gripped(hand: bool)
+## Emitted as both hands go to the rail, to go over the top.
+signal topping_out
 ## Emitted when you're over the top and on your own feet.
 signal topped_out
 ## Emitted when you push down at the bottom rung. You stay on until
@@ -159,6 +161,7 @@ func _physics_process(delta: float) -> void:
 	elif climbed >= _highest() and wanted > 0.25:
 		climbed = _highest()
 		_over = 0.0
+		topping_out.emit()
 		_model.shown_clip = OVER
 		_model.shown_at = 0.0
 	climbed = minf(climbed, _highest())

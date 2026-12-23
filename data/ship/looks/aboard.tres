@@ -37,7 +37,7 @@ values = Dictionary[String, Variant]({
 "water:deep_color": Color(0.036, 0.047, 0.065, 1),
 "water:edge_foam_sun": 0.1,
 "water:far_color": Color(0.173, 0.212, 0.27, 1),
-"water:foam_color": Color(0.544, 0.677, 0.804, 1),
+"water:foam_color": Color(0.33, 0.42, 0.51, 1),
 "water:glitter": 0.05,
 "water:glitter_color": Color(0.592, 0.732, 0.884, 1),
 "water:horizon_fade_end": 55.0,

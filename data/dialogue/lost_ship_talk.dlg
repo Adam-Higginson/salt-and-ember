@@ -54,6 +54,7 @@ narrator: The fog has come right down to the hatch. Not without him.
 
 ~ card
 lantern: "For the lamp, when he's low." ...They had one like me?
+lantern: "Tomato and onion, in the water. When it's soup, the chilli. Don't be shy with it."
 
 ~ scorched_bowl
 lantern: That one's burnt black all round the rim. Somebody ate out of it with fire.
@@ -66,6 +67,71 @@ lantern: That smells red. Can something smell red?
 
 ~ resting
 lantern: ...I'm still here. I'm only resting.
+
+# The pot, when nothing's happening in it.
+~ pot_spoilt
+lantern: I don't think that's going to be soup. There's a bucket by the stove.
+
+~ pot_wants_what
+lantern: Is that how it goes? Somebody here must have written it down.
+
+~ pot_wants_water
+lantern: The card said water.
+
+~ pot_wants_tomato
+lantern: The card said tomato. And onion.
+
+~ pot_wants_onion
+lantern: The card said onion, too.
+
+~ pot_wants_cutting
+lantern: I don't think it goes in whole.
+
+# If you're at a loss: two ways of saying each, by the part of the quest you're in.
+~ nudge_aboard_1 [on nudge_aboard]
+lantern: Somebody's talking. Up those steps, behind the door.
+
+~ nudge_aboard_2 [on nudge_aboard]
+lantern: I'd ask him. Well, I'd rather you asked him.
+
+~ nudge_flame_1 [on nudge_flame]
+lantern: One key. I've seen two hatches.
+
+~ nudge_flame_2 [on nudge_flame]
+lantern: He said a flame. There'll be a stove, won't there? Down below.
+
+~ nudge_fed_1 [on nudge_fed]
+? not ship_soup_card_read
+lantern: There's something pinned to that post. By the stairs.
+? ship_soup_card_read
+lantern: ...It smells of onions down here. Or is that me hoping?
+
+~ nudge_fed_2 [on nudge_fed]
+? not ship_soup_card_read
+lantern: Whoever cooked here... did they leave anything? A note?
+? ship_soup_card_read
+lantern: ...Red. It said red.
+
+~ nudge_window_1 [on nudge_window]
+lantern: Come up here! By the glass!
+
+~ nudge_window_2 [on nudge_window]
+lantern: You can see right down the ship from this window. You should look.
+
+~ nudge_great_1 [on nudge_great]
+lantern: It's right up at the front. Shall we?
+
+~ nudge_great_2 [on nudge_great]
+lantern: I keep looking at it. I think it's looking at me.
+
+~ nudge_captain_1 [on nudge_captain]
+lantern: We ought to tell the captain.
+
+~ nudge_captain_2 [on nudge_captain]
+lantern: He'll want to see this. Shall we wake him?
+
+~ gone_quiet
+lantern: Listen. He's stopped.
 
 ~ we_lit_it
 heron: ...light the flame...

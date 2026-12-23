@@ -160,6 +160,9 @@ var _visit_left: float = 0.0
 var _said_dim: bool = false
 ## Warmth from the remedy, waiting for him to be well enough to take it.
 var _owed_warmth: float = 0.0
+## How long it takes him to come round once he's fed, in seconds.
+var comes_round_in: float = 0.0
+var _warming: Tween = null
 var _candidate: Node3D = null
 var _candidate_time: float = 0.0
 var _velocity: Vector3 = Vector3.ZERO
@@ -193,7 +196,7 @@ func _ready() -> void:
 		if flag == LOW_FLAG and value == 0 and _owed_warmth > 0.0:
 			var owed: float = _owed_warmth
 			_owed_warmth = 0.0
-			rekindle(owed))
+			rekindle(owed, comes_round_in))
 	# He's a child of the player, so he's ready before the player is: wait
 	# until the player has its model before finding its shoulder.
 	_settle.call_deferred()
@@ -291,10 +294,22 @@ func weakness() -> float:
 	return clampf(remap(warmth, min_warmth, weak_below, 1.0, 0.0), 0.0, 1.0)
 
 
-## Warms him back up by [param amount] (0 to 1): a meal shared with him.
-func rekindle(amount: float) -> void:
-	warmth += amount
-	_apply_warmth()
+## Warms him back up by [param amount] (0 to 1): a meal shared with him. Over
+## [param seconds] it comes up from his wick, through his glass, and leaps past
+## itself once before it settles.
+func rekindle(amount: float, seconds: float = 0.0) -> void:
+	if _warming != null:
+		_warming.kill()
+	if seconds <= 0.0 or not is_inside_tree():
+		warmth += amount
+		_apply_warmth()
+		return
+	_warming = create_tween()
+	_warming.tween_property(self, ^"warmth", minf(warmth + amount, 1.0), seconds) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_warming.parallel().tween_property(_body, ^"swell", 1.55, seconds * 0.35) \
+			.set_delay(seconds * 0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_warming.tween_property(_body, ^"swell", 1.0, 0.7).set_trans(Tween.TRANS_SINE)
 
 
 ## Warms him by [param amount] now, or, while he's low, the moment he's well

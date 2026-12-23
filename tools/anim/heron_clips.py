@@ -57,32 +57,33 @@ def load():
 
 # He faces -y and his left is +x. Degrees for the body, metres on the rig for the rest (the game
 # draws him 1.21 times as big). `at` is his hips; hands are wrists; `lw` `rw` the way a wing points.
-ASLEEP = dict(tip=-16, bend=50, lean=5, twist=0, nod=44, turn=10, loll=12, at=(0.0, 0.055, 0.575),
+# His beak on his chest, and still enough of his face to know him by.
+ASLEEP = dict(tip=-14, bend=36, lean=5, twist=0, nod=20, turn=8, loll=15, at=(0.0, 0.055, 0.575),
               la=(0.03, -0.19, 0.62), ra=(-0.05, -0.215, 0.575), lw=(-0.75, -0.25, -0.45), rw=(0.75, -0.3, -0.5))
-AWAKE = dict(tip=-7, bend=11, lean=0, twist=0, nod=4, turn=0, loll=0, at=(0.0, 0.055, 0.585),
+AWAKE = dict(tip=-7, bend=9, lean=0, twist=0, nod=-6, turn=0, loll=0, at=(0.0, 0.055, 0.585),
              la=(0.375, -0.13, 0.62), ra=(-0.375, -0.13, 0.62), lw=(0.1, -0.9, -0.38), rw=(-0.1, -0.9, -0.38))
 
 STIR = [  # seconds, and what has changed since the last; SleepingCaptain.hand_out_after() is when the wing is out
     (0.0, {}),
-    (0.5, dict(bend=47, nod=36, loll=9)),
-    (1.2, dict(bend=42, nod=16, turn=3, loll=5, twist=6, ra=(-0.16, -0.36, 0.76), rw=(0.05, -0.95, -0.1))),
-    (1.75, dict(bend=40, nod=11, turn=0, twist=12, ra=(-0.10, -0.47, 0.86), rw=(0.1, -1.0, 0.12))),
-    (2.6, dict(bend=41, nod=15, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
-    (3.3, dict(bend=46, nod=32, turn=6, loll=9, twist=5, ra=(-0.12, -0.35, 0.68), rw=(0.3, -0.8, -0.4))),
-    (4.0, dict(bend=52, nod=47, turn=10, loll=13, twist=0, ra=ASLEEP["ra"], rw=ASLEEP["rw"])),
+    (0.5, dict(bend=35, nod=15, loll=11)),
+    (1.2, dict(bend=31, nod=2, turn=3, loll=5, twist=6, ra=(-0.16, -0.36, 0.76), rw=(0.05, -0.95, -0.1))),
+    (1.75, dict(bend=29, nod=-3, turn=0, twist=12, ra=(-0.10, -0.47, 0.86), rw=(0.1, -1.0, 0.12))),
+    (2.6, dict(bend=30, nod=0, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
+    (3.3, dict(bend=33, nod=13, turn=6, loll=11, twist=5, ra=(-0.12, -0.35, 0.68), rw=(0.3, -0.8, -0.4))),
+    (4.0, dict(bend=38, nod=23, turn=8, loll=16, twist=0, ra=ASLEEP["ra"], rw=ASLEEP["rw"])),
     (4.4, ASLEEP),
 ]
 WAKE = [
     (0.0, {}),
-    (0.35, dict(bend=53, nod=48)),
-    (0.75, dict(tip=-12, bend=26, nod=6, turn=4, loll=2, la=(0.16, -0.22, 0.68), ra=(-0.2, -0.2, 0.64))),  # a start
+    (0.35, dict(bend=38, nod=24)),
+    (0.75, dict(tip=-12, bend=20, nod=-2, turn=4, loll=2, la=(0.16, -0.22, 0.68), ra=(-0.2, -0.2, 0.64))),  # a start
     (1.25, dict(tip=-10, bend=20, nod=2, turn=-8, loll=-4, la=(0.10, -0.33, 1.02), lw=(-0.55, -0.45, 0.75),
                 ra=(-0.36, -0.14, 0.62), rw=AWAKE["rw"])),  # the light is in his eyes
     (2.1, dict(bend=17, nod=6, turn=-14, loll=-3, la=(0.12, -0.34, 1.0))),
     (2.7, dict(tip=-8, bend=16, nod=24, turn=-34, loll=-8, la=(0.24, -0.27, 0.8), lw=(-0.2, -0.8, 0.1))),  # there it is
     (3.5, dict(nod=26, turn=-36, loll=-11, la=(0.36, -0.15, 0.64), lw=AWAKE["lw"])),
-    (4.1, dict(tip=-7, bend=8, nod=-4, turn=-4, loll=2)),  # and who has brought it
-    (4.6, dict(bend=10, nod=2, turn=1, loll=5, la=AWAKE["la"], ra=AWAKE["ra"])),
+    (4.1, dict(tip=-7, bend=8, nod=-12, turn=-4, loll=2)),  # and who has brought it
+    (4.6, dict(bend=10, nod=-7, turn=1, loll=5, la=AWAKE["la"], ra=AWAKE["ra"])),
     (5.2, AWAKE),
 ]
 
@@ -130,7 +131,7 @@ def stir(t):
 
 
 def wake(t):
-    # Blinking is a small quick shake of the head: he has no eyelids to shut.
+    # His lids are SleepingCaptain's, timed to this: he shakes the sleep out of his head.
     pose = between(WAKE, ASLEEP, t)
     pose["turn"] += 3.0 * swell(t, 1.5, 0.7) * math.sin(2 * math.pi * 3.2 * t)
     pose["nod"] += 2.0 * swell(t, 4.0, 0.5)

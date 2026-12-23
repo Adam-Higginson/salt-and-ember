@@ -18,6 +18,11 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 @export var rim: float = 0.17
 ## Which side things come from, in this node's space.
 @export var from_side: Vector3 = Vector3(0.0, 0.0, -1.0)
+## Where a bowl is held to be ladled into, in this node's space: on its foot, by the pot.
+@export var beside_pot: Vector3 = Vector3(0.0, 0.09, -0.3)
+
+## What hangs in the way of [member shot], put out of sight while it's looked through.
+@export var in_the_way: Array[Node3D] = []
 
 var busy: bool = false
 
@@ -61,7 +66,7 @@ func add(player: Player3D, item: ItemInstance) -> void:
 func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	_begin(player)
 	add_child(bowl)
-	var beside: Vector3 = from_side * 0.3 + Vector3.UP * (rim * 0.55)
+	var beside: Vector3 = beside_pot
 	var spoon: Node3D = _make_ladle()
 	add_child(spoon)
 	for i: int in 2:
@@ -172,10 +177,14 @@ func _begin(player: Player3D) -> void:
 	player.face_towards(global_position)
 	if shot != null:
 		player.camera_rig.hold_shot(shot)
+		for thing: Node3D in in_the_way:
+			thing.hide()
 
 
 func _end(player: Player3D) -> void:
 	busy = false
+	for thing: Node3D in in_the_way:
+		thing.show()
 	if not is_instance_valid(player):
 		return
 	player.controls_enabled = true

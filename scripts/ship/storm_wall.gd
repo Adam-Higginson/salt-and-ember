@@ -20,7 +20,11 @@ signal struck
 @export var murk: FogVolume = null
 @export var air: WorldEnvironment = null
 ## How thick it is while she's lost.
-@export var thickness: float = 0.019
+@export var thickness: float = 0.019:
+	set(value):
+		thickness = value
+		if is_node_ready():
+			_stand()
 ## How far off fog is drawn as real fog, lost in it and clear of it, in metres. Less is
 ## finer close to.
 @export var lost_length: float = 100.0
@@ -40,6 +44,16 @@ var lantern: float = 0.0:
 	set(value):
 		lantern = value
 		_paint().set_shader_parameter("lantern", value)
+
+## How strongly a lantern's light catches the edge of the clear air round it: 1 as a tired
+## one's does, more for a well one, and the edge tears into wisps with it.
+var rim_light: float = 1.0:
+	set(value):
+		rim_light = value
+		if murk != null:
+			var murky: ShaderMaterial = murk.material as ShaderMaterial
+			murky.set_shader_parameter("rim_light", value)
+			murky.set_shader_parameter("ragged", 0.14 + 0.09 * maxf(value - 1.0, 0.0))
 
 ## The pockets of clear air in it: where, and how many metres. [FogHold] says.
 var sanctuaries: PackedVector4Array = PackedVector4Array()

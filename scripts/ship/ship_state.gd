@@ -43,6 +43,8 @@ var _whose: Array[float] = []
 ## The paint each of the ghost's and the kept ship's own pieces wears while the
 ## light spreads: its own, cut off at the light's edge.
 var _cut_paint: Dictionary[Material, ShaderMaterial] = {}
+## Pieces somebody has taken from where they were: not drawn, whatever the light does.
+var _taken: Array[MeshInstance3D] = []
 var _cutting: bool = false
 ## Frames left of drawing the cut paint unseen, so it's ready when it's needed.
 var _warming: int = 0
@@ -106,6 +108,14 @@ func _turn_about(part: MeshInstance3D, middle: Vector3, by: Vector3, lift: float
 	part.transform = Transform3D(turned, middle - turned * middle + Vector3(0.0, lift, 0.0))
 
 
+## Takes [param part] of her away for good, or puts it back if not [param gone].
+func take(part: MeshInstance3D, gone: bool = true) -> void:
+	_taken.erase(part)
+	if gone:
+		_taken.append(part)
+	light_from(_source, _reach, _all)
+
+
 ## Shows her with the light having run [param reach] metres from [param source],
 ## or having reached all of her if [param whole].
 func light_from(source: Vector3, reach: float, whole: bool) -> void:
@@ -121,7 +131,8 @@ func light_from(source: Vector3, reach: float, whole: bool) -> void:
 		if not is_instance_valid(part):
 			continue  # a prop dressed again in the editor
 		var only: float = _whose[i]
-		part.visible = only == 0.0 or spreading or (only == _KEPT) == whole
+		part.visible = part not in _taken \
+				and (only == 0.0 or spreading or (only == _KEPT) == whole)
 		part.set_instance_shader_parameter(&"source", source)
 		part.set_instance_shader_parameter(&"reach", _WHOLE if whole else reach)
 		if only != 0.0 and spreading != _cutting:

@@ -43,7 +43,7 @@ const LEARNED_AFTER: float = 90.0
 @export var bell_gap: Vector2 = Vector2(18.0, 30.0)
 @export var murmur_gap: Vector2 = Vector2(7.0, 12.0)
 @export var creak_gap: Vector2 = Vector2(9.0, 21.0)
-@export var knock_gap: Vector2 = Vector2(3.5, 8.0)
+@export var knock_gap: Vector2 = Vector2(9.0, 18.0)
 
 ## 1 on deck, 0 below it or behind a wall.
 var outside: float = 1.0
@@ -64,6 +64,7 @@ var _fire: AudioStreamPlayer3D
 var _murmur: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
 var _music: AudioStreamPlayer
+var _arrival: AudioStream
 var _made: Array[StringName] = []
 var _outside_filter: AudioEffectLowPassFilter
 var _murmur_filter: AudioEffectLowPassFilter
@@ -93,15 +94,17 @@ func _ready() -> void:
 	var inside: int = AudioServer.get_bus_index(INSIDE_BUS)
 	AudioServer.add_bus_effect(inside, space)
 	for bed: Array in [[&"fog", FOG], [&"deep", DEEP], [&"swell", SWELL], [&"wind", WIND],
-			[&"under_way", FOLDER + "under_way.ogg"]]:
+			[&"air", FOLDER + "sea_air.ogg"], [&"under_way", FOLDER + "under_way.ogg"]]:
 		var bed_name: StringName = bed[0]
 		var path: String = bed[1]
 		_beds[bed_name] = _make_bed(path, &"Master" if bed_name == &"under_way" else OUTSIDE_BUS)
 	_fire = _make_spot(stove_at, INSIDE_BUS, 3.0, 18.0)
 	_fire.stream = _looping("stove_fire")
 	_murmur = _make_spot(door_at, MURMUR_BUS, 3.0, 16.0)
+	_murmur.max_db = -4.0  # it carries across the deck, and never shouts in the room
 	_bell = _make_spot(bell_at, OUTSIDE_BUS, 7.0, 60.0)
 	_bell.stream = BELL
+	_arrival = _sound(&"arrival")  # ready before the flame is
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
 	if storm != null and storm.has_signal(&"struck"):
@@ -142,12 +145,13 @@ func play(sound: StringName, db: float = 0.0) -> void:
 	_play_stream(_sound(sound), db)
 
 
-func _play_stream(stream: AudioStream, db: float) -> void:
+func _play_stream(stream: AudioStream, db: float, bus: StringName = &"Master") -> void:
 	if stream == null:
 		return
 	var once: AudioStreamPlayer = AudioStreamPlayer.new()
 	once.stream = stream
 	once.volume_db = db
+	once.bus = bus
 	add_child(once)
 	once.finished.connect(once.queue_free)
 	once.play()
@@ -175,7 +179,7 @@ func _follow_the_flame(delta: float) -> void:
 	if flame > 0.5 and _flame_was <= 0.5 and spread < 0.3 and _caught:
 		_caught = false
 		_play_stream(FLARE, -2.0)
-		_music.stream = _sound(&"arrival")
+		_music.stream = _arrival
 		_music.volume_db = -5.0
 		if _music.stream != null:
 			_music.play()
@@ -190,9 +194,10 @@ func _follow_the_flame(delta: float) -> void:
 			var at: float = sail[0]
 			var sound: StringName = sail[1]
 			if _clearing_was < at and clearing >= at:
-				play_at(sound, Vector3(0.0, 14.0, -3.0 + at * 9.0), -4.0)
+				# From everywhere: the camera is off in the fog as she fills them.
+				play(sound, -9.0)
 		if _clearing_was < 0.3 and clearing >= 0.3:
-			_ring(1.0, -7.0)
+			_play_stream(BELL, -12.0)
 	_clearing_was = clearing
 
 
@@ -208,8 +213,9 @@ func _mix(delta: float) -> void:
 	var loud: float = 1.0 - _hush
 	_glide(&"fog", -14.0, lost * fog * dread * learned * loud, delta)
 	_glide(&"deep", -20.0, lost * walls * (1.0 - stove) * dread * loud, delta)
-	_glide(&"swell", lerpf(-20.0, -12.0, clearing), loud, delta)
-	_glide(&"wind", lerpf(-25.0, -12.0, clearing), loud * lerpf(0.35, 1.0, outside), delta)
+	_glide(&"swell", lerpf(-20.0, -9.0, clearing), loud, delta)
+	_glide(&"wind", lerpf(-25.0, -7.0, clearing), loud * lerpf(0.35, 1.0, outside), delta)
+	_glide(&"air", -26.0, clearing * loud * outside, delta)
 	var going: float = smoothstep(0.5, 1.0, clearing) if music else 0.0
 	_glide(&"under_way", -11.0, going * lerpf(0.55, 1.0, outside), delta, 1.4 if music else 0.25)
 	if not music and _music.playing:
@@ -218,17 +224,22 @@ func _mix(delta: float) -> void:
 			_music.stop()
 	var share: float = 1.0 - exp(-delta * 4.0) if _ready_to_mix else 1.0
 	_glide_filter(_outside_filter, _hz(lerpf(450.0, 900.0, cabin), 20000.0, outside), share)
-	_set_bus_db(OUTSIDE_BUS, lerpf(lerpf(-8.0, -3.0, cabin), 0.0, outside), share)
+	# The quiet before the flame flares takes everything with it, at once: whatever
+	# was already sounding too.
+	var hushed: float = linear_to_db(maxf(loud, 0.0001))
+	var at_once: float = 1.0 if _hush > 0.0 else share
+	_set_bus_db(OUTSIDE_BUS, lerpf(lerpf(-8.0, -3.0, cabin), 0.0, outside) + hushed, at_once)
+	_set_bus_db(INSIDE_BUS, hushed, at_once)
 	# Through the door, through the deck, or there in the room with him.
 	_glide_filter(_murmur_filter, _hz(lerpf(400.0, 900.0, outside), 20000.0, cabin), share)
-	_set_bus_db(MURMUR_BUS, linear_to_db(maxf(loud, 0.001)) + 5.0 * cabin, 1.0)
+	_set_bus_db(MURMUR_BUS, linear_to_db(maxf(loud, 0.001)) + 3.0 * cabin, 1.0)
 	_murmur.position = door_at.lerp(captain_at, cabin)
 	_burn(delta)
 	_ready_to_mix = true
 
 
 func _burn(delta: float) -> void:
-	var goal: float = linear_to_db(maxf(stove * (1.0 - _hush), 0.001)) - 5.0
+	var goal: float = linear_to_db(maxf(stove * (1.0 - _hush), 0.001)) - 10.0
 	_fire.volume_db = move_toward(_fire.volume_db, goal, delta * 40.0) if _ready_to_mix else goal
 	if stove > 0.0 and not _fire.playing and _fire.stream != null:
 		_fire.play()
@@ -267,7 +278,7 @@ func _call_out(delta: float) -> void:
 			var off: Vector3 = Vector3(cos(side) * 5.0, 2.0, sin(side) * 5.0)
 			# Under way she's easy, and hardly complains.
 			play_at(CREAKS[_rng.randi() % CREAKS.size()], player.global_position + off,
-					lerpf(-9.0, -17.0, _clearing()))
+					lerpf(lerpf(-13.0, -9.0, outside), -17.0, _clearing()))
 
 
 func _ring(pitch: float, db: float) -> void:
@@ -282,9 +293,9 @@ func _on_struck() -> void:
 	if _flashes % 3 != 1 or _clearing() > 0.3:
 		return
 	await get_tree().create_timer(2.5, false).timeout
-	if _hush <= 0.0:
+	if _flame() <= 0.0:
 		var far: AudioStream = _sound(&"thunder_far")
-		_play_stream(far, lerpf(-22.0, -12.0, outside))
+		_play_stream(far, -12.0, OUTSIDE_BUS)
 
 
 func _flame() -> float:

@@ -63,6 +63,18 @@ func _ready() -> void:
 	_reach.describe_interact = func(player: Player3D) -> String:
 		return interact_prompt(player.arms)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	Kept.join(self)
+
+
+## For a save: the bowl or plate left here, and what's in it (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"place": _place.to_dict()} if _place != null else {}
+
+
+func restore(data: Dictionary) -> void:
+	var place_: Dictionary = data["place"] if data.get("place") is Dictionary else {}
+	_place = ItemInstance.from_dict(place_)
+	_show()
 
 
 ## The dish in [param vessel], if it's a plate or bowl with food, or null.
@@ -234,13 +246,29 @@ func _is_low() -> bool:
 	return Game.dialogue.is_set(LanternSpirit.LOW_FLAG)
 
 
-# Shows what's set here.
+# He drinks it down: the soup sinks in the bowl, and the bowl is empty.
+func _drink(food: ItemInstance, seconds: float) -> void:
+	var soup: Node3D = _plate_spot.find_child("Liquid", true, false) as Node3D
+	if soup != null and seconds > 0.0:
+		var down: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		down.tween_property(soup, ^"position:y", 0.024, seconds)
+		down.tween_property(soup, ^"scale", Vector3(0.48, 1.0, 0.48), seconds)
+		await down.finished
+	_clear(food)
+
+
+# Shows what's set here, steaming if there's something hot in it.
 func _show() -> void:
 	for child: Node in _plate_spot.get_children():
 		_plate_spot.remove_child(child)
 		child.queue_free()
 	if _place != null:
 		_plate_spot.add_child(ItemModel.build(_place))
+		if dish() != null and dish().item.liquid:
+			var steam: CPUParticles3D = PanFeel.make_steam()
+			_plate_spot.add_child(steam)
+			steam.position = Vector3.UP * 0.1
+			steam.emitting = true
 
 
 # Well again: the remedy's been taken in.
@@ -248,5 +276,6 @@ func _on_flag_changed(flag: StringName, value: int) -> void:
 	if flag == LanternSpirit.LOW_FLAG and value == 0 and _eating:
 		var food: ItemInstance = dish()
 		if food != null:
-			_clear(food)
-		_eating = false
+			_drink(food, eat_seconds)
+		else:
+			_eating = false
