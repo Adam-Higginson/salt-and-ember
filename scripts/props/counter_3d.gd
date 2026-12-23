@@ -107,6 +107,17 @@ func _ready() -> void:
 	_interactable.describe_tool = func(_player: Player3D, tool: HandTool) -> String:
 		return tool.verb if _chopping == null and _can_cut_with(tool) else ""
 	_show_item()
+	Kept.join(self)
+
+
+## For a save: what's on it, or that it was left empty (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"holds": _slot.to_dict()}
+
+
+func restore(data: Dictionary) -> void:
+	var held: Dictionary = data["holds"] if data.get("holds") is Dictionary else {}
+	_slot.restore(held)
 
 
 func _process(delta: float) -> void:

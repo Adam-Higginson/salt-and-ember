@@ -27,6 +27,7 @@ Part of the GDD. Index: [README.md](README.md).
 - **Sound (#816).** A visible slot change brushes leather. Rapid scrolling lets the first brush finish. Opening Things rustles the satchel, including when turning to it from another page. A refill while alive rekindles the ember. Resetting from zero is silent. Craft levels ring a short brass note. A treasure held up plays its own longer sound (`treasure`), with the brass note standing in where the private recordings are missing.
 - **Living Embers HUD (#793).** Recess each item in dark leather. Keep empty slots quiet. Lift the selected one and light the point below it, even when empty. Use the same amber cue for what is equipped in the inventory, with a separate ivory outline for navigation. The caption names the tool or describes the held item and follows changes to a vessel. Align device-specific keycaps beside wrapping action text. Preserve the action order and leave the centre free for the board and its timing marks.
 - **Only what you hold is used (#207).** Use works the selected slot and nothing else on the toolbar: the knife chops or swings only when it's the selected slot; holding a tomato, Use puts it down; holding nothing, Use does nothing.
+- **A scene can put something in your hand (#918).** Nell's candle at night takes the knife's slot for as long as you hold it. You can still select ingredients, but no other tool, and the pan can't be raised. The knife comes back when the candle is put down, and a save never holds the candle.
 - **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
 - **The pan on your back (#561):** the frying pan has a home of its own, outside the twelve slots, holding one **empty** pan. It hangs across the kid's back with its handle over the right shoulder, held by a leather strap. A pan you're given or pick up empty goes there by itself; a pan with food in it is supper, carried in the hands and a slot like anything else, and it slips back to your back when it's emptied, if the back is free. A second pan is an ordinary item. It comes down only at a counter or hob: with nothing at all in hand (an empty slot selected; a knife is something held), Interact offers **Put down your Frying Pan**, and it goes straight down. A slung pan is never what you hold, so nothing else uses it.
 
@@ -40,16 +41,34 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - XP itself gets no journal spread: the Crafts page is the record.
 - The crafts and their numbers (thresholds, what each source pays, how much less a repeat pays and how little the poorest work earns) are data in `data/crafts/`, a draft to tune. Saved in the voyage; a save from before crafts starts at level 1, and a new voyage resets them. The console's `crafts` lists them and `crafts give <craft> <source>` pays one, for testing.
 
+### Ways round a problem (#873, #897)
+*Built and tried on the test beach (`scenes/prototype/islands/test_beach.tscn`, F6). The launchers are on the home island (#904), with rings and slides placed for them. **The rest isn't in the real game yet:** the fish and the crab each arrive in a change of their own, and crouching stays off until then.*
+
+- **Sneaking and noise.** C crouches, or ease the stick gently. Everything you do carries so many metres, shown on a small brass meter, and anything with ears within that hears it (`scripts/senses/`).
+- **Smell and throwing.** Hold Use with food in hand to throw it, further the longer you hold. Food smells, stronger once cooked, and each kind of creature has a list of what tempts it (`data/appetites/`). A creature that is after you is not distracted.
+- **The hungry crab** guards a post, looks at noises, and loses you if you break its sight or get far enough away. A sign over its head says what it is up to.
+- **The chain launchers.** Hold Interact to aim and Use to fire: the hook bites wood, rope or iron within 15 m and hauls you to it. From there climb, drop, or fire the other hand. Only a body tagged with a `step_surface` of `wood`, `rope` or `iron` can be gripped, so the island decides where they work. Hook lines are ridden down (`scripts/grapple/`).
+- **Fishing.** The net is quiet and gets up to three herring. The launcher hooks one big mackerel: lean against its run to tire it, yank when it splashes, three times. Losing it costs nothing (`scripts/fishing/`). On the home island the net is lent for the free hour ([the-free-hour.md](the-free-hour.md)).
+
 ### The pause screen (#582)
-`Esc` or Start pauses into one screen with three pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts** and page three **Settings**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
+`Esc` or Start pauses into one screen with four pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts**, page three **Settings** and page four **Voyage**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
 
 - **Crafts** (#743) is the board with one pinned parchment card for each craft: its hand-drawn icon, its level in pencil, a brass bar for how far it is to the next, and its abilities, the learned ones ticked and the next one faint ("next: ?" for now). It only shows, so like Settings it opens anywhere.
 
 - **Settings** is the same painted board with a slate pinned to it: sound, how loud people's talking beeps are (#864), fullscreen, Quit to title and Quit to desktop. The settings are kept between runs.
 - **Comfort (#796).** In pause settings, Steady HUD & camera removes shake, moving heart effects, slot animation and the pulsing dialogue cursor. The last heart stays lit, and the fog at the edges holds still. Gameplay movement and the chopping needle keep their timing. High contrast HUD adds dark backing to hearts, contextual actions and held-item names and makes empty slots more visible. Both options start off, save independently of the voyage and can be changed while playing.
-- **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
+- **Leaving is honest.** Both ways out ask first, and say how long ago your last save was ("Your last save was 3 minutes ago.").
+- **Voyage** (#878) saves where you are now, in one of ten places of your own or the quick save, or goes back to any save, newest first, with what you were doing and when. It asks before writing over a save, and before loading if anything would be lost. Where you can't save it says so, and you can still load.
 - **Nobody is trapped.** Settings and Crafts open anywhere, conversations and cutscenes included, and the scene stands still behind them, its music included. The inventory stays locked there, its tab greyed, and the page turns past it. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
+
+### The HUD fades away
+While you explore, the HUD shows only what matters now (Adam, 23 December 2026). **Hearts** show while you're hurt or in a fight, **coins** when they change and at a shop's counter, and **the toolbar** when what you hold changes, when Use would do something to what's in front of you, and while your hands are busy. Each stays about three seconds more, then fades. **What to do next** fades once read, and comes back when it changes or after you have stood still for eight seconds. The action prompt and the unread book and pot come and go as they always have.
+
+- **One button shows it all** for about four seconds: H, or up on the D-pad. The first time the toolbar fades, the button is named in its place, until you've used it once.
+- **It all stays up on the walk to Nell's**, while a new player learns what's there.
+- **HUD: Always on** in Settings keeps it all in sight, and so does the high contrast HUD.
+- The rules are in `ui/hud_presence.gd` and `ui/hud_3d.gd`.
 
 ### Inventory screen (#546)
 Page one of the pause screen. `I` jumps straight to it, as `Esc` and Start do when you're free to act; the world pauses behind it and the cursor is freed. It can't be opened in a conversation or cutscene, over a book or while chopping.
@@ -94,11 +113,14 @@ Every object follows these, so new ones need no new buttons.
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
+| Show the HUD | H | D-pad up | Bring back the hearts, coins, toolbar and what to do next for a moment. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
 | Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
+| Quick save | F5 | Voyage, then Quick save | Save where you stand, over the last quick save |
+| Quick load | F9 | Voyage, then Quick load | Go back to the quick save; it asks first |
 | Inventory | I | Start | Open the pause screen on the inventory |
 | Choose (menus) | Enter / Space / click | A | Press the lit button |
 | Back (menus) | Esc | B | Close the pause screen, map, journal, a box or a question; step away from the telescope or a window you are washing |

@@ -53,6 +53,8 @@ static var _streak_picture: ImageTexture = null
 var _streaks: GPUParticles3D = null
 var _splashes: GPUParticles3D = null
 var _streak_material: StandardMaterial3D = null
+## How long it has been dry, in seconds.
+var _dry_for: float = INF
 
 
 func _ready() -> void:
@@ -69,7 +71,9 @@ func _ready() -> void:
 # Every frame, so the rain moves with the camera as smoothly as it does. The
 # particles live in world space, so moving the emitters doesn't drag drops
 # already falling.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_dry_for = 0.0 if intensity > 0.0 else _dry_for + delta
+	_update_splashes()
 	var carried: Vector3 = carrier.velocity if is_instance_valid(carrier) else Vector3.ZERO
 	(_streaks.process_material as ShaderMaterial).set_shader_parameter(
 			&"carrier_velocity", carried)
@@ -127,6 +131,19 @@ func _update_emitting() -> void:
 		return
 	_streaks.emitting = intensity > 0.0
 	_streaks.amount_ratio = intensity
+	if intensity > 0.0:
+		_dry_for = 0.0
+	_update_splashes()
+
+
+# The rings can only start while they're emitting, so they are for as long as
+# drops are in the air: while it rains, and until the last drops have landed.
+# Left on when it's dry, they gather in front of the lens as a pale disc, and
+# cost a lot to draw whenever the camera jumps.
+func _update_splashes() -> void:
+	var landing: bool = _dry_for < _streaks.lifetime
+	if _splashes.emitting != landing:
+		_splashes.emitting = landing
 
 
 func _make_streaks() -> GPUParticles3D:

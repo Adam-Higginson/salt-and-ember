@@ -33,6 +33,9 @@ extends Resource
 ## Whether this is the recipe book (#184): not used on anything, but read.
 ## Selected and Used, it opens wherever you are, whatever's in reach.
 @export var is_recipe_book: bool = false
+## Whether the scene that gives it puts it in the hand itself (Nell's candle,
+## #918), so the toolbar's own model of what's held isn't drawn as well.
+@export var placed_by_scene: bool = false
 ## How far its model is turned about its forward axis when it's held up as
 ## a treasure, to stand it up, in degrees: our knife lies along X, point at
 ## -X, so -90 stands it point up (#207).

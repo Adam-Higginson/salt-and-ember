@@ -3,6 +3,8 @@ extends GameTestSuite
 ## being what the player holds, and the Arms rules it keeps.
 
 const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
+const CANDLE: HandTool = preload("res://data/tools/candle.tres")
+const BOOK: HandTool = preload("res://data/tools/recipe_book.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
 const LETTUCE: Item = preload("res://data/items/lettuce.tres")
 const PAN: Item = preload("res://data/items/frying_pan.tres")
@@ -285,3 +287,77 @@ func test_taking_the_pan_down_empties_the_back() -> void:
 	assert_object(_toolbar.off_hand).is_null()
 	assert_bool(_toolbar.has_item(&"frying_pan")).is_false()
 	assert_object(_toolbar.take_off_hand()).is_null()
+
+
+func test_what_a_scene_puts_in_the_hand_takes_the_knifes_place() -> void:
+	_toolbar.set_tool(1, BOOK)
+	_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.select(1)
+
+	_toolbar.carry(CANDLE)
+
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+	assert_object(_toolbar.get_tool(0)).is_same(CANDLE)
+	# Still owned, so nothing hands out a second one.
+	assert_bool(_toolbar.has_tool(KNIFE.id)).is_true()
+
+	_toolbar.put_down_carried()
+
+	assert_object(_toolbar.get_tool(0)).is_same(KNIFE)
+	assert_int(_toolbar.selected_index).is_equal(1)
+	assert_bool(_toolbar.is_carrying()).is_false()
+
+
+func test_no_other_tool_can_be_selected_while_carrying_but_items_can() -> void:
+	_toolbar.set_tool(1, BOOK)
+	_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.carry(CANDLE)
+
+	_toolbar.select(1)
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+	_toolbar.select_next()
+	assert_object(_toolbar.top().item).is_same(TOMATO)
+	_toolbar.select_previous()
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+
+
+func test_a_save_while_carrying_holds_the_knife_and_not_the_candle() -> void:
+	_toolbar.set_tool(1, BOOK)
+	_toolbar.select(1)
+	_toolbar.carry(CANDLE)
+
+	var loaded: Toolbar = Toolbar.new()
+	loaded.restore(_toolbar.to_dict())
+
+	assert_object(loaded.get_tool(0)).is_same(KNIFE)
+	assert_int(loaded.selected_index).is_equal(1)
+	assert_bool(loaded.has_tool(CANDLE.id)).is_false()
+	assert_bool(loaded.is_carrying()).is_false()
+
+
+func test_a_full_toolbar_without_a_knife_still_has_no_hand_for_a_tool() -> void:
+	_toolbar.set_tool(0, BOOK)
+	while not _toolbar.is_full():
+		_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.select(0)
+
+	_toolbar.carry(CANDLE)
+	_toolbar.select(0)
+	assert_object(_toolbar.selected_tool()).is_null()
+
+	_toolbar.put_down_carried()
+	assert_object(_toolbar.selected_tool()).is_same(BOOK)
+
+
+func test_the_candle_is_in_hand_again_once_an_ingredient_has_gone() -> void:
+	_toolbar.set_tool(1, BOOK)
+	_toolbar.carry(CANDLE)
+	_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.add(ItemInstance.new(LETTUCE))
+
+	_toolbar.take_item(_toolbar.selected_index)
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+
+	_toolbar.select(2)
+	assert_object(_toolbar.take_top().item).is_same(TOMATO)
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)

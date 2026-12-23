@@ -51,6 +51,7 @@ var _sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 @onready var _porch: Node3D = $"../HomePreparations/Porch"
 @onready var _shutters: Node3D = $"../HomePreparations/Mara/Shutters"
 @onready var _may: GroundWalker = get_node_or_null("../Neighbours/May/Walker") as GroundWalker
+@onready var _may_round: Islander = get_node_or_null("../Neighbours/May/Routine") as Islander
 
 
 func _ready() -> void:
@@ -94,11 +95,18 @@ func _restore() -> void:
 		_may.walk_to_point(_porch.to_global(Vector3(0, 0, 1.15)))
 	_lifting = false
 	var state: DialogueState = Game.dialogue
+	var before: int = _job
 	_job = state.value(&"home_hands")
 	if _job != Job.NONE and (_job < 0 or _job >= DONE.size() or not state.is_set(&"home_notice")
 			or state.is_set(&"home_reported") or state.is_set(DONE[_job])):
 		state.clear(&"home_hands")
 		return
+	# May leaves her broom and comes to her door while there's a table to move.
+	if _may_round != null and before != _job and Job.TABLE in [before, _job]:
+		if _job == Job.TABLE:
+			_may_round.stay_home()
+		else:
+			_may_round.start_over()
 	_refresh()
 
 

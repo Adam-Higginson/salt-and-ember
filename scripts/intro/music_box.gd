@@ -15,6 +15,10 @@ const FREE: StringName = &"flute"
 const NOTES: Array[StringName] = [
 	&"move_left", &"move_up", &"move_right", &"move_down", &"interact",
 ]
+## The same on the D-pad, which doesn't walk you about.
+const PAD_NOTES: Array[StringName] = [
+	&"ui_left", &"ui_up", &"ui_right", &"ui_down", &"interact",
+]
 const PITCHES: Array[int] = [69, 72, 71, 67, 76]
 
 var _box_tone: AudioStreamWAV
@@ -82,13 +86,20 @@ func _input(event: InputEvent) -> void:
 		if _stick_held or strength < 0.65:
 			return
 	for index: int in _key_count():
-		if event.is_action_pressed(NOTES[index], false, event is InputEventJoypadMotion):
+		if plays(event, index):
 			get_viewport().set_input_as_handled()
 			_stick_held = event is InputEventJoypadMotion
 			perform_note(index)
 			return
 	if event.is_pressed():
 		get_viewport().set_input_as_handled()
+
+
+## Whether [param event] plays note [param index].
+static func plays(event: InputEvent, index: int) -> bool:
+	if event is InputEventJoypadButton:
+		return event.is_action_pressed(PAD_NOTES[index])
+	return event.is_action_pressed(NOTES[index], false, event is InputEventJoypadMotion)
 
 
 func is_playing() -> bool:

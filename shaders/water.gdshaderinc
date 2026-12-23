@@ -12,6 +12,21 @@ uniform vec4 wave_a[4];
 uniform vec4 wave_b[4];
 // Seconds, already multiplied by the settings' time scale.
 uniform float wave_time = 0.0;
+// Sheltered water (#905): x and z of its middle, how far out it's calm, and how far out
+// the waves are whole again. 0 is none. [Sea] works out heights with the same sum.
+uniform vec4 calm_pools[2];
+const float CALM_LEFT = 0.06;
+
+float calm_at(vec2 spot) {
+	float calm = 0.0;
+	for (int i = 0; i < 2; i++) {
+		if (calm_pools[i].w > 0.0) {
+			calm = max(calm, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
+					distance(spot, calm_pools[i].xy)));
+		}
+	}
+	return calm;
+}
 
 // --- The ship (for the hull cut-out, the hull foam and the wake) ----------
 uniform mat4 hull_inverse = mat4(1.0);
@@ -195,6 +210,15 @@ uniform float clear_depth : hint_range(0.1, 10.0) = 1.5;
 uniform vec4 clear_tint : source_color = vec4(0.25, 0.4, 0.6, 1.0);
 // How far the waves bend what's seen through them, as a share of the screen.
 uniform float refraction : hint_range(0.0, 0.1) = 0.02;
+// Over the shallows of sheltered water the bed shows bright and plain, for seeing fish:
+// [shallows] is how much of this it takes, down to [shallows_deep] metres. There the
+// water takes [shallows_depth] and [shallows_tint] for its clear_depth and clear_tint,
+// lies stiller and mirrors less, and its foam is a thin line.
+uniform float shallows : hint_range(0.0, 1.0) = 1.0;
+uniform float shallows_deep : hint_range(0.1, 5.0) = 1.2;
+uniform float shallows_depth : hint_range(0.1, 10.0) = 1.5;
+uniform vec4 shallows_tint : source_color = vec4(0.36, 0.90, 0.86, 1.0);
+uniform float shallows_foam : hint_range(0.02, 1.0) = 0.12;
 // Contact foam (#259): a painted band of foam wherever the water meets
 // something (a pile, the boat, a rock, the shore), found from the depth
 // texture. How much (0 is off), how far out it reaches (in metres of water
@@ -404,7 +428,7 @@ void vertex() {
 	// colours reads 1 (full waves); the far sea's skirt (SeaSkirt,
 	// scripts/sea/sea_skirt.gd) fades its waves out, as its points are too far
 	// apart to show them.
-	float wave_share = COLOR.a;
+	float wave_share = COLOR.a * mix(1.0, CALM_LEFT, calm_at(still));
 	for (int i = 0; i < wave_count; i++) {
 		vec2 dir = wave_a[i].xy;
 		float k = wave_a[i].z;
@@ -655,6 +679,21 @@ void fragment() {
 		discard;
 	}
 
+	float bare = 0.0;
+	float glare = 1.0;
+	float shore_depth = 1000.0;
+#ifdef CLEAR_WATER
+	float calm = calm_at(v_world.xz) * shallows;
+	if (calm > 0.0) {
+		vec3 bed = behind_water(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+		bare = calm * (1.0 - smoothstep(0.0, shallows_deep, v_world.y - bed.y));
+		shore_depth = v_world.y - bed.y;
+		// No sun on water you can see the bottom of.
+		glare = 1.0 - clamp(calm * 1.5, 0.0, 1.0) * (1.0 - smoothstep(0.5, 2.5, shore_depth));
+	}
+#endif
+	float mirror = 1.0 - 0.6 * bare;
+
 	// The fine chop, from two normal maps drifting different ways.
 	vec2 uv = v_world.xz * detail_scale;
 	vec3 na = texture(detail_a, uv + vec2(0.02, 0.013) * TIME).xyz * 2.0 - 1.0;
@@ -694,7 +733,7 @@ void fragment() {
 		vec2 warp = vec2(texture(foam_noise, v_world.xz * 0.02).r,
 				texture(foam_noise, v_world.xz * 0.02 + 0.5).r) * 1.5;
 		vec2 waves = painted_wave_slope(v_world.xz, warp, TIME);
-		n = normalize(n - vec3(waves.x, 0.0, waves.y) * paint_waves);
+		n = normalize(n - vec3(waves.x, 0.0, waves.y) * paint_waves * mirror);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -766,13 +805,14 @@ void fragment() {
 		// edge broken by a noise drifting on the water, and a second thin
 		// line pulses out from it and fades.
 		float eye_dist = length(VERTEX);
+		float foam_width = mix(edge_foam_width, shallows_foam, calm);
 		// The taps turn slowly across the water, so their pattern never shows,
 		// but neighbouring pixels share it (a fast turn would speckle).
 		float turn = texture(foam_noise, v_world.xz * 0.05).r * 6.2832;
-		float gap = contact_gap(v_world, SCREEN_UV, eye_dist, edge_foam_width * 0.7, turn,
+		float gap = contact_gap(v_world, SCREEN_UV, eye_dist, foam_width * 0.7, turn,
 				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, CAMERA_POSITION_WORLD);
 		float lifted = clamp(v_height * 0.6 + 0.5, 0.0, 1.0);
-		float width = edge_foam_width * (1.0 + edge_foam_swell * (lifted - 0.5) * 2.0);
+		float width = foam_width * (1.0 + edge_foam_swell * (lifted - 0.5) * 2.0);
 		float broken = texture(foam_noise, v_world.xz * 0.16 + vec2(TIME * 0.02, -TIME * 0.015)).r;
 		float fine = texture(foam_noise, v_world.xz * 0.42 - vec2(0.0, TIME * 0.04)).r;
 		float ragged = (broken * 0.75 + fine * 0.25 - 0.5) * width * 0.7;
@@ -781,7 +821,18 @@ void fragment() {
 		float ring_at = width * (0.8 + travel * 0.9);
 		float ring = (1.0 - smoothstep(width * 0.06, width * 0.14, abs(gap + ragged * 0.5 - ring_at)))
 				* (1.0 - travel) * smoothstep(0.35, 0.5, fine);
-		edge_band = max(core, ring * 0.8) * edge_foam;
+		edge_band = max(core, ring * 0.8);
+		if (calm > 0.0) {
+			// On a sheltered beach it goes by how deep the water is, which is smooth where the
+			// gap is dotted: a broken line where it runs out, and none round the fish.
+			float broke = (broken * 0.6 + fine * 0.4 - 0.5) * 0.07;
+			// It thins out before the very edge, which is as straight as the ground's triangles.
+			float thins = (texture(foam_noise, v_world.xz * 0.9).r - 0.5) * 0.04;
+			float lapping = (1.0 - smoothstep(0.02, 0.036, shore_depth + broke)) * 0.75
+					* smoothstep(0.004, 0.016, shore_depth + thins);
+			edge_band = mix(edge_band, lapping, calm);
+		}
+		edge_band *= edge_foam;
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that
 		// points at the sun (the foam on the thing's sunny side).
@@ -821,7 +872,7 @@ void fragment() {
 	// night sky is nearly black, so the misty sky colour is added by hand,
 	// which is what lets the swell's shape read against the fog.
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), fresnel_power);
-	fresnel = mix(reflection_floor, 1.0, fresnel);
+	fresnel = mix(reflection_floor, 1.0, fresnel) * mirror;
 	if (reflection_bands > 0.0) {
 		// Painted: a few flat steps, each edge softened a touch.
 		float x = fresnel * reflection_bands;
@@ -879,7 +930,7 @@ void fragment() {
 		// in between dims and tints it (Beer-Lambert: each metre takes the
 		// same share). If the bent spot is above the surface (the boat's
 		// side), look straight through instead.
-		vec2 bent = SCREEN_UV + n.xz * refraction;
+		vec2 bent = SCREEN_UV + n.xz * refraction * mirror;
 		float depth_at = texture(under_depth, bent).r;
 		vec4 far_view = INV_PROJECTION_MATRIX * vec4(bent * 2.0 - 1.0, depth_at, 1.0);
 		far_view.xyz /= far_view.w;
@@ -890,9 +941,10 @@ void fragment() {
 			far_view.xyz /= far_view.w;
 		}
 		float thickness = max(length(far_view.xyz) - length(VERTEX), 0.0);
-		vec3 kept = exp(log(max(clear_tint.rgb, vec3(0.001))) * thickness / clear_depth);
+		vec3 kept = exp(mix(log(max(clear_tint.rgb, vec3(0.001))) / clear_depth,
+				log(max(shallows_tint.rgb, vec3(0.001))) / shallows_depth, bare) * thickness);
 		// Seen most clearly looking down; at a glance the surface is a mirror.
-		vec3 through = kept * clarity * (1.0 - fresnel) * (1.0 - foam);
+		vec3 through = kept * mix(clarity, 1.0, bare) * (1.0 - fresnel) * (1.0 - foam);
 		EMISSION += textureLod(under_screen, bent, 0.0).rgb * through;
 		ALBEDO *= 1.0 - dot(through, vec3(0.333));
 	}
@@ -935,7 +987,7 @@ void fragment() {
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
 		// Rain comes from an overcast: little of the sun or moon gets through.
-		EMISSION += glitter_color.rgb * glitter * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * glitter * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -955,7 +1007,7 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * sun_path * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {

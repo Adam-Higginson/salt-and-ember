@@ -92,17 +92,22 @@ func _art(path: String) -> Texture2D:
 
 
 func _dress() -> void:
+	dress_board(_board)
+
+
+## Dresses [param board] as the quiet board the cards are pinned to.
+static func dress_board(board: Panel) -> void:
 	var back: StyleBoxTexture = StyleBoxTexture.new()
 	var art: String = BOARD_PATH if ResourceLoader.exists(BOARD_PATH) else InventoryScreen.ART_PATH
 	if ResourceLoader.exists(art):
 		back.texture = load(art) as Texture2D
-		_board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
 		back.texture = InventoryScreen.WOOD
 		back.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 		back.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 		back.modulate_color = InventoryScreen.WOOD_TINT
-	_board.add_theme_stylebox_override(&"panel", back)
+	board.add_theme_stylebox_override(&"panel", back)
 
 
 func _draw_board() -> void:

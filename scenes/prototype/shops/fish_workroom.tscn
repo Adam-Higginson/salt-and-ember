@@ -2,11 +2,11 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ceiling_beam.tscn" id="ceiling_beam"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_dresser.tscn" id="nells_dresser"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_net.tscn" id="hanging_net"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/net_bag_floats.tscn" id="hanging_net"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/hanging_herbs.tscn" id="hanging_herbs"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/garlic_braid.tscn" id="garlic_braid"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="green_bottle"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="rope_coil"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_hank.tscn" id="rope_coil"]
 [ext_resource type="Script" path="res://scripts/intro/kitchen_pottery.gd" id="pottery"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/nells_plaster_bulge.tres" id="plaster"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/nells_floor.tres" id="oak"]

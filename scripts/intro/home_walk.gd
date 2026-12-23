@@ -144,6 +144,11 @@ var walks: bool = false
 ## rehearsals can still select the old flight explicitly.
 var first_watch: bool = false
 
+## Whether this evening goes on from a save made in the middle of it.
+var going_back: bool = false
+## Called just before you're given control, to put you where you should be.
+var before_ashore: Callable = Callable()
+
 ## Whether the view over your shoulder is being held.
 var _holding: bool = false
 var _hold_time: float = 0.0
@@ -386,17 +391,29 @@ func board_in_the_storm() -> void:
 		_begin_boarding()
 
 
-## The opening's tower strokes: shot 10's single stroke over the evening sky,
-## and the closer one that ends the bench conversation and sends the twins in to
-## supper. Seeking to the last frame on skip can also dispatch a method key,
-## sometimes after the conversation ends, so the section is checked too.
-func strike_evening_bell() -> void:
+## Called by the clip as shot 10 opens: the bells are already swinging, the first
+## due to be struck in [param seconds].
+func swing_evening_bell(seconds: float) -> void:
+	var tower: BellTower = _evening_tower()
+	if tower != null:
+		tower.swing_up(seconds)
+
+
+## The opening's tower strokes, each a key in the clip: [param which] is the bell.
+func strike_evening_bell(which: int = 0) -> void:
+	var tower: BellTower = _evening_tower()
+	if tower != null:
+		tower.strike(which)
+
+
+# The bell tower while the film is on its shot, else null. Seeking to the last
+# frame on skip can also dispatch a method key, sometimes after the conversation
+# ends, so the section is checked too.
+func _evening_tower() -> BellTower:
 	if conversation == null or conversation.is_skipping() \
 			or conversation.section() not in BELL_SECTIONS:
-		return
-	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
-	if tower != null:
-		tower.ring()
+		return null
+	return get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
 
 
 ## Called by the clip: he yawns and stretches on his hook.
@@ -560,7 +577,7 @@ func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
 	# Night checkpoints restore the island before this title handoff.
-	if not Game.dialogue.is_set(&"home_night_rescue"):
+	if not going_back and not Game.dialogue.is_set(&"home_night_rescue"):
 		Game.home_exploration.reset()
 	if first_watch:
 		Game.dialogue.set_flag(&"home_first_watch")
@@ -693,6 +710,8 @@ func _take_control() -> void:
 	if hud != null:
 		hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if before_ashore.is_valid():
+		before_ashore.call()
 	came_ashore.emit()
 
 

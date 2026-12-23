@@ -127,10 +127,18 @@ func _sail_on(player: Player3D) -> void:
 
 # Sleeping is where the voyage is kept: save it on waking.
 func _save(player: Player3D) -> void:
+	# Already leaving for another save: not over that one.
+	if OpeningFlow.straight_back:
+		return
 	var spirit: LanternSpirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
 	var warmth: float = spirit.warmth if spirit != null else 1.0
-	SaveGame.write(SaveGame.capture(_time_of_day(), warmth, Game.dialogue,
-			Game.look, Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name))
+	var data: Dictionary = SaveGame.capture(_time_of_day(), warmth, Game.dialogue,
+			Game.look, Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name)
+	var cove: CoveKeeper = CoveKeeper.find(get_tree())
+	if cove != null:
+		data = cove.add_here(data)
+	VoyageSlots.keep(VoyageSlots.Kind.AUTO, data,
+			SaveGame.COVE if Game.dialogue.is_set(ARRIVED_FLAG) else SaveGame.SHIP)
 
 
 func _time_of_day() -> TimeOfDay:

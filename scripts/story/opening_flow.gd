@@ -28,6 +28,7 @@ signal beat_skipped(id: StringName)
 signal finished
 
 ## This flow's scene.
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
@@ -36,6 +37,14 @@ const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
+
+## How much of a load is done once the scenes are off the disk, from 0 to 1. The
+## rest is building the first of them.
+const LOADED: float = 0.25
+
+## Set to pass the title and go straight on with the voyage being played, from
+## where its main file says it is. One use.
+static var straight_back: bool = false
 
 ## The fade that hides the hand-overs. Without one, the beats just cut.
 @export var fade: ScreenFade
@@ -64,7 +73,10 @@ var scene: Node:
 var _pending: String = ""
 var _panel: VoyageLoading
 var _loading: CanvasLayer
+# What covers going back to a save, if one is being gone back to.
+var _cover: VoyageCover
 var _continuing: bool = false
+var _past_the_title: bool = false
 var _scene: Node = null
 var _beat_done: bool = false
 var _leaving_white: bool = false
@@ -79,6 +91,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Left some other way (a debug key) with the cover still up.
+	if is_instance_valid(_cover):
+		_cover.lift()
 	# A quit mid-load must let the worker finish before the script cache shuts down.
 	if not _pending.is_empty():
 		ResourceLoader.load_threaded_get(_pending)
@@ -91,6 +106,16 @@ static func continue_beat() -> FlowBeat:
 	resume.prepare = func(root: Node) -> void:
 		(root.get_node(^"Opening") as Opening).start_section = &"carry_on"
 	return resume
+
+
+## The cove, from a save made there.
+static func cove_beat(save: Dictionary) -> FlowBeat:
+	var ashore: FlowBeat = FlowBeat.make(&"cove", Opening.ISLAND_SCENE)
+	ashore.waits = false
+	ashore.prepare = func(_root: Node) -> void:
+		CoveKeeper.returning = save
+		CoveKeeper.prepare()
+	return ashore
 
 
 ## The opening's beats, in order.
@@ -177,18 +202,35 @@ func _on_left_behind() -> void:
 func begin() -> void:
 	if _loading != null or current != &"" or is_finished:
 		return
+	if straight_back and VoyageCover.is_up():
+		_cover = VoyageCover.current
+	# Held until the beats have them, or they would be let go and loaded again.
+	var loaded: Array[PackedScene] = []
 	if beats.is_empty():
 		_loading = CanvasLayer.new()
 		_loading.layer = 110
 		add_child(_loading)
-		_panel = VoyageLoading.new()
-		_loading.add_child(_panel)
+		if _cover == null:
+			_panel = VoyageLoading.new()
+			_loading.add_child(_panel)
 		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
-		var loaded: Array[PackedScene] = await _load_scenes(paths)
+		# Nothing of the opening is needed at the cove.
+		var ashore: bool = straight_back and _is_saved_ashore()
+		if ashore:
+			paths = [Opening.ISLAND_SCENE]
+		loaded = await _load_scenes(paths)
 		if loaded.is_empty():
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
-		beats = default_beats(start_at_jetty)
+		if not ashore:
+			beats = default_beats(start_at_jetty)
+	if straight_back:
+		straight_back = false
+		_past_the_title = true
+		# As on a fresh run of the game, now the place that was left is gone.
+		Game.new_game()
+		VoyageSlots.resume(VoyageSlots.current, SaveGame.path)
+		beats = _beats_from_the_save()
 	if fade != null:
 		fade.cover_now()
 	for beat: FlowBeat in beats:
@@ -205,13 +247,43 @@ func begin() -> void:
 	_finish()
 
 
-# Back into the storm night if that's the newest save, and on from there to
-# the ship. Otherwise straight aboard.
+# Back into the storm night if the voyage was kept there, or to its first film
+# if it had only begun, and on from there to the ship. Otherwise straight aboard.
 func _beats_from_the_save() -> Array[FlowBeat]:
-	if not NightCheckpoint.is_latest():
+	if NightCheckpoint.is_latest():
+		NightCheckpoint.continuing = true
+		return default_beats(true)
+	var save: Dictionary = SaveGame.read()
+	if SaveGame.where_of(save) == SaveGame.EVENING:
+		HomeKeeper.returning = save
+		return default_beats(true)
+	if _past_the_title and _is_saved_ashore():
+		return [cove_beat(save)]
+	if SaveGame.where_of(save) != SaveGame.HOME:
 		return [continue_beat()]
-	NightCheckpoint.continuing = true
-	return default_beats(true)
+	Game.set_look(SaveGame.look_of(save))
+	Game.set_hero_name(SaveGame.name_of(save))
+	SaveGame.restore(save, null, null, Game.dialogue, Game.pockets, Game.home_exploration,
+			Game.crafts)
+	return beats_from_the_first_film()
+
+
+static func _is_saved_ashore() -> bool:
+	return not NightCheckpoint.is_latest() and SaveGame.where_of(SaveGame.read()) == SaveGame.COVE
+
+
+## The opening's beats for a voyage already named: the title is passed over in
+## the dark, and the film opens as it does after the questions.
+static func beats_from_the_first_film() -> Array[FlowBeat]:
+	var from_film: Array[FlowBeat] = default_beats()
+	var home: FlowBeat = from_film[0]
+	var open: Callable = home.prepare
+	home.prepare = func(root: Node) -> void:
+		open.call(root)
+		(root as HomeWaters).title.exit_fade_seconds = 0.0
+	home.start = func(root: Node) -> void:
+		(root as HomeWaters).title.skip()
+	return from_film
 
 
 ## Hold references until the flow has taken ownership of the cached scenes.
@@ -222,6 +294,10 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 		if packed == null:
 			if _panel != null:
 				_panel.failed = true
+			if _cover != null:
+				_cover.failed = true
+				# It asks to try again by itself, and stays up for that.
+				_cover = null
 			return []
 		scenes.append(packed)
 	if _panel != null:
@@ -250,6 +326,8 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_pending = ""
 			return null
+		if _cover != null and not fraction.is_empty():
+			_cover.progress = maxf(_cover.progress, LOADED * (index + fraction[0]) / count)
 		if _panel != null and not fraction.is_empty():
 			_panel.progress = maxf(_panel.progress, (index + fraction[0]) / count)
 	return null
@@ -273,12 +351,22 @@ func _play(beat: FlowBeat) -> void:
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
-	if first and next is HomeWaters and not start_at_jetty:
+	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
+		VoyageSlots.being_played = false
+		HomeKeeper.returning = {}
+		CoveKeeper.returning = {}
+		Ambush.lost = false
+		# Left over if the last night was quit before it had opened.
+		NightCheckpoint.continuing = false
+		NightCheckpoint.trying = &""
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
-		waters.title.voyage_menu.has_save = Boot.has_saved_voyage() \
-				or NightCheckpoint.is_latest()
+		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
 		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
+		# Only a new game the player asked for takes a slot: the title can also be
+		# passed over (see [method HomeTitle.skip]).
+		waters.title.voyage_menu.new_game_requested.connect(func() -> void:
+			waters.title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT))
 		waters.title.look_offset.x = 0.57
 		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
 		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)
@@ -291,7 +379,11 @@ func _play(beat: FlowBeat) -> void:
 		await get_tree().process_frame
 	_beat_done = false
 	_scene = next
+	if _cover != null:
+		_cover.watch(next)
 	add_child(next)
+	if _cover != null:
+		_cover.settle()
 	current = beat.id
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
@@ -306,14 +398,28 @@ func _play(beat: FlowBeat) -> void:
 	if beat.start.is_valid():
 		beat.start.call(next)
 	beat_started.emit(beat.id)
-	if fade != null:
+	if _cover != null:
+		# It clears to the place itself, so there's nothing for the fade to do.
+		if fade != null:
+			fade.uncover_now()
+		_cover.lift()
+		_cover = null
+	elif fade != null:
 		await fade.fade_in(open_seconds if first else -1.0)
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:
 		await _beat_over
 
 
+# The new character has been named: only now is the slot theirs.
+func _begin_voyage() -> void:
+	VoyageSlots.begin((_scene as HomeWaters).title.voyage_menu.chosen_slot)
+
+
 func _continue_voyage() -> void:
+	var menu: VoyageMenu = (_scene as HomeWaters).title.voyage_menu
+	HomeKeeper.rested = false
+	VoyageSlots.resume(menu.chosen_slot, menu.chosen_file)
 	_continuing = true
 	_on_beat_done()
 

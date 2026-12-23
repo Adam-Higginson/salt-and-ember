@@ -7,6 +7,9 @@ extends Node
 ## Each beat is one function that ends when the next can begin. [method play]
 ## runs them in order from any of them, so a beat can be tried on its own.
 
+## Emitted as each beat is about to begin, everyone where it starts from.
+signal beat_began(beat: StringName)
+
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cellar = preload("res://scripts/night/night_cellar.gd")
 const CellarStairs = preload("res://scripts/night/cellar_stairs.gd")
@@ -31,6 +34,10 @@ const CLANG: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_
 
 const BEATS: Array[StringName] = [
 	&"window", &"knock", &"otis", &"cellar", &"mugs", &"dark", &"hide", &"vale"]
+
+## The beats with time to yourself in them. The rest are the lights going out and
+## the hiding.
+const CALM: Array[StringName] = [&"window", &"knock", &"otis", &"cellar", &"mugs", &"vale"]
 
 ## What the picture is multiplied by: an ordinary night, the lamps out, and with
 ## Vale's torch in the room.
@@ -61,6 +68,7 @@ const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d
 ## the door over the other.
 const AT_TABLE: Vector3 = Vector3(0.1, 1.24, 1.32)
 const OVER_TABLE: Vector3 = Vector3(0.36, 1.06, -1.0)
+const CANDLE: HandTool = preload("res://data/tools/candle.tres")
 const CANDLE_ON_TABLE: Vector3 = Vector3(0.75, TABLE_TOP, 0.16)
 ## Where each mug is held while they drink, and how far it is tipped. Otis keeps
 ## theirs up in front of a mouth that is always smiling.
@@ -69,6 +77,8 @@ const HELD: Array[Vector3] = [
 const TIPPED: Array[float] = [0.0, -0.3, 0.0]
 
 var stage: NightStage
+## Which of the places to hide in you came through safely in, or -1 for none yet.
+var hid_in: int = -1
 var _otis: Crewmate
 var _startle: Startle
 var _vale: Crewmate
@@ -117,6 +127,7 @@ func play(from: StringName = &"window") -> void:
 	var first: int = maxi(0, BEATS.find(from))
 	await _set_out(first)
 	for beat: StringName in BEATS.slice(first):
+		beat_began.emit(beat)
 		match beat:
 			&"window": await _window()
 			&"knock": await _knock()
@@ -416,6 +427,7 @@ func _kindle() -> void:
 func _take_candle() -> void:
 	_candle = Props.candle()
 	_arm = CarryArm.candle(stage.hero)
+	stage.player.toolbar.carry(CANDLE)
 	_arm.grip.add_child(_candle)
 	_candle.position.y = 0.008
 
@@ -425,6 +437,7 @@ func _put_down_candle(at: Vector3) -> void:
 		_candle.reparent(stage.house)
 		_arm.queue_free()
 		_arm = null
+	stage.player.toolbar.put_down_carried()
 	_candle.global_transform = Transform3D(stage.house.global_basis, stage.house.to_global(at))
 
 
@@ -929,7 +942,8 @@ func _run_for_it(again: bool) -> void:
 	hunt.stage = stage
 	hunt.candle = _candle
 	stage.house.add_child(hunt)
-	hunt.begin(_hiding_places())
+	var places: Array[HidingPlace] = _hiding_places()
+	hunt.begin(places)
 	if stage.fade.is_covering():
 		stage.fade.fade_in(0.3)
 	stage.lull(2.0, 0.4)
@@ -938,6 +952,7 @@ func _run_for_it(again: bool) -> void:
 		stage.voice.cue(&"where_to", 3.0)
 	stage.storm.strike(0.5, 0.0, true)
 	_place = await hunt.over
+	hid_in = places.find(_place)
 	_part()
 	if _place == null:
 		# Only you and it.
@@ -977,6 +992,7 @@ func _pick_up_candle() -> void:
 	if is_instance_valid(_arm):
 		return
 	_arm = CarryArm.candle(stage.hero)
+	stage.player.toolbar.carry(CANDLE)
 	_candle.reparent(_arm.grip)
 	_candle.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0.008, 0))
 
@@ -1022,7 +1038,7 @@ func _kick_the_stools_away() -> void:
 # one step nearer the house.
 func _vale_comes() -> void:
 	if _place == null:
-		_place = _hiding_places()[0]
+		_place = _hiding_places()[clampi(hid_in, 0, 2)]
 	stage.stand(stage.player)
 	stage.stand(stage.clem)
 	stage.stand(_otis)
@@ -1114,6 +1130,7 @@ func finish() -> void:
 	stage.give_back()
 	_put_mugs_down()
 	stage.player.set_physics_process(true)
+	stage.player.toolbar.put_down_carried()
 	Kitchen.empty_pockets(stage.player)
 	for thing: Node in _vales_arms + [_arm, _candle, _drips, _kitchen, _cellar, _stairs, _startle]:
 		if is_instance_valid(thing):

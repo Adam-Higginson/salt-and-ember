@@ -14,6 +14,16 @@
 [ext_resource type="Resource" path="res://data/people/ada.tres" id="home_ada"]
 [ext_resource type="Resource" path="res://data/people/dot.tres" id="home_dot"]
 [ext_resource type="Resource" path="res://data/people/ash.tres" id="home_ash"]
+[ext_resource type="Script" path="res://scripts/people/islander_stop.gd" id="30_stop"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/watering_can.tscn" id="31_can"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/mallet.tscn" id="32_mallet"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/stool.tscn" id="33_stool"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/broom.tscn" id="40_broom"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/netting_needle.tscn" id="41_needle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/paint_brush.tscn" id="42_brush"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/post.tscn" id="43_post"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/bean_basket.tscn" id="44_basket"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/tile_bench.tscn" id="45_bench"]
 [ext_resource type="Script" path="res://scripts/dialogue/chatter.gd" id="15_chatter"]
 [ext_resource type="Resource" path="res://data/characters/cast/nell.tres" id="cast_nell"]
 [ext_resource type="Resource" path="res://data/characters/cast/kit.tres" id="cast_kit"]
@@ -57,7 +67,7 @@ listen_animation = &"Idle"
 coat_colour = Color(0.23, 0.38, 0.52, 1)
 
 [node name="Kit" parent="." instance=ExtResource("1_islander")]
-position = Vector3(16.6, 1.6, 13.8)
+transform = Transform3D(0.9806, 0, 0.1961, 0, 1, 0, -0.1961, 0, 0.9806, 16.6, 1.62, 12.1)
 person = ExtResource("3_kit")
 talk = &"kit"
 
@@ -72,8 +82,367 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Kit" index="6"]
+[node name="Routine" parent="Kit" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.69, 0.33, 0.22, 1)
+stops = NodePath("../../KitRound")
+home_animation = &"Idle"
+home_seconds = Vector2(8, 14)
+
+[node name="CanStool" parent="." instance=ExtResource("33_stool")]
+position = Vector3(26.3, 9.8, 32.85)
+
+[node name="MalletStool" parent="." instance=ExtResource("33_stool")]
+position = Vector3(26.55, 9.8, 28.42)
+
+[node name="WateringCan" parent="." instance=ExtResource("31_can")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.3, 10.08, 32.85)
+
+[node name="Mallet" parent="." instance=ExtResource("32_mallet")]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 26.55, 10.08, 28.42)
+
+[node name="FernRound" type="Node3D" parent="."]
+editor_description = "Fern's round (#885): she takes the can, waters the beds along the row, brings it back, and stands by her thyme again. In the evening she joins Bea and Sol."
+
+[node name="WaterThyme" type="Marker3D" parent="FernRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.75, 33.2)
+script = ExtResource("30_stop")
+animation = &"Water_Beds"
+seconds = Vector2(9, 14)
+when = &"not home_work_done"
+takes = NodePath("../../WateringCan")
+
+[node name="WaterParsley" type="Marker3D" parent="FernRound" node_paths=PackedStringArray("needs")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 36.8)
+script = ExtResource("30_stop")
+animation = &"Water_Beds"
+seconds = Vector2(9, 14)
+needs = NodePath("../../WateringCan")
+
+[node name="PutCanBack" type="Marker3D" parent="FernRound" node_paths=PackedStringArray("needs", "puts_down")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.75, 33.2)
+script = ExtResource("30_stop")
+seconds = Vector2(0.6, 1.2)
+needs = NodePath("../../WateringCan")
+puts_down = NodePath("../../WateringCan")
+
+[node name="WithBea" type="Marker3D" parent="FernRound"]
+transform = Transform3D(-0.2747, 0, -0.9615, 0, 1, 0, 0.9615, 0, -0.2747, 27.3, 9.83, 33)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_work_done"
+company = true
+
+[node name="SolRound" type="Node3D" parent="."]
+editor_description = "Sol's round (#885): the rail at the top of the steps, his seed tray, then over to see how the beds are doing."
+
+[node name="MendRail" type="Marker3D" parent="SolRound" node_paths=PackedStringArray("takes", "puts_down")]
+transform = Transform3D(0.9578, 0, -0.2873, 0, 1, 0, 0.2873, 0, 0.9578, 26.0, 9.85, 28.5)
+script = ExtResource("30_stop")
+animation = &"Fixing_Kneeling"
+seconds = Vector2(12, 20)
+when = &"not home_work_done"
+takes = NodePath("../../Mallet")
+puts_down = NodePath("../../Mallet")
+
+[node name="SeedTrayStop" type="Marker3D" parent="SolRound"]
+transform = Transform3D(-0.7779, 0, -0.6283, 0, 1, 0, 0.6283, 0, -0.7779, 24.5, 9.83, 29.5)
+script = ExtResource("30_stop")
+seconds = Vector2(6, 10)
+when = &"not home_work_done"
+
+[node name="SeeTheBeds" type="Marker3D" parent="SolRound"]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 28.3, 10.48, 35.2)
+script = ExtResource("30_stop")
+seconds = Vector2(9, 15)
+when = &"not home_work_done"
+
+[node name="WithBea" type="Marker3D" parent="SolRound"]
+transform = Transform3D(-0.8944, 0, 0.4472, 0, 1, 0, -0.4472, 0, -0.8944, 28.35, 10.05, 32.5)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_work_done"
+company = true
+
+[node name="NeedleStool" parent="." instance=ExtResource("33_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 15, 1.62, 12.62)
+
+[node name="NettingNeedle" parent="." instance=ExtResource("41_needle")]
+transform = Transform3D(-0.9134, 0, -0.4072, 0, 1, 0, 0.4072, 0, -0.9134, 15, 1.9, 12.62)
+
+[node name="KitRound" type="Node3D" parent="."]
+editor_description = "Kit's round (#885): she mends the net with her needle, looks out over the wall, and comes back."
+
+[node name="MendNet" type="Marker3D" parent="KitRound" node_paths=PackedStringArray("takes", "puts_down")]
+transform = Transform3D(-0.9134, 0, -0.4072, 0, 1, 0, 0.4072, 0, -0.9134, 15.5, 1.62, 12.62)
+script = ExtResource("30_stop")
+animation = &"Mend_Net"
+seconds = Vector2(18, 28)
+when = &"not home_work_done"
+takes = NodePath("../../NettingNeedle")
+puts_down = NodePath("../../NettingNeedle")
+
+[node name="OverTheWall" type="Marker3D" parent="KitRound"]
+transform = Transform3D(0.3162, 0, 0.9487, 0, 1, 0, -0.9487, 0, 0.3162, 15.2, 1.62, 11.1)
+script = ExtResource("30_stop")
+seconds = Vector2(7, 12)
+when = &"not home_work_done"
+
+[node name="WatchTheBoats" type="Marker3D" parent="KitRound"]
+transform = Transform3D(0.3162, 0, 0.9487, 0, 1, 0, -0.9487, 0, 0.3162, 15.2, 1.62, 11.1)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 50)
+when = &"home_work_done"
+
+[node name="MaysBroom" parent="." instance=ExtResource("40_broom")]
+transform = Transform3D(0.978, -0.2079, 0, 0.2079, 0.978, 0, 0, 0, 1, 39.62, 16.42, 59.5)
+
+[node name="MayRound" type="Node3D" parent="."]
+editor_description = "May's round (#885): she sweeps the step and the path, stands the broom by the wall, and goes to see how Ada's tiles are getting on. She keeps by the door while the table is being moved."
+
+[node name="SweepStep" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(0.2873, 0, 0.9578, 0, 1, 0, -0.9578, 0, 0.2873, 40.15, 16.45, 59.95)
+script = ExtResource("30_stop")
+animation = &"Sweep"
+seconds = Vector2(10, 15)
+when = &"home_hands != 3 and not home_work_done"
+takes = NodePath("../../MaysBroom")
+
+[node name="SweepPath" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("needs")]
+transform = Transform3D(0.2169, 0, 0.9762, 0, 1, 0, -0.9762, 0, 0.2169, 40.6, 16.45, 60.7)
+script = ExtResource("30_stop")
+animation = &"Sweep"
+seconds = Vector2(9, 14)
+when = &"home_hands != 3 and not home_work_done"
+needs = NodePath("../../MaysBroom")
+
+[node name="PutBroomBack" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("needs", "puts_down")]
+transform = Transform3D(0.6862, 0, 0.7274, 0, 1, 0, -0.7274, 0, 0.6862, 40.15, 16.45, 59.95)
+script = ExtResource("30_stop")
+seconds = Vector2(0.6, 1.2)
+needs = NodePath("../../MaysBroom")
+puts_down = NodePath("../../MaysBroom")
+
+[node name="SeeTheTiles" type="Marker3D" parent="MayRound"]
+transform = Transform3D(0.0995, 0, -0.995, 0, 1, 0, 0.995, 0, 0.0995, 41.35, 16.42, 55.35)
+script = ExtResource("30_stop")
+seconds = Vector2(8, 13)
+when = &"home_hands != 3 and not home_work_done"
+
+[node name="WithAda" type="Marker3D" parent="MayRound"]
+transform = Transform3D(0.436, 0, -0.9, 0, 1, 0, 0.9, 0, 0.436, 41.35, 16.42, 55.35)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_hands != 3 and home_work_done"
+company = true
+
+[node name="TileBench" parent="." instance=ExtResource("45_bench")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42, 16.32, 55.1)
+
+[node name="PaintBrush" parent="." instance=ExtResource("42_brush")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.06, 17.173, 54.68)
+
+[node name="AdaRound" type="Node3D" parent="."]
+editor_description = "Ada's round (#885): she paints her tiles at the bench, then looks for the boats. In the evening she shows them to whoever comes."
+
+[node name="PaintTiles" type="Marker3D" parent="AdaRound" node_paths=PackedStringArray("takes", "puts_down")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.43, 16.35, 55.3)
+script = ExtResource("30_stop")
+animation = &"Paint"
+seconds = Vector2(22, 34)
+when = &"not home_work_done"
+takes = NodePath("../../PaintBrush")
+puts_down = NodePath("../../PaintBrush")
+
+[node name="OverTheTiles" type="Marker3D" parent="AdaRound"]
+transform = Transform3D(0.1483, 0, 0.9889, 0, 1, 0, -0.9889, 0, 0.1483, 42.43, 16.35, 55.3)
+script = ExtResource("30_stop")
+seconds = Vector2(40, 60)
+when = &"home_work_done"
+company = true
+
+[node name="Post" parent="." instance=ExtResource("43_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.7, 55.6)
+
+[node name="PostStoolC" parent="." instance=ExtResource("33_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.42, 56)
+
+[node name="PostStoolD" parent="." instance=ExtResource("33_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.42, 55.2)
+
+[node name="MalletStoolByPost" parent="." instance=ExtResource("33_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.62, 16.42, 56.62)
+
+[node name="LensMallet" parent="." instance=ExtResource("32_mallet")]
+transform = Transform3D(0.9285, 0, 0.3714, 0, 1, 0, -0.3714, 0, 0.9285, 38.62, 16.7, 56.62)
+
+[node name="LenRound" type="Node3D" parent="."]
+editor_description = "Len's round (#885): he works on his post by the lower path, carries it up on his shoulder for Ada to see, and brings it back. In the evening he leaves it and joins Ada and May."
+
+[node name="WorkThePost" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("takes", "puts_down")]
+transform = Transform3D(0.1191, 0, 0.9929, 0, 1, 0, -0.9929, 0, 0.1191, 39, 16.47, 56.05)
+script = ExtResource("30_stop")
+animation = &"Fixing_Kneeling"
+seconds = Vector2(12, 20)
+when = &"not home_work_done"
+takes = NodePath("../../LensMallet")
+puts_down = NodePath("../../LensMallet")
+
+[node name="TakeThePost" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 38.92, 16.475, 55.7)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+when = &"not home_work_done"
+takes = NodePath("../../Post")
+
+[node name="ShowAda" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("needs")]
+transform = Transform3D(-0.4472, 0, -0.8944, 0, 1, 0, 0.8944, 0, -0.4472, 41.1, 16.42, 54.2)
+script = ExtResource("30_stop")
+seconds = Vector2(6, 10)
+needs = NodePath("../../Post")
+
+[node name="PutThePostBack" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("needs", "puts_down")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 38.92, 16.475, 55.7)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+needs = NodePath("../../Post")
+puts_down = NodePath("../../Post")
+
+[node name="SeeAda" type="Marker3D" parent="LenRound"]
+transform = Transform3D(-0.4472, 0, -0.8944, 0, 1, 0, 0.8944, 0, -0.4472, 41.1, 16.42, 54.2)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_work_done"
+company = true
+
+[node name="MarasBroom" parent="." instance=ExtResource("40_broom")]
+transform = Transform3D(0.978, -0.2079, 0, 0.2079, 0.978, 0, 0, 0, 1, 19.05, 31.17, 80.75)
+
+[node name="MaraRound" type="Node3D" parent="."]
+editor_description = "Mara's round (#885): she sweeps the step and the path, then looks out from the ridge. She stays by the door while the shutters want seeing to."
+
+[node name="SweepStep" type="Marker3D" parent="MaraRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, 19.65, 31.17, 81)
+script = ExtResource("30_stop")
+animation = &"Sweep"
+seconds = Vector2(10, 15)
+when = &"home_hands != 4 and not home_work_done"
+takes = NodePath("../../MarasBroom")
+
+[node name="SweepPath" type="Marker3D" parent="MaraRound" node_paths=PackedStringArray("needs")]
+transform = Transform3D(0.1104, 0, 0.9939, 0, 1, 0, -0.9939, 0, 0.1104, 20.6, 31.26, 82.3)
+script = ExtResource("30_stop")
+animation = &"Sweep"
+seconds = Vector2(9, 14)
+when = &"home_hands != 4 and not home_work_done"
+needs = NodePath("../../MarasBroom")
+
+[node name="PutBroomBack" type="Marker3D" parent="MaraRound" node_paths=PackedStringArray("needs", "puts_down")]
+transform = Transform3D(0.4472, 0, 0.8944, 0, 1, 0, -0.8944, 0, 0.4472, 19.65, 31.17, 81)
+script = ExtResource("30_stop")
+seconds = Vector2(0.6, 1.2)
+needs = NodePath("../../MarasBroom")
+puts_down = NodePath("../../MarasBroom")
+
+[node name="LookOut" type="Marker3D" parent="MaraRound"]
+transform = Transform3D(-0.1500, 0, -0.9887, 0, 1, 0, 0.9887, 0, -0.1500, 21.4, 31.17, 80.1)
+script = ExtResource("30_stop")
+seconds = Vector2(8, 13)
+when = &"home_hands != 4 and not home_work_done"
+
+[node name="WithAsh" type="Marker3D" parent="MaraRound"]
+transform = Transform3D(-0.1500, 0, -0.9887, 0, 1, 0, 0.9887, 0, -0.1500, 21.4, 31.17, 80.1)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_hands != 4 and home_work_done"
+company = true
+
+[node name="AshRound" type="Node3D" parent="."]
+editor_description = "Ash's round (#885): he runs down to see whether the bees are home, and runs back to tell his mum. In the evening he stays beside her."
+
+[node name="SeeTheBees" type="Marker3D" parent="AshRound"]
+transform = Transform3D(-0.9536, 0, -0.3011, 0, 1, 0, 0.3011, 0, -0.9536, 25.5, 29.645, 88.2)
+script = ExtResource("30_stop")
+seconds = Vector2(6, 10)
+when = &"not home_work_done"
+hurries = true
+
+[node name="TellMum" type="Marker3D" parent="AshRound"]
+transform = Transform3D(0.3162, 0, 0.9487, 0, 1, 0, -0.9487, 0, 0.3162, 21.2, 31.17, 82.1)
+script = ExtResource("30_stop")
+seconds = Vector2(7, 12)
+when = &"not home_work_done"
+hurries = true
+
+[node name="WithMum" type="Marker3D" parent="AshRound"]
+transform = Transform3D(0.5070, 0, -0.8619, 0, 1, 0, 0.8619, 0, 0.5070, 21.75, 31.17, 81)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 50)
+when = &"home_work_done"
+company = true
+
+[node name="BeanBasket" parent="." instance=ExtResource("44_basket")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.9, 25.18, 55.95)
+
+[node name="BasketAtTheEnd" type="Marker3D" parent="."]
+editor_description = "Where Tess sets the basket down at the far end of the row (#885)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.4, 25.18, 55.95)
+
+[node name="TessRound" type="Node3D" parent="."]
+editor_description = "Tess's round (#885): she picks along the row of beans, moving her basket as she goes. In the evening she looks down to the quay, where Dot is playing. Only while she's at the beans (Landing)."
+
+[node name="PickHere" type="Marker3D" parent="TessRound"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.4, 25.18, 55.45)
+script = ExtResource("30_stop")
+animation = &"Farm_Harvest"
+seconds = Vector2(10, 15)
+when = &"not home_work_done"
+
+[node name="TakeBasket" type="Marker3D" parent="TessRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -22.9, 25.18, 55.5)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+when = &"not home_work_done"
+takes = NodePath("../../BeanBasket")
+
+[node name="SetBasketDown" type="Marker3D" parent="TessRound" node_paths=PackedStringArray("needs", "puts_down", "puts_at")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -25.4, 25.18, 55.5)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+needs = NodePath("../../BeanBasket")
+puts_down = NodePath("../../BeanBasket")
+puts_at = NodePath("../../BasketAtTheEnd")
+
+[node name="PickThere" type="Marker3D" parent="TessRound"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.9, 25.18, 55.45)
+script = ExtResource("30_stop")
+animation = &"Farm_Harvest"
+seconds = Vector2(10, 15)
+when = &"not home_work_done"
+
+[node name="TakeItUp" type="Marker3D" parent="TessRound" node_paths=PackedStringArray("takes")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -25.4, 25.18, 55.5)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+when = &"not home_work_done"
+takes = NodePath("../../BeanBasket")
+
+[node name="BringItBack" type="Marker3D" parent="TessRound" node_paths=PackedStringArray("needs", "puts_down", "puts_at")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, -22.9, 25.18, 55.5)
+script = ExtResource("30_stop")
+seconds = Vector2(0.4, 0.8)
+needs = NodePath("../../BeanBasket")
+puts_down = NodePath("../../BeanBasket")
+puts_at = NodePath("../../BasketAtTheGate")
+
+[node name="LookForDot" type="Marker3D" parent="TessRound"]
+transform = Transform3D(0.69, 0, -0.7238, 0, 1, 0, 0.7238, 0, 0.69, -22.7, 25.18, 55.35)
+script = ExtResource("30_stop")
+seconds = Vector2(40, 60)
+when = &"home_work_done"
+
+[node name="BasketAtTheGate" type="Marker3D" parent="."]
+editor_description = "Where the basket first stands (#885)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.9, 25.18, 55.95)
 
 [node name="Fern" parent="." instance=ExtResource("1_islander")]
 position = Vector3(26.9, 10, 32.5)
@@ -92,7 +461,10 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Fern" index="6"]
+[node name="Routine" parent="Fern" index="6" node_paths=PackedStringArray("stops")]
+stops = NodePath("../../FernRound")
+home_seconds = Vector2(8, 16)
+home_animation = &"Idle"
 coat_colour = Color(0.79, 0.58, 0.21, 1)
 
 [node name="May" parent="." instance=ExtResource("1_islander")]
@@ -112,12 +484,14 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="May" index="6"]
+[node name="Routine" parent="May" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.34, 0.56, 0.56, 1)
+stops = NodePath("../../MayRound")
+home_animation = &"Idle"
+home_seconds = Vector2(6, 12)
 
 [node name="Len" parent="." instance=ExtResource("1_islander")]
-position = Vector3(39.5, 16.42, 64.9)
-rotation = Vector3(0, 2, 0)
+transform = Transform3D(0.3162, 0, -0.9487, 0, 1, 0, 0.9487, 0, 0.3162, 39.35, 16.44, 55)
 person = ExtResource("6_len")
 talk = &"len"
 
@@ -132,8 +506,11 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Hands_Open", &"Talk_with_Left_Hand_on_Hip"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Len" index="6"]
+[node name="Routine" parent="Len" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.58, 0.42, 0.28, 1)
+stops = NodePath("../../LenRound")
+home_animation = &"Idle"
+home_seconds = Vector2(6, 12)
 
 [node name="Tess" parent="." instance=ExtResource("1_islander")]
 position = Vector3(37.45, 13.78, 45.58)
@@ -152,8 +529,11 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Tess" index="6"]
+[node name="Routine" parent="Tess" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.76, 0.47, 0.44, 1)
+stops = NodePath("../../TessRound")
+home_animation = &"Idle"
+home_seconds = Vector2(5, 9)
 
 [node name="Mara" parent="." instance=ExtResource("1_islander")]
 position = Vector3(20.25, 31.22, 81.35)
@@ -172,8 +552,11 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Mara" index="6"]
+[node name="Routine" parent="Mara" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.45, 0.35, 0.59, 1)
+stops = NodePath("../../MaraRound")
+home_animation = &"Idle"
+home_seconds = Vector2(7, 13)
 
 [node name="Sol" parent="." instance=ExtResource("1_islander")]
 position = Vector3(23.5, 9.83, 27.5)
@@ -192,8 +575,9 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Hands_Open"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Sol" index="6" node_paths=PackedStringArray("errand")]
-errand = NodePath("../../SeedTray")
+[node name="Routine" parent="Sol" index="6" node_paths=PackedStringArray("stops")]
+stops = NodePath("../../SolRound")
+home_animation = &"Idle"
 home_seconds = Vector2(8, 18)
 coat_colour = Color(0.43, 0.53, 0.32, 1)
 
@@ -207,10 +591,6 @@ first_wait_max = 6.0
 gap_min = 7.0
 gap_max = 12.0
 retry_seconds = 1.0
-
-[node name="SeedTray" type="Marker3D" parent="."]
-position = Vector3(24.5, 10, 29.5)
-rotation = Vector3(0, -2.46, 0)
 
 [node name="Otis" parent="." instance=ExtResource("1_islander")]
 position = Vector3(35.2, 1.6, 14.65)
@@ -249,8 +629,7 @@ position = Vector3(36.2, 1.6, 17.7)
 rotation = Vector3(0, -1, 0)
 
 [node name="Ada" parent="." instance=ExtResource("1_islander")]
-position = Vector3(42.22, 16.42, 55.86)
-rotation = Vector3(0, 2.67, 0)
+transform = Transform3D(0.4061, 0, -0.9138, 0, 1, 0, 0.9138, 0, 0.4061, 42.95, 16.28, 55.85)
 person = ExtResource("home_ada")
 talk = &"ada"
 
@@ -265,8 +644,11 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Ada" index="6"]
+[node name="Routine" parent="Ada" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.37, 0.4, 0.69, 1)
+stops = NodePath("../../AdaRound")
+home_animation = &"Idle"
+home_seconds = Vector2(10, 16)
 
 [node name="Dot" parent="." instance=ExtResource("1_islander")]
 position = Vector3(38.28, 13.85, 45.62)
@@ -330,15 +712,11 @@ idle_animation = &"Idle"
 talk_animations = Array[StringName]([&"Talk_with_Hands_Open"])
 listen_animation = &"Idle"
 
-[node name="Routine" parent="Ash" index="6" node_paths=PackedStringArray("errand")]
+[node name="Routine" parent="Ash" index="6" node_paths=PackedStringArray("stops")]
 coat_colour = Color(0.7, 0.32, 0.27, 1)
-errand = NodePath("../../AshSpot")
-home_seconds = Vector2(8, 13)
-errand_seconds = Vector2(5, 9)
-
-[node name="AshSpot" type="Marker3D" parent="."]
-position = Vector3(23.75, 31.22, 80.25)
-rotation = Vector3(0, 1, 0)
+stops = NodePath("../../AshRound")
+home_animation = &"Idle"
+home_seconds = Vector2(8, 14)
 
 [editable path="Nell"]
 [editable path="Kit"]

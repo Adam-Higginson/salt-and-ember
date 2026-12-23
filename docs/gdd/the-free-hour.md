@@ -1,0 +1,51 @@
+# The free hour: several ways to get what Nell asks for
+
+*Agreed 23 December 2026 between Adam's goal, a game designer reviewer and an art director reviewer. Each piece says whether it is **built** or **planned**. It covers the time between Nell's step and cooking supper. Nothing after that changes.*
+
+**East you buy, west you get it yourself.** The village and its shops are on the east side. The west coast faces the sunset and is wild. Any order, any mix, and everything the story needs can be had for nothing.
+
+| For the stew | Buy it | Or get it yourself |
+|---|---|---|
+| A herring | Tom, 6 coins | Borrow his net at the cove under the falls. Any herring counts |
+| The spice | Jo, 4 coins | A crab has her crate on the west beach |
+| Gran's thyme | | Follow the bees, then get past the ones guarding it |
+
+## The launchers (built, #904)
+- **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. After pointing out the three places Clem says only where they are. Walking past them breaks nothing.
+- **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
+- **Routes:** up from the mill to Ivo's cottage, along the path to the bell, and on up to the summit; one ring back up from the garden and one from the hives. Each is at most about 12 m off (the hook reaches 15), and where a landing doesn't show the next ring, a path leads to it. Slides run to the village, the west side and the hives. A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
+- **Teasers (planned with the longer chain, #908):** two or three rings 16 to 19 m off, so a player wants the longer chain before seeing it for sale.
+- **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
+- **The great chain** rings with its own note and doesn't hold.
+- **They go back on the peg when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
+
+## The cove under the falls (built, #905)
+- A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
+- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. Clem draws a small fish there on Nell's map.
+- First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.
+- **The net is lent**, like the launchers: yours from Nell's ask until cooking starts, then back on its rack.
+- **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.
+- **The first herring is put by for Nell at once,** so it can't be grilled or lost, and her list is ticked there and then. The rest are yours. Tom buys back only what he sold.
+- Creep, scoop up to three herring, then choose: one for Nell, one to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
+
+## The west beach (built, #906)
+- A pocket of sand, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.
+- **Three ways, and all of them work:** creep round behind the rocks on the south side, throw the crab something to eat (any herring), or hook the packet. It lies behind the crate, so you can't see it from the way in.
+- **No fight:** the player is unarmed and the first duel comes later. A nip costs one heart, never the last, and puts you back up the path, where the crab can't see you.
+- The spice is Nell's the moment you have it. She notices the sand in the packet.
+- Jo still gives you the lamp for the wood, whoever the spice came from.
+- Food can be thrown on the island for the free hour only.
+
+## The bees (planned, #907)
+- The bees that show the way never hurt. A dense swarm sits on the patch. Within 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.
+- **Smoke:** a bundle of heather lit at the lamp by the hives smokes for about a minute, and bees near it go drowsy. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
+- Knocked out, you wake at the hive lamp with all you carried, facing the heather. Once you have the thyme they stay calm for good.
+
+## Money (planned, #908)
+- Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate.
+- The island holds about 41 coins: Nell's 6, cleaning 6, side jobs 7, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
+- **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold.
+- **Longer chain:** 15 m to 20 m, remembered with the launchers. **Clockwork crab:** wind it up and creatures follow it. **Strong bait:** three pinches; it works in water, holds the crab longer, does nothing to bees and never shortens the fight with the mackerel. **Kite:** fly it, or tie it to a post where it stays up until bed.
+
+## Before each piece ships
+Both reviewers look at real pictures of it from the player's camera. The first three are the view from the mill peg, the crab beach from its ledge and the swarm at the patch in evening light.

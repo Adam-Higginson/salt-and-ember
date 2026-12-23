@@ -61,6 +61,20 @@ rules are in `docs/gdd/player.md` ("Crafts and XP"): pay at the deed with `Game.
 with a source id per job in `data/crafts/<craft>.tres`. Better work pays more, and repeats
 pay less. A level brings an ability, never a stat.
 
+## Saving
+Every plan for a quest, mechanic, prop, minigame or place says what the player could lose by
+quitting there and how it is kept, or why nothing needs keeping. The steps are in the
+[save-system skill](.claude/skills/save-system/SKILL.md).
+
+- Build the saving in the same work as the feature, never as a follow-up. After loading, the
+  player must still be able to finish.
+- If a change alters the meaning of something a save already holds, raise `SaveGame.VERSION`: older voyages
+  then can't be continued. Don't write conversions. This ends, and old saves must load, once a
+  build goes to players whose progress must be kept.
+- The player can save anywhere on the home island, so a prop there whose state no flag remembers
+  joins `Kept`, or is listed with a reason in `data/story/not_kept.txt`. A test checks.
+- The PR's test steps include saving partway, loading, and finishing.
+
 ## Characters
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
@@ -84,7 +98,13 @@ The full flow (branch, PR, Codex, merge, board commands) is in the `pr-flow` ski
   - The command is `gh pr comment <n> --body "@codex review"`. Check Codex didn't refuse it.
   - Triage every comment.
   - Ask again after each pass's push (see "One gate per pass" under Three loops), until Codex gives the go-ahead on the latest commit, before calling the PR ready. Then move the card to In Review and tell the user.
-- **Only merge when the user says so**, in GitHub or in chat. Nothing enforces this any more: `main` asks for no approving review, and GitHub won't let the user approve a PR they are the author of, so their word is the only gate. Check CI is green and no comment is unresolved first. Clean up the branch and worktree after merging (steps in `pr-flow`).
+- **Merge your PR yourself when it is ready; you don't need the user's say-so** (their decision, 23 December 2026). Nothing on GitHub enforces the checks, so they are yours to make, on the latest commit:
+  - CI is green (`gh pr checks <n>`). Wait for it, then use plain `gh pr merge <n> --merge`: `--auto` merges at once here.
+  - For a code PR, Codex has given the go-ahead. When Codex is at its usage limit, a fresh Claude reviewer who hasn't seen your reasoning stands in.
+  - No review comment is unresolved, and any art the PR needs is backed up.
+  - **Leave it open** if the user asked to see or try it first, or if someone else is still working on it.
+  - This covers merging only. Everything else that needs the user's OK still does: the plan, paid steps, replacing approved art, creative choices in Director Mode.
+  - Tell the user what you merged and how to try it. Then clean up the branch and worktree (steps in `pr-flow`).
 - Never commit directly to `main`: it is protected and only accepts PRs. This includes changes to CLAUDE.md and docs, which go on a `docs/<slug>` branch.
 - `AGENTS.md` is Codex's copy of these rules (it can't load skills, so it names the skill files). Change it with this file.
 - Open issues only when the user agrees to them (use the `Prototype` or `MVP: Prologue` milestone); otherwise suggest follow-ups and bugs to the user.
@@ -101,7 +121,7 @@ The full flow (branch, PR, Codex, merge, board commands) is in the `pr-flow` ski
 Keep them apart (#598).
 - **Experimentation** (props, cameras, light, dialogue, staging, tuning): experience a change the cheapest way, usually by rendering and looking. Try twenty camera positions without twenty checks: no tests or `tools/verify.sh` after each adjustment, no new tests for artistic changes, no review of single experiments.
 - **Verification**, when a piece of work hangs together: play or photograph that part of the game, check its behaviour with targeted tests and `tools/verify.sh` (boot and story check; `--render <scene>`, `--play <suite>`), keep the evidence, and judge whether the experience got better. Passing tests alone don't finish a player-facing task.
-- **Integration**, for what you're keeping: the full suite green **in CI** on the latest commit, Codex on code PRs, merge on the user's word. Validate what you merge against the current `main`, and don't rerun the suite on an identical revision that has passed it (a new commit is a new revision).
+- **Integration**, for what you're keeping: the full suite green **in CI** on the latest commit, Codex on code PRs, then merge. Validate what you merge against the current `main`, and don't rerun the suite on an identical revision that has passed it (a new commit is a new revision).
 - **One gate per pass** (21 December 2026: a single visual pass was taking hours, because every small commit ran the full suite, a push and a Codex round). While a PR is still in a creative pass, push once per coherent pass, not per commit. Before that push, run the headless check and the suites for what you changed (plus a windowed look at any shader you changed), and let CI run the full suite. Ask Codex once per pass, after that push, and fix its findings in the next batch instead of stopping the look work to run a suite for them. A green CI run and Codex's go-ahead, both on the latest commit, are what make the PR ready. If waiting on tests or reviews is taking longer than looking and changing, stop and say so. Auto-fix wakes a session on every Codex comment; on a visual PR the user may turn it off for the pass.
 
 Work matures from experimentation through creative refinement and stabilisation to production readiness. A creative task may rightly need no new test.

@@ -53,6 +53,7 @@ func _ready() -> void:
 	set_physics_process(false)
 	set_process(false)
 	set_process_input(false)
+	add_to_group(HomeKeeper.BUSY)
 	if _glass == null or _ship == null:
 		return
 	_glass.inspect_first = _inspect
@@ -130,8 +131,15 @@ func _trail() -> PackedVector3Array:
 	return points
 
 
+## Whether Clem is racing you home, which can't be picked up halfway.
+func is_busy() -> bool:
+	return _racing
+
+
 func _lead() -> void:
-	if _leading:
+	# A voyage loaded inside Nell's: Clem is in there too, and comes out after you.
+	if _leading or (_walk != null and HomeKeeper.is_inside(
+			get_node_or_null(^"../../NellsCottage") as Node3D, _walk.player)):
 		return
 	if Game.dialogue.is_set(&"home_journal_shared") and Game.quests.is_active(&"home_sail"):
 		_meet_at_lookout()
@@ -281,6 +289,9 @@ func _process(delta: float) -> void:
 	_zoom = lerpf(_zoom, _target_zoom, 1.0 - exp(-11.0 * delta))
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(FlagshipView.BASE_FOV * 0.5)) / _zoom))
 	var move: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	# The D-pad, which doesn't walk.
+	if move.is_zero_approx():
+		move = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	_shift(move * delta * 0.42)
 	_aim()
 	_steady = _steady + delta if _offset.length() * _zoom <= RADIUS else 0.0

@@ -6,13 +6,17 @@ extends Node3D
 ## Laid along an [IslandWall] (#330): a ring round a crop plot, or a run beside
 ## a path, only where the ground outside falls away.
 ## Each wall is irregular stones ([StoneMesh]) laid in courses from the
-## ground up, each course's joints staggered over the one below, with a row
+## ground up, their worn faces looking out and each course's joints staggered
+## over the one below, here and there two thin stones for one, with a row
 ## of thin cope stones stood on edge along the top. One MultiMesh a stone
 ## shape, the same every run (seeded). They are looks only: the bank they
 ## stand against is the terrain's, and that is what stops you.
 
 ## How many stone shapes there are to choose between.
-const SHAPES: int = 6
+const SHAPES: int = 4
+const COPE_SHAPES: int = 2
+## The walls' own stone: paler and warmer than the paths'.
+const STONE: Material = preload("res://assets/placeholder/materials/wall_stone.tres")
 ## A wall is built only where its top stands at least this far above the
 ## ground at its foot, and no more than [constant TALLEST] of it, metres.
 const LEAST: float = 0.45
@@ -23,12 +27,14 @@ const PROUD: float = 0.3
 const FACE_OUT: float = 0.3
 ## A stone: how long it is along the wall (shortest and longest), how tall a
 ## course is, and how deep the wall is, in metres.
-const STONE_LONG: Vector2 = Vector2(0.38, 0.8)
-const COURSE: Vector2 = Vector2(0.2, 0.3)
+const STONE_LONG: Vector2 = Vector2(0.34, 0.86)
+const COURSE: Vector2 = Vector2(0.2, 0.34)
+## How often two thin stones stand in for one.
+const THIN_PAIRS: float = 0.16
 const DEEP: float = 0.5
 ## The cope stones along the top: thin slabs stood on edge.
-const COPE_LONG: Vector2 = Vector2(0.14, 0.24)
-const COPE_TALL: Vector2 = Vector2(0.24, 0.34)
+const COPE_LONG: Vector2 = Vector2(0.12, 0.34)
+const COPE_TALL: Vector2 = Vector2(0.2, 0.38)
 ## No stone of a plot's wall stands within this of a path's middle.
 const PATH_CLEAR: float = 0.95
 
@@ -43,11 +49,13 @@ var seed_value: int = 316
 var stones: int = 0
 var length: float = 0.0
 ## Where every stone is: a unit stone ([StoneMesh]) scaled and turned, its
-## origin at the middle of its top.
+## origin at the middle of its worn face (a cope stone's, of its top).
 var spots: Array[Transform3D] = []
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _tints: PackedColorArray = PackedColorArray()
+# Which of the spots are cope stones.
+var _copes: PackedInt32Array = PackedInt32Array()
 
 
 ## Builds one wall: its face along [param face] (x, z), looking along
@@ -58,10 +66,16 @@ func lay(stone_material: Material, face: PackedVector2Array, outs: PackedVector2
 	_rng.seed = seed_value
 	spots = []
 	_tints = PackedColorArray()
+	_copes = PackedInt32Array()
 	length = 0.0
 	_wall_line(face, outs, tops, path_clear)
 	stones = spots.size()
-	_add(stone_material)
+	var blocks: PackedInt32Array = PackedInt32Array()
+	for i: int in spots.size():
+		if not _copes.has(i):
+			blocks.append(i)
+	_add(stone_material, blocks, "WallStones", 400, SHAPES, StoneMesh.BLOCK)
+	_add(stone_material, _copes, "CopeStones", 420, COPE_SHAPES, StoneMesh.COPE)
 
 
 func _path_near(at: Vector2) -> float:
@@ -114,13 +128,17 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 			if path_clear > 0.0 and _path_near(middle) < path_clear:
 				continue
 			var yaw: float = spot["yaw"]
-			var stone_basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.05, 0.05)) \
-					* Basis.from_scale(Vector3(long * 1.04, tall * 1.08,
-					DEEP * _rng.randf_range(0.85, 1.1)))
-			var jut: float = _rng.randf_range(-0.03, 0.04)
-			spots.append(Transform3D(stone_basis, Vector3(middle.x + out.x * jut, course_top,
-					middle.y + out.y * jut)))
-			_tints.append(_tint())
+			var looks: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
+			if looks.dot(Vector3(out.x, 0.0, out.y)) < 0.0:
+				looks = -looks
+			if _rng.randf() < THIN_PAIRS:
+				var share: float = _rng.randf_range(0.4, 0.6)
+				_block(middle, looks, course_top, long, tall * share)
+				# The lower one only where it isn't buried.
+				if course_top - tall * share >= foot - 0.1:
+					_block(middle, looks, course_top - tall * share, long, tall * (1.0 - share))
+			else:
+				_block(middle, looks, course_top, long, tall)
 			laid = true
 			built = true
 		if not laid:
@@ -146,11 +164,26 @@ func _wall_line(face: PackedVector2Array, outs: PackedVector2Array, tops: Packed
 		var yaw: float = spot["yaw"]
 		var stone_basis: Basis = Basis(Vector3.UP, yaw + _rng.randf_range(-0.12, 0.12)) \
 				* Basis(Vector3.RIGHT, _rng.randf_range(-0.12, 0.12)) \
+				* Basis(Vector3.BACK, _rng.randf_range(-0.16, 0.16)) \
 				* Basis.from_scale(Vector3(thick, tall, DEEP * _rng.randf_range(0.9, 1.05)))
 		spots.append(Transform3D(stone_basis, Vector3(middle.x + out.x * 0.02, top + tall * 0.6,
 				middle.y + out.y * 0.02)))
+		_copes.append(spots.size() - 1)
 		_tints.append(_tint())
 		length += thick
+
+
+# One block with its worn face looking along [param looks], the top of it at
+# [param top], [param long] by [param tall] metres.
+func _block(middle: Vector2, looks: Vector3, top: float, long: float, tall: float) -> void:
+	var turn: Basis = Basis(looks, _rng.randf_range(-0.05, 0.05)) \
+			* Basis(Vector3.UP, _rng.randf_range(-0.06, 0.06)) \
+			* Basis(Vector3.UP.cross(looks), looks, Vector3.DOWN)
+	var size: Vector3 = Vector3(long * 1.03, DEEP * _rng.randf_range(0.95, 1.1), tall * 1.06)
+	var face: Vector3 = Vector3(middle.x, top - tall * 0.5, middle.y) \
+			+ looks * (DEEP * 0.5 + _rng.randf_range(-0.035, 0.045))
+	spots.append(Transform3D(turn * Basis.from_scale(size), face))
+	_tints.append(_tint())
 
 
 # The wall [param far] metres along [param face]: where ("at"), which way it
@@ -181,33 +214,34 @@ func _height(at: Vector2) -> float:
 
 
 func _tint() -> Color:
-	var v: float = _rng.randf_range(0.82, 1.12)
-	var warm: float = _rng.randf_range(-0.04, 0.06)
+	var v: float = _rng.randf_range(0.76, 1.14)
+	var warm: float = _rng.randf_range(-0.07, 0.08)
 	return Color(v + warm, v, v - warm)
 
 
-# One MultiMesh a stone shape.
-func _add(stone_material: Material) -> void:
+# One MultiMesh a stone shape, for the spots in [param which].
+func _add(stone_material: Material, which: PackedInt32Array, named: String, seed_base: int,
+		shapes: int, kind: Dictionary) -> void:
 	var by_shape: Array[PackedInt32Array] = []
-	for k: int in SHAPES:
+	for k: int in shapes:
 		by_shape.append(PackedInt32Array())
-	for i: int in spots.size():
-		by_shape[i % SHAPES].append(i)
-	for k: int in SHAPES:
+	for i: int in which.size():
+		by_shape[i % shapes].append(which[i])
+	for k: int in shapes:
 		var picked: PackedInt32Array = by_shape[k]
 		if picked.is_empty():
 			continue
 		var multi: MultiMesh = MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.use_custom_data = true
-		multi.mesh = StoneMesh.build(400 + k, StoneMesh.SLAB)
+		multi.mesh = StoneMesh.build(seed_base + k, kind)
 		multi.instance_count = picked.size()
 		for n: int in picked.size():
 			multi.set_instance_transform(n, spots[picked[n]])
 			multi.set_instance_custom_data(n, _tints[picked[n]])
 		var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		instance.name = "WallStones%d" % k
+		instance.name = "%s%d" % [named, k]
 		instance.multimesh = multi
 		instance.material_override = stone_material
-		PictureDetail.draw_stones(instance, StoneMesh.size_of(StoneMesh.SLAB))
+		PictureDetail.draw_stones(instance, StoneMesh.size_of(kind))
 		add_child(instance)

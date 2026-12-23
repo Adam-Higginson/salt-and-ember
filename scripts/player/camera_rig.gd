@@ -88,6 +88,17 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export_range(0.0, 0.8) var look_ahead: float = 0.32
 @export_range(0.0, 1.0) var sprint_pullback: float = 0.4
 @export_range(0.0, 10.0) var sprint_fov: float = 4.0
+## How much wider the view opens at full [member rush], in degrees.
+@export_range(0.0, 30.0) var rush_fov: float = 13.0
+## How far the player pulls away from the camera at full [member rush], in metres.
+@export_range(0.0, 3.0) var rush_pullback: float = 0.9
+## Where the camera sits at full [member shoulder]: how far behind them and to
+## their right, in metres, how much narrower the view, and how much further up it
+## can look, in degrees.
+@export var shoulder_zoom: float = 1.9
+@export var shoulder_aside: float = 0.5
+@export var shoulder_fov: float = -8.0
+@export var shoulder_up: float = 55.0
 @export_range(0.0, 30.0) var align_degrees: float = 12.0
 ## How long the arm must stay (up to its own length) before the camera rises
 ## over whatever is behind the player, in metres. Shorter than this and it lifts.
@@ -122,6 +133,13 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## exactly between the camera and the target and hide it.
 @export var lock_side_degrees: float = 32.0
 
+## How much of a rush the player is in, 0 to 1: flying on a line or a hook.
+## Whatever carries them sets it, and eases it back to 0.
+var rush: float = 0.0
+## How far the camera has come in over the player's shoulder, 0 to 1, to aim.
+## Whatever aims sets it, and eases it back to 0.
+var shoulder: float = 0.0
+
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
 	get:
@@ -135,7 +153,7 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES))
+				deg_to_rad(PITCH_MAX_DEGREES + shoulder_up * shoulder))
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
@@ -216,6 +234,8 @@ var _people_gone: Dictionary[int, float] = {}
 var _people: Array[RID] = []
 var _lead: Vector3 = Vector3.ZERO
 var _pace: float = 0.0
+# Which shoulder it looks over: 1 the right, -1 the left.
+var _side: float = 1.0
 var _manual: float = 0.0
 var _forward_time: float = 0.0
 
@@ -266,7 +286,11 @@ func _process(delta: float) -> void:
 	# Ease towards the chosen zoom; the same each frame however fast the game
 	# runs, because the step is 1 - e^(-ease * delta).
 	_follow_target(delta)
-	var distance: float = minf(zoom_max, zoom + _pace * sprint_pullback)
+	var distance: float = minf(zoom_max, zoom + _pace * sprint_pullback + rush * rush_pullback)
+	if shoulder > 0.0:
+		distance = lerpf(distance, shoulder_zoom, shoulder)
+		# The limit comes back down with it.
+		pitch = pitch
 	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
 	_update_lift(delta)
 	_update_blend(delta)
@@ -508,7 +532,7 @@ func _follow_target(delta: float = 0.0) -> void:
 		_lead = Vector3.ZERO
 		_pace = 0.0
 		_forward_time = 0.0
-		global_position = anchor
+		global_position = anchor + _clear_offset(anchor, _aside(anchor, delta))
 		return
 	var motion: Vector3 = walker.travel
 	var step: float = 1.0 - exp(-6.0 * delta)
@@ -519,7 +543,7 @@ func _follow_target(delta: float = 0.0) -> void:
 	var rise: float = global_position.y - anchor.y
 	if absf(rise) < 1.5:
 		anchor.y += clampf(rise * exp(-10.0 * delta), -0.32, 0.32)
-	global_position = anchor + _clear_lead(anchor)
+	global_position = anchor + _clear_offset(anchor, _lead + _aside(anchor, delta))
 	# Only assist a sustained forward run. Never chase a sideways or backwards input.
 	var turn: float = angle_difference(yaw, yaw_along(motion))
 	if motion.length() < 2.5 or absf(turn) > deg_to_rad(50.0) or _manual > 0.0:
@@ -530,24 +554,37 @@ func _follow_target(delta: float = 0.0) -> void:
 		yaw += clampf(turn, -1.0, 1.0) * deg_to_rad(align_degrees) * delta
 
 
+# Over the player's shoulder, while aiming: the right one, unless something's in
+# the way there and not on the left.
+func _aside(anchor: Vector3, delta: float) -> Vector3:
+	if shoulder <= 0.0 or is_fixed:
+		_side = 1.0
+		return Vector3.ZERO
+	var right: Vector3 = global_basis.x * shoulder_aside
+	var room: float = _clear_offset(anchor, right).length()
+	var left: bool = room < shoulder_aside * 0.7 and _clear_offset(anchor, -right).length() > room
+	_side = move_toward(_side, -1.0 if left else 1.0, delta * 5.0)
+	return right * _side * shoulder
+
+
 # As much of the look-ahead as keeps the arm's ball out of the walls. A cast
 # ignores whatever its ball starts inside, so with the pivot run up against a
 # wall the arm would flip between no length and all of it, tick by tick.
-func _clear_lead(anchor: Vector3) -> Vector3:
-	if _arm.shape == null or _lead.is_zero_approx():
-		return _lead
+func _clear_offset(anchor: Vector3, offset: Vector3) -> Vector3:
+	if _arm.shape == null or offset.is_zero_approx():
+		return offset
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	query.shape = _arm.shape
 	query.transform = Transform3D(Basis.IDENTITY, anchor)
 	# Asked a little further on, so it stops short of the wall and never on it.
-	var spare: Vector3 = _lead.normalized() * LEAD_CLEAR
-	query.motion = _lead + spare
+	var spare: Vector3 = offset.normalized() * LEAD_CLEAR
+	query.motion = offset + spare
 	query.collision_mask = _arm.collision_mask
 	query.exclude = _unseen()
 	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
 	if hit.is_empty() or hit[0] >= 1.0:
-		return _lead
-	return (query.motion * hit[0] - spare).limit_length(_lead.length()) \
+		return offset
+	return (query.motion * hit[0] - spare).limit_length(offset.length()) \
 			if query.motion.length() * hit[0] > LEAD_CLEAR else Vector3.ZERO
 
 
@@ -566,6 +603,9 @@ func _unseen() -> Array[RID]:
 func _update_lift(delta: float) -> void:
 	# Shots and the lock-on camera are framed their own way.
 	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
+	if shoulder > 0.1:
+		# Rising would take the aim off what they're looking at.
+		goal = -1.0
 	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease
 	# Nothing to rise to (a negative goal): come down as fast as it went up,
 	# rather than hang there looking at the ground while pushed in close.
@@ -784,7 +824,8 @@ func _place_camera(exact: bool = false) -> void:
 	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free
-		_camera.fov = _own_fov + _pace * sprint_fov
+		_camera.fov = _own_fov + _pace * sprint_fov + rush * rush_fov \
+				+ shoulder * shoulder_fov
 		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)

@@ -1,0 +1,37 @@
+extends NightKeeperSuite
+## Saving in Nell's house in the storm (#880): you come back to the start of the
+## part you were in, with what you had then, and can finish it.
+
+
+func test_a_save_in_the_cellar_starts_the_cellar_again() -> void:
+	await open_house(&"cellar")
+	assert_bool(await play_until(can_save, 15.0)).is_true()
+	assert_str(keeper().saving_note()).is_not_empty()
+	Kitchen.pocket(player(), Kitchen.MILK)
+	await save_the_night_and_return()
+	assert_bool(await play_until(can_save, 15.0)).is_true()
+	assert_str(String(night()._beat)).is_equal("cellar")
+	assert_bool(player().toolbar.has_item(&"milk")).is_false()
+	assert_object(asking()).is_not_null()
+
+
+func test_the_chocolate_can_be_made_after_loading() -> void:
+	await open_house(&"mugs", ["milk", "chocolate"])
+	assert_bool(await play_until(func() -> bool:
+		return can_save() and asking() != null, 15.0)).is_true()
+	assert_bool(player().toolbar.has_item(&"milk")).is_true()
+	assert_bool(player().toolbar.has_item(&"chocolate")).is_true()
+	# The candle is in your hand, and in no save (#918).
+	assert_bool(player().toolbar.is_carrying()).is_true()
+	assert_str(str(player().toolbar.to_dict())).not_contains("candle")
+	await save_the_night_and_return()
+	assert_bool(await play_until(func() -> bool:
+		return can_save() and asking() != null, 15.0)).is_true()
+	assert_bool(player().toolbar.is_carrying()).is_true()
+	for i: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player().toolbar.get_item(i)
+		if held != null and held.item == Kitchen.MILK:
+			player().toolbar.select(i)
+	asking().interacted.emit(player())
+	assert_bool(await play_until(func() -> bool:
+		return not player().toolbar.has_item(&"milk") and in_control(), 15.0)).is_true()

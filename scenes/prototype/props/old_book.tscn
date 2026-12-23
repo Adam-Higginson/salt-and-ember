@@ -7,6 +7,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/linen.tres" id="5_pages"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/gull_feathers.tres" id="6_feather"]
 
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="7_model"]
+
 [sub_resource type="BoxMesh" id="Cover"]
 size = Vector3(0.17, 0.012, 0.23)
 
@@ -50,6 +52,14 @@ mesh = SubResource("Cover")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0.026, 0)
 material_override = ExtResource("4_leather")
 mesh = SubResource("Spine")
+
+[node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(0.25, 0, 0, 0, 0, 0.23, 0, -0.245, 0, 0, 0.0275, 0)
+script = ExtResource("7_model")
+path = "res://assets/third_party/meshy/book/model/model.glb"
+keep_placement = true
+tint = Color(0.5, 0.3, 0.24, 1)
+stand_ins = [NodePath("../Back"), NodePath("../Pages"), NodePath("../Front"), NodePath("../Spine")]
 
 [node name="Feather" type="Node3D" parent="."]
 transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 0.03, 0.04, -0.13)

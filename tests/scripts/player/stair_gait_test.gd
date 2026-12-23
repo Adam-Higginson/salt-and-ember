@@ -1,0 +1,132 @@
+extends GameTestSuite
+## Tests for where boots land on a staircase: on the treads, staying put while
+## they're down, never through a step, and never left behind, whatever the size
+## of the steps and however somebody goes over them.
+
+const Gait = preload("res://scripts/player/stair_gait.gd")
+const TICK: float = 1.0 / 60.0
+
+## A cottage's stairs, a ship's steep ones and long shallow garden steps.
+var _sizes: Array[Vector2] = [Vector2(0.18, 0.26), Vector2(0.25, 0.375), Vector2(0.17, 0.46),
+		Vector2(0.2, 0.22)]
+
+
+func test_boots_land_on_treads_and_keep_up_whatever_the_stairs() -> void:
+	for size: Vector2 in _sizes:
+		var flight: StairFlight = _flight(size)
+		for speed: float in [0.5, 1.2, 2.7, 4.5]:
+			for slant: float in [0.0, 0.5]:
+				_go_over(flight, speed, slant, false)
+				_go_over(flight, speed, slant, true)
+
+
+func test_stopping_halfway_brings_both_boots_down_beside_the_body() -> void:
+	var flight: StairFlight = _flight(_sizes[0])
+	for speed: float in [0.8, 2.7]:
+		var gait: Gait = Gait.new()
+		var body: Vector3 = Vector3(0.0, 0.0, 0.3)
+		gait.begin(flight, body, body, body, -1.0)
+		body = _walk(gait, flight, body, Vector3(0.0, 0.0, -speed), 1.7 / speed)
+		body = _walk(gait, flight, body, Vector3.ZERO, 1.0)
+		for foot: Gait.Foot in gait.feet:
+			assert_bool(foot.down).is_true()
+			assert_float(_flat(foot.to - body)).is_less(0.3)
+		# And then they carry on, rather than leaving their feet behind.
+		body = _walk(gait, flight, body, Vector3(0.0, 0.0, -speed), 1.2 / speed)
+		_check_with(gait, flight, body)
+
+
+func test_turning_about_leaves_no_boot_behind() -> void:
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 5
+	for size: Vector2 in _sizes:
+		var flight: StairFlight = _flight(size)
+		for go: int in 20:
+			var gait: Gait = Gait.new()
+			var body: Vector3 = Vector3(0.0, 0.0, -flight.run() * 0.5)
+			body.y = flight.line_at(body)
+			gait.begin(flight, body, body, body, -1.0)
+			for turn: int in 16:
+				var way: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, dice.randf() * TAU)
+				for i: int in 15:
+					body += way * 2.7 * TICK
+					body.y = flight.line_at(body)
+					gait.advance(TICK, body, way, way * 2.7)
+					_check_with(gait, flight, body)
+
+
+func test_walking_onto_the_stairs_carries_on_with_the_same_step() -> void:
+	var flight: StairFlight = _flight(_sizes[0])
+	for cycle: float in [0.1, 0.4, 0.6, 0.9]:
+		var gait: Gait = Gait.new()
+		var body: Vector3 = Vector3(0.0, 0.0, 0.5)
+		gait.begin(flight, body, body, body, cycle)
+		gait.advance(TICK, body + Vector3(0.0, 0.0, -0.045), Vector3.FORWARD,
+				Vector3(0.0, 0.0, -2.7))
+		# Snapping to a tread moves it a little; a different foot would be half.
+		assert_float(absf(wrapf(gait.phase - cycle, -0.5, 0.5))).is_less(0.3)
+
+
+func _go_over(flight: StairFlight, speed: float, slant: float, down: bool) -> void:
+	var way: Vector3 = Vector3(slant, 0.0, 1.0 if down else -1.0).normalized()
+	var body: Vector3 = Vector3(-1.5 * slant, 0.0, -flight.run() - 0.4 if down else 0.4)
+	body.y = flight.top_at(body)
+	var gait: Gait = Gait.new()
+	gait.begin(flight, body, body, body, -1.0)
+	_walk(gait, flight, body, way * speed, (flight.run() + 0.8) / absf(way.z) / speed)
+
+
+# Walks on for a while, checking the feet at every tick. Returns where they are.
+func _walk(gait: Gait, flight: StairFlight, body: Vector3, motion: Vector3,
+		seconds: float) -> Vector3:
+	var facing: Vector3 = motion.normalized() if motion != Vector3.ZERO else Vector3.FORWARD
+	var landings: Array[int] = [0, 0]
+	for i: int in int(seconds / TICK):
+		var before: Array[Vector3] = [gait.spot(0), gait.spot(1)]
+		var was_down: Array[bool] = [gait.feet[0].down, gait.feet[1].down]
+		body += motion * TICK
+		body.y = flight.line_at(body)
+		gait.advance(TICK, body, facing, motion)
+		for side: int in 2:
+			var foot: Gait.Foot = gait.feet[side]
+			var spot: Vector3 = gait.spot(side)
+			if was_down[side] and foot.down and not spot.is_equal_approx(before[side]):
+				fail("A boot that was down slid from %s to %s" % [before[side], spot])
+			if foot.down and not was_down[side]:
+				landings[side] += 1
+				if absf(spot.y - flight.top_at(spot)) > 0.001:
+					fail("A boot landed off its tread, at %s" % spot)
+			if spot.y < flight.top_at(spot) - 0.001:
+				fail("A boot went through a step at %s" % spot)
+		_check_with(gait, flight, body)
+	# They take turns, though a foot may shuffle in once more to stand still.
+	if motion != Vector3.ZERO:
+		assert_int(absi(landings[0] - landings[1])).is_less_equal(1)
+		if seconds * motion.length() > 1.5:
+			assert_int(mini(landings[0], landings[1])).is_greater(0)
+	return body
+
+
+# Within a leg's reach of the body: a boot further off has been left behind.
+func _check_with(gait: Gait, flight: StairFlight, body: Vector3) -> void:
+	for side: int in 2:
+		var off: float = _flat(gait.spot(side) - body)
+		if off > 0.75:
+			fail("Steps %.2f by %.2f: a boot is %.2f m from the body at %s" % [flight.step_height,
+					flight.step_depth, off, body])
+
+
+func _flat(off: Vector3) -> float:
+	return Vector2(off.x, off.z).length()
+
+
+func _flight(size: Vector2) -> StairFlight:
+	var flight: StairFlight = StairFlight.new()
+	auto_free(flight)
+	flight.steps = 14
+	flight.step_height = size.x
+	flight.step_depth = size.y
+	flight.first_height = size.x
+	flight.landing_height = size.x * 15.0
+	flight.width = 4.0
+	return flight

@@ -14,8 +14,11 @@ soften_smile_at = 1.307
 eye_centres = Vector4(-33, 1359, 37, 1360)
 eye_shape = Vector4(16, 10.8, 0.05, 11)
 iris_colour = Color(0.3255, 0.1608, 0.1529, 1)
-whole = "res://assets/third_party/characters/tess/source_face/model.glb"
+whole = "res://assets/third_party/characters/tess/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
+&"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
+&"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",

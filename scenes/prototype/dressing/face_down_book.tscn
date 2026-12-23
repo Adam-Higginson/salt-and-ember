@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/half_read_book.glb" id="half_read_book"]
+
+[node name="FaceDownBook" type="Node3D"]
+editor_description = "A book left face down to keep the place, and reading glasses. Built by tools/props/home_props.py."
+script = ExtResource("painted")
+model = ExtResource("half_read_book")
+casts_shadow = false

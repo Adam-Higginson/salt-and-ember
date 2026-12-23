@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Props modelled by the scripts in tools/props. Their colours, worn edges and
 ## dark corners are in their vertex colours; the brush strokes over those are
@@ -20,9 +21,14 @@ static func coat(made_of: String) -> ShaderMaterial:
 			return strokes(STONE, 1.1, 0.62)
 		"Plaster":
 			return strokes(STONE, 0.7, 0.97, 0.55)
-		"Wood":
+		"Wood", "WoodPale":
 			return strokes(WOOD, 1.5)
-		"Cloth", "Rag":
+		"Ember":
+			var coals: ShaderMaterial = strokes(STONE, 3.0)
+			coals.set_shader_parameter(&"glow", 1.3)
+			coals.set_shader_parameter(&"glow_colour", Color("ff6a1e"))
+			return coals
+		"Cloth", "Rag", "Leaf":
 			return strokes(CLOTH, 2.4)
 		"Rope":
 			return strokes(WOOD, 7.0)
@@ -38,6 +44,12 @@ static func coat(made_of: String) -> ShaderMaterial:
 			return strokes(ENAMEL, 4.0, 0.42, 1.0, 0.45)
 		"Brass":
 			return strokes(ENAMEL, 7.0, 0.5, 1.1, 0.35)
+		"GripRing":
+			# Worn gold with a little light of its own, to be found at dusk (#904).
+			var ring: ShaderMaterial = strokes(ENAMEL, 6.0, 0.55, 0.9, 0.1)
+			ring.set_shader_parameter(&"glow", 0.25)
+			ring.set_shader_parameter(&"glow_colour", Color("ffb45a"))
+			return ring
 	return null
 
 
@@ -53,8 +65,21 @@ static func strokes(picture: Texture2D, repeats: float, rough: float = 0.95,
 	return paint
 
 
+## The same coat, blown by the island's shared wind where its model hangs loose.
+static func windblown(paint: ShaderMaterial, scale: float) -> ShaderMaterial:
+	var loose: ShaderMaterial = paint.duplicate() as ShaderMaterial
+	loose.set_shader_parameter(&"wind_scale", scale)
+	return loose
+
+
 static func make(from: PackedScene) -> Node3D:
 	var prop: Node3D = from.instantiate() as Node3D
+	dress(prop)
+	return prop
+
+
+## Paints every part of a prop already in a scene.
+static func dress(prop: Node3D) -> void:
 	var coats: Dictionary[String, ShaderMaterial] = {}
 	for node: Node in prop.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
@@ -70,4 +95,3 @@ static func make(from: PackedScene) -> Node3D:
 				# Godot's importer forgets this for the first material in a file.
 				was.vertex_color_use_as_albedo = true
 				was.vertex_color_is_srgb = true
-	return prop

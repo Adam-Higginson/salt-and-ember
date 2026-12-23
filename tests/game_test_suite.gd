@@ -18,13 +18,14 @@ const ROUTE_SPEED: float = 5.0
 ## once (two sessions, or a run beside someone's own) would both use shard 3's
 ## file and trample each other's saves. The process id makes the file this
 ## copy's own. (#267)
-static var test_save: String = "user://test_voyage%s_%d.save" % [
+static var test_prefix: String = "user://test_voyage%s_%d.slot" % [
 		OS.get_environment("TEST_SHARD"), OS.get_process_id()]
+## The first slot's file, which is the one in use as each suite starts.
+static var test_save: String = test_prefix + "_1.save"
 
 
 func _init() -> void:
-	SaveGame.path = test_save
-	(preload("res://scripts/night/night_checkpoint.gd")).path = test_save + ".night"
+	use_test_saves()
 	# Tests never build the player from the pack files, so they run the same
 	# with or without them (CI has none). CharacterModel's own tests turn it
 	# back on with small stand-in files.
@@ -41,6 +42,9 @@ func _init() -> void:
 	# test's waits come out the same every run. FrameSettle's own tests turn
 	# the wait back on (#675).
 	FrameSettle.most_seconds = 0.0
+	# Models are read on the spot, so a picture or something picked up comes
+	# out on the same frame with the art as without it.
+	ThirdPartyModel.reads_at_once = true
 
 
 ## Makes [param folder] look like the user's Studio workspace to [SeStudio],
@@ -51,11 +55,26 @@ static func make_studio_copy(folder: String) -> void:
 	head.store_string("ref: refs/heads/studio\n")
 
 
-## Removes this process's test save when the suite is freed, so runs don't
+## Has the game keep its voyages in this process's own test files, starting in
+## the first slot. A test that moves on to another slot or to copies puts it
+## back with this.
+static func use_test_saves() -> void:
+	VoyageSlots.prefix = test_prefix
+	VoyageSlots.use(1)
+
+
+## Removes this process's test saves when the suite is freed, so runs don't
 ## leave a file each behind. Safe if there isn't one.
 static func erase_test_save() -> void:
-	if FileAccess.file_exists(test_save):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(test_save))
+	for stem: String in [test_prefix, test_prefix + "_preview"]:
+		var in_use: String = VoyageSlots.prefix
+		VoyageSlots.prefix = stem
+		for slot: int in range(1, VoyageSlots.COUNT + 1):
+			VoyageSlots.erase(slot)
+		VoyageSlots.prefix = in_use
+		SaveGame.erase(stem + "_tried.save")
+		if FileAccess.file_exists(stem + "_last.txt"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(stem + "_last.txt"))
 
 
 func _notification(what: int) -> void:
@@ -318,6 +337,20 @@ func stand_firm(player: Player3D) -> void:
 ## [param player]'s [Duellist]: their hearts, knife strike and pan parry.
 func duellist_of(player: Player3D) -> Duellist:
 	return player.get_node("Duellist") as Duellist
+
+
+## Waits for the game over screen after a lost fight in a scene with a HUD, and
+## picks its first choice: with no voyage being played, to try the fight again.
+func try_again(runner: GdUnitSceneRunner) -> void:
+	var over: GameOver = GameOver.find(get_tree())
+	assert_object(over).is_not_null()
+	if over == null:
+		return
+	over.guard_seconds = 0.0
+	over.lift_seconds = 0.05
+	await over.asked
+	over.carry_on()
+	await physics_ticks(runner, 2)
 
 
 ## Taps the knife and waits until the cut lands (a moment into its swing),

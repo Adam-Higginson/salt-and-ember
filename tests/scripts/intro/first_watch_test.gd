@@ -89,6 +89,8 @@ func test_detours_prompt_once_and_release_the_guides_after_the_map() -> void:
 	world.title.exit_fade_seconds = 0.05
 	var runner: GdUnitSceneRunner = scene_runner(world)
 	hold_islanders_still(world)
+	var fern: Crewmate = world.get_node(^"Islanders/Neighbours/Fern") as Crewmate
+	(fern.get_node(^"Routine") as Islander).process_mode = Node.PROCESS_MODE_INHERIT
 	var watch: Watch = world.get_node(^"Islanders/FirstWatch") as Watch
 	var may: Crewmate = world.get_node(^"Islanders/Neighbours/May") as Crewmate
 	var home: Vector3 = may.global_position
@@ -97,9 +99,14 @@ func test_detours_prompt_once_and_release_the_guides_after_the_map() -> void:
 	world.title.choice.choose(PlayerLook.Body.BOY)
 	await physics_ticks(runner, 45)
 	assert_bool(watch._guides.is_empty()).is_true()
+	# Fern is out on a round (#885) when the film ends, and must still hold the lane.
+	(fern.get_node(^"Routine") as Islander).set_off()
+	await physics_ticks(runner, 5)
+	assert_bool((fern.get_node(^"Walker") as GroundWalker).is_walking).is_true()
 	world.walk.conversation.stop()
 	await physics_ticks(runner, 45)
 	assert_bool(watch._guides.is_empty()).is_false()
+	assert_bool((fern.get_node(^"Walker") as GroundWalker).is_walking).is_false()
 	var route: Path3D = world.get_node(^"NellsWay") as Path3D
 	for guide: Watch.Guide in watch._guides:
 		var spot: Vector3 = guide.person.global_position
@@ -173,7 +180,7 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	world.title.choice.choose(PlayerLook.Body.BOY)
 	await physics_ticks(runner, 45)
 	assert_bool(Game.dialogue.is_set(&"home_first_watch")).is_true()
-	assert_bool((world.walk.hud.get_node(^"WatchNote") as Control).visible).is_false()
+	assert_bool((world.walk.hud.get_node(^"ObjectiveSlip") as Control).visible).is_false()
 	var kit: Crewmate = world.get_node(^"Islanders/Neighbours/Kit") as Crewmate
 	var gardener: Crewmate = world.get_node(^"Islanders/Gardener") as Crewmate
 	var nell: Crewmate = world.get_node(^"Islanders/Neighbours/Nell") as Crewmate
@@ -204,19 +211,19 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var duel: Duellist = duellist_of(world.walk.player)
 	assert_bool(duel.strike()).is_false()
 	assert_bool(duel.raise_pan()).is_false()
-	var note: Control = world.walk.hud.get_node(^"WatchNote") as Control
+	var note: ObjectiveSlip = world.walk.hud.get_node(^"ObjectiveSlip") as ObjectiveSlip
 	assert_bool(note.visible).is_true()
-	var entry: Label = note.get_node(^"Lines/Next") as Label
-	assert_str(entry.text).contains("Nell")
+	assert_str(note.note.steps[0].words).contains("Nell")
 	var twin: Crewmate = world.walk.film_sibling.crewmate
 	var walker: GroundWalker = twin.get_node(^"Walker") as GroundWalker
 	await physics_ticks(runner, 400)
-	assert_bool(note.visible).is_false()
+	assert_bool(note.visible).is_true()
 	assert_bool(walker.is_walking).is_false()
 	assert_float(twin.global_position.z).is_greater(world.walk.player.global_position.z)
 	Game.dialogue.set_flag(&"home_help_kit")
 	await physics_ticks(runner, 2)
-	assert_bool(note.visible).is_false()
+	# A favour is not the way on: the slip still says where to go.
+	assert_str(note.note.steps[0].words).contains("Nell")
 	# Down by the nets, Kit has been there all along: walking away from the
 	# bench is what lets him speak again.
 	place_player_3d(runner, Vector3(17.5, 10.4, 23.3))
@@ -229,13 +236,13 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	# The journal is Nell's gift in her kitchen; nothing else hands it over.
 	Game.dialogue.set_flag(&"home_journal")
 	await physics_ticks(runner, 3)
-	assert_str(entry.text).contains("Nell")
+	assert_str(note.note.steps[0].words).contains("Nell")
 	await press(runner, "journal")
 	var view: BookView = BookView.find(world.walk.player)
 	assert_bool(view.is_open()).is_true()
 	var paused: PauseScreen = PauseScreen.find(world.walk.player)
 	assert_bool(paused.can_open()).is_false()
-	assert_str(view.reading.left_page().lines[0]).is_not_equal(entry.text)
+	assert_str(view.reading.left_page().lines[0]).is_not_equal(note.note.steps[0].words)
 	assert_bool(view.reading.left_page().handwritten).is_true()
 	assert_object(world.walk.player.camera_rig.held_shot()).is_not_null()
 	assert_bool(note.visible).is_false()

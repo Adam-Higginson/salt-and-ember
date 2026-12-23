@@ -191,6 +191,7 @@ func _ready() -> void:
 		snap_to(first)
 	if follow_errand:
 		_listen_to_the_errand()
+	Kept.join(self)
 
 
 func _exit_tree() -> void:
@@ -872,3 +873,13 @@ static func _copy(value: Variant) -> Variant:
 		var colours: PackedColorArray = value
 		return colours.duplicate()
 	return value
+
+
+## For a save: how far on the evening is (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"step": target}
+
+
+func restore(data: Dictionary) -> void:
+	if data.has("step"):
+		snap_to(str(data["step"]).to_int())

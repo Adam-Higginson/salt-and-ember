@@ -30,6 +30,8 @@ var _previous: int = -1
 var _adding: bool = false
 ## The saucepan Nell's stock is in, and the hob's cooking feel over it (#772).
 var _pan: ItemInstance
+## What a save says is in the pot, until the pot is set up.
+var _saved_pot: Dictionary = {}
 var _feel: PanFeel
 var _shot: Camera3D
 var _dinner: Dinner
@@ -48,6 +50,7 @@ func _ready() -> void:
 	Game.dialogue.restored.connect(_refresh)
 	visibility_changed.connect(_refresh)
 	_refresh()
+	Kept.join(self)
 
 
 func _changed(_id: StringName, _value: int) -> void:
@@ -73,7 +76,7 @@ func _refresh() -> void:
 		_feel.hush()
 	board.visible = active and not _has(&"home_supper_fish_in")
 	table.enabled = board.visible and not _adding and (not _has(&"home_supper_cut") \
-			or board.slot.get_item().contents.get_contents().has(_fillet))
+			or _fillet_on_board() != null)
 	range_area.enabled = active and not _adding and _has(&"home_supper_cut") \
 			and (not _has(&"home_supper_thyme_in") or _has(&"home_supper_ready"))
 
@@ -97,6 +100,7 @@ func _build() -> void:
 		(get_node("../Dressing/Supper/" + prop) as Node3D).hide()
 	board = COUNTER.instantiate() as Counter3D
 	board.start_item = preload("res://data/items/chopping_board.tres")
+	board.name = "SupperBoard"
 	board.position = Vector3(0.45, 0, 0.19)
 	board.collision_layer = 0
 	for part: String in ["Mesh", "Top", "Plinth", "Meshy"]:
@@ -111,6 +115,7 @@ func _build() -> void:
 	_show_food()
 	board.slot.food_made.connect(_filleted)
 	table = _area(Vector3(0.45, 0.79, 0.38), _use_table)
+	table.name = "Table"
 	table.describe_interact = func(_who: Player3D) -> String:
 		if _has(&"home_supper_cut"):
 			if _player.toolbar.is_full():
@@ -118,6 +123,7 @@ func _build() -> void:
 			return board.slot.take_prompt(_player.toolbar)
 		return "Fillet the herring"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
+	range_area.name = "Range"
 	range_area.describe_interact = _prompt
 	# The hob's cooking feel (steam, ring, glow, chime), on a pot with no hob.
 	_feel = PanFeel.new()
@@ -136,7 +142,9 @@ func _build() -> void:
 		pot.add_item(ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars")))
 	elif _has(&"home_supper_cut"):
 		_fillet = ItemInstance.new(FILLET, Game.dialogue.value(&"home_fillet_stars"))
-		if not _has(&"home_fillet_taken") or not _player.toolbar.add(_fillet):
+		# It may still be in your hands, from the save.
+		if not _has(&"home_fillet_taken") or not (_player.toolbar.has_item(FILLET.id)
+				or _player.toolbar.add(_fillet)):
 			board.slot.get_item().contents.add_item(_fillet)
 	if _has(&"home_supper_thyme_in"):
 		pot.add_item(ItemInstance.new(THYME))
@@ -146,6 +154,32 @@ func _build() -> void:
 				pot.tick(reactions[0].reaction.amount)
 			if _has(&"home_supper_missed"):
 				pot.tick(PAN.golden_window)
+	if not _saved_pot.is_empty():
+		pot.restore(_saved_pot)
+		_saved_pot = {}
+
+
+## For a save: what's in Nell's pot and how far it has cooked (see [Kept]). The
+## flags alone would start the simmering again.
+func to_dict() -> Dictionary:
+	if board == null:
+		return _saved_pot
+	return {} if _has(&"home_supper_served") else pot.to_dict()
+
+
+func restore(data: Dictionary) -> void:
+	_saved_pot = data
+	if board != null and not data.is_empty():
+		pot.restore(data)
+		_saved_pot = {}
+
+
+# The fillet, while it's still on the board.
+func _fillet_on_board() -> ItemInstance:
+	for food: ItemInstance in board.slot.get_item().contents.get_contents():
+		if food.item.id == FILLET.id:
+			return food
+	return null
 
 
 # It goes in Nell's stock, so it isn't yours to carry about all evening.
@@ -184,17 +218,12 @@ static func make_stock() -> VesselContents:
 	return make_saucepan().contents
 
 
-func _ingredient(item: Item) -> ItemInstance:
-	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = _player.toolbar.get_item(index)
-		if held != null and held.item.id == item.id:
-			return _player.toolbar.take_item(index)
-	# The island saves the purchase and harvest, but loose food may be gone on reload.
-	return ItemInstance.new(item, _handed_over_quality(item))
+# Nell's herring was put by for her, bought or netted. Any in your bag are your own.
+func _nells_herring() -> ItemInstance:
+	return ItemInstance.new(HERRING, _handed_over_quality(HERRING))
 
 
-# What Tom hands over is better than plain: a herring rebuilt after a reload
-# keeps the stars it was sold at, so reloading never costs you the cut.
+# As good as Tom's, wherever it came from, so netting your own never costs you the cut.
 func _handed_over_quality(item: Item) -> int:
 	var tom: Shop = load("res://data/shops/fishmonger.tres") as Shop
 	var row: ShopStock = tom.row_for(item.id) if tom != null else null
@@ -203,10 +232,10 @@ func _handed_over_quality(item: Item) -> int:
 
 func _can_equip() -> bool:
 	var bar: Toolbar = _player.toolbar
-	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
+	return not bar.is_full() or bar.has_tool(KNIFE.id)
 
 
-# Tom's herring never had to be carried, so your hands can be full of other
+# Nell's herring never had to be carried, so your hands can be full of other
 # things here. The last of them goes down at your feet to free one for the knife.
 func _make_room() -> void:
 	var bar: Toolbar = _player.toolbar
@@ -238,7 +267,7 @@ func _use_table(player: Player3D) -> void:
 		_make_room()
 	var contents: VesselContents = board.slot.get_item().contents
 	if contents.get_contents().is_empty():
-		contents.add_item(_ingredient(HERRING))
+		contents.add_item(_nells_herring())
 	var bar: Toolbar = player.toolbar
 	_previous = bar.selected_index
 	if not bar.add_tool(KNIFE):
@@ -302,7 +331,7 @@ func _prompt(_who: Player3D) -> String:
 				else "Take a sprig of thyme"
 	if _is_ready(FILLET):
 		return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
-	if board.slot.get_item().contents.get_contents().has(_fillet):
+	if _fillet_on_board() != null:
 		return "Fetch the fillet from the table"
 	return "Select the fillet for the stock"
 
@@ -358,8 +387,10 @@ func _cook(player: Player3D) -> void:
 		food = player.toolbar.take_item(player.toolbar.selected_index)
 	elif thyme:
 		food = ItemInstance.new(THYME)
-	elif board.slot.get_item().contents.remove_item(_fillet):
-		food = _fillet
+	else:
+		food = _fillet_on_board()
+		if food != null:
+			board.slot.get_item().contents.remove_item(food)
 	if food == null:
 		return
 	_adding = true

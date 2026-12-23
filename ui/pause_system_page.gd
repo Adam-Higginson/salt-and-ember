@@ -25,6 +25,7 @@ const BEAD: float = 4.0
 var _slate: Texture2D = null
 @onready var _steady: Button = Button.new()
 @onready var _contrast: Button = Button.new()
+@onready var _hud_fades: Button = Button.new()
 
 @onready var _board: Panel = %Board
 @onready var _volume: HSlider = %Volume
@@ -93,17 +94,23 @@ func bring_out() -> void:
 
 func _add_interface_options() -> void:
 	var lower: VBoxContainer = _quit_title.get_parent() as VBoxContainer
-	lower.offset_top = 163
+	lower.offset_top = 161
 	lower.offset_bottom = 244
 	lower.offset_left = 70
 	lower.offset_right = 270
-	lower.add_theme_constant_override(&"separation", 3)
+	lower.add_theme_constant_override(&"separation", 1)
 	_steady.name = "SteadyHUD"
 	_contrast.name = "HighContrast"
+	_hud_fades.name = "HudFades"
+	lower.add_child(_hud_fades)
 	lower.add_child(_steady)
 	lower.add_child(_contrast)
-	lower.move_child(_steady, 0)
-	lower.move_child(_contrast, 1)
+	lower.move_child(_hud_fades, 0)
+	lower.move_child(_steady, 1)
+	lower.move_child(_contrast, 2)
+	_hud_fades.pressed.connect(func() -> void:
+		GameSettings.toggle_hud_fades()
+		_show_interface())
 	_steady.pressed.connect(func() -> void:
 		GameSettings.set_interface(not GameSettings.steady_hud, GameSettings.high_contrast)
 		_show_interface())
@@ -113,6 +120,7 @@ func _add_interface_options() -> void:
 
 
 func _show_interface() -> void:
+	_hud_fades.text = GameSettings.hud_text()
 	_steady.text = "Steady HUD & camera: %s" % ("On" if GameSettings.steady_hud else "Off")
 	_contrast.text = "High contrast HUD: %s" % ("On" if GameSettings.high_contrast else "Off")
 
@@ -141,7 +149,7 @@ func _show_picture() -> void:
 
 func _controls() -> Array[Control]:
 	return [_volume, _talking, _fullscreen, _render_scale, _frame_cap, _shadows, _stone_shadows,
-			_draw_distance, _steady, _contrast, _quit_title, _quit_desktop]
+			_draw_distance, _hud_fades, _steady, _contrast, _quit_title, _quit_desktop]
 
 
 func _dress() -> void:

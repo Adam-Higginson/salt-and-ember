@@ -29,6 +29,8 @@ var wind: WindDoor
 var _doors: Array[PortalWindow] = []
 var _preview_leaf: Node3D
 var _pivot: Node3D
+var _leaf_rest: Vector3
+var _knock: Tween
 var _oak: Material
 var _warming: bool = false
 
@@ -219,6 +221,7 @@ func _doors_setup() -> void:
 	_room.add_child(_pivot)
 	_pivot.position = _leaf.position
 	_leaf.reparent(_pivot)
+	_leaf_rest = _leaf.position
 	# The swinging outside face is drawn on the room side of the portal.
 	# A leaf swinging in island space would disappear into the solid stone model.
 	_preview_leaf = DOOR.instantiate() as Node3D
@@ -226,9 +229,8 @@ func _doors_setup() -> void:
 	_preview_leaf.hide()
 	_preview_leaf.global_position = _room.to_global(Vector3(1.275, -0.025, -3.89))
 	_preview_leaf.scale.x = -1.15
-	for part: Node in _preview_leaf.get_children():
-		if part is GeometryInstance3D:
-			(part as GeometryInstance3D).visibility_range_end = 40
+	for part: Node in _preview_leaf.find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).visibility_range_end = 40
 	for side: int in [-1, 1]:
 		_rail(step, Vector3(side * 0.615, 0, 0), Vector3(0.12, 2.2, 0.49))
 	_rail(step, Vector3(0, 1.085, 0), Vector3(1.35, 0.12, 0.49))
@@ -311,13 +313,16 @@ func blow_open() -> WindDoor:
 	return wind
 
 
+## Somebody outside tries the latch: the leaf knocks against its frame.
 func lift_latch() -> void:
-	var ring: Node3D = _leaf.get_node(^"Ring") as Node3D
-	var rest: Vector3 = ring.position
-	var lift: Tween = create_tween()
-	lift.tween_property(ring, "position", rest + Vector3.UP * 0.035, 0.11)
-	lift.tween_interval(0.16)
-	lift.tween_property(ring, "position", rest, 0.06)
+	if _knock:
+		_knock.kill()
+	_knock = create_tween()
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.018, 0.07)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.05)
+	_knock.tween_interval(0.12)
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.011, 0.06)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.06)
 
 
 func _swing(open: bool) -> void:

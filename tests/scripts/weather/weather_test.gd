@@ -163,3 +163,30 @@ func test_the_rain_falls_round_the_camera_that_is_drawing() -> void:
 	world.add_child(rain)
 
 	assert_object(rain.followed()).is_same(shot)
+
+
+func test_splashes_can_start_only_while_drops_are_in_the_air() -> void:
+	# Left on in dry weather, the rings gather in front of the lens.
+	var weather: Weather = _new_weather()
+	var rain: RainEffect = weather.rain
+	weather.intensity = 0.5
+	assert_bool(rain.splashes().emitting).is_true()
+
+	# The last drops still splash after the rain stops, then nothing does.
+	weather.intensity = 0.0
+	rain._process(rain.streaks().lifetime * 0.5)
+	assert_bool(rain.splashes().emitting).is_true()
+	rain._process(rain.streaks().lifetime)
+	assert_bool(rain.splashes().emitting).is_false()
+
+	weather.intensity = 0.2
+	assert_bool(rain.splashes().emitting).is_true()
+
+
+func test_a_scene_that_starts_dry_has_no_splashes() -> void:
+	var rain: RainEffect = RainEffect.new()
+	rain.intensity = 0.0
+	add_child(rain)
+	auto_free(rain)
+
+	assert_bool(rain.splashes().emitting).is_false()

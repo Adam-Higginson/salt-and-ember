@@ -410,31 +410,108 @@ func test_it_grows_round_the_camera_by_itself_unless_tests_turn_that_off() -> vo
 	assert_int(grass.chunks.size()).is_greater(0)
 
 
-func test_a_square_grown_a_row_at_a_time_is_the_square_grown_whole() -> void:
-	# #669: the camera grows squares a row a step, so no frame waits for a whole
-	# one; what grows is the same as growing it in one go.
+func test_a_square_grown_in_the_background_is_the_square_grown_whole() -> void:
+	# The camera's squares grow on another thread, so no frame waits for one;
+	# what grows is the same as growing it in one go.
 	var at: Vector3 = LOOKS[2]
 	_grass.regrow()
+	_grass.tend(at)
 	var wanted: Array[Vector2i] = _grass.squares_near(at)
-	var steps: int = 0
-	while steps < 20000 and not _all_grown(wanted):
-		_grass.tend(at, 0)
-		steps += 1
+	assert_bool(_all_grown(wanted)).is_false()
+	await _tend_until_grown(at, wanted)
 	assert_bool(_all_grown(wanted)).is_true()
-	assert_int(steps).is_greater(wanted.size())
-	# What each square grew, a row at a time (headless tests can't read a
-	# MultiMesh back).
-	var sliced: Dictionary[Vector2i, IslandGrass.Growth] = _grass._grown
+	# What each square grew (headless tests can't read a MultiMesh back).
 	for cell: Vector2i in wanted:
 		var whole: IslandGrass.Growth = _grass.growth(cell)
 		var chunk: IslandGrass.Chunk = _grass.chunks[cell]
 		var count: int = chunk.blades.multimesh.instance_count if chunk.blades != null else 0
 		assert_int(count).is_equal(whole.blades.size())
-		assert_int(sliced[cell].blades.size()).is_equal(whole.blades.size())
-		assert_int(sliced[cell].flowers.size()).is_equal(whole.flowers.size())
-		for i: int in whole.blades.size():
-			assert_bool(sliced[cell].blades[i].is_equal_approx(whole.blades[i])).is_true()
-		assert_array(sliced[cell].blade_tints).is_equal(whole.blade_tints)
+		var grown: IslandGrass.Growth = _grass._grown[cell]
+		assert_int(grown.flowers.size()).is_equal(whole.flowers.size())
+		assert_bool(grown.blades == whole.blades).is_true()
+		assert_array(grown.blade_tints).is_equal(whole.blade_tints)
+
+
+func test_grass_growing_when_the_ground_is_cleared_is_thrown_away() -> void:
+	# A clearing laid while a square is part grown on the other thread: what that
+	# thread brings back knew nothing of it.
+	var at: Vector3 = LOOKS[2]
+	_grass.regrow()
+	_grass.tend(at)
+	assert_object(_grass._growing).is_not_null()
+	var cell: Vector2i = _grass._growing.cell
+	var clearing: GrassClearing = auto_free(GrassClearing.new())
+	clearing.half_extents = Vector2.ONE * IslandGrass.CHUNK
+	var middle: Vector2 = (Vector2(cell) + Vector2.ONE * 0.5) * IslandGrass.CHUNK
+	clearing.position = Vector3(middle.x, 0.0, middle.y)
+	_island.add_child(clearing)
+	await _tend_until_grown(at, [cell])
+	assert_bool(_grass.chunks.has(cell)).is_true()
+	assert_object(_grass.chunks[cell].blades).is_null()
+	assert_object(_grass.chunks[cell].flowers).is_null()
+
+
+func test_taking_the_grass_away_waits_for_what_is_growing() -> void:
+	_grass.regrow()
+	_grass.tend(LOOKS[2])
+	assert_object(_grass._growing).is_not_null()
+	_island.remove_child(_grass)
+	assert_object(_grass._growing).is_null()
+	_island.add_child(_grass)
+
+
+func test_grass_does_not_queue_behind_scenes_loading_in_the_background() -> void:
+	# Background loading fills the few threads kept for slow jobs. Grass stuck
+	# behind it would freeze the game the moment it was needed.
+	var gate: Semaphore = Semaphore.new()
+	var jobs: Array[int] = []
+	for i: int in OS.get_processor_count():
+		jobs.append(WorkerThreadPool.add_task(gate.wait, false))
+	_grass.regrow()
+	_grass.tend(LOOKS[2])
+	var task: int = _grass._task
+	for i: int in 1000:
+		if WorkerThreadPool.is_task_completed(task):
+			break
+		OS.delay_msec(5)
+	var grew: bool = WorkerThreadPool.is_task_completed(task)
+	for job: int in jobs:
+		gate.post()
+	for job: int in jobs:
+		WorkerThreadPool.wait_for_task_completion(job)
+	assert_bool(grew).is_true()
+
+
+func test_the_two_layers_work_out_their_squares_in_different_frames() -> void:
+	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
+	far.enabled = false
+	var layers: Array[IslandGrass] = [_grass, far]
+	for grass: IslandGrass in layers:
+		grass.tend(LOOKS[2])
+	await get_tree().process_frame
+	var on: Vector3 = LOOKS[2] + Vector3(IslandGrass.STILL + 0.1, 0.0, 0.0)
+	for grass: IslandGrass in layers:
+		grass.tend(on)
+	assert_vector(_grass._tended_at).is_equal(on)
+	assert_vector(far._tended_at).is_equal(LOOKS[2])
+	await get_tree().process_frame
+	far.tend(on)
+	assert_vector(far._tended_at).is_equal(on)
+
+
+func test_a_square_copies_the_ground_as_the_terrain_answers_it() -> void:
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 7
+	for cell: Vector2i in [Vector2i(4, 2), Vector2i(-4, 10), Vector2i(0, 3)]:
+		var plot: GrassPlot = _grass._plot(cell)
+		for i: int in 100:
+			var at: Vector2 = (Vector2(cell) + Vector2(random.randf(), random.randf())) \
+					* IslandGrass.CHUNK
+			var normal: Vector3 = _terrain.data.get_normal(Vector3(at.x, 0.0, at.y))
+			if is_nan(_height(at.x, at.y)) or is_nan(normal.x):
+				continue
+			assert_float(plot.height(at.x, at.y)).is_equal_approx(_height(at.x, at.y), 0.001)
+			assert_float(plot.normal_at(at.x, at.y).distance_to(normal)).is_less(0.05)
 
 
 func test_squares_thick_enough_to_show_grow_at_once_and_the_rest_wait() -> void:
@@ -442,7 +519,7 @@ func test_squares_thick_enough_to_show_grow_at_once_and_the_rest_wait() -> void:
 	# first frame; the thin far squares come in over the next ones.
 	var at: Vector3 = LOOKS[2]
 	_grass.regrow()
-	_grass.tend(at, 0)
+	_grass.tend(at)
 	var waiting: int = 0
 	for cell: Vector2i in _grass.squares_near(at):
 		var low: Vector2 = Vector2(cell) * IslandGrass.CHUNK
@@ -458,15 +535,28 @@ func test_squares_thick_enough_to_show_grow_at_once_and_the_rest_wait() -> void:
 
 
 func test_asking_only_the_nearby_paths_and_clearings_changes_nothing() -> void:
-	# #669: each square asks only the modifiers that reach it.
+	# #669: each square asks only the modifiers that reach it, and gets the
+	# same answer as asking about the one spot.
 	var cell: Vector2i = Vector2i(4, 2)
-	var corner: Vector2 = Vector2(cell) * IslandGrass.CHUNK
-	var nearby: IslandGrass.Nearby = _grass._nearby(Rect2(corner, Vector2.ONE * IslandGrass.CHUNK))
+	var plot: GrassPlot = _grass._plot(cell)
 	for j: int in 16:
 		for i: int in 16:
-			var at: Vector2 = corner + (Vector2(i, j) + Vector2(0.3, 0.7)) * 0.5
-			assert_vector(_grass._cover(at.x, at.y, -1.0, nearby)).is_equal(_grass._cover(at.x, at.y))
-			assert_vector(_grass._pressed(at, 0.5, nearby)).is_equal(_grass._pressed(at, 0.5))
+			var at: Vector2 = Vector2(cell) * IslandGrass.CHUNK \
+					+ (Vector2(i, j) + Vector2(0.3, 0.7)) * 0.5
+			var alone: GrassPlot = _grass._plot_over(Rect2(at, Vector2.ZERO))
+			assert_vector(plot.cover(at.x, at.y)).is_equal(alone.cover(at.x, at.y))
+			assert_vector(plot.pressed(at, 0.5)).is_equal(alone.pressed(at, 0.5))
+
+
+## Tends the grass at [param at], a frame at a time, until all of
+## [param cells] have grown (or half a minute has gone). Test frames go by far
+## faster than real time, so each one here gives the other thread a moment.
+func _tend_until_grown(at: Vector3, cells: Array[Vector2i]) -> void:
+	var until: int = Time.get_ticks_msec() + 30000
+	while not _all_grown(cells) and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		OS.delay_msec(5)
+		_grass.tend(at)
 
 
 func _all_grown(cells: Array[Vector2i]) -> bool:

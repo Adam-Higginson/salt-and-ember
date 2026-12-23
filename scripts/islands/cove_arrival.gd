@@ -45,9 +45,17 @@ var is_sailing_in: bool:
 var _anchorage: Transform3D
 var _begun: bool = false
 var _tween: Tween = null
+var _keeper: CoveKeeper
 
 
 func _ready() -> void:
+	if ship != null and player != null:
+		_keeper = CoveKeeper.new()
+		_keeper.name = "CoveKeeper"
+		_keeper.ship = ship
+		_keeper.player = player
+		_keeper.start = start
+		add_child(_keeper)
 	if not is_arriving() or ship == null or player == null:
 		return
 	if fade != null:
@@ -119,7 +127,7 @@ func _stand_on_deck() -> void:
 
 # Arriving is a place to keep the voyage, as sleeping is.
 func _save() -> void:
-	var spirit: LanternSpirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
-	var warmth: float = spirit.warmth if spirit != null else 1.0
-	SaveGame.write(SaveGame.capture(null, warmth, Game.dialogue, Game.look,
-			Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name))
+	# Already leaving for another save: not over that one.
+	if OpeningFlow.straight_back:
+		return
+	VoyageSlots.keep(VoyageSlots.Kind.AUTO, _keeper.capture(), SaveGame.COVE)

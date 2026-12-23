@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/ink_jar.glb" id="ink_jar"]
+
+[node name="InkJar" type="Node3D"]
+editor_description = "A jar of ink with two quills standing in it. Built by tools/props/home_props.py."
+script = ExtResource("painted")
+model = ExtResource("ink_jar")
+casts_shadow = false

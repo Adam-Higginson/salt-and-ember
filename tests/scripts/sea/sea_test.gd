@@ -55,6 +55,17 @@ func test_rain_is_kept_between_zero_and_one() -> void:
 	assert_float(sea.rain).is_equal(0.0)
 
 
+func test_the_sea_can_be_sheltered_in_two_places_at_once() -> void:
+	var sea: Sea = _new_sea(WaveSettings.new())
+
+	sea.shelter(Vector3(0.0, 0.0, 0.0), 5.0, 10.0)
+	sea.shelter(Vector3(100.0, 0.0, 0.0), 5.0, 10.0)
+
+	assert_float(sea.calm_at(Vector2(2.0, 0.0))).is_equal(1.0)
+	assert_float(sea.calm_at(Vector2(100.0, 3.0))).is_equal(1.0)
+	assert_float(sea.calm_at(Vector2(50.0, 0.0))).is_equal(0.0)
+
+
 func _add_sea(ship: Ship) -> Sea:
 	var sea: Sea = (load(SEA_SCENE) as PackedScene).instantiate() as Sea
 	sea.ship = ship

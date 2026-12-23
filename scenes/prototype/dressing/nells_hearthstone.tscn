@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/hearthstone.glb" id="hearthstone"]
+
+[node name="NellsHearthstone" type="Node3D"]
+editor_description = "The flagstones in front of Nell's range, 1.8 x 0.085 x 1.18 m. The origin is their middle. Built by tools/props/home_props.py."
+script = ExtResource("painted")
+model = ExtResource("hearthstone")

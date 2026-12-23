@@ -42,7 +42,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
   - **The hearts.** A gold fracture sheds sparks from the damaged glass. Healing rekindles the glass from below.
   - **The last heart.** On your last heart the corners cool and the last ember pulses.
 - **The lantern's light is the fight's state:** it flickers hard while the creature you're locked on to rears up, and burns bright and steady while it's open (staggered or flipped too).
-- **Defeat:** with no hearts left, the lantern pulls you back to the island's landing with your hearts full. You keep your tools (the knife), and lose half the items you carry, rounded down, from the last toolbar slots first; the pan on your back is strapped to you and can't be lost (one you're carrying in a slot, food and all, is an item like any other). The creature that beat you forgets the strikes it took. (The arena hands a pan back if you have none left, so there's always a way to parry there.)
+- **Defeat:** with no hearts left you go down, and it's **Game Over**: back to your last save, with full hearts (see [Defeat](#defeat)). The creature that beat you forgets the strikes it took.
 - **A duel can be read by ear.** The crab's claws rattle faster and faster as it rears up, and there's a rush as it lunges, so you can time a parry with your eyes shut. The knife whooshes on every swing (lower and heavier for the cleave, a cloth swish for the spins), slices when a strike counts and tinks off a crab that isn't open. A charge swishes up in pitch and chimes like glass when it's full. A dodge rustles as you go and lands with a footstep. The pan rustles as it goes up and clangs when it turns a blow away; a blow that lands thumps. A flipped crab lands on its back with a thud and its legs clatter. A kill cracks the shell (its claw clacks, deep) and thuds. Each sound is a few recordings picked at random, at a slightly varied pitch, from Kenney's CC0 Impact Sounds, RPG Audio and Interface Sounds packs (`assets/audio/combat/`). The crab's sounds come from where it stands.
 - **The chain-tender has a voice (#819),** wordless, the boy's or the girl's: a shout on every cleave and fillet and on some quick cuts, a light effort on a jump, dodge or climb, and a yelp when a blow lands, which nothing else talks over. How often quick cuts shout is `quick_cut_chance` on the player's `Voice` node. The recordings are ElevenLabs playtest takes in the private art library; without them the chain-tender is silent.
 - Every number above is a setting on the `Duellist`, `Dodge`, `LockOn` or `Crab` node, or in a cut's or dodge's file in `data/combat/`, to tune in the Inspector.
@@ -63,6 +63,14 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 
 ### Defeat
 
-On the home island a fatal fall gets a lantern rescue without inventory loss. The fall thresholds and landing rules are in [Player](player.md). This exception applies to falls only.
-When you lose a fight, **the lantern pulls you out**, echoing how you met. You reappear at the island's landing with half of what you were carrying. (Later: each rescue dims him a little, and a warm meal by the stove rekindles him.)
+With no hearts left you go down, the fog closes over the game, and the painting from the title comes out of it with every light out. Only the lantern is left, down to an ember. It says **Game Over**, he has a word for you, and there are three choices: **Continue**, **Earlier saves** and **Quit to title** (#903).
+
+- **Continue goes back to your last save**, and says how old it is. What you did since is lost, and nothing else: no items are taken.
+- **You come back with full hearts**, whatever the save had left, so a save made at half a heart can't be a trap.
+- **There's a save close to every fight.** The game makes one as the Stumpback is about to appear, before each fight of the storm night, and at the cove as you step ashore and when you take the pan from the chest. After losing to the Stumpback you go straight back into the duel, with no film.
+- **The wait is the lantern lighting the harbour again.** The light spreads as the place loads. Under it is what to try next time against what beat you.
+- Loading a save from the pause screen goes under the same picture, without the words.
+- With no save to go back to (an arena, or a scene opened to try it), Continue says **Try again** and you stand up where you can start the fight over.
+
+On the home island a fatal fall outside a duel gets a lantern rescue and no Game Over. The fall thresholds and landing rules are in [Player](player.md).
 
