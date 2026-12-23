@@ -79,7 +79,7 @@ set ship_lantern_spent
 @go lantern on_the_table
 @look lantern asleep
 @wait 1.6
-@shot free
+@shot free cut
 
 ~ famished
 @shot hook_close cut

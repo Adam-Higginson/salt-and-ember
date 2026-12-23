@@ -121,10 +121,8 @@ func test_the_fog_shuts_over_the_bow_again_until_she_is_lit() -> void:
 func test_nobody_chats_on_the_lost_ship() -> void:
 	_reach(LostShip.FED)
 	var film: LostShip = await _aboard()
-	for node: Node in get_tree().get_nodes_in_group(Chatter.GROUP):
-		var chatter: Chatter = node as Chatter
-		if chatter != null and film.get_parent().is_ancestor_of(chatter):
-			assert_array(chatter.remarks).is_empty()
+	var chatter: Chatter = film.get_parent().get_node(^"Story/Chatter") as Chatter
+	assert_array(chatter.remarks).is_empty()
 
 
 func test_a_voyage_saved_after_the_relighting_finds_her_alight() -> void:

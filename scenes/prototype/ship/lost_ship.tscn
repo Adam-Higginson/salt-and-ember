@@ -871,8 +871,8 @@ fov = 42.0
 
 [node name="OverTheRail" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(-2.9, 8, 3.9)
-rotation = Vector3(-0.2039, 0.8543, 0)
-fov = 46.0
+rotation = Vector3(-0.1687, 0.8543, 0)
+fov = 49.0
 
 [node name="OnTheWalkway" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(-0.1, 7.1, -21.4)

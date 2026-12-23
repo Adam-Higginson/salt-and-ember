@@ -218,9 +218,7 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 		_gather(0.0, 2.4)
 	if cue == &"shot" and not args.is_empty() and args[0] == "free" and _is(SEEN) and not _is(LIT):
 		# It has shut behind the cut, so you walk out into it.
-		_gathered = 1.0
-		_far_fog()
-		hold.settle()
+		_shut_the_bow()
 	if cue == &"shot" and not args.is_empty() and args[0] == "boat_wide":
 		await _wait(0.6)
 		sounds.storm.strike_now()
@@ -699,6 +697,9 @@ func _on_shared(food: ItemInstance, _warmth: float) -> void:
 func _look_out() -> void:
 	_open_the_fog(4.6)
 	await _play(&"window")
+	# Skipped, the cut never came.
+	if _is(SEEN) and not _is(LIT):
+		_shut_the_bow()
 
 
 func _open_the_fog(seconds: float) -> void:
@@ -720,6 +721,12 @@ func _gather(goal: float, seconds: float) -> void:
 		_gathering.kill()
 	_gathering = create_tween()
 	_gathering.tween_property(self, ^"_gathered", goal, seconds).set_trans(Tween.TRANS_SINE)
+
+
+func _shut_the_bow() -> void:
+	_gathered = 1.0
+	_far_fog()
+	hold.settle()
 
 
 func _far_fog() -> void:
