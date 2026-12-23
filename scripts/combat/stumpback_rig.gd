@@ -64,6 +64,7 @@ var dust: Dust = Dust.new()
 var anger: float = 0.0
 
 var _rest: float = 0.45
+var _flash: float = 0.0
 var _held: AudioStreamPlayer
 static var _last: Dictionary[StringName, int] = {}
 
@@ -181,12 +182,18 @@ func act(clip: StringName, at: float, delta: float = 0.0, blend: float = 0.1,
 			_now[bone] = _from[bone].slerp(turned, ease_in) if _from.has(bone) else turned
 		elif shot.track_get_type(track) == Animation.TYPE_POSITION_3D and bone == TRUNK:
 			_root = _from_root.lerp(shot.position_track_interpolate(track, time), ease_in)
+	_flash = move_toward(_flash, 0.0, delta / 0.28)
 	_glow.light_color = CALM.lerp(ANGRY, anger)
 	_light.albedo_color = Color(1.1, 2.8, 2.1).lerp(Color(4.2, 2.0, 0.5), anger)
 	if _rim != null:
 		_rim.set_shader_parameter(&"colour", CALM.lerp(ANGRY, anger))
 		_rim.set_shader_parameter(&"strength", 0.35 + anger * 0.35)
-	_wear(open, open * (_rest + anger * 2.4))
+	_wear(open, open * (_rest + anger * 2.4 + _flash * 4.0))
+
+
+## Its eyes flare once: here it comes.
+func flash() -> void:
+	_flash = 1.0
 
 
 ## How long [param clip] is, in seconds.
@@ -279,7 +286,7 @@ func _wear(open: float, glow: float) -> void:
 	var torso: Basis = Basis(_now[TRUNK]) if _now.has(TRUNK) else Basis.IDENTITY
 	crown = _root + torso * Vector3(-0.158, 0.849, 0.085)
 	_eyes.position = _root + torso * Vector3(0, 0.27, 0.432)
-	_eyes.basis = torso.scaled_local(Vector3(1, maxf(open, 0.001), 1))
+	_eyes.basis = torso.scaled_local(Vector3(1, maxf(open, 0.001), 1) * (1.0 + 0.9 * _flash))
 	_eyes.visible = open > 0.02
 	_glow.position = _eyes.position + torso.z * 0.1
 	_glow.light_energy = glow

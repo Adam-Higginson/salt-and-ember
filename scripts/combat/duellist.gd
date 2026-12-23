@@ -38,6 +38,8 @@ signal parried
 ## Emitted, after [signal parried], when the pan went up just in time: a
 ## perfect parry.
 signal parried_perfectly
+## Emitted when a blow met nothing but the place they had just dodged from.
+signal slipped
 ## Emitted when a hit lands, with the half-hearts it cost.
 signal hurt(halves: int)
 ## Emitted after a defeat, with the items that were lost.
@@ -52,7 +54,8 @@ enum Hit {
 	PARRIED,
 	## The pan, raised just in time, turned it away: a perfect parry.
 	PARRIED_PERFECTLY,
-	## It came while they were still reeling from the last one, and did nothing.
+	## It came while they were still reeling from the last one, or just as they
+	## dodged, and did nothing.
 	IGNORED,
 }
 
@@ -97,6 +100,13 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 @export var knockback_speed: float = 7.0
 ## How long a blow leaves the player stumbling, deaf to the stick, in seconds.
 @export var stumble_seconds: float = 0.3
+## How long from the start of a dodge nothing can land, in seconds.
+@export var slip_seconds: float = 0.25
+## How soon after a dodge starts a blow must miss for it to count as just in time.
+@export var just_in_time_seconds: float = 0.36
+@export_group("Buttons")
+## How near the end of a dodge a cut may be pressed and still follow it, in seconds.
+@export var follow_up_seconds: float = 0.2
 @export_group("In hand")
 ## Where the knife sits in the character's right hand, when there's a
 ## character (not the greybox): scaled to fit a hand, the handle through the
@@ -147,6 +157,10 @@ var _landing: KnifeCut = null
 var _land_left: float = 0.0
 ## Seconds left before another blow can land.
 var _invulnerable_left: float = 0.0
+## Seconds since the last dodge started.
+var _since_dodge: float = INF
+## Whether a cut was pressed as a dodge was ending.
+var _cut_wanted: bool = false
 # A story fight can use the normal knife targets but retry in place on defeat.
 var _retry_duel: Callable
 ## Seconds left of showing the knife for something other than a fight: a cut
@@ -178,6 +192,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	hearts = Hearts.new(max_hearts)
 	_player.landed.connect(_on_landed)
+	_player.dodged.connect(func(_move: DodgeMove) -> void: _since_dodge = 0.0)
 	parry.recovery_seconds = parry_recovery_seconds
 	combo.chain = chain
 	combo.fillet = fillet
@@ -210,6 +225,11 @@ func _physics_process(delta: float) -> void:
 	_pan_follow_through = maxf(0.0, _pan_follow_through - delta)
 	combo.tick(delta)
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
+	_since_dodge += delta
+	if _cut_wanted and not _player.is_dodging():
+		_cut_wanted = false
+		if press_knife() and not Input.is_action_pressed(&"use_tool"):
+			release_knife()
 	if _landing != null:
 		_land_left -= delta
 		if _land_left <= 0.0:
@@ -244,19 +264,21 @@ func showing_pan() -> bool:
 	return parry.is_active() or _pan_follow_through > 0.0
 
 
-## Use tool going down with nothing here for a tool to work on: the next cut
-## of the chain, or if one is being made, the next once it ends. Held on, it
-## charges. Returns whether the knife took the press: not without a tool,
-## or while the player can't act.
 ## Shows the knife in the hand for [param seconds], outside a fight: a cut at
 ## the chopping board.
 func show_knife(seconds: float) -> void:
 	_knife_shown_left = maxf(_knife_shown_left, seconds)
 
 
+## Use tool going down with nothing here for a tool to work on: the next cut
+## of the chain, or if one is being made, the next once it ends. Held on, it
+## charges. Pressed as a dodge is ending, it follows on from it. Returns
+## whether the knife took the press: not without a tool, or while the player
+## can't act.
 func press_knife() -> bool:
 	if not _can_cut():
-		return false
+		_cut_wanted = _dodge_is_ending()
+		return _cut_wanted
 	combo.press()
 	return true
 
@@ -282,6 +304,12 @@ func strike() -> bool:
 ## Whether the knife is mid-cut.
 func is_striking() -> bool:
 	return combo.is_cutting()
+
+
+## Whether the knife is on its way to landing: from there on, a cut can be
+## broken off.
+func is_swinging() -> bool:
+	return _landing != null
 
 
 ## Whether the knife is charging.
@@ -322,6 +350,20 @@ func is_invulnerable() -> bool:
 	return _invulnerable_left > 0.0
 
 
+## Whether they are so far into nothing but a dodge that no blow can land.
+func is_slipping() -> bool:
+	return _since_dodge < slip_seconds
+
+
+## A creature's blow has just come to nothing. If they had only just got out of its way, says so
+## ([signal slipped]) and returns true.
+func slip_past() -> bool:
+	if _since_dodge > just_in_time_seconds:
+		return false
+	slipped.emit()
+	return true
+
+
 ## A blow of [param halves] half-hearts arriving from [param from], a place in
 ## the world. Says what became of it (see [enum Hit]). One that lands throws
 ## the player back away from [param from]; losing the last heart is a defeat.
@@ -337,13 +379,14 @@ func receive_hit(halves: int, from: Vector3, unstoppable: bool = false) -> Hit:
 			parried_perfectly.emit()
 			return Hit.PARRIED_PERFECTLY
 		return Hit.PARRIED
-	if is_invulnerable():
+	if is_invulnerable() or is_slipping():
 		return Hit.IGNORED
 	hearts.hurt(halves)
 	_invulnerable_left = invulnerable_seconds
 	# A blow breaks a cut, its chain and a charge.
 	combo.reset()
 	_landing = null
+	_cut_wanted = false
 	hurt_direction = flat_direction(from, _player.global_position)
 	_player.knock_back(hurt_direction * knockback_speed, stumble_seconds)
 	hurt.emit(halves)
@@ -422,6 +465,7 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 	_lock_on.release()
 	combo.reset()
 	_landing = null
+	_cut_wanted = false
 	_invulnerable_left = 0.0
 	_player.knock_back(Vector3.ZERO, 0.0)
 
@@ -458,6 +502,11 @@ func _fall() -> void:
 # tool.
 func _can_cut() -> bool:
 	return _player.controls_enabled and not _player.is_dodging() and is_knife_out()
+
+
+func _dodge_is_ending() -> bool:
+	return _player.controls_enabled and _player.is_dodging() and is_knife_out() \
+			and (1.0 - _player.dodge_progress()) * _player.dodge_move.seconds <= follow_up_seconds
 
 
 ## Whether a knife is the player's selected slot (#207): it only swings then,

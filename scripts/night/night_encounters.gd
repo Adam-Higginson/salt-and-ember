@@ -85,7 +85,7 @@ func start_briar() -> void:
 	add_child(briar)
 	briar.impact.connect(func() -> void: _player.camera_rig.shake(0.06))
 	briar.rammed.connect(func(_at: Vector3) -> void: _player.camera_rig.shake(0.17))
-	briar.retry_requested.connect(_begin_briar)
+	briar.retry_requested.connect(func() -> void: _view.try_again(_begin_briar))
 	briar.felled.connect(_won)
 	_begin_briar()
 

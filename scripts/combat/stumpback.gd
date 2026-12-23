@@ -3,14 +3,16 @@ extends Node3D
 ## The briarthorn. It fights by three promises, each made plainly before it's kept, and each
 ## leaving it open if you get out of the way (#902):
 ##
-## - The [b]punch[/b]: its feet turn until it raises its fist, then the blow follows that line
-##   and the fist sticks in the ground.
+## - The [b]punch[/b]: it follows you with its fist up until just before the blow, so walking round
+##   it is no use. Then its eyes flash and the line is set: that's the moment to dodge, and the
+##   fist sticks in the ground.
 ## - The [b]charge[/b], once it's hurt: it paws the turf and runs in a straight line. With a stump or
 ##   a stone behind you it rams that and sits down, stunned; with nothing there it skids and tires.
 ## - The [b]roots[/b], only by night: both fists go into the earth and roots come up where you stand.
 ##
-## By day it holds off until it's faced, so there is time to learn to lock on. By night it is
-## [member meaner]: quicker, and not every raised fist falls when it says it will.
+## By day it holds off until it's faced, so there is time to learn to lock on. Keep out of its reach
+## for long and it charges. By night it is [member meaner]: quicker, and not every raised fist
+## falls when you expect it to.
 
 signal retry_requested
 signal felled
@@ -20,6 +22,8 @@ signal impact
 signal rammed(at: Vector3)
 ## It has begun to do this: for whoever is watching and wants to shout.
 signal phase_changed(phase: Phase)
+## Its attack is over, and it either [param caught] them or it didn't.
+signal answered(attack: Attack, caught: bool)
 
 enum Phase { SLEEP, WATCH, HUNT, WIND, SWEEP, STUCK, RISE, FALL, SPRING, PAW, CHARGE, SKID, STUNNED,
 		PLUNGE, ROOTED }
@@ -27,13 +31,16 @@ enum Attack { PUNCH, FEINT, CHARGE, ROOTS }
 
 const Rig = preload("res://scripts/combat/stumpback_rig.gd")
 const Roots = preload("res://scripts/combat/briar_roots.gd")
-const REACH: float = 2.15
-const VITALITY: int = 90
-const NIGHT_VITALITY: int = 130
-## What it takes before it tears its fist free, and before it gets up from a ram.
-const PULL_FREE_DAMAGE: int = 20
-const GET_UP_DAMAGE: int = 40
-const LAST_STAND: int = 30
+## Where the fist comes down, ahead of its middle, and how near is under it.
+const FIST_AHEAD: float = 1.0
+const FIST_ROUND: float = 1.15
+const VITALITY: int = 140
+const NIGHT_VITALITY: int = 220
+## What it takes before it tears its fist free, and before it gets up from a ram: a whole
+## combo, and two of them.
+const PULL_FREE_DAMAGE: int = 40
+const GET_UP_DAMAGE: int = 80
+const LAST_STAND: int = 40
 ## How long a cut throws it about, in seconds.
 const FLINCH: float = 0.36
 const TURN_SPEED: float = deg_to_rad(245.0)
@@ -46,6 +53,22 @@ const PATIENCE: float = 6.0
 const CIRCLE: float = 3.5
 const RUN_UP: float = 4.4
 const COMMIT: float = 0.36
+## Its fist follows you this fast, until this long before it drops. The warning comes a little
+## sooner than that.
+const AIM_SPEED: float = deg_to_rad(125.0)
+const FIST_COMMIT: float = 0.05
+const FIST_WARNING: float = 0.25
+const DROP: float = 0.2
+## How much longer it's open when you got out of the way at the last moment, in seconds.
+const JUST_IN_TIME: float = 0.4
+## How long it will walk after you, and how far off you may keep, before it charges.
+const CHASE: float = 3.0
+const FAR: float = 5.0
+const FAR_FOR: float = 1.5
+## How far round it bends a charge to put you between it and something hard.
+const BEND: float = deg_to_rad(11.0)
+## What a charge can be brought to grief on.
+const STUMPS: StringName = &"glade_stumps"
 ## Half its width as it runs, near enough to catch you.
 const SHOULDERS: float = 0.98
 const WALLS: int = 1 | 8
@@ -77,11 +100,17 @@ var _side: float = 1.0
 var _went: float = 0.0
 var _run: float = 0.0
 var _caught: bool = false
+var _passed: bool = false
 var _sent: int = 0
 var _rise_clip: StringName = &"pull_free"
 var _stamp: float = 0.0
 var _roots: Array[Roots] = []
 var _facing: Player3D
+var _charges: int = 0
+var _far_for: float = 0.0
+var _bag: Array[Attack] = []
+var _shove: Vector3
+var _shoved: bool = false
 
 
 func _ready() -> void:
@@ -89,7 +118,11 @@ func _ready() -> void:
 
 
 func begin() -> void:
-	life = NIGHT_VITALITY if meaner else VITALITY
+	life = whole()
+	_charges = 0
+	_far_for = 0.0
+	_shove = Vector3.ZERO
+	_bag.clear()
 	_turn_speed = 0.0
 	_flinch = 0.0
 	_count = 0
@@ -105,6 +138,11 @@ func begin() -> void:
 	rig.hush()
 
 
+## How much there is of it to begin with.
+func whole() -> int:
+	return NIGHT_VITALITY if meaner else VITALITY
+
+
 ## Whether a cut would count now.
 func is_open() -> bool:
 	return phase in OPEN
@@ -115,6 +153,9 @@ func cut(damage: int) -> bool:
 		return false
 	life = maxi(0, life - damage)
 	_flinch = FLINCH
+	if is_instance_valid(_facing):
+		_shove = Duellist.flat_direction(_facing.global_position, global_position) \
+				* (0.4 if damage >= 20 else 0.15)
 	rig.sound(&"crack", -6.5, randf_range(0.94, 1.06))
 	if life == 0:
 		remove_from_group(LockOn.GROUP)
@@ -132,8 +173,8 @@ func cut(damage: int) -> bool:
 	var stunned: bool = phase == Phase.STUNNED
 	if taken >= (GET_UP_DAMAGE if stunned else PULL_FREE_DAMAGE) \
 			and (stunned or _life_at_opening > LAST_STAND):
-		# It has had enough after a pair of light cuts; a ram is worth a whole combo. Near the
-		# end its fist stays stuck.
+		# It has had enough after a whole combo; a ram is worth two. Near the end its fist
+		# stays stuck.
 		_rise()
 	return true
 
@@ -149,11 +190,13 @@ func lock_point() -> Vector3:
 	return global_position + Vector3.UP * 1.75
 
 
-## Dodge its fist and its run, and strike while it can't answer.
+## Dodge its fist and its run, and strike while it can't answer. It says so when it's time to,
+## not when it starts: too soon and it only turns after you.
 func lock_sign() -> LockOn.Sign:
 	if is_open():
 		return LockOn.Sign.STRIKE
-	if phase in [Phase.WIND, Phase.SWEEP, Phase.CHARGE] \
+	if phase in [Phase.SWEEP, Phase.CHARGE] \
+			or (phase == Phase.WIND and elapsed > _tell - FIST_WARNING) \
 			or (phase == Phase.PAW and elapsed > _tell - COMMIT):
 		return LockOn.Sign.DODGE
 	return LockOn.Sign.WATCH
@@ -167,13 +210,17 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	_flinch = maxf(0.0, _flinch - delta)
 	var gap: float = LockOn.flat_distance(player.global_position, global_position)
 	var before: Phase = phase
+	if _shove.length() > 0.005:
+		var give: Vector3 = _shove * minf(1.0, delta * 16.0)
+		_go(give.normalized(), give.length(), ground)
+		_shove -= give
 	match phase:
 		Phase.WATCH:
 			_size_up(delta, gap, player, ground)
 		Phase.HUNT:
 			_hunt(delta, gap, player, ground)
 		Phase.WIND:
-			rig.anger = smoothstep(0.0, _tell, elapsed)
+			_aim_fist(delta, player)
 			# The clip lifts for a second; a quicker punch hurries it.
 			var lifted: float = 36.0 / 30.0 if _feinting else 1.0
 			rig.act(&"feint" if _feinting else &"punch", lifted * elapsed / _tell, delta)
@@ -187,7 +234,8 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 		Phase.RISE:
 			_get_up(delta, player)
 		Phase.SPRING:
-			_go(-_direction, delta * 7.6 * (1.0 if elapsed > 0.13 and elapsed < 0.5 else 0.0), ground)
+			_go(_spring_way(player), delta * 7.6 * (1.0 if elapsed > 0.13 and elapsed < 0.5 else 0.0),
+					ground)
 			rig.act(&"spring_back", elapsed, delta)
 			if elapsed >= 0.62:
 				rig.dust.thump(global_position, 0.3)
@@ -257,6 +305,12 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 			else:
 				_prepare()
 		return
+	_far_for = _far_for + delta if gap > FAR else 0.0
+	if (elapsed > CHASE and gap > ARM + 0.4) or _far_for > FAR_FOR:
+		# You won't let it near, so it comes the quick way.
+		_far_for = 0.0
+		_next = Attack.CHARGE
+		return
 	var walking: bool = gap > ARM and remaining < deg_to_rad(25.0)
 	if walking:
 		# It breaks into a hurry when you keep your distance.
@@ -289,21 +343,37 @@ func _punch_seconds() -> float:
 	return 0.94 if last else 1.13
 
 
+# The fist goes up and follows you. Its eyes flash just before the line is set.
+func _aim_fist(delta: float, player: Player3D) -> void:
+	var left: float = _tell - elapsed
+	rig.anger = 1.0 if left < FIST_WARNING else 0.45 * smoothstep(0.0, _tell, elapsed)
+	if left < FIST_WARNING and left + delta >= FIST_WARNING:
+		rig.flash()
+		rig.sound(&"eyes", -4.0, 1.35)
+	if left > FIST_COMMIT:
+		_pivot(player.global_position, delta, AIM_SPEED)
+
+
 func _sweep(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
 	var from: float = 36.0 / 30.0 if _feinting else 1.0
 	rig.act(&"feint" if _feinting else &"punch", from + 0.133 * smoothstep(0.0, 0.2, elapsed), delta)
-	_go(_direction, delta * 1.7, ground)
-	if elapsed < 0.2:
+	_go(_direction, delta * 4.0, ground)
+	if elapsed < DROP:
 		return
 	_opening(1.65 if life <= LAST_STAND else 1.35)
 	_enter(Phase.STUCK)
 	rig.dust.thump(global_position + _direction * 0.8, 0.75)
 	impact.emit()
-	if Duellist.in_reach(global_position, _direction, player.global_position, REACH, 100.0) \
-			and absf(global_position.y - player.global_position.y) < 1.25:
-		if fighter.receive_hit(2, global_position) == Duellist.Hit.LANDED:
-			# A glancing counter is still possible, but not the full pair.
-			_opening_seconds = 0.38
+	var fist: Vector3 = global_position + _direction * FIST_AHEAD
+	var caught: bool = LockOn.flat_distance(fist, player.global_position) < FIST_ROUND \
+			and absf(global_position.y - player.global_position.y) < 1.25 \
+			and fighter.receive_hit(2 if meaner else 1, global_position, true) == Duellist.Hit.LANDED
+	if caught:
+		# A glancing counter is still possible, but not the whole combo.
+		_opening_seconds = 0.38
+	elif fighter.slip_past():
+		_opening_seconds += JUST_IN_TIME
+	answered.emit(Attack.PUNCH, caught)
 
 
 # Stamping, watching you, then still for a moment: that's the line it will take.
@@ -311,7 +381,10 @@ func _paw(delta: float, player: Player3D) -> void:
 	rig.anger = smoothstep(0.0, _tell, elapsed)
 	rig.act(&"paw", 36.0 / 30.0 * elapsed / _tell, delta, 0.12)
 	if elapsed < _tell - COMMIT:
-		_pivot(player.global_position, delta)
+		_pivot(_line_through(player.global_position), delta)
+	elif elapsed - delta < _tell - COMMIT:
+		rig.flash()
+		rig.sound(&"eyes", -4.0, 1.35)
 	var through: float = elapsed / _tell * 36.0
 	for scrape: float in [14.0, 22.0]:
 		if through >= scrape and through - delta / _tell * 36.0 < scrape:
@@ -322,6 +395,7 @@ func _paw(delta: float, player: Player3D) -> void:
 		_went = 0.0
 		_run = LockOn.flat_distance(global_position, player.global_position) + 2.6
 		_caught = false
+		_passed = false
 		rig.dust.trail(true)
 		rig.sound(&"charge", -4.0, randf_range(0.96, 1.04))
 
@@ -339,8 +413,12 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	if not _caught and LockOn.flat_distance(global_position + _direction * 0.3,
 			player.global_position) < SHOULDERS \
 			and absf(global_position.y - player.global_position.y) < 1.25:
-		_caught = true
-		fighter.receive_hit(2, global_position, true)
+		_caught = fighter.receive_hit(2, global_position, true) == Duellist.Hit.LANDED
+	if not _caught and not _passed \
+			and _direction.dot(player.global_position - global_position) < 0.0:
+		_passed = true
+		if LockOn.flat_distance(global_position, player.global_position) < 2.6:
+			fighter.slip_past()
 	var out: bool = ring > 0.0 and LockOn.flat_distance(home, global_position) > ring \
 			and _direction.dot(global_position - home) > 0.0
 	# It pulls up a little past you, unless it has something to run into.
@@ -348,6 +426,7 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	if out or spent or _went > 14.0:
 		_opening((1.35 if meaner else 1.9) if not _caught else 0.8)
 		_enter(Phase.SKID)
+		answered.emit(Attack.CHARGE, _caught)
 		rig.sound(&"skid", -5.0, randf_range(0.96, 1.04))
 
 
@@ -355,6 +434,7 @@ func _ram(wall: Dictionary) -> void:
 	var at: Vector3 = wall["position"]
 	_opening(2.5 if meaner else 3.2)
 	_enter(Phase.STUNNED)
+	answered.emit(Attack.CHARGE, _caught)
 	rig.dust.trail(false)
 	rig.dust.crash(at, -_direction)
 	rig.sound(&"ram", -2.0)
@@ -418,7 +498,12 @@ func _rise() -> void:
 		_rise_clip = &"get_up"
 	elif phase == Phase.ROOTED:
 		_rise_clip = &"uproot"
+		# Tear it loose and what it was still sending dies in the ground.
+		for roots: Roots in _roots:
+			if is_instance_valid(roots):
+				roots.call_off()
 	_enter(Phase.RISE)
+	_shoved = false
 	rig.hush()
 	var heavier: float = 0.85 if _rise_clip == &"get_up" else (0.75 if _rise_clip == &"uproot" else 1.0)
 	rig.sound_here(&"wrench", -5.0, heavier)
@@ -433,6 +518,13 @@ func _get_up(delta: float, player: Player3D) -> void:
 				.get(_rise_clip, &"stuck_hit")
 		rig.act(hit, FLINCH - _flinch, delta, 0.0)
 		return
+	if not _shoved:
+		# Up it comes, and you're too close: back you go.
+		_shoved = true
+		if LockOn.flat_distance(global_position, player.global_position) < 2.3 \
+				and not player.is_dodging():
+			player.lunge(Duellist.flat_direction(global_position, player.global_position) * 7.5)
+			rig.dust.thump(global_position + _direction * 0.5, 0.5)
 	rig.act(_rise_clip, rig.length_of(_rise_clip) * elapsed / recovery, delta, 0.08)
 	if elapsed > recovery * 0.55:
 		_pivot(player.global_position, delta)
@@ -445,11 +537,25 @@ func _get_up(delta: float, player: Player3D) -> void:
 # Unhurt, it only punches: that's the lesson until you've answered it. Then it learns.
 func _choose() -> void:
 	if meaner:
-		_next = [Attack.CHARGE, Attack.FEINT, Attack.ROOTS, Attack.PUNCH][(_count - 1) % 4]
+		_next = _draw()
 	elif life == VITALITY:
 		_next = Attack.PUNCH
 	else:
 		_next = Attack.PUNCH if _next == Attack.CHARGE else Attack.CHARGE
+
+
+# Everything it knows in the same order once, so you meet it all; then shuffled, never the same
+# thing twice running.
+func _draw() -> Attack:
+	if _bag.is_empty():
+		_bag = [Attack.CHARGE, Attack.FEINT, Attack.ROOTS, Attack.PUNCH]
+		if _count > 4:
+			_bag.shuffle()
+			if _bag[0] == _next:
+				_bag.reverse()
+	var drawn: Attack = _bag[0]
+	_bag.remove_at(0)
+	return drawn
 
 
 func _prepare() -> void:
@@ -458,17 +564,60 @@ func _prepare() -> void:
 		rig.sound(&"lift", -3.0, 1.1 / 0.95)
 		return
 	_tell = 1.0 if meaner else (1.2 if life <= LAST_STAND else 1.45)
+	if _charges == 0 and not meaner:
+		# The first time there's a while to see what it's up to, and to find a stump.
+		_tell = 2.6
+	_charges += 1
 	_enter(Phase.PAW)
 	rig.sound(&"eyes", -9.0, 0.8)
 
 
+# Back, and round to the far side of you from the nearest stump, so there's one behind you.
+func _spring_way(player: Player3D) -> Vector3:
+	var stump: Vector3 = _stump_near(player.global_position)
+	if not stump.is_finite():
+		return -_direction
+	var spot: Vector3 = player.global_position \
+			+ Duellist.flat_direction(stump, player.global_position) * RUN_UP
+	var angle: float = (-_direction).signed_angle_to(
+			Duellist.flat_direction(global_position, spot), Vector3.UP)
+	return (-_direction).rotated(Vector3.UP, clampf(angle, -deg_to_rad(55.0), deg_to_rad(55.0)))
+
+
+# Where to aim a charge at someone standing at [param target]: at them, or as far round towards
+# a stump behind them as still meets them.
+func _line_through(target: Vector3) -> Vector3:
+	var gap: float = LockOn.flat_distance(global_position, target)
+	var stump: Vector3 = _stump_near(target)
+	if gap < 1.0 or not stump.is_finite():
+		return target
+	var straight: Vector3 = Duellist.flat_direction(global_position, target)
+	var angle: float = straight.signed_angle_to(
+			Duellist.flat_direction(global_position, stump), Vector3.UP)
+	if LockOn.flat_distance(global_position, stump) < gap or absf(angle) > deg_to_rad(35.0):
+		return target
+	var most: float = minf(BEND, 0.55 / gap)
+	return global_position + straight.rotated(Vector3.UP, clampf(angle, -most, most)) * gap
+
+
+func _stump_near(place: Vector3) -> Vector3:
+	var best: Vector3 = Vector3.INF
+	if not is_inside_tree():
+		return best
+	for node: Node in get_tree().get_nodes_in_group(STUMPS):
+		var at: Vector3 = (node as Node3D).global_position
+		if not best.is_finite() or LockOn.flat_distance(at, place) < LockOn.flat_distance(best, place):
+			best = at
+	return best
+
+
 # Accelerate out of the planted pose and brake over the last few degrees.
 # Only recovery and pursuit may change the line used for movement and damage.
-func _pivot(target: Vector3, delta: float) -> float:
+func _pivot(target: Vector3, delta: float, fastest: float = TURN_SPEED) -> float:
 	var aim: Vector3 = Duellist.flat_direction(global_position, target)
 	var yaw: float = rotation.y if aim.is_zero_approx() else atan2(aim.x, aim.z)
 	var angle: float = angle_difference(rotation.y, yaw)
-	var limit: float = minf(TURN_SPEED, sqrt(2.0 * TURN_ACCEL * absf(angle)))
+	var limit: float = minf(fastest, sqrt(2.0 * TURN_ACCEL * absf(angle)))
 	_turn_speed = move_toward(_turn_speed, signf(angle) * limit, TURN_ACCEL * delta)
 	var turn: float = _turn_speed * delta
 	if absf(turn) >= absf(angle) and turn * angle >= 0.0:

@@ -26,6 +26,7 @@ func _ready() -> void:
 		_leaf = ShaderMaterial.new()
 		_leaf.shader = LEAF
 		_leaf.set_shader_parameter(&"leaves", SPRAY)
+		FoliageFade.track(_leaf)
 	for part: Node in find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = part as MeshInstance3D
 		var is_leaf: bool = mesh.name.begins_with("Leaves")

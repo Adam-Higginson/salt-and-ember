@@ -20,8 +20,9 @@ const WORST_BLOWS: int = 2
 ## back up the path they came in by.
 const ARENA: float = 9.0
 const REFUGE: int = 13
-## How many times each lesson is spelt out before you're trusted with it.
+## How many times you must do each thing the fight teaches before it stops telling you to.
 const LESSONS: int = 2
+const CUTS_LEARNT: int = 5
 
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
@@ -52,8 +53,12 @@ var _hushed: Array[Node] = []
 ## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
 ## so a retry starts the count again.
 var _blows: int = 0
-## How often you've done each thing the fight teaches, by its [enum Stumpback.Phase].
-var _learnt: Dictionary[Stumpback.Phase, int] = {}
+## How often running you've got out of the way of each of its attacks, and how many cuts have
+## counted. Being caught, or beaten, starts that lesson again.
+var _learnt: Dictionary[Stumpback.Attack, int] = {}
+var _cuts: int = 0
+## Where you stood as it began, to begin again from.
+var _stood: Vector3
 var _view: DuelView = DuelView.new()
 var _said: Dictionary[Stumpback.Phase, bool] = {}
 
@@ -276,6 +281,10 @@ func _follow_path() -> void:
 	enemy.impact.connect(_shake.bind(0.05))
 	enemy.rammed.connect(func(_at: Vector3) -> void: _shake(0.16))
 	enemy.phase_changed.connect(_watch_it)
+	enemy.answered.connect(func(attack: Stumpback.Attack, caught: bool) -> void:
+		_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1)
+	if not _fighter.strike_landed.is_connected(_count_cut):
+		_fighter.strike_landed.connect(_count_cut)
 
 
 func _stop_walk() -> void:
@@ -294,6 +303,9 @@ func _begin_duel() -> void:
 	_player.controls_enabled = true
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
+	_learnt.clear()
+	_cuts = 0
+	_stood = _player.global_position
 	enemy.begin()
 	_view.start(_player, enemy, centre, ARENA + 2.4)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
@@ -302,6 +314,19 @@ func _begin_duel() -> void:
 
 
 func _retry() -> void:
+	_view.try_again(_from_the_top)
+
+
+func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
+	_cuts += 1
+
+
+func _from_the_top() -> void:
+	_player.global_position = _stood
+	_player.reset_motion()
+	_player.reset_physics_interpolation()
+	_player.face_towards(centre)
+	_player.camera_rig.look_along(centre - _stood)
 	enemy.global_position = centre
 	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
@@ -340,25 +365,26 @@ func _duel(delta: float) -> void:
 	if _player.lock_target == null and enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]:
 		film.words("Press  %s  to face it" % lock)
 		return
-	# Once you've done a thing twice, it stops telling you to.
-	if _learnt.get(enemy.phase, 0) > LESSONS:
-		film.words("")
-		return
+	film.words(_lesson("Move sideways  +  %s   Dodge!" % dodge, "Get close     %s   Cut" % cut))
+
+
+# What to say now: nothing about a thing you've shown you can do. The word to dodge comes when it's
+# time to, never sooner.
+func _lesson(dodge: String, cut: String) -> String:
+	var now: bool = enemy.lock_sign() == LockOn.Sign.DODGE
+	var punch: bool = _learnt.get(Stumpback.Attack.PUNCH, 0) < LESSONS
+	var charge: bool = _learnt.get(Stumpback.Attack.CHARGE, 0) < LESSONS
 	match enemy.phase:
 		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
-			film.words("Watch its fist…" if enemy.life == Stumpback.VITALITY else "")
+			return "Watch its fist…" if punch and enemy.life == enemy.whole() else ""
 		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
-			film.words("Move sideways  +  %s   Dodge" % dodge)
-		Stumpback.Phase.PAW:
-			film.words("It’s going to charge. Get a stump behind you…"
-					if enemy.lock_sign() == LockOn.Sign.WATCH
-					else "Move sideways  +  %s   Dodge" % dodge)
-		Stumpback.Phase.CHARGE:
-			film.words("Move sideways  +  %s   Dodge" % dodge)
+			return "" if not punch else (dodge if now else "Wait for its eyes to flash…")
+		Stumpback.Phase.SPRING, Stumpback.Phase.PAW, Stumpback.Phase.CHARGE:
+			return "" if not charge else (dodge if now \
+					else "It’s going to charge. Get a stump behind you…")
 		Stumpback.Phase.STUCK, Stumpback.Phase.SKID, Stumpback.Phase.STUNNED:
-			film.words("Get close     %s   Cut" % cut)
-		_:
-			film.words("")
+			return cut if _cuts < CUTS_LEARNT else ""
+	return ""
 
 
 # Clem is no fighter: out of its way, to where they came in, and shouting.
@@ -375,7 +401,6 @@ func _get_clear() -> void:
 
 
 func _watch_it(phase: Stumpback.Phase) -> void:
-	_learnt[phase] = _learnt.get(phase, 0) + 1
 	if _said.get(phase, false):
 		return
 	match phase:

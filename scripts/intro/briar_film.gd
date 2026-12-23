@@ -93,7 +93,7 @@ func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterMo
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	caption.position.y = get_viewport().get_visible_rect().size.y * 0.82
+	caption.position.y = get_viewport().get_visible_rect().size.y * 0.79
 	caption.theme_type_variation = &"HudLabel"
 	caption.add_theme_color_override(&"font_color", Color("fff2cf"))
 	caption.add_theme_color_override(&"font_outline_color", Color("221b19db"))
@@ -423,7 +423,7 @@ func hand_over() -> void:
 
 func begin_afterwards() -> void:
 	time = 0.0
-	caption.position.y = get_viewport().get_visible_rect().size.y * 0.82
+	caption.position.y = get_viewport().get_visible_rect().size.y * 0.79
 	_end_view = _player.camera_rig.camera.global_transform
 	_end_fov = _player.camera_rig.camera.fov
 	# Placed at once: the last blow draws its mark facing whatever camera is current.

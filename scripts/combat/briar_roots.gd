@@ -24,6 +24,20 @@ var _clip: AnimationPlayer
 var _voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _burst: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _done: bool = false
+var _called_off: bool = false
+
+
+## Nothing comes of them after all, unless they're already up.
+func call_off() -> void:
+	if _done or _called_off:
+		return
+	_called_off = true
+	_voice.stop()
+	var fade: Tween = create_tween()
+	fade.tween_method(func(left: float) -> void:
+		_ground.set_shader_parameter(&"fade", left)
+		_glow.light_energy = 1.5 * left, 1.0, 0.0, 0.25)
+	fade.tween_callback(queue_free)
 
 
 ## Send them up at [param spot] after [param seconds].
@@ -63,7 +77,7 @@ func start(spot: Vector3, seconds: float, player: Player3D, fighter: Duellist) -
 
 func _physics_process(delta: float) -> void:
 	# The fight stands still while the player can't act, and so do these.
-	if not _player.controls_enabled:
+	if _called_off or not _player.controls_enabled:
 		return
 	_age += delta
 	var near: float = clampf(_age / warning, 0.0, 1.0)

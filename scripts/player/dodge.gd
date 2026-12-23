@@ -8,9 +8,11 @@ extends Node
 ##   backflips, forward rolls in towards it.
 ## - Not locked on, a roll the way the stick points, if it's pushed.
 ##
-## Not while the knife is mid-cut or charging: charging leaves you open.
-## A dodge breaks off the knife's chain. A child of the [Player3D], which
-## carries the move out; the moves are [DodgeMove]s in data/combat/.
+## A cut is yours to break off once it has landed, and a charge at any time;
+## only the swing itself has to be seen through. Pressed a moment too soon, the
+## dodge waits and goes as soon as it can. It breaks off the knife's chain. A
+## child of the [Player3D], which carries the move out; the moves are
+## [DodgeMove]s in data/combat/.
 
 ## Which way of dodging.
 enum Kind { NONE, SIDEHOP_LEFT, SIDEHOP_RIGHT, BACKFLIP, ROLL }
@@ -25,6 +27,10 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 @export var backflip: DodgeMove = BACKFLIP
 ## The roll, in towards the target or the way the stick points.
 @export var roll: DodgeMove = ROLL
+## How long a press that came too soon is remembered, in seconds.
+@export var remember_seconds: float = 0.2
+
+var _wanted_left: float = 0.0
 
 @onready var _player: Player3D = get_parent() as Player3D
 @onready var _detector: InteractionDetector3D = $"../InteractionDetector"
@@ -32,7 +38,24 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 
 
 func _ready() -> void:
-	_detector.interact_missed.connect(try_dodge)
+	_detector.interact_missed.connect(ask)
+
+
+func _physics_process(delta: float) -> void:
+	if _wanted_left <= 0.0:
+		return
+	_wanted_left -= delta
+	if not _player.controls_enabled:
+		_wanted_left = 0.0
+	elif can_dodge():
+		_wanted_left = 0.0
+		try_dodge()
+
+
+## The button: dodges now, or as soon as what the player is in the middle of lets them.
+func ask() -> void:
+	if not try_dodge() and _player.controls_enabled and not can_dodge():
+		_wanted_left = remember_seconds
 
 
 ## Dodges the way the stick and lock-on say, if the player can. Returns
@@ -53,11 +76,11 @@ func try_dodge() -> bool:
 
 
 ## Whether a dodge could start now: the player can move and the knife isn't
-## mid-cut or charging.
+## on its way to landing.
 func can_dodge() -> bool:
 	if not _player.can_dodge():
 		return false
-	return _duellist == null or not (_duellist.is_striking() or _duellist.is_charging())
+	return _duellist == null or not _duellist.is_swinging()
 
 
 ## What Interact would do with nothing in front of the player, for the action
