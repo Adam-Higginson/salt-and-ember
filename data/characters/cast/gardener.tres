@@ -14,7 +14,7 @@ two_sided_cloth = true
 eye_centres = Vector4(-38, 1449, 37, 1450)
 eye_shape = Vector4(13, 6.7, 0.16, 9)
 iris_colour = Color(0.3451, 0.3922, 0.2784, 1)
-whole = "res://assets/third_party/characters/gardener/source_face/model.glb"
+whole = "res://assets/third_party/characters/gardener/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",

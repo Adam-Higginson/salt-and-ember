@@ -14,7 +14,7 @@ fern_mouth = true
 eye_centres = Vector4(-33, 1266, 38, 1266)
 eye_shape = Vector4(16, 10.7, -0.04, 10.8)
 iris_colour = Color(0.3216, 0.2039, 0.1333, 1)
-whole = "res://assets/third_party/characters/fern/source_face/model.glb"
+whole = "res://assets/third_party/characters/fern/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
