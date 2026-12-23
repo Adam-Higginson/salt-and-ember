@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"hook"
+display_name = "Line and Hook"
+lore = "It bites wood, rope and iron. Stone only shrugs."
+color = Color(0.76, 0.58, 0.37, 1)
+verb = "Fire"
+model_path = "res://assets/placeholder/tools/hook.glb"
+model_size = Vector3(0.5, 0.2, 0.2)

@@ -88,6 +88,8 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export_range(0.0, 0.8) var look_ahead: float = 0.32
 @export_range(0.0, 1.0) var sprint_pullback: float = 0.4
 @export_range(0.0, 10.0) var sprint_fov: float = 4.0
+## How much wider the view opens at full [member rush], in degrees.
+@export_range(0.0, 30.0) var rush_fov: float = 13.0
 @export_range(0.0, 30.0) var align_degrees: float = 12.0
 ## How long the arm must stay (up to its own length) before the camera rises
 ## over whatever is behind the player, in metres. Shorter than this and it lifts.
@@ -123,6 +125,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export var lock_side_degrees: float = 32.0
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
+## How much of a rush the player is in, 0 to 1: flying on a line or a hook.
+## Whatever carries them sets it, and eases it back to 0.
+var rush: float = 0.0
+
 var yaw: float:
 	get:
 		return rotation.y
@@ -784,7 +790,7 @@ func _place_camera(exact: bool = false) -> void:
 	var shot: Node3D = _current_shot()
 	if shot == null:
 		_camera.global_transform = free
-		_camera.fov = _own_fov + _pace * sprint_fov
+		_camera.fov = _own_fov + _pace * sprint_fov + rush * rush_fov
 		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)

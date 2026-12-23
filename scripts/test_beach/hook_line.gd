@@ -12,6 +12,9 @@ signal let_go(at: Vector3)
 
 enum State { READY, RIDING, SLIDING, WAITING, RETURNING }
 
+const GROUP: StringName = &"hook_lines"
+## The furthest along you can join it from below.
+const LAST_JOIN: float = 0.88
 ## How far below the line your feet hang, and the food does, in metres.
 const HANG: float = 1.95
 const FOOD_HANG: float = 0.75
@@ -25,7 +28,7 @@ const HOLD_SECONDS: float = 0.25
 ## How far the middle hangs below a straight line, in metres.
 @export var sag: float = 1.0
 @export var start_speed: float = 4.5
-@export var top_speed: float = 13.0
+@export var top_speed: float = 17.0
 ## How fast food slides: slow enough for a crab to follow.
 @export var food_speed: float = 3.2
 @export var return_speed: float = 14.0
@@ -51,6 +54,7 @@ var _drawn: PackedVector3Array = PackedVector3Array()
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	_cable = MeshInstance3D.new()
 	add_child(_cable)
 	_draw_cable()
@@ -119,14 +123,21 @@ func is_ridden() -> bool:
 	return state == State.RIDING
 
 
-## Takes hold of the hook and goes. Returns whether [param player] could.
-func ride(player: Player3D) -> bool:
-	if state != State.READY or hung != null or not player.controls_enabled:
+## Whether somebody could join it part way along, with a hook of their own.
+func can_join() -> bool:
+	return state in [State.READY, State.RETURNING] and hung == null
+
+
+## Takes hold and goes, from the top or [param from] of the way down, already
+## moving at [param speed]. Returns whether [param player] could.
+func ride(player: Player3D, from: float = 0.0, speed: float = 0.0) -> bool:
+	if not can_join() or (state != State.READY and from <= 0.0) or hung != null or not player.controls_enabled:
 		return false
 	_rider = player
 	_from = player.global_position
 	_held_at = _from
-	pace = start_speed
+	along = from
+	pace = clampf(speed, start_speed, top_speed)
 	player.reset_motion()
 	player.controls_enabled = false
 	# The line moves the player from here, not the ground.
@@ -141,7 +152,7 @@ func ride(player: Player3D) -> bool:
 
 
 ## Lets go, keeping [param share] of the speed. Does nothing if nobody's on it.
-func release(share: float = 1.0, hop: float = 2.5) -> void:
+func release(share: float = 1.0, hop: float = 4.0) -> void:
 	if state != State.RIDING:
 		return
 	var player: Player3D = _rider
@@ -188,7 +199,7 @@ func _ride(delta: float) -> void:
 	_rider.global_position = _held_at
 	_rider.face_towards(_held_at + down)
 	if along >= 0.99:
-		release(0.35, 1.0)
+		release(0.5, 3.0)
 	elif _time >= HOLD_SECONDS and (Input.is_action_just_pressed("jump")
 			or Input.is_action_just_pressed("interact")):
 		release()

@@ -47,6 +47,9 @@ const MANTLE_SECONDS: float = 0.34
 @export var reaim_degrees: float = 45.0
 ## How fast a knock back dies away, in metres per second, per second.
 @export var knockback_fade: float = 20.0
+## How fast pushing back slows them after a [method launch], in metres per
+## second, per second.
+@export var launch_brake: float = 22.0
 ## The tools on the toolbar at the start, from the first slot on.
 @export var start_tools: Array[HandTool] = []
 ## The items on the toolbar at the start, after the tools: the frying pan
@@ -65,7 +68,8 @@ var shore: ShoreGuard
 ## True once the feet have dropped clear of an edge, ignoring ordinary steps.
 var falling: bool:
 	get:
-		return _track_drop and not is_on_floor() and _takeoff.y - global_position.y > 0.35
+		return not is_on_floor() and (_launched
+				or (_track_drop and _takeoff.y - global_position.y > 0.35))
 
 ## Aim follows input immediately even while the visible model catches up.
 var facing: Vector3:
@@ -128,6 +132,8 @@ var _track_drop: bool = false
 var _aim: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _carry: Vector3 = Vector3.ZERO
+# Whether [method launch] threw them, so pushing back slows them in the air.
+var _launched: bool = false
 var _grace: float = 0.0
 var _queued: float = 0.0
 var _walking: bool = false
@@ -193,6 +199,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_on_floor():
 		_carry = Vector3.ZERO
+		_launched = false
+	elif _launched and direction.dot(_carry) < 0.0:
+		_carry = _carry.move_toward(Vector3.ZERO, launch_brake * delta)
 	_update_jump(delta)
 	_steer(direction, delta)
 	# The platform already moves us on the take-off tick.
@@ -389,6 +398,7 @@ func reset_motion() -> void:
 	velocity = Vector3.ZERO
 	_drive = Vector3.ZERO
 	_carry = Vector3.ZERO
+	_launched = false
 	_push = Vector3.ZERO
 	_queued = 0.0
 	_grace = 0.0
@@ -425,6 +435,7 @@ func launch(speed_now: Vector3) -> void:
 	move_and_slide()
 	velocity = speed_now
 	_carry = speed_now.slide(Vector3.UP)
+	_launched = true
 
 
 ## Makes [param move] (a sidehop, backflip or roll) along [param direction],

@@ -10,8 +10,8 @@
 [ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="8_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/hook_line.gd" id="9_e"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="10_e"]
-[ext_resource type="Script" path="res://scripts/test_beach/cook_fire.gd" id="11_e"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="12_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="11_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/cook_fire.gd" id="12_e"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="13_e"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="14_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/jos_crate.gd" id="15_e"]
@@ -20,9 +20,12 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="18_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/thrower.gd" id="19_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/sneaker.gd" id="20_e"]
-[ext_resource type="Script" path="res://scripts/test_beach/noise_meter.gd" id="21_e"]
-[ext_resource type="Script" path="res://scripts/test_beach/tall_grass.gd" id="22_e"]
-[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="23_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/grapple.gd" id="21_e"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="22_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/safe_return.gd" id="23_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/noise_meter.gd" id="24_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/tall_grass.gd" id="25_e"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="26_e"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -111,6 +114,139 @@ size = Vector3(0.25, 3.8, 0.25)
 
 [sub_resource type="BoxShape3D" id="shape_MastEnd"]
 size = Vector3(0.25, 3.8, 0.25)
+
+[sub_resource type="BoxMesh" id="mesh_HutWalls"]
+size = Vector3(5, 3, 5)
+
+[sub_resource type="BoxShape3D" id="shape_HutWalls"]
+size = Vector3(5, 3, 5)
+
+[sub_resource type="BoxMesh" id="mesh_HutRoof"]
+size = Vector3(5.6, 0.3, 5.6)
+
+[sub_resource type="BoxShape3D" id="shape_HutRoof"]
+size = Vector3(5.6, 0.3, 5.6)
+
+[sub_resource type="BoxMesh" id="mesh_ShipMast"]
+size = Vector3(0.4, 11, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_ShipMast"]
+size = Vector3(0.4, 11, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_CrowsNest"]
+size = Vector3(2.2, 0.25, 2.2)
+
+[sub_resource type="BoxShape3D" id="shape_CrowsNest"]
+size = Vector3(2.2, 0.25, 2.2)
+
+[sub_resource type="BoxMesh" id="mesh_Cliff"]
+size = Vector3(8.5, 7, 8.5)
+
+[sub_resource type="BoxShape3D" id="shape_Cliff"]
+size = Vector3(8.5, 7, 8.5)
+
+[sub_resource type="BoxMesh" id="mesh_TreeCliffA"]
+size = Vector3(0.5, 4, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_TreeCliffA"]
+size = Vector3(0.5, 4, 0.5)
+
+[sub_resource type="SphereMesh" id="m_TreeCliffALeaves"]
+radius = 1.7
+height = 2.6
+
+[sub_resource type="BoxMesh" id="mesh_TreeCliffB"]
+size = Vector3(0.5, 4, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_TreeCliffB"]
+size = Vector3(0.5, 4, 0.5)
+
+[sub_resource type="SphereMesh" id="m_TreeCliffBLeaves"]
+radius = 1.7
+height = 2.6
+
+[sub_resource type="BoxMesh" id="mesh_Pole1"]
+size = Vector3(0.35, 8, 0.35)
+
+[sub_resource type="BoxShape3D" id="shape_Pole1"]
+size = Vector3(0.35, 8, 0.35)
+
+[sub_resource type="BoxMesh" id="mesh_Pole2"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxShape3D" id="shape_Pole2"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxMesh" id="mesh_Pole3"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxShape3D" id="shape_Pole3"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxMesh" id="mesh_Pole4"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxShape3D" id="shape_Pole4"]
+size = Vector3(0.35, 9, 0.35)
+
+[sub_resource type="BoxMesh" id="mesh_TreeWest"]
+size = Vector3(0.5, 5, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_TreeWest"]
+size = Vector3(0.5, 5, 0.5)
+
+[sub_resource type="SphereMesh" id="m_TreeWestLeaves"]
+radius = 1.7
+height = 2.6
+
+[sub_resource type="BoxMesh" id="mesh_TreeSouth"]
+size = Vector3(0.5, 5, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_TreeSouth"]
+size = Vector3(0.5, 5, 0.5)
+
+[sub_resource type="SphereMesh" id="m_TreeSouthLeaves"]
+radius = 1.7
+height = 2.6
+
+[sub_resource type="SphereShape3D" id="reach_LongLine"]
+radius = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_LongTop"]
+size = Vector3(0.25, 3, 0.25)
+
+[sub_resource type="BoxShape3D" id="shape_LongTop"]
+size = Vector3(0.25, 3, 0.25)
+
+[sub_resource type="BoxMesh" id="mesh_LongEnd"]
+size = Vector3(0.25, 4, 0.25)
+
+[sub_resource type="BoxShape3D" id="shape_LongEnd"]
+size = Vector3(0.25, 4, 0.25)
+
+[sub_resource type="BoxMesh" id="mesh_CrackN"]
+size = Vector3(3, 2.6, 1)
+
+[sub_resource type="BoxShape3D" id="shape_CrackN"]
+size = Vector3(3, 2.6, 1)
+
+[sub_resource type="BoxMesh" id="mesh_CrackS"]
+size = Vector3(3, 2.6, 1)
+
+[sub_resource type="BoxShape3D" id="shape_CrackS"]
+size = Vector3(3, 2.6, 1)
+
+[sub_resource type="BoxMesh" id="mesh_CrackW"]
+size = Vector3(1, 2.6, 1)
+
+[sub_resource type="BoxShape3D" id="shape_CrackW"]
+size = Vector3(1, 2.6, 1)
+
+[sub_resource type="BoxMesh" id="mesh_CrackE"]
+size = Vector3(1, 2.6, 1)
+
+[sub_resource type="BoxShape3D" id="shape_CrackE"]
+size = Vector3(1, 2.6, 1)
 
 [sub_resource type="BoxMesh" id="m_FireLogA"]
 size = Vector3(1.1, 0.2, 0.2)
@@ -248,6 +384,7 @@ shape = SubResource("shape_Lookout")
 
 [node name="WayUp" type="StaticBody3D" parent="."]
 transform = Transform3D(0.8866, 0.4625, 0, -0.4625, 0.8866, 0, 0, 0, 1, -4.75, 2.72, 10)
+metadata/step_surface = "wood"
 
 [node name="Mesh" type="MeshInstance3D" parent="WayUp"]
 material_override = ExtResource("8_e")
@@ -279,6 +416,7 @@ shape = SubResource("reach_HookLine")
 
 [node name="MastTop" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 7.5, 8.4)
+metadata/step_surface = "wood"
 
 [node name="Mesh" type="MeshInstance3D" parent="MastTop"]
 material_override = ExtResource("8_e")
@@ -289,6 +427,7 @@ shape = SubResource("shape_MastTop")
 
 [node name="MastEnd" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 1.9, -19.6)
+metadata/step_surface = "wood"
 
 [node name="Mesh" type="MeshInstance3D" parent="MastEnd"]
 material_override = ExtResource("8_e")
@@ -297,19 +436,264 @@ mesh = SubResource("mesh_MastEnd")
 [node name="Shape" type="CollisionShape3D" parent="MastEnd"]
 shape = SubResource("shape_MastEnd")
 
+[node name="HutWalls" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1.5, 20)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="HutWalls"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_HutWalls")
+
+[node name="Shape" type="CollisionShape3D" parent="HutWalls"]
+shape = SubResource("shape_HutWalls")
+
+[node name="HutRoof" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 3.15, 20)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="HutRoof"]
+material_override = ExtResource("11_e")
+mesh = SubResource("mesh_HutRoof")
+
+[node name="Shape" type="CollisionShape3D" parent="HutRoof"]
+shape = SubResource("shape_HutRoof")
+
+[node name="ShipMast" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 5.5, 11.5)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="ShipMast"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_ShipMast")
+
+[node name="Shape" type="CollisionShape3D" parent="ShipMast"]
+shape = SubResource("shape_ShipMast")
+
+[node name="CrowsNest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 9.4, 11.5)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="CrowsNest"]
+material_override = ExtResource("11_e")
+mesh = SubResource("mesh_CrowsNest")
+
+[node name="Shape" type="CollisionShape3D" parent="CrowsNest"]
+shape = SubResource("shape_CrowsNest")
+
+[node name="Cliff" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.2, 3.5, 3.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Cliff"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_Cliff")
+
+[node name="Shape" type="CollisionShape3D" parent="Cliff"]
+shape = SubResource("shape_Cliff")
+
+[node name="TreeCliffA" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.0, 5.5)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="TreeCliffA"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_TreeCliffA")
+
+[node name="Shape" type="CollisionShape3D" parent="TreeCliffA"]
+shape = SubResource("shape_TreeCliffA")
+
+[node name="Leaves" type="MeshInstance3D" parent="TreeCliffA"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+material_override = ExtResource("7_e")
+mesh = SubResource("m_TreeCliffALeaves")
+
+[node name="TreeCliffB" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.0, 2)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="TreeCliffB"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_TreeCliffB")
+
+[node name="Shape" type="CollisionShape3D" parent="TreeCliffB"]
+shape = SubResource("shape_TreeCliffB")
+
+[node name="Leaves" type="MeshInstance3D" parent="TreeCliffB"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+material_override = ExtResource("7_e")
+mesh = SubResource("m_TreeCliffBLeaves")
+
+[node name="Pole1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 4.0, -13)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="Pole1"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_Pole1")
+
+[node name="Shape" type="CollisionShape3D" parent="Pole1"]
+shape = SubResource("shape_Pole1")
+
+[node name="Pole2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 4.5, -20)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="Pole2"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_Pole2")
+
+[node name="Shape" type="CollisionShape3D" parent="Pole2"]
+shape = SubResource("shape_Pole2")
+
+[node name="Pole3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 4.5, -10)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="Pole3"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_Pole3")
+
+[node name="Shape" type="CollisionShape3D" parent="Pole3"]
+shape = SubResource("shape_Pole3")
+
+[node name="Pole4" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 4.5, 3)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="Pole4"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_Pole4")
+
+[node name="Shape" type="CollisionShape3D" parent="Pole4"]
+shape = SubResource("shape_Pole4")
+
+[node name="TreeWest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 2.5, 18)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="TreeWest"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_TreeWest")
+
+[node name="Shape" type="CollisionShape3D" parent="TreeWest"]
+shape = SubResource("shape_TreeWest")
+
+[node name="Leaves" type="MeshInstance3D" parent="TreeWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+material_override = ExtResource("7_e")
+mesh = SubResource("m_TreeWestLeaves")
+
+[node name="TreeSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.5, 22)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="TreeSouth"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_TreeSouth")
+
+[node name="Shape" type="CollisionShape3D" parent="TreeSouth"]
+shape = SubResource("shape_TreeSouth")
+
+[node name="Leaves" type="MeshInstance3D" parent="TreeSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+material_override = ExtResource("7_e")
+mesh = SubResource("m_TreeSouthLeaves")
+
+[node name="LongLine" type="Node3D" parent="." node_paths=PackedStringArray("top", "bottom", "reach")]
+script = ExtResource("9_e")
+top = NodePath("Top")
+bottom = NodePath("Bottom")
+reach = NodePath("Reach")
+sag = 1.5
+
+[node name="Top" type="Marker3D" parent="LongLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.6, 9.6, 1.6)
+
+[node name="Bottom" type="Marker3D" parent="LongLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 3.4, -24)
+
+[node name="Reach" type="Area3D" parent="LongLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.6, 8, 1.8)
+script = ExtResource("10_e")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="LongLine/Reach"]
+shape = SubResource("reach_LongLine")
+
+[node name="LongTop" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 8.5, 1.2)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="LongTop"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_LongTop")
+
+[node name="Shape" type="CollisionShape3D" parent="LongTop"]
+shape = SubResource("shape_LongTop")
+
+[node name="LongEnd" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 2, -24.4)
+metadata/step_surface = "wood"
+
+[node name="Mesh" type="MeshInstance3D" parent="LongEnd"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_LongEnd")
+
+[node name="Shape" type="CollisionShape3D" parent="LongEnd"]
+shape = SubResource("shape_LongEnd")
+
+[node name="CrackN" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 1.3, 24)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrackN"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CrackN")
+
+[node name="Shape" type="CollisionShape3D" parent="CrackN"]
+shape = SubResource("shape_CrackN")
+
+[node name="CrackS" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 1.3, 26)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrackS"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CrackS")
+
+[node name="Shape" type="CollisionShape3D" parent="CrackS"]
+shape = SubResource("shape_CrackS")
+
+[node name="CrackW" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 1.3, 25)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrackW"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CrackW")
+
+[node name="Shape" type="CollisionShape3D" parent="CrackW"]
+shape = SubResource("shape_CrackW")
+
+[node name="CrackE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 1.3, 25)
+
+[node name="Mesh" type="MeshInstance3D" parent="CrackE"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_CrackE")
+
+[node name="Shape" type="CollisionShape3D" parent="CrackE"]
+shape = SubResource("shape_CrackE")
+
 [node name="Fire" type="Node3D" parent="." node_paths=PackedStringArray("reach")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
-script = ExtResource("11_e")
+script = ExtResource("12_e")
 reach = NodePath("Reach")
 
 [node name="LogA" type="MeshInstance3D" parent="Fire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
-material_override = ExtResource("12_e")
+material_override = ExtResource("11_e")
 mesh = SubResource("m_FireLogA")
 
 [node name="LogB" type="MeshInstance3D" parent="Fire"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
-material_override = ExtResource("12_e")
+material_override = ExtResource("11_e")
 mesh = SubResource("m_FireLogB")
 
 [node name="Flame" type="MeshInstance3D" parent="Fire"]
@@ -346,6 +730,7 @@ shape = SubResource("reach_FishBarrel")
 
 [node name="JosCrate" type="StaticBody3D" parent="." node_paths=PackedStringArray("reach", "lid")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9)
+metadata/step_surface = "wood"
 script = ExtResource("15_e")
 reach = NodePath("Reach")
 lid = NodePath("Lid")
@@ -360,7 +745,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)
 
 [node name="Board" type="MeshInstance3D" parent="JosCrate/Lid"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.45)
-material_override = ExtResource("12_e")
+material_override = ExtResource("11_e")
 mesh = SubResource("m_JosCrate_LidBoard")
 
 [node name="Shape" type="CollisionShape3D" parent="JosCrate"]
@@ -377,6 +762,7 @@ shape = SubResource("reach_JosCrate")
 
 [node name="PostNear" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.1, 9)
+metadata/step_surface = "wood"
 
 [node name="Mesh" type="MeshInstance3D" parent="PostNear"]
 material_override = ExtResource("8_e")
@@ -418,6 +804,18 @@ player = NodePath("../Player")
 script = ExtResource("20_e")
 player = NodePath("../Player")
 
+[node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
+script = ExtResource("21_e")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+
+[node name="ScreenFade" parent="." instance=ExtResource("22_e")]
+
+[node name="SafeReturn" type="Node" parent="." node_paths=PackedStringArray("player", "fade")]
+script = ExtResource("23_e")
+player = NodePath("../Player")
+fade = NodePath("../ScreenFade")
+
 [node name="Meter" type="CanvasLayer" parent="."]
 
 [node name="NoiseMeter" type="Control" parent="Meter" node_paths=PackedStringArray("sneaker")]
@@ -429,22 +827,22 @@ offset_left = -84.0
 offset_top = -57.0
 offset_right = -6.0
 offset_bottom = -5.0
-script = ExtResource("21_e")
+script = ExtResource("24_e")
 sneaker = NodePath("../../Sneaker")
 
 [node name="GrassFar" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 3.5)
-script = ExtResource("22_e")
+script = ExtResource("25_e")
 size = Vector2(6, 4)
 
 [node name="GrassWall" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, 0.2)
-script = ExtResource("22_e")
+script = ExtResource("25_e")
 size = Vector2(5, 2.2)
 
 [node name="GrassBehind" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -5.5)
-script = ExtResource("22_e")
+script = ExtResource("25_e")
 size = Vector2(4, 3)
 
 [node name="BoulderLeft" type="StaticBody3D" parent="."]
@@ -467,5 +865,5 @@ mesh = SubResource("mesh_BoulderRight")
 [node name="Shape" type="CollisionShape3D" parent="BoulderRight"]
 shape = SubResource("shape_BoulderRight")
 
-[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("23_e")]
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("26_e")]
 player = NodePath("../Player")

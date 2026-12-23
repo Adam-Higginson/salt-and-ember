@@ -50,7 +50,7 @@ func test_grass_hides_you_only_when_you_crouch() -> void:
 func test_creeping_is_quieter_than_walking_and_walking_than_running() -> void:
 	assert_float(Sneaker.CREEP).is_less(Sneaker.WALK)
 	await _start()
-	_player.global_position = Vector3(20, 0.1, 25)
+	_player.global_position = Vector3(9, 0.1, 25)
 	await walk(_runner, "move_up", 40)
 	var walking: float = _beach.sneaker.loudness
 	await press(_runner, "sneak")
