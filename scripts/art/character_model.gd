@@ -1740,7 +1740,48 @@ func _fit_clothing(node: MeshInstance3D, fit: CharacterParts.ClothingFit) -> voi
 		elif joint not in ["Hips", "Spine", "Chest", "UpperChest"]:
 			continue
 		skin.set_bind_pose(index, bind.affine_inverse())
+	for hand: String in ["LeftHand", "RightHand"]:
+		_fingers_follow(node.skin, skin, hand)
 	node.skin = skin
+
+
+# Fitting the clothes can turn a hand's skin over on its bone (Fern's by 166
+# degrees), which would leave the finger joints outside the fingers. Puts each
+# joint of [param hand] back inside its own finger, pointing along it and still
+# bending towards the palm (#885). [param was] and [param now] are the skin
+# before and after fitting.
+func _fingers_follow(was: Skin, now: Skin, hand: String) -> void:
+	var binds: Dictionary[String, int] = {}
+	for index: int in was.get_bind_count():
+		binds[String(was.get_bind_name(index))] = index
+	var at: int = skeleton.find_bone(hand)
+	if at < 0 or not binds.has(hand) \
+			or was.get_bind_pose(binds[hand]).is_equal_approx(now.get_bind_pose(binds[hand])):
+		return
+	# Where the hand's skin sits now, which the skin of its fingers must match.
+	var sits: Transform3D = skeleton.get_bone_global_rest(at) * now.get_bind_pose(binds[hand])
+	var palm: Dictionary[int, Vector3] = {}
+	for bone: int in skeleton.get_bone_count():
+		palm[bone] = skeleton.get_bone_global_rest(bone).basis.z
+	# A parent always comes before its children, so each rest is set on a settled one.
+	for bone: int in skeleton.get_bone_count():
+		var joint: String = skeleton.get_bone_name(bone)
+		if not binds.has(joint) or not joint.begins_with(hand.trim_suffix("Hand")) \
+				or joint not in PROFILE_FINGERS.values():
+			continue
+		var parent: Transform3D = skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone))
+		var start: Vector3 = sits * was.get_bind_pose(binds[joint]).affine_inverse().origin
+		var along: Vector3 = parent.basis.y
+		for child: int in skeleton.get_bone_children(bone):
+			var next: String = skeleton.get_bone_name(child)
+			if binds.has(next):
+				along = sits * was.get_bind_pose(binds[next]).affine_inverse().origin - start
+		along = along.normalized()
+		var side: Vector3 = along.cross(palm[bone]).normalized()
+		var rest: Transform3D = Transform3D(Basis(side, along, side.cross(along)), start)
+		skeleton.set_bone_rest(bone, parent.affine_inverse() * rest)
+		skeleton.reset_bone_pose(bone)
+		now.set_bind_pose(binds[joint], rest.affine_inverse() * sits)
 
 
 # Relax just the corners in the original skin. Relative shapes store deltas,

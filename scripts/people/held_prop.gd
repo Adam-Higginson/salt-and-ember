@@ -1,0 +1,137 @@
+class_name HeldProp
+extends Node3D
+## Something an islander works with or carries (#885): a watering can, a mallet,
+## a basket. Its handles are marks in it, each with its Y along the handle
+## towards the thumb and its Z out of the palm; the hands close on those
+## ([HandClasp]).
+##
+## It rests in the world where it was put. [method take] has a hand reach for
+## the handle, close, and lift it; [method put_back] does the same the other way
+## round, so it is never seen popping into a hand. A second handle brings the
+## other hand to it.
+
+## Emitted once it's in the hand, and once it's back where it rests.
+signal taken
+signal returned
+
+## The handle the leading hand holds, how thick it is (its radius, in metres),
+## and which hand.
+@export var grip: Marker3D
+@export var grip_radius: float = 0.012
+@export var left_hand: bool = false
+## The handle for the other hand, if it takes two.
+@export var second_grip: Marker3D
+@export var second_radius: float = 0.012
+## Seconds for the hand to get to it, and to come away with it.
+@export var reach_seconds: float = 0.45
+@export var lift_seconds: float = 0.4
+
+var _rests: Transform3D
+var _lead: HandClasp
+var _second: HandClasp
+var _busy: Tween
+
+
+func _ready() -> void:
+	_rests = transform
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+## Whether somebody has it, or is reaching for it.
+func is_held() -> bool:
+	return is_instance_valid(_lead)
+
+
+## The hand it goes with, or null.
+func leading_clasp() -> HandClasp:
+	return _lead
+
+
+## Puts it straight in [param model]'s hands. Returns whether they could hold it.
+func hold_now(model: CharacterModel) -> bool:
+	if not _clasp(model):
+		return false
+	_lead.leads = true
+	if _second != null:
+		_second.amount = 1.0
+	return true
+
+
+## Has [param model] reach for it, close on it and lift it. Returns whether
+## they've hands to do it with.
+func take(model: CharacterModel) -> bool:
+	if not _clasp(model):
+		return false
+	_open(_lead)
+	var steps: Tween = _start()
+	steps.tween_property(_lead, "amount", 1.0, reach_seconds)
+	steps.tween_property(_lead, "closed", 1.0, 0.16)
+	steps.tween_callback(func() -> void: _lead.leads = true)
+	steps.tween_property(_lead, "amount", 0.0, lift_seconds)
+	if _second != null:
+		_open(_second)
+		steps.parallel().tween_property(_second, "amount", 1.0, lift_seconds)
+		steps.tween_property(_second, "closed", 1.0, 0.16)
+	steps.tween_callback(taken.emit)
+	return true
+
+
+## Has whoever holds it set it down where it rests and let go.
+func put_back() -> void:
+	if not is_held():
+		returned.emit()
+		return
+	var steps: Tween = _start()
+	if _second != null:
+		steps.tween_property(_second, "closed", 0.0, 0.12)
+		steps.tween_property(_second, "amount", 0.0, 0.2)
+	var from: Array[Transform3D] = [transform]
+	steps.tween_callback(func() -> void:
+		from[0] = transform
+		_lead.leads = false
+		_lead.amount = 1.0)
+	steps.tween_method(func(how_far: float) -> void:
+		transform = from[0].interpolate_with(_rests, how_far), 0.0, 1.0, reach_seconds)
+	steps.tween_property(_lead, "closed", 0.0, 0.16)
+	steps.tween_property(_lead, "amount", 0.0, lift_seconds)
+	steps.tween_callback(drop)
+
+
+## Lets go at once: it's back where it rests.
+func drop() -> void:
+	if _busy != null:
+		_busy.kill()
+	for hand: HandClasp in [_lead, _second]:
+		if is_instance_valid(hand):
+			hand.queue_free()
+	_lead = null
+	_second = null
+	transform = _rests
+	returned.emit()
+
+
+func _clasp(model: CharacterModel) -> bool:
+	if is_held() or grip == null:
+		return false
+	_lead = HandClasp.close_on(model, left_hand, grip, grip_radius)
+	if _lead == null:
+		return false
+	_lead.thing = self
+	_lead.body = model
+	if second_grip != null:
+		_second = HandClasp.close_on(model, not left_hand, second_grip, second_radius)
+		_second.body = model
+	return true
+
+
+func _open(hand: HandClasp) -> void:
+	hand.closed = 0.0
+	hand.amount = 0.0
+
+
+func _start() -> Tween:
+	if _busy != null:
+		_busy.kill()
+	_busy = create_tween()
+	_busy.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return _busy
