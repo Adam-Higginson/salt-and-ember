@@ -73,12 +73,18 @@ Rule 4 in practice. **If you change anything on the left, check the right.** A l
 
 Also `twin` "Its door is sticky with jam" → `home_stew_done` "Got jam in the works."
 
+### Your name
+
+`heron` "...Who... are you?", and he passes out before you can say → `deck_talk` "I asked who you were. I don't believe I stayed awake for the answer."
+
+`{name}` is rare on purpose (#867). Nell's "love" and the lantern's "chain-tender" are part of their voices, and the lantern says your real name once, in the Grave. Clem asks for the promise twice, and only the one on the jetty has your name in it. Don't spend it on ordinary lines.
+
 ### The two of you
 
 | Thread | Beats |
 |---|---|
 | **Two bowls** (five beats) | `home_ambient` → `home_stew_done` → `awakening` → `remedy` "At home there were two bowls." → `home_errand.tres` journal |
-| **Two names on one line** | `vale` "Can you fit two names on one line?" → `home_stew_done` → `deck_talk` "You write two names on the same line." |
+| **Two names on one line** | `vale` "Can you fit two names on one line?" → `home_stew_done` → `deck_talk` "You write two names on the same line: Clem, and {name}." |
 | **The socks** (three beats) | `home_stew_hand` "Well. Socks." → `home_stew_done` → `deck_talk` |
 | **The breakfast** (three beats) | `vale` "We're having breakfast up the hill tomorrow." → `home_stew_done` → `deck_talk` |
 | **The book in the shoe** | `home_ambient` "The book's part of my shoe." → `twin` "a book short" |

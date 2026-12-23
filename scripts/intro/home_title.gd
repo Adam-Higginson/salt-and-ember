@@ -309,6 +309,8 @@ func skip() -> bool:
 		_prompt_tween.kill()
 	if lettering != null:
 		lettering.visible = false
+	if Game.hero_name.is_empty():
+		Game.set_hero_name(PlayerName.DEFAULT)
 	_on_chosen(Game.look)
 	return true
 
@@ -326,7 +328,7 @@ func press() -> bool:
 		lantern.face.direct("surprised")
 		get_tree().create_timer(0.9).timeout.connect(_content)
 	if choice != null:
-		choice.chosen.connect(_on_chosen, CONNECT_ONE_SHOT)
+		choice.chosen.connect(_on_answered, CONNECT_ONE_SHOT)
 		if voyage_menu == null:
 			choice.ask()
 		else:
@@ -404,6 +406,11 @@ func _fade_lettering() -> void:
 	_lettering_tween = create_tween()
 	_lettering_tween.tween_property(lettering, "modulate:a", 0.0, lettering_fade)
 	_lettering_tween.tween_callback(func() -> void: lettering.visible = false)
+
+
+func _on_answered(body: PlayerLook.Body) -> void:
+	Game.set_hero_name(choice.called)
+	_on_chosen(body)
 
 
 func _on_chosen(body: PlayerLook.Body) -> void:

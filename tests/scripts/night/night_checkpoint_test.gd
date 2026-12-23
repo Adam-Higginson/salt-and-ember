@@ -17,6 +17,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Checkpoint.continuing = false
+	Game.set_hero_name("")
 	Game.dialogue.reset()
 	Game.pockets.restore(_pockets)
 	_forget()
@@ -43,7 +44,9 @@ func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
 	for flag: StringName in [&"home_first_watch", &"home_night_rescue", &"home_night_beacon",
 			&"home_night_door", &"home_night_quay"]:
 		Game.dialogue.set_flag(flag)
+	Game.set_hero_name("Ola")
 	Checkpoint.keep()
+	Game.set_hero_name("")
 	Game.dialogue.reset()
 	var flow: OpeningFlow = OpeningFlow.new()
 	auto_free(flow)
@@ -57,6 +60,7 @@ func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
 	(menu.find_child("Continue", true, false) as Button).pressed.emit()
 	await wait_for_signal(flow.beat_started, 12.0)
 	assert_array(flow.played).is_equal([&"home_waters", &"home_waters"])
+	assert_str(Game.hero_name).is_equal("Ola")
 	var shore: HomeWaters = flow.scene as HomeWaters
 	var night: Night = shore.get_node(^"Night") as Night
 	for i: int in 600:

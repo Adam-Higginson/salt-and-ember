@@ -116,6 +116,7 @@ func _play() -> void:
 		SaveGame.restore(saved, time, spirit, Game.dialogue, Game.pockets, Game.home_exploration,
 				Game.crafts)
 		Game.set_look(SaveGame.look_of(saved))
+		Game.set_hero_name(SaveGame.name_of(saved))
 		if Game.dialogue.is_set(Bedside.ARRIVED_FLAG):
 			await _carry_on_ashore(played)
 			return

@@ -134,6 +134,18 @@ func test_who_you_are_is_saved_and_read_back() -> void:
 	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
 
 
+func test_your_name_is_saved_and_read_back() -> void:
+	assert_bool(SaveGame.write(SaveGame.capture(null, 1.0, null, PlayerLook.Body.BOY,
+			null, null, null, "Zoë"))).is_true()
+
+	assert_str(SaveGame.name_of(SaveGame.read())).is_equal("Zoë")
+
+
+func test_a_save_with_no_usable_name_has_the_default() -> void:
+	for data: Dictionary in [{}, {"name": ""}, {"name": "{42}"}]:
+		assert_str(SaveGame.name_of(data)).is_equal(PlayerName.DEFAULT)
+
+
 func test_a_save_from_before_looks_were_chosen_is_a_boy() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.7)
 	old.erase("look")

@@ -3,7 +3,7 @@ extends RefCounted
 ## The voyage so far, kept between plays: which day it is and whether it's
 ## morning, how warm the lantern is,
 ## what conversations remember (their flags), the pockets (#300), the crafts' XP (#743) and
-## who the player is (their [PlayerLook]). Saved when you wake from sleep in your bunk, loaded by the [Opening].
+## who the player is (their [PlayerLook] and their name). Saved when you wake from sleep in your bunk, loaded by the [Opening].
 ##
 ## A small JSON file in the user folder (Project > Open User Data Folder).
 ## Delete it to start a new voyage.
@@ -20,7 +20,8 @@ const VERSION: int = 2
 ## What's worth keeping, now, as plain data.
 static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = null,
 		look: PlayerLook.Body = PlayerLook.Body.BOY, pockets: Pockets = null,
-		home: HomeExploration = null, crafts: Crafts = null) -> Dictionary:
+		home: HomeExploration = null, crafts: Crafts = null,
+		hero_name: String = "") -> Dictionary:
 	return {
 		"version": VERSION,
 		"home_map": home.discoveries() if home != null else {},
@@ -29,6 +30,7 @@ static func capture(time: TimeOfDay, warmth: float, dialogue: DialogueState = nu
 		"warmth": warmth,
 		"flags": dialogue.to_dict() if dialogue != null else {},
 		"look": PlayerLook.to_text(look),
+		"name": hero_name,
 		"pockets": pockets.to_dict() if pockets != null else {},
 		"crafts": crafts.to_dict() if crafts != null else {},
 	}
@@ -122,3 +124,10 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 ## looks were chosen is a boy, the first choice.
 static func look_of(data: Dictionary) -> PlayerLook.Body:
 	return PlayerLook.from_text(str(data.get("look", "")))
+
+
+## What the player was called in the saved voyage [param data]. A save from
+## before names were given, or with one that can't be used, has the default.
+static func name_of(data: Dictionary) -> String:
+	var called: String = PlayerName.clean(str(data.get("name", "")))
+	return PlayerName.DEFAULT if called.is_empty() else called

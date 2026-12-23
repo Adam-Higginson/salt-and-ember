@@ -95,7 +95,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"look": "@look hook_lantern determined (a look for his eyes: calm, surprised, "
 			+ "determined, worried, pleading, effort, tired, asleep, pleased; or for his "
 			+ "glass: fogged, clear, streaked, dry, cracked, mended)",
-	&"who_are_you": "@who_are_you (asks a boy or a girl, and waits for the answer)",
+	&"who_are_you": "@who_are_you (asks a boy or a girl, then a name, and waits for the answers)",
 	&"hum_together": "@hum_together (at supper, wait for the twins to echo Gran's song)",
 	&"leave_table": "@leave_table (wait for Clem to stand and walk to the cottage window)",
 	&"continue_voyage": "@continue_voyage (the title chose to carry on the saved voyage)",

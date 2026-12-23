@@ -67,7 +67,7 @@ lantern: Please. Swim!
 
 # You're out cold. He's torn himself free, and swum up out of the dark to you.
 ~ found
-lantern: There you are!
+lantern: {name}! There you are!
 
 ~ come_on
 lantern: Come on. Come on!

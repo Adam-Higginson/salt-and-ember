@@ -331,7 +331,7 @@ twin: I wonder what's on the other side.
 @home nell
 @hide nell
 @wait 0.6
-twin: Oh! Dinner. Nell said we'd help tonight. Come on.
+twin: Oh! Dinner. Nell said we'd help tonight. Come on, {name}.
 -> rise
 
 ~ rise

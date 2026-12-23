@@ -54,7 +54,7 @@ narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on di
 ~ praise
 nell: I've just been upstairs. Every window, and not a speck of mud from the top step to the bottom. I've not seen this house shine like that since your gran had it.
 set home_clean_praised
-nell: I'm proud of you, love.
+nell: I'm proud of you, {name}.
 ? not home_clean_reward
 nell: The money's in the chest by the front door, and you've earned every bit.
 -> END

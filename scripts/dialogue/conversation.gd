@@ -297,6 +297,12 @@ func line_number() -> int:
 ## The words on screen: the line being said, the choice the cursor is on, or
 ## something said in passing. "" when there are none (a cue is working).
 func shown_text() -> String:
+	return Game.with_name(written_text())
+
+
+## [method shown_text] as the script file has it, with [code]{name}[/code] not
+## filled in: for finding the line in the file again.
+func written_text() -> String:
 	if not _active:
 		return ""
 	if _aside:
@@ -437,7 +443,7 @@ func choice_texts() -> PackedStringArray:
 	var texts: PackedStringArray = PackedStringArray()
 	if _active and _runner.is_choosing():
 		for choice: DialogueStep in _runner.choices:
-			texts.append(choice.text)
+			texts.append(Game.with_name(choice.text))
 	return texts
 
 
@@ -489,14 +495,19 @@ func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside_text = text
 	_aside_speaker = speaker_id
 	if box != null:
-		box.show_line(_people.find_person(speaker_id), text, true, false)
+		box.show_line(_people.find_person(speaker_id), Game.with_name(text), true, false)
 
 
 ## The hero (the player) as a [Person], for the name on what he says, or
-## null while the story hasn't given him a name (see [constant DialogueStep.HERO]).
+## null until the player has named them (see [member GameState.hero_name]).
 func hero() -> Person:
 	var person: Person = _people.find_person(DialogueStep.HERO)
-	return person if person != null and not person.display_name.is_empty() else null
+	if person == null or Game.hero_name.is_empty():
+		return null
+	# A copy: the catalog's own is shared, and the name belongs to the voyage.
+	var named: Person = person.duplicate() as Person
+	named.display_name = Game.hero_name
+	return named
 
 
 ## Puts away what was said in passing, if it's still up.
@@ -692,7 +703,7 @@ func _on_line_shown(line: DialogueStep) -> void:
 	var speaker: Person = _people.find_person(line.speaker) if line.speaker != &"" else null
 	_aside = false
 	if box != null:
-		box.show_line(speaker, line.text)
+		box.show_line(speaker, Game.with_name(line.text))
 	_follow_voice(line.speaker)
 	line_said.emit(speaker)
 
@@ -762,7 +773,7 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 		return
 	var options: PackedStringArray = PackedStringArray()
 	for choice: DialogueStep in choices:
-		options.append(choice.text)
+		options.append(Game.with_name(choice.text))
 	# The replies are the hero's to say: his name, or none while he has none.
 	box.show_choices(options, hero())
 

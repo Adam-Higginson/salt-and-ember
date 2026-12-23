@@ -307,6 +307,16 @@ func test_you_start_a_boy_and_can_be_made_a_girl() -> void:
 	assert_array(changes).is_equal([PlayerLook.Body.GIRL])
 
 
+func test_a_new_game_forgets_the_name() -> void:
+	_state.set_hero_name("Ola")
+	assert_str(_state.with_name("Hello, {name}.")).is_equal("Hello, Ola.")
+
+	_state.new_game()
+
+	assert_str(_state.hero_name).is_empty()
+	assert_str(_state.with_name("{name}")).is_equal(PlayerName.DEFAULT)
+
+
 func test_a_look_is_saved_as_a_word_and_read_back() -> void:
 	assert_str(PlayerLook.to_text(PlayerLook.Body.GIRL)).is_equal("girl")
 	assert_str(PlayerLook.to_text(PlayerLook.Body.BOY)).is_equal("boy")

@@ -80,6 +80,13 @@ var look: PlayerLook.Body:
 		return _look
 	set(_value):
 		push_error("GameState: look is read-only, use set_look()")
+## What the player's character is called: named when a new voyage begins, and
+## kept in the save. "" until then.
+var hero_name: String:
+	get:
+		return _hero_name
+	set(_value):
+		push_error("GameState: hero_name is read-only, use set_hero_name()")
 var is_open: bool:
 	get:
 		return _is_open
@@ -101,6 +108,7 @@ var _pockets: Pockets = Pockets.new()
 var _crafts: Crafts = Crafts.new()
 var _is_open: bool = false
 var _look: PlayerLook.Body = PlayerLook.Body.BOY
+var _hero_name: String = ""
 var _is_day_over: bool = false
 
 
@@ -117,6 +125,7 @@ func new_game() -> void:
 	_pockets.reset()
 	_crafts.reset()
 	home_exploration.reset()
+	_hero_name = ""
 	_set_money(STARTING_MONEY)
 	_is_day_over = false
 	# Clock first, so day_changed listeners already see 6:00 am.
@@ -133,6 +142,18 @@ func set_look(body: PlayerLook.Body) -> void:
 		return
 	_look = body
 	look_changed.emit(_look)
+
+
+## Calls the player's character [param text], tidied into a name (see
+## [method PlayerName.clean]).
+func set_hero_name(text: String) -> void:
+	_hero_name = PlayerName.clean(text)
+
+
+## [param words] with the character's name where they ask for it, or the
+## default name while there is none.
+func with_name(words: String) -> String:
+	return PlayerName.fill(words, PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name)
 
 
 func can_afford(amount: int) -> bool:
