@@ -579,30 +579,6 @@ subdivide_width = 6
 subdivide_height = 43
 subdivide_depth = 0
 
-[sub_resource type="BoxMesh" id="Mesh103"]
-material = SubResource("Mat_Oak")
-size = Vector3(0.065, 2.02, 0.94)
-
-[sub_resource type="BoxMesh" id="Mesh104"]
-material = SubResource("Mat_PlankB")
-size = Vector3(0.018, 1.92, 0.175)
-
-[sub_resource type="BoxMesh" id="Mesh105"]
-material = SubResource("Mat_PlankA")
-size = Vector3(0.018, 1.92, 0.175)
-
-[sub_resource type="BoxMesh" id="Mesh106"]
-material = SubResource("Mat_Walnut")
-size = Vector3(0.045, 0.105, 0.9)
-
-[sub_resource type="StandardMaterial3D" id="Mat_Iron"]
-albedo_color = Color(0.135, 0.132, 0.125, 1)
-roughness = 0.72
-
-[sub_resource type="BoxMesh" id="Mesh107"]
-material = SubResource("Mat_Iron")
-size = Vector3(0.09, 0.075, 0.105)
-
 [sub_resource type="BoxMesh" id="Mesh109"]
 material = ExtResource("limewash")
 size = Vector3(1.81, 1.375, 1.175)
@@ -2304,41 +2280,8 @@ layers = 65537
 instance_shader_parameters/half_size = Vector3(0.18, 1.315, 0.015)
 extra_cull_margin = 0.09
 
-[node name="NellDoor" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.465, 1.01, 5.095)
-mesh = SubResource("Mesh103")
-
-[node name="NellPlank0" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 4.735)
-mesh = SubResource("Mesh104")
-
-[node name="NellPlank1" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 4.915)
-mesh = SubResource("Mesh105")
-
-[node name="NellPlank2" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.095)
-mesh = SubResource("Mesh104")
-
-[node name="NellPlank3" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.275)
-mesh = SubResource("Mesh105")
-
-[node name="NellPlank4" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.427, 1.01, 5.455)
-mesh = SubResource("Mesh104")
-
-[node name="NellBrace0" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.407, 0.28, 5.095)
-mesh = SubResource("Mesh106")
-
-[node name="NellBrace1" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.407, 1.72, 5.095)
-mesh = SubResource("Mesh106")
-
-[node name="NellLatch" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.377, 1.02, 4.785)
-mesh = SubResource("Mesh107")
+[node name="NellDoor" parent="Joinery" instance=ExtResource("front_door")]
+transform = Transform3D(0, 0, 1, 0, 0.962, 0, -0.94, 0, 0, 1.495, 0, 5.565)
 
 [node name="NellDoorHead" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
 transform = Transform3D(0, -0.574988, 0, 0, 0, -0.6202025, 1.182, 0, 0, 1.509, 2.1, 5.095)
@@ -2355,41 +2298,8 @@ transform = Transform3D(0, -0.4874898, 0, 2.13, 0, 0, 0, 0, 0.418838, 1.4985, 1.
 script = ExtResource("prop_tint")
 tint = Color(0.737255, 0.670588, 0.588235, 1)
 
-[node name="WashroomDoor" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.705, 1.01, 5.095)
-mesh = SubResource("Mesh103")
-
-[node name="WashroomPlank0" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 4.735)
-mesh = SubResource("Mesh104")
-
-[node name="WashroomPlank1" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 4.915)
-mesh = SubResource("Mesh105")
-
-[node name="WashroomPlank2" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.095)
-mesh = SubResource("Mesh104")
-
-[node name="WashroomPlank3" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.275)
-mesh = SubResource("Mesh105")
-
-[node name="WashroomPlank4" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.667, 1.01, 5.455)
-mesh = SubResource("Mesh104")
-
-[node name="WashroomBrace0" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.647, 0.28, 5.095)
-mesh = SubResource("Mesh106")
-
-[node name="WashroomBrace1" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.647, 1.72, 5.095)
-mesh = SubResource("Mesh106")
-
-[node name="WashroomLatch" type="MeshInstance3D" parent="Joinery"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.617, 1.02, 4.785)
-mesh = SubResource("Mesh107")
+[node name="WashroomDoor" parent="Joinery" instance=ExtResource("front_door")]
+transform = Transform3D(0, 0, -1, 0, 0.962, 0, -0.94, 0, 0, -0.735, 0, 5.565)
 
 [node name="WashroomDoorHead" parent="Joinery" instance=ExtResource("tripo_ceiling_beam")]
 transform = Transform3D(0, 0, -0.5557659, 0, -0.6416533, 0, -1.182, 0, 0, -0.68, 2.177, 5.095)
