@@ -140,8 +140,12 @@ func is_drawing() -> bool:
 
 
 ## Fades the bubble away.
-func hush() -> void:
+func hush(at_once: bool = false) -> void:
 	_fade_to(0.0)
+	if at_once:
+		# The picture has cut away from whoever was talking.
+		_tween.kill()
+		shown = 0.0
 
 
 ## How much bigger or smaller than its true size the bubble is drawn when the

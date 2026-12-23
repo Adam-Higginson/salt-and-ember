@@ -173,6 +173,7 @@ func _join_the_talk() -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk != null:
 		talk.cue.connect(_on_cue)
+		talk.started.connect(func(_tree: StringName) -> void: _hush())
 		talk.ended.connect(func(_tree: StringName) -> void: _put_him.call_deferred())
 
 
@@ -503,7 +504,6 @@ func _say(section: StringName) -> void:
 		if other == null or speaker.global_position.distance_to(player.global_position) \
 				< other.global_position.distance_to(player.global_position):
 			speakers[speaker.who] = speaker
-	speakers[&"narrator"] = speakers.get(&"lantern")
 	_murmur = RemarkPlayback.new()
 	_murmur.start(Remark.from_section(tree, section), speakers, Game.dialogue)
 
@@ -786,15 +786,19 @@ func _hear() -> void:
 	sounds.dread = 0.45 if _in_a_scene() else 1.0
 
 
+# Nobody's words hang over a scene, whoever began it.
+func _hush() -> void:
+	if _murmur != null:
+		_murmur.stop()
+	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
+		(node as Speaker).hush(true)
+
+
 # Plays section [param section] and waits until it's over.
 func _play(section: StringName) -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null or talk.is_active():
 		return
-	if _murmur != null:
-		_murmur.stop()
-	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
-		(node as Speaker).hush()
 	if talk.play(LINES, player, section):
 		await talk.ended
 

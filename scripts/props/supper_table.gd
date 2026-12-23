@@ -246,8 +246,10 @@ func _is_low() -> bool:
 	return Game.dialogue.is_set(LanternSpirit.LOW_FLAG)
 
 
-# He drinks it down: the soup sinks in the bowl, and the bowl is empty.
+# It's his at once, whatever is saved now; you see it sink in the bowl as he drinks.
 func _drink(food: ItemInstance, seconds: float) -> void:
+	if food in _place.contents.get_contents():
+		_place.contents.remove_item(food)
 	var soup: Node3D = _plate_spot.find_child("Liquid", true, false) as Node3D
 	if soup != null and seconds > 0.0:
 		var down: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
@@ -263,11 +265,13 @@ func _show() -> void:
 		_plate_spot.remove_child(child)
 		child.queue_free()
 	if _place != null:
-		_plate_spot.add_child(ItemModel.build(_place))
+		var model: Node3D = ItemModel.build(_place)
+		_plate_spot.add_child(model)
 		if dish() != null and dish().item.liquid:
 			var steam: CPUParticles3D = PanFeel.make_steam()
-			_plate_spot.add_child(steam)
+			model.add_child(steam)
 			steam.position = Vector3.UP * 0.1
+			steam.preprocess = steam.lifetime  # it was hot before it was set down
 			steam.emitting = true
 
 

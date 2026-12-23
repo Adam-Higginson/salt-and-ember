@@ -311,7 +311,7 @@ static func _open_bowl() -> ArrayMesh:
 				var out: Vector2 = BOWL_OUTLINE[which]
 				var angle: float = TAU * turn / BOWL_SIDES
 				corners.append(Vector3(cos(angle) * out.x, out.y, sin(angle) * out.x))
-			for k: int in [0, 1, 2, 0, 2, 3]:
+			for k: int in [0, 2, 1, 0, 3, 2]:
 				tool.add_vertex(corners[k])
 	tool.index()
 	tool.generate_normals()

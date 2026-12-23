@@ -270,6 +270,8 @@ static func make_steam() -> CPUParticles3D:
 	var soft: StandardMaterial3D = StandardMaterial3D.new()
 	soft.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	soft.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	# Or every puff is one size, and those not yet born are a black dot.
+	soft.billboard_keep_scale = true
 	soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	soft.vertex_color_use_as_albedo = true
 	soft.albedo_texture = _soft_dot()
