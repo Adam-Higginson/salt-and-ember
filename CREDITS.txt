@@ -39,7 +39,7 @@ The faces of the twins and the islanders were made with VRoid Studio
 
 SOUND
 
-Noncommercial playtest audio (elevenlabs.io)
+Audio made on the ElevenLabs free plan (elevenlabs.io), before 23 December 2026
   The chest creak, treasure sound and combat use edited ElevenLabs Sound Effects v2
   recordings and original instrumental layers. These free-plan recordings
   are for noncommercial playtesting only.
@@ -107,6 +107,11 @@ Kept in the private art library under the ElevenLabs terms.
 The angry swarm, the sting, the heather catching and its smoulder
 (assets/third_party/elevenlabs/bees/) were generated with ElevenLabs (elevenlabs.io),
 eleven_text_to_sound_v3, under a commercial licence. Kept in the private art library.
+
+The home stream's waterfall (assets/third_party/elevenlabs/home_stream/waterfall.ogg) was
+generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, on 23 December 2026
+under a paid plan with a commercial licence. The brook beside it is an edit of the runner
+bridge's, made before that plan. Not CC0: both are kept out of the public repository.
 
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.

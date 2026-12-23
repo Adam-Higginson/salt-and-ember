@@ -166,3 +166,44 @@ func test_no_grass_grows_in_the_water() -> void:
 	for i: int in range(2, line.size() - 2):
 		assert_bool(kept_off.call(line[i])).is_true()
 	assert_bool(kept_off.call(Vector2(45, 15))).is_false()
+
+
+func test_a_taller_fall_is_louder_and_heard_from_further() -> void:
+	var low: WaterSound = _ledge(7.0).get_node("Fall1Sound") as WaterSound
+	var tall: WaterSound = _ledge(3.0).get_node("Fall1Sound") as WaterSound
+	assert_float(tall.full_db).is_greater(low.full_db)
+	assert_float(tall.max_distance).is_greater(low.max_distance)
+	# And deeper.
+	assert_float(tall.pitch_scale).is_less(low.pitch_scale)
+
+
+func test_a_step_too_low_for_a_waterfall_makes_no_sound_of_its_own() -> void:
+	assert_array(_ledge(7.6).find_children("Fall*Sound", "", false, false)).is_empty()
+
+
+func test_the_running_water_is_heard_from_the_nearest_place_on_it() -> void:
+	var running: WaterSound = auto_free(WaterSound.new())
+	running.follow(PackedVector3Array([Vector3.ZERO, Vector3(0, 0, 5), Vector3(0, 0, 10)]),
+			PackedFloat32Array([0.0, 0.0, 0.0]), 0.0)
+	assert_int(running.nearest(Vector3(4, 1, 6))).is_equal(1)
+	assert_int(running.nearest(Vector3(0, 0, 40))).is_equal(2)
+
+
+func test_a_fall_is_heard_from_where_it_lands() -> void:
+	var water: StreamWater = _ledge(3.0)
+	var fall: Waterfall = water.get_node("Fall1") as Waterfall
+	var heard: WaterSound = water.get_node("Fall1Sound") as WaterSound
+	assert_vector(heard.position).is_equal_approx(fall.foot(), Vector3.ONE * 0.001)
+
+
+func test_a_near_silent_place_hushes_the_falls_as_well() -> void:
+	var heard: WaterSound = auto_free(WaterSound.new())
+	heard.fall(5.0, 0.0)
+	add_child(heard)
+	assert_float(heard.left_by_the_zones()).is_equal_approx(1.0, 0.001)
+	var zone: AmbienceZone = auto_free(AmbienceZone.new())
+	zone.silence = 1.0
+	add_child(zone)
+	zone.set_process(false)
+	zone.weight = 1.0
+	assert_float(heard.left_by_the_zones()).is_less(0.1)
