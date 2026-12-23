@@ -67,8 +67,11 @@ static func use_test_saves() -> void:
 ## leave a file each behind. Safe if there isn't one.
 static func erase_test_save() -> void:
 	for stem: String in [test_prefix, test_prefix + "_preview"]:
+		var in_use: String = VoyageSlots.prefix
+		VoyageSlots.prefix = stem
 		for slot: int in range(1, VoyageSlots.COUNT + 1):
-			SaveGame.erase("%s_%d.save" % [stem, slot])
+			VoyageSlots.erase(slot)
+		VoyageSlots.prefix = in_use
 		SaveGame.erase(stem + "_tried.save")
 		if FileAccess.file_exists(stem + "_last.txt"):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(stem + "_last.txt"))
