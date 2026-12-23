@@ -1283,14 +1283,14 @@ player = NodePath("../../Player")
 editor_description = "Where Jo's kite can be tied up to fly until bed (#908)."
 
 [node name="ByTheMill" parent="KitePosts" instance=ExtResource("908_post")]
-position = Vector3(-21.5, 14.6, 33.0)
+position = Vector3(-21, 14.29, 29)
 
 [node name="OnTheSummit" parent="KitePosts" instance=ExtResource("908_post")]
-position = Vector3(3.5, 41.6, 71.0)
+position = Vector3(6.5, 39.97, 72)
 number = 2
 
 [node name="AboveTheShops" parent="KitePosts" instance=ExtResource("908_post")]
-position = Vector3(36.0, 16.0, 52.0)
+position = Vector3(36, 12.98, 42)
 number = 3
 
 [node name="Launchers" parent="." instance=ExtResource("904_routes")]

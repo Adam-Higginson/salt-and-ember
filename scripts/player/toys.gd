@@ -9,9 +9,7 @@ const CRAB: StringName = &"clockwork_crab"
 const KITE: StringName = &"kite"
 ## How far in front the crab is set down, in metres.
 const REACH: float = 0.75
-## How much open sky the kite needs over your head, in metres, and how long it stays up
-## once something's in the way, in seconds.
-const SKY: float = 7.0
+## How long the kite stays up once something's in the way, in seconds.
 const COVERED: float = 0.8
 
 @export var player: Player3D
@@ -67,7 +65,7 @@ func prompt() -> String:
 		KITE:
 			if kite != null:
 				return "Reel the kite in"
-			return "Fly the kite" if _has_sky() else "No wind in here"
+			return "Fly the kite" if _has_sky() else "No room to fly it here"
 	return ""
 
 
@@ -129,7 +127,5 @@ func _in_hand() -> StringName:
 
 
 func _has_sky() -> bool:
-	var from: Vector3 = player.global_position + Vector3.UP * 1.6
-	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			from, from + Vector3.UP * SKY, ClockworkCrab.MASK, [player.get_rid()])
-	return get_world_3d().direct_space_state.intersect_ray(look).is_empty()
+	return Kite.has_room(get_world_3d(), player.global_position + Vector3.UP * 1.6, 4.5, 10.0,
+			[player.get_rid()])

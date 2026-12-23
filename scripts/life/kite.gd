@@ -22,8 +22,8 @@ const DRAG: float = 2.6
 ## Where its string is held, in the world.
 var anchor: Vector3 = Vector3.ZERO
 ## How high it flies over that, and how far downwind, in metres.
-@export var high: float = 8.0
-@export var along: float = 5.5
+@export var high: float = 4.5
+@export var along: float = 10.0
 ## How big it is: bigger on a post, where it's seen from across the island.
 @export var size: float = 1.25
 
@@ -60,6 +60,19 @@ func _ready() -> void:
 	_string.material_override = twine
 	add_child(_string)
 	global_position = anchor
+
+
+## Whether there's nothing in the way between somebody holding the string at [param hand]
+## and where the kite would fly, nor over their head.
+static func has_room(world: World3D, hand: Vector3, up: float, out: float,
+		ignore: Array[RID] = []) -> bool:
+	var wind: Vector2 = WindModel.shared.direction()
+	for to: Vector3 in [Vector3(wind.x * out, up, wind.y * out), Vector3.UP * up]:
+		var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+				hand, hand + to, ClockworkCrab.MASK, ignore)
+		if not world.direct_space_state.intersect_ray(look).is_empty():
+			return false
+	return true
 
 
 ## Puts it straight up where it belongs, as if it had been flying all along.

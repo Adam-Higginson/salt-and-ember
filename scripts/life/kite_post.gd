@@ -11,6 +11,10 @@ const TIED: StringName = &"home_kite_post"
 const ASLEEP: StringName = &"home_twins_asleep"
 const KITE: Item = preload("res://data/items/kite.tres")
 
+## How high the kite flies from here, and how far downwind, in metres.
+const HIGH: float = 9.0
+const ALONG: float = 8.0
+
 ## Which post it is, from 1. No two the same.
 @export_range(1, 20) var number: int = 1
 
@@ -69,8 +73,8 @@ func _refresh() -> void:
 	if has_kite() and _kite == null:
 		_kite = Kite.new()
 		_kite.anchor = _tie.global_position
-		_kite.high = 11.0
-		_kite.along = 6.5
+		_kite.high = HIGH
+		_kite.along = ALONG
 		_kite.size = 2.2
 		add_child(_kite)
 		_kite.settle()

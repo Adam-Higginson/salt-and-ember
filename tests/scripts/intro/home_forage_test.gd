@@ -92,26 +92,39 @@ func test_sold_bushes_stay_bare_and_unsold_ones_grow_back_on_loading() -> void:
 	assert_int(_bare()).is_equal(1)
 
 
-# Buying everything on every shelf first must still leave the shopping within reach.
-func test_the_island_holds_more_money_than_the_shops_can_take() -> void:
-	var income: int = 0
-	for thing: Node3D in _coins():
-		income += (thing as LooseCoins).coins
-	var store: Shop = Shop.load_shop(&"general_store")
-	income += _bushes().size() * store.want_for(&"blackberries").pays
-	for node: Node in get_tree().get_nodes_in_group(SideJob.GROUP):
-		income += (node as SideJob).pays
-	for node: Node in _world.find_children("*", "Node3D", true, false):
-		var chest: TreasureChest = node as TreasureChest
-		if chest != null:
-			income += chest.coins
-	var spending: int = 0
-	for shop: Shop in [store, Shop.load_shop(&"fishmonger")]:
+# You choose what to spend on (#908), so an empty purse must never cost you the supper:
+# each thing is somewhere for nothing. And nothing can be bought or sold without end.
+func test_an_empty_purse_still_gets_everything_and_nothing_pays_for_ever() -> void:
+	_send_shopping()
+	for free: NodePath in [^"CoveShore/NetRack", ^"CrabBeach", ^"AskTheBees"]:
+		assert_object(_world.get_node_or_null(free)).is_not_null()
+	for shop: Shop in [Shop.load_shop(&"general_store"), Shop.load_shop(&"fishmonger")]:
 		for row: ShopStock in shop.stock:
 			assert_int(row.stock_count).override_failure_message(
-					"%s never runs out, so it could take every coin" % row.item).is_greater(0)
-			spending += row.price * row.stock_count
-	assert_int(income).is_greater_equal(spending)
+					"%s never runs out" % row.item).is_greater(0)
+			var back: ShopWant = shop.want_for(row.item)
+			if back != null:
+				assert_int(back.pays).override_failure_message(
+						"%s sells for more than it costs" % row.item).is_less_equal(row.price)
+		# What grows back or swims back is bought once, or only if it came from here.
+		for want: ShopWant in shop.wants:
+			if ItemInstance._kind(want.item).food_kinds.has(1):
+				assert_bool(want.most > 0 or want.only_its_own).override_failure_message(
+						"Tom would buy %s for ever" % want.item).is_true()
+
+
+func test_nells_six_coins_come_once_and_wont_buy_both() -> void:
+	Game.dialogue.set_flag(&"home_journal_shared")
+	var talk: Conversation = _world.walk.conversation
+	assert_int(Game.pockets.coins).is_equal(0)
+	for time: int in 2:
+		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"map")).is_true()
+		await _hear_out(talk)
+	var purse: int = Game.pockets.coins
+	var fish: int = Shop.load_shop(&"fishmonger").row_for(&"herring").price
+	var spice: int = Shop.load_shop(&"general_store").row_for(&"spice_packet").price
+	assert_int(purse).is_greater_equal(maxi(fish, spice))
+	assert_int(purse).is_less(fish + spice)
 
 
 func test_every_job_can_be_had_and_paid_before_supper() -> void:
@@ -142,8 +155,9 @@ func test_every_job_can_be_had_and_paid_before_supper() -> void:
 	assert_int(boat.state()).is_equal(SideJob.State.PAID)
 
 
-# Nothing the evening needs costs anything (#862).
-func test_tom_and_jo_hand_everything_over_with_no_coins_and_no_hands_free() -> void:
+# They say what it costs and where to get it for nothing, once, and then the counter opens
+# (#908). Bought, it's put by for Nell, however full your hands are.
+func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
 	_send_shopping()
 	var player: Player3D = _world.walk.player
 	var talk: Conversation = _world.walk.conversation
@@ -160,13 +174,22 @@ func test_tom_and_jo_hand_everything_over_with_no_coins_and_no_hands_free() -> v
 		assert_bool(counter.visit(player)).is_true()
 		assert_bool(counter.is_open()).is_false()
 		await _hear_out(talk)
-		assert_bool(state.is_set(sale)).is_true()
-		assert_bool(player.controls_enabled).is_true()
-		# Once is enough: after that the counter is just a shop.
-		assert_bool(counter.shop.has_errand(state)).is_false()
-		assert_bool(counter.visit(player)).is_true()
+		await physics_ticks(_runner, 4)
+		assert_bool(state.is_set(sale)).is_false()
 		assert_bool(counter.is_open()).is_true()
+		assert_bool(counter.shop.has_errand(state)).is_false()
+		var item: StringName = &"spice_packet" if sale == Shopping.SPICE else &"herring"
+		var buying: ShopSession = ShopSession.new(counter.shop)
+		buying.player = player
+		assert_int(buying.buy(item)).is_equal(ShopSession.Result.TOO_POOR)
+		Game.pockets.earn(counter.shop.row_for(item).price)
+		assert_int(buying.buy(item)).is_equal(ShopSession.Result.BOUGHT)
+		assert_str(buying.describe(ShopSession.Result.BOUGHT, item)).contains("Nell")
+		buying.close()
+		assert_bool(state.is_set(sale)).is_true()
 		counter.display.close()
+		await physics_ticks(_runner, 4)
+		assert_bool(player.controls_enabled).is_true()
 	assert_bool(state.is_set(&"home_lamp")).is_true()
 	assert_bool(Shopping.is_done(state)).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
