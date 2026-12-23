@@ -9,6 +9,10 @@ extends MultiMeshInstance3D
 ## its place on its circle. The wings flap in the shader
 ## (shaders/gull.gdshader).
 
+const PaintedGull = preload("res://scripts/life/painted_gull.gd")
+# How wide the painted gull is as it was made, in metres.
+const PAINTED_SPAN: float = 1.45
+
 ## How many gulls.
 @export var count: int = 9
 ## Which flock you get: each gull's circle, height and pace.
@@ -25,7 +29,12 @@ extends MultiMeshInstance3D
 @export var speed: Vector2 = Vector2(5.0, 8.0)
 ## How long a gull is from wingtip to wingtip, in metres.
 @export var wingspan: float = 1.3
+## Draws each gull as the painted herring gull, wings beating and gliding,
+## instead of the flat one. A clone without the art keeps the flat ones.
+@export var painted: bool = false
 
+var _birds: Array[Node3D] = []
+var _art: Array[PaintedGull] = []
 var _time: float = 0.0
 # For each gull: the middle of its circle (x, height, z), then its radius,
 # its turns per second (negative flies the other way) and where it starts.
@@ -54,6 +63,9 @@ func _ready() -> void:
 		var way: float = 1.0 if random.randf() < 0.5 else -1.0
 		_turns.append(way * pace / (TAU * radius))
 		_starts.append(random.randf_range(0.0, TAU))
+	if painted and _paint():
+		_place_gulls()
+		return
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = _gull_mesh()
@@ -67,6 +79,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_place_gulls()
+	for index: int in _art.size():
+		# Mostly gliding, with a burst of beats now and then, each in its own time.
+		var beating: bool = sin(_time * 0.5 + _starts[index] * 3.0) > 0.4
+		_art[index].fly(delta, beating, flock_seed * 7 + index)
 
 
 ## Where gull number [param index] is, and which way it faces, [param time]
@@ -87,7 +103,25 @@ func gull_at(index: int, time: float) -> Transform3D:
 	return Transform3D(facing.scaled(Vector3.ONE * wingspan), spot)
 
 
+# One painted gull for each bird in the flock. Returns whether the art is here.
+func _paint() -> bool:
+	for index: int in count:
+		var art: PaintedGull = PaintedGull.new()
+		if not art.dress():
+			art.free()
+			return false
+		var bird: Node3D = Node3D.new()
+		bird.add_child(art)
+		add_child(bird)
+		_birds.append(bird)
+		_art.append(art)
+	return true
+
+
 func _place_gulls() -> void:
+	for index: int in _birds.size():
+		_birds[index].transform = gull_at(index, _time).scaled_local(
+				Vector3.ONE / PAINTED_SPAN)
 	if multimesh == null:
 		return
 	for index: int in count:

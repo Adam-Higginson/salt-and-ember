@@ -42,6 +42,9 @@ const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
 const OPENING_FILM: StringName = &"opening_cinematic"
+## How far apart the twins must be, in metres, to be solid to each other again
+## after sitting together: past where their two bodies would touch.
+const CLEAR_OF_EACH_OTHER: float = 1.0
 ## The film's section that rings the bell tower: the evening stroke under shot
 ## 10. The call to supper is Nell's voice now, not a second stroke.
 const BELL_SECTIONS: Array[StringName] = [&"evening_bell"]
@@ -158,6 +161,8 @@ var _shoulder: Marker3D = null
 var _swapped: bool = false
 ## Whether he has been sent off his pole to you.
 var _lantern_sent: bool = false
+# The sibling while the player may pass through them (see [method _let_them_sit_close]).
+var _seated_beside: Crewmate = null
 
 
 func _ready() -> void:
@@ -225,6 +230,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_part_from_the_bench()
 	if phase != Phase.ASHORE:
 		return
 	if _holding:
@@ -487,6 +493,25 @@ func _approaching_seat() -> bool:
 			and film_sibling.character != null and film_sibling.character.skeleton != null
 
 
+# Shoulder to shoulder is closer than two standing bodies fit: without this
+# the player is shoved along the bench as the sibling sits down. They are solid
+# to each other again once the film is over and they've moved apart.
+func _let_them_sit_close() -> void:
+	if film_sibling == null or film_sibling.crewmate == null:
+		return
+	_seated_beside = film_sibling.crewmate
+	player.add_collision_exception_with(_seated_beside)
+
+
+func _part_from_the_bench() -> void:
+	if _seated_beside == null or not player.controls_enabled:
+		return
+	if player.global_position.distance_to(_seated_beside.global_position) < CLEAR_OF_EACH_OTHER:
+		return
+	player.remove_collision_exception_with(_seated_beside)
+	_seated_beside = null
+
+
 func _on_approach_stride(moving: bool) -> void:
 	if moving and _approaching_seat():
 		# Match the cadence of the approach on both casts. At the boy's
@@ -537,6 +562,7 @@ func _on_title_started() -> void:
 	if hud != null:
 		hud.visible = true
 	if view_talk == OPENING_FILM:
+		_let_them_sit_close()
 		# The director takes its return camera from the current viewport.
 		player.camera_rig.camera.make_current()
 		if lantern != null:

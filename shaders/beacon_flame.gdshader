@@ -5,12 +5,23 @@ render_mode unshaded, blend_mix, depth_draw_never,
 uniform float speed = 1.45;
 uniform float seed = 0.0;
 uniform float intensity = 1.65;
+// Where the fire starts, as a share of its height: inside the bowl's rim, or
+// its foot shows through the gap underneath.
+uniform float base = 0.03;
 uniform vec4 core : source_color = vec4(1.0, 0.96, 0.48, 1.0);
 uniform vec4 body : source_color = vec4(1.0, 0.62, 0.035, 1.0);
 uniform vec4 edge : source_color = vec4(1.0, 0.27, 0.012, 1.0);
 
+// Whole numbers in, so both sides of a tile's edge get exactly the same
+// answer. The usual sin() hash rounds differently on each side, and the
+// flame broke into square patches that popped from frame to frame (#865).
 float fire_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	uvec2 v = uvec2(ivec2(p)) * 1664525u + 1013904223u;
+	v.x += v.y * 1664525u;
+	v.y += v.x * 1664525u;
+	v ^= v >> 16u;
+	v.x += v.y * 1664525u;
+	return float((v.x ^ (v.x >> 16u)) & 65535u) / 65535.0;
 }
 
 float fire_noise(vec2 p) {
@@ -69,6 +80,6 @@ void fragment() {
 
 	ALBEDO = col * mix(1.0, intensity, smoothstep(0.2, 0.8, heat));
 	ALPHA = smoothstep(-0.025, 0.035, field)
-			* smoothstep(0.0, 0.035, y)
+			* smoothstep(base, base + 0.02, y)
 			* (1.0 - smoothstep(0.95, 0.995, y));
 }

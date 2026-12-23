@@ -872,7 +872,7 @@ replay                                                again, after saving the .d
 py tools/live/cut.py island_wide --out C:/tmp/cut.avi
 ```
 
-`--before` and `--after` set the seconds either side. `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
+`--before` and `--after` set the seconds either side. `--player girl` films it with the sister as you (it is the brother if you leave it out). `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
 
 What a jump doesn't put back exactly:
 
