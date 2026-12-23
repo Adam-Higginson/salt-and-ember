@@ -37,6 +37,8 @@ const HOME: StringName = &"home"
 const NIGHT: StringName = &"night"
 const SHIP: StringName = &"ship"
 const COVE: StringName = &"cove"
+## The evening on the home island, wherever you stood ([HomeKeeper]).
+const EVENING: StringName = &"evening"
 
 ## Added to a save's name for the one before it.
 const BACKUP: String = ".bak"
@@ -75,11 +77,17 @@ static func write(data: Dictionary, where: StringName = &"", at: String = "") ->
 		kept[WHERE] = String(where)
 	kept["saved_at"] = Time.get_unix_time_from_system()
 	kept["played"] = VoyageSlots.seconds_played()
+	return put(kept, file_path)
+
+
+## Keeps [param data] in [param file_path] exactly as it is, as safely as
+## [method write].
+static func put(data: Dictionary, file_path: String) -> bool:
 	var file: FileAccess = FileAccess.open(file_path + _UNFINISHED, FileAccess.WRITE)
 	if file == null:
 		push_warning("Can't write the save %s." % file_path)
 		return false
-	file.store_string(JSON.stringify(kept, "\t"))
+	file.store_string(JSON.stringify(data, "\t"))
 	file.flush()
 	var whole: bool = file.get_error() == OK
 	file.close()

@@ -96,6 +96,78 @@ func test_copies_start_the_same_and_protect_every_real_voyage() -> void:
 	assert_array([_text(real[0]), _text(real[1])]).is_equal(before)
 
 
+func test_continue_goes_on_from_the_newest_save_of_any_kind() -> void:
+	_begin(1, "Ola")
+	_keep(VoyageSlots.Kind.MANUAL, 10, 7)
+	_keep(VoyageSlots.Kind.QUICK, 20)
+	_keep(VoyageSlots.Kind.AUTO, 30)
+	_keep(VoyageSlots.Kind.MANUAL, 40, 2)
+	VoyageSlots.resume(1)
+	assert_int(_at()).is_equal(40)
+	# Its own file damaged: it's still where the voyage is now.
+	_scribble_over(VoyageSlots.file_of(1, VoyageSlots.Kind.MANUAL, 2))
+	VoyageSlots.resume(1)
+	assert_int(_at()).is_equal(40)
+	# The main file too: the newest that's left.
+	SaveGame.erase(VoyageSlots.path_of(1))
+	VoyageSlots.resume(1)
+	assert_int(_at()).is_equal(30)
+
+
+func test_the_game_only_ever_writes_over_its_own_oldest_save() -> void:
+	_begin(1, "Ola")
+	_keep(VoyageSlots.Kind.MANUAL, 1)
+	_keep(VoyageSlots.Kind.QUICK, 2)
+	for at: int in [3, 4, 5, 6]:
+		_keep(VoyageSlots.Kind.AUTO, at)
+	var autos: Array[int] = []
+	for number: int in [1, 2, 3]:
+		autos.append(_at(VoyageSlots.file_of(1, VoyageSlots.Kind.AUTO, number)))
+	assert_array(autos).contains_exactly_in_any_order([4, 5, 6])
+	assert_int(_at(VoyageSlots.file_of(1, VoyageSlots.Kind.MANUAL, 1))).is_equal(1)
+	assert_int(_at(VoyageSlots.file_of(1, VoyageSlots.Kind.QUICK))).is_equal(2)
+
+
+func test_a_save_made_after_going_back_is_the_newest() -> void:
+	_begin(1, "Ola")
+	_keep(VoyageSlots.Kind.MANUAL, 1)
+	_keep(VoyageSlots.Kind.AUTO, 2)
+	VoyageSlots.go_back_to(VoyageSlots.file_of(1, VoyageSlots.Kind.MANUAL, 1))
+	assert_int(_at()).is_equal(1)
+	_keep(VoyageSlots.Kind.QUICK, 3)
+	VoyageSlots.resume(1)
+	assert_int(_at()).is_equal(3)
+
+
+func test_beginning_again_or_deleting_takes_every_save_with_it() -> void:
+	_begin(1, "Ola")
+	_keep(VoyageSlots.Kind.MANUAL, 1, 5)
+	_keep(VoyageSlots.Kind.AUTO, 2)
+	_begin(1, "Bea")
+	for file: String in VoyageSlots.files(1).slice(1):
+		assert_bool(SaveGame.state(file) != SaveGame.State.EMPTY).is_false()
+	_keep(VoyageSlots.Kind.QUICK, 3)
+	VoyageSlots.erase(1)
+	assert_bool(VoyageSlots.summary(1).is_empty()).is_true()
+
+
+func _keep(kind: VoyageSlots.Kind, at: int, number: int = 1) -> void:
+	var data: Dictionary = SaveGame.capture(null, 1.0)
+	data["at"] = at
+	assert_bool(VoyageSlots.keep(kind, data, SaveGame.EVENING, number)).is_true()
+
+
+func _at(file: String = "") -> int:
+	return str(SaveGame.read(file if not file.is_empty() else SaveGame.path).get("at", 0)).to_int()
+
+
+func _scribble_over(at: String) -> void:
+	for ending: String in ["", SaveGame.BACKUP]:
+		var file: FileAccess = FileAccess.open(at + ending, FileAccess.WRITE)
+		file.store_string("not a voyage {")
+		file.close()
+
+
 func _begin(slot: int, called: String) -> void:
 	Game.set_hero_name(called)
 	VoyageSlots.begin(slot)

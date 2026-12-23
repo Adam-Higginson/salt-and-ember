@@ -71,6 +71,8 @@ quitting there and how it is kept, or why nothing needs keeping. The steps are i
 - If a change alters the meaning of something a save already holds, raise `SaveGame.VERSION`: older voyages
   then can't be continued. Don't write conversions. This ends, and old saves must load, once a
   build goes to players whose progress must be kept.
+- The player can save anywhere on the home island, so a prop there whose state no flag remembers
+  joins `Kept`, or is listed with a reason in `data/story/not_kept.txt`. A test checks.
 - The PR's test steps include saving partway, loading, and finishing.
 
 ## Characters

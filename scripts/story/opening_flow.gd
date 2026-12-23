@@ -37,6 +37,10 @@ const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 
+## Set to pass the title and go straight on with the voyage being played, from
+## where its main file says it is. One use.
+static var straight_back: bool = false
+
 ## The fade that hides the hand-overs. Without one, the beats just cut.
 @export var fade: ScreenFade
 ## Whether to start as soon as it's in the tree.
@@ -65,6 +69,7 @@ var _pending: String = ""
 var _panel: VoyageLoading
 var _loading: CanvasLayer
 var _continuing: bool = false
+var _past_the_title: bool = false
 var _scene: Node = null
 var _beat_done: bool = false
 var _leaving_white: bool = false
@@ -189,6 +194,13 @@ func begin() -> void:
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
 		beats = default_beats(start_at_jetty)
+	if straight_back:
+		straight_back = false
+		_past_the_title = true
+		# As on a fresh run of the game, now the place that was left is gone.
+		Game.new_game()
+		VoyageSlots.resume(VoyageSlots.current, SaveGame.path)
+		beats = _beats_from_the_save()
 	if fade != null:
 		fade.cover_now()
 	for beat: FlowBeat in beats:
@@ -212,6 +224,9 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 		NightCheckpoint.continuing = true
 		return default_beats(true)
 	var save: Dictionary = SaveGame.read()
+	if SaveGame.where_of(save) == SaveGame.EVENING:
+		HomeKeeper.returning = save
+		return default_beats(true)
 	if SaveGame.where_of(save) != SaveGame.HOME:
 		return [continue_beat()]
 	Game.set_look(SaveGame.look_of(save))
@@ -294,7 +309,9 @@ func _play(beat: FlowBeat) -> void:
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
-	if first and next is HomeWaters and not start_at_jetty:
+	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
+		VoyageSlots.being_played = false
+		HomeKeeper.returning = {}
 		# Left over if the last night was quit before it had opened.
 		NightCheckpoint.continuing = false
 		NightCheckpoint.trying = &""
@@ -346,7 +363,8 @@ func _begin_voyage() -> void:
 
 
 func _continue_voyage() -> void:
-	VoyageSlots.resume((_scene as HomeWaters).title.voyage_menu.chosen_slot)
+	var menu: VoyageMenu = (_scene as HomeWaters).title.voyage_menu
+	VoyageSlots.resume(menu.chosen_slot, menu.chosen_file)
 	_continuing = true
 	_on_beat_done()
 
