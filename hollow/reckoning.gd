@@ -101,7 +101,8 @@ func begin(player: Player3D, foe: Hollow, place: DrownedPlace) -> void:
 func _physics_process(delta: float) -> void:
 	if not _running:
 		return
-	if _foe.present:
+	# Going down lets go of the lock, which isn't the player letting go.
+	if _foe.present and not _fighter.is_down:
 		_was_locked = _player.lock_target == _foe
 	if stage != Act.LAST and _foe.cycle.damage_taken >= ends[stage]:
 		# You go on as fresh as you began.
