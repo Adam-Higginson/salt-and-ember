@@ -298,9 +298,9 @@ func _exit_tree() -> void:
 		_free_player()
 
 
-## You can't save in mid-air, or hanging off a cliff.
+## You can't save in mid-air, hanging off a cliff, or with something on its way in.
 func is_busy() -> bool:
-	return _held or _flying
+	return _held or _flying or _carrying != null
 
 
 func is_in_hand() -> bool:

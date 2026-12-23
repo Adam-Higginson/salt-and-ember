@@ -14,11 +14,13 @@ radius = 0.17
 radius = 1.5
 
 [node name="Slide" type="Node3D" node_paths=PackedStringArray("top", "bottom", "reach")]
-editor_description = "A line to slide down, between two posts (#904). Move TopPost and BottomPost: they sit themselves on the ground and the line follows. Leave room under it for somebody hanging two metres below. Anyone can ride it, with or without the launchers."
+editor_description = "A line to slide down, between two posts (#904). Move TopPost and BottomPost: they sit themselves on the ground and the line follows. Leave room under it for somebody hanging two metres below. Anyone can ride it, with or without the launchers, until the cooking starts."
 script = ExtResource("1_line")
 top = NodePath("TopPost/Tie")
 bottom = NodePath("BottomPost/Tie")
 reach = NodePath("TopPost/Reach")
+carries_food = false
+closed_by = &"home_supper_cut"
 
 [node name="TopPost" type="StaticBody3D" parent="."]
 metadata/step_surface = "wood"

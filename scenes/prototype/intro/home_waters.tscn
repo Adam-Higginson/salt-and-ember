@@ -1185,6 +1185,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 [node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("904_sneak")
 player = NodePath("../Player")
+can_sneak = false
 
 [node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
 editor_description = "Works the chain launchers when they're in your hand (#904)."

@@ -51,6 +51,11 @@ const SPRING_LOSS: float = 7.5
 @export var return_speed: float = 14.0
 ## How long food hangs at the bottom before it drops, in seconds.
 @export var drop_seconds: float = 6.0
+## Whether food can be hung on the hook and sent down. What hangs there isn't saved, so
+## only turn it on where that doesn't matter.
+@export var carries_food: bool = true
+## A story flag that takes the handle in for the night. Empty is never.
+@export var closed_by: StringName = &""
 
 var state: State = State.READY
 ## How far along the line the hook is, 0 at the top and 1 at the bottom.
@@ -95,6 +100,7 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		_string_up()
 	elif _hook != null:
+		_hook.visible = is_open() or state != State.READY
 		_hook.global_position = point(maxf(along, REST / length()))
 		# Square on to the line, so its wheel runs along it.
 		_hook.look_at(_hook.global_position + direction(along).slide(Vector3.UP))
@@ -155,9 +161,14 @@ func is_busy() -> bool:
 	return is_ridden()
 
 
+## Whether the handle is out to be used.
+func is_open() -> bool:
+	return closed_by.is_empty() or not Game.dialogue.is_set(closed_by)
+
+
 ## Whether somebody could join it part way along, with a hook of their own.
 func can_join() -> bool:
-	return state in [State.READY, State.RETURNING] and hung == null
+	return is_open() and state in [State.READY, State.RETURNING] and hung == null
 
 
 ## Takes hold and goes, from the top or [param from] of the way down, already
@@ -197,7 +208,7 @@ func release(share: float = 1.0, hop: float = 4.0) -> void:
 
 ## Hangs [param item] on the waiting hook. Returns whether it could.
 func hang(item: ItemInstance) -> bool:
-	if state != State.READY or hung != null or item == null:
+	if not carries_food or state != State.READY or hung != null or item == null:
 		return false
 	hung = item
 	_food = Smell.show_food(item)
@@ -269,14 +280,15 @@ func _pose(arms: float) -> void:
 
 
 func _interact_text(_player: Player3D) -> String:
-	if state != State.READY:
+	if state != State.READY or not is_open():
 		return ""
 	return "Ride the line" if hung == null else "Send it down"
 
 
 func _use_text(player: Player3D) -> String:
 	var held: ItemInstance = player.toolbar.top()
-	if state != State.READY or hung != null or held == null or held.is_vessel():
+	if not carries_food or not is_open() or state != State.READY or hung != null \
+			or held == null or held.is_vessel():
 		return ""
 	return "Hang %s on the hook" % held.item.display_name
 

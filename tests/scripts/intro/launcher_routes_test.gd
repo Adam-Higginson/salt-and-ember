@@ -63,7 +63,7 @@ func test_they_are_yours_from_the_ask_until_you_cook() -> void:
 	assert_bool(_board.take()).is_false()
 	_world.walk.conversation.stop()
 
-	# They come back with a saved voyage.
+	# A saved toolbar brings them back.
 	var kept: Toolbar = Toolbar.new()
 	kept.restore(_player.toolbar.to_dict())
 	assert_bool(kept.has_tool(Grapple.TOOL.id)).is_true()
@@ -74,6 +74,9 @@ func test_they_are_yours_from_the_ask_until_you_cook() -> void:
 	assert_str(_board.prompt()).not_contains("Take")
 	_player.give_owned_tools()
 	assert_bool(_player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
+	for line: HookLine in _slides():
+		assert_bool(line.ride(_player)).is_false()
+		assert_str(line.reach.describe_interact.call(_player)).is_empty()
 
 
 # One walk for all of it: starting the island costs seconds.
@@ -111,10 +114,12 @@ func _check_rings() -> void:
 
 
 func _check_slides() -> void:
-	for node: Node in _world.get_node(^"Launchers/Slides").get_children():
-		var line: HookLine = node as HookLine
+	for line: HookLine in _slides():
 		var why: String = "%s: " % line.name
 		await _stand(line.top.global_position + Vector3.DOWN * 1.9 - line.direction(0.0).slide(Vector3.UP))
+		# Food left on it would be gone from a saved voyage.
+		var loaf: ItemInstance = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+		assert_bool(line.hang(loaf)).override_failure_message(why + "food can be hung on it").is_false()
 		assert_bool(line.ride(_player)).override_failure_message(why + "can't ride").is_true()
 		var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
 		var brushed: String = ""
@@ -150,11 +155,22 @@ func _check_the_wood_and_the_thyme() -> void:
 		var grip: Grip = node as Grip
 		assert_bool(wood.has_point(grip.landing())).is_false()
 		assert_float(grip.landing().distance_to(thyme)).is_greater(HookAim.LONGEST_REACH)
+	for line: HookLine in _slides():
+		assert_bool(wood.has_point(line.bottom.global_position)).is_false()
+		assert_float(line.bottom.global_position.distance_to(thyme)) \
+				.is_greater(HookAim.LONGEST_REACH)
 	for body: Node in _world.find_children("*", "PhysicsBody3D", true, false):
 		var solid: PhysicsBody3D = body as PhysicsBody3D
 		if solid.collision_layer & HookAim.SOLID and wood.has_point(solid.global_position):
 			assert_bool(HookAim.bites(solid)).override_failure_message(
 					"The hook holds on %s, inside the wood" % solid.get_path()).is_false()
+
+
+func _slides() -> Array[HookLine]:
+	var found: Array[HookLine] = []
+	for node: Node in _world.get_node(^"Launchers/Slides").get_children():
+		found.append(node as HookLine)
+	return found
 
 
 func _take_them() -> void:
@@ -201,3 +217,4 @@ func _check_the_great_chain() -> void:
 	assert_vector(chain.struck_at(link + Vector3(-8, 9, 0), link + Vector3.UP * 9.0)) \
 			.is_equal(Vector3.INF)
 	assert_bool(HookAim.bites(chain)).is_false()
+	assert_bool(HookAim.bites(_world.get_node(^"Island/Jetty/Walkway"))).is_false()
