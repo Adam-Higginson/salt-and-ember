@@ -43,6 +43,8 @@ const COLD: Color = Color("aebfd0")
 const DOUBT: float = 0.07
 const RISEN: float = 1.0
 const STRIDE: float = 0.72
+## Seconds the face shows itself for when the mask is cut.
+const FLINCH: float = 1.8
 ## What is under the water or lies on it, left out of the picture the mirror takes.
 const UNDER_LAYER: int = 19
 ## The mirror's size, as a share of the screen's.
@@ -87,6 +89,9 @@ var _glasses: Array[StandardMaterial3D] = []
 var _lit: Array[float] = []
 var _way: Vector3 = Vector3.FORWARD
 var _shown: float = DOUBT
+# How hard it still feels the last cut, and how hurt it was by then.
+var _struck: float = 0.0
+var _hurt: int = 0
 var _rising: Tween
 var _doors: Array[Node3D] = []
 var _cracks: Array[StandardMaterial3D] = []
@@ -204,8 +209,13 @@ func _process(delta: float) -> void:
 	var foe: Crab = null
 	if is_instance_valid(_foe):
 		foe = _foe as Crab
-	# What is done to the one is done to the other.
+	# What is done to the one is done to the other, and it shows itself as it feels it.
+	_struck = move_toward(_struck, 0.0, delta / FLINCH)
 	if foe != null:
+		if foe.cycle.damage_taken > _hurt:
+			_struck = 1.0
+		_hurt = foe.cycle.damage_taken
+		_bone.set_shader_parameter(&"struck", _struck * _struck)
 		_bone.set_shader_parameter(&"crack", float(foe.cycle.damage_taken) / maxf(1.0, foe.cycle.health))
 	var braced: bool = foe != null and foe.cycle.state == CrabCycle.State.WINDUP
 	_hush = move_toward(_hush, 1.0 if braced else 0.0, delta * (4.0 if braced else 1.0))
@@ -361,7 +371,7 @@ func _look_up(delta: float) -> void:
 	_face.position = _face.position.lerp(under, settle)
 	var gaze: Vector3 = Vector3.UP * cos(face_tip) - _way * sin(face_tip)
 	_face.basis = Basis.looking_at(gaze, _way).rotated(Vector3.UP, 0.09 * sin(_time * 0.13))
-	_bone.set_shader_parameter(&"shown", _shown * (1.0 - 0.6 * _hush))
+	_bone.set_shader_parameter(&"shown", maxf(_shown * (1.0 - 0.6 * _hush), 0.45 * _struck))
 	_deep.volume_db = lerpf(-30.0, -12.0, _shown)
 	_next_groan -= delta
 	if _next_groan <= 0.0 and _groan != null and not _groan.playing:
