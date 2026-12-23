@@ -29,6 +29,8 @@ const LOOKS_PER_FRAME: int = 4
 var _units: Array[Node3D] = []
 var _windows: Array[PortalWindow] = []
 var _next: int = 0
+## How many windows were being looked through last frame.
+var _eyes_open: int = 0
 ## How each resting thing ran before, by instance id, to put back.
 var _resting: Dictionary[int, ProcessMode] = {}
 
@@ -55,7 +57,14 @@ func _process(_delta: float) -> void:
 	for window: PortalWindow in _windows:
 		if is_instance_valid(window) and window.drawing():
 			eyes.append(window.view_camera())
-	for look: int in mini(LOOKS_PER_FRAME, _units.size()):
+	# Somebody brought into the house is up and about at once.
+	for unit: Node3D in _units:
+		if is_instance_valid(unit) and is_resting(unit) and not may_rest(unit):
+			_wake(unit)
+	# A window just come into view shows nobody frozen: look at everything now.
+	var looks: int = LOOKS_PER_FRAME if eyes.size() <= _eyes_open else _units.size()
+	_eyes_open = eyes.size()
+	for look: int in mini(looks, _units.size()):
 		_next = (_next + 1) % _units.size()
 		if not is_instance_valid(_units[_next]):
 			continue
@@ -90,6 +99,7 @@ func wake_all() -> void:
 	_resting.clear()
 	_units.clear()
 	_windows.clear()
+	_eyes_open = 0
 
 
 ## Somebody in the house, or being directed by a cutscene, stays awake.

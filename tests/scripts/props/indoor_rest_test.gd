@@ -73,6 +73,15 @@ func test_something_in_the_house_does_not_rest() -> void:
 	assert_bool(_bird.can_process()).is_true()
 
 
+func test_something_brought_into_the_house_wakes_at_once() -> void:
+	await _go_in()
+	assert_bool(_bird.can_process()).is_false()
+	_bird.position = HOUSE_AT
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(_bird.can_process()).is_true()
+
+
 func test_only_what_a_window_shows_counts_as_seen() -> void:
 	_camera.position = Vector3(0, 0, 5)
 	assert_bool(_rest.seen_from(_bird, [_camera])).is_true()
