@@ -19,6 +19,9 @@ func test_from_nells_door_to_the_pier() -> void:
 	assert_int(night().fights.phase).is_equal(Encounters.Phase.OFF)
 	var step: Node3D = _world.get_node(^"NellsStepOut") as Node3D
 	assert_float(player().global_position.distance_to(step.global_position)).is_less(1.0)
+	# Looking off the step, as the fog would have put you, not the way the fight left you.
+	var out: Vector3 = Vector3(-21.6, 14.35, 29.8) - step.global_position
+	assert_float(player().facing.dot(Vector3(out.x, 0.0, out.z).normalized())).is_greater(0.9)
 	await stand_at(Vector3(-21.6, 14.35, 29.8))
 	await saves_here(Night.Part.QUAY)
 	await stand_at(Night.QUAY)
@@ -45,3 +48,10 @@ func test_coming_near_the_hollow_saves_by_itself_and_leaves_one_pan() -> void:
 	await go_back_to_the_newest()
 	assert_int(night().fights.phase).is_equal(Encounters.Phase.LISTEN)
 	assert_bool(player().controls_enabled).is_true()
+
+
+func test_a_pan_you_carry_is_not_laid_on_the_bridge_again() -> void:
+	await open_night(UNDERSTOOD, {"stage": "open"}, ON_THE_BRIDGE, ["frying_pan"])
+	await ticks(3)
+	assert_bool(duellist_of(player()).has_pan()).is_true()
+	assert_int(night()._pan.get_child_count()).is_equal(0)

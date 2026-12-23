@@ -173,12 +173,17 @@ func _capture_at(keeper: HomeKeeper, stage: StringName) -> Dictionary:
 
 
 # The night's own saves, made without a word: before each film and danger, and
-# after each is over. [param at] is where to say you stand, if not where you are.
-func _keep(stage: StringName = Checkpoint.OPEN, at: Vector3 = Vector3.INF) -> void:
+# after each is over. [param on_the_step] says you stand out of Nell's door, wherever you are.
+func _keep(stage: StringName = Checkpoint.OPEN, on_the_step: bool = false) -> void:
 	var keeper: HomeKeeper = _world.get_node_or_null(^"Keeper") as HomeKeeper
 	var data: Dictionary = _capture_at(keeper, stage) if keeper != null else {}
-	if at.is_finite() and not data.is_empty():
-		HomeKeeper.part_of(data, HomeKeeper.HERE)["at"] = [at.x, at.y, at.z]
+	if on_the_step and not data.is_empty():
+		var here: Dictionary = HomeKeeper.part_of(data, HomeKeeper.HERE)
+		var at: Vector3 = _step.global_position
+		var out: Vector3 = _way_off_the_step()
+		here["at"] = [at.x, at.y, at.z]
+		here["facing"] = [out.x, out.y, out.z]
+		here["yaw"] = _player.camera_rig.yaw_along(out)
 	if stage == Checkpoint.HOUSE:
 		house_save = data
 		if _beat == _back_to:
@@ -1059,17 +1064,22 @@ func _reach_the_quay() -> void:
 # with what you carry.
 func _keep_the_win() -> void:
 	Game.dialogue.set_flag(&"home_night_door")
-	_keep(Checkpoint.OPEN, _step.global_position)
+	_keep(Checkpoint.OPEN, true)
 
 
 # Out of the light of Nell's door, onto her own step, with Clem there.
 func _land_on_the_step() -> void:
-	var out: Vector3 = Vector3(-21.6, 14.35, 29.8) - _step.global_position
-	out.y = 0.0
-	_place(_step.global_position, out.normalized())
+	_place(_step.global_position, _way_off_the_step())
 	_spirit.snap_to_player()
 	# Beside you, not between you and the lane.
 	companion.appear((-_player.camera_rig.global_basis.z).rotated(Vector3.UP, 0.9))
+
+
+# Which way you look as you come out of her door.
+func _way_off_the_step() -> Vector3:
+	var out: Vector3 = Vector3(-21.6, 14.35, 29.8) - _step.global_position
+	out.y = 0.0
+	return out.normalized()
 
 
 # Clem has got out of the way of it, once you aren't looking.
