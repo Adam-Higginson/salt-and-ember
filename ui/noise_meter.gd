@@ -20,7 +20,7 @@ const POINTS: int = 40
 ## How near something has to be to be worth creeping up on, in metres: fish while the
 ## net's in hand, and anything with a [SenseDial].
 const NEAR_FISH: float = 8.0
-const NEAR_CREATURE: float = 16.0
+const NEAR_CREATURE: float = 14.0
 
 @export var sneaker: Sneaker
 ## Shown only while there's something about to creep up on. Off, it's always there.
@@ -34,6 +34,8 @@ var _level: float = 0.0
 var _heard: float = 0.0
 ## How far what the player is working at carries: the crate creaking.
 var _nearby: float = 0.0
+# The dials of creatures you have set eyes on and not yet left behind.
+var _seen: Dictionary[Node, bool] = {}
 # What there was to creep up on, kept while the words fade.
 var _wanted: String = ""
 # Whether they've ever crept here, so the words can go from the lesson to a reminder.
@@ -65,7 +67,7 @@ func is_heard() -> bool:
 	return _heard > 0.0
 
 
-## What there is to creep up on now, as the lesson calls it, or "" for nothing.
+## What there is to creep for now, in the lesson's words, or "" for nothing.
 func quarry() -> String:
 	var player: Player3D = sneaker.player
 	if not player.controls_enabled:
@@ -75,13 +77,34 @@ func quarry() -> String:
 		var shoal: Shoal = node as Shoal
 		if shoal != null and tool == NetFishing.TOOL and shoal.size() > 0 \
 				and shoal.middle().distance_to(player.global_position) < NEAR_FISH:
-			return "the herring"
+			return "Creep up on the herring"
 	for node: Node in get_tree().get_nodes_in_group(SenseDial.GROUP):
-		var dial: SenseDial = node as SenseDial
-		if dial.is_visible_in_tree() \
-				and dial.global_position.distance_to(player.global_position) < NEAR_CREATURE:
-			return "it"
+		# The creature, not its dial, which only shows once it has noticed something.
+		var creature: Node3D = node.get_parent() as Node3D
+		var crab: Crab = creature as Crab
+		if creature == null or not creature.is_visible_in_tree() \
+				or (crab != null and crab.is_dead()) \
+				or creature.global_position.distance_to(player.global_position) > NEAR_CREATURE:
+			_seen.erase(node)
+			continue
+		if _seen.has(node) or _is_in_view(creature):
+			_seen[node] = true
+			return "Creep past %s" % (node as SenseDial).called
 	return ""
+
+
+# Whether [param creature] is on the screen with nothing in front of it: there's no
+# teaching anyone to creep past what they haven't seen.
+func _is_in_view(creature: Node3D) -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var at: Vector3 = creature.global_position + Vector3.UP * 0.7
+	if camera == null or not camera.is_position_in_frustum(at):
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			camera.global_position, at)
+	query.exclude = [sneaker.player.get_rid()]
+	var hit: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or hit["collider"] == creature
 
 
 func _process(delta: float) -> void:
@@ -150,7 +173,7 @@ func _draw_words(top: Vector2) -> void:
 	if on_pad:
 		words = "Ease to sneak"
 	if only_when_wanted and not _crept:
-		words = "Creep up on %s" % _wanted
+		words = _wanted
 	var font: Font = HearthUI.BODY
 	var key_wide: float = maxf(12.0, ceilf(_width(font, key)) + 6.0)
 	var wide: float = key_wide + 4.0 + _width(font, words)

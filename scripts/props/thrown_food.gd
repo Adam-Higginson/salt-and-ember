@@ -26,6 +26,9 @@ const LONGEST: float = 8.0
 const FLAMES: float = 0.7
 ## How far ahead [method path] looks, in seconds.
 const LOOK_AHEAD: float = 4.0
+## How far under the sea it's gone for good, in metres: in open water, and in sheltered.
+const SUNK: float = 0.1
+const SUNK_IN_SHALLOWS: float = 0.4
 ## How far the splash of landing in water can be heard, in metres.
 const PLOP: float = 1.5
 
@@ -139,6 +142,12 @@ func _physics_process(delta: float) -> void:
 	if cove != null and cove.is_under(global_position):
 		_float(cove)
 		return
+	var sea: Sea = get_tree().get_first_node_in_group(&"sea") as Sea
+	if sea != null and _is_taken_by(sea):
+		# The sea takes it.
+		WaterSplash.make(get_parent(), Vector3(global_position.x, 0.0, global_position.z), 0.6)
+		queue_free()
+		return
 	if global_position.y < -5.0:
 		# Off the edge of the beach: washed back up.
 		Smell.lay(get_parent(), Vector3(global_position.x, 0.0, global_position.z), item)
@@ -149,6 +158,13 @@ func _physics_process(delta: float) -> void:
 	_still = 0.0 if moving and not sleeping else _still + delta
 	if _still >= STILL_SECONDS or _age > LONGEST:
 		_lie()
+
+
+# Where the water's sheltered it can lie in the shallows and still be found.
+func _is_taken_by(sea: Sea) -> bool:
+	var still: float = sea.calm_at(Vector2(global_position.x, global_position.z))
+	var under: float = FloatOnSea.surface_height(sea, global_position) - global_position.y
+	return under > lerpf(SUNK, SUNK_IN_SHALLOWS, still)
 
 
 # In the water it floats where it landed, for the fish, and the gulls.

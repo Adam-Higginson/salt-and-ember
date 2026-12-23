@@ -59,7 +59,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if sea != null:
 		var middle: Vector3 = to_global(Vector3(calm_middle.x, 0.0, calm_middle.y))
-		sea.calm = Vector4(middle.x, middle.z, calm_radius, calm_edge)
+		sea.shelter(middle, calm_radius, calm_edge)
 	if terrain == null:
 		_make_bed()
 

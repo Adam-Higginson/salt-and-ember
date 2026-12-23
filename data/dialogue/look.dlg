@@ -179,6 +179,17 @@ narrator: You got a *Herring*! For Gran's stew.
 @put_away
 -> END
 
+# The crab's beach (CrabBeach, #906).
+~ spice_found
+@hold_up spice_packet away
+narrator: You got a *Spice Packet*! For Gran's stew.
+@put_away
+-> END
+
+~ crab_nip
+narrator: Only a nip. It doesn't like being walked up to.
+-> END
+
 ~ thyme_stone
 narrator: One edge of the stone is worn smooth. If you sit here, you can see every boat that comes round the headland.
 -> END

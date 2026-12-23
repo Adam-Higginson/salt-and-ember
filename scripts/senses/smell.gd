@@ -36,6 +36,8 @@ var item: ItemInstance = null
 var age: float = 0.0
 ## Lying on the ground, where a gull can get at it.
 var lying: bool = false
+## Whether the ring is drawn. Off for something meant to be found by looking.
+var shows: bool = true
 ## Something's already eating it.
 var claimed: bool = false
 
@@ -134,6 +136,9 @@ func _ready() -> void:
 # difference.
 func _process(delta: float) -> void:
 	age += delta
+	_ring.visible = shows
+	if not shows:
+		return
 	var out: float = fposmod(age, 2.5) / 2.5
 	# Over the food, so the ground never hides it: it's drawn where the ground is.
 	_ring.global_position = global_position + Vector3.UP * 0.15

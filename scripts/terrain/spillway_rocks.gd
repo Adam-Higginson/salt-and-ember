@@ -16,6 +16,7 @@ const OUTLINE: Array[Vector2] = [
 var _mesh: SurfaceTool = SurfaceTool.new()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _details: Array[Node3D] = []
+var _splitters: Array[Node3D] = []
 var _mills: Array[Transform3D] = []
 var _empty: bool = true
 
@@ -70,7 +71,8 @@ func bank(lip: Vector3, downstream: Vector3, side: float, drop: float, clean: bo
 			var toe: Vector3 = lip + downstream * 1.31 - outward * 0.28
 			toe.y -= drop - 0.75
 			var angle: Vector3 = downstream.rotated(Vector3.UP, side * 0.51)
-			_detail(SPLITTER, _cut(toe, 1.03), angle, 2.67 if high else 2.24)
+			if _detail(SPLITTER, _cut(toe, 1.03), angle, 2.67 if high else 2.24):
+				_splitters.append(_details[-1])
 		if high:
 			var shelf: Vector3 = lip + downstream * 0.61 + outward * 0.43
 			shelf.y -= drop * (0.57 if capped else 0.34)
@@ -136,6 +138,12 @@ func finish(parent: Node3D) -> void:
 	parent.add_child(rock)
 	for detail: Node3D in _details:
 		parent.add_child(detail)
+
+
+## The slabs stood in the way of the falls, for the water to break on. The
+## ledges beside a fall only brush it.
+func in_the_way() -> Array[Node3D]:
+	return _splitters
 
 
 func _slab(base: Vector3, flow: Vector3, out: Vector3, height: float, low: bool) -> void:

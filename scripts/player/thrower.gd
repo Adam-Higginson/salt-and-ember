@@ -15,8 +15,13 @@ const DOT_LOOK: Shader = preload("res://shaders/ember_dot.gdshader")
 const RING: float = 0.55
 ## How steeply they throw, in degrees.
 const THROW_DEGREES: float = 38.0
+## How far down it looks for somewhere to land, in metres.
+const DROP: float = 14.0
 
 @export var player: Player3D
+## The story flags food can be thrown between, or empty for any time.
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var from_flag: StringName = &""
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var until_flag: StringName = &""
 
 var _aiming: bool = false
 var _held: float = 0.0
@@ -89,10 +94,15 @@ func _process(delta: float) -> void:
 	player.face_towards(target())
 
 
+func is_time() -> bool:
+	return (from_flag.is_empty() or Game.dialogue.is_set(from_flag)) \
+			and (until_flag.is_empty() or not Game.dialogue.is_set(until_flag))
+
+
 ## Whether there's food in hand and nothing in front that wants it more.
 func can_throw() -> bool:
 	var held: ItemInstance = player.toolbar.top()
-	if held == null or held.is_vessel() or not player.controls_enabled:
+	if held == null or held.is_vessel() or not held.item.throwable or not player.controls_enabled or not is_time():
 		return false
 	return not is_instance_valid(_detector.focused) \
 			or _detector.focused.use_prompt(player).is_empty()
@@ -107,8 +117,19 @@ func target() -> Vector3:
 		away = (player.lock_target.global_position - player.global_position) \
 				.slide(Vector3.UP).normalized()
 	var to: Vector3 = player.global_position + away * reach
-	to.y = 0.0
+	to.y = _ground_under(to)
 	return to
+
+
+# What it would land on there: the first thing down from a little over their head.
+func _ground_under(to: Vector3) -> float:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			to + Vector3.UP * 2.5, to + Vector3.DOWN * DROP, ThrownFood.MASK, [player.get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return minf(player.global_position.y, 0.0)
+	var on: Vector3 = hit["position"]
+	return on.y
 
 
 ## How fast it leaves the hand.
@@ -135,7 +156,8 @@ func _draw_knife_when_empty() -> void:
 	var bar: Toolbar = player.toolbar
 	if _had_food and bar.top() == null and bar.selected_tool() == null:
 		for i: int in Toolbar.SLOT_COUNT:
-			if bar.get_tool(i) != null:
+			var tool: HandTool = bar.get_tool(i)
+			if tool != null and tool.element != null and tool.element.id == &"cut":
 				bar.select(i)
 				break
 	_had_food = bar.top() != null

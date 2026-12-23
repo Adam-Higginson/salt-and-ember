@@ -48,3 +48,26 @@ func _new_creature() -> SenseDial:
 	var dial: SenseDial = SenseDial.new()
 	creature.add_child(dial)
 	return dial
+
+
+func test_it_only_speaks_of_a_creature_you_have_seen() -> void:
+	await _start()
+	_beach.crab.hide()
+	var camera: Camera3D = _runner.scene().get_viewport().get_camera_3d()
+	var creature: Node3D = _new_creature().get_parent() as Node3D
+	var ahead: Vector3 = -camera.global_basis.z
+	var player: Vector3 = _beach.player.global_position
+
+	creature.global_position = camera.global_position - ahead * 4.0
+	assert_str(_meter.quarry()).is_empty()
+
+	creature.global_position = camera.global_position + ahead * 2.0
+	assert_str(_meter.quarry()).is_equal("Creep past it")
+	# Then it's remembered while it's near, though a rock comes between you.
+	creature.global_position = camera.global_position - ahead * 4.0
+	assert_str(_meter.quarry()).is_equal("Creep past it")
+
+	creature.global_position = player + Vector3.RIGHT * (NoiseMeter.NEAR_CREATURE + 1.0)
+	assert_str(_meter.quarry()).is_empty()
+	creature.global_position = camera.global_position - ahead * 4.0
+	assert_str(_meter.quarry()).is_empty()
