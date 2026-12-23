@@ -244,3 +244,76 @@ func test_a_surface_material_draws_every_surface_with_its_own_texture() -> void:
 	# The buildings' windows glow; the shared material itself is untouched.
 	assert_float(drawn.get_shader_parameter(&"window_glow")).is_greater(0.0)
 	assert_object(surface.get_shader_parameter(&"albedo_texture")).is_null()
+
+
+func test_a_model_read_in_the_background_is_then_ready_to_show() -> void:
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+
+	# Not in yet, and the game goes on meanwhile.
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+	await _until(func() -> bool: return ThirdPartyModel.fetch(STAND_IN_MODEL))
+
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_true()
+	# Without the art there is nothing to wait for: the greybox shows.
+	assert_bool(ThirdPartyModel.fetch("res://assets/third_party/no_such_model.gltf")).is_true()
+	assert_bool(ThirdPartyModel.fetch("")).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
+func test_a_model_wanted_at_once_while_its_being_read_is_collected() -> void:
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+
+	ThirdPartyModel._load_model(STAND_IN_MODEL)
+
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
+func test_a_file_that_cant_be_read_is_not_waited_for_again() -> void:
+	# There, and named like a model, but there's no scene in it.
+	var broken: String = "user://broken_model_%d.tscn" % OS.get_process_id()
+	var file: FileAccess = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string("[gd_resource type=\"Resource\" format=3]\n\n[resource]\n")
+	file.close()
+	ThirdPartyModel.reads_at_once = false
+	assert_bool(ThirdPartyModel.fetch(broken)).is_false()
+
+	await _until(func() -> bool: return ThirdPartyModel.fetch(broken))
+
+	# A bowl with two of them in asks twice over, and both must say yes.
+	assert_bool(ThirdPartyModel.fetch(broken)).is_true()
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	ThirdPartyModel.reads_at_once = true
+	ThirdPartyModel._broken.erase(broken)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))
+
+
+func test_none_is_left_half_read_when_the_player_goes() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node = player.get_parent()
+	add_child(world)
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+
+	remove_child(world)
+
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
+# Waits for something another thread is doing, for ten seconds at the most.
+func _until(done: Callable) -> void:
+	var from: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < 10000:
+		var is_done: bool = done.call()
+		if is_done:
+			return
+		await get_tree().process_frame
+	fail("It never came in.")

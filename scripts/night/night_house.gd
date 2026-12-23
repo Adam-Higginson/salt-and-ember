@@ -7,6 +7,9 @@ extends Node
 ## Each beat is one function that ends when the next can begin. [method play]
 ## runs them in order from any of them, so a beat can be tried on its own.
 
+## Emitted as each beat is about to begin, everyone where it starts from.
+signal beat_began(beat: StringName)
+
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cellar = preload("res://scripts/night/night_cellar.gd")
 const CellarStairs = preload("res://scripts/night/cellar_stairs.gd")
@@ -31,6 +34,10 @@ const CLANG: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_
 
 const BEATS: Array[StringName] = [
 	&"window", &"knock", &"otis", &"cellar", &"mugs", &"dark", &"hide", &"vale"]
+
+## The beats with time to yourself in them. The rest are the lights going out and
+## the hiding.
+const CALM: Array[StringName] = [&"window", &"knock", &"otis", &"cellar", &"mugs", &"vale"]
 
 ## What the picture is multiplied by: an ordinary night, the lamps out, and with
 ## Vale's torch in the room.
@@ -69,6 +76,8 @@ const HELD: Array[Vector3] = [
 const TIPPED: Array[float] = [0.0, -0.3, 0.0]
 
 var stage: NightStage
+## Which of the places to hide in you came through safely in, or -1 for none yet.
+var hid_in: int = -1
 var _otis: Crewmate
 var _startle: Startle
 var _vale: Crewmate
@@ -117,6 +126,7 @@ func play(from: StringName = &"window") -> void:
 	var first: int = maxi(0, BEATS.find(from))
 	await _set_out(first)
 	for beat: StringName in BEATS.slice(first):
+		beat_began.emit(beat)
 		match beat:
 			&"window": await _window()
 			&"knock": await _knock()
@@ -929,7 +939,8 @@ func _run_for_it(again: bool) -> void:
 	hunt.stage = stage
 	hunt.candle = _candle
 	stage.house.add_child(hunt)
-	hunt.begin(_hiding_places())
+	var places: Array[HidingPlace] = _hiding_places()
+	hunt.begin(places)
 	if stage.fade.is_covering():
 		stage.fade.fade_in(0.3)
 	stage.lull(2.0, 0.4)
@@ -938,6 +949,7 @@ func _run_for_it(again: bool) -> void:
 		stage.voice.cue(&"where_to", 3.0)
 	stage.storm.strike(0.5, 0.0, true)
 	_place = await hunt.over
+	hid_in = places.find(_place)
 	_part()
 	if _place == null:
 		# Only you and it.
@@ -1022,7 +1034,7 @@ func _kick_the_stools_away() -> void:
 # one step nearer the house.
 func _vale_comes() -> void:
 	if _place == null:
-		_place = _hiding_places()[0]
+		_place = _hiding_places()[clampi(hid_in, 0, 2)]
 	stage.stand(stage.player)
 	stage.stand(stage.clem)
 	stage.stand(_otis)
