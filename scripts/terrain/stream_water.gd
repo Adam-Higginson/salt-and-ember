@@ -73,6 +73,9 @@ const MOUTH_FOAM: float = 4.2
 const MOUTH_OUT: float = -0.3
 ## Over how much of its end the stream breaks white, in metres.
 const MOUTH_BREAK: float = 2.6
+## The last pool stands at least this high above the sea, in metres, so the
+## swell doesn't come up through it, until it spills out.
+const SEA_CLEAR: float = 0.42
 ## A pool stops where the ground under it lies further below its water than
 ## this, in metres, and a weir of piled boulders holds it in there: how many
 ## cross-pieces apart they lie, how big they are, how far each course is below
@@ -170,6 +173,11 @@ func build(stone_material: Material) -> void:
 	if rows < 2:
 		return
 	run = far[rows - 1]
+	var lifted: PackedFloat32Array = PackedFloat32Array()
+	for i: int in rows:
+		var spill: float = smoothstep(0.0, MOUTH_BREAK * 0.6, run - far[i])
+		lifted.append(maxf(SEA_CLEAR - surface[i], 0.0) * spill if ended else 0.0)
+		surface[i] += lifted[i]
 	top = surface[0]
 	bottom = surface[rows - 1]
 
@@ -257,7 +265,8 @@ func build(stone_material: Material) -> void:
 			var over: float = lerpf(deep, EDGE_OVER, thin)
 			# In a pool the water lies level (never above the pool's own
 			# height); down a fall it lies on the ground under it, all the way.
-			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over
+			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over \
+					+ lifted[i] * (1.0 - thin)
 			var in_pool: float = surface[i] + deep - DEPTH
 			if not walled:
 				in_pool = minf(in_pool, on_ground)

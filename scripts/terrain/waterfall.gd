@@ -228,8 +228,8 @@ func _lay_the_run_off(runs: Array[PackedVector3Array], faces: Array[PackedVector
 				tool.set_normal(faces[column][row])
 				tool.set_tangent(Plane(_across, 1.0))
 				tool.set_uv(Vector2(side * half, row * RUN_STEP / RUN_SPEED))
-				tool.set_uv2(Vector2(rim * 0.5, 0.8))
-				tool.set_color(Color(0.3, 0.35 + 0.3 * _tongue(side), might()))
+				tool.set_uv2(Vector2(rim * 0.5, 0.95))
+				tool.set_color(Color(0.5, 0.6 + 0.35 * _tongue(side), might()))
 				tool.add_vertex(runs[column][row])
 				made = true
 	if not made:
