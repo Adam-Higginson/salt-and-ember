@@ -265,10 +265,11 @@ func _together(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 
 
 func _buy_lamp(player: Player3D) -> void:
-	Game.pockets.earn(LampErrand.price())
-	var visit: ShopSession = ShopSession.new(Shop.load_shop(LampErrand.SHOP))
+	var store: Shop = Shop.load_shop(&"general_store")
+	Game.pockets.earn(store.row_for(&"lamp").price)
+	var visit: ShopSession = ShopSession.new(store)
 	visit.player = player
-	assert_int(visit.buy(LampErrand.ITEM)).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(visit.buy(&"lamp")).is_equal(ShopSession.Result.BOUGHT)
 	visit.close()
 
 

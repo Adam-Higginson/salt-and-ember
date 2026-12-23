@@ -192,7 +192,9 @@ transform = Transform3D(1, 0, 0, 0, 0.98406, 0.17784, 0, -0.17784, 0.98406, 0, 0
 editor_description = "Tom's model hides the stand-in cottage, and its marker with it, so the map's Fish House is marked here."
 position = Vector3(0, 0, -4.04)
 script = ExtResource("735_mark")
-display_name = "Fish House"
+display_name = "Tom's Fish House"
+marked_when = &"home_island_map"
+way_there = Array[StringName]([&"ToCottage3", &"JettyToSummit"])
 
 [node name="FishHouse" parent="." instance=ExtResource("House")]
 position = Vector3(27.75, 1.65, 16.15)

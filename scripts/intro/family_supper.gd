@@ -1,5 +1,6 @@
 extends Node3D
-## Nell gives you Grandad's knife before the errand. The board owns
+## Nell gives you Grandad's knife here, just before you need it (#862), whether
+## you talk to her first or go straight to the table. The board owns
 ## the cut timing, camera, grading and both sets of controls.
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const COUNTER: PackedScene = preload("res://scenes/prototype/props/counter.tscn")
@@ -115,7 +116,7 @@ func _build() -> void:
 			if _player.toolbar.is_full():
 				return "Free a slot for the fillet"
 			return board.slot.take_prompt(_player.toolbar)
-		return "Fillet the herring" if _can_equip() else "Free a slot for the knife"
+		return "Fillet the herring"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.describe_interact = _prompt
 	# The hob's cooking feel (steam, ring, glow, chime), on a pot with no hob.
@@ -205,6 +206,19 @@ func _can_equip() -> bool:
 	return not bar.is_full() or bar.has_tool(KNIFE.id) or bar.has_item(HERRING.id)
 
 
+# Tom's herring never had to be carried, so your hands can be full of other
+# things here. The last of them goes down at your feet to free one for the knife.
+func _make_room() -> void:
+	var bar: Toolbar = _player.toolbar
+	for index: int in range(Toolbar.SLOT_COUNT - 1, -1, -1):
+		var held: ItemInstance = bar.get_item(index)
+		if held != null:
+			bar.take_item(index)
+			Pickup3D.spawn(_player.get_parent(),
+					_player.global_position + _player.global_basis.x * 0.6, held)
+			return
+
+
 func _use_table(player: Player3D) -> void:
 	if board.is_chopping() or not player.controls_enabled or not table.enabled:
 		return
@@ -215,8 +229,13 @@ func _use_table(player: Player3D) -> void:
 			Game.dialogue.set_flag(&"home_fillet_taken")
 			_refresh()
 		return
-	if not _can_equip():
+	if not _has(KNIFE.owned_flag):
+		var talk: Conversation = Conversation.find(self)
+		if talk != null and not talk.is_active():
+			talk.play(&"nells_journal", player, &"knife")
 		return
+	if not _can_equip():
+		_make_room()
 	var contents: VesselContents = board.slot.get_item().contents
 	if contents.get_contents().is_empty():
 		contents.add_item(_ingredient(HERRING))

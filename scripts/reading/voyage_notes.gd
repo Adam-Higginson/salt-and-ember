@@ -17,7 +17,6 @@ const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
 const BEES: StringName = &"home_page_bees"
-const STRING: StringName = &"home_page_string"
 const NIGHT: StringName = &"home_page_night"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
@@ -31,9 +30,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
-	STRING: &"home_unread_string",
 }
-const BAG: Texture2D = preload("res://assets/journal/cleaning.png")
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
@@ -51,7 +48,6 @@ const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
 const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
 const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
 const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
-const GOOD_STRING: Texture2D = preload("res://assets/journal/shopping_money.png")
 const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
 
 
@@ -83,7 +79,9 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"home_briar_cleared":
 			record(state, BRIAR)
 		&"home_journal":
-			record(state, PASSAGE)
+			# Their own old page, there before the book was in your hands (#862). Not
+			# news, so the book opens at Clem's list.
+			record(state, PASSAGE, false)
 			if state.is_set(&"has_cleaning_bag"):
 				record(state, HOUSE)
 			if state.is_set(&"home_grans_song"):
@@ -94,22 +92,19 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
-		&"home_island_map", &"home_clean_reward":
+		&"home_clean_praised", &"home_clean_reward":
 			if state.is_set(HOUSE):
 				state.set_flag(UNREAD[HOUSE])
 		_ when flag in Cleaning.WINDOWS or flag in Cleaning.FLOORS:
-			if state.is_set(HOUSE) and (state.is_set(&"home_island_map") \
-					or flag in [&"home_clean_kitchen", &"home_clean_door"]):
+			if state.is_set(HOUSE):
 				state.set_flag(UNREAD[HOUSE])
 		&"quest.home_family.started":
 			record(state, FAMILY)
-		&"home_bees_told":
-			record(state, BEES, state.is_set(&"home_journal"))
-		&"home_string_told":
-			record(state, STRING, state.is_set(&"home_journal"))
-		&"home_honey_green", &"home_thyme_found":
-			if state.is_set(BEES):
-				state.set_flag(UNREAD[BEES])
+		# The first thing you learn about the bees for yourself. Until then all
+		# there is to know is on the map and Clem's list.
+		&"home_hives_asked", &"home_honey_green", &"home_thyme_found":
+			record(state, BEES, false)
+			state.set_flag(UNREAD[BEES])
 		&"home_supper_thyme", &"shop.fishmonger.herring", &"shop.general_store.spice_packet":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
@@ -143,10 +138,9 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
-	if state.is_set(&"home_bees_told"):
+	if state.is_set(&"home_hives_asked") or state.is_set(&"home_honey_green") \
+			or state.is_set(&"home_thyme_found"):
 		record(state, BEES, false)
-	if state.is_set(&"home_string_told"):
-		record(state, STRING, false)
 	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
 		record(state, SONG, false)
 	if book.is_started(&"home_sail"):
@@ -215,12 +209,6 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_supper(pages, state, book)
 			BEES:
 				_bees(pages, state)
-			STRING:
-				_pair(pages, entry, GOOD_STRING, "The shopping money",
-						"Nell thinks we've still got it.\nI spent it on string.\nIt's very good string.",
-						"Jo gives two coins for a punnet of blackberries. There's a bush by Nell's step."
-						+ "\nTom wants a hand with his crab pots.\nBea has a basket to carry."
-						+ "\nClem's toy boat. Two coins if I find it.")
 			SONG:
 				_pair(pages, entry, TUNE, "Gran's song",
 						"Nell followed a little gold light through the fog. The harbour lamp was empty.",
@@ -290,20 +278,9 @@ static func _night(pages: Book, state: DialogueState) -> void:
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
-	var offered: bool = state.is_set(&"home_island_map")
-	var words: String
-	if offered:
-		words = Cleaning.favour(state)
-	elif not state.is_set(&"home_clean_kitchen"):
-		words = "I need to wash the salt off the kitchen window."
-		if not state.is_set(&"home_clean_door"):
-			words += " Our muddy footprints by the front door need scrubbing too."
-	elif not state.is_set(&"home_clean_door"):
-		words = "I still need to scrub the muddy boards by the front door."
-	else:
-		words = "I can see the bay through the glass again. I'll tell Nell we're done."
-	_pair(pages, HOUSE, HOUSEWORK if offered else BAG, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.", words)
+	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
+			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.",
+			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
 	# Centres on the right leaf. The two rows below the offer are tallies,
@@ -312,11 +289,16 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		tasks.pencil_ticks.append(Vector2(72, 490))
 	if state.is_set(&"home_clean_door"):
 		tasks.pencil_ticks.append(Vector2(71, 540))
-	if not offered:
-		return
-	tasks.pencil_ticks.append(Vector2(71, 592))
-	var glass: int = Cleaning.WINDOWS.size() - 1 - Cleaning.remaining(state, Cleaning.WINDOWS.keys())
-	var mud: int = Cleaning.FLOORS.size() - 1 - Cleaning.remaining(state, Cleaning.FLOORS.keys())
+	if state.is_set(&"home_clean_praised"):
+		tasks.pencil_ticks.append(Vector2(71, 592))
+	# The house can be done in any order (#862). The kitchen window and the
+	# boards by the door have boxes of their own, so the tallies leave them out.
+	var upstairs: Array = Cleaning.WINDOWS.keys()
+	upstairs.erase(&"home_clean_kitchen")
+	var stairs: Array = Cleaning.FLOORS.keys()
+	stairs.erase(&"home_clean_door")
+	var glass: int = upstairs.size() - Cleaning.remaining(state, upstairs)
+	var mud: int = stairs.size() - Cleaning.remaining(state, stairs)
 	for i: int in glass:
 		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
 	for i: int in mud:
@@ -338,14 +320,15 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	var stage: QuestStage = book.current_stage(quest.id)
 	var words: String = quest.journal if stage == null else stage.journal
 	if stage != null and stage.id == &"gather":
-		if state.is_set(&"home_supper_thyme"):
-			words = "I've picked the thyme."
-			if not Shopping.has_herring(state):
-				words += " We still need a herring from Tom."
-			if not Shopping.has_spice(state):
-				words += " We still need spice from Jo."
-		elif Shopping.is_done(state):
-			words = "I've done the shopping. I still need some wild thyme, the kind Gran used."
+		var missing: PackedStringArray = PackedStringArray()
+		if not Shopping.has_herring(state):
+			missing.append("Tom's put a herring by.")
+		if not Shopping.has_spice(state):
+			missing.append("Jo has the spice.")
+		if not Shopping.has_thyme(state):
+			missing.append("The wild thyme we have to find. Ask the bees, Gran said.")
+		if missing.size() < 3:
+			words = "Still to get for Gran's stew. %s" % " ".join(missing)
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
 			"Nell says Gran would have been pleased. She used to stand at Nell's elbow"
@@ -353,7 +336,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 			if cooked else "Clem used to stand on a stool to stir the pot.")
 	# The boxes on the left leaf, all ticked by hand.
 	var list: BookPage = pages.pages[pages.pages.size() - 2]
-	if state.is_set(&"shop.fishmonger.herring") or cooked:
+	if Shopping.has_herring(state) or cooked:
 		list.pencil_ticks.append(Vector2(84, 527))
 	if state.is_set(&"home_supper_thyme") or cooked:
 		list.pencil_ticks.append(Vector2(84, 600))
@@ -363,8 +346,8 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 
 # Each leaf is added to on its own: the honey on the left, the patch on the right.
 static func _bees(pages: Book, state: DialogueState) -> void:
-	var left: String = "Gran told Nell to ask the bees where her wild thyme grew."
-	left += "\nNell drew the way to the hives on my map."
+	var left: String = "Gran never told anyone where she picked her wild thyme."
+	left += "\nThe hives are marked on my map."
 	if state.is_set(&"home_honey_green"):
 		left += "\nThe green lid tastes like Gran's stew."
 	var found: bool = state.is_set(&"home_thyme_found")

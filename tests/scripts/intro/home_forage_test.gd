@@ -1,8 +1,7 @@
 extends GameTestSuite
 ## The money hunt on the last evening (#840): every bush and lost coin can be
-## walked to, pays once, and nobody can spend or lose their way into a corner.
+## walked to, pays once, and nobody can spend their way into a corner.
 
-const CottageCleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 
@@ -117,6 +116,8 @@ func test_the_island_holds_more_money_than_the_shops_can_take() -> void:
 
 func test_every_job_can_be_had_and_paid_before_supper() -> void:
 	_send_shopping()
+	# Tom hands Nell's herring over before he talks about anything else.
+	Game.dialogue.set_flag(Shopping.HERRING)
 	var talk: Conversation = _world.walk.conversation
 	var player: Player3D = _world.walk.player
 	var givers: Dictionary[StringName, NodePath] = {
@@ -133,98 +134,79 @@ func test_every_job_can_be_had_and_paid_before_supper() -> void:
 		await _ask_for_work(talk, who, player)
 		assert_int(job.state()).override_failure_message("%s wasn't paid" % id).is_equal(
 				SideJob.State.PAID)
+	# Clem's boat is found first and asked about after: nobody sends you for it.
 	var boat: SideJob = SideJob.find(get_tree(), &"boat")
-	assert_bool(talk.play(&"out_of_nells", player)).is_true()
-	await _hear_out(talk)
-	assert_bool(Game.dialogue.is_set(&"home_string_told")).is_true()
-	assert_int(boat.state()).is_equal(SideJob.State.TAKEN)
 	boat.finish()
 	assert_bool(talk.begin(&"clem_kitchen", player)).is_true()
 	await _hear_out(talk)
 	assert_int(boat.state()).is_equal(SideJob.State.PAID)
 
 
-# The lamp is asked for after the telescope (#849). With every other shelf bought
-# out, what can still be had by then has to cover it.
-func test_the_lamp_can_always_be_afforded_after_the_telescope() -> void:
+# Nothing the evening needs costs anything (#862).
+func test_tom_and_jo_hand_everything_over_with_no_coins_and_no_hands_free() -> void:
 	_send_shopping()
-	Game.quests.start(&"home_sail")
-	for flag: StringName in [&"home_string_told", Shopping.HERRING, Shopping.SPICE,
-			&"home_supper_cut", &"home_supper_served", &"find_hideout_spyglass",
-			&"home_lamp_errand", &"home_wood_trip"]:
-		Game.dialogue.set_flag(flag)
-	for id: StringName in CottageCleaning.WINDOWS.keys() + CottageCleaning.FLOORS.keys():
-		Game.dialogue.set_flag(id)
-	# The chest looks at the cleaning when you come in, or when a voyage is loaded.
-	Game.dialogue.restore(Game.dialogue.to_dict())
-	await physics_ticks(_runner, 10)
 	var player: Player3D = _world.walk.player
 	var talk: Conversation = _world.walk.conversation
-	var givers: Dictionary[StringName, NodePath] = {
-		&"crabs": ^"Islanders/Fisherman", &"veg": ^"Islanders/Gardener",
-		&"boat": ^"Islanders/Twin",
+	var onion: Item = Catalog.load_default().find_item(&"onion")
+	while not player.toolbar.is_full():
+		player.toolbar.add(ItemInstance.new(onion))
+	assert_int(Game.pockets.coins).is_equal(0)
+	var state: DialogueState = Game.dialogue
+	var counters: Dictionary[StringName, NodePath] = {
+		Shopping.SPICE: ^"GeneralStore/Counter3D", Shopping.HERRING: ^"Promenade/Fishmonger/Browse",
 	}
-	for id: StringName in givers:
-		var who: Crewmate = _world.get_node(givers[id]) as Crewmate
-		assert_bool(who.is_present()).is_true()
-		await _ask_for_work(talk, who, player)
-		var job: SideJob = SideJob.find(get_tree(), id)
-		job.finish()
-		await _ask_for_work(talk, who, player)
-		assert_int(job.state()).override_failure_message("%s wasn't paid" % id).is_equal(
-				SideJob.State.PAID)
-	for coins: Node3D in _coins():
-		assert_bool((coins as LooseCoins).pick_up(player)).is_true()
-	var store: ShopSession = ShopSession.new(Shop.load_shop(&"general_store"))
-	store.player = player
-	for bush: Node3D in _bushes():
-		assert_bool((bush as Gatherable3D).pick(player)).is_true()
-		assert_int(store.sell(&"blackberries")).is_equal(ShopSession.Result.SOLD)
-	var chest: TreasureChest = _world.find_child("SeaChest", true, false) as TreasureChest
-	assert_bool(chest.locked).is_false()
-	Game.pockets.earn(chest.coins)
-	for shop: Shop in [store.shop, Shop.load_shop(&"fishmonger")]:
-		for row: ShopStock in shop.stock:
-			if row.item != &"lamp":
-				assert_bool(Game.pockets.spend(row.price * row.stock_count)).is_true()
-	assert_int(store.buy(&"lamp")).is_equal(ShopSession.Result.BOUGHT)
-	store.close()
+	for sale: StringName in counters:
+		var counter: ShopCounter = _world.get_node(counters[sale]) as ShopCounter
+		assert_bool(counter.visit(player)).is_true()
+		assert_bool(counter.is_open()).is_false()
+		await _hear_out(talk)
+		assert_bool(state.is_set(sale)).is_true()
+		assert_bool(player.controls_enabled).is_true()
+		# Once is enough: after that the counter is just a shop.
+		assert_bool(counter.shop.has_errand(state)).is_false()
+		assert_bool(counter.visit(player)).is_true()
+		assert_bool(counter.is_open()).is_true()
+		counter.display.close()
+	assert_bool(state.is_set(&"home_lamp")).is_true()
+	assert_bool(Shopping.is_done(state)).is_true()
+	assert_int(Game.pockets.coins).is_equal(0)
 
 
-func test_clem_owns_up_about_the_string_once() -> void:
+func test_clem_shows_you_the_way_once() -> void:
 	_send_shopping()
 	var talk: Conversation = _world.walk.conversation
 	for time: int in 2:
 		assert_bool(talk.play(&"out_of_nells", _world.walk.player)).is_true()
-		var asked: bool = await _hear_out(talk)
-		assert_bool(asked).is_equal(time == 0)
+		var shown: bool = await _hear_out(talk)
+		assert_bool(shown).is_equal(time == 0)
 		assert_bool(_world.walk.player.controls_enabled).is_true()
+		assert_object(_world.walk.player.camera_rig.held_shot()).is_null()
 
 
-func test_clem_says_nothing_about_the_string_on_the_storm_night() -> void:
+func test_clem_shows_nobody_the_way_on_the_storm_night_or_while_cooking() -> void:
 	_send_shopping()
-	Game.dialogue.set_flag(&"home_bedtime")
 	var talk: Conversation = _world.walk.conversation
-	assert_bool(talk.play(&"out_of_nells", _world.walk.player)).is_true()
-	assert_bool(await _hear_out(talk)).is_false()
-	assert_bool(Game.dialogue.is_set(&"home_string_told")).is_false()
+	for flag: StringName in [&"home_bedtime", &"home_supper_cut"]:
+		Game.dialogue.set_flag(flag)
+		assert_bool(talk.play(&"out_of_nells", _world.walk.player)).is_true()
+		assert_bool(await _hear_out(talk)).is_false()
+		assert_bool(Game.dialogue.is_set(&"home_shown_way")).is_false()
+		Game.dialogue.clear(flag)
 
 
-func test_the_note_asks_for_coins_only_while_you_are_short() -> void:
-	_send_shopping()
-	var state: DialogueState = Game.dialogue
-	assert_str(Shopping.objective(state, 0)).starts_with("Buy")
-	state.set_flag(&"home_string_told")
-	var cost: int = Shopping.cost(state)
-	assert_int(cost).is_greater(0)
-	assert_str(Shopping.objective(state, cost - 1)).starts_with("Find some coins")
-	assert_str(Shopping.objective(state, cost)).starts_with("Buy")
-	state.set_flag(Shopping.HERRING)
-	assert_bool(Shopping.is_done(state)).is_false()
-	assert_str(Shopping.objective(state, 99)).contains("Jo")
-	state.set_flag(Shopping.SPICE)
-	assert_bool(Shopping.is_done(state)).is_true()
-	assert_str(Shopping.objective(state, 99)).is_empty()
+func test_the_note_names_only_what_is_left_to_get() -> void:
+	var names: Dictionary[StringName, String] = {
+		Shopping.HERRING: "Tom", Shopping.SPICE: "Jo", Shopping.THYME: "thyme",
+	}
+	for first: StringName in names:
+		var state: DialogueState = DialogueState.new()
+		for who: String in names.values():
+			assert_str(Shopping.objective(state)).contains(who)
+		state.set_flag(first)
+		assert_str(Shopping.objective(state)).not_contains(names[first])
+		for flag: StringName in names:
+			state.set_flag(flag)
+		assert_str(Shopping.objective(state)).is_empty()
 
 
 func test_supper_waits_for_both_things_but_not_in_a_voyage_already_cooking() -> void:

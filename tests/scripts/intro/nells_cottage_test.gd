@@ -6,6 +6,7 @@ extends GameTestSuite
 
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
+const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
 const NEAR: float = 0.6
@@ -28,6 +29,8 @@ func before_test() -> void:
 	walk.hand_over_seconds = 0.3
 	walk.wake_seconds = 0.2
 	(root.get_node(^"Errand") as HomeErrand).call_delay = 0.05
+	# As a new game does: the knife is Nell's to give.
+	(root.get_node(^"Player") as Player3D).start_tools = []
 	auto_free(root)
 	_runner = scene_runner(root)
 	hold_islanders_still(root)
@@ -281,15 +284,15 @@ func test_the_map_puts_you_at_nells_cottage_while_you_are_inside() -> void:
 			.is_equal_approx(Transform3D.IDENTITY)).is_true()
 
 
-func test_exploring_first_and_skipping_the_reveal_leads_to_supper() -> void:
+func test_finding_the_savings_first_with_full_hands_leads_to_supper() -> void:
 	await _visit(true)
 
 
-func test_asking_first_then_opening_the_chest() -> void:
+func test_asking_first_and_taking_the_cleaning_job_leads_to_supper() -> void:
 	await _visit(false)
 
 
-func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> void:
+func test_leaving_while_clem_carries_the_bread_finishes_it_once() -> void:
 	Game.dialogue.set_flag(&"home_first_watch")
 	Game.dialogue.set_flag(&"home_at_nells")
 	var player: Player3D = place_player_3d(_runner, _mark("nells_step_out").global_position)
@@ -320,11 +323,9 @@ func test_leaving_while_clem_carries_the_bread_finishes_the_errand_once() -> voi
 	await _finish(talk)
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
 	assert_float(twin.global_position.distance_to(_mark("bread_end").global_position)).is_less(NEAR)
 	var place: Node3D = kitchen.get_node(^"Marks/BreadPlace") as Node3D
 	assert_float(bread.global_position.distance_to(place.global_position)).is_less(0.01)
-	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_false()
 
 
 func _visit(early: bool) -> void:
@@ -345,115 +346,103 @@ func _visit(early: bool) -> void:
 	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()
 	await press(_runner, "journal")
 	assert_bool(BookView.find(player).is_open()).is_false()
-	if not early:
-		await _check_clem_points_to_nell(twin, player, talk)
-		assert_bool(nell.start_talking(player)).is_true()
-		await _check_listeners(player, nell, twin, talk)
-		await _finish(talk)
-		assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_true()
-		await _watch_supper(nell)
-		assert_bool(nell.start_talking(player)).is_true()
-		assert_str(talk.shown_speaker()).is_equal("nell")
-		await _finish(talk)
-		assert_bool(twin.start_talking(player)).is_true()
-		assert_str(talk.shown_speaker()).is_equal("twin")
-		await _finish(talk)
 	var chest: TreasureChest = _world.get_node(
 			^"NellsCottage/Upstairs/Twins/SharedSeaChest") as TreasureChest
-	place_player_3d(_runner, chest.stand_mark().global_position)
-	player.face_towards(chest.global_position)
-	player.camera_rig.look_along(chest.global_position - player.global_position)
-	await physics_ticks(_runner, 12)
-	await press(_runner, "interact")
-	assert_bool(chest.is_opening()).is_true()
 	if early:
-		talk.skip()
+		# The twins' savings are there to find, and aren't yours to take (#862).
+		place_player_3d(_runner, chest.stand_mark().global_position)
+		player.face_towards(chest.global_position)
+		player.camera_rig.look_along(chest.global_position - player.global_position)
+		await physics_ticks(_runner, 12)
+		await press(_runner, "interact")
+		assert_bool(chest.is_opening()).is_true()
+		await _finish(talk)
+		assert_bool(chest.is_opened()).is_true()
+		assert_bool(chest.open_for(player)).is_false()
+		assert_object(player.camera_rig.held_shot()).is_null()
+		assert_bool(player.controls_enabled).is_true()
+		assert_int(Game.pockets.coins).is_equal(0)
+		assert_bool(Game.dialogue.is_set(&"home_journal")).is_false()
+		place_player_3d(_runner, _mark("kitchen_player").global_position)
+		await physics_ticks(_runner, 5)
+	await _check_clem_points_to_nell(twin, player, talk)
+	assert_bool(nell.start_talking(player)).is_true()
+	await _check_listeners(player, nell, twin, talk)
 	await _finish(talk)
-	assert_bool(Game.pockets.has(chest.keepsake.id)).is_true()
-	assert_bool(chest.open_for(player)).is_false()
-	assert_object(player.camera_rig.held_shot()).is_null()
-	assert_bool(player.controls_enabled).is_true()
+	# One conversation gives you everything you need to go.
+	for flag: StringName in [&"home_journal_asked", &"home_island_map", &"home_bees_told",
+			&"home_journal", &"home_journal_shared"]:
+		assert_bool(Game.dialogue.is_set(flag)).override_failure_message(
+				"Nell's ask didn't set %s" % flag).is_true()
+	for flag: StringName in [&"has_cleaning_bag", Family.KNIFE.owned_flag]:
+		assert_bool(Game.dialogue.is_set(flag)).is_false()
+	assert_bool(Game.pockets.has(&"voyage_journal")).is_true()
+	assert_bool(Game.quests.is_active(&"home_family")).is_true()
+	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
 	await press(_runner, "journal")
 	var view: BookView = BookView.find(player)
 	assert_bool(view.is_open()).is_true()
 	view.close()
 	await physics_ticks(_runner, 45)
-	place_player_3d(_runner, _mark("kitchen_player").global_position)
-	await physics_ticks(_runner, 5)
-	if early:
-		await _check_clem_points_to_nell(twin, player, talk)
+	if not early:
+		await _watch_supper(nell)
+		# The cleaning is hers to be asked about, not something she sends you to do.
 		assert_bool(nell.start_talking(player)).is_true()
-	else:
-		assert_bool(twin.start_talking(player)).is_true()
-	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_false()
-	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
-	var first: StringName = &"home_clean_door" if early else &"home_clean_kitchen"
-	var second: StringName = &"home_clean_kitchen" if early else &"home_clean_door"
-	Game.dialogue.set_flag(first)
-	assert_bool(nell.start_talking(player)).is_true()
-	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_false()
-	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_false()
-	if early:
-		while not player.toolbar.is_full():
-			player.toolbar.add(ItemInstance.new(Family.THYME))
-	Game.dialogue.set_flag(second)
-	assert_bool(nell.start_talking(player)).is_true()
-	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"home_island_map")).is_true()
-	assert_bool(Game.dialogue.is_set(&"home_journal_shared")).is_true()
-	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_true()
-	if early:
-		assert_bool(player.toolbar.is_full()).is_true()
-		for index: int in Toolbar.SLOT_COUNT:
-			var item: ItemInstance = player.toolbar.get_item(index)
-			if item != null and item.item == Family.THYME:
-				player.toolbar.take_item(index)
-		await physics_ticks(_runner, 2)
-	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
-	player.give_owned_tools()
-	player.give_owned_tools()
-	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
+		await _finish(talk)
+		assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
+		place_player_3d(_runner, _mark("kitchen_player").global_position)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(Game.quests.is_active(&"home_family")).is_true()
-	assert_bool(Game.quests.is_done(&"home_voyage")).is_true()
-	var shop: ShopSession = ShopSession.new(Shop.load_shop(&"fishmonger"))
-	shop.player = player
-	Game.pockets.earn(10)
+	assert_bool(Game.dialogue.is_set(&"home_shown_way")).is_true()
+	assert_float(twin.global_position.distance_to(_mark("kitchen_table_end").global_position)) \
+			.override_failure_message("Clem didn't go back in to lay the table.").is_less(NEAR)
 	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
 	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
 	assert_bool(bees.is_wanted()).is_true()
-	if early:
-		assert_bool(bees.pick(player)).is_true()
-		await _finish(talk)
+	var onion: Item = Catalog.load_default().find_item(&"onion")
+	while early and not player.toolbar.is_full():
+		player.toolbar.add(ItemInstance.new(onion))
+	for get_it: Callable in ([_pick_thyme, _ask_jo, _ask_tom] if early
+			else [_ask_tom, _ask_jo, _pick_thyme]):
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
-	assert_int(shop.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
-	shop.close()
-	Game.dialogue.set_flag(&"home_spice_seen")
-	var store: ShopSession = ShopSession.new(Shop.load_shop(&"general_store"))
-	store.player = player
-	assert_int(store.buy(&"spice_packet")).is_equal(ShopSession.Result.BOUGHT)
-	store.close()
-	if not early:
-		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
-		assert_bool(bees.pick(player)).is_true()
-		await _finish(talk)
+		await get_it.call(player, talk)
+	assert_int(Game.pockets.coins).is_equal(0)
 	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
-	assert_bool(chest.is_opened()).is_true()
 	assert_bool(nell.is_visible_in_tree()).is_true()
+	if not early:
+		await _finish_cleaning(player, talk)
+	await _finish_stew(player, early)
+	Game.pockets.restore(saved)
+
+
+func _pick_thyme(player: Player3D, talk: Conversation) -> void:
+	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
+	assert_bool(bees.pick(player)).is_true()
+	await _finish(talk)
+
+
+func _ask_tom(player: Player3D, talk: Conversation) -> void:
+	assert_bool((_world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter).visit(player)).is_true()
+	await _finish(talk)
+
+
+func _ask_jo(player: Player3D, talk: Conversation) -> void:
+	assert_bool((_world.get_node(^"GeneralStore/Counter3D") as ShopCounter).visit(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_true()
+
+
+func _finish_cleaning(player: Player3D, talk: Conversation) -> void:
 	var reward: TreasureChest = _world.get_node(^"NellsCottage/Dressing/Entrance/SeaChest") as TreasureChest
 	assert_bool(reward.open_for(player)).is_false()
-	for flag: StringName in [&"home_clean_front_left", &"home_clean_front_right", &"home_clean_stair",
-			&"home_clean_rear_left", &"home_clean_rear_right", &"home_clean_landing"]:
+	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+		assert_bool(reward.locked).is_true()
 		Game.dialogue.set_flag(flag)
 	var coins: int = Game.pockets.coins
 	place_player_3d(_runner, reward.stand_mark().global_position)
@@ -461,8 +450,6 @@ func _visit(early: bool) -> void:
 	await _finish(talk)
 	assert_int(Game.pockets.coins).is_equal(coins + reward.coins)
 	assert_bool(reward.open_for(player)).is_false()
-	await _finish_stew(player, early)
-	Game.pockets.restore(saved)
 
 
 # Selects a slot that has [param item] in it, or one that hasn't.
@@ -472,6 +459,11 @@ func _select(player: Player3D, item: StringName, holding: bool) -> void:
 		if (held != null and held.item.id == item) == holding:
 			player.toolbar.select(index)
 			return
+
+
+func _count(player: Player3D, item: StringName) -> int:
+	return player.toolbar.get_items().filter(func(held: ItemInstance) -> bool:
+		return held != null and held.item.id == item).size()
 
 
 func _finish_stew(player: Player3D, full: bool) -> void:
@@ -485,11 +477,31 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_object(detector.focused).is_same(family.table)
 	var fillets: int = Game.crafts.times_paid(Crafts.COOKING, Family.FILLET_XP)
 	var stews: int = Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)
+	# Nell gives you the knife here, if you came straight to the table (#862).
+	var talk: Conversation = Conversation.find(player)
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_false()
 	detector.try_interact()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_true()
 	var board: Counter3D = family.board
+	assert_bool(board.is_chopping()).is_false()
+	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
+	player.face_towards(family.table.global_position)
+	await physics_ticks(_runner, 5)
+	var carried: int = _count(player, &"onion")
+	assert_bool(full).is_equal(player.toolbar.is_full())
+	detector.try_interact()
+	# Full hands put one thing down for it, rather than sending you away.
+	assert_int(_count(player, &"onion")).is_equal(carried - (1 if full else 0))
 	assert_bool(board.is_chopping()).is_true()
 	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
 	board.stop_chopping()
+	for index: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(index)
+		if held != null and held.item.id == &"onion":
+			player.toolbar.take_item(index)
+	if full:
+		player.toolbar.add(ItemInstance.new(Family.THYME))
 	await physics_ticks(_runner, 3)
 	assert_bool(player.toolbar.has_tool(Family.KNIFE.id)).is_true()
 	detector.try_interact()
@@ -556,10 +568,11 @@ func _check_listeners(player: Player3D, nell: Crewmate, twin: Crewmate, talk: Co
 	var kid: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
 	var cook: CharacterModel = nell.get_node(^"Model/Character") as CharacterModel
 	assert_object(kid.watch).is_same(nell)
-	for i: int in 3:
+	for i: int in 480:
 		if talk.shown_speaker() == &"twin":
 			break
-		talk.press()
+		if talk.is_waiting_for_player():
+			talk.press()
 		await physics_ticks(_runner, 1)
 	assert_str(talk.shown_speaker()).is_equal("twin")
 	assert_object(kid.watch).is_same(twin)
@@ -722,40 +735,53 @@ func _across(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-func test_nell_notices_a_house_cleaned_before_she_asked() -> void:
-	var state: DialogueState = DialogueState.new()
-	for flag: StringName in [&"home_journal_asked", &"has_cleaning_bag", &"home_clean_kitchen",
-			&"home_clean_door", &"home_clean_front_left", &"home_clean_front_right",
-			&"home_clean_rear_left", &"home_clean_rear_right", &"home_clean_stair",
-			&"home_clean_landing"]:
-		state.set_flag(flag)
-	assert_bool(state.is_set(&"home_clean_praised")).is_false()
-	var talk: DialogueRunner = DialogueRunner.new()
-	assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state)).is_true()
-	for step: int in 30:
-		if talk.is_active():
-			talk.advance()
-	assert_bool(state.is_set(&"home_island_map")).is_true()
-	assert_bool(state.is_set(&"home_clean_praised")).is_true()
-
-
-func test_nell_only_points_to_the_chest_while_the_money_is_in_it() -> void:
+func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() -> void:
 	for taken: bool in [false, true]:
 		var state: DialogueState = DialogueState.new()
-		for flag: StringName in [&"home_journal_asked", &"has_cleaning_bag",
-				&"home_clean_kitchen", &"home_clean_door", &"home_island_map",
-				&"home_clean_front_left", &"home_clean_front_right", &"home_clean_rear_left",
-				&"home_clean_rear_right", &"home_clean_stair", &"home_clean_landing"]:
+		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] \
+				+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
 			state.set_flag(flag)
 		if taken:
 			state.set_flag(&"home_clean_reward")
-		var talk: DialogueRunner = DialogueRunner.new()
-		assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state,
-				&"reminder")).is_true()
-		var said: String = ""
-		for step: int in 10:
-			if talk.is_active():
-				said += talk.line.text
-				talk.advance()
+		assert_bool(_read(state).contains("chest")).is_equal(not taken)
 		assert_bool(state.is_set(&"home_clean_praised")).is_true()
-		assert_bool(said.contains("chest")).is_equal(not taken)
+		assert_bool(_read(state).contains("chest")).is_false()
+
+
+# Saved half-way through the old cleaning, or sent upstairs for the journal (#862).
+func test_a_voyage_part_way_through_the_old_errand_gets_the_whole_ask() -> void:
+	for had: Array in [
+		[&"home_journal_asked", &"has_cleaning_bag"],
+		[&"home_journal_asked", &"has_cleaning_bag", &"home_clean_kitchen", &"home_clean_door"],
+		[&"home_journal_asked", &"has_cleaning_bag", &"home_clean_kitchen", &"home_clean_door",
+				&"home_island_map"],
+		[&"home_journal"],
+		[&"home_journal_asked", &"has_cleaning_bag", &"home_clean_kitchen", &"home_clean_door",
+				&"home_island_map", &"home_journal"],
+	]:
+		var state: DialogueState = DialogueState.new()
+		for flag: StringName in had:
+			state.set_flag(flag)
+		_read(state)
+		for flag: StringName in [&"home_island_map", &"home_bees_told", &"home_journal",
+				&"home_journal_shared", &"home_family_supper"]:
+			assert_bool(state.is_set(flag)).override_failure_message(
+					"%s was left without %s" % [had, flag]).is_true()
+
+
+# What Nell says from the top, taking the first reply each time.
+func _read(state: DialogueState) -> String:
+	var talk: DialogueRunner = DialogueRunner.new()
+	assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state)).is_true()
+	var said: String = ""
+	for step: int in 40:
+		if not talk.is_active():
+			break
+		if talk.line != null:
+			said += talk.line.text
+		if talk.choices.is_empty():
+			talk.advance()
+		else:
+			talk.choose(0)
+	assert_bool(talk.is_active()).is_false()
+	return said
