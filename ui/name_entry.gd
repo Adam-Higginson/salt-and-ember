@@ -24,7 +24,7 @@ const EDGE: Color = Color("131830")
 ## What has been written so far.
 var written: String = ""
 
-var _shown: Label = Label.new()
+var _shown: Label
 var _done: Button
 
 
@@ -32,6 +32,9 @@ func _ready() -> void:
 	alignment = BoxContainer.ALIGNMENT_CENTER
 	add_theme_constant_override(&"separation", 1)
 	_write_label("What's your name?", FONT, 14)
+	# Made here, not above: a screen freed before it was ever shown would leave
+	# the label behind.
+	_shown = Label.new()
 	_dress(_shown, NAME_FONT, 14)
 	_shown.name = "Written"
 	_shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -59,16 +62,13 @@ func _input(event: InputEvent) -> void:
 	if key != null and key.keycode == KEY_BACKSPACE:
 		delete_letter()
 	elif key != null and key.keycode == KEY_ESCAPE:
-		backed_out.emit()
+		_back()
 	elif key != null and _typed(key):
 		# Whoever is typing can press Enter when they've finished.
 		add_letter(char(key.unicode))
 		_done.grab_focus()
 	elif pad != null and pad.button_index == JOY_BUTTON_B:
-		if written.is_empty():
-			backed_out.emit()
-		else:
-			delete_letter()
+		_back()
 	elif pad != null and pad.button_index == JOY_BUTTON_START:
 		finish()
 	else:
@@ -120,9 +120,20 @@ func finish() -> void:
 	named.emit(called())
 
 
+# Escape and B: a letter at a time, so a slip never loses a whole name.
+func _back() -> void:
+	if written.is_empty():
+		backed_out.emit()
+	else:
+		delete_letter()
+
+
 # Whether [param key] writes something, rather than being a shortcut or a
-# control key.
+# control key. Space writes one only while typing a name: before that, or on a
+# letter reached with the arrows, it presses the button like anywhere else.
 func _typed(key: InputEventKey) -> bool:
+	if key.unicode == KEY_SPACE and (written.is_empty() or not _done.has_focus()):
+		return false
 	return key.unicode >= 32 and key.unicode != 127 \
 			and not (key.ctrl_pressed != key.alt_pressed) and not key.meta_pressed
 

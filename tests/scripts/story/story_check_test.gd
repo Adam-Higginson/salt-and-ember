@@ -154,6 +154,20 @@ func test_a_misspelt_name_token_is_an_error_and_the_right_one_is_fine() -> void:
 	_assert_one_error(check, &"syntax", "{nmae}")
 
 
+func test_the_name_is_checked_in_what_a_cue_says_too() -> void:
+	var fine: StoryCheck = _check()
+	fine.check_dialogue_text(&"talk", "~ start\n@say heron 2.0 Hello, {name}!\n")
+	assert_bool(fine.has_errors()).is_false()
+
+	var misspelt: StoryCheck = _check()
+	misspelt.check_dialogue_text(&"talk", "~ start\n@say heron 2.0 Hello, {nmae}!\n")
+	_assert_one_error(misspelt, &"syntax", "{nmae}")
+
+	var title: StoryCheck = _check()
+	title.check_dialogue_text(&"talk", "~ start\n@title The voyage of {name}\n")
+	_assert_one_error(title, &"syntax", "@title doesn't fill in {name}")
+
+
 func test_a_misspelt_flag_in_a_set_or_clear_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start\nset ship_mett\nclear home_fsh\nheron: Hm.\n")

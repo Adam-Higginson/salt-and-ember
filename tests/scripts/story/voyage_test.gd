@@ -214,6 +214,7 @@ func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	assert_float(nearer).is_less(88.0)
 	var arrived: Array[bool] = [false]
 	arrival.arrived.connect(func() -> void: arrived[0] = true)
+	Game.set_hero_name("Ola")
 	conversation.skip()
 	for i: int in 120:
 		if arrived[0]:
@@ -227,6 +228,8 @@ func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	assert_float(player.global_position.distance_to(start.global_position)).is_less(0.3)
 	assert_bool(Game.dialogue.is_set(Bedside.ARRIVED_FLAG)).is_true()
 	var saved: Dictionary = SaveGame.read()
+	assert_str(SaveGame.name_of(saved)).is_equal("Ola")
+	Game.set_hero_name("")
 	var flags: Dictionary = saved.get("flags", {})
 	assert_bool(flags.has(String(Bedside.ARRIVED_FLAG)) or flags.has(Bedside.ARRIVED_FLAG)) \
 			.is_true()

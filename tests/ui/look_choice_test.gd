@@ -125,6 +125,32 @@ func test_a_controller_can_reach_every_button_from_done() -> void:
 				"%s can't be reached" % button.name).is_true()
 
 
+func test_escape_takes_one_letter_off_not_the_whole_name() -> void:
+	var naming: NameEntry = _asked()
+	_type(naming, "Jo")
+	var escape: InputEventKey = InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+
+	naming._input(escape)
+
+	assert_str(naming.written).is_equal("J")
+	assert_bool(naming.visible).is_true()
+
+
+func test_space_is_only_typed_while_typing_a_name() -> void:
+	var naming: NameEntry = _asked()
+	_type(naming, "Mary Ann")
+	assert_str(naming.called()).is_equal("Mary Ann")
+
+	# On a letter reached with the arrows it is left to press the button.
+	naming.delete_letter()
+	(naming.find_child("B", true, false) as Button).grab_focus()
+	_type(naming, " ")
+	assert_str(naming.written).is_equal("Mary An")
+	assert_bool((naming.find_child("B", true, false) as Button).has_focus()).is_true()
+
+
 func _asked() -> NameEntry:
 	var choice: LookChoice = _new_choice()
 	choice.ask()
