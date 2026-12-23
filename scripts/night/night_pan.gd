@@ -22,6 +22,8 @@ const GLEAM: Color = Color("ffb45e")
 var _player: Player3D
 var _pan: Pickup3D
 var _door: Vector3
+## What is left on the planks to be looked at, until you hold it up.
+var _lying: Node3D
 
 
 func lay(player: Player3D, door: Vector3) -> void:
@@ -45,6 +47,10 @@ func lay(player: Player3D, door: Vector3) -> void:
 	gleam.light_energy = 1.8
 	gleam.omni_range = 2.8
 	_pan.add_child(gleam)
+	_lying = ItemModel.build(ItemInstance.new(PAN))
+	add_child(_lying)
+	_lying.global_transform = _pan.global_transform
+	_lying.hide()
 	gleam.position = Vector3.UP * 0.7
 	_pan.picked_up.connect(_found)
 
@@ -57,5 +63,17 @@ func _physics_process(_delta: float) -> void:
 		_pan.pick_up(_player)
 
 
+## You have it in your hands now.
+func lift() -> void:
+	if is_instance_valid(_lying):
+		_lying.queue_free()
+
+
+## Where it lies.
+func spot() -> Vector3:
+	return _lying.global_position
+
+
 func _found(_item: ItemInstance) -> void:
+	_lying.show()
 	found.emit()

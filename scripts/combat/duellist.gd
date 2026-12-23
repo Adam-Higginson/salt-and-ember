@@ -44,6 +44,7 @@ signal hurt(halves: int)
 signal defeated(lost: Array[ItemInstance])
 
 ## What became of a blow aimed at the player.
+enum PanShown { WORN, IN_HAND, PUT_BY }
 enum Hit {
 	## It landed: hearts were lost.
 	LANDED,
@@ -117,6 +118,9 @@ var hearts: Hearts = null
 var hurt_direction: Vector3 = Vector3.ZERO
 ## During the first duel Nell's loan is held independently of the toolbar.
 var woodland_opponent: Stumpback
+## Where a scene has your pan (#876): on your back as usual, in your hand to be looked at, or put
+## by because it is somewhere else in the picture. The knife is away for the last two.
+var pan_shown: PanShown = PanShown.WORN
 ## The timing of the pan. Created once and never replaced.
 var parry: ParryWindow = ParryWindow.new()
 ## Which cut the knife makes. Created once and never replaced.
@@ -650,7 +654,7 @@ func _pose_knife_and_pan() -> void:
 	# A cutscene holding the body in a pose puts the knife away: you should not
 	# sit through the opening with a blade in your lap.
 	var posed: bool = _character != null and _character.is_directed()
-	_knife.visible = not posed and (fighting or _knife_shown_left > 0.0
+	_knife.visible = not posed and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
 	if _trail != null:
 		_trail.quiet = not fighting
@@ -658,10 +662,10 @@ func _pose_knife_and_pan() -> void:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
 	# Slung, it stays on through a cutscene: it's part of what they wear.
-	var parrying: bool = not posed and showing_pan()
+	var parrying: bool = not posed and (showing_pan() or pan_shown == PanShown.IN_HAND)
 	var carried: bool = _player.toolbar.off_hand != null
 	# The strap stays on while the pan is out parrying.
 	_sling.visible = carried
 	var slung: bool = carried and not parrying
 	_place_pan(slung)
-	_pan.visible = parrying or slung
+	_pan.visible = (parrying or slung) and pan_shown != PanShown.PUT_BY

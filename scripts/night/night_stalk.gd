@@ -7,13 +7,16 @@ extends Node3D
 
 ## It has you: the picture should go black now.
 signal took
+## It has seen all it wants to, and is coming.
+signal set_off
 
 enum Beat { OFF, STILL, TURNING, LOOKING, SNAP, CHASE, THROWN, LEAP }
 
 const Hollow = preload("res://hollow/hollow.gd")
 const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_strike.wav")
 const CRACK: AudioStream = preload("res://assets/audio/combat/impactWood_light_001.ogg")
-const FOOTFALL: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
+const FOOTFALL: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
+const GASP: AudioStream = preload("res://assets/audio/briar/draw.wav")
 ## How long it stands stopped before anything moves.
 const STILL: float = 1.5
 ## How long it goes on being looked away from before it gives that up and comes for you.
@@ -53,11 +56,17 @@ const CRUMB: float = 0.7
 const THROWN: float = 0.85
 const LEAP: float = 0.5
 ## How much of the leap is seen before the black.
-const SEEN_OF_LEAP: float = 0.45
+const SEEN_OF_LEAP: float = 0.52
+## And how long after that before the lens is yours again: the black must be shut by then, or
+## the last thing seen is you, standing there safe.
+const SHUT_BY: float = 0.24
 ## If it takes you from behind, how long the lens is in swinging round to it.
 const WHIPS_ROUND: float = 0.26
 ## And how far behind the lens it starts from, to be a face by the time you see it.
-const BEHIND: float = 4.2
+const BEHIND: float = 3.2
+## Its shadow falls past you as it gains: the cold light behind it, and how high up.
+const AT_ITS_BACK: float = 5.2
+const LOW: float = 2.5
 ## How far from the lens its face ends up.
 const IN_YOUR_FACE: float = 0.62
 ## How far his flame goes down: not so far that he has something to say about it.
@@ -105,6 +114,9 @@ var _looked: Basis
 var _turned: Basis
 var _whips: float = 0.0
 var _refuge: Node3D
+## How high you last stood on something: a jump is not somewhere to climb to.
+var _level: float = 0.0
+var _gasp: float = 0.0
 var _eye: Camera3D
 
 
@@ -146,6 +158,14 @@ func show_through(hollow: Hollow, how_far: float, delta: float) -> void:
 	# And a little from behind, down its shoulders, to lift it off the fog.
 	_rim.global_position = it + Vector3.UP * 1.1 - to_you * 1.3
 	_rim.light_energy = 2.2 * _storm.parting.w if beat != Beat.OFF else 0.0
+	if beat == Beat.CHASE and not _is_seen():
+		var gaining: float = _gaining()
+		_moon.global_position = it - to_you * AT_ITS_BACK + Vector3.UP * LOW
+		_moon.omni_range = 22.0
+		_moon.light_energy = MOONLIGHT * lerpf(0.5, 9.0, gaining)
+		_moon.shadow_enabled = true
+	else:
+		_moon.shadow_enabled = false
 
 
 func begin(hollow: Hollow) -> void:
@@ -154,6 +174,8 @@ func begin(hollow: Hollow) -> void:
 	_crumbs.clear()
 	_loose = 0.0
 	_unseen = 0.0
+	_gasp = 0.0
+	_level = _player.global_position.y
 	_stood = hollow.global_position.y
 	if _spirit != null:
 		_warmth = _spirit.warmth
@@ -189,6 +211,8 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	if beat >= Beat.CHASE:
 		_loose += delta
+	if beat > Beat.LOOKING and beat < Beat.LEAP:
+		_remember()
 	match beat:
 		Beat.STILL:
 			_hollow.global_position.y = _stood + RISES * smoothstep(0.5, STILL, _time)
@@ -206,7 +230,9 @@ func _physics_process(delta: float) -> void:
 			_chase(delta)
 		Beat.THROWN:
 			_hollow.staged_at = minf(_time * 1.2, 1.5)
-			_move_to(_from + _away() * 2.4 * ease(minf(1.0, _time / 0.4), 0.3))
+			var back: Vector3 = _from + _away() * 2.4 * ease(minf(1.0, _time / 0.4), 0.3)
+			if _is_clear(_from + Vector3.UP, back + Vector3.UP):
+				_move_to(back)
 			if _time > THROWN:
 				_go(Beat.CHASE)
 		Beat.LEAP:
@@ -289,6 +315,7 @@ func _look() -> void:
 
 func _round_on_you() -> void:
 	_unseen = 0.0
+	set_off.emit()
 	_hollow.face_with_its_head(_player.global_position)
 	_hollow.staged = &"Snap"
 	_hollow.staged_at = 0.0
@@ -309,8 +336,12 @@ func _snap(before: float) -> void:
 func _chase(delta: float) -> void:
 	var stride: float = fmod(_time * STRIDES, 0.6)
 	if stride < _hollow.staged_at or fmod(stride, 0.3) < fmod(_hollow.staged_at, 0.3):
-		_sound(FOOTFALL, 1.0, randf_range(0.42, 0.56))
-		_player.camera_rig.shake(0.03)
+		_sound(FOOTFALL, lerpf(2.0, 11.0, _gaining()), randf_range(0.42, 0.56))
+		_player.camera_rig.shake(lerpf(0.02, 0.085, _gaining()))
+	_gasp -= delta
+	if _gasp <= 0.0:
+		_gasp = lerpf(1.0, 0.5, _gaining())
+		_sound(GASP, lerpf(0.0, 9.0, _gaining()), lerpf(0.5, 0.72, _gaining()))
 	_hollow.staged = &"Charge"
 	_hollow.staged_at = stride
 	_dim(FRIGHTENED)
@@ -319,7 +350,7 @@ func _chase(delta: float) -> void:
 	var behind: bool = not _is_seen()
 	if behind and _loose < AT_YOUR_HEELS:
 		# Up to your heels, and no nearer yet.
-		pace = minf(pace, maxf(0.0, _from_the_lens() - BEHIND - 0.6) / delta)
+		pace = minf(pace, maxf(0.0, _from_the_lens() - BEHIND - 0.4) / delta)
 	_follow(pace * delta)
 	if _apart() < SPRINGS_FROM + 0.6 and _fighter.parry.is_active() and _fighter.has_pan() \
 			and not _was_thrown:
@@ -328,17 +359,32 @@ func _chase(delta: float) -> void:
 		_spring()
 
 
+# How nearly it has you, from 0 to 1. Everything you hear and see of it goes by this.
+func _gaining() -> float:
+	return smoothstep(0.0, AT_YOUR_HEELS, _loose)
+
+
+# Where you go, from the moment it turns on you: it may have to go that way too.
+func _remember() -> void:
+	var you: Vector3 = _player.global_position
+	if _player.is_on_floor():
+		_level = you.y
+	you.y = _level
+	if _crumbs.is_empty() or _crumbs[-1].distance_to(you) > CRUMB:
+		_crumbs.append(you)
+
+
 # Straight at you if there is nothing between, and otherwise the way you went.
 func _follow(how_far: float) -> void:
 	var you: Vector3 = _player.global_position
-	if _crumbs.is_empty() or _crumbs[-1].distance_to(you) > CRUMB:
-		_crumbs.append(you)
+	you.y = _level
 	var here: Vector3 = _hollow.global_position
 	var to: Vector3 = you
 	if absf(you.y - here.y) > 0.6 or not _is_clear(here + Vector3.UP, you + Vector3.UP):
 		while _crumbs.size() > 1 and LockOn.flat_distance(here, _crumbs[0]) < CRUMB:
 			_crumbs.remove_at(0)
-		to = _crumbs[0]
+		if not _crumbs.is_empty():
+			to = _crumbs[0]
 	else:
 		_crumbs.clear()
 	var way: Vector3 = Duellist.flat_direction(here, to)
@@ -433,7 +479,7 @@ func _leap(before: float) -> void:
 	var seen_until: float = SEEN_OF_LEAP + _whips * 0.6
 	if before < seen_until and _time >= seen_until:
 		took.emit()
-	if leaping >= 1.0:
+	if _time >= seen_until + SHUT_BY:
 		# The scream is cut off with the light.
 		if is_instance_valid(_voice):
 			_voice.stop()
@@ -491,6 +537,7 @@ func _sound(stream: AudioStream, volume: float, pitch: float) -> AudioStreamPlay
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	voice.stream = stream
 	voice.volume_db = volume
+	voice.max_db = 6.0
 	voice.pitch_scale = pitch
 	voice.unit_size = 14.0
 	_hollow.add_child(voice)

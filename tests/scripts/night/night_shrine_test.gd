@@ -165,9 +165,17 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 	player.global_position = Vector3(17.5, 10.4, 23.3)
 	player.reset_motion()
 	await physics_ticks(_runner, 5)
+	# Not before there has been time to hear why.
+	assert_bool(player.controls_enabled).is_true()
+	assert_float(player.wade_factor).is_less(1.0)
+	for i: int in 240:
+		if not player.controls_enabled:
+			break
+		await physics_ticks(_runner, 1)
 	assert_bool(player.controls_enabled).is_false()
 	assert_bool(await _given_back(player)).is_true()
 	assert_float(Tether.astray(_night._path, player.global_position)).is_less(Tether.CLOSES)
+	assert_float(player.wade_factor).is_equal(1.0)
 
 	# Straight past it, up to the door.
 	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())

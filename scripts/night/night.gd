@@ -913,7 +913,7 @@ func _land_on_the_step() -> void:
 func _lose_clem() -> void:
 	if fights.stalk.beat == NightStalk.Beat.OFF or not _twin.visible:
 		return
-	if fights.stalk.beat >= NightStalk.Beat.CHASE or not _player.camera_rig.camera \
+	if fights.stalk.beat == NightStalk.Beat.LEAP or not _player.camera_rig.camera \
 			.is_position_in_frustum(_twin.global_position + Vector3.UP):
 		_twin.set_present(false)
 
@@ -970,6 +970,13 @@ func _find_the_pan() -> void:
 	_voice.hush()
 	_player.controls_enabled = false
 	_player.reset_motion()
+	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
+	var threshold: float = lightning.min_intensity
+	lightning.min_intensity = 1.0
+	var fighter: Duellist = _player.get_node(^"Duellist") as Duellist
+	fighter.pan_shown = Duellist.PanShown.PUT_BY
+	var hero: CharacterModel = _player.get_node(^"Model/Character") as CharacterModel
+	var clem: CharacterModel = _twin.get_node(^"Model/Character") as CharacterModel
 	var door: Vector3 = Encounters.DOOR
 	var here: Vector3 = _on_the_planks(NellsPan.LIES_AT)
 	var on: Vector3 = Duellist.flat_direction(here, door)
@@ -980,7 +987,19 @@ func _find_the_pan() -> void:
 	between.global_position = _player.global_position + _player.facing * 1.1 \
 			- _player.facing.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.5
 	_spirit.hold_at(between, true)
+	# There it lies, in the rain, with your feet beside it.
+	var lying: Vector3 = _pan.spot()
+	_player.face_towards(lying)
+	_twin.hide()
+	_hold(lying + on * 0.95 + across * 0.35 + Vector3.UP * 0.62, lying + Vector3.UP * 0.1, 40)
+	await get_tree().create_timer(1.1, false).timeout
+	_pan.lift()
+	_player.camera_rig.camera.make_current()
 	await Voice.talk(_walk.conversation, &"nells_pan")
+	_twin.show()
+	# It comes down from over your head to where all three of you can see it.
+	fighter.pan_shown = Duellist.PanShown.IN_HAND
+	hero.hold_up = 0.0
 	_player.global_position = _on_the_planks(here - across * 0.5)
 	_player.reset_physics_interpolation()
 	companion.join()
@@ -989,21 +1008,65 @@ func _find_the_pan() -> void:
 	_player.face_towards(_twin.global_position + on * 1.4)
 	_twin.face_towards(_player.global_position + on * 1.1)
 	_player.camera_rig.look_along(on)
-	between.global_position = here + Vector3.UP * 1.45 - on * 0.35
+	var pan_held: Marker3D = Marker3D.new()
+	add_child(pan_held)
+	pan_held.global_position = _player.global_position + on * 0.3 + across * 0.22 + Vector3.UP * 0.92
+	hero.reach_for = pan_held
+	hero.reach = 1.0
+	hero.hand_grip = 1.0
+	for actor: CharacterModel in [hero, clem]:
+		var face: FacePerformer = FacePerformer.of(actor)
+		if face != null:
+			face.set_mood(&"worried", 0.9, 0.0)
+			face.gaze_at(pan_held, 0.1)
+	between.global_position = here + across * 0.1 + Vector3.UP * 1.42 + on * 0.5
 	_spirit.hold_at(between, true)
-	_hold(here + on * 2.5 + Vector3.UP * 1.45, here + Vector3.UP * 0.98, 38)
+	_hold(here + on * 2.5 + Vector3.UP * 1.45, here + Vector3.UP * 1.03, 42)
 	await Voice.talk(_walk.conversation, &"whose_pan")
 	# Over their shoulders, at Nell's.
 	_player.face_towards(door)
 	_twin.face_towards(door)
-	between.global_position = here - across * 1.35 + Vector3.UP * 1.25 + on * 0.5
-	_hold(here - on * 2.7 + Vector3.UP * 1.75, door + Vector3.UP * 1.2, 42)
+	between.global_position = here - across * 1.0 + Vector3.UP * 0.5 + on * 0.2
+	_spirit.hold_at(between, true)
+	_hold(here - on * 2.7 + Vector3.UP * 1.75, door + Vector3.UP * 0.7, 36)
+	# Whatever is at the door is for you to come upon, not to be lit up here.
+	fights.hollow.hide()
+	var lamp: OmniLight3D = _light_at_nells()
 	await Voice.talk(_walk.conversation, &"get_back")
+	for actor: CharacterModel in [hero, clem]:
+		var face: FacePerformer = FacePerformer.of(actor)
+		if face != null:
+			face.set_mood(&"")
+			face.gaze_ahead()
+	hero.reach = 0.0
+	hero.hand_grip = 0.0
+	hero.reach_for = null
+	pan_held.queue_free()
+	lamp.queue_free()
+	fights.hollow.show()
+	fighter.pan_shown = Duellist.PanShown.WORN
+	lightning.min_intensity = threshold
 	_spirit.let_go()
 	between.queue_free()
 	_player.camera_rig.look_along(on)
 	_release()
 	_remind = 14
+
+
+# One light is still on at her door, and as you look at it, it goes out.
+func _light_at_nells() -> OmniLight3D:
+	var step: Marker3D = _world.get_node(^"NellsDoor") as Marker3D
+	var lamp: OmniLight3D = OmniLight3D.new()
+	add_child(lamp)
+	lamp.global_position = step.global_position + step.global_basis.z * 1.5 + Vector3.UP * 1.7
+	lamp.light_color = Color("ffb45e")
+	lamp.light_energy = 16.0
+	lamp.light_volumetric_fog_energy = 8.0
+	lamp.omni_range = 9.0
+	var out: Tween = lamp.create_tween()
+	out.tween_property(lamp, "light_energy", 0.0, 0.7).set_delay(1.1).set_ease(Tween.EASE_IN) \
+			.set_trans(Tween.TRANS_QUAD)
+	return lamp
 
 
 func _on_the_planks(spot: Vector3) -> Vector3:

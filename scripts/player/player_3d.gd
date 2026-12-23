@@ -75,12 +75,14 @@ var facing: Vector3:
 ## How much of their speed the player walks at: 1 normally, less while
 ## something slows them (charging the knife). Set by whatever slows them.
 var stride_factor: float = 1.0
+## The same, for something you are wading through (the storm night's fog, #876).
+var wade_factor: float = 1.0
 
 ## How fast the player moves when they walk, in metres per second: their
 ## [member speed], or faster while sprinting, times the [member stride_factor].
 var move_speed: float:
 	get:
-		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor
+		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor * wade_factor
 
 ## Whether the player walked on the last physics tick, from your input
 ## (riding the sailing ship doesn't count).

@@ -28,6 +28,11 @@ extends CueHandler
 const HALO_SHADER: Shader = preload("res://shaders/sparkle.gdshader")
 ## The colour of a treasure's light: the gold of an opened chest.
 const TREASURE_GOLD: Color = Color(1.0, 0.76, 0.4)
+## And the light on something you would rather not have found.
+const UNEASY_GLOW: Color = Color(0.73, 0.79, 0.94)
+## How far round the camera stands for that, and how far it is turned to and fro, in degrees.
+const UNEASY_ANGLE: float = -28.0
+const UNEASY_ROCK: float = 38.0
 ## How far a model is turned about its forward axis to stand it up, in
 ## degrees: our Meshy tools and pans lie along X, the knife's point and the
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
@@ -109,7 +114,12 @@ func _process(delta: float) -> void:
 	# of each revolution so the face is clear when the pickup text appears.
 	_show_time += delta
 	var phase: float = TAU * spin_turns * _show_time
-	_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
+	if _troubled:
+		# Turned over in the light, not shown off.
+		phase = deg_to_rad(UNEASY_ROCK) * sin(_show_time * 1.1)
+		_turn.basis = Basis(Vector3.UP, phase) * _upright
+	else:
+		_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
 	if _lift < 1.0 and is_instance_valid(_chest):
 		var start: Vector3 = _chest.item_spot().global_position
 		var high: Vector3 = start + Vector3.UP * 0.86
@@ -232,7 +242,8 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
 	var front: Vector3 = -player.facing if away else player.facing
-	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
+	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(
+			UNEASY_ANGLE if _troubled else gift_shot_angle))
 	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
 	var distance: float = 1.65 if close_up else gift_shot_distance
 	var height: float = 1.53 if close_up else gift_shot_height
@@ -242,6 +253,12 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 		# Keep the raised treasure above the text even when the wall shortens the shot.
 		(_gift_shot as Camera3D).fov = clampf(rad_to_deg(2.0 * atan2(.74, at.distance_to(head))), 1, 160)
 	_gift_shot.global_transform = Transform3D(Basis.looking_at(head - at, Vector3.UP), at)
+	if _troubled:
+		var light: OmniLight3D = treasure_node.get_node(^"Light") as OmniLight3D
+		light.light_color = UNEASY_GLOW
+		light.position = Vector3(0.35, 0.25, 0.4)
+		light.light_energy = 1.1
+		(treasure_node.get_node(^"Halo") as MeshInstance3D).hide()
 	_raise(treasure_node, _gift_shot, player.get_parent())
 
 

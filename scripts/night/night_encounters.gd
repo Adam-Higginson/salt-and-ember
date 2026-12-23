@@ -59,6 +59,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 		add_child(crossing)
 		add_child(stalk)
 		stalk.took.connect(_cross)
+		stalk.set_off.connect(crossing.clear_the_view)
 		crossing.won.connect(_won)
 		crossing.landed.connect(_landed)
 		crossing.returned.connect(_returned)
@@ -170,7 +171,8 @@ func _physics_process(delta: float) -> void:
 			# Not through a wall: it has to be there to be seen.
 			var in_sight: bool = distance < 16.0 and stalk.can_see(hollow, pos)
 			stalk.show_through(hollow, NightStalk.GLIMPSE if in_sight else 0.0, delta)
-			if not _warned and in_sight and _fighter.has_pan() and _player.controls_enabled:
+			if not _warned and in_sight and distance < UNEASY and _fighter.has_pan() \
+					and _player.controls_enabled:
 				_warned = true
 				_voice.cue(&"closer", 1.95)
 			if in_sight and _player.controls_enabled and (distance < HEARD_NOW \

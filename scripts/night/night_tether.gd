@@ -8,22 +8,31 @@ signal turned_back(way: Vector3)
 
 const Voice = preload("res://scripts/night/night_voice.gd")
 const VEIL: Shader = preload("res://scripts/night/shrine_veil.gdshader")
-## How far off the way home the fog starts to close, and how far it lets you get.
-const CLOSES: float = 5.5
+## How far off the way home Clem says something, the fog starts to close, and how far it lets
+## you get. It never takes you before there has been time to hear why.
+const WARNS: float = 3.0
+const CLOSES: float = 5.0
 const SHUT: float = 10.0
+const TIME_TO_HEAR: float = 1.9
+## How much of your pace is left where it is thickest.
+const WADING: float = 0.22
+## Clem means the harbour stairs this near the bank, and anywhere else, just the wrong way.
+const BY_THE_BANK: float = 13.0
 ## Below the way counts for this much more than beside it: the harbour stairs only go down.
 const DOWNHILL: float = 2.5
 ## Where the fog lies thick, on the stairs down from the turn, and how big it is.
 const BANK: Vector3 = Vector3(20.6, 9.6, 23.6)
 const BANK_SIZE: Vector3 = Vector3(13.0, 11.0, 12.0)
-const THICK: float = 1.3
-const FOG: Color = Color("5a4d86")
+const THICK: float = 2.6
+const FOG: Color = Color("8a7fb8")
 
 var _player: Player3D
 var _voice: Voice
 var _road: Curve3D
 var _safe: Vector3
 var _warned: bool = false
+var _since: float = 0.0
+var _been_told: bool = false
 var _busy: bool = false
 var _bank: FogVolume
 var _veil: ColorRect = ColorRect.new()
@@ -41,6 +50,7 @@ func setup(player: Player3D, voice: Voice) -> void:
 	_veil.color = Color(0.045, 0.062, 0.12, 0.0)
 	var cover: ShaderMaterial = ShaderMaterial.new()
 	cover.shader = VEIL
+	cover.set_shader_parameter(&"glint", 0.02)
 	_veil.material = cover
 	_veil.hide()
 
@@ -51,6 +61,9 @@ func hold_to(road: Curve3D) -> void:
 		return
 	_road = road
 	_safe = _player.global_position
+	if astray(road, _safe) > CLOSES:
+		# Starting out in the wrong place is no place to be put back to.
+		_safe = road.get_closest_point(_safe) + Vector3.UP * 0.3
 	if _bank == null:
 		_bank = FogVolume.new()
 		_bank.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
@@ -59,7 +72,7 @@ func hold_to(road: Curve3D) -> void:
 		thick.density = THICK
 		thick.albedo = FOG
 		thick.emission = FOG * 0.12
-		thick.edge_fade = 0.45
+		thick.edge_fade = 0.2
 		_bank.material = thick
 		add_child(_bank)
 		_bank.global_position = BANK
@@ -71,6 +84,7 @@ func let_go() -> void:
 		return
 	_road = null
 	_pressure = 0.0
+	_player.wade_factor = 1.0
 	_veil.hide()
 	if _bank != null:
 		var fade: Tween = create_tween()
@@ -92,18 +106,32 @@ func _physics_process(delta: float) -> void:
 	_pressure = move_toward(_pressure, smoothstep(CLOSES, SHUT, off), delta * 2.6)
 	_veil.visible = _pressure > 0.0
 	_veil.color.a = _pressure * 0.5
-	if off < CLOSES * 0.6 and _player.is_on_floor():
+	_player.wade_factor = lerpf(1.0, WADING, _pressure)
+	_since += delta
+	if off < WARNS * 0.8 and _player.is_on_floor():
 		_safe = _player.global_position
 		_warned = false
-	elif off > CLOSES and not _warned:
+	elif off > WARNS and not _warned:
 		_warned = true
-		_voice.cue(&"too_thick", 4.0)
-	if off >= SHUT:
+		_since = 0.0
+		_say_why()
+	if off >= SHUT and _since > TIME_TO_HEAR:
 		_put_back()
+
+
+func _say_why() -> void:
+	if _player.global_position.distance_to(BANK) > BY_THE_BANK:
+		_voice.cue(&"not_that_way", 3.0)
+	elif _been_told:
+		_voice.cue(&"too_thick_again", 2.6)
+	else:
+		_been_told = true
+		_voice.cue(&"too_thick", 4.5)
 
 
 func _put_back() -> void:
 	_busy = true
+	_player.wade_factor = 1.0
 	_player.controls_enabled = false
 	_player.reset_motion()
 	var shut: Tween = create_tween()
