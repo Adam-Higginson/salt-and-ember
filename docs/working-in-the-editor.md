@@ -626,6 +626,8 @@ Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` ar
 3. Start at the beat **Home: Nell asks for three things** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
 4. The camera turns to watch them go. That view is `BeesToTheHeather` (and `BeesOverTheBrow` for the green hive), a camera you can move like any other shot.
 
+**The swarm that keeps the thyme (#907).** Select `Patch/Swarm`. **Near** is how close you can come before it lifts, **Warning Seconds** how long it hums before it stings, and **Count** how many bees there are. What it would rather eat is `data/appetites/bees.tres`. How long the heather burns is **Burn Seconds** on `HeatherSmoke`. `WakeSpot` is where you wake if the bees win: drag it, and turn it so the blue arrow points away from what you want the player to see first.
+
 The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. You can sculpt it by hand as well, but running the tool again starts from the ground before it.
 
 A thing you look at (**Inspectable**) can say something other than "Look at": type it in **Verb**, like "Taste" on the honey.

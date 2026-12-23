@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Appetite" format=3 uid="uid://0lv31woceutb"]
+
+[ext_resource type="Script" uid="uid://cncneco87567g" path="res://scripts/senses/appetite.gd" id="1_appetite"]
+[ext_resource type="Script" uid="uid://bb8o3btsxl53p" path="res://scripts/senses/temptation.gd" id="2_temptation"]
+
+[sub_resource type="Resource" id="Temptation_sweet"]
+script = ExtResource("2_temptation")
+kind = 7
+seconds = 15.0
+
+[resource]
+script = ExtResource("1_appetite")
+tempted_by = Array[ExtResource("2_temptation")]([SubResource("Temptation_sweet")])
+nose = 1.5

@@ -55,6 +55,16 @@ func _come_ashore() -> void:
 	assert_bool(_walk.player.controls_enabled).is_true()
 
 
+# Puts lit heather in [param player]'s hand, so the bees let them by.
+func _light_heather(player: Player3D) -> void:
+	for told: StringName in [AskTheBees.PULLED, AskTheBees.LIT]:
+		Game.dialogue.set_flag(told)
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	_bees.light_heather(player)
+	_bees.smoke.burn_seconds = 600.0
+	_bees.smoke._left = 600.0
+
+
 func _hush() -> void:
 	while _walk.conversation.is_active():
 		_walk.conversation.skip()
@@ -101,6 +111,9 @@ func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
 	var onion: Item = Catalog.load_default().find_item(&"onion")
 	while not player.toolbar.is_full():
 		player.toolbar.add(ItemInstance.new(onion))
+	assert_bool(_bees.pick(player)).is_false()
+	await _hush()
+	_bees.swarm.mood = BeeSwarm.Mood.DROWSY
 	# Hands full of other things don't stop you: Nell's range hands you a sprig.
 	assert_bool(_bees.pick(player)).is_true()
 	await _hush()
@@ -120,6 +133,7 @@ func test_the_ledge_can_be_walked_down_to_and_back_up_from() -> void:
 			Vector3(28.0, 26.4, 101.3), Vector3(30.0, 25.6, 101.9), Vector3(31.3, 24.8, 103.0),
 			Vector3(31.65, 24.1, 104.1), Vector3(31.0, 23.2, 105.3), Vector3(30.2, 22.95, 105.3)]
 	var player: Player3D = place_player_3d(_runner, way[0] + Vector3.UP)
+	_light_heather(player)
 	await physics_ticks(_runner, 30)
 	for back: bool in [false, true]:
 		if back:
@@ -135,6 +149,7 @@ func test_the_ledge_can_be_walked_down_to_and_back_up_from() -> void:
 			var detector: InteractionDetector3D = player.get_node(
 					^"InteractionDetector") as InteractionDetector3D
 			assert_str(detector.interact_prompt()).is_equal("Pick wild thyme")
+	assert_int(duellist_of(player).hearts.halves).is_equal(6)
 
 
 # Trusting the bees has to work: straight after them, over the edge, no path.
@@ -143,6 +158,7 @@ func test_walking_straight_after_the_green_bees_lands_you_at_the_thyme() -> void
 	Game.dialogue.set_flag(&"home_bees_told")
 	var player: Player3D = place_player_3d(_runner, Vector3(24.9, 28.0, 100.3))
 	await physics_ticks(_runner, 20)
+	_light_heather(player)
 	await walk_to_3d(_runner, player, Vector3(29.4, 23.0, 105.0), 300, 0.6)
 	await physics_ticks(_runner, 45)
 	assert_float(player.global_position.distance_to(Vector3(29.4, 23.2, 105.0))
@@ -212,6 +228,110 @@ func test_nells_pencilled_way_can_be_walked_and_goes_once_youve_been() -> void:
 	been.visit(_hive(&"green").global_position)
 	for place: HomeChart.Place in HomeChart.landmarks(_world, been):
 		assert_array(place.way).is_empty()
+
+
+# One visit for all of it: starting the island costs seconds.
+func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_bees_told")
+	var swarm: BeeSwarm = _bees.swarm
+	# The top step is far enough.
+	var player: Player3D = place_player_3d(_runner, Vector3(30.0, 26.1, 101.9))
+	var hearts: Hearts = duellist_of(player).hearts
+	await physics_ticks(_runner, 150)
+	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.SETTLED)
+	# A moment's warning, and time to step back.
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 50)
+	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.LIFTED)
+	assert_int(hearts.halves).is_equal(6)
+	place_player_3d(_runner, Vector3(30.0, 26.1, 101.9))
+	await physics_ticks(_runner, 180)
+	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.SETTLED)
+	assert_int(hearts.halves).is_equal(6)
+	# Reaching for it says why not, and reading that costs you nothing.
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 20)
+	assert_str(_bees.prompt()).is_not_empty()
+	assert_bool(_bees.pick(player)).is_false()
+	await physics_ticks(_runner, 200)
+	assert_int(hearts.halves).is_equal(6)
+	assert_bool(Game.dialogue.is_set(AskTheBees.FIRST_STING)).is_false()
+	await _hush()
+	# Stay, and they see you off.
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	var slot: int = 0
+	while player.toolbar.get_item(slot) == null \
+			or player.toolbar.get_item(slot).item.id != &"heather":
+		slot += 1
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	for i: int in 900:
+		if Game.dialogue.is_set(AskTheBees.STUNG):
+			break
+		await physics_ticks(_runner, 1)
+	assert_float(player.global_position.distance_to(_bees.wake_spot.global_position)).is_less(1.0)
+	assert_int(hearts.halves).is_equal(6)
+	assert_bool(player.toolbar.has_item(&"heather")).is_true()
+	assert_bool(_bees.is_wanted()).is_true()
+	await _hush()
+	assert_bool(player.controls_enabled).is_true()
+	# Smoke settles them until it's spent. Put away, it makes none.
+	Game.dialogue.set_flag(AskTheBees.LIT)
+	player.toolbar.select(slot)
+	_bees.light_heather(player)
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 10)
+	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.DROWSY)
+	assert_bool(_bees.smoke.can_light(player.toolbar.top())).is_false()
+	player.toolbar.select((slot + 1) % Toolbar.SLOT_COUNT)
+	await physics_ticks(_runner, 5)
+	assert_bool(_bees.smoke.is_smoking()).is_false()
+	player.toolbar.select(slot)
+	_bees.smoke._left = 0.05
+	await physics_ticks(_runner, 10)
+	assert_bool(player.toolbar.has_item(&"heather")).is_false()
+	assert_bool(_bees.smoke.is_lit()).is_false()
+
+
+func test_something_sweet_a_hook_or_the_thyme_itself_gets_you_past_the_bees() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(LauncherBoard.FROM)
+	Game.dialogue.set_flag(&"home_bees_told")
+	var player: Player3D = place_player_3d(_runner, Vector3(28.4, 27.0, 101.6))
+	var sweet: ItemInstance = ItemInstance.new(load("res://data/items/blackberries.tres") as Item)
+	ThrownFood.throw(_world, Vector3(31.6, 25.4, 104.4), Vector3.ZERO, sweet)
+	for i: int in 400:
+		if _bees.swarm.mood == BeeSwarm.Mood.FEEDING:
+			break
+		await physics_ticks(_runner, 1)
+	assert_int(_bees.swarm.mood).is_equal(BeeSwarm.Mood.FEEDING)
+	assert_bool(_bees.swarm.lets_you_pick()).is_true()
+	_bees.swarm._meal_left = 0.1
+	await physics_ticks(_runner, 20)
+	assert_bool(_bees.swarm.lets_you_pick()).is_false()
+
+	(_world.get_node(^"Launchers/Board") as LauncherBoard).take()
+	await _hush()
+	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
+	_runner.simulate_action_press("interact")
+	for i: int in 25:
+		var way: Vector3 = _bees.swarm.global_position - player.camera_rig.camera.global_position
+		player.camera_rig.yaw = CameraRig.yaw_along(way)
+		player.camera_rig.pitch = asin(way.normalized().y)
+		await physics_ticks(_runner, 1)
+	var aimed: HookCatch = hook.aim
+	_runner.simulate_action_release("interact")
+	assert_int(aimed.kind).is_equal(HookCatch.Kind.FETCH)
+	hook.fire_at(aimed)
+	for i: int in 400:
+		if Game.dialogue.is_set(&"home_supper_thyme"):
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_true()
+	await _hush()
+	# Calm for good, and for whoever loads this voyage.
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_bool(_bees.swarm.guards).is_false()
 
 
 func test_the_bees_are_in_bed_before_you_are() -> void:

@@ -29,11 +29,14 @@ const ACROSS: float = 1.25
 ## How long it takes to pop up.
 const POP_SECONDS: float = 0.18
 
-## What its creature is called in a sentence: "the crab".
+## What its creature is called in a sentence: "the crab". Empty for one there's no use
+## creeping past, such as bees.
 var called: String = "it"
 ## How hard its creature is after you: 1 while it can see you, running down to 0
 ## as it loses you, and 0 when it isn't.
 var chase: float = 0.0
+## The picture for a meal, for a creature that doesn't eat fish.
+var meal: Texture2D = PICTURES[Sign.MEAL]
 ## Whether its creature hears a noise at a place that carries so many metres:
 ## [code]func(at: Vector3, metres: float) -> bool[/code].
 var hearing: Callable = Callable()
@@ -77,7 +80,7 @@ func tell(what: Sign, fill: float, hurry: bool = false) -> void:
 	if not visible or what != _sign:
 		_pop = 0.0
 	_sign = what
-	_look.set_shader_parameter(&"picture", PICTURES[what])
+	_look.set_shader_parameter(&"picture", meal if what == Sign.MEAL else PICTURES[what])
 	_look.set_shader_parameter(&"fill", clampf(fill, 0.0, 1.0))
 	_look.set_shader_parameter(&"tint", _tint(what, fill, hurry))
 	show()
