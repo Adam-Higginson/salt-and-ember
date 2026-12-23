@@ -159,17 +159,23 @@ def bag(contents):
     return [kit.joined("Bag", obs)]
 
 
-def hung_net():
-    """A net hung up to dry on three pegs, sagging between them, corks on its foot.
-    The origin is the middle peg."""
-    wide, high = 24, 18
+def wall_net():
+    """The same net at a cottage's wall, twice as wide and out in the wind. It only
+    ever blows away from the wall."""
+    return hung_net(2.2, 5, .06)
+
+
+def hung_net(metres=1, pegs=3, off=0.0):
+    """A net hung up to dry on pegs, sagging between them, corks on its foot. The
+    origin is the middle peg; [off] holds it clear of the wall."""
+    wide, high = round(24 * metres / 2) * 2, 18
 
     def at(i, j):
         u, v = i / wide, j / high
-        top = -.095 * abs(math.sin(u * TAU)) ** .8
-        x = (u - .5) * (1 - .1 * math.sin(v * 2.2))
+        top = -.095 * abs(math.sin(u * math.pi * (pegs - 1))) ** .8
+        x = (u - .5) * metres * (1 - .1 / metres * math.sin(v * 2.2))
         drop = (.8 + .12 * math.sin(u * 5.3 + .4) + .05 * math.sin(u * 13)) * v
-        z = .03 + (.018 + .035 * v) * math.sin(u * TAU * 3.2 + v * 1.4) + .02 * v
+        z = off + .03 + (.018 + .035 * v) * math.sin(u * TAU * 3.2 * metres + v * 1.4) + .02 * v
         return g(x, top * (1 - v * .45) - drop, z)
     obs = []
     for way in (-1, 1):
@@ -181,14 +187,15 @@ def hung_net():
         obs.append(cord([at(i, edge) for i in range(wide + 1)], r, key, 6, edge))
     for side in (0, wide):
         obs.append(cord([at(side, j) for j in range(high + 1)], .007, "rope", 5, side))
-    for k in range(6):
+    for k in range(wide // 4):
         p = at(2 + k * 4, high)
         obs.append(cork_float((p.x, p.z, -p.y), (.2 * math.sin(k * 3), 1.57 + .3 * math.sin(k * 5), .2), k, 1.05,
-                "red" if k == 4 else "cork"))
-    net = kit.joined("Net", obs)
-    pegs = [turned([(0, 0), (.017, 0), (.015, .05), (.021, .055), (.021, .068), (0, .074)], "dark_wood", 8,
-            (x, .002, 0), (math.pi / 2, 0, 0), .05, i) for i, x in enumerate((-.5, 0, .5))]
-    return [net, kit.joined("Pegs", pegs)]
+                "red" if k % 7 == 4 else "cork"))
+    net = kit.joined("Net", [hanging(ob, lambda p: (-1 if off else 1) * max(0, -.06 - p.z)) for ob in obs])
+    tall = off + .074
+    held = [turned([(0, 0), (.017, 0), (.015, tall - .024), (.021, tall - .019), (.021, tall - .006), (0, tall)], "dark_wood", 8,
+            ((i / (pegs - 1) - .5) * metres, .002, 0), (math.pi / 2, 0, 0), .05, i) for i in range(pegs)]
+    return [net, kit.joined("Pegs", held)]
 
 
 def rope_hank():
@@ -771,7 +778,7 @@ def bread_table():
         if .045 < end < .085:
             c = teal
         return tuple(c * (.84 + .18 * max(0, n.z) + .1 * abs(n.y)))
-    obs.append(draped("Cloth", 40, 60, cloth, .004, "linen", woven, 3))
+    obs.append(hanging(draped("Cloth", 40, 60, cloth, .004, "linen", woven, 3), lambda p: min(0, p.z - .772)))
     # Flour, slumped against the back trestle.
     sack = kit.lathe("Sack", [(0, 0), (.12, 0), (.165, .03), (.178, .1), (.172, .19), (.15, .27), (.1, .325), (.045, .352),
             (.035, .366), (.06, .4), (.072, .425), (.05, .42), (0, .39)], mat("linen"), 22, .16, 4)
@@ -871,6 +878,7 @@ def menders_frame():
             y, lean = bar_y - .036 + .018 * i, .03 * (1 if i % 2 else -1)
             obs.append(cord(loop([g(x + a, y + lean * a / .06 * .5, bar_z + b) for a, b in (
                     (.06, .03), (0, .058), (-.06, .03), (-.066, -.08), (0, -.142), (.066, -.08))], 3), .0095, "rope", 6, i))
+    stiff = len(obs)  # Everything from here on is loose below the head rope.
     # The net, hung in swags from the pole.
     across, high, half = 34, 20, .82
 
@@ -911,6 +919,10 @@ def menders_frame():
         for d in (-.012, .012):
             obs.append(cord(loop([g(x + d + .004 * math.sin(a * 3), bar_y - .012 + .066 * math.sin(a) - (.02 if math.sin(a) < -.5 else 0), bar_z + .057 * math.cos(a))
                     for a in [TAU * i / 8 for i in range(8)]], 2), .0075, "rope", 5, k))
+    # The loop the bag of floats hangs from, at the free end.
+    for d in (-.01, .01):
+        obs.append(cord(loop([g(1.18 + d, bar_y + .008 + .054 * math.sin(a), bar_z + .007 + .05 * math.cos(a))
+                for a in [TAU * i / 8 for i in range(8)]], 2), .0075, "rope", 5, 9))
     # Painted floats on the head rope, corks along the foot.
     cream = Vector(kit.hexed("f0dfba"))
     tones = ("c8432f", "e0a84a", "2f8a86", "c8432f", "2f8a86", "e0a84a")
@@ -932,7 +944,8 @@ def menders_frame():
             [.012, .02, .021, .015, .003], mat("pale_wood"), 8, .35)
     obs.append(paint(needle, "pale_wood", .2, 20))
     obs.append(cord([p + g(.007, -.215 - .014 * i, .03 + (.011 if i % 2 else -.007)) for i in range(6)], .006, "rust_twine", 4))
-    return [kit.joined("Rack", obs)]
+    slack = bar_y - .105  # Where the net leaves its head rope.
+    return [kit.joined("Rack", obs[:stiff] + [hanging(ob, lambda p: max(0, slack - p.z)) for ob in obs[stiff:]])]
 
 
 def broad_fern():
@@ -999,15 +1012,25 @@ def broad_fern():
     return [kit.joined("Fern", obs)]
 
 
+def hanging(ob, far):
+    """Writes how far below what holds it each corner hangs, in metres, for the wind
+    in shaders/painted_prop.gdshader: [far] takes a corner's place. Below nothing
+    only blows outwards. Joining keeps it."""
+    deep = ob.data.uv_layers["Deep"].data
+    for corner in ob.data.loops:
+        deep[corner.index].uv.y = far(ob.data.vertices[corner.vertex_index].co)
+    return ob
+
+
 THINGS = {
     "net_bag_onions": lambda: bag("onions"), "net_bag_floats": lambda: bag("floats"), "hung_net": hung_net,
     "rope_hank": rope_hank, "crab_pot": crab_pot, "creel_arm": creel_arm, "bunting_post": bunting_post, "washing_pole": washing_pole,
     "hearthstone": hearthstone, "chimney_hood": chimney_hood, "keepsakes": keepsakes, "half_read_book": half_read_book,
     "playing_cards": cards, "ship_in_bottle": ship_in_bottle, "ink_jar": ink_jar,
-    "bread_table": bread_table, "fish_tray": fish_tray, "menders_frame": menders_frame, "broad_fern": broad_fern,
+    "bread_table": bread_table, "fish_tray": fish_tray, "menders_frame": menders_frame, "broad_fern": broad_fern, "wall_net": wall_net,
 }
 # How far to look for what shades a corner, in metres.
-REACH = {"crab_pot": .12, "creel_arm": .2, "bunting_post": .15, "washing_pole": .12, "hearthstone": .12, "hung_net": .04,
+REACH = {"crab_pot": .12, "creel_arm": .2, "bunting_post": .15, "washing_pole": .12, "hearthstone": .12, "hung_net": .04, "wall_net": .04,
         "bread_table": .2, "fish_tray": .08, "menders_frame": .06}
 os.makedirs(OUT, exist_ok=True)
 for name in ONLY or THINGS:
