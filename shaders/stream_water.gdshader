@@ -4,7 +4,9 @@
 // metres along it from the spring. COLOR.r is how steep the water is there
 // (0 a level pool, 1 a fall), COLOR.g how churned it is (1 at a fall's foot,
 // fading downstream), COLOR.a how much of it shows (it fades in at the
-// spring).
+// spring). CUSTOM0 is x how far across it is (metres), y how far below the
+// foot of the last fall (less than 0 in under it) and z how much of a tall
+// fall that was; w is 1, and up to 2 where it spills into the sea.
 // - Ripples and streaks slide downstream, faster where it falls.
 // - How deep the water is under each pixel is read from the depth of what's
 //   behind it: where it is thin (at the banks, round a stone, over the
@@ -23,6 +25,9 @@ render_mode cull_disabled, specular_schlick_ggx;
 #include "res://shaders/rain_rings.gdshaderinc"
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
+// Braided water and foam (Waterfall's pictures).
+uniform sampler2D strands : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D foam : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 
 uniform vec4 shallow_colour : source_color = vec4(0.39, 0.72, 0.70, 1.0);
@@ -55,9 +60,9 @@ uniform float ring_size = 0.35;
 
 varying float sheet;
 varying float steep;
-varying float churn;
 varying float shows;
 varying vec2 ground;
+varying vec4 struck;
 
 
 float hash(vec2 p) {
@@ -123,8 +128,12 @@ vec3 river_reflection(vec3 origin, vec3 ray, mat4 projection, mat4 inv_projectio
 void vertex() {
 	sheet = COLOR.b;
 	steep = COLOR.r;
-	churn = COLOR.g;
 	shows = COLOR.a;
+	struck = CUSTOM0;
+	if (struck.w < 0.5) {
+		// A narrow race says nothing of falls or its own width.
+		struck = vec4((UV.x - 0.5) * 0.6, UV.y, 0.0, 0.0);
+	}
 	ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	// Small travelling folds on the curtains. Pools and ford stones stay level.
 	float fold = sin(UV.x * 29.0 + UV.y * 1.4 - TIME * 4.3);
@@ -176,17 +185,34 @@ void fragment() {
 	// And a broken line of foam wherever the water is thin against a bank
 	// or a stone.
 	slide = TIME * fall_speed;
-	float streaks = noise(vec2(UV.x * 16.0, (UV.y - slide) * 0.8)) * 0.65
-			+ noise(vec2(UV.x * 31.0 + 3.0, (UV.y - slide * 1.3) * 1.7)) * 0.35;
-	float threads = noise(vec2(UV.x * 39.0, UV.y * 0.19 - TIME * 0.53));
+	float streaks = texture(strands, vec2(struck.x * 0.45, (UV.y - slide) * 0.22)).r;
+	float threads = texture(strands, vec2(struck.x * 0.6 + 0.3, (UV.y - slide * 1.3) * 0.3)).g;
 	float filaments = smoothstep(0.39, 0.68, streaks * 0.64 + threads * 0.36);
 	float fold_wave = sin(UV.y * 2.4 - TIME * 6.0 + UV.x * 18.0);
-	float runnel = noise(vec2(UV.x * 10.8 + 0.3 * fold_wave, UV.y * 0.09 - TIME * 0.24));
+	float runnel = texture(strands, vec2(struck.x * 0.3 + 0.01 * fold_wave, (UV.y - slide * 0.8) * 0.16 + 0.5)).r;
 	float highlights = smoothstep(0.48, 0.67, streaks * 0.36 + runnel * 0.64);
 	float fall_foam = steep * (0.14 + 0.49 * filaments + 0.36 * highlights);
 	colour = mix(colour, vec3(0.085, 0.34, 0.40), sheet * 0.83);
 	float patches = noise(vec2(UV.x * 4.5, (UV.y - slide * 0.35) * 3.2)) * 0.6 + here * 0.5;
-	float churn_foam = smoothstep(1.0 - churn * 0.65, 1.15 - churn * 0.40, patches);
+	// Below a fall: close froth where it strikes, spreading downstream in
+	// arcs, opening into lace, then the last threads of it.
+	float below = max(struck.y, 0.0);
+	float reach = mix(0.9, 3.4, struck.z);
+	float fresh = exp(-below / reach * 1.6) * smoothstep(0.0, 0.05, struck.z);
+	// And white again as it spills into the sea.
+	fresh = max(fresh, 0.88 * clamp(struck.w - 1.0, 0.0, 1.0));
+	float run = TIME * mix(0.35, 0.75, struck.z);
+	vec2 raft = vec2(struck.x, struck.y + struck.x * struck.x * 0.22);
+	raft += (texture(foam, raft * 0.13 - vec2(0.0, run * 0.05)).bg - 0.5) * 0.30;
+	float lace = texture(foam, raft * 0.50 - vec2(0.0, run * 0.50)).r;
+	float close = texture(foam, raft * 0.62 - vec2(0.0, run * 0.62)).g;
+	float beat = 0.5 + 0.5 * sin(raft.y * 9.0 - TIME * 5.0 + close * 2.0);
+	float solid = smoothstep(0.62, 0.92, fresh * 1.05 + close * 0.34 + beat * 0.08 * fresh);
+	// The lace wears through in patches, and its threads are soft.
+	float worn = texture(foam, raft * 0.17 - vec2(0.11, run * 0.17)).b;
+	float net = smoothstep(0.52, 1.02, lace * 0.62 + close * 0.26 + fresh * 0.50 + (worn - 0.5) * 0.55)
+			* smoothstep(0.03, 0.30, fresh);
+	float churn_foam = max(solid * mix(0.80, 1.0, close), net * 0.72);
 	float contact = (1.0 - smoothstep(0.0, foam_depth, thick))
 			* smoothstep(0.3, 0.6, noise(vec2(UV.x * 6.0, (UV.y - slide * 0.5) * 4.0)));
 	// White only where the water breaks: over a lip, down a fall and where
@@ -194,9 +220,7 @@ void fragment() {
 	float eddy = smoothstep(0.51, 0.65, patches) * UV2.y;
 	contact = max(contact, 0.89 * eddy);
 	float rim = smoothstep(0.46, 0.58, here) * (1.0 - smoothstep(0.03, 0.13, thick));
-	float froth = smoothstep(0.46, 0.70, patches + 0.12 * here) * churn * 0.84;
-	churn_foam = max(churn_foam, froth);
-	float foam = clamp(max(max(fall_foam, churn_foam), max(contact * 0.84, rim * 0.47)), 0.0, 1.0);
+	float white_water = clamp(max(max(fall_foam, churn_foam), max(contact * 0.84, rim * 0.47)), 0.0, 1.0);
 	// A fall's white has the water's blue in the shadows between its streaks.
 	vec3 white = mix(foam_colour.rgb, mix(shallow_colour.rgb, foam_colour.rgb, 0.45),
 			steep * (1.0 - smoothstep(0.3, 0.75, streaks)));
@@ -212,21 +236,25 @@ void fragment() {
 	float mirror = (1.0 - steep) * (0.56 * glance + 0.13 * silver);
 	colour += vec3(0.15, 0.17, 0.16) * silver;
 	float rain_here = clamp(wetness, 0.0, 1.0);
-	foam = max(foam, rain_ring_line(ground, ring_size, rain_here) * ring_paint * rain_here
+	white_water = max(white_water, rain_ring_line(ground, ring_size, rain_here) * ring_paint * rain_here
 			* (1.0 - smoothstep(0.1, 0.4, steep)));
-	colour = mix(colour, white, foam);
+	colour = mix(colour, white, white_water);
 
 	// The water's own colour over the bed, by how deep it is; the bed is put
 	// through as light, so the sun isn't laid on it twice.
-	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), foam), 0.0, 1.0);
-	mirror *= 1.0 - foam;
+	float cover = clamp(max(opacity * mix(0.72, 1.0, depth), white_water), 0.0, 1.0);
+	mirror *= 1.0 - white_water;
 	ALBEDO = colour * cover * (1.0 - 0.34 * sheet) * (1.0 - mirror);
 	EMISSION = bed * (1.0 - cover) * (1.0 - mirror) + colour * sheet * 0.22;
-	EMISSION += reflected * mirror + vec3(0.14, 0.18, 0.19) * foam;
-	ROUGHNESS = mix(0.05, 0.6, foam);
+	EMISSION += reflected * mirror + vec3(0.14, 0.18, 0.19) * white_water;
+	ROUGHNESS = mix(0.05, 0.6, white_water);
 	SPECULAR = 0.6 * cover;
 	// Thinning to nothing at its very edge.
 	ALPHA = clamp(smoothstep(0.0, 0.05, thick) * shows, 0.0, 1.0);
+	// Its last edges are ragged foam, never a rim.
+	float ending = clamp(struck.w - 1.0, 0.0, 1.0);
+	ALPHA *= 1.0 - ending * smoothstep(0.24, 0.46, abs(UV.x - 0.5) + (1.0 - close) * 0.10);
+	ALPHA *= mix(1.0, smoothstep(0.15, 0.55, white_water), ending * 0.75);
 	float fringe = smoothstep(0.32, 0.50, abs(UV.x - 0.5));
 	float split = smoothstep(0.10, 0.31, 0.55 * streaks + 0.45 * runnel - fringe * 0.45);
 	float seam = smoothstep(0.027, 0.085, abs(UV.x - 0.27 + 0.034 * fold_wave));

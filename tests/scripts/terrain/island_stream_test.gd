@@ -96,7 +96,7 @@ func test_one_ledge_has_one_landing_even_with_a_long_level_pool() -> void:
 		return 8.0 if z < 4.0 else 3.0
 	water.build(IslandPath.STONE_MATERIAL)
 	assert_int(water.falls).is_equal(1)
-	assert_int(water.sprays).is_equal(1)
+	assert_int(water.find_children("Fall*", "Waterfall", false, false).size()).is_equal(1)
 	assert_float(water.top - water.bottom).is_equal_approx(5.0, 0.001)
 
 
@@ -109,3 +109,34 @@ func test_last_drop_reaches_the_sea() -> void:
 	assert_int(water.falls).is_equal(1)
 	assert_float(water.bottom).is_less(0.1)
 	assert_float(water.run).is_greater(6.0)
+
+
+func _ledge(foot_height: float) -> StreamWater:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 12)])
+	water.ground = func(_x: float, z: float) -> float:
+		return 8.0 if z < 4.0 else foot_height
+	water.build(IslandPath.STONE_MATERIAL)
+	return water
+
+
+func test_a_fall_lands_on_its_pool() -> void:
+	var water: StreamWater = _ledge(3.0)
+	var fall: Waterfall = water.find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	assert_float(fall.height).is_equal_approx(5.0, 0.001)
+	assert_float(fall.foot().y).is_equal_approx(water.bottom, 0.001)
+
+
+func test_a_step_too_low_to_leave_the_rock_is_not_a_waterfall() -> void:
+	var water: StreamWater = _ledge(7.6)
+	assert_int(water.falls).is_equal(1)
+	assert_array(water.find_children("Fall*", "Waterfall", false, false)).is_empty()
+
+
+func test_a_taller_fall_throws_up_more() -> void:
+	var low: Waterfall = _ledge(7.0).find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	var tall: Waterfall = _ledge(3.0).find_children("Fall*", "Waterfall", false, false)[0] as Waterfall
+	for part: String in ["Mist", "Drops"]:
+		var few: MultiMeshInstance3D = low.get_node(part) as MultiMeshInstance3D
+		var many: MultiMeshInstance3D = tall.get_node(part) as MultiMeshInstance3D
+		assert_int(many.multimesh.instance_count).is_greater(few.multimesh.instance_count)
