@@ -102,13 +102,20 @@ func test_a_combo_plays_the_tune_and_restarts_on_the_first_note() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 2)
 	var duel: Duellist = duellist_of(player)
-	var voice: AudioStreamPlayer = _sounds(player).get_node("Note") as AudioStreamPlayer
+	var voices: Array[AudioStreamPlayer] = []
+	for named: String in ["Note", "NoteC", "NoteB"]:
+		voices.append(_sounds(player).get_node(named) as AudioStreamPlayer)
 	var heard: Array[AudioStream] = []
 	var cuts: Array[KnifeCut] = [Duellist.CHOP, Duellist.SLICE, Duellist.CLEAVE, Duellist.CHOP]
 	for i: int in cuts.size():
 		duel.strike_landed.emit(crab, false, cuts[i])
 		duel.struck.emit(true)
+		var voice: AudioStreamPlayer = voices[_sounds(player).note]
 		heard.append(voice.stream)
+		assert_bool(voice.playing).is_true()
+		# The one before dies away under it, and isn't cut off.
+		if i > 0:
+			assert_bool(voices[i - 1].playing).is_true()
 		# In tune, however often it is heard.
 		assert_float(voice.pitch_scale).is_equal(1.0)
 		assert_float((voice.stream as AudioStreamRandomizer).random_pitch).is_equal(1.0)

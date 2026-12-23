@@ -43,7 +43,7 @@ const COLD: Color = Color("aebfd0")
 const DOUBT: float = 0.07
 const RISEN: float = 1.0
 ## How much of that is ever let through: it is something you are not sure you saw.
-const FAINT: float = 0.28
+const FAINT: float = 0.15
 ## How far down the bottom is: under all of the face, however it lies.
 const BED: float = 60.0
 const STRIDE: float = 0.72

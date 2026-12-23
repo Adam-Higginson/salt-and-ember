@@ -56,5 +56,5 @@ void fragment() {
 	heat *= 0.85 + 0.15 * sin(TIME * 2.3 + grain * 9.0);
 	vec3 fire = ember * (broken.x * 0.45 + spill * spill * 0.3);
 	fire += mix(ember, vec3(1.0, 0.86, 0.6), 0.7) * broken.y * 1.1;
-	ALBEDO = mix(deep, colour, shown) + fire * heat * (1.0 - broken.z);
+	ALBEDO = mix(deep, colour, shown) + fire * heat * shown * (1.0 - broken.z);
 }

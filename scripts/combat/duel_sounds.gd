@@ -29,6 +29,9 @@ const PARRIES: Array[AudioStream] = [
 	preload("res://assets/audio/combat/orchestra/parry_2.ogg"),
 ]
 const NOTE: StringName = &"Note"
+## How loud an orchestra hit is, and how quickly it makes way for the next note of the tune.
+const HIT_VOLUME: float = -7.0
+const MAKES_WAY: float = 0.35
 const RESOLVE: StringName = &"Resolve"
 const CHIME: StringName = &"Chime"
 
@@ -78,8 +81,9 @@ var _was_dodging: bool = false
 var _finish: bool = false
 ## Which of the tune's notes the next cut to land plays.
 var note: int = 0
-## The three notes, each with its takes.
-var _notes: Array[AudioStreamRandomizer] = []
+## The three notes. Each has a player of its own, because giving a player another sound stops it.
+var _notes: Array[AudioStreamPlayer] = []
+var _ringing: Dictionary[AudioStreamPlayer, Tween] = {}
 
 @onready var _duellist: Duellist = $"../Duellist"
 @onready var _player: Player3D = get_parent() as Player3D
@@ -99,19 +103,17 @@ func _ready() -> void:
 	_duellist.combo.charge_cancelled.connect(_stop_charge)
 	_player.dodged.connect(func(_move: DodgeMove) -> void: play(DODGE))
 	_duellist.cut_started.connect(func(cut: KnifeCut) -> void: play(cut.sound))
-	for cue: StringName in [NOTE, RESOLVE, CHIME] as Array[StringName]:
+	for cue: StringName in [NOTE, &"NoteC", &"NoteB", RESOLVE, CHIME] as Array[StringName]:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.name = cue
-		voice.volume_db = -9.0 if cue == CHIME else -7.0
-		# One hit rings on under the next.
-		voice.max_polyphony = 3
+		voice.volume_db = -9.0 if cue == CHIME else HIT_VOLUME
 		voice.bus = ($Slice as AudioStreamPlayer).bus
 		add_child(voice)
-	for takes: Array in HITS:
+	_notes = [$Note as AudioStreamPlayer, $NoteC as AudioStreamPlayer, $NoteB as AudioStreamPlayer]
+	for i: int in HITS.size():
 		var both: Array[AudioStream] = []
-		both.assign(takes)
-		_notes.append(_either(both))
-	($Note as AudioStreamPlayer).stream = _notes[0]
+		both.assign(HITS[i])
+		_notes[i].stream = _either(both)
 	($Resolve as AudioStreamPlayer).stream = _either(FINISHES)
 	($Chime as AudioStreamPlayer).stream = _either(PARRIES)
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
@@ -184,12 +186,28 @@ func _on_contact(_foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 func _on_struck(hit: bool) -> void:
 	if hit:
 		play(SLICE)
+		_make_way(null if _finish else _notes[note])
 		if _finish:
 			play(RESOLVE)
 		else:
-			($Note as AudioStreamPlayer).stream = _notes[note]
-			play(NOTE)
+			_played[NOTE] = times_played(NOTE) + 1
+			_notes[note].play()
 	_finish = false
+
+
+# The last note dies away under the one that follows it, so the chords never pile up.
+func _make_way(next: AudioStreamPlayer) -> void:
+	for voice: AudioStreamPlayer in _notes:
+		if _ringing.has(voice):
+			_ringing[voice].kill()
+			_ringing.erase(voice)
+		if voice == next:
+			voice.volume_db = HIT_VOLUME
+		elif voice.playing:
+			var fade: Tween = create_tween()
+			fade.tween_property(voice, "volume_db", HIT_VOLUME - 40.0, MAKES_WAY)
+			fade.tween_callback(voice.stop)
+			_ringing[voice] = fade
 
 
 func _on_hurt(_halves: int) -> void:

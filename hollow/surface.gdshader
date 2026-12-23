@@ -8,7 +8,7 @@ uniform float crack : hint_range(0.0, 1.0) = 0.0;
 // The last cut, from 1 as it lands to 0: its breaks burn, and flare when it is struck.
 uniform float struck : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 ember : source_color = vec3(1.0, 0.17, 0.035);
-uniform float burn = 1.5;
+uniform float burn = 3.0;
 uniform float flare = 5.0;
 // Lit warm from inside while it can be cut.
 uniform float open : hint_range(0.0, 1.0) = 0.0;
@@ -44,7 +44,9 @@ void fragment() {
 		vec3 ivory = vec3(0.72, 0.56, 0.39) * (0.68 + grain * 0.45);
 		ALBEDO = mix(ivory, vec3(0.142, 0.072, 0.046), clamp(wear + rim + stain * 0.7, 0.0, 1.0));
 		// Each cut drives these further: three long breaks, then hairlines off them.
-		vec3 broken = breaks(p, crack, field, grain, 1.0);
+		// Wider from further off, or they are too fine to see from where you fight it.
+		float far = smoothstep(1.2, 5.5, length(VERTEX));
+		vec3 broken = breaks(p, crack, field, grain, 1.0 + 2.6 * far);
 		float split = broken.x;
 		float inside = broken.y;
 		float lost = broken.z;
@@ -66,7 +68,9 @@ void fragment() {
 		float heat = (burn * (0.6 + 0.4 * crack) + flare * struck) * smoothstep(0.0, 0.06, crack);
 		heat *= 0.85 + 0.15 * sin(TIME * 2.3 + grain * 9.0);
 		vec3 fire = ember * (split * 0.6 + spill * spill * 0.4);
-		fire += mix(ember, vec3(1.0, 0.7, 0.4), 0.55) * inside * 1.2;
+		fire += mix(ember, vec3(1.0, 0.7, 0.4), 0.55 * (1.0 - far)) * inside * 1.2;
+		// Red all through from further off, where white would be lost against the bone.
+		heat *= mix(1.0, 0.55, far);
 		EMISSION += fire * heat * (1.0 - lost);
 		float hearth = clamp(line + inside, 0.0, 1.0) * (1.0 - lost) + stain * 0.5 + rim * 0.35;
 		EMISSION += vec3(1.0, 0.46, 0.12) * hearth * open * (1.5 + 0.35 * sin(TIME * 9.0));

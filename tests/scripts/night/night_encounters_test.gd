@@ -106,7 +106,8 @@ func test_running_from_the_knocker_or_turning_it_away_only_puts_it_off() -> void
 	var fighter: Duellist = duellist_of(hero)
 	var whole: int = fighter.hearts.halves
 	night.start_hollow()
-	await _until(runner, func() -> bool: return night.stalk.beat == NightStalk.Beat.CHASE)
+	# It charges if you are looking, and is suddenly in front of you if you aren't.
+	await _until(runner, func() -> bool: return night.stalk.beat >= NightStalk.Beat.CHASE)
 
 	# Given up part way: everything it took is given back.
 	night.reset()
@@ -115,7 +116,8 @@ func test_running_from_the_knocker_or_turning_it_away_only_puts_it_off() -> void
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
 
 	night.start_hollow()
-	await _until(runner, func() -> bool: return night.stalk.beat == NightStalk.Beat.CHASE)
+	# It charges if you are looking, and is suddenly in front of you if you aren't.
+	await _until(runner, func() -> bool: return night.stalk.beat >= NightStalk.Beat.CHASE)
 	# As far as you like, as fast as you like.
 	hero.position += Vector3(4, 0, -5)
 	hero.reset_physics_interpolation()

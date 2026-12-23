@@ -620,6 +620,7 @@ func _physics_process(delta: float) -> void:
 		# Down the wooded path and the lanes she can go in front, but never up
 		# to a foe, and not on the pier.
 		var known: bool = _guided_part == part and part != Part.PIER
+		_lose_clem()
 		companion.step(delta, fights.is_near(), _path if known else null, _clear_until())
 	if _guarded:
 		_clear_sight()
@@ -894,6 +895,15 @@ func _land_on_the_step() -> void:
 	_spirit.snap_to_player()
 	# Beside you, not between you and the lane.
 	companion.appear((-_player.camera_rig.global_basis.z).rotated(Vector3.UP, 0.9))
+
+
+# Clem has got out of the way of it, once you aren't looking or it has gone from where it was.
+func _lose_clem() -> void:
+	if fights.stalk.beat == NightStalk.Beat.OFF or not _twin.visible:
+		return
+	if fights.stalk.beat >= NightStalk.Beat.GONE or not _player.camera_rig.camera \
+			.is_position_in_frustum(_twin.global_position + Vector3.UP):
+		_twin.set_present(false)
 
 
 func _witness() -> void:

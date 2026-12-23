@@ -29,6 +29,8 @@ const BEATEN: float = 0.45
 const BACK_UP: float = 0.9
 ## How many of its blows the button for the pan is shown for, if you never use it.
 const REMINDERS: int = 3
+## The words light up this long before the blow comes: a press then turns it.
+const PRESS_NOW: float = 0.28
 ## The view as the fog first opens: from over your shoulder, all of the place and what is in it.
 const WIDE: Vector3 = Vector3(1.6, 4.4, 6.2)
 const WIDE_SECONDS: float = 2.6
@@ -236,7 +238,10 @@ func _remind() -> void:
 	_winding = now
 	var show_it: bool = now and _reminded < REMINDERS \
 			and (_player.get_node(^"Duellist") as Duellist).has_pan()
-	_words.text = "%s   Pan up, as it swings" % ("RT" if _pad else ActionPrompt.button_name(
+	# Faint while it gathers, and bright at the moment to press it.
+	var left: float = foe.cycle.windup_seconds * (1.0 - foe.cycle.progress) if now else 1.0
+	_words.modulate.a = 1.0 if left < PRESS_NOW else 0.35
+	_words.text = "%s   Pan up, as it swings" % ("RT / R2" if _pad else ActionPrompt.button_name(
 			&"parry", ActionPrompt.Device.KEYBOARD_MOUSE)) if show_it else ""
 
 
