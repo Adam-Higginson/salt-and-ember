@@ -17,8 +17,8 @@ uniform sampler2D foam : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform vec4 colour : source_color = vec4(0.90, 0.95, 1.0, 1.0);
 // How thick the mist and the boil are.
-uniform float mist : hint_range(0.0, 1.0) = 0.20;
-uniform float boil : hint_range(0.0, 1.0) = 0.8;
+uniform float mist : hint_range(0.0, 1.0) = 0.15;
+uniform float boil : hint_range(0.0, 1.0) = 0.72;
 // How strongly the bow shows with the sun behind you (0 for none).
 uniform float bow : hint_range(0.0, 2.0) = 0.26;
 uniform float own_light : hint_range(0.0, 1.0) = 0.12;
@@ -50,9 +50,9 @@ void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz + across * a * 2.0;
 	// Boiling water leaps and falls back; mist rolls out, slows, and rises.
 	float ease = 1.0 - (1.0 - age) * (1.0 - age);
-	vec3 leap = vec3(0.0, climb * 4.0 * age * (1.0 - age) * (0.5 + b), 0.0) + flow * age * 0.45;
+	vec3 leap = vec3(0.0, climb * 4.0 * age * (1.0 - age) * (0.5 + b), 0.0) + flow * age * (0.45 + 0.5 * b);
 	vec3 roll = vec3(0.0, climb * (0.25 * ease + 0.75 * age * age) * (0.6 + 0.8 * b), 0.0)
-			+ flow * ease * (0.5 + b) * 1.1 + across * a * ease * 1.2;
+			+ flow * ease * (0.5 + b) * 1.1 + across * a * ease * 0.6;
 	at += mix(leap, roll, kind);
 	at.xz += wind_direction * wind_strength * 0.55 * age * age * kind;
 	float size = INSTANCE_CUSTOM.z * mix(0.7 + 0.5 * age, 0.45 + 1.0 * ease, kind);
@@ -76,7 +76,7 @@ void fragment() {
 	float cloud = texture(foam, UV * mix(0.55, 0.30, kind) + own + vec2(0.0, age * 0.16)).b;
 	float froth = texture(foam, UV * mix(0.42, 0.22, kind) - own + vec2(age * 0.12, 0.0)).g;
 	float shape = 1.0 - far + (cloud - 0.5) * 0.75 + (froth - 0.5) * mix(0.45, 0.15, kind);
-	float soft = mix(0.35, 0.85, kind);
+	float soft = mix(0.62, 0.85, kind);
 	float cover = smoothstep(0.12, 0.12 + soft, shape) * (1.0 - smoothstep(0.80, 1.0, far));
 	float fade = smoothstep(0.0, 0.16, age) * (1.0 - smoothstep(0.35, 1.0, age));
 

@@ -77,7 +77,7 @@ const MOUTH_BREAK: float = 2.6
 ## this, in metres, and a weir of piled boulders holds it in there: how many
 ## cross-pieces apart they lie, how big they are, how far each course is below
 ## the one above and how much further out it lies.
-const DAM_BELOW: float = 0.75
+const DAM_BELOW: float = 0.5
 const DAM_EVERY: int = 3
 const DAM_SIZE: Vector2 = Vector2(0.5, 0.95)
 const DAM_COURSE: float = 0.34
@@ -467,8 +467,8 @@ func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
 			for course_down: int in 14:
 				var size: float = _rng.randf_range(DAM_SIZE.x, DAM_SIZE.y)
 				var at: Vector2 = Vector2(edge.x, edge.z) + out.orthogonal() * _rng.randf_range(-0.12, 0.12) \
-						+ out * (0.1 + DAM_LEAN * course_down + _rng.randf_range(-0.08, 0.08))
-				var stone_middle: float = surface[row] - 0.10 - DAM_COURSE * course_down \
+						+ out * (0.04 + DAM_LEAN * course_down + _rng.randf_range(-0.08, 0.08))
+				var stone_middle: float = surface[row] + 0.02 - DAM_COURSE * course_down \
 						+ _rng.randf_range(-0.06, 0.06)
 				# The last course is half sunk in the ground.
 				if stone_middle + size * 0.3 < _height(at):
@@ -635,6 +635,9 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 			tints.append(_tint())
 
 	cliffs.finish(self)
+	for child: Node in get_children():
+		if child is Waterfall:
+			(child as Waterfall).break_on(cliffs.in_the_way())
 
 
 ## A few big rocks round the spring's head, which the water comes out from

@@ -40,8 +40,15 @@ const MIST_SEEN: float = 160.0
 const WATER_LAYER: int = 1 << 11
 ## How far to each side of the water the rock is wet, and how far away it
 ## still looks it, in metres.
-const WET_PAST: float = 2.1
+const WET_PAST: float = 2.9
 const WET_SEEN: float = 90.0
+## Where the water strikes a rock on its way down: how finely that is looked
+## for across the fall, how far each step of the water running off the rock is,
+## in metres, how many steps it runs, and how fast, in metres a second.
+const STRIKES: int = 48
+const RUN_STEP: float = 0.1
+const RUN_STEPS: int = 30
+const RUN_SPEED: float = 2.4
 
 ## How far the water drops, in metres, and half how wide it is.
 var height: float = 0.0
@@ -78,6 +85,162 @@ func build(middle: PackedVector2Array, lip: float, drop: float, half_width: floa
 	_raise_mist()
 	_throw_drops()
 	_wet_the_rock()
+
+
+## Breaks the water on any of [param rocks] standing in its way: spray where it
+## strikes, and a sheet of it running down over the rock and off its edge.
+## The rocks must be this fall's siblings.
+func break_on(rocks: Array[Node3D]) -> void:
+	var shapes: Array[TriangleMesh] = []
+	var places: Array[Transform3D] = []
+	for rock: Node3D in rocks:
+		if rock.position.distance_to(_spot(1, 0.0, 0.7)) > height + half:
+			continue
+		for node: Node in rock.find_children("*", "MeshInstance3D", true, false):
+			var part: MeshInstance3D = node as MeshInstance3D
+			var place: Transform3D = part.transform
+			var above: Node = part.get_parent()
+			while above != rock and above is Node3D:
+				place = (above as Node3D).transform * place
+				above = above.get_parent()
+			shapes.append(part.mesh.generate_triangle_mesh())
+			places.append(rock.transform * place)
+	var struck: Array[PackedVector3Array] = []
+	var runs: Array[PackedVector3Array] = []
+	var faces: Array[PackedVector3Array] = []
+	var spray: Array[Transform3D] = []
+	var customs: PackedColorArray = PackedColorArray()
+	for i: int in STRIKES + 1:
+		var side: float = lerpf(-0.97, 0.97, float(i) / STRIKES)
+		# Not before it has gathered speed: at the lip it only slides past.
+		for row: int in range(DOWN * 2 / 5, DOWN):
+			var hit: PackedVector3Array = _meet(shapes, places, _spot(1, side, float(row) / DOWN),
+					_spot(1, side, float(row + 1) / DOWN))
+			# Only on its upper side, and not on what stands in the pool.
+			if hit.is_empty() or hit[1].y < 0.12 or hit[0].y < foot().y + 0.4:
+				continue
+			struck.append(hit)
+			for k: int in 2:
+				spray.append(Transform3D(Basis(_across * 0.05, Vector3.UP, _flow),
+						hit[0] + hit[1] * 0.06))
+				customs.append(Color(_rng.randf(), 0.0, _rng.randf_range(0.14, 0.34), 0.10))
+			break
+		if struck.size() == i:
+			struck.append(PackedVector3Array())
+	for i: int in struck.size():
+		var run: PackedVector3Array = PackedVector3Array()
+		var face: PackedVector3Array = PackedVector3Array()
+		if not struck[i].is_empty():
+			# How far it is to the dry columns on either side says which way it fans.
+			var before: int = 0
+			while i - before >= 0 and not struck[i - before].is_empty():
+				before += 1
+			var after: int = 0
+			while i + after < struck.size() and not struck[i + after].is_empty():
+				after += 1
+			_run_off(shapes, places, struck[i], float(before - after) / (before + after), run, face)
+		runs.append(run)
+		faces.append(face)
+	if spray.is_empty():
+		return
+	_scatter("Splash", spray, customs, _material(MIST), 2.5 + height * 0.5, DROPS_SEEN)
+	_lay_the_run_off(runs, faces)
+
+
+# The first place between [param from] and [param to] where one of the
+# [param shapes] is met, and which way it faces there (nothing if none is).
+func _meet(shapes: Array[TriangleMesh], places: Array[Transform3D], from: Vector3,
+		to: Vector3) -> PackedVector3Array:
+	var nearest: PackedVector3Array = PackedVector3Array()
+	var best: float = INF
+	for i: int in shapes.size():
+		var back: Transform3D = places[i].affine_inverse()
+		var hit: Dictionary = shapes[i].intersect_segment(back * from, back * to)
+		if hit.is_empty():
+			continue
+		var met: Vector3 = hit["position"]
+		var normal: Vector3 = hit["normal"]
+		var at: Vector3 = places[i] * met
+		if from.distance_to(at) < best:
+			best = from.distance_to(at)
+			var facing: Vector3 = (places[i].basis.inverse().transposed() * normal).normalized()
+			if facing.dot(to - from) > 0.0:
+				facing = -facing
+			nearest = PackedVector3Array([at, facing])
+	return nearest
+
+
+# Follows the water from where it struck ([param hit]) down over the rock and
+# off its edge to the pool.
+# [param fan] is which way it spreads, -1 to 1 across the fall.
+func _run_off(shapes: Array[TriangleMesh], places: Array[Transform3D], hit: PackedVector3Array,
+		fan: float, run: PackedVector3Array, face: PackedVector3Array) -> void:
+	var at: Vector3 = hit[0]
+	var facing: Vector3 = hit[1]
+	var going: Vector3 = _flow
+	var falling: float = 0.0
+	for step: int in RUN_STEPS:
+		run.append(at + facing * 0.07)
+		face.append(facing)
+		if falling > 0.0:
+			falling += 0.35
+			going = (going + Vector3.DOWN * falling).normalized()
+			at = at + going * RUN_STEP * 1.4
+		else:
+			var down: Vector3 = Vector3.DOWN - facing * facing.dot(Vector3.DOWN)
+			# It fans out as it goes, or it would gather into one thin cord.
+			going = (going * 0.4 + down + _flow * 0.15 + _across * fan * 0.35).normalized()
+			var next: Vector3 = at + going * RUN_STEP
+			var under: PackedVector3Array = _meet(shapes, places, next + facing * 0.22, next - facing * 0.22)
+			if under.is_empty():
+				falling = 0.1
+				at = next
+			else:
+				at = under[0]
+				facing = (facing + under[1]).normalized()
+		at.y = maxf(at.y, foot().y)
+
+
+func _lay_the_run_off(runs: Array[PackedVector3Array], faces: Array[PackedVector3Array]) -> void:
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var made: bool = false
+	for i: int in runs.size() - 1:
+		if runs[i].is_empty() or runs[i + 1].is_empty():
+			continue
+		for step: int in RUN_STEPS - 1:
+			var corners: Array[Vector2i] = [Vector2i(i, step), Vector2i(i + 1, step),
+					Vector2i(i, step + 1), Vector2i(i + 1, step + 1)]
+			# Not across a break in the rock.
+			if runs[i][step].distance_to(runs[i + 1][step]) > 0.5 \
+					or runs[i][step + 1].distance_to(runs[i + 1][step + 1]) > 0.5:
+				break
+			for k: int in [0, 1, 2, 1, 3, 2]:
+				var column: int = corners[k].x
+				var row: int = corners[k].y
+				var side: float = lerpf(-1.0, 1.0, float(column) / STRIKES)
+				# Fraying at the sides of the sheet, wherever those are.
+				var rim: float = 1.0
+				for off: int in range(-4, 5):
+					var near: int = column + off
+					if near < 0 or near >= runs.size() or runs[near].is_empty():
+						rim = minf(rim, (absf(off) - 1.0) / 4.0)
+				tool.set_normal(faces[column][row])
+				tool.set_tangent(Plane(_across, 1.0))
+				tool.set_uv(Vector2(side * half, row * RUN_STEP / RUN_SPEED))
+				tool.set_uv2(Vector2(rim * 0.5, 0.8))
+				tool.set_color(Color(0.3, 0.35 + 0.3 * _tongue(side), might()))
+				tool.add_vertex(runs[column][row])
+				made = true
+	if not made:
+		return
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+	sheet.name = "RunOff"
+	sheet.mesh = tool.commit()
+	sheet.material_override = _material(CURTAIN)
+	sheet.layers = WATER_LAYER
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
 
 
 ## How much of a tall fall this is, 0 to 1.
@@ -170,9 +333,9 @@ func _raise_mist() -> void:
 				_rng.randf_range(0.34, 0.66) * lerpf(0.72, 1.0, strong) * heavy,
 				lerpf(0.09, 0.40, strong)))
 	# Mist off it.
-	for i: int in roundi(lerpf(4.0, 26.0, strong)):
-		var at: Vector3 = land + _flow * _rng.randf_range(0.0, 0.5) + Vector3.UP * 0.1
-		places.append(Transform3D(Basis(_across * half * 0.75, Vector3.UP, _flow), at))
+	for i: int in roundi(lerpf(8.0, 38.0, strong)):
+		var at: Vector3 = land + _flow * _rng.randf_range(0.0, 0.4) - Vector3.UP * 0.1
+		places.append(Transform3D(Basis(_across * half * 0.6, Vector3.UP, _flow), at))
 		customs.append(Color(_rng.randf(), 1.0, _rng.randf_range(0.8, 1.9) * lerpf(0.4, 1.0, strong),
 				lerpf(0.4, 2.3, strong)))
 	_scatter("Mist", places, customs, _material(MIST), 2.5 + height * 0.5, MIST_SEEN * maxf(strong, 0.3))

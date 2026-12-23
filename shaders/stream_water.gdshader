@@ -254,6 +254,8 @@ void fragment() {
 	SPECULAR = 0.6 * cover;
 	// Thinning to nothing at its very edge.
 	ALPHA = clamp(smoothstep(0.0, 0.05, thick) * shows, 0.0, 1.0);
+	// The froth eats the edges of a pool, so it never ends in a ruled line.
+	ALPHA *= 1.0 - (1.0 - steep) * smoothstep(0.0, 0.035, abs(UV.x - 0.5) - 0.455 - (close - 0.5) * 0.07);
 	// Its last edges are ragged foam, never a rim.
 	float ending = clamp(struck.w - 1.0, 0.0, 1.0);
 	ALPHA *= 1.0 - ending * smoothstep(0.24, 0.46, abs(UV.x - 0.5) + (1.0 - close) * 0.10);

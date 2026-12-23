@@ -104,11 +104,6 @@ void fragment() {
 	float raw = textureLod(depth_texture, SCREEN_UV, 0.0).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float gap = VERTEX.z - behind.z / behind.w;
-	// It bursts white where it strikes a rock standing in its way.
-	float burst = (1.0 - smoothstep(0.02, 0.24, gap + (eaten - 0.5) * 0.16))
-			* smoothstep(0.08, 0.3, down) * COLOR.b;
-	ALBEDO = mix(ALBEDO, white_colour.rgb, burst * 0.9);
-	cover = max(cover, burst * smoothstep(0.35, 0.65, eaten + thread * 0.3) * fray * 0.8);
 	ALPHA = cover * mix(0.93, 0.88, curtain) * smoothstep(0.0, 0.003, UV2.y)
 			* smoothstep(0.0, 0.06, gap);
 }

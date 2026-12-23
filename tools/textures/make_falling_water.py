@@ -92,12 +92,12 @@ def wet():
     v, u = np.mgrid[0:SIZE, 0:SIZE] / (SIZE - 1.0)
     runs = noise(12, 1.6)
     edge = np.minimum(1.0 - np.abs(u * 2.0 - 1.0), 0.6 * np.minimum(v * 2.0, (1.0 - v) * 2.0) + 0.02)
-    there = np.clip((edge - 0.05 - runs * 0.26) / 0.34, 0.0, 1.0)
+    there = np.clip((edge - 0.03 - runs * 0.26) / 0.26, 0.0, 1.0)
     there = there * there * (3.0 - 2.0 * there)
     ones = np.ones((SIZE, SIZE))
     dark = [ones * 0.20, ones * 0.18, ones * 0.185]
-    shine = [ones, 0.16 + 0.34 * noise(20, 6), ones * 0.0]
-    return dark + [there * (0.80 + 0.14 * runs)], shine
+    shine = [ones, 0.30 + 0.34 * noise(20, 6), ones * 0.0]
+    return dark + [there * (0.72 + 0.20 * runs)], shine
 
 
 def save(name, channels):
