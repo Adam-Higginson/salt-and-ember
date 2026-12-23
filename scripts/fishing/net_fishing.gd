@@ -77,7 +77,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_ready and not can_use():
+	# Let go while the game was paused, and nobody would have said.
+	if is_ready and not (can_use() and Input.is_action_pressed("use_tool")):
 		_drop()
 	if is_ready:
 		player.stride_factor *= PACE

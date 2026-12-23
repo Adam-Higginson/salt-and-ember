@@ -124,6 +124,7 @@ var _blocked: float = 0.0
 var _flying: bool = false
 # Whether the hook has the player, rather than their own two feet.
 var _held: bool = false
+var _controls: int = 0
 var _hanging: bool = false
 var _flat_speed: Vector3 = Vector3.ZERO
 var _climb_from: Vector3 = Vector3.ZERO
@@ -219,6 +220,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if _held and player.global_position.distance_to(_was_at) > 3.0:
+		# A defeat or a scene moved them, so they stay where they were put.
+		_free_player()
+		player.reset_motion()
+		_let_go()
+	elif _held and not player.holds_controls(_controls):
+		# A conversation or a scene wants them.
+		release(0.0)
 	_hold_aim(delta)
 	match state:
 		State.OUT:
@@ -239,10 +248,6 @@ func _physics_process(delta: float) -> void:
 		State.BACK:
 			if _guns[_firing].mode == HookLauncher.Mode.HOME:
 				_come_home()
-	if _held and player.global_position.distance_to(_was_at) > 3.0:
-		# A defeat or a scene moved them.
-		_free_player()
-		_let_go()
 	if _held:
 		_was_at = player.global_position
 	if _flying:
@@ -459,7 +464,7 @@ func _take_player() -> void:
 	var speed: Vector3 = player.velocity if not _held else Vector3.ZERO
 	player.reset_motion()
 	player.velocity = speed * 0.5
-	player.controls_enabled = false
+	_controls = player.take_controls()
 	# The hook moves the player from here.
 	player.set_physics_process(false)
 	_was_at = player.global_position
@@ -481,7 +486,7 @@ func _take_fish() -> void:
 		_wind_back()
 		return
 	player.reset_motion()
-	player.controls_enabled = false
+	_controls = player.take_controls()
 	player.set_physics_process(false)
 	_was_at = player.global_position
 	_flying = false
@@ -673,7 +678,7 @@ func _free_player() -> void:
 	_holding = -1
 	_anchor = null
 	player.set_physics_process(true)
-	player.controls_enabled = true
+	player.give_back_controls(_controls)
 	_play(&"", &"")
 
 
@@ -719,7 +724,9 @@ func _prompt() -> String:
 		return ""
 	match aim.kind:
 		HookCatch.Kind.FETCH:
-			return "Pull %s to you" % aim.food.item.item.display_name
+			# Something may have eaten it since it was sighted.
+			return "Pull %s to you" % aim.food.item.item.display_name \
+					if is_instance_valid(aim.food) else ""
 		HookCatch.Kind.LINE:
 			return "Hook the line"
 		HookCatch.Kind.FISH:

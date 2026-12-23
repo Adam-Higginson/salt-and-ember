@@ -58,7 +58,10 @@ const MANTLE_SECONDS: float = 0.34
 
 ## Whether the player walks when you push the stick. Off while asleep or in
 ## a cutscene: they stand still, but the deck still carries them as it sails.
-var controls_enabled: bool = true
+var controls_enabled: bool = true:
+	set(on):
+		controls_enabled = on
+		_controls_set += 1
 
 ## Player-driven speed over the floor, excluding the deck's own motion.
 var travel: Vector3 = Vector3.ZERO
@@ -132,6 +135,7 @@ var _track_drop: bool = false
 var _aim: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _carry: Vector3 = Vector3.ZERO
+var _controls_set: int = 0
 # Whether [method launch] threw them, so pushing back slows them in the air.
 var _launched: bool = false
 var _grace: float = 0.0
@@ -391,6 +395,25 @@ func give_owned_tools() -> void:
 ## own may be somewhere you put it down.
 func give_missing_tools() -> void:
 	_retry_owned_tools()
+
+
+## Switches the controls off for something that carries the player for a while.
+## Keep what it returns for [method give_back_controls].
+func take_controls() -> int:
+	controls_enabled = false
+	return _controls_set
+
+
+## Whether nothing has switched the controls on or off since [param taken].
+func holds_controls(taken: int) -> bool:
+	return _controls_set == taken
+
+
+## Switches them back on, unless something else has switched them since: a
+## conversation that began on the way keeps them.
+func give_back_controls(taken: int) -> void:
+	if holds_controls(taken):
+		controls_enabled = true
 
 
 ## Stop after a rescue or teleport, including any movement queued before it.

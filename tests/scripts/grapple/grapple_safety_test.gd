@@ -119,3 +119,36 @@ func test_pushing_at_a_wall_you_can_walk_away_from_does_nothing() -> void:
 	await walk(_runner, "move_up", 240)
 
 	assert_float(_player.global_position.distance_to(Vector3(12, 0, -0.4))).is_less(1.0)
+
+
+func test_small_steps_in_the_open_are_not_being_stuck() -> void:
+	await _start(FAR_OUT)
+	var back: SafeReturn = _beach.get_node("SafeReturn") as SafeReturn
+	var helped: Array[bool] = []
+	back.brought_back.connect(func() -> void: helped.append(true))
+	for i: int in 40:
+		await walk(_runner, "move_left" if i % 2 == 0 else "move_right", 6)
+		await physics_ticks(_runner, 6)
+	await physics_ticks(_runner, 60)
+
+	assert_array(helped).is_empty()
+
+
+func test_a_conversation_on_the_way_keeps_the_controls() -> void:
+	await _start_pulling()
+
+	_player.controls_enabled = false
+	await physics_ticks(_runner, 60)
+
+	assert_bool(_player.controls_enabled).is_false()
+	assert_bool(_player.is_physics_processing()).is_true()
+	assert_int(_hook.state).is_not_equal(Grapple.State.PULLING)
+
+
+func test_being_moved_part_way_leaves_you_where_you_were_put() -> void:
+	await _start_pulling()
+
+	_player.global_position = Vector3(3, 0.2, 17)
+	await physics_ticks(_runner, 40)
+
+	assert_float(_player.global_position.distance_to(Vector3(3, 0, 17))).is_less(0.5)

@@ -52,6 +52,19 @@ func test_being_moved_off_the_line_frees_you() -> void:
 	assert_float(_player.global_position.distance_to(Vector3(3, 0.2, 17))).is_less(1.0)
 
 
+func test_a_conversation_on_the_way_down_keeps_the_controls() -> void:
+	await _start()
+	_line.ride(_player)
+	await physics_ticks(_runner, 10)
+
+	_player.controls_enabled = false
+	await physics_ticks(_runner, 5)
+
+	assert_bool(_line.is_ridden()).is_false()
+	assert_bool(_player.controls_enabled).is_false()
+	assert_bool(_player.is_physics_processing()).is_true()
+
+
 func test_food_sent_down_leaves_the_hook_free_again() -> void:
 	await _start()
 	var fish: ItemInstance = ItemInstance.new(TestBeach.HERRING)

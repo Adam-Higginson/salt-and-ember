@@ -140,6 +140,37 @@ func _herring() -> int:
 		return item.item.id == &"herring").size()
 
 
+func test_only_wading_stops_at_the_deep_water() -> void:
+	await _start()
+	var out: float = _cove.wading_limit() + 4.0
+	var jetty: StaticBody3D = static_box(Vector3(4, 0.4, 4), _cove.to_global(Vector3(0, 0.8, out)))
+	_beach.add_child(jetty)
+	auto_free(jetty)
+	place_player_3d(_runner, _cove.to_global(Vector3(0, 1.05, out)))
+	await physics_ticks(_runner, 20)
+	assert_float(_cove.to_local(_player.global_position).z).is_equal_approx(out, 0.2)
+
+	place_player_3d(_runner, _cove.to_global(Vector3(8, _cove.level - 0.5, out)))
+	await physics_ticks(_runner, 5)
+	assert_float(_cove.to_local(_player.global_position).z).is_less_equal(_cove.wading_limit() + 0.1)
+
+
+func test_letting_go_of_the_net_while_paused_puts_it_down() -> void:
+	await _start()
+	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
+	_choose(NetFishing.TOOL)
+	await physics_ticks(_runner, 3)
+	_hold("use_tool", true)
+	net.is_ready = true
+	await physics_ticks(_runner, 3)
+	assert_bool(net.is_ready).is_true()
+
+	# The release never reaches the net itself.
+	_hold("use_tool", false)
+	await physics_ticks(_runner, 3)
+	assert_bool(net.is_ready).is_false()
+
+
 func _stand(at: Vector3) -> void:
 	var out: float = _cove.to_local(at).z
 	place_player_3d(_runner, Vector3(at.x, FishingCove.bed(out) + 0.05, at.z))

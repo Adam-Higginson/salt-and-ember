@@ -24,6 +24,8 @@ const STEP: float = 0.8
 @export var level: float = -0.35
 
 var _stepped: Vector3 = Vector3.INF
+# In the water, or jumping from it. Not on a jetty over it, or carried across.
+var _wading: bool = false
 
 
 ## The cove [param at] is in, or null.
@@ -76,13 +78,18 @@ func _physics_process(_delta: float) -> void:
 		return
 	var here: Vector3 = to_local(player.global_position)
 	var wet: float = depth(player.global_position)
+	var above: bool = here.y > level
+	if not above:
+		_wading = true
+	elif wet <= 0.0 or player.is_on_floor() or not player.controls_enabled:
+		_wading = false
 	if wet <= 0.0:
 		return
-	if wet > DEEPEST:
+	if wet > DEEPEST and _wading:
 		# As far as they can go: the water holds them there.
 		here.z = minf(here.z, wading_limit())
 		player.global_position = to_global(here)
-	if here.y > level:
+	if above:
 		return
 	player.stride_factor *= lerpf(1.0, WADE, clampf(wet / DEEPEST, 0.0, 1.0))
 	if _stepped.distance_to(here) > STEP:

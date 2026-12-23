@@ -72,7 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_draw_knife_when_empty()
-	if _aiming and not can_throw():
+	# Let go while the game was paused, and nobody would have said.
+	if _aiming and not (can_throw() and Input.is_action_pressed("use_tool")):
 		_aiming = false
 	_ring.visible = _aiming
 	for dot: MeshInstance3D in _dots:

@@ -49,6 +49,7 @@ var along: float = 0.0
 var pace: float = 0.0
 var hung: ItemInstance = null
 
+var _controls: int = 0
 var _rider: Player3D = null
 var _held_at: Vector3 = Vector3.ZERO
 var _from: Vector3 = Vector3.ZERO
@@ -149,7 +150,7 @@ func ride(player: Player3D, from: float = 0.0, speed: float = 0.0) -> bool:
 	along = from
 	pace = clampf(speed, start_speed, top_speed)
 	player.reset_motion()
-	player.controls_enabled = false
+	_controls = player.take_controls()
 	# The line moves the player from here, not the ground.
 	player.set_physics_process(false)
 	_enter(State.RIDING)
@@ -201,6 +202,10 @@ func _ride(delta: float) -> void:
 			_free_rider()
 		_enter(State.RETURNING)
 		return
+	if not _rider.holds_controls(_controls):
+		# A conversation or a scene wants them.
+		release(0.0, 0.0)
+		return
 	var down: Vector3 = direction(along)
 	pace = clampf(pace - down.y * GRAVITY * delta, start_speed, top_speed)
 	along = minf(1.0, along + pace * delta / length())
@@ -221,7 +226,7 @@ func _free_rider() -> void:
 	if detector != null:
 		detector.clear_busy()
 	_rider.set_physics_process(true)
-	_rider.controls_enabled = true
+	_rider.give_back_controls(_controls)
 	_rider = null
 
 

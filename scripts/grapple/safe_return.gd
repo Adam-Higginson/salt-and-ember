@@ -10,6 +10,10 @@ signal brought_back
 ## Footings nearer than this are the same place, in metres.
 const APART: float = 1.5
 const KEPT: int = 6
+## Going faster than this, in metres per second, is getting somewhere, and wipes out
+## time spent stuck this many times as fast as it built up.
+const FREE_PACE: float = 0.6
+const FREEING: float = 3.0
 
 @export var player: Player3D
 @export var fade: ScreenFade
@@ -51,6 +55,13 @@ func _physics_process(delta: float) -> void:
 		_first = Vector3.ZERO
 		_tried_another = false
 		return
+	if player.get_real_velocity().slide(Vector3.UP).length() > FREE_PACE:
+		# Small steps about, as when lining up a shot, aren't being stuck.
+		_pushed = maxf(0.0, _pushed - delta * FREEING)
+		if _pushed <= 0.0:
+			_first = Vector3.ZERO
+			_tried_another = false
+		return
 	var push: Vector3 = player.stick_direction()
 	if push.length() < 0.5:
 		return
@@ -73,13 +84,13 @@ func _bring_back() -> void:
 		_pushed = 0.0
 		return
 	_helping = true
-	player.controls_enabled = false
+	var controls: int = player.take_controls()
 	if fade != null:
 		await fade.fade_out(0.3)
 	player.global_position = to + Vector3.UP * 0.05
 	player.reset_motion()
 	player.reset_physics_interpolation()
-	player.controls_enabled = true
+	player.give_back_controls(controls)
 	if fade != null:
 		await fade.fade_in(0.4)
 	_from = Vector3.INF
