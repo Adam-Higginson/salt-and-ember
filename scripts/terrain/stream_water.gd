@@ -407,16 +407,15 @@ func _give_it_a_voice(points: PackedVector2Array, surface: PackedFloat32Array,
 		roar.fall(fall.height, falls_db)
 		add_child(roar)
 	var line: PackedVector3Array = PackedVector3Array()
-	var beach_from: int = -1
+	var beach: PackedFloat32Array = PackedFloat32Array()
 	for row: int in points.size():
 		if sheets[row] > 0.0:
 			continue
-		if beach_from < 0 and _beach(far[row]) > 0.5:
-			beach_from = line.size()
+		beach.append(_beach(far[row]))
 		line.append(Vector3(points[row].x, surface[row], points[row].y))
 	var running: WaterSound = WaterSound.new()
 	running.name = "RunningSound"
-	running.follow(line, beach_from if beach_from >= 0 else line.size(), running_db)
+	running.follow(line, beach, running_db)
 	add_child(running)
 
 

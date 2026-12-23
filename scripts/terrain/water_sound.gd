@@ -6,7 +6,7 @@ extends AudioStreamPlayer3D
 ## whoever is listening ([method follow]).
 ##
 ## The recordings are third-party and kept out of the repository. Without them,
-## and in the editor, it stays silent. A zone can duck or muffle it by the names
+## and in the editor, it stays silent. A zone can duck it by the names
 ## [code]Waterfalls[/code] and [code]Stream[/code] ([AmbienceZone]).
 
 const FALLING: String = "res://assets/third_party/elevenlabs/home_stream/waterfall.ogg"
@@ -31,8 +31,7 @@ var full_db: float = 0.0
 
 var _layer: String = ""
 var _line: PackedVector3Array = PackedVector3Array()
-var _beach_from: int = 0
-var _bed: SoundBed = null
+var _beach: PackedFloat32Array = PackedFloat32Array()
 
 
 ## A fall [param height] metres tall, at [param loudest] decibels were it the tallest.
@@ -43,19 +42,23 @@ func fall(height: float, loudest: float) -> void:
 	pitch_scale = lerpf(PITCH.x, PITCH.y, might)
 	unit_size = lerpf(FULL_WITHIN.x, FULL_WITHIN.y, might)
 	max_distance = lerpf(HEARD_TO.x, HEARD_TO.y, might)
+	# However near you stand, no louder than that.
+	max_db = full_db
 	_load(FALLING)
 
 
-## Water running along [param line], which is over a beach from its point
-## [param beach_from] on. It is heard from the nearest place on it.
-func follow(line: PackedVector3Array, beach_from: int, loudest: float) -> void:
+## Water running along [param line], heard from the nearest place on it.
+## [param beach] is how much of a trickle over a beach it is at each point, 0 to 1.
+func follow(line: PackedVector3Array, beach: PackedFloat32Array, loudest: float) -> void:
 	_layer = "Stream"
 	_line = line
-	_beach_from = beach_from
+	_beach = beach
 	full_db = loudest
 	unit_size = RUN_FULL_WITHIN
 	max_distance = RUN_HEARD_TO
-	_load(RUNNING)
+	max_db = full_db
+	if not line.is_empty():
+		_load(RUNNING)
 
 
 func _ready() -> void:
@@ -64,7 +67,6 @@ func _ready() -> void:
 	if stream == null or Engine.is_editor_hint():
 		set_process(false)
 		return
-	_bed = get_tree().get_first_node_in_group(SoundBed.GROUP) as SoundBed
 	_process(0.0)
 	# Each starts somewhere else in the recording, or they would beat together.
 	play(fposmod(get_index() * 0.618, 1.0) * stream.get_length())
@@ -76,13 +78,15 @@ func _process(_delta: float) -> void:
 	if not _line.is_empty() and camera != null:
 		var row: int = nearest(camera.global_position)
 		global_position = _line[row]
-		var beach: bool = row >= _beach_from
-		loud += BEACH_QUIETER if beach else 0.0
-		pitch_scale = BEACH_PITCH if beach else 1.0
-	var gain: float = AmbienceZone.gain_for(get_tree(), PackedStringArray([_layer]))
-	if is_instance_valid(_bed):
-		gain *= 1.0 - _bed.hush
-	volume_db = BedMix.to_db(gain, loud)
+		loud += BEACH_QUIETER * _beach[row]
+		pitch_scale = lerpf(1.0, BEACH_PITCH, _beach[row])
+	volume_db = BedMix.to_db(left_by_the_zones(), loud)
+
+
+## How much of it, 0 to 1, the zones and a hushed sound bed leave.
+func left_by_the_zones() -> float:
+	return AmbienceZone.gain_for(get_tree(), PackedStringArray([_layer])) \
+			* AmbienceZone.quiet_factor(get_tree())
 
 
 ## Which point of the running water is nearest to [param from].
