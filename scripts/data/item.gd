@@ -70,6 +70,9 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## What sorts of food it is: honey cake is both bread and sweet. Empty for
 ## things nothing would eat.
 @export var food_kinds: Array[FoodKind] = []
+## Whether it can be thrown. Not for anything a job needs and can't be had twice: the
+## sea doesn't give things back.
+@export var throwable: bool = true
 ## Which container it can be put away in. See Storage in docs/gdd/crew-cooking-storage.md.
 @export var storage: StorageKind = StorageKind.NONE
 ## For vessels, how it's drawn (see [ItemModel]).

@@ -10,6 +10,8 @@ const DOWN: PackedVector3Array = [Vector3(-41.6, 3.8, 25.2), Vector3(-43.6, 3.1,
 const BEHIND: PackedVector3Array = [Vector3(-46.6, 1.2, 28.0), Vector3(-46.6, 1.1, 30.0),
 		Vector3(-47.0, 1.1, 31.2), Vector3(-47.9, 1.0, 32.5), Vector3(-49.2, 0.9, 33.0),
 		Vector3(-50.6, 0.7, 32.6), Vector3(-52.3, 0.6, 32.3)]
+## Up on the rocks south of the crate, in the hook's reach.
+const ROCKS_ABOVE: Vector3 = Vector3(-44.95, 8.87, 33.8)
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters
@@ -47,6 +49,11 @@ func after_test() -> void:
 
 func test_you_can_creep_round_the_crab_and_walk_out() -> void:
 	assert_bool(_beach.crab.visible).is_false()
+	place_player_3d(_runner, _beach.crab.global_position + Vector3(2.0, 0.3, 0.0))
+	await physics_ticks(_runner, 5)
+	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
+	lock.press()
+	assert_object(lock.target).is_null()
 	Game.dialogue.set_flag(LentTool.FROM)
 	assert_bool(_beach.crab.visible).is_true()
 	place_player_3d(_runner, DOWN[0] + Vector3.UP * 0.3)
@@ -93,8 +100,17 @@ func test_a_nip_costs_a_heart_and_never_the_last() -> void:
 func test_bait_dropped_in_the_shallows_still_draws_the_crab() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
 	place_player_3d(_runner, DOWN[0] + Vector3.UP * 0.3)
-	var edge: Vector3 = _beach.crab.global_position + Vector3(-4.6, 0.0, 1.0)
+	await physics_ticks(_runner, 20)
+	# The pots only give two crabs, and Tom's barrel wants both: they aren't bait.
+	var thrower: Thrower = _world.find_children("*", "Thrower", true, false)[0] as Thrower
+	_player.toolbar.add(ItemInstance.new(load("res://data/items/crab.tres") as Item))
+	assert_bool(thrower.can_throw()).is_false()
+	_player.toolbar.take_top()
 	var herring: ItemInstance = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+	_player.toolbar.add(herring)
+	assert_bool(thrower.can_throw()).is_true()
+	_player.toolbar.take_top()
+	var edge: Vector3 = _beach.crab.global_position + Vector3(-4.6, 0.0, 1.0)
 	ThrownFood.throw(_world, Vector3(edge.x, 0.5, edge.z), Vector3.ZERO, herring)
 	for i: int in 900:
 		if _beach.crab.is_eating():
@@ -103,12 +119,28 @@ func test_bait_dropped_in_the_shallows_still_draws_the_crab() -> void:
 	assert_bool(_beach.crab.is_eating()).is_true()
 
 
-func test_the_hook_can_fetch_the_packet() -> void:
+func test_the_hook_can_fetch_the_packet_from_the_rocks() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
-	var smell: Smell = _beach._smell
-	assert_bool(smell.is_in_group(Smell.GROUP) and smell.lying).is_true()
-	_player.toolbar.add(smell.take())
-	await physics_ticks(_runner, 5)
+	(_world.get_node(^"Launchers/Board") as LauncherBoard).take()
+	_world.walk.conversation.stop()
+	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
+	place_player_3d(_runner, ROCKS_ABOVE + Vector3.UP * 0.3)
+	await physics_ticks(_runner, 30)
+	_runner.simulate_action_press("interact")
+	for i: int in 25:
+		var way: Vector3 = _beach.packet.global_position \
+				- _player.camera_rig.camera.global_position
+		_player.camera_rig.yaw = CameraRig.yaw_along(way)
+		_player.camera_rig.pitch = asin(way.normalized().y)
+		await physics_ticks(_runner, 1)
+	var aimed: HookCatch = hook.aim
+	_runner.simulate_action_release("interact")
+	assert_int(aimed.kind).is_equal(HookCatch.Kind.FETCH)
+	hook.fire_at(aimed)
+	for i: int in 400:
+		if Shopping.has_spice(Game.dialogue):
+			break
+		await physics_ticks(_runner, 1)
 	_world.walk.conversation.stop()
 	assert_bool(Shopping.has_spice(Game.dialogue)).is_true()
 	assert_bool(_player.toolbar.has_item(&"spice_packet")).is_false()

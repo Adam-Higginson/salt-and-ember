@@ -34,9 +34,9 @@ var _level: float = 0.0
 var _heard: float = 0.0
 ## How far what the player is working at carries: the crate creaking.
 var _nearby: float = 0.0
-# What there was to creep up on, kept while the words fade.
-## The dials of creatures you have set eyes on and not yet left behind.
+# The dials of creatures you have set eyes on and not yet left behind.
 var _seen: Dictionary[Node, bool] = {}
+# What there was to creep up on, kept while the words fade.
 var _wanted: String = ""
 # Whether they've ever crept here, so the words can go from the lesson to a reminder.
 var _crept: bool = false

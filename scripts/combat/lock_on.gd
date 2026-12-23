@@ -113,7 +113,7 @@ func _candidates() -> Array[Node3D]:
 	var found: Array[Node3D] = []
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		var candidate: Node3D = node as Node3D
-		if candidate != null:
+		if candidate != null and candidate.is_visible_in_tree():
 			found.append(candidate)
 	return found
 
@@ -121,7 +121,8 @@ func _candidates() -> Array[Node3D]:
 # Whether lock-on can stay on [param what]: it still exists, can still be
 # locked on to, is near enough, and the player is free to act.
 func _can_keep(what: Node3D) -> bool:
-	if not is_instance_valid(what) or not what.is_in_group(GROUP):
+	if not is_instance_valid(what) or not what.is_in_group(GROUP) \
+			or not what.is_visible_in_tree():
 		return false
 	if not _player.controls_enabled:
 		return false
