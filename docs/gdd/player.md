@@ -40,6 +40,15 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - XP itself gets no journal spread: the Crafts page is the record.
 - The crafts and their numbers (thresholds, what each source pays, how much less a repeat pays and how little the poorest work earns) are data in `data/crafts/`, a draft to tune. Saved in the voyage; a save from before crafts starts at level 1, and a new voyage resets them. The console's `crafts` lists them and `crafts give <craft> <source>` pays one, for testing.
 
+### Ways round a problem (#873, #897)
+*Built and tried on the test beach (`scenes/prototype/islands/test_beach.tscn`, F6). **Nothing in the real game uses them yet:** the fish, the launchers and the crab each arrive in a change of their own.*
+
+- **Sneaking and noise.** C crouches, or ease the stick gently. Everything you do carries so many metres, shown on a small brass meter, and anything with ears within that hears it (`scripts/senses/`).
+- **Smell and throwing.** Hold Use with food in hand to throw it, further the longer you hold. Food smells, stronger once cooked, and each kind of creature has a list of what tempts it (`data/appetites/`). A creature that is after you is not distracted.
+- **The hungry crab** guards a post, looks at noises, and loses you if you break its sight or get far enough away. A sign over its head says what it is up to.
+- **The chain launchers.** Hold Interact to aim and Use to fire: the hook bites wood, rope or iron within 15 m and hauls you to it. From there climb, drop, or fire the other hand. Only a body tagged with a `step_surface` of `wood`, `rope` or `iron` can be gripped, so the island decides where they work. Hook lines are ridden down (`scripts/grapple/`).
+- **Fishing.** The net is quiet and gets up to three herring. The launcher hooks one big mackerel: lean against its run to tire it, yank when it splashes, three times. Losing it costs nothing (`scripts/fishing/`).
+
 ### The pause screen (#582)
 `Esc` or Start pauses into one screen with four pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts**, page three **Settings** and page four **Voyage**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
 
