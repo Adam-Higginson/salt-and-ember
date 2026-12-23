@@ -60,7 +60,7 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(_units[_next]):
 			continue
 		var unit: Node3D = _units[_next]
-		if may_rest(unit) and not _seen(unit, eyes):
+		if may_rest(unit) and not seen_from(unit, eyes):
 			_rest(unit)
 		else:
 			_wake(unit)
@@ -98,6 +98,22 @@ func may_rest(unit: Node3D) -> bool:
 	if person != null and person.directed:
 		return false
 	return not bounds.has_point(room.to_local(unit.global_position))
+
+
+## Whether any of what [param unit] draws is in view of one of [param eyes].
+func seen_from(unit: Node3D, eyes: Array[Camera3D]) -> bool:
+	if eyes.is_empty() or not unit.is_visible_in_tree():
+		return false
+	var drawn: Array[Node] = unit.find_children("*", "VisualInstance3D", true, false)
+	drawn.append(unit)
+	for eye: Camera3D in eyes:
+		var planes: Array[Plane] = eye.get_frustum()
+		for node: Node in drawn:
+			var shape: VisualInstance3D = node as VisualInstance3D
+			if shape != null and shape.is_visible_in_tree() \
+					and _in_view(shape.global_transform * shape.get_aabb(), planes):
+				return true
+	return false
 
 
 func _gather() -> void:
@@ -145,21 +161,6 @@ func _wake(unit: Node3D) -> void:
 	if unit.process_mode == Node.PROCESS_MODE_DISABLED:
 		unit.process_mode = _resting[unit.get_instance_id()]
 	_resting.erase(unit.get_instance_id())
-
-
-func _seen(unit: Node3D, eyes: Array[Camera3D]) -> bool:
-	if eyes.is_empty() or not unit.is_visible_in_tree():
-		return false
-	var drawn: Array[Node] = unit.find_children("*", "VisualInstance3D", true, false)
-	drawn.append(unit)
-	for eye: Camera3D in eyes:
-		var planes: Array[Plane] = eye.get_frustum()
-		for node: Node in drawn:
-			var shape: VisualInstance3D = node as VisualInstance3D
-			if shape != null and shape.is_visible_in_tree() \
-					and _in_view(shape.global_transform * shape.get_aabb(), planes):
-				return true
-	return false
 
 
 # Out of view only if the whole box is beyond one side of the view.

@@ -1,0 +1,116 @@
+extends GameTestSuite
+## Tests for IndoorRest: indoors, only what is drawn and out of sight stops, and
+## everything goes on as before once you're out.
+
+const HOUSE_AT: Vector3 = Vector3(0, 300, 0)
+
+var _world: Node3D
+var _room: Node3D
+var _rest: IndoorRest
+var _camera: Camera3D
+var _bird: Node3D
+var _bell: Node3D
+var _rope: MeshInstance3D
+
+
+func before_test() -> void:
+	_world = Node3D.new()
+	auto_free(_world)
+	_room = Node3D.new()
+	_room.position = HOUSE_AT
+	_world.add_child(_room)
+	_camera = Camera3D.new()
+	_world.add_child(_camera)
+	_bird = Node3D.new()
+	_bird.add_child(_box())
+	_world.add_child(_bird)
+	_bell = Node3D.new()
+	_bell.add_child(AudioStreamPlayer3D.new())
+	_rope = _box()
+	_bell.add_child(_rope)
+	_world.add_child(_bell)
+	_rest = IndoorRest.new()
+	_rest.room = _room
+	_rest.outdoors = [_bird, _bell]
+	_world.add_child(_rest)
+	add_child(_world)
+	_camera.make_current()
+
+
+func test_scenery_rests_while_you_are_indoors_and_wakes_outside() -> void:
+	await _go_in()
+	assert_bool(_bird.can_process()).is_false()
+	await _go_out()
+	assert_bool(_bird.can_process()).is_true()
+	assert_int(_bird.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+
+
+func test_a_sound_goes_on_while_what_is_beside_it_rests() -> void:
+	await _go_in()
+	assert_bool(_bell.can_process()).is_true()
+	assert_bool(_bell.get_child(0).can_process()).is_true()
+	assert_bool(_rope.can_process()).is_false()
+
+
+func test_nothing_rests_while_the_house_is_hidden() -> void:
+	_room.hide()
+	await _go_in()
+	assert_bool(_bird.can_process()).is_true()
+
+
+func test_something_already_stopped_stays_stopped() -> void:
+	_bird.process_mode = Node.PROCESS_MODE_DISABLED
+	await _go_in()
+	await _go_out()
+	assert_int(_bird.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+
+
+func test_something_in_the_house_does_not_rest() -> void:
+	_bird.position = HOUSE_AT
+	await _go_in()
+	assert_bool(_bird.can_process()).is_true()
+
+
+func test_only_what_a_window_shows_counts_as_seen() -> void:
+	_camera.position = Vector3(0, 0, 5)
+	assert_bool(_rest.seen_from(_bird, [_camera])).is_true()
+	_camera.rotation.y = PI
+	assert_bool(_rest.seen_from(_bird, [_camera])).is_false()
+	assert_bool(_rest.seen_from(_bird, [])).is_false()
+
+
+func test_swinging_things_in_the_house_cast_no_shadow() -> void:
+	var room: Node3D = Node3D.new()
+	var net: Swinging = Swinging.new()
+	var cord: MeshInstance3D = _box()
+	var table: MeshInstance3D = _box()
+	net.add_child(cord)
+	room.add_child(net)
+	room.add_child(table)
+	var rest: IndoorRest = IndoorRest.new()
+	rest.room = room
+	room.add_child(rest)
+	_world.add_child(room)
+	assert_int(cord.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_int(table.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+
+
+func _box() -> MeshInstance3D:
+	var box: MeshInstance3D = MeshInstance3D.new()
+	box.mesh = BoxMesh.new()
+	return box
+
+
+func _go_in() -> void:
+	_camera.position = HOUSE_AT + Vector3(0, 1.5, 0)
+	await _frames()
+
+
+func _go_out() -> void:
+	_camera.position = Vector3(0, 1.5, 20)
+	await _frames()
+
+
+func _frames() -> void:
+	for frame: int in 5:
+		await get_tree().process_frame

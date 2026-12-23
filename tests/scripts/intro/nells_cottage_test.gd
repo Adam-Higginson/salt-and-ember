@@ -81,11 +81,11 @@ func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
 	if not storeys:
 		return
 	assert_array(storeys.upstairs_only).is_not_empty()
-	for light: Light3D in storeys.upstairs_only:
+	for light: Light3D in storeys.upstairs_only + storeys.never_seen_from_downstairs:
 		assert_object(light).is_not_null()
 		if light:
 			assert_float(storeys.to_local(light.global_position).y).is_greater(storeys.floor_height)
-	for light: Light3D in storeys.downstairs_only:
+	for light: Light3D in storeys.downstairs_only + storeys.never_seen_from_upstairs:
 		assert_object(light).is_not_null()
 		if light:
 			assert_float(storeys.to_local(light.global_position).y).is_less(storeys.floor_height)
@@ -123,6 +123,13 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 				"%s isn't at their place in the kitchen." % who).is_less(NEAR)
 		assert_float(absf(person.global_position.y - mark.global_position.y)).override_failure_message(
 				"%s isn't standing on the kitchen floor." % who).is_less(0.5)
+	var rest: IndoorRest = _world.get_node(^"IndoorRest") as IndoorRest
+	assert_bool(rest.units().any(rest.is_resting)).override_failure_message(
+			"Nothing on the island rests while you're in Nell's kitchen.").is_true()
+	for who: String in ["twin", "nell"]:
+		assert_bool(rest.is_resting(cues.find_actor(who).get_node(^"Model") as Node3D)) \
+				.override_failure_message("%s froze in the kitchen." % who).is_false()
+	await _nothing_shadowed_moves(cottage)
 	# Inside, the way out is the door you came in by.
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")) \
@@ -136,6 +143,8 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 			"Nell's kitchen is still shown after you've come out.").is_false()
 	assert_bool(kitchen_nell.is_present()).override_failure_message(
 			"Nell is still about outside her kitchen.").is_false()
+	assert_array(rest.units()).override_failure_message(
+			"The island is still resting after you've come out.").is_empty()
 
 
 func test_walk_from_the_door_up_to_the_twins_chest_and_back_without_jumping() -> void:
@@ -759,3 +768,18 @@ func test_nell_only_points_to_the_chest_while_the_money_is_in_it() -> void:
 				talk.advance()
 		assert_bool(state.is_set(&"home_clean_praised")).is_true()
 		assert_bool(said.contains("chest")).is_equal(not taken)
+
+
+# One thing that casts a shadow and never keeps still makes every lamp in reach
+# redraw the whole room each frame, for as long as you're in the house.
+func _nothing_shadowed_moves(cottage: Node3D) -> void:
+	var before: Dictionary[GeometryInstance3D, Transform3D] = {}
+	for node: Node in cottage.find_children("*", "GeometryInstance3D", true, false):
+		var shape: GeometryInstance3D = node as GeometryInstance3D
+		if shape.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			before[shape] = shape.global_transform
+	await physics_ticks(_runner, 20)
+	for shape: GeometryInstance3D in before:
+		assert_bool(shape.global_transform.is_equal_approx(before[shape])).override_failure_message(
+				"%s moves and casts a shadow: turn its shadow off, or keep it still." \
+				% cottage.get_path_to(shape)).is_true()

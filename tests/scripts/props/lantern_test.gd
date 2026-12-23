@@ -79,3 +79,19 @@ func test_its_glass_sits_where_its_light_and_flame_are() -> void:
 	# The light shines from inside the glass, so the frame shadows it and
 	# it pours out through the panes.
 	assert_bool(box.has_point(light.position)).is_true()
+
+
+func test_a_still_light_stays_put_while_its_lantern_swings() -> void:
+	var lantern: Lantern = (load(LANTERN_SCENE) as PackedScene).instantiate() as Lantern
+	lantern.still_light = true
+	lantern.swing_degrees = 10.0
+	lantern.position = Vector3(1.0, 2.0, 3.0)
+	auto_free(lantern)
+	var runner: GdUnitSceneRunner = scene_runner(lantern)
+	var light: OmniLight3D = lantern.get_node("Light") as OmniLight3D
+	var hung: Vector3 = light.global_position
+	var tilt: Basis = lantern.basis
+	await physics_ticks(runner, 30)
+	assert_bool(lantern.basis.is_equal_approx(tilt)).is_false()
+	assert_vector(light.global_position).is_equal_approx(hung, Vector3.ONE * 0.0001)
+	assert_float(hung.distance_to(Vector3(1.0, 2.0, 3.0))).is_less(1.0)
