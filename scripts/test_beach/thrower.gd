@@ -10,6 +10,8 @@ const NEAR: float = 2.5
 const FAR: float = 13.0
 const FULL_SECONDS: float = 0.9
 const DOTS: int = 12
+## How steeply they throw, in degrees.
+const THROW_DEGREES: float = 38.0
 
 @export var player: Player3D
 
@@ -74,14 +76,11 @@ func _process(delta: float) -> void:
 	if not _aiming:
 		return
 	_held += delta
-	var to: Vector3 = target()
-	_ring.global_position = to + Vector3.UP * 0.05
-	var speed: Vector3 = ThrownFood.speed_to(_hand(), to)
-	var seconds: float = ThrownFood.seconds_to(_hand(), to)
+	var path: PackedVector3Array = ThrownFood.path(get_world_3d(), _hand(), speed(),
+			[player.get_rid()])
+	_ring.global_position = path[path.size() - 1] + Vector3.UP * 0.05
 	for i: int in DOTS:
-		var at: float = seconds * (i + 1) / (DOTS + 1)
-		_dots[i].global_position = _hand() + speed * at \
-				+ Vector3.DOWN * ThrownFood.GRAVITY * at * at * 0.5
+		_dots[i].global_position = path[(path.size() - 1) * (i + 1) / (DOTS + 1)]
 	player.face_towards(target())
 
 
@@ -94,7 +93,8 @@ func can_throw() -> bool:
 			or _detector.focused.use_prompt(player).is_empty()
 
 
-## Where it will come down.
+## Where they mean it to come down. It goes further if they throw on the run,
+## and a rock can stop it short.
 func target() -> Vector3:
 	var reach: float = lerpf(NEAR, FAR, clampf(_held / FULL_SECONDS, 0.0, 1.0))
 	var away: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, player.camera_rig.view_yaw)
@@ -106,12 +106,17 @@ func target() -> Vector3:
 	return to
 
 
+## How fast it leaves the hand.
+func speed() -> Vector3:
+	return ThrownFood.speed_to(_hand(), target(), deg_to_rad(THROW_DEGREES)) \
+			+ player.velocity.slide(Vector3.UP)
+
+
 func throw() -> ThrownFood:
 	_aiming = false
 	if not can_throw():
 		return null
-	var speed: Vector3 = ThrownFood.speed_to(_hand(), target())
-	return ThrownFood.throw(player.get_parent(), _hand(), speed, player.toolbar.take_top())
+	return ThrownFood.throw(player.get_parent(), _hand(), speed(), player.toolbar.take_top())
 
 
 # Whether the detector would give the press to something the knife does nothing
