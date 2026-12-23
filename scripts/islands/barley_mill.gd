@@ -5,7 +5,6 @@ extends Node3D
 const PIGMENT: Material = preload("res://assets/placeholder/households/pigment.tres")
 const SHELL: String = "res://assets/third_party/meshy/mill_lean_to/mill_lean_to.glb"
 const WORKS: String = "res://assets/third_party/meshy/mill_lean_to/mill_works.glb"
-const WATER: Shader = preload("res://shaders/stream_water.gdshader")
 
 var _vertex_count: int = 0
 
@@ -19,8 +18,7 @@ func _ready() -> void:
 	(_shelter.get_child(0) as MeshInstance3D).material_override = PIGMENT
 	_fit_shelter()
 	set_process(not Engine.is_editor_hint())
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = WATER
+	var material: ShaderMaterial = StreamWater.running_water()
 	material.set_shader_parameter(&"flow_speed", 1.65)
 	_vertex_count = 0
 	var strip: SurfaceTool = SurfaceTool.new()
