@@ -18,7 +18,10 @@ Angles are in degrees. `lean` tips the body towards the other twin, rocking on t
 legs left where they are, `bend` curls the back forward. The children's backs are short: it takes
 a lean of 30 to carry the head a hand's width.
 The head is said outright, whatever the back does: `tilt` towards the other twin, `nod` down,
-`turn` towards them. Times are in seconds.
+`turn` towards them. `slide` shifts the seat along the bench towards them, in centimetres of the
+library's grown-up (about two thirds of that on a child), with the knees and feet left where they
+are. `elbow` swings the near elbow out at them, the hand staying in the lap. Leaning alone never
+brings the arms together, because the hands hold the elbows back (#899). Times are in seconds.
 """
 
 import math
@@ -32,8 +35,9 @@ FPS = 30
 IDLE = "Sitting_Idle_Loop"
 HIPS_SHARE = 0.3
 THIGHS = ("thigh_l", "thigh_r")
+CALVES = ("calf_l", "calf_r")
 BACK = ("spine_01", "spine_02", "spine_03")
-ZERO = dict(lean=0.0, bend=0.0, tilt=0.0, nod=4.0, turn=0.0)
+ZERO = dict(lean=0.0, bend=0.0, tilt=0.0, nod=4.0, turn=0.0, slide=0.0, elbow=0.0)
 
 # Leaning on each other: the sibling's temple against the player's, the player's head over it.
 LEFT_REST = dict(lean=22.0, bend=8.0, tilt=23.0, nod=0.0, turn=3.0)
@@ -42,39 +46,56 @@ RIGHT_REST = dict(lean=3.0, bend=0.0, tilt=12.0, nod=-2.0, turn=2.0)
 CLIPS = {
     # The sibling, who starts it.
     "Bench_Nudge": ("left", False, [
-        (0.0, ZERO),
-        (1.55, dict(ZERO)),
-        # A small gather away, then the bump lands on the piano's accent.
-        (2.02, dict(lean=-13.0, tilt=-5.0)),
-        (2.39, dict(lean=36.0, tilt=9.0, bend=4.0)),
-        (2.72, dict(lean=11.0, tilt=3.0, bend=1.0)),
-        (3.3, dict(lean=3.0, tilt=0.0, bend=0.0)),
-        (4.95, dict(lean=4.0)),
-        # Nudged back.
-        (5.30, dict(lean=-17.0, tilt=9.0)),
-        (5.85, dict(lean=3.0, tilt=0.0)),
-        (6.7, dict(lean=4.0, tilt=1.0)),
+        # Out of sitting down without a stop: the weight lands, rocks onto the far hip as the
+        # hand comes off the bench, and shuffles in close, already on the way to the gather.
+        (0.0, dict(ZERO, bend=7.0, nod=7.0)),
+        (0.35, dict(lean=-1.5, bend=9.0, nod=7.0)),
+        (0.8, dict(lean=-6.0, bend=3.0, nod=4.0, slide=-1.0)),
+        (1.3, dict(lean=5.0, bend=1.0, slide=3.0, elbow=6.0)),
+        (1.8, dict(lean=1.5, bend=0.0, slide=2.0, elbow=6.0)),
+        # A small gather away, then the elbow lands on the piano's accent and pushes through.
+        (2.63, dict(lean=-11.0, tilt=-4.0, slide=-1.0, elbow=12.0)),
+        (2.97, dict(lean=20.0, tilt=-9.0, bend=3.0, slide=7.0, elbow=36.0)),
+        (3.17, dict(lean=26.0, tilt=-10.0, bend=4.0, slide=11.0)),
+        (3.56, dict(lean=13.0, tilt=0.0, bend=1.0, slide=6.0, elbow=16.0)),
+        (4.11, dict(lean=3.0, tilt=0.0, bend=0.0, slide=1.5, elbow=0.0)),
+        (5.01, dict(slide=0.0)),
+        # Nudged back: still until the elbow arrives, then carried away by it.
+        (5.69, dict(lean=4.0, tilt=0.0)),
+        (5.94, dict(lean=-8.0, tilt=0.0, slide=-3.0)),
+        (6.19, dict(lean=-17.0, tilt=9.0, slide=-4.0)),
+        (6.71, dict(lean=2.0, tilt=0.0, slide=-1.0)),
+        (7.31, dict(lean=4.0, tilt=1.0, slide=0.0)),
         # And down onto them.
-        (8.3, LEFT_REST),
-        (8.8, dict(lean=20.8, tilt=21.8)),
-        (9.4, LEFT_REST),
-        (12.4, LEFT_REST)]),
+        (8.91, LEFT_REST),
+        (9.41, dict(lean=20.8, tilt=21.8)),
+        (10.01, LEFT_REST),
+        (13.01, LEFT_REST)]),
     # The player, who gives it back.
     "Bench_Nudged": ("right", False, [
         (0.0, ZERO),
-        (2.33, dict(ZERO)),
-        (2.62, dict(lean=-23.0, tilt=10.0)),
-        (3.15, dict(lean=4.0, tilt=-2.0)),
-        (3.7, dict(lean=0.0, tilt=0.0)),
-        (4.62, dict(lean=-9.0, tilt=-4.0)),
-        (5.16, dict(lean=31.0, tilt=7.0, bend=3.0)),
-        (5.55, dict(lean=9.0, tilt=2.0, bend=0.0)),
-        (6.2, dict(lean=2.0, tilt=0.0)),
+        # The bench gives as the other lands on it, and there is room to be made.
+        (0.3, dict(lean=4.0, bend=3.0)),
+        (0.85, dict(lean=-4.0, bend=1.0, slide=-1.5)),
+        (1.5, dict(lean=1.0, bend=0.0, slide=0.0)),
+        (2.2, dict(lean=1.5)),
+        # Not pushed until the elbow arrives, then carried away by it.
+        (2.93, dict(ZERO)),
+        (3.17, dict(lean=-9.0, tilt=0.0, slide=-3.0)),
+        (3.43, dict(lean=-20.0, tilt=10.0, slide=-4.0)),
+        (3.96, dict(lean=3.0, tilt=-2.0, slide=-1.0)),
+        (4.41, dict(lean=0.0, tilt=0.0, slide=0.0)),
+        (5.29, dict(lean=-9.0, tilt=-4.0, slide=-1.0, elbow=12.0)),
+        (5.74, dict(lean=18.0, tilt=-9.0, bend=3.0, slide=5.0, elbow=30.0)),
+        (5.94, dict(lean=24.0, tilt=-10.0, slide=9.5)),
+        (6.33, dict(lean=11.0, tilt=0.0, bend=0.0, slide=6.0, elbow=16.0)),
+        (6.91, dict(lean=2.0, slide=1.5, elbow=0.0)),
         # Takes the weight, then settles against them.
-        (7.7, dict(lean=0.0)),
-        (8.15, dict(lean=-5.0, tilt=-1.0)),
-        (9.7, RIGHT_REST),
-        (12.4, RIGHT_REST)]),
+        (7.81, dict(slide=0.0)),
+        (8.31, dict(lean=0.0)),
+        (8.76, dict(lean=-5.0, tilt=-1.0)),
+        (10.31, RIGHT_REST),
+        (13.01, RIGHT_REST)]),
     # One slow breath and sway between them. Both go the same way, so the heads stay together.
     "Bench_Rest_Left": ("left", True, [
         (0.0, LEFT_REST),
@@ -121,8 +142,9 @@ def about(point, turn):
     return Matrix.Translation(point) @ turn.to_matrix().to_4x4() @ Matrix.Translation(-point)
 
 
-def keep_hand(now, side, wrist, hand_turn):
-    """Bends the arm so the hand stays in the lap while the shoulder moves."""
+def keep_hand(now, side, wrist, hand_turn, swing=0.0, outward=None):
+    """Bends the arm so the hand stays in the lap while the shoulder moves. `swing` turns the
+    elbow about the line from shoulder to wrist, towards `outward`."""
     upper, lower, hand = ("%s_%s" % (b, side) for b in ("upperarm", "lowerarm", "hand"))
     shoulder, elbow, old = (now[b].translation.copy() for b in (upper, lower, hand))
     a, b = (elbow - shoulder).length, (old - elbow).length
@@ -131,7 +153,12 @@ def keep_hand(now, side, wrist, hand_turn):
     way = line.normalized()
     out = (elbow - shoulder) - way * (elbow - shoulder).dot(way)
     along = (a * a - b * b + reach * reach) / (2 * reach)
-    joint = shoulder + way * along + out.normalized() * math.sqrt(max(a * a - along * along, 0.0))
+    out.normalize()
+    if swing:
+        aside = way.cross(out)
+        out = out * math.cos(math.radians(swing)) \
+            + aside * math.copysign(math.sin(math.radians(swing)), aside.dot(outward))
+    joint = shoulder + way * along + out * math.sqrt(max(a * a - along * along, 0.0))
     first = about(shoulder, (elbow - shoulder).rotation_difference(joint - shoulder))
     now[upper] = first @ now[upper]
     moved = first @ now[lower]
@@ -177,9 +204,17 @@ def make(name, source, out):
             now[n] = base[n].copy() if parent is None \
                 else now[parent.name] @ base[parent.name].inverted() @ base[n]
             if n == "pelvis":
+                now[n] = Matrix.Translation((way * pose["slide"] / 100.0, 0.0, 0.0)) @ now[n]
                 turn = turned((0, 1, 0), way * pose["lean"] * HIPS_SHARE)
                 now[n] = about(now[n].translation, turn) @ now[n]
             elif n in THIGHS:
+                now[n] = Matrix.LocRotScale(now[n].translation, base[n].to_quaternion(), base[n].to_scale())
+                if pose["slide"]:
+                    # From where the hip is now to where the knee was.
+                    hip, knee = now[n].translation.copy(), base[CALVES[THIGHS.index(n)]].translation
+                    was = base[n].translation
+                    now[n] = about(hip, (knee - was).rotation_difference(knee - hip)) @ now[n]
+            elif n in CALVES:
                 now[n] = Matrix.LocRotScale(now[n].translation, base[n].to_quaternion(), base[n].to_scale())
             elif n in BACK:
                 turn = turned((0, 1, 0), way * pose["lean"] * (1 - HIPS_SHARE) / 3) @ turned((1, 0, 0), pose["bend"] / 3)
@@ -192,7 +227,9 @@ def make(name, source, out):
                 now[n] = Matrix.LocRotScale(place, facing.slerp(goal, share), size)
         for s in ("l", "r"):
             hand = "hand_" + s
-            keep_hand(now, s, base[hand].translation, base[hand].to_quaternion())
+            near = (s == "r") == (side == "left")
+            keep_hand(now, s, base[hand].translation, base[hand].to_quaternion(),
+                      pose["elbow"] if near else 0.0, Vector((way, 0, 0)))
             for n in order:
                 if n != hand and bones[hand] in bones[n].parent_recursive:
                     parent = bones[n].parent.name

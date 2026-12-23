@@ -135,10 +135,10 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 			.is_less(was - 0.5)
 
 
-func test_the_opening_bell_sounds_once_without_finishing_the_sundown_errand() -> void:
+func test_skipping_the_opening_bells_keeps_the_rest_silent_without_finishing_the_sundown_errand() -> void:
 	var tower: BellTower = _world.get_node(^"Finds/BellTower") as BellTower
 	var strikes: Array[int] = []
-	tower.struck.connect(func(index: int) -> void: strikes.append(index))
+	tower.sounded.connect(func(which: int) -> void: strikes.append(which))
 	var talk: Conversation = _walk.conversation
 	assert_bool(talk.play(HomeWalk.OPENING_FILM, _walk.player, &"evening_bell")).is_true()
 	await physics_ticks(_runner, 45)
