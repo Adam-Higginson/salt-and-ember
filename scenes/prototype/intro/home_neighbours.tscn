@@ -209,16 +209,15 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42, 16.32, 55.1)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.06, 17.173, 54.68)
 
 [node name="AdaRound" type="Node3D" parent="."]
-editor_description = "Ada's round (#885): she paints her tiles at the bench, a hand on its edge, then looks for the boats."
+editor_description = "Ada's round (#885): she paints her tiles at the bench, then looks for the boats."
 
-[node name="PaintTiles" type="Marker3D" parent="AdaRound" node_paths=PackedStringArray("takes", "puts_down", "steadies")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.45, 16.34, 55.1)
+[node name="PaintTiles" type="Marker3D" parent="AdaRound" node_paths=PackedStringArray("takes", "puts_down")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 42.43, 16.35, 55.3)
 script = ExtResource("30_stop")
 animation = &"Paint"
 seconds = Vector2(22, 34)
 takes = NodePath("../../PaintBrush")
 puts_down = NodePath("../../PaintBrush")
-steadies = NodePath("../../TileBench/Edge")
 
 [node name="Post" parent="." instance=ExtResource("43_post")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.7, 55.6)

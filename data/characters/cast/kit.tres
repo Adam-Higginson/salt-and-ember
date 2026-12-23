@@ -12,7 +12,7 @@ idle_turn = Vector2(-8, -2)
 eye_centres = Vector4(-35, 1448, 30, 1448)
 eye_shape = Vector4(13, 6.1, -0.04, 9)
 iris_colour = Color(0.2824, 0.3529, 0.4314, 1)
-whole = "res://assets/third_party/characters/kit/source_face/model.glb"
+whole = "res://assets/third_party/characters/kit/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Mend_Net": "res://assets/third_party/characters/islanders/clips/Mend_Net.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",

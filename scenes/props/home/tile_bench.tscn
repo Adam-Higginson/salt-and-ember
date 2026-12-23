@@ -16,7 +16,3 @@ model = ExtResource("2_model")
 [node name="Shape" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.43, 0)
 shape = SubResource("Bench")
-
-[node name="Edge" type="Marker3D" parent="."]
-editor_description = "Where her other hand rests."
-transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, -0.17, 0.835, 0.215)

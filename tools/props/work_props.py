@@ -109,7 +109,7 @@ def brush():
 
 def tile_bench():
     """A narrow trestle with supper-table tiles drying on it, a pot of glaze at the right hand. Its
-    near edge is a rounded rail, to steady a hand on. Whoever works at it stands on the -Y side."""
+    near edge is a rounded rail. Whoever works at it stands on the -Y side."""
     kit.clear()
     wood, pale = kit.coat("Wood", kit.hexed("8a5c36")), kit.coat("WoodPale", kit.hexed("b98a55"))
     white, blue = kit.coat("Glaze", kit.hexed("efe6d0"), .35), kit.coat("Blue", kit.hexed("2f8f94"), .4)
@@ -140,7 +140,7 @@ def tile_bench():
     pot = [kit.lathe("Pot", [(0, 0), (.040, 0), (.050, .02), (.052, .05), (.045, .068), (.049, .076), (.043, .078), (.040, .06), (0, .058)], clay, 24, .03, 2),
             kit.lathe("Paint", [(0, .061), (.041, .061)], blue, 24)]
     for ob in pot:
-        kit.move(ob, (.24, -.07, .850))
+        kit.move(ob, (.135, -.125, .850))
     parts += pot
     kit.joined("TileBench", [kit.paint(o, .16, 12, None, i) for i, o in enumerate(parts)])
     kit.shade_corners(.10, .6)

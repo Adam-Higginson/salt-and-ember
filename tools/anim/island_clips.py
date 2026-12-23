@@ -101,20 +101,22 @@ def mend():
 
 
 def painting():
-    def hand(across, ahead, height=.93):
-        return dict(held=1.0, wrist=(across, -ahead - .16, height + .03), elbow=(-1, .3, -.2),
-                fingers=(.62, -.75, -.2), thumb=(.25, -.75, -.7))
+    # The arm goes round the body, not across it: Ada is short and broad. The thumb is on top and
+    # the bristles come out below: pointing it at the tile would turn the whole forearm over.
+    def hand(across, ahead, height=.98):
+        return dict(held=1.0, wrist=(across, -ahead - .09, height + .165), elbow=(-1, .5, -.3),
+                fingers=(.5, -.85, .05), thumb=(.1, .2, .95))
     return True, [
-        (0, dict(bend=16, nod=30, turn=-2, look=3), hand(-.13, .36)),
-        (.6, dict(), hand(-.05, .37)),
-        (1.1, dict(), hand(-.14, .39)),
-        (1.7, dict(nod=32), hand(-.04, .41)),
-        (2.3, dict(nod=28), hand(-.12, .37, .97)),
-        (2.9, dict(turn=-9, look=-7, nod=27), hand(-.32, .37, .99)),
-        (3.3, dict(), hand(-.33, .38, .945)),
-        (3.7, dict(), hand(-.31, .37, 1.0)),
-        (4.5, dict(turn=-2, look=3, nod=30), hand(-.14, .37, .95)),
-        (None, dict(), hand(-.13, .36))]
+        (0, dict(bend=11, nod=30, turn=4, look=-6), hand(-.34, .50)),
+        (.6, dict(), hand(-.27, .52)),
+        (1.1, dict(), hand(-.35, .53)),
+        (1.7, dict(nod=32), hand(-.27, .55)),
+        (2.3, dict(nod=28), hand(-.34, .51, 1.02)),
+        (2.9, dict(turn=-3, look=-10, nod=27), hand(-.58, .51, 1.11)),
+        (3.3, dict(), hand(-.61, .52, 1.02)),
+        (3.7, dict(), hand(-.57, .51, 1.12)),
+        (4.5, dict(turn=4, look=-6, nod=30), hand(-.35, .51, 1.0)),
+        (None, dict(), hand(-.34, .50))]
 
 
 CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend, "Paint": painting}
