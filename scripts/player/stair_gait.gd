@@ -21,6 +21,10 @@ const TIP: float = 0.06
 const SEARCH: float = 0.24
 ## How long a shuffle takes as they come to rest, in seconds.
 const SETTLE: float = 0.17
+## How far through its step a foot can still change its mind.
+const CHANGE: float = 0.5
+## The least travel a whole step takes, in metres.
+const HASTE: float = 0.15
 
 
 class Foot:
@@ -42,9 +46,10 @@ var striding: bool = false
 ## The height the body is carried at, from the treads it's stepping between.
 var support: float = 0.0
 
-# The foot that lands next, and the tread the other goes for after that.
+# The foot that lands next, and the tread each goes for, whether or not it has
+# left the one it's on.
 var _next: int = 0
-var _after: Vector3 = Vector3.ZERO
+var _aim: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _stride: float = 0.4
 var _body: Vector3 = Vector3.ZERO
 var _way: Vector3 = Vector3.FORWARD
@@ -68,6 +73,7 @@ func begin(stairs: StairFlight, body: Vector3, left: Vector3, right: Vector3, at
 		foot.to = spots[side]
 		foot.from = foot.to
 		foot.through = 1.0
+		_aim[side] = foot.to
 	support = flight.line_at(body)
 
 
@@ -94,13 +100,9 @@ func spot(side: int) -> Vector3:
 	var foot: Foot = feet[side]
 	if foot.down:
 		return foot.to
-	var over: float = smoothstep(0.0, 1.0, foot.through)
-	var at: Vector3 = foot.from.lerp(foot.to, over)
-	# Up first and then over when climbing, over first and then down when not.
-	var rise: float = smoothstep(0.0, 0.7, foot.through) if foot.to.y > foot.from.y \
-			else smoothstep(0.3, 1.0, foot.through)
+	var at: Vector3 = foot.from.lerp(foot.to, _over(foot))
 	var hop: float = lerpf(0.035, 0.06, smoothstep(0.2, 0.55, foot.from.distance_to(foot.to)))
-	at.y = lerpf(foot.from.y, foot.to.y, rise) + hop * sin(PI * foot.through)
+	at.y = lerpf(foot.from.y, foot.to.y, _rise(foot)) + hop * sin(PI * foot.through)
 	# Never through a step, whatever the two were.
 	var clear: float = 0.02 * sin(PI * foot.through)
 	for ahead: float in [-0.03, TIP]:
@@ -108,47 +110,52 @@ func spot(side: int) -> Vector3:
 	return at
 
 
+func _over(foot: Foot) -> float:
+	return smoothstep(0.0, 1.0, foot.through)
+
+
+# Up first and then over when climbing, over first and then down when not.
+func _rise(foot: Foot) -> float:
+	return smoothstep(0.0, 0.7, foot.through) if foot.to.y > foot.from.y \
+			else smoothstep(0.3, 1.0, foot.through)
+
+
 func _go(moved: float, facing: Vector3, speed: float) -> void:
 	if not striding:
 		_set_off(facing, speed)
-	var other: int = 1 - _next
-	var leading: Foot = feet[_next]
-	# Turned since it was planned: go for a tread on the way they're going now.
-	if leading.through < 0.65 and _off_line(leading.to, _next, facing) > 0.09:
-		leading.to = _tread(_left(leading.to), _next, facing)
-	var left: float = _left(leading.to) - _lead()
-	_carry_on(leading, left, moved, 0.0)
-	if left <= 0.004:
-		leading.through = 1.0
-		_next = other
-		_stride = maxf(0.12, (_after - feet[1 - other].to).dot(_way))
+	# Turned since they were planned: go for treads on the way they're going now.
+	for side: int in 2:
+		if (feet[side].down or feet[side].through < CHANGE) \
+				and _off_line(_aim[side], side, facing) > 0.09:
+			_aim[side] = _tread(_left(_aim[side]), side, facing)
+			if not feet[side].down:
+				_send(feet[side], _aim[side])
+	var left: float = _left(_aim[_next]) - _lead()
+	_carry_on(_next, left, moved)
+	# The foot behind leaves before the leading one lands, if they're running.
+	_carry_on(1 - _next, _left(_aim[1 - _next]) - _lead(), moved)
+	if left <= 0.004 and feet[_next].through > 0.97:
+		feet[_next].through = 1.0
+		_next = 1 - _next
+		_stride = maxf(0.12, (_aim[_next] - feet[1 - _next].to).dot(_way))
 		_plan(facing, speed)
-	else:
-		if feet[other].down and _off_line(_after, other, facing) > 0.09:
-			_after = _tread(_left(_after), other, facing)
-		# The foot behind leaves before the leading one lands, if they're running.
-		_carry_on(feet[other], _left(_after) - _lead(), moved, 1.0)
-	left = maxf(0.0, _left(feet[_next].to) - _lead())
+	left = maxf(0.0, _left(_aim[_next]) - _lead())
 	var landing: float = 0.25 if _next == 0 else 0.75
 	phase = fposmod(landing - 0.5 * clampf(left / _stride, 0.0, 1.0), 1.0)
 
 
-# Moves a foot on towards a landing [param left] metres of travel away, lifting
-# it when it's time. [param later] is 1 for the foot that lands second.
-func _carry_on(foot: Foot, left: float, moved: float, later: float) -> void:
+# Moves a foot on towards its landing [param left] metres of travel away,
+# lifting it when it's time.
+func _carry_on(side: int, left: float, moved: float) -> void:
+	var foot: Foot = feet[side]
 	if foot.down:
-		var up_for: float = _airborne() * 2.0 * _stride
-		if left > up_for or (later == 0.0 and left <= 0.004):
+		if left > _airborne() * 2.0 * _stride:
 			return
-		foot.from = foot.to
-		foot.through = 0.0
-		if later > 0.0:
-			foot.to = _after
-	elif later > 0.0:
-		foot.to = _after
-	if left + moved > 0.0001 and moved > 0.0:
-		foot.through += (1.0 - foot.through) * clampf(moved / (left + moved), 0.0, 1.0)
-		foot.through = minf(foot.through, 0.999)
+		_send(foot, _aim[side])
+	if moved > 0.0:
+		# One that's late still steps there, quickly, rather than jumping.
+		var share: float = (1.0 - foot.through) * minf(moved / maxf(left + moved, 0.001), 1.0)
+		foot.through = minf(foot.through + minf(share, moved / HASTE), 0.999)
 
 
 # The first step from standing, or from the way they were walking before.
@@ -161,22 +168,34 @@ func _set_off(facing: Vector3, speed: float) -> void:
 		_next = 0 if not feet[0].down else 1
 	_stride = _wanted(speed)
 	var ahead: float = maxf(_lead() + 0.25 * _stride, _left(feet[1 - _next].to) + _stride)
-	feet[_next].to = _from_here(feet[_next], _tread(minf(ahead, _lead() + _stride), _next, facing))
+	_aim[_next] = _tread(minf(ahead, _lead() + _stride), _next, facing)
+	_send(feet[_next], _aim[_next])
 	_plan(facing, speed)
 
 
-# Re-aims a foot at [param goal], from wherever it is now.
-func _from_here(foot: Foot, goal: Vector3) -> Vector3:
+# Lifts a foot towards [param goal], or turns one that's in the air towards it
+# from wherever it has got to.
+func _send(foot: Foot, goal: Vector3) -> void:
 	if foot.down:
 		foot.from = foot.to
 		foot.through = 0.0
-	return goal
+	else:
+		var over: float = _over(foot)
+		var rise: float = minf(_rise(foot), 0.9)
+		var now: Vector3 = foot.from.lerp(foot.to, over)
+		now.y = lerpf(foot.from.y, foot.to.y, rise)
+		foot.from = (now - goal * over) / (1.0 - over)
+		foot.from.y = (now.y - goal.y * rise) / (1.0 - rise)
+	foot.to = goal
 
 
 # Chooses the tread after the one the leading foot is going for.
 func _plan(facing: Vector3, speed: float) -> void:
-	var landing: Vector3 = feet[_next].to
-	_after = _tread(_left(landing) + _wanted(speed), 1 - _next, facing)
+	var other: int = 1 - _next
+	var from: float = _left(_aim[_next])
+	_aim[other] = _tread(from + _wanted(speed), other, facing)
+	if _left(_aim[other]) - from < 0.12:
+		_aim[other] = _tread(from + _wanted(speed) + 0.14, other, facing)
 
 
 # Lets whatever is in the air down beside the body, then stands on two feet.
@@ -190,15 +209,14 @@ func _settle(delta: float, facing: Vector3) -> void:
 	for side: int in 2:
 		var foot: Foot = feet[side]
 		if not foot.down:
-			foot.to = _home[side]
+			if foot.through < CHANGE and not foot.to.is_equal_approx(_home[side]):
+				_send(foot, _home[side])
 			foot.through = minf(1.0, foot.through + step)
-			if foot.down:
-				foot.from = foot.to
 			return
 	# One at a time, the one further from home first.
 	var far: int = 0 if feet[0].to.distance_to(_home[0]) > feet[1].to.distance_to(_home[1]) else 1
 	if feet[far].to.distance_to(_home[far]) > 0.07:
-		feet[far].to = _from_here(feet[far], _home[far])
+		_send(feet[far], _home[far])
 
 
 # How far a boot is ahead of the body, the way they're going.
@@ -256,10 +274,10 @@ func _tread(ahead: float, side: int, facing: Vector3, along: Vector3 = _way) -> 
 
 # The height of the line between the last tread and the next, under the body.
 func _carried() -> float:
-	var one: Vector3 = feet[1 - _next].to
-	var two: Vector3 = feet[_next].to
 	if not striding:
-		return (one.y + two.y) * 0.5
+		return (feet[0].to.y + feet[1].to.y) * 0.5
+	var one: Vector3 = feet[1 - _next].to
+	var two: Vector3 = _aim[_next]
 	var apart: float = (two - one).dot(_way)
 	if apart < 0.08:
 		return flight.line_at(_body)
