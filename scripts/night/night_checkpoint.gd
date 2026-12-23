@@ -59,7 +59,8 @@ static func house_beat() -> StringName:
 # player's own voyages.
 static func _asked_by_the_command_line() -> bool:
 	var asked: PackedStringArray = OS.get_cmdline_user_args()
-	return "--light-goes-out" in asked or "--whatever-you-hear" in asked
+	return "--light-goes-out" in asked or "--whatever-you-hear" in asked \
+			or "--resume-night" in asked
 
 
 static func resume_requested() -> bool:

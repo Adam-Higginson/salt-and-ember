@@ -297,6 +297,7 @@ func _play(beat: FlowBeat) -> void:
 	if first and next is HomeWaters and not start_at_jetty:
 		# Left over if the last night was quit before it had opened.
 		NightCheckpoint.continuing = false
+		NightCheckpoint.trying = &""
 		var waters: HomeWaters = next as HomeWaters
 		waters.title.voyage_menu = VoyageMenu.new()
 		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()

@@ -179,7 +179,8 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> Button
 	button.add_theme_color_override(&"font_outline_color", Color("#131830"))
 	button.add_theme_constant_override(&"outline_size", 3)
 	button.mouse_entered.connect(func() -> void:
-		if not button.disabled:
+		# Not from behind a question, which pauses the game.
+		if not button.disabled and not get_tree().paused:
 			button.grab_focus())
 	button.pressed.connect(action)
 	return button
