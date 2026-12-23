@@ -580,10 +580,6 @@ subdivide_width = 6
 subdivide_height = 43
 subdivide_depth = 0
 
-[sub_resource type="StandardMaterial3D" id="Mat_StoneDark"]
-albedo_color = Color(0.505, 0.405, 0.33, 1)
-roughness = 0.91
-
 [sub_resource type="BoxShape3D" id="S_Shelter_710"]
 size = Vector3(8.6, 7.7, 10.5)
 

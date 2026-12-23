@@ -10,7 +10,10 @@ extends Node3D
 ##
 ## The pot is turned in code like a potter's: an outline swept round, wobbling
 ## a little. Every pot shares the same meshes, brushed with soft vertex shades.
+## The turned parts are added when the scene starts and never saved into it.
 
+const CLAY: Material = preload("res://scenes/props/home/pot_clay.tres")
+const EARTH: Material = preload("res://scenes/props/home/pot_earth.tres")
 const SIDES: int = 24
 ## The outlines, from the top down where they face out: how far from the
 ## middle and how high, in metres.
@@ -33,10 +36,8 @@ const SOIL: PackedVector2Array = [Vector2(0.0, 0.36), Vector2(0.04, 0.359),
 
 static var _meshes: Array[ArrayMesh] = []
 
-@onready var _body: MeshInstance3D = $Body
-@onready var _band: MeshInstance3D = $Band
-@onready var _lip: MeshInstance3D = $Lip
-@onready var _soil: MeshInstance3D = $Soil
+var _band: MeshInstance3D
+var _lip: MeshInstance3D
 
 
 func _ready() -> void:
@@ -44,11 +45,20 @@ func _ready() -> void:
 		# How far each strays from round, and how much its brushing varies.
 		_meshes = [_turned(BODY, 0.004, 0.4), _turned(BAND, 0.004, 0.5, 0.016),
 				_turned(LIP, 0.005, 0.4), _turned(SOIL, 0.024, 0.9)]
-	_body.mesh = _meshes[0]
-	_band.mesh = _meshes[1]
-	_lip.mesh = _meshes[2]
-	_soil.mesh = _meshes[3]
+	_part(&"Body", _meshes[0]).material_override = CLAY
+	_band = _part(&"Band", _meshes[1])
+	_lip = _part(&"Lip", _meshes[2])
+	_part(&"Soil", _meshes[3]).material_override = EARTH
 	_apply()
+
+
+# One turned part, with no owner so the editor never saves its mesh.
+func _part(part_name: StringName, turned: ArrayMesh) -> MeshInstance3D:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.name = part_name
+	part.mesh = turned
+	add_child(part)
+	return part
 
 
 func _apply() -> void:

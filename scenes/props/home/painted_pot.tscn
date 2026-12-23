@@ -3,29 +3,9 @@
 [ext_resource type="Script" path="res://scripts/props/painted_pot.gd" id="1_pot"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="2_flowers"]
 
-[sub_resource type="StandardMaterial3D" id="Clay"]
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.78, 0.39, 0.2, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Earth"]
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.15, 0.085, 0.05, 1)
-roughness = 1.0
-
 [node name="PaintedPot" type="Node3D"]
 script = ExtResource("1_pot")
 editor_description = "A clay pot with a painted band (PaintedPot): choose Paint (rust, teal, ochre or cream) and, on the FlowerCluster child, which flower it holds. About 0.4 m tall; stands on the ground, a step or a sill."
-
-[node name="Body" type="MeshInstance3D" parent="."]
-material_override = SubResource("Clay")
-
-[node name="Band" type="MeshInstance3D" parent="."]
-
-[node name="Lip" type="MeshInstance3D" parent="."]
-
-[node name="Soil" type="MeshInstance3D" parent="."]
-material_override = SubResource("Earth")
 
 [node name="Flowers" parent="." instance=ExtResource("2_flowers")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)

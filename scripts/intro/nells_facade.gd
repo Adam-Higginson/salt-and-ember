@@ -29,6 +29,8 @@ var wind: WindDoor
 var _doors: Array[PortalWindow] = []
 var _preview_leaf: Node3D
 var _pivot: Node3D
+var _leaf_rest: Vector3
+var _knock: Tween
 var _oak: Material
 var _warming: bool = false
 
@@ -219,6 +221,7 @@ func _doors_setup() -> void:
 	_room.add_child(_pivot)
 	_pivot.position = _leaf.position
 	_leaf.reparent(_pivot)
+	_leaf_rest = _leaf.position
 	# The swinging outside face is drawn on the room side of the portal.
 	# A leaf swinging in island space would disappear into the solid stone model.
 	_preview_leaf = DOOR.instantiate() as Node3D
@@ -312,13 +315,14 @@ func blow_open() -> WindDoor:
 
 ## Somebody outside tries the latch: the leaf knocks against its frame.
 func lift_latch() -> void:
-	var rest: Vector3 = _leaf.position
-	var knock: Tween = create_tween()
-	knock.tween_property(_leaf, "position", rest + Vector3.BACK * 0.018, 0.07)
-	knock.tween_property(_leaf, "position", rest, 0.05)
-	knock.tween_interval(0.12)
-	knock.tween_property(_leaf, "position", rest + Vector3.BACK * 0.011, 0.06)
-	knock.tween_property(_leaf, "position", rest, 0.06)
+	if _knock:
+		_knock.kill()
+	_knock = create_tween()
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.018, 0.07)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.05)
+	_knock.tween_interval(0.12)
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.011, 0.06)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.06)
 
 
 func _swing(open: bool) -> void:
