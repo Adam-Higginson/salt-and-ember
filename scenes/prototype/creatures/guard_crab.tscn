@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://b65m631visbg"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="1_crab"]
+[ext_resource type="Script" uid="uid://hwijwaa6t0fu" path="res://scripts/combat/hungry_crab.gd" id="2_hungry"]
+
+[node name="GuardCrab" instance=ExtResource("1_crab")]
+script = ExtResource("2_hungry")
+sight = 7.5
+crouched_sight = 0.55
+give_up_range = 8.0
+leash = 6.5
+damage = 2
+windup_seconds = 0.65
+opening_seconds = 1.0
+scuttle_speed = 3.6
+
+[node name="LevelLabel" parent="." index="0"]
+visible = false

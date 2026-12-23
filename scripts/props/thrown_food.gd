@@ -139,6 +139,12 @@ func _physics_process(delta: float) -> void:
 	if cove != null and cove.is_under(global_position):
 		_float(cove)
 		return
+	var sea: Sea = get_tree().get_first_node_in_group(&"sea") as Sea
+	if sea != null and global_position.y < FloatOnSea.surface_height(sea, global_position) - 0.1:
+		# The sea takes it.
+		WaterSplash.make(get_parent(), Vector3(global_position.x, 0.0, global_position.z), 0.6)
+		queue_free()
+		return
 	if global_position.y < -5.0:
 		# Off the edge of the beach: washed back up.
 		Smell.lay(get_parent(), Vector3(global_position.x, 0.0, global_position.z), item)

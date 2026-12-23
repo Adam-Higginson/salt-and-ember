@@ -65,7 +65,7 @@ func is_heard() -> bool:
 	return _heard > 0.0
 
 
-## What there is to creep up on now, as the lesson calls it, or "" for nothing.
+## What there is to creep for now, in the lesson's words, or "" for nothing.
 func quarry() -> String:
 	var player: Player3D = sneaker.player
 	if not player.controls_enabled:
@@ -75,12 +75,12 @@ func quarry() -> String:
 		var shoal: Shoal = node as Shoal
 		if shoal != null and tool == NetFishing.TOOL and shoal.size() > 0 \
 				and shoal.middle().distance_to(player.global_position) < NEAR_FISH:
-			return "the herring"
+			return "Creep up on the herring"
 	for node: Node in get_tree().get_nodes_in_group(SenseDial.GROUP):
 		var dial: SenseDial = node as SenseDial
 		if dial.is_visible_in_tree() \
 				and dial.global_position.distance_to(player.global_position) < NEAR_CREATURE:
-			return "it"
+			return "Creep past it"
 	return ""
 
 
@@ -150,7 +150,7 @@ func _draw_words(top: Vector2) -> void:
 	if on_pad:
 		words = "Ease to sneak"
 	if only_when_wanted and not _crept:
-		words = "Creep up on %s" % _wanted
+		words = _wanted
 	var font: Font = HearthUI.BODY
 	var key_wide: float = maxf(12.0, ceilf(_width(font, key)) + 6.0)
 	var wide: float = key_wide + 4.0 + _width(font, words)

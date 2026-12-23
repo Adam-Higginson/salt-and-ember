@@ -23,6 +23,8 @@ const SOLID: int = 1 | IslandPiece.SOLID_LAYER
 const LOOKS_UP: float = 2.2
 ## How near it knows you're there whatever you do.
 const TOUCH: float = 1.0
+## Food higher than this over the ground it stands on is out of its reach.
+const CLAW_REACH: float = 1.2
 ## Crouched in grass, you're only seen from this near.
 const GRASS_SIGHT: float = 1.6
 ## How alarmed it must be to stop and stare, how alarmed any noise makes it,
@@ -123,6 +125,27 @@ func meal_left() -> float:
 ## to 0. 1 while it can see you.
 func chase_left() -> float:
 	return clampf(1.0 - _unnoticed / lose_seconds, 0.0, 1.0)
+
+
+## Back to its post with nothing on its mind, as if it had never seen you.
+func go_home() -> void:
+	_stop_eating(0.0)
+	cycle.reset()
+	mood = Mood.CALM
+	alarm = 0.0
+	_heard = false
+	_unnoticed = 0.0
+	_homing = false
+	_heed = _post
+	velocity = Vector3.ZERO
+	global_position = _post
+	rotation.y = _post_yaw
+	reset_physics_interpolation()
+
+
+## It has made up its mind about [param food] already, and won't look round at it.
+func ignore(food: Smell) -> void:
+	_turned_down.append(food.get_instance_id())
 
 
 ## Whether a noise at [param at] carrying [param metres] reaches it.
@@ -279,7 +302,8 @@ func _go_to_food(who: Player3D) -> bool:
 		return false
 	cycle.disengage()
 	# Food out of reach overhead is followed, not eaten.
-	if not _walk_to(food.global_position, 0.8) and food.global_position.y < 1.2:
+	if not _walk_to(food.global_position, 0.8) \
+			and food.global_position.y - global_position.y < CLAW_REACH:
 		_meal = food
 		_meal.claimed = true
 		_eaten = 0.0

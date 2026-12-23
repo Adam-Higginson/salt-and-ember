@@ -1,0 +1,557 @@
+[gd_scene format=3 uid="uid://mbegd46jspml"]
+
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="model"]
+[ext_resource type="Script" uid="uid://d2k44ft47nbtu" path="res://scripts/terrain/ground_snap.gd" id="snap"]
+[ext_resource type="Script" uid="uid://b7aj7pdgn25yj" path="res://scripts/interaction/interactable_3d.gd" id="reach"]
+[ext_resource type="Script" uid="uid://duh22iur1utj5" path="res://scripts/maps/map_landmark.gd" id="mark"]
+[ext_resource type="PackedScene" uid="uid://coqibotiffkow" path="res://assets/placeholder/home_props/driftwood.glb" id="log"]
+[ext_resource type="PackedScene" uid="uid://bbk103k87iuwx" path="res://assets/placeholder/home_props/tideline.glb" id="tide"]
+[ext_resource type="PackedScene" uid="uid://n448o05ed1nk" path="res://assets/placeholder/home_props/cove_boulders.glb" id="boulders"]
+[ext_resource type="PackedScene" uid="uid://s2n5u62njxj0" path="res://assets/placeholder/home_props/cove_stone.glb" id="stone"]
+[ext_resource type="Script" uid="uid://c6tv44j50yu7h" path="res://scripts/intro/crab_beach.gd" id="beach"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/guard_crab.tscn" id="crab"]
+[ext_resource type="PackedScene" uid="uid://bqglitil04jr0" path="res://assets/placeholder/home_props/split_crate.glb" id="crate"]
+[ext_resource type="PackedScene" uid="uid://dlnp1edgdtfef" path="res://assets/placeholder/home_props/crab_midden.glb" id="midden"]
+[ext_resource type="Texture2D" uid="uid://dxln4ieivi1av" path="res://assets/placeholder/map/crab.svg" id="picture"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_1.tscn" id="p1"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_4.tscn" id="p4"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/pebble_round_5.tscn" id="p5"]
+
+[sub_resource type="SphereShape3D" id="Big"]
+radius = 0.85
+
+[sub_resource type="SphereShape3D" id="Small"]
+radius = 0.36
+
+[sub_resource type="CapsuleShape3D" id="Log"]
+radius = 0.15
+height = 3.6
+
+[sub_resource type="BoxShape3D" id="Crate"]
+size = Vector3(1.04, 0.74, 0.78)
+
+[sub_resource type="SphereShape3D" id="Near"]
+radius = 0.85
+
+[node name="CrabBeach" type="Node3D"]
+script = ExtResource("beach")
+
+[node name="Crate" type="Node3D" parent="."]
+position = Vector3(-52.3, 0.8, 31.0)
+rotation = Vector3(0, -0.53, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Model" type="Node3D" parent="Crate"]
+script = ExtResource("model")
+model = ExtResource("crate")
+
+[node name="Solid" type="StaticBody3D" parent="Crate"]
+
+[node name="Shape" type="CollisionShape3D" parent="Crate/Solid"]
+position = Vector3(0, 0.36, 0)
+shape = SubResource("Crate")
+
+[node name="GroundSnap" type="Node" parent="Crate"]
+script = ExtResource("snap")
+sink = 0.05
+
+[node name="RockNear" type="Node3D" parent="."]
+position = Vector3(-48.9, 0.8, 27.9)
+rotation = Vector3(0, 0.4, 0)
+scale = Vector3(0.95, 0.95, 0.95)
+
+[node name="Model" type="Node3D" parent="RockNear"]
+script = ExtResource("model")
+model = ExtResource("boulders")
+
+[node name="Solid" type="StaticBody3D" parent="RockNear"]
+
+[node name="Shape" type="CollisionShape3D" parent="RockNear/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Big")
+
+[node name="GroundSnap" type="Node" parent="RockNear"]
+script = ExtResource("snap")
+sink = 0.22
+
+[node name="RockNorth" type="Node3D" parent="."]
+position = Vector3(-51.9, 0.8, 27.0)
+rotation = Vector3(0, 2.7, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Model" type="Node3D" parent="RockNorth"]
+script = ExtResource("model")
+model = ExtResource("boulders")
+
+[node name="Solid" type="StaticBody3D" parent="RockNorth"]
+
+[node name="Shape" type="CollisionShape3D" parent="RockNorth/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Big")
+
+[node name="GroundSnap" type="Node" parent="RockNorth"]
+script = ExtResource("snap")
+sink = 0.22
+
+[node name="RockSouth" type="Node3D" parent="."]
+position = Vector3(-49.4, 0.8, 31.9)
+rotation = Vector3(0, 4.4, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Model" type="Node3D" parent="RockSouth"]
+script = ExtResource("model")
+model = ExtResource("boulders")
+
+[node name="Solid" type="StaticBody3D" parent="RockSouth"]
+
+[node name="Shape" type="CollisionShape3D" parent="RockSouth/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Big")
+
+[node name="GroundSnap" type="Node" parent="RockSouth"]
+script = ExtResource("snap")
+sink = 0.22
+
+[node name="Midden" type="Node3D" parent="."]
+position = Vector3(-51.0, 0.8, 30.6)
+rotation = Vector3(0, 0.9, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Model" type="Node3D" parent="Midden"]
+script = ExtResource("model")
+model = ExtResource("midden")
+
+[node name="GroundSnap" type="Node" parent="Midden"]
+script = ExtResource("snap")
+sink = 0.015
+tilt = true
+
+[node name="Driftwood" type="Node3D" parent="."]
+position = Vector3(-54.3, 0.8, 28.9)
+rotation = Vector3(0, 1.25, 0)
+scale = Vector3(0.7, 0.7, 0.7)
+
+[node name="Model" type="Node3D" parent="Driftwood"]
+script = ExtResource("model")
+model = ExtResource("log")
+
+[node name="Solid" type="StaticBody3D" parent="Driftwood"]
+
+[node name="Shape" type="CollisionShape3D" parent="Driftwood/Solid"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0.14, 0)
+shape = SubResource("Log")
+
+[node name="GroundSnap" type="Node" parent="Driftwood"]
+script = ExtResource("snap")
+sink = 0.05
+
+[node name="Tideline1" type="Node3D" parent="."]
+position = Vector3(-54.0, 0.8, 30.7)
+rotation = Vector3(0, 1.5, 0)
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="Model" type="Node3D" parent="Tideline1"]
+script = ExtResource("model")
+model = ExtResource("tide")
+
+[node name="GroundSnap" type="Node" parent="Tideline1"]
+script = ExtResource("snap")
+sink = 0.01
+tilt = true
+
+[node name="Tideline2" type="Node3D" parent="."]
+position = Vector3(-53.6, 0.8, 27.6)
+rotation = Vector3(0, 1.9, 0)
+scale = Vector3(0.7, 0.7, 0.7)
+
+[node name="Model" type="Node3D" parent="Tideline2"]
+script = ExtResource("model")
+model = ExtResource("tide")
+
+[node name="GroundSnap" type="Node" parent="Tideline2"]
+script = ExtResource("snap")
+sink = 0.01
+tilt = true
+
+[node name="Stone1" type="Node3D" parent="."]
+position = Vector3(-47.0, 0.8, 29.3)
+rotation = Vector3(0, 0.3, 0)
+scale = Vector3(1.2, 1.2, 1.2)
+
+[node name="Model" type="Node3D" parent="Stone1"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone1"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone1/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone1"]
+script = ExtResource("snap")
+sink = 0.14
+
+[node name="Stone2" type="Node3D" parent="."]
+position = Vector3(-47.4, 0.8, 31.4)
+rotation = Vector3(0, 2, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Model" type="Node3D" parent="Stone2"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone2"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone2/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone2"]
+script = ExtResource("snap")
+sink = 0.11
+
+[node name="Stone3" type="Node3D" parent="."]
+position = Vector3(-51.3, 0.8, 33.0)
+rotation = Vector3(0, 1, 0)
+scale = Vector3(1.3, 1.3, 1.3)
+
+[node name="Model" type="Node3D" parent="Stone3"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone3"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone3/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone3"]
+script = ExtResource("snap")
+sink = 0.16
+
+[node name="Stone4" type="Node3D" parent="."]
+position = Vector3(-53.0, 0.8, 32.6)
+rotation = Vector3(0, 3, 0)
+scale = Vector3(0.9, 0.9, 0.9)
+
+[node name="Model" type="Node3D" parent="Stone4"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone4"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone4/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone4"]
+script = ExtResource("snap")
+sink = 0.11
+
+[node name="Stone5" type="Node3D" parent="."]
+position = Vector3(-50.2, 0.8, 26.0)
+rotation = Vector3(0, 5, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Model" type="Node3D" parent="Stone5"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone5"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone5/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone5"]
+script = ExtResource("snap")
+sink = 0.12
+
+[node name="Stone6" type="Node3D" parent="."]
+position = Vector3(-54.2, 0.8, 27.1)
+rotation = Vector3(0, 1.4, 0)
+scale = Vector3(1.1, 1.1, 1.1)
+
+[node name="Model" type="Node3D" parent="Stone6"]
+script = ExtResource("model")
+model = ExtResource("stone")
+
+[node name="Solid" type="StaticBody3D" parent="Stone6"]
+
+[node name="Shape" type="CollisionShape3D" parent="Stone6/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Small")
+
+[node name="GroundSnap" type="Node" parent="Stone6"]
+script = ExtResource("snap")
+sink = 0.13
+
+[node name="Pebble1" parent="." instance=ExtResource("p5")]
+position = Vector3(-51.47, 0.8, 30.82)
+rotation = Vector3(0, 0.30, 0)
+scale = Vector3(0.84, 0.67, 0.84)
+
+[node name="GroundSnap" type="Node" parent="Pebble1"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble2" parent="." instance=ExtResource("p5")]
+position = Vector3(-47.43, 0.8, 31.15)
+rotation = Vector3(0, 1.35, 0)
+scale = Vector3(0.40, 0.32, 0.40)
+
+[node name="GroundSnap" type="Node" parent="Pebble2"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble3" parent="." instance=ExtResource("p5")]
+position = Vector3(-52.74, 0.8, 30.39)
+rotation = Vector3(0, 2.67, 0)
+scale = Vector3(0.85, 0.68, 0.85)
+
+[node name="GroundSnap" type="Node" parent="Pebble3"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble4" parent="." instance=ExtResource("p5")]
+position = Vector3(-48.92, 0.8, 30.76)
+rotation = Vector3(0, 3.66, 0)
+scale = Vector3(0.39, 0.31, 0.39)
+
+[node name="GroundSnap" type="Node" parent="Pebble4"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble5" parent="." instance=ExtResource("p1")]
+position = Vector3(-49.93, 0.8, 32.41)
+rotation = Vector3(0, 1.82, 0)
+scale = Vector3(0.44, 0.35, 0.44)
+
+[node name="GroundSnap" type="Node" parent="Pebble5"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble6" parent="." instance=ExtResource("p5")]
+position = Vector3(-48.55, 0.8, 30.94)
+rotation = Vector3(0, 1.13, 0)
+scale = Vector3(0.70, 0.56, 0.70)
+
+[node name="GroundSnap" type="Node" parent="Pebble6"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble7" parent="." instance=ExtResource("p5")]
+position = Vector3(-52.56, 0.8, 27.48)
+rotation = Vector3(0, 4.47, 0)
+scale = Vector3(0.69, 0.55, 0.69)
+
+[node name="GroundSnap" type="Node" parent="Pebble7"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble8" parent="." instance=ExtResource("p5")]
+position = Vector3(-53.18, 0.8, 27.44)
+rotation = Vector3(0, 2.69, 0)
+scale = Vector3(0.54, 0.43, 0.54)
+
+[node name="GroundSnap" type="Node" parent="Pebble8"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble9" parent="." instance=ExtResource("p4")]
+position = Vector3(-53.49, 0.8, 27.99)
+rotation = Vector3(0, 1.56, 0)
+scale = Vector3(0.46, 0.37, 0.46)
+
+[node name="GroundSnap" type="Node" parent="Pebble9"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble10" parent="." instance=ExtResource("p4")]
+position = Vector3(-50.33, 0.8, 28.25)
+rotation = Vector3(0, 3.30, 0)
+scale = Vector3(0.88, 0.70, 0.88)
+
+[node name="GroundSnap" type="Node" parent="Pebble10"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble11" parent="." instance=ExtResource("p1")]
+position = Vector3(-50.95, 0.8, 27.22)
+rotation = Vector3(0, 0.74, 0)
+scale = Vector3(0.60, 0.48, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Pebble11"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble12" parent="." instance=ExtResource("p4")]
+position = Vector3(-50.51, 0.8, 27.80)
+rotation = Vector3(0, 2.65, 0)
+scale = Vector3(0.93, 0.74, 0.93)
+
+[node name="GroundSnap" type="Node" parent="Pebble12"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble13" parent="." instance=ExtResource("p4")]
+position = Vector3(-47.30, 0.8, 30.84)
+rotation = Vector3(0, 2.14, 0)
+scale = Vector3(0.56, 0.45, 0.56)
+
+[node name="GroundSnap" type="Node" parent="Pebble13"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble14" parent="." instance=ExtResource("p1")]
+position = Vector3(-55.06, 0.8, 29.48)
+rotation = Vector3(0, 5.27, 0)
+scale = Vector3(0.92, 0.73, 0.92)
+
+[node name="GroundSnap" type="Node" parent="Pebble14"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble15" parent="." instance=ExtResource("p1")]
+position = Vector3(-54.62, 0.8, 29.94)
+rotation = Vector3(0, 4.59, 0)
+scale = Vector3(0.54, 0.43, 0.54)
+
+[node name="GroundSnap" type="Node" parent="Pebble15"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble16" parent="." instance=ExtResource("p4")]
+position = Vector3(-54.24, 0.8, 27.81)
+rotation = Vector3(0, 1.79, 0)
+scale = Vector3(0.58, 0.47, 0.58)
+
+[node name="GroundSnap" type="Node" parent="Pebble16"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble17" parent="." instance=ExtResource("p1")]
+position = Vector3(-52.59, 0.8, 29.80)
+rotation = Vector3(0, 3.10, 0)
+scale = Vector3(0.48, 0.38, 0.48)
+
+[node name="GroundSnap" type="Node" parent="Pebble17"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble18" parent="." instance=ExtResource("p4")]
+position = Vector3(-51.60, 0.8, 32.83)
+rotation = Vector3(0, 2.46, 0)
+scale = Vector3(0.87, 0.70, 0.87)
+
+[node name="GroundSnap" type="Node" parent="Pebble18"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble19" parent="." instance=ExtResource("p5")]
+position = Vector3(-47.67, 0.8, 30.73)
+rotation = Vector3(0, 1.74, 0)
+scale = Vector3(0.43, 0.35, 0.43)
+
+[node name="GroundSnap" type="Node" parent="Pebble19"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble20" parent="." instance=ExtResource("p5")]
+position = Vector3(-53.96, 0.8, 30.69)
+rotation = Vector3(0, 2.61, 0)
+scale = Vector3(0.57, 0.45, 0.57)
+
+[node name="GroundSnap" type="Node" parent="Pebble20"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble21" parent="." instance=ExtResource("p1")]
+position = Vector3(-46.95, 0.8, 26.73)
+rotation = Vector3(0, 0.52, 0)
+scale = Vector3(0.44, 0.35, 0.44)
+
+[node name="GroundSnap" type="Node" parent="Pebble21"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble22" parent="." instance=ExtResource("p4")]
+position = Vector3(-49.56, 0.8, 27.87)
+rotation = Vector3(0, 0.03, 0)
+scale = Vector3(0.60, 0.48, 0.60)
+
+[node name="GroundSnap" type="Node" parent="Pebble22"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble23" parent="." instance=ExtResource("p1")]
+position = Vector3(-53.16, 0.8, 31.66)
+rotation = Vector3(0, 4.34, 0)
+scale = Vector3(0.66, 0.53, 0.66)
+
+[node name="GroundSnap" type="Node" parent="Pebble23"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble24" parent="." instance=ExtResource("p1")]
+position = Vector3(-53.64, 0.8, 27.13)
+rotation = Vector3(0, 2.87, 0)
+scale = Vector3(0.87, 0.70, 0.87)
+
+[node name="GroundSnap" type="Node" parent="Pebble24"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble25" parent="." instance=ExtResource("p5")]
+position = Vector3(-46.66, 0.8, 28.39)
+rotation = Vector3(0, 2.46, 0)
+scale = Vector3(0.59, 0.47, 0.59)
+
+[node name="GroundSnap" type="Node" parent="Pebble25"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Pebble26" parent="." instance=ExtResource("p1")]
+position = Vector3(-47.43, 0.8, 31.38)
+rotation = Vector3(0, 1.20, 0)
+scale = Vector3(0.94, 0.75, 0.94)
+
+[node name="GroundSnap" type="Node" parent="Pebble26"]
+script = ExtResource("snap")
+sink = 0.03
+
+[node name="Packet" type="Node3D" parent="."]
+editor_description = "The packet of spice that lies outside the crate. Keep the crate between it and the way in."
+position = Vector3(-52.08, 0.8, 31.85)
+rotation = Vector3(0, 0.7, 0)
+
+[node name="Reach" type="Area3D" parent="Packet"]
+script = ExtResource("reach")
+
+[node name="Shape" type="CollisionShape3D" parent="Packet/Reach"]
+position = Vector3(0, 0.3, 0)
+shape = SubResource("Near")
+
+[node name="GroundSnap" type="Node" parent="Packet"]
+script = ExtResource("snap")
+sink = 0.0
+
+[node name="Crab" parent="." instance=ExtResource("crab")]
+editor_description = "Its post: it looks from side to side about the way it faces."
+transform = Transform3D(0.707, 0, -0.707, 0, 1, 0, 0.707, 0, 0.707, -50.6, 0.85, 29.6)
+
+[node name="WayIn" type="Marker3D" parent="."]
+editor_description = "Where a nip puts you back, facing along the blue arrow's far side."
+position = Vector3(-43.4, 3.25, 24.7)
+rotation = Vector3(0, 2.17, 0)
+
+[node name="MapLandmark" type="Marker3D" parent="."]
+editor_description = "The crab drawn on your map when Nell sends you for the supper things."
+position = Vector3(-50.5, 0.9, 29.5)
+script = ExtResource("mark")
+display_name = "West beach"
+illustration = ExtResource("picture")
+size_on_page = 30.0
+follow_rotation = false
+marked_when = &"home_family_supper"

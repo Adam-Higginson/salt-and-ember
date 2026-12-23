@@ -94,6 +94,8 @@ flag home_supper_herring There is a herring for Nell, from Tom or the cove.
 flag home_fished Caught a herring at the cove.
 flag home_fished_told Tom has said you can keep what you catch.
 flag home_supper_spice There is spice for Nell.
+flag home_spice_from_crab The spice came from the crab's beach, not Jo's counter (#906).
+flag home_crab_nipped The crab on the west beach has nipped you once (#906).
 flag home_string_told Clem owned up that you spent the shopping money on string. Only in voyages from before #862.
 flag home_berries_* A blackberry bush has been picked: home_berries_1.
 flag home_coins_* Some lost coins have been found: home_coins_1.

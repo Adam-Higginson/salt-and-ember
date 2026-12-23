@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
 [ext_resource type="Script" path="res://ui/noise_meter.gd" id="905_meter"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/cove_shore.tscn" id="905_shore"]
+[ext_resource type="PackedScene" uid="uid://b3a3v247gpkk" path="res://scenes/prototype/intro/crab_beach.tscn" id="906_beach"]
+[ext_resource type="Script" uid="uid://dn3vlm0pefqnp" path="res://scripts/player/thrower.gd" id="906_throw"]
 [ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
@@ -1191,6 +1193,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 script = ExtResource("904_sneak")
 player = NodePath("../Player")
 
+[node name="Thrower" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Throws the food in your hand, for the free hour (#906)."
+script = ExtResource("906_throw")
+player = NodePath("../Player")
+from_flag = &"home_family_supper"
+until_flag = &"home_supper_cut"
+
 [node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
 editor_description = "Works the chain launchers when they're in your hand (#904)."
 script = ExtResource("904_hook")
@@ -1207,6 +1216,11 @@ grapple = NodePath("../Grapple")
 editor_description = "The first herring you net is Nell's; the rest go in your bag (#905)."
 script = ExtResource("905_catch")
 net = NodePath("../NetFishing")
+
+[node name="CrabBeach" parent="." node_paths=PackedStringArray("player", "sneaker", "fade") instance=ExtResource("906_beach")]
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+fade = NodePath("../StewFade")
 
 [node name="CoveShore" parent="." instance=ExtResource("905_shore")]
 
