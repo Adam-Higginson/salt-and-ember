@@ -2,12 +2,12 @@ extends RefCounted
 ## The three things Nell wants for supper (#840, #862), asked in one place: the
 ## list on screen, the journal, the kitchen and Nell all go by it.
 ##
-## The fish and the spice are paid for. Tom and Jo hand them over in
-## conversation, which marks them sold, so a voyage that bought them with its
-## own coins before #862 has them too.
+## A flag says Nell has each, however it was come by: handed over by Tom or Jo,
+## bought off their counters, or netted at the cove (#905). It's put by for her, so
+## nothing in the player's bag counts.
 
-const HERRING: StringName = &"shop.fishmonger.herring"
-const SPICE: StringName = &"shop.general_store.spice_packet"
+const HERRING: StringName = &"home_supper_herring"
+const SPICE: StringName = &"home_supper_spice"
 const THYME: StringName = &"home_supper_thyme"
 
 
@@ -37,7 +37,7 @@ static func steps(state: DialogueState) -> Array[QuestNote.Step]:
 		# An older voyage, from when the thyme was in Bea's garden.
 		thyme = "Ask Nell where the thyme is"
 	return [
-		QuestNote.Step.new("Herring from Tom", has_herring(state)),
+		QuestNote.Step.new("A herring: ask Tom", has_herring(state)),
 		QuestNote.Step.new("Spice from Jo", has_spice(state)),
 		QuestNote.Step.new(thyme, has_thyme(state)),
 	]

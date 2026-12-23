@@ -161,6 +161,24 @@ narrator: You got the *Chain Launchers*! Hold *right click* or *LT* to aim, and 
 @put_away
 -> END
 
+# Tom's net, on its rack at the cove (LentTool, #905).
+~ net_hung
+narrator: Tom's landing net, drying on its rack. He lends it to anybody who asks.
+-> END
+
+~ net_taken
+@hold_up landing_net
+narrator: You got *Tom's Net*! Hold *left click* or *B* to hold it out over the fish, and let go to scoop.
+@put_away
+-> END
+
+# The first herring you net is Nell's (CoveCatch, #905).
+~ herring_netted
+@hold_up herring away
+narrator: You got a *Herring*! For Gran's stew.
+@put_away
+-> END
+
 ~ thyme_stone
 narrator: One edge of the stone is worn smooth. If you sit here, you can see every boat that comes round the headland.
 -> END

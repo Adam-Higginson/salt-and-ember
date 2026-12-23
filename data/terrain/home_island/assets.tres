@@ -12,6 +12,8 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/flagstone_normal.webp" id="10_4xxgt"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_albedo.webp" id="11_nvyyn"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/earth_normal.webp" id="12_dw0dn"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/sand_albedo.webp" id="13_sand"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/textures/terrain/sand_normal.webp" id="14_sand"]
 
 [sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_vio3i"]
 name = "Grass"
@@ -107,5 +109,17 @@ uv_scale = 0.14285715
 detiling_rotation = 0.4
 detiling_shift = 0.3
 
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_sand"]
+name = "Sand"
+id = 8
+albedo_texture = ExtResource("13_sand")
+normal_texture = ExtResource("14_sand")
+normal_depth = 0.6
+displacement_scale = 0.05
+displacement_offset = -0.5
+uv_scale = 0.25
+detiling_rotation = 0.05
+detiling_shift = 0.3
+
 [resource]
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_vio3i"), SubResource("Terrain3DTextureAsset_tpbm7"), SubResource("Terrain3DTextureAsset_meirq"), SubResource("Terrain3DTextureAsset_vscpm"), SubResource("Terrain3DTextureAsset_bafph"), SubResource("Terrain3DTextureAsset_27a26"), SubResource("Terrain3DTextureAsset_wrx3g"), SubResource("Terrain3DTextureAsset_meadow")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_vio3i"), SubResource("Terrain3DTextureAsset_tpbm7"), SubResource("Terrain3DTextureAsset_meirq"), SubResource("Terrain3DTextureAsset_vscpm"), SubResource("Terrain3DTextureAsset_bafph"), SubResource("Terrain3DTextureAsset_27a26"), SubResource("Terrain3DTextureAsset_wrx3g"), SubResource("Terrain3DTextureAsset_meadow"), SubResource("Terrain3DTextureAsset_sand")])

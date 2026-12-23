@@ -60,6 +60,11 @@ const LIP_SIZE: Vector2 = Vector2(0.5, 0.85)
 const SPRAY_FROM: float = 0.55
 ## How wide the patch of white water is where the stream meets the sea.
 const MOUTH_FOAM: float = 5.0
+## Over a beach (see [member runnel]) it spreads thin: half its width, how deep, and how
+## near the sea's height it runs before it's lost in it.
+const RUNNEL_HALF: float = 0.36
+const RUNNEL_DEPTH: float = 0.09
+const RUNNEL_SHORE: float = 0.02
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -87,6 +92,9 @@ var bed: float = 1.0
 var plunge_wider: float = 0.45
 ## How much the stream swells and narrows as it goes (a share of its width).
 var swell_amount: float = 0.45
+## How far from the end of the course it runs out over a beach as a shallow runnel, in
+## metres. 0: it falls straight into the sea.
+var runnel: float = 0.0
 ## What the water's randomness is seeded from.
 var seed_value: int = 317
 ## How far (x, z) is from the nearest path (none: no path).
@@ -121,7 +129,8 @@ func build(stone_material: Material) -> void:
 		while at < piece and not ended:
 			var point: Vector2 = a.lerp(b, at / piece)
 			var bed_height: float = _over_near(point, (b - a).normalized())
-			if bed_height < SHORE:
+			var beach: float = _beach(along + at)
+			if bed_height < lerpf(SHORE, RUNNEL_SHORE, beach):
 				# Carry the last fall into the sea instead of clipping it at the cliff.
 				ended = true
 				if not points.is_empty():
@@ -132,7 +141,7 @@ func build(stone_material: Material) -> void:
 						far.append(along + at + STEP * tail)
 				break
 			# Never uphill: no higher than the water just upstream.
-			level = minf(level, bed_height + DEPTH)
+			level = minf(level, bed_height + lerpf(DEPTH, RUNNEL_DEPTH, beach))
 			points.append(point)
 			far.append(along + at)
 			surface.append(level)
@@ -197,7 +206,9 @@ func build(stone_material: Material) -> void:
 		var lip: float = sheets[mini(rows - 1, i + 2)]
 		var narrow: float = maxf(sheet, lip * 0.75)
 		half = lerpf(half, bed_half * (0.85 + 0.09 * sin(far[i] * 2.1)), narrow)
-		var deep: float = lerpf(DEPTH, FALL_DEPTH, steep)
+		var beach: float = _beach(far[i])
+		half = lerpf(half, RUNNEL_HALF + 0.07 * sin(far[i] * 4.3), beach)
+		var deep: float = lerpf(lerpf(DEPTH, FALL_DEPTH, steep), RUNNEL_DEPTH, beach)
 		var shows: float = smoothstep(0.0, SPRING_FADE, far[i])
 		# Several points across, each no higher over the ground under it than
 		# the water is deep (and its two edges on the ground), so the water
@@ -214,7 +225,8 @@ func build(stone_material: Material) -> void:
 			# In a pool the water lies level (never above the pool's own
 			# height); down a fall it lies on the ground under it, all the way.
 			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over
-			var in_pool: float = minf(surface[i] + deep - DEPTH, on_ground)
+			var in_pool: float = minf(surface[i] + deep - lerpf(DEPTH, RUNNEL_DEPTH, beach),
+					on_ground)
 			# Clear the lip as a single curved sheet. Ridges travel with the flow.
 			var ridge: float = 0.055 * sin(side * 15.0 + 0.3 * travel) + 0.04 * sin(side * 27.0)
 			spot += flow * sheet * (ridge - 0.13 * thin)
@@ -234,7 +246,7 @@ func build(stone_material: Material) -> void:
 			continue
 		# None on a fall or in its plunge pool: they heaped up there and hid
 		# the water (the falls have their own rocks).
-		if steep > 0.2 or churns[i] > 0.35:
+		if steep > 0.2 or churns[i] > 0.35 or beach > 0.0:
 			continue
 		for side: float in [-1.0, 1.0]:
 			if _rng.randf() > BANK_CHANCE:
@@ -376,7 +388,8 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 				var bank: Vector2 = points[lip] + across * side * (bed + 0.09)
 				if _path_near(bank + flow * 0.45) > PATH_CLEAR:
 					var start: Vector3 = Vector3(bank.x, surface[lip], bank.y)
-					cliffs.bank(start, Vector3(flow.x, 0, flow.y), side, height)
+					cliffs.bank(start, Vector3(flow.x, 0, flow.y), side, height,
+							runnel > 0.0 and last > rows - 60)
 		if _path_near(Vector2(points[lip].x, points[lip].y)) > PATH_CLEAR:
 			for side: float in [-1.0, 1.0]:
 				var size: float = _rng.randf_range(LIP_SIZE.x, LIP_SIZE.y)
@@ -452,7 +465,7 @@ func _add_mouth(at: Vector2, flow: Vector2) -> void:
 	var patch: MeshInstance3D = MeshInstance3D.new()
 	patch.name = "MouthFoam"
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(MOUTH_FOAM, MOUTH_FOAM)
+	quad.size = Vector2.ONE * (MOUTH_FOAM if runnel <= 0.0 else 1.4)
 	quad.orientation = PlaneMesh.FACE_Y
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -464,7 +477,8 @@ func _add_mouth(at: Vector2, flow: Vector2) -> void:
 	patch.position = Vector3(foot.x, 0.045, foot.y)
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(patch)
-	_add_spray(foot, 0.1, 2.0)
+	if runnel <= 0.0:
+		_add_spray(foot, 0.1, 2.0)
 
 
 # A soft round puff that always faces the camera, shared by every spray.
@@ -636,6 +650,14 @@ func _measure() -> void:
 	_along = PackedFloat32Array([0.0])
 	for i: int in range(1, course.size()):
 		_along.append(_along[i - 1] + course[i - 1].distance_to(course[i]))
+
+
+# How much of a runnel it is [param far] metres along (1: all of it).
+func _beach(far: float) -> float:
+	if runnel <= 0.0:
+		return 0.0
+	var from: float = _along[_along.size() - 1] - runnel
+	return smoothstep(from - 0.4, from + 0.4, far)
 
 
 func _path_near(at: Vector2) -> float:

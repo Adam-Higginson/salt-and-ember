@@ -33,9 +33,9 @@ twin: I'll meet you up at the spyglass. If we get there while the sails are stil
 -> finished
 ? home_supper_cut
 -> range
-? home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet
+? home_supper_thyme and home_supper_herring and home_supper_spice
 -> ready
-? home_supper_thyme and shop.fishmonger.herring
+? home_supper_thyme and home_supper_herring
 -> need_spice
 ? home_supper_thyme
 -> need_fish

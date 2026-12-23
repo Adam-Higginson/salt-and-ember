@@ -1,5 +1,10 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/fishing_cove.tscn" id="905_cove"]
+[ext_resource type="Script" path="res://scripts/fishing/net_fishing.gd" id="905_net"]
+[ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
+[ext_resource type="Script" path="res://ui/noise_meter.gd" id="905_meter"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/cove_shore.tscn" id="905_shore"]
 [ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
@@ -540,12 +545,42 @@ tracks/0/path = NodePath("Walk")
 tracks/0/interp = 1
 tracks/0/loop_wrap = false
 tracks/0/keys = {
-"times": PackedFloat32Array(0.27),
-"transitions": PackedFloat32Array(1),
+"times": PackedFloat32Array(0, 0.27, 2.47),
+"transitions": PackedFloat32Array(1, 1, 1),
 "values": [{
-"args": [],
+"args": [0.27],
+"method": &"swing_evening_bell"
+}, {
+"args": [0],
+"method": &"strike_evening_bell"
+}, {
+"args": [1],
 "method": &"strike_evening_bell"
 }]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Shots/BellClose:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.27, 0.31, 0.37, 0.45, 0.55, 2.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(6.3, 30.1, 51.6), Vector3(6.272, 30.11, 51.54), Vector3(6.272, 30.13, 51.54), Vector3(6.268, 30.09, 51.53), Vector3(6.263, 30.12, 51.52), Vector3(6.254, 30.11, 51.49), Vector3(6.07, 30.16, 51.07)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Shots/BellWide:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = false
+tracks/2/keys = {
+"times": PackedFloat32Array(2.1, 4.95),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(9.3, 29.5, 53.2), Vector3(9.65, 29.8, 53.65)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]
@@ -1185,13 +1220,40 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 [node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("904_sneak")
 player = NodePath("../Player")
-can_sneak = false
 
 [node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
 editor_description = "Works the chain launchers when they're in your hand (#904)."
 script = ExtResource("904_hook")
 player = NodePath("../Player")
 sneaker = NodePath("../Sneaker")
+
+[node name="NetFishing" type="Node3D" parent="." node_paths=PackedStringArray("player", "grapple")]
+editor_description = "Works Tom's net when it's in your hand (#905)."
+script = ExtResource("905_net")
+player = NodePath("../Player")
+grapple = NodePath("../Grapple")
+
+[node name="CoveCatch" type="Node" parent="." node_paths=PackedStringArray("net")]
+editor_description = "The first herring you net is Nell's; the rest go in your bag (#905)."
+script = ExtResource("905_catch")
+net = NodePath("../NetFishing")
+
+[node name="CoveShore" parent="." instance=ExtResource("905_shore")]
+
+[node name="NetRack" parent="CoveShore" index="1" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="FishingCove" parent="." node_paths=PackedStringArray("player", "terrain", "sea") instance=ExtResource("905_cove")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -14.8, 0, 8.6)
+player = NodePath("../Player")
+terrain = NodePath("../Island/Terrain")
+sea = NodePath("../SeaSurface")
+
+[node name="Shoal" parent="FishingCove" index="0" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="Mackerel" parent="FishingCove" index="1" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
 
 [node name="Launchers" parent="." instance=ExtResource("904_routes")]
 
@@ -1292,6 +1354,22 @@ metadata/title = "Sunset low and wide"
 [node name="Clips" type="AnimationPlayer" parent="." unique_id=501825371 groups=["clips"]]
 editor_description = "The lantern's wake-up as a timeline clip (#294): select this and open lantern_wakes_and_flies at the bottom of the editor to scrub it. Tracks: which camera is live (each switch is a cut), the cameras' turns, how far along LanternFlight he is (progress_ratio), his spin (extra_turn), and calls to Walk (wake, set off, pleased, land). The cutscene home_wake.dlg plays it with @play."
 libraries/ = SubResource("AnimationLibrary_clips")
+
+[node name="Meter" type="CanvasLayer" parent="." groups=["hides_while_sitting"]]
+
+[node name="NoiseMeter" type="Control" parent="Meter" node_paths=PackedStringArray("sneaker")]
+modulate = Color(1, 1, 1, 0)
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -84.0
+offset_top = -57.0
+offset_right = -6.0
+offset_bottom = -5.0
+script = ExtResource("905_meter")
+sneaker = NodePath("../../Sneaker")
+only_when_wanted = true
 
 [node name="Hud3D" parent="." unique_id=703893313 node_paths=PackedStringArray("player") groups=["hides_while_sitting"] instance=ExtResource("103_hud")]
 player = NodePath("../Player")
@@ -1759,9 +1837,15 @@ far = 1200.0
 attributes = SubResource("Attr_TogetherTwoShot")
 
 [node name="BellClose" type="Camera3D" parent="Shots" unique_id=1700000010 groups=["shots"]]
-editor_description = "Shot 10: Keep the swinging rim clear of the cross braces and the smaller bell."
-transform = Transform3D(-0.75205, -0.182079, -0.633458, 0, 0.961085, -0.276251, 0.659106, -0.207755, -0.722784, 1.5923, 30.71, 43.2528)
-fov = 28.0
+editor_description = "Shot 10a: from up the hill behind the tower, so the first bell swings across the setting sun and the great chain runs down to the sea behind it. evening_strike in Moves drifts it in and jolts it on the strike."
+transform = Transform3D(0.917345, 0.041121, 0.395964, 0, 0.994651, -0.103295, -0.398093, 0.094757, 0.912438, 6.3, 30.1, 51.6)
+fov = 32.0
+far = 1200.0
+
+[node name="BellWide" type="Camera3D" parent="Shots" unique_id=1700000025 groups=["shots"]]
+editor_description = "Shot 10b: the whole tower from below, against the sunset, with the ringer on the rope, the gulls going up and the chain running out to sea. evening_strike in Moves draws it slowly back."
+transform = Transform3D(0.816024, 0.139842, 0.560846, 0, 0.970293, -0.241934, -0.578017, 0.197424, 0.791783, 9.3, 29.5, 53.2)
+fov = 56.0
 far = 1200.0
 
 [node name="BeaconFar" type="Camera3D" parent="Shots" unique_id=1700000011 groups=["shots"]]
@@ -1853,6 +1937,10 @@ transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 38.449, 1.6, 15.60
 editor_description = "A point far out to sea, level with a seated child's eyes, for @watch."
 transform = Transform3D(-0.452411, 0, -0.89181, 0, 1, 0, 0.89181, 0, -0.452411, 5.76, 2.7, -56.54)
 
+[node name="cine_ringer" type="Marker3D" parent="CinematicMarks" groups=["marks"]]
+editor_description = "Where the bell-ringer hauls on the rope for the wide bell shot, the rope between their hands. Without this they are wherever their round has taken them."
+transform = Transform3D(0.853, 0, 0.5219, 0, 1, 0, -0.5219, 0, 0.853, 3.87, 26.6, 46.14)
+
 [node name="cine_gardener" type="Marker3D" parent="CinematicMarks" unique_id=1700001005 groups=["marks"]]
 editor_description = "Where the gardener stands for the village shot, at the end of the
      vegetable beds, turned towards them. Without this they are wherever their
@@ -1883,3 +1971,6 @@ transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074
 [editable path="IslandStorm"]
 
 [editable path="Launchers"]
+
+[editable path="CoveShore"]
+[editable path="FishingCove"]

@@ -6,7 +6,7 @@ const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 
 
 func test_a_voyage_on_the_lamp_errand_is_handed_one_for_nothing() -> void:
-	_is_handed_one([&"home_family_supper", &"shop.general_store.spice_packet",
+	_is_handed_one([&"home_family_supper", &"home_supper_spice",
 			&"home_supper_cut", &"home_supper_served", &"home_lamp_errand", &"home_wood_trip"])
 	# From when the sails came before supper.
 	_is_handed_one([&"home_lamp_errand", &"home_wood_trip"])

@@ -623,7 +623,7 @@ Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` ar
 
 1. Select `YellowLine`. The line in the 3D view is the way its bees fly, from the hive to the flowers. Drag a point to bend it. The first point stays at the hive.
 2. In the Inspector, **Flying** is how many go back and forth, **Foraging** how many fuss about at the far end and **Forage Area** how big a patch they cover. **Pollen** is the colour they carry home.
-3. Start at the beat **Home: ask the bees** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
+3. Start at the beat **Home: Nell asks for three things** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
 4. The camera turns to watch them go. That view is `BeesToTheHeather` (and `BeesOverTheBrow` for the green hive), a camera you can move like any other shot.
 
 The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. You can sculpt it by hand as well, but running the tool again starts from the ground before it.
@@ -638,9 +638,22 @@ Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings th
 2. **Say where it sets you down:** drag its **Landing**. It finds the ground under it.
 3. **Add a ring:** duplicate one and move it. Keep it under 13 m from where you'd fire, with nothing solid between: the launchers reach 15 m.
 4. **Move a slide:** open its children and drag **TopPost** and **BottomPost**. **Sag** is how far the rope hangs in the middle. Your feet hang about 2 m under the rope.
-5. **Try it:** start at the beat **Home: ask the bees**, take the launchers from the board by the mill, hold right click and fire at the ring.
+5. **Try it:** start at the beat **Home: Nell asks for three things**, talk to Nell, then take the launchers from the board by the mill, hold right click and fire at the ring.
 
 `launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
+
+### The fishing cove (#905)
+
+Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the boards, the net rack, the fire, stones, kelp and the fish on the map. Each piece drops onto the ground when the game runs. The water and the fish are `fishing_cove.tscn`.
+
+1. **Move a prop:** drag it anywhere. Only its place across the ground matters, except the **Boards**, which stay at the height you give them.
+2. **Move the fish:** select **Shoal** or **Mackerel** in `fishing_cove.tscn`. **Home** is across and out to sea from the shoreline, **Roam** how far they wander.
+3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
+4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
+5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
+6. **Try it:** start at the beat **Home: Nell asks for three things**, go in and talk to Nell, then go through the gap by Tom's stall.
+
+The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
 
 ### Checking what can be seen
 
@@ -1030,7 +1043,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
 6. **Let the shop buy things too:** add rows to the shop's **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. Then add a ShopGood for it on a clear part of the counter with **From Player** on. It is there only while the player is carrying one, and picking it up offers to sell it. To stop them selling something they still need, set **Keep** (how many they hold on to) and **Keep While** (a condition, `not home_supper_cut`). Tom's herring is the example: he buys spares back at the price he charged.
    **Something worn, not carried (#849):** tick **Worn** on its Stock row. Buying it then puts nothing on the toolbar, so **On Bought** must set the flag that shows it on the player. The lamp is the example: its row sets `home_lamp`, and `BeltLamp` in `player.tscn` appears. To move the lamp on the hip, open `scenes/prototype/player.tscn`, select `Model/BeltLamp` and change **At Hip**. Known limit: you see it in place only while the game runs, because the character is dressed then.
    **Carried in both arms:** tick **Both Hands** on an item in `data/items` and the player holds it out in front instead of on one palm. Bea's basket (`vegetable_basket.tres`) is the example.
-   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not shop.fishmonger.herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Tom's `nells_herring` in `fisherman.dlg` is the example.
+   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not home_supper_herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Jo's `nells_spice` in `home_shops.dlg` is the example.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
 8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
