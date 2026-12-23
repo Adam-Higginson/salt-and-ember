@@ -12,6 +12,8 @@ uniform vec4 colour : source_color = vec4(0.74, 0.80, 0.90, 1.0);
 uniform float opacity : hint_range(0.0, 1.0) = 0.8;
 uniform float spread_speed = 0.22;
 uniform float lift = 0.05;
+// How much of the swell it rides: less in sheltered water.
+uniform float swell : hint_range(0.0, 1.0) = 1.0;
 uniform float own_light : hint_range(0.0, 1.0) = 0.12;
 
 varying vec2 spot;
@@ -33,7 +35,7 @@ vec2 sliding(vec2 p, float share) {
 
 void vertex() {
 	vec4 here = surface(still_point(VERTEX.xz));
-	VERTEX.y = here.y + lift;
+	VERTEX.y = mix(sea_level, here.y, swell) + lift;
 	spot = VERTEX.xz - NODE_POSITION_WORLD.xz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }

@@ -178,7 +178,10 @@ func _carried(item_id: StringName) -> Array[int]:
 # How many the player could sell, less any they need themselves.
 func _to_spare(want: ShopWant) -> int:
 	var kept: int = want.keep if DialogueCondition.holds(want.keep_while, dialogue) else 0
-	return maxi(0, _carried(want.item).size() - kept)
+	var spare: int = _carried(want.item).size() - kept
+	if want.only_its_own:
+		spare = mini(spare, sold(want.item) - dialogue.value(Shop.bought_flag(shop.id, want.item)))
+	return maxi(0, spare)
 
 
 func _prepaid(row: ShopStock) -> bool:

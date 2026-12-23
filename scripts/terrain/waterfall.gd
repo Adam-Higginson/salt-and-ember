@@ -49,6 +49,10 @@ const STRIKES: int = 48
 const RUN_STEP: float = 0.1
 const RUN_STEPS: int = 30
 const RUN_SPEED: float = 2.4
+## Two threads of it further apart than this (metres) are not one sheet; and over how many
+## steps, or threads, a sheet frays out before it ends.
+const RUN_APART: float = 0.5
+const RUN_FRAY: int = 5
 
 ## How far the water drops, in metres, and half how wide it is.
 var height: float = 0.0
@@ -198,22 +202,65 @@ func _run_off(shapes: Array[TriangleMesh], places: Array[Transform3D], hit: Pack
 			else:
 				at = under[0]
 				facing = (facing + under[1]).normalized()
-		at.y = maxf(at.y, foot().y)
+		at.y = maxf(at.y, foot().y - 0.12)
+
+
+# Eases each thread of the run-off towards its neighbours, so the sheet doesn't crease
+# over every facet of the rock.
+func _even_out(runs: Array[PackedVector3Array], faces: Array[PackedVector3Array]) -> void:
+	var before: Array[PackedVector3Array] = runs.duplicate()
+	var faced: Array[PackedVector3Array] = faces.duplicate()
+	for i: int in range(1, runs.size() - 1):
+		if before[i - 1].is_empty() or before[i].is_empty() or before[i + 1].is_empty():
+			continue
+		var run: PackedVector3Array = before[i].duplicate()
+		var face: PackedVector3Array = faced[i].duplicate()
+		for step: int in run.size():
+			var here: Vector3 = before[i][step]
+			if here.distance_to(before[i - 1][step]) > RUN_APART \
+					or here.distance_to(before[i + 1][step]) > RUN_APART:
+				break
+			var mean: Vector3 = (before[i - 1][step] + before[i + 1][step]) * 0.5
+			# Never down into the rock.
+			run[step] = Vector3(lerpf(here.x, mean.x, 0.6), maxf(here.y - 0.02, lerpf(here.y, mean.y, 0.6)),
+					lerpf(here.z, mean.z, 0.6))
+			face[step] = (faced[i - 1][step] + faced[i][step] + faced[i + 1][step]).normalized()
+		runs[i] = run
+		faces[i] = face
+
+
+# The last step of each thread: where it goes into the pool, or tears from the next.
+func _where_it_ends(runs: Array[PackedVector3Array]) -> PackedInt32Array:
+	var ends: PackedInt32Array = PackedInt32Array()
+	for i: int in runs.size():
+		var end: int = 0
+		while end < runs[i].size() - 1 and runs[i][end].y > foot().y - 0.05:
+			var torn: bool = false
+			for near: int in [i - 1, i + 1]:
+				if near >= 0 and near < runs.size() and not runs[near].is_empty() \
+						and runs[i][end + 1].distance_to(runs[near][end + 1]) > RUN_APART:
+					torn = true
+			if torn:
+				break
+			end += 1
+		ends.append(end)
+	return ends
 
 
 func _lay_the_run_off(runs: Array[PackedVector3Array], faces: Array[PackedVector3Array]) -> void:
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var made: bool = false
+	for pass_over: int in 3:
+		_even_out(runs, faces)
+	var ends: PackedInt32Array = _where_it_ends(runs)
 	for i: int in runs.size() - 1:
 		if runs[i].is_empty() or runs[i + 1].is_empty():
 			continue
 		for step: int in RUN_STEPS - 1:
 			var corners: Array[Vector2i] = [Vector2i(i, step), Vector2i(i + 1, step),
 					Vector2i(i, step + 1), Vector2i(i + 1, step + 1)]
-			# Not across a break in the rock.
-			if runs[i][step].distance_to(runs[i + 1][step]) > 0.5 \
-					or runs[i][step + 1].distance_to(runs[i + 1][step + 1]) > 0.5:
+			if step + 1 > mini(ends[i], ends[i + 1]):
 				break
 			for k: int in [0, 1, 2, 1, 3, 2]:
 				var column: int = corners[k].x
@@ -225,6 +272,8 @@ func _lay_the_run_off(runs: Array[PackedVector3Array], faces: Array[PackedVector
 					var near: int = column + off
 					if near < 0 or near >= runs.size() or runs[near].is_empty():
 						rim = minf(rim, (absf(off) - 1.0) / 4.0)
+					else:
+						rim = minf(rim, float(absi(off) + maxi(ends[near] - row, 0)) / RUN_FRAY)
 				tool.set_normal(faces[column][row])
 				tool.set_tangent(Plane(_across, 1.0))
 				tool.set_uv(Vector2(side * half, row * RUN_STEP / RUN_SPEED))

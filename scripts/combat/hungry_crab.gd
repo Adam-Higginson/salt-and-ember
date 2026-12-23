@@ -106,6 +106,11 @@ func _ready() -> void:
 	add_child(_dial)
 
 
+## Its guard is up while it eats, and down while it chases you from afar.
+func is_after_you() -> bool:
+	return mood == Mood.FIGHTING and not is_dead()
+
+
 func is_eating() -> bool:
 	return is_instance_valid(_meal)
 
@@ -400,8 +405,8 @@ func _show_dial() -> void:
 		_dial.hide()
 
 
-func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
-	super(lost)
+func _on_duellist_defeated() -> void:
+	super()
 	_stop_eating(0.0)
 	mood = Mood.CALM
 	alarm = 0.0

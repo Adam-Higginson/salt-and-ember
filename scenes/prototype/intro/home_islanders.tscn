@@ -248,13 +248,13 @@ script = ExtResource("32_point")
 
 [node name="BellRopeGrip" type="Marker3D" parent="."]
 editor_description = "Where Ivo's hand closes on the bell rope (#885)."
-transform = Transform3D(0.79, 0, -0.61, 0, 1, 0, 0.61, 0, 0.79, 2.998, 27.74, 45.802)
+transform = Transform3D(0.79, 0, -0.61, 0, 1, 0, 0.61, 0, 0.79, 3.69, 27.74, 45.84)
 
 [node name="IvoRound" type="Node3D" parent="."]
-editor_description = "Ivo's round (#885): a hand on the bell rope, a look out to sea, and once the bells have rung a stroll to the lamp. Before that he keeps by the tower."
+editor_description = "Ivo's round (#885): a hand on the bell rope, a look out to sea, and in the evening a stroll to the lamp. Before that he keeps by the tower."
 
 [node name="HoldTheRope" type="Marker3D" parent="IvoRound" node_paths=PackedStringArray("steadies")]
-transform = Transform3D(0.6112, 0, 0.7915, 0, 1, 0, -0.7915, 0, 0.6112, 3.36, 26.557, 46.08)
+transform = Transform3D(0.6112, 0, 0.7915, 0, 1, 0, -0.7915, 0, 0.6112, 4.05, 26.557, 46.12)
 script = ExtResource("30_stop")
 seconds = Vector2(10, 16)
 steadies = NodePath("../../BellRopeGrip")
@@ -270,10 +270,10 @@ seconds = Vector2(8, 13)
 transform = Transform3D(0.9138, 0, -0.4061, 0, 1, 0, 0.4061, 0, 0.9138, 7.6, 25.8, 44.2)
 script = ExtResource("30_stop")
 seconds = Vector2(12, 20)
-when = &"home_bells and not home_lantern_awake"
+when = &"home_work_done and not home_lantern_awake"
 
 [node name="Greetings" type="Node" parent="."]
-editor_description = "Islanders saying hello as they pass each other and you (#885). The lines are in data/dialogue/home_greetings.dlg."
+editor_description = "Islanders saying hello as they pass each other and you (#885). The lines are in data/dialogue/home_greetings.dlg. In the evening those standing together chat: home_company.dlg."
 script = ExtResource("33_greet")
 
 [node name="BeaRound" type="Node3D" parent="."]
@@ -284,18 +284,28 @@ transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9
 script = ExtResource("30_stop")
 animation = &"Farm_PlantSeed"
 seconds = Vector2(10, 16)
+when = &"not home_work_done"
 
 [node name="PickParsley" type="Marker3D" parent="BeaRound"]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 37.2)
 script = ExtResource("30_stop")
 animation = &"Farm_Harvest"
 seconds = Vector2(9, 14)
+when = &"not home_work_done"
 
 [node name="LookOverBeds" type="Marker3D" parent="BeaRound"]
 transform = Transform3D(0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, 0.0995, 28.1, 10.2, 33.7)
 script = ExtResource("30_stop")
 animation = &"Idle_FoldArms"
 seconds = Vector2(8, 14)
+when = &"not home_work_done"
+
+[node name="InTheEvening" type="Marker3D" parent="BeaRound"]
+transform = Transform3D(0.9285, 0, 0.3714, 0, 1, 0, -0.3714, 0, 0.9285, 28.3, 10.29, 33.95)
+script = ExtResource("30_stop")
+seconds = Vector2(35, 55)
+when = &"home_work_done"
+company = true
 
 [node name="Gardener" parent="." instance=ExtResource("7_cast")]
 transform = Transform3D(0.9404, 0, -0.3401, 0, 1, 0, 0.3401, 0, 0.9404, 27.0, 9.87, 35.5)

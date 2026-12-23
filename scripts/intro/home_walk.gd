@@ -391,17 +391,29 @@ func board_in_the_storm() -> void:
 		_begin_boarding()
 
 
-## The opening's tower strokes: shot 10's single stroke over the evening sky,
-## and the closer one that ends the bench conversation and sends the twins in to
-## supper. Seeking to the last frame on skip can also dispatch a method key,
-## sometimes after the conversation ends, so the section is checked too.
-func strike_evening_bell() -> void:
+## Called by the clip as shot 10 opens: the bells are already swinging, the first
+## due to be struck in [param seconds].
+func swing_evening_bell(seconds: float) -> void:
+	var tower: BellTower = _evening_tower()
+	if tower != null:
+		tower.swing_up(seconds)
+
+
+## The opening's tower strokes, each a key in the clip: [param which] is the bell.
+func strike_evening_bell(which: int = 0) -> void:
+	var tower: BellTower = _evening_tower()
+	if tower != null:
+		tower.strike(which)
+
+
+# The bell tower while the film is on its shot, else null. Seeking to the last
+# frame on skip can also dispatch a method key, sometimes after the conversation
+# ends, so the section is checked too.
+func _evening_tower() -> BellTower:
 	if conversation == null or conversation.is_skipping() \
 			or conversation.section() not in BELL_SECTIONS:
-		return
-	var tower: BellTower = get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
-	if tower != null:
-		tower.ring()
+		return null
+	return get_tree().get_first_node_in_group(BellTower.GROUP) as BellTower
 
 
 ## Called by the clip: he yawns and stretches on his hook.

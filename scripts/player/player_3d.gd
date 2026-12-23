@@ -26,6 +26,9 @@ signal mantle_started(seconds: float, lip: Vector3)
 const GROUP: StringName = &"player"
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const MANTLE_SECONDS: float = 0.34
+## How much of their speed they keep on stairs as steep as a cottage's, so the
+## feet can keep up. A gentle flight hardly slows them.
+const STAIR_PACE: float = 0.78
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
@@ -83,11 +86,14 @@ var facing: Vector3:
 ## something slows them (charging the knife). Set by whatever slows them.
 var stride_factor: float = 1.0
 
+## The staircase they're on or stepping onto, or null.
+var stairs: StairFlight = null
+
 ## How fast the player moves when they walk, in metres per second: their
 ## [member speed], or faster while sprinting, times the [member stride_factor].
 var move_speed: float:
 	get:
-		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor
+		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor * _stair_pace()
 
 ## Whether the player walked on the last physics tick, from your input
 ## (riding the sailing ship doesn't count).
@@ -196,6 +202,7 @@ func _physics_process(delta: float) -> void:
 	elif is_on_floor():
 		_takeoff = global_position
 		_track_drop = true
+	stairs = StairFlight.at(get_tree(), global_position)
 	var input: Vector2 = Vector2.ZERO
 	_stumble_left = maxf(_stumble_left - delta, 0.0)
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
@@ -317,6 +324,15 @@ func _steer(direction: Vector3, delta: float) -> void:
 		if _drive.dot(target) < 0.0:
 			rate *= 1.6
 	_drive = _drive.move_toward(target, rate * delta)
+
+
+func _stair_pace() -> float:
+	if not is_instance_valid(stairs):
+		return 1.0
+	var along: float = -stairs.to_local(global_position).z
+	if along < 0.0 or along > stairs.run():
+		return 1.0
+	return lerpf(1.0, STAIR_PACE, smoothstep(14.0, 34.0, stairs.steepness()))
 
 
 func _update_jump(delta: float) -> void:

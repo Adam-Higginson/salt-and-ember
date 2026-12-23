@@ -53,7 +53,7 @@ func test_the_port_stairs_lead_up_to_the_quarterdeck() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
 	await physics_ticks(runner, 5)
 
-	await walk(runner, "move_down", 60)
+	await walk(runner, "move_down", 76)
 
 	var at: Vector3 = _player_on(ship, runner)
 	assert_float(at.z).is_greater(STAIRS_TOP)
@@ -65,7 +65,7 @@ func test_the_starboard_stairs_lead_up_to_the_quarterdeck() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
 	await physics_ticks(runner, 5)
 
-	await walk(runner, "move_down", 60)
+	await walk(runner, "move_down", 76)
 
 	var at: Vector3 = _player_on(ship, runner)
 	assert_float(at.z).is_greater(STAIRS_TOP)
@@ -90,7 +90,7 @@ func test_the_forecastle_stairs_lead_up_to_the_bow() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
 	await physics_ticks(runner, 5)
 
-	await walk(runner, "move_up", 36)
+	await walk(runner, "move_up", 44)
 
 	var at: Vector3 = _player_on(ship, runner)
 	assert_float(at.z).is_less(-11.0)
@@ -102,7 +102,7 @@ func test_the_hatch_still_leads_below() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ship.get_parent())
 	await physics_ticks(runner, 5)
 
-	await walk(runner, "move_down", 110)
+	await walk(runner, "move_down", 140)
 
 	# Down the ramp to the bunk room's floor.
 	assert_float(_player_on(ship, runner).y).is_less(1.5)

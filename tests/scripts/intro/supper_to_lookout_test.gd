@@ -71,7 +71,7 @@ func _open() -> void:
 	for flag: StringName in [&"home_journal", &"home_journal_asked", &"home_journal_shared",
 			&"home_island_map", &"home_cottage_visit", &"home_family_supper", &"home_supper_thyme",
 			&"home_bees_told", &"has_cleaning_bag", &"home_clean_kitchen", &"home_clean_door",
-			&"shop.fishmonger.herring", &"shop.general_store.spice_packet",
+			&"home_supper_herring", &"home_supper_spice",
 			&"home_supper_cut", &"home_supper_fish_in", &"home_supper_thyme_in",
 			&"home_supper_ready", &"home_supper_served"]:
 		Game.dialogue.set_flag(flag)

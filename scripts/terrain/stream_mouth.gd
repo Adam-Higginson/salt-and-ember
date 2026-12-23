@@ -13,8 +13,9 @@ var _look: ShaderMaterial = ShaderMaterial.new()
 var _sea: Sea = null
 
 
-## Lays the foam [param reach] metres round where this node stands.
-func build(reach: float) -> void:
+## Lays the foam [param reach] metres round where this node stands. It rides
+## [param swell] of the waves: less where the sea is sheltered.
+func build(reach: float, swell: float = 1.0) -> void:
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ring: int in RINGS + 1:
@@ -32,6 +33,7 @@ func build(reach: float) -> void:
 	mesh = tool.commit()
 	_look.shader = SHADER
 	_look.set_shader_parameter(&"foam", Waterfall.FOAM)
+	_look.set_shader_parameter(&"swell", swell)
 	# Over the sea, which is see-through too.
 	_look.render_priority = 1
 	material_override = _look

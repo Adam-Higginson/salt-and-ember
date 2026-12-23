@@ -61,3 +61,39 @@ func _new_tower() -> BellTower:
 	add_child(tower)
 	auto_free(tower)
 	return tower
+
+
+func test_a_struck_bell_swings_and_comes_to_rest() -> void:
+	var tower: BellTower = _new_tower()
+	tower.swing_drag = 6.0
+	var bell: Node3D = tower.get_node(^"Bells").get_child(0) as Node3D
+	var sounded: Array[int] = []
+	tower.sounded.connect(func(which: int) -> void: sounded.append(which))
+
+	tower.strike(0)
+	for i: int in 5:
+		tower._process(0.02)
+	assert_float(absf(bell.rotation.x)).is_greater(0.0)
+	for i: int in 400:
+		tower._process(0.02)
+
+	assert_float(bell.rotation.x).is_equal(0.0)
+	assert_array(sounded).contains_exactly([0])
+
+
+func test_the_first_strike_puts_up_some_gulls_and_the_next_the_rest() -> void:
+	var tower: BellTower = _new_tower()
+	var flock: BelfryGulls = tower.get_node(^"Gulls") as BelfryGulls
+	flock.slowest = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var all: int = flock.gulls.size()
+	assert_int(flock.perched_count()).is_equal(all)
+
+	tower.strike(0)
+	await get_tree().create_timer(0.1).timeout
+	assert_int(flock.perched_count()).is_between(1, all - 1)
+	tower.strike(1)
+	await get_tree().create_timer(0.1).timeout
+
+	assert_int(flock.perched_count()).is_equal(0)

@@ -74,16 +74,16 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> patch
 ? home_supper_cut
 -> board
-? home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet
+? home_supper_thyme and home_supper_herring and home_supper_spice
 -> board
 ? not home_supper_thyme
 -> thyme
 -> fish
 
 ~ fish
-? not shop.fishmonger.herring
+? not home_supper_herring
 nell: Tom's put a herring by for us, down on the promenade.
-? not shop.general_store.spice_packet
+? not home_supper_spice
 nell: Jo has the spice, up at the store.
 ? not has_cleaning_bag
 -> offer
@@ -130,6 +130,10 @@ twin: We'll all go.
 ~ board
 ? not home_supper_cut and not has_chefs_knife
 -> knife
+? not home_supper_cut and has_chain_launchers
+nell: I'll hang the launchers back up for you, love.
+? not home_supper_cut and has_landing_net
+nell: And I'll see Tom gets his net.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else
