@@ -8,22 +8,20 @@
 ? home_asked
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
-shopkeeper: Mind your sleeve. That patch of flour's a school.
-shopkeeper: See that T? My sister's been practising her name. Dot gives her a fresh dusting every time she gets it wrong.
-shopkeeper: I used to sign for Tess. She wants to do it herself when the Fleet comes.
-shopkeeper: Here, smell this. The whole harbour smelt like that when they opened the spice crate.
+shopkeeper: Hello, love. Have a look round, and pick up anything you like the look of.
+shopkeeper: Here, smell this. It's from the new crate of spice. You could smell it right across the harbour when we opened it.
 set home_spice_seen
-shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
 ? not home_lamp
-shopkeeper: The lamp's twelve. It's filled, and I've trimmed the wick.
+shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it's ready to light.
 
 ~ browsing
-shopkeeper: Bread on the left. Oil's three coins, if you're saving up. I'll give you two for a punnet of blackberries.
+shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
 ? not home_lamp
-shopkeeper: The lamp's twelve. It's filled, and I've trimmed the wick.
+shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it's ready to light.
 -> END
 
 ~ after_vale
-shopkeeper: Dot came tearing in here for paper. Nearly took the door off.
-shopkeeper: I've given her the back half of my order book. That ought to keep Vale going.
+shopkeeper: Dot's just been in for paper. She heard Vale say they'd run out before they'd got all the names down.
+shopkeeper: I gave her half my order book to take to him.
 -> END

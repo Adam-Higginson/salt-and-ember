@@ -61,18 +61,18 @@ func test_a_pot_stays_when_the_toolbar_is_full() -> void:
 	assert_bool(pot.taken).is_false()
 
 
-func test_both_crabs_in_the_basket_finish_the_job_and_the_fisherman_pays() -> void:
-	var basket: Dropoff = _jobs.get_node("FishermanBasket") as Dropoff
+func test_both_crabs_in_the_barrel_finish_the_job_and_the_fisherman_pays() -> void:
+	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
 	(_jobs.get_node("CrabPots/Pot1") as Haul).pick_up(_player)
 	(_jobs.get_node("CrabPots/Pot2") as Haul).pick_up(_player)
 
-	assert_bool(basket.put_in(_player)).is_true()
+	assert_bool(barrel.put_in(_player)).is_true()
 	assert_int(_job(&"crabs").state()).is_not_equal(SideJob.State.DONE)
 	# The other crab is in hand now, so Use is offered again straight away.
 	assert_object(_player.toolbar.top()).is_not_null()
-	assert_bool(basket.put_in(_player)).is_true()
+	assert_bool(barrel.put_in(_player)).is_true()
 
-	assert_bool(basket.is_complete()).is_true()
+	assert_bool(barrel.is_complete()).is_true()
 	assert_int(_job(&"crabs").state()).is_equal(SideJob.State.DONE)
 	assert_bool(_player.toolbar.has_item(&"crab")).is_false()
 	assert_int(_cues.settle(_player, &"crabs")).is_equal(3)
@@ -85,12 +85,12 @@ func test_the_cottage_door_has_the_old_woman_to_thank_you() -> void:
 	assert_object(door.speaker).is_same(door.get_node("Voice"))
 
 
-func test_the_basket_only_takes_crabs() -> void:
-	var basket: Dropoff = _jobs.get_node("FishermanBasket") as Dropoff
+func test_the_barrel_only_takes_crabs() -> void:
+	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
 	_player.toolbar.add(ItemInstance.new(preload("res://data/items/toy_boat.tres")))
 
-	assert_bool(basket.put_in(_player)).is_false()
-	assert_int(basket.count).is_equal(0)
+	assert_bool(barrel.put_in(_player)).is_false()
+	assert_int(barrel.count).is_equal(0)
 
 
 # --- The delivery ----------------------------------------------------------------
@@ -154,12 +154,23 @@ func test_the_purse_chip_shows_what_was_earned() -> void:
 
 	_pockets.earn(3)
 
-	assert_str(chip.text).is_equal("+3  (3 coins)")
+	assert_str(chip.text).is_equal("+3")
 
 
-func test_the_chip_says_coin_for_one() -> void:
-	assert_str(PurseChip.describe(1, 1)).is_equal("+1  (1 coin)")
-	assert_str(PurseChip.describe(4, -2)).is_equal("-2  (4 coins)")
+func test_the_count_of_coins_stays_up_after_the_news_of_them_fades() -> void:
+	var chip: PurseChip = _jobs.get_node("PurseChip") as PurseChip
+	assert_str(chip.count_text).is_equal("0")
+
+	_pockets.earn(1)
+
+	assert_str(chip.count_text).is_equal("1")
+	_pockets.earn(4)
+	assert_str(chip.count_text).is_equal("5")
+
+
+func test_the_chip_says_whether_coins_came_or_went() -> void:
+	assert_str(PurseChip.describe(1)).is_equal("+1")
+	assert_str(PurseChip.describe(-2)).is_equal("-2")
 
 
 # --- The dialogue -----------------------------------------------------------------
@@ -176,3 +187,16 @@ func test_the_givers_scripts_have_their_job_sections() -> void:
 		for section: StringName in wanted[who]:
 			assert_bool(tree.has_section(section)) \
 					.override_failure_message("%s.dlg has no ~ %s" % [who, section]).is_true()
+
+
+func test_the_coin_count_steps_aside_while_the_game_is_paused() -> void:
+	var chip: PurseChip = _jobs.get_node("PurseChip") as PurseChip
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(chip.is_counting()).is_true()
+	get_tree().paused = true
+	assert_bool(chip.is_counting()).is_false()
+	get_tree().paused = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(chip.is_counting()).is_true()

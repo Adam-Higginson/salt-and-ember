@@ -11,9 +11,9 @@
 ? home_herbs
 -> picked
 ? talked.gardener >= 2
-gardener: Back again. Mind the beds.
+gardener: Hello again, love. What can I do for you?
 ? else
-gardener: Evening. Careful where you put your boots, those are my beans.
+gardener: Evening, love. Watch where you put your feet, those are my beans coming up.
 -> ask
 
 ~ help_yourself
@@ -37,13 +37,13 @@ gardener: Got what you came for? Don't drop it on the hill.
 ~ seeds
 ? job_veg == 3
 -> parcel
-gardener: Fern's going to put her name down. Wants to see a tree you can walk inside.
-gardener: I said, if you find one, bring me a seed.
+gardener: They're for Fern. She wants to sail with the Returners, because she's heard there are trees on the mainland big enough to walk inside.
+gardener: I've asked her to bring me back a seed if she finds one.
 -> ask
 
 ~ parcel
-gardener: Ada sent wrapping paper back with May. For the seeds I'm packing Fern.
-gardener: If she gets all that way and finds nothing growing, she can make a start.
+gardener: I'm wrapping up some seeds for Fern to take with her. Ada sent the paper back with May.
+gardener: If Fern gets all that way and finds nothing growing, at least she can make a start.
 -> ask
 
 ~ herbs
@@ -52,17 +52,18 @@ gardener: If she gets all that way and finds nothing growing, she can make a sta
 ? home_asked
 gardener: Thyme and parsley. Whatever's green and smells right, and isn't a bean.
 ? else
-gardener: Whatever's green and smells right. You'll know it when you've got it.
+gardener: There's thyme in the first bed, with the little pink flowers, and parsley in the far one.
+gardener: The ones in the middle are my beans. I count those, so no helping yourself!
 -> ask
 
 # Bea looks after the hives now (#792). She paints the lids, so the jars match.
 ~ wild
-gardener: Wild thyme? It won't take in a bed. I've tried it three times.
-gardener: Your gran would never tell me where hers came from either. I only look after her bees. I paint each lid the same as its hive, so I know whose honey is whose.
+gardener: I've tried growing wild thyme three times, and it won't take in a garden bed.
+gardener: Your gran knew where to find it, but she never told me. I only look after her bees now. I paint each jar lid the same colour as its hive, so I know whose honey is whose.
 -> ask
 
 ~ terraces
-gardener: Every step of this hill, someone dug. Long before me, and the wall's older than that.
+gardener: People dug every one of these steps by hand, long before I was born. The wall was already here when they started.
 -> ask
 
 # A side job (#300): a basket of her vegetables for the cottage up the hill.
@@ -73,28 +74,28 @@ gardener: Every step of this hill, someone dug. Long before me, and the wall's o
 -> veg_pay
 ? job_veg == 1
 -> veg_again
-gardener: A hand? You're a good one. This basket is for the cottage up the hill, the one with the washing line. Ada can't manage the steps.
+gardener: Would you? This basket's for Ada, and she can't manage the steps down to me any more.
 @give vegetable_basket
-gardener: Set it down at her door and she'll know it's from me. Then come back and I'll see you right.
+gardener: Hers is the cottage up the hill, with the washing line outside. Leave it by her door, then come back to me and I'll give you two coins for your trouble.
 set job_veg = 1
 -> ask
 
 ~ veg_again
 @give vegetable_basket
-gardener: Lost it? Here, take it again. Up the hill, the cottage with the washing line.
+gardener: Did you lose it? Never mind, I've put another together. Ada's is the cottage up the hill, with the washing line outside.
 -> ask
 
 ~ veg_pay
-gardener: May says they've put a chair out for you on Ada's porch. Best view of the ships. Here, two coins.
+gardener: You took it all that way for me? Thank you, love. Here are your two coins.
 @pay veg
-gardener: Go on, spend them on something foolish.
+gardener: May says they've put a chair out for you on Ada's porch. You can see every ship that comes in from up there.
 -> ask
 
 ~ veg_paid
-gardener: The old dear has talked of nothing else. Thank you.
+gardener: Ada was so pleased with that basket. Thank you again, love.
 -> ask
 
 ~ after_vale
-gardener: I'd send seeds with them. Beans, for a start.
-gardener: If there's anyone there, they'll want feeding long after the boat's gone.
+gardener: I'm going to send some seeds with them. Beans to begin with, I think.
+gardener: If there really is somebody in that lighthouse, they'll need feeding long after the ships have gone.
 -> END

@@ -24,7 +24,7 @@ Part of the GDD. Index: [README.md](README.md).
 - Falls measure the drop from the last foothold, excluding the extra height of a jump. A 3 m drop gives a heavy landing with bent knees, dust, a heavier footstep and a small camera jolt. From 5 m you lose half a heart, from 8 m one heart, and from 12 m two hearts. Beyond 18 m or when a fall takes your last half-heart, the lantern intervenes. At home you go back to the takeoff spot with full hearts and keep everything you carry. Elsewhere the usual defeat rules apply.
 - Acts on the thing in front of them: counters, the pantry, the stove, pans, the bell, the gangplank, plants, people.
 - **Toolbar (like Stardew Valley):** 12 slots that hold hand tools and items together: ingredients, prepared food and utensils (chopping board, frying pan, saucepan, plate, bowl). A plate or bowl carries whatever is on it. One slot is selected at a time, and **the selected slot is what you hold**: an item there sits in your left hand (until #206 it floated over your head, a leftover from the restaurant game; with no hand to hold it, on the greybox body, it isn't shown), and Interact uses it. Each slot shows a picture of the thing's real model, taken once in an off-screen studio (`ItemIcons`, #206); a dish shows what's in it. The toolbar steps aside for any conversation or cutscene, and for an open book. Picking anything up puts it in the first free slot and selects it. The knife starts in slot 1. (Before this, the 2D prototype had a stack of 3 with a rotate button, then the 3D prototype briefly had one item in hand; both were confusing in playtests, #76.)
-- **Sound (#816).** A visible slot change brushes leather. Rapid scrolling lets the first brush finish. Opening Things rustles the satchel, including when turning to it from another page. A refill while alive rekindles the ember. Resetting from zero is silent. Important gifts and craft levels share a short brass note.
+- **Sound (#816).** A visible slot change brushes leather. Rapid scrolling lets the first brush finish. Opening Things rustles the satchel, including when turning to it from another page. A refill while alive rekindles the ember. Resetting from zero is silent. Craft levels ring a short brass note. A treasure held up plays its own longer sound (`treasure`), with the brass note standing in where the private recordings are missing.
 - **Living Embers HUD (#793).** Recess each item in dark leather. Keep empty slots quiet. Lift the selected one and light the point below it, even when empty. Use the same amber cue for what is equipped in the inventory, with a separate ivory outline for navigation. The caption names the tool or describes the held item and follows changes to a vessel. Align device-specific keycaps beside wrapping action text. Preserve the action order and leave the centre free for the board and its timing marks.
 - **Only what you hold is used (#207).** Use works the selected slot and nothing else on the toolbar: the knife chops or swings only when it's the selected slot; holding a tomato, Use puts it down; holding nothing, Use does nothing.
 - **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
@@ -82,6 +82,7 @@ Every object follows these, so new ones need no new buttons.
 | Move | WASD / arrows | Left stick | Walk, relative to the camera |
 | Jump | Space | A | Tap to hop or hold for a full jump. In a conversation these buttons still advance the line or choose a reply. |
 | Camera | Mouse | Right stick | Orbit the free camera |
+| Zoom the camera | Mouse wheel | Y | Y steps through near, middle and far |
 | Interact | E / right click | X | Pick up, take, open, ring, talk, gather. In a conversation: next line, or pick the reply. Chopping: stop |
 | Move (in a conversation) | W and S / arrows | Left stick or D-pad | Move between replies |
 | Skip a cutscene | Hold Tab | Hold Start | Held for a second, runs the cutscene to its end |
@@ -96,8 +97,11 @@ Every object follows these, so new ones need no new buttons.
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
+| Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
 | Inventory | I | Start | Open the pause screen on the inventory |
+| Choose (menus) | Enter / Space / click | A | Press the lit button |
+| Back (menus) | Esc | B | Close the pause screen, map, journal, a box or a question; step away from the telescope or a window you are washing |
 | Turn the page (paused) | Q and E | Bumpers | Between Inventory and Settings |
 
 Each action is a named action in Godot's Input Map with keyboard and controller bound, so gameplay code never checks a specific key. Panels must be usable with the D-pad. While a panel is open the mouse cursor is freed so it can be clicked, and it's captured again when the panel closes.

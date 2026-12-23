@@ -51,6 +51,9 @@ enum VesselShape { FLAT, BOWL, PAN, POT }
 ## How many small copies of the model make it up, scattered and turned: a
 ## chopped chilli is three bits of the chilli's model (#214). 1 is the whole.
 @export_range(1, 6) var model_pieces: int = 1
+## Whether it's carried in front in both hands at its real size, held by the
+## sides [member model_size] wide (a basket), and not in the palm of one.
+@export var both_hands: bool = false
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false

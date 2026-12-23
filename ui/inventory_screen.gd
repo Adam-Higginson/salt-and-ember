@@ -29,6 +29,10 @@ var _icons: ItemIcons = null
 var _slots: Array[InventorySlot] = []
 var _glow: GradientTexture2D = null
 var _painted: bool = false
+# The box whose card is showing.
+var _card_for: Control = null
+# The box a click has just given focus to, until that click is finished.
+var _just_clicked: Control = null
 
 @onready var _panel: Panel = %Panel
 @onready var _niche: Control = %Niche
@@ -50,11 +54,11 @@ func _ready() -> void:
 		_panel.draw.connect(draw_trim.bind(_panel))
 	_niche.draw.connect(_draw_niche)
 	for frame: InventoryFrame in _frames():
-		frame.focus_entered.connect(func() -> void: _show_card(frame, frame.note))
+		frame.focus_entered.connect(_on_focused.bind(frame))
 		frame.gui_input.connect(_on_frame_input.bind(frame))
 	for slot: InventorySlot in _slots:
-		slot.focus_entered.connect(func() -> void: _show_card(slot, slot.note))
-		slot.pressed.connect(func() -> void: _show_card(slot, slot.note))
+		slot.focus_entered.connect(_on_focused.bind(slot))
+		slot.pressed.connect(_pick.bind(slot))
 	_route_focus()
 	# Still until the screen is first opened.
 	_doll.set_live(false)
@@ -196,7 +200,29 @@ func _on_frame_input(event: InputEvent, frame: InventoryFrame) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if event.is_action_pressed("ui_accept") \
 			or (click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT):
-		_show_card(frame, frame.note)
+		_pick(frame)
+
+
+# Focus alone opens the card too, so the D-pad reads as it goes. A click gives
+# focus first: the press that comes with it mustn't shut what it just opened.
+func _on_focused(box: Control) -> void:
+	_just_clicked = box if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else null
+	_show_card(box, _note_of(box))
+
+
+# Picking the box whose card is showing puts the card away again.
+func _pick(box: Control) -> void:
+	var opened_now: bool = _just_clicked == box
+	_just_clicked = null
+	if _card.visible and _card_for == box and not opened_now:
+		_card.hide()
+	else:
+		_show_card(box, _note_of(box))
+
+
+static func _note_of(box: Control) -> InventoryNote:
+	var slot: InventorySlot = box as InventorySlot
+	return slot.note if slot != null else (box as InventoryFrame).note
 
 
 func _show_card(from: Control, note: InventoryNote) -> void:
@@ -204,6 +230,7 @@ func _show_card(from: Control, note: InventoryNote) -> void:
 		_card.hide()
 	else:
 		_card.show_note(note, from.get_global_rect())
+		_card_for = from
 
 
 func _build_slots() -> void:

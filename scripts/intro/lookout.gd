@@ -22,6 +22,9 @@ var _offset: Vector2
 var _zoom: float = 1.0
 var _target_zoom: float = 1.0
 var _steady: float
+var _lens_layer: CanvasLayer
+## Clem is saying who they are, with the ship still in the glass.
+var _telling: bool = false
 var _leading: bool = false
 var _waiting: PackedVector3Array
 var _route: PackedVector3Array
@@ -53,6 +56,7 @@ func _ready() -> void:
 	if _glass == null or _ship == null:
 		return
 	_glass.inspect_first = _inspect
+	_glass.not_yet = _too_soon
 	Game.dialogue.restored.connect(_reset)
 	Game.dialogue.flag_changed.connect(_story_changed)
 	if _walk != null:
@@ -240,11 +244,19 @@ func _exit_tree() -> void:
 		_player.controls_enabled = true
 
 
+# Nothing is offered while there's nothing yet to see.
+func _too_soon() -> bool:
+	return Game.dialogue.is_set(&"home_first_watch") \
+			and (not Game.dialogue.is_set(&"home_island_map") \
+			or not Game.quests.is_started(&"home_sail")) \
+			and not Game.dialogue.is_set(&"home_notice")
+
+
 func _input(event: InputEvent) -> void:
 	# Marked first, so the same press doesn't open the inventory once you can
 	# move again.
 	get_viewport().set_input_as_handled()
-	if event.is_action_pressed(&"ui_cancel"):
+	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back"):
 		_close()
 	elif event.is_action_pressed(&"interact"):
 		_offset = Vector2.ZERO
@@ -278,9 +290,7 @@ func _process(delta: float) -> void:
 
 
 func _inspect(player: Player3D) -> bool:
-	if Game.dialogue.is_set(&"home_first_watch") and (not Game.dialogue.is_set(&"home_island_map") \
-			or not Game.quests.is_started(&"home_sail")) \
-			and not Game.dialogue.is_set(&"home_notice"):
+	if _too_soon():
 		return true
 	if not Game.dialogue.is_set(&"home_first_watch") or Game.dialogue.is_set(&"home_notice"):
 		return false
@@ -307,11 +317,11 @@ func _inspect(player: Player3D) -> bool:
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
-	var layer: CanvasLayer = CanvasLayer.new()
-	layer.layer = 35
-	_camera.add_child(layer)
+	_lens_layer = CanvasLayer.new()
+	_lens_layer.layer = 35
+	_camera.add_child(_lens_layer)
 	_lens = Lens.new()
-	layer.add_child(_lens)
+	_lens_layer.add_child(_lens)
 	set_process_input(true)
 	set_process(true)
 	return true
@@ -341,11 +351,21 @@ func _close() -> void:
 		_previous.make_current()
 	_camera.queue_free()
 	_camera = null
-	_player.controls_enabled = true
+	# Clem may still be talking, and then the conversation has the controls.
+	_player.controls_enabled = not _telling
+	_telling = false
 
 
+# The glass stays up for Clem's first line, and comes down when it's read.
 func _confirm() -> void:
-	_close()
+	_telling = true
+	set_process(false)
+	set_process_input(false)
+	_steady = 0.0
+	if _hidden_hud != null:
+		# The banner is drawn on the HUD, so the glass goes beneath it.
+		_lens_layer.layer = _hidden_hud.layer - 1
+		_restore_hud()
 	if _leading:
 		_stop_leading()
 	elif not Game.dialogue.is_set(&"home_journal_shared"):
@@ -362,8 +382,22 @@ func _confirm() -> void:
 	var conversation: Conversation = Conversation.find(self)
 	if conversation != null and conversation.is_active():
 		conversation.ended.connect(_start_race, CONNECT_ONE_SHOT)
+		conversation.advanced.connect(_lower_glass, CONNECT_ONE_SHOT)
+		conversation.ended.connect(_lower_glass, CONNECT_ONE_SHOT)
 	else:
+		_telling = false
+		_close()
 		_start_race(&"look")
+
+
+func _lower_glass(_talk: StringName = &"") -> void:
+	var conversation: Conversation = Conversation.find(self)
+	for happened: Signal in [conversation.advanced, conversation.ended]:
+		if happened.is_connected(_lower_glass):
+			happened.disconnect(_lower_glass)
+	if _camera != null:
+		_telling = conversation.is_active()
+		_close()
 
 
 func _outside() -> Vector3:
@@ -474,9 +508,12 @@ func _reset() -> void:
 	if _leading:
 		_stop_leading()
 		_twin.global_transform = _home
-	if _camera != null:
-		_close()
 	var conversation: Conversation = Conversation.find(self)
+	if _camera != null:
+		if _telling and conversation != null:
+			_lower_glass()
+		else:
+			_close()
 	if conversation != null and conversation.ended.is_connected(_start_race):
 		conversation.ended.disconnect(_start_race)
 		_twin.global_transform = _home

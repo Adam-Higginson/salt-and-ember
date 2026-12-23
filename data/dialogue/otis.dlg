@@ -5,7 +5,7 @@
 -> freed
 ? home_help_kit
 -> coat
-otis: Grandad says I can have the brass buttons when I'm big.
+otis: Grandad's got a coat with brass buttons, and he says I can have them when I'm big.
 otis: I've grown since breakfast. Could you tell him?
 -> END
 
@@ -20,6 +20,6 @@ otis: Think his mum was cross?
 -> END
 
 ~ after_vale
-otis: Six hands. I counted. There were loads more than six.
-otis: Do you reckon they'll have a race?
+otis: Vale said he only needs six hands. I counted everybody's, and there were loads more than six.
+otis: Do you reckon they'll have a race to choose?
 -> END

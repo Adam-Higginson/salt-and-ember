@@ -593,13 +593,13 @@ transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.36
 transform = Transform3D(2.1, 0, 0.22, 0, 1.96, 0, -0.22, 0, 1.45, -23.95, 22.68, 99.1)
 
 [node name="WestBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -30.2, 21.85, 100)
+transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -30.2, 21.05, 98.6)
 
 [node name="MossBank" parent="Rocks" instance=ExtResource("4_016h5")]
-transform = Transform3D(2.55, 0, 1.37, 0, 3.2, 0, -1.37, 0, 2.55, -38.9, 20.55, 98.7)
+transform = Transform3D(1.53, 0, 0.822, 0, 2.4, 0, -0.822, 0, 1.53, -36.4, 19.5, 98.2)
 
 [node name="Overhang" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(1.95, 0, 1.65, 0, 3.64, 0, -1.65, 0, 1.95, -42.5, 19.9, 92.8)
+transform = Transform3D(1.0725, 0, 0.9075, 0, 2.548, 0, -0.9075, 0, 1.0725, -38, 19.4, 94)
 
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
 editor_description = "Where the shrine stands: the carved boulder takes this one's place when the game runs with the art. The lantern spirit sleeps here until Scene 10."

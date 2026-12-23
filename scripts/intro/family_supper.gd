@@ -277,18 +277,36 @@ func _prompt(_who: Player3D) -> String:
 	if _has(&"home_supper_ready"):
 		return "Serve the stew"
 	if _has(&"home_supper_fish_in"):
-		return "Add the thyme"
-	return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
+		if _is_ready(THYME):
+			return "Add the thyme"
+		return "Select the thyme for the stock" if _player.toolbar.has_item(THYME.id) \
+				else "Take a sprig of thyme"
+	if _is_ready(FILLET):
+		return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
+	if board.slot.get_item().contents.get_contents().has(_fillet):
+		return "Fetch the fillet from the table"
+	return "Select the fillet for the stock"
 
 
-# Use the cut from this board, even if another fillet is selected.
-func _take_fillet(bar: Toolbar) -> ItemInstance:
-	if board.slot.get_item().contents.remove_item(_fillet):
-		return _fillet
-	for index: int in Toolbar.SLOT_COUNT:
-		if bar.get_item(index) == _fillet:
-			return bar.take_item(index)
-	return null
+# Only what's in the selected slot goes in the stock.
+func _is_selected(item: Item) -> bool:
+	var held: ItemInstance = _player.toolbar.top()
+	return held != null and held.item.id == item.id
+
+
+# Hands full of other things can't pick up the fillet or the thyme, and there may
+# be nowhere to put them down, so then it goes in from where it is.
+func _is_ready(item: Item) -> bool:
+	return _is_selected(item) or (_player.toolbar.is_full() \
+			and not _player.toolbar.has_item(item.id))
+
+
+# The harvest is saved but loose food isn't, so after a reload there may be no
+# thyme to select. Put the sprig back in your hands rather than in the pot.
+func _find_thyme_again() -> void:
+	var bar: Toolbar = _player.toolbar
+	if not bar.has_item(THYME.id) and not bar.is_full():
+		bar.add(ItemInstance.new(THYME))
 
 
 func _cook(player: Player3D) -> void:
@@ -311,7 +329,18 @@ func _cook(player: Player3D) -> void:
 		_dinner.serve(get_parent() as Node3D, player)
 		return
 	var thyme: bool = _has(&"home_supper_fish_in")
-	var food: ItemInstance = _ingredient(THYME) if thyme else _take_fillet(player.toolbar)
+	var wanted: Item = THYME if thyme else FILLET
+	if not _is_ready(wanted):
+		if thyme:
+			_find_thyme_again()
+		return
+	var food: ItemInstance = null
+	if _is_selected(wanted):
+		food = player.toolbar.take_item(player.toolbar.selected_index)
+	elif thyme:
+		food = ItemInstance.new(THYME)
+	elif board.slot.get_item().contents.remove_item(_fillet):
+		food = _fillet
 	if food == null:
 		return
 	_adding = true

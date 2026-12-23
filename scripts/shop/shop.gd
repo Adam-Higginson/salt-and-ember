@@ -132,6 +132,7 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 			found.append("%s: it pays more than it sells them for" % place)
 		_model_problems(place, want.item, found)
 		_condition_problems("%s requires" % place, want.requires, registry, found)
+		_condition_problems("%s keep_while" % place, want.keep_while, registry, found)
 	return found
 
 

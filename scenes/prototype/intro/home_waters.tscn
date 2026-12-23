@@ -1757,7 +1757,7 @@ editor_description = "Where Nell stands to call them in: her washing rail by Cot
      clear: one ray to a head says nothing, and a spot two metres west of
      here hides everything but her hair behind the retaining wall. Move the
      rail and move this. Scene 1 only; she goes out of sight again as the cut ends."
-transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.0, 9.83, 27.6)
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 25.89, 9.83, 27.72)
 
 [node name="cine_lookout" type="Marker3D" parent="CinematicMarks" unique_id=1700001001 groups=["marks"]]
 editor_description = "Where you sit through the second half, looking at the sunset. Back from

@@ -12,9 +12,9 @@
 ? home_fish and home_herbs and home_chain
 -> any_moment
 ? talked.bell_ringer >= 2
-bell_ringer: You again. Quiet night for it.
+bell_ringer: Hello again. It's a quiet night up here.
 ? else
-bell_ringer: Evening. I ring them at sundown. Never once been late.
+bell_ringer: Good evening. I'm just waiting for sundown, and then I'll ring the bells.
 -> ask
 
 ~ signal
@@ -45,25 +45,26 @@ bell_ringer: There. Day's done and the tide's on the turn. Off you go, chain-ten
 ~ shutters
 ? home_chain
 -> tapping
-bell_ringer: Ash sleeps right under the eaves. He can feel the bells through his pillow.
-bell_ringer: His mum lined the shutters. Worth a try.
+bell_ringer: That's for Ash. His bed's right under the eaves, and the bells kept waking him up.
+bell_ringer: His mum lined the shutters with felt to keep the noise out.
 -> ask
 
 ~ tapping
-bell_ringer: Ash still feels it. Last night I climbed up and lay beside him.
-bell_ringer: I rang twice at sundown. We counted three.
+bell_ringer: It hasn't helped. Ash says he can still feel the bells through his pillow, and he always counts three.
+bell_ringer: I only ever ring two. So last night I rang them, then ran up and lay down beside him, and I felt the third one too.
 -> ask
 
 ~ bells
-bell_ringer: One for the day done, and one for the tide. The island likes to be told.
+bell_ringer: I ring one for the end of the day, and one for the turn of the tide.
+bell_ringer: People like to know, even when they're too busy to look out at the water.
 -> ask
 
 ~ carving
-bell_ringer: That? Older than the bells. Older than the tower, some say.
-bell_ringer: Nobody knows who cut it. I dust round it, and I don't ask.
+bell_ringer: That's older than the bells. Some people say it's older than the tower.
+bell_ringer: Nobody knows who carved it. I just keep the dust off.
 -> ask
 
 ~ after_vale
-bell_ringer: You can miss a flash if you blink. A bell will find you round a corner.
-bell_ringer: I'd take a bell.
+bell_ringer: Vale says they've been signalling with their lamps. But you can miss a light if you blink, or you're looking the wrong way.
+bell_ringer: If I were going, I'd take a bell. You can hear a bell round a corner.
 -> END

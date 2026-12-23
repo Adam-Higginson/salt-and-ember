@@ -13,19 +13,16 @@ var bundle: MultiMeshInstance3D = MultiMeshInstance3D.new()
 var _chair_home: Vector3
 var _table_shape: CollisionShape3D
 var _table_shape_home: Vector3
-var _strokes: Array[MeshInstance3D] = []
 
 @onready var _setting: Node3D = get_node_or_null(
 		^"../../Island/Cottage4/SupperSetting") as Node3D
 @onready var _porch: Node3D = $Porch
 @onready var _table: Node3D = $Porch/Table
 @onready var _garland: Bunting = $Fern/Garland
-@onready var _counter: Node3D = $Bakery
 
 @onready var _changes: Dictionary[StringName, Node3D] = {
 	&"home_help_kit": $Kit,
 	&"home_help_fern": $Fern,
-	&"home_help_tess": $Tess,
 	&"home_help_may": $May,
 	&"home_help_mara": $Mara,
 }
@@ -38,7 +35,6 @@ func _ready() -> void:
 	if _setting != null:
 		_separate_table()
 	_flowers()
-	_flour()
 	if dialogue == null:
 		dialogue = Game.dialogue
 	if _cottage != null:
@@ -67,35 +63,6 @@ func _refresh() -> void:
 func carry(player: Player3D) -> void:
 	bundle.global_position = player.global_position + Vector3.UP * 0.88 + player.facing * 0.41
 	bundle.global_rotation.y = atan2(player.facing.x, player.facing.z)
-
-
-## The second S is Tess copying the player's first, on the same worktop.
-func draw_letters(amount: float) -> void:
-	for i: int in _strokes.size():
-		_strokes[i].visible = i < roundi(amount * _strokes.size() * 0.5)
-
-
-func _flour() -> void:
-	var mark: SphereMesh = SphereMesh.new()
-	mark.radius = 0.024
-	mark.height = 0.018
-	mark.radial_segments = 8
-	mark.rings = 3
-	mark.material = preload("res://assets/placeholder/materials/weathered_wood.tres")
-	for letter: int in 2:
-		for i: int in 32:
-			var t: float = float(i) / 31.0
-			var point: MeshInstance3D = MeshInstance3D.new()
-			point.mesh = mark
-			var u: float = 2.0 * minf(t, 1.0 - t)
-			var curl: Vector2 = Vector2(-0.1, 0.15).bezier_interpolate(
-					Vector2(0.12, 0.31), Vector2(0.21, 0.03), Vector2.ZERO, u)
-			if t >= 0.5:
-				curl = -curl
-			point.position = Vector3(0.19 - 0.38 * letter + curl.x, 0.844, curl.y)
-			point.hide()
-			_counter.add_child(point)
-			_strokes.append(point)
 
 
 # The existing supper setting is one painted mesh. The clear gap between

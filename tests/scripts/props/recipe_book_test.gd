@@ -117,6 +117,22 @@ func test_journal_recipes_unlock_with_the_cookbook_and_fit_the_page() -> void:
 	assert_bool(has_remedy).is_true()
 
 
+func test_the_ships_journal_is_the_held_book_with_the_recipes_drawn_at_home() -> void:
+	var stew: Recipe = Catalog.load_default().recipes.filter(func(recipe: Recipe) -> bool:
+		return recipe.id == &"family_stew")[0]
+	Game.dialogue.set_flag(stew.page_flag)
+	var book: Book = RecipeBook.make_journal()
+	for page: BookPage in book.pages:
+		assert_bool(page.handwritten).override_failure_message(page.heading).is_true()
+	# Two leaves of one drawing have to face each other.
+	assert_int(book.recipes_at % 2).is_equal(0)
+	assert_object(book.pages[book.recipes_at].illustration.atlas).is_same(stew.spread)
+	var written: int = 0
+	for page: BookPage in book.pages:
+		written += 1 if page.heading == stew.title else 0
+	assert_int(written).is_equal(1)
+
+
 func test_recovery_journal_follows_the_cabin_then_the_chart_after_reloading() -> void:
 	var steps: Dictionary[StringName, String] = {
 		&"home_first_watch": "light the galley stove",
@@ -137,7 +153,9 @@ func test_recovery_journal_follows_the_cabin_then_the_chart_after_reloading() ->
 		var book: Book = RecipeBook.make_journal()
 		assert_str(book.pages[0].lines[0]).contains(steps[flag])
 		assert_str(book.pages[0].lines[1]).contains("thumbprint")
-		var recent: String = " ".join(book.pages[1].lines)
+		var recent: String = ""
+		for page: BookPage in book.pages.slice(1, book.recipes_at):
+			recent += " ".join(page.lines)
 		assert_bool(recent.contains("chart")).is_equal(Game.dialogue.is_set(&"ship_deck_talk"))
 		for page: BookPage in book.pages:
 			assert_bool(BookView.fits(page)).override_failure_message(page.heading).is_true()

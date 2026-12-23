@@ -91,7 +91,7 @@ func test_the_cancel_that_closes_a_container_does_not_open_it() -> void:
 	panel.open("Fridge", StorageContents.new(Item.StorageKind.FRIDGE, 12), _player.toolbar)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	await _tap(&"ui_cancel")
+	await _tap(&"menu_back")
 	assert_bool(panel.is_open()).is_false()
 	assert_bool(_screen.is_open()).is_false()
 
@@ -164,6 +164,17 @@ func test_pressing_the_box_already_held_shows_its_card() -> void:
 	var held: InventorySlot = _things.get_slots()[_player.toolbar.selected_index]
 	held.pressed.emit()
 	assert_str(_card().note().title).is_equal("Grandad's Knife")
+
+
+func test_picking_the_same_box_again_puts_its_card_away() -> void:
+	_screen.open()
+	var held: InventorySlot = _things.get_slots()[_player.toolbar.selected_index]
+	held.pressed.emit()
+	assert_bool(_card().visible).is_true()
+	held.pressed.emit()
+	assert_bool(_card().visible).is_false()
+	held.pressed.emit()
+	assert_bool(_card().visible).is_true()
 
 
 func test_accepting_on_a_focused_frame_shows_its_card_again() -> void:

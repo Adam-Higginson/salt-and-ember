@@ -36,7 +36,7 @@ static func remaining(state: DialogueState, ids: Array) -> int:
 
 static func favour(state: DialogueState) -> String:
 	if state.is_set(&"home_clean_reward"):
-		return "The house is spotless. Twenty more coins for our passage."
+		return "The house is spotless, and the coins from the chest are in with our passage money."
 	var glass: int = remaining(state, WINDOWS.keys())
 	var mud: int = remaining(state, FLOORS.keys())
 	if glass + mud == 0:

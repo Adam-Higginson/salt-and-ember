@@ -318,7 +318,8 @@ func _input_while_closed(event: InputEvent) -> void:
 func _input_while_open(event: InputEvent) -> void:
 	# The press that opened the screen mustn't close it again.
 	if Engine.get_process_frames() != _opened_frame and (event.is_action_pressed(&"pause") \
-			or event.is_action_pressed(&"inventory") or event.is_action_pressed(&"ui_cancel")):
+			or event.is_action_pressed(&"inventory") or event.is_action_pressed(&"ui_cancel") \
+			or event.is_action_pressed(&"menu_back")):
 		# So nothing else also reacts to this press.
 		get_viewport().set_input_as_handled()
 		close()

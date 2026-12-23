@@ -43,13 +43,13 @@ kit: Let Nell know we're ready. She's by the jetty.
 ~ ordinary
 ? job_crabs == 3
 -> later
-kit: Dad put his brother's coat out again. Every ship that comes in.
-kit: I mend the lining every winter. Don't tell him.
+kit: My uncle sailed with the Returners, and he never came back. Dad still puts his coat out whenever a ship comes in.
+kit: I mend the lining for him every winter. Please don't tell Dad.
 -> END
 
 ~ later
-kit: Thanks for helping Dad. He can watch the ships from here now.
-kit: I haven't the heart to tell him how old my uncle would be.
+kit: Thank you for helping Dad with those pots. He can sit and watch for the ships now.
+kit: He still talks as if my uncle will come walking up the jetty. I haven't the heart to tell him how old he'd be.
 -> END
 
 ~ landing
@@ -94,6 +94,6 @@ kit: Your twin's at the cottage with the music box. Go on. I'll stay with Dad.
 -> END
 
 ~ after_vale
-kit: Dad's been tying the same knot since Vale mentioned the names.
-kit: I'm going to sit with him a bit.
+kit: Dad's hardly said a word since Vale mentioned those names. He keeps tying the same knot and undoing it.
+kit: I'm going to go and sit with him for a while.
 -> END

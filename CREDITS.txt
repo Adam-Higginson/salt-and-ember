@@ -40,7 +40,7 @@ The faces of the twins and the islanders were made with VRoid Studio
 SOUND
 
 Noncommercial playtest audio (elevenlabs.io)
-  The chest creak and combat use edited ElevenLabs Sound Effects v2
+  The chest creak, treasure sound and combat use edited ElevenLabs Sound Effects v2
   recordings and original instrumental layers. These free-plan recordings
   are for noncommercial playtesting only.
   The Light Goes Out uses edited ElevenLabs Sound Effects v2 for storm,

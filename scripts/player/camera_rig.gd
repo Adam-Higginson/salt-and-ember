@@ -103,6 +103,8 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export var zoom_max: float = 9.0
 ## How far one notch of the mouse wheel zooms, in metres.
 @export var zoom_step: float = 0.75
+## The distances a controller's Y button steps through, nearest first, in metres.
+@export var zoom_stops: Array[float] = [2.75, 5.0, 8.0]
 ## How quickly the arm eases to a new zoom: higher is snappier.
 @export var zoom_ease: float = 10.0
 ## How quickly the camera swings round to a locked-on target: higher is snappier.
@@ -272,6 +274,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		zoom -= zoom_step
 	elif event.is_action_pressed("zoom_out"):
 		zoom += zoom_step
+	elif event.is_action_pressed("camera_zoom"):
+		zoom = next_zoom()
 	elif event.is_action_pressed("ui_cancel") and not PauseScreen.claims(self, event):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
@@ -280,6 +284,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not is_fixed and not is_locked():
 		var motion: Vector2 = (event as InputEventMouseMotion).relative
 		orbit(-motion.x * mouse_sensitivity, -motion.y * mouse_sensitivity)
+
+
+## The next of [member zoom_stops] out from here, or the nearest from the last.
+func next_zoom() -> float:
+	for stop: float in zoom_stops:
+		if stop > zoom + 0.1:
+			return stop
+	return zoom_stops[0]
 
 
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by

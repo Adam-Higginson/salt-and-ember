@@ -41,13 +41,13 @@ may: Let Nell know we're ready. She's by the jetty.
 ~ ordinary
 ? job_veg >= 2
 -> later
-may: If you're bringing Ada her basket, put it by the door.
-may: We eat out here now. She likes to see who's coming in.
+may: If you've got a basket for Ada, you can leave it by the door.
+may: We eat out here in the evenings now. She likes to see who's coming in.
 -> END
 
 ~ later
-may: Ada saved you a seat. Mind the little blue tile under the leg.
-may: It's the only bit of her parents' kitchen that made the crossing.
+may: Ada's saved you a seat. Mind the little blue tile under the table leg, won't you?
+may: It came from her parents' kitchen at the old harbour. It's the only piece of it they brought with them.
 -> END
 
 ~ landing
@@ -59,6 +59,6 @@ may: She says her dad used to draw it for her, too.
 -> END
 
 ~ after_vale
-may: Ada couldn't hear from the porch. I told her about the lighthouse.
-may: First thing she asked was whether anyone had waved back.
+may: Ada couldn't hear from the porch, so I came back and told her all about the lighthouse.
+may: The first thing she asked me was whether anyone had waved back.
 -> END

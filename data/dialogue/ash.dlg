@@ -5,8 +5,8 @@
 -> below
 ? home_help_mara
 -> tap
-ash: Close your eyes. Put your hand flat on the shutter.
-ash: That's how I count Dad's bells, even when I'm supposed to be asleep.
+ash: Close your eyes, and put your hand flat on the shutter.
+ash: You can feel Dad's bells right through the wood. That's how I count them when I'm supposed to be asleep.
 -> END
 
 ~ tap
@@ -20,6 +20,6 @@ ash: Who was doing the other bit?
 -> END
 
 ~ after_vale
-ash: I've been blinking my name at Dot.
-ash: She keeps getting as far as the A and laughing.
+ash: I've been blinking my name at Dot, the way the ships do with their lamps.
+ash: She only ever gets as far as the A, and then she starts laughing.
 -> END

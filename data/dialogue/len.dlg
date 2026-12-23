@@ -3,15 +3,15 @@
 -> after_vale
 ? job_veg >= 2
 -> later
-len: I can do a table in an afternoon. A chair takes me a week.
+len: I can make a table in an afternoon, but a chair takes me a whole week.
 len: Gran says that's because I keep sitting down to try it.
 -> END
 
 ~ later
-len: I made that chair for Gran. She's given it to you already.
+len: I made that chair on the porch for Gran, but she says it's yours whenever you come to see her.
 -> END
 
 ~ after_vale
-len: My gran's chair faces the harbour. I made it that way so she could see the boats.
-len: Tomorrow I'll put a little shelf on the arm for her spyglass.
+len: I made Gran's chair to face the harbour, so she can see all the boats.
+len: Tomorrow I'm going to put a little shelf on the arm for her spyglass.
 -> END

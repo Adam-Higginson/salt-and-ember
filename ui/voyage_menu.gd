@@ -115,7 +115,8 @@ func _draw() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _leaving and _settings.visible and event.is_action_pressed(&"ui_cancel"):
+	var back: bool = event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back")
+	if back and _settings.visible and not _leaving:
 		get_viewport().set_input_as_handled()
 		_toggle_settings()
 

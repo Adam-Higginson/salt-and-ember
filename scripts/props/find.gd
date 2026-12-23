@@ -39,6 +39,8 @@ var lines: StringName = &""
 
 ## Optional first inspection. Return true to take over until calling complete().
 var inspect_first: Callable
+## Optional: returns true while there's nothing to see yet, so nothing is offered.
+var not_yet: Callable
 
 @onready var _reach: Interactable3D = $Reach
 
@@ -62,7 +64,7 @@ func is_found() -> bool:
 
 ## What Interact says: "Take the shell", or "" once a keepsake is taken.
 func prompt() -> String:
-	if keepsake and is_found():
+	if (keepsake and is_found()) or (not_yet.is_valid() and not_yet.call()):
 		return ""
 	return "%s %s" % [verb, what]
 

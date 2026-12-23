@@ -3,8 +3,9 @@ extends CanvasLayer
 ## A shop counter seen from the customer's side (#448 for Tom's fish, #843 for
 ## every shop): the view moves to the counter, and the player looks along the
 ## real things on it, picks one up, reads what it is and costs, then buys it or
-## puts it back. What they carry that the shop wants is on the counter too, to
-## sell. The shopkeeper can be chosen, to talk.
+## puts it back, each with a button of its own. The Sell button puts what they
+## carry that the shop wants on the counter instead. The shopkeeper can be
+## chosen, to talk.
 ##
 ## Every [ShopCounter] makes one of these: there is no other shop window. The
 ## things are the [ShopGood]s on its shopfront. The rules are all in
@@ -48,6 +49,13 @@ var _caption: Label = Label.new()
 var _name: Label = Label.new()
 var _actions: Label = Label.new()
 var _purse: Label = Label.new()
+# Buy or sell what's in hand, put it back, and change between buying and selling.
+# Clicks are matched to them in _input, which takes every event at the counter.
+var _buttons: HBoxContainer = HBoxContainer.new()
+var _accept: Button = Button.new()
+var _decline: Button = Button.new()
+var _sell: Button = Button.new()
+var _selling: bool = false
 # Casts a shadow and is never seen: the customer's own, on what they hold up. Their
 # body is hidden at the counter, and a low sun behind it bleached pale things white.
 var _shadow: MeshInstance3D = MeshInstance3D.new()
@@ -139,7 +147,10 @@ func _stock() -> void:
 					carried = bid.carried
 		var places: Array[ShopGood] = _places_for(want.item, true)
 		for i: int in places.size():
-			_put_out(places[i], i < carried)
+			_put_out(places[i], _selling and i < carried)
+	# While you sell, only your own things can be chosen.
+	if _selling:
+		_goods = _goods.filter(func(good: ShopGood) -> bool: return good.from_player)
 
 
 func _put_out(good: ShopGood, there: bool) -> void:
@@ -195,6 +206,13 @@ func _dress() -> void:
 		label.add_theme_constant_override(&"outline_size", 3)
 		label.add_theme_color_override(&"font_outline_color", Color("251521"))
 		label.add_theme_font_size_override(&"font_size", 18 if label == _name else 13)
+	_lines.add_child(_buttons)
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override(&"separation", 10)
+	for button: Button in [_accept, _decline, _sell]:
+		_buttons.add_child(button)
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override(&"font_size", 13)
 	add_child(_purse)
 	HearthUI.caption(_purse)
 	_purse.add_theme_color_override(&"font_color", HearthUI.GOLD)
@@ -211,6 +229,7 @@ func _dress() -> void:
 ## Keep the original camera, control mode and HUD for the return to the path.
 func open(session: ShopSession) -> void:
 	_session = session
+	_selling = false
 	_session.changed.connect(_count_purse)
 	_count_purse()
 	_keeper = _counter.keeper
@@ -268,6 +287,8 @@ func _browse() -> void:
 	_inspecting = false
 	_returning = false
 	_traded = false
+	if _selling and _session.bids().is_empty():
+		_selling = false
 	_stock()
 	# Left to right as the customer sees them.
 	_goods.sort_custom(func(a: ShopGood, b: ShopGood) -> bool:
@@ -307,6 +328,36 @@ func _select(target: Node3D) -> void:
 		_actions.text = ("[X] %s     %s" if _pad else "[E / Click] %s     %s") % [verb, leave]
 	if _goods.is_empty():
 		_actions.text = "Sold out     " + _actions.text
+	_show_buttons()
+
+
+## Lays the player's own things on the counter to sell, or goes back to the
+## shop's. Does nothing with nothing to sell, or with something in hand.
+func set_selling(on: bool) -> void:
+	if _session == null or _inspecting or on == _selling:
+		return
+	if on and _session.bids().is_empty():
+		return
+	_highlight(false)
+	_selling = on
+	_selected = null
+	_browse()
+
+
+func _show_buttons() -> void:
+	_accept.visible = _inspecting
+	_decline.visible = _inspecting
+	_sell.visible = not _inspecting and not _session.shop.wants.is_empty()
+	_decline.text = "%s Put back" % ("[B]" if _pad else "[Esc]")
+	var nothing: bool = _session.bids().is_empty()
+	_sell.disabled = nothing
+	_sell.text = "You have nothing to sell here" if nothing else "%s %s" % [
+			"[Y]" if _pad else "[F]", "Back to the shop's goods" if _selling else "Sell"]
+
+
+static func _hit(button: Button, at: Vector2) -> bool:
+	return button.is_visible_in_tree() and not button.disabled \
+			and button.get_global_rect().has_point(at)
 
 
 func _highlight(on: bool) -> void:
@@ -355,16 +406,17 @@ func _input(event: InputEvent) -> void:
 	# The project reserves ui_cancel for Escape.
 	var back: bool = pad != null and pad.pressed and pad.button_index == JOY_BUTTON_B
 	if back or event.is_action_pressed("ui_cancel"):
-		if _inspecting:
-			_returning = true
-		else:
-			close()
+		_go_back()
 	elif event is InputEventMouseMotion and not _inspecting:
 		_point((event as InputEventMouseMotion).position)
-	elif click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		if not _inspecting:
-			_point(click.position)
-		confirm()
+	elif click != null:
+		# Only the left button does anything here. The right one is Interact
+		# elsewhere, and used to buy whatever was in hand.
+		if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_click(click.position)
+	elif (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_Y) \
+			or (event is InputEventKey and event.is_action_pressed("use_tool")):
+		set_selling(not _selling)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		confirm()
 	elif not _inspecting and event is InputEventJoypadMotion:
@@ -389,6 +441,30 @@ func _input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+# One step back: put it down, stop selling, or leave.
+func _go_back() -> void:
+	if _inspecting:
+		_returning = true
+	elif _selling:
+		set_selling(false)
+	else:
+		close()
+
+
+func _click(at: Vector2) -> void:
+	if _inspecting:
+		# A click anywhere else must never buy.
+		if _hit(_accept, at):
+			confirm()
+		elif _hit(_decline, at):
+			_go_back()
+	elif _hit(_sell, at):
+		set_selling(not _selling)
+	elif not (_sell.is_visible_in_tree() and _sell.get_global_rect().has_point(at)):
+		_point(at)
+		confirm()
 
 
 ## Talk to the shopkeeper, pick up the thing chosen, or trade the one in hand.
@@ -453,23 +529,25 @@ func _inspect() -> void:
 func _describe(good: ShopGood) -> void:
 	var item: Item = good.item_file()
 	_caption.text = item.lore
-	var button: String = "[X] " if _pad else "[E / Click] "
-	var take: String = ""
+	var button: String = "[X] " if _pad else "[E] "
+	_actions.text = ""
+	_accept.disabled = false
 	if good.from_player:
 		var pays: int = _session.shop.want_for(good.item).pays
 		_name.text = "%s    ·    you have %d" % [item.display_name, _carried(good.item)]
-		take = "%sSell for %s" % [button, _coins(pays)]
+		_accept.text = "%sSell for %s" % [button, _coins(pays)]
 	else:
 		var offer: ShopSession.Offer = _offer(good.item)
 		_name.text = "%s    ·    %s" % [item.display_name, _coins(offer.row.price)]
 		if offer.prepaid:
 			_name.text += "  (already paid)"
-		take = button + "Buy"
+		_accept.text = button + ("Take it" if offer.prepaid else "Buy for %s" % _coins(offer.row.price))
+		_accept.disabled = not offer.affordable
 		if offer.sold_out():
-			take = "Sold out"
+			_actions.text = "Sold out"
 		elif not offer.affordable:
-			take = _session.describe(ShopSession.Result.TOO_POOR, good.item)
-	_actions.text = take + ("       [B] Put back" if _pad else "       [Esc] Put back")
+			_actions.text = _session.describe(ShopSession.Result.TOO_POOR, good.item)
+	_show_buttons()
 
 
 func _offer(item: StringName) -> ShopSession.Offer:
@@ -498,6 +576,8 @@ func trade() -> ShopSession.Result:
 		_leave_gap(good)
 	if result in [ShopSession.Result.BOUGHT, ShopSession.Result.SOLD]:
 		_actions.text = _session.describe(result, good.item)
+		_accept.hide()
+		_decline.hide()
 		_traded = true
 		_returning = true
 	return result
@@ -564,6 +644,7 @@ func _end_browsing() -> void:
 		player.set_physics_process(_had_physics)
 		if player.camera_rig != null:
 			player.camera_rig.process_mode = _rig_mode
+	_selling = false
 	_session.changed.disconnect(_count_purse)
 	_session.close()
 	_session = null

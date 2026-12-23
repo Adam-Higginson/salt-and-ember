@@ -158,7 +158,7 @@ func _stage() -> void:
 	for person: Crewmate in _homes:
 		var post: Transform3D = _spots[person].global_transform if here else _homes[person]
 		if person.name == &"Tess":
-			# The flour lesson needs Tess beside the shop until Nell hears the news.
+			# Tess minds the shop while the households get ready.
 			var baking: bool = Game.dialogue.is_set(&"home_notice") \
 					and not Game.dialogue.is_set(&"home_reported")
 			var tending: bool = not here and not baking

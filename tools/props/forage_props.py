@@ -1,6 +1,6 @@
 """Builds the things the shopping quest has you find and buy (#840): the
 blackberry bush, the punnet of blackberries, the gold lantern coin, and Jo's
-loaf and spice packet. Painted in vertex colours,
+loaf and spice packet, Bea's basket of vegetables (#300) and the bees (#792). Painted in vertex colours,
 except the bush's leaves, which are cards cut from bramble_leaves.png by
 shaders/bramble_leaf.gdshader. Change a number and run it again:
 
@@ -15,7 +15,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 PLUM = [(0.10, 0.05, 0.14), (0.23, 0.11, 0.27), (0.46, 0.32, 0.50)]
@@ -463,6 +463,234 @@ def spice():
     paint.build("Packet", 1.0)
 
 
+def woven(paint, turn, centre, wide, thick, wave, tone, rng, steps=72):
+    """A strip of willow going all the way round a basket. [turn] answers how far
+    out it is at an angle."""
+    verts, faces, colours = [], [], []
+    for s in range(steps):
+        a = math.tau * s / steps
+        out = Vector((math.cos(a), math.sin(a), 0))
+        bow = wave(a)
+        for w, o in ((-1, -1), (1, -1), (1, 1), (0, 1.5), (-1, 1)):
+            verts.append(out * (turn(a) + bow + o * thick / 2) + Vector((0, 0, centre + w * wide / 2)))
+            c = mix(tone, (0.98, 0.83, 0.55), 0.5 if w == 0 else 0.0)
+            c = mix(c, (0.42, 0.25, 0.13), 0.55 if o < 0 else 0.3 * (w == -1))
+            colours.append(mix(c, (0.40, 0.23, 0.12), max(0.0, -bow / 0.006) * 0.55))
+        for k in range(5):
+            n, m = (k + 1) % 5, (s + 1) % steps
+            faces.append((s * 5 + k, s * 5 + n, m * 5 + n, m * 5 + k))
+    paint.add(verts, faces, colours)
+
+
+def root(paint, base, way, long, fat, tones, rng):
+    """A carrot, lying from its shoulder [base] to its tip, with ringed skin."""
+    path = [base + way * long * t + Vector((0, 0, -0.012 * t * t)) for t in [i / 12 for i in range(13)]]
+    radii = [fat * (0.55 if i == 0 else 1.0 - 0.86 * (i / 12) ** 1.25) * rng.uniform(0.93, 1.05) for i in range(13)]
+    tube(paint, path, radii, tones, 10)
+
+
+def frond(paint, base, way, long, rng, tones=((0.24, 0.38, 0.15), (0.60, 0.68, 0.28))):
+    """A feathery carrot top: a stalk with leaflets down both sides."""
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    path = [base + way * long * t + Vector((0, 0, 0.35 * long * math.sin(math.pi * 0.62 * t))) for t in [i / 7 for i in range(8)]]
+    tube(paint, path, [0.0028 - 0.0002 * i for i in range(8)], tones, 5)
+    for i in range(2, 8):
+        for s in (-1, 1):
+            size = 0.036 * (1.15 - i / 9) * rng.uniform(0.85, 1.2)
+            out = (side * s + way * 0.7 + Vector((0, 0, rng.uniform(-0.1, 0.3)))).normalized()
+            up = Vector((0, 0, 1))
+            at = path[i]
+            wide = out.cross(up).normalized() * size * 0.36
+            paint.add([at, at + out * size * 0.55 - wide, at + out * size, at + out * size * 0.55 + wide], [(0, 1, 2, 3)],
+                    [tones[0], mix(*tones, 0.55), tones[1], mix(*tones, 0.35)])
+
+
+def cabbage(paint, at, size, rng):
+    """A round head wrapped in curling, pale-veined leaves."""
+    verts, faces = ball(3)
+    paint.add([Vector(at) + v * size * 0.86 for v in verts], faces,
+            [mix((0.42, 0.55, 0.24), (0.84, 0.88, 0.56), 0.5 + 0.5 * v.z) for v in verts])
+    for n in range(9):
+        a = n * 2.39996
+        low = -0.45 + 0.09 * n
+        lift = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(-0.25 - 0.09 * n, 3, "Y")
+        points, quads, colours = [], [], []
+        for i in range(9):
+            for j in range(9):
+                u, v = i / 8 * 2 - 1, j / 8
+                frill = 0.05 * math.sin(9 * u + 5 * v + n) * v * v
+                yaw, pitch = u * (0.95 - 0.35 * v * v), low + v * 1.45
+                r = size * (0.88 + 0.022 * n + 0.10 * v ** 3 + frill * 0.6)
+                d = Vector((math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)))
+                points.append(Vector(at) + lift @ (d * r))
+                vein = max(0.0, 1 - abs(u) * 9) + 0.5 * max(0.0, 1 - abs(math.sin(6 * v + 5 * abs(u))) * 5)
+                c = mix((0.27, 0.44, 0.21), (0.60, 0.70, 0.32), v * 0.8 + 0.15 * rng.random())
+                colours.append(mix(c, (0.90, 0.92, 0.68), min(vein, 1.0) * 0.6))
+                if i and j:
+                    k = i * 9 + j
+                    quads.append((k - 10, k - 1, k, k - 9))
+        paint.add(points, quads, colours)
+
+
+def leek(paint, base, way, long, fat, rng):
+    path = [base + way * long * t for t in [i / 10 for i in range(11)]]
+    at = len(paint.colours)
+    tube(paint, path, [fat * (1.12 if i == 0 else 1.0) for i in range(11)], [(0.80, 0.80, 0.62), (0.98, 0.97, 0.86)], 9)
+    for i in range(at, len(paint.colours)):
+        paint.colours[i] = mix(paint.colours[i], (0.42, 0.58, 0.26), ((i - at) // 9 / 10 - 0.35) * 1.5)
+    side = way.cross(Vector((0, 0, 1))).normalized()
+    for n in range(6):
+        lean = (way + side * (n - 2.5) * 0.24 + Vector((0, 0, rng.uniform(-0.05, 0.3)))).normalized()
+        across = lean.cross(Vector((0, 0, 1))).normalized()
+        verts, faces, colours = [], [], []
+        size = long * rng.uniform(0.55, 0.8)
+        for s in range(7):
+            t = s / 6
+            mid = path[-1] + lean * size * t - Vector((0, 0, 0.10 * size * t * t * (2 + n % 3)))
+            w = fat * 1.05 * (1 - t ** 3)
+            fold = Vector((0, 0, w * 0.5))
+            verts += [mid - across * w + fold, mid, mid + across * w + fold]
+            c = mix((0.40, 0.58, 0.27), (0.22, 0.40, 0.25), t)
+            colours += [mix(c, (0.70, 0.78, 0.44), 0.25), c, mix(c, (0.70, 0.78, 0.44), 0.4)]
+            if s:
+                k = (s - 1) * 3
+                faces += [(k, k + 1, k + 4, k + 3), (k + 1, k + 2, k + 5, k + 4)]
+        paint.add(verts, faces, colours)
+
+
+def garden_basket():
+    """Bea's basket for Ada: round, deep and hand-woven, with a hoop to carry it
+    by and a crowd of carrots, leeks and a cabbage in it."""
+    rng = random.Random(300)
+    straw, veg = Paint(), Paint()
+    tall, stakes = 0.17, 20
+
+    def reach(z):
+        return 0.135 + 0.045 * math.sin(min(z / tall, 1.0) * math.pi * 0.5)
+    for row in range(9):
+        z = 0.012 + row * 0.0182
+        sign = 1 if row % 2 else -1
+        wobble = rng.uniform(0, 6.28)
+        woven(straw, lambda a, z=z, b=wobble: reach(z) + 0.0018 * math.sin(3 * a + b), z, rng.uniform(0.0165, 0.0205), 0.0045,
+                lambda a, s=sign: 0.0058 * s * math.sin(stakes * a), mix(STRAW, (0.62, 0.40, 0.20), rng.random() * 0.65), rng, 160)
+    for k in range(stakes):
+        a = math.tau * (k + 0.5) / stakes
+        out = Vector((math.cos(a), math.sin(a), 0))
+        path = [out * reach(t * tall) + Vector((0, 0, t * tall)) for t in [i / 9 for i in range(10)]]
+        tube(straw, path, [0.0052] * 10, [(0.44, 0.27, 0.13), (0.86, 0.66, 0.37)], 6)
+    # The rim, two withies twisted round each other.
+    for turn in (0.0, math.pi):
+        ring = []
+        for s in range(145):
+            a = math.tau * s / 144
+            t = a * 16 + turn
+            ring.append(Vector((math.cos(a), math.sin(a), 0)) * (reach(tall) + 0.0085 * math.cos(t)) + Vector((0, 0, tall + 0.004 + 0.0085 * math.sin(t))))
+        tube(straw, ring, [0.0092] * 145, [(0.46, 0.27, 0.12), (0.92, 0.70, 0.38)], 7)
+    # The hoop, three withies plaited, bound where it meets the rim.
+    for n in range(3):
+        hoop = []
+        for s in range(61):
+            t = s / 60
+            a = math.pi * t
+            twist = t * 26 + math.tau * n / 3
+            r = reach(tall) + 0.007 * math.cos(twist)
+            hoop.append(Vector((math.cos(a) * r, 0.007 * math.sin(twist), 0.105 + math.sin(a) * (0.205 + 0.007 * math.cos(twist)))))
+        tube(straw, hoop, [0.0078] * 61, [(0.42, 0.24, 0.11), (0.90, 0.67, 0.35)], 7)
+    for s in (-1, 1):
+        for k in range(5):
+            ring = [Vector((s * (reach(tall) + 0.019 * math.cos(b)), 0.019 * math.sin(b), 0.142 + k * 0.0105)) for b in [math.tau * i / 14 for i in range(15)]]
+            tube(straw, ring, [0.0056] * 15, [(0.55, 0.19, 0.13), (0.82, 0.38, 0.25)], 5)
+    straw.add([Vector((0, 0, 0.006))] + [Vector((math.cos(math.tau * i / 24) * 0.135, math.sin(math.tau * i / 24) * 0.135, 0.006)) for i in range(24)],
+            [(0, 1 + i, 1 + (i + 1) % 24) for i in range(24)], [(0.36, 0.21, 0.11)] * 25)
+    # A checked cloth tucked in under them.
+    verts, faces, colours = [Vector((0, 0, 0.135))], [], [(0.86, 0.80, 0.68)]
+    for i in range(48):
+        a = math.tau * i / 48
+        for r, z in ((0.10, 0.142), (0.166, 0.170 + 0.007 * math.sin(6 * a)), (0.196, 0.177 + 0.009 * math.sin(6 * a)), (0.207, 0.150 + 0.018 * math.sin(4 * a + 1))):
+            verts.append(Vector((math.cos(a) * r, math.sin(a) * r, z)))
+            colours.append(mix((0.90, 0.84, 0.70), (0.34, 0.50, 0.60), 0.8 if r > 0.2 else 0.06 + 0.06 * (i % 2)))
+        for k in range(3):
+            j = (i + 1) % 48
+            faces.append((1 + i * 4 + k, 1 + i * 4 + k + 1, 1 + j * 4 + k + 1, 1 + j * 4 + k))
+        faces.append((0, 1 + i * 4, 1 + ((i + 1) % 48) * 4))
+    straw.add(verts, faces, colours)
+    cabbage(veg, (-0.062, 0.030, 0.222), 0.080, rng)
+    # Turnips, white below and purple at the shoulder, at the near side.
+    for x, y, z, size in ((-0.095, -0.075, 0.190, 0.044), (-0.030, -0.108, 0.192, 0.047), (-0.050, -0.052, 0.214, 0.041)):
+        verts, faces = ball(3)
+        veg.add([Vector((x, y, z)) + Vector((v.x, v.y, v.z * 0.88 - (0.4 * max(0.0, -v.z - 0.8)))) * size for v in verts], faces,
+                [mix(mix((0.80, 0.72, 0.60), (0.97, 0.93, 0.84), v.z + 0.7), (0.62, 0.26, 0.48), (v.z - 0.12) * 3.2) for v in verts])
+        for k in range(4):
+            way = Vector((math.cos(k * 1.7 + x * 40), math.sin(k * 1.7 + x * 40), 1.5)).normalized()
+            tube(veg, [Vector((x, y, z + size * 0.8)) + way * 0.045 * t for t in (0, 0.5, 1)], [0.004, 0.0035, 0.002], [(0.36, 0.50, 0.20), (0.72, 0.78, 0.40)], 5)
+    orange = [(0.72, 0.27, 0.09), (0.98, 0.60, 0.24)]
+    for n, (x, y, z, turn) in enumerate(((0.105, -0.095, 0.196, 2.75), (0.120, -0.055, 0.204, 2.95), (0.085, -0.105, 0.226, 2.60), (0.125, -0.012, 0.200, 3.10), (0.110, -0.040, 0.236, 2.85), (0.118, 0.022, 0.214, 3.25))):
+        way = Vector((math.cos(turn), math.sin(turn) * 0.6, -0.10)).normalized()
+        base = Vector((x, y, z))
+        root(veg, base, way, rng.uniform(0.15, 0.18), rng.uniform(0.021, 0.026), orange, rng)
+        for k in range(4):
+            top = (-way + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.45, 0.45), rng.uniform(0.0, 0.5)))).normalized()
+            frond(veg, base, top, rng.uniform(0.09, 0.13), rng)
+    for y, z in ((0.070, 0.200), (0.105, 0.195), (0.088, 0.228)):
+        leek(veg, Vector((-0.02 + rng.uniform(-0.01, 0.01), y, z)), Vector((1, rng.uniform(-0.12, 0.05), 0.12)).normalized(), 0.15, 0.0145, rng)
+    straw.build("Willow", 1.0)
+    veg.build("Vegetables", 0.85)
+
+
+def bee():
+    """A bumblebee, a unit long, nose along -Y (forward in Godot): furry bands, a
+    fat tail, legs tucked and four wings. The wings' UVs are at 1 so that
+    shaders/bee.gdshader can beat them, the pollen's at a half, the rest at 0."""
+    rng = random.Random(792)
+    body = Paint()
+    gold, dark, cream = (0.96, 0.66, 0.17), (0.16, 0.10, 0.07), (0.98, 0.90, 0.70)
+
+    def lump(at, size, tone, fluff, detail=3, part=0.0):
+        verts, faces = ball(detail)
+        points, colours = [], []
+        for v in verts:
+            shag = 1 + fluff * (noise_at(v * 9.0) + rng.uniform(-0.4, 0.4))
+            points.append(Vector(at) + Vector((v.x * size[0], v.y * size[1], v.z * size[2])) * shag)
+            c = tone(v)
+            colours.append(mix(mix(c, (0.10, 0.06, 0.05), 0.30 * max(0.0, -v.z)), (1.0, 0.90, 0.62), 0.22 * max(0.0, v.z)))
+        body.add(points, faces, colours, [(part, 0)] * len(points))
+    lump((0, 0.17, 0.0), (0.225, 0.31, 0.21),
+            lambda v: cream if v.y > 0.72 else (dark if v.y > 0.30 or -0.42 < v.y < -0.05 else gold), 0.05, 4)
+    lump((0, -0.15, 0.03), (0.20, 0.20, 0.195), lambda v: gold if v.y < 0.25 else dark, 0.07, 4)
+    lump((0, -0.37, 0.0), (0.135, 0.115, 0.13), lambda v: dark, 0.04)
+    for s in (-1, 1):
+        lump((s * 0.085, -0.43, 0.035), (0.038, 0.034, 0.052), lambda v: mix((0.05, 0.04, 0.05), (0.75, 0.80, 0.85), (v.z - 0.45) * 2.2), 0.0, 2)
+        tube(body, [Vector((s * 0.04, -0.46, 0.08)), Vector((s * 0.075, -0.53, 0.15)), Vector((s * 0.105, -0.61, 0.13))], [0.013, 0.012, 0.016], [dark, (0.35, 0.24, 0.16)], 5)
+        for y, back in ((-0.20, -0.05), (-0.08, 0.03), (0.04, 0.11)):
+            tube(body, [Vector((s * 0.12, y, -0.11)), Vector((s * 0.20, y + back * 0.6, -0.17)), Vector((s * 0.17, y + back * 1.6, -0.27))], [0.020, 0.018, 0.010], [dark, (0.42, 0.28, 0.16)], 5)
+        # The pollen basket on her back leg.
+        lump((s * 0.19, 0.13, -0.22), (0.045, 0.065, 0.05), lambda v: (0.98, 0.80, 0.34), 0.06, 2, 0.5)
+        for fore, (long, wide, y, sweep) in enumerate(((0.46, 0.13, -0.13, 0.25), (0.31, 0.10, 0.0, 0.62))):
+            root_at = Vector((s * 0.07, y, 0.20))
+            way = Vector((s * math.cos(sweep), math.sin(sweep), 0.16)).normalized()
+            across = Vector((-way.y * s, abs(way.x), 0)).normalized()
+            verts, faces, colours, uvs = [], [], [], []
+            for i in range(9):
+                t = i / 8
+                w = wide * math.sin(math.pi * min(0.06 + 0.86 * t ** 0.75, 1.0))
+                for j in range(5):
+                    u = j / 4 * 2 - 1
+                    verts.append(root_at + way * long * t + across * u * w + Vector((0, 0, 0.02 * (1 - u * u))))
+                    vein = 1.0 if j in (0, 2) or i in (3, 6) else 0.0
+                    colours.append(mix((1.0, 0.97, 0.88), (0.66, 0.50, 0.33), vein * 0.55))
+                    uvs.append((1.0, t))
+                if i:
+                    for j in range(4):
+                        k = (i - 1) * 5 + j
+                        faces.append((k, k + 1, k + 6, k + 5))
+            body.add(verts, faces, colours, uvs)
+    body.build("Bee", 0.9)
+
+
+def noise_at(p):
+    return noise.noise(p)
+
+
 def write(name, make):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make()
@@ -471,8 +699,8 @@ def write(name, make):
     print("WROTE", name, sum(len(m.polygons) for m in bpy.data.meshes), "faces")
 
 
-write("blackberry_bush", bush)
-write("blackberry_punnet", punnet)
-write("lantern_coin", coin)
-write("loaf", loaf)
-write("spice_packet", spice)
+MODELS = {"blackberry_bush": bush, "blackberry_punnet": punnet, "lantern_coin": coin, "loaf": loaf,
+        "spice_packet": spice, "garden_basket": garden_basket, "bee": bee}
+# Name some after the folder to make only those.
+for chosen in sys.argv[sys.argv.index("--") + 2:] or MODELS:
+    write(chosen, MODELS[chosen])

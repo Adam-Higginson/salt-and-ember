@@ -164,6 +164,9 @@ func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	var player: Player3D = world.walk.player
 	var camera: Camera3D = world.get_viewport().get_camera_3d()
 	var hud_was_visible: bool = world.walk.hud.visible
+	# Before there's anything to see, it doesn't ask to be used.
+	var reach: Interactable3D = glass.get_node(^"Reach") as Interactable3D
+	assert_str(reach.interact_prompt(player)).is_empty()
 	glass.use(player)
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
@@ -182,7 +185,7 @@ func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	assert_float(lens.fov).is_less(wide)
 	assert_bool(lens.global_basis.z.is_equal_approx(bearing)).is_true()
 	assert_bool(glass.is_found()).is_false()
-	_press(lookout, &"ui_cancel")
+	_press(lookout, &"menu_back")
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(glass.is_found()).is_false()
@@ -202,7 +205,20 @@ func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	await physics_ticks(runner, 60)
 	assert_bool(glass.is_found()).is_true()
 	assert_bool(world.walk.hud.visible).is_equal(hud_was_visible)
-	assert_bool(world.walk.conversation.is_active()).is_true()
+	# Clem says who they are while the ship is still in the glass.
+	var talk: Conversation = world.walk.conversation
+	assert_bool(talk.is_active()).is_true()
+	assert_str(String(talk.shown_speaker())).is_equal("twin")
+	assert_object(world.get_viewport().get_camera_3d()).is_same(lens)
+	for i: int in 200:
+		if world.get_viewport().get_camera_3d() != lens:
+			break
+		if talk.is_waiting_for_player():
+			talk.press()
+		await physics_ticks(runner, 2)
+	assert_object(world.get_viewport().get_camera_3d()).is_same(camera)
+	assert_bool(talk.is_active()).is_true()
+	assert_bool(player.controls_enabled).is_false()
 	if has_lamp:
 		await _hear_out(runner, world.walk.conversation)
 		await _together(runner, world, twin, player)

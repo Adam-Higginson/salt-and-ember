@@ -130,6 +130,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Engine.get_process_frames() == _opened_frame:
 		return
 	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") \
+			or event.is_action_pressed("menu_back") \
 			or (_reading.book.title == "Journal" and event.is_action_pressed("journal")):
 		get_viewport().set_input_as_handled()
 		close()
@@ -298,6 +299,12 @@ func flip_section() -> bool:
 	if is_closer():
 		_physical.look(-1, 1)
 	return true
+
+
+## Turns to the Recipes section, unless the book is open there already.
+func show_recipes() -> void:
+	if is_open() and not _reading.in_recipes():
+		flip_section()
 
 
 ## The words showing on the open pages, headings first, for tests.

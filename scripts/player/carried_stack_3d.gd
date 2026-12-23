@@ -33,7 +33,14 @@ extends Node3D
 ## How high the handle is above the pot's base, in the model's own metres.
 @export var handle_height: float = 0.12
 
+## Where something carried in both hands stands, from the hero's feet, and where
+## they hold it: its rim, out to each side and up from its base.
+@export var front_place: Vector3 = Vector3(0.0, 0.62, -0.27)
+@export var front_rim: Vector2 = Vector2(0.185, 0.175)
+
 var _held: ItemInstance = null
+# What each hand holds of it, while something's carried in both.
+var _rims: Array[Node3D] = []
 var _handle: Vector3 = Vector3.ZERO
 
 @onready var _duel: Duellist = get_node_or_null("../Duellist") as Duellist
@@ -64,7 +71,10 @@ func _place() -> void:
 	var hand: Node3D = held_in()
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 \
 			and (_duel == null or (_duel.woodland_opponent == null and not _duel.showing_pan()))
+	_hold_in_front(visible and _held != null and _held.item.both_hands)
 	if not visible:
+		return
+	if not _rims.is_empty():
 		return
 	var palm: Vector3 = _character.palm_contact(true)
 	var centre: Vector3 = hand.global_position + Vector3.DOWN * palm_drop \
@@ -95,6 +105,29 @@ func _place() -> void:
 	var bowl: bool = _held.item.vessel_shape == Item.VesselShape.BOWL
 	var rim: Vector3 = Vector3(0.0, 0.075, 0.13) if bowl else Vector3(0.0, 0.02, 0.18)
 	global_position = centre - global_basis * rim
+
+
+# Carries it in front, level, a hand on each side of its rim, or lets go.
+func _hold_in_front(on: bool) -> void:
+	if on:
+		if _rims.is_empty():
+			for side: float in [-1.0, 1.0]:
+				var rim: Marker3D = Marker3D.new()
+				rim.position = Vector3(side * front_rim.x, front_rim.y, 0.0)
+				add_child(rim, false, Node.INTERNAL_MODE_BACK)
+				_rims.append(rim)
+			_character.grip_left = _rims[0]
+			_character.grip_right = _rims[1]
+			_character.grip = 1.0
+		global_transform = _character.global_transform.orthonormalized().translated_local(front_place)
+	elif not _rims.is_empty():
+		if _character.grip_left == _rims[0]:
+			_character.grip = 0.0
+			_character.grip_left = null
+			_character.grip_right = null
+		for rim: Node3D in _rims:
+			rim.queue_free()
+		_rims.clear()
 
 
 ## Whether the selected prop calls for fingers wrapped around a handle.

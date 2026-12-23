@@ -13,3 +13,9 @@ extends Resource
 ## [code]and[/code]. Empty is always.
 @export_custom(PROPERTY_HINT_NONE, "story:condition")
 var requires: String = ""
+## How many the player keeps back while [member keep_while] holds: the herring
+## for tonight's supper can't be sold.
+@export var keep: int = 0
+## When [member keep] counts: a condition like [member requires]. Empty is always.
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var keep_while: String = ""

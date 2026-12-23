@@ -28,7 +28,7 @@ func test_both_twins_can_reach_each_favour() -> void:
 		var player: Player3D = world.walk.player
 		var detector: InteractionDetector3D = player.get_node(
 				^"InteractionDetector") as InteractionDetector3D
-		var jobs: Array[int] = [1, 1, 2, 3, 3, 4, 5]
+		var jobs: Array[int] = [1, 1, 2, 3, 3, 4]
 		for index: int in jobs.size():
 			var job: int = jobs[index]
 			if job != hands._job:
@@ -47,7 +47,7 @@ func test_both_twins_can_reach_each_favour() -> void:
 			var event: InputEvent = _interact_event(body, true)
 			Input.parse_input_event(event)
 			await physics_ticks(runner, 3)
-			if job in [Hands.Job.FLOUR, Hands.Job.SHUTTERS]:
+			if job == Hands.Job.SHUTTERS:
 				await physics_ticks(runner, 205)
 			Input.parse_input_event(_interact_event(body, false))
 			await physics_ticks(runner, 3)
@@ -276,6 +276,23 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	world.get_viewport().push_input(read)
 	assert_bool(view.is_open()).is_true()
 	assert_bool(get_tree().paused).is_false()
+	view.close()
+
+
+func test_reading_the_recipes_leaves_an_unread_story_page_unread() -> void:
+	var world: HomeWaters = _favours_moment()
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	Game.dialogue.set_flag(&"home_journal")
+	Game.dialogue.set_flag(&"home_supper_served")
+	Watch.Notes.record(Game.dialogue, Watch.Notes.NIGHT)
+	assert_bool(Watch.Notes.has_unread_story(Game.dialogue)).is_true()
+	runner.simulate_key_pressed(KEY_R)
+	await physics_ticks(runner, 2)
+	var view: BookView = BookView.find(world.walk.player)
+	assert_bool(view.is_open()).is_true()
+	assert_bool(view.reading.in_recipes()).is_true()
+	assert_bool(Watch.Notes.has_unread_story(Game.dialogue)).is_true()
 	view.close()
 
 

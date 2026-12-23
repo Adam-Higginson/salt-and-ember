@@ -22,9 +22,10 @@ func _draw() -> void:
 		draw_ticks(self, page, Vector2.ZERO, 1.0)
 		return
 	var x: float = 72.0
-	draw_string(PEN, Vector2(x, 106), page.heading, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, 51, RED)
-	var end: float = minf(WIDTH, PEN.get_string_size(page.heading, 0, -1, 51).x)
-	draw_line(Vector2(x, 121), Vector2(x + end, 116), RED, 2.0, true)
+	if not page.heading.is_empty():
+		draw_string(PEN, Vector2(x, 106), page.heading, HORIZONTAL_ALIGNMENT_LEFT, WIDTH, 51, RED)
+		var end: float = minf(WIDTH, PEN.get_string_size(page.heading, 0, -1, 51).x)
+		draw_line(Vector2(x, 121), Vector2(x + end, 116), RED, 2.0, true)
 	var y: float = 157.0
 	var point: int = 42
 	var bottom: float = 492.0 if page.pennant else 736.0

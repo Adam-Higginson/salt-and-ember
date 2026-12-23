@@ -177,25 +177,44 @@ func _is_reading_book() -> bool:
 func _update_focus() -> void:
 	var best: Interactable3D = null
 	var best_distance: float = INF
+	var best_offers: bool = false
 	for area: Area3D in get_overlapping_areas():
 		if duelling:
 			break
 		var candidate: Interactable3D = area as Interactable3D
 		if candidate == null or not candidate.enabled:
 			continue
+		# Something with nothing to do never takes the place of something with.
+		var offers: bool = _offers_something(candidate)
 		var distance: float = global_position.distance_squared_to(candidate.global_position)
-		if distance < best_distance:
+		if (offers and not best_offers) or (offers == best_offers and distance < best_distance):
 			best = candidate
 			best_distance = distance
+			best_offers = offers
 	if best == focused:
 		return
 	focused = best
 	focus_changed.emit(focused)
 
 
+# Whether any button would do anything on [param candidate] now. One that never
+# says what Interact does is taken to do something.
+func _offers_something(candidate: Interactable3D) -> bool:
+	if not candidate.describe_interact.is_valid() \
+			or not candidate.interact_prompt(_player).is_empty():
+		return true
+	if _player.toolbar == null:
+		return false
+	var tool: HandTool = _player.toolbar.selected_tool()
+	if tool != null and not candidate.tool_prompt(_player, tool).is_empty():
+		return true
+	return _player.toolbar.top() != null and not candidate.use_prompt(_player).is_empty()
+
+
 # Floats the arrow over the focused interactable, bobbing gently, or hides it.
 func _place_arrow() -> void:
-	if not is_instance_valid(focused) or not _player.controls_enabled:
+	if not is_instance_valid(focused) or not _player.controls_enabled \
+			or not _offers_something(focused):
 		_arrow.hide()
 		return
 	_arrow.show()

@@ -1182,7 +1182,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.22, 2.435, 3.8095)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.46, 1.365, 3.8095)
 
 [node name="TwinsSampler" parent="WallPieces" instance=ExtResource("tripo_twins_sampler")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.195, 1.505, 3.8195)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.195, 1.505, 3.795)
 
 [node name="PaintedPlateRail" parent="WallPieces" instance=ExtResource("tripo_plate_rail")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.8195, 1.755, -1.94)

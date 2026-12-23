@@ -446,7 +446,7 @@ func test_jo_can_be_talked_to_at_her_counter() -> void:
 
 func test_a_save_from_before_shared_counters_keeps_its_gap_on_toms_trays() -> void:
 	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
-	var places: Array[ShopGood] = counter.display._places.duplicate()
+	var places: Array[ShopGood] = counter.display._places_for(&"herring", false)
 	# The names and the bit are what those saves hold: the second fish along.
 	Game.dialogue.restore({"shop.fishmonger.herring": 1, "home_herring_gaps": 2})
 

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/thyme_clump.tscn" id="clump"]
 [ext_resource type="Script" path="res://scripts/intro/home_errand.gd" id="1_errand"]
 [ext_resource type="PackedScene" path="res://scenes/props/gatherable.tscn" id="2_gather"]
 [ext_resource type="Resource" path="res://data/items/thyme.tres" id="3_thyme"]
@@ -31,18 +32,42 @@ gift_cues = NodePath("GiftCues")
 [node name="Herbs" type="Node3D" parent="."]
 editor_description = "What grows in the gardener's beds (home_islanders.tscn's Beds): thyme and parsley to pick for the stew, and her bean shoots, the wrong pick she teases you about (Takes off). Each grows in the ground along the front of a bed, on the gardener's side (her beans in the middle, right in front of her), and drops onto the ground when the scene starts (GroundSnap)."
 
-[node name="Thyme" parent="Herbs" instance=ExtResource("2_gather")]
+[node name="Thyme" parent="Herbs" node_paths=PackedStringArray("fruit") instance=ExtResource("2_gather")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 33.4)
 item = ExtResource("3_thyme")
+fruit = NodePath("Clumps")
+
+[node name="GroundSnap" parent="Herbs/Thyme" index="1"]
+sink = -0.24
+
+[node name="Clumps" type="Node3D" parent="Herbs/Thyme"]
+
+[node name="Clump1" parent="Herbs/Thyme/Clumps" instance=ExtResource("clump")]
+position = Vector3(0.05, 0, -0.5)
+rotation = Vector3(0, 0, 0)
+
+[node name="Clump2" parent="Herbs/Thyme/Clumps" instance=ExtResource("clump")]
+position = Vector3(-0.04, 0, 0.02)
+rotation = Vector3(0, 2.1, 0)
+
+[node name="Clump3" parent="Herbs/Thyme/Clumps" instance=ExtResource("clump")]
+position = Vector3(0.06, 0, 0.52)
+rotation = Vector3(0, 4.0, 0)
 
 [node name="Parsley" parent="Herbs" instance=ExtResource("2_gather")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 37.0)
 item = ExtResource("4_parsley")
 
+[node name="GroundSnap" parent="Herbs/Parsley" index="1"]
+sink = -0.24
+
 [node name="BeanShoots" parent="Herbs" instance=ExtResource("2_gather")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.7, 10.2, 35.2)
 item = ExtResource("5_beans")
 takes = false
+
+[node name="GroundSnap" parent="Herbs/BeanShoots" index="1"]
+sink = -0.24
 
 [node name="SummitChain" type="Node3D" parent="."]
 editor_description = "The top of the great chain: 'Put a hand on the chain' and it hums (ChainHum, as at the buoy). It moves to the summit mooring's post (its Hand At) when the scene starts (HomeErrand gives it the walk's summit, the Mooring)."
@@ -83,3 +108,7 @@ editor_description = "Stages @hold_up in the islanders' talk (the fisherman's fi
 script = ExtResource("10_cues")
 creak = ExtResource("12_creak")
 fanfare = ExtResource("11_fanfare")
+
+[editable path="Herbs/Thyme"]
+[editable path="Herbs/Parsley"]
+[editable path="Herbs/BeanShoots"]

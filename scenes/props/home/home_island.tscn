@@ -12,7 +12,6 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/runner_field.tscn" id="RunnerField"]
 [ext_resource type="Script" path="res://scripts/islands/painted_crop.gd" id="Pigment"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/supper_setting.tscn" id="hx_supper"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/households/willow_rims.glb" id="hx_willow"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/basket_porch.tscn" id="hx_Porch"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/households/storm_shutters.glb" id="hx_Storm"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/menders_net.tscn" id="hx_Floatline"]
@@ -147,6 +146,13 @@ _data = {
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_ShelfTrail"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -51.9, 6.7, 76.8, 0, 0, 0, 0, 0, 0, -52.2, 6.8, 72, 0, 0, 0, 0, 0, 0, -53, 6.7, 68, 0, 0, 0, 0, 0, 0, -53.3, 8.15, 65.2, 0, 0, 0, 0, 0, 0, -52.8, 9.5, 62.7, 0, 0, 0, 0, 0, 0, -51.4, 10.7, 61, 0, 0, 0, 0, 0, 0, -49.6, 11.75, 60, 0, 0, 0, 0, 0, 0, -47.6, 12.35, 57.4, 0, 0, 0, 0, 0, 0, -44.6, 12.8, 53.9),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 9
 
 [sub_resource type="Curve3D" id="Curve3D_ToRunnerField"]
 _data = {
@@ -1188,7 +1194,7 @@ position = Vector3(35, 13, 41)
 
 [node name="StepTopRail" parent="." instance=ExtResource("nell_rail")]
 editor_description = "Nell leans here for her opening call. Move cine_hill_call with this rail. The landing is braced back into the bank."
-transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.162, 10.85, 27.422)
+transform = Transform3D(0.7369505, 0, -0.6759467, 0, 1, 0, 0.6759467, 0, 0.7369505, 26.162, 10.68, 27.422)
 
 [node name="Lines" type="Node3D" parent="." unique_id=2139155523]
 
@@ -1231,6 +1237,14 @@ width = 1.05
 bank_width = 1.5
 edge_density = 0.0
 seed_value = 680
+
+[node name="ShelfTrail" type="Path3D" parent="Lines/Paths"]
+editor_description = "The way back up from the shelf below Shrine Wood, for whoever drops down there. ShelfBridge carries it over the gully."
+curve = SubResource("Curve3D_ShelfTrail")
+script = ExtResource("37_vjmqe")
+width = 1.5
+bank_width = 4.0
+seed_value = 682
 
 [node name="ToRunnerField" type="Path3D" parent="Lines/Paths"]
 curve = SubResource("Curve3D_ToRunnerField")
@@ -1577,11 +1591,6 @@ editor_description = "The sheltered shelf beside the hill delivery mark. Keep th
 transform = Transform3D(0.2631, 0, 0.9648, 0, 1, 0, -0.9648, 0, 0.2631, -4.941402, -2.043472, 3.524256)
 script = ExtResource("hx_mount")
 
-[node name="WillowRims" parent="Cottage2" instance=ExtResource("hx_willow")]
-editor_description = "Low woven edging around the three herb beds. Keep aligned with Islanders/Beds and the herb marks."
-transform = Transform3D(-0.7489314, 0, -0.662598, 0, 1, 0, 0.662598, 0, -0.7489314, -3.9450318, -2.033263, 1.3864869)
-script = ExtResource("hx_mount")
-
 [node name="SupperSetting" parent="Cottage4" instance=ExtResource("hx_supper")]
 editor_description = "Ada faces the boats. Keep the basket shelf and the space for a visitor to her right clear."
 transform = Transform3D(-0.263084, 0, -0.9647415, 0, 1, 0, 0.9647415, 0, -0.263084, -4.3894958, -2.043472, 1.7673338)
@@ -1611,6 +1620,13 @@ editor_description = "The stands and wall follow this slope. Leave room on the u
 [node name="BarleyMill" parent="." instance=ExtResource("Mill")]
 position = Vector3(-16.1, 14.29, 36.75)
 
+[node name="ShelfBridge" parent="." instance=ExtResource("RunnerBridge")]
+editor_description = "Over the gully on the shelf below Shrine Wood. Without it, whoever drops down there can't walk back round to the village."
+transform = Transform3D(0, 0, -1.2, -0.083931, 1.1971, 0, 1.1971, 0.083931, 0, -51.8, 6.97, 81.2)
+
+[node name="Brook" parent="ShelfBridge"]
+volume_db = -80.0
+
 [node name="RunnerBridge" parent="." instance=ExtResource("RunnerBridge")]
 position = Vector3(-17.64, 26.02, 49.9)
 rotation = Vector3(0, 0.36, 0)
@@ -1618,3 +1634,5 @@ rotation = Vector3(0, 0.36, 0)
 [node name="MillBridge" parent="." instance=ExtResource("Bridge")]
 position = Vector3(-11.5, 14.65, 32.47)
 rotation = Vector3(0, 0.158655, 0)
+
+[editable path="ShelfBridge"]

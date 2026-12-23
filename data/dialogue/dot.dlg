@@ -3,15 +3,8 @@
 -> after_vale
 ? home_roll_read
 -> book
-? home_help_tess
--> receipt
-dot: I wrote Mum's name in the flour for her.
-dot: She kneaded it right into a loaf. We'll have to start again.
--> END
-
-~ receipt
-dot: I'm keeping the receipt. It's the first thing Mum ever wrote.
-dot: If anyone asks, we sold it.
+dot: I've been teaching Mum to write her name, and she signed a receipt today. It's the first thing she's ever written!
+dot: I'm keeping it. If anybody asks, we lost it.
 -> END
 
 ~ book
@@ -20,6 +13,6 @@ dot: I was hoping they'd run out of ink.
 -> END
 
 ~ after_vale
-dot: I thought he'd say the gate was still there.
-dot: I wanted to know if I'd fit through it with my arms out.
+dot: I thought Vale was going to tell us the white arch was still standing.
+dot: I wanted to know if I could walk through it with my arms stretched right out.
 -> END

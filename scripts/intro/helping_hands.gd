@@ -1,34 +1,34 @@
 extends Node3D
-## The ordinary player detector handles all five jobs. Only a finished favour
+## The ordinary player detector handles all four jobs. Only a finished favour
 ## survives a reload. The accepted request stays in the journal until supper.
 
-enum Job { NONE, FLAGS, GARLAND, TABLE, FLOUR, SHUTTERS }
-enum Spot { WEST, EAST, SHOP, TABLE, TILE, BREAD, LATCH }
+enum Job { NONE, FLAGS, GARLAND, TABLE, SHUTTERS }
+enum Spot { WEST, EAST, SHOP, TABLE, TILE, LATCH }
 
 const Preparations = preload("res://scripts/intro/home_preparations.gd")
-const PEOPLE: Array[StringName] = [&"", &"kit", &"fern", &"may", &"tess", &"mara"]
+const PEOPLE: Array[StringName] = [&"", &"kit", &"fern", &"may", &"mara"]
 const DONE: Array[StringName] = [
-	&"", &"home_help_kit", &"home_help_fern", &"home_help_may", &"home_help_tess", &"home_help_mara",
+	&"", &"home_help_kit", &"home_help_fern", &"home_help_may", &"home_help_mara",
 ]
 const HINTS: Array[String] = [
 	"", "Tie the flags to both end posts by the jetty.",
 	"Hang the garland under the shop awning.",
 	"Carry the table to the chair by Ada.",
-	"Draw an S in the flour at Tess's table.",
 	"Hold the ring below the shutter.",
 ]
 const NOTES: Array[String] = [
 	"", "I'll tie the flags to the two end posts by the jetty. Tom needs the middle one.",
 	"I'll hang Fern's garland above the shop counter, uphill from the garden.",
 	"I'll carry the table to the chair beside Ada.",
-	"I'll show Tess how to write an S in the flour by the shop.",
 	"I'll hold the shutter at the ridge cottage until Mara drops the latch.",
 ]
 const PROMPTS: Array[String] = [
 	"Tie flags", "Tie flags", "Hang garland", "Lift table", "Set down by Ada",
-	"Hold to draw an S", "Hold shutter",
+	"Hold shutter",
 ]
 const TABLE_RUN: Vector3 = Vector3(1.36, 0, -2.43)
+## How long the shutter must be held before letting go still counts.
+const HOLD_SECONDS: float = 2.1
 const BELLS: Array[float] = [0.15, 0.85, 1.55, 2.65]
 const RING: String = "res://assets/third_party/audio/ship/bell_ring.ogg"
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_002.ogg")
@@ -49,9 +49,7 @@ var _sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 @onready var _kit: Node3D = $"../HomePreparations/Kit"
 @onready var _fern: Node3D = $"../HomePreparations/Fern"
 @onready var _porch: Node3D = $"../HomePreparations/Porch"
-@onready var _bakery: Node3D = $"../HomePreparations/Bakery"
 @onready var _shutters: Node3D = $"../HomePreparations/Mara/Shutters"
-@onready var _view: Marker3D = $"../HomePreparations/Bakery/FlourView"
 @onready var _may: GroundWalker = get_node_or_null("../Neighbours/May/Walker") as GroundWalker
 
 
@@ -61,7 +59,6 @@ func _ready() -> void:
 	_add_spot(_fern, Vector3(0, 0.88, 1.62), 2.55)
 	_add_spot(_porch, Vector3(0, 0.8, -0.35))
 	_add_spot(_porch, TABLE_RUN + Vector3(0, 0.8, -0.35))
-	_add_spot(_bakery, Vector3(0, 0.82, -0.14))
 	_add_spot(_shutters, Vector3(0, -1.38, 0.67), 0.85)
 	_shutters.add_child(_sound)
 	Game.dialogue.flag_changed.connect(_changed)
@@ -123,8 +120,6 @@ func _refresh() -> void:
 	_props.place_table(TABLE_RUN if moved else Vector3.ZERO, TABLE_RUN, _lifting)
 	_spots[Spot.TABLE].enabled = _job == Job.TABLE and not _lifting
 	_spots[Spot.TILE].enabled = false
-	_spots[Spot.BREAD].enabled = _job == Job.FLOUR
-	_props.draw_letters(2.0 if state.is_set(DONE[Job.FLOUR]) else 0.0)
 	var latched: bool = state.is_set(DONE[Job.SHUTTERS])
 	($"../HomePreparations/Mara" as Node3D).visible = latched or ready_for_help
 	($"../HomePreparations/Mara/Shutters/Latch" as Node3D).visible = latched
@@ -153,10 +148,8 @@ func _use(player: Player3D, index: int) -> void:
 			if _progress < 0.8:
 				return
 			_lifting = false
-		Spot.BREAD, Spot.LATCH:
+		Spot.LATCH:
 			_holding = player
-			if index == Spot.BREAD and player.camera_rig.held_shot() == null:
-				player.camera_rig.hold_shot(_view, false, true)
 			return
 	_finish(player)
 
@@ -183,26 +176,20 @@ func _physics_process(delta: float) -> void:
 		_spots[Spot.TILE].enabled = _progress >= 0.8
 	if _holding == null:
 		return
-	var spot: Interactable3D = _spots[Spot.BREAD if _job == Job.FLOUR else Spot.LATCH]
+	var spot: Interactable3D = _spots[Spot.LATCH]
 	var hand: Vector3 = player.global_position + Vector3.UP * 0.85
 	if not player.controls_enabled or hand.distance_to(spot.global_position) > 2.25:
 		_release()
 		return
-	var duration: float = 1.1 if _job == Job.FLOUR else 2.1
-	if _elapsed < duration and not Input.is_action_pressed(&"interact"):
+	if _elapsed < HOLD_SECONDS and not Input.is_action_pressed(&"interact"):
 		_release()
 		return
 	_elapsed += delta
-	if _job == Job.FLOUR:
-		_props.draw_letters(clampf(_elapsed / duration, 0.0, 2.0))
-		if _elapsed >= duration * 2.0 + 0.3:
-			_finish(player)
-	else:
-		while _beat < BELLS.size() and _elapsed >= BELLS[_beat]:
-			_strike(_beat == 3)
-			_beat += 1
-		if _elapsed >= 3.3:
-			_finish(player)
+	while _beat < BELLS.size() and _elapsed >= BELLS[_beat]:
+		_strike(_beat == 3)
+		_beat += 1
+	if _elapsed >= 3.3:
+		_finish(player)
 
 
 func _strike(last: bool) -> void:
@@ -220,10 +207,6 @@ func _strike(last: bool) -> void:
 
 
 func _release() -> void:
-	if is_instance_valid(_holding) and _job == Job.FLOUR:
-		_props.draw_letters(0.0)
-		if _holding.camera_rig.held_shot() == _view:
-			_holding.camera_rig.release_shot()
 	_holding = null
 	_beat = 0
 	_elapsed = 0.0

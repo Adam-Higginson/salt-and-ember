@@ -52,7 +52,7 @@ shape = SubResource("tripod")
 
 [node name="Telescope" type="Node3D" parent="."]
 rotation = Vector3(0, 0.33, 0)
-position = Vector3(0, -0.055, 0)
+position = Vector3(0, -0.02, 0)
 
 [node name="Model" type="Node3D" parent="Telescope" node_paths=PackedStringArray("stand_ins")]
 script = ExtResource("art")

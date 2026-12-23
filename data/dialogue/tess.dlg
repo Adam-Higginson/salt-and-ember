@@ -5,76 +5,22 @@
 -> woodland
 ? home_stew and home_reported
 -> landing
-? home_help_tess and not home_reported
--> helped
-? home_notice and not home_reported
--> offer
 -> ordinary
 
-~ offer
-tess: Can you show me how to write an S in the flour? I need two for my name.
-- (Show Tess how to write an S) -> assist
-- (Maybe later) -> ordinary
-
-~ assist
-? home_first_watch
--> hands
-narrator: You draw two winding eels in the flour. Tess joins them to the end of her name.
-set home_help_tess
-? home_helped
-set home_welcome
-set home_helped
--> helped
-
-~ hands
-set home_hands = 4
--> END
-
-~ finished
-narrator: Tess signs the receipt herself. Dot claps her floury hands.
--> helped
-
-~ helped
-tess: Look. I did the whole receipt. Dot's going to want to frame it.
-? home_welcome
-tess: Let Nell know we're ready. She's by the jetty.
--> END
-
 ~ ordinary
-? home_spice_seen
--> later
-? not home_notice
--> beans
-? home_reported
--> beans
-tess: You haven't been in the shop yet, have you?
-tess: If you see writing on the counter, leave it there. I'm halfway through.
--> END
-
-~ beans
 ? home_wood_unlocked
 -> open
-tess: The wood’s been shut a good while. These beans were still in my apron pocket when they tied that gate.
-tess: Now I need a stool to pick the top ones.
+tess: Dot's been teaching me to write my name. My S still comes out looking like an eel, and I need two of them.
+tess: I signed my first receipt today, though. All by myself.
+tess: I know you two like playing in the wood. But we've been hearing noises in there at night, so the gate's locked.
+tess: Stay out of there for now, will you, loves?
 -> END
 
 ~ open
-tess: Mind the beans on your way through. That one’s got hold of your sleeve.
--> END
-
-~ later
-tess: Dot says my S looks like an eel. She's right.
-? not home_notice
--> beans
-? home_reported
--> beans
-tess: Two of them in Tess. Terrible luck.
+tess: Mind my beans on your way past, love. They've got hold of your sleeve.
 -> END
 
 ~ landing
-? home_help_tess
-tess: Two perfect eels, right there in the Fleet's book. Dot ran all the way home to tell her aunt.
-? else
 tess: I signed my own name. Dot held the inkpot steady with both hands.
 -> END
 
@@ -86,6 +32,6 @@ tess: Mind my beans! Clem's just through there, by the gate.
 -> END
 
 ~ after_vale
-tess: What if he got as far as the first S in Tess and ran out of paper?
+tess: What if Vale was writing down somebody's name, and it was Tess, and he ran out of paper after the first S?
 tess: I'd want him to squeeze the other one in.
 -> END

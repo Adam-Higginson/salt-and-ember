@@ -12,7 +12,7 @@ func test_neighbours_remember_their_own_households_events() -> void:
 	var neighbours: Node = world.get_node("Islanders/Neighbours")
 	var events: Dictionary[StringName, StringName] = {
 		&"kit": &"job_crabs", &"fern": &"job_veg",
-		&"may": &"job_veg", &"len": &"job_veg", &"tess": &"home_spice_seen",
+		&"may": &"job_veg", &"len": &"job_veg", &"tess": &"home_wood_unlocked",
 		&"mara": &"home_chain", &"sol": &"home_herbs",
 	}
 	for id: StringName in events:
@@ -25,11 +25,13 @@ func test_neighbours_remember_their_own_households_events() -> void:
 		var state: DialogueState = DialogueState.new()
 		var talk: DialogueRunner = DialogueRunner.new()
 		assert_bool(talk.start(tree, state)).is_true()
-		assert_bool(talk.visited_sections().has(&"later")).is_false()
+		# Tess's other line is about the gate she says is locked.
+		var after: StringName = &"open" if id == &"tess" else &"later"
+		assert_bool(talk.visited_sections().has(after)).is_false()
 		_finish(talk)
 		state.set_flag(events[id], 3 if events[id].begins_with("job_") else 1)
 		assert_bool(talk.start(tree, state)).is_true()
-		assert_str(talk.section()).is_equal(&"later")
+		assert_str(talk.section()).is_equal(after)
 		_finish(talk)
 		_check_ground(world, neighbour)
 
@@ -115,8 +117,8 @@ func test_five_households_have_an_exchange_in_earshot_before_supper() -> void:
 			hear.append(remark.section)
 	# Kit mends at the back nets, out of the film (#761), too far from Otis for
 	# their own exchange.
-	for moment: StringName in [&"stand_still", &"passage", &"dumplings", &"flour",
-			&"bedtime"]:
+	for moment: StringName in [&"stand_still", &"passage", &"dumplings",
+			&"receipt", &"bedtime"]:
 		assert_array(hear).contains([moment])
 
 

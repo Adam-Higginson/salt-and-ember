@@ -12,7 +12,7 @@
 -> ordinary
 
 ~ hives
-mara: The hives? Take the path by the lamp and keep to the wall. They won't mind you.
+mara: You're looking for the hives? Take the path by the lamp, and keep close to the wall. The bees won't mind you.
 -> END
 
 ~ offer
@@ -31,7 +31,7 @@ set home_helped
 -> helped
 
 ~ hands
-set home_hands = 5
+set home_hands = 4
 -> END
 
 ~ finished
@@ -47,13 +47,13 @@ mara: Let Nell know we're ready. She's by the jetty.
 ~ ordinary
 ? home_chain
 -> later
-mara: We put felt inside the shutters so Ash could sleep through the bells.
-mara: Now I can't hear him sneaking out.
+mara: We put felt inside the shutters, so that Ash could sleep through the bells.
+mara: It works both ways, though. Now I can't hear him sneaking out.
 -> END
 
 ~ later
-mara: You felt it up there too? Ivo says it's the rope.
-mara: I've never known a rope knock on the floor.
+mara: Did you feel that knock when you were up at the chain? We get it here as well, right through the floor.
+mara: Ivo says it's only the bell rope. I've never known a rope to knock on the floor.
 -> END
 
 ~ landing
@@ -65,6 +65,6 @@ mara: He wants to show Ivo when the tide goes out.
 -> END
 
 ~ after_vale
-mara: When he said all the beacons were still burning, I let go of Ash's hand.
-mara: Poor thing. I'd left my rings printed on it.
+mara: When Vale said all the beacons were still burning, I finally let go of Ash's hand.
+mara: I'd been holding on so tightly that my rings had left marks. Poor thing.
 -> END

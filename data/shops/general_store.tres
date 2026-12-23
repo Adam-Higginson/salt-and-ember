@@ -69,10 +69,15 @@ script = ExtResource("5_want")
 item = &"blackberries"
 pays = 2
 
+[sub_resource type="Resource" id="LoafBack"]
+script = ExtResource("5_want")
+item = &"loaf"
+pays = 2
+
 [resource]
 script = ExtResource("1_shop")
 id = &"general_store"
 title = "General Store"
 greeting = &"home_shops"
 stock = Array[ExtResource("2_stock")]([SubResource("Oil"), SubResource("Loaf"), SubResource("Spice"), SubResource("Lamp")])
-wants = Array[ExtResource("5_want")]([SubResource("Blackberries")])
+wants = Array[ExtResource("5_want")]([SubResource("Blackberries"), SubResource("LoafBack")])

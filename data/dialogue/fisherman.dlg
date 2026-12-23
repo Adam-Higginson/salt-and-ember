@@ -7,9 +7,9 @@
 ? home_asked and not home_fish
 -> give_fish
 ? talked.fisherman >= 2
-fisherman: Back again?
+fisherman: Hello again. What can I do for you?
 ? else
-fisherman: Evening. What can I do for you?
+fisherman: Evening! What can I do for you?
 -> ask
 
 ~ give_fish
@@ -29,7 +29,7 @@ narrator: You got a *Herring*! For your twin's stew.
 - (Say goodnight) -> END
 
 # A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
-# the crabs in his basket (up by the cottage), and he pays when you talk.
+# the crabs in the barrel by his counter, and he pays when you talk.
 ~ crabs
 ? job_crabs == 3
 -> crabs_paid
@@ -37,26 +37,25 @@ narrator: You got a *Herring*! For your twin's stew.
 -> crabs_pay
 ? job_crabs == 1
 -> crabs_again
-fisherman: A hand? Aye. My pots are still down at the jetty's end, and my back's not what it was.
-fisherman: Haul them up and put whatever's in them in my basket. There's a few coins in it for you.
+fisherman: I'd be glad of one. I've two crab pots down at the end of the jetty, and my back's too sore to pull them up.
+fisherman: If you haul them up for me and put the crabs in the barrel by my counter, I'll give you three coins.
 set job_crabs = 1
 -> ask
 
 ~ crabs_again
-fisherman: Pots are on the end of the jetty, past your boat. Crabs go in the basket, by the cottage.
+fisherman: The pots are at the end of the jetty, just past your boat. The crabs go in the barrel here by my counter.
 -> ask
 
 ~ crabs_pay
-fisherman: Two fat ones. They don't make them like that in the shallows. Here, for your trouble.
+fisherman: Look at the size of those two! Thank you. Here are your three coins.
 @pay crabs
-fisherman: Three coins. Don't tell the gulls.
 -> ask
 
 ~ crabs_paid
-fisherman: Pots are done, thanks to you. My back owes you one.
+fisherman: Thanks again for seeing to those pots. My back's grateful, too.
 -> ask
 
 ~ after_vale
-fisherman: I was going to ask if he'd got my brother's name in there.
-fisherman: Then he said they'd run out of paper. I couldn't bring myself to ask.
+fisherman: My brother sailed with the Returners years ago, and he never came home.
+fisherman: I wanted to ask Vale if his name was on that list. Then he said they'd run out of paper, and I couldn't bring myself to ask.
 -> END

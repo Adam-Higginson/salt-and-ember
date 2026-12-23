@@ -344,6 +344,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG):
 		get_viewport().set_input_as_handled()
 		RecipeBook.open_journal(self)
+	elif event is InputEventKey and event.is_action_pressed("journal_recipes") \
+			and controls_enabled and Game.dialogue.is_set(RecipeBook.OWNED_FLAG):
+		get_viewport().set_input_as_handled()
+		RecipeBook.open_journal(self)
+		var view: BookView = BookView.find(self)
+		if view != null:
+			view.show_recipes()
 	elif event.is_action_pressed("select_slot_next"):
 		get_viewport().set_input_as_handled()
 		toolbar.select_next()

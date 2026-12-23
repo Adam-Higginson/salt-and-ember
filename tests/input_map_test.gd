@@ -28,6 +28,50 @@ func test_every_action_has_keyboard_and_controller_bindings() -> void:
 		).is_true()
 
 
+func test_menus_can_be_chosen_from_with_a_key_or_a_controller() -> void:
+	# Godot binds only keys to this one by itself.
+	for button: InputEvent in [_key(KEY_ENTER), _key(KEY_KP_ENTER), _key(KEY_SPACE),
+			_pad(JOY_BUTTON_A)]:
+		assert_bool(button.is_action_pressed(&"ui_accept")) \
+				.override_failure_message("%s doesn't choose" % button.as_text()).is_true()
+
+
+func test_every_key_has_a_button_on_a_controller() -> void:
+	# These do their work through another button: the bumpers pick the toolbar's
+	# slot, Start pauses, B goes back, and fullscreen is a row in Settings.
+	var instead: Dictionary[StringName, StringName] = {
+		&"pause": &"inventory", &"ui_cancel": &"menu_back", &"toggle_fullscreen": &"ui_accept",
+	}
+	for i: int in Toolbar.SLOT_COUNT:
+		instead[StringName("select_slot_%d" % (i + 1))] = &"select_slot_next"
+	for action: StringName in InputMap.get_actions():
+		var named: String = action
+		# Godot's own, the developer's keys, and the old 2D game's stack.
+		if action == &"rotate_stack" or named.begins_with("debug_") \
+				or (named.begins_with("ui_") and not instead.has(action)):
+			continue
+		if not _has_event(action, "InputEventKey"):
+			continue
+		var button: StringName = instead.get(action, action)
+		assert_bool(_has_event(button, "InputEventJoypadButton")
+				or _has_event(button, "InputEventJoypadMotion")) \
+				.override_failure_message("%s has no controller button" % action).is_true()
+
+
+func _key(code: Key) -> InputEventKey:
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = code
+	key.pressed = true
+	return key
+
+
+func _pad(index: JoyButton) -> InputEventJoypadButton:
+	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+	pad.button_index = index
+	pad.pressed = true
+	return pad
+
+
 func test_interact_and_jump_have_separate_buttons() -> void:
 	assert_bool(InputMap.has_action(&"pick_up")).is_false()
 	var keys: Array[Key] = []
