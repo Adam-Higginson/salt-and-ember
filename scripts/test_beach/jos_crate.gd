@@ -7,6 +7,9 @@ signal opened
 
 const SPICE: Item = preload("res://data/items/spice_packet.tres")
 
+## How far the creaking carries, in metres.
+const NOISE: float = 8.0
+
 @export var reach: Interactable3D
 @export var lid: Node3D
 @export var prise_seconds: float = 2.0
@@ -39,6 +42,7 @@ func _physics_process(delta: float) -> void:
 		_stop()
 		return
 	_done += delta
+	Sneaker.noise(get_tree(), global_position, NOISE)
 	lid.rotation.x = -0.35 * progress() + sin(_done * 30.0) * 0.03
 	if _done < prise_seconds:
 		return

@@ -1,75 +1,250 @@
 class_name HungryCrab
 extends Crab
-## A crab that would sooner eat than fight (#873). It guards its post, but goes
-## to any food it can smell and, while it's eating, leaves its back open: for
-## one good hit, or a clear run at what it's guarding. Hit, it rounds on you
-## and won't fall for food again for a while. The fight itself is the
-## ordinary crab's.
+## A crab with a nose, eyes and ears (#873). It guards its post, looking from
+## side to side. It turns to look at any noise, and goes to see what's making
+## one that keeps on. Once it's had a good look at you, it fights.
+##
+## Only a calm crab can be tempted with food. Fighting, it takes no notice of
+## any until you've lost it. Hit while it hasn't noticed you, or while it's
+## eating, it takes one good blow and then rounds on you.
+## The fight itself is the ordinary crab's.
 
+enum Mood { CALM, WARY, FIGHTING }
+
+const GROUP_NAME: StringName = &"hungry_crab"
+const SOLID: int = 1 | IslandPiece.SOLID_LAYER
+## Somebody riding a line is over its head, in metres.
+const LOOKS_UP: float = 2.2
+## How near it knows you're there whatever you do.
+const TOUCH: float = 1.0
+## Crouched in grass, you're only seen from this near.
+const GRASS_SIGHT: float = 1.6
+## How alarmed it must be to stop and stare, how alarmed any noise makes it,
+## and how alarmed it must be to go and see.
+const STARES_AT: float = 0.15
+const NOISE_ALARM: float = 0.5
+const GOES_TO_SEE: float = 0.7
+## The most a noise alone can alarm it: it won't fight what it hasn't seen.
+const UNSEEN_ALARM: float = 0.95
+
+@export_group("Nose")
 ## How keen its nose is (see [method Smell.best_for]).
 @export var nose: float = 1.0
 @export var walk_speed: float = 3.4
+## How fast it goes to look into a noise.
+@export var search_speed: float = 2.4
 @export var eat_seconds: float = 5.0
 ## How long after a meal before it's hungry again, and after being hit at one.
 @export var full_seconds: float = 8.0
 @export var wary_seconds: float = 12.0
+@export_group("Eyes and ears")
+@export var sight: float = 9.0
+@export_range(10.0, 360.0) var sight_arc: float = 110.0
+## How far it can see somebody crouching, as a share of its sight.
+@export_range(0.0, 1.0) var crouched_sight: float = 0.6
+## How well it sees and hears with its mind on food.
+@export_range(0.0, 1.0) var distracted: float = 0.35
+## How long it must see you, a good way off, before it fights.
+@export var notice_seconds: float = 1.0
+## How long out of sight and hearing before it gives up a fight.
+@export var lose_seconds: float = 4.0
+@export var give_up_range: float = 14.0
+## How far it looks to each side on guard, in degrees, and how long it takes.
+@export var look_degrees: float = 40.0
+@export var look_seconds: float = 8.0
+
+var mood: Mood = Mood.CALM
+## How sure it is somebody's there, from 0 to 1.
+var alarm: float = 0.0
+## Whether something's hiding: set by whatever knows (the beach).
+var sneaker: Sneaker = null
 
 var _meal: Smell = null
+var _following: bool = false
 var _eaten: float = 0.0
 var _full: float = 0.0
 var _post: Vector3 = Vector3.ZERO
+var _post_yaw: float = 0.0
+var _look: float = 0.0
+var _heed: Vector3 = Vector3.ZERO
+var _heard: bool = false
+var _unnoticed: float = 0.0
+var _shout: float = 0.0
+var _mark: Label3D = null
 
 
 func _ready() -> void:
 	super()
+	add_to_group(GROUP_NAME)
+	add_to_group(Sneaker.EARS)
 	_post = global_position
+	_post_yaw = rotation.y
+	_heed = _post
+	_mark = Label3D.new()
+	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_mark.no_depth_test = true
+	_mark.font_size = 160
+	_mark.outline_size = 40
+	_mark.pixel_size = 0.005
+	_mark.position.y = 2.0
+	add_child(_mark)
 
 
 func is_eating() -> bool:
 	return is_instance_valid(_meal)
 
 
-## A cut while it's eating is a critical, and spoils its dinner.
+func is_distracted() -> bool:
+	return is_eating() or _following
+
+
+## Whether a noise at [param at] carrying [param metres] reaches it.
+func can_hear(at: Vector3, metres: float) -> bool:
+	var keen: float = distracted if is_distracted() else 1.0
+	return not is_dead() and _flat(at).length() <= metres * keen
+
+
+## Part of [constant Sneaker.EARS].
+func hear(at: Vector3, metres: float) -> void:
+	if can_hear(at, metres):
+		_heard = true
+		_heed = at
+
+
+## Whether it can see [param who] from here.
+func sees(who: Player3D) -> bool:
+	var away: Vector3 = _flat(who.global_position)
+	var distance: float = away.length()
+	if absf(who.global_position.y - global_position.y) > LOOKS_UP:
+		return false
+	if distance <= TOUCH:
+		return true
+	var crouched: bool = sneaker != null and sneaker.is_sneaking()
+	var far: float = sight * (crouched_sight if crouched else 1.0)
+	if crouched and TallGrass.covers(get_tree(), who.global_position):
+		far = GRASS_SIGHT
+	if is_distracted():
+		far *= distracted
+	if distance > far or rad_to_deg((-global_basis.z).angle_to(away)) > sight_arc * 0.5:
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			global_position + Vector3.UP * 0.8,
+			who.global_position + Vector3.UP * (0.6 if crouched else 1.1), SOLID)
+	query.exclude = [get_rid(), who.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## A blow it didn't see coming is a critical, and starts a fight.
 func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		flips_lunging: bool = false) -> bool:
-	var caught: bool = is_eating()
+	if is_dead() or mood == Mood.FIGHTING:
+		return super(push, damage_done, flips_lunging)
+	var caught: bool = is_eating() or mood == Mood.CALM
+	if caught:
+		cycle.tire()
 	var counted: bool = super(push, damage_done * (CRITICAL_FACTOR if caught else 1), flips_lunging)
-	if caught and counted:
+	if counted:
 		last_hit_critical = true
-		_stop_eating(wary_seconds)
+	_start_fight()
+	_full = wary_seconds
+	if counted:
 		cycle.rouse()
 	return counted
 
 
 func _fight(delta: float) -> void:
 	_full = maxf(0.0, _full - delta)
-	if _meal != null:
+	_shout = maxf(0.0, _shout - delta)
+	var duellist: Duellist = _find_duellist()
+	if duellist == null:
+		cycle.disengage()
+		return
+	var who: Player3D = duellist.get_parent() as Player3D
+	var seen: bool = sees(who)
+	var heard: bool = _heard
+	_heard = false
+	if seen:
+		_heed = who.global_position
+	if mood == Mood.FIGHTING:
+		_press_fight(delta, who, seen or heard)
+	else:
+		_keep_watch(delta, who, seen, heard)
+
+
+func _press_fight(delta: float, who: Player3D, noticed: bool) -> void:
+	_unnoticed = 0.0 if noticed else _unnoticed + delta
+	if _is_mid_blow():
+		super._fight(delta)
+		return
+	var distance: float = _flat(who.global_position).length()
+	if _unnoticed >= lose_seconds or distance > give_up_range:
+		cycle.disengage()
+		mood = Mood.WARY
+		alarm = 0.7
+		return
+	if _unnoticed > 0.6 or distance > notice_range * 0.75:
+		# After you, or off to where it last noticed you.
+		cycle.disengage()
+		_walk_to(_heed, 0.5)
+		return
+	super._fight(delta)
+
+
+func _keep_watch(delta: float, who: Player3D, seen: bool, heard: bool) -> void:
+	var near: float = 1.0 - clampf(_flat(who.global_position).length() / sight, 0.0, 1.0)
+	if seen:
+		alarm += delta * lerpf(1.0, 3.5, near) / notice_seconds
+	elif heard:
+		alarm = maxf(alarm, NOISE_ALARM)
+		alarm = maxf(alarm, minf(UNSEEN_ALARM, alarm + delta * 0.6))
+	else:
+		alarm = maxf(0.0, alarm - delta * 0.35)
+	if alarm >= 1.0:
+		_start_fight()
+		return
+	if is_eating():
 		_eat(delta)
 		return
-	if not _is_mid_blow():
-		var food: Smell = null
-		if _full <= 0.0:
-			food = Smell.best_for(get_tree(), global_position, nose)
-		if food != null:
-			cycle.disengage()
-			# Food out of reach overhead is followed, not eaten.
-			if not _walk_to(food.global_position, 0.8) and food.global_position.y < 1.2:
-				_meal = food
-				_meal.claimed = true
-				_eaten = 0.0
-				cycle.tire()
-			return
-		if not _player_is_near():
-			cycle.disengage()
-			_walk_to(_post, 0.4)
-			return
-	super(delta)
+	if alarm > STARES_AT and not (_following and not seen):
+		mood = Mood.WARY
+		_following = false
+		cycle.disengage()
+		if seen or alarm < GOES_TO_SEE or not _walk_to(_heed, 1.4, search_speed):
+			_turn_to(_heed, delta)
+		return
+	mood = Mood.CALM
+	if _go_to_food():
+		return
+	cycle.disengage()
+	if not _walk_to(_post, 0.4):
+		_look += delta
+		var aside: float = deg_to_rad(look_degrees) * sin(_look * TAU / look_seconds)
+		rotation.y = rotate_toward(rotation.y, _post_yaw + aside, 2.5 * delta)
+
+
+# Returns whether there's any it wants.
+func _go_to_food() -> bool:
+	var food: Smell = null
+	if _full <= 0.0:
+		food = Smell.best_for(get_tree(), global_position, nose)
+	_following = food != null
+	if food == null:
+		return false
+	cycle.disengage()
+	# Food out of reach overhead is followed, not eaten.
+	if not _walk_to(food.global_position, 0.8) and food.global_position.y < 1.2:
+		_meal = food
+		_meal.claimed = true
+		_eaten = 0.0
+		cycle.tire()
+	return true
 
 
 func _eat(delta: float) -> void:
-	if not is_instance_valid(_meal) or not _meal.is_in_group(Smell.GROUP):
+	if not _meal.is_in_group(Smell.GROUP):
 		# Somebody picked it up from under its claws.
 		_stop_eating(0.0)
+		cycle.disengage()
 		return
 	_eaten += delta
 	# It worries at it, so you can see it's busy.
@@ -85,7 +260,19 @@ func _stop_eating(full_for: float) -> void:
 	if is_instance_valid(_meal):
 		_meal.claimed = false
 	_meal = null
-	_full = full_for
+	_following = false
+	_full = maxf(_full, full_for)
+
+
+func _start_fight() -> void:
+	_stop_eating(0.0)
+	mood = Mood.FIGHTING
+	alarm = 1.0
+	_unnoticed = 0.0
+	_shout = 1.2
+	if not cycle.is_open():
+		return
+	cycle.disengage()
 
 
 func _is_mid_blow() -> bool:
@@ -93,19 +280,46 @@ func _is_mid_blow() -> bool:
 			CrabCycle.State.OPENING, CrabCycle.State.STAGGERED, CrabCycle.State.FLIPPED]
 
 
-func _player_is_near() -> bool:
-	var duellist: Duellist = _find_duellist()
-	return duellist != null and (duellist.position() - global_position) \
-			.slide(Vector3.UP).length() <= notice_range
+func _flat(to: Vector3) -> Vector3:
+	return (to - global_position).slide(Vector3.UP)
+
+
+func _turn_to(what: Vector3, delta: float) -> void:
+	var away: Vector3 = _flat(what)
+	if away.length() > 0.05:
+		rotation.y = rotate_toward(rotation.y, atan2(-away.x, -away.z), 5.0 * delta)
 
 
 # Returns whether it still has further to go.
-func _walk_to(goal: Vector3, close: float) -> bool:
-	var away: Vector3 = (goal - global_position).slide(Vector3.UP)
+func _walk_to(goal: Vector3, close: float, pace: float = walk_speed) -> bool:
+	var away: Vector3 = _flat(goal)
 	if away.length() <= close:
 		return false
-	var step: Vector3 = away.normalized() * walk_speed
+	var step: Vector3 = away.normalized() * pace
 	rotation.y = atan2(-away.x, -away.z)
 	velocity.x = step.x
 	velocity.z = step.z
 	return true
+
+
+func _act_out() -> void:
+	super()
+	if mood == Mood.WARY and not is_dead():
+		# Claws up, the surer it is.
+		_claws = alarm
+		_claw_left.position.y = 0.45 + 0.5 * alarm
+		_claw_right.position.y = 0.45 + 0.5 * alarm
+		_model.rotation.x = 0.3 * alarm
+	_mark.visible = not is_dead() and (_shout > 0.0
+			or (mood != Mood.FIGHTING and alarm > STARES_AT))
+	_mark.text = "!" if mood == Mood.FIGHTING else "?"
+	_mark.modulate = Color("ff5a3c") if mood == Mood.FIGHTING \
+			else Color("ffe08a").lerp(Color("ff9a3c"), alarm)
+	_mark.scale = Vector3.ONE * (1.0 if mood == Mood.FIGHTING else lerpf(0.45, 1.0, alarm))
+
+
+func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
+	super(lost)
+	_stop_eating(0.0)
+	mood = Mood.CALM
+	alarm = 0.0

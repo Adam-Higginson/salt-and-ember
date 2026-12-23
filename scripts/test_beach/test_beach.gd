@@ -8,8 +8,16 @@ extends DuelArena
 ## make up their own minds.
 
 const HERRING: Item = preload("res://data/items/herring.tres")
+## How near a gull lets you come creeping, walking and running, in metres, and
+## how far its alarm carries.
+const GULL_CREEP: float = 1.5
+const GULL_WALK: float = 5.0
+const GULL_RUN: float = 8.0
+const GULL_ALARM: float = 16.0
 
 @export var fish_barrel: Interactable3D
+@export var sneaker: Sneaker
+@export var crab: HungryCrab
 ## Where the gulls sit: a marker each.
 @export var perches: Array[Marker3D] = []
 
@@ -18,6 +26,7 @@ var gulls: Array[ThiefGull] = []
 
 func _ready() -> void:
 	super()
+	crab.sneaker = sneaker
 	fish_barrel.describe_interact = func(who: Player3D) -> String:
 		return "" if who.toolbar.is_full() else "Take a Herring"
 	fish_barrel.interacted.connect(func(who: Player3D) -> void:
@@ -32,5 +41,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var near: float = GULL_WALK
+	if sneaker.is_sneaking():
+		near = GULL_CREEP
+	elif player.is_sprinting():
+		near = GULL_RUN
 	for gull: ThiefGull in gulls:
+		gull.flee_range = near
+		var startled: bool = gull.is_perched() \
+				and gull.global_position.distance_to(player.global_position) < near
 		gull.step(delta, player.global_position, WindModel.shared)
+		if startled:
+			Sneaker.noise(get_tree(), gull.global_position, GULL_ALARM)

@@ -19,7 +19,10 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="17_e"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="18_e"]
 [ext_resource type="Script" path="res://scripts/test_beach/thrower.gd" id="19_e"]
-[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="20_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/sneaker.gd" id="20_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/noise_meter.gd" id="21_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/tall_grass.gd" id="22_e"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="23_e"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -144,11 +147,25 @@ size = Vector3(0.25, 2.2, 0.25)
 [sub_resource type="BoxShape3D" id="shape_PostNear"]
 size = Vector3(0.25, 2.2, 0.25)
 
-[node name="TestBeach" type="Node3D" node_paths=PackedStringArray("player", "fish_barrel", "perches")]
+[sub_resource type="BoxMesh" id="mesh_BoulderLeft"]
+size = Vector3(2.2, 1.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="shape_BoulderLeft"]
+size = Vector3(2.2, 1.6, 1.6)
+
+[sub_resource type="BoxMesh" id="mesh_BoulderRight"]
+size = Vector3(2, 1.5, 1.4)
+
+[sub_resource type="BoxShape3D" id="shape_BoulderRight"]
+size = Vector3(2, 1.5, 1.4)
+
+[node name="TestBeach" type="Node3D" node_paths=PackedStringArray("player", "fish_barrel", "sneaker", "crab", "perches")]
 script = ExtResource("1_e")
 player = NodePath("Player")
 start_items = Array[ExtResource("2_e")]([ExtResource("3_e")])
 fish_barrel = NodePath("FishBarrel/Reach")
+sneaker = NodePath("Sneaker")
+crab = NodePath("Crab")
 perches = [NodePath("PerchPost"), NodePath("PerchRock"), NodePath("PerchMast")]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -397,5 +414,58 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
 script = ExtResource("19_e")
 player = NodePath("../Player")
 
-[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("20_e")]
+[node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("20_e")
+player = NodePath("../Player")
+
+[node name="Meter" type="CanvasLayer" parent="."]
+
+[node name="NoiseMeter" type="Control" parent="Meter" node_paths=PackedStringArray("sneaker")]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -180.0
+offset_right = -30.0
+offset_bottom = -50.0
+script = ExtResource("21_e")
+sneaker = NodePath("../../Sneaker")
+
+[node name="GrassFar" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 3.5)
+script = ExtResource("22_e")
+size = Vector2(6, 4)
+
+[node name="GrassWall" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, 0.2)
+script = ExtResource("22_e")
+size = Vector2(5, 2.2)
+
+[node name="GrassBehind" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -5.5)
+script = ExtResource("22_e")
+size = Vector2(4, 3)
+
+[node name="BoulderLeft" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0.8, 3.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="BoulderLeft"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_BoulderLeft")
+
+[node name="Shape" type="CollisionShape3D" parent="BoulderLeft"]
+shape = SubResource("shape_BoulderLeft")
+
+[node name="BoulderRight" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0.75, 4.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="BoulderRight"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_BoulderRight")
+
+[node name="Shape" type="CollisionShape3D" parent="BoulderRight"]
+shape = SubResource("shape_BoulderRight")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("23_e")]
 player = NodePath("../Player")
