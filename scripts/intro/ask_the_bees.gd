@@ -26,6 +26,8 @@ const STUNG: StringName = &"home_bees_stung"
 const FIRST_STING: StringName = &"home_bees_first_sting"
 ## How long the hook may take to bring a sprig home, in seconds.
 const REEL_SECONDS: float = 4.0
+## The longest waking up waits for somebody else's fade to finish, in seconds.
+const FADE_WAIT: float = 2.0
 
 ## Each hive's line: its [member BeeLine.hive] says whose.
 @export var lines: Array[BeeLine] = []
@@ -61,6 +63,7 @@ func _ready() -> void:
 	heather_reach.describe_interact = func(who: Player3D) -> String:
 		return "Pull some heather" if _can_pull(who) else heather.prompt()
 	heather.instead = pull_heather
+	lamp.describe_interact = func(_who: Player3D) -> String: return ""
 	lamp.describe_use = func(who: Player3D) -> String:
 		return "Light the heather" if smoke.can_light(who.toolbar.top()) else ""
 	lamp.used.connect(light_heather)
@@ -130,15 +133,15 @@ func _can_pull(who: Player3D) -> bool:
 func _explain_once(flag: StringName, section: StringName) -> void:
 	if Game.dialogue.is_set(flag):
 		return
-	Game.dialogue.set_flag(flag)
 	var talk: Conversation = Conversation.find(self)
-	if talk != null and not talk.is_active():
-		talk.play(WORDS, player, section)
+	if talk != null and not talk.is_active() and talk.play(WORDS, player, section):
+		Game.dialogue.set_flag(flag)
 
 
 func _get_sprig(who: Player3D, talk: Conversation) -> bool:
 	who.toolbar.add(ItemInstance.new(THYME, ItemInstance.MIN_QUALITY))
-	talk.play(WORDS, who, &"thyme_picked")
+	if talk != null and not talk.is_active():
+		talk.play(WORDS, who, &"thyme_picked")
 	Game.dialogue.set_flag(&"home_thyme_found")
 	Game.dialogue.set_flag(&"home_supper_thyme")
 	return true
@@ -161,6 +164,11 @@ func _on_stung() -> void:
 func _faint(duellist: Duellist) -> void:
 	_fainting = true
 	var controls: int = player.take_controls()
+	# Whoever else is using the same fade must be let finish.
+	var waited: float = 0.0
+	while fade != null and fade.visible and waited < FADE_WAIT:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 	if fade != null:
 		await fade.fade_out(0.5)
 	swarm.settle()
@@ -170,9 +178,9 @@ func _faint(duellist: Duellist) -> void:
 	player.face_towards(wake_spot.global_position - wake_spot.global_basis.z)
 	player.camera_rig.yaw = wake_spot.global_rotation.y
 	player.reset_physics_interpolation()
-	player.give_back_controls(controls)
 	if fade != null:
 		await fade.fade_in(0.8)
+	player.give_back_controls(controls)
 	_fainting = false
 	_explain_once(STUNG, &"bees_stung")
 
@@ -202,11 +210,7 @@ func _on_hooked() -> void:
 		var held: ItemInstance = player.toolbar.get_item(index)
 		if held != null and held.item.id == THYME.id:
 			player.toolbar.take_item(index)
-	var talk: Conversation = Conversation.find(self)
-	if talk != null and not talk.is_active():
-		_get_sprig(player, talk)
-	else:
-		_refresh()
+	_get_sprig(player, Conversation.find(self))
 
 
 func _introduce() -> void:
