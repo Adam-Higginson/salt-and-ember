@@ -67,6 +67,11 @@ func _material(source: Shader) -> ShaderMaterial:
 	return material
 
 
+## How far the mask has broken, from 0 (whole, but for its old fault) to 1.
+func crack(amount: float) -> void:
+	_materials[1].set_shader_parameter("crack", clampf(amount, 0.0, 1.0))
+
+
 func finish(kind: String) -> ShaderMaterial:
 	match kind:
 		"Mask":

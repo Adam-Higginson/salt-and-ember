@@ -46,6 +46,51 @@ func test_the_strike_that_kills_freezes_longest() -> void:
 			HitStop.KILL_TICKS)
 
 
+func test_every_kind_of_creature_takes_a_cut_the_same_way() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var briar: Stumpback = Stumpback.new()
+	player.get_parent().add_child(briar)
+	briar.position = CLOSE
+	var hollow: Crab = (load("res://hollow/foe.tscn") as PackedScene).instantiate() as Crab
+	player.get_parent().add_child(hollow)
+	hollow.position = CLOSE
+	var crab: Crab = new_crab(player, CLOSE)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var stop: HitStop = _hit_stop(player)
+	for foe: Node3D in [briar, hollow, crab] as Array[Node3D]:
+		for killed: bool in [false, true]:
+			duellist_of(player).strike_landed.emit(foe, killed, Duellist.CHOP)
+			assert_int(stop.ticks_left).override_failure_message("%s, killed %s" % [foe, killed]) \
+					.is_equal(HitStop.KILL_TICKS if killed else Duellist.CHOP.hitstop_ticks)
+			await physics_ticks(runner, HitStop.KILL_TICKS + 2)
+	assert_array(player.get_parent().find_children("*", "Label3D", true, false)).is_empty()
+
+
+func test_the_briarthorn_is_thrown_back_as_the_blow_lands_even_by_the_last() -> void:
+	for damage: int in [10, Stumpback.VITALITY]:
+		var briar: Stumpback = Stumpback.new()
+		auto_free(briar)
+		add_child(briar)
+		briar.phase = Stumpback.Phase.STUCK
+		briar.rig.pose(0.0, 0.0, 1.0)
+		var eyes: Node3D = briar.rig._eyes
+		var before: Vector3 = eyes.position
+		assert_bool(briar.cut(damage)).is_true()
+		assert_vector(eyes.position).is_not_equal(before)
+
+
+func test_a_cut_turned_away_shows_chips_and_freezes_nothing() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var feel: Node = player.get_node("HitFeel")
+	var before: int = feel.get_child_count()
+	duellist_of(player).glanced.emit()
+	assert_int(feel.get_child_count()).is_equal(before + 1)
+	assert_int(_hit_stop(player).ticks_left).is_zero()
+
+
 func test_each_cut_freezes_for_its_own_time_and_longer_to_crit_kill_or_flip() -> void:
 	assert_int(HitFeel.strike_ticks(Duellist.CHOP, false, false)) \
 			.is_equal(Duellist.CHOP.hitstop_ticks)

@@ -4,13 +4,12 @@ extends CharacterBody3D
 ## near, in a rhythm you can read: it rears up (the tell), lunges, then sags,
 ## worn out (the opening). Strike it with the knife while it's open, or parry
 ## its lunge with the pan to stagger it. Every hit that counts takes its
-## damage off the crab's health, shown as a number popping up; a hit on a
-## crab flipped onto its back is a critical, for double. When its health is
+## damage off the crab's health; a hit on a crab flipped onto its back is a
+## critical, for double. When its health is
 ## gone it dies, and leaves its meat behind to pick up. See Combat in
 ## docs/gdd/combat.md.
 ##
-## Its [member level] sets its health and how good its meat is. "Lv 1" floats
-## over its head.
+## Its [member level] sets its health and how good its meat is.
 ##
 ## The rules live in its [member cycle] (a [CrabCycle]); this script walks
 ## it about, lands its hits on the [Duellist], and acts each state out with
@@ -36,8 +35,6 @@ const CRITICAL_FACTOR: int = 2
 ## The best quality meat there is.
 const MAX_MEAT_QUALITY: int = 3
 const CRAB_MEAT: Item = preload("res://data/items/crab_meat.tres")
-## How long it flashes white when a strike lands, in seconds.
-const FLASH_SECONDS: float = 0.12
 ## The real model's animations: standing and scuttling.
 const IDLE_ANIMATION: StringName = &"idle"
 const WALK_ANIMATION: StringName = &"walk"
@@ -60,8 +57,6 @@ const FLIPPED_HEIGHT: float = 0.6
 const FLIP_TURN_SECONDS: float = 0.18
 ## How much faster its legs scrabble on its back than when it walks.
 const FLAIL_SPEED: float = 3.0
-## How high over its middle a damage number starts, in metres.
-const NUMBER_HEIGHT: float = 0.9
 
 ## How tough it is. Sets its health ([method health_for]) and its meat's
 ## quality ([method meat_quality_for]).
@@ -117,18 +112,9 @@ var _dead_for: float = 0.0
 var _flinch_left: float = 0.0
 ## The flat velocity a strike knocked it back with, dying away.
 var _skid: Vector3 = Vector3.ZERO
-## Seconds left of the white flash after a strike that counted.
-var _flash_left: float = 0.0
 var _time: float = 0.0
 ## How far the claws are lifted, from 0 to 1, set as it acts each state out.
 var _claws: float = 0.0
-## Every mesh in its model, which the flash lays white over.
-var _meshes: Array[GeometryInstance3D] = []
-## The white laid over its meshes as a strike lands. Unshaded, so it shows
-## as pure white whatever the light.
-var _flash: StandardMaterial3D = StandardMaterial3D.new()
-## Whether the flash is laid over the meshes right now.
-var _flashing: bool = false
 ## The real model's animations and skeleton, or null on the greybox.
 var _animator: AnimationPlayer = null
 var _skeleton: Skeleton3D = null
@@ -144,8 +130,13 @@ var _stride: float = 0.0
 @onready var _model: Node3D = $Model
 @onready var _claw_left: Node3D = $Model/ClawLeft
 @onready var _claw_right: Node3D = $Model/ClawRight
+## How the painted stroke of a cut sits on it: how far towards the camera, how
+## large a finishing blow may be, and the second colour of the flecks.
+var stroke_pull: float = 0.42
+var stroke_limit: float = 1.32
+var stroke_fleck: Color = Color("c55932")
+
 @onready var _chips: CPUParticles3D = $Chips
-@onready var _level_label: Label3D = $LevelLabel
 @onready var _shape: CollisionShape3D = $Shape
 @onready var _dresser: ThirdPartyModel = get_node_or_null("Model/Crab") as ThirdPartyModel
 
@@ -164,24 +155,16 @@ func _ready() -> void:
 	cycle.state_changed.connect(func(state: CrabCycle.State) -> void:
 		if state == CrabCycle.State.FLIPPED:
 			flipped.emit())
-	_level_label.text = "Lv %d" % level
-	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash.albedo_color = Color(1.0, 0.93, 0.72, 0.39)
-	find_meshes()
 	_find_rig()
 	if _dresser != null:
 		# The model can be dressed again while the game runs (the painted
-		# look does): find its meshes, rig and parts afresh.
-		_dresser.dressed.connect(func(_shown: bool) -> void:
-			find_meshes()
-			_find_rig())
+		# look does): find its rig and parts afresh.
+		_dresser.dressed.connect(func(_shown: bool) -> void: _find_rig())
 
 
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_flinch_left = maxf(_flinch_left - delta, 0.0)
-	_flash_left = maxf(_flash_left - delta, 0.0)
 	if is_dead():
 		# Its shape is off, so it mustn't move: it would fall through the floor.
 		_lie_dead(delta)
@@ -217,8 +200,8 @@ static func meat_quality_for(of_level: int) -> int:
 ## [param push] (a flat velocity in metres per second, dying away) if it
 ## counts. Counts only while it's open; returns whether it did. On its back
 ## it's a critical, doing [constant CRITICAL_FACTOR] times the damage. One
-## that counts pops up its damage, makes the crab flash white and throws
-## chips of shell off it.
+## that counts makes it flinch and throws chips of shell off it. The freeze,
+## the painted stroke and the shake are [HitFeel]'s, the same for every creature.
 ##
 ## If [param flips_lunging] (the fillet) and it's mid-lunge, it does no damage
 ## but flips it onto its back instead, which also returns true.
@@ -233,14 +216,17 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 		if not cycle.take_strike(dealt):
 			return false
 		last_hit_critical = critical
-		DamageNumber.spawn(get_parent(), global_position + Vector3.UP * NUMBER_HEIGHT, dealt,
-				critical)
 		damaged.emit(dealt, critical)
 	_flinch_left = 0.2
-	_flash_left = FLASH_SECONDS
 	_skid = Vector3(push.x, 0.0, push.z)
 	_chips.restart()
 	return true
+
+
+## Where a cut from [param from] meets it: the near side of the shell.
+func strike_point(from: Vector3) -> Vector3:
+	return global_position + Vector3.UP * 0.43 \
+			- Duellist.flat_direction(from, global_position) * 0.28
 
 
 ## The real model's animation that should play: walking while it moves
@@ -264,15 +250,6 @@ func claw_lift() -> float:
 ## Whether it's being knocked back by a strike.
 func is_skidding() -> bool:
 	return not _skid.is_zero_approx()
-
-
-## Finds every mesh in its model again, for the flash. Call after the model
-## changes.
-func find_meshes() -> void:
-	_meshes.clear()
-	for node: Node in _model.find_children("*", "GeometryInstance3D", true, false):
-		_meshes.append(node as GeometryInstance3D)
-	_flashing = false
 
 
 ## Whether it's dead.
@@ -368,7 +345,6 @@ func _on_attacked() -> void:
 # leaves its meat on the ground.
 func _on_died() -> void:
 	remove_from_group(GROUP)
-	_level_label.hide()
 	_shape.set_deferred("disabled", true)
 	_skid = Vector3.ZERO
 	var found: ItemInstance = ItemInstance.new(meat, meat_quality_for(level))
@@ -447,7 +423,6 @@ func _act_out() -> void:
 	_claw_left.position.y = 0.45 + claws
 	_claw_right.position.y = 0.45 + claws
 	_claws = clampf(claws / 0.5, 0.0, 1.0)
-	_show_flash(_flash_left > 0.0)
 
 
 # Moves a model made of loose parts: its legs step in turn as it scuttles
@@ -482,16 +457,6 @@ func _move_parts(delta: float) -> void:
 		# Lifted as it rears up, and spread a little wider as they rise.
 		claw.transform = Transform3D(Basis(Vector3.RIGHT, -CLAW_LIFT * 0.7 * _claws)
 				* Basis(Vector3.UP, 0.25 * _claws * side) * rest.basis, rest.origin)
-
-
-# Lays the white flash over every mesh, or takes it off.
-func _show_flash(shown: bool) -> void:
-	if shown == _flashing:
-		return
-	_flashing = shown
-	for mesh: GeometryInstance3D in _meshes:
-		if is_instance_valid(mesh):
-			mesh.material_overlay = _flash if shown else null
 
 
 # Finds the real model's animations and skeleton, if it's showing. The

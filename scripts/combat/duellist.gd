@@ -26,11 +26,9 @@ signal cut_started(cut: KnifeCut)
 ## Emitted when a cut reaches the moment it lands. [param hit] says whether
 ## it counted on anything.
 signal struck(hit: bool)
-## Emitted for each crab a cut counts on (or flips). [param killed] says
-## whether it was the cut that killed it.
-signal strike_landed(crab: Crab, killed: bool, cut: KnifeCut)
-## Contact with exposed roots, without any crab or lantern rewards.
-signal woodland_cut(point: Vector3, killed: bool, cut: KnifeCut)
+## Emitted for each creature a cut counts on (or flips), whatever its kind.
+## [param killed] says whether it was the cut that killed it.
+signal strike_landed(foe: Node3D, killed: bool, cut: KnifeCut)
 ## Emitted when a swing reaches a creature that isn't open, so it doesn't count.
 signal glanced
 ## Emitted when the pan goes up.
@@ -501,7 +499,7 @@ func _land(cut: KnifeCut) -> void:
 		var opponent: Stumpback = woodland_opponent
 		hit = reached and opponent.cut(cut.damage)
 		if hit:
-			woodland_cut.emit(opponent.global_position, opponent.life == 0, cut)
+			strike_landed.emit(opponent, opponent.life == 0, cut)
 		struck.emit(hit)
 		if reached and not hit:
 			glanced.emit()

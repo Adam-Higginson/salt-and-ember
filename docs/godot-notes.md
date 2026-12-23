@@ -318,11 +318,11 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 ## Hunting crabs (#109)
 
-**`Label3D`.** Text placed in the 3D world, like a sign, rather than on the screen. It has its own font, size (`font_size` × `pixel_size` metres per pixel), colour (`modulate`) and outline. *Ours:* the "Lv 1" over each crab (`LevelLabel` in `crab.tscn`) and every `DamageNumber`.
+**`Label3D`.** Text placed in the 3D world, like a sign, rather than on the screen. It has its own font, size (`font_size` × `pixel_size` metres per pixel), colour (`modulate`) and outline. *Ours:* the instructions over the crab in the nets (`Hint` in `net_crab_creature.tscn`) and every `FloatingWords`.
 
-**Billboarding and `no_depth_test`.** A billboard turns to face the camera every frame, so text and sprites never show edge-on. Turning off the depth test draws it over whatever is in front of it, so a wall or the crab itself can't hide it; `render_priority` then says what's drawn on top of what. *Ours:* `DamageNumber` and the level label have both.
+**Billboarding and `no_depth_test`.** A billboard turns to face the camera every frame, so text and sprites never show edge-on. Turning off the depth test draws it over whatever is in front of it, so a wall or the crab itself can't hide it; `render_priority` then says what's drawn on top of what. *Ours:* `FloatingWords` and that hint have both.
 
-**Nodes that free themselves.** Something short-lived (a number, a puff) can count its own time in `_process` and call `queue_free()` when it's done, so whoever made it never has to tidy up. Add it to the world, not to the thing it's about, so it stays put if that moves or is freed first. *Ours:* `DamageNumber.spawn` adds the number to the crab's parent; a dead `Crab` frees itself once it has sunk.
+**Nodes that free themselves.** Something short-lived (a number, a puff) can count its own time in `_process` and call `queue_free()` when it's done, so whoever made it never has to tidy up. Add it to the world, not to the thing it's about, so it stays put if that moves or is freed first. *Ours:* `FloatingWords.spawn_words` adds the words to the world beside the work; a dead `Crab` frees itself once it has sunk.
 
 **Static functions for formulas.** A `static func` belongs to the class, not to one node, so it can be called and tested without making a scene. Good for rules like "health from level". *Ours:* `Crab.health_for(level)` and `Crab.meat_quality_for(level)`.
 

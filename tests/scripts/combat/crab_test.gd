@@ -73,7 +73,7 @@ func test_its_claws_lift_through_its_arms_as_it_rears_up() -> void:
 	assert_float(resting.angle_to(lifted)).is_greater(0.4)
 
 
-func test_a_strike_flashes_the_real_model_white() -> void:
+func test_a_strike_lays_nothing_over_the_real_model() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	stand_firm(player)
 	var crab: Crab = _new_rigged_crab(player, CLOSE)
@@ -84,13 +84,10 @@ func test_a_strike_flashes_the_real_model_white() -> void:
 	assert_bool(await strike_and_land(runner, player)).is_true()
 	await physics_ticks(runner, 1)
 
-	var shell: MeshInstance3D = crab.find_child("Shell", true, false) as MeshInstance3D
-	var model_shell: MeshInstance3D = null
-	for node: Node in _dresser(crab).model.find_children("Shell", "MeshInstance3D", true, false):
-		model_shell = node as MeshInstance3D
-	assert_object(model_shell).is_not_null()
-	assert_object(model_shell.material_overlay).is_not_null()
-	assert_object(shell).is_not_null()
+	var parts: Array[Node] = _dresser(crab).model.find_children("*", "MeshInstance3D", true, false)
+	assert_array(parts).is_not_empty()
+	for node: Node in parts:
+		assert_object((node as MeshInstance3D).material_overlay).is_null()
 
 
 func test_flipped_it_rolls_onto_its_back_and_back_up() -> void:
@@ -146,18 +143,7 @@ func test_a_crabs_health_is_set_by_its_level() -> void:
 	assert_int(crab.health_left()).is_equal(160)
 
 
-func test_its_level_shows_over_its_head() -> void:
-	var player: Player3D = new_player_3d_on_floor()
-	var crab: Crab = _still_crab(player)
-	crab.level = 3
-	scene_runner(player.get_parent())
-
-	var label: Label3D = crab.get_node("LevelLabel") as Label3D
-	assert_str(label.text).is_equal("Lv 3")
-	assert_bool(label.visible).is_true()
-
-
-func test_a_hit_takes_its_damage_and_shows_a_number() -> void:
+func test_a_hit_takes_its_damage_and_puts_no_words_on_screen() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var crab: Crab = _still_crab(player)
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -167,10 +153,8 @@ func test_a_hit_takes_its_damage_and_shows_a_number() -> void:
 	assert_bool(crab.take_strike(Vector3.ZERO, 10)).is_true()
 
 	assert_int(crab.health_left()).is_equal(70)
-	var numbers: Array[DamageNumber] = _numbers(player)
-	assert_int(numbers.size()).is_equal(1)
-	assert_int(numbers[0].amount).is_equal(10)
-	assert_bool(numbers[0].critical).is_false()
+	assert_bool(crab.last_hit_critical).is_false()
+	assert_array(player.get_parent().find_children("*", "Label3D", true, false)).is_empty()
 
 
 func test_a_hit_on_its_back_is_a_critical_for_double() -> void:
@@ -189,10 +173,9 @@ func test_a_hit_on_its_back_is_a_critical_for_double() -> void:
 	assert_int(crab.health_left()).is_equal(60)
 	assert_array(hits).contains_exactly([[20, true]])
 	assert_bool(crab.last_hit_critical).is_true()
-	assert_bool(_numbers(player)[0].critical).is_true()
 
 
-func test_a_hit_that_doesnt_count_shows_no_number() -> void:
+func test_a_hit_that_doesnt_count_does_nothing() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var crab: Crab = _still_crab(player)
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -201,7 +184,6 @@ func test_a_hit_that_doesnt_count_shows_no_number() -> void:
 	assert_bool(crab.take_strike(Vector3.ZERO, 10)).is_false()
 
 	assert_int(crab.health_left()).is_equal(80)
-	assert_array(_numbers(player)).is_empty()
 
 
 func test_a_fillet_that_flips_it_does_no_damage() -> void:
@@ -216,7 +198,6 @@ func test_a_fillet_that_flips_it_does_no_damage() -> void:
 
 	assert_bool(crab.is_flipped()).is_true()
 	assert_int(crab.health_left()).is_equal(80)
-	assert_array(_numbers(player)).is_empty()
 
 
 # --- Death and its meat ------------------------------------------------------------
@@ -234,7 +215,6 @@ func test_when_its_health_is_gone_it_dies_and_leaves_its_meat() -> void:
 	await physics_ticks(runner, 2)
 
 	assert_bool(crab.is_dead()).is_true()
-	assert_bool((crab.get_node("LevelLabel") as Label3D).visible).is_false()
 	var pickups: Array[Pickup3D] = _pickups(player)
 	assert_int(pickups.size()).is_equal(1)
 	assert_object(pickups[0].item.item).is_same(Crab.CRAB_MEAT)
@@ -291,14 +271,6 @@ func _still_crab(player: Player3D) -> Crab:
 func _open(crab: Crab) -> void:
 	crab.cycle.engage()
 	crab.cycle.tick(crab.windup_seconds + crab.attack_seconds)
-
-
-func _numbers(player: Player3D) -> Array[DamageNumber]:
-	var found: Array[DamageNumber] = []
-	for node: Node in player.get_parent().get_children():
-		if node is DamageNumber:
-			found.append(node as DamageNumber)
-	return found
 
 
 func _pickups(player: Player3D) -> Array[Pickup3D]:

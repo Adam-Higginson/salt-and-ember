@@ -134,8 +134,8 @@ func _use_take(cue: StringName, stream: AudioStream) -> void:
 
 
 # There can be many contacts before one struck signal. A kill anywhere
-# in the arc wins, regardless of the order the crabs were found in.
-func _on_contact(_crab: Crab, killed: bool, cut: KnifeCut) -> void:
+# in the arc wins, regardless of the order the creatures were found in.
+func _on_contact(_foe: Node3D, killed: bool, cut: KnifeCut) -> void:
 	_finish = _finish or killed
 	match cut.id:
 		&"slice":

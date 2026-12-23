@@ -126,7 +126,7 @@ func _land(player: Player3D, grade: int) -> void:
 	if perfect:
 		var world: Node = _counter.get_parent() if _counter != null else self
 		var at: Vector3 = to_global(Vector3(-0.20, 0.32, 0.0))
-		var label: DamageNumber = DamageNumber.spawn_words(world, at, "Perfect", PERFECT_COLOUR)
+		var label: FloatingWords = FloatingWords.spawn_words(world, at, "Perfect", PERFECT_COLOUR)
 		label.font = HANDWRITING
 		label.font_size = 37
 		label.outline_size = 7
