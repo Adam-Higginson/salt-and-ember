@@ -1,5 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/atmosphere/canopy_shafts.gd" id="902_shafts"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/greatwood/dapple.png" id="902_dapple"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_1.tscn" id="902_great_1"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_2.tscn" id="902_great_2"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_3.tscn" id="902_great_3"]
+[ext_resource type="Script" path="res://scripts/atmosphere/glade_sun.gd" id="902_glade_sun"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="748_hideout"]
 
 [ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="Mist"]
@@ -88,11 +94,6 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_5",
 "yaw": -53.0
 }, {
-"pos": Vector3(-17.4, 0, 82.7),
-"scale": 0.65,
-"tree": "twisted_tree_1",
-"yaw": -276.0
-}, {
 "pos": Vector3(-28.5, 0, 77.8),
 "scale": 0.39,
 "tree": "common_tree_3",
@@ -163,11 +164,6 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_5",
 "yaw": -295.0
 }, {
-"pos": Vector3(-33.7, 0, 99.7),
-"scale": 0.55,
-"tree": "twisted_tree_1",
-"yaw": -37.0
-}, {
 "pos": Vector3(-36.7, 0, 94.3),
 "scale": 0.75,
 "tree": "twisted_tree_2",
@@ -187,36 +183,6 @@ placements = Array[Dictionary]([{
 "scale": 0.38,
 "tree": "common_tree_5",
 "yaw": -133.0
-}, {
-"pos": Vector3(-32.1, 0, 100.7),
-"scale": 0.42,
-"tree": "common_tree_3",
-"yaw": -270.0
-}, {
-"pos": Vector3(-21.2, 0, 81.5),
-"scale": 0.92,
-"tree": "twisted_tree_3",
-"yaw": -236.0
-}, {
-"pos": Vector3(-15.3, 0, 82),
-"scale": 0.65,
-"tree": "twisted_tree_1",
-"yaw": -155.0
-}, {
-"pos": Vector3(-23, 0, 83.2),
-"scale": 0.32,
-"tree": "common_tree_1",
-"yaw": -9.0
-}, {
-"pos": Vector3(-14.1, 0, 81.6),
-"scale": 0.6,
-"tree": "twisted_tree_2",
-"yaw": -187.0
-}, {
-"pos": Vector3(-13.8, 0, 83.3),
-"scale": 0.68,
-"tree": "twisted_tree_5",
-"yaw": -50.0
 }, {
 "pos": Vector3(-11.2, 0, 86.4),
 "scale": 0.64,
@@ -263,16 +229,6 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -251.0
 }, {
-"pos": Vector3(-10.4, 0, 89.5),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -114.0
-}, {
-"pos": Vector3(-10.3, 0, 88),
-"scale": 0.33,
-"tree": "common_tree_5",
-"yaw": -337.0
-}, {
 "pos": Vector3(-5.7, 0, 94.8),
 "scale": 0.72,
 "tree": "twisted_tree_3",
@@ -283,45 +239,15 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_1",
 "yaw": -236.0
 }, {
-"pos": Vector3(-22.9, 0, 106.4),
-"scale": 0.67,
-"tree": "twisted_tree_4",
-"yaw": -104.0
-}, {
-"pos": Vector3(-6.8, 0, 96.3),
-"scale": 0.34,
-"tree": "common_tree_3",
-"yaw": -200.0
-}, {
-"pos": Vector3(-10.9, 0, 101.8),
-"scale": 0.29,
-"tree": "common_tree_5",
-"yaw": -63.0
-}, {
 "pos": Vector3(-13, 0, 104),
 "scale": 0.32,
 "tree": "common_tree_1",
 "yaw": -286.0
 }, {
-"pos": Vector3(-17.2, 0, 107),
-"scale": 0.34,
-"tree": "common_tree_5",
-"yaw": -12.0
-}, {
-"pos": Vector3(-16.6, 0, 106.4),
-"scale": 0.38,
-"tree": "common_tree_1",
-"yaw": -149.0
-}, {
 "pos": Vector3(-32.3, 0, 103.2),
 "scale": 0.77,
 "tree": "twisted_tree_5",
 "yaw": -174.0
-}, {
-"pos": Vector3(-27.6, 0, 105),
-"scale": 0.76,
-"tree": "twisted_tree_2",
-"yaw": -325.0
 }, {
 "pos": Vector3(-28.5, 0, 103.7),
 "scale": 0.34,
@@ -333,11 +259,6 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_1",
 "yaw": -184.0
 }, {
-"pos": Vector3(-27.4, 0, 107),
-"scale": 0.36,
-"tree": "common_tree_1",
-"yaw": -321.0
-}, {
 "pos": Vector3(-22.2, 0, 108),
 "scale": 0.31,
 "tree": "common_tree_3",
@@ -348,30 +269,15 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_3",
 "yaw": -257.0
 }, {
-"pos": Vector3(-25.9, 0, 105.1),
-"scale": 0.51,
-"tree": "twisted_tree_1",
-"yaw": -34.0
-}, {
 "pos": Vector3(-23.7, 0, 109.5),
 "scale": 0.6,
 "tree": "twisted_tree_5",
 "yaw": -171.0
 }, {
-"pos": Vector3(-18.2, 0, 108.1),
-"scale": 0.56,
-"tree": "twisted_tree_2",
-"yaw": -308.0
-}, {
 "pos": Vector3(-12.6, 0, 105),
 "scale": 0.61,
 "tree": "twisted_tree_4",
 "yaw": -85.0
-}, {
-"pos": Vector3(-9.7, 0, 101.2),
-"scale": 0.49,
-"tree": "twisted_tree_1",
-"yaw": -222.0
 }, {
 "pos": Vector3(-8.1, 0, 95),
 "scale": 0.58,
@@ -383,11 +289,6 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_3",
 "yaw": -136.0
 }, {
-"pos": Vector3(-25.2, 0, 108.1),
-"scale": 0.33,
-"tree": "common_tree_1",
-"yaw": -41.0
-}, {
 "pos": Vector3(-20.5, 0, 109.1),
 "scale": 0.39,
 "tree": "common_tree_5",
@@ -397,16 +298,6 @@ placements = Array[Dictionary]([{
 "scale": 0.36,
 "tree": "common_tree_3",
 "yaw": -315.0
-}, {
-"pos": Vector3(-10.6, 0, 103.5),
-"scale": 0.38,
-"tree": "common_tree_5",
-"yaw": -92.0
-}, {
-"pos": Vector3(-15.8, 0, 84.1),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -229.0
 }, {
 "pos": Vector3(-31.5, 0, 63),
 "scale": 0.32,
@@ -463,16 +354,6 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_2",
 "yaw": -35.0
 }, {
-"pos": Vector3(-15.1, 0, 104.9),
-"scale": 0.74,
-"tree": "common_tree_1",
-"yaw": 85.0
-}, {
-"pos": Vector3(-32.4, 0, 93.9),
-"scale": 0.76,
-"tree": "common_tree_1",
-"yaw": 35.0
-}, {
 "pos": Vector3(-44.5, 0, 77.5),
 "scale": 0.8,
 "tree": "twisted_tree_2",
@@ -517,11 +398,6 @@ placements = Array[Dictionary]([{
 "scale": 0.38,
 "tree": "common_tree_5",
 "yaw": 120.0
-}, {
-"pos": Vector3(-9.6, 0, 97.6),
-"scale": 0.62,
-"tree": "twisted_tree_3",
-"yaw": 35.0
 }])
 draw_distance = 90.0
 soil_tint = 0.85
@@ -725,9 +601,12 @@ pale = 0.18
 [node name="Sun" type="SpotLight3D" parent="Glade"]
 editor_description = "The evening sun let into the clearing, from where the real one stands. The wood behind it is too tall for the real one to reach the grass. Put out for the storm night."
 transform = Transform3D(-0.82045, 0.33621, -0.46241, 0, 0.80881, 0.58807, 0.57171, 0.48248, -0.66359, -26.77, 33.5, 85.48)
+script = ExtResource("902_glade_sun")
 light_color = Color(1, 0.76, 0.44, 1)
-light_energy = 20
+light_energy = 30
 light_volumetric_fog_energy = 1.4
+light_projector = ExtResource("902_dapple")
+shadow_caster_mask = 4294965247
 light_size = 0.3
 shadow_enabled = true
 shadow_bias = 0.06
@@ -739,6 +618,40 @@ spot_range = 42.0
 spot_attenuation = 0.5
 spot_angle = 56
 spot_angle_attenuation = 0.7
+
+[node name="Shafts" type="MultiMeshInstance3D" parent="Glade" node_paths=PackedStringArray("light")]
+editor_description = "A shaft of sun into each patch of light on the grass. The patches are painted into Sun's projector picture by tools/props/great_trees_paint.py from the same list: change both together."
+position = Vector3(-20.5, 24, 94.5)
+script = ExtResource("902_shafts")
+light = NodePath("../Sun")
+patches = PackedVector3Array(-1, 0.4, 2.5, 3.4, -2.6, 1.5, -4.6, 3.4, 1.7, 2.6, 4.6, 1.9, -5.4, -2.2, 1.3, 7.2, 1.2, 2, -0.8, -6.2, 1.5, -1.8, 7.6, 1.2, 6.4, -6, 1.1, -8.2, 0.8, 1.2)
+
+[node name="GreatTrees" type="Node3D" parent="Glade"]
+editor_description = "The old trees whose boughs close over the clearing. Each reaches along its red arrow and finds the ground for itself."
+
+[node name="Great1" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(-0.91355, 0, 0.40674, 0, 1, 0, -0.40674, 0, -0.91355, -10.55, 23.6, 101.21)
+
+[node name="Great2" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-0.13917, 0, 0.99027, 0, 1, 0, -0.99027, 0, -0.13917, -17.19, 23.6, 106.04)
+
+[node name="Great3" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(0.32447, 0, 0.99861, 0, 1.05, 0, -0.99861, 0, 0.32447, -25.46, 23.6, 105.65)
+
+[node name="Great4" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(0.84947, 0, 0.61717, 0, 1.05, 0, -0.61717, 0, 0.84947, -31.83, 23.6, 99.54)
+
+[node name="Great5" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(0.89271, 0, -0.32492, 0, 0.95, 0, 0.32492, 0, 0.89271, -32.91, 23.6, 92.31)
+
+[node name="Great6" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(0.37461, 0, -0.92718, 0, 1, 0, 0.92718, 0, 0.37461, -23.45, 23.6, 82.66)
+
+[node name="Great7" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-0.54000, 0, -0.93531, 0, 1.08, 0, 0.93531, 0, -0.54000, -15.70, 23.6, 83.72)
+
+[node name="Great8" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(-0.92178, 0, -0.22983, 0, 0.95, 0, 0.22983, 0, -0.92178, -9.55, 23.6, 88.68)
 
 [node name="WestStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
 transform = Transform3D(1.08065, 0, 0.393323, 0, 1.15, 0, -0.393323, 0, 1.08065, -26.4, 23.56, 99.6)

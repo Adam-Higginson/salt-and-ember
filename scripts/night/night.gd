@@ -56,6 +56,7 @@ var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
 var _reply: MistVoice
 var _posts: Array[LampSightline] = []
+var _reach: float = 5.4
 var _flank: Marker3D
 var _sightings: Sightings
 var _seen: bool = false
@@ -192,7 +193,7 @@ func _jump() -> void:
 		_wait_at_the_door()
 	else:
 		part = Part.RETURN
-		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
+		_place(Vector3(-16.8, 24, 94.6), Vector3.LEFT)
 	_spirit.show()
 	_spirit.snap_to_player()
 	companion.appear(-_player.camera_rig.global_basis.z)
@@ -767,7 +768,10 @@ func _motes() -> void:
 
 func _shelter() -> void:
 	var light: Vector3 = _spirit.global_position
-	_storm.sanctuary = Vector4(light.x, light.y, light.z, 5.4 * _spirit.flame_strength())
+	# In a fight the light holds the mist off the whole of the ground, so what's coming can be seen.
+	_reach = move_toward(_reach, 13.0 if fights.phase == Encounters.Phase.BRIAR else 5.4,
+			get_physics_process_delta_time() * 6.0)
+	_storm.sanctuary = Vector4(light.x, light.y, light.z, _reach * _spirit.flame_strength())
 
 
 # The same path leads home. Every few seconds the lantern goes a couple

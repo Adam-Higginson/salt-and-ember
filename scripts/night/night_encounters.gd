@@ -14,9 +14,12 @@ enum Phase { OFF, BRIAR, LISTEN, TURN, AWAY, AFTER }
 const Hollow = preload("res://hollow/hollow.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const FOE: PackedScene = preload("res://hollow/foe.tscn")
-## Among the trees where something darted on the way up, far enough from the
-## stone that the rescue has a quiet walk after it.
-const BRIAR: Vector3 = Vector3(-25.0, 23.9, 77.5)
+## Where the way home leaves the clearing (#902): it comes up across it, and shuts you in the
+## ground you learnt to fight it on.
+const BRIAR: Vector3 = Vector3(-25.2, 24.0, 90.6)
+## The middle of that ground, and how far from there it may be fought.
+const CLEARING: Vector3 = Vector3(-20.5, 24.0, 94.5)
+const BRIAR_RING: float = 9.0
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
@@ -44,6 +47,8 @@ var _time: float
 var _tap: AudioStreamPlayer3D
 var _warned: bool = false
 var _voice: Voice
+var _view: DuelView = DuelView.new()
+var _down: bool = false
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -56,6 +61,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 	if not is_instance_valid(_voice):
 		_voice = Voice.new()
 		add_child(_voice)
+		add_child(_view)
 		add_child(crossing)
 		add_child(stalk)
 		stalk.took.connect(_cross)
@@ -73,7 +79,12 @@ func start_briar() -> void:
 	_spawn.y = GroundSnap.height_or_sea(_ground, BRIAR.x, BRIAR.z)
 	_here = _player.global_position
 	briar = Stumpback.new()
+	briar.meaner = true
+	briar.home = CLEARING
+	briar.ring = BRIAR_RING - 0.3
 	add_child(briar)
+	briar.impact.connect(func() -> void: _player.camera_rig.shake(0.06))
+	briar.rammed.connect(func(_at: Vector3) -> void: _player.camera_rig.shake(0.17))
 	briar.retry_requested.connect(_begin_briar)
 	briar.felled.connect(_won)
 	_begin_briar()
@@ -104,6 +115,7 @@ func reset() -> void:
 	if phase == Phase.TURN:
 		stalk.stop()
 		crossing.give_up()
+	_view.stop()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
@@ -128,12 +140,14 @@ func is_near() -> bool:
 func _begin_briar() -> void:
 	phase = Phase.BRIAR
 	_blows = 0
+	_down = false
 	briar.global_position = _spawn
 	briar.rotation.y = atan2(_here.x - _spawn.x, _here.z - _spawn.z)
 	briar.reset_physics_interpolation()
 	briar.begin()
 	briar.rig.sound(&"roots")
 	_fighter.reset_woodland_duel(briar)
+	_view.start(_player)
 	_face_enemy()
 
 
@@ -156,9 +170,10 @@ func _physics_process(delta: float) -> void:
 			if not _player.controls_enabled:
 				_fighter.combo.cancel_charge()
 				return
-			var radius: float = LockOn.flat_distance(_spawn, pos)
-			if radius > 4.6:
-				_player.global_position -= Duellist.flat_direction(_spawn, pos) * (radius - 4.6)
+			var radius: float = LockOn.flat_distance(CLEARING, pos)
+			if radius > BRIAR_RING:
+				_player.global_position -= Duellist.flat_direction(CLEARING, pos) \
+						* (radius - BRIAR_RING)
 			briar.advance(delta, _player, _fighter, _ground)
 			var gap: float = LockOn.flat_distance(pos, briar.global_position)
 			if gap < 1.05:
@@ -180,7 +195,9 @@ func _physics_process(delta: float) -> void:
 				_hear()
 		Phase.AFTER:
 			_time += delta
-			if _time > 0.7:
+			if is_instance_valid(briar):
+				_go_down()
+			if _time > 2.6:
 				reset()
 				cleared.emit()
 
@@ -232,16 +249,28 @@ func _returned() -> void:
 	cleared.emit()
 
 
+# Over it goes, and back into the ground it came out of.
+func _go_down() -> void:
+	var sinking: float = smoothstep(1.5, 2.5, _time)
+	briar.rig.act(&"fall", _time, 0.0, 0.0, 1.0 - smoothstep(0.3, 1.1, _time))
+	briar.rig.position.y = -sinking * 1.3
+	if not _down and _time >= 1.12:
+		_down = true
+		briar.rig.dust.thump(briar.global_position - briar.global_basis.z * 0.5, 1.0)
+		briar.rig.sound(&"blow", -4.0, 0.7)
+		briar.rig.sound(&"mist")
+		_player.camera_rig.shake(0.1)
+
+
 func _won() -> void:
 	if phase == Phase.AWAY:
 		beaten.emit()
 		Game.crafts.grant(Crafts.COMBAT, &"hollow_door", 1.0 - minf(1.0, _blows / POOR),
 				crossing.foe.global_position + Vector3.UP)
 		return
-	var fall: Tween = briar.create_tween()
-	fall.tween_property(briar, "rotation:x", PI * 0.5, 0.54).set_trans(Tween.TRANS_QUAD)
 	phase = Phase.AFTER
 	_time = 0.0
+	_view.stop()
 	var quality: float = 1.0 - minf(1.0, _blows / 3.0)
 	Game.crafts.grant(Crafts.COMBAT, &"night_briar", quality, briar.global_position + Vector3.UP)
 	_fighter.reset_woodland_duel(null)

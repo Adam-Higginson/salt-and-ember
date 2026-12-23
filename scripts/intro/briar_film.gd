@@ -44,6 +44,7 @@ var _key: OmniLight3D = OmniLight3D.new()
 var _quiet: Array[Driftseed] = []
 var _end_view: Transform3D
 var _end_fov: float
+var _end_offset: float
 
 
 func stage(enemy: Stumpback, player: Player3D, twin: Crewmate, clem: CharacterModel,
@@ -410,7 +411,8 @@ func hand_over() -> void:
 	_enemy.show()
 	_twin.show()
 	_player.show()
-	caption.position.y = 40.0
+	caption.position.y = get_viewport().get_visible_rect().size.y * 0.7
+	_key.create_tween().tween_property(_key, "light_energy", 0.0, 1.2)
 	_seed.hide()
 	_hero.shown_clip = &""
 	_enemy.rig.position = Vector3.ZERO
@@ -427,6 +429,8 @@ func begin_afterwards() -> void:
 	# Placed at once: the last blow draws its mark facing whatever camera is current.
 	_camera.global_transform = _end_view
 	_camera.fov = _end_fov
+	_end_offset = _player.camera_rig.camera.h_offset
+	_camera.h_offset = _end_offset
 	_camera.make_current()
 	_enemy.rig.sound(&"mist")
 	for i: int in 9:
@@ -456,17 +460,24 @@ func afterwards(delta: float) -> bool:
 		return false
 	time += delta
 	var t: float = time
-	var fade: float = smoothstep(0.2, 1.8, t)
+	var fade: float = smoothstep(1.35, 2.35, t)
 	# It goes on from where the last blow threw it, so the freeze holds that.
-	var settle: float = smoothstep(0.0, 0.7, t)
-	_enemy.rig.pose(t, 0, lerpf(1.0, 0.86, settle), 0,
-			Stumpback.KILL_RECOIL * (1.0 - settle), fade, 1.0 - fade)
+	_enemy.rig.act(&"fall", t, delta, 0.0, 1.0 - smoothstep(0.3, 1.1, t))
+	if t >= 1.12 and t - delta < 1.12:
+		_enemy.rig.dust.thump(_enemy.global_position - _enemy.global_basis.z * 0.5, 1.0)
+		_enemy.rig.sound(&"blow", -5.0, 0.7)
+		_player.camera_rig.shake(0.09)
 	_enemy.rig.position.y = -fade * 1.3
 	_enemy.visible = fade < 1.0
 	if t < 2.0:
 		_camera.global_transform = _end_view
 		_camera.fov = _end_fov - t * 5
+		_camera.h_offset = _end_offset + 0.05 * sin(t * 70.0) * (1.0 - smoothstep(1.12, 1.5, t)) \
+				* (1.0 if t >= 1.12 else 0.0)
 	else:
+		_camera.h_offset = 0.0
+		if t - delta < 2.0:
+			_come_back()
 		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
 		if t < 3.5:
 			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
@@ -485,6 +496,23 @@ func afterwards(delta: float) -> bool:
 		if t >= 3.7 and t - delta < 3.7:
 			_say(&"standing_up")
 	return t >= 4.4
+
+
+# Clem saw it out from the edge of the clearing. While the picture is on the briarthorn, back
+# to within reach, getting up.
+func _come_back() -> void:
+	var toward: Vector3 = Duellist.flat_direction(_player.global_position, _twin.global_position)
+	if toward.is_zero_approx():
+		toward = _round(Vector3(0.52, 0, -0.78)).normalized()
+	for turn: float in [0.0, 0.9, -0.9, 1.8, -1.8]:
+		var spot: Vector3 = _player.global_position + toward.rotated(Vector3.UP, turn) * 1.9
+		if LockOn.flat_distance(spot, _enemy.global_position) > 1.6:
+			spot.y = GroundSnap.height_or_sea(_terrain, spot.x, spot.z)
+			_twin.global_position = spot
+			break
+	_twin.reset_physics_interpolation()
+	_clem.shown_clip = &"LayToIdle"
+	_clem.shown_at = 0.44
 
 
 func clear() -> void:

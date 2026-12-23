@@ -16,6 +16,12 @@ const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
 ## third would have sent you back to try again.
 const WORST_BLOWS: int = 2
+## How far from the middle the fight may go, in metres, and where Clem gets out of its way to:
+## back up the path they came in by.
+const ARENA: float = 9.0
+const REFUGE: int = 13
+## How many times each lesson is spelt out before you're trusted with it.
+const LESSONS: int = 2
 
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
@@ -46,6 +52,10 @@ var _hushed: Array[Node] = []
 ## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
 ## so a retry starts the count again.
 var _blows: int = 0
+## How often you've done each thing the fight teaches, by its [enum Stumpback.Phase].
+var _learnt: Dictionary[Stumpback.Phase, int] = {}
+var _view: DuelView = DuelView.new()
+var _said: Dictionary[Stumpback.Phase, bool] = {}
 
 @onready var _landing_scene: LandingScene = $"../../Landing"
 @onready var _beacon: Camera3D = $"../../../Shots/BeaconFar"
@@ -63,6 +73,7 @@ var _blows: int = 0
 
 
 func _ready() -> void:
+	add_child(_view)
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
 	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
@@ -253,6 +264,8 @@ func _follow_path() -> void:
 	add_child(enemy)
 	enemy.global_position = centre
 	enemy.rotation.y = PI + Film.TURN
+	enemy.home = centre
+	enemy.ring = ARENA - 0.4
 	enemy.retry_requested.connect(_retry)
 	enemy.felled.connect(_win)
 	film = Film.new()
@@ -260,6 +273,9 @@ func _follow_path() -> void:
 	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground,
 			_walk.conversation)
 	enemy.impact.connect(film.impact)
+	enemy.impact.connect(_shake.bind(0.05))
+	enemy.rammed.connect(func(_at: Vector3) -> void: _shake(0.16))
+	enemy.phase_changed.connect(_watch_it)
 
 
 func _stop_walk() -> void:
@@ -279,8 +295,10 @@ func _begin_duel() -> void:
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
 	enemy.begin()
+	_view.start(_player)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	lock.resume()
+	_get_clear()
 
 
 func _retry() -> void:
@@ -301,9 +319,13 @@ func _duel(delta: float) -> void:
 	# never reset damage or drop a held lock.
 	var outward: Vector3 = Duellist.flat_direction(centre, pos)
 	var radius: float = LockOn.flat_distance(centre, pos)
-	if radius > 4.6:
-		_player.global_position -= outward * (radius - 4.6)
+	if radius > ARENA:
+		_player.global_position -= outward * (radius - ARENA)
 	enemy.advance(delta, _player, _fighter, _ground)
+	if not _walker.is_walking and beat == Beat.DUEL and _walker.speed > 4.0:
+		_walker.speed = _speed
+		_actor.release_pose()
+	_twin.face_towards(enemy.global_position)
 	var gap: float = LockOn.flat_distance(_player.global_position, enemy.global_position)
 	if gap < 1.05:
 		var away: Vector3 = Duellist.flat_direction(enemy.global_position, _player.global_position)
@@ -315,16 +337,62 @@ func _duel(delta: float) -> void:
 	var lock: String = "LT" if _pad else "Q"
 	var dodge: String = ActionPrompt.button_name(&"interact", device) if _pad else "E / RMB"
 	var cut: String = ActionPrompt.button_name(&"use_tool", device) if _pad else "F / LMB"
+	if _player.lock_target == null and enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]:
+		film.words("Press  %s  to face it" % lock)
+		return
+	# Once you've done a thing twice, it stops telling you to.
+	if _learnt.get(enemy.phase, 0) > LESSONS:
+		film.words("")
+		return
 	match enemy.phase:
 		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
-			film.words("Press  %s  to face it" % lock if _player.lock_target == null
-					else "Watch its fist…")
+			film.words("Watch its fist…" if enemy.life == Stumpback.VITALITY else "")
 		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
 			film.words("Move sideways  +  %s   Dodge" % dodge)
-		Stumpback.Phase.STUCK:
+		Stumpback.Phase.PAW:
+			film.words("It’s going to charge. Get a stump behind you…"
+					if enemy.lock_sign() == LockOn.Sign.WATCH
+					else "Move sideways  +  %s   Dodge" % dodge)
+		Stumpback.Phase.CHARGE:
+			film.words("Move sideways  +  %s   Dodge" % dodge)
+		Stumpback.Phase.STUCK, Stumpback.Phase.SKID, Stumpback.Phase.STUNNED:
 			film.words("Get close     %s   Cut" % cut)
 		_:
 			film.words("")
+
+
+# Clem is no fighter: out of its way, to where they came in, and shouting.
+func _get_clear() -> void:
+	var refuge: Vector3 = _way.to_global(_way.curve.get_point_position(REFUGE))
+	if LockOn.flat_distance(_twin.global_position, refuge) < 1.0:
+		return
+	_actor.character.shown_clip = &""
+	_walker.speed = 4.2
+	_walker.personal_space = 0.0
+	# Round behind the lens, not through it.
+	_walker.walk_via(PackedVector3Array([at(-6.5, 1.0), at(-7.6, -2.0), refuge]))
+	_actor.direct(&"Jog_Fwd", &"loop")
+
+
+func _watch_it(phase: Stumpback.Phase) -> void:
+	_learnt[phase] = _learnt.get(phase, 0) + 1
+	if _said.get(phase, false):
+		return
+	match phase:
+		Stumpback.Phase.PAW:
+			_twin.head.say_now("It’s going to run at you!")
+		Stumpback.Phase.SKID:
+			_twin.head.say_now("Make it run into something!")
+		Stumpback.Phase.STUNNED:
+			_twin.head.say_now("It’s knocked itself silly! Go on!")
+		_:
+			return
+	_said[phase] = true
+
+
+func _shake(amount: float) -> void:
+	if beat == Beat.DUEL:
+		_player.camera_rig.shake(amount)
 
 
 func _win() -> void:
@@ -333,10 +401,12 @@ func _win() -> void:
 	var quality: float = 1.0 - float(mini(_blows, WORST_BLOWS)) / WORST_BLOWS
 	Game.crafts.grant(Crafts.COMBAT, XP_SOURCE, quality, enemy.global_position + Vector3.UP * 1.2)
 	_fighter.reset_woodland_duel(null)
+	_stop_walk()
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_walk.hud.hide()
 	film.begin_afterwards()
+	_view.stop()
 
 
 func _on_hurt(_halves: int) -> void:
@@ -810,6 +880,7 @@ func _walk_home() -> void:
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	_view.stop()
 	if is_instance_valid(_call):
 		_call.stop()
 		_call.queue_free()
