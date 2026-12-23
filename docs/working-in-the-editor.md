@@ -662,7 +662,7 @@ Open `scenes/prototype/intro/crab_beach.tscn`: the crate, the rocks you hide beh
 2. **Move its post:** in `crab_beach.tscn`, move **Crab**. It looks from side to side about the way its blue arrow points *away* from.
 3. **Move where a nip puts you back:** move **WayIn**. Keep it further from the crab than its Sight.
 
-The ground was laid by `tools/terrain/lay_crab_beach.gd`. Known limits: the crab walks in straight lines and can't find its way round a rock, and **Packet** doesn't drop onto the ground by itself, so set its height by hand. `crab_beach_test.gd` walks the way in and the way round, so a moved rock may need its points changed there.
+The ground was laid by `tools/terrain/lay_crab_beach.gd`. Known limits: the crab walks in straight lines and can't find its way round a rock, and **Packet** doesn't drop onto the ground by itself, so set its height by hand. **Shallows** marks the middle of the still, clear water along the sand; the sea has room for two such places, and the cove has the other. `crab_beach_test.gd` walks the way in and the way round, so a moved rock may need its points changed there.
 
 ### Checking what can be seen
 

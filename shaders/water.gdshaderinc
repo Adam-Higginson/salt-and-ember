@@ -14,14 +14,18 @@ uniform vec4 wave_b[4];
 uniform float wave_time = 0.0;
 // Sheltered water (#905): x and z of its middle, how far out it's calm, and how far out
 // the waves are whole again. 0 is none. [Sea] works out heights with the same sum.
-uniform vec4 calm_pool = vec4(0.0);
+uniform vec4 calm_pools[2];
 const float CALM_LEFT = 0.06;
 
 float calm_at(vec2 spot) {
-	if (calm_pool.w <= 0.0) {
-		return 0.0;
+	float calm = 0.0;
+	for (int i = 0; i < 2; i++) {
+		if (calm_pools[i].w > 0.0) {
+			calm = max(calm, 1.0 - smoothstep(calm_pools[i].z, calm_pools[i].w,
+					distance(spot, calm_pools[i].xy)));
+		}
 	}
-	return 1.0 - smoothstep(calm_pool.z, calm_pool.w, distance(spot, calm_pool.xy));
+	return calm;
 }
 
 // --- The ship (for the hull cut-out, the hull foam and the wake) ----------

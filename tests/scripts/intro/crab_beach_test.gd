@@ -9,7 +9,7 @@ const DOWN: PackedVector3Array = [Vector3(-41.6, 3.8, 25.2), Vector3(-43.6, 3.1,
 ## Round behind the rocks on the south side, from the foot of the way down.
 const BEHIND: PackedVector3Array = [Vector3(-46.6, 1.2, 28.0), Vector3(-46.6, 1.1, 30.0),
 		Vector3(-47.0, 1.1, 31.2), Vector3(-47.9, 1.0, 32.5), Vector3(-49.2, 0.9, 33.0),
-		Vector3(-50.6, 0.7, 32.6), Vector3(-51.9, 0.7, 32.3)]
+		Vector3(-50.6, 0.7, 32.6), Vector3(-52.3, 0.6, 32.3)]
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters

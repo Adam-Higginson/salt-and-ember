@@ -87,7 +87,7 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 set home_spice_crab_told
 nell: There's sand in this packet. You've been down on the west beach.
 ? home_crab_nipped
-nell: And I see you've met the crab. It had one of your gran's shoes, once.
+nell: And I see you've met the crab. Did it hurt you, love?
 ? else
 nell: And past that crab, too. Your gran would have liked to see it.
 -> cooking

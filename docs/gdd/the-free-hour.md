@@ -29,7 +29,7 @@
 - Creep, scoop up to three herring, then choose: one for Nell, one to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
 ## The west beach (built, #906)
-- A pocket of sand and shingle, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.
+- A pocket of sand, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.
 - **Three ways, and all of them work:** creep round behind the rocks on the south side, throw the crab something to eat (any herring), or hook the packet. It lies behind the crate, so you can't see it from the way in.
 - **No fight:** the player is unarmed and the first duel comes later. A nip costs one heart, never the last, and puts you back up the path, where the crab can't see you.
 - The spice is Nell's the moment you have it. She notices the sand in the packet.

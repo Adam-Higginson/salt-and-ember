@@ -20,7 +20,7 @@ const POINTS: int = 40
 ## How near something has to be to be worth creeping up on, in metres: fish while the
 ## net's in hand, and anything with a [SenseDial].
 const NEAR_FISH: float = 8.0
-const NEAR_CREATURE: float = 11.0
+const NEAR_CREATURE: float = 14.0
 
 @export var sneaker: Sneaker
 ## Shown only while there's something about to creep up on. Off, it's always there.
@@ -35,6 +35,8 @@ var _heard: float = 0.0
 ## How far what the player is working at carries: the crate creaking.
 var _nearby: float = 0.0
 # What there was to creep up on, kept while the words fade.
+## The dials of creatures you have set eyes on and not yet left behind.
+var _seen: Dictionary[Node, bool] = {}
 var _wanted: String = ""
 # Whether they've ever crept here, so the words can go from the lesson to a reminder.
 var _crept: bool = false
@@ -80,11 +82,29 @@ func quarry() -> String:
 		# The creature, not its dial, which only shows once it has noticed something.
 		var creature: Node3D = node.get_parent() as Node3D
 		var crab: Crab = creature as Crab
-		if creature == null or not creature.is_visible_in_tree() or (crab != null and crab.is_dead()):
+		if creature == null or not creature.is_visible_in_tree() \
+				or (crab != null and crab.is_dead()) \
+				or creature.global_position.distance_to(player.global_position) > NEAR_CREATURE:
+			_seen.erase(node)
 			continue
-		if creature.global_position.distance_to(player.global_position) < NEAR_CREATURE:
-			return "Creep past it"
+		if _seen.has(node) or _is_in_view(creature):
+			_seen[node] = true
+			return "Creep past %s" % (node as SenseDial).called
 	return ""
+
+
+# Whether [param creature] is on the screen with nothing in front of it: there's no
+# teaching anyone to creep past what they haven't seen.
+func _is_in_view(creature: Node3D) -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var at: Vector3 = creature.global_position + Vector3.UP * 0.7
+	if camera == null or not camera.is_position_in_frustum(at):
+		return false
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			camera.global_position, at)
+	query.exclude = [sneaker.player.get_rid()]
+	var hit: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or hit["collider"] == creature
 
 
 func _process(delta: float) -> void:

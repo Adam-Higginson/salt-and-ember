@@ -95,7 +95,7 @@ def crate():
         spots.append((Vector((.6 + math.cos(a) * r, -.5 + math.sin(a) * r, 0)), .1 * (1.15 - r)))
     fan = kit.balls("Spice", spots, spice, .022, 2)
     for v in fan.data.vertices:
-        v.co.z = max(-.01, v.co.z) * .4 + .004
+        v.co.z = max(-.02, v.co.z) * .75 + .002
     kit.paint(fan, .3, 14)
     bits.append(fan)
     kit.shade_corners(.3, .6)
@@ -132,9 +132,10 @@ def midden():
     kit.clear()
     shell, pink, bone = kit.coat("Shell", SHELL), kit.coat("ShellPink", PINK), kit.coat("Bone", BONE)
     bits = []
-    for i in range(19):
-        a, r = i * 2.4, .1 + .62 * math.sqrt(i / 19)
-        high = .1 * max(0, 1 - r / .5)
+    for i in range(30):
+        # Most in one heap, the rest strayed from it.
+        a, r = i * 2.4, (.03 + .3 * math.sqrt(i / 20) if i < 20 else .42 + .4 * ((i * .618) % 1))
+        high = .17 * max(0, 1 - (r / .36) ** 2)
         bits.append(clam(Vector((math.cos(a) * r, math.sin(a) * r * .75, .02 + high)), .085 + .05 * ((i * .618) % 1), a * 1.7,
                 pink if i % 3 == 0 else shell, i, 1 if i % 4 else -1))
     spine = kit.curve([(.25, -.42, .03), (.5, -.36, .05), (.76, -.42, .03)], 6)
@@ -142,7 +143,7 @@ def midden():
     kit.paint(back, .1)
     bits.append(back)
     for i, at in enumerate(spine[2:-2]):
-        long = .1 * math.sin(math.pi * (i + 2) / len(spine)) + .02
+        long = .12 * math.sin(math.pi * (i + 2) / len(spine)) + .02
         rib = kit.sweep("Rib", [at + Vector((-.02, long, .01)), at, at + Vector((-.02, -long, .01))], .006, bone, 5)
         kit.paint(rib, .1)
         bits.append(rib)
@@ -155,5 +156,33 @@ def midden():
     print("WROTE crab_midden")
 
 
+def pebbles(name, seed, count, long):
+    """A clump the tide has left: big ones at the heart, small ones round them."""
+    kit.clear()
+    rng = kit.rng(seed)
+    coats = [kit.coat("Pebble%d" % i, kit.hexed(c)) for i, c in enumerate(("b9aebf", "a99db4", "cbbfc4", "9c96aa"))]
+    bits, laid = [], []
+    for i in range(count):
+        size = .15 * (1 - .75 * (i / count) ** .6) * rng.uniform(.85, 1.15)
+        for _ in range(60):
+            a, r = rng.uniform(0, math.tau), rng.random() ** .7 * (.12 + .5 * i / count)
+            at = Vector((math.cos(a) * r * long, math.sin(a) * r, 0))
+            if all((at - q).length > (size + s) * .8 for q, s in laid):
+                break
+        laid.append((at, size))
+        outline = [(math.cos(t) * 1.0, math.sin(t) * .62) for t in (-1.57, -.9, -.35, .1, .5, .9, 1.25, 1.57)]
+        ob = kit.lathe("Pebble", outline, coats[i % 4], 12, .22, seed + i * 3)
+        kit.paint(ob, .16, 3, lambda p, n: .8 + .3 * max(0, n.z), seed + i)
+        ob.matrix_basis = Matrix.Translation(at + Vector((0, 0, size * .28))) @ Matrix.Rotation(rng.uniform(0, 6.3), 4, "Z") \
+                @ Matrix.Rotation(rng.uniform(-.2, .2), 4, "X") @ Matrix.Diagonal((size * 1.15, size * .85, size, 1))
+        bits.append(ob)
+    kit.shade_corners(.12, .5)
+    kit.joined(name, bits)
+    kit.save(f"{OUT}/{name.lower()}.glb")
+    print("WROTE", name)
+
+
 crate()
 midden()
+pebbles("Pebbles_Clump", 3, 13, 1.1)
+pebbles("Pebbles_Drift", 8, 17, 2.4)

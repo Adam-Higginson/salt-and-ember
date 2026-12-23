@@ -105,6 +105,7 @@ func _ready() -> void:
 	_heed = _post
 	_dial.position.y = 2.2
 	_dial.hearing = can_hear
+	_dial.called = "the crab"
 	add_child(_dial)
 
 

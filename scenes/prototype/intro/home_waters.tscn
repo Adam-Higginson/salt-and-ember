@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
 [ext_resource type="Script" path="res://ui/noise_meter.gd" id="905_meter"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/cove_shore.tscn" id="905_shore"]
-[ext_resource type="PackedScene" uid="uid://b3a3v247gpkk" path="res://scenes/prototype/intro/crab_beach.tscn" id="906_beach"]
+[ext_resource type="PackedScene" uid="uid://cppt55v4m4jdk" path="res://scenes/prototype/intro/crab_beach.tscn" id="906_beach"]
 [ext_resource type="Script" uid="uid://dn3vlm0pefqnp" path="res://scripts/player/thrower.gd" id="906_throw"]
 [ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
@@ -1247,10 +1247,11 @@ editor_description = "The first herring you net is Nell's; the rest go in your b
 script = ExtResource("905_catch")
 net = NodePath("../NetFishing")
 
-[node name="CrabBeach" parent="." node_paths=PackedStringArray("player", "sneaker", "fade") instance=ExtResource("906_beach")]
+[node name="CrabBeach" parent="." node_paths=PackedStringArray("player", "sneaker", "fade", "sea") instance=ExtResource("906_beach")]
 player = NodePath("../Player")
 sneaker = NodePath("../Sneaker")
 fade = NodePath("../StewFade")
+sea = NodePath("../SeaSurface")
 
 [node name="CoveShore" parent="." instance=ExtResource("905_shore")]
 

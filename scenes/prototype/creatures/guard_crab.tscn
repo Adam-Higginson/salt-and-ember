@@ -3,6 +3,16 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="1_crab"]
 [ext_resource type="Script" uid="uid://hwijwaa6t0fu" path="res://scripts/combat/hungry_crab.gd" id="2_hungry"]
 
+[sub_resource type="Gradient" id="Soft"]
+colors = PackedColorArray(0.05, 0.02, 0.08, 0.62, 0.05, 0.02, 0.08, 0.42, 0.05, 0.02, 0.08, 0)
+offsets = PackedFloat32Array(0, 0.45, 1)
+
+[sub_resource type="GradientTexture2D" id="Shade"]
+gradient = SubResource("Soft")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="GuardCrab" instance=ExtResource("1_crab")]
 script = ExtResource("2_hungry")
 sight = 7.5
@@ -16,6 +26,13 @@ damage = 2
 windup_seconds = 0.65
 opening_seconds = 1.0
 scuttle_speed = 3.6
+
+[node name="Shade" type="Decal" parent="."]
+editor_description = "The dark under its belly, which the low sun is too soft to draw."
+position = Vector3(0, 0.02, 0)
+size = Vector3(2.3, 0.5, 2.0)
+texture_albedo = SubResource("Shade")
+normal_fade = 0.6
 
 [node name="LevelLabel" parent="." index="0"]
 visible = false

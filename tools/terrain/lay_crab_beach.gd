@@ -1,5 +1,5 @@
 extends SceneTree
-## Lays the crab's beach (#906) on the west coast: a pocket of shingle in a ring of dark
+## Lays the crab's beach (#906) on the west coast: a pocket of sand in a ring of dark
 ## rock, open to the evening sun through a notch in its seaward spur, with one way down
 ## that you can walk back up. Always works from the ground as it was, so it can be run
 ## again after changing a number.
@@ -9,9 +9,8 @@ extends SceneTree
 ##   C:/Godot/godot_console.exe --headless --path . -s res://tools/terrain/lay_crab_beach.gd
 
 const FOLDER: String = "res://data/terrain/home_island"
-const BAND: Rect2 = Rect2(-59.0, 21.0, 19.0, 17.0)
+const BAND: Rect2 = Rect2(-63.0, 21.0, 23.0, 17.0)
 const SAND: int = 8
-const SHINGLE: int = 3
 const EARTH: int = 5
 const WET_ROCK: int = 2
 const ROCK: int = 1
@@ -22,10 +21,14 @@ const REACH: Vector2 = Vector2(5.6, 4.7)
 const MEET: float = 0.22
 ## Its height at the back, under the ledge, and at the sea's edge.
 const BACK: float = 1.15
-const FRONT: float = 0.3
-## How far it runs on under the sea, and how steeply.
-const RUN_OUT: float = 2.4
-const SLIP: float = 0.5
+const FRONT: float = 0.32
+## Where the sand turns down to the water, how steeply, and how far it runs on under it.
+const TURN: float = -54.2
+const SLIP: float = 0.26
+const RUN_OUT: float = 6.0
+## Sand lower than this is dark and shiny from the last wave, and its colour there.
+const WET_SAND: float = 0.27
+const WET_TINT: Color = Color(0.4, 0.36, 0.42)
 ## Rock lower than this is dark with spray.
 const WET_BELOW: float = 0.9
 ## The notch in the spur the sun comes through: its middle, how round it is, and how
@@ -71,14 +74,14 @@ func _lay() -> void:
 		if beach > 0.03:
 			# The sand thins out up the rock, so there's no hard line round it.
 			var thin: float = 1.0 - smoothstep(0.05, 0.75, beach)
-			var stones: float = _stones(at)
 			IslandCurve.paint(ground.data, at.x, at.y, SAND)
+			var wet: float = 1.0 - smoothstep(WET_SAND - 0.1, WET_SAND + 0.05,
+					laid + 0.05 * sin(at.y * 1.9) + 0.03 * sin(at.y * 4.3))
+			ground.data.set_color(spot, Color.WHITE.lerp(WET_TINT, wet * beach))
+			ground.data.set_roughness(spot, lerpf(0.5, 0.2, wet * beach))
 			if thin > 0.0:
 				ground.data.set_control_overlay_id(spot, WET_ROCK if laid < WET_BELOW else ROCK)
 				ground.data.set_control_blend(spot, thin)
-			else:
-				ground.data.set_control_overlay_id(spot, SHINGLE)
-				ground.data.set_control_blend(spot, stones)
 		elif tread.x < 0.6:
 			IslandCurve.paint(ground.data, at.x, at.y, EARTH)
 		elif notch > 0.5 and laid < WET_BELOW:
@@ -97,25 +100,25 @@ func _out(at: Vector2) -> float:
 		reach.x += RUN_OUT
 	var from: Vector2 = (at - MIDDLE) / reach
 	var round_it: float = from.angle()
-	return from.length() * (1.0 + 0.07 * sin(round_it * 3.0 + 0.8) + 0.04 * sin(round_it * 7.0))
+	# Square to the sea, so the sand meets the water along its whole width.
+	var long: float = from.length()
+	if from.x < 0.0:
+		long = pow(pow(absf(from.x), 4.0) + pow(absf(from.y), 4.0), 0.25)
+	return long * (1.0 + 0.07 * sin(round_it * 3.0 + 0.8) + 0.04 * sin(round_it * 7.0))
 
 
 func _shingle(at: Vector2) -> float:
-	var along: float = clampf((at.x - (MIDDLE.x - REACH.x)) / (REACH.x * 2.0), 0.0, 1.0)
-	if at.x < MIDDLE.x - REACH.x:
+	var back: float = MIDDLE.x + REACH.x
+	# The waterline wanders in and out, bowed like a bay.
+	var turn: float = TURN + 0.55 * sin(at.y * 0.9 + 0.6) + 0.25 * sin(at.y * 2.1) \
+			- 0.03 * (at.y - MIDDLE.y) * (at.y - MIDDLE.y)
+	var along: float = clampf((at.x - turn) / (back - turn), 0.0, 1.0)
+	if at.x < turn:
 		# Then it slips away under the sea.
-		return FRONT - (MIDDLE.x - REACH.x - at.x) * SLIP
+		return FRONT - (turn - at.x) * SLIP
 	# Two low banks the tide has thrown up, and small ripples.
 	return lerpf(FRONT, BACK, along) + 0.05 * sin(at.x * 2.6 + sin(at.y * 0.8)) \
 			+ 0.03 * sin(at.x * 1.7 + at.y * 2.1)
-
-
-# How thick loose stones lie: in two banks the tide has left, one high and one by the sea.
-func _stones(at: Vector2) -> float:
-	var wander: float = 0.5 * sin(at.y * 1.1) + 0.3 * sin(at.y * 2.3 + 1.0)
-	var high: float = 1.0 - smoothstep(0.3, 1.5, absf(at.x + 47.9 + wander))
-	var low: float = 1.0 - smoothstep(0.3, 1.4, absf(at.x + 55.2 - wander))
-	return 0.55 * maxf(high, low)
 
 
 # How far [param at] is from the middle of the way down, and its height there.

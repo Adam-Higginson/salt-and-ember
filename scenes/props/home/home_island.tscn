@@ -848,7 +848,7 @@ transform = Transform3D(-1.3225634, -1.7136831, 3.2579832, -0.4750079, 6.3923807
 foot_offset = -0.8117692093444315
 
 [node name="Formation19" type="Node3D" parent="Objects/Cliffs" unique_id=1993406430]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, 0.0, 28.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.5, -0.5, 28.9)
 
 [node name="CliffA_45" parent="Objects/Cliffs/Formation19" unique_id=1017824802 instance=ExtResource("24_i5d4a")]
 transform = Transform3D(-1.2152443, -0.30182406, -3.7503424, -0.9068832, 6.190528, 0.8682487, 1.7436652, 3.009348, -2.1622164, 0.076114655, 0.3858472, -0.16258812)

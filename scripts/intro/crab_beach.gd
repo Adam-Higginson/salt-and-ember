@@ -22,13 +22,20 @@ const NIP: int = 2
 const CAUGHT_SECONDS: float = 0.45
 ## How long the hook may take to bring the packet home, in seconds.
 const REEL_SECONDS: float = 4.0
+## How far round the marker the water is still, and by where it's rough again, in metres.
+const SHALLOWS: Vector2 = Vector2(5.5, 10.0)
 
 signal nipped
 signal spice_found
 
+## Bigger than in your hand, so you can pick it out from the rocks.
+const PACKET_SIZE: float = 1.7
+
 @export var player: Player3D
 @export var sneaker: Sneaker
 @export var fade: ScreenFade
+## The sea, which lies quiet along the sand.
+@export var sea: Sea
 
 var _smell: Smell = null
 var _putting_back: bool = false
@@ -38,13 +45,18 @@ var _taking: bool = false
 @onready var packet: Node3D = $Packet
 ## Where a nip puts you, facing the way it faces.
 @onready var way_in: Marker3D = $WayIn
+@onready var _shallows: Marker3D = $Shallows
 @onready var _reach: Interactable3D = $Packet/Reach
 @onready var _duellist: Duellist = player.get_node(^"Duellist") as Duellist
 
 
 func _ready() -> void:
 	crab.sneaker = sneaker
-	packet.add_child(ItemModel.build(ItemInstance.new(SPICE)))
+	var lying: Node3D = ItemModel.build(ItemInstance.new(SPICE))
+	lying.scale *= PACKET_SIZE
+	packet.add_child(lying)
+	if sea != null:
+		sea.shelter(_shallows.global_position, SHALLOWS.x, SHALLOWS.y)
 	_reach.describe_interact = func(_who: Player3D) -> String:
 		return "Take the spice" if packet.visible else ""
 	_reach.interacted.connect(func(_who: Player3D) -> void: _take())
