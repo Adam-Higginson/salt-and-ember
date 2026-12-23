@@ -10,6 +10,7 @@ different hands, so it never sounds stamped out; neither is ever off the note.
 hit_a, hit_c, hit_b  the three blows: A minor, F, and E, which wants to go home
 finish               the blow that ends it: home, in A major, with the cymbals
 parry                a perfect parry: trumpets and high strings, up and away
+uneasy               something found that you wish you hadn't: a fanfare that sours and never comes home
 
 Needs numpy, scipy and imageio_ffmpeg (for the .ogg files).
 """
@@ -136,12 +137,28 @@ HITS = {
 }
 
 
+def uneasy():
+    """The found-something fanfare, climbing as it should and then landing on the wrong chord."""
+    seconds = 3.6
+    whole = np.zeros((len(times(seconds)), 2))
+    climb = [(0.0, (57,), 69), (0.17, (57,), 70), (0.34, (58,), 73), (0.51, (58,), 74)]
+    for i, (at, low, top) in enumerate(climb):
+        one = strike(900 + i, 0.9, (), low, ((top, 0.8),), 0, 0.09)
+        start = int(at * RATE)
+        whole[start:start + len(one)] += one * (0.3 + 0.07 * i)
+    last = strike(950, 2.6, (38, 45), (56, 62, 65), ((77, 0.7), (80, 0.5)), 38, 1.0)
+    start = int(0.8 * RATE)
+    whole[start:start + len(last)] += last * 0.75
+    return level(whole, 0.7)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "assets/audio/combat/orchestra"
     os.makedirs(out, exist_ok=True)
     for i, (name, hit) in enumerate(HITS.items()):
         for take in (1, 2):
             save(strike(100 * (i + 1) + take, *hit), os.path.join(out, "%s_%d.ogg" % (name, take)))
+    save(uneasy(), os.path.join(out, "uneasy.ogg"))
 
 
 if __name__ == "__main__":

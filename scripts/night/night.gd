@@ -32,6 +32,7 @@ const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
 const Goodbye = preload("res://scripts/night/night_goodbye.gd")
 const ClemFollows = preload("res://scripts/night/clem_follows.gd")
+const Tether = preload("res://scripts/night/night_tether.gd")
 
 var part: Part = Part.DAY
 var cottage: Cottage = Cottage.new()
@@ -41,6 +42,7 @@ var companion: ClemFollows = ClemFollows.new()
 var goodbye: Goodbye = Goodbye.new()
 var _notice: NightNotice = NightNotice.new()
 var _pan: NellsPan = NellsPan.new()
+var _tether: Tether = Tether.new()
 var _harbour: BeaconSound = BeaconSound.new()
 var _performance: BeaconPerformance
 var _street: Array[Lantern] = []
@@ -96,6 +98,10 @@ func _ready() -> void:
 	add_child(shrine)
 	add_child(fights)
 	add_child(_pan)
+	_pan.found.connect(_find_the_pan)
+	add_child(_tether)
+	_tether.setup(_player, _voice)
+	_tether.turned_back.connect(_turned_back)
 	add_child(companion)
 	add_child(goodbye)
 	cottage.setup(_world, _player)
@@ -640,6 +646,8 @@ func _physics_process(delta: float) -> void:
 			var source: Vector3 = fights.hollow.global_position
 			_storm.draw_point = Vector4(source.x, source.y, source.z, 5.5)
 	if part == Part.DOOR and fights.phase != Encounters.Phase.LISTEN:
+		# Run where you like now: it is what stops you.
+		_tether.let_go()
 		if _voice.is_busy():
 			_voice.hush()
 		return
@@ -648,6 +656,10 @@ func _physics_process(delta: float) -> void:
 	var pos: Vector3 = _player.global_position
 	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
 		_show_way(pos, delta)
+	if part in [Part.RETURN, Part.DOOR]:
+		_tether.hold_to(_path)
+	else:
+		_tether.let_go()
 	if part == Part.QUAY:
 		_sightings.downhill(pos)
 	_remind -= delta
@@ -901,7 +913,7 @@ func _land_on_the_step() -> void:
 func _lose_clem() -> void:
 	if fights.stalk.beat == NightStalk.Beat.OFF or not _twin.visible:
 		return
-	if fights.stalk.beat >= NightStalk.Beat.GONE or not _player.camera_rig.camera \
+	if fights.stalk.beat >= NightStalk.Beat.CHASE or not _player.camera_rig.camera \
 			.is_position_in_frustum(_twin.global_position + Vector3.UP):
 		_twin.set_present(false)
 
@@ -949,7 +961,67 @@ func _witness() -> void:
 
 func _wait_at_the_door() -> void:
 	fights.start_hollow()
-	_pan.lay(_player, _voice, Encounters.DOOR)
+	_pan.lay(_player, Encounters.DOOR)
+
+
+# You hold it up as you would anything you found. Then the three of you look at it, and then
+# at where it came from.
+func _find_the_pan() -> void:
+	_voice.hush()
+	_player.controls_enabled = false
+	_player.reset_motion()
+	var door: Vector3 = Encounters.DOOR
+	var here: Vector3 = _on_the_planks(NellsPan.LIES_AT)
+	var on: Vector3 = Duellist.flat_direction(here, door)
+	var across: Vector3 = on.cross(Vector3.UP)
+	# His light falls on your face, and he is out of the picture.
+	var between: Marker3D = Marker3D.new()
+	add_child(between)
+	between.global_position = _player.global_position + _player.facing * 1.1 \
+			- _player.facing.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.5
+	_spirit.hold_at(between, true)
+	await Voice.talk(_walk.conversation, &"nells_pan")
+	_player.global_position = _on_the_planks(here - across * 0.5)
+	_player.reset_physics_interpolation()
+	companion.join()
+	_twin.global_position = _on_the_planks(here + across * 0.5)
+	_twin.reset_physics_interpolation()
+	_player.face_towards(_twin.global_position + on * 1.4)
+	_twin.face_towards(_player.global_position + on * 1.1)
+	_player.camera_rig.look_along(on)
+	between.global_position = here + Vector3.UP * 1.45 - on * 0.35
+	_spirit.hold_at(between, true)
+	_hold(here + on * 2.5 + Vector3.UP * 1.45, here + Vector3.UP * 0.98, 38)
+	await Voice.talk(_walk.conversation, &"whose_pan")
+	# Over their shoulders, at Nell's.
+	_player.face_towards(door)
+	_twin.face_towards(door)
+	between.global_position = here - across * 1.35 + Vector3.UP * 1.25 + on * 0.5
+	_hold(here - on * 2.7 + Vector3.UP * 1.75, door + Vector3.UP * 1.2, 42)
+	await Voice.talk(_walk.conversation, &"get_back")
+	_spirit.let_go()
+	between.queue_free()
+	_player.camera_rig.look_along(on)
+	_release()
+	_remind = 14
+
+
+func _on_the_planks(spot: Vector3) -> Vector3:
+	var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			spot + Vector3.UP * 3.0, spot + Vector3.DOWN * 2.0)
+	down.exclude = [_player.get_rid(), _twin.get_rid()]
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(down)
+	if hit.is_empty():
+		return spot
+	var planks: Vector3 = hit["position"]
+	return planks
+
+
+# The fog has put you back on the way. Clem is with you.
+func _turned_back(way: Vector3) -> void:
+	companion.appear(way)
+	_spirit.snap_to_player()
+	_remind = 20
 
 
 func _chirp(seed: Driftseed) -> void:

@@ -16,8 +16,8 @@ lantern: Over the mill bridge and down to the quay. Stay close.
 ~ jetty [on jetty]
 lantern: Along the quay, then straight down the wooden jetty.
 
-~ nells_pan [on nells_pan]
-twin: That’s Nell’s pan! Bring it up just as something swings at you.
+~ too_thick [on too_thick]
+twin: The fog’s too thick down there. We’ve got to go back to Nell first.
 
 ~ closer [on closer]
 lantern: Don’t go any closer.

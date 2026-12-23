@@ -7,6 +7,7 @@ const Pull = preload("res://scripts/night/shrine_pull.gd")
 const Night = preload("res://scripts/night/night.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Follows = preload("res://scripts/night/clem_follows.gd")
+const Tether = preload("res://scripts/night/night_tether.gd")
 const Route = preload("res://scripts/night/night_route.gd")
 const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 
@@ -157,6 +158,17 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 	_night.part = Night.Part.DOOR
 	_night._wait_at_the_door()
 	assert_bool(duellist_of(player).has_pan()).is_false()
+	# Down towards the harbour without going to Nell's: the fog hands you back.
+	player.controls_enabled = true
+	player.global_position = Vector3(13.3, 14.6, 31.7)
+	await physics_ticks(_runner, 20)
+	player.global_position = Vector3(17.5, 10.4, 23.3)
+	player.reset_motion()
+	await physics_ticks(_runner, 5)
+	assert_bool(player.controls_enabled).is_false()
+	assert_bool(await _given_back(player)).is_true()
+	assert_float(Tether.astray(_night._path, player.global_position)).is_less(Tether.CLOSES)
+
 	# Straight past it, up to the door.
 	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
 	for x: int in range(-14, -25, -1):
@@ -164,6 +176,9 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 		spot.y = GroundSnap.height_or_sea(ground, spot.x, spot.z) + 0.05
 		player.global_position = spot
 		await physics_ticks(_runner, 3)
+		if not player.controls_enabled:
+			# Finding it is a scene, and it lets you go again.
+			assert_bool(await _given_back(player)).is_true()
 	assert_bool(duellist_of(player).has_pan()).is_true()
 	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.TURN)
 
@@ -179,6 +194,17 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.OFF)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Checkpoint.path))
 	Checkpoint.path = kept_at
+
+
+# Reads through whatever is being said until the player can move.
+func _given_back(player: Player3D) -> bool:
+	for i: int in 1800:
+		if player.controls_enabled:
+			return true
+		if i % 6 == 0 and _walk.conversation.is_active():
+			_walk.conversation.press()
+		await physics_ticks(_runner, 1)
+	return false
 
 
 func _put(player: Player3D, way: Curve3D, ground: Terrain3D, along: float) -> void:

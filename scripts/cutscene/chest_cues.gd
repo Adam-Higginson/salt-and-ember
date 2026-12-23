@@ -15,6 +15,8 @@ extends CueHandler
 ## @hold_up herring away  as a gift, but turning round first: for something
 ##                      handed over a counter, where the view from in front
 ##                      would be from inside the stall
+## @hold_up frying_pan uneasy  as a gift, but nobody is glad of it: a worried
+##                      face and a tune that doesn't come home
 ## @put_away            you lower it, and the camera's back as it was
 ## [/codeblock]
 ##
@@ -62,6 +64,8 @@ const TOOL_TURN_DEGREES: float = -90.0
 ## The lid creaking up, and the fanfare as the treasure is held up.
 @export var creak: AudioStream
 @export var fanfare: AudioStream
+## What is played instead when you would rather not have found it.
+@export var uneasy: AudioStream = preload("res://assets/audio/combat/orchestra/uneasy.ogg")
 
 ## The chest being opened now, or null.
 var _chest: TreasureChest = null
@@ -86,6 +90,7 @@ var _staging: bool = false
 var _watch_before: Node3D = null
 var _turn_before: float = 0.0
 var _looking: bool = false
+var _troubled: bool = false
 
 
 func _ready() -> void:
@@ -142,6 +147,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		_put_away()
 		return
 	if cue == &"hold_up" and not args.is_empty():
+		_troubled = args.has("uneasy")
 		_hold_up_gift(StringName(args[0]), args.has("close"), args.has("away"))
 		return
 	var chest: TreasureChest = TreasureChest.opening_in(get_tree())
@@ -302,7 +308,9 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 				model.head_turn = look_at_camera
 		release(held)
 		return
-	_play(fanfare)
+	_play(uneasy if _troubled else fanfare)
+	if _troubled:
+		_wear(&"worried")
 	var rise: Tween = create_tween().set_parallel()
 	_rise = rise
 	if _chest == null:
@@ -418,6 +426,9 @@ func _put_away() -> void:
 	if is_instance_valid(_treasure):
 		_treasure.queue_free()
 	_treasure = null
+	if _troubled:
+		_troubled = false
+		_wear(&"")
 	var model: CharacterModel = _character()
 	if model != null and model.hold_up > 0.0:
 		create_tween().tween_property(model, "hold_up", 0.0, 0.35)
@@ -456,6 +467,13 @@ func _character() -> CharacterModel:
 	if not is_instance_valid(player):
 		return null
 	return player.get_node_or_null("Model/Character") as CharacterModel
+
+
+func _wear(mood: StringName) -> void:
+	var model: CharacterModel = _character()
+	var face: FacePerformer = model.get_node_or_null("Face") as FacePerformer if model != null else null
+	if face != null:
+		face.set_mood(mood)
 
 
 func _play(stream: AudioStream) -> void:

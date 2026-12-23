@@ -345,9 +345,8 @@ func face_with_its_head(spot: Vector3) -> void:
 		_joints[i] = carried * _joints[i]
 
 
-## Draws together out of the dark at [param spot], unfolded and on its way. [param at_once], and it
-## is all there from the start.
-func come_from(spot: Vector3, at_once: bool = false) -> void:
+## Draws together out of the dark at [param spot], unfolded and on its way.
+func come_from(spot: Vector3) -> void:
 	present = true
 	global_position = spot
 	velocity = Vector3.ZERO
@@ -358,7 +357,7 @@ func come_from(spot: Vector3, at_once: bool = false) -> void:
 	_wake.emitting = true
 	unfolding = REVEAL
 	_choose_run()
-	_parting = 0.3 if at_once else 2.2
+	_parting = 2.2
 	_parting_rate = -2.6
 	show()
 

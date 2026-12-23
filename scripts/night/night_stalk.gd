@@ -2,13 +2,13 @@ class_name NightStalk
 extends Node3D
 ## What the knocker does once it knows you're there (#876), with you in control all the way. It
 ## stops. Its head comes right round while the rest of it still faces the door. It looks. Then it
-## screams and comes for you. Run and it is gone, for a moment, and then it is in front of you.
+## screams and comes for you. Run and it runs you down, the way you went, faster and faster.
 ## Nothing you do gets you away, and nothing here can hurt you: it only ever ends one way.
 
 ## It has you: the picture should go black now.
 signal took
 
-enum Beat { OFF, STILL, TURNING, LOOKING, SNAP, CHASE, GONE, AHEAD, THROWN, LEAP }
+enum Beat { OFF, STILL, TURNING, LOOKING, SNAP, CHASE, THROWN, LEAP }
 
 const Hollow = preload("res://hollow/hollow.gd")
 const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_strike.wav")
@@ -16,7 +16,7 @@ const CRACK: AudioStream = preload("res://assets/audio/combat/impactWood_light_0
 const FOOTFALL: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 ## How long it stands stopped before anything moves.
 const STILL: float = 1.5
-## How long it goes on being looked away from before it gives that up and comes to find you.
+## How long it goes on being looked away from before it gives that up and comes for you.
 const PATIENCE: float = 1.5
 ## Walk right up to it, or run this far, before it has even looked, and it doesn't wait to.
 const UPON_IT: float = 3.4
@@ -41,16 +41,23 @@ const STRIDES: float = 1.25
 ## How near it springs from.
 const SPRINGS_FROM: float = 2.6
 ## The longest you can keep ahead of it, from the scream.
-const CAUGHT_BY: float = 6.0
-## How long it is nowhere, and how long it stands in front of you.
-const NOWHERE: float = 1.15
-const THERE: float = 0.75
-## And how long if this is the first you have seen of its face: long enough to scream.
-const THERE_FIRST: float = 1.15
+const CAUGHT_BY: float = 7.0
+## You run faster than it does at first. After this long it gains on anybody, and goes on gaining.
+const TOYS: float = 1.6
+const GAINS: float = 3.2
+## With your back to it, it stays at your heels for at least this long before it has you. You hear
+## it all the way.
+const AT_YOUR_HEELS: float = 2.9
+## How far apart the places it remembers you having been are, and how near is near enough to one.
+const CRUMB: float = 0.7
 const THROWN: float = 0.85
 const LEAP: float = 0.5
 ## How much of the leap is seen before the black.
 const SEEN_OF_LEAP: float = 0.45
+## If it takes you from behind, how long the lens is in swinging round to it.
+const WHIPS_ROUND: float = 0.26
+## And how far behind the lens it starts from, to be a face by the time you see it.
+const BEHIND: float = 4.2
 ## How far from the lens its face ends up.
 const IN_YOUR_FACE: float = 0.62
 ## How far his flame goes down: not so far that he has something to say about it.
@@ -71,8 +78,6 @@ const MOONLIGHT: float = 3.4
 const RISES: float = 0.55
 ## How far the lens moves over, so that you aren't standing in front of it.
 const SIDESTEP: float = 0.55
-## Faster than this is running flat out.
-const SPRINTING: float = 4.6
 
 var beat: Beat = Beat.OFF
 
@@ -93,8 +98,12 @@ var _voice: AudioStreamPlayer3D
 var _moon: OmniLight3D
 var _stood: float = 0.0
 var _rim: OmniLight3D
-## You have seen it look at you, or scream.
-var _met: bool = false
+## Where you have been since it set off: round corners and over the bridge, not through them.
+var _crumbs: PackedVector3Array = PackedVector3Array()
+## Where the lens was, and where it is turning to, as it takes you.
+var _looked: Basis
+var _turned: Basis
+var _whips: float = 0.0
 var _refuge: Node3D
 var _eye: Camera3D
 
@@ -129,8 +138,8 @@ func show_through(hollow: Hollow, how_far: float, delta: float) -> void:
 		add_child(_rim)
 	var to_you: Vector3 = Duellist.flat_direction(it, _player.global_position)
 	# High and to your side of it, so it falls on whatever is turned your way. Once it moves, the
-	# moon stays where it was.
-	if beat < Beat.SNAP or beat == Beat.AHEAD:
+	# moon stays where it was, until it has left it behind.
+	if beat < Beat.SNAP or it.distance_to(_moon.global_position) > 4.5 or _whips > 0.0:
 		_moon.global_position = it + Vector3.UP * 1.3 + to_you * 1.7
 	_moon.omni_range = 4.0 if beat < Beat.SNAP else 6.0
 	_moon.light_energy = MOONLIGHT * _storm.parting.w
@@ -142,7 +151,7 @@ func show_through(hollow: Hollow, how_far: float, delta: float) -> void:
 func begin(hollow: Hollow) -> void:
 	_hollow = hollow
 	_was_thrown = false
-	_met = false
+	_crumbs.clear()
 	_loose = 0.0
 	_unseen = 0.0
 	_stood = hollow.global_position.y
@@ -174,7 +183,7 @@ func _physics_process(delta: float) -> void:
 	# A menu or a line holds everything where it is, until it has you.
 	if beat == Beat.OFF or (beat != Beat.LEAP and not _player.controls_enabled):
 		return
-	show_through(_hollow, 0.0 if beat == Beat.GONE else PARTED, delta)
+	show_through(_hollow, PARTED, delta)
 	_hide_him()
 	var before: float = _time
 	_time += delta
@@ -195,16 +204,11 @@ func _physics_process(delta: float) -> void:
 			_snap(before)
 		Beat.CHASE:
 			_chase(delta)
-		Beat.GONE:
-			if _time > NOWHERE:
-				_stand_in_the_way()
-		Beat.AHEAD:
-			_stand_there(before)
 		Beat.THROWN:
 			_hollow.staged_at = minf(_time * 1.2, 1.5)
 			_move_to(_from + _away() * 2.4 * ease(minf(1.0, _time / 0.4), 0.3))
 			if _time > THROWN:
-				_spring()
+				_go(Beat.CHASE)
 		Beat.LEAP:
 			_leap(before)
 
@@ -220,12 +224,10 @@ func _process(delta: float) -> void:
 func _is_missed(delta: float) -> bool:
 	var seen: bool = _is_seen()
 	_unseen = 0.0 if seen else _unseen + delta
-	if _unseen > PATIENCE or (not seen and _apart() > RAN):
-		# A crack of its neck, somewhere behind you, and then it isn't there either.
+	if _unseen > PATIENCE:
+		# A crack of its neck, somewhere behind you, and then the scream.
 		_sound(CRACK, 3.0, 0.6)
-		_vanish()
-		return true
-	if seen and beat != Beat.LOOKING and (_apart() < UPON_IT or _apart() > RAN):
+	if _unseen > PATIENCE or _apart() > RAN or (beat != Beat.LOOKING and _apart() < UPON_IT):
 		_hollow.mask_yaw = _yaw_to_you()
 		_round_on_you()
 		return true
@@ -286,7 +288,6 @@ func _look() -> void:
 
 
 func _round_on_you() -> void:
-	_met = true
 	_unseen = 0.0
 	_hollow.face_with_its_head(_player.global_position)
 	_hollow.staged = &"Snap"
@@ -312,23 +313,54 @@ func _chase(delta: float) -> void:
 		_player.camera_rig.shake(0.03)
 	_hollow.staged = &"Charge"
 	_hollow.staged_at = stride
-	_face_you()
 	_dim(FRIGHTENED)
-	_move_to(_hollow.global_position - _away() * delta
-			* lerpf(SETS_OFF, PACE, minf(1.0, _time / GATHERS)))
-	_unseen = 0.0 if _is_seen() else _unseen + delta
+	var pace: float = lerpf(SETS_OFF, PACE, minf(1.0, _loose / GATHERS)) \
+			+ GAINS * maxf(0.0, _loose - TOYS)
+	var behind: bool = not _is_seen()
+	if behind and _loose < AT_YOUR_HEELS:
+		# Up to your heels, and no nearer yet.
+		pace = minf(pace, maxf(0.0, _from_the_lens() - BEHIND - 0.6) / delta)
+	_follow(pace * delta)
 	if _apart() < SPRINGS_FROM + 0.6 and _fighter.parry.is_active() and _fighter.has_pan() \
 			and not _was_thrown:
 		_throw_off()
-	elif _loose > CAUGHT_BY:
+	elif _loose > CAUGHT_BY or (_is_near_in_height() and _is_within_reach()):
 		_spring()
-	elif _unseen > 0.7 or _time > 3.0:
-		_vanish()
-	elif _apart() < SPRINGS_FROM:
-		if _is_seen():
-			_spring()
-		else:
-			_vanish()
+
+
+# Straight at you if there is nothing between, and otherwise the way you went.
+func _follow(how_far: float) -> void:
+	var you: Vector3 = _player.global_position
+	if _crumbs.is_empty() or _crumbs[-1].distance_to(you) > CRUMB:
+		_crumbs.append(you)
+	var here: Vector3 = _hollow.global_position
+	var to: Vector3 = you
+	if absf(you.y - here.y) > 0.6 or not _is_clear(here + Vector3.UP, you + Vector3.UP):
+		while _crumbs.size() > 1 and LockOn.flat_distance(here, _crumbs[0]) < CRUMB:
+			_crumbs.remove_at(0)
+		to = _crumbs[0]
+	else:
+		_crumbs.clear()
+	var way: Vector3 = Duellist.flat_direction(here, to)
+	if not way.is_zero_approx():
+		_hollow.rotation.y = lerp_angle(_hollow.rotation.y, atan2(-way.x, -way.z), 0.3)
+	_move_to(here + way * minf(how_far, maxf(0.05, LockOn.flat_distance(here, to))), to.y)
+
+
+# Of you, or of the lens when that has its back to it.
+func _is_within_reach() -> bool:
+	if _is_seen():
+		return _apart() < SPRINGS_FROM
+	return _loose > AT_YOUR_HEELS and minf(_apart(), _from_the_lens()) < BEHIND
+
+
+func _from_the_lens() -> float:
+	return LockOn.flat_distance(_player.camera_rig.camera.global_position,
+			_hollow.global_position)
+
+
+func _is_near_in_height() -> bool:
+	return absf(_player.global_position.y - _hollow.global_position.y) < 2.0
 
 
 # The pan buys a moment, and no more.
@@ -342,56 +374,8 @@ func _throw_off() -> void:
 	_go(Beat.THROWN)
 
 
-# Its footsteps stop. There is nobody there.
-func _vanish() -> void:
-	_hollow.vanish()
-	_go(Beat.GONE)
-
-
-func _stand_in_the_way() -> void:
-	var spot: Vector3 = _ahead()
-	if not spot.is_finite():
-		# Nowhere to stand: it doesn't need to.
-		_spring()
-		return
-	_arrive(spot)
-	_hollow.staged = &"Charge" if _met else &"Snap"
-	_hollow.staged_at = 0.0
-	_face_you()
-	# The moon is on it from the first.
-	if _storm != null:
-		_storm.parting.w = PARTED
-	_sound(CRACK, 2.0, 0.6)
-	_go(Beat.AHEAD)
-
-
-func _stand_there(before: float) -> void:
-	_face_you()
-	if not _met:
-		# The first you have seen of it.
-		_hollow.staged_at = minf(HELD_AT, 0.3 + _time)
-		if before < 0.17 and _time >= 0.17:
-			_voice = _sound(SCREAM, 7.0, 0.92)
-			_player.camera_rig.shake(0.14)
-			_spirit_starts()
-	if _time > (THERE if _met else THERE_FIRST):
-		_spring()
-
-
-func _arrive(spot: Vector3) -> void:
-	_hollow.come_from(spot, true)
-	_hollow.remove_from_group(LockOn.GROUP)
-	_hollow.mask_yaw = 0.0
-	_hollow.thrown_head = Vector3.ZERO
-
-
 func _spring() -> void:
 	var lens: Camera3D = _player.camera_rig.camera
-	if not _hollow.present or not _is_seen():
-		var spot: Vector3 = _ahead()
-		if not spot.is_finite():
-			spot = lens.global_position - lens.global_basis.z * 1.9 - Vector3.UP * 1.4
-		_arrive(spot)
 	# The lens stays where it is from here, whatever comes near it.
 	_eye = Camera3D.new()
 	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -403,8 +387,26 @@ func _spring() -> void:
 	_eye.environment = lens.environment
 	_eye.attributes = lens.attributes
 	add_child(_eye)
-	_eye.global_transform = lens.global_transform.translated_local(Vector3.RIGHT * lens.h_offset)
+	_eye.global_transform = lens.global_transform.orthonormalized() \
+			.translated_local(Vector3.RIGHT * lens.h_offset)
 	_eye.make_current()
+	_looked = _eye.global_basis
+	_turned = _looked
+	_whips = 0.0
+	if not _is_seen():
+		# From behind: you see it as you are pulled round.
+		_whips = WHIPS_ROUND
+		var back: Vector3 = _eye.global_basis.z.slide(Vector3.UP).normalized()
+		var spot: Vector3 = _eye.global_position + back * BEHIND
+		# It was out of your sight, so nobody sees it make room.
+		if LockOn.flat_distance(_eye.global_position, _hollow.global_position) < BEHIND * 0.8 \
+				and _is_clear(_eye.global_position, spot, WALLS):
+			_hollow.global_position = Vector3(spot.x, _hollow.global_position.y, spot.z)
+			_hollow.reset_physics_interpolation()
+			_from = _hollow.global_position
+		var mask: Vector3 = _hollow.global_position + Vector3.UP * 1.1
+		if mask.distance_to(_eye.global_position) > 0.5:
+			_turned = _eye.global_transform.looking_at(mask).basis.orthonormalized()
 	_from = _hollow.global_position
 	_player.reset_motion()
 	_player.controls_enabled = false
@@ -418,15 +420,20 @@ func _spring() -> void:
 
 # Not at you: at whoever is watching.
 func _leap(before: float) -> void:
-	_hollow.staged_at = minf(_time / LEAP, 1.0) * 0.53
-	var eye: Transform3D = _eye.global_transform
+	if _whips > 0.0:
+		_eye.global_basis = Basis(_looked.get_rotation_quaternion().slerp(
+				_turned.get_rotation_quaternion(), smoothstep(0.0, _whips, _time)))
+	var leaping: float = clampf((_time - _whips * 0.6) / LEAP, 0.0, 1.0)
+	_hollow.staged_at = leaping * 0.53
+	var eye: Transform3D = Transform3D(_turned, _eye.global_position)
 	var face: Vector3 = eye.origin - eye.basis.z * IN_YOUR_FACE
 	_hollow.rotation.y = atan2(eye.basis.z.x, eye.basis.z.z) + PI
 	var end: Vector3 = face - Vector3.UP * 1.5 + _hollow.global_basis.z * 0.95
-	_hollow.global_position = _from.lerp(end, ease(minf(1.0, _time / LEAP), 1.9))
-	if before < SEEN_OF_LEAP and _time >= SEEN_OF_LEAP:
+	_hollow.global_position = _from.lerp(end, ease(leaping, 1.9))
+	var seen_until: float = SEEN_OF_LEAP + _whips * 0.6
+	if before < seen_until and _time >= seen_until:
 		took.emit()
-	if _time >= LEAP:
+	if leaping >= 1.0:
 		# The scream is cut off with the light.
 		if is_instance_valid(_voice):
 			_voice.stop()
@@ -436,45 +443,17 @@ func _leap(before: float) -> void:
 		beat = Beat.OFF
 
 
-# Somewhere on open ground in front of the lens. Not finite if there is nowhere.
-func _ahead() -> Vector3:
-	var eye: Camera3D = _player.camera_rig.camera
-	var way: Vector3 = Duellist.flat_direction(Vector3.ZERO, -eye.global_basis.z)
-	var you: Vector3 = _player.global_position
-	var running: bool = Vector2(_player.velocity.x, _player.velocity.z).length() > SPRINTING
-	for off: float in [6.8 if running else 5.2, 4.6, 3.8, 3.0, 2.4]:
-		for turned: float in [0.0, 0.2, -0.2, 0.4, -0.4]:
-			var spot: Vector3 = you + way.rotated(Vector3.UP, turned) * off
-			spot.y = GroundSnap.height_or_sea(_ground, spot.x, spot.z)
-			if absf(spot.y - you.y) < 1.4 and _is_clear(you + Vector3.UP, spot + Vector3.UP * 1.2) \
-					and _has_room(spot) \
-					and _is_clear(eye.global_position, spot + Vector3.UP * 1.4, WALLS):
-				return spot
-	return Vector3.INF
-
-
-# Clear all round it, and not only on the way there.
-func _has_room(spot: Vector3) -> bool:
-	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
-		var chest: Vector3 = spot + Vector3.UP * 1.2
-		if not _is_clear(chest, chest + side * 0.7):
-			return false
-	return true
-
-
-func _move_to(spot: Vector3) -> void:
+func _move_to(spot: Vector3, level: float = INF) -> void:
 	# Over whatever is underneath: the bridge as well as the ground.
 	var at: float = maxf(GroundSnap.height_or_sea(_ground, spot.x, spot.z), -0.4)
 	var hit: Dictionary = _ray(spot + Vector3.UP * 1.3, spot + Vector3.DOWN * 1.5)
 	if not hit.is_empty():
 		var top: Vector3 = hit["position"]
 		at = maxf(at, top.y)
+	# You are on something it can't feel: a step, or a wall top.
+	if is_finite(level) and level > at and level - at < 1.6:
+		at = level
 	_hollow.global_position = Vector3(spot.x, move_toward(_hollow.global_position.y, at, 0.2), spot.z)
-
-
-func _face_you() -> void:
-	var to: Vector3 = -_away()
-	_hollow.rotation.y = atan2(-to.x, -to.z)
 
 
 ## Which way it lies from you, along the ground.

@@ -106,7 +106,7 @@ func test_running_from_the_knocker_or_turning_it_away_only_puts_it_off() -> void
 	var fighter: Duellist = duellist_of(hero)
 	var whole: int = fighter.hearts.halves
 	night.start_hollow()
-	# It charges if you are looking, and is suddenly in front of you if you aren't.
+	# It charges, whether you are looking or not.
 	await _until(runner, func() -> bool: return night.stalk.beat >= NightStalk.Beat.CHASE)
 
 	# Given up part way: everything it took is given back.
@@ -116,16 +116,24 @@ func test_running_from_the_knocker_or_turning_it_away_only_puts_it_off() -> void
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
 
 	night.start_hollow()
-	# It charges if you are looking, and is suddenly in front of you if you aren't.
+	# It charges, whether you are looking or not.
 	await _until(runner, func() -> bool: return night.stalk.beat >= NightStalk.Beat.CHASE)
 	# As far as you like, as fast as you like.
 	hero.position += Vector3(4, 0, -5)
 	hero.reset_physics_interpolation()
 	var loose: Array[int] = [0]
+	var strides: Array[float] = [0.0]
+	var was: Array[Vector3] = [night.hollow.global_position]
 	await _until(runner, func() -> bool:
 		loose[0] += 1
+		if night.stalk.beat == NightStalk.Beat.CHASE:
+			strides[0] = maxf(strides[0], was[0].distance_to(night.hollow.global_position))
+		if is_instance_valid(night.hollow):
+			was[0] = night.hollow.global_position
 		return night.phase == Encounters.Phase.AWAY)
 	assert_int(night.phase).is_equal(Encounters.Phase.AWAY)
+	# It ran you down. It was never just somewhere else.
+	assert_float(strides[0]).is_between(0.01, 0.6)
 	assert_int(loose[0]).is_less(roundi((NightStalk.CAUGHT_BY + 2.0) * 60.0))
 	assert_int(fighter.hearts.halves).is_equal(whole)
 	assert_bool(fighter.hearts.is_empty()).is_false()
