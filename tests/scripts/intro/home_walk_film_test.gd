@@ -25,6 +25,33 @@ func test_the_bench_turn_releases_the_sibling_on_a_skip() -> void:
 	assert_bool(turn.is_queued_for_deletion()).is_true()
 
 
+func test_the_twins_are_solid_to_each_other_again_once_they_part_after_the_bench() -> void:
+	var player: Player3D = _walk.player
+	var twin: Crewmate = _walk.film_sibling.crewmate
+	# Started part way through, as the jump points do: the title isn't needed.
+	var talk: Conversation = _walk.conversation
+	assert_bool(talk.play(HomeWalk.OPENING_FILM, player, &"check_bench_talk")).is_true()
+	assert_array(player.get_collision_exceptions()).contains([twin])
+	twin.global_position = player.global_position + Vector3(3.0, 0.0, 0.0)
+	player.controls_enabled = true
+	_walk._part_from_the_bench()
+	assert_array(player.get_collision_exceptions()).contains([twin])
+	talk.stop()
+	# Still side by side when the film lets go: not yet, or they'd be thrown apart.
+	player.controls_enabled = true
+	twin.global_position = player.global_position + Vector3(0.4, 0.0, 0.0)
+	_walk._part_from_the_bench()
+	assert_array(player.get_collision_exceptions()).contains([twin])
+	# Apart, but the film still has you: not yet either.
+	twin.global_position = player.global_position + Vector3(3.0, 0.0, 0.0)
+	player.controls_enabled = false
+	_walk._part_from_the_bench()
+	assert_array(player.get_collision_exceptions()).contains([twin])
+	player.controls_enabled = true
+	_walk._part_from_the_bench()
+	assert_array(player.get_collision_exceptions()).not_contains([twin])
+
+
 func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> void:
 	var home: FlowBeat = OpeningFlow.default_beats()[0]
 	home.prepare.call(_world)

@@ -42,7 +42,7 @@ func _after_draw() -> void:
 
 func _run() -> void:
 	var options: Dictionary[String, String] = {"section": "", "after": "3", "camera": "",
-			"choices": "", "read": "2.5", "patience": "180", "track": ""}
+			"choices": "", "read": "2.5", "patience": "180", "track": "", "player": ""}
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for i: int in range(0, args.size() - 1, 2):
 		options[args[i].trim_prefix("--")] = args[i + 1]
@@ -51,6 +51,10 @@ func _run() -> void:
 	get_tree().current_scene = null
 	var hub: DebugHub = get_tree().root.get_node(^"DebugTools") as DebugHub
 	hub.start_beat(BeatLibrary.find(&"new_game_film"))
+	# Which of the twins is played: the other one is the sibling.
+	if not options["player"].is_empty():
+		Game.set_look(PlayerLook.Body.GIRL if options["player"] == "girl"
+				else PlayerLook.Body.BOY)
 	var preview: LivePreview = LivePreview.new()
 	get_tree().root.add_child(preview)
 	var talk: Conversation = null

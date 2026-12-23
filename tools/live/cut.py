@@ -112,6 +112,8 @@ def main():
                         help="which reply to give at each question on the way, e.g. 0,1")
     parser.add_argument("--read", type=float, default=2.5,
                         help="seconds to leave a spoken line up before turning it")
+    parser.add_argument("--player", default="", choices=["boy", "girl"],
+                        help="which twin is the player (the other is the sibling)")
     parser.add_argument("--track", default="",
                         help="write the camera's reading for every recorded frame here")
     args = parser.parse_args()
@@ -130,6 +132,8 @@ def main():
                    "res://tools/live/cut.tscn", "--",
                    "--section", args.section, "--after", str(args.after + 0.5),
                    "--patience", str(args.patience)]
+        if args.player:
+            command += ["--player", args.player]
         if args.camera:
             command += ["--camera", os.path.abspath(args.camera)]
         if args.choices:

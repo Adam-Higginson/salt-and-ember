@@ -92,6 +92,12 @@ func pose(bird: Gull, delta: float, elapsed: float, flapping: bool) -> void:
 	_feet.plant(spot, upright * Basis(Vector3.UP, PI), _level)
 
 
+## Beats or glides for a bird that never lands: a far-off flock, which has no
+## perch and is carried by whoever placed it.
+func fly(delta: float, beating: bool, seed_value: int) -> void:
+	_play(&"Beat" if beating else &"Glide", delta, 0.0, seed_value)
+
+
 func _rest_clip(seed_value: int, elapsed: float) -> StringName:
 	var settle: float = _length(&"Settle") if _landed else 0.0
 	if elapsed < settle:

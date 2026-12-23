@@ -213,6 +213,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -120)
 
 [node name="ChainHand" parent="Buoy" instance=ExtResource("38_chain_hand")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 5.3, 0)
+links_shown = false
 
 [node name="PaintedLook" type="Node" parent="."]
 editor_description = "The painted finish (#247). Depth-aware (#270): within about 12 m things are nearly clean (near_paint 0.08), and the brush grows to full and then 1.8 times by 60 m, so the jetty and the boat stay crisp and the island from the sea stays painted."

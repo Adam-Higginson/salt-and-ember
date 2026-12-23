@@ -142,9 +142,13 @@ const PACK_FOREARM_RIGHT: Vector3 = Vector3(-1, 0, 0)
 const PACK_FOREARM_LEFT: Vector3 = Vector3(1, 0, 0)
 ## The look a whole character is drawn with.
 const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tres")
+## How the clips of the twins together on the bench begin (#865). They are
+## Sitting_Idle with the back, head and arms moved (tools/anim/bench_clips.py),
+## so they take the same corrections as it does.
+const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
-const ONCE_CLIPS: PackedStringArray = ["Sword_Regular", "Sword_Heavy", "Roll", "Jump",
-		"NinjaJump", "Sitting_Enter", "Sitting_Exit"]
+const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
+		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit"]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -967,7 +971,10 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	# Give the hands time to come together after sitting down.
 	var clasp: bool = anim_name == &"Sitting_Talking" \
 			and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY)
-	_animator.play(full, 0.42 if clasp else blend_seconds)
+	# So do two people leaning on each other: they sit up, they don't snap up.
+	var leaning: bool = anim_name.begins_with(BENCH_CLIPS) \
+			or _animator.assigned_animation.begins_with("%s/%s" % [LIBRARY, BENCH_CLIPS])
+	_animator.play(full, 0.42 if clasp or leaning else blend_seconds)
 	return true
 
 
@@ -2183,6 +2190,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
 			if library.has_animation(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift, move)
+		for move: StringName in library.get_animation_list():
+			if move.begins_with(BENCH_CLIPS):
+				_rest_hands(library.get_animation(move), parts.seated_lift)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
 		library.add_animation(HOLD_UP_STILL,
@@ -2296,8 +2306,9 @@ func _align_sitting_clips(library: AnimationLibrary) -> void:
 		var from: Vector3 = enter.track_get_key_value(i, 0)
 		var to: Vector3 = enter.track_get_key_value(i, last)
 		var travel: Vector3 = (to - from) * Vector3(1, 0, 1)
-		for clip_name: StringName in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit"]:
-			if not library.has_animation(clip_name):
+		for clip_name: StringName in library.get_animation_list():
+			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit"]
+					or clip_name.begins_with(BENCH_CLIPS)):
 				continue
 			var clip: Animation = library.get_animation(clip_name)
 			var track: int = clip.find_track(path, Animation.TYPE_POSITION_3D)

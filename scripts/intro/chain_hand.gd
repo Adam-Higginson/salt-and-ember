@@ -23,6 +23,13 @@ signal hum_stopped
 @export var sway_rate: float = 1.1
 ## How much extra each throb kicks it, as a share of the usual sway.
 @export var kick_amount: float = 1.4
+## Whether the links can be seen. The hum, the rumble and the drips work
+## either way, so a scene that wants only those can put the links away.
+@export var links_shown: bool = true:
+	set(value):
+		links_shown = value
+		if is_node_ready():
+			_chain.visible = value
 
 var _kick: float = 0.0
 var _time: float = 0.0
@@ -37,6 +44,7 @@ func _ready() -> void:
 	_hum.stopped.connect(hum_stopped.emit)
 	_hum.pulsed.connect(_on_pulsed)
 	_drips.emitting = false
+	_chain.visible = links_shown
 
 
 func _process(delta: float) -> void:
