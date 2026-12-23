@@ -75,6 +75,56 @@ func test_from_where_you_hang_you_can_aim_and_fire_again() -> void:
 	assert_float(_player.global_position.distance_to(first)).is_greater(6.0)
 
 
+func test_one_hand_holds_on_until_the_other_hook_bites() -> void:
+	await _start(Vector3(-2, 0.1, -6))
+	await _sight(Vector3(-7, 4, -13))
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+	var held: HookLauncher = _gun(HookLauncher.Mode.HELD)
+	await _sight(Vector3(-16, 4, -20), 40)
+
+	await _click()
+
+	assert_int(_hook.state).is_equal(Grapple.State.OUT)
+	assert_int(held.mode).is_equal(HookLauncher.Mode.HELD)
+	assert_bool(_gun(HookLauncher.Mode.OUT).left).is_not_equal(held.left)
+	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
+	assert_int(held.mode).is_not_equal(HookLauncher.Mode.HELD)
+	assert_bool(_gun(HookLauncher.Mode.HELD).left).is_not_equal(held.left)
+
+
+func test_missing_from_a_hang_leaves_you_hanging_where_you_were() -> void:
+	await _start(Vector3(16, 0.1, 6))
+	await _sight(Vector3(18, 2, 18))
+	await _click()
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+	var hung: Vector3 = _player.global_position
+	var miss: HookCatch = HookCatch.new()
+	miss.kind = HookCatch.Kind.MISS
+	miss.point = hung + Vector3(0, 3, -8)
+
+	assert_bool(_hook.fire_at(miss)).is_true()
+	await _until(func() -> bool: return _hook.state == Grapple.State.HANGING)
+
+	assert_float(_player.global_position.distance_to(hung)).is_less(0.15)
+	await press(_runner, "jump")
+	await _until(func() -> bool: return _is_down())
+	assert_float(_player.global_position.y).is_greater(3.0)
+
+
+func test_the_chain_gets_heavier_the_further_it_goes() -> void:
+	var gun: HookLauncher = HookLauncher.new()
+	add_child(gun)
+	auto_free(gun)
+	gun.fire(Vector3.ZERO)
+	gun.carry(Vector3(0, 0, -20), 0.05)
+	var first: float = gun.tip.length()
+	gun.tip = Vector3(0, 0, -15)
+	gun.carry(Vector3(0, 0, -20), 0.05)
+
+	assert_float(gun.tip.length() - 15.0).is_between(0.1, first * 0.8)
+
+
 func test_letting_go_of_a_hang_drops_you_on_your_feet() -> void:
 	await _start(Vector3(-2, 0.1, -6))
 	await _sight(Vector3(-7, 4, -13))
@@ -208,7 +258,8 @@ func test_the_crab_hears_it_bite() -> void:
 	_beach.crab.sight = 0.0
 
 	await _click()
-	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
+	# It forgets from the moment it hears, so look at once.
+	await _until(func() -> bool: return _hook.state == Grapple.State.TAUT)
 	await physics_ticks(_runner, 3)
 
 	assert_float(_beach.crab.alarm).is_greater_equal(HungryCrab.NOISE_ALARM - 0.05)
@@ -289,6 +340,13 @@ func _until_down() -> void:
 
 func _is_down() -> bool:
 	return _hook.state != Grapple.State.PULLING and _player.is_on_floor()
+
+
+func _gun(mode: HookLauncher.Mode) -> HookLauncher:
+	for node: Node in _hook.get_children():
+		if node is HookLauncher and (node as HookLauncher).mode == mode:
+			return node as HookLauncher
+	return null
 
 
 func _is_free() -> void:

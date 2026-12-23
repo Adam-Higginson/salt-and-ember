@@ -6,6 +6,10 @@ extends MeshInstance3D
 ## [method point] where it is, sway and all.
 
 const SHADER: Shader = preload("res://shaders/rope.gdshader")
+const CHAIN: Shader = preload("res://shaders/chain.gdshader")
+## A chain's links: how far apart, and enough of them for the longest shot.
+const PITCH: float = 0.07
+const LINKS: int = 360
 const AROUND: int = 8
 const ALONG: int = 72
 ## How far a metre of slack leans in an ordinary breeze, in metres, and how far
@@ -14,6 +18,7 @@ const LEAN: float = 0.16
 const SWING: float = 0.13
 
 static var _tube: ArrayMesh = null
+static var _links: ArrayMesh = null
 static var _fibre: NoiseTexture2D = null
 
 ## How fat it is, in metres.
@@ -42,6 +47,15 @@ func _init() -> void:
 	_look.shader = SHADER
 	_look.set_shader_parameter(&"fibre", _shared_fibre())
 	material_override = _look
+
+
+## The same line as a chain of iron links.
+static func chain() -> RopeLine:
+	var made: RopeLine = RopeLine.new()
+	made.mesh = _shared_links()
+	made._look.shader = CHAIN
+	made._look.set_shader_parameter(&"pitch", PITCH)
+	return made
 
 
 func _process(delta: float) -> void:
@@ -127,6 +141,40 @@ static func _shared_tube() -> ArrayMesh:
 				tool.add_index(corner)
 	_tube = tool.commit()
 	return _tube
+
+
+# Long links, each a quarter turn on from the last, all at the origin: the shader
+# lays them out.
+static func _shared_links() -> ArrayMesh:
+	if _links != null:
+		return _links
+	const ROUND: int = 10
+	const THICK: int = 5
+	const WIRE: float = 0.0085
+	const HALF: float = 0.021
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in LINKS:
+		var turn: Basis = Basis(Vector3.RIGHT, PI / 2.0 * (i % 2) + 0.35)
+		var first: int = i * ROUND * THICK
+		for j: int in ROUND:
+			var around: float = TAU * (j + 0.5) / ROUND
+			var out: Vector3 = Vector3(cos(around), sin(around), 0)
+			var middle: Vector3 = out * HALF + Vector3(signf(out.x) * (PITCH * 0.5 - HALF * 0.55), 0, 0)
+			for k: int in THICK:
+				var about: float = TAU * k / THICK
+				var normal: Vector3 = out * cos(about) + Vector3(0, 0, sin(about))
+				tool.set_uv2(Vector2(i, 0))
+				tool.set_normal(turn * normal)
+				tool.add_vertex(turn * (middle + normal * WIRE))
+				var a: int = first + j * THICK + k
+				var b: int = first + j * THICK + (k + 1) % THICK
+				var c: int = first + ((j + 1) % ROUND) * THICK + k
+				var d: int = first + ((j + 1) % ROUND) * THICK + (k + 1) % THICK
+				for corner: int in [a, c, b, b, c, d]:
+					tool.add_index(corner)
+	_links = tool.commit()
+	return _links
 
 
 static func _shared_fibre() -> NoiseTexture2D:
