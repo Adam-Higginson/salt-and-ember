@@ -179,6 +179,9 @@ func _stand(delta: float) -> void:
 	var pace: Vector3 = _line() * DRAG if dragging else Vector3.ZERO
 	_player.velocity = Vector3(pace.x, _player.velocity.y - ThrownFood.gravity() * delta, pace.z)
 	_player.move_and_slide()
+	var cove: FishingCove = FishingCove.at(_player.get_tree(), _player.global_position)
+	if cove != null:
+		cove.hold_back(_player)
 	_player.face_towards(fish.global_position)
 	if _yanking > 0.0:
 		return

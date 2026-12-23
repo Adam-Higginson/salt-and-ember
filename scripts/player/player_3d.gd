@@ -136,6 +136,9 @@ var _aim: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _carry: Vector3 = Vector3.ZERO
 var _controls_set: int = 0
+# What the last [method take_controls] returned, and whether they were on before it.
+var _controls_taken: int = -1
+var _controls_were_on: bool = true
 # Whether [method launch] threw them, so pushing back slows them in the air.
 var _launched: bool = false
 var _grace: float = 0.0
@@ -400,7 +403,11 @@ func give_missing_tools() -> void:
 ## Switches the controls off for something that carries the player for a while.
 ## Keep what it returns for [method give_back_controls].
 func take_controls() -> int:
+	# Taking them over from another ride isn't finding them off.
+	if not holds_controls(_controls_taken):
+		_controls_were_on = controls_enabled
 	controls_enabled = false
+	_controls_taken = _controls_set
 	return _controls_set
 
 
@@ -409,11 +416,11 @@ func holds_controls(taken: int) -> bool:
 	return _controls_set == taken
 
 
-## Switches them back on, unless something else has switched them since: a
-## conversation that began on the way keeps them.
+## Puts them back as they were, unless something else has switched them since: a
+## conversation keeps them, whether it began before or on the way.
 func give_back_controls(taken: int) -> void:
 	if holds_controls(taken):
-		controls_enabled = true
+		controls_enabled = _controls_were_on
 
 
 ## Stop after a rescue or teleport, including any movement queued before it.

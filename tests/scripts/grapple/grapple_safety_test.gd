@@ -152,3 +152,18 @@ func test_being_moved_part_way_leaves_you_where_you_were_put() -> void:
 	await physics_ticks(_runner, 40)
 
 	assert_float(_player.global_position.distance_to(Vector3(3, 0, 17))).is_less(0.5)
+
+
+func test_a_ride_taken_over_from_another_still_ends_with_controls() -> void:
+	await _start(FAR_OUT)
+	var first: int = _player.take_controls()
+	var second: int = _player.take_controls()
+	_player.give_back_controls(first)
+	assert_bool(_player.controls_enabled).is_false()
+	_player.give_back_controls(second)
+	assert_bool(_player.controls_enabled).is_true()
+
+	# A conversation had them already, so it keeps them.
+	_player.controls_enabled = false
+	_player.give_back_controls(_player.take_controls())
+	assert_bool(_player.controls_enabled).is_false()

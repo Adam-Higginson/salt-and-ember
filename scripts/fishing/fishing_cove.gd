@@ -85,16 +85,24 @@ func _physics_process(_delta: float) -> void:
 		_wading = false
 	if wet <= 0.0:
 		return
-	if wet > DEEPEST and _wading:
-		# As far as they can go: the water holds them there.
-		here.z = minf(here.z, wading_limit())
-		player.global_position = to_global(here)
+	if _wading and player.controls_enabled:
+		hold_back(player)
+		here = to_local(player.global_position)
 	if above:
 		return
 	player.stride_factor *= lerpf(1.0, WADE, clampf(wet / DEEPEST, 0.0, 1.0))
 	if _stepped.distance_to(here) > STEP:
 		_stepped = here
 		WaterSplash.make(get_parent(), surface(player.global_position), 0.45, false)
+
+
+## As far as they can go: the water holds [param who] at the edge of the deep. Not
+## while something carries them over it.
+func hold_back(who: Player3D) -> void:
+	if depth(who.global_position) > DEEPEST:
+		var here: Vector3 = to_local(who.global_position)
+		here.z = minf(here.z, wading_limit())
+		who.global_position = to_global(here)
 
 
 ## How deep the water is at [param where], in metres: 0 or less on land.
