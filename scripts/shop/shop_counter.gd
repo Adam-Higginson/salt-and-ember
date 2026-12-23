@@ -93,7 +93,8 @@ func goods_for(item: StringName, from_player: bool) -> Array[ShopGood]:
 	return found
 
 
-## The visit: the greeting the first time, then the counter. Returns false when
+## The visit: the shop's errand if there is one, or the greeting the first time
+## and then the counter. Returns false when
 ## there's no shop, a conversation is on, or it's open already.
 func visit(player: Player3D) -> bool:
 	if shop == null or view() == null or is_open():
@@ -105,6 +106,11 @@ func visit(player: Player3D) -> bool:
 	if conversation != null and conversation.is_active():
 		return false
 	_player = player
+	if conversation != null and shop.has_errand(_state()) \
+			and conversation.begin(shop.errand, player, keeper):
+		# You've met now: no welcome the next time.
+		_state().set_flag(Shop.met_flag(shop.id))
+		return true
 	if _should_greet(conversation):
 		conversation.ended.connect(_open_after_greeting, CONNECT_ONE_SHOT)
 		if conversation.begin(shop.greeting, player, keeper):

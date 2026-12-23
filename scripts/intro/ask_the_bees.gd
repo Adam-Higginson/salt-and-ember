@@ -44,7 +44,8 @@ func is_wanted() -> bool:
 			and not Game.dialogue.is_set(&"home_supper_thyme")
 
 
-## Picks a sprig for [param player], if it's wanted and there's a hand free.
+## Picks a sprig for [param player], if it's wanted. With your hands full it's
+## still picked: Nell's range hands you the sprig when the stew wants it.
 ## Returns whether you got one.
 func pick(player: Player3D) -> bool:
 	var talk: Conversation = Conversation.find(self)
@@ -53,9 +54,7 @@ func pick(player: Player3D) -> bool:
 	if not is_wanted():
 		talk.play(WORDS, player, &"thyme_patch")
 		return false
-	if not player.toolbar.add(ItemInstance.new(THYME, ItemInstance.MIN_QUALITY)):
-		talk.play(WORDS, player, &"thyme_hands_full")
-		return false
+	player.toolbar.add(ItemInstance.new(THYME, ItemInstance.MIN_QUALITY))
 	talk.play(WORDS, player, &"thyme_picked")
 	Game.dialogue.set_flag(&"home_thyme_found")
 	Game.dialogue.set_flag(&"home_supper_thyme")

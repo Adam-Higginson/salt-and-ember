@@ -8,15 +8,15 @@
 script = ExtResource("2")
 id = &"gather"
 done_when = "home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet"
-objective = "Find Gran's wild thyme, and buy a herring and some spice for the stew."
-journal = "I need some wild thyme, the kind Gran used, and a herring from Tom and spice from Jo. Nell thinks we've still got last week's shopping money."
+objective = "Fetch the herring from Tom, the spice from Jo and Gran's wild thyme from up by the hives."
+journal = "Three things for Gran's stew. Tom's put a herring by, and Jo has the spice. The wild thyme we have to find. Ask the bees, Gran said."
 
 [sub_resource type="Resource" id="fillet"]
 script = ExtResource("2")
 id = &"fillet"
 done_when = "home_supper_cut"
 objective = "Fillet the herring at Nell's kitchen table."
-journal = "Clem cleared the board at Nell's. Three cuts with Grandad's knife to fillet the fish."
+journal = "Clem cleared the board at Nell's. Three cuts to fillet the fish."
 
 [sub_resource type="Resource" id="fish"]
 script = ExtResource("2")

@@ -641,6 +641,8 @@ surface = ExtResource("ShopPaint")
 [node name="MapLandmark" type="Marker3D" parent="."]
 script = ExtResource("map_landmark")
 picture = 3
-display_name = "General Store"
+display_name = "Jo's General Store"
+marked_when = &"home_island_map"
+way_there = Array[StringName]([&"ToCottage3", &"JettyToSummit", &"GardenWalk", &"Cottage2ToCottage4", &"ShopWalk"])
 
 [editable path="Counter3D"]

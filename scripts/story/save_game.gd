@@ -95,8 +95,9 @@ static func restore(data: Dictionary, time: TimeOfDay, spirit: LanternSpirit,
 			flags = flags.duplicate()
 			for key: String in ["home_island_map", "has_cleaning_bag", "home_clean_kitchen", "home_clean_door"]:
 				flags[key] = 1
-		# The first supper saves only lent the knife while filleting.
-		if flags.get("home_family_supper", 0) and not flags.get("has_chefs_knife", 0):
+		# The first supper saves only lent the knife while filleting. Before the
+		# cut, Nell still has it to give (#862).
+		if flags.get("home_supper_cut", 0) and not flags.get("has_chefs_knife", 0):
 			flags = flags.duplicate()
 			flags["has_chefs_knife"] = 1
 		# Clem used to lend the key. A voyage already sent to the wood has its lamp.

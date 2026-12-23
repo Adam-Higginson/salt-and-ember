@@ -223,9 +223,12 @@ func _draw_map() -> void:
 		visible_places.append(place)
 		var width: float = _extent(place)
 		labels.append(Rect2(at - Vector2.ONE * width * 0.5, Vector2.ONE * width))
-	for place: HomeChart.Place in visible_places:
-		if not place.caption.is_empty():
-			_caption(place, _screen(place.at), labels)
+	# Names that don't fit are left off, so the places you've been told about
+	# choose their spots first.
+	for told: bool in [true, false]:
+		for place: HomeChart.Place in visible_places:
+			if place.told == told and not place.caption.is_empty():
+				_caption(place, _screen(place.at), labels)
 	_arrow(player, _chart.heading, GOLD)
 	_frame(size)
 
@@ -239,7 +242,10 @@ func _caption(place: HomeChart.Place, at: Vector2, labels: Array[Rect2]) -> void
 	var half: float = _extent(place) * 0.5 + 2.0
 	var vertical: Vector2 = Vector2.DOWN * (half + 6.0)
 	var side: Vector2 = Vector2.RIGHT * (half + width * 0.5)
-	for offset: Vector2 in [vertical, -vertical, side, -side]:
+	var offsets: Array[Vector2] = [vertical, -vertical, side, -side]
+	if place.told:
+		offsets.append_array([vertical + side * 0.6, vertical - side * 0.6, vertical * 1.7])
+	for offset: Vector2 in offsets:
 		var box: Rect2 = Rect2(at + offset - Vector2(width / 2, 6), Vector2(width, 12))
 		if not Rect2(Vector2(8, 24), _page.size - Vector2(16, 51)).encloses(box):
 			continue

@@ -296,7 +296,7 @@ twin: My boat! I thought it would be halfway to the mainland by now.
 ? home_lamp
 -> gate_lamp
 twin: Not without a lamp. It'll be dark by the time we come back.
-twin: Jo's is twelve coins.
+twin: Ask Jo for hers, up at the store.
 -> END
 
 ~ gate_open
