@@ -116,7 +116,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 
 - **What you leave with:** Nell's island map with all three places and the ways to them marked, and the journal, open at Clem's list.
 - **On the step** Clem comes out after you and points at each place in turn, once. None can be seen from the step itself, so the view goes to each (the shots `way_to_toms`, `way_to_jos` and `way_to_the_bees` in `home_waters.tscn`). Last Clem points out the chain launchers by the waterwheel (#904; see [the-free-hour.md](the-free-hour.md)).
-- **On screen** three small pictures stay under the hearts until you have all three, and each is ticked as you get it (`ui/supper_list.gd`). This is the only checklist the game keeps on screen, because it is the first thing a new player is asked to do.
+- **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order, no coins, no hands needed.** Tom and Jo each hand theirs over in a line the first time you go to the counter, before you can browse (a shop's **Errand**). Jo adds the lamp for the wood.
 - **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, all from one chest once the whole house is done.
 - **Grandad's knife** is given at the kitchen table, just before you use it.
