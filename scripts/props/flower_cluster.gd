@@ -7,9 +7,9 @@ extends Node3D
 ## flower is a different colour scattered evenly. Place a few of these, give
 ## each a colour, and make some tall and loose, some low and thick.
 ##
-## The whole clump is one draw call (a MultiMesh) with no textures: the flower
-## shapes are cut in shaders/flower_cluster.gdshader, which also moves them in
-## the island's shared wind and lights the petals from behind. The flowers
+## The whole clump is one draw call (a MultiMesh) with no textures: petals,
+## bells and leaves are modelled here, and shaders/flower_cluster.gdshader
+## paints them, moves them in the island's shared wind and lights them softly. The flowers
 ## stand on the ground wherever the clump is, once the terrain has loaded.
 
 enum Kind { HEATHER, FOXGLOVE, DAISY }
@@ -57,12 +57,17 @@ enum Kind { HEATHER, FOXGLOVE, DAISY }
 		petal_colour = value
 		_apply_look()
 
+## How far round the stalk each bell is from the one below, as plants grow.
+const GOLDEN_TURN: float = 2.39996
+## How far a flower's plain version strays from it, in metres of a flower one
+## metre tall: Godot draws it once that is under a pixel.
+const PLAIN_ERROR: float = 0.015
 const SHADER: Shader = preload("res://shaders/flower_cluster.gdshader")
 ## Each kind's petals, shadow side, and (for daisies) eye.
-const PETALS: Array[Color] = [Color(0.56, 0.3, 0.66), Color(0.9, 0.42, 0.62),
-		Color(0.97, 0.95, 0.9)]
-const DEEPS: Array[Color] = [Color(0.34, 0.15, 0.45), Color(0.62, 0.18, 0.4),
-		Color(0.8, 0.78, 0.74)]
+const PETALS: Array[Color] = [Color(0.68, 0.36, 0.76), Color(0.9, 0.42, 0.62),
+		Color(0.95, 0.92, 0.85)]
+const DEEPS: Array[Color] = [Color(0.42, 0.17, 0.52), Color(0.62, 0.18, 0.4),
+		Color(0.6, 0.56, 0.6)]
 
 ## The flowers it draws: a child that is not saved with the scene (it is
 ## rebuilt from the settings above).
@@ -121,7 +126,6 @@ func _apply_look() -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = SHADER
-	_material.set_shader_parameter("kind", int(kind))
 	var petals: Color = PETALS[kind] if petal_colour.a < 0.01 else petal_colour
 	_material.set_shader_parameter("head_colour", petals)
 	_material.set_shader_parameter("head_deep", DEEPS[kind])
@@ -129,67 +133,189 @@ func _apply_look() -> void:
 	drawn.material_override = _material
 
 
-## One flower, one metre tall (each instance is scaled to its own height).
+## One flower, one metre tall (each instance is scaled to its own height), and
+## a plain version of it (#714's way) that Godot draws once it is too far off
+## to tell. Vertex colour: red is the part (0 green, 0.5 a daisy's eye, 1 a
+## petal) and green is how deep in the shade of the flower the point is.
 func _flower_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shape: Shape = Shape.new()
 	match kind:
 		Kind.HEATHER:
-			# Three spikes fanning out from one tuft.
-			for lean: float in [-0.22, 0.0, 0.24]:
-				var top: Vector3 = Vector3(lean, 1.0, lean * 0.4)
-				_card(st, Vector3.ZERO, top * 0.45, 0.025, 0.012, false)
-				for turn: float in [0.0, PI * 0.5]:
-					var along: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
-					_card(st, top * 0.4, top - top * 0.4, 0.12, 0.12, true, along)
+			_heather(shape)
 		Kind.FOXGLOVE:
-			_card(st, Vector3.ZERO, Vector3(0.0, 0.5, 0.0), 0.03, 0.02, false)
-			for turn: float in [0.0, PI * 0.5]:
-				var along: Vector3 = Vector3(cos(turn), 0.0, sin(turn))
-				_card(st, Vector3(0.0, 0.42, 0.0), Vector3(0.0, 0.58, 0.0), 0.16, 0.16, true,
-						along)
+			_foxglove(shape)
 		Kind.DAISY:
-			_card(st, Vector3.ZERO, Vector3(0.0, 0.85, 0.0), 0.03, 0.015, false)
-			# The flat face, tilted a little to the light, and a second the
-			# other way so one is always seen.
-			for tilt: float in [0.35, -0.3]:
-				_disc(st, Vector3(0.0, 0.9, 0.0), 0.12, tilt)
-	return st.commit()
+			_daisy(shape)
+	return shape.mesh()
 
 
-## A flat strip from [param base] along [param rise] (its length and way up),
-## [param base_half] wide at the foot and [param top_half] at the top. As a
-## head, its UV is the whole 0 to 1 card; as a stem it's all one colour.
-func _card(st: SurfaceTool, base: Vector3, rise: Vector3, base_half: float, top_half: float,
-		is_head: bool, across: Vector3 = Vector3.RIGHT) -> void:
-	var tip: Vector3 = base + rise
-	var flat: Color = Color(1.0 if is_head else 0.0, 0.0, 0.0, 1.0)
-	var corners: Array[Vector3] = [base - across * base_half, base + across * base_half,
-			tip + across * top_half, tip - across * top_half]
-	var uvs: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
-	for index: int in [0, 1, 2, 0, 2, 3]:
-		st.set_color(flat)
-		st.set_normal(Vector3.UP)
-		st.set_uv(uvs[index])
-		st.add_vertex(corners[index])
+# Three woody sprigs fanning out from one tuft, thick with little bells.
+func _heather(shape: Shape) -> void:
+	var tops: PackedVector3Array = [Vector3(-0.24, 0.88, 0.1), Vector3(0.03, 1.0, -0.2),
+			Vector3(0.26, 0.8, 0.12)]
+	for sprig: int in tops.size():
+		var top: Vector3 = tops[sprig]
+		shape.stem(Vector3.ZERO, top, 0.018)
+		for i: int in 11:
+			var up: float = i / 10.0
+			var around: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * GOLDEN_TURN + sprig)
+			var size: float = lerpf(0.125, 0.065, up)
+			shape.bud(top * lerpf(0.36, 1.0, up) + around * size * 0.2,
+					(around + Vector3.UP * 0.7).normalized(), size, up)
+		shape.spindle(top * 0.3, top * 1.04, 0.1)
 
 
-## A flat disc card of half-width [param half] at [param centre], tipped by
-## [param tilt] radians.
-func _disc(st: SurfaceTool, centre: Vector3, half: float, tilt: float) -> void:
-	var across: Vector3 = Vector3(cos(tilt * 3.0), 0.0, sin(tilt * 3.0))
-	var forward: Vector3 = Vector3(-across.z, 0.0, across.x)
-	var lifted: Vector3 = Vector3(0.0, sin(tilt), 0.0)
-	var corners: Array[Vector3] = [centre - across * half - forward * half - lifted,
-			centre + across * half - forward * half - lifted,
-			centre + across * half + forward * half + lifted,
-			centre - across * half + forward * half + lifted]
-	var uvs: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
-	for index: int in [0, 1, 2, 0, 2, 3]:
-		st.set_color(Color(1.0, 0.0, 0.0, 1.0))
-		st.set_normal(Vector3.UP)
-		st.set_uv(uvs[index])
-		st.add_vertex(corners[index])
+# A tall spire: bells hanging all round it, big at the foot, buds at the tip.
+func _foxglove(shape: Shape) -> void:
+	shape.stem(Vector3.ZERO, Vector3(0.0, 0.98, 0.0), 0.017)
+	for i: int in 4:
+		shape.leaf(Vector3.ZERO, i * TAU / 4.0 + 0.3, 0.24, 0.05)
+	for i: int in 13:
+		var up: float = i / 12.0
+		var around: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, i * GOLDEN_TURN)
+		var at: Vector3 = Vector3(0.0, lerpf(0.36, 0.95, up), 0.0)
+		if i < 10:
+			shape.bell(at, (around + Vector3.DOWN * 0.75).normalized(), lerpf(0.125, 0.065, up))
+		else:
+			shape.bud(at + around * 0.018, around, 0.04, 0.7)
+	shape.spindle(Vector3(0.0, 0.28, 0.0), Vector3(0.0, 1.0, 0.0), 0.12)
+
+
+# One face of cupped petals round a domed eye, tipped to be seen from a path.
+func _daisy(shape: Shape) -> void:
+	var neck: Vector3 = Vector3(0.03, 0.9, 0.0)
+	shape.stem(Vector3.ZERO, neck, 0.014)
+	for i: int in 3:
+		shape.leaf(Vector3.ZERO, i * TAU / 3.0, 0.16, 0.035)
+	shape.face(neck, Basis(Vector3.FORWARD, 0.65), 0.17, 10)
+
+
+## Gathers one flower's triangles: the whole flower, and its plain version.
+class Shape:
+	## A bell's rings, from its neck to its mouth: how far out, how wide.
+	const LONG: PackedFloat32Array = [0.05, 0.55, 1.0]
+	const WIDE: PackedFloat32Array = [0.14, 0.3, 0.42]
+
+	var _points: PackedVector3Array = PackedVector3Array()
+	var _normals: PackedVector3Array = PackedVector3Array()
+	var _colours: PackedColorArray = PackedColorArray()
+	var _whole: PackedInt32Array = PackedInt32Array()
+	var _plain: PackedInt32Array = PackedInt32Array()
+
+	func mesh() -> ArrayMesh:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _points
+		arrays[Mesh.ARRAY_NORMAL] = _normals
+		arrays[Mesh.ARRAY_COLOR] = _colours
+		arrays[Mesh.ARRAY_INDEX] = _whole
+		var made: ArrayMesh = ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {PLAIN_ERROR: _plain})
+		return made
+
+	## A three-sided stalk, narrowing to its top. Near and far.
+	func stem(foot: Vector3, top: Vector3, half: float) -> void:
+		var ring: int = _points.size()
+		for i: int in 3:
+			var out: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 3.0)
+			_point(foot + out * half, out, 0.0, 0.6)
+		var tip: int = _point(top, Vector3.UP, 0.0, 0.0)
+		for i: int in 3:
+			_both(ring + i, ring + (i + 1) % 3, tip)
+
+	## A leaf lying out from the foot, folded a little along its middle.
+	func leaf(foot: Vector3, turn: float, long: float, half: float) -> void:
+		var out: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, turn)
+		var across: Vector3 = out.cross(Vector3.UP)
+		var middle: Vector3 = foot + out * long * 0.5 + Vector3.UP * long * 0.5
+		var root: int = _point(foot, Vector3.UP, 0.0, 0.8)
+		var left: int = _point(middle - across * half, Vector3.UP - across * 0.5, 0.0, 0.3)
+		var right: int = _point(middle + across * half, Vector3.UP + across * 0.5, 0.0, 0.3)
+		var tip: int = _point(foot + out * long + Vector3.UP * long * 0.45, Vector3.UP, 0.0, 0.0)
+		_near(root, left, tip)
+		_near(root, tip, right)
+
+	## A small closed bud or floret, paler at its outer end.
+	func bud(at: Vector3, out: Vector3, size: float, up: float) -> void:
+		var side: Vector3 = out.cross(Vector3.FORWARD).normalized()
+		var foot: int = _point(at, -out, 1.0, 0.7 - up * 0.3)
+		var ring: int = _points.size()
+		for i: int in 4:
+			var to: Vector3 = side.rotated(out, TAU * i / 4.0)
+			_point(at + (out * 0.45 + to * 0.42) * size, to + out * 0.3, 1.0, 0.25 - up * 0.2)
+		var tip: int = _point(at + out * size, out, 1.0, 0.0)
+		for i: int in 4:
+			_near(ring + i, ring + (i + 1) % 4, foot)
+			_near(ring + i, ring + (i + 1) % 4, tip)
+
+	## A foxglove's bell from [param at] along [param out], its mouth flared
+	## and dark inside.
+	func bell(at: Vector3, out: Vector3, long: float) -> void:
+		var side: Vector3 = out.cross(Vector3.UP).normalized()
+		var ring: int = _points.size()
+		for r: int in 3:
+			var far: float = LONG[r]
+			var wide: float = WIDE[r]
+			for i: int in 5:
+				var to: Vector3 = side.rotated(out, TAU * i / 5.0)
+				_point(at + (out * far + to * wide) * long, to, 1.0, 0.5 - r * 0.25)
+		var throat: int = _point(at + out * long * 0.55, out, 1.0, 1.0)
+		for i: int in 5:
+			var next: int = (i + 1) % 5
+			for low: int in [ring, ring + 5]:
+				_near(low + i, low + next, low + 5 + i)
+				_near(low + next, low + 5 + next, low + 5 + i)
+			_near(ring + 10 + i, ring + 10 + next, throat)
+
+	## A daisy's face: [param petals] petals and a domed eye.
+	func face(at: Vector3, tip_by: Basis, half: float, petals: int) -> void:
+		var up: Vector3 = tip_by * Vector3.UP
+		var heart: int = _point(at, up, 1.0, 0.9)
+		for i: int in petals:
+			var turn: float = TAU * i / petals
+			var wide: float = TAU / petals * 0.52
+			# Every other petal sits a little higher, so they read as petals.
+			var lift: float = 0.012 if i % 2 == 0 else 0.03
+			var left: int = _point(at + tip_by * _rim(turn - wide, half * 0.72, lift), up, 1.0, 0.3)
+			var right: int = _point(at + tip_by * _rim(turn + wide, half * 0.72, lift), up, 1.0, 0.3)
+			var end: int = _point(at + tip_by * _rim(turn, half, lift - 0.008), up, 1.0, 0.0)
+			_both(heart, left, right)
+			_near(left, end, right)
+		var ring: int = _points.size()
+		for i: int in 6:
+			var to: Vector3 = tip_by * _rim(TAU * i / 6.0, 0.055, 0.02)
+			_point(at + to, to.normalized() + up, 0.5, 0.5)
+		var crown: int = _point(at + up * 0.055, up, 0.5, 0.0)
+		for i: int in 6:
+			_both(ring + i, ring + (i + 1) % 6, crown)
+
+	## The far version of a flowering spike: one four-sided spindle.
+	func spindle(foot: Vector3, top: Vector3, half: float) -> void:
+		var low: int = _point(foot, Vector3.UP, 1.0, 0.8)
+		var ring: int = _points.size()
+		for i: int in 4:
+			var out: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 4.0)
+			_point(foot.lerp(top, 0.35) + out * half, out, 1.0, 0.35)
+		var high: int = _point(top, Vector3.UP, 1.0, 0.0)
+		for i: int in 4:
+			var next: int = ring + (i + 1) % 4
+			_plain.append_array([low, ring + i, next, ring + i, high, next])
+
+	func _rim(turn: float, far: float, lift: float) -> Vector3:
+		return Vector3(cos(turn) * far, lift, sin(turn) * far)
+
+	func _point(at: Vector3, normal: Vector3, part: float, deep: float) -> int:
+		_points.append(at)
+		_normals.append(normal.normalized())
+		_colours.append(Color(part, deep, 0.0))
+		return _points.size() - 1
+
+	func _near(a: int, b: int, c: int) -> void:
+		_whole.append_array([a, b, c])
+
+	func _both(a: int, b: int, c: int) -> void:
+		_near(a, b, c)
+		_plain.append_array([a, b, c])
 
 
 func _drawing() -> MultiMeshInstance3D:
