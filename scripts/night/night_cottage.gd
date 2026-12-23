@@ -340,8 +340,8 @@ func _left_behind(previous: Camera3D) -> void:
 	await _wait(0.6)
 	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 1.7)
 	await _wait(0.62)
-	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.75, 0, -4.9),
-			Vector3(1.5, 0, -5.5), Vector3(4.6, 0, -5.9), Vector3(8.0, 0, -6.2)]), 1.7)
+	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.72, 0, -5.4),
+			Vector3(1.0, 0, -6.6), Vector3(2.6, 0, -6.65), Vector3(8.0, 0, -6.3)]), 1.7)
 	await _wait(3.6)
 	set_process(false)
 	_nell_walk.stop()
