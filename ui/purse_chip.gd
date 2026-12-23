@@ -73,6 +73,12 @@ func _ready() -> void:
 	pockets.coins_changed.connect(_on_coins_changed)
 
 
+# Whatever pauses the game takes the screen, and _process stops with it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_count_panel.hide()
+
+
 # Long action descriptions can wrap. Follow their lower edge only while
 # the purse is on screen, including during device changes.
 func _process(_delta: float) -> void:
@@ -106,6 +112,11 @@ static func describe(coins: int, change: int) -> String:
 ## Whether the chip is showing at all now.
 func is_showing() -> bool:
 	return _panel.modulate.a > 0.01
+
+
+## Whether the count in the corner is showing now.
+func is_counting() -> bool:
+	return _count_panel.visible
 
 
 func _on_coins_changed(coins: int, change: int) -> void:

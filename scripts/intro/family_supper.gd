@@ -277,7 +277,10 @@ func _prompt(_who: Player3D) -> String:
 	if _has(&"home_supper_ready"):
 		return "Serve the stew"
 	if _has(&"home_supper_fish_in"):
-		return "Add the thyme" if _is_ready(THYME) else "Select the thyme for the stock"
+		if _is_ready(THYME):
+			return "Add the thyme"
+		return "Select the thyme for the stock" if _player.toolbar.has_item(THYME.id) \
+				else "Take a sprig of thyme"
 	if _is_ready(FILLET):
 		return "Add fillet to %s" % PanFeel.dish_words(pot.get_contents()[0])
 	if board.slot.get_item().contents.get_contents().has(_fillet):

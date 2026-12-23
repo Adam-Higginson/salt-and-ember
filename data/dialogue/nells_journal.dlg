@@ -67,8 +67,10 @@ twin: Shall we put the map in our journal? I tucked it away with the passage mon
 # Finished since she offered. She says so once, then carries on.
 ~ praise
 nell: I've just been upstairs. Every window, and not a speck of mud from the top step to the bottom. I've not seen this house shine like that since your gran had it.
-nell: I'm proud of you, love. The money's in the chest by the front door, and you've earned every bit.
 set home_clean_praised
+nell: I'm proud of you, love.
+? not home_clean_reward
+nell: The money's in the chest by the front door, and you've earned every bit.
 -> END
 
 ~ reminder

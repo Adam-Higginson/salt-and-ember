@@ -354,7 +354,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"journal") and _read_journal():
 		get_viewport().set_input_as_handled()
 	# Only the key: the pad's button for it plays the flute out here.
+	# Nor in the wood's fight, where a hurried R is a try at a parry.
 	elif event is InputEventKey and event.is_action_pressed(&"journal_recipes") \
+			and (_fighter == null or _fighter.woodland_opponent == null) \
 			and _read_journal(true):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pocket_flute") and _walk.player.can_dodge() \

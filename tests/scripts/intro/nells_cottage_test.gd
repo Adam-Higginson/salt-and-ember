@@ -737,3 +737,25 @@ func test_nell_notices_a_house_cleaned_before_she_asked() -> void:
 			talk.advance()
 	assert_bool(state.is_set(&"home_island_map")).is_true()
 	assert_bool(state.is_set(&"home_clean_praised")).is_true()
+
+
+func test_nell_only_points_to_the_chest_while_the_money_is_in_it() -> void:
+	for taken: bool in [false, true]:
+		var state: DialogueState = DialogueState.new()
+		for flag: StringName in [&"home_journal_asked", &"has_cleaning_bag",
+				&"home_clean_kitchen", &"home_clean_door", &"home_island_map",
+				&"home_clean_front_left", &"home_clean_front_right", &"home_clean_rear_left",
+				&"home_clean_rear_right", &"home_clean_stair", &"home_clean_landing"]:
+			state.set_flag(flag)
+		if taken:
+			state.set_flag(&"home_clean_reward")
+		var talk: DialogueRunner = DialogueRunner.new()
+		assert_bool(talk.start(DialogueLibrary.find(&"nells_journal"), state,
+				&"reminder")).is_true()
+		var said: String = ""
+		for step: int in 10:
+			if talk.is_active():
+				said += talk.line.text
+				talk.advance()
+		assert_bool(state.is_set(&"home_clean_praised")).is_true()
+		assert_bool(said.contains("chest")).is_equal(not taken)

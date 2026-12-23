@@ -187,3 +187,16 @@ func test_the_givers_scripts_have_their_job_sections() -> void:
 		for section: StringName in wanted[who]:
 			assert_bool(tree.has_section(section)) \
 					.override_failure_message("%s.dlg has no ~ %s" % [who, section]).is_true()
+
+
+func test_the_coin_count_steps_aside_while_the_game_is_paused() -> void:
+	var chip: PurseChip = _jobs.get_node("PurseChip") as PurseChip
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(chip.is_counting()).is_true()
+	get_tree().paused = true
+	assert_bool(chip.is_counting()).is_false()
+	get_tree().paused = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(chip.is_counting()).is_true()
