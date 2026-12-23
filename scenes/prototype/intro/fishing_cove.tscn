@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://btshnjpcr21g2"]
+
+[ext_resource type="Script" uid="uid://fory1rhlfwly" path="res://scripts/fishing/fishing_cove.gd" id="1_cove"]
+[ext_resource type="Script" uid="uid://cshifey0rl3nu" path="res://scripts/fishing/shoal.gd" id="2_shoal"]
+[ext_resource type="Script" uid="uid://dmfidetxen00b" path="res://scripts/fishing/big_fish.gd" id="3_big"]
+[ext_resource type="Resource" uid="uid://crtnnaxnt4p4t" path="res://data/appetites/shoal.tres" id="4_likes"]
+[ext_resource type="Resource" uid="uid://2ppt3ney3r5u" path="res://data/appetites/big_fish.tres" id="5_likes"]
+[ext_resource type="Resource" uid="uid://n3xmlmubtfi6" path="res://data/items/mackerel.tres" id="6_mackerel"]
+
+[node name="FishingCove" type="StaticBody3D"]
+editor_description = "The cove under the lower fall (#905). +Z runs out to sea. The bed is the island's own ground: tools/terrain/lay_fishing_cove.gd lays it. Home and Roam on the Shoal and the Mackerel are across and out from here, in metres."
+script = ExtResource("1_cove")
+level = 0.0
+half_width = 8.0
+reach = 24.0
+calm_middle = Vector2(0, 7)
+calm_radius = 9.0
+calm_edge = 18.0
+
+[node name="Shoal" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("cove")]
+script = ExtResource("2_shoal")
+cove = NodePath("..")
+home = Vector2(0.3, 5.9)
+roam = Vector2(2.6, 1.1)
+appetite = ExtResource("4_likes")
+glow = 0.2
+
+[node name="Mackerel" type="Node3D" parent="." node_paths=PackedStringArray("cove")]
+script = ExtResource("3_big")
+cove = NodePath("..")
+item = ExtResource("6_mackerel")
+home = Vector2(0, 11.5)
+roam = Vector2(4, 0.8)
+appetite = ExtResource("5_likes")

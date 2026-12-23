@@ -9,9 +9,10 @@ signal scattered
 const LOOK: Shader = preload("res://shaders/fish.gdshader")
 const CRUISE: float = 0.7
 const DART: float = 4.2
-## How long a fright lasts, in seconds, and how far out they go to be safe, in metres.
+## How long a fright lasts, in seconds, and how far short of the open sea they go to be
+## safe, in metres.
 const FRIGHT: float = 6.0
-const SAFE_OUT: float = 22.0
+const SAFE_SHORT: float = 10.0
 ## How long before another comes to take a caught one's place, in seconds.
 const RESTOCK: float = 25.0
 const LENGTH: float = 0.42
@@ -29,6 +30,8 @@ const CROWD: float = 0.55
 @export var count: int = 16
 @export var appetite: Appetite
 @export var seed_value: int = 7
+## How much light of their own they have, to be made out through the water.
+@export_range(0.0, 1.0) var glow: float = 0.7
 
 var _at: PackedVector3Array = []
 var _going: PackedVector3Array = []
@@ -51,7 +54,7 @@ func _ready() -> void:
 	custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 40, 400))
 	var look: ShaderMaterial = ShaderMaterial.new()
 	look.shader = LOOK
-	look.set_shader_parameter(&"glow", 0.7)
+	look.set_shader_parameter(&"glow", glow)
 	material_override = look
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -78,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		if _missing[i] > 0.0:
 			_missing[i] -= delta
 			if _missing[i] <= 0.0:
-				_at[i] = cove.to_global(Vector3(home.x, 0.0, SAFE_OUT))
+				_at[i] = cove.to_global(Vector3(home.x, 0.0, cove.reach - SAFE_SHORT))
 			continue
 		_swim(i, delta)
 	_draw()
@@ -171,7 +174,7 @@ func _swim(i: int, delta: float) -> void:
 		pace = DART if _fright[i] > FRIGHT - 1.6 else CRUISE
 		var away: Vector3 = _flat(_at[i] - _from[i]).normalized()
 		goal = cove.to_local(_at[i] + away * 5.0)
-		goal.z = maxf(goal.z, SAFE_OUT + _places[i].z)
+		goal.z = maxf(goal.z, cove.reach - SAFE_SHORT + _places[i].z)
 		goal = cove.to_global(goal)
 	elif is_feeding():
 		var turn: float = _time * (0.9 + 0.2 * _places[i].z) + TAU * i / count

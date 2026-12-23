@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 			_left -= delta
 			var away: Vector3 = Shoal._flat(global_position - _from).normalized() * 6.0
 			var out: Vector3 = cove.to_local(global_position + away)
-			out.z = 29.0
+			out.z = cove.reach - 3.0
 			_swim(cove.to_global(out), BOLT if _left > BOLT_SECONDS - 1.5 else CRUISE, 7.0, delta)
 			if _left <= 0.0:
 				state = State.SWIMMING
@@ -134,7 +134,7 @@ func lie(at: Vector3, way: Vector3, roll: float) -> void:
 func _come_back() -> void:
 	state = State.SWIMMING
 	_time = 0.0
-	global_position = _place(cove.to_global(Vector3(home.x, 0, 29.0)))
+	global_position = _place(cove.to_global(Vector3(home.x, 0, cove.reach - 3.0)))
 	show()
 
 

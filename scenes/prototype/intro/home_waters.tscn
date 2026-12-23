@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/fishing_cove.tscn" id="905_cove"]
 [ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
@@ -1193,6 +1194,18 @@ script = ExtResource("904_hook")
 player = NodePath("../Player")
 sneaker = NodePath("../Sneaker")
 
+[node name="FishingCove" parent="." node_paths=PackedStringArray("player", "terrain", "sea") instance=ExtResource("905_cove")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -14.8, 0, 8.6)
+player = NodePath("../Player")
+terrain = NodePath("../Island/Terrain")
+sea = NodePath("../SeaSurface")
+
+[node name="Shoal" parent="FishingCove" index="0" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="Mackerel" parent="FishingCove" index="1" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
 [node name="Launchers" parent="." instance=ExtResource("904_routes")]
 
 [node name="Board" parent="Launchers" index="0" node_paths=PackedStringArray("player")]
@@ -1883,3 +1896,5 @@ transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074
 [editable path="IslandStorm"]
 
 [editable path="Launchers"]
+
+[editable path="FishingCove"]
