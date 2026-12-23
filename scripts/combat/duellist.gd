@@ -446,6 +446,17 @@ func is_busy() -> bool:
 	return _down or _in_story_duel() or is_instance_valid(_shown)
 
 
+## Whether anything is after you, locked on to or not.
+func is_threatened() -> bool:
+	if is_busy():
+		return true
+	for node: Node in get_tree().get_nodes_in_group(Crab.GROUP):
+		var crab: Crab = node as Crab
+		if crab != null and crab.is_after_you():
+			return true
+	return false
+
+
 ## What beat you, for what's said about it: &"stumpback", &"hollow", &"crab",
 ## &"fall", or &"" for anything else.
 func foe() -> StringName:

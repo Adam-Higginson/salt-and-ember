@@ -61,6 +61,14 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - **Nobody is trapped.** Settings and Crafts open anywhere, conversations and cutscenes included, and the scene stands still behind them, its music included. The inventory stays locked there, its tab greyed, and the page turns past it. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 
+### The HUD fades away
+While you explore, the HUD shows only what matters now (Adam, 23 December 2026). **Hearts** show while you're hurt or in a fight, **coins** when they change and at a shop's counter, and **the toolbar** when what you hold changes, when Use would do something to what's in front of you, and while your hands are busy. Each stays about three seconds more, then fades. **What to do next** fades once read, and comes back when it changes or after you have stood still for eight seconds. The action prompt and the unread book and pot come and go as they always have.
+
+- **One button shows it all** for about four seconds: H, or up on the D-pad. The first time the toolbar fades, the button is named in its place, until you've used it once.
+- **It all stays up on the walk to Nell's**, while a new player learns what's there.
+- **HUD: Always on** in Settings keeps it all in sight, and so does the high contrast HUD.
+- The rules are in `ui/hud_presence.gd` and `ui/hud_3d.gd`.
+
 ### Inventory screen (#546)
 Page one of the pause screen. `I` jumps straight to it, as `Esc` and Start do when you're free to act; the world pauses behind it and the cursor is freed. It can't be opened in a conversation or cutscene, over a book or while chopping.
 
@@ -104,6 +112,7 @@ Every object follows these, so new ones need no new buttons.
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
+| Show the HUD | H | D-pad up | Bring back the hearts, coins, toolbar and what to do next for a moment. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
