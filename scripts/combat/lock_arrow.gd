@@ -2,7 +2,8 @@ class_name LockArrow
 extends MeshInstance3D
 ## The arrow over whatever the player is locked on to, and what to do about it.
 ## Its shape says so as well as its colour: a plain arrow to watch it, two
-## pointing aside to get out of the way, and a gold pair pumping to strike.
+## pointing aside to step out of the way, a third with them to back right off, and
+## a gold pair pumping to strike.
 ##
 ## Drawn over everything, always facing the camera, by [LockOn].
 
@@ -22,8 +23,9 @@ var over: Node3D = null:
 
 var _arrive: float = 0.0
 var _time: float = 0.0
-## How far the shape has turned into each of the other two, from 0 to 1.
+## How far the shape has turned into each of the others, from 0 to 1.
 var _dodge: float = 0.0
+var _clear: float = 0.0
 var _strike: float = 0.0
 var _drawn: ImmediateMesh = ImmediateMesh.new()
 
@@ -55,7 +57,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	_arrive = move_toward(_arrive, 1.0, delta * 6.0)
 	var says: LockOn.Sign = LockOn.sign_of(over)
-	_dodge = move_toward(_dodge, 1.0 if says == LockOn.Sign.DODGE else 0.0, delta * 9.0)
+	_dodge = move_toward(_dodge, 1.0 if says in [LockOn.Sign.DODGE, LockOn.Sign.CLEAR] else 0.0,
+			delta * 9.0)
+	_clear = move_toward(_clear, 1.0 if says == LockOn.Sign.CLEAR else 0.0, delta * 9.0)
 	_strike = move_toward(_strike, 1.0 if says == LockOn.Sign.STRIKE else 0.0, delta * 9.0)
 	var pump: float = 0.5 + 0.5 * sin(_time * 13.0)
 	var lift: float = 0.04 * sin(_time * 2.6) * (1.0 - _strike) - 0.09 * pump * _strike \
@@ -77,6 +81,8 @@ func _draw_shapes(pump: float) -> void:
 		for side: float in [-1.0, 1.0]:
 			_arrow(Vector2(side * 0.24 * _dodge, 0.0), size * lerpf(1.0, 0.95, _dodge),
 					side * PI * 0.5 * _dodge, colour)
+		if _clear > 0.01:
+			_arrow(Vector2(0, -0.24 * _clear), size * 0.95 * _clear, 0.0, colour)
 	else:
 		_arrow(Vector2.ZERO, size, 0.0, colour)
 	if _strike > 0.01:

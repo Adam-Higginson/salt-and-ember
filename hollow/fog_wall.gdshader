@@ -15,7 +15,7 @@ void fragment() {
 			+ texture(field, at * 2.5 - bend * 0.8 + vec2(TIME * drift, 0.0)).r * 0.12;
 	// A cylinder's side takes only the top half of its texture.
 	float height = 1.0 - UV.y * 2.0;
-	float body = smoothstep(0.38 + height * 0.3, 0.68 + height * 0.22, folds);
+	float body = smoothstep(0.28 + height * 0.3, 0.8 + height * 0.2, folds);
 	ALBEDO = mix(mist, pale, smoothstep(0.45, 0.75, folds) * (1.0 - height));
 	ALPHA = body * thick * smoothstep(1.0, 0.45, height) * smoothstep(0.0, 0.3, height);
 }

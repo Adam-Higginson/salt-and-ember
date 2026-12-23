@@ -36,7 +36,9 @@ func test_a_pan_stops_only_what_the_arrow_says_it_can() -> void:
 			foe._use(move)
 			foe.cycle.reset()
 			foe.cycle.engage()
-			var dodge: bool = foe.lock_sign() == LockOn.Sign.DODGE
+			var dodge: bool = foe.lock_sign() in [LockOn.Sign.DODGE, LockOn.Sign.CLEAR]
+			# Stepping aside is no answer to what lands all round.
+			assert_bool(foe.lock_sign() == LockOn.Sign.CLEAR).is_equal(move.lands_all_round())
 			assert_bool(dodge).is_equal(not move.can_parry)
 			fighter._invulnerable_left = 0.0
 			fighter.hearts.refill()
@@ -56,6 +58,29 @@ func test_it_says_strike_only_while_a_cut_would_count() -> void:
 			assert_bool(foe.cycle.is_open()).is_true()
 			# And there is still time to act on it.
 			assert_float(foe.exposed()).is_greater(0.0)
+
+
+func test_it_makes_room_for_a_leap_and_never_corners_you_with_a_slam() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var leap: Array[Array] = [[Reckoning.POUNCE], [Reckoning.REACH]]
+	foe.take_up(leap)
+	foe.unfolding = Hollow.REVEAL
+	foe._fight(0.02)
+	assert_object(foe.move).is_same(Reckoning.POUNCE)
+	assert_float(foe.velocity.dot(foe.global_position - player.global_position)).is_greater(0.0)
+	# Kept from it, it does something else.
+	for i: int in 80:
+		foe._fight(0.02)
+	assert_object(foe.move).is_same(Reckoning.REACH)
+
+	var slam: Array[Array] = [[Reckoning.SLAM], [Reckoning.REACH]]
+	foe.take_up(slam)
+	assert_object(foe.move).is_same(Reckoning.SLAM)
+	foe.ground = player.global_position + Vector3(10, 0, 0)
+	foe.ground_radius = 11.0
+	foe.take_up(slam)
+	assert_object(foe.move).is_same(Reckoning.REACH)
 
 
 func test_the_face_below_is_hurt_as_much_and_goes_with_it() -> void:

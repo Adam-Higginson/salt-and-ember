@@ -248,6 +248,21 @@ func _open() -> void:
 	_cycle.tick(_cycle.windup_seconds + _cycle.attack_seconds)
 
 
+func test_a_perfect_parry_earns_a_bigger_opening() -> void:
+	var taken: Array[int] = []
+	for perfect: bool in [false, true]:
+		var cycle: CrabCycle = CrabCycle.new()
+		cycle.health = 1000
+		cycle.opening_limit = 35
+		cycle.flipped_limit = 60
+		cycle.engage()
+		cycle.tick(cycle.windup_seconds)
+		cycle.parry(perfect)
+		cycle.take_strike(200)
+		taken.append(cycle.damage_taken)
+	assert_array(taken).is_equal([35, 60])
+
+
 func test_one_opening_can_only_do_so_much() -> void:
 	var cycle: CrabCycle = CrabCycle.new()
 	cycle.health = 100

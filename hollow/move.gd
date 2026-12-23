@@ -35,6 +35,11 @@ extends Resource
 @export var can_parry: bool = true
 
 
+## Whether the only answer is to back out of it: it lands all round, and through a pan.
+func lands_all_round() -> bool:
+	return not can_parry and leap <= 0.0
+
+
 ## Where in the clip, in seconds, it is [param through] a state of the fight, from 0 to 1.
 func clip_time(state: CrabCycle.State, through: float) -> float:
 	match state:

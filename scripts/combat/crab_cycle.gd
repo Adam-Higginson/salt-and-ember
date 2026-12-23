@@ -57,6 +57,8 @@ var health: int = 80
 ## The most damage one opening can do, or 0 for no limit. At the limit it breaks
 ## free, so a long fight is won over many openings and not in one lucky one.
 var opening_limit: int = 0
+## The same once it is on its back, or 0 for the same as any other: a perfect parry earns more.
+var flipped_limit: int = 0
 ## The most damage it can have taken for now, or 0 for no limit: a fight in
 ## stages ends each one here, however hard the last blow was.
 var hold_at: int = 0
@@ -160,8 +162,10 @@ func take_strike(damage: int = 1) -> bool:
 	if not is_open():
 		return false
 	var dealt: int = maxi(damage, 0)
-	if opening_limit > 0:
-		dealt = mini(dealt, opening_limit - _this_opening)
+	var limit: int = flipped_limit if _state == State.FLIPPED and flipped_limit > 0 \
+			else opening_limit
+	if limit > 0:
+		dealt = mini(dealt, limit - _this_opening)
 	if hold_at > 0:
 		dealt = clampi(hold_at - _damage, 0, dealt)
 	_damage += dealt
@@ -169,7 +173,7 @@ func take_strike(damage: int = 1) -> bool:
 	if _damage >= health:
 		_enter(State.DEAD)
 		died.emit()
-	elif (opening_limit > 0 and _this_opening >= opening_limit) \
+	elif (limit > 0 and _this_opening >= limit) \
 			or (hold_at > 0 and _damage >= hold_at):
 		_enter(State.IDLE)
 	return true

@@ -85,6 +85,11 @@ func expose(amount: float) -> void:
 	_materials[1].set_shader_parameter("open", clampf(amount, 0.0, 1.0))
 
 
+## How far a blow has gathered, from 0 to 1.
+func gather(amount: float) -> void:
+	_materials[3].set_shader_parameter("gather", clampf(amount, 0.0, 1.0))
+
+
 func finish(kind: String) -> ShaderMaterial:
 	match kind:
 		"Mask":

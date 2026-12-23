@@ -7,8 +7,8 @@ extends Node3D
 ## It carries its own air, given to the player's camera by [method enter], so it
 ## can stand in the same world as the island and share none of its weather.
 
+const Hollow = preload("res://hollow/hollow.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
-const Sinew = preload("res://hollow/sinew.gd")
 const WATER: Shader = preload("res://hollow/black_water.gdshader")
 const FACE: Shader = preload("res://hollow/under_face.gdshader")
 const FOG: Shader = preload("res://hollow/fog_wall.gdshader")
@@ -47,6 +47,8 @@ const STRIDE: float = 0.72
 const FLINCH: float = 1.8
 ## What is under the water or lies on it, left out of the picture the mirror takes.
 const UNDER_LAYER: int = 19
+## What the lamps are made of, which their own light would only burn white.
+const LAMP_LAYER: int = 17
 ## The mirror's size, as a share of the screen's.
 const MIRROR_SIZE: float = 0.6
 ## The fog's colour with most of the lamps lit, and with one.
@@ -201,6 +203,12 @@ func _process(delta: float) -> void:
 	_water.set_shader_parameter(&"treads", _treads)
 	_look_up(delta)
 	_reflect()
+	if not is_instance_valid(_foe):
+		_water.set_shader_parameter(&"gathered", 0.0)
+	elif _foe is Hollow:
+		var mark: Dictionary[StringName, Variant] = (_foe as Hollow).mark()
+		for part: StringName in mark:
+			_water.set_shader_parameter(part, mark[part])
 	for i: int in _lights.size():
 		_lights[i].light_energy = (3.0 + 0.35 * sin(_time * 1.7 + i * 2.1) * sin(_time * 0.9 + i)) \
 				* _lit[i]
@@ -446,6 +454,7 @@ func _make_mirror() -> void:
 	_mirror_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_mirror_air.glow_enabled = false
 	_mirror.use_hdr_2d = true
+	_mirror.msaa_3d = Viewport.MSAA_2X
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_mirror.positional_shadow_atlas_size = 0
 	add_child(_mirror)
@@ -491,14 +500,14 @@ func _darken(colour: Color) -> void:
 	_water.set_shader_parameter(&"mist", colour)
 	for folds: ShaderMaterial in _folds:
 		folds.set_shader_parameter(&"mist", colour)
-		folds.set_shader_parameter(&"pale", colour * 2.1)
+		folds.set_shader_parameter(&"pale", colour * 1.65)
 
 
 func _make_door() -> void:
 	var timber: StandardMaterial3D = _paint(Color("3d3029"), 0.9)
 	var stone: StandardMaterial3D = _paint(Color("4b4a52"), 0.95)
 	# The light of the kitchen behind it, all round the edges of the leaf.
-	_hang_door(self, DOOR, _glow(FLAME, 1.3), timber, stone)
+	_hang_door(self, DOOR, _glow(FLAME, 0.55), timber, stone)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = FLAME
 	light.light_energy = 1.5
@@ -520,9 +529,9 @@ func _make_other_door() -> void:
 	for part: Node in leaf.find_children("*", "MeshInstance3D", true, false):
 		(part as MeshInstance3D).material_override = timber
 	# Light finds its way round a door that doesn't fit, more in some places than in others.
-	for strip: Array in [[-0.5, 1.55, 0.024, 1.1], [-0.505, 0.55, 0.036, 0.7], [0.5, 1.75, 0.03, 0.75],
-			[0.5, 0.8, 0.018, 1.0], [-0.2, 2.2, 0.55, 0.022], [0.3, 2.195, 0.35, 0.034],
-			[0.05, 0.15, 0.85, 0.034]]:
+	for strip: Array in [[-0.5, 1.55, 0.05, 1.1], [-0.505, 0.55, 0.07, 0.7], [0.5, 1.75, 0.06, 0.75],
+			[0.5, 0.8, 0.045, 1.0], [-0.2, 2.2, 0.55, 0.045], [0.3, 2.195, 0.35, 0.06],
+			[0.05, 0.15, 0.85, 0.06]]:
 		var x: float = strip[0]
 		var y: float = strip[1]
 		var wide: float = strip[2]
@@ -575,18 +584,21 @@ func _make_lamp(i: int) -> void:
 	var post: Node3D = Node3D.new()
 	add_child(post)
 	post.transform = Transform3D(lean, at)
-	_block(post, Vector3(0, 0.95, 0), Vector3(0.075, 1.9, 0.075), iron)
+	_block(post, Vector3(0, 0.85, 0), Vector3(0.075, 2.1, 0.075), iron)
 	_block(post, Vector3(-0.2, 1.93, 0), Vector3(0.5, 0.05, 0.05), iron)
 	var lamp: Node3D = LAMPS[i % LAMPS.size()].instantiate() as Node3D
 	post.add_child(lamp)
 	lamp.position = Vector3(-0.38, 1.5, 0)
 	for glass: Node in lamp.find_children("Glass*", "MeshInstance3D", true, false):
 		(glass as MeshInstance3D).material_override = glow
+	for part: Node in lamp.find_children("*", "VisualInstance3D", true, false):
+		(part as VisualInstance3D).layers = 1 << (LAMP_LAYER - 1)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = FLAME
 	light.omni_range = 7.5
 	light.light_specular = 0.0
 	light.omni_attenuation = 1.3
+	light.light_cull_mask &= ~(1 << (LAMP_LAYER - 1))
 	add_child(light)
 	light.position = at + lean * Vector3(-0.38, 1.5, 0)
 	_lights.append(light)
@@ -624,8 +636,6 @@ func _make_halo(at: Vector3) -> void:
 # Two hands, if you count them. Nobody is told to.
 func _make_fingers() -> void:
 	var skin: StandardMaterial3D = _paint(Color("0b0b12"), 1.0)
-	var bone: ArrayMesh = Sinew.sculpt([0.96, 0.9, 0.82, 0.78, 0.8, 0.86, 0.92], 0.4, 0.06)
-	var tip: ArrayMesh = Sinew.sculpt([0.96, 0.86, 0.74, 0.5, 0.05], 0.17, 0.2)
 	var spread: Array[float] = [-0.86, -0.27, 0.0, 0.25, 0.49]
 	var lengths: Array[float] = [0.5, 0.88, 1.0, 0.92, 0.7]
 	for hand: int in 2:
@@ -635,25 +645,49 @@ func _make_fingers() -> void:
 			var out_from: Vector3 = Vector3(cos(angle), 0, sin(angle))
 			var foot: Vector3 = out_from * (28.0 + (2.4 if i == 0 else 0.7 * absf(i - 2.0)))
 			var size: float = lengths[i]
-			var joints: Array[Vector3] = [foot + Vector3.DOWN * 0.4,
-				foot + out_from * 3.4 + Vector3.UP * 9.4 * size,
-				foot + out_from * 1.0 + Vector3.UP * 16.6 * size,
-				foot - out_from * 7.5 + Vector3.UP * 17.6 * size]
-			for joint: int in 3:
-				var run: Vector3 = joints[joint + 1] - joints[joint]
-				var piece: MeshInstance3D = _show(tip if joint == 2 else bone, self)
-				piece.material_override = skin
-				var girth: float = [1.45, 1.32, 1.18][joint] * lerpf(0.75, 1.0, size)
-				if joint > 0:
-					var knuckle: SphereMesh = SphereMesh.new()
-					knuckle.radius = girth * 1.06
-					knuckle.height = girth * 2.3
-					var bump: MeshInstance3D = _show(knuckle, self)
-					bump.material_override = skin
-					bump.position = joints[joint]
-				piece.transform = Transform3D(Basis(Quaternion(Vector3.UP, run.normalized())) \
-						.scaled_local(Vector3(girth, run.length() * 0.5, girth)),
-						joints[joint].lerp(joints[joint + 1], 0.5))
+			var bones: Curve3D = Curve3D.new()
+			for joint: Array in [[0.0, -3.0, 3.0], [3.4, 9.4 * size, 3.2], [1.2, 16.2 * size, 2.4],
+					[-7.0, 17.4 * size, 2.0]]:
+				var out: float = joint[0]
+				var height: float = joint[1]
+				var soft: float = joint[2]
+				# Along the way it is going there: straighter in the bone, bent at the knuckle.
+				var lean: Vector3 = (Vector3.UP if height < 12.0 * size
+						else Vector3.UP * 0.6 - out_from if out > 0.0
+						else -out_from - Vector3.UP * 0.7).normalized() * soft * size
+				bones.add_point(foot + out_from * out + Vector3.UP * height, -lean, lean)
+			var finger: MeshInstance3D = _show(_grow_finger(bones, lerpf(1.1, 1.45, size)), self)
+			finger.material_override = skin
+
+
+# One finger along [param bones]: it swells at its knuckles and thins to a nail.
+func _grow_finger(bones: Curve3D, girth: float) -> ArrayMesh:
+	const RINGS: int = 40
+	const SIDES: int = 14
+	var skin: SurfaceTool = SurfaceTool.new()
+	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length: float = bones.get_baked_length()
+	var knuckles: Array[float] = [bones.get_closest_offset(bones.get_point_position(1)) / length,
+		bones.get_closest_offset(bones.get_point_position(2)) / length]
+	for ring: int in RINGS + 1:
+		var along: float = float(ring) / RINGS
+		var turn: Transform3D = bones.sample_baked_with_rotation(along * length, true)
+		var thick: float = girth * lerpf(1.0, 0.6, along) * sqrt(1.0 - pow(along, 7.0))
+		for knuckle: float in knuckles:
+			thick *= 1.0 + 0.24 * exp(-pow((along - knuckle) / 0.045, 2.0))
+		for side: int in SIDES + 1:
+			var angle: float = TAU * side / SIDES
+			# Tendons down the length of it, so it isn't a pipe.
+			var rough: float = 1.0 + 0.05 * sin(angle * 3.0 + along * 5.0) + 0.03 * sin(angle * 5.0)
+			skin.set_smooth_group(0)
+			skin.add_vertex(turn * (Vector3(cos(angle), sin(angle), 0.0) * thick * rough))
+	for ring: int in RINGS:
+		for side: int in SIDES:
+			var at: int = ring * (SIDES + 1) + side
+			for corner: int in [0, SIDES + 1, 1, 1, SIDES + 1, SIDES + 2]:
+				skin.add_index(at + corner)
+	skin.generate_normals()
+	return skin.commit()
 
 
 func _make_fog() -> void:

@@ -7,6 +7,8 @@ uniform float drained = 0.0;
 uniform float crack : hint_range(0.0, 1.0) = 0.0;
 // Lit warm from inside while it can be cut.
 uniform float open : hint_range(0.0, 1.0) = 0.0;
+// How far a blow has gathered: its hands catch a cold light, to be read against the dark.
+uniform float gather : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world_pos;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 varying vec3 local_pos;
@@ -69,6 +71,11 @@ void fragment() {
 			tide = mix(vec3(0.115, 0.068, 0.055), vec3(0.46, 0.35, 0.29), stria) * (1.0 - wear * 0.66);
 		}
 		ALBEDO = tide + rim * vec3(0.06, 0.078, 0.14);
+		if (finish == 0) {
+			ALBEDO = mix(ALBEDO, vec3(0.8, 0.86, 0.95) * dot(ALBEDO, vec3(0.3, 0.5, 0.2)), drained * 0.85);
+		} else {
+			EMISSION = vec3(0.03, 0.04, 0.052) * gather * drained * (0.5 + stria);
+		}
 	}
 	ROUGHNESS = 0.76;
 	if (erosion > 0.0) {

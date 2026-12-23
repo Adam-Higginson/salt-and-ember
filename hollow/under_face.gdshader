@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled;
 
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
-uniform vec3 pale : source_color = vec3(0.54, 0.59, 0.63);
+uniform vec3 pale : source_color = vec3(0.48, 0.53, 0.57);
 // The water's own dark, which it is lost in when it isn't shown.
 uniform vec3 deep : source_color = vec3(0.012, 0.013, 0.024);
 uniform float shown : hint_range(0.0, 1.0) = 1.0;

@@ -17,9 +17,11 @@ func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
 	var fighter: Duellist = duellist_of(player)
 	assert_int(fight.stage).is_equal(Reckoning.Act.DUEL)
 
+	fighter.hearts.hurt(1)
 	_cut_down(hollow)
 	await physics_ticks(runner, 2)
 	assert_int(fight.stage).is_equal(Reckoning.Act.DOORS)
+	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	assert_int(hollow.cycle.damage_taken).is_equal(fight.ends[0])
 	# Out in the fog there is nothing to lock on to.
 	assert_bool(hollow.is_in_group(LockOn.GROUP)).is_false()

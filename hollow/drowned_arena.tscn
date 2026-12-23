@@ -25,7 +25,8 @@ position = Vector3(0, 0.1, 5)
 [node name="Hollow" parent="." instance=ExtResource("4_crab")]
 position = Vector3(0, 0, -2.5)
 notice_range = 24.0
-health_override = 210
+health_override = 360
+damage = 2
 drained = 1.0
 opening_limit = 35
 

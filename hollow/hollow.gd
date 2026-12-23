@@ -19,6 +19,11 @@ const EASE: float = 0.16
 const EASE_HIT: float = 0.05
 ## How long before it's up again the mask goes cold: the last moment to cut it.
 const CLOSING: float = 0.3
+## How fast it springs back to make room for a leap, and how long it tries for, in seconds.
+const WITHDRAW: float = 8.0
+const WITHDRAW_SECONDS: float = 0.9
+## How near the edge of its ground you are cornered, with nowhere to back away to.
+const CORNER: float = 3.0
 ## What its body hangs from, by name: the bones of the Blender file. Each side has its limbs and
 ## then five fingers of four, and [constant TIP] is how far the last goes past its joint.
 const TRUNK: Array[String] = ["hip", "chest", "head"]
@@ -59,8 +64,15 @@ var present: bool = true
 var runs: Array[Array] = [[REACH]]
 ## The attack it's on.
 var move: HollowMove = REACH
+## The middle of the ground it fights on and how far that goes, or 0 for no end to it.
+var ground: Vector3 = Vector3.ZERO
+var ground_radius: float = 0.0
 var _run: Array[HollowMove] = [REACH]
 var _next_run: int = 0
+# The run after this one, once this one has struck.
+var _following_run: int = 0
+# Seconds it has been making room.
+var _backing: float = 0.0
 ## Whether this leap has landed on anyone yet.
 var _landed: bool = false
 var _clips: AnimationPlayer
@@ -76,7 +88,6 @@ var _showing: StringName = &""
 var _exposed: float = 0.0
 ## Whether it has struck since it last chose what to do.
 var _done: bool = false
-var _ripple: MeshInstance3D
 ## Seconds it has been coming apart without a fight, or less than nothing.
 var _parting: float = -1.0
 ## How fast it comes apart. Below nothing, it draws together again.
@@ -112,7 +123,6 @@ func _ready() -> void:
 	add_child(_mist)
 	_mist.prepare(_wake, _chips)
 	_find_bones()
-	_mark_water()
 	_pose(0.0)
 	super()
 	# It hangs over you, so its strokes are kept small and back, off the player.
@@ -157,9 +167,10 @@ func lock_point() -> Vector3:
 
 func lock_sign() -> LockOn.Sign:
 	if cycle.is_open():
-		return LockOn.Sign.STRIKE if exposed() > 0.0 else LockOn.Sign.WATCH
+		# A cut takes a moment to land, so the arrow goes before the chance does.
+		return LockOn.Sign.STRIKE if exposed() > 0.5 else LockOn.Sign.WATCH
 	if cycle.state in [CrabCycle.State.WINDUP, CrabCycle.State.ATTACK] and not move.can_parry:
-		return LockOn.Sign.DODGE
+		return LockOn.Sign.CLEAR if move.lands_all_round() else LockOn.Sign.DODGE
 	return LockOn.Sign.WATCH
 
 
@@ -177,18 +188,22 @@ func exposed() -> float:
 func take_up(these: Array[Array]) -> void:
 	runs = these
 	_next_run = 0
-	_choose_run(INF)
+	_choose_run()
 
 
-# The next run of blows worth beginning from [param distance] away.
-func _choose_run(distance: float) -> void:
+# The next run of blows, but for any that would be no use or no fair: a leap with no
+# [param room] for it, or a blow to back away from when you can't.
+func _choose_run(room: bool = true) -> void:
 	for tried: int in runs.size():
+		var at: int = (_next_run + tried) % runs.size()
 		var candidate: Array[HollowMove] = []
-		candidate.assign(runs[(_next_run + tried) % runs.size()])
-		if candidate[0].least_distance <= distance:
-			_next_run = (_next_run + tried + 1) % runs.size()
+		candidate.assign(runs[at])
+		if (candidate[0].least_distance <= 0.0 or room) and not (_is_cornered()
+				and candidate.any(func(blow: HollowMove) -> bool: return blow.lands_all_round())):
+			_following_run = (at + 1) % runs.size()
 			_run = candidate
 			break
+	_backing = 0.0
 	_done = false
 	_use(_run[0])
 
@@ -203,6 +218,12 @@ func _use(next: HollowMove) -> void:
 	cycle.commit_seconds = move.commit_seconds
 	cycle.attack_seconds = move.attack_seconds
 	cycle.opening_seconds = move.opening_seconds
+
+
+func _is_cornered() -> bool:
+	var target: Duellist = _find_duellist()
+	return ground_radius > 0.0 and target != null \
+			and LockOn.flat_distance(target.position(), ground) > ground_radius - CORNER
 
 
 # A leap lands on whatever it passes over, and what no pan can stop goes through one.
@@ -229,13 +250,13 @@ func _cue(state: CrabCycle.State) -> void:
 		if cycle.is_following_up():
 			_use(_run[mini(_run.find(move) + 1, _run.size() - 1)])
 		else:
-			var target: Duellist = _find_duellist()
-			if _done and target != null:
-				_choose_run(LockOn.flat_distance(target.position(), global_position))
+			if _done:
+				_choose_run()
 		_breath.pitch_scale = 0.38 if move.can_parry else 0.27
 		_breath.play()
 	elif state == CrabCycle.State.ATTACK:
 		_done = true
+		_next_run = _following_run
 		_rush.play()
 	elif cycle.is_open():
 		# The mask rings, once, as it comes within reach of a knife.
@@ -307,6 +328,7 @@ func come_from(spot: Vector3) -> void:
 	_shape.set_deferred("disabled", false)
 	_wake.emitting = true
 	unfolding = REVEAL
+	_choose_run()
 	_parting = 2.2
 	_parting_rate = -2.6
 	show()
@@ -336,8 +358,17 @@ func _fight(delta: float) -> void:
 			if before < stamp and unfolding >= stamp:
 				_tap.play()
 		return
-	if cycle.state == CrabCycle.State.IDLE and (_done or distance < move.least_distance):
-		_choose_run(distance)
+	if cycle.state == CrabCycle.State.IDLE and _done:
+		_choose_run()
+	if cycle.state == CrabCycle.State.IDLE and distance < move.least_distance:
+		_backing += delta
+		if _backing > WITHDRAW_SECONDS:
+			_choose_run(false)
+			return
+		var away: Vector3 = -offset.normalized() if distance > 0.01 else global_basis.z
+		velocity.x = away.x * WITHDRAW
+		velocity.z = away.z * WITHDRAW
+		return
 	if cycle.state == CrabCycle.State.IDLE and distance > move.from_distance:
 		var step: Vector3 = offset.normalized() * scuttle_speed
 		velocity.x = step.x
@@ -358,7 +389,8 @@ func _fight(delta: float) -> void:
 			_land_blow()
 	cycle.tick(delta)
 	if cycle.state == CrabCycle.State.WINDUP and not cycle.is_following_up() \
-			and cycle.time_in_state < delta * 1.1 and distance > move.from_distance:
+			and cycle.time_in_state < delta * 1.1 \
+			and (distance > move.from_distance or distance < move.least_distance):
 		cycle.disengage()
 
 
@@ -368,7 +400,7 @@ func _process(delta: float) -> void:
 	_pose(delta)
 	_exposed = move_toward(_exposed, exposed(), delta * 9.0)
 	_mist.expose(_exposed)
-	_show_reach()
+	_mist.gather(smoothstep(0.05, 0.5, cycle.progress) if cycle.state == CrabCycle.State.WINDUP else 0.0)
 	_mist.crack(float(cycle.damage_taken) / maxf(1.0, cycle.health))
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
@@ -674,36 +706,16 @@ func _span(kind: String, a: Vector3, b: Vector3, radius: float) -> void:
 	_piece(kind, a.lerp(b, 0.5), Vector3(radius, axis.length() * 0.5, radius), basis_along)
 
 
-# What no pan can stop shows where it will land: the water shivers there first.
-func _mark_water() -> void:
-	_ripple = MeshInstance3D.new()
-	var sheet: PlaneMesh = PlaneMesh.new()
-	sheet.size = Vector2.ONE * 2.0
-	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = preload("res://hollow/reach_mark.gdshader")
-	sheet.material = paint
-	_ripple.mesh = sheet
-	_ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ripple.position.y = 0.035
-	_ripple.layers = 1 << (DrownedPlace.UNDER_LAYER - 1)
-	add_child(_ripple)
-	_ripple.hide()
-
-
-func _show_reach() -> void:
+## Where a blow that no pan can stop is about to land, for the water to shiver there: its middle
+## and the way it lies, half its width and length (a lane), and how far it has gathered. A ring
+## has no length. Nothing gathered, nothing to show.
+func mark() -> Dictionary[StringName, Variant]:
 	var showing: bool = present and not move.can_parry and cycle.state == CrabCycle.State.WINDUP
-	_ripple.visible = showing
-	if not showing:
-		return
-	# A ring all round it, or a lane along where it will spring.
-	var half: Vector2 = Vector2.ONE * move.reach
+	var way: Vector3 = -global_basis.z
+	var half: Vector2 = Vector2(move.reach, 0.0)
+	var middle: Vector3 = global_position
 	if move.leap > 0.0:
 		half = Vector2(1.1, (move.leap + move.reach) * 0.5)
-		_ripple.position.z = -half.y
-	else:
-		_ripple.position.z = 0.0
-	_ripple.scale = Vector3(half.x, 1.0, half.y)
-	var paint: ShaderMaterial = (_ripple.mesh as PlaneMesh).material as ShaderMaterial
-	paint.set_shader_parameter(&"half_size", half)
-	paint.set_shader_parameter(&"lane", move.leap > 0.0)
-	paint.set_shader_parameter(&"gathered", cycle.progress)
+		middle += way * half.y
+	return {&"mark": Vector4(middle.x, middle.z, way.x, way.z), &"mark_half": half,
+			&"gathered": cycle.progress if showing else 0.0}

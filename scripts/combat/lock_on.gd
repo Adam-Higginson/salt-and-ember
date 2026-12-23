@@ -31,6 +31,8 @@ enum Sign {
 	WATCH,
 	## A blow is coming that a pan is no answer to: get out of its way.
 	DODGE,
+	## The same, and it lands all round: back right off.
+	CLEAR,
 	## Strikes count now.
 	STRIKE,
 }
