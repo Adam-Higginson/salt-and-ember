@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://sobm1wdksb3o"]
+
+[ext_resource type="Script" uid="uid://ctu7fthyoec22" path="res://scripts/grapple/grip.gd" id="1_grip"]
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="2_model"]
+[ext_resource type="PackedScene" uid="uid://bs1860lpb2ofp" path="res://assets/placeholder/home_props/grip_post.glb" id="3_post"]
+[ext_resource type="Script" uid="uid://cyi0yklhp4jly" path="res://scripts/terrain/post_foot.gd" id="4_snap"]
+
+[sub_resource type="CylinderShape3D" id="Post"]
+height = 2.8
+radius = 0.22
+
+[node name="Grip" type="StaticBody3D"]
+editor_description = "A ring for the chain launchers (#904). Put it at the edge of something high, its ring (the blue arrow, +Z) facing where you'd fire from, and its Landing where you should end up. Keep it 12 m or less from there, unless it's meant to need the longer chain."
+script = ExtResource("1_grip")
+metadata/step_surface = "iron"
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
+script = ExtResource("2_model")
+model = ExtResource("3_post")
+wind = 0.5
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0.05)
+shape = SubResource("Post")
+
+[node name="Ring" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.42)
+
+[node name="Landing" type="Marker3D" parent="."]
+editor_description = "Where hooking the ring sets you down. The ground under it is found by itself."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.3, -0.7)
+
+[node name="PostFoot" type="Node" parent="."]
+script = ExtResource("4_snap")

@@ -49,6 +49,12 @@ func _init() -> void:
 	material_override = _look
 
 
+## Its colours, on the lit side and between the strands.
+func paint(light: Color, dark: Color) -> void:
+	_look.set_shader_parameter(&"light_fibre", light)
+	_look.set_shader_parameter(&"dark_fibre", dark)
+
+
 ## The same line as a chain of iron links.
 static func chain() -> RopeLine:
 	var made: RopeLine = RopeLine.new()

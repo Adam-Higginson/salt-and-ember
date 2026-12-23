@@ -630,6 +630,18 @@ The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. Y
 
 A thing you look at (**Inspectable**) can say something other than "Look at": type it in **Verb**, like "Taste" on the honey.
 
+### Launcher rings and slides (#904)
+
+Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings the chain launchers hook, **Slides** the ropes you ride down, and **Board** is where the launchers hang. To see them against the island, open `home_waters.tscn` and work on them under **Launchers**.
+
+1. **Move a ring:** select it and drag. Turn it so the ring (its blue Z arrow) faces where you fire from. The post stands itself on the ground when the game runs.
+2. **Say where it sets you down:** drag its **Landing**. It finds the ground under it.
+3. **Add a ring:** duplicate one and move it. Keep it under 13 m from where you'd fire, with nothing solid between: the launchers reach 15 m.
+4. **Move a slide:** open its children and drag **TopPost** and **BottomPost**. **Sag** is how far the rope hangs in the middle. Your feet hang about 2 m under the rope.
+5. **Try it:** start at the beat **Home: ask the bees**, take the launchers from the board by the mill, hold right click and fire at the ring.
+
+`launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
+
 ### Checking what can be seen
 
 To check that a place hides (or shows) something, put a **Sight Target** (`scripts/sightline/sight_target.gd`) on the thing and a **Sight Viewpoint** (`sight_viewpoint.gd`) where the player's feet are, on empty `Node3D`s. Set the viewpoint's **Expect** to `hidden` or `visible`. Run the check from a terminal and read the verdict, or let `tools/render_loop/render_loop.py` write one picture sheet with the view from each viewpoint. These nodes do nothing in the game. Steps, commands and examples: `docs/sightline.md`. `scenes/tools/sightline_demo.tscn` is a tiny example.
@@ -1000,6 +1012,7 @@ Most islanders go round a list of places, doing something at each, then home, th
 5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands. **Puts At** is a marker to put it down on instead, and it stays there: Tess's basket goes to the end of the beans and back.
 6. **Steadying hand** closes a hand on something fixed while they stay: drag a marker onto it (green arrow along it towards the thumb, blue out of the palm) and set **Steadies** to that marker. Ivo's bell rope is the example. **Hurries** has them run there, as Ash does.
 7. On a thing itself: **Shoulder** is a marker for the part that lies on the shoulder when it's carried (Len's post), and **Walks Upright** has it held upright in one hand on the way (the brooms).
+8. **The evening:** a place with `not home_work_done` in **When** is for the working day, and one with `home_work_done` is for after supper (or the sundown bells, on the older route). Leave the place that puts a thing down open always, so whoever is mid-job can still put it back. Tick **Company** and they chat with anybody standing within 2.6 m who faces them: a gesture every few seconds, and now and then a line from `data/dialogue/home_company.dlg`. Try it: drag **SolRound/WithBea** a step closer to Bea, then press F3 in the game and start from *Home: after supper*.
 
 - **Footpaths:** `TerracePaths`, `PorchPaths`, `RidgePaths` and `BeanPaths` in `home_islanders.tscn` hold the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
 - **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.

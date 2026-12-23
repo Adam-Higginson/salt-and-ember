@@ -63,8 +63,18 @@ back to; `HomeKeeper` asks it. A save's `here.night.stage` is one of the places 
 - **Before a new danger or film,** call `_keep()` so quitting in it costs only that.
 - Tests: `NightKeeperSuite`.
 
-**Not kept yet:** the ship and the cove (#879), which keep the voyage only on waking in the
-bunk and on arriving. Update this skill in that PR.
+### The cove
+`CoveKeeper` (`scripts/islands/cove_keeper.gd`) keeps where you stand on the shore, what you
+carry, the props, loose items and which crabs are beaten. Not while a crab is fighting.
+Going back opens the cove itself (`OpeningFlow.cove_beat`).
+
+### After a game over
+`VoyageKeeper.go_back(tree, file, true)` goes back with full hearts (#903). **Before a fight
+that can be lost, autosave**, or the player walks back to it every time. `VoyageCover` covers
+the change of scene; nothing may save while `OpeningFlow.straight_back` is on.
+
+**Not kept yet:** the ship (#879), which keeps the voyage only on waking in the bunk. Update
+this skill in that PR.
 
 ## Where it lives
 - `SaveGame` (`scripts/story/save_game.gd`): one voyage's file. Safe writing, the backup,

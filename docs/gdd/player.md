@@ -41,7 +41,7 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - The crafts and their numbers (thresholds, what each source pays, how much less a repeat pays and how little the poorest work earns) are data in `data/crafts/`, a draft to tune. Saved in the voyage; a save from before crafts starts at level 1, and a new voyage resets them. The console's `crafts` lists them and `crafts give <craft> <source>` pays one, for testing.
 
 ### Ways round a problem (#873, #897)
-*Built and tried on the test beach (`scenes/prototype/islands/test_beach.tscn`, F6). **Nothing in the real game uses them yet:** the fish, the launchers and the crab each arrive in a change of their own.*
+*Built and tried on the test beach (`scenes/prototype/islands/test_beach.tscn`, F6). The launchers are on the home island (#904), with rings and slides placed for them. **The rest isn't in the real game yet:** the fish and the crab each arrive in a change of their own, and crouching stays off until then.*
 
 - **Sneaking and noise.** C crouches, or ease the stick gently. Everything you do carries so many metres, shown on a small brass meter, and anything with ears within that hears it (`scripts/senses/`).
 - **Smell and throwing.** Hold Use with food in hand to throw it, further the longer you hold. Food smells, stronger once cooked, and each kind of creature has a list of what tempts it (`data/appetites/`). A creature that is after you is not distracted.

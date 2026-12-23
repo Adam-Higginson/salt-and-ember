@@ -91,7 +91,7 @@ func show_note(next: QuestNote, finished: bool = false, at_once: bool = false) -
 		return
 	# First, so a flag that changes nothing here can't start the slide again.
 	if _now.is_same(next):
-		if _count_done(next) != _count_done(_now):
+		if _says(next) != _says(_now):
 			_fresh = READ_SECONDS
 		_now = next
 		queue_redraw()
@@ -132,9 +132,12 @@ func step(can_show: bool, delta: float) -> void:
 			else lerpf(FAINT, 1.0, clampf(_fresh / FADE_SECONDS, 0.0, 1.0))
 
 
-# How many of its things are done.
-static func _count_done(shown: QuestNote) -> int:
-	return shown.steps.filter(func(each: QuestNote.Step) -> bool: return each.done).size()
+# Everything there is to read on it, ticks and all.
+static func _says(shown: QuestNote) -> String:
+	var all: String = ""
+	for each: QuestNote.Step in shown.steps:
+		all += "%s %s\n" % [each.done, each.words]
+	return all
 
 
 # Starts a note off the screen. What was ticked before it came is ticked already.

@@ -49,6 +49,8 @@ const CLIPS: Dictionary[StringName, String] = {
 const FIRE_SOUND: AudioStream = preload("res://assets/audio/combat/clothBelt2.ogg")
 const BITE_SOUND: AudioStream = preload("res://assets/audio/combat/impactWood_light_002.ogg")
 const MISS_SOUND: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_001.ogg")
+## The great chain's own note, played low.
+const CHAIN_SOUND: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const STOP_SOUND: AudioStream = preload("res://assets/audio/combat/impactPunch_medium_001.ogg")
 const TO_IT: Color = Color("ff6b10")
 const TO_YOU: Color = Color("35c9c0")
@@ -66,6 +68,8 @@ const AIM_PACE: float = 0.42
 ## How long the line takes to snap tight.
 const TAUT_SECONDS: float = 0.16
 const CLIMB_SECONDS: float = 0.62
+## How fast you're still going as you're swung in over an edge, in metres per second.
+const TURNING: float = 9.0
 ## How far out to lean to get round eaves, in metres, nearest first.
 const EAVES: Array[float] = [0.0, 0.3, 0.6, 0.9]
 ## How fast you swing round a mast to face where you're aiming, in radians a second.
@@ -157,6 +161,7 @@ var _spirit_damping: float = 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_to_group(HomeKeeper.BUSY)
 	_finder = HookAim.new(player)
 	_spirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
 	if _spirit != null:
@@ -291,6 +296,11 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	if _held:
 		_free_player()
+
+
+## You can't save in mid-air, hanging off a cliff, or with something on its way in.
+func is_busy() -> bool:
+	return _held or _flying or _carrying != null
 
 
 func is_in_hand() -> bool:
@@ -455,6 +465,11 @@ func _clang() -> void:
 		Sneaker.noise(get_tree(), at, BITE_NOISE)
 		WaterSplash.make(player.get_parent(), cove.surface(at), 0.9)
 		return
+	if _caught.is_great_chain:
+		Sneaker.noise(get_tree(), at, BITE_NOISE)
+		_sound(CHAIN_SOUND, at, 0.45, 2.0)
+		_sound(MISS_SOUND, at, 0.6)
+		return
 	if at.distance_to(_hand()) < _finder.reach - 0.1:
 		Sneaker.noise(get_tree(), at, BITE_NOISE)
 		_sound(MISS_SOUND, at, 1.3)
@@ -506,6 +521,14 @@ func _on_fish_landed(item: Item) -> void:
 
 func _pull(delta: float) -> void:
 	var to: Vector3 = _caught.goal - player.global_position
+	if _caught.has_over:
+		# Up the outside first, or the edge would catch them.
+		var up: Vector3 = _caught.over - player.global_position
+		if up.y > 0.0 and up.length() > maxf(0.5, player.velocity.length() * delta * 1.1):
+			to = up
+		else:
+			_caught.has_over = false
+			player.velocity = player.velocity.limit_length(TURNING)
 	if to.slide(Vector3.UP).length() > 1.6:
 		# Off the ground, so nothing underfoot catches a toe.
 		to.y = maxf(to.y, 0.25)
@@ -732,7 +755,7 @@ func _prompt() -> String:
 		HookCatch.Kind.FISH:
 			return "Hook the fish"
 		HookCatch.Kind.MISS:
-			return ""
+			return "Too far" if aim.is_too_far else ""
 	return "Fire"
 
 

@@ -14,6 +14,7 @@ var _joinery: Node3D
 
 func _ready() -> void:
 	set_meta(&"step_surface", "wood")
+	set_meta(HookAim.NOT_FOR_HOOKS, true)
 	_model.dressed.connect(_fit_timber)
 	_fit_timber(_model.model != null)
 

@@ -96,6 +96,15 @@ func test_it_fades_back_once_read_and_comes_up_again_for_a_tick() -> void:
 	_slip.show_note(ticked)
 	_slip.step(true, 0.05)
 	assert_float(_slip.modulate.a).is_equal(1.0)
+	for i: int in 200:
+		_slip.step(true, 0.05)
+	assert_float(_slip.modulate.a).is_less(1.0)
+	# New words on a line are news too.
+	var reworded: QuestNote = _note(&"one", ["Fish", "Spice from Jo"])
+	reworded.steps[0].done = true
+	_slip.show_note(reworded)
+	_slip.step(true, 0.05)
+	assert_float(_slip.modulate.a).is_equal(1.0)
 
 
 func test_pausing_puts_it_away() -> void:
