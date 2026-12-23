@@ -240,6 +240,11 @@ func _go_over(delta: float) -> void:
 	if _over >= OVER_PATH[-1].x:
 		var who: Player3D = player
 		let_go()
+		# Feet on the deck and knowing it, or the body plays a frame or two of falling.
+		who.move_and_collide(Vector3.DOWN * 0.3)
+		who.velocity = Vector3.DOWN
+		who.move_and_slide()
+		who.velocity = Vector3.ZERO
 		who.reset_physics_interpolation()
 		topped_out.emit()
 

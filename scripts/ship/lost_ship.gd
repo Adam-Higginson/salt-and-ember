@@ -138,7 +138,9 @@ func _ready() -> void:
 	climb.topping_out.connect(func() -> void:
 		if _murmur != null:
 			_murmur.stop()
-		player.camera_rig.hold_shot(over_the_rail, true))
+		player.camera_rig.hold_shot(over_the_rail, true)
+		# Turned now, so it has settled behind you by the time it's wanted.
+		player.camera_rig.look_along(Vector3(0.35, 0.0, 0.94)))
 	climb.topped_out.connect(_over_the_rail)
 	sounds.storm.struck.connect(_light_the_name)
 	bow_fog.turned_back.connect(_say.bind(&"go_back"))
@@ -399,9 +401,9 @@ func _on_the_ladder() -> void:
 func _over_the_rail() -> void:
 	_spirit.let_go()
 	Game.dialogue.set_flag(ABOARD)
-	# It stays where it is until both your feet are down, then comes in behind you.
-	player.camera_rig.look_along(Vector3(0.35, 0.0, 0.94))
-	player.camera_rig.release_shot()
+	# It stays where it is until both your feet are down, then cuts to behind you: a glide
+	# between the two would go through your face.
+	player.camera_rig.release_shot(true)
 	create_tween().tween_property(sounds.storm, ^"thickness", deck_fog, 4.0)
 	await _wait(1.6)
 	_say(&"aboard")
