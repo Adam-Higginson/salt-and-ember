@@ -88,3 +88,27 @@ func test_a_basket_takes_both_hands_and_putting_it_away_frees_them() -> void:
 
 func _stack(player: Player3D) -> CarriedStack3D:
 	return player.get_node("CarriedStack") as CarriedStack3D
+
+
+func test_a_model_still_being_read_comes_to_the_hand_when_its_in() -> void:
+	const FILE: String = "res://tests/fixtures/box_model.tscn"
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var stack: CarriedStack3D = _stack(player)
+	player.arms.add(ItemInstance.new(PLATE))
+	var parcel: Item = Item.new()
+	parcel.id = &"parcel"
+	parcel.model_path = FILE
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(FILE)
+
+	player.arms.add(ItemInstance.new(parcel))
+	# The plate is gone straight away, and nothing wrong is shown in its place.
+	assert_object(stack.shown()).is_null()
+	var from: int = Time.get_ticks_msec()
+	while stack.shown() == null and Time.get_ticks_msec() - from < 10000:
+		await get_tree().process_frame
+
+	assert_object(stack.shown()).is_not_null()
+	assert_bool(stack.shown().has_node("Food/Model")).is_true()
+	ThirdPartyModel.reads_at_once = true

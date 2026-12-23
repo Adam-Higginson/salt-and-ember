@@ -42,6 +42,9 @@ func _init() -> void:
 	# test's waits come out the same every run. FrameSettle's own tests turn
 	# the wait back on (#675).
 	FrameSettle.most_seconds = 0.0
+	# Models are read on the spot, so a picture or something picked up comes
+	# out on the same frame with the art as without it.
+	ThirdPartyModel.reads_at_once = true
 
 
 ## Makes [param folder] look like the user's Studio workspace to [SeStudio],

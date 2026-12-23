@@ -89,3 +89,18 @@ func test_surface_palettes_are_independent_of_texture_order() -> void:
 		var first: AudioStreamWAV = Foley.clip(kind, 0)
 		assert_bool(first == Foley.clip(kind, 0)).is_true()
 		assert_bool(first.data != Foley.clip(kind, 1).data).is_true()
+
+
+func test_every_footstep_is_made_before_its_needed() -> void:
+	Foley.finish()
+	Foley._clips.clear()
+
+	Foley.prepare()
+	# A step taken meanwhile shares the clip the other thread makes.
+	var early: AudioStreamWAV = Foley.clip(&"sand", 0)
+	Foley.finish()
+
+	for kind: StringName in Surface.KINDS:
+		for take: int in Foley.TAKES:
+			assert_bool(Foley._clips.has("%s%d" % [kind, take])).is_true()
+	assert_bool(Foley.clip(&"sand", 0) == early).is_true()

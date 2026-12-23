@@ -17,6 +17,9 @@ const MUFFLE_EFFECT: StringName = &"Muffle"
 const MUFFLED_HZ: float = 500.0
 ## The cutoff the muffle opens back up to, in Hz: everything gets through.
 const CLEAR_HZ: float = 20000.0
+## How many frames the first blow's effects are drawn for, unseen, before there
+## is one (see [method _rehearse]).
+const REHEARSAL_FRAMES: int = 3
 
 ## How far a strike that counts shakes the camera, in metres.
 @export var strike_shake: float = 0.06
@@ -42,6 +45,9 @@ var _muffle: float = 0.0
 var _rim: ShaderMaterial = ShaderMaterial.new()
 var _lit: Array[MeshInstance3D] = []
 var _rim_time: float = 0.0
+## The unseen burst, while the effects are rehearsed, and the frames left.
+var _rehearsal: ImpactBurst = null
+var _rehearsal_left: int = REHEARSAL_FRAMES
 ## The Master bus's muffle effect and its index there, or null and -1 if
 ## the bus layout doesn't have one.
 var _muffle_effect: AudioEffectLowPassFilter = null
@@ -72,7 +78,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _lit.is_empty():
+	if _rehearsal_left > 0:
+		_rehearse()
+	elif not _lit.is_empty():
 		if _duellist.is_invulnerable():
 			_rim_time = 0.0 if GameSettings.steady_hud else _rim_time + delta
 			_rim.set_shader_parameter(&"strength", 0.68 + 0.22 * cos(_rim_time * 14.0))
@@ -163,6 +171,7 @@ func _on_hurt(_halves: int) -> void:
 		contact = _model.global_position + Vector3.UP * 0.08
 	_burst(contact, away, 0.56, false)
 	if _duellist.is_invulnerable():
+		_end_rehearsal()
 		_light_rim()
 	_muffle = 1.0
 	_apply_muffle()
@@ -189,6 +198,34 @@ func _shine() -> void:
 func _on_charge_filled() -> void:
 	if _glint_burst != null:
 		_glint_burst.restart()
+
+
+# Draws the glow and a burst for a few frames as soon as the player can be seen,
+# usually behind the loading cover. The first time they're drawn the game stops
+# for a moment, which used to come with the first blow. Nothing shows: the glow
+# has no strength and the burst no size.
+func _rehearse() -> void:
+	if _rehearsal == null:
+		if not _model.is_visible_in_tree():
+			return
+		_light_rim()
+		_rim.set_shader_parameter(&"strength", 0.0)
+		_rehearsal = ImpactBurst.new()
+		_rehearsal.rehearse()
+		add_child(_rehearsal)
+		_rehearsal_left = REHEARSAL_FRAMES
+		return
+	_rehearsal_left -= 1
+	if _rehearsal_left == 0:
+		_end_rehearsal()
+		_clear_rim()
+
+
+func _end_rehearsal() -> void:
+	_rehearsal_left = 0
+	if _rehearsal != null:
+		_rehearsal.queue_free()
+		_rehearsal = null
 
 
 # Follow the currently equipped twin, including the stand-in when art is absent.
