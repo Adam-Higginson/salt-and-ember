@@ -198,12 +198,17 @@ func test_hurt_keeps_the_player_visible_and_releases_the_rim() -> void:
 	assert_bool(model.visible).is_false()
 
 
-func test_the_unseen_rehearsal_leaves_nothing_behind() -> void:
+func test_the_first_blow_is_rehearsed_unseen_and_leaves_nothing_behind() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var before: int = _feel(player).get_child_count()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
-	await physics_ticks(runner, HitFeel.REHEARSAL_FRAMES + 4)
+	_feel(player)._process(0.0)
+	assert_int(_feel(player).get_child_count()).is_equal(before + 1)
+	assert_array(_feel(player)._lit).is_not_empty()
+	var strength: float = _feel(player)._rim.get_shader_parameter(&"strength")
+	assert_float(strength).is_zero()
 
+	await physics_ticks(runner, HitFeel.REHEARSAL_FRAMES + 4)
 	assert_int(_feel(player).get_child_count()).is_equal(before)
 	for node: Node in player.get_node("Model").find_children("*", "MeshInstance3D", true, false):
 		assert_object((node as MeshInstance3D).material_overlay).is_null()

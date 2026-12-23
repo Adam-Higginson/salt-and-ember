@@ -401,25 +401,36 @@ static func fetch(file: String) -> bool:
 	if Engine.is_editor_hint() or reads_at_once or Seeding.is_on() or _loaded.has(file):
 		return true
 	if not _fetching.has(file):
-		if file.is_empty() or not ResourceLoader.exists(file) \
+		if file.is_empty() or not ResourceLoader.exists(file) or ResourceLoader.has_cached(file) \
 				or ResourceLoader.load_threaded_request(file, "PackedScene") != OK:
 			return true
 		_fetching[file] = true
+		return false
 	if ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		return false
-	_fetching.erase(file)
-	var scene: PackedScene = ResourceLoader.load_threaded_get(file) as PackedScene
-	if scene != null:
-		_loaded[file] = scene
+	_load_model(file)
 	return true
 
 
-## [param file] loaded, from [member _loaded] if it was loaded before. In the
+## Waits for every file still being read. Whoever calls [method fetch] while you
+## play sees that this runs as the scene goes, so none is left half read as the
+## game closes.
+static func finish_fetching() -> void:
+	for file: String in _fetching.duplicate():
+		_load_model(file)
+
+
+## [param file] loaded, from [member _loaded] if it was loaded before. One that's
+## being read on another thread is waited for, and taken from there. In the
 ## editor it's always loaded afresh, so a model imported again shows at once.
 static func _load_model(file: String) -> PackedScene:
 	if not Engine.is_editor_hint() and _loaded.has(file):
 		return _loaded[file]
-	var scene: PackedScene = load(file) as PackedScene
+	var scene: PackedScene = null
+	if _fetching.erase(file):
+		scene = ResourceLoader.load_threaded_get(file) as PackedScene
+	else:
+		scene = load(file) as PackedScene
 	if scene != null and not Engine.is_editor_hint():
 		_loaded[file] = scene
 	return scene

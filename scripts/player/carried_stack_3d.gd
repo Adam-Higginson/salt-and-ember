@@ -69,6 +69,12 @@ func _ready() -> void:
 	_build()
 
 
+func _exit_tree() -> void:
+	# For the toolbar's pictures and things on the ground too: they're only
+	# read while there's a player.
+	ThirdPartyModel.finish_fetching()
+
+
 func _process(_delta: float) -> void:
 	if _late and _fetched():
 		_late = false

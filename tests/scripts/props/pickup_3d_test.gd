@@ -64,3 +64,24 @@ func test_it_shows_the_item() -> void:
 	scene_runner(player.get_parent())
 
 	assert_object(pickup.get_node_or_null("Item")).is_not_null()
+
+
+func test_one_still_being_read_shows_when_its_in() -> void:
+	const FILE: String = "res://tests/fixtures/box_model.tscn"
+	var parcel: Item = Item.new()
+	parcel.id = &"parcel"
+	parcel.model_path = FILE
+	var world: Node3D = Node3D.new()
+	auto_free(world)
+	add_child(world)
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(FILE)
+
+	var pickup: Pickup3D = Pickup3D.spawn(world, Vector3.ZERO, ItemInstance.new(parcel))
+	assert_bool(pickup.has_node("Item")).is_false()
+	var from: int = Time.get_ticks_msec()
+	while not pickup.has_node("Item") and Time.get_ticks_msec() - from < 10000:
+		await get_tree().process_frame
+
+	assert_bool(pickup.has_node("Item/Food/Model")).is_true()
+	ThirdPartyModel.reads_at_once = true

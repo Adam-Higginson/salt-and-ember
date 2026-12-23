@@ -262,6 +262,33 @@ func test_a_model_read_in_the_background_is_then_ready_to_show() -> void:
 	ThirdPartyModel.reads_at_once = true
 
 
+func test_a_model_wanted_at_once_while_its_being_read_is_collected() -> void:
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+
+	ThirdPartyModel._load_model(STAND_IN_MODEL)
+
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
+func test_none_is_left_half_read_when_the_player_goes() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var world: Node = player.get_parent()
+	add_child(world)
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+
+	remove_child(world)
+
+	assert_bool(ThirdPartyModel._fetching.is_empty()).is_true()
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
 # Waits for something another thread is doing, for ten seconds at the most.
 func _until(done: Callable) -> void:
 	var from: int = Time.get_ticks_msec()

@@ -9,7 +9,8 @@ extends Node
 ## Where nothing is drawn (headless tests, CI), no picture comes out and the
 ## asker keeps its placeholder.
 
-## Emitted when a picture has been taken, with its key (see [method key_of]).
+## Emitted when a picture has been taken, with its key (see [method key_of]), or
+## when what was to be in it changed first: whoever still wants it asks again.
 signal icon_made(key: String)
 
 ## How many pixels square each picture is taken at.
@@ -169,6 +170,7 @@ func _take_next() -> void:
 		_queue.erase(key)
 		_items.erase(key)
 		_busy = false
+		icon_made.emit(key)
 		_take_next.call_deferred()
 		return
 	var model: Node3D = _build(key)

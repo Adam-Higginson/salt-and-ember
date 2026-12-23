@@ -58,6 +58,8 @@ func test_a_bowl_filled_while_it_waits_isnt_pictured_as_an_empty_one() -> void:
 	add_child(icons)
 	var bowl: ItemInstance = ItemInstance.new(BOWL)
 	var empty: String = ItemIcons.key_of(bowl)
+	var told: Array[String] = []
+	icons.icon_made.connect(func(key: String) -> void: told.append(key))
 	icons.icon_for_item(bowl)
 
 	bowl.contents.add_item(ItemInstance.new(TOMATO))
@@ -65,6 +67,7 @@ func test_a_bowl_filled_while_it_waits_isnt_pictured_as_an_empty_one() -> void:
 
 	assert_int(icons.waiting()).is_equal(0)
 	assert_bool(icons._icons.has(empty)).is_false()
-	# It can be asked for again: an empty bowl still gets its picture.
+	# Another empty bowl on the toolbar is told to ask again, and gets its turn.
+	assert_array(told).contains_exactly([empty])
 	icons.icon_for_item(ItemInstance.new(BOWL))
 	assert_int(icons.waiting()).is_equal(1)
