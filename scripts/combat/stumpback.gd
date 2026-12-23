@@ -72,6 +72,8 @@ const STUMPS: StringName = &"glade_stumps"
 ## Half its width as it runs, near enough to catch you.
 const SHOULDERS: float = 0.98
 const WALLS: int = 1 | 8
+## How hard its charge throws whoever it catches, in metres per second.
+const THROW: float = 12.0
 const OPEN: Array[Phase] = [Phase.STUCK, Phase.SKID, Phase.STUNNED, Phase.ROOTED]
 const HIT_CLIPS: Dictionary[Phase, StringName] = {
 	Phase.STUCK: &"stuck_hit", Phase.SKID: &"tired_hit", Phase.STUNNED: &"dazed_hit",
@@ -199,8 +201,9 @@ func lock_point() -> Vector3:
 ## not when it starts: too soon and it only turns after you.
 func lock_sign() -> LockOn.Sign:
 	if is_open():
-		return LockOn.Sign.STRIKE
-	if phase in [Phase.SWEEP, Phase.CHARGE] \
+		# Too short to use from flat on your back.
+		return LockOn.Sign.WATCH if phase == Phase.SKID and _caught else LockOn.Sign.STRIKE
+	if phase == Phase.SWEEP or (phase == Phase.CHARGE and not _caught) \
 			or (phase == Phase.WIND and elapsed > _tell - FIST_WARNING) \
 			or (phase == Phase.PAW and elapsed > _tell - COMMIT):
 		return LockOn.Sign.DODGE
@@ -418,7 +421,11 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	if not _caught and LockOn.flat_distance(global_position + _direction * 0.3,
 			player.global_position) < SHOULDERS \
 			and absf(global_position.y - player.global_position.y) < 1.25:
-		_caught = fighter.receive_hit(2, global_position, true) == Duellist.Hit.LANDED
+		_caught = fighter.receive_hit(2, global_position, true,
+				_off_its_line(player.global_position)) == Duellist.Hit.LANDED
+		if _caught:
+			rig.sound(&"slam", -3.0, randf_range(0.96, 1.04))
+			rig.dust.thump(player.global_position, 0.7)
 		# That blow may have ended the fight, and begun it again.
 		if phase != Phase.CHARGE:
 			return
@@ -432,7 +439,7 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 	# It pulls up a little past you, unless it has something to run into.
 	var spent: bool = _went > _run and _clear_way(_direction, 3.4)
 	if out or spent or _went > 14.0:
-		_opening((1.35 if meaner else 1.9) if not _caught else 0.8)
+		_opening((1.35 if meaner else 1.9) if not _caught else 0.4)
 		_enter(Phase.SKID)
 		answered.emit(Attack.CHARGE, _caught)
 		rig.sound(&"skid", -5.0, randf_range(0.96, 1.04))
@@ -440,7 +447,7 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 
 func _ram(wall: Dictionary) -> void:
 	var at: Vector3 = wall["position"]
-	_opening(2.5 if meaner else 3.2)
+	_opening((2.5 if meaner else 3.2) if not _caught else 1.2)
 	_enter(Phase.STUNNED)
 	answered.emit(Attack.CHARGE, _caught)
 	rig.dust.trail(false)
@@ -512,6 +519,7 @@ func _rise() -> void:
 				roots.call_off()
 	_enter(Phase.RISE)
 	_shoved = false
+	rig.dust.trail(false)
 	rig.hush()
 
 
@@ -662,6 +670,16 @@ func _go(way: Vector3, distance: float, ground: Terrain3D, careful: bool = true)
 	if is_instance_valid(ground):
 		global_position.y = GroundSnap.height_or_sea(ground, global_position.x, global_position.z)
 	return true
+
+
+# Which way it throws whoever it runs down: on ahead and well off to one side, so it goes by them
+# instead of shoving them along. Dead ahead, that's the side with the room.
+func _off_its_line(them: Vector3) -> Vector3:
+	var across: Vector3 = Vector3(_direction.z, 0, -_direction.x)
+	var side: float = (them - global_position).dot(across)
+	if absf(side) < 0.25:
+		side = (home - global_position).dot(across)
+	return (_direction * 0.62 + across * (0.78 if side >= 0.0 else -0.78)) * THROW
 
 
 func _clear_way(way: Vector3, distance: float) -> bool:

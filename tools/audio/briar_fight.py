@@ -212,6 +212,20 @@ def ram(take):
     return finish(hand, dry, s, 0.96, 0.4, 2.3, 1.7)
 
 
+def slam(take):
+    """It runs you down: the wind knocked out of you, and a stump behind it. Loudest from 250 to
+    700 Hz, which the ringing in your ears lets through."""
+    hand = np.random.default_rng(750 + take)
+    s = 0.95
+    t = times(s)
+    dry = 1.3 * boom(hand, t, 44, 105, 0.16)
+    dry += 1.5 * level(between(hiss(hand, len(t)), 230, 760) * np.exp(-t / 0.055), 1.0)
+    dry += 1.0 * wood(hand, t, (262, 236)[take - 1], 0.07, 1.4) + 0.6 * wood(hand, t, (415, 442)[take - 1], 0.045)
+    put(dry, splinters(hand, 0.5, 22, 0.08, 700, 5200), 0.01, 0.4)
+    put(dry, turf(hand, 0.6) * np.exp(-times(0.6) / 0.13), 0.16, 0.55)
+    return finish(hand, dry, s, 0.94, 0.18, 2.4, 0.8)
+
+
 def dazed(take):
     hand = np.random.default_rng(800 + take)
     s = 3.4
@@ -396,7 +410,7 @@ def duel_brass():
     return level(bed_of(hand, dry, 0.45, 1.8), 0.72)
 
 
-TAKES = {lift: 2, punch: 2, paw: 2, gallop: 3, charge: 2, skid: 2, ram: 1, dazed: 1, crack: 3, plunge: 1,
+TAKES = {lift: 2, punch: 2, paw: 2, gallop: 3, charge: 2, skid: 2, ram: 1, slam: 2, dazed: 1, crack: 3, plunge: 1,
          rumble: 1, burst: 2, wrench: 2, step: 4, topple: 1, land: 1}
 
 

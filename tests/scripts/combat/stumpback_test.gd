@@ -78,6 +78,38 @@ func test_a_charge_into_something_hard_opens_it_for_longer_than_one_into_nothing
 	assert_int(duellist_of(_hero).hearts.halves).is_equal(duellist_of(_hero).hearts.max_halves)
 
 
+func test_a_charge_that_catches_you_throws_you_clear_and_hardly_opens_it() -> void:
+	await _stage(false, 3.0)
+	await _charge_past()
+	var tired: float = _foe._opening_seconds
+	_foe.global_position = Vector3(0, 0, -3)
+	_hero.global_position = Vector3(0, 0.05, 0)
+	await physics_ticks(_runner, 2)
+	_charge()
+	await _until(Stumpback.Phase.CHARGE)
+	var along: Vector3 = _foe._direction
+	var across: Vector3 = Vector3(along.z, 0, -along.x)
+	var full: int = duellist_of(_hero).hearts.halves
+	for i: int in 60:
+		if duellist_of(_hero).hearts.halves < full:
+			break
+		await _fight(1)
+	assert_int(duellist_of(_hero).hearts.halves).is_less(full)
+	assert_int(_foe.lock_sign()).is_not_equal(LockOn.Sign.DODGE)
+	# Out of its way before it can shove them along, and mashing the knife doesn't stop that.
+	assert_bool(duellist_of(_hero).strike()).is_false()
+	await _fight(20)
+	assert_bool(duellist_of(_hero).strike()).is_false()
+	assert_float(absf((_hero.global_position - _foe.global_position).dot(across))) \
+			.is_greater(Stumpback.SHOULDERS)
+	await _until(Stumpback.Phase.SKID)
+	assert_float(_foe._opening_seconds).is_less(tired)
+	await _until(Stumpback.Phase.RISE)
+	assert_bool(_foe.rig.dust.is_trailing()).is_false()
+	await _fight(30)
+	assert_bool(duellist_of(_hero).strike()).is_true()
+
+
 func test_keeping_well_away_brings_a_charge() -> void:
 	await _stage(false, 7.0)
 	_foe._enter(Stumpback.Phase.HUNT)
@@ -187,16 +219,20 @@ func _hop() -> void:
 
 # A charge at them, dodged as it comes.
 func _charge_past() -> void:
-	_hero.lock_target = _foe
-	_foe._next = Stumpback.Attack.CHARGE
-	_foe.rotation.y = 0.0
-	_foe._prepare()
+	_charge()
 	await _until(Stumpback.Phase.CHARGE)
 	await _hop()
 	for i: int in 200:
 		if _foe.is_open():
 			break
 		await _fight(1)
+
+
+func _charge() -> void:
+	_hero.lock_target = _foe
+	_foe._next = Stumpback.Attack.CHARGE
+	_foe.rotation.y = 0.0
+	_foe._prepare()
 
 
 func _send_roots() -> Roots:

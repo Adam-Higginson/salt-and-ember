@@ -32,6 +32,8 @@ const FIGHT: Dictionary[StringName, Array] = {
 	&"skid": [preload("res://assets/audio/briar/fight/skid_1.ogg"),
 			preload("res://assets/audio/briar/fight/skid_2.ogg")],
 	&"ram": [preload("res://assets/audio/briar/fight/ram_1.ogg")],
+	&"slam": [preload("res://assets/audio/briar/fight/slam_1.ogg"),
+			preload("res://assets/audio/briar/fight/slam_2.ogg")],
 	&"dazed": [preload("res://assets/audio/briar/fight/dazed_1.ogg")],
 	&"crack": [preload("res://assets/audio/briar/fight/crack_1.ogg"),
 			preload("res://assets/audio/briar/fight/crack_2.ogg"),

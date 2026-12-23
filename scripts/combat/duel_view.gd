@@ -19,6 +19,12 @@ const CHASE_SWING: float = 260.0
 const CHASE_BACK: float = 5.0
 ## How far it looks down: less than usual, so the trunks and boughs stay in the picture.
 const TILT: float = -13.0
+## How much louder than elsewhere being hit is, in decibels.
+const OUCH: float = 8.0
+## How near the lens may come to somebody before they're left out of the picture.
+const ELBOW_ROOM: float = 1.6
+## How far a stump is thinned when it would stand in front of you.
+const THINNED: float = 0.88
 
 ## The music of the duel; its heat follows how much of the foe is left.
 var music: DuelMusic = DuelMusic.new()
@@ -29,6 +35,8 @@ var _spirit: LanternSpirit
 var _middle: Vector3
 var _room: float
 var _shoulder: Marker3D = Marker3D.new()
+var _hidden: Array[CharacterModel] = []
+var _thinned: Dictionary[Node3D, float] = {}
 var _lamp_side: float = -1.0
 var _reach_was: Vector2
 var _zoom_was: float
@@ -64,6 +72,7 @@ func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> vo
 	if _spirit != null:
 		_spirit.hold_at(_shoulder)
 	_guard_the_ears()
+	_raise_the_hurt(OUCH)
 	var duellist: Duellist = _player.get_node(^"Duellist") as Duellist
 	if not duellist.strike_landed.is_connected(_struck):
 		duellist.strike_landed.connect(_struck)
@@ -95,12 +104,38 @@ func stop(at_once: bool = false) -> void:
 		_player.camera_rig.lock_turn_limit = 0.0
 		_player.camera_rig.lock_held = false
 		_player.camera_rig.lock_regain = 0.5
-	if is_instance_valid(_spirit):
-		_spirit.let_go()
+	_raise_the_hurt(-OUCH)
+	_bring_back_the_hidden()
+	_thin_the_stumps(Vector3.ZERO, INF)
+	if not at_once and is_instance_valid(_foe) and _foe.phase == Stumpback.Phase.FALL:
+		# It keeps out of the picture until its foe has gone.
+		var aside: Tween = create_tween()
+		aside.tween_method(func(_along: float) -> void: _place(get_process_delta_time(), 0.0),
+				0.0, 1.0, 1.6)
+		aside.tween_callback(_free_the_lantern)
+	else:
+		_free_the_lantern()
 
 
 func _exit_tree() -> void:
 	stop(true)
+	_free_the_lantern()
+
+
+# Unless something else has hold of it by now.
+func _free_the_lantern() -> void:
+	if is_instance_valid(_spirit) and _spirit.held == _shoulder \
+			and not (is_processing() and is_inside_tree()):
+		_spirit.let_go()
+
+
+# Being hit has to be heard over a fight as loud as this one.
+func _raise_the_hurt(by: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	var voice: AudioStreamPlayer = _player.get_node_or_null(^"DuelSounds/Hurt") as AudioStreamPlayer
+	if voice != null:
+		voice.volume_db += by
 
 
 func _process(delta: float) -> void:
@@ -121,10 +156,82 @@ func _process(delta: float) -> void:
 	_player.camera_rig.lock_regain = 0.08 if gone_by else 0.5
 	_player.camera_rig.lock_turn_limit = CHASE_SWING if gone_by else SWING
 	var over: float = lerpf(CLOSE_SIDESTEP, SIDESTEP, smoothstep(1.5, 3.0, gap))
-	lens.h_offset = lerpf(lens.h_offset, over, 1.0 - exp(-delta * 4.0))
+	# Quicker in than out, so it's never inside something for long.
+	var room: float = _room_beside(lens, over)
+	lens.h_offset = lerpf(lens.h_offset, room,
+			1.0 - exp(-delta * (14.0 if room < lens.h_offset else 4.0)))
 	# Leaves give way between the lens and the fight, and right in front of it.
 	var feet: Vector3 = _player.global_position
 	FoliageFade.set_view(lens.global_position, feet + Vector3.UP, feet.y, 2.4, 4.5)
+	var eye: Vector3 = lens.global_position + lens.global_basis.x * lens.h_offset
+	_step_aside(eye)
+	_thin_the_stumps(eye, delta)
+
+
+# How far the lens can step aside before it's in something: its own arm only looks behind you.
+func _room_beside(lens: Camera3D, wanted: float) -> float:
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 0.4
+	var ask: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	ask.shape = ball
+	ask.transform = Transform3D(Basis.IDENTITY, lens.global_position)
+	ask.motion = lens.global_basis.x * wanted
+	ask.collision_mask = Stumpback.WALLS
+	var people: Array[RID] = [_player.get_rid()]
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var someone: CollisionObject3D = node as CollisionObject3D
+		if someone != null:
+			people.append(someone.get_rid())
+	ask.exclude = people
+	return wanted * lens.get_world_3d().direct_space_state.cast_motion(ask)[0]
+
+
+# Whoever is watching isn't drawn while the lens is backed right up against them.
+func _step_aside(lens: Vector3) -> void:
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var animator: CrewAnimator = node.get_node_or_null(^"Animator") as CrewAnimator
+		if animator == null or not is_instance_valid(animator.character):
+			continue
+		var body: CharacterModel = animator.character
+		var gap: float = LockOn.flat_distance(lens, body.global_position)
+		if body.visible and gap < ELBOW_ROOM:
+			body.hide()
+			_hidden.append(body)
+		elif gap > ELBOW_ROOM + 0.3 and _hidden.has(body):
+			body.show()
+			_hidden.erase(body)
+
+
+func _bring_back_the_hidden() -> void:
+	for body: CharacterModel in _hidden:
+		if is_instance_valid(body):
+			body.show()
+	_hidden.clear()
+
+
+# A stump between the lens and you is seen through. At once, and all of them solid again, with an
+# endless [param delta].
+func _thin_the_stumps(eye: Vector3, delta: float) -> void:
+	for node: Node in get_tree().get_nodes_in_group(Stumpback.STUMPS):
+		var stump: Node3D = node as Node3D
+		if stump == null:
+			continue
+		var wanted: float = 0.0
+		if is_finite(delta):
+			var from: Vector2 = Vector2(eye.x, eye.z)
+			var to: Vector2 = Vector2(_player.global_position.x, _player.global_position.z)
+			var at: Vector2 = Vector2(stump.global_position.x, stump.global_position.z)
+			var beside: float = at.distance_to(Geometry2D.get_closest_point_to_segment(at, from, to))
+			# One you're only standing by isn't in front of you.
+			if beside < 1.5 and at.distance_to(from) < to.distance_to(from) - 0.3:
+				wanted = THINNED
+		var was: float = _thinned.get(stump, 0.0)
+		if is_equal_approx(was, wanted):
+			continue
+		var now: float = move_toward(was, wanted, delta * 5.0) if is_finite(delta) else wanted
+		_thinned[stump] = now
+		for mesh: Node in stump.find_children("*", "GeometryInstance3D", true, false):
+			(mesh as GeometryInstance3D).transparency = now
 
 
 # How far behind you the lens may be before it leaves the ground.
@@ -160,13 +267,14 @@ func _guard_the_ears() -> void:
 
 
 # The lantern keeps to the side of you in the picture that your foe isn't on, nearer the lens.
-func _place(delta: float = 1.0) -> void:
+# [param sure] is how far over the foe must be before the lantern changes sides.
+func _place(delta: float = 1.0, sure: float = 0.4) -> void:
 	var lens: Basis = _player.camera_rig.camera.global_basis
 	var across: Vector3 = Vector3(lens.x.x, 0, lens.x.z).normalized()
 	var over: float = 1.0
 	if is_instance_valid(_foe):
 		over = (_foe.global_position - _player.global_position).dot(across)
-	if absf(over) > 0.4:
+	if absf(over) > sure:
 		_lamp_side = move_toward(_lamp_side, -signf(over), delta * 7.0)
 	_shoulder.global_position = _player.global_position + Vector3.UP * 1.25 \
 			+ across * _lamp_side + across.cross(Vector3.UP) * -0.5

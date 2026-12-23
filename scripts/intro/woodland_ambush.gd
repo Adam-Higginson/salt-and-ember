@@ -421,6 +421,8 @@ func _lesson(dodge: String, cut: String) -> String:
 	var now: bool = enemy.lock_sign() == LockOn.Sign.DODGE
 	var punch: bool = _learnt.get(Stumpback.Attack.PUNCH, 0) < LESSONS
 	var charge: bool = _learnt.get(Stumpback.Attack.CHARGE, 0) < LESSONS
+	if enemy.phase == Stumpback.Phase.CHARGE and not now:
+		return ""
 	match enemy.phase:
 		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
 			return "Watch its fist…" if punch and enemy.life == enemy.whole() else ""
@@ -430,7 +432,7 @@ func _lesson(dodge: String, cut: String) -> String:
 			return "" if not charge else (dodge if now \
 					else "It’s going to charge. Get a stump behind you…")
 		Stumpback.Phase.STUCK, Stumpback.Phase.SKID, Stumpback.Phase.STUNNED:
-			return cut if _cuts < CUTS_LEARNT else ""
+			return cut if _cuts < CUTS_LEARNT and enemy.lock_sign() == LockOn.Sign.STRIKE else ""
 	return ""
 
 

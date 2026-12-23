@@ -28,6 +28,10 @@ func trail(on: bool) -> void:
 	_trail.emitting = on
 
 
+func is_trailing() -> bool:
+	return _trail.emitting
+
+
 ## A foot or a fist hitting the turf at [param at], [param weight] from 0 to 1.
 func thump(at: Vector3, weight: float) -> void:
 	var cloud: CPUParticles3D = _cloud(roundi(lerpf(6, 20, weight)), lerpf(0.55, 1.0, weight),

@@ -69,6 +69,7 @@ const GROUP: StringName = &"duellist"
 const LANDING_GROUP: StringName = &"landing"
 ## The clip of going down.
 const FALL: StringName = &"Death01"
+const FLOORED: StringName = &"Hit_Knockback"
 ## The item that parries.
 const PAN_ID: StringName = Toolbar.PAN_ID
 const CHOP: KnifeCut = preload("res://data/combat/chop.tres")
@@ -106,6 +107,8 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 @export var knockback_speed: float = 7.0
 ## How long a blow leaves the player stumbling, deaf to the stick, in seconds.
 @export var stumble_seconds: float = 0.3
+## The same for a blow that throws the player clear (see [method receive_hit]).
+@export var thrown_seconds: float = 0.66
 ## How long from the start of a dodge nothing can land, in seconds.
 @export var slip_seconds: float = 0.25
 ## How soon after a dodge starts a blow must miss for it to count as just in time.
@@ -132,6 +135,8 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 var hearts: Hearts = null
 ## Direction of the most recent hurt, away from the attacker or up for a fall.
 var hurt_direction: Vector3 = Vector3.ZERO
+## Whether the blow [signal hurt] is telling of has thrown the player off their feet.
+var was_thrown: bool = false
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false
@@ -165,6 +170,8 @@ var sling: PanSling:
 		return _sling
 
 var _down: bool = false
+# Off your feet: there's no cutting until you've landed.
+var _flying: bool = false
 var _fell: bool = false
 ## The cut waiting to land, or null.
 var _landing: KnifeCut = null
@@ -241,6 +248,7 @@ func _physics_process(delta: float) -> void:
 	_pan_follow_through = maxf(0.0, _pan_follow_through - delta)
 	combo.tick(delta)
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
+	_flying = _flying and _player.is_stumbling()
 	_since_dodge += delta
 	if _cut_wanted and not _player.is_dodging():
 		_cut_wanted = false
@@ -384,7 +392,8 @@ func slip_past() -> bool:
 ## the world. Says what became of it (see [enum Hit]). One that lands throws
 ## the player back away from [param from]; losing the last heart is a defeat.
 ## One too heavy for a pan, [param unstoppable], can only be got out of the way of.
-func receive_hit(halves: int, from: Vector3, unstoppable: bool = false) -> Hit:
+func receive_hit(halves: int, from: Vector3, unstoppable: bool = false,
+		thrown: Vector3 = Vector3.ZERO) -> Hit:
 	if parry.is_active() and has_pan() and not unstoppable:
 		var perfect: bool = parry.is_perfect()
 		parry.spend()
@@ -405,10 +414,16 @@ func receive_hit(halves: int, from: Vector3, unstoppable: bool = false) -> Hit:
 	_landing = null
 	_cut_wanted = false
 	hurt_direction = flat_direction(from, _player.global_position)
-	_player.knock_back(hurt_direction * knockback_speed, stumble_seconds)
+	was_thrown = not thrown.is_zero_approx()
+	_flying = was_thrown
+	if was_thrown:
+		hurt_direction = flat_direction(Vector3.ZERO, thrown)
+	_player.knock_back(thrown if was_thrown else hurt_direction * knockback_speed,
+			thrown_seconds if was_thrown else stumble_seconds)
 	hurt.emit(halves)
 	if hearts.is_empty():
 		_fall()
+	was_thrown = false
 	return Hit.LANDED
 
 
@@ -534,7 +549,9 @@ func _fall() -> void:
 	_lock_on.release()
 	_player.controls_enabled = false
 	if _character != null:
-		_character.direct(FALL, &"hold")
+		# Thrown, you land flat and stay there.
+		if not (was_thrown and _character.direct(FLOORED, &"hold")):
+			_character.direct(FALL, &"hold")
 	beaten.emit()
 
 
@@ -571,7 +588,8 @@ func stand_up() -> void:
 # Whether the player can use the knife now: they're free to act and carry a
 # tool.
 func _can_cut() -> bool:
-	return _player.controls_enabled and not _player.is_dodging() and is_knife_out()
+	return _player.controls_enabled and not _player.is_dodging() and not _flying \
+			and is_knife_out()
 
 
 func _dodge_is_ending() -> bool:

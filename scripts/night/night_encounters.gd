@@ -198,6 +198,9 @@ func _physics_process(delta: float) -> void:
 			if radius > BRIAR_RING:
 				_player.global_position -= Duellist.flat_direction(CLEARING, pos) \
 						* (radius - BRIAR_RING)
+			# Going back to a lost fight, it waits for the picture to clear.
+			if VoyageCover.is_up() and not _fighter.is_down:
+				return
 			briar.advance(delta, _player, _fighter, _ground)
 			var gap: float = LockOn.flat_distance(pos, briar.global_position)
 			if gap < 1.05:
