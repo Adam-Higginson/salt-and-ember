@@ -275,7 +275,13 @@ def crab_pot():
     obs.append(turned([(.012, -.5), (.026, -.485), (.03, -.465), (.024, -.445), (.012, -.435)], "rope", 9, (0, 0, 0), (0, 0, 0), .15))
     obs.append(cord(kit.curve([g(0, -.46, 0), g(.012, -.32, .004), g(-.008, -.18, .012), g(.012, -.06, .03), g(.03, .012, .04)], 5),
             .0125, "tar", 7, 50))
-    # Turned about the arm, and made fast on top with a float.
+    return [kit.joined("Pot", obs)]
+
+
+def crab_lashing():
+    """What the creel hangs by: rope turned about the arm, and made fast on top with a
+    float. It stays still while the creel swings below it."""
+    obs = []
     for i in range(4):
         z = -.05 + .031 * i
         lift = .006 * math.sin(i * 2.4)
@@ -1027,7 +1033,7 @@ THINGS = {
     "rope_hank": rope_hank, "crab_pot": crab_pot, "creel_arm": creel_arm, "bunting_post": bunting_post, "washing_pole": washing_pole,
     "hearthstone": hearthstone, "chimney_hood": chimney_hood, "keepsakes": keepsakes, "half_read_book": half_read_book,
     "playing_cards": cards, "ship_in_bottle": ship_in_bottle, "ink_jar": ink_jar,
-    "bread_table": bread_table, "fish_tray": fish_tray, "menders_frame": menders_frame, "broad_fern": broad_fern, "wall_net": wall_net,
+    "bread_table": bread_table, "fish_tray": fish_tray, "menders_frame": menders_frame, "broad_fern": broad_fern, "wall_net": wall_net, "crab_lashing": crab_lashing,
 }
 # How far to look for what shades a corner, in metres.
 REACH = {"crab_pot": .12, "creel_arm": .2, "bunting_post": .15, "washing_pole": .12, "hearthstone": .12, "hung_net": .04, "wall_net": .04,

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
 [ext_resource type="Script" path="res://scripts/props/swinging.gd" id="swing"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/home_props/crab_pot.glb" id="crab_pot"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/crab_lashing.glb" id="lashing"]
 
 [node name="CrabPot" type="Node3D"]
 editor_description = "A creel at the sea end of the jetty. The origin is the beam at deck level. Leave the reach on the parent haul. Built by tools/props/home_props.py."
@@ -20,3 +21,8 @@ most_sideways_degrees = 9.0
 [node name="Model" type="Node3D" parent="Swing"]
 script = ExtResource("painted")
 model = ExtResource("crab_pot")
+
+[node name="Lashing" type="Node3D" parent="."]
+editor_description = "The rope round the arm. It stays still while the creel swings."
+script = ExtResource("painted")
+model = ExtResource("lashing")
