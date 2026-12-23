@@ -296,6 +296,8 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 				_panel.failed = true
 			if _cover != null:
 				_cover.failed = true
+				# It asks to try again by itself, and stays up for that.
+				_cover = null
 			return []
 		scenes.append(packed)
 	if _panel != null:

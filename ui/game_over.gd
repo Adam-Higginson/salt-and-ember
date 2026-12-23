@@ -73,7 +73,7 @@ var _putting_away: bool = false
 ## Shows it for [param duellist], who has just been beaten. Null if the game is
 ## already being left for a save.
 static func begin(duellist: Duellist) -> GameOver:
-	if VoyageCover.is_up():
+	if VoyageCover.is_leaving():
 		return null
 	var screen: GameOver = GameOver.new()
 	screen._duellist = duellist

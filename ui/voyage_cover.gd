@@ -109,6 +109,12 @@ static func is_up() -> bool:
 	return is_instance_valid(current) and not current.is_queued_for_deletion()
 
 
+## Whether one is up and the game under it is being left, or isn't there yet: not
+## one that's clearing away, when you're playing again.
+static func is_leaving() -> bool:
+	return is_up() and not current._lifting
+
+
 func _init() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS

@@ -56,6 +56,7 @@ var _blows: int = 0
 # Whether Clem still has to call to you, once a duel gone back to can be seen.
 var _greet: bool = false
 var _save_wait: float = 0.0
+var _unsaved: bool = false
 
 @onready var _landing_scene: LandingScene = $"../../Landing"
 @onready var _beacon: Camera3D = $"../../../Shots/BeaconFar"
@@ -253,7 +254,9 @@ func _follow_path() -> void:
 		return
 	# A lost duel goes back to the last save: have one here, not at the wood's edge.
 	var keeper: VoyageKeeper = get_tree().get_first_node_in_group(VoyageKeeper.GROUP) as VoyageKeeper
-	if keeper != null and VoyageSlots.being_played and not _is_saved_here():
+	if _save_wait <= 0.0:
+		_unsaved = keeper != null and VoyageSlots.being_played and not _is_saved_here()
+	if _unsaved:
 		if keeper.why_not().is_empty():
 			keeper.save(VoyageSlots.Kind.AUTO)
 		elif _save_wait < SAVE_WAIT:
@@ -333,12 +336,8 @@ func _retry() -> void:
 
 
 func _duel(delta: float) -> void:
-	# Going back to a lost duel, it's set up under the cover and waits for it to clear.
-	if VoyageCover.is_up() and not _fighter.is_down:
-		return
-	if _greet:
-		_greet = false
-		_twin.head.say(AGAIN)
+	# Going back to a lost duel, it's set up under the cover, and the Stumpback waits
+	# for that to clear.
 	film.caption.visible = _player.controls_enabled
 	if not _player.controls_enabled:
 		_fighter.combo.cancel_charge()
@@ -350,6 +349,11 @@ func _duel(delta: float) -> void:
 	var radius: float = LockOn.flat_distance(centre, pos)
 	if radius > 4.6:
 		_player.global_position -= outward * (radius - 4.6)
+	if VoyageCover.is_up() and not _fighter.is_down:
+		return
+	if _greet:
+		_greet = false
+		_twin.head.say(AGAIN)
 	enemy.advance(delta, _player, _fighter, _ground)
 	var gap: float = LockOn.flat_distance(_player.global_position, enemy.global_position)
 	if gap < 1.05:

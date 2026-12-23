@@ -53,6 +53,26 @@ func test_being_beaten_while_leaving_for_a_save_does_not_strand_it() -> void:
 	cover.begin_loading()
 	assert_object(GameOver.begin(duellist_of(player))).is_null()
 	assert_object(VoyageCover.current).is_same(cover)
+	# Clearing away, you're playing again, and can be beaten.
+	cover.lift(0.0)
+	duellist_of(player).has_an_ending = true
+	duellist_of(player).receive_hit(6, Vector3.ZERO)
+	var over: GameOver = GameOver.begin(duellist_of(player))
+	assert_object(over).is_not_null()
+	await cover.lifted
+	assert_object(VoyageCover.current).is_same(over)
+
+
+func test_a_load_that_fails_leaves_the_cover_up_to_try_again() -> void:
+	var cover: VoyageCover = VoyageCover.raise(get_tree())
+	var flow: OpeningFlow = OpeningFlow.new()
+	flow.auto_begin = false
+	add_child(flow)
+	flow._cover = cover
+	assert_array(await flow._load_scenes(["res://no_such_scene.tscn"])).is_empty()
+	assert_bool(cover.failed).is_true()
+	flow.free()
+	assert_bool(VoyageCover.is_leaving()).is_true()
 
 
 func test_the_flow_takes_the_cover_with_it_if_it_is_left() -> void:

@@ -400,8 +400,8 @@ func _show_dial() -> void:
 		_dial.hide()
 
 
-func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:
-	super(lost)
+func _on_duellist_defeated() -> void:
+	super()
 	_stop_eating(0.0)
 	mood = Mood.CALM
 	alarm = 0.0
