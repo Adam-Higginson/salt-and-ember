@@ -3,7 +3,7 @@ extends Node3D
 ## and all its finds playable when the private meshes aren't installed.
 
 const GATE: Shader = preload("res://shaders/hideout_gate.gdshader")
-const FRAME: String = "res://assets/third_party/tripo/hideout_shell/hideout_shell.fbx"
+const FRAME: String = "res://assets/third_party/tripo/hideout_shell/hideout_shell_light.fbx"
 const CLOTH: Array[String] = [
 	"res://assets/third_party/tripo/hideout_shell/cloth_drape4/roof_long.glb",
 	"res://assets/third_party/tripo/hideout_shell/cloth_drape4/roof_short.glb",

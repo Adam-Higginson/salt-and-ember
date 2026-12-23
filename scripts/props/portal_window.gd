@@ -113,6 +113,11 @@ func drawing() -> bool:
 	return _viewport != null and _viewport.render_target_update_mode == SubViewport.UPDATE_ALWAYS
 
 
+## The camera outside that this pane shows the view of.
+func view_camera() -> Camera3D:
+	return _camera
+
+
 ## The virtual eye can be inside a neighbouring building when the viewer
 ## backs into a hallway. Clip up to the closest edge of the window, keeping
 ## the entire opening visible even when looking across it at an angle.

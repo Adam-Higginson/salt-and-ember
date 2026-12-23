@@ -1,7 +1,9 @@
 class_name DialogueSounds
 extends Node
-## Letters and closing the box are silent. Cloth accompanies a page turned
-## by hand, wood a reply, and glass the lantern's first words in a talk.
+## The sounds of handling a conversation. Cloth accompanies a page turned by
+## hand, wood a reply, and glass the lantern's first words in a talk. Closing
+## the box is silent. The beeps under the words are the box's own
+## ([TalkingBeeps]).
 
 const LINEN: AudioStream = preload("res://assets/audio/ui/linen.wav")
 const WOOD: AudioStream = preload("res://assets/audio/ui/wood.wav")

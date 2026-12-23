@@ -27,6 +27,15 @@ const GROUP: StringName = &"lanterns"
 ## Whether its light casts shadows. Shadows from point lights are costly, so
 ## only the lanterns that light the important things cast them.
 @export var casts_shadows: bool = true
+## Holds the light still while the lantern swings. A light that moves redraws its
+## shadow every frame; one that stays put only does when something near it moves.
+@export var still_light: bool = false:
+	set(value):
+		if value == still_light:
+			return
+		still_light = value
+		if is_node_ready():
+			_hold_light()
 ## How much the flame makes the light waver, as a fraction of its brightness:
 ## a little, so the light breathes without flashing.
 @export_range(0.0, 0.5) var flicker: float = 0.08
@@ -35,6 +44,7 @@ const GROUP: StringName = &"lanterns"
 var _level: float = 1.0
 
 @onready var _light: Flicker = $Light
+@onready var _light_hung: Transform3D = _light.transform
 @onready var _glass: GeometryInstance3D = $Glass
 
 
@@ -51,6 +61,7 @@ func _ready() -> void:
 	_light.omni_range = light_range
 	_light.shadow_enabled = casts_shadows
 	_light.light_color = light_colour
+	_hold_light()
 	_show_flame()
 
 
@@ -79,3 +90,10 @@ func _show_flame() -> void:
 	_light.visible = lit
 	_light.level = _level
 	_glass.set_instance_shader_parameter(&"burning", _level)
+
+
+# A still light stays where the lantern hangs now; otherwise it goes with the lantern.
+func _hold_light() -> void:
+	_light.top_level = false
+	_light.transform = _light_hung
+	_light.top_level = still_light

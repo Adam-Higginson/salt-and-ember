@@ -92,6 +92,19 @@ func test_downstairs_puts_out_only_the_upstairs_lights() -> void:
 	assert_bool(_is_out(_downstairs)).is_true()
 
 
+func test_a_light_never_seen_from_the_other_floor_goes_out_with_the_opening_in_view() -> void:
+	_lights.never_seen_from_downstairs = [_upstairs]
+	_lights.upstairs_only = []
+	_view(Vector3(2.0, 1.5, 0.0), _opening_centre())
+	await _frames(_lights.settle_frames + 2)
+	assert_int(_lights.storey()).is_equal(StoreyLights.Storey.ALL_LIT)
+	assert_bool(_is_out(_upstairs)).is_true()
+	assert_bool(_is_out(_downstairs)).is_false()
+	_camera.position = _lights.stairwell.get_center()
+	await _frames(1)
+	assert_bool(_is_out(_upstairs)).is_false()
+
+
 func test_every_light_comes_back_with_its_own_fade() -> void:
 	_lights.set_storey(StoreyLights.Storey.UPSTAIRS)
 	_lights.set_storey(StoreyLights.Storey.DOWNSTAIRS)
