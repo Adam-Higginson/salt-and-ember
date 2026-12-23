@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" uid="uid://bj51tkylaalsd" path="res://scripts/art/painted_look.gd" id="painted"]
 [ext_resource type="PackedScene" path="res://scenes/workshop/ship_hearth_walkthrough.tscn" id="blocks"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember.glb" id="ship"]
 [ext_resource type="Script" path="res://scenes/workshop/ship_state.gd" id="state"]
@@ -452,6 +453,21 @@ script = ExtResource("candles")
 wicks = PackedVector3Array(-0.055, 0.319, 0.051, -0.077, 0.247, -0.049, 0.029, 0.221, -0.112, -0.04, 0.207, 0.11, 0.051, 0.205, 0.088, 0.055, 0.141, -0.026)
 size = 0.17
 ship = NodePath("../../Model")
+
+[node name="PaintedLook" type="Node" parent="." node_paths=PackedStringArray("world")]
+editor_description = "The painted finish, a brush over the whole picture, about half strength close by and full from 25 m. A bigger Brush or Paint Mix looks looser, but breaks up the rigging. F2 turns it on and off while you play."
+script = ExtResource("painted")
+world = NodePath("../Air")
+keep_scene_grade = true
+brush = 2.0
+far_start = 6.0
+far_end = 25.0
+far_brush = 1.0
+haze_strength = 0.0
+scenery_strokes = 1.0
+near_paint = 0.45
+paint_from = 2.0
+paint_mix = 0.7
 
 [node name="Rooms" type="Node3D" parent="."]
 editor_description = "Soft light bouncing about below deck, so the shadows there have some colour in them."
