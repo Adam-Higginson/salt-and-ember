@@ -321,8 +321,9 @@ func is_invulnerable() -> bool:
 ## A blow of [param halves] half-hearts arriving from [param from], a place in
 ## the world. Says what became of it (see [enum Hit]). One that lands throws
 ## the player back away from [param from]; losing the last heart is a defeat.
-func receive_hit(halves: int, from: Vector3) -> Hit:
-	if parry.is_active() and has_pan():
+## One too heavy for a pan, [param unstoppable], can only be got out of the way of.
+func receive_hit(halves: int, from: Vector3, unstoppable: bool = false) -> Hit:
+	if parry.is_active() and has_pan() and not unstoppable:
 		var perfect: bool = parry.is_perfect()
 		parry.spend()
 		_pan_follow_through = 0.085

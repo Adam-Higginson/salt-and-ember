@@ -80,6 +80,11 @@ func crack(amount: float) -> void:
 	_materials[1].set_shader_parameter("crack", clampf(amount, 0.0, 1.0))
 
 
+## How plainly it can be cut now, from 0 to 1: its breaks fill with lamplight. Warm is safe.
+func expose(amount: float) -> void:
+	_materials[1].set_shader_parameter("open", clampf(amount, 0.0, 1.0))
+
+
 func finish(kind: String) -> ShaderMaterial:
 	match kind:
 		"Mask":

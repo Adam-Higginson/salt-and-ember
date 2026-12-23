@@ -14,6 +14,17 @@ signal won
 enum Act { DUEL, DOORS, LAST }
 
 const Hollow = preload("res://hollow/hollow.gd")
+const REACH: HollowMove = preload("res://hollow/moves/reach.tres")
+const SWEEP: HollowMove = preload("res://hollow/moves/sweep.tres")
+const SLAM: HollowMove = preload("res://hollow/moves/slam.tres")
+const POUNCE: HollowMove = preload("res://hollow/moves/pounce.tres")
+## What it does in each stage, over and over: a run of blows, then it tires. Each stage brings
+## in what's new by itself first.
+const RUNS: Array[Array] = [
+	[[REACH], [SWEEP], [SLAM], [REACH], [SLAM], [SWEEP]],
+	[[POUNCE], [SWEEP], [POUNCE], [SLAM]],
+	[[REACH, SWEEP], [SLAM], [POUNCE], [SWEEP, REACH], [POUNCE], [REACH, SLAM]],
+]
 const TREAD_LEFT: AudioStream = preload("res://assets/audio/combat/footstep02.ogg")
 const TREAD_RIGHT: AudioStream = preload("res://assets/audio/combat/footstep04.ogg")
 ## How long it is gone before a door knocks, and from the knock to its coming.
@@ -109,10 +120,11 @@ func _reach(next: Act) -> void:
 	_struck = false
 	_knocked = false
 	_foe.cycle.hold_at = ends[stage] if stage != Act.LAST else 0
-	_foe.cycle.blows = 2 if stage == Act.LAST else 1
+	var runs: Array[Array] = []
+	runs.assign(RUNS[stage])
+	_foe.take_up(runs)
 	_foe.opening_limit = 35 if stage == Act.DUEL else 24
 	_foe.cycle.opening_limit = _foe.opening_limit
-	_foe.cycle.windup_seconds = 0.95 if stage == Act.LAST else _foe.windup_seconds
 	_foe.scuttle_speed = [4.4, 7.5, 6.0][stage]
 	_place.beat(stage == Act.LAST)
 	_place.gather_doors(stage == Act.DOORS)
@@ -173,7 +185,7 @@ func _on_died() -> void:
 	_place.beat(false)
 	_place.leave_lit(DrownedPlace.LAMP_COUNT, 6.0)
 	_place.gather_doors(false)
-	_place.rise(1.5, true)
+	_place.shatter()
 	won.emit()
 
 

@@ -1,5 +1,6 @@
 // The water the Hollow's own place stands on: black, still, and deep. You walk
-// on it. It shows what hangs below it, and rings where anything treads.
+// on it. It shows what hangs below it, everything that stands on it upside down
+// (the picture a camera under it takes), and rings where anything treads.
 shader_type spatial;
 render_mode cull_back, depth_draw_never, fog_disabled;
 
@@ -12,7 +13,12 @@ uniform float mist_begin = 6.0;
 uniform float mist_end = 27.0;
 uniform float mist_curve = 1.5;
 // How quickly the dark takes what is below, for each metre looked through.
-uniform float murk = 0.026;
+uniform float murk = 0.02;
+// What a camera mirrored in the water sees, in linear light.
+uniform sampler2D mirror : filter_linear, repeat_disable;
+// How much of it shows looking straight down, and along the water.
+uniform float glass_down = 0.3;
+uniform float glass_along = 0.92;
 // Where feet have come down: x and z, how long ago, and how heavily.
 uniform vec4 treads[12];
 
@@ -55,10 +61,16 @@ void fragment() {
 	}
 	vec3 below = textureLod(screen_texture, bent, 0.0).rgb;
 	vec3 seen = mix(deep, below, exp(-through * murk));
-	float glance = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	float lean = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float glance = pow(lean, 5.0);
+	// The mirrored picture is upside down. It shivers along your line of sight.
+	vec2 there = vec2(SCREEN_UV.x + slope.x * 0.1, 1.0 - SCREEN_UV.y + slope.y * 0.3);
+	vec3 above = textureLod(mirror, clamp(there, vec2(0.001), vec2(0.999)), 0.0).rgb;
 	float misted = pow(smoothstep(mist_begin, mist_end, length(VERTEX)), mist_curve);
 	ALBEDO = vec3(0.0);
-	EMISSION = mix(seen * (1.0 - glance) + mist * (glance * 0.7 + shine), mist, misted);
-	ROUGHNESS = 0.09;
-	SPECULAR = 0.55 * (1.0 - misted);
+	vec3 both = mix(seen, above, mix(glass_down, glass_along, pow(lean, 1.6)));
+	EMISSION = mix(both + mist * (glance * 0.2 + shine), mist, misted * 0.85);
+	// The mirror already has the lamps in it.
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

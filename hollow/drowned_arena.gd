@@ -15,7 +15,9 @@ func _ready() -> void:
 	super()
 	_place.enter(player, _hollow)
 	player.face_towards(_hollow.global_position)
-	player.camera_rig.look_along(_hollow.global_position - player.global_position)
+	# A little to one side, or you would hide it.
+	player.camera_rig.look_along((_hollow.global_position - player.global_position) \
+			.rotated(Vector3.UP, 0.17))
 	_reckoning.begin(player, _hollow, _place)
 	if start_at != Reckoning.Act.DUEL:
 		_hollow.cycle.reset(_reckoning.ends[start_at - 1])

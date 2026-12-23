@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="HollowMove" format=3]
+
+[ext_resource type="Script" path="res://hollow/move.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+clip = &"Sweep"
+strike_frame = 37
+open_frame = 46
+end_frame = 86
+tell_seconds = 1.3
+follow_seconds = 0.85
+commit_seconds = 0.22
+attack_seconds = 0.3
+opening_seconds = 1.35
+from_distance = 1.9
+reach = 2.45
+arc_degrees = 230.0

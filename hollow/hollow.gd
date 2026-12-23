@@ -5,11 +5,35 @@ extends Crab
 const Sinew = preload("res://hollow/sinew.gd")
 const Mantle = preload("res://hollow/mantle.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
+## Its attacks, animated in Blender: tools/anim/hollow/hollow_moves.blend.
+const MOVES: PackedScene = preload("res://hollow/hollow_moves.glb")
+const REACH: HollowMove = preload("res://hollow/moves/reach.tres")
 const REVEAL: float = 3.9
 const IMPACT: float = 1.04
 ## How long a cut throws it back, in seconds.
 const FLINCH: float = 0.2
 const REST: Vector3 = Vector3(0.69, 0.145, -0.72)
+## How long one way of standing takes to become another, in seconds.
+const EASE: float = 0.16
+## A turned blow throws it at once.
+const EASE_HIT: float = 0.05
+## How long before it's up again the mask goes cold: the last moment to cut it.
+const CLOSING: float = 0.3
+## What its body hangs from, by name: the bones of the Blender file. Each side has its limbs and
+## then five fingers of four, and [constant TIP] is how far the last goes past its joint.
+const TRUNK: Array[String] = ["hip", "chest", "head"]
+const LIMBS: Array[String] = ["upper", "fore", "hand", "thigh", "shin", "foot"]
+const PER_SIDE: int = 26
+const HIP: int = 0
+const CHEST: int = 1
+const HEAD: int = 2
+const UPPER: int = 0
+const FORE: int = 1
+const HAND: int = 2
+const THIGH: int = 3
+const SHIN: int = 4
+const FOOT: int = 5
+const TIP: float = 0.063
 
 var unfolding: float = 0.0
 ## The mask turns before the shoulders follow. The arm stays raised at the door.
@@ -30,6 +54,29 @@ var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 @export var opening_limit: int = 0
 ## Whether it's here to be fought, and not somewhere out in the fog.
 var present: bool = true
+## What it does next, one after another: each a run of blows with nothing between them, the
+## tired moment coming after the last.
+var runs: Array[Array] = [[REACH]]
+## The attack it's on.
+var move: HollowMove = REACH
+var _run: Array[HollowMove] = [REACH]
+var _next_run: int = 0
+## Whether this leap has landed on anyone yet.
+var _landed: bool = false
+var _clips: AnimationPlayer
+var _bones: Skeleton3D
+var _bone_ids: PackedInt32Array = []
+## Where every joint is now, where it was when the way it stands last changed, and how far it
+## has come since.
+var _joints: Array[Transform3D] = []
+var _before: Array[Transform3D] = []
+var _eased: float = 1.0
+var _ease_seconds: float = EASE
+var _showing: StringName = &""
+var _exposed: float = 0.0
+## Whether it has struck since it last chose what to do.
+var _done: bool = false
+var _ripple: MeshInstance3D
 ## Seconds it has been coming apart without a fight, or less than nothing.
 var _parting: float = -1.0
 ## How fast it comes apart. Below nothing, it draws together again.
@@ -40,8 +87,6 @@ var _mist: Mantle = Mantle.new()
 var _index: int = 0
 var _gait: float = 0.0
 var _walk: float = 0.0
-var _sag: float = 0.0
-var _pull: float = 0.0
 ## Where its face is, in its model's space: what a cut lands on.
 var _face: Vector3 = Vector3.UP
 
@@ -66,7 +111,9 @@ func _ready() -> void:
 	_parts["Claw"] = Sinew.sculpt([0.85, 0.92, 0.67, 0.45, 0.02], 0.17, 0.32)
 	add_child(_mist)
 	_mist.prepare(_wake, _chips)
-	_pose()
+	_find_bones()
+	_mark_water()
+	_pose(0.0)
 	super()
 	# It hangs over you, so its strokes are kept small and back, off the player.
 	stroke_pull = 0.1
@@ -76,6 +123,7 @@ func _ready() -> void:
 	stroke_tone = Color.WHITE.lerp(Color(0.6, 0.64, 0.7), drained)
 	_mist.drain(drained)
 	cycle.opening_limit = opening_limit
+	_use(_run[0])
 	cycle.state_changed.connect(_cue)
 
 
@@ -102,11 +150,98 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 	return super(push, damage_done, flips_lunging)
 
 
+## Where the lock-on arrow hangs: over the face, wherever that goes.
+func lock_point() -> Vector3:
+	return _model.to_global(_face) + Vector3.UP * 0.6
+
+
+func lock_sign() -> LockOn.Sign:
+	if cycle.is_open():
+		return LockOn.Sign.STRIKE if exposed() > 0.0 else LockOn.Sign.WATCH
+	if cycle.state in [CrabCycle.State.WINDUP, CrabCycle.State.ATTACK] and not move.can_parry:
+		return LockOn.Sign.DODGE
+	return LockOn.Sign.WATCH
+
+
+## How plainly it can be cut, from 0 to 1. It goes just before it can't, never after.
+func exposed() -> float:
+	if not cycle.is_open():
+		return 0.0
+	if cycle.progress <= 0.0:
+		return 1.0
+	var left: float = cycle.time_in_state / cycle.progress - cycle.time_in_state
+	return smoothstep(0.0, CLOSING, left)
+
+
+## Starts its attacks again from the first of [param these].
+func take_up(these: Array[Array]) -> void:
+	runs = these
+	_next_run = 0
+	_choose_run(INF)
+
+
+# The next run of blows worth beginning from [param distance] away.
+func _choose_run(distance: float) -> void:
+	for tried: int in runs.size():
+		var candidate: Array[HollowMove] = []
+		candidate.assign(runs[(_next_run + tried) % runs.size()])
+		if candidate[0].least_distance <= distance:
+			_next_run = (_next_run + tried + 1) % runs.size()
+			_run = candidate
+			break
+	_done = false
+	_use(_run[0])
+
+
+func _use(next: HollowMove) -> void:
+	move = next
+	attack_reach = move.reach
+	lunge_arc_degrees = move.arc_degrees
+	cycle.blows = _run.size()
+	cycle.windup_seconds = move.tell_seconds
+	cycle.follow_seconds = move.follow_seconds
+	cycle.commit_seconds = move.commit_seconds
+	cycle.attack_seconds = move.attack_seconds
+	cycle.opening_seconds = move.opening_seconds
+
+
+# A leap lands on whatever it passes over, and what no pan can stop goes through one.
+func _on_attacked() -> void:
+	_landed = false
+	if move.leap <= 0.0:
+		_land_blow()
+
+
+func _land_blow() -> void:
+	var target: Duellist = _find_duellist()
+	if target == null or not lunge_reaches(target.position()):
+		return
+	_landed = true
+	match target.receive_hit(damage, global_position, not move.can_parry):
+		Duellist.Hit.PARRIED:
+			cycle.parry()
+		Duellist.Hit.PARRIED_PERFECTLY:
+			cycle.parry(true)
+
+
 func _cue(state: CrabCycle.State) -> void:
 	if state == CrabCycle.State.WINDUP:
+		if cycle.is_following_up():
+			_use(_run[mini(_run.find(move) + 1, _run.size() - 1)])
+		else:
+			var target: Duellist = _find_duellist()
+			if _done and target != null:
+				_choose_run(LockOn.flat_distance(target.position(), global_position))
+		_breath.pitch_scale = 0.38 if move.can_parry else 0.27
 		_breath.play()
 	elif state == CrabCycle.State.ATTACK:
+		_done = true
 		_rush.play()
+	elif cycle.is_open():
+		# The mask rings, once, as it comes within reach of a knife.
+		_porcelain.position = _face
+		_porcelain.volume_db = -14.0
+		_porcelain.play()
 	elif state == CrabCycle.State.DEAD:
 		_break.play()
 
@@ -127,6 +262,7 @@ func _lie_dead(delta: float) -> void:
 	super(delta)
 	if before < IMPACT and _dead_for >= IMPACT:
 		_porcelain.position = REST
+		_porcelain.volume_db = 0.0
 		_porcelain.play()
 	elif before < IMPACT + 0.26 and _dead_for >= IMPACT + 0.26:
 		_porcelain.volume_db = -8.0
@@ -200,30 +336,39 @@ func _fight(delta: float) -> void:
 			if before < stamp and unfolding >= stamp:
 				_tap.play()
 		return
-	if cycle.state == CrabCycle.State.IDLE and distance > attack_reach * 0.8:
+	if cycle.state == CrabCycle.State.IDLE and (_done or distance < move.least_distance):
+		_choose_run(distance)
+	if cycle.state == CrabCycle.State.IDLE and distance > move.from_distance:
 		var step: Vector3 = offset.normalized() * scuttle_speed
 		velocity.x = step.x
 		velocity.z = step.z
 		return
 	cycle.engage()
-	if cycle.is_following_up() and not cycle.is_committed() and distance > attack_reach * 0.8:
+	if cycle.is_following_up() and not cycle.is_committed() and distance > move.from_distance:
 		var follow: Vector3 = offset.normalized() * scuttle_speed
 		velocity.x = follow.x
 		velocity.z = follow.z
+	if cycle.state == CrabCycle.State.ATTACK and move.leap > 0.0:
+		# Whoever it lands on stops it.
+		var spring: Vector3 = -global_basis.z * move.leap / move.attack_seconds \
+				* (0.15 if _landed else 1.0)
+		velocity.x = spring.x
+		velocity.z = spring.z
+		if not _landed:
+			_land_blow()
 	cycle.tick(delta)
 	if cycle.state == CrabCycle.State.WINDUP and not cycle.is_following_up() \
-			and cycle.time_in_state < delta * 1.1 \
-			and distance > attack_reach * 0.8:
+			and cycle.time_in_state < delta * 1.1 and distance > move.from_distance:
 		cycle.disengage()
 
 
 func _process(delta: float) -> void:
 	_walk = move_toward(_walk, 1.0 if velocity.length() > 1.0 else 0.0, delta * 10)
 	_gait += delta * 18.0 * _walk
-	_sag = move_toward(_sag, 1.0 if cycle.is_open() else 0.0, delta * 6)
-	_pull = move_toward(_pull, cycle.progress if cycle.state == CrabCycle.State.WINDUP else 0.0,
-			delta * 8)
-	_pose()
+	_pose(delta)
+	_exposed = move_toward(_exposed, exposed(), delta * 9.0)
+	_mist.expose(_exposed)
+	_show_reach()
 	_mist.crack(float(cycle.damage_taken) / maxf(1.0, cycle.health))
 	if is_dead():
 		_mist.disperse(_dead_for, global_position.y)
@@ -261,19 +406,80 @@ func _link(a: Vector3, b: Vector3, radius: float, kind: String = "Limb") -> void
 	_piece(kind, a.lerp(b, 0.5), Vector3(radius, axis.length() * 0.58, radius), orientation)
 
 
-func _pose() -> void:
-	_index = 0
+# Opens the Blender file's bones beside it: they're read, never drawn.
+func _find_bones() -> void:
+	var source: Node = MOVES.instantiate()
+	add_child(source)
+	_bones = source.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	_clips = source.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	_clips.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var names: Array[String] = TRUNK.duplicate()
+	for side: String in ["L", "R"]:
+		for limb: String in LIMBS:
+			names.append("%s.%s" % [limb, side])
+		for finger: int in 5:
+			for joint: String in ["a", "b", "c", "d"]:
+				names.append("f%d%s.%s" % [finger, joint, side])
+	for bone: String in names:
+		_bone_ids.append(_bones.find_bone(bone))
+	_joints.resize(names.size())
+	_joints.fill(Transform3D.IDENTITY)
+	_before = _joints.duplicate()
+
+
+static func _limb(side: float, which: int) -> int:
+	return TRUNK.size() + (PER_SIDE if side > 0.0 else 0) + which
+
+
+static func _finger(side: float, finger: int, joint: int) -> int:
+	return _limb(side, LIMBS.size() + finger * 4 + joint)
+
+
+# The clip for what it's doing, or none while it only stands, walks or dies.
+func _clip_now() -> StringName:
+	if unfolding < REVEAL or not present:
+		return &""
+	match cycle.state:
+		CrabCycle.State.WINDUP, CrabCycle.State.ATTACK, CrabCycle.State.OPENING:
+			return move.clip
+		CrabCycle.State.STAGGERED:
+			return &"Stagger"
+		CrabCycle.State.FLIPPED:
+			return &"Felled"
+	return &""
+
+
+func _pose(delta: float) -> void:
+	var clip: StringName = _clip_now()
+	if clip != _showing or (cycle.state == CrabCycle.State.WINDUP and cycle.time_in_state <= delta):
+		_showing = clip
+		_before = _joints.duplicate()
+		_eased = 0.0
+		_ease_seconds = EASE_HIT if clip in [&"Stagger", &"Felled"] else EASE
+	_eased = move_toward(_eased, 1.0, delta / _ease_seconds) if delta > 0.0 else 1.0
+	if clip == &"":
+		_stand()
+	else:
+		var at: float = move.clip_time(cycle.state, cycle.progress)
+		if clip != move.clip:
+			at = cycle.progress * _clips.get_animation(clip).length
+		_clips.play(clip)
+		_clips.seek(at, true)
+		for i: int in _joints.size():
+			_joints[i] = _bones.get_bone_global_pose(_bone_ids[i])
+	if _eased < 1.0:
+		var share: float = smoothstep(0.0, 1.0, _eased)
+		for i: int in _joints.size():
+			_joints[i] = _before[i].interpolate_with(_joints[i], share)
+	_draw_body()
+
+
+# Where its joints are when no clip has them: folded, unfolding, stalking and falling.
+func _stand() -> void:
 	var bend: float = smoothstep(1.45, 3.25, unfolding)
 	var tilt: float = smoothstep(0.72, 1.43, unfolding)
-	var thrust: float = extension(cycle.state, cycle.progress, cycle.tell_seconds(),
-			commit_seconds)
-	var lift: float = _pull * 0.31 - _sag * 0.32 - thrust * 0.21
-	var chest: Vector3 = Vector3(0, 1.42 - bend * 0.57 + lift, -0.35 * bend - thrust * 0.45)
+	var chest: Vector3 = Vector3(0, 1.42 - bend * 0.57, -0.35 * bend)
 	chest.y += 0.026 * sin(_time * 3.0) + _walk * 0.065 * sin(_gait * 2.0)
-	# Thrown back at the instant of contact, so the freeze holds it there.
-	var jolt: float = smoothstep(0.0, FLINCH, _flinch_left)
-	chest += Vector3(0.09, 0.05, 0.27) * jolt
-	chest.z += _pull * 0.21
 	chest += thrown_chest
 	var hip: Vector3 = Vector3(0, 0.8 - 0.35 * bend, bend * 0.19)
 	if is_dead():
@@ -281,41 +487,26 @@ func _pose() -> void:
 		chest += Vector3(0.13, 0.18, 0.14) * smoothstep(0.0, 0.22, _dead_for)
 		chest += Vector3(-0.28, -0.79, -0.1) * slump
 		hip.y -= 0.28 * slump
-	_link(hip, chest, 0.31, "Mantle")
-	_wake.position = chest
 	var head: Vector3 = chest + Vector3(0, 0.22 - 0.14 * bend, -0.17 - 0.19 * bend)
-	_mist.wrap(head, chest, hip, bend, _time)
-	_mist.transform = _model.transform
-	var roll: float = tilt * 0.68 - bend * 0.30 + 0.65 * _sag + 0.42 * flipped_amount()
+	var roll: float = tilt * 0.68 - bend * 0.30
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
-	roll += 0.46 * jolt
-	var face: Basis = Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08 + _pull * 0.23)
-	face = Basis(Vector3.UP, mask_yaw + thrown_head.x + 0.38 * jolt) * Basis(Vector3.BACK, thrown_head.z) \
-			* Basis(Vector3.RIGHT, thrown_head.y) * face
-	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
-	for i: int in 11:
-		var angle: float = TAU * i / 11.0
-		var fan: Vector3 = Vector3(cos(angle), sin(angle), 0)
-		var curl: Vector3 = fan.rotated(Vector3.BACK, 0.48 + sin(_time * 2 + i) * 0.16)
-		_link(head + fan * 0.29, head + curl * 0.41 + Vector3.BACK * 0.32, 0.074, "Ridge")
-	var mask: Transform3D = Transform3D(face, head - face.z * 0.39)
-	_face = mask.origin
-	if is_dead():
-		mask = _falling_mask(mask)
-	for kind: String in ["Mask", "Depth"]:
-		_piece(kind, mask.origin, Vector3.ONE * 1.08, mask.basis)
+	var face: Basis = Basis(Vector3.UP, mask_yaw + thrown_head.x) * Basis(Vector3.BACK, thrown_head.z) \
+			* Basis(Vector3.RIGHT, thrown_head.y) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08)
+	_joints[HIP] = Transform3D(Basis.IDENTITY, hip)
+	_joints[CHEST] = Transform3D(Basis.IDENTITY, chest)
+	_joints[HEAD] = Transform3D(face, head)
 	for side: float in [-1.0, 1.0]:
 		var wave: float = sin(_gait) * side * _walk
 		var ankle: Vector3 = Vector3(side * (0.075 + bend * 0.19), 0.075, 0.13 * bend)
 		ankle += Vector3(0, maxf(0, -wave) * 0.15, wave * 0.23) + thrown_feet[int(side > 0.0)]
-		var knee: Vector3 = ankle.lerp(hip, 0.51) + Vector3(side * (0.065 + bend * 0.11), 0, -0.13 - bend * 0.2)
+		var knee: Vector3 = ankle.lerp(hip, 0.51) \
+				+ Vector3(side * (0.065 + bend * 0.11), 0, -0.13 - bend * 0.2)
 		knee += thrown_knees[int(side > 0.0)]
-		_mist.coil(side, 0, hip, knee)
-		_mist.coil(side, 1, knee, ankle)
-		_link(hip, knee, 0.098)
-		_link(knee, ankle, 0.058)
-		_link(ankle, ankle + Vector3(0, -0.03, -0.21), 0.063)
-		_arm(side, chest, wave, thrust)
+		_joints[_limb(side, THIGH)] = Transform3D(Basis.IDENTITY, hip)
+		_joints[_limb(side, SHIN)] = Transform3D(Basis.IDENTITY, knee)
+		_joints[_limb(side, FOOT)] = Transform3D(
+				Basis(Quaternion(Vector3.UP, Vector3(0, -0.03, -0.21).normalized())), ankle)
+		_stand_arm(side, chest, wave)
 
 
 func _falling_mask(attached: Transform3D) -> Transform3D:
@@ -333,7 +524,7 @@ func _falling_mask(attached: Transform3D) -> Transform3D:
 	return attached.interpolate_with(Transform3D(rot, pos), release)
 
 
-func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
+func _stand_arm(side: float, chest: Vector3, wave: float) -> void:
 	var t: float = unfolding - (0.6 if side < 0 else 0.0)
 	var spread: float = 0.21 * smoothstep(1.59, 1.94, t) + 0.79 * smoothstep(2.13, 2.5, t)
 	var swing: float = sin(PI * spread)
@@ -342,9 +533,8 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	if side > 0.0:
 		folded = folded.lerp(chest + Vector3(0.42, -0.45, -0.73 - 0.18 * knock), hand_raised)
 	var planted: Vector3 = Vector3(side * (1.09 + side * 0.088), 0.18,
-			-0.83 - side * 0.21 - thrust * 0.46)
+			-0.83 - side * 0.21)
 	planted += Vector3(0, maxf(0, wave) * 0.29, -side * cos(_gait) * _walk * 0.32)
-	planted.y += _pull * (0.65 if side > 0 else 0.0)
 	var wrist: Vector3 = folded.lerp(planted, spread) + Vector3(side * swing * 0.6, swing * 0.60, 0)
 	var give: float = smoothstep(0.12, 0.65, _dead_for - (0.12 if side < 0 else 0.0))
 	wrist += Vector3(side * 0.39, -0.025, 0.31) * give + thrown_hands[int(side > 0.0)] * (1.0 - spread)
@@ -358,27 +548,19 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 	var elbow: Vector3 = shoulder.lerp(wrist, 0.5) + pole.slide(axis).normalized() * height
 	# Unwind the elbow first. The wrist hangs for a beat before snapping down.
 	var hitch: float = smoothstep(1.62, 1.91, t) - smoothstep(1.95, 2.33, t)
-	var quake: float = sin(_time * 37.0 + side) * pow(_pull, 3.0)
-	elbow.y += hitch * 0.38 + 0.046 * quake
-	elbow.x += side * (0.26 * hitch + 0.034 * quake)
+	elbow.y += hitch * 0.38
+	elbow.x += side * 0.26 * hitch
 	elbow = elbow.lerp(Vector3(side * 0.92, 0.15, 0.19), give)
-	_mist.coil(side, 2, shoulder, elbow)
-	_mist.coil(side, 3, elbow, wrist)
-	_span("Upper", shoulder, elbow, 0.136)
-	_span("Forearm", elbow, wrist, 0.127)
-	_piece("Limb", elbow, Vector3(0.102, 0.114, 0.094))
-
 	var uncurl: float = smoothstep(2.15, 2.49, t)
-	var flex: float = smoothstep(0.15, 0.88, _pull) if side > 0.0 else 0.0
-	flex += 0.68 * sin(PI * give)
+	var flex: float = 0.68 * sin(PI * give)
 	var angle: float = 1.89 * uncurl + 0.59 * flex + 2.65 * swing * (1.0 - uncurl)
 	angle += 1.2 * hitch
 	var forward: Vector3 = Vector3(0, cos(angle), -sin(angle))
 	var up: Vector3 = Vector3(0, sin(angle), cos(angle))
 	var palm: Vector3 = wrist + forward * 0.208
-	_mist.coil(side, 4, wrist.lerp(elbow, 0.14), palm + forward * 0.17)
-	_piece("Palm", wrist.lerp(palm, 0.58), Vector3(0.156, 0.154, 0.078),
-			Basis(Vector3.RIGHT, -angle))
+	_joints[_limb(side, UPPER)] = Transform3D(Basis.IDENTITY, shoulder)
+	_joints[_limb(side, FORE)] = Transform3D(Basis.IDENTITY, elbow)
+	_joints[_limb(side, HAND)] = Transform3D(Basis(Vector3.RIGHT, -angle), wrist)
 	for i: int in 5:
 		var fan: float = float(i - 2)
 		var across: Vector3 = Vector3.RIGHT * side
@@ -401,17 +583,127 @@ func _arm(side: float, chest: Vector3, wave: float, thrust: float) -> void:
 		var grounded: float = land * (1.0 - smoothstep(0.185, 0.30, wrist.y))
 		joint.y = lerpf(joint.y, 0.088 + 0.013 * length_factor, grounded)
 		pad.y = lerpf(pad.y, 0.026, grounded)
-		var tendon: Vector3 = wrist + across * fan * 0.023 + up * 0.053
-		_span("Digit", tendon, root + up * 0.028, 0.028)
+		var claw: Vector3 = Vector3(ray.x, maxf(ray.y, -0.24), ray.z).normalized()
+		var places: Array[Vector3] = [root, knuckle, joint, pad]
+		for j: int in 4:
+			_joints[_finger(side, i, j)] = Transform3D(
+					Basis(Quaternion(Vector3.UP, claw)) if j == 3 else Basis.IDENTITY, places[j])
+
+
+# Draws it from its joints, whoever put them there.
+func _draw_body() -> void:
+	_index = 0
+	var hip: Vector3 = _joints[HIP].origin
+	var chest: Vector3 = _joints[CHEST].origin
+	var head: Vector3 = _joints[HEAD].origin
+	var face: Basis = _joints[HEAD].basis.orthonormalized()
+	# Thrown back at the instant of contact, so the freeze holds it there.
+	var jolt: float = smoothstep(0.0, FLINCH, _flinch_left)
+	var shove: Vector3 = Vector3(0.09, 0.05, 0.27) * jolt
+	chest += shove
+	head += shove
+	face = Basis(Vector3.UP, 0.38 * jolt) * face * Basis(Vector3.BACK, 0.46 * jolt)
+	var bend: float = smoothstep(1.45, 3.25, unfolding)
+	_link(hip, chest, 0.31, "Mantle")
+	_wake.position = chest
+	_mist.wrap(head, chest, hip, bend, _time)
+	_mist.transform = _model.transform
+	_piece("Mantle", head, Vector3(0.37, 0.425, 0.36), face)
+	for i: int in 11:
+		var angle: float = TAU * i / 11.0
+		var fan: Vector3 = Vector3(cos(angle), sin(angle), 0)
+		var curl: Vector3 = fan.rotated(Vector3.BACK, 0.48 + sin(_time * 2 + i) * 0.16)
+		_link(head + fan * 0.29, head + curl * 0.41 + Vector3.BACK * 0.32, 0.074, "Ridge")
+	var mask: Transform3D = Transform3D(face, head - face.z * 0.39)
+	_face = mask.origin
+	if is_dead():
+		mask = _falling_mask(mask)
+	for kind: String in ["Mask", "Depth"]:
+		_piece(kind, mask.origin, Vector3.ONE * 1.08, mask.basis)
+	for side: float in [-1.0, 1.0]:
+		var knee: Vector3 = _joints[_limb(side, SHIN)].origin
+		var foot: Transform3D = _joints[_limb(side, FOOT)]
+		_mist.coil(side, 0, hip, knee)
+		_mist.coil(side, 1, knee, foot.origin)
+		_link(hip, knee, 0.098)
+		_link(knee, foot.origin, 0.058)
+		_link(foot.origin, foot.origin + foot.basis.y.normalized() * 0.212, 0.063)
+		_draw_arm(side, shove)
+
+
+func _draw_arm(side: float, shove: Vector3) -> void:
+	var shoulder: Vector3 = _joints[_limb(side, UPPER)].origin + shove
+	var elbow: Vector3 = _joints[_limb(side, FORE)].origin + shove * 0.4
+	var hand: Transform3D = _joints[_limb(side, HAND)]
+	var axes: Basis = hand.basis.orthonormalized()
+	var wrist: Vector3 = hand.origin
+	var palm: Vector3 = wrist + axes.y * 0.208
+	_mist.coil(side, 2, shoulder, elbow)
+	_mist.coil(side, 3, elbow, wrist)
+	_mist.coil(side, 4, wrist.lerp(elbow, 0.14), palm + axes.y * 0.17)
+	_span("Upper", shoulder, elbow, 0.136)
+	_span("Forearm", elbow, wrist, 0.127)
+	_piece("Limb", elbow, Vector3(0.102, 0.114, 0.094))
+	_piece("Palm", wrist.lerp(palm, 0.58), Vector3(0.156, 0.154, 0.078), axes)
+	# Fingers press on the water, and go under it only with the whole weight behind them.
+	var under: float = -0.3 if _showing == &"Slam" else 0.026
+	for i: int in 5:
+		var root: Vector3 = _joints[_finger(side, i, 0)].origin
+		var knuckle: Vector3 = _joints[_finger(side, i, 1)].origin
+		var joint: Vector3 = _joints[_finger(side, i, 2)].origin
+		var last: Transform3D = _joints[_finger(side, i, 3)]
+		var pad: Vector3 = last.origin
+		var claw: Vector3 = pad + last.basis.y.normalized() * TIP
+		knuckle.y = maxf(knuckle.y, under + 0.04)
+		joint.y = maxf(joint.y, under + 0.02)
+		pad.y = maxf(pad.y, under)
+		claw.y = maxf(claw.y, under - 0.012)
+		var tendon: Vector3 = wrist + axes.x * side * float(i - 2) * 0.023 + axes.z * 0.053
+		_span("Digit", tendon, root + axes.z * 0.028, 0.028)
 		_span("Digit", root, knuckle, 0.047)
 		_span("Digit", knuckle, joint, 0.037)
 		_span("Digit", joint, pad, 0.029)
 		_piece("Phalanx", knuckle, Vector3.ONE * 0.043)
 		_piece("Phalanx", joint, Vector3.ONE * 0.032)
-		_span("Claw", pad, pad + Vector3(ray.x, maxf(ray.y, -0.24), ray.z) * 0.063, 0.023)
+		_span("Claw", pad, claw, 0.023)
 
 
 func _span(kind: String, a: Vector3, b: Vector3, radius: float) -> void:
 	var axis: Vector3 = b - a
 	var basis_along: Basis = Basis(Quaternion(Vector3.UP, axis.normalized()))
 	_piece(kind, a.lerp(b, 0.5), Vector3(radius, axis.length() * 0.5, radius), basis_along)
+
+
+# What no pan can stop shows where it will land: the water shivers there first.
+func _mark_water() -> void:
+	_ripple = MeshInstance3D.new()
+	var sheet: PlaneMesh = PlaneMesh.new()
+	sheet.size = Vector2.ONE * 2.0
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = preload("res://hollow/reach_mark.gdshader")
+	sheet.material = paint
+	_ripple.mesh = sheet
+	_ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ripple.position.y = 0.035
+	_ripple.layers = 1 << (DrownedPlace.UNDER_LAYER - 1)
+	add_child(_ripple)
+	_ripple.hide()
+
+
+func _show_reach() -> void:
+	var showing: bool = present and not move.can_parry and cycle.state == CrabCycle.State.WINDUP
+	_ripple.visible = showing
+	if not showing:
+		return
+	# A ring all round it, or a lane along where it will spring.
+	var half: Vector2 = Vector2.ONE * move.reach
+	if move.leap > 0.0:
+		half = Vector2(1.1, (move.leap + move.reach) * 0.5)
+		_ripple.position.z = -half.y
+	else:
+		_ripple.position.z = 0.0
+	_ripple.scale = Vector3(half.x, 1.0, half.y)
+	var paint: ShaderMaterial = (_ripple.mesh as PlaneMesh).material as ShaderMaterial
+	paint.set_shader_parameter(&"half_size", half)
+	paint.set_shader_parameter(&"lane", move.leap > 0.0)
+	paint.set_shader_parameter(&"gathered", cycle.progress)

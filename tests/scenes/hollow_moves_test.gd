@@ -1,0 +1,119 @@
+extends GameTestSuite
+## The Hollow's attacks: each has its clip, says truly when it can be cut and whether a pan is
+## any use, and hurts the face below as much as the mask.
+
+const FOE: PackedScene = preload("res://hollow/foe.tscn")
+const PLACE: PackedScene = preload("res://hollow/drowned.tscn")
+const Hollow = preload("res://hollow/hollow.gd")
+
+
+func test_every_attack_has_its_clip_and_its_frames_are_in_it() -> void:
+	var clips: Node = Hollow.MOVES.instantiate()
+	auto_free(clips)
+	var player: AnimationPlayer = clips.find_children("*", "AnimationPlayer", true, false)[0]
+	for run: Array in _every_run():
+		for move: HollowMove in run:
+			assert_bool(player.has_animation(move.clip)).is_true()
+			assert_int(move.strike_frame).is_less(move.open_frame)
+			assert_int(move.open_frame).is_less(move.end_frame)
+			assert_float(player.get_animation(move.clip).length * 30.0) \
+					.is_greater_equal(move.end_frame - 0.1)
+
+
+func test_the_body_can_find_every_bone() -> void:
+	var foe: Hollow = await _foe(new_player_3d_on_floor())
+	assert_int(foe._bone_ids.size()).is_equal(Hollow.TRUNK.size() + 2 * Hollow.PER_SIDE)
+	assert_bool(foe._bone_ids.has(-1)).is_false()
+
+
+func test_a_pan_stops_only_what_the_arrow_says_it_can() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var fighter: Duellist = player.get_node("Duellist") as Duellist
+	player.toolbar.add(_pan())
+	for run: Array in _every_run():
+		for move: HollowMove in run:
+			foe._use(move)
+			foe.cycle.reset()
+			foe.cycle.engage()
+			var dodge: bool = foe.lock_sign() == LockOn.Sign.DODGE
+			assert_bool(dodge).is_equal(not move.can_parry)
+			fighter._invulnerable_left = 0.0
+			fighter.hearts.refill()
+			fighter.parry.tick(10.0)
+			assert_bool(fighter.raise_pan()).is_true()
+			var landed: bool = fighter.receive_hit(1, foe.global_position, not move.can_parry) \
+					== Duellist.Hit.LANDED
+			assert_bool(landed).is_equal(dodge)
+
+
+func test_it_says_strike_only_while_a_cut_would_count() -> void:
+	var foe: Hollow = await _foe(new_player_3d_on_floor())
+	foe.cycle.engage()
+	for i: int in 400:
+		foe.cycle.tick(0.02)
+		if foe.lock_sign() == LockOn.Sign.STRIKE:
+			assert_bool(foe.cycle.is_open()).is_true()
+			# And there is still time to act on it.
+			assert_float(foe.exposed()).is_greater(0.0)
+
+
+func test_the_face_below_is_hurt_as_much_and_goes_with_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var place: DrownedPlace = PLACE.instantiate() as DrownedPlace
+	player.get_parent().add_child(place)
+	place.enter(player, foe)
+	foe.cycle.reset(foe.cycle.health / 2)
+	await await_idle_frame()
+	await await_idle_frame()
+	assert_float(_below(place, &"crack")).is_equal_approx(0.5, 0.01)
+	assert_float(_below(place, &"crack")).is_equal_approx(_mask(foe, &"crack"), 0.01)
+	place.shatter()
+	place._rising.custom_step(20.0)
+	assert_float(_below(place, &"crack")).is_equal_approx(1.0, 0.01)
+	assert_bool(place._face.visible).is_false()
+
+
+func test_the_mirror_sees_things_where_the_water_would_show_them() -> void:
+	var eye: Transform3D = Transform3D(Basis.from_euler(Vector3(-0.4, 0.9, 0.0)), Vector3(2, 3, 4))
+	var under: Transform3D = DrownedPlace.mirrored(eye, 0.5)
+	assert_float(under.basis.determinant()).is_equal_approx(1.0, 0.001)
+	var thing: Vector3 = Vector3(-3, 2.2, -5)
+	var image: Vector3 = Vector3(thing.x, 1.0 - thing.y, thing.z)
+	var from_eye: Vector3 = eye.affine_inverse() * image
+	var from_under: Vector3 = under.affine_inverse() * thing
+	assert_vector(from_under).is_equal_approx(from_eye * Vector3(1, -1, 1), Vector3.ONE * 0.001)
+
+
+func _every_run() -> Array[Array]:
+	var all: Array[Array] = []
+	for stage: Array in Reckoning.RUNS:
+		for run: Array in stage:
+			all.append(run)
+	return all
+
+
+func _foe(player: Player3D) -> Hollow:
+	var foe: Hollow = FOE.instantiate() as Hollow
+	foe.position = player.position + Vector3(0, 0, -1.5)
+	player.get_parent().add_child(foe)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	foe.set_physics_process(false)
+	return foe
+
+
+func _pan() -> ItemInstance:
+	return ItemInstance.new(load("res://data/items/frying_pan.tres") as Item, 1)
+
+
+func _below(place: DrownedPlace, what: StringName) -> float:
+	var value: float = place._bone.get_shader_parameter(what)
+	return value
+
+
+func _mask(foe: Hollow, what: StringName) -> float:
+	var skin: ShaderMaterial = foe._mist._materials[1]
+	var value: float = skin.get_shader_parameter(what)
+	return value

@@ -5,23 +5,13 @@ uniform float floor_y = 0.0;
 uniform float drained = 0.0;
 // How far the mask has broken. It is the only sign of how the fight is going.
 uniform float crack : hint_range(0.0, 1.0) = 0.0;
+// Lit warm from inside while it can be cut.
+uniform float open : hint_range(0.0, 1.0) = 0.0;
 varying vec3 world_pos;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
 varying vec3 local_pos;
 
-// The mask's breaks, in the order they open: where each starts and its bearing;
-// its curve, length and width; and how broken the mask is when it begins.
-const vec3 ROOT[7] = {
-	vec3(0.105, 0.08, 1.25), vec3(0.1, 0.075, 2.72), vec3(0.098, -0.085, -1.82),
-	vec3(-0.04, 0.142, 1.95), vec3(-0.12, -0.09, -2.25), vec3(0.075, -0.19, -0.65),
-	vec3(0.125, 0.01, 0.2)
-};
-const vec3 SHAPE[7] = {
-	vec3(0.8, 0.27, 0.0055), vec3(0.75, 0.43, 0.0065), vec3(-0.9, 0.31, 0.0075),
-	vec3(-1.2, 0.15, 0.0022), vec3(1.1, 0.17, 0.0045), vec3(1.4, 0.13, 0.002),
-	vec3(1.6, 0.13, 0.0018)
-};
-const float BEGIN[7] = {-0.04, 0.12, 0.34, 0.4, 0.55, 0.6, 0.5};
+#include "res://hollow/breaks.gdshaderinc"
 
 void vertex() {
 	local_pos = VERTEX;
@@ -47,32 +37,10 @@ void fragment() {
 		vec3 ivory = vec3(0.72, 0.56, 0.39) * (0.68 + grain * 0.45);
 		ALBEDO = mix(ivory, vec3(0.142, 0.072, 0.046), clamp(wear + rim + stain * 0.7, 0.0, 1.0));
 		// Each cut drives these further: three long breaks, then hairlines off them.
-		float split = 0.0;
-		float inside = 0.0;
-		float bend = texture(field, p * 1.1 + 0.31).r - 0.5;
-		for (int i = 0; i < 7; i++) {
-			float grown = clamp((crack - BEGIN[i]) / 0.3, 0.0, 1.0);
-			vec2 from = p - ROOT[i].xy;
-			vec2 along = vec2(cos(ROOT[i].z), sin(ROOT[i].z));
-			float far = dot(from, along);
-			float reach = SHAPE[i].y * grown;
-			if (grown <= 0.0 || far < 0.0 || far > reach) {
-				continue;
-			}
-			// Along the break only: bent across it too, it would curl into islands.
-			float wander = texture(field, vec2(far * 0.8, 0.137 * float(i) + 0.07)).r - 0.5;
-			wander += 0.22 * (texture(field, vec2(far * 4.3, 0.21 * float(i))).r - 0.5);
-			float off = abs(dot(from, vec2(-along.y, along.x)) - SHAPE[i].x * far * far
-					+ wander * 0.11 * smoothstep(0.0, 0.08, far));
-			float width = SHAPE[i].z * grown * (1.0 - 0.85 * far / reach) * (0.6 + 0.8 * grain);
-			split = max(split, 1.0 - smoothstep(width, width + 0.0016, off));
-			inside = max(inside, 1.0 - smoothstep(width * 0.1, width * 0.42, off));
-		}
-		// Nearly done, a piece of the brow is gone and there is nothing behind it.
-		vec2 gap = (p - vec2(0.158, 0.135)) * mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88));
-		float hole = max(abs(gap.x) * 1.25 + gap.y * 0.45, abs(gap.y)) + bend * 0.035;
-		float lost = 1.0 - smoothstep(0.0, 0.003, hole - 0.068 * step(0.68, crack));
-		lost *= step(0.68, crack);
+		vec3 broken = breaks(p, crack, field, grain, 1.0);
+		float split = broken.x;
+		float inside = broken.y;
+		float lost = broken.z;
 		line = max(line, split);
 		ALBEDO *= 1.0 - 0.97 * clamp(line, 0., 1.);
 		ALBEDO = mix(ALBEDO, vec3(0.0001), lost);
@@ -85,7 +53,10 @@ void fragment() {
 		// Drained, the lamps cannot warm it: it keeps a cold light of its own.
 		float grey = dot(ALBEDO, vec3(0.3, 0.5, 0.2));
 		ALBEDO = mix(ALBEDO, vec3(0.55, 0.6, 0.64) * grey, drained);
-		EMISSION += vec3(0.48, 0.55, 0.6) * grey * 0.34 * drained;
+		EMISSION += vec3(0.48, 0.55, 0.6) * grey * 0.34 * drained * (1.0 - 0.75 * open);
+		float hearth = clamp(line + inside, 0.0, 1.0) * (1.0 - lost) + stain * 0.5 + rim * 0.35;
+		EMISSION += vec3(1.0, 0.46, 0.12) * hearth * open * (1.5 + 0.35 * sin(TIME * 9.0));
+		EMISSION += vec3(0.5, 0.2, 0.05) * grey * open;
 	} else if (finish == 2) {
 		ALBEDO = vec3(0.0001);
 		SPECULAR = 0.0;
@@ -113,6 +84,6 @@ void fragment() {
 		}
 		float edge = 1.0 - smoothstep(0., 0.075, left);
 		ALBEDO = mix(ALBEDO, vec3(0.012, 0.017, 0.053), edge);
-		EMISSION = vec3(0.14, 0.26, 0.44) * edge * edge;
+		EMISSION = vec3(0.14, 0.26, 0.44) * edge * edge * 0.4;
 	}
 }
