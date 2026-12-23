@@ -372,20 +372,14 @@ func _what_leaving_costs() -> String:
 		return "Nothing is saved yet: sleep in your bunk to keep your voyage."
 	var note: String = _keeper.saving_note()
 	if not note.is_empty():
-		return note
+		return _keeper.last_save_words() + "\n" + note
 	if NightCheckpoint.is_latest() and not _keeper.has_a_place():
 		return "You'll carry on from the last safe place you reached in the storm."
 	match SaveGame.where_of(SaveGame.read()):
 		SaveGame.HOME:
 			return "This evening isn't saved yet: you'll start it again."
 		SaveGame.EVENING, SaveGame.NIGHT:
-			if not _keeper.would_lose_something():
-				return "Your voyage is saved."
-			var minutes: int = _keeper.minutes_since()
-			if minutes < 1:
-				return "You'll lose what you've done in the last minute."
-			return "You'll lose what you've done since your last save, %d minute%s ago." \
-					% [minutes, "" if minutes == 1 else "s"]
+			return _keeper.last_save_words()
 	return "You'll wake again at your last sleep in your bunk."
 
 

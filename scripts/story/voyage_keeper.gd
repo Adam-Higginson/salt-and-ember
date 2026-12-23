@@ -21,7 +21,11 @@ const FAILED: String = "The voyage couldn't be saved."
 var changer: Callable = Callable()
 
 var _notice: Notice
+# Since the last save or the last try at one, for when to try again.
 var _since: float = 0.0
+# Since the last save that worked, or since you came if there's been none.
+var _since_saved: float = 0.0
+var _has_saved: bool = false
 var _wanted: bool = false
 var _place: Node = null
 
@@ -37,6 +41,8 @@ func _ready() -> void:
 	_notice = NOTICE.instantiate() as Notice
 	_notice.show_seconds = 1.6
 	layer.add_child(_notice)
+	HearthUI.caption(_notice)
+	_notice.add_theme_font_size_override(&"font_size", 9)
 	_notice.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	Game.quests.finished.connect(_on_quest_finished)
 
@@ -49,6 +55,7 @@ func _process(delta: float) -> void:
 	if not VoyageSlots.being_played:
 		return
 	_since += delta
+	_since_saved += delta
 	_watch_the_place()
 	if _since >= AUTO_SECONDS:
 		_wanted = true
@@ -79,6 +86,7 @@ func save(kind: VoyageSlots.Kind, number: int = 1) -> bool:
 	if not VoyageSlots.keep(kind, data, where, number):
 		say(FAILED)
 		return false
+	_mark_saved()
 	var note: String = saving_note()
 	if kind == VoyageSlots.Kind.AUTO:
 		say("Autosaved")
@@ -102,19 +110,27 @@ func has_a_place() -> bool:
 
 ## The story has just saved the voyage itself, without a word.
 func kept_by_the_story() -> void:
+	_mark_saved()
 	_since = 0.0
 	_wanted = false
 
 
-## How many minutes have been played since the last save here, or since you came.
-func minutes_since() -> int:
-	return floori(_since / 60.0)
+## How long ago the last save was, in playing time, in words for the player.
+func last_save_words() -> String:
+	var minutes: int = floori(_since_saved / 60.0)
+	if minutes < 1 and not _has_saved:
+		return "You've only just come back."
+	var ago: String = "less than a minute" if minutes < 1 \
+			else "%d minute%s" % [minutes, "" if minutes == 1 else "s"]
+	if _has_saved:
+		return "Your last save was %s ago." % ago
+	return "You came back %s ago and haven't saved since." % ago
 
 
 ## Whether anything would be lost by going back to a save now: not in the moment
 ## after making one.
 func would_lose_something() -> bool:
-	return _since > 2.0
+	return _since_saved > 2.0
 
 
 ## Whether there's a quick save to go back to.
@@ -153,6 +169,11 @@ func say(words: String) -> void:
 ## Takes down whatever was last said, so it isn't left over something else.
 func hush() -> void:
 	_notice.dismiss()
+
+
+func _mark_saved() -> void:
+	_since_saved = 0.0
+	_has_saved = true
 
 
 func _on_quest_finished(_quest: Quest) -> void:

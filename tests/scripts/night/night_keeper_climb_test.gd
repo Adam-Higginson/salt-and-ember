@@ -24,6 +24,8 @@ func test_the_climb_starts_at_nells_step_and_leads_to_the_stone() -> void:
 	assert_str(str(newest_mark().get("stage"))).is_equal(String(Checkpoint.STONE))
 	await go_back_to_the_newest()
 	assert_int(night().part).is_equal(Night.Part.STONE)
+	# The mist still answers the storm.
+	assert_object(night()._reply).is_not_null()
 	assert_bool(await play_until(func() -> bool:
 		return night().shrine.stage == Shrine.ShrineBeat.HUM, 20.0)).is_true()
 	# What the end of it does, without the minute of film.

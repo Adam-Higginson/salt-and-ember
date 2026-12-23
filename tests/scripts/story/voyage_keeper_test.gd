@@ -40,6 +40,23 @@ func test_it_saves_only_where_the_place_lets_you() -> void:
 	assert_bool(_keeper.would_lose_something()).is_false()
 
 
+func test_it_says_how_long_ago_the_last_save_was() -> void:
+	assert_str(_keeper.last_save_words()).not_contains("last save")
+	_keeper.save(VoyageSlots.Kind.QUICK)
+	assert_str(_keeper.last_save_words()).contains("last save was less than a minute")
+	_place.problem = "Not now."
+	_play(130.0)
+	assert_str(_keeper.last_save_words()).contains("last save was 2 minutes ago")
+
+
+func test_a_save_that_failed_is_not_called_your_last_save() -> void:
+	_play(130.0)
+	VoyageSlots.prefix = "user://no_such_folder/voyage"
+	assert_bool(_keeper.save(VoyageSlots.Kind.QUICK)).is_false()
+	assert_str(_keeper.last_save_words()).contains("haven't saved")
+	assert_bool(_keeper.would_lose_something()).is_true()
+
+
 func test_nothing_is_saved_when_no_voyage_is_being_played() -> void:
 	VoyageSlots.being_played = false
 	assert_bool(_keeper.save(VoyageSlots.Kind.QUICK)).is_false()

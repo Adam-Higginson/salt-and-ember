@@ -168,11 +168,11 @@ func _keep(stage: StringName = Checkpoint.OPEN) -> void:
 		if _beat == _back_to:
 			_back_to = &""
 			return
-	# Before the lantern wakes, only a voyage somebody is playing.
-	if not VoyageSlots.being_played and not Game.dialogue.is_set(&"home_night_rescue"):
+	# Only a voyage somebody is playing, or the copy a tried night keeps.
+	if not VoyageSlots.being_played and not Checkpoint.is_a_copy():
 		return
-	Checkpoint.keep(data)
-	get_tree().call_group(VoyageKeeper.GROUP, &"kept_by_the_story")
+	if Checkpoint.keep(data):
+		get_tree().call_group(VoyageKeeper.GROUP, &"kept_by_the_story")
 
 
 func _on_beat_began(beat: StringName) -> void:
@@ -310,6 +310,7 @@ func _back_to_the_climb(here: Dictionary, stage: StringName) -> void:
 	_twin.reset_physics_interpolation()
 	if stage == Checkpoint.STONE:
 		part = Part.STONE
+		_listen()
 		shrine.begin()
 		return
 	_harbour.start_after_the_bells()

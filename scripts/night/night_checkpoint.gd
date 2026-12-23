@@ -96,12 +96,19 @@ static func read() -> Dictionary:
 	return save if flags.get("home_night_rescue", 0) or not mark_of(save).is_empty() else {}
 
 
+## Whether this night is only being tried, and keeps a copy instead of a voyage.
+static func is_a_copy() -> bool:
+	return _tried
+
+
 ## Where in the night [param save] was made, or empty if it doesn't say.
 static func mark_of(save: Dictionary) -> Dictionary:
 	return HomeKeeper.part_of(HomeKeeper.part_of(save, HomeKeeper.HERE), NIGHT_MARK)
 
 
 static func prepare() -> void:
+	# Left over if the last night was quit before it had come ashore.
+	going_back = {}
 	if resume_requested():
 		var save: Dictionary = read()
 		if not save.is_empty():
@@ -129,14 +136,13 @@ static func prepare() -> void:
 ## Keeps the voyage in the night, as [param data] or, if there's none, as the
 ## story stands. Without a spot to go back to, not before the lantern wakes:
 ## it would replace a save that has somewhere to carry on from.
-static func keep(data: Dictionary = {}) -> void:
+static func keep(data: Dictionary = {}) -> bool:
 	if mark_of(data).is_empty() and not Game.dialogue.is_set(&"home_night_rescue"):
-		return
+		return false
 	var night: Dictionary = data
 	if night.is_empty():
 		night = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
 				Game.home_exploration, Game.crafts, Game.hero_name)
 	if _tried:
-		SaveGame.write(night, SaveGame.NIGHT, file())
-	else:
-		VoyageSlots.keep(VoyageSlots.Kind.AUTO, night, SaveGame.NIGHT)
+		return SaveGame.write(night, SaveGame.NIGHT, file())
+	return VoyageSlots.keep(VoyageSlots.Kind.AUTO, night, SaveGame.NIGHT)
