@@ -24,6 +24,8 @@ flags = Dictionary[StringName, int]({
 &"home_supper_thyme": 1,
 &"shop.fishmonger.herring": 1,
 &"shop.general_store.spice_packet": 1,
+&"home_lamp": 1,
+&"shop.general_store.lamp": 1,
 &"home_supper_cut": 1,
 &"home_supper_fish_in": 1,
 &"home_supper_thyme_in": 1,
