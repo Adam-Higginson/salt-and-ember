@@ -114,37 +114,56 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 
 
 func test_whatever_a_round_picks_up_it_puts_down_again() -> void:
-	# A thing taken and never put down would go round in their hands for good (#885).
+	# A thing taken and never put down would go round in their hands for good (#885),
+	# and a round with nowhere open would leave them standing at home. Both when
+	# the work is on and once it's done for the evening.
 	var islanders: Node3D = _new_scene(HOME_WATERS).get_node("Islanders") as Node3D
-	var rounds: int = 0
-	for node: Node in islanders.find_children("*", "Node", true, false):
-		var routine: Islander = node as Islander
-		if routine == null or routine.stops == null:
+	for flag: StringName in [&"", &"home_supper_served", &"home_bells"]:
+		Game.dialogue.reset()
+		if flag != &"":
+			Game.dialogue.set_flag(flag)
+		var rounds: int = 0
+		for node: Node in islanders.find_children("*", "Node", true, false):
+			var routine: Islander = node as Islander
+			if routine != null and routine.stops != null:
+				rounds += 1
+				_check_round(routine, " after '%s'" % flag)
+		assert_int(rounds).is_greater(0)
+	Game.dialogue.reset()
+
+
+# Goes round the stops that are open now, minding what's in their hands.
+func _check_round(routine: Islander, now: String) -> void:
+	var holding: HeldProp = null
+	var open: int = 0
+	var lying: Dictionary[HeldProp, Vector3] = {}
+	for child: Node in routine.stops.get_children():
+		var stop: IslanderStop = child as IslanderStop
+		if not stop.is_open(Game.dialogue):
 			continue
-		rounds += 1
-		var holding: HeldProp = null
-		var lying: Dictionary[HeldProp, Vector3] = {}
-		for child: Node in routine.stops.get_children():
-			var stop: IslanderStop = child as IslanderStop
-			var at: String = "%s/%s" % [routine.stops.name, stop.name]
-			if stop.needs != null:
-				assert_object(stop.needs).override_failure_message(
-						"%s needs something they haven't got" % at).is_same(holding)
-			if stop.takes != null:
-				assert_object(holding).override_failure_message(
-						"%s takes something with their hands full" % at).is_null()
-				holding = stop.takes
-				var there: Vector3 = lying.get(holding, holding.global_position)
-				assert_float(Vector2(there.x - stop.global_position.x, there.z - stop.global_position.z).length()
-						).override_failure_message("%s is out of reach at %s" % [holding.name, at]
-						).is_less_equal(Islander.ARMS_REACH)
-			if stop.puts_down != null and stop.puts_down == holding:
-				if stop.puts_at != null:
-					lying[holding] = stop.puts_at.global_position
-				holding = null
-		assert_object(holding).override_failure_message(
-				"%s ends with something still in their hands" % routine.stops.name).is_null()
-	assert_int(rounds).is_greater(0)
+		var at: String = "%s/%s%s" % [routine.stops.name, stop.name, now]
+		if stop.needs != null and stop.needs != holding:
+			# In the evening it's only there for whoever still had it out.
+			assert_bool(Game.dialogue.is_set(&"home_work_done")).override_failure_message(
+					"%s needs something they haven't got" % at).is_true()
+			continue
+		open += 1
+		if stop.takes != null:
+			assert_object(holding).override_failure_message(
+					"%s takes something with their hands full" % at).is_null()
+			holding = stop.takes
+			var there: Vector3 = lying.get(holding, holding.global_position)
+			assert_float(Vector2(there.x - stop.global_position.x, there.z - stop.global_position.z).length()
+					).override_failure_message("%s is out of reach at %s" % [holding.name, at]
+					).is_less_equal(Islander.ARMS_REACH)
+		if stop.puts_down != null and stop.puts_down == holding:
+			if stop.puts_at != null:
+				lying[holding] = stop.puts_at.global_position
+			holding = null
+	assert_object(holding).override_failure_message(
+			"%s ends with something still in their hands%s" % [routine.stops.name, now]).is_null()
+	assert_int(open).override_failure_message(
+			"%s has nowhere to go%s" % [routine.stops.name, now]).is_greater(0)
 
 
 func test_nobodys_round_stands_them_inside_the_furniture() -> void:

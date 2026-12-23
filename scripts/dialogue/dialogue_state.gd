@@ -54,6 +54,7 @@ var _facts: Dictionary[StringName, Callable] = {}
 func _init() -> void:
 	# A flag-derived fact must also exist in rehearsals without a running scene.
 	set_fact(&"home_waiting_for_song", _waiting_for_song)
+	set_fact(&"home_work_done", _work_done)
 
 
 ## The value of [param name]: a fact if there is one, otherwise the flag, or
@@ -157,6 +158,11 @@ func restore(data: Dictionary) -> void:
 func _flag(name: StringName) -> int:
 	var amount: int = _flags.get(name, 0)
 	return amount
+
+
+# The bells on the older route; supper, on the evening that has no bells.
+func _work_done() -> int:
+	return int(is_set(&"home_bells") or is_set(&"home_supper_served") or is_set(&"home_bedtime"))
 
 
 func _waiting_for_song() -> int:
