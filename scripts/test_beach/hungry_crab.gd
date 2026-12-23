@@ -15,10 +15,6 @@ extends Crab
 
 enum Mood { CALM, WARY, FIGHTING }
 
-const DIAL: Shader = preload("res://shaders/crab_dial.gdshader")
-const EATING_TINT: Color = Color("ffa51f")
-const LOSING_TINT: Color = Color("6cc4ff")
-const HURRY_TINT: Color = Color("ff5a3c")
 ## Its meal nearly gone, in seconds: the dial turns red and blinks.
 const NEARLY_DONE: float = 3.0
 const GROUP_NAME: StringName = &"hungry_crab"
@@ -90,10 +86,8 @@ var _unnoticed: float = 0.0
 ## Whether it has given up a chase and is on its way back.
 var _homing: bool = false
 var _meal_scale: Vector3 = Vector3.ONE
-var _dial: MeshInstance3D = null
-var _dial_look: ShaderMaterial = ShaderMaterial.new()
+var _dial: SenseDial = SenseDial.new()
 var _shout: float = 0.0
-var _mark: Label3D = null
 
 
 func _ready() -> void:
@@ -103,22 +97,8 @@ func _ready() -> void:
 	_post = global_position
 	_post_yaw = rotation.y
 	_heed = _post
-	_mark = Label3D.new()
-	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_mark.no_depth_test = true
-	_mark.font_size = 160
-	_mark.outline_size = 40
-	_mark.pixel_size = 0.005
-	_mark.position.y = 2.0
-	add_child(_mark)
-	_dial = MeshInstance3D.new()
-	var face: QuadMesh = QuadMesh.new()
-	face.size = Vector2(1.1, 1.1)
-	_dial.mesh = face
-	_dial_look.shader = DIAL
-	_dial.material_override = _dial_look
 	_dial.position.y = 2.2
-	_dial.hide()
+	_dial.hearing = can_hear
 	add_child(_dial)
 
 
@@ -368,28 +348,22 @@ func _act_out() -> void:
 		_claw_right.position.y = 0.45 + 0.5 * alarm
 		_model.rotation.x = 0.3 * alarm
 	_show_dial()
-	_mark.visible = not is_dead() and not _dial.visible and (_shout > 0.0
-			or (mood != Mood.FIGHTING and alarm > STARES_AT))
-	_mark.text = "!" if mood == Mood.FIGHTING else "?"
-	_mark.modulate = Color("ff5a3c") if mood == Mood.FIGHTING \
-			else Color("ffe08a").lerp(Color("ff9a3c"), alarm)
-	_mark.scale = Vector3.ONE * (1.0 if mood == Mood.FIGHTING else lerpf(0.45, 1.0, alarm))
 
 
 func _show_dial() -> void:
-	var losing: bool = mood == Mood.FIGHTING and _unnoticed > 0.2
-	_dial.visible = not is_dead() and (is_eating() or losing)
-	if not _dial.visible:
-		return
-	var tint: Color = LOSING_TINT
-	var left: float = chase_left()
-	if is_eating():
-		left = meal_left()
-		tint = EATING_TINT
-		if left * eat_seconds < NEARLY_DONE:
-			tint = HURRY_TINT if fmod(_eaten, 0.3) < 0.18 else EATING_TINT
-	_dial_look.set_shader_parameter(&"fill", left)
-	_dial_look.set_shader_parameter(&"tint", tint)
+	_dial.chase = chase_left() if mood == Mood.FIGHTING and not is_dead() else 0.0
+	if is_dead():
+		_dial.hide()
+	elif is_eating():
+		_dial.tell(SenseDial.Sign.MEAL, meal_left(), meal_left() * eat_seconds < NEARLY_DONE)
+	elif mood == Mood.FIGHTING and _unnoticed > 0.2:
+		_dial.tell(SenseDial.Sign.LOSING, chase_left())
+	elif _shout > 0.0 and mood == Mood.FIGHTING:
+		_dial.tell(SenseDial.Sign.ALERT, 1.0)
+	elif mood != Mood.FIGHTING and alarm > STARES_AT:
+		_dial.tell(SenseDial.Sign.UNSURE, alarm)
+	else:
+		_dial.hide()
 
 
 func _on_duellist_defeated(lost: Array[ItemInstance]) -> void:

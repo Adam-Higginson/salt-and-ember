@@ -17,6 +17,10 @@ const GRILLED: StringName = &"grilled_herring"
 
 ## Food is drawn this much bigger here, to be seen across a beach.
 const SHOWN: float = 2.0
+const RING_LOOK: Shader = preload("res://shaders/ground_ring.gdshader")
+## Raw fish smells of the sea, and cooked fish of the fire.
+const RAW_TINT: Color = Color("127684")
+const COOKED_TINT: Color = Color("ff5a10")
 
 ## How far it carries, in metres.
 var strength: float = RAW
@@ -29,6 +33,7 @@ var lying: bool = false
 var claimed: bool = false
 
 var _ring: MeshInstance3D = null
+var _ring_look: ShaderMaterial = null
 
 
 ## A model of [param what], big enough to see from a way off.
@@ -36,6 +41,20 @@ static func show_food(what: ItemInstance) -> Node3D:
 	var model: Node3D = ItemModel.build(what)
 	model.scale = Vector3.ONE * SHOWN
 	return model
+
+
+## Makes [param ring] a flat square with a brushed ring drawn on it, reaching
+## [param half_size] metres each way, and returns its look to set up.
+static func lay_ring(ring: MeshInstance3D, half_size: float) -> ShaderMaterial:
+	var flat: PlaneMesh = PlaneMesh.new()
+	flat.size = Vector2.ONE * half_size * 2.0
+	ring.mesh = flat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var look: ShaderMaterial = ShaderMaterial.new()
+	look.shader = RING_LOOK
+	look.set_shader_parameter(&"half_size", half_size)
+	ring.material_override = look
+	return look
 
 
 ## Gives [param food], showing [param what], its smell.
@@ -90,19 +109,10 @@ func take() -> ItemInstance:
 func _ready() -> void:
 	add_to_group(GROUP)
 	_ring = MeshInstance3D.new()
-	var ring: TorusMesh = TorusMesh.new()
-	ring.inner_radius = 0.985
-	ring.outer_radius = 1.0
-	ring.rings = 48
-	ring.ring_segments = 4
-	_ring.mesh = ring
 	_ring.top_level = true
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var look: StandardMaterial3D = StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.albedo_color = Color(1.0, 0.85, 0.5, 0.0)
-	_ring.material_override = look
+	_ring_look = lay_ring(_ring, COOKED + 1.0)
+	_ring_look.set_shader_parameter(&"trail", 2.2)
+	_ring_look.set_shader_parameter(&"ragged", 0.9)
 	add_child(_ring)
 
 
@@ -112,5 +122,8 @@ func _process(delta: float) -> void:
 	age += delta
 	var out: float = fposmod(age, 2.5) / 2.5
 	_ring.global_position = Vector3(global_position.x, 0.06, global_position.z)
-	_ring.scale = Vector3.ONE * maxf(0.05, out * strength)
-	(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.5 * (1.0 - out)
+	var warmth: float = inverse_lerp(RAW, COOKED, strength)
+	_ring_look.set_shader_parameter(&"radius", out * strength)
+	_ring_look.set_shader_parameter(&"width", lerpf(0.22, 0.42, out))
+	_ring_look.set_shader_parameter(&"tint", RAW_TINT.lerp(COOKED_TINT, warmth))
+	_ring_look.set_shader_parameter(&"strength", (1.0 - out) * minf(1.0, out * 6.0))

@@ -10,6 +10,9 @@ const NEAR: float = 2.5
 const FAR: float = 13.0
 const FULL_SECONDS: float = 0.9
 const DOTS: int = 12
+const DOT_LOOK: Shader = preload("res://shaders/ember_dot.gdshader")
+## The landing mark, in metres.
+const RING: float = 0.55
 ## How steeply they throw, in degrees.
 const THROW_DEGREES: float = 38.0
 
@@ -29,23 +32,24 @@ var _dots: Array[MeshInstance3D] = []
 func _ready() -> void:
 	_detector.describe_miss = _prompt
 	_ring = MeshInstance3D.new()
-	var ring: TorusMesh = TorusMesh.new()
-	ring.inner_radius = 0.6
-	ring.outer_radius = 0.72
-	_ring.mesh = ring
-	var look: StandardMaterial3D = StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.albedo_color = Color("ffe08a")
-	_ring.material_override = look
+	var look: ShaderMaterial = Smell.lay_ring(_ring, RING * 1.4)
+	look.set_shader_parameter(&"radius", RING)
+	look.set_shader_parameter(&"width", 0.16)
+	look.set_shader_parameter(&"ink", 0.8)
+	look.set_shader_parameter(&"tint", Color("ff5a10"))
+	look.set_shader_parameter(&"ember", true)
 	_ring.hide()
 	add_child(_ring)
-	var ball: SphereMesh = SphereMesh.new()
-	ball.radius = 0.06
-	ball.height = 0.12
+	var ember: QuadMesh = QuadMesh.new()
+	ember.size = Vector2.ONE * 0.36
+	var glow: ShaderMaterial = ShaderMaterial.new()
+	glow.shader = DOT_LOOK
 	for i: int in DOTS:
 		var dot: MeshInstance3D = MeshInstance3D.new()
-		dot.mesh = ball
-		dot.material_override = look
+		dot.mesh = ember
+		dot.material_override = glow
+		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dot.scale = Vector3.ONE * lerpf(0.55, 1.0, i / float(DOTS - 1))
 		dot.hide()
 		add_child(dot)
 		_dots.append(dot)
