@@ -40,11 +40,20 @@ extends Node3D
 @export var front_place: Vector3 = Vector3(0.0, 0.62, -0.27)
 @export var front_rim: Vector2 = Vector2(0.185, 0.175)
 
+## Where the hand that holds something up like a torch goes, from the hero's feet, how
+## far up its stem it's gripped, in the model's own metres, and how it leans.
+@export var aloft_place: Vector3 = Vector3(-0.27, 0.98, -0.34)
+@export var aloft_grip: float = 0.09
+@export var aloft_lean: Vector3 = Vector3(-0.3, 0.0, 0.16)
+@export var aloft_scale: float = 0.95
+
 var _held: ItemInstance = null
 # Whether what's held is still being read, so its model isn't built yet.
 var _late: bool = false
 # What each hand holds of it, while something's carried in both.
 var _rims: Array[Node3D] = []
+# Where the hand is, while something's held up like a torch.
+var _torch: Marker3D = null
 var _handle: Vector3 = Vector3.ZERO
 
 @onready var _duel: Duellist = get_node_or_null("../Duellist") as Duellist
@@ -87,9 +96,10 @@ func _place() -> void:
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 \
 			and (_duel == null or (_duel.woodland_opponent == null and not _duel.showing_pan()))
 	_hold_in_front(visible and _held != null and _held.item.both_hands)
+	_hold_aloft(visible and _held != null and _held.item.held_aloft)
 	if not visible:
 		return
-	if not _rims.is_empty():
+	if _torch != null or not _rims.is_empty():
 		return
 	var palm: Vector3 = _character.palm_contact(true)
 	var centre: Vector3 = hand.global_position + Vector3.DOWN * palm_drop \
@@ -143,6 +153,30 @@ func _hold_in_front(on: bool) -> void:
 		for rim: Node3D in _rims:
 			rim.queue_free()
 		_rims.clear()
+
+
+# Holds it up in front in the left hand, or lets go.
+func _hold_aloft(on: bool) -> void:
+	if on:
+		if _torch == null:
+			_torch = Marker3D.new()
+			_torch.top_level = true
+			add_child(_torch, false, Node.INTERNAL_MODE_BACK)
+			_character.grip_left = _torch
+			_character.grip = 1.0
+		var stands: Transform3D = _character.global_transform.orthonormalized()
+		_torch.global_transform = stands.translated_local(aloft_place)
+		var leaning: Basis = stands.basis * Basis.from_euler(aloft_lean)
+		var palm: Vector3 = held_in().to_global(_character.palm_contact(true))
+		global_transform = Transform3D(leaning.scaled(Vector3.ONE * aloft_scale),
+				palm - leaning.y * aloft_grip * aloft_scale)
+	elif _torch != null:
+		if _character.grip_left == _torch:
+			_character.grip = 0.0
+			_character.grip_left = null
+		_torch.queue_free()
+		_torch = null
+		scale = Vector3.ONE * held_scale
 
 
 ## Whether the selected prop calls for fingers wrapped around a handle.

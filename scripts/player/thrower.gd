@@ -102,7 +102,8 @@ func is_time() -> bool:
 ## Whether there's food in hand and nothing in front that wants it more.
 func can_throw() -> bool:
 	var held: ItemInstance = player.toolbar.top()
-	if held == null or held.is_vessel() or not held.item.throwable or not player.controls_enabled or not is_time():
+	if held == null or held.is_vessel() or not held.item.throwable \
+			or not player.controls_enabled or not is_time():
 		return false
 	return not is_instance_valid(_detector.focused) \
 			or _detector.focused.use_prompt(player).is_empty()

@@ -57,6 +57,8 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## Whether it's carried in front in both hands at its real size, held by the
 ## sides [member model_size] wide (a basket), and not in the palm of one.
 @export var both_hands: bool = false
+## Whether it's held up in front in one hand, like a torch (smoking heather).
+@export var held_aloft: bool = false
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false

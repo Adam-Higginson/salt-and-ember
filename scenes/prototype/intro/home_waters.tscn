@@ -1199,7 +1199,9 @@ radius = 0.56
 height = 0.85
 seed_value = 575
 
-[node name="AskTheBees" parent="." instance=ExtResource("792_bees")]
+[node name="AskTheBees" parent="." node_paths=PackedStringArray("player", "fade") instance=ExtResource("792_bees")]
+player = NodePath("../Player")
+fade = NodePath("../StewFade")
 
 [node name="HomeForage" parent="." instance=ExtResource("840_forage")]
 

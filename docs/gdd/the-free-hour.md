@@ -36,10 +36,10 @@
 - Jo still gives you the lamp for the wood, whoever the spice came from.
 - Food can be thrown on the island for the free hour only.
 
-## The bees (planned, #907)
-- The bees that show the way never hurt. A dense swarm sits on the patch. Within 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.
+## The bees (#907)
+- The bees that show the way never hurt. A dense swarm sits on the patch. Within about 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.
 - **Smoke:** a bundle of heather lit at the lamp by the hives smokes for about a minute, and bees near it go drowsy. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
-- Knocked out, you wake at the hive lamp with all you carried, facing the heather. Once you have the thyme they stay calm for good.
+- Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
 ## Money (planned, #908)
 - Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate.

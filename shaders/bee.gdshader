@@ -8,6 +8,8 @@ render_mode cull_disabled, shadows_disabled;
 uniform vec3 pollen : source_color = vec3(0.93, 0.86, 0.62);
 /** How brightly she catches the light from across the field, in the dusk. */
 uniform float glow : hint_range(0.0, 4.0) = 1.1;
+/** The light she stands in: a crowd of them glows amber, not white. */
+uniform vec3 glow_tint : source_color = vec3(1.0);
 uniform float glow_from = 5.0;
 uniform float glow_full = 14.0;
 /** Beyond this many metres she is drawn larger than life, up to this much. */
@@ -40,6 +42,7 @@ void fragment() {
 	vec3 paint = mix(COLOR.rgb, pollen, dab);
 	// The picked colours are how she should look, so they are read as sRGB.
 	paint = pow(paint, vec3(2.2));
+	paint *= glow_tint;
 	ALBEDO = paint;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.1;
