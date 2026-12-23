@@ -125,8 +125,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export var lock_turn_limit: float = 0.0
 
 ## Whether the lock's view stays where it points for now, while something rushes past. Let go, it
-## takes the target up again gently, over about half a second.
+## takes the target up again over [member lock_regain].
 var lock_held: bool = false
+## How long it takes to take hold again, in seconds.
+var lock_regain: float = 0.5
 
 var _lock_grip: float = 1.0
 
@@ -503,7 +505,7 @@ func _swing_to_target(delta: float) -> void:
 	if lock_held:
 		_lock_grip = 0.0
 		return
-	_lock_grip = minf(1.0, _lock_grip + delta / 0.5)
+	_lock_grip = minf(1.0, _lock_grip + delta / maxf(lock_regain, 0.01))
 	# The same each frame however fast the game runs (see the zoom).
 	var step: float = 1.0 - exp(-lock_ease * _lock_grip * delta)
 	var turn: float = step * angle_difference(yaw, yaw_along(away) + deg_to_rad(lock_side_degrees))

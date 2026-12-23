@@ -143,6 +143,11 @@ func whole() -> int:
 	return NIGHT_VITALITY if meaner else VITALITY
 
 
+## Whether it is running and has gone by whoever it was running at.
+func has_gone_by() -> bool:
+	return phase == Phase.CHARGE and _passed
+
+
 ## Whether a cut would count now.
 func is_open() -> bool:
 	return phase in OPEN
@@ -349,7 +354,7 @@ func _aim_fist(delta: float, player: Player3D) -> void:
 	rig.anger = 1.0 if left < FIST_WARNING else 0.45 * smoothstep(0.0, _tell, elapsed)
 	if left < FIST_WARNING and left + delta >= FIST_WARNING:
 		rig.flash()
-		rig.sound(&"eyes", -4.0, 1.35)
+		rig.sound(&"eyes", -12.0, 1.35)
 	if left > FIST_COMMIT:
 		_pivot(player.global_position, delta, AIM_SPEED)
 
@@ -384,7 +389,7 @@ func _paw(delta: float, player: Player3D) -> void:
 		_pivot(_line_through(player.global_position), delta)
 	elif elapsed - delta < _tell - COMMIT:
 		rig.flash()
-		rig.sound(&"eyes", -4.0, 1.35)
+		rig.sound(&"eyes", -12.0, 1.35)
 	var through: float = elapsed / _tell * 36.0
 	for scrape: float in [14.0, 22.0]:
 		if through >= scrape and through - delta / _tell * 36.0 < scrape:
@@ -414,10 +419,10 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			player.global_position) < SHOULDERS \
 			and absf(global_position.y - player.global_position.y) < 1.25:
 		_caught = fighter.receive_hit(2, global_position, true) == Duellist.Hit.LANDED
-	if not _caught and not _passed \
+	if not _passed \
 			and _direction.dot(player.global_position - global_position) < 0.0:
 		_passed = true
-		if LockOn.flat_distance(global_position, player.global_position) < 2.6:
+		if not _caught and LockOn.flat_distance(global_position, player.global_position) < 2.6:
 			fighter.slip_past()
 	var out: bool = ring > 0.0 and LockOn.flat_distance(home, global_position) > ring \
 			and _direction.dot(global_position - home) > 0.0
@@ -505,8 +510,6 @@ func _rise() -> void:
 	_enter(Phase.RISE)
 	_shoved = false
 	rig.hush()
-	var heavier: float = 0.85 if _rise_clip == &"get_up" else (0.75 if _rise_clip == &"uproot" else 1.0)
-	rig.sound_here(&"wrench", -5.0, heavier)
 
 
 func _get_up(delta: float, player: Player3D) -> void:
@@ -521,6 +524,8 @@ func _get_up(delta: float, player: Player3D) -> void:
 	if not _shoved:
 		# Up it comes, and you're too close: back you go.
 		_shoved = true
+		rig.sound_here(&"wrench", -5.0, 0.85 if _rise_clip == &"get_up"
+				else (0.75 if _rise_clip == &"uproot" else 1.0))
 		if LockOn.flat_distance(global_position, player.global_position) < 2.3 \
 				and not player.is_dodging():
 			player.lunge(Duellist.flat_direction(global_position, player.global_position) * 7.5)

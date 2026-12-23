@@ -100,6 +100,8 @@ func _ready() -> void:
 		add_child(_stump)
 	if _bones != null:
 		_skin = skin_of(_bones)
+	if _skin != null:
+		_skin.layers = GladeSun.SOFTER
 	add_child(dust)
 	add_child(_eyes)
 	_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

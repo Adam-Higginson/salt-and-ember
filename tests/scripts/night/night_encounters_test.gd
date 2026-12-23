@@ -28,13 +28,24 @@ func test_retrying_the_ambush_does_not_pay_for_a_loss_or_leave_a_dangling_target
 	lock.press()
 	assert_object(lock.target).is_same(night.briar)
 	fighter.receive_hit(100, night.briar.global_position)
-	assert_bool(fighter.hearts.is_empty()).is_false()
+	# Down, for a moment, and then up again with everything back.
+	assert_bool(hero.controls_enabled).is_false()
+	for i: int in 120:
+		if hero.controls_enabled:
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(hero.controls_enabled).is_true()
+	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(before)
 	assert_object(fighter.woodland_opponent).is_same(night.briar)
+	# Called off while you're down, it leaves nobody empty-hearted.
+	fighter.receive_hit(100, night.briar.global_position)
 	night.reset()
 	await physics_ticks(runner, 2)
 	assert_object(lock.target).is_null()
 	assert_object(fighter.woodland_opponent).is_null()
+	assert_bool(fighter.hearts.is_empty()).is_false()
+	assert_bool(hero.controls_enabled).is_true()
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()
 
 

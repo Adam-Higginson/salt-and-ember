@@ -28,7 +28,7 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 ## The roll, in towards the target or the way the stick points.
 @export var roll: DodgeMove = ROLL
 ## How long a press that came too soon is remembered, in seconds.
-@export var remember_seconds: float = 0.2
+@export var remember_seconds: float = 0.27
 
 var _wanted_left: float = 0.0
 

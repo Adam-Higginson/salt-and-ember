@@ -480,7 +480,7 @@ func _fall() -> void:
 		_retry_duel.call()
 		return
 	if is_instance_valid(woodland_opponent):
-		hearts.refill()
+		# Whoever starts it again fills them ([DuelView]).
 		woodland_opponent.retry_requested.emit()
 		return
 	var lost: Array[ItemInstance] = DefeatLoss.take_half(_player.toolbar)
