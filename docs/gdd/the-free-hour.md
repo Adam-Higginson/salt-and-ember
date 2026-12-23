@@ -10,11 +10,11 @@
 | The spice | Jo, 4 coins | A crab has her crate on the west beach |
 | Gran's thyme | | Follow the bees, then get past the ones guarding it |
 
-## The launchers (planned, #904)
+## The launchers (built, #904)
 - **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. After pointing out the three places Clem says only where they are. Walking past them breaks nothing.
-- **Grips have one look:** a dark iron ring on a black plate, bound in cream rope with one loose tail. The binding means "this leads somewhere", so it is never decoration.
-- **Routes:** from each landing the next ring is in view and at most 12 m off (the hook reaches 15). A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
-- **Teasers:** two or three rings 16 to 19 m off, so a player wants the longer chain before seeing it for sale.
+- **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
+- **Routes:** up from the mill to Ivo's cottage, along the path to the bell, and on up to the summit; one ring back up from the garden and one from the hives. Each is at most about 12 m off (the hook reaches 15), and where a landing doesn't show the next ring, a path leads to it. Slides run to the village, the west side and the hives. A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
+- **Teasers (planned with the longer chain, #908):** two or three rings 16 to 19 m off, so a player wants the longer chain before seeing it for sale.
 - **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
 - **The great chain** rings with its own note and doesn't hold.
 - **They go back on the peg when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.

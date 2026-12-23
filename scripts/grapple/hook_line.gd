@@ -13,10 +13,20 @@ signal let_go(at: Vector3)
 enum State { READY, RIDING, SLIDING, WAITING, RETURNING }
 
 const GROUP: StringName = &"hook_lines"
+const HANDLE: PackedScene = preload("res://assets/placeholder/home_props/line_handle.glb")
+## Paler than other rope, to be seen against leaves and sea.
+const PALE: Color = Color("e8d4a8")
+const SHADED: Color = Color("8a6440")
+## It slows for the bottom, so letting go there doesn't throw you off the far side:
+## metres a second at the end, and a second lost each second on the way.
+const END_SPEED: float = 5.0
+const BRAKE: float = 14.0
 ## The furthest along you can join it from below.
 const LAST_JOIN: float = 0.88
 ## How far below the line your feet hang, and the food does, in metres.
 const HANG: float = 1.95
+## The handle waits this far down from the top, clear of the post, in metres.
+const REST: float = 0.9
 const FOOD_HANG: float = 0.75
 const GRAVITY: float = 9.8
 ## You can't let go in the same breath as taking hold.
@@ -65,11 +75,15 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_rope = RopeLine.new()
 	_rope.radius = ROPE
+	_rope.paint(PALE, SHADED)
 	_rope.seed_value = global_position.x + top.global_position.x
 	add_child(_rope)
 	_string_up()
+	# Again once posts that sit themselves on the ground have done it.
+	_string_up.call_deferred()
 	if Engine.is_editor_hint():
 		return
+	add_to_group(HomeKeeper.BUSY)
 	_make_hook()
 	reach.describe_interact = _interact_text
 	reach.describe_use = _use_text
@@ -81,7 +95,9 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		_string_up()
 	elif _hook != null:
-		_hook.global_position = point(along)
+		_hook.global_position = point(maxf(along, REST / length()))
+		# Square on to the line, so its wheel runs along it.
+		_hook.look_at(_hook.global_position + direction(along).slide(Vector3.UP))
 
 
 func _physics_process(delta: float) -> void:
@@ -132,6 +148,11 @@ func length() -> float:
 
 func is_ridden() -> bool:
 	return state == State.RIDING
+
+
+## You can't save in mid-air.
+func is_busy() -> bool:
+	return is_ridden()
 
 
 ## Whether somebody could join it part way along, with a hook of their own.
@@ -208,6 +229,8 @@ func _ride(delta: float) -> void:
 		return
 	var down: Vector3 = direction(along)
 	pace = clampf(pace - down.y * GRAVITY * delta, start_speed, top_speed)
+	var left: float = (1.0 - along) * length()
+	pace = minf(pace, sqrt(END_SPEED * END_SPEED + 2.0 * BRAKE * left))
 	along = minf(1.0, along + pace * delta / length())
 	# Swing in under the hook from wherever you took hold.
 	_held_at = _from.lerp(point(along) + Vector3.DOWN * HANG, smoothstep(0.0, 0.25, _time))
@@ -279,22 +302,10 @@ func _clear_hook() -> void:
 
 
 func _make_hook() -> void:
-	_hook = Node3D.new()
+	var handle: PaintedModel = PaintedModel.new()
+	handle.model = HANDLE
+	_hook = handle
 	add_child(_hook)
-	var bar: MeshInstance3D = MeshInstance3D.new()
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(0.06, 0.5, 0.06)
-	bar.mesh = box
-	bar.position.y = -0.25
-	bar.material_override = preload("res://assets/placeholder/materials/iron.tres")
-	_hook.add_child(bar)
-	var grip: MeshInstance3D = MeshInstance3D.new()
-	var handle: BoxMesh = BoxMesh.new()
-	handle.size = Vector3(0.5, 0.07, 0.07)
-	grip.mesh = handle
-	grip.position.y = -0.5
-	grip.material_override = bar.material_override
-	_hook.add_child(grip)
 
 
 func _string_up() -> void:

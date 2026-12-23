@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://cnkacwoq0odhi"]
+
+[ext_resource type="Script" uid="uid://cmohx3o1jyx1p" path="res://scripts/grapple/hook_line.gd" id="1_line"]
+[ext_resource type="Script" uid="uid://b7aj7pdgn25yj" path="res://scripts/interaction/interactable_3d.gd" id="2_reach"]
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="3_model"]
+[ext_resource type="PackedScene" uid="uid://dm7hy6w6njqbt" path="res://assets/placeholder/home_props/line_post.glb" id="4_post"]
+[ext_resource type="Script" uid="uid://cyi0yklhp4jly" path="res://scripts/terrain/post_foot.gd" id="5_snap"]
+
+[sub_resource type="CylinderShape3D" id="Post"]
+height = 3.0
+radius = 0.17
+
+[sub_resource type="SphereShape3D" id="Near"]
+radius = 1.5
+
+[node name="Slide" type="Node3D" node_paths=PackedStringArray("top", "bottom", "reach")]
+editor_description = "A line to slide down, between two posts (#904). Move TopPost and BottomPost: they sit themselves on the ground and the line follows. Leave room under it for somebody hanging two metres below. Anyone can ride it, with or without the launchers."
+script = ExtResource("1_line")
+top = NodePath("TopPost/Tie")
+bottom = NodePath("BottomPost/Tie")
+reach = NodePath("TopPost/Reach")
+
+[node name="TopPost" type="StaticBody3D" parent="."]
+metadata/step_surface = "wood"
+
+[node name="Model" type="Node3D" parent="TopPost"]
+script = ExtResource("3_model")
+model = ExtResource("4_post")
+wind = 0.5
+
+[node name="Shape" type="CollisionShape3D" parent="TopPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Post")
+
+[node name="Tie" type="Marker3D" parent="TopPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+
+[node name="Reach" type="Area3D" parent="TopPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+script = ExtResource("2_reach")
+focus_height = 1.9
+
+[node name="Shape" type="CollisionShape3D" parent="TopPost/Reach"]
+shape = SubResource("Near")
+
+[node name="PostFoot" type="Node" parent="TopPost"]
+script = ExtResource("5_snap")
+
+[node name="BottomPost" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20)
+metadata/step_surface = "wood"
+
+[node name="Model" type="Node3D" parent="BottomPost"]
+script = ExtResource("3_model")
+model = ExtResource("4_post")
+wind = 0.5
+
+[node name="Shape" type="CollisionShape3D" parent="BottomPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("Post")
+
+[node name="Tie" type="Marker3D" parent="BottomPost"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+
+[node name="PostFoot" type="Node" parent="BottomPost"]
+script = ExtResource("5_snap")

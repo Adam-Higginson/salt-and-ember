@@ -39,6 +39,12 @@ static func coat(made_of: String) -> ShaderMaterial:
 			return strokes(ENAMEL, 4.0, 0.42, 1.0, 0.45)
 		"Brass":
 			return strokes(ENAMEL, 7.0, 0.5, 1.1, 0.35)
+		"GripRing":
+			# Worn gold with a little light of its own, to be found at dusk (#904).
+			var ring: ShaderMaterial = strokes(ENAMEL, 6.0, 0.55, 0.9, 0.1)
+			ring.set_shader_parameter(&"glow", 0.25)
+			ring.set_shader_parameter(&"glow_colour", Color("ffb45a"))
+			return ring
 	return null
 
 

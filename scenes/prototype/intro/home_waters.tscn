@@ -94,6 +94,9 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/island_storm.tscn" id="747_storm"]
 [ext_resource type="Resource" path="res://data/art/night/night.tres" id="747_night"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/launcher_routes.tscn" id="904_routes"]
+[ext_resource type="Script" path="res://scripts/senses/sneaker.gd" id="904_sneak"]
+[ext_resource type="Script" path="res://scripts/grapple/grapple.gd" id="904_hook"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -1179,6 +1182,21 @@ transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148
 editor_description = "You, on foot (#294). Stood on the jetty by HomeWalk when the title ends; off and hidden when home waters starts at the oars (no title)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 
+[node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("904_sneak")
+player = NodePath("../Player")
+
+[node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
+editor_description = "Works the chain launchers when they're in your hand (#904)."
+script = ExtResource("904_hook")
+player = NodePath("../Player")
+sneaker = NodePath("../Sneaker")
+
+[node name="Launchers" parent="." instance=ExtResource("904_routes")]
+
+[node name="Board" parent="Launchers" index="0" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
 [node name="LanternFlight" type="Path3D" parent="." unique_id=1367350367]
 editor_description = "The lantern's first flight (#294): from his hook on the bow pole, a loop up over the boat, a swoop down past the jetty, round in front of you and in to your shoulder. Drag the points in the 3D view to change it; the first and last are moved to where he is and where he's going when he sets off, and the handles are worked out then too, so only the points in between matter."
 curve = SubResource("FlightCurve")
@@ -1432,6 +1450,12 @@ far = 1200.0
 editor_description = "What Clem points out from Nell's step: the two hives along the ridge."
 transform = Transform3D(-0.64018, -0.25514, 0.72462, 0.00000, 0.94324, 0.33212, -0.76822, 0.21262, -0.60385, 33.00000, 34.00000, 88.00000)
 fov = 36.0
+far = 1200.0
+
+[node name="WayToTheLaunchers" type="Camera3D" parent="Shots" groups=["shots"]]
+editor_description = "The last thing Clem points out from Nell's step (#904): the launchers on their board, with the first ring above them."
+transform = Transform3D(-0.63920, -0.17217, -0.74952, 0.00000, 0.97462, -0.22388, 0.76904, -0.14311, -0.62298, -18.4, 15.1, 30.9)
+fov = 55.0
 far = 1200.0
 
 [node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
@@ -1856,3 +1880,5 @@ transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074
 [editable path="Kitchen"]
 
 [editable path="IslandStorm"]
+
+[editable path="Launchers"]

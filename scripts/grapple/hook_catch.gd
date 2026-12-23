@@ -24,6 +24,9 @@ var point: Vector3 = Vector3.ZERO
 var goal: Vector3 = Vector3.ZERO
 ## Which way what it bit faces, flat along the ground.
 var out: Vector3 = Vector3.ZERO
+## Whether it takes you by way of [member over] first, to clear an edge.
+var has_over: bool = false
+var over: Vector3 = Vector3.ZERO
 ## Whether there's an edge near enough to climb over from there, and where
 ## you'd stand.
 var has_top: bool = false
@@ -31,6 +34,10 @@ var top: Vector3 = Vector3.ZERO
 ## Whether it's thin enough to swing round, such as a mast, and its middle.
 var is_slim: bool = false
 var middle: Vector3 = Vector3.ZERO
+## Whether you're looking at a [Grip] that a longer chain would reach.
+var is_too_far: bool = false
+## Whether it flies into the great chain, which rings and doesn't hold.
+var is_great_chain: bool = false
 var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0

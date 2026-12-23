@@ -4,6 +4,8 @@ extends RefCounted
 ## bites into anything tagged as wood, rope or iron (the same [code]step_surface[/code]
 ## tag that footsteps use), so there are no special targets to place.
 
+## Tag wood with this to keep the hook off it, like the island's bridges.
+const NOT_FOR_HOOKS: StringName = &"not_for_hooks"
 const BITES: Array[StringName] = [&"wood", &"rope", &"iron"]
 const NEAREST: float = 2.0
 const SOLID: int = 1 | IslandPiece.SOLID_LAYER
@@ -27,6 +29,9 @@ const CLIMB: float = 1.8
 const FOOTING: float = 0.35
 const STANDING: float = 0.7
 
+## How far the hook goes with the longer chain on, in metres.
+const LONGEST_REACH: float = 20.0
+
 var reach: float = 15.0
 
 var _player: Player3D = null
@@ -41,6 +46,8 @@ func _init(player: Player3D) -> void:
 static func bites(body: Object) -> bool:
 	var node: Node = body as Node
 	while node != null:
+		if node.has_meta(NOT_FOR_HOOKS):
+			return false
 		if node.has_meta(&"step_surface"):
 			return StringName(str(node.get_meta(&"step_surface"))) in BITES
 		node = node.get_parent()
@@ -56,6 +63,7 @@ func find(eye: Transform3D) -> HookCatch:
 	var small: Array[HookCatch] = _foods()
 	small.append_array(_line_spots())
 	small.append_array(_fish())
+	small.append_array(_grips())
 	for spot: HookCatch in small:
 		var off: float = _off(eye, spot.point)
 		if off < least and _is_clear(spot.point):
@@ -75,7 +83,9 @@ func find(eye: Transform3D) -> HookCatch:
 			if _holds(hit):
 				return _plan(hit)
 		off_by += HELP_STEP
-	return _miss(eye, straight)
+	var missed: HookCatch = _miss(eye, straight)
+	missed.is_too_far = _is_grip_beyond(eye)
+	return missed
 
 
 # What's seen [param off] degrees off the middle, round to [param turn].
@@ -85,6 +95,17 @@ func _sight(eye: Transform3D, off: float, turn: float) -> Dictionary:
 	# From level with the player, not from behind them.
 	var past: float = maxf(0.0, (_hand() - eye.origin).dot(way) - 0.2)
 	return _ray(eye.origin + way * past, eye.origin + way * (past + reach + 3.0))
+
+
+# Whether there's a ring in the middle of the view that only a longer chain would reach.
+func _is_grip_beyond(eye: Transform3D) -> bool:
+	for node: Node in _player.get_tree().get_nodes_in_group(Grip.GROUP):
+		var grip: Grip = node as Grip
+		if grip != null and _off(eye, grip.ring()) < SMALL_HELP and _is_clear(grip.ring()):
+			var far: float = _hand().distance_to(grip.ring())
+			if far > reach and far < LONGEST_REACH + 3.0:
+				return true
+	return false
 
 
 func _miss(eye: Transform3D, straight: Dictionary) -> HookCatch:
@@ -97,6 +118,11 @@ func _miss(eye: Transform3D, straight: Dictionary) -> HookCatch:
 	var hit: Dictionary = _ray(_hand(), caught.point)
 	if not hit.is_empty():
 		caught.point = hit["position"]
+	for node: Node in _player.get_tree().get_nodes_in_group(HangingChain.GROUP):
+		var struck: Vector3 = (node as HangingChain).struck_at(_hand(), caught.point)
+		if struck != Vector3.INF:
+			caught.point = struck
+			caught.is_great_chain = true
 	return caught
 
 
@@ -115,6 +141,9 @@ func _is_in_reach(point: Vector3) -> bool:
 
 # What catching there does to you: it takes you to where it bit and no further.
 func _plan(hit: Dictionary) -> HookCatch:
+	if hit["collider"] is Grip:
+		var grip: Grip = hit["collider"]
+		return grip.caught(_player)
 	var caught: HookCatch = HookCatch.new()
 	caught.point = hit["position"]
 	var face: Vector3 = hit["normal"]
@@ -190,6 +219,15 @@ func _fish() -> Array[HookCatch]:
 		caught.point = fish.global_position
 		if _is_in_reach(caught.point):
 			found.append(caught)
+	return found
+
+
+func _grips() -> Array[HookCatch]:
+	var found: Array[HookCatch] = []
+	for node: Node in _player.get_tree().get_nodes_in_group(Grip.GROUP):
+		var grip: Grip = node as Grip
+		if grip != null and _is_in_reach(grip.ring()):
+			found.append(grip.caught(_player))
 	return found
 
 
