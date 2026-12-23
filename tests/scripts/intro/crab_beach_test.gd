@@ -90,6 +90,19 @@ func test_a_nip_costs_a_heart_and_never_the_last() -> void:
 	assert_float(_player.global_position.distance_to(_beach.way_in.global_position)).is_less(1.0)
 
 
+func test_bait_dropped_in_the_shallows_still_draws_the_crab() -> void:
+	Game.dialogue.set_flag(LentTool.FROM)
+	place_player_3d(_runner, DOWN[0] + Vector3.UP * 0.3)
+	var edge: Vector3 = _beach.crab.global_position + Vector3(-4.6, 0.0, 1.0)
+	var herring: ItemInstance = ItemInstance.new(load("res://data/items/herring.tres") as Item)
+	ThrownFood.throw(_world, Vector3(edge.x, 0.5, edge.z), Vector3.ZERO, herring)
+	for i: int in 900:
+		if _beach.crab.is_eating():
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(_beach.crab.is_eating()).is_true()
+
+
 func test_the_hook_can_fetch_the_packet() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
 	var smell: Smell = _beach._smell

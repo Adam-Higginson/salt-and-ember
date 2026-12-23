@@ -365,6 +365,25 @@ script = ExtResource("snap")
 sink = 0.03
 tilt = true
 
+[node name="RockCliff" type="Node3D" parent="."]
+position = Vector3(-53.9, 0.8, 32.3)
+rotation = Vector3(0, 2.4, 0)
+scale = Vector3(0.62, 0.62, 0.62)
+
+[node name="Model" type="Node3D" parent="RockCliff"]
+script = ExtResource("model")
+model = ExtResource("boulders")
+
+[node name="Solid" type="StaticBody3D" parent="RockCliff"]
+
+[node name="Shape" type="CollisionShape3D" parent="RockCliff/Solid"]
+position = Vector3(0, 0.1, 0)
+shape = SubResource("Big")
+
+[node name="GroundSnap" type="Node" parent="RockCliff"]
+script = ExtResource("snap")
+sink = 0.2
+
 [node name="RockShore" type="Node3D" parent="."]
 position = Vector3(-55.0, 0.8, 31.7)
 rotation = Vector3(0, 5.2, 0)
