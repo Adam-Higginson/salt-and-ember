@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/placeholder/shrine_wood/moss_rock.tres" id="902_moss"]
+[ext_resource type="Material" uid="uid://c102vtnhjqe8e" path="res://assets/placeholder/shrine_wood/moss_rock.tres" id="902_moss"]
 [ext_resource type="Script" path="res://scripts/atmosphere/canopy_shafts.gd" id="902_shafts"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/greatwood/dapple.png" id="902_dapple"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_1.tscn" id="902_great_1"]
