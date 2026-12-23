@@ -22,6 +22,12 @@ func test_the_talk_at_the_table_leads_to_clem_at_the_summit() -> void:
 	await _sit_down_to_supper()
 	var talk: Conversation = _world.walk.conversation
 	assert_bool(await _until(func() -> bool: return talk.is_active(), 1200)).is_true()
+	var lamp: Node3D = _world.get_node(
+			^"NellsCottage/Dressing/Supper/HangingLantern/Glass") as Node3D
+	var light: Node3D = lamp.get_node(^"../Light") as Node3D
+	assert_float(light.global_position.distance_to(lamp.global_position)) \
+			.override_failure_message("The lamp came down to the table without its light.") \
+			.is_less(0.2)
 	assert_bool(await _hear_it_out(talk)).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_grans_song")).is_true()
 	await _leave_and_find_clem()

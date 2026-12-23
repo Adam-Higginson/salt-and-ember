@@ -14,7 +14,7 @@ transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 1.00000, 0.00000, 0.
 
 [node name="Model" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
 script = ExtResource("soft_model")
-path = "res://assets/third_party/tripo/ceiling_beam/ceiling_beam.fbx"
+path = "res://assets/third_party/tripo/ceiling_beam/ceiling_beam_light.fbx"
 keep_placement = true
 stand_ins = [NodePath("StandIn")]
 

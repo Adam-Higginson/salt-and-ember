@@ -1251,6 +1251,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.002, -0.235)
 
 [node name="HangingLantern" parent="Supper" instance=ExtResource("p_lantern")]
 transform = Transform3D(0.956305, 0, 0.292372, 0, 1, 0, -0.292372, 0, 0.956305, 0.62, 3.1, 0.12)
+still_light = true
 
 [node name="Light" parent="Supper/HangingLantern" index="9"]
 light_size = 0.25

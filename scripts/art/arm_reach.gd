@@ -92,6 +92,9 @@ var target: Vector3 = Vector3.ZERO
 ## denotes the wrist itself, since the palm no longer follows the forearm.
 var wrist_basis: Basis = Basis.IDENTITY
 var orient_wrist: bool = false
+## Which way the palm faces with [member palm_down], in the world: down, on
+## top of a bar, unless what it holds hangs some other way.
+var palm_facing: Vector3 = Vector3.DOWN
 var _fingers: Dictionary[int, Quaternion] = {}
 
 
@@ -112,8 +115,8 @@ func _process_modification() -> void:
 		# The wrist straight too, so the hand doesn't hang off the end.
 		aim(skeleton, hand_bone, StringName("middle_01" + side), aim_at, amount)
 		if palm_down:
-			var up: Vector3 = (skeleton.global_basis.inverse() * Vector3.UP).normalized()
-			turn_palm(skeleton, lower_bone, hand_bone, -up, amount, wrist_curl)
+			var facing: Vector3 = (skeleton.global_basis.inverse() * palm_facing).normalized()
+			turn_palm(skeleton, lower_bone, hand_bone, facing, amount, wrist_curl)
 		if fist != Vector3.ONE:
 			var hand_index: int = skeleton.find_bone(hand_bone)
 			if hand_index >= 0:

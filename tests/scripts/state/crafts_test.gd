@@ -189,7 +189,7 @@ func test_the_game_has_cleaning_combat_and_cooking() -> void:
 			assert_int(craft.thresholds[i]).is_greater(craft.thresholds[i - 1])
 
 
-func test_the_home_islands_required_path_reaches_level_two_in_every_craft() -> void:
+func test_the_work_home_offers_first_reaches_level_two_in_every_craft() -> void:
 	# Done as poorly as the game allows: every repeat pays less, so each
 	# source counts once, at the worst quality.
 	var game: Crafts = Crafts.new()
@@ -223,5 +223,5 @@ func test_the_home_islands_xp_comes_from_the_work_the_game_pays_for() -> void:
 	for key: String in ["FILLET_XP", "STEW_XP"]:
 		var source: StringName = meal[key]
 		assert_bool(game.craft(Crafts.COOKING).home_path.has(source)).is_true()
-	for required: StringName in [&"home_clean_kitchen", &"home_clean_door"]:
-		assert_bool(cleaning.home_path.has(required)).is_true()
+	for first: StringName in [&"home_clean_kitchen", &"home_clean_door"]:
+		assert_bool(cleaning.home_path.has(first)).is_true()

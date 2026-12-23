@@ -130,6 +130,43 @@ func test_holding_it_up_you_look_at_the_camera_then_back() -> void:
 	assert_float(model.head_turn).is_equal_approx(0.0, 0.01)
 
 
+# Handed over a counter, the view from in front would be from inside the stall.
+func test_a_thing_handed_over_a_counter_turns_you_round_for_the_camera() -> void:
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var runner: GdUnitSceneRunner = setup[3]
+	await physics_ticks(runner, 2)
+	var counter: Vector3 = player.facing
+
+	play_cutscene(conversation, player, "~ start\n@hold_up herring away\nnarrator: You got it!")
+	await physics_ticks(runner, 80)
+
+	var to_camera: Vector3 = player.camera_rig.held_shot().global_position - player.global_position
+	assert_float(to_camera.dot(counter)).is_less(0.0)
+	assert_float(player.facing.dot(counter)).is_less(0.0)
+
+
+# Without this, a thing missing from the catalogue is only a warning, and the
+# line plays with empty hands.
+func test_everything_a_script_holds_up_can_be_found() -> void:
+	var catalog: Catalog = Catalog.load_default()
+	var found: int = 0
+	for file: String in DirAccess.get_files_at("res://data/dialogue"):
+		if not file.ends_with(".dlg"):
+			continue
+		for line: String in FileAccess.get_file_as_string("res://data/dialogue/" + file).split("\n"):
+			var words: PackedStringArray = line.strip_edges().split(" ", false)
+			if words.size() < 2 or words[0] != "@hold_up" or words[1] == "island_map":
+				continue
+			found += 1
+			var id: StringName = StringName(words[1])
+			assert_bool(catalog.find_item(id) != null or catalog.find_tool(id) != null) \
+					.override_failure_message("%s holds up '%s', which isn't in the catalogue"
+							% [file, id]).is_true()
+	assert_int(found).is_greater(0)
+
+
 # A player on a floor with a conversation and the chest cues. Returns
 # [player, conversation, cues, runner].
 func _build() -> Array:

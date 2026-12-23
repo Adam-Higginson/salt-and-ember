@@ -200,7 +200,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **InputEventAction and `set_input_as_handled`.** `_unhandled_input` is offered each press in turn, last node in the tree first; a node that uses a press calls `get_viewport().set_input_as_handled()` so nobody else also acts on it. *Ours:* `Conversation` takes Interact while you talk, so the press that ends a talk doesn't start another.
 
-**AudioStreamWAV made in code.** A sound is just numbers: fill a `PackedByteArray` with a wave's samples, give it to an `AudioStreamWAV`, and an `AudioStreamPlayer` plays it. `pitch_scale` then plays it higher or lower. *Ours:* the typing blip in `ui/dialogue_sounds.gd`, pitched per speaker.
+**AudioStreamWAV made in code.** A sound is just numbers: fill a `PackedByteArray` with a wave's samples, give it to an `AudioStreamWAV`, and an `AudioStreamPlayer` plays it. `pitch_scale` then plays it higher or lower. *Ours:* the talking beep in `ui/talking_beeps.gd`, pitched per speaker.
 
 **Pre-render generated sounds rather than streaming them.** An `AudioStreamGenerator` lets code push samples while a sound plays, but in Godot 4.7 its playback keeps only a raw pointer to the generator. If the player (and with it the generator) is freed while the sound is still playing or fading out, the audio thread mixes with freed memory, and a garbage sample rate can trap it in a loop that hangs the whole game. When a sound can be worked out in advance, render it once into an `AudioStreamWAV` (whose playback holds a proper reference) and play that. *Ours:* `Hum.recording()` in `scripts/companion/hum.gd`, the lantern's three-note hum; this was the CI hang tracked down in Nov 2026.
 

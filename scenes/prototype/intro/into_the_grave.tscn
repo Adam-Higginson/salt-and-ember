@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/intro/film_limbs.gd" id="limbs"]
 [ext_resource type="Script" path="res://scripts/intro/into_the_grave.gd" id="film"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/sea_surface.tscn" id="sea"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="boat"]
@@ -23,9 +24,6 @@
 [ext_resource type="Resource" path="res://data/characters/cast/twin_boy.tres" id="boy"]
 [ext_resource type="Resource" path="res://data/characters/cast/twin_girl.tres" id="girl"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/lantern_body.tscn" id="body"]
-[ext_resource type="Shader" path="res://shaders/flame_hand.gdshader" id="handshader"]
-[ext_resource type="Script" path="res://scripts/intro/flame_hand.gd" id="hand"]
-[ext_resource type="Shader" path="res://shaders/light_rays.gdshader" id="rays"]
 [ext_resource type="Script" path="res://scripts/intro/light_flow.gd" id="flow"]
 [ext_resource type="Script" path="res://scripts/intro/light_burst.gd" id="burst"]
 [ext_resource type="Shader" path="res://shaders/light_burst.gdshader" id="burstshader"]
@@ -149,23 +147,6 @@ shader = ExtResource("halo")
 [sub_resource type="QuadMesh" id="HaloSheet"]
 size = Vector2(9, 9)
 
-[sub_resource type="ShaderMaterial" id="HandFire"]
-shader = ExtResource("handshader")
-shader_parameter/arm_root = 0.13
-shader_parameter/cold_hot = Color(1, 0.86, 0.58, 1)
-shader_parameter/cold_warm = Color(1, 0.5, 0.17, 1)
-shader_parameter/cold_ember = Color(0.42, 0.14, 0.05, 1)
-
-[sub_resource type="QuadMesh" id="HandSheet"]
-size = Vector2(1.2, 0.625)
-center_offset = Vector3(-0.6, 0, 0)
-
-[sub_resource type="ShaderMaterial" id="HandRays"]
-shader = ExtResource("rays")
-
-[sub_resource type="QuadMesh" id="HandRaySheet"]
-size = Vector2(1.6, 1.6)
-
 [sub_resource type="StandardMaterial3D" id="MoteGold"]
 shading_mode = 0
 albedo_color = Color(3, 1.9, 0.8, 1)
@@ -190,7 +171,7 @@ shader = ExtResource("veil")
 [sub_resource type="ShaderMaterial" id="Line"]
 shader = ExtResource("line")
 
-[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "sea", "storm", "deep", "lantern", "lantern_light", "hand", "flow", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds", "card")]
+[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "sea", "storm", "deep", "lantern", "lantern_light", "flow", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds", "card")]
 script = ExtResource("film")
 boat = NodePath("Rowboat")
 sea = NodePath("SeaSurface")
@@ -198,7 +179,6 @@ storm = NodePath("IslandStorm")
 deep = NodePath("Deep")
 lantern = NodePath("Lantern")
 lantern_light = NodePath("LanternLight")
-hand = NodePath("Hand")
 flow = NodePath("Flow")
 conversation = NodePath("Story/Conversation")
 fade = NodePath("Fade")
@@ -303,6 +283,15 @@ girl = ExtResource("girl")
 animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
 idle_animation = &"Swim_Idle"
 
+[node name="Limbs" type="Node" parent="You" node_paths=PackedStringArray("character", "ring", "floor_of")]
+editor_description = "Holds your hands on his ring and your feet on the floor of the boat, over whatever clip is playing."
+script = ExtResource("limbs")
+character = NodePath("../Character")
+ring = NodePath("../../Lantern")
+bar = Vector3(0, 0.215, 0)
+floor_of = NodePath("../../Rowboat")
+ankles = PackedVector3Array(-0.1, -0.03, -0.6, 0.1, -0.03, -0.62)
+
 [node name="Chest" type="Marker3D" parent="You"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.05)
 
@@ -379,32 +368,11 @@ shadow_enabled = false
 omni_range = 9.0
 omni_attenuation = 1.1
 
-[node name="Hand" type="MeshInstance3D" parent="." node_paths=PackedStringArray("face", "light", "rays")]
-material_override = SubResource("HandFire")
-cast_shadow = 0
-mesh = SubResource("HandSheet")
-script = ExtResource("hand")
-face = NodePath("../Lantern")
-light = NodePath("../PalmLight")
-rays = NodePath("../HandRays")
-least_warmth = 0.75
-
-[node name="PalmLight" type="OmniLight3D" parent="."]
-light_energy = 0.0
-omni_range = 2.0
-omni_attenuation = 1.6
-
-[node name="HandRays" type="MeshInstance3D" parent="."]
-visible = false
-material_override = SubResource("HandRays")
-cast_shadow = 0
-mesh = SubResource("HandRaySheet")
-
-[node name="Palm" type="Marker3D" parent="."]
+[node name="Flame" type="Marker3D" parent="."]
 
 [node name="Flow" type="Node3D" parent="." node_paths=PackedStringArray("from", "to")]
 script = ExtResource("flow")
-from = NodePath("../Palm")
+from = NodePath("../Flame")
 to = NodePath("../You/Chest")
 glow_energy = 2.6
 travel_seconds = 0.9

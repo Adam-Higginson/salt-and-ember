@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/back_landing_life.tscn" id="708_life"]
@@ -1413,8 +1414,26 @@ cutscene = &"nells_door"
 requires = &"quest.home_errand.started and not home_asked"
 done = &"home_at_nells"
 
+[node name="WayToToms" type="Camera3D" parent="Shots" groups=["shots"]]
+editor_description = "What Clem points out from Nell's step (out_of_nells.dlg): Tom's fish counter, by the jetty."
+transform = Transform3D(-0.86193, -0.10078, 0.49690, 0.00000, 0.98005, 0.19876, -0.50702, 0.17132, -0.84474, 42.00000, 8.00000, -4.00000)
+fov = 42.0
+far = 1200.0
+
+[node name="WayToJos" type="Camera3D" parent="Shots" groups=["shots"]]
+editor_description = "What Clem points out from Nell's step: Jo's store with the striped roof, above Bea's garden."
+transform = Transform3D(-0.96152, -0.05099, 0.26995, 0.00000, 0.98263, 0.18559, -0.27472, 0.17845, -0.94482, 44.00000, 19.00000, 14.00000)
+fov = 36.0
+far = 1200.0
+
+[node name="WayToTheBees" type="Camera3D" parent="Shots" groups=["shots"]]
+editor_description = "What Clem points out from Nell's step: the two hives along the ridge."
+transform = Transform3D(-0.64018, -0.25514, 0.72462, 0.00000, 0.94324, 0.33212, -0.76822, 0.21262, -0.60385, 33.00000, 34.00000, 88.00000)
+fov = 36.0
+far = 1200.0
+
 [node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
-editor_description = "Where Clem stands to own up about the string (out_of_nells.dlg)."
+editor_description = "Where Clem stands to point out Tom's, Jo's and the hives (out_of_nells.dlg)."
 position = Vector3(-25.6, 14.35, 31.25)
 
 [node name="NellsStepOut" type="Marker3D" parent="." groups=["marks"]]
@@ -1481,6 +1500,12 @@ transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -21.50
 
 [node name="RearWindow1" type="Marker3D" parent="NellsCottageViews"]
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -19.6059, 20.2815, 40.4249)
+
+[node name="IndoorRest" type="Node" parent="." node_paths=PackedStringArray("room", "outdoors")]
+editor_description = "While you're inside Nell's, the islanders' bodies and the scenery listed in Outdoors stop animating unless a window shows them, which keeps the house fast. Routines, sounds and the story carry on, and everything wakes when you step out."
+script = ExtResource("indoor_rest")
+room = NodePath("../NellsCottage")
+outdoors = [NodePath("../SmallLife"), NodePath("../Flanks"), NodePath("../BackLandingLife"), NodePath("../ShrineWood/Air"), NodePath("../ShrineWood/WoodlandLife"), NodePath("../Rowboat/Rower")]
 
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."

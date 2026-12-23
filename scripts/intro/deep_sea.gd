@@ -37,9 +37,13 @@ class Swimmer:
 const MODELS: String = "res://assets/placeholder/grave/"
 const SHADERS: String = "res://shaders/"
 const HERO_KINDS: PackedStringArray = ["onion", "hexagon", "tall", "broken"]
-## Along this line, down from the boat, nothing is hung: you swim down it.
-const LANE_END: Vector3 = Vector3(0.0, -20.0, -33.0)
+## Along this line, down from the boat, nothing is hung: you're
+## dragged down it, and swim back up.
+const LANE_END: Vector3 = Vector3(0.0, -34.0, -15.0)
 const LANE_RADIUS: float = 3.2
+## Where the camera is while you sink and he finds you: nothing hangs in its way.
+const LOOKING_ON: Vector3 = Vector3(0.6, -17.8, -4.0)
+const LOOKING_ON_RADIUS: float = 2.8
 ## How many lights the shaders can be told of at once (LAMPS in deep_sea.gdshaderinc).
 const LAMPS: int = 24
 const EMBER_GLOW: Color = Color(1.0, 0.42, 0.12)
@@ -57,6 +61,11 @@ const MIDDLE: Vector3 = Vector3(0.0, 0.0, -16.0)
 	set(value):
 		surface_glow = value
 		_tell(&"surface_glow", value)
+## How bright the one pale patch of it is, over the boat: the way out.
+@export_range(0.0, 2.0) var way_out: float = 0.0:
+	set(value):
+		way_out = value
+		_tell(&"patch_glow", value)
 ## How far you can see, in metres or so.
 @export var clarity: float = 15.0:
 	set(value):
@@ -85,9 +94,15 @@ var kindled: float = 0.0:
 		for paint: ShaderMaterial in _risen_paints:
 			paint.set_shader_parameter(&"kindled", value)
 
-## The vast thing that passes underneath.
+## The vast thing that goes by.
 var giant: Node3D
+## How much of a shadow it is, 1 for nothing but its shape against the light.
+var giant_gloom: float = 0.0:
+	set(value):
+		giant_gloom = value
+		_giant_paint.set_shader_parameter(&"gloom", value)
 
+var _giant_paint: ShaderMaterial
 var _paints: Array[ShaderMaterial] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _swimmers: Array[Swimmer] = []
@@ -119,6 +134,7 @@ func _ready() -> void:
 	_build_risen()
 	_tell(&"surface_y", global_position.y)
 	_tell(&"surface_glow", surface_glow)
+	_tell(&"patch_glow", way_out)
 	_tell(&"clarity", clarity)
 	# They're only just under you.
 	for paint: ShaderMaterial in _risen_paints:
@@ -248,7 +264,7 @@ func _build_chains() -> void:
 			var t: float = float(i) / count
 			var at: Vector3 = _on_chain(top, bottom, bow, t)
 			var next: Vector3 = _on_chain(top, bottom, bow, t + 1.0 / count)
-			# Never through the lane you swim down: it bows round it.
+			# Never through the lane you swim: it bows round it.
 			at = _clear_of_the_lane(at)
 			next = _clear_of_the_lane(next)
 			var along: Basis = Basis(Quaternion(Vector3.UP, (next - at).normalized())) \
@@ -260,8 +276,10 @@ func _build_chains() -> void:
 				var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU) \
 						* Basis(Vector3.RIGHT, _random.randf_range(-0.35, 0.35))
 				var side: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU)
-				hung[kind].append(Transform3D(turn.scaled(Vector3.ONE * size),
-						at + side * big * 0.28 + Vector3.DOWN * size * 0.35))
+				var place: Transform3D = Transform3D(turn.scaled(Vector3.ONE * size),
+						at + side * big * 0.28 + Vector3.DOWN * size * 0.35)
+				if not _in_the_way(place.origin):
+					hung[kind].append(place)
 	_many(_mesh("chain_link", "Link"), _paint("deep_paint"), links)
 	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.10})
 	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.10, &"glass": 1.0})
@@ -290,8 +308,9 @@ func _build_near_ones() -> void:
 		var size: float = _random.randf_range(1.5, 2.6)
 		var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU) \
 				* Basis(Vector3.RIGHT, _random.randf_range(-0.3, 0.3))
-		hung[_random.randi() % HERO_KINDS.size()].append(
-				Transform3D(turn.scaled(Vector3.ONE * size), at))
+		var kind: int = _random.randi() % HERO_KINDS.size()
+		if not _in_the_way(at):
+			hung[kind].append(Transform3D(turn.scaled(Vector3.ONE * size), at))
 	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.12})
 	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.12, &"glass": 1.0})
 	for i: int in HERO_KINDS.size():
@@ -332,8 +351,10 @@ func _build_risen() -> void:
 				* Basis(Vector3.UP, chance.randf() * TAU)
 		hung[chance.randi() % HERO_KINDS.size()].append(Transform3D(
 				turn.scaled(Vector3.ONE * chance.randf_range(1.2, 1.9)), at))
-	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16})
-	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"glass": 1.0})
+	# They ride with the sea, so their swing can't come from where they are: it
+	# would be a new one every frame.
+	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"roams": 1.0})
+	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.16, &"roams": 1.0, &"glass": 1.0})
 	var glow: ShaderMaterial = _paint("shallow_glow")
 	# Over the top of the sea, which is drawn first of the see-through things.
 	glow.render_priority = 6
@@ -360,6 +381,10 @@ func _build_risen() -> void:
 
 func _on_chain(top: Vector3, bottom: Vector3, bow: Vector3, t: float) -> Vector3:
 	return top.lerp(bottom, t) + bow * sin(t * PI)
+
+
+func _in_the_way(at: Vector3) -> bool:
+	return at.distance_to(LOOKING_ON) < LOOKING_ON_RADIUS
 
 
 func _clear_of_the_lane(at: Vector3) -> Vector3:
@@ -397,8 +422,9 @@ func _build_crowd() -> void:
 			if off_the_lane(at) < LANE_RADIUS + 0.6:
 				continue
 			var size: float = _random.randf_range(1.0, 2.0)
-			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU)
-					.scaled(Vector3.ONE * size), at))
+			var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU)
+			if not _in_the_way(at):
+				places.append(Transform3D(turn.scaled(Vector3.ONE * size), at))
 	var crowd_model: PackedScene = load(MODELS + "dead_lantern_crowd.glb") as PackedScene
 	var scene: Node = crowd_model.instantiate()
 	var lit: PackedFloat32Array = _some_embers(places, 0.05, 1.5)
@@ -449,8 +475,9 @@ func _build_life() -> void:
 	giant = Node3D.new()
 	giant.name = "Giant"
 	add_child(giant)
-	var vast: MeshInstance3D = _show(giant, _mesh("giant", "Body"), _paint("deep_paint",
-			{&"wriggle": 2.2, &"wriggle_speed": 0.55, &"detail": 0.55, &"roams": 1.0}))
+	_giant_paint = _paint("deep_paint",
+			{&"wriggle": 2.2, &"wriggle_speed": 0.55, &"detail": 0.55, &"roams": 1.0})
+	var vast: MeshInstance3D = _show(giant, _mesh("giant", "Body"), _giant_paint)
 	vast.extra_cull_margin = 12.0
 	giant.visible = false
 

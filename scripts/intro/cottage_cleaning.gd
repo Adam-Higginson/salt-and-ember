@@ -41,7 +41,7 @@ static func favour(state: DialogueState) -> String:
 	var mud: int = remaining(state, FLOORS.keys())
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
-	return "Nell offered us a little money if we finish the house.\nUpstairs windows left: %d\nMuddy patches by the stairs left: %d" % [glass, mud]
+	return "Nell offered us a little money if we do the whole house.\nWindows left: %d\nMuddy patches left: %d" % [glass, mud]
 
 
 func _ready() -> void:
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 
 func _changed(id: StringName, _value: int) -> void:
-	if id in [&"has_cleaning_bag", &"home_island_map", &"home_cottage_visit"] or id in _targets:
+	if id in [&"has_cleaning_bag", &"home_cottage_visit"] or id in _targets:
 		_refresh()
 
 
@@ -149,8 +149,8 @@ func _refresh() -> void:
 		else:
 			film.set_shader_parameter("wash_map", _salt)
 			film.set_shader_parameter("washing", dirty)
-	_chest.locked = not Game.dialogue.is_set(&"home_island_map") \
-			or remaining(Game.dialogue, WINDOWS.keys()) + remaining(Game.dialogue, FLOORS.keys()) > 0
+	_chest.locked = remaining(Game.dialogue, WINDOWS.keys()) \
+			+ remaining(Game.dialogue, FLOORS.keys()) > 0
 	set_process(inside and owns)
 
 

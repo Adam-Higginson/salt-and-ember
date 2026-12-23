@@ -7,9 +7,13 @@ extends Node3D
 ## when none of its light can be seen from there. While the camera is clearly on
 ## one floor, the lights listed for the other floor are put out. On the stairs,
 ## whenever the opening the stairs climb through is in view, outside the house
-## or while the house is hidden, every light is left as it was. Only list a light
-## whose glow cannot be seen from the other floor: putting one out is a cut, not
-## a fade.
+## or while the house is hidden, those lights are left as they were. Only list a
+## light whose glow cannot be seen from the other floor: putting one out is a cut,
+## not a fade.
+##
+## A light shut away from the stairs (a lamp in a bedroom) can't be seen from the
+## other floor even through that opening. Listed as never seen from there, it is
+## put out for as long as the eye is on the other floor.
 ##
 ## Lights are put out with their distance fade (a light faded to nothing draws
 ## neither light nor shadow), so scripts that switch them on and off or flicker
@@ -49,8 +53,14 @@ const _CLEAR_FRAMES: int = 6
 @export var upstairs_only: Array[Light3D] = []
 ## Put out while the eye is upstairs: kitchen lights unseen from the upper floor.
 @export var downstairs_only: Array[Light3D] = []
+## Put out while the eye is downstairs, whether or not the opening is in view.
+@export var never_seen_from_downstairs: Array[Light3D] = []
+## Put out while the eye is upstairs, whether or not the opening is in view.
+@export var never_seen_from_upstairs: Array[Light3D] = []
 
 var _storey: Storey = Storey.ALL_LIT
+## The floor the eye is on, whatever it can see from there.
+var _eye_floor: Storey = Storey.ALL_LIT
 var _settle_left: int = 0
 var _clear_left: int = 0
 var _was_visible: bool = false
@@ -70,9 +80,11 @@ func _process(_delta: float) -> void:
 		_clear_left = 0
 	_was_visible = shown
 	var wanted: Storey = Storey.ALL_LIT
+	var eye_floor: Storey = Storey.ALL_LIT
 	if shown and _settle_left <= 0:
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		if camera != null:
+			eye_floor = storey_at(to_local(camera.global_position))
 			wanted = storey_seen(camera)
 		if wanted == Storey.ALL_LIT:
 			_clear_left = _CLEAR_FRAMES
@@ -80,7 +92,7 @@ func _process(_delta: float) -> void:
 			_clear_left -= 1
 			wanted = Storey.ALL_LIT
 	_settle_left = maxi(_settle_left - 1, 0)
-	set_storey(wanted)
+	set_storey(wanted, eye_floor)
 
 
 func _exit_tree() -> void:
@@ -157,17 +169,24 @@ func storey() -> Storey:
 	return _storey
 
 
-## Sets the lights for a floor: the other floor's list is put out, the rest restored.
-func set_storey(wanted: Storey) -> void:
-	if wanted == _storey:
+## Sets the lights for a floor: the other floor's lists are put out, the rest restored.
+## [param eye_floor] is where the eye is, for the lights that can never be seen from there.
+func set_storey(wanted: Storey, eye_floor: Storey = wanted) -> void:
+	if wanted == _storey and eye_floor == _eye_floor:
 		return
 	_storey = wanted
+	_eye_floor = eye_floor
 	var out: Array[Light3D] = []
 	if wanted == Storey.DOWNSTAIRS:
-		out = upstairs_only
+		out.append_array(upstairs_only)
 	elif wanted == Storey.UPSTAIRS:
-		out = downstairs_only
-	for light: Light3D in upstairs_only + downstairs_only:
+		out.append_array(downstairs_only)
+	if eye_floor == Storey.DOWNSTAIRS:
+		out.append_array(never_seen_from_downstairs)
+	elif eye_floor == Storey.UPSTAIRS:
+		out.append_array(never_seen_from_upstairs)
+	for light: Light3D in upstairs_only + downstairs_only \
+			+ never_seen_from_downstairs + never_seen_from_upstairs:
 		if not is_instance_valid(light):
 			continue
 		if light in out:

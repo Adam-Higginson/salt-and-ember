@@ -1,10 +1,10 @@
 class_name PauseSystemPage
 extends Control
-## Page two of the [PauseScreen], Settings: how loud the game is,
-## fullscreen, the render scale and frame-rate cap (#669), how much of the
-## world is drawn (shadows, small stones' shadows, draw distance, #714), and
-## leaving. It's the painted board of page one with a slate
-## pinned over it.
+## Page two of the [PauseScreen], Settings: how loud the game is and people's
+## talking (#864), fullscreen, the render scale and frame-rate cap (#669), how
+## much of the world is drawn (shadows, small stones' shadows, draw distance,
+## #714), and leaving. It's the painted board of page one with a slate pinned
+## over it.
 ##
 ## It only asks to leave; [PauseScreen] decides whether and how.
 
@@ -29,6 +29,8 @@ var _slate: Texture2D = null
 @onready var _board: Panel = %Board
 @onready var _volume: HSlider = %Volume
 @onready var _volume_label: Label = %VolumeLabel
+@onready var _talking: HSlider = %Talking
+@onready var _talking_label: Label = %TalkingLabel
 @onready var _fullscreen: Button = %Fullscreen
 @onready var _render_scale: Button = %RenderScale
 @onready var _frame_cap: Button = %FrameCap
@@ -43,9 +45,8 @@ func _ready() -> void:
 	_add_interface_options()
 	_dress()
 	_board.draw.connect(_draw_board)
-	_volume.draw.connect(_draw_volume)
-	_volume.focus_entered.connect(_light_volume.bind(GOLD))
-	_volume.focus_exited.connect(_light_volume.bind(InventoryScreen.CREAM))
+	_set_up_slider(_volume, _volume_label)
+	_set_up_slider(_talking, _talking_label)
 	# As on the title, the mouse takes the focus with it.
 	for control: Control in _controls():
 		control.mouse_entered.connect(control.grab_focus)
@@ -56,6 +57,7 @@ func _ready() -> void:
 		# The list is laid out after the first focus.
 		control.item_rect_changed.connect(_board.queue_redraw)
 	_volume.value_changed.connect(GameSettings.set_volume)
+	_talking.value_changed.connect(GameSettings.set_talking)
 	_fullscreen.pressed.connect(func() -> void:
 		GameSettings.toggle_fullscreen()
 		_show_fullscreen())
@@ -82,6 +84,7 @@ func _ready() -> void:
 func bring_out() -> void:
 	show()
 	_volume.set_value_no_signal(GameSettings.volume())
+	_talking.set_value_no_signal(GameSettings.talking())
 	_show_fullscreen()
 	_show_picture()
 	_show_interface()
@@ -114,8 +117,14 @@ func _show_interface() -> void:
 	_contrast.text = "High contrast HUD: %s" % ("On" if GameSettings.high_contrast else "Off")
 
 
-func _light_volume(ink: Color) -> void:
-	_volume_label.add_theme_color_override(&"font_color", ink)
+func _set_up_slider(slider: HSlider, label: Label) -> void:
+	slider.draw.connect(_draw_slider.bind(slider))
+	slider.focus_entered.connect(_light.bind(label, GOLD))
+	slider.focus_exited.connect(_light.bind(label, InventoryScreen.CREAM))
+
+
+func _light(label: Label, ink: Color) -> void:
+	label.add_theme_color_override(&"font_color", ink)
 
 
 func _show_fullscreen() -> void:
@@ -131,7 +140,7 @@ func _show_picture() -> void:
 
 
 func _controls() -> Array[Control]:
-	return [_volume, _fullscreen, _render_scale, _frame_cap, _shadows, _stone_shadows,
+	return [_volume, _talking, _fullscreen, _render_scale, _frame_cap, _shadows, _stone_shadows,
 			_draw_distance, _steady, _contrast, _quit_title, _quit_desktop]
 
 
@@ -174,30 +183,30 @@ func _draw_focus() -> void:
 
 
 # Where what you see of [param control] starts: a button's words, not the
-# whole row.
+# whole row, and a slider's label beside it.
 func _left_of(control: Control) -> float:
 	var button: Button = control as Button
 	if button == null:
-		return 0.0
+		return -control.position.x
 	var words: Vector2 = button.get_theme_font(&"font").get_string_size(button.text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size(&"font_size"))
 	return (button.size.x - words.x) / 2.0
 
 
-# A brass rail with a tick at each step and a bead where the volume stands.
-func _draw_volume() -> void:
-	var mid: float = _volume.size.y / 2.0
+# A brass rail with a tick at each step and a bead where the slider stands.
+func _draw_slider(slider: HSlider) -> void:
+	var mid: float = slider.size.y / 2.0
 	var left: float = BEAD
-	var right: float = _volume.size.x - BEAD
-	var at: float = lerpf(left, right, _volume.value)
+	var right: float = slider.size.x - BEAD
+	var at: float = lerpf(left, right, slider.value)
 	for i: int in 11:
 		var x: float = lerpf(left, right, i / 10.0)
-		_volume.draw_line(Vector2(x, mid + 3.0), Vector2(x, mid + 5.0),
+		slider.draw_line(Vector2(x, mid + 3.0), Vector2(x, mid + 5.0),
 				Color(InventoryScreen.CREAM, 0.45), 1.0)
-	_volume.draw_line(Vector2(left, mid), Vector2(right, mid), InventoryScreen.EDGE, 4.0)
-	_volume.draw_line(Vector2(left, mid), Vector2(right, mid),
+	slider.draw_line(Vector2(left, mid), Vector2(right, mid), InventoryScreen.EDGE, 4.0)
+	slider.draw_line(Vector2(left, mid), Vector2(right, mid),
 			InventoryScreen.BRASS.darkened(0.55), 2.0)
-	_volume.draw_line(Vector2(left, mid), Vector2(at, mid), InventoryScreen.BRASS, 2.0)
-	_volume.draw_circle(Vector2(at, mid), BEAD, InventoryScreen.EDGE, true, -1.0, true)
-	_volume.draw_circle(Vector2(at, mid), BEAD - 1.0,
-			GOLD if _volume.has_focus() else InventoryScreen.BRASS, true, -1.0, true)
+	slider.draw_line(Vector2(left, mid), Vector2(at, mid), InventoryScreen.BRASS, 2.0)
+	slider.draw_circle(Vector2(at, mid), BEAD, InventoryScreen.EDGE, true, -1.0, true)
+	slider.draw_circle(Vector2(at, mid), BEAD - 1.0,
+			GOLD if slider.has_focus() else InventoryScreen.BRASS, true, -1.0, true)
