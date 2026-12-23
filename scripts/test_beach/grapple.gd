@@ -113,7 +113,7 @@ var _aim_button: StringName = &""
 var _aim_time: float = 0.0
 var _fired: bool = false
 var _hook: Node3D = null
-var _rope: MeshInstance3D = null
+var _rope: RopeLine = null
 var _mark: MeshInstance3D = null
 var _mark_look: ShaderMaterial = null
 var _food: Node3D = null
@@ -150,13 +150,8 @@ func _ready() -> void:
 	(player.get_node("Duellist") as Duellist).hurt.connect(func(_halves: int) -> void: release(0.0))
 	_hook = MODEL.instantiate() as Node3D
 	add_child(_hook)
-	_rope = MeshInstance3D.new()
-	var cord: BoxMesh = BoxMesh.new()
-	cord.size = Vector3(0.035, 0.035, 1.0)
-	_rope.mesh = cord
-	var hemp: StandardMaterial3D = StandardMaterial3D.new()
-	hemp.albedo_color = Color("6b4a30")
-	_rope.material_override = hemp
+	_rope = RopeLine.new()
+	_rope.radius = 0.022
 	add_child(_rope)
 	_mark = MeshInstance3D.new()
 	var quad: QuadMesh = QuadMesh.new()
@@ -399,6 +394,7 @@ func _take_player() -> void:
 	_hanging = false
 	player.face_towards(_caught.point)
 	player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
+	_rope.shiver = 0.09
 	_play(&"Hook_Yank", &"hold")
 	_enter(State.TAUT)
 
@@ -641,8 +637,13 @@ func _show() -> void:
 		return
 	var up: Vector3 = Vector3.UP if absf(line.normalized().y) < 0.98 else Vector3.RIGHT
 	var facing: Basis = Basis.looking_at(line, up)
-	_rope.global_transform = Transform3D(facing.scaled_local(Vector3(1, 1, line.length())),
-			hand + line * 0.5)
+	# Loose on its way out and back, and hard as a bar with somebody's weight on it.
+	var slack: float = 0.0
+	if state in [State.OUT, State.BACK]:
+		slack = line.length() * (0.04 if state == State.OUT else 0.09)
+		_rope.shiver = minf(0.12, line.length() * 0.02)
+	_rope.lay(hand, _tip, slack, slack)
+	_rope.draw()
 	# The hook's model points along -X.
 	_hook.global_transform = Transform3D(facing.rotated(facing.y, -PI / 2.0), _tip)
 	if is_instance_valid(_food):

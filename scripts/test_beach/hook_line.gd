@@ -21,6 +21,13 @@ const FOOD_HANG: float = 0.75
 const GRAVITY: float = 9.8
 ## You can't let go in the same breath as taking hold.
 const HOLD_SECONDS: float = 0.25
+## How fat the rope is, and how far a rider or some food pulls it down, in metres.
+const ROPE: float = 0.045
+const RIDER_DIP: float = 0.55
+const FOOD_DIP: float = 0.1
+## How the rope springs under a weight, and back when it goes.
+const SPRING: float = 160.0
+const SPRING_LOSS: float = 7.5
 
 @export var top: Marker3D
 @export var bottom: Marker3D
@@ -49,15 +56,17 @@ var _time: float = 0.0
 var _hook: Node3D = null
 var _food: Node3D = null
 var _smell: Smell = null
-var _cable: MeshInstance3D = null
-var _drawn: PackedVector3Array = PackedVector3Array()
+var _rope: RopeLine = null
+var _dip_pace: float = 0.0
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_cable = MeshInstance3D.new()
-	add_child(_cable)
-	_draw_cable()
+	_rope = RopeLine.new()
+	_rope.radius = ROPE
+	_rope.seed_value = global_position.x + top.global_position.x
+	add_child(_rope)
+	_string_up()
 	if Engine.is_editor_hint():
 		return
 	_make_hook()
@@ -69,13 +78,16 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
-		_draw_cable()
+		_string_up()
+	elif _hook != null:
+		_hook.global_position = point(along)
 
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	_time += delta
+	_weigh_down(delta)
 	match state:
 		State.RIDING:
 			_ride(delta)
@@ -96,7 +108,6 @@ func _physics_process(delta: float) -> void:
 			along = maxf(0.0, along - return_speed * delta / length())
 			if along <= 0.0:
 				_enter(State.READY)
-	_hook.global_position = point(along)
 
 
 func _exit_tree() -> void:
@@ -104,10 +115,9 @@ func _exit_tree() -> void:
 		_free_rider()
 
 
-## Where the line is, [param at] of the way down it.
+## Where the line is, [param at] of the way down it, as it hangs in the wind now.
 func point(at: float) -> Vector3:
-	return top.global_position.lerp(bottom.global_position, at) \
-			+ Vector3.DOWN * sag * 4.0 * at * (1.0 - at)
+	return _rope.point(at)
 
 
 ## Which way it runs there, downhill.
@@ -282,29 +292,21 @@ func _make_hook() -> void:
 	_hook.add_child(grip)
 
 
-func _draw_cable() -> void:
-	if top == null or bottom == null or not is_inside_tree():
-		return
-	var points: PackedVector3Array = PackedVector3Array()
-	for i: int in 33:
-		points.append(to_local(point(i / 32.0)))
-	if points == _drawn:
-		return
-	_drawn = points
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in 32:
-		var a: Vector3 = points[i]
-		var b: Vector3 = points[i + 1]
-		var side: Vector3 = (b - a).cross(Vector3.UP).normalized() * 0.035
-		var up: Vector3 = Vector3.UP * 0.035
-		for across: Vector3 in [side, up]:
-			for corner: Vector3 in [a - across, b - across, b + across,
-					a - across, b + across, a + across]:
-				tool.add_vertex(corner)
-	tool.generate_normals()
-	_cable.mesh = tool.commit()
-	var rope: StandardMaterial3D = StandardMaterial3D.new()
-	rope.albedo_color = Color("3d2f26")
-	rope.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cable.material_override = rope
+func _string_up() -> void:
+	if top != null and bottom != null and is_inside_tree():
+		_rope.lay(top.global_position, bottom.global_position, sag, sag)
+
+
+# The rope gives under whatever hangs on it, and twangs when it's let go.
+func _weigh_down(delta: float) -> void:
+	var weight: float = 0.0
+	if state == State.RIDING:
+		weight = RIDER_DIP
+	elif hung != null:
+		weight = FOOD_DIP
+	if weight > 0.0:
+		_rope.dip_at = clampf(along, 0.02, 0.98)
+		# Less give near the masts.
+		weight *= 4.0 * along * (1.0 - along)
+	_dip_pace += ((weight - _rope.dip) * SPRING - _dip_pace * SPRING_LOSS) * delta
+	_rope.dip += _dip_pace * delta
