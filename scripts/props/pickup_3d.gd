@@ -30,10 +30,22 @@ static func spawn(parent: Node, at: Vector3, what: ItemInstance) -> Pickup3D:
 
 
 func _ready() -> void:
-	if item != null:
-		add_child(ItemModel.build(item))
+	_show_model()
 	_interactable.describe_interact = prompt
 	_interactable.interacted.connect(pick_up)
+
+
+func _process(_delta: float) -> void:
+	_show_model()
+
+
+# Shows it as soon as its model is in: a crab's meat, the first time, is read
+# on another thread rather than stopping the game as the crab dies.
+func _show_model() -> void:
+	var ready_now: bool = item == null or ItemModel.fetch(item)
+	set_process(not ready_now)
+	if ready_now and item != null:
+		add_child(ItemModel.build(item))
 
 
 ## What Interact would do for [param player]: "Pick up Crab Meat ★".

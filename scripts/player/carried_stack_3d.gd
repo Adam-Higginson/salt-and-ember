@@ -11,7 +11,9 @@ extends Node3D
 ## the [Duellist]'s, in the other hand.
 ##
 ## Display only: it reads the player's [Arms] and rebuilds when they change,
-## or when what's in the held pot changes (filled at the butt).
+## or when what's in the held pot changes (filled at the butt). A model that
+## hasn't been shown yet is read on another thread first, so it comes to the
+## hand a moment later rather than stopping the game.
 
 ## How far below the wrist the middle of the palm is, in metres: the item's
 ## middle sits there, so it's in the hand with the arm hanging.
@@ -39,6 +41,8 @@ extends Node3D
 @export var front_rim: Vector2 = Vector2(0.185, 0.175)
 
 var _held: ItemInstance = null
+# Whether what's held is still being read, so its model isn't built yet.
+var _late: bool = false
 # What each hand holds of it, while something's carried in both.
 var _rims: Array[Node3D] = []
 var _handle: Vector3 = Vector3.ZERO
@@ -60,10 +64,15 @@ func _ready() -> void:
 	_player.arms.changed.connect(_rebuild)
 	if _character != null:
 		_character.hands_placed.connect(_place)
-	_rebuild()
+	# The scene is still loading: whatever is held can be read here and now.
+	_hold(_player.arms.top())
+	_build()
 
 
 func _process(_delta: float) -> void:
+	if _late and _fetched():
+		_late = false
+		_build()
 	_place()
 
 
@@ -148,16 +157,43 @@ func shown() -> Node3D:
 	return get_child(0) as Node3D if get_child_count() > 0 else null
 
 
-# Throws the old model away and builds one of what's held now.
+# Shows what's held now: at once if its model is in, or as soon as it is.
 func _rebuild() -> void:
+	var before: ItemInstance = _held
+	_hold(_player.arms.top())
+	_late = not _fetched()
+	if not _late:
+		_build()
+	elif _held == null or _held != before:
+		_clear()
+
+
+func _hold(item: ItemInstance) -> void:
 	_watch(_held, false)
+	_held = item
+	_watch(_held, true)
+
+
+# Whether the model of what's held can be built without a pause; if not, it's
+# being read on another thread.
+func _fetched() -> bool:
+	if _held != null:
+		return ItemModel.fetch(_held)
+	var tool: HandTool = _player.toolbar.selected_tool()
+	return tool == null or _is_knife(tool) or ThirdPartyModel.fetch(tool.model_path)
+
+
+func _clear() -> void:
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 	_handle = Vector3.ZERO
-	_held = _player.arms.top()
+
+
+# Throws the old model away and builds one of what's held.
+func _build() -> void:
+	_clear()
 	if _held != null:
-		_watch(_held, true)
 		var item: Node3D = ItemModel.build(_held)
 		add_child(item)
 		if _held.is_vessel() and not _held.item.carried_whole:

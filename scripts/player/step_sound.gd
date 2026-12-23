@@ -2,16 +2,64 @@ extends RefCounted
 ## Short original foley. A soft sole, then the surface moving under it.
 ## Keep a private random sequence so footsteps never affect gameplay rolls.
 
+const Surface = preload("res://scripts/player/step_surface.gd")
 const RATE: int = 22050
 const TAKES: int = 3
 
 static var _clips: Dictionary[String, AudioStreamWAV] = {}
+## Held while [member _clips] is read or written: two threads use it.
+static var _lock: Mutex = Mutex.new()
+## The thread pool's task making every clip, or -1.
+static var _task: int = -1
 
 
+## Starts making every clip on another thread. Each takes up to 9 ms, which
+## used to be a hitch in your first steps on each surface. Whoever calls this
+## calls [method finish] before it goes.
+static func prepare() -> void:
+	_lock.lock()
+	var made: int = _clips.size()
+	_lock.unlock()
+	if _task < 0 and made < Surface.KINDS.size() * TAKES:
+		# High priority: a scene loading in the background can fill the low
+		# ones, and [method finish] would then wait for the scene.
+		_task = WorkerThreadPool.add_task(_make_all, true, "Make footsteps")
+
+
+## Waits for [method prepare]'s thread, if it's still at work.
+static func finish() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+static func _make_all() -> void:
+	for surface: StringName in Surface.KINDS:
+		for take: int in TAKES:
+			clip(surface, take)
+
+
+## Footstep number [param take] on [param surface], made on the spot if it
+## hasn't been yet.
 static func clip(surface: StringName, take: int) -> AudioStreamWAV:
 	var key: String = "%s%d" % [surface, take]
+	_lock.lock()
+	var made: AudioStreamWAV = _clips.get(key, null)
+	_lock.unlock()
+	if made != null:
+		return made
+	made = _make(surface, key)
+	_lock.lock()
 	if _clips.has(key):
-		return _clips[key]
+		# The other thread got there first: everyone shares the one.
+		made = _clips[key]
+	else:
+		_clips[key] = made
+	_lock.unlock()
+	return made
+
+
+static func _make(surface: StringName, key: String) -> AudioStreamWAV:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = key.hash()
 	var mix: PackedFloat32Array = PackedFloat32Array()
@@ -60,7 +108,6 @@ static func clip(surface: StringName, take: int) -> AudioStreamWAV:
 	sound.mix_rate = RATE
 	sound.format = AudioStreamWAV.FORMAT_16_BITS
 	sound.data = pcm
-	_clips[key] = sound
 	return sound
 
 

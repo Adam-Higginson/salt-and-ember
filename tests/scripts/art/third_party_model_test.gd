@@ -244,3 +244,30 @@ func test_a_surface_material_draws_every_surface_with_its_own_texture() -> void:
 	# The buildings' windows glow; the shared material itself is untouched.
 	assert_float(drawn.get_shader_parameter(&"window_glow")).is_greater(0.0)
 	assert_object(surface.get_shader_parameter(&"albedo_texture")).is_null()
+
+
+func test_a_model_read_in_the_background_is_then_ready_to_show() -> void:
+	ThirdPartyModel.reads_at_once = false
+	ThirdPartyModel._loaded.erase(STAND_IN_MODEL)
+
+	# Not in yet, and the game goes on meanwhile.
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_false()
+	await _until(func() -> bool: return ThirdPartyModel.fetch(STAND_IN_MODEL))
+
+	assert_bool(ThirdPartyModel._loaded.has(STAND_IN_MODEL)).is_true()
+	assert_bool(ThirdPartyModel.fetch(STAND_IN_MODEL)).is_true()
+	# Without the art there is nothing to wait for: the greybox shows.
+	assert_bool(ThirdPartyModel.fetch("res://assets/third_party/no_such_model.gltf")).is_true()
+	assert_bool(ThirdPartyModel.fetch("")).is_true()
+	ThirdPartyModel.reads_at_once = true
+
+
+# Waits for something another thread is doing, for ten seconds at the most.
+func _until(done: Callable) -> void:
+	var from: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - from < 10000:
+		var is_done: bool = done.call()
+		if is_done:
+			return
+		await get_tree().process_frame
+	fail("It never came in.")

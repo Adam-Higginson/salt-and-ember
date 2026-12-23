@@ -149,6 +149,7 @@ func _icon(key: String) -> Texture2D:
 		return _icons[key]
 	if not _blank.has(key) and not _queue.has(key):
 		_queue.append(key)
+		_fetched(key)
 		_take_next.call_deferred()
 	return null
 
@@ -159,6 +160,17 @@ func _take_next() -> void:
 		return
 	_busy = true
 	var key: String = _queue[0]
+	while not _fetched(key):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if _items.has(key) and key_of(_items[key]) != key:
+		# What's in it changed while it waited: that's a different picture.
+		_queue.erase(key)
+		_items.erase(key)
+		_busy = false
+		_take_next.call_deferred()
+		return
 	var model: Node3D = _build(key)
 	var view: Vector3 = VIEW_FROM if _items.has(key) or _tools.has(key) else FRONT_FROM
 	_stage.add_child(model)
@@ -187,6 +199,14 @@ func _take_next() -> void:
 		icon_made.emit(key)
 	_busy = false
 	_take_next.call_deferred()
+
+
+# Whether the item or tool under [param key] can be built without a pause; if
+# not, its files are being read on another thread.
+func _fetched(key: String) -> bool:
+	if _items.has(key):
+		return ItemModel.fetch(_items[key])
+	return not _tools.has(key) or ThirdPartyModel.fetch(_tools[key].model_path)
 
 
 func _build(key: String) -> Node3D:

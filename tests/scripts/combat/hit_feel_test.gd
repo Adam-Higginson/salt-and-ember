@@ -196,3 +196,31 @@ func test_hurt_keeps_the_player_visible_and_releases_the_rim() -> void:
 	await physics_ticks(runner, 80)
 	assert_object(body.material_overlay).is_null()
 	assert_bool(model.visible).is_false()
+
+
+func test_the_unseen_rehearsal_leaves_nothing_behind() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var before: int = _feel(player).get_child_count()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, HitFeel.REHEARSAL_FRAMES + 4)
+
+	assert_int(_feel(player).get_child_count()).is_equal(before)
+	for node: Node in player.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		assert_object((node as MeshInstance3D).material_overlay).is_null()
+
+
+func test_a_blow_during_the_rehearsal_still_glows() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await get_tree().process_frame
+	duellist_of(player).receive_hit(1, CLOSE)
+	await physics_ticks(runner, HitFeel.REHEARSAL_FRAMES + 4)
+
+	var glowing: int = 0
+	for node: Node in player.get_node("Model").find_children("*", "MeshInstance3D", true, false):
+		var part: ShaderMaterial = (node as MeshInstance3D).material_overlay as ShaderMaterial
+		if part != null:
+			var strength: float = part.get_shader_parameter(&"strength")
+			assert_float(strength).is_greater(0.4)
+			glowing += 1
+	assert_int(glowing).is_greater(0)
