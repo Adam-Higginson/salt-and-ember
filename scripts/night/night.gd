@@ -1072,12 +1072,11 @@ func _land_on_the_step() -> void:
 	companion.appear((-_player.camera_rig.global_basis.z).rotated(Vector3.UP, 0.9))
 
 
-# Clem has got out of the way of it, once you aren't looking or it has gone from where it was.
+# Clem has got out of the way of it, once you aren't looking.
 func _lose_clem() -> void:
 	if fights.stalk.beat == NightStalk.Beat.OFF or not _twin.visible:
 		return
-	if fights.stalk.beat == NightStalk.Beat.LEAP or not _player.camera_rig.camera \
-			.is_position_in_frustum(_twin.global_position + Vector3.UP):
+	if not _player.camera_rig.camera.is_position_in_frustum(_twin.global_position + Vector3.UP):
 		_twin.set_present(false)
 
 

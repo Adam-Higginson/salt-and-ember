@@ -53,6 +53,9 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	var ends: Array[StringName] = []
 	night.landed.connect(func() -> void: ends.append(&"landed"))
 	night.cleared.connect(func() -> void: ends.append(&"cleared"))
+	# What has been paid by the time the win is told, which is when it is saved.
+	var paid_as_told: Array[int] = []
+	night.beaten.connect(func() -> void: paid_as_told.append(Game.crafts.xp(Crafts.COMBAT)))
 	hero.toolbar.add(ItemInstance.new(TOMATO))
 	hero.toolbar.add(ItemInstance.new(TOMATO))
 	var carried: int = hero.toolbar.size()
@@ -83,6 +86,7 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	foe.take_strike(Vector3.ZERO, foe.cycle.health)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(before)
 	var paid: int = Game.crafts.xp(Crafts.COMBAT)
+	assert_array(paid_as_told).contains_exactly([paid])
 	await _until(runner, func() -> bool: return ends.has(&"cleared"))
 	assert_array(ends).contains_exactly([&"landed", &"cleared"])
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(paid)
