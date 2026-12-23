@@ -1,0 +1,395 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/test_beach/test_beach.gd" id="1_e"]
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="2_e"]
+[ext_resource type="Resource" path="res://data/items/frying_pan.tres" id="3_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_sand.tres" id="4_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/still_water.tres" id="5_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="6_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_grass.tres" id="7_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="8_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/hook_line.gd" id="9_e"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="10_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/cook_fire.gd" id="11_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_dark_wood.tres" id="12_e"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/flame.tres" id="13_e"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="14_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/jos_crate.gd" id="15_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/hungry_crab.gd" id="16_e"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/creatures/crab.tscn" id="17_e"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="18_e"]
+[ext_resource type="Script" path="res://scripts/test_beach/thrower.gd" id="19_e"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="20_e"]
+
+[sub_resource type="ProceduralSkyMaterial" id="skymat"]
+sky_top_color = Color(0.36, 0.55, 0.72, 1)
+sky_horizon_color = Color(0.82, 0.85, 0.84, 1)
+ground_bottom_color = Color(0.3, 0.45, 0.5, 1)
+ground_horizon_color = Color(0.82, 0.85, 0.84, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("skymat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+tonemap_mode = 2
+
+[sub_resource type="BoxMesh" id="mesh_Ground"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxShape3D" id="shape_Ground"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxMesh" id="m_Sea"]
+size = Vector3(400, 0.1, 400)
+
+[sub_resource type="BoxMesh" id="mesh_EdgeN"]
+size = Vector3(60, 20, 1)
+
+[sub_resource type="BoxShape3D" id="shape_EdgeN"]
+size = Vector3(60, 20, 1)
+
+[sub_resource type="BoxMesh" id="mesh_EdgeS"]
+size = Vector3(60, 20, 1)
+
+[sub_resource type="BoxShape3D" id="shape_EdgeS"]
+size = Vector3(60, 20, 1)
+
+[sub_resource type="BoxMesh" id="mesh_EdgeW"]
+size = Vector3(1, 20, 60)
+
+[sub_resource type="BoxShape3D" id="shape_EdgeW"]
+size = Vector3(1, 20, 60)
+
+[sub_resource type="BoxMesh" id="mesh_EdgeE"]
+size = Vector3(1, 20, 60)
+
+[sub_resource type="BoxShape3D" id="shape_EdgeE"]
+size = Vector3(1, 20, 60)
+
+[sub_resource type="BoxMesh" id="mesh_RocksWest"]
+size = Vector3(25, 2.4, 2)
+
+[sub_resource type="BoxShape3D" id="shape_RocksWest"]
+size = Vector3(25, 2.4, 2)
+
+[sub_resource type="BoxMesh" id="mesh_RocksEast"]
+size = Vector3(25, 2.4, 2)
+
+[sub_resource type="BoxShape3D" id="shape_RocksEast"]
+size = Vector3(25, 2.4, 2)
+
+[sub_resource type="BoxMesh" id="mesh_Lookout"]
+size = Vector3(5, 6, 5)
+
+[sub_resource type="BoxShape3D" id="shape_Lookout"]
+size = Vector3(5, 6, 5)
+
+[sub_resource type="BoxMesh" id="mesh_WayUp"]
+size = Vector3(12.97, 0.5, 3)
+
+[sub_resource type="BoxShape3D" id="shape_WayUp"]
+size = Vector3(12.97, 0.5, 3)
+
+[sub_resource type="SphereShape3D" id="reach_HookLine"]
+radius = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_MastTop"]
+size = Vector3(0.25, 3, 0.25)
+
+[sub_resource type="BoxShape3D" id="shape_MastTop"]
+size = Vector3(0.25, 3, 0.25)
+
+[sub_resource type="BoxMesh" id="mesh_MastEnd"]
+size = Vector3(0.25, 3.8, 0.25)
+
+[sub_resource type="BoxShape3D" id="shape_MastEnd"]
+size = Vector3(0.25, 3.8, 0.25)
+
+[sub_resource type="BoxMesh" id="m_FireLogA"]
+size = Vector3(1.1, 0.2, 0.2)
+
+[sub_resource type="BoxMesh" id="m_FireLogB"]
+size = Vector3(0.2, 0.2, 1.1)
+
+[sub_resource type="CylinderMesh" id="m_FireFlame"]
+top_radius = 0.0
+bottom_radius = 0.26
+height = 0.7
+
+[sub_resource type="SphereShape3D" id="reach_Fire"]
+radius = 0.8
+
+[sub_resource type="SphereShape3D" id="reach_FishBarrel"]
+radius = 0.8
+
+[sub_resource type="BoxMesh" id="m_JosCrateBox"]
+size = Vector3(1.2, 0.8, 0.9)
+
+[sub_resource type="BoxMesh" id="m_JosCrate_LidBoard"]
+size = Vector3(1.26, 0.1, 0.96)
+
+[sub_resource type="BoxShape3D" id="shape_crate"]
+size = Vector3(1.2, 0.9, 0.9)
+
+[sub_resource type="SphereShape3D" id="reach_JosCrate"]
+radius = 0.95
+
+[sub_resource type="BoxMesh" id="mesh_PostNear"]
+size = Vector3(0.25, 2.2, 0.25)
+
+[sub_resource type="BoxShape3D" id="shape_PostNear"]
+size = Vector3(0.25, 2.2, 0.25)
+
+[node name="TestBeach" type="Node3D" node_paths=PackedStringArray("player", "fish_barrel", "perches")]
+script = ExtResource("1_e")
+player = NodePath("Player")
+start_items = Array[ExtResource("2_e")]([ExtResource("3_e")])
+fish_barrel = NodePath("FishBarrel/Reach")
+perches = [NodePath("PerchPost"), NodePath("PerchRock"), NodePath("PerchMast")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, 0.4055798, -0.4055798, 0, 0.70710677, 0.70710677, 0.57357645, -0.579228, 0.579228, 0, 0, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
+
+[node name="Ground" type="StaticBody3D" parent="." groups=["sand_floor"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+material_override = ExtResource("4_e")
+mesh = SubResource("mesh_Ground")
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("shape_Ground")
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+material_override = ExtResource("5_e")
+mesh = SubResource("m_Sea")
+
+[node name="EdgeN" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -29)
+
+[node name="Shape" type="CollisionShape3D" parent="EdgeN"]
+shape = SubResource("shape_EdgeN")
+
+[node name="EdgeS" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 29)
+
+[node name="Shape" type="CollisionShape3D" parent="EdgeS"]
+shape = SubResource("shape_EdgeS")
+
+[node name="EdgeW" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 10, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="EdgeW"]
+shape = SubResource("shape_EdgeW")
+
+[node name="EdgeE" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 10, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="EdgeE"]
+shape = SubResource("shape_EdgeE")
+
+[node name="RocksWest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 1.2, -2)
+
+[node name="Mesh" type="MeshInstance3D" parent="RocksWest"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_RocksWest")
+
+[node name="Shape" type="CollisionShape3D" parent="RocksWest"]
+shape = SubResource("shape_RocksWest")
+
+[node name="RocksEast" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.2, -2)
+
+[node name="Mesh" type="MeshInstance3D" parent="RocksEast"]
+material_override = ExtResource("6_e")
+mesh = SubResource("mesh_RocksEast")
+
+[node name="Shape" type="CollisionShape3D" parent="RocksEast"]
+shape = SubResource("shape_RocksEast")
+
+[node name="Lookout" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 3, 10)
+
+[node name="Mesh" type="MeshInstance3D" parent="Lookout"]
+material_override = ExtResource("7_e")
+mesh = SubResource("mesh_Lookout")
+
+[node name="Shape" type="CollisionShape3D" parent="Lookout"]
+shape = SubResource("shape_Lookout")
+
+[node name="WayUp" type="StaticBody3D" parent="."]
+transform = Transform3D(0.8866, 0.4625, 0, -0.4625, 0.8866, 0, 0, 0, 1, -4.75, 2.72, 10)
+
+[node name="Mesh" type="MeshInstance3D" parent="WayUp"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_WayUp")
+
+[node name="Shape" type="CollisionShape3D" parent="WayUp"]
+shape = SubResource("shape_WayUp")
+
+[node name="HookLine" type="Node3D" parent="." node_paths=PackedStringArray("top", "bottom", "reach")]
+script = ExtResource("9_e")
+top = NodePath("Top")
+bottom = NodePath("Bottom")
+reach = NodePath("Reach")
+sag = 1.2
+
+[node name="Top" type="Marker3D" parent="HookLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 8.3, 8.6)
+
+[node name="Bottom" type="Marker3D" parent="HookLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.2, -19)
+
+[node name="Reach" type="Area3D" parent="HookLine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 6.9, 8.8)
+script = ExtResource("10_e")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="HookLine/Reach"]
+shape = SubResource("reach_HookLine")
+
+[node name="MastTop" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 7.5, 8.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="MastTop"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_MastTop")
+
+[node name="Shape" type="CollisionShape3D" parent="MastTop"]
+shape = SubResource("shape_MastTop")
+
+[node name="MastEnd" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 1.9, -19.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="MastEnd"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_MastEnd")
+
+[node name="Shape" type="CollisionShape3D" parent="MastEnd"]
+shape = SubResource("shape_MastEnd")
+
+[node name="Fire" type="Node3D" parent="." node_paths=PackedStringArray("reach")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
+script = ExtResource("11_e")
+reach = NodePath("Reach")
+
+[node name="LogA" type="MeshInstance3D" parent="Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+material_override = ExtResource("12_e")
+mesh = SubResource("m_FireLogA")
+
+[node name="LogB" type="MeshInstance3D" parent="Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+material_override = ExtResource("12_e")
+mesh = SubResource("m_FireLogB")
+
+[node name="Flame" type="MeshInstance3D" parent="Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = ExtResource("13_e")
+mesh = SubResource("m_FireFlame")
+
+[node name="Glow" type="OmniLight3D" parent="Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.0
+omni_range = 6.0
+
+[node name="Reach" type="Area3D" parent="Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+script = ExtResource("10_e")
+focus_height = 1.6
+
+[node name="Shape" type="CollisionShape3D" parent="Fire/Reach"]
+shape = SubResource("reach_Fire")
+
+[node name="FishBarrel" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 11.5)
+
+[node name="Barrel" parent="FishBarrel" instance=ExtResource("14_e")]
+
+[node name="Reach" type="Area3D" parent="FishBarrel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+script = ExtResource("10_e")
+focus_height = 1.6
+
+[node name="Shape" type="CollisionShape3D" parent="FishBarrel/Reach"]
+shape = SubResource("reach_FishBarrel")
+
+[node name="JosCrate" type="StaticBody3D" parent="." node_paths=PackedStringArray("reach", "lid")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9)
+script = ExtResource("15_e")
+reach = NodePath("Reach")
+lid = NodePath("Lid")
+
+[node name="Box" type="MeshInstance3D" parent="JosCrate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+material_override = ExtResource("8_e")
+mesh = SubResource("m_JosCrateBox")
+
+[node name="Lid" type="Node3D" parent="JosCrate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.45)
+
+[node name="Board" type="MeshInstance3D" parent="JosCrate/Lid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.45)
+material_override = ExtResource("12_e")
+mesh = SubResource("m_JosCrate_LidBoard")
+
+[node name="Shape" type="CollisionShape3D" parent="JosCrate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("shape_crate")
+
+[node name="Reach" type="Area3D" parent="JosCrate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+script = ExtResource("10_e")
+focus_height = 1.6
+
+[node name="Shape" type="CollisionShape3D" parent="JosCrate/Reach"]
+shape = SubResource("reach_JosCrate")
+
+[node name="PostNear" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.1, 9)
+
+[node name="Mesh" type="MeshInstance3D" parent="PostNear"]
+material_override = ExtResource("8_e")
+mesh = SubResource("mesh_PostNear")
+
+[node name="Shape" type="CollisionShape3D" parent="PostNear"]
+shape = SubResource("shape_PostNear")
+
+[node name="PerchPost" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.2, 9)
+
+[node name="PerchRock" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2.4, -2)
+
+[node name="PerchMast" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 3.8, -19.6)
+
+[node name="Landing" type="Marker3D" parent="." groups=["landing"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
+
+[node name="Crab" parent="." instance=ExtResource("17_e")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -2.5)
+script = ExtResource("16_e")
+
+[node name="Player" parent="." instance=ExtResource("18_e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
+
+[node name="Thrower" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("19_e")
+player = NodePath("../Player")
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("20_e")]
+player = NodePath("../Player")

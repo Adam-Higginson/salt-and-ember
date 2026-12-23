@@ -416,6 +416,17 @@ func lunge(push: Vector3) -> void:
 	_push = Vector3(push.x, 0.0, push.z)
 
 
+## Throws the player into the air at [param speed_now], keeping its flat part until
+## they land: letting go of something moving.
+func launch(speed_now: Vector3) -> void:
+	reset_motion()
+	velocity = speed_now
+	# Moves off the ground at once: it still remembers where it last stood.
+	move_and_slide()
+	velocity = speed_now
+	_carry = speed_now.slide(Vector3.UP)
+
+
 ## Makes [param move] (a sidehop, backflip or roll) along [param direction],
 ## a flat world direction. Returns whether it started: not mid-air, mid-dodge,
 ## stumbling, or while they can't act.

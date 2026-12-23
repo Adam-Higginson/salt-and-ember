@@ -158,6 +158,12 @@ func flip() -> bool:
 	return true
 
 
+## Leaves it open to a strike, as if worn out, until time next moves on.
+func tire() -> void:
+	if _state != State.DEAD and _state != State.OPENING:
+		_enter(State.OPENING)
+
+
 func _enter(next: State) -> void:
 	_state = next
 	_time = 0.0
