@@ -48,6 +48,9 @@ const PALM_AT_NO_REACH: float = 0.08
 @export var rays: MeshInstance3D
 ## How bright [member rays] are with the hand closed and him at his strongest.
 @export var rays_brightness: float = 1.4
+## The least his light in the hand's glow and rays cools to as he weakens: 0
+## goes all the way to blue, 1 stays gold.
+@export_range(0.0, 1.0) var least_warmth: float = 0.0
 
 var _material: ShaderMaterial = null
 
@@ -100,7 +103,7 @@ func _apply() -> void:
 	_material.set_shader_parameter("strength", strength)
 	if is_instance_valid(light):
 		light.position = position + basis * palm_position()
-		light.light_color = LanternFace.colour_for(strength)
+		light.light_color = LanternFace.colour_for(maxf(strength, least_warmth))
 		light.light_energy = glow_now()
 	if is_instance_valid(rays):
 		rays.position = position + basis * palm_position()
@@ -110,4 +113,4 @@ func _apply() -> void:
 		var fan: ShaderMaterial = rays.material_override as ShaderMaterial
 		if fan != null:
 			fan.set_shader_parameter("brightness", rays_now())
-			fan.set_shader_parameter("colour", LanternFace.colour_for(strength))
+			fan.set_shader_parameter("colour", LanternFace.colour_for(maxf(strength, least_warmth)))

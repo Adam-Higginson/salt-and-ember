@@ -29,6 +29,10 @@ const GROUP: StringName = &"pause_screen"
 
 ## The page on show.
 var page: Page = Page.THINGS
+## Whether holding Skip does something here outside a conversation, as in a
+## film with quiet stretches. Start is the same button on a controller, so a
+## tap of it opens the screen on release. Say [method forget_tap] when it skips.
+var skip_can_be_held: bool = false
 ## Changes the scene, given its path. Tests swap it for a recorder.
 var changer: Callable = Callable()
 ## Leaves the game. Tests swap it for a recorder.
@@ -116,6 +120,12 @@ static func find(from: Node) -> PauseScreen:
 	if from == null or not from.is_inside_tree():
 		return null
 	return from.get_tree().get_first_node_in_group(GROUP) as PauseScreen
+
+
+## The press under way was a hold that skipped something, so letting go of it
+## opens nothing.
+func forget_tap() -> void:
+	_tap_waiting = false
 
 
 ## Whether [param event] is a press the screen will act on, so that nothing
@@ -295,12 +305,12 @@ func _input_while_closed(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	var conversation: Conversation = Conversation.find(self)
-	if conversation != null and conversation.is_cutscene() \
-			and event.is_action(Conversation.SKIP_ACTION):
+	var in_cutscene: bool = conversation != null and conversation.is_cutscene()
+	if (in_cutscene or skip_can_be_held) and event.is_action(Conversation.SKIP_ACTION):
 		# Holding this button skips the cutscene, so wait to see which it is.
 		_tap_waiting = true
-		if not conversation.skip_started.is_connected(_on_skip_started):
-			conversation.skip_started.connect(_on_skip_started)
+		if in_cutscene and not conversation.skip_started.is_connected(forget_tap):
+			conversation.skip_started.connect(forget_tap)
 		return
 	open(wanted as Page)
 
@@ -318,10 +328,6 @@ func _input_while_open(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"page_next"):
 		get_viewport().set_input_as_handled()
 		turn(1)
-
-
-func _on_skip_started() -> void:
-	_tap_waiting = false
 
 
 func _ask_to_leave(to_title: bool) -> void:

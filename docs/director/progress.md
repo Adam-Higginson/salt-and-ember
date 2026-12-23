@@ -38,8 +38,8 @@ match — that is Adam's to direct.
 | 12 | **Drafted, awaiting Adam** (#805). The storm crossing (`home_waters.gd`), with the lantern's talk |
 | 13 | **Drafted, awaiting Adam** (#805). A few seconds of joy at the beacon, in `storm_break.gd`. No jetty crowd or music |
 | 14 | **Drafted, awaiting Adam** (#805). `storm_home` in `the_break.dlg`: Clem raises the lamp, and it is the last light the fog takes |
-| 15 | Not built as a scene. `into_the_grave.dlg` exists |
-| 16 | Not built |
+| 15 | Built with the player's swim added, waiting for Adam to watch it: `into_the_grave.tscn`, F6 |
+| 16 | Built with scene 15, in the same scene file, waiting for Adam to watch it |
 | 17 | Not built as a scene. `ship_finds_you.dlg` exists |
 
 "Not built" means no scene implementing the screenplay as written. Several have dialogue

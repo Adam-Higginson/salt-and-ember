@@ -84,6 +84,10 @@ func test_the_light_in_its_palm_goes_out_with_it_and_dims_with_it() -> void:
 	hand.strength = 0.1
 	assert_float(light.light_energy).is_less(as_a_wisp)
 	assert_float(light.light_color.b).is_greater(light.light_color.r)
+	# Unless it's told to stay warm.
+	hand.least_warmth = 0.75
+	hand.strength = 0.05
+	assert_float(light.light_color.r).is_greater(light.light_color.b)
 
 	hand.reach = 0.0
 	assert_float(light.light_energy).is_equal(0.0)

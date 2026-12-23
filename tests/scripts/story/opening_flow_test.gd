@@ -251,11 +251,11 @@ func test_the_flows_prepared_beats_hide_their_ending_labels() -> void:
 	assert_bool(water_label.visible).is_false()
 	var grave: IntoTheGrave = beats[2].scene.instantiate() as IntoTheGrave
 	auto_free(grave)
-	var label: Control = grave.ending
 	beats[2].prepare.call(grave)
 	add_child(grave)
-	assert_object(grave.ending).is_null()
-	assert_bool(label.visible).is_false()
+	assert_bool(grave.begin_on_start).is_false()
+	# "End of Prologue" is part of the story, so it stays, unseen until its time.
+	assert_float(grave.card.modulate.a).is_equal(0.0)
 	var sweep: TheBreak = beats[1].scene.instantiate() as TheBreak
 	auto_free(sweep)
 	var sweep_label: Control = sweep.ending

@@ -8,6 +8,10 @@ const WOOD: AudioStream = preload("res://assets/audio/ui/wood.wav")
 const REPLY: AudioStream = preload("res://assets/audio/ui/reply.wav")
 const GLASS: AudioStream = preload("res://assets/audio/ui/lantern_glass.wav")
 
+## Whether the lantern's glass rings at his first words in a talk. Off where he
+## speaks a line at a time and it would ring for each.
+@export var glass_rings: bool = true
+
 var _turning: bool = false
 var _heard_lantern: bool = false
 var _touch: AudioStreamPlayer
@@ -49,7 +53,8 @@ func _advance() -> void:
 
 
 func _line(speaker: Person) -> void:
-	if speaker != null and speaker.id == &"lantern" and not _heard_lantern:
+	if speaker != null and speaker.id == &"lantern" and not _heard_lantern \
+			and glass_rings:
 		_heard_lantern = true
 		_turning = false
 		_glass.play()
