@@ -26,6 +26,8 @@ var start: Node3D
 
 var _was_ashore: bool = false
 var _placing: bool = false
+# Where each crab of the place is in it, to tell which have been beaten.
+var _crabs: Array[NodePath] = []
 
 @onready var _place: Node3D = get_parent().get_parent() as Node3D
 
@@ -47,6 +49,7 @@ func _ready() -> void:
 	add_to_group(HomeKeeper.GROUP)
 	Kept.forget(_place)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	_count_the_crabs.call_deferred()
 	var save: Dictionary = returning
 	returning = {}
 	if not save.is_empty():
@@ -102,8 +105,32 @@ func add_here(data: Dictionary) -> Dictionary:
 	var here: Dictionary = HomeKeeper.spot_of(player)
 	here["props"] = Kept.capture(_place)
 	here["loose"] = HomeKeeper.loose_in(_place)
+	# Their meat is kept, so they are too: beaten, and not beside you when you wake.
+	here["beaten"] = _beaten()
 	data[HomeKeeper.HERE] = here
 	return data
+
+
+func _count_the_crabs() -> void:
+	for node: Node in get_tree().get_nodes_in_group(Crab.GROUP):
+		if _place.is_ancestor_of(node):
+			_crabs.append(_place.get_path_to(node))
+
+
+func _beaten() -> Array[String]:
+	var beaten: Array[String] = []
+	for path: NodePath in _crabs:
+		var crab: Crab = _place.get_node_or_null(path) as Crab
+		if crab == null or crab.is_dead():
+			beaten.append(String(path))
+	return beaten
+
+
+func _clear_away(beaten: Array) -> void:
+	for path: Variant in beaten:
+		var crab: Crab = _place.get_node_or_null(NodePath(str(path))) as Crab
+		if crab != null:
+			crab.queue_free()
 
 
 func _bring_back(save: Dictionary) -> void:
@@ -120,6 +147,9 @@ func _bring_back(save: Dictionary) -> void:
 	HomeKeeper.give_back_to(player, here)
 	Kept.restore(_place, HomeKeeper.part_of(here, "props"))
 	HomeKeeper.lay_out(_place, here)
+	if here.get("beaten") is Array:
+		var beaten: Array = here["beaten"]
+		_clear_away(beaten)
 	HomeKeeper.stand(player, here)
 	for i: int in SETTLE_TICKS:
 		await get_tree().physics_frame

@@ -4,6 +4,8 @@ extends Node
 
 enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS, HOME, ASIDE }
 
+## How long the ambush waits for you to be free to save, in seconds.
+const SAVE_WAIT: float = 2.0
 const LandingScene = preload("res://scripts/intro/landing.gd")
 const DOT_CALL: String = "res://assets/third_party/audio/voice/dot_hey.mp3"
 const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
@@ -51,6 +53,9 @@ var _hushed: Array[Node] = []
 ## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
 ## so a retry starts the count again.
 var _blows: int = 0
+# Whether Clem still has to call to you, once a duel gone back to can be seen.
+var _greet: bool = false
+var _save_wait: float = 0.0
 
 @onready var _landing_scene: LandingScene = $"../../Landing"
 @onready var _beacon: Camera3D = $"../../../Shots/BeaconFar"
@@ -244,12 +249,19 @@ func _follow_path() -> void:
 			_notice_marks()
 		return
 	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor() \
-			or VoyageCover.is_up():
+			or (VoyageCover.is_up() and not lost):
 		return
 	# A lost duel goes back to the last save: have one here, not at the wood's edge.
 	var keeper: VoyageKeeper = get_tree().get_first_node_in_group(VoyageKeeper.GROUP) as VoyageKeeper
-	if keeper != null and not lost and keeper.why_not().is_empty():
-		keeper.save(VoyageSlots.Kind.AUTO)
+	if keeper != null and VoyageSlots.being_played and not _is_saved_here():
+		if keeper.why_not().is_empty():
+			keeper.save(VoyageSlots.Kind.AUTO)
+		elif _save_wait < SAVE_WAIT:
+			# Mid-dodge, say, or landing: it can wait a moment.
+			_save_wait += get_physics_process_delta_time() if Engine.is_in_physics_frame() \
+					else get_process_delta_time()
+			return
+	_save_wait = 0.0
 	_stop_walk()
 	beat = Beat.FILM
 	_previous = get_viewport().get_camera_3d()
@@ -280,7 +292,14 @@ func _follow_path() -> void:
 	if lost:
 		lost = false
 		_begin_duel()
-		_twin.head.say(AGAIN)
+		_greet = true
+
+
+# Whether the last save already goes back to here, so coming back from it needn't
+# use up another autosave.
+func _is_saved_here() -> bool:
+	var here: Dictionary = HomeKeeper.part_of(SaveGame.read(), HomeKeeper.HERE)
+	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= 8.4
 
 
 func _stop_walk() -> void:
@@ -314,6 +333,12 @@ func _retry() -> void:
 
 
 func _duel(delta: float) -> void:
+	# Going back to a lost duel, it's set up under the cover and waits for it to clear.
+	if VoyageCover.is_up() and not _fighter.is_down:
+		return
+	if _greet:
+		_greet = false
+		_twin.head.say(AGAIN)
 	film.caption.visible = _player.controls_enabled
 	if not _player.controls_enabled:
 		_fighter.combo.cancel_charge()

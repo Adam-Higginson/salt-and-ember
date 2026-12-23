@@ -84,6 +84,9 @@ void fragment() {
 	// Held down to what's round them, not blacked out, or each leaves a dark ring.
 	float grey = dot(paint, vec3(0.299, 0.587, 0.114));
 	grey = mix(grey, min(grey, 0.2), lamps);
+	// The lighthouse's glare is painted into the sky round it: the sky's own shade there.
+	float glare = 1.0 - smoothstep(0.035, 0.12, length((at - vec2(0.193, 0.135)) * vec2(painting_aspect, 1.0)));
+	grey = mix(grey, min(grey, 0.15), glare);
 	vec3 night = pow(grey, 1.3) * vec3(0.24, 0.36, 0.56) + vec3(0.006, 0.013, 0.027);
 	float flicker = 1.0 + (still ? 0.0 : 0.09 * sin(clock * 7.3) * sin(clock * 3.1 + 1.0));
 	// The light goes out over the painting from him, uneven at its edge.

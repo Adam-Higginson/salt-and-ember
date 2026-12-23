@@ -127,6 +127,9 @@ func _sail_on(player: Player3D) -> void:
 
 # Sleeping is where the voyage is kept: save it on waking.
 func _save(player: Player3D) -> void:
+	# Already leaving for another save: not over that one.
+	if OpeningFlow.straight_back:
+		return
 	var spirit: LanternSpirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
 	var warmth: float = spirit.warmth if spirit != null else 1.0
 	var data: Dictionary = SaveGame.capture(_time_of_day(), warmth, Game.dialogue,

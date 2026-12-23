@@ -21,13 +21,13 @@ const REKINDLE: AudioStream = preload("res://assets/audio/ui/rekindle.wav")
 ## Over everything, the pause screen included.
 const LAYER: int = 120
 ## The most of the light that's given before the place is ready.
-const NEARLY: float = 0.7
+const NEARLY: float = 0.64
 ## How much more it's given while the loading stands still, and how fast, in shares
 ## of it a second.
-const CREEP: float = 0.05
-const CREEP_SPEED: float = 0.008
+const CREEP: float = 0.12
+const CREEP_SPEED: float = 0.02
 ## How far his eyes are shut when he's nearly out.
-const SLEEPY: float = 0.7
+const SLEEPY: float = 0.8
 ## How long the first words stay before he says something, in seconds.
 const HINT_SECONDS: float = 6.5
 const WAITING: String = "Nearly there. I can see the harbour."
@@ -63,6 +63,7 @@ var _sleepy: float = SLEEPY
 var _crept: float = 0.0
 var _waited: float = 0.0
 var _loading: bool = false
+var _closing: bool = false
 var _lifting: bool = false
 var _look: ShaderMaterial = ShaderMaterial.new()
 var _picture: ColorRect = ColorRect.new()
@@ -85,18 +86,21 @@ static func raise(tree: SceneTree) -> VoyageCover:
 	return cover
 
 
-## Closes over the game, then calls [param then], with the light beginning to grow.
+## Closes over the game, which holds still so nothing can happen in it unseen, then
+## calls [param then], with the light beginning to grow.
 func close_over(then: Callable) -> void:
 	if _loading:
 		then.call()
 		return
 	set_fog(0.0, 0.0)
+	_closing = true
 	get_tree().root.gui_disable_input = true
+	get_tree().paused = true
 	var closing: Tween = create_tween()
 	closing.tween_method(func(amount: float) -> void:
 		set_fog(minf(amount * 1.6, 1.0), smoothstep(0.55, 1.0, amount)), 0.0, 1.0, 0.7)
 	closing.tween_callback(func() -> void:
-		get_tree().root.gui_disable_input = false
+		_open_up()
 		begin_loading()
 		then.call())
 
@@ -115,6 +119,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	_open_up()
 	_let_in_input()
 	if current == self:
 		current = null
@@ -260,8 +265,8 @@ func lift(delay: float = 0.55) -> void:
 	clearing.tween_interval(delay)
 	clearing.tween_method(_clear, 0.0, 1.0, 0.4 if GameSettings.steady_hud else lift_seconds)
 	clearing.tween_callback(func() -> void:
-		lifted.emit()
-		queue_free())
+		queue_free()
+		lifted.emit())
 
 
 func _clear(amount: float) -> void:
@@ -281,6 +286,14 @@ func _on_built() -> void:
 	# So the system doesn't take the game for one that has stopped.
 	DisplayServer.process_events()
 	RenderingServer.force_draw(true, delta)
+
+
+func _open_up() -> void:
+	if not _closing:
+		return
+	_closing = false
+	get_tree().root.gui_disable_input = false
+	get_tree().paused = false
 
 
 func _let_in_input() -> void:

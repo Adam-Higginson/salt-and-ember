@@ -170,6 +170,7 @@ static func go_back(tree: SceneTree, file: String, rested: bool = false,
 	# Nothing here may save over what's being gone back to.
 	VoyageSlots.being_played = false
 	HomeKeeper.rested = rested
+	CoveKeeper.returning = {}
 	OpeningFlow.straight_back = true
 	if change.is_valid():
 		change.call(OpeningFlow.FLOW_SCENE)

@@ -39,7 +39,21 @@ func test_ashore_you_can_save_and_come_back_to_the_spot() -> void:
 	player.global_position = crab.global_position + Vector3(-2.2, 0.1, 0)
 	await physics_ticks(runner, 10)
 	assert_bool(crab.is_fighting()).is_true()
+	assert_str(String(duellist_of(player).foe())).is_equal("crab")
 	assert_str(keeper.why_not()).is_not_empty()
+
+	# A beaten crab stays beaten, or its meat could be had again and again.
+	duellist_of(player).hearts.refill()
+	for tick: int in 900:
+		if crab.cycle.is_open():
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(crab.take_strike(Vector3.ZERO, 1000)).is_true()
+	await physics_ticks(runner, 5)
+	assert_bool(crab.is_dead()).is_true()
+	var kept: Dictionary = save["here"]
+	var after: Dictionary = keeper.capture()["here"]
+	kept["beaten"] = after["beaten"]
 
 	CoveKeeper.returning = save
 	HomeKeeper.rested = true
@@ -50,6 +64,8 @@ func test_ashore_you_can_save_and_come_back_to_the_spot() -> void:
 	assert_bool(back.controls_enabled).is_true()
 	assert_bool(back.toolbar.has_item(TOMATO.id)).is_true()
 	assert_int(duellist_of(back).hearts.halves).is_equal(duellist_of(back).hearts.max_halves)
+	assert_object(again.find_child("NearCrab")).is_null()
+	assert_object(again.find_child("FarCrab")).is_not_null()
 	assert_dict(CoveKeeper.returning).is_empty()
 	assert_bool(HomeKeeper.rested).is_false()
 

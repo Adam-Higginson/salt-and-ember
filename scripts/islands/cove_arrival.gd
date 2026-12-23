@@ -127,4 +127,7 @@ func _stand_on_deck() -> void:
 
 # Arriving is a place to keep the voyage, as sleeping is.
 func _save() -> void:
+	# Already leaving for another save: not over that one.
+	if OpeningFlow.straight_back:
+		return
 	VoyageSlots.keep(VoyageSlots.Kind.AUTO, _keeper.capture(), SaveGame.COVE)

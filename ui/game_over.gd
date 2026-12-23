@@ -29,7 +29,7 @@ const LINES: PackedStringArray = [
 ## What to try next time, by what beat you (see [method Duellist.foe]).
 const HINTS: Dictionary[StringName, String] = {
 	&"stumpback": "Dodge sideways as it raises its fist, then cut while the fist is stuck.",
-	&"hollow": "Hold your eyes on it and watch the lantern. He flickers before it strikes, and flares when you can cut.",
+	&"hollow": "Keep locked on and watch the lantern. He flickers before it strikes, and flares when you can cut.",
 	&"crab": "It rears up before it lunges. Sidehop at the top, then strike while it sags.",
 	&"fall": "A long drop costs hearts. Look for a way down.",
 	&"": "Watch for the moment before a blow. That's when to dodge.",
@@ -70,8 +70,11 @@ var _time: float = 0.0
 var _putting_away: bool = false
 
 
-## Shows it for [param duellist], who has just been beaten.
+## Shows it for [param duellist], who has just been beaten. Null if the game is
+## already being left for a save.
 static func begin(duellist: Duellist) -> GameOver:
+	if VoyageCover.is_up():
+		return null
 	var screen: GameOver = GameOver.new()
 	screen._duellist = duellist
 	screen._foe = duellist.foe()

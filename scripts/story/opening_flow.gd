@@ -91,6 +91,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Left some other way (a debug key) with the cover still up.
+	if is_instance_valid(_cover):
+		_cover.lift()
 	# A quit mid-load must let the worker finish before the script cache shuts down.
 	if not _pending.is_empty():
 		ResourceLoader.load_threaded_get(_pending)
@@ -201,6 +204,8 @@ func begin() -> void:
 		return
 	if straight_back and VoyageCover.is_up():
 		_cover = VoyageCover.current
+	# Held until the beats have them, or they would be let go and loaded again.
+	var loaded: Array[PackedScene] = []
 	if beats.is_empty():
 		_loading = CanvasLayer.new()
 		_loading.layer = 110
@@ -213,7 +218,7 @@ func begin() -> void:
 		var ashore: bool = straight_back and _is_saved_ashore()
 		if ashore:
 			paths = [Opening.ISLAND_SCENE]
-		var loaded: Array[PackedScene] = await _load_scenes(paths)
+		loaded = await _load_scenes(paths)
 		if loaded.is_empty():
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
@@ -347,6 +352,7 @@ func _play(beat: FlowBeat) -> void:
 	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
 		VoyageSlots.being_played = false
 		HomeKeeper.returning = {}
+		CoveKeeper.returning = {}
 		Ambush.lost = false
 		# Left over if the last night was quit before it had opened.
 		NightCheckpoint.continuing = false
