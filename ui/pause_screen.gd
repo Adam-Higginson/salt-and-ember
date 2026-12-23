@@ -369,12 +369,15 @@ func _ask_to_leave(to_title: bool) -> void:
 func _what_leaving_costs() -> String:
 	if not VoyageSlots.being_played and not SaveGame.exists():
 		return "Nothing is saved yet: sleep in your bunk to keep your voyage."
-	if NightCheckpoint.is_latest():
+	var note: String = _keeper.saving_note()
+	if not note.is_empty():
+		return note
+	if NightCheckpoint.is_latest() and not _keeper.has_a_place():
 		return "You'll carry on from the last safe place you reached in the storm."
 	match SaveGame.where_of(SaveGame.read()):
 		SaveGame.HOME:
 			return "This evening isn't saved yet: you'll start it again."
-		SaveGame.EVENING:
+		SaveGame.EVENING, SaveGame.NIGHT:
 			if not _keeper.would_lose_something():
 				return "Your voyage is saved."
 			var minutes: int = _keeper.minutes_since()

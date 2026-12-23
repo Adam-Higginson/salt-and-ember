@@ -29,7 +29,14 @@ const Route = preload("res://scripts/night/night_route.gd")
 const Goodbye = preload("res://scripts/night/night_goodbye.gd")
 const ClemFollows = preload("res://scripts/night/clem_follows.gd")
 
+## How near a waiting Hollow you come before the game saves by itself: before it
+## has seen you, and before saving stops.
+const WARY: float = 16.0
+
 var part: Part = Part.DAY
+## The save made as the beat you're in began, while you're in Nell's house. A save
+## there comes back to that: too much is in people's hands to come back halfway.
+var house_save: Dictionary = {}
 var cottage: Cottage = Cottage.new()
 var shrine: Shrine = Shrine.new()
 var fights: Encounters = Encounters.new()
@@ -62,6 +69,12 @@ var _guide: Marker3D = Marker3D.new()
 var _path: Curve3D
 var _guided_part: Part = Part.DAY
 var _guide_delay: float = 0
+var _beat: StringName = &""
+# The beat a save has just come back to, which needn't be saved again.
+var _back_to: StringName = &""
+var _settling: bool = false
+# The part whose foe you've come near, and the voyage been saved for it.
+var _wary_of: Part = Part.DAY
 ## Black over a checkpoint until the player has been moved to it.
 var _cover: ColorRect
 
@@ -100,6 +113,7 @@ func _ready() -> void:
 	goodbye.parted.connect(_parted)
 	_bed.fell_asleep.connect(_sleep)
 	cottage.outside.connect(_reveal)
+	cottage.house_night.beat_began.connect(_on_beat_began)
 	shrine.hummed.connect(_song)
 	shrine.rescued.connect(_rescued)
 	fights.cleared.connect(_cleared)
@@ -110,6 +124,60 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Checkpoint.stop_trying()
+
+
+## Whether nothing is after you and nothing is about to be, so you may save.
+func is_calm() -> bool:
+	if _settling:
+		return false
+	var pos: Vector3 = _player.global_position
+	match part:
+		Part.BELLS:
+			return not house_save.is_empty() and _beat in cottage.house_night.CALM
+		Part.RETURN:
+			return pos.distance_to(Encounters.BRIAR) > Encounters.UNEASY
+		Part.DOOR, Part.QUAY:
+			return fights.phase == Encounters.Phase.LISTEN and not fights.is_near()
+		Part.PIER:
+			return true
+	return false
+
+
+## What to save for a player who asks to, now.
+func capture(keeper: HomeKeeper) -> Dictionary:
+	return house_save.duplicate() if part == Part.BELLS else _capture_at(keeper, Checkpoint.OPEN)
+
+
+func _capture_at(keeper: HomeKeeper, stage: StringName) -> Dictionary:
+	var data: Dictionary = keeper.capture_spot()
+	HomeKeeper.part_of(data, HomeKeeper.HERE)[Checkpoint.NIGHT_MARK] = {
+		"stage": stage,
+		"beat": _beat,
+		"hid_in": cottage.house_night.hid_in,
+	}
+	return data
+
+
+# The night's own saves, made without a word: before each film and danger, and
+# after each is over.
+func _keep(stage: StringName = Checkpoint.OPEN) -> void:
+	var keeper: HomeKeeper = _world.get_node_or_null(^"Keeper") as HomeKeeper
+	var data: Dictionary = _capture_at(keeper, stage) if keeper != null else {}
+	if stage == Checkpoint.HOUSE:
+		house_save = data
+		if _beat == _back_to:
+			_back_to = &""
+			return
+	# Before the lantern wakes, only a voyage somebody is playing.
+	if not VoyageSlots.being_played and not Game.dialogue.is_set(&"home_night_rescue"):
+		return
+	Checkpoint.keep(data)
+	get_tree().call_group(VoyageKeeper.GROUP, &"kept_by_the_story")
+
+
+func _on_beat_began(beat: StringName) -> void:
+	_beat = beat
+	_keep(Checkpoint.HOUSE)
 
 
 func _place(at: Vector3, facing: Vector3) -> void:
@@ -135,24 +203,43 @@ func _black_out() -> ColorRect:
 
 
 # Holds a moment for the fog and the lantern to settle, then shows the night.
-func _uncover() -> void:
+func _uncover(after: float = 0.5) -> void:
 	var lift: Tween = create_tween()
-	lift.tween_interval(0.5)
+	lift.tween_interval(after)
 	lift.tween_property(_cover, ^"modulate:a", 0.0, 1.1)
 	lift.tween_callback(_cover.get_parent().queue_free)
 
 
 func _jump() -> void:
-	_uncover()
 	Checkpoint.continuing = false
-	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
-		_put_to_bed()
+	var here: Dictionary = Checkpoint.going_back
+	Checkpoint.going_back = {}
+	var mark: Dictionary = HomeKeeper.part_of(here, Checkpoint.NIGHT_MARK)
+	var stage: StringName = StringName(str(mark.get("stage", "")))
+	if stage == Checkpoint.HOUSE:
+		# Until the bedroom has gone dark.
+		_uncover(1.6)
+		_beat = StringName(str(mark.get("beat", "window")))
+		_back_to = _beat
+		cottage.house_night.hid_in = str(mark.get("hid_in", -1)).to_int()
+		cottage.up_already = true
+		_put_to_bed(_beat)
 		return
-	if not Game.dialogue.is_set(&"home_night_rescue"):
+	_uncover()
+	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
+		var asked: StringName = Checkpoint.house_beat()
+		Checkpoint.keep_a_copy()
+		_put_to_bed(asked)
+		return
+	var climbing: bool = stage in [Checkpoint.CLIMB, Checkpoint.STONE]
+	if not climbing and not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
 		return
 	_dark()
 	_empty_village()
+	if climbing:
+		_back_to_the_climb(here, stage)
+		return
 	shrine.sync_sleeping(true)
 	_blackout(220.0)
 	_storm.fog = 0.86
@@ -172,19 +259,69 @@ func _jump() -> void:
 	else:
 		part = Part.RETURN
 		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
+	var safe: Transform3D = _player.global_transform
+	if not here.is_empty():
+		HomeKeeper.stand(_player, here)
 	_spirit.show()
 	_spirit.snap_to_player()
 	companion.appear(-_player.camera_rig.global_basis.z)
 	_remind = 0
+	if here.is_empty():
+		return
+	var clem: Dictionary = HomeKeeper.part_of(HomeKeeper.part_of(here, "company"),
+			HomeKeeper.TWIN)
+	var beside: Vector3 = HomeKeeper.vector_of(clem.get("at"))
+	if beside.distance_to(_player.global_position) < ClemFollows.LOST:
+		_twin.global_position = beside
+		_twin.reset_physics_interpolation()
+	if _is_wary():
+		_wary_of = part
+	await _settle(here, safe)
+	if stage == Checkpoint.WITNESS:
+		_witness()
 
 
-# Straight to the night in the house, for trying it.
-func _put_to_bed() -> void:
+# Lands on the kept spot in the dark. If the island has changed and it isn't there,
+# it's [param safe] instead.
+func _settle(here: Dictionary, safe: Transform3D) -> void:
+	_settling = true
+	_player.controls_enabled = false
+	for i: int in HomeKeeper.SETTLE_TICKS:
+		await get_tree().physics_frame
+	if not HomeKeeper.has_landed(_player, here):
+		_player.global_transform = safe
+		_player.reset_motion()
+		_player.reset_physics_interpolation()
+		_spirit.snap_to_player()
+		companion.appear(-_player.camera_rig.global_basis.z)
+	_player.controls_enabled = true
+	_settling = false
+
+
+# The fog has the harbour, and Clem is at Nell's step ready to run, or the two of
+# you have reached the stone.
+func _back_to_the_climb(here: Dictionary, stage: StringName) -> void:
+	_blackout(220.0)
+	_storm.fog = 0.68
+	HomeKeeper.stand(_player, here)
+	_twin.set_present(true)
+	_twin.directed = true
+	_twin.global_position = _step.to_global(Vector3(-1.05, 0, -0.7))
+	_twin.reset_physics_interpolation()
+	if stage == Checkpoint.STONE:
+		part = Part.STONE
+		shrine.begin()
+		return
+	_harbour.start_after_the_bells()
+	_start_the_climb()
+
+
+# Straight to [param beat] of the night in the house, by way of the beds.
+func _put_to_bed(beat: StringName) -> void:
 	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
 	(_world.get_node(^"EveningLight") as EveningLight).show_lamplit_quay()
 	house.visible = true
-	cottage.first_beat = Checkpoint.house_beat()
-	Checkpoint.keep_a_copy()
+	cottage.first_beat = beat
 	_place(house.to_global(Vector3(-1.56, 3.7, 0.5)), Vector3.FORWARD)
 	_bed.go_to_sleep(_player)
 
@@ -283,6 +420,7 @@ func _release() -> void:
 
 func _reveal() -> void:
 	part = Part.REVEAL
+	house_save = {}
 	_empty_village()
 	_flight = Flight.new()
 	add_child(_flight)
@@ -340,6 +478,14 @@ func _reveal() -> void:
 	glow.queue_free()
 	await _performance.finish()
 	lightning.min_intensity = threshold
+	Game.dialogue.set_flag(&"home_night_path")
+	_release()
+	_start_the_climb()
+	_keep(Checkpoint.CLIMB)
+
+
+# Up to the stone behind Clem, with the fog closing the lanes.
+func _start_the_climb() -> void:
 	_route = Route.to_stone(_world)
 	_walker.follow_ground = true
 	_walker.speed = 4.3
@@ -353,8 +499,6 @@ func _reveal() -> void:
 	_trail.begin(_player, _twin, _voice, _route)
 	_listen()
 	_harbour.climb(_player)
-	Game.dialogue.set_flag(&"home_night_path")
-	_release()
 	part = Part.RUN
 	_remind = 14
 
@@ -634,6 +778,9 @@ func _physics_process(delta: float) -> void:
 		_show_way(pos, delta)
 	if part == Part.QUAY:
 		_sightings.downhill(pos)
+	if _wary_of != part and _is_wary():
+		_wary_of = part
+		_keep()
 	_remind -= delta
 	match part:
 		Part.RUN:
@@ -652,6 +799,7 @@ func _physics_process(delta: float) -> void:
 				_voice.hush()
 				_actor.release_pose()
 				_harbour.release()
+				_keep(Checkpoint.STONE)
 				shrine.begin()
 		Part.RETURN:
 			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():
@@ -663,6 +811,13 @@ func _physics_process(delta: float) -> void:
 				_end()
 	if _remind <= 0 and not _voice.is_busy():
 		_hint()
+
+
+# Whether the Hollow that waits in this part is close, but not yet too close.
+func _is_wary() -> bool:
+	var foe: Vector3 = Encounters.QUAY if part == Part.QUAY else Encounters.DOOR
+	return part in [Part.DOOR, Part.QUAY] and is_calm() \
+			and _player.global_position.distance_to(foe) < WARY
 
 
 # How far along the path home it's safe for Clem to run in front.
@@ -849,7 +1004,7 @@ func _rescued() -> void:
 	Game.dialogue.set_flag(&"home_night_rescue")
 	_storm.ease_dial(&"fog", 0.86, 11)
 	_remind = 3
-	Checkpoint.keep()
+	_keep()
 
 
 func _cleared() -> void:
@@ -860,16 +1015,17 @@ func _cleared() -> void:
 			Game.dialogue.set_flag(&"home_night_door")
 			part = Part.QUAY
 			_remind = 4
-			Checkpoint.keep()
+			_keep()
 		Part.QUAY:
 			Game.dialogue.set_flag(&"home_night_quay")
 			part = Part.PIER
 			_remind = 1
-			Checkpoint.keep()
+			_keep()
 
 
 func _witness() -> void:
 	part = Part.WITNESS
+	_keep(Checkpoint.WITNESS)
 	var seed: Driftseed = Driftseed.new()
 	seed.carries_leaf = true
 	add_child(seed)
@@ -906,7 +1062,7 @@ func _witness() -> void:
 	part = Part.DOOR
 	_remind = 2
 	fights.start_hollow()
-	Checkpoint.keep()
+	_keep()
 
 
 func _chirp(seed: Driftseed) -> void:

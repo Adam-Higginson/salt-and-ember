@@ -9,8 +9,23 @@ const BED: Array[StringName] = [
 	&"home_briar_cleared", &"find_twins_flag", &"home_quay_heard", &"home_bedtime",
 	&"quest.home_errand.started"
 ]
+## Where in the night a save was made, under [constant HomeKeeper.HERE]. Its
+## "stage" is one of the places below, or [constant OPEN] out of doors.
+const NIGHT_MARK: String = "night"
+## In Nell's house, at the start of one of its beats.
+const HOUSE: StringName = &"house"
+## At the foot of the climb, as the fog closes in.
+const CLIMB: StringName = &"climb"
+## At the stone, before the song.
+const STONE: StringName = &"stone"
+## The briars beaten, before the Driftseed is found.
+const WITNESS: StringName = &"witness"
+const OPEN: StringName = &"open"
 ## Set by Continue on the title screen: the next home waters opens on the night.
 static var continuing: bool = false
+## What the save being gone back to says of the spot, for the night to use as it
+## opens. Empty for a save from before spots were kept.
+static var going_back: Dictionary = {}
 ## A beat of the night in Nell's house to start on, set by the moment picker (F3).
 ## Empty for none. One use: it's cleared as the night opens.
 static var trying: StringName = &""
@@ -76,9 +91,14 @@ static func is_latest() -> bool:
 static func read() -> Dictionary:
 	var save: Dictionary = SaveGame.read(file())
 	var flags: Dictionary = save.get("flags", {})
-	if SaveGame.where_of(save) != SaveGame.NIGHT or not flags.get("home_night_rescue", 0):
+	if SaveGame.where_of(save) != SaveGame.NIGHT:
 		return {}
-	return save
+	return save if flags.get("home_night_rescue", 0) or not mark_of(save).is_empty() else {}
+
+
+## Where in the night [param save] was made, or empty if it doesn't say.
+static func mark_of(save: Dictionary) -> Dictionary:
+	return HomeKeeper.part_of(HomeKeeper.part_of(save, HomeKeeper.HERE), NIGHT_MARK)
 
 
 static func prepare() -> void:
@@ -87,6 +107,13 @@ static func prepare() -> void:
 		if not save.is_empty():
 			Game.set_look(SaveGame.look_of(save))
 			Game.set_hero_name(SaveGame.name_of(save))
+			var mark: Dictionary = mark_of(save)
+			if not mark.is_empty():
+				going_back = HomeKeeper.part_of(save, HomeKeeper.HERE)
+				HomeKeeper.returning = save
+			if StringName(str(mark.get("stage", ""))) == HOUSE:
+				# The night in the house begins by falling asleep again.
+				HomeKeeper.part_of(save, "flags").erase("home_twins_asleep")
 			SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
 					Game.home_exploration, Game.crafts)
 			return
@@ -99,13 +126,16 @@ static func prepare() -> void:
 	)
 
 
-## Keeps the voyage here. Not before the lantern wakes: there's nowhere to carry
-## on from until then, and it would replace a save that has somewhere.
-static func keep() -> void:
-	if not Game.dialogue.is_set(&"home_night_rescue"):
+## Keeps the voyage in the night, as [param data] or, if there's none, as the
+## story stands. Without a spot to go back to, not before the lantern wakes:
+## it would replace a save that has somewhere to carry on from.
+static func keep(data: Dictionary = {}) -> void:
+	if mark_of(data).is_empty() and not Game.dialogue.is_set(&"home_night_rescue"):
 		return
-	var night: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
-			Game.home_exploration, Game.crafts, Game.hero_name)
+	var night: Dictionary = data
+	if night.is_empty():
+		night = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
+				Game.home_exploration, Game.crafts, Game.hero_name)
 	if _tried:
 		SaveGame.write(night, SaveGame.NIGHT, file())
 	else:

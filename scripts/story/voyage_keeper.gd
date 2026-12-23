@@ -8,6 +8,8 @@ extends Node
 ## Emitted when a save has been made, in [param file].
 signal saved(file: String)
 
+## The group it's in, for the story to say it has made a save itself.
+const GROUP: StringName = &"voyage_keeper"
 ## Seconds of play between the saves the game makes by itself.
 const AUTO_SECONDS: float = 300.0
 ## The least time between two of them, so a busy moment makes only one.
@@ -25,6 +27,7 @@ var _place: Node = null
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	var layer: CanvasLayer = CanvasLayer.new()
 	# It says so over the pause screen too, but only time played counts.
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -76,9 +79,31 @@ func save(kind: VoyageSlots.Kind, number: int = 1) -> bool:
 	if not VoyageSlots.keep(kind, data, where, number):
 		say(FAILED)
 		return false
-	say("Saved" if kind != VoyageSlots.Kind.AUTO else "Autosaved")
+	var note: String = saving_note()
+	if kind == VoyageSlots.Kind.AUTO:
+		say("Autosaved")
+	else:
+		say("Saved" if note.is_empty() else "Saved. " + note)
 	saved.emit(VoyageSlots.file_of(VoyageSlots.current, kind, number))
 	return true
+
+
+## What to know about a save made here, or "" if it comes back to this very spot.
+func saving_note() -> String:
+	return str(_place.call(&"saving_note")) if has_a_place() \
+			and _place.has_method(&"saving_note") else ""
+
+
+## Whether there's anything here that can save the place you're in.
+func has_a_place() -> bool:
+	_watch_the_place()
+	return _place != null
+
+
+## The story has just saved the voyage itself, without a word.
+func kept_by_the_story() -> void:
+	_since = 0.0
+	_wanted = false
 
 
 ## How many minutes have been played since the last save here, or since you came.
