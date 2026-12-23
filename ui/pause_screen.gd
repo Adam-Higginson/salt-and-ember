@@ -200,6 +200,7 @@ func open(wanted: Page = Page.THINGS) -> void:
 	var conversation: Conversation = Conversation.find(self)
 	Audio.hold_music(conversation != null and conversation.is_active())
 	get_tree().paused = true
+	_keeper.hush()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
 	_things_tab.disabled = not things

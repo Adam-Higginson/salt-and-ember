@@ -146,8 +146,13 @@ func load_from(file: String) -> bool:
 ## Says [param words] near the foot of the screen: over the toolbar, or under what's
 ## on the pause screen's board.
 func say(words: String) -> void:
-	_notice.offset_top = 241.0 if get_tree().paused else 224.0
+	_notice.offset_top = 241.0 if get_tree().paused else 211.0
 	_notice.show_message(words)
+
+
+## Takes down whatever was last said, so it isn't left over something else.
+func hush() -> void:
+	_notice.dismiss()
 
 
 func _on_quest_finished(_quest: Quest) -> void:
