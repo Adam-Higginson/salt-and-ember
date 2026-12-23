@@ -10,6 +10,9 @@ extends Node3D
 ## The crab is out for the free hour only (see [LentTool]). The spice is Nell's the moment
 ## you have it, like the herring at the cove, so nothing here needs saving but the flag.
 
+signal nipped
+signal spice_found
+
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SPICE: Item = preload("res://data/items/spice_packet.tres")
 ## Set once the spice has come from here, so people can say something about it.
@@ -24,12 +27,10 @@ const CAUGHT_SECONDS: float = 0.45
 const REEL_SECONDS: float = 4.0
 ## How far round the marker the water is still, and by where it's rough again, in metres.
 const SHALLOWS: Vector2 = Vector2(5.5, 10.0)
-
-signal nipped
-signal spice_found
-
 ## Bigger than in your hand, so you can pick it out from the rocks.
 const PACKET_SIZE: float = 1.7
+## The longest a nip waits for another fade to finish, in seconds.
+const FADE_WAIT: float = 2.0
 
 @export var player: Player3D
 @export var sneaker: Sneaker
@@ -69,6 +70,10 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	# It never takes the last of you.
 	crab.damage = clampi(_duellist.hearts.halves - 1, 0, NIP)
+	# You can't dodge while you're reading.
+	var talk: Conversation = Conversation.find(self)
+	if talk != null and talk.is_active():
+		crab.leave_be()
 
 
 ## Whether the crab's out.
@@ -125,14 +130,20 @@ func _take() -> void:
 
 
 func _on_hurt(_halves: int) -> void:
-	if crab.mood == HungryCrab.Mood.FIGHTING and not _putting_back:
+	var fell: bool = _duellist.hurt_direction == Vector3.UP
+	if crab.mood == HungryCrab.Mood.FIGHTING and not _putting_back and not fell:
 		_put_back()
 
 
 func _put_back() -> void:
 	_putting_back = true
 	var controls: int = player.take_controls()
-	await get_tree().create_timer(CAUGHT_SECONDS).timeout
+	await get_tree().create_timer(CAUGHT_SECONDS, false).timeout
+	# ShoreGuard may be using the same fade, and must be let finish.
+	var waited: float = 0.0
+	while fade != null and fade.visible and waited < FADE_WAIT:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 	if fade != null:
 		await fade.fade_out(0.3)
 	crab.go_home()
@@ -146,12 +157,13 @@ func _put_back() -> void:
 		await fade.fade_in(0.4)
 	_putting_back = false
 	nipped.emit()
-	if not Game.dialogue.is_set(NIPPED):
+	if not Game.dialogue.is_set(NIPPED) and _say(&"crab_nip"):
 		Game.dialogue.set_flag(NIPPED)
-		_say(&"crab_nip")
 
 
-func _say(section: StringName) -> void:
+# Returns whether there was anybody free to say it.
+func _say(section: StringName) -> bool:
 	var talk: Conversation = Conversation.find(self)
-	if talk != null and not talk.is_active():
-		talk.play(LentTool.SCRIPT, player, section)
+	if talk == null or talk.is_active():
+		return false
+	return talk.play(LentTool.SCRIPT, player, section)

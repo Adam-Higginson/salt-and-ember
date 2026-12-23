@@ -149,6 +149,18 @@ func go_home() -> void:
 	reset_physics_interpolation()
 
 
+## It forgets you and wanders back to its post, wherever it had got to.
+func leave_be() -> void:
+	if mood == Mood.CALM and alarm <= 0.0:
+		return
+	cycle.reset()
+	mood = Mood.CALM
+	alarm = 0.0
+	_heard = false
+	_unnoticed = 0.0
+	_homing = true
+
+
 ## It has made up its mind about [param food] already, and won't look round at it.
 func ignore(food: Smell) -> void:
 	_turned_down.append(food.get_instance_id())
