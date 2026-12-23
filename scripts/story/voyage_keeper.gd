@@ -174,8 +174,7 @@ static func go_back(tree: SceneTree, file: String, rested: bool = false,
 	if change.is_valid():
 		change.call(OpeningFlow.FLOW_SCENE)
 	else:
-		VoyageCover.raise(tree)
-		tree.change_scene_to_file(OpeningFlow.FLOW_SCENE)
+		VoyageCover.raise(tree).close_over(tree.change_scene_to_file.bind(OpeningFlow.FLOW_SCENE))
 	return true
 
 

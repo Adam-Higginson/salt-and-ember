@@ -129,8 +129,12 @@ func _sail_on(player: Player3D) -> void:
 func _save(player: Player3D) -> void:
 	var spirit: LanternSpirit = player.get_node_or_null("LanternSpirit") as LanternSpirit
 	var warmth: float = spirit.warmth if spirit != null else 1.0
-	VoyageSlots.keep(VoyageSlots.Kind.AUTO, SaveGame.capture(_time_of_day(), warmth, Game.dialogue,
-			Game.look, Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name),
+	var data: Dictionary = SaveGame.capture(_time_of_day(), warmth, Game.dialogue,
+			Game.look, Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name)
+	var cove: CoveKeeper = CoveKeeper.find(get_tree())
+	if cove != null:
+		data = cove.add_here(data)
+	VoyageSlots.keep(VoyageSlots.Kind.AUTO, data,
 			SaveGame.COVE if Game.dialogue.is_set(ARRIVED_FLAG) else SaveGame.SHIP)
 
 

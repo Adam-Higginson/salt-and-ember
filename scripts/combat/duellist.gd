@@ -446,14 +446,20 @@ func is_busy() -> bool:
 	return _down or _in_story_duel() or is_instance_valid(_shown)
 
 
-## What beat you, for what's said about it: &"stumpback", &"hollow", &"crab" or
-## &"fall".
+## What beat you, for what's said about it: &"stumpback", &"hollow", &"crab",
+## &"fall", or &"" for anything else.
 func foe() -> StringName:
 	if _fell:
 		return &"fall"
 	if is_instance_valid(woodland_opponent):
 		return &"stumpback"
-	return &"hollow" if _retry_duel.is_valid() else &"crab"
+	if _retry_duel.is_valid():
+		return &"hollow"
+	for node: Node in get_tree().get_nodes_in_group(Crab.GROUP):
+		var crab: Crab = node as Crab
+		if crab != null and crab.is_fighting():
+			return &"crab"
+	return &""
 
 
 func _in_story_duel() -> bool:

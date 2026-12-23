@@ -21,7 +21,16 @@ const REKINDLE: AudioStream = preload("res://assets/audio/ui/rekindle.wav")
 ## Over everything, the pause screen included.
 const LAYER: int = 120
 ## The most of the light that's given before the place is ready.
-const NEARLY: float = 0.86
+const NEARLY: float = 0.7
+## How much more it's given while the loading stands still, and how fast, in shares
+## of it a second.
+const CREEP: float = 0.05
+const CREEP_SPEED: float = 0.008
+## How far his eyes are shut when he's nearly out.
+const SLEEPY: float = 0.7
+## How long the first words stay before he says something, in seconds.
+const HINT_SECONDS: float = 6.5
+const WAITING: String = "Nearly there. I can see the harbour."
 ## The least time between frames drawn while a place is being built, in milliseconds.
 const FRAME_MS: int = 33
 const RETRY: String = "The voyage couldn't be loaded. Press Enter to try again."
@@ -38,7 +47,7 @@ var failed: bool = false:
 		if value:
 			say(RETRY)
 ## How long it takes to clear, in seconds.
-var lift_seconds: float = 1.1
+var lift_seconds: float = 1.4
 var light: float:
 	get:
 		return _light
@@ -50,7 +59,9 @@ var _light: float = 0.0
 var _lids: float = 0.0
 var _blink_wait: float = 2.4
 var _blink: float = 0.0
-var _sleepy: float = 0.62
+var _sleepy: float = SLEEPY
+var _crept: float = 0.0
+var _waited: float = 0.0
 var _loading: bool = false
 var _lifting: bool = false
 var _look: ShaderMaterial = ShaderMaterial.new()
@@ -65,23 +76,33 @@ var _built: int = 0
 var _drawn_at: int = 0
 
 
-## Puts one up over the game at once, ready to load, or gives the one that's up.
+## Puts one up over the game, or gives the one that's up.
 static func raise(tree: SceneTree) -> VoyageCover:
 	if is_up():
 		return current
 	var cover: VoyageCover = VoyageCover.new()
 	tree.root.add_child(cover)
-	cover.begin_loading()
 	return cover
+
+
+## Closes over the game, then calls [param then], with the light beginning to grow.
+func close_over(then: Callable) -> void:
+	if _loading:
+		then.call()
+		return
+	set_fog(0.0, 0.0)
+	get_tree().root.gui_disable_input = true
+	var closing: Tween = create_tween()
+	closing.tween_method(func(amount: float) -> void:
+		set_fog(minf(amount * 1.6, 1.0), smoothstep(0.55, 1.0, amount)), 0.0, 1.0, 0.7)
+	closing.tween_callback(func() -> void:
+		get_tree().root.gui_disable_input = false
+		begin_loading()
+		then.call())
 
 
 static func is_up() -> bool:
 	return is_instance_valid(current) and not current.is_queued_for_deletion()
-
-
-## Whether one is up and hasn't begun to clear.
-static func is_covering() -> bool:
-	return is_up() and not current.is_lifting
 
 
 func _init() -> void:
@@ -148,12 +169,16 @@ func advance(delta: float) -> void:
 	if _lifting:
 		wanted = 1.0
 	elif _loading:
-		wanted = lerpf(0.07, NEARLY, clampf(progress, 0.0, 1.0))
+		_waited += delta
+		_crept = minf(_crept + delta * CREEP_SPEED, CREEP)
+		wanted = lerpf(0.07, NEARLY, clampf(progress, 0.0, 1.0)) + _crept
+		if _waited >= HINT_SECONDS and _waited - delta < HINT_SECONDS and not failed:
+			say(WAITING)
 	# Eased, so a jump in the progress is still a light growing.
-	_light = lerpf(_light, wanted, 1.0 - exp(-delta * (7.0 if _lifting else 3.2)))
-	_sleepy = move_toward(_sleepy, 0.0 if _loading or _lifting else 0.62, delta * 1.6)
+	_light = lerpf(_light, wanted, 1.0 - exp(-delta * (5.0 if _lifting else 3.2)))
+	_sleepy = move_toward(_sleepy, 0.0 if _loading or _lifting else SLEEPY, delta * 1.6)
 	_blink_wait -= delta
-	if _blink_wait <= 0.0:
+	if _blink_wait <= 0.0 and not GameSettings.steady_hud:
 		_blink = 1.0
 		_blink_wait = 2.1 + fmod(_light * 7.0 + _blink_wait * 13.0, 2.0) + 1.0
 	_blink = maxf(_blink - delta * 5.5, 0.0)
@@ -225,7 +250,7 @@ static func can_draw() -> bool:
 
 
 ## Clears away to the game, after [param delay] seconds, and goes.
-func lift(delay: float = 0.3) -> void:
+func lift(delay: float = 0.55) -> void:
 	if _lifting:
 		return
 	_lifting = true
@@ -233,7 +258,7 @@ func lift(delay: float = 0.3) -> void:
 	say("")
 	var clearing: Tween = create_tween()
 	clearing.tween_interval(delay)
-	clearing.tween_method(_clear, 0.0, 1.0, lift_seconds)
+	clearing.tween_method(_clear, 0.0, 1.0, 0.4 if GameSettings.steady_hud else lift_seconds)
 	clearing.tween_callback(func() -> void:
 		lifted.emit()
 		queue_free())

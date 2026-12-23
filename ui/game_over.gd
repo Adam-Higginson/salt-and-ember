@@ -28,10 +28,11 @@ const LINES: PackedStringArray = [
 ]
 ## What to try next time, by what beat you (see [method Duellist.foe]).
 const HINTS: Dictionary[StringName, String] = {
-	&"stumpback": "Watch its fist. Dodge sideways as it swings, then cut while the fist is stuck.",
-	&"hollow": "The lantern flickers before it strikes. Get clear, then cut when he burns steady.",
-	&"crab": "Step back or sidehop when it lunges, then strike while it sags.",
+	&"stumpback": "Dodge sideways as it raises its fist, then cut while the fist is stuck.",
+	&"hollow": "Hold your eyes on it and watch the lantern. He flickers before it strikes, and flares when you can cut.",
+	&"crab": "It rears up before it lunges. Sidehop at the top, then strike while it sags.",
 	&"fall": "A long drop costs hearts. Look for a way down.",
+	&"": "Watch for the moment before a blow. That's when to dodge.",
 }
 
 ## How long you're seen going down before the fog closes, in seconds.
@@ -62,6 +63,7 @@ var _detail: Label = Label.new()
 var _list: SaveList = SaveList.new()
 var _older: VBoxContainer = VBoxContainer.new()
 var _confirm: ConfirmPanel
+var _scrim: ColorRect = ColorRect.new()
 var _toll: AudioStreamPlayer = AudioStreamPlayer.new()
 var _breath: AudioStreamPlayer = AudioStreamPlayer.new()
 var _time: float = 0.0
@@ -97,6 +99,7 @@ func _ready() -> void:
 	_coming.tween_interval(fall_seconds)
 	_coming.tween_method(_close, 0.0, 1.0, close_seconds)
 	_coming.tween_callback(_cover_the_game)
+	# It comes out of the fog, so the fog is never seen to be all there is.
 	_coming.tween_method(_bring_out, 0.0, 1.0, show_seconds)
 	_coming.parallel().tween_property(_title, ^"modulate:a", 1.0, show_seconds)
 	_coming.tween_property(_line, ^"modulate:a", 1.0, 0.3)
@@ -149,6 +152,8 @@ func _input(event: InputEvent) -> void:
 	if pressed:
 		get_viewport().set_input_as_handled()
 		if get_tree().paused and _coming.is_running():
+			# They may still be pressing: longer, before a press can choose.
+			guard_seconds = maxf(guard_seconds, 0.6)
 			_coming.custom_step(10.0)
 
 
@@ -167,7 +172,7 @@ func _build() -> void:
 	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_side.draw.connect(_draw_cursor)
 	_label(_title, TITLE, FONT, 34)
-	_label(_line, LINES[_seen % LINES.size()], HearthUI.BODY, 11)
+	_label(_line, "\u201c%s\u201d" % LINES[_seen % LINES.size()], HearthUI.BODY, 11)
 	_label(_detail, _where_to(), HearthUI.BODY, 9)
 	_seen += 1
 	_detail.modulate = Color(1, 1, 1, 0.8)
@@ -190,7 +195,14 @@ func _build() -> void:
 	_list.picked.connect(func(file: String, _number: int) -> void: _load(file))
 	_button(_older, "Back", _show_older.bind(false))
 	_confirm = CONFIRM.instantiate() as ConfirmPanel
+	_scrim.color = Color("#08162e", 0.55)
+	add_child(_scrim)
+	_scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scrim.hide()
 	add_child(_confirm)
+	# Its layer is its own, not above this one's for being in it.
+	_confirm.layer = LAYER + 1
+	_confirm.visibility_changed.connect(func() -> void: _scrim.visible = _confirm.visible)
 	_confirm.confirmed.connect(_quit)
 	_confirm.cancelled.connect(func() -> void:
 		get_tree().paused = true
@@ -251,7 +263,7 @@ func _ask() -> void:
 func _load(file: String) -> void:
 	_asking = false
 	_put_words_away()
-	begin_loading(HINTS[_foe] if HINTS.has(_foe) else "")
+	begin_loading(HINTS[_foe])
 	if VoyageKeeper.go_back(get_tree(), file, true, changer):
 		get_tree().paused = false
 		return
@@ -351,6 +363,8 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> void:
 	button.add_theme_color_override(&"font_color", Color.FLORAL_WHITE)
 	button.add_theme_color_override(&"font_focus_color", GOLD)
 	button.add_theme_color_override(&"font_hover_color", GOLD)
+	button.add_theme_color_override(&"font_pressed_color", GOLD)
+	button.add_theme_color_override(&"font_hover_pressed_color", GOLD)
 	button.add_theme_color_override(&"font_outline_color", Color("#0a1322"))
 	button.add_theme_constant_override(&"outline_size", 3)
 	button.mouse_entered.connect(func() -> void:
@@ -363,9 +377,17 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> void:
 
 # The same ember that marks a choice on the title.
 func _draw_cursor() -> void:
+	# The same shade under the words as on the title.
+	var shade: Color = Color(Color("#08162e"), 0.69 * _title.modulate.a)
+	var clear: Color = Color(shade, 0.0)
+	var edge: Vector2 = Vector2(_side.size.x * 0.61, 0.0)
+	var down: Vector2 = Vector2(0.0, _side.size.y)
+	_side.draw_polygon(PackedVector2Array([Vector2.ZERO, edge, edge + down, down]),
+			PackedColorArray([shade, clear, clear, shade]))
 	var chosen: Button = _side.get_viewport().gui_get_focus_owner() as Button
 	if not _asking or chosen == null or not chosen.flat or not _side.is_ancestor_of(chosen):
 		return
 	var at: Vector2 = chosen.global_position + Vector2(-3.0, chosen.size.y / 2.0)
-	_side.draw_circle(at, 5.0 + sin(_time * 4.0), Color(1, 0.5, 0.1, 0.25), true, -1.0, true)
+	var swell: float = 0.0 if GameSettings.steady_hud else sin(_time * 4.0)
+	_side.draw_circle(at, 5.0 + swell, Color(1, 0.5, 0.1, 0.25), true, -1.0, true)
 	_side.draw_circle(at, 1.8, GOLD, true, -1.0, true)

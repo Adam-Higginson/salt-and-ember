@@ -28,6 +28,7 @@ signal beat_skipped(id: StringName)
 signal finished
 
 ## This flow's scene.
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
@@ -102,6 +103,16 @@ static func continue_beat() -> FlowBeat:
 	resume.prepare = func(root: Node) -> void:
 		(root.get_node(^"Opening") as Opening).start_section = &"carry_on"
 	return resume
+
+
+## The cove, from a save made there.
+static func cove_beat(save: Dictionary) -> FlowBeat:
+	var ashore: FlowBeat = FlowBeat.make(&"cove", Opening.ISLAND_SCENE)
+	ashore.waits = false
+	ashore.prepare = func(_root: Node) -> void:
+		CoveKeeper.returning = save
+		CoveKeeper.prepare()
+	return ashore
 
 
 ## The opening's beats, in order.
@@ -198,11 +209,16 @@ func begin() -> void:
 			_panel = VoyageLoading.new()
 			_loading.add_child(_panel)
 		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
+		# Nothing of the opening is needed at the cove.
+		var ashore: bool = straight_back and _is_saved_ashore()
+		if ashore:
+			paths = [Opening.ISLAND_SCENE]
 		var loaded: Array[PackedScene] = await _load_scenes(paths)
 		if loaded.is_empty():
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
-		beats = default_beats(start_at_jetty)
+		if not ashore:
+			beats = default_beats(start_at_jetty)
 	if straight_back:
 		straight_back = false
 		_past_the_title = true
@@ -236,6 +252,8 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 	if SaveGame.where_of(save) == SaveGame.EVENING:
 		HomeKeeper.returning = save
 		return default_beats(true)
+	if _past_the_title and _is_saved_ashore():
+		return [cove_beat(save)]
 	if SaveGame.where_of(save) != SaveGame.HOME:
 		return [continue_beat()]
 	Game.set_look(SaveGame.look_of(save))
@@ -243,6 +261,10 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 	SaveGame.restore(save, null, null, Game.dialogue, Game.pockets, Game.home_exploration,
 			Game.crafts)
 	return beats_from_the_first_film()
+
+
+static func _is_saved_ashore() -> bool:
+	return not NightCheckpoint.is_latest() and SaveGame.where_of(SaveGame.read()) == SaveGame.COVE
 
 
 ## The opening's beats for a voyage already named: the title is passed over in
@@ -325,6 +347,7 @@ func _play(beat: FlowBeat) -> void:
 	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
 		VoyageSlots.being_played = false
 		HomeKeeper.returning = {}
+		Ambush.lost = false
 		# Left over if the last night was quit before it had opened.
 		NightCheckpoint.continuing = false
 		NightCheckpoint.trying = &""
@@ -387,6 +410,7 @@ func _begin_voyage() -> void:
 
 func _continue_voyage() -> void:
 	var menu: VoyageMenu = (_scene as HomeWaters).title.voyage_menu
+	HomeKeeper.rested = false
 	VoyageSlots.resume(menu.chosen_slot, menu.chosen_file)
 	_continuing = true
 	_on_beat_done()
