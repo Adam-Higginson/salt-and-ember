@@ -12,6 +12,10 @@ by path like any other.
     Take_Up      a lean over something at knee height and up again (once). The game's own
                  reach takes the hand to the handle (HeldProp), so only the back is moved here
     Water_Beds   leaning over with a can by its top handle, tipping it along the bed (loops)
+    Sweep        a broom drawn across from right to left and lifted back (loops). This is the hand
+                 lower on the shaft: the other closes on the top of it in the game (HeldProp)
+    Mend_Net     a netting needle passed through and drawn up tight, chest high (loops)
+    Paint        a brush at a bench: a few strokes, then over to the pot (loops)
 
 The body faces -Y with its left at +X. A hand is said by where the wrist is (metres), the way the
 fingers point and the way the thumb points; `held` is how far it follows that (0: the idle's own
@@ -63,7 +67,57 @@ def take_up():
             (1.3, dict(bend=0, nod=0, turn=0), {})]
 
 
-CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water}
+def sweep():
+    # Said by where the bristles are: the hand is where the shaft puts it.
+    top = Vector((.13, -.34, 1.20))
+
+    def hand(across, ahead, lift=0.0):
+        up = (top - Vector((across, -ahead, .02 + lift))).normalized()
+        fingers = Vector((.45, -1, 0))
+        fingers = (fingers - up * fingers.dot(up)).normalized()
+        wrist = top - up * .42 - fingers * .08 - up.cross(fingers) * .03
+        return dict(held=1.0, wrist=tuple(wrist), fingers=tuple(fingers), thumb=tuple(up), elbow=(-1, .5, -.4))
+    return True, [
+        (0, dict(bend=12, nod=22, turn=-9, look=-4), hand(-.46, .74)),
+        (.75, dict(bend=15, nod=26, turn=5, look=2), hand(.12, .84)),
+        (1.0, dict(turn=8, look=4), hand(.22, .82, .05)),
+        (1.55, dict(bend=12, nod=22, turn=-6, look=-3), hand(-.38, .72, .09)),
+        (None, dict(turn=-9, look=-4), hand(-.46, .74))]
+
+
+def mend():
+    def hand(across, ahead, height, point=0.0):
+        return dict(held=1.0, wrist=(across, -ahead, height), elbow=(-1, .4, -.5),
+                fingers=(.35, -1, -.15), thumb=(1, .35, point))
+    return True, [
+        (0, dict(bend=9, nod=24, turn=-3, look=6), hand(-.20, .36, 1.08)),
+        (.7, dict(nod=27, turn=1), hand(-.06, .41, 1.05, -.35)),
+        (1.2, dict(), hand(-.03, .38, 1.12, .25)),
+        (1.9, dict(bend=6, nod=20, turn=-6), hand(-.24, .30, 1.22, .45)),
+        (2.4, dict(nod=22), hand(-.27, .28, 1.24, .4)),
+        (3.1, dict(bend=9, nod=26, turn=-2), hand(-.10, .39, 1.07, -.2)),
+        (3.8, dict(bend=7, nod=22, turn=-5), hand(-.25, .31, 1.18, .35)),
+        (None, dict(bend=9, nod=24, turn=-3), hand(-.20, .36, 1.08))]
+
+
+def painting():
+    def hand(across, ahead, height=.93):
+        return dict(held=1.0, wrist=(across, -ahead - .16, height + .03), elbow=(-1, .3, -.2),
+                fingers=(.62, -.75, -.2), thumb=(.25, -.75, -.7))
+    return True, [
+        (0, dict(bend=16, nod=30, turn=-2, look=3), hand(-.13, .36)),
+        (.6, dict(), hand(-.05, .37)),
+        (1.1, dict(), hand(-.14, .39)),
+        (1.7, dict(nod=32), hand(-.04, .41)),
+        (2.3, dict(nod=28), hand(-.12, .37, .97)),
+        (2.9, dict(turn=-9, look=-7, nod=27), hand(-.32, .37, .99)),
+        (3.3, dict(), hand(-.33, .38, .945)),
+        (3.7, dict(), hand(-.31, .37, 1.0)),
+        (4.5, dict(turn=-2, look=3, nod=30), hand(-.14, .37, .95)),
+        (None, dict(), hand(-.13, .36))]
+
+
+CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend, "Paint": painting}
 
 
 def filled(keys, whole):

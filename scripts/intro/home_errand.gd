@@ -40,6 +40,8 @@ const TALK: StringName = &"home_errand"
 const BELLS_QUEST: StringName = &"home_before_bells"
 ## The group the bell tower (#301) is in, whose [code]ring(count)[/code] rings it.
 const BELL_TOWER_GROUP: StringName = &"bell_tower"
+## Seconds the bell-ringer has to get back to the rope before the bells ring anyway.
+const BACK_AT_THE_ROPE: float = 5.0
 ## Seconds past a peal's length before it's taken as rung whatever the tower says.
 const PEAL_GRACE: float = 2.0
 
@@ -150,6 +152,9 @@ func ring_bells() -> void:
 		return
 	_bells_ringing = true
 	var ringer: Crewmate = _person(bell_ringer)
+	await _back_at_the_rope(ringer)
+	if not is_inside_tree():
+		return
 	_islander_says(bell_ringer, &"sundown")
 	if ringer != null:
 		var animator: CrewAnimator = ringer.get_node_or_null(^"Animator") as CrewAnimator
@@ -175,6 +180,22 @@ func ring_bells() -> void:
 	Game.dialogue.set_flag(&"home_bells")
 	_say(&"bells")
 	bells_rang.emit()
+
+
+# Waits for [param ringer] to come back to the rope, if they've strolled off, and
+# keeps them there. Never for long: the stew waits on these bells.
+func _back_at_the_rope(ringer: Crewmate) -> void:
+	var routine: Islander = null if ringer == null \
+			else ringer.get_node_or_null(^"Routine") as Islander
+	if routine == null or routine.stops == null or ringer.directed \
+			or routine.place == Islander.Place.HOME:
+		return
+	routine.send_home()
+	var waited: float = 0.0
+	while is_inside_tree() and is_instance_valid(routine) \
+			and routine.place != Islander.Place.HOME and waited < BACK_AT_THE_ROPE:
+		await get_tree().create_timer(0.1, false).timeout
+		waited += 0.1
 
 
 # The islander whose [member Person.id] is [param id], or null.

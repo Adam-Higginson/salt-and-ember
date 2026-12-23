@@ -47,6 +47,10 @@ const STRAIGHTEN: float = 0.4
 ## Nearer than this, with nothing in the way, they go straight there rather than
 ## out to the footpath and back, in metres.
 const A_FEW_STEPS: float = 2.6
+## How much faster they go when they run somewhere.
+const HURRY: float = 2.3
+## Seconds for a hand to settle on something fixed, and to come away.
+const STEADY_SECONDS: float = 0.45
 
 ## The person this is the routine of: the parent, found if unset.
 @export var crewmate: Crewmate
@@ -99,9 +103,13 @@ var _to: IslanderStop = null
 ## back: they stay until that's done.
 var _prop: HeldProp = null
 var _busy: bool = false
+## The hand resting on something fixed at this stop.
+var _steady: HandClasp = null
 ## Whether a cutscene has them, and whether they're keeping off their round.
 var _stood_down: bool = false
 var _resting: bool = false
+## Their walking pace, once a run has changed it.
+var _stroll: float = NAN
 
 
 func _ready() -> void:
@@ -170,6 +178,7 @@ func send_home() -> void:
 	elif _place == Place.TO_HOME:
 		return
 	_let_go()
+	_hurry(false)
 	_arrived = false
 	_to = null
 	_set_place(Place.TO_HOME)
@@ -187,6 +196,12 @@ func start_over(on_round: bool = true) -> void:
 	_resting = not on_round
 	_to = null
 	_settle(Place.HOME)
+
+
+## Moves where they belong to [param post], for somebody the story has given
+## another place to be.
+func move_home(post: Transform3D) -> void:
+	_home_spot = post
 
 
 ## Whether they're keeping off their round (see [method start_over]).
@@ -234,14 +249,17 @@ func _go_round() -> bool:
 			animator.play_once(LEAN)
 		if not _prop.returned.is_connected(_on_put_back):
 			_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
-		_prop.put_back()
+		_prop.put_back(_at.puts_at)
 		return true
+	_take_hand_away(STEADY_SECONDS)
 	_arrived = false
 	_to = next
 	if next == null:
 		_set_place(Place.TO_HOME)
+		_hurry(false)
 		return _walk(_home_spot.origin, -_home_spot.basis.z)
 	_set_place(Place.TO_ERRAND)
+	_hurry(next.hurries)
 	return _walk(next.global_position, -next.global_basis.z)
 
 
@@ -289,6 +307,8 @@ func _is_taken(stop: IslanderStop) -> bool:
 
 # Along the footpaths, if there are any here, or straight there.
 func _walk(point: Vector3, facing: Vector3) -> bool:
+	if _prop != null:
+		_prop.carry(true)
 	var from: Vector3 = crewmate.global_position
 	var ways: Walkways = Walkways.footpaths_near(self, from) if stops != null else null
 	var nearby: bool = from.distance_to(point) < A_FEW_STEPS and walker.is_way_clear(point)
@@ -299,9 +319,47 @@ func _walk(point: Vector3, facing: Vector3) -> bool:
 	return walker.walk_to_point(point, facing)
 
 
+# Runs, or walks again.
+func _hurry(running: bool) -> void:
+	if is_nan(_stroll):
+		_stroll = walker.speed
+	walker.speed = _stroll * (HURRY if running else 1.0)
+
+
+# Closes a hand on the fixed thing here, if there is one.
+func _steady_a_hand() -> void:
+	if _at == null or _at.steadies == null or animator == null:
+		return
+	_steady = HandClasp.close_on(animator.character, _at.steadies_left, _at.steadies,
+			_at.steadies_radius)
+	if _steady == null:
+		return
+	_steady.body = animator.character
+	_steady.closed = 0.0
+	var settle: Tween = _steady.create_tween().set_trans(Tween.TRANS_SINE)
+	settle.tween_property(_steady, "amount", 1.0, STEADY_SECONDS)
+	settle.tween_property(_steady, "closed", 1.0, 0.16)
+
+
+func _take_hand_away(seconds: float) -> void:
+	var hand: HandClasp = _steady
+	_steady = null
+	if not is_instance_valid(hand):
+		return
+	if seconds <= 0.0:
+		hand.queue_free()
+		return
+	var away: Tween = hand.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	away.tween_property(hand, "closed", 0.0, seconds * 0.5)
+	away.tween_property(hand, "amount", 0.0, seconds)
+	away.chain().tween_callback(hand.queue_free)
+
+
 # Picks up what this stop has for them, then gets to work.
 func _start_work() -> void:
 	var clip: StringName = _at.animation if _at.animation != &"" else home_animation
+	if _prop != null and _at.animation != &"":
+		_prop.carry(false)
 	if _at.needs != null and _at.needs != _prop:
 		# It was dropped on the way here.
 		_show(home_animation)
@@ -309,6 +367,7 @@ func _start_work() -> void:
 		return
 	if _at.takes == null or _prop != null or animator == null or animator.character == null:
 		_show(clip)
+		_steady_a_hand()
 		return
 	_show(home_animation)
 	# A body with no fingers can't hold it, so they don't mime the work either.
@@ -319,13 +378,15 @@ func _start_work() -> void:
 	animator.play_once(LEAN)
 	_prop.taken.connect(func() -> void:
 		_busy = false
-		_show(clip), CONNECT_ONE_SHOT)
+		_show(clip)
+		_steady_a_hand(), CONNECT_ONE_SHOT)
 
 
 # Lets go of anything at once and stops work: a cutscene wants them, or they're
 # sent home. Their round goes on from the next stop when they're free.
 func _let_go() -> void:
 	_busy = false
+	_take_hand_away(0.0)
 	var held: HeldProp = _prop
 	_prop = null
 	if is_instance_valid(held):

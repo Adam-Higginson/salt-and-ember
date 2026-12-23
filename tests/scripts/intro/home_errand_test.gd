@@ -243,6 +243,29 @@ func test_the_bells_ring_once_the_round_is_done() -> void:
 	assert_bool(_errand.is_ready_for_stew()).is_true()
 
 
+func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
+	var routine: Islander = _crewmate(_errand.bell_ringer).get_node(^"Routine") as Islander
+	routine.process_mode = Node.PROCESS_MODE_INHERIT
+	routine.set_off()
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	Game.dialogue.set_flag(&"home_at_nells")
+	_errand.ring_bells()
+	assert_bool(await wait_for_signal(_errand.bells_rang, 9.0)).is_true()
+	assert_int(routine.place).is_equal(Islander.Place.HOME)
+
+
+func test_may_leaves_her_round_while_theres_a_table_to_move() -> void:
+	var routine: Islander = _crewmate(&"may").get_node(^"Routine") as Islander
+	Game.dialogue.set_flag(&"home_first_watch")
+	Game.dialogue.set_flag(&"home_notice")
+	Game.dialogue.set_flag(&"home_hands", 3)
+	await physics_ticks(_runner, 3)
+	assert_bool(routine.is_resting()).is_true()
+	Game.dialogue.clear(&"home_hands")
+	await physics_ticks(_runner, 3)
+	assert_bool(routine.is_resting()).is_false()
+
+
 func test_the_bells_wait_for_your_twin_to_have_asked() -> void:
 	for flag: StringName in ROUND:
 		Game.dialogue.set_flag(flag)
