@@ -128,14 +128,16 @@ func _process(delta: float) -> void:
 
 
 ## Plays the sound called [param sound] (a file in [constant FOLDER], without its
-## ending) at [param where] in the world. Nothing if there isn't one.
-func play_at(sound: StringName, where: Vector3, db: float = 0.0) -> void:
+## ending) at [param where] in the world, never louder than [param loudest] however
+## near the camera is. Nothing if there isn't one.
+func play_at(sound: StringName, where: Vector3, db: float = 0.0, loudest: float = 3.0) -> void:
 	var stream: AudioStream = _sound(sound)
 	if stream == null:
 		return
 	var spot: AudioStreamPlayer3D = _make_spot(where, _bus_at(where), 6.0, 45.0)
 	spot.stream = stream
 	spot.volume_db = db
+	spot.max_db = loudest
 	spot.finished.connect(spot.queue_free)
 	spot.play()
 

@@ -749,7 +749,7 @@ position = Vector3(1.5, 2.75, 1.4)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1.38, 1.83, 1.28)
+position = Vector3(1.38, 1.89, 1.28)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheHook" type="Marker3D" parent="Marks" groups=["marks"]]

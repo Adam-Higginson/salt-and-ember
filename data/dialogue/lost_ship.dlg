@@ -73,12 +73,11 @@ lantern: It didn't work.
 @look lantern tired
 @wait 1.1
 set ship_lantern_spent
-@wait 0.5
+@wait 0.35
 @place lantern over_the_table
 @shot table_close cut
-@go lantern on_the_table
 @look lantern asleep
-@wait 1.6
+@wait 2.2
 @shot free cut
 
 ~ famished

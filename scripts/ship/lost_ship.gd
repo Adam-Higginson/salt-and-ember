@@ -41,6 +41,8 @@ const SOUP: Array[StringName] = [&"tomato", &"diced_tomato", &"onion", &"chopped
 const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
+## How far above the table he gives out, in metres.
+const FALLS_FROM: float = 1.1
 ## Where he hangs as you climb: at your side, clear of your back.
 const HIP: Vector3 = Vector3(0.44, 0.85, 0.2)
 const FIREWOOD: StringName = &"firewood"
@@ -124,6 +126,8 @@ var running: bool = false
 var _spirit: LanternSpirit
 var _model: CharacterModel
 var _hip: Node3D = Node3D.new()
+## What carries him down as he falls to the table.
+var _fall: Node3D = Node3D.new()
 var _clock: float = 0.0
 var _said: Dictionary[StringName, bool] = {}
 var _clinging: bool = false
@@ -155,6 +159,7 @@ func _ready() -> void:
 	_model = player.get_node(^"Model/Character") as CharacterModel
 	_hip.position = HIP
 	player.get_node(^"Model").add_child(_hip)
+	on_the_table.get_parent().add_child(_fall)
 	relit.can_light = func() -> bool: return _is(FED) and _is(ENOUGH)
 	hold.add(_spirit, _his_reach)
 	# From the glass outwards: the deck, the rail, the boom, and last what hangs off it.
@@ -219,6 +224,8 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 	if cue == &"shot" and not args.is_empty() and args[0] == "free" and _is(SEEN) and not _is(LIT):
 		# It has shut behind the cut, so you walk out into it.
 		_shut_the_bow()
+	if cue == &"shot" and not args.is_empty() and args[0] == "table_close":
+		_drop_him()
 	if cue == &"shot" and not args.is_empty() and args[0] == "boat_wide":
 		await _wait(0.6)
 		sounds.storm.strike_now()
@@ -326,7 +333,7 @@ func _process(delta: float) -> void:
 		if not _is(LIT):
 			_far_fog()
 	# A table or a hook has his weight only while he's on it.
-	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [on_the_table, on_the_hook]
+	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
 	_news.show_if(free and hud.wants_play_parts())
 	guide.enabled = free and _is(ABOARD)
@@ -693,6 +700,28 @@ func _on_shared(food: ItemInstance, _warmth: float) -> void:
 
 # ------------------------------------------------------------- the window
 
+# He falls out of the air on to the table: nothing's holding him up any more.
+func _drop_him() -> void:
+	var talk: Conversation = Conversation.find(self)
+	var down: Vector3 = on_the_table.position
+	_fall.transform = on_the_table.transform
+	_fall.position = down + Vector3(0.0, FALLS_FROM, 0.0)
+	_spirit.slumped = 1.2
+	_spirit.hold_at(_fall, true)
+	var fall: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fall.tween_interval(0.05)
+	fall.tween_property(_fall, ^"position", down, 0.45) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_callback(func() -> void:
+		if talk != null and talk.is_active():
+			sounds.play_at(&"lantern_drop", on_the_table.global_position, 0.0, -1.0))
+	# One small knock back up, and he's still.
+	fall.tween_property(_fall, ^"position", down + Vector3(0.0, 0.05, 0.0), 0.08) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	fall.tween_property(_fall, ^"position", down, 0.08) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
 # The fog draws back from him at the glass, and shows what's in the bow.
 func _look_out() -> void:
 	_open_the_fog(4.6)
@@ -810,7 +839,6 @@ func _on_flag(flag: StringName, value: int) -> void:
 			_spirit.low_warmth = 0.12
 			create_tween().tween_property(_spirit.face(), ^"dying", 1.0, 1.4)
 			_put_him()
-			sounds.play_at(&"lantern_drop", on_the_table.global_position, -4.0)
 			_set_edges()
 		FAMISHED:
 			_set_edges()
