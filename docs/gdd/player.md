@@ -47,7 +47,7 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 
 - **Settings** is the same painted board with a slate pinned to it: sound, how loud people's talking beeps are (#864), fullscreen, Quit to title and Quit to desktop. The settings are kept between runs.
 - **Comfort (#796).** In pause settings, Steady HUD & camera removes shake, moving heart effects, slot animation and the pulsing dialogue cursor. The last heart stays lit, and the fog at the edges holds still. Gameplay movement and the chopping needle keep their timing. High contrast HUD adds dark backing to hearts, contextual actions and held-item names and makes empty slots more visible. Both options start off, save independently of the voyage and can be changed while playing.
-- **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
+- **Leaving is honest.** Both ways out ask first, and say where you'll carry on from: your last sleep in your bunk, the last safe place in the storm, or the start of the evening if that's all that is kept. A save holds no position yet (saving wherever you are is #878 to #880).
 - **Nobody is trapped.** Settings and Crafts open anywhere, conversations and cutscenes included, and the scene stands still behind them, its music included. The inventory stays locked there, its tab greyed, and the page turns past it. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 

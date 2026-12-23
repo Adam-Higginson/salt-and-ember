@@ -27,16 +27,18 @@ func test_there_is_nothing_to_continue_without_a_night() -> void:
 	assert_bool(Checkpoint.is_latest()).is_false()
 
 
-func test_a_night_kept_before_the_lantern_wakes_is_no_save() -> void:
+func test_a_night_kept_before_the_lantern_wakes_leaves_the_save_alone() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.5), SaveGame.HOME)
 	Checkpoint.keep()
 	assert_bool(Checkpoint.is_latest()).is_false()
+	assert_str(String(SaveGame.where_of(SaveGame.read()))).is_equal("home")
 
 
 func test_the_night_is_the_latest_until_you_sleep_aboard() -> void:
 	Game.dialogue.set_flag(&"home_night_rescue")
 	Checkpoint.keep()
 	assert_bool(Checkpoint.is_latest()).is_true()
-	assert_bool(SaveGame.write(SaveGame.capture(null, 0.5))).is_true()
+	assert_bool(SaveGame.write(SaveGame.capture(null, 0.5), SaveGame.SHIP)).is_true()
 	assert_bool(Checkpoint.is_latest()).is_false()
 
 
@@ -80,20 +82,18 @@ func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
 
 
 func _forget() -> void:
-	for file: String in [SaveGame.path, Checkpoint.path]:
-		if FileAccess.file_exists(file):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	SaveGame.erase()
 
 
 func test_trying_a_moment_never_touches_the_players_own_night() -> void:
-	var own: String = Checkpoint.path
+	var own: String = Checkpoint.file()
 	Checkpoint.trying = &"cellar"
 	Checkpoint.keep_a_copy()
-	assert_str(Checkpoint.path).is_not_equal(own)
+	assert_str(Checkpoint.file()).is_not_equal(own)
 	assert_str(String(Checkpoint.house_beat())).is_empty()
 	# Trying another straight after must still find the way back.
 	Checkpoint.keep_a_copy()
 	Checkpoint.stop_trying()
-	assert_str(Checkpoint.path).is_equal(own)
+	assert_str(Checkpoint.file()).is_equal(own)
 	Checkpoint.stop_trying()
-	assert_str(Checkpoint.path).is_equal(own)
+	assert_str(Checkpoint.file()).is_equal(own)

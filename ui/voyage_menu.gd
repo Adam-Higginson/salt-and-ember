@@ -9,11 +9,20 @@ const LOGO: Texture2D = preload("res://assets/placeholder/voyage/logo.png")
 const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const GOLD: Color = Color("#ffcd72")
+const CONFIRM: PackedScene = preload("res://ui/confirm_panel.tscn")
 
 var has_save: bool = false
+## The slot the voyage asked for is in, once one is.
+var chosen_slot: int = 1
 var logo: TextureRect = TextureRect.new()
 var _main: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
+var _voyages: VBoxContainer = VBoxContainer.new()
+var _cards: VoyageCards = VoyageCards.new()
+var _confirm: ConfirmPanel
+# What Yes does, for the question being asked, and the slot it is about.
+var _on_yes: Callable
+var _asked_about: int = 1
 var _leaving: bool = false
 var _time: float = 0.0
 var _burst: float = 0.0
@@ -28,14 +37,16 @@ func _ready() -> void:
 	logo.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	logo.texture = LOGO
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for column: VBoxContainer in [_main, _settings]:
+	for column: VBoxContainer in [_main, _settings, _voyages]:
 		add_child(column)
 		column.add_theme_constant_override(&"separation", 1)
 	_settings.hide()
-	var start: Button = _button(_main, "New Game", _start)
+	_voyages.hide()
+	var start: Button = _button(_main, "New Game", _new_game)
 	var resume: Button = _button(_main, "Continue", _resume)
 	resume.disabled = not has_save
 	resume.focus_mode = FOCUS_ALL if has_save else FOCUS_NONE
+	_button(_main, "Voyages", _open_voyages.bind(false))
 	_button(_main, "Settings", _toggle_settings)
 	_button(_main, "Quit", get_tree().quit)
 	_button(_settings, "Toggle sound", GameSettings.toggle_sound)
@@ -60,6 +71,14 @@ func _ready() -> void:
 	reach.name = "DrawDistance"
 	reach.pressed.connect(func() -> void: reach.text = GameSettings.draw_distance_text())
 	_button(_settings, "Back", _toggle_settings)
+	_voyages.add_child(_cards)
+	_cards.picked.connect(_on_picked)
+	_cards.delete_asked.connect(_ask_to_delete)
+	_button(_voyages, "Back", _close_voyages).size_flags_horizontal = SIZE_SHRINK_BEGIN
+	_confirm = CONFIRM.instantiate() as ConfirmPanel
+	add_child(_confirm)
+	_confirm.confirmed.connect(func() -> void: _on_yes.call())
+	_confirm.cancelled.connect(func() -> void: _cards.focus_card(_asked_about))
 	resized.connect(_layout)
 	_layout()
 	if has_save:
@@ -70,15 +89,18 @@ func _ready() -> void:
 
 func _layout() -> void:
 	var center: float = size.x * 0.21
-	# The settings are a longer list than fits under the whole logo (#714), so
-	# while they show the logo is drawn smaller, higher up.
-	var open: bool = _settings.visible
+	# The settings and the voyages are longer than fits under the whole logo
+	# (#714), so while they show the logo is drawn smaller, higher up.
+	var open: bool = _settings.visible or _voyages.visible
 	logo.size = Vector2(size.x * 0.42, size.y * (0.3 if open else 0.53))
 	logo.position = Vector2(center - logo.size.x * 0.5, size.y * 0.044)
 	for column: VBoxContainer in [_main, _settings]:
 		column.size = Vector2(138, 0)
 		column.position = Vector2(center - column.size.x / 2.0,
 				size.y * (0.36 if column == _settings else 0.62))
+	# Left of the middle, so the delete buttons have room beside the cards.
+	_voyages.size = Vector2(VoyageCards.CARD_SIZE.x, 0)
+	_voyages.position = Vector2(maxf(center - VoyageCards.CARD_SIZE.x / 2.0, 8.0), size.y * 0.36)
 
 
 func _process(delta: float) -> void:
@@ -116,9 +138,14 @@ func _draw() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var back: bool = event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back")
-	if back and _settings.visible and not _leaving:
+	if not back or _leaving:
+		return
+	if _settings.visible:
 		get_viewport().set_input_as_handled()
 		_toggle_settings()
+	elif _voyages.visible:
+		get_viewport().set_input_as_handled()
+		_close_voyages()
 
 
 ## Keep the film's animated parent and the timing of its piano cue.
@@ -162,16 +189,78 @@ func _toggle_settings() -> void:
 	_settings.visible = not _settings.visible
 	_main.visible = not _settings.visible
 	_layout()
-	var entry: Node = _settings.get_child(0) if _settings.visible else _main.get_child(2)
+	var entry: Node = _settings.get_child(0) if _settings.visible \
+			else _main.get_node(^"Settings")
 	var first: Control = entry as Control
 	first.grab_focus()
 
 
-func _start() -> void:
+# A new voyage takes the first empty slot. With none, one has to be given up.
+func _new_game() -> void:
+	var empty: int = VoyageSlots.first_empty()
+	if empty == 0:
+		_open_voyages(true)
+	else:
+		_start(empty)
+
+
+func _open_voyages(to_replace: bool) -> void:
+	if _leaving:
+		return
+	_cards.fill(to_replace)
+	_main.hide()
+	_voyages.show()
+	_layout()
+	_cards.focus_card(maxi(VoyageSlots.newest(), 1))
+
+
+func _close_voyages() -> void:
+	_voyages.hide()
+	_main.show()
+	_layout()
+	(_main.get_node(^"Voyages") as Button).grab_focus()
+
+
+func _on_picked(slot: int) -> void:
+	var held: VoyageSummary = VoyageSlots.summary(slot)
+	if _cards.replacing:
+		_ask(slot, "Replace this voyage?",
+				"It goes for good once you've named your new character.", _start.bind(slot))
+	elif held.is_empty():
+		_start(slot)
+	else:
+		_continue(slot)
+
+
+func _ask_to_delete(slot: int) -> void:
+	var held: VoyageSummary = VoyageSlots.summary(slot)
+	var whose: String = "%s's voyage" % held.hero_name if held.can_continue() else "this voyage"
+	_ask(slot, "Delete %s?" % whose, "It can't be brought back.", _delete.bind(slot))
+
+
+func _ask(slot: int, question: String, detail: String, on_yes: Callable) -> void:
+	_asked_about = slot
+	_on_yes = on_yes
+	_confirm.ask(question, detail, true)
+
+
+func _delete(slot: int) -> void:
+	VoyageSlots.erase(slot)
+	_cards.fill(false)
+	_cards.focus_card(slot)
+	has_save = VoyageSlots.newest() != 0
+	var resume: Button = _main.get_node(^"Continue") as Button
+	resume.disabled = not has_save
+	resume.focus_mode = FOCUS_ALL if has_save else FOCUS_NONE
+
+
+func _start(slot: int) -> void:
 	if _leaving:
 		return
 	_leaving = true
+	chosen_slot = slot
 	_main.hide()
+	_voyages.hide()
 	var bell: AudioStreamPlayer = AudioStreamPlayer.new()
 	add_child(bell)
 	bell.stream = BELL
@@ -184,7 +273,15 @@ func _start() -> void:
 
 
 func _resume() -> void:
-	if has_save and not _leaving:
-		_leaving = true
-		_main.hide()
-		continue_requested.emit()
+	if has_save:
+		_continue(VoyageSlots.newest())
+
+
+func _continue(slot: int) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	chosen_slot = slot
+	_main.hide()
+	_voyages.hide()
+	continue_requested.emit()

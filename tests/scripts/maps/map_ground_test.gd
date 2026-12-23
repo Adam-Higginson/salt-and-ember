@@ -98,7 +98,7 @@ func test_the_promenade_is_land_and_its_fish_house_shows_once() -> void:
 	# way Nell's map marks the Fish House exactly once.
 	Game.dialogue.set_flag(&"home_island_map")
 	var known: HomeExploration = HomeExploration.new()
-	known.restore([], {"regions": HomeExploration.REGIONS.anchors.keys(), "doors": []})
+	known.restore({"regions": HomeExploration.REGIONS.anchors.keys(), "doors": []})
 	var fish_houses: int = 0
 	for place: HomeChart.Place in HomeChart.landmarks(root, known):
 		if place.caption.ends_with("Fish House"):

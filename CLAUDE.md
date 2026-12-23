@@ -61,6 +61,18 @@ rules are in `docs/gdd/player.md` ("Crafts and XP"): pay at the deed with `Game.
 with a source id per job in `data/crafts/<craft>.tres`. Better work pays more, and repeats
 pay less. A level brings an ability, never a stat.
 
+## Saving
+Every plan for a quest, mechanic, prop, minigame or place says what the player could lose by
+quitting there and how it is kept, or why nothing needs keeping. The steps are in the
+[save-system skill](.claude/skills/save-system/SKILL.md).
+
+- Build the saving in the same work as the feature, never as a follow-up. After loading, the
+  player must still be able to finish.
+- If a change alters the meaning of something a save already holds, raise `SaveGame.VERSION`: older voyages
+  then can't be continued. Don't write conversions. This ends, and old saves must load, once a
+  build goes to players whose progress must be kept.
+- The PR's test steps include saving partway, loading, and finishing.
+
 ## Characters
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
