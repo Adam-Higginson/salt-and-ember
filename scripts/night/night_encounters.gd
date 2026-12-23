@@ -82,7 +82,7 @@ func start_briar() -> void:
 	reset()
 	_spawn = BRIAR
 	_spawn.y = GroundSnap.height_or_sea(_ground, BRIAR.x, BRIAR.z)
-	_here = _player.global_position
+	_here = _inside_the_ring(_player.global_position)
 	briar = Stumpback.new()
 	briar.meaner = true
 	briar.home = CLEARING
@@ -140,6 +140,15 @@ func is_near() -> bool:
 	if phase == Phase.LISTEN:
 		return _player.global_position.distance_to(_spawn) < UNEASY
 	return phase != Phase.OFF
+
+
+# An older save can leave you outside the clearing, where the ground is lower: come in onto it.
+func _inside_the_ring(pos: Vector3) -> Vector3:
+	if LockOn.flat_distance(CLEARING, pos) <= BRIAR_RING + 1.0:
+		return pos
+	var at: Vector3 = CLEARING + Duellist.flat_direction(CLEARING, pos) * (BRIAR_RING - 0.5)
+	at.y = GroundSnap.height_or_sea(_ground, at.x, at.z) + 0.1
+	return at
 
 
 ## Whether [param pos] is where the briarthorn comes up: close to it, or on the way out of its

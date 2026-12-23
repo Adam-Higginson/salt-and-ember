@@ -3,6 +3,17 @@ extends NightKeeperSuite
 ## fights still to come are waiting, and the way on is open.
 
 
+func test_a_save_from_outside_the_clearing_starts_the_fight_on_its_ground() -> void:
+	await open_night(RESCUED)
+	await stand_at(Vector3(-32.5, 22.2, 87.5))
+	assert_bool(await play_until(func() -> bool:
+		return night().fights.phase == Encounters.Phase.BRIAR, 2.0)).is_true()
+	await ticks(60)
+	var at: Vector3 = player().global_position
+	var ground: float = GroundSnap.height_or_sea(GroundSnap.terrain_in(get_tree()), at.x, at.z)
+	assert_float(at.y).is_greater(ground - 0.3)
+
+
 func test_from_the_shrine_past_the_briars() -> void:
 	await open_night(RESCUED)
 	give("bread", 2)
