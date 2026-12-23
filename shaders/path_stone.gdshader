@@ -28,6 +28,8 @@ global uniform float wetness;
 uniform float wet_dark : hint_range(0.0, 1.0) = 0.55;
 uniform float wet_roughness : hint_range(0.0, 1.0) = 0.25;
 uniform bool quay_paving = false;
+// Set for stones scaled differently each way, so their light falls right.
+uniform bool squared_stones = false;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -36,7 +38,7 @@ varying vec3 stone_tint;
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	if (quay_paving || sea_spray) {
+	if (quay_paving || sea_spray || squared_stones) {
 		// The flattened stones are scaled independently on all three axes.
 		world_normal = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
 	}
@@ -49,7 +51,7 @@ vec3 blend_weights(vec3 n) {
 }
 
 void fragment() {
-	if (quay_paving || sea_spray) {
+	if (quay_paving || sea_spray || squared_stones) {
 		NORMAL = normalize(mat3(VIEW_MATRIX) * world_normal);
 	}
 	vec3 w = blend_weights(world_normal);

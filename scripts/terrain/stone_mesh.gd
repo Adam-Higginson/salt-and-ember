@@ -33,11 +33,20 @@ const PLAINER_ERROR: PackedFloat32Array = [0.04, 0.15]
 ## the rim, and how likely each rim corner is chipped. Optionally how big
 ## the stones drawn from it usually are, in metres ("size", 1 if not given):
 ## the plainer versions are drawn from as far away as a stone that size
-## allows.
+## allows. Optionally how bright its rim is, its sides halfway down and
+## its foot ("shades"), for stones whose sides show.
 const PEBBLE: Dictionary = {"wobble": 0.14, "square": 3.2, "bevel_down": 0.12,
 		"bevel_in": 0.1, "dome": 0.05, "flare": 0.06, "chips": 0.0, "size": 0.09}
 const SLAB: Dictionary = {"wobble": 0.07, "square": 6.0, "bevel_down": 0.05,
 		"bevel_in": 0.03, "dome": 0.012, "flare": 0.02, "chips": 0.2, "size": 0.45}
+## A drystone wall's blocks, laid with their tops facing out, and the thin
+## cope stones stood along it.
+const BLOCK: Dictionary = {"wobble": 0.08, "square": 7.5, "bevel_down": 0.1,
+		"bevel_in": 0.09, "dome": 0.06, "flare": 0.08, "chips": 0.0, "size": 0.45,
+		"shades": Vector3(0.5, 0.7, 0.9)}
+const COPE: Dictionary = {"wobble": 0.08, "square": 5.0, "bevel_down": 0.14,
+		"bevel_in": 0.1, "dome": 0.05, "flare": 0.03, "chips": 0.4, "size": 0.45,
+		"shades": Vector3(0.82, 0.8, 0.5)}
 
 
 ## A stone shaped by [param seed_value]. Its vertex colours carry how deep
@@ -88,6 +97,7 @@ static func _shape(seed_value: int, kind: Dictionary) -> Dictionary:
 	var dome: float = kind["dome"]
 	var flare: float = kind["flare"]
 	var chips: float = kind["chips"]
+	var shades: Vector3 = kind.get("shades", Vector3(0.82, 0.55, 0.35))
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var outline: PackedVector2Array = PackedVector2Array()
@@ -119,14 +129,14 @@ static func _shape(seed_value: int, kind: Dictionary) -> Dictionary:
 		{"scale": 0.55, "y": dome * 0.7, "shade": 1.0},
 		{"scale": 1.0 - bevel_in, "y": 0.0, "shade": 1.0},
 		{"scale": 1.0 - bevel_in * 0.35, "y": -bevel_down * 0.35, "shade": 0.92},
-		{"scale": 1.0, "y": -bevel_down, "shade": 0.82},
-		{"scale": 1.0 + flare * 0.5, "y": -0.5, "shade": 0.55},
-		{"scale": 1.0 + flare, "y": -1.0, "shade": 0.35},
+		{"scale": 1.0, "y": -bevel_down, "shade": shades.x},
+		{"scale": 1.0 + flare * 0.5, "y": -0.5, "shade": shades.y},
+		{"scale": 1.0 + flare, "y": -1.0, "shade": shades.z},
 		# A flat bottom, closed the way the dome closes the top: a ring of no
 		# width. Without it the stone is a shell open underneath, and a camera
 		# below a wall -- the seat looking up at the jetty steps, scene 1 --
 		# sees straight through the courses to the sky behind.
-		{"scale": 0.0, "y": -1.0, "shade": 0.35},
+		{"scale": 0.0, "y": -1.0, "shade": shades.z},
 	]
 	# Chips out of the rim: a corner of the top and bevel pulled in and down.
 	var chipped: PackedFloat32Array = PackedFloat32Array()

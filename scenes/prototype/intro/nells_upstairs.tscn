@@ -27,7 +27,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/twins_table.tscn" id="tripo_twins_table"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/playing_cards.tscn" id="d_playing_cards"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/twins_cards.tscn" id="d_playing_cards"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/round_rag_rug.tscn" id="tripo_round_rag_rug"]
 
@@ -41,7 +41,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/treasure_chest.tscn" id="voyage_chest"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/ship_in_bottle.tscn" id="d_ship_in_bottle"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bottled_ship.tscn" id="d_ship_in_bottle"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/red_sail.tscn" id="art_red_sail"]
 
@@ -51,7 +51,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/side_table.tscn" id="tripo_side_table"]
 
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/half_read_book.tscn" id="d_half_read_book"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/face_down_book.tscn" id="d_half_read_book"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/nells_drawers.tscn" id="tripo_nells_drawers"]
 

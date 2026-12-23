@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="greybox"]
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(0.7, 0.32, 0.57)
+
+[sub_resource type="BoxMesh" id="StandIn"]
+size = Vector3(1, 0.45, 0.81)
+
+[node name="QuayVegCrate" type="StaticBody3D"]
+editor_description = "Tripo crate of vegetables for the quay (Studio, 23 Dec 2026): real size, long side facing +Z."
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0, 0)
+
+[node name="Model" type="Node3D" parent="Model" node_paths=PackedStringArray("stand_ins")]
+script = ExtResource("model")
+path = "res://assets/third_party/tripo/quay_veg_crate/quay_veg_crate.glb"
+keep_placement = true
+stand_ins = [NodePath("StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="Model/Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+mesh = SubResource("StandIn")
+material_override = ExtResource("greybox")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+shape = SubResource("Shape")

@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Props modelled by the scripts in tools/props. Their colours, worn edges and
 ## dark corners are in their vertex colours; the brush strokes over those are

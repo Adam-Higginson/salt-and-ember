@@ -8,10 +8,10 @@
 [ext_resource type="Texture2D" path="res://assets/placeholder/textures/bedlinen.png" id="cloth"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="catch"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/bread_basket.tscn" id="bread_basket"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/rope_coil.tscn" id="rope_coil"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/rope_coil.tscn" id="rope_coil"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/veg_crate.tscn" id="veg_crate"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/green_bottle.tscn" id="green_bottle"]
-[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/copper_pot.tscn" id="copper_pot"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/island_cooking_pot.tscn" id="copper_pot"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/hydrangea_pots.tscn" id="blooms"]
 
 [sub_resource type="StandardMaterial3D" id="oak"]
@@ -685,6 +685,7 @@ scale = Vector3(1.65, 1.65, 1.65)
 
 [node name="Pot" parent="Counter" instance=ExtResource("copper_pot")]
 position = Vector3(-1.31, 0.895, 0.04)
+rotation = Vector3(0, 2.2, 0)
 scale = Vector3(0.82, 0.82, 0.82)
 
 [node name="Bottle" parent="Counter" instance=ExtResource("green_bottle")]

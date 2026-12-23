@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
+
+[sub_resource type="CylinderMesh" id="Body"]
+top_radius = 0.15
+bottom_radius = 0.13
+height = 0.15
+radial_segments = 14
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.25, 0.24, 0.26, 1)
+roughness = 0.7
+
+[node name="IslandCookingPot" type="Node3D"]
+editor_description = "The Meshy cooking pot, for the island and Nell's kitchen. The origin is the bottom."
+
+[node name="Body" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.075, 0)
+material_override = SubResource("Iron")
+mesh = SubResource("Body")
+
+[node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+position = Vector3(0.125, 0, 0)
+script = ExtResource("model")
+path = "res://assets/third_party/meshy/cooking_pot/model/model.glb"
+fit_size = Vector3(0.52, 0.17, 0.52)
+stand_ins = [NodePath("../Body")]

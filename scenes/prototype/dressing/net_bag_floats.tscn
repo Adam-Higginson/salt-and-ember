@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="Script" path="res://scripts/props/swinging.gd" id="swing"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/net_bag_floats.glb" id="net_bag_floats"]
+
+[node name="NetBagFloats" type="Node3D"]
+editor_description = "A string bag of net floats: glass, cork and painted. The origin is the hook it hangs from. Built by tools/props/home_props.py."
+
+[node name="Swing" type="Node3D" parent="."]
+script = ExtResource("swing")
+swing_degrees = 2.0
+period = 4.4
+phase = 0.6
+
+[node name="Model" type="Node3D" parent="Swing"]
+script = ExtResource("painted")
+model = ExtResource("net_bag_floats")

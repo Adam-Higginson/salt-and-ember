@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/dressing/chamberstick.tscn" id="stick"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="flicker"]
+
+[node name="NellsCandle" type="Node3D"]
+editor_description = "The Tripo chamberstick with a flickering light. Its flame is laid in by the scene, 0.18 m up."
+
+[node name="Stick" parent="." instance=ExtResource("stick")]
+transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0)
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.17, 0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 0.45
+omni_range = 1.5
+script = ExtResource("flicker")
+base_energy = 0.45
+amount = 0.18
+speed = 7.0

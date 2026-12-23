@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="greybox"]
+
+[sub_resource type="BoxMesh" id="StandIn"]
+material = ExtResource("greybox")
+size = Vector3(0.2, 0.34, 0.2)
+
+[node name="QuayBasil" type="Node3D"]
+editor_description = "Tripo pot of basil for the quay stall (Studio, 23 Dec 2026): real size."
+
+[node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(0.34, 0, 0, 0, 0.34, 0, 0, 0, 0.34, 0, 0, 0)
+script = ExtResource("model")
+path = "res://assets/third_party/tripo/quay_basil/quay_basil.glb"
+keep_placement = true
+stand_ins = [NodePath("../StandIn")]
+
+[node name="StandIn" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.17, 0)
+mesh = SubResource("StandIn")

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/bottle_glass.tres" id="glass"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/ship_in_bottle.glb" id="ship_in_bottle"]
+
+[node name="BottledShip" type="Node3D"]
+editor_description = "The twins' ship in a bottle, on its cradle. Built by tools/props/home_props.py."
+script = ExtResource("painted")
+model = ExtResource("ship_in_bottle")
+instead = Dictionary[String, Material]({
+"ClearGlass": ExtResource("glass")
+})
+casts_shadow = false
