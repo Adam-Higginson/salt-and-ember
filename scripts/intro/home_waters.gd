@@ -204,7 +204,8 @@ func _staff_store() -> void:
 	moves.listen_animation = &"Idle"
 	moves.talk_animations = [&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"]
 	jo.talk = &"home_shops"
-	jo.position = Vector3(0, 0, -1.08)
+	# Clear of the shelf behind her and the counter in front.
+	jo.position = Vector3(0, 0, -0.9)
 	jo.rotation.y = PI
 	(jo.get_node(^"Reach/Shape") as CollisionShape3D).disabled = true
 	counter.get_parent().add_child(jo)
