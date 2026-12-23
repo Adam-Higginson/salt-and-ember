@@ -1,8 +1,10 @@
 class_name HungryCrab
 extends Crab
 ## A crab that would sooner eat than fight (#873). It guards its post, but goes
-## to any food it can smell and, while it's eating, leaves its back open. The
-## fight itself is the ordinary crab's.
+## to any food it can smell and, while it's eating, leaves its back open: for
+## one good hit, or a clear run at what it's guarding. Hit, it rounds on you
+## and won't fall for food again for a while. The fight itself is the
+## ordinary crab's.
 
 ## How keen its nose is (see [method Smell.best_for]).
 @export var nose: float = 1.0
@@ -10,7 +12,7 @@ extends Crab
 @export var eat_seconds: float = 5.0
 ## How long after a meal before it's hungry again, and after being hit at one.
 @export var full_seconds: float = 8.0
-@export var startled_seconds: float = 4.0
+@export var wary_seconds: float = 12.0
 
 var _meal: Smell = null
 var _eaten: float = 0.0
@@ -34,7 +36,8 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 	var counted: bool = super(push, damage_done * (CRITICAL_FACTOR if caught else 1), flips_lunging)
 	if caught and counted:
 		last_hit_critical = true
-		_stop_eating(startled_seconds)
+		_stop_eating(wary_seconds)
+		cycle.rouse()
 	return counted
 
 

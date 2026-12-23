@@ -1,6 +1,9 @@
 class_name Thrower
 extends Node3D
-## Lets the player throw the food they're holding (#873). Hold Use to throw
+## The player's hands on the test beach (#873). They can throw the food they're
+## holding, and the knife is always ready: it's back in hand once the food has
+## gone, and it cuts even beside something you could pick up.
+## Hold Use to throw
 ## further; dots and a ring on the sand show where it will go.
 
 const NEAR: float = 2.5
@@ -12,11 +15,13 @@ const DOTS: int = 12
 
 var _aiming: bool = false
 var _held: float = 0.0
+var _had_food: bool = false
 var _ring: MeshInstance3D = null
 var _dots: Array[MeshInstance3D] = []
 
 @onready var _detector: InteractionDetector3D = \
 		player.get_node("InteractionDetector") as InteractionDetector3D
+@onready var _duellist: Duellist = player.get_node("Duellist") as Duellist
 
 
 func _ready() -> void:
@@ -53,9 +58,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_aiming = true
 		_held = 0.0
+	elif event.is_action_pressed("use_tool") and _knife_is_blocked() \
+			and InteractionDetector3D.accepts_event(event, Input.mouse_mode):
+		get_viewport().set_input_as_handled()
+		_duellist.press_knife()
 
 
 func _process(delta: float) -> void:
+	_draw_knife_when_empty()
 	if _aiming and not can_throw():
 		_aiming = false
 	_ring.visible = _aiming
@@ -102,6 +112,23 @@ func throw() -> ThrownFood:
 		return null
 	var speed: Vector3 = ThrownFood.speed_to(_hand(), target())
 	return ThrownFood.throw(player.get_parent(), _hand(), speed, player.toolbar.take_top())
+
+
+# Whether the detector would give the press to something the knife does nothing
+# to, such as a fish on the sand.
+func _knife_is_blocked() -> bool:
+	return player.controls_enabled and _duellist.is_knife_out() \
+			and is_instance_valid(_detector.focused) and _detector.tool_to_use() == null
+
+
+func _draw_knife_when_empty() -> void:
+	var bar: Toolbar = player.toolbar
+	if _had_food and bar.top() == null and bar.selected_tool() == null:
+		for i: int in Toolbar.SLOT_COUNT:
+			if bar.get_tool(i) != null:
+				bar.select(i)
+				break
+	_had_food = bar.top() != null
 
 
 func _hand() -> Vector3:

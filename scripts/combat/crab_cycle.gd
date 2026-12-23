@@ -164,6 +164,12 @@ func tire() -> void:
 		_enter(State.OPENING)
 
 
+## Snaps it out of being open: it rears up at once.
+func rouse() -> void:
+	if _state != State.DEAD:
+		_enter(State.WINDUP)
+
+
 func _enter(next: State) -> void:
 	_state = next
 	_time = 0.0
