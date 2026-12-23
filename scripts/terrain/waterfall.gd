@@ -158,11 +158,17 @@ func _raise_mist() -> void:
 	var places: Array[Transform3D] = []
 	var customs: PackedColorArray = PackedColorArray()
 	# Water boiling along the line where the fall strikes.
-	for i: int in roundi(lerpf(8.0, 30.0, strong)):
-		var at: Vector3 = land + _flow * _rng.randf_range(-0.30, 0.35) - Vector3.UP * 0.05
-		places.append(Transform3D(Basis(_across * half * 0.85, Vector3.UP, _flow), at))
-		customs.append(Color(_rng.randf(), 0.0, _rng.randf_range(0.30, 0.62) * lerpf(0.55, 1.0, strong),
-				lerpf(0.10, 0.42, strong)))
+	# Enough of it, each kept to its own stretch, to hide the join all the way.
+	var boils: int = roundi(half * lerpf(26.0, 40.0, strong))
+	for i: int in boils:
+		var side: float = (i + _rng.randf()) * 2.0 / boils - 1.0
+		var heavy: float = 0.75 + 0.5 * _tongue(side)
+		var at: Vector3 = land + _across * side * half * 1.02 - Vector3.UP * 0.05 \
+				+ _flow * _rng.randf_range(-0.22, 0.30)
+		places.append(Transform3D(Basis(_across * half * 0.12, Vector3.UP, _flow), at))
+		customs.append(Color(_rng.randf(), 0.0,
+				_rng.randf_range(0.34, 0.66) * lerpf(0.72, 1.0, strong) * heavy,
+				lerpf(0.09, 0.40, strong)))
 	# Mist off it.
 	for i: int in roundi(lerpf(4.0, 26.0, strong)):
 		var at: Vector3 = land + _flow * _rng.randf_range(0.0, 0.5) + Vector3.UP * 0.1
@@ -198,16 +204,17 @@ func _wet_the_rock() -> void:
 	wet.name = "WetRock"
 	wet.texture_albedo = WET
 	wet.texture_orm = WET_SHINE
-	wet.size = Vector3((half + WET_PAST) * 2.0, 3.4, height + 1.6)
+	wet.size = Vector3((half + WET_PAST) * 2.0, 5.2, height + 1.6)
 	wet.cull_mask = 0xFFFFF & ~WATER_LAYER
-	wet.upper_fade = 0.5
+	# Sharp in front, so a rock standing out in the spray is wet as well.
+	wet.upper_fade = 0.08
 	wet.lower_fade = 0.5
 	wet.distance_fade_enabled = true
 	wet.distance_fade_begin = WET_SEEN * maxf(might(), 0.3)
 	wet.distance_fade_length = 15.0
 	var middle: Vector3 = _spot(0, 0.0, 0.55)
 	middle.y = _lip - height * 0.5 - 0.15
-	wet.transform = Transform3D(Basis(_across, _flow, _across.cross(_flow)), middle - _flow * 0.4)
+	wet.transform = Transform3D(Basis(_across, _flow, _across.cross(_flow)), middle + _flow * 0.2)
 	add_child(wet)
 
 

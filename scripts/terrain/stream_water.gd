@@ -73,6 +73,19 @@ const MOUTH_FOAM: float = 4.2
 const MOUTH_OUT: float = -0.3
 ## Over how much of its end the stream breaks white, in metres.
 const MOUTH_BREAK: float = 2.6
+## A pool stops where the ground under it lies further below its water than
+## this, in metres, and a weir of piled boulders holds it in there: how many
+## cross-pieces apart they lie, how big they are, how far each course is below
+## the one above and how much further out it lies.
+const DAM_BELOW: float = 0.75
+const DAM_EVERY: int = 3
+const DAM_SIZE: Vector2 = Vector2(0.5, 0.95)
+const DAM_COURSE: float = 0.34
+const DAM_LEAN: float = 0.13
+## No grass grows in the water: it is kept off in lengths of this many
+## cross-pieces, and grows back over this many metres of bank.
+const BARE_ROWS: int = 16
+const BARE_MARGIN: float = 0.22
 ## How many stone shapes there are of each kind.
 const SHAPES: int = 4
 
@@ -196,6 +209,10 @@ func build(stone_material: Material) -> void:
 	var landed: PackedVector2Array = _landings(far)
 	var struck: PackedFloat32Array = PackedFloat32Array()
 	var travel: float = 0.0
+	var halves: PackedFloat32Array = PackedFloat32Array()
+	for i: int in rows:
+		halves.append(bed * width_at(far[i]) * (1.0 + plunge_wider * churns[i]) + PAST_BED)
+	var held: PackedVector2Array = _held_in(points, surface, sheets, steeps, halves)
 	_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
 	for i: int in rows:
 		var point: Vector2 = points[i]
@@ -209,8 +226,7 @@ func build(stone_material: Material) -> void:
 		var bed_half: float = bed * width_at(far[i])
 		# As wide as its bed all the way down a fall (narrower, the bed's
 		# pebbles showed beside it), and wide in the plunge pool at its foot.
-		var half: float = (bed_half * (1.0 + plunge_wider * churns[i])
-				+ PAST_BED)
+		var half: float = halves[i]
 		var sheet: float = sheets[i]
 		# It draws in to the width of the fall over the last of the pool.
 		var lip: float = 0.0
@@ -229,17 +245,22 @@ func build(stone_material: Material) -> void:
 		# hugs the bed and the banks: it never hangs out over a bank that
 		# falls away, and a fall runs down the slope, not through it.
 		for column: int in ACROSS:
-			var side: float = column * 2.0 / (ACROSS - 1) - 1.0
+			var wanted: float = column * 2.0 / (ACROSS - 1) - 1.0
+			var side: float = clampf(wanted, -held[i].x, held[i].y)
 			var spot: Vector2 = point + across * side * half
 			# Deepest down the middle, thinning to nothing at the edges, so
 			# where it reaches past the channel it lies in the bank, not on it.
 			# On a fall it keeps its depth nearly to the edge.
-			var thin: float = pow(absf(side), 6.0)
+			# Against a wall of rock it is as deep as ever.
+			var walled: bool = (held[i].x if wanted < 0.0 else held[i].y) < 0.99
+			var thin: float = 0.0 if walled else pow(absf(side), 6.0)
 			var over: float = lerpf(deep, EDGE_OVER, thin)
 			# In a pool the water lies level (never above the pool's own
 			# height); down a fall it lies on the ground under it, all the way.
 			var on_ground: float = _over_round(spot, flow, across * half / (ACROSS - 1)) + over
-			var in_pool: float = minf(surface[i] + deep - DEPTH, on_ground)
+			var in_pool: float = surface[i] + deep - DEPTH
+			if not walled:
+				in_pool = minf(in_pool, on_ground)
 			# Clear the lip as a single curved sheet. Ridges travel with the flow.
 			var ridge: float = 0.055 * sin(side * 15.0 + 0.3 * travel) + 0.04 * sin(side * 27.0)
 			spot += flow * sheet * (ridge - 0.13 * thin)
@@ -279,6 +300,8 @@ func build(stone_material: Material) -> void:
 			bank_tints.append(_tint())
 
 	_clear_banks(bank_spots, bank_tints)
+	_dam_the_pools(vertices, surface, sheets, held, bank_spots, bank_tints)
+	_keep_grass_out(vertices, rows)
 	# The pool goes on in under each fall, to the rock behind it.
 	for drop: Vector3i in _drops:
 		var rim: int = drop.y * ACROSS
@@ -363,27 +386,149 @@ func _landings(far: PackedFloat32Array) -> PackedVector2Array:
 
 # Cull after placing so the rest of the seeded river stays unchanged.
 func _clear_banks(spots: Array[Transform3D], tints: PackedColorArray) -> void:
-	var intakes: PackedVector3Array = PackedVector3Array()
-	if is_inside_tree():
-		for node: Node in get_tree().get_nodes_in_group(&"stream_intake"):
-			intakes.append((node as Node3D).global_position)
+	_clear_intakes(spots, tints)
 	for i: int in range(spots.size() - 1, -1, -1):
 		var at: Vector3 = spots[i].origin
 		var radius: float = spots[i].basis.x.length() * 0.5
-		var blocked: bool = false
-		for inlet: Vector3 in intakes:
-			if inlet.distance_to(at) < radius + 1.07:
-				blocked = true
-				break
 		# Reject pebbles projecting from a near-vertical face.
 		for offset: Vector2 in [Vector2.RIGHT, Vector2.DOWN]:
 			var xy: Vector2 = Vector2(at.x, at.z)
 			var edge: Vector2 = offset * radius
 			if absf(_height(xy - edge) - _height(xy + edge)) > 2.6 * radius:
-				blocked = true
-		if blocked:
-			spots.remove_at(i)
-			tints.remove_at(i)
+				spots.remove_at(i)
+				tints.remove_at(i)
+				break
+
+
+# No stone stands in the mouth of the mill's race.
+func _clear_intakes(spots: Array[Transform3D], tints: PackedColorArray) -> void:
+	var intakes: PackedVector3Array = _intakes()
+	for i: int in range(spots.size() - 1, -1, -1):
+		var at: Vector3 = spots[i].origin
+		var radius: float = spots[i].basis.x.length() * 0.5
+		for inlet: Vector3 in intakes:
+			if inlet.distance_to(at) < radius + 1.07:
+				spots.remove_at(i)
+				tints.remove_at(i)
+				break
+
+
+# How far each cross-piece of a pool may reach to its left (x) and right (y), as
+# a share of its half width: all the way (1), or only to where the ground under
+# it falls away. Falls and fords are left as they are.
+func _held_in(points: PackedVector2Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, steeps: PackedFloat32Array,
+		halves: PackedFloat32Array) -> PackedVector2Array:
+	var rows: int = points.size()
+	var found: PackedVector2Array = PackedVector2Array()
+	for row: int in rows:
+		var reach: Vector2 = Vector2.ONE
+		if sheets[row] == 0.0 and steeps[row] < 0.2 and _path_near(points[row]) > PATH_CLEAR:
+			var flow: Vector2 = points[mini(row + 1, rows - 1)] - points[maxi(row - 1, 0)]
+			var across: Vector2 = flow.normalized().orthogonal() * halves[row]
+			for step: int in range(5, 11):
+				var share: float = step / 10.0
+				if reach.x == 1.0 and surface[row] - _height(points[row] - across * share) > DAM_BELOW:
+					reach.x = share - 0.1
+				if reach.y == 1.0 and surface[row] - _height(points[row] + across * share) > DAM_BELOW:
+					reach.y = share - 0.1
+		found.append(reach)
+	# Eased along the stream, so the wall runs smoothly.
+	var eased: PackedVector2Array = PackedVector2Array()
+	for row: int in rows:
+		var sum: Vector2 = Vector2.ZERO
+		var count: int = 0
+		for near: int in range(maxi(row - 2, 0), mini(row + 3, rows)):
+			sum += found[near]
+			count += 1
+		var mean: Vector2 = sum / count
+		eased.append(Vector2(minf(mean.x, found[row].x), minf(mean.y, found[row].y)))
+	return eased
+
+
+# Boulders piled from the ground up to the water wherever a pool was held in.
+func _dam_the_pools(vertices: PackedVector3Array, surface: PackedFloat32Array,
+		sheets: PackedFloat32Array, held: PackedVector2Array, spots: Array[Transform3D],
+		tints: PackedColorArray) -> void:
+	# Its own dice, so the rest of the seeded stream stays as it was.
+	var before: RandomNumberGenerator = _rng
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = seed_value + 7
+	var intakes: PackedVector3Array = _intakes()
+	for row: int in range(0, surface.size(), DAM_EVERY):
+		if sheets[maxi(row - 2, 0)] > 0.0 or sheets[row] > 0.0:
+			continue
+		for column: int in [0, ACROSS - 1]:
+			if (held[row].x if column == 0 else held[row].y) > 0.95:
+				continue
+			var edge: Vector3 = vertices[row * ACROSS + column]
+			var middle: Vector3 = vertices[row * ACROSS + ACROSS / 2]
+			var out: Vector2 = Vector2(edge.x - middle.x, edge.z - middle.z).normalized()
+			for course_down: int in 14:
+				var size: float = _rng.randf_range(DAM_SIZE.x, DAM_SIZE.y)
+				var at: Vector2 = Vector2(edge.x, edge.z) + out.orthogonal() * _rng.randf_range(-0.12, 0.12) \
+						+ out * (0.1 + DAM_LEAN * course_down + _rng.randf_range(-0.08, 0.08))
+				var stone_middle: float = surface[row] - 0.10 - DAM_COURSE * course_down \
+						+ _rng.randf_range(-0.06, 0.06)
+				# The last course is half sunk in the ground.
+				if stone_middle + size * 0.3 < _height(at):
+					break
+				var stone_at: Vector3 = Vector3(at.x, stone_middle, at.y)
+				if _blocks_a_race(stone_at, size * 0.5, intakes):
+					continue
+				spots.append(_stone(at, stone_middle, size))
+				tints.append(_tint() * lerpf(0.92, 0.7, minf(course_down / 4.0, 1.0)))
+	_rng = before
+
+
+# Whether a stone at [param at] would stand in the mouth of the mill's race
+# (one below its floor doesn't).
+func _blocks_a_race(at: Vector3, radius: float, intakes: PackedVector3Array) -> bool:
+	for inlet: Vector3 in intakes:
+		if at.y + radius * 0.7 > inlet.y - 0.3 \
+				and Vector2(at.x - inlet.x, at.z - inlet.z).length() < radius + 0.75:
+			return true
+	return false
+
+
+func _intakes() -> PackedVector3Array:
+	var intakes: PackedVector3Array = PackedVector3Array()
+	if is_inside_tree():
+		for node: Node in get_tree().get_nodes_in_group(&"stream_intake"):
+			intakes.append((node as Node3D).global_position)
+	return intakes
+
+
+# Tells the grass where the water lies, a length of the stream at a time: from
+# the outermost points on each side where it stands over the ground.
+func _keep_grass_out(vertices: PackedVector3Array, rows: int) -> void:
+	for start: int in range(0, rows - 1, BARE_ROWS):
+		var left: PackedVector2Array = PackedVector2Array()
+		var right: PackedVector2Array = PackedVector2Array()
+		var last: int = mini(start + BARE_ROWS, rows - 1)
+		for row: int in range(start, last + 1, 4):
+			var first: int = 0
+			var end: int = ACROSS - 1
+			while first < ACROSS / 2 and _is_dry(vertices[row * ACROSS + first]):
+				first += 1
+			while end > ACROSS / 2 and _is_dry(vertices[row * ACROSS + end]):
+				end -= 1
+			var a: Vector3 = vertices[row * ACROSS + first]
+			var b: Vector3 = vertices[row * ACROSS + end]
+			left.append(Vector2(a.x, a.z))
+			right.append(Vector2(b.x, b.z))
+		if left.size() < 2:
+			continue
+		right.reverse()
+		var bare: GrassClearing = GrassClearing.new()
+		bare.name = "Bare%d" % (start / BARE_ROWS)
+		bare.outline = left + right
+		bare.margin = BARE_MARGIN
+		add_child(bare)
+
+
+func _is_dry(at: Vector3) -> bool:
+	return at.y < _height(Vector2(at.x, at.z)) + 0.02
 
 
 # Bake short, diverging wakes once. Never sample the terrain from the shader.

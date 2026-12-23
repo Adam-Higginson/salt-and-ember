@@ -140,3 +140,34 @@ func test_a_taller_fall_throws_up_more() -> void:
 		var few: MultiMeshInstance3D = low.get_node(part) as MultiMeshInstance3D
 		var many: MultiMeshInstance3D = tall.get_node(part) as MultiMeshInstance3D
 		assert_int(many.multimesh.instance_count).is_greater(few.multimesh.instance_count)
+
+
+func test_a_pool_stops_where_the_ground_falls_away_beside_it() -> void:
+	var water: StreamWater = auto_free(StreamWater.new())
+	water.course = PackedVector2Array([Vector2.ZERO, Vector2(0, 12)])
+	water.ground = func(x: float, _z: float) -> float:
+		return 5.0 if x < 0.7 else 1.0
+	water.build(IslandPath.STONE_MATERIAL)
+	var laid: AABB = (water.get_node("Water") as MeshInstance3D).get_aabb()
+	# None of it hangs down the drop, and the bank on the other side is as wide as ever.
+	assert_float(laid.position.y).is_greater(4.5)
+	assert_float(-laid.position.x).is_greater(laid.end.x)
+	# And stones reach from the water down to the ground below.
+	var lowest: float = INF
+	for node: Node in water.get_node("BankStones").get_children():
+		var stones: MultiMesh = (node as MultiMeshInstance3D).multimesh
+		for i: int in stones.instance_count:
+			lowest = minf(lowest, stones.get_instance_transform(i).origin.y)
+	assert_float(lowest).is_less(1.8)
+
+
+func test_no_grass_grows_in_the_water() -> void:
+	new_test_terrain(0.0, _down)
+	var stream: IslandStream = _stream(_run())
+	var bare: Array[Node] = stream.water.find_children("Bare*", "GrassClearing", false, false)
+	var kept_off: Callable = func(at: Vector2) -> bool:
+		return bare.any(func(node: Node) -> bool: return (node as GrassClearing).weight_at(at) > 0.9)
+	var line: PackedVector2Array = stream.course()
+	for i: int in range(2, line.size() - 2):
+		assert_bool(kept_off.call(line[i])).is_true()
+	assert_bool(kept_off.call(Vector2(45, 15))).is_false()

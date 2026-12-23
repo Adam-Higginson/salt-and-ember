@@ -204,13 +204,13 @@ void fragment() {
 	float run = TIME * mix(0.35, 0.75, struck.z);
 	vec2 raft = vec2(struck.x, struck.y + struck.x * struck.x * 0.22);
 	raft += (texture(foam, raft * 0.13 - vec2(0.0, run * 0.05)).bg - 0.5) * 0.30;
-	float lace = texture(foam, raft * 0.50 - vec2(0.0, run * 0.50)).r;
-	float close = texture(foam, raft * 0.62 - vec2(0.0, run * 0.62)).g;
+	float lace = texture(foam, raft * vec2(0.40, 0.21) - vec2(0.0, run * 0.21)).r;
+	float close = texture(foam, raft * vec2(0.50, 0.30) - vec2(0.0, run * 0.30)).g;
 	float beat = 0.5 + 0.5 * sin(raft.y * 9.0 - TIME * 5.0 + close * 2.0);
 	float solid = smoothstep(0.62, 0.92, fresh * 1.05 + close * 0.34 + beat * 0.08 * fresh);
 	// The lace wears through in patches, and its threads are soft.
 	float worn = texture(foam, raft * 0.17 - vec2(0.11, run * 0.17)).b;
-	float net = smoothstep(0.52, 1.02, lace * 0.62 + close * 0.26 + fresh * 0.50 + (worn - 0.5) * 0.55)
+	float net = smoothstep(0.58, 1.02, lace * 0.58 + close * 0.26 + fresh * 0.50 + (worn - 0.5) * 0.85)
 			* smoothstep(0.03, 0.30, fresh);
 	float churn_foam = max(solid * mix(0.80, 1.0, close), net * 0.72);
 	float contact = (1.0 - smoothstep(0.0, foam_depth, thick))
@@ -219,6 +219,9 @@ void fragment() {
 	// it strikes the pool below; barely a thread of it along the banks.
 	float eddy = smoothstep(0.51, 0.65, patches) * UV2.y;
 	contact = max(contact, 0.89 * eddy);
+	// A broken line of froth hugs the bank, drifting along it.
+	float hem = (1.0 - smoothstep(0.05, 0.15, thick + (lace - 0.5) * 0.10)) * smoothstep(0.30, 0.55, close + (worn - 0.5) * 0.4);
+	contact = max(contact, hem * 0.8 * (1.0 - steep));
 	float rim = smoothstep(0.46, 0.58, here) * (1.0 - smoothstep(0.03, 0.13, thick));
 	float white_water = clamp(max(max(fall_foam, churn_foam), max(contact * 0.84, rim * 0.47)), 0.0, 1.0);
 	// A fall's white has the water's blue in the shadows between its streaks.

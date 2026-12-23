@@ -107,5 +107,8 @@ void light() {
 		vec3 band = (vec3(42.4, 41.2, 39.8) - turn) / 1.5;
 		lit += exp(-band * band) * vec3(1.0, 0.85, 1.1) * bow * kind * 2.0;
 	}
-	DIFFUSE_LIGHT += lit * ATTENUATION * LIGHT_COLOR / PI;
+	// Mist hands light on from puff to puff, so the cliff's shadow never turns
+	// it to smoke.
+	DIFFUSE_LIGHT += lit * mix(ATTENUATION, 1.0, 0.6 * kind * float(LIGHT_IS_DIRECTIONAL))
+			* LIGHT_COLOR / PI;
 }
