@@ -65,10 +65,13 @@ extends MultiMeshInstance3D
 		if is_node_ready():
 			_set_motion()
 
+const GROUP: StringName = &"hanging_chains"
 ## The iron the links are painted with.
 const IRON_SHADER: Shader = preload("res://shaders/chain_iron.gdshader")
 ## A piece of the link mesh smaller than this share of the biggest is a moss card.
 const CARD_SHARE: float = 0.2
+## How far out from its middle a link can be struck, as a share of its length.
+const STRIKE: float = 0.25
 
 ## Link meshes already taken from their model files, so a chain rebuilt in the
 ## editor (or the Grave's three chains) reads each file once.
@@ -114,6 +117,7 @@ func _validate_property(property: Dictionary) -> void:
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	rebuild()
 	_set_motion()
 
@@ -132,6 +136,23 @@ func point_at(share: float) -> Vector3:
 	# Hold the end links and their tangents rigid at the mooring and seabed.
 	var weight: float = smoothstep(0.06, 0.50, minf(share, 1.0 - share))
 	return a.lerp(b, share) + _crosswind * weight
+
+
+## Where something flying from [param from] to [param to] (in the world) first
+## strikes the iron, or [constant Vector3.INF] if it passes by. The links have no
+## collision, so this is measured from their middles.
+func struck_at(from: Vector3, to: Vector3) -> Vector3:
+	var nearest: Vector3 = Vector3.INF
+	var count: int = link_count()
+	var half: Vector3 = (bottom - top).normalized() * link_length * 0.5
+	for index: int in count:
+		var middle: Vector3 = point_at((float(index) + 0.5) / count)
+		var met: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
+				from, to, to_global(middle - half), to_global(middle + half))
+		if met[0].distance_to(met[1]) < link_length * STRIKE \
+				and from.distance_to(met[0]) < from.distance_to(nearest):
+			nearest = met[0]
+	return nearest
 
 
 ## Builds the links again.
