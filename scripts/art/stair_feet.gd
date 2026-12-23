@@ -1,0 +1,171 @@
+extends "res://scripts/art/grounded_feet.gd"
+## Puts the player's boots on the treads of a [StairFlight], after the clip
+## and everything else has had its say. [code]stair_gait.gd[/code] decides
+## where each boot lands; the clip (tools/anim/stair_clips.py) says how the
+## foot rolls and what the rest of the body does; this bends the legs to fit
+## one to the other and carries the hips along the line of the treads.
+## Its [member influence] eases it in and out at the ends of a flight.
+
+const Gait = preload("res://scripts/player/stair_gait.gd")
+## The body clips, by name.
+const CLIPS: AnimationLibrary = preload("res://data/art/stair_moves.tres")
+## How fast it takes over the legs, and lets go, in shares a second.
+const EASE: float = 7.0
+## How straight a leg may go, as a share of its length.
+const STRAIGHT: float = 0.985
+## How far the hips may sink for a foot that can't reach.
+const SINK: float = 0.14
+## From this speed along the floor they take the stairs at a run.
+const RUN_FROM: float = 1.7
+## How many times longer a clip takes to blend in here: a cycle is made a second
+## long and played as fast as the treads go by, and the blend goes with it.
+const BLEND: float = 5.0
+
+var gait: Gait = Gait.new()
+## The model's own node, whose lean the soles don't share.
+var figure: Node3D
+
+var _running: bool = false
+var _climb: int = 0
+var _sink: float = 0.0
+
+
+func _ready() -> void:
+	influence = 0.0
+	active = false
+	set_physics_process(false)
+
+
+## Whether a staircase has any say in the legs.
+func is_on() -> bool:
+	return influence > 0.0
+
+
+## The clip for how they're taking the stairs, or empty for their usual one:
+## going along a tread rather than up or down.
+func clip() -> StringName:
+	if gait.flight == null or not gait.striding or _climb == 0:
+		return &""
+	return StringName("Stairs_%s_%s" % ["Up" if _climb > 0 else "Down",
+			"Run" if _running else "Walk"])
+
+
+## Moves the feet on. [param on] is whether they're free to walk just now, and
+## [param cycle] how far round the clip playing is, or below 0.
+func advance(delta: float, on: bool, cycle: float) -> void:
+	var rig: Skeleton3D = get_skeleton()
+	if rig == null or hips < 0 or legs.has(-1) or toes.has(-1):
+		return
+	var wanted: StairFlight = player.stairs if on else null
+	if wanted != null and wanted != gait.flight:
+		_take(wanted, rig, cycle)
+	if not is_instance_valid(gait.flight):
+		influence = 0.0
+	else:
+		influence = move_toward(influence, 1.0 if wanted != null else 0.0, EASE * delta)
+	active = is_on()
+	if not active:
+		gait.flight = null
+		_sink = 0.0
+		return
+	var here: Transform3D = gait.flight.global_transform.affine_inverse()
+	var motion: Vector3 = here.basis * player.travel
+	var facing: Vector3 = here.basis * -body.global_basis.z
+	facing.y = 0.0
+	gait.advance(delta, here * player.global_position, facing.normalized(), motion)
+	var speed: float = Vector2(motion.x, motion.z).length()
+	if speed > Gait.STILL:
+		_running = speed > (RUN_FROM - 0.25 if _running else RUN_FROM)
+		var slant: float = -motion.z / speed
+		if absf(slant) > (0.3 if _climb != 0 else 0.42):
+			_climb = 1 if slant > 0.0 else -1
+		else:
+			_climb = 0
+
+
+func _take(flight: StairFlight, rig: Skeleton3D, cycle: float) -> void:
+	var here: Transform3D = flight.global_transform.affine_inverse() * rig.global_transform
+	var spots: Array[Vector3] = []
+	var raised: Array[bool] = []
+	for side: int in 2:
+		var ball: Vector3 = here * rig.get_bone_global_pose(toes[side]).origin
+		var top: float = flight.top_at(ball)
+		raised.append(ball.y - sole_height - top > 0.07)
+		spots.append(Vector3(ball.x, top, ball.z))
+	gait.begin(flight, flight.to_local(player.global_position), spots[0], spots[1],
+			maxf(cycle, 0.0))
+	# Already mid-stride: the foot in the air carries on from where it is.
+	for side: int in 2:
+		if raised[side] and not raised[1 - side]:
+			gait.feet[side].through = 0.4
+	_sink = 0.0
+
+
+# The parent's own rays belong to open ground.
+func _physics_process(_delta: float) -> void:
+	pass
+
+
+func _process_modification() -> void:
+	if not is_instance_valid(gait.flight):
+		return
+	var rig: Skeleton3D = get_skeleton()
+	var to_rig: Transform3D = rig.global_transform.affine_inverse() * gait.flight.global_transform
+	var up: Vector3 = to_rig.basis.y.normalized()
+	var here: Vector3 = gait.flight.to_local(player.global_position)
+	var lift: float = gait.support - here.y
+	# The body leans with the clip, but a sole stays level with its tread.
+	var level: Quaternion = Quaternion((rig.global_basis.inverse() * figure.global_basis.y).normalized(), up)
+	var ankles: Array[Vector3] = []
+	for side: int in 2:
+		var foot: int = legs[side * 3 + 2]
+		var pose: Transform3D = rig.get_bone_global_pose(foot)
+		var toe: Vector3 = level * (rig.get_bone_global_pose(toes[side]).origin - pose.origin)
+		pose.basis = Basis(level) * pose.basis
+		rig.set_bone_global_pose(foot, pose)
+		ankles.append(to_rig * gait.spot(side) + up * sole_height - toe)
+	var pelvis: Transform3D = rig.get_bone_global_pose(hips)
+	pelvis.origin += up * lift
+	rig.set_bone_global_pose(hips, pelvis)
+	var short: float = 0.0
+	for side: int in 2:
+		if gait.feet[side].down or gait.feet[side].through > 0.9:
+			short = maxf(short, _shortfall(rig, side, ankles[side], up))
+	var rate: float = 30.0 if short > _sink else 9.0
+	_sink = lerpf(_sink, minf(short, SINK), 1.0 - exp(-rate * get_process_delta_time()))
+	pelvis.origin -= up * _sink
+	rig.set_bone_global_pose(hips, pelvis)
+	for side: int in 2:
+		var now: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
+		_fit(rig, side, ankles[side] - now, 0.0)
+
+
+# How far the hips must come down for a leg to reach [param ankle].
+func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> float:
+	var hip: Vector3 = rig.get_bone_global_pose(legs[side * 3]).origin
+	var knee: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 1]).origin
+	var shin: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
+	var reach: float = (hip.distance_to(knee) + knee.distance_to(shin)) * STRAIGHT
+	var gap: Vector3 = hip - ankle
+	var high: float = gap.dot(up)
+	var across: float = (gap - up * high).length()
+	if across >= reach:
+		return SINK
+	return maxf(0.0, high - sqrt(reach * reach - across * across))
+
+
+## The clips, fitted to a skeleton whose hips rest at [param hips_at] and
+## whose positions are scaled by [param motion].
+static func fitted(hips_at: Vector3, motion: float) -> Dictionary[StringName, Animation]:
+	var found: Dictionary[StringName, Animation] = {}
+	for named: StringName in CLIPS.get_animation_list():
+		var clip_copy: Animation = CLIPS.get_animation(named).duplicate(true) as Animation
+		for track: int in clip_copy.get_track_count():
+			if clip_copy.track_get_type(track) != Animation.TYPE_POSITION_3D:
+				continue
+			for key: int in clip_copy.track_get_key_count(track):
+				var share: Vector3 = clip_copy.track_get_key_value(track, key)
+				var at: Vector3 = share * hips_at.y + Vector3(hips_at.x, 0.0, hips_at.z)
+				clip_copy.track_set_key_value(track, key, at / motion)
+		found[named] = clip_copy
+	return found
