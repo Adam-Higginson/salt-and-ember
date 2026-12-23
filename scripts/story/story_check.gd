@@ -477,6 +477,10 @@ func check_dialogue_text(id: StringName, text: String) -> void:
 			_flag_set(step.flag, place)
 		elif step.kind == DialogueStep.Kind.CUE:
 			_check_cue(step, place)
+		for wrong: String in PlayerName.mistakes_in(step.text):
+			_add(Severity.ERROR, &"syntax", place,
+					"'%s' would be shown as it is: the player's name is written %s"
+					% [wrong, PlayerName.TOKEN])
 
 
 ## Checks one script's text: the flags it names, and any fields tagged for the

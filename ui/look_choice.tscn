@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/look_choice.gd" id="1"]
+[ext_resource type="Script" path="res://ui/name_entry.gd" id="3_naming"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="2_font"]
 
 [sub_resource type="Gradient" id="ShadeGradient"]
@@ -28,7 +29,8 @@ mouse_filter = 2
 texture = SubResource("Shade")
 expand_mode = 1
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="Who" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -39,7 +41,7 @@ grow_horizontal = 2
 grow_vertical = 0
 alignment = 1
 
-[node name="Question" type="Label" parent="VBox"]
+[node name="Question" type="Label" parent="Who"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.93, 0.85, 1)
 theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.08, 0.8)
@@ -49,12 +51,12 @@ theme_override_font_sizes/font_size = 14
 text = "Who are you?"
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="VBox"]
+[node name="Buttons" type="HBoxContainer" parent="Who"]
 layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="BoyButton" type="Button" parent="VBox/Buttons"]
+[node name="BoyButton" type="Button" parent="Who/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.78, 0.7, 1)
@@ -65,7 +67,7 @@ theme_override_font_sizes/font_size = 12
 text = "A boy"
 flat = true
 
-[node name="GirlButton" type="Button" parent="VBox/Buttons"]
+[node name="GirlButton" type="Button" parent="Who/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.78, 0.7, 1)
@@ -75,3 +77,15 @@ theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 12
 text = "A girl"
 flat = true
+
+[node name="Naming" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -112.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("3_naming")

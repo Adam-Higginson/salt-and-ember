@@ -147,6 +147,13 @@ func test_a_misspelt_flag_in_a_dialogue_condition_is_an_error() -> void:
 	assert_str(check.report()).contains("Did you mean 'home_fish'?")
 
 
+func test_a_misspelt_name_token_is_an_error_and_the_right_one_is_fine() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start\nheron: Well, {name}?\n- {nmae}. -> END\n")
+
+	_assert_one_error(check, &"syntax", "{nmae}")
+
+
 func test_a_misspelt_flag_in_a_set_or_clear_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start\nset ship_mett\nclear home_fsh\nheron: Hm.\n")

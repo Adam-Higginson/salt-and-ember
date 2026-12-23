@@ -3,7 +3,7 @@
 Part of the GDD. Index: [README.md](README.md).
 
 ## Player
-- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), about 11 or 12, in the look below. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. Their name is to be decided. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
+- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), about 11 or 12, in the look below. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. **Your name (#867, built):** then you're asked what you're called, typed or picked from letters, up to 12 of them. Robin if you don't say. It shows over your replies. People use it sparingly, where it means something: Nell's "love" and the lantern's "chain-tender" stay. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
 - **The look (decided 2026-11-28, planned):** the chain-tender is about 11 or 12. You choose a boy or a girl, and they are the same character: the same style, proportions and clothes, with blue eyes and freckles. The boy has messy, wind-tousled dark brown hair. The girl has dark brown hair in a short, practical braid, with loose strands. Both wear:
   - a loose cream linen shirt with rolled sleeves
   - a worn deep red wool scarf

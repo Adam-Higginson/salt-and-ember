@@ -27,7 +27,7 @@ Before the Prologue, a greybox **Prototype** milestone proves the hardest new pi
 Taking the wheel, the sea chart, storms, bosses, more islands, crew field abilities, trading and shops (coins come in with the home island, but nothing to spend them on yet), weather, the lantern dimming, saving and loading, settings and menus other than the inventory screen (#546), real art.
 
 ## Open questions
-- The player character's name and look, and where "who are you" is asked now the opening starts on home waters (#232). (The game's title is settled: Salt and Ember.)
+- The player character's look, and where "who are you" is asked now the opening starts on home waters (#232). (The game's title is settled: Salt and Ember.)
 - The story beyond the Prologue: where home has drifted to, why the chains are breaking, the lantern's secret, and what the Grave of the Lanterns and the thing beneath its chains are. (Why you were in the sea is settled: the chain broke and the current took you.)
 - **How the other crew join (#233).** The heron captain is aboard and the last one left (settled). Who the earlier crew were, where they left, and how new crew come to join, is still open, as is what he knows about the old trail.
 - **The home song.** Does the three-note hum stay as the song of home now there's no amnesia,?

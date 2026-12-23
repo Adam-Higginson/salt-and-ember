@@ -90,6 +90,7 @@ static func prepare() -> void:
 		var save: Dictionary = read()
 		if not save.is_empty():
 			Game.set_look(SaveGame.look_of(save))
+			Game.set_hero_name(SaveGame.name_of(save))
 			SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
 					Game.home_exploration, Game.crafts)
 			return
@@ -102,7 +103,7 @@ static func prepare() -> void:
 
 static func keep() -> void:
 	var data: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look,
-			Game.pockets, Game.home_exploration, Game.crafts)
+			Game.pockets, Game.home_exploration, Game.crafts, Game.hero_name)
 	var file: FileAccess = FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		push_warning("Cannot write the night checkpoint.")
