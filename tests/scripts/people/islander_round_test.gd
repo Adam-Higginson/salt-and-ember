@@ -144,6 +144,48 @@ func test_starting_over_off_the_round_keeps_them_there_until_told() -> void:
 	assert_str(_stop_name(routine)).is_equal("Stop0")
 
 
+func test_somebody_given_a_new_place_ends_their_round_there() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(1, 0, -3)])
+	(routine.stops.get_child(0) as IslanderStop).seconds = Vector2(0.5, 0.5)
+	var post: Vector3 = Vector3(1, 0, -4.5)
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	routine.set_off()
+	await physics_ticks(runner, 20)
+	routine.move_home(Transform3D(Basis.IDENTITY, post))
+	await physics_ticks(runner, 5 * 60)
+	assert_int(routine.place).is_equal(Islander.Place.HOME)
+	assert_vector(routine.crewmate.global_position).is_equal_approx(post, NEAR)
+
+
+func test_somebody_in_a_hurry_runs_there_and_walks_home() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(3, 0, -3)])
+	(routine.stops.get_child(0) as IslanderStop).hurries = true
+	scene_runner(_world)
+	var stroll: float = routine.walker.speed
+	routine.set_off()
+	assert_float(routine.walker.speed).is_greater(stroll)
+	routine.send_home()
+	assert_float(routine.walker.speed).is_equal_approx(stroll, 0.001)
+
+
+func test_a_thing_put_down_somewhere_new_stays_there() -> void:
+	_build()
+	var basket: HeldProp = HeldProp.new()
+	_world.add_child(basket)
+	var there: Marker3D = Marker3D.new()
+	there.position = Vector3(2, 0, -3)
+	_world.add_child(there)
+	scene_runner(_world)
+	basket.put_back(there)
+	basket.drop()
+	assert_vector(basket.global_position).is_equal_approx(there.position, NEAR)
+	# A round begun again finds it where the round expects it.
+	basket.start_again()
+	assert_vector(basket.global_position).is_equal_approx(Vector3.ZERO, NEAR)
+
+
 func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:
 	_build()
 	var greetings: Greetings = Greetings.new()
