@@ -34,6 +34,17 @@ How islands work (each is a verse), and the first island, the cove.
 - Islands
   - The first island: the cove (#163)
 
+## [The free hour](the-free-hour.md)
+
+Between Nell's step and cooking supper: several ways to get the fish, the spice and the thyme, the chain launchers and their routes, the cove, the crab beach, the bees, and the money (planned, #904 to #908).
+
+- The launchers
+- The cove under the falls
+- The west beach
+- The bees
+- Money
+- Before each piece ships
+
 ## [Combat](combat.md)
 
 OoT-style duels: lock-on, enemy reading, dodges, the creatures, preparation (dinner as briefing) and defeat (the lantern pulls you out).
