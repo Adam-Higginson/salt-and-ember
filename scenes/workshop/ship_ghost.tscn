@@ -2,6 +2,13 @@
 
 [ext_resource type="PackedScene" path="res://scenes/workshop/ship_hearth_walkthrough.tscn" id="blocks"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember_ghost.glb" id="ship"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember.glb" id="kept"]
+[ext_resource type="Script" path="res://scenes/workshop/great_lantern_relit.gd" id="relit"]
+[ext_resource type="Script" path="res://scenes/workshop/passing_by.gd" id="passing"]
+[ext_resource type="Shader" path="res://scenes/workshop/passing_sea.gdshader" id="sea"]
+[ext_resource type="Shader" path="res://scenes/workshop/passing_fog.gdshader" id="fog"]
+[ext_resource type="Shader" path="res://scenes/workshop/great_flame.gdshader" id="flame"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="interactable"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.2, 0.27, 0.32, 1)
@@ -31,8 +38,141 @@ fog_sky_affect = 1.0
 [sub_resource type="BoxShape3D" id="PostShape"]
 size = Vector3(0.28, 2.8, 0.28)
 
+[sub_resource type="ShaderMaterial" id="SeaPaint"]
+shader = ExtResource("sea")
+
+[sub_resource type="ShaderMaterial" id="FogPaint"]
+shader = ExtResource("fog")
+
+[sub_resource type="ShaderMaterial" id="FlamePaint"]
+shader = ExtResource("flame")
+
+[sub_resource type="QuadMesh" id="FlameQuad"]
+material = SubResource("FlamePaint")
+
+[sub_resource type="CylinderShape3D" id="BurnerReach"]
+height = 1.8
+radius = 0.7
+
+[sub_resource type="Animation" id="Relit"]
+resource_name = "great_lantern_relit"
+length = 19.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("GreatLanternRelit:flame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.7, 1.95, 2.3, 2.9, 3.3, 4.1, 4.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.3, 0.16, 0.24, 0.1, 0.12, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("GreatLanternRelit:spread")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 4.3, 5.2, 8, 11, 14.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.07, 0.3, 0.62, 1.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("GreatLanternRelit:clearing")
+tracks/2/interp = 1
+tracks/2/loop_wrap = false
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 8, 11.5, 15, 18.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.18, 0.7, 1.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Shots/AtTheBurner:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = false
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 5.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-1.4500, 7.1500, -26.7500), Vector3(-1.2500, 7.1000, -26.6000)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Shots/AtTheBurner:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = false
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 5.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-0.0551, -2.6224, 0.0000), Vector3(-0.0296, -2.6647, 0.0000)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Shots/DownTheShip:position")
+tracks/5/interp = 1
+tracks/5/loop_wrap = false
+tracks/5/keys = {
+"times": PackedFloat32Array(5, 11),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(5.2000, 9.6000, -33.5000), Vector3(6.4000, 12.6000, -35.5000)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Shots/DownTheShip:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = false
+tracks/6/keys = {
+"times": PackedFloat32Array(5, 11),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-0.1076, 2.9238, 0.0000), Vector3(-0.1770, 2.9280, 0.0000)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Shots/FromTheFog:position")
+tracks/7/interp = 1
+tracks/7/loop_wrap = false
+tracks/7/keys = {
+"times": PackedFloat32Array(11, 19),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(-17.0000, 2.4000, -36.0000), Vector3(-23.0000, 3.6000, -41.0000)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Shots/FromTheFog:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = false
+tracks/8/keys = {
+"times": PackedFloat32Array(11, 19),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0.1750, -2.5253, 0.0000), Vector3(0.1412, -2.5184, 0.0000)]
+}
+
+[sub_resource type="AnimationLibrary" id="Clips"]
+_data = {
+&"great_lantern_relit": SubResource("Relit")
+}
+
 [node name="ShipGhost" instance=ExtResource("blocks")]
-editor_description = "The Salt and Ember as she is found, dark in the fog, built by tools/ship/make_salt_and_ember.py, standing on the unseen grey blocks you walk on. Not part of the game yet."
+editor_description = "The Salt and Ember as she is found, dark in the fog, built by tools/ship/make_salt_and_ember.py, standing on the unseen grey blocks you walk on. Light the great lantern to put her right: GreatLanternRelit has the sliders. She never moves; the sea and fog go past her. Not part of the game yet."
 metadata/location_name = "The Salt and Ember, a ghost"
 
 [node name="Air" parent="."]
@@ -75,3 +215,79 @@ shape = SubResource("PostShape")
 [node name="Post4" type="CollisionShape3D" parent="GalleyPosts"]
 position = Vector3(2.95, 2.4, 7.5)
 shape = SubResource("PostShape")
+
+[node name="Water" parent="."]
+material_override = SubResource("SeaPaint")
+
+[node name="WellKept" parent="." instance=ExtResource("kept")]
+visible = false
+
+[node name="PassingBy" type="Node3D" parent="."]
+editor_description = "The sea and fog sliding aft past her, so she looks under way without moving."
+script = ExtResource("passing")
+sea = SubResource("SeaPaint")
+fog = SubResource("FogPaint")
+
+[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ghost", "well_kept", "air", "sun", "passing", "lamps", "light", "fire", "reach_in")]
+editor_description = "The relighting. Drag Flame, Spread and Clearing in the Inspector to see any moment of it, and set them back to 0 after."
+position = Vector3(0, 6.6, -25.9)
+script = ExtResource("relit")
+ghost = NodePath("../Model")
+well_kept = NodePath("../WellKept")
+air = NodePath("../Air")
+sun = NodePath("../Sun")
+passing = NodePath("../PassingBy")
+lamps = NodePath("../Lamps")
+light = NodePath("Light")
+fire = NodePath("Fire")
+reach_in = NodePath("Reach")
+
+[node name="Fire" type="MeshInstance3D" parent="GreatLanternRelit"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("FlameQuad")
+
+[node name="Light" type="OmniLight3D" parent="GreatLanternRelit"]
+visible = false
+position = Vector3(0, 1.1, 0)
+light_color = Color(1, 0.66, 0.32, 1)
+light_energy = 2.8
+shadow_enabled = true
+omni_range = 45.0
+omni_attenuation = 0.45
+
+[node name="Reach" type="Area3D" parent="GreatLanternRelit"]
+script = ExtResource("interactable")
+
+[node name="Shape" type="CollisionShape3D" parent="GreatLanternRelit/Reach"]
+shape = SubResource("BurnerReach")
+
+[node name="AtTheGreatLantern" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.35, 5.65, -24.55)
+
+[node name="OutOnTheWalkway" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0, 4.75, -18.9)
+rotation = Vector3(0, 3.1416, 0)
+
+[node name="OverTheBurner" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.45, 7.75, -25.6)
+
+[node name="Shots" type="Node3D" parent="."]
+
+[node name="AtTheBurner" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(-1.4500, 7.1500, -26.7500)
+rotation = Vector3(-0.0551, -2.6224, 0.0000)
+fov = 52.0
+
+[node name="DownTheShip" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(5.2000, 9.6000, -33.5000)
+rotation = Vector3(-0.1076, 2.9238, 0.0000)
+fov = 58.0
+
+[node name="FromTheFog" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(-17.0000, 2.4000, -36.0000)
+rotation = Vector3(0.1750, -2.5253, 0.0000)
+fov = 48.0
+
+[node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
+libraries/ = SubResource("Clips")

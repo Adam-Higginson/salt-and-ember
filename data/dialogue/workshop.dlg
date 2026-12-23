@@ -25,3 +25,22 @@ twin: There. Your turn.
 ~ again
 @face twin player
 twin: Back again? Good. Try something.
+
+# The great lantern relit (scenes/workshop/ship_ghost.tscn). No words yet.
+~ relight
+@place player at_the_great_lantern
+@shot at_the_burner cut
+@go lantern over_the_burner
+@start great_lantern_relit
+@wait 1.7
+@sound lantern_catches
+@wait 2.6
+@sound flare
+@wait 0.9
+@home lantern
+@shot down_the_ship cut
+@wait 5.8
+@shot from_the_fog cut
+@wait 7.8
+@place player out_on_the_walkway
+@shot free cut
