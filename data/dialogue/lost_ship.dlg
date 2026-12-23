@@ -1,0 +1,208 @@
+# The lost ship: from the Grave of the Lanterns to the great lantern relit
+# (scripts/ship/lost_ship.gd plays each section; scenes/prototype/ship/lost_ship.tscn).
+# What's said while you have control is in lost_ship_talk.dlg.
+
+~ start
+@shot boat_close cut
+@look lantern tired
+@wait 1.6
+lantern: ...Still here.
+@wait 0.8
+@shot out_of_the_fog cut
+@wait 2.6
+lantern: Is that a ship?
+@shot boat_wide cut
+@wait 2.6
+
+~ captain
+@shot captain_wide cut
+@go lantern by_the_captain
+@wait 0.8
+@shot captain_close
+? ship_lost_blanket_on
+heron: ...warm. ...light the flame...
+? not ship_lost_blanket_on and ship_lost_rang
+heron: ...that's my bell. ...light the flame...
+? not ship_lost_blanket_on and not ship_lost_rang
+heron: ...light the flame...
+- Captain? -> stirs
+- (Shake his shoulder.) -> stirs
+
+~ stirs
+set ship_captain_roused
+@wait 1.2
+heron: ...You came back.
+- We're not who you think we are. -> knew
+- (Say nothing.) -> knew
+
+~ knew
+heron: ...Knew one of you would.
+@wait 0.6
+heron: ...Light the flame. ...Don't let it go out again.
+@hold_up captains_key
+narrator: You got the Captain's Key!
+set has_captains_key
+@put_away
+@shot captain_close cut
+lantern: He's so cold.
+lantern: He wants a flame lit. It must be down below, or why give us the key?
+@shot free
+
+~ furnace
+@place player by_the_furnace
+@shot furnace_close cut
+@go lantern in_the_furnace
+@look lantern effort
+@wait 1.0
+lantern: Just a little. It doesn't hurt.
+@wait 0.5
+set ship_furnace_lit
+@wait 2.2
+@go lantern out_of_the_furnace
+@shot furnace_wide cut
+@look lantern pleased
+@wait 2.6
+lantern: We did it. We...
+@look lantern worried
+@shot window_shut cut
+@wait 2.4
+@shot furnace_wide cut
+lantern: It didn't work.
+@go lantern over_the_table
+@look lantern tired
+@wait 1.1
+set ship_lantern_spent
+@go lantern on_the_table
+@wait 0.5
+@shot table_close cut
+@look lantern asleep
+@wait 1.6
+@shot free
+
+~ famished
+@shot hook_close cut
+@look lantern tired
+@go lantern on_the_hook
+@wait 0.8
+lantern: I'm sorry. I can't do it any more.
+lantern: I feel... what is it, when you're empty all the way down?
+- Hungry. -> hungry
+
+~ hungry
+@wait 0.5
+lantern: Hungry. Yes. I'm *famished*.
+set ship_lantern_famished
+@shot free
+
+~ sad_sip
+@shot hook_close cut
+@look lantern tired
+@wait 0.8
+lantern: Mm. That was kind.
+lantern: It goes in, and it just goes out again.
+? not ship_soup_card_read
+lantern: Whoever cooked here must have known what one of us eats.
+? ship_soup_card_read
+lantern: Red, it said. And don't be shy with the chilli.
+@shot free
+
+~ soup
+@place player at_the_table
+@shot soup_close cut
+@look lantern tired
+lantern: Is that... for me?
+- Yes. -> made_it
+
+~ made_it
+lantern: You made that?
+- (Nod.) -> never_had
+
+~ never_had
+lantern: I've never had soup before.
+@wait 1.1
+clear ship_lantern_low
+set ship_lantern_fed
+@look lantern surprised
+@wait 1.9
+lantern: Oh!
+@look lantern pleased
+@wait 0.6
+lantern: Oh, that's *much* better!
+@shot soup_wide cut
+@go lantern round_the_mast_1
+@wait 0.7
+@go lantern round_the_mast_2
+@wait 0.7
+@go lantern round_the_mast_3
+@wait 0.7
+@go lantern beside_you
+@wait 0.7
+lantern: I remember you reaching for me.
+lantern: I'm glad you did.
+@home lantern
+@shot free
+
+~ window
+@shot great_window cut
+@look lantern surprised
+@wait 5.4
+lantern: What is that?
+- It's a lamp. The Returners' ships have them at the front. -> a_lamp
+
+~ a_lamp
+@shot at_the_window cut
+lantern: A lamp? *That's* a lamp?
+@wait 0.8
+@shot furnace_far cut
+@wait 1.5
+@shot great_window_near cut
+@wait 1.3
+lantern: Oh.
+@wait 0.6
+lantern: We lit the wrong one.
+set ship_saw_great_lantern
+@home lantern
+@shot free
+
+~ enough
+@shot on_the_walkway cut
+@look lantern worried
+lantern: What if I'm not enough?
+- You were enough for me. -> were_enough
+
+~ were_enough
+@look lantern determined
+set ship_enough_for_me
+@wait 1.4
+@home lantern
+@shot free
+
+# The great lantern takes flame, and the ship comes back to herself.
+~ relight
+@place player at_the_great_lantern
+@shot at_the_burner cut
+@go lantern over_the_burner
+@look lantern determined
+lantern: Just a little.
+@start great_lantern_relit
+@wait 5.2
+@home lantern
+@shot down_the_ship cut
+@wait 5.8
+@shot from_the_fog cut
+@wait 7.8
+@place player out_on_the_walkway
+@look lantern pleased
+lantern: Look! Look at it *go*!
+set ship_great_lantern_lit
+@shot free cut
+
+~ who_are_you
+@place player before_the_captain
+@shot captain_wakes cut
+set ship_captain_awake
+@wait 4.6
+heron: Who the heck are you?
+@wait 1.2
+@fade out 1.6
+set ship_lost_done

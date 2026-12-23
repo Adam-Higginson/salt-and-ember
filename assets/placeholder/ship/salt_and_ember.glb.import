@@ -96,6 +96,11 @@ _subresources={
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/iron.tres",
 "use_external/path": "uid://cjpk2igafxt3g"
 },
+"Leather": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/leather.tres",
+"use_external/path": "res://assets/placeholder/ship/paints/leather.tres"
+},
 "Lining": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/lining.tres",

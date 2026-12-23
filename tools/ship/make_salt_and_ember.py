@@ -41,7 +41,7 @@ WIDE = 4.0
 ROWS = [.45] * 3 + [.34] * 3 + [.22] * 4 + [.11] * 3
 TOPS = [sum(ROWS[:i]) for i in range(len(ROWS) + 1)]
 SIZE = {"Copper": 2.0, "Glaze": 2.0, "Rug": 2.4, "Flame": 1.0, "Gilt": 2.0, "Iron": 2.0, "Moss": 2.0, "Shell": 2.0, "Canvas": 2.4, "Wool": 2.4, "Rope": 1.0,
-        "Glass": 1.0, "Pane": 1.0, "Ink": 1.0}
+        "Glass": 1.0, "Pane": 1.0, "Ink": 1.0, "Leather": 1.2}
 NAMES = ("Cedar", "Lining", "Cream", "Deck", "Slate", *SIZE)
 
 
@@ -1441,6 +1441,250 @@ def doors():
     part.finish()
 
 
+def skinned(part, rings, paint, tint, sides_out=True, fine=1.2):
+    """Leather or cloth drawn over a row of closed rings of points."""
+    run = chip.random()
+    for r0, r1 in zip(rings, rings[1:]):
+        n = len(r0)
+        c0, c1 = sum(r0, V((0, 0, 0))) / n, sum(r1, V((0, 0, 0))) / n
+        far, round_ = run + max((q - p).length for p, q in zip(r0, r1)), 0
+        for k in range(n):
+            m = (k + 1) % n
+            step = ((r0[k] - r0[m]).length + (r1[k] - r1[m]).length) / 2
+            out = (r0[k] + r0[m]) / 2 - c0 + (r1[k] + r1[m]) / 2 - c1
+            part.face(paint, [r0[k], r1[k], r1[m], r0[m]], [(run / fine, round_ / fine), (far / fine, round_ / fine), (far / fine, (round_ + step) / fine), (run / fine, (round_ + step) / fine)],
+                      [tint] * 4, out * (1 if sides_out else -1))
+            round_ += step
+        run = far
+
+
+def slab(part, outline, low, high, paint, tint):
+    """A flat piece cut to an outline: (x, z) points round it, seen from both faces."""
+    tops, lows = [high(x, z) for x, z in outline], [low(x, z) for x, z in outline]
+    uv = [(x / 1.2, z / 1.2) for x, z in outline]
+    mid = sum(tops, V((0, 0, 0))) / len(tops)
+    foot = sum(lows, V((0, 0, 0))) / len(lows)
+    part.face(paint, tops, uv, [tint] * len(tops), mid - foot)
+    part.face(paint, lows, uv, [tint] * len(lows), foot - mid)
+    for k in range(len(outline)):
+        m = (k + 1) % len(outline)
+        part.face(paint, [lows[k], lows[m], tops[m], tops[k]], [(k * .03, 0), (k * .03 + .03, 0), (k * .03 + .03, .03), (k * .03, .03)],
+                  [times(tint, .85)] * 4, (tops[k] + tops[m]) / 2 - mid)
+
+
+def sea_boot(part, at, toe):
+    """One leather boot left standing, its top fallen over and a lace undone."""
+    toe = V(toe).normalized()
+    side = toe.cross(V((0, 1, 0)))
+
+    def put(x, y, z):  # the higher up the leg, the more it has slumped
+        over = max(y - .15, 0)
+        return at + toe * (x - over**2 * .7) + V((0, y - over**2 * .3, 0)) + side * (z + over**2 * 1.15)
+    hide, worn, sole = (1, 1, 1), (1.25, 1.2, 1.1), (.42, .36, .34)
+    # Front and back of the leg and foot in profile, and half its width, top to toe.
+    shape = [(.088, .425, -.082, .435, .078), (.083, .395, -.076, .4, .072), (.068, .375, -.066, .38, .06), (.074, .335, -.07, .33, .066), (.063, .3, -.066, .29, .057),
+             (.07, .255, -.064, .24, .06), (.06, .22, -.062, .2, .053), (.063, .185, -.062, .155, .051), (.074, .155, -.07, .11, .05), (.1, .13, -.078, .06, .053),
+             (.135, .112, -.076, .012, .056), (.17, .1, .02, .004, .057), (.21, .094, .11, .004, .063), (.25, .09, .185, .004, .064), (.285, .076, .235, .004, .056), (.306, .05, .28, .006, .036), (.313, .03, .303, .012, .014)]
+    n, rings = 16, []
+    for fx, fy, bx, by, w in shape:
+        ring = []
+        for k in range(n):
+            c, s = cos(tau * k / n), sin(tau * k / n)
+            c, s = abs(c)**.85 * (1 if c > 0 else -1), abs(s)**.85 * (1 if s > 0 else -1)
+            ring.append(put((fx + bx) / 2 + (fx - bx) / 2 * c, (fy + by) / 2 + (fy - by) / 2 * c, w * s))
+        rings.append(ring)
+    skinned(part, rings[:3], "Leather", worn)
+    skinned(part, rings[2:13], "Leather", hide)
+    skinned(part, rings[12:], "Leather", times(hide, .8))  # the toe cap, scuffed darker
+    part.face("Leather", rings[-1], [(0, 0)] * n, [times(hide, .8)] * n, toe)
+    down = []  # the lining, following the leg down into the dark
+    for ring in (rings[0], rings[1], rings[3], rings[5], rings[6]):
+        middle = sum(ring, V((0, 0, 0))) / n
+        down.append([middle + (p - middle) * .84 for p in ring])
+    skinned(part, [rings[0], down[0]], "Leather", worn)
+    skinned(part, down, "Leather", (.5, .45, .42), False)
+    part.face("Ink", down[-1], [(0, 0)] * n, [(1, 1, 1)] * n, (0, 1, 0))
+    for ring, thick in ((rings[12], .0045), (rings[2], .006)):  # stitched seams
+        tube(part, [p + (p - sum(ring, V((0, 0, 0))) / n).normalized() * .002 for p in ring + ring[:1]], thick, "Leather", 6, times(hide, .6), caps=False)
+    # The sole, a welt standing out all round, with a stacked heel and an arch.
+    foot = [(-.084, 0), (-.076, .036), (-.045, .054), (0, .054), (.06, .046), (.12, .056), (.19, .071), (.25, .068), (.295, .048), (.32, .016)]
+    whole = foot + [(x, -z) for x, z in reversed(foot[1:])]
+    slab(part, whole, lambda x, z: put(x, -.016, z), lambda x, z: put(x, .008, z), "Leather", times(sole, 1.25))
+    fore, heel = [p for p in whole if p[0] > .1], [p for p in whole if p[0] < .03]
+    slab(part, [(x * .985, z * .95) for x, z in fore], lambda x, z: put(x, -.046, z), lambda x, z: put(x, -.015, z), "Leather", sole)
+    slab(part, [(x * .97, z * .95) for x, z in heel], lambda x, z: put(x, -.046, z), lambda x, z: put(x, -.015, z), "Leather", sole)
+    # The lacing: eyelets up both sides of the front, crossed cords, one end undone.
+    holes = [(.118, .134, .03), (.092, .162, .031), (.078, .198, .031), (.075, .236, .034), (.082, .272, .034), (.08, .31, .034)]
+    eyes = [[put(x - .004, y, s * w) for s in (-1, 1)] for x, y, w in holes]
+    tube(part, [put(x + .001, y, 0) for x, y, _ in [(.135, .1, 0), *((x - .016, y, 0) for x, y, _ in holes), (.082, .4, 0), (.09, .425, 0)]], [.012, .024, .026, .026, .028, .028, .028, .026, .012], "Leather", 8, times(worn, .75))  # the tongue
+    for a, b in eyes:
+        for p in (a, b):
+            tube(part, [p - toe * .004, p + toe * .007], .0085, "Gilt", 7)
+    for (a, b), (c, d) in zip(eyes, eyes[1:]):
+        for p, q in ((a, d), (b, c)):
+            tube(part, [p + toe * .008, (p + q) / 2 + toe * .027 + V((0, .004, 0)), q + toe * .008], .0052, "Rope", 6, (1.1, 1, .85))
+    p = eyes[-1][1]
+    tube(part, [p + toe * .008, p + toe * .05 + V((0, -.02, 0)), p + toe * .07 + side * .03 + V((0, -.14, 0)), p + toe * .075 + side * .05 - V((0, .27, 0)),
+                V((p.x, at.y - .04, p.z)) + toe * .1 + side * .07, V((p.x, at.y - .04, p.z)) + toe * .19 + side * .04, V((p.x, at.y - .04, p.z)) + toe * .23 + side * .09], .005, "Rope", 6, (1.1, 1, .85))
+    p = eyes[-1][0]
+    tube(part, [p + toe * .008, p + toe * .035 + V((0, -.03, 0)), p + toe * .03 - side * .02 - V((0, .1, 0))], .005, "Rope", 6, (1.1, 1, .85))
+    tube(part, [put(-.075, .37, -.012), put(-.1, .42, -.01), put(-.108, .45, 0), put(-.1, .42, .01), put(-.075, .37, .012)], .006, "Leather", 6, times(hide, .7))  # the loop to pull it on by
+
+
+def written(part, put, lines, wide, step, seed):
+    """Lines of handwriting: runs of ink, raised a hair off the page. put(x, y) is a place on it."""
+    pen = Random(seed)
+    for i in range(lines):
+        x, y = pen.uniform(0, .01), -i * step
+        last = wide * (pen.uniform(.35, .9) if i == lines - 1 else pen.uniform(.86, 1))
+        while x < last - .01:
+            long = min(pen.uniform(.014, .045), last - x)
+            n = max(2, round(long / .006))
+            path = [put(x + long * k / n, y + pen.uniform(-.0022, .0022)) for k in range(n + 1)]
+            for p, q in zip(path, path[1:]):  # flat strokes of the pen, lying on the page
+                along = (q - p).normalized()
+                thick = (put(x, y + .01) - put(x, y)).normalized() * .0012
+                part.face("Ink", [p - thick, q - thick, q + thick, p + thick], [(0, 0)] * 4, [(1, 1, 1)] * 4, along.cross(thick))
+            x += long + .008
+
+
+def sheet(part, put, wide, tall, nx=6, ny=4, tint=(1, .95, .82)):
+    for i in range(nx):
+        for j in range(ny):
+            four = [put(wide * a / nx, tall * b / ny) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+            part.face("Canvas", four, [(a / nx * wide / 2.4 + .3, b / ny * tall / 2.4 + .05) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))],
+                      [times(tint, .92 + .1 * sin(i * 2.1 + j * 1.3))] * 4, (four[1] - four[0]).cross(four[3] - four[0]))
+
+
+def lamp_card(part, at):
+    """The cook's card for the lamp's supper, pinned to a dark board at a child's height.
+    Its words are the game's to show; this is what they look like from across the room."""
+    box(part, (at.x - .19, at.x + .19), (at.y - .24, at.y + .24), (at.z - .005, at.z + .022), "Slate", (.75, .7, .7), .006)
+
+    def put(x, y):
+        a, b = x / .28, y / .36
+        return at + V((x - .14 + .012 * (b - .5), y - .185, .027 + .02 * max(0, .3 - b)**1.3 * (1 + a) + .004 * sin(a * 5)))
+    sheet(part, put, .28, .36, 7, 7, (1.12, 1.05, .9))
+
+    def pen(x0, y0, big=1.0):
+        return lambda x, y: put(x0 + x * big, y0 + y * big) + V((0, 0, .0018))
+    written(part, pen(.03, .325, 1.0), 1, .22, .02, 3)
+    written(part, pen(.03, .29), 2, .2, .02, 5)
+    written(part, pen(.03, .075), 3, .22, .019, 8)
+    # A tomato and a chilli, drawn small in red.
+    for x, r in ((.085, .034), (.12, .026)):
+        c = put(x, .165 + (r - .034)) + V((0, 0, .002))
+        ring = [c + V((cos(t) * r * 1.1, sin(t) * r * .92, 0)) for t in (tau * k / 14 for k in range(14))]
+        part.face("Rug", ring, [(cos(tau * k / 14) * .015 + .5, sin(tau * k / 14) * .015 + .09) for k in range(14)], [(1.6, .95, .75)] * 14, (0, 0, 1))
+        tube(part, ring + ring[:1], .0014, "Ink", 4, caps=False)
+        for t in (.5, 1.2, 1.9, 2.6):
+            tube(part, [c + V((0, r * .8, .002)), c + V((cos(t) * r * .5, r * .8 + sin(t) * r * .32, .002))], .0018, "Ink", 4)
+    pod = [put(.17 + .055 * t, .2 - .07 * t**1.6) + V((0, 0, .004)) for t in np.linspace(0, 1, 7)]
+    tube(part, pod, [.009, .011, .0105, .009, .0065, .004, .001], "Rug", 7, (1.6, .8, .6))
+    tube(part, [pod[0], pod[0] + V((-.01, .014, 0))], .0025, "Ink", 5)
+    tube(part, [put(.14, .347), put(.14, .347) + V((0, .002, .022))], [.004, .005], "Iron", 6)
+    lathe(part, put(.14, .347) + V((0, -.004, .024)), [(0, -.006), (.009, -.003), (.009, .005), (0, .008)], "Gilt", 8)
+
+
+def stool_over(part, at, turn):
+    """A three-legged stool knocked on to its side."""
+    along, side = V((cos(turn), 0, sin(turn))), V((-sin(turn), 0, cos(turn)))
+    middle = at + V((0, .19, 0))
+    # The seat stands on its rim; its legs point along the floor.
+    face_ = [(k * tau / 20) for k in range(20)]
+    rings = [[middle + along * d + (side * cos(t) + V((0, 1, 0)) * sin(t)) * r for t in face_] for d, r in ((-.024, .165), (-.02, .182), (.016, .185), (.022, .172))]
+    skinned(part, rings, "Deck", (.95, .9, .85), fine=2)
+    for ring, way in ((rings[0], -along), (rings[-1], along)):
+        c = sum(ring, V((0, 0, 0))) / 20
+        grain = Grain("Deck", .38)
+        part.face("Deck", ring, [grain.at((p - c).dot(side) + .2, (p - c).y + .19) for p in ring], [(.95, .9, .85)] * 20, way)
+    ends = []
+    for t in (-pi / 2 + 1.05, -pi / 2 - 1.05, pi / 2):
+        spoke = side * cos(t) + V((0, 1, 0)) * sin(t)
+        foot = middle + along * .42 + spoke * .185
+        foot.y = max(foot.y, at.y + .026)
+        tube(part, [middle + along * .01 + spoke * .1, (middle + along * .2 + spoke * .14), foot], [.026, .023, .019], "Slate", 8, (1.1, 1, 1))
+        ends.append(middle.lerp(foot, .55) + spoke * .035)
+    for a, b in zip(ends, ends[1:] + ends[:1]):
+        tube(part, [a, b], .011, "Slate", 6)
+
+
+def log_book(part, at, turn):
+    """The ship's log, open where the captain stopped, with its pen and ink."""
+    right, near = V((cos(turn), 0, sin(turn))), V((-sin(turn), 0, cos(turn)))
+    w, h = .235, .33
+
+    def on(x, y, z):
+        return at + right * x + near * z + V((0, y, 0))
+    for s in (-1, 1):
+        slab(part, [(s * .004, -h / 2 - .012), (s * (w + .014), -h / 2 - .012), (s * (w + .014), h / 2 + .012), (s * .004, h / 2 + .012)],
+             lambda x, z: on(x, 0, z), lambda x, z: on(x, .008, z), "Leather", (.9, .75, .7))
+        leaf_ = [(0, .024), (.012, .04), (.035, .05), (.075, .05), (.13, .044), (.19, .037), (w, .031)]  # how the pages lie over
+        for (x0, y0), (x1, y1) in zip(leaf_, leaf_[1:]):
+            four = [on(s * x0, y0, -h / 2), on(s * x1, y1, -h / 2), on(s * x1, y1, h / 2), on(s * x0, y0, h / 2)]
+            part.face("Canvas", four, [(x / 2.4 + .4, z / 2.4 + .05) for x, z in ((x0, 0), (x1, 0), (x1, h), (x0, h))], [(1.15, 1.08, .94)] * 4, (0, 1, 0))
+            for z in (-h / 2, h / 2):  # the cut edges of the pages
+                part.face("Canvas", [on(s * x0, .008, z), on(s * x1, .008, z), on(s * x1, y1, z), on(s * x0, y0, z)], [(x0, 0), (x1, 0), (x1, .03), (x0, .03)], [(.8, .74, .62)] * 4, near * z)
+        part.face("Canvas", [on(s * w, .008, -h / 2), on(s * w, .008, h / 2), on(s * w, .031, h / 2), on(s * w, .031, -h / 2)], [(0, 0), (h, 0), (h, .02), (0, .02)], [(.8, .74, .62)] * 4, right * s)
+
+        def lies(x, z):
+            x = clamp(abs(x), 0, w)
+            i = next(i for i in range(len(leaf_) - 1) if x <= leaf_[i + 1][0] + 1e-6)
+            (x0, y0), (x1, y1) = leaf_[i], leaf_[i + 1]
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+        start = .03 if s > 0 else -.21
+        written(part, lambda x, y: on(start + x, lies(start + x, 0) + .0014, -.13 - y), 13 if s < 0 else 5, .17, .02, 20 + s)
+    tube(part, [on(.004, .03, -h / 2 + .02), on(.004, .035, h / 2), on(.012, .006, h / 2 + .035), on(.03, .004, h / 2 + .08)], .004, "Rug", 5, (1.5, .5, .4))  # the ribbon
+    # The pen, dropped across the page, and the ink beside it.
+    nib, tip = on(.09, .05, .045), on(.26, .085, -.125)
+    tube(part, [nib, nib.lerp(tip, .12), nib.lerp(tip, 1)], [.0008, .0032, .0016], "Canvas", 6, (1.15, 1.1, 1))
+    way = (tip - nib).normalized()
+    wing = way.cross(V((0, 1, 0))).normalized()
+    for s in (-1, 1):
+        edge = [(.28, 0), (.36, .02), (.55, .031), (.75, .032), (.92, .022), (1.03, .003)]
+        for (a, wa), (b, wb) in zip(edge, edge[1:]):
+            four = [nib.lerp(tip, a), nib.lerp(tip, b), nib.lerp(tip, b) + (wing * s - way * .5) * wb + V((0, wb * .3, 0)), nib.lerp(tip, a) + (wing * s - way * .5) * wa + V((0, wa * .3, 0))]
+            part.face("Canvas", four, [(a, 0), (b, 0), (b, .1), (a, .1)], [(1.2, 1.15, 1.05) if s > 0 else (.95, .92, .9)] * 4, (0, 1, 0))
+    lathe(part, on(.36, 0, -.06), [(.036, 0), (.04, .008), (.04, .035), (.022, .046), (.02, .056), (.025, .06), (.015, .06), (.014, .05), (0, .05)], "Glaze", 12, (.35, .42, .55))
+
+
+def paper(part, at, turn, curl):
+    """A page let fall: one corner lifting, a few lines of writing on it."""
+    right, near = V((cos(turn), 0, sin(turn))), V((-sin(turn), 0, cos(turn)))
+    w, h = .2, .27
+
+    def put(x, y):
+        a, b = x / w, y / h
+        lift = curl * (max(0, a + b - 1.1) * 1.6)**2 * 2.2 + .004 * sin(a * 4 + turn) + curl * .5 * max(0, .35 - a)
+        return at + right * (x - w / 2) - near * (y - h / 2) + V((0, .004 + lift, 0))
+    sheet(part, put, w, h, 6, 6, (1.05, 1, .88))
+    written(part, lambda x, y: put(.022 + x, h - .04 + y) + V((0, .0016, 0)), 7, .15, .024, round(turn * 10) + 50)
+
+
+def folded(part, at, wide, deep):
+    """A thick wool blanket folded in four, striped at its ends."""
+    y, thick = at.y, .042
+    for layer in range(4):
+        shift = chip.uniform(-.012, .012)
+        n, rows = 14, []
+        for i in range(n + 1):  # across it, end to end
+            x = -wide / 2 + wide * i / n
+            sag = .006 * sin(i * 1.3 + layer * 2) - .012 * (abs(2 * i / n - 1))**4
+            row = []
+            for k in range(12):
+                t = tau * k / 12
+                c, s = cos(t), sin(t)
+                flat = abs(c)**.35 * (1 if c > 0 else -1)
+                row.append(V((at.x + x, y + thick / 2 + sag + s * thick / 2 * (1.05 if c < 0 else .95), at.z + shift + flat * deep / 2)))
+            rows.append(row)
+        for i in range(n):
+            stripe = i in (1, 2, n - 3, n - 2)
+            skinned(part, rows[i:i + 2], "Rug", (1.55, 1.45, 1.2) if stripe else (1.15, .78, .7), fine=2.4)
+        for row, way in ((rows[0], (-1, 0, 0)), (rows[-1], (1, 0, 0))):
+            part.face("Rug", row, [(p.z / 2.4, p.y / 2.4) for p in row], [(.9, .65, .6)] * 12, way)
+        y += thick - .003
+
+
 def left_behind():
     """What her crew left: the falls of a boat cut away, one boot, and a place kept
     for a lantern at the supper table."""
@@ -1460,21 +1704,22 @@ def left_behind():
         part.sway = None
         end = V((foot.x + .16, MAIN + .04, z + .1))  # and the end that stayed aboard
         tube(part, [V((foot.x + .06, MAIN + 1.0, z)), V((foot.x + .1, MAIN + .4, z + .05)), end, end + V((.35, 0, .12)), end + V((.6, 0, -.1))], .017, "Rope", 6)
-    # One boot, laced to the top, lying where it came off.
-    at, tall = V((3.1, MAIN + .075, 1.7)), []
-    for i in range(6):
-        tall.append(at + V((-.05 * i, .008 * (i > 3), .012 * i)))
-    tube(part, tall, [.05, .062, .06, .058, .062, .068], "Wool", 10, (.55, .38, .28))
-    tube(part, [at + V((0, .0, 0)), at + V((.02, .07, .015)), at + V((.02, .15, .03)), at + V((.015, .19, .035))], [.062, .058, .05, .03], "Wool", 10, (.5, .34, .25))
-    board(part, at + V((.065, -.055, 0)), at + V((.065, .2, .035)), .1, .024, (1, 0, 0), "Slate", (.4, .35, .3))
-    for i in range(4):
-        q = at + V((-.03 - .05 * i, .058, .01 * i))
-        tube(part, [q + V((0, 0, -.03)), q + V((-.03, .006, .03))], .005, "Rope", 4)
+    sea_boot(part, V((3.1, MAIN + .046, 1.7)), V((-.62, 0, .78)))
     # A crook to hang him from, small enough for the table, over a scorched bowl.
     x, z = 1.95, 1.0
-    lathe(part, (x + .18, 1.81, z), [(0, .02), (.07, .02), (.08, 0), (.05, .03), (0, .03)], "Iron", 12)
-    tube(part, [(x + .18, 1.83, z), (x + .18, 2.3, z), (x + .15, 2.38, z), (x + .07, 2.41, z), (x, 2.37, z), (x - .01, 2.33, z), (x + .02, 2.31, z)], .012, "Iron", 7)
+    lathe(part, (x + .18, 1.81, z), [(0, .02), (.07, .02), (.08, 0), (.05, .03), (0, .03)], "Gilt", 12)
+    tube(part, [(x + .18, 1.83, z), (x + .18, 2.3, z), (x + .15, 2.38, z), (x + .07, 2.41, z), (x, 2.37, z), (x - .01, 2.33, z), (x + .02, 2.31, z)], .012, "Gilt", 7)
     lathe(part, (x, 1.81, z), [(0, .008), (.05, 0), (.1, .04), (.115, .075), (.105, .075), (.08, .035), (0, .022)], "Glaze", 16, (.32, .27, .25))
+    lamp_card(part, V((-1.3, 2.08, -.945)))
+    stool_over(part, V((2.72, FLOOR, 2.12)), .5)
+    log_book(part, V((-.42, 7.528, 9.22)), .1)
+    for x, z, turn, curl in ((-.55, 7.75, .3, .02), (.15, 7.35, 1.9, .035), (.95, 8.1, -.7, .015), (1.55, 7.2, .9, .03),
+                             (1.75, 8.75, 2.4, .02), (-1.75, 8.5, -.2, .03), (.62, 7.0, 2.9, .012)):
+        rug = .03 if -1.6 < x < 1.0 and z > 7.8 else .008
+        paper(part, V((x, MAIN + rug, z)), turn, curl)
+    part.finish()
+    part = Part("CaptainBlanket")  # to lay over him: a mesh of its own, so it can go from here
+    folded(part, V((-3.4, MAIN + .575, 10.98)), .74, .5)
     part.finish()
 
 

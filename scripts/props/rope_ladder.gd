@@ -78,6 +78,11 @@ var _placed: PackedVector3Array = PackedVector3Array()
 var _rope_mesh: MultiMeshInstance3D = null
 var _rung_mesh: MultiMeshInstance3D = null
 var _time: float = 0.0
+# A gust still dying down: how far it threw the ladder, how long it lasts, and
+# the seconds since.
+var _gust: float = 0.0
+var _gust_seconds: float = 1.0
+var _gust_age: float = 0.0
 var _queued: bool = false
 
 
@@ -88,10 +93,21 @@ func _ready() -> void:
 ## On physics ticks: the project interpolates between them, MultiMeshes too,
 ## so their copies must only be moved on a tick.
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint() or sway <= 0.0 or _rungs.is_empty() or not is_visible_in_tree():
+	if Engine.is_editor_hint() or (sway <= 0.0 and _gust <= 0.0) or _rungs.is_empty() or not is_visible_in_tree():
 		return
 	_time += delta
+	_gust_age += delta
+	if _gust_age >= _gust_seconds:
+		_gust = 0.0
 	_place(_swing())
+
+
+## Throws the whole ladder out from the hull, [param metres] at its foot, to swing
+## and settle over [param seconds].
+func gust(metres: float = 0.45, seconds: float = 6.0) -> void:
+	_gust = metres
+	_gust_seconds = maxf(seconds, 0.1)
+	_gust_age = 0.0
 
 
 ## How many rungs it has.
@@ -235,6 +251,12 @@ func _swing() -> PackedFloat32Array:
 	for i: int in _rungs.size():
 		var free: float = clampf((SWAY_FROM - _rungs[i].y) / SWAY_FROM, 0.0, 1.5)
 		swung[i] = sway * free * (0.5 + 0.5 * sin(phase - float(i) * 0.4))
+		if _gust > 0.0:
+			# It hangs from its top, and the hull is only ever on the one side.
+			var hung: float = float(i) / maxf(float(_rungs.size() - 1), 1.0)
+			var left: float = 1.0 - _gust_age / _gust_seconds
+			swung[i] += _gust * hung * left * left * absf(sin(TAU * _gust_age / 3.0 - hung * 0.5)) \
+					* smoothstep(0.0, 0.4, _gust_age)
 	return swung
 
 

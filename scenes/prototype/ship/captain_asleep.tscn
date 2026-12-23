@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/sleeping_captain.gd" id="captain"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/heron.tscn" id="heron"]
+[ext_resource type="Shader" path="res://shaders/ship/feather_frost.gdshader" id="frost"]
+[ext_resource type="Shader" path="res://shaders/ship/ship_prop.gdshader" id="prop"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="ready_made"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="greybox"]
+
+[sub_resource type="ShaderMaterial" id="Frost"]
+shader = ExtResource("frost")
+
+[sub_resource type="ShaderMaterial" id="PropPaint"]
+shader = ExtResource("prop")
+
+[sub_resource type="BoxMesh" id="Seat"]
+size = Vector3(1.1, 0.46, 0.9)
+
+[sub_resource type="BoxMesh" id="Back"]
+size = Vector3(1.1, 1.2, 0.16)
+
+[sub_resource type="BoxShape3D" id="ChairShape"]
+size = Vector3(1.1, 1.2, 1.0)
+
+[sub_resource type="BoxShape3D" id="Reach"]
+size = Vector3(2.4, 1.8, 2.8)
+
+[node name="CaptainAsleep" type="Node3D"]
+editor_description = "The captain asleep in his chair, facing -Z. His feet go under a table 0.9 m high whose near edge is 0.65 m in front of this. Frost: how much lies on him."
+script = ExtResource("captain")
+frost_paint = SubResource("Frost")
+
+[node name="Chair" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Chair"]
+position = Vector3(0, 0.6, 0.05)
+shape = SubResource("ChairShape")
+
+[node name="Model" type="Node3D" parent="Chair" node_paths=PackedStringArray("stand_ins")]
+transform = Transform3D(0, 0, 1.2, 0, 1.2, 0, -1.2, 0, 0, 0, 0, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/hearth_chair/hearth_chair.fbx"
+keep_placement = true
+stand_ins = [NodePath("../Seat"), NodePath("../Back")]
+surface = SubResource("PropPaint")
+
+[node name="Seat" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.23, 0)
+mesh = SubResource("Seat")
+surface_material_override/0 = ExtResource("greybox")
+
+[node name="Back" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.6, 0.37)
+mesh = SubResource("Back")
+surface_material_override/0 = ExtResource("greybox")
+
+[node name="Heron" parent="." instance=ExtResource("heron")]
+talk = &""
+turn_speed = 0.0
+
+[node name="Reach" parent="Heron"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.8)
+focus_height = 1.3
+
+[node name="Shape" parent="Heron/Reach"]
+shape = SubResource("Reach")
+
+[node name="Head" parent="Heron"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -0.3)
+
+[node name="Animator" parent="Heron"]
+idle_animation = &"Sit_Asleep"
+talk_animations = Array[StringName]([])
+listen_animation = &""
+borrowed = Dictionary[StringName, String]({
+&"Sit_Asleep": "res://assets/placeholder/ship/heron_sit_asleep.glb",
+&"Sit_Awake": "res://assets/placeholder/ship/heron_sit_awake.glb",
+&"Sit_Stir": "res://assets/placeholder/ship/heron_sit_stir.glb",
+&"Sit_Wake": "res://assets/placeholder/ship/heron_sit_wake.glb"
+})
+
+[editable path="Heron"]

@@ -19,6 +19,10 @@ uniform float lantern = 0.0;
 uniform float around = 7.0;
 uniform float tall = 2.5;
 uniform float brightness = 0.8;
+// Fog so thick in front of it that only its lightning gets through: the fog's
+// colour, and how much of it there is.
+uniform vec3 veil : source_color = vec3(0.2);
+uniform float veiled : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 ring;
 
@@ -109,7 +113,7 @@ void fragment() {
 	p.y += 0.16 - 0.1 * sin(round_to * 2.0 + 1.1) - 0.07 * sin(round_to * 5.0 + 0.4);
 	float ahead = 0.5 + 0.5 * cos(round_to - opens_at);
 	p.y += clearing * mix(0.2, 1.25, smoothstep(0.12, 0.7, ahead));
-	if (p.y > 1.15) {
+	if (p.y > 1.15 && veiled <= 0.0) {
 		discard;
 	}
 	float sunward = 0.5 + 0.5 * cos(round_to - sun_at);
@@ -128,10 +132,10 @@ void fragment() {
 	if (seam > 0.0) {
 		seen = mix(seen, storm(p - vec2(around, 0.0), warm, light), seam);
 	}
-	if (seen.a < 0.004) {
+	if (seen.a < 0.004 && veiled <= 0.0) {
 		discard;
 	}
-	vec3 colour = seen.rgb / seen.a * brightness;
+	vec3 colour = seen.rgb / max(seen.a, 0.004) * brightness;
 	if (flash > 0.001 && abs(v.x) < 0.4) {
 		float seed = strike * 37.0 + 7.0;
 		vec2 fork = vec2(0.057, 0.032 + 0.022 * sin(strike * 3.7));
@@ -144,6 +148,7 @@ void fragment() {
 	}
 	// A paler breath of mist where it stands in the sea.
 	colour += vec3(0.052, 0.03, 0.085) * exp(-max(low, 0.0) * 14.0) * brightness;
-	ALBEDO = colour;
-	ALPHA = seen.a * smoothstep(-0.02, 0.05, low);
+	float hidden = veiled * (1.0 - 0.35 * flash);
+	ALBEDO = mix(colour, veil, hidden);
+	ALPHA = mix(seen.a * smoothstep(-0.02, 0.05, low), 1.0, veiled);
 }

@@ -28,6 +28,7 @@
 [ext_resource type="Shader" path="res://shaders/ship/ship_prop.gdshader" id="prop"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="ready_made"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="interactable"]
+[ext_resource type="Script" path="res://scripts/ship/fog_hold.gd" id="hold"]
 
 [ext_resource type="Script" path="res://scripts/props/rope_ladder.gd" id="ladder"]
 
@@ -521,6 +522,11 @@ script = ExtResource("storm_wall")
 fog = SubResource("FogPaint")
 murk = NodePath("../Murk")
 air = NodePath("../Air")
+
+[node name="FogHold" type="Node" parent="." node_paths=PackedStringArray("storm")]
+editor_description = "Every light that keeps the fog off, and how far. The great lantern is one."
+script = ExtResource("hold")
+storm = NodePath("../Storm")
 
 [node name="Wind" type="Node3D" parent="."]
 editor_description = "The fair wind that comes as the fog clears: white streaks like home waters'. Density is how many, Opacity how plain."
@@ -1145,7 +1151,7 @@ script = ExtResource("passing")
 sea = ExtResource("sea")
 fog = SubResource("FogPaint")
 
-[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "storm", "breeze", "lamps", "light", "fire", "embers", "burst", "fires", "glow", "rooms", "reach_in")]
+[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "storm", "breeze", "lamps", "light", "fire", "embers", "burst", "fires", "glow", "rooms", "reach_in", "hold")]
 editor_description = "The relighting. Drag Flame, Spread and Clearing in the Inspector to see any moment of it, and set them back to 0 after."
 position = Vector3(0, 6.6, -25)
 script = ExtResource("relit")
@@ -1165,6 +1171,7 @@ fires = NodePath("../Fires")
 glow = NodePath("Glow")
 rooms = [NodePath("../Rooms/Galley"), NodePath("../Rooms/Cabin")]
 reach_in = NodePath("Reach")
+hold = NodePath("../FogHold")
 
 [node name="Fire" type="MeshInstance3D" parent="GreatLanternRelit"]
 visible = false

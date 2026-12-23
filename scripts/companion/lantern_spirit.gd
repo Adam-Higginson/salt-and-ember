@@ -89,6 +89,10 @@ const LEAD_LEAN: float = 0.35
 @export var warmth_per_minute: float = 0.025
 ## The least warmth he fades to: dim, but never out.
 @export var min_warmth: float = 0.25
+## How strong his flame is at his weakest, as a share of his full flame.
+@export_range(0.0, 1.0) var weakest_flame: float = 0.35
+## How far over he has fallen, in radians: 0 is upright.
+var slumped: float = 0.0
 
 ## How near you must be for him to see what you do and say something about
 ## it, in metres, when he's at home rather than at your shoulder.
@@ -133,6 +137,9 @@ var held: Node3D:
 		return _held if is_instance_valid(_held) else null
 
 var _held: Node3D = null
+## Whether something has his weight where he's held, a table or a hook: he doesn't bob.
+var set_down: bool = false
+var _afloat: float = 1.0
 
 var _attention: Node3D = null
 ## What he's been sent to hover over in a fight (the lock-on target), or null.
@@ -217,7 +224,8 @@ func _physics_process(delta: float) -> void:
 	_spot += _velocity * delta
 	_excited = maxf(_excited - delta, 0.0)
 	var hop: float = absf(sin(_time * 14.0)) * 0.14 * minf(_excited, 1.0)
-	global_position = _spot + Vector3.UP * (bob_offset(_time) + hop)
+	_afloat = move_toward(_afloat, 0.0 if set_down else 1.0, delta * 3.0)
+	global_position = _spot + Vector3.UP * (bob_offset(_time) + hop) * _afloat
 	_face(delta)
 
 
@@ -457,7 +465,7 @@ func everyday_expression() -> LanternFace.Look:
 
 ## How strong his flame is for how warm he is, 0 to 1: never quite out.
 func flame_strength() -> float:
-	return remap(warmth, min_warmth, 1.0, 0.35, 1.0)
+	return remap(warmth, min_warmth, 1.0, weakest_flame, 1.0)
 
 
 ## Keeps his eyes on a cutscene actor until the conversation releases him.
@@ -596,6 +604,11 @@ func _on_focus_changed(interactable: Interactable3D) -> void:
 # Turns to look where he's going: at what he's interested in, or the way the
 # player faces.
 func _face(delta: float) -> void:
+	_body.rotation.z = rotate_toward(_body.rotation.z, slumped, delta * 7.0)
+	if slumped != 0.0 and is_instance_valid(_held):
+		# Fallen, he lies whichever way the mark points.
+		_turn_towards(-_held.global_basis.z, delta)
+		return
 	var look: Vector3 = player.facing
 	if is_instance_valid(_cutscene_gaze):
 		look = to_local(_cutscene_gaze.global_position)

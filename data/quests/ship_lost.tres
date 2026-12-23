@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="Quest" format=3 uid="uid://babbq1gjssffy"]
+
+[ext_resource type="Script" path="res://scripts/story/quest/quest_action.gd" id="1_xmiab"]
+[ext_resource type="Script" path="res://scripts/story/quest/quest.gd" id="quest"]
+[ext_resource type="Script" path="res://scripts/story/quest/quest_stage.gd" id="stage"]
+
+[sub_resource type="Resource" id="Aboard"]
+script = ExtResource("stage")
+id = &"aboard"
+done_when = "has_captains_key"
+objective = "Find out who is aboard."
+journal = "Somebody on this ship is still talking."
+
+[sub_resource type="Resource" id="Flame"]
+script = ExtResource("stage")
+id = &"flame"
+done_when = "ship_furnace_lit"
+objective = "Light the captain's flame."
+journal = "He wants a flame lit. One key, and two hatches it might fit."
+
+[sub_resource type="Resource" id="Fed"]
+script = ExtResource("stage")
+id = &"fed"
+done_when = "ship_lantern_fed"
+objective = "Find something that will bring the lantern round."
+journal = "He gave the stove all he had. He's hungry, he says."
+
+[sub_resource type="Resource" id="Great"]
+script = ExtResource("stage")
+id = &"great"
+done_when = "ship_great_lantern_lit"
+objective = "Find the flame the captain meant."
+journal = "He's well again, and the captain is still asking."
+
+[sub_resource type="Resource" id="Captain"]
+script = ExtResource("stage")
+id = &"captain"
+done_when = "ship_lost_done"
+objective = "See how the captain is."
+journal = "Sun on the deck. It's gone quiet in the cabin."
+
+[resource]
+script = ExtResource("quest")
+id = &"ship_lost"
+title = "A ship in the fog"
+journal = "We lit the great lantern, and the fog let her go."
+priority = 30
+starts_when = "ship_lost_aboard"
+stages = Array[ExtResource("stage")]([SubResource("Aboard"), SubResource("Flame"), SubResource("Fed"), SubResource("Great"), SubResource("Captain")])

@@ -32,6 +32,11 @@ const GROUP: StringName = &"supper_tables"
 ## clears his low flag.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var remedy_scene: StringName = &"remedy"
+## The sections of those files to play, for a place that keeps them in one file.
+@export var remedy_section: StringName = DialogueTree.START
+@export var hint_section: StringName = DialogueTree.START
+## He's already at the table, so there's nobody to ring for: set down, it's eaten.
+@export var eats_at_once: bool = false
 ## The cutscene of him eating something else while he's low, hinting at
 ## what he needs.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
@@ -84,6 +89,10 @@ func set_down(arms: Arms) -> bool:
 		return false
 	_place = arms.take_top()
 	_show()
+	if eats_at_once:
+		var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
+		if player != null:
+			call_to_supper(player)
 	return true
 
 
@@ -178,7 +187,7 @@ func _mend(player: Player3D, spirit: LanternSpirit, food: ItemInstance, amount: 
 		spirit.rekindle_when_well(amount)
 	shared.emit(food, amount)
 	var conversation: Conversation = Conversation.find(self)
-	var played: bool = conversation != null and conversation.play(remedy_scene, player)
+	var played: bool = conversation != null and conversation.play(remedy_scene, player, remedy_section)
 	if not played:
 		Game.dialogue.clear(LanternSpirit.LOW_FLAG)
 	mended.emit()
@@ -194,7 +203,7 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 		Game.dialogue.set_flag(&"ship_served_plain_soup")
 		Game.dialogue.set_flag(&"ship_supper_plain_soup")
 	var conversation: Conversation = Conversation.find(self)
-	var played: bool = conversation != null and conversation.play(hint_scene, player)
+	var played: bool = conversation != null and conversation.play(hint_scene, player, hint_section)
 	if not played and spirit != null:
 		spirit.visit(_plate_spot, eat_seconds)
 	if plain:

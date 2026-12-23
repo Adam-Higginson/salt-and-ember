@@ -91,6 +91,8 @@ func place() -> String:
 			return "the storm"
 		SaveGame.COVE:
 			return "the cove"
+		SaveGame.LOST_SHIP:
+			return "a ship in the fog"
 	return "aboard, day %d" % day
 
 

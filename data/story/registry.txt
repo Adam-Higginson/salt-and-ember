@@ -175,6 +175,31 @@ flag ship_deck_talk The talk on deck after the lantern's soup has been had.
 flag ship_news_fish Something you caught is news the lantern will pass on.
 flag ship_opened_galley_chest The chest in the galley has been opened.
 
+# ---- Ship: lost in the fog (the scene after the Grave) -----------------------
+flag ship_lost_aboard You have climbed over the lost ship's rail.
+flag ship_lost_rang You rang the lost ship's bell before you spoke to the captain.
+flag ship_lost_blanket You have the captain's blanket over your arm.
+flag ship_lost_blanket_on You laid the blanket over the captain.
+flag ship_captain_roused The captain has half woken, and taken you for somebody else.
+flag ship_cabin_open The door of the captain's cabin is open.
+flag ship_hatch_aft_open The hatch by the mast is unlocked.
+flag ship_hatch_fore_open The hatch on the foredeck is unlocked.
+flag ship_furnace_laid There's wood in the galley's furnace.
+flag ship_furnace_lit The lantern has lit the furnace. It was the wrong flame.
+flag ship_lantern_spent The lantern has fallen on the galley table with nothing left.
+flag ship_lantern_famished You have worked out what's wrong with him: he's hungry.
+flag ship_soup_card_read You have read the cook's card for the lamp's soup.
+flag ship_lantern_fed The lantern has had his soup, and is gold again.
+flag ship_saw_great_lantern You have seen the great lantern through the galley window.
+flag ship_enough_for_me You told the lantern he was enough for you.
+flag ship_great_lantern_lit The lost ship's great lantern is lit, and the fog has gone.
+flag ship_captain_awake The captain is properly awake.
+flag ship_lost_done The scene of the lost ship is over.
+flag ship_page_soup Where the lamp's soup is in the journal.
+flag ship_page_lamp Where the great lantern's page is in the journal.
+flag ship_unread_lamp The great lantern's page hasn't been read yet.
+flag ship_unread_soup The lamp's soup hasn't been read in the journal yet.
+
 # ---- Cove: the first island -------------------------------------------------
 flag cove_arriving The ship is on its way into the cove: the arrival plays on landing.
 flag cove_arrived The ship has reached the cove.

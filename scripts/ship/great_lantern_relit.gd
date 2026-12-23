@@ -10,6 +10,8 @@ extends Node3D
 const _LAMP_RISE: float = 3.0
 ## The render layer for what sways, which the lamps cast no shadows of.
 const _SWAYING: int = 1 << 18
+## The lamps and fires that belong to the galley's stove.
+const _HEARTH: Array[StringName] = [&"Stove", &"StoveMouth", &"StoveSparks"]
 
 @export_group("The moment")
 ## The flame on the burner: 0 is out, 1 is burning well, more is a flare.
@@ -28,6 +30,13 @@ const _SWAYING: int = 1 << 18
 		clearing = value
 		_changed = true
 
+## How warm the galley's own fire makes the galley, 0 to 1, whatever the light has
+## reached: a fire in the stove is only a fire, and puts nothing else right.
+@export_range(0.0, 1.0, 0.001) var hearth: float = 0.0:
+	set(value):
+		hearth = value
+		_changed = true
+
 ## Whether she's already lit when the scene starts, with nothing left to do.
 @export var lit_from_the_start: bool = false
 
@@ -35,7 +44,10 @@ const _SWAYING: int = 1 << 18
 ## The sky, sea, sun and fog as the fog draws back, from lost in it to clear of
 ## it: files like the home island's evening, in res://data/ship/looks/.
 @export var looks: Array[EveningLook] = []
-@export var cold_density: float = 0.0055
+@export var cold_density: float = 0.0055:
+	set(value):
+		cold_density = value
+		_changed = true
 @export var warm_density: float = 0.0003
 ## Metres of sea a second going past her.
 @export var drifting: float = 0.5
@@ -64,6 +76,16 @@ const _SWAYING: int = 1 << 18
 ## Fill light in the rooms, cold and then warm.
 @export var rooms: Array[ReflectionProbe] = []
 @export var reach_in: Interactable3D = null
+## What keeps the fog off, which this light is part of.
+@export var hold: FogHold = null
+@export_group("The scene of it")
+## The conversation that plays when the player lights it.
+@export var tree: StringName = &"lost_ship"
+@export var section: StringName = &"relight"
+
+## Asked whether it can be lit yet: a function returning a bool. Until it can,
+## there's nothing to press. Unset, it can.
+var can_light: Callable = Callable()
 
 ## Whether a slider has moved since she was last drawn to match.
 var _changed: bool = false
@@ -85,7 +107,6 @@ func _ready() -> void:
 		flame = lit
 		spread = lit
 		clearing = lit
-		reach_in.enabled = not lit_from_the_start
 		reach_in.interacted.connect(_on_interacted)
 		reach_in.describe_interact = func(_player: Player3D) -> String: return "Light the great lantern"
 		for node: Node in lamps.get_children():
@@ -93,10 +114,16 @@ func _ready() -> void:
 			if lamp != null:
 				_lamp_energy[lamp] = lamp.light_energy
 		_steady_the_shadows()
+	if hold != null:
+		# It holds the graveyard fog off, as he did, and further as the light runs aft.
+		hold.add(self, func() -> float:
+			return minf(flame, 1.0) * lerpf(9.0, whole_ship * 1.3, spread), Vector3.UP * 1.1)
 	_show()
 
 
 func _process(_delta: float) -> void:
+	if not Engine.is_editor_hint():
+		reach_in.enabled = is_ready_to_light()
 	if _warming > 0 and not Engine.is_editor_hint():
 		_warming -= 1
 		_changed = _changed or _warming == 0
@@ -134,10 +161,26 @@ func _waver(t: float, seed_: float) -> float:
 	return sin(t * 7.3 + seed_) * 0.4 + sin(t * 11.9 + seed_ * 2.3) * 0.3 + sin(t * 3.1 + seed_ * 4.1) * 0.3
 
 
+## Whether it's dark, and there's a flame that could light it.
+func is_ready_to_light() -> bool:
+	if flame > 0.0 or spread > 0.0:
+		return false
+	var allowed: bool = true
+	if can_light.is_valid():
+		allowed = can_light.call()
+	return allowed
+
+
+## Lit, and the ship put right, with nothing left to do: as a loaded voyage finds it.
+func light_at_once() -> void:
+	flame = 1.0
+	spread = 1.0
+	clearing = 1.0
+
+
 func _on_interacted(player: Player3D) -> void:
 	var conversation: Conversation = Conversation.find(self)
-	if conversation != null and conversation.play(&"workshop", player, &"relight"):
-		reach_in.enabled = false
+	if conversation != null and conversation.play(tree, player, section):
 		# When the camera comes back, it looks down the ship you've just lit.
 		player.camera_rig.look_along(Vector3.BACK)
 
@@ -166,6 +209,8 @@ func _show() -> void:
 	for room: ReflectionProbe in rooms:
 		var warmed: float = clampf(
 				(reach - room.global_position.distance_to(global_position)) / 8.0, 0.0, 1.0)
+		if room.name == &"Galley":
+			warmed = maxf(warmed, hearth * 0.45)
 		room.ambient_color = Color(0.5, 0.46, 0.68).lerp(Color(1.0, 0.74, 0.52), warmed)
 		room.ambient_color_energy = lerpf(0.4, 0.8, warmed)
 	if spread >= 1.0 and not _rooms_seen_lit:  # what gleams should mirror the kept ship
@@ -181,8 +226,7 @@ func _show() -> void:
 		var lamp: OmniLight3D = node as OmniLight3D
 		if lamp == null:
 			continue
-		var caught: float = clampf(
-				(reach - lamp.global_position.distance_to(global_position)) / _LAMP_RISE, 0.0, 1.0)
+		var caught: float = _caught_by(lamp, reach)
 		lamp.visible = caught > 0.0
 		if _lamp_energy.has(lamp):
 			_caught[lamp] = caught
@@ -190,11 +234,18 @@ func _show() -> void:
 	_clear_the_air()
 
 
+# How far a lamp or a fire has come up: the light has reached it, or it's the
+# stove's and the stove is burning.
+func _caught_by(what: Node3D, reach: float) -> float:
+	var caught: float = clampf(
+			(reach - what.global_position.distance_to(global_position)) / _LAMP_RISE, 0.0, 1.0)
+	return maxf(caught, hearth) if what.name in _HEARTH else caught
+
+
 func _light_the_fires(reach: float) -> void:
 	for node: Node in fires.get_children():
 		var spot: Node3D = node as Node3D
-		var caught: float = clampf(
-				(reach - spot.global_position.distance_to(global_position)) / _LAMP_RISE, 0.0, 1.0)
+		var caught: float = _caught_by(spot, reach)
 		if spot is ShipCandles:
 			(spot as ShipCandles).burning = caught
 		elif spot is GPUParticles3D:
@@ -219,9 +270,6 @@ func _clear_the_air() -> void:
 	if not Engine.is_editor_hint():
 		breeze.blowing = clearing
 	storm.lantern = minf(flame, 1.0)
-	# It holds the graveyard fog off, as he did, and further as the light runs aft.
-	var held: float = minf(flame, 1.0) * lerpf(9.0, whole_ship * 1.3, spread)
-	storm.sanctuary = Vector4(global_position.x, global_position.y + 1.1, global_position.z, held)
 	# The lantern lays its light on the sea.
 	var lamp: Color = light.light_color.srgb_to_linear()
 	var at: Vector3 = light.global_position

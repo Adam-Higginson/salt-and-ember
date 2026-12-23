@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Craft" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="Craft" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/craft.gd" id="1_craft"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/crafts/cooking_icon.png" id="2_icon"]
@@ -7,13 +7,14 @@
 [resource]
 script = ExtResource("1_craft")
 id = &"cooking"
+display_name = "Cooking"
 icon = ExtResource("2_icon")
 glyph = ExtResource("3_glyph")
-display_name = "Cooking"
 colour = Color(1, 0.8, 0.5, 1)
 thresholds = Array[int]([12, 50])
 sources = Dictionary[StringName, int]({
+&"grans_stew": 14,
 &"herring_fillet": 10,
-&"grans_stew": 14
+&"lamp_soup": 16
 })
 home_path = Array[StringName]([&"herring_fillet", &"grans_stew"])

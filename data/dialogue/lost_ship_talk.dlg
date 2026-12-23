@@ -1,0 +1,79 @@
+# What's said aboard the lost ship while you have control: speech bubbles, a
+# section each (scripts/ship/lost_ship.gd says when).
+
+~ ladder
+lantern: Don't look down. I did, and I wish I hadn't.
+
+~ aboard
+lantern: Hello?
+
+~ hooks
+lantern: They cut these. They didn't even stop to untie them.
+
+~ boot
+lantern: Whose is that? ...Where's the other one?
+
+~ bell
+lantern: That's what we heard. I thought somebody was ringing it for us.
+
+~ locked
+lantern: Locked. I could look through the keyhole.
+lantern: ...I don't want to look through the keyhole.
+
+~ go_back
+lantern: Go back. Please. I can't hold it off out here.
+
+~ at_the_door
+heron: ...the flame... light the flame...
+lantern: I'm right behind you.
+
+~ log
+lantern: "The lamp went out at four bells. I have told them it can be lit again. Some of them say they can hear"
+lantern: It just stops.
+
+~ papers
+lantern: Tides. Every page. The last ones are all the same tide.
+
+~ blanket
+lantern: He's shivering. Would this help?
+
+~ supper
+lantern: They were in the middle of supper.
+
+~ the_furnace
+lantern: There. That's got to be it.
+
+~ nothing_to_burn
+lantern: There's nothing in it for me to light.
+
+~ hot_enough
+lantern: It's only a fire. It keeps the cold off. It doesn't keep that off.
+
+~ fog_at_the_hatch
+narrator: The fog has come right down to the hatch. Not without him.
+
+~ card
+lantern: "For the lamp, when he's low." ...They had one like me?
+
+~ scorched_bowl
+lantern: That one's burnt black all round the rim. Somebody ate out of it with fire.
+
+~ tasting
+lantern: What does it taste like? Food?
+
+~ smells
+lantern: That smells red. Can something smell red?
+
+~ resting
+lantern: ...I'm still here. I'm only resting.
+
+~ we_lit_it
+heron: ...light the flame...
+lantern: We did! We lit it!
+lantern: Come and look. The fog's leaning.
+
+~ enormous
+lantern: It's enormous.
+
+~ follow
+lantern: It's getting out of our way.
