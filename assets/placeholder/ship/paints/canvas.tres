@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/workshop/ship_paint_cloth.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_paint.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_relief.png" id="3"]
+
+[resource]
+resource_name = "Canvas"
+shader = ExtResource("1")
+shader_parameter/paint = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/kept_dark = Color(0.690, 0.573, 0.424, 1)
+shader_parameter/kept_body = Color(0.871, 0.776, 0.612, 1)
+shader_parameter/kept_light = Color(0.973, 0.918, 0.792, 1)
+shader_parameter/ghost_dark = Color(0.384, 0.384, 0.392, 1)
+shader_parameter/ghost_body = Color(0.643, 0.627, 0.588, 1)
+shader_parameter/ghost_light = Color(0.816, 0.800, 0.753, 1)
+shader_parameter/old_paint = 0
+shader_parameter/bloomed = 0.1
+shader_parameter/kept_rough = 0.95

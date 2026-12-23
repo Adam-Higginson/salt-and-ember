@@ -35,7 +35,7 @@ float tongue(float x, float y, float centre, float radius,
 			+ 0.07 * sin(13.0 * h - t * 3.1 + phase);
 	float axis = centre + bend * h + 0.055 * h;
 	float width = radius * (1.0 - pow(h, 1.45))
-			* (0.84 + 0.28 * sin(h * 5.0));
+			* (0.84 + 0.28 * sin(h * 5.0)) * sqrt(smoothstep(-0.04, 0.3, h));
 	return min(width - abs(x - axis), height - y);
 }
 
@@ -74,6 +74,6 @@ void fragment() {
 
 	ALBEDO = col * mix(1.0, intensity, smoothstep(0.2, 0.8, heat));
 	ALPHA = smoothstep(-0.025, 0.035, field)
-			* smoothstep(0.0, 0.035, y)
+			* smoothstep(0.0, 0.16, y)
 			* (1.0 - smoothstep(0.95, 0.995, y));
 }

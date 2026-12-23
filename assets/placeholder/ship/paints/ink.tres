@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+
+[resource]
+resource_name = "Ink"
+shader = ExtResource("1")
+shader_parameter/kept_dark = Color(0.055, 0.043, 0.055, 1)
+shader_parameter/kept_body = Color(0.094, 0.075, 0.094, 1)
+shader_parameter/kept_light = Color(0.157, 0.133, 0.157, 1)
+shader_parameter/ghost_dark = Color(0.055, 0.043, 0.055, 1)
+shader_parameter/ghost_body = Color(0.094, 0.075, 0.094, 1)
+shader_parameter/ghost_light = Color(0.157, 0.133, 0.157, 1)
+shader_parameter/old_paint = 0
+shader_parameter/bloomed = 0

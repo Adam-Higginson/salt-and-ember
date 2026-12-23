@@ -6,33 +6,34 @@ extends Node3D
 ## moment, so drag them in the Inspector to look at any instant of it; the clip
 ## [code]great_lantern_relit[/code] moves them in the game. For the workshop only.
 
-const _SOLID: Shader = preload("res://scenes/workshop/relight_solid.gdshader")
-const _GLASS: Shader = preload("res://scenes/workshop/relight_glass.gdshader")
 ## Metres of the light's edge over which a lamp comes up.
 const _LAMP_RISE: float = 3.0
-## How much of the model's own glass is kept, so a flame shows through it.
-const _GLASS_KEPT: float = 0.35
 
 @export_group("The moment")
 ## The flame on the burner: 0 is out, 1 is burning well.
 @export_range(0.0, 1.0, 0.001) var flame: float = 0.0:
 	set(value):
 		flame = value
-		_show()
+		_changed = true
 ## How far the light has run down the ship: 0 not at all, 1 all of her.
 @export_range(0.0, 1.0, 0.001) var spread: float = 0.0:
 	set(value):
 		spread = value
-		_show()
+		_changed = true
 ## How far the fog has drawn back, 0 to 1. She gathers way with it.
 @export_range(0.0, 1.0, 0.001) var clearing: float = 0.0:
 	set(value):
 		clearing = value
-		_show()
+		_changed = true
+
+## Whether she's already lit when the scene starts, with nothing left to do.
+@export var lit_from_the_start: bool = false
 
 @export_group("Before and after")
 @export var cold_fog: Color = Color(0.27, 0.35, 0.39)
 @export var warm_fog: Color = Color(0.93, 0.64, 0.43)
+## The fog half way, so it goes through dusk and never through grey.
+@export var dusk_fog: Color = Color(0.47, 0.43, 0.56)
 @export var cold_sky: Color = Color(0.2, 0.27, 0.32)
 @export var warm_sky: Color = Color(0.2, 0.36, 0.6)
 @export var cold_density: float = 0.013
@@ -47,26 +48,35 @@ const _GLASS_KEPT: float = 0.35
 @export var lantern_energy: float = 2.8
 
 @export_group("What it works")
-@export var ghost: Node3D = null
-@export var well_kept: Node3D = null
+@export var ship: ShipState = null
 @export var air: WorldEnvironment = null
 @export var sun: DirectionalLight3D = null
 @export var passing: PassingBy = null
 @export var lamps: Node3D = null
 @export var light: OmniLight3D = null
 @export var fire: MeshInstance3D = null
+## The light that hangs in the fog about the lantern.
+@export var glow: MeshInstance3D = null
+## Fill light in the rooms, cold and then warm.
+@export var rooms: Array[ReflectionProbe] = []
 @export var reach_in: Interactable3D = null
 
-var _paints: Array[ShaderMaterial] = []
+## Whether a slider has moved since she was last drawn to match.
+var _changed: bool = false
+var _rooms_seen_lit: bool = false
+## Frames left of having the lantern barely lit, so its first shadow costs nothing
+## at the moment it takes flame.
+var _warming: int = 3
 var _lamp_energy: Dictionary[OmniLight3D, float] = {}
-var _wearing: int = -1
 
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
-		flame = 0.0
-		spread = 0.0
-		clearing = 0.0
+		var lit: float = 1.0 if lit_from_the_start else 0.0
+		flame = lit
+		spread = lit
+		clearing = lit
+		reach_in.enabled = not lit_from_the_start
 		reach_in.interacted.connect(_on_interacted)
 		reach_in.describe_interact = func(_player: Player3D) -> String: return "Light the great lantern"
 		for node: Node in lamps.get_children():
@@ -77,6 +87,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _warming > 0 and not Engine.is_editor_hint():
+		_warming -= 1
+		_changed = _changed or _warming == 0
+	if _changed:
+		_show()
 	if flame > 0.0 and light != null:
 		var t: float = Time.get_ticks_msec() * 0.001
 		light.light_energy = lantern_energy * flame * (1.0 + 0.05 * sin(t * 7.0) * sin(t * 3.1))
@@ -92,20 +107,33 @@ func _on_interacted(player: Player3D) -> void:
 
 ## Makes everything look as the three sliders say.
 func _show() -> void:
-	if not is_node_ready() or ghost == null or well_kept == null:
+	_changed = false
+	if not is_node_ready() or ship == null:
 		return
+	lamps.visible = true  # the lamps themselves come on one by one
 	var reach: float = spread * whole_ship
-	_dress(0 if spread <= 0.0 else 2 if spread >= 1.0 else 1)
-	for paint: ShaderMaterial in _paints:
-		paint.set_shader_parameter("reach", reach)
-		paint.set_shader_parameter("source", global_position)
+	ship.light_from(global_position, reach, spread >= 1.0)
 	fire.visible = flame > 0.0
 	var quad: QuadMesh = fire.mesh as QuadMesh
 	quad.size = Vector2(1.5, 2.3) * lerpf(0.15, 1.0, flame)
 	quad.center_offset = Vector3(0.0, quad.size.y * 0.5, 0.0)
-	light.visible = flame > 0.0
-	light.light_energy = lantern_energy * flame
-	light.omni_range = lerpf(5.0, whole_ship, clampf(spread * 1.15, 0.0, 1.0))
+	var haze: ShaderMaterial = glow.material_override as ShaderMaterial
+	haze.set_shader_parameter("strength", flame * lerpf(0.45, 0.25, clearing))
+	glow.visible = flame > 0.0
+	for room: ReflectionProbe in rooms:
+		var warmed: float = clampf(
+				(reach - room.global_position.distance_to(global_position)) / 8.0, 0.0, 1.0)
+		room.ambient_color = Color(0.42, 0.56, 0.66).lerp(Color(1.0, 0.74, 0.52), warmed)
+		room.ambient_color_energy = lerpf(0.4, 0.8, warmed)
+	if spread >= 1.0 and not _rooms_seen_lit:  # what gleams should mirror the kept ship
+		for room: ReflectionProbe in rooms:
+			room.max_distance += 0.001
+	_rooms_seen_lit = spread >= 1.0
+	var warming: bool = _warming > 0 and not Engine.is_editor_hint()
+	light.visible = flame > 0.0 or warming
+	light.light_energy = maxf(lantern_energy * flame, 0.001)
+	# No further than the edge, so nothing looks warm before the light gets there.
+	light.omni_range = clampf(reach + 1.5, 5.0, whole_ship)
 	for node: Node in lamps.get_children():
 		var lamp: OmniLight3D = node as OmniLight3D
 		if lamp == null:
@@ -119,7 +147,9 @@ func _show() -> void:
 
 
 func _clear_the_air() -> void:
-	var haze: Color = cold_fog.lerp(warm_fog, clearing)
+	var haze: Color = (
+			cold_fog.lerp(dusk_fog, clearing * 2.0) if clearing < 0.5
+			else dusk_fog.lerp(warm_fog, clearing * 2.0 - 1.0))
 	var weather: Environment = air.environment
 	weather.fog_light_color = haze
 	# Fog doubles and halves by eye, so go between the two by ratio.
@@ -142,61 +172,3 @@ func _clear_the_air() -> void:
 				Color(0.03, 0.08, 0.11).lerp(Color(0.015, 0.16, 0.24), clearing))
 		passing.sea.set_shader_parameter("crest",
 				Color(0.13, 0.23, 0.27).lerp(Color(0.16, 0.42, 0.47), clearing))
-
-
-## Which ship is drawn: 0 the ghost, 1 both, each cut to the light's edge,
-## 2 the well-kept one. Only 1 needs the special paint, so it is on for seconds.
-func _dress(stage: int) -> void:
-	if stage == _wearing:
-		return
-	_wearing = stage
-	_paints.clear()
-	ghost.visible = stage < 2
-	well_kept.visible = stage > 0
-	_paint(ghost, 0.0, stage == 1)
-	_paint(well_kept, 1.0, stage == 1)
-
-
-func _paint(ship: Node3D, warmed: float, spreading: bool) -> void:
-	var made: Dictionary[BaseMaterial3D, Material] = {}
-	for node: Node in ship.find_children("*", "MeshInstance3D", true, false):
-		var part: MeshInstance3D = node as MeshInstance3D
-		for i: int in part.mesh.get_surface_count():
-			var plain: BaseMaterial3D = part.mesh.surface_get_material(i) as BaseMaterial3D
-			if plain == null:
-				continue
-			if not made.has(plain):
-				made[plain] = _paint_for(plain, warmed, spreading)
-			part.set_surface_override_material(i, made[plain])
-
-
-## The paint to wear over [param plain], or null for its own.
-func _paint_for(plain: BaseMaterial3D, warmed: float, spreading: bool) -> Material:
-	var glass: bool = plain.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-	var window: bool = warmed > 0.5 and plain.resource_name == "Pane"
-	if not spreading:
-		if glass:
-			var clearer: BaseMaterial3D = plain.duplicate() as BaseMaterial3D
-			clearer.albedo_color.a *= _GLASS_KEPT
-			return clearer
-		if not window:
-			return null
-		var glowing: StandardMaterial3D = StandardMaterial3D.new()
-		glowing.albedo_color = plain.albedo_color
-		glowing.emission_enabled = true
-		glowing.emission = Color(1.0, 0.5, 0.14)
-		return glowing
-	var paint: ShaderMaterial = ShaderMaterial.new()
-	paint.shader = _GLASS if glass else _SOLID
-	if plain.albedo_texture != null:
-		paint.set_shader_parameter("paint", plain.albedo_texture)
-	var tone: Color = plain.albedo_color
-	if glass:
-		tone.a *= _GLASS_KEPT
-	paint.set_shader_parameter("tone", tone)
-	paint.set_shader_parameter("rough", plain.roughness)
-	paint.set_shader_parameter("metal", plain.metallic)
-	paint.set_shader_parameter("warmed", warmed)
-	paint.set_shader_parameter("lit_within", 1.0 if window else 0.0)
-	_paints.append(paint)
-	return paint

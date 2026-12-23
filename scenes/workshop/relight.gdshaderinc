@@ -1,18 +1,14 @@
-// The Salt and Ember changing from ghost to well-kept (great_lantern_relit.gd).
-// Both ships are drawn at once, each cut away where the other shows. The line
-// between them is a ragged sphere of light growing from the great lantern.
-uniform sampler2D paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 tone : source_color = vec4(1.0);
-uniform float rough = 0.9;
-uniform float metal = 0.0;
+// The light spreading from the great lantern, turning the ghost into the ship
+// she was. Its edge is a ragged sphere, worked by ship_state.gd.
+
+// Past this many metres the light has reached all of her.
+const float WHOLE = 200.0;
 // Where the light starts, and how far it has got, in metres.
-uniform vec3 source;
-uniform float reach = 0.0;
-// 1 for the well-kept ship, which shows inside the light; 0 for the ghost.
-uniform float warmed = 0.0;
+instance uniform vec3 source = vec3(0.0, 6.6, -25.9);
+instance uniform float reach = 0.0;
+// 1 for a piece only the ghost has, 2 for one only the kept ship has.
+instance uniform float only = 0.0;
 uniform vec4 ember : source_color = vec4(1.0, 0.5, 0.14, 1.0);
-// How brightly this glows of itself once warmed (window panes).
-uniform float lit_within = 0.0;
 
 varying vec3 spot;
 
@@ -36,5 +32,9 @@ float cloud(vec3 p) {
 
 // Metres outside the light: below nought is inside it.
 float beyond(vec3 at) {
-	return distance(at, source) - reach + (cloud(at * 1.3) - 0.5) * 2.4 + (cloud(at * 5.0) - 0.5) * 0.7;
+	float off = distance(at, source) - reach;
+	if (abs(off) > 6.0) {
+		return off;
+	}
+	return off + (cloud(at * 1.3) - 0.5) * 2.4 + (cloud(at * 5.0) - 0.5) * 0.7;
 }

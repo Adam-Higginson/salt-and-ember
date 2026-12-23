@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_paint.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_relief.png" id="3"]
+
+[resource]
+resource_name = "Rug"
+shader = ExtResource("1")
+shader_parameter/paint = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/kept_dark = Color(0.329, 0.102, 0.110, 1)
+shader_parameter/kept_body = Color(0.557, 0.204, 0.165, 1)
+shader_parameter/kept_light = Color(0.769, 0.384, 0.251, 1)
+shader_parameter/ghost_dark = Color(0.173, 0.133, 0.141, 1)
+shader_parameter/ghost_body = Color(0.329, 0.259, 0.243, 1)
+shader_parameter/ghost_light = Color(0.471, 0.392, 0.353, 1)
+shader_parameter/old_paint = 0.3
+shader_parameter/bloomed = 0.1
+shader_parameter/kept_rough = 0.98

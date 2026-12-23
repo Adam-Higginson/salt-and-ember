@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+
+[resource]
+resource_name = "Flame"
+shader = ExtResource("1")
+shader_parameter/kept_dark = Color(1.000, 0.745, 0.353, 1)
+shader_parameter/kept_body = Color(1.000, 0.804, 0.431, 1)
+shader_parameter/kept_light = Color(1.000, 0.882, 0.588, 1)
+shader_parameter/ghost_dark = Color(0.078, 0.071, 0.071, 1)
+shader_parameter/ghost_body = Color(0.118, 0.102, 0.102, 1)
+shader_parameter/ghost_light = Color(0.157, 0.141, 0.133, 1)
+shader_parameter/old_paint = 0
+shader_parameter/bloomed = 0
+shader_parameter/kept_rough = 0.2
+shader_parameter/ghost_rough = 0.35
+shader_parameter/lit_within = 6.0

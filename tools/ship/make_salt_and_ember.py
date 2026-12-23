@@ -5,17 +5,17 @@ Blender 4.4: blender -b -t 4 -P tools/ship/make_salt_and_ember.py
 Everything below is in the ship's own space, as in Godot: metres, x starboard,
 y up from the water, the bow at -z. The rooms, decks and stairs sit exactly on
 the blocks of scenes/workshop/ship_hearth_walkthrough.tscn, which stay the
-collision. Each wood is a sheet of eight hand-painted boards; a board picks one
-row, and its worn edges take the bright line along the row's top.
+collision. Every face takes the board nearest its own width from the timber sheet
+(tools/ship/paint_sheets.py), at its real size, so no grain is ever stretched.
 
-With `-- --ghost` it builds her as she's found in the fog instead: the same
-boards, silvered, torn and hung with weed. Anything the ghost alone needs draws
-on its own dice, so every plank of the two ships matches.
+She is two ships in one: the ghost found in the fog and the ship she was. Most
+timbers serve both, and their paint decides which you see. Where they differ (a
+sprung plank, a torn sail, weed) the piece is in a mesh whose name ends in Ghost
+or Kept, and scenes/workshop/ship_state.gd shows the right ones.
 """
-from math import atan2, cos, hypot, pi, sin, tau
+from math import atan2, cos, hypot, pi, sin, sqrt, tau
 from pathlib import Path
 from random import Random
-import sys
 
 import bpy
 import bmesh
@@ -25,134 +25,72 @@ from mathutils import Vector as V
 OUT = Path(__file__).resolve().parents[2] / "assets/placeholder/ship"
 FLOOR, GALLERY, MAIN, HELM, FORE = 1.0, 3.9, 6.6, 9.3, 3.6
 BOW, STERN = -15.5, 12.0
-ROWS = 8
 rng = Random(41)
-GHOST = "--ghost" in sys.argv
 dice = Random(17)
-
-# name: dark, body, light (sRGB), roughness, metal
-PAINTS = {
-    "Cedar": ((104, 42, 24), (171, 78, 34), (214, 118, 54), .85, 0),
-    "Lining": ((78, 34, 22), (128, 60, 32), (168, 88, 46), .9, 0),
-    "Deck": ((106, 54, 32), (158, 90, 50), (196, 126, 76), .85, 0),
-    "Slate": ((36, 29, 35), (64, 53, 58), (102, 84, 82), .85, 0),
-    "Gilt": ((150, 82, 24), (222, 146, 46), (255, 208, 112), .55, .15),
-    "Canvas": ((176, 146, 108), (222, 198, 156), (246, 230, 194), .95, 0),
-    "Rope": ((92, 62, 38), (150, 108, 66), (196, 154, 100), .95, 0),
-    "Wool": ((30, 62, 76), (48, 98, 110), (92, 146, 146), .95, 0),
-}
-PLAIN = {"Glass": ((40, 46, 60), .5), "Pane": ((150, 128, 92), .2), "Ink": ((22, 17, 22), .9)}
-
-FRESH = dict(PAINTS)
-if GHOST:
-    PAINTS |= {
-        "Cedar": ((56, 42, 44), (120, 97, 85), (178, 160, 140), .95, 0),
-        "Lining": ((44, 33, 35), (90, 69, 61), (136, 113, 98), .95, 0),
-        "Deck": ((72, 58, 56), (126, 108, 96), (178, 162, 146), .95, 0),
-        "Slate": ((34, 31, 37), (64, 62, 67), (108, 110, 112), .95, 0),
-        "Gilt": ((66, 54, 38), (134, 108, 62), (198, 168, 102), .8, .1),
-        "Canvas": ((98, 98, 100), (164, 160, 150), (208, 204, 192), .95, 0),
-        "Rope": ((54, 48, 44), (100, 90, 78), (146, 134, 118), .95, 0),
-        "Wool": ((40, 50, 56), (76, 92, 96), (118, 136, 134), .95, 0),
-        "Moss": ((24, 48, 44), (54, 98, 78), (122, 158, 108), .95, 0),
-        "Shell": ((84, 78, 74), (136, 128, 114), (182, 174, 156), .9, 0),
-    }
-    PLAIN |= {"Glass": ((66, 82, 82), .7), "Pane": ((56, 70, 78), .35)}
+chip = Random(5)
 
 
 # --- paint -----------------------------------------------------------------
+# Only names here. The carving and brushwork are in tools/ship/paint_sheets.py and
+# the colours in assets/placeholder/ship/paints/, picked up by name on import.
 
-def wash(r, nx, ny, u, v):
-    """Soft tiling noise: nx by ny blobs over the sheet."""
-    field = r.normal(size=(ny, nx))
-    a, b = u * nx, v * ny
-    i, j = np.floor(a).astype(int), np.floor(b).astype(int)
-    s, t = a - i, b - j
-    s, t = s * s * (3 - 2 * s), t * t * (3 - 2 * t)
-    top = (1 - s) * field[j % ny, i % nx] + s * field[j % ny, (i + 1) % nx]
-    low = (1 - s) * field[(j + 1) % ny, i % nx] + s * field[(j + 1) % ny, (i + 1) % nx]
-    return (1 - t) * top + t * low
+WIDE = 4.0
+ROWS = [.45] * 3 + [.34] * 3 + [.22] * 4 + [.11] * 3
+TOPS = [sum(ROWS[:i]) for i in range(len(ROWS) + 1)]
+SIZE = {"Copper": 2.0, "Glaze": 2.0, "Rug": 2.4, "Flame": 1.0, "Gilt": 2.0, "Iron": 2.0, "Moss": 2.0, "Shell": 2.0, "Canvas": 2.4, "Wool": 2.4, "Rope": 1.0,
+        "Glass": 1.0, "Pane": 1.0, "Ink": 1.0}
+NAMES = ("Cedar", "Lining", "Cream", "Deck", "Slate", *SIZE)
 
 
-def step(x, edge, soft):
-    t = np.clip((x - edge) / soft, 0, 1)
-    return (t * t * (3 - 2 * t))[..., None]
+class Grain:
+    """Where one face lies on its sheet: real metres along and across it. On the
+    timber sheet a face takes the row nearest its own width, edge to edge."""
+
+    def __init__(self, paint, width, whole=True):
+        self.size = SIZE.get(paint)
+        self.start = rng.random()
+        if self.size:
+            self.v0, self.dv, self.du = rng.random(), 1 / self.size, 1 / self.size
+            return
+        fit = min(ROWS, key=lambda w: abs(w - width) if width > .05 else w)
+        k = rng.choice([i for i, w in enumerate(ROWS) if w == fit])
+        inset = 0 if whole else .16
+        lo, hi = TOPS[k] + fit * inset, TOPS[k + 1] - fit * inset
+        self.v0, self.dv = lo / WIDE, (hi - lo) / max(width, .001) / WIDE
+        if rng.random() < .5:
+            self.v0, self.dv = hi / WIDE, -self.dv
+        self.du = clamp((hi - lo) / max(width, .001), .7, 1.4) / WIDE
+
+    def at(self, along, across):
+        # Pictures are measured down from the top, and so are these.
+        return (self.start + along * self.du, 1 - (self.v0 + across * self.dv))
 
 
-def sheet(name, dark, body, light, n=1024):
-    """Eight boards, laid in with a flat brush: a body colour, long strokes of
-    light and dark over it, a dry bright edge on top and a dark one beneath."""
-    r = np.random.default_rng(sum(map(ord, name)))
-    y, x = np.mgrid[:n, :n] / n
-    dark, body, light = (np.array(c) / 255 for c in (dark, body, light))
-    bend = y + .006 * wash(r, 5, 9, x, y)
-    long = wash(r, 5, 48, x, bend)
-    stroke = wash(r, 9, 120, x + .02 * wash(r, 7, 7, x, y), bend)
-    hair = wash(r, 22, 300, x, bend)
-    pool = wash(r, 7, 16, x, y)
-    tone = .55 * long + .5 * stroke + .16 * hair + .45 * pool
-    row = np.floor(y * ROWS).astype(int)
-    v = y * ROWS - row
-    tone += r.normal(size=ROWS)[row] * .22
-    rgb = np.broadcast_to(body, (n, n, 3)).copy()
-    rgb += (dark - body) * .62 * step(-tone, .3, .55)
-    rgb += (light - body) * .55 * step(tone, .3, .5)
-    rgb += (light - rgb) * .4 * step(tone, .95, .25)
-    broken = .5 + .5 * np.tanh(1.6 * wash(r, 14, 16, x, y) + .9)
-    rgb += (light * 1.05 - rgb) * (step(v, .87, .05) * broken[..., None]) * .85
-    rgb += (dark * .8 - rgb) * step(-v, -.11, .08) * .7
-    if GHOST:  # what the years left: old paint in patches, salt, green on the gold
-        peel = wash(r, 6, 20, x, bend) + .45 * wash(r, 26, 70, x, bend)
-        if name in ("Cedar", "Lining", "Gilt", "Wool"):
-            old = [np.array(c) / 255 for c in FRESH[name][:3]]
-            rich = old[1] + (old[2] - old[1]) * .5 * step(tone, .3, .5) + (old[0] - old[1]) * .6 * step(-tone, .3, .55)
-            rgb += (rich * .86 - rgb) * step(peel, .3 if name == "Lining" else .5, .3) * (.62 if name == "Lining" else .75)
-        if name == "Gilt":
-            rgb += (np.array((88, 148, 134)) / 255 - rgb) * step(-peel, .5, .3) * .7
-        if name not in ("Moss", "Shell"):
-            rgb += (np.array((204, 210, 204)) / 255 - rgb) * step(wash(r, 9, 40, x, bend) + .5 * hair, .95, .5) * (.13 if name in ("Lining", "Deck", "Wool") else .36)
-    if name == "Canvas":  # sewn cloths instead of boards: seams only
-        rgb += (dark - rgb) * .35 * step(-np.abs(v - .5), -.03, .02)
-    return np.clip(rgb, 0, 1)
+def end_grain(paint, points):
+    """The sawn end of a timber: one tile of rings, from (x, y) in metres."""
+    if paint in SIZE:
+        return [(x / SIZE[paint], y / SIZE[paint]) for x, y in points]
+    tile = rng.randrange(10)
+    reach = max(max(abs(x), abs(y)) for x, y in points)
+    k = min(1, .19 / reach)
+    return [((tile * .4 + .2 + x * k) / WIDE, 1 - (TOPS[-1] + .21 + y * k) / WIDE) for x, y in points]
 
 
 def make_paints():
-    for name, (dark, body, light, rough, metal) in PAINTS.items():
+    for name in NAMES:
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
-        shader = mat.node_tree.nodes["Principled BSDF"]
-        shader.inputs["Roughness"].default_value = rough
-        shader.inputs["Metallic"].default_value = metal
-        pixels = sheet(name, dark, body, light)
-        n = len(pixels)
-        image = bpy.data.images.new(name.lower() + "_boards", n, n)
-        image.pixels.foreach_set(np.dstack((pixels, np.ones((n, n)))).astype(np.float32).ravel())
-        image.update()
-        image.pack()
-        node = mat.node_tree.nodes.new("ShaderNodeTexImage")
-        node.image = image
-        mat.node_tree.links.new(node.outputs[0], shader.inputs["Base Color"])
-        mat.use_backface_culling = name not in ("Canvas",)
-    for name, (rgb, rough) in PLAIN.items():
-        mat = bpy.data.materials.new(name)
-        mat.use_nodes = True
-        shader = mat.node_tree.nodes["Principled BSDF"]
-        shader.inputs["Base Color"].default_value = (*((c / 255) ** 2.2 for c in rgb), 1)
-        shader.inputs["Roughness"].default_value = rough
-        mat.use_backface_culling = True
-        if name == "Glass":
-            shader.inputs["Alpha"].default_value = .5 if GHOST else .3
-            mat.use_backface_culling = False
+        mat.use_backface_culling = name not in ("Canvas", "Glass")
 
 
 # --- the workshop: pieces of timber ------------------------------------------
 
 class Part:
-    """One named mesh. Faces are turned to look along the way they're told."""
+    """One named piece of her. Faces are turned to look along the way they're told.
+    What only the ghost has, or only the kept ship, goes in a mesh of its own."""
 
     def __init__(self, name):
-        self.name, self.points, self.faces, self.slots = name, [], [], []
-        self.uvs, self.tints = [], []
+        self.name, self.only, self.bins = name, "", {}
 
     def face(self, paint, pts, uvs, tints, out):
         pts = [V(p) for p in pts]
@@ -160,37 +98,42 @@ class Part:
         for a, b in zip(pts, pts[1:] + pts[:1]):
             normal += a.cross(b)
         order = range(len(pts)) if normal.dot(V(out)) >= 0 else range(len(pts) - 1, -1, -1)
-        base = len(self.points)
-        self.points += [(p.x, -p.z, p.y) for p in pts]
-        self.faces.append([base + i for i in order])
-        self.uvs += [uvs[i] for i in order]
-        self.tints += [tints[i] for i in order]
-        self.slots.append(paint)
+        points, faces, slots, st, colours = self.bins.setdefault(self.only, ([], [], [], [], []))
+        base = len(points)
+        points += [(p.x, -p.z, p.y) for p in pts]
+        faces.append([base + i for i in order])
+        st += [uvs[i] for i in order]
+        colours += [tints[i] for i in order]
+        slots.append(paint)
 
-    def finish(self, smooth=38):
-        mesh = bpy.data.meshes.new(self.name)
-        mesh.from_pydata(self.points, [], self.faces)
-        names = list(dict.fromkeys(self.slots))
-        for name in names:
-            mesh.materials.append(bpy.data.materials[name])
-        for poly, slot in zip(mesh.polygons, self.slots):
-            poly.material_index = names.index(slot)
-            poly.use_smooth = True
-        # Adding a layer moves the others, so make both before holding either.
-        mesh.uv_layers.new(name="UVMap")
-        mesh.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
-        uv, colour = mesh.uv_layers["UVMap"], mesh.color_attributes["Col"]
-        for i, (st, tint) in enumerate(zip(self.uvs, self.tints)):
-            uv.data[i].uv = st
-            colour.data[i].color = (*(max(0, min(1, c)) for c in tint), 1)
-        bm = bmesh.new()
-        bm.from_mesh(mesh)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004)
-        bm.to_mesh(mesh)
-        bm.free()
-        mesh.set_sharp_from_angle(angle=smooth * pi / 180)
-        thing = bpy.data.objects.new(self.name, mesh)
-        bpy.context.collection.objects.link(thing)
+    def finish(self, smooth=62):
+        for only, (points, faces, slots, st, colours) in self.bins.items():
+            mesh = bpy.data.meshes.new(self.name + only)
+            mesh.from_pydata(points, [], faces)
+            names = list(dict.fromkeys(slots))
+            for name in names:
+                mesh.materials.append(bpy.data.materials[name])
+            mesh.polygons.foreach_set("material_index", [names.index(s) for s in slots])
+            mesh.polygons.foreach_set("use_smooth", [True] * len(slots))
+            # Adding a layer moves the others, so make both before holding either.
+            mesh.uv_layers.new(name="UVMap")
+            mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+            mesh.uv_layers["UVMap"].data.foreach_set("uv", np.array(st, dtype=np.float32).ravel())
+            four = np.ones((len(colours), 4), dtype=np.float32)
+            four[:, :3] = np.clip(np.array(colours), 0, 1.6) / 1.6
+            mesh.color_attributes["Col"].data.foreach_set("color", four.ravel())
+            bm = bmesh.new()
+            bm.from_mesh(mesh)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004)
+            bm.to_mesh(mesh)
+            bm.free()
+            mesh.set_sharp_from_angle(angle=smooth * pi / 180)
+            thing = bpy.data.objects.new(self.name + only, mesh)
+            bpy.context.collection.objects.link(thing)
+            # Big faces hold their own direction, so light rolls over the worn
+            # corners and lies flat on the board.
+            weigh = thing.modifiers.new("Weigh", "WEIGHTED_NORMAL")
+            weigh.keep_sharp, weigh.weight = True, 80
 
 
 def shade(base=.92, spread=.12):
@@ -203,8 +146,9 @@ def times(tint, k):
     return tuple(c * k for c in tint)
 
 
-def board(part, a, b, width, thick, up=(0, 1, 0), paint="Cedar", tint=None, bevel=.022, end=.7):
-    """A straight board from a to b, its worn corners catching the light."""
+def board(part, a, b, width, thick, up=(0, 1, 0), paint="Cedar", tint=None, bevel=.022, end=.8, hewn=0.0):
+    """A straight board from a to b, its corners worn round. hewn is how far, in
+    metres, its edges wander from true: nought is planed, .015 is an old beam."""
     a, b = V(a), V(b)
     along = (b - a).normalized()
     up = V(up)
@@ -212,28 +156,45 @@ def board(part, a, b, width, thick, up=(0, 1, 0), paint="Cedar", tint=None, beve
     up = across.cross(along).normalized()
     w, h = width / 2, thick / 2
     c = min(bevel, w * .6, h * .6)
-    ring = [(-w + c, h), (w - c, h), (w, h - c), (w, -h + c), (w - c, -h), (-w + c, -h), (-w, -h + c), (-w, h - c)]
-    tint = tint or shade()
-    row, start, length = rng.randrange(ROWS), rng.random(), (b - a).length
-    lip = min(.05, length * .2)
-    stops = [(0, end), (lip, 1), (length - lip, 1), (length, end)]
-    at = [[a + along * d + across * x + up * y for x, y in ring] for d, _ in stops]
-    for i in range(8):
-        j = (i + 1) % 8
-        out = across * (ring[i][0] + ring[j][0]) / w + up * (ring[i][1] + ring[j][1]) / h
-        flat = i % 2 == 0
-        lo, hi = ((row + .08) / ROWS, (row + .97) / ROWS) if flat else ((row + .9) / ROWS, (row + .97) / ROWS)
-        for k in range(3):
-            u0, u1 = start + stops[k][0] / 4, start + stops[k + 1][0] / 4
-            t0, t1 = times(tint, stops[k][1]), times(tint, stops[k + 1][1])
+    tint, length = tint or shade(), (b - a).length
+    lip = min(.045, length * .15)
+    n = max(1, round((length - 2 * lip) / (.34 if hewn else .85)))
+    stops = [0, *(lip + (length - 2 * lip) * i / n for i in range(n + 1)), length]
+    rings = []
+    for i, d in enumerate(stops):
+        last = i in (0, len(stops) - 1)
+        ring = []
+        for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1)):
+            cut, x, y = c * (1.35 if last else 1), w, h
+            if hewn:
+                cut = min(c * chip.uniform(.6, 1.9), w * .7, h * .7)
+                x, y = w - chip.uniform(0, hewn), h - chip.uniform(0, hewn)
+                if not last and chip.random() < .1:  # a knock out of the edge
+                    cut = min(cut + chip.uniform(.012, .03), w * .8, h * .8)
+            if last:
+                x, y = x - lip * .16, y - lip * .16
+            p, q = (sx * (x - cut), sy * y), (sx * x, sy * (y - cut))
+            ring += [p, q] if sx * sy > 0 else [q, p]
+        rings.append(ring[1:] + ring[:1])
+    at = [[a + along * d + across * x + up * y for x, y in ring] for d, ring in zip(stops, rings)]
+    slope = c * 1.414
+    broad, deep = w * 2 - 2 * c + 2 * slope, h * 2 - 2 * c
+    top, low = Grain(paint, broad), Grain(paint, broad)
+    left, right = Grain(paint, max(deep, .02), False), Grain(paint, max(deep, .02), False)
+    faces = [(7, 0, top, 0, slope), (0, 1, top, slope, broad - slope), (1, 2, top, broad - slope, broad), (2, 3, right, 0, deep),
+             (3, 4, low, 0, slope), (4, 5, low, slope, broad - slope), (5, 6, low, broad - slope, broad), (6, 7, left, 0, deep)]
+    for i, j, grain, v0, v1 in faces:
+        out = across * (rings[0][i][0] + rings[0][j][0]) / w + up * (rings[0][i][1] + rings[0][j][1]) / h
+        for k in range(len(stops) - 1):
+            t0, t1 = times(tint, end if k == 0 else 1), times(tint, end if k == len(stops) - 2 else 1)
             part.face(paint, [at[k][i], at[k + 1][i], at[k + 1][j], at[k][j]],
-                      [(u0, lo), (u1, lo), (u1, hi), (u0, hi)], [t0, t1, t1, t0], out)
-    for k, way in ((0, -along), (3, along)):
-        uv = [(start + x * .2, (row + .5 + y / max(thick, width) * .3) / ROWS) for x, y in ring]
-        part.face(paint, at[k], uv, [times(tint, end * .9)] * 8, way)
+                      [grain.at(stops[k], v0), grain.at(stops[k + 1], v0), grain.at(stops[k + 1], v1), grain.at(stops[k], v1)],
+                      [t0, t1, t1, t0], out)
+    for k, way in ((0, -along), (-1, along)):
+        part.face(paint, at[k], end_grain(paint, rings[k]), [times(tint, end)] * 8, way)
 
 
-def box(part, x, y, z, paint="Cedar", tint=None, bevel=.025):
+def box(part, x, y, z, paint="Cedar", tint=None, bevel=.025, hewn=0.0):
     """A box between pairs of x, y and z, as one board along its longest side."""
     size = [abs(p[1] - p[0]) for p in (x, y, z)]
     mid = [(p[0] + p[1]) / 2 for p in (x, y, z)]
@@ -241,9 +202,24 @@ def box(part, x, y, z, paint="Cedar", tint=None, bevel=.025):
     a, b = list(mid), list(mid)
     a[k], b[k] = a[k] - size[k] / 2, b[k] + size[k] / 2
     if k == 1:
-        board(part, a, b, size[0], size[2], (0, 0, 1), paint, tint, bevel, .85)
+        board(part, a, b, size[0], size[2], (0, 0, 1), paint, tint, bevel, .85, hewn)
     else:
-        board(part, a, b, size[2] if k == 0 else size[0], size[1], (0, 1, 0), paint, tint, bevel, .85)
+        board(part, a, b, size[2] if k == 0 else size[0], size[1], (0, 1, 0), paint, tint, bevel, .85, hewn)
+
+
+def round_grain(paint, girth, sides):
+    """How a round timber wears its sheet: there and back across a board, as many
+    times as it takes to go round, so there is never a seam. Gives v at each side."""
+    if paint == "Rope":
+        return 1 / max(girth, .001) / 1.6, [k / sides for k in range(sides + 1)]
+    folds = 2 * max(1, round(girth / 2 / .4))
+    grain = Grain(paint, girth / folds, False)
+    v = []
+    for k in range(sides + 1):
+        t = folds * k / sides
+        t = t % 2
+        v.append(grain.at(0, girth / folds * (t if t <= 1 else 2 - t))[1])
+    return grain.du, v
 
 
 def tube(part, path, radii, paint="Rope", sides=8, tint=None, caps=True):
@@ -251,68 +227,94 @@ def tube(part, path, radii, paint="Rope", sides=8, tint=None, caps=True):
     path = [V(p) for p in path]
     radii = radii if isinstance(radii, (list, tuple)) else [radii] * len(path)
     tint = tint or shade(.95, .05)
-    row, d, rings, across = rng.randrange(ROWS), rng.random(), [], None
+    du, v = round_grain(paint, tau * max(radii), sides)
+    d, rings, across = rng.random(), [], None
     for i, p in enumerate(path):
         way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
         across = way.orthogonal() if across is None else across - way * across.dot(way)
         across.normalize()
         over = way.cross(across)
-        d += 0 if i == 0 else (p - path[i - 1]).length / 4
+        d += 0 if i == 0 else (p - path[i - 1]).length * du
         rings.append((d, [p + (across * cos(t) + over * sin(t)) * radii[i] for t in (tau * k / sides for k in range(sides))]))
     for i, ((d0, r0), (d1, r1)) in enumerate(zip(rings, rings[1:])):
         for k in range(sides):
             m = (k + 1) % sides
-            v0, v1 = ((row + .1 + .8 * abs(1 - 2 * q / sides)) / ROWS for q in (k, k + 1))
-            part.face(paint, [r0[k], r1[k], r1[m], r0[m]], [(d0, v0), (d1, v0), (d1, v1), (d0, v1)],
+            part.face(paint, [r0[k], r1[k], r1[m], r0[m]], [(d0, v[k]), (d1, v[k]), (d1, v[k + 1]), (d0, v[k + 1])],
                       [tint] * 4, (r0[k] + r0[m]) / 2 - path[i] + (r1[k] + r1[m]) / 2 - path[i + 1])
     if caps:
-        for ring, way in ((rings[0], path[0] - path[1]), (rings[-1], path[-1] - path[-2])):
-            part.face(paint, ring[1], [(ring[0], (row + .5) / ROWS)] * sides, [times(tint, .85)] * sides, way)
+        for k, way in ((0, path[0] - path[1]), (-1, path[-1] - path[-2])):
+            flat = [(cos(tau * q / sides) * radii[k], sin(tau * q / sides) * radii[k]) for q in range(sides)]
+            part.face(paint, rings[k][1], end_grain(paint, flat), [times(tint, .85)] * sides, way)
 
 
 def lathe(part, centre, profile, paint="Cedar", sides=12, tint=None, arc=(0, tau), inside=False):
-    """A turned shape: (radius, height) pairs spun about an upright line."""
-    centre, tint, row = V(centre), tint or shade(.95, .06), rng.randrange(ROWS)
+    """A turned shape: (radius, height) pairs spun about an upright line. The
+    grain runs up it, as in anything turned from one post."""
+    centre, tint = V(centre), tint or shade(.95, .06)
     a0, a1 = arc
     spun = [[centre + V((cos(t) * r, y, sin(t) * r)) for t in (a0 + (a1 - a0) * k / sides for k in range(sides + 1))]
             for r, y in profile]
-    d = 0
+    du, v = round_grain(paint, (a1 - a0) * max(r for r, _ in profile), sides)
+    d = rng.random()
     for (p, lo), (q, hi) in zip(zip(profile, spun), zip(profile[1:], spun[1:])):
-        run = hypot(q[0] - p[0], q[1] - p[1])
+        run = hypot(q[0] - p[0], q[1] - p[1]) * du
         for k in range(sides):
             t = a0 + (a1 - a0) * (k + .5) / sides
             out = V((cos(t) * (q[1] - p[1]), p[0] - q[0], sin(t) * (q[1] - p[1])))
             if out.length < 1e-6:
                 continue
-            u0, u1 = (k * (a1 - a0) / sides * max(p[0], q[0]) / 4 for k in (k, k + 1))
-            v0, v1 = ((row + .12 + .8 * min(1, e / max(.5, d + run))) / ROWS for e in (d, d + run))
-            part.face(paint, [lo[k], lo[k + 1], hi[k + 1], hi[k]], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)],
+            part.face(paint, [lo[k], lo[k + 1], hi[k + 1], hi[k]], [(d, v[k]), (d, v[k + 1]), (d + run, v[k + 1]), (d + run, v[k])],
                       [tint] * 4, out * (-1 if inside else 1))
         d += run
+
+
+def dish(part, centre, profile, paint="Gilt", sides=56, fine=2.0):
+    """A turned metal piece seen close to: (radius, height, brightness) from the
+    outside in. Flat parts wear their paint straight from above and steep ones round
+    the girth, so nothing pinches at the middle. fine is sheets to the metre."""
+    centre, run = V(centre), 0
+    for (r0, y0, t0), (r1, y1, t1) in zip(profile, profile[1:]):
+        far = run + hypot(r1 - r0, y1 - y0)
+        steep = abs(y1 - y0) > abs(r1 - r0)
+        for k in range(sides):
+            a, b = tau * k / sides, tau * (k + 1) / sides
+            four = [(a, r0, y0, t0, run), (b, r0, y0, t0, run), (b, r1, y1, t1, far), (a, r1, y1, t1, far)]
+            four = [q for i, q in enumerate(four) if q[1] > 0 or i != 3]
+            mid = (a + b) / 2
+            out = V((cos(mid) * (y1 - y0), r0 - r1, sin(mid) * (y1 - y0))) * (1 if y1 > y0 or r1 < r0 else -1)
+            part.face(paint, [centre + V((cos(q[0]) * q[1], q[2], sin(q[0]) * q[1])) for q in four],
+                      [(q[0] * max(r0, r1) * fine, q[4] * fine) if steep else (cos(q[0]) * q[1] * fine, sin(q[0]) * q[1] * fine) for q in four],
+                      [(q[3],) * 3 for q in four], out)
+        run = far
 
 
 def sweep(part, path, side, width, thick, paint="Gilt", tint=None):
     """A moulding laid along a path that lies in an upright plane."""
     path, side = [V(p) for p in path], V(side).normalized()
-    tint, row, d, rings = tint or shade(.97, .04), rng.randrange(ROWS), 0, []
+    tint, d, rings = tint or shade(.97, .04), 0, []
     w, h = width / 2, thick / 2
     c = min(w, h) * .45
+    slope = c * 1.414
     shape = [(-w + c, h), (w - c, h), (w, h - c), (w, -h + c), (w - c, -h), (-w + c, -h), (-w, -h + c), (-w, h - c)]
+    broad, deep = width - 2 * c + 2 * slope, thick - 2 * c
+    top, low, edge = Grain(paint, broad), Grain(paint, broad), Grain(paint, deep, False)
+    spans = [(top, slope, broad - slope), (top, broad - slope, broad), (edge, 0, deep), (low, 0, slope),
+             (low, slope, broad - slope), (low, broad - slope, broad), (edge, deep, 0), (top, 0, slope)]
     for i, p in enumerate(path):
         way = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
         flat = (side - way * side.dot(way)).normalized()
         up = flat.cross(way).normalized()
         up = -up if up.y < -.01 or (abs(up.y) <= .01 and up.z > 0) else up
-        d += 0 if i == 0 else (p - path[i - 1]).length / 4
+        d += 0 if i == 0 else (p - path[i - 1]).length
         rings.append((d, flat, up, [p + flat * x + up * y for x, y in shape]))
     for (d0, f0, u0, r0), (d1, _, _, r1) in zip(rings, rings[1:]):
         for i in range(8):
             j = (i + 1) % 8
-            lo, hi = (row + (.1 if i % 2 == 0 else .9)) / ROWS, (row + .97) / ROWS
+            grain, lo, hi = spans[i]
             out = f0 * (shape[i][0] + shape[j][0]) / w + u0 * (shape[i][1] + shape[j][1]) / h
-            part.face(paint, [r0[i], r1[i], r1[j], r0[j]], [(d0, lo), (d1, lo), (d1, hi), (d0, hi)], [tint] * 4, out)
+            part.face(paint, [r0[i], r1[i], r1[j], r0[j]], [grain.at(d0, lo), grain.at(d1, lo), grain.at(d1, hi), grain.at(d0, hi)], [tint] * 4, out)
     for (d, _, _, r), way in ((rings[0], path[0] - path[1]), (rings[-1], path[-1] - path[-2])):
-        part.face(paint, r, [(d, (row + .5) / ROWS)] * 8, [tint] * 8, way)
+        part.face(paint, r, end_grain(paint, shape), [tint] * 8, way)
 
 
 # --- her lines ---------------------------------------------------------------
@@ -398,43 +400,39 @@ def courses():
     return rows
 
 
-def weather(p):
-    """Weed and wet at the waterline, salt above it, her sides warmer up high."""
-    wet = clamp((1.1 - p.y) / 1.3)
-    salt = clamp(1 - abs(p.y - 1.5) / .8) * .1
-    if GHOST:  # weed climbs higher, and damp runs down from the rails
-        damp = clamp((2.3 - p.y) / 2.2)
-        k = 1 - .12 * clamp((p.y - 5) / 5)
-        return (k * (1 - .62 * damp), k * (1 - .3 * damp), k * (1 - .46 * damp))
-    k = .86 + .14 * clamp((p.y - 1) / 5)
-    return (k * (1 - .55 * wet) - salt * .5, k * (1 - .38 * wet), k * (1 - .3 * wet) + salt * .3)
-
-
 def strake(part, side, lo, hi, z0, z1, paint, proud, inner=False, tint=None, sprung=0.0):
     """One curved board of her skin between two levels, with rounded edges."""
-    n = max(2, round((z1(lo) - z0(lo)) / .8))
-    tint, row, start = tint or shade(.94, .16), rng.randrange(ROWS), rng.random()
-    b = min(.05, (hi - lo) * .18)
+    long = z1(lo) - z0(lo)
+    n = max(1, round(long / .8))
+    lip = min(.035 / max(long, .1), .2)
+    stops = [0, *(lip + (1 - 2 * lip) * i / n for i in range(n + 1)), 1]
+    tint, grain = tint or shade(.94, .16), Grain(paint, hi - lo)
+    b = min(.03, (hi - lo) * .12)
     warp = rng.uniform(-.018, .018)
-    marks = [(lo - .012, -.05, .04), (lo + b, 0, .13), (hi - b, 0, .88), (hi + .012, -.05, .97)]
+    wide, back = hi - lo, -.055 - proud * 1.3
     grid = []
-    for i in range(n + 1):
-        t = i / n
+    for t in stops:
         line = []
-        for level, sink, v in marks:
-            z = z0(level) + (z1(level) - z0(level)) * t
+        last = t in (0, 1)
+        wander = [chip.uniform(-.006, .006) for _ in range(2)]
+        for level, sink, v in ((lo - .012, back, 0), (lo + b + wander[0], 0, b), (hi - b + wander[1], 0, wide - b), (hi + .012, back, wide)):
+            z = z0(level) + (z1(level) - z0(level)) * t + (.012 if t == 1 else -.012 if t == 0 else 0)
             loose = sprung * t * t if sprung > 0 else sprung  # one end started, or the board gone
-            depth = -(loose + proud + sink + warp * (1 - 2 * t)) if not inner else .24 - sink
-            p = skin(side, z, level, depth, 0 if inner else 1)
-            k = weather(p) if not inner else (1, 1, 1)
-            edge = .62 if i in (0, n) else 1
-            line.append((p, (start + z / 4, (row + v) / ROWS), tuple(q * r * edge for q, r in zip(tint, k))))
+            depth = -(loose + proud + sink + warp * (1 - 2 * t) - (.022 if last else 0))
+            if inner:
+                depth = .24 - sink + (.012 if last else 0)
+            line.append((skin(side, z, level, depth, 0 if inner else 1), grain.at(t * long, v), times(tint, .84 if last else 1)))
         grid.append(line)
     out = V((side * (-1 if inner else 1), 0, 0)) + (V((0, 0, 0)) if inner else outward(side, (z0(lo) + z1(lo)) / 2) * .5)
     for a, c in zip(grid, grid[1:]):
         for j in range(3):
             four = [a[j], c[j], c[j + 1], a[j + 1]]
             part.face(paint, [q[0] for q in four], [q[1] for q in four], [q[2] for q in four], out)
+
+
+def transom(y):
+    """How far aft her flat stern is at this height: it leans out as it rises."""
+    return STERN + .06 + .05 * (y - 1)
 
 
 def planking(part, inner=False):
@@ -444,13 +442,19 @@ def planking(part, inner=False):
                 continue
             begin = first((lo + hi) / 2)
             end = STERN - (.05 if inner else 0)
-            cuts, z = [], begin + 1.2 + (index * 1.7) % 3.4
-            while z < end - 1.2:
+            cuts, z = [], begin + .7 + (index * .93) % 2.1
+            while z < end - .8:
                 cuts.append(z)
-                z += rng.uniform(3.0, 4.6)
+                z += rng.uniform(2.3, 3.9)
+            if inner and begin < -1.7:  # the lining is parted by the galley's front wall
+                cuts = sorted([c for c in cuts if abs(c + 1.05) > .7] + [-1.05])
+            if not wale and not inner:  # and a dark skin behind the rest of her planks
+                strake(part, side, lo - .03, hi + .03, lambda level: cuts[0] - .9, lambda level: end, "Slate", -.16, tint=(.25, .25, .25))
             swept = begin not in (-15.5, -16.9)
             top = first(hi + .01) if hi > 4.72 else begin
             edges = [None, *cuts, end]
+            if wale and not inner:  # one dark piece behind the wale, so no butt shows daylight
+                strake(part, side, lo - .02, hi + .02, lambda level: cuts[0] - .4, lambda level: end, "Slate", .03, tint=(.4, .4, .4))
             for a, b in zip(edges, edges[1:]):
                 def z0(level, a=a):
                     if a is not None:
@@ -458,15 +462,28 @@ def planking(part, inner=False):
                     if not swept:
                         return begin
                     return waist_start(level) if level < 7.71 and lo < 7.6 else castle_start(level)
-                tint, sprung = shade(.94, .16), 0.0
-                if GHOST and not inner and not wale and lo > 1.3:
+
+                def z1(level, b=b):  # her sides run right out to the leaning stern
+                    return b if b != end or inner else max(STERN, transom(height(level, STERN)))
+                tint, sprung = shade(.94, .14), 0.0
+                if not wale and chip.random() < .14:  # a plank from a different tree
+                    tint = (tint[0] * .8, tint[1] * .88, tint[2] * 1.02)
+                dark = tint
+                if not inner and not wale and lo > 1.3:
                     luck = dice.random()
                     if luck < .05:
-                        sprung, tint = -.13, (.16, .15, .17)
+                        sprung, dark = -.13, (.16, .15, .17)
                     elif luck < .1 and a is not None:
                         sprung = dice.uniform(.1, .26)
-                strake(part, side, lo, hi, z0, lambda level, b=b: b,
-                       "Slate" if wale else ("Lining" if inner else "Cedar"), .1 if wale and not inner else 0, inner, tint, sprung)
+                paint = "Slate" if wale else "Cedar"
+                if inner and not wale:  # limewash above a wainscot; the crawl and store stay bare
+                    paint = "Cream" if lo > 2.2 and (begin if a is None else a) > -1.2 else "Lining"
+                part.only = "Ghost" if sprung else ""
+                strake(part, side, lo, hi, z0, z1, paint, .1 if wale and not inner else 0, inner, dark, sprung)
+                if sprung:
+                    part.only = "Kept"
+                    strake(part, side, lo, hi, z0, z1, paint, 0, inner, tint)
+                part.only = ""
 
 
 def rim(side, inset=0.0, lift=0.0):
@@ -475,7 +492,7 @@ def rim(side, inset=0.0, lift=0.0):
     at += [(waist_start(q), q) for q in np.linspace(4.7, 7.7, 11)[1:]]
     at += [(z, 7.7) for z in np.linspace(-1.1, castle_start(7.7), 9)[1:]]
     at += [(castle_start(q), q) for q in np.linspace(7.7, 10.4, 11)[1:]]
-    at += [(z, 10.4) for z in np.linspace(6.2, STERN + .15, 9)[1:]]
+    at += [(z, 10.4) for z in np.linspace(6.2, STERN + .62, 9)[1:]]
     return [skin(side, z, level, inset) + V((0, lift, 0)) for z, level in at]
 
 
@@ -486,7 +503,7 @@ def hull():
         sweep(part, rim(side, .02, .06), (side, 0, 0), .5, .16, "Gilt")
         sweep(part, rim(side, -.1, -.1), (side, 0, 0), .16, .16, "Slate")
         post = skin(side, BOW, 4.7)
-        board(part, post + V((0, -1.6, .02)), post + V((0, .42, 0)), .36, .36, (0, 0, 1), "Slate")
+        board(part, post + V((0, -1.6, .02)), post + V((0, .42, 0)), .38, .38, (0, 0, 1), "Slate", bevel=.05, hewn=.014)
         lathe(part, post + V((0, .42, 0)), [(.0, 0), (.2, .02), (.24, .1), (.1, .2), (.17, .32), (.15, .45), (0, .56)], "Gilt")
     # Keel, stem and rudder.
     stem = [skin(1, -16.9, q) for q in np.linspace(-3.1, 2.75, 12)]
@@ -509,7 +526,7 @@ def lining():
             low = 3.5 if z < -1.2 else 1.0
             path = [skin(side, z, q - sheer(z) * .6, .34, 0) for q in np.linspace(low, top, 7)]
             for a, b in zip(path, path[1:]):
-                board(part, a, b, .26, .2, (side, 0, 0), "Lining", shade(.82, .05), end=1)
+                board(part, a, b, .27, .22, (side, 0, 0), "Slate", shade(.95, .05), .045, 1, .014)
     part.finish()
 
 
@@ -556,10 +573,15 @@ def deck(part, y, z0, z1, holes=(), width=.34, paint="Deck", beams=(), base=.94)
         for a, b in zip(path, path[1:]):
             if not any(h[0] < a[0] < h[1] and h[2] < (a[2] + b[2]) / 2 < h[3] for h in holes):
                 board(part, a, b, .34, .09, paint="Lining", tint=shade(.8, .04), end=1)
+    if len(beams) and y < 8:  # the shelf along her sides that the beam ends rest on
+        for s in (-1, 1):
+            ends = [z for z in np.linspace(z0 + .1, z1 - .1, 6) if half(z) > 1.5]
+            for a, b in zip(ends, ends[1:]):
+                board(part, (s * (half(a) - .24), y - .47, a), (s * (half(b) - .24), y - .47, b), .3, .2, paint="Slate", tint=shade(.9, .05), bevel=.035, end=1, hewn=.01)
     for z in beams:
-        w = half(z) - .25
+        w = half(z) + (.06 if y < 8 else -.1)  # right through the lining
         for p, q in minus(-w, w, [h[:2] for h in holes if h[2] < z < h[3]]):
-            board(part, (p, y - .24, z), (q, y - .24, z), .26, .28, paint="Lining", tint=shade(.8, .05))
+            board(part, (p, y - .24, z), (q, y - .24, z), .28, .3, paint="Slate", tint=shade(.95, .06), bevel=.045, hewn=.018)
 
 
 def wall(part, axis, at, u0, u1, y0, y1, openings=(), thick=.16, paint="Lining", row=.36, base=.95):
@@ -574,7 +596,7 @@ def wall(part, axis, at, u0, u1, y0, y1, openings=(), thick=.16, paint="Lining",
     deep = thick + .16
     for a, b, lo, hi in openings:
         for u in (a, b):
-            board(part, spot(u, lo), spot(u, hi + .1), .2, deep, (0, 0, 1) if axis == "x" else (1, 0, 0), "Slate", shade(1, .05))
+            board(part, spot(u, lo), spot(u, hi + .1), .2, deep, (0, 0, 1) if axis == "x" else (1, 0, 0), "Slate", shade(1, .05), .035, hewn=.01)
         board(part, spot(a - .22, hi + .06), spot(b + .22, hi + .06), deep, .24, paint="Slate", tint=shade(1, .05))
         board(part, spot(a - .28, hi + .21), spot(b + .28, hi + .21), deep + .08, .08, paint="Gilt")
 
@@ -596,7 +618,7 @@ BALUSTER = [(.05, 0), (.05, .08), (.035, .11), (.075, .27), (.08, .36), (.045, .
 
 def newel(part, p, tall=1.12):
     p = V(p)
-    board(part, p, p + V((0, tall, 0)), .17, .17, (0, 0, 1), "Slate", shade(1, .05))
+    board(part, p, p + V((0, tall, 0)), .18, .18, (0, 0, 1), "Slate", shade(1, .05), .03, hewn=.007)
     lathe(part, p + V((0, tall, 0)), [(.0, 0), (.12, .01), (.12, .05), (.06, .08), (.1, .15), (.09, .22), (0, .28)], "Gilt", 10)
 
 
@@ -605,10 +627,11 @@ def rail(part, a, b, tall=1.0, posts=(True, True)):
     a, b = V(a), V(b)
     n = max(1, round((b - a).length / .34))
     for i in range(1, n):
-        lost = GHOST and dice.random() < .16
-        lathe(Part("Lost") if lost else part, a.lerp(b, i / n), [(r, y * (tall - .1) / .76 + .02) for r, y in BALUSTER], "Cedar", 7, shade(.95, .08))
+        part.only = "Kept" if dice.random() < .16 else ""  # the ghost has lost some
+        lathe(part, a.lerp(b, i / n), [(r, y * (tall - .1) / .76 + .055) for r, y in BALUSTER], "Cedar", 12, times(shade(.84, .06), 1))
+    part.only = ""
     lift = V((0, tall, 0))
-    board(part, a + lift, b + lift, .17, .1, paint="Slate", tint=shade(1.05, .04))
+    board(part, a + lift, b + lift, .18, .1, paint="Slate", tint=shade(1.05, .04), bevel=.03, hewn=.008)
     board(part, a + lift + V((0, .06, 0)), b + lift + V((0, .06, 0)), .1, .035, paint="Gilt")
     board(part, a + V((0, .05, 0)), b + V((0, .05, 0)), .13, .1, paint="Slate")
     for at, wanted in ((a, posts[0]), (b, posts[1])):
@@ -626,14 +649,14 @@ def decks():
     deck(part, FLOOR, -1.0, 11.75, width=.42, base=.86)
     deck(part, GALLERY, -.95, 11.75, [(-2.8, 2.8, -1.5, 7.5)], width=.3, beams=np.arange(-.2, 11.6, 1.6), base=.9)
     for s in (-1, 1):
-        box(part, (s * 2.72, s * 2.9), (GALLERY - .34, GALLERY + .02), (-.95, 7.6), "Slate")
+        box(part, (s * 2.7, s * 3.08), (GALLERY - .36, GALLERY + .02), (-.95, 7.6), "Slate", bevel=.045, hewn=.016)
         for z in (.4, 7.5):
-            board(part, (s * 2.95, FLOOR, z), (s * 2.95, GALLERY - .3, z), .28, .28, (0, 0, 1), "Slate")
-            for way in (-1, 1):
-                board(part, (s * 2.95, 2.9, z), (s * 2.95, GALLERY - .3, z + way * .75), .16, .2, (1, 0, 0), "Lining", shade(.8))
+            board(part, (s * 2.95, FLOOR, z), (s * 2.95, GALLERY - .3, z), .3, .3, (0, 0, 1), "Slate", bevel=.05, hewn=.016)
+            for way in (-1, 1) if z < 5 else (-1,):  # knees run well up into the beam
+                board(part, (s * 2.93, 2.78, z), (s * 2.93, GALLERY - .2, z + way * .92), .17, .22, (1, 0, 0), "Slate", shade(.95), .04, hewn=.012)
         rail(part, (s * 2.84, GALLERY, -.9), (s * 2.84, GALLERY, 3.3))
         rail(part, (s * 2.84, GALLERY, 3.3), (s * 2.84, GALLERY, 7.54), posts=(False, True))
-    box(part, (-2.8, 2.8), (GALLERY - .34, GALLERY + .02), (7.45, 7.6), "Slate")
+    box(part, (-2.8, 2.8), (GALLERY - .34, GALLERY + .02), (7.43, 7.62), "Slate", bevel=.045, hewn=.016)
     rail(part, (-.96, GALLERY, 7.54), (2.84, GALLERY, 7.54), posts=(True, False))
     part.finish()
 
@@ -645,19 +668,22 @@ def rooms():
         return lambda y: k * (half(z) - .1)
     # The great window looks out over the foredeck at the lantern.
     door, window = (-3.1, -1.9, FLOOR, 3.05), (-2.75, 2.75, 3.75, 6.1)
-    wall(part, "x", -1.05, inside(-1, -1), inside(-1, 1), FLOOR, MAIN - .1, [window, door], .2)
+    wall(part, "x", -1.05, inside(-1, -1), inside(-1, 1), FLOOR, MAIN - .1, [window, door], .2, "Cream")
     for x in (-1.85, -.95, .95, 1.85):
         board(part, (x, 3.75, -1.05), (x, 6.1, -1.05), .07, .09, (0, 0, 1), "Slate")
     for side in (-1, 1):  # knees rounding the window's top corners
         curve = [(side * (2.7 - 1.15 * (1 - cos(t))), 6.05 - 1.0 * (1 - sin(t)), -1.05) for t in np.linspace(0, pi / 2, 8)]
         sweep(part, curve, (0, 0, 1), .26, .14, "Gilt")
     box(part, (-3.0, 3.0), (3.62, 3.76), (-1.3, -.8), "Slate")
-    wall(part, "x", 11.72, inside(11.7, -1), inside(11.7, 1), FLOOR, HELM - .1, [], .1)
+    wall(part, "x", 11.72, inside(11.7, -1), inside(11.7, 1), FLOOR, HELM - .1, [], .1, "Cream")
+    for x0, x1 in ((-6.4, -3.25), (-1.75, 6.4)):  # a skirting where the floor meets the wall
+        board(part, (x0, FLOOR + .07, -.93), (x1, FLOOR + .07, -.93), .07, .2, paint="Slate", tint=shade(.9))
+    board(part, (-6.0, FLOOR + .07, 11.64), (6.0, FLOOR + .07, 11.64), .07, .2, paint="Slate", tint=shade(.9))
     # The captain's cabin.
     wall(part, "x", 6.27, -4.2, 4.2, MAIN, HELM - .1, [(1.3, 2.5, MAIN, 8.7), (-3.5, -.7, 7.5, 8.75), (2.9, 3.8, 7.5, 8.75)], .15, "Cedar")
     for s in (-1, 1):
         wall(part, "z", s * 4.12, 6.2, 11.7, MAIN, HELM - .1, [], .15, "Cedar")
-        board(part, (s * 4.16, MAIN, 6.24), (s * 4.16, HELM, 6.24), .3, .3, (0, 0, 1), "Slate")
+        board(part, (s * 4.16, MAIN, 6.24), (s * 4.16, HELM, 6.24), .3, .3, (0, 0, 1), "Slate", bevel=.045, hewn=.014)
     for lo, hi, n in ((-3.5, -.7, 5), (2.9, 3.8, 2)):
         for i in range(1, n):
             x = lo + (hi - lo) * i / n
@@ -673,12 +699,14 @@ def rooms():
             a, b = V((x0, 0, z0)), V((x1, 0, z1))
             way = (b - a).normalized()
             out = V((way.z, 0, -way.x))  # away from the passage, which is on the left hand
+            board(part, a + out * .2 + V((0, FLOOR + 1.3, 0)), b + out * .2 + V((0, FLOOR + 1.3, 0)), 2.6, .05, out, "Slate", (.25, .25, .25))
             for i in range(6):
                 y = FLOOR + .22 + i * .43
                 d = out * -(.05 + rng.uniform(0, .05))
                 board(part, a - d + V((0, y, 0)), b - d + V((0, y + rng.uniform(-.03, .03), 0)), .41, .1, out, "Lining", shade(.72, .12))
             for end in (a, b):
                 board(part, end + out * .02 + V((0, FLOOR, 0)), end + out * .02 + V((0, FORE - .1, 0)), .2, .2, out, "Slate")
+    board(part, (-.25, FLOOR - .16, -7.6), (-.25, FLOOR - .16, -1.1), 6.1, .06, paint="Slate", tint=(.25, .25, .25))  # no daylight between the boards
     for a, b, p, q in strips(-3.3, 2.8, .4, [], lambda x: (-7.6, -1.1)):
         board(part, ((a + b) / 2, FLOOR - .05, p), ((a + b) / 2, FLOOR - .05, q), b - a - .015, .1, paint="Deck", tint=shade(.7, .1))
     stairs(part, 5.55, 4.6, GALLERY, MAIN - GALLERY, 4.0, 1.7, 15, False)
@@ -706,7 +734,7 @@ def window(part, x, y, z, w, h, facing):
     p = V((x, y, z))
     arch = [(-w / 2, 0)] + [(-w / 2 * cos(t), h - w / 2 + w / 2 * sin(t)) for t in np.linspace(0, pi, 9)] + [(w / 2, 0)]
     pts = [p + a * q + V((0, r, 0)) + f * .02 for q, r in arch]
-    part.face("Ink" if GHOST and dice.random() < .4 else "Pane", pts, [(0, 0)] * len(pts), [(1, 1, 1)] * len(pts), f)
+    part.face("Pane", pts, [(0, 0)] * len(pts), [(1, 1, 1)] * len(pts), f)
     sweep(part, [p + a * q + V((0, r, 0)) + f * .06 for q, r in arch], f, .14, .1, "Gilt")
     board(part, p - a * (w / 2 + .1) + f * .08, p + a * (w / 2 + .1) + f * .08, .22, .1, paint="Gilt")
     board(part, p + f * .04, p + V((0, h, 0)) + f * .04, .045, .05, f, "Slate")
@@ -717,14 +745,13 @@ def window(part, x, y, z, w, h, facing):
 def stern():
     part = Part("Stern")
 
-    def back(y):
-        return STERN + .06 + .05 * (y - 1)
+    back = transom
     for lo, hi, wale in courses():
         y0, y1 = height(lo, STERN), height(hi, STERN)
         y, w = (y0 + y1) / 2, skin(1, STERN, (lo + hi) / 2).x
         cuts = [-w, rng.uniform(-.6, -.1) * w, rng.uniform(.1, .6) * w, w]
         for a, b in zip(cuts, cuts[1:]):
-            tint = tuple(p * q for p, q in zip(shade(.92, .15), weather(V((0, y, 0)))))
+            tint = shade(.92, .15)
             board(part, (a + .005, y, back(y)), (b - .005, y, back(y)), y1 - y0 - .012, .24 if wale else .12, (0, 0, 1),
                   "Slate" if wale else "Cedar", tint)
     for s in (-1, 1):
@@ -786,26 +813,32 @@ def bow():
     tube(part, [(0, 3.18, -18.45), (0, 3.33, -18.1), (0, 3.28, -17.6)], [.07, .05, .01], "Slate", 6)
     for s in (-1, 1):
         lathe(part, (s * .15, 3.07, -18.62), [(0, -.045), (.045, 0), (0, .045)], "Ink", 8)
-        for i in range(7):  # feathers folded back along her bows
-            level = 2.5 - i * .24
-            z0, z1 = -16.75 + i * .06, -13.6 - i * .32
+        root = [skin(s, z, y, -.02) for z, y in ((-16.95, 2.1), (-16.75, 2.05), (-16.4, 1.95), (-15.9, 1.82), (-15.3, 1.7))]
+        tube(part, root, [.05, .24, .3, .22, .03], "Gilt", 16)  # her shoulder, which the wing grows from
+        for i in range(5):  # short feathers lying over the long ones
+            level = 2.42 - i * .25
+            run = [skin(s, -16.7 + (1.75 - i * .1) * k, level - .3 * k * k, -.1) for k in np.linspace(0, 1, 7)]
+            tube(part, run, [.02, .12, .14, .135, .11, .07, .012], "Gilt", 9)
+        for i in range(9):  # feathers folded back along her bows
+            level = 2.52 - i * .185
+            z0, z1 = -16.6 + i * .04, -13.6 - i * .25
             run = [skin(s, z, level - .5 * k * k, -.07) for k, z in ((k, z0 + (z1 - z0) * k) for k in np.linspace(0, 1, 9))]
-            tube(part, run, [.12, .15, .16, .155, .14, .12, .095, .065, .02], "Gilt", 7)
+            tube(part, run, [.02, .11, .14, .145, .135, .12, .095, .065, .012], "Gilt", 9)
     # The great spar over the walkway, and the frame that carries it.
     heel, tip = V((0, 7.2, -13.2)), V((0, HOOK + .3, LAMP_Z - .3))
     run = [heel.lerp(tip, t) for t in np.linspace(-.06, 1, 12)]
-    tube(part, run, list(np.linspace(.42, .27, 12)), "Cedar", 14, shade(.85, .02))
+    tube(part, run, list(np.linspace(.42, .27, 12)), "Cedar", 24, shade(.85, .02))
     for t in (.02, .1, .4, .55, .7, .85, .97):
         p, q = heel.lerp(tip, t), heel.lerp(tip, t + .018)
         r = .42 - .15 * t + .05
-        tube(part, [p, q], r, "Gilt", 14)
+        tube(part, [p, q], r, "Gilt", 24)
     neck = bezier([tip, tip + V((0, .8, -1.5)), tip + V((0, 2.5, -1.3)), tip + V((0, 2.1, .2))], 16)
     tube(part, neck, list(np.linspace(.27, .1, 16)), "Gilt", 10)
     for s in (-1, 1):
-        board(part, (s * 1.3, FORE, -13.2), (s * 1.12, 6.75, -13.2), .34, .34, (0, 0, 1), "Slate")
-        board(part, (s * 1.2, 5.6, -13.2), (s * .4, 6.75, -13.2), .2, .24, (0, 0, 1), "Lining")
+        board(part, (s * 1.3, FORE, -13.2), (s * 1.12, 6.75, -13.2), .36, .36, (0, 0, 1), "Slate", bevel=.055, hewn=.018)
+        board(part, (s * 1.2, 5.6, -13.2), (s * .4, 6.75, -13.2), .2, .24, (0, 0, 1), "Slate", bevel=.04, hewn=.012)
         lathe(part, (s * 1.42, 7.04, -13.2), [(0, 0), (.17, .02), (.2, .1), (.08, .18), (.13, .28), (0, .4)], "Gilt", 10)
-    board(part, (-1.6, 6.9, -13.2), (1.6, 6.9, -13.2), .42, .32, paint="Slate")
+    board(part, (-1.6, 6.9, -13.2), (1.6, 6.9, -13.2), .42, .34, paint="Slate", bevel=.055, hewn=.018)
     # The walkway: cross boards between rope rails, slung from the spar.
     a, b = V((0, FORE, -15.1)), V((0, LAMP_FLOOR, LAMP_Z + 2.35))
     n = 26
@@ -844,19 +877,19 @@ def lantern():
     for i in range(10):
         a = turn + tau * i / 10
         bar = [at(a, bulge(t), low + (high - low) * t) for t in np.linspace(0, 1, 9)]
-        tube(part, bar, [.13, .1, .09, .085, .085, .085, .09, .1, .13], "Slate", 8)
+        tube(part, bar, [.13, .1, .09, .085, .085, .085, .09, .1, .13], "Iron", 8)
         lathe(part, bar[4] - V((0, .09, 0)), [(.08, 0), (.14, .05), (.14, .13), (.08, .18)], "Gilt", 8)
         if i == 9:  # the way in
             continue
         for j in range(8):
-            if GHOST and i in (2, 6) and j > 3 + (i == 6):  # two panes broken
-                continue
+            part.only = "Kept" if i in (2, 6) and j > 3 + (i == 6) else ""  # two panes broken
             t0, t1 = j / 8, (j + 1) / 8
             for k in range(3):
                 b0, b1 = a + tau / 10 * k / 3, a + tau / 10 * (k + 1) / 3
                 pts = [at(b0, bulge(t0) - .04, low + (high - low) * t0), at(b1, bulge(t0) - .04, low + (high - low) * t0),
                        at(b1, bulge(t1) - .04, low + (high - low) * t1), at(b0, bulge(t1) - .04, low + (high - low) * t1)]
                 part.face("Glass", pts, [(0, 0)] * 4, [(1, 1, 1)] * 4, at(b0, 1, 0) - c)
+    part.only = ""
     gap = (turn, turn + tau * 9 / 10)
 
     def hoop(radius, y, gauge, paint="Gilt", arc=(0, tau)):
@@ -866,19 +899,30 @@ def lantern():
     hoop(bulge(1), high, .14)
     for t in (.28, .72):
         hoop(bulge(t), low + (high - low) * t, .06, "Gilt", gap)
-    for i in range(24):  # the floor, boards like slices of a pie
-        a0, a1 = tau * i / 24, tau * (i + 1) / 24
-        tint = shade(.92, .13)
-        pts = [at(a0 + .008, .3, LAMP_FLOOR), at(a0 + .003, 2.5, LAMP_FLOOR), at(a1 - .003, 2.5, LAMP_FLOOR), at(a1 - .008, .3, LAMP_FLOOR)]
-        k = rng.randrange(ROWS)
-        part.face("Deck", pts, [(0, (k + .4) / ROWS), (.55, (k + .1) / ROWS), (.55, (k + .95) / ROWS), (0, (k + .6) / ROWS)], [tint] * 4, (0, 1, 0))
-    lathe(part, c, [(0, LAMP_FLOOR - .001), (2.52, LAMP_FLOOR - .02)], "Ink", 24)
-    lathe(part, c, [(.32, LAMP_FLOOR), (.32, LAMP_FLOOR + .03), (0, LAMP_FLOOR + .03)], "Gilt", 20)
+    n, wide = 15, 5.0 / 15
+    for i in range(n):  # the floor: straight boards, cut to the ring
+        x0, x1 = -2.5 + i * wide, -2.5 + (i + 1) * wide
+        ends = [sqrt(max(0, 2.5 ** 2 - x * x)) for x in (x0, x1)]
+        joint = rng.uniform(-.9, .9)
+        for front in (False, True):
+            if front and min(ends) < 1:
+                continue
+            tint, grain = shade(.92, .16), Grain("Deck", wide)
+            whole = min(ends) < 1
+            lines = []
+            for x, e in ((x0 + .007, ends[0]), (x0 + .02, ends[0]), (x1 - .02, ends[1]), (x1 - .007, ends[1])):
+                lines.append((x, (-e if not front else joint + .004), (e if front or whole else joint - .004)))
+            for k, ((xa, a0, a1), (xb, b0, b1)) in enumerate(zip(lines, lines[1:])):
+                ya, yb = LAMP_FLOOR - .012 * (k == 0), LAMP_FLOOR - .012 * (k == 2)  # worn edges
+                part.face("Deck", [c + V((xa, ya, a0)), c + V((xa, ya, a1)), c + V((xb, yb, b1)), c + V((xb, yb, b0))],
+                          [grain.at(a0, xa - x0), grain.at(a1, xa - x0), grain.at(b1, xb - x0), grain.at(b0, xb - x0)], [tint] * 4, (0, 1, 0))
+    lathe(part, c, [(0, LAMP_FLOOR - .03), (2.52, LAMP_FLOOR - .03)], "Ink", 24)
+    lathe(part, c, [(2.68, 5.63), (2.25, 5.61)], "Iron", 40)
     bowl = [(2.62, 5.62), (2.72, 5.45), (2.5, 5.2), (2.0, 4.85), (1.35, 4.6), (.7, 4.42), (.42, 4.2)]
-    lathe(part, c, bowl[::-1], "Slate", 30)
+    lathe(part, c, bowl[::-1], "Iron", 30)
     lathe(part, c, [(0, 3.35), (.13, 3.5), (.22, 3.75), (.1, 3.92), (.3, 4.05), (.46, 4.2), (.3, 4.32)], "Gilt", 16)
     roof = [(2.5, 9.12), (3.2, 9.16), (3.28, 9.3), (2.75, 9.5), (2.05, 9.85), (1.45, 10.2), (1.1, 10.5)]
-    lathe(part, c, roof, "Slate", 30)
+    lathe(part, c, roof, "Iron", 30)
     lathe(part, c, [(2.5, 9.14), (1.1, 10.1), (0, 10.3)], "Lining", 30, inside=True)
     for i in range(10):
         a = turn + tau * i / 10
@@ -888,19 +932,25 @@ def lantern():
     lathe(part, c, [(1.12, 10.45), (1.2, 10.55), (.82, 10.65), (.78, 10.95), (.98, 11.02), (.55, 11.2), (.2, 11.35), (.1, 11.5)], "Gilt", 20)
     ring = [c + V((cos(q) * .42, 11.85 + sin(q) * .42, 0)) for q in np.linspace(0, tau, 21)]
     tube(part, ring, .085, "Gilt", 8, caps=False)
-    tube(part, [c + V((0, 12.2, 0)), c + V((0, 13.95, -.1))], .06, "Slate", 7)
+    tube(part, [c + V((0, 12.2, 0)), c + V((0, 13.95, -.1))], .06, "Iron", 7)
     # The dead burner, waiting for a flame.
     burner = c + V((0, LAMP_FLOOR, -.9))
-    lathe(part, burner, [(.5, 0), (.5, .1), (.3, .18), (.16, .4), (.16, .62), (.42, .8), (.55, .95), (.5, 1.02), (.36, .98), (0, .9)], "Gilt", 18)
-    tube(part, [burner + V((0, .9, 0)), burner + V((.02, 1.12, 0)), burner + V((-.03, 1.3, .02))], [.07, .06, .03], "Ink", 6)
+    foot = [(.5, 0, .7), (.51, .03, .9), (.5, .1, .95), (.46, .12, .9), (.3, .18, .8), (.2, .28, .85), (.16, .4, .9), (.155, .54, .9), (.17, .62, .85),
+            (.28, .69, .8), (.42, .8, .85), (.51, .9, .9), (.545, .96, .95), (.553, .985, 1), (.545, 1.005, 1.05), (.525, 1.013, 1.05), (.505, 1.005, 1)]
+    well = [(.505, 1.005, 1), (.485, .988, .85), (.44, .976, .85), (.3, .968, .8), (.21, .965, .62), (.17, .964, .25), (.1, .963, .16), (0, .962, .12)]  # a shallow bowl, sooty round the wick
+    dish(part, burner, foot)
+    dish(part, burner, well)
+    tube(part, [burner + V(q) for q in ((0, .95, 0), (.008, 1.02, 0), (.014, 1.09, 0), (.004, 1.15, .006))], [.03, .027, .025, .022], "Ink", 10)
+    for lean, high in ((-.022, .055), (.004, .07), (.026, .048)):  # its frayed end, which glows once it's lit
+        tube(part, [burner + V((.004, 1.135, .006)), burner + V((.004 + lean * .5, 1.15 + high * .5, .006)), burner + V((.004 + lean, 1.15 + high, .01))], [.013, .009, .002], "Flame", 6, (.6, .14, .03))
     part.finish()
 
 
 # --- rig ----------------------------------------------------------------------
 
-def cant(y):
+def cant(y, ghost=True):
     """How far a yard has slipped out of level: metres up for each metre across."""
-    return 0 if not GHOST else .16 if y > 20 else -.045
+    return 0 if not ghost else .16 if y > 20 else -.045
 
 
 def cloth_left(u, v, seed):
@@ -934,7 +984,7 @@ def trim(corners, left):
 def rig():
     part = Part("Rig")
     x, z = 0, 4.7
-    tube(part, [(x, y, z) for y in (1, 6, 12, 18, 24)], [.42, .4, .36, .3, .2], "Cedar", 14, shade(.8, .02))
+    tube(part, [(x, y, z) for y in (1, 6, 12, 18, 24)], [.42, .4, .36, .3, .2], "Cedar", 24, shade(.8, .02))
     for y in (1.05, 2.9, 5.9, 6.65, 8.4, 12.2, 15):
         lathe(part, (x, y, z), [(.4, 0), (.47, .02), (.47, .2), (.4, .22)], "Slate" if y not in (6.65, 15) else "Gilt", 14)
     lathe(part, (x, 17.6, z), [(.3, 0), (.5, .3), (1.05, .62), (1.12, .7), (1.12, .8), (.3, .82)], "Cedar", 16)
@@ -943,13 +993,15 @@ def rig():
         lathe(part, (x + cos(a) * 1.02, 18.4, z + sin(a) * 1.02), [(r * .7, y * .75) for r, y in BALUSTER], "Cedar", 6)
     tube(part, [(x + cos(q) * 1.02, 19.02, z + sin(q) * 1.02) for q in np.linspace(0, tau, 25)], .06, "Gilt", 7, caps=False)
     lathe(part, (x, 23.9, z), [(.2, 0), (.3, .06), (.16, .2), (.24, .4), (.12, .6), (0, .95)], "Gilt", 12)
-    for y, w in ((17.1, 6.3), (22.4, 4.4)):
-        slip = cant(y)
+    for y, w, ghost in ((17.1, 6.3, True), (22.4, 4.4, True), (17.1, 6.3, False), (22.4, 4.4, False)):
+        slip = cant(y, ghost)
+        part.only = "Ghost" if ghost else "Kept"
         yard = [(q * w, y - .22 * q * q + slip * q * w, z - .55) for q in np.linspace(-1, 1, 9)]
         tube(part, yard, [.08, .13, .16, .19, .2, .19, .16, .13, .08], "Cedar", 10, shade(.75, .02))
         for q in (-.93, .93):
             lathe(part, (q * w, y - .3 + slip * q * w, z - .55), [(.13, 0), (.17, .04), (.17, .2), (.13, .24)], "Gilt", 8)
         tube(part, [(-w * .9, y - .1 - slip * w * .9, z - .55), (0, y + 1.5, z - .2), (w * .9, y - .1 + slip * w * .9, z - .55)], .03, "Rope", 5)
+    part.only = ""
     for s in (-1, 1):  # shrouds, with ratlines to climb
         feet = [skin(s, q, 7.7, -.1) + V((0, .1, 0)) for q in (3.1, 4.0, 4.9)]
         head = V((s * .5, 17.6, z))
@@ -964,9 +1016,10 @@ def rig():
         tube(part, [(0, 23.6, z), skin(s, 11.8, 10.4) + V((0, .1, 0))], .035, "Rope", 6)
     part.finish()
     sails = Part("Sails")
-    for top, foot, w0, w1, belly in ((16.8, 12.3, 5.4, 6.1, 1.5), (22.2, 17.9, 3.7, 4.7, 1.15)):
-        nx, ny = (72, 40) if GHOST else (26, 14)
-        slip, seed = cant(top), 1 if top < 20 else 4
+    for top, foot, w0, w1, belly, ghost in [(*sail, g) for sail in ((16.8, 12.3, 5.4, 6.1, 1.5), (22.2, 17.9, 3.7, 4.7, 1.15)) for g in (True, False)]:
+        sails.only = "Ghost" if ghost else "Kept"
+        nx, ny = (72, 40) if ghost else (40, 20)
+        slip, seed = cant(top, ghost), 1 if top < 20 else 4
 
         def cloth(u, v):  # v runs down from the yard
             q = 2 * u - 1
@@ -978,23 +1031,29 @@ def rig():
         for i in range(nx):
             for j in range(ny):
                 cells = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-                if GHOST:
+                if ghost:
                     cells = [(p * nx, q * ny) for p, q in trim([(p / nx, q / ny) for p, q in cells], lambda u, v: cloth_left(u, v, seed))]
                     if len(cells) < 3:
                         continue
                 pts = [cloth(p / nx, q / ny) for p, q in cells]
-                uvs = [(q / ny * 1.2, p / nx * 1.5) for p, q in cells]
+                uvs = [(q / ny * (top - foot) / 2.4, p / nx * 2 * w1 / 2.4) for p, q in cells]
                 tint = [times((1, .985, .95), .9 + .1 * sin(pi * q / ny) - .1 * abs(2 * p / nx - 1)**3) for p, q in cells]
                 sails.face("Canvas", pts, uvs, tint, (0, 0, -1))
         edge = [cloth(0, v) for v in np.linspace(0, 1, 9)] + [cloth(u, 1) for u in np.linspace(0, 1, 14)[1:]] + [cloth(1, v) for v in np.linspace(1, 0, 9)[1:]]
-        if GHOST:
+        if ghost:
             for u in (0, 1):
                 tube(sails, [cloth(u, v) for v in np.linspace(0, .62, 8)], .035, "Rope", 5)
             continue
         tube(sails, edge, .035, "Rope", 5)
         for u, v, w, h in ((.22, .7, .1, .16), (.7, .35, .08, .2), (.58, .82, .12, .1)):  # patches
-            pts = [cloth(u + a * w, v + b * h) + V((0, 0, -.03)) for a, b in ((0, 0), (1, .08), (.95, 1), (-.06, .92))]
-            sails.face("Canvas", pts, [(.1, .55), (.2, .55), (.2, .6), (.1, .6)], [(.8, .68, .55)] * 4, (0, 0, -1))
+            def patch(a, b, off=.018):
+                return cloth(u + (a + .05 * b) * w, v + (b + .06 * a) * h) + V((0, 0, -off))
+            for i in range(4):
+                for j in range(4):
+                    cells = [(i / 4, j / 4), (i / 4 + .25, j / 4), (i / 4 + .25, j / 4 + .25), (i / 4, j / 4 + .25)]
+                    sails.face("Canvas", [patch(a, b) for a, b in cells], [(.08 + b * .3, .06 + a * .17) for a, b in cells], [(.93, .78, .6)] * 4, (0, 0, -1))
+            rim_ = [(k / 4, 0) for k in range(5)] + [(1, k / 4) for k in range(1, 5)] + [(1 - k / 4, 1) for k in range(1, 5)] + [(0, 1 - k / 4) for k in range(1, 5)]
+            tube(sails, [patch(a, b, .02) for a, b in rim_], .013, "Rope", 5, caps=False)
     sails.finish(80)
 
 
@@ -1006,14 +1065,16 @@ def furniture():
     for x in (-.6, .6):
         for z in (3.3, 3.9):
             lathe(part, (x, FLOOR, z), [(.06, 0), (.12, .04), (.06, .16), (.1, .3)], "Gilt", 8)
-    box(part, (-.85, .85), (1.28, 1.95), (3.1, 4.1), "Slate", bevel=.12)
-    box(part, (-.95, .95), (1.95, 2.1), (3.02, 4.18), "Slate", shade(1.2, .02), .05)
+    box(part, (-.85, .85), (1.28, 1.95), (3.1, 4.1), "Iron", bevel=.12)
+    box(part, (-.95, .95), (1.95, 2.1), (3.02, 4.18), "Iron", shade(1.2, .02), .05)
     box(part, (-.9, .9), (1.88, 1.95), (3.05, 4.15), "Gilt")
     for x in (-.42, .42):
-        lathe(part, (x, 2.1, 3.55), [(.3, 0), (.3, .03), (.24, .035), (0, .035)], "Slate", 16)
+        lathe(part, (x, 2.1, 3.55), [(.3, 0), (.3, .03), (.24, .035), (0, .035)], "Iron", 16)
     box(part, (-.38, .38), (1.42, 1.82), (3.04, 3.12), "Gilt")
-    box(part, (-.31, .31), (1.48, 1.76), (3.0, 3.06), "Ink")
-    lathe(part, (0, 2.1, 3.85), [(.3, 0), (.34, .1), (.2, .32), (.17, .5), (.17, 6.2), (.24, 6.25), (.24, 6.45), (.17, 6.5)], "Slate", 12)
+    box(part, (-.31, .31), (1.48, 1.76), (3.0, 3.06), "Pane", (1.3, .75, .35))
+    for i in range(5):
+        tube(part, [(-.24 + i * .12, 1.47, 2.985), (-.24 + i * .12, 1.77, 2.985)], .014, "Iron", 6)
+    lathe(part, (0, 2.1, 3.85), [(.3, 0), (.34, .1), (.2, .32), (.17, .5), (.17, 6.2), (.24, 6.25), (.24, 6.45), (.17, 6.5)], "Iron", 12)
     for y in (3.0, 4.6, 6.62):
         lathe(part, (0, y, 3.85), [(.17, 0), (.21, .02), (.21, .1), (.17, .12)], "Gilt", 12)
     # Counters either side, a table long enough for everyone.
@@ -1026,16 +1087,16 @@ def furniture():
                 lathe(part, (s * 5.48, 1.45, z + d + (.16 if d < .6 else -.16)), [(0, -.035), (.035, 0), (0, .035)], "Gilt", 8)
         for i in range(3):
             x = s * (5.6 + i * .29)
-            board(part, (x, 1.86, 1.15), (x, 1.86, 6.25), .285, .09, paint="Deck")
+            board(part, (x, 1.86, 1.15), (x, 1.86, 6.25), .285, .09, paint="Deck", hewn=.005)
     for i in range(4):
         z = .56 + i * .29
-        board(part, (-1.15, 1.76, z), (2.15, 1.76, z), .285, .09, paint="Deck")
+        board(part, (-1.15 - chip.uniform(0, .05), 1.76, z), (2.15 + chip.uniform(0, .05), 1.76, z), .285, .09, paint="Deck", hewn=.007)
     for x in (-.75, 1.75):
         for z in (.68, 1.32):
             lathe(part, (x, FLOOR, z), [(.07, 0), (.1, .06), (.05, .14), (.1, .36), (.06, .56), (.09, .7)], "Slate", 9)
         box(part, (x - .06, x + .06), (1.14, 1.24), (.68, 1.32), "Slate")
     for z in (-.03, 2.02):
-        board(part, (-1.05, 1.41, z), (2.05, 1.41, z), .36, .09, paint="Deck")
+        board(part, (-1.05, 1.41, z), (2.05, 1.41, z), .36, .09, paint="Deck", hewn=.008)
         for x in (-.7, 1.7):
             box(part, (x - .05, x + .05), (FLOOR, 1.37), (z - .13, z + .13), "Slate")
     # Bunks: carved boxes with a mattress, a pillow and a rumpled blanket.
@@ -1068,7 +1129,7 @@ def furniture():
             lathe(part, (x, MAIN, z), [(.07, 0), (.1, .06), (.05, .16), (.1, .45), (.06, .7), (.09, .82)], "Slate", 9)
     chart = [[V((-.85 + 1.5 * i / 10, 7.525 + .35 * max(0, i / 10 - .8)**1.5 * 4, 8.7 + .85 * j)) for j in (0, 1)] for i in range(11)]
     for i, (a, b) in enumerate(zip(chart, chart[1:])):
-        part.face("Canvas", [a[0], b[0], b[1], a[1]], [(i / 30, .3), ((i + 1) / 30, .3), ((i + 1) / 30, .36), (i / 30, .36)], [(1, .95, .82)] * 4, (0, 1, 0))
+        part.face("Canvas", [a[0], b[0], b[1], a[1]], [(i / 16, .03), ((i + 1) / 16, .03), ((i + 1) / 16, .22), (i / 16, .22)], [(1, .95, .82)] * 4, (0, 1, 0))
     for y in (MAIN + .05, 7.25, 7.9, 8.45):
         box(part, (3.62, 4.04), (y, y + .06), (8.0, 11.0), "Cedar")
     for z in (8.0, 9.5, 11.0):
@@ -1080,7 +1141,7 @@ def furniture():
             if rng.random() < .78 and abs(z - 9.5) > .16:
                 box(part, (3.68, 3.98), (shelf, shelf + h), (z, z + w), rng.choice(["Wool", "Cedar", "Slate", "Canvas"]), shade(.85, .15), .01)
             z += w + .015
-    # The wheel and the binnacle.
+    # The wheel.
     hub = V((0, HELM + 1.05, 8.7))
     for r, g, paint in ((.72, .05, "Cedar"), (.63, .025, "Gilt"), (.26, .045, "Cedar")):
         tube(part, [hub + V((cos(t) * r, sin(t) * r, 0)) for t in np.linspace(0, tau, 29)], g, paint, 8, caps=False)
@@ -1090,8 +1151,6 @@ def furniture():
     tube(part, [hub + V((0, 0, -.14)), hub + V((0, 0, .14))], .13, "Gilt", 12)
     for z in (8.42, 8.98):
         board(part, (0, HELM, z), (0, hub.y + .1, z), .3, .16, (0, 0, 1), "Slate")
-    lathe(part, (0, HELM, 7.75), [(.34, 0), (.34, .1), (.24, .16), (.22, .75), (.32, .82), (.32, .9), (.26, .92)], "Cedar", 10)
-    lathe(part, (0, HELM + .92, 7.75), [(.26, 0), (.25, .12), (.17, .23), (0, .28)], "Gilt", 14)
     # The ladder she's boarded by.
     side = skin(-1, 3, 7.7, -.18)
     for z in (2.78, 3.22):
@@ -1112,35 +1171,198 @@ def furniture():
 
 
 
+LAMPS = [(0, 2.8, 2.7, 3.6), (1.5, 5.8, 3, 6.3), (0, 3.2, 9, 3.75), (0, 5.9, 9, 6.35), (0, 8.8, 9, 9.05)]
+
+
+def pan(part, p, r, deep=.09, handle=(0, 1, 0)):
+    """A copper pan hung by its handle, turned a little, solid from every side."""
+    p, up = V(p), V(handle)
+    n, turn = 18, rng.uniform(-.5, .5)
+    face = V((sin(turn), 0, cos(turn)))
+    side = up.cross(face)
+    d = deep
+    rings = [(0, 0), (r * .8, 0), (r * .93, d * .12), (r, d), (r * 1.06, d * 1.02), (r * 1.05, d * 1.08), (r * .95, d * 1.04), (r * .88, d * .2), (r * .78, d * .1), (0, d * .1)]
+    tint, run = shade(.95, .08), 0
+    for (q0, d0), (q1, d1) in zip(rings, rings[1:]):
+        far = run + hypot(q1 - q0, d1 - d0)
+        for k in range(n):
+            t = [tau * (k + j) / n for j in (0, 1)]
+            way = [side * cos(q) + up * sin(q) for q in t]
+            four = [p - up * r + way[j] * q + face * (d - h) for j, q, h in ((0, q0, d0), (1, q0, d0), (1, q1, d1), (0, q1, d1))]
+            if min(q0, q1) == 0:
+                four = [four[0], four[2], four[3]] if q0 == 0 else [four[0], four[1], four[2]]
+            uv = [(t[0] * r, run), (t[1] * r, run), (t[1] * r, far), (t[0] * r, far)]
+            uv = uv if len(four) == 4 else [uv[0], uv[2], uv[3]] if q0 == 0 else uv[:3]
+            part.face("Copper", four, uv, [tint] * len(four), (way[0] + way[1]) * (d1 - d0) + face * (q1 - q0) * 2)
+        run = far
+    tube(part, [p - up * .02 + face * d * .9, p + up * .11 + face * d * .8, p + up * .24], [.014, .011, .016], "Iron", 6)
+
+
+def jar(part, p, r, h, paint="Glaze", tint=None):
+    lathe(part, p, [(0, .003), (r * .7, 0), (r, h * .25), (r * .96, h * .6), (r * .62, h * .85), (r * .7, h), (r * .55, h), (r * .5, h * .9), (0, h * .88)], paint, 12, tint)
+
+
+def plate(part, p, r, facing):
+    """A plate standing on its edge, leaning back against a wall."""
+    p, f = V(p), V(facing).normalized()
+    side, n = V((0, 1, 0)).cross(f), 16
+    up = (V((0, 1, 0)) - f * .22).normalized()
+    f = side.cross(up)
+    tint = rng.choice([(.95, .97, 1), (.6, .85, .95), (1.1, .8, .6), (1, .95, .8)])
+    c = p + up * r
+    rings = [[c + (side * cos(tau * k / n) + up * sin(tau * k / n)) * q + f * d for k in range(n)] for q, d in ((r * .6, .006), (r * .66, .012), (r, .028))]
+    part.face("Glaze", rings[0], [(.5, .5)] * n, [times(tint, 1.1)] * n, f)
+    for a, b, k_ in ((rings[0], rings[1], .7), (rings[1], rings[2], 1)):
+        for k in range(n):
+            m = (k + 1) % n
+            part.face("Glaze", [a[k], a[m], b[m], b[k]], [(k / 40, .1), ((k + 1) / 40, .1), ((k + 1) / 40, .14), (k / 40, .14)], [times(tint, k_)] * 4, f)
+
+
+def sack(part, p, r, h):
+    lathe(part, p, [(0, .01), (r * .9, 0), (r * 1.08, h * .25), (r, h * .6), (r * .45, h * .86), (r * .3, h * .9), (r * .52, h), (0, h * .97)], "Canvas", 12, times((.95, .8, .6), rng.uniform(.8, 1)))
+    hoop = [V(p) + V((cos(t) * r * .33, h * .895, sin(t) * r * .33)) for t in np.linspace(0, tau, 11)]
+    tube(part, hoop, .016, "Rope", 6, caps=False)
+
+
+def homely():
+    """The things that make her somewhere people live. All out of the way: on
+    counters and shelves, on the walls or above your head."""
+    part = Part("Homely")
+    for x, y, z, top in LAMPS:  # the hooks for the lanterns, which are hung in the scene
+        tube(part, [(x, y + .26, z), (x, top, z)], .014, "Iron", 6)
+    # Pans on an iron rail over the counters, and ladles between them.
+    for s in (-1, 1):
+        x = s * 5.35
+        for z0, z1 in ((1.35, 3.0), (4.0, 5.75)) if s > 0 else ((1.5, 5.6),):
+            tube(part, [(x, 3.12, z0), (x, 3.12, z1)], .017, "Iron", 7)
+            for z in (z0 + .05, z1 - .05):
+                tube(part, [(x, 3.12, z), (x, 3.62, z)], .013, "Iron", 6)
+            z = z0 + .25
+            while z < z1 - .2:
+                size = rng.uniform(.1, .19)
+                pan(part, (x, 2.88, z), size, .05 + size * .25, (0, 1, 0))
+                z += size + rng.uniform(.16, .26)
+    for s in (-1, 1):  # what stands on the counters, back against the lining
+        z = 1.35
+        while z < 6.05:
+            kind, x = rng.random(), s * (6.1 + rng.uniform(-.05, .08))
+            if kind < .5:
+                jar(part, (x, 1.905, z), rng.uniform(.07, .12), rng.uniform(.18, .34), tint=rng.choice([(1, .95, .85), (.55, .8, .85), (1.1, .7, .45), (.75, .85, .6)]))
+            elif kind < .68:
+                for q in range(rng.randint(3, 6)):
+                    lathe(part, (x, 1.905 + q * .018, z), [(0, .004), (.08, 0), (.125, .02), (.12, .024), (0, .012)], "Glaze", 14, (.95, .95, .92))
+            elif kind < .84:
+                lathe(part, (x, 1.905, z), [(0, .01), (.12, 0), (.15, .04), (.15, .17), (.16, .18), (.145, .18), (.14, .1), (0, .09)], "Copper", 14)
+            else:
+                sack(part, (x, 1.905, z), .13, .34)
+            z += rng.uniform(.3, .5)
+    # A chopping board with a loaf and a knife; a kettle on the stove.
+    board(part, (5.62, 1.925, 3.35), (5.62, 1.925, 3.95), .32, .035, paint="Lining", tint=shade(1.25, .03), hewn=.004)
+    lathe(part, (5.6, 1.94, 3.58), [(0, 0), (.1, .01), (.13, .05), (.09, .1), (0, .12)], "Deck", 12, (1.1, .75, .45))
+    board(part, (5.72, 1.95, 3.75), (5.62, 1.95, 3.9), .035, .012, paint="Iron", tint=(1.5, 1.5, 1.5))
+    lathe(part, (.42, 2.135, 3.45), [(0, .01), (.13, 0), (.16, .05), (.13, .15), (.06, .2), (.05, .22), (.02, .23), (.03, .26), (0, .27)], "Iron", 14, (1.3, 1.3, 1.3))
+    tube(part, [(.52, 2.2, 3.36), (.62, 2.26, 3.28), (.66, 2.33, 3.25)], [.03, .022, .016], "Iron", 7)
+    # Shelves of plates on the pale wall behind the table, bowls set out on it.
+    for y, x0, x1 in ((2.5, -.9, 2.5), (3.02, -.9, 2.5)):
+        board(part, (x0, y, -.84), (x1, y, -.84), .22, .045, paint="Slate", hewn=.006)
+        for x in (x0 + .15, (x0 + x1) / 2, x1 - .15):
+            board(part, (x, y - .17, -.93), (x, y - .02, -.8), .05, .05, (1, 0, 0), "Slate")
+        x = x0 + .2
+        while x < x1 - .15:
+            if rng.random() < .62:
+                size = rng.uniform(.11, .16)
+                plate(part, (x, y + .022, -.8), size, (0, 0, 1))
+                x += size * 2 + .03
+            else:
+                jar(part, (x, y + .022, -.83), .065, rng.uniform(.14, .22), tint=rng.choice([(.55, .8, .85), (1.1, .7, .45), (.95, .95, .9)]))
+                x += .19
+    for x, z in ((-.55, .72), (.35, 1.28), (1.2, .7), (1.7, 1.25)):
+        lathe(part, (x, 1.81, z), [(0, .006), (.045, 0), (.09, .035), (.105, .07), (.095, .07), (.07, .03), (0, .02)], "Glaze", 14, rng.choice([(.6, .85, .9), (1, .95, .85), (1.1, .75, .5)]))
+        tube(part, [(x + .06, 1.86, z), (x + .16, 1.9, z + .03)], [.012, .008], "Lining", 6, (1.3, 1.2, 1))
+    # Rugs where feet are cold.
+    for x0, x1, z0, z1, y, tint in ((-1.6, 1.0, 7.9, 10.1, MAIN, (1, 1, 1)), (-1.3, 1.3, 8.0, 10.0, GALLERY, (.9, .95, 1.1)), (1.55, 4.0, 5.2, 7.0, FLOOR, (1.05, 1, .9))):
+        nx, nz = 10, 8
+
+        def lie(i, j):
+            return V((x0 + (x1 - x0) * i / nx, y + .022 + .006 * sin(i * 1.7 + j), z0 + (z1 - z0) * j / nz + .02 * sin(i * 1.1)))
+        for i in range(nx):
+            for j in range(nz):
+                band = (.45, .42, .5) if j in (1, 6) or i in (0, nx - 1) else (1.45, 1.5, 1.3) if j in (3, 4) and i % 3 == 1 else (1, 1, 1)
+                part.face("Rug", [lie(i, j), lie(i + 1, j), lie(i + 1, j + 1), lie(i, j + 1)], [(i * .11, j * .1), (i * .11 + .11, j * .1), (i * .11 + .11, j * .1 + .1), (i * .11, j * .1 + .1)],
+                          [tuple(a * b for a, b in zip(tint, band))] * 4, (0, 1, 0))
+    part.finish()
+
+
+def boat():
+    """The boat you're brought in, lying alongside under the ladder."""
+    part = Part("Boat")
+    x0, z0, long, wide = -8.05, 3.0, 2.15, .82
+
+    def rib(t, k):  # t runs bow to stern, k from keel to gunwale
+        w = wide * (1 - abs(t) ** 2.6 * (1 if t < 0 else .45)) * (.16 + .84 * sin(k * pi / 2) ** .8)
+        y = -.32 + .3 * abs(t) ** 2.5 + (.72 + .22 * t * t) * k ** 1.25
+        return w, y
+    ts = np.linspace(-1, 1, 15)
+    for side in (-1, 1):
+        for j in range(6):  # lapped strakes, inside and out
+            k0, k1, tint = j / 6, (j + 1.12) / 6, shade(.95, .12)
+            grain, girth = Grain("Cedar", .2), .2
+            for face, push in ((1, .02), (-1, -.012)):
+                for a, b in zip(ts, ts[1:]):
+                    pts, uv = [], []
+                    for t, k, lap in ((a, k0, .016), (b, k0, .016), (b, k1, 0), (a, k1, 0)):
+                        w, y = rib(t, min(k, 1))
+                        pts.append(V((x0 + side * (max(w, .015) + push + (lap if face > 0 else 0)), y, z0 + t * long)))
+                        uv.append(grain.at((t + 1) * long, 0 if k == k0 else girth))
+                    part.face("Cedar" if face > 0 else "Deck", pts, uv, [tint] * 4, (side * face, .25 * face if face < 0 else -.2, 0))
+        edge = [V((x0 + side * (max(rib(t, 1)[0], .015) + .01), rib(t, 1)[1] + .02, z0 + t * long)) for t in ts]
+        tube(part, edge, .042, "Slate", 8)
+    for t, h in ((-.38, .3), (.15, .3), (.68, .36)):
+        w = rib(t, .75)[0] - .02
+        board(part, (x0 - w, h, z0 + t * long), (x0 + w, h, z0 + t * long), .27, .05, paint="Deck", hewn=.005)
+    tube(part, [V((x0, rib(t, 0)[1] - .02, z0 + t * long)) for t in ts], .05, "Slate", 8)
+    tube(part, [V((x0, rib(-1, k)[1], z0 - long - .02)) for k in (0, .5, 1, 1.12)], .05, "Slate", 8)
+    w = rib(1, 1)[0]
+    for j in range(4):
+        y = rib(1, .1)[1] + .1 + j * .2
+        board(part, (x0 - w * min(1, .55 + j * .17), y, z0 + long), (x0 + w * min(1, .55 + j * .17), y, z0 + long), .2, .05, (0, 0, 1), "Cedar")
+    for side in (-1, 1):  # oars shipped along the thwarts
+        a, b = V((x0 + side * .3, .4, z0 - 1.5)), V((x0 + side * .36, .43, z0 + 1.35))
+        tube(part, [a, a.lerp(b, .5), b], [.024, .028, .026], "Deck", 8)
+        board(part, a.lerp(b, -.01), a.lerp(b, -.24), .15, .025, paint="Deck")
+    part.finish()
+
+
 # --- the ghost --------------------------------------------------------------------
 
-def strands(part, p, long, n=4, spread=.16):
+def strands(part, p, long, n=4, spread=.13):
     """A clump of hanging weed, thinning to nothing."""
     p = V(p)
-    for _ in range(n):
-        q = p + V((dice.uniform(-spread, spread), dice.uniform(-.03, .03), dice.uniform(-spread, spread)))
-        drop, lean, lean2 = long * dice.uniform(.45, 1), dice.uniform(-.09, .09), dice.uniform(-.09, .09)
-        path = [q + V((lean * sin(k * 3), -drop * k, lean2 * sin(k * 2.4))) for k in (0, .3, .65, 1)]
-        r = dice.uniform(.022, .045)
-        tube(part, path, [r * .7, r, r * .7, .004], "Moss", 4, times((1, 1, 1), dice.uniform(.65, 1)), caps=False)
+    for _ in range(n + 3):
+        q = p + V((dice.uniform(-spread, spread) * .3, dice.uniform(-.02, .05), dice.uniform(-spread, spread)))
+        drop, lean, lean2, turn = long * dice.uniform(.35, 1), dice.uniform(-.05, .05), dice.uniform(-.12, .12), dice.uniform(0, 6)
+        path = [q + V((lean * k, -drop * k, lean2 * k + .035 * sin(k * 5 + turn) * k)) for k in (0, .22, .48, .75, 1)]
+        r = dice.uniform(.012, .026)
+        tube(part, path, [r * .5, r, r * .9, r * .55, .002], "Moss", 3, times((1, 1, 1), dice.uniform(.65, 1)), caps=False)
 
 
 def overgrowth():
     """Weed, shells and trailing rope. Nothing hangs where you walk."""
     part = Part("Overgrowth")
+    part.only = "Ghost"
     for side in (-1, 1):
         for _ in range(70):  # weed under the lowest wale
             z = dice.uniform(-15.8, 11.8)
-            strands(part, skin(side, z, .6, -.12), dice.uniform(.4, 1.1), 3)
+            strands(part, skin(side, z, .6, -.11), dice.uniform(.3, .85), 4)
         for _ in range(26):  # and trailing from the higher ones
             z = dice.uniform(-15, 11.6)
-            strands(part, skin(side, z, dice.choice((3.0, 4.35) if z < -1 else (3.0, 4.35, 7.35)), -.13), dice.uniform(.25, .8), 3)
+            strands(part, skin(side, z, dice.choice((3.0, 4.35) if z < -1 else (3.0, 4.35, 7.35)), -.08), dice.uniform(.15, .5), 3)
         for _ in range(34):  # shells in families
             z, level = dice.uniform(-15.5, 11.5), dice.uniform(-.5, 1.7)
-            for _ in range(dice.randint(3, 8)):
-                a, b = clamp(z + dice.uniform(-.35, .35), -16, 11.8), level + dice.uniform(-.25, .25)
-                p, r = skin(side, a, b, -.02), dice.uniform(.03, .075)
-                tube(part, [p, p + outward(side, a).normalized() * r * 1.1], [r, r * .5], "Shell", 8, times((1, 1, 1), dice.uniform(.7, 1)))
+            for _ in range(dice.randint(6, 13)):
+                a, b = clamp(z + dice.gauss(0, .1), -16, 11.8), level + dice.gauss(0, .07)
+                p, r = skin(side, a, b, -.01), .01 + .028 * dice.random() ** 2
+                tube(part, [p, p + outward(side, a).normalized() * r * .8], [r, r * .45], "Shell", 7, times((1, 1, 1), dice.uniform(.7, 1)))
     for _ in range(22):  # across her stern
         x = dice.uniform(-5.6, 5.6)
         strands(part, (x, dice.choice((.7, 3.1, 6.85)), 12.45 if abs(x) > 1 else 13.45), dice.uniform(.4, 1.1), 3)
@@ -1163,13 +1385,45 @@ def overgrowth():
     part.finish()
 
 
+def shadows():
+    """How closed-in every corner is, baked into the colour's fourth channel. The
+    ghost's torn pieces and the kept ship's whole ones never darken each other."""
+    scene = bpy.context.scene
+    scene.render.engine, scene.cycles.samples, scene.cycles.device = "CYCLES", 48, "CPU"
+    scene.world = scene.world or bpy.data.worlds.new("Air")
+    scene.world.light_settings.distance = 1.3
+    things = list(bpy.context.collection.objects)
+    for thing in things:
+        thing.data.color_attributes.new("Shut", "FLOAT_COLOR", "CORNER")
+        thing.data.color_attributes.active_color = thing.data.color_attributes["Shut"]
+    for only in ("Ghost", "Kept"):
+        for thing in things:
+            thing.hide_render = thing.name.endswith("Ghost" if only == "Kept" else "Kept") or thing.name.startswith("Overgrowth") and only == "Kept"
+            wanted = thing.name.endswith("Ghost") if only == "Ghost" else not thing.name.endswith("Ghost")
+            thing.select_set(wanted)
+            if wanted:
+                bpy.context.view_layer.objects.active = thing
+        bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    for thing in things:
+        mesh = thing.data
+        n = len(mesh.loops) * 4
+        shut, col = np.empty(n, np.float32), np.empty(n, np.float32)
+        mesh.color_attributes["Shut"].data.foreach_get("color", shut)
+        mesh.color_attributes["Col"].data.foreach_get("color", col)
+        col[3::4] = 1 if thing.name.startswith("Sails") else np.clip(shut[0::4], .12, 1)
+        mesh.color_attributes["Col"].data.foreach_set("color", col)
+        mesh.color_attributes.remove(mesh.color_attributes["Shut"])
+        mesh.color_attributes.active_color = mesh.color_attributes["Col"]
+        mesh.color_attributes.render_color_index = 0
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_paints()
-    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, *([overgrowth] if GHOST else [])):
+    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, homely, boat, overgrowth):
         build()
-        thing = bpy.context.collection.objects[-1]
-        print(thing.name, len(thing.data.polygons))
-    OUT.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / ("salt_and_ember_ghost.glb" if GHOST else "salt_and_ember.glb")), export_format="GLB", export_animations=False,
-                              export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_image_format="JPEG", export_image_quality=88)
+    shadows()
+    for thing in bpy.context.collection.objects:
+        print(thing.name, sum(len(p.vertices) - 2 for p in thing.data.polygons), "triangles")
+    bpy.ops.export_scene.gltf(filepath=str(OUT / "salt_and_ember.glb"), export_format="GLB", export_animations=False,
+                              export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)

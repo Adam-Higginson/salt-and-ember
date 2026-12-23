@@ -1,13 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/workshop/ship_hearth_walkthrough.tscn" id="blocks"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember_ghost.glb" id="ship"]
-[ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember.glb" id="kept"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/ship/salt_and_ember.glb" id="ship"]
+[ext_resource type="Script" path="res://scenes/workshop/ship_state.gd" id="state"]
 [ext_resource type="Script" path="res://scenes/workshop/great_lantern_relit.gd" id="relit"]
 [ext_resource type="Script" path="res://scenes/workshop/passing_by.gd" id="passing"]
 [ext_resource type="Shader" path="res://scenes/workshop/passing_sea.gdshader" id="sea"]
 [ext_resource type="Shader" path="res://scenes/workshop/passing_fog.gdshader" id="fog"]
 [ext_resource type="Shader" path="res://scenes/workshop/great_flame.gdshader" id="flame"]
+[ext_resource type="Shader" path="res://scenes/workshop/lantern_glow.gdshader" id="glow"]
+[ext_resource type="Shader" path="res://scenes/workshop/ship_prop.gdshader" id="prop"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="ready_made"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="interactable"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
@@ -50,6 +53,89 @@ shader = ExtResource("flame")
 [sub_resource type="QuadMesh" id="FlameQuad"]
 material = SubResource("FlamePaint")
 
+[sub_resource type="ShaderMaterial" id="PropPaint"]
+shader = ExtResource("prop")
+
+[sub_resource type="ShaderMaterial" id="LampPaint"]
+shader = ExtResource("prop")
+shader_parameter/flame_within = 3.5
+
+[sub_resource type="BoxShape3D" id="SolidBarrelByTheStores"]
+size = Vector3(0.7, 0.95, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidBarrelTwo"]
+size = Vector3(0.7, 0.95, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidWaterButt"]
+size = Vector3(0.95, 0.8, 0.95)
+
+[sub_resource type="BoxShape3D" id="SolidCrateLow"]
+size = Vector3(0.85, 0.85, 0.85)
+
+[sub_resource type="BoxShape3D" id="SolidPantry"]
+size = Vector3(1.3, 2.1, 0.6)
+
+[sub_resource type="BoxShape3D" id="SolidDresser"]
+size = Vector3(1.6, 2, 0.6)
+
+[sub_resource type="BoxShape3D" id="SolidCrocks"]
+size = Vector3(1.35, 0.9, 0.6)
+
+[sub_resource type="BoxShape3D" id="SolidLogBasket"]
+size = Vector3(0.72, 0.6, 0.72)
+
+[sub_resource type="BoxShape3D" id="SolidStoolA"]
+size = Vector3(0.46, 0.45, 0.46)
+
+[sub_resource type="BoxShape3D" id="SolidStoolB"]
+size = Vector3(0.46, 0.45, 0.46)
+
+[sub_resource type="BoxShape3D" id="SolidMopAndBucket"]
+size = Vector3(0.6, 1.2, 0.6)
+
+[sub_resource type="BoxShape3D" id="SolidKitBags"]
+size = Vector3(0.8, 0.95, 0.8)
+
+[sub_resource type="BoxShape3D" id="SolidSeaChest"]
+size = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidCoatStand"]
+size = Vector3(0.8, 1.8, 0.8)
+
+[sub_resource type="BoxShape3D" id="SolidDeckBarrel"]
+size = Vector3(0.7, 0.95, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidDeckCrate"]
+size = Vector3(0.7, 0.7, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidBinnacle"]
+size = Vector3(0.7, 1.25, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidBittsPort"]
+size = Vector3(0.5, 0.7, 0.5)
+
+[sub_resource type="BoxShape3D" id="SolidBittsStarboard"]
+size = Vector3(0.5, 0.7, 0.5)
+
+[sub_resource type="BoxShape3D" id="SolidBowBarrelA"]
+size = Vector3(0.7, 0.95, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidBowBarrelB"]
+size = Vector3(0.7, 0.95, 0.7)
+
+[sub_resource type="BoxShape3D" id="SolidBowCrate"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[sub_resource type="ShaderMaterial" id="GlowPaint"]
+shader = ExtResource("glow")
+
+[sub_resource type="QuadMesh" id="GlowQuad"]
+
+[sub_resource type="PlaneMesh" id="SeaMesh"]
+size = Vector2(500, 500)
+subdivide_width = 220
+subdivide_depth = 220
+
 [sub_resource type="CylinderShape3D" id="BurnerReach"]
 height = 1.8
 radius = 0.7
@@ -64,10 +150,10 @@ tracks/0/path = NodePath("GreatLanternRelit:flame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = false
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 1.7, 1.95, 2.3, 2.9, 3.3, 4.1, 4.8),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 1.7, 1.95, 2.3, 2.9, 3.3, 4.2, 4.8, 5.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.0, 0.3, 0.16, 0.24, 0.1, 0.12, 1.0]
+"values": [0.0, 0.0, 0.26, 0.14, 0.2, 0.06, 0.07, 0.42, 1.0]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -103,7 +189,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 5.2),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-1.4500, 7.1500, -26.7500), Vector3(-1.2500, 7.1000, -26.6000)]
+"values": [Vector3(-1.6800, 7.4500, -26.5500), Vector3(-1.5600, 7.4000, -26.4800)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -115,7 +201,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 5.2),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-0.0551, -2.6224, 0.0000), Vector3(-0.0296, -2.6647, 0.0000)]
+"values": [Vector3(-0.1700, -2.2800, 0.0000), Vector3(-0.1300, -2.3300, 0.0000)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -127,7 +213,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(5, 11),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(5.2000, 9.6000, -33.5000), Vector3(6.4000, 12.6000, -35.5000)]
+"values": [Vector3(13.0000, 9.6000, -33.0000), Vector3(14.5000, 12.0000, -35.0000)]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -139,7 +225,7 @@ tracks/6/keys = {
 "times": PackedFloat32Array(5, 11),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-0.1076, 2.9238, 0.0000), Vector3(-0.1770, 2.9280, 0.0000)]
+"values": [Vector3(-0.0900, 2.5830, 0.0000), Vector3(-0.1400, 2.6000, 0.0000)]
 }
 tracks/7/type = "value"
 tracks/7/imported = false
@@ -192,11 +278,516 @@ visible = false
 [node name="Lamps" parent="."]
 visible = false
 
+[node name="Stove" parent="Lamps"]
+light_color = Color(1, 0.76, 0.54, 1)
+light_energy = 1.4
+
+[node name="GalleyHigh" parent="Lamps"]
+light_color = Color(1, 0.7, 0.46, 1)
+light_energy = 1.2
+
+[node name="GalleyAft" parent="Lamps"]
+light_color = Color(1, 0.7, 0.46, 1)
+light_energy = 1.3
+
+[node name="BunksAft" parent="Lamps"]
+light_color = Color(1, 0.7, 0.46, 1)
+light_energy = 1.0
+
+[node name="Cabin" parent="Lamps"]
+light_color = Color(1, 0.7, 0.46, 1)
+light_energy = 1.2
+
+[node name="StoveMouth" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0, 1.7, 2.65)
+light_color = Color(1, 0.55, 0.28, 1)
+light_energy = 2.7
+shadow_enabled = true
+omni_range = 7.0
+
+[node name="Rooms" type="Node3D" parent="."]
+editor_description = "Soft light bouncing about below deck, so the shadows there have some colour in them."
+
+[node name="Galley" type="ReflectionProbe" parent="Rooms"]
+position = Vector3(0, 3.8, 5.35)
+intensity = 0.5
+size = Vector3(13.6, 5.5, 12.9)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.42, 0.56, 0.66, 1)
+ambient_color_energy = 0.4
+
+[node name="Cabin" type="ReflectionProbe" parent="Rooms"]
+position = Vector3(0, 7.95, 9)
+intensity = 0.5
+size = Vector3(8.3, 2.6, 5.5)
+interior = true
+ambient_mode = 2
+ambient_color = Color(0.42, 0.56, 0.66, 1)
+ambient_color_energy = 0.4
+
 [node name="People" parent="."]
 editor_description = "Sent far below the sea, because nobody is aboard. Set the height back to 0 to bring them back."
 position = Vector3(0, -80, 0)
 
+[node name="Boat" parent="."]
+visible = false
+
 [node name="Model" parent="." instance=ExtResource("ship")]
+script = ExtResource("state")
+
+[node name="Things" type="Node3D" parent="Model"]
+editor_description = "Our ready-made props, dressed so they age and come back with her. Move, add or hide them freely: each is one model, with a size to fit."
+
+[node name="BarrelByTheStores" type="Node3D" parent="Model/Things"]
+position = Vector3(-6, 1, 6.85)
+rotation = Vector3(0, 0.4000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/barrel/model/model.glb"
+fit_size = Vector3(0.7, 0.95, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="BarrelTwo" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.85, 1, 7.65)
+rotation = Vector3(0, 2.1000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/barrel/model/model.glb"
+fit_size = Vector3(0.7, 0.95, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="WaterButt" type="Node3D" parent="Model/Things"]
+position = Vector3(5.85, 1, 6.95)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/water_butt/model/model.glb"
+fit_size = Vector3(0.95, 0.8, 0.95)
+surface = SubResource("PropPaint")
+
+[node name="CrateLow" type="Node3D" parent="Model/Things"]
+position = Vector3(5.6, 1, 10.9)
+rotation = Vector3(0, 0.1000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/crate/model/model.glb"
+fit_size = Vector3(0.85, 0.85, 0.85)
+surface = SubResource("PropPaint")
+
+[node name="CrateHigh" type="Node3D" parent="Model/Things"]
+position = Vector3(5.66, 1.82, 10.95)
+rotation = Vector3(0, 0.4500, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/crate/model/model.glb"
+fit_size = Vector3(0.6, 0.6, 0.6)
+surface = SubResource("PropPaint")
+
+[node name="Pantry" type="Node3D" parent="Model/Things"]
+position = Vector3(-3.4, 1, 11.2)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/pantry/model/model.glb"
+fit_size = Vector3(1.3, 2.1, 1)
+surface = SubResource("PropPaint")
+
+[node name="Dresser" type="Node3D" parent="Model/Things"]
+position = Vector3(3.2, 1, 11.22)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/plate_rack/model/model.glb"
+fit_size = Vector3(1.6, 2, 1)
+surface = SubResource("PropPaint")
+
+[node name="Crocks" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 1, 11.3)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/crock_shelf/model/model.glb"
+fit_size = Vector3(1.35, 0.9, 0.6)
+surface = SubResource("PropPaint")
+
+[node name="LogBasket" type="Node3D" parent="Model/Things"]
+position = Vector3(1.4, 1, 3.85)
+rotation = Vector3(0, 0.6000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/log_basket/log_basket.fbx"
+fit_size = Vector3(0.72, 0.6, 0.72)
+surface = SubResource("PropPaint")
+
+[node name="StewPot" type="Node3D" parent="Model/Things"]
+position = Vector3(-0.42, 2.13, 3.52)
+rotation = Vector3(0, 1.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/nells_stew_pot/nells_stew_pot.fbx"
+fit_size = Vector3(0.52, 0.5, 0.52)
+surface = SubResource("PropPaint")
+
+[node name="BreadBasket" type="Node3D" parent="Model/Things"]
+position = Vector3(-0.1, 1.8, 1.02)
+rotation = Vector3(0, 0.5000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/bread_basket/bread_basket.fbx"
+fit_size = Vector3(0.44, 0.3, 0.44)
+surface = SubResource("PropPaint")
+
+[node name="Candles" type="Node3D" parent="Model/Things"]
+position = Vector3(0.75, 1.8, 0.98)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/candle_cluster/candle_cluster.fbx"
+fit_size = Vector3(0.34, 0.36, 0.34)
+surface = SubResource("PropPaint")
+
+[node name="LeafBowl" type="Node3D" parent="Model/Things"]
+position = Vector3(1.42, 1.8, 1)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/nells_leaf_bowl/nells_leaf_bowl.fbx"
+fit_size = Vector3(0.34, 0.2, 0.34)
+surface = SubResource("PropPaint")
+
+[node name="StoolA" type="Node3D" parent="Model/Things"]
+position = Vector3(-3.55, 1, 4.6)
+rotation = Vector3(0, 0.3000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/nells_stool/nells_stool.fbx"
+fit_size = Vector3(0.46, 0.45, 0.46)
+surface = SubResource("PropPaint")
+
+[node name="StoolB" type="Node3D" parent="Model/Things"]
+position = Vector3(4.75, 1, 1.7)
+rotation = Vector3(0, 1.3000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/nells_stool/nells_stool.fbx"
+fit_size = Vector3(0.46, 0.45, 0.46)
+surface = SubResource("PropPaint")
+
+[node name="GarlicA" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 2.72, 1.5)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/garlic_braid/garlic_braid.fbx"
+fit_size = Vector3(0.3, 0.85, 0.3)
+surface = SubResource("PropPaint")
+
+[node name="GarlicB" type="Node3D" parent="Model/Things"]
+position = Vector3(2.62, 2.82, 1.75)
+rotation = Vector3(0, 1.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/garlic_braid/garlic_braid.fbx"
+fit_size = Vector3(0.3, 0.75, 0.3)
+surface = SubResource("PropPaint")
+
+[node name="HerbsA" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 2.95, 2.25)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
+fit_size = Vector3(0.6, 0.62, 0.62)
+surface = SubResource("PropPaint")
+
+[node name="HerbsB" type="Node3D" parent="Model/Things"]
+position = Vector3(2.62, 2.87, 2.5)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
+fit_size = Vector3(0.6, 0.7, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="HerbsC" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 2.95, 5.4)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
+fit_size = Vector3(0.6, 0.62, 0.62)
+surface = SubResource("PropPaint")
+
+[node name="OnionBasket" type="Node3D" parent="Model/Things"]
+position = Vector3(2.75, 2.6, 5.6)
+rotation = Vector3(0, 0.4000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/hanging_basket/hanging_basket.fbx"
+fit_size = Vector3(0.62, 0.95, 0.62)
+surface = SubResource("PropPaint")
+
+[node name="MopAndBucket" type="Node3D" parent="Model/Things"]
+position = Vector3(5.9, 1, -0.5)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/mop_and_bucket/model/model.glb"
+fit_size = Vector3(0.7, 1.2, 0.6)
+surface = SubResource("PropPaint")
+
+[node name="KitBags" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.9, 3.9, 7.15)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/kit_bags/model/model.glb"
+fit_size = Vector3(0.8, 0.95, 0.8)
+surface = SubResource("PropPaint")
+
+[node name="SeaChest" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.9, 3.9, 8.5)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/sea_chest/model/model.glb"
+fit_size = Vector3(1.05, 0.7, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="SeaBoots" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.05, 3.9, 7.2)
+rotation = Vector3(0, 1.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/sea_boots/model/model.glb"
+fit_size = Vector3(0.42, 0.42, 0.42)
+surface = SubResource("PropPaint")
+
+[node name="Oilskins" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.3, 4.75, -0.74)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/peg_rail/model/model.glb"
+fit_size = Vector3(0.9, 1.15, 0.5)
+surface = SubResource("PropPaint")
+
+[node name="PeaCoat" type="Node3D" parent="Model/Things"]
+position = Vector3(-4.3, 4.8, -0.76)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/hung_coat/model/model.glb"
+fit_size = Vector3(0.8, 0.95, 0.4)
+surface = SubResource("PropPaint")
+
+[node name="CoatStand" type="Node3D" parent="Model/Things"]
+position = Vector3(-3.6, 6.6, 8.75)
+rotation = Vector3(0, 0.4000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/coat_stand/model/model.glb"
+fit_size = Vector3(0.8, 1.8, 0.8)
+surface = SubResource("PropPaint")
+
+[node name="ChartCandles" type="Node3D" parent="Model/Things"]
+position = Vector3(0.72, 7.51, 8.85)
+rotation = Vector3(0, 1.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/tripo/candle_cluster/candle_cluster.fbx"
+fit_size = Vector3(0.3, 0.32, 0.3)
+surface = SubResource("PropPaint")
+
+[node name="Bell" type="Node3D" parent="Model/Things"]
+position = Vector3(2.95, 8, 5.93)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/ships_bell/model/model.glb"
+fit_size = Vector3(0.6, 0.62, 0.4)
+surface = SubResource("PropPaint")
+
+[node name="DeckBarrel" type="Node3D" parent="Model/Things"]
+position = Vector3(-3.95, 6.6, 5.8)
+rotation = Vector3(0, 1.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/barrel/model/model.glb"
+fit_size = Vector3(0.7, 0.95, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="DeckCrate" type="Node3D" parent="Model/Things"]
+position = Vector3(0.1, 6.6, 5.75)
+rotation = Vector3(0, 0.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/crate/model/model.glb"
+fit_size = Vector3(0.7, 0.7, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="DeckRope" type="Node3D" parent="Model/Things"]
+position = Vector3(-5.7, 6.6, 1.7)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/deck_rope_coil/model/model.glb"
+fit_size = Vector3(0.85, 0.3, 0.85)
+surface = SubResource("PropPaint")
+
+[node name="Binnacle" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 9.3, 7.7)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/binnacle/model/model.glb"
+fit_size = Vector3(0.7, 1.25, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="BittsPort" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.15, 3.6, -12.6)
+rotation = Vector3(0, 1.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/bitts/model/model.glb"
+fit_size = Vector3(0.95, 0.7, 0.5)
+surface = SubResource("PropPaint")
+
+[node name="BittsStarboard" type="Node3D" parent="Model/Things"]
+position = Vector3(2.15, 3.6, -12.6)
+rotation = Vector3(0, -1.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/bitts/model/model.glb"
+fit_size = Vector3(0.95, 0.7, 0.5)
+surface = SubResource("PropPaint")
+
+[node name="BowBarrelA" type="Node3D" parent="Model/Things"]
+position = Vector3(5.2, 3.6, -5)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/barrel/model/model.glb"
+fit_size = Vector3(0.7, 0.95, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="BowBarrelB" type="Node3D" parent="Model/Things"]
+position = Vector3(5.4, 3.6, -4.2)
+rotation = Vector3(0, 2.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/barrel/model/model.glb"
+fit_size = Vector3(0.7, 0.95, 0.7)
+surface = SubResource("PropPaint")
+
+[node name="BowCrate" type="Node3D" parent="Model/Things"]
+position = Vector3(4.45, 3.6, -4.5)
+rotation = Vector3(0, 0.2500, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/crate/model/model.glb"
+fit_size = Vector3(0.8, 0.8, 0.8)
+surface = SubResource("PropPaint")
+
+[node name="BowRope" type="Node3D" parent="Model/Things"]
+position = Vector3(3.6, 3.6, -9.3)
+rotation = Vector3(0, 1.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/deck_rope_coil/model/model.glb"
+fit_size = Vector3(0.9, 0.3, 0.9)
+surface = SubResource("PropPaint")
+
+[node name="Lantern1" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 2.5, 2.7)
+rotation = Vector3(0, 0.0000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+fit_size = Vector3(0.4, 0.62, 0.4)
+surface = SubResource("LampPaint")
+
+[node name="Lantern2" type="Node3D" parent="Model/Things"]
+position = Vector3(1.5, 5.5, 3)
+rotation = Vector3(0, 0.3000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+fit_size = Vector3(0.4, 0.62, 0.4)
+surface = SubResource("LampPaint")
+
+[node name="Lantern3" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 2.9, 9)
+rotation = Vector3(0, 0.6000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+fit_size = Vector3(0.4, 0.62, 0.4)
+surface = SubResource("LampPaint")
+
+[node name="Lantern4" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 5.6, 9)
+rotation = Vector3(0, 0.9000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+fit_size = Vector3(0.4, 0.62, 0.4)
+surface = SubResource("LampPaint")
+
+[node name="Lantern5" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 8.5, 9)
+rotation = Vector3(0, 1.2000, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
+fit_size = Vector3(0.4, 0.62, 0.4)
+surface = SubResource("LampPaint")
+
+[node name="ThingsToBumpInto" type="StaticBody3D" parent="."]
+
+[node name="BarrelByTheStores" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-6, 1.475, 6.85)
+shape = SubResource("SolidBarrelByTheStores")
+
+[node name="BarrelTwo" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-5.85, 1.475, 7.65)
+shape = SubResource("SolidBarrelTwo")
+
+[node name="WaterButt" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.85, 1.4, 6.95)
+shape = SubResource("SolidWaterButt")
+
+[node name="CrateLow" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.6, 1.425, 10.9)
+shape = SubResource("SolidCrateLow")
+
+[node name="Pantry" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-3.4, 2.05, 11.2)
+shape = SubResource("SolidPantry")
+
+[node name="Dresser" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(3.2, 2, 11.22)
+shape = SubResource("SolidDresser")
+
+[node name="Crocks" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(0, 1.45, 11.3)
+shape = SubResource("SolidCrocks")
+
+[node name="LogBasket" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(1.4, 1.3, 3.85)
+shape = SubResource("SolidLogBasket")
+
+[node name="StoolA" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-3.55, 1.225, 4.6)
+shape = SubResource("SolidStoolA")
+
+[node name="StoolB" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(4.75, 1.225, 1.7)
+shape = SubResource("SolidStoolB")
+
+[node name="MopAndBucket" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.9, 1.6, -0.5)
+shape = SubResource("SolidMopAndBucket")
+
+[node name="KitBags" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-5.9, 4.375, 7.15)
+shape = SubResource("SolidKitBags")
+
+[node name="SeaChest" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-5.9, 4.25, 8.5)
+shape = SubResource("SolidSeaChest")
+
+[node name="CoatStand" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-3.6, 7.5, 8.75)
+shape = SubResource("SolidCoatStand")
+
+[node name="DeckBarrel" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-3.95, 7.075, 5.8)
+shape = SubResource("SolidDeckBarrel")
+
+[node name="DeckCrate" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(0.1, 6.95, 5.75)
+shape = SubResource("SolidDeckCrate")
+
+[node name="Binnacle" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(0, 9.925, 7.7)
+shape = SubResource("SolidBinnacle")
+
+[node name="BittsPort" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-2.15, 3.95, -12.6)
+shape = SubResource("SolidBittsPort")
+
+[node name="BittsStarboard" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(2.15, 3.95, -12.6)
+shape = SubResource("SolidBittsStarboard")
+
+[node name="BowBarrelA" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.2, 4.075, -5)
+shape = SubResource("SolidBowBarrelA")
+
+[node name="BowBarrelB" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.4, 4.075, -4.2)
+shape = SubResource("SolidBowBarrelB")
+
+[node name="BowCrate" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(4.45, 4, -4.5)
+shape = SubResource("SolidBowCrate")
 
 [node name="GalleyPosts" type="StaticBody3D" parent="."]
 
@@ -217,10 +808,9 @@ position = Vector3(2.95, 2.4, 7.5)
 shape = SubResource("PostShape")
 
 [node name="Water" parent="."]
+cast_shadow = 0
+mesh = SubResource("SeaMesh")
 material_override = SubResource("SeaPaint")
-
-[node name="WellKept" parent="." instance=ExtResource("kept")]
-visible = false
 
 [node name="PassingBy" type="Node3D" parent="."]
 editor_description = "The sea and fog sliding aft past her, so she looks under way without moving."
@@ -228,24 +818,32 @@ script = ExtResource("passing")
 sea = SubResource("SeaPaint")
 fog = SubResource("FogPaint")
 
-[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ghost", "well_kept", "air", "sun", "passing", "lamps", "light", "fire", "reach_in")]
+[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "lamps", "light", "fire", "glow", "rooms", "reach_in")]
 editor_description = "The relighting. Drag Flame, Spread and Clearing in the Inspector to see any moment of it, and set them back to 0 after."
 position = Vector3(0, 6.6, -25.9)
 script = ExtResource("relit")
-ghost = NodePath("../Model")
-well_kept = NodePath("../WellKept")
+ship = NodePath("../Model")
 air = NodePath("../Air")
 sun = NodePath("../Sun")
 passing = NodePath("../PassingBy")
 lamps = NodePath("../Lamps")
 light = NodePath("Light")
 fire = NodePath("Fire")
+glow = NodePath("Glow")
+rooms = [NodePath("../Rooms/Galley"), NodePath("../Rooms/Cabin")]
 reach_in = NodePath("Reach")
 
 [node name="Fire" type="MeshInstance3D" parent="GreatLanternRelit"]
 visible = false
 cast_shadow = 0
 mesh = SubResource("FlameQuad")
+
+[node name="Glow" type="MeshInstance3D" parent="GreatLanternRelit"]
+transform = Transform3D(21, 0, 0, 0, 21, 0, 0, 0, 21, 0, 0.8, 0.9)
+visible = false
+material_override = SubResource("GlowPaint")
+cast_shadow = 0
+mesh = SubResource("GlowQuad")
 
 [node name="Light" type="OmniLight3D" parent="GreatLanternRelit"]
 visible = false
@@ -275,13 +873,13 @@ position = Vector3(0.45, 7.75, -25.6)
 [node name="Shots" type="Node3D" parent="."]
 
 [node name="AtTheBurner" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-1.4500, 7.1500, -26.7500)
-rotation = Vector3(-0.0551, -2.6224, 0.0000)
-fov = 52.0
+position = Vector3(-1.6800, 7.4500, -26.5500)
+rotation = Vector3(-0.1700, -2.2800, 0.0000)
+fov = 62.0
 
 [node name="DownTheShip" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(5.2000, 9.6000, -33.5000)
-rotation = Vector3(-0.1076, 2.9238, 0.0000)
+position = Vector3(13.0000, 9.6000, -33.0000)
+rotation = Vector3(-0.0900, 2.5830, 0.0000)
 fov = 58.0
 
 [node name="FromTheFog" type="Camera3D" parent="Shots" groups=["shots"]]

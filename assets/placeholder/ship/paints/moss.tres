@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/metal_paint.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/ship/metal_relief.png" id="3"]
+
+[resource]
+resource_name = "Moss"
+shader = ExtResource("1")
+shader_parameter/paint = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/kept_dark = Color(0.071, 0.133, 0.125, 1)
+shader_parameter/kept_body = Color(0.149, 0.243, 0.196, 1)
+shader_parameter/kept_light = Color(0.329, 0.439, 0.306, 1)
+shader_parameter/ghost_dark = Color(0.071, 0.133, 0.125, 1)
+shader_parameter/ghost_body = Color(0.149, 0.243, 0.196, 1)
+shader_parameter/ghost_light = Color(0.329, 0.439, 0.306, 1)
+shader_parameter/old_paint = 0
+shader_parameter/bloomed = 0
