@@ -1,0 +1,65 @@
+# What islanders say to each other in the evening, once the tools are down and
+# they've gone to stand with somebody (#885). Overheard in speech bubbles, played
+# by Greetings. home_bedtime is the walk home after Vale has spoken on the quay.
+# Same format as home_greetings.dlg.
+
+? not home_bedtime
+~ fern_bea_done
+fern: That's the thyme watered.
+gardener: And your boots.
+
+? not home_bedtime
+~ sol_bea_rail
+sol: Rail's mended.
+gardener: It was mended yesterday.
+sol: It's more mended now.
+
+? not home_bedtime
+~ bea_sol_quiet
+gardener: You're quiet, Sol.
+sol: I'm listening to the beans.
+
+? home_bedtime
+~ bea_fern_seeds
+gardener: Beans keep, in a dry pocket.
+fern: I've only got the one dry pocket.
+
+? home_bedtime
+~ sol_fern_going
+sol: Have you packed?
+fern: I've packed twice.
+
+? not home_bedtime
+~ ada_may_blue
+ada: I've gone over the blue one again.
+may: It'll be the thickest tile on the island.
+
+? not home_bedtime
+~ len_ada_shavings
+ada: You've shavings in your hair, love.
+len: That's how you know I've been working.
+
+? home_bedtime
+~ may_ada_waved
+ada: And nobody waved back?
+may: You could ask them yourself tomorrow, Gran.
+
+? home_bedtime
+~ len_may_shelf
+may: What's that shelf for?
+len: Gran's spyglass. Don't tell her.
+
+? not home_bedtime
+~ ash_mara_lamps
+ash: That one blinked at me!
+mara: Well, blink back.
+
+? home_bedtime
+~ mara_ash_hand
+mara: Is your hand all right?
+ash: You squeezed it flat.
+
+? home_bedtime
+~ ash_mara_tired
+mara: Are you tired?
+ash: Only my legs.

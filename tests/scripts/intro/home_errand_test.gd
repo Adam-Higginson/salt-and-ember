@@ -247,10 +247,22 @@ func test_the_bell_ringer_comes_back_from_his_round_to_ring() -> void:
 	var routine: Islander = _crewmate(_errand.bell_ringer).get_node(^"Routine") as Islander
 	routine.process_mode = Node.PROCESS_MODE_INHERIT
 	routine.set_off()
-	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	await physics_ticks(_runner, 40)
 	Game.dialogue.set_flag(&"home_at_nells")
 	var tower: BellTower = _world.get_tree().get_first_node_in_group(HomeErrand.BELL_TOWER_GROUP) as BellTower
 	_errand.ring_bells()
+	# Stopped to talk on the way, for longer than anybody waits for him to walk back.
+	assert_bool(_crewmate(_errand.bell_ringer).start_talking(_walk.player)).is_true()
+	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	_walk.conversation.stop()
+	# And stopped again before they get there.
+	await physics_ticks(_runner, 20)
+	assert_bool(_crewmate(_errand.bell_ringer).start_talking(_walk.player)).is_true()
+	await physics_ticks(_runner, int((HomeErrand.BACK_AT_THE_ROPE + 0.5) * 60))
+	assert_bool(tower.is_ringing()).is_false()
+	assert_int(routine.place).is_not_equal(Islander.Place.HOME)
+	_walk.conversation.stop()
 	for i: int in 9 * 60:
 		if tower.is_ringing():
 			break

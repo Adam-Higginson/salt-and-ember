@@ -150,6 +150,9 @@ func _physics_process(delta: float) -> void:
 	if (errand == null and stops == null) or walker == null or _is_talking():
 		return
 	_wait -= delta
+	# Not in the middle of a gesture, or they'd slide off still making it.
+	if animator != null and animator.is_directed():
+		return
 	if _wait <= 0.0 and not (stops != null and _is_player_close()):
 		set_off()
 
@@ -346,7 +349,8 @@ func _hurry(running: bool) -> void:
 func _mind_the_hand() -> void:
 	if _place != Place.ERRAND or _busy or _at == null or _at.steadies == null:
 		return
-	if crewmate.is_turned_away():
+	if crewmate.is_turned_away() \
+			or crewmate.global_position.distance_to(_at.global_position) > ELBOW_ROOM:
 		_take_hand_away(STEADY_SECONDS)
 	elif _steady == null and (_at.takes == null or _prop == _at.takes):
 		_steady_a_hand()
