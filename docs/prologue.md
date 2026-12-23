@@ -93,7 +93,7 @@ They're dead lanterns, his own kind. Nobody ever told him where lanterns go.
 
 **LANTERN:** "...Oh."
 
-*(December 2026: this draft has been replaced. As built, you and he go into the sea together, you swim down after his light, and there's no "Reach for him": see "Into the Grave" in [unmooring.md](gdd/unmooring.md). What follows is the earlier version.)*
+*(December 2026: this draft has been replaced. As built, you and he go into the sea together, you're dragged down together until he makes you let go, you swim up for the light, he swims up and saves you while you're out cold, and there's no "Reach for him" or hand to take: see "Into the Grave" in [unmooring.md](gdd/unmooring.md). What follows is the earlier version.)*
 
 The ringing, the pull, the capsize: the Grave pulls him off the pole, you reach for him and go in after him.
 
