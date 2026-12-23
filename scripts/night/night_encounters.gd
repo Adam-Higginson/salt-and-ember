@@ -20,6 +20,8 @@ const BRIAR: Vector3 = Vector3(-25.2, 24.0, 90.6)
 ## The middle of that ground, and how far from there it may be fought.
 const CLEARING: Vector3 = Vector3(-20.5, 24.0, 94.5)
 const BRIAR_RING: float = 9.0
+## Where Clem gets out of its way to: past the ring, beside the stone.
+const BEHIND_THE_STONE: Vector3 = Vector3(-12.0, 24.05, 99.4)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
@@ -138,6 +140,16 @@ func is_near() -> bool:
 	if phase == Phase.LISTEN:
 		return _player.global_position.distance_to(_spawn) < UNEASY
 	return phase != Phase.OFF
+
+
+## Whether [param pos] is where the briarthorn comes up: close to it, or on the way out of its
+## clearing towards home by any other gap in the trees.
+static func wakes_the_briar(pos: Vector3) -> bool:
+	if pos.distance_to(BRIAR) < 5.0:
+		return true
+	var out: Vector3 = Vector3(pos.x - CLEARING.x, 0, pos.z - CLEARING.z)
+	return out.length() > BRIAR_RING - 0.5 \
+			and out.dot(Vector3(BRIAR.x - CLEARING.x, 0, BRIAR.z - CLEARING.z)) > 0.0
 
 
 func _begin_briar() -> void:

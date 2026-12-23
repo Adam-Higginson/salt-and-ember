@@ -15,6 +15,10 @@ func test_from_the_shrine_past_the_briars() -> void:
 	assert_bool(await play_until(func() -> bool:
 		return night().fights.phase == Encounters.Phase.BRIAR, 2.0)).is_true()
 	assert_str(keeper().why_not()).is_not_empty()
+	# Clem gets out of its way.
+	assert_bool(await play_until(func() -> bool:
+		return LockOn.flat_distance(twin().global_position, Encounters.CLEARING) \
+				> Encounters.BRIAR_RING, 5.0)).is_true()
 	night().fights._won()
 	assert_bool(await play_until(func() -> bool:
 		return night().part == Night.Part.WITNESS, 3.0)).is_true()

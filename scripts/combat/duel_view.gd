@@ -72,17 +72,24 @@ func start(player: Player3D, foe: Stumpback, middle: Vector3, room: float) -> vo
 	set_process(true)
 
 
-func stop() -> void:
+## Gives the picture and the music back. [param at_once] when there's no time left to ease them.
+func stop(at_once: bool = false) -> void:
 	if not is_processing():
 		return
 	set_process(false)
 	FoliageFade.clear_view()
-	music.leave_off()
+	# The tune gets right out of the way of the last blow.
+	music.leave_off(0.35, is_instance_valid(_foe) and _foe.phase == Stumpback.Phase.FALL)
 	if is_instance_valid(_player):
 		var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 		lock.reach = _reach_was.x
 		lock.release_distance = _reach_was.y
-		_player.camera_rig.camera.h_offset = 0.0
+		var lens: Camera3D = _player.camera_rig.camera
+		if at_once:
+			lens.h_offset = 0.0
+		else:
+			lens.create_tween().tween_property(lens, ^"h_offset", 0.0, 0.7) \
+					.set_trans(Tween.TRANS_SINE)
 		_player.camera_rig.zoom = _zoom_was
 		_player.camera_rig.lock_pitch_degrees = _tilt_was
 		_player.camera_rig.lock_turn_limit = 0.0
@@ -93,7 +100,7 @@ func stop() -> void:
 
 
 func _exit_tree() -> void:
-	stop()
+	stop(true)
 
 
 func _process(delta: float) -> void:
@@ -101,8 +108,6 @@ func _process(delta: float) -> void:
 		var left: float = _foe.life / float(_foe.whole())
 		music.wary = _foe.phase in [Stumpback.Phase.WIND, Stumpback.Phase.PAW]
 		music.heat = 1.0 if left < 0.5 else (0.6 if left < 0.8 else 0.0)
-		if _foe.phase == Stumpback.Phase.FALL:
-			music.leave_off(0.35, true)
 	_place(delta)
 	var lens: Camera3D = _player.camera_rig.camera
 	var gap: float = LockOn.flat_distance(_player.global_position, _foe.global_position) \

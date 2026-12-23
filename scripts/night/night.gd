@@ -837,10 +837,11 @@ func _physics_process(delta: float) -> void:
 				_keep(Checkpoint.STONE)
 				shrine.begin()
 		Part.RETURN:
-			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():
+			if Encounters.wakes_the_briar(pos) and _player.is_on_floor():
 				part = Part.ROOTS
 				_voice.hush()
 				fights.start_briar()
+				companion.hide_at(Encounters.BEHIND_THE_STONE)
 		Part.QUAY:
 			if pos.distance_to(QUAY) < QUAY_REACHED and _player.is_on_floor():
 				_reach_the_quay()

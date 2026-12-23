@@ -419,6 +419,9 @@ func _charge(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 			player.global_position) < SHOULDERS \
 			and absf(global_position.y - player.global_position.y) < 1.25:
 		_caught = fighter.receive_hit(2, global_position, true) == Duellist.Hit.LANDED
+		# That blow may have ended the fight, and begun it again.
+		if phase != Phase.CHARGE:
+			return
 	if not _passed \
 			and _direction.dot(player.global_position - global_position) < 0.0:
 		_passed = true
@@ -674,8 +677,7 @@ func _wall(way: Vector3, distance: float) -> Dictionary:
 	for side: Vector3 in [Vector3.ZERO, across, -across]:
 		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 				from + side, from + side + way * distance, WALLS)
-		if is_instance_valid(_facing):
-			ray.exclude = [_facing.get_rid()]
+		ray.exclude = _people()
 		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 		if hit.is_empty():
 			continue
@@ -683,6 +685,18 @@ func _wall(way: Vector3, distance: float) -> Dictionary:
 		if absf(normal.y) < 0.6:
 			return hit
 	return {}
+
+
+# Nobody is something to run into: not whoever it is fighting, nor whoever is watching.
+func _people() -> Array[RID]:
+	var bodies: Array[RID] = []
+	if is_instance_valid(_facing):
+		bodies.append(_facing.get_rid())
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var someone: CollisionObject3D = node as CollisionObject3D
+		if someone != null:
+			bodies.append(someone.get_rid())
+	return bodies
 
 
 func _enter(next: Phase) -> void:
