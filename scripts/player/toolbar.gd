@@ -128,13 +128,15 @@ func take_off_hand() -> ItemInstance:
 
 
 ## Removes and returns the selected item, or null if none is selected. The
-## slot stays selected, now empty.
+## slot stays selected, now empty, unless something is carried (see
+## [method carry]): then that is selected again.
 func take_top() -> ItemInstance:
 	var item: ItemInstance = _slot_items[_selected]
 	if item == null:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[_selected] = null
+	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -147,6 +149,7 @@ func take_item(index: int) -> ItemInstance:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[index] = null
+	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -363,6 +366,12 @@ func _step(by: int) -> void:
 # While something is carried, there's no hand for another tool.
 func _can_select(index: int) -> bool:
 	return not is_carrying() or index == _carried_slot or _tools[index] == null
+
+
+# Once the item in hand has gone, what's carried is what's held again.
+func _back_to_carried() -> void:
+	if is_carrying() and _carried_slot != -1 and top() == null:
+		_selected = _carried_slot
 
 
 func _forget_carried() -> void:
