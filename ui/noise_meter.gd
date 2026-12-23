@@ -17,8 +17,14 @@ const QUIET: Color = Color("ffb450")
 const HEARD: Color = Color("ff3d1c")
 const WORDS: int = 8
 const POINTS: int = 40
+## How near something has to be to be worth creeping up on, in metres: fish while the
+## net's in hand, and anything with a [SenseDial].
+const NEAR_FISH: float = 8.0
+const NEAR_CREATURE: float = 16.0
 
 @export var sneaker: Sneaker
+## Shown only while there's something about to creep up on. Off, it's always there.
+@export var only_when_wanted: bool = false
 
 ## How hard whatever is after you hardest still is, or 0 with nothing after you.
 var chase: float = 0.0
@@ -28,6 +34,8 @@ var _level: float = 0.0
 var _heard: float = 0.0
 ## How far what the player is working at carries: the crate creaking.
 var _nearby: float = 0.0
+# Whether they've ever crept here, so the words can go from the lesson to a reminder.
+var _crept: bool = false
 var _cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 3, 1)
 
 
@@ -44,6 +52,10 @@ func hear(at: Vector3, metres: float) -> void:
 	for node: Node in get_tree().get_nodes_in_group(SenseDial.GROUP):
 		if (node as SenseDial).hears(at, metres):
 			_heard = 0.35
+	for node: Node in get_tree().get_nodes_in_group(Sneaker.EARS):
+		var shoal: Shoal = node as Shoal
+		if shoal != null and shoal.near(at, metres) > 0:
+			_heard = 0.35
 
 
 ## Whether something can hear you.
@@ -51,7 +63,29 @@ func is_heard() -> bool:
 	return _heard > 0.0
 
 
+## What there is to creep up on, as the lesson calls it, or "" for nothing.
+func quarry() -> String:
+	var player: Player3D = sneaker.player
+	if not player.controls_enabled:
+		return ""
+	var tool: HandTool = player.toolbar.selected_tool()
+	for node: Node in get_tree().get_nodes_in_group(Sneaker.EARS):
+		var shoal: Shoal = node as Shoal
+		if shoal != null and tool == NetFishing.TOOL and shoal.size() > 0 \
+				and shoal.middle().distance_to(player.global_position) < NEAR_FISH:
+			return "the herring"
+	for node: Node in get_tree().get_nodes_in_group(SenseDial.GROUP):
+		var dial: SenseDial = node as SenseDial
+		if dial.is_visible_in_tree() \
+				and dial.global_position.distance_to(player.global_position) < NEAR_CREATURE:
+			return "it"
+	return ""
+
+
 func _process(delta: float) -> void:
+	if only_when_wanted:
+		modulate.a = move_toward(modulate.a, 0.0 if quarry().is_empty() else 1.0, delta * 4.0)
+	_crept = _crept or sneaker.is_sneaking()
 	if not GameSettings.steady_hud:
 		_time += delta
 	_heard = maxf(0.0, _heard - delta)
@@ -110,6 +144,8 @@ func _draw_words(top: Vector2) -> void:
 	var words: String = "Stand up" if sneaker.is_sneaking() else "Sneak"
 	if on_pad:
 		words = "Ease to sneak"
+	if only_when_wanted and not _crept:
+		words = "Creep up on %s" % quarry()
 	var font: Font = HearthUI.BODY
 	var key_wide: float = maxf(12.0, ceilf(_width(font, key)) + 6.0)
 	var wide: float = key_wide + 4.0 + _width(font, words)

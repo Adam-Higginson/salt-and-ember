@@ -9,6 +9,10 @@ signal scattered
 const LOOK: Shader = preload("res://shaders/fish.gdshader")
 const CRUISE: float = 0.7
 const DART: float = 4.2
+## How fast they come home once they've calmed down, and how near counts as home, so
+## nobody has to stand about waiting for them.
+const HOMING: float = 2.4
+const HOME_NEAR: float = 2.0
 ## How long a fright lasts, in seconds, and how far short of the open sea they go to be
 ## safe, in metres.
 const FRIGHT: float = 6.0
@@ -17,8 +21,8 @@ const SAFE_SHORT: float = 10.0
 const RESTOCK: float = 25.0
 const LENGTH: float = 0.42
 ## How deep they swim, and the least water they'll come into, in metres.
-const SWIM_DEPTH: float = 0.16
-const LEAST: float = 0.24
+const SWIM_DEPTH: float = 0.24
+const LEAST: float = 0.34
 ## How close they crowd round food, in metres.
 const CROWD: float = 0.55
 
@@ -182,6 +186,8 @@ func _swim(i: int, delta: float) -> void:
 				+ Vector3(cos(turn), 0.0, sin(turn)) * CROWD * (0.6 + absf(_places[i].x) * 0.5)
 		pace = CRUISE * 1.8
 	var to: Vector3 = _flat(goal - _at[i])
+	if _fright[i] <= 0.0 and to.length() > HOME_NEAR:
+		pace = HOMING
 	var wanted: Vector3 = to.limit_length(1.0) * pace
 	_going[i] = _going[i].lerp(wanted, 1.0 - exp(-(9.0 if pace == DART else 2.5) * delta))
 	var next: Vector3 = cove.keep_in(_at[i] + _going[i] * delta, LEAST)

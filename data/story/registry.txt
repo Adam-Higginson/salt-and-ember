@@ -91,6 +91,8 @@ flag home_shown_way Clem pointed out Tom's, Jo's and the hives from Nell's step.
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.
 flag home_supper_herring There is a herring for Nell, from Tom or the cove.
+flag home_fished Caught a herring at the cove.
+flag home_fished_told Tom has said you can keep what you catch.
 flag home_supper_spice There is spice for Nell.
 flag home_string_told Clem owned up that you spent the shopping money on string. Only in voyages from before #862.
 flag home_berries_* A blackberry bush has been picked: home_berries_1.

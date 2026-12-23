@@ -19,9 +19,13 @@
 - **The great chain** rings with its own note and doesn't hold.
 - **They go back on the peg when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
 
-## The cove under the falls (planned, #905)
+## The cove under the falls (built, #905)
 - A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
-- First seen from the bank above the lower fall: the fall, sand, the net on its rack, fish, sun.
+- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. Clem draws a small fish there on Nell's map.
+- First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.
+- **The net is lent**, like the launchers: yours from Nell's ask until cooking starts, then back on its rack.
+- **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.
+- **The first herring is put by for Nell at once,** so it can't be grilled or lost, and her list is ticked there and then. The rest are yours. Tom buys back only what he sold.
 - Creep, scoop up to three herring, then choose: one for Nell, one to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
 ## The west beach (planned, #906)

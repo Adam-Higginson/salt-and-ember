@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/fishing_cove.tscn" id="905_cove"]
+[ext_resource type="Script" path="res://scripts/fishing/net_fishing.gd" id="905_net"]
+[ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
+[ext_resource type="Script" path="res://ui/noise_meter.gd" id="905_meter"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/cove_shore.tscn" id="905_shore"]
 [ext_resource type="Script" path="res://scripts/props/indoor_rest.gd" id="indoor_rest"]
 [ext_resource type="Script" path="res://scripts/intro/twins_promise.gd" id="807_promise"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/weather/flanks.tscn" id="716_flanks"]
@@ -1186,13 +1190,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.4, 4.7)
 [node name="Sneaker" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("904_sneak")
 player = NodePath("../Player")
-can_sneak = false
 
 [node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
 editor_description = "Works the chain launchers when they're in your hand (#904)."
 script = ExtResource("904_hook")
 player = NodePath("../Player")
 sneaker = NodePath("../Sneaker")
+
+[node name="NetFishing" type="Node3D" parent="." node_paths=PackedStringArray("player", "grapple")]
+editor_description = "Works Tom's net when it's in your hand (#905)."
+script = ExtResource("905_net")
+player = NodePath("../Player")
+grapple = NodePath("../Grapple")
+
+[node name="CoveCatch" type="Node" parent="." node_paths=PackedStringArray("net")]
+editor_description = "The first herring you net is Nell's; the rest go in your bag (#905)."
+script = ExtResource("905_catch")
+net = NodePath("../NetFishing")
+
+[node name="CoveShore" parent="." instance=ExtResource("905_shore")]
+
+[node name="NetRack" parent="CoveShore" index="1" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
 
 [node name="FishingCove" parent="." node_paths=PackedStringArray("player", "terrain", "sea") instance=ExtResource("905_cove")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -14.8, 0, 8.6)
@@ -1305,6 +1324,22 @@ metadata/title = "Sunset low and wide"
 [node name="Clips" type="AnimationPlayer" parent="." unique_id=501825371 groups=["clips"]]
 editor_description = "The lantern's wake-up as a timeline clip (#294): select this and open lantern_wakes_and_flies at the bottom of the editor to scrub it. Tracks: which camera is live (each switch is a cut), the cameras' turns, how far along LanternFlight he is (progress_ratio), his spin (extra_turn), and calls to Walk (wake, set off, pleased, land). The cutscene home_wake.dlg plays it with @play."
 libraries/ = SubResource("AnimationLibrary_clips")
+
+[node name="Meter" type="CanvasLayer" parent="." groups=["hides_while_sitting"]]
+
+[node name="NoiseMeter" type="Control" parent="Meter" node_paths=PackedStringArray("sneaker")]
+modulate = Color(1, 1, 1, 0)
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -84.0
+offset_top = -57.0
+offset_right = -6.0
+offset_bottom = -5.0
+script = ExtResource("905_meter")
+sneaker = NodePath("../../Sneaker")
+only_when_wanted = true
 
 [node name="Hud3D" parent="." unique_id=703893313 node_paths=PackedStringArray("player") groups=["hides_while_sitting"] instance=ExtResource("103_hud")]
 player = NodePath("../Player")
@@ -1897,4 +1932,5 @@ transform = Transform3D(-0.702074, 0, -0.712104, 0, 1, 0, 0.712104, 0, -0.702074
 
 [editable path="Launchers"]
 
+[editable path="CoveShore"]
 [editable path="FishingCove"]

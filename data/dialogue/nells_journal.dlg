@@ -132,6 +132,8 @@ twin: We'll all go.
 -> knife
 ? not home_supper_cut and has_chain_launchers
 nell: I'll hang the launchers back up for you, love.
+? not home_supper_cut and has_landing_net
+nell: And I'll see Tom gets his net.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else

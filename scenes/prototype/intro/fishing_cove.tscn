@@ -20,7 +20,7 @@ calm_edge = 18.0
 [node name="Shoal" type="MultiMeshInstance3D" parent="." node_paths=PackedStringArray("cove")]
 script = ExtResource("2_shoal")
 cove = NodePath("..")
-home = Vector2(0.3, 5.9)
+home = Vector2(0.3, 5.3)
 roam = Vector2(2.6, 1.1)
 appetite = ExtResource("4_likes")
 glow = 0.2

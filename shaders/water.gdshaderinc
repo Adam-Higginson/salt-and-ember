@@ -676,14 +676,18 @@ void fragment() {
 	}
 
 	float bare = 0.0;
+	float shoreline = 1.0;
 #ifdef CLEAR_WATER
 	float calm = calm_at(v_world.xz) * shallows;
 	if (calm > 0.0) {
 		vec3 bed = behind_water(SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
 		bare = calm * (1.0 - smoothstep(0.0, shallows_deep, v_world.y - bed.y));
+		// Foam only where the water runs out, never round the fish swimming in it.
+		shoreline = 1.0 - calm * smoothstep(0.10, 0.16, v_world.y - bed.y);
 	}
 #endif
 	float mirror = 1.0 - 0.6 * bare;
+	float glare = 1.0 - 0.9 * bare;
 
 	// The fine chop, from two normal maps drifting different ways.
 	vec2 uv = v_world.xz * detail_scale;
@@ -812,7 +816,7 @@ void fragment() {
 		float ring_at = width * (0.8 + travel * 0.9);
 		float ring = (1.0 - smoothstep(width * 0.06, width * 0.14, abs(gap + ragged * 0.5 - ring_at)))
 				* (1.0 - travel) * smoothstep(0.35, 0.5, fine);
-		edge_band = max(core, ring * 0.8) * edge_foam;
+		edge_band = max(core, ring * 0.8) * edge_foam * shoreline * mix(1.0, 0.75, calm);
 		// Which side of the thing this is: the gap grows away from it, so its
 		// slope across the water points out from it. Brighter where that
 		// points at the sun (the foam on the thing's sunny side).
@@ -967,7 +971,7 @@ void fragment() {
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
 		// Rain comes from an overcast: little of the sun or moon gets through.
-		EMISSION += glitter_color.rgb * glitter * mirror * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * glitter * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -987,7 +991,7 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * mirror * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * sun_path * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {

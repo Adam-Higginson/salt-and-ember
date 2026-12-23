@@ -28,6 +28,10 @@ const HOOP: Vector3 = Vector3(0, -0.2, -1.25)
 ## Moves the lantern aside while the net is in hand.
 @export var grapple: Grapple
 
+## Somebody who has a use for the catch: takes how many were caught, and answers how
+## many of them they've had, so those don't go in the bag.
+var put_by: Callable = Callable()
+
 ## Whether it's held out ready.
 var is_ready: bool = false
 
@@ -116,6 +120,12 @@ func can_use() -> bool:
 	return is_in_hand() and player.controls_enabled and not player.is_stumbling() and _swing < 0.0
 
 
+## Whether there's water in front of them to dip it in.
+func is_by_water() -> bool:
+	var at: Vector3 = player.global_position + player.facing * AHEAD
+	return FishingCove.at(get_tree(), at) != null
+
+
 ## Where it would dip now.
 func spot() -> Vector3:
 	var at: Vector3 = player.global_position + player.facing * AHEAD
@@ -159,15 +169,22 @@ func _put_away() -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"in_the_net"):
 		node.queue_free()
 	var slot: int = player.toolbar.selected_index
-	for i: int in _caught:
+	var gone: int = put_by.call(_caught) if put_by.is_valid() else 0
+	for i: int in _caught - gone:
 		var fish: ItemInstance = ItemInstance.new(HERRING)
 		if player.toolbar.add(fish):
 			_reselect = slot
 			_reselect_in = 3
 		else:
 			ThrownFood.throw(player.get_parent(), player.global_position + Vector3.UP * 0.9,
-					player.facing * 0.8, fish)
+					_ashore() * 1.6, fish)
 	_caught = 0
+
+
+# Back up the beach, so a fish there's no room for doesn't go back in the sea.
+func _ashore() -> Vector3:
+	var cove: FishingCove = FishingCove.at(get_tree(), _spot)
+	return -cove.global_basis.z if cove != null else player.facing
 
 
 func _drop() -> void:
@@ -177,7 +194,7 @@ func _drop() -> void:
 func _prompt() -> String:
 	if is_ready:
 		return "Let go to scoop"
-	return "Hold out the net" if can_use() else ""
+	return "Hold out the net" if can_use() and is_by_water() else ""
 
 
 func _show(delta: float) -> void:
@@ -193,7 +210,8 @@ func _show(delta: float) -> void:
 		_pose = NetPose.fit(_character)
 		if _pose != null:
 			_character.hands_placed.connect(_place)
-	_net.visible = is_in_hand() and (_pose != null)
+	# Out of the way while something else is being held up to look at.
+	_net.visible = is_in_hand() and _pose != null and player.controls_enabled
 	if _pose == null:
 		return
 	var up: bool = is_ready or _swing >= 0.0

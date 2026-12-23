@@ -642,6 +642,19 @@ Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings th
 
 `launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
 
+### The fishing cove (#905)
+
+Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the boards, the net rack, the fire, stones, kelp and the fish on the map. Each piece drops onto the ground when the game runs. The water and the fish are `fishing_cove.tscn`.
+
+1. **Move a prop:** drag it anywhere. Only its place across the ground matters, except the **Boards**, which stay at the height you give them.
+2. **Move the fish:** select **Shoal** or **Mackerel** in `fishing_cove.tscn`. **Home** is across and out to sea from the shoreline, **Roam** how far they wander.
+3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
+4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
+5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
+6. **Try it:** start at the beat **Home: ask the bees** and go through the gap by Tom's stall.
+
+The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
+
 ### Checking what can be seen
 
 To check that a place hides (or shows) something, put a **Sight Target** (`scripts/sightline/sight_target.gd`) on the thing and a **Sight Viewpoint** (`sight_viewpoint.gd`) where the player's feet are, on empty `Node3D`s. Set the viewpoint's **Expect** to `hidden` or `visible`. Run the check from a terminal and read the verdict, or let `tools/render_loop/render_loop.py` write one picture sheet with the view from each viewpoint. These nodes do nothing in the game. Steps, commands and examples: `docs/sightline.md`. `scenes/tools/sightline_demo.tscn` is a tiny example.

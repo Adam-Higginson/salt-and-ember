@@ -40,7 +40,8 @@ func _cut(point: Vector3, margin: float = 0.0) -> Vector3:
 	return point
 
 
-func bank(lip: Vector3, downstream: Vector3, side: float, drop: float) -> void:
+## [param clean] leaves out the plain slabs behind, where you can walk up to the foot of it.
+func bank(lip: Vector3, downstream: Vector3, side: float, drop: float, clean: bool = false) -> void:
 	_empty = false
 	var outward: Vector3 = Vector3.UP.cross(downstream) * side
 	# Cap the high falls, alternating banks between the spring and the mill.
@@ -74,6 +75,8 @@ func bank(lip: Vector3, downstream: Vector3, side: float, drop: float) -> void:
 			var shelf: Vector3 = lip + downstream * 0.61 + outward * 0.43
 			shelf.y -= drop * (0.57 if capped else 0.34)
 			_detail(LEDGE, shelf, downstream.rotated(Vector3.UP, side * 1.14), 2.81)
+	if clean and faced:
+		return
 	# Toe, shoulder and a tilted slab backing onto the cliff. Each extends into the bed.
 	for j: int in 4:
 		var h: float = drop * _rng.randf_range(0.82, 1.01)

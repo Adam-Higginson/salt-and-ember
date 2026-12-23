@@ -21,6 +21,8 @@ scripts/intro/home_preparations.gd   What each neighbour has got ready follows t
 # Nothing about it changes
 scripts/intro/summit_chain.gd        It hums while your hand is on it; the first time is a flag.
 scripts/intro/launcher_board.gd      The flag has_chain_launchers remembers who has them.
+scripts/intro/lent_tool.gd           The tool's own has_ flag remembers who has it.
+scripts/cooking/cook_fire.gd         Food you put down isn't kept anywhere; the sea has more.
 scripts/grapple/hook_line.gd         You ride it as often as you like, and can't save on it.
 scripts/life/beehive.gd              You look, or ask the bees, as often as you like.
 scripts/props/inspectable.gd         Only something to look at.

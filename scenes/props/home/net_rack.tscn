@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://bu76sshu31fqx"]
+
+[ext_resource type="Script" uid="uid://cxriy372ik5tl" path="res://scripts/intro/lent_tool.gd" id="1_lent"]
+[ext_resource type="Script" uid="uid://b7aj7pdgn25yj" path="res://scripts/interaction/interactable_3d.gd" id="2_reach"]
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="3_model"]
+[ext_resource type="PackedScene" uid="uid://qogvx8a0j812" path="res://assets/placeholder/home_props/net_rack.glb" id="4_art"]
+[ext_resource type="Script" uid="uid://d2k44ft47nbtu" path="res://scripts/terrain/ground_snap.gd" id="5_snap"]
+[ext_resource type="PackedScene" uid="uid://1xdibbuhpau4" path="res://assets/placeholder/tools/net.glb" id="6_net"]
+[ext_resource type="Resource" path="res://data/tools/landing_net.tres" id="7_tool"]
+
+[sub_resource type="BoxShape3D" id="Solid"]
+size = Vector3(1.5, 1.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="Near"]
+size = Vector3(2.2, 1.8, 2.4)
+
+[node name="NetRack" type="Node3D"]
+editor_description = "Where Tom's landing net hangs (#905). You take it from here once Nell has asked for supper, and it's back when you start cooking."
+script = ExtResource("1_lent")
+tool = ExtResource("7_tool")
+called = "the net"
+looked = &"net_hung"
+taken = &"net_taken"
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("3_model")
+model = ExtResource("4_art")
+wind = 0.8
+
+[node name="Solid" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Solid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("Solid")
+
+[node name="Hung" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.17, -0.985, 0, 0.985, 0.17, 0.05, 0.42, 0.34)
+
+[node name="Net" type="Node3D" parent="Hung"]
+script = ExtResource("3_model")
+model = ExtResource("6_net")
+
+[node name="Reach" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+script = ExtResource("2_reach")
+focus_height = 1.5
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("Near")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("5_snap")
+sink = 0.2
