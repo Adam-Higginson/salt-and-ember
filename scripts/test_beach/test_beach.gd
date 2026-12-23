@@ -26,7 +26,6 @@ var gulls: Array[ThiefGull] = []
 
 func _ready() -> void:
 	super()
-	_give_hook()
 	crab.sneaker = sneaker
 	fish_barrel.describe_interact = func(who: Player3D) -> String:
 		return "" if who.toolbar.is_full() else "Take a Herring"
@@ -54,15 +53,3 @@ func _physics_process(delta: float) -> void:
 		gull.step(delta, player.global_position, WindModel.shared)
 		if startled:
 			Sneaker.noise(get_tree(), gull.global_position, GULL_ALARM)
-
-
-# Then back to the knife, once the hook has been drawn in hand (see [Grapple]).
-func _give_hook() -> void:
-	await get_tree().process_frame
-	# One at a time: a model put away in the frame it was made is never drawn, and
-	# the engine logs an error for each of its materials.
-	for tool: HandTool in [Grapple.TOOL, NetFishing.TOOL] as Array[HandTool]:
-		player.toolbar.add_tool(tool)
-		for i: int in 3:
-			await get_tree().process_frame
-	player.toolbar.select(0)

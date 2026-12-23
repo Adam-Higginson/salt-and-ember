@@ -33,6 +33,10 @@
 [ext_resource type="Resource" path="res://data/appetites/shoal.tres" id="31_e"]
 [ext_resource type="Resource" path="res://data/appetites/big_fish.tres" id="32_e"]
 [ext_resource type="Resource" path="res://data/items/mackerel.tres" id="33_e"]
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="40_e"]
+[ext_resource type="Resource" path="res://data/tools/chefs_knife.tres" id="41_e"]
+[ext_resource type="Resource" path="res://data/tools/chain_launchers.tres" id="42_e"]
+[ext_resource type="Resource" path="res://data/tools/landing_net.tres" id="43_e"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.36, 0.55, 0.72, 1)
@@ -837,6 +841,7 @@ scuttle_speed = 3.6
 
 [node name="Player" parent="." instance=ExtResource("18_e")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.2, 17)
+start_tools = Array[ExtResource("40_e")]([ExtResource("41_e"), ExtResource("42_e"), ExtResource("43_e")])
 
 [node name="Thrower" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("19_e")
