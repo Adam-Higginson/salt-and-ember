@@ -320,7 +320,9 @@ func tend(at: Vector3) -> void:
 		elif _task < 0:
 			_growing = _plot(cell)
 			_stale = false
-			_task = WorkerThreadPool.add_task(_growing.grow, false, "Grow island grass")
+			# High priority: a scene loading in the background can fill the low
+			# ones, and waiting for the square would then wait for the scene.
+			_task = WorkerThreadPool.add_task(_growing.grow, true, "Grow island grass")
 		return
 
 

@@ -460,6 +460,28 @@ func test_taking_the_grass_away_waits_for_what_is_growing() -> void:
 	_island.add_child(_grass)
 
 
+func test_grass_does_not_queue_behind_scenes_loading_in_the_background() -> void:
+	# Background loading fills the few threads kept for slow jobs. Grass stuck
+	# behind it would freeze the game the moment it was needed.
+	var gate: Semaphore = Semaphore.new()
+	var jobs: Array[int] = []
+	for i: int in OS.get_processor_count():
+		jobs.append(WorkerThreadPool.add_task(gate.wait, false))
+	_grass.regrow()
+	_grass.tend(LOOKS[2])
+	var task: int = _grass._task
+	for i: int in 1000:
+		if WorkerThreadPool.is_task_completed(task):
+			break
+		OS.delay_msec(5)
+	var grew: bool = WorkerThreadPool.is_task_completed(task)
+	for job: int in jobs:
+		gate.post()
+	for job: int in jobs:
+		WorkerThreadPool.wait_for_task_completion(job)
+	assert_bool(grew).is_true()
+
+
 func test_the_two_layers_work_out_their_squares_in_different_frames() -> void:
 	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
 	far.enabled = false
@@ -527,11 +549,13 @@ func test_asking_only_the_nearby_paths_and_clearings_changes_nothing() -> void:
 
 
 ## Tends the grass at [param at], a frame at a time, until all of
-## [param cells] have grown (or half a minute has gone).
+## [param cells] have grown (or half a minute has gone). Test frames go by far
+## faster than real time, so each one here gives the other thread a moment.
 func _tend_until_grown(at: Vector3, cells: Array[Vector2i]) -> void:
 	var until: int = Time.get_ticks_msec() + 30000
 	while not _all_grown(cells) and Time.get_ticks_msec() < until:
 		await get_tree().process_frame
+		OS.delay_msec(5)
 		_grass.tend(at)
 
 
