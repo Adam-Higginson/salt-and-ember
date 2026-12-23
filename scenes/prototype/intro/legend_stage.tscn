@@ -29,6 +29,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/legend/lantern.ogg" id="a_lantern"]
 [ext_resource type="AudioStream" path="res://assets/audio/legend/chained.ogg" id="a_chained"]
 [ext_resource type="AudioStream" path="res://assets/audio/legend/spring.ogg" id="a_spring"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound.gd" id="optional_sound"]
 
 [sub_resource type="PlaceholderTexture2D" id="blank"]
 size = Vector2(256, 256)
@@ -135,7 +136,7 @@ shader = ExtResource("sh_cutout")
 
 [sub_resource type="Animation" id="clip"]
 resource_name = "legend"
-length = 47.8
+length = 48.7
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -143,10 +144,10 @@ tracks/0/path = NodePath("View:time")
 tracks/0/interp = 1
 tracks/0/loop_wrap = false
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 47.8),
+"times": PackedFloat32Array(0, 48.7),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, 47.8]
+"values": [0.0, 48.7]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -203,7 +204,7 @@ tracks/5/path = NodePath("View/Frame/Picture/Words5:modulate")
 tracks/5/interp = 1
 tracks/5/loop_wrap = false
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 39.7, 40.5, 44.6, 45.2),
+"times": PackedFloat32Array(0, 39.7, 40.5, 46.1, 46.7),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
@@ -215,7 +216,7 @@ tracks/6/path = NodePath("View/Frame/Picture/Curtain:modulate")
 tracks/6/interp = 1
 tracks/6/loop_wrap = false
 tracks/6/keys = {
-"times": PackedFloat32Array(0, 1.2, 46.8, 47.7),
+"times": PackedFloat32Array(0, 1.2, 47.7, 48.6),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
 "values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
@@ -295,6 +296,32 @@ tracks/11/keys = {
 "times": PackedFloat32Array(38.2)
 }
 tracks/11/use_blend = false
+tracks/12/type = "method"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("View")
+tracks/12/interp = 1
+tracks/12/loop_wrap = false
+tracks/12/keys = {
+"times": PackedFloat32Array(1.6, 9.9, 18.5, 29.4, 39.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"values": [{
+"args": [1],
+"method": &"tell"
+}, {
+"args": [2],
+"method": &"tell"
+}, {
+"args": [3],
+"method": &"tell"
+}, {
+"args": [4],
+"method": &"tell"
+}, {
+"args": [5],
+"method": &"tell"
+}]
+}
 
 [sub_resource type="AnimationLibrary" id="clips"]
 _data = {
@@ -302,7 +329,7 @@ _data = {
 }
 
 [node name="Legend" type="CanvasLayer"]
-editor_description = "The legend the game opens with (#851). Select Clips and open legend at the bottom of the editor to scrub it: the words fade, the sounds and the pictures' clock are its tracks. Change a caption in its Label (Frame/Picture/Words1 to Words5). See Legend (scripts/intro/legend.gd)."
+editor_description = "The legend the game opens with (#851). Select Clips and open legend at the bottom of the editor to scrub it: the words fade, the sounds, the storyteller's lines and the pictures' clock are its tracks. Change a caption in its Label (Frame/Picture/Words1 to Words5). See Legend (scripts/intro/legend.gd)."
 layer = 101
 script = ExtResource("stage")
 covers_world = true
@@ -634,6 +661,28 @@ offset = Vector2(-137, -210)
 
 [node name="Spring" type="AudioStreamPlayer" parent="View/Sounds"]
 
+
+[node name="Voice" type="Node" parent="View"]
+
+[node name="Mainland" type="AudioStreamPlayer" parent="View/Voice"]
+script = ExtResource("optional_sound")
+recording = "res://assets/third_party/elevenlabs/legend/mainland.ogg"
+
+[node name="FogComes" type="AudioStreamPlayer" parent="View/Voice"]
+script = ExtResource("optional_sound")
+recording = "res://assets/third_party/elevenlabs/legend/fog_comes.ogg"
+
+[node name="Lantern" type="AudioStreamPlayer" parent="View/Voice"]
+script = ExtResource("optional_sound")
+recording = "res://assets/third_party/elevenlabs/legend/lantern.ogg"
+
+[node name="Chained" type="AudioStreamPlayer" parent="View/Voice"]
+script = ExtResource("optional_sound")
+recording = "res://assets/third_party/elevenlabs/legend/chained.ogg"
+
+[node name="Spring" type="AudioStreamPlayer" parent="View/Voice"]
+script = ExtResource("optional_sound")
+recording = "res://assets/third_party/elevenlabs/legend/spring.ogg"
 
 [node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
 libraries/ = SubResource("clips")

@@ -22,8 +22,12 @@ func _ready() -> void:
 	frame.set_content_margin_all(12)
 	($Panel as PanelContainer).add_theme_stylebox_override(&"panel", frame)
 	_question.add_theme_color_override(&"font_color", HearthUI.IVORY)
+	# The same lettering and buttons as the pause screen's Voyage page.
+	HearthUI.caption(_detail)
+	_detail.add_theme_font_size_override(&"font_size", 9)
 	for button: Button in [_yes_button, _no_button]:
-		ContainerPanel.dress_shelf(button)
+		VoyageCards.dress(button, HearthUI.SLATE)
+		button.add_theme_font_size_override(&"font_size", 9)
 		button.custom_minimum_size = Vector2(56, 18)
 	_yes_button.pressed.connect(_answer.bind(true))
 	_no_button.pressed.connect(_answer.bind(false))
@@ -37,14 +41,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Shows [param question], with an optional smaller [param detail] line under
-## it, and pauses the game until the player answers.
-func ask(question: String, detail: String = "") -> void:
+## it, and pauses the game until the player answers. A [param risky] question
+## starts on No, so a second press of the button can't say Yes by accident.
+func ask(question: String, detail: String = "", risky: bool = false) -> void:
 	_question.text = question
 	_detail.text = detail
 	_detail.visible = not detail.is_empty()
 	show()
 	get_tree().paused = true
-	_yes_button.grab_focus()
+	(_no_button if risky else _yes_button).grab_focus()
 
 
 func is_open() -> bool:

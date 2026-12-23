@@ -3,7 +3,7 @@
 Part of the GDD. Index: [README.md](README.md).
 
 ## Player
-- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), about 11 or 12, in the look below. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. Their name is to be decided. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
+- A young chain-tender (planned, #233; the build still has them as a castaway, rescued at sea), about 11 or 12, in the look below. On a new voyage, after you press a button on the title (her nameboard), you're asked who you are, a boy or a girl, in the title's lettering under her name; the save remembers. **Your name (#867, built):** then you're asked what you're called, typed or picked from letters, up to 12 of them. Robin if you don't say. It shows over your replies. People use it sparingly, where it means something: Nell's "love" and the lantern's "chain-tender" stay. (Planned: the new opening starts on home waters, so where this is asked changes; open, #232.)
 - **The look (decided 2026-11-28, planned):** the chain-tender is about 11 or 12. You choose a boy or a girl, and they are the same character: the same style, proportions and clothes, with blue eyes and freckles. The boy has messy, wind-tousled dark brown hair. The girl has dark brown hair in a short, practical braid, with loose strands. Both wear:
   - a loose cream linen shirt with rolled sleeves
   - a worn deep red wool scarf
@@ -41,13 +41,14 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 - The crafts and their numbers (thresholds, what each source pays, how much less a repeat pays and how little the poorest work earns) are data in `data/crafts/`, a draft to tune. Saved in the voyage; a save from before crafts starts at level 1, and a new voyage resets them. The console's `crafts` lists them and `crafts give <craft> <source>` pays one, for testing.
 
 ### The pause screen (#582)
-`Esc` or Start pauses into one screen with three pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts** and page three **Settings**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
+`Esc` or Start pauses into one screen with four pages; the same buttons close it. Page one is **Inventory** (below), page two **Crafts**, page three **Settings** and page four **Voyage**. Q and E, the bumpers, or a click on a tab turn the page one at a time. `I` goes straight to the inventory.
 
 - **Crafts** (#743) is the board with one pinned parchment card for each craft: its hand-drawn icon, its level in pencil, a brass bar for how far it is to the next, and its abilities, the learned ones ticked and the next one faint ("next: ?" for now). It only shows, so like Settings it opens anywhere.
 
 - **Settings** is the same painted board with a slate pinned to it: sound, how loud people's talking beeps are (#864), fullscreen, Quit to title and Quit to desktop. The settings are kept between runs.
 - **Comfort (#796).** In pause settings, Steady HUD & camera removes shake, moving heart effects, slot animation and the pulsing dialogue cursor. The last heart stays lit, and the fog at the edges holds still. Gameplay movement and the chopping needle keep their timing. High contrast HUD adds dark backing to hearts, contextual actions and held-item names and makes empty slots more visible. Both options start off, save independently of the voyage and can be changed while playing.
-- **Leaving is honest.** Both ways out ask first: *"You'll wake again at your last sleep in your bunk."* The save holds no position, so Continue puts you back aboard ship, and the bunk stays the one place you save.
+- **Leaving is honest.** Both ways out ask first, and say how long ago your last save was ("Your last save was 3 minutes ago.").
+- **Voyage** (#878) saves where you are now, in one of ten places of your own or the quick save, or goes back to any save, newest first, with what you were doing and when. It asks before writing over a save, and before loading if anything would be lost. Where you can't save it says so, and you can still load.
 - **Nobody is trapped.** Settings and Crafts open anywhere, conversations and cutscenes included, and the scene stands still behind them, its music included. The inventory stays locked there, its tab greyed, and the page turns past it. In a cutscene Start opens it when you let go; holding Start still skips.
 - It won't open over another panel, or while the title is asking you something (it has its own settings and Quit). The Esc that stops chopping or closes a panel does only that.
 
@@ -99,6 +100,8 @@ Every object follows these, so new ones need no new buttons.
 | Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
 | Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
+| Quick save | F5 | Voyage, then Quick save | Save where you stand, over the last quick save |
+| Quick load | F9 | Voyage, then Quick load | Go back to the quick save; it asks first |
 | Inventory | I | Start | Open the pause screen on the inventory |
 | Choose (menus) | Enter / Space / click | A | Press the lit button |
 | Back (menus) | Esc | B | Close the pause screen, map, journal, a box or a question; step away from the telescope or a window you are washing |

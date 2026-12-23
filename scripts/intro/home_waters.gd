@@ -170,6 +170,14 @@ func _enter_tree() -> void:
 	if Checkpoint.requested() and walk != null and title != null:
 		Checkpoint.prepare()
 		walk.first_watch = true
+		walk.going_back = not Checkpoint.going_back.is_empty()
+		begin_at_opening(true)
+	elif not HomeKeeper.returning.is_empty() and walk != null and title != null:
+		HomeKeeper.prepare()
+		walk.first_watch = true
+		walk.going_back = true
+		walk.hand_over_seconds = 0.0
+		title.exit_fade_seconds = 0.0
 		begin_at_opening(true)
 	# Before the shared player's _ready fills its toolbar, for both a fresh
 	# title and a restored watch. The kitchen and Kit lend their own tools.
@@ -243,6 +251,10 @@ func _ready() -> void:
 		var night: Night = Night.new()
 		night.name = "Night"
 		add_child(night)
+	if walk != null and walk.player != null and title != null and title.enabled:
+		var keeper: HomeKeeper = HomeKeeper.new()
+		keeper.name = "Keeper"
+		add_child(keeper)
 	# Run after the boat has moved each tick, so the walls see where it went.
 	process_physics_priority = 10
 	RowingGreybox.clear_hull_cutout(sea)

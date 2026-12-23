@@ -1,5 +1,6 @@
 extends RefCounted
-## The storm has its own shore checkpoint. Never redirect the ship's SaveGame.path.
+## The storm night's checkpoints: kept in the voyage's own [SaveGame], as
+## [constant SaveGame.NIGHT], so the newest save is always the furthest on.
 const BED: Array[StringName] = [
 	&"home_first_watch", &"home_at_nells", &"home_asked", &"home_journal",
 	&"home_journal_shared", &"home_island_map", &"home_family_supper",
@@ -8,34 +9,45 @@ const BED: Array[StringName] = [
 	&"home_briar_cleared", &"find_twins_flag", &"home_quay_heard", &"home_bedtime",
 	&"quest.home_errand.started"
 ]
-## Where a night you only jumped into is kept, so trying a moment never replaces
-## the player's own.
-const TRIED: String = "user://light_goes_out_v1.preview.json"
-
-## Where the night is kept. Tests point it somewhere else.
-static var path: String = "user://light_goes_out_v1.json"
+## Where in the night a save was made, under [constant HomeKeeper.HERE]. Its
+## "stage" is one of the places below, or [constant OPEN] out of doors.
+const NIGHT_MARK: String = "night"
+## In Nell's house, at the start of one of its beats.
+const HOUSE: StringName = &"house"
+## At the foot of the climb, as the fog closes in.
+const CLIMB: StringName = &"climb"
+## At the stone, before the song.
+const STONE: StringName = &"stone"
+## The briars beaten, before the Driftseed is found.
+const WITNESS: StringName = &"witness"
+const OPEN: StringName = &"open"
 ## Set by Continue on the title screen: the next home waters opens on the night.
 static var continuing: bool = false
+## What the save being gone back to says of the spot, for the night to use as it
+## opens. Empty for a save from before spots were kept.
+static var going_back: Dictionary = {}
 ## A beat of the night in Nell's house to start on, set by the moment picker (F3).
 ## Empty for none. One use: it's cleared as the night opens.
 static var trying: StringName = &""
-# The player's own path, while a tried night borrows it. Empty when none does.
-static var _own: String = ""
+# Whether the night was only jumped into, so it is kept in a copy.
+static var _tried: bool = false
+
+
+## Where the night is kept: in the voyage being played, or, for a night you only
+## jumped into, in a copy, so trying a moment never replaces the player's own.
+static func file() -> String:
+	return VoyageSlots.prefix + "_tried.save" if _tried else SaveGame.path
 
 
 ## Keeps the night on in a copy, until [method stop_trying].
 static func keep_a_copy() -> void:
 	trying = &""
-	if _own.is_empty():
-		_own = path
-		path = TRIED
+	_tried = true
 
 
 ## Back to the player's own night, before anything asks whether there is one.
 static func stop_trying() -> void:
-	if not _own.is_empty():
-		path = _own
-		_own = ""
+	_tried = false
 
 
 static func requested() -> bool:
@@ -58,41 +70,62 @@ static func house_beat() -> StringName:
 	return &"window"
 
 
+# Whether this whole run is for trying the night, so nothing in it may reach the
+# player's own voyages.
+static func _asked_by_the_command_line() -> bool:
+	var asked: PackedStringArray = OS.get_cmdline_user_args()
+	return "--light-goes-out" in asked or "--whatever-you-hear" in asked \
+			or "--resume-night" in asked
+
+
 static func resume_requested() -> bool:
 	return continuing or "--resume-night" in OS.get_cmdline_user_args()
 
 
-## Whether the storm night is the last thing the player saved. A voyage slept
-## aboard since then is further on, so it wins.
+## Whether the voyage was last kept in the storm night.
 static func is_latest() -> bool:
-	if read().is_empty():
-		return false
-	return not SaveGame.exists() or FileAccess.get_modified_time(path) \
-			> FileAccess.get_modified_time(SaveGame.path)
+	return not read().is_empty()
 
 
-## The kept night, or an empty dictionary if there isn't one that can be used.
+## The kept night, or an empty dictionary if the voyage wasn't kept in one.
 static func read() -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary:
-		return {}
-	var save: Dictionary = parsed
+	var save: Dictionary = SaveGame.read(file())
 	var flags: Dictionary = save.get("flags", {})
-	if not flags.get("home_night_rescue", 0) or save.get("version") != SaveGame.VERSION:
+	if SaveGame.where_of(save) != SaveGame.NIGHT:
 		return {}
-	return save
+	return save if flags.get("home_night_rescue", 0) or not mark_of(save).is_empty() else {}
+
+
+## Whether this night is only being tried, and keeps a copy instead of a voyage.
+static func is_a_copy() -> bool:
+	return _tried
+
+
+## Where in the night [param save] was made, or empty if it doesn't say.
+static func mark_of(save: Dictionary) -> Dictionary:
+	return HomeKeeper.part_of(HomeKeeper.part_of(save, HomeKeeper.HERE), NIGHT_MARK)
 
 
 static func prepare() -> void:
+	# Left over if the last night was quit before it had come ashore.
+	going_back = {}
 	if resume_requested():
 		var save: Dictionary = read()
 		if not save.is_empty():
 			Game.set_look(SaveGame.look_of(save))
+			Game.set_hero_name(SaveGame.name_of(save))
+			var mark: Dictionary = mark_of(save)
+			if not mark.is_empty():
+				going_back = HomeKeeper.part_of(save, HomeKeeper.HERE)
+				HomeKeeper.returning = save
+			if StringName(str(mark.get("stage", ""))) == HOUSE:
+				# The night in the house begins by falling asleep again.
+				HomeKeeper.part_of(save, "flags").erase("home_twins_asleep")
 			SaveGame.restore(save, null, null, Game.dialogue, Game.pockets,
 					Game.home_exploration, Game.crafts)
 			return
+	if _asked_by_the_command_line():
+		VoyageSlots.use_copies()
 	Game.pockets.restore({"wood_unlocked": true})
 	Game.quests.quietly(func() -> void:
 		for flag: StringName in BED:
@@ -100,15 +133,16 @@ static func prepare() -> void:
 	)
 
 
-static func keep() -> void:
-	var data: Dictionary = SaveGame.capture(null, 1.0, Game.dialogue, Game.look,
-			Game.pockets, Game.home_exploration, Game.crafts)
-	var file: FileAccess = FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file == null:
-		push_warning("Cannot write the night checkpoint.")
-		return
-	file.store_string(JSON.stringify(data))
-	file.close()
-	var folder: DirAccess = DirAccess.open("user://")
-	if folder.rename(path + ".tmp", path) != OK:
-		push_warning("Cannot replace the night checkpoint.")
+## Keeps the voyage in the night, as [param data] or, if there's none, as the
+## story stands. Without a spot to go back to, not before the lantern wakes:
+## it would replace a save that has somewhere to carry on from.
+static func keep(data: Dictionary = {}) -> bool:
+	if mark_of(data).is_empty() and not Game.dialogue.is_set(&"home_night_rescue"):
+		return false
+	var night: Dictionary = data
+	if night.is_empty():
+		night = SaveGame.capture(null, 1.0, Game.dialogue, Game.look, Game.pockets,
+				Game.home_exploration, Game.crafts, Game.hero_name)
+	if _tried:
+		return SaveGame.write(night, SaveGame.NIGHT, file())
+	return VoyageSlots.keep(VoyageSlots.Kind.AUTO, night, SaveGame.NIGHT)

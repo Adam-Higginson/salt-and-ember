@@ -33,8 +33,7 @@ const END: StringName = &"END"
 ## [code]narrator: You got the *Cheap Chef's Knife*![/code]. Stored as &"".
 const NARRATOR: StringName = &"narrator"
 ## The hero's id: the player. The replies he picks are his to say, and show
-## his name once the story gives him one (a [Person] with this id in the
-## catalog); until then, no name.
+## the name the player gave ([member GameState.hero_name]); until then, no name.
 const HERO: StringName = &"hero"
 
 @export var kind: Kind = Kind.LINE
@@ -44,7 +43,8 @@ const HERO: StringName = &"hero"
 @export var is_else: bool = false
 ## Who says a line: a [member Person.id], or &"" for a narrator.
 @export var speaker: StringName = &""
-## The words of a line or a choice.
+## The words of a line or a choice, as written: [code]{name}[/code] is where the
+## player's name goes, filled in as it's shown.
 @export var text: String = ""
 ## A line's tag, the word in square brackets at its end, or &"".
 @export var tag: StringName = &""

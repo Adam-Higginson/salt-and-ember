@@ -26,49 +26,62 @@ var body: Node3D
 
 ## Gives [param model]'s hand something to hold. Free the answer to let go.
 static func take(model: CharacterModel, left: bool, where: Node3D) -> HandHold:
-	var rig: Skeleton3D = model.skeleton
 	var hold: HandHold = HandHold.new()
 	hold.at = where
-	hold.side = "_l" if left else "_r"
-	hold.upper_bone = StringName(model.bone_name("upperarm" + hold.side))
-	hold.lower_bone = StringName(model.bone_name("lowerarm" + hold.side))
-	hold.hand_bone = StringName(model.bone_name("hand" + hold.side))
-	hold.shoulder_bone = StringName(model.bone_name("clavicle" + hold.side))
-	hold.shoulder_share = 0.12
-	hold.orient_wrist = true
-	hold.amount = 1.0
-	hold.elbow_pole = Vector3.DOWN
-	# These rigs close their fingers about their own X.
-	hold.curl_axis = Vector3.RIGHT
-	hold.thumb_axis = Vector3.RIGHT
-	var fingers: PackedStringArray = FINGERS.duplicate()
-	fingers.append("thumb")
-	for finger: String in fingers:
-		for joint: int in [1, 2, 3]:
-			var called: String = "%s_0%d%s" % [finger, joint, hold.side]
-			hold.finger_names[called] = model.bone_name(called)
-	rig.add_child(hold)
-	# Before the hair, which swings from wherever everything else ends up.
-	var springs: Node = rig.get_node_or_null(^"HairSprings")
-	if springs != null:
-		rig.move_child(hold, springs.get_index())
+	hold._join(model, left)
 	return hold
 
 
 func _process_modification() -> void:
-	if not is_instance_valid(at) or not at.is_inside_tree():
+	if not _aim():
 		return
-	var lie: Basis = at.global_basis.orthonormalized()
-	wrist_basis = Basis(lie.y.cross(lie.z), lie.y, lie.z)
-	target = at.global_position - lie.y * palm_along - lie.z * palm_out
 	var pole: Vector3 = elbow_pole
 	if is_instance_valid(body):
 		elbow_pole = body.global_basis.orthonormalized() * pole
 	super()
 	elbow_pole = pole
 	var rig: Skeleton3D = get_skeleton()
-	_share_the_turn(rig)
+	if amount > 0.0:
+		_share_the_turn(rig)
 	_close(rig)
+
+
+# Becomes [param model]'s hand: which bones, and which way they turn.
+func _join(model: CharacterModel, left: bool) -> void:
+	var rig: Skeleton3D = model.skeleton
+	side = "_l" if left else "_r"
+	upper_bone = StringName(model.bone_name("upperarm" + side))
+	lower_bone = StringName(model.bone_name("lowerarm" + side))
+	hand_bone = StringName(model.bone_name("hand" + side))
+	shoulder_bone = StringName(model.bone_name("clavicle" + side))
+	shoulder_share = 0.12
+	orient_wrist = true
+	amount = 1.0
+	elbow_pole = Vector3.DOWN
+	# These rigs close their fingers about their own X.
+	curl_axis = Vector3.RIGHT
+	thumb_axis = Vector3.RIGHT
+	var fingers: PackedStringArray = FINGERS.duplicate()
+	fingers.append("thumb")
+	for finger: String in fingers:
+		for joint: int in [1, 2, 3]:
+			var called: String = "%s_0%d%s" % [finger, joint, side]
+			finger_names[called] = model.bone_name(called)
+	rig.add_child(self)
+	# Before the hair, which swings from wherever everything else ends up.
+	var springs: Node = rig.get_node_or_null(^"HairSprings")
+	if springs != null:
+		rig.move_child(self, springs.get_index())
+
+
+# Says where the wrist goes. Returns whether there is anything to hold.
+func _aim() -> bool:
+	if not is_instance_valid(at) or not at.is_inside_tree():
+		return false
+	var lie: Basis = at.global_basis.orthonormalized()
+	wrist_basis = Basis(lie.y.cross(lie.z), lie.y, lie.z)
+	target = at.global_position - lie.y * palm_along - lie.z * palm_out
+	return true
 
 
 # A hand turned on a still forearm pinches at the wrist like a sweet wrapper.

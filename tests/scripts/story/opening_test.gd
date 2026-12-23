@@ -32,6 +32,7 @@ func after_test() -> void:
 	Game.dialogue.reset()
 	SaveGame.erase()
 	Game.set_look(PlayerLook.Body.BOY)
+	Game.set_hero_name("")
 
 
 func test_it_opens_on_her_name_and_waits_for_any_button() -> void:
@@ -656,16 +657,18 @@ func test_after_the_title_a_new_voyage_asks_who_you_are() -> void:
 	assert_bool(choice.is_open()).is_true()
 	assert_str(String(_conversation.section())).is_equal("who_are_you")
 
+	choice.called = "Ola"
 	choice.choose(PlayerLook.Body.GIRL)
 
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	assert_str(Game.hero_name).is_equal("Ola")
 	assert_bool(await _reaches(runner, &"the_stern")).is_true()
 	assert_bool(choice.is_open()).is_false()
 
 
 func test_a_continued_voyage_isnt_asked_who_you_are() -> void:
 	SaveGame.write({"version": SaveGame.VERSION, "memories": [], "day": 2,
-			"morning": true, "warmth": 1.0, "look": "girl"})
+			"morning": true, "warmth": 1.0, "look": "girl", "name": "Ola"})
 	_build(DialogueTree.START, true)
 	_choice_cues().ask = true
 	var choice: LookChoice = _sea.get_node("LookChoice") as LookChoice
@@ -679,6 +682,7 @@ func test_a_continued_voyage_isnt_asked_who_you_are() -> void:
 	assert_bool(await wait_for_signal(_opening.finished, 20.0)).is_true()
 	assert_bool(choice.is_open()).is_false()
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	assert_str(Game.hero_name).is_equal("Ola")
 
 
 func test_a_saved_voyage_asks_to_continue_or_start_again_before_loading() -> void:

@@ -350,7 +350,7 @@ func now_snapshot() -> Dictionary:
 	if not talking:
 		return _with_paused(LinkMessages.now("", "", 0, "", "", "", false, _clips(), music, names))
 	return _with_paused(LinkMessages.now(String(conversation.talking), String(conversation.section()),
-			conversation.line_number(), conversation.shown_text(),
+			conversation.line_number(), conversation.written_text(),
 			String(conversation.shown_speaker()), _shot,
 			conversation.is_waiting_for_player() or _waiting_cue, _clips(), music, names,
 			_scenes_around(_shot)))

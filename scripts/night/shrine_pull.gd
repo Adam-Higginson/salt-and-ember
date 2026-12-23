@@ -59,13 +59,7 @@ var _rope: FogRope = FogRope.new()
 
 func _init() -> void:
 	set_process(false)
-
-
-## Dresses the two for the pull. [param home] is the foot of the stone: across
-## the picture, up, and towards the camera.
-func ready_up(hero: CharacterModel, clem: CharacterModel, home: Transform3D) -> void:
-	_home = home
-	_bodies = {"Hero": hero, "Clem": clem}
+	# Its own from the start, so they go with it if the night is left before the pull.
 	add_child(_rope)
 	_rope.hide()
 	for lamp: OmniLight3D in [_rim, _fill]:
@@ -76,6 +70,13 @@ func ready_up(hero: CharacterModel, clem: CharacterModel, home: Transform3D) -> 
 	_rim.light_color = Color("a9d3ff")
 	_rim.shadow_enabled = true
 	_fill.light_color = Color("ffd8b4")
+
+
+## Dresses the two for the pull. [param home] is the foot of the stone: across
+## the picture, up, and towards the camera.
+func ready_up(hero: CharacterModel, clem: CharacterModel, home: Transform3D) -> void:
+	_home = home
+	_bodies = {"Hero": hero, "Clem": clem}
 	for who: String in _bodies:
 		var rig: Skeleton3D = _bodies[who].skeleton if _bodies[who] != null else null
 		var shirt: MeshInstance3D = ShirtSeam.body_of(rig)

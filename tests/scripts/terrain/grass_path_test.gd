@@ -174,7 +174,7 @@ func test_paths_that_do_not_overlap_do_not_cancel_each_others_flowers() -> void:
 	var edge: Vector2 = Vector2(0.95, 5.0)
 	var grass: IslandGrass = _grass
 	grass.regrow()
-	var kept: Vector4 = grass._pressed(edge, 0.9)
+	var kept: Vector4 = grass._plot_over(Rect2(edge, Vector2.ZERO)).pressed(edge, 0.9)
 	assert_float(kept.z).is_greater(1.0)
 
 

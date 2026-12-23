@@ -13,6 +13,8 @@ var _clock: float = 0.0
 var _lantern: Dictionary[Node3D, Vector3] = {}
 var _light: Flicker
 var _energy: float
+## Whether the lamp held its light still before supper.
+var _still: bool
 var _dishes: Serving.Dishes = Serving.Dishes.new()
 var _servings: Array[Serving] = []
 var _actors: Array[Node3D] = []
@@ -89,6 +91,9 @@ func serve(room: Node3D, player: Player3D) -> void:
 			_actors[i].global_position += at + Vector3.UP * 0.60 - centre
 			_actors[i].reset_physics_interpolation()
 	# Lower the existing lamp into the composition while the table is occupied.
+	var lamp: Lantern = room.get_node("Dressing/Supper/HangingLantern") as Lantern
+	_still = lamp.still_light
+	lamp.still_light = false # Its light comes down with it.
 	for part: String in ["HangingLantern", "HangingLanternLitFlame", "HangingLanternLitCore"]:
 		var prop: Node3D = room.get_node("Dressing/Supper/" + part) as Node3D
 		_lantern[prop] = prop.position
@@ -481,6 +486,7 @@ func _finish() -> void:
 			prop.transform = _flames[prop]
 		prop.position = _lantern[prop]
 		prop.reset_physics_interpolation()
+	(_light.get_parent() as Lantern).still_light = _still
 	_light.base_energy = _energy
 	for prop: Node3D in _hidden:
 		prop.show()

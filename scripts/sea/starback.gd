@@ -23,6 +23,9 @@ var _wait: float
 var _last: Marker3D
 var _model: PackedScene
 var _passage: Passage
+## The sounds and the splash's baked points, held from the start: each passage lets
+## go of them when it ends, and reading them again froze the game for 15 ms.
+var _kept: Array[Resource] = []
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -32,6 +35,9 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	_model = load(MODEL) as PackedScene
+	for path: String in Passage.SOUNDS.values() + [Passage.Spray.BAKE]:
+		if ResourceLoader.exists(path):
+			_kept.append(load(path))
 	set_physics_process(_model != null)
 
 

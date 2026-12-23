@@ -184,6 +184,127 @@ func get_golden_moments() -> Array[GoldenMoment]:
 	return _golden.duplicate()
 
 
+## What's in it as plain data, for a save: the food, how far each reaction has
+## got, the heat, and any golden moment. Reactions name their food by its place.
+func to_dict() -> Dictionary:
+	var food: Array[Dictionary] = []
+	for instance: ItemInstance in _contents:
+		food.append(instance.to_dict())
+	var cooking: Array[Dictionary] = []
+	for active: ActiveReaction in _active:
+		cooking.append({
+			"id": String(active.reaction.id),
+			"consumed": _places(active.consumed),
+			"required": _places(active.required),
+			"progress": active.progress,
+			"grades": active.step_grades.duplicate(),
+		})
+	var golden: Array[Dictionary] = []
+	for moment: GoldenMoment in _golden:
+		golden.append({
+			"id": String(moment.reaction.id),
+			"food": _contents.find(moment.result),
+			"inputs": moment.input_qualities.duplicate(),
+			"left": moment.seconds_left,
+		})
+	var heat: Array[String] = []
+	for element: Element in _elements:
+		heat.append(String(element.id))
+	return {"food": food, "cooking": cooking, "golden": golden, "heat": heat}
+
+
+## Puts back what [param data] holds (see [method to_dict]) in place of what's
+## here. Nothing cooks or finishes on the way: it carries on from where it was.
+func restore(data: Dictionary) -> void:
+	for active: ActiveReaction in _active.duplicate():
+		_cancel(active)
+	_contents.clear()
+	_golden.clear()
+	_elements.clear()
+	# Food that's gone from the game leaves its place empty, so the places the
+	# reactions name still mean the same things.
+	var food: Array[ItemInstance] = []
+	for each: Dictionary in _dictionaries(data.get("food")):
+		food.append(ItemInstance.from_dict(each) if _contents.size() < _capacity else null)
+		if food[-1] != null:
+			_contents.append(food[-1])
+	for name: Variant in _list(data.get("heat")):
+		var element: Element = Catalog.load_default().find_element(StringName(str(name)))
+		if element != null and not _elements.has(element):
+			_elements.append(element)
+	for each: Dictionary in _dictionaries(data.get("cooking")):
+		_restore_cooking(each, food)
+	for each: Dictionary in _dictionaries(data.get("golden")):
+		_restore_golden(each, food)
+	_contents_dirty = true
+	_react()
+
+
+func _restore_cooking(data: Dictionary, food: Array[ItemInstance]) -> void:
+	var reaction: Reaction = _reaction(str(data.get("id", "")))
+	var consumed: Array[ItemInstance] = _at_places(data.get("consumed"), food)
+	var required: Array[ItemInstance] = _at_places(data.get("required"), food)
+	# The recipe may have changed since: then it starts again.
+	if reaction == null or consumed.size() != reaction.consumes.size() \
+			or consumed.has(null) or required.has(null):
+		return
+	var active: ActiveReaction = ActiveReaction.new(reaction, consumed, required)
+	active.progress = str(data.get("progress", 0.0)).to_float()
+	for grade: Variant in _list(data.get("grades")):
+		active.step_grades.append(clampi(str(grade).to_int(), 1, 3))
+	_active.append(active)
+	reaction_started.emit(active)
+
+
+func _restore_golden(data: Dictionary, food: Array[ItemInstance]) -> void:
+	var reaction: Reaction = _reaction(str(data.get("id", "")))
+	var made: Array[ItemInstance] = _at_places([data.get("food", -1)], food)
+	if reaction == null or made.has(null):
+		return
+	var inputs: Array[int] = []
+	for quality: Variant in _list(data.get("inputs")):
+		inputs.append(str(quality).to_int())
+	var moment: GoldenMoment = GoldenMoment.new(made[0], reaction, inputs, _vessel.golden_window)
+	moment.seconds_left = str(data.get("left", 0.0)).to_float()
+	_golden.append(moment)
+	golden_opened.emit(moment)
+
+
+func _reaction(id: String) -> Reaction:
+	for reaction: Reaction in _reactions:
+		if String(reaction.id) == id:
+			return reaction
+	return null
+
+
+func _places(instances: Array[ItemInstance]) -> Array[int]:
+	var places: Array[int] = []
+	for instance: ItemInstance in instances:
+		places.append(_contents.find(instance))
+	return places
+
+
+# The food at each of [param places], null where there's none.
+static func _at_places(places: Variant, food: Array[ItemInstance]) -> Array[ItemInstance]:
+	var found: Array[ItemInstance] = []
+	for each: Variant in _list(places):
+		var place: int = str(each).to_int()
+		found.append(food[place] if place >= 0 and place < food.size() else null)
+	return found
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+static func _dictionaries(value: Variant) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for each: Variant in _list(value):
+		if each is Dictionary:
+			found.append(each)
+	return found
+
+
 # --- The engine ---------------------------------------------------------------
 
 # Finishes what's complete and starts what's newly possible, until nothing

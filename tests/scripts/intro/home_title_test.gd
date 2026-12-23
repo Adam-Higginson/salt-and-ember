@@ -32,6 +32,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
+	Game.set_hero_name("")
 
 
 func test_the_title_holds_the_boat_and_your_sibling() -> void:
@@ -139,8 +140,10 @@ func test_pressing_twice_asks_only_once() -> void:
 
 func test_the_choice_is_saved_in_the_game_and_play_begins() -> void:
 	_title.press()
+	_title.choice.called = "Ola"
 	_title.choice.choose(PlayerLook.Body.GIRL)
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	assert_str(Game.hero_name).is_equal("Ola")
 	assert_int(_title.phase).is_equal(HomeTitle.Phase.PULLING_BACK)
 	assert_bool(await _pulled_back()).is_true()
 	assert_int(_title.phase).is_equal(HomeTitle.Phase.DONE)

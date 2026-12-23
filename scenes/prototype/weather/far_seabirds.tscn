@@ -9,7 +9,7 @@ shader_parameter/body_color = Color(0.2, 0.1, 0.2, 1)
 shader_parameter/tip_color = Color(0.16, 0.08, 0.18, 1)
 
 [node name="FarSeabirds" type="MultiMeshInstance3D"]
-editor_description = "A few seabirds crossing the distant sky (GullFlock, the same flock the cove uses), dark against the sunset. Move the node to move the flock; select it to change how many, how high, how far they range and how fast they fly. Each bird is one flat gull, so they read as small silhouettes."
+editor_description = "A few seabirds crossing the distant sky (GullFlock, the same flock the cove uses), dark against the sunset. Move the node to move the flock; select it to change how many, how high, how far they range and how fast they fly. Painted draws each as the real herring gull; without the art they are flat gulls, dark as small silhouettes."
 material_override = SubResource("Material_birds")
 cast_shadow = 0
 script = ExtResource("1_flock")
@@ -21,3 +21,4 @@ circle = Vector2(18, 36)
 height = Vector2(28, 48)
 speed = Vector2(3.5, 5.5)
 wingspan = 4.0
+painted = true

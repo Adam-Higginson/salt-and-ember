@@ -1,6 +1,6 @@
 extends GameTestSuite
 ## Tests for the pause screen (#582): the buttons that open and close it, its
-## three pages (Crafts since #743), where each may open, and leaving. Page one's contents are in
+## four pages (Crafts since #743, Voyage since #878), where each may open, and leaving. Page one's contents are in
 ## inventory_screen_test.gd.
 ##
 ## The buttons are sent as real key and pad events, so the Input Map is tested
@@ -87,8 +87,12 @@ func test_the_bumpers_and_q_and_e_turn_the_page() -> void:
 	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)
 	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.VOYAGE)
 	# The last page doesn't wrap round to the first.
 	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(_screen.page).is_equal(PauseScreen.Page.VOYAGE)
+	await _tap_button(JOY_BUTTON_LEFT_SHOULDER)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.SHIP)
 	await _tap_button(JOY_BUTTON_LEFT_SHOULDER)
 	assert_int(_screen.page).is_equal(PauseScreen.Page.CRAFTS)

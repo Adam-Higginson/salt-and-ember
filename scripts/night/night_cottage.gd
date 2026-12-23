@@ -41,6 +41,8 @@ const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 var house_night: House = House.new()
 ## The beat to start on, for trying one without playing up to it.
 var first_beat: StringName = &"window"
+## Whether Nell has woken you and gone already, for going back to a save.
+var up_already: bool = false
 var _house: Node3D
 var _walk: HomeWalk
 var _player: Player3D
@@ -169,11 +171,13 @@ func begin() -> void:
 	var door: NellsDoor = _house.get_node(^"KitchenDoorway") as NellsDoor
 	door.waiting_for_warning = true
 	await _wait(0.24)
-	if first_beat == &"window":
+	if first_beat == &"window" and not up_already:
 		await _wake(hero, sleeper, pillow, before)
 		await _left_behind(previous)
 	else:
 		_skip_to_the_kitchen(hero, before)
+		_stage.put(_player, KITCHEN, INSIDE)
+		_stage.put(_clem, Vector3(-1.35, 0.03, -2.2), INSIDE)
 		previous.make_current()
 	house_night.setup(_house.get_parent() as Node3D, _stage)
 	await house_night.play(first_beat)
@@ -340,8 +344,8 @@ func _left_behind(previous: Camera3D) -> void:
 	await _wait(0.6)
 	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 1.7)
 	await _wait(0.62)
-	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.75, 0, -4.9),
-			Vector3(1.5, 0, -5.5), Vector3(4.6, 0, -5.9), Vector3(8.0, 0, -6.2)]), 1.7)
+	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.72, 0, -5.4),
+			Vector3(1.0, 0, -6.6), Vector3(2.6, 0, -6.65), Vector3(8.0, 0, -6.3)]), 1.7)
 	await _wait(3.6)
 	set_process(false)
 	_nell_walk.stop()

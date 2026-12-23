@@ -193,8 +193,7 @@ func test_somewhere_unknown_is_warned_about_and_goes_nowhere() -> void:
 
 func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	Game.dialogue.set_flag(CoveArrival.ARRIVING_FLAG)
-	if FileAccess.file_exists(SaveGame.path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+	SaveGame.erase()
 	var runner: GdUnitSceneRunner = scene_runner(COVE)
 	var arrival: CoveArrival = runner.find_child("Arrival") as CoveArrival
 	var ship: Ship = runner.find_child("Ship") as Ship
@@ -214,6 +213,7 @@ func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	assert_float(nearer).is_less(88.0)
 	var arrived: Array[bool] = [false]
 	arrival.arrived.connect(func() -> void: arrived[0] = true)
+	Game.set_hero_name("Ola")
 	conversation.skip()
 	for i: int in 120:
 		if arrived[0]:
@@ -227,6 +227,8 @@ func test_arriving_she_sails_in_and_anchors_and_the_voyage_is_kept() -> void:
 	assert_float(player.global_position.distance_to(start.global_position)).is_less(0.3)
 	assert_bool(Game.dialogue.is_set(Bedside.ARRIVED_FLAG)).is_true()
 	var saved: Dictionary = SaveGame.read()
+	assert_str(SaveGame.name_of(saved)).is_equal("Ola")
+	Game.set_hero_name("")
 	var flags: Dictionary = saved.get("flags", {})
 	assert_bool(flags.has(String(Bedside.ARRIVED_FLAG)) or flags.has(Bedside.ARRIVED_FLAG)) \
 			.is_true()

@@ -10,6 +10,16 @@ const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
 const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
 const DOOR_SIZE: Vector2 = Vector2(1.15, 2.1)
 const RANGE: float = 18.0
+## The stone steps outside the front door, going down: how far out each point is
+## (z) and how high (y), in the room's space. Its last point is in the grass.
+const STEPS_DOWN: Array[Vector2] = [Vector2(-3.5, 0.02), Vector2(-4.6, -0.02),
+		Vector2(-4.85, -0.28), Vector2(-5.05, -0.3), Vector2(-5.25, -0.58),
+		Vector2(-5.45, -0.7)]
+## How far the steps reach from side to side, in the room's space (x).
+const STEPS_FROM: float = 0.0
+const STEPS_TO: float = 1.4
+## A layer nothing else is on or looks for: a walker's look down sees every one.
+const STEPS_LAYER: int = 1 << 31
 
 var _display: Node3D
 var _outer_leaf: Node3D
@@ -19,6 +29,8 @@ var wind: WindDoor
 var _doors: Array[PortalWindow] = []
 var _preview_leaf: Node3D
 var _pivot: Node3D
+var _leaf_rest: Vector3
+var _knock: Tween
 var _oak: Material
 var _warming: bool = false
 
@@ -209,6 +221,7 @@ func _doors_setup() -> void:
 	_room.add_child(_pivot)
 	_pivot.position = _leaf.position
 	_leaf.reparent(_pivot)
+	_leaf_rest = _leaf.position
 	# The swinging outside face is drawn on the room side of the portal.
 	# A leaf swinging in island space would disappear into the solid stone model.
 	_preview_leaf = DOOR.instantiate() as Node3D
@@ -216,13 +229,44 @@ func _doors_setup() -> void:
 	_preview_leaf.hide()
 	_preview_leaf.global_position = _room.to_global(Vector3(1.275, -0.025, -3.89))
 	_preview_leaf.scale.x = -1.15
-	for part: Node in _preview_leaf.get_children():
-		if part is GeometryInstance3D:
-			(part as GeometryInstance3D).visibility_range_end = 40
+	for part: Node in _preview_leaf.find_children("*", "GeometryInstance3D", true, false):
+		(part as GeometryInstance3D).visibility_range_end = 40
 	for side: int in [-1, 1]:
 		_rail(step, Vector3(side * 0.615, 0, 0), Vector3(0.12, 2.2, 0.49))
 	_rail(step, Vector3(0, 1.085, 0), Vector3(1.35, 0.12, 0.49))
 	_rail(step, Vector3(0, -1.04, 0.05), Vector3(1.27, 0.105, 0.51))
+	_steps_underfoot()
+
+
+# The stone steps are part of the house's model, with the ground well below
+# them. This is what someone walking out stands on. On a layer of its own,
+# only a walker's look for footing finds it, and the player and camera don't.
+func _steps_underfoot() -> void:
+	var faces: PackedVector3Array = PackedVector3Array()
+	for i: int in STEPS_DOWN.size() - 1:
+		var near: Vector2 = STEPS_DOWN[i]
+		var far: Vector2 = STEPS_DOWN[i + 1]
+		var corners: Array[Vector3] = []
+		for corner: Vector3 in [Vector3(STEPS_FROM, near.y, near.x),
+				Vector3(STEPS_TO, near.y, near.x), Vector3(STEPS_TO, far.y, far.x),
+				Vector3(STEPS_FROM, far.y, far.x)]:
+			corners.append(outdoors(_room.to_global(corner)))
+		faces.append_array([corners[0], corners[1], corners[2],
+				corners[0], corners[2], corners[3]])
+	var slope: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	slope.backface_collision = true
+	slope.set_faces(faces)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = slope
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "StepsUnderfoot"
+	body.collision_layer = STEPS_LAYER
+	body.collision_mask = 0
+	body.top_level = true
+	body.add_to_group(GroundWalker.WALKABLE)
+	body.add_child(shape)
+	add_child(body)
+	body.global_transform = Transform3D.IDENTITY
 
 
 func _started(tree: StringName) -> void:
@@ -269,13 +313,16 @@ func blow_open() -> WindDoor:
 	return wind
 
 
+## Somebody outside tries the latch: the leaf knocks against its frame.
 func lift_latch() -> void:
-	var ring: Node3D = _leaf.get_node(^"Ring") as Node3D
-	var rest: Vector3 = ring.position
-	var lift: Tween = create_tween()
-	lift.tween_property(ring, "position", rest + Vector3.UP * 0.035, 0.11)
-	lift.tween_interval(0.16)
-	lift.tween_property(ring, "position", rest, 0.06)
+	if _knock:
+		_knock.kill()
+	_knock = create_tween()
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.018, 0.07)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.05)
+	_knock.tween_interval(0.12)
+	_knock.tween_property(_leaf, "position", _leaf_rest + Vector3.BACK * 0.011, 0.06)
+	_knock.tween_property(_leaf, "position", _leaf_rest, 0.06)
 
 
 func _swing(open: bool) -> void:

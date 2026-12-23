@@ -42,6 +42,11 @@ const NOT_READY: StringName = &"not_ready"
 ## The cutscene of his waking, flight and talk: a file in data/dialogue.
 const VIEW_TALK: StringName = &"home_wake"
 const OPENING_FILM: StringName = &"opening_cinematic"
+## The films that seat the twins together on the bench.
+const BENCH_FILMS: Array[StringName] = [OPENING_FILM, &"check_bench"]
+## How far apart the twins must be, in metres, to be solid to each other again
+## after sitting together: past where their two bodies would touch.
+const CLEAR_OF_EACH_OTHER: float = 1.0
 ## The film's section that rings the bell tower: the evening stroke under shot
 ## 10. The call to supper is Nell's voice now, not a second stroke.
 const BELL_SECTIONS: Array[StringName] = [&"evening_bell"]
@@ -139,6 +144,11 @@ var walks: bool = false
 ## rehearsals can still select the old flight explicitly.
 var first_watch: bool = false
 
+## Whether this evening goes on from a save made in the middle of it.
+var going_back: bool = false
+## Called just before you're given control, to put you where you should be.
+var before_ashore: Callable = Callable()
+
 ## Whether the view over your shoulder is being held.
 var _holding: bool = false
 var _hold_time: float = 0.0
@@ -158,9 +168,13 @@ var _shoulder: Marker3D = null
 var _swapped: bool = false
 ## Whether he has been sent off his pole to you.
 var _lantern_sent: bool = false
+# The sibling while the player may pass through them (see [method _let_them_sit_close]).
+var _seated_beside: Crewmate = null
 
 
 func _ready() -> void:
+	if conversation != null:
+		conversation.started.connect(_on_conversation_started)
 	add_to_group(GROUP)
 	for problem: String in gate_problems():
 		push_error("HomeWalk: " + problem)
@@ -225,6 +239,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_part_from_the_bench()
 	if phase != Phase.ASHORE:
 		return
 	if _holding:
@@ -487,6 +502,33 @@ func _approaching_seat() -> bool:
 			and film_sibling.character != null and film_sibling.character.skeleton != null
 
 
+# Shoulder to shoulder is closer than two standing bodies fit: without this
+# the player is shoved along the bench as the sibling sits down. They are solid
+# to each other again once the film is over and they've moved apart. Hung on
+# the film itself, so a jump point that starts part way through gets it too.
+func _on_conversation_started(tree_id: StringName) -> void:
+	if tree_id in BENCH_FILMS:
+		_let_them_sit_close()
+
+
+func _let_them_sit_close() -> void:
+	if film_sibling == null or film_sibling.crewmate == null:
+		return
+	_seated_beside = film_sibling.crewmate
+	player.add_collision_exception_with(_seated_beside)
+
+
+func _part_from_the_bench() -> void:
+	if _seated_beside == null or not player.controls_enabled:
+		return
+	if conversation != null and conversation.is_cutscene():
+		return
+	if player.global_position.distance_to(_seated_beside.global_position) < CLEAR_OF_EACH_OTHER:
+		return
+	player.remove_collision_exception_with(_seated_beside)
+	_seated_beside = null
+
+
 func _on_approach_stride(moving: bool) -> void:
 	if moving and _approaching_seat():
 		# Match the cadence of the approach on both casts. At the boy's
@@ -523,7 +565,7 @@ func _on_title_started() -> void:
 	if phase != Phase.ASHORE:
 		return
 	# Night checkpoints restore the island before this title handoff.
-	if not Game.dialogue.is_set(&"home_night_rescue"):
+	if not going_back and not Game.dialogue.is_set(&"home_night_rescue"):
 		Game.home_exploration.reset()
 	if first_watch:
 		Game.dialogue.set_flag(&"home_first_watch")
@@ -656,6 +698,8 @@ func _take_control() -> void:
 	if hud != null:
 		hud.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if before_ashore.is_valid():
+		before_ashore.call()
 	came_ashore.emit()
 
 
