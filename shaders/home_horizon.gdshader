@@ -12,6 +12,11 @@ varying vec3 point;
 
 void vertex() {
 	point = VERTEX;
+	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	// From out at sea the far side of the ring is past the camera's far plane,
+	// which cut the banks off in a straight line. Hold them just inside it
+	// (depth is reversed: 0 is far).
+	POSITION.z = max(POSITION.z, 0.000001 * POSITION.w);
 }
 
 void fragment() {
