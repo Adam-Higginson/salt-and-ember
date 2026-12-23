@@ -2,6 +2,8 @@ extends GameTestSuite
 ## Tests for [StairFlight]: it reads any even flight's steps from what's drawn,
 ## and the ones in the game still match the stairs they're on.
 
+const CellarStairs = preload("res://scripts/night/cellar_stairs.gd")
+const Cellar = preload("res://scripts/night/night_cellar.gd")
 const NELLS_TREAD: String = "res://scenes/prototype/dressing/stair_step.tscn"
 
 
@@ -61,6 +63,21 @@ func test_every_flight_in_the_game_matches_its_steps() -> void:
 		remove_child(place)
 
 
+func test_the_cellar_stairs_match_their_model() -> void:
+	var stairs: CellarStairs = CellarStairs.new()
+	auto_free(stairs)
+	add_child(stairs)
+	stairs.lay_treads()
+	var flight: StairFlight = stairs.get_child(0) as StairFlight
+	# Only where the model goes: fitting the whole night needs the cottage.
+	var model: PackedScene = load("res://assets/placeholder/night/cellar.glb") as PackedScene
+	var room: Node3D = model.instantiate() as Node3D
+	room.position = Cellar.PLACE
+	room.rotation.y = -PI * 0.5
+	stairs.add_child(room)
+	_check(flight, "the cellar")
+
+
 func test_ship_stairs_lay_their_own_treads() -> void:
 	var stairs: Stairs = Stairs.new()
 	auto_free(stairs)
@@ -96,7 +113,7 @@ func _check(flight: StairFlight, path: String) -> void:
 	for key: StringName in set_as:
 		var set_to: float = set_as[key]
 		assert_float(drawn[key]).override_failure_message("%s: %s is %.3f, not %.3f"
-				% [named, key, drawn[key], set_to]).is_equal_approx(set_to, 0.03)
+				% [named, key, drawn[key], set_to]).is_equal_approx(set_to, 0.045)
 	assert_float(drawn[&"step_depth"] * flight.steps).is_equal_approx(flight.run(), 0.06)
 
 

@@ -25,6 +25,10 @@ const SETTLE: float = 0.17
 const CHANGE: float = 0.5
 ## The least travel a whole step takes, in metres.
 const HASTE: float = 0.15
+## How far a boot that's down may be left before it has to come along, and how
+## far a landing may be out of the way they're going now, in metres.
+const REACH: float = 0.72
+const ASTRAY: float = 0.3
 
 
 class Foot:
@@ -92,6 +96,9 @@ func advance(delta: float, body: Vector3, facing: Vector3, motion: Vector3) -> v
 	_body = body
 	if speed > STILL:
 		var way: Vector3 = flat / speed
+		# Turned right round: start again from where the feet are.
+		if striding and way.dot(_way) <= 0.0:
+			striding = false
 		# Brushing a post for a moment doesn't change where the feet are going.
 		if striding and way.dot(_way) > 0.0:
 			way = _way.lerp(way, 1.0 - exp(-14.0 * delta)).normalized()
@@ -138,6 +145,8 @@ func _go(moved: float, facing: Vector3, speed: float) -> void:
 			_aim[side] = _tread(_left(_aim[side]), side, facing)
 			if not feet[side].down:
 				_send(feet[side], _aim[side])
+	for side: int in 2:
+		_keep_up(side, facing)
 	var left: float = _left(_aim[_next]) - _lead()
 	_carry_on(_next, left, moved)
 	# The foot behind leaves before the leading one lands, if they're running.
@@ -150,6 +159,28 @@ func _go(moved: float, facing: Vector3, speed: float) -> void:
 	left = maxf(0.0, _left(_aim[_next]) - _lead())
 	var landing: float = 0.25 if _next == 0 else 0.75
 	phase = fposmod(landing - 0.5 * clampf(left / _stride, 0.0, 1.0), 1.0)
+
+
+# Brings along a foot that a turn would leave behind.
+func _keep_up(side: int, facing: Vector3) -> void:
+	var foot: Foot = feet[side]
+	if _astray(_aim[side], side, facing):
+		_aim[side] = _tread(clampf(_left(_aim[side]), 0.0, _lead() + _stride), side, facing)
+	if foot.down:
+		if _apart(foot.to) > REACH:
+			_send(foot, _aim[side])
+	elif _astray(foot.to, side, facing):
+		# Too late in its step to bend it, so it's a new one from here.
+		foot.from = spot(side)
+		foot.through = 0.0
+		foot.to = _aim[side]
+
+
+# Whether a landing planned before a turn is no longer on their way.
+func _astray(at: Vector3, side: int, facing: Vector3) -> bool:
+	var ahead: float = _left(at)
+	return ahead < -ASTRAY or ahead > _lead() + 2.0 * _stride + ASTRAY \
+			or _off_line(at, side, facing) > ASTRAY
 
 
 # Moves a foot on towards its landing [param left] metres of travel away,
@@ -236,6 +267,10 @@ func _settle(delta: float, facing: Vector3) -> void:
 # How far a boot is ahead of the body, the way they're going.
 func _left(at: Vector3) -> float:
 	return (at - _body).dot(_way)
+
+
+func _apart(at: Vector3) -> float:
+	return Vector2(at.x - _body.x, at.z - _body.z).length()
 
 
 # How far out of the line of its foot a planned tread has become.

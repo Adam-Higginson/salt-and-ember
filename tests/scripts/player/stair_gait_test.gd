@@ -36,6 +36,25 @@ func test_stopping_halfway_brings_both_boots_down_beside_the_body() -> void:
 		_check_with(gait, flight, body)
 
 
+func test_turning_about_leaves_no_boot_behind() -> void:
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	dice.seed = 5
+	for size: Vector2 in _sizes:
+		var flight: StairFlight = _flight(size)
+		for go: int in 20:
+			var gait: Gait = Gait.new()
+			var body: Vector3 = Vector3(0.0, 0.0, -flight.run() * 0.5)
+			body.y = flight.line_at(body)
+			gait.begin(flight, body, body, body, -1.0)
+			for turn: int in 16:
+				var way: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, dice.randf() * TAU)
+				for i: int in 15:
+					body += way * 2.7 * TICK
+					body.y = flight.line_at(body)
+					gait.advance(TICK, body, way, way * 2.7)
+					_check_with(gait, flight, body)
+
+
 func test_walking_onto_the_stairs_carries_on_with_the_same_step() -> void:
 	var flight: StairFlight = _flight(_sizes[0])
 	for cycle: float in [0.1, 0.4, 0.6, 0.9]:

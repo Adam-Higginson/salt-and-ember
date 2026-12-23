@@ -53,6 +53,21 @@ func _exit_tree() -> void:
 		_gate.disabled = false
 
 
+## Says where the treads themselves are, for the player's boots. The model is
+## drawn by tools/props/cellar.py, and a test checks they agree.
+func lay_treads() -> void:
+	var treads: StairFlight = StairFlight.new()
+	treads.steps = 12
+	treads.step_height = 0.2
+	treads.step_depth = (HEAD - FOOT) / treads.steps
+	treads.first_height = 0.2
+	treads.landing_height = -DEEP
+	treads.width = EAST - WEST
+	treads.position = Vector3((WEST + EAST) * 0.5, DEEP, FOOT)
+	treads.rotation.y = PI
+	add_child(treads)
+
+
 ## Swings the cupboard doors into the kitchen, or shuts them.
 func swing(open: bool, seconds: float) -> void:
 	if _swing != null:
@@ -177,17 +192,7 @@ func _hollow_the_stairs() -> void:
 		slope.append(Vector3(x, 0.0, HEAD + 0.03))
 		slope.append(Vector3(x, DEEP - 0.1, HEAD + 0.03))
 	_hull(slope)
-	# And where the treads themselves are, for the player's boots.
-	var treads: StairFlight = StairFlight.new()
-	treads.steps = 12
-	treads.step_height = 0.2
-	treads.step_depth = (HEAD - FOOT) / treads.steps
-	treads.first_height = 0.2
-	treads.landing_height = -DEEP
-	treads.width = EAST - WEST
-	treads.position = Vector3((WEST + EAST) * 0.5, DEEP, FOOT)
-	treads.rotation.y = PI
-	add_child(treads)
+	lay_treads()
 	# Stone either side of them, and at the bottom.
 	_block(Vector3(WEST - 0.15, -1.3, -0.3), Vector3(0.3, 2.6, 6.0))
 	_block(Vector3(EAST + 0.15, -1.3, 0.25), Vector3(0.3, 2.6, 4.7))

@@ -853,13 +853,15 @@ func play(next: Pose) -> void:
 	if next == pose and _animator.current_animation == String(full):
 		return
 	var cycle: float = step_cycle()
+	var leaving: bool = next == Pose.WALK and pose == Pose.WALK \
+			and "/Stairs_" in _animator.current_animation
 	pose = next
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	var climbing: bool = next == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on()
 	# A blend runs at the clip's speed, and the ones for stairs play fast.
 	_animator.play(full, blend_seconds * (StairFeet.BLEND if climbing else 1.0))
-	if climbing:
+	if climbing or leaving:
 		# Onto the stairs, off them or between their clips, on the same foot.
 		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
 				* _animator.current_animation_length)
@@ -2928,7 +2930,7 @@ func _length_in(library: AnimationLibrary, move: StringName) -> float:
 
 # How much of the walk a staircase has taken over, 0 to 1.
 func _on_stairs() -> float:
-	return _stairs.influence if is_instance_valid(_stairs) else 0.0
+	return _stairs.share if is_instance_valid(_stairs) else 0.0
 
 
 # Plays the clip as fast as the feet go round on the stairs, so they and the

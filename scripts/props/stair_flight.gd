@@ -111,6 +111,9 @@ func fit() -> bool:
 	step_depth = found[&"step_depth"]
 	first_height = found[&"first_height"]
 	landing_height = found[&"landing_height"]
+	if Engine.is_editor_hint():
+		# So Godot asks to save it. By name, as a build has no editor.
+		Engine.get_singleton(&"EditorInterface").call(&"mark_scene_as_unsaved")
 	return true
 
 

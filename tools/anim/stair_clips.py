@@ -13,6 +13,10 @@ else, the weight, the lean, the arms and how each foot rolls.
     Stairs_Down_Run    trotting down, arms out for balance
     Stairs_Down_Walk   one at a time, weight held back
 
+Then have Godot save it again its own way, or a test fails:
+
+    godot_console.exe --headless --path . -s res://tools/anim/save_stair_moves.gd
+
 It writes a Godot AnimationLibrary for any skeleton with Godot's humanoid bone names and rests.
 BLEND_OUT also keeps the .blend, to scrub through and look at.
 
