@@ -99,7 +99,7 @@ func follow() -> void:
 	if not _fighter.hurt.is_connected(_on_hurt):
 		_fighter.hurt.connect(_on_hurt)
 	_ground = GroundSnap.terrain_in(get_tree())
-	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
+	centre = (_wood.get_node(^"Glade/Middle") as Node3D).global_position
 	centre = at(0, 0)
 	_speed = _walker.speed
 	_space = _walker.personal_space
@@ -114,7 +114,7 @@ func follow() -> void:
 	_walker.personal_space = 0.0
 	_path.clear()
 	# The middle loop visits the hideout. Stay on the shrine path here.
-	for index: int in [2, 3, 10, 11, 12, 13]:
+	for index: int in [2, 3, 10, 11, 12, 13, 14]:
 		_path.append(_way.to_global(_way.curve.get_point_position(index)))
 	var nearest: int = 0
 	for i: int in _path.size():
@@ -252,7 +252,7 @@ func _follow_path() -> void:
 	enemy = Stumpback.new()
 	add_child(enemy)
 	enemy.global_position = centre
-	enemy.rotation.y = PI
+	enemy.rotation.y = PI + Film.TURN
 	enemy.retry_requested.connect(_retry)
 	enemy.felled.connect(_win)
 	film = Film.new()
@@ -285,7 +285,7 @@ func _begin_duel() -> void:
 
 func _retry() -> void:
 	enemy.global_position = centre
-	enemy.rotation.y = PI
+	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
 	_begin_duel()
 	_twin.head.say("Again! I'll be all right.")
@@ -361,7 +361,7 @@ func _to_clearing(restoring: bool) -> void:
 	_walker.speed = 1.65
 	_walker.personal_space = 0.0
 	_path.clear()
-	for i: int in range(14, _way.curve.point_count):
+	for i: int in range(15, _way.curve.point_count):
 		_path.append(_way.to_global(_way.curve.get_point_position(i)))
 	if restoring:
 		var nearest: int = 0
