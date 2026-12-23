@@ -41,6 +41,9 @@ const HERO_KINDS: PackedStringArray = ["onion", "hexagon", "tall", "broken"]
 ## dragged down it, and swim back up.
 const LANE_END: Vector3 = Vector3(0.0, -34.0, -15.0)
 const LANE_RADIUS: float = 3.2
+## Where the camera is while you sink and he finds you: nothing hangs in its way.
+const LOOKING_ON: Vector3 = Vector3(0.6, -17.8, -4.0)
+const LOOKING_ON_RADIUS: float = 2.8
 ## How many lights the shaders can be told of at once (LAMPS in deep_sea.gdshaderinc).
 const LAMPS: int = 24
 const EMBER_GLOW: Color = Color(1.0, 0.42, 0.12)
@@ -273,8 +276,10 @@ func _build_chains() -> void:
 				var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU) \
 						* Basis(Vector3.RIGHT, _random.randf_range(-0.35, 0.35))
 				var side: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU)
-				hung[kind].append(Transform3D(turn.scaled(Vector3.ONE * size),
-						at + side * big * 0.28 + Vector3.DOWN * size * 0.35))
+				var place: Transform3D = Transform3D(turn.scaled(Vector3.ONE * size),
+						at + side * big * 0.28 + Vector3.DOWN * size * 0.35)
+				if not _in_the_way(place.origin):
+					hung[kind].append(place)
 	_many(_mesh("chain_link", "Link"), _paint("deep_paint"), links)
 	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.10})
 	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.10, &"glass": 1.0})
@@ -303,8 +308,9 @@ func _build_near_ones() -> void:
 		var size: float = _random.randf_range(1.5, 2.6)
 		var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU) \
 				* Basis(Vector3.RIGHT, _random.randf_range(-0.3, 0.3))
-		hung[_random.randi() % HERO_KINDS.size()].append(
-				Transform3D(turn.scaled(Vector3.ONE * size), at))
+		var kind: int = _random.randi() % HERO_KINDS.size()
+		if not _in_the_way(at):
+			hung[kind].append(Transform3D(turn.scaled(Vector3.ONE * size), at))
 	var shell: ShaderMaterial = _paint("deep_paint", {&"sway": 0.12})
 	var pane: ShaderMaterial = _paint("deep_paint", {&"sway": 0.12, &"glass": 1.0})
 	for i: int in HERO_KINDS.size():
@@ -375,6 +381,10 @@ func _on_chain(top: Vector3, bottom: Vector3, bow: Vector3, t: float) -> Vector3
 	return top.lerp(bottom, t) + bow * sin(t * PI)
 
 
+func _in_the_way(at: Vector3) -> bool:
+	return at.distance_to(LOOKING_ON) < LOOKING_ON_RADIUS
+
+
 func _clear_of_the_lane(at: Vector3) -> Vector3:
 	var near: float = LANE_RADIUS + 2.0 - off_the_lane(at)
 	if near <= 0.0:
@@ -410,8 +420,9 @@ func _build_crowd() -> void:
 			if off_the_lane(at) < LANE_RADIUS + 0.6:
 				continue
 			var size: float = _random.randf_range(1.0, 2.0)
-			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU)
-					.scaled(Vector3.ONE * size), at))
+			var turn: Basis = Basis(Vector3.UP, _random.randf() * TAU)
+			if not _in_the_way(at):
+				places.append(Transform3D(turn.scaled(Vector3.ONE * size), at))
 	var crowd_model: PackedScene = load(MODELS + "dead_lantern_crowd.glb") as PackedScene
 	var scene: Node = crowd_model.instantiate()
 	var lit: PackedFloat32Array = _some_embers(places, 0.05, 1.5)
