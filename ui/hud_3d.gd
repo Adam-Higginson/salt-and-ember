@@ -37,7 +37,7 @@ var _conversation: Conversation = null
 
 var _covered: bool = false
 var _still: float = 0.0
-var _hint: Label = Label.new()
+var _hint: Label = null
 var _hint_left: float = HINT_SECONDS
 var _detector: InteractionDetector3D = null
 var _duellist: Duellist = null
@@ -100,16 +100,28 @@ func _process(delta: float) -> void:
 	# part-way through a cutscene) can bring the toolbar back mid-talk.
 	_refresh_play_parts()
 	_come_back_after_a_cover()
+	if player == null:
+		return
 	if visible and shows_play_parts():
 		_fade_what_is_not_needed(delta)
 	else:
 		_hint.hide()
+		# Hearts stay up through a talk, so they still come and go.
+		presence.step_part(HudPresence.Part.HEARTS, stays_up or _needs_hearts(), delta)
+		_show_strengths()
+
+
+# Whatever pauses the game stops _process. A box opened (the pantry) works from the
+# toolbar, so it's put up; the pause screen hides it anyway.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and _hint != null:
+		_hint.hide()
+		presence.show_now(HudPresence.Part.TOOLBAR)
+		_show_strengths()
 
 
 # self_modulate, because cutscenes, pausing and covers use modulate.
 func _fade_what_is_not_needed(delta: float) -> void:
-	if player == null:
-		return
 	var free: bool = player.controls_enabled
 	if free and Input.is_action_just_pressed(SHOW_ACTION):
 		presence.glance()
@@ -118,21 +130,27 @@ func _fade_what_is_not_needed(delta: float) -> void:
 	if Input.is_action_just_pressed(&"use_tool"):
 		presence.wake(HudPresence.Part.TOOLBAR)
 	presence.step(_needed(), stays_up, delta)
-	_hearts.self_modulate.a = presence.strength(HudPresence.Part.HEARTS)
-	_toolbar.self_modulate.a = presence.strength(HudPresence.Part.TOOLBAR)
-	_held_item.self_modulate.a = _toolbar.self_modulate.a
+	_show_strengths()
 	_remind(free, delta)
 	_show_hint(free, delta)
 
 
+func _show_strengths() -> void:
+	_hearts.self_modulate.a = presence.strength(HudPresence.Part.HEARTS)
+	_toolbar.self_modulate.a = presence.strength(HudPresence.Part.TOOLBAR)
+	_held_item.self_modulate.a = _toolbar.self_modulate.a
+
+
+func _needs_hearts() -> bool:
+	return _duellist != null and (_duellist.is_threatened()
+			or _duellist.hearts.halves < _duellist.hearts.max_halves)
+
+
 func _needed() -> Array[HudPresence.Part]:
 	var needed: Array[HudPresence.Part] = []
-	if _duellist != null:
-		var hearts: Hearts = _duellist.hearts
-		if hearts.halves < hearts.max_halves or _duellist.is_busy() \
-				or not _duellist.foe() in [&"", &"fall"]:
-			needed.append(HudPresence.Part.HEARTS)
-	# Busy hands (chopping, filling a pot, a box open) work from the toolbar.
+	if _needs_hearts():
+		needed.append(HudPresence.Part.HEARTS)
+	# Busy hands (chopping, filling a pot) work from the toolbar.
 	if not player.controls_enabled:
 		needed.append(HudPresence.Part.TOOLBAR)
 	if _detector != null and is_instance_valid(_detector.focused):
@@ -156,6 +174,7 @@ func _remind(free: bool, delta: float) -> void:
 
 
 func _make_hint() -> void:
+	_hint = Label.new()
 	_hint.name = "ShowHint"
 	HearthUI.caption(_hint)
 	_hint.add_theme_font_size_override(&"font_size", 9)

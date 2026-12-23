@@ -39,15 +39,24 @@ func glance() -> void:
 ## [param stays] keeps them all.
 func step(needed: Array[Part], stays: bool, delta: float) -> void:
 	for part: Part in Part.values():
-		var held: bool = stays or not GameSettings.fades_hud() or needed.has(part)
-		if held:
-			wake(part)
-		else:
-			_left[part] = maxf(0.0, _left[part] - delta)
-		if _left[part] > 0.0:
-			_strength[part] = move_toward(_strength[part], 1.0, delta / RISE_SECONDS)
-		else:
-			_strength[part] = move_toward(_strength[part], 0.0, delta / FALL_SECONDS)
+		step_part(part, stays or needed.has(part), delta)
+
+
+## The same for [param part] alone, for when the others are put away.
+func step_part(part: Part, needed: bool, delta: float) -> void:
+	if needed or not GameSettings.fades_hud():
+		wake(part)
+	else:
+		_left[part] = maxf(0.0, _left[part] - delta)
+	if _left[part] > 0.0:
+		_strength[part] = move_toward(_strength[part], 1.0, delta / RISE_SECONDS)
+	else:
+		_strength[part] = move_toward(_strength[part], 0.0, delta / FALL_SECONDS)
+
+
+## Shows [param part] at once, for when the game is about to stop.
+func show_now(part: Part) -> void:
+	_strength[part] = 1.0
 
 
 ## How plain [param part] is to see, from 0 (gone) to 1.

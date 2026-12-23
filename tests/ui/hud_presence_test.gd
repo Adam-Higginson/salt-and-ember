@@ -88,6 +88,45 @@ func test_in_play_it_fades_and_the_button_a_wound_and_a_new_slot_bring_it_back()
 	assert_float(_seen(hud, "HeartsBar")).is_equal(1.0)
 
 
+func test_pausing_puts_the_toolbar_up_for_a_box_and_the_hint_away() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var hud: Hud3D = new_hud_3d(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 330)
+	var hint: Label = hud.get_node("ShowHint") as Label
+	assert_bool(hint.visible).is_true()
+	get_tree().paused = true
+	assert_bool(hint.visible).is_false()
+	assert_float(_seen(hud, "Toolbar")).is_equal(1.0)
+	get_tree().paused = false
+
+
+func test_a_crab_after_you_shows_the_hearts_even_after_a_fatal_fall() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var hud: Hud3D = new_hud_3d(player)
+	var crab: Crab = new_crab(player, Vector3(0, 0, -12))
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var duellist: Duellist = duellist_of(player)
+	duellist._fell = true
+	assert_bool(duellist.is_threatened()).is_false()
+	crab.cycle.tire()
+	assert_bool(duellist.is_threatened()).is_true()
+	assert_bool(hud._needs_hearts()).is_true()
+
+
+func test_a_hungry_crab_counts_by_its_mood_not_its_guard() -> void:
+	var crab: HungryCrab = HungryCrab.new()
+	auto_free(crab)
+	# Made with it, but only put under it once it is in a scene.
+	auto_free(crab._dial)
+	crab.mood = HungryCrab.Mood.FIGHTING
+	assert_bool(crab.is_after_you()).is_true()
+	crab.mood = HungryCrab.Mood.CALM
+	crab.cycle.tire()
+	assert_bool(crab.is_after_you()).is_false()
+
+
 func _seen(hud: Hud3D, part: String) -> float:
 	return (hud.get_node(part) as CanvasItem).self_modulate.a
 
