@@ -623,12 +623,60 @@ Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` ar
 
 1. Select `YellowLine`. The line in the 3D view is the way its bees fly, from the hive to the flowers. Drag a point to bend it. The first point stays at the hive.
 2. In the Inspector, **Flying** is how many go back and forth, **Foraging** how many fuss about at the far end and **Forage Area** how big a patch they cover. **Pollen** is the colour they carry home.
-3. Start at the beat **Home: ask the bees** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
+3. Start at the beat **Home: Nell asks for three things** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
 4. The camera turns to watch them go. That view is `BeesToTheHeather` (and `BeesOverTheBrow` for the green hive), a camera you can move like any other shot.
 
 The ledge the green bees go to was laid by `tools/terrain/lay_thyme_ledge.gd`. You can sculpt it by hand as well, but running the tool again starts from the ground before it.
 
 A thing you look at (**Inspectable**) can say something other than "Look at": type it in **Verb**, like "Taste" on the honey.
+
+### Launcher rings and slides (#904)
+
+Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings the chain launchers hook, **Slides** the ropes you ride down, and **Board** is where the launchers hang. To see them against the island, open `home_waters.tscn` and work on them under **Launchers**.
+
+1. **Move a ring:** select it and drag. Turn it so the ring (its blue Z arrow) faces where you fire from. The post stands itself on the ground when the game runs.
+2. **Say where it sets you down:** drag its **Landing**. It finds the ground under it.
+3. **Add a ring:** duplicate one and move it. Keep it under 13 m from where you'd fire, with nothing solid between: the launchers reach 15 m.
+4. **Move a slide:** open its children and drag **TopPost** and **BottomPost**. **Sag** is how far the rope hangs in the middle. Your feet hang about 2 m under the rope.
+5. **Try it:** start at the beat **Home: Nell asks for three things**, talk to Nell, then take the launchers from the board by the mill, hold right click and fire at the ring.
+
+`launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
+
+### Stairs: boots on the steps
+
+The player walks stairs on a smooth hidden slope. A **StairFlight** node says where the drawn steps are, so each boot lands on one. Any straight flight with even steps can have it. The ship's stairs built with a **Stairs** node make their own.
+
+1. Open the scene with the stairs. Add a **StairFlight** node near them (Ctrl+A, type "StairFlight").
+2. Move it to the floor at the front edge of the bottom step, in the middle, and turn it so its blue Z arrow points **away** from the stairs.
+3. In the Inspector press **Fit To The Steps**. Green lines appear along the steps. They should sit on the front edges.
+4. Set **Width** to how wide the steps are. Save.
+5. Play and walk up and down it.
+
+If you move or resize the steps, press **Fit To The Steps** again. To see one that's done, open `scenes/prototype/intro/nells_kitchen.tscn` and select **Room/StairFlight**.
+
+The way they move their body on stairs is four clips made in Blender by `tools/anim/stair_clips.py`. They suit any flight: the game moves the feet to its steps.
+
+### The fishing cove (#905)
+
+Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the boards, the net rack, the fire, stones, kelp and the fish on the map. Each piece drops onto the ground when the game runs. The water and the fish are `fishing_cove.tscn`.
+
+1. **Move a prop:** drag it anywhere. Only its place across the ground matters, except the **Boards**, which stay at the height you give them.
+2. **Move the fish:** select **Shoal** or **Mackerel** in `fishing_cove.tscn`. **Home** is across and out to sea from the shoreline, **Roam** how far they wander.
+3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
+4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
+5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
+6. **Try it:** start at the beat **Home: Nell asks for three things**, go in and talk to Nell, then go through the gap by Tom's stall.
+
+The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
+
+### The crab's beach (#906)
+
+Open `scenes/prototype/intro/crab_beach.tscn`: the crate, the rocks you hide behind, the packet, the crab and the way in.
+1. **Make the crab sharper or duller:** open `scenes/prototype/creatures/guard_crab.tscn` and select **GuardCrab**. **Sight** is how far it sees, **Crouched Sight** the share of that when you creep, **Look Degrees** how far it looks to each side, and **Notice Seconds** how long you can be in view before it comes.
+2. **Move its post:** in `crab_beach.tscn`, move **Crab**. It looks from side to side about the way its blue arrow points *away* from.
+3. **Move where a nip puts you back:** move **WayIn**. Keep it further from the crab than its Sight.
+
+The ground was laid by `tools/terrain/lay_crab_beach.gd`. Known limits: the crab walks in straight lines and can't find its way round a rock, and **Packet** doesn't drop onto the ground by itself, so set its height by hand. **Shallows** marks the middle of the still, clear water along the sand; the sea has room for two such places, and the cove has the other. `crab_beach_test.gd` walks the way in and the way round, so a moved rock may need its points changed there.
 
 ### Checking what can be seen
 
@@ -944,6 +992,7 @@ A quest is a file in `data/quests/`. `home_errand.tres` is the working example.
 | **ID** | Must match the file name |
 | **Stages** | The objectives, in order. The current one is the first not done |
 | Stage **Title** | What you call the stage in the editor. The player never sees it |
+| Stage **Objective** | What the slip at the side of the screen says while this is the current stage, on the home island's main quests. One short sentence: about 50 letters is three lines. The quest's **Title** is written above it |
 | Stage **Done When** | A flag, or several joined by `and` (see the table below). Empty means never done by itself |
 | Stage **Hint Target** | Where the lantern leans: a person's id (`fisherman`) or a mark's name |
 | Stage **On Done** | What happens then: give an item, set a flag, play a section, have the lantern speak |
@@ -990,17 +1039,20 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 
 ### An islander's round (#885)
 
-Bea, Fern and Sol each go round a list of places, doing something at each, then home, then round again. The places are markers you can drag.
+Most islanders go round a list of places, doing something at each, then home, then round again. The places are markers you can drag. (Dot and Otis have their hoop, and Tom keeps his stall.)
 
-1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (Bea's is **BeaRound**, in `home_islanders.tscn`.)
+1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (**KitRound**, **MayRound**, **AdaRound**, **LenRound**, **MaraRound**, **AshRound**, **TessRound** and Sol's are beside it. **BeaRound** and **IvoRound** are in `home_islanders.tscn`.)
 2. Click **WaterParsley** and drag it along the bed. That is where Fern stands; the marker's -Z is the way Fern faces.
 3. In the Inspector: **Animation** is what they do there (a clip in their cast file), **Seconds** is how long they stay (between the two numbers), **When** is a story condition that opens the place.
 4. To add a place, copy one with Ctrl+D and drag it. The order in the scene tree is the order they go in.
-5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands.
+5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands. **Puts At** is a marker to put it down on instead, and it stays there: Tess's basket goes to the end of the beans and back.
+6. **Steadying hand** closes a hand on something fixed while they stay: drag a marker onto it (green arrow along it towards the thumb, blue out of the palm) and set **Steadies** to that marker. Ivo's bell rope is the example. **Hurries** has them run there, as Ash does.
+7. On a thing itself: **Shoulder** is a marker for the part that lies on the shoulder when it's carried (Len's post), and **Walks Upright** has it held upright in one hand on the way (the brooms).
+8. **The evening:** a place with `not home_work_done` in **When** is for the working day, and one with `home_work_done` is for after supper (or the sundown bells, on the older route). Leave the place that puts a thing down open always, so whoever is mid-job can still put it back. Tick **Company** and they chat with anybody standing within 2.6 m who faces them: a gesture every few seconds, and now and then a line from `data/dialogue/home_company.dlg`. Try it: drag **SolRound/WithBea** a step closer to Bea, then press F3 in the game and start from *Home: after supper*.
 
-- **Footpaths:** `TerracePaths` in `home_islanders.tscn` holds the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
+- **Footpaths:** `TerracePaths`, `PorchPaths`, `RidgePaths` and `BeanPaths` in `home_islanders.tscn` hold the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
 - **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.
-- They won't walk off while you stand beside them, and a place somebody else is standing at is passed over.
+- They won't walk off while you stand beside them, and a place somebody else is standing at, or within 0.8 m of, is passed over. So keep two people's places further apart than that if both should be there at once.
 
 ## Shops
 
@@ -1014,7 +1066,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
 6. **Let the shop buy things too:** add rows to the shop's **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. Then add a ShopGood for it on a clear part of the counter with **From Player** on. It is there only while the player is carrying one, and picking it up offers to sell it. To stop them selling something they still need, set **Keep** (how many they hold on to) and **Keep While** (a condition, `not home_supper_cut`). Tom's herring is the example: he buys spares back at the price he charged.
    **Something worn, not carried (#849):** tick **Worn** on its Stock row. Buying it then puts nothing on the toolbar, so **On Bought** must set the flag that shows it on the player. The lamp is the example: its row sets `home_lamp`, and `BeltLamp` in `player.tscn` appears. To move the lamp on the hip, open `scenes/prototype/player.tscn`, select `Model/BeltLamp` and change **At Hip**. Known limit: you see it in place only while the game runs, because the character is dressed then.
    **Carried in both arms:** tick **Both Hands** on an item in `data/items` and the player holds it out in front instead of on one palm. Bea's basket (`vegetable_basket.tres`) is the example.
-   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not shop.fishmonger.herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Tom's `nells_herring` in `fisherman.dlg` is the example.
+   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not home_supper_herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Jo's `nells_spice` in `home_shops.dlg` is the example.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
 8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
@@ -1081,6 +1133,7 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
 - **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own voyage, as a build does: the one you picked on the title, or the first slot if you didn't come through the title. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to copies of your voyages made just then (`voyage_preview_1.save` and so on). Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it. Saving where you stand (F5, the Voyage page, and the game's own every five minutes) works only in a voyage begun or continued from the title: in a scene or moment opened to try something, it says "You can't save just now" and leaves your saves alone.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration. Indoors, a **MapInterior** puts you at the house, but the map still shows the island, not the room; a room with none draws you under it in the sky. A floor over the sea shows only with a **MapGround**, and only a CSGPolygon3D extruded by **Depth** (flat on top) can be one. The compass points to the island's true north, 23 degrees east of the top of the page (`HomeChart.NORTH`), because the sun sets in the north-west. The fog round the island is painted on the map, not read from the world: its clearing is `FOG_CLEARING` and `FOG_RADII` in `ui/local_map.gd`, in map metres. It also parts round the ship and the balloon, and while `home_beacon_lit` is set the beacon (the scene's **Buoy**) holds it back along a channel from the island; move the Buoy and the channel follows.
 
+- **Stairs:** a **StairFlight** is for straight flights with even steps, going up one way. Winding steps and rough stones still use the ordinary slope feet. Only the player steps on the treads: islanders and crew still walk the slope. **Fit To The Steps** reads what's drawn up the middle of the flight, so move anything lying on the steps there first. It doesn't set **Width**, and Ctrl+Z doesn't undo it.
 - **Islanders' rounds (#885):** nothing in the editor checks that a stop or a footpath is clear, or that a thing taken is put down again; watch one round in the game. Only somebody whose model has fingers can hold a thing: anyone else stands at that place without miming the work.
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.

@@ -196,6 +196,18 @@ func flip() -> bool:
 	return true
 
 
+## Leaves it open to a strike, as if worn out, until time next moves on.
+func tire() -> void:
+	if _state != State.DEAD and _state != State.OPENING:
+		_enter(State.OPENING)
+
+
+## Snaps it out of being open: it rears up at once.
+func rouse() -> void:
+	if _state != State.DEAD:
+		_enter(State.WINDUP)
+
+
 func _enter(next: State) -> void:
 	if next != State.ATTACK:
 		_blow = _blow + 1 if next == State.WINDUP and _state == State.ATTACK else 0

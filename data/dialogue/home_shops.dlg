@@ -2,7 +2,7 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
-? home_family_supper and not shop.general_store.spice_packet and not home_supper_cut
+? home_family_supper and not home_supper_spice and not home_supper_cut
 -> nells_spice
 ? home_family_supper and not home_lamp
 -> lamp
@@ -35,6 +35,7 @@ shopkeeper: Here's Nell's spice, love. All paid for.
 @hold_up spice_packet away
 set home_spice_seen
 set shop.general_store.spice_packet
+set home_supper_spice
 narrator: You got a *Spice Packet*! For Gran's stew.
 @put_away
 ? home_lamp

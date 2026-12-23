@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/held_prop.gd" id="1_held"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/broom.glb" id="2_model"]
+
+[node name="Broom" type="Node3D" node_paths=PackedStringArray("grip", "second_grip")]
+editor_description = "A besom (#885), held in both hands. Stand it where it leans when nobody has it. Grip is where the hand closes: green arrow along the handle towards the thumb, blue out of the palm."
+script = ExtResource("1_held")
+grip = NodePath("Grip")
+grip_radius = 0.014
+second_grip = NodePath("SecondGrip")
+second_radius = 0.014
+walks_upright = true
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+
+[node name="SecondGrip" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 1.24, 0)

@@ -8,9 +8,9 @@ func test_it_builds_one_box_per_step() -> void:
 	stairs.steps = 10
 	add_child(stairs)
 	auto_free(stairs)
-	assert_int(stairs.get_children(true).size()).is_equal(10)
+	assert_int(_boxes(stairs)).is_equal(10)
 	stairs.steps = 12
-	assert_int(stairs.get_children(true).size()).is_equal(12)
+	assert_int(_boxes(stairs)).is_equal(12)
 
 
 func test_each_tread_straddles_the_slope() -> void:
@@ -53,3 +53,8 @@ func test_the_hatch_stairs_fill_the_corridor_along_the_ramp() -> void:
 	# corridor's wall (-3.48), no gap down either side.
 	assert_float(foot.x - stairs.width / 2.0).is_less_equal(-5.69)
 	assert_float(foot.x + stairs.width / 2.0).is_greater_equal(-3.49)
+
+
+func _boxes(stairs: Stairs) -> int:
+	return stairs.get_children(true).filter(
+			func(child: Node) -> bool: return child is MeshInstance3D).size()

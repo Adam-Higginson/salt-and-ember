@@ -18,6 +18,9 @@ uniform float strength : hint_range(0.0, 1.5) = 1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
+// Light of its own, for something that has to be found against a dark sky.
+uniform vec4 glow_colour : source_color = vec4(1.0, 0.45, 0.10, 1.0);
+uniform float glow : hint_range(0.0, 2.0) = 0.0;
 
 // How much of the wind it takes: none indoors, 1 out in the open.
 uniform float wind_scale = 0.0;
@@ -99,4 +102,5 @@ void fragment() {
 	ROUGHNESS = clamp(roughness + (1.0 - light) * 0.12, 0.05, 1.0);
 	METALLIC = metal;
 	SPECULAR = 0.3;
+	EMISSION = glow_colour.rgb * glow * mix(vec3(1.0), paint * 2.0, strength);
 }

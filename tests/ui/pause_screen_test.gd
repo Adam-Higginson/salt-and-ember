@@ -380,11 +380,11 @@ func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
 	for expected: String in ["Talking", "Fullscreen", "RenderScale", "FrameCap", "Shadows",
-			"StoneShadows", "DrawDistance", "SteadyHUD", "HighContrast",
+			"StoneShadows", "DrawDistance", "HudFades", "SteadyHUD", "HighContrast",
 			"QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "DrawDistance",
+	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "HudFades", "DrawDistance",
 			"StoneShadows", "Shadows",
 			"FrameCap", "RenderScale", "Fullscreen", "Talking", "Volume"]:
 		await _key(KEY_UP)

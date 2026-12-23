@@ -27,6 +27,23 @@ var when: StringName = &"":
 @export var needs: HeldProp
 ## Something they put back where it rests before they leave.
 @export var puts_down: HeldProp
+## Where they put it, if not back where they found it. It stays there until
+## it's next moved.
+@export var puts_at: Marker3D
+@export_group("Steadying hand")
+## A mark on something fixed here that a hand closes on while they stay: a bell
+## rope, the edge of a bench. Green arrow along it towards the thumb, blue out
+## of the palm.
+@export var steadies: Marker3D
+## How thick that is (its radius, in metres), and which hand.
+@export var steadies_radius: float = 0.015
+@export var steadies_left: bool = true
+@export_group("")
+## Whether they run here.
+@export var hurries: bool = false
+## Whether they've come for the company: they chat with whoever stands near
+## ([Greetings]).
+@export var company: bool = false
 
 
 ## Whether they'd come here now, for the story in [param state].

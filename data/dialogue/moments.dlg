@@ -68,7 +68,7 @@ lantern: Is it me, or is it darker in here? It's me, isn't it. [thought]
 
 # A creature has beaten you, and he's pulled you back to the landing.
 ~ pulled_out_1 [on pulled_out]
-lantern: Got you! I've got you. You dropped some things. I didn't count.
+lantern: Got you! I've got you. Up you come.
 
 ~ pulled_out_2 [on pulled_out]
 lantern: Up you come. Crabs don't fight fair. They've got far too many arms.

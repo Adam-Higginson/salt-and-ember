@@ -19,7 +19,7 @@ Built on the home island's sound bed (`scripts/sound_bed/`, #256). Everything is
 | `enter_at` / `leave_at` | weight to count as entered / the lower weight to count as left (hysteresis, so the edge never flickers) | `0.5` / `0.3` |
 | `response` | seconds the weight takes to follow the listener | `0.6` |
 
-Layer names a zone can duck or muffle: a bed layer's node name (`JettyWaves`, `HullWaves`, `OpenSwell`, `Wind`, `Gulls`, `DistantGulls`, `ChainCreak`, `BuoyBell`, `CottageLife`), a layer's own `layer` tag, or a group: `"sea"`, `"wind"`, `"gulls"`, `"village"`, `"island"` (all of them).
+Layer names a zone can duck or muffle: a bed layer's node name (`JettyWaves`, `HullWaves`, `OpenSwell`, `Wind`, `Gulls`, `DistantGulls`, `ChainCreak`, `BuoyBell`, `CottageLife`), the home stream's `Waterfalls` and `Stream` (duck only), a layer's own `layer` tag, or a group: `"sea"`, `"wind"`, `"gulls"`, `"village"`, `"island"` (all of them).
 
 Children of a zone:
 - **`ZoneLoop`** (`AudioStreamPlayer`, script `scripts/sound_bed/zone_loop.gd`): a looping layer heard only in the zone, fading with its weight. `recording`, `max_db`, `follows_wind`, `wind_floor`, `survives_silence` (for the zone's own room tone), `pitch`. No recording: silent.

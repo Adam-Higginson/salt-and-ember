@@ -32,6 +32,20 @@ var leads: bool = false
 ## Whether the thing's weight swings it upright under its handle (a pail, a can),
 ## rather than staying as the hand turns it (a mallet).
 var hangs: bool = false
+## A mark on the thing that lies on the shoulder on this hand's side, for something
+## carried there, and how far up it has come: 0 where it was, 1 on the shoulder.
+var shoulder: Node3D
+var shouldered: float = 0.0
+var lifted_from: Transform3D
+## How far its front end dips when it's carried, in degrees, and how far above the
+## joint of the shoulder it lies, in metres.
+var dips: float = 9.0
+var padding: float = 0.075
+## Whether the hand holds the thing upright beside them as they walk, rather than
+## going where the walk swings it. [member amount] says how far.
+var walks: bool = false
+## Where the hand is then, from the shoulder: out to the side, up and ahead.
+var walk_hold: Vector3 = Vector3(0.05, -0.24, 0.27)
 ## How far the fingers have closed: 0 as the animation has them, 1 on the handle.
 var closed: float = 1.0
 
@@ -69,14 +83,41 @@ func handle_in_hand() -> Transform3D:
 func _aim() -> bool:
 	if not is_instance_valid(handle) or not handle.is_inside_tree():
 		return false
+	if shouldered > 0.0 and is_instance_valid(shoulder):
+		_carry()
 	# The wrist that puts the handle in the hand is the handle's place with
 	# the way it lies in the hand taken back off.
 	var grown: Transform3D = _lies
 	grown.origin *= get_skeleton().global_basis.get_scale().x
-	var wrist: Transform3D = handle.global_transform.orthonormalized() * grown.affine_inverse()
+	var goal: Transform3D = _upright() if walks else handle.global_transform.orthonormalized()
+	var wrist: Transform3D = goal * grown.affine_inverse()
 	wrist_basis = wrist.basis
 	target = wrist.origin
 	return true
+
+
+# A handle standing beside them, the palm turned in to it.
+func _upright() -> Transform3D:
+	var rig: Skeleton3D = get_skeleton()
+	var joint: Vector3 = rig.global_transform \
+			* rig.get_bone_global_pose(rig.find_bone(upper_bone)).origin
+	var front: Vector3 = rig.global_basis.z.normalized()
+	var inward: Vector3 = Vector3.UP.cross(front) * (-1.0 if side == "_l" else 1.0)
+	var lie: Basis = Basis(Vector3.UP.cross(inward), Vector3.UP, inward)
+	return Transform3D(lie.rotated(inward, deg_to_rad(-8.0 if side == "_l" else 8.0)),
+			joint - inward * walk_hold.x + Vector3.UP * walk_hold.y + front * walk_hold.z)
+
+
+# Lays the thing on the shoulder, pointing the way they face.
+func _carry() -> void:
+	var rig: Skeleton3D = get_skeleton()
+	var joint: Vector3 = rig.global_transform \
+			* rig.get_bone_global_pose(rig.find_bone(upper_bone)).origin
+	var hips: Basis = rig.global_basis.orthonormalized()
+	var ahead: Basis = Basis.looking_at(hips.z, Vector3.UP).rotated(hips.x, deg_to_rad(dips))
+	var laid: Transform3D = Transform3D(ahead, joint + Vector3.UP * padding) \
+			* shoulder.transform.affine_inverse()
+	thing.global_transform = lifted_from.interpolate_with(laid, shouldered)
 
 
 func _close(rig: Skeleton3D) -> void:

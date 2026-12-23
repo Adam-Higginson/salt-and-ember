@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://bf5giwl7eikvg"]
+
+[ext_resource type="PackedScene" uid="uid://btwahdp6heddn" path="res://scenes/props/home/launcher_board.tscn" id="3_board"]
+[ext_resource type="PackedScene" uid="uid://sobm1wdksb3o" path="res://scenes/props/home/grip.tscn" id="4_grip"]
+[ext_resource type="PackedScene" uid="uid://cnkacwoq0odhi" path="res://scenes/props/home/slide.tscn" id="5_slide"]
+
+[node name="Launchers" type="Node3D"]
+editor_description = "The chain launchers on the home island (#904): the board they hang on, the rings and the slides. Rings run from the mill up to the bell, the summit and back; slides run down to the village, the west and the hives. Every errand still works on foot."
+
+[node name="Board" parent="." instance=ExtResource("3_board")]
+transform = Transform3D(-0.8944, 0, -0.4472, 0, 1, 0, 0.4472, 0, -0.8944, -15.06, 14.3, 35.1)
+
+[node name="Grips" type="Node3D" parent="."]
+
+[node name="AboveTheMill" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.4104, 0, -0.9119, 0, 1, 0, 0.9119, 0, -0.4104, -7.7, 17, 36)
+
+[node name="Landing" parent="Grips/AboveTheMill" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.761, 0.3, -2.179)
+
+[node name="ByIvosCottage" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.8000, 0, 0.6000, 0, 1, 0, -0.6000, 0, -0.8000, -8.8, 26.3, 39.8)
+
+[node name="Landing" parent="Grips/ByIvosCottage" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.640, 0.3, -1.520)
+
+[node name="OnTheStair" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 2.2, 30.5, 52)
+
+[node name="Landing" parent="Grips/OnTheStair" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.200, 0.3, -1.100)
+
+[node name="UnderTheSummit" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.8944, 0, -0.4472, 0, 1, 0, 0.4472, 0, -0.8944, 9.4, 37, 59.8)
+
+[node name="Landing" parent="Grips/UnderTheSummit" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.358, 0.3, -1.610)
+
+[node name="BackToTheSummit" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 8.2, 39.5, 80)
+
+[node name="Landing" parent="Grips/BackToTheSummit" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.400, 0.3, -1.500)
+
+[node name="UpFromTheGarden" parent="Grips" instance=ExtResource("4_grip")]
+transform = Transform3D(-0.1961, 0, 0.9806, 0, 1, 0, -0.9806, 0, -0.1961, 13.6, 24, 43.5)
+
+[node name="Landing" parent="Grips/UpFromTheGarden" index="3"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.353, 0.3, -1.804)
+
+[node name="Slides" type="Node3D" parent="."]
+
+[node name="ToTheVillage" parent="Slides" instance=ExtResource("5_slide")]
+sag = 0.5
+
+[node name="TopPost" parent="Slides/ToTheVillage" index="0"]
+position = Vector3(13.2, 26, 46.4)
+
+[node name="BottomPost" parent="Slides/ToTheVillage" index="1"]
+position = Vector3(33.0, 11, 36.0)
+
+[node name="ToTheWest" parent="Slides" instance=ExtResource("5_slide")]
+sag = 0.5
+
+[node name="TopPost" parent="Slides/ToTheWest" index="0"]
+position = Vector3(-19.4, 26, 45.8)
+
+[node name="BottomPost" parent="Slides/ToTheWest" index="1"]
+position = Vector3(-42.0, 10, 33.0)
+
+[node name="ToTheHives" parent="Slides" instance=ExtResource("5_slide")]
+sag = 0.5
+
+[node name="TopPost" parent="Slides/ToTheHives" index="0"]
+position = Vector3(9.4, 40, 81.2)
+
+[node name="BottomPost" parent="Slides/ToTheHives" index="1"]
+position = Vector3(20.5, 31, 86.0)
+
+[editable path="Grips/AboveTheMill"]
+[editable path="Grips/ByIvosCottage"]
+[editable path="Grips/OnTheStair"]
+[editable path="Grips/UnderTheSummit"]
+[editable path="Grips/BackToTheSummit"]
+[editable path="Grips/UpFromTheGarden"]
+[editable path="Slides/ToTheVillage"]
+[editable path="Slides/ToTheWest"]
+[editable path="Slides/ToTheHives"]

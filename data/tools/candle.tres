@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"candle"
+display_name = "Candle"
+lore = "One small flame. It needs a steady hand."
+color = Color(0.93, 0.86, 0.7, 1)
+verb = "Hold"
+model_path = "res://assets/third_party/tripo/chamberstick/chamberstick_light.fbx"
+model_size = Vector3(0.16, 0.108, 0.16)
+hold_up_turn_degrees = 0.0
+placed_by_scene = true

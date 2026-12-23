@@ -173,9 +173,18 @@ func _stage() -> void:
 				_dot.crewmate.global_transform = _dot_beans.global_transform if tending else _dot_shop
 				_dot.crewmate.reset_physics_interpolation()
 			var animator: CrewAnimator = person.get_node(^"Animator") as CrewAnimator
-			animator.set_idle(&"Talk_with_Right_Hand_Open" if tending else &"Idle")
+			if not tending:
+				animator.set_idle(&"Idle")
 		var routine: Islander = person.get_node_or_null(^"Routine") as Islander
-		if routine != null and routine.stops != null:
+		if routine != null and routine.stops != null and person.name == &"Tess":
+			# Her round is along the beans: at the shop or the quay she keeps still.
+			var picking: bool = post == _beans.global_transform
+			if picking and not routine.is_resting() and not person.directed \
+					and person.global_position.distance_to(post.origin) < ROUND_REACH:
+				continue
+			routine.move_home(post)
+			routine.start_over(picking)
+		elif routine != null and routine.stops != null:
 			# Out on their round, they carry on with it: it ends back at home.
 			if not here and not routine.is_resting() and not person.directed \
 					and person.global_position.distance_to(post.origin) < ROUND_REACH:

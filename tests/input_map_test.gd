@@ -5,7 +5,7 @@ extends GameTestSuite
 const ACTIONS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"interact", &"use_tool", &"lock_on", &"parry", &"sprint", &"local_map", &"pocket_flute", &"map_read",
-	&"journal_recipes",
+	&"journal_recipes", &"show_hud",
 ]
 
 
@@ -39,10 +39,10 @@ func test_menus_can_be_chosen_from_with_a_key_or_a_controller() -> void:
 func test_every_key_has_a_button_on_a_controller() -> void:
 	# These do their work through another button: the bumpers pick the toolbar's
 	# slot, Start pauses, B goes back, fullscreen is a row in Settings, and quick
-	# saving and loading are on the pause screen's Voyage page.
+	# saving and loading are on the pause screen's Voyage page. A gentle stick creeps.
 	var instead: Dictionary[StringName, StringName] = {
 		&"pause": &"inventory", &"ui_cancel": &"menu_back", &"toggle_fullscreen": &"ui_accept",
-		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept",
+		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept", Sneaker.ACTION: &"move_up",
 	}
 	for i: int in Toolbar.SLOT_COUNT:
 		instead[StringName("select_slot_%d" % (i + 1))] = &"select_slot_next"
@@ -133,6 +133,21 @@ func test_sprint_is_shift_or_clicking_the_left_stick() -> void:
 		if event is InputEventJoypadButton:
 			buttons.append((event as InputEventJoypadButton).button_index)
 	assert_array(buttons).contains_exactly([JOY_BUTTON_LEFT_STICK])
+
+
+func test_the_d_pad_is_free_of_walking_so_up_can_show_the_hud() -> void:
+	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right"]:
+		assert_bool(_has_event(action, "InputEventJoypadButton")).is_false()
+		assert_bool(_has_event(action, "InputEventJoypadMotion")).is_true()
+	assert_bool(_pad(JOY_BUTTON_DPAD_UP).is_action_pressed(&"show_hud")).is_true()
+
+
+func test_the_d_pad_still_plays_the_music_box() -> void:
+	var order: Array[JoyButton] = [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP,
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X]
+	for pressed: int in order.size():
+		for note: int in order.size():
+			assert_bool(MusicBox.plays(_pad(order[pressed]), note)).is_equal(pressed == note)
 
 
 func test_debug_keys_are_on_the_keyboard() -> void:

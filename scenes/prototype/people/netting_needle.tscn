@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/held_prop.gd" id="1_held"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/households/netting_needle.glb" id="2_model"]
+
+[node name="NettingNeedle" type="Node3D" node_paths=PackedStringArray("grip")]
+editor_description = "Kit's netting needle (#885), wound with twine. Grip is where the hand closes: green arrow along the handle towards the thumb, blue out of the palm."
+script = ExtResource("1_held")
+grip = NodePath("Grip")
+grip_radius = 0.0095
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Grip" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0.006, 0.05)

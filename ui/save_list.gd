@@ -99,7 +99,8 @@ func _add(file: String, number: int, called: String, held: VoyageSummary, locked
 	_rows.add_child(row)
 	_write(row, "Name", called, 10, HORIZONTAL_ALIGNMENT_LEFT, 0.0, locked)
 	_write(row, "When", held.when(), 8, HORIZONTAL_ALIGNMENT_RIGHT, 0.0, locked)
-	_write(row, "Detail", "Empty" if held.is_empty() else held.moment(), 8,
+	var about: String = "Empty" if held.is_empty() else held.moment()
+	_write(row, "Detail", about.left(1).to_upper() + about.substr(1), 8,
 			HORIZONTAL_ALIGNMENT_LEFT, 11.0, locked)
 
 

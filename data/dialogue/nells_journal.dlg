@@ -68,22 +68,34 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 ~ cooking
 ? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_rear_left and home_clean_rear_right and home_clean_stair and home_clean_landing and not home_clean_praised
 -> praise
+? home_spice_from_crab and not home_spice_crab_told and not home_supper_cut
+-> crab_spice
 ? home_supper_served
 -> satisfied
 ? home_thyme_found and not home_thyme_shown
 -> patch
 ? home_supper_cut
 -> board
-? home_supper_thyme and shop.fishmonger.herring and shop.general_store.spice_packet
+? home_supper_thyme and home_supper_herring and home_supper_spice
 -> board
 ? not home_supper_thyme
 -> thyme
 -> fish
 
+# The spice that came from the crab's beach, not from Jo (#906).
+~ crab_spice
+set home_spice_crab_told
+nell: There's sand in this packet. You've been down on the west beach.
+? home_crab_nipped
+nell: And I see you've met the crab. Did it hurt you, love?
+? else
+nell: And past that crab, too. Your gran would have liked to see it.
+-> cooking
+
 ~ fish
-? not shop.fishmonger.herring
+? not home_supper_herring
 nell: Tom's put a herring by for us, down on the promenade.
-? not shop.general_store.spice_packet
+? not home_supper_spice
 nell: Jo has the spice, up at the store.
 ? not has_cleaning_bag
 -> offer
@@ -130,6 +142,10 @@ twin: We'll all go.
 ~ board
 ? not home_supper_cut and not has_chefs_knife
 -> knife
+? not home_supper_cut and has_chain_launchers
+nell: I'll hang the launchers back up for you, love.
+? not home_supper_cut and has_landing_net
+nell: And I'll see Tom gets his net.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else

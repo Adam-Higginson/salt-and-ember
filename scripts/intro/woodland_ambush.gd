@@ -4,6 +4,8 @@ extends Node
 
 enum Beat { OFF, PATH, FILM, DUEL, AFTER, CLEARING, MARKS, HIDEOUT, FLAG, ADDRESS, HOME, ASIDE }
 
+## How long the ambush waits for you to be free to save, in seconds.
+const SAVE_WAIT: float = 2.0
 const LandingScene = preload("res://scripts/intro/landing.gd")
 const DOT_CALL: String = "res://assets/third_party/audio/voice/dot_hey.mp3"
 const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
@@ -16,6 +18,11 @@ const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
 ## third would have sent you back to try again.
 const WORST_BLOWS: int = 2
+const AGAIN: String = "Again! I'll be all right."
+
+## Whether you've just lost this duel and are coming back to it from a save, so
+## there's no film to sit through again. One use.
+static var lost: bool = false
 
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
@@ -46,6 +53,10 @@ var _hushed: Array[Node] = []
 ## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
 ## so a retry starts the count again.
 var _blows: int = 0
+# Whether Clem still has to call to you, once a duel gone back to can be seen.
+var _greet: bool = false
+var _save_wait: float = 0.0
+var _unsaved: bool = false
 
 @onready var _landing_scene: LandingScene = $"../../Landing"
 @onready var _beacon: Camera3D = $"../../../Shots/BeaconFar"
@@ -104,6 +115,7 @@ func follow() -> void:
 	_fighter = _player.get_node(^"Duellist") as Duellist
 	if not _fighter.hurt.is_connected(_on_hurt):
 		_fighter.hurt.connect(_on_hurt)
+		_fighter.beaten.connect(_on_beaten)
 	_ground = GroundSnap.terrain_in(get_tree())
 	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
 	centre = at(0, 0)
@@ -237,8 +249,22 @@ func _follow_path() -> void:
 				and _twin.global_position.distance_to(_stone.global_position) < 5.2:
 			_notice_marks()
 		return
-	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor():
+	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor() \
+			or (VoyageCover.is_up() and not lost):
 		return
+	# A lost duel goes back to the last save: have one here, not at the wood's edge.
+	var keeper: VoyageKeeper = get_tree().get_first_node_in_group(VoyageKeeper.GROUP) as VoyageKeeper
+	if _save_wait <= 0.0:
+		_unsaved = keeper != null and VoyageSlots.being_played and not _is_saved_here()
+	if _unsaved:
+		if keeper.why_not().is_empty():
+			keeper.save(VoyageSlots.Kind.AUTO)
+		elif _save_wait < SAVE_WAIT:
+			# Mid-dodge, say, or landing: it can wait a moment.
+			_save_wait += get_physics_process_delta_time() if Engine.is_in_physics_frame() \
+					else get_process_delta_time()
+			return
+	_save_wait = 0.0
 	_stop_walk()
 	beat = Beat.FILM
 	_previous = get_viewport().get_camera_3d()
@@ -266,6 +292,17 @@ func _follow_path() -> void:
 	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground,
 			_walk.conversation)
 	enemy.impact.connect(film.impact)
+	if lost:
+		lost = false
+		_begin_duel()
+		_greet = true
+
+
+# Whether the last save already goes back to here, so coming back from it needn't
+# use up another autosave.
+func _is_saved_here() -> bool:
+	var here: Dictionary = HomeKeeper.part_of(SaveGame.read(), HomeKeeper.HERE)
+	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= 8.4
 
 
 func _stop_walk() -> void:
@@ -294,10 +331,12 @@ func _retry() -> void:
 	enemy.rotation.y = PI
 	enemy.reset_physics_interpolation()
 	_begin_duel()
-	_twin.head.say("Again! I'll be all right.")
+	_twin.head.say(AGAIN)
 
 
 func _duel(delta: float) -> void:
+	# Going back to a lost duel, it's set up under the cover, and the Stumpback waits
+	# for that to clear.
 	film.caption.visible = _player.controls_enabled
 	if not _player.controls_enabled:
 		_fighter.combo.cancel_charge()
@@ -309,6 +348,11 @@ func _duel(delta: float) -> void:
 	var radius: float = LockOn.flat_distance(centre, pos)
 	if radius > 4.6:
 		_player.global_position -= outward * (radius - 4.6)
+	if VoyageCover.is_up() and not _fighter.is_down:
+		return
+	if _greet:
+		_greet = false
+		_twin.head.say(AGAIN)
 	enemy.advance(delta, _player, _fighter, _ground)
 	var gap: float = LockOn.flat_distance(_player.global_position, enemy.global_position)
 	if gap < 1.05:
@@ -343,6 +387,10 @@ func _win() -> void:
 	_player.controls_enabled = false
 	_walk.hud.hide()
 	film.begin_afterwards()
+
+
+func _on_beaten() -> void:
+	lost = beat == Beat.DUEL and VoyageSlots.being_played
 
 
 func _on_hurt(_halves: int) -> void:

@@ -3,8 +3,7 @@ extends Node
 ## Restoring flags places the companion without replaying either discovery.
 
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
-const Shopping = preload("res://scripts/intro/shopping.gd")
-const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
+const HomeObjective = preload("res://scripts/intro/home_objective.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
@@ -12,7 +11,6 @@ const RECIPE_BADGE: Texture2D = preload("res://assets/journal/new_recipe.png")
 # Under the hearts and the coins.
 const BADGE_PLACE: Vector2 = Vector2(6, 39)
 const BADGE_STEP: Vector2 = Vector2(27, 0)
-const NOTE: PackedScene = preload("res://ui/watch_note.tscn")
 ## Only the main route belongs on screen. Optional finds stay in the book.
 const ROUTE: Array[StringName] = [&"home_bedtime",
 		&"home_family", &"home_voyage", &"home_wood", &"home_sail",
@@ -24,13 +22,13 @@ const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", 
 var _guides: Array[Guide] = []
 var _hushed: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
-var _note: PanelContainer
+var _slip: ObjectiveSlip
 var _badge: UnreadBadge
 var _recipe_badge: UnreadBadge
-var _supper_list: SupperList
 var _dirty: bool = true
-var _remaining: float = 0.0
-var _objective: String = ""
+## The next look at the quests is a voyage just loaded, not something done.
+var _loaded: bool = true
+var _objective: QuestNote = null
 
 @onready var _fern: Crewmate = $"../Neighbours/Fern"
 @onready var _may: Crewmate = $"../Neighbours/May"
@@ -136,22 +134,14 @@ func _ready() -> void:
 	if _walk == null or _walk.player == null:
 		return
 	if _walk.hud is Hud3D:
-		_note = NOTE.instantiate() as PanelContainer
-		_walk.hud.add_child(_note)
+		_slip = ObjectiveSlip.new()
+		_walk.hud.add_child(_slip)
+		(_walk.hud as Hud3D).objective_wanted.connect(_slip.remind)
 		_badge = UnreadBadge.make("JournalUnread", BADGE)
 		_badge.position = BADGE_PLACE
 		_walk.hud.add_child(_badge)
 		_recipe_badge = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
 		_walk.hud.add_child(_recipe_badge)
-		_supper_list = SupperList.new()
-		_walk.hud.add_child(_supper_list)
-		var hud: Hud3D = _walk.hud as Hud3D
-		# The HUD makes its toolbar, which takes the pictures, as it starts.
-		if hud.is_node_ready():
-			_supper_list.setup(hud.icons())
-		else:
-			hud.ready.connect(func() -> void: _supper_list.setup(hud.icons()), CONNECT_ONE_SHOT)
-		_supper_list.refresh(Game.dialogue, true)
 	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
 	if whale != null:
 		var observer: Sighting = Sighting.new()
@@ -234,39 +224,17 @@ func _process(delta: float) -> void:
 			_walk.player.global_position.distance_to(_walk.film_start.global_position) > 15.0
 			or Game.dialogue.is_set(&"find_hideout_spyglass")):
 		_unhush_neighbours(false)
-	if _note == null:
+	if _slip == null:
 		return
+	# The whole HUD stays up on the walk to Nell's, while it's all still new.
+	var learning: bool = Game.quests.is_active(&"home_errand") \
+			and not Game.dialogue.is_set(&"home_island_map") \
+			and not Game.dialogue.is_set(&"home_asked")
+	(_walk.hud as Hud3D).stays_up = learning
+	_slip.stays = learning
 	if _dirty:
 		_dirty = false
-		var quest: Quest = next_quest(Game.quests)
-		var words: String = ""
-		if quest != null:
-			words = Game.quests.current_stage(quest.id).objective
-			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
-				words = Shopping.objective(Game.dialogue)
-				if not Shopping.has_thyme(Game.dialogue) \
-						and not Game.dialogue.is_set(&"home_bees_told"):
-					# An older voyage, from when the thyme was in Bea's garden.
-					words = "Ask Nell where to find the thyme for Gran's stew."
-			elif quest.id == &"home_family" and Game.dialogue.is_set(&"home_thyme_found") \
-					and not Game.dialogue.is_set(&"home_thyme_shown") \
-					and not Game.dialogue.is_set(&"home_supper_cut"):
-				words = "Show Nell the thyme you found."
-			if quest.id == &"home_wood" and Game.quests.current_stage(quest.id).id == &"lamp":
-				words = LampErrand.OBJECTIVE
-			# In the wood the trip to the hideout takes the note.
-			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
-				if not Game.dialogue.is_set(&"home_briar_cleared"):
-					words = "Follow Clem towards the shrine."
-				elif not Game.dialogue.is_set(&"find_twins_flag"):
-					words = "Take the side path to the hideout and fetch your flag."
-				else:
-					words = "Hear what the Returners have to say."
-		if words != _objective:
-			_objective = words
-			(_note.get_node(^"Lines/Next") as Label).text = words
-			_note.size.y = 0.0
-			_remaining = 6.0 if not words.is_empty() else 0.0
+		_write_objective()
 	var exploring: bool = _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
 			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
 	var can_read: bool = exploring and _has_journal()
@@ -274,12 +242,20 @@ func _process(delta: float) -> void:
 	_recipe_badge.visible = can_read and Recipes.has_unread(Game.dialogue)
 	# The pot stands beside the book, or in its place when it's alone.
 	_recipe_badge.position = BADGE_PLACE + (BADGE_STEP if _badge.visible else Vector2.ZERO)
-	_supper_list.step(Game.dialogue, exploring, delta)
-	_note.visible = Game.dialogue.is_set(&"home_first_watch") and exploring \
-			and _remaining > 0.0 and (_fighter == null or _fighter.woodland_opponent == null)
-	if _note.visible:
-		_note.modulate.a = smoothstep(0.0, 0.8, _remaining)
-		_remaining = maxf(0.0, _remaining - delta)
+	_slip.step(Game.dialogue.is_set(&"home_first_watch") and exploring
+			and (_fighter == null or _fighter.woodland_opponent == null), delta)
+
+
+func _write_objective() -> void:
+	var quest: Quest = next_quest(Game.quests)
+	var next: QuestNote = null
+	if quest != null:
+		next = HomeObjective.note(quest, Game.quests.current_stage(quest.id), Game.dialogue)
+	var finished: bool = _objective != null and _objective.is_finished(
+			Game.quests, Game.dialogue, next)
+	_slip.show_note(next, finished, _loaded)
+	_objective = next
+	_loaded = false
 
 
 ## The stew waits for the summit. Don't tell the player to wait for a bell
@@ -404,11 +380,8 @@ func _mark_read(view: BookView) -> void:
 
 func _restore() -> void:
 	Notes.restore(Game.dialogue, Game.quests)
-	_objective = ""
-	_remaining = 0.0
+	_loaded = true
 	_dirty = true
-	if _supper_list != null:
-		_supper_list.refresh(Game.dialogue, true)
 	if _walk.phase != HomeWalk.Phase.ASHORE or not Game.dialogue.is_set(&"home_first_watch"):
 		return
 	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
@@ -419,8 +392,6 @@ func _restore() -> void:
 
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	_dirty = true
-	if _supper_list != null:
-		_supper_list.refresh(Game.dialogue)
 	if value != 0:
 		Notes.changed(Game.dialogue, flag)
 		if flag == &"home_journal":

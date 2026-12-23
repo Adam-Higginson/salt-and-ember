@@ -57,6 +57,8 @@ static func for_tool(tool: HandTool) -> InventoryNote:
 	var stats: PackedStringArray = PackedStringArray()
 	if tool.is_recipe_book:
 		stats.append("Read it anywhere")
+	elif tool.placed_by_scene:
+		stats.append("No hand free for another tool")
 	elif tool.id == &"cleaning_bag":
 		stats.append("Wash windows and scrub floors")
 		stats.append("Equip to find dirty spots")

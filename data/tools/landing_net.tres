@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HandTool" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/hand_tool.gd" id="1_tool"]
+
+[resource]
+script = ExtResource("1_tool")
+id = &"landing_net"
+display_name = "Tom's Net"
+lore = "Quiet feet and a quick wrist."
+color = Color(0.8, 0.66, 0.4, 1)
+verb = "Scoop"
+model_path = "res://assets/placeholder/tools/net.glb"
+model_size = Vector3(0.5, 0.4, 1.7)

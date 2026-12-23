@@ -16,6 +16,7 @@
 [ext_resource type="Material" uid="uid://tf02abm86s4u" path="res://assets/placeholder/materials/sail_canvas.tres" id="14_7gjw2"]
 [ext_resource type="PackedScene" uid="uid://kruvybrxjkyy0" path="res://scenes/prototype/deck/deck_sail.tscn" id="15_5s50s"]
 [ext_resource type="Material" uid="uid://c7r3054l6xanc" path="res://assets/placeholder/materials/tarred_rope.tres" id="16_8fstm"]
+[ext_resource type="Script" path="res://scripts/props/stair_flight.gd" id="stair_flight"]
 [ext_resource type="Script" path="res://scripts/props/swinging.gd" id="17_6cfh5"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/red_cloth.tres" id="18_tg3mm"]
 [ext_resource type="PackedScene" uid="uid://wwdo4eby2kwa8" path="res://scenes/prototype/deck/windlass.tscn" id="19_yums5"]
@@ -2141,6 +2142,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.175, -10.48)
 material_override = ExtResource("2_3xgj1")
 mesh = SubResource("BoxMesh_80")
 
+[node name="Treads" type="Node3D" parent="Structure/Forecastle/ForecastleStairs"]
+position = Vector3(0, 5.3, -9.4)
+script = ExtResource("stair_flight")
+steps = 3
+step_height = 0.225
+step_depth = 0.35
+first_height = 0.225
+landing_height = 0.9
+width = 2.4
+
 [node name="FrontRailPort" type="Node3D" parent="Structure/Forecastle" unique_id=821314351]
 
 [node name="TopRail" type="MeshInstance3D" parent="Structure/Forecastle/FrontRailPort" unique_id=15249474]
@@ -2354,6 +2365,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.21, 7.275, 12.955)
 material_override = ExtResource("2_3xgj1")
 mesh = SubResource("BoxMesh_95")
 
+[node name="Treads" type="Node3D" parent="Structure/Quarterdeck/StairsPort"]
+position = Vector3(-5.21, 5.3, 10.3)
+rotation = Vector3(0, 3.141593, 0)
+script = ExtResource("stair_flight")
+steps = 7
+step_height = 0.25
+step_depth = 0.375
+first_height = 0.25
+landing_height = 2.0
+width = 1.2
+
 [node name="StairWallPort" type="MeshInstance3D" parent="Structure/Quarterdeck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.85, 6.3, 11.8)
 material_override = ExtResource("1_5e6l4")
@@ -2490,6 +2512,17 @@ mesh = SubResource("BoxMesh_102")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.21, 7.275, 12.955)
 material_override = ExtResource("2_3xgj1")
 mesh = SubResource("BoxMesh_95")
+
+[node name="Treads" type="Node3D" parent="Structure/Quarterdeck/StairsStarboard"]
+position = Vector3(5.21, 5.3, 10.3)
+rotation = Vector3(0, 3.141593, 0)
+script = ExtResource("stair_flight")
+steps = 7
+step_height = 0.25
+step_depth = 0.375
+first_height = 0.25
+landing_height = 2.0
+width = 1.2
 
 [node name="StairWallStarboard" type="MeshInstance3D" parent="Structure/Quarterdeck"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.85, 6.3, 11.8)

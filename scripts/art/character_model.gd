@@ -59,6 +59,7 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 ## bob). Every other bone only turns, keeping our proportions.
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
 const GroundedFeet: GDScript = preload("res://scripts/art/grounded_feet.gd")
+const StairFeet = preload("res://scripts/art/stair_feet.gd")
 ## How a whole character's hand bone is scaled holding something (it has
 ## no finger bones to curl): shorter along the fingers and a little broader,
 ## it reads as a fist.
@@ -149,10 +150,12 @@ const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up"]
+		"Take_Up", "Death"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
-const OVER_STANDING: Array[StringName] = [&"Wave", &"Water_Beds", &"Take_Up"]
+const OVER_STANDING: Array[StringName] = [
+	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
+]
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -482,6 +485,9 @@ var _brace_point: Vector3 = Vector3.ZERO
 var _landing_left: float = 0.0
 var _landing_weight: float = 0.0
 var _feet: GroundedFeet
+## What puts the boots on the treads of a staircase (see [StairFlight]).
+var _stairs: StairFeet
+var _stair_phase: float = 0.0
 var _posture: PlayablePosture
 var _recoil_left: float = 0.0
 var _hop_side: float = 0.0
@@ -603,6 +609,8 @@ func _process(delta: float) -> void:
 	var speed: float = player.travel.length() if player != null else walking_speed
 	var stride: float = _run_stride_speed if is_running() else _stride_speed
 	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
+	if pose == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on() and _stairs.gait.striding:
+		_keep_step(delta)
 	if chopping and _animator.current_animation == "%s/%s" % [LIBRARY, chop_animation]:
 		_animator.speed_scale = 0.0
 	elif pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
@@ -631,7 +639,9 @@ func _move_body(delta: float) -> void:
 			tilt.z = -deg_to_rad(bank_degrees) * clampf(local.x / 32.0, -1.0, 1.0)
 			tilt.y = tilt.z * 0.6
 			var grade: float = -player.get_floor_normal().dot(motion.normalized())
-			tilt.x -= clampf(grade * 0.28, -0.12, 0.18) * smoothstep(0.15, 2.0, motion.length())
+			# The clips for stairs lean for themselves.
+			tilt.x -= clampf(grade * 0.28, -0.12, 0.18) * smoothstep(0.15, 2.0, motion.length()) \
+					* (1.0 - _on_stairs())
 	var exploring: bool = player.controls_enabled and not _directed and not _held_up \
 			and not player.is_dodging() and not player.is_stumbling() and _brace_left <= 0.0 \
 			and shown_clip.is_empty() and not is_instance_valid(player.lock_target) \
@@ -661,6 +671,9 @@ func _move_body(delta: float) -> void:
 		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
 				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
+		if is_instance_valid(_stairs):
+			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
+			_feet.influence = 1.0 - _on_stairs()
 	_landing_left = maxf(0.0, _landing_left - delta)
 	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
 	if _directed or player.jumping or not player.controls_enabled:
@@ -692,6 +705,7 @@ func _move_body(delta: float) -> void:
 				and not chopping and not is_instance_valid(reach_for) and shown_clip.is_empty() \
 				and _brace_left <= 0.0 and afloat <= 0.0 and (pose != Pose.DODGE or player.is_dodging())
 		_posture.hop = hop
+		_posture.straighten = 1.0 - _on_stairs()
 		var ready: bool = locked and pose in [Pose.IDLE, Pose.WALK] and recoil <= 0.0
 		_posture.guard_weight = move_toward(_posture.guard_weight, 1.0 if ready else 0.0,
 				delta * (8.0 if ready else 18.0))
@@ -808,7 +822,9 @@ func plant_feet() -> void:
 			return
 		var toe: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
 		lowest = minf(lowest, to_local(toe).y)
-	character.position.y = clampf(character.position.y + _toe_height - lowest, 0.0, 0.2)
+	# On stairs each boot is put on its own tread, and the hips over them.
+	character.position.y = clampf(character.position.y + _toe_height - lowest, 0.0, 0.2) \
+			* (1.0 - _on_stairs())
 
 
 ## How high the lower foot's sole is above the floor, in metres: 0 when
@@ -836,10 +852,19 @@ func play(next: Pose) -> void:
 		return
 	if next == pose and _animator.current_animation == String(full):
 		return
+	var cycle: float = step_cycle()
+	var leaving: bool = next == Pose.WALK and pose == Pose.WALK \
+			and "/Stairs_" in _animator.current_animation
 	pose = next
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
-	_animator.play(full, blend_seconds)
+	var climbing: bool = next == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on()
+	# A blend runs at the clip's speed, and the ones for stairs play fast.
+	_animator.play(full, blend_seconds * (StairFeet.BLEND if climbing else 1.0))
+	if climbing or leaving:
+		# Onto the stairs, off them or between their clips, on the same foot.
+		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
+				* _animator.current_animation_length)
 	if anim == &"Idle" and _whole_parts != null and _whole_parts.quiet_idle:
 		var phase: float = float(_whole_parts.whole.hash() % 997) / 997.0
 		_animator.seek(phase * _animator.current_animation_length)
@@ -912,6 +937,33 @@ static func still_of(clip: Animation, at: float) -> Animation:
 	return still
 
 
+## Teaches a whole character the clip [param anim_name] from the file [param path],
+## for something only one place needs. Returns whether they know it now.
+func learn(anim_name: StringName, path: String) -> bool:
+	if not _whole or _animator == null:
+		return false
+	var library: AnimationLibrary = _animator.get_animation_library(LIBRARY)
+	if library.has_animation(anim_name):
+		return true
+	var source: Node = (load(path) as PackedScene).instantiate()
+	var clip: Animation = whole_clip(source, anim_name, "")
+	source.free()
+	var hips: int = skeleton.find_bone(_bone("pelvis"))
+	if clip == null or hips < 0:
+		return false
+	var motion: float = skeleton.motion_scale if skeleton.motion_scale > 0.0 else 1.0
+	_fit_whole_clip(clip, skeleton.get_bone_rest(hips).origin, motion)
+	_proportion(clip, _whole_parts)
+	return library.add_animation(anim_name, clip) == OK
+
+
+## The animation [param anim_name], or null.
+func clip_of(anim_name: StringName) -> Animation:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
+	return _animator.get_animation(full) \
+			if _animator != null and _animator.has_animation(full) else null
+
+
 ## How long the animation [param anim_name] is, in seconds, or 0 if there's
 ## no such animation.
 func clip_length(anim_name: StringName) -> float:
@@ -978,7 +1030,11 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	# So do two people leaning on each other: they sit up, they don't snap up.
 	var leaning: bool = anim_name.begins_with(BENCH_CLIPS) \
 			or _animator.assigned_animation.begins_with("%s/%s" % [LIBRARY, BENCH_CLIPS])
-	_animator.play(full, 0.42 if clasp or leaning else blend_seconds)
+	var blend: float = 0.42 if clasp or leaning else blend_seconds
+	# Sitting down runs on into it while the weight is still settling.
+	if leaning and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY):
+		blend = 0.65
+	_animator.play(full, blend)
 	return true
 
 
@@ -1070,6 +1126,10 @@ func is_running() -> bool:
 func animation_for(of: Pose) -> StringName:
 	match of:
 		Pose.WALK:
+			if is_instance_valid(_stairs) and _stairs.is_on() and _animator != null:
+				var climbing: StringName = _stairs.clip()
+				if _animator.has_animation("%s/%s" % [LIBRARY, climbing]):
+					return climbing
 			# A quick walk is a run, if there's a run to play.
 			if is_running() and _animator != null \
 					and _animator.has_animation("%s/%s" % [LIBRARY, run_animation]):
@@ -2169,6 +2229,26 @@ static func _standing_gesture(talk: Animation, idle: Animation, resting_side: St
 				talk.track_set_key_value(track, key, base.slerp(turn, share))
 
 
+# Takes out what this skeleton hasn't got, and stands the clip where it stands.
+func _fit_whole_clip(clip: Animation, hips_at: Vector3, motion: float) -> void:
+	for track: int in range(clip.get_track_count() - 1, -1, -1):
+		var bone: String = String(clip.track_get_path(track).get_concatenated_subnames())
+		# Bones this skeleton hasn't got (a library's fingers and root).
+		if not bone.is_empty() and skeleton.find_bone(bone) < 0:
+			clip.remove_track(track)
+			continue
+		if bone != _bone("pelvis") or clip.track_get_type(track) != Animation.TYPE_POSITION_3D:
+			continue
+		# Only where the clip starts off-centre is taken out: the hips
+		# still shift as the clip has them, or the body's lean to balance
+		# them would be left as a slump.
+		var first: Vector3 = clip.track_get_key_value(track, 0)
+		var off: Vector3 = Vector3(first.x - hips_at.x / motion, 0.0, first.z - hips_at.z / motion)
+		for key: int in clip.track_get_key_count(track):
+			var at: Vector3 = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, at - off)
+
+
 # Puts the legs and the left arm of [param idle] under [param move]. Godot's
 # import drops a track that never moves, so a leg the clip leaves still has no
 # track at all: it's given one, or it would stay where the last step left it.
@@ -2217,22 +2297,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		var clip: Animation = whole_clip(sources[path], anim_name, wanted)
 		if clip == null:
 			continue
-		for track: int in range(clip.get_track_count() - 1, -1, -1):
-			var bone: String = String(clip.track_get_path(track).get_concatenated_subnames())
-			# Bones this skeleton hasn't got (a library's fingers and root).
-			if not bone.is_empty() and skeleton.find_bone(bone) < 0:
-				clip.remove_track(track)
-				continue
-			if bone != _bone("pelvis") or clip.track_get_type(track) != Animation.TYPE_POSITION_3D:
-				continue
-			# Only where the clip starts off-centre is taken out: the hips
-			# still shift as the clip has them, or the body's lean to balance
-			# them would be left as a slump.
-			var first: Vector3 = clip.track_get_key_value(track, 0)
-			var off: Vector3 = Vector3(first.x - hips_at.x / motion, 0.0, first.z - hips_at.z / motion)
-			for key: int in clip.track_get_key_count(track):
-				var at: Vector3 = clip.track_get_key_value(track, key)
-				clip.track_set_key_value(track, key, at - off)
+		_fit_whole_clip(clip, hips_at, motion)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
@@ -2243,6 +2308,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
 		source.free()
+	if player != null and _has_fingers:
+		var stairs: Dictionary[StringName, Animation] = StairFeet.fitted(hips_at, motion,
+				_length_in(library, &"Walk"), _length_in(library, &"Jog_Fwd"))
+		for climb: StringName in stairs:
+			library.add_animation(climb, stairs[climb])
 	if parts.quiet_idle and library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("Talk_"):
@@ -2845,6 +2915,42 @@ func _fit_knees() -> void:
 	for toe: String in TOE_BONES:
 		_feet.toes.append(skeleton.find_bone(_bone(toe)))
 	skeleton.add_child(_feet)
+	if not _has_fingers:
+		return
+	_stairs = StairFeet.new()
+	_stairs.player = player
+	_stairs.body = get_parent_node_3d()
+	_stairs.figure = self
+	_stairs.hips = _feet.hips
+	_stairs.legs = _feet.legs
+	_stairs.toes = _feet.toes
+	_stairs.sole_height = _toe_height
+	skeleton.add_child(_stairs)
+
+
+func _length_in(library: AnimationLibrary, move: StringName) -> float:
+	return library.get_animation(move).length if library.has_animation(move) else 1.0
+
+
+# How much of the walk a staircase has taken over, 0 to 1.
+func _on_stairs() -> float:
+	return _stairs.share if is_instance_valid(_stairs) else 0.0
+
+
+# Plays the clip as fast as the feet go round on the stairs, so they and the
+# body are in step. Any difference between them is eased away, not jumped.
+func _keep_step(delta: float) -> void:
+	var length: float = _animator.current_animation_length
+	if length <= 0.0 or delta <= 0.0:
+		return
+	var gone: float = wrapf(_stairs.gait.phase - _stair_phase, -0.5, 0.5)
+	if absf(gone) > 0.2:
+		gone = 0.0
+	_stair_phase = _stairs.gait.phase
+	var behind: float = wrapf(_stair_phase - _animator.current_animation_position / length,
+			-0.5, 0.5)
+	var on: float = gone + behind * (1.0 - exp(-10.0 * delta))
+	_animator.speed_scale = clampf(on * length / delta, 0.0, 4.0)
 
 
 func _on_mantle_started(seconds: float, lip: Vector3) -> void:
@@ -2954,6 +3060,8 @@ class PlayablePosture extends SkeletonModifier3D:
 	var hop: float = 0.0
 	var stance: float = 0.0
 	var recoil: float = 0.0
+	## How much of a clip's lean is taken out: none on stairs.
+	var straighten: float = 1.0
 	var guard_weight: float = 0.0
 	var guard: Dictionary[int, Quaternion] = {}
 
@@ -3025,7 +3133,7 @@ class PlayablePosture extends SkeletonModifier3D:
 		var pelvis: Vector3 = rig.get_bone_global_pose(hips).origin
 		var upright: Vector3 = local.inverse() * (rig.get_bone_global_pose(neck).origin - pelvis)
 		var lean: float = atan2(-upright.z, upright.y)
-		var angle: float = correction(lean) + recoil * 0.31
+		var angle: float = correction(lean) * straighten + recoil * 0.31
 		var turn: Basis = Basis(local.x.normalized(), angle)
 		var torso: Transform3D = rig.get_bone_global_pose(spine)
 		torso.origin = pelvis + turn * (torso.origin - pelvis)

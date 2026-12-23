@@ -49,6 +49,7 @@ script = ExtResource("Paint")
 
 [node name="Deck" type="StaticBody3D" parent="." groups=["walkable"]]
 metadata/step_surface = "wood"
+metadata/not_for_hooks = true
 
 [node name="Foot" type="CollisionShape3D" parent="Deck"]
 position = Vector3(-2.43801, -0.34833, 0)
@@ -77,6 +78,7 @@ shape = SubResource("East")
 
 [node name="Sides" type="StaticBody3D" parent="."]
 metadata/step_surface = "wood"
+metadata/not_for_hooks = true
 
 [node name="Handrail" type="CollisionShape3D" parent="Sides"]
 position = Vector3(0, 0.5, 0.785)
