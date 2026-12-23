@@ -121,6 +121,9 @@ var _saying: StringName = &""
 ## What he was cut off saying, once each: a second time he lets it go.
 var _cut_off: Array[StringName] = []
 var _pot_wanted: StringName = &""
+## How often he has nudged you towards each thing, so he never says it the same way twice
+## running.
+var _nudges: Dictionary[StringName, int] = {}
 var _news: JournalNews
 var _tween: Tween
 
@@ -537,7 +540,8 @@ func _say_what_waited() -> void:
 # what he says when you're at a loss is said here.
 func _on_nudged(_quest: Quest, moment: StringName) -> void:
 	if _spirit.is_low():
-		_say(StringName("%s_%d" % [moment, 1 + randi() % 2]))
+		_nudges[moment] = _nudges.get(moment, 0) + 1
+		_say(StringName("%s_%d" % [moment, 2 - _nudges[moment] % 2]))
 
 
 # ------------------------------------------------------------- the captain
@@ -713,7 +717,7 @@ func _on_flag(flag: StringName, value: int) -> void:
 			_spirit.low_warmth = 0.12
 			create_tween().tween_property(_spirit.face(), ^"dying", 1.0, 1.4)
 			_put_him()
-			sounds.play_at(&"lantern_drop", on_the_table.global_position)
+			sounds.play_at(&"lantern_drop", on_the_table.global_position, -4.0)
 			_set_edges()
 		FAMISHED:
 			_set_edges()

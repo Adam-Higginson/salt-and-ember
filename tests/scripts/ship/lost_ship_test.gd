@@ -90,6 +90,34 @@ func test_a_voyage_saved_partway_comes_back_as_it_was() -> void:
 	assert_bool(film.relit.is_ready_to_light()).is_true()
 
 
+func test_a_voyage_saved_with_the_key_or_just_fed_can_go_on() -> void:
+	_reach(LostShip.KEY)
+	var film: LostShip = await _aboard()
+	assert_bool(film.furnace.enabled).is_true()
+	assert_bool(film.hob.lit).is_false()
+	film.get_parent().free()
+
+	_reach(LostShip.FED)
+	film = await _aboard()
+	var spirit: LanternSpirit = film.player.get_node(^"LanternSpirit") as LanternSpirit
+	assert_bool(spirit.is_low()).is_false()
+	# He's at the glass, and the bow opens once you've looked.
+	assert_float(film.bow_fog.thickness).is_equal(1.0)
+	_reach(LostShip.SEEN)
+	assert_float(film.bow_fog.thickness).is_equal(0.0)
+
+
+## The crew's everyday chatter is for a ship that's at home. Here the captain's frozen and
+## the lantern hasn't met him.
+func test_nobody_chats_on_the_lost_ship() -> void:
+	_reach(LostShip.FED)
+	var film: LostShip = await _aboard()
+	for node: Node in get_tree().get_nodes_in_group(Chatter.GROUP):
+		var chatter: Chatter = node as Chatter
+		if chatter != null and film.get_parent().is_ancestor_of(chatter):
+			assert_array(chatter.remarks).is_empty()
+
+
 func test_a_voyage_saved_after_the_relighting_finds_her_alight() -> void:
 	_reach(LostShip.LIT)
 	var film: LostShip = await _aboard()

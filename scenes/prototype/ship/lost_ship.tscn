@@ -194,6 +194,9 @@ player = NodePath("../../Player")
 [node name="ActorCues" parent="Story" node_paths=PackedStringArray("player")]
 player = NodePath("../../Player")
 
+[node name="Chatter" parent="Story"]
+files = Array[StringName]([])
+
 [node name="ChestCues" parent="Story" node_paths=PackedStringArray("player")]
 player = NodePath("../../Player")
 fanfare = ExtResource("brass")
