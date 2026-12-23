@@ -11,6 +11,10 @@ class Trail extends IslandPath:
 		pass
 
 
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
 func test_duplicating_turning_renaming_hiding_and_removing_a_cottage() -> void:
 	var root: Node3D = Node3D.new()
 	auto_free(root)
@@ -51,6 +55,10 @@ func test_the_store_follows_its_own_scene_across_the_shop_clearing_move() -> voi
 	var runner: GdUnitSceneRunner = scene_runner(root)
 	await physics_ticks(runner, 2)
 	var home: HomeExploration = HomeExploration.new()
+	# As a place you find for yourself, not one Nell has marked for you.
+	var mark: MapLandmark = shop.get_node("MapLandmark") as MapLandmark
+	var marked_when: StringName = mark.marked_when
+	mark.marked_when = &""
 	shop.position = Vector3(36.6, 1.6, 26.8)
 	home.visit(Vector3(38, 1, 10))
 	assert_int(HomeChart.landmarks(root, home).size()).is_equal(1)
@@ -60,7 +68,16 @@ func test_the_store_follows_its_own_scene_across_the_shop_clearing_move() -> voi
 	var places: Array[HomeChart.Place] = HomeChart.landmarks(root, home)
 	assert_int(places.size()).is_equal(1)
 	assert_vector(places[0].at).is_equal(HomeExploration.point(shop.position))
-	assert_str(places[0].caption).is_equal("General Store")
+	assert_str(places[0].caption).is_equal(mark.display_name)
+	assert_bool(places[0].told).is_false()
+	# Nell's map has it from the start, and its name always written in (#862).
+	mark.marked_when = marked_when
+	Game.dialogue.set_flag(marked_when)
+	home = HomeExploration.new()
+	home.visit(Vector3(38, 1, 10))
+	places = HomeChart.landmarks(root, home)
+	assert_int(places.size()).is_equal(1)
+	assert_bool(places[0].told).is_true()
 
 
 func test_secret_entrance_requires_a_close_clear_visit_even_after_region_entry() -> void:
@@ -97,7 +114,7 @@ func test_secret_entrance_requires_a_close_clear_visit_even_after_region_entry()
 	survey.observe(player, home, 0.2)
 	assert_bool(home.knows(mark)).is_true()
 	var copy: HomeExploration = HomeExploration.new()
-	copy.restore([], JSON.parse_string(JSON.stringify(home.discoveries())))
+	copy.restore(JSON.parse_string(JSON.stringify(home.discoveries())))
 	assert_bool(copy.knows(mark)).is_true()
 	mark.discovery = MapLandmark.Discovery.HIDDEN
 	assert_int(HomeChart.landmarks(root, copy).size()).is_zero()

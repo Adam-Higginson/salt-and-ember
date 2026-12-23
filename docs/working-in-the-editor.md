@@ -641,6 +641,7 @@ A cutscene is a `.dlg` text file in `data/dialogue/`. The file says what happens
 ```
 ~ start                          a section
 twin: Evening.                   someone speaks
+twin: Promise, {name}?           {name} is what the player called themselves
 @place twin demo_seat_right      put someone on a mark
 @anim twin Sitting_Idle loop     play an animation (add hold or loop)
 @shot demo_wide cut              move the camera to a shot (cut, or glide without it)
@@ -690,7 +691,8 @@ set home_fish                    set a flag
 | See every command | `scripts/cutscene/cue_list.gd` has one line of usage for each, near the top |
 | Replay after an edit | F8 in the game (see "Free up F7 and F8"), or `run <file>` in the console |
 
-- **The legend that opens the game (#851)** is `scenes/prototype/intro/legend_stage.tscn`. Select **Clips**, open the clip `legend` in the Animation panel and drag the playhead: the pictures move as they do in the game. A caption is a Label (`Words1` to `Words5`), and its fade is that Label's track. Each picture's sound is a block on its own audio track: drop another recording on it to replace it. To change when a picture begins, change **Starts** on `View`, then move its caption's and its sound's keys to match. How the pictures themselves move is in `scripts/intro/legend.gd`. Scrubbing poses the pieces, so close the scene without saving if you were only looking.
+- **The legend that opens the game (#851)** is `scenes/prototype/intro/legend_stage.tscn`. Select **Clips**, open the clip `legend` in the Animation panel and drag the playhead: the pictures move as they do in the game. A caption is a Label (`Words1` to `Words5`), and its fade is that Label's track. Each picture's sound is a block on its own audio track: drop another recording on it to replace it. The storyteller's five lines are the keys on the `View` method track (`tell(1)` to `tell(5)`): drag one to change when he starts. You hear him in the game, not while scrubbing. His recordings are on the players under `View/Voice`, and **Makes Room Db** on `View` is how far the picture's sound drops while he speaks. To change when a picture begins, change **Starts** on `View`, then move its caption's, its sound's and its line's keys to match. How the pictures themselves move is in `scripts/intro/legend.gd`. Scrubbing poses the pieces, so close the scene without saving if you were only looking.
+- **The player's name:** write `{name}` in any line or reply of a `.dlg` file, bubbles included. It can be up to 12 letters, so leave room, and don't rhyme or pun on it. Before anyone has been named (a beat started on its own) it says Robin. The checker lists a misspelt one. It isn't filled in for `@title` or `@wait_for` (the checker says so), nor in quests or the journal.
 - **Where a skip stops:** `@skip_to a_section` means a player who holds skip from here goes to that section and no further. They let go and hold again to skip the rest. The legend uses it so that skipping it still leaves the film.
 - **If a command does nothing on the home island:** some commands have no handler there and are skipped without a word. The ones you might reach for are `@look`, `@read`, `@travel`, `@clear`, `@rain`, `@lightning`, `@muffle` and `@hush`. The other five belong to the sea and the title (`@grave`, `@leaping_fish`, `@title_drop`, `@who_are_you`, `@continue_voyage`).
 - **`@break` works only in `the_break.tscn`** (the chain breaking, #229): it directs one scene, so the home island skips it. To direct that beat, press F3 and pick "Home: the chain breaks", edit `data/dialogue/the_break.dlg` (the order and the lantern's words) and the `Twin`, `TwinFrom` and `TwinTo` nodes in the scene, then F8 or F3 again. The oars are given by `@break row N`: N seconds is how long the sea takes to take the steering. It must never feel like you failed to catch the chain, so keep a gap between the chain being gone and the oars, and keep the line "It's not us. It's the sea." while they are still rowing.
@@ -827,7 +829,7 @@ quit
 - **`save`** adds your changes to that shot's `transform` and `fov` lines and to the keys of the clips that move it, and touches no other line. It writes nothing, and says why, if those values are no longer the ones the game read: `restart`, then make the change again. Then `restart` to see the saved file, and check the lines with `git diff`. It won't save a clip that isn't a value track written inside a scene or resource. It reads the files back and compares them with what you were looking at, and undoes the write if they differ.
 - **To take back a change you saved,** set the old values and `save` again. That touches the same lines only, where `git checkout` of the scene would also throw away anyone else's edits in it.
 - **Close the scene in the editor before you `save`,** or answer **Reload from disk** when Godot asks. If the editor saves its old copy, your change is gone.
-- **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your save, taken just then (the output says so): from there on your own `voyage.save` isn't written. A run you only play saves as usual.
+- **Saves are safe.** Starting a moment, replaying, jumping, holding or moving a camera moves the run onto a copy of your voyages, taken just then (the output says so): from there on your own `voyage_1.save` to `voyage_3.save` aren't written. A run you only play saves as usual.
 
 **Moving a prop.** Say where it is in the picture, nudge it, look, save:
 
@@ -872,7 +874,7 @@ replay                                                again, after saving the .d
 py tools/live/cut.py island_wide --out C:/tmp/cut.avi
 ```
 
-`--before` and `--after` set the seconds either side. `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
+`--before` and `--after` set the seconds either side. `--player girl` films it with the sister as you (it is the brother if you leave it out). `--camera tries.txt` tries camera changes first, one set of `camera` values to a line. It reads your saved files each time.
 
 What a jump doesn't put back exactly:
 
@@ -982,8 +984,22 @@ Drag these from `scenes/story/` into a scene and fill in the Inspector. A yellow
 - **ID** fills itself in. If you copy a node with Ctrl+D, both show a triangle; clear the copy's **ID** and it gets a new one.
 - **To resize a trigger's box:** right-click the trigger > **Editable Children**, select `Shape`, click its shape in the Inspector and choose **Make Unique**, then drag the handles. Without Make Unique every trigger changes size together.
 - **If a speech spot stays silent:** the person in **Who** isn't in this scene, or is busy. Nothing warns you.
-- **Islanders on the home island** still use their older routine, not schedules.
+- **Islanders on the home island** walk a round, not a schedule (next section).
 - **An islander can wear an approved character (#421).** Instance `scenes/prototype/people/islander_cast.tscn` instead of `islander.tscn`, select its `Model/Character` node and drop the character's cast file (`data/characters/cast/<name>.tres`) into **Parts Override**. It then blinks, looks about and takes `@mood`, `@gaze` and `@blink`. Its idle, talk and errand animations are the clips listed in the cast file (`Whole Clips`), named in the islander's Animator and Routine as before; without the art the greybox shows. The fisherman and the bell ringer are set up this way; the gardener still uses her Meshy model.
+
+### An islander's round (#885)
+
+Bea, Fern and Sol each go round a list of places, doing something at each, then home, then round again. The places are markers you can drag.
+
+1. Open `scenes/prototype/intro/home_neighbours.tscn` and expand **FernRound**. (Bea's is **BeaRound**, in `home_islanders.tscn`.)
+2. Click **WaterParsley** and drag it along the bed. That is where Fern stands; the marker's -Z is the way Fern faces.
+3. In the Inspector: **Animation** is what they do there (a clip in their cast file), **Seconds** is how long they stay (between the two numbers), **When** is a story condition that opens the place.
+4. To add a place, copy one with Ctrl+D and drag it. The order in the scene tree is the order they go in.
+5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands.
+
+- **Footpaths:** `TerracePaths` in `home_islanders.tscn` holds the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
+- **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.
+- They won't walk off while you stand beside them, and a place somebody else is standing at is passed over.
 
 ## Shops
 
@@ -997,6 +1013,7 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
 6. **Let the shop buy things too:** add rows to the shop's **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. Then add a ShopGood for it on a clear part of the counter with **From Player** on. It is there only while the player is carrying one, and picking it up offers to sell it. To stop them selling something they still need, set **Keep** (how many they hold on to) and **Keep While** (a condition, `not home_supper_cut`). Tom's herring is the example: he buys spares back at the price he charged.
    **Something worn, not carried (#849):** tick **Worn** on its Stock row. Buying it then puts nothing on the toolbar, so **On Bought** must set the flag that shows it on the player. The lamp is the example: its row sets `home_lamp`, and `BeltLamp` in `player.tscn` appears. To move the lamp on the hip, open `scenes/prototype/player.tscn`, select `Model/BeltLamp` and change **At Hip**. Known limit: you see it in place only while the game runs, because the character is dressed then.
    **Carried in both arms:** tick **Both Hands** on an item in `data/items` and the player holds it out in front instead of on one palm. Bea's basket (`vegetable_basket.tres`) is the example.
+   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not shop.fishmonger.herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Tom's `nells_herring` in `fisherman.dlg` is the example.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
 8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.
 9. **Run the checker:** it reads every file in `data/shops` and lists a wrong id, an item with no file or no 3D model, a price under 1, a condition it can't read, or a flag that isn't in the registry. The tests check every counter in every scene.
@@ -1060,9 +1077,10 @@ Open it with **Alt+Shift+E**, or the **Salt & Ember** tab beside Godot AI.
   not turn the camera. Moving a marker does not check the whole path for rocks.
 
 
-- **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own `voyage.save`, as a build does. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to `voyage.save.preview`, a copy made just then. Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it.
+- **Saving in a run from the editor:** a run you only play (F5, a panel's play button, F6 on a scene with no moment of its own) saves to your own voyage, as a build does: the one you picked on the title, or the first slot if you didn't come through the title. Once you put it somewhere you didn't play to (a panel's button for a moment, F3, F6 on a scene with its own moment, F7, F8, or a jump, hold or camera command) it saves to copies of your voyages made just then (`voyage_preview_1.save` and so on). Sleep or land, close the game and run it again, and you are back where your real save is. The F4 console's commands don't move it. Saving where you stand (F5, the Voyage page, and the game's own every five minutes) works only in a voyage begun or continued from the title: in a scene or moment opened to try something, it says "You can't save just now" and leaves your saves alone.
 - **Local map** covers home on foot and pauses play. It reads the running scene on opening, so another worktree's edits appear once you run a version containing them. A new voyage resets all regions. The survey covers world X from −96 to 95 and Z from −48 to 143 metres. Boundaries use metre cells on the ground, so a cliff and a path directly below share a region. Moving a secret entrance to another cell requires a new visit. Clutter and actors are omitted. The map draws authored paths and walls, including sections where no stone is exposed. Crowded labels may need a closer zoom. The ship and balloon are decoration. Indoors, a **MapInterior** puts you at the house, but the map still shows the island, not the room; a room with none draws you under it in the sky. A floor over the sea shows only with a **MapGround**, and only a CSGPolygon3D extruded by **Depth** (flat on top) can be one. The compass points to the island's true north, 23 degrees east of the top of the page (`HomeChart.NORTH`), because the sun sets in the north-west. The fog round the island is painted on the map, not read from the world: its clearing is `FOG_CLEARING` and `FOG_RADII` in `ui/local_map.gd`, in map metres. It also parts round the ship and the balloon, and while `home_beacon_lit` is set the beacon (the scene's **Buoy**) holds it back along a channel from the island; move the Buoy and the channel follows.
 
+- **Islanders' rounds (#885):** nothing in the editor checks that a stop or a footpath is clear, or that a thing taken is put down again; watch one round in the game. Only somebody whose model has fingers can hold a thing: anyone else stands at that place without miming the work.
 - **Solid trees and rocks:** the editor doesn't draw the trunk or rock column; try it by playing. Moving a piece onto a path can block the path, and the tests say which piece.
 - The chain, the sea skirt, the grass, the sun shafts and the island backdrop draw their own mesh. You see it in the Inspector, but it is never saved: Ctrl+S keeps what you set (counts, seeds, the link mesh) and leaves the built mesh out of the scene, so it is rebuilt each time the scene opens. Editing the built mesh by hand is lost on save.
 - After you open Godot, each tab of the **Salt & Ember** panel, and the Script panel, pauses briefly the first time it's used, while it loads.

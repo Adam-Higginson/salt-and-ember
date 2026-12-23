@@ -22,6 +22,12 @@ extends Node3D
 ## swings it.
 @export var wind_lean_degrees: float = 4.0
 @export var wind_gust_degrees: float = 2.0
+## How far a gale (wind strength 3) shakes it on top of that, quicker than its
+## own swing. There's next to none in the usual breeze.
+@export var gale_shake_degrees: float = 0.0
+## The most the wind ever tips it to its own left or right, in degrees: less
+## where there's a post beside it.
+@export var most_sideways_degrees: float = 90.0
 
 var _time: float = 0.0
 var _rest: Basis = Basis.IDENTITY
@@ -66,7 +72,12 @@ func wind_angle(wind: WindModel, parent: Basis) -> Vector3:
 	var local: Vector3 = parent.inverse() * wind.direction3()
 	var tip: float = deg_to_rad(wind_lean_degrees) * wind.strength \
 			+ deg_to_rad(wind_gust_degrees) * wind.strength * (wind.gust() * 2.0 - 1.0)
-	return Vector3(-local.z * tip, 0.0, local.x * tip)
+	var shake: float = deg_to_rad(gale_shake_degrees) \
+			* pow(wind.strength / WindModel.MAX_STRENGTH, 2.0)
+	var beat: float = TAU * (wind.time * 0.85 + phase)
+	var most: float = deg_to_rad(most_sideways_degrees)
+	return Vector3(-local.z * tip + shake * sin(beat), 0.0,
+			clampf(local.x * tip + shake * 0.6 * sin(beat * 1.37 + 1.0), -most, most))
 
 
 func _parent_basis() -> Basis:

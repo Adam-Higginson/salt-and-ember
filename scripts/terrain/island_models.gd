@@ -71,13 +71,13 @@ const SHRUBS: PackedStringArray = [
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
 ]
 
-## Small shrubs and ferns.
+## Small shrubs and ferns. The fern is our own (tools/props/home_props.py).
 const SCRUB: PackedStringArray = [
-	"res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf",
+	"res://assets/placeholder/home_props/broad_fern.glb",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Plant_7.gltf",
 	"res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common.gltf",
-	"res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf",
+	"res://assets/placeholder/home_props/broad_fern.glb",
 ]
 
 ## Flower clusters.

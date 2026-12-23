@@ -408,7 +408,8 @@ func send_outside(actor: Crewmate, points: PackedVector3Array, speed: float,
 	for point: Vector3 in points:
 		route.append(on_ground(facade.outdoors(house.to_global(point))))
 	walker.stop()
-	actor.global_position = on_ground(facade.outdoors(actor.global_position))
+	# Still at the height of the floor: the walker takes them down the steps.
+	actor.global_position = facade.outdoors(actor.global_position)
 	(actor.get_node(^"Model") as Node3D).rotation.y = 0.0
 	actor.look_at(Vector3(route[0].x, actor.global_position.y, route[0].z))
 	actor.reset_physics_interpolation()

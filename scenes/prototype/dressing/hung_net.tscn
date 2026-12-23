@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/hung_net.glb" id="hung_net"]
+
+[node name="HungNet" type="Node3D"]
+editor_description = "A net hung on three pegs, a metre wide. The origin is the wall behind the middle peg. Built by tools/props/home_props.py."
+script = ExtResource("painted")
+model = ExtResource("hung_net")

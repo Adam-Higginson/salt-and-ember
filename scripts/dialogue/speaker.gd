@@ -110,7 +110,7 @@ func say(words: String, style: SpeechBubble.Style = SpeechBubble.Style.SPEECH,
 		still_wanted: Callable = Callable()) -> void:
 	if words.is_empty():
 		return
-	_queue.append(Queued.new(words, style, still_wanted))
+	_queue.append(Queued.new(Game.with_name(words), style, still_wanted))
 	if _saying.is_empty():
 		_next()
 

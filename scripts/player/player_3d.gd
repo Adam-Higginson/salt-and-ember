@@ -231,8 +231,9 @@ func _physics_process(delta: float) -> void:
 	var previous: Vector3 = travel
 	travel = relative.slide(Vector3.UP).limit_length(_drive.length())
 	acceleration = (travel - previous) / delta
-	if is_on_wall():
-		_drive = _drive.slide(get_wall_normal()).slide(Vector3.UP)
+	# Squeezed between two walls, they cancel out and there is no one normal.
+	if is_on_wall() and not get_wall_normal().is_zero_approx():
+		_drive = _drive.slide(get_wall_normal().normalized()).slide(Vector3.UP)
 	_walking = not direction.is_zero_approx()
 	if is_instance_valid(lock_target):
 		face_towards(lock_target.global_position)
@@ -375,6 +376,12 @@ func give_owned_tools() -> void:
 		_give(tool.owned_flag)
 	for item: Item in Catalog.load_default().items:
 		_give(StringName("has_%s" % item.id))
+
+
+## Hands you any tool you own that isn't on your toolbar. Tools only: an item you
+## own may be somewhere you put it down.
+func give_missing_tools() -> void:
+	_retry_owned_tools()
 
 
 ## Stop after a rescue or teleport, including any movement queued before it.

@@ -38,6 +38,8 @@ uniform bool drop_leaves = false;
 // Whether the texture's alpha cuts the shape out (leaves), and where.
 uniform bool cut = true;
 uniform float cutoff = 0.5;
+// One of our own plants (tools/props/home_props.py): its colours are in its vertices.
+uniform bool painted = false;
 // The model's height in its own units, so the sway knows how far up a point is.
 uniform float model_height = 1.0;
 // The wind's motion (see IslandWind): how far the top leans downwind per
@@ -97,7 +99,7 @@ void fragment() {
 	vec4 t = texture(albedo_texture, UV);
 	// Which parts are leaves: all of a leaf or grass texture, the green of a
 	// bark-and-leaves one, none of bark.
-	if (fades && (flat_leaf || mono || (green_leaves && !drop_leaves
+	if (fades && (flat_leaf || mono || painted || (green_leaves && !drop_leaves
 			&& smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b)) > 0.5))
 			&& foliage_fade_drops(v_world, FRAGCOORD.xy)) {
 		discard;
@@ -107,7 +109,10 @@ void fragment() {
 		ALPHA_SCISSOR_THRESHOLD = cutoff;
 	}
 	vec3 colour;
-	if (flat_leaf) {
+	if (painted) {
+		colour = pow(COLOR.rgb, vec3(2.2)) * mix(0.86, 1.14, v_rand);
+		colour = mix(colour, colour * vec3(1.12, 1.0, 0.78), fract(v_rand * 7.0) * 0.6);
+	} else if (flat_leaf) {
 		colour = mix(leaf_dark, leaf_light, smoothstep(0.1, 0.95, v_frac));
 		colour *= mix(0.86, 1.14, v_rand);
 		// Some plants lean yellow, some cool.
@@ -139,5 +144,5 @@ void fragment() {
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.15;
 	shaded_specular = SPECULAR;
-	shaded_backlight = (flat_leaf || green_leaves) ? colour * 0.3 : vec3(0.0);
+	shaded_backlight = (flat_leaf || green_leaves || painted) ? colour * 0.3 : vec3(0.0);
 }

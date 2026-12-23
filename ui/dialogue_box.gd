@@ -3,8 +3,8 @@ extends Control
 ## The box a proper conversation is read in, at the bottom of the screen: a
 ## dark sea-teal panel in a riveted brass frame, the speaker's name on a
 ## little plank at its top-left corner, and their words typed out
-## letter by letter. When there's a reply to pick, the
-## choices are listed in place of the words.
+## letter by letter, with a soft beep in their own pitch ([TalkingBeeps]).
+## When there's a reply to pick, the choices are listed in place of the words.
 ##
 ## Display only: it shows what it's told to and knows nothing of what comes
 ## next. The conversation decides that and reads the buttons.
@@ -61,6 +61,7 @@ var _selected: int = 0
 var _options: PackedStringArray = PackedStringArray()
 var _first_shown: int = 0
 var _time: float = 0.0
+var _beeps: TalkingBeeps = null
 var _plank: StyleBoxFlat = HearthUI.panel(Color("482c20"), HearthUI.BRASS, 4, 2)
 var _wash: StyleBoxFlat = HearthUI.panel(Color("f9b65220"), Color("eab76133"), 4)
 
@@ -70,6 +71,11 @@ var _wash: StyleBoxFlat = HearthUI.panel(Color("f9b65220"), Color("eab76133"), 4
 
 
 func _ready() -> void:
+	# Not before now: a box freed before it enters the tree would leave it behind.
+	_beeps = TalkingBeeps.new()
+	_beeps.name = "TalkingBeeps"
+	add_child(_beeps)
+	letter_typed.connect(_beeps.on_letter)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -110,6 +116,7 @@ func show_line(person: Person, text: String, is_last: bool = false, waits: bool 
 	_choices.hide()
 	_text.show()
 	_show_name(person)
+	_beeps.begin_line(person)
 	_text.text = to_bbcode(text)
 	# Reserve the whole line before typing so the frame never jumps mid-word.
 	_text.visible_characters = -1
@@ -234,7 +241,7 @@ static func to_bbcode(text: String) -> String:
 
 
 # Shows the letters that are due, one at a time, each announced for the speaker's
-# mouth, and stopping for a moment where pause_after says to.
+# mouth and their beeps, and stopping for a moment where pause_after says to.
 func _type(delta: float) -> void:
 	if _pause > 0.0:
 		_pause -= delta

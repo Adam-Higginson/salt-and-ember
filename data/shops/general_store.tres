@@ -79,5 +79,7 @@ script = ExtResource("1_shop")
 id = &"general_store"
 title = "General Store"
 greeting = &"home_shops"
+errand = &"home_shops"
+errand_when = PackedStringArray("home_family_supper and not shop.general_store.spice_packet and not home_supper_cut", "home_family_supper and not home_lamp", "home_lamp_errand and not home_lamp")
 stock = Array[ExtResource("2_stock")]([SubResource("Oil"), SubResource("Loaf"), SubResource("Spice"), SubResource("Lamp")])
 wants = Array[ExtResource("5_want")]([SubResource("Blackberries"), SubResource("LoafBack")])

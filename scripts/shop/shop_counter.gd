@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	if Engine.is_editor_hint():
 		return
+	add_to_group(HomeKeeper.BUSY)
 	_reach = $Reach as Interactable3D
 	var holder: CollisionShape3D = get_node_or_null(^"Reach/Shape") as CollisionShape3D
 	if holder != null:
@@ -77,6 +78,11 @@ func is_open() -> bool:
 	return display != null and display.visible
 
 
+## An open shop stops you saving: what you're holding up isn't yours yet.
+func is_busy() -> bool:
+	return is_open()
+
+
 ## The customer's view of the counter: select View in the scene and tick
 ## Preview to see it.
 func view() -> Camera3D:
@@ -93,7 +99,8 @@ func goods_for(item: StringName, from_player: bool) -> Array[ShopGood]:
 	return found
 
 
-## The visit: the greeting the first time, then the counter. Returns false when
+## The visit: the shop's errand if there is one, or the greeting the first time
+## and then the counter. Returns false when
 ## there's no shop, a conversation is on, or it's open already.
 func visit(player: Player3D) -> bool:
 	if shop == null or view() == null or is_open():
@@ -105,6 +112,11 @@ func visit(player: Player3D) -> bool:
 	if conversation != null and conversation.is_active():
 		return false
 	_player = player
+	if conversation != null and shop.has_errand(_state()) \
+			and conversation.begin(shop.errand, player, keeper):
+		# You've met now: no welcome the next time.
+		_state().set_flag(Shop.met_flag(shop.id))
+		return true
 	if _should_greet(conversation):
 		conversation.ended.connect(_open_after_greeting, CONNECT_ONE_SHOT)
 		if conversation.begin(shop.greeting, player, keeper):

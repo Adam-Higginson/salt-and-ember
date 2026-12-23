@@ -15,7 +15,7 @@ func test_a_new_game_walks_ashore_after_the_title() -> void:
 
 func test_resuming_the_night_keeps_discovered_doors_through_the_title() -> void:
 	Game.dialogue.set_flag(&"home_night_rescue")
-	Game.home_exploration.restore([], {"doors": ["saved_door"]})
+	Game.home_exploration.restore({"doors": ["saved_door"]})
 	await _walk_ashore()
 	var doors: Array = Game.home_exploration.discoveries()["doors"]
 	assert_array(doors).contains(["saved_door"])
@@ -307,4 +307,8 @@ func test_both_sitting_marks_leave_room_for_the_player_in_front_of_the_rail() ->
 		assert_float(local.z - box.size.z * 0.5).is_greater(0.4)
 		assert_float(absf(local.x)).is_less(box.size.x * 0.5)
 		assert_float(IslandPaths.nearest(get_tree(), at.x, at.z).x).is_greater(1.3)
-	assert_float(seats[0].global_position.distance_to(seats[1].global_position)).is_greater(0.8)
+	# Side by side in the middle of the bench (#865), each with a place of their own.
+	# That is closer than two solid bodies fit: home_walk_film_test covers how they do.
+	assert_float(seats[0].global_position.distance_to(seats[1].global_position)).is_greater(0.3)
+	var middle: Vector3 = (seats[0].global_position + seats[1].global_position) * 0.5
+	assert_float(absf(rail.to_local(middle).x)).is_less(0.05)

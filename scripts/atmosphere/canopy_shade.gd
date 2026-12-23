@@ -9,8 +9,10 @@ extends RefCounted
 ## [TreePlanter] builds one and offers it by [method shade_at] to anything in
 ## the [constant GROUP] (the near grass reads it; so can the understory).
 
-## The group of nodes that have a [code]shade_at(ground: Vector2) -> float[/code]
-## and a [code]shade_rect() -> Rect2[/code] (world x and z).
+## The group of nodes that have a [code]shade_at(ground: Vector2) -> float[/code],
+## a [code]shade_rect() -> Rect2[/code] (world x and z) and a
+## [code]shade_map() -> CanopyShade[/code]. A map is never changed once built, so
+## the grass can ask it from a background thread.
 const GROUP: StringName = &"canopy_shade"
 ## How far inside a crown's edge the shade is already full, and how far past it
 ## the shade lasts, as shares of the crown's radius.

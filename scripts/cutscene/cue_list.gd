@@ -95,13 +95,13 @@ const USAGE: Dictionary[StringName, String] = {
 	&"look": "@look hook_lantern determined (a look for his eyes: calm, surprised, "
 			+ "determined, worried, pleading, effort, tired, asleep, pleased; or for his "
 			+ "glass: fogged, clear, streaked, dry, cracked, mended)",
-	&"who_are_you": "@who_are_you (asks a boy or a girl, and waits for the answer)",
+	&"who_are_you": "@who_are_you (asks a boy or a girl, then a name, and waits for the answers)",
 	&"hum_together": "@hum_together (at supper, wait for the twins to echo Gran's song)",
 	&"leave_table": "@leave_table (wait for Clem to stand and walk to the cottage window)",
 	&"continue_voyage": "@continue_voyage (the title chose to carry on the saved voyage)",
 	&"open": "@open (the chest being opened swings open, with you stepping up to it)",
 	&"hold_up": "@hold_up (you turn round and hold up what was in the chest), or "
-			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), or @hold_up cleaning_bag close (close-up)",
+			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), or @hold_up herring away (turning round first, for a thing handed over a counter)",
 	&"put_away": "@put_away (you lower what you were holding up)",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
 	&"give": "@give vegetable_basket (puts that item in your hands)",
@@ -191,7 +191,7 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"muffle", &"hush", &"grave", &"leaping_fish":
 			return args.size() == 1 and ["on", "off"].has(args[0])
 		&"hold_up":
-			return args.size() <= 1 or (args.size() == 2 and args[1] == "close")
+			return args.size() <= 1 or (args.size() == 2 and args[1] in ["close", "away"])
 		&"hum_together", &"leave_table", &"lightning", &"title_drop", &"who_are_you", &"continue_voyage", &"open", &"put_away":
 			return args.is_empty()
 		&"look":

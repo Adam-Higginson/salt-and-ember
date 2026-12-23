@@ -61,6 +61,20 @@ func _ready() -> void:
 	if picked_flag != &"":
 		Game.dialogue.restored.connect(_refresh)
 		_refresh()
+	else:
+		Kept.join(self)
+
+
+## For a save, when no flag remembers it (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"bare": true} if _bare else {}
+
+
+func restore(data: Dictionary) -> void:
+	_bare = data.has("bare")
+	_leaves.visible = not _bare
+	if _bare:
+		_interactable.enabled = false
 
 
 # Whatever the voyage remembers about this one.

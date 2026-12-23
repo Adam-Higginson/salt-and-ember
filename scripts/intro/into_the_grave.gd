@@ -4,15 +4,16 @@ extends Node3D
 ## last of the Prologue's first half. You drift in the still heart of the fog;
 ## the lantern sees lights below and finds they're his own kind, dead; they drag
 ## him off his hook, you catch him and hold on, and the boat goes over with you
-## both. The sea takes him out of your hands. You swim down after his light
-## until it slips away, he climbs back out of the
-## dark to you, and gives you the last of his flame. Gold, white, silence, and
-## the end of the Prologue.
+## both. They haul him down and you with him, until he makes you let go. You
+## swim up for the light; something vast goes between you and it, and throws you
+## back down, out cold. Far below, he tears himself free, looks up and sees you.
+## He swims up to you, can't lift you, and gives you the last of his light.
+## Gold, white, silence, and the end of the Prologue.
 ##
 ## The world above and the deep ([DeepSea]) are one place, so the camera goes
 ## through the surface with them. The film is made here, shot by shot, and the
 ## words are in data/dialogue/into_the_grave.dlg, a section for each time he
-## speaks. Two parts are yours: the swim ([GraveSwim]) and taking his hand.
+## speaks. One part is yours: the swim ([GraveSwim]).
 ##
 ## Hold Skip in the drift and you're in the water, swimming; hold it in the
 ## swim or the rescue and it ends.
@@ -21,8 +22,6 @@ extends Node3D
 signal capsized
 ## Emitted when the swim is yours.
 signal swim_began
-## Emitted when his hand is held out for you to take.
-signal hand_offered
 ## Emitted once, when the end card has been read.
 signal finished
 
@@ -34,12 +33,10 @@ enum Beat {
 	DRIFT,
 	## They pull him, you hold on to him, and you both go in.
 	CAPSIZE,
-	## You're swimming after him.
+	## You're swimming for the light.
 	SWIM,
-	## He finds you.
+	## He gets free, and comes for you.
 	RESCUE,
-	## His hand is held out.
-	HAND,
 	## The last of his light.
 	GIVING,
 	## It's over.
@@ -48,12 +45,12 @@ enum Beat {
 
 ## The file his lines are in.
 const LINES: StringName = &"into_the_grave"
-const SWIM_WORDS: String = "Swim after him"
-const HAND_WORDS: String = "Take his hand"
+const SWIM_WORDS: String = "Swim for the light"
 const SKIP_ACTION: StringName = &"skip_cutscene"
 const SKIP_HOLD_SECONDS: float = 0.8
-## Your seat in the boat, in its own space, facing the bow.
-const SEAT: Vector3 = Vector3(0.0, -0.21, -0.13)
+## Your seat in the boat, in its own space, facing the bow: this puts you on
+## the middle bench.
+const SEAT: Vector3 = Vector3(0.0, -0.315, -0.43)
 ## Where you kneel at its side to look over, and to hold on to him.
 const SIDE: Vector3 = Vector3(-0.12, -0.21, -0.15)
 const HOLDING_ON: Vector3 = Vector3(-0.10, -0.21, -0.72)
@@ -63,6 +60,21 @@ const HOOK: Vector3 = Vector3(0.0, 0.30, -1.62)
 const LEANING_OUT: Vector3 = Vector3(-0.82, 0.52, -1.05)
 ## Where you hold on to him under the water, and which way you're both going.
 const GOING_DOWN: Vector3 = Vector3(-1.6, -2.3, -0.7)
+## The top of his ring, in his own space.
+const RING: Vector3 = Vector3(0.0, 0.215, 0.0)
+## How far down the lane the wake leaves you, and how far down they've got him,
+## in metres.
+const THROWN_TO: float = 18.0
+const HELD_AT: float = 30.0
+## The camera while they haul you down, from you, and as he speaks.
+const DOWN_THERE: Vector3 = Vector3(0.7, -3.7, -1.3)
+const CLOSE_BY: Vector3 = Vector3(0.45, -1.55, -1.75)
+## Which way your head goes as they haul you: a little past straight down, so
+## the camera has your face.
+const HEADLONG: Vector3 = Vector3(0.10, -0.93, 0.35)
+## And as they slow, tipped over, so you can see each other.
+const STRAINING: Vector3 = Vector3(-0.80, -0.62, 0.12)
+const SWIM_FOV: float = 62.0
 const TOGETHER: Vector3 = Vector3(-0.48, -0.78, -0.40)
 ## The camera on his face in the dark, and drawing back as he flares.
 const FACE: Vector3 = Vector3(0.40, 0.28, -2.46)
@@ -82,7 +94,6 @@ const AMBER: Color = Color(1.0, 0.64, 0.30)
 @export var deep_air: Environment
 @export var lantern: LanternFace
 @export var lantern_light: OmniLight3D
-@export var hand: FlameHand
 @export var flow: LightFlow
 @export var conversation: Conversation
 @export var fade: ScreenFade
@@ -125,22 +136,35 @@ var _hung: bool = true
 var _holding: bool = false
 var _held_eye: Vector3 = Vector3.ZERO
 var _held_focus: Vector3 = Vector3.ZERO
+# Where the lantern was when the swim began.
+var _fell_from: Vector3 = Vector3.ZERO
 # How much the camera rocks with the boat, 0 to 1.
 var _rides: float = 0.9
 # Where he is on the boat, in its space, while he's aboard.
 var _perch: Vector3 = HOOK
 var _aboard: bool = true
 var _doing: StringName = &""
+# Something that goes on by itself while he talks, told how long it has.
+var _meanwhile: Callable = Callable()
+var _meanwhile_for: float = 0.0
 var _sounds: Array[AudioStreamPlayer] = []
 # The two loops of the place itself: the fog's, and the deep's under it.
 var _fog_sound: AudioStreamPlayer
 var _deep_sound: AudioStreamPlayer
+var _water_sound: AudioStreamPlayer
+# How loud your heart is in your ears, 0 to 1, and how long to its next beat.
+var _heart: float = 0.0
+var _heart_in: float = 0.0
+var _stroke_in: float = 0.0
+# Where his ring is while you've got hold of it, in your own space.
+var _ring_at: Vector3 = Vector3.ZERO
 
 @onready var _pause: PauseScreen = $PauseScreen
 @onready var _eye: Camera3D = $Eye
 @onready var _you: Node3D = $You
 @onready var _model: CharacterModel = $You/Character
 @onready var _chest: Marker3D = $You/Chest
+@onready var _limbs: FilmLimbs = $You/Limbs
 @onready var _veil: ColorRect = $Lens/Veil
 @onready var _waterline: ColorRect = $Lens/Waterline
 @onready var _swim: GraveSwim = $Swim
@@ -158,8 +182,10 @@ func _ready() -> void:
 	RowingGreybox.clear_hull_cutout(sea)
 	boat.controls_enabled = false
 	for gone: NodePath in [^"Rower/Character", ^"Rower/Body", ^"Rower/Head", ^"OarPort", ^"OarStarboard", ^"BowPole/Lantern",
-			^"BowPole/Light", ^"Gear/Boathook"]:
+			^"BowPole/Light", ^"Gear/Boathook", ^"Rower/SeatCushion"]:
 		(boat.get_node(gone) as Node3D).visible = false
+	# Out from under your feet.
+	(boat.get_node(^"Gear/RopeCoil") as Node3D).position = Vector3(0.16, -0.18, 0.40)
 	# It doesn't rain in the heart of the fog. Nothing falls there.
 	var rain: Node3D = storm.weather.get_node(^"Rain") as Node3D
 	rain.visible = false
@@ -167,7 +193,6 @@ func _ready() -> void:
 	(rain.get_node(^"Splashes") as Node3D).visible = false
 	card.modulate.a = 0.0
 	_waterline.visible = false
-	hand.reach = 0.0
 	lantern.strength = 0.0
 	lantern.direct("asleep")
 	_shut_eyes(1.0)
@@ -180,7 +205,7 @@ func _ready() -> void:
 		conversation.skip_started.connect(skip)
 	if prompt != null:
 		prompt.hide_prompt()
-	_swim.slipped_away.connect(_on_slipped_away)
+	_swim.time_up.connect(_on_time_up)
 	if begin_on_start:
 		begin.call_deferred()
 
@@ -189,20 +214,19 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _aboard:
 		_you.global_transform = boat.global_transform * Transform3D(Basis(), SEAT)
+	_limbs.feet = 1.0 if _aboard else 0.0
+	_beat_heart(delta)
 	if _hung:
 		lantern.global_position = boat.to_global(_perch) + Vector3(sin(_time * 0.9) * 0.02, 0.0, 0.0)
 	if beat == Beat.SWIM:
 		_show_swim(delta)
+	if _meanwhile.is_valid():
+		_meanwhile_for += delta
+		_meanwhile.call(_meanwhile_for)
 	if _holding:
 		_frame(_held_eye, _held_focus, _eye.fov)
 	_breathe()
 	_watch_for_skip(delta)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if beat == Beat.HAND and event.is_action_pressed("interact"):
-		get_viewport().set_input_as_handled()
-		take_hand()
 
 
 ## Starts it. Does nothing if it's already begun. Returns whether it began.
@@ -218,16 +242,6 @@ func begin() -> bool:
 ## Whether you're swimming.
 func is_swimming() -> bool:
 	return beat == Beat.SWIM
-
-
-## Takes his hand. Only while it's held out. Returns whether it did.
-func take_hand() -> bool:
-	if beat != Beat.HAND:
-		return false
-	beat = Beat.GIVING
-	prompt.hide_prompt()
-	_give()
-	return true
 
 
 ## Goes on to the next part that's yours, or to the end.
@@ -502,6 +516,7 @@ func _capsize(run: int) -> void:
 	_mood(&"determined", 1.0)
 	_do(&"Drift_Hold", &"loop")
 	_hung = false
+	_ring_at = _you.to_local(lantern.to_global(RING))
 	_shout(&"dont_leave", 1.9, 3.0, run)
 	if not await _over(3.2, _held_on, run):
 		return
@@ -516,16 +531,41 @@ func _capsize(run: int) -> void:
 	if not await _over(3.0, _plunged.bind(_you.global_transform), run):
 		return
 	capsized.emit()
+	await _taken_down(run)
+
+
+# They've got him, and you've got him.
+func _taken_down(run: int) -> void:
+	_sound(preload("res://assets/audio/grave/pull.ogg"), 0.8, -3.0)
+	_mood(&"determined", 1.0)
+	if not await _over(4.6, _hauled, run):
+		return
+	if not await _let_go(run):
+		return
 	# And out of your hands.
 	_sound(preload("res://assets/audio/grave/pull.ogg"), 1.5, -6.0)
 	_do(&"Swim_Reach", &"loop")
 	_bubbles.restart()
-	if not await _over(1.9, _torn_away.bind(lantern.global_position), run):
+	_sound(preload("res://assets/audio/grave/breath_out.ogg"), 1.25, -7.0)
+	if not await _over(1.7, _torn_away.bind(_you.global_position, lantern.global_position,
+			_eye.global_transform), run):
 		return
-	if not await _over(2.4, _missed.bind(_you.global_transform, lantern.global_position,
+	if not await _over(2.6, _turns_back.bind(_you.global_transform, lantern.global_position,
 			_eye.global_transform), run):
 		return
 	_begin_swim()
+
+
+# He can see what it's doing to you. You can't.
+func _let_go(run: int) -> bool:
+	lantern.direct("worried")
+	_mood(&"worried", 0.9)
+	_still_sinking(0.0)
+	_goes_on(_still_sinking)
+	if not await _say(&"let_go", run, func(_section: StringName) -> void: lantern.direct("pleading")):
+		return false
+	_goes_on(Callable())
+	return true
 
 
 # Off the hook, towards the water; and you're already moving.
@@ -544,8 +584,8 @@ func _held_on(t: float) -> void:
 	_place_you(HOLDING_ON + Vector3(-0.10 * t + heave + sin(_time * 41.0) * strain, 0.0,
 			sin(_time * 33.0) * strain), PI * 0.5)
 	boat.capsize_roll = deg_to_rad(24.0 * smoothstep(0.1, 1.0, t))
-	_keep_hold()
-	_show_face(_head())
+	_limbs.hands = smoothstep(0.0, 0.07, t)
+	_keep_hold(_eye.global_position)
 	lantern.lean = Vector3(-0.2, -1.2, 0.0)
 	lantern.direct("pleading" if t > 0.4 else "surprised")
 	_shine(0.75 + 0.1 * sin(_time * 21.0), 3.4)
@@ -557,8 +597,7 @@ func _held_on(t: float) -> void:
 # The side goes under, and the boat with it.
 func _going_over(t: float) -> void:
 	boat.capsize_roll = deg_to_rad(lerpf(24.0, 78.0, t * t))
-	_keep_hold()
-	_turn_to(_head())
+	_keep_hold(_head())
 	_frame(Vector3(-4.0, 1.05, 1.2).lerp(Vector3(-4.1, 0.7, 1.2), t), Vector3(-0.7, 0.2, -0.7), 48.0)
 
 
@@ -569,7 +608,7 @@ func _thrown(t: float, you: Transform3D) -> void:
 	var arc: Vector3 = Vector3(-0.75 * t, -1.5 * t * t, 0.0)
 	_you.global_transform = Transform3D(you.basis.orthonormalized().slerp(
 			_heading(Vector3(-0.5, -1.0, 0.0).normalized()), t * 0.8), you.origin + arc)
-	_keep_hold()
+	_keep_hold(_head())
 	_eye.global_position = Vector3(-4.1, 0.7, 1.2).lerp(Vector3(-4.0, -0.25, 1.5), t * t)
 	_eye.look_at(Vector3(-0.7, 0.2, -0.7).lerp(Vector3(-1.7, -0.5, -0.8), t))
 	var closing: float = smoothstep(0.30, 0.76, t)
@@ -577,6 +616,7 @@ func _thrown(t: float, you: Transform3D) -> void:
 	_set_lens(&"level", closing)
 	if t >= 0.76 and not under:
 		_set_under(true)
+		_sound(preload("res://assets/audio/grave/plunge.ogg"), 1.0, 0.0)
 		_bubbles.restart()
 		_his_bubbles.restart()
 
@@ -590,9 +630,7 @@ func _plunged(t: float, you: Transform3D) -> void:
 	var deeper: float = 1.0 - pow(1.0 - t, 2.0)
 	_you.global_transform = Transform3D(you.basis.orthonormalized().slerp(
 			_heading(TOGETHER.normalized()), smoothstep(0.0, 0.5, t)), you.origin.lerp(GOING_DOWN, deeper))
-	_keep_hold()
-	_show_face(_head())
-	lantern.rotation.z = sin(_time * 1.7) * 0.12
+	_keep_hold(_eye.global_position)
 	lantern.lean = Vector3(0.0, -0.8, 0.0)
 	lantern.direct("worried")
 	_shine(0.8, 0.0)
@@ -602,52 +640,103 @@ func _plunged(t: float, you: Transform3D) -> void:
 	_eye.fov = 48.0
 
 
+# Down, faster than you could ever swim, with the light going away behind you.
+func _hauled(t: float) -> void:
+	_waterline.visible = false
+	var u: float = t * t * (2.2 - 1.2 * t)
+	var at: Vector3 = GOING_DOWN.lerp(_bottom(), u)
+	_you.global_position = at
+	_point_you(HEADLONG.normalized(), 0.12)
+	_keep_hold(_eye.global_position)
+	lantern.lean = Vector3(0.0, -1.2, 0.0)
+	lantern.direct("effort")
+	_shine(0.8 + 0.08 * sin(_time * 19.0), 0.0)
+	_light_above(lerpf(0.30, 0.9, t), lerpf(0.07, 0.05, t))
+	var shake: Vector3 = Vector3(sin(_time * 37.0), sin(_time * 31.0 + 1.0), 0.0) \
+			* 0.035 * sin(t * PI)
+	# From under you both, looking back up at where you came from.
+	_eye.global_position = at + DOWN_THERE.lerp(DOWN_THERE * 0.86, t) + shake
+	_look_steady(at + Vector3(0.0, 0.25, 0.0))
+	_eye.fov = lerpf(54.0, 66.0, smoothstep(0.0, 0.5, t))
+
+
+# Slower now, but still down.
+func _still_sinking(seconds: float) -> void:
+	var at: Vector3 = _bottom() + DeepSea.LANE_END.normalized() * 2.4 * (1.0 - exp(-seconds / 5.0))
+	_you.global_position = at
+	_point_you(STRAINING.normalized(), 0.12 if seconds > 0.0 else 1.0)
+	_keep_hold(_eye.global_position)
+	lantern.lean = Vector3(0.0, -0.9, 0.0)
+	_shine(0.75, 0.0)
+	_eye.global_position = at + CLOSE_BY + Vector3(sin(_time * 0.5), sin(_time * 0.7), 0.0) * 0.03
+	# The pair of you high in the picture, over his words.
+	_look_steady(lantern.global_position.lerp(_you.to_global(Vector3(0.0, 1.2, 0.0)), 0.5)
+			+ Vector3.DOWN * 0.20)
+	_eye.fov = 31.0
+
+
+# Where they've got you down to when he sees it.
+func _bottom() -> Vector3:
+	return GraveSwim.in_the_deep(Vector2.ZERO, _swim.from - 3.0)
+
+
 # Your hands stay where he was.
-func _torn_away(t: float, him: Vector3) -> void:
-	_you.global_position = GOING_DOWN + TOGETHER * 0.35 * smoothstep(0.0, 1.0, t)
+func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
+	var way: Vector3 = DeepSea.LANE_END.normalized()
+	_you.global_position = you + way * 0.4 * smoothstep(0.0, 1.0, t)
+	_limbs.hands = 1.0 - smoothstep(0.16, 0.30, t)
 	var shaken: float = sin(_time * 45.0) * 0.02 * (1.0 - smoothstep(0.2, 0.3, t))
 	lantern.global_position = him + Vector3(shaken, shaken, 0.0) \
-			+ (TOGETHER * 3.4 + Vector3(0.3, 0.0, -0.6)) * pow(maxf(t - 0.2, 0.0) / 0.8, 1.6)
+			+ (way * 3.6 + Vector3(-0.5, 0.0, 0.0)) * pow(maxf(t - 0.2, 0.0) / 0.8, 1.6)
 	lantern.direct("pleading")
 	_turn_to(_head())
 	lantern.rotation.z = lerpf(0.0, 0.5, t)
 	_mood(&"surprised", 1.0)
-	_shine(lerpf(0.8, 0.62, t), 0.0)
-	var from: Vector3 = GOING_DOWN + Vector3(-0.35, -0.95, 2.15)
-	_eye.global_position = from.lerp(from + Vector3(-0.2, 1.1, 0.7), smoothstep(0.1, 1.0, t))
-	_eye.look_at(_you.to_global(Vector3(0.0, 1.15, -0.1)).lerp(lantern.global_position,
-			0.55 * smoothstep(0.2, 0.9, t)))
-	_eye.fov = lerpf(48.0, 56.0, t)
+	_shine(lerpf(0.75, 0.62, t), 0.0)
+	_eye.global_position = eye.origin + Vector3(0.3, 0.7, -0.5) * smoothstep(0.0, 1.0, t)
+	_look_steady(_you.to_global(Vector3(0.0, 1.2, 0.0)).lerp(lantern.global_position,
+			0.25 * smoothstep(0.1, 0.9, t)))
+	_eye.fov = lerpf(31.0, 60.0, smoothstep(0.0, 0.7, t))
 
 
-# Where he is while you've got hold of him.
-func _keep_hold() -> void:
-	var at: Vector3 = _you.to_global(Vector3(0.0, 0.85, -0.55))
-	var bones: Skeleton3D = _model.skeleton
-	if bones != null and bones.find_bone("LeftHand") >= 0 and bones.find_bone("RightHand") >= 0:
-		var left: Vector3 = bones.global_transform \
-				* bones.get_bone_global_pose(bones.find_bone("LeftHand")).origin
-		var right: Vector3 = bones.global_transform \
-				* bones.get_bone_global_pose(bones.find_bone("RightHand")).origin
-		var middle: Vector3 = (left + right) * 0.5
-		at = middle + _chest.global_position.direction_to(middle) * 0.13
-	# He's caught up in your hands, not jumped there.
-	lantern.global_position = lantern.global_position.lerp(at, 0.35)
-
-
-func _missed(t: float, you: Transform3D, him: Vector3, eye: Transform3D) -> void:
-	# He's already a long way down.
-	_waterline.visible = false
+# He goes down past you, and you look up.
+func _turns_back(t: float, you: Transform3D, him: Vector3, eye: Transform3D) -> void:
+	var way: Vector3 = DeepSea.LANE_END.normalized()
 	var at: Vector3 = GraveSwim.in_the_deep(Vector2.ZERO, _swim.from)
 	var u: float = smoothstep(0.0, 1.0, t)
 	_you.global_position = you.origin.lerp(at, u)
-	_point_you(DeepSea.LANE_END.normalized(), 1.0 if t > 0.9 else 0.05)
-	lantern.global_position = him.lerp(GraveSwim.in_the_deep(Vector2.ZERO,
-			_swim.from + _swim.gap_from), smoothstep(0.0, 1.0, t))
-	_shine(lerpf(0.75, 0.70, t), 0.0)
+	_you.global_basis = you.basis.orthonormalized().slerp(_heading(-way), smoothstep(0.15, 0.95, t))
+	lantern.global_position = him + (way * 5.0 + Vector3(-0.6, 0.0, 0.0)) * t
+	_shine(lerpf(0.62, 0.5, t), 0.0)
+	_light_above(lerpf(0.9, 1.0, u), lerpf(0.05, 0.07, u))
 	_eye.global_position = eye.origin.lerp(_behind(at), u)
-	var to: Vector3 = _you.global_position.lerp(lantern.global_position, 0.45)
-	_eye.global_basis = eye.basis.slerp(Basis.looking_at(to - _eye.global_position), u)
+	# Off him and on to you, and then past you to the light.
+	var on_you: Basis = Basis.looking_at(_you.to_global(Vector3(0.0, 0.8, 0.0))
+			- _eye.global_position, _steady_up())
+	_eye.global_basis = eye.basis.orthonormalized().slerp(on_you, smoothstep(0.0, 0.45, t)) \
+			.slerp(_eyeing(at), smoothstep(0.4, 1.0, t))
+	_eye.fov = lerpf(60.0, SWIM_FOV, u)
+
+
+# Hangs him from your hands by his ring, pulled the way he's being taken, with
+# his face to [param point]. FilmLimbs closes your hands on it.
+func _keep_hold(point: Vector3) -> void:
+	var bones: Skeleton3D = _model.skeleton
+	var at: Vector3 = Vector3(0.0, 0.85, -0.55)
+	if bones != null and bones.find_bone("LeftHand") >= 0 and bones.find_bone("RightHand") >= 0:
+		var left: Vector3 = bones.get_bone_global_pose(bones.find_bone("LeftHand")).origin
+		var right: Vector3 = bones.get_bone_global_pose(bones.find_bone("RightHand")).origin
+		var middle: Vector3 = _you.to_local(bones.global_transform * ((left + right) * 0.5))
+		at = middle + _you.to_local(_chest.global_position).direction_to(middle) * 0.045
+	# He's caught up in your hands, not jumped there; and he goes where you go.
+	_ring_at = _ring_at.lerp(at, 0.35)
+	var ring: Vector3 = _you.to_global(_ring_at)
+	var up: Vector3 = (Vector3.UP + ring.direction_to(_chest.global_position) * 1.1).normalized()
+	var way: Vector3 = ring.direction_to(point)
+	way = (way - up * way.dot(up)).normalized()
+	var swing: Basis = Basis(way, sin(_time * 1.7) * 0.07)
+	lantern.global_basis = swing * Basis(up.cross(-way), up, -way)
+	lantern.global_position = ring - lantern.global_basis * RING
 
 
 # ---------------------------------------------------------------- the swim
@@ -656,17 +745,24 @@ func _begin_swim() -> void:
 	_aboard = false
 	_hung = false
 	_holding = false
+	_limbs.hands = 0.0
+	lantern.rotation = Vector3.ZERO
 	_waterline.visible = false
 	_open_veil(9.0)
 	boat.capsize_roll = deg_to_rad(176.0)
 	_shut_eyes(0.0)
-	_model.watch = lantern
+	_model.watch = null
 	_set_under(true)
 	_mood(&"worried", 0.7)
 	lantern.direct("pleading")
 	lantern.swell = 1.0
 	beat = Beat.SWIM
 	_do(&"Swim_Kick", &"loop")
+	_fell_from = lantern.global_position
+	if _fell_from.y > -5.0:
+		# You skipped here, so he's never been taken.
+		_fell_from = GraveSwim.in_the_deep(Vector2(-0.6, 0.0), _swim.from + 5.0)
+	_goes_on(Callable())
 	_swim.start()
 	_show_swim(0.0)
 	_bubbles.emitting = true
@@ -678,42 +774,76 @@ func _physics_process(delta: float) -> void:
 	if beat != Beat.SWIM:
 		return
 	_swim.swim(Input.get_vector("move_left", "move_right", "move_up", "move_down"), delta)
-	if _swim.progress() > 0.12:
+	if _swim.progress() > 0.2:
 		prompt.hide_prompt()
 
 
 func _show_swim(delta: float) -> void:
 	var share: float = 1.0 - exp(-7.0 * delta) if delta > 0.0 else 1.0
+	var way: Vector3 = DeepSea.LANE_END.normalized()
 	var at: Vector3 = GraveSwim.in_the_deep(_swim.across, _swim.along)
 	_you.global_position = _you.global_position.lerp(at, share)
-	var ahead: float = _swim.along + _swim.gap
-	var his: Vector3 = GraveSwim.in_the_deep(GraveSwim.his_line(ahead), ahead)
-	lantern.global_position = lantern.global_position.lerp(his, share)
-	_turn_to(_you.global_position)
-	lantern.rotation.z = sin(_time * 0.8) * 0.35
-	var way: Vector3 = (his - at).normalized()
-	way = (way + Vector3.RIGHT * _swim.drift().x * 0.16).normalized()
-	_point_you(way, 1.0 - exp(-3.0 * delta) if delta > 0.0 else 1.0)
+	_point_you((-way + Vector3.LEFT * _swim.drift().x * 0.22).normalized(),
+			1.0 - exp(-3.0 * delta) if delta > 0.0 else 1.0)
 	_keep_doing(&"Swim_Reach" if _swim.is_near() else &"Swim_Kick")
-	# He dims as he goes, and gutters.
-	var level: float = lerpf(0.75, 0.30, _swim.progress())
-	_shine(level * (0.9 + 0.1 * sin(_time * 5.0) * sin(_time * 2.3)), 0.0)
-	deep.surface_glow = lerpf(0.12, 0.05, _swim.progress())
+	_heart = smoothstep(0.25, 1.0, _swim.progress())
+	_stroke_in -= delta
+	if _swim.kicking and _stroke_in <= 0.0:
+		_stroke_in = _swim.stroke_seconds * 0.5
+		_sound(preload("res://assets/audio/grave/stroke.ogg"), randf_range(0.88, 1.12), -8.0)
+	# Below you he gets smaller, and goes out.
+	var gone: float = _swim.elapsed
+	lantern.global_position = _fell_from + (way * 1.6 + Vector3(-0.12, 0.0, 0.0)) * gone
+	lantern.rotation.z = sin(_time * 0.8) * 0.35
+	_shine(0.5 * (1.0 - smoothstep(1.0, 8.0, gone)) * (0.9 + 0.1 * sin(_time * 5.0)), 0.0)
+	# The light grows as you come up to it, and your sight closes in.
+	var near: float = 1.0 - inverse_lerp(_swim.nearest, _swim.from, _swim.along)
+	_light_above(lerpf(1.0, 0.62, near), 0.07)
+	_dim_edges(smoothstep(0.45, 1.0, _swim.progress()))
 	var from: Vector3 = _behind(_you.global_position)
 	_eye.global_position = _eye.global_position.lerp(from, 1.0 - exp(-3.2 * delta)) \
 			if delta > 0.0 else from
-	_eye.look_at((_you.global_position + DeepSea.LANE_END.normalized() * 0.7).lerp(
-			lantern.global_position, 0.30))
-	_eye.fov = lerpf(_eye.fov, 58.0, share)
+	_eye.global_basis = _eyeing(_you.global_position)
+	_eye.fov = lerpf(_eye.fov, SWIM_FOV, share)
 
 
+# Below your heels, at your back, so it's you and the light.
 func _behind(at: Vector3) -> Vector3:
-	# Above your back, so it's you that's swimming and he's ahead, further down.
 	var way: Vector3 = DeepSea.LANE_END.normalized()
-	return at - way * 1.35 + Vector3.RIGHT.cross(way) * 1.55 + Vector3.RIGHT * 0.55
+	return at + way * 1.6 + Vector3.RIGHT.cross(way) * 0.95 + Vector3.LEFT * 0.4
 
 
-func _on_slipped_away() -> void:
+# Past you, at the way out.
+func _eyeing(at: Vector3) -> Basis:
+	var way: Vector3 = DeepSea.LANE_END.normalized()
+	return Basis.looking_at(at - way * 2.6 - _eye.global_position, _steady_up())
+
+
+# A sky-high look has no up of its own: the boat's bow stays at the top.
+func _steady_up() -> Vector3:
+	return Vector3(0.0, 0.4, -1.0).normalized()
+
+
+func _look_steady(at: Vector3) -> void:
+	_eye.look_at(at, _steady_up() if absf(_eye.global_position.direction_to(at).y) > 0.8 else Vector3.UP)
+
+
+# How bright the way out is, and the rest of the surface round it.
+func _light_above(patch: float, rest: float) -> void:
+	deep.way_out = patch
+	deep.surface_glow = rest
+
+
+# The dark coming in from the sides, 0 to 1, as your air goes.
+func _dim_edges(much: float) -> void:
+	_veil.visible = much > 0.0
+	var material: ShaderMaterial = _veil.material as ShaderMaterial
+	material.set_shader_parameter(&"heat", 0.0)
+	material.set_shader_parameter(&"centre", Vector2(0.5, 0.45))
+	material.set_shader_parameter(&"radius", lerpf(2.4, 1.15, much))
+
+
+func _on_time_up() -> void:
 	if beat != Beat.SWIM:
 		return
 	beat = Beat.RESCUE
@@ -725,46 +855,44 @@ func _on_slipped_away() -> void:
 
 func _lost(run: int) -> void:
 	lantern.direct("tired")
-	var you: Vector3 = _you.global_position
-	if not await _over(3.8, _goes_out.bind(lantern.global_position, _eye.global_transform), run):
+	_shine(0.0, 0.0)
+	var low: Vector3 = GraveSwim.in_the_deep(Vector2.ZERO, THROWN_TO)
+	if not await _goes_under(low, run):
 		return
-	if not await _goes_under(you, run):
-		return
-	var middle: Vector3 = you + Vector3(0.0, -1.2, 0.0)
+	var middle: Vector3 = low + Vector3(0.0, -1.2, 0.0)
 	_burst.spread = 0.0
-	if not await _over(6.0, _sinking.bind(middle), run):
+	if not await _over(3.4, _sinking.bind(middle), run):
+		return
+	if not await _gets_free(middle, run):
 		return
 	await _found(middle, run)
 
 
-func _goes_out(t: float, him: Vector3, eye: Transform3D) -> void:
-	lantern.global_position = him + Vector3(0.0, -9.0, -2.5) * t * t
-	_shine(0.30 * (1.0 - smoothstep(0.15, 0.85, t)), 0.0)
-	_you.global_position += DeepSea.LANE_END.normalized() * 0.004 * (1.0 - t)
-	_eye.global_position = eye.origin
-	_eye.look_at(_you.global_position.lerp(lantern.global_position, 0.45 * (1.0 - t * 0.4)))
-	_eye.fov = lerpf(58.0, 50.0, smoothstep(0.0, 1.0, t))
-
-
-# Something enormous goes by below. Its wake hits you, and takes your breath.
-func _goes_under(you: Vector3, run: int) -> bool:
-	_mood(&"surprised", 0.8)
+# You've nearly got there. Something enormous goes by between you and the
+# light. Its wake hits you, takes your breath and throws you back down.
+func _goes_under(low: Vector3, run: int) -> bool:
+	var you: Transform3D = _you.global_transform
+	_do(&"Swim_Reach", &"loop")
 	_sound(preload("res://assets/audio/grave/stir.ogg"), 0.8, -1.0)
 	deep.giant.visible = true
-	if not await _over(4.6, _passes.bind(you, _you.global_basis), run):
+	deep.giant_gloom = 0.82
+	if not await _over(4.4, _blots_out.bind(you, _eye.global_transform), run):
 		return false
+	_mood(&"surprised", 1.0)
 	_sound(preload("res://assets/audio/grave/pull.ogg"), 0.7, 0.0)
-	_sound(preload("res://assets/audio/water/pot_dip.wav"), 0.35, -2.0)
+	_sound(preload("res://assets/audio/grave/breath_out.ogg"), 1.0, 0.0)
 	_do(&"Swim_Struck", &"hold")
 	_bubbles.restart()
 	_burst_of_breath()
-	if not await _over(1.5, _struck.bind(you), run):
+	if not await _over(2.2, _struck.bind(_you.global_transform, low), run):
 		return false
 	deep.giant.visible = false
+	deep.giant_gloom = 0.0
 	deep.flash = 0.0
+	_veil.visible = false
 	_moon.light_energy = MOON
 	_do(&"Swim_Choke", &"loop")
-	if not await _over(3.0, _chokes.bind(you), run):
+	if not await _over(3.0, _chokes.bind(low), run):
 		return false
 	# And that's the last of it.
 	_bubbles.emitting = false
@@ -772,28 +900,36 @@ func _goes_under(you: Vector3, run: int) -> bool:
 	_mood(&"neutral", 1.0)
 	_do(&"Swim_Sink", &"loop")
 	_model.turn_head(0.0, 1.4)
-	return await _over(2.8, _lets_go.bind(you), run)
+	return await _over(2.8, _lets_go.bind(low), run)
 
 
-func _passes(t: float, you: Vector3, facing: Basis) -> void:
-	var u: float = smoothstep(0.0, 1.0, t)
-	deep.giant.global_position = you + Vector3(-30.0, -13.0, -9.0).lerp(Vector3(9.0, -7.4, -5.5), t)
-	deep.giant.rotation = Vector3(0.0, -PI * 0.5 - 0.10, 0.10)
-	# The last of the sky just finds its back.
-	deep.flash = 0.40 * smoothstep(0.15, 0.6, t)
-	_moon.light_energy = MOON + deep.flash
-	_you.global_basis = facing.orthonormalized().slerp(_adrift(you, 0.0).basis, u)
-	_you.global_position = you.lerp(_adrift(you, 0.0).origin, u)
-	_deep_frame(you, Vector3(1.3, 2.7, 4.3).lerp(Vector3(0.8, 2.0, 3.5), u),
-			Vector3(-0.5, -0.5, -1.0), 60.0)
+func _blots_out(t: float, you: Transform3D, eye: Transform3D) -> void:
+	var way: Vector3 = DeepSea.LANE_END.normalized()
+	# A stroke more, and your hand's going out to it.
+	_you.global_position = you.origin - way * 0.5 * smoothstep(0.0, 0.5, t)
+	# It swims along its own length, right across the light.
+	deep.giant.global_position = Vector3(-46.0, 0.6, 1.5).lerp(Vector3(8.0, 0.2, 0.0), t)
+	deep.giant.rotation = Vector3(0.0, -PI * 0.5, 0.0)
+	_light_above(0.62, 0.07)
+	deep.flash = 0.22 * _flicker(t, 0.36)
+	_dim_edges(1.0 - 0.35 * smoothstep(0.0, 0.3, t))
+	var u: float = smoothstep(0.0, 0.7, t)
+	_eye.global_position = eye.origin + way * 0.9 * u
+	_eye.global_basis = eye.basis.orthonormalized().slerp(_eyeing(_you.global_position), u)
+	_eye.fov = lerpf(SWIM_FOV, 68.0, u)
 
 
-func _struck(t: float, you: Vector3) -> void:
-	var blow: float = 1.0 - pow(1.0 - t, 3.0)
-	_adrift_at(you, 0.0, Vector3(0.9, 1.0, 0.5) * blow, Vector3(0.0, 0.0, -0.55 * sin(t * PI)))
-	deep.giant.global_position = you + Vector3(9.0, -7.4, -5.5).lerp(Vector3(24.0, -10.0, -4.0), t)
-	deep.flash = 0.40 * (1.0 - t)
-	_deep_frame(you, Vector3(0.8, 0.8, 2.7).lerp(Vector3(1.0, 1.4, 2.5), t),
+# Down, all the way you came.
+func _struck(t: float, you: Transform3D, low: Vector3) -> void:
+	var blow: float = 1.0 - pow(1.0 - t, 2.4)
+	var at: Vector3 = you.origin.lerp(low, blow)
+	_adrift_at(at, 0.0, Vector3(0.9, 1.0, 0.5) * blow, Vector3(0.0, 0.0, -0.55 * sin(t * PI)))
+	_you.global_basis = you.basis.orthonormalized().slerp(_you.global_basis.orthonormalized(),
+			smoothstep(0.0, 0.35, t))
+	deep.giant.global_position = Vector3(8.0, 0.2, 0.0).lerp(Vector3(30.0, -2.0, 0.0), t)
+	_light_above(0.62 * (1.0 - smoothstep(0.1, 0.8, t)), lerpf(0.07, 0.09, t))
+	_dim_edges(0.65 * (1.0 - t))
+	_deep_frame(at, Vector3(0.8, -0.9, 2.9).lerp(Vector3(1.0, 1.4, 2.5), smoothstep(0.2, 1.0, t)),
 			Vector3(0.3, 0.7, 0.0).lerp(Vector3(0.8, 1.5, 0.4), blow), 50.0)
 	var shake: float = 0.10 * pow(1.0 - t, 2.0)
 	_eye.global_position += Vector3(sin(_time * 61.0), sin(_time * 53.0 + 1.0), 0.0) * shake
@@ -803,6 +939,7 @@ func _struck(t: float, you: Vector3) -> void:
 func _chokes(t: float, you: Vector3) -> void:
 	_adrift_at(you, 0.0, Vector3(0.9, 1.0, 0.5).lerp(Vector3(0.7, 0.75, 0.4), t), Vector3.ZERO)
 	_bubbles.amount_ratio = lerpf(1.0, 0.12, t)
+	_heart = lerpf(1.0, 0.55, t)
 	deep.surface_glow = 0.09
 	_deep_frame(you, Vector3(0.95, 1.9, 2.15).lerp(Vector3(0.90, 1.75, 1.75), smoothstep(0.0, 1.0, t)),
 			Vector3(0.75, 1.65, 0.4).lerp(Vector3(0.68, 1.42, 0.4), t), 40.0)
@@ -810,6 +947,7 @@ func _chokes(t: float, you: Vector3) -> void:
 
 # Your hands come away, and your eyes close.
 func _lets_go(t: float, you: Vector3) -> void:
+	_heart = lerpf(0.45, 0.0, smoothstep(0.0, 0.9, t))
 	_adrift_at(you, 0.0, Vector3(0.7, 0.75, 0.4).lerp(Vector3(0.45, 0.2, 0.25), t * t), Vector3.ZERO)
 	_deep_frame(you, Vector3(0.90, 1.75, 1.75).lerp(Vector3(0.80, 1.6, 2.1), t),
 			Vector3(0.68, 1.42, 0.4).lerp(Vector3(0.45, 1.0, 0.25), t), 40.0)
@@ -828,15 +966,147 @@ func _sinking(t: float, middle: Vector3) -> void:
 	deep.surface_glow = lerpf(0.05, 0.09, t)
 	_deep_frame(middle, Vector3(0.9, -0.5, 3.6).lerp(Vector3(0.5, -0.2, 3.2), t),
 			Vector3(0.0, 0.75, 0.0), 46.0)
-	# And a long way down behind you, gold.
-	if t > 0.42:
-		var up: float = smoothstep(0.42, 1.0, t)
+
+
+# Far below, they've still got him. He won't have it. He throws them off, looks
+# up, and sees you.
+func _gets_free(middle: Vector3, run: int) -> bool:
+	var pit: Vector3 = GraveSwim.in_the_deep(Vector2.ZERO, HELD_AT)
+	var free: Vector3 = pit + Vector3(0.1, 1.1, 0.0)
+	lantern.rotation = Vector3.ZERO
+	lantern.direct("pleading")
+	_sound(preload("res://assets/audio/grave/pull.ogg"), 0.75, -6.0)
+	if not await _over(3.0, _held_fast.bind(middle, pit), run):
+		return false
+	lantern.direct("effort")
+	_sparks.restart()
+	_ring.restart()
+	_burst.global_position = pit
+	_sound(preload("res://assets/audio/grave/flare.ogg"), 1.1, -3.0)
+	_sound(preload("res://assets/audio/grave/breath_out.ogg"), 1.35, -8.0)
+	if not await _over(1.7, _throws_them_off.bind(middle, pit, free), run):
+		return false
+	lantern.direct("surprised")
+	if not await _over(1.5, _looks_up.bind(middle, free), run):
+		return false
+	if not await _over(2.3, _sees_you.bind(middle, free), run):
+		return false
+	# And up.
+	lantern.direct("determined")
+	_his_bubbles.restart()
+	_his_bubbles.emitting = true
+	_stroke_in = 0.0
+	var near: Vector3 = middle + Vector3(-1.5, -3.0, 0.3)
+	if not await _over(4.4, _swims_up.bind(middle, free, near), run):
+		return false
+	return await _over(1.9, _reaches_you.bind(middle, near), run)
+
+
+# Threads of his light, running down to them, and him hauling against it.
+func _held_fast(t: float, middle: Vector3, pit: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	var heave: float = maxf(sin(t * TAU * 1.5), 0.0)
+	var strain: float = sin(_time * 43.0) * 0.012 * heave
+	lantern.global_position = pit + Vector3(strain, heave * 0.13 - 0.10 * t, 0.0)
+	lantern.lean = Vector3(0.0, -1.0, 0.0)
+	lantern.rotation = Vector3(0.0, lantern.rotation.y, sin(_time * 2.1) * 0.10)
+	lantern.swell = lerpf(1.0, 0.62, smoothstep(0.5, 1.0, t))
+	if t > 0.55:
 		lantern.direct("determined")
-		lantern.global_position = middle + Vector3(-2.2, -9.0, -5.0).lerp(
-				Vector3(-1.3, -0.9, 0.5), up)
-		_shine(lerpf(0.25, 0.85, up), 0.0)
-		_turn_to(_chest.global_position)
-		_his_bubbles.emitting = true
+	_shine(lerpf(0.34, 0.24, t) + heave * 0.08, 0.0)
+	($Drain as LightFlow).flow = smoothstep(0.0, 0.15, t)
+	_light_above(0.0, 0.05)
+	_deep_frame(pit, Vector3(0.45, 0.30, 1.75).lerp(Vector3(0.32, 0.18, 1.30), smoothstep(0.0, 1.0, t)),
+			Vector3(0.0, -0.02, 0.0), 38.0)
+	_turn_to(_eye.global_position)
+
+
+func _throws_them_off(t: float, middle: Vector3, pit: Vector3, free: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	($Drain as LightFlow).flow = 0.0
+	var out: float = 1.0 - pow(1.0 - minf(t * 2.2, 1.0), 3.0)
+	lantern.global_position = pit.lerp(free, 1.0 - pow(1.0 - t, 2.6))
+	lantern.lean = Vector3(0.0, 0.5 * (1.0 - t), 0.0)
+	lantern.rotation = Vector3(0.0, lantern.rotation.y, sin(t * PI * 2.0) * 0.35 * (1.0 - t))
+	lantern.swell = lerpf(0.62, lerpf(1.7, 1.0, smoothstep(0.4, 1.0, t)), out)
+	_shine(lerpf(0.3, 1.25, out) - 0.55 * smoothstep(0.4, 1.0, t), 0.0)
+	_ray_strength(sin(minf(t * 1.8, 1.0) * PI) * 0.9)
+	_deep_frame(pit, Vector3(0.32, 0.18, 1.30).lerp(Vector3(0.6, 0.55, 2.3), out),
+			Vector3(0.0, 0.9 * smoothstep(0.0, 0.8, t), 0.0), lerpf(38.0, 44.0, out))
+	_turn_to(_eye.global_position)
+
+
+func _looks_up(t: float, middle: Vector3, free: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	var up: float = smoothstep(0.1, 0.6, t)
+	lantern.global_position = free + Vector3(0.0, sin(_time * 1.4) * 0.02, 0.0)
+	lantern.swell = 1.0
+	lantern.lean = Vector3.ZERO
+	lantern.door = 0.0
+	_shine(0.70, 0.0)
+	_ray_strength(0.0)
+	_deep_frame(free, Vector3(0.35, 0.62, 1.25).lerp(Vector3(0.30, 0.70, 1.10), t),
+			Vector3(0.0, 0.04, 0.0), 36.0)
+	_turn_to(_eye.global_position)
+	lantern.rotation.x = 0.42 * up
+
+
+# What he sees: you, small and limp, against the last of the light.
+func _sees_you(t: float, middle: Vector3, free: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	_light_above(0.55, 0.10)
+	lantern.global_position = free
+	_turn_to(middle)
+	lantern.rotation.x = 0.8
+	_shine(0.55, 0.0)
+	# From a little to one side, so you're clear of the boat.
+	var closer: float = smoothstep(0.0, 1.0, t)
+	_eye.global_position = free + Vector3(2.7, 0.9, 1.4).lerp(Vector3(2.6, 2.4, 1.3), closer)
+	_look_steady(middle + Vector3(0.25, 1.0, 0.0))
+	_eye.fov = lerpf(34.0, 27.0, closer)
+
+
+# Up, in great pulls, and he doesn't take his eyes off you.
+func _swims_up(t: float, middle: Vector3, from: Vector3, to: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	_light_above(0.0, 0.07)
+	var strokes: float = t * 5.0
+	var pull: float = sin(strokes * TAU)
+	var u: float = clampf(t - sin(strokes * TAU) * 0.022, 0.0, 1.0)
+	lantern.global_position = from.lerp(to, u) + Vector3(sin(strokes * PI) * 0.07, 0.0, 0.0)
+	# He bunches, and shoots.
+	lantern.swell = 1.0 + 0.16 * pull
+	lantern.lean = Vector3(0.0, -0.45 - 0.35 * pull, 0.0)
+	_shine(lerpf(0.65, 0.95, t) + 0.10 * pull, 0.0)
+	_stroke_in -= get_process_delta_time()
+	if _stroke_in <= 0.0:
+		_stroke_in = 0.88 * pace
+		_sound(preload("res://assets/audio/grave/stroke.ogg"), 1.3, -7.0)
+	# The camera goes up ahead of him, and he gains on it.
+	_eye.global_position = from.lerp(to, t) + Vector3(0.42, 1.00, 1.30).lerp(
+			Vector3(0.22, 0.46, 0.82), smoothstep(0.0, 1.0, t))
+	_look_steady(from.lerp(to, t) + Vector3(0.0, 0.06, 0.0))
+	_eye.fov = 48.0
+	_turn_to(_eye.global_position)
+	lantern.rotation.x = 0.55
+	lantern.rotation.z = sin(strokes * PI) * 0.16
+
+
+# Up into the picture, under you.
+func _reaches_you(t: float, middle: Vector3, from: Vector3) -> void:
+	_lay_you(middle, 0.5)
+	deep.surface_glow = 0.09
+	var u: float = 1.0 - pow(1.0 - t, 2.0)
+	lantern.global_position = from.lerp(middle + Vector3(-1.1, -0.1, 0.55), u)
+	lantern.swell = 1.0
+	lantern.lean = Vector3(0.0, -0.5 * (1.0 - t), 0.0)
+	_turn_to(_chest.global_position)
+	_show_face(_head())
+	lantern.rotation.x = 0.45 * (1.0 - t)
+	lantern.rotation.z = 0.0
+	_shine(0.95, 0.0)
+	_deep_frame(middle, Vector3(0.9, -0.5, 3.6).lerp(Vector3(0.5, -0.2, 3.2), smoothstep(0.0, 1.0, t)),
+			Vector3(-0.15, 0.45, 0.0).lerp(Vector3(0.0, 0.75, 0.0), t), 46.0)
 
 
 func _found(middle: Vector3, run: int) -> void:
@@ -855,22 +1125,7 @@ func _found(middle: Vector3, run: int) -> void:
 		return
 	if not await _over(3.0, _heaves.bind(middle, lantern.global_position), run):
 		return
-	# The dead below draw on him. It shows.
-	lantern.direct("tired")
-	if not await _over(3.2, _drawn_down.bind(middle, lantern.global_position), run):
-		return
-	lantern.direct("determined")
-	hand.global_position = _flame()
-	if not await _over(2.4, _reaches_out.bind(middle), run):
-		return
-	_shut_eyes(0.0, 1.1)
-	_model.turn_head(1.0, 1.6)
-	_mood(&"worried", 0.4)
-	if not await _say(&"here", run):
-		return
-	beat = Beat.HAND
-	prompt.show_prompt(HAND_WORDS, true)
-	hand_offered.emit()
+	await _give(middle, run)
 
 
 func _comes_close(t: float, middle: Vector3, him: Vector3) -> void:
@@ -905,53 +1160,29 @@ func _heaves(t: float, middle: Vector3, him: Vector3) -> void:
 			Vector3(-0.15, 0.95, 0.1), 42.0)
 
 
-func _drawn_down(t: float, middle: Vector3, him: Vector3) -> void:
-	# From below, the dead lanterns: a thread of his light running down to them.
-	_lay_you(middle, 0.6)
-	var u: float = smoothstep(0.0, 1.0, t)
-	lantern.global_position = him.lerp(middle + Vector3(-0.60, 0.98, 0.60), u)
-	lantern.rotation.x = 0.0
-	lantern.rotation.z = 0.0
-	_show_face(_head())
-	lantern.lean = Vector3(0.0, -0.8 * sin(t * PI), 0.0)
-	lantern.swell = 1.0
-	_shine(lerpf(0.67, 0.40, u), 0.0)
-	($Drain as LightFlow).flow = sin(minf(t * 1.3, 1.0) * PI * 0.8)
-	_deep_frame(middle, Vector3(0.8, 0.55, 2.3).lerp(Vector3(0.95, 2.5, 2.2), u),
-			Vector3(-0.2, 0.85, 0.2).lerp(Vector3(-0.35, 0.3, 0.0), u), 44.0)
-
-
-func _reaches_out(t: float, middle: Vector3) -> void:
-	_lay_you(middle, 0.6)
-	_show_face(_head())
-	lantern.lean = Vector3.ZERO
-	lantern.door = smoothstep(0.0, 0.35, t)
-	hand.reach = smoothstep(0.28, 1.0, t)
-	hand.form = smoothstep(0.35, 1.0, t)
-	_hold_out_hand()
-	_deep_frame(middle, Vector3(0.95, 2.5, 2.2).lerp(Vector3(0.95, 1.12, 1.35),
-			smoothstep(0.0, 0.7, t)), Vector3(-0.22, 1.0, 0.3), 40.0)
-
-
-func _give() -> void:
-	var run: int = _new_run()
-	var middle: Vector3 = _you.global_position - LIE_HIGH
-	_sound(preload("res://assets/audio/intro/grasp.tres"), 1.0, -4.0)
-	_model.reach_for = $Palm
-	lantern.direct("calm")
-	if not await _over(1.7, _taken.bind(middle), run):
+# He can't lift you. There's one thing he can do.
+func _give(middle: Vector3, run: int) -> void:
+	beat = Beat.GIVING
+	# Afloat you're longer than you were on the bench: your heart's up here.
+	_chest.position = Vector3(0.0, 1.0, -0.06)
+	lantern.direct("tired")
+	if not await _over(2.2, _stops_trying.bind(middle, lantern.global_position), run):
 		return
+	if not await _say(&"not_much", run):
+		return
+	lantern.direct("pleased")
+	if not await _wait(0.8, run):
+		return
+	lantern.direct("determined")
+	if not await _over(2.4, _leans_in.bind(middle, lantern.global_position), run):
+		return
+	lantern.direct("calm")
 	if not await _over(4.0, _light_runs.bind(middle), run):
 		return
 	if not await _over(5.6, _the_deep_stirs.bind(middle), run):
 		return
-	lantern.direct("tired")
-	_frame_pair(middle)
-	if not await _say(&"not_much", run):
-		return
 	lantern.direct("pleased")
-	if not await _wait(0.7, run):
-		return
+	_frame_pair(middle)
 	if not await _say(&"hold_tight", run):
 		return
 	lantern.direct("determined")
@@ -965,31 +1196,57 @@ func _give() -> void:
 	_end()
 
 
-func _taken(t: float, middle: Vector3) -> void:
+func _stops_trying(t: float, middle: Vector3, him: Vector3) -> void:
 	_lay_you(middle, 0.6)
-	_model.reach = smoothstep(0.0, 0.8, t)
-	hand.grip = smoothstep(0.55, 1.0, t)
-	_hold_out_hand()
-	_deep_frame(middle, Vector3(0.95, 1.12, 1.35).lerp(Vector3(0.75, 1.08, 1.15), t),
-			Vector3(-0.22, 1.0, 0.3), 36.0)
+	var u: float = smoothstep(0.0, 1.0, t)
+	lantern.global_position = him.lerp(middle + Vector3(-0.55, 0.98, 0.72), u)
+	lantern.rotation.x = lerpf(lantern.rotation.x, 0.0, u)
+	lantern.rotation.z = lerpf(lantern.rotation.z, 0.0, u)
+	_show_face(_head())
+	lantern.swell = 1.0
+	_shine(lerpf(0.67, 0.45, u), 0.0)
+	_deep_frame(middle, Vector3(0.8, 0.55, 2.3).lerp(Vector3(0.45, 1.12, 1.95), u),
+			Vector3(-0.15, 0.95, 0.1).lerp(Vector3(-0.28, 0.86, 0.3), u), lerpf(42.0, 38.0, u))
+
+
+# In against your chest, and his door open.
+func _leans_in(t: float, middle: Vector3, him: Vector3) -> void:
+	_lay_you(middle, 0.6)
+	var u: float = smoothstep(0.0, 0.75, t)
+	lantern.global_position = him.lerp(_by_your_heart(), u)
+	_show_face(_chest.global_position)
+	lantern.rotation.z = -0.22 * u
+	lantern.door = smoothstep(0.35, 0.9, t)
+	_open_to_you()
+	_shine(lerpf(0.45, 0.6, t), 0.0)
+	_deep_frame(middle, Vector3(0.45, 1.12, 1.95).lerp(Vector3(0.70, 1.02, 1.45), u),
+			Vector3(-0.28, 0.86, 0.3).lerp(Vector3(-0.10, 0.86, 0.2), u), 38.0)
+
+
+func _by_your_heart() -> Vector3:
+	return _chest.global_position + Vector3(-0.23, 0.0, 0.27)
+
+
+# Where his light comes out of him, for the stream of it.
+func _open_to_you() -> void:
+	($Flame as Marker3D).global_position = _flame()
 
 
 func _light_runs(t: float, middle: Vector3) -> void:
 	_lay_you(middle, 0.6)
-	_hold_out_hand()
+	_open_to_you()
 	flow.flow = smoothstep(0.0, 0.2, t)
 	flow.filled = t * 0.75
-	_shine(lerpf(0.42, 0.20, t), 0.0)
-	if t > 0.3:
-		_mood(&"worried", 0.6)
-	_deep_frame(middle, Vector3(0.75, 1.08, 1.15).lerp(Vector3(1.4, 0.95, 2.1), smoothstep(0.0, 1.0, t)),
-			Vector3(-0.22, 0.95, 0.25), lerpf(36.0, 44.0, t))
+	lantern.global_position = _by_your_heart()
+	_shine(lerpf(0.6, 0.26, t), 0.0)
+	_deep_frame(middle, Vector3(0.70, 1.02, 1.45).lerp(Vector3(1.4, 0.95, 2.1), smoothstep(0.0, 1.0, t)),
+			Vector3(-0.10, 0.86, 0.2), lerpf(38.0, 44.0, t))
 
 
 # All round, the dead lanterns; and under them all, the thing that passed.
 func _the_deep_stirs(t: float, middle: Vector3) -> void:
 	_lay_you(middle, 0.6)
-	_hold_out_hand()
+	_open_to_you()
 	flow.flow = 0.35
 	if not deep.giant.visible:
 		deep.giant.visible = true
@@ -1016,14 +1273,13 @@ func _frame_pair(middle: Vector3) -> void:
 	deep.giant.visible = false
 	_moon.light_energy = MOON
 	_deep_frame(middle, Vector3(0.45, 1.14, 1.75), Vector3(-0.32, 0.92, 0.35), 38.0)
-	_mood(&"sad", 0.9)
 	_show_face(_head())
-	_hold_out_hand()
+	_open_to_you()
 
 
 func _gold(t: float, middle: Vector3) -> void:
 	_lay_you(middle, 0.6)
-	_hold_out_hand()
+	_open_to_you()
 	flow.flow = 1.0
 	flow.filled = 1.0
 	lantern.swell = 1.0 + t * 1.4
@@ -1075,7 +1331,9 @@ func _through_the_surface(down: bool, run: int) -> bool:
 		return false
 	_set_under(down)
 	if down:
-		_sound(preload("res://assets/audio/water/pot_dip.wav"), 0.5, -4.0)
+		_sound(preload("res://assets/audio/grave/plunge.ogg"), 1.2, -8.0)
+	else:
+		_sound(preload("res://assets/audio/grave/stroke.ogg"), 1.35, -6.0)
 	var open: Tween = create_tween()
 	open.tween_method(func(blue: float) -> void: _set_lens(&"blue", blue), 1.0, 0.0,
 			(0.9 if down else 0.45) * pace)
@@ -1168,7 +1426,7 @@ func _breathe() -> void:
 	if under:
 		# The last of the sky, on your back and your face: you're never lost.
 		_key.light_color = Color(0.50, 0.82, 0.95)
-		_key.light_energy = 0.95 if beat == Beat.SWIM else 0.45
+		_key.light_energy = 0.95 if beat == Beat.SWIM or deep.giant_gloom > 0.0 else 0.45
 		_key.global_position = _you.global_position.lerp(_eye.global_position, 0.55) + Vector3.UP * 0.6
 	else:
 		_key.light_color = Color(1.0, 0.76, 0.52)
@@ -1249,16 +1507,6 @@ func _flame() -> Vector3:
 	return lantern.to_global(Vector3(0.0, -0.055, -0.02))
 
 
-# The sheet the hand's drawn on runs from his flame towards your chest.
-func _hold_out_hand() -> void:
-	var from: Vector3 = _flame()
-	var way: Vector3 = from.direction_to(_chest.global_position + Vector3(0.0, 0.05, 0.0))
-	var to_eye: Vector3 = from.direction_to(_eye.global_position)
-	var up: Vector3 = to_eye.cross(way).normalized()
-	hand.global_transform = Transform3D(Basis(-way, up, (-way).cross(up)).scaled(Vector3.ONE * 0.55), from)
-	($Palm as Marker3D).global_position = hand.to_global(hand.palm_position())
-
-
 # Goes on with a move, or starts it if you're doing something else.
 func _keep_doing(clip: StringName) -> void:
 	if _doing != clip:
@@ -1301,6 +1549,10 @@ func _new_run() -> int:
 
 func _stop_film() -> void:
 	_new_run()
+	_goes_on(Callable())
+	_heart = 0.0
+	_limbs.hands = 0.0
+	($Drain as LightFlow).flow = 0.0
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	if conversation.is_active():
@@ -1353,6 +1605,13 @@ func _say(section: StringName, run: int, on: Callable = Callable()) -> bool:
 	return run == _run
 
 
+# Has [param what] go on every frame while something else is waited for, told
+# how many seconds it's been. An empty Callable stops it.
+func _goes_on(what: Callable) -> void:
+	_meanwhile = what
+	_meanwhile_for = 0.0
+
+
 # You shout something, [param after] seconds from now, and nothing waits for it.
 func _shout(section: StringName, after: float, seconds: float, run: int) -> void:
 	await get_tree().create_timer(after * pace).timeout
@@ -1390,8 +1649,18 @@ func _sound(stream: AudioStream, pitch: float, level: float) -> AudioStreamPlaye
 	player.volume_db = level
 	add_child(player)
 	_sounds.append(player)
+	player.finished.connect(player.queue_free)
 	player.play()
 	return player
+
+
+# Your heart, louder and quicker as your air goes.
+func _beat_heart(delta: float) -> void:
+	_heart_in -= delta
+	if _heart <= 0.02 or _heart_in > 0.0:
+		return
+	_heart_in = lerpf(1.15, 0.62, _heart)
+	_sound(preload("res://assets/audio/grave/heart.ogg"), 1.0, lerpf(-20.0, -4.0, _heart))
 
 
 # The place itself, above and below, both going from the start so that ducking
@@ -1401,8 +1670,11 @@ func _begin_dread() -> void:
 	var below: AudioStreamOggVorbis = preload("res://assets/audio/grave/deep_dread.ogg")
 	above.loop = true
 	below.loop = true
+	var water: AudioStreamOggVorbis = preload("res://assets/audio/grave/deep_water.ogg")
+	water.loop = true
 	_fog_sound = _sound(above, 1.0, -60.0)
 	_deep_sound = _sound(below, 1.0, -60.0)
+	_water_sound = _sound(water, 1.0, -60.0)
 	_mix_dread()
 
 
@@ -1413,7 +1685,8 @@ func _mix_dread() -> void:
 	# The first of it comes up slowly, out of the black.
 	var seconds: float = 0.5 if beat != Beat.DRIFT or under else 5.0
 	turn.tween_property(_fog_sound, "volume_db", -60.0 if under else -9.0, seconds * pace)
-	turn.tween_property(_deep_sound, "volume_db", -7.0 if under else -60.0, seconds * pace)
+	turn.tween_property(_deep_sound, "volume_db", -12.0 if under else -60.0, seconds * pace)
+	turn.tween_property(_water_sound, "volume_db", -3.0 if under else -60.0, 0.12 * pace)
 
 
 func _hear(stream: AudioStream, level: float, pitch: float) -> void:

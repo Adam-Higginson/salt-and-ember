@@ -18,6 +18,8 @@ const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 static func prepare(preset: BeatPreset, root: Node, state: DialogueState,
 		quests: QuestBook = null, request: LaunchRequest = null) -> void:
 	state.reset()
+	# Only a moment being tried: it mustn't save over the player's voyage.
+	VoyageSlots.being_played = false
 	var set_flags: Callable = func() -> void:
 		for flag: StringName in preset.flags:
 			state.set_flag(flag, preset.flags[flag])

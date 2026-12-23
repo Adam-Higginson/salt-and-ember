@@ -45,10 +45,14 @@ func test_tying_up_only_works_alongside() -> void:
 	assert_bool(_tending.tie_up()).is_false()
 	assert_int(_tending.phase).is_equal(BuoyTending.Phase.ROWING)
 	assert_str(_tending.prompt_text()).is_empty()
+	# The film and the island see the buoy without the hand chain (#865).
+	assert_bool(_tending.chain_hand.links_shown).is_false()
 
 	_place(ALONGSIDE)
 	await physics_ticks(_runner, 10)
 	assert_int(_tending.phase).is_equal(BuoyTending.Phase.ALONGSIDE)
+	# There to put a hand on, now that you've come to.
+	assert_bool(_tending.chain_hand.links_shown).is_true()
 	assert_str(_tending.prompt_text()).is_equal("Tie up")
 	assert_bool(_tending.prompt.visible).is_true()
 

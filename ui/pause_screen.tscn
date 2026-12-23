@@ -57,16 +57,41 @@ offset_bottom = 146.0
 theme_override_constants/separation = 2
 alignment = 1
 
-[node name="VolumeLabel" type="Label" parent="SystemPage/Board/Options"]
+[node name="VolumeRow" type="HBoxContainer" parent="SystemPage/Board/Options"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="VolumeLabel" type="Label" parent="SystemPage/Board/Options/VolumeRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 0)
 layout_mode = 2
 text = "Sound"
-horizontal_alignment = 1
 
-[node name="Volume" type="HSlider" parent="SystemPage/Board/Options"]
+[node name="Volume" type="HSlider" parent="SystemPage/Board/Options/VolumeRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.1
+
+[node name="TalkingRow" type="HBoxContainer" parent="SystemPage/Board/Options"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TalkingLabel" type="Label" parent="SystemPage/Board/Options/TalkingRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 0)
+layout_mode = 2
+text = "Talking"
+
+[node name="Talking" type="HSlider" parent="SystemPage/Board/Options/TalkingRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 max_value = 1.0
 step = 0.1
 
@@ -152,9 +177,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
+offset_left = -166.0
 offset_top = -126.0
-offset_right = 150.0
+offset_right = 166.0
 offset_bottom = -113.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -171,7 +196,7 @@ text = "Q / LB"
 [node name="ThingsTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
@@ -180,7 +205,7 @@ text = "Inventory"
 [node name="CraftsTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
@@ -189,11 +214,20 @@ text = "Crafts"
 [node name="ShipTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(66, 13)
+custom_minimum_size = Vector2(58, 13)
 focus_mode = 0
 toggle_mode = true
 theme_override_font_sizes/font_size = 8
 text = "Settings"
+
+[node name="VoyageTab" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(58, 13)
+focus_mode = 0
+toggle_mode = true
+theme_override_font_sizes/font_size = 8
+text = "Voyage"
 
 [node name="NextHint" type="Label" parent="Tabs"]
 layout_mode = 2

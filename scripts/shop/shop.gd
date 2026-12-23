@@ -24,6 +24,14 @@ const FOLDER: String = "res://data/shops"
 ## [code]data/dialogue[/code] ([code]home_shops[/code]). Empty says nothing.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var greeting: StringName = &""
+## What the shopkeeper has to say before you browse, whenever any of
+## [member errand_when] holds: handing over what somebody has sent you for. The
+## counter doesn't open after it; you come back to browse.
+@export_custom(PROPERTY_HINT_NONE, "story:cutscene")
+var errand: StringName = &""
+## When [member errand] plays: conditions like a dialogue's
+## ([code]home_family_supper and not home_lamp[/code]). Any one is enough.
+@export var errand_when: PackedStringArray = PackedStringArray()
 ## What is for sale, top to bottom.
 @export var stock: Array[ShopStock] = []
 ## What it buys from you, if you are carrying it. Empty buys nothing.
@@ -76,6 +84,16 @@ static func load_all() -> Array[Shop]:
 	return found
 
 
+## Whether the shopkeeper has something to hand over first: see [member errand].
+func has_errand(state: DialogueState) -> bool:
+	if errand == &"":
+		return false
+	for condition: String in errand_when:
+		if DialogueCondition.holds(condition, state):
+			return true
+	return false
+
+
 ## The row selling [param item_id], or null.
 func row_for(item_id: StringName) -> ShopStock:
 	for row: ShopStock in stock:
@@ -108,6 +126,15 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 	if greeting != &"" and not FileAccess.file_exists(
 			"%s/%s%s" % [DialogueLibrary.FOLDER, greeting, DialogueLibrary.ENDING]):
 		found.append("greeting: there's no file data/dialogue/%s.dlg" % greeting)
+	if errand != &"" and not FileAccess.file_exists(
+			"%s/%s%s" % [DialogueLibrary.FOLDER, errand, DialogueLibrary.ENDING]):
+		found.append("errand: there's no file data/dialogue/%s.dlg" % errand)
+	if errand != &"" and errand_when.is_empty():
+		found.append("errand: it never plays: errand_when is empty")
+	for condition: String in errand_when:
+		if condition.strip_edges().is_empty():
+			found.append("errand_when: a condition is empty, so the errand would never end")
+		_condition_problems("errand_when", condition, registry, found)
 	var seen: Dictionary[StringName, bool] = {}
 	for row: ShopStock in stock:
 		if row == null:

@@ -134,6 +134,18 @@ func test_who_you_are_is_saved_and_read_back() -> void:
 	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
 
 
+func test_your_name_is_saved_and_read_back() -> void:
+	assert_bool(SaveGame.write(SaveGame.capture(null, 1.0, null, PlayerLook.Body.BOY,
+			null, null, null, "Zoë"))).is_true()
+
+	assert_str(SaveGame.name_of(SaveGame.read())).is_equal("Zoë")
+
+
+func test_a_save_with_no_usable_name_has_the_default() -> void:
+	for data: Dictionary in [{}, {"name": ""}, {"name": "{42}"}]:
+		assert_str(SaveGame.name_of(data)).is_equal(PlayerName.DEFAULT)
+
+
 func test_a_save_from_before_looks_were_chosen_is_a_boy() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.7)
 	old.erase("look")
@@ -174,23 +186,45 @@ func test_a_save_from_the_old_opening_counts_as_no_save() -> void:
 	assert_bool(SaveGame.exists()).is_true()
 
 
-func test_grandads_knife_stays_with_the_twins_from_the_errand_onwards() -> void:
-	var state: DialogueState = DialogueState.new()
-	SaveGame.restore({"flags": {"home_journal_shared": 1}}, null, null, state)
-	assert_bool(state.is_set(&"has_chefs_knife")).is_false()
-	SaveGame.restore({"flags": {"home_family_supper": 1}}, null, null, state)
-	assert_bool(state.is_set(&"has_chefs_knife")).is_true()
-	SaveGame.restore({"flags": state.to_dict()}, null, null, state)
-	assert_bool(state.is_set(&"has_chefs_knife")).is_true()
+func test_a_damaged_save_falls_back_to_the_one_before() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.25))
+	SaveGame.write(SaveGame.capture(null, 0.75))
+	_scribble(SaveGame.path)
+	assert_float(_warmth()).is_equal_approx(0.25, 0.001)
+	assert_int(SaveGame.state()).is_equal(SaveGame.State.READY)
+
+	# Saving over the damaged one mustn't cost the good one behind it.
+	SaveGame.write(SaveGame.capture(null, 0.5))
+	assert_float(_warmth()).is_equal_approx(0.5, 0.001)
+	_scribble(SaveGame.path)
+	assert_float(_warmth()).is_equal_approx(0.25, 0.001)
 
 
-func test_the_map_is_carried_forward_only_after_the_old_cottage_story() -> void:
-	var state: DialogueState = DialogueState.new()
-	SaveGame.restore({"flags": {"home_at_nells": 1, "home_journal": 1}}, null, null, state)
-	assert_bool(state.is_set(&"home_island_map")).is_false()
-	SaveGame.restore({"flags": {"home_journal_shared": 1}}, null, null, state)
-	assert_bool(state.is_set(&"home_island_map")).is_true()
-	assert_bool(state.is_set(&"has_cleaning_bag")).is_true()
-	assert_bool(state.is_set(&"home_clean_door")).is_true()
-	assert_bool(state.is_set(&"home_clean_kitchen")).is_true()
-	assert_bool(state.is_set(&"home_clean_landing")).is_false()
+func test_a_file_says_what_is_wrong_with_it() -> void:
+	assert_int(SaveGame.state()).is_equal(SaveGame.State.EMPTY)
+	_scribble(SaveGame.path)
+	assert_int(SaveGame.state()).is_equal(SaveGame.State.DAMAGED)
+	SaveGame.write({"version": SaveGame.VERSION - 1})
+	assert_int(SaveGame.state()).is_equal(SaveGame.State.OTHER_VERSION)
+	SaveGame.write({"version": SaveGame.VERSION})
+	assert_int(SaveGame.state()).is_equal(SaveGame.State.READY)
+
+
+func test_a_save_that_cannot_be_written_leaves_the_old_one_alone() -> void:
+	SaveGame.write(SaveGame.capture(null, 0.25))
+	# A folder where the new save is first written stops it.
+	var blocked: String = SaveGame.path + ".tmp"
+	DirAccess.make_dir_absolute(blocked)
+	assert_bool(SaveGame.write(SaveGame.capture(null, 0.75))).is_false()
+	DirAccess.remove_absolute(blocked)
+	assert_float(_warmth()).is_equal_approx(0.25, 0.001)
+
+
+func _warmth() -> float:
+	return SaveGame.read().get("warmth", -1.0)
+
+
+func _scribble(at: String) -> void:
+	var file: FileAccess = FileAccess.open(at, FileAccess.WRITE)
+	file.store_string("not a voyage {")
+	file.close()

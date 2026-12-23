@@ -50,3 +50,24 @@ func test_the_toolbar_has_a_studio_for_its_pictures() -> void:
 
 	assert_object(bar.icons()).is_not_null()
 	assert_bool(bar.icons().is_inside_tree()).is_true()
+
+
+func test_a_bowl_filled_while_it_waits_isnt_pictured_as_an_empty_one() -> void:
+	var icons: ItemIcons = ItemIcons.new()
+	auto_free(icons)
+	add_child(icons)
+	var bowl: ItemInstance = ItemInstance.new(BOWL)
+	var empty: String = ItemIcons.key_of(bowl)
+	var told: Array[String] = []
+	icons.icon_made.connect(func(key: String) -> void: told.append(key))
+	icons.icon_for_item(bowl)
+
+	bowl.contents.add_item(ItemInstance.new(TOMATO))
+	await get_tree().process_frame
+
+	assert_int(icons.waiting()).is_equal(0)
+	assert_bool(icons._icons.has(empty)).is_false()
+	# Another empty bowl on the toolbar is told to ask again, and gets its turn.
+	assert_array(told).contains_exactly([empty])
+	icons.icon_for_item(ItemInstance.new(BOWL))
+	assert_int(icons.waiting()).is_equal(1)

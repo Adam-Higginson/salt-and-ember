@@ -2,13 +2,20 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
+? home_family_supper and not shop.general_store.spice_packet and not home_supper_cut
+-> nells_spice
+? home_family_supper and not home_lamp
+-> lamp
+# An older voyage, sent for the lamp before supper.
+? home_lamp_errand and not home_lamp
+-> lamp
 # Chosen again at the counter: her welcome is for the first visit.
 ? home_spice_seen
 -> browsing
 ? home_asked
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
-shopkeeper: Hello, love. Have a look round, and pick up anything you like the look of.
+shopkeeper: Hello, {name}. Have a look round, and pick up anything you like the look of.
 shopkeeper: Here, smell this. It's from the new crate of spice. You could smell it right across the harbour when we opened it.
 set home_spice_seen
 shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
@@ -19,6 +26,32 @@ shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it'
 shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
 ? not home_lamp
 shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it's ready to light.
+-> END
+
+# Nell's, paid for (#862), and a lamp for the wood while you're here. Her counter
+# plays this first (Shop.errand).
+~ nells_spice
+shopkeeper: Here's Nell's spice, love. All paid for.
+@hold_up spice_packet away
+set home_spice_seen
+set shop.general_store.spice_packet
+narrator: You got a *Spice Packet*! For Gran's stew.
+@put_away
+? home_lamp
+-> END
+shopkeeper: Take this too, love. It'll be dark before you're done.
+-> take_lamp
+
+~ lamp
+shopkeeper: Take this with you, love. It'll be dark before you're done.
+-> take_lamp
+
+~ take_lamp
+@hold_up lamp away
+set home_lamp
+set shop.general_store.lamp
+narrator: You got a *Lamp*! It hangs on your belt.
+@put_away
 -> END
 
 ~ after_vale

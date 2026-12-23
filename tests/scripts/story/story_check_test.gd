@@ -147,6 +147,27 @@ func test_a_misspelt_flag_in_a_dialogue_condition_is_an_error() -> void:
 	assert_str(check.report()).contains("Did you mean 'home_fish'?")
 
 
+func test_a_misspelt_name_token_is_an_error_and_the_right_one_is_fine() -> void:
+	var check: StoryCheck = _check()
+	check.check_dialogue_text(&"talk", "~ start\nheron: Well, {name}?\n- {nmae}. -> END\n")
+
+	_assert_one_error(check, &"syntax", "{nmae}")
+
+
+func test_the_name_is_checked_in_what_a_cue_says_too() -> void:
+	var fine: StoryCheck = _check()
+	fine.check_dialogue_text(&"talk", "~ start\n@say heron 2.0 Hello, {name}!\n")
+	assert_bool(fine.has_errors()).is_false()
+
+	var misspelt: StoryCheck = _check()
+	misspelt.check_dialogue_text(&"talk", "~ start\n@say heron 2.0 Hello, {nmae}!\n")
+	_assert_one_error(misspelt, &"syntax", "{nmae}")
+
+	var title: StoryCheck = _check()
+	title.check_dialogue_text(&"talk", "~ start\n@title The voyage of {name}\n")
+	_assert_one_error(title, &"syntax", "@title doesn't fill in {name}")
+
+
 func test_a_misspelt_flag_in_a_set_or_clear_is_an_error() -> void:
 	var check: StoryCheck = _check()
 	check.check_dialogue_text(&"talk", "~ start\nset ship_mett\nclear home_fsh\nheron: Hm.\n")
@@ -442,6 +463,24 @@ func test_a_mesh_saved_into_a_scene_is_an_error() -> void:
 	check.check_meshes("res://scenes/x.tscn", scene)
 	check.check_meshes("res://scenes/ok.tscn", "[gd_scene format=3]\n[node name=\"R\"]\n")
 
+	_assert_one_error(check, &"mesh", "must never be saved into a scene")
+
+
+func test_pointing_at_a_model_file_is_not_saving_a_mesh() -> void:
+	var check: StoryCheck = _check()
+	var points: String = "[ext_resource type=\"ArrayMesh\" path=\"res://a/hood.obj\" id=\"1\"]\n"
+	check.check_meshes("res://scenes/ok.tscn", points)
+	assert_array(Array(check.lines(StoryCheck.Severity.ERROR))).is_empty()
+
+	check.check_meshes("res://scenes/x.tscn",
+			points + "[sub_resource type=\"ArrayMesh\" id=\"A_1\"]\n")
+	_assert_one_error(check, &"mesh", "must never be saved into a scene")
+
+
+func test_pointing_at_a_baked_mesh_is_still_an_error() -> void:
+	var check: StoryCheck = _check()
+	check.check_meshes("res://scenes/x.tscn",
+			"[ext_resource type=\"ArrayMesh\" path=\"res://a/hood.res\" id=\"1\"]\n")
 	_assert_one_error(check, &"mesh", "must never be saved into a scene")
 
 

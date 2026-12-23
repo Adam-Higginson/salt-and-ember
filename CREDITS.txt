@@ -64,6 +64,11 @@ Nell's call in the opening ("Hey!") was generated with ElevenLabs
 (elevenlabs.io), eleven_v4, the Tammy library voice. Not CC0: it is kept
 out of the public repository and licensed through the ElevenLabs account.
 
+The storyteller of the opening legend (assets/third_party/elevenlabs/legend/) was
+generated with ElevenLabs (elevenlabs.io), eleven_v4, the Alistair Fox library
+voice. Not CC0: kept out of the public repository and licensed through the
+ElevenLabs account.
+
 The shrine wood's soundscape (assets/third_party/elevenlabs/shrine_wood/: wind,
 insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) was
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept
@@ -99,7 +104,8 @@ The gate latch, hinge and runner bridge brook (assets/third_party/elevenlabs/woo
 were generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v2.
 Kept in the private art library under the ElevenLabs terms.
 
-The great mossy shrine stone was generated with Tripo Studio.
+The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
+The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The
 headland beehive was generated with Tripo Studio and painted two ways.
 The models and sources are in the private art library. Woodland ambush sounds

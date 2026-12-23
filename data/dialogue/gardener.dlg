@@ -11,7 +11,7 @@
 ? home_herbs
 -> picked
 ? talked.gardener >= 2
-gardener: Hello again, love. What can I do for you?
+gardener: Hello again, {name}. What can I do for you?
 ? else
 gardener: Evening, love. Watch where you put your feet, those are my beans coming up.
 -> ask

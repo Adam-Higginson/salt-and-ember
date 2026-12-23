@@ -49,6 +49,16 @@ func refill() -> void:
 	changed.emit(_halves)
 
 
+## Puts back [param left] half-hearts from a save. Never none: nobody comes back
+## to a voyage already beaten.
+func restore(left: int) -> void:
+	var wanted: int = clampi(left, 1, _max_halves)
+	if wanted == _halves:
+		return
+	_halves = wanted
+	changed.emit(_halves)
+
+
 ## Whether the player is down to their last heart (or less of it), but not
 ## out: the moment to be afraid.
 func is_last_heart() -> bool:

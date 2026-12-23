@@ -40,6 +40,8 @@ extends Node3D
 const LIFT_STEP_DEGREES: float = 7.5
 ## How far the camera can rise over an obstacle, in degrees.
 const LIFT_MAX_DEGREES: float = 45.0
+## How far short of a wall the look-ahead stops the arm's ball, in metres: past its margin.
+const LEAD_CLEAR: float = 0.15
 ## A ceiling this close over the camera's pivot counts as a roof, in metres.
 const ROOF_METRES: float = 2.5
 ## A lift that can't reach the comfort length is still taken if it gets the
@@ -51,6 +53,10 @@ const PERSON_TALL: float = 2.1
 ## them, and how far it must back off first, past [member fade_start].
 const STEP_ASIDE_SECONDS: float = 0.12
 const STEP_ASIDE_METRES: float = 0.05
+## The lantern spirit goes when the camera is this near him, and is back once it
+## is this far off, in metres. He glows: up against the lens he lights it all.
+const SPIRIT_GOES: float = 0.75
+const SPIRIT_RETURNS: float = 0.9
 ## How far below their feet it can still be inside them, in metres.
 const PERSON_BELOW: float = 0.3
 ## A person this far to one side of the line from the player to the camera
@@ -513,7 +519,7 @@ func _follow_target(delta: float = 0.0) -> void:
 	var rise: float = global_position.y - anchor.y
 	if absf(rise) < 1.5:
 		anchor.y += clampf(rise * exp(-10.0 * delta), -0.32, 0.32)
-	global_position = anchor + _lead
+	global_position = anchor + _clear_lead(anchor)
 	# Only assist a sustained forward run. Never chase a sideways or backwards input.
 	var turn: float = angle_difference(yaw, yaw_along(motion))
 	if motion.length() < 2.5 or absf(turn) > deg_to_rad(50.0) or _manual > 0.0:
@@ -522,6 +528,36 @@ func _follow_target(delta: float = 0.0) -> void:
 	_forward_time += delta
 	if _forward_time > 0.7:
 		yaw += clampf(turn, -1.0, 1.0) * deg_to_rad(align_degrees) * delta
+
+
+# As much of the look-ahead as keeps the arm's ball out of the walls. A cast
+# ignores whatever its ball starts inside, so with the pivot run up against a
+# wall the arm would flip between no length and all of it, tick by tick.
+func _clear_lead(anchor: Vector3) -> Vector3:
+	if _arm.shape == null or _lead.is_zero_approx():
+		return _lead
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = _arm.shape
+	query.transform = Transform3D(Basis.IDENTITY, anchor)
+	# Asked a little further on, so it stops short of the wall and never on it.
+	var spare: Vector3 = _lead.normalized() * LEAD_CLEAR
+	query.motion = _lead + spare
+	query.collision_mask = _arm.collision_mask
+	query.exclude = _unseen()
+	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
+	if hit.is_empty() or hit[0] >= 1.0:
+		return _lead
+	return (query.motion * hit[0] - spare).limit_length(_lead.length()) \
+			if query.motion.length() * hit[0] > LEAD_CLEAR else Vector3.ZERO
+
+
+# The bodies no cast from the rig should stop at: people, and the player.
+func _unseen() -> Array[RID]:
+	var unseen: Array[RID] = _people.duplicate()
+	var body: CollisionObject3D = _target as CollisionObject3D
+	if body != null:
+		unseen.append(body.get_rid())
+	return unseen
 
 
 # Rises over whatever shortens the arm, and settles back when it's clear.
@@ -590,11 +626,7 @@ func _hides_player(lifted: float, reach: float) -> bool:
 func _is_roofed() -> bool:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 			global_position, global_position + Vector3.UP * ROOF_METRES, _arm.collision_mask)
-	var body: CollisionObject3D = _target as CollisionObject3D
-	var unseen: Array[RID] = _people.duplicate()
-	if body != null:
-		unseen.append(body.get_rid())
-	query.exclude = unseen
+	query.exclude = _unseen()
 	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -608,11 +640,7 @@ func _clear_length(lifted: float) -> float:
 	query.transform = Transform3D(Basis.IDENTITY, global_position)
 	query.motion = along * length
 	query.collision_mask = _arm.collision_mask
-	var unseen: Array[RID] = _people.duplicate()
-	var body: CollisionObject3D = _target as CollisionObject3D
-	if body != null:
-		unseen.append(body.get_rid())
-	query.exclude = unseen
+	query.exclude = _unseen()
 	var hit: PackedFloat32Array = get_world_3d().direct_space_state.cast_motion(query)
 	if hit.is_empty():
 		return length
@@ -648,6 +676,9 @@ func _fade_near() -> void:
 		# The body, and what's carried, so nothing is left hanging in the air.
 		_want_faded(wanted, _target.get_node_or_null(^"Model"), amount)
 		_want_faded(wanted, _target.get_node_or_null(^"CarriedStack"), amount)
+		var spirit: LanternSpirit = _target.get_node_or_null(^"LanternSpirit") as LanternSpirit
+		if spirit != null:
+			_want_faded(wanted, spirit.get_node_or_null(^"Body"), _spirit_aside(spirit, eye) * shown)
 		for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
 			var person: Node3D = node as Node3D
 			if person != null:
@@ -675,11 +706,24 @@ func _step_aside(distance: float) -> float:
 
 # There or gone, like the player.
 func _person_aside(person: Node3D, eye: Vector3) -> float:
-	var id: int = person.get_instance_id()
+	var limit: float = PERSON_RETURNS if _people_gone.has(person.get_instance_id()) \
+			else PERSON_GOES
+	return _ease_aside(person, _person_in_the_way(person, eye) > limit)
+
+
+# The lantern spirit, before he can float across the lens.
+func _spirit_aside(spirit: LanternSpirit, eye: Vector3) -> float:
+	var limit: float = SPIRIT_RETURNS if _people_gone.has(spirit.get_instance_id()) \
+			else SPIRIT_GOES
+	return _ease_aside(spirit, spirit.global_position.distance_to(eye) < limit)
+
+
+# How far gone [param who] is this frame, on the way to going or coming back.
+func _ease_aside(who: Node3D, going: bool) -> float:
+	var id: int = who.get_instance_id()
 	var gone: float = _people_gone.get(id, 0.0)
-	var limit: float = PERSON_RETURNS if gone > 0.0 else PERSON_GOES
-	var goal: float = 1.0 if _person_in_the_way(person, eye) > limit else 0.0
-	gone = move_toward(gone, goal, get_process_delta_time() / STEP_ASIDE_SECONDS)
+	gone = move_toward(gone, 1.0 if going else 0.0,
+			get_process_delta_time() / STEP_ASIDE_SECONDS)
 	if gone > 0.0:
 		_people_gone[id] = gone
 	else:

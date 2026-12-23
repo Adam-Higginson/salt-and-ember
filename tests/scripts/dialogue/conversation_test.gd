@@ -20,10 +20,12 @@ var _hud: Hud3D
 
 func before_test() -> void:
 	Game.dialogue.reset()
+	Game.set_hero_name("")
 
 
 func after_test() -> void:
 	Game.dialogue.reset()
+	Game.set_hero_name("")
 
 
 func test_required_lesson_blocks_skip_only_for_that_film() -> void:
@@ -301,6 +303,25 @@ func test_the_replies_are_the_heros_not_whoever_he_is_talking_to() -> void:
 	assert_object(_conversation.hero()).is_null()
 	assert_array(Array(_box().shown_choices())).is_not_empty()
 	assert_str(_box().speaker_name()).is_empty()
+
+
+func test_your_name_is_said_in_lines_and_replies_and_shown_over_the_replies() -> void:
+	Game.set_hero_name("Maisie-Rose")
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	_box().letters_per_second = 10000.0
+	_begin("heron: Well {name}?\n- I'm {name}. -> END")
+	await physics_ticks(runner, 3)
+	assert_str(_box().line_text()).is_equal("Well Maisie-Rose?")
+	assert_str(_conversation.shown_text()).is_equal("Well Maisie-Rose?")
+	# The script panel finds the line in the file by its written words.
+	assert_str(_conversation.written_text()).is_equal("Well {name}?")
+
+	await press(runner, "interact")
+
+	assert_array(Array(_box().shown_choices())).contains_exactly(["I'm Maisie-Rose."])
+	assert_str(_box().speaker_name()).is_equal("Maisie-Rose")
 
 
 func _begin(script: String, id: StringName = &"test") -> void:

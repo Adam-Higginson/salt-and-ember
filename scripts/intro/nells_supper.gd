@@ -68,6 +68,12 @@ func _ready() -> void:
 	_pot.add_child(_spoon)
 
 
+## A voyage loaded inside Nell's: they do and say what they would if you'd just
+## come in at her door.
+func carry_on_inside() -> void:
+	_ended(&"into_nells")
+
+
 func _started(tree_id: StringName) -> void:
 	if not _inside:
 		return
@@ -126,10 +132,7 @@ func _ended(tree_id: StringName) -> void:
 			_twin.head.say_now("Hi Nell!")
 			_twin.head.said.connect(_answer, CONNECT_ONE_SHOT)
 	if _inside:
-		var fetching: bool = Game.dialogue.is_set(&"home_island_map") \
-				and Game.dialogue.is_set(&"home_journal") \
-				and not Game.dialogue.is_set(&"home_journal_shared")
-		_twin.talk = &"nells_journal" if fetching else &"clem_kitchen"
+		_twin.talk = &"clem_kitchen"
 		if _task == Task.WAITING and Game.dialogue.is_set(&"home_journal_asked"):
 			_begin_supper()
 		var teaching: bool = Game.dialogue.is_set(&"home_family_supper") \

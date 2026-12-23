@@ -19,6 +19,8 @@ uniform float glass = 0.0;
 uniform float roams = 0.0;
 // 0 shows only its shape against the water.
 uniform float detail = 1.0;
+// How much of a shadow it is, 1 for nothing but its shape against the light.
+uniform float gloom = 0.0;
 // How lit from inside the glass is, for one drawn by itself. In a crowd it's
 // the first number of INSTANCE_CUSTOM.
 instance uniform float ember = 0.0;
@@ -73,6 +75,6 @@ void fragment() {
 		// The ironwork round a flame catches it.
 		own = paint * vec3(1.0, 0.46, 0.14) * flame * gutter * 1.5;
 	}
-	ALBEDO = through_water(c, at, CAMERA_POSITION_WORLD)
+	ALBEDO = through_water(c, at, CAMERA_POSITION_WORLD) * (1.0 - gloom)
 			+ own * glow_through(distance(at, CAMERA_POSITION_WORLD));
 }

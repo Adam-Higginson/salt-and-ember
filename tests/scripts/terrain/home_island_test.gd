@@ -94,6 +94,10 @@ func test_the_islanders_and_their_spots_stand_on_the_ground() -> void:
 	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
 	var islanders: Node3D = world.get_node("Islanders") as Node3D
 	var spots: Array[Node] = islanders.get_node("Spots").get_children()
+	# The places on their rounds too (#885).
+	for mark: Node in islanders.find_children("*", "Marker3D", true, false):
+		if mark is IslanderStop:
+			spots.append(mark)
 	assert_int(spots.size()).is_greater(5)
 	var standing: Array[Node3D] = []
 	for spot: Node in spots:

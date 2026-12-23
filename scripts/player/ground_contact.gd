@@ -6,6 +6,7 @@ signal sounded(surface: StringName, landing: bool, skid: bool)
 
 const Surface = preload("res://scripts/player/step_surface.gd")
 const Foley = preload("res://scripts/player/step_sound.gd")
+const VOICES: int = 3
 
 var _player: Player3D
 var _model: CharacterModel
@@ -29,6 +30,20 @@ func _ready() -> void:
 	_model = _player.get_node_or_null("Model/Character") as CharacterModel
 	_player.landed.connect(_land)
 	_player.mantle_started.connect(_mantle)
+	Foley.prepare()
+	# Three reusable voices and emitters let the previous foot finish fading.
+	# Made now, while the scene loads, rather than at the first step.
+	for foot: int in VOICES:
+		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+		add_child(voice)
+		_voices.append(voice)
+		var dust: CPUParticles3D = _emitter()
+		add_child(dust)
+		_grains.append(dust)
+
+
+func _exit_tree() -> void:
+	Foley.finish()
 
 
 func _mantle(seconds: float, _lip: Vector3) -> void:
@@ -104,14 +119,6 @@ func _contact(point: Vector3, motion: Vector3, landing: bool, skid: bool,
 	var force: float = smoothstep(0.0, 5.6, motion.length())
 	if landing:
 		force = clampf(0.7 + drop * 0.06, 0.7, 1.0)
-	# Three reusable voices and emitters let the previous foot finish fading.
-	if _voices.size() <= _next:
-		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
-		add_child(voice)
-		_voices.append(voice)
-		var dust: CPUParticles3D = _emitter()
-		_player.add_child(dust)
-		_grains.append(dust)
 	var sound: AudioStreamPlayer = _voices[_next]
 	var take: int = (_takes.get(surface, 0) + _rng.randi_range(1, Foley.TAKES - 1)) % Foley.TAKES
 	_takes[surface] = take
@@ -123,7 +130,7 @@ func _contact(point: Vector3, motion: Vector3, landing: bool, skid: bool,
 		_player.shore.splash_step(point, motion.length(), landing)
 	elif landing or skid or (force > 0.28 and surface != &"wood") or surface == &"water":
 		_scatter(_grains[_next], surface, point, motion, force, landing, skid)
-	_next = (_next + 1) % 3
+	_next = (_next + 1) % VOICES
 	sounded.emit(surface, landing, skid)
 
 

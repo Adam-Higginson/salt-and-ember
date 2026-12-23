@@ -228,6 +228,10 @@ func _physics_process(delta: float) -> void:
 func arrive() -> void:
 	if phase == Phase.ROWING:
 		phase = Phase.ALONGSIDE
+		# Put away until now: the film and the island see the buoy without it
+		# (#865), and only this job asks for a hand on it.
+		if chain_hand != null:
+			chain_hand.links_shown = true
 
 
 ## Does what interact does now: ties up when you're alongside, or uses the

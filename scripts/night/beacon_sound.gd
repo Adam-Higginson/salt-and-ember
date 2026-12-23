@@ -100,6 +100,15 @@ func start() -> void:
 	_sequence.tween_callback(func() -> void: _steam = _air(true)).set_delay(0.9)
 
 
+## The storm as it is once the bells are cut off, for starting from the climb.
+func start_after_the_bells() -> void:
+	start()
+	_sequence.kill()
+	_peal.kill()
+	if _wind != null:
+		_wind.max_db = -60.0
+
+
 func dead_light() -> void:
 	_play(_steam, -26.0)
 

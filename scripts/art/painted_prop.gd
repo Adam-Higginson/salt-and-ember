@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Props modelled by the scripts in tools/props. Their colours, worn edges and
 ## dark corners are in their vertex colours; the brush strokes over those are
@@ -20,7 +21,7 @@ static func coat(made_of: String) -> ShaderMaterial:
 			return strokes(STONE, 1.1, 0.62)
 		"Plaster":
 			return strokes(STONE, 0.7, 0.97, 0.55)
-		"Wood":
+		"Wood", "WoodPale":
 			return strokes(WOOD, 1.5)
 		"Cloth", "Rag":
 			return strokes(CLOTH, 2.4)
@@ -53,8 +54,21 @@ static func strokes(picture: Texture2D, repeats: float, rough: float = 0.95,
 	return paint
 
 
+## The same coat, blown by the island's shared wind where its model hangs loose.
+static func windblown(paint: ShaderMaterial, scale: float) -> ShaderMaterial:
+	var loose: ShaderMaterial = paint.duplicate() as ShaderMaterial
+	loose.set_shader_parameter(&"wind_scale", scale)
+	return loose
+
+
 static func make(from: PackedScene) -> Node3D:
 	var prop: Node3D = from.instantiate() as Node3D
+	dress(prop)
+	return prop
+
+
+## Paints every part of a prop already in a scene.
+static func dress(prop: Node3D) -> void:
 	var coats: Dictionary[String, ShaderMaterial] = {}
 	for node: Node in prop.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
@@ -70,4 +84,3 @@ static func make(from: PackedScene) -> Node3D:
 				# Godot's importer forgets this for the first material in a file.
 				was.vertex_color_use_as_albedo = true
 				was.vertex_color_is_srgb = true
-	return prop

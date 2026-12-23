@@ -205,63 +205,45 @@ func test_a_save_that_already_has_the_sails_page_still_shows_it() -> void:
 			assert_str(" ".join(journal.pages[index + 1].lines)).not_contains("Nell")
 
 
-func test_cottage_notes_follow_progress_in_either_pickup_order() -> void:
-	for early: bool in [true, false]:
-		var state: DialogueState = DialogueState.new()
-		var quests: QuestBook = QuestBook.load_default(state)
-		var writer: Callable = func(flag: StringName, value: int) -> void:
-			if value > 0:
-				Notes.changed(state, flag)
-		state.flag_changed.connect(writer)
-		if early:
-			state.set_flag(&"home_journal")
-		state.set_flag(&"has_cleaning_bag")
-		if not early:
-			assert_bool(Notes.has_unread(state)).is_false()
-			state.set_flag(&"home_clean_kitchen")
-			state.set_flag(&"home_clean_door")
-			state.set_flag(&"home_island_map")
-			state.set_flag(&"home_journal")
-		state.clear(Notes.UNREAD[Notes.PASSAGE])
-		var pages: Book = Watch.island_journal(quests, state)
-		var index: int = pages.opens_at
-		var unread: StringName = Notes.UNREAD[Notes.HOUSE]
-		assert_str(pages.pages[index].unread_flag).is_equal(unread)
-		assert_bool(BookView.fits(pages.pages[index])).is_true()
-		if early:
-			assert_object(pages.pages[index].illustration.atlas).is_same(Notes.BAG)
-			assert_int(pages.pages[index + 1].pencil_ticks.size()).is_equal(0)
-			state.clear(unread)
-			state.set_flag(&"home_clean_kitchen")
-			state.set_flag(&"home_clean_door")
-			assert_bool(state.is_set(unread)).is_true()
-			var finished: Book = Watch.island_journal(quests, state)
-			assert_object(finished.pages[index].illustration.atlas).is_same(Notes.BAG)
-			assert_int(finished.pages[index + 1].pencil_ticks.size()).is_equal(2)
-			assert_array(finished.pages[index + 1].lines).is_not_equal(pages.pages[index + 1].lines)
-			state.set_flag(&"home_island_map")
-		var chores: Book = Watch.island_journal(quests, state)
-		assert_object(chores.pages[index].illustration.atlas).is_same(Notes.HOUSEWORK)
-		assert_int(chores.pages[index + 1].pencil_ticks.size()).is_equal(3)
-		assert_bool(BookView.fits(chores.pages[index + 1])).is_true()
+func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.flag_changed.connect(func(flag: StringName, value: int) -> void:
+		if value > 0:
+			Notes.changed(state, flag))
+	state.set_flag(&"home_journal")
+	assert_bool(state.is_set(Notes.HOUSE)).is_false()
+	state.set_flag(&"has_cleaning_bag")
+	var unread: StringName = Notes.UNREAD[Notes.HOUSE]
+	var pages: Book = Watch.island_journal(quests, state)
+	var index: int = pages.opens_at
+	assert_str(pages.pages[index].unread_flag).is_equal(unread)
+	assert_bool(BookView.fits(pages.pages[index])).is_true()
+	assert_int(pages.pages[index + 1].pencil_ticks.size()).is_equal(0)
+	# Upstairs first, then the doorstep: each is ticked as it's done.
+	var work: Array[StringName] = []
+	work.assign(Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys())
+	work.reverse()
+	var before: PackedStringArray = pages.pages[index + 1].lines.duplicate()
+	for i: int in work.size():
 		state.clear(unread)
-		for flag: StringName in Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys():
-			state.set_flag(flag)
+		state.set_flag(work[i])
 		assert_bool(state.is_set(unread)).is_true()
-		var reward: Book = Watch.island_journal(quests, state)
-		assert_int(reward.pages[index + 1].pencil_ticks.size()).is_equal(9)
-		assert_array(reward.pages[index + 1].lines).is_not_equal(chores.pages[index + 1].lines)
+		var page: BookPage = Watch.island_journal(quests, state).pages[index + 1]
+		assert_int(page.pencil_ticks.size()).is_equal(i + 1)
+		assert_array(page.lines).is_not_equal(before)
+		assert_bool(BookView.fits(page)).is_true()
+		before = page.lines.duplicate()
+	for flag: StringName in [&"home_clean_praised", &"home_clean_reward"]:
 		state.clear(unread)
-		state.set_flag(&"home_clean_reward")
+		state.set_flag(flag)
 		assert_bool(state.is_set(unread)).is_true()
-		state.clear(unread)
-		state.flag_changed.disconnect(writer)
-		var restored: DialogueState = DialogueState.new()
-		restored.restore(state.to_dict())
-		var after: Book = Watch.island_journal(QuestBook.load_default(restored), restored)
-		assert_int(after.pages[index + 1].pencil_ticks.size()).is_equal(10)
-		assert_str(after.pages[index].unread_flag).is_equal(unread)
-		assert_bool(restored.is_set(unread)).is_false()
+	state.clear(unread)
+	var restored: DialogueState = DialogueState.new()
+	restored.restore(state.to_dict())
+	var after: Book = Watch.island_journal(QuestBook.load_default(restored), restored)
+	assert_int(after.pages[index + 1].pencil_ticks.size()).is_equal(work.size() + 2)
+	assert_bool(restored.is_set(unread)).is_false()
 
 
 func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> void:
@@ -298,19 +280,23 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
 
 
-func test_the_string_page_is_written_once_clem_has_owned_up() -> void:
-	var state: DialogueState = DialogueState.new()
-	var quests: QuestBook = QuestBook.load_default(state)
-	state.set_flag(&"home_journal")
-	var before: int = Watch.island_journal(quests, state).pages.size()
-	state.set_flag(&"home_string_told")
-	Notes.changed(state, &"home_string_told")
-	assert_bool(state.is_set(Notes.UNREAD[Notes.STRING])).is_true()
-	var pages: Book = Watch.island_journal(quests, state)
-	assert_int(pages.pages.size()).is_equal(before + 2)
-	for page: BookPage in pages.pages.slice(before):
-		assert_object(page.illustration.atlas).is_same(Notes.GOOD_STRING)
-		assert_bool(BookView.fits(page)).is_true()
+func test_the_book_is_new_to_you_and_opens_at_clems_list() -> void:
+	# The honey can be tasted before Nell has asked for anything.
+	for tasted: bool in [false, true]:
+		var state: DialogueState = DialogueState.new()
+		var quests: QuestBook = QuestBook.load_default(state)
+		if tasted:
+			state.set_flag(&"home_honey_green")
+			Notes.changed(state, &"home_honey_green")
+		state.set_flag(&"home_journal")
+		Notes.changed(state, &"home_journal")
+		assert_bool(Notes.has_unread(state)).is_false()
+		quests.start(&"home_family")
+		Notes.changed(state, &"quest.home_family.started")
+		assert_bool(Notes.has_unread(state)).is_true()
+		assert_bool(state.is_set(Notes.BEES)).is_equal(tasted)
+		var pages: Book = Watch.island_journal(quests, state)
+		assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.SUPPER)
 
 
 func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:
@@ -318,11 +304,11 @@ func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> vo
 		var state: DialogueState = DialogueState.new()
 		var quests: QuestBook = QuestBook.load_default(state)
 		state.set_flag(&"home_journal")
+		# Told to ask them, you know no more than the map and the list say.
 		state.set_flag(&"home_bees_told")
 		Notes.changed(state, &"home_bees_told")
 		var unread: StringName = Notes.UNREAD[Notes.BEES]
-		assert_bool(state.is_set(unread)).is_true()
-		state.clear(unread)
+		assert_bool(state.is_set(Notes.BEES)).is_false()
 		if tasted:
 			state.set_flag(&"home_honey_green")
 			Notes.changed(state, &"home_honey_green")

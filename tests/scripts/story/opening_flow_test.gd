@@ -33,8 +33,8 @@ func after_test() -> void:
 	Game.pockets.restore(_pockets)
 	# The rescue dims the shared lantern. Later home scenes need their own starting state.
 	Game.dialogue.set_flag(LanternSpirit.LOW_FLAG, _previous_low)
-	if FileAccess.file_exists(SaveGame.path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+	use_test_saves()
+	erase_test_save()
 
 
 # --- Booting ---------------------------------------------------------------------------
@@ -49,7 +49,6 @@ func test_continue_enters_the_ship_after_its_old_menu() -> void:
 
 
 func test_the_boot_scene_goes_to_the_opening_when_there_is_no_save() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 	var went: Array[String] = []
 	var boot: Boot = _boot(went)
 	boot.go()
@@ -74,7 +73,7 @@ func test_an_old_format_save_counts_as_no_save() -> void:
 	assert_bool(Boot.has_saved_voyage()).is_false()
 
 
-func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> void:
+func test_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
 	assert_bool(SaveGame.write(old)).is_true()
 	_flow.beats = OpeningFlow.default_beats()
@@ -91,6 +90,8 @@ func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> v
 	(menu.find_child("NewGame", true, false) as Button).pressed.emit()
 	await wait_for_signal(home.title.choice.visibility_changed, 8.0)
 	assert_bool(home.title.choice.is_open()).is_true()
+	# Nothing is kept until there is somebody to keep it for.
+	assert_int(VoyageSlots.first_empty()).is_equal(2)
 	home.title.choice.choose(PlayerLook.Body.BOY)
 	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
 	assert_float(home.boat.global_position.distance_to(offshore)).is_greater(100.0)
@@ -104,7 +105,10 @@ func test_new_game_from_a_save_keeps_the_file_and_reaches_the_island_film() -> v
 	assert_bool(filter.is_visible_in_tree()).is_true()
 	assert_float(home.boat.global_position.distance_to(home.home_centre.global_position)) \
 			.is_less(home.far_radius)
-	assert_int(SaveGame.look_of(SaveGame.read())).is_equal(PlayerLook.Body.GIRL)
+	assert_int(VoyageSlots.summary(1).look).is_equal(PlayerLook.Body.GIRL)
+	assert_int(VoyageSlots.current).is_equal(2)
+	assert_str(String(VoyageSlots.summary(2).where)).is_equal("home")
+	assert_int(VoyageSlots.summary(2).look).is_equal(PlayerLook.Body.BOY)
 	home.walk.conversation.stop()
 
 
@@ -125,6 +129,35 @@ func test_continue_from_the_island_menu_restores_the_saved_look() -> void:
 	opening.title_seconds = 0.01
 	assert_bool(await wait_for_signal(opening.finished, 12.0)).is_true()
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+
+
+func test_a_voyage_only_just_named_continues_from_the_first_film() -> void:
+	VoyageSlots.use(3)
+	Game.set_look(PlayerLook.Body.GIRL)
+	Game.set_hero_name("Ola")
+	VoyageSlots.begin(3)
+	Game.new_game()
+	Game.set_look(PlayerLook.Body.BOY)
+	VoyageSlots.use(1)
+	_flow.beats = OpeningFlow.default_beats()
+	_flow.begin()
+	await wait_for_signal(_flow.beat_started)
+	var menu: VoyageMenu = (_flow.scene as HomeWaters).title.voyage_menu
+	(menu.find_child("Continue", true, false) as Button).pressed.emit()
+	await wait_for_signal(_flow.beat_started, 12.0)
+	assert_array(_flow.played).is_equal([&"home_waters", &"home_waters"])
+	assert_int(VoyageSlots.current).is_equal(3)
+	assert_str(Game.hero_name).is_equal("Ola")
+	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
+	var home: HomeWaters = _flow.scene as HomeWaters
+	for i: int in 300:
+		if home.walk.conversation.is_active():
+			break
+		await get_tree().physics_frame
+	assert_bool(home.walk.conversation.is_active()).is_true()
+	assert_bool(home.title.choice.is_open()).is_false()
+	home.walk.conversation.stop()
+	Game.set_hero_name("")
 
 
 func test_the_boot_scene_is_bare() -> void:

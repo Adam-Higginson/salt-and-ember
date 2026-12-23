@@ -1,223 +1,28 @@
 [gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="Wood"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="Dark"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/net.tres" id="Net"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/rope.tres" id="Rope"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/tarred_rope.tres" id="Tar"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/red_cloth.tres" id="Red"]
-
-[sub_resource type="BoxMesh" id="Block"]
-size = Vector3(1, 1, 1)
-
-[sub_resource type="TorusMesh" id="Grip"]
-inner_radius = 0.072
-outer_radius = 0.098
-rings = 16
-ring_segments = 6
-
-[sub_resource type="CylinderMesh" id="Line"]
-top_radius = 0.014
-bottom_radius = 0.014
-height = 1.0
-radial_segments = 7
-
-[sub_resource type="CylinderMesh" id="Netting"]
-top_radius = 0.192
-bottom_radius = 0.192
-height = 0.55
-radial_segments = 14
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="CylinderMesh" id="Funnel"]
-top_radius = 0.188
-bottom_radius = 0.069
-height = 0.12
-radial_segments = 14
-cap_top = false
-cap_bottom = false
-
-[sub_resource type="TorusMesh" id="Hoop"]
-inner_radius = 0.182
-outer_radius = 0.212
-rings = 18
-ring_segments = 6
-
-[sub_resource type="TorusMesh" id="Throat"]
-inner_radius = 0.062
-outer_radius = 0.078
-rings = 14
-ring_segments = 5
-
-[sub_resource type="CylinderMesh" id="Cork"]
-top_radius = 0.047
-bottom_radius = 0.047
-height = 0.129
-radial_segments = 10
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="Script" path="res://scripts/props/swinging.gd" id="swing"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/crab_pot.glb" id="crab_pot"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/crab_lashing.glb" id="lashing"]
 
 [node name="CrabPot" type="Node3D"]
-editor_description = "A creel at the sea end of the jetty. The origin is the beam at deck level. Leave the reach on the parent haul."
+editor_description = "A creel at the sea end of the jetty. The origin is the beam at deck level. Leave the reach on the parent haul. Built by tools/props/home_props.py."
 
-[node name="Handle" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.0, 0, 0, 0, 0.0, -1.0, 0, 1.0, 0.0, 0, 0.157, 0.035)
-material_override = ExtResource("Rope")
-mesh = SubResource("Grip")
+[node name="Swing" type="Node3D" parent="."]
+script = ExtResource("swing")
+swing_degrees = 1.5
+period = 3.9
+wind_exposed = true
+wind_lean_degrees = 3.0
+wind_gust_degrees = 2.0
+gale_shake_degrees = 5.0
+most_sideways_degrees = 9.0
 
-[node name="Whipping" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.6, 0, 0, 0, 0.08, 0, 0, 0, 1.6, 0, 0.082, 0.036)
-material_override = ExtResource("Tar")
-mesh = SubResource("Line")
+[node name="Model" type="Node3D" parent="Swing"]
+script = ExtResource("painted")
+model = ExtResource("crab_pot")
 
-[node name="Lashing1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.493, 0, 0, 0, 0.0, -0.493, 0, 0.493, 0.0, 0, 0, -0.049)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="Lashing2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.493, 0, 0, 0, 0.0, -0.493, 0, 0.493, 0.0, 0, 0, -0.015)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="Lashing3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.493, 0, 0, 0, 0.0, -0.493, 0, 0.493, 0.0, 0, 0, 0.019)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="Lashing4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.493, 0, 0, 0, 0.0, -0.493, 0, 0.493, 0.0, 0, 0, 0.053)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="Drop" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.18, 0, 0, 0, 0.402, 0, 0, 0, 1.18, 0, -0.254, 0)
-material_override = ExtResource("Tar")
-mesh = SubResource("Line")
-
-[node name="Cork" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0, 0.14, 0.036)
-material_override = ExtResource("Wood")
-mesh = SubResource("Cork")
-
-[node name="Mark" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.03, 0, 0, 0, 0.39, 0, 0, 0, 1.03, 0, 0.158, 0.036)
-material_override = ExtResource("Red")
-mesh = SubResource("Cork")
-
-[node name="Swivel" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.206, 0, 0, 0, 0.0, -0.206, 0, 0.206, 0.0, 0, -0.458, 0)
-material_override = ExtResource("Tar")
-mesh = SubResource("Hoop")
-
-[node name="Creel" type="Node3D" parent="."]
-position = Vector3(0, -0.87, 0)
-
-[node name="Netting" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, 0, 0, 0)
-material_override = ExtResource("Net")
-mesh = SubResource("Netting")
-
-[node name="BellyBand" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, 0, 0, 0)
-material_override = ExtResource("Tar")
-mesh = SubResource("Hoop")
-
-[node name="LeftBridle" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.688355, 0.240099, 0, -0.725374, 0.227845, 0, 0, 0, 1.0, -0.117, 0.303, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Line")
-
-[node name="LeftHoop" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, -0.269, 0, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="LeftBand" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, -0.225, 0, 0)
-material_override = ExtResource("Tar")
-mesh = SubResource("Hoop")
-
-[node name="LeftFunnel" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, -0.215, 0, 0)
-material_override = ExtResource("Net")
-mesh = SubResource("Funnel")
-
-[node name="LeftMouth" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, -0.155, 0, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Throat")
-
-[node name="RightBridle" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.688355, -0.240099, 0, 0.725374, 0.227845, 0, 0, 0, 1.0, 0.117, 0.303, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Line")
-
-[node name="RightHoop" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, 0.269, 0, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Hoop")
-
-[node name="RightBand" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, 0.225, 0, 0)
-material_override = ExtResource("Tar")
-mesh = SubResource("Hoop")
-
-[node name="RightFunnel" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, 1.0, 0, -1.0, 0.0, 0, 0, 0, 1.0, 0.215, 0, 0)
-material_override = ExtResource("Net")
-mesh = SubResource("Funnel")
-
-[node name="RightMouth" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.0, -1.0, 0, 1.0, 0.0, 0, 0, 0, 1.0, 0.155, 0, 0)
-material_override = ExtResource("Rope")
-mesh = SubResource("Throat")
-
-[node name="Lath01" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, 0.018, 0, 0, 0, 0.051, 0, 0.197, 0)
-material_override = ExtResource("Dark")
-mesh = SubResource("Block")
-
-[node name="Lath02" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, 0.014562, -0.029977, 0, 0.01058, 0.04126, 0, 0.159376, 0.115794)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath03" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, 0.005562, -0.048504, 0, 0.017119, 0.01576, 0, 0.060876, 0.187358)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath04" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, -0.005562, -0.048504, 0, 0.017119, -0.01576, 0, -0.060876, 0.187358)
-material_override = ExtResource("Dark")
-mesh = SubResource("Block")
-
-[node name="Lath05" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, -0.014562, -0.029977, 0, 0.01058, -0.04126, 0, -0.159376, 0.115794)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath06" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, -0.018, -0.0, 0, 0.0, -0.051, 0, -0.197, 0.0)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath07" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, -0.014562, 0.029977, 0, -0.01058, -0.04126, 0, -0.159376, -0.115794)
-material_override = ExtResource("Dark")
-mesh = SubResource("Block")
-
-[node name="Lath08" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, -0.005562, 0.048504, 0, -0.017119, -0.01576, 0, -0.060876, -0.187358)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath09" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, 0.005562, 0.048504, 0, -0.017119, 0.01576, 0, 0.060876, -0.187358)
-material_override = ExtResource("Wood")
-mesh = SubResource("Block")
-
-[node name="Lath10" type="MeshInstance3D" parent="Creel"]
-transform = Transform3D(0.577, 0, 0, 0, 0.014562, 0.029977, 0, -0.01058, 0.04126, 0, 0.159376, -0.115794)
-material_override = ExtResource("Dark")
-mesh = SubResource("Block")
+[node name="Lashing" type="Node3D" parent="."]
+editor_description = "The rope round the arm. It stays still while the creel swings."
+script = ExtResource("painted")
+model = ExtResource("lashing")

@@ -27,6 +27,7 @@ var _filming: bool = false
 var _note: PanelContainer
 var _badge: UnreadBadge
 var _recipe_badge: UnreadBadge
+var _supper_list: SupperList
 var _dirty: bool = true
 var _remaining: float = 0.0
 var _objective: String = ""
@@ -80,6 +81,10 @@ class Guide:
 		who.add_child(_block)
 		_block.global_transform = Transform3D(Basis.looking_at(front), spot + Vector3.UP)
 		line = words
+		# They may be out on their round: they'd walk on out of the lane.
+		var walker: PersonWalker = who.get_node_or_null(^"Walker") as PersonWalker
+		if walker != null:
+			walker.stop()
 		_home = who.global_transform
 		_talk = who.talk
 		_directed = who.directed
@@ -138,6 +143,15 @@ func _ready() -> void:
 		_walk.hud.add_child(_badge)
 		_recipe_badge = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
 		_walk.hud.add_child(_recipe_badge)
+		_supper_list = SupperList.new()
+		_walk.hud.add_child(_supper_list)
+		var hud: Hud3D = _walk.hud as Hud3D
+		# The HUD makes its toolbar, which takes the pictures, as it starts.
+		if hud.is_node_ready():
+			_supper_list.setup(hud.icons())
+		else:
+			hud.ready.connect(func() -> void: _supper_list.setup(hud.icons()), CONNECT_ONE_SHOT)
+		_supper_list.refresh(Game.dialogue, true)
 	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
 	if whale != null:
 		var observer: Sighting = Sighting.new()
@@ -151,8 +165,6 @@ func _ready() -> void:
 	_box.home_tune_played.connect(_sing_along)
 	Game.dialogue.restored.connect(_restore)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
-	# Whether you can afford the shopping changes the note.
-	Game.pockets.coins_changed.connect(_on_coins_changed)
 
 
 func _start_film(tree_id: StringName) -> void:
@@ -231,20 +243,17 @@ func _process(delta: float) -> void:
 		if quest != null:
 			words = Game.quests.current_stage(quest.id).objective
 			if quest.id == &"home_family" and Game.quests.current_stage(quest.id).id == &"gather":
-				var to_buy: String = Shopping.objective(Game.dialogue, Game.pockets.coins)
-				if Game.dialogue.is_set(&"home_supper_thyme"):
-					words = to_buy
-				elif not Game.dialogue.is_set(&"home_bees_told"):
+				words = Shopping.objective(Game.dialogue)
+				if not Shopping.has_thyme(Game.dialogue) \
+						and not Game.dialogue.is_set(&"home_bees_told"):
 					# An older voyage, from when the thyme was in Bea's garden.
 					words = "Ask Nell where to find the thyme for Gran's stew."
-				elif to_buy.is_empty():
-					words = "Find the wild thyme Gran used in her stew."
 			elif quest.id == &"home_family" and Game.dialogue.is_set(&"home_thyme_found") \
 					and not Game.dialogue.is_set(&"home_thyme_shown") \
 					and not Game.dialogue.is_set(&"home_supper_cut"):
 				words = "Show Nell the thyme you found."
 			if quest.id == &"home_wood" and Game.quests.current_stage(quest.id).id == &"lamp":
-				words = LampErrand.objective(Game.pockets.coins)
+				words = LampErrand.OBJECTIVE
 			# In the wood the trip to the hideout takes the note.
 			if quest.id == &"home_sail" and Game.dialogue.is_set(&"home_wood_entered"):
 				if not Game.dialogue.is_set(&"home_briar_cleared"):
@@ -253,11 +262,6 @@ func _process(delta: float) -> void:
 					words = "Take the side path to the hideout and fetch your flag."
 				else:
 					words = "Hear what the Returners have to say."
-			if quest.id == &"home_voyage" and Game.quests.current_stage(quest.id).id == &"clean":
-				if Game.dialogue.is_set(&"home_clean_kitchen"):
-					words = "Scrub the muddy boards by the front door."
-				elif Game.dialogue.is_set(&"home_clean_door"):
-					words = "Wash the kitchen window."
 		if words != _objective:
 			_objective = words
 			(_note.get_node(^"Lines/Next") as Label).text = words
@@ -270,6 +274,7 @@ func _process(delta: float) -> void:
 	_recipe_badge.visible = can_read and Recipes.has_unread(Game.dialogue)
 	# The pot stands beside the book, or in its place when it's alone.
 	_recipe_badge.position = BADGE_PLACE + (BADGE_STEP if _badge.visible else Vector2.ZERO)
+	_supper_list.step(Game.dialogue, exploring, delta)
 	_note.visible = Game.dialogue.is_set(&"home_first_watch") and exploring \
 			and _remaining > 0.0 and (_fighter == null or _fighter.woodland_opponent == null)
 	if _note.visible:
@@ -402,6 +407,8 @@ func _restore() -> void:
 	_objective = ""
 	_remaining = 0.0
 	_dirty = true
+	if _supper_list != null:
+		_supper_list.refresh(Game.dialogue, true)
 	if _walk.phase != HomeWalk.Phase.ASHORE or not Game.dialogue.is_set(&"home_first_watch"):
 		return
 	var spirit: LanternSpirit = _walk.player.get_node(^"LanternSpirit") as LanternSpirit
@@ -410,14 +417,14 @@ func _restore() -> void:
 		spirit.snap_to_player()
 
 
-func _on_coins_changed(_coins: int, _change: int) -> void:
-	_dirty = true
-
-
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	_dirty = true
+	if _supper_list != null:
+		_supper_list.refresh(Game.dialogue)
 	if value != 0:
 		Notes.changed(Game.dialogue, flag)
+		if flag == &"home_journal":
+			Game.pockets.keep(&"voyage_journal")
 		if _recipe_badge != null and Recipes.is_unread_flag(flag):
 			_recipe_badge.flash()
 	if value == 0 or _walk.phase != HomeWalk.Phase.ASHORE or not _box.is_node_ready():

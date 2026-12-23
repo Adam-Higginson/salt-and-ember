@@ -48,6 +48,8 @@ enum Severity { ERROR, WARNING }
 const CLIP_CUES: PackedStringArray = ["play", "start", "queue"]
 ## The cues that name a mark as the second word after them.
 const MARK_CUES: PackedStringArray = ["place", "go", "walk", "send", "face"]
+## The cues whose words are said, so have the player's name filled in (#867).
+const NAMING_CUES: PackedStringArray = ["say", "say_in"]
 ## The cues that move a face (#415).
 const FACE_CUES: PackedStringArray = ["mood", "gaze", "blink", "watch"]
 ## What [code]@walk[/code] and [code]@send[/code] may say instead of a mark.
@@ -477,6 +479,7 @@ func check_dialogue_text(id: StringName, text: String) -> void:
 			_flag_set(step.flag, place)
 		elif step.kind == DialogueStep.Kind.CUE:
 			_check_cue(step, place)
+		_check_name(step, place)
 
 
 ## Checks one script's text: the flags it names, and any fields tagged for the
@@ -560,12 +563,15 @@ func check_scene_text(path: String, text: String) -> void:
 	_check_scene_actions(path, scene)
 
 
-## Checks one scene or resource's text for a mesh saved into it.
+## Checks one scene or resource's text for a mesh saved into it. Pointing at a
+## model file of its own (an .obj) is fine: the scene holds none of its data.
 func check_meshes(path: String, text: String) -> void:
 	if registry.own_meshes.has(path):
 		return
+	var held: String = SceneText.regex("model_file",
+			"\\[ext_resource [^\\n]*path=\"[^\"]*\\.obj\"[^\\n]*\\]").sub(text, "", true)
 	for mesh: String in MESH_TYPES:
-		if text.contains("type=\"%s\"" % mesh):
+		if held.contains("type=\"%s\"" % mesh):
 			_add(Severity.ERROR, &"mesh", path,
 					"has %s data saved in it. A model from third-party art must never be saved "
 					% mesh + "into a scene (this repo is public). If this one is our own, "
@@ -638,6 +644,22 @@ func _read_condition(condition: String, place: String) -> void:
 
 
 # ---- cues ------------------------------------------------------------------
+
+# The player's name, in words that are said or shown. Only what is said has it
+# filled in: a prompt or a title would show {name} as it is.
+func _check_name(step: DialogueStep, place: String) -> void:
+	var words: String = step.text
+	if step.kind == DialogueStep.Kind.CUE:
+		words = " ".join(step.args)
+		if not NAMING_CUES.has(String(step.cue)) and words.contains(PlayerName.TOKEN):
+			_add(Severity.ERROR, &"syntax", place,
+					"@%s doesn't fill in %s: only lines, replies and @say do"
+					% [step.cue, PlayerName.TOKEN])
+	for wrong: String in PlayerName.mistakes_in(words):
+		_add(Severity.ERROR, &"syntax", place,
+				"'%s' would be shown as it is: the player's name is written %s"
+				% [wrong, PlayerName.TOKEN])
+
 
 func _check_cue(step: DialogueStep, place: String) -> void:
 	var cue: String = String(step.cue)

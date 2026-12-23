@@ -25,6 +25,21 @@ lantern: I'll try.
 @face heron player
 @shot the_three cut
 @wait 0.6
+? ship_captain_stirred
+-> who_you_are
+-> the_heading
+
+# He woke by his cabin door, asked who you were and passed out before you
+# could say (heron.dlg, stirs). This is the answer.
+~ who_you_are
+heron: I asked who you were. I don't believe I stayed awake for the answer.
+- {name}. -> your_name
+
+~ your_name
+heron: {name}. Good.
+-> the_heading
+
+~ the_heading
 ? home_first_watch
 -> gran
 heron: We've lost a little time, but we haven't lost our way.
@@ -52,7 +67,7 @@ heron: If she knew a way through the fog, someone there might know it too.
 ? home_crossing_reply == 1
 lantern: We ought to find you some dry socks before we go ashore.
 ? home_crossing_reply == 2
-narrator: The captain opens his log. You write two names on the same line.
+narrator: The captain opens his log. You write two names on the same line: Clem, and {name}.
 ? home_crossing_reply == 3
 lantern: I'll wake you for breakfast. We can take it up to the lookout when we get back.
 -> sleep
