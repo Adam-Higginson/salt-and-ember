@@ -55,8 +55,8 @@ def rack():
     bits = []
     for s in (-1, 1):
         x = s * .62
-        bits.append(pole([(x + .04 * s, -.02, -1.0), (x, 0, .6), (x - .02 * s, .02, 1.26)], .062, wood, 3 + s))
-        bits.append(pole([(x + .02 * s, .62, -.9), (x + .01 * s, .28, .3), (x, .03, .95)], .045, pale, 7 + s))
+        bits.append(pole([(x + .04 * s, -.02, -.72), (x, 0, .6), (x - .02 * s, .02, 1.26)], .062, wood, 3 + s))
+        bits.append(pole([(x + .02 * s, .62, -.62), (x + .01 * s, .28, .3), (x, .03, .95)], .045, pale, 7 + s))
         bits.append(bound(Vector((x, .01, .9)), .085, 5, .034, rope))
     bits.append(pole([(-.95, .02, 1.05), (0, .02, 1.0), (.98, .02, 1.07)], .05, pale, 12))
     # The rag, knotted round the bar's end and hanging.

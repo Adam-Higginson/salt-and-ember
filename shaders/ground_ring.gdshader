@@ -43,8 +43,10 @@ void fragment() {
 				* vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_texture, SCREEN_UV, 0.0).r, 1.0);
 		vec3 ground = (INV_VIEW_MATRIX * vec4(view.xyz / view.w, 1.0)).xyz;
 		at = ground.xz - NODE_POSITION_WORLD.xz;
+		// Not up walls and heads, but well below, for food held or hung over the ground.
+		float over = ground.y - NODE_POSITION_WORLD.y;
 		dry = smoothstep(dry_above, dry_above + 0.06, ground.y)
-				* (1.0 - smoothstep(0.7, 1.0, abs(ground.y - NODE_POSITION_WORLD.y)));
+				* (1.0 - smoothstep(0.7, 1.0, over)) * smoothstep(-3.0, -2.4, over);
 	}
 	float out_from = length(at);
 	vec2 way = at / max(out_from, 0.001);
