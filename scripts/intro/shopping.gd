@@ -6,8 +6,8 @@ extends RefCounted
 ## conversation, which marks them sold, so a voyage that bought them with its
 ## own coins before #862 has them too.
 
-const HERRING: StringName = &"shop.fishmonger.herring"
-const SPICE: StringName = &"shop.general_store.spice_packet"
+const HERRING: StringName = &"home_supper_herring"
+const SPICE: StringName = &"home_supper_spice"
 const THYME: StringName = &"home_supper_thyme"
 
 
