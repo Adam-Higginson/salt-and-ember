@@ -4,10 +4,13 @@
 // Past this many metres the light has reached all of her.
 const float WHOLE = 200.0;
 // Where the light starts, and how far it has got, in metres.
-instance uniform vec3 source = vec3(0.0, 6.6, -25.9);
+instance uniform vec3 source = vec3(0.0, 6.6, -25.0);
 instance uniform float reach = 0.0;
 // 1 for a piece only the ghost has, 2 for one only the kept ship has.
 instance uniform float only = 0.0;
+// How she is rolling: turns rolled through, the widest swing in radians, and how
+// hard the wind blows, 0 to 1 (ship_state.gd).
+instance uniform vec4 swing = vec4(0.0);
 uniform vec4 ember : source_color = vec4(1.0, 0.5, 0.14, 1.0);
 
 varying vec3 spot;

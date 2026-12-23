@@ -12,6 +12,9 @@ She is two ships in one: the ghost found in the fog and the ship she was. Most
 timbers serve both, and their paint decides which you see. Where they differ (a
 sprung plank, a torn sail, weed) the piece is in a mesh whose name ends in Ghost
 or Kept, and scenes/workshop/ship_state.gd shows the right ones.
+
+What hangs, billows or trails carries how in a second set of UVs (Part.sway), and
+the paint's shader moves it as she rolls.
 """
 from math import atan2, cos, hypot, pi, sin, sqrt, tau
 from pathlib import Path
@@ -91,6 +94,7 @@ class Part:
 
     def __init__(self, name):
         self.name, self.only, self.bins = name, "", {}
+        self.sway = None  # gives (a kind plus where in its swing, how much) at a point: see hangs()
 
     def face(self, paint, pts, uvs, tints, out):
         pts = [V(p) for p in pts]
@@ -98,16 +102,17 @@ class Part:
         for a, b in zip(pts, pts[1:] + pts[:1]):
             normal += a.cross(b)
         order = range(len(pts)) if normal.dot(V(out)) >= 0 else range(len(pts) - 1, -1, -1)
-        points, faces, slots, st, colours = self.bins.setdefault(self.only, ([], [], [], [], []))
+        points, faces, slots, st, colours, sways = self.bins.setdefault(self.only, ([], [], [], [], [], []))
         base = len(points)
         points += [(p.x, -p.z, p.y) for p in pts]
         faces.append([base + i for i in order])
         st += [uvs[i] for i in order]
         colours += [tints[i] for i in order]
+        sways += [self.sway(pts[i]) if self.sway else (0, 0) for i in order]
         slots.append(paint)
 
     def finish(self, smooth=62):
-        for only, (points, faces, slots, st, colours) in self.bins.items():
+        for only, (points, faces, slots, st, colours, sways) in self.bins.items():
             mesh = bpy.data.meshes.new(self.name + only)
             mesh.from_pydata(points, [], faces)
             names = list(dict.fromkeys(slots))
@@ -117,8 +122,12 @@ class Part:
             mesh.polygons.foreach_set("use_smooth", [True] * len(slots))
             # Adding a layer moves the others, so make both before holding either.
             mesh.uv_layers.new(name="UVMap")
+            if any(amount for _, amount in sways):
+                mesh.uv_layers.new(name="Sway")
             mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
             mesh.uv_layers["UVMap"].data.foreach_set("uv", np.array(st, dtype=np.float32).ravel())
+            if "Sway" in mesh.uv_layers:  # the file format counts v down from one
+                mesh.uv_layers["Sway"].data.foreach_set("uv", np.array([(kind, 1 - amount) for kind, amount in sways], dtype=np.float32).ravel())
             four = np.ones((len(colours), 4), dtype=np.float32)
             four[:, :3] = np.clip(np.array(colours), 0, 1.6) / 1.6
             mesh.color_attributes["Col"].data.foreach_set("color", four.ravel())
@@ -134,6 +143,21 @@ class Part:
             # corners and lies flat on the board.
             weigh = thing.modifiers.new("Weigh", "WEIGHTED_NORMAL")
             weigh.keep_sharp, weigh.weight = True, 80
+
+
+HANGS, BILLOWS, STRUNG, TRAILS = 0, 1, 2, 3
+
+
+def hangs(top, kind=HANGS):
+    """Swings from a hook at height top: a stiff thing, or one that TRAILS."""
+    lag = chip.uniform(.02, .2)
+    return lambda p: (kind + lag, max(top - p.y, 0))
+
+
+def strung(low, high, much=1.0):
+    """A line made fast at both heights, quivering in between."""
+    lag = chip.uniform(.05, .95)
+    return lambda p: (STRUNG + lag, much * sin(pi * clamp((p.y - low) / (high - low))))
 
 
 def shade(base=.92, spread=.12):
@@ -699,7 +723,7 @@ def rooms():
             a, b = V((x0, 0, z0)), V((x1, 0, z1))
             way = (b - a).normalized()
             out = V((way.z, 0, -way.x))  # away from the passage, which is on the left hand
-            board(part, a + out * .2 + V((0, FLOOR + 1.3, 0)), b + out * .2 + V((0, FLOOR + 1.3, 0)), 2.6, .05, out, "Slate", (.25, .25, .25))
+            board(part, a - way * .22 + out * .2 + V((0, FLOOR + 1.3, 0)), b + way * .22 + out * .2 + V((0, FLOOR + 1.3, 0)), 2.6, .05, out, "Slate", (.25, .25, .25))
             for i in range(6):
                 y = FLOOR + .22 + i * .43
                 d = out * -(.05 + rng.uniform(0, .05))
@@ -803,6 +827,28 @@ def bezier(p, n=14):
     return [p[0] * (1 - t)**3 + p[1] * 3 * t * (1 - t)**2 + p[2] * 3 * t * t * (1 - t) + p[3] * t**3 for t in np.linspace(0, 1, n)]
 
 
+def feather(part, run, outs, wide):
+    """One gilt feather, laid like a slate: its lower edge lifts over the next."""
+    shape = [.35, .75, .95, 1, 1, .98, .92, .8, .55, .06]
+    tint, sides, d, rings = shade(.95, .1), 10, dice.random(), []
+    for i, p in enumerate(run):
+        way = (run[min(i + 1, len(run) - 1)] - run[max(i - 1, 0)]).normalized()
+        out = V(outs[i]).normalized()
+        across = way.cross(out).normalized()
+        across = across if across.y < 0 else -across
+        across = (across + out * .16).normalized()
+        d += 0 if i == 0 else (p - run[i - 1]).length * .5
+        rings.append((d, out, [p + across * cos(t) * wide * shape[i] + out * sin(t) * .034 * shape[i] ** .5 for t in (tau * k / sides for k in range(sides))]))
+    for (d0, o0, r0), (d1, _, r1) in zip(rings, rings[1:]):
+        for k in range(sides):
+            m = (k + 1) % sides
+            t = tau * (k + .5) / sides
+            mid = (r0[k] + r0[m]) / 2 - sum(r0, V((0, 0, 0))) / sides
+            part.face("Gilt", [r0[k], r1[k], r1[m], r0[m]], [(d0, k * .03), (d1, k * .03), (d1, k * .03 + .03), (d0, k * .03 + .03)], [times(tint, 1 + .12 * cos(t))] * 4, mid)
+    quill = [p + V(o).normalized() * .036 for p, o in zip(run[:-1], outs)]
+    tube(part, quill, [.017, .017, .016, .015, .013, .011, .009, .006, .002], "Gilt", 5, times(tint, 1.12))
+
+
 def bow():
     part = Part("Bow")
     # The heron, gilt, leaning out from the stem beneath the walkway.
@@ -813,17 +859,16 @@ def bow():
     tube(part, [(0, 3.18, -18.45), (0, 3.33, -18.1), (0, 3.28, -17.6)], [.07, .05, .01], "Slate", 6)
     for s in (-1, 1):
         lathe(part, (s * .15, 3.07, -18.62), [(0, -.045), (.045, 0), (0, .045)], "Ink", 8)
-        root = [skin(s, z, y, -.02) for z, y in ((-16.95, 2.1), (-16.75, 2.05), (-16.4, 1.95), (-15.9, 1.82), (-15.3, 1.7))]
-        tube(part, root, [.05, .24, .3, .22, .03], "Gilt", 16)  # her shoulder, which the wing grows from
-        for i in range(5):  # short feathers lying over the long ones
-            level = 2.42 - i * .25
-            run = [skin(s, -16.7 + (1.75 - i * .1) * k, level - .3 * k * k, -.1) for k in np.linspace(0, 1, 7)]
-            tube(part, run, [.02, .12, .14, .135, .11, .07, .012], "Gilt", 9)
-        for i in range(9):  # feathers folded back along her bows
-            level = 2.52 - i * .185
-            z0, z1 = -16.6 + i * .04, -13.6 - i * .25
-            run = [skin(s, z, level - .5 * k * k, -.07) for k, z in ((k, z0 + (z1 - z0) * k) for k in np.linspace(0, 1, 9))]
-            tube(part, run, [.02, .11, .14, .145, .135, .12, .095, .065, .012], "Gilt", 9)
+        root = [skin(s, z, y, -.0) for z, y in ((-16.95, 2.1), (-16.75, 2.05), (-16.4, 1.95), (-15.9, 1.82), (-15.3, 1.7))]
+        tube(part, root, [.05, .22, .26, .18, .03], "Gilt", 16)  # her shoulder, which the wing grows from
+        # Three rows of feathers folded back along her bows, each lying over the next.
+        for row, (count, high, step, back, reach_, wide, off) in enumerate(((11, 2.5, .155, .5, 3.05, .115, .05), (8, 2.5, .17, .3, 1.75, .115, .1), (6, 2.42, .16, .1, .95, .1, .15))):
+            for i in range(count):
+                level, z0 = high - i * step, -16.75 + back + .03 * i
+                z1 = z0 + reach_ * (1 - .055 * i) + (.06 if i % 2 else 0)
+                spots = [(k, z0 + (z1 - z0) * k) for k in np.linspace(0, 1, 10)]
+                run = [skin(s, z, level - (.42 - .1 * row) * k * k, -off - .012 * (count - i) * .4) for k, z in spots]
+                feather(part, run, [outward(s, z) for _, z in spots], wide)
     # The great spar over the walkway, and the frame that carries it.
     heel, tip = V((0, 7.2, -13.2)), V((0, HOOK + .3, LAMP_Z - .3))
     run = [heel.lerp(tip, t) for t in np.linspace(-.06, 1, 12)]
@@ -934,10 +979,11 @@ def lantern():
     tube(part, ring, .085, "Gilt", 8, caps=False)
     tube(part, [c + V((0, 12.2, 0)), c + V((0, 13.95, -.1))], .06, "Iron", 7)
     # The dead burner, waiting for a flame.
-    burner = c + V((0, LAMP_FLOOR, -.9))
+    burner = c + V((0, LAMP_FLOOR, 0))
     foot = [(.5, 0, .7), (.51, .03, .9), (.5, .1, .95), (.46, .12, .9), (.3, .18, .8), (.2, .28, .85), (.16, .4, .9), (.155, .54, .9), (.17, .62, .85),
             (.28, .69, .8), (.42, .8, .85), (.51, .9, .9), (.545, .96, .95), (.553, .985, 1), (.545, 1.005, 1.05), (.525, 1.013, 1.05), (.505, 1.005, 1)]
     well = [(.505, 1.005, 1), (.485, .988, .85), (.44, .976, .85), (.3, .968, .8), (.21, .965, .62), (.17, .964, .25), (.1, .963, .16), (0, .962, .12)]  # a shallow bowl, sooty round the wick
+    foot, well = ([(r_ * 1.3, y, t) for r_, y, t in ring] for ring in (foot, well))
     dish(part, burner, foot)
     dish(part, burner, well)
     tube(part, [burner + V(q) for q in ((0, .95, 0), (.008, 1.02, 0), (.014, 1.09, 0), (.004, 1.15, .006))], [.03, .027, .025, .022], "Ink", 10)
@@ -1005,20 +1051,30 @@ def rig():
     for s in (-1, 1):  # shrouds, with ratlines to climb
         feet = [skin(s, q, 7.7, -.1) + V((0, .1, 0)) for q in (3.1, 4.0, 4.9)]
         head = V((s * .5, 17.6, z))
+        part.sway = strung(8, 17.6, .6)  # together, so the ratlines stay on them
         for p in feet:
-            tube(part, [p, head], .038, "Rope", 6)
+            tube(part, [p.lerp(head, t) for t in np.linspace(0, 1, 9)], .038, "Rope", 6)
             lathe(part, p - V((0, .05, 0)), [(0, 0), (.13, .08), (.13, .2), (0, .3)], "Slate", 8)
         for i in range(1, 21):
             t = i * .042
             tube(part, [feet[0].lerp(head, t), feet[1].lerp(head, t) - V((0, .03, 0)), feet[2].lerp(head, t)], .02, "Rope", 5)
-    tube(part, [(0, 19, z - .2), (0, 9.3, -18.5)], .042, "Rope", 6)
+    part.sway = strung(9.3, 19, 2.2)
+    tube(part, [V((0, 19, z - .2)).lerp(V((0, 9.3, -18.5)), t) for t in np.linspace(0, 1, 19)], .042, "Rope", 6)
     for s in (-1, 1):
-        tube(part, [(0, 23.6, z), skin(s, 11.8, 10.4) + V((0, .1, 0))], .035, "Rope", 6)
+        part.sway = strung(10.5, 23.6, 1.3)
+        tube(part, [V((0, 23.6, z)).lerp(skin(s, 11.8, 10.4) + V((0, .1, 0)), t) for t in np.linspace(0, 1, 13)], .035, "Rope", 6)
+    part.sway = None
     part.finish()
     sails = Part("Sails")
     for top, foot, w0, w1, belly, ghost in [(*sail, g) for sail in ((16.8, 12.3, 5.4, 6.1, 1.5), (22.2, 17.9, 3.7, 4.7, 1.15)) for g in (True, False)]:
         sails.only = "Ghost" if ghost else "Kept"
         nx, ny = (72, 40) if ghost else (40, 20)
+        free = 1 if ghost else .45  # torn and hanging, or sheeted home
+
+        def filling(p, top=top, foot=foot, w1=w1, free=free):
+            v, q = clamp((top - p.y) / (top - foot)), clamp(p.x / w1, -1, 1)
+            return BILLOWS + (.1 if top < 20 else .45), free * v * (1 - .35 * q * q) + (1 - free) * .8 * sin(pi * v) * (1 - q * q)
+        sails.sway = filling
         slip, seed = cant(top, ghost), 1 if top < 20 else 4
 
         def cloth(u, v):  # v runs down from the yard
@@ -1059,21 +1115,65 @@ def rig():
 
 # --- what's aboard ---------------------------------------------------------------
 
+def firebox(part):
+    """The stove's open mouth: brick within, charred logs on a bed of coals, and
+    the door swung back. The flames are in the scene (GreatLanternRelit/Fires)."""
+    x0, x1, y0, y1, z0, z1 = -.4, .4, 1.4, 1.84, 3.08, 3.86
+    for x, way in ((x0, 1), (x1, -1)):
+        for i in range(4):  # brick sides, in courses
+            for j in range(3):
+                a, b = z0 + .04 + (z1 - z0) * j / 3 - .1 * (i % 2), z0 + .04 + (z1 - z0) * (j + 1) / 3 - .1 * (i % 2)
+                box(part, (x + way * .002, x + way * .03), (y0 + .11 * i + .004, y0 + .11 * (i + 1) - .004), (max(a, z0) + .005, min(b, z1) - .005), "Slate", times((1.5, .95, .75), chip.uniform(.3, .5)), .008)
+    for i in range(4):
+        for j in range(4):
+            a, b = x0 + .2 * j - .1 * (i % 2), x0 + .2 * (j + 1) - .1 * (i % 2)
+            box(part, (max(a, x0) + .005, min(b, x1) - .005), (y0 + .11 * i + .004, y0 + .11 * (i + 1) - .004), (z1 - .04, z1 - .01), "Slate", times((1.5, .95, .75), chip.uniform(.25, .42)), .008)
+    for lo, hi, z in ((y0, y0 + .02, 0), (y1 - .02, y1, 0)):
+        box(part, (x0, x1), (lo, hi), (z0, z1), "Ink", (.9, .8, .75), .004)
+    for _ in range(260):  # coals, hottest in the middle
+        x, z = chip.gauss(0, .2), chip.uniform(3.14, 3.74)
+        if abs(x) > .36 or not z0 + .06 < z < z1 - .08:
+            continue
+        r_, hot = chip.uniform(.013, .034), chip.random() < .85 - abs(x)
+        y = y0 + .02 + .05 * (1 - (x / .4) ** 2) + chip.uniform(0, .015)
+        lathe(part, (x, y, z), [(0, -r_ * .7), (r_, -r_ * .2), (r_ * .8, r_ * .5), (0, r_ * .75)], "Flame" if hot else "Ink", 6, times((1, .5, .2), chip.uniform(.06, .5)) if hot else (1.4, 1.2, 1.1))
+    for a, b, r_ in (((-.3, 1.5, 3.36), (.27, 1.52, 3.28), .055), ((-.24, 1.5, 3.56), (.3, 1.49, 3.6), .06), ((-.24, 1.585, 3.62), (.2, 1.6, 3.24), .05)):
+        a, b = V(a), V(b)
+        run = [a.lerp(b, t) + V((0, .008 * sin(t * 9), 0)) for t in np.linspace(0, 1, 7)]
+        tube(part, run, [r_ * q for q in (.96, 1.04, .97, .9, .98, 1.05, .95)], "Cedar", 11, (.13, .105, .1))
+        for k in range(16):  # where it has burnt through to red
+            p, way = a.lerp(b, chip.uniform(.12, .88)), chip.uniform(-.5, 3.6)
+            q = p + V((0, sin(way) * r_ * .93, -cos(way) * r_ * .93))
+            long, slip = chip.uniform(.02, .1), V((0, chip.uniform(-.008, .008), chip.uniform(-.004, .004)))
+            tube(part, [q - (b - a) * long, q + slip, q + (b - a) * long * .4 - slip, q + (b - a) * long], [.001, chip.uniform(.003, .008), chip.uniform(.002, .006), .001], "Flame", 5, times((1, .36, .1), chip.uniform(.15, .55)), caps=False)
+    for lo, hi in (((-.46, -.38), (1.36, 1.88)), ((.38, .46), (1.36, 1.88)), ((-.46, .46), (1.345, 1.42)), ((-.46, .46), (1.82, 1.895))):
+        box(part, lo, hi, (3.03, 3.13), "Gilt", bevel=.016)
+    for i in range(7):  # a low fender keeps the logs in
+        tube(part, [(-.33 + i * .11, 1.41, 3.09), (-.33 + i * .11, 1.5, 3.075)], .009, "Iron", 6)
+    tube(part, [(-.38, 1.5, 3.075), (.38, 1.5, 3.075)], .012, "Iron", 7)
+    board(part, (-.47, 1.62, 3.0), (-.9, 1.62, 2.84), .46, .045, (.35, 0, -.94), "Iron", shade(1.15, .02), .015)
+    board(part, (-.53, 1.62, 2.955), (-.84, 1.62, 2.84), .3, .03, (.35, 0, -.94), "Gilt", bevel=.012)
+    for y in (1.48, 1.76):
+        tube(part, [(-.465, y - .05, 3.0), (-.465, y + .05, 3.0)], .022, "Gilt", 8)
+    lathe(part, (-.86, 1.6, 2.79), [(0, 0), (.026, .01), (.03, .03), (.026, .05), (0, .06)], "Gilt", 10)
+
+
 def furniture():
     part = Part("Furniture")
     # The stove: squat, round-shouldered and full of character.
     for x in (-.6, .6):
         for z in (3.3, 3.9):
             lathe(part, (x, FLOOR, z), [(.06, 0), (.12, .04), (.06, .16), (.1, .3)], "Gilt", 8)
-    box(part, (-.85, .85), (1.28, 1.95), (3.1, 4.1), "Iron", bevel=.12)
+    for s in (-1, 1):
+        box(part, (s * .4, s * .85), (1.28, 1.95), (3.1, 4.1), "Iron", bevel=.09)
+    box(part, (-.45, .45), (1.28, 1.4), (3.12, 4.1), "Iron", bevel=.03)
+    box(part, (-.45, .45), (1.84, 1.95), (3.12, 4.1), "Iron", bevel=.03)
+    box(part, (-.5, .5), (1.3, 1.94), (3.86, 4.09), "Iron", bevel=.03)
     box(part, (-.95, .95), (1.95, 2.1), (3.02, 4.18), "Iron", shade(1.2, .02), .05)
     box(part, (-.9, .9), (1.88, 1.95), (3.05, 4.15), "Gilt")
     for x in (-.42, .42):
         lathe(part, (x, 2.1, 3.55), [(.3, 0), (.3, .03), (.24, .035), (0, .035)], "Iron", 16)
-    box(part, (-.38, .38), (1.42, 1.82), (3.04, 3.12), "Gilt")
-    box(part, (-.31, .31), (1.48, 1.76), (3.0, 3.06), "Pane", (1.3, .75, .35))
-    for i in range(5):
-        tube(part, [(-.24 + i * .12, 1.47, 2.985), (-.24 + i * .12, 1.77, 2.985)], .014, "Iron", 6)
+    firebox(part)
     lathe(part, (0, 2.1, 3.85), [(.3, 0), (.34, .1), (.2, .32), (.17, .5), (.17, 6.2), (.24, 6.25), (.24, 6.45), (.17, 6.5)], "Iron", 12)
     for y in (3.0, 4.6, 6.62):
         lathe(part, (0, y, 3.85), [(.17, 0), (.21, .02), (.21, .1), (.17, .12)], "Gilt", 12)
@@ -1141,14 +1241,22 @@ def furniture():
             if rng.random() < .78 and abs(z - 9.5) > .16:
                 box(part, (3.68, 3.98), (shelf, shelf + h), (z, z + w), rng.choice(["Wool", "Cedar", "Slate", "Canvas"]), shade(.85, .15), .01)
             z += w + .015
+    # A chart pinned up on her cabin's side, between two battens.
+    for i in range(8):
+        for j in range(4):
+            four = [V((4.03 - .012 * sin((i + a) * 1.9 + (j + b)), 7.55 + (j + b) * .2, 6.75 + (i + a) * .13)) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            part.face("Canvas", four, [((i + a) * .055 + .3, (j + b) * .08 + .2) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))], [(1, .93, .76)] * 4, (-1, 0, 0))
+    for y in (7.55, 8.35):
+        tube(part, [(4.02, y, 6.69), (4.02, y, 7.85)], .022, "Cedar", 8)
     # The wheel.
-    hub = V((0, HELM + 1.05, 8.7))
+    hub, wheel = V((0, HELM + 1.05, 8.7)), Part("Wheel")  # which turns idly: ship_state.gd
     for r, g, paint in ((.72, .05, "Cedar"), (.63, .025, "Gilt"), (.26, .045, "Cedar")):
-        tube(part, [hub + V((cos(t) * r, sin(t) * r, 0)) for t in np.linspace(0, tau, 29)], g, paint, 8, caps=False)
+        tube(wheel, [hub + V((cos(t) * r, sin(t) * r, 0)) for t in np.linspace(0, tau, 29)], g, paint, 8, caps=False)
     for i in range(8):
         d = V((cos(tau * i / 8), sin(tau * i / 8), 0))
-        tube(part, [hub + d * k for k in (.06, .3, .5, .72, .8, .95, 1.04)], [.03, .045, .025, .03, .028, .05, .02], "Cedar", 7)
+        tube(wheel, [hub + d * k for k in (.06, .3, .5, .72, .8, .95, 1.04)], [.03, .045, .025, .03, .028, .05, .02], "Cedar", 7)
     tube(part, [hub + V((0, 0, -.14)), hub + V((0, 0, .14))], .13, "Gilt", 12)
+    wheel.finish()
     for z in (8.42, 8.98):
         board(part, (0, HELM, z), (0, hub.y + .1, z), .3, .16, (0, 0, 1), "Slate")
     # The ladder she's boarded by.
@@ -1171,7 +1279,7 @@ def furniture():
 
 
 
-LAMPS = [(0, 2.8, 2.7, 3.6), (1.5, 5.8, 3, 6.3), (0, 3.2, 9, 3.75), (0, 5.9, 9, 6.35), (0, 8.8, 9, 9.05)]
+LAMPS = [(0, 2.8, 2.7, 6.6), (1.5, 5.8, 3, 6.3), (0, 3.2, 9, 3.75), (0, 5.9, 9, 6.35), (0, 8.8, 9, 9.05)]
 
 
 def pan(part, p, r, deep=.09, handle=(0, 1, 0)):
@@ -1229,7 +1337,9 @@ def homely():
     counters and shelves, on the walls or above your head."""
     part = Part("Homely")
     for x, y, z, top in LAMPS:  # the hooks for the lanterns, which are hung in the scene
+        part.sway = lambda p, top=top: (HANGS, max(top - p.y, 0) * (.5 if top - y > 2 else 1))  # in step with the lantern on it; the long one swings half as far
         tube(part, [(x, y + .26, z), (x, top, z)], .014, "Iron", 6)
+        part.sway = None
     # Pans on an iron rail over the counters, and ladles between them.
     for s in (-1, 1):
         x = s * 5.35
@@ -1240,7 +1350,9 @@ def homely():
             z = z0 + .25
             while z < z1 - .2:
                 size = rng.uniform(.1, .19)
+                part.sway = hangs(3.12)
                 pan(part, (x, 2.88, z), size, .05 + size * .25, (0, 1, 0))
+                part.sway = None
                 z += size + rng.uniform(.16, .26)
     for s in (-1, 1):  # what stands on the counters, back against the lining
         z = 1.35
@@ -1336,14 +1448,37 @@ def boat():
 # --- the ghost --------------------------------------------------------------------
 
 def strands(part, p, long, n=4, spread=.13):
-    """A clump of hanging weed, thinning to nothing."""
+    """A clump of hanging weed: many fine threads, and a few flat leaves among them."""
     p = V(p)
-    for _ in range(n + 3):
-        q = p + V((dice.uniform(-spread, spread) * .3, dice.uniform(-.02, .05), dice.uniform(-spread, spread)))
-        drop, lean, lean2, turn = long * dice.uniform(.35, 1), dice.uniform(-.05, .05), dice.uniform(-.12, .12), dice.uniform(0, 6)
-        path = [q + V((lean * k, -drop * k, lean2 * k + .035 * sin(k * 5 + turn) * k)) for k in (0, .22, .48, .75, 1)]
-        r = dice.uniform(.012, .026)
-        tube(part, path, [r * .5, r, r * .9, r * .55, .002], "Moss", 3, times((1, 1, 1), dice.uniform(.65, 1)), caps=False)
+    part.sway = hangs(p.y, TRAILS)
+    for _ in range(n * 2 + 2):
+        q = p + V((dice.uniform(-spread, spread) * .3, dice.uniform(-.02, .05), dice.uniform(-spread, spread) * 1.25))
+        drop, lean, lean2, turn = long * dice.uniform(.3, 1), dice.uniform(-.05, .05), dice.uniform(-.12, .12), dice.uniform(0, 6)
+        path = [q + V((lean * k, -drop * k, lean2 * k + .035 * sin(k * 5 + turn) * k)) for k in (0, .3, .65, 1)]
+        r = dice.uniform(.005, .013)
+        tube(part, path, [r * .7, r, r * .8, .001], "Moss", 3, times((1, 1, 1), dice.uniform(.55, 1.05)), caps=False)
+    for _ in range(max(1, n // 2)):
+        leaf(part, p + V((dice.uniform(-.03, .03), 0, dice.uniform(-spread, spread))), long * dice.uniform(.5, 1.1), dice.uniform(.018, .034))
+    part.sway = None
+
+
+def leaf(part, p, long, wide):
+    """One ribbon of kelp, crimped along its edges and seen from both sides."""
+    turn, curl = dice.uniform(-.9, .9), dice.uniform(0, 6)
+    side, face, n = V((sin(turn), 0, cos(turn))), V((cos(turn), 0, -sin(turn))), 5
+    rows = []
+    for k in range(n + 1):
+        t = k / n
+        middle = p + V((0, -long * t, 0)) + side * (.05 * sin(t * 4 + curl) * t) + face * (.03 * sin(t * 5 + curl))
+        half_ = wide * (.35 + 1.1 * t) * (1 - t ** 5)
+        rows.append([middle - side * half_ + face * (.012 * sin(k * 2.4 + curl)), middle, middle + side * half_ + face * (.012 * cos(k * 2.1 + curl))])
+    tint = times((1.05, 1.1, .8), dice.uniform(.65, 1.05))
+    for way in (1, -1):
+        for k in range(n):
+            for m in (0, 1):
+                four = [rows[k][m], rows[k][m + 1], rows[k + 1][m + 1], rows[k + 1][m]]
+                part.face("Moss", [q + face * .0012 * way for q in four], [(m * .04, k * .06), (m * .04 + .04, k * .06), (m * .04 + .04, k * .06 + .06), (m * .04, k * .06 + .06)],
+                          [times(tint, .8 if m == 0 else 1)] * 4, face * way)
 
 
 def overgrowth():
@@ -1381,6 +1516,7 @@ def overgrowth():
             x = dice.uniform(-w, w)
             top = V((x, y + cant(y) * x, 4.15))
             long = dice.uniform(1.5, 4)
+            part.sway = hangs(top.y, TRAILS)
             tube(part, [top + V((.25 * sin(k * 3), -long * k, .2 * sin(k * 4))) for k in np.linspace(0, 1, 7)], .026, "Rope", 5)
     part.finish()
 

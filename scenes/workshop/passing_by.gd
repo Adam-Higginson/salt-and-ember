@@ -4,7 +4,7 @@ extends Node3D
 ## Makes a ship that never moves look under way: the sea and the banks of fog
 ## slide aft past her instead. She points along -Z. For the workshop only.
 
-## Fastest speed the sea's wash is drawn for, in metres a second.
+## The speed at which her wake is at its strongest, in metres a second.
 const FULL_SPEED: float = 4.0
 
 ## How fast the sea goes by, in metres a second.
@@ -46,7 +46,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_travel += speed * delta
 	if sea != null:
-		sea.set_shader_parameter("travel", _travel)
-		sea.set_shader_parameter("hurry", clampf(speed / FULL_SPEED, 0.0, 1.0))
+		sea.set_shader_parameter("gone_by", Vector2(0.0, _travel))
+		sea.set_shader_parameter("wake", clampf(speed / FULL_SPEED, 0.0, 1.0))
 	if fog != null:
 		fog.set_shader_parameter("travel", _travel)

@@ -2,6 +2,18 @@
 // water_clear.gdshader (see-through near the surface, home waters' dusk).
 // Everything is shared; the see-through part is only compiled in when the
 // shader defines CLEAR_WATER.
+//
+// water_passing.gdshader defines PASSING_WATER too, for a ship that never moves
+// (the reimagined Salt and Ember): the sea slides past her instead. Its
+// patterns are looked up at SEA_AT, a spot on the water, rather than a spot in
+// the world; for every other sea the two are the same.
+#ifdef PASSING_WATER
+// How far the water has slid, in metres (x and z).
+uniform vec2 gone_by = vec2(0.0);
+#define SEA_AT(spot) ((spot) - gone_by)
+#else
+#define SEA_AT(spot) (spot)
+#endif
 
 
 // --- Waves (set by Sea from a WaveSettings resource) ----------------------
@@ -181,6 +193,23 @@ uniform float crest_sun : hint_range(0.0, 4.0) = 0.0;
 // the sky as before; towards 1, steep waves' backs stop glaring pale.
 uniform float self_shade : hint_range(0.0, 1.0) = 0.0;
 
+#ifdef PASSING_WATER
+// How much of a light reaches a spot on the water past her, 0 to 1: the more of
+// her hull the line between them crosses, the less, so her shadow has a soft edge.
+float past_her(vec2 spot, vec2 lamp) {
+	vec2 way = lamp - spot + vec2(0.0001);
+	vec2 a = (vec2(-6.0, -10.0) - spot) / way;
+	vec2 b = (vec2(6.0, 12.0) - spot) / way;
+	vec2 near = min(a, b);
+	vec2 far = max(a, b);
+	float crossed = min(min(far.x, far.y), 1.0) - max(max(near.x, near.y), 0.0);
+	return 1.0 - smoothstep(0.0, 5.0, crossed * length(way));
+}
+#else
+// The other seas have no ship to shade them.
+#define past_her(spot, lamp) 1.0
+#endif
+
 #ifdef CLEAR_WATER
 // --- See-through (water_clear.gdshader only) -------------------------------
 // What's under the surface, read back from the screen, and how deep it is.
@@ -285,6 +314,7 @@ vec3 lamp_light(vec3 world, vec3 eye, vec3 n, vec3 n_swell) {
 		if (reach < 0.02 || dot(to_lamp.xz, to_eye.xz) > 0.0) {
 			continue;
 		}
+		reach *= past_her(world.xz, lamp_spot[i].xz);
 		vec3 half_way = normalize(to_lamp * inversesqrt(dist_sq) + to_eye);
 		vec2 need = half_way.xz / max(half_way.y, 0.1);
 		vec2 along = normalize(eye.xz - lamp_spot[i].xz + vec2(0.0001));
@@ -328,6 +358,31 @@ varying vec2 v_wave_dir;
 // metres: a box from the stern forward, then a pointed bow. The outline is a
 // polygon, and this is the usual signed distance to a polygon: the nearest
 // edge gives the distance, and counting edge crossings gives the sign.
+#ifdef PASSING_WATER
+// The new ship's real waterline: how far aft, and half her breadth there
+// (skin() at y 0 in tools/ship/make_salt_and_ember.py).
+const vec2 WATERLINE[12] = { vec2(0.0, -16.4), vec2(0.97, -15.09), vec2(1.98, -13.76), vec2(3.51, -11.91),
+		vec2(4.89, -9.99), vec2(6.11, -7.0), vec2(6.68, -4.0), vec2(6.95, -1.0), vec2(6.95, 6.0),
+		vec2(6.66, 9.0), vec2(5.8, 12.0), vec2(0.0, 12.4) };
+
+float hull_distance(vec3 world) {
+	vec2 p = (hull_inverse * vec4(world, 1.0)).xz;
+	p.x = abs(p.x);
+	float d = 1e6;
+	bool inside = false;
+	for (int i = 0; i < 11; i++) {
+		vec2 e = WATERLINE[i + 1] - WATERLINE[i];
+		vec2 w = p - WATERLINE[i];
+		vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+		d = min(d, dot(b, b));
+		if (p.y >= WATERLINE[i].y && p.y < WATERLINE[i + 1].y) {
+			inside = p.x < WATERLINE[i].x + e.x * w.y / e.y;
+		}
+	}
+	// Drawn in a little: she is narrower lower down, where a trough bares her.
+	return (inside ? -sqrt(d) : sqrt(d)) + 0.35;
+}
+#else
 float hull_distance(vec3 world) {
 	vec2 p = (hull_inverse * vec4(world, 1.0)).xz;
 	float hx = hull_half.x;
@@ -354,6 +409,7 @@ float hull_distance(vec3 world) {
 	}
 	return s * sqrt(d);
 }
+#endif
 
 // Centre (world XZ), strength and clock of the thing that passes under
 // the chain. Only the surface in TheBreak ever receives this parameter.
@@ -392,7 +448,7 @@ float pressure_front(vec2 p) {
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec2 still = world.xz;
+	vec2 still = SEA_AT(world.xz);
 	vec3 moved = vec3(0.0);
 	// Slopes of the surface along x (binormal) and z (tangent).
 	vec3 binormal = vec3(1.0, 0.0, 0.0);
@@ -648,6 +704,7 @@ vec2 painted_wave_slope(vec2 p, vec2 warp, float time) {
 }
 
 void fragment() {
+	vec2 sea_at = SEA_AT(v_world.xz);
 	float hull_d = hull_distance(v_world);
 	// The hull hides the water inside it; cut it out so it can't show
 	// through the galley floor as the swell passes.
@@ -656,7 +713,7 @@ void fragment() {
 	}
 
 	// The fine chop, from two normal maps drifting different ways.
-	vec2 uv = v_world.xz * detail_scale;
+	vec2 uv = sea_at * detail_scale;
 	vec3 na = texture(detail_a, uv + vec2(0.02, 0.013) * TIME).xyz * 2.0 - 1.0;
 	vec3 nb = texture(detail_b, uv * 1.7 - vec2(0.017, 0.022) * TIME).xyz * 2.0 - 1.0;
 	vec2 detail = (na.xy + nb.xy) * detail_strength;
@@ -671,13 +728,13 @@ void fragment() {
 		rain_far = smoothstep(10.0, 30.0, eye_distance) * rain;
 		if (rain_near > 0.0) {
 			vec2 toward = normalize(v_world.xz - CAMERA_POSITION_WORLD.xz + vec2(0.0001));
-			drops = rain_drops(v_world.xz, TIME, toward) * rain_near;
+			drops = rain_drops(sea_at, TIME, toward) * rain_near;
 		}
 		// Past the near rings, broader ones, until they too are too small to see.
 		float rain_mid = smoothstep(5.0, 14.0, eye_distance) * (1.0 - smoothstep(70.0, 130.0, eye_distance));
 		if (rain_mid > 0.0) {
 			vec2 toward = normalize(v_world.xz - CAMERA_POSITION_WORLD.xz + vec2(0.0001));
-			vec3 wide = rain_wide_rings(v_world.xz, TIME, toward) * rain_mid;
+			vec3 wide = rain_wide_rings(sea_at, TIME, toward) * rain_mid;
 			rings += wide.xy * rain_wide_tilt;
 			wide_lit = wide.z;
 		}
@@ -691,9 +748,9 @@ void fragment() {
 	}
 	vec3 n = normalize(v_normal + vec3(detail.x + rings.x, 0.0, detail.y + rings.y));
 	if (paint_waves > 0.0) {
-		vec2 warp = vec2(texture(foam_noise, v_world.xz * 0.02).r,
-				texture(foam_noise, v_world.xz * 0.02 + 0.5).r) * 1.5;
-		vec2 waves = painted_wave_slope(v_world.xz, warp, TIME);
+		vec2 warp = vec2(texture(foam_noise, sea_at * 0.02).r,
+				texture(foam_noise, sea_at * 0.02 + 0.5).r) * 1.5;
+		vec2 waves = painted_wave_slope(sea_at, warp, TIME);
 		n = normalize(n - vec3(waves.x, 0.0, waves.y) * paint_waves);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -703,7 +760,7 @@ void fragment() {
 	vec3 water = mix(deep_color.rgb, crest_color.rgb, glow);
 
 	// Foam: on sharp crests, hugging the hull, and trailing behind the ship.
-	float noise = texture(foam_noise, v_world.xz * 0.08 + vec2(0.0, TIME * 0.03)).r;
+	float noise = texture(foam_noise, sea_at * 0.08 + vec2(0.0, TIME * 0.03)).r;
 	float foam = smoothstep(crest_foam_from, 1.0, v_crest + noise * 0.25);
 	foam = max(foam, smoothstep(0.16, 0.76, v_break_foam * (noise + 0.42)));
 	if (crest_paint > 0.0) {
@@ -712,7 +769,7 @@ void fragment() {
 		// stretched along the crest), so the cap reads as strokes of paint,
 		// not a ruled line or a speckled field.
 		vec2 along = vec2(v_wave_dir.y, -v_wave_dir.x);
-		vec2 brush_uv = vec2(dot(v_world.xz, along) * 0.3, dot(v_world.xz, v_wave_dir) * 0.8);
+		vec2 brush_uv = vec2(dot(sea_at, along) * 0.3, dot(sea_at, v_wave_dir) * 0.8);
 		float brush = texture(foam_noise, brush_uv + vec2(TIME * 0.01, 0.0)).r;
 		float fine = texture(foam_noise, brush_uv * 3.1 + 0.37).r;
 		float tip = smoothstep(crest_foam_from, crest_foam_from + crest_softness,
@@ -738,14 +795,20 @@ void fragment() {
 		// it ages, and two faint arms spread out at an angle either side.
 		float aft = max(behind, 0.0);
 		float age = clamp(aft / wake_length, 0.0, 1.0);
-		float coarse = texture(foam_noise, v_world.xz * 0.09 + vec2(TIME * 0.006, 0.0)).r;
-		float fine = texture(foam_noise, v_world.xz * 0.31 - vec2(0.0, TIME * 0.015)).r;
+		float coarse = texture(foam_noise, sea_at * 0.09 + vec2(TIME * 0.006, 0.0)).r;
+		float fine = texture(foam_noise, sea_at * 0.31 - vec2(0.0, TIME * 0.015)).r;
 		float churn = coarse * 0.6 + fine * 0.4;
+#ifdef PASSING_WATER
+		churn = churn * 0.78 + texture(foam_noise, sea_at * 0.55).r * 0.22;
+#endif
 		float half_width = hull_half.x * (0.45 + aft * 0.045);
 		float across = 1.0 - smoothstep(half_width * 0.3, half_width, abs(local.x));
 		float band = across * smoothstep(0.38 + age * 0.3, 0.64 + age * 0.3, churn) * 0.8
 				* (1.0 - smoothstep(0.55, 1.0, age));
 		float arm_out = hull_half.x * 0.75 + aft * 0.34;
+#ifdef PASSING_WATER
+		arm_out += (coarse - 0.5) * 7.0;  // never a ruled line
+#endif
 		float arm_off = abs(abs(local.x) - arm_out);
 		float arm = (1.0 - smoothstep(0.0, 0.35 + aft * 0.02, arm_off))
 				* smoothstep(0.4, 0.7, fine + 0.1) * (1.0 - smoothstep(0.15, 0.9, age)) * 0.4;
@@ -768,13 +831,13 @@ void fragment() {
 		float eye_dist = length(VERTEX);
 		// The taps turn slowly across the water, so their pattern never shows,
 		// but neighbouring pixels share it (a fast turn would speckle).
-		float turn = texture(foam_noise, v_world.xz * 0.05).r * 6.2832;
+		float turn = texture(foam_noise, sea_at * 0.05).r * 6.2832;
 		float gap = contact_gap(v_world, SCREEN_UV, eye_dist, edge_foam_width * 0.7, turn,
 				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, CAMERA_POSITION_WORLD);
 		float lifted = clamp(v_height * 0.6 + 0.5, 0.0, 1.0);
 		float width = edge_foam_width * (1.0 + edge_foam_swell * (lifted - 0.5) * 2.0);
-		float broken = texture(foam_noise, v_world.xz * 0.16 + vec2(TIME * 0.02, -TIME * 0.015)).r;
-		float fine = texture(foam_noise, v_world.xz * 0.42 - vec2(0.0, TIME * 0.04)).r;
+		float broken = texture(foam_noise, sea_at * 0.16 + vec2(TIME * 0.02, -TIME * 0.015)).r;
+		float fine = texture(foam_noise, sea_at * 0.42 - vec2(0.0, TIME * 0.04)).r;
 		float ragged = (broken * 0.75 + fine * 0.25 - 0.5) * width * 0.7;
 		float core = 1.0 - smoothstep(width * 0.55, width * 0.7, gap + ragged);
 		float travel = fract(TIME * 0.35 + broken * 0.4);
@@ -800,7 +863,7 @@ void fragment() {
 	}
 #endif
 	// Where the water's been stirred, tiny specks glint and fade.
-	float specks = texture(foam_noise, v_world.xz * 1.3 + vec2(TIME * 0.11, -TIME * 0.07)).r;
+	float specks = texture(foam_noise, sea_at * 1.3 + vec2(TIME * 0.11, -TIME * 0.07)).r;
 	float twinkle = smoothstep(0.7, 0.78, specks) * (0.6 + 0.4 * sin(TIME * 3.0 + specks * 40.0));
 	float glints = twinkle * stirred * foam;
 
@@ -851,10 +914,10 @@ void fragment() {
 		if (rain_far > 0.0 && rain_speckle > 0.0) {
 			// Squalls: the speckle comes and goes in patches the wind carries.
 			vec2 drift = wind_travel * 1.2;
-			float squall = smoothstep(0.3, 0.7, texture(foam_noise, (v_world.xz - drift) * 0.012).r);
+			float squall = smoothstep(0.3, 0.7, texture(foam_noise, (sea_at - drift) * 0.012).r);
 			float share = rain * mix(0.4, 0.9, squall);
-			float specks = max(rain_speck(v_world.xz, TIME, 0.35, share),
-					rain_speck(v_world.xz + 17.0, TIME * 0.8, 1.3, share));
+			float specks = max(rain_speck(sea_at, TIME, 0.35, share),
+					rain_speck(sea_at + 17.0, TIME * 0.8, 1.3, share));
 			EMISSION += pale * specks * rain_far * rain_speckle * 0.8 * (1.0 - foam);
 			// Countless splashes too small to see one by one pale the water
 			// a little, thickest in the squalls.
@@ -917,6 +980,11 @@ void fragment() {
 #endif
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));
+	float sunlit = 1.0;
+#ifdef PASSING_WATER
+	// She is about nine metres tall, and shades the water that far along the sun's slope.
+	sunlit = past_her(v_world.xz, v_world.xz + sun_flat * 9.0 / max(sun_dir.y, 0.05));
+#endif
 	if (glitter > 0.0) {
 		// The sun's glints. Each wave face is a little mirror; it flashes
 		// when it throws the view towards the sun. The test is stretched
@@ -930,12 +998,12 @@ void fragment() {
 		float side_tol = 0.03 + 0.12 * glitter_width;
 		float streak = (1.0 - smoothstep(side_tol * 0.3, side_tol, sideways))
 				* (1.0 - smoothstep(0.06, 0.3, upright)) * facing;
-		float dashes = texture(foam_noise, v_world.xz * vec2(0.7, 0.22) + vec2(TIME * 0.02, 0.0)).r;
+		float dashes = texture(foam_noise, sea_at * vec2(0.7, 0.22) + vec2(TIME * 0.02, 0.0)).r;
 		float broken = smoothstep(0.4, 0.52, dashes + detail.x * 0.4);
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
 		// Rain comes from an overcast: little of the sun or moon gets through.
-		EMISSION += glitter_color.rgb * glitter * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * glitter * sunlit * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -955,7 +1023,7 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * sun_path * sunlit * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {

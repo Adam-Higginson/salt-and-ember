@@ -15,13 +15,30 @@ const _GLASS: Shader = preload("res://scenes/workshop/ship_paint_glass.gdshader"
 const _WHOLE: float = 1000.0
 const _GHOST: float = 1.0
 const _KEPT: float = 2.0
+## The middles of the wheel and of the boat alongside, where the builder puts them.
+const _HUB: Vector3 = Vector3(0.0, 10.35, 8.7)
+const _BOAT: Vector3 = Vector3(-8.05, 0.0, 3.0)
 
+@export_group("Under way")
+## How far what hangs aboard swings to each side as she rolls, in degrees, and how
+## long one roll takes. The lanterns, garlic and herbs are [Swinging] nodes with
+## the same period, so everything goes together.
+@export_range(0.0, 12.0) var roll_degrees: float = 5.5
+@export var roll_period: float = 6.5
+@export_group("")
 @export var well_kept: bool = false:
 	set(value):
 		well_kept = value
 		if is_node_ready():
 			light_from(Vector3.ZERO, 1.0 if value else 0.0, value)
 
+## How hard the wind blows on her sails, 0 to 1.
+var wind: float = 0.0
+## Turns she has rolled through since the start.
+var turns: float = 0.0
+
+var _wheel: MeshInstance3D = null
+var _boat: MeshInstance3D = null
 var _parts: Array[MeshInstance3D] = []
 ## Whose each part is: 0 both ships', or [constant _GHOST] or [constant _KEPT].
 var _whose: Array[float] = []
@@ -41,6 +58,10 @@ func _ready() -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		_parts.append(part)
 		_whose.append(_only(part))
+		if part.name == &"Wheel":
+			_wheel = part
+		elif part.name == &"Boat":
+			_boat = part
 		part.set_instance_shader_parameter(&"only", _only(part))
 		if _only(part) == 0.0:
 			continue
@@ -57,12 +78,39 @@ func _ready() -> void:
 	light_from(Vector3.ZERO, 1.0 if well_kept else 0.0, well_kept)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not Engine.is_editor_hint():
+		_roll(delta)
 	if _warming > 0:
 		_warming -= 1
 		if _warming == 0:
-			_seen_anyway(0.0)
+			_seen_anyway(1.0)  # room for what sways
 			light_from(_source, _reach, _all)
+
+
+## How far she leans now, -1 to 1: what candle flames lean by.
+func lean() -> float:
+	return sin(TAU * turns)
+
+
+# She never moves herself, so all that does aboard is what the sea would swing.
+func _roll(delta: float) -> void:
+	turns += delta / maxf(roll_period, 0.1)
+	var swing: Vector4 = Vector4(turns, deg_to_rad(roll_degrees), wind, 0.0)
+	for part: MeshInstance3D in _parts:
+		if is_instance_valid(part):
+			part.set_instance_shader_parameter(&"swing", swing)
+	var t: float = TAU * turns
+	if _wheel != null:  # nobody at the helm: it hunts to and fro
+		_turn_about(_wheel, _HUB, Vector3(0.0, 0.0, 0.42 * sin(t * 0.37) + 0.13 * sin(t * 1.1 + 1.0)), 0.0)
+	if _boat != null:
+		_turn_about(_boat, _BOAT, Vector3(0.022 * sin(t * 1.3), 0.0, 0.035 * sin(t * 1.7 + 2.0)),
+				0.06 * sin(t * 1.3 + 0.8))
+
+
+func _turn_about(part: MeshInstance3D, middle: Vector3, by: Vector3, lift: float) -> void:
+	var turned: Basis = Basis.from_euler(by)
+	part.transform = Transform3D(turned, middle - turned * middle + Vector3(0.0, lift, 0.0))
 
 
 ## Shows her with the light having run [param reach] metres from [param source],

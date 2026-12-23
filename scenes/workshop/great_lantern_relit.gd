@@ -8,10 +8,12 @@ extends Node3D
 
 ## Metres of the light's edge over which a lamp comes up.
 const _LAMP_RISE: float = 3.0
+## The render layer for what sways, which the lamps cast no shadows of.
+const _SWAYING: int = 1 << 18
 
 @export_group("The moment")
-## The flame on the burner: 0 is out, 1 is burning well.
-@export_range(0.0, 1.0, 0.001) var flame: float = 0.0:
+## The flame on the burner: 0 is out, 1 is burning well, more is a flare.
+@export_range(0.0, 1.4, 0.001) var flame: float = 0.0:
 	set(value):
 		flame = value
 		_changed = true
@@ -30,19 +32,14 @@ const _LAMP_RISE: float = 3.0
 @export var lit_from_the_start: bool = false
 
 @export_group("Before and after")
-@export var cold_fog: Color = Color(0.27, 0.35, 0.39)
-@export var warm_fog: Color = Color(0.93, 0.64, 0.43)
-## The fog half way, so it goes through dusk and never through grey.
-@export var dusk_fog: Color = Color(0.47, 0.43, 0.56)
-@export var cold_sky: Color = Color(0.2, 0.27, 0.32)
-@export var warm_sky: Color = Color(0.2, 0.36, 0.6)
-@export var cold_density: float = 0.013
+## The sky, sea, sun and fog as the fog draws back, from lost in it to clear of
+## it: files like the home island's evening, in res://scenes/workshop/looks/.
+@export var looks: Array[EveningLook] = []
+@export var cold_density: float = 0.021
 @export var warm_density: float = 0.0016
-@export var cold_sun: Color = Color(0.72, 0.86, 0.95)
-@export var warm_sun: Color = Color(1.0, 0.68, 0.42)
 ## Metres of sea a second going past her.
 @export var drifting: float = 0.5
-@export var under_way: float = 3.2
+@export var under_way: float = 4.5
 ## How far the light has to go to have reached all of her, in metres.
 @export var whole_ship: float = 45.0
 @export var lantern_energy: float = 2.8
@@ -55,6 +52,11 @@ const _LAMP_RISE: float = 3.0
 @export var lamps: Node3D = null
 @export var light: OmniLight3D = null
 @export var fire: MeshInstance3D = null
+## Sparks that go up from it, and the burst of them as it catches.
+@export var embers: GPUParticles3D = null
+@export var burst: GPUParticles3D = null
+## Every other fire aboard, each caught as the light reaches it.
+@export var fires: Node3D = null
 ## The light that hangs in the fog about the lantern.
 @export var glow: MeshInstance3D = null
 ## Fill light in the rooms, cold and then warm.
@@ -68,9 +70,14 @@ var _rooms_seen_lit: bool = false
 ## at the moment it takes flame.
 var _warming: int = 3
 var _lamp_energy: Dictionary[OmniLight3D, float] = {}
+## How far each lamp has come up, 0 to 1.
+var _caught: Dictionary[OmniLight3D, float] = {}
+var _light_at: Vector3 = Vector3.ZERO
+var _flame_was: float = 0.0
 
 
 func _ready() -> void:
+	_light_at = light.position
 	if not Engine.is_editor_hint():
 		var lit: float = 1.0 if lit_from_the_start else 0.0
 		flame = lit
@@ -83,6 +90,7 @@ func _ready() -> void:
 			var lamp: OmniLight3D = node as OmniLight3D
 			if lamp != null:
 				_lamp_energy[lamp] = lamp.light_energy
+		_steady_the_shadows()
 	_show()
 
 
@@ -92,9 +100,36 @@ func _process(_delta: float) -> void:
 		_changed = _changed or _warming == 0
 	if _changed:
 		_show()
+	var t: float = Time.get_ticks_msec() * 0.001
 	if flame > 0.0 and light != null:
-		var t: float = Time.get_ticks_msec() * 0.001
-		light.light_energy = lantern_energy * flame * (1.0 + 0.05 * sin(t * 7.0) * sin(t * 3.1))
+		# The light wanders with the flame, so the shadows of the bars do too.
+		light.light_energy = lantern_energy * flame * (1.0 + 0.09 * _waver(t, 0.0))
+		# Once she's lit it keeps still, so its shadows needn't be drawn afresh each frame.
+		var loose: float = 0.09 * (1.0 - smoothstep(0.7, 1.0, spread))
+		light.position = _light_at + Vector3(_waver(t * 0.8, 3.0), _waver(t, 5.0), _waver(t * 0.8, 9.0)) * loose
+	for lamp: OmniLight3D in _caught:
+		var restless: float = 0.32 if lamp.name == &"StoveMouth" else 0.07
+		lamp.light_energy = _lamp_energy[lamp] * _caught[lamp] * (1.0 + restless * _waver(t, lamp.position.x + lamp.position.y))
+
+
+# What sways casts shadows only from the sun: a lamp would have to draw every one
+# of them afresh each frame, and its own chain and frame would flicker over the walls.
+func _steady_the_shadows() -> void:
+	light.shadow_caster_mask &= ~_SWAYING
+	for lamp: OmniLight3D in _lamp_energy:
+		lamp.shadow_caster_mask &= ~_SWAYING
+	for part: Node in ship.find_children("*", "MeshInstance3D", true, false):
+		if part.name == &"Wheel" or part.name == &"Boat":
+			(part as MeshInstance3D).layers = _SWAYING
+	for hook: Node in ship.find_children("*", "Node3D", true, false):
+		if hook is Swinging:
+			for part: Node in hook.find_children("*", "MeshInstance3D", true, false):
+				(part as MeshInstance3D).layers = _SWAYING
+
+
+# Restless but smooth, about -1 to 1, like firelight.
+func _waver(t: float, seed_: float) -> float:
+	return sin(t * 7.3 + seed_) * 0.4 + sin(t * 11.9 + seed_ * 2.3) * 0.3 + sin(t * 3.1 + seed_ * 4.1) * 0.3
 
 
 func _on_interacted(player: Player3D) -> void:
@@ -114,11 +149,17 @@ func _show() -> void:
 	var reach: float = spread * whole_ship
 	ship.light_from(global_position, reach, spread >= 1.0)
 	fire.visible = flame > 0.0
-	var quad: QuadMesh = fire.mesh as QuadMesh
-	quad.size = Vector2(1.5, 2.3) * lerpf(0.15, 1.0, flame)
-	quad.center_offset = Vector3(0.0, quad.size.y * 0.5, 0.0)
+	fire.set_instance_shader_parameter(&"power", flame)
+	embers.emitting = flame > 0.0
+	embers.amount_ratio = clampf(flame, 0.02, 1.0)
+	if flame > 0.5 and _flame_was <= 0.5 and spread < 0.5 and not Engine.is_editor_hint():
+		burst.restart()
+	_flame_was = flame
+	ship.wind = clearing
+	_light_the_fires(reach)
 	var haze: ShaderMaterial = glow.material_override as ShaderMaterial
-	haze.set_shader_parameter("strength", flame * lerpf(0.45, 0.25, clearing))
+	haze.set_shader_parameter("strength", minf(flame, 1.0) * lerpf(0.42, 0.28, clearing))
+	haze.set_shader_parameter("beams", lerpf(1.15, 0.6, clearing))
 	glow.visible = flame > 0.0
 	for room: ReflectionProbe in rooms:
 		var warmed: float = clampf(
@@ -142,33 +183,56 @@ func _show() -> void:
 				(reach - lamp.global_position.distance_to(global_position)) / _LAMP_RISE, 0.0, 1.0)
 		lamp.visible = caught > 0.0
 		if _lamp_energy.has(lamp):
+			_caught[lamp] = caught
 			lamp.light_energy = _lamp_energy[lamp] * caught
 	_clear_the_air()
 
 
+func _light_the_fires(reach: float) -> void:
+	for node: Node in fires.get_children():
+		var spot: Node3D = node as Node3D
+		var caught: float = clampf(
+				(reach - spot.global_position.distance_to(global_position)) / _LAMP_RISE, 0.0, 1.0)
+		if spot is ShipCandles:
+			(spot as ShipCandles).burning = caught
+		elif spot is GPUParticles3D:
+			(spot as GPUParticles3D).emitting = caught >= 1.0
+		elif spot is MeshInstance3D:
+			spot.visible = caught > 0.0
+			(spot as MeshInstance3D).set_instance_shader_parameter(&"power", caught)
+
+
 func _clear_the_air() -> void:
-	var haze: Color = (
-			cold_fog.lerp(dusk_fog, clearing * 2.0) if clearing < 0.5
-			else dusk_fog.lerp(warm_fog, clearing * 2.0 - 1.0))
 	var weather: Environment = air.environment
-	weather.fog_light_color = haze
+	if looks.size() > 1:
+		var along: float = clampf(clearing, 0.0, 1.0) * (looks.size() - 1)
+		var step: int = mini(floori(along), looks.size() - 2)
+		var after: Dictionary[String, Variant] = looks[step + 1].values
+		for key: String in after:
+			_paint_air(key, EveningLight.blend(looks[step].values.get(key), after[key], along - step))
 	# Fog doubles and halves by eye, so go between the two by ratio.
 	weather.fog_density = cold_density * pow(warm_density / cold_density, clearing)
-	weather.ambient_light_color = Color(0.55, 0.68, 0.74).lerp(Color(0.74, 0.66, 0.72), clearing)
-	var above: ProceduralSkyMaterial = weather.sky.sky_material as ProceduralSkyMaterial
-	above.sky_top_color = cold_sky.lerp(warm_sky, clearing)
-	above.sky_horizon_color = haze
-	above.ground_horizon_color = haze
-	weather.fog_sky_affect = lerpf(1.0, 0.25, clearing)
-	sun.light_color = cold_sun.lerp(warm_sun, clearing)
-	sun.light_energy = lerpf(0.65, 1.1, clearing)
 	passing.speed = lerpf(drifting, under_way, clearing)
-	if passing.fog != null:
-		passing.fog.set_shader_parameter("colour", haze.lightened(0.12))
-		passing.fog.set_shader_parameter("thickness", lerpf(0.55, 0.3, clearing))
-		passing.fog.set_shader_parameter("apart", lerpf(1.0, 2.6, clearing))
-	if passing.sea != null:
-		passing.sea.set_shader_parameter("deep",
-				Color(0.03, 0.08, 0.11).lerp(Color(0.015, 0.16, 0.24), clearing))
-		passing.sea.set_shader_parameter("crest",
-				Color(0.13, 0.23, 0.27).lerp(Color(0.16, 0.42, 0.47), clearing))
+	# The lantern lays its light on the sea.
+	var lamp: Color = light.light_color.srgb_to_linear()
+	var at: Vector3 = light.global_position
+	passing.sea.set_shader_parameter("lamp_count", 1 if flame > 0.0 else 0)
+	passing.sea.set_shader_parameter("lamp_spot", PackedVector4Array([Vector4(at.x, at.y, at.z, 1.0 * minf(flame, 1.0))]))
+	passing.sea.set_shader_parameter("lamp_color", PackedVector4Array([Vector4(lamp.r, lamp.g, lamp.b, 1.0)]))
+
+
+# One value of a look: "sky:zenith_color" and so on, as [EveningLook] says.
+func _paint_air(key: String, value: Variant) -> void:
+	var part: String = key.get_slice(":", 0)
+	var which: String = key.get_slice(":", 1)
+	match part:
+		"sun":
+			sun.set(which, value)
+		"env":
+			air.environment.set(which, value)
+		"sky":
+			(air.environment.sky.sky_material as ShaderMaterial).set_shader_parameter(which, value)
+		"water":
+			passing.sea.set_shader_parameter(which, value)
+		"fog":
+			passing.fog.set_shader_parameter(which, value)

@@ -5,22 +5,29 @@
 [ext_resource type="Script" path="res://scenes/workshop/ship_state.gd" id="state"]
 [ext_resource type="Script" path="res://scenes/workshop/great_lantern_relit.gd" id="relit"]
 [ext_resource type="Script" path="res://scenes/workshop/passing_by.gd" id="passing"]
-[ext_resource type="Shader" path="res://scenes/workshop/passing_sea.gdshader" id="sea"]
+[ext_resource type="Material" path="res://scenes/workshop/ship_water.tres" id="sea"]
+[ext_resource type="Material" path="res://scenes/workshop/ship_sky.tres" id="sky"]
+[ext_resource type="Script" path="res://scripts/sea/sea.gd" id="sea_script"]
+[ext_resource type="Script" path="res://scripts/sea/sea_skirt.gd" id="skirt"]
+[ext_resource type="Resource" path="res://data/sea/ship_swell.tres" id="swell"]
+[ext_resource type="Resource" path="res://scenes/workshop/looks/lost.tres" id="look_lost"]
+[ext_resource type="Resource" path="res://scenes/workshop/looks/thinning.tres" id="look_thinning"]
+[ext_resource type="Resource" path="res://scenes/workshop/looks/free.tres" id="look_free"]
 [ext_resource type="Shader" path="res://scenes/workshop/passing_fog.gdshader" id="fog"]
-[ext_resource type="Shader" path="res://scenes/workshop/great_flame.gdshader" id="flame"]
+[ext_resource type="Shader" path="res://scenes/workshop/fire.gdshader" id="flame"]
+[ext_resource type="Shader" path="res://scenes/workshop/ember.gdshader" id="ember"]
+[ext_resource type="Texture3D" path="res://scenes/workshop/fire_noise.tres" id="fire_noise"]
+[ext_resource type="Script" path="res://scenes/workshop/ship_candles.gd" id="candles"]
+[ext_resource type="Script" path="res://scripts/props/swinging.gd" id="swinging"]
 [ext_resource type="Shader" path="res://scenes/workshop/lantern_glow.gdshader" id="glow"]
 [ext_resource type="Shader" path="res://scenes/workshop/ship_prop.gdshader" id="prop"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="ready_made"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="interactable"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
-sky_top_color = Color(0.2, 0.27, 0.32, 1)
-sky_horizon_color = Color(0.31, 0.39, 0.43, 1)
-ground_bottom_color = Color(0.2, 0.26, 0.32, 1)
-ground_horizon_color = Color(0.31, 0.39, 0.43, 1)
-
 [sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("SkyMaterial")
+sky_material = ExtResource("sky")
+process_mode = 2
+radiance_size = 2
 
 [sub_resource type="Environment" id="Air"]
 background_mode = 2
@@ -41,17 +48,115 @@ fog_sky_affect = 1.0
 [sub_resource type="BoxShape3D" id="PostShape"]
 size = Vector3(0.28, 2.8, 0.28)
 
-[sub_resource type="ShaderMaterial" id="SeaPaint"]
-shader = ExtResource("sea")
-
 [sub_resource type="ShaderMaterial" id="FogPaint"]
 shader = ExtResource("fog")
 
 [sub_resource type="ShaderMaterial" id="FlamePaint"]
+render_priority = 2
 shader = ExtResource("flame")
+shader_parameter/noise = ExtResource("fire_noise")
+shader_parameter/room = Vector3(3, 3.9, 3)
 
-[sub_resource type="QuadMesh" id="FlameQuad"]
+[sub_resource type="BoxMesh" id="FlameRoom"]
 material = SubResource("FlamePaint")
+size = Vector3(3, 3.9, 3)
+
+[sub_resource type="ShaderMaterial" id="StovePaint"]
+render_priority = 2
+shader = ExtResource("flame")
+shader_parameter/noise = ExtResource("fire_noise")
+shader_parameter/room = Vector3(0.9, 0.52, 0.56)
+shader_parameter/coarse = 0.42
+shader_parameter/speed = 1.5
+shader_parameter/ragged = 1.0
+shader_parameter/thick = 5.0
+shader_parameter/steps = 18
+
+[sub_resource type="BoxMesh" id="StoveRoom"]
+material = SubResource("StovePaint")
+size = Vector3(0.9, 0.52, 0.56)
+
+[sub_resource type="ShaderMaterial" id="EmberPaint"]
+render_priority = 3
+shader = ExtResource("ember")
+
+[sub_resource type="QuadMesh" id="EmberDab"]
+material = SubResource("EmberPaint")
+size = Vector2(0.034, 0.034)
+
+[sub_resource type="Curve" id="DiesAway"]
+_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.1, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.5, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="SparkDies"]
+curve = SubResource("DiesAway")
+
+[sub_resource type="Gradient" id="Cools"]
+offsets = PackedFloat32Array(0, 0.35, 0.75, 1)
+colors = PackedColorArray(1, 0.62, 0.2, 1, 1, 0.42, 0.08, 1, 0.9, 0.22, 0.05, 0.8, 0.5, 0.08, 0.03, 0)
+
+[sub_resource type="GradientTexture1D" id="SparkCools"]
+gradient = SubResource("Cools")
+
+[sub_resource type="ParticleProcessMaterial" id="Rising"]
+emission_shape = 1
+emission_sphere_radius = 0.38
+direction = Vector3(0, 1, 0)
+spread = 22
+initial_velocity_min = 1.0
+initial_velocity_max = 2.4
+gravity = Vector3(0, 0.5, 0.9)
+damping_min = 0.2
+damping_max = 0.7
+scale_min = 0.5
+scale_max = 1.5
+scale_curve = SubResource("SparkDies")
+color_ramp = SubResource("SparkCools")
+turbulence_enabled = true
+turbulence_noise_strength = 1.2
+turbulence_noise_scale = 2.2
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.25
+
+[sub_resource type="ParticleProcessMaterial" id="Bursting"]
+emission_shape = 1
+emission_sphere_radius = 0.3
+direction = Vector3(0, 1, 0)
+spread = 75
+initial_velocity_min = 2.5
+initial_velocity_max = 6.5
+gravity = Vector3(0, -0.9, 0.6)
+damping_min = 0.2
+damping_max = 0.7
+scale_min = 0.7
+scale_max = 2.2
+scale_curve = SubResource("SparkDies")
+color_ramp = SubResource("SparkCools")
+turbulence_enabled = true
+turbulence_noise_strength = 1.5
+turbulence_noise_scale = 2.2
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.25
+
+[sub_resource type="ParticleProcessMaterial" id="StoveSparks"]
+emission_shape = 1
+emission_sphere_radius = 0.14
+direction = Vector3(0, 1, 0)
+spread = 20
+initial_velocity_min = 0.25
+initial_velocity_max = 0.7
+gravity = Vector3(0, 0.35, -0.1)
+damping_min = 0.2
+damping_max = 0.7
+scale_min = 0.25
+scale_max = 0.55
+scale_curve = SubResource("SparkDies")
+color_ramp = SubResource("SparkCools")
+turbulence_enabled = true
+turbulence_noise_strength = 0.5
+turbulence_noise_scale = 2.2
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.25
 
 [sub_resource type="ShaderMaterial" id="PropPaint"]
 shader = ExtResource("prop")
@@ -132,13 +237,13 @@ shader = ExtResource("glow")
 [sub_resource type="QuadMesh" id="GlowQuad"]
 
 [sub_resource type="PlaneMesh" id="SeaMesh"]
-size = Vector2(500, 500)
-subdivide_width = 220
-subdivide_depth = 220
+size = Vector2(480, 480)
+subdivide_width = 400
+subdivide_depth = 400
 
 [sub_resource type="CylinderShape3D" id="BurnerReach"]
 height = 1.8
-radius = 0.7
+radius = 1.3
 
 [sub_resource type="Animation" id="Relit"]
 resource_name = "great_lantern_relit"
@@ -153,7 +258,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 1.7, 1.95, 2.3, 2.9, 3.3, 4.2, 4.8, 5.8),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.0, 0.26, 0.14, 0.2, 0.06, 0.07, 0.42, 1.0]
+"values": [0.0, 0.0, 0.26, 0.14, 0.2, 0.06, 0.08, 1.2, 1.0]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -189,7 +294,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 5.2),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-1.6800, 7.4500, -26.5500), Vector3(-1.5600, 7.4000, -26.4800)]
+"values": [Vector3(-1.95, 7.35, -25.85), Vector3(-2.1, 7.0, -25.95)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -201,7 +306,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 5.2),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-0.1700, -2.2800, 0.0000), Vector3(-0.1300, -2.3300, 0.0000)]
+"values": [Vector3(-0.12, -2.24, 0), Vector3(0.2, -2.26, 0)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -280,7 +385,7 @@ visible = false
 
 [node name="Stove" parent="Lamps"]
 light_color = Color(1, 0.76, 0.54, 1)
-light_energy = 1.4
+light_energy = 1.15
 
 [node name="GalleyHigh" parent="Lamps"]
 light_color = Color(1, 0.7, 0.46, 1)
@@ -299,11 +404,54 @@ light_color = Color(1, 0.7, 0.46, 1)
 light_energy = 1.2
 
 [node name="StoveMouth" type="OmniLight3D" parent="Lamps"]
-position = Vector3(0, 1.7, 2.65)
+position = Vector3(0, 1.66, 3.16)
 light_color = Color(1, 0.55, 0.28, 1)
-light_energy = 2.7
+light_energy = 3.2
 shadow_enabled = true
 omni_range = 7.0
+
+[node name="Candles" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0.73, 2.22, 0.99)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.4
+omni_range = 2.6
+
+[node name="ChartCandles" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0.7, 7.95, 8.86)
+light_color = Color(1, 0.66, 0.34, 1)
+light_energy = 0.4
+omni_range = 2.4
+
+[node name="Fires" type="Node3D" parent="."]
+
+[node name="Stove" type="MeshInstance3D" parent="Fires"]
+position = Vector3(0, 1.71, 3.46)
+cast_shadow = 0
+mesh = SubResource("StoveRoom")
+
+[node name="StoveSparks" type="GPUParticles3D" parent="Fires"]
+transform_align = 2
+position = Vector3(0, 1.5, 3.4)
+cast_shadow = 0
+emitting = false
+amount = 9
+lifetime = 0.9
+visibility_aabb = AABB(-1, -1, -1, 2, 2, 2)
+process_material = SubResource("StoveSparks")
+draw_pass_1 = SubResource("EmberDab")
+
+[node name="TableCandles" type="Node3D" parent="Fires" node_paths=PackedStringArray("ship")]
+position = Vector3(0.75, 1.8, 0.98)
+script = ExtResource("candles")
+wicks = PackedVector3Array(-0.081, 0.36, -0.021, -0.001, 0.278, -0.103, 0.124, 0.249, -0.041, -0.128, 0.233, 0.029, -0.053, 0.231, 0.103, 0.058, 0.159, 0.036)
+ship = NodePath("../../Model")
+
+[node name="ChartCandles" type="Node3D" parent="Fires" node_paths=PackedStringArray("ship")]
+position = Vector3(0.72, 7.51, 8.85)
+script = ExtResource("candles")
+wicks = PackedVector3Array(-0.055, 0.319, 0.051, -0.077, 0.247, -0.049, 0.029, 0.221, -0.112, -0.04, 0.207, 0.11, 0.051, 0.205, 0.088, 0.055, 0.141, -0.026)
+size = 0.17
+ship = NodePath("../../Model")
 
 [node name="Rooms" type="Node3D" parent="."]
 editor_description = "Soft light bouncing about below deck, so the shadows there have some colour in them."
@@ -459,48 +607,90 @@ path = "res://assets/third_party/tripo/nells_stool/nells_stool.fbx"
 fit_size = Vector3(0.46, 0.45, 0.46)
 surface = SubResource("PropPaint")
 
-[node name="GarlicA" type="Node3D" parent="Model/Things"]
-position = Vector3(-2.62, 2.72, 1.5)
+[node name="GarlicAHook" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 3.57, 1.5)
+script = ExtResource("swinging")
+swing_degrees = 2.2
+period = 6.5
+phase = 0.03
+
+[node name="GarlicA" type="Node3D" parent="Model/Things/GarlicAHook"]
+position = Vector3(0, -0.85, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/garlic_braid/garlic_braid.fbx"
 fit_size = Vector3(0.3, 0.85, 0.3)
 surface = SubResource("PropPaint")
 
-[node name="GarlicB" type="Node3D" parent="Model/Things"]
-position = Vector3(2.62, 2.82, 1.75)
+[node name="GarlicBHook" type="Node3D" parent="Model/Things"]
+position = Vector3(2.62, 3.57, 1.75)
+script = ExtResource("swinging")
+swing_degrees = 2.2
+period = 6.5
+phase = 0.06
+
+[node name="GarlicB" type="Node3D" parent="Model/Things/GarlicBHook"]
+position = Vector3(0, -0.75, 0)
 rotation = Vector3(0, 1.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/garlic_braid/garlic_braid.fbx"
 fit_size = Vector3(0.3, 0.75, 0.3)
 surface = SubResource("PropPaint")
 
-[node name="HerbsA" type="Node3D" parent="Model/Things"]
-position = Vector3(-2.62, 2.95, 2.25)
+[node name="HerbsAHook" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 3.57, 2.25)
+script = ExtResource("swinging")
+swing_degrees = 2.6
+period = 6.5
+phase = 0.05
+
+[node name="HerbsA" type="Node3D" parent="Model/Things/HerbsAHook"]
+position = Vector3(0, -0.62, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
 fit_size = Vector3(0.6, 0.62, 0.62)
 surface = SubResource("PropPaint")
 
-[node name="HerbsB" type="Node3D" parent="Model/Things"]
-position = Vector3(2.62, 2.87, 2.5)
+[node name="HerbsBHook" type="Node3D" parent="Model/Things"]
+position = Vector3(2.62, 3.57, 2.5)
+script = ExtResource("swinging")
+swing_degrees = 2.6
+period = 6.5
+phase = 0.02
+
+[node name="HerbsB" type="Node3D" parent="Model/Things/HerbsBHook"]
+position = Vector3(0, -0.7, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
 fit_size = Vector3(0.6, 0.7, 0.7)
 surface = SubResource("PropPaint")
 
-[node name="HerbsC" type="Node3D" parent="Model/Things"]
-position = Vector3(-2.62, 2.95, 5.4)
+[node name="HerbsCHook" type="Node3D" parent="Model/Things"]
+position = Vector3(-2.62, 3.57, 5.4)
+script = ExtResource("swinging")
+swing_degrees = 2.6
+period = 6.5
+phase = 0.07
+
+[node name="HerbsC" type="Node3D" parent="Model/Things/HerbsCHook"]
+position = Vector3(0, -0.62, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/hanging_herbs/hanging_herbs.fbx"
 fit_size = Vector3(0.6, 0.62, 0.62)
 surface = SubResource("PropPaint")
 
-[node name="OnionBasket" type="Node3D" parent="Model/Things"]
-position = Vector3(2.75, 2.6, 5.6)
+[node name="OnionBasketHook" type="Node3D" parent="Model/Things"]
+position = Vector3(2.75, 3.55, 5.6)
+script = ExtResource("swinging")
+swing_degrees = 3.0
+period = 6.5
+phase = 0.04
+
+[node name="OnionBasket" type="Node3D" parent="Model/Things/OnionBasketHook"]
+position = Vector3(0, -0.95, 0)
 rotation = Vector3(0, 0.4000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/tripo/hanging_basket/hanging_basket.fbx"
@@ -547,8 +737,15 @@ path = "res://assets/third_party/meshy/peg_rail/model/model.glb"
 fit_size = Vector3(0.9, 1.15, 0.5)
 surface = SubResource("PropPaint")
 
-[node name="PeaCoat" type="Node3D" parent="Model/Things"]
-position = Vector3(-4.3, 4.8, -0.76)
+[node name="PeaCoatHook" type="Node3D" parent="Model/Things"]
+position = Vector3(-4.3, 5.75, -0.76)
+script = ExtResource("swinging")
+swing_degrees = 1.3
+period = 6.5
+phase = 0.05
+
+[node name="PeaCoat" type="Node3D" parent="Model/Things/PeaCoatHook"]
+position = Vector3(0, -0.95, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/hung_coat/model/model.glb"
@@ -659,40 +856,75 @@ path = "res://assets/third_party/meshy/deck_rope_coil/model/model.glb"
 fit_size = Vector3(0.9, 0.3, 0.9)
 surface = SubResource("PropPaint")
 
-[node name="Lantern1" type="Node3D" parent="Model/Things"]
-position = Vector3(0, 2.5, 2.7)
+[node name="Lantern1Hook" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 6.6, 2.7)
+script = ExtResource("swinging")
+swing_degrees = 2.75
+period = 6.5
+phase = 0.0
+
+[node name="Lantern1" type="Node3D" parent="Model/Things/Lantern1Hook"]
+position = Vector3(0, -4.1, 0)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
 fit_size = Vector3(0.4, 0.62, 0.4)
 surface = SubResource("LampPaint")
 
-[node name="Lantern2" type="Node3D" parent="Model/Things"]
-position = Vector3(1.5, 5.5, 3)
+[node name="Lantern2Hook" type="Node3D" parent="Model/Things"]
+position = Vector3(1.5, 6.3, 3)
+script = ExtResource("swinging")
+swing_degrees = 5.5
+period = 6.5
+phase = 0.0
+
+[node name="Lantern2" type="Node3D" parent="Model/Things/Lantern2Hook"]
+position = Vector3(0, -0.8, 0)
 rotation = Vector3(0, 0.3000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
 fit_size = Vector3(0.4, 0.62, 0.4)
 surface = SubResource("LampPaint")
 
-[node name="Lantern3" type="Node3D" parent="Model/Things"]
-position = Vector3(0, 2.9, 9)
+[node name="Lantern3Hook" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 3.75, 9)
+script = ExtResource("swinging")
+swing_degrees = 5.5
+period = 6.5
+phase = 0.0
+
+[node name="Lantern3" type="Node3D" parent="Model/Things/Lantern3Hook"]
+position = Vector3(0, -0.85, 0)
 rotation = Vector3(0, 0.6000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
 fit_size = Vector3(0.4, 0.62, 0.4)
 surface = SubResource("LampPaint")
 
-[node name="Lantern4" type="Node3D" parent="Model/Things"]
-position = Vector3(0, 5.6, 9)
+[node name="Lantern4Hook" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 6.35, 9)
+script = ExtResource("swinging")
+swing_degrees = 5.5
+period = 6.5
+phase = 0.0
+
+[node name="Lantern4" type="Node3D" parent="Model/Things/Lantern4Hook"]
+position = Vector3(0, -0.75, 0)
 rotation = Vector3(0, 0.9000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
 fit_size = Vector3(0.4, 0.62, 0.4)
 surface = SubResource("LampPaint")
 
-[node name="Lantern5" type="Node3D" parent="Model/Things"]
-position = Vector3(0, 8.5, 9)
+[node name="Lantern5Hook" type="Node3D" parent="Model/Things"]
+position = Vector3(0, 9.05, 9)
+script = ExtResource("swinging")
+swing_degrees = 5.5
+period = 6.5
+phase = 0.0
+
+[node name="Lantern5" type="Node3D" parent="Model/Things/Lantern5Hook"]
+position = Vector3(0, -0.55, 0)
 rotation = Vector3(0, 1.2000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/lantern_hanging/model/model.glb"
@@ -810,18 +1042,28 @@ shape = SubResource("PostShape")
 [node name="Water" parent="."]
 cast_shadow = 0
 mesh = SubResource("SeaMesh")
-material_override = SubResource("SeaPaint")
+material_override = ExtResource("sea")
+extra_cull_margin = 4.0
+script = ExtResource("sea_script")
+settings = ExtResource("swell")
+hull_half = Vector2(6, 12)
+bow_reach = 4.3
+
+[node name="Skirt" type="MeshInstance3D" parent="Water"]
+cast_shadow = 0
+script = ExtResource("skirt")
 
 [node name="PassingBy" type="Node3D" parent="."]
 editor_description = "The sea and fog sliding aft past her, so she looks under way without moving."
 script = ExtResource("passing")
-sea = SubResource("SeaPaint")
+sea = ExtResource("sea")
 fog = SubResource("FogPaint")
 
-[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "lamps", "light", "fire", "glow", "rooms", "reach_in")]
+[node name="GreatLanternRelit" type="Node3D" parent="." node_paths=PackedStringArray("ship", "air", "sun", "passing", "lamps", "light", "fire", "embers", "burst", "fires", "glow", "rooms", "reach_in")]
 editor_description = "The relighting. Drag Flame, Spread and Clearing in the Inspector to see any moment of it, and set them back to 0 after."
-position = Vector3(0, 6.6, -25.9)
+position = Vector3(0, 6.6, -25)
 script = ExtResource("relit")
+looks = Array[Resource]([ExtResource("look_lost"), ExtResource("look_thinning"), ExtResource("look_free")])
 ship = NodePath("../Model")
 air = NodePath("../Air")
 sun = NodePath("../Sun")
@@ -829,6 +1071,9 @@ passing = NodePath("../PassingBy")
 lamps = NodePath("../Lamps")
 light = NodePath("Light")
 fire = NodePath("Fire")
+embers = NodePath("Embers")
+burst = NodePath("Burst")
+fires = NodePath("../Fires")
 glow = NodePath("Glow")
 rooms = [NodePath("../Rooms/Galley"), NodePath("../Rooms/Cabin")]
 reach_in = NodePath("Reach")
@@ -836,10 +1081,35 @@ reach_in = NodePath("Reach")
 [node name="Fire" type="MeshInstance3D" parent="GreatLanternRelit"]
 visible = false
 cast_shadow = 0
-mesh = SubResource("FlameQuad")
+position = Vector3(0, 1.93, 0)
+mesh = SubResource("FlameRoom")
+
+[node name="Embers" type="GPUParticles3D" parent="GreatLanternRelit"]
+transform_align = 2
+position = Vector3(0, 0.7, 0)
+cast_shadow = 0
+emitting = false
+amount = 110
+lifetime = 4.5
+visibility_aabb = AABB(-8, -4, -6, 16, 14, 26)
+process_material = SubResource("Rising")
+draw_pass_1 = SubResource("EmberDab")
+
+[node name="Burst" type="GPUParticles3D" parent="GreatLanternRelit"]
+transform_align = 2
+position = Vector3(0, 0.5, 0)
+cast_shadow = 0
+emitting = false
+amount = 160
+lifetime = 2.6
+one_shot = true
+explosiveness = 0.92
+visibility_aabb = AABB(-10, -6, -10, 20, 16, 24)
+process_material = SubResource("Bursting")
+draw_pass_1 = SubResource("EmberDab")
 
 [node name="Glow" type="MeshInstance3D" parent="GreatLanternRelit"]
-transform = Transform3D(21, 0, 0, 0, 21, 0, 0, 0, 21, 0, 0.8, 0.9)
+transform = Transform3D(34, 0, 0, 0, 34, 0, 0, 0, 34, 0, 1.1, 0)
 visible = false
 material_override = SubResource("GlowPaint")
 cast_shadow = 0
@@ -861,20 +1131,20 @@ script = ExtResource("interactable")
 shape = SubResource("BurnerReach")
 
 [node name="AtTheGreatLantern" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0.35, 5.65, -24.55)
+position = Vector3(0.35, 5.65, -23.6)
 
 [node name="OutOnTheWalkway" type="Marker3D" parent="Marks" groups=["marks"]]
 position = Vector3(0, 4.75, -18.9)
 rotation = Vector3(0, 3.1416, 0)
 
 [node name="OverTheBurner" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0.45, 7.75, -25.6)
+position = Vector3(0.45, 7.75, -24.7)
 
 [node name="Shots" type="Node3D" parent="."]
 
 [node name="AtTheBurner" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-1.6800, 7.4500, -26.5500)
-rotation = Vector3(-0.1700, -2.2800, 0.0000)
+position = Vector3(-1.95, 7.35, -25.85)
+rotation = Vector3(-0.12, -2.24, 0)
 fov = 62.0
 
 [node name="DownTheShip" type="Camera3D" parent="Shots" groups=["shots"]]

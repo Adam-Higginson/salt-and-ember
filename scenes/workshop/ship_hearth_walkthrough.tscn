@@ -969,9 +969,9 @@ outer_radius = 0.46
 material = ExtResource("sand")
 
 [node name="LampStand" type="CSGCylinder3D" parent="Ship/GreatLantern"]
-position = Vector3(0, 6.05, -25.9)
-radius = 0.35
-height = 0.9
+position = Vector3(0, 6.1, -25)
+radius = 0.75
+height = 1.0
 sides = 12
 material = ExtResource("sand")
 

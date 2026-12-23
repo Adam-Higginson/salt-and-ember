@@ -1,18 +1,28 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dmy1eij15cf03"]
 
-[ext_resource type="Shader" path="res://scenes/workshop/ship_paint_glass.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://cjwtxjf5sqpml" path="res://scenes/workshop/ship_paint_glass.gdshader" id="1"]
 
 [resource]
 resource_name = "Glass"
+render_priority = 0
 shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
+shader_parameter/worn_edges = 0.6
+shader_parameter/metal = 0.0
+shader_parameter/waterline = 0.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.05
 shader_parameter/kept_dark = Color(0.047, 0.055, 0.071, 1)
 shader_parameter/kept_body = Color(0.063, 0.071, 0.086, 1)
 shader_parameter/kept_light = Color(0.094, 0.102, 0.118, 1)
-shader_parameter/ghost_dark = Color(0.071, 0.102, 0.110, 1)
+shader_parameter/kept_rough = 0.15
+shader_parameter/kept_relief = 1.0
+shader_parameter/ghost_dark = Color(0.071, 0.102, 0.11, 1)
 shader_parameter/ghost_body = Color(0.086, 0.118, 0.125, 1)
 shader_parameter/ghost_light = Color(0.118, 0.157, 0.165, 1)
-shader_parameter/old_paint = 0
-shader_parameter/bloomed = 0
-shader_parameter/kept_rough = 0.15
 shader_parameter/ghost_rough = 0.6
-shader_parameter/see_through = 0.05
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.3
+shader_parameter/bloom = Color(0.75, 0.78, 0.75, 1)
+shader_parameter/bloomed = 0.15
+shader_parameter/patchy = 1.0

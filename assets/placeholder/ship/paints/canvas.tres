@@ -1,20 +1,32 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://do4ffhakulihh"]
 
-[ext_resource type="Shader" path="res://scenes/workshop/ship_paint_cloth.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_paint.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/cloth_relief.png" id="3"]
+[ext_resource type="Shader" uid="uid://b2f5cq2v1acmv" path="res://scenes/workshop/ship_paint_cloth.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://bu7kx2o7l3a3o" path="res://assets/placeholder/ship/cloth_paint.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://swekbhsk0cs7" path="res://assets/placeholder/ship/cloth_relief.png" id="3"]
 
 [resource]
 resource_name = "Canvas"
+render_priority = 0
 shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
 shader_parameter/paint = ExtResource("2")
 shader_parameter/relief = ExtResource("3")
-shader_parameter/kept_dark = Color(0.690, 0.573, 0.424, 1)
+shader_parameter/worn_edges = 0.6
+shader_parameter/metal = 0.0
+shader_parameter/waterline = 0.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.0
+shader_parameter/kept_dark = Color(0.69, 0.573, 0.424, 1)
 shader_parameter/kept_body = Color(0.871, 0.776, 0.612, 1)
 shader_parameter/kept_light = Color(0.973, 0.918, 0.792, 1)
+shader_parameter/kept_rough = 0.95
+shader_parameter/kept_relief = 1.0
 shader_parameter/ghost_dark = Color(0.384, 0.384, 0.392, 1)
 shader_parameter/ghost_body = Color(0.643, 0.627, 0.588, 1)
-shader_parameter/ghost_light = Color(0.816, 0.800, 0.753, 1)
-shader_parameter/old_paint = 0
+shader_parameter/ghost_light = Color(0.816, 0.8, 0.753, 1)
+shader_parameter/ghost_rough = 0.92
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.3
+shader_parameter/bloom = Color(0.75, 0.78, 0.75, 1)
 shader_parameter/bloomed = 0.1
-shader_parameter/kept_rough = 0.95
+shader_parameter/patchy = 1.0

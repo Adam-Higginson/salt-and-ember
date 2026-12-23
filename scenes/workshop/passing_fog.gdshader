@@ -15,6 +15,7 @@ uniform float stretch = 170.0;
 
 varying float ends;
 varying float seed;
+varying float over_sea;
 
 // Whole-number noise: the usual sin() kind leaves square patches here.
 float speck(vec2 p) {
@@ -41,6 +42,7 @@ void vertex() {
 	seed = float(INSTANCE_ID) * 7.3;
 	vec2 size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 	VERTEX = (VIEW_MATRIX * vec4(middle, 1.0)).xyz + vec3(VERTEX.xy * size, 0.0);
+	over_sea = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 
 void fragment() {
@@ -53,5 +55,6 @@ void fragment() {
 	float room = clamp((VERTEX.z - behind.z / behind.w) / 6.0, 0.0, 1.0);
 	float near = smoothstep(5.0, 18.0, -VERTEX.z);
 	ALBEDO = colour.rgb;
-	ALPHA = soft * smoothstep(0.2, 0.75, puff) * thickness * ends * room * near;
+	ALPHA = soft * smoothstep(0.2, 0.75, puff) * thickness * ends * room * near
+			* smoothstep(-0.2, 4.0, over_sea);
 }

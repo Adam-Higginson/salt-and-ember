@@ -1,0 +1,138 @@
+[gd_resource type="ShaderMaterial" format=4 uid="uid://btb5a2ji2oixa"]
+
+[ext_resource type="Shader" uid="uid://dnouvrgrg4k4o" path="res://shaders/water_passing.gdshader" id="1_2f1w5"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_fx4jl"]
+seed = 1
+frequency = 0.03
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_jfevy"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_fx4jl")
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_fjp70"]
+seed = 2
+frequency = 0.05
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_hsf1a"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_fjp70")
+seamless = true
+as_normal_map = true
+bump_strength = 4.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_w24vu"]
+seed = 3
+frequency = 0.04
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_ftbjq"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_w24vu")
+seamless = true
+
+[resource]
+render_priority = -20
+shader = ExtResource("1_2f1w5")
+shader_parameter/gone_by = Vector2(0, 0)
+shader_parameter/wave_count = 0
+shader_parameter/wave_a = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/wave_b = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/wave_time = 0.0
+shader_parameter/hull_inverse = Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+shader_parameter/hull_half = Vector2(6, 12)
+shader_parameter/bow_reach = 4.3
+shader_parameter/wake = 0.0
+shader_parameter/wake_length = 60.0
+shader_parameter/rain = 0.0
+shader_parameter/rain_marks = 0.75
+shader_parameter/rain_ring_size = 0.28
+shader_parameter/rain_ring_tilt = 0.35
+shader_parameter/rain_speckle = 1.0
+shader_parameter/rain_dulling = 0.5
+shader_parameter/rain_wide_size = 1.7
+shader_parameter/rain_wide_tilt = 0.6
+shader_parameter/rain_glitter = 1.0
+shader_parameter/deep_color = Color(0.03, 0.05, 0.16, 1)
+shader_parameter/crest_color = Color(0.2, 0.17, 0.36, 1)
+shader_parameter/foam_color = Color(0.86, 0.8, 0.82, 1)
+shader_parameter/roughness_water = 0.04
+shader_parameter/detail_a = SubResource("NoiseTexture2D_jfevy")
+shader_parameter/detail_b = SubResource("NoiseTexture2D_hsf1a")
+shader_parameter/detail_scale = 0.06
+shader_parameter/detail_strength = 0.15
+shader_parameter/foam_noise = SubResource("NoiseTexture2D_ftbjq")
+shader_parameter/crest_foam_from = 0.55
+shader_parameter/hull_foam_width = 1.1
+shader_parameter/bow_wave = 2.2
+shader_parameter/glimmer_color = Color(0.25, 0.85, 0.8, 1)
+shader_parameter/glimmer = 0.5
+shader_parameter/night_glow = 0.2
+shader_parameter/sky_reflection = Color(0.41, 0.4, 0.5, 1)
+shader_parameter/grave = 0.0
+shader_parameter/grave_color = Color(1, 0.55, 0.2, 1)
+shader_parameter/grave_energy = 0.45
+shader_parameter/grave_share = 0.06
+shader_parameter/reflect_sky = 1.0
+shader_parameter/sky_horizon = Color(0.3, 0.27, 0.52, 1)
+shader_parameter/sky_mid = Color(0.16, 0.18, 0.4, 1)
+shader_parameter/sky_zenith = Color(0.12, 0.14, 0.32, 1)
+shader_parameter/sky_sun_direction = Vector3(-0.735, 0.12, -0.667)
+shader_parameter/sky_sun_color = Color(1, 0.6, 0.28, 1)
+shader_parameter/fresnel_power = 5.5
+shader_parameter/glitter = 2.4
+shader_parameter/glitter_width = 0.5
+shader_parameter/glitter_color = Color(1, 0.58, 0.22, 1)
+shader_parameter/far_blend = 0.6
+shader_parameter/far_color = Color(0.26, 0.2, 0.38, 1)
+shader_parameter/far_start = 28.0
+shader_parameter/far_end = 260.0
+shader_parameter/horizon_haze = 1.0
+shader_parameter/horizon_haze_color = Color(1, 0.56, 0.26, 1)
+shader_parameter/horizon_haze_color_away = Color(0.6, 0.36, 0.52, 1)
+shader_parameter/horizon_haze_tint = Color(1.1, 1, 0.98, 1)
+shader_parameter/horizon_haze_start = 250.0
+shader_parameter/horizon_haze_end = 800.0
+shader_parameter/horizon_fade_start = 350.0
+shader_parameter/horizon_fade_end = 1100.0
+shader_parameter/foam_crisp = 0.9
+shader_parameter/paint_waves = 1.0
+shader_parameter/paint_wave_length = 2.6
+shader_parameter/paint_wave_speed = 1.0
+shader_parameter/reflection_bands = 3.0
+shader_parameter/reflection_floor = 0.1
+shader_parameter/sun_path = 2.4
+shader_parameter/sun_path_width = 0.05
+shader_parameter/sky_clouds = 0.12
+shader_parameter/sky_cloud_scale = 1.5
+shader_parameter/sky_cloud_lit = Color(0.95, 0.5, 0.33, 1)
+shader_parameter/sky_cloud_shade = Color(0.4, 0.27, 0.5, 1)
+shader_parameter/sky_specular = 0.0
+shader_parameter/crest_paint = 0.8
+shader_parameter/crest_softness = 0.12
+shader_parameter/crest_sun = 0.6
+shader_parameter/self_shade = 0.85
+shader_parameter/clarity = 0.85
+shader_parameter/clear_depth = 1.6
+shader_parameter/clear_tint = Color(0.3, 0.48, 0.7, 1)
+shader_parameter/refraction = 0.02
+shader_parameter/edge_foam = 1.0
+shader_parameter/edge_foam_width = 0.6
+shader_parameter/edge_foam_swell = 0.6
+shader_parameter/edge_foam_sun = 0.8
+shader_parameter/lamp_count = 0
+shader_parameter/lamp_spot = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_color = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_streaks = 1.4
+shader_parameter/lamp_streak_width = 0.04
+shader_parameter/lamp_streak_length = 0.4
+shader_parameter/lamp_reach = 26.0
+shader_parameter/lamp_break = 0.85

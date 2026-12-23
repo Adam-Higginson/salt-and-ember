@@ -1,20 +1,32 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bh2be7tom4pgq"]
 
-[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/rope_paint.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/rope_relief.png" id="3"]
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://lero210np3qm" path="res://assets/placeholder/ship/rope_paint.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://b87d6poyvxuvn" path="res://assets/placeholder/ship/rope_relief.png" id="3"]
 
 [resource]
 resource_name = "Rope"
+render_priority = 0
 shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
 shader_parameter/paint = ExtResource("2")
 shader_parameter/relief = ExtResource("3")
+shader_parameter/worn_edges = 0.6
+shader_parameter/metal = 0.0
+shader_parameter/waterline = 0.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.0
 shader_parameter/kept_dark = Color(0.361, 0.243, 0.149, 1)
 shader_parameter/kept_body = Color(0.627, 0.463, 0.282, 1)
 shader_parameter/kept_light = Color(0.824, 0.659, 0.439, 1)
+shader_parameter/kept_rough = 0.95
+shader_parameter/kept_relief = 1.0
 shader_parameter/ghost_dark = Color(0.212, 0.188, 0.173, 1)
 shader_parameter/ghost_body = Color(0.392, 0.353, 0.306, 1)
 shader_parameter/ghost_light = Color(0.573, 0.525, 0.463, 1)
-shader_parameter/old_paint = 0
+shader_parameter/ghost_rough = 0.92
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.3
+shader_parameter/bloom = Color(0.75, 0.78, 0.75, 1)
 shader_parameter/bloomed = 0.05
-shader_parameter/kept_rough = 0.95
+shader_parameter/patchy = 1.0

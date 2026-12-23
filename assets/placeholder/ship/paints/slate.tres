@@ -1,21 +1,32 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d0gnow802qaac"]
 
-[ext_resource type="Shader" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/timber_paint.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/placeholder/ship/timber_relief.png" id="3"]
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://scenes/workshop/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://dd81pb37vkla5" path="res://assets/placeholder/ship/timber_paint.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://d15d1hn7pqu4e" path="res://assets/placeholder/ship/timber_relief.png" id="3"]
 
 [resource]
 resource_name = "Slate"
+render_priority = 0
 shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
 shader_parameter/paint = ExtResource("2")
 shader_parameter/relief = ExtResource("3")
+shader_parameter/worn_edges = 0.6
+shader_parameter/metal = 0.0
+shader_parameter/waterline = 1.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.0
 shader_parameter/kept_dark = Color(0.125, 0.106, 0.141, 1)
 shader_parameter/kept_body = Color(0.267, 0.224, 0.251, 1)
-shader_parameter/kept_light = Color(0.439, 0.380, 0.392, 1)
-shader_parameter/ghost_dark = Color(0.118, 0.125, 0.157, 1)
-shader_parameter/ghost_body = Color(0.220, 0.235, 0.267, 1)
-shader_parameter/ghost_light = Color(0.329, 0.353, 0.384, 1)
-shader_parameter/old_paint = 0.05
-shader_parameter/waterline = 1.0
-shader_parameter/bloomed = 0.03
+shader_parameter/kept_light = Color(0.439, 0.38, 0.392, 1)
+shader_parameter/kept_rough = 0.78
 shader_parameter/kept_relief = 1.2
+shader_parameter/ghost_dark = Color(0.118, 0.125, 0.157, 1)
+shader_parameter/ghost_body = Color(0.22, 0.235, 0.267, 1)
+shader_parameter/ghost_light = Color(0.329, 0.353, 0.384, 1)
+shader_parameter/ghost_rough = 0.92
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.05
+shader_parameter/bloom = Color(0.75, 0.78, 0.75, 1)
+shader_parameter/bloomed = 0.03
+shader_parameter/patchy = 1.0

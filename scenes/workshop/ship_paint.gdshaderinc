@@ -41,8 +41,38 @@ vec3 ramp(vec3 dark, vec3 body, vec3 light, float t) {
 	return t < 0.5 ? mix(dark, body, t * 2.0) : mix(body, light, t * 2.0 - 1.0);
 }
 
+// Moves what hangs, billows or trails. The builder's second UVs say how (hangs()
+// in make_salt_and_ember.py): a kind plus how late it swings, and how much. The
+// roll is the same one Swinging makes, so a lamp and its chain keep together.
+vec3 swayed(vec3 p, float kind, float much) {
+	float late = fract(kind);
+	float turn = TAU * (swing.x + late * 0.4);
+	// Small things on short hooks, which swing late, swing wider than a lamp's chain.
+	float wide = kind < 1.0 && late > 0.001 ? 2.8 : 1.0;
+	vec2 angle = swing.y * wide * vec2(sin(turn), 0.35 * sin(turn * 0.71 + 1.3));
+	if (kind < 1.0) {  // stiff, from a hook
+		return p + vec3(sin(angle.x) * much, much * (1.0 - cos(angle.x)), -sin(angle.y) * much);
+	}
+	if (kind < 2.0) {  // sailcloth: it fills and slackens, and shivers at its foot
+		float fill = sin(turn * 0.8 - p.y * 0.35) * 0.26 + sin(turn * 2.1 + p.x * 0.5) * 0.09;
+		float shiver = sin(TAU * swing.x * 7.0 + p.x * 1.7 + p.y * 1.1) * 0.07;
+		return p + vec3(sin(angle.x) * much * 0.6, 0.0, -(fill + shiver * much) * much * (0.6 + swing.z));
+	}
+	if (kind < 3.0) {  // a taut line
+		float thrum = sin(TAU * swing.x * 5.3 + late * 40.0) * 0.012;
+		return p + vec3((angle.x * 0.9 + thrum) * much, -abs(angle.x) * much * 0.5, angle.y * much * 0.6);
+	}
+	float loose = much * much / (much + 0.35);  // weed and rope ends, which bend
+	turn -= much * 1.1;
+	return p + vec3(sin(turn) * swing.y * 1.7, 0.0,
+			sin(turn * 0.71 + 1.3) * swing.y * 0.9 + 0.12 * swing.z) * loose;
+}
+
 void vertex() {
 	spot = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (UV2.y > 0.0) {
+		VERTEX = swayed(VERTEX, UV2.x, UV2.y);
+	}
 	up = normalize(MODEL_NORMAL_MATRIX * NORMAL).y;
 }
 
@@ -100,7 +130,7 @@ void fragment() {
 	EMISSION = ember.rgb * lit_within * lit;
 	if (lit_within > 4.0) {  // a fire is never even; a window is
 		float burning = cloud(spot * vec3(9.0, 13.0, 9.0) - vec3(0.0, TIME * 0.7, 0.0));
-		EMISSION *= mix(vec3(0.22, 0.05, 0.02), vec3(1.0, 0.8, 0.6), smoothstep(0.25, 0.75, burning));
+		EMISSION *= mix(vec3(0.22, 0.05, 0.02), vec3(1.0, 0.8, 0.6), smoothstep(0.25, 0.75, burning)) * tint;
 	}
 	if (spreading) {
 		float edge = exp(-abs(out_by) * mix(2.6, 1.5, lit));
