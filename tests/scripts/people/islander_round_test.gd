@@ -119,6 +119,48 @@ func test_nobody_greets_you_from_inside_a_cutscene() -> void:
 	assert_array(met).is_equal([_player])
 
 
+func test_a_stop_that_needs_something_is_passed_over_with_empty_hands() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(1, 0, -3), Vector3(2, 0, -3)])
+	var can: HeldProp = HeldProp.new()
+	_world.add_child(can)
+	(routine.stops.get_child(0) as IslanderStop).needs = can
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	routine.set_off()
+	await physics_ticks(runner, 4 * 60)
+	assert_str(_stop_name(routine)).is_equal("Stop1")
+
+
+func test_starting_over_off_the_round_keeps_them_there_until_told() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [Vector3(1, 0, -3)])
+	routine.home_seconds = Vector2(0.1, 0.1)
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	routine.start_over(false)
+	await physics_ticks(runner, 60)
+	assert_vector(routine.crewmate.global_position).is_equal_approx(HOME, NEAR)
+	routine.start_over()
+	await physics_ticks(runner, 3 * 60)
+	assert_str(_stop_name(routine)).is_equal("Stop0")
+
+
+func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:
+	_build()
+	var greetings: Greetings = Greetings.new()
+	_world.add_child(greetings)
+	var speaker: Crewmate = _islander(HOME, []).crewmate
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	await physics_ticks(runner, 5)
+	speaker.head.who = &"fern"
+	var remark: Remark = DialogueLibrary.remarks(&"home_greetings")[0]
+	var speakers: Dictionary[StringName, Speaker] = {}
+	for who: StringName in [&"fern", &"gardener", &"sol"]:
+		speakers[who] = speaker.head
+	assert_bool(greetings._playback.start(remark, speakers, Game.dialogue)).is_true()
+	Conversation.find(greetings).started.emit(&"anything")
+	assert_bool(greetings._playback.is_playing()).is_false()
+
+
 # The world, with the player well out of the way.
 func _build() -> void:
 	_player = new_player_3d_on_floor()

@@ -180,7 +180,7 @@ animation = &"Farm_Harvest"
 seconds = Vector2(9, 14)
 
 [node name="LookOverBeds" type="Marker3D" parent="BeaRound"]
-transform = Transform3D(0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, 0.0995, 28.1, 10, 33.7)
+transform = Transform3D(0.0995, 0, 0.9950, 0, 1, 0, -0.9950, 0, 0.0995, 28.1, 10.2, 33.7)
 script = ExtResource("30_stop")
 animation = &"Idle_FoldArms"
 seconds = Vector2(8, 14)

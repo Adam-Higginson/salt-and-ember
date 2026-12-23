@@ -51,7 +51,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if steps_round and is_walking and _moving:
+	# A cutscene's or a guide's way is laid out by hand: they keep to it.
+	if steps_round and is_walking and _moving and not is_leading \
+			and not _crewmate.get(&"directed"):
 		_step_round()
 	_level_the_way()
 	super(delta)

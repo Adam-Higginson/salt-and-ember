@@ -42,6 +42,8 @@ const PLAYER_CLOSE: float = 2.2
 const ELBOW_ROOM: float = 0.8
 ## The lean that goes with picking something up or putting it back.
 const LEAN: StringName = &"Take_Up"
+## How long they take to straighten up once a thing is back, in seconds.
+const STRAIGHTEN: float = 0.4
 ## Nearer than this, with nothing in the way, they go straight there rather than
 ## out to the footpath and back, in metres.
 const A_FEW_STEPS: float = 2.6
@@ -97,6 +99,9 @@ var _to: IslanderStop = null
 ## back: they stay until that's done.
 var _prop: HeldProp = null
 var _busy: bool = false
+## Whether a cutscene has them, and whether they're keeping off their round.
+var _stood_down: bool = false
+var _resting: bool = false
 
 
 func _ready() -> void:
@@ -113,14 +118,23 @@ func _ready() -> void:
 	_settle(Place.HOME)
 
 
+func _notification(what: int) -> void:
+	# Hidden, or gone indoors: what they held mustn't hang where they were.
+	if what == NOTIFICATION_DISABLED and is_node_ready():
+		_let_go()
+
+
 func _physics_process(delta: float) -> void:
-	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
-		return
 	# A cutscene is directing them: the round waits (#328).
 	if crewmate.directed:
-		_let_go()
+		if not _stood_down:
+			_stood_down = true
+			_let_go()
 		return
-	if _busy:
+	_stood_down = false
+	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
+		return
+	if _busy or _resting:
 		return
 	if (errand == null and stops == null) or walker == null or _is_talking():
 		return
@@ -163,6 +177,23 @@ func send_home() -> void:
 		_settle(Place.HOME)
 
 
+## Starts the round again from its beginning, with nothing in their hands:
+## somebody has just put them where they're to stand. With [param on_round]
+## false they stay there until this is called again.
+func start_over(on_round: bool = true) -> void:
+	if walker != null:
+		walker.stop()
+	_let_go()
+	_resting = not on_round
+	_to = null
+	_settle(Place.HOME)
+
+
+## Whether they're keeping off their round (see [method start_over]).
+func is_resting() -> bool:
+	return _resting
+
+
 ## Where the errand is, in the world, or their home if they've none.
 func errand_point() -> Vector3:
 	var next: IslanderStop = _to if _to != null else _at
@@ -201,7 +232,8 @@ func _go_round() -> bool:
 		if animator != null:
 			animator.set_idle(home_animation)
 			animator.play_once(LEAN)
-		_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
+		if not _prop.returned.is_connected(_on_put_back):
+			_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
 		_prop.put_back()
 		return true
 	_arrived = false
@@ -215,14 +247,9 @@ func _go_round() -> bool:
 
 func _on_put_back() -> void:
 	_prop = null
-	if not _busy:
-		return
 	_busy = false
-	# They may have been called away or spoken to meanwhile.
-	if crewmate.directed or _is_talking():
-		_wait = 0.0
-		return
-	_go_round()
+	# Upright again before they walk, or they'd slide off still bent over.
+	_wait = STRAIGHTEN
 
 
 # The first open stop after the one they're at.
@@ -232,7 +259,8 @@ func _next_stop() -> IslanderStop:
 		var stop: IslanderStop = child as IslanderStop
 		if stop == null:
 			continue
-		if passed and stop.is_open(Game.dialogue):
+		if passed and stop.is_open(Game.dialogue) \
+				and (stop.needs == null or stop.needs == _prop):
 			if not _is_taken(stop):
 				return stop
 			# What they're carrying has to go back here, so nowhere else will do.
@@ -274,6 +302,11 @@ func _walk(point: Vector3, facing: Vector3) -> bool:
 # Picks up what this stop has for them, then gets to work.
 func _start_work() -> void:
 	var clip: StringName = _at.animation if _at.animation != &"" else home_animation
+	if _at.needs != null and _at.needs != _prop:
+		# It was dropped on the way here.
+		_show(home_animation)
+		_wait = minf(_wait, retry_seconds)
+		return
 	if _at.takes == null or _prop != null or animator == null or animator.character == null:
 		_show(clip)
 		return
@@ -289,13 +322,17 @@ func _start_work() -> void:
 		_show(clip), CONNECT_ONE_SHOT)
 
 
-# Lets go of anything at once: a cutscene wants them, or they're sent home.
+# Lets go of anything at once and stops work: a cutscene wants them, or they're
+# sent home. Their round goes on from the next stop when they're free.
 func _let_go() -> void:
 	_busy = false
-	if _prop != null:
-		var held: HeldProp = _prop
-		_prop = null
+	var held: HeldProp = _prop
+	_prop = null
+	if is_instance_valid(held):
 		held.drop()
+	if stops != null and _place == Place.ERRAND:
+		_wait = minf(_wait, retry_seconds)
+		_show(home_animation)
 
 
 func _is_player_close() -> bool:

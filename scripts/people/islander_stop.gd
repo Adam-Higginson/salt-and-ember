@@ -22,6 +22,9 @@ var when: StringName = &"":
 ## Something they pick up on getting here. They keep it until a stop that
 ## [member puts_down] it, so the two can be the same stop or a walk apart.
 @export var takes: HeldProp
+## Something they must already have in their hands to come here: the can, to water
+## a second bed. Without it they pass this by.
+@export var needs: HeldProp
 ## Something they put back where it rests before they leave.
 @export var puts_down: HeldProp
 

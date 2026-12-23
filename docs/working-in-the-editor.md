@@ -995,7 +995,7 @@ Bea, Fern and Sol each go round a list of places, doing something at each, then 
 2. Click **WaterParsley** and drag it along the bed. That is where Fern stands; the marker's -Z is the way Fern faces.
 3. In the Inspector: **Animation** is what they do there (a clip in their cast file), **Seconds** is how long they stay (between the two numbers), **When** is a story condition that opens the place.
 4. To add a place, copy one with Ctrl+D and drag it. The order in the scene tree is the order they go in.
-5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down.
+5. **Takes** and **Puts Down** are things they use, such as the watering can. A thing goes back to where it stands in the scene, so whatever a place takes, a later place (or the same one) must put down. **Needs** names what they must already be holding to go there, so nobody waters with empty hands.
 
 - **Footpaths:** `TerracePaths` in `home_islanders.tscn` holds the points they walk between. **Links** on a point names the points next to it. Keep the ground between two linked points clear.
 - **Hellos** come from the `Greetings` node beside it: **Near** is how close, **Pair Cooldown** how long before the same two greet again. The lines are in `data/dialogue/home_greetings.dlg`.

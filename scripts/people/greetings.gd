@@ -35,6 +35,9 @@ var _clock: float = 0.0
 var _until_look: float = 0.0
 ## When each pair may greet again, by both their ids.
 var _again: Dictionary[String, float] = {}
+## Who's looking at whom for a hello, and until when each is waving.
+var _looks: Dictionary[CharacterModel, Node3D] = {}
+var _waves: Dictionary[CrewAnimator, float] = {}
 
 
 func _ready() -> void:
@@ -43,6 +46,9 @@ func _ready() -> void:
 	_picker = RemarkPicker.new(rng)
 	_picker.near = near + 1.0
 	_remarks = DialogueLibrary.remarks(file)
+	add_to_group(Chatter.GROUP)
+	# The conversation may be ready after us.
+	_find_conversation.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
@@ -52,6 +58,31 @@ func _physics_process(delta: float) -> void:
 		return
 	_until_look = look_every
 	_look_about()
+
+
+## Cuts off the line being said, if any: something matters more.
+func hush() -> void:
+	_playback.stop()
+
+
+# A conversation or a cutscene has begun: it has their heads and hands from here.
+func _break_off() -> void:
+	hush()
+	for model: CharacterModel in _looks:
+		if is_instance_valid(model) and model.watch == _looks[model]:
+			model.watch = null
+			model.turn_head(0.0, 0.2)
+	_looks.clear()
+	for animator: CrewAnimator in _waves:
+		if is_instance_valid(animator) and _clock < _waves[animator]:
+			animator.release_pose()
+	_waves.clear()
+
+
+func _find_conversation() -> void:
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null:
+		conversation.started.connect(func(_tree_id: StringName) -> void: _break_off())
 
 
 func _look_about() -> void:
@@ -110,47 +141,60 @@ func _greet(one: Islander, other: Islander) -> void:
 	_again[_pair(one.crewmate, other.crewmate)] = _clock + pair_cooldown
 	var first: Islander = one if _is_on_the_move(one) else other
 	var second: Islander = other if first == one else one
-	_turn_to(first, second.crewmate)
+	_turn_to(first, second.crewmate, _wave(first))
 	_turn_to(second, first.crewmate)
-	_wave(first)
 	_speak([first.crewmate, second.crewmate])
 	greeted.emit(first.crewmate, second.crewmate)
 
 
 func _greet_player(islander: Islander, player: Player3D) -> void:
 	_again[_pair(islander.crewmate, player)] = _clock + pair_cooldown
-	_turn_to(islander, player)
-	_wave(islander)
+	_turn_to(islander, player, _wave(islander))
 	greeted.emit(islander.crewmate, player)
 
 
-# They look at [param whom] for a moment, and stop if they were walking.
-func _turn_to(islander: Islander, whom: Node3D) -> void:
+# They look at [param whom] for a moment, and stop if they were walking: at least
+# as long as [param waving], the seconds their wave takes.
+func _turn_to(islander: Islander, whom: Node3D, waving: float = 0.0) -> void:
 	if islander.walker != null:
-		islander.walker.pause_for(stop_seconds, whom.global_position)
+		var stay: float = stop_seconds if waving <= 0.0 else maxf(stop_seconds, waving + 0.1)
+		islander.walker.pause_for(stay, whom.global_position)
 	var model: CharacterModel = _model_of(islander)
 	if model == null or is_instance_valid(model.watch):
 		return
 	var speaker: Crewmate = whom as Crewmate
 	model.watch = whom if speaker == null or speaker.head == null else speaker.head
 	model.turn_head(0.8, 0.45)
-	get_tree().create_timer(stop_seconds, false).timeout.connect(func() -> void:
-		if is_instance_valid(model):
-			_look_away(model, model.watch))
+	var target: Node3D = model.watch
+	_looks[model] = target
+	get_tree().create_timer(stop_seconds, false).timeout.connect(_look_away.bind(model, target))
 
 
+# Only if the hello still has their head: a scene may have turned it since.
 func _look_away(model: CharacterModel, from: Node3D) -> void:
+	if not _is_looking(model, from):
+		return
 	model.turn_head(0.0, 0.5)
 	get_tree().create_timer(0.55, false).timeout.connect(func() -> void:
-		if is_instance_valid(model) and model.watch == from:
-			model.watch = null)
+		if _is_looking(model, from):
+			model.watch = null
+			_looks.erase(model))
+
+
+func _is_looking(model: CharacterModel, at: Node3D) -> bool:
+	return is_instance_valid(model) and is_instance_valid(at) and model.watch == at \
+			and _looks.get(model) == at
 
 
 # A wave needs a free hand, and somebody standing: not kneeling at their work.
-func _wave(islander: Islander) -> void:
+# Returns how long it takes, or 0 for none.
+func _wave(islander: Islander) -> float:
 	if islander.is_carrying() or islander.animator == null or islander.current_stop() != null:
-		return
-	islander.animator.play_once(wave)
+		return 0.0
+	var length: float = islander.animator.play_once(wave)
+	if length > 0.0:
+		_waves[islander.animator] = _clock + length
+	return length
 
 
 func _speak(people: Array[Crewmate]) -> void:
@@ -159,8 +203,8 @@ func _speak(people: Array[Crewmate]) -> void:
 	var speakers: Dictionary[StringName, Speaker] = {}
 	var places: Dictionary[StringName, Vector3] = {}
 	for who: Crewmate in people:
-		if who.head == null:
-			continue
+		if who.head == null or who.head.muted:
+			return
 		who.head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 		speakers[who.head.who] = who.head
 		places[who.head.who] = who.head.global_position
