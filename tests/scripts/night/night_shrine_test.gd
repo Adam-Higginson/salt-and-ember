@@ -8,6 +8,7 @@ const Night = preload("res://scripts/night/night.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Follows = preload("res://scripts/night/clem_follows.gd")
 const Route = preload("res://scripts/night/night_route.gd")
+const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters
@@ -146,6 +147,38 @@ func test_she_comes_along_while_the_next_foe_is_only_waiting() -> void:
 			.is_less(Follows.LOST * 0.5)
 	player.global_position = Night.Encounters.DOOR + Vector3(0.0, 0.0, 8.0)
 	assert_bool(_night.fights.is_near()).is_true()
+
+
+func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fight() -> void:
+	await _ashore()
+	var kept_at: String = Checkpoint.path
+	Checkpoint.path = "user://night_walk_test_%d.json" % OS.get_process_id()
+	var player: Player3D = _walk.player
+	_night.part = Night.Part.DOOR
+	_night._wait_at_the_door()
+	assert_bool(duellist_of(player).has_pan()).is_false()
+	# Straight past it, up to the door.
+	var ground: Terrain3D = GroundSnap.terrain_in(_world.get_tree())
+	for x: int in range(-14, -25, -1):
+		var spot: Vector3 = Vector3(x, 0.0, 31.6)
+		spot.y = GroundSnap.height_or_sea(ground, spot.x, spot.z) + 0.05
+		player.global_position = spot
+		await physics_ticks(_runner, 3)
+	assert_bool(duellist_of(player).has_pan()).is_true()
+	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.TURN)
+
+	_night.fights.reset()
+	_night._sightings = Night.Sightings.new()
+	_night.add_child(_night._sightings)
+	_night.part = Night.Part.QUAY
+	player.controls_enabled = true
+	player.global_position = Night.QUAY + Vector3.UP * 0.2
+	await physics_ticks(_runner, 40)
+	assert_int(_night.part).is_equal(Night.Part.PIER)
+	assert_bool(Game.dialogue.is_set(&"home_night_quay")).is_true()
+	assert_int(_night.fights.phase).is_equal(Night.Encounters.Phase.OFF)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Checkpoint.path))
+	Checkpoint.path = kept_at
 
 
 func _put(player: Player3D, way: Curve3D, ground: Terrain3D, along: float) -> void:

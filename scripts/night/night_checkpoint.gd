@@ -8,6 +8,12 @@ const BED: Array[StringName] = [
 	&"home_briar_cleared", &"find_twins_flag", &"home_quay_heard", &"home_bedtime",
 	&"quest.home_errand.started"
 ]
+## The way down from the shrine, once something is knocking at Nell's: a moment to try that
+## isn't in the house.
+const DOOR: StringName = &"door"
+const TO_THE_DOOR: Array[StringName] = [&"home_fish", &"home_herbs",
+	&"home_chain", &"home_bells", &"home_stew", &"home_twins_asleep", &"home_night_path", &"home_night_song",
+	&"home_lantern_awake", &"home_night_rescue", &"home_night_beacon"]
 ## Where a night you only jumped into is kept, so trying a moment never replaces
 ## the player's own.
 const TRIED: String = "user://light_goes_out_v1.preview.json"

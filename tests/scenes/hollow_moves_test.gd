@@ -38,7 +38,8 @@ func test_a_pan_stops_only_what_the_arrow_says_it_can() -> void:
 			foe.cycle.engage()
 			var dodge: bool = foe.lock_sign() in [LockOn.Sign.DODGE, LockOn.Sign.CLEAR]
 			# Stepping aside is no answer to what lands all round.
-			assert_bool(foe.lock_sign() == LockOn.Sign.CLEAR).is_equal(move.lands_all_round())
+			assert_bool(foe.lock_sign() == LockOn.Sign.CLEAR).is_equal(
+					move.catches_a_sidestep() and not move.can_parry)
 			assert_bool(dodge).is_equal(not move.can_parry)
 			fighter._invulnerable_left = 0.0
 			fighter.hearts.refill()
@@ -47,6 +48,25 @@ func test_a_pan_stops_only_what_the_arrow_says_it_can() -> void:
 			var landed: bool = fighter.receive_hit(1, foe.global_position, not move.can_parry) \
 					== Duellist.Hit.LANDED
 			assert_bool(landed).is_equal(dodge)
+
+
+func test_with_no_pan_the_arrow_never_asks_for_one_and_its_answer_works() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	assert_bool(duellist_of(player).has_pan()).is_false()
+	for run: Array in _every_run():
+		for move: HollowMove in run:
+			foe._use(move)
+			foe.cycle.reset()
+			foe.cycle.engage()
+			assert_int(foe.lock_sign()).is_not_equal(LockOn.Sign.WATCH)
+			# A step to the side, or a jump back, from as near as it strikes from.
+			var away: Vector3 = Vector3(2.2, 0, 0) if foe.lock_sign() == LockOn.Sign.DODGE \
+					else foe.global_basis.z * -2.2
+			var stood: Vector3 = foe.global_position - foe.global_basis.z * minf(move.from_distance, 1.6)
+			assert_bool(foe.lunge_reaches(stood)).is_true()
+			assert_bool(foe.lunge_reaches(stood + away)).override_failure_message(
+					"%s lands on who did as the arrow said" % move.clip).is_false()
 
 
 func test_it_says_strike_only_while_a_cut_would_count() -> void:

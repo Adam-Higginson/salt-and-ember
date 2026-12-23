@@ -38,11 +38,11 @@ func test_retrying_the_ambush_does_not_pay_for_a_loss_or_leave_a_dangling_target
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()
 
 
-func test_quay_defeat_retries_without_loss_then_victory_releases_the_player() -> void:
+func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	var hero: Player3D = new_player_3d_on_floor()
 	var stage: Node3D = hero.get_parent() as Node3D
-	stage.position = Encounters.QUAY
-	hero.position = Vector3(0, 0, 3)
+	stage.position = Encounters.DOOR
+	hero.position = Vector3(3, 0, -4)
 	var night: Encounters = Encounters.new()
 	stage.add_child(night)
 	var runner: GdUnitSceneRunner = scene_runner(stage)
@@ -50,40 +50,54 @@ func test_quay_defeat_retries_without_loss_then_victory_releases_the_player() ->
 	night.setup(stage, hero)
 	var fighter: Duellist = duellist_of(hero)
 	var before: int = Game.crafts.xp(Crafts.COMBAT)
-	var wins: Array[int] = []
-	night.cleared.connect(func() -> void: wins.append(1))
+	var ends: Array[StringName] = []
+	night.landed.connect(func() -> void: ends.append(&"landed"))
+	night.cleared.connect(func() -> void: ends.append(&"cleared"))
 	hero.toolbar.add(ItemInstance.new(TOMATO))
 	hero.toolbar.add(ItemInstance.new(TOMATO))
-	night.start_quay()
-	await physics_ticks(runner, 4)
-	assert_int(night.phase).is_equal(Encounters.Phase.DUEL)
-	var full: int = night.hollow.health_left()
-	var inventory: int = hero.toolbar.size()
-	for tick: int in 650:
-		if night.hollow.cycle.is_open():
-			break
-		await physics_ticks(runner, 1)
-	assert_bool(night.hollow.take_strike()).is_true()
-	await physics_ticks(runner, 80)
-	fighter.receive_hit(100, night.hollow.global_position)
+	var carried: int = hero.toolbar.size()
+	night.start_hollow()
+	await physics_ticks(runner, 6)
+	assert_int(night.phase).is_equal(Encounters.Phase.TURN)
+	assert_bool(hero.controls_enabled).is_false()
+	await _until(runner, func() -> bool: return hero.controls_enabled)
+	assert_int(night.phase).is_equal(Encounters.Phase.AWAY)
+	assert_float(hero.global_position.y).is_greater(Encounters.DOOR.y + 100.0)
+
+	# Losing there costs nothing and leaves you there.
+	fighter.receive_hit(100, night.crossing.foe.global_position)
 	await physics_ticks(runner, 3)
-	assert_int(hero.toolbar.size()).is_equal(inventory)
-	assert_int(night.hollow.health_left()).is_equal(full)
-	assert_array(wins).is_empty()
+	assert_int(hero.toolbar.size()).is_equal(carried)
+	assert_float(hero.global_position.y).is_greater(Encounters.DOOR.y + 100.0)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(before)
-	for tick: int in 650:
-		if night.hollow.cycle.is_open():
-			break
-		await physics_ticks(runner, 1)
-	assert_bool(night.hollow.take_strike(Vector3.ZERO, full)).is_true()
-	await physics_ticks(runner, 240)
-	assert_array(wins).contains_exactly([1])
+
+	var foe: Encounters.Hollow = night.crossing.foe
+	foe.cycle.hold_at = 0
+	foe.cycle.opening_limit = 0
+	foe.cycle.engage()
+	foe.cycle.tick(foe.cycle.windup_seconds)
+	foe.cycle.parry()
+	foe.take_strike(Vector3.ZERO, foe.cycle.health)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(before)
+	var paid: int = Game.crafts.xp(Crafts.COMBAT)
+	await _until(runner, func() -> bool: return ends.has(&"cleared"))
+	assert_array(ends).contains_exactly([&"landed", &"cleared"])
+	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(paid)
 	assert_int(night.phase).is_equal(Encounters.Phase.OFF)
+	assert_bool(hero.controls_enabled).is_true()
+	assert_object(hero.camera_rig.camera.environment).is_null()
+	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()
 
 
-func test_knocker_can_reach_the_lane_and_the_last_fight_waits_for_the_player() -> void:
+func _until(runner: GdUnitSceneRunner, done: Callable) -> void:
+	for tick: int in 1200:
+		if done.call():
+			return
+		await physics_ticks(runner, 1)
+
+
+func test_the_knocker_turns_on_whoever_comes_up_the_lane() -> void:
 	Game.dialogue.reset()
 	Game.dialogue.set_flag(StoryEntityId.once_flag(&"nells_step"))
 	var scene: PackedScene = load("res://scenes/prototype/intro/home_waters.tscn") as PackedScene
@@ -116,14 +130,3 @@ func test_knocker_can_reach_the_lane_and_the_last_fight_waits_for_the_player() -
 	await physics_ticks(runner, 45)
 	assert_int(night.phase).override_failure_message("No reveal for %s, feet on floor %s, active %s" %
 			[hero.global_position, hero.is_on_floor(), hero.controls_enabled]).is_equal(Encounters.Phase.TURN)
-	for tick: int in 720:
-		if night.hollow.cycle.is_open():
-			break
-		await physics_ticks(runner, 1)
-	assert_bool(hero.controls_enabled).is_true()
-	assert_bool(night.hollow.take_strike(Vector3.ZERO, night.hollow.health_left())).override_failure_message(
-			"Hollow at %s could not close on %s" % [night.hollow.global_position, hero.global_position]).is_true()
-	await physics_ticks(runner, 220)
-	assert_int(night.phase).is_equal(Encounters.Phase.LISTEN)
-	assert_object(duellist_of(hero).woodland_opponent).is_null()
-	assert_bool(night.hollow.is_physics_processing()).is_false()

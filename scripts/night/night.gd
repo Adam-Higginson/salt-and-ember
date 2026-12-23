@@ -21,6 +21,10 @@ const NightNotice = preload("res://scripts/night/night_notice.gd")
 ## How long the fog takes to have Vale, in seconds.
 const FOG_ON_VALE: float = 3.6
 const Voice = preload("res://scripts/night/night_voice.gd")
+const NellsPan = preload("res://scripts/night/night_pan.gd")
+## The end of the quay, where the wooden jetty is the only way left, and how near it counts.
+const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
+const QUAY_REACHED: float = 6.0
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
@@ -36,6 +40,7 @@ var fights: Encounters = Encounters.new()
 var companion: ClemFollows = ClemFollows.new()
 var goodbye: Goodbye = Goodbye.new()
 var _notice: NightNotice = NightNotice.new()
+var _pan: NellsPan = NellsPan.new()
 var _harbour: BeaconSound = BeaconSound.new()
 var _performance: BeaconPerformance
 var _street: Array[Lantern] = []
@@ -90,6 +95,7 @@ func _ready() -> void:
 	add_child(cottage)
 	add_child(shrine)
 	add_child(fights)
+	add_child(_pan)
 	add_child(companion)
 	add_child(goodbye)
 	cottage.setup(_world, _player)
@@ -103,6 +109,7 @@ func _ready() -> void:
 	shrine.hummed.connect(_song)
 	shrine.rescued.connect(_rescued)
 	fights.cleared.connect(_cleared)
+	fights.landed.connect(_land_on_the_step)
 	if Checkpoint.requested():
 		_walk.came_ashore.connect(_jump, CONNECT_ONE_SHOT)
 		_cover = _black_out()
@@ -145,6 +152,12 @@ func _uncover() -> void:
 func _jump() -> void:
 	_uncover()
 	Checkpoint.continuing = false
+	if Checkpoint.house_beat() == Checkpoint.DOOR:
+		Checkpoint.keep_a_copy()
+		Game.quests.quietly(func() -> void:
+			for flag: StringName in Checkpoint.TO_THE_DOOR:
+				Game.dialogue.set_flag(flag)
+		)
 	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
 		_put_to_bed()
 		return
@@ -160,15 +173,14 @@ func _jump() -> void:
 	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
 		part = Part.PIER
-		_place(Encounters.QUAY, Vector3.RIGHT)
+		_place(QUAY, Vector3.RIGHT)
 	elif Game.dialogue.is_set(&"home_night_door"):
 		part = Part.QUAY
 		_place(Vector3(-21.6, 14.35, 29.8), Vector3.RIGHT)
-		fights.start_quay()
 	elif Game.dialogue.is_set(&"home_night_beacon"):
 		part = Part.DOOR
 		_place(Encounters.BRIAR, Vector3.FORWARD)
-		fights.start_hollow()
+		_wait_at_the_door()
 	else:
 		part = Part.RETURN
 		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
@@ -582,7 +594,7 @@ func _listen() -> void:
 # During a duel keep the light just outside the line between eye and opponent.
 # The marker belongs to this night only. Never take it from a story hold.
 func _clear_sight() -> void:
-	var fighting: bool = fights.phase in [Encounters.Phase.BRIAR, Encounters.Phase.DUEL]
+	var fighting: bool = fights.phase == Encounters.Phase.BRIAR
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if not fighting or eye == null or not _player.controls_enabled:
 		if _spirit.held == _flank:
@@ -623,7 +635,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(fights.hollow):
 			var source: Vector3 = fights.hollow.global_position
 			_storm.draw_point = Vector4(source.x, source.y, source.z, 5.5)
-	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
+	if part == Part.DOOR and fights.phase != Encounters.Phase.LISTEN:
 		if _voice.is_busy():
 			_voice.hush()
 		return
@@ -658,6 +670,9 @@ func _physics_process(delta: float) -> void:
 				part = Part.ROOTS
 				_voice.hush()
 				fights.start_briar()
+		Part.QUAY:
+			if pos.distance_to(QUAY) < QUAY_REACHED and _player.is_on_floor():
+				_reach_the_quay()
 		Part.PIER:
 			if pos.distance_to(_pier.global_position) < 4.0 and _player.is_on_floor():
 				_end()
@@ -667,11 +682,9 @@ func _physics_process(delta: float) -> void:
 
 # How far along the path home it's safe for Clem to run in front.
 func _clear_until() -> float:
-	var foe: Vector3 = Encounters.BRIAR
-	if part == Part.DOOR:
-		foe = Encounters.DOOR
-	elif part == Part.QUAY:
-		foe = Encounters.QUAY
+	if part == Part.QUAY:
+		return INF
+	var foe: Vector3 = Encounters.DOOR if part == Part.DOOR else Encounters.BRIAR
 	return _path.get_closest_offset(foe) - Encounters.UNEASY - 2.0 if _path != null else 0.0
 
 
@@ -759,9 +772,9 @@ func _show_way(pos: Vector3, delta: float) -> void:
 				points.append(lane.to_global(lane.curve.get_point_position(i)))
 			# Round the lamp post at the turn onto the quay, not through it.
 			points.append(Vector3(33.6, 1.62, 15.6))
-			points.append(Encounters.QUAY)
+			points.append(QUAY)
 		else:
-			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),
+			points = PackedVector3Array([QUAY, Vector3(37.8, 1.62, 14.6),
 					Vector3(37.8, 1.16, 10), _pier.global_position])
 		for point: Vector3 in points:
 			_path.add_point(point)
@@ -830,8 +843,7 @@ func _hint() -> void:
 			if fights.phase == Encounters.Phase.LISTEN:
 				_voice.cue(&"gate", 3.5)
 		Part.QUAY:
-			if fights.phase == Encounters.Phase.LISTEN:
-				_voice.cue(&"bridge", 4)
+			_voice.cue(&"bridge", 4)
 		Part.PIER:
 			_voice.cue(&"jetty", 3.5)
 
@@ -861,11 +873,23 @@ func _cleared() -> void:
 			part = Part.QUAY
 			_remind = 4
 			Checkpoint.keep()
-		Part.QUAY:
-			Game.dialogue.set_flag(&"home_night_quay")
-			part = Part.PIER
-			_remind = 1
-			Checkpoint.keep()
+
+
+# The harbour walk has nothing left in it to fight, only to see.
+func _reach_the_quay() -> void:
+	Game.dialogue.set_flag(&"home_night_quay")
+	part = Part.PIER
+	_remind = 1
+	Checkpoint.keep()
+
+
+# Out of the light of Nell's door, onto her own step, with Clem there.
+func _land_on_the_step() -> void:
+	var out: Vector3 = Vector3(-21.6, 14.35, 29.8) - _step.global_position
+	out.y = 0.0
+	_place(_step.global_position, out.normalized())
+	_spirit.snap_to_player()
+	companion.appear(-_player.camera_rig.global_basis.z)
 
 
 func _witness() -> void:
@@ -905,8 +929,13 @@ func _witness() -> void:
 	Game.dialogue.set_flag(&"home_night_beacon")
 	part = Part.DOOR
 	_remind = 2
-	fights.start_hollow()
+	_wait_at_the_door()
 	Checkpoint.keep()
+
+
+func _wait_at_the_door() -> void:
+	fights.start_hollow()
+	_pan.lay(_player, _voice, Encounters.DOOR)
 
 
 func _chirp(seed: Driftseed) -> void:

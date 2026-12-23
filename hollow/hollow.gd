@@ -169,8 +169,9 @@ func lock_sign() -> LockOn.Sign:
 	if cycle.is_open():
 		# A cut takes a moment to land, so the arrow goes before the chance does.
 		return LockOn.Sign.STRIKE if exposed() > 0.5 else LockOn.Sign.WATCH
-	if cycle.state in [CrabCycle.State.WINDUP, CrabCycle.State.ATTACK] and not move.can_parry:
-		return LockOn.Sign.CLEAR if move.lands_all_round() else LockOn.Sign.DODGE
+	if cycle.state in [CrabCycle.State.WINDUP, CrabCycle.State.ATTACK] \
+			and move.must_be_dodged(_target_has_pan()):
+		return LockOn.Sign.CLEAR if move.catches_a_sidestep() else LockOn.Sign.DODGE
 	return LockOn.Sign.WATCH
 
 
@@ -199,7 +200,8 @@ func _choose_run(room: bool = true) -> void:
 		var candidate: Array[HollowMove] = []
 		candidate.assign(runs[at])
 		if (candidate[0].least_distance <= 0.0 or room) and not (_is_cornered()
-				and candidate.any(func(blow: HollowMove) -> bool: return blow.lands_all_round())):
+				and candidate.any(func(blow: HollowMove) -> bool:
+					return blow.catches_a_sidestep() and blow.must_be_dodged(_target_has_pan()))):
 			_following_run = (at + 1) % runs.size()
 			_run = candidate
 			break
@@ -218,6 +220,12 @@ func _use(next: HollowMove) -> void:
 	cycle.commit_seconds = move.commit_seconds
 	cycle.attack_seconds = move.attack_seconds
 	cycle.opening_seconds = move.opening_seconds
+
+
+# At home you have only your knife, and the arrow must never ask for what you don't have.
+func _target_has_pan() -> bool:
+	var target: Duellist = _find_duellist()
+	return target != null and target.has_pan()
 
 
 func _is_cornered() -> bool:

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://hollow/drowned_arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="3_hud"]
-[ext_resource type="PackedScene" path="res://hollow/foe.tscn" id="4_crab"]
+[ext_resource type="PackedScene" path="res://hollow/drowned_foe.tscn" id="4_crab"]
 [ext_resource type="Script" path="res://scripts/data/item.gd" id="9_item"]
 [ext_resource type="Resource" path="res://data/items/frying_pan.tres" id="10_pan"]
 [ext_resource type="Resource" path="res://data/items/tomato.tres" id="11_tomato"]
@@ -24,11 +24,6 @@ position = Vector3(0, 0.1, 5)
 
 [node name="Hollow" parent="." instance=ExtResource("4_crab")]
 position = Vector3(0, 0, -2.5)
-notice_range = 24.0
-health_override = 360
-damage = 2
-drained = 1.0
-opening_limit = 35
 
 [node name="Reckoning" type="Node" parent="."]
 script = ExtResource("6_stages")

@@ -42,6 +42,8 @@ const COLD: Color = Color("aebfd0")
 ## How plain the face is while it only waits, and when it rises.
 const DOUBT: float = 0.07
 const RISEN: float = 1.0
+## How far down the bottom is: under all of the face, however it lies.
+const BED: float = 60.0
 const STRIDE: float = 0.72
 ## Seconds the face shows itself for when the mask is cut.
 const FLINCH: float = 1.8
@@ -100,6 +102,10 @@ var _cracks: Array[StandardMaterial3D] = []
 var _spills: Array[OmniLight3D] = []
 var _leaves: Array[Node3D] = []
 var _knocks: Array[AudioStreamPlayer3D] = []
+var _home_leaf: Node3D
+var _bed: StandardMaterial3D = StandardMaterial3D.new()
+var _home_glow: StandardMaterial3D
+var _home_light: OmniLight3D
 var _doors_out: float = DOORS_FROM
 var _gliding: Tween
 var _burning: Tween
@@ -319,6 +325,16 @@ func doorstep(which: int) -> Vector3:
 	return to_global(_door_way(which) * (EDGE - 0.4))
 
 
+## Nell's own door opens, and the kitchen's light comes out over the water.
+func open_the_door(seconds: float) -> void:
+	var swing: Tween = create_tween().set_parallel()
+	swing.tween_property(_home_leaf, "rotation:y", PI - 1.75, seconds) \
+			.set_trans(Tween.TRANS_SINE)
+	swing.tween_property(_home_glow, "emission_energy_multiplier", 3.2, seconds)
+	swing.tween_property(_home_light, "light_energy", 5.0, seconds)
+	swing.tween_property(_home_light, "omni_range", 13.0, seconds)
+
+
 ## A heartbeat, for the end of it.
 func beat(on: bool) -> void:
 	if on and not _heart.playing:
@@ -420,6 +436,17 @@ func _make_water() -> void:
 	var surface: MeshInstance3D = _show(plane, self)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.layers = 1 << (UNDER_LAYER - 1)
+	# The bottom. The water can be seen into, and there may be a whole island under it.
+	var bed: PlaneMesh = PlaneMesh.new()
+	bed.size = Vector2.ONE * 400.0
+	_bed.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_bed.disable_fog = true
+	_bed.albedo_color = air.background_color
+	bed.material = _bed
+	var bottom: MeshInstance3D = _show(bed, self)
+	bottom.position.y = -BED
+	bottom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bottom.layers = 1 << (UNDER_LAYER - 1)
 	var floor_box: BoxShape3D = BoxShape3D.new()
 	floor_box.size = Vector3(60, 1, 60)
 	_solid(floor_box, Vector3(0, -0.5, 0))
@@ -497,6 +524,7 @@ static func mirrored(eye: Transform3D, level: float) -> Transform3D:
 func _darken(colour: Color) -> void:
 	air.background_color = colour
 	air.fog_light_color = colour
+	_bed.albedo_color = colour
 	_water.set_shader_parameter(&"mist", colour)
 	for folds: ShaderMaterial in _folds:
 		folds.set_shader_parameter(&"mist", colour)
@@ -507,7 +535,8 @@ func _make_door() -> void:
 	var timber: StandardMaterial3D = _paint(Color("3d3029"), 0.9)
 	var stone: StandardMaterial3D = _paint(Color("4b4a52"), 0.95)
 	# The light of the kitchen behind it, all round the edges of the leaf.
-	_hang_door(self, DOOR, _glow(FLAME, 0.55), timber, stone)
+	_home_glow = _glow(FLAME, 0.55)
+	_home_leaf = _hang_door(self, DOOR, _home_glow, timber, stone)
 	var light: OmniLight3D = OmniLight3D.new()
 	light.light_color = FLAME
 	light.light_energy = 1.5
@@ -515,6 +544,7 @@ func _make_door() -> void:
 	light.omni_range = 5.5
 	add_child(light)
 	light.position = DOOR + Vector3(0, 0.7, 0.9)
+	_home_light = light
 
 
 # The same door again, with nobody's kitchen behind it.

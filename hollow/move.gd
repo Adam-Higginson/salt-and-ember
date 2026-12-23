@@ -5,6 +5,9 @@ extends Resource
 ## animating it again: the tell runs up to the frame the blow lands, and the time it lies
 ## open runs from there to the end.
 
+## An arc wider than this, in degrees, has no side to step to.
+const WIDE: float = 100.0
+
 ## The clip in hollow_moves.glb.
 @export var clip: StringName = &""
 ## The frames of the clip, at 30 a second, where the blow lands, where it's spent, and the last.
@@ -35,9 +38,14 @@ extends Resource
 @export var can_parry: bool = true
 
 
-## Whether the only answer is to back out of it: it lands all round, and through a pan.
-func lands_all_round() -> bool:
-	return not can_parry and leap <= 0.0
+## Whether [param with_pan] in hand you can knock it aside, or have to get out of its way.
+func must_be_dodged(with_pan: bool) -> bool:
+	return not can_parry or not with_pan
+
+
+## Whether it reaches you however you step aside, so the only way out of it is back.
+func catches_a_sidestep() -> bool:
+	return leap <= 0.0 and arc_degrees > WIDE
 
 
 ## Where in the clip, in seconds, it is [param through] a state of the fight, from 0 to 1.
