@@ -1,6 +1,6 @@
 class_name FishingCove
 extends StaticBody3D
-## The shallows on the test beach (#873): sand sloping down under the sea, to wade into as
+## Shallows to fish in (#873): sand sloping down under the sea, to wade into as
 ## far as your chest. It knows how deep the water is anywhere, for whoever wades, swims or
 ## floats there.
 ##

@@ -133,7 +133,6 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## exactly between the camera and the target and hide it.
 @export var lock_side_degrees: float = 32.0
 
-## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 ## How much of a rush the player is in, 0 to 1: flying on a line or a hook.
 ## Whatever carries them sets it, and eases it back to 0.
 var rush: float = 0.0
@@ -141,6 +140,7 @@ var rush: float = 0.0
 ## Whatever aims sets it, and eases it back to 0.
 var shoulder: float = 0.0
 
+## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
 	get:
 		return rotation.y

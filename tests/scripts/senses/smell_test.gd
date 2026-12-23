@@ -3,7 +3,7 @@ extends GameTestSuite
 ## whatever smells strongest for how near it is.
 
 const HERRING: Item = preload("res://data/items/herring.tres")
-const GRILLED: Item = preload("res://data/test_beach/grilled_herring.tres")
+const GRILLED: Item = preload("res://data/items/grilled_herring.tres")
 
 
 func test_a_nose_only_finds_food_within_reach_of_its_smell() -> void:

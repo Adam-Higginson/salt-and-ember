@@ -5,7 +5,7 @@ extends Node3D
 
 const GROUP: StringName = &"cook_fire"
 const REACH: float = 1.1
-const COOKED_ITEM: Item = preload("res://data/test_beach/grilled_herring.tres")
+const COOKED_ITEM: Item = preload("res://data/items/grilled_herring.tres")
 
 @export var reach: Interactable3D
 @export var cook_seconds: float = 4.0

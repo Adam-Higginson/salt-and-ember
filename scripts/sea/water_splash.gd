@@ -1,6 +1,6 @@
 class_name WaterSplash
 extends Node3D
-## A splash on the test beach's water (#873): drops thrown up, and a ring of foam that
+## A splash in the water (#873): drops thrown up, and a ring of foam that
 ## spreads and fades. It clears itself away.
 
 const RING: Shader = preload("res://shaders/splash_ring.gdshader")

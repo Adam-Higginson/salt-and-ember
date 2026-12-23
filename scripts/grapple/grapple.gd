@@ -28,7 +28,7 @@ enum State {
 	BACK,
 }
 
-const TOOL: HandTool = preload("res://data/test_beach/hook.tres")
+const TOOL: HandTool = preload("res://data/tools/chain_launchers.tres")
 const MARK: Shader = preload("res://shaders/hook_mark.gdshader")
 const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Aim": "res://assets/placeholder/anims/hook/Hook_Aim.glb",

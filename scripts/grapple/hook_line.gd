@@ -3,7 +3,7 @@ class_name HookLine
 extends Node3D
 ## A cargo line you can ride (#873): take hold of the hook at the top, slide
 ## down, and let go whenever you like, keeping your speed. Food can be hung on
-## the hook and sent down instead. Part of the test beach, not the game yet.
+## the hook and sent down instead.
 ##
 ## Move the Top and Bottom markers in the editor to change where it runs.
 

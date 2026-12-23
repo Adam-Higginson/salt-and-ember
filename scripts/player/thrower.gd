@@ -1,6 +1,6 @@
 class_name Thrower
 extends Node3D
-## The player's hands on the test beach (#873). They can throw the food they're
+## The player's throwing arm (#873). They can throw the food they're
 ## holding, and the knife is always ready: it's back in hand once the food has
 ## gone, and it cuts even beside something you could pick up.
 ## Hold Use to throw

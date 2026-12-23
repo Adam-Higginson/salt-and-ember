@@ -5,7 +5,7 @@ extends Gull
 
 ## What it will steal, how long it waits first, how shy it is of you, and how
 ## long it carries it about. Empty for a gull that steals nothing.
-var appetite: Appetite = preload("res://data/test_beach/gull_appetite.tres")
+var appetite: Appetite = preload("res://data/appetites/gull.tres")
 var prize: ItemInstance = null
 
 var _target: Smell = null

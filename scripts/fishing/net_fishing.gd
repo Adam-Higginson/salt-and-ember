@@ -6,7 +6,8 @@ extends Node3D
 
 signal scooped(caught: int)
 
-const TOOL: HandTool = preload("res://data/test_beach/net.tres")
+const TOOL: HandTool = preload("res://data/tools/landing_net.tres")
+const HERRING: Item = preload("res://data/items/herring.tres")
 const MODEL: PackedScene = preload("res://assets/placeholder/tools/net.glb")
 ## How far ahead it dips, how wide it sweeps, and the most it holds.
 const AHEAD: float = 1.1
@@ -141,7 +142,7 @@ func _dip() -> void:
 		if shoal != null and shoal.cove == cove:
 			_caught += shoal.take_near(_spot, SWEEP, MOST - _caught)
 	for i: int in _caught:
-		var fish: Node3D = Smell.show_food(ItemInstance.new(TestBeach.HERRING))
+		var fish: Node3D = Smell.show_food(ItemInstance.new(HERRING))
 		fish.scale = Vector3.ONE * 1.1
 		fish.position = HOOP + Vector3(0.06 * (i - 1), 0.05 * i - 0.08, 0.05 * (i % 2))
 		fish.rotation = Vector3(0.4 * i, 1.9 * i, 0.5)
@@ -158,7 +159,7 @@ func _put_away() -> void:
 		node.queue_free()
 	var slot: int = player.toolbar.selected_index
 	for i: int in _caught:
-		var fish: ItemInstance = ItemInstance.new(TestBeach.HERRING)
+		var fish: ItemInstance = ItemInstance.new(HERRING)
 		if player.toolbar.add(fish):
 			_reselect = slot
 			_reselect_in = 3

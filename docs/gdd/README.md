@@ -48,6 +48,7 @@ The player character, crafts and XP, the pause and inventory screens, the free t
 
 - Player
   - Crafts and XP (#743)
+  - Ways round a problem (sneaking, throwing, the launchers, fishing; built, not in the game yet)
   - The pause screen (#582)
   - Inventory screen (#546)
   - Camera

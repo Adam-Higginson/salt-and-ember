@@ -37,7 +37,7 @@ const UNSEEN_ALARM: float = 0.95
 
 @export_group("Nose")
 ## What food distracts it. Empty for a crab that can't be.
-@export var appetite: Appetite = preload("res://data/test_beach/crab_appetite.tres")
+@export var appetite: Appetite = preload("res://data/appetites/crab.tres")
 @export var walk_speed: float = 3.4
 ## How fast it goes to look into a noise.
 @export var search_speed: float = 2.4
