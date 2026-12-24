@@ -134,9 +134,10 @@ func _make_spoon() -> Node3D:
 	bowl.radius = 0.028
 	bowl.height = 0.03
 	bowl.material = wood
-	for part: Array in [["Handle", handle], ["Bowl", bowl]]:
+	var parts: Dictionary[String, Mesh] = {"Handle": handle, "Bowl": bowl}
+	for part: String in parts:
 		var mesh: MeshInstance3D = MeshInstance3D.new()
-		mesh.name = part[0] as String
-		mesh.mesh = part[1] as Mesh
+		mesh.name = part
+		mesh.mesh = parts[part]
 		spoon.add_child(mesh)
 	return spoon
