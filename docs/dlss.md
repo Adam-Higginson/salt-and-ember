@@ -34,10 +34,16 @@ folder as `geforce_rtx_logo.png`. Don't redraw, recolour or crop it.
   and fails if any got in.
 - `WITH_NVIDIA=1 tools/build/export.sh` puts them in, with the logo and the credit. **Keep that
   build to your own computers.**
-- **Private DLSS build**, an action in the private `restaurant-assets` repo, makes the same build and
-  puts it on that repo's Releases page, for downloading to another of your computers. NVIDIA's files
-  are kept there too, in `nvidia/dlss/`. This repo's own actions refuse to make one: anyone can
-  download what they make.
+- **Publish build** with **with DLSS** ticked (*Actions > Publish build > Run workflow*, on `main`)
+  makes the Windows game with them in and puts it on the private `restaurant-assets` repo's Releases
+  page, for downloading to another of your computers. Nothing is published here. NVIDIA's files come
+  from that repo, in `nvidia/dlss/`. That job can't write to this repo, keeps only its logs on the
+  run, and stops if the repo it sends to isn't private. No other job here may carry them: anyone can
+  download what it makes.
+- It needs a secret here called `PRIVATE_BUILDS_TOKEN`: a fine-grained token for `restaurant-assets`
+  only, with *Contents: Read and write*. When it runs out, make another and replace the secret.
+- **Private DLSS build**, an action in `restaurant-assets`, does the same without the token, on
+  GitHub's smaller machine for private repos and out of the monthly allowance.
 
 Before a build with DLSS goes to anyone else, paid or free, our reading of NVIDIA's licence
 (`nvngx_dlss.license.txt`; not legal advice) is that it needs:

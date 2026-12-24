@@ -6,10 +6,20 @@ name: Publish build
 #
 # A pull request that changes how builds are made does a dry run: the same
 # build, kept as a download on the workflow run instead of being published.
+#
+# With "with DLSS" ticked, nothing is published here: the DLSS job makes the
+# Windows game with NVIDIA's files in it and puts it on the private art repo's
+# Releases page (docs/dlss.md).
 on:
   workflow_dispatch:
+    inputs:
+      with_dlss:
+        description: With NVIDIA's DLSS, for your own computers. Goes to the private art repo, not here
+        type: boolean
+        default: false
   pull_request:
     paths:
+      - .github/actions/godot-export/**
       - .github/workflows/publish.yml
       - export_presets.cfg
       - project.godot
@@ -37,7 +47,9 @@ jobs:
     timeout-minutes: 45
     # Forks can't read the art (the deploy key is a secret), so their pull
     # requests skip this.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'workflow_dispatch' && !inputs.with_dlss)
+      || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - name: Publish only from main
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -59,42 +71,8 @@ jobs:
           ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
           path: assets/third_party
 
-      - name: Cache Godot
-        id: cache-godot
-        uses: actions/cache@v4
-        with:
-          path: /home/runner/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Install Godot ${{ env.GODOT_VERSION }}
-        if: steps.cache-godot.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p /home/runner/godot
-          package=Godot_v${GODOT_VERSION}_linux.x86_64
-          wget -q https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${package}.zip
-          unzip -q ${package}.zip -d /home/runner/godot
-          mv /home/runner/godot/${package} "$GODOT"
-          chmod u+x "$GODOT"
-
-      # The templates are what Godot builds each platform's game from. The
-      # download holds every platform (1.2 GB); only the two we need are kept.
-      - name: Cache the export templates
-        id: cache-templates
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.TEMPLATES }}
-          key: godot-templates-${{ env.GODOT_VERSION }}-windows-macos
-
-      - name: Install the export templates
-        if: steps.cache-templates.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "$TEMPLATES"
-          wget -q -O templates.tpz https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
-          unzip -q -j -o templates.tpz templates/version.txt templates/macos.zip \
-              templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe \
-              -d "$TEMPLATES"
-          rm templates.tpz
-          ls -la "$TEMPLATES"
+      - name: Install Godot and its export templates
+        uses: ./.github/actions/godot-export
 
       - name: Export the builds
         run: tools/build/export.sh
@@ -169,6 +147,89 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-logs
+          path: |
+            builds/*.log
+            builds/build.env
+
+  # NVIDIA's files mustn't reach anyone else (docs/dlss.md), and anyone can
+  # download what a run in this repo keeps. So this job can't write to this repo,
+  # never uploads the build to the run, and only sends it to a private repo.
+  dlss:
+    name: Build with DLSS, privately
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event_name == 'workflow_dispatch' && inputs.with_dlss
+    permissions:
+      contents: read
+    env:
+      PRIVATE_REPO: Adam-Higginson/restaurant-assets
+    steps:
+      - name: Build only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Build from main: this job handles NVIDIA's files, so only merged code runs it."
+          exit 1
+
+      # Before the long build, not after it.
+      - name: Check the build has somewhere private to go
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_BUILDS_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The PRIVATE_BUILDS_TOKEN secret isn't set (docs/dlss.md)."
+            exit 1
+          fi
+          if [ "$(gh api "repos/$PRIVATE_REPO" --jq .private)" != true ]; then
+            echo "::error::$PRIVATE_REPO isn't private, or the token can't see it."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Check out the art
+        uses: actions/checkout@v4
+        with:
+          repository: Adam-Higginson/restaurant-assets
+          ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
+          path: assets/third_party
+
+      - name: Put NVIDIA's files where the addon looks
+        run: |
+          mkdir -p addons/latency_upscaling/bin/nvidia
+          cp assets/third_party/nvidia/dlss/* addons/latency_upscaling/bin/nvidia/
+          touch addons/latency_upscaling/bin/nvidia/.gdignore
+
+      - name: Install Godot and its export templates
+        uses: ./.github/actions/godot-export
+
+      - name: Export the build
+        run: WITH_NVIDIA=1 PRIVATE_BUILD=1 WINDOWS_ONLY=1 tools/build/export.sh
+
+      - name: Put it on the private repo's Releases page
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_BUILDS_TOKEN }}
+        run: |
+          # Asked again: the build took a while, and this is the step that matters.
+          if [ "$(gh api "repos/$PRIVATE_REPO" --jq .private)" != true ]; then
+            echo "::error::$PRIVATE_REPO isn't private: not uploading."
+            exit 1
+          fi
+          cd builds
+          source build.env
+          mv windows "Salt and Ember"
+          zip="${WINDOWS_ZIP%.zip}-dlss-private.zip"
+          zip -q -r "$zip" "Salt and Ember"
+          ls -la "$zip"
+          gh release create "dlss-$COMMIT-${{ github.run_number }}" "$zip" --repo "$PRIVATE_REPO" \
+              --title "Private DLSS build $LABEL" \
+              --notes "For Adam's own computers only: it carries NVIDIA's files. Don't share the zip."
+
+      # Logs only: anyone can download these.
+      - name: Keep the logs when something went wrong
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dlss-build-logs
           path: |
             builds/*.log
             builds/build.env
