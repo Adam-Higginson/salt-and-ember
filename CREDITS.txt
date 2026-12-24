@@ -84,6 +84,10 @@ fire, the table and the pot's chime) was generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
 repository and licensed through the ElevenLabs account.
 
+What hunts you in Nell's house, breathing (assets/third_party/elevenlabs/house/) was
+generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, under a commercial
+licence. Not CC0: kept out of the public repository.
+
 The spyglass, the call of a sighting and the quay crowd's murmurs
 (assets/third_party/elevenlabs/quay/) were generated with ElevenLabs (elevenlabs.io),
 eleven_text_to_sound_v3, under a commercial licence. Not CC0: kept out of the public

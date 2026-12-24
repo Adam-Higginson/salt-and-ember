@@ -14,9 +14,9 @@ const BURIED_HZ: float = 210.0
 const SHUT_HZ: float = 560.0
 const OPEN_HZ: float = 19000.0
 ## How loud each loop is shut and open, in decibels.
-const WIND_DB: Vector2 = Vector2(-11.0, 3.0)
-const RAIN_DB: Vector2 = Vector2(-9.0, 2.0)
-const PANES_DB: Vector2 = Vector2(-19.0, -10.0)
+const WIND_DB: Vector2 = Vector2(-11.0, -4.0)
+const RAIN_DB: Vector2 = Vector2(-9.0, -5.0)
+const PANES_DB: Vector2 = Vector2(-19.0, -14.0)
 
 ## 0 with the door shut, 1 with it open.
 var openness: float = 0.0

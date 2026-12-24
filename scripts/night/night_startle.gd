@@ -42,6 +42,9 @@ var _height: float = 0.0
 var _gone: float = 0.0
 var _eased: float = 0.0
 var _easing: bool = false
+# What each of them has turned to look at since, in the house, and how far they have got.
+var _seen: Dictionary[int, Vector3] = {}
+var _eyes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
 
 ## Everything at once: [param people] let go of [param mugs], which
@@ -99,6 +102,11 @@ func ease_back() -> void:
 	_easing = true
 
 
+## Once the fright is over, [param seat] looks at [param at], a place in the house.
+func look(seat: int, at: Vector3) -> void:
+	_seen[seat] = at
+
+
 func _process(delta: float) -> void:
 	if stage == null:
 		return
@@ -118,8 +126,13 @@ func _process(delta: float) -> void:
 			_recoils[i].flinch = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.35, 1.1, t))
 		var sees: float = hips + HEAD_TURN * reached(t, HEAD) * left
 		var here: Vector3 = stage.house.to_local(_people[i].global_position)
-		stage.glance(_people[i], Vector3(here.x, 1.2, here.z)
-				+ Vector3.BACK.rotated(Vector3.UP, deg_to_rad(sees)) * 2.4)
+		var ahead: Vector3 = Vector3(here.x, 1.2, here.z) \
+				+ Vector3.BACK.rotated(Vector3.UP, deg_to_rad(sees)) * 2.4
+		if _seen.has(i):
+			_eyes[i] = _eyes[i].lerp(_seen[i], 1.0 - exp(-7.0 * delta))
+		else:
+			_eyes[i] = ahead
+		stage.glance(_people[i], _eyes[i])
 		_fall(i, t)
 
 

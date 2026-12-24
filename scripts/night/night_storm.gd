@@ -229,6 +229,9 @@ func strike(late: float = 1.2, db: float = -8.0, near: bool = false) -> void:
 
 
 func _process(delta: float) -> void:
+	# What blows in at the door falls through the floor, and it's dry down there.
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	_spray.visible = eye == null or to_local(eye.global_position).y > -0.2
 	if not restless:
 		return
 	_until_next -= delta
