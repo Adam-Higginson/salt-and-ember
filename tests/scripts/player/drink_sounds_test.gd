@@ -18,8 +18,52 @@ func test_a_whole_drink_plays_every_sound_and_ends_on_a_breath() -> void:
 	await physics_ticks(runner, 130)
 
 	for cue: DrinkSounds.Cue in DrinkSounds.RECORDINGS:
-		assert_int(sounds.times_played(cue)).is_greater(0)
+		if cue != DrinkSounds.Cue.RECORK:
+			assert_int(sounds.times_played(cue)).is_greater(0)
+	assert_int(sounds.times_played(DrinkSounds.Cue.RECORK)).is_equal(0)
 	assert_bool(sounds.is_waiting()).is_false()
+
+
+func test_the_breath_and_the_warmth_go_on_after_the_drink_is_finished() -> void:
+	var player: Player3D = _hurt_holding(NightFlask.full())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	for part: String in ["Sigh", "Warmth"]:
+		_voice(player, part).stream = _long_silence()
+	_eater(player).begin()
+	await _eater(player).ended
+	await physics_ticks(runner, 15)
+
+	for part: String in ["Sigh", "Warmth"]:
+		assert_bool(_voice(player, part).playing).is_true()
+
+
+func test_the_racing_heart_dips_for_the_drink_and_comes_back_if_you_are_stopped() -> void:
+	var player: Player3D = _hurt_holding(NightFlask.full())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	var heart: AudioStreamPlayer = player.get_node(^"DuelSounds/Heartbeat") as AudioStreamPlayer
+	var before: float = heart.volume_db
+	_eater(player).begin()
+	await physics_ticks(runner, 15)
+	assert_float(heart.volume_db).is_less(before - 1.0)
+
+	_eater(player).stop()
+	await physics_ticks(runner, 15)
+	assert_float(heart.volume_db).is_equal_approx(before, 0.1)
+
+
+func test_moving_off_halfway_is_heard_as_the_cork_going_back_in() -> void:
+	var player: Player3D = _hurt_holding(NightFlask.full())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	_eater(player).begin()
+	await physics_ticks(runner, 30)
+	_eater(player).stop()
+	await physics_ticks(runner, 30)
+
+	assert_int(_sounds(player).times_played(DrinkSounds.Cue.RECORK)).is_equal(1)
+	assert_int(_sounds(player).times_played(DrinkSounds.Cue.SIGH)).is_equal(0)
 
 
 func test_a_blow_partway_silences_the_rest() -> void:
@@ -67,15 +111,31 @@ func _nothing_more_plays(runner: GdUnitSceneRunner, sounds: DrinkSounds) -> void
 	await physics_ticks(runner, 130)
 	assert_int(_all_played(sounds)).is_equal(before)
 	assert_bool(sounds.is_waiting()).is_false()
+	# The cork going back in is meant to be heard, and sounds run in real time here.
 	for voice: Node in sounds.get_children():
-		assert_bool((voice as AudioStreamPlayer).playing).is_false()
+		if voice.name != &"Recork":
+			assert_bool((voice as AudioStreamPlayer).playing).is_false()
 
 
 func _all_played(sounds: DrinkSounds) -> int:
 	var total: int = 0
 	for cue: DrinkSounds.Cue in DrinkSounds.RECORDINGS:
-		total += sounds.times_played(cue)
+		if cue != DrinkSounds.Cue.RECORK:
+			total += sounds.times_played(cue)
 	return total
+
+
+func _voice(player: Player3D, part: String) -> AudioStreamPlayer:
+	return _sounds(player).get_node(part) as AudioStreamPlayer
+
+
+func _long_silence() -> AudioStreamWAV:
+	var quiet: AudioStreamWAV = AudioStreamWAV.new()
+	quiet.mix_rate = 8000
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(8000 * 4)
+	quiet.data = bytes
+	return quiet
 
 
 func _eater(player: Player3D) -> Eater:

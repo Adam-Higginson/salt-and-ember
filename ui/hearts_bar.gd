@@ -40,6 +40,8 @@ var _rekindle: AudioStreamPlayer
 
 func _ready() -> void:
 	_rekindle = HearthUI.voice(self, preload("res://assets/audio/ui/rekindle.wav"))
+	# The recording is very quiet, and this is the moment that matters.
+	_rekindle.volume_db = 8.0
 	add_to_group(&"interface_preferences")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
