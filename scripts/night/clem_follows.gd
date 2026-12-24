@@ -23,6 +23,7 @@ var _animator: CrewAnimator
 var _trail: PackedVector3Array = PackedVector3Array()
 var _again: float = 0.0
 var _leading: bool = false
+var _hiding: bool = false
 
 
 func setup(player: Player3D, twin: Crewmate) -> void:
@@ -32,8 +33,9 @@ func setup(player: Player3D, twin: Crewmate) -> void:
 	_animator = twin.get_node(^"Animator") as CrewAnimator
 
 
-## Brings her to the player's side, ready to walk.
+## Brings Clem to the player's side, standing still and ready to walk.
 func join() -> void:
+	halt()
 	_twin.set_present(true)
 	_twin.directed = true
 	# Her marks are where the player stood, so she keeps to bridges and boards
@@ -73,8 +75,11 @@ func step(delta: float, fighting: bool, way: Curve3D = null, until: float = INF)
 		_trail.append(here)
 	var apart: float = _twin.global_position.distance_to(here)
 	if fighting:
-		wait_here()
+		if not _hiding or not _walker.is_walking:
+			_stop_hiding()
+			wait_here()
 		return
+	_stop_hiding()
 	if apart > LOST and _trail.size() > 4:
 		_twin.global_position = _trail[-4]
 		_twin.reset_physics_interpolation()
@@ -141,11 +146,35 @@ func _lead(way: Curve3D, until: float) -> bool:
 	return true
 
 
+## Runs to [param spot], out of the way of a fight.
+func hide_at(spot: Vector3) -> void:
+	halt()
+	_hiding = true
+	_walker.follow_ground = true
+	_walker.speed = 5.2
+	_walker.walk_via(PackedVector3Array([spot]))
+	_animator.direct(&"Jog_Fwd", &"loop")
+
+
+func _stop_hiding() -> void:
+	if _hiding:
+		_hiding = false
+		_walker.follow_ground = false
+		halt()
+
+
 ## Stops where she is, watching the player.
 func wait_here() -> void:
+	halt()
+	_twin.face_towards(_player.global_position)
+
+
+## Stops the running, and the look of running. A scene that takes the controls must call this:
+## nothing else will.
+func halt() -> void:
+	_leading = false
+	_again = 0.0
 	if _walker.is_walking:
 		_walker.stop()
+	if _animator.is_directed():
 		_animator.release_pose()
-	elif _animator.is_directed():
-		_animator.release_pose()
-	_twin.face_towards(_player.global_position)

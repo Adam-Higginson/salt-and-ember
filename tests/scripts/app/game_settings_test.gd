@@ -95,6 +95,9 @@ func test_the_picture_settings_come_back_next_time() -> void:
 	GameSettings.set_shadow_level(2)
 	GameSettings.set_stone_shadows(false)
 	GameSettings.set_draw_distance(1)
+	GameSettings.set_lamp_shadows(false)
+	GameSettings.set_grass(2)
+	GameSettings.set_effects(1)
 	GameSettings.restore_defaults()
 	assert_int(GameSettings.shadow_level()).is_equal(0)
 
@@ -103,6 +106,34 @@ func test_the_picture_settings_come_back_next_time() -> void:
 	assert_int(GameSettings.shadow_level()).is_equal(2)
 	assert_bool(GameSettings.stone_shadows()).is_false()
 	assert_int(GameSettings.draw_distance()).is_equal(1)
+	assert_bool(GameSettings.lamp_shadows()).is_false()
+	assert_int(GameSettings.grass()).is_equal(2)
+	assert_int(GameSettings.effects()).is_equal(1)
+
+
+func test_settings_saved_before_the_new_ones_keep_their_own_and_the_full_rest() -> void:
+	# A file from before #928: nobody's picture may change under them.
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("display", "render_scale", 1.25)
+	file.set_value("display", "shadows", "Medium")
+	file.save(_file)
+	GameSettings.path = _file
+
+	GameSettings.load_saved()
+
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.25, 0.001)
+	assert_int(GameSettings.shadow_level()).is_equal(1)
+	assert_bool(GameSettings.lamp_shadows()).is_true()
+	assert_int(GameSettings.grass()).is_equal(0)
+	assert_int(GameSettings.effects()).is_equal(0)
+
+
+func test_drawn_smaller_than_the_window_the_picture_is_fitted_with_fsr() -> void:
+	for scale: float in GameSettings.RENDER_SCALES:
+		GameSettings.set_render_scale(scale)
+		assert_int(get_tree().root.scaling_3d_mode).is_equal(
+				Viewport.SCALING_3D_MODE_FSR if scale < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR)
+		assert_bool(GameSettings.render_scale_text().contains("FSR")).is_equal(scale < 1.0)
 
 
 func test_picture_settings_not_offered_are_read_as_the_whole_picture() -> void:

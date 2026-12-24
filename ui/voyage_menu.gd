@@ -19,6 +19,11 @@ var chosen_file: String = ""
 var logo: TextureRect = TextureRect.new()
 var _main: VBoxContainer = VBoxContainer.new()
 var _settings: VBoxContainer = VBoxContainer.new()
+var _advanced: VBoxContainer = VBoxContainer.new()
+var _preset_row: Array[GraphicsRows.Row] = [GraphicsRows.preset()]
+var _preset: Array[Button] = []
+var _rows: Array[GraphicsRows.Row] = GraphicsRows.all()
+var _pictures: Array[Button] = []
 var _voyages: VBoxContainer = VBoxContainer.new()
 var _cards: VoyageCards = VoyageCards.new()
 var _saves: VBoxContainer = VBoxContainer.new()
@@ -42,10 +47,11 @@ func _ready() -> void:
 	logo.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	logo.texture = LOGO
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for column: VBoxContainer in [_main, _settings, _voyages, _saves]:
+	for column: VBoxContainer in [_main, _settings, _advanced, _voyages, _saves]:
 		add_child(column)
 		column.add_theme_constant_override(&"separation", 1)
 	_settings.hide()
+	_advanced.hide()
 	_voyages.hide()
 	_saves.hide()
 	var start: Button = _button(_main, "New Game", _new_game)
@@ -57,26 +63,15 @@ func _ready() -> void:
 	_button(_main, "Quit", get_tree().quit)
 	_button(_settings, "Toggle sound", GameSettings.toggle_sound)
 	_button(_settings, "Fullscreen", GameSettings.toggle_fullscreen)
-	var scale: Button = _button(_settings, GameSettings.render_scale_text(),
-			GameSettings.next_render_scale)
-	scale.name = "RenderScale"
-	scale.pressed.connect(func() -> void: scale.text = GameSettings.render_scale_text())
-	var cap: Button = _button(_settings, GameSettings.frame_cap_text(), GameSettings.next_frame_cap)
-	cap.name = "FrameCap"
-	cap.pressed.connect(func() -> void: cap.text = GameSettings.frame_cap_text())
-	var shadows: Button = _button(_settings, GameSettings.shadows_text(),
-			GameSettings.next_shadow_level)
-	shadows.name = "Shadows"
-	shadows.pressed.connect(func() -> void: shadows.text = GameSettings.shadows_text())
-	var stones: Button = _button(_settings, GameSettings.stone_shadows_text(),
-			GameSettings.toggle_stone_shadows)
-	stones.name = "StoneShadows"
-	stones.pressed.connect(func() -> void: stones.text = GameSettings.stone_shadows_text())
-	var reach: Button = _button(_settings, GameSettings.draw_distance_text(),
-			GameSettings.next_draw_distance)
-	reach.name = "DrawDistance"
-	reach.pressed.connect(func() -> void: reach.text = GameSettings.draw_distance_text())
+	_preset = GraphicsRows.fill(_preset_row, _row_in.bind(_settings))
+	_button(_settings, "Advanced graphics", _turn_advanced.bind(true))
 	_button(_settings, "Back", _toggle_settings)
+	_pictures = GraphicsRows.fill(_rows, _row_in.bind(_advanced))
+	_button(_advanced, "Back", _turn_advanced.bind(false))
+	# Ten rows, one more than fits at the other pages' size.
+	_advanced.add_theme_constant_override(&"separation", 0)
+	for row: Node in _advanced.get_children():
+		(row as Button).add_theme_font_size_override(&"font_size", 11)
 	_voyages.add_child(_cards)
 	_cards.picked.connect(_on_picked)
 	_cards.delete_asked.connect(_ask_to_delete)
@@ -103,13 +98,14 @@ func _layout() -> void:
 	var center: float = size.x * 0.21
 	# The settings and the voyages are longer than fits under the whole logo
 	# (#714), so while they show the logo is drawn smaller, higher up.
-	var open: bool = _settings.visible or _voyages.visible or _saves.visible
+	var open: bool = _settings.visible or _advanced.visible or _voyages.visible \
+			or _saves.visible
 	logo.size = Vector2(size.x * 0.42, size.y * (0.3 if open else 0.53))
 	logo.position = Vector2(center - logo.size.x * 0.5, size.y * 0.044)
-	for column: VBoxContainer in [_main, _settings]:
+	for column: VBoxContainer in [_main, _settings, _advanced]:
 		column.size = Vector2(138, 0)
 		column.position = Vector2(center - column.size.x / 2.0,
-				size.y * (0.36 if column == _settings else 0.62))
+				size.y * (0.62 if column == _main else 0.36))
 	# Left of the middle, so the delete buttons have room beside the cards.
 	_voyages.size = Vector2(VoyageCards.CARD_SIZE.x, 0)
 	_voyages.position = Vector2(maxf(center - VoyageCards.CARD_SIZE.x / 2.0, 8.0), size.y * 0.36)
@@ -154,7 +150,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var back: bool = event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"menu_back")
 	if not back or _leaving:
 		return
-	if _settings.visible:
+	if _advanced.visible:
+		get_viewport().set_input_as_handled()
+		_turn_advanced(false)
+	elif _settings.visible:
 		get_viewport().set_input_as_handled()
 		_toggle_settings()
 	elif _saves.visible:
@@ -203,8 +202,26 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> Button
 	return button
 
 
+func _row_in(column: VBoxContainer) -> Button:
+	return _button(column, "Row", func() -> void: pass)
+
+
+# From the settings to every picture setting on its own, and back.
+func _turn_advanced(open: bool) -> void:
+	_advanced.visible = open
+	_settings.visible = not open
+	GraphicsRows.say(_preset_row, _preset)
+	GraphicsRows.say(_rows, _pictures)
+	_layout()
+	if open:
+		_pictures[0].grab_focus()
+	else:
+		(_settings.get_node(^"Advancedgraphics") as Button).grab_focus()
+
+
 func _toggle_settings() -> void:
 	_settings.visible = not _settings.visible
+	GraphicsRows.say(_preset_row, _preset)
 	_main.visible = not _settings.visible
 	_layout()
 	var entry: Node = _settings.get_child(0) if _settings.visible \

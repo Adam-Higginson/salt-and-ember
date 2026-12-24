@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://bifmv2ruxa54o"]
+
+[ext_resource type="Script" uid="uid://dj1hww6uo0ttx" path="res://scripts/data/item.gd" id="1_item"]
+[ext_resource type="Resource" uid="uid://ioephsl76a52" path="res://data/items/bait_pinch.tres" id="2_pinch"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"strong_bait"
+display_name = "Strong Bait"
+lore = "Three pinches. Anything that likes fish stays with it twice as long."
+color = Color(0.53, 0.66, 0.47, 1)
+model_path = "res://scenes/prototype/props/goods/bait_tin.tscn"
+model_size = Vector3(0.22, 0.16, 0.16)
+hold_up_path = "res://scenes/prototype/props/goods/bait_tin.tscn"
+hold_up_size = Vector3(0.42, 0.42, 0.42)
+hold_up_turn_degrees = 0.0
+helping = ExtResource("2_pinch")
+helpings = 3

@@ -2,8 +2,8 @@ extends RefCounted
 ## The three things Nell wants for supper (#840, #862), asked in one place: the
 ## list on screen, the journal, the kitchen and Nell all go by it.
 ##
-## A flag says Nell has each, however it was come by: handed over by Tom or Jo,
-## bought off their counters, or netted at the cove (#905). It's put by for her, so
+## A flag says Nell has each, however it was come by: bought off Tom's or Jo's counter
+## (#908), netted at the cove (#905) or got past the crab (#906). It's put by for her, so
 ## nothing in the player's bag counts.
 
 const HERRING: StringName = &"home_supper_herring"
@@ -30,14 +30,15 @@ static func is_done(state: DialogueState) -> bool:
 	return has_herring(state) and has_spice(state)
 
 
-## The list on screen: each thing, who has it, and whether you've got it.
+## The list on screen: each thing, and whether you've got it. It doesn't say who from:
+## there's always more than one way.
 static func steps(state: DialogueState) -> Array[QuestNote.Step]:
 	var thyme: String = "Thyme, up by the hives"
 	if not has_thyme(state) and not state.is_set(&"home_bees_told"):
 		# An older voyage, from when the thyme was in Bea's garden.
 		thyme = "Ask Nell where the thyme is"
 	return [
-		QuestNote.Step.new("A herring: ask Tom", has_herring(state)),
-		QuestNote.Step.new("Spice from Jo", has_spice(state)),
+		QuestNote.Step.new("A herring", has_herring(state)),
+		QuestNote.Step.new("The spice", has_spice(state)),
 		QuestNote.Step.new(thyme, has_thyme(state)),
 	]

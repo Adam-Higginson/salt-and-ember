@@ -190,7 +190,8 @@ func _make_hint() -> void:
 # The first time the toolbar goes, say how to get it back, in the place it was.
 # Not again once the button has been used.
 func _show_hint(free: bool, delta: float) -> void:
-	_hint.visible = free and _hint_left > 0.0 and not GameSettings.knows_show_hud \
+	var fighting: bool = _duellist != null and _duellist.is_threatened()
+	_hint.visible = free and not fighting and _hint_left > 0.0 and not GameSettings.knows_show_hud \
 			and presence.strength(HudPresence.Part.TOOLBAR) <= 0.0
 	if _hint.visible:
 		_hint_left -= delta

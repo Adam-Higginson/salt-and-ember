@@ -146,7 +146,7 @@ func _on_xp_gained(craft: StringName, amount: int, where: Vector3) -> void:
 		at = _player.global_position + Vector3.UP * 1.9
 	var world: Node = _player.get_parent() if is_instance_valid(_player) else null
 	if world != null and at != Crafts.NOWHERE:
-		DamageNumber.spawn_note(world, at, "+%d %s" % [amount, known.display_name],
+		FloatingWords.spawn_note(world, at, "+%d %s" % [amount, known.display_name],
 				known.colour, known.glyph)
 	var total: int = _crafts.xp(craft)
 	var before: float = _crafts.progress_at(craft, total - amount)

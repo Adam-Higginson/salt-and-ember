@@ -1,10 +1,10 @@
 class_name PauseSystemPage
 extends Control
 ## Page two of the [PauseScreen], Settings: how loud the game is and people's
-## talking (#864), fullscreen, the render scale and frame-rate cap (#669), how
-## much of the world is drawn (shadows, small stones' shadows, draw distance,
-## #714), and leaving. It's the painted board of page one with a slate pinned
-## over it.
+## talking (#864), fullscreen, the graphics preset, and leaving. It's the painted
+## board of page one with a slate pinned over it. Advanced graphics turns the
+## slate over to every picture setting on its own ([GraphicsRows], #928); Back,
+## Esc or B turns it back.
 ##
 ## It only asks to leave; [PauseScreen] decides whether and how.
 
@@ -23,6 +23,10 @@ const GOLD: Color = Color(1.0, 0.804, 0.447)
 const BEAD: float = 4.0
 
 var _slate: Texture2D = null
+var _preset_row: Array[GraphicsRows.Row] = [GraphicsRows.preset()]
+var _preset: Array[Button] = []
+var _rows: Array[GraphicsRows.Row] = GraphicsRows.all()
+var _pictures: Array[Button] = []
 @onready var _steady: Button = Button.new()
 @onready var _contrast: Button = Button.new()
 @onready var _hud_fades: Button = Button.new()
@@ -33,17 +37,17 @@ var _slate: Texture2D = null
 @onready var _talking: HSlider = %Talking
 @onready var _talking_label: Label = %TalkingLabel
 @onready var _fullscreen: Button = %Fullscreen
-@onready var _render_scale: Button = %RenderScale
-@onready var _frame_cap: Button = %FrameCap
-@onready var _shadows: Button = %Shadows
-@onready var _stone_shadows: Button = %StoneShadows
-@onready var _draw_distance: Button = %DrawDistance
+@onready var _options: VBoxContainer = _fullscreen.get_parent() as VBoxContainer
+@onready var _open_advanced: Button = %AdvancedGraphics
+@onready var _advanced: VBoxContainer = %Advanced
+@onready var _advanced_back: Button = %AdvancedBack
 @onready var _quit_title: Button = %QuitToTitle
 @onready var _quit_desktop: Button = %QuitToDesktop
 
 
 func _ready() -> void:
 	_add_interface_options()
+	_add_graphics()
 	_dress()
 	_board.draw.connect(_draw_board)
 	_set_up_slider(_volume, _volume_label)
@@ -62,21 +66,8 @@ func _ready() -> void:
 	_fullscreen.pressed.connect(func() -> void:
 		GameSettings.toggle_fullscreen()
 		_show_fullscreen())
-	_render_scale.pressed.connect(func() -> void:
-		GameSettings.next_render_scale()
-		_show_picture())
-	_frame_cap.pressed.connect(func() -> void:
-		GameSettings.next_frame_cap()
-		_show_picture())
-	_shadows.pressed.connect(func() -> void:
-		GameSettings.next_shadow_level()
-		_show_picture())
-	_stone_shadows.pressed.connect(func() -> void:
-		GameSettings.toggle_stone_shadows()
-		_show_picture())
-	_draw_distance.pressed.connect(func() -> void:
-		GameSettings.next_draw_distance()
-		_show_picture())
+	_open_advanced.pressed.connect(_turn_slate.bind(true))
+	_advanced_back.pressed.connect(_turn_slate.bind(false))
 	_quit_title.pressed.connect(func() -> void: title_requested.emit())
 	_quit_desktop.pressed.connect(func() -> void: desktop_requested.emit())
 
@@ -87,9 +78,45 @@ func bring_out() -> void:
 	_volume.set_value_no_signal(GameSettings.volume())
 	_talking.set_value_no_signal(GameSettings.talking())
 	_show_fullscreen()
-	_show_picture()
 	_show_interface()
+	_turn_slate(false)
 	_volume.grab_focus()
+
+
+## Turns back from the advanced graphics, if they are showing. False if there is
+## nothing to turn back from, so the press may close the screen.
+func step_back() -> bool:
+	if not _advanced.visible:
+		return false
+	_turn_slate(false)
+	return true
+
+
+# The slate's other side, and what is ready to work on it.
+func _turn_slate(advanced: bool) -> void:
+	_advanced.visible = advanced
+	_advanced_back.visible = advanced
+	_options.visible = not advanced
+	(_quit_title.get_parent() as Control).visible = not advanced
+	GraphicsRows.say(_preset_row, _preset)
+	GraphicsRows.say(_rows, _pictures)
+	if advanced:
+		_pictures[0].grab_focus()
+	else:
+		_open_advanced.grab_focus()
+	_board.queue_redraw()
+
+
+func _add_graphics() -> void:
+	_preset = GraphicsRows.fill(_preset_row, _row_in.bind(_options))
+	_options.move_child(_preset[0], _open_advanced.get_index())
+	_pictures = GraphicsRows.fill(_rows, _row_in.bind(_advanced))
+
+
+func _row_in(column: VBoxContainer) -> Button:
+	var button: Button = Button.new()
+	column.add_child(button)
+	return button
 
 
 func _add_interface_options() -> void:
@@ -139,17 +166,12 @@ func _show_fullscreen() -> void:
 	_fullscreen.text = "Fullscreen: %s" % ("On" if GameSettings.is_fullscreen() else "Off")
 
 
-func _show_picture() -> void:
-	_render_scale.text = GameSettings.render_scale_text()
-	_frame_cap.text = GameSettings.frame_cap_text()
-	_shadows.text = GameSettings.shadows_text()
-	_stone_shadows.text = GameSettings.stone_shadows_text()
-	_draw_distance.text = GameSettings.draw_distance_text()
-
-
 func _controls() -> Array[Control]:
-	return [_volume, _talking, _fullscreen, _render_scale, _frame_cap, _shadows, _stone_shadows,
-			_draw_distance, _hud_fades, _steady, _contrast, _quit_title, _quit_desktop]
+	var controls: Array[Control] = [_volume, _talking, _fullscreen, _preset[0], _open_advanced,
+			_hud_fades, _steady, _contrast, _quit_title, _quit_desktop]
+	controls.append_array(_pictures)
+	controls.append(_advanced_back)
+	return controls
 
 
 func _dress() -> void:

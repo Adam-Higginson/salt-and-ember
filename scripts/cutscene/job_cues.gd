@@ -4,6 +4,7 @@ extends CueHandler
 ##
 ## [codeblock]
 ## @give vegetable_basket   put that item (an item id) in your hands
+## @earn 6                  put that many coins in the purse
 ## @pay crabs               pay job crabs what it's owed, once, and take back
 ##                          what it asks for (see SideJob)
 ## [/codeblock]
@@ -19,12 +20,15 @@ extends CueHandler
 
 
 func cues() -> Array[StringName]:
-	return [&"give", &"pay"]
+	return [&"give", &"pay", &"earn"]
 
 
 func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if args.is_empty():
 		warn("@%s needs a name after it" % cue)
+		return
+	if cue == &"earn":
+		Game.pockets.earn(args[0].to_int())
 		return
 	var target: Player3D = _the_player()
 	if target == null:

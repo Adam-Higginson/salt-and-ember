@@ -49,6 +49,8 @@ enum Pose {
 	## A sidehop, backflip or roll.
 	DODGE,
 	JUMP,
+	## Taking a blow, or thrown by one.
+	HURT,
 }
 
 ## The toe joints, which the feet are planted by.
@@ -133,6 +135,10 @@ const THUMB_CURL: float = 0.6
 ## underwater) and lying flat on its back (asleep in the bunk).
 const LIMP_NAMES: PackedStringArray = ["Zombie_Idle", "Swim_Idle"]
 const LYING_NAMES: PackedStringArray = ["LayToIdle"]
+## Being thrown: how much of the clip is flying and landing, and how long that takes. Then
+## getting up: where that clip starts to rise, and how long the scramble takes.
+const THROWN: Vector2 = Vector2(0.47, 0.36)
+const GET_UP: Vector2 = Vector2(0.42, 0.34)
 ## How the packs' hands sit at rest, in the skeleton's space (which way each
 ## hand bone's own x, y and z point, and which way the forearm runs): held
 ## things are placed for these, so a whole character's hands are turned to
@@ -151,7 +157,7 @@ const BENCH_CLIPS: String = "Bench_"
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Climb_Over", "Dip_Pot", "Flare_Flinch",
 		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death"]
+		"Take_Up", "Death", "Hit_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -491,6 +497,8 @@ var _stairs: StairFeet
 var _stair_phase: float = 0.0
 var _posture: PlayablePosture
 var _recoil_left: float = 0.0
+# Flat on their back, and still to get up.
+var _floored: bool = false
 var _hop_side: float = 0.0
 var _knees: LandingBend
 
@@ -594,11 +602,16 @@ func _process(delta: float) -> void:
 	if _act_left > 0.0:
 		_act_left -= delta
 		# A recovery gives way to anything else the player does.
-		var interrupted: bool = pose == Pose.RECOVER and wanted != Pose.IDLE
+		var interrupted: bool = wanted != Pose.IDLE and (pose == Pose.RECOVER \
+				or (pose == Pose.HURT and not player.is_stumbling()))
 		if _act_left > 0.0 and not interrupted:
 			_animator.speed_scale = _act_speed
 			return
 		_act_left = 0.0
+		var up: bool = _floored and pose == Pose.HURT and not interrupted
+		_floored = false
+		if up and act(&"LayToIdle", GET_UP.x, 1.0, GET_UP.y, Pose.HURT, 0.45):
+			return
 		var recovery: StringName = _recovery
 		_recovery = &""
 		if pose == Pose.STRIKE and wanted == Pose.IDLE and not recovery.is_empty() \
@@ -875,9 +888,10 @@ func play(next: Pose) -> void:
 ## animation [param anim_name] from [param from] seconds in (all of the rest
 ## of it if [param length] is 0), sped up or slowed down to take
 ## [param seconds]. Nothing else plays until it's done. Returns whether it
-## played (not without a character or that animation).
+## played (not without a character or that animation). [param blend] is how much of
+## the clip it takes to blend in, if not [member blend_seconds].
 func act(anim_name: StringName, from: float, length: float, seconds: float,
-		as_pose: Pose) -> bool:
+		as_pose: Pose, blend: float = -1.0) -> bool:
 	if _animator == null or seconds <= 0.0:
 		return false
 	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
@@ -891,7 +905,7 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 		from = 0.0
 		length = 0.0
 	var span: float = length if length > 0.0 else _animator.get_animation(full).length - from
-	_animator.play(full, blend_seconds)
+	_animator.play(full, blend_seconds if blend < 0.0 else blend)
 	_animator.seek(from, true)
 	_act_speed = maxf(span, 0.01) / seconds
 	_animator.speed_scale = _act_speed
@@ -2683,7 +2697,13 @@ func _on_hurt(_halves: int) -> void:
 		return
 	_recovery = &""
 	_recoil_left = 0.30
-	if pose in [Pose.STRIKE, Pose.RECOVER, Pose.DODGE, Pose.CHARGE]:
+	_floored = false
+	if _duellist.was_thrown and act(&"Hit_Knockback", 0.0, THROWN.x, THROWN.y, Pose.HURT):
+		_floored = true
+		_recoil_left = 0.0
+	elif act(&"Hit_Chest", 0.0, 0.0, _duellist.stumble_seconds + 0.05, Pose.HURT):
+		return
+	elif pose in [Pose.STRIKE, Pose.RECOVER, Pose.DODGE, Pose.CHARGE]:
 		_act_left = 0.0
 		play(Pose.IDLE)
 

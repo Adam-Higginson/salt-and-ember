@@ -19,6 +19,9 @@ var requires: String = ""
 ## When [member keep] counts: a condition like [member requires]. Empty is always.
 @export_custom(PROPERTY_HINT_NONE, "story:condition")
 var keep_while: String = ""
+## The most it will ever buy, or 0 for as many as you bring. For something you can come by
+## without end, which would otherwise be coins for ever.
+@export var most: int = 0
 ## Only takes back what it sold: never more of these than the player bought here. For
 ## something they can also come by for nothing, which would otherwise be coins for ever.
 @export var only_its_own: bool = false

@@ -21,7 +21,7 @@ const UNHELD: Array[StringName] = [&"shot", &"place", &"face", &"hide", &"show",
 		&"go", &"send", &"lead", &"anim", &"mood", &"gaze", &"watch", &"blink", &"stage", &"start",
 		&"queue", &"say", &"say_in", &"sound", &"music", &"muffle", &"hush", &"grave",
 		&"lightning", &"rain", &"travel", &"clear", &"leaping_fish", &"look",
-		&"continue_voyage", &"put_away", &"give", &"pay", &"quest", &"break", &"evening",
+		&"continue_voyage", &"put_away", &"give", &"pay", &"earn", &"quest", &"break", &"evening",
 		&"night", &"fog", &"beacon", &"skip_to"]
 
 ## Whether the script gets to the section.

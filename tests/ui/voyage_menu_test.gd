@@ -91,6 +91,29 @@ func test_a_voyage_that_cannot_be_read_can_only_be_deleted_or_replaced() -> void
 	assert_bool((_node("Slot1/Card") as Button).disabled).is_false()
 
 
+func test_the_title_has_the_presets_and_every_picture_setting_on_its_own_page() -> void:
+	_fill([])
+	_open()
+	_press("Settings")
+	_press("Advancedgraphics")
+	var scale: Button = _node("RenderScale") as Button
+	assert_bool(scale.is_visible_in_tree()).is_true()
+	for row: GraphicsRows.Row in GraphicsRows.all():
+		assert_object(_node(row.name)).is_not_null()
+	scale.pressed.emit()
+	assert_str(scale.text).is_equal(GameSettings.render_scale_text())
+	# Back one page at a time.
+	for page: String in ["Settings", "Main"]:
+		var press: InputEventAction = InputEventAction.new()
+		press.action = &"ui_cancel"
+		press.pressed = true
+		_menu._unhandled_input(press)
+		assert_bool((_node("Fullscreen") as Control).is_visible_in_tree()) \
+				.is_equal(page == "Settings")
+	assert_bool((_node("NewGame") as Control).is_visible_in_tree()).is_true()
+	GameSettings.restore_defaults()
+
+
 func _fill(slots: Array[int]) -> void:
 	for slot: int in slots:
 		Game.set_hero_name("Ola")

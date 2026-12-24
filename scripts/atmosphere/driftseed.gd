@@ -60,23 +60,24 @@ func _ready() -> void:
 
 
 ## The last point of the falling shot is also the first point of the pickup.
-static func leaf_perch(bark: Vector3) -> Transform3D:
-	var flat: Basis = Basis(Vector3.UP, REST_YAW)
-	return Transform3D(flat, bark + TOE.rotated(Vector3.UP, PI) - flat * STEM)
+static func leaf_perch(bark: Vector3, turn: float = 0.0) -> Transform3D:
+	var flat: Basis = Basis(Vector3.UP, REST_YAW + turn)
+	return Transform3D(flat, bark + TOE.rotated(Vector3.UP, PI + turn) - flat * STEM)
 
 
 ## The same leaf settles on the bark before its owner peeks over the rim.
-func drift_to(spot: Vector3, fall: float, sway: float) -> void:
+func drift_to(spot: Vector3, fall: float, sway: float, turn: float = 0.0) -> void:
 	visible = true
 	_body.hide()
 	global_position = spot
 	var angles: Vector3 = Vector3(0.55 * sway * sin(fall * TAU * 2.0),
-			REST_YAW + (fall - 1.0) * TAU, 0.42 * (1.0 - fall) + 0.73 * sway * cos(fall * TAU * 2.5))
+			REST_YAW + turn + (fall - 1.0) * TAU, 0.42 * (1.0 - fall) + 0.73 * sway * cos(fall * TAU * 2.5))
 	_leaf.global_transform = Transform3D(Basis.from_euler(angles), spot)
 
 
 ## During the ambush the little carrier can use its leaf as a shield.
-func shelter_behind_leaf(t: float, shield: float, flutter: float, bark: Vector3) -> void:
+func shelter_behind_leaf(t: float, shield: float, flutter: float, bark: Vector3,
+		turn: float = 0.0) -> void:
 	set_process(false)
 	visible = true
 	_body.show()
@@ -99,12 +100,12 @@ func shelter_behind_leaf(t: float, shield: float, flutter: float, bark: Vector3)
 		var rest: Basis = Basis(Vector3.BACK, side * 0.54) if _wing_rest.is_empty() else _wing_rest[i]
 		_wings[i].basis = Basis(Vector3.BACK, side * flap) * rest
 	var cover: Transform3D = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3(0, 0.067, 0.16))
-	_leaf.transform = _flick(t, bark).interpolate_with(cover, shield)
+	_leaf.transform = _flick(t, bark, turn).interpolate_with(cover, shield)
 
 
-func _flick(t: float, bark: Vector3) -> Transform3D:
+func _flick(t: float, bark: Vector3, turn: float) -> Transform3D:
 	if t < 0.95:
-		return global_transform.affine_inverse() * leaf_perch(bark)
+		return global_transform.affine_inverse() * leaf_perch(bark, turn)
 	# Lever the blade up around the planted toe before the wingbeat releases it.
 	var tip: float = smoothstep(0.95, 1.05, t)
 	var blade: Basis = Basis(Vector3.BACK, 0.92 * tip) * Basis(Vector3.UP, PI + REST_YAW)

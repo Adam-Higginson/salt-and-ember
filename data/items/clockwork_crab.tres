@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://cwaelhlbxqcq7"]
+
+[ext_resource type="Script" uid="uid://dj1hww6uo0ttx" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"clockwork_crab"
+display_name = "Clockwork Crab"
+lore = "Wind it up and set it down. Real crabs will follow it anywhere."
+color = Color(0.89, 0.27, 0.16, 1)
+model_path = "res://scenes/prototype/props/goods/clockwork_crab.tscn"
+model_size = Vector3(0.42, 0.24, 0.42)
+hold_up_path = "res://scenes/prototype/props/goods/clockwork_crab.tscn"
+hold_up_size = Vector3(0.42, 0.42, 0.42)
+hold_up_turn_degrees = 0.0
+throwable = false

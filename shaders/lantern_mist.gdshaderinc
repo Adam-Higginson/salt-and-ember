@@ -7,6 +7,8 @@ uniform vec4 sanctuary_c = vec4(0.);
 // How torn the edge of the clear air is, and how the light catches it.
 uniform float ragged = .14;
 uniform float rim_light = 1.;
+// Something the fog draws aside to show you: where it is, and how far aside (0 to 1).
+uniform vec4 parting = vec4(0.);
 
 vec2 lantern_mist_round(vec4 held, vec3 p, float grain, float time) {
 	if (held.w <= 0.) {
@@ -22,6 +24,14 @@ vec2 lantern_mist_round(vec4 held, vec3 p, float grain, float time) {
 
 vec2 lantern_mist(vec3 p, float grain, float time) {
 	vec2 a = lantern_mist_round(sanctuary, p, grain, time);
+	if (sanctuary.w > 0. && parting.w > 0.) {
+		// A ragged lane from the lantern to the thing at the end of it.
+		vec3 offset = p - sanctuary.xyz;
+		vec3 way = parting.xyz - sanctuary.xyz;
+		float along = clamp(dot(offset, way) / max(.01, dot(way, way)), 0., 1.);
+		float aside = length(offset - way * along) + .9 * (grain - .5);
+		a.x *= 1. - parting.w * (1. - smoothstep(1.2, 3.1, aside));
+	}
 	if (sanctuary_b.w <= 0.) {
 		return a;
 	}

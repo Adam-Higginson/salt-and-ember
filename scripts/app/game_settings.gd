@@ -4,23 +4,32 @@ extends RefCounted
 ## the pause screen can't disagree. They are kept in [member path] and come
 ## back the next time the game starts ([method load_saved], from the
 ## [WindowToggle] autoload) (#669). How much of the world is drawn (shadows,
-## small stones' shadows, draw distance, #714) is put into the world by
-## [PictureDetail].
+## draw distance, #714; lamp shadows, grass, effects, #928) is put into the
+## world by [PictureDetail]. A [GraphicsPreset] sets the picture in one go.
 
 ## The bus every sound ends up on.
 const MASTER_BUS: int = 0
 ## The render scales offered, as shares of the window's size, sharpest first.
 ## The 3D world is drawn this much bigger or smaller than the window, then
-## fitted to it; menus and words are always drawn sharp.
-const RENDER_SCALES: PackedFloat32Array = [1.5, 1.25, 1.0]
+## fitted to it; menus and words are always drawn sharp. Below 1 it is fitted
+## with FSR, which sharpens as it enlarges (#928).
+const RENDER_SCALES: PackedFloat32Array = [1.5, 1.25, 1.0, 0.77, 0.67, 0.5]
+## How gently FSR sharpens, from 0 (hardest) to 2. Any harder and it picks the
+## grain out of the plaster and stone as speckles.
+const FSR_SOFTNESS: float = 2.0
 ## The frame-rate caps offered, in frames a second; 0 is no cap.
-const FRAME_CAPS: PackedInt32Array = [0, 120, 60]
+const FRAME_CAPS: PackedInt32Array = [0, 120, 60, 30]
 ## The shadow levels offered, fullest first (#714). High is every scene's sun
 ## as it was made; the others are [PictureDetail]'s.
 const SHADOW_LEVELS: PackedStringArray = ["High", "Medium", "Low", "Off"]
 ## The draw distances offered, farthest first (#714): how far away small
 ## pieces of the island stop being drawn ([PictureDetail]).
 const DRAW_DISTANCES: PackedStringArray = ["Far", "Medium", "Near"]
+## How far off grass still grows, farthest first (#928, [IslandGrass]).
+const GRASS_REACHES: PackedStringArray = ["Far", "Medium", "Near"]
+## How finely fog, contact shading and far-off models are worked out, finest
+## first (#928, [PictureDetail]).
+const EFFECT_LEVELS: PackedStringArray = ["Full", "Reduced"]
 const _AUDIO: String = "audio"
 const _DISPLAY: String = "display"
 
@@ -40,6 +49,9 @@ static var _talking: float = 1.0
 static var _shadow_level: int = 0
 static var _stone_shadows: bool = true
 static var _draw_distance: int = 0
+static var _lamp_shadows: bool = true
+static var _grass: int = 0
+static var _effects: int = 0
 
 
 ## How loud the game is, from 0 to 1. 0 while it's muted.
@@ -102,9 +114,10 @@ static func next_render_scale() -> void:
 	set_render_scale(RENDER_SCALES[(_index_of_scale(render_scale()) + 1) % RENDER_SCALES.size()])
 
 
-## "Render scale: 150%".
+## "Render scale: 150%", or "Render scale: 67% (FSR)".
 static func render_scale_text() -> String:
-	return "Render scale: %d%%" % roundi(render_scale() * 100.0)
+	return "Render scale: %d%%%s" % [roundi(render_scale() * 100.0),
+			" (FSR)" if render_scale() < 1.0 else ""]
 
 
 ## The frame-rate cap now, in frames a second; 0 is none.
@@ -190,6 +203,75 @@ static func draw_distance_text() -> String:
 	return "Draw distance: %s" % DRAW_DISTANCES[_draw_distance]
 
 
+## Whether lamps cast shadows. The sun has its own setting, and a light whose
+## shadow is part of the story always casts it ([method PictureDetail.shade_lamp]).
+static func lamp_shadows() -> bool:
+	return _lamp_shadows
+
+
+static func set_lamp_shadows(on: bool) -> void:
+	_lamp_shadows = on
+	PictureDetail.apply()
+	save()
+
+
+static func toggle_lamp_shadows() -> void:
+	set_lamp_shadows(not _lamp_shadows)
+
+
+## "Lamp shadows: On".
+static func lamp_shadows_text() -> String:
+	return "Lamp shadows: %s" % ("On" if _lamp_shadows else "Off")
+
+
+## Which of [constant GRASS_REACHES] the grass is at now.
+static func grass() -> int:
+	return _grass
+
+
+static func set_grass(level: int) -> void:
+	_grass = clampi(level, 0, GRASS_REACHES.size() - 1)
+	PictureDetail.apply()
+	save()
+
+
+## Moves on to the next grass reach offered, round to the first after the last.
+static func next_grass() -> void:
+	set_grass((_grass + 1) % GRASS_REACHES.size())
+
+
+## "Grass: Far".
+static func grass_text() -> String:
+	return "Grass: %s" % GRASS_REACHES[_grass]
+
+
+## Which of [constant EFFECT_LEVELS] the effects are at now.
+static func effects() -> int:
+	return _effects
+
+
+static func set_effects(level: int) -> void:
+	_effects = clampi(level, 0, EFFECT_LEVELS.size() - 1)
+	PictureDetail.apply()
+	save()
+
+
+## Moves on to the next effects level offered, round to the first after the last.
+static func next_effects() -> void:
+	set_effects((_effects + 1) % EFFECT_LEVELS.size())
+
+
+## "Effects: Full".
+static func effects_text() -> String:
+	return "Effects: %s" % EFFECT_LEVELS[_effects]
+
+
+## Puts everything [param preset] covers in force at once, and keeps it.
+static func use_preset(preset: GraphicsPreset) -> void:
+	_put_preset(preset)
+	save()
+
+
 ## Apply both preferences together. Controls that normally sleep redraw once.
 static func set_interface(steady: bool, contrast: bool) -> void:
 	steady_hud = steady
@@ -245,15 +327,24 @@ static func save() -> void:
 	file.set_value(_DISPLAY, "shadows", SHADOW_LEVELS[_shadow_level])
 	file.set_value(_DISPLAY, "stone_shadows", _stone_shadows)
 	file.set_value(_DISPLAY, "draw_distance", DRAW_DISTANCES[_draw_distance])
+	file.set_value(_DISPLAY, "lamp_shadows", _lamp_shadows)
+	file.set_value(_DISPLAY, "grass", GRASS_REACHES[_grass])
+	file.set_value(_DISPLAY, "effects", EFFECT_LEVELS[_effects])
 	var error: Error = file.save(path)
 	if error != OK:
 		push_warning("GameSettings: can't save %s (%s)" % [path, error_string(error)])
 
 
-## Puts back the settings kept in [member path], if there are any. Fullscreen
-## only in a build: run from the editor, the game keeps to its window.
+## Puts back the settings kept in [member path]. With none kept, a build starts
+## on the preset that suits the graphics card (#928). Run from the editor, the
+## game keeps the whole picture, so what is built and photographed there is the
+## same on every computer, and keeps to its window.
 static func load_saved() -> void:
-	if path.is_empty() or not FileAccess.file_exists(path):
+	if path.is_empty():
+		return
+	if not FileAccess.file_exists(path):
+		if not OS.has_feature("editor"):
+			_put_preset(GraphicsPreset.to_start_on(RenderingServer.get_video_adapter_type()))
 		return
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) != OK:
@@ -276,6 +367,10 @@ static func load_saved() -> void:
 	# Only a plain "off" takes them away: anything unreadable is the default.
 	var stones: Variant = file.get_value(_DISPLAY, "stone_shadows", true)
 	_stone_shadows = _flag(stones) if stones is bool else true
+	var lamps: Variant = file.get_value(_DISPLAY, "lamp_shadows", true)
+	_lamp_shadows = _flag(lamps) if lamps is bool else true
+	_grass = maxi(GRASS_REACHES.find(str(file.get_value(_DISPLAY, "grass", ""))), 0)
+	_effects = maxi(EFFECT_LEVELS.find(str(file.get_value(_DISPLAY, "effects", ""))), 0)
 	_draw_distance = maxi(DRAW_DISTANCES.find(str(file.get_value(_DISPLAY, "draw_distance",
 			""))), 0)
 	PictureDetail.apply()
@@ -286,7 +381,7 @@ static func load_saved() -> void:
 					DisplayServer.window_get_mode()))
 
 
-## Back to how the game starts with nothing saved: full volume, talking included, the project's
+## Back to how the game was made: full volume, talking included, the project's
 ## render scale, no cap and the whole picture (#714). Fullscreen is left as
 ## it is.
 static func restore_defaults() -> void:
@@ -303,6 +398,20 @@ static func restore_defaults() -> void:
 	_shadow_level = 0
 	_stone_shadows = true
 	_draw_distance = 0
+	_lamp_shadows = true
+	_grass = 0
+	_effects = 0
+	PictureDetail.apply()
+
+
+static func _put_preset(preset: GraphicsPreset) -> void:
+	_set_render_scale(preset.render_scale)
+	_shadow_level = SHADOW_LEVELS.find(preset.shadows)
+	_lamp_shadows = preset.lamp_shadows
+	_stone_shadows = preset.stone_shadows
+	_draw_distance = DRAW_DISTANCES.find(preset.draw_distance)
+	_grass = GRASS_REACHES.find(preset.grass)
+	_effects = EFFECT_LEVELS.find(preset.effects)
 	PictureDetail.apply()
 
 
@@ -318,8 +427,16 @@ static func _set_volume(value: float) -> void:
 # nearest of them.
 static func _set_render_scale(scale: float) -> void:
 	var root: Window = _root()
-	if root != null:
-		root.scaling_3d_scale = RENDER_SCALES[_index_of_scale(scale)]
+	if root == null:
+		return
+	# FSR only enlarges, so it is off before the scale can go above 1.
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	root.scaling_3d_scale = RENDER_SCALES[_index_of_scale(scale)]
+	# FSR 1 and not 2, which took half as much graphics time again (#928) and
+	# can't tell how anything a shader moves, like the grass, has moved.
+	root.fsr_sharpness = FSR_SOFTNESS
+	if root.scaling_3d_scale < 1.0:
+		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 
 
 static func _index_of_scale(scale: float) -> int:

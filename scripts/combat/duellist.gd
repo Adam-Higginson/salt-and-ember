@@ -27,13 +27,11 @@ signal cut_started(cut: KnifeCut)
 ## Emitted when a cut reaches the moment it lands. [param hit] says whether
 ## it counted on anything.
 signal struck(hit: bool)
-## Emitted for each crab a cut counts on (or flips). [param killed] says
-## whether it was the cut that killed it.
-signal strike_landed(crab: Crab, killed: bool, cut: KnifeCut)
-## Contact with exposed roots, without any crab or lantern rewards.
-signal woodland_cut(point: Vector3, killed: bool, cut: KnifeCut)
-## Emitted when a swing reaches a creature that isn't open, so it doesn't count.
-signal glanced
+## Emitted for each creature a cut counts on (or flips), whatever its kind.
+## [param killed] says whether it was the cut that killed it.
+signal strike_landed(foe: Node3D, killed: bool, cut: KnifeCut)
+## Emitted when a swing reaches [param foe] but it isn't open, so it doesn't count.
+signal glanced(foe: Node3D)
 ## Emitted when the pan goes up.
 signal pan_raised
 ## Emitted when a hit is turned away by the pan.
@@ -41,6 +39,8 @@ signal parried
 ## Emitted, after [signal parried], when the pan went up just in time: a
 ## perfect parry.
 signal parried_perfectly
+## Emitted when a blow met nothing but the place they had just dodged from.
+signal slipped
 ## Emitted when a hit lands, with the half-hearts it cost.
 signal hurt(halves: int)
 ## Emitted as the last heart goes and you go down. You stay down until
@@ -50,6 +50,7 @@ signal beaten
 signal defeated
 
 ## What became of a blow aimed at the player.
+enum PanShown { WORN, IN_HAND, PUT_BY }
 enum Hit {
 	## It landed: hearts were lost.
 	LANDED,
@@ -57,7 +58,8 @@ enum Hit {
 	PARRIED,
 	## The pan, raised just in time, turned it away: a perfect parry.
 	PARRIED_PERFECTLY,
-	## It came while they were still reeling from the last one, and did nothing.
+	## It came while they were still reeling from the last one, or just as they
+	## dodged, and did nothing.
 	IGNORED,
 }
 
@@ -67,6 +69,7 @@ const GROUP: StringName = &"duellist"
 const LANDING_GROUP: StringName = &"landing"
 ## The clip of going down.
 const FALL: StringName = &"Death01"
+const FLOORED: StringName = &"Hit_Knockback"
 ## The item that parries.
 const PAN_ID: StringName = Toolbar.PAN_ID
 const CHOP: KnifeCut = preload("res://data/combat/chop.tres")
@@ -104,6 +107,15 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 @export var knockback_speed: float = 7.0
 ## How long a blow leaves the player stumbling, deaf to the stick, in seconds.
 @export var stumble_seconds: float = 0.3
+## The same for a blow that throws the player clear (see [method receive_hit]).
+@export var thrown_seconds: float = 0.66
+## How long from the start of a dodge nothing can land, in seconds.
+@export var slip_seconds: float = 0.25
+## How soon after a dodge starts a blow must miss for it to count as just in time.
+@export var just_in_time_seconds: float = 0.36
+@export_group("Buttons")
+## How near the end of a dodge a cut may be pressed and still follow it, in seconds.
+@export var follow_up_seconds: float = 0.2
 @export_group("In hand")
 ## Where the knife sits in the character's right hand, when there's a
 ## character (not the greybox): scaled to fit a hand, the handle through the
@@ -123,15 +135,23 @@ const WEAK_SPIN: KnifeCut = preload("res://data/combat/weak_spin.tres")
 var hearts: Hearts = null
 ## Direction of the most recent hurt, away from the attacker or up for a fall.
 var hurt_direction: Vector3 = Vector3.ZERO
+## Whether the blow [signal hurt] is telling of has thrown the player off their feet.
+var was_thrown: bool = false
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false
+## Whether this fight keeps your place: [GameOver] stands you up again in the part you lost,
+## rather than going back to a save from before it all began.
+var keeps_place: bool = false
 ## Whether you've been beaten and are still down. Nothing more can hurt you.
 var is_down: bool:
 	get:
 		return _down
 ## During the first duel Nell's loan is held independently of the toolbar.
 var woodland_opponent: Stumpback
+## Where a scene has your pan (#876): on your back as usual, in your hand to be looked at, or put
+## by because it is somewhere else in the picture. The knife is away for the last two.
+var pan_shown: PanShown = PanShown.WORN
 ## The timing of the pan. Created once and never replaced.
 var parry: ParryWindow = ParryWindow.new()
 ## Which cut the knife makes. Created once and never replaced.
@@ -153,6 +173,8 @@ var sling: PanSling:
 		return _sling
 
 var _down: bool = false
+# Off your feet: there's no cutting until you've landed.
+var _flying: bool = false
 var _fell: bool = false
 ## The cut waiting to land, or null.
 var _landing: KnifeCut = null
@@ -160,6 +182,10 @@ var _landing: KnifeCut = null
 var _land_left: float = 0.0
 ## Seconds left before another blow can land.
 var _invulnerable_left: float = 0.0
+## Seconds since the last dodge started.
+var _since_dodge: float = INF
+## Whether a cut was pressed as a dodge was ending.
+var _cut_wanted: bool = false
 # A story fight can use the normal knife targets but retry in place on defeat.
 var _retry_duel: Callable
 ## Seconds left of showing the knife for something other than a fight: a cut
@@ -192,6 +218,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	hearts = Hearts.new(max_hearts)
 	_player.landed.connect(_on_landed)
+	_player.dodged.connect(func(_move: DodgeMove) -> void: _since_dodge = 0.0)
 	parry.recovery_seconds = parry_recovery_seconds
 	combo.chain = chain
 	combo.fillet = fillet
@@ -224,6 +251,12 @@ func _physics_process(delta: float) -> void:
 	_pan_follow_through = maxf(0.0, _pan_follow_through - delta)
 	combo.tick(delta)
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
+	_flying = _flying and _player.is_stumbling()
+	_since_dodge += delta
+	if _cut_wanted and not _player.is_dodging():
+		_cut_wanted = false
+		if press_knife() and not Input.is_action_pressed(&"use_tool"):
+			release_knife()
 	if _landing != null:
 		_land_left -= delta
 		if _land_left <= 0.0:
@@ -258,19 +291,21 @@ func showing_pan() -> bool:
 	return parry.is_active() or _pan_follow_through > 0.0
 
 
-## Use tool going down with nothing here for a tool to work on: the next cut
-## of the chain, or if one is being made, the next once it ends. Held on, it
-## charges. Returns whether the knife took the press: not without a tool,
-## or while the player can't act.
 ## Shows the knife in the hand for [param seconds], outside a fight: a cut at
 ## the chopping board.
 func show_knife(seconds: float) -> void:
 	_knife_shown_left = maxf(_knife_shown_left, seconds)
 
 
+## Use tool going down with nothing here for a tool to work on: the next cut
+## of the chain, or if one is being made, the next once it ends. Held on, it
+## charges. Pressed as a dodge is ending, it follows on from it. Returns
+## whether the knife took the press: not without a tool, or while the player
+## can't act.
 func press_knife() -> bool:
 	if not _can_cut():
-		return false
+		_cut_wanted = _dodge_is_ending()
+		return _cut_wanted
 	combo.press()
 	return true
 
@@ -296,6 +331,12 @@ func strike() -> bool:
 ## Whether the knife is mid-cut.
 func is_striking() -> bool:
 	return combo.is_cutting()
+
+
+## Whether the knife is on its way to landing: from there on, a cut can be
+## broken off.
+func is_swinging() -> bool:
+	return _landing != null
 
 
 ## Whether the knife is charging.
@@ -337,11 +378,27 @@ func is_invulnerable() -> bool:
 	return _invulnerable_left > 0.0
 
 
+## Whether they are so far into nothing but a dodge that no blow can land.
+func is_slipping() -> bool:
+	return _since_dodge < slip_seconds
+
+
+## A creature's blow has just come to nothing. If they had only just got out of its way, says so
+## ([signal slipped]) and returns true.
+func slip_past() -> bool:
+	if _since_dodge > just_in_time_seconds:
+		return false
+	slipped.emit()
+	return true
+
+
 ## A blow of [param halves] half-hearts arriving from [param from], a place in
 ## the world. Says what became of it (see [enum Hit]). One that lands throws
 ## the player back away from [param from]; losing the last heart is a defeat.
-func receive_hit(halves: int, from: Vector3) -> Hit:
-	if parry.is_active() and has_pan():
+## One too heavy for a pan, [param unstoppable], can only be got out of the way of.
+func receive_hit(halves: int, from: Vector3, unstoppable: bool = false,
+		thrown: Vector3 = Vector3.ZERO) -> Hit:
+	if parry.is_active() and has_pan() and not unstoppable:
 		var perfect: bool = parry.is_perfect()
 		parry.spend()
 		_pan_follow_through = 0.085
@@ -351,7 +408,7 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 			parried_perfectly.emit()
 			return Hit.PARRIED_PERFECTLY
 		return Hit.PARRIED
-	if is_invulnerable() or _down:
+	if is_invulnerable() or is_slipping() or _down:
 		return Hit.IGNORED
 	_fell = false
 	hearts.hurt(halves)
@@ -359,11 +416,18 @@ func receive_hit(halves: int, from: Vector3) -> Hit:
 	# A blow breaks a cut, its chain and a charge.
 	combo.reset()
 	_landing = null
+	_cut_wanted = false
 	hurt_direction = flat_direction(from, _player.global_position)
-	_player.knock_back(hurt_direction * knockback_speed, stumble_seconds)
+	was_thrown = not thrown.is_zero_approx()
+	_flying = was_thrown
+	if was_thrown:
+		hurt_direction = flat_direction(Vector3.ZERO, thrown)
+	_player.knock_back(thrown if was_thrown else hurt_direction * knockback_speed,
+			thrown_seconds if was_thrown else stumble_seconds)
 	hurt.emit(halves)
 	if hearts.is_empty():
 		_fall()
+	was_thrown = false
 	return Hit.LANDED
 
 
@@ -446,9 +510,11 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 	woodland_opponent = opponent
 	_retry_duel = retry
 	_detector.duelling = opponent != null or retry.is_valid()
+	_detector.duel_prompts = {}
 	_lock_on.release()
 	combo.reset()
 	_landing = null
+	_cut_wanted = false
 	_invulnerable_left = 0.0
 	_player.knock_back(Vector3.ZERO, 0.0)
 
@@ -499,7 +565,9 @@ func _fall() -> void:
 	_lock_on.release()
 	_player.controls_enabled = false
 	if _character != null:
-		_character.direct(FALL, &"hold")
+		# Thrown, you land flat and stay there.
+		if not (was_thrown and _character.direct(FLOORED, &"hold")):
+			_character.direct(FALL, &"hold")
 	beaten.emit()
 
 
@@ -536,7 +604,13 @@ func stand_up() -> void:
 # Whether the player can use the knife now: they're free to act and carry a
 # tool.
 func _can_cut() -> bool:
-	return _player.controls_enabled and not _player.is_dodging() and is_knife_out()
+	return _player.controls_enabled and not _player.is_dodging() and not _flying \
+			and is_knife_out()
+
+
+func _dodge_is_ending() -> bool:
+	return _player.controls_enabled and _player.is_dodging() and is_knife_out() \
+			and (1.0 - _player.dodge_progress()) * _player.dodge_move.seconds <= follow_up_seconds
 
 
 ## Whether a knife is the player's selected slot (#207): it only swings then,
@@ -576,6 +650,7 @@ func _fit_parry_to_pan() -> void:
 func _land(cut: KnifeCut) -> void:
 	var hit: bool = false
 	var reached: bool = false
+	var turned: Crab = null
 	if is_instance_valid(woodland_opponent):
 		reached = _player.controls_enabled and absf(_player.global_position.y
 				- woodland_opponent.global_position.y) < 1.25 and in_reach(_player.global_position,
@@ -583,16 +658,16 @@ func _land(cut: KnifeCut) -> void:
 		var opponent: Stumpback = woodland_opponent
 		hit = reached and opponent.cut(cut.damage)
 		if hit:
-			woodland_cut.emit(opponent.global_position, opponent.life == 0, cut)
+			strike_landed.emit(opponent, opponent.life == 0, cut)
 		struck.emit(hit)
 		if reached and not hit:
-			glanced.emit()
+			glanced.emit(opponent)
 		return
 	for crab: Crab in _crabs():
 		if not in_reach(_player.global_position, _player.facing, crab.global_position,
 				cut.reach, cut.arc_degrees):
 			continue
-		reached = true
+		turned = crab if turned == null else turned
 		var push: Vector3 = flat_direction(_player.global_position, crab.global_position) \
 				* cut.push
 		if crab.take_strike(push, roundi(cut.damage * knife_damage()), cut.flips_lunging):
@@ -601,8 +676,8 @@ func _land(cut: KnifeCut) -> void:
 			if crab.is_dead() and crab.victory_remark != &"":
 				_spirit.remark(crab.victory_remark)
 	struck.emit(hit)
-	if reached and not hit:
-		glanced.emit()
+	if turned != null and not hit:
+		glanced.emit(turned)
 
 
 func _crabs() -> Array[Crab]:
@@ -732,7 +807,7 @@ func _pose_knife_and_pan() -> void:
 	# A cutscene holding the body in a pose puts the knife away: you should not
 	# sit through the opening with a blade in your lap.
 	var posed: bool = _character != null and _character.is_directed()
-	_knife.visible = not posed and (fighting or _knife_shown_left > 0.0
+	_knife.visible = not posed and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
 	if _trail != null:
 		_trail.quiet = not fighting
@@ -740,10 +815,10 @@ func _pose_knife_and_pan() -> void:
 		var through: float = combo.cut_progress()
 		_knife.rotation.y = lerpf(deg_to_rad(70.0), deg_to_rad(-70.0), through)
 	# Slung, it stays on through a cutscene: it's part of what they wear.
-	var parrying: bool = not posed and showing_pan()
+	var parrying: bool = not posed and (showing_pan() or pan_shown == PanShown.IN_HAND)
 	var carried: bool = _player.toolbar.off_hand != null
 	# The strap stays on while the pan is out parrying.
 	_sling.visible = carried
 	var slung: bool = carried and not parrying
 	_place_pan(slung)
-	_pan.visible = parrying or slung
+	_pan.visible = (parrying or slung) and pan_shown != PanShown.PUT_BY

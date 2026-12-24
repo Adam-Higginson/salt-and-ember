@@ -28,6 +28,9 @@ const SAFE: Color = Color("6fd3cf")
 const ACROSS: float = 1.25
 ## How long it takes to pop up.
 const POP_SECONDS: float = 0.18
+## The furthest off you can read it, in metres. It shows through rocks, so without this it
+## shows through the whole island too.
+const SEEN_FROM: float = 25.0
 
 ## What its creature is called in a sentence: "the crab". Empty for one there's no use
 ## creeping past, such as bees.
@@ -54,6 +57,7 @@ func _ready() -> void:
 	mesh = face
 	# It turns to face you in the shader, and grows when far off.
 	extra_cull_margin = 3.0
+	visibility_range_end = SEEN_FROM
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_look.shader = LOOK
 	_look.render_priority = 3
@@ -66,6 +70,10 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_time += delta
+	# Out of the way while somebody's talking or something is being held up. Not hidden: the
+	# meter still counts the ones that are showing.
+	var talk: Conversation = Conversation.find(self)
+	layers = 0 if talk != null and talk.is_active() else 1
 	_pop = minf(1.0, _pop + delta / POP_SECONDS)
 	scale = Vector3.ONE * (1.0 if GameSettings.steady_hud else 1.0 + 0.35 * sin(_pop * PI))
 

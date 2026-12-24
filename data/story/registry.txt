@@ -36,8 +36,8 @@ flag home_night_path Clem led us past the beans while fog closed the lanes.
 flag home_night_song Both twins hummed Nell's song at the stone.
 flag home_night_rescue The lantern drove back the fog.
 flag home_night_beacon The Driftseed told us to relight the beacon.
-flag home_night_door The first Hollow fell outside Nell's.
-flag home_night_quay The way to the boat is clear.
+flag home_night_door The Hollow at Nell's door was beaten in its own place.
+flag home_night_quay You came down to the quay after it.
 flag home_night_pier We reached the boat in the storm.
 flag home_little_promise The twins promised to go together, on the way home to bed.
 flag home_promise Clem stayed on the jetty with a lamp, and I promised to come straight back.
@@ -90,6 +90,11 @@ flag home_family_supper Nell asked us to finish the family stew.
 flag home_shown_way Clem pointed out Tom's, Jo's and the hives from Nell's step.
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.
+flag home_supper_money Nell gave you six coins for the shops (#908).
+flag home_tom_told Tom has said what a herring costs, and offered his net (#908).
+flag home_jo_told Jo has said what spice costs, and where her crate went (#908).
+flag home_long_chain The longer chain is on Gran's launchers (#908).
+flag home_kite_post Which post the kite is tied to, from 1, or none (#908).
 flag home_supper_herring There is a herring for Nell, from Tom or the cove.
 flag home_fished Caught a herring at the cove.
 flag home_fished_told Tom has said you can keep what you catch.

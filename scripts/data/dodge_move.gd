@@ -22,6 +22,8 @@ extends Resource
 @export var hop: float = 0.0
 ## Whether the body turns head over heels backwards (the backflip).
 @export var flips: bool = false
+## Whether the player turns the way it goes. Otherwise they go on facing as they were.
+@export var turns: bool = true
 ## The animation it plays, from the character's animation library.
 @export var animation: StringName = &""
 ## Where in the animation it starts, in seconds.

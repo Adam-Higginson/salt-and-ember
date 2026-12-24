@@ -15,6 +15,12 @@ const FROM: Dictionary[String, Variant] = {
 	"BackToTheSummit": Vector3(13.2, 31.2, 78.5),
 	"UpFromTheGarden": Vector3(20.5, 14.8, 41.5),
 }
+## The same for the rings only the longer chain reaches (#908).
+const FAR: Dictionary[String, Vector3] = {
+	"OverTheMill": Vector3(-18.0, 14.3, 32.5),
+	"OverTheLane": Vector3(27.7, 10.3, 36.0),
+	"BackFromTheWest": Vector3(-43.8, 8.9, 33.3),
+}
 
 var _runner: GdUnitSceneRunner
 var _world: HomeWaters
@@ -82,24 +88,37 @@ func test_they_are_yours_from_the_ask_until_you_cook() -> void:
 # One walk for all of it: starting the island costs seconds.
 func test_every_ring_and_slide_works_and_none_leads_where_it_should_not() -> void:
 	_take_them()
-	await _check_rings()
+	await _check_rings(false)
+	Game.dialogue.set_flag(Grapple.LONG_CHAIN)
+	await _check_rings(true)
 	await _check_slides()
 	_check_the_wood_and_the_thyme()
 	_check_the_great_chain()
 
 
-func _check_rings() -> void:
+func _check_rings(longer: bool) -> void:
 	for node: Node in get_tree().get_nodes_in_group(Grip.GROUP):
 		var grip: Grip = node as Grip
 		var why: String = "%s: " % grip.name
-		assert_bool(FROM.has(String(grip.name))).override_failure_message(
+		var beyond: bool = FAR.has(String(grip.name))
+		assert_bool(beyond or FROM.has(String(grip.name))).override_failure_message(
 				why + "say in FROM where you'd fire at it from").is_true()
-		var from: Vector3 = _from(FROM[String(grip.name)])
+		if beyond != longer and not beyond:
+			continue
+		var from: Vector3 = FAR[String(grip.name)] if beyond else _from(FROM[String(grip.name)])
 		await _stand(from)
 		var far: float = (_player.global_position + Vector3.UP * HookAim.HEAD).distance_to(grip.ring())
-		assert_float(far).override_failure_message(why + "%.1f m from there" % far).is_less(EASY)
+		assert_float(far).override_failure_message(why + "%.1f m from there" % far).is_less(
+				HookAim.LONGEST_REACH - 1.0 if beyond else EASY)
 		await _sight(grip.ring())
 		var aimed: HookCatch = _hook.aim
+		if beyond and not longer:
+			assert_float(far).is_greater(HookAim.REACH + 0.5)
+			assert_int(aimed.kind).override_failure_message(why + "needs no longer chain") \
+					.is_not_equal(HookCatch.Kind.LAND)
+			_runner.simulate_action_release("interact")
+			await physics_ticks(_runner, 20)
+			continue
 		assert_int(aimed.kind).override_failure_message(why + "it can't be hooked from %s" % from) \
 				.is_equal(HookCatch.Kind.LAND)
 		_runner.simulate_action_release("interact")

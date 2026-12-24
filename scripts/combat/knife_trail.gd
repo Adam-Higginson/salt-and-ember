@@ -10,6 +10,9 @@ extends MeshInstance3D
 ## It's [member Node3D.top_level], so it stays where the knife has been in the
 ## world rather than turning with the player.
 
+## How many pieces the ribbon draws between two remembered places.
+const SMOOTHING: int = 5
+
 ## Where the blade meets the handle.
 @export var heel: Node3D
 ## The blade's point.
@@ -75,18 +78,32 @@ func _rebuild() -> void:
 	if _ages.size() < 2:
 		return
 	# Separate bristles leave narrow gaps of background between the washes.
-	_stroke(0.12, 0.24, Color("f4ae61"), 0.36)
-	_stroke(0.41, 0.92, Color("fff2c2"), 0.72)
-	_stroke(0.97, 1.04, Color("fffbea"), 0.9)
+	_stroke(0.12, 0.24, Color("f4ae61"), 0.2)
+	_stroke(0.41, 0.92, Color("ffe9c0"), 0.4)
+	_stroke(0.97, 1.02, Color("fff1d2"), 0.42)
 
 
+# Curved between the places it remembers, or a quick swing draws a bent frame,
+# and thin at both ends like a brush.
 func _stroke(inner: float, outer: float, tint: Color, opacity: float) -> void:
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
-	for i: int in _ages.size():
-		var strength: float = 1.0 - _ages[i] / fade_seconds
-		var width: float = (outer - inner) * strength
+	var last: int = _ages.size() - 1
+	for step: int in last * SMOOTHING + 1:
+		var i: int = mini(floori(float(step) / SMOOTHING), last - 1)
+		var t: float = float(step) / SMOOTHING - i
+		var strength: float = 1.0 - lerpf(_ages[i], _ages[i + 1], t) / fade_seconds
+		var from_blade: float = 1.0 - float(step) / (last * SMOOTHING)
+		var width: float = (outer - inner) * strength * smoothstep(0.0, 0.3, from_blade + 0.06)
 		tint.a = strength * opacity
+		var near: Vector3 = _between(_heels, i, t)
+		var far: Vector3 = _between(_tips, i, t)
 		_mesh.surface_set_color(tint)
-		_mesh.surface_add_vertex(_heels[i].lerp(_tips[i], outer - width))
-		_mesh.surface_add_vertex(_heels[i].lerp(_tips[i], outer))
+		_mesh.surface_add_vertex(near.lerp(far, outer - width))
+		_mesh.surface_add_vertex(near.lerp(far, outer))
 	_mesh.surface_end()
+
+
+static func _between(places: PackedVector3Array, i: int, t: float) -> Vector3:
+	var before: Vector3 = places[maxi(i - 1, 0)]
+	var after: Vector3 = places[mini(i + 2, places.size() - 1)]
+	return places[i].cubic_interpolate(places[i + 1], before, after, t)

@@ -73,6 +73,7 @@ func test_focus_dodge_and_cut_free_the_crab_safely_with_a_full_toolbar() -> void
 	_press(crab, &"use_tool")
 	await physics_ticks(runner, 24)
 	assert_bool(encounter.dialogue.is_set(&"home_net_clear")).is_true()
+	assert_dict((player.get_node("InteractionDetector") as InteractionDetector3D).duel_prompts).is_empty()
 	assert_bool(encounter.dialogue.is_set(&"home_net_help")).is_false()
 	assert_int(encounter.get_child_count()).is_zero()
 	assert_object(focus.target).is_null()

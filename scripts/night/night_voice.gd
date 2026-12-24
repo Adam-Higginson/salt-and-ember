@@ -37,37 +37,37 @@ func is_seen() -> bool:
 func cue(moment: StringName, seconds: float) -> void:
 	_playback.stop()
 	for line: Remark in DialogueLibrary.remarks(&"home_night"):
-		if line.moment != moment or line.speakers.is_empty():
-			continue
-		who = line.speakers[0]
-		var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
-		_actor = player
-		if who == &"lantern" and player != null:
-			_actor = player.get_node_or_null(^"LanternSpirit") as Node3D
-		elif who != DialogueStep.HERO:
-			_actor = QuestGuide.find_target(get_tree(), who)
-		_frame()
-		base_seconds = maxf(0.1, seconds - 2.0 * bubble.fade_seconds)
-		var cast: Dictionary[StringName, Speaker] = {who: self}
-		if _playback.start(line, cast, Game.dialogue) and _playback.is_playing():
-			await _playback.finished
-			# Let Speaker finish clearing the old line before the next shot
-			# starts another remark on the same speaker.
-			if is_inside_tree():
-				await get_tree().process_frame
-		return
+		if line.moment == moment and not line.speakers.is_empty():
+			await _speak(line, seconds)
+			return
 	push_warning("Missing night remark %s" % moment)
+
+
+func _speak(line: Remark, seconds: float) -> void:
+	_playback.stop()
+	who = line.speakers[0]
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	_actor = player
+	if who == &"lantern" and player != null:
+		_actor = player.get_node_or_null(^"LanternSpirit") as Node3D
+	elif who != DialogueStep.HERO:
+		_actor = QuestGuide.find_target(get_tree(), who)
+	_frame()
+	base_seconds = maxf(0.1, seconds - 2.0 * bubble.fade_seconds)
+	var cast: Dictionary[StringName, Speaker] = {who: self}
+	if _playback.start(line, cast, Game.dialogue) and _playback.is_playing():
+		await _playback.finished
+		# Let Speaker finish clearing the old line before the next shot
+		# starts another remark on the same speaker.
+		if is_inside_tree():
+			await get_tree().process_frame
 
 
 func _frame() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	# Somebody who isn't in the picture at all is close by, out of sight.
-	var tip: Vector2 = Vector2(0.5, 0.8)
-	if is_instance_valid(_actor) and _actor.is_visible_in_tree():
-		var height: float = 0.45 if who == &"lantern" else 1.76
-		tip = place(camera, _actor.global_position + Vector3.UP * height)
+	var tip: Vector2 = _tip(camera)
 	# Keep the same reading size through close-ups and long shots.
 	var depth: float = clampf(3.1 / tan(deg_to_rad(camera.fov * 0.5)), 3.0, 6.0)
 	var screen: Vector2 = get_viewport().get_visible_rect().size
@@ -84,6 +84,15 @@ func _frame() -> void:
 	var room: float = maxf(0.0, half * 0.86 - wide * 0.5 * unit)
 	global_position += camera.global_basis.x \
 			* (clampf(middle, -room, room) - middle - along * unit)
+
+
+# Where in the picture the tail of the bubble goes.
+func _tip(camera: Camera3D) -> Vector2:
+	if is_instance_valid(_actor) and _actor.is_visible_in_tree():
+		var height: float = 0.45 if who == &"lantern" else 1.76
+		return place(camera, _actor.global_position + Vector3.UP * height)
+	# Somebody who isn't in the picture at all is close by, out of sight.
+	return Vector2(0.5, 0.8)
 
 
 ## Where in the picture words from [param head] belong, from 0 to 1 each way:

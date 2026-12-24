@@ -39,12 +39,12 @@ func test_xp_rises_from_where_the_work_was_done() -> void:
 	var source: StringName = _crafts.craft(Crafts.CLEANING).home_path[0]
 	var at: Vector3 = _player.global_position + Vector3(1.0, 1.0, 0.0)
 	_crafts.grant(Crafts.CLEANING, source, 1.0, at)
-	var words: Array[DamageNumber] = []
+	var words: Array[FloatingWords] = []
 	for child: Node in _player.get_parent().get_children():
-		if child is DamageNumber:
-			words.append(child as DamageNumber)
+		if child is FloatingWords:
+			words.append(child as FloatingWords)
 	assert_array(words).has_size(1)
-	var label: DamageNumber = words[0]
+	var label: FloatingWords = words[0]
 	assert_str(label.text).contains(_crafts.craft(Crafts.CLEANING).display_name)
 	assert_float(label.global_position.distance_to(at)).is_less(0.3)
 

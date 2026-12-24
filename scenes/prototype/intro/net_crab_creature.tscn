@@ -35,3 +35,4 @@ gravity = Vector3(0, 0.33, 0)
 initial_velocity_min = 0.19
 initial_velocity_max = 0.46
 scale_amount_min = 0.55
+

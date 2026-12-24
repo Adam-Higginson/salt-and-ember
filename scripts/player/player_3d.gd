@@ -85,6 +85,8 @@ var facing: Vector3:
 ## How much of their speed the player walks at: 1 normally, less while
 ## something slows them (charging the knife). Set by whatever slows them.
 var stride_factor: float = 1.0
+## The same, for something you are wading through (the storm night's fog, #876).
+var wade_factor: float = 1.0
 
 ## The staircase they're on or stepping onto, or null.
 var stairs: StairFlight = null
@@ -93,7 +95,8 @@ var stairs: StairFlight = null
 ## [member speed], or faster while sprinting, times the [member stride_factor].
 var move_speed: float:
 	get:
-		return (speed * sprint_factor if is_sprinting() else speed) * stride_factor * _stair_pace()
+		return ((speed * sprint_factor if is_sprinting() else speed)
+				* stride_factor * wade_factor * _stair_pace())
 
 ## Whether the player walked on the last physics tick, from your input
 ## (riding the sailing ship doesn't count).
@@ -261,7 +264,8 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(lock_target):
 		face_towards(lock_target.global_position)
 	elif is_dodging():
-		face_towards(global_position + _dodge_direction)
+		if _dodge.turns:
+			face_towards(global_position + _dodge_direction)
 	elif controls_enabled:
 		if _walking:
 			_aim = direction.normalized()

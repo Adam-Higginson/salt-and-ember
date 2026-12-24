@@ -10,5 +10,6 @@ seconds = 0.45
 speed = 5.5
 hop = 2.4
 flips = true
+turns = false
 animation = &"Jump_Start"
 animation_length = 0.5

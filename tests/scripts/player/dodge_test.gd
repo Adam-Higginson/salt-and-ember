@@ -1,7 +1,7 @@
 extends GameTestSuite
 ## Tests for Dodge: Interact with nothing in front jumps out of the way.
 ## Locked on, the stick picks a sidehop, backflip or roll; not locked on, a
-## roll the way you're walking. Never while the knife is cutting or charging.
+## roll the way you're walking. Never while a cut is on its way to landing.
 ##
 ## The player stands at the origin facing -Z, the camera behind them, so
 ## "move_right" points along +X.
@@ -128,6 +128,27 @@ func test_standing_still_without_lock_on_interact_does_nothing() -> void:
 	assert_bool(player.is_dodging()).is_false()
 
 
+# Told to dodge, a beginner is often standing still, not locked on and looking elsewhere (#902).
+func test_in_a_fight_standing_still_flips_back_from_the_foe() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Marker3D = Marker3D.new()
+	foe.position = Vector3(1.7, 0.0, 0.0)
+	foe.add_to_group(LockOn.GROUP)
+	player.get_parent().add_child(foe)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	(player.get_node(^"InteractionDetector") as InteractionDetector3D).duelling = true
+	var before: Vector3 = player.global_position
+
+	await press(runner, "interact")
+	assert_bool(player.is_dodging()).is_true()
+	await physics_ticks(runner, 20)
+
+	assert_float(player.global_position.x).is_less(before.x - 0.5)
+	assert_float(absf(player.global_position.z - before.z)).is_less(0.1)
+	assert_float(player.facing.dot(Vector3.RIGHT)).is_greater(0.9)
+
+
 func test_with_something_in_front_interact_uses_it_instead() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var thing: Interactable3D = Interactable3D.new()
@@ -151,7 +172,7 @@ func test_with_something_in_front_interact_uses_it_instead() -> void:
 	assert_bool(player.is_dodging()).is_false()
 
 
-func test_no_dodging_while_charging() -> void:
+func test_a_dodge_breaks_off_a_charge() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 2)
@@ -162,8 +183,64 @@ func test_no_dodging_while_charging() -> void:
 
 	await press(runner, "interact")
 
-	assert_bool(player.is_dodging()).is_false()
+	assert_bool(player.is_dodging()).is_true()
+	assert_bool(duellist_of(player).is_charging()).is_false()
 	await release(runner, "use_tool")
+
+
+func test_a_press_mid_swing_waits_for_the_cut_to_land_and_no_longer() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	_lock_on_ahead(player)
+	var duellist: Duellist = duellist_of(player)
+	var landed: Array[bool] = []
+	duellist.struck.connect(func(_hit: bool) -> void: landed.append(player.is_dodging()))
+	duellist.strike()
+	assert_bool(duellist.is_swinging()).is_true()
+	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
+	dodge.ask()
+	assert_bool(player.is_dodging()).is_false()
+	for i: int in 30:
+		if player.is_dodging():
+			break
+		await physics_ticks(runner, 1)
+	# The cut was seen through first, then the rest of it was given up.
+	assert_array(landed).contains_exactly([false])
+	assert_bool(player.is_dodging()).is_true()
+	assert_bool(duellist.is_striking()).is_false()
+
+
+func test_nothing_lands_as_a_dodge_begins_but_it_does_afterwards() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	_lock_on_ahead(player)
+	var duellist: Duellist = duellist_of(player)
+	assert_bool((player.get_node(^"Dodge") as Dodge).try_dodge()).is_true()
+	assert_int(duellist.receive_hit(1, AHEAD)).is_equal(Duellist.Hit.IGNORED)
+	assert_bool(duellist.is_invulnerable()).is_false()
+	await physics_ticks(runner, 40)
+	assert_int(duellist.receive_hit(1, AHEAD)).is_equal(Duellist.Hit.LANDED)
+
+
+func test_a_cut_pressed_as_a_dodge_ends_follows_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	_lock_on_ahead(player)
+	var duellist: Duellist = duellist_of(player)
+	var cuts: Array[KnifeCut] = []
+	duellist.cut_started.connect(func(cut: KnifeCut) -> void: cuts.append(cut))
+	assert_bool((player.get_node(^"Dodge") as Dodge).try_dodge()).is_true()
+	# Too soon: that press is lost.
+	assert_bool(duellist.press_knife()).is_false()
+	while (1.0 - player.dodge_progress()) * player.dodge_move.seconds > duellist.follow_up_seconds:
+		await physics_ticks(runner, 1)
+	assert_bool(duellist.press_knife()).is_true()
+	assert_array(cuts).is_empty()
+	await physics_ticks(runner, 20)
+	assert_int(cuts.size()).is_equal(1)
 
 
 func test_no_knife_mid_dodge() -> void:

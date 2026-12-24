@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://crqhdsfnhqkvs"]
+
+[ext_resource type="Script" uid="uid://dj1hww6uo0ttx" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"kite"
+display_name = "Kite"
+lore = "Fly it anywhere with sky, or tie it to a post and it stays up until bedtime."
+color = Color(0.91, 0.68, 0.21, 1)
+model_path = "res://scenes/prototype/props/goods/kite.tscn"
+model_size = Vector3(0.5, 0.62, 0.5)
+hold_up_path = "res://scenes/prototype/props/goods/kite.tscn"
+hold_up_size = Vector3(0.42, 0.42, 0.42)
+hold_up_turn_degrees = 0.0
+throwable = false
+held_aloft = true

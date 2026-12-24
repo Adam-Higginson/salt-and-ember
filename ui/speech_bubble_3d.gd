@@ -120,6 +120,11 @@ func face() -> SpeechBubble:
 	return _face
 
 
+## Keeps it out of still water, like the arrow over a foe: words have no reflection.
+func leave_no_reflection() -> void:
+	_panel.layers = 1 << (LockArrow.LAYER - 1)
+
+
 ## Shows the face as it is now beside [param anchor], fading in.
 func show_beside(anchor: Node3D) -> void:
 	_anchor = anchor

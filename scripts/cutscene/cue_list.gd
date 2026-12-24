@@ -101,11 +101,12 @@ const USAGE: Dictionary[StringName, String] = {
 	&"continue_voyage": "@continue_voyage (the title chose to carry on the saved voyage)",
 	&"open": "@open (the chest being opened swings open, with you stepping up to it)",
 	&"hold_up": "@hold_up (you turn round and hold up what was in the chest), or "
-			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), or @hold_up herring away (turning round first, for a thing handed over a counter)",
+			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), @hold_up herring away (turning round first, for a thing handed over a counter), or @hold_up frying_pan uneasy (nobody is glad of it)",
 	&"put_away": "@put_away (you lower what you were holding up)",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
 	&"give": "@give vegetable_basket (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
+	&"earn": "@earn 6 (puts that many coins in your purse)",
 	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
 	&"break": "@break hum_off, alarm, end, or one of chain_falls, twin_runs, row, "
 			+ "look_back, fog with seconds after: @break chain_falls 7.0 (the chain "
@@ -169,6 +170,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"hide", &"show", &"home", &"play", &"start", &"queue", &"sound", &"read", \
 			&"give", &"pay", &"skip_to":
 			return args.size() == 1
+		&"earn":
+			return args.size() == 1 and args[0].is_valid_int() and args[0].to_int() > 0
 		&"evening":
 			return args.size() == 1 or (args.size() == 2 and args[0] == "errand" \
 					and _is_seconds(args[1]))
@@ -191,7 +194,10 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 		&"muffle", &"hush", &"grave", &"leaping_fish":
 			return args.size() == 1 and ["on", "off"].has(args[0])
 		&"hold_up":
-			return args.size() <= 1 or (args.size() == 2 and args[1] in ["close", "away"])
+			for how: String in args.slice(1):
+				if how not in ["close", "away", "uneasy"]:
+					return false
+			return true
 		&"hum_together", &"leave_table", &"lightning", &"title_drop", &"who_are_you", &"continue_voyage", &"open", &"put_away":
 			return args.is_empty()
 		&"look":

@@ -379,16 +379,55 @@ func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	await _key(KEY_ESCAPE)
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
-	for expected: String in ["Talking", "Fullscreen", "RenderScale", "FrameCap", "Shadows",
-			"StoneShadows", "DrawDistance", "HudFades", "SteadyHUD", "HighContrast",
-			"QuitToTitle", "QuitToDesktop"]:
+	for expected: String in ["Talking", "Fullscreen", "Graphics", "AdvancedGraphics",
+			"HudFades", "SteadyHUD", "HighContrast", "QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "HudFades", "DrawDistance",
-			"StoneShadows", "Shadows",
-			"FrameCap", "RenderScale", "Fullscreen", "Talking", "Volume"]:
+	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "HudFades",
+			"AdvancedGraphics", "Graphics", "Fullscreen", "Talking", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
+
+
+func test_advanced_graphics_turns_over_and_escape_turns_back_before_it_closes() -> void:
+	await _key(KEY_ESCAPE)
+	_screen.show_page(PauseScreen.Page.SHIP)
+	await get_tree().process_frame
+	(_node("AdvancedGraphics") as Button).pressed.emit()
+	await get_tree().process_frame
+	# Every row can be reached with the keys alone, and Back comes last.
+	var rows: Array[GraphicsRows.Row] = GraphicsRows.all()
+	for i: int in rows.size():
+		assert_str(get_viewport().gui_get_focus_owner().name).is_equal(rows[i].name)
+		await _key(KEY_DOWN)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("AdvancedBack"))
+	var board: Rect2 = (_node("Board") as Control).get_global_rect()
+	assert_bool(board.encloses((_node("Advanced") as Control).get_global_rect())).is_true()
+	assert_bool((_node("QuitToTitle") as Control).is_visible_in_tree()).is_false()
+	await _key(KEY_ESCAPE)
+	assert_bool(_screen.is_open()).is_true()
+	assert_bool((_node("QuitToTitle") as Control).is_visible_in_tree()).is_true()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(_node("AdvancedGraphics"))
+	await _key(KEY_ESCAPE)
+	assert_bool(_screen.is_open()).is_false()
+
+
+func test_a_preset_moves_the_rows_and_a_row_makes_it_custom() -> void:
+	_screen.open()
+	_screen.show_page(PauseScreen.Page.SHIP)
+	(_node("AdvancedGraphics") as Button).pressed.emit()
+	var preset: Button = _node("Advanced").get_node(^"Graphics") as Button
+	assert_str(preset.text).is_equal("Graphics: Ultra")
+	preset.pressed.emit()
+	assert_str(preset.text).is_equal("Graphics: Low")
+	for row: GraphicsRows.Row in GraphicsRows.all():
+		assert_str((_node("Advanced").get_node(NodePath(row.name)) as Button).text) \
+				.is_equal(row.says.call())
+	(_node("Grass") as Button).pressed.emit()
+	assert_str(preset.text).is_equal("Graphics: Custom")
+	(_node("AdvancedBack") as Button).pressed.emit()
+	assert_str((_node("Options").get_node(^"Graphics") as Button).text) \
+			.is_equal("Graphics: Custom")
 
 
 func test_quitting_asks_first_and_no_stays_paused() -> void:

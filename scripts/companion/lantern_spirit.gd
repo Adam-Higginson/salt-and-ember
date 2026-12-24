@@ -563,7 +563,9 @@ func goal_spot() -> Vector3:
 	if is_instance_valid(home):
 		return home.global_position
 	if is_instance_valid(_watched):
-		return _hover_over(_watched)
+		# Beside it, clear of the lock-on arrow.
+		var toward: Vector3 = Duellist.flat_direction(player.global_position, _watched.global_position)
+		return _hover_over(_watched) + toward.cross(Vector3.UP) * 0.4
 	if is_instance_valid(_attention):
 		return _hover_over(_attention)
 	var weak: float = weakness()

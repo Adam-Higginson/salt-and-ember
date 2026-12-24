@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/pinned_letter.tscn" id="5_receipt"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/weathered_wood.tres" id="6_wood"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/brass.tres" id="7_brass"]
-[ext_resource type="Material" path="res://assets/placeholder/materials/bread.tres" id="8_bread"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/iron.tres" id="9_iron"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/painted_wood.tres" id="10_paint"]
 
@@ -25,17 +24,6 @@ rings = 1
 [sub_resource type="BoxMesh" id="Hook"]
 material = ExtResource("9_iron")
 size = Vector3(0.055, 0.06, 1.55)
-
-[sub_resource type="BoxMesh" id="Tray"]
-material = ExtResource("6_wood")
-size = Vector3(0.91, 0.06, 0.54)
-
-[sub_resource type="SphereMesh" id="Loaf"]
-material = ExtResource("8_bread")
-radius = 0.13
-height = 0.19
-radial_segments = 12
-rings = 6
 
 [sub_resource type="BoxMesh" id="Shutter"]
 material = ExtResource("10_paint")
@@ -164,30 +152,11 @@ mesh = SubResource("Latch")
 
 [node name="Tess" type="Node3D" parent="."]
 transform = Transform3D(-0.978148, 0, -0.207912, 0, 1, 0, 0.207912, 0, -0.978148, 39.45, 13.84, 46.7)
-editor_description = "Tess pins her first signed receipt to the counter and sets out the bread."
+editor_description = "Tess pins her first signed receipt to the counter. Keep the counter itself clear: Jo's goods stand on it."
 
 [node name="Receipt" parent="Tess" instance=ExtResource("5_receipt")]
 position = Vector3(-0.96, 0.73, 0.216)
 scale = Vector3(1.65, 1.65, 1.65)
-
-[node name="BreadBoard" type="MeshInstance3D" parent="Tess"]
-position = Vector3(0.04, 1.11, -0.25)
-mesh = SubResource("Tray")
-
-[node name="Rye" type="MeshInstance3D" parent="Tess/BreadBoard"]
-position = Vector3(-0.28, 0.111, 0)
-scale = Vector3(1, 1, 1.63)
-mesh = SubResource("Loaf")
-
-[node name="Rye2" type="MeshInstance3D" parent="Tess/BreadBoard"]
-position = Vector3(0, 0.111, 0)
-scale = Vector3(1, 1, 1.73)
-mesh = SubResource("Loaf")
-
-[node name="Rye3" type="MeshInstance3D" parent="Tess/BreadBoard"]
-position = Vector3(0.28, 0.111, 0)
-scale = Vector3(1, 1, 1.58)
-mesh = SubResource("Loaf")
 
 [node name="Fern" type="Node3D" parent="."]
 visible = false

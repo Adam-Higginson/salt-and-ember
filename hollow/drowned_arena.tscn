@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://hollow/drowned_arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://hollow/drowned_foe.tscn" id="4_crab"]
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="9_item"]
+[ext_resource type="Resource" path="res://data/items/frying_pan.tres" id="10_pan"]
+[ext_resource type="Resource" path="res://data/items/tomato.tres" id="11_tomato"]
+[ext_resource type="Resource" path="res://data/items/lettuce.tres" id="12_lettuce"]
+[ext_resource type="PackedScene" path="res://hollow/drowned.tscn" id="5_place"]
+
+[ext_resource type="Script" path="res://hollow/reckoning.gd" id="6_stages"]
+
+[node name="DrownedArena" type="Node3D" node_paths=PackedStringArray("player")]
+script = ExtResource("1_arena")
+player = NodePath("Player")
+start_items = Array[ExtResource("9_item")]([ExtResource("10_pan"), ExtResource("11_tomato"), ExtResource("12_lettuce"), ExtResource("11_tomato")])
+
+[node name="Drowned" parent="." instance=ExtResource("5_place")]
+
+[node name="Landing" type="Marker3D" parent="." groups=["landing"]]
+position = Vector3(0, 0.1, 5)
+
+[node name="Hollow" parent="." instance=ExtResource("4_crab")]
+position = Vector3(0, 0, -2.5)
+
+[node name="Reckoning" type="Node" parent="."]
+script = ExtResource("6_stages")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.1, 5)
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3_hud")]
+player = NodePath("../Player")

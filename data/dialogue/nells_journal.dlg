@@ -1,17 +1,21 @@
-# Nell asks for three things for supper (#862): what they are, that they're paid
-# for, and where they're marked. Keep it short. Players who heard a long ask left
-# not knowing what they were getting, so stories go somewhere else.
+# Nell asks for three things for supper (#862): what they are, and six coins that won't
+# buy both fish and spice (#908), so there's more than one way to get them.
+# Keep it short. Players who heard a long ask left not knowing what they were getting,
+# so stories go somewhere else.
 ~ start
 ? home_family_supper
 -> cooking
 ? home_journal_shared
 -> leaving
-nell: Shall we make your gran's stew tonight? It wants three things. Tom's put a herring by, and Jo has the spice. Both paid for.
-nell: And her own wild thyme. She'd only ever say, *ask the bees*.
+nell: Shall we make your gran's stew tonight? It wants three things. A herring from Tom, spice from Jo, and her own wild thyme. She'd only ever say, *ask the bees*.
+nell: Here's six coins for the shops. It won't stretch to both.
 - (I'll find them.) -> map
 
 # A voyage saved part-way through the old cleaning may have the map or the book.
 ~ map
+? not home_supper_money
+@earn 6
+set home_supper_money
 set home_journal_asked
 set home_bees_told
 ? home_island_map
@@ -93,10 +97,16 @@ nell: And past that crab, too. Your gran would have liked to see it.
 -> cooking
 
 ~ fish
-? not home_supper_herring
-nell: Tom's put a herring by for us, down on the promenade.
-? not home_supper_spice
+? not home_supper_herring and not home_tom_told
+nell: Tom has herring, down on the promenade.
+? not home_supper_herring and home_tom_told and not has_landing_net
+nell: Tom will lend you his net. He keeps it by the waterfall.
+? not home_supper_herring and home_tom_told and has_landing_net
+nell: There'll be herring in under the waterfall, if you go quietly.
+? not home_supper_spice and not home_jo_told
 nell: Jo has the spice, up at the store.
+? not home_supper_spice and home_jo_told
+nell: Jo's crate is still down on the west beach, crab and all.
 ? not has_cleaning_bag
 -> offer
 -> END

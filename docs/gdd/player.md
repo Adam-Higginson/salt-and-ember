@@ -55,7 +55,8 @@ Cleaning, Combat and Cooking each earn XP and level up on their own. **A level b
 
 - **Crafts** (#743) is the board with one pinned parchment card for each craft: its hand-drawn icon, its level in pencil, a brass bar for how far it is to the next, and its abilities, the learned ones ticked and the next one faint ("next: ?" for now). It only shows, so like Settings it opens anywhere.
 
-- **Settings** is the same painted board with a slate pinned to it: sound, how loud people's talking beeps are (#864), fullscreen, Quit to title and Quit to desktop. The settings are kept between runs.
+- **Settings** is the same painted board with a slate pinned to it: sound, how loud people's talking beeps are (#864), fullscreen, the graphics preset, Quit to title and Quit to desktop. The settings are kept between runs.
+- **Graphics presets (#928).** **Graphics** steps through Low, Medium, High and Ultra (the game as it was made to look). **Advanced graphics** turns the slate over to every picture setting on its own: render scale, frame rate cap, shadows, lamp shadows, pebble shadows, draw distance, grass and effects. Changing one by hand makes the preset read Custom; Back, Esc or B turns the slate back. The title's Settings has the same rows. A preset never touches sound, the HUD, fullscreen or the frame rate cap. A new player starts on High, or Low on built-in graphics; settings already saved are kept. What each preset sets is in `scripts/app/graphics_preset.gd`.
 - **Comfort (#796).** In pause settings, Steady HUD & camera removes shake, moving heart effects, slot animation and the pulsing dialogue cursor. The last heart stays lit, and the fog at the edges holds still. Gameplay movement and the chopping needle keep their timing. High contrast HUD adds dark backing to hearts, contextual actions and held-item names and makes empty slots more visible. Both options start off, save independently of the voyage and can be changed while playing.
 - **Leaving is honest.** Both ways out ask first, and say how long ago your last save was ("Your last save was 3 minutes ago.").
 - **Voyage** (#878) saves where you are now, in one of ten places of your own or the quick save, or goes back to any save, newest first, with what you were doing and when. It asks before writing over a save, and before loading if anything would be lost. Where you can't save it says so, and you can still load.
@@ -109,7 +110,7 @@ Every object follows these, so new ones need no new buttons.
 | Select toolbar slot | 1–9, 0, -, = / scroll | Bumpers (cycle) | Choose what you hold |
 | Use (knife in hand, nothing in front) | F / left click | B | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
 | Interact (nothing to use) | E / right click | X | Dodge. Locked on: sidehop (left/right), backflip (back or no direction), roll (forward). Not locked on: roll the way you walk |
-| Lock-on (hold) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
+| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |

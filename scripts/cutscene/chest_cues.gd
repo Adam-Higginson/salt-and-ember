@@ -15,6 +15,8 @@ extends CueHandler
 ## @hold_up herring away  as a gift, but turning round first: for something
 ##                      handed over a counter, where the view from in front
 ##                      would be from inside the stall
+## @hold_up frying_pan uneasy  as a gift, but nobody is glad of it: a worried
+##                      face and a tune that doesn't come home
 ## @put_away            you lower it, and the camera's back as it was
 ## [/codeblock]
 ##
@@ -26,6 +28,11 @@ extends CueHandler
 const HALO_SHADER: Shader = preload("res://shaders/sparkle.gdshader")
 ## The colour of a treasure's light: the gold of an opened chest.
 const TREASURE_GOLD: Color = Color(1.0, 0.76, 0.4)
+## And the light on something you would rather not have found.
+const UNEASY_GLOW: Color = Color(0.73, 0.79, 0.94)
+## How far round the camera stands for that, and how far it is turned to and fro, in degrees.
+const UNEASY_ANGLE: float = -28.0
+const UNEASY_ROCK: float = 38.0
 ## How far a model is turned about its forward axis to stand it up, in
 ## degrees: our Meshy tools and pans lie along X, the knife's point and the
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
@@ -65,6 +72,8 @@ const TOOL_TURN_DEGREES: float = -90.0
 ## Plays [member fanfare] just as it's given, not the private recording of a treasure:
 ## for something handed over where there's nothing to celebrate.
 @export var quiet_gift: bool = false
+## What is played instead when you would rather not have found it.
+@export var uneasy: AudioStream = preload("res://assets/audio/combat/orchestra/uneasy.ogg")
 
 ## The chest being opened now, or null.
 var _chest: TreasureChest = null
@@ -89,6 +98,7 @@ var _staging: bool = false
 var _watch_before: Node3D = null
 var _turn_before: float = 0.0
 var _looking: bool = false
+var _troubled: bool = false
 
 
 func _ready() -> void:
@@ -108,7 +118,12 @@ func _process(delta: float) -> void:
 	# of each revolution so the face is clear when the pickup text appears.
 	_show_time += delta
 	var phase: float = TAU * spin_turns * _show_time
-	_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
+	if _troubled:
+		# Turned over in the light, not shown off.
+		phase = deg_to_rad(UNEASY_ROCK) * sin(_show_time * 1.1)
+		_turn.basis = Basis(Vector3.UP, phase) * _upright
+	else:
+		_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
 	if _lift < 1.0 and is_instance_valid(_chest):
 		var start: Vector3 = _chest.item_spot().global_position
 		var high: Vector3 = start + Vector3.UP * 0.86
@@ -146,6 +161,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		_put_away()
 		return
 	if cue == &"hold_up" and not args.is_empty():
+		_troubled = args.has("uneasy")
 		_hold_up_gift(StringName(args[0]), args.has("close"), args.has("away"))
 		return
 	var chest: TreasureChest = TreasureChest.opening_in(get_tree())
@@ -230,7 +246,8 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
 	var front: Vector3 = -player.facing if away else player.facing
-	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(gift_shot_angle))
+	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(
+			UNEASY_ANGLE if _troubled else gift_shot_angle))
 	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
 	var distance: float = 1.65 if close_up else gift_shot_distance
 	var height: float = 1.53 if close_up else gift_shot_height
@@ -240,6 +257,12 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 		# Keep the raised treasure above the text even when the wall shortens the shot.
 		(_gift_shot as Camera3D).fov = clampf(rad_to_deg(2.0 * atan2(.74, at.distance_to(head))), 1, 160)
 	_gift_shot.global_transform = Transform3D(Basis.looking_at(head - at, Vector3.UP), at)
+	if _troubled:
+		var light: OmniLight3D = treasure_node.get_node(^"Light") as OmniLight3D
+		light.light_color = UNEASY_GLOW
+		light.position = Vector3(0.35, 0.25, 0.4)
+		light.light_energy = 1.1
+		(treasure_node.get_node(^"Halo") as MeshInstance3D).hide()
 	_raise(treasure_node, _gift_shot, player.get_parent())
 
 
@@ -306,7 +329,9 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 				model.head_turn = look_at_camera
 		release(held)
 		return
-	_play(fanfare)
+	_play(uneasy if _troubled else fanfare)
+	if _troubled:
+		_wear(&"worried")
 	var rise: Tween = create_tween().set_parallel()
 	_rise = rise
 	if _chest == null:
@@ -424,6 +449,9 @@ func _put_away() -> void:
 	if is_instance_valid(_treasure):
 		_treasure.queue_free()
 	_treasure = null
+	if _troubled:
+		_troubled = false
+		_wear(&"")
 	var model: CharacterModel = _character()
 	if model != null and model.hold_up > 0.0:
 		create_tween().tween_property(model, "hold_up", 0.0, 0.35)
@@ -462,6 +490,13 @@ func _character() -> CharacterModel:
 	if not is_instance_valid(player):
 		return null
 	return player.get_node_or_null("Model/Character") as CharacterModel
+
+
+func _wear(mood: StringName) -> void:
+	var model: CharacterModel = _character()
+	var face: FacePerformer = model.get_node_or_null("Face") as FacePerformer if model != null else null
+	if face != null:
+		face.set_mood(mood)
 
 
 func _play(stream: AudioStream) -> void:

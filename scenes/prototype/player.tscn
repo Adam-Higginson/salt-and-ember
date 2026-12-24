@@ -102,9 +102,12 @@ distance_fade_max_distance = 1.0
 shading_mode = 0
 albedo_color = Color(1, 0.86, 0.45, 1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_spark"]
+[sub_resource type="SphereMesh" id="SphereMesh_spark"]
 material = SubResource("StandardMaterial3D_spark")
-size = Vector3(0.04, 0.04, 0.04)
+radius = 0.018
+height = 0.036
+radial_segments = 8
+rings = 4
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glint"]
 shading_mode = 0
@@ -248,7 +251,7 @@ amount = 16
 lifetime = 0.3
 one_shot = true
 explosiveness = 1.0
-mesh = SubResource("BoxMesh_spark")
+mesh = SubResource("SphereMesh_spark")
 direction = Vector3(0, 0.4, -1)
 spread = 55.0
 gravity = Vector3(0, -6, 0)

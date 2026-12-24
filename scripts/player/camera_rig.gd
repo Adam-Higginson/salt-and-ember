@@ -132,6 +132,16 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## while locked on, in degrees. Straight behind, the player would stand
 ## exactly between the camera and the target and hide it.
 @export var lock_side_degrees: float = 32.0
+## The fastest it swings round to a locked-on target, in degrees a second (0: as fast as it likes).
+@export var lock_turn_limit: float = 0.0
+
+## Whether the lock's view stays where it points for now, while something rushes past. Let go, it
+## takes the target up again over [member lock_regain].
+var lock_held: bool = false
+## How long it takes to take hold again, in seconds.
+var lock_regain: float = 0.5
+
+var _lock_grip: float = 1.0
 
 ## How much of a rush the player is in, 0 to 1: flying on a line or a hook.
 ## Whatever carries them sets it, and eases it back to 0.
@@ -516,9 +526,16 @@ func _swing_to_target(delta: float) -> void:
 	var away: Vector3 = look_target.global_position - _target.global_position
 	if Vector2(away.x, away.z).length() < 0.01:
 		return
+	if lock_held:
+		_lock_grip = 0.0
+		return
+	_lock_grip = minf(1.0, _lock_grip + delta / maxf(lock_regain, 0.01))
 	# The same each frame however fast the game runs (see the zoom).
-	var step: float = 1.0 - exp(-lock_ease * delta)
-	yaw = lerp_angle(yaw, yaw_along(away) + deg_to_rad(lock_side_degrees), step)
+	var step: float = 1.0 - exp(-lock_ease * _lock_grip * delta)
+	var turn: float = step * angle_difference(yaw, yaw_along(away) + deg_to_rad(lock_side_degrees))
+	if lock_turn_limit > 0.0:
+		turn = clampf(turn, -deg_to_rad(lock_turn_limit) * delta, deg_to_rad(lock_turn_limit) * delta)
+	yaw += turn
 	pitch = lerp_angle(pitch, deg_to_rad(lock_pitch_degrees), step)
 
 

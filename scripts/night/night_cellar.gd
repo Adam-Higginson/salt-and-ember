@@ -73,7 +73,8 @@ var _hanging: Dictionary[Node3D, HangingThing] = {}
 var _were: Dictionary[Node3D, Vector3] = {}
 var _quiet: float = 0.0
 var _time: float = 0.0
-var _spared: Array[Light3D] = []
+## The house's lamps that would light the cellar.
+var _upstairs: Array[Light3D] = []
 
 
 func _init() -> void:
@@ -214,10 +215,10 @@ func _model(path: String, at: Vector3, size: Vector3, turn: float) -> void:
 ## Puts it under [param house]. The lamps are put right when the night is over.
 func fit(house: Node3D) -> void:
 	for lamp: Node in house.find_children("*", "Light3D", true, false):
-		var light: Light3D = lamp as Light3D
-		if not light.shadow_enabled:
-			light.light_cull_mask &= ~LAYER
-			_spared.append(light)
+		if (lamp as Light3D).light_cull_mask & LAYER:
+			_upstairs.append(lamp as Light3D)
+	shut_out_lamps()
+	add_to_group(PictureDetail.MINDS_LAMPS_GROUP)
 	house.add_child(self)
 	position = PLACE
 	rotation.y = -PI * 0.5
@@ -227,10 +228,23 @@ func fit(house: Node3D) -> void:
 
 
 func _exit_tree() -> void:
-	for light: Light3D in _spared:
+	for light: Light3D in _upstairs:
 		if is_instance_valid(light):
 			light.light_cull_mask |= LAYER
-	_spared.clear()
+	_upstairs.clear()
+
+
+## Leaves the cellar out of every lamp upstairs that throws no shadow now, and
+## gives it back to those that do: the floor stops those by itself. Asked again
+## whenever the player changes the lamp shadows (#928).
+func shut_out_lamps() -> void:
+	for light: Light3D in _upstairs:
+		if not is_instance_valid(light):
+			continue
+		if light.shadow_enabled:
+			light.light_cull_mask |= LAYER
+		else:
+			light.light_cull_mask &= ~LAYER
 
 
 ## Where [param place] in the cellar is in the house.

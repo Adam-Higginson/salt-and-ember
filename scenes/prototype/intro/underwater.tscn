@@ -9172,7 +9172,7 @@ look_name = "sinking_lantern"
 light = NodePath("../Light")
 light_energy = 2.2
 
-[node name="Light" type="OmniLight3D" parent="Lantern" unique_id=907959300]
+[node name="Light" type="OmniLight3D" parent="Lantern" unique_id=907959300 groups=["keeps_shadow"]]
 light_color = Color(1, 0.72, 0.4, 1)
 light_energy = 0.0
 light_volumetric_fog_energy = 6.0

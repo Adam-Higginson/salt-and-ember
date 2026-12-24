@@ -2,12 +2,25 @@
 
 [ext_resource type="Script" uid="uid://cncneco87567g" path="res://scripts/senses/appetite.gd" id="1_appetite"]
 [ext_resource type="Script" uid="uid://bb8o3btsxl53p" path="res://scripts/senses/temptation.gd" id="2_temptation"]
+[ext_resource type="Resource" uid="uid://ioephsl76a52" path="res://data/items/bait_pinch.tres" id="3_bait"]
+[ext_resource type="Resource" uid="uid://cwaelhlbxqcq7" path="res://data/items/clockwork_crab.tres" id="4_toy"]
 
 [sub_resource type="Resource" id="Temptation_fish"]
 script = ExtResource("2_temptation")
 kind = 1
 seconds = 20.0
 
+[sub_resource type="Resource" id="Temptation_bait"]
+script = ExtResource("2_temptation")
+food = ExtResource("3_bait")
+pull = 1.5
+seconds = 40.0
+
+[sub_resource type="Resource" id="Temptation_toy"]
+script = ExtResource("2_temptation")
+food = ExtResource("4_toy")
+pull = 2.0
+
 [resource]
 script = ExtResource("1_appetite")
-tempted_by = Array[ExtResource("2_temptation")]([SubResource("Temptation_fish")])
+tempted_by = Array[ExtResource("2_temptation")]([SubResource("Temptation_fish"), SubResource("Temptation_bait"), SubResource("Temptation_toy")])

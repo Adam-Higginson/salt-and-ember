@@ -16,6 +16,15 @@ lantern: Over the mill bridge and down to the quay. Stay close.
 ~ jetty [on jetty]
 lantern: Along the quay, then straight down the wooden jetty.
 
+~ too_thick [on too_thick]
+twin: The fog’s too thick down there. We’ve got to go back to Nell first.
+
+~ too_thick_again [on too_thick_again]
+twin: Not down there. Nell first.
+
+~ not_that_way [on not_that_way]
+twin: Not that way. I can’t see the path.
+
 ~ closer [on closer]
 lantern: Don’t go any closer.
 

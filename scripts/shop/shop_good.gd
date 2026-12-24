@@ -30,6 +30,9 @@ extends Node3D
 ## How far its top is tipped towards the player in the hand, in degrees: what's
 ## in a basket shows.
 @export var held_tilt: float = 0.0
+## How big it is in the hand, against how big most things are held: a chunky tin fills the
+## screen at 1.
+@export_range(0.3, 1.0) var held_size: float = 1.0
 
 var _model: Node3D = null
 

@@ -50,6 +50,7 @@ func _process(_delta: float) -> void:
 		return
 	_material.set_shader_parameter(&"front", storm.fog_front())
 	_material.set_shader_parameter(&"sanctuary", storm.sanctuary)
+	_material.set_shader_parameter(&"parting", storm.parting)
 	_material.set_shader_parameter(&"draw_point", storm.draw_point)
 	_material.set_shader_parameter(&"wake", storm.wake)
 	_material.set_shader_parameter(&"companion", storm.companion_wake)
