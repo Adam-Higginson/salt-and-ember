@@ -75,7 +75,9 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 	Recipes.changed(state, flag)
 	match flag:
 		&"home_chain_felt":
-			record(state, CHAIN)
+			# Unread only with the journal in hand: a first walk has none yet, and the
+			# book must still open at Clem's list when you get it.
+			record(state, CHAIN, state.is_set(&"home_journal"))
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":

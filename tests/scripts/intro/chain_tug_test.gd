@@ -65,12 +65,47 @@ func test_your_twin_has_something_to_say_about_it() -> void:
 	assert_str(_tug.line()).is_not_empty()
 
 
-func test_the_journal_remembers_it_as_news() -> void:
+func test_the_journal_has_it_waiting_until_you_are_given_the_journal() -> void:
 	Notes.changed(Game.dialogue, &"home_chain_felt")
-	assert_bool(Game.dialogue.is_set(Notes.UNREAD[Notes.CHAIN])).is_true()
+	assert_bool(Game.dialogue.is_set(Notes.CHAIN)).is_true()
+	assert_bool(Game.dialogue.is_set(Notes.UNREAD[Notes.CHAIN])).is_false()
+
+
+func test_the_journal_calls_it_news_once_you_carry_it() -> void:
+	Game.dialogue.set_flag(&"home_journal")
+	Notes.changed(Game.dialogue, &"home_chain_felt")
 	var pages: Book = Book.new()
 	Notes.append_to(pages, Game.dialogue, Game.quests)
 	assert_bool(pages.pages.any(func(page: BookPage) -> bool:
 		return page.unread_flag == Notes.UNREAD[Notes.CHAIN])).is_true()
 	for leaf: BookPage in pages.pages:
 		assert_bool(BookView.fits(leaf)).override_failure_message("a page is too full").is_true()
+
+
+func test_the_way_to_nells_goes_through_the_spot() -> void:
+	# Read from the island's file: building the whole island for this is slow.
+	var island: SceneState = (load("res://scenes/prototype/intro/home_waters.tscn")
+			as PackedScene).get_state()
+	var shape: CollisionShape3D = _tug.get_node(^"Trigger/Shape") as CollisionShape3D
+	var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
+	var placed: Transform3D = _placed(island, &"ChainTug", "transform", Transform3D.IDENTITY)
+	var box: Transform3D = placed * _trigger.transform * shape.transform
+	var on_way: Transform3D = _placed(island, &"NellsWay", "transform", Transform3D.IDENTITY)
+	var curve: Curve3D = _placed(island, &"NellsWay", "curve", null)
+	var through: bool = false
+	for point: Vector3 in curve.get_baked_points():
+		var local: Vector3 = box.affine_inverse() * (on_way * point)
+		through = through or (local.abs() - half).max(Vector3.ZERO) == Vector3.ZERO
+	assert_bool(through).is_true()
+
+
+# What the scene file sets [param property] to on its node [param named].
+func _placed(scene: SceneState, named: StringName, property: String,
+		otherwise: Variant) -> Variant:
+	for node: int in scene.get_node_count():
+		if scene.get_node_name(node) != named:
+			continue
+		for index: int in scene.get_node_property_count(node):
+			if scene.get_node_property_name(node, index) == property:
+				return scene.get_node_property_value(node, index)
+	return otherwise
