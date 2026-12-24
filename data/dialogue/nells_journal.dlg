@@ -179,12 +179,24 @@ nell: Come over to the range, love. The stock's ready for you now.
 
 # Just before you need it (#862). Using the table without it plays this too.
 ~ knife
-@place nell kitchen_ask_nell
-@place player kitchen_ask_player
+@place nell kitchen_give_nell
+@place player kitchen_give_you
 @shot kitchen_three cut
+@anim nell Knife_Offer hold
+@knife offer
+@anim player Knife_Reach hold
 nell: Before you start, love, give me your hand. This was your grandad's favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
 @shot kitchen_nell_close cut
 nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
+@shot kitchen_give cut
+@wait 0.6
+@anim player Knife_Take hold
+@anim nell Knife_Let_Go hold
+@knife pass
+@wait 3.2
+@knife away
+@anim player Idle
+@anim nell Idle
 @hold_up chefs_knife close
 set has_chefs_knife
 narrator: You got *Grandad's Knife*! Use it at the kitchen table to fillet the herring.
