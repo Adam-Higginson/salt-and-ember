@@ -152,7 +152,9 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 		(root as IntoTheGrave).begin_on_start = false
 	grave.start = func(root: Node) -> void:
 		(root as IntoTheGrave).begin()
-	return [home, sweep, grave] + lost_ship_beats()
+	var beats: Array[FlowBeat] = [home, sweep, grave]
+	beats.append_array(lost_ship_beats())
+	return beats
 
 
 ## From the water beside the lost ship to where the story stops for now.

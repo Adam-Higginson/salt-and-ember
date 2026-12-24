@@ -199,7 +199,7 @@ func _place() -> void:
 		# A hand swings back off the rope and over; a boot clears the rung between.
 		here += out * sin(PI * gone) * (0.09 if limb < 2 else 0.15)
 		_rest_limb(limb, here, out)
-		if limb < 2:
+		if limb < _hands.size():
 			_hands[limb].curl = HandHold.FIST.lerp(Vector3(14, 20, 14), sin(PI * gone))
 		if _was_stepping[limb] and not stepping:
 			_take(limb < 2)
@@ -223,7 +223,7 @@ func _go_over(delta: float) -> void:
 	var joined: float = smoothstep(0.0, 0.3, _over)
 	player.global_position = (player.global_position if joined < 1.0 else goal).lerp(goal, joined)
 	_model.shown_at = minf(_over, _model.clip_length(OVER) - 0.001)
-	for limb: int in 2:
+	for limb: int in _hands.size():
 		var over_there: Vector3 = rail + Vector3.UP * 0.02 + _aside(out) * ACROSS[limb] * 1.4
 		_spots[limb].global_position = _spots[limb].global_position.lerp(over_there, joined)
 		# Flat on top of the rail, fingers inboard.
