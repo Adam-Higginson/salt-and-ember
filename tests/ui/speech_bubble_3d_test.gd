@@ -84,3 +84,30 @@ func test_a_bubble_leaves_the_screen_with_its_speaker() -> void:
 	var tip: Vector2 = Vector2(5.0, 0.0)
 	var middle: Vector2 = tip + offset + SpeechBubble3D.nudge(tip, offset, extent, half)
 	assert_float(middle.x - extent.x / 2.0).is_greater(half.x)
+
+
+func test_a_bubble_slides_off_the_words_at_the_side_and_stays_on_screen() -> void:
+	var half: Vector2 = Vector2(2.0, 1.0)
+	# The objective, in the top right corner.
+	var words: Rect2 = Rect2(1.2, 0.5, 0.8, 0.5)
+	var extent: Vector2 = Vector2(1.0, 0.3)
+	var middles: Array[Vector2] = [Vector2(1.5, 0.75), Vector2(1.0, 0.55), Vector2(1.7, 0.4)]
+
+	for middle: Vector2 in middles:
+		var moved: Vector2 = middle + SpeechBubble3D.keep_clear_of(middle, extent, words, half)
+		var bubble: Rect2 = Rect2(moved - extent / 2.0, extent)
+		assert_bool(bubble.intersects(words)).is_false()
+		assert_bool(Rect2(-half, half * 2.0).encloses(bubble)).is_true()
+
+
+func test_a_bubble_clear_of_the_words_stays_where_it_is() -> void:
+	var shift: Vector2 = SpeechBubble3D.keep_clear_of(Vector2.ZERO, Vector2(1.0, 0.3),
+			Rect2(1.2, 0.5, 0.8, 0.5), Vector2(2.0, 1.0))
+
+	assert_vector(shift).is_equal(Vector2.ZERO)
+
+
+func test_a_close_lens_does_not_blow_the_words_up() -> void:
+	assert_float(SpeechBubble3D.lens_scale(SpeechBubble3D.ORDINARY_FOV)).is_equal_approx(1.0, 0.001)
+	assert_float(SpeechBubble3D.lens_scale(95.0)).is_equal(1.0)
+	assert_float(SpeechBubble3D.lens_scale(36.0)).is_less(0.6)

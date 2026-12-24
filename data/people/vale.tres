@@ -9,3 +9,4 @@ display_name = "Vale"
 role = "Returner officer"
 color = Color(0.09, 0.25, 0.65, 1)
 voice_pitch = 0.94
+reaction_voice = 2

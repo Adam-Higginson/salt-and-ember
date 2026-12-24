@@ -264,6 +264,9 @@ func _physics_process(delta: float) -> void:
 				_come_home()
 	if _held:
 		_was_at = player.global_position
+	# Hauled or gliding on after letting go: people watch you go by (#949).
+	if _flying or state == State.PULLING:
+		Commotion.flying(get_tree(), player.global_position, player.velocity)
 	if _flying:
 		_glide()
 

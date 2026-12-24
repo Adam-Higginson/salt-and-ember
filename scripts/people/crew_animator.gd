@@ -280,6 +280,12 @@ func release_pose() -> void:
 	_show()
 
 
+## Which pose this is: it changes each time one starts or is let go, so
+## whoever started one can tell it's still theirs.
+func pose_number() -> int:
+	return _pose_token
+
+
 ## Whether a cutscene is holding them in a pose.
 func is_directed() -> bool:
 	return _directed

@@ -11,8 +11,8 @@ var _conversation: Conversation
 var _weather: Weather
 var _sounds: SoundCues
 var _splash: AudioStreamPlayer
-## How many times the splash has been played.
-var _played: int
+## The splash's recording, which counts how often it's started.
+var _recording: CountedSound
 
 
 func before_test() -> void:
@@ -145,7 +145,7 @@ func test_a_sound_plays_on_cue_and_the_script_carries_straight_on() -> void:
 
 	play_cutscene(_conversation, _player, "@sound splash\nheron: Wet.")
 
-	assert_bool(_splash.playing).is_true()
+	assert_int(_recording.starts).is_equal(1)
 	assert_int(lines.size()).is_equal(1)
 
 
@@ -158,7 +158,7 @@ func test_nothing_is_played_while_a_cutscene_is_skipped() -> void:
 	_conversation.skip()
 
 	assert_bool(Game.dialogue.is_set(&"done")).is_true()
-	assert_bool(_splash.playing).is_false()
+	assert_int(_recording.starts).is_equal(0)
 
 
 func test_a_sound_that_isnt_there_is_warned_about() -> void:
@@ -178,7 +178,6 @@ func test_a_sound_that_isnt_there_is_warned_about() -> void:
 # sound cues with one sound (a short silent recording). Called at the start
 # of each test, so everything is made (and freed) inside it.
 func _build() -> void:
-	_played = 0
 	_player = new_player_3d_on_floor()
 	var world: Node = _player.get_parent()
 	_conversation = new_conversation(_player)
@@ -191,10 +190,29 @@ func _build() -> void:
 	_sounds.name = "SoundCues"
 	_splash = AudioStreamPlayer.new()
 	_splash.name = "Splash"
-	var silence: AudioStreamWAV = AudioStreamWAV.new()
-	silence.data = PackedByteArray()
-	silence.data.resize(44100)
-	_splash.stream = silence
+	_recording = CountedSound.new()
+	_splash.stream = _recording
 	_splash.volume_db = -80.0
 	_sounds.add_child(_splash)
 	world.add_child(_sounds)
+
+
+## A short silent recording that counts how often it's started. Asking the
+## player whether it's playing depends on the audio thread, and now and then
+## it said no straight after a start (#979).
+class CountedSound:
+	extends AudioStream
+
+	var starts: int = 0
+	var _silence: AudioStreamWAV = AudioStreamWAV.new()
+
+
+	func _init() -> void:
+		var data: PackedByteArray = PackedByteArray()
+		data.resize(44100)
+		_silence.data = data
+
+
+	func _instantiate_playback() -> AudioStreamPlayback:
+		starts += 1
+		return _silence.instantiate_playback()

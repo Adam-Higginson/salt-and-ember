@@ -116,8 +116,8 @@ func chat() -> bool:
 
 
 ## Cuts off the remark playing, if any.
-func hush() -> void:
-	_playback.stop()
+func hush(keep_waiting: bool = false) -> void:
+	_playback.stop(keep_waiting)
 
 
 ## Everybody you could overhear: within [member earshot], with no wall
@@ -143,8 +143,8 @@ func audible() -> Dictionary[StringName, Speaker]:
 
 ## Cuts off any chatter in [param tree]: somebody has something to say that
 ## matters more.
-static func hush_all(tree: SceneTree) -> void:
-	tree.call_group(GROUP, &"hush")
+static func hush_all(tree: SceneTree, keep_waiting: bool = false) -> void:
+	tree.call_group(GROUP, &"hush", keep_waiting)
 
 
 func _on_finished() -> void:

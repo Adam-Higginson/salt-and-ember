@@ -9,3 +9,4 @@ display_name = "Tess"
 role = "baker"
 color = Color(0.76, 0.47, 0.44, 1)
 voice_pitch = 1.09
+reaction_voice = 2

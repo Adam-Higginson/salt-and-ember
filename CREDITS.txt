@@ -170,3 +170,8 @@ are kept in the private audio/voice library under the ElevenLabs terms.
 The island's bell tower was generated with Tripo Studio. Its bell is mixed for Salt and
 Ember (tools/art/tower_bell.py) from ElevenLabs sound effect recordings and
 synthesised notes. The model, takes and mix are kept in the private art library.
+
+The startled noises people make and the thud of thrown food
+(assets/third_party/elevenlabs/reactions/) were generated with ElevenLabs
+(elevenlabs.io), eleven_text_to_sound_v3, then trimmed and levelled. Not CC0:
+kept out of the public repository and licensed through the ElevenLabs account.

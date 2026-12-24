@@ -48,7 +48,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Sitting_Enter": "res://assets/third_party/meshy/kid_anims/ual1.glb",
 &"Sitting_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
 &"Sitting_Exit": "res://assets/third_party/meshy/kid_anims/ual1.glb",
-&"R2_stroke": "res://assets/third_party/meshy/motion_tests/R2_stroke.glb"
+&"R2_stroke": "res://assets/third_party/meshy/motion_tests/R2_stroke.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/burly/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/burly/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/burly/React_Hit.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/burly/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Idle": "Long_Breathe_and_Look_Around",

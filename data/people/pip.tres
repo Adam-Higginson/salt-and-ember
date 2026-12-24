@@ -15,3 +15,4 @@ color = Color(0.95, 0.75, 0.3, 1)
 loved = Array[ExtResource("1_k1ngm")]([ExtResource("4_7j0vc")])
 liked = Array[ExtResource("1_k1ngm")]([ExtResource("3_mesdq")])
 disliked = Array[ExtResource("1_k1ngm")]([ExtResource("2_xnpa3")])
+reaction_voice = 6
