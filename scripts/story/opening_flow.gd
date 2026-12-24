@@ -40,9 +40,10 @@ const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
 
-## How much of a load is done once the scenes are off the disk, from 0 to 1. The
-## rest is building the first of them.
-const LOADED: float = 0.25
+## How much of a load is done once the scenes are off the disk, from 0 to 1.
+const SCENES_READ: float = 0.25
+## How much is done once the first scene's art is too (#964). The rest is building it.
+const LOADED: float = 0.35
 
 ## Set to pass the title and go straight on with the voyage being played, from
 ## where its main file says it is. One use.
@@ -73,6 +74,8 @@ var scene: Node:
 		return _scene
 
 var _pending: String = ""
+# The first scene's art, being read or held until the scene has it.
+var _art: SceneArt = null
 var _panel: VoyageLoading
 var _loading: CanvasLayer
 # What covers going back to a save, if one is being gone back to.
@@ -99,6 +102,8 @@ func _exit_tree() -> void:
 	# A quit mid-load must let the worker finish before the script cache shuts down.
 	if not _pending.is_empty():
 		ResourceLoader.load_threaded_get(_pending)
+	if _art != null:
+		_art.finish()
 
 
 ## Resume through the existing save restoration without a second menu.
@@ -248,6 +253,8 @@ func begin() -> void:
 		Game.new_game()
 		VoyageSlots.resume(VoyageSlots.current, SaveGame.path)
 		beats = _beats_from_the_save()
+	if not loaded.is_empty():
+		await _read_art(beats[0].scene)
 	if fade != null:
 		fade.cover_now()
 	for beat: FlowBeat in beats:
@@ -326,9 +333,27 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 			return []
 		scenes.append(packed)
 	if _panel != null:
-		_panel.progress = 1.0
+		_panel.progress = SCENES_READ
 	await get_tree().process_frame
 	return scenes
+
+
+# Reads the art [param scene] will ask for on other threads, while the loading
+# screen moves. Its nodes would otherwise read it one file at a time as they come
+# in, with the game stopped.
+func _read_art(scene: PackedScene) -> void:
+	# Read on the spot, so a run lasts the same number of frames every time.
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	_art = SceneArt.new()
+	_art.start(SceneArt.named_in(scene))
+	while not _art.is_done():
+		var share: float = lerpf(SCENES_READ, LOADED, _art.progress())
+		if _cover != null:
+			_cover.progress = maxf(_cover.progress, share)
+		if _panel != null:
+			_panel.progress = maxf(_panel.progress, share)
+		await get_tree().process_frame
 
 
 func _request(path: String, index: int, count: int) -> PackedScene:
@@ -352,9 +377,10 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 			_pending = ""
 			return null
 		if _cover != null and not fraction.is_empty():
-			_cover.progress = maxf(_cover.progress, LOADED * (index + fraction[0]) / count)
+			_cover.progress = maxf(_cover.progress, SCENES_READ * (index + fraction[0]) / count)
 		if _panel != null and not fraction.is_empty():
-			_panel.progress = maxf(_panel.progress, (index + fraction[0]) / count)
+			_panel.progress = maxf(_panel.progress,
+					SCENES_READ * (index + fraction[0]) / count)
 	return null
 
 
@@ -406,9 +432,13 @@ func _play(beat: FlowBeat) -> void:
 	_scene = next
 	if _cover != null:
 		_cover.watch(next)
+	if _panel != null:
+		_panel.watch(next, LOADED)
 	add_child(next)
 	if _cover != null:
 		_cover.settle()
+	if _panel != null:
+		_panel.settle()
 	current = beat.id
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
@@ -417,9 +447,12 @@ func _play(beat: FlowBeat) -> void:
 	# Let the new scene's own start-up finish under the cover before it's
 	# seen, so the fade runs smoothly (#675).
 	await FrameSettle.wait(get_tree())
+	# What the scene uses, it holds by now. The rest can go.
+	_art = null
 	if _loading != null:
 		_loading.queue_free()
 		_loading = null
+		_panel = null
 	if beat.start.is_valid():
 		beat.start.call(next)
 	beat_started.emit(beat.id)

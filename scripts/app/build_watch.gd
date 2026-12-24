@@ -1,0 +1,75 @@
+class_name BuildWatch
+extends RefCounted
+## Keeps a loading screen moving while a place is built (#903, #964). Building one
+## takes seconds in one go, with no frames in between, so this draws some from
+## inside it, as the nodes get ready.
+##
+## Nothing the tree does by itself happens in those frames: no
+## [method Node._process], no tweens and no redraws. So [member frame] must change
+## the picture directly, by shader parameters or by moving nodes.
+
+## The least time between frames drawn while a place is being built, in milliseconds.
+const FRAME_MS: int = 33
+
+## Called before each frame drawn, with how much of the place is built (0 to 1) and
+## the seconds since the frame before.
+var frame: Callable
+
+var _root: Window
+var _nodes: int = 0
+var _built: int = 0
+var _drawn_at: int = 0
+
+
+func _init(root: Window, on_frame: Callable) -> void:
+	_root = root
+	frame = on_frame
+
+
+## Whether frames can be drawn from inside a load: not without a window, nor where
+## every run must be the same.
+static func can_draw() -> bool:
+	return DisplayServer.get_name() != "headless" and not Seeding.is_on()
+
+
+## Call before [param place] is added to the tree. [method settle] ends it.
+func watch(place: Node) -> void:
+	if not can_draw():
+		return
+	_nodes = 0
+	_built = 0
+	var waiting: Array[Node] = [place]
+	while not waiting.is_empty():
+		var node: Node = waiting.pop_back()
+		waiting.append_array(node.get_children(true))
+		node.ready.connect(_on_built, CONNECT_ONE_SHOT)
+		_nodes += 1
+	_drawn_at = Time.get_ticks_msec()
+	# Half a place can't answer a key press, nor be drawn.
+	_root.gui_disable_input = true
+	_root.disable_3d = true
+
+
+## The place is built, and may be drawn and played again.
+func settle() -> void:
+	if _nodes == 0:
+		return
+	_nodes = 0
+	_root.gui_disable_input = false
+	_root.disable_3d = false
+
+
+func _on_built() -> void:
+	# A node that gets ready later, once the place is in, has nothing to draw for.
+	if _nodes == 0:
+		return
+	_built += 1
+	var now: int = Time.get_ticks_msec()
+	if now - _drawn_at < FRAME_MS:
+		return
+	var delta: float = (now - _drawn_at) / 1000.0
+	_drawn_at = now
+	frame.call(float(_built) / _nodes, delta)
+	# So the system doesn't take the game for one that has stopped.
+	DisplayServer.process_events()
+	RenderingServer.force_draw(true, delta)
