@@ -110,6 +110,9 @@ The full flow (branch, PR, Codex, merge, board commands) is in the `pr-flow` ski
 - `AGENTS.md` is Codex's copy of these rules (it can't load skills, so it names the skill files). Change it with this file.
 - Open issues only when the user agrees to them (use the `Prototype` or `MVP: Prologue` milestone); otherwise suggest follow-ups and bugs to the user.
 
+## Reviews on request
+When the user says **"get reviews from ..."** (design, feel, art, animation, audio, code), in any wording and in any brief or goal, use the `reviews` skill. The reviewers are in `.claude/agents/`. A verdict counts only for the version that was reviewed: if what it judged changes, ask again before calling the work done. When you hand a task to another session, pass on the reviewers the user named.
+
 ## The user's workspace
 - `C:\Godot\Projects\salt-and-ember-studio` (and its `-staging` copy) is the **user's own**: where they author in Godot, run by `tools/studio/studio.sh` (`docs/working-in-the-editor.md`, "Your workspace"). You may read it and `git fetch` from it.
 - Write there only when the user asks in this conversation, only after they have saved in Godot, with a checkpoint before and after (`.\studio checkpoint "..."`).

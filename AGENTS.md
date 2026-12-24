@@ -106,6 +106,9 @@ The full flow (branch, PR, Codex, merge, board commands) is in `.claude/skills/p
 - `CLAUDE.md` is the Claude Code copy of these rules. Change it with this file.
 - Open issues only when the user agrees to them (use the `Prototype` or `MVP: Prologue` milestone); otherwise suggest follow-ups and bugs to the user.
 
+## Reviews on request
+When the user says **"get reviews from ..."** (design, feel, art, animation, audio, code), follow `.claude/skills/reviews/SKILL.md`. Each reviewer's brief is `.claude/agents/<name>-reviewer.md`: give it to a separate agent, or if you can't start one, say so rather than reviewing your own work. A verdict counts only for the version that was reviewed: if what it judged changes, ask again before calling the work done.
+
 ## The user's workspace
 - `C:\Godot\Projects\salt-and-ember-studio` (and its `-staging` copy) is the **user's own**: where they author in Godot, run by `tools/studio/studio.sh` (`docs/working-in-the-editor.md`, "Your workspace"). You may read it and `git fetch` from it.
 - Write there only when the user asks in this conversation, only after they have saved in Godot, with a checkpoint before and after (`.\studio checkpoint "..."`).
