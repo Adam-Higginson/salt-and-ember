@@ -294,9 +294,8 @@ func _gesture(islander: Islander, clip: StringName) -> float:
 func _speak(people: Array[Crewmate], lines: Array[Remark]) -> bool:
 	if _playback.is_playing():
 		return false
-	for node: Node in get_tree().get_nodes_in_group(Onlooker.GROUP):
-		if (node as Onlooker).is_speaking():
-			return false
+	if Onlooker.anybody_speaking(get_tree()):
+		return false
 	var speakers: Dictionary[StringName, Speaker] = {}
 	var places: Dictionary[StringName, Vector3] = {}
 	for who: Crewmate in people:

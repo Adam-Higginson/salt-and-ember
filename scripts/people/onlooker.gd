@@ -30,12 +30,14 @@ const SHARED_MOMENTS: Array[StringName] = [&"knife", &"thrown", &"struck", &"fly
 const SETTINGS: ReactionSettings = preload("res://data/reactions.tres")
 ## Above the feet, where their chest and head are, for what flies past.
 const CHEST: float = 1.2
-## A throw that will come nearer than this is going to hit them: no duck.
-const HITTING: float = 0.35
 ## How finely a throw's arc is followed when looking ahead.
 const ARC_STEPS: int = 8
 ## How much further off than other talk a line shouted up at a flyer can be read.
 const CALLING: float = 2.2
+## How their noise carries: [code]unit_size[/code] and [code]max_distance[/code]
+## in metres, and further for a cheer up at a flyer.
+const NEAR_CARRY: Vector2 = Vector2(4.0, 22.0)
+const FLYER_CARRY: Vector2 = Vector2(9.0, 40.0)
 
 ## The person this is: the parent.
 var crewmate: Crewmate = null
@@ -78,6 +80,8 @@ var _posed: CrewAnimator = null
 var _turned: bool = false
 # Which way they faced before turning to look.
 var _faced: float = 0.0
+# Their count of turns after ours, so we only undo a turn nobody has followed.
+var _turn: int = 0
 # Their line is chosen and coming, so nobody else takes one meanwhile.
 var _claimed: bool = false
 # Which of their animator's poses is ours, so only ours is let go.
@@ -102,8 +106,6 @@ func _ready() -> void:
 		rng = Seeding.new_rng(self, &"onlooker")
 	_picker = RemarkPicker.new(rng)
 	_voice = AudioStreamPlayer3D.new()
-	_voice.unit_size = 4.0
-	_voice.max_distance = 22.0
 	_voice.position.y = 1.5
 	crewmate.add_child.call_deferred(_voice)
 	_find_conversation.call_deferred()
@@ -141,12 +143,22 @@ func is_speaking() -> bool:
 func hush() -> void:
 	_claimed = false
 	_playback.stop()
-	_voice.stop()
+	ReactionVoices.stop(_voice)
 
 
 ## How far their chest is from [param point], in metres.
 func distance_to(point: Vector3) -> float:
 	return (crewmate.global_position + Vector3.UP * CHEST).distance_to(point)
+
+
+## Whether anybody is saying a line about it, or is about to.
+static func anybody_speaking(tree: SceneTree) -> bool:
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var other: Onlooker = node as Onlooker
+		if other != null and (other.is_speaking() or other._claimed) \
+				and other.crewmate.is_present():
+			return true
+	return false
 
 
 ## Whether they'd notice [param kind] happening at [param at]: near enough, in
@@ -162,7 +174,9 @@ func notices(kind: Commotion.Kind, at: Vector3, velocity: Vector3, thing: Node3D
 				return false
 			var miss: float = closest_approach(crewmate.global_position + Vector3.UP * CHEST,
 					at, velocity, settings.thrown_warning)
-			return miss >= HITTING and miss <= settings.thrown_near \
+			# Ones coming straight at them too: they try to duck, and if it
+			# misses them after all they've still seen it.
+			return miss <= settings.thrown_near \
 					and _clock >= _next_body and _is_free() and _can_see(at)
 		Commotion.Kind.FLY_PAST:
 			return velocity.length() >= settings.flying_speed and _clock >= _next_flight \
@@ -196,11 +210,13 @@ static func closest_approach(point: Vector3, at: Vector3, velocity: Vector3,
 func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 	if not _is_free():
 		return false
+	# A hit after a duck at the same throw is one provocation, not two.
+	var ducked: bool = thing != null and _seen_throws.has(thing.get_instance_id())
 	if thing != null:
 		if kind == Commotion.Kind.STRUCK and _seen_throws.get(thing.get_instance_id(), false):
 			return false
 		_seen_throws[thing.get_instance_id()] = kind == Commotion.Kind.STRUCK
-	var line_of: StringName = _provoke(kind)
+	var line_of: StringName = _provoke(kind, ducked)
 	# Having had enough, they're only moved by something hitting them.
 	if line_of == &"" and kind != Commotion.Kind.STRUCK and kind != Commotion.Kind.FLY_PAST:
 		return false
@@ -209,9 +225,13 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 	# Whoever it landed on has the floor, over anybody talking about it going by.
 	var hit: bool = kind == Commotion.Kind.STRUCK
 	var speaks: bool = may_speak and line_of != &"" and not head_only \
-			and (hit or (_clock >= _next_line and not _is_somebody_speaking()))
+			and (hit or (_clock >= _next_line and not anybody_speaking(get_tree())))
 	if speaks and hit:
 		_hush_the_others()
+	# The one with the say is heard even while their line has to wait, so a
+	# second swing is never a silent one.
+	var noisy: bool = speaks or hit or (may_speak and line_of != &"" and not head_only \
+			and not anybody_speaking(get_tree()))
 	_claimed = speaks
 	# A thrown thing must be ducked now; otherwise the near ones are quickest.
 	var delay: float = 0.0
@@ -228,12 +248,13 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 				return
 			if _is_free():
 				# Somebody hit since may have taken the floor.
-				_start(kind, thing, line_of, speaks and _claimed, head_only)
+				_start(kind, thing, line_of, speaks and _claimed,
+						noisy and speaks == (speaks and _claimed), head_only)
 			else:
 				_claimed = false
 				_waiting = false)
 	else:
-		_start(kind, thing, line_of, speaks, head_only)
+		_start(kind, thing, line_of, speaks, noisy, head_only)
 	return speaks
 
 
@@ -243,22 +264,26 @@ func drop() -> void:
 	_waiting = false
 	_claimed = false
 	# Whoever wants them has turned them as it likes: leave them facing so.
-	_turned = false
+	if _turned and crewmate.turns != _turn:
+		_turned = false
 	_playback.stop()
-	_voice.stop()
+	ReactionVoices.stop(_voice)
 	_left = 0.0
 	_settle()
 
 
 # Counts the provocation and returns the moment to speak of, or &"" for nothing.
-func _provoke(kind: Commotion.Kind) -> StringName:
+func _provoke(kind: Commotion.Kind, ducked: bool) -> StringName:
 	if kind == Commotion.Kind.FLY_PAST:
 		_next_flight = _clock + settings.fly_wait
 		_flights += 1.0
 		return &"grumble" if _has_own(&"grumble") else &"flypast"
 	if _fed_up:
 		return &""
-	_annoyance += 1.5 if kind == Commotion.Kind.STRUCK else 1.0
+	if kind == Commotion.Kind.STRUCK:
+		_annoyance += 0.5 if ducked else 1.5
+	else:
+		_annoyance += 1.0
 	if _annoyance > settings.enough - 1:
 		_fed_up = true
 		return &"enough"
@@ -271,7 +296,7 @@ func _provoke(kind: Commotion.Kind) -> StringName:
 
 
 func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: bool,
-		head_only: bool) -> void:
+		noisy: bool, head_only: bool) -> void:
 	_waiting = false
 	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 	var looked_at: Node3D = thing if kind == Commotion.Kind.NEAR_MISS else player
@@ -297,7 +322,10 @@ func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: boo
 		_say(moment)
 		if kind == Commotion.Kind.FLY_PAST and crewmate.head != null:
 			crewmate.head.bubble.reach = CALLING
-	if speaks or kind == Commotion.Kind.STRUCK:
+	if noisy:
+		var carry: Vector2 = FLYER_CARRY if kind == Commotion.Kind.FLY_PAST else NEAR_CARRY
+		_voice.unit_size = carry.x
+		_voice.max_distance = carry.y
 		ReactionVoices.play(_voice, crewmate.person, kind, grumbling or moment.begins_with("cross") \
 				or moment == &"enough", rng)
 	reacted.emit(kind)
@@ -308,20 +336,21 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
 	# Sat, knelt or bent to a job, only the head turns: a standing start would
 	# swivel the seat or pop them upright.
-	if animator != null and _is_low(animator):
+	var walking: PersonWalker = _child_of_type_walker()
+	# A walker's idle may still be the job they've just left.
+	if animator != null and _is_low(animator) and (walking == null or not walking.is_walking):
 		return 0.0
 	if looked_at != null and kind != Commotion.Kind.FLY_PAST:
-		var walker: PersonWalker = _child_of_type_walker()
-		if walker != null and walker.is_walking:
-			walker.pause_for(2.2, looked_at.global_position)
+		if walking != null and walking.is_walking:
+			walking.pause_for(2.2, looked_at.global_position)
 		elif kind != Commotion.Kind.NEAR_MISS:
 			if not _turned:
 				_faced = crewmate.facing
 			crewmate.face_towards(looked_at.global_position)
 			_turned = true
+			_turn = crewmate.turns
 	if animator == null:
 		return 0.0
-	var walking: PersonWalker = _child_of_type_walker()
 	# Mid-stride, a standing start would skate.
 	if walking != null and walking.is_walking and not walking.is_waiting \
 			and kind == Commotion.Kind.FLY_PAST:
@@ -426,19 +455,10 @@ func _can_see(point: Vector3) -> bool:
 	return head.in_sight_of(point)
 
 
-func _is_somebody_speaking() -> bool:
-	for node: Node in get_tree().get_nodes_in_group(GROUP):
-		var other: Onlooker = node as Onlooker
-		if other != null and (other.is_speaking() or other._claimed) \
-				and other.crewmate.is_present():
-			return true
-	return false
-
-
 func _hush_the_others() -> void:
 	for node: Node in get_tree().get_nodes_in_group(GROUP):
 		var other: Onlooker = node as Onlooker
-		if other != null and other != self and other.is_speaking():
+		if other != null and other != self and (other.is_speaking() or other._claimed):
 			other.hush()
 
 

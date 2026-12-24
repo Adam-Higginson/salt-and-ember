@@ -73,12 +73,18 @@ func start_talking(player: Player3D) -> bool:
 	return conversation.begin(talk, player, self)
 
 
+## Counts every time somebody turns them, so whoever turned them knows whether
+## they've been turned since.
+var turns: int = 0
+
+
 ## Turns to face [param point], a place in the world.
 func face_towards(point: Vector3) -> void:
 	var away: Vector3 = to_local(point)
 	if Vector2(away.x, away.z).length() < 0.01:
 		return
 	_facing = atan2(-away.x, -away.z)
+	turns += 1
 
 
 ## The turn from how they stand, in radians: what [method face_towards] sets,
@@ -88,6 +94,7 @@ var facing: float:
 		return _facing
 	set(angle):
 		_facing = angle
+		turns += 1
 
 
 ## Turns back to how they stand when left alone.

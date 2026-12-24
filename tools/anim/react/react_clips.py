@@ -76,7 +76,6 @@ POINT = hand(-.44, .34, 1.66, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7), spre
 BROW = hand(-.12, .24, 1.66, (1, -.1, .15), (0, -.2, -1), (-1, -.1, -.3))
 # Both arms up and waving.
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
-HIPS = hand(-.30, .02, 1.02, (.4, -.6, -.8), (.2, -1, .2), (-1, .3, .1))
 # Out wide at the shoulders: clear of the body, so it reads from across the yard.
 WIDE = hand(-.44, .22, 1.40, (-.35, -.2, 1), (1, -.1, .3), (-1, .25, -.7))
 FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=0.0)
@@ -101,11 +100,11 @@ def flinch(style):
                 at(2.00)]
     if style == "child":
         return [at(0), at(.06, dict(up=-.08, bend=10, nod=5)),
-                at(.17, dict(back=.15, up=.08, bend=-22, turn=-10, nod=-9, shrug=1), FACE, WIDE,
+                at(.17, dict(back=.15, up=.08, bend=-28, turn=-10, nod=-9, shrug=1), FACE, FACE,
                    dict(r_dy=.12, r_dz=.11, l_dy=.10, l_dz=.08)),
                 at(.29, dict(back=.20, up=-.14, bend=-12, turn=-13, nod=6), None, None,
                    dict(r_dy=.20, r_dz=0, l_dy=.14, l_dz=0)),
-                at(.47, dict(back=.16, up=-.05, bend=-15, nod=-4, look=8), None, dict(WIDE, held=.85)),
+                at(.47, dict(back=.16, up=-.05, bend=-15, nod=-4, look=8), None, dict(FACE, held=.85)),
                 # Curiosity wins: forward again to look.
                 at(.76, dict(back=.09, up=-.09, bend=9, turn=-4, nod=-12, look=-10, cock=-9, shrug=.4),
                    dict(FACE, held=.7), DOWN),
@@ -183,21 +182,25 @@ def hit(style):
     def body(**numbers):
         return {k: v if k in ("shrug", "nod", "look", "cock") else v * big for k, v in numbers.items()}
     flung = CHEST if style == "old" else FLUNG
-    # One hand rubs where it landed, quickly; the other hangs.
-    over, under = dict(SORE, wx=-.07, wz=1.27), dict(SORE, wx=.04, wz=1.17)
+    # One hand rubs where it landed, quickly; the other hangs. The left does it:
+    # what people carry is in the right.
+    near = -{"old": .30, "burly": .23}.get(style, .27)
+    sore = dict(SORE, wy=near, open=.7)
+    over, under = dict(sore, wx=-.07, wz=1.27), dict(sore, wx=.04, wz=1.17)
     step = 0.0 if style == "old" else .22 * big
     keys = [at(0),
             at(.09, body(back=.09, up=-.02, bend=-13, turn=14, nod=-10, shrug=1), flung, flung,
                dict(l_dy=step * .5, l_dz=.08 * big)),
             at(.22, body(back=.14, up=-.08, bend=-16, turn=18, tilt=-6, nod=-6), None, None,
                dict(l_dy=step, l_dz=0)),
-            at(.48, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), over, DOWN),
-            at(.62, body(bend=20, nod=32, cock=8), under),
-            at(.76, body(nod=30), over),
-            at(.90, body(nod=33), under),
-            at(1.08, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2), over),
+            at(.48, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), DOWN, over),
+            at(.62, body(bend=20, nod=32, cock=8), None, under),
+            at(.76, body(nod=30), None, over),
+            at(.90, body(nod=33), None, under),
+            at(1.08, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2), None,
+               over),
             at(1.26, body(look=14)),
-            at(1.44, body(look=-10, bend=-2), dict(SORE, held=.6)),
+            at(1.44, body(look=-10, bend=-2), None, dict(sore, held=.6)),
             at(1.62, body(back=.06, look=0), None, None, dict(l_dz=.07 * big)),
             at(1.86, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
                DOWN, DOWN, dict(l_dy=0, l_dz=0)),
@@ -231,9 +234,9 @@ def wow(style):
                 at(2.30)]
     if style == "burly":
         return [at(0), at(.16, dict(up=-.05, bend=6, nod=5)),
-                at(.55, dict(back=.04, up=0, bend=-13, turn=-12, nod=-20, look=-16), HIPS, HIPS),
+                at(.55, dict(back=.04, up=0, bend=-13, turn=-12, nod=-20, look=-16), BROW, DOWN),
                 at(1.15, dict(turn=6, look=8, nod=-23, cock=-6)),
-                at(1.50, dict(turn=10, look=14, nod=-8, bend=-4, cock=0), FIST, HIPS),
+                at(1.50, dict(turn=10, look=14, nod=-8, bend=-4, cock=0), FIST, DOWN),
                 at(1.66, dict(up=-.06, bend=4, nod=6), dict(FIST, wz=1.36)),
                 at(1.82, dict(up=.02, bend=-8, nod=-12, shrug=.7), FIST_UP),
                 at(2.20, dict(up=0, bend=-6, shrug=.3), FIST_UP),

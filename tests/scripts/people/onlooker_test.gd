@@ -152,6 +152,21 @@ func test_whoever_is_hit_speaks_over_somebody_talking_about_it() -> void:
 	assert_bool(Onlooker.of(near).is_speaking()).is_false()
 
 
+func test_a_hit_takes_the_floor_from_a_line_still_on_its_way() -> void:
+	_start()
+	var first: Crewmate = await _person(Vector3(-20, 0, 0))
+	var second: Crewmate = await _person(Vector3(20, 0, 0))
+	var food: Node3D = Node3D.new()
+	_world.add_child(food)
+
+	Commotion.flying(_runner.scene().get_tree(), Vector3(-20, 2, 2), Vector3(14, 0, 0))
+	Commotion.struck(second, food)
+	await physics_ticks(_runner, START_TICKS)
+
+	assert_bool(Onlooker.of(second).is_speaking()).is_true()
+	assert_bool(Onlooker.of(first).is_speaking()).is_false()
+
+
 func test_there_is_a_line_anybody_can_say_for_every_moment() -> void:
 	var said: Array[StringName] = []
 	for remark: Remark in DialogueLibrary.remarks(Onlooker.FILE):
@@ -180,14 +195,20 @@ func test_a_conversation_breaking_in_leaves_them_facing_it() -> void:
 	_start()
 	var conversation: Conversation = new_conversation(_player)
 	var person: Crewmate = await _person(Vector3(2, 0, 0))
+	var bystander: Crewmate = await _person(Vector3(-2, 0, 0))
 	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
 	await physics_ticks(_runner, START_TICKS)
 	var turned: float = person.facing
+	var bystander_turned: float = bystander.facing
 	assert_float(absf(turned)).is_greater(0.1)
+	assert_float(absf(bystander_turned)).is_greater(0.1)
 
+	# A conversation turns whoever it's with before it starts.
+	person.face_towards(Vector3.ZERO)
 	conversation.started.emit(&"test")
 
-	assert_float(person.facing).is_equal(turned)
+	assert_float(person.facing).is_equal_approx(turned, 0.001)
+	assert_float(bystander.facing).is_equal(0.0)
 
 
 func test_nobody_stirs_in_a_cutscene_or_a_conversation() -> void:

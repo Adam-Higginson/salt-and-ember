@@ -81,6 +81,12 @@ const VOICES: Dictionary[Person.Voice, String] = {
 static var _last: Dictionary[StringName, int] = {}
 
 
+## How long after the swing a gasp comes, so the knife's swoosh is over, and
+## after the thud a yelp does, so both are heard.
+const AFTER_SWOOSH: float = 0.25
+const AFTER_THUD: float = 0.07
+
+
 ## Which sound [param kind] calls for, or &"" for someone who makes none.
 static func sound_for(voice: Person.Voice, kind: Commotion.Kind, cross: bool) -> StringName:
 	if not VOICES.has(voice):
@@ -90,7 +96,7 @@ static func sound_for(voice: Person.Voice, kind: Commotion.Kind, cross: bool) ->
 		Commotion.Kind.STRUCK:
 			noise = "yelp"
 		Commotion.Kind.NEAR_MISS:
-			noise = "huff" if cross else "yelp"
+			noise = "huff" if cross else "gasp"
 		Commotion.Kind.FLY_PAST:
 			noise = "huff" if cross else "ooh"
 		_:
@@ -110,10 +116,29 @@ static func play(player: AudioStreamPlayer3D, person: Person, kind: Commotion.Ki
 	var stream: AudioStream = _take(sound_for(voice, kind, cross), rng)
 	if stream == null:
 		return
+	stop(player)
 	player.stream = stream
 	# Only a little of their beep pitch: the takes are already their sort of voice.
 	player.pitch_scale = lerpf(1.0, person.voice_pitch, 0.2) * rng.randf_range(0.96, 1.04)
-	player.play()
+	var wait: float = 0.0
+	if kind == Commotion.Kind.STRUCK:
+		wait = AFTER_THUD
+	elif kind == Commotion.Kind.KNIFE:
+		wait = AFTER_SWOOSH
+	if wait <= 0.0:
+		player.play()
+		return
+	var due: int = player.get_meta(&"noise", 0)
+	player.get_tree().create_timer(wait, false).timeout.connect(func() -> void:
+		if is_instance_valid(player) and player.get_meta(&"noise", 0) == due:
+			player.play())
+
+
+## Stops [param player], and any noise it was still waiting to make.
+static func stop(player: AudioStreamPlayer3D) -> void:
+	var due: int = player.get_meta(&"noise", 0)
+	player.set_meta(&"noise", due + 1)
+	player.stop()
 
 
 static func _thud(beside: AudioStreamPlayer3D, rng: RandomNumberGenerator) -> void:
@@ -124,7 +149,7 @@ static func _thud(beside: AudioStreamPlayer3D, rng: RandomNumberGenerator) -> vo
 	thud.stream = stream
 	thud.unit_size = beside.unit_size
 	thud.max_distance = beside.max_distance
-	thud.volume_db = -3.0
+	thud.volume_db = 0.0
 	thud.pitch_scale = rng.randf_range(0.92, 1.08)
 	thud.finished.connect(thud.queue_free)
 	beside.add_child(thud)
