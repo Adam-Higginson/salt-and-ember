@@ -120,7 +120,7 @@ const STALE: float = 9.0
 @export_group("Shots and lights")
 ## The camera while you go over the rail, and the board her lightning reads out.
 @export var over_the_rail: Node3D
-@export var name_board: CarvedName
+@export var name_board: NameBoard
 ## Where he goes ahead of you, over the rail.
 @export var he_goes_first: Node3D
 ## The gleam on the brass, once the fog's off it.
@@ -492,7 +492,7 @@ func _cling(delta: float) -> void:
 
 # A gust takes the ladder halfway up, and somewhere above you her bell answers it.
 func _on_the_ladder() -> void:
-	if climb.share() > 0.2 and not _said.has(&"her_name"):
+	if climb.share() > 0.28 and not _said.has(&"her_name"):
 		_said[&"her_name"] = true
 		sounds.storm.strike_now()
 	if climb.share() < 0.45 or _said.has(&"ladder"):
