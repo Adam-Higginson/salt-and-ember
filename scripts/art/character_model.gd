@@ -162,7 +162,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_"]
+		"Take_Up", "Death", "Hit_", "Drink_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -570,10 +570,13 @@ func _process(delta: float) -> void:
 				left = &"pan"
 			elif _carried != null and _carried.shown() != null:
 				left = &"carry"
+			# The hand that pulls the cork has its own fingers, once the clip is blended in.
+			var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
+					and String(current_clip()).begins_with("Drink_")
 			if chopping:
 				_chop_arm.shape_board_hand(skeleton, delta)
 			else:
-				_chop_arm.shape_hand(skeleton, right if free else &"", delta)
+				_chop_arm.shape_hand(skeleton, right if free and not pulls else &"", delta)
 			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
 	plant_feet()
 	_turn_for_flip()
