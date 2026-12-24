@@ -63,3 +63,19 @@ func _new_prompt() -> CutscenePrompt:
 	prompt.fade_seconds = 0.2
 	add_child(prompt)
 	return prompt
+
+
+func test_words_raised_before_they_are_in_the_scene_sit_as_high_as_ones_raised_after() -> void:
+	var scene: PackedScene = load("res://ui/cutscene_prompt.tscn") as PackedScene
+	var before: CutscenePrompt = scene.instantiate() as CutscenePrompt
+	auto_free(before)
+	before.raised = true
+	add_child(before)
+	var after: CutscenePrompt = scene.instantiate() as CutscenePrompt
+	auto_free(after)
+	add_child(after)
+	var resting: float = (after.get_node(^"Words") as Label).offset_top
+	after.raised = true
+	var high: float = (after.get_node(^"Words") as Label).offset_top
+	assert_float(high).is_less(resting)
+	assert_float((before.get_node(^"Words") as Label).offset_top).is_equal(high)

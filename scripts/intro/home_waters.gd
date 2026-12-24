@@ -57,7 +57,7 @@ const STORM_CUES: Dictionary[StringName, float] = {
 const TOO_FAR: StringName = &"too_far"
 ## At full swell the bow travels farther than the height of the close-up.
 const TITLE_SWELL: float = 0.04
-## How long the oars can lie still on the crossing before you're told how to
+## How long you can go without pulling forward on the crossing before you're told how to
 ## row, in seconds.
 const ROW_NUDGE: float = 2.5
 const ROW_WORDS: String = "Row to the beacon"

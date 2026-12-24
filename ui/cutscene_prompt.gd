@@ -49,6 +49,8 @@ func _ready() -> void:
 	_rest_top = _label.offset_top
 	_rest_bottom = _label.offset_bottom
 	_label.modulate.a = 0.0
+	# It may have been raised before it was in the tree.
+	_place()
 	hide()
 
 
