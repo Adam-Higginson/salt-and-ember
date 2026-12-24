@@ -186,6 +186,22 @@ twin: If the fog lifts, we can find Nell.
 lantern: That’s a very big light.
 - We’re going to need it. -> END
 
+# Nell's pan, lying on the bridge (#876). You hold it up as you would anything you
+# found, and nobody is glad of it.
+~ nells_pan
+@hold_up frying_pan close uneasy
+narrator: You got *Nell’s Frying Pan*.
+narrator: It’s cold, and wet through. Raise it just as something swings at you, and it turns the blow.
+@put_away
+
+~ whose_pan
+twin: That’s Nell’s pan. Why’s it out here?
+lantern: Does she cook outside?
+- Not in the rain. -> END
+
+~ get_back
+twin: We need to get back to her. Come on.
+
 # The end of the jetty (#771). First drafts: rewrite freely. "Just a little.
 # Doesn't hurt." is said again at the ship's stove, so keep it whole.
 

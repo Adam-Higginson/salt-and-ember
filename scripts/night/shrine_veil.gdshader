@@ -1,5 +1,8 @@
 shader_type canvas_item;
 
+// How bright the thin places are.
+uniform float glint = 0.08;
+
 // The last arm's length of mist sweeps across the lens from Clem's side.
 // Continuous curls keep the near veil free of tile seams even in half precision.
 float cloud(vec2 p) {
@@ -15,6 +18,6 @@ void fragment() {
 	float front = (1. - UV.x) * .52 + (1. - billow) * .48 - .21 * thread;
 	float veil = smoothstep(front - 0.22, front + 0.22, COLOR.a * 1.44 - 0.22);
 	COLOR.rgb = mix(vec3(.082, .075, .16), vec3(.39, .31, .59), billow);
-	COLOR.rgb += .08 * smoothstep(.6, .88, cloud(p * 2. + billow));
+	COLOR.rgb += glint * smoothstep(.6, .88, cloud(p * 2. + billow));
 	COLOR.a = max(COLOR.a * 0.25, veil);
 }

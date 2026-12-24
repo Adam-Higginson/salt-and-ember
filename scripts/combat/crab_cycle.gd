@@ -54,6 +54,18 @@ var stagger_seconds: float = 1.5
 var flip_seconds: float = 3.0
 ## How much health it has: the damage, from strikes while it's open, that kills it.
 var health: int = 80
+## The most damage one opening can do, or 0 for no limit. At the limit it breaks
+## free, so a long fight is won over many openings and not in one lucky one.
+var opening_limit: int = 0
+## The same once it is on its back, or 0 for the same as any other: a perfect parry earns more.
+var flipped_limit: int = 0
+## The most damage it can have taken for now, or 0 for no limit: a fight in
+## stages ends each one here, however hard the last blow was.
+var hold_at: int = 0
+## How many attacks it makes before it tires, one straight after another.
+var blows: int = 1
+## How long it rears up before each attack after the first, in seconds.
+var follow_seconds: float = 0.6
 
 ## The state it's in now.
 var state: State:
@@ -79,6 +91,10 @@ var time_in_state: float:
 
 var _state: State = State.IDLE
 var _damage: int = 0
+## Damage done since it last opened up.
+var _this_opening: int = 0
+## Which attack of the run it is on, from 0.
+var _blow: int = 0
 ## Seconds spent in the current state.
 var _time: float = 0.0
 
@@ -95,12 +111,12 @@ func disengage() -> void:
 		_enter(State.IDLE)
 
 
-## Forgets the damage it has taken and stops fighting: it's whole again.
-## Does nothing once dead.
-func reset() -> void:
+## Forgets the damage it has taken and stops fighting: it's whole again, or
+## still carries [param damage]. Does nothing once dead.
+func reset(damage: int = 0) -> void:
 	if _state == State.DEAD:
 		return
-	_damage = 0
+	_damage = damage
 	_enter(State.IDLE)
 
 
@@ -126,7 +142,17 @@ func is_open() -> bool:
 ## Whether it's at the end of its windup, committed to lunging where it aims:
 ## it doesn't turn to follow any more.
 func is_committed() -> bool:
-	return _state == State.WINDUP and _time >= windup_seconds - commit_seconds
+	return _state == State.WINDUP and _time >= tell_seconds() - commit_seconds
+
+
+## How long it rears up before the attack it is on, in seconds.
+func tell_seconds() -> float:
+	return windup_seconds if _blow == 0 else follow_seconds
+
+
+## Whether this attack comes straight after another, with no opening between.
+func is_following_up() -> bool:
+	return _blow > 0
 
 
 ## A knife strike doing [param damage]. Counts only while the crab is open,
@@ -135,17 +161,29 @@ func is_committed() -> bool:
 func take_strike(damage: int = 1) -> bool:
 	if not is_open():
 		return false
-	_damage += maxi(damage, 0)
+	var dealt: int = maxi(damage, 0)
+	var limit: int = flipped_limit if _state == State.FLIPPED and flipped_limit > 0 \
+			else opening_limit
+	if limit > 0:
+		dealt = mini(dealt, limit - _this_opening)
+	if hold_at > 0:
+		dealt = clampi(hold_at - _damage, 0, dealt)
+	_damage += dealt
+	_this_opening += dealt
 	if _damage >= health:
 		_enter(State.DEAD)
 		died.emit()
+	elif (limit > 0 and _this_opening >= limit) \
+			or (hold_at > 0 and _damage >= hold_at):
+		_enter(State.IDLE)
 	return true
 
 
 ## Its attack was parried: it's knocked back, staggered, or if
-## [param perfect], flipped onto its back. Only while attacking.
+## [param perfect], flipped onto its back. Only while attacking. With another
+## blow to come only a perfect parry stops it.
 func parry(perfect: bool = false) -> void:
-	if _state == State.ATTACK:
+	if _state == State.ATTACK and (perfect or _blow + 1 >= blows):
 		_enter(State.FLIPPED if perfect else State.STAGGERED)
 
 
@@ -171,8 +209,11 @@ func rouse() -> void:
 
 
 func _enter(next: State) -> void:
+	if next != State.ATTACK:
+		_blow = _blow + 1 if next == State.WINDUP and _state == State.ATTACK else 0
 	_state = next
 	_time = 0.0
+	_this_opening = 0
 	state_changed.emit(next)
 	if next == State.ATTACK:
 		attacked.emit()
@@ -182,7 +223,7 @@ func _enter(next: State) -> void:
 func _length_of(of: State) -> float:
 	match of:
 		State.WINDUP:
-			return windup_seconds
+			return tell_seconds()
 		State.ATTACK:
 			return attack_seconds
 		State.OPENING:
@@ -200,6 +241,6 @@ func _after(of: State) -> State:
 		State.WINDUP:
 			return State.ATTACK
 		State.ATTACK:
-			return State.OPENING
+			return State.WINDUP if _blow + 1 < blows else State.OPENING
 	# An opening, a stagger or a flip ends with it rearing up again.
 	return State.WINDUP

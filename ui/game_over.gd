@@ -134,11 +134,12 @@ func hurry() -> void:
 		_coming.custom_step(10.0)
 
 
-## Back to the last save, or, with none, up again where the fight began.
+## Back to the last save. With none, or in a fight that keeps your place, up again
+## where the fight (or the part of it you lost) began.
 func carry_on() -> void:
 	if not _asking:
 		return
-	if _file.is_empty():
+	if _file.is_empty() or _keeps_place():
 		_stand_up()
 	else:
 		_load(_file)
@@ -234,8 +235,14 @@ func _layout() -> void:
 	_older.position = Vector2(left - 6.0, _side.size.y * 0.42)
 
 
+func _keeps_place() -> bool:
+	return is_instance_valid(_duellist) and _duellist.keeps_place
+
+
 # What Continue goes back to, in words.
 func _where_to() -> String:
+	if _keeps_place():
+		return "Back to this part of the fight"
 	if _file.is_empty():
 		return "Back to the start of the fight"
 	var held: VoyageSummary = VoyageSummary.read(_file)

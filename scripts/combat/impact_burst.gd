@@ -9,15 +9,18 @@ const RUST: Color = Color("c55932")
 const DULL: Color = Color("85827c")
 const LIFETIME: float = 0.45
 
+## Shared by every burst and kept: with a material of its own, each burst made
+## the graphics card's programs for it again, a hitch on every blow.
+static var _paint: StandardMaterial3D = null
+
 ## How far the mark is pulled towards the camera, clear of the body it is on.
 var pull: float = 0.42
 ## The second colour of the flecks a finishing blow throws.
 var fleck: Color = RUST
+## Laid over every colour: a dark place needs a dimmer mark.
+var tone: Color = Color.WHITE
 ## A blow turned away: a few grey chips, and no stroke.
 var dull: bool = false
-## Shared by every burst and kept: with a material of its own, each burst made
-## the graphics card's programs for it again, a hitch on every blow.
-static var _paint: StandardMaterial3D = null
 
 var _ink: ImmediateMesh = ImmediateMesh.new()
 var _age: float = 0.0
@@ -135,7 +138,7 @@ func _sweep(axis: Vector2, strength: float, offset: float, width: float,
 	var normal: Vector2 = axis.orthogonal()
 	var a: Vector2 = Vector2.ZERO
 	var b: Vector2 = Vector2.ZERO
-	_ink.surface_set_color(colour)
+	_ink.surface_set_color(colour * tone)
 	for i: int in 13:
 		var t: float = i / 12.0
 		var bow: float = 4.0 * t * (1.0 - t)
@@ -164,7 +167,7 @@ func _scrape(t: float) -> void:
 		thickness *= 0.75 + 0.25 * sin(i * 4.1)
 		var a: Vector2 = Vector2.from_angle(angle) * (radius + 0.09 * u)
 		var b: Vector2 = Vector2.from_angle(angle + 0.053) * (radius + 0.09 * (u + 0.045))
-		_ink.surface_set_color(_accent)
+		_ink.surface_set_color(_accent * tone)
 		var c: Vector2 = a - a.normalized() * thickness
 		var d: Vector2 = b - b.normalized() * thickness
 		for v: Vector2 in [a, b, c, c, b, d]:
@@ -188,7 +191,7 @@ func _ripple(t: float) -> void:
 			var a: Vector2 = Vector2.from_angle(angle)
 			var b: Vector2 = Vector2.from_angle(angle + 0.15)
 			var thickness: float = (1.0 - t) * (1.0 - i / 15.0) * 0.035
-			_ink.surface_set_color(_accent if i < 6 else FOAM)
+			_ink.surface_set_color((_accent if i < 6 else FOAM) * tone)
 			var outer: Vector2 = a * radius
 			var tip: Vector2 = b * radius
 			var inner: Vector2 = a * (radius - thickness)
@@ -201,7 +204,7 @@ func _ripple(t: float) -> void:
 func _shard(pos: Vector2, axis: Vector2, length: float, width: float, colour: Color,
 		depth: float) -> void:
 	var side: Vector2 = axis.orthogonal() * width
-	_ink.surface_set_color(colour)
+	_ink.surface_set_color(colour * tone)
 	for v: Vector2 in [pos - side, pos + axis * length, pos + side,
 			pos + side, pos - axis * length * 0.28, pos - side]:
 		_ink.surface_add_vertex(Vector3(v.x, v.y, depth))

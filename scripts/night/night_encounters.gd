@@ -1,10 +1,15 @@
 extends Node3D
-## The trees below the shrine, the knocking at Nell's, then the crossing to the pier.
+## The trees below the shrine, then the knocking at Nell's: go near and it looks at
+## you, and comes for you ([NightStalk]), and you are somewhere else ([NightCrossing]).
 ## The controller owns story checkpoints. Defeat retries only the current foe.
 
 signal cleared
+## The mask has fallen, though you are still a long way from home: worth keeping at once.
+signal beaten
+## Back on Nell's step after the last of it, while the fog still hides everything.
+signal landed
 
-enum Phase { OFF, BRIAR, LISTEN, TURN, DUEL, AFTER }
+enum Phase { OFF, BRIAR, LISTEN, TURN, AWAY, AFTER }
 
 const Hollow = preload("res://hollow/hollow.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
@@ -13,29 +18,30 @@ const FOE: PackedScene = preload("res://hollow/foe.tscn")
 ## stone that the rescue has a quiet walk after it.
 const BRIAR: Vector3 = Vector3(-25.0, 23.9, 77.5)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
-const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
 const KNOCKS: Array[float] = [0.25, 0.68, 1.11]
+## Near enough for it to know, once it has knocked again; and near enough not to wait for that.
+const HEARD: float = 9.0
+const HEARD_NOW: float = 7.0
+## How many blows in all make the last fight a poor one.
+const POOR: float = 6.0
 
 var phase: Phase = Phase.OFF
 var briar: Stumpback
 var hollow: Hollow
+var crossing: NightCrossing = NightCrossing.new()
+var stalk: NightStalk = NightStalk.new()
 
 var _ground: Terrain3D
 var _player: Player3D
 var _fighter: Duellist
 var _lock: LockOn
-var _quay: bool
 var _here: Vector3
 var _spawn: Vector3
 var _blows: int
 var _time: float
-var _camera: Camera3D
-var _previous: Camera3D
 var _tap: AudioStreamPlayer3D
-var _door_yaw: float
-var _target_yaw: float
 var _warned: bool = false
 var _voice: Voice
 
@@ -50,6 +56,15 @@ func setup(world: Node3D, player: Player3D) -> void:
 	if not is_instance_valid(_voice):
 		_voice = Voice.new()
 		add_child(_voice)
+		add_child(crossing)
+		add_child(stalk)
+		stalk.took.connect(_cross)
+		stalk.set_off.connect(crossing.clear_the_view)
+		crossing.won.connect(_won)
+		crossing.landed.connect(_landed)
+		crossing.returned.connect(_returned)
+	crossing.setup(world, player)
+	stalk.setup(player, _ground, world.get_node_or_null(^"IslandStorm") as IslandStorm)
 
 
 func start_briar() -> void:
@@ -65,16 +80,30 @@ func start_briar() -> void:
 
 
 func start_hollow() -> void:
-	_listen(false)
-
-
-func start_quay() -> void:
-	_listen(true)
+	reset()
+	_spawn = DOOR
+	phase = Phase.LISTEN
+	_time = 0.0
+	hollow = FOE.instantiate() as Hollow
+	add_child(hollow)
+	hollow.set_physics_process(false)
+	hollow.remove_from_group(LockOn.GROUP)
+	hollow.global_position = _spawn
+	hollow.rotation.y = deg_to_rad(-145.0)
+	hollow.hand_raised = 1.0
+	# Both hands to the door: behind its back they would hide the mask as it comes round.
+	hollow.thrown_hands[0] = Vector3(0.0, -0.4, -1.05)
+	hollow.reset_physics_interpolation()
+	_tap = hollow.get_node(^"Tap") as AudioStreamPlayer3D
+	_tap.unit_size = 13.0
+	_tap.max_distance = 35.0
+	crossing.prepare(DOOR)
 
 
 func reset() -> void:
 	if phase == Phase.TURN:
-		_end_shot()
+		stalk.stop()
+		crossing.give_up()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
@@ -114,29 +143,7 @@ func _face_enemy() -> void:
 	_player.reset_physics_interpolation()
 	_player.face_towards(_spawn)
 	_player.camera_rig.look_along(_spawn - _here)
-	if _lock.mode == LockOn.Mode.HOLD and Input.is_action_pressed(&"lock_on"):
-		_lock.press()
-
-
-func _listen(quay: bool) -> void:
-	reset()
-	_quay = quay
-	_spawn = QUAY if quay else DOOR
-	phase = Phase.LISTEN
-	_time = 0.0
-	hollow = FOE.instantiate() as Hollow
-	add_child(hollow)
-	hollow.set_physics_process(false)
-	hollow.remove_from_group(LockOn.GROUP)
-	hollow.died.connect(_won)
-	hollow.global_position = _spawn
-	_door_yaw = PI if quay else deg_to_rad(-145.0)
-	hollow.rotation.y = _door_yaw
-	hollow.hand_raised = 0.0 if quay else 1.0
-	hollow.reset_physics_interpolation()
-	_tap = hollow.get_node(^"Tap") as AudioStreamPlayer3D
-	_tap.unit_size = 13.0
-	_tap.max_distance = 35.0
+	_lock.resume()
 
 
 func _physics_process(delta: float) -> void:
@@ -160,33 +167,21 @@ func _physics_process(delta: float) -> void:
 					away = briar.global_basis.z
 				_player.global_position += away * (1.05 - gap)
 		Phase.LISTEN:
-			if not _quay:
-				_knock(delta)
-			# Through the kitchen wall the Hollow can hear us, but it can't reach us.
-			var in_lane: bool = _quay or hollow.to_local(pos).z > -0.35
-			if not _quay and not _warned and in_lane and distance < 12.0 and _player.controls_enabled:
+			_knock(delta)
+			# Not through a wall: it has to be there to be seen.
+			var in_sight: bool = distance < 16.0 and stalk.can_see(hollow, pos)
+			stalk.show_through(hollow, NightStalk.GLIMPSE if in_sight else 0.0, delta)
+			if not _warned and in_sight and distance < UNEASY and _fighter.has_pan() \
+					and _player.controls_enabled:
 				_warned = true
 				_voice.cue(&"closer", 1.95)
-			if in_lane and distance < 7.0 and _player.controls_enabled and _player.is_on_floor():
-				_here = pos
-				if _quay:
-					_begin_duel()
-				else:
-					_shot()
-		Phase.TURN:
-			_turn(delta)
-		Phase.DUEL:
-			hollow.set_physics_process(_player.controls_enabled)
-			# Don't strand a foe in a garden or under the pier after a long chase.
-			if distance > 14.0 or hollow.global_position.y < _spawn.y - 6.0:
-				_listen(_quay)
+			if in_sight and _player.controls_enabled and (distance < HEARD_NOW \
+					or (distance < HEARD and _time > KNOCKS[1] and _time < KNOCKS[2])):
+				_hear()
 		Phase.AFTER:
 			_time += delta
-			if _time > (2.7 if is_instance_valid(hollow) else 0.7):
-				var next: bool = is_instance_valid(hollow) and not _quay
+			if _time > 0.7:
 				reset()
-				if next:
-					start_quay()
 				cleared.emit()
 
 
@@ -199,78 +194,55 @@ func _knock(delta: float) -> void:
 	_time = fmod(_time + delta, 4.9)
 
 
-func _shot() -> void:
+# It stops in the middle of a knock, and so does everything else.
+func _hear() -> void:
 	phase = Phase.TURN
-	_time = 0.0
-	_previous = get_viewport().get_camera_3d()
-	_voice.hush()
-	_player.reset_motion()
-	_player.controls_enabled = false
-	_player.face_towards(_spawn)
-	_camera = Camera3D.new()
-	add_child(_camera)
-	_camera.global_position = hollow.to_global(Vector3(-1.28, 1.54, 2.1))
-	_camera.look_at(_spawn + Vector3.UP * 1.5)
-	_camera.fov = 34.0
-	_camera.make_current()
-	_target_yaw = atan2(_spawn.x - _here.x, _spawn.z - _here.z)
-
-
-func _turn(delta: float) -> void:
-	_time += delta
-	var shoulder: float = smoothstep(1.45, 2.18, _time)
 	hollow.knock = 0.0
-	hollow.hand_raised = 1.0 - smoothstep(1.23, 1.78, _time)
-	hollow.mask_yaw = 2.58 * smoothstep(0.38, 1.03, _time) * (1.0 - shoulder)
-	hollow.rotation.y = lerp_angle(_door_yaw, _target_yaw, shoulder)
-	if _time >= 2.25:
-		_end_shot()
-		_begin_duel()
+	_voice.hush()
+	crossing.hush()
+	stalk.begin(hollow)
 
 
-func _end_shot() -> void:
-	_camera.queue_free()
-	if is_instance_valid(_previous):
-		_previous.make_current()
-	_player.controls_enabled = true
-
-
-func _begin_duel() -> void:
-	phase = Phase.DUEL
+func _cross() -> void:
 	_blows = 0
-	_fighter.reset_woodland_duel(null, _retry)
-	hollow.add_to_group(LockOn.GROUP)
-	hollow.set_physics_process(true)
-	_face_enemy()
-
-
-func _retry() -> void:
-	hollow.cycle.reset()
-	hollow.global_position = _spawn
-	hollow.velocity = Vector3.ZERO
-	hollow.reset_physics_interpolation()
-	hollow.unfolding = 0.0
-	_blows = 0
-	_fighter.reset_woodland_duel(null, _retry)
-	_face_enemy()
+	phase = Phase.AWAY
+	crossing.clear_the_view()
+	await crossing.go()
+	if not is_instance_valid(crossing.reckoning):
+		return
+	# Being beaten costs the try and nothing else: only the blows of the run that won count.
+	var before: Array[int] = [_blows]
+	crossing.reckoning.stage_reached.connect(func(_stage: Reckoning.Act) -> void:
+		before[0] = _blows)
+	crossing.reckoning.fell.connect(func() -> void: _blows = before[0])
 
 
 func _hurt(_halves: int) -> void:
-	if phase in [Phase.BRIAR, Phase.DUEL]:
+	if phase in [Phase.BRIAR, Phase.AWAY]:
 		_blows += 1
 
 
+# Behind the fog: whatever was at Nell's door has gone, and so has the storm that hid it.
+func _landed() -> void:
+	reset()
+	landed.emit()
+
+
+func _returned() -> void:
+	cleared.emit()
+
+
 func _won() -> void:
-	var source: StringName = &"night_briar"
-	var foe: Node3D = briar
-	if phase == Phase.DUEL:
-		source = &"hollow_quay" if _quay else &"hollow_door"
-		foe = hollow
-	else:
-		var fall: Tween = briar.create_tween()
-		fall.tween_property(briar, "rotation:x", PI * 0.5, 0.54).set_trans(Tween.TRANS_QUAD)
+	if phase == Phase.AWAY:
+		# Paid first: the win is saved as it is told, and the save has to hold the pay.
+		Game.crafts.grant(Crafts.COMBAT, &"hollow_door", 1.0 - minf(1.0, _blows / POOR),
+				crossing.foe.global_position + Vector3.UP)
+		beaten.emit()
+		return
+	var fall: Tween = briar.create_tween()
+	fall.tween_property(briar, "rotation:x", PI * 0.5, 0.54).set_trans(Tween.TRANS_QUAD)
 	phase = Phase.AFTER
 	_time = 0.0
 	var quality: float = 1.0 - minf(1.0, _blows / 3.0)
-	Game.crafts.grant(Crafts.COMBAT, source, quality, foe.global_position + Vector3.UP)
+	Game.crafts.grant(Crafts.COMBAT, &"night_briar", quality, briar.global_position + Vector3.UP)
 	_fighter.reset_woodland_duel(null)
