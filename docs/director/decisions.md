@@ -325,6 +325,17 @@ shot, as The Wind Waker's opening does it.
 
 **Still open:** Adam hasn't yet watched it in the game or heard the sounds.
 
+### 23 December 2026 — Jump scares are allowed (#876)
+
+**Approved:** the game can use jump scares. Claude had proposed the Hollow's fight with "no jump
+scares" as a rule, and Adam doesn't agree with it. The first one outside the house is the Hollow
+at Nell's door: the player keeps control, sees it knocking through the fog, and its head turns
+right round to look before it screams and charges. Running away doesn't save them.
+
+**Replaces:** the close-up camera on the mask as it turned.
+
+**Still stands:** no strobing light.
+
 ---
 
 *No shot has been approved yet. The `our_protagonist` work on 18 December was a

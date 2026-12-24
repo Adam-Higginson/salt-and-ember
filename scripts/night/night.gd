@@ -21,6 +21,10 @@ const NightNotice = preload("res://scripts/night/night_notice.gd")
 ## How long the fog takes to have Vale, in seconds.
 const FOG_ON_VALE: float = 3.6
 const Voice = preload("res://scripts/night/night_voice.gd")
+const NellsPan = preload("res://scripts/night/night_pan.gd")
+## The end of the quay, where the wooden jetty is the only way left, and how near it counts.
+const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
+const QUAY_REACHED: float = 6.0
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
@@ -28,6 +32,7 @@ const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
 const Goodbye = preload("res://scripts/night/night_goodbye.gd")
 const ClemFollows = preload("res://scripts/night/clem_follows.gd")
+const Tether = preload("res://scripts/night/night_tether.gd")
 
 ## How near a waiting Hollow you come before the game saves by itself: before it
 ## has seen you, and before saving stops.
@@ -43,6 +48,8 @@ var fights: Encounters = Encounters.new()
 var companion: ClemFollows = ClemFollows.new()
 var goodbye: Goodbye = Goodbye.new()
 var _notice: NightNotice = NightNotice.new()
+var _pan: NellsPan = NellsPan.new()
+var _tether: Tether = Tether.new()
 var _harbour: BeaconSound = BeaconSound.new()
 var _performance: BeaconPerformance
 var _street: Array[Lantern] = []
@@ -103,6 +110,11 @@ func _ready() -> void:
 	add_child(cottage)
 	add_child(shrine)
 	add_child(fights)
+	add_child(_pan)
+	_pan.found.connect(_find_the_pan)
+	add_child(_tether)
+	_tether.setup(_player, _voice)
+	_tether.turned_back.connect(_turned_back)
 	add_child(companion)
 	add_child(goodbye)
 	cottage.setup(_world, _player)
@@ -117,6 +129,8 @@ func _ready() -> void:
 	shrine.hummed.connect(_song)
 	shrine.rescued.connect(_rescued)
 	fights.cleared.connect(_cleared)
+	fights.beaten.connect(_keep_the_win)
+	fights.landed.connect(_land_on_the_step)
 	if Checkpoint.requested():
 		_walk.came_ashore.connect(_jump, CONNECT_ONE_SHOT)
 		_cover = _black_out()
@@ -136,9 +150,9 @@ func is_calm() -> bool:
 			return not house_save.is_empty() and _beat in cottage.house_night.CALM
 		Part.RETURN:
 			return pos.distance_to(Encounters.BRIAR) > Encounters.UNEASY
-		Part.DOOR, Part.QUAY:
+		Part.DOOR:
 			return fights.phase == Encounters.Phase.LISTEN and not fights.is_near()
-		Part.PIER:
+		Part.QUAY, Part.PIER:
 			return true
 	return false
 
@@ -159,10 +173,17 @@ func _capture_at(keeper: HomeKeeper, stage: StringName) -> Dictionary:
 
 
 # The night's own saves, made without a word: before each film and danger, and
-# after each is over.
-func _keep(stage: StringName = Checkpoint.OPEN) -> void:
+# after each is over. [param on_the_step] says you stand out of Nell's door, wherever you are.
+func _keep(stage: StringName = Checkpoint.OPEN, on_the_step: bool = false) -> void:
 	var keeper: HomeKeeper = _world.get_node_or_null(^"Keeper") as HomeKeeper
 	var data: Dictionary = _capture_at(keeper, stage) if keeper != null else {}
+	if on_the_step and not data.is_empty():
+		var here: Dictionary = HomeKeeper.part_of(data, HomeKeeper.HERE)
+		var at: Vector3 = _step.global_position
+		var out: Vector3 = _way_off_the_step()
+		here["at"] = [at.x, at.y, at.z]
+		here["facing"] = [out.x, out.y, out.z]
+		here["yaw"] = _player.camera_rig.yaw_along(out)
 	if stage == Checkpoint.HOUSE:
 		house_save = data
 		if _beat == _back_to:
@@ -212,6 +233,12 @@ func _uncover(after: float = 0.5) -> void:
 
 func _jump() -> void:
 	Checkpoint.continuing = false
+	if Checkpoint.house_beat() == Checkpoint.DOOR:
+		Checkpoint.keep_a_copy()
+		Game.quests.quietly(func() -> void:
+			for flag: StringName in Checkpoint.TO_THE_DOOR:
+				Game.dialogue.set_flag(flag)
+		)
 	var here: Dictionary = Checkpoint.going_back
 	Checkpoint.going_back = {}
 	var mark: Dictionary = HomeKeeper.part_of(here, Checkpoint.NIGHT_MARK)
@@ -247,15 +274,14 @@ func _jump() -> void:
 	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
 		part = Part.PIER
-		_place(Encounters.QUAY, Vector3.RIGHT)
+		_place(QUAY, Vector3.RIGHT)
 	elif Game.dialogue.is_set(&"home_night_door"):
 		part = Part.QUAY
 		_place(Vector3(-21.6, 14.35, 29.8), Vector3.RIGHT)
-		fights.start_quay()
 	elif Game.dialogue.is_set(&"home_night_beacon"):
 		part = Part.DOOR
 		_place(Encounters.BRIAR, Vector3.FORWARD)
-		fights.start_hollow()
+		_wait_at_the_door()
 	else:
 		part = Part.RETURN
 		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
@@ -727,7 +753,7 @@ func _listen() -> void:
 # During a duel keep the light just outside the line between eye and opponent.
 # The marker belongs to this night only. Never take it from a story hold.
 func _clear_sight() -> void:
-	var fighting: bool = fights.phase in [Encounters.Phase.BRIAR, Encounters.Phase.DUEL]
+	var fighting: bool = fights.phase == Encounters.Phase.BRIAR
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	if not fighting or eye == null or not _player.controls_enabled:
 		if _spirit.held == _flank:
@@ -750,6 +776,7 @@ func _physics_process(delta: float) -> void:
 		# Down the wooded path and the lanes she can go in front, but never up
 		# to a foe, and not on the pier.
 		var known: bool = _guided_part == part and part != Part.PIER
+		_lose_clem()
 		companion.step(delta, fights.is_near(), _path if known else null, _clear_until())
 	if _guarded:
 		_clear_sight()
@@ -768,7 +795,9 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(fights.hollow):
 			var source: Vector3 = fights.hollow.global_position
 			_storm.draw_point = Vector4(source.x, source.y, source.z, 5.5)
-	if part in [Part.DOOR, Part.QUAY] and fights.phase != Encounters.Phase.LISTEN:
+	if part == Part.DOOR and fights.phase != Encounters.Phase.LISTEN:
+		# Run where you like now: it is what stops you.
+		_tether.let_go()
 		if _voice.is_busy():
 			_voice.hush()
 		return
@@ -777,6 +806,10 @@ func _physics_process(delta: float) -> void:
 	var pos: Vector3 = _player.global_position
 	if part in [Part.RETURN, Part.DOOR, Part.QUAY, Part.PIER]:
 		_show_way(pos, delta)
+	if part in [Part.RETURN, Part.DOOR]:
+		_tether.hold_to(_path)
+	else:
+		_tether.let_go()
 	if part == Part.QUAY:
 		_sightings.downhill(pos)
 	if _wary_of != part and _is_wary():
@@ -807,6 +840,9 @@ func _physics_process(delta: float) -> void:
 				part = Part.ROOTS
 				_voice.hush()
 				fights.start_briar()
+		Part.QUAY:
+			if pos.distance_to(QUAY) < QUAY_REACHED and _player.is_on_floor():
+				_reach_the_quay()
 		Part.PIER:
 			if pos.distance_to(_pier.global_position) < 4.0 and _player.is_on_floor():
 				_end()
@@ -814,20 +850,17 @@ func _physics_process(delta: float) -> void:
 		_hint()
 
 
-# Whether the Hollow that waits in this part is close, but not yet too close.
+# Whether the Hollow that waits at Nell's is close, but not yet too close.
 func _is_wary() -> bool:
-	var foe: Vector3 = Encounters.QUAY if part == Part.QUAY else Encounters.DOOR
-	return part in [Part.DOOR, Part.QUAY] and is_calm() \
-			and _player.global_position.distance_to(foe) < WARY
+	return part == Part.DOOR and is_calm() \
+			and _player.global_position.distance_to(Encounters.DOOR) < WARY
 
 
 # How far along the path home it's safe for Clem to run in front.
 func _clear_until() -> float:
-	var foe: Vector3 = Encounters.BRIAR
-	if part == Part.DOOR:
-		foe = Encounters.DOOR
-	elif part == Part.QUAY:
-		foe = Encounters.QUAY
+	if part == Part.QUAY:
+		return INF
+	var foe: Vector3 = Encounters.DOOR if part == Part.DOOR else Encounters.BRIAR
 	return _path.get_closest_offset(foe) - Encounters.UNEASY - 2.0 if _path != null else 0.0
 
 
@@ -915,9 +948,9 @@ func _show_way(pos: Vector3, delta: float) -> void:
 				points.append(lane.to_global(lane.curve.get_point_position(i)))
 			# Round the lamp post at the turn onto the quay, not through it.
 			points.append(Vector3(33.6, 1.62, 15.6))
-			points.append(Encounters.QUAY)
+			points.append(QUAY)
 		else:
-			points = PackedVector3Array([Encounters.QUAY, Vector3(37.8, 1.62, 14.6),
+			points = PackedVector3Array([QUAY, Vector3(37.8, 1.62, 14.6),
 					Vector3(37.8, 1.16, 10), _pier.global_position])
 		for point: Vector3 in points:
 			_path.add_point(point)
@@ -986,8 +1019,7 @@ func _hint() -> void:
 			if fights.phase == Encounters.Phase.LISTEN:
 				_voice.cue(&"gate", 3.5)
 		Part.QUAY:
-			if fights.phase == Encounters.Phase.LISTEN:
-				_voice.cue(&"bridge", 4)
+			_voice.cue(&"bridge", 4)
 		Part.PIER:
 			_voice.cue(&"jetty", 3.5)
 
@@ -1017,11 +1049,45 @@ func _cleared() -> void:
 			part = Part.QUAY
 			_remind = 4
 			_keep()
-		Part.QUAY:
-			Game.dialogue.set_flag(&"home_night_quay")
-			part = Part.PIER
-			_remind = 1
-			_keep()
+
+
+# The harbour walk has nothing left in it to fight, only to see.
+func _reach_the_quay() -> void:
+	Game.dialogue.set_flag(&"home_night_quay")
+	part = Part.PIER
+	_remind = 1
+	_keep()
+
+
+# The mask has fallen and you are still a long way from home: kept at once, so that
+# quitting now doesn't cost the fight. It is kept as though you stood on Nell's step,
+# with what you carry.
+func _keep_the_win() -> void:
+	Game.dialogue.set_flag(&"home_night_door")
+	_keep(Checkpoint.OPEN, true)
+
+
+# Out of the light of Nell's door, onto her own step, with Clem there.
+func _land_on_the_step() -> void:
+	_place(_step.global_position, _way_off_the_step())
+	_spirit.snap_to_player()
+	# Beside you, not between you and the lane.
+	companion.appear((-_player.camera_rig.global_basis.z).rotated(Vector3.UP, 0.9))
+
+
+# Which way you look as you come out of her door.
+func _way_off_the_step() -> Vector3:
+	var out: Vector3 = Vector3(-21.6, 14.35, 29.8) - _step.global_position
+	out.y = 0.0
+	return out.normalized()
+
+
+# Clem has got out of the way of it, once you aren't looking.
+func _lose_clem() -> void:
+	if fights.stalk.beat == NightStalk.Beat.OFF or not _twin.visible:
+		return
+	if not _player.camera_rig.camera.is_position_in_frustum(_twin.global_position + Vector3.UP):
+		_twin.set_present(false)
 
 
 func _witness() -> void:
@@ -1062,8 +1128,140 @@ func _witness() -> void:
 	Game.dialogue.set_flag(&"home_night_beacon")
 	part = Part.DOOR
 	_remind = 2
-	fights.start_hollow()
+	_wait_at_the_door()
 	_keep()
+
+
+func _wait_at_the_door() -> void:
+	fights.start_hollow()
+	_pan.lay(_player, Encounters.DOOR)
+
+
+# You hold it up as you would anything you found. Then the three of you look at it, and then
+# at where it came from.
+func _find_the_pan() -> void:
+	_voice.hush()
+	_player.controls_enabled = false
+	_player.reset_motion()
+	companion.halt()
+	var lightning: Lightning = _storm.weather.get_node(^"Lightning") as Lightning
+	var threshold: float = lightning.min_intensity
+	lightning.min_intensity = 1.0
+	var fighter: Duellist = _player.get_node(^"Duellist") as Duellist
+	fighter.pan_shown = Duellist.PanShown.PUT_BY
+	var hero: CharacterModel = _player.get_node(^"Model/Character") as CharacterModel
+	var clem: CharacterModel = _twin.get_node(^"Model/Character") as CharacterModel
+	var door: Vector3 = Encounters.DOOR
+	var here: Vector3 = _on_the_planks(NellsPan.LIES_AT)
+	var on: Vector3 = Duellist.flat_direction(here, door)
+	var across: Vector3 = on.cross(Vector3.UP)
+	# His light falls on your face, and he is out of the picture.
+	var between: Marker3D = Marker3D.new()
+	add_child(between)
+	between.global_position = _player.global_position + _player.facing * 1.1 \
+			- _player.facing.cross(Vector3.UP) * 1.3 + Vector3.UP * 1.5
+	_spirit.hold_at(between, true)
+	# There it lies, in the rain, with your feet beside it.
+	var lying: Vector3 = _pan.spot()
+	_player.face_towards(lying)
+	_twin.hide()
+	_hold(lying + on * 0.95 + across * 0.35 + Vector3.UP * 0.62, lying + Vector3.UP * 0.1, 40)
+	await get_tree().create_timer(1.1, false).timeout
+	_pan.lift()
+	_player.camera_rig.camera.make_current()
+	await Voice.talk(_walk.conversation, &"nells_pan")
+	_twin.show()
+	# It comes down from over your head to where all three of you can see it.
+	fighter.pan_shown = Duellist.PanShown.IN_HAND
+	hero.hold_up = 0.0
+	_player.global_position = _on_the_planks(here - across * 0.5)
+	_player.reset_physics_interpolation()
+	companion.join()
+	_twin.global_position = _on_the_planks(here + across * 0.5)
+	_twin.reset_physics_interpolation()
+	_player.face_towards(_twin.global_position + on * 1.4)
+	_twin.face_towards(_player.global_position + on * 1.1)
+	_player.camera_rig.look_along(on)
+	var pan_held: Marker3D = Marker3D.new()
+	add_child(pan_held)
+	pan_held.global_position = _player.global_position + on * 0.3 + across * 0.22 + Vector3.UP * 0.92
+	hero.reach_for = pan_held
+	hero.reach = 1.0
+	hero.hand_grip = 1.0
+	for actor: CharacterModel in [hero, clem]:
+		var face: FacePerformer = FacePerformer.of(actor)
+		if face != null:
+			face.set_mood(&"worried", 0.9, 0.0)
+			face.gaze_at(pan_held, 0.1)
+	between.global_position = here + across * 0.1 + Vector3.UP * 1.42 + on * 0.5
+	_spirit.hold_at(between, true)
+	_hold(here + on * 2.5 + Vector3.UP * 1.45, here + Vector3.UP * 1.03, 42)
+	await Voice.talk(_walk.conversation, &"whose_pan")
+	# Over their shoulders, at Nell's.
+	_player.face_towards(door)
+	_twin.face_towards(door)
+	between.global_position = here - across * 1.0 + Vector3.UP * 0.5 + on * 0.2
+	_spirit.hold_at(between, true)
+	_hold(here - on * 2.7 + Vector3.UP * 1.75, door + Vector3.UP * 0.7, 36)
+	# Whatever is at the door is for you to come upon, not to be lit up here.
+	fights.hollow.hide()
+	var lamp: OmniLight3D = _light_at_nells()
+	await Voice.talk(_walk.conversation, &"get_back")
+	for actor: CharacterModel in [hero, clem]:
+		var face: FacePerformer = FacePerformer.of(actor)
+		if face != null:
+			face.set_mood(&"")
+			face.gaze_ahead()
+	hero.reach = 0.0
+	hero.hand_grip = 0.0
+	hero.reach_for = null
+	pan_held.queue_free()
+	lamp.queue_free()
+	fights.hollow.show()
+	fighter.pan_shown = Duellist.PanShown.WORN
+	lightning.min_intensity = threshold
+	_spirit.let_go()
+	between.queue_free()
+	_player.camera_rig.look_along(on)
+	# Setting off from in front of you, not past the lens.
+	_twin.global_position = _on_the_planks(here + across * 0.6 + on * 2.2)
+	_twin.reset_physics_interpolation()
+	_release()
+	_remind = 14
+
+
+# One light is still on at her door, and as you look at it, it goes out.
+func _light_at_nells() -> OmniLight3D:
+	var step: Marker3D = _world.get_node(^"NellsDoor") as Marker3D
+	var lamp: OmniLight3D = OmniLight3D.new()
+	add_child(lamp)
+	lamp.global_position = step.global_position + step.global_basis.z * 1.5 + Vector3.UP * 1.7
+	lamp.light_color = Color("ffb45e")
+	lamp.light_energy = 16.0
+	lamp.light_volumetric_fog_energy = 8.0
+	lamp.omni_range = 9.0
+	var out: Tween = lamp.create_tween()
+	out.tween_property(lamp, "light_energy", 0.0, 0.7).set_delay(1.1).set_ease(Tween.EASE_IN) \
+			.set_trans(Tween.TRANS_QUAD)
+	return lamp
+
+
+func _on_the_planks(spot: Vector3) -> Vector3:
+	var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			spot + Vector3.UP * 3.0, spot + Vector3.DOWN * 2.0)
+	down.exclude = [_player.get_rid(), _twin.get_rid()]
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(down)
+	if hit.is_empty():
+		return spot
+	var planks: Vector3 = hit["position"]
+	return planks
+
+
+# The fog has put you back on the way. Clem is with you.
+func _turned_back(way: Vector3) -> void:
+	companion.appear(way)
+	_spirit.snap_to_player()
+	_remind = 20
 
 
 func _chirp(seed: Driftseed) -> void:

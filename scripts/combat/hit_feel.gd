@@ -25,6 +25,8 @@ const REHEARSAL_FRAMES: int = 3
 @export var strike_shake: float = 0.06
 ## How far the strike that kills a crab (or flips it) shakes the camera, in metres.
 @export var kill_shake: float = 0.14
+## How far a cut that is turned away shakes the camera, in metres.
+@export var glance_shake: float = 0.02
 ## How far a parry shakes the camera, in metres.
 @export var parry_shake: float = 0.08
 ## How far a blow landing on the player shakes the camera, in metres.
@@ -65,8 +67,8 @@ var _glint_burst: CPUParticles3D = null
 
 
 func _ready() -> void:
-	_duellist.woodland_cut.connect(_on_woodland_cut)
 	_duellist.strike_landed.connect(_on_strike_landed)
+	_duellist.glanced.connect(_on_glanced)
 	_duellist.parried.connect(_on_parried)
 	_duellist.parried_perfectly.connect(_on_parried_perfectly)
 	_duellist.hurt.connect(_on_hurt)
@@ -119,33 +121,54 @@ static func strike_ticks(cut: KnifeCut, killed: bool, flipped: bool,
 	return cut.hitstop_ticks + (HitStop.CRITICAL_EXTRA_TICKS if critical else 0)
 
 
-func _on_woodland_cut(point: Vector3, killed: bool, cut: KnifeCut) -> void:
-	_hit_stop.freeze(strike_ticks(cut, killed, false))
-	var travel: Vector3 = Duellist.flat_direction(_model.global_position, point)
-	_burst(point + Vector3.UP * 0.59 - travel * 0.38, travel, 0.92, killed)
-	_camera_rig.shake(kill_shake if killed else strike_shake)
-
-
-func _on_strike_landed(crab: Crab, killed: bool, cut: KnifeCut) -> void:
-	var flipped: bool = crab.is_flipped() and cut.flips_lunging
-	_hit_stop.freeze(strike_ticks(cut, killed, flipped, crab.last_hit_critical))
-	var travel: Vector3 = Duellist.flat_direction(_model.global_position, crab.global_position)
-	var contact: Vector3 = crab.global_position + Vector3.UP * 0.43 - travel * 0.28
+# Every creature takes a cut the same way: the freeze, the painted stroke and
+# the shake. Where the stroke lands, and how the body answers, is its own.
+func _on_strike_landed(foe: Node3D, killed: bool, cut: KnifeCut) -> void:
+	var crab: Crab = foe as Crab
+	var critical: bool = crab != null and crab.last_hit_critical
+	var flipped: bool = crab != null and crab.is_flipped() and cut.flips_lunging
+	_hit_stop.freeze(strike_ticks(cut, killed, flipped, critical))
+	var from: Vector3 = _model.global_position
 	var major: bool = killed or flipped
-	var size: float = 1.05 if crab.last_hit_critical or cut.hitstop_ticks >= 7 else 0.8
-	if major:
-		size = 1.32
-	_burst(contact, travel, size, major)
+	var size: float = 1.32 if major else (1.1 if critical or cut.hitstop_ticks >= 7 else 0.92)
+	var travel: Vector3 = Duellist.flat_direction(from, foe.global_position)
+	var burst: ImpactBurst = ImpactBurst.new()
+	if crab != null:
+		burst.pull = crab.stroke_pull
+		burst.fleck = crab.stroke_fleck
+		burst.tone = crab.stroke_tone
+		size = minf(size, crab.stroke_limit)
+	_burst(burst, _contact(foe, from), travel, size, major)
 	# The bigger the blow, the bigger the shake.
 	var shake: float = strike_shake * float(cut.hitstop_ticks) / 4.0
-	_camera_rig.shake(kill_shake if killed or flipped else shake)
+	_camera_rig.shake(kill_shake if major else shake)
 
 
-func _burst(point: Vector3, travel: Vector3, size: float, major: bool,
+# Reached it, but it wasn't open: a few grey chips and a nudge, so with the
+# sound off it doesn't look like a miss. No freeze: nothing gave way.
+func _on_glanced(foe: Node3D) -> void:
+	var burst: ImpactBurst = ImpactBurst.new()
+	burst.dull = true
+	var from: Vector3 = _model.global_position
+	_burst(burst, _contact(foe, from), Duellist.flat_direction(from, foe.global_position),
+			1.0, false)
+	_camera_rig.shake(glance_shake)
+
+
+# Where a cut from [param from] meets [param foe], whatever its kind.
+func _contact(foe: Node3D, from: Vector3) -> Vector3:
+	if foe is Crab:
+		return (foe as Crab).strike_point(from)
+	if foe is Stumpback:
+		return (foe as Stumpback).strike_point(from)
+	return foe.global_position
+
+
+func _burst(burst: ImpactBurst, point: Vector3, travel: Vector3, size: float, major: bool,
 		parry: bool = false) -> void:
 	if get_viewport().get_camera_3d() == null:
+		burst.free()
 		return
-	var burst: ImpactBurst = ImpactBurst.new()
 	add_child(burst)
 	burst.start(_hit_stop, point, travel, size, major, parry)
 
@@ -158,7 +181,7 @@ func _on_parried() -> void:
 
 func _on_parried_perfectly() -> void:
 	_hit_stop.freeze(HitStop.FLIP_TICKS)
-	_burst(_sparks.global_position, -_model.global_basis.z, 1.15, true, true)
+	_burst(ImpactBurst.new(), _sparks.global_position, -_model.global_basis.z, 1.15, true, true)
 	_camera_rig.shake(kill_shake)
 
 
@@ -169,7 +192,7 @@ func _on_hurt(_halves: int) -> void:
 	var contact: Vector3 = _model.global_position + Vector3.UP * 0.77 - away * 0.28
 	if away == Vector3.UP:
 		contact = _model.global_position + Vector3.UP * 0.08
-	_burst(contact, away, 0.56, false)
+	_burst(ImpactBurst.new(), contact, away, 0.56, false)
 	if _duellist.is_invulnerable():
 		_end_rehearsal()
 		_light_rim()

@@ -61,6 +61,7 @@ const NO_CHAPTER: String = "Other"
 @export var spawn: StringName = &""
 ## Starts the night in Nell's house (home waters only), on this beat of it:
 ## "window" from asleep in bed, or knock, otis, cellar, mugs, dark, hide, vale.
+## "door" is later: on the way down to the knocking at Nell's.
 ## Brings the flags the night needs, so [member flags] can stay empty.
 @export var night: StringName = &""
 ## A cutscene to play once the scene is up: a file in data/dialogue, or
@@ -113,7 +114,7 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 	# Loaded here, not above: the editor workspace reads presets and has no use
 	# for the whole night.
 	const NightHouse = preload("res://scripts/night/night_house.gd")
-	if night != &"" and night not in NightHouse.BEATS:
+	if night not in [&"", BeatStarter.NightCheckpoint.DOOR] and night not in NightHouse.BEATS:
 		found.append("night: Nell's house has no beat '%s'" % night)
 	_check_run(found)
 	_check_quest(found)

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HollowMove" format=3]
+
+[ext_resource type="Script" path="res://hollow/move.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+clip = &"Pounce"
+strike_frame = 34
+open_frame = 50
+end_frame = 92
+tell_seconds = 1.25
+follow_seconds = 1.0
+commit_seconds = 0.3
+attack_seconds = 0.52
+opening_seconds = 1.55
+from_distance = 6.5
+least_distance = 3.2
+reach = 1.75
+arc_degrees = 80.0
+leap = 5.2
+can_parry = false

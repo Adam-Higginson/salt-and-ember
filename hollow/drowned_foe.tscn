@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://hollow/foe.tscn" id="1_foe"]
+
+[node name="Hollow" instance=ExtResource("1_foe")]
+notice_range = 24.0
+health_override = 360
+damage = 2
+drained = 1.0
+opening_limit = 35

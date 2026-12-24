@@ -1102,7 +1102,7 @@ A beat is a story moment you can start at. Beats are files in `data/beats/`.
 - **Use it:** F3 in the game, `beat <name>` in the console, or drag it onto a scene's `StartAtBeat` node for F6. F7 starts it again from clean.
 - A beat clears every flag, then sets its own, so it always starts the same way.
 - The home island's are in the chapter **Home**.
-- **Night** (home waters only) starts the night in Nell's house on one of its beats: `window` (asleep in bed), `knock`, `otis`, `cellar`, `mugs`, `dark`, `hide` or `vale`. It brings its own flags, and saves to a copy, so trying one never replaces your own storm night. Six are ready in the picker, under **The night in Nell's house**.
+- **Night** (home waters only) starts the night in Nell's house on one of its beats: `window` (asleep in bed), `knock`, `otis`, `cellar`, `mugs`, `dark`, `hide` or `vale`, or on `door`: on the path down from the shrine to the knocking at Nell's. It brings its own flags, and saves to a copy, so trying one never replaces your own storm night. Seven are ready in the picker, under **The night in Nell's house**.
 
 ## The checker
 

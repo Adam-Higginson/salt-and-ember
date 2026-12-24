@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HollowMove" format=3]
+
+[ext_resource type="Script" path="res://hollow/move.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+clip = &"Reach"
+strike_frame = 36
+open_frame = 44
+end_frame = 84

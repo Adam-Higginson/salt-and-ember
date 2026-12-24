@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 
 uniform float phase = 0.0;
 uniform float dispersal = 0.0;
+uniform float drained = 0.0;
 uniform bool fringe = false;
 uniform bool drifting = false;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
@@ -38,5 +39,6 @@ void fragment() {
 		ALBEDO += vec3(0.06, 0.095, 0.18) * (1.0 - UV.y);
 		opacity *= 0.65 * smoothstep(0.04, 0.78, UV.y);
 	}
+	ALBEDO = mix(ALBEDO, dot(ALBEDO, vec3(0.3, 0.45, 0.25)) * vec3(0.42, 0.44, 0.66), drained);
 	ALPHA = opacity * (drifting ? COLOR.a * 0.28 : 0.985) * (1.0 - dispersal);
 }

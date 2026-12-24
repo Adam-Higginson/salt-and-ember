@@ -419,9 +419,9 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
 	assert_bool(Game.pockets.wood_unlocked()).is_true()
 	assert_bool(player.is_stumbling()).is_false()
-	assert_object(lock.target).is_null()
+	# Locked on when you fell, so still locked on for the next try.
+	assert_object(lock.target).is_same(enemy)
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
-	lock.press()
 	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
 	# Start side-on. The first step must turn partway without sliding sideways.
 	enemy.rotation.y += PI * 0.5
@@ -463,6 +463,11 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 			assert_int(tell).is_less(first_tell)
 		_finish_opening(enemy, light_cut)
 	assert_int(enemy.phase).is_equal(Stumpback.Phase.FALL)
+	# The film that follows goes on from the recoil, instead of standing it up again.
+	var eyes: Node3D = enemy.rig._eyes
+	var thrown: Vector3 = eyes.position
+	await physics_ticks(runner, 1)
+	assert_vector(eyes.position).is_equal_approx(thrown, Vector3.ONE * 0.03)
 	# Winning pays Combat once (#743).
 	assert_int(Game.crafts.times_paid(Crafts.COMBAT, Ambush.XP_SOURCE)).is_equal(combat_paid + 1)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_greater(combat_xp)

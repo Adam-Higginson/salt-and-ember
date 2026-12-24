@@ -5,11 +5,22 @@ extends MeshInstance3D
 const GOLD: Color = Color("ffad44")
 const FOAM: Color = Color("fffbd4")
 const GLASS: Color = Color("58dfca")
+const RUST: Color = Color("c55932")
+const DULL: Color = Color("85827c")
 const LIFETIME: float = 0.45
 
 ## Shared by every burst and kept: with a material of its own, each burst made
 ## the graphics card's programs for it again, a hitch on every blow.
 static var _paint: StandardMaterial3D = null
+
+## How far the mark is pulled towards the camera, clear of the body it is on.
+var pull: float = 0.42
+## The second colour of the flecks a finishing blow throws.
+var fleck: Color = RUST
+## Laid over every colour: a dark place needs a dimmer mark.
+var tone: Color = Color.WHITE
+## A blow turned away: a few grey chips, and no stroke.
+var dull: bool = false
 
 var _ink: ImmediateMesh = ImmediateMesh.new()
 var _age: float = 0.0
@@ -34,7 +45,7 @@ func start(stop: HitStop, point: Vector3, travel: Vector3, size: float, major: b
 		# Pull the mark onto the near surface of the shell, including when
 		# the crab is upside down. Keep depth testing against scenery.
 		if not parry:
-			global_position += point.direction_to(camera.global_position) * 0.42
+			global_position += point.direction_to(camera.global_position) * pull
 		var local: Vector3 = camera.global_basis.inverse() * travel
 		_angle = Vector2(local.x, local.y).angle() if absf(local.x) > 0.15 else 0.38
 	mesh = _ink
@@ -80,12 +91,16 @@ func _process(delta: float) -> void:
 func _draw_burst() -> void:
 	_ink.clear_surfaces()
 	_ink.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _shared_paint())
+	if dull:
+		_draw_dull()
+		_ink.surface_end()
+		return
 	var flare: float = maxf(0.0, 1.0 - _age / 0.095)
 	if flare > 0.0:
 		var direction: Vector2 = Vector2.from_angle(_angle)
 		# A warm silhouette under the light keeps the strike legible against
-		# a flashing shell. Leave a sliver of air between the two strokes.
-		var shade: Color = Color("257975") if _accent == GLASS else Color("c55932")
+		# a pale shell. Leave a sliver of air between the two strokes.
+		var shade: Color = Color("257975") if _accent == GLASS else RUST
 		_sweep(direction, flare, 0.0, 0.115, shade, -0.006)
 		_sweep(direction, flare, 0.012, 0.095, _accent, 0.0)
 		_sweep(direction, flare, 0.012, 0.052, FOAM, 0.008)
@@ -95,8 +110,10 @@ func _draw_burst() -> void:
 			var reach: float = 0.24 if i % 2 == 0 else 0.16
 			_shard(Vector2.ZERO, axis, reach * flare, 0.034 * flare, _accent, 0.009)
 			_shard(Vector2.ZERO, axis, reach * flare * 0.77, 0.022 * flare, FOAM, 0.01)
-	if _major and _age < 0.19:
+	if _major and _accent == GLASS and _age < 0.19:
 		_ripple(_age / 0.19)
+	elif _major and _age < 0.1:
+		_scrape(_age / 0.1)
 	# The sparks part in a fan. On a finish, a second arc curls back through it.
 	var t: float = _age / LIFETIME
 	var out: float = 1.0 - pow(1.0 - t, 3.0)
@@ -108,7 +125,7 @@ func _draw_burst() -> void:
 		pos += Vector2.UP * 0.43 * t * t
 		var colour: Color = FOAM if i % 3 == 0 else _accent
 		if _major and i >= 10:
-			colour = GOLD if _accent == GLASS else GLASS
+			colour = GOLD if _accent == GLASS else fleck
 		var length: float = lerpf(0.12 + 0.035 * (i % 3), 0.012, out)
 		var width: float = 0.024 * (1.0 - t * t)
 		_shard(pos, axis.rotated(2.4 * t * sin(i * 8.0)), length, width, colour, 0.02)
@@ -121,7 +138,7 @@ func _sweep(axis: Vector2, strength: float, offset: float, width: float,
 	var normal: Vector2 = axis.orthogonal()
 	var a: Vector2 = Vector2.ZERO
 	var b: Vector2 = Vector2.ZERO
-	_ink.surface_set_color(colour)
+	_ink.surface_set_color(colour * tone)
 	for i: int in 13:
 		var t: float = i / 12.0
 		var bow: float = 4.0 * t * (1.0 - t)
@@ -137,7 +154,35 @@ func _sweep(axis: Vector2, strength: float, offset: float, width: float,
 		b = d
 
 
-# Two tapered crescents open out from decisive hits.
+# One dry brush mark dragged round with the finishing cut, broken once where
+# the bristles lift. A whole ring here looked like a target marker (#875).
+func _scrape(t: float) -> void:
+	var radius: float = 0.48 + 0.16 * t
+	for i: int in 22:
+		if i == 15:
+			continue
+		var u: float = i / 22.0
+		var angle: float = _angle + 0.1 + 1.15 * u
+		var thickness: float = 0.085 * pow(sin(PI * sqrt(u)), 1.5) * (1.0 - t)
+		thickness *= 0.75 + 0.25 * sin(i * 4.1)
+		var a: Vector2 = Vector2.from_angle(angle) * (radius + 0.09 * u)
+		var b: Vector2 = Vector2.from_angle(angle + 0.053) * (radius + 0.09 * (u + 0.045))
+		_ink.surface_set_color(_accent * tone)
+		var c: Vector2 = a - a.normalized() * thickness
+		var d: Vector2 = b - b.normalized() * thickness
+		for v: Vector2 in [a, b, c, c, b, d]:
+			_ink.surface_add_vertex(Vector3(v.x, v.y, -0.01))
+
+
+func _draw_dull() -> void:
+	var t: float = _age / LIFETIME
+	for i: int in 4:
+		var axis: Vector2 = Vector2.from_angle(_angle + PI + (i - 1.5) * 0.62)
+		var pos: Vector2 = axis * (0.05 + 0.34 * t * (2.0 - t)) + Vector2.DOWN * 0.5 * t * t
+		_shard(pos, axis, 0.1 * (1.0 - t), 0.018 * (1.0 - t), DULL, 0.0)
+
+
+# Two tapered crescents open out from a perfect parry.
 func _ripple(t: float) -> void:
 	var radius: float = 0.21 + 0.44 * t * (2.0 - t)
 	for side: int in 2:
@@ -146,7 +191,7 @@ func _ripple(t: float) -> void:
 			var a: Vector2 = Vector2.from_angle(angle)
 			var b: Vector2 = Vector2.from_angle(angle + 0.15)
 			var thickness: float = (1.0 - t) * (1.0 - i / 15.0) * 0.035
-			_ink.surface_set_color(_accent if i < 6 else FOAM)
+			_ink.surface_set_color((_accent if i < 6 else FOAM) * tone)
 			var outer: Vector2 = a * radius
 			var tip: Vector2 = b * radius
 			var inner: Vector2 = a * (radius - thickness)
@@ -159,7 +204,7 @@ func _ripple(t: float) -> void:
 func _shard(pos: Vector2, axis: Vector2, length: float, width: float, colour: Color,
 		depth: float) -> void:
 	var side: Vector2 = axis.orthogonal() * width
-	_ink.surface_set_color(colour)
+	_ink.surface_set_color(colour * tone)
 	for v: Vector2 in [pos - side, pos + axis * length, pos + side,
 			pos + side, pos - axis * length * 0.28, pos - side]:
 		_ink.surface_add_vertex(Vector3(v.x, v.y, depth))

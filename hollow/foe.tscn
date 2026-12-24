@@ -36,8 +36,6 @@ shape = SubResource("Body")
 
 [node name="ClawRight" type="Node3D" parent="Model"]
 
-[node name="LevelLabel" type="Label3D" parent="."]
-
 [node name="Chips" type="CPUParticles3D" parent="."]
 position = Vector3(0, 0.72, 0)
 amount = 32
