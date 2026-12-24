@@ -89,12 +89,24 @@ func test_every_planted_trunk_is_solid_and_the_planter_says_what_it_couldnt_plan
 	assert_int(planter.planted_count()).is_equal(30)
 	assert_int(planter.problems().size()).is_equal(1)
 	var trunks: int = 0
+	var thick: int = 0
+	var in_the_lens: int = 0
 	for child: Node in planter.get_children(true):
 		var body: StaticBody3D = child as StaticBody3D
-		if body != null:
-			assert_int(body.collision_layer).is_equal(IslandPiece.SOLID_LAYER)
-			trunks += body.get_child_count()
+		if body == null:
+			continue
+		# The camera's own copies of the thick trunks, which nothing walks into.
+		if body.collision_layer == TreePlanter.LENS_LAYER:
+			in_the_lens += body.get_child_count()
+			continue
+		assert_int(body.collision_layer).is_equal(IslandPiece.SOLID_LAYER)
+		trunks += body.get_child_count()
+		for trunk: Node in body.get_children():
+			var shape: CylinderShape3D = (trunk as CollisionShape3D).shape as CylinderShape3D
+			if shape.radius >= TreePlanter.THICK:
+				thick += 1
 	assert_int(trunks).is_equal(30)
+	assert_int(in_the_lens).is_equal(thick)
 
 
 func test_a_trunk_sits_where_its_tree_was_placed() -> void:

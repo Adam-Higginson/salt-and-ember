@@ -380,7 +380,9 @@ func impact() -> void:
 		tween.tween_callback(chip.queue_free)
 
 
-func hand_over() -> void:
+## Gives the clearing to the fight. [param thrown] is whether Clem has just been knocked down:
+## not on a retry, when they are out of the way already.
+func hand_over(thrown: bool = true) -> void:
 	_lens.dof_blur_amount = 0.0
 	_woods.silence = 1.0
 	_canopy.max_db = _wind_db
@@ -392,7 +394,11 @@ func hand_over() -> void:
 	_seed.hide()
 	_hero.shown_clip = &""
 	_enemy.rig.position = Vector3.ZERO
-	_fall(2.0)
+	if thrown:
+		_fall(2.0)
+	else:
+		_clem.position.y = _standing_height
+		_clem.shown_clip = &""
 	_stand(0, -2.06)
 
 

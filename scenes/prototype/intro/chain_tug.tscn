@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/chain_tug.gd" id="1_tug"]
+[ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="2_trigger"]
+[ext_resource type="AudioStream" path="res://assets/audio/sea/open_swell.wav" id="3_swell"]
+
+[node name="ChainTug" type="Node3D"]
+script = ExtResource("1_tug")
+
+[node name="Trigger" parent="." instance=ExtResource("2_trigger")]
+id = &"home_chain_tug"
+requires = &"home_first_watch and not home_at_nells"
+done = &"home_chain_felt"
+
+[node name="Swell" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_swell")
+volume_db = -40.0
+bus = &"Ambience"

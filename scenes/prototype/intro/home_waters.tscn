@@ -99,6 +99,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
 [ext_resource type="Script" path="res://scripts/maps/map_interior.gd" id="719_map_interior"]
 [ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="139_story_trigger"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/chain_tug.tscn" id="939_chain_tug"]
 [ext_resource type="Script" path="res://scripts/intro/nells_facade.gd" id="nell_facade"]
 [ext_resource type="Script" path="res://scripts/intro/nells_door.gd" id="nell_door"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
@@ -1582,6 +1583,11 @@ editor_description = "The last thing Clem points out from Nell's step (#904): th
 transform = Transform3D(-0.63920, -0.17217, -0.74952, 0.00000, 0.97462, -0.22388, 0.76904, -0.14311, -0.62298, -18.4, 15.1, 30.9)
 fov = 55.0
 far = 1200.0
+
+[node name="ChainTug" parent="." node_paths=PackedStringArray("chain", "twin") instance=ExtResource("939_chain_tug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 6.3, 23.9)
+chain = NodePath("../Chain")
+twin = NodePath("../Islanders/Twin")
 
 [node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "Where Clem stands to point out Tom's, Jo's and the hives (out_of_nells.dlg)."

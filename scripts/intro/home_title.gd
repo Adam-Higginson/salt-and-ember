@@ -132,6 +132,11 @@ var _island: Vector3
 var _camera: Camera3D = null
 var _attributes: CameraAttributesPractical = null
 var _swing: Swinging = null
+## The menu's sweep in to the island, while it's on screen, and how long the
+## skip button has been held over it.
+var _sweep: Tween = null
+var _sweep_held: float = 0.0
+var _sweep_skipped: bool = false
 var _tween: Tween = null
 var _lettering_tween: Tween = null
 var _prompt_tween: Tween = null
@@ -156,7 +161,8 @@ func _ready() -> void:
 		begin()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_watch_for_skip(delta)
 	match phase:
 		Phase.HELD, Phase.CHOOSING:
 			_light_the_name()
@@ -424,7 +430,10 @@ func _on_chosen(body: PlayerLook.Body) -> void:
 	# camera to its own, and neither should be seen. Putting the boat back
 	# waits for the black too, for the same reason.
 	if exit_fade != null:
-		await exit_fade.fade_out(exit_fade_seconds)
+		if _sweep_skipped:
+			exit_fade.cover_now()
+		else:
+			await exit_fade.fade_out(exit_fade_seconds)
 	if swept:
 		_put_the_boat_back()
 	_pull_back()
@@ -436,12 +445,27 @@ func _sweep_to_the_island() -> void:
 	var destination: Vector3 = eye + Vector3.UP * 6.0 + (_island - eye).normalized() * 72.0
 	var target: Vector3 = _island + Vector3.UP * 6.0
 	var facing: Quaternion = Basis.looking_at(target - destination).get_rotation_quaternion()
+	_sweep_held = 0.0
+	_sweep_skipped = false
 	var sweep: Tween = create_tween().set_parallel()
 	sweep.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	sweep.tween_property(_camera, "global_position", destination, SWEEP_SECONDS)
 	sweep.tween_property(_camera, "quaternion", facing, SWEEP_SECONDS)
 	sweep.tween_property(_camera, "fov", 36.0, SWEEP_SECONDS)
+	_sweep = sweep
 	await sweep.finished
+	_sweep = null
+
+
+# Holding the skip button ends the sweep, as it ends a part of a film.
+func _watch_for_skip(delta: float) -> void:
+	if _sweep == null or _sweep_skipped or not Input.is_action_pressed(Conversation.SKIP_ACTION):
+		_sweep_held = 0.0
+		return
+	_sweep_held += delta
+	if _sweep_held >= Conversation.SKIP_HOLD_SECONDS:
+		_sweep_skipped = true
+		_sweep.custom_step(SWEEP_SECONDS)
 
 
 # [method frame_island] moved the boat out to compose the island behind the
