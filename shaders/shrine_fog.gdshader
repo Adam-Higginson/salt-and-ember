@@ -8,6 +8,12 @@ uniform float radius = 4.;
 uniform float thick : hint_range(0., 1.) = 0.;
 uniform float seed = 0.;
 uniform float glow = 0.;
+// How much of it stands up as a wall, how brightly its edge burns, and how far
+// back the bank lies from that edge.
+uniform float wall : hint_range(0., 1.) = 1.;
+uniform float lip = 0.;
+uniform float depth = 9.;
+uniform vec3 centre = vec3(0.);
 uniform vec3 lamp = vec3(0.);
 uniform bool flat_bank = false;
 uniform sampler2D depth_map : hint_depth_texture, repeat_disable, filter_nearest;
@@ -17,10 +23,12 @@ uniform vec3 warm : source_color = vec3(1., .62, .25);
 varying vec3 place;
 varying vec3 local;
 
+// Whole numbers, so two cells always agree about the corner they share.
 float hash(vec3 p) {
-	p = fract(p * .3183099 + .1);
-	p *= 17.;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+	uvec3 q = uvec3(ivec3(p)) * uvec3(1597334673u, 3812015801u, 2798796415u);
+	uint n = (q.x ^ q.y ^ q.z) * 1597334673u;
+	n ^= n >> 15u;
+	return float(n) / 4294967295.;
 }
 
 float noise(vec3 x) {
@@ -55,16 +63,24 @@ void fragment() {
 	float a;
 	float rim = 0.;
 	if (flat_bank) {
-		float edge = length(local.xz) - radius * .93 + (body - .5) * 1.1;
-		a = smoothstep(-.12, .55, edge) * (1. - smoothstep(6.5, 9., length(local.xz)));
+		float out_from = length(place.xz - centre.xz);
+		float edge = out_from - radius * .93 + (body - .5) * 1.1;
+		a = smoothstep(-.12, .55, edge) * (1. - smoothstep(depth * .45, depth, edge));
 		a *= .45 + .75 * body;
-		// Where his light stops: a bright lip of mist along the grass.
-		rim = exp(-pow((edge - .3) / .26, 2.)) * smoothstep(0., .5, glow);
+		a *= 1. - smoothstep(13., 16.5, length(local.xz));
+		// Where his light stops: a bright lip of mist along the grass, torn.
+		float torn = smoothstep(.3, .62, curl);
+		rim = exp(-pow((edge - .3) / (.17 + .22 * lip), 2.)) * smoothstep(0., .5, glow);
+		rim *= mix(.3 + .7 * torn, 1., clamp(lip, 0., 1.) * .6);
 		a = max(a, rim * .8);
 	} else {
 		float up = local.y;
 		float top = 1. - smoothstep(1.7, 4.1, up + (curl - .5) * 2.6);
-		a = (.34 + .66 * smoothstep(.3, .66, body)) * top;
+		a = (.34 + .66 * smoothstep(.3, .66, body)) * top * wall;
+		// From outside the ring you see where the wall turns away: no edge there.
+		vec2 out_of_it = normalize(local.xz);
+		vec2 seen_from = normalize(place.xz - CAMERA_POSITION_WORLD.xz);
+		a *= smoothstep(.1, .65, abs(dot(out_of_it, seen_from)));
 	}
 	float off = dot(place - lamp, place - lamp);
 	float near = 1. / (1. + (flat_bank ? .35 : 3.) * off);
@@ -72,7 +88,7 @@ void fragment() {
 	vec3 shade = mix(dark, pale, .16 + .5 * fold);
 	// Only the folds nearest his light catch it: the rest stays cold.
 	shade += warm * glow * near * (.1 + fold * fold) * (flat_bank ? .5 : .8);
-	shade += mix(pale, warm, .75) * rim * (.6 + .9 * glow * near);
+	shade += mix(pale, warm, .55 + .3 * near) * rim * (.28 + .8 * glow * near + 1.5 * lip);
 	// Melts into whatever it touches, and into the lens, with no cut edge.
 	vec4 behind = INV_PROJECTION_MATRIX
 			* vec4(SCREEN_UV * 2. - 1., texture(depth_map, SCREEN_UV).r, 1.);

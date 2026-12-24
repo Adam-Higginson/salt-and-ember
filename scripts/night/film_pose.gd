@@ -9,8 +9,11 @@ const HAIR: String = "HairSprings"
 var home: Transform3D = Transform3D.IDENTITY
 ## How many seconds into the shot.
 var at: float = 0.0
+## How much of the shot given to [method blend_with] shows, 0 to 1.
+var share: float = 0.0
 
 var _shot: Animation
+var _other: Animation
 var _turns: Dictionary[int, int] = {}
 var _hips: int = -1
 var _place: int = -1
@@ -28,6 +31,7 @@ func join(rig: Skeleton3D) -> void:
 ## Takes up [param shot], reading the tracks that start with [param who].
 func cut_to(shot: Animation, who: String) -> void:
 	_shot = shot
+	_other = null
 	at = 0.0
 	_turns.clear()
 	var rig: Skeleton3D = get_skeleton()
@@ -45,14 +49,36 @@ func cut_to(shot: Animation, who: String) -> void:
 		springs.reset()
 
 
+## Lays [param other] over the shot that's up, by [member share]: the same
+## moments, played another way.
+func blend_with(other: Animation) -> void:
+	_other = other
+
+
 func _process_modification() -> void:
 	var rig: Skeleton3D = get_skeleton()
 	if rig == null or _shot == null or _hips < 0 or _place < 0:
 		return
 	for bone: int in _turns:
-		rig.set_bone_pose_rotation(bone, _shot.rotation_track_interpolate(_turns[bone], at))
+		rig.set_bone_pose_rotation(bone, _turn(_turns[bone]))
 	# The hips are where they stood on the island, wherever the actor's root is.
-	var stood: Transform3D = home * Transform3D(
-			Basis(_shot.rotation_track_interpolate(_spin, at)),
-			_shot.position_track_interpolate(_place, at))
+	var stood: Transform3D = home * Transform3D(Basis(_turn(_spin)), _spot())
 	rig.set_bone_global_pose(_hips, rig.global_transform.affine_inverse() * stood)
+
+
+func _turn(track: int) -> Quaternion:
+	var turn: Quaternion = _shot.rotation_track_interpolate(track, at)
+	if _other != null and share > 0.0:
+		var same: int = _other.find_track(_shot.track_get_path(track), Animation.TYPE_ROTATION_3D)
+		if same >= 0:
+			turn = turn.slerp(_other.rotation_track_interpolate(same, at), share)
+	return turn
+
+
+func _spot() -> Vector3:
+	var spot: Vector3 = _shot.position_track_interpolate(_place, at)
+	if _other != null and share > 0.0:
+		var same: int = _other.find_track(_shot.track_get_path(_place), Animation.TYPE_POSITION_3D)
+		if same >= 0:
+			spot = spot.lerp(_other.position_track_interpolate(same, at), share)
+	return spot
