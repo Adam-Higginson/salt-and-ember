@@ -272,9 +272,20 @@ uniform vec4 iris_colour : source_color;
 uniform vec3 eye_motion;
 varying vec4 cornea;
 uniform vec4 scarf_dye : source_color = vec4(0.0);
+// A twin's scarf is painted and modelled into the one mesh. Taken off, what is
+// crimson under it is drawn in close and painted as the nightshirt's collar.
+uniform float scarf_off = 0.0;
+uniform vec4 collar_colour : source_color = vec4(0.74, 0.57, 0.47, 1.0);
 global uniform vec2 wind_direction;
 global uniform float wind_strength;
 global uniform float wind_gust;
+
+
+// How much of a twin's paint is the scarf's crimson, 0 to 1.
+float scarf_cloth(vec3 colour) {
+	float red = (colour.r - max(colour.b, colour.g)) / max(0.001, colour.r);
+	return smoothstep(0.64, 0.805, red);
+}
 
 
 void vertex() {
@@ -285,6 +296,10 @@ void vertex() {
 		breeze *= 0.58 + 0.5 * sin(phase) + 0.21 * sin(phase * 2.17);
 		breeze.y = 0.23 * sin(phase + 0.8);
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * breeze * flex;
+	}
+	if (twin_body && scarf_off > 0.0 && COLOR.b > 0.0) {
+		float worn = scarf_cloth(textureLod(albedo_texture, UV, 2.0).rgb) * COLOR.b;
+		VERTEX -= NORMAL * 0.02 * worn * scarf_off;
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y;
 	// Soaked through by 0.8: the line runs from over the head to the feet.
@@ -605,10 +620,12 @@ void fragment() {
 		over = mix(over, paint * vec3(1.45, 1.05, 0.85), smoothstep(0.72, 0.9, speckle) * 0.8);
 		paint = mix(paint, mix(under, over, top), shell);
 	}
-	if (twin_body && scarf_dye.a > 0.0) {
+	if (twin_body && scarf_off > 0.0) {
+		float bare = scarf_cloth(paint) * step(0.01, COLOR.b) * scarf_off;
+		paint = mix(paint, collar_colour.rgb * clamp(0.55 + paint.r * 1.6, 0.0, 1.0), bare);
+	} else if (twin_body && scarf_dye.a > 0.0) {
 		// Dye only the original crimson, retaining its painted folds.
-		float red = (paint.r - max(paint.b, paint.g)) / max(0.001, paint.r);
-		float dye = smoothstep(0.64, 0.805, red) * COLOR.b * scarf_dye.a;
+		float dye = scarf_cloth(paint) * COLOR.b * scarf_dye.a;
 		paint = mix(paint, scarf_dye.rgb * paint.r * 4.3, dye);
 	}
 	if (twin_cheeks) {

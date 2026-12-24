@@ -95,12 +95,17 @@ class Ribbon extends RefCounted:
 
 	## See [method GrassPath.reaches].
 	func reaches(rect: Rect2) -> bool:
+		return not line.is_empty() and bounds().intersects(rect, true)
+
+
+	## The rectangle outside which [method weight_at] is always 0. Empty with no line.
+	func bounds() -> Rect2:
 		if line.is_empty():
-			return false
-		var bounds: Rect2 = Rect2(line[0], Vector2.ZERO)
+			return Rect2()
+		var around: Rect2 = Rect2(line[0], Vector2.ZERO)
 		for point: Vector2 in line:
-			bounds = bounds.expand(point)
-		return bounds.grow(width * 0.5 + maxf(edge_fade, 0.001) + ragged).intersects(rect, true)
+			around = around.expand(point)
+		return around.grow(width * 0.5 + maxf(edge_fade, 0.001) + ragged)
 
 
 	## See [method GrassPath.change_at].

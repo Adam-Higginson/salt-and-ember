@@ -11,12 +11,19 @@ var changer: Callable = Callable()
 
 func _ready() -> void:
 	if go_on_start:
-		go.call_deferred()
+		_start.call_deferred()
 
 
 ## Whether any slot has a saved voyage to carry on.
 static func has_saved_voyage() -> bool:
 	return VoyageSlots.last_played() != 0
+
+
+func _start() -> void:
+	# Run from the editor, the game goes straight to its title.
+	if not OS.has_feature("editor"):
+		await DlssMark.show_over(self)
+	go()
 
 
 ## Goes to the shared title.

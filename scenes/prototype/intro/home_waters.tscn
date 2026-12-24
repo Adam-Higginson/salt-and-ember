@@ -99,6 +99,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/evening_cues.gd" id="138_evening_cues"]
 [ext_resource type="Script" path="res://scripts/maps/map_interior.gd" id="719_map_interior"]
 [ext_resource type="PackedScene" path="res://scenes/story/story_trigger.tscn" id="139_story_trigger"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/chain_tug.tscn" id="939_chain_tug"]
 [ext_resource type="Script" path="res://scripts/intro/nells_facade.gd" id="nell_facade"]
 [ext_resource type="Script" path="res://scripts/intro/nells_door.gd" id="nell_door"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/nells_kitchen.tscn" id="140_nells_kitchen"]
@@ -1583,6 +1584,11 @@ transform = Transform3D(-0.63920, -0.17217, -0.74952, 0.00000, 0.97462, -0.22388
 fov = 55.0
 far = 1200.0
 
+[node name="ChainTug" parent="." node_paths=PackedStringArray("chain", "twin") instance=ExtResource("939_chain_tug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.6, 6.3, 23.9)
+chain = NodePath("../Chain")
+twin = NodePath("../Islanders/Twin")
+
 [node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "Where Clem stands to point out Tom's, Jo's and the hives (out_of_nells.dlg)."
 position = Vector3(-25.6, 14.35, 31.25)
@@ -1590,6 +1596,10 @@ position = Vector3(-25.6, 14.35, 31.25)
 [node name="NellsStepOut" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "On Nell's step, facing out: where you stand after walking out of her cottage (out_of_nells.dlg)."
 transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -24.98, 14.35, 32.56)
+
+[node name="NellsBucketSpot" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Where you empty the cleaning bucket once Nell's house is clean (#951). Move it to move the prompt and the close-up. Its height is the ground's."
+transform = Transform3D(0.8192, 0, 0.5735, 0, 1, 0, -0.5735, 0, 0.8192, -23.96, 14.35, 31.84)
 
 [node name="NellsDoorway" parent="." instance=ExtResource("139_story_trigger")]
 editor_description = "Nell's front door, from outside: once your twin has gone in (home_at_nells), Interact opens the door and plays into_nells.dlg, a fade into the kitchen. Every time."

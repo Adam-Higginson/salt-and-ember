@@ -48,12 +48,17 @@ class Footprint extends RefCounted:
 
 	## See [method GrassClearing.reaches].
 	func reaches(rect: Rect2) -> bool:
+		return ground.size() >= 3 and bounds().intersects(rect, true)
+
+
+	## The rectangle outside which [method weight_at] is always 0. Empty with no ground.
+	func bounds() -> Rect2:
 		if ground.size() < 3:
-			return false
-		var bounds: Rect2 = Rect2(ground[0], Vector2.ZERO)
+			return Rect2()
+		var around: Rect2 = Rect2(ground[0], Vector2.ZERO)
 		for corner: Vector2 in ground:
-			bounds = bounds.expand(corner)
-		return bounds.grow(maxf(margin, 0.001)).intersects(rect, true)
+			around = around.expand(corner)
+		return around.grow(maxf(margin, 0.001))
 
 
 func _ready() -> void:

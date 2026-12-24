@@ -14,7 +14,7 @@ const ENDING: String = ".dlg"
 ## The files that hold remarks (things said in passing, see [Remark]) rather
 ## than conversations.
 const REMARK_FILES: Array[StringName] = [&"ambient", &"moments", &"home_waters", &"home_ambient",
-		&"home_errand", &"home_night", &"fights",
+		&"home_errand", &"home_night", &"fights", &"chain_tug",
 		&"home_greetings", &"home_company", &"lost_ship_talk", &"reactions"]
 
 static var _trees: Dictionary[StringName, DialogueTree] = {}

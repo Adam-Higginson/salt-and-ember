@@ -127,6 +127,17 @@ func test_the_bubble_comes_back_when_the_wall_is_gone() -> void:
 	assert_float(_speaker.bubble.sight).is_equal(1.0)
 
 
+func test_the_camera_s_copy_of_a_trunk_hides_no_bubble() -> void:
+	var runner: GdUnitSceneRunner = _build()
+	var lens: StaticBody3D = static_box(Vector3(3, 4, 0.3), Vector3(0, 2, -2))
+	lens.collision_layer = TreePlanter.LENS_LAYER
+	_player.get_parent().add_child(lens)
+
+	await physics_ticks(runner, 3)
+
+	assert_bool(_speaker.is_seen()).is_true()
+
+
 # The player on a floor and a quick-talking speaker ahead, with a wall
 # between them if [param walled].
 func _build(walled: bool = false) -> GdUnitSceneRunner:
