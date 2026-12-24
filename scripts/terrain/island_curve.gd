@@ -41,6 +41,8 @@ const OFF_GROUND: float = 0.3
 @export_tool_button("Fit ground", "Terrain3D") var fit_button: Callable = fit_ground
 
 var _generation: int = 0
+# Whether it was given what it draws (see take_over), so needn't build it.
+var _given: bool = false
 
 
 func _enter_tree() -> void:
@@ -53,7 +55,12 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	rebuild()
+	if _given:
+		_given = false
+		_settle_in()
+		rebuilt.emit()
+	else:
+		rebuild()
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -81,6 +88,27 @@ func rebuild() -> void:
 		_build()
 	rebuilt.emit()
 	update_configuration_warnings()
+
+
+## Takes what [param other] has drawn, instead of building the same again: for a second
+## copy of the island that comes in as the first one goes (#982). Call it before this one
+## is in the tree. Takes nothing, and builds as usual, unless the two are the same line in
+## the same place. Returns whether it took it.
+func take_over(other: IslandCurve) -> bool:
+	if is_inside_tree() or not other.is_node_ready() or not is_same_line(other):
+		return false
+	var drawn: Array[Node] = []
+	for child: Node in other.get_children(true):
+		if child.has_meta(Unsaved.DRAWN):
+			drawn.append(child)
+	if drawn.is_empty():
+		return false
+	for child: Node in drawn:
+		other.remove_child(child)
+		Unsaved.keep(self, child)
+	_take(other)
+	_given = true
+	return true
 
 
 ## The island's terrain, or null.
@@ -202,6 +230,35 @@ func _group() -> StringName:
 ## Draws it. The nodes go in through [method Unsaved.keep].
 func _build() -> void:
 	pass
+
+
+## Takes what [param _other] remembers of what it drew, after [method take_over].
+func _take(_other: IslandCurve) -> void:
+	pass
+
+
+## Does what [method _build] does to the island round it, when it was given what it draws.
+func _settle_in() -> void:
+	pass
+
+
+## Whether [param other] is the same line: everything set on the two by hand is the same,
+## and so is where they are.
+func is_same_line(other: IslandCurve) -> bool:
+	if other.get_script() != get_script() or curve == null or other.curve == null:
+		return false
+	if curve.point_count != other.curve.point_count or transform != other.transform:
+		return false
+	for i: int in curve.point_count:
+		if curve.get_point_position(i) != other.curve.get_point_position(i):
+			return false
+	for property: Dictionary in get_property_list():
+		var usage: int = property["usage"]
+		var name: StringName = property["name"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE \
+				and get(name) != other.get(name):
+			return false
+	return true
 
 
 ## The rectangle (x, z, metres) [method _fit] works in.

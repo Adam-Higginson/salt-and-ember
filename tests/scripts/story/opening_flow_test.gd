@@ -243,6 +243,24 @@ func test_each_beat_is_prepared_before_it_is_in_the_tree_and_started_after() -> 
 	assert_bool(seen["in_tree_at_start"]).is_true()
 
 
+func test_the_sea_is_heard_through_the_dark_and_then_let_go() -> void:
+	_flow.fade = auto_free((load("res://ui/screen_fade.tscn") as PackedScene).instantiate())
+	add_child(_flow.fade)
+	_flow.fade.fade_seconds = 0.05
+	var heard: Array[float] = []
+	var next: FlowBeat = _beat(&"b")
+	next.sea_across = true
+	next.prepare = func(_root: Node) -> void:
+		for sea: Node in _flow.find_children("*", "SeaAcross", true, false):
+			heard.append((sea as SeaAcross).level)
+	_flow.beats = [_beat(&"a"), next]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_array(heard).is_equal([1.0])
+	await get_tree().create_timer(0.3).timeout
+	assert_array(_flow.find_children("*", "SeaAcross", true, false)).is_empty()
+
+
 func test_a_hand_over_waits_while_the_game_is_paused() -> void:
 	var held: FlowBeat = _beat(&"a")
 	held.start = func(_root: Node) -> void: pass

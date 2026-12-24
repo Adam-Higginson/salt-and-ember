@@ -120,7 +120,17 @@ func _build() -> void:
 	water.walked_paths = walked
 	Unsaved.keep_in_world(self, water)
 	water.build(IslandPath.STONE_MATERIAL)
-	if not Engine.is_editor_hint():
+	_settle_in()
+
+
+func _take(other: IslandCurve) -> void:
+	water = (other as IslandStream).water
+	(other as IslandStream).water = null
+
+
+func _settle_in() -> void:
+	var terrain: Terrain3D = ground()
+	if terrain != null and not Engine.is_editor_hint():
 		terrain.render_layers |= Waterfall.WET_LAYER
 
 

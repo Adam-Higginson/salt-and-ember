@@ -11,6 +11,7 @@ const FRACTURE: AudioStream = preload("res://assets/audio/briar/split.wav")
 const CURTAIN: Shader = preload("res://shaders/iron_curtain.gdshader")
 const LastLight = preload("res://scripts/intro/last_light.gd")
 const NightSpray = preload("res://scripts/night/night_spray.gd")
+const LandingRocks = preload("res://scripts/terrain/landing_rocks.gd")
 const PLUME: PackedScene = preload("res://scenes/prototype/intro/iron_spray.tscn")
 
 # Whole paths: a published build only carries the pack files it finds named.
@@ -67,6 +68,15 @@ var _last: LastLight = LastLight.new()
 @onready var _black: ColorRect = $Screen/Black
 
 
+func _enter_tree() -> void:
+	# Before any of it is built. Home is only looked at here, so what's slow to make solid
+	# needn't be (#982).
+	(get_node(^"Island/Terrain") as Terrain3D).collision_mode = Terrain3DCollision.DISABLED
+	(get_node(^"Island/BackLanding") as LandingRocks).solid = false
+	for piece: Node in get_node(^"Island/Objects").find_children("*", "IslandPiece", true, false):
+		(piece as IslandPiece).walk_through = true
+
+
 func _ready() -> void:
 	super()
 	ending = null
@@ -98,6 +108,27 @@ func _ready() -> void:
 	_last.setup(twin, twin_to, _shot)
 	_shot.make_current()
 	_frame_flight(0.0)
+
+
+## Takes the stream, paths and walls that [param home], an island about to go, has already
+## built, so this one needn't build them again (#982). Call it before this is in the tree.
+## It takes all of them or none: the stream's fords and the gaps in the walls are where the
+## paths run, so one line changed here means the rest must be built round it. Returns how
+## many it took.
+func take_over(home: Node) -> int:
+	var same: Dictionary[IslandCurve, IslandCurve] = {}
+	var mine: Node = get_node(^"Island")
+	for node: Node in mine.find_children("*", "IslandCurve", true, false):
+		var line: IslandCurve = node as IslandCurve
+		var other: IslandCurve = home.get_node_or_null(mine.get_path_to(line)) as IslandCurve
+		if other == null or not line.is_same_line(other):
+			return 0
+		same[line] = other
+	var taken: int = 0
+	for line: IslandCurve in same:
+		if line.take_over(same[line]):
+			taken += 1
+	return taken
 
 
 func begin() -> bool:

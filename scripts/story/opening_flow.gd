@@ -175,6 +175,7 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 	var sweep: FlowBeat = FlowBeat.make(&"sweep", SWEEP_SCENE)
 	sweep.done_signal = &"finished"
 	sweep.leave_white = false
+	sweep.sea_across = true
 	sweep.prepare = func(root: Node) -> void:
 		var beat: TheBreak = root as TheBreak
 		beat.begin_on_start = false
@@ -569,6 +570,11 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 
 func _play(beat: FlowBeat) -> void:
 	var first: bool = _scene == null
+	var sea: SeaAcross = null
+	if beat.sea_across and not first and fade != null:
+		sea = SeaAcross.new()
+		add_child(sea)
+		sea.come_in(fade.fade_seconds)
 	if not first and fade != null and not fade.is_covering():
 		# Under white or black, whichever the beat that's ending leaves by.
 		if _leaving_white:
@@ -589,6 +595,8 @@ func _play(beat: FlowBeat) -> void:
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
+		(next as StormBreak).take_over(crossing.get_node(^"Island"))
+	var hair: Array[Resource] = CharacterModel.hair_about()
 	_remove_scene()
 	if not first:
 		# Under the cover. The next scene may read a save as it comes in, and the
@@ -603,6 +611,7 @@ func _play(beat: FlowBeat) -> void:
 	elif _panel != null:
 		_panel.watch(next, LOADED)
 	add_child(next)
+	hair.clear()
 	if _cover != null:
 		_cover.settle()
 	if _panel != null:
@@ -652,6 +661,9 @@ func _play(beat: FlowBeat) -> void:
 		_cover.lift()
 		_cover = null
 	elif fade != null:
+		if sea != null:
+			# Slower than the picture: the new place's own sea is up at once.
+			sea.go_out(fade.fade_seconds * 2.0)
 		await fade.fade_in(open_seconds if first else -1.0)
 	if waiting:
 		_read_ahead_of(beat, next)

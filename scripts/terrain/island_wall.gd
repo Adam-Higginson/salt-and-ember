@@ -64,6 +64,11 @@ func _build() -> void:
 	spots = walls.spots
 
 
+func _take(other: IslandCurve) -> void:
+	stones = (other as IslandWall).stones
+	spots = (other as IslandWall).spots
+
+
 ## The wall's face (x, z), which way each point looks and its top there.
 func _layout() -> Dictionary:
 	var points: PackedVector3Array = world_points()
