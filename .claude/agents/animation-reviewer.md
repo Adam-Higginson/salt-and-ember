@@ -40,5 +40,5 @@ Work through the frames in order. For each one, ask where the weight is, what is
 - Name the clip and the frame or time, the body part, what is wrong, and the correction in degrees, centimetres or frames.
 - Say where the fault is likely to be: the clip itself, the retargeting, the prop's attachment to the hand, the blend, or the code that starts it. A grip that is wrong the same way in every frame is usually the attachment.
 - New and corrected animation is made in **Blender** and imported, never posed by code in the engine. Suggest fixes that fit that. Replacing an approved clip or buying one needs the user's OK, so say when a fix would mean that.
-- If you weren't given a close-up of a hand that holds something, the verdict is CAN'T JUDGE. Ask for it.
+- Never give SHIP without a close-up of every hand that holds something. If you can already see a must-fix, say NOT YET and ask for the close-ups as well; if not, say CAN'T JUDGE and ask for them.
 - You can't confirm smoothness from stills. Name the moments a person should watch at full speed.

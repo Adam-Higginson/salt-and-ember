@@ -35,5 +35,5 @@ Couldn't judge  (what, and the evidence that would settle it)
 What works      (one or two lines: what to protect while fixing the rest)
 ```
 - **SHIP:** you would put your name to this version as it is. There's no "SHIP if". If something has to change first, it's NOT YET.
-- **CAN'T JUDGE:** the evidence misses something your verdict depends on.
+- **CAN'T JUDGE:** you see nothing to hold it for, but the evidence misses something a SHIP depends on. If you can already see a must-fix, it's NOT YET.
 - **On a second look,** go through your own earlier must-fixes one by one against the new evidence, not against what you're told was done. Raise something new only if the change caused it or it's serious.
