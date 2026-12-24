@@ -274,6 +274,28 @@ func test_the_near_carpet_is_dense_enough_to_hide_the_ground() -> void:
 	assert_float(IslandGrass.SLOPE.y).is_greater_equal(45.0)
 
 
+func test_a_nearer_grass_setting_ends_both_layers_sooner_and_leaves_no_gap() -> void:
+	var far: IslandGrass = _island.get_node("FarGrass") as IslandGrass
+	var at: Vector3 = LOOKS[2]
+	_grass.update(at)
+	var full: int = _grass.drawn()
+	for level: int in range(1, GameSettings.GRASS_REACHES.size()):
+		GameSettings.set_grass(level)
+		_grass.update(at)
+		assert_int(_grass.drawn()).is_between(1, full - 1)
+		var ends: float = far.fade_gone * PictureDetail.grass_share()
+		assert_float(far.thickness_at(ends)).is_zero()
+		assert_float(_grass.thickness_at(0.0)).is_equal(1.0)
+		# One layer or the other is growing all the way out to where it ends.
+		for step: int in 18:
+			var distance: float = ends * step / 20.0
+			assert_float(maxf(_grass.thickness_at(distance), far.thickness_at(distance))) \
+					.is_greater(0.1)
+	GameSettings.set_grass(0)
+	_grass.update(at)
+	assert_int(_grass.drawn()).is_equal(full)
+
+
 func test_squares_out_of_reach_are_freed() -> void:
 	_carpet_at(LOOKS[0])
 	var first: Array[Vector2i] = []

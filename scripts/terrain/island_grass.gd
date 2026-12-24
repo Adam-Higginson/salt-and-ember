@@ -155,6 +155,11 @@ static var grows_by_itself: bool = true
 ## The squares grown so far, by their place on the grid.
 var chunks: Dictionary[Vector2i, Chunk] = {}
 
+## How much of its made distances the grass grows out to (the player's setting,
+## [method PictureDetail.grass_share], #928).
+var _share: float = 1.0
+## Where [method update] last grew the grass round.
+var _updated_at: Vector3 = Vector3.INF
 var _clearers: PackedVector4Array = PackedVector4Array()
 var _fields: Array[Rect2] = []
 var _clearers_built: bool = false
@@ -232,6 +237,8 @@ func _ready() -> void:
 	_flower_mesh = patch_mesh(4, spacing * 0.8, 3, true)
 	_blade_material = _material(false)
 	_flower_material = _material(true)
+	if not Engine.is_editor_hint():
+		apply_reach()
 
 
 func _exit_tree() -> void:
@@ -261,6 +268,20 @@ func _process(delta: float) -> void:
 	push_from(at, tail)
 
 
+## Takes how far off the grass grows from the player's setting. The squares
+## follow by themselves, unless a film is holding the grass where it grew it.
+func apply_reach() -> void:
+	var share: float = PictureDetail.grass_share()
+	if share == _share:
+		return
+	_share = share
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		_set_fades(material)
+	_tended_at = Vector3.INF
+	if not is_processing() and _updated_at.is_finite():
+		update(_updated_at)
+
+
 ## Has the blades lean away from [param at] (a foot on the ground), within
 ## [member push_radius] metres.
 func push_from(at: Vector3, tail: Vector3 = Vector3.ZERO) -> void:
@@ -275,6 +296,7 @@ func push_from(at: Vector3, tail: Vector3 = Vector3.ZERO) -> void:
 func update(at: Vector3, most: int = -1) -> void:
 	# The camera's carpet works out its squares afresh after this.
 	_tended_at = Vector3.INF
+	_updated_at = at
 	var wanted: Array[Vector2i] = squares_near(at)
 	_free_out_of_reach(at)
 	var grown: int = 0
@@ -346,13 +368,14 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 		return found
 	# How far each is and its place, so sorting them needs no more questions.
 	var ranked: PackedVector3Array = PackedVector3Array()
-	var reach: int = ceili(fade_gone / CHUNK)
+	var gone: float = fade_gone * _share
+	var reach: int = ceili(gone / CHUNK)
 	var middle: Vector2i = Vector2i(floori(at.x / CHUNK), floori(at.z / CHUNK))
 	for j: int in range(-reach, reach + 1):
 		for i: int in range(-reach, reach + 1):
 			var cell: Vector2i = middle + Vector2i(i, j)
 			var near: float = _nearest(cell, at)
-			if near > fade_gone or near + CHUNK * sqrt(2.0) < fade_in.x:
+			if near > gone or near + CHUNK * sqrt(2.0) < fade_in.x * _share:
 				continue
 			if not _has_grass.has(cell):
 				_has_grass[cell] = _any_grass(Rect2(Vector2(cell) * CHUNK, Vector2.ONE * CHUNK))
@@ -368,9 +391,9 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 ## How thick the carpet is [param distance] metres from the camera, 0 to 1:
 ## the same curve the shader thins it by.
 func thickness_at(distance: float) -> float:
-	var thick: float = 1.0 - smoothstep(fade_full, fade_gone, distance)
+	var thick: float = 1.0 - smoothstep(fade_full * _share, fade_gone * _share, distance)
 	if fade_in.y > 0.0:
-		thick *= smoothstep(fade_in.x, fade_in.y, distance)
+		thick *= smoothstep(fade_in.x * _share, fade_in.y * _share, distance)
 	return thick
 
 
@@ -655,7 +678,7 @@ func _square_thickness(cell: Vector2i, at: Vector3, slack: float = 0.0) -> float
 	if fade_in.y > 0.0:
 		# A far layer is thickest at fade_in.y, which may lie inside the square.
 		var far: float = near + CHUNK * sqrt(2.0) + slack * 2.0
-		thick = maxf(thick, thickness_at(clampf(fade_in.y, near, far)))
+		thick = maxf(thick, thickness_at(clampf(fade_in.y * _share, near, far)))
 	return thick
 
 
@@ -673,7 +696,8 @@ func _free_out_of_reach(at: Vector3) -> void:
 	var gone: Array[Vector2i] = []
 	for cell: Vector2i in chunks:
 		var near: float = _nearest(cell, at)
-		if near > fade_gone + CHUNK * 0.5 or near + CHUNK * sqrt(2.0) < fade_in.x - CHUNK * 0.5:
+		if near > fade_gone * _share + CHUNK * 0.5 \
+				or near + CHUNK * sqrt(2.0) < fade_in.x * _share - CHUNK * 0.5:
 			gone.append(cell)
 	for cell: Vector2i in gone:
 		_free_chunk(chunks[cell])
@@ -788,14 +812,18 @@ func _material(heads: bool) -> ShaderMaterial:
 	material.set_shader_parameter(&"sheen_color", sheen_color)
 	material.set_shader_parameter(&"push_radius", push_radius)
 	material.set_shader_parameter(&"push_strength", 0.9 if push_radius > 0.0 else 0.0)
-	material.set_shader_parameter(&"fade_full", fade_full)
-	material.set_shader_parameter(&"fade_gone", fade_gone)
-	material.set_shader_parameter(&"fade_in_from", fade_in.x)
-	material.set_shader_parameter(&"fade_in_to", fade_in.y)
+	_set_fades(material)
 	material.set_shader_parameter(&"tint_from_instance", not heads)
 	material.set_shader_parameter(&"flower_heads", heads)
 	material.set_shader_parameter(&"head_scale", 1.1)
 	return material
+
+
+func _set_fades(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"fade_full", fade_full * _share)
+	material.set_shader_parameter(&"fade_gone", fade_gone * _share)
+	material.set_shader_parameter(&"fade_in_from", fade_in.x * _share)
+	material.set_shader_parameter(&"fade_in_to", fade_in.y * _share)
 
 
 ## Whether anything grows in [param rect] (x, z): the painted ground there

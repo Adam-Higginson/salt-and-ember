@@ -100,30 +100,31 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Fullscreen: Off"
 
-[node name="RenderScale" type="Button" parent="SystemPage/Board/Options"]
+[node name="AdvancedGraphics" type="Button" parent="SystemPage/Board/Options"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Render scale: 150%"
+text = "Advanced graphics"
 
-[node name="FrameCap" type="Button" parent="SystemPage/Board/Options"]
+[node name="Advanced" type="VBoxContainer" parent="SystemPage/Board"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Frame rate cap: Off"
+visible = false
+layout_mode = 0
+offset_left = 91.0
+offset_top = 14.0
+offset_right = 241.0
+offset_bottom = 150.0
+theme_override_constants/separation = 0
+alignment = 1
 
-[node name="Shadows" type="Button" parent="SystemPage/Board/Options"]
+[node name="AdvancedBack" type="Button" parent="SystemPage/Board"]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Shadows: High"
-
-[node name="StoneShadows" type="Button" parent="SystemPage/Board/Options"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Pebble shadows: On"
-
-[node name="DrawDistance" type="Button" parent="SystemPage/Board/Options"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Draw distance: Far"
+visible = false
+layout_mode = 0
+offset_left = 95.0
+offset_top = 172.0
+offset_right = 245.0
+offset_bottom = 188.0
+text = "Back"
 
 [node name="Quitting" type="VBoxContainer" parent="SystemPage/Board"]
 layout_mode = 0

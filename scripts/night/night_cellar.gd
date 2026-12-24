@@ -215,7 +215,7 @@ func _model(path: String, at: Vector3, size: Vector3, turn: float) -> void:
 func fit(house: Node3D) -> void:
 	for lamp: Node in house.find_children("*", "Light3D", true, false):
 		var light: Light3D = lamp as Light3D
-		if not light.shadow_enabled:
+		if not PictureDetail.made_with_shadow(light):
 			light.light_cull_mask &= ~LAYER
 			_spared.append(light)
 	house.add_child(self)

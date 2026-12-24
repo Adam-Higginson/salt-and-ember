@@ -99,3 +99,26 @@ func test_each_cellar_wall_stops_the_camera_by_itself() -> void:
 			walls += 1
 			assert_int(child.get_child_count()).is_equal(1)
 	assert_int(walls).is_greater(4)
+
+
+## The lamps that cast shadows light the cellar, the rest would shine through its
+## roof: that is how they were made, whatever the player's setting (#928).
+func test_the_cellar_is_lit_alike_with_lamp_shadows_on_or_off() -> void:
+	for on: bool in [true, false]:
+		GameSettings.set_lamp_shadows(on)
+		var house: Node3D = Node3D.new()
+		auto_free(house)
+		var lamps: Array[OmniLight3D] = []
+		for casts: bool in [true, false]:
+			var lamp: OmniLight3D = OmniLight3D.new()
+			lamp.shadow_enabled = casts
+			house.add_child(lamp)
+			lamp.owner = house
+			lamps.append(lamp)
+		add_child(house)
+		var before: int = lamps[0].light_cull_mask
+		var cellar: Cellar = Cellar.new()
+		cellar.fit(house)
+		assert_int(lamps[0].light_cull_mask).is_equal(before)
+		assert_int(lamps[1].light_cull_mask).is_not_equal(before)
+	GameSettings.restore_defaults()

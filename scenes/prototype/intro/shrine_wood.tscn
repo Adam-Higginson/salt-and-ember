@@ -1158,7 +1158,7 @@ light_energy = 2.4
 spot_range = 5.5
 spot_angle = 17.0
 
-[node name="ShrineSun" type="SpotLight3D" parent="Lights" unique_id=1093021629]
+[node name="ShrineSun" type="SpotLight3D" parent="Lights" unique_id=1093021629 groups=["keeps_shadow"]]
 transform = Transform3D(-0.19906044, 0.5788213, -0.79078496, 0, 0.80693394, 0.5906417, 0.9799872, 0.117573395, -0.16062863, -25.599998, 27, 96.299995)
 light_color = Color(1, 0.8745098, 0.6117647, 1)
 light_energy = 2.15
