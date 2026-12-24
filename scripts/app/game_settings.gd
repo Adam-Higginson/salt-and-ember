@@ -52,6 +52,8 @@ static var _draw_distance: int = 0
 static var _lamp_shadows: bool = true
 static var _grass: int = 0
 static var _effects: int = 0
+## The player's own render scale, while DLSS has the say over the real one.
+static var _own_scale: float = 1.0
 
 
 ## How loud the game is, from 0 to 1. 0 while it's muted.
@@ -93,8 +95,11 @@ static func toggle_fullscreen() -> void:
 	save()
 
 
-## The render scale the game is drawn at now (see [constant RENDER_SCALES]).
+## The render scale the player chose (see [constant RENDER_SCALES]). It is what
+## the game is drawn at, unless [Dlss] is on: then this one waits its turn.
 static func render_scale() -> float:
+	if Dlss.is_on():
+		return _own_scale
 	var root: Window = _root()
 	return root.scaling_3d_scale if root != null else default_render_scale()
 
@@ -110,14 +115,35 @@ static func set_render_scale(scale: float) -> void:
 
 
 ## Moves on to the next render scale offered, round to the first after the last.
+## Does nothing while DLSS decides it.
 static func next_render_scale() -> void:
+	if Dlss.is_on():
+		return
 	set_render_scale(RENDER_SCALES[(_index_of_scale(render_scale()) + 1) % RENDER_SCALES.size()])
 
 
-## "Render scale: 150%", or "Render scale: 67% (FSR)".
+## "Render scale: 150%", "Render scale: 67% (FSR)", or that DLSS decides it.
 static func render_scale_text() -> String:
+	if Dlss.is_on():
+		return "Render scale: Set by DLSS"
 	return "Render scale: %d%%%s" % [roundi(render_scale() * 100.0),
 			" (FSR)" if render_scale() < 1.0 else ""]
+
+
+## Moves on to the next DLSS mode ([constant Dlss.MODES]), round to Off after the
+## last. The presets leave it alone, like the frame-rate cap.
+static func next_dlss() -> void:
+	set_dlss((Dlss.mode() + 1) % Dlss.MODES.size())
+
+
+static func set_dlss(mode: int) -> void:
+	_set_dlss(mode)
+	save()
+
+
+## "NVIDIA DLSS: Quality".
+static func dlss_text() -> String:
+	return "NVIDIA DLSS: %s" % Dlss.MODES[Dlss.mode()]
 
 
 ## The frame-rate cap now, in frames a second; 0 is none.
@@ -323,6 +349,7 @@ static func save() -> void:
 	file.set_value("interface", "knows_show_hud", knows_show_hud)
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
 	file.set_value(_DISPLAY, "render_scale", render_scale())
+	file.set_value(_DISPLAY, "dlss", Dlss.MODES[Dlss.mode()])
 	file.set_value(_DISPLAY, "frame_cap", frame_cap())
 	file.set_value(_DISPLAY, "shadows", SHADOW_LEVELS[_shadow_level])
 	file.set_value(_DISPLAY, "stone_shadows", _stone_shadows)
@@ -361,6 +388,7 @@ static func load_saved() -> void:
 	_talking = clampf(_number(file.get_value(_AUDIO, "talking", 1.0), 1.0), 0.0, 1.0)
 	_set_render_scale(_number(file.get_value(_DISPLAY, "render_scale",
 			default_render_scale()), default_render_scale()))
+	_set_dlss(Dlss.MODES.find(str(file.get_value(_DISPLAY, "dlss", ""))))
 	var cap: int = roundi(_number(file.get_value(_DISPLAY, "frame_cap", 0), 0.0))
 	Engine.max_fps = cap if FRAME_CAPS.has(cap) else 0
 	_shadow_level = maxi(SHADOW_LEVELS.find(str(file.get_value(_DISPLAY, "shadows", ""))), 0)
@@ -388,6 +416,7 @@ static func restore_defaults() -> void:
 	AudioServer.set_bus_mute(MASTER_BUS, false)
 	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
 	_talking = 1.0
+	_set_dlss(Dlss.OFF)
 	_set_render_scale(default_render_scale())
 	Engine.max_fps = 0
 	steady_hud = false
@@ -423,19 +452,28 @@ static func _set_volume(value: float) -> void:
 		AudioServer.set_bus_volume_linear(MASTER_BUS, clamped)
 
 
+# The player's own scale is put to the window again after a change, so turning
+# DLSS off brings it back.
+static func _set_dlss(mode: int) -> void:
+	var own: float = render_scale()
+	Dlss.put(mode)
+	_set_render_scale(own)
+
+
 # Only the scales offered: anything else (an old file, a hand edit) is the
 # nearest of them.
 static func _set_render_scale(scale: float) -> void:
+	_own_scale = RENDER_SCALES[_index_of_scale(scale)]
 	var root: Window = _root()
 	if root == null:
 		return
 	# FSR only enlarges, so it is off before the scale can go above 1.
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	root.scaling_3d_scale = RENDER_SCALES[_index_of_scale(scale)]
+	root.scaling_3d_scale = _own_scale
 	# FSR 1 and not 2, which took half as much graphics time again (#928) and
 	# can't tell how anything a shader moves, like the grass, has moved.
 	root.fsr_sharpness = FSR_SOFTNESS
-	if root.scaling_3d_scale < 1.0:
+	if _own_scale < 1.0:
 		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 
 

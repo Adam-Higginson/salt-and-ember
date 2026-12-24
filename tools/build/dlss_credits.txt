@@ -1,0 +1,7 @@
+
+
+NVIDIA DLSS
+This build includes NVIDIA DLSS.
+© NVIDIA Corporation. NVIDIA, the NVIDIA logo, GeForce, GeForce RTX and DLSS are
+trademarks or registered trademarks of NVIDIA Corporation in the U.S. and other
+countries. NVIDIA's own licences are in the nvidia folder beside the game.

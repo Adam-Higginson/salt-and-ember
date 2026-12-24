@@ -20,3 +20,7 @@ __pycache__/
 
 # Terrain3D writes a temp copy of its DLL while the editor has it loaded
 addons/terrain_3d/bin/~*
+
+# NVIDIA's own files and logo (#962): never in this public repo. How to get
+# them is in docs/dlss.md.
+addons/latency_upscaling/bin/nvidia/

@@ -1,0 +1,121 @@
+extends GameTestSuite
+## Tests for the DLSS setting (#962), with a stand-in for the addon: CI has no
+## graphics card, and no library for it.
+
+
+## What the game asks of the addon, and no more.
+class FakeAddon extends RefCounted:
+	var supported: bool = true
+	var dlss_enabled: bool = true
+	var dlss_quality: int = -1
+
+
+	func is_dlss_supported() -> bool:
+		return supported
+
+
+var _addon: FakeAddon = null
+var _file: String = "user://test_dlss%s_%d.cfg" % [OS.get_environment("TEST_SHARD"),
+		OS.get_process_id()]
+
+
+func before_test() -> void:
+	_addon = FakeAddon.new()
+	Dlss.stand_in = _addon
+	GameSettings.restore_defaults()
+
+
+func after_test() -> void:
+	GameSettings.path = ""
+	GameSettings.restore_defaults()
+	Dlss.stand_in = null
+	DirAccess.remove_absolute(_file)
+
+
+func test_it_is_off_until_chosen_and_steps_through_every_mode_and_round_again() -> void:
+	assert_bool(Dlss.is_on()).is_false()
+	assert_bool(_addon.dlss_enabled).is_false()
+	var asked: Array[int] = []
+	for i: int in Dlss.MODES.size() - 1:
+		GameSettings.next_dlss()
+		assert_bool(_addon.dlss_enabled).is_true()
+		assert_bool(asked.has(_addon.dlss_quality)).is_false()
+		asked.append(_addon.dlss_quality)
+	GameSettings.next_dlss()
+	assert_int(Dlss.mode()).is_equal(Dlss.OFF)
+	assert_bool(_addon.dlss_enabled).is_false()
+
+
+func test_the_row_is_only_there_where_dlss_works() -> void:
+	assert_bool(_has_row()).is_true()
+	_addon.supported = false
+	assert_bool(_has_row()).is_false()
+
+
+func test_it_decides_the_render_scale_and_gives_the_players_own_back() -> void:
+	GameSettings.set_render_scale(1.25)
+	GameSettings.set_dlss(Dlss.MODES.find("Quality"))
+	# The addon draws at a scale of its own while it is on.
+	get_tree().root.scaling_3d_scale = 0.5
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.25, 0.001)
+	assert_str(GameSettings.render_scale_text()).contains("DLSS")
+	GameSettings.next_render_scale()
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.25, 0.001)
+
+	GameSettings.set_dlss(Dlss.OFF)
+
+	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
+
+
+func test_a_preset_leaves_it_alone() -> void:
+	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
+	GraphicsPreset.named("Low").use()
+	assert_str(Dlss.MODES[Dlss.mode()]).is_equal("DLAA")
+	assert_object(GraphicsPreset.now()).is_same(GraphicsPreset.named("Low"))
+
+
+func test_it_comes_back_next_time_with_the_players_own_scale() -> void:
+	GameSettings.path = _file
+	GameSettings.set_render_scale(1.25)
+	GameSettings.set_dlss(Dlss.MODES.find("Balanced"))
+	get_tree().root.scaling_3d_scale = 0.5
+	GameSettings.save()
+	GameSettings.path = ""
+	GameSettings.restore_defaults()
+	GameSettings.path = _file
+
+	GameSettings.load_saved()
+
+	assert_str(Dlss.MODES[Dlss.mode()]).is_equal("Balanced")
+	assert_bool(_addon.dlss_enabled).is_true()
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.25, 0.001)
+
+
+func test_a_choice_kept_from_a_better_card_changes_nothing_on_this_one() -> void:
+	_addon.supported = false
+	GameSettings.set_render_scale(1.25)
+	GameSettings.set_dlss(Dlss.MODES.find("Quality"))
+	assert_bool(Dlss.is_on()).is_false()
+	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
+	assert_str(GameSettings.render_scale_text()).is_equal("Render scale: 125%")
+
+
+func test_the_logo_needs_both_the_library_and_the_picture_beside_the_game() -> void:
+	var where: String = "user://test_nvidia%s_%d" % [OS.get_environment("TEST_SHARD"),
+			OS.get_process_id()]
+	DirAccess.make_dir_recursive_absolute(where)
+	assert_bool(DlssMark.is_carried(where)).is_false()
+	FileAccess.open(where.path_join(DlssMark.LOGO), FileAccess.WRITE).close()
+	assert_bool(DlssMark.is_carried(where)).is_false()
+	FileAccess.open(where.path_join(DlssMark.LIBRARY), FileAccess.WRITE).close()
+	assert_bool(DlssMark.is_carried(where)).is_true()
+	for file: String in DirAccess.get_files_at(where):
+		DirAccess.remove_absolute(where.path_join(file))
+	DirAccess.remove_absolute(where)
+
+
+func _has_row() -> bool:
+	for row: GraphicsRows.Row in GraphicsRows.all():
+		if row.name == "Dlss":
+			return true
+	return false

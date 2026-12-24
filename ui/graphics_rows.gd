@@ -27,10 +27,17 @@ static func preset() -> Row:
 	return Row.new("Graphics", GraphicsPreset.text, GraphicsPreset.next)
 
 
-## The advanced page's rows, in order.
+## The advanced page's rows, in order. DLSS is there only where it works.
 static func all() -> Array[Row]:
+	var rows: Array[Row] = [preset()]
+	if Dlss.is_offered():
+		rows.append(Row.new("Dlss", GameSettings.dlss_text, GameSettings.next_dlss))
+	rows.append_array(_everywhere())
+	return rows
+
+
+static func _everywhere() -> Array[Row]:
 	return [
-		preset(),
 		Row.new("RenderScale", GameSettings.render_scale_text, GameSettings.next_render_scale),
 		Row.new("FrameCap", GameSettings.frame_cap_text, GameSettings.next_frame_cap),
 		Row.new("Shadows", GameSettings.shadows_text, GameSettings.next_shadow_level),

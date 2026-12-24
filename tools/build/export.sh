@@ -11,6 +11,13 @@
 # builds and makes the GitHub Release. It also works by hand in Git Bash, to
 # try a build before publishing:
 #   tools/build/export.sh
+#
+# NVIDIA's DLSS files are never in a build made that way, even when this
+# computer has them: their licence asks for NVIDIA's approval before the game is
+# given to anyone with them in (docs/dlss.md). For a build that stays on your own
+# computers:
+#   WITH_NVIDIA=1 tools/build/export.sh
+#
 # It needs the art in assets/third_party/ (see CLAUDE.md) and the Godot
 # export templates. Set GODOT to use another Godot binary.
 set -euo pipefail
@@ -26,6 +33,22 @@ for needed in assets/third_party/kaykit_restaurant \
 		exit 1
 	fi
 done
+
+nvidia=addons/latency_upscaling/bin/nvidia
+if [ -n "${WITH_NVIDIA:-}" ]; then
+	# Anyone can download what this public repo's Actions make. Only the private
+	# art repo's own build may carry them.
+	if [ -n "${CI:-}" ] && [ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/restaurant-assets" ]; then
+		echo "error: this build could be downloaded by anyone, so it can't carry NVIDIA's files." >&2
+		exit 1
+	fi
+	for needed in nvngx_dlss.dll nvngx_dlss.license.txt geforce_rtx_logo.png; do
+		if [ ! -s "$nvidia/$needed" ]; then
+			echo "error: $nvidia/$needed is missing (see docs/dlss.md)." >&2
+			exit 1
+		fi
+	done
+fi
 
 commit="$(git rev-parse --short=7 HEAD)"
 rm -rf builds
@@ -46,6 +69,11 @@ trap restore EXIT
 # The Terrain3D editor UI expects a selected terrain even in headless exports.
 # Leave its native runtime enabled. The EXIT trap restores the editor setup.
 sed -E 's@"res://addons/terrain_3d/plugin\.cfg", ?@@g' builds/project.godot.bak > project.godot
+# The addon's editor plugin is what copies NVIDIA's files beside the game, so
+# without it they stay out.
+if [ -z "${WITH_NVIDIA:-}" ]; then
+	sed -i -E 's@, ?"res://addons/latency_upscaling/plugin\.cfg"@@g' project.godot
+fi
 
 echo "== Importing"
 GODOT="$GODOT" tools/build/import.sh
@@ -70,7 +98,27 @@ done
 mkdir -p builds/extras/licences
 cp CREDITS.txt builds/extras/
 cp assets/fonts/OFL-*.txt builds/extras/licences/
+cp addons/latency_upscaling/LICENSE builds/extras/licences/latency_upscaling-MIT.txt
+cp addons/latency_upscaling/THIRD_PARTY_NOTICES.md \
+	builds/extras/licences/latency_upscaling-notices.txt
 cp -r builds/extras/. builds/windows/
+
+if [ -n "${WITH_NVIDIA:-}" ]; then
+	test -s builds/windows/nvidia/nvngx_dlss.dll || {
+		echo "error: the export left NVIDIA's files out." >&2
+		exit 1
+	}
+	cp "$nvidia/geforce_rtx_logo.png" builds/windows/nvidia/
+	cat tools/build/dlss_credits.txt >> builds/windows/CREDITS.txt
+elif find builds/windows builds/extras \( -iname "nvngx*" -o -iname "sl.*.dll" \
+		-o -iname "*nvidia*" -o -iname "*rtx*" \) | grep .; then
+	echo "error: this build carries NVIDIA's files, and mustn't." >&2
+	exit 1
+fi
+if unzip -l builds/macos/SaltAndEmber.zip | grep -iE "nvngx|/sl\.|nvidia"; then
+	echo "error: the Mac build carries NVIDIA's files, and mustn't." >&2
+	exit 1
+fi
 
 # The smoke test supplies host libraries, so check the actual release libraries
 # independently before running it.
@@ -107,9 +155,11 @@ status=0
 	> ../smoke.log 2>&1) || status=$?
 rm -rf "$scratch" "$smoke"
 # Require positive evidence of reaching play, including when Godot exits early
-# with status zero. The usual resources-still-in-use message is shutdown noise.
+# with status zero. The usual resources-still-in-use message is shutdown noise,
+# and the DLSS addon has no library for Linux, where CI runs this Windows pack.
 if (( status != 0 )) || ! grep -Fxq "Reached the opening conversation" builds/smoke.log ||
-	grep -E "ERROR|Parse Error" builds/smoke.log | grep -v "resources still in use at exit"; then
+	grep -E "ERROR|Parse Error" builds/smoke.log | grep -v "resources still in use at exit" |
+	grep -vE "^ERROR: .*GDExtension .*latency_upscaling\.gdextension|^ERROR: Error loading extension: 'res://addons/latency_upscaling/"; then
 	echo "error: exported game failed the New Game check (exit $status)." >&2
 	cat builds/smoke.log >&2
 	exit 1
@@ -117,3 +167,6 @@ fi
 
 du -sh builds/windows builds/macos
 echo "== Built $LABEL"
+if [ -n "${WITH_NVIDIA:-}" ]; then
+	echo "This build carries NVIDIA's files: keep it to your own computers (docs/dlss.md)."
+fi
