@@ -119,7 +119,9 @@ func _process(delta: float) -> void:
 	position = _start + Vector3.UP * rise * lift + _drift * through
 	# Big ones pop in large and settle.
 	var pop: float = 1.0 + (0.5 * (1.0 - minf(through * 5.0, 1.0)) if big else 0.0)
-	scale = Vector3.ONE * pop
+	var view: Viewport = get_viewport()
+	scale = Vector3.ONE * pop \
+			* SpeechBubble3D.scale_through(view.get_camera_3d(), view.get_visible_rect().size)
 	# Fades over its last half.
 	var alpha: float = clampf(2.0 - through * 2.0, 0.0, 1.0)
 	modulate.a = alpha

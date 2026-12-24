@@ -16,6 +16,9 @@ const PIXEL_SIZE: float = 0.017
 const DETAIL: int = 4
 ## Nearer than this, in metres, the bubble stops getting bigger on screen.
 const NEAR: float = 3.0
+## The lens you play through, in degrees up and down. A closer one magnifies
+## everything, so words in the world shrink to keep their size on screen.
+const ORDINARY_FOV: float = 75.0
 ## It starts to fade at the first distance, in metres, and is gone by the second.
 const FADE_START: float = 9.0
 const FADE_END: float = 13.0
@@ -166,6 +169,20 @@ static func scale_at(distance: float) -> float:
 	return ratio if ratio < 1.0 else sqrt(ratio)
 
 
+## How much smaller than usual to make words that sit in the world, seen
+## through a lens [param degrees] up and down: 1 through [constant ORDINARY_FOV]
+## or a wider one, less the closer the lens is.
+static func lens_scale(degrees: float) -> float:
+	return minf(1.0, tan(deg_to_rad(degrees) / 2.0) / tan(deg_to_rad(ORDINARY_FOV) / 2.0))
+
+
+## [method lens_scale] of [param camera], on a screen shaped like [param screen].
+static func scale_through(camera: Camera3D, screen: Vector2) -> float:
+	if camera == null or camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return 1.0
+	return lens_scale(CameraRig.vertical_fov(camera, screen.x / screen.y))
+
+
 ## How much distance fades the bubble at [param distance] metres, 1 to 0.
 static func fade_at(distance: float) -> float:
 	return 1.0 - smoothstep(FADE_START, FADE_END, distance)
@@ -220,7 +237,8 @@ func _follow() -> void:
 		return
 	var tip: Vector3 = _anchor.get_global_transform_interpolated().origin
 	var distance: float = camera.global_position.distance_to(tip)
-	var unit: float = PIXEL_SIZE * scale_at(distance)
+	var unit: float = PIXEL_SIZE * scale_at(distance) \
+			* scale_through(camera, get_viewport().get_visible_rect().size)
 	var wide: float = _face.size.x * unit
 	var tall: float = _face.size.y * unit
 	var view: Basis = camera.global_basis

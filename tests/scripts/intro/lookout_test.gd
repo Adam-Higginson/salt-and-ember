@@ -3,6 +3,7 @@ extends GameTestSuite
 
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+const FlagWave = preload("res://scripts/intro/flag_wave.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 var _saved: Dictionary
@@ -37,6 +38,7 @@ func test_skipping_during_the_time_cut_cannot_restart_dialogue() -> void:
 	await _play_address(true)
 
 
+# The flag you carry down is never waved here, and the Returners still tie up.
 func test_bedtime_waits_for_the_family_conversation() -> void:
 	await _play_address(false)
 
@@ -83,10 +85,17 @@ func _play_address(skip: bool) -> void:
 	var heard_family: bool = false
 	var skipped: bool = false
 	var restored: bool = false
-	for tick: int in 1700:
+	var flew: bool = false
+	for tick: int in 2200:
 		await physics_ticks(runner, 1)
 		if Game.dialogue.is_set(&"home_bedtime"):
 			break
+		var flag: FlagWave = ambush.get(&"_wave") as FlagWave
+		if is_instance_valid(flag):
+			flew = true
+			# Waved in one of these walks, never touched in the other.
+			if skip:
+				flag.wave()
 		if talk.is_active() and talk.section() == &"crossing_on":
 			if skip and not restored:
 				Game.dialogue.restore(Game.dialogue.to_dict())
@@ -114,6 +123,7 @@ func _play_address(skip: bool) -> void:
 			assert_bool(player.controls_enabled).is_false()
 		if talk.is_waiting_for_player():
 			talk.press()
+	assert_bool(flew).is_true()
 	if skip:
 		assert_bool(skipped).is_true()
 	else:
