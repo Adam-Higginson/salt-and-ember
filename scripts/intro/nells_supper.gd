@@ -210,7 +210,9 @@ func _help(delta: float) -> void:
 		# Posed, as at the pot, Clem's arm and head are the pose's alone.
 		if _talk.is_active() or _helper.is_directed():
 			_helper.reach = 0.0
-			_helper.head_turn = 0.0
+			# In a talk the head is the conversation's, turning to who speaks.
+			if _helper.is_directed():
+				_helper.head_turn = 0.0
 			return
 		_elapsed += delta
 		_helper.watch = _bread
