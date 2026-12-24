@@ -28,9 +28,19 @@ var _asked: int = 0
 ## Every model and picture from the packs named in [param scene], the scenes
 ## inside it and the resources they use, once each.
 static func named_in(scene: PackedScene) -> PackedStringArray:
+	return _named_from(scene)
+
+
+## Every model and picture from the packs that [param place] and what's in it will ask
+## for, before it's in the tree.
+static func named_on(place: Node) -> PackedStringArray:
+	return _named_from(place)
+
+
+static func _named_from(first: Object) -> PackedStringArray:
 	var found: Dictionary[String, bool] = {}
 	var seen: Dictionary[Object, bool] = {}
-	var waiting: Array[Object] = [scene]
+	var waiting: Array[Object] = [first]
 	while not waiting.is_empty():
 		var next: Object = waiting.pop_back()
 		if next == null or seen.has(next):
@@ -38,8 +48,12 @@ static func named_in(scene: PackedScene) -> PackedStringArray:
 		seen[next] = true
 		if next is PackedScene:
 			_look_in_scene(next as PackedScene, found, waiting)
+		elif next is Node:
+			for child: Node in (next as Node).get_children():
+				waiting.append(child)
+			_look_in_scripted(next, found, waiting)
 		elif next is Resource:
-			_look_in_resource(next as Resource, found, waiting)
+			_look_in_scripted(next, found, waiting)
 	return PackedStringArray(found.keys())
 
 
@@ -89,17 +103,17 @@ static func _look_in_scene(scene: PackedScene, found: Dictionary[String, bool],
 			_look_at(state.get_node_property_value(node, property), found, waiting)
 
 
-static func _look_in_resource(resource: Resource, found: Dictionary[String, bool],
+static func _look_in_scripted(thing: Object, found: Dictionary[String, bool],
 		waiting: Array[Object]) -> void:
 	# The engine's own kinds (meshes, textures) can't name a pack file, and
 	# reading a mesh's properties copies all of it.
-	if resource.get_script() == null:
+	if thing.get_script() == null:
 		return
-	for property: Dictionary in resource.get_property_list():
+	for property: Dictionary in thing.get_property_list():
 		var usage: int = property["usage"]
 		if usage & PROPERTY_USAGE_STORAGE:
 			var name: StringName = property["name"]
-			_look_at(resource.get(name), found, waiting)
+			_look_at(thing.get(name), found, waiting)
 
 
 static func _look_at(value: Variant, found: Dictionary[String, bool],

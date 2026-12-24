@@ -233,6 +233,14 @@ func _staff_store() -> void:
 # Keep the banks beyond the outer ships, independent of the fog that closes
 # around the rowboat. The sea follows the boat, but the horizon stays put.
 func _add_horizon() -> void:
+	_horizon_banks = horizon_banks()
+	_horizon = _horizon_banks.material_override as ShaderMaterial
+	add_child(_horizon_banks)
+	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
+
+
+## The fog banks along the horizon, all the way round.
+static func horizon_banks() -> MeshInstance3D:
 	var ring: CylinderMesh = CylinderMesh.new()
 	ring.top_radius = 810.0
 	ring.bottom_radius = 810.0
@@ -247,10 +255,7 @@ func _add_horizon() -> void:
 	banks.mesh = ring
 	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	banks.material_override = paint
-	add_child(banks)
-	_horizon = paint
-	_horizon_banks = banks
-	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
+	return banks
 
 
 func _ready() -> void:
@@ -530,8 +535,13 @@ func _arrive() -> void:
 
 
 func _set_swell(fraction: float) -> void:
-	for index: int in _title_waves.layers.size():
-		_title_waves.layers[index].amplitude = _normal_waves.layers[index].amplitude * fraction
+	set_swell(_title_waves, _normal_waves, fraction)
+
+
+## Makes [param waves] as high as a [param fraction] of [param normal]'s.
+static func set_swell(waves: WaveSettings, normal: WaveSettings, fraction: float) -> void:
+	for index: int in waves.layers.size():
+		waves.layers[index].amplitude = normal.layers[index].amplitude * fraction
 
 
 func _on_title_started() -> void:

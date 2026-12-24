@@ -22,6 +22,8 @@ const RING: float = 5.0
 
 ## Whose cutscenes can be skipped.
 @export var conversation: Conversation
+## Or what can be skipped before there is a conversation (#974).
+var overture: Overture = null
 ## The sections of a cutscene that say how to skip as they begin, unasked.
 @export var announced_at: Array[StringName] = [&"legend"]
 
@@ -72,7 +74,7 @@ func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo() or not can_skip():
 		return
 	# Turning a page of talk isn't asking to be somewhere else.
-	if conversation.is_showing_words() and not event.is_action(Conversation.SKIP_ACTION):
+	if conversation != null and conversation.is_showing_words() and not event.is_action(Conversation.SKIP_ACTION):
 		return
 	_skip_left = SKIP_SECONDS
 
@@ -92,6 +94,8 @@ func _process(delta: float) -> void:
 
 ## Whether holding the button now would skip something.
 func can_skip() -> bool:
+	if overture != null:
+		return overture.can_skip()
 	return conversation != null and conversation.can_skip()
 
 
@@ -125,16 +129,26 @@ func skip_text() -> String:
 
 func _step_skip(delta: float) -> void:
 	_skip_left = maxf(0.0, _skip_left - delta) if can_skip() else 0.0
-	var section: StringName = conversation.section() if can_skip() else &""
+	var section: StringName = _part() if can_skip() else &""
 	if section != _section:
 		_section = section
 		if section in announced_at:
 			_skip_left = ANNOUNCE_SECONDS
-	if can_skip() and conversation.skip_progress() > 0.0:
+	if can_skip() and _progress() > 0.0:
 		_skip_left = SKIP_SECONDS
 	_fade(_skip, skip_text(), delta)
 	_ring.modulate.a = _skip.modulate.a
 	_ring.queue_redraw()
+
+
+func _part() -> StringName:
+	return overture.part if overture != null else conversation.section()
+
+
+func _progress() -> float:
+	if overture != null:
+		return overture.skip_progress()
+	return conversation.skip_progress() if conversation != null else 0.0
 
 
 func _step_lesson(delta: float) -> void:
@@ -162,7 +176,7 @@ func _fade(label: Label, words: String, delta: float) -> void:
 
 func _draw_ring() -> void:
 	_ring.draw_arc(Vector2.ZERO, RING, 0.0, TAU, 24, Color(HearthUI.INK, 0.7), 3.0, true)
-	var share: float = conversation.skip_progress() if conversation != null else 0.0
+	var share: float = _progress()
 	if share > 0.0:
 		_ring.draw_arc(Vector2.ZERO, RING, -PI / 2.0, -PI / 2.0 + TAU * share, 24,
 				HearthUI.IVORY, 2.0, true)
