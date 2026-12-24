@@ -66,31 +66,37 @@ void vertex() {
 	along = UV.x;
 	vec3 here = path(along, kind.x, kind.y);
 	vec3 way = path(along + .01, kind.x, kind.y) - here;
+	// Turned to the camera everywhere: a strip lying along the arm reads as cloth.
 	vec3 side = normalize(cross(way, CAMERA_POSITION_WORLD - here));
-	// Round an arm it lies along it, like a bandage.
-	if (kind.x > .75) {
-		side = normalize(shoulder - elbow);
-	} else if (kind.x > .25) {
-		side = normalize(hand - elbow);
-	}
-	float wide = kind.x > .75 ? .034
-			: (kind.x > .25 ? .032 : mix(.05, .36, along) * mix(1.15, .8, tight));
-	VERTEX = here + side * (UV.y - .5) * 2. * wide * kind.z;
+	float wide = kind.x > .25 ? .075 : mix(.06, .36, along) * mix(1.15, .8, tight);
+	// It swells and thins as it goes, and comes to nothing at both ends.
+	float phase = kind.y * 37.;
+	wide *= 1. + .4 * sin(along * 11. - TIME * 3.1 + phase) * sin(along * 5. + TIME * 1.7 + phase);
+	wide *= mix(.25, 1., smoothstep(0., .25, along) * smoothstep(1., .7, along));
+	// Never holding still: each wisp lifts and curls about its line.
+	vec3 curl = vec3(sin(along * 9. - TIME * 2.6 + phase), sin(along * 7. - TIME * 3.3 + phase * 2.),
+			cos(along * 8. - TIME * 2.2 + phase)) * (kind.x > .25 ? .014 : .03) * along;
+	VERTEX = here + curl + side * (UV.y - .5) * 2. * wide * kind.z;
 }
 
 void fragment() {
 	float over = abs(UV.y - .5) * 2.;
 	float length_of = kind.x > .25 ? 5. : 9.;
-	vec2 q = vec2(along * length_of + TIME * (kind.x > .25 ? .7 : 1.9), UV.y * 2.6 + kind.y * 31.);
+	vec2 q = vec2(along * length_of - TIME * (kind.x > .25 ? 2.2 : 2.6),
+			UV.y * 2.2 + kind.y * 31. + TIME * .45);
 	float warp = noise(q * .8 + 5.);
 	float body = noise(q + vec2(0., warp * 1.4)) * .55 + noise(q * vec2(2.3, 2.7) + warp) * .3
 			+ noise(q * vec2(4.5, 6.) + 9.) * .15;
-	// Torn at the edges: the thinner the mist, the sooner it goes.
-	float a = smoothstep(.2 + .5 * over, .52 + .5 * over, body + .12) * (1. - over * over);
+	// Thick in the middle and nothing at the edge, with holes drifting through it.
+	float soft = (1. - over * over) * (1. - over * over);
+	float a = smoothstep(.22, .82, body + .08) * soft;
+	// The ends of every wisp can be seen through.
+	float ends = smoothstep(0., .3, along) * smoothstep(1., .62, along);
 	if (kind.x > .75) {
-		a *= (1. - smoothstep(grab - .3, grab, along)) * smoothstep(0., .1, grab) * .6 * (1. - snap);
+		a *= (1. - smoothstep(grab - .3, grab, along)) * smoothstep(0., .1, grab) * .85 * ends
+				* (1. - snap);
 	} else if (kind.x > .25) {
-		a *= smoothstep(.9 - coil, 1.05 - coil, along) * smoothstep(0., .22, along) * thick * 1.7 * (1. - snap);
+		a *= smoothstep(.9 - coil, 1.05 - coil, along) * ends * thick * 1.35 * (1. - snap);
 	} else {
 		a *= smoothstep(1. - reach, 1.08 - reach, along + .08) * smoothstep(1., .6, along) * mix(.95, .5, along)
 				* smoothstep(0., .035 + .05 * noise(vec2(UV.y * 5., kind.y * 20.)), along);
@@ -99,5 +105,5 @@ void fragment() {
 		a *= mix(1., smoothstep(0., .5, along) * .8, snap);
 	}
 	ALBEDO = mix(dark, pale, smoothstep(.25, .75, body));
-	ALPHA = clamp(a, 0., .92) * smoothstep(.05, .3, -VERTEX.z);
+	ALPHA = clamp(a, 0., .78) * smoothstep(.05, .3, -VERTEX.z);
 }
