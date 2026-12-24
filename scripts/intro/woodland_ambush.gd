@@ -408,7 +408,7 @@ func _duel(delta: float) -> void:
 
 
 # Clem calls out what to do as it comes, and nothing about a thing you've shown you can do. The
-# word to jump comes when it's time to, never sooner. The buttons are in the corner until then.
+# word to dodge comes when it's time to, never sooner. The buttons are in the corner until then.
 func _guide(delta: float) -> void:
 	if _fighter.is_down:
 		coach.hush()
@@ -424,6 +424,9 @@ func _guide(delta: float) -> void:
 		if _astray > ASTRAY and not coach.is_busy():
 			coach.tell(&"briar_face")
 	if now != _sign:
+		if _sign == LockOn.Sign.STRIKE:
+			# Too late to cut it now, so don't go on saying so.
+			coach.drop([&"briar_stuck", &"briar_stunned"])
 		_sign = now
 		if now == LockOn.Sign.DODGE:
 			if enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP]:

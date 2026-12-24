@@ -14,6 +14,8 @@ const PAPER: Color = Color(0.07, 0.08, 0.1, 0.8)
 
 # How many times each moment has been spoken of in this fight.
 var _told: Dictionary[StringName, int] = {}
+# What was last spoken of.
+var _latest: StringName = &""
 # What there is nothing more to say about.
 var _spent: Dictionary[StringName, bool] = {}
 
@@ -34,10 +36,17 @@ func tell(moment: StringName) -> void:
 		_spent[moment] = true
 		return
 	_told[moment] = _told.get(moment, 0) + 1
+	_latest = moment
 	var letters: int = 0
 	for step: DialogueStep in RemarkPlayback.lines_of(line, Game.dialogue):
 		letters += step.text.length()
 	_speak(line, LEAST_SECONDS + LETTER_SECONDS * letters)
+
+
+## The moment for [param moments] has passed: stops, if that's what is being said.
+func drop(moments: Array[StringName]) -> void:
+	if _latest in moments:
+		hush()
 
 
 ## Stops talking, and forgets what has been said: a new fight, or the end of one.

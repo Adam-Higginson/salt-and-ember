@@ -264,7 +264,8 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(lock_target):
 		face_towards(lock_target.global_position)
 	elif is_dodging():
-		face_towards(global_position + _dodge_direction)
+		# A flip goes backwards.
+		face_towards(global_position + _dodge_direction * (-1.0 if _dodge.flips else 1.0))
 	elif controls_enabled:
 		if _walking:
 			_aim = direction.normalized()

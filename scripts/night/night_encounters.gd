@@ -227,7 +227,7 @@ func _physics_process(delta: float) -> void:
 			briar.advance(delta, _player, _fighter, _ground)
 			# It isn't pretending any more.
 			if briar.is_feinting() and briar.lock_sign() == LockOn.Sign.DODGE:
-				coach.hush()
+				coach.drop([&"night_feint"])
 			var gap: float = LockOn.flat_distance(pos, briar.global_position)
 			if gap < 1.05:
 				var away: Vector3 = Duellist.flat_direction(briar.global_position, pos)

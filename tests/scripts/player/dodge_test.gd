@@ -128,6 +128,27 @@ func test_standing_still_without_lock_on_interact_does_nothing() -> void:
 	assert_bool(player.is_dodging()).is_false()
 
 
+# Told to dodge, a beginner is often standing still, not locked on and looking elsewhere (#902).
+func test_in_a_fight_standing_still_flips_back_from_the_foe() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Marker3D = Marker3D.new()
+	foe.position = Vector3(1.7, 0.0, 0.0)
+	foe.add_to_group(LockOn.GROUP)
+	player.get_parent().add_child(foe)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	(player.get_node(^"InteractionDetector") as InteractionDetector3D).duelling = true
+	var before: Vector3 = player.global_position
+
+	await press(runner, "interact")
+	assert_bool(player.is_dodging()).is_true()
+	await physics_ticks(runner, 20)
+
+	assert_float(player.global_position.x).is_less(before.x - 0.5)
+	assert_float(absf(player.global_position.z - before.z)).is_less(0.1)
+	assert_float(player.facing.dot(Vector3.RIGHT)).is_greater(0.9)
+
+
 func test_with_something_in_front_interact_uses_it_instead() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var thing: Interactable3D = Interactable3D.new()

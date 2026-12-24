@@ -43,6 +43,10 @@ func test_everything_the_fights_call_out_is_written() -> void:
 		var calls: Array[RegExMatch] = RegEx.create_from_string("oach\\.tell\\(&\"(\\w+)\"") \
 				.search_all(FileAccess.get_file_as_string(script))
 		assert_array(calls).is_not_empty()
+		for dropped: RegExMatch in RegEx.create_from_string("coach\\.drop\\((.*)\\)") \
+				.search_all(FileAccess.get_file_as_string(script)):
+			calls.append_array(RegEx.create_from_string("&\"(\\w+)\"") \
+					.search_all(dropped.get_string(1)))
 		for call: RegExMatch in calls:
 			assert_int(_written(StringName(call.get_string(1)))) \
 					.override_failure_message("%s has no line" % call.get_string(1)).is_greater(0)

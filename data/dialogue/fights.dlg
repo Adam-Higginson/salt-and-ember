@@ -57,7 +57,7 @@ twin: Again! I’ll be all right.
 lantern: It’s quicker than the last one. Watch its eyes.
 
 ~ night_feint_1 [on night_feint]
-lantern: It’s only pretending. Wait for the flash.
+lantern: Not yet! Wait for the flash.
 
 ~ night_roots_1 [on night_roots]
 lantern: It’s under us! Keep moving!

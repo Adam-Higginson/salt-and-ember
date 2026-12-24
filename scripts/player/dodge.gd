@@ -6,7 +6,8 @@ extends Node
 ## - Locked on, the stick picks the move, against the way the player faces
 ##   the target: left or right sidehops, back (or the stick left alone)
 ##   backflips, forward rolls in towards it.
-## - Not locked on, a roll the way the stick points, if it's pushed.
+## - Not locked on, a roll the way the stick points, if it's pushed. In a fight,
+##   the stick left alone flips back from whatever you're fighting.
 ##
 ## A cut is yours to break off once it has landed, and a charge at any time;
 ## only the swing itself has to be seen through. Pressed a moment too soon, the
@@ -29,6 +30,8 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 @export var roll: DodgeMove = ROLL
 ## How long a press that came too soon is remembered, in seconds.
 @export var remember_seconds: float = 0.27
+## In a fight, how near something is before a dodge gets away from it, in metres.
+@export var foe_within: float = 12.0
 
 var _wanted_left: float = 0.0
 
@@ -67,7 +70,14 @@ func try_dodge() -> bool:
 	var forward: Vector3 = _player.combat_forward()
 	var kind: Kind = kind_for(stick, forward, _is_locked())
 	if kind == Kind.NONE:
-		return false
+		# In a fight the button always gets you out of the way (#902): a beginner
+		# told to dodge is often standing still and not locked on.
+		var foe: Node3D = _foe() if _detector.duelling else null
+		if foe == null:
+			return false
+		_player.face_towards(foe.global_position)
+		forward = Duellist.flat_direction(_player.global_position, foe.global_position)
+		kind = Kind.BACKFLIP
 	if not _player.dodge(move_for(kind), direction_for(kind, stick, forward)):
 		return false
 	if _duellist != null:
@@ -142,6 +152,15 @@ static func direction_for(kind: Kind, stick: Vector3, facing: Vector3) -> Vector
 static func right_of(facing: Vector3) -> Vector3:
 	var flat: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
 	return flat.cross(Vector3.UP)
+
+
+# What you're fighting: the nearest thing you could lock on to.
+func _foe() -> Node3D:
+	var found: Array[Node3D] = []
+	for node: Node in get_tree().get_nodes_in_group(LockOn.GROUP):
+		if node is Node3D and (node as Node3D).is_visible_in_tree():
+			found.append(node as Node3D)
+	return LockOn.nearest(_player.global_position, found, foe_within)
 
 
 func _is_locked() -> bool:
