@@ -1215,8 +1215,7 @@ def furniture():
         else:
             box(part, (x + .12, x + .52), (y + .48, y + .66), (z + .16, z + l - .16), "Canvas", (1, 1, 1), .08)
             box(part, (x + .72, x + w - .1), (y + .42, y + .58), (z + .03, z + l - .03), "Wool", colour, .07)
-    for z in (.35, 2.45, 4.55):
-        bunk(-6.45, z, True)
+    # Along her port side stand carved double bunks: see Things in salt_and_ember.tscn.
     for x in (-3.1, -.98, 1.14):
         bunk(x, 10.55, False)
     bunk(-4.02, 9.5, True, MAIN)
@@ -1259,8 +1258,8 @@ def furniture():
     wheel.finish()
     for z in (8.42, 8.98):
         board(part, (0, HELM, z), (0, hub.y + .1, z), .3, .16, (0, 0, 1), "Slate")
-    # Round ports by the bunks, seen from both sides.
-    for z in (1.3, 3.4, 5.5):
+    # Round ports between the bunks and clear of her ribs, seen from both sides.
+    for z in (2.575, 5.025, 7.85):
         for depth, way in ((-.06, -1), (.32, 1)):
             p = skin(-1, z, 5.0, depth, 1 if way < 0 else 0)
             ring = [p + V((0, sin(t) * .27, cos(t) * .27)) for t in np.linspace(0, tau, 21)]
@@ -1723,6 +1722,101 @@ def left_behind():
     part.finish()
 
 
+def belongings():
+    """What the crew left by their beds and on the table when they ran."""
+    part = Part("Belongings")
+    # A shelf over the beds, with books and a ship somebody was building in a bottle.
+    y, z = 5.2, 11.42
+    box(part, (.35, 1.95), (y - .04, y), (z - .13, z + .2), "Cedar", bevel=.012)
+    for x in (.55, 1.75):
+        board(part, (x, y - .26, z + .17), (x, y - .03, z - .08), .05, .05, (1, 0, 0), "Cedar", bevel=.01)
+    for x, tall, wide, lean, paint in ((.46, .25, .05, 0, "Rug"), (.525, .29, .065, 0, "Leather"), (.6, .23, .045, .05, "Wool"), (.7, .26, .06, .09, "Rug")):
+        foot, head = V((x, y, z)), V((x - lean, y + tall, z))
+        board(part, foot, head, .19, wide, (1, 0, 0), paint, (1.15, 1.1, 1), .008, 1)
+        for k in (.18, .8):  # gilt bands across its spine
+            board(part, foot.lerp(head, k) + V((0, 0, -.004)), foot.lerp(head, k + .03) + V((0, 0, -.004)), .19, wide + .001, (1, 0, 0), "Gilt", (1, 1, 1), .008, 1)
+        board(part, foot.lerp(head, .04) + V((0, 0, .007)), foot.lerp(head, .96) + V((0, 0, .007)), .185, wide * .68, (1, 0, 0), "Canvas", (1.1, 1.0, .85), .003, 1)
+    bottle_ship(part, V((1.38, y, z)))
+    # Washing on a line, never taken in.
+    a, b = V((-3.3, 5.86, 11.36)), V((.1, 5.8, 11.36))
+
+    def line(q):
+        return a.lerp(b, q) + V((0, -.62 * q * (1 - q), 0))
+    tube(part, [line(q) for q in np.linspace(0, 1, 15)], .009, "Rope", 5)
+    for q, paint, heel in ((.12, "Rug", 1), (.2, "Rug", 1), (.37, "Canvas", -1), (.53, "Wool", 1), (.61, "Wool", 1), (.82, "Rug", -1)):
+        sock(part, line(q), paint, heel)
+    # A hand of cards stopped halfway, and two mugs gone cold.
+    x, y, z = -.62, 1.801, 1.0
+    for i in range(9):
+        card(part, V((x + chip.uniform(-.006, .006), y + i * .0028, z + chip.uniform(-.006, .006))), .2 + chip.uniform(-.06, .06), False)
+    for i in range(5):  # one hand, put down in a fan
+        card(part, V((x - .24 + i * .034, y + i * .0022, z - .24 + .009 * (i - 2)**2)), .34 - i * .17, True, i)
+    for i, (dx, dz, turn) in enumerate(((.1, .02, -.5), (.15, .07, .35), (.07, .11, 1.2), (.13, -.06, .9), (.02, .16, -1.0))):  # and one thrown
+        card(part, V((x + dx, y + i * .0022, z + dz)), turn, i % 2 == 0, i + 1)
+    for dx, dz, tint, turn in ((-.26, .16, (.5, .7, .85), 2.4), (-.4, -.2, (1.0, .62, .4), 3.4)):
+        mug(part, V((x + dx, y, z + dz)), tint, turn)
+    part.finish()
+
+
+def bottle_ship(part, at):
+    """A little cutter in a corked bottle, lying in its cradle."""
+    for s in (-.1, .1):
+        box(part, (at.x + s - .013, at.x + s + .013), (at.y, at.y + .045), (at.z - .07, at.z + .07), "Cedar", (.8, .7, .6), .005)
+    mid, way = at + V((0, .115, 0)), V((1, 0, 0))
+    hull = [mid + way * q for q in (-.105, -.07, 0, .06, .1)]
+    tube(part, [p + V((0, -.035, 0)) for p in hull], [.006, .02, .026, .018, .003], "Cedar", 8, (1.1, .6, .5))
+    tube(part, [mid + V((-.005, -.03, 0)), mid + V((-.005, .066, 0))], .003, "Cedar", 5)
+    for four in (((-.07, -.004), (-.012, -.004), (-.012, .058), (-.05, .035)), ((.0, -.004), (.075, -.008), (.002, .058))):
+        sail = [mid + V((x, h, .004)) for x, h in four]
+        for out in (-1, 1):
+            part.face("Canvas", sail, [(x, h) for x, h in four], [(1.3, 1.25, 1.1)] * len(four), (0, 0, out))
+    # The glass is only drawn as the light catches it: rings, a neck, a few long glints.
+    for q, wide in ((-.155, .055), (.13, .07), (.185, .03)):
+        ring = [mid + V((q, cos(k) * wide, sin(k) * wide)) for k in np.linspace(0, tau, 19)]
+        tube(part, ring, .0045, "Glaze", 6, (.62, .95, .85), caps=False)
+    for k in (.45, -.9, 2.6):
+        glint = [mid + V((x, cos(k) * w, -abs(sin(k)) * w)) for x, w in ((-.155, .055), (-.13, .07), (.13, .07), (.17, .035), (.235, .028))]
+        tube(part, glint, .0032, "Glaze", 6, (.75, 1.05, .95))
+    tube(part, [mid + V((.215, 0, 0)), mid + V((.262, 0, 0))], [.026, .029], "Cedar", 9, (1.3, 1.05, .8))
+
+
+def sock(part, peg, paint, heel):
+    """A knitted sock hung by its cuff."""
+    part.sway = hangs(peg.y)
+    long, tint = chip.uniform(.29, .34), (1.15, 1.1, 1.05)
+    path = [peg + V((0, .012, 0)), peg + V((0, -.05, 0)), peg + V((0, -long * .6, 0)), peg + V((heel * .008, -long, 0)), peg + V((heel * .055, -long - .05, 0)),
+            peg + V((heel * .12, -long - .06, 0)), peg + V((heel * .165, -long - .055, 0))]
+    tube(part, path[:2], [.05, .054], paint, 9, times(tint, .78))
+    tube(part, path[1:], [.051, .048, .055, .053, .046, .02], paint, 9, tint)
+    tube(part, [peg + V((0, -.03, -.035)), peg + V((0, .035, -.012))], [.008, .006], "Cedar", 5, (1.3, 1.1, .85))
+    part.sway = None
+
+
+def card(part, at, turn, up, spots=0):
+    """A playing card: its face with a few red or black pips, or its patterned back."""
+    right, near = V((cos(turn), 0, sin(turn))), V((-sin(turn), 0, cos(turn)))
+    w, h = .031, .046
+
+    def on(x, z, lift=.0):
+        return at + right * x + near * z + V((0, .002 + lift, 0))
+    slab(part, [(-w, -h), (w, -h), (w, h), (-w, h)], lambda x, z: on(x, z, -.002), lambda x, z: on(x, z), "Canvas", (1.3, 1.22, 1.05))
+    if not up:
+        part.face("Rug", [on(-w * .82, -h * .87, .0006), on(w * .82, -h * .87, .0006), on(w * .82, h * .87, .0006), on(-w * .82, h * .87, .0006)],
+                  [(0, 0), (.05, 0), (.05, .08), (0, .08)], [(1.1, .5, .5)] * 4, (0, 1, 0))
+        return
+    red = spots % 2 == 0
+    places = [(0, 0), (-.013, -.026), (.013, .026), (.013, -.026), (-.013, .026)][:spots + 1]
+    for x, z in places:
+        pip = [on(x, z - .0085, .0006), on(x + .006, z, .0006), on(x, z + .0085, .0006), on(x - .006, z, .0006)]
+        part.face("Wool" if red else "Ink", pip, [(0, 0), (.01, 0), (.01, .01), (0, .01)], [(1.3, .25, .2) if red else (1, 1, 1)] * 4, (0, 1, 0))
+
+
+def mug(part, at, tint, turn):
+    lathe(part, at, [(0, .004), (.04, 0), (.045, .012), (.043, .09), (.047, .1), (.041, .1), (.037, .07), (0, .068)], "Glaze", 16, tint)
+    way = V((cos(turn), 0, sin(turn)))
+    tube(part, [at + way * r + V((0, y, 0)) for r, y in ((.04, .082), (.07, .08), (.08, .055), (.068, .028), (.04, .022))], .0075, "Glaze", 6, tint)
+
+
 # --- the ghost --------------------------------------------------------------------
 
 def strands(part, p, long, n=4, spread=.13):
@@ -1857,7 +1951,7 @@ widths = PackedFloat32Array(%s)
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     make_paints()
-    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, homely, overgrowth, doors, left_behind):
+    for build in (hull, lining, decks, rooms, stern, bow, lantern, rig, furniture, homely, overgrowth, doors, left_behind, belongings):
         build()
     outline()
     shadows()

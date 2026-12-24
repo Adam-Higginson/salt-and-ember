@@ -6,7 +6,8 @@ extends CanvasLayer
 ##
 ## It sits beside the scenes, on the tree's root, so it stays up while one is taken
 ## away and the next is built. Building a place takes seconds in one go, with no
-## frames in between, so [method watch] draws some from inside it.
+## frames in between, so [method watch] draws some from inside it
+## (see [BuildWatch]).
 ##
 ## [GameOver] puts its words and choices on one. [method raise] makes one for any
 ## other load. [OpeningFlow] takes it down.
@@ -31,8 +32,6 @@ const SLEEPY: float = 0.8
 ## How long the first words stay before he says something, in seconds.
 const HINT_SECONDS: float = 6.5
 const WAITING: String = "Nearly there. I can see the harbour."
-## The least time between frames drawn while a place is being built, in milliseconds.
-const FRAME_MS: int = 33
 const RETRY: String = "The voyage couldn't be loaded. Press Enter to try again."
 
 ## The one that's up, if any.
@@ -72,9 +71,7 @@ var _saying: String = ""
 var _chime: AudioStreamPlayer = AudioStreamPlayer.new()
 # Kept so the next flow finds them loaded.
 var _held: Array[Resource] = []
-var _nodes: int = 0
-var _built: int = 0
-var _drawn_at: int = 0
+var _watch: BuildWatch = null
 
 
 ## Puts one up over the game, or gives the one that's up.
@@ -126,7 +123,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	_open_up()
-	_let_in_input()
+	settle()
 	if current == self:
 		current = null
 
@@ -233,31 +230,15 @@ func set_fog(closed: float, shown: float) -> void:
 ## Call before [param place] is added to the tree: keeps the picture moving, and the
 ## light growing, while everything in it gets ready. [method settle] ends it.
 func watch(place: Node) -> void:
-	if not can_draw():
-		return
-	_nodes = 0
-	_built = 0
-	var waiting: Array[Node] = [place]
-	while not waiting.is_empty():
-		var node: Node = waiting.pop_back()
-		waiting.append_array(node.get_children(true))
-		node.ready.connect(_on_built, CONNECT_ONE_SHOT)
-		_nodes += 1
-	_drawn_at = Time.get_ticks_msec()
-	# Half a place can't answer a key press, nor be drawn.
-	get_tree().root.gui_disable_input = true
-	get_tree().root.disable_3d = true
+	_watch = BuildWatch.new(get_tree().root, _on_built)
+	_watch.watch(place)
 
 
 ## The place is built, and may be drawn and played again.
 func settle() -> void:
-	_let_in_input()
-
-
-## Whether frames can be drawn from inside a load: not without a window, nor where
-## every run must be the same.
-static func can_draw() -> bool:
-	return DisplayServer.get_name() != "headless" and not Seeding.is_on()
+	if _watch != null:
+		_watch.settle()
+		_watch = null
 
 
 ## Clears away to the game, after [param delay] seconds, and goes.
@@ -280,18 +261,9 @@ func _clear(amount: float) -> void:
 	_look.set_shader_parameter(&"lifted", amount)
 
 
-func _on_built() -> void:
-	_built += 1
-	var now: int = Time.get_ticks_msec()
-	if now - _drawn_at < FRAME_MS:
-		return
-	var delta: float = (now - _drawn_at) / 1000.0
-	_drawn_at = now
-	progress = lerpf(OpeningFlow.LOADED, 1.0, float(_built) / maxi(_nodes, 1))
+func _on_built(share: float, delta: float) -> void:
+	progress = lerpf(OpeningFlow.LOADED, 1.0, share)
 	advance(delta)
-	# So the system doesn't take the game for one that has stopped.
-	DisplayServer.process_events()
-	RenderingServer.force_draw(true, delta)
 
 
 func _open_up() -> void:
@@ -300,14 +272,6 @@ func _open_up() -> void:
 	_closing = false
 	get_tree().root.gui_disable_input = false
 	get_tree().paused = false
-
-
-func _let_in_input() -> void:
-	if not is_inside_tree() or _nodes == 0:
-		return
-	_nodes = 0
-	get_tree().root.gui_disable_input = false
-	get_tree().root.disable_3d = false
 
 
 func _fit() -> void:

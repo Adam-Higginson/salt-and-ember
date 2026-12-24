@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/art_inner.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="3"]
+
+[sub_resource type="Resource" id="parts"]
+script = ExtResource("3")
+whole = "res://assets/third_party/no_such_pack/cook.glb"
+whole_clips = {
+&"Idle": "res://assets/third_party/no_such_pack/moves.glb#Idle"
+}
+
+[node name="Outer" type="Node3D"]
+metadata/parts = SubResource("parts")
+metadata/sound = "res://assets/third_party/no_such_pack/bell.ogg"
+metadata/ours = "res://assets/placeholder/households/loaf.glb"
+metadata/pictures = ["res://assets/third_party/no_such_pack/cloth.png"]
+
+[node name="First" parent="." instance=ExtResource("1")]
+
+[node name="Second" parent="." instance=ExtResource("1")]
+
+[node name="Table" type="Node3D" parent="."]
+script = ExtResource("2")
+path = "res://assets/third_party/no_such_pack/table.gltf"

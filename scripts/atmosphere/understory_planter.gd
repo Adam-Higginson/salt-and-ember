@@ -146,10 +146,31 @@ func draw_count() -> int:
 ## Whether the ground at world ([param at].x, [param at].y) is somewhere nothing
 ## may be put: on a path, in a clearing or in an exclusion.
 func is_kept_clear(at: Vector2) -> bool:
+	return _is_kept(at, _kept_clear())
+
+
+# The paths and clearings as they lie now, each with the rectangle it stays in.
+# Found once a build: a wood asks about thousands of places, and copying every
+# clearing's outline out of its node for each took most of a second (#964).
+func _kept_clear() -> Dictionary[RefCounted, Rect2]:
+	var found: Dictionary[RefCounted, Rect2] = {}
 	for node: Node in get_tree().get_nodes_in_group(GrassPath.GROUP):
-		if node is GrassPath and (node as GrassPath).weight_at(at) > KEEP_OFF:
-			return true
-		if node is GrassClearing and (node as GrassClearing).weight_at(at) > KEEP_OFF:
+		if node is GrassPath:
+			var ribbon: GrassPath.Ribbon = (node as GrassPath).ribbon()
+			found[ribbon] = ribbon.bounds()
+		elif node is GrassClearing:
+			var footprint: GrassClearing.Footprint = (node as GrassClearing).copied()
+			found[footprint] = footprint.bounds()
+	return found
+
+
+func _is_kept(at: Vector2, kept: Dictionary[RefCounted, Rect2]) -> bool:
+	for shape: RefCounted in kept:
+		if not kept[shape].has_point(at):
+			continue
+		var weight: float = (shape as GrassPath.Ribbon).weight_at(at) if shape is GrassPath.Ribbon \
+				else (shape as GrassClearing.Footprint).weight_at(at)
+		if weight > KEEP_OFF:
 			return true
 	var local: Vector3 = to_local(Vector3(at.x, global_position.y, at.y))
 	for box: Rect2 in exclusions:
@@ -176,7 +197,7 @@ func _context() -> Dictionary:
 		if node.has_method(&"trunk_spots"):
 			var spots: PackedVector3Array = node.call(&"trunk_spots")
 			trunks.append_array(spots)
-	return {"shades": shades, "trunks": trunks}
+	return {"shades": shades, "trunks": trunks, "kept": _kept_clear()}
 
 
 func _shade_at(at: Vector2, context: Dictionary) -> float:
@@ -207,6 +228,7 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 	var clumps: float = area.x * area.y / 100.0 * density / (0.5 * (fewest + most))
 	var count: int = floori(clumps) + (1 if rng.randf() < clumps - floorf(clumps) else 0)
 	var trunks: PackedVector3Array = context["trunks"]
+	var kept: Dictionary[RefCounted, Rect2] = context["kept"]
 	if likes == "trunks" and trunks.is_empty():
 		# No trees to stand round: nothing, not a scatter over the whole area.
 		return
@@ -225,7 +247,7 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 				candidate = Vector2(foot.x + cos(turn) * out, foot.z + sin(turn) * out)
 				if not _in_area(candidate):
 					continue
-			if is_kept_clear(candidate):
+			if _is_kept(candidate, kept):
 				continue
 			var shade: float = _shade_at(candidate, context)
 			var chance: float = 1.0
@@ -246,7 +268,7 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 			var at: Vector2 = middle + Vector2(cos(turn), sin(turn)) * out
 			var size: float = rng.randf_range(minf(height.x, height.y), maxf(height.x, height.y))
 			var yaw: float = rng.randf() * TAU
-			if not _in_area(at) or is_kept_clear(at) or _placed.size() >= MAX_PIECES:
+			if not _in_area(at) or _is_kept(at, kept) or _placed.size() >= MAX_PIECES:
 				continue
 			_add(index, model, str(rule.get("stand_in", "standin_shrub")), at, size, yaw,
 					solid, terrain, global_position.y)
