@@ -52,7 +52,8 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 	player.face_towards(pot)
 	player.reset_physics_interpolation()
 	hands.place_cook(clem, model, true)
-	clem.face_towards(pot)
+	# A turn made earlier would be made again on top of looking at the pot.
+	clem.rest()
 	turn.rotation.y = 0.0
 	clem.look_at(Vector3(pot.x, clem.global_position.y, pot.z))
 	clem.reset_physics_interpolation()

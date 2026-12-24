@@ -207,8 +207,10 @@ func _help(delta: float) -> void:
 	if Game.dialogue.is_set(&"home_supper_served"):
 		return
 	if _task == Task.READY:
-		if _talk.is_active():
+		# Posed, as at the pot, Clem's arm and head are the pose's alone.
+		if _talk.is_active() or _helper.is_directed():
 			_helper.reach = 0.0
+			_helper.head_turn = 0.0
 			return
 		_elapsed += delta
 		_helper.watch = _bread

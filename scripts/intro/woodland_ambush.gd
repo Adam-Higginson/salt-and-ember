@@ -756,9 +756,11 @@ func _depart() -> void:
 	_crossing.tween_method(_run_out, 0.0, 1.86, 1.86)
 	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(1.28)
 	_crossing.tween_callback(_to_quay)
+	# Still out at sea when the black lifts, never seen ashore first.
+	_crossing.tween_callback(_landing_scene.begin_sail_in)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
-	_crossing.parallel().tween_callback(_call_out).set_delay(3.03)
+	_crossing.parallel().tween_callback(_call_out).set_delay(1.2)
 	_crossing.tween_callback(_wave_them_in)
 
 
@@ -846,6 +848,10 @@ func resume_address() -> void:
 
 func _address() -> void:
 	beat = Beat.ADDRESS
+	# Turned to the launch for the flag; now to Vale.
+	_player.face_towards(Quay.FRONT)
+	_twin.face_towards(Quay.FRONT)
+	_player.reset_physics_interpolation()
 	_walk.hud.visible = _hud_visible
 	if _curtain != null:
 		_curtain.queue_free()
@@ -1034,6 +1040,8 @@ func cancel() -> void:
 		_return_children()
 		if is_instance_valid(_wave):
 			_wave.finish()
+		# Left before the flag was out, the launch is still at sea.
+		_landing_scene.tie_up()
 		if _curtain != null:
 			_crossing.kill()
 			_curtain.queue_free()

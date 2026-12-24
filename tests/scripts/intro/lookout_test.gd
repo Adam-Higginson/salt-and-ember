@@ -1,6 +1,7 @@
 extends GameTestSuite
 ## Cancelling, steadying and ignoring the race must all leave a way forward.
 
+const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
@@ -85,6 +86,7 @@ func _play_address(skip: bool) -> void:
 	var skipped: bool = false
 	var restored: bool = false
 	var flew: bool = false
+	var turned_back: bool = false
 	for tick: int in 2200:
 		await physics_ticks(runner, 1)
 		if Game.dialogue.is_set(&"home_bedtime"):
@@ -96,6 +98,13 @@ func _play_address(skip: bool) -> void:
 			if skip:
 				var flag: Node = ambush.get(&"_wave")
 				flag.call(&"wave")
+		elif flew and not turned_back:
+			# In, and you turn from the launch to Vale.
+			var ahead: Vector3 = -(player.get_node(^"Model") as Node3D).global_basis.z
+			var to_vale: Vector3 = Quay.FRONT - player.global_position
+			assert_float(ahead.slide(Vector3.UP).normalized().dot(
+					to_vale.slide(Vector3.UP).normalized())).is_greater(0.7)
+			turned_back = true
 		if talk.is_active() and talk.section() == &"crossing_on":
 			if skip and not restored:
 				Game.dialogue.restore(Game.dialogue.to_dict())
