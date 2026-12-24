@@ -35,6 +35,8 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	BEES: &"home_unread_bees",
 	LAMP_LIT: &"ship_unread_lamp",
 }
+## The bucket's box, on the left leaf of the cleaning spread.
+const BUCKET_TICK: Vector2 = Vector2(423, 845)
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
@@ -99,7 +101,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
-		&"home_clean_praised", &"home_clean_reward":
+		&"home_clean_praised", &"home_clean_reward", Cleaning.BUCKET:
 			if state.is_set(HOUSE):
 				state.set_flag(UNREAD[HOUSE])
 		_ when flag in Cleaning.WINDOWS or flag in Cleaning.FLOORS:
@@ -299,7 +301,7 @@ static func _night(pages: Book, state: DialogueState) -> void:
 
 static func _house(pages: Book, state: DialogueState) -> void:
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.",
+			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
@@ -323,6 +325,8 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
 	for i: int in mud:
 		tasks.pencil_ticks.append(Vector2(416 + 63 * i, 809))
+	if Cleaning.finished(state):
+		pages.pages[-2].pencil_ticks.append(BUCKET_TICK)
 	if state.is_set(&"home_clean_reward"):
 		tasks.pencil_ticks.append(Vector2(70, 865))
 
