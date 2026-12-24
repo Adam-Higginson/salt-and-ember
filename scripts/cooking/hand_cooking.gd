@@ -243,8 +243,9 @@ func _follow_fist() -> void:
 	var wrist: Vector3 = _pan_rig.global_transform * _pan_rig.get_bone_global_pose(bone).origin
 	var lie: Basis = _grip.global_basis.orthonormalized()
 	var fist: Vector3 = wrist + lie.y * PAN_PALM_ALONG + lie.z * PAN_PALM_OUT
-	look.global_position = _pan.global_position \
-			+ (fist - _grip.global_position) * _holds[0].amount
+	look.global_position = _pan.global_position + fist - _grip.global_position
+	# Not before the hand is there to take it: it would hang in the air.
+	look.visible = _holds[0].amount > 0.75
 
 
 ## Three shakes, and what's in it falls in bits of [param colour].
@@ -285,6 +286,10 @@ func pour(colour: Color) -> void:
 ## Puts [param thing] away again, empty.
 func lower(thing: Node3D) -> void:
 	if thing.has_meta(&"pan"):
+		# Shaken out: it goes back empty.
+		var food: Node3D = thing.get_node_or_null(^"Look/Food") as Node3D
+		if food != null:
+			food.hide()
 		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		back.tween_method(_tip.bind(thing), 1.0, 0.0, 0.55)
 		await back.finished

@@ -12,6 +12,9 @@ WHO is nell or a twin (twin_boy, twin_girl). POSES_JSON has that character's Cal
     Knife_Reach    your hand comes out, open, palm up (holds)
     Knife_Take     it closes on the handle and draws the knife in, to look at it (holds)
 
+The game plays a twin's Knife_Take as knife_grip.py leaves it (registered as Knife_Grasp),
+with the fingers and thumb round the handle.
+
 The two stand APART metres apart, facing each other, and meet on the line between them: she holds
 it by the blade's back just ahead of the handle, you by the handle. `Knife` (the game's prop) rides
 whichever hand has it, lying along the line the closed fingers make.

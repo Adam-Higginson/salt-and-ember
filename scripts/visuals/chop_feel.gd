@@ -102,7 +102,10 @@ func _process(delta: float) -> void:
 		_through = CharacterModel.CHOP_CONTACT
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
 	if model != null:
-		model.pose_chop(self, _through, delta)
+		var food: ItemInstance = _food()
+		model.pose_chop(self, _through, delta,
+				food != null
+				and not (food.item.cut_stages.is_empty() and food.item.laid_out_path.is_empty()))
 	if contact:
 		_counter.show_cut()
 		_show_stage()

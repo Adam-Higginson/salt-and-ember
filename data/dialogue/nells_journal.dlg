@@ -193,7 +193,7 @@ nell: Before you start, love, give me your hand. This was your grandad's favouri
 nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
 @shot kitchen_give cut
 @wait 0.6
-@anim player Knife_Take hold
+@anim player Knife_Grasp hold
 @anim nell Knife_Let_Go hold
 @knife pass
 @wait 3.2

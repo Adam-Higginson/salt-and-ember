@@ -13,6 +13,10 @@ const PASS_AT: float = 0.45
 ## Where it sits in her hand. It puts the handle where your fist will close, so it
 ## doesn't jump as it changes hands: see the note in knife_clips.py.
 @export var giver_grip: Transform3D = Transform3D.IDENTITY
+## Where it sits in yours as you take it: the handle inside the fingers that
+## Knife_Grasp closes (tools/anim/knife_grip.py). Each twin's hand is its own.
+@export var taker_grip: Transform3D = Transform3D.IDENTITY
+@export var taker_grip_girl: Transform3D = Transform3D.IDENTITY
 
 var _knife: Node3D = null
 ## Her arms' coat fit, set aside while she hands it over.
@@ -80,11 +84,10 @@ func _pass() -> void:
 	if knife() == null or player == null:
 		return
 	var model: CharacterModel = player.get_node_or_null(^"Model/Character") as CharacterModel
-	var duellist: Duellist = player.get_node_or_null(^"Duellist") as Duellist
-	if model == null or model.right_hand == null or duellist == null:
+	if model == null or model.right_hand == null:
 		return
 	_knife.reparent(model.right_hand, false)
-	_knife.transform = duellist.knife_grip
+	_knife.transform = taker_grip_girl if Game.look == PlayerLook.Body.GIRL else taker_grip
 
 
 func _put_away() -> void:
