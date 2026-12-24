@@ -96,6 +96,38 @@ func test_stopping_in_the_pull_frees_the_player_and_keeps_clem() -> void:
 	assert_bool((_world.get_node(^"Islanders/Twin") as Crewmate).is_present()).is_true()
 
 
+func test_the_second_hum_comes_by_itself_and_the_clear_air_goes_with_them() -> void:
+	await _ashore()
+	var shrine: Shrine = _night.shrine
+	var glass: ShaderMaterial = (_walk.player.get_node(^"LanternSpirit") as LanternSpirit) \
+			.face().get_node(^"Glass").get(&"material_override")
+	var drawn: int = glass.render_priority
+	shrine.begin()
+	assert_bool(await _play_to(Shrine.ShrineBeat.PULL)).is_true()
+	while shrine._pull.playing:
+		shrine._pull.advance(0.1, true)
+	# Nobody touches the button.
+	assert_bool(await _comes(Shrine.ShrineBeat.AGAIN, 5.0)).is_true()
+	assert_bool(await _comes(Shrine.ShrineBeat.RESCUE, Shrine.PATIENCE + 2.0)).is_true()
+	shrine._finish()
+	await physics_ticks(_runner, 2)
+	assert_bool(_walk.player.controls_enabled).is_true()
+	assert_int(glass.render_priority).is_equal(drawn)
+	var ring: Node3D = shrine._kept
+	assert_bool(is_instance_valid(ring)).is_true()
+	shrine.reset()
+	await physics_ticks(_runner, 2)
+	assert_bool(is_instance_valid(ring)).is_false()
+
+
+func _comes(beat: Shrine.ShrineBeat, seconds: float) -> bool:
+	for i: int in ceili(seconds * 60.0):
+		if _night.shrine.stage == beat:
+			return true
+		await physics_ticks(_runner, 1)
+	return false
+
+
 func test_she_keeps_up_on_the_path_down_from_the_stone() -> void:
 	await _ashore()
 	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
