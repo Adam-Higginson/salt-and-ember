@@ -1,22 +1,23 @@
 # What your friend says while you fight, instead of words across the picture (#902).
 # Each time the moment comes round the next one is said, and when there are no more, nothing is.
 # So two sections for a moment means it is said twice in a fight. The button is in the corner.
+# Say “dodge”, never “jump”: jumping is a different button, and doesn’t get you out of the way.
 
 # The briarthorn at the shrine: Clem, from behind the stone.
 ~ briar_face_1 [on briar_face]
 twin: Don’t take your eyes off it!
 
 ~ briar_watch_1 [on briar_watch]
-twin: Watch its fist! When its eyes flash, jump!
+twin: Watch its fist! When its eyes flash, dodge!
 
 ~ briar_punch_1 [on briar_punch]
 twin: Now!
 
 ~ briar_punch_2 [on briar_punch]
-twin: Jump!
+twin: Dodge!
 
 ~ briar_stuck_1 [on briar_stuck]
-twin: Its fist’s stuck! Get in close!
+twin: Its fist’s stuck! Cut it now!
 
 ~ briar_stuck_2 [on briar_stuck]
 twin: It’s stuck again! Go on!
@@ -31,7 +32,7 @@ twin: It’s going to run again! Find a stump!
 twin: Now! Out of the way!
 
 ~ briar_charge_2 [on briar_charge]
-twin: Jump!
+twin: Dodge!
 
 ~ briar_missed_1 [on briar_missed]
 twin: Make it run into something!
@@ -40,13 +41,13 @@ twin: Make it run into something!
 twin: It’s knocked itself silly! Go on!
 
 ~ briar_hit_1 [on briar_hit]
-twin: Not till its eyes flash!
+twin: When its eyes flash, dodge!
 
 ~ briar_hit_2 [on briar_hit]
-twin: Wait for its eyes, then jump!
+twin: Watch its eyes! Dodge when they flash!
 
 ~ briar_run_down_1 [on briar_run_down]
-twin: Get up! Jump sideways next time!
+twin: Get up! Dodge sideways next time!
 
 ~ briar_again_1 [on briar_again]
 twin: Again! I’ll be all right.
@@ -78,7 +79,7 @@ lantern: The pan! As it swings!
 lantern: Pan up!
 
 ~ hollow_jump_1 [on hollow_jump]
-lantern: The pan won’t stop that one. Jump!
+lantern: The pan won’t stop that one. Dodge!
 
 ~ hollow_open_1 [on hollow_open]
 lantern: It’s left itself open. Go on!
@@ -88,7 +89,7 @@ lantern: It’s left itself open. Go on!
 lantern: Keep your eyes on its claws.
 
 ~ crab_dodge_1 [on crab_dodge]
-lantern: It’s going to snap. Jump clear!
+lantern: It’s going to snap. Dodge!
 
 ~ crab_wait_1 [on crab_wait]
 lantern: Wait for it to sag.

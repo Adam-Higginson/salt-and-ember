@@ -197,6 +197,7 @@ func _come_down() -> void:
 
 # Everything has already been put back by the time the fog opens again.
 func _on_fell() -> void:
+	coach.start_over()
 	_draw_veil(0.0)
 	var under: AudioStreamPlayer = AudioStreamPlayer.new()
 	under.stream = STIR

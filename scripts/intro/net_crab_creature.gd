@@ -86,6 +86,8 @@ func take_strike(_push: Vector3 = Vector3.ZERO, _damage_done: int = 1,
 func dismiss() -> void:
 	if _lock.target == self:
 		_lock.release()
+	# It may still have a tick to come, and would ask for a button again.
+	set_physics_process(false)
 	_detector.duel_prompts = {}
 	remove_from_group(GROUP)
 	queue_free()

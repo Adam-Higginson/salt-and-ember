@@ -1,6 +1,8 @@
 extends GameTestSuite
 ## Whoever is with you in a fight says a thing as often as it's written, then leaves it be (#902).
 
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+
 
 func test_each_moment_is_spoken_of_once_for_each_section_until_it_starts_over() -> void:
 	var coach: FightCoach = auto_free(FightCoach.new())
@@ -13,6 +15,19 @@ func test_each_moment_is_spoken_of_once_for_each_section_until_it_starts_over() 
 		assert_bool(coach.is_busy()).is_false()
 		heard.append(str(said))
 	assert_str(heard[0]).is_equal(heard[1])
+
+
+# The word for when to cut must be kept for when you can: a beginner is hit first (#902).
+func test_being_hit_does_not_use_up_the_word_to_cut() -> void:
+	var ambush: Ambush = auto_free(Ambush.new())
+	auto_free(ambush._view)
+	var runner: GdUnitSceneRunner = scene_runner(ambush.coach)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	assert_bool(ambush.coach._told.has(&"briar_stuck")).is_false()
+	ambush._answered(Stumpback.Attack.PUNCH, false)
+	assert_int(ambush.coach._told[&"briar_stuck"]).is_equal(1)
+	await physics_ticks(runner, 1)
 
 
 func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:

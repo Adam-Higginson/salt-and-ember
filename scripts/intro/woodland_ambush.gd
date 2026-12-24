@@ -410,6 +410,9 @@ func _duel(delta: float) -> void:
 # Clem calls out what to do as it comes, and nothing about a thing you've shown you can do. The
 # word to jump comes when it's time to, never sooner. The buttons are in the corner until then.
 func _guide(delta: float) -> void:
+	if _fighter.is_down:
+		coach.hush()
+		return
 	var locked: bool = _player.lock_target != null
 	var now: LockOn.Sign = enemy.lock_sign()
 	var sizing_up: bool = enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]
@@ -429,6 +432,9 @@ func _guide(delta: float) -> void:
 			elif _learning(Stumpback.Attack.CHARGE):
 				coach.tell(&"briar_charge")
 	var prompts: Dictionary[StringName, String] = {}
+	# There's room for two. While it's open, cutting is one of them, facing it or not.
+	if not locked and now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
+		prompts[&"use_tool"] = "Cut"
 	if not locked:
 		prompts[&"lock_on"] = "Face it"
 	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
@@ -456,25 +462,23 @@ func _get_clear() -> void:
 
 
 func _watch_it(phase: Stumpback.Phase) -> void:
-	match phase:
-		Stumpback.Phase.PAW:
-			if _learning(Stumpback.Attack.CHARGE):
-				coach.tell(&"briar_paw")
-		Stumpback.Phase.STUCK:
-			if _cuts < CUTS_LEARNT and enemy.lock_sign() == LockOn.Sign.STRIKE:
-				coach.tell(&"briar_stuck")
-		Stumpback.Phase.STUNNED:
-			coach.tell(&"briar_stunned")
+	if phase == Stumpback.Phase.PAW and _learning(Stumpback.Attack.CHARGE):
+		coach.tell(&"briar_paw")
 
 
 # Caught or not, there is something to say about it.
 func _answered(attack: Stumpback.Attack, caught: bool) -> void:
 	_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1
-	if attack == Stumpback.Attack.PUNCH and caught:
-		coach.tell(&"briar_hit")
-	elif attack == Stumpback.Attack.CHARGE and caught:
+	if attack == Stumpback.Attack.PUNCH:
+		if caught:
+			coach.tell(&"briar_hit")
+		elif _cuts < CUTS_LEARNT:
+			coach.tell(&"briar_stuck")
+	elif caught:
 		coach.tell(&"briar_run_down")
-	elif attack == Stumpback.Attack.CHARGE and enemy.phase != Stumpback.Phase.STUNNED:
+	elif enemy.phase == Stumpback.Phase.STUNNED:
+		coach.tell(&"briar_stunned")
+	else:
 		coach.tell(&"briar_missed")
 
 
