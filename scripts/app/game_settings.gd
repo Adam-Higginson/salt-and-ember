@@ -117,14 +117,14 @@ static func set_render_scale(scale: float) -> void:
 ## Moves on to the next render scale offered, round to the first after the last.
 ## Does nothing while DLSS decides it.
 static func next_render_scale() -> void:
-	if Dlss.is_on():
+	if _dlss_decides():
 		return
 	set_render_scale(RENDER_SCALES[(_index_of_scale(render_scale()) + 1) % RENDER_SCALES.size()])
 
 
 ## "Render scale: 150%", "Render scale: 67% (FSR)", or that DLSS decides it.
 static func render_scale_text() -> String:
-	if Dlss.is_on():
+	if _dlss_decides():
 		return "Render scale: Set by DLSS"
 	return "Render scale: %d%%%s" % [roundi(render_scale() * 100.0),
 			" (FSR)" if render_scale() < 1.0 else ""]
@@ -141,9 +141,10 @@ static func set_dlss(mode: int) -> void:
 	save()
 
 
-## "NVIDIA DLSS: Quality".
+## "NVIDIA DLSS: Quality", or that Auto is leaving it off in a small window.
 static func dlss_text() -> String:
-	return "NVIDIA DLSS: %s" % Dlss.MODES[Dlss.mode()]
+	return "NVIDIA DLSS: %s%s" % [Dlss.MODES[Dlss.mode()],
+			" (now off)" if Dlss.is_resting(_drawn()) else ""]
 
 
 ## The frame-rate cap now, in frames a second; 0 is none.
@@ -450,6 +451,17 @@ static func _set_volume(value: float) -> void:
 	# The level is kept under a mute, so unmuting comes back to it.
 	if not is_zero_approx(clamped):
 		AudioServer.set_bus_volume_linear(MASTER_BUS, clamped)
+
+
+# Whether DLSS, and not the player's own scale, says how big the world is drawn.
+static func _dlss_decides() -> bool:
+	return Dlss.is_on() and not Dlss.is_resting(_drawn())
+
+
+# How big the finished picture is.
+static func _drawn() -> Vector2i:
+	var root: Window = _root()
+	return Vector2i(root.get_texture().get_size()) if root != null else Vector2i.ZERO
 
 
 # The player's own scale is put to the window again after a change, so turning

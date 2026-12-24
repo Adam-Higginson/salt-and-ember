@@ -14,6 +14,9 @@ extends RefCounted
 const MODES: PackedStringArray = ["Off", "Auto", "Quality", "Balanced", "Performance",
 		"Ultra Performance", "DLAA"]
 const OFF: int = 0
+const AUTO: int = 1
+## Auto leaves DLSS off for a picture with fewer pixels than this, as NVIDIA advises.
+const AUTO_FROM: int = 1920 * 1080
 
 ## The addon's own number for each of [constant MODES]. Off has none.
 const _QUALITIES: PackedInt32Array = [0, 0, 2, 3, 4, 5, 1]
@@ -40,9 +43,14 @@ static func mode() -> int:
 	return _mode
 
 
-## Whether DLSS is what decides how big the 3D world is drawn.
+## Whether a mode is chosen and DLSS works here. Auto may still be resting.
 static func is_on() -> bool:
 	return _mode != OFF and is_offered()
+
+
+## Whether Auto is leaving DLSS off, for a picture [param drawn] big.
+static func is_resting(drawn: Vector2i) -> bool:
+	return is_on() and _mode == AUTO and drawn.x * drawn.y < AUTO_FROM
 
 
 ## Puts [param wanted] in force; anything that isn't a mode is Off.

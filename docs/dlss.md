@@ -8,7 +8,8 @@ Everyone else has the render scale and FSR as before.
 - `scripts/app/dlss.gd` holds the mode and talks to the addon. Always reach the addon through
   `Engine`: a script that names it doesn't load on Linux or a Mac.
 - `scripts/app/game_settings.gd` keeps the mode in `settings.cfg`. While DLSS is on it decides the
-  render scale; the player's own comes back when it is off. The graphics presets leave it alone.
+  render scale; the player's own comes back when it is off. Auto leaves DLSS off below 1920x1080
+  and says so. The graphics presets leave it alone.
 - `scripts/story/dlss_mark.gd` shows NVIDIA's logo as a build starts, only if the build carries it.
 - `addons/latency_upscaling` (MIT, v1.0.0) does the work. It needs Vulkan, which is why Windows
   uses it. Its Reflex and Frame Generation are off.
@@ -20,15 +21,17 @@ licence doesn't allow handing them out on their own, and this repo is public. Wi
 game runs as normal and the DLSS row isn't there.
 
 To get them on a new computer: open the project, then *Project > Tools > Latency & Upscaling: Get
-the NVIDIA DLSS Runtime*. It shows NVIDIA's licence for you to accept. Then restart the editor. For
+the NVIDIA DLSS Runtime*. It shows NVIDIA's licence for you to accept. Then restart the editor. The
+editor offers this by itself the first time a checkout is opened without them: closing the offer is
+safe, and an agent must never accept the licence for you. For
 the logo, save *NVIDIA GeForce RTX Logo* from
 [NVIDIA's newsroom](https://nvidianews.nvidia.com/multimedia/corporate/nvidia-logos) in the same
 folder as `geforce_rtx_logo.png`. Don't redraw, recolour or crop it.
 
 ## Builds
 
-- `tools/build/export.sh`, and so every published build, leaves NVIDIA's files out and fails if any
-  got in.
+- `tools/build/export.sh`, and so every published build, leaves out the addon and NVIDIA's files,
+  and fails if any got in.
 - `WITH_NVIDIA=1 tools/build/export.sh` puts them in, with the logo and the credit. **Keep that
   build to your own computers.**
 - **Private DLSS build**, an action in the private `restaurant-assets` repo, makes the same build and

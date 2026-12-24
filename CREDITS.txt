@@ -6,9 +6,6 @@ Made with the Godot Engine (godotengine.org), MIT licence.
 Godot's own licence and the licences of the libraries it uses:
 https://godotengine.org/license
 
-Latency & Upscaling for Godot by M. Rocchinotti
-(github.com/M-Rocchinotti/godot-latency-upscaling), MIT licence.
-
 
 ART
 Most models are reshaped and repainted for the game by our own tools.

@@ -67,6 +67,21 @@ func test_it_decides_the_render_scale_and_gives_the_players_own_back() -> void:
 	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
 
 
+func test_auto_leaves_the_players_scale_alone_in_a_small_window() -> void:
+	GameSettings.set_dlss(Dlss.AUTO)
+	assert_bool(Dlss.is_resting(Vector2i(1440, 810))).is_true()
+	assert_bool(Dlss.is_resting(Vector2i(1920, 1080))).is_false()
+	GameSettings.set_dlss(Dlss.MODES.find("Quality"))
+	assert_bool(Dlss.is_resting(Vector2i(1440, 810))).is_false()
+
+
+func test_restoring_the_defaults_turns_it_off() -> void:
+	GameSettings.set_dlss(Dlss.MODES.find("Quality"))
+	GameSettings.restore_defaults()
+	assert_int(Dlss.mode()).is_equal(Dlss.OFF)
+	assert_bool(_addon.dlss_enabled).is_false()
+
+
 func test_a_preset_leaves_it_alone() -> void:
 	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
 	GraphicsPreset.named("Low").use()
@@ -136,6 +151,40 @@ func test_the_pause_slate_still_has_room_for_every_row_with_this_one_added() -> 
 			.override_failure_message("the last row %s is over Back %s"
 					% [last.get_global_rect(), back.get_global_rect()]).is_false()
 	screen.close()
+
+
+func test_a_build_without_dlss_starts_with_no_logo() -> void:
+	var over: Node = auto_free(Node.new())
+	add_child(over)
+	await DlssMark.show_over(over, "user://no_such_folder")
+	assert_int(over.get_child_count()).is_equal(0)
+
+
+func test_any_key_passes_the_logo_and_it_leaves_nothing_behind() -> void:
+	var where: String = "user://test_mark%s_%d" % [OS.get_environment("TEST_SHARD"),
+			OS.get_process_id()]
+	DirAccess.make_dir_recursive_absolute(where)
+	Image.create_empty(8, 4, false, Image.FORMAT_RGBA8).save_png(where.path_join(DlssMark.LOGO))
+	FileAccess.open(where.path_join(DlssMark.LIBRARY), FileAccess.WRITE).close()
+	var over: Node = auto_free(Node.new())
+	add_child(over)
+	var shown: Array[bool] = []
+	var show: Callable = func() -> void:
+		await DlssMark.show_over(over, where)
+		shown.append(true)
+	show.call()
+	var mark: DlssMark = over.get_child(0) as DlssMark
+	var press: InputEventKey = InputEventKey.new()
+	press.pressed = true
+	mark._input(press)
+	# Far fewer frames than the logo would hold for by itself.
+	for i: int in 60:
+		await get_tree().process_frame
+	assert_array(shown).is_equal([true])
+	assert_int(over.get_child_count()).is_equal(0)
+	for file: String in DirAccess.get_files_at(where):
+		DirAccess.remove_absolute(where.path_join(file))
+	DirAccess.remove_absolute(where)
 
 
 func test_the_logo_needs_both_the_library_and_the_picture_beside_the_game() -> void:

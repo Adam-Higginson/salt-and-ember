@@ -35,7 +35,7 @@ for needed in assets/third_party/kaykit_restaurant \
 done
 
 nvidia=addons/latency_upscaling/bin/nvidia
-if [ -n "${WITH_NVIDIA:-}" ]; then
+if [ "${WITH_NVIDIA:-}" = 1 ]; then
 	# Anyone can download what this public repo's Actions make. Only the private
 	# art repo's own build may carry them.
 	if [ -n "${CI:-}" ] && [ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/restaurant-assets" ]; then
@@ -70,9 +70,12 @@ trap restore EXIT
 # Leave its native runtime enabled. The EXIT trap restores the editor setup.
 sed -E 's@"res://addons/terrain_3d/plugin\.cfg", ?@@g' builds/project.godot.bak > project.godot
 # The addon's editor plugin is what copies NVIDIA's files beside the game, so
-# without it they stay out.
-if [ -z "${WITH_NVIDIA:-}" ]; then
+# without it they stay out. The addon can do nothing without them, so it is left
+# out as well (the macOS preset always leaves it out).
+if [ "${WITH_NVIDIA:-}" != 1 ]; then
 	sed -i -E 's@, ?"res://addons/latency_upscaling/plugin\.cfg"@@g' project.godot
+	sed -i -E '/^exclude_filter=/{/latency_upscaling/!s@"$@,addons/latency_upscaling/*"@}' \
+		export_presets.cfg
 fi
 
 echo "== Importing"
@@ -98,21 +101,25 @@ done
 mkdir -p builds/extras/licences
 cp CREDITS.txt builds/extras/
 cp assets/fonts/OFL-*.txt builds/extras/licences/
-cp addons/latency_upscaling/LICENSE builds/extras/licences/latency_upscaling-MIT.txt
-cp addons/latency_upscaling/THIRD_PARTY_NOTICES.md \
-	builds/extras/licences/latency_upscaling-notices.txt
 cp -r builds/extras/. builds/windows/
 
-if [ -n "${WITH_NVIDIA:-}" ]; then
-	test -s builds/windows/nvidia/nvngx_dlss.dll || {
-		echo "error: the export left NVIDIA's files out." >&2
-		exit 1
-	}
+if [ "${WITH_NVIDIA:-}" = 1 ]; then
+	for needed in nvidia/nvngx_dlss.dll nvidia/sl.interposer.dll nvidia/sl.common.dll \
+			nvidia/sl.dlss.dll nvidia/nvngx_dlss.license.txt \
+			godot_latency_upscaling.windows.template_release.x86_64.dll; do
+		if [ ! -s "builds/windows/$needed" ]; then
+			echo "error: the export left $needed out, so DLSS wouldn't work." >&2
+			exit 1
+		fi
+	done
+	cp addons/latency_upscaling/LICENSE builds/windows/licences/latency_upscaling-MIT.txt
+	cp addons/latency_upscaling/THIRD_PARTY_NOTICES.md \
+		builds/windows/licences/latency_upscaling-notices.txt
 	cp "$nvidia/geforce_rtx_logo.png" builds/windows/nvidia/
 	cat tools/build/dlss_credits.txt >> builds/windows/CREDITS.txt
 elif find builds/windows builds/extras \( -iname "nvngx*" -o -iname "sl.*.dll" \
-		-o -iname "*nvidia*" -o -iname "*rtx*" \) | grep .; then
-	echo "error: this build carries NVIDIA's files, and mustn't." >&2
+		-o -iname "*nvidia*" -o -iname "*rtx*" -o -iname "*latency_upscaling*" \) | grep .; then
+	echo "error: this build carries DLSS, and mustn't." >&2
 	exit 1
 fi
 if unzip -l builds/macos/SaltAndEmber.zip | grep -iE "nvngx|/sl\.|nvidia"; then
@@ -167,6 +174,6 @@ fi
 
 du -sh builds/windows builds/macos
 echo "== Built $LABEL"
-if [ -n "${WITH_NVIDIA:-}" ]; then
+if [ "${WITH_NVIDIA:-}" = 1 ]; then
 	echo "This build carries NVIDIA's files: keep it to your own computers (docs/dlss.md)."
 fi
