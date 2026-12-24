@@ -7,7 +7,12 @@
 -> cooking
 ? home_journal_shared
 -> leaving
+@place nell kitchen_ask_nell
+@place player kitchen_ask_player
+@place twin kitchen_ask_twin
+@shot kitchen_three cut
 nell: Shall we make your gran's stew tonight? It wants three things. A herring from Tom, spice from Jo, and her own wild thyme. She'd only ever say, *ask the bees*.
+@shot kitchen_nell_close cut
 nell: Here's six coins for the shops. It won't stretch to both.
 - (I'll find them.) -> map
 
@@ -21,7 +26,7 @@ set home_bees_told
 ? home_island_map
 -> list
 nell: They're all on my old map. Take it with you.
-@hold_up island_map
+@hold_up island_map close
 set home_island_map
 narrator: You got the *Island Map*! Press *M* or the *View* button to look at it.
 @put_away
@@ -30,12 +35,14 @@ narrator: You got the *Island Map*! Press *M* or the *View* button to look at it
 ~ list
 ? home_journal
 -> away
+@shot kitchen_clem_close cut
 twin: And here's our journal. I've drawn us a list.
 set home_journal
 narrator: Press *J* to read it, or open it from the map.
 -> away
 
 ~ away
+@shot behind cut
 set home_journal_shared
 set home_family_supper
 -> END
@@ -171,12 +178,19 @@ nell: Come over to the range, love. The stock's ready for you now.
 
 # Just before you need it (#862). Using the table without it plays this too.
 ~ knife
+@place nell kitchen_ask_nell
+@place player kitchen_ask_player
+@shot kitchen_three cut
 nell: Before you start, love, give me your hand. This was your grandad's favourite cooking knife. Feel where his thumb wore that little hollow in the handle?
+@shot kitchen_nell_close cut
 nell: He used to let you sit on his knee and guide his hand while he sliced the apples. I think it's time you had it for your own.
 @hold_up chefs_knife close
 set has_chefs_knife
 narrator: You got *Grandad's Knife*! Use it at the kitchen table to fillet the herring.
 @put_away
+@place player kitchen_cook
+@place nell kitchen_nell_aside
+@shot behind cut
 -> board
 
 ~ satisfied

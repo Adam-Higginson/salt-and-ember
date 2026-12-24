@@ -191,6 +191,8 @@ var _retry_duel: Callable
 ## Seconds left of showing the knife for something other than a fight: a cut
 ## at the chopping board (see [method show_knife]).
 var _knife_shown_left: float = 0.0
+## Whether the hands are needed for something else (cooking), so no knife is drawn in them.
+var knife_put_by: bool = false
 ## The crab whose fight the lantern is showing, or null.
 var _shown: Crab = null
 ## Whether the knife and pan are in the character's hands, rather than
@@ -808,7 +810,7 @@ func _pose_knife_and_pan() -> void:
 	# sit through the opening with a blade in your lap.
 	var posed: bool = _character != null \
 			and (_character.is_directed() or _character.is_reaching_out())
-	_knife.visible = not posed and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
+	_knife.visible = not posed and not knife_put_by and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
 	if _trail != null:
 		_trail.quiet = not fighting
