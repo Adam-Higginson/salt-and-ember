@@ -75,13 +75,12 @@ func test_the_refusal_says_how_short_you_are() -> void:
 
 func test_one_of_each_is_all_there_is_whatever_the_order() -> void:
 	var cost: int = 0
-	for item: StringName in [&"loaf", &"spice_packet", &"lamp_oil"]:
+	for item: StringName in [&"loaf", &"lamp", &"lamp_oil"]:
 		cost += _shop.row_for(item).price
-	for first: StringName in [&"loaf", &"spice_packet"]:
+	for first: StringName in [&"loaf", &"lamp"]:
 		_dialogue.reset()
-		_dialogue.set_flag(&"home_spice_seen")
 		_pockets.earn(cost)
-		var second: StringName = &"loaf" if first == &"spice_packet" else &"spice_packet"
+		var second: StringName = &"loaf" if first == &"lamp" else &"lamp"
 		for item: StringName in [first, second, &"lamp_oil"]:
 			assert_int(_session.buy(item)).is_equal(ShopSession.Result.BOUGHT)
 			assert_int(_session.buy(item)).is_equal(ShopSession.Result.SOLD_OUT)
@@ -114,6 +113,8 @@ func test_a_row_is_hidden_until_its_flag_holds() -> void:
 
 	assert_object(_offer(&"spice_packet")).is_not_null()
 	assert_int(_session.buy(&"spice_packet")).is_equal(ShopSession.Result.BOUGHT)
+	# Nell has hers, and a second would be good for nothing.
+	assert_object(_offer(&"spice_packet")).is_null()
 
 
 func test_an_unknown_item_is_not_for_sale() -> void:

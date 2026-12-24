@@ -29,6 +29,20 @@ func test_it_stops_you_dead_where_it_bit_and_you_climb_from_there() -> void:
 	assert_float(_player.global_position.y).is_greater(3.0)
 
 
+func test_aiming_lets_go_of_whatever_you_were_locked_on_to() -> void:
+	await _start(Vector3(16, 0.1, 6))
+	var lock: LockOn = _player.get_node("LockOn") as LockOn
+	_beach.crab.global_position = _player.global_position + Vector3(0, 0, 4.0)
+	await physics_ticks(_runner, 2)
+	lock.press()
+	assert_object(_player.lock_target).is_same(_beach.crab)
+
+	await _sight(Vector3(18, 2, 18))
+
+	assert_object(_player.lock_target).is_null()
+	assert_int(_hook.aim.kind).is_equal(HookCatch.Kind.HANG)
+
+
 func test_the_pull_is_straight_and_starts_heavy() -> void:
 	await _start(Vector3(-2, 0.1, -6))
 	await _sight(Vector3(-7, 4, -13))

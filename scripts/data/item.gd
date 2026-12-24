@@ -75,6 +75,11 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## Whether it can be thrown. Not for anything a job needs and can't be had twice: the
 ## sea doesn't give things back.
 @export var throwable: bool = true
+## What's thrown from it, a bit at a time: a pinch of the bait in the tin. Empty throws the
+## thing itself.
+@export var helping: Item = null
+## How many helpings are in it, before the tin's empty and gone.
+@export_range(0, 20) var helpings: int = 0
 ## Which container it can be put away in. See Storage in docs/gdd/crew-cooking-storage.md.
 @export var storage: StorageKind = StorageKind.NONE
 ## For vessels, how it's drawn (see [ItemModel]).

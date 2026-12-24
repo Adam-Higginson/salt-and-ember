@@ -47,9 +47,11 @@ flag = &"home_supper_spice"
 [sub_resource type="Resource" id="Spice"]
 script = ExtResource("2_stock")
 item = &"spice_packet"
-price = 1
+price = 4
 stock_count = 1
-requires = "home_spice_seen"
+requires = "home_spice_seen and not home_supper_spice"
+put_by_while = "home_family_supper and not home_supper_spice and not home_supper_cut"
+put_by_words = "Put by for Nell's stew."
 on_bought = Array[ExtResource("4_action")]([SubResource("SpiceHers"), SubResource("SpiceSpent")])
 
 [sub_resource type="Resource" id="LampBought"]
@@ -68,6 +70,59 @@ stock_count = 1
 worn = true
 on_bought = Array[ExtResource("4_action")]([SubResource("LampBought"), SubResource("LampSpent")])
 
+[sub_resource type="Resource" id="ChainSpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
+
+[sub_resource type="Resource" id="ChainOn"]
+script = ExtResource("3_flag")
+flag = &"home_long_chain"
+
+[sub_resource type="Resource" id="Chain"]
+script = ExtResource("2_stock")
+item = &"chain_spool"
+price = 14
+stock_count = 1
+requires = "home_family_supper and not home_supper_cut"
+worn = true
+on_bought = Array[ExtResource("4_action")]([SubResource("ChainOn"), SubResource("ChainSpent")])
+
+[sub_resource type="Resource" id="ToySpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
+
+[sub_resource type="Resource" id="Toy"]
+script = ExtResource("2_stock")
+item = &"clockwork_crab"
+price = 10
+stock_count = 1
+requires = "home_family_supper"
+on_bought = Array[ExtResource("4_action")]([SubResource("ToySpent")])
+
+[sub_resource type="Resource" id="KiteSpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
+
+[sub_resource type="Resource" id="Kite"]
+script = ExtResource("2_stock")
+item = &"kite"
+price = 8
+stock_count = 1
+requires = "home_family_supper"
+on_bought = Array[ExtResource("4_action")]([SubResource("KiteSpent")])
+
+[sub_resource type="Resource" id="BaitSpent"]
+script = ExtResource("3_flag")
+flag = &"home_spent_coin"
+
+[sub_resource type="Resource" id="Bait"]
+script = ExtResource("2_stock")
+item = &"strong_bait"
+price = 4
+stock_count = 1
+requires = "home_family_supper and not home_supper_cut"
+on_bought = Array[ExtResource("4_action")]([SubResource("BaitSpent")])
+
 [sub_resource type="Resource" id="Blackberries"]
 script = ExtResource("5_want")
 item = &"blackberries"
@@ -84,6 +139,7 @@ id = &"general_store"
 title = "General Store"
 greeting = &"home_shops"
 errand = &"home_shops"
-errand_when = PackedStringArray("home_family_supper and not home_supper_spice and not home_supper_cut", "home_family_supper and not home_lamp", "home_lamp_errand and not home_lamp")
-stock = Array[ExtResource("2_stock")]([SubResource("Oil"), SubResource("Loaf"), SubResource("Spice"), SubResource("Lamp")])
+errand_when = PackedStringArray("home_family_supper and not home_supper_spice and not home_supper_cut and not home_jo_told", "home_family_supper and not home_lamp", "home_lamp_errand and not home_lamp")
+errand_opens = true
+stock = Array[ExtResource("2_stock")]([SubResource("Oil"), SubResource("Loaf"), SubResource("Spice"), SubResource("Lamp"), SubResource("Chain"), SubResource("Toy"), SubResource("Kite"), SubResource("Bait")])
 wants = Array[ExtResource("5_want")]([SubResource("Blackberries"), SubResource("LoafBack")])

@@ -41,6 +41,11 @@ var shows: bool = true
 ## Something's already eating it.
 var claimed: bool = false
 
+## Something that draws them on but is never eaten: they only follow it. [member left] is
+## how much longer it will last, from 1 to 0.
+var to_follow: bool = false
+var left: float = 1.0
+
 var _ring: MeshInstance3D = null
 var _ring_look: ShaderMaterial = null
 var _cove: FishingCove = null
@@ -101,9 +106,9 @@ static func best_for(tree: SceneTree, from: Vector3, nose: float = 1.0,
 		var draw: float = 1.0
 		if pull.is_valid():
 			draw = pull.call(smell)
-		var left: float = smell.strength * nose * draw - smell.flat_distance(from)
-		if left > most:
-			most = left
+		var reaches: float = smell.strength * nose * draw - smell.flat_distance(from)
+		if reaches > most:
+			most = reaches
 			best = smell
 	return best
 

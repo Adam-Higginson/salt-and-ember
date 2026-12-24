@@ -114,7 +114,7 @@ shopfront = NodePath("../Shopfront")
 prompt = "Browse the shelves"
 
 [node name="View" parent="Counter3D" index="1"]
-transform = Transform3D(1, 0, 0, 0, 0.97903, 0.20373, 0, -0.20373, 0.97903, 0, 0.74, 0.38)
+transform = Transform3D(1, 0, 0, 0, 0.97903, 0.20373, 0, -0.20373, 0.97903, 0, 0.79, 0.62)
 
 [node name="Voice" type="Marker3D" parent="."]
 editor_description = "Where the shopkeeper's words appear."
@@ -321,6 +321,34 @@ item = &"lamp"
 
 [node name="HandLamp" parent="Shopfront/Lamp" instance=ExtResource("849_lamp")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 0.546, 0)
+
+[node name="ClockworkCrab" type="Node3D" parent="Shopfront"]
+position = Vector3(-1.18, 1.082, -0.18)
+rotation = Vector3(0, 0.45, 0)
+script = ExtResource("Good")
+item = &"clockwork_crab"
+held_size = 0.8
+
+[node name="StrongBait" type="Node3D" parent="Shopfront"]
+position = Vector3(0.93, 1.082, -0.12)
+rotation = Vector3(0, -0.25, 0)
+script = ExtResource("Good")
+item = &"strong_bait"
+held_size = 0.66
+
+[node name="LongerChain" type="Node3D" parent="Shopfront"]
+position = Vector3(1.24, 1.082, -0.24)
+rotation = Vector3(0, -0.4, 0)
+script = ExtResource("Good")
+item = &"chain_spool"
+held_size = 0.72
+held_turn = 35.0
+
+[node name="Kite" type="Node3D" parent="Shopfront"]
+position = Vector3(0.95, 1.6, -1.05)
+rotation = Vector3(0, 0.12, 0)
+script = ExtResource("Good")
+item = &"kite"
 
 [node name="ShelfLoaf1" parent="Shopfront" instance=ExtResource("Bread")]
 editor_description = "Only dressing: what's for sale stands on the counter."
