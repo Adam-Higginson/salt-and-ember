@@ -8,6 +8,9 @@ const CLIP: StringName = &"Stir_Pot"
 const SECONDS: float = 2.8
 ## Where you wait, in the kitchen's space: beside the stool, out of Clem's way.
 const ASIDE: Vector3 = Vector3(2.66, 0.0, 2.1)
+## The fist holds the spoon across the body, so Clem stands this far over from
+## where the cook would, in their own space, to have the bowl in the stew.
+const OVER: Vector3 = Vector3(-0.14, 0.0, 0.02)
 const WOOD: Color = Color(0.55, 0.36, 0.2)
 const HANDLE_RADIUS: float = 0.011
 ## How far the handle stands up out of the fist, in metres.
@@ -56,6 +59,11 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 	clem.rest()
 	turn.rotation.y = 0.0
 	clem.look_at(Vector3(pot.x, clem.global_position.y, pot.z))
+	var over: Vector3 = clem.global_basis * OVER
+	clem.global_position += over
+	if hands.step != null:
+		hands.step.global_position += over
+		hands.step.reset_physics_interpolation()
 	clem.reset_physics_interpolation()
 	animator.direct(CLIP, &"loop")
 	_pot = pot

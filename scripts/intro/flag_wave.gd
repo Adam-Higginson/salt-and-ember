@@ -61,8 +61,8 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 	add_child(_camera)
 	var back: Vector3 = (player.global_position - berth).slide(Vector3.UP).normalized()
 	var side: Vector3 = back.cross(Vector3.UP)
-	# Over your shoulder, with the launch beyond.
-	_camera.global_position = player.global_position + back * 2.5 + side * 0.9 + Vector3.UP * 1.9
+	# Close over your shoulder, clear of the crowd's hats, with the launch beyond.
+	_camera.global_position = player.global_position + back * 1.5 + side * 1.0 + Vector3.UP * 2.1
 	_camera.look_at(player.global_position.lerp(berth, 0.3) + Vector3.UP * 0.9)
 	_camera.make_current()
 	_prompt = PROMPT.instantiate() as CutscenePrompt
