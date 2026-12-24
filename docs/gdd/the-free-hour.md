@@ -14,7 +14,7 @@
 - **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. After pointing out the three places Clem says only where they are. Walking past them breaks nothing.
 - **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
 - **Routes:** up from the mill to Ivo's cottage, along the path to the bell, and on up to the summit; one ring back up from the garden and one from the hives. Each is at most about 12 m off (the hook reaches 15), and where a landing doesn't show the next ring, a path leads to it. Slides run to the village, the west side and the hives. A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
-- **Teasers (planned with the longer chain, #908):** two or three rings 16 to 19 m off, so a player wants the longer chain before seeing it for sale.
+- **Teasers (built, #908):** three rings 15 to 19 m off (over the mill, over the garden lane, back from the west), so a player wants the longer chain before seeing it for sale.
 - **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
 - **The great chain** rings with its own note and doesn't hold.
 - **They go back on the peg when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
@@ -41,11 +41,11 @@
 - **Smoke:** a bundle of heather lit at the lamp by the hives smokes for about a minute, and bees near it go drowsy. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
 - Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
-## Money (planned, #908)
-- Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate.
+## Money (built, #908)
+- Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate. They say so the first time you come to the counter, and then it opens. Ask any of the three again and they still name the free way. The slip only says "A herring" and "The spice".
 - The island holds about 41 coins: Nell's 6, cleaning 6, side jobs 7, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
-- **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold.
-- **Longer chain:** 15 m to 20 m, remembered with the launchers. **Clockwork crab:** wind it up and creatures follow it. **Strong bait:** three pinches; it works in water, holds the crab longer, does nothing to bees and never shortens the fight with the mackerel. **Kite:** fly it, or tie it to a post where it stays up until bed.
+- **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold you (not the one put by for Nell), and one mackerel. The spice leaves the counter once Nell has hers, and the chain and the bait once the cooking starts. The first herring and the spice you buy are put by for Nell and never reach your hands, so they can't be lost.
+- **Longer chain:** 15 m to 20 m, remembered with the launchers. **Clockwork crab:** wind it up and the crab follows it for as long as it runs (18 seconds) and never eats it; run down, it lies there to pick up, and you can't save until it has. **Strong bait:** three pinches; it works in water, holds the crab longer, does nothing to bees and never shortens the fight with the mackerel. **Kite:** fly it, or tie it to a post where it stays up until bed: by the mill, on the summit, or above the shops.
 
 ## Before each piece ships
 Both reviewers look at real pictures of it from the player's camera. The first three are the view from the mill peg, the crab beach from its ledge and the swarm at the patch in evening light.

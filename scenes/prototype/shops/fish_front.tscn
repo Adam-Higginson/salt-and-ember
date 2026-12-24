@@ -572,6 +572,15 @@ script = ExtResource("catch")
 path = "res://assets/third_party/meshy/herring/model/model.glb"
 fit_size = Vector3(0.5, 0.5, 0.5)
 
+[node name="YourMackerel" type="Node3D" parent="FishTray0"]
+position = Vector3(0.44, 0.165, -0.06)
+rotation = Vector3(0, -0.2, 1.57)
+editor_description = "Laid across the two trays. The player's own mackerel appears here while they are selling (#908)."
+script = ExtResource("good")
+item = &"mackerel"
+held_turn = 90.0
+from_player = true
+
 [node name="FishTray1" type="Node3D" parent="."]
 position = Vector3(0.39, 1.02, 0.145)
 rotation = Vector3(0.31, 0, 0)

@@ -118,6 +118,50 @@ func test_the_lantern_brings_up_a_fish_he_didnt_see_once() -> void:
 	assert_bool(state.is_set(&"ship_news_fish")).is_false()
 
 
+# The money is spent and both have said their piece: each still says how to get it for
+# nothing, however often you ask, and Nell stops sending you back to pay (#908).
+func test_the_free_way_to_get_nells_fish_and_spice_is_always_told_again() -> void:
+	var state: DialogueState = DialogueState.new()
+	for flag: StringName in [&"home_family_supper", &"home_lamp", &"home_spice_seen"]:
+		state.set_flag(flag)
+	var runner: DialogueRunner = DialogueRunner.new()
+	var said: PackedStringArray = PackedStringArray()
+	runner.line_shown.connect(func(line: DialogueStep) -> void: said.append(line.text))
+	var before: PackedStringArray = _hear(runner, state, &"nells_journal", &"fish", said)
+
+	for flag: StringName in [&"home_tom_told", &"home_jo_told"]:
+		state.set_flag(flag)
+
+	for time: int in 2:
+		_hear(runner, state, &"fisherman", DialogueTree.START, said)
+		assert_array(runner.visited_sections()).contains([&"net_again"])
+		_hear(runner, state, &"home_shops", DialogueTree.START, said)
+		assert_array(runner.visited_sections()).contains([&"crate_again"])
+	var after: PackedStringArray = _hear(runner, state, &"nells_journal", &"fish", said)
+	assert_int(after.size()).is_equal(before.size())
+	for index: int in 2:
+		assert_str(after[index]).is_not_equal(before[index])
+	for flag: StringName in [&"home_supper_herring", &"home_supper_spice"]:
+		state.set_flag(flag)
+	_hear(runner, state, &"fisherman", DialogueTree.START, said)
+	assert_array(runner.visited_sections()).not_contains([&"net_again"])
+	_hear(runner, state, &"home_shops", DialogueTree.START, said)
+	assert_array(runner.visited_sections()).not_contains([&"crate_again"])
+
+
+# Everything said up to the first choice or the end.
+func _hear(runner: DialogueRunner, state: DialogueState, tree: StringName, from: StringName,
+		said: PackedStringArray) -> PackedStringArray:
+	said.clear()
+	runner.start(_read(tree), state, from)
+	for step: int in 20:
+		if not runner.is_active() or runner.is_choosing():
+			break
+		runner.advance()
+	runner.stop()
+	return said.duplicate()
+
+
 func _read(id: StringName) -> DialogueTree:
 	var path: String = "%s/%s%s" % [DialogueLibrary.FOLDER, id, DialogueLibrary.ENDING]
 	return DialogueScript.parse(FileAccess.get_file_as_string(path), id,

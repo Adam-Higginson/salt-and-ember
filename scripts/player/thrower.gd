@@ -143,7 +143,18 @@ func throw() -> ThrownFood:
 	_aiming = false
 	if not can_throw():
 		return null
-	return ThrownFood.throw(player.get_parent(), _hand(), speed(), player.toolbar.take_top())
+	return ThrownFood.throw(player.get_parent(), _hand(), speed(), _take_some())
+
+
+# What leaves the hand: a pinch out of the tin, or the thing itself.
+func _take_some() -> ItemInstance:
+	var held: ItemInstance = player.toolbar.top()
+	if held.item.helping == null:
+		return player.toolbar.take_top()
+	held.helped += 1
+	if held.helpings_left() <= 0:
+		player.toolbar.take_top()
+	return ItemInstance.new(held.item.helping)
 
 
 # Whether the detector would give the press to something the knife does nothing
@@ -171,4 +182,7 @@ func _hand() -> Vector3:
 func _prompt(_player: Player3D) -> String:
 	if not can_throw():
 		return ""
-	return "Throw %s (hold for further)" % player.toolbar.top().item.display_name
+	var held: ItemInstance = player.toolbar.top()
+	if held.item.helping != null:
+		return "Throw %s (%d left)" % [held.item.helping.display_name, held.helpings_left()]
+	return "Throw %s (hold for further)" % held.item.display_name

@@ -46,6 +46,8 @@ const CLIPS: Dictionary[StringName, String] = {
 	&"Hook_Stop_L": "res://assets/placeholder/anims/hook/Hook_Stop_L.glb",
 	&"Hook_Hang_L": "res://assets/placeholder/anims/hook/Hook_Hang_L.glb",
 }
+## Whether the longer chain from Jo's is on (#908).
+const LONG_CHAIN: StringName = &"home_long_chain"
 const FIRE_SOUND: AudioStream = preload("res://assets/audio/combat/clothBelt2.ogg")
 const BITE_SOUND: AudioStream = preload("res://assets/audio/combat/impactWood_light_002.ogg")
 const MISS_SOUND: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_001.ogg")
@@ -182,6 +184,11 @@ func _ready() -> void:
 		gun.reach = _finder.reach
 		_guns.append(gun)
 		add_child(gun)
+	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
+		if flag == LONG_CHAIN:
+			_fit_chain())
+	Game.dialogue.restored.connect(_fit_chain)
+	_fit_chain()
 	_tug = FishTug.new()
 	add_child(_tug)
 	_tug.landed.connect(_on_fish_landed)
@@ -219,6 +226,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed(button):
 				get_viewport().set_input_as_handled()
 				_aim_button = button
+				# The same button locks on: holding a creature in view, you couldn't aim or let go.
+				(player.get_node(^"LockOn") as LockOn).stop()
 				_aim_time = 0.0
 				_fired = false
 
@@ -876,3 +885,10 @@ func _strike_pose(delta: float) -> void:
 		var line: Vector3 = _caught.point - _hand()
 		lean = clampf(PI / 2.0 - line.angle_to(Vector3.UP), -0.5, 1.2)
 	_pose.tilt = lerp_angle(_pose.tilt, lean, 1.0 - exp(-14.0 * delta))
+
+
+# How far the hook goes, with the chain that's on.
+func _fit_chain() -> void:
+	_finder.reach = HookAim.LONGEST_REACH if Game.dialogue.is_set(LONG_CHAIN) else HookAim.REACH
+	for gun: HookLauncher in _guns:
+		gun.reach = _finder.reach

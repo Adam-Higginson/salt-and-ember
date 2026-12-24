@@ -250,6 +250,9 @@ func _convert(node: Node, made: Dictionary[BaseMaterial3D, Material]) -> void:
 					mesh_node.mesh.surface_get_material(index) as BaseMaterial3D
 			if source == null:
 				continue
+			# One of our own props has its painted coat on already (PaintedModel).
+			if style == null and mesh_node.get_surface_override_material(index) is ShaderMaterial:
+				continue
 			var converted: Material = made.get(source, null)
 			if converted == null:
 				converted = _material_for(source)
