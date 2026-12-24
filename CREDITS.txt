@@ -74,7 +74,7 @@ generated with ElevenLabs (elevenlabs.io), eleven_v4, the Alistair Fox library
 voice. Not CC0: kept out of the public repository and licensed through the
 ElevenLabs account.
 
-The great chain taking up and the children at play in the opening film
+The great chain taking up and pulling taut, and the children at play in the opening
 (assets/third_party/elevenlabs/opening/) were generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
 repository and licensed through the ElevenLabs account.

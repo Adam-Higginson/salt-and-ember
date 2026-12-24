@@ -16,6 +16,7 @@ const FAMILY: StringName = &"home_page_family"
 const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
+const CHAIN: StringName = &"home_page_chain"
 const BEES: StringName = &"home_page_bees"
 ## What you can learn about the bees for yourself.
 const BEE_CLUES: Array[StringName] = [&"home_hives_asked", &"home_honey_green", &"home_thyme_found"]
@@ -34,7 +35,10 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
 	LAMP_LIT: &"ship_unread_lamp",
+	CHAIN: &"home_unread_chain",
 }
+## The bucket's box, on the left leaf of the cleaning spread.
+const BUCKET_TICK: Vector2 = Vector2(423, 845)
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
 const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
@@ -70,6 +74,10 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 static func changed(state: DialogueState, flag: StringName) -> void:
 	Recipes.changed(state, flag)
 	match flag:
+		&"home_chain_felt":
+			# Unread only with the journal in hand: a first walk has none yet, and the
+			# book must still open at Clem's list when you get it.
+			record(state, CHAIN, state.is_set(&"home_journal"))
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
@@ -99,7 +107,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
-		&"home_clean_praised", &"home_clean_reward":
+		&"home_clean_praised", &"home_clean_reward", Cleaning.BUCKET:
 			if state.is_set(HOUSE):
 				state.set_flag(UNREAD[HOUSE])
 		_ when flag in Cleaning.WINDOWS or flag in Cleaning.FLOORS:
@@ -160,6 +168,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
 		record(state, FLAG, false)
+	if state.is_set(&"home_chain_felt"):
+		record(state, CHAIN, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
 	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
@@ -258,6 +268,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						+ "\nThe captain meant the big one, out at the front of the ship.",
 						"His light holds the fog off. A stove doesn't."
 						+ "\nHe had nothing left after that. Then he had soup.")
+			CHAIN:
+				_chain(pages)
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
@@ -297,9 +309,25 @@ static func _night(pages: Book, state: DialogueState) -> void:
 	_pair(pages, NIGHT, art, "The light goes out", words, clue)
 
 
+# Words only: there is no drawing of this one yet.
+static func _chain(pages: Book) -> void:
+	var leaves: Array[BookPage] = [
+		BookPage.make("The great chain", PackedStringArray([
+				"On the way up to Nell’s a swell came in, and the chain pulled tight.",
+				"I felt it in my feet. Clem says that’s the chain, holding us."])),
+		BookPage.make("", PackedStringArray([
+				"I always thought the island just stayed where it was.",
+				"It stays because something is holding on."])),
+	]
+	for page: BookPage in leaves:
+		page.handwritten = true
+		page.unread_flag = UNREAD[CHAIN]
+		pages.pages.append(page)
+
+
 static func _house(pages: Book, state: DialogueState) -> void:
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.",
+			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
@@ -323,6 +351,8 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
 	for i: int in mud:
 		tasks.pencil_ticks.append(Vector2(416 + 63 * i, 809))
+	if Cleaning.finished(state):
+		pages.pages[-2].pencil_ticks.append(BUCKET_TICK)
 	if state.is_set(&"home_clean_reward"):
 		tasks.pencil_ticks.append(Vector2(70, 865))
 

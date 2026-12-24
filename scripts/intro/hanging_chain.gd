@@ -78,8 +78,16 @@ const STRIKE: float = 0.25
 static var _loaded: Dictionary[String, Mesh] = {}
 
 
+## How long a tug takes from slack to taut and back, in seconds.
+const TUG_SECONDS: float = 4.0
+
 var _crosswind: Vector3 = Vector3.ZERO
 var _fitted: Mesh
+# How much of the sag has been pulled out, 0 to 1, and the shudder that goes
+# through it while it is.
+var _taut: float = 0.0
+var _shiver: Vector3 = Vector3.ZERO
+var _tug: Tween = null
 
 
 func _set_motion() -> void:
@@ -103,6 +111,29 @@ func advance_sway(wind: WindModel, delta: float) -> void:
 	var target: Vector3 = across * pressure * swing * sway_metres
 	_crosswind = _crosswind.lerp(target, 1.0 - exp(-delta * 0.92))
 	_pose_links()
+
+
+## The chain takes the weight: it jerks straight, shudders and eases back.
+func tug() -> void:
+	if _tug != null:
+		_tug.kill()
+	_tug = create_tween()
+	_tug.tween_method(strain, 0.0, TUG_SECONDS, TUG_SECONDS)
+
+
+## Poses the chain [param seconds] into a tug.
+func strain(seconds: float) -> void:
+	var let_go: float = 1.0 - smoothstep(1.2, TUG_SECONDS, seconds)
+	_taut = smoothstep(0.0, 0.18, seconds) * let_go
+	var across: Vector3 = Vector3.UP.cross(bottom - top).normalized()
+	var ring: float = sin(seconds * TAU * 3.2) * exp(-seconds * 1.7) * let_go
+	_shiver = (across * 0.35 + Vector3.UP * 0.65) * ring * sag * 0.3
+	_pose_links()
+
+
+## How much of its sag a tug has pulled out just now, 0 to 1.
+func tautness() -> float:
+	return _taut
 
 
 func _pose_links() -> void:
@@ -130,12 +161,12 @@ func link_count() -> int:
 ## Where along the chain [param share] of the way down is (0 the top, 1 the
 ## bottom), in this node's own space: a gentle curve sagging below the line.
 func point_at(share: float) -> Vector3:
-	var middle: Vector3 = (top + bottom) * 0.5 + Vector3.DOWN * sag * 2.0
+	var middle: Vector3 = (top + bottom) * 0.5 + Vector3.DOWN * sag * 2.0 * (1.0 - _taut)
 	var a: Vector3 = top.lerp(middle, share)
 	var b: Vector3 = middle.lerp(bottom, share)
 	# Hold the end links and their tangents rigid at the mooring and seabed.
 	var weight: float = smoothstep(0.06, 0.50, minf(share, 1.0 - share))
-	return a.lerp(b, share) + _crosswind * weight
+	return a.lerp(b, share) + (_crosswind + _shiver) * weight
 
 
 ## Where something flying from [param from] to [param to] (in the world) first

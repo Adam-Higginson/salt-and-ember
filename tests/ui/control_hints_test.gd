@@ -69,3 +69,20 @@ func test_the_walking_words_dont_stay_for_somebody_who_only_stands() -> void:
 	_hints.teach_walking()
 	_hints._process(ControlHints.LESSON_SECONDS + 0.1)
 	assert_str(_hints.lesson_text()).is_empty()
+
+
+func test_the_legend_says_how_to_skip_as_it_begins_and_then_stops_saying_it() -> void:
+	play_cutscene(_conversation, _player, "~ start\n-> legend\n\n~ legend\n@wait 30")
+	_hints._process(0.1)
+	assert_str(_hints.skip_text()).contains(
+			ActionPrompt.button_name(Conversation.SKIP_ACTION, ActionPrompt.Device.KEYBOARD_MOUSE))
+	_hints._process(ControlHints.ANNOUNCE_SECONDS + 0.1)
+	assert_str(_hints.skip_text()).is_empty()
+
+
+func test_the_words_are_over_the_legend_and_the_black() -> void:
+	var stage: Node = auto_free((load("res://scenes/prototype/intro/legend_stage.tscn")
+			as PackedScene).instantiate())
+	var fade: Node = auto_free((load("res://ui/screen_fade.tscn") as PackedScene).instantiate())
+	assert_int(_hints.layer).is_greater((stage as CanvasLayer).layer)
+	assert_int(_hints.layer).is_greater((fade as CanvasLayer).layer)

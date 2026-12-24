@@ -600,6 +600,8 @@ func _on_title_started() -> void:
 			lantern.set_shown(false)
 	if view_talk != &"" and conversation != null:
 		_talking = conversation.play(view_talk, player)
+		# A button still held from the title's sweep skips nothing of the film.
+		conversation.spend_skip()
 		if _talking and view_talk == OPENING_FILM \
 				and film_start != null and film_destination != null:
 			player.camera_rig.look_along(_film_look_direction())

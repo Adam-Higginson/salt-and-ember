@@ -234,7 +234,8 @@ func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
 		assert_array(page.lines).is_not_equal(before)
 		assert_bool(BookView.fits(page)).is_true()
 		before = page.lines.duplicate()
-	for flag: StringName in [&"home_clean_praised", &"home_clean_reward"]:
+	assert_int(pages.pages[index].pencil_ticks.size()).is_equal(0)
+	for flag: StringName in [Notes.Cleaning.BUCKET, &"home_clean_praised", &"home_clean_reward"]:
 		state.clear(unread)
 		state.set_flag(flag)
 		assert_bool(state.is_set(unread)).is_true()
@@ -243,6 +244,7 @@ func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
 	restored.restore(state.to_dict())
 	var after: Book = Watch.island_journal(QuestBook.load_default(restored), restored)
 	assert_int(after.pages[index + 1].pencil_ticks.size()).is_equal(work.size() + 2)
+	assert_int(after.pages[index].pencil_ticks.size()).is_equal(1)
 	assert_bool(restored.is_set(unread)).is_false()
 
 

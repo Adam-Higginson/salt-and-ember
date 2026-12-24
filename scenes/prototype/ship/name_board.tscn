@@ -1,44 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://shaders/carved_name.gdshader" id="shader"]
-[ext_resource type="Script" path="res://scripts/intro/carved_name.gd" id="carved"]
-[ext_resource type="FontVariation" path="res://assets/fonts/name_font.tres" id="font"]
+[ext_resource type="Script" path="res://scripts/ship/name_board.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/ship/name_board.glb" id="model"]
 
-[sub_resource type="ShaderMaterial" id="Plank"]
-shader = ExtResource("shader")
-shader_parameter/plank_size = Vector2(3.3, 0.42)
-shader_parameter/ember_glow = 0.008
-shader_parameter/flash_gain = 5.0
+[node name="NameBoard" type="Node3D"]
+editor_description = "Her name, cut into two old planks strapped to her side. In the dark only lightning finds the gold; it comes back when her great lantern is lit. How much gold is left is Kept Gold on assets/placeholder/ship/paints/name_gilt.tres."
+script = ExtResource("script")
 
-[sub_resource type="QuadMesh" id="Board"]
-size = Vector2(3.3, 0.42)
-
-[node name="NameBoard" type="MeshInstance3D"]
-editor_description = "Her name, cut into a board on her side. In the dark only lightning finds it."
-material_override = SubResource("Plank")
-cast_shadow = 0
-mesh = SubResource("Board")
-script = ExtResource("carved")
-
-[node name="Mask" type="SubViewport" parent="."]
-disable_3d = true
-handle_input_locally = false
-size = Vector2i(2048, 261)
-render_target_update_mode = 1
-
-[node name="Black" type="ColorRect" parent="Mask"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0, 0, 0, 1)
-
-[node name="Words" type="Label" parent="Mask"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = ExtResource("font")
-theme_override_font_sizes/font_size = 168
-text = "SALT AND EMBER"
-horizontal_alignment = 1
-vertical_alignment = 1
+[node name="Model" parent="." instance=ExtResource("model")]
