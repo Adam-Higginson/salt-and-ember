@@ -17,6 +17,10 @@
 # given to anyone with them in (docs/dlss.md). For a build that stays on your own
 # computers:
 #   WITH_NVIDIA=1 tools/build/export.sh
+# In this repo's Actions that also needs PRIVATE_BUILD=1, which only the job that
+# sends its build to the private repo may set.
+#
+# WINDOWS_ONLY=1 leaves the Mac build out, which saves time and disk space.
 #
 # It needs the art in assets/third_party/ (see CLAUDE.md) and the Godot
 # export templates. Set GODOT to use another Godot binary.
@@ -36,9 +40,10 @@ done
 
 nvidia=addons/latency_upscaling/bin/nvidia
 if [ "${WITH_NVIDIA:-}" = 1 ]; then
-	# Anyone can download what this public repo's Actions make. Only the private
-	# art repo's own build may carry them.
-	if [ -n "${CI:-}" ] && [ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/restaurant-assets" ]; then
+	# Anyone can download what this public repo's Actions keep or publish. Only a
+	# build that goes to the private art repo may carry them.
+	if [ -n "${CI:-}" ] && [ "${PRIVATE_BUILD:-}" != 1 ] &&
+			[ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/restaurant-assets" ]; then
 		echo "error: this build could be downloaded by anyone, so it can't carry NVIDIA's files." >&2
 		exit 1
 	fi
@@ -48,6 +53,11 @@ if [ "${WITH_NVIDIA:-}" = 1 ]; then
 			exit 1
 		fi
 	done
+fi
+
+mac=1
+if [ "${WINDOWS_ONLY:-}" = 1 ]; then
+	mac=
 fi
 
 commit="$(git rev-parse --short=7 HEAD)"
@@ -87,10 +97,13 @@ source builds/build.env
 
 echo "== Exporting $LABEL for Windows"
 "$GODOT" --headless --path . --export-release "Windows" builds/windows/SaltAndEmber.exe
-echo "== Exporting $LABEL for macOS"
-"$GODOT" --headless --path . --export-release "macOS" builds/macos/SaltAndEmber.zip
-for made in builds/windows/SaltAndEmber.exe builds/windows/SaltAndEmber.pck \
-		builds/macos/SaltAndEmber.zip; do
+wanted=(builds/windows/SaltAndEmber.exe builds/windows/SaltAndEmber.pck)
+if [ -n "$mac" ]; then
+	echo "== Exporting $LABEL for macOS"
+	"$GODOT" --headless --path . --export-release "macOS" builds/macos/SaltAndEmber.zip
+	wanted+=(builds/macos/SaltAndEmber.zip)
+fi
+for made in "${wanted[@]}"; do
 	if [ ! -s "$made" ]; then
 		echo "error: the export didn't make $made." >&2
 		exit 1
@@ -122,7 +135,7 @@ elif find builds/windows builds/extras \( -iname "nvngx*" -o -iname "sl.*.dll" \
 	echo "error: this build carries DLSS, and mustn't." >&2
 	exit 1
 fi
-if unzip -l builds/macos/SaltAndEmber.zip | grep -iE "nvngx|/sl\.|nvidia"; then
+if [ -n "$mac" ] && unzip -l builds/macos/SaltAndEmber.zip | grep -iE "nvngx|/sl\.|nvidia"; then
 	echo "error: the Mac build carries NVIDIA's files, and mustn't." >&2
 	exit 1
 fi
@@ -133,8 +146,10 @@ test -s builds/windows/libterrain.windows.release.x86_64.dll || {
 	echo "error: Windows build is missing Terrain3D" >&2
 	exit 1
 }
-framework='Salt and Ember.app/Contents/Frameworks/libterrain.macos.release.framework'
-unzip -tq builds/macos/SaltAndEmber.zip "$framework/libterrain.macos.release"
+if [ -n "$mac" ]; then
+	framework='Salt and Ember.app/Contents/Frameworks/libterrain.macos.release.framework'
+	unzip -tq builds/macos/SaltAndEmber.zip "$framework/libterrain.macos.release"
+fi
 
 echo "== Starting the exported game"
 scratch="$(pwd)/builds/smoke_user"

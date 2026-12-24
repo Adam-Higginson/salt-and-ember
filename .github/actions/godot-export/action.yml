@@ -1,0 +1,45 @@
+name: Godot and its export templates
+description: >-
+  Installs the Godot in $GODOT_VERSION at $GODOT, and its Windows and macOS
+  export templates in $TEMPLATES, from the cache when it has them.
+runs:
+  using: composite
+  steps:
+    - name: Cache Godot
+      id: cache-godot
+      uses: actions/cache@v4
+      with:
+        path: /home/runner/godot
+        key: godot-${{ env.GODOT_VERSION }}-linux
+
+    - name: Install Godot ${{ env.GODOT_VERSION }}
+      if: steps.cache-godot.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p /home/runner/godot
+        package=Godot_v${GODOT_VERSION}_linux.x86_64
+        wget -q https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${package}.zip
+        unzip -q ${package}.zip -d /home/runner/godot
+        mv /home/runner/godot/${package} "$GODOT"
+        chmod u+x "$GODOT"
+
+    # The templates are what Godot builds each platform's game from. The
+    # download holds every platform (1.2 GB); only the two we need are kept.
+    - name: Cache the export templates
+      id: cache-templates
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.TEMPLATES }}
+        key: godot-templates-${{ env.GODOT_VERSION }}-windows-macos
+
+    - name: Install the export templates
+      if: steps.cache-templates.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$TEMPLATES"
+        wget -q -O templates.tpz https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz
+        unzip -q -j -o templates.tpz templates/version.txt templates/macos.zip \
+            templates/windows_release_x86_64.exe templates/windows_release_x86_64_console.exe \
+            -d "$TEMPLATES"
+        rm templates.tpz
+        ls -la "$TEMPLATES"
