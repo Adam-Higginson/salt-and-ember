@@ -70,15 +70,23 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/cloth4.ogg" id="cloth4"]
 
 [sub_resource type="StandardMaterial3D" id="WetRope"]
-albedo_color = Color(0.52, 0.44, 0.31, 1)
+albedo_color = Color(0.72, 0.62, 0.45, 1)
 roughness = 0.9
 
 [sub_resource type="CylinderMesh" id="CutRope"]
 material = SubResource("WetRope")
-top_radius = 0.028
+top_radius = 0.03
 bottom_radius = 0.034
-height = 0.95
+height = 0.9
 radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Fray"]
+material = SubResource("WetRope")
+top_radius = 0.034
+bottom_radius = 0.075
+height = 0.14
+radial_segments = 7
 rings = 1
 
 [sub_resource type="Animation" id="AdriftAlone"]
@@ -132,6 +140,7 @@ shader = ExtResource("murk")
 shader_parameter/billows = SubResource("MurkBillows")
 shader_parameter/albedo = Color(0.45, 0.52, 0.62, 1)
 shader_parameter/emission = Vector4(0.03, 0.045, 0.062, 1)
+shader_parameter/rim_glow = Vector3(0.075, 0.032, 0.009)
 shader_parameter/night = 0.4
 shader_parameter/front_glow = 0.0
 shader_parameter/glow_gain = 1.7
@@ -1100,7 +1109,7 @@ cast_shadow = 0
 mesh = SubResource("GlintQuad")
 material_override = SubResource("GlintPaint")
 
-[node name="Adrift" type="Node3D" parent="." node_paths=PackedStringArray("player", "boat", "fade", "prompt", "hud", "storm", "sounds", "afloat", "astern", "his_place", "set_adrift", "her_side", "the_bell", "last_light", "lifeboat", "barrel", "her", "behind_her")]
+[node name="Adrift" type="Node3D" parent="." node_paths=PackedStringArray("player", "boat", "fade", "prompt", "hud", "storm", "sounds", "afloat", "astern", "his_place", "set_adrift", "her_side", "the_bell", "last_light", "lifeboat", "barrel", "her", "name_board", "behind_her")]
 editor_description = "Before you find her: up beside the boat, a bell, and the kicking (#939). The words are data/dialogue/adrift.dlg. Move SetAdrift to change where it begins; the shots under Afloat go along with the boat."
 script = ExtResource("adrift")
 player = NodePath("../Player")
@@ -1120,7 +1129,8 @@ last_light = NodePath("../LastLight")
 lifeboat = NodePath("Lifeboat")
 barrel = NodePath("Barrel")
 behind_her = NodePath("BehindHer")
-her = [NodePath("../Model"), NodePath("../BoardingLadder"), NodePath("../GreatLanternRelit"), NodePath("../Fires"), NodePath("../Captain"), NodePath("../Hob"), NodePath("../Board"), NodePath("../WaterButt"), NodePath("../Supper"), NodePath("../SlopsBucket"), NodePath("../NameBoard")]
+her = [NodePath("../Model"), NodePath("../BoardingLadder"), NodePath("../GreatLanternRelit"), NodePath("../Fires"), NodePath("../Captain"), NodePath("../Hob"), NodePath("../Board"), NodePath("../WaterButt"), NodePath("../Supper"), NodePath("../SlopsBucket")]
+name_board = NodePath("../NameBoard")
 
 [node name="Sound" type="Node3D" parent="Adrift" node_paths=PackedStringArray("at_the_bell", "ship_sounds")]
 script = ExtResource("adrift_sound")
@@ -1140,7 +1150,7 @@ position = Vector3(2.95, 8, 5.93)
 position = Vector3(-62.5, 0, -10)
 
 [node name="Astern" type="Marker3D" parent="Adrift/Afloat"]
-position = Vector3(0, 0, 1.95)
+position = Vector3(0, 0, 2)
 
 [node name="OutToSea" type="Marker3D" parent="Adrift/Afloat" groups=["marks"]]
 position = Vector3(6, 1.5, -14)
@@ -1169,24 +1179,24 @@ rotation = Vector3(0.0511, -0.2853, 0)
 fov = 55.0
 
 [node name="HeHears" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
-position = Vector3(1.5, 0.7, 1.95)
-rotation = Vector3(-0.2401, 1.3102, 0)
-fov = 58.0
+position = Vector3(2.5, 1, 2.7)
+rotation = Vector3(-0.1273, 1.0015, 0)
+fov = 50.0
 
 [node name="UnderTheBell" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
 position = Vector3(1.4, 0.4, 3.3)
-rotation = Vector3(0.1136, 0.5435, 0)
+rotation = Vector3(-0.0428, 0.5435, 0)
 fov = 62.0
 
 [node name="HerSide" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
 position = Vector3(1, 0.6, 6.2)
-rotation = Vector3(0.2842, 0.1171, 0)
-fov = 70.0
+rotation = Vector3(0.254, 0.2198, 0)
+fov = 60.0
 
 [node name="AgainstHer" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
 position = Vector3(2.4, 0.9, 3.6)
-rotation = Vector3(-0.049, 0.6288, 0)
-fov = 48.0
+rotation = Vector3(-0.1171, 0.6288, 0)
+fov = 50.0
 
 [node name="Clips" type="AnimationPlayer" parent="Adrift" groups=["clips"]]
 callback_mode_process = 0
@@ -1200,15 +1210,32 @@ rotation = Vector3(0, 0.9, 0)
 controls_enabled = false
 capsize_roll = 0.3
 
-[node name="CutRopeBow" type="MeshInstance3D" parent="Adrift/Lifeboat"]
-position = Vector3(0.06, 0.32, -1.86)
-rotation = Vector3(0.28, 0, 0.12)
+[node name="CutRopePort" type="MeshInstance3D" parent="Adrift/Lifeboat"]
+position = Vector3(-0.7, 0.12, -0.95)
+rotation = Vector3(0.1, 0, -0.12)
 mesh = SubResource("CutRope")
 
-[node name="CutRopeStern" type="MeshInstance3D" parent="Adrift/Lifeboat"]
-position = Vector3(-0.22, 0.2, 1.84)
-rotation = Vector3(-0.22, 0, -0.1)
+[node name="Fray" type="MeshInstance3D" parent="Adrift/Lifeboat/CutRopePort"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("Fray")
+
+[node name="CutRopeStarboard" type="MeshInstance3D" parent="Adrift/Lifeboat"]
+position = Vector3(0.7, 0.12, 0.9)
+rotation = Vector3(-0.12, 0, 0.14)
 mesh = SubResource("CutRope")
+
+[node name="Fray" type="MeshInstance3D" parent="Adrift/Lifeboat/CutRopeStarboard"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("Fray")
+
+[node name="CutRopeStern" type="MeshInstance3D" parent="Adrift/Lifeboat"]
+position = Vector3(-0.2, 0.12, 1.78)
+rotation = Vector3(-0.2, 0, 0.1)
+mesh = SubResource("CutRope")
+
+[node name="Fray" type="MeshInstance3D" parent="Adrift/Lifeboat/CutRopeStern"]
+position = Vector3(0, -0.5, 0)
+mesh = SubResource("Fray")
 
 [node name="BehindHer" type="OmniLight3D" parent="Adrift"]
 position = Vector3(13, 13, 5)

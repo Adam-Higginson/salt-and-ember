@@ -362,7 +362,7 @@ func _process(delta: float) -> void:
 		if not _is(LIT):
 			_far_fog()
 	# A table or a hook has his weight only while he's on it.
-	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
+	_spirit.set_down = adrift.is_under_way() or not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
 	_news.show_if(free and hud.wants_play_parts())
 	guide.enabled = free and _is(ABOARD)
@@ -426,11 +426,15 @@ func _come_up() -> void:
 	player.set_physics_process(false)
 	var berth: Transform3D = boat.global_transform
 	var bow: float = boat.heading
+	# Upside down, whether or not the sea has had hold of it yet.
+	berth.basis = Basis.from_euler(Vector3(0.0, bow, boat.capsize_roll))
 	sounds.alone = not _is(FOUND)
 	if not _is(FOUND):
 		sounds.shut()
-		Game.dialogue.set_flag(ADRIFT)
-		keeper.keep_now()
+		# Once: carrying on from here doesn't use up another of the saves the game makes.
+		if not _is(ADRIFT):
+			Game.dialogue.set_flag(ADRIFT)
+			keeper.keep_now()
 		await adrift.play()
 		if not is_inside_tree():
 			return

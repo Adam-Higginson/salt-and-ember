@@ -20,6 +20,27 @@ func test_it_gets_there_whichever_way_they_go_and_if_they_never_kick() -> void:
 				.is_less(DriftCourse.LONGEST * 2.0)
 
 
+func test_the_water_has_whoever_does_nothing_until_they_kick() -> void:
+	var course: DriftCourse = _course(0.7)
+	assert_float(_run(course, func() -> Vector2: return Vector2.ZERO)) \
+			.is_less(DriftCourse.LONGEST)
+	assert_bool(course.carried).is_true()
+	course.step(Vector2.RIGHT, TICK)
+	assert_bool(course.carried).is_false()
+
+
+# Holding forward and nothing else: the view comes round with the bow, as it does in play.
+func test_holding_forward_alone_is_as_good_as_steering() -> void:
+	var course: DriftCourse = _course(0.7)
+	var steered: float = _run(_course(0.7), func() -> Vector2: return Vector2.RIGHT)
+	var view: Array[float] = [course.heading]
+	var alone: float = _run(course, func() -> Vector2:
+		var turn: float = angle_difference(view[0], course.heading)
+		view[0] += clampf(turn * Adrift.VIEW_COMES, -1.6, 1.6) * TICK
+		return Rowboat.forward_of(view[0]))
+	assert_float(alone).is_less(steered * 1.5)
+
+
 func test_nobody_gets_far_away() -> void:
 	var course: DriftCourse = _course(PI)
 	var furthest: float = 0.0

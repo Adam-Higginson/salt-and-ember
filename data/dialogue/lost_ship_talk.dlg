@@ -4,11 +4,14 @@
 ~ adrift_call
 lantern: Hello-o!
 
-~ adrift_lost_1
-lantern: No, it's that way. Hear it?
+~ adrift_left
+lantern: It's more to the left. Hear it?
 
-~ adrift_lost_2
-lantern: Watch my flame. It wants to go to it.
+~ adrift_right
+lantern: It's more to the right. Hear it?
+
+~ adrift_idle
+lantern: Kick! I'll hold on.
 
 ~ adrift_lifeboat
 lantern: A boat. There's nobody in it.

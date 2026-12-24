@@ -21,8 +21,24 @@ const KICK: StringName = &"Cling_Kick"
 const HELD: Array[StringName] = [&"Hear_Bell", &"Hull_Jolt"]
 ## How long a hold of the skip button lets the water carry you in, in seconds.
 const SKIP_HOLD: float = 0.8
-## What he says when you're no nearer, and after how long, in seconds.
-const NUDGES: Dictionary[StringName, float] = {&"adrift_lost_1": 14.0, &"adrift_lost_2": 24.0}
+## Kicking this far off the way there for this long, he says which side it's on; he says
+## it again after twice as long, and [constant SAYS_SO] times at most. In radians and seconds.
+const WRONG: float = 0.6
+const WRONG_FOR: float = 6.0
+const SAYS_SO: int = 3
+## How quickly the view comes round behind the boat.
+const VIEW_COMES: float = 2.2
+## Doing nothing for this long, in seconds, he asks you to kick.
+const IDLE_FOR: float = 8.0
+
+## Her rail at the stern, on the boat (which is upside down): how far out each hand holds
+## it, and where its middle is. In metres.
+const GRIP: Vector3 = Vector3(0.25, 0.12, 1.68)
+## How the fingers close over it.
+const OVER_THE_RAIL: Vector3 = Vector3(46, 58, 30)
+## How high the rail floats, and how far from [member depth] you go to keep hold of it.
+const RAIL_AT: float = 0.19
+const GIVES: float = 0.08
 
 @export var player: Player3D
 @export var boat: Rowboat
@@ -47,6 +63,8 @@ const NUDGES: Dictionary[StringName, float] = {&"adrift_lost_1": 14.0, &"adrift_
 @export var barrel: Node3D
 ## Her, kept out of sight until the lightning: the fog alone lets her edges through.
 @export var her: Array[Node3D] = []
+## Her name waits for the climb.
+@export var name_board: Node3D
 @export_group("The kicking")
 ## How far short of her the kicking ends, in metres.
 @export var short_of_her: float = 10.0
@@ -56,15 +74,18 @@ const NUDGES: Dictionary[StringName, float] = {&"adrift_lost_1": 14.0, &"adrift_
 @export var depth: float = 0.98
 @export var camera_height: float = 1.95
 ## How thick the fog is out here, and close to her.
-@export var open_fog: float = 0.075
+@export var open_fog: float = 0.055
 @export var near_fog: float = 0.32
 ## And as the lightning tears it.
-@export var torn_fog: float = 0.03
+@export var torn_fog: float = 0.012
 ## And with her side to hold on to.
 @export var beside_her: float = 0.1
 ## The lightning behind her, and how bright it is.
 @export var behind_her: Light3D
 @export var blaze: float = 60.0
+## The fog's own light out here, darker than round her, and what his turns its edge.
+@export var open_glow: Vector4 = Vector4(0.018, 0.027, 0.037, 1.0)
+@export var his_edge: Vector3 = Vector3(0.012, 0.03, 0.045)
 
 var beat: Beat = Beat.WAITING
 var course: DriftCourse
@@ -77,12 +98,24 @@ var _deeper: float = 0.0
 var _height: float = 0.0
 var _rig_height: float = 0.0
 var _skip_held: float = 0.0
+var _skip_spent: bool = false
+var _wrong_for: float = 0.0
+var _told: int = 0
+var _idle_for: float = 0.0
+var _glow_was: Vector4
+var _edge_was: Vector3
 var _skipped: bool = false
 var _called_at: float = -100.0
 var _said: Array[StringName] = []
 var _seen_out: bool = false
 var _met: Array[Node3D] = []
+var _warmth: float = 0.0
+var _grips: Array[HandHold] = []
+var _rails: Array[Marker3D] = []
+var _flame: Tween
 var _glide: Tween
+var _torn: Tween
+var _last: Tween
 
 
 func _ready() -> void:
@@ -103,6 +136,13 @@ func play() -> void:
 		talk.cue.connect(_on_cue)
 	beat = Beat.SURFACING
 	_show_her(false)
+	name_board.hide()
+	var murk: ShaderMaterial = storm.murk.material as ShaderMaterial
+	_glow_was = murk.get_shader_parameter(&"emission")
+	_edge_was = murk.get_shader_parameter(&"rim_glow")
+	_warmth = _spirit.low_warmth
+	murk.set_shader_parameter(&"emission", open_glow)
+	murk.set_shader_parameter(&"rim_glow", his_edge)
 	storm.holds_off = true
 	storm.thickness = open_fog
 	var from: Vector2 = _flat(set_adrift)
@@ -112,6 +152,7 @@ func play() -> void:
 			to - way * short_of_her)
 	_clip = &"Surface_Gasp"
 	_clip_at = 0.0
+	_grip()
 	_put_boat(course.at, course.heading)
 	set_physics_process(true)
 	_physics_process(0.0)
@@ -134,6 +175,7 @@ func play() -> void:
 	last_light.visible = false
 	await _kick()
 	beat = Beat.HER_SIDE
+	sounds.overhead = true
 	var glide: Tween = create_tween().set_parallel()
 	glide.tween_property(course, ^"at", _just_off_her(7.5), 7.0).set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_SINE)
@@ -160,6 +202,8 @@ func call_out() -> void:
 	if beat != Beat.KICKING or course.seconds - _called_at < 5.0:
 		return
 	_called_at = course.seconds
+	_said.append(&"kicked")
+	_said.append(&"calling")
 	prompt.hide_prompt()
 	noticed.emit(&"adrift_call")
 	_spirit.act(&"hop")
@@ -177,6 +221,8 @@ func _physics_process(delta: float) -> void:
 
 func _kick() -> void:
 	beat = Beat.KICKING
+	# A hold that skipped the scene before this doesn't skip this too.
+	_skip_spent = Input.is_action_pressed(Conversation.SKIP_ACTION)
 	course.seconds = 0.0
 	course.lost_for = 0.0
 	var rig: CameraRig = player.camera_rig
@@ -218,16 +264,20 @@ func _steer(delta: float) -> void:
 		_do(CLING)
 	if stick.length() > 0.25:
 		var bow: Vector2 = Rowboat.forward_of(course.heading)
-		rig.follow_heading(Vector3(bow.x, 0.0, bow.y), delta)
+		if not rig.is_steered():
+			var turn: float = angle_difference(rig.yaw, rig.yaw_along(Vector3(bow.x, 0.0, bow.y)))
+			rig.yaw += clampf(turn * VIEW_COMES, -1.6, 1.6) * delta
 	storm.thickness = lerpf(open_fog, near_fog, smoothstep(0.45, 1.0, course.share()))
-	_mind(stick.length() > 0.25)
+	_mind(stick.length() > 0.25, delta)
 	_watch_for_skip(delta)
-	if Input.is_action_just_pressed(&"interact"):
+	# Not the press that closed the last thing said.
+	if course.seconds > 0.5 and Input.is_action_just_pressed(&"interact"):
 		call_out()
 
 
 # What to say and show, going by how it's going.
-func _mind(trying: bool) -> void:
+func _mind(trying: bool, delta: float) -> void:
+	_help(trying, delta)
 	if trying and course.seconds > 5.0 and prompt.is_prompting and &"kicked" not in _said:
 		_said.append(&"kicked")
 		prompt.hide_prompt()
@@ -238,15 +288,30 @@ func _mind(trying: bool) -> void:
 		_drifts_by(barrel, 13.0, -2.3)
 	if course.share() > 0.34:
 		_drifts_by(lifeboat, 15.0, 2.9)
-	for section: StringName in NUDGES:
-		if course.lost_for > NUDGES[section]:
-			_say_once(section)
 	if not _seen_out and lifeboat != null \
 			and lifeboat.global_position.distance_to(player.global_position) < 8.5:
 		_seen_out = true
 		_say_once(&"adrift_lifeboat")
 	if course.share() > 0.8:
 		_say_once(&"adrift_near")
+
+
+# He helps in words when they're going wrong, or not going.
+func _help(trying: bool, delta: float) -> void:
+	_idle_for = 0.0 if trying else _idle_for + delta
+	if _idle_for > IDLE_FOR:
+		_idle_for = -IDLE_FOR
+		noticed.emit(&"adrift_idle")
+		_said.erase(&"kicked")
+		prompt.show_prompt("%s   Kick" % _stick())
+	if trying and absf(course.off_by()) > WRONG:
+		_wrong_for += delta
+	else:
+		_wrong_for = minf(_wrong_for, 0.0) if trying else _wrong_for
+	if _wrong_for > WRONG_FOR and _told < SAYS_SO:
+		_told += 1
+		_wrong_for = -WRONG_FOR
+		noticed.emit(&"adrift_left" if course.off_by() > 0.0 else &"adrift_right")
 
 
 # Out of the fog ahead, whichever way they've gone: [param ahead] of the bow and
@@ -268,7 +333,9 @@ func _say_once(section: StringName) -> void:
 
 
 func _watch_for_skip(delta: float) -> void:
-	_skip_held = _skip_held + delta if Input.is_action_pressed(Conversation.SKIP_ACTION) else 0.0
+	var held: bool = Input.is_action_pressed(Conversation.SKIP_ACTION)
+	_skip_spent = _skip_spent and held
+	_skip_held = _skip_held + delta if held and not _skip_spent else 0.0
 	if _skip_held >= SKIP_HOLD:
 		_skipped = true
 		hud.pause_screen().forget_tap()
@@ -278,10 +345,11 @@ func _watch_for_skip(delta: float) -> void:
 func _on_tolled() -> void:
 	if beat != Beat.KICKING:
 		return
-	var was: float = _spirit.low_warmth
-	var jump: Tween = create_tween()
-	jump.tween_property(_spirit, ^"warmth", minf(was + 0.3, 1.0), 0.14)
-	jump.tween_property(_spirit, ^"warmth", was, 1.3).set_ease(Tween.EASE_OUT)
+	if _flame != null:
+		_flame.kill()
+	_flame = create_tween()
+	_flame.tween_property(_spirit, ^"low_warmth", minf(maxf(_warmth, 0.0) + 0.3, 1.0), 0.14)
+	_flame.tween_property(_spirit, ^"low_warmth", _warmth, 1.3).set_ease(Tween.EASE_OUT)
 
 
 func _on_cue(cue: StringName, args: PackedStringArray) -> void:
@@ -294,7 +362,8 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 		_do(StringName(args[1]))
 	elif cue == &"shot" and what == "no_answer":
 		await _wait(1.6)
-		storm.strike_now()
+		if beat == Beat.SURFACING:
+			storm.strike_now()
 	elif cue == &"shot" and what == "her_side":
 		# The last of the way goes by behind the cut.
 		_glide.kill()
@@ -304,8 +373,13 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 		barrel.hide()
 		sounds.lee()
 		await _wait(1.4)
-		_strike()
+		if beat == Beat.HER_SIDE:
+			_strike()
 	elif cue == &"shot" and what == "against_her":
+		if _torn != null:
+			_torn.kill()
+		storm.veiled = 1.0
+		behind_her.light_energy = 0.0
 		storm.thickness = beside_her
 		_meet_her()
 
@@ -328,7 +402,10 @@ func _show_her(seen: bool) -> void:
 
 func _tear(to: float, seconds: float) -> void:
 	storm.strike_now()
-	var torn: Tween = create_tween()
+	if _torn != null:
+		_torn.kill()
+	_torn = create_tween()
+	var torn: Tween = _torn
 	torn.tween_method(_part_fog.bind(to), 0.0, 1.0, 0.1)
 	torn.tween_interval(0.15)
 	torn.tween_method(_part_fog.bind(to), 1.0, 0.0, seconds).set_trans(Tween.TRANS_SINE)
@@ -349,7 +426,8 @@ func _take_hold() -> void:
 
 # The bow comes up against her, and she doesn't give.
 func _meet_her() -> void:
-	var last: Tween = create_tween()
+	_last = create_tween()
+	var last: Tween = _last
 	last.tween_property(course, ^"at", _flat(her_side), 0.5).from(_just_off_her(0.4))
 	last.tween_callback(func() -> void:
 		_do(&"Hull_Jolt")
@@ -362,12 +440,26 @@ func _meet_her() -> void:
 
 func _end() -> void:
 	beat = Beat.FOUND
+	_spirit.low_warmth = _warmth
+	for under_way: Tween in [_glide, _torn, _last, _flame]:
+		if under_way != null:
+			under_way.kill()
 	set_physics_process(false)
 	storm.holds_off = false
 	storm.veiled = 1.0
 	behind_her.light_energy = 0.0
 	_show_her(true)
+	name_board.show()
+	var murk: ShaderMaterial = storm.murk.material as ShaderMaterial
+	murk.set_shader_parameter(&"emission", _glow_was)
+	murk.set_shader_parameter(&"rim_glow", _edge_was)
 	sounds.done()
+	for hand: HandHold in _grips:
+		hand.queue_free()
+	for rail: Marker3D in _rails:
+		rail.queue_free()
+	_grips.clear()
+	_rails.clear()
 	_model.shown_fade = 0.0
 	_model.shown_clip = &""
 
@@ -384,11 +476,46 @@ func _put_boat(where: Vector2, bow: float) -> void:
 
 func _hold_on(delta: float) -> void:
 	var there: Vector3 = astern.global_position
-	var goal: float = _surface(there) - depth - _deeper
-	_height = goal if delta <= 0.0 else lerpf(_height, goal, 1.0 - exp(-9.0 * delta))
+	var goal: float = _surface(there) - depth
+	if not _rails.is_empty():
+		var rail: float = (_rails[0].global_position.y + _rails[1].global_position.y) * 0.5
+		goal = clampf(rail - RAIL_AT - depth, goal - GIVES, goal + GIVES)
+	goal -= _deeper
+	_height = goal if delta <= 0.0 else lerpf(_height, goal, 1.0 - exp(-20.0 * delta))
 	there.y = _height
 	player.global_position = there
 	player.face_towards(there - astern.global_basis.z)
+
+
+# Both hands on the rail, wherever the swell takes it.
+func _grip() -> void:
+	for left: bool in [true, false]:
+		var rail: Marker3D = Marker3D.new()
+		boat.add_child(rail)
+		# Its up is the boat's down; the palm faces the bow.
+		rail.transform = Transform3D(Basis(Vector3.RIGHT, Vector3.DOWN, Vector3.FORWARD),
+				Vector3(GRIP.x if left else -GRIP.x, GRIP.y, GRIP.z))
+		_rails.append(rail)
+		if _model.skeleton == null:
+			continue
+		var hand: HandHold = HandHold.take(_model, left, rail)
+		hand.curl = OVER_THE_RAIL
+		hand.body = _model
+		hand.elbow_pole = Vector3(-0.6 if left else 0.6, -1.0, 0.0)
+		_grips.append(hand)
+
+
+# The left is late over it as you come up, and is shaken off as she's struck.
+func _keep_grip() -> void:
+	var left: float = 1.0
+	var right: float = 1.0
+	if _clip == &"Surface_Gasp":
+		left = smoothstep(0.5, 0.68, _clip_at)
+		right = smoothstep(0.12, 0.3, _clip_at)
+	elif _clip == &"Hull_Jolt":
+		left = 1.0 - smoothstep(0.08, 0.13, _clip_at) + smoothstep(0.32, 0.46, _clip_at)
+	for hand: HandHold in _grips:
+		hand.amount = left if hand.side == "_l" else right
 
 
 func _show(delta: float) -> void:
@@ -404,6 +531,7 @@ func _show(delta: float) -> void:
 				_do(CLING)
 	# Under, and up in one go.
 	_deeper = 0.42 * (1.0 - smoothstep(0.08, 0.34, _clip_at)) if _clip == &"Surface_Gasp" else 0.0
+	_keep_grip()
 	_model.shown_clip = _clip
 	_model.shown_at = _clip_at
 
@@ -438,6 +566,8 @@ func _stick() -> String:
 
 func _scene(section: StringName) -> void:
 	var talk: Conversation = Conversation.find(self)
+	if talk != null:
+		talk.spend_skip()
 	if talk != null and not talk.is_active() and talk.play(LINES, player, section):
 		await talk.ended
 

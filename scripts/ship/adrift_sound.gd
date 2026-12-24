@@ -19,7 +19,7 @@ const GROAN: AudioStream = preload("res://assets/audio/ship/bow_groan.ogg")
 const THUNDER: AudioStream = preload("res://assets/audio/ship/thunder_far.ogg")
 const BUS: StringName = &"AdriftBell"
 ## Beneath it and far off: how loud, how dull, how much echo, and how long between.
-const LOUD: Vector2 = Vector2(-4.0, -17.0)
+const LOUD: Vector2 = Vector2(0.0, -10.0)
 const DULL: Vector2 = Vector2(12000.0, 1300.0)
 const ECHO: Vector2 = Vector2(0.08, 0.45)
 const GAP: Vector2 = Vector2(3.6, 6.5)
@@ -29,6 +29,8 @@ const GAP: Vector2 = Vector2(3.6, 6.5)
 
 ## How far off the bell is: 0 beneath it, 1 as far as you ever are.
 var away: float = 1.0
+## Whether it's straight above, however far out the boat stopped.
+var overhead: bool = false
 ## Whether it goes on by itself.
 var tolling: bool = false
 
@@ -37,6 +39,9 @@ var _bell: AudioStreamPlayer3D
 var _filter: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
 var _echo: AudioEffectReverb = AudioEffectReverb.new()
 var _left: bool = false
+var _found: bool = false
+# The kicks keep out of a toll's way until then.
+var _quiet_until: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -79,8 +84,11 @@ func _process(delta: float) -> void:
 
 ## Strikes it once.
 func toll() -> void:
+	if overhead:
+		away = 0.0
 	_next = lerpf(GAP.x, GAP.y, away)
-	var turned: float = _turned_away()
+	_quiet_until = Time.get_ticks_msec() + 900
+	var turned: float = _turned_away() if tolling else 0.0
 	_bell.volume_db = lerpf(LOUD.x, LOUD.y, away) - 5.0 * turned
 	_filter.cutoff_hz = maxf(DULL.x * pow(DULL.y / DULL.x, away) * lerpf(1.0, 0.5, turned), 1200.0)
 	_echo.wet = lerpf(ECHO.x, ECHO.y, away)
@@ -99,12 +107,13 @@ func surface() -> void:
 	ship_sounds.open_up(2.5)
 	_once(UNDER, -10.0, 1.2)
 	await get_tree().create_timer(0.25, false).timeout
-	_once(BREATH, -7.0, 1.35)
+	if is_inside_tree():
+		_once(BREATH, -7.0, 1.35)
 
 
 func kick() -> void:
 	_left = not _left
-	_once(STROKE if _left else DIP, -13.0, _rng.randf_range(0.9, 1.1) * (1.0 if _left else 0.75))
+	_once(STROKE if _left else DIP, -22.0 if Time.get_ticks_msec() < _quiet_until else -16.0, _rng.randf_range(0.9, 1.1) * (1.0 if _left else 0.75))
 
 
 ## Something big is keeping the wind off.
@@ -114,9 +123,12 @@ func lee() -> void:
 
 func thunder() -> void:
 	await get_tree().create_timer(1.2, false).timeout
+	if _found or not is_inside_tree():
+		return
 	_once(THUNDER, -8.0)
 	await get_tree().create_timer(1.3, false).timeout
-	_once(GROAN, -12.0)
+	if not _found and is_inside_tree():
+		_once(GROAN, -12.0)
 
 
 func knock(quieter: float = 0.0) -> void:
@@ -127,6 +139,7 @@ func knock(quieter: float = 0.0) -> void:
 ## She's found: her own sounds take over.
 func done() -> void:
 	tolling = false
+	_found = true
 	ship_sounds.alone = false
 
 

@@ -7,13 +7,13 @@ extends RefCounted
 ## One whole kick, both legs, in seconds.
 const KICK_SECONDS: float = 1.25
 ## How hard the kicks push and how quickly the water takes it off again.
-const PUSH: float = 3.5
+const PUSH: float = 3.0
 const DRAG: float = 1.2
 ## How fast the bow comes round, in radians a second, and how quickly it starts to.
 const TURN: float = 0.62
 const TURN_EASE: float = 2.2
 ## Pointing further off than this, the water eases the bow back, this fast.
-const OFF_COURSE: float = PI / 4.0
+const OFF_COURSE: float = PI / 7.0
 const WATER_TURN: float = 0.17
 ## How far to one side the kicks begin to count for less, in metres.
 const WIDE: float = 12.0
@@ -23,7 +23,7 @@ const STRAY_CARRY: float = 0.6
 const LOST_CARRY: float = 0.95
 ## How long without getting nearer is lost, and how long the whole of it may take, in
 ## seconds.
-const LOST_AFTER: float = 28.0
+const LOST_AFTER: float = 15.0
 const LONGEST: float = 80.0
 ## Near enough: it comes round too slowly to hit a point. Within [constant DRAWS_IN] the
 ## water helps, at [constant DRAW] metres a second.
@@ -42,6 +42,8 @@ var kicking: bool = false
 var seconds: float = 0.0
 ## Seconds since it was last any nearer.
 var lost_for: float = 0.0
+## Whether the water has it: once they're lost, until they kick again.
+var carried: bool = false
 
 var _from: Vector2
 var _nearest: float
@@ -81,6 +83,8 @@ func step(push: Vector2, delta: float) -> void:
 	var trying: bool = push.length() > 0.25
 	if trying and not kicking:
 		phase = 0.0
+		carried = false
+		lost_for = 0.0
 	# Nobody stops with a leg in the air.
 	kicking = trying or (kicking and phase > 0.04)
 	var wanted: float = 0.0
@@ -99,7 +103,8 @@ func step(push: Vector2, delta: float) -> void:
 	var bow: Vector2 = Rowboat.forward_of(heading)
 	at += bow * speed * lerpf(1.0, 0.25, stray) * delta
 	var carry: float = maxf(STRAY_CARRY * stray, DRAW if to_go() < DRAWS_IN else 0.0)
-	if lost_for > LOST_AFTER or seconds > LONGEST:
+	carried = carried or lost_for > LOST_AFTER
+	if carried or seconds > LONGEST:
 		carry = LOST_CARRY
 	at += (goal - at).limit_length(1.0) * carry * delta
 	if to_go() < _nearest - 0.4:

@@ -14,7 +14,7 @@
 @wait 1.4
 @shot alone cut
 @start adrift_alone
-@wait 5.2
+@wait 3.8
 @look lantern tired
 @wait 1.6
 lantern: ...Still here.
@@ -34,7 +34,7 @@ lantern: Are you?
 @look lantern worried
 lantern: Hello? Can anyone hear us?
 @shot no_answer cut
-@wait 4.0
+@wait 3.0
 @sound bell
 @wait 2.2
 @shot he_hears cut

@@ -31,12 +31,23 @@ func test_it_can_be_skipped_to_her_side_and_leaves_you_at_the_ladder() -> void:
 	# Nothing the player's body does by itself pulls you off the boat.
 	assert_bool(film.player.is_physics_processing()).is_false()
 	assert_bool(film.player.controls_enabled).is_false()
+	assert_float(film.boat.global_basis.y.y).is_less(0.0)
 	Input.action_press(Conversation.SKIP_ACTION)
 	await _until(func() -> bool: return not adrift.is_kicking())
+	# Still held, it doesn't skip what comes next as well.
+	var talk: Conversation = Conversation.find(film)
+	await _until(func() -> bool: return talk.is_active())
+	await _ticks(90)
+	assert_bool(talk.is_active() and not talk.is_skipping()).is_true()
 	Input.action_release(Conversation.SKIP_ACTION)
-	await _stop_talking(film)
-	await _until(func() -> bool: return Game.dialogue.is_set(LostShip.FOUND))
 	await _ticks(3)
+	Input.action_press(Conversation.SKIP_ACTION)
+	await _until(func() -> bool: return Game.dialogue.is_set(LostShip.FOUND))
+	Input.action_release(Conversation.SKIP_ACTION)
+	# Nothing of the lightning is left to come: the fog stays as the ship has it.
+	var fog: float = film.sounds.storm.thickness
+	await _ticks(200)
+	assert_float(film.sounds.storm.thickness).is_equal_approx(fog, 0.001)
 
 	assert_int(adrift.beat).is_equal(Adrift.Beat.FOUND)
 	for part: Node3D in adrift.her:
@@ -53,11 +64,11 @@ func test_a_voyage_saved_at_her_side_goes_on_from_the_ladder() -> void:
 	Game.dialogue.set_flag(LostShip.FOUND)
 	var film: LostShip = await _begin()
 	assert_int(film.adrift.beat).is_equal(Adrift.Beat.WAITING)
+	await _stop_talking(film)
 	await _climbs(film)
 
 
 func _climbs(film: LostShip) -> void:
-	await _stop_talking(film)
 	await _until(func() -> bool: return film.prompt.is_prompting)
 	Input.action_press(&"interact")
 	await _until(func() -> bool: return film.climb.is_climbing())

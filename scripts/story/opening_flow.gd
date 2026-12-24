@@ -157,8 +157,9 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 	return beats
 
 
-## From the water beside the lost ship to where the story stops for now.
-static func lost_ship_beats() -> Array[FlowBeat]:
+## From the water beside the lost ship to where the story stops for now, or only that if
+## she's [param done] with.
+static func lost_ship_beats(done: bool = false) -> Array[FlowBeat]:
 	var ship: FlowBeat = FlowBeat.make(&"lost_ship", LOST_SHIP_SCENE)
 	ship.done_on = ^"Director"
 	ship.done_signal = &"finished"
@@ -168,6 +169,8 @@ static func lost_ship_beats() -> Array[FlowBeat]:
 		(root.get_node(^"Director") as LostShip).begin()
 	var ending: FlowBeat = FlowBeat.make(&"to_be_continued", ENDING_SCENE)
 	ending.waits = false
+	if done:
+		return [ending]
 	return [ship, ending]
 
 
@@ -271,7 +274,8 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 	if SaveGame.where_of(save) == SaveGame.LOST_SHIP:
 		LostShipKeeper.returning = save
 		LostShipKeeper.prepare()
-		return lost_ship_beats()
+		var flags: Dictionary = save.get("flags", {})
+		return lost_ship_beats(flags.has(String(LostShip.DONE)))
 	if _past_the_title and _is_saved_ashore():
 		return [cove_beat(save)]
 	if SaveGame.where_of(save) != SaveGame.HOME:
