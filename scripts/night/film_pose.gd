@@ -15,6 +15,9 @@ var share: float = 0.0
 var _shot: Animation
 var _other: Animation
 var _turns: Dictionary[int, int] = {}
+var _grip: Animation
+var _grip_loose: Animation
+var _gripped: Dictionary[int, int] = {}
 var _hips: int = -1
 var _place: int = -1
 var _spin: int = -1
@@ -32,6 +35,8 @@ func join(rig: Skeleton3D) -> void:
 func cut_to(shot: Animation, who: String) -> void:
 	_shot = shot
 	_other = null
+	_grip = null
+	_gripped.clear()
 	at = 0.0
 	_turns.clear()
 	var rig: Skeleton3D = get_skeleton()
@@ -55,12 +60,29 @@ func blend_with(other: Animation) -> void:
 	_other = other
 
 
+## Lays the hands of [param grip] over the shot that's up: the bones it has
+## tracks for go as it says. [param loose] is the same while nobody hauls,
+## given by [member share]; it may be null.
+func grip_with(grip: Animation, loose: Animation, who: String) -> void:
+	_grip = grip
+	_grip_loose = loose
+	_gripped.clear()
+	var rig: Skeleton3D = get_skeleton()
+	for bone: int in rig.get_bone_count():
+		var path: NodePath = NodePath(who + ":" + rig.get_bone_name(bone))
+		var track: int = grip.find_track(path, Animation.TYPE_ROTATION_3D)
+		if track >= 0:
+			_gripped[bone] = track
+
+
 func _process_modification() -> void:
 	var rig: Skeleton3D = get_skeleton()
 	if rig == null or _shot == null or _hips < 0 or _place < 0:
 		return
 	for bone: int in _turns:
 		rig.set_bone_pose_rotation(bone, _turn(_turns[bone]))
+	for bone: int in _gripped:
+		rig.set_bone_pose_rotation(bone, _held(_gripped[bone]))
 	# The hips are where they stood on the island, wherever the actor's root is.
 	var stood: Transform3D = home * Transform3D(Basis(_turn(_spin)), _spot())
 	rig.set_bone_global_pose(_hips, rig.global_transform.affine_inverse() * stood)
@@ -72,6 +94,15 @@ func _turn(track: int) -> Quaternion:
 		var same: int = _other.find_track(_shot.track_get_path(track), Animation.TYPE_ROTATION_3D)
 		if same >= 0:
 			turn = turn.slerp(_other.rotation_track_interpolate(same, at), share)
+	return turn
+
+
+func _held(track: int) -> Quaternion:
+	var turn: Quaternion = _grip.rotation_track_interpolate(track, at)
+	if _grip_loose != null and share > 0.0:
+		var same: int = _grip_loose.find_track(_grip.track_get_path(track), Animation.TYPE_ROTATION_3D)
+		if same >= 0:
+			turn = turn.slerp(_grip_loose.rotation_track_interpolate(same, at), share)
 	return turn
 
 
