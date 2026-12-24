@@ -604,6 +604,9 @@ func _asks_for_grip(run: int) -> bool:
 	prompt.delay_seconds = delay
 	var waited: float = 0.0
 	var held: float = 0.0
+	# Only a press made while you're being asked: the tap that read the line
+	# before is still down.
+	var up: bool = not Input.is_action_pressed(&"interact")
 	while true:
 		await get_tree().process_frame
 		if not is_inside_tree() or run != _run:
@@ -612,7 +615,9 @@ func _asks_for_grip(run: int) -> bool:
 			continue
 		var step: float = get_process_delta_time()
 		waited += step
-		if Input.is_action_pressed(&"interact"):
+		var down: bool = Input.is_action_pressed(&"interact")
+		up = up or not down
+		if up and down:
 			if held <= 0.0:
 				_hold_tighter(0.0)
 			held += step

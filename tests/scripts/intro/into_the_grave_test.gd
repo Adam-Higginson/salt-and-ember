@@ -294,6 +294,21 @@ func test_letting_go_of_the_button_early_still_goes_on() -> void:
 	assert_str(_beat.prompt.shown_text()).is_empty()
 
 
+func test_a_button_already_down_from_reading_on_does_not_count_as_holding() -> void:
+	Input.action_press(&"interact")
+	assert_bool(await _asked_to_hold_on()).is_true()
+	_beat.pace = 1.0
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_HOLD * 60.0) + 15)
+
+	assert_str(_beat.prompt.shown_text()).contains(IntoTheGrave.TIGHTEN_WORDS)
+	Input.action_release(&"interact")
+	await physics_ticks(_runner, 5)
+	Input.action_press(&"interact")
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_HOLD * 60.0) + 15)
+
+	assert_str(_beat.prompt.shown_text()).is_empty()
+
+
 func test_skipping_while_youre_asked_to_hold_on_takes_the_words_away() -> void:
 	assert_bool(await _asked_to_hold_on()).is_true()
 	# At its own pace, so it's still asking when the skip has been held long enough.
