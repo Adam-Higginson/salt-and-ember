@@ -12,6 +12,7 @@ const HOLD_SECONDS: float = 0.55
 ## How far to your side Clem stands after the glass, and the middle of the grass
 ## there, from the telescope.
 const BESIDE: float = 1.25
+const AT_THE_GLASS: float = 3.0
 const INLAND: Vector3 = Vector3(-1.5, 0.0, 1.5)
 const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
@@ -251,6 +252,9 @@ func _waiting_spot() -> Vector3:
 # the telescope, on the side away from the drop. The waiting mark is behind the
 # glass from where most people stand, so only a voice was left of Clem.
 func _beside_the_player() -> Vector3:
+	# Only to somebody stood at the glass: from anywhere else, the mark.
+	if _player.global_position.distance_to(_glass.global_position) > AT_THE_GLASS:
+		return _waiting_spot()
 	var from_glass: Vector3 = (_player.global_position - _glass.global_position) \
 			.slide(Vector3.UP).normalized()
 	var side: Vector3 = from_glass.cross(Vector3.UP) * BESIDE

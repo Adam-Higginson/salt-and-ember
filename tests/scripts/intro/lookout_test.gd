@@ -89,11 +89,12 @@ func _play_address(skip: bool) -> void:
 		await physics_ticks(runner, 1)
 		if Game.dialogue.is_set(&"home_bedtime"):
 			break
-		var flag: Node = ambush.get(&"_wave")
-		if is_instance_valid(flag):
+		# Gone once the launch is in, so it's only asked for while it's there.
+		if is_instance_valid(ambush.get(&"_wave")):
 			flew = true
 			# Waved in one of these walks, never touched in the other.
 			if skip:
+				var flag: Node = ambush.get(&"_wave")
 				flag.call(&"wave")
 		if talk.is_active() and talk.section() == &"crossing_on":
 			if skip and not restored:
