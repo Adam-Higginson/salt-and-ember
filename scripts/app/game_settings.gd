@@ -54,6 +54,8 @@ static var _grass: int = 0
 static var _effects: int = 0
 ## The player's own render scale, while DLSS has the say over the real one.
 static var _own_scale: float = 1.0
+## DLSS was just turned off, and the addon hasn't let go of the scale yet.
+static var _letting_go: bool = false
 
 
 ## How loud the game is, from 0 to 1. 0 while it's muted.
@@ -98,7 +100,7 @@ static func toggle_fullscreen() -> void:
 ## The render scale the player chose (see [constant RENDER_SCALES]). It is what
 ## the game is drawn at, unless [Dlss] is on: then this one waits its turn.
 static func render_scale() -> float:
-	if Dlss.is_on():
+	if Dlss.is_on() or _letting_go:
 		return _own_scale
 	var root: Window = _root()
 	return root.scaling_3d_scale if root != null else default_render_scale()
@@ -468,8 +470,25 @@ static func _drawn() -> Vector2i:
 # DLSS off brings it back.
 static func _set_dlss(mode: int) -> void:
 	var own: float = render_scale()
+	var was_on: bool = Dlss.is_on()
 	Dlss.put(mode)
 	_set_render_scale(own)
+	if was_on and not Dlss.is_on() and not _letting_go:
+		_take_scale_back()
+
+
+# As it lets go, the addon puts back the scale it last noticed, and it doesn't
+# notice one the same as its own (100% under DLAA). It does so at the end of the
+# frame, so the player's own goes in again after that.
+static func _take_scale_back() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	_letting_go = true
+	await tree.process_frame
+	await tree.process_frame
+	_letting_go = false
+	_set_render_scale(_own_scale)
 
 
 # Only the scales offered: anything else (an old file, a hand edit) is the

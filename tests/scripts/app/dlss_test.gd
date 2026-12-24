@@ -67,7 +67,20 @@ func test_it_decides_the_render_scale_and_gives_the_players_own_back() -> void:
 	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
 
 
-func test_auto_leaves_the_players_scale_alone_in_a_small_window() -> void:
+func test_an_old_scale_the_addon_puts_back_late_does_not_stick() -> void:
+	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
+	GameSettings.set_render_scale(1.0)
+	GameSettings.set_dlss(Dlss.OFF)
+	# What the addon does as it lets go, at the end of that frame.
+	get_tree().root.scaling_3d_scale = 0.67
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.0, 0.001)
+	for i: int in 4:
+		await get_tree().process_frame
+	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.0, 0.001)
+	assert_float(GameSettings.render_scale()).is_equal_approx(1.0, 0.001)
+
+
+func test_auto_rests_in_a_small_window() -> void:
 	GameSettings.set_dlss(Dlss.AUTO)
 	assert_bool(Dlss.is_resting(Vector2i(1440, 810))).is_true()
 	assert_bool(Dlss.is_resting(Vector2i(1920, 1080))).is_false()
