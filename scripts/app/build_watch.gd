@@ -13,6 +13,9 @@ extends RefCounted
 
 ## The least time between frames drawn while a place is being built, in milliseconds.
 const FRAME_MS: int = 33
+## How many times as long as a frame took to draw is spent building before the next. Where
+## drawing is slow, frames at a fixed rate would leave no time to build at all.
+const BUILD_TO_DRAW: int = 2
 
 ## Called before each frame drawn, with how much of the place is built (0 to 1) and
 ## the seconds since the frame before.
@@ -25,7 +28,10 @@ static var _current: BuildWatch = null
 var _root: Window
 var _nodes: int = 0
 var _built: int = 0
+# When the last frame was finished, when it was begun, and what it took, in milliseconds.
 var _drawn_at: int = 0
+var _begun_at: int = 0
+var _cost: int = 0
 var _is_built: bool = false
 
 
@@ -63,6 +69,8 @@ func watch(place: Node) -> void:
 		# Each comes in, and then gets ready.
 		_nodes += 2
 	_drawn_at = Time.get_ticks_msec()
+	_begun_at = _drawn_at
+	_cost = 0
 	_current = self
 	# Half a place can't answer a key press, nor be drawn.
 	_root.gui_disable_input = true
@@ -100,13 +108,15 @@ func _draw_if_due() -> void:
 	if _nodes == 0 or _is_built:
 		return
 	var now: int = Time.get_ticks_msec()
-	if now - _drawn_at < FRAME_MS:
+	if now - _drawn_at < maxi(FRAME_MS, _cost * BUILD_TO_DRAW):
 		return
-	var delta: float = (now - _drawn_at) / 1000.0
-	_drawn_at = now
+	var delta: float = (now - _begun_at) / 1000.0
+	_begun_at = now
 	# Something in the place, or a stage put away, may have turned it back on.
 	_root.disable_3d = true
 	frame.call(float(_built) / _nodes, delta)
 	# So the system doesn't take the game for one that has stopped.
 	DisplayServer.process_events()
 	RenderingServer.force_draw(true, delta)
+	_drawn_at = Time.get_ticks_msec()
+	_cost = _drawn_at - now
