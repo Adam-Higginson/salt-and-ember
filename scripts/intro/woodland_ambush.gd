@@ -14,6 +14,7 @@ const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
 const Memory = preload("res://scripts/intro/old_shrine.gd")
+const FlagWave = preload("res://scripts/intro/flag_wave.gd")
 ## The Combat source the duel pays into (#743).
 const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
@@ -22,6 +23,8 @@ const WORST_BLOWS: int = 2
 ## How far from the middle the fight may go, in metres, and where Clem gets out of its way to:
 ## back up the path they came in by.
 const ARENA: float = 9.0
+## How near the middle of the glade you come before the fight begins.
+const NOTICED: float = 8.4
 const REFUGE: int = 13
 ## How many times you must do each thing the fight teaches before it stops telling you to.
 const LESSONS: int = 2
@@ -53,6 +56,7 @@ var _run_time: float = 0.0
 var _steps: Dictionary[Crewmate, int] = {}
 var _turns: Dictionary[Crewmate, float] = {}
 var _curtain: CanvasLayer
+var _wave: FlagWave
 var _crossing: Tween
 var _later: bool = false
 var _call: AudioStreamPlayer
@@ -153,8 +157,9 @@ func follow() -> void:
 	_walker.speed = 3.6
 	_walker.personal_space = 0.0
 	_path.clear()
-	# The middle loop visits the hideout. Stay on the shrine path here.
-	for index: int in [2, 3, 10, 11, 12, 13, 14]:
+	# The middle loop visits the hideout. Stay on the shrine path here. It ends well inside
+	# the glade, so that whoever is a few steps behind Clem has walked into it too.
+	for index: int in [2, 3, 10, 11, 12, 13, 14, 15]:
 		_path.append(_way.to_global(_way.curve.get_point_position(index)))
 	var nearest: int = 0
 	for i: int in _path.size():
@@ -207,7 +212,7 @@ func _physics_process(delta: float) -> void:
 		Beat.HIDEOUT:
 			_follow_path()
 		Beat.FLAG:
-			if _curtain == null:
+			if _curtain == null and not is_instance_valid(_wave):
 				if not _walk.conversation.is_active():
 					_depart()
 				elif _walk.conversation.section() == &"runners":
@@ -267,7 +272,7 @@ func _follow_path() -> void:
 				and _twin.global_position.distance_to(_stone.global_position) < 5.2:
 			_notice_marks()
 		return
-	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor() \
+	if _player.global_position.distance_to(centre) > NOTICED or not _player.is_on_floor() \
 			or (VoyageCover.is_up() and not lost):
 		return
 	# A lost duel goes back to the last save: have one here, not at the wood's edge.
@@ -320,7 +325,7 @@ func _follow_path() -> void:
 		_fighter.strike_landed.connect(_count_cut)
 	if lost:
 		lost = false
-		_begin_duel()
+		_begin_duel(true)
 		_greet = true
 
 
@@ -328,7 +333,7 @@ func _follow_path() -> void:
 # use up another autosave.
 func _is_saved_here() -> bool:
 	var here: Dictionary = HomeKeeper.part_of(SaveGame.read(), HomeKeeper.HERE)
-	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= 8.4
+	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= NOTICED
 
 
 func _stop_walk() -> void:
@@ -338,10 +343,10 @@ func _stop_walk() -> void:
 	_walker.personal_space = _space
 
 
-func _begin_duel() -> void:
+func _begin_duel(again: bool = false) -> void:
 	_twin.head.hush()
 	beat = Beat.DUEL
-	film.hand_over()
+	film.hand_over(not again)
 	_previous.make_current()
 	_walk.hud.visible = _hud_visible
 	_player.controls_enabled = true
@@ -356,7 +361,10 @@ func _begin_duel() -> void:
 	_view.start(_player, enemy, centre, ARENA + 2.4)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	lock.resume()
-	_get_clear()
+	if again:
+		_already_clear()
+	else:
+		_get_clear()
 
 
 func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
@@ -372,7 +380,7 @@ func _retry() -> void:
 	enemy.global_position = centre
 	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
-	_begin_duel()
+	_begin_duel(true)
 	coach.tell(&"briar_again")
 
 
@@ -452,9 +460,22 @@ func _learning(attack: Stumpback.Attack) -> bool:
 	return _learnt.get(attack, 0) < LESSONS
 
 
+# On a retry Clem has no run to make again: they are where they got to.
+func _already_clear() -> void:
+	_walker.stop()
+	_actor.release_pose()
+	_twin.global_position = _refuge()
+	_twin.reset_physics_interpolation()
+	_twin.face_towards(centre)
+
+
+func _refuge() -> Vector3:
+	return _way.to_global(_way.curve.get_point_position(REFUGE))
+
+
 # Clem is no fighter: out of its way, to where they came in, and shouting.
 func _get_clear() -> void:
-	var refuge: Vector3 = _way.to_global(_way.curve.get_point_position(REFUGE))
+	var refuge: Vector3 = _refuge()
 	if LockOn.flat_distance(_twin.global_position, refuge) < 1.0:
 		return
 	_actor.character.shown_clip = &""
@@ -754,11 +775,22 @@ func _depart() -> void:
 	_crossing.tween_method(_run_out, 0.0, 1.86, 1.86)
 	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(1.28)
 	_crossing.tween_callback(_to_quay)
+	# Still out at sea when the black lifts, never seen ashore first.
+	_crossing.tween_callback(_landing_scene.begin_sail_in)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
-	_crossing.parallel().tween_method(_harbour_view, 0.0, 1.0, 3.85)
-	_crossing.parallel().tween_callback(_call_out).set_delay(3.03)
-	_crossing.tween_callback(_address)
+	_crossing.parallel().tween_callback(_call_out).set_delay(1.2)
+	_crossing.tween_callback(_wave_them_in)
+
+
+# The Returners row in while you hold the flag up. It goes on without you.
+func _wave_them_in() -> void:
+	_curtain.queue_free()
+	_curtain = null
+	_wave = FlagWave.new()
+	add_child(_wave)
+	_wave.done.connect(_address)
+	_wave.begin(_landing_scene, _player, _twin)
 
 
 func _call_out(path: String = CALL, pitch: float = 1.0, volume: float = -2.0) -> void:
@@ -835,6 +867,10 @@ func resume_address() -> void:
 
 func _address() -> void:
 	beat = Beat.ADDRESS
+	# Turned to the launch for the flag; now to Vale.
+	_player.face_towards(Quay.FRONT)
+	_twin.face_towards(Quay.FRONT)
+	_player.reset_physics_interpolation()
 	_walk.hud.visible = _hud_visible
 	if _curtain != null:
 		_curtain.queue_free()
@@ -1021,6 +1057,10 @@ func cancel() -> void:
 			_walk.conversation.drop()
 		_player.controls_enabled = true
 		_return_children()
+		if is_instance_valid(_wave):
+			_wave.finish()
+		# Left before the flag was out, the launch is still at sea.
+		_landing_scene.tie_up()
 		if _curtain != null:
 			_crossing.kill()
 			_curtain.queue_free()

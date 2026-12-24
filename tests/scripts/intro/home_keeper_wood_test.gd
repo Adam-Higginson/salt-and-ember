@@ -65,6 +65,46 @@ func test_a_lost_duel_is_gone_back_to_and_not_walked_to_again() -> void:
 	erase_test_save()
 
 
+func test_following_clem_takes_you_into_the_glade() -> void:
+	await open_at(_in_the_wood(), LEFT, false, Vector3(1.6, 0.3, 4.0))
+	var ambush: Ambush = _ambush()
+	var way: Path3D = _world.get_node(^"ShrineWood/WayToTheShrine") as Path3D
+	var clem: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	var from: Vector3 = way.to_global(way.curve.get_point_position(12))
+	ambush.cancel()
+	player().global_position = from + Vector3.UP * 0.1
+	clem.global_position = from
+	clem.reset_physics_interpolation()
+	ambush.follow()
+	# A few steps behind wherever Clem has been, and never ahead of them.
+	var trodden: Array[Vector3] = [from]
+	for tick: int in 1500:
+		if ambush.beat != Ambush.Beat.PATH:
+			break
+		if clem.global_position.distance_to(trodden[-1]) > 0.25:
+			trodden.append(clem.global_position)
+		while trodden.size() > 1 and trodden[1].distance_to(clem.global_position) > 2.5:
+			trodden.remove_at(0)
+			player().global_position = trodden[0] + Vector3.UP * 0.05
+		await ticks(1)
+	assert_int(ambush.beat).is_not_equal(Ambush.Beat.PATH)
+
+
+func test_a_retry_finds_clem_already_out_of_the_way() -> void:
+	await open_at(_in_the_wood(), LEFT, false, Vector3(1.6, 0.3, 4.0))
+	var ambush: Ambush = _ambush()
+	var way: Path3D = _world.get_node(^"ShrineWood/WayToTheShrine") as Path3D
+	var clem: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	var refuge: Vector3 = way.to_global(way.curve.get_point_position(Ambush.REFUGE))
+	Ambush.lost = true
+	await _walk_into_it()
+	assert_int(ambush.beat).is_equal(Ambush.Beat.DUEL)
+	ambush.enemy.retry_requested.emit()
+	assert_float(LockOn.flat_distance(clem.global_position, refuge)).is_less(0.5)
+	await ticks(30)
+	assert_float(LockOn.flat_distance(clem.global_position, refuge)).is_less(0.5)
+
+
 func _ambush() -> Ambush:
 	return _world.get_node(^"Islanders/Lookout/Ambush") as Ambush
 

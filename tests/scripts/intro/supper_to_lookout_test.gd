@@ -37,8 +37,11 @@ func test_a_talk_cut_short_still_leads_to_clem_at_the_summit() -> void:
 	await _sit_down_to_supper()
 	var talk: Conversation = _world.walk.conversation
 	assert_bool(await _until(func() -> bool: return talk.is_active(), 1200)).is_true()
+	var knife: Duellist = _world.walk.player.get_node(^"Duellist") as Duellist
+	assert_bool(knife.knife_put_by).is_true()
 	talk.stop()
 	await _leave_and_find_clem()
+	assert_bool(knife.knife_put_by).is_false()
 
 
 func test_a_voyage_saved_after_the_older_supper_finds_clem_at_the_summit() -> void:

@@ -511,6 +511,15 @@ static func first_clear(lengths: Array[float], needed: float, worth: float) -> i
 	return best if lengths[best] >= worth else 0
 
 
+## Whether the arm stops at thick tree trunks as well as at walls. Off by day, when the camera
+## passes through them.
+func stop_at_trunks(on: bool) -> void:
+	if on:
+		_arm.collision_mask |= TreePlanter.LENS_LAYER
+	else:
+		_arm.collision_mask &= ~TreePlanter.LENS_LAYER
+
+
 # Moves the rig above where the player is drawn this frame. With physics
 # interpolation on, that's part-way between the player's last two physics
 # positions, so the camera glides instead of stepping 60 times a second.

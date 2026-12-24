@@ -286,7 +286,7 @@ editor_description = "Holds your hands on his ring and your feet on the floor of
 script = ExtResource("limbs")
 character = NodePath("../Character")
 ring = NodePath("../../Lantern")
-bar = Vector3(0, 0.215, 0)
+bar = Vector3(0, 0.224, 0)
 floor_of = NodePath("../../Rowboat")
 ankles = PackedVector3Array(-0.1, -0.03, -0.6, 0.1, -0.03, -0.62)
 

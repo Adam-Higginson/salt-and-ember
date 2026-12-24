@@ -83,6 +83,7 @@ func serve(room: Node3D, player: Player3D) -> void:
 	_player = player
 	_player.controls_enabled = false
 	_player.reset_motion()
+	_knife_away(true)
 	_fade = room.get_node("../StewFade") as ScreenFade
 	_hud = (room.get_node("../Walk") as HomeWalk).hud
 	_hud.hide()
@@ -151,6 +152,14 @@ func serve(room: Node3D, player: Player3D) -> void:
 	_player.camera_rig.hold_shot(_lens, true)
 	await _fade.fade_in(0.7)
 	_shown = true
+
+
+# Talk ending stands you up before the fade has covered it, and the knife you
+# cut with would be back in your fist at the table. Put by until you can move.
+func _knife_away(away: bool) -> void:
+	var duellist: Duellist = _player.get_node_or_null(^"Duellist") as Duellist
+	if duellist != null:
+		duellist.knife_put_by = away
 
 
 func _seat(i: int, at: Vector3) -> void:
@@ -709,4 +718,5 @@ func _finish() -> void:
 	await _fade.fade_in(0.4)
 	_hud.show()
 	_player.controls_enabled = true
+	_knife_away(false)
 	queue_free()
