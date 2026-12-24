@@ -20,7 +20,8 @@ func test_each_moment_is_spoken_of_once_for_each_section_until_it_starts_over() 
 # The word for when to cut must be kept for when you can: a beginner is hit first (#902).
 func test_being_hit_does_not_use_up_the_word_to_cut() -> void:
 	var ambush: Ambush = auto_free(Ambush.new())
-	auto_free(ambush._view)
+	for part: Node in [ambush.coach, ambush._view, ambush._view.music, ambush._view._shoulder]:
+		auto_free(part)
 	var runner: GdUnitSceneRunner = scene_runner(ambush.coach)
 	ambush._answered(Stumpback.Attack.PUNCH, true)
 	ambush._answered(Stumpback.Attack.PUNCH, true)

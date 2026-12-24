@@ -214,7 +214,7 @@ func _on_fell() -> void:
 
 
 # The lantern says what to do as a blow gathers, until you have turned one with the pan. Its button
-# stays in the corner as long.
+# stays in the corner as long, but for a blow the pan won't stop, which asks for a dodge.
 func _guide() -> void:
 	var fighting: bool = is_instance_valid(foe) and foe.present and not foe.is_dead() \
 			and _player.controls_enabled
@@ -233,6 +233,8 @@ func _guide() -> void:
 	var prompts: Dictionary[StringName, String] = {}
 	if fighting and has_pan and not _turned:
 		prompts[&"parry"] = "Pan up"
+	if gathering and has_pan and not foe.move.can_parry:
+		prompts = {&"interact": "Dodge"}
 	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
 
 
