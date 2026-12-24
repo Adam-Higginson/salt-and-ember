@@ -265,7 +265,8 @@ whole_clips = Dictionary[StringName, String]({
 &"Lamp_Wave_Desperate": "res://assets/third_party/characters/twin_girl/clips/approved/Lamp_Wave_Desperate.glb",
 &"Row_Relief": "res://assets/third_party/characters/twin_girl/clips/approved/Row_Relief.glb",
 &"Row_Dread": "res://assets/third_party/characters/twin_girl/clips/approved/Row_Dread.glb",
-&"Hold_Tighter": "res://assets/third_party/characters/twin_girl/clips/approved/Hold_Tighter.glb"
+&"Hold_Tighter": "res://assets/third_party/characters/twin_girl/clips/approved/Hold_Tighter.glb",
+&"Drink_Flask": "res://assets/third_party/characters/twin_girl/clips/approved/Drink_Flask.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",
@@ -290,7 +291,8 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Lamp_Wave_Desperate": "Animation",
 &"Row_Relief": "Animation",
 &"Row_Dread": "Animation",
-&"Hold_Tighter": "Animation"
+&"Hold_Tighter": "Animation",
+&"Drink_Flask": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit", "Sitting_Talking")
 whole_loose_hair = AABB(0.06, 0.95, -0.08, 0.16, 0.2, 0.15)
