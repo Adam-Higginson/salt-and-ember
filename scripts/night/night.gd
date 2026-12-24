@@ -139,6 +139,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Checkpoint.stop_trying()
+	if _walk != null and is_instance_valid(_walk.hud):
+		(_walk.hud as Hud3D).hint_held = false
 
 
 ## Whether nothing is after you and nothing is about to be, so you may save.
@@ -856,6 +858,7 @@ func _physics_process(delta: float) -> void:
 		Part.RETURN:
 			if Encounters.wakes_the_briar(pos) and _player.is_on_floor():
 				part = Part.ROOTS
+				(_walk.hud as Hud3D).hint_held = false
 				_voice.hush()
 				fights.start_briar()
 				companion.hide_at(Encounters.BEHIND_THE_STONE)
@@ -949,6 +952,8 @@ func _shelter() -> void:
 	# In a fight the light holds the mist off the whole of the ground, so what's coming can be seen.
 	_reach = move_toward(_reach, 13.0 if fights.phase == Encounters.Phase.BRIAR else 5.4,
 			get_physics_process_delta_time() * 6.0)
+	# Between him and the player, so it never rolls over the twins when he flies ahead.
+	light = light.lerp(_player.global_position + Vector3.UP, 0.5)
 	_storm.sanctuary = Vector4(light.x, light.y, light.z, _reach * _spirit.flame_strength())
 
 
@@ -981,7 +986,9 @@ func _show_way(pos: Vector3, delta: float) -> void:
 		_guide_delay = 6.5
 		var along: float = _path.get_closest_offset(pos)
 		var next: Vector3 = _path.sample_baked(minf(along + 3.6, _path.get_baked_length()))
-		_guide.global_position = pos + (next - pos).limit_length(4.2) + Vector3.UP
+		# Only a little way while you stand still: he wants you to see it, not to be left.
+		var lead: float = 4.2 if _player.velocity.length() > 0.5 else 2.2
+		_guide.global_position = pos + (next - pos).limit_length(lead) + Vector3.UP
 		_spirit.visit(_guide, 1.8)
 
 
@@ -1057,7 +1064,15 @@ func _rescued() -> void:
 	companion.join()
 	Game.dialogue.set_flag(&"home_lantern_awake")
 	Game.dialogue.set_flag(&"home_night_rescue")
-	_storm.ease_dial(&"fog", 0.86, 11)
+	# Clear for as long as the ring lasts, and then the night closes in.
+	var closing: Tween = create_tween()
+	closing.tween_interval(Shrine.Fog.LINGERS * 0.8)
+	closing.tween_callback(func() -> void:
+		if part in [Part.RETURN, Part.ROOTS]:
+			_storm.ease_dial(&"fog", 0.86, 18)
+	)
+	# A quiet walk, with nothing to read about the toolbar.
+	(_walk.hud as Hud3D).hint_held = true
 	_remind = 3
 	_keep()
 

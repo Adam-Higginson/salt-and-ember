@@ -54,7 +54,9 @@ func _process(delta: float) -> void:
 
 ## What Use would do with what's in hand, or "" if that's not one of these.
 func prompt() -> String:
-	if not player.controls_enabled or Game.dialogue.is_set(KitePost.ASLEEP):
+	# In a fight the button is the knife's, whatever is in the hand.
+	if not player.controls_enabled or _detector.duelling \
+			or Game.dialogue.is_set(KitePost.ASLEEP):
 		return ""
 	if is_instance_valid(_detector.focused) \
 			and not _detector.focused.use_prompt(player).is_empty():

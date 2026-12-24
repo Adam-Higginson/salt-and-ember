@@ -324,8 +324,10 @@ func _hunt(delta: float, gap: float, player: Player3D, ground: Terrain3D) -> voi
 				_enter(Phase.SPRING)
 				rig.sound(&"paw", -8.0, 0.8)
 			elif gap < 2.8:
-				# Its back to something: no room for a run.
+				# Its back to something: no room for a run. It walks at you instead, and
+				# gives that time before it thinks of running again.
 				_next = Attack.PUNCH
+				elapsed = 0.0
 			else:
 				_prepare()
 		return

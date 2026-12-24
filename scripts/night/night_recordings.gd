@@ -15,6 +15,13 @@ const PANT: String = "res://assets/third_party/elevenlabs/night_fog/pant.res"
 const INHALE: String = "res://assets/third_party/elevenlabs/night_fog/inhale.res"
 const RUSH: String = "res://assets/third_party/elevenlabs/night_fog/rush.res"
 const TWIN: String = "res://assets/third_party/elevenlabs/night_fog/twin.res"
+# The rescue at the stone.
+const FLAME_CATCH: String = "res://assets/third_party/elevenlabs/rescue/flame_catch.ogg"
+const GASP_GIRL: String = "res://assets/third_party/elevenlabs/rescue/gasp_girl.ogg"
+const GASP_BOY: String = "res://assets/third_party/elevenlabs/rescue/gasp_boy.ogg"
+const HOLDING: String = "res://assets/third_party/elevenlabs/rescue/strain.ogg"
+const FOG_SNAP: String = "res://assets/third_party/elevenlabs/rescue/fog_snap.ogg"
+const FOG_BURN: String = "res://assets/third_party/elevenlabs/rescue/fog_burn.ogg"
 
 
 ## A heavy stroke through rough water, three takes.

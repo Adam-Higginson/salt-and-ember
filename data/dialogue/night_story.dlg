@@ -180,8 +180,8 @@ lantern: Hello. Are you hurt?
 - You can understand it? -> END
 
 ~ light
-lantern: It says we’ve got to light the beacon.
-twin: If the fog lifts, we can find Nell.
+lantern: It says the fog doesn’t like me.
+twin: Told you. Light the beacon, and we can find Nell.
 
 ~ big
 lantern: That’s a very big light.
@@ -250,4 +250,10 @@ lantern: So can you.
 
 ~ better
 lantern: Where’s the big light gone?
-- It went out. Nell’s down there. -> END
+- It went out. Nell’s down there. -> ran_away
+
+~ ran_away
+twin: Did you see? The fog ran away from him.
+lantern: Did it?
+twin: What if he lit the big one?
+- Then we could find her. -> END
