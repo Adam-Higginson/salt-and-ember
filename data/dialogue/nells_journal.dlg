@@ -42,6 +42,7 @@ narrator: Press *J* to read it, or open it from the map.
 -> away
 
 ~ away
+@place player kitchen_player
 @shot behind cut
 set home_journal_shared
 set home_family_supper
