@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/kite_post.tscn" id="908_post"]
+[ext_resource type="Script" path="res://scripts/player/toys.gd" id="908_toys"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/fishing_cove.tscn" id="905_cove"]
 [ext_resource type="Script" path="res://scripts/fishing/net_fishing.gd" id="905_net"]
 [ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
@@ -1232,6 +1234,11 @@ player = NodePath("../Player")
 from_flag = &"home_family_supper"
 until_flag = &"home_supper_cut"
 
+[node name="Toys" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+editor_description = "Winds up Jo's clockwork crab and flies the kite, when they're in your hand (#908)."
+script = ExtResource("908_toys")
+player = NodePath("../Player")
+
 [node name="Grapple" type="Node3D" parent="." node_paths=PackedStringArray("player", "sneaker")]
 editor_description = "Works the chain launchers when they're in your hand (#904)."
 script = ExtResource("904_hook")
@@ -1271,6 +1278,20 @@ player = NodePath("../../Player")
 
 [node name="Mackerel" parent="FishingCove" index="1" node_paths=PackedStringArray("player")]
 player = NodePath("../../Player")
+
+[node name="KitePosts" type="Node3D" parent="."]
+editor_description = "Where Jo's kite can be tied up to fly until bed (#908)."
+
+[node name="ByTheMill" parent="KitePosts" instance=ExtResource("908_post")]
+position = Vector3(-21, 14.29, 29)
+
+[node name="OnTheSummit" parent="KitePosts" instance=ExtResource("908_post")]
+position = Vector3(6.5, 39.97, 72)
+number = 2
+
+[node name="AboveTheShops" parent="KitePosts" instance=ExtResource("908_post")]
+position = Vector3(36, 12.98, 42)
+number = 3
 
 [node name="Launchers" parent="." instance=ExtResource("904_routes")]
 

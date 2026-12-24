@@ -442,11 +442,12 @@ func _visit(early: bool) -> void:
 	var onion: Item = Catalog.load_default().find_item(&"onion")
 	while early and not player.toolbar.is_full():
 		player.toolbar.add(ItemInstance.new(onion))
+	var purse: int = Game.pockets.coins
 	for get_it: Callable in ([_pick_thyme, _ask_jo, _ask_tom] if early
 			else [_ask_tom, _ask_jo, _pick_thyme]):
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 		await get_it.call(player, talk)
-	assert_int(Game.pockets.coins).is_equal(0)
+	assert_int(Game.pockets.coins).is_equal(purse)
 	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
@@ -468,14 +469,30 @@ func _pick_thyme(player: Player3D, talk: Conversation) -> void:
 
 
 func _ask_tom(player: Player3D, talk: Conversation) -> void:
-	assert_bool((_world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter).visit(player)).is_true()
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	assert_bool(counter.visit(player)).is_true()
 	await _finish(talk)
+	await _buy(counter, &"herring", player)
 
 
 func _ask_jo(player: Player3D, talk: Conversation) -> void:
-	assert_bool((_world.get_node(^"GeneralStore/Counter3D") as ShopCounter).visit(player)).is_true()
+	var counter: ShopCounter = _world.get_node(^"GeneralStore/Counter3D") as ShopCounter
+	assert_bool(counter.visit(player)).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_true()
+	await _buy(counter, &"spice_packet", player)
+
+
+# With the coins for it found somewhere on the way, at the counter that opened by itself.
+func _buy(counter: ShopCounter, item: StringName, player: Player3D) -> void:
+	assert_bool(counter.is_open()).is_true()
+	Game.pockets.earn(counter.shop.row_for(item).price)
+	var buying: ShopSession = ShopSession.new(counter.shop)
+	buying.player = player
+	assert_int(buying.buy(item)).is_equal(ShopSession.Result.BOUGHT)
+	buying.close()
+	counter.display.close()
+	await physics_ticks(_runner, 6)
 
 
 func _finish_cleaning(player: Player3D, talk: Conversation) -> void:

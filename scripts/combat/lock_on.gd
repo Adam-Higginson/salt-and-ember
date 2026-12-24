@@ -143,8 +143,14 @@ func press() -> void:
 ## The button coming up: in hold mode, lets go of the target.
 func let_go() -> void:
 	if mode == Mode.HOLD:
-		_wanted = false
-		release()
+		stop()
+
+
+## Lets go for good, until the player asks again: they've begun to do something else that
+## needs the camera, such as aiming the chain launchers.
+func stop() -> void:
+	_wanted = false
+	release()
 
 
 ## Locks on again after something let go for the player, if they still mean to

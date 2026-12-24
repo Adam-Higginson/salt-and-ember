@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://clg4ccf7qo5li"]
+
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://btgfsxddke84l" path="res://assets/placeholder/goods/kite_bow.glb" id="2"]
+
+[node name="KiteBow" type="Node3D"]
+script = ExtResource("1")
+model = ExtResource("2")

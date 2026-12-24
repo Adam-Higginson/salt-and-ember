@@ -50,6 +50,8 @@ var pockets: Pockets = null
 var player: Player3D = null
 ## The scene tree, for actions that look for the player, the lantern and so on.
 var tree: SceneTree = null
+# Whether the last thing bought was put by for somebody (see [member ShopStock.put_by_while]).
+var _put_by: bool = false
 
 
 func _init(shop_to_visit: Shop, state: DialogueState = null, purse: Pockets = null) -> void:
@@ -103,7 +105,13 @@ func buy(item_id: StringName) -> Result:
 	if not _prepaid(row) and not pockets.spend(row.price):
 		return Result.TOO_POOR
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
-	if not row.worn:
+	_put_by = not row.put_by_while.is_empty() \
+			and DialogueCondition.holds(row.put_by_while, dialogue)
+	if _put_by and _buys_back(row.item):
+		# Nell has that one, so it isn't one you could bring back to sell.
+		var back: StringName = Shop.bought_flag(shop.id, row.item)
+		dialogue.set_flag(back, dialogue.value(back) + 1)
+	if not row.worn and not _put_by:
 		_hand_over(row.item, row.quality)
 	_run(row)
 	changed.emit()
@@ -147,6 +155,8 @@ func describe(result: Result, item_id: StringName) -> String:
 	var name: String = item.display_name if item != null else String(item_id)
 	match result:
 		Result.BOUGHT:
+			if _put_by:
+				return shop.row_for(item_id).put_by_words
 			return "Bought %s." % name
 		Result.TOO_POOR:
 			var row: ShopStock = shop.row_for(item_id)
@@ -181,7 +191,14 @@ func _to_spare(want: ShopWant) -> int:
 	var spare: int = _carried(want.item).size() - kept
 	if want.only_its_own:
 		spare = mini(spare, sold(want.item) - dialogue.value(Shop.bought_flag(shop.id, want.item)))
+	if want.most > 0:
+		spare = mini(spare, want.most - dialogue.value(Shop.bought_flag(shop.id, want.item)))
 	return maxi(0, spare)
+
+
+func _buys_back(item_id: StringName) -> bool:
+	var want: ShopWant = shop.want_for(item_id)
+	return want != null and want.only_its_own
 
 
 func _prepaid(row: ShopStock) -> bool:
