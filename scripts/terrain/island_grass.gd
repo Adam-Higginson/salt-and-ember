@@ -313,6 +313,7 @@ func update(at: Vector3, most: int = -1) -> void:
 			continue
 		if most >= 0 and grown >= most:
 			break
+		BuildWatch.breathe()
 		chunks[cell] = _grow(cell)
 		grown += 1
 	for cell: Vector2i in chunks:

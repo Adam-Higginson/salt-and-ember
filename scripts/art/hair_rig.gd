@@ -150,6 +150,8 @@ static func _reweight_surface(arrays: Array, firsts: PackedInt32Array, chains: A
 	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null \
 			else PackedColorArray()
 	for index: int in points.size():
+		if index % 200 == 0:
+			BuildWatch.breathe()
 		var hair: float = smoothstep(HEAD_FROM, HEAD_FULL, _on_bind(bones, weights, index, head_bind))
 		if hair <= 0.0:
 			continue

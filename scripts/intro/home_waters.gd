@@ -63,6 +63,18 @@ const ROW_NUDGE: float = 2.5
 const ROW_WORDS: String = "Row to the beacon"
 const PROMPT: PackedScene = preload("res://ui/cutscene_prompt.tscn")
 const HORIZON: Shader = preload("res://shaders/home_horizon.gdshader")
+## Read ahead with the island though nothing in the scene names them: what these scripts
+## name their art in, and people put in by script (see [method SceneArt.everything_in]).
+const READ_WITH_IT: Array[Resource] = [
+	preload("res://scripts/life/painted_gull.gd"),
+	preload("res://scripts/terrain/water_sound.gd"),
+	preload("res://scripts/terrain/spillway_rocks.gd"),
+	preload("res://scripts/terrain/island_models.gd"),
+	preload("res://scripts/grapple/hook_launcher.gd"),
+	preload("res://scripts/fishing/fish_tug.gd"),
+	preload("res://scripts/night/shrine_boulder.gd"),
+	preload("res://data/characters/cast/jo.tres"),
+]
 const SWELL_RETURN_SECONDS: float = 2.0
 
 ## The boat you row.

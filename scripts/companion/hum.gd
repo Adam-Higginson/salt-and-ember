@@ -66,6 +66,8 @@ static func recording() -> AudioStreamWAV:
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(count * 2)
 	for i: int in count:
+		if i % 4096 == 0:
+			BuildWatch.breathe()
 		var level: float = clampf(sample(i / MIX_RATE), -1.0, 1.0)
 		data.encode_s16(i * 2, roundi(level * 32767.0))
 	_recording = AudioStreamWAV.new()

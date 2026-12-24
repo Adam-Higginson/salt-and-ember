@@ -19,6 +19,8 @@ extends RefCounted
 
 ## Where the art packs are.
 const THIRD_PARTY: String = "res://assets/third_party/"
+## Where all the art is, ours too, which is mostly in the scenes already.
+const ANY_ART: String = "res://assets/"
 ## The kinds of file worth reading ahead.
 const KINDS: PackedStringArray = ["glb", "gltf", "fbx", "png", "jpg"]
 ## The kinds [method everything_in] reads as well.
@@ -147,7 +149,7 @@ static func _look_at(value: Variant, kinds: PackedStringArray, found: Dictionary
 	match typeof(value):
 		TYPE_STRING:
 			var text: String = value
-			if text.begins_with(THIRD_PARTY):
+			if text.begins_with(THIRD_PARTY if kinds.size() == KINDS.size() else ANY_ART):
 				# CrewAnimator names one clip in a file after a "#".
 				var file: String = text.get_slice("#", 0)
 				if kinds.has(file.get_extension()):

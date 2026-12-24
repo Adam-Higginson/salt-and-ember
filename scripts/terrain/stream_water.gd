@@ -657,6 +657,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 		var first: int = i
 		while i < rows - 1 and steeps[i] > 0.5:
 			i += 1
+		BuildWatch.breathe()
 		var last: int = i
 		var lip: int = maxi(first - 1, 0)
 		var height: float = surface[lip] - surface[last]

@@ -101,6 +101,8 @@ var _title_world: TitleWaters = null
 # What's wanted after the title, held so it isn't let go and read again.
 var _rest: Array[PackedScene] = []
 var _rest_read: bool = false
+# The next beat's art, read while this one plays (see [method _read_ahead_of]).
+var _ahead: SceneArt = null
 # The home island, made in the dark before the overture and not in the tree yet.
 var _made: Node = null
 
@@ -122,6 +124,8 @@ func _exit_tree() -> void:
 		_art.finish()
 	if _journal != null:
 		_journal.finish()
+	if _ahead != null:
+		_ahead.finish()
 	if is_instance_valid(_made) and not _made.is_inside_tree():
 		_made.free()
 
@@ -361,7 +365,9 @@ func _play_the_title() -> bool:
 
 # Everything a new game or a save goes on to, while the title waits to be answered.
 func _read_the_rest(home: PackedScene) -> void:
-	_start_art(home)
+	if not Seeding.is_on() and not ThirdPartyModel.reads_at_once:
+		_art = SceneArt.new()
+		_art.start(SceneArt.everything_in(home))
 	_read_journal()
 	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
 	if Boot.has_saved_voyage():
@@ -561,6 +567,9 @@ func _play(beat: FlowBeat) -> void:
 	# pause screen, which is in the outgoing scene, with it.
 	while is_inside_tree() and get_tree().paused:
 		await get_tree().process_frame
+	if _ahead != null:
+		while is_inside_tree() and not _ahead.is_done():
+			await get_tree().process_frame
 	var next: Node = _made if _made != null else beat.scene.instantiate()
 	_made = null
 	if beat.prepare.is_valid():
@@ -616,6 +625,7 @@ func _play(beat: FlowBeat) -> void:
 		overture = null
 	# What the scene uses, it holds by now. The rest can go.
 	_art = null
+	_ahead = null
 	_read_journal()
 	_put_loading_away()
 	if beat.start.is_valid():
@@ -629,9 +639,30 @@ func _play(beat: FlowBeat) -> void:
 		_cover = null
 	elif fade != null:
 		await fade.fade_in(open_seconds if first else -1.0)
+	if waiting:
+		_read_ahead_of(beat, next)
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:
 		await _beat_over
+
+
+# Reads the next beat's art while this one plays, so it opens without a wait. From home
+# that's once you've rowed out: you may be hours ashore, and it's held in memory.
+func _read_ahead_of(beat: FlowBeat, place: Node) -> void:
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	var after: int = beats.find(beat) + 1
+	if after == 0 or after >= beats.size() or not beats[after].is_built():
+		return
+	var start: Callable = func() -> void:
+		if _ahead == null:
+			_ahead = SceneArt.new()
+			_ahead.start(SceneArt.named_in(beats[after].scene))
+	var waters: HomeWaters = place as HomeWaters
+	if waters != null and waters.walk != null:
+		waters.walk.rowed_out.connect(start, CONNECT_ONE_SHOT)
+	else:
+		start.call()
 
 
 # Moves the overture on, from inside the build, and the loading screen under it that
