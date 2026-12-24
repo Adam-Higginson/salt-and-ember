@@ -161,6 +161,7 @@ var _fog_sound: AudioStreamPlayer
 var _deep_sound: AudioStreamPlayer
 var _water_sound: AudioStreamPlayer
 var _lamps_sound: AudioStreamPlayer = null
+var _mixing: Tween = null
 var _idle_for: float = 0.0
 # When you took a better grip on him, or -1.
 var _tightened: float = -1.0
@@ -825,9 +826,7 @@ func _physics_process(delta: float) -> void:
 func _say_how_to_swim() -> void:
 	if prompt.is_prompting:
 		return
-	var push: String = "Left Stick" if prompt.device == ActionPrompt.Device.PAD \
-			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
-	prompt.show_prompt("[%s] %s" % [push, SWIM_WORDS])
+	prompt.show_push(SWIM_WORDS)
 
 
 func _show_swim(delta: float) -> void:
@@ -1736,7 +1735,7 @@ func _begin_dread() -> void:
 func _hush_the_deep(by: float, seconds: float) -> void:
 	if _deep_sound == null:
 		return
-	var turn: Tween = create_tween().set_parallel()
+	var turn: Tween = _new_mix()
 	turn.tween_property(_deep_sound, "volume_db", -12.0 + by, seconds * pace)
 	turn.tween_property(_water_sound, "volume_db", -3.0 + by, seconds * pace)
 	if _lamps_sound != null:
@@ -1746,7 +1745,7 @@ func _hush_the_deep(by: float, seconds: float) -> void:
 func _mix_dread() -> void:
 	if _fog_sound == null:
 		return
-	var turn: Tween = create_tween().set_parallel()
+	var turn: Tween = _new_mix()
 	# The first of it comes up slowly, out of the black.
 	var seconds: float = 0.5 if beat != Beat.DRIFT or under else 5.0
 	turn.tween_property(_fog_sound, "volume_db", -60.0 if under else -9.0, seconds * pace)
@@ -1754,6 +1753,14 @@ func _mix_dread() -> void:
 	turn.tween_property(_water_sound, "volume_db", -3.0 if under else -60.0, 0.12 * pace)
 	if _lamps_sound != null:
 		turn.tween_property(_lamps_sound, "volume_db", -2.0 if under else -60.0, 2.5 * pace)
+
+
+# One at a time: a slow fade still running would win over a quick one.
+func _new_mix() -> Tween:
+	if _mixing != null:
+		_mixing.kill()
+	_mixing = create_tween().set_parallel()
+	return _mixing
 
 
 func _hear(stream: AudioStream, level: float, pitch: float) -> void:
