@@ -88,6 +88,11 @@ func handle_in_hand() -> Transform3D:
 	return held.orthonormalized()
 
 
+## The way the fingers leave the wrist, as the handle's own axes see it.
+func finger_way() -> Vector3:
+	return _lies.basis.orthonormalized().inverse() * Vector3.UP
+
+
 ## Where the tips of the thumb and the first finger are once closed, halfway
 ## between them, in the world: what a pinch holds, however the wrist is turned.
 func pinch_point() -> Vector3:

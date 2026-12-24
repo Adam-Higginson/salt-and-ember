@@ -95,7 +95,7 @@ func test_with_the_art_the_hands_stay_on_the_handles() -> void:
 	if model.skeleton == null:
 		return
 	var rig: RowingRig = rower.rig()
-	assert_object(rig.arms()).is_not_null()
+	assert_int(rig.hands().size()).is_equal(2)
 	assert_object(rig.legs()).is_not_null()
 	# Furthest a palm got from its handle, and a foot from its brace, once
 	# the skeleton was posed (the IK done).
@@ -129,6 +129,75 @@ func test_with_the_art_the_handles_stay_clear_of_the_girls_face() -> void:
 func test_with_the_art_the_girls_hands_stay_on_the_handles() -> void:
 	Game.set_look(PlayerLook.Body.GIRL)
 	await test_with_the_art_the_hands_stay_on_the_handles()
+
+
+func test_with_the_art_the_boys_fingers_go_round_the_handles() -> void:
+	await _check_hands_wrap(PlayerLook.Body.BOY)
+
+
+func test_with_the_art_the_girls_fingers_go_round_the_handles() -> void:
+	await _check_hands_wrap(PlayerLook.Body.GIRL)
+
+
+# Rests, rows and turns both ways as [param look], and checks every fingertip and
+# thumb tip lies on its handle, past the middle of it from the palm on top, with
+# the wrists no further bent than a real one goes.
+func _check_hands_wrap(look: PlayerLook.Body) -> void:
+	Game.set_look(look)
+	CharacterModel.packs_enabled = true
+	var boat: Rowboat = _boat_in_world()
+	var rower: RowerFigure = boat.get_node("Rower") as RowerFigure
+	var runner: GdUnitSceneRunner = scene_runner(boat.get_parent())
+	var skeleton: Skeleton3D = rower.character.skeleton
+	if skeleton == null:
+		return
+	var rig: RowingRig = rower.rig()
+	# Nearest and furthest a tip got from its handle's middle line, the least it
+	# went round it from on top (degrees), and the worst bend of a wrist.
+	var worst: Array[float] = [9.0, 0.0, 180.0, 0.0]
+	var measure: Callable = func() -> void:
+		for side: int in 2:
+			var named: String = "Left" if side == 0 else "Right"
+			var grip: Transform3D = rig.grips[side].global_transform
+			var along: Vector3 = grip.basis.y.normalized()
+			var above: Vector3 = Vector3.UP.slide(along).normalized()
+			for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+				var last: Transform3D = skeleton.global_transform \
+						* _pose(skeleton, named + finger + "Distal")
+				var tip: Vector3 = last.origin + last.basis.y.normalized() * 0.014
+				var off: Vector3 = (tip - grip.origin).slide(along)
+				worst[0] = minf(worst[0], off.length())
+				worst[1] = maxf(worst[1], off.length())
+				worst[2] = minf(worst[2], rad_to_deg(off.angle_to(above)))
+			var hand: Transform3D = _pose(skeleton, named + "Hand")
+			var forearm: Vector3 = hand.origin - _pose(skeleton, named + "LowerArm").origin
+			worst[3] = maxf(worst[3], rad_to_deg(forearm.angle_to(hand.basis.y)))
+
+	await physics_ticks(runner, 30)
+	skeleton.skeleton_updated.connect(measure)
+	await physics_ticks(runner, 5)
+	await hold(runner, "move_up")
+	await physics_ticks(runner, roundi(boat.stroke.length * 2.0 * 60.0))
+	for turn: String in ["move_right", "move_left"]:
+		await hold(runner, turn)
+		await physics_ticks(runner, roundi(boat.stroke.length * 60.0))
+		await release(runner, turn)
+	await release(runner, "move_up")
+	skeleton.skeleton_updated.disconnect(measure)
+
+	assert_float(worst[0]).override_failure_message("a tip was %.3f m from a handle's middle: in it"
+			% worst[0]).is_greater(rower.handle_radius * 0.8)
+	assert_float(worst[1]).override_failure_message("a tip was %.3f m from a handle's middle: off it"
+			% worst[1]).is_less(rower.handle_radius + 0.025)
+	assert_float(worst[2]).override_failure_message("a tip went only %.0f degrees round a handle"
+			% worst[2]).is_greater(75.0)
+	assert_float(worst[3]).override_failure_message("a wrist bent %.0f degrees" % worst[3]) \
+			.is_less(45.0)
+
+
+# Where [param bone] is posed, in [param skeleton]'s own space.
+func _pose(skeleton: Skeleton3D, bone: String) -> Transform3D:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(bone))
 
 
 # Rests, rows, turns hard and rests again as [param look], and checks the

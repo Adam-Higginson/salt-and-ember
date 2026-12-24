@@ -22,15 +22,9 @@ extends Node3D
 ## left hand holds the starboard one.
 @export var port_grip: Node3D
 @export var starboard_grip: Node3D
-## How far above a grip's point the middle of the palm rests, in metres. The
-## oar's handle is thick (about 7.5 cm), so the grip sits on its shaft just
-## inboard of the knob and the palm rides on top of it. Measured on the real
-## oars (the fingers' joints stay outside the shaft through a stroke); the
-## port grip marker is 3 cm higher because the right hand sits that much lower.
-@export var grip_lift: float = 0.075
-## How far the fingers close round the handle, as a share of a full grip:
-## well short of a fist, so the fingertips rest on the shaft, not in it.
-@export_range(0.0, 1.0) var finger_grip: float = 0.5
+## How thick the oars' handles are where the hands go: the radius, in metres.
+## The grip markers sit on the handle's middle line, their Y towards the thumb.
+@export var handle_radius: float = 0.018
 ## Where the kid sits, in this node's space: on the thwart, forward of the
 ## oarlocks, so the handles come back to the chest at the end of a stroke.
 @export var seat: Vector3 = Vector3.ZERO
@@ -144,9 +138,7 @@ func act(clip: StringName, one_handed: bool = false) -> void:
 	_act = clip
 	_act_time = 0.0
 	_hold_the_oars(false)
-	if one_handed and _rig != null and _rig.arms() != null:
-		_rig.arms().influence = 1.0
-		_rig.free_hand(0, true)
+	if one_handed and _rig != null:
 		_rig.free_hand(1, false)
 
 
@@ -162,11 +154,8 @@ func _hold_the_oars(holding: bool) -> void:
 	if _rig == null:
 		return
 	var much: float = 1.0 if holding else 0.0
-	if _rig.arms() != null:
-		_rig.arms().influence = much
 	for side: int in _rig.hands().size():
-		_rig.free_hand(side, false)
-		_rig.hands()[side].influence = much
+		_rig.free_hand(side, not holding)
 	if _rig.head() != null:
 		_rig.head().influence = _rig.head_steady * much
 
@@ -215,8 +204,7 @@ func _add_rig() -> void:
 		_rig.foot_braces = [left_foot_brace, right_foot_brace]
 		_rig.knee_poles = [left_knee_pole, right_knee_pole]
 	_rig.look_at = look_astern
-	_rig.grip_lift = grip_lift
-	_rig.finger_grip = finger_grip
+	_rig.handle_radius = handle_radius
 	add_child(_rig)
 
 
