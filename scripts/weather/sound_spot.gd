@@ -31,6 +31,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _full_volume: float = 0.0
 var _peal_db: float
 var _fade: Tween = null
+## How far behind a house's walls it is for the listener (see [Indoors]).
+var _walls: float = -1.0
 
 
 func _ready() -> void:
@@ -52,6 +54,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_walls = Indoors.glide(_walls, self, delta)
 	if playing and not loop:
 		_mix_spot()
 	if loop or not automatic or _streams.is_empty():
@@ -84,7 +87,7 @@ func play_now() -> void:
 # Keep the recording's own fade independent so leaving never restarts it.
 func _mix_spot() -> void:
 	var gain: float = AmbienceZone.gain_for(get_tree(), PackedStringArray([name]))
-	volume_db = BedMix.to_db(gain, _peal_db)
+	volume_db = BedMix.to_db(gain, _peal_db) + Indoors.WALLS_DB * maxf(_walls, 0.0)
 
 
 ## Whether it has any recordings to play.
