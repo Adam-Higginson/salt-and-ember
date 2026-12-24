@@ -15,6 +15,8 @@ const NELL_FROM: Vector3 = Vector3(0.5, 0.0, 6.2)
 const NELL_BY: Vector3 = Vector3(0.62, 0.0, 0.3)
 ## Where the waving starts in the clip, once the lamp is up, in seconds.
 const WAVES_FROM: float = 0.9
+## Where the lamp comes up into sight in them, in seconds.
+const LAMP_RISES: float = 0.45
 
 var _far: Node3D
 var _spot: Marker3D
@@ -80,7 +82,8 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	var aloft: Marker3D = Marker3D.new()
 	_clem.add_child(aloft)
 	aloft.global_position = _clem.global_position + left * 0.4 + ahead * 0.16 + Vector3.UP * 1.62
-	if not _wave(wave, 0.0):
+	# On the way up already: the clip starts by dipping it out of the shot.
+	if not _wave(wave, LAMP_RISES):
 		_figure.reach_for = aloft
 		create_tween().tween_property(_figure, "reach", 1.0, 0.7).from(0.35) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -199,6 +202,9 @@ func both_glad() -> void:
 		var face: FacePerformer = FacePerformer.of(who)
 		if face != null:
 			face.gaze_ahead(0.3)
+	var clem: ShapeFace = FacePerformer.of(_clem) as ShapeFace
+	if clem != null:
+		clem.express(&"joy", 0.45)
 	(_nell.get_node(^"Animator") as CrewAnimator).play_once(&"Hello")
 
 

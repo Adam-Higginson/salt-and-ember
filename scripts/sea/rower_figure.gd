@@ -136,13 +136,18 @@ func rig() -> RowingRig:
 
 
 ## Leaves the oars for a moment to act [param clip] in the seat, holding its
-## last frame. Does nothing without it (the clips are private art).
-func act(clip: StringName) -> void:
+## last frame. Its right hand stays on its handle if it is a [param one_handed]
+## one. Does nothing without it (the clips are private art).
+func act(clip: StringName, one_handed: bool = false) -> void:
 	if character == null or character.clip_length(clip) <= 0.0:
 		return
 	_act = clip
 	_act_time = 0.0
 	_hold_the_oars(false)
+	if one_handed and _rig != null and _rig.arms() != null:
+		_rig.arms().influence = 1.0
+		_rig.free_hand(0, true)
+		_rig.free_hand(1, false)
 
 
 ## Takes up the oars again after [method act].
@@ -159,8 +164,9 @@ func _hold_the_oars(holding: bool) -> void:
 	var much: float = 1.0 if holding else 0.0
 	if _rig.arms() != null:
 		_rig.arms().influence = much
-	for hand: HandGrip in _rig.hands():
-		hand.influence = much
+	for side: int in _rig.hands().size():
+		_rig.free_hand(side, false)
+		_rig.hands()[side].influence = much
 	if _rig.head() != null:
 		_rig.head().influence = _rig.head_steady * much
 

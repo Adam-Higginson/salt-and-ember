@@ -22,6 +22,9 @@ const RUNS: String = "res://assets/third_party/elevenlabs/sea/chain_runs.ogg"
 const STIRS: AudioStream = preload("res://assets/audio/grave/stir.ogg")
 ## How long we are on the jetty as the fog lets go of it, in seconds.
 const FOUND: float = 6.4
+## How long the fog takes to let go of the jetty, and to come in over home.
+const LETS_GO: float = 1.6
+const CLOSES_IN: float = 3.2
 ## When, through that: Nell sets off, Clem hears her, she holds on, they look up.
 const FOUND_BEATS: PackedFloat32Array = [0.3, 0.36, 0.66, 0.72]
 ## How long home is safe again, seen from the boat, in seconds.
@@ -123,7 +126,8 @@ func begin() -> bool:
 	cue.tween_callback(_joy_over)
 	cue.tween_method(_something_heard, 0.0, 1.0, 3.2)
 	cue.tween_callback(_warning)
-	cue.tween_interval(1.35)
+	# The boat goes on pitching, so the shot goes on with it.
+	cue.tween_method(_frame_rower, 1.0, 1.0, 1.35)
 	cue.tween_callback(_break_loose)
 	return true
 
@@ -279,6 +283,7 @@ func _circle(t: float) -> void:
 			_friend.jump_to(_guide.global_position)
 			_friend.face.rotation.z = 0.0
 			_rower_mood(&"smile", 0.35)
+			_rower_grin(0.45)
 			_rower_clip(&"Row_Relief")
 		var stop: float = (t - LAP) / (1.0 - LAP)
 		var land: float = smoothstep(0.0, 0.14, stop)
@@ -320,6 +325,11 @@ func _frame_rower(t: float) -> void:
 	_shot.global_position = _by_the_head(Vector3(-0.62, 0.2, 2.5).lerp(
 			Vector3(-0.45, 0.16, 2.0), t))
 	_shot.look_at(_by_the_head(Vector3(-0.24, -0.06, 0.0)))
+	# He looks out between the rower and us, or it is all in his back.
+	var look: Vector3 = _shot.global_position.lerp(_by_the_head(Vector3.ZERO), 0.4) \
+			- _friend.face.global_position
+	var heading: float = _friend.face.rotation.y - _friend.extra_turn
+	_friend.extra_turn = angle_difference(heading, atan2(-look.x, -look.z))
 
 
 # A point off the rower's head: across, up, and out in front of the face. The
@@ -339,9 +349,16 @@ func _rower_mood(mood: StringName, seconds: float) -> void:
 		face.set_mood(mood, 1.0, seconds)
 
 
+# The closed smile hardly shows from here.
+func _rower_grin(much: float) -> void:
+	var face: ShapeFace = FacePerformer.of(_rower()) as ShapeFace
+	if face != null:
+		face.express(&"joy", much)
+
+
 # The clips are private art: without them the rower keeps the oars.
 func _rower_clip(clip: StringName) -> void:
-	(boat.get_node(^"Rower") as RowerFigure).act(clip)
+	(boat.get_node(^"Rower") as RowerFigure).act(clip, true)
 
 
 # The hum has stopped, and he stops with it, where he is.
@@ -350,6 +367,7 @@ func _joy_over() -> void:
 	_hush_view = _guide.global_position
 	_friend.face.squash = 1.0
 	_friend.face.direct("surprised")
+	_rower_grin(0.0)
 	_rower_mood(&"surprised", 0.2)
 
 
@@ -374,8 +392,10 @@ func _on_the_jetty() -> void:
 	_last.ready_nell()
 	_last.raise_lamp(&"worried", &"Lamp_Wave")
 	_said = 0
+	storm.closing_seconds = 0.0
 	storm.fog = 1.0
 	_fog_lets_go(0.0)
+	storm.closing_seconds = LETS_GO
 
 
 # The same light, arriving: Clem alone in the fog, and then not alone.
@@ -395,6 +415,7 @@ func _fog_lets_go(t: float) -> void:
 		_said += 1
 	if t >= 1.0:
 		_said = 0
+		storm.closing_seconds = 0.0
 		_mist.set_shader_parameter(&"beacon_front", Vector4.ZERO)
 		sea.set_instance_shader_parameter(&"beacon_front", Vector4.ZERO)
 
@@ -409,6 +430,7 @@ func _warning() -> void:
 func _break_loose() -> void:
 	_wave.visible = false
 	boat.capsize_roll = 0.0
+	_friend.extra_turn = 0.0
 	_friend.stop_following(_guide)
 	_friend.glide_response = 3.5
 	_friend.face.swell = 1.0
@@ -606,8 +628,10 @@ func close_fog(seconds: float) -> void:
 # The way it went, backwards: the summit, the village, the quay, and then you.
 func _fog_comes_back(seconds: float) -> void:
 	var centre: Vector3 = boat.global_position
+	storm.closing_seconds = CLOSES_IN
+	storm.clearing_burns = false
 	var close: Callable = func(t: float) -> void:
-		var radius: float = lerpf(260.0, 14.0, ease(t, 0.55))
+		var radius: float = lerpf(260.0, 0.5, ease(t, 0.55))
 		_mist.set_shader_parameter(&"beacon_front",
 				Vector4(centre.x, centre.y, centre.z, radius) if t < 1.0 else Vector4.ZERO)
 		storm.fog = smoothstep(0.0, 0.55, t)
