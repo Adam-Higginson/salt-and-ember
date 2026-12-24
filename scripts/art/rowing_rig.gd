@@ -190,6 +190,14 @@ func foot_miss(side: int) -> float:
 	return foot.distance_to(foot_braces[side].global_position)
 
 
+## Lets the hand of [param side] go off its handle, or puts it back.
+func free_hand(side: int, free: bool) -> void:
+	if _arms == null or side >= _hands.size():
+		return
+	_arms.set_target_node(side, NodePath() if free else _arms.get_path_to(_wrists[side]))
+	_hands[side].influence = 0.0 if free else 1.0
+
+
 ## Twists the shoulders [param twist] radians to the right (into a turn) and
 ## leans the body [param breath] radians forward with a breath.
 func set_body(twist: float, breath: float) -> void:

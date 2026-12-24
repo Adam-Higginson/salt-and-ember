@@ -143,6 +143,20 @@ func test_keeping_well_away_brings_a_charge() -> void:
 	assert_int(_foe.phase).is_equal(Stumpback.Phase.PAW)
 
 
+func test_with_something_behind_it_and_no_room_to_run_it_walks_at_you() -> void:
+	await _stage(false, 2.5)
+	_hero.get_parent().add_child(static_box(Vector3(6, 2, 1), Vector3(0, 1, -4.4)))
+	await physics_ticks(_runner, 2)
+	_face()
+	await _until(Stumpback.Phase.HUNT)
+	# Too near to run at you, too far to reach you.
+	_foe.global_position = Vector3(0, 0, -2.5)
+	_foe._next = Stumpback.Attack.CHARGE
+	# Long past the time it would give up walking and run.
+	_foe.elapsed = Stumpback.CHASE + 1.0
+	await _until(Stumpback.Phase.WIND)
+
+
 func test_it_is_quicker_by_night_and_when_it_is_nearly_done() -> void:
 	var day: Stumpback = Stumpback.new()
 	auto_free(day)

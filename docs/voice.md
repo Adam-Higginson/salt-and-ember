@@ -77,7 +77,7 @@ Also `twin` "Its door is sticky with jam" → `home_stew_done` "Got jam in the w
 
 `heron` "...Who... are you?", and he passes out before you can say → `deck_talk` "I asked who you were. I don't believe I stayed awake for the answer."
 
-`{name}` is rare on purpose (#867). Nell's "love" and the lantern's "chain-tender" are part of their voices, and the lantern says your real name once, in the Grave. Clem asks for the promise twice, and only the one on the jetty has your name in it. Don't spend it on ordinary lines.
+`{name}` is rare on purpose (#867). Nell's "love" is part of her voice, and the lantern says your real name once, in the Grave. Clem asks for the promise twice, and only the one on the jetty has your name in it. Don't spend it on ordinary lines.
 
 ### The two of you
 

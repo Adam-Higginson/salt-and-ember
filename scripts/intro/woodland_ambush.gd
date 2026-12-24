@@ -9,6 +9,7 @@ const SAVE_WAIT: float = 2.0
 const LandingScene = preload("res://scripts/intro/landing.gd")
 const DOT_CALL: String = "res://assets/third_party/audio/voice/dot_hey.mp3"
 const CALL: String = "res://assets/third_party/audio/voice/vale_hey.mp3"
+const FLAG_CLOTH: AudioStream = preload("res://assets/audio/combat/cloth1.ogg")
 const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
@@ -606,6 +607,7 @@ func _take_flag(who: Player3D) -> bool:
 	if not _walk.conversation.begin(&"twin", who, null, &"take_flag"):
 		return true
 	_stop_walk()
+	_sound(FLAG_CLOTH, -7.0)
 	beat = Beat.FLAG
 	_run_time = 0.0
 	_steps.clear()
@@ -855,6 +857,11 @@ func _frame_speech(section: StringName) -> void:
 			eye = Vector3(22.7, 3.11, 7.8)
 			focus = Quay.FRONT + Vector3.UP * 1.48
 			lens = 25.5
+		&"muster", &"why", &"test":
+			# Down at the twins' height, now that Vale is talking to them.
+			eye = Vector3(23.3, 2.62, 9.75)
+			focus = Quay.FRONT + Vector3.UP * 1.36
+			lens = 27.0
 		&"arch", &"answer", &"ours", &"call":
 			eye = Vector3(18.15, 3.52, 7.1)
 			focus = Vector3(23.4, 2.77, 9.14)
@@ -878,6 +885,10 @@ func _frame_speech(section: StringName) -> void:
 		eye = Vector3(25.96, 2.95, 10.55)
 		focus = Quay.TWIN + Vector3.UP * 1.10
 		lens = 30.0
+	elif section == &"muster" and speaker == &"":
+		eye = Vector3(26.12, 2.2, 10.98)
+		focus = Quay.TWIN + Vector3(0.0, -0.06, 0.03)
+		lens = 41.0
 	elif section == &"crossing_on":
 		eye = Vector3(22.85, 3.15, 7.9)
 		focus = Quay.FRONT + Vector3.UP * 1.44
@@ -951,12 +962,30 @@ func _pack_flag() -> void:
 	if Game.quests.is_active(&"home_sail"):
 		Game.dialogue.set_flag(Quest.stage_flag(&"home_sail", &"notice"))
 	cancel()
+	if not _later:
+		_come_up_from_black()
 	# Give Clem a short head start. Wait for the player before the aside.
 	beat = Beat.HOME
 	_walker.speed = 2.6
 	_walker.personal_space = 0.45
 	_walker.walk_via(PackedVector3Array([
 			Vector3(29.25, 1.62, 10.32), Vector3(30.85, 1.62, 10.86)]))
+
+
+# The sun has set while they listened: come up on the evening, don't snap to it.
+func _come_up_from_black() -> void:
+	var black: ColorRect = _blackout()
+	var over: CanvasLayer = _curtain
+	_curtain = null
+	black.modulate.a = 1.0
+	# The new objective waits for the evening it belongs to.
+	var shown: bool = _walk.hud.visible
+	_walk.hud.hide()
+	var lift: Tween = over.create_tween()
+	lift.tween_interval(0.5)
+	lift.tween_callback(func() -> void: _walk.hud.visible = shown)
+	lift.tween_property(black, "modulate:a", 0.0, 1.3)
+	lift.tween_callback(over.queue_free)
 
 
 func _walk_home() -> void:

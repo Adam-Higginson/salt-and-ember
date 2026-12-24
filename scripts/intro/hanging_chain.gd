@@ -244,6 +244,23 @@ func _model_link() -> Mesh:
 	return mesh
 
 
+## No sunset on its edges: this chain alone, dark iron against the storm. The
+## links are shared with every other chain, so it gets a mesh of its own.
+func cool_for_the_night() -> void:
+	if multimesh == null or multimesh.mesh == null:
+		return
+	var cold: Mesh = multimesh.mesh.duplicate() as Mesh
+	for surface: int in cold.get_surface_count():
+		var iron: ShaderMaterial = cold.surface_get_material(surface) as ShaderMaterial
+		if iron == null or iron.shader != IRON_SHADER:
+			continue
+		iron = iron.duplicate() as ShaderMaterial
+		iron.set_shader_parameter(&"sun_rim", Color(0.3, 0.42, 0.7))
+		iron.set_shader_parameter(&"rim_strength", 0.3)
+		cold.surface_set_material(surface, iron)
+	multimesh.mesh = cold
+
+
 # A copy of the Meshy link as dark iron: the loose moss cards (small pieces
 # standing off the link, flat triangles that show their edges) are left out,
 # and the painted rust is replaced by the chain_iron shader, which reads only

@@ -32,7 +32,7 @@ bell_ringer: Any moment now. Hands over your ears.
 -> ask
 
 ~ rung
-bell_ringer: There. Day's done and the tide's on the turn. Off you go, chain-tender.
+bell_ringer: There. Day's done and the tide's on the turn. Off you go.
 -> ask
 
 ~ ask

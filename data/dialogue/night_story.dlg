@@ -143,6 +143,7 @@ vale: The beacon’s gone out.
 twin: It’s never gone out.
 
 ~ run_for_it
+vale: Then there’s nothing keeping the fog off us.
 vale: We’re making a run for the ships. Quickly!
 vale: Hold on to each other and follow this torch. Don’t stop for anything.
 
@@ -179,8 +180,8 @@ lantern: Hello. Are you hurt?
 - You can understand it? -> END
 
 ~ light
-lantern: It says we’ve got to light the beacon.
-twin: If the fog lifts, we can find Nell.
+lantern: It says the fog doesn’t like me.
+twin: Told you. Light the beacon, and we can find Nell.
 
 ~ big
 lantern: That’s a very big light.
@@ -227,7 +228,7 @@ lantern: Hold it still.
 lantern: Just a little. Doesn’t hurt.
 
 ~ hold_it_up
-twin: I’ll find her, and then I’ll stand here and hold this up.
+twin: Once the fog’s gone I’ll find her, and then I’ll stand here and hold this up.
 twin: You’ll be able to see which way’s home.
 
 ~ straight_back
@@ -249,4 +250,10 @@ lantern: So can you.
 
 ~ better
 lantern: Where’s the big light gone?
-- It went out. Nell’s down there. -> END
+- It went out. Nell’s down there. -> ran_away
+
+~ ran_away
+twin: Did you see? The fog ran away from him.
+lantern: Did it?
+twin: What if he lit the big one?
+- Then we could find her. -> END

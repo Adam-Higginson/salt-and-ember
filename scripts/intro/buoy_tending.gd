@@ -1,7 +1,7 @@
 class_name BuoyTending
 extends Node
-## The opening's second beat (#228): tending the buoy. You're the chain-tender,
-## and this is the nightly job: tie up, climb onto the buoy, put a hand on the
+## The opening's second beat (#228): tending the buoy, at the end of
+## the evening round: tie up, climb onto the buoy, put a hand on the
 ## chain and feel its hum, give the dead lamp a little of the lantern's flame,
 ## and climb back down for supper.
 ##

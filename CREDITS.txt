@@ -45,11 +45,11 @@ Audio made on the ElevenLabs free plan (elevenlabs.io), before 23 December 2026
   are for noncommercial playtesting only.
   The Light Goes Out uses edited ElevenLabs Sound Effects v2 for storm,
   harbour and pursuit sounds under the same noncommercial playtest terms.
-  The chain-tender's shouts and jumps use edited ElevenLabs
+  The player's shouts and jumps use edited ElevenLabs
   eleven_text_to_sound_v3 recordings under the same noncommercial terms.
 Audio made on the ElevenLabs paid plan (elevenlabs.io), under its commercial licence,
 23 December 2026
-  The chain-tender's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
+  The player's knife, pan and dodge (eleven_text_to_sound_v2, mixed with original
   instrumental layers) and their hurt cries (eleven_text_to_sound_v3). Kept out of the
   public repository.
 Original interface sounds synthesised for Salt and Ember (assets/audio/ui/):
@@ -83,6 +83,25 @@ Nell's kitchen (assets/third_party/elevenlabs/kitchen/: the simmer, the range
 fire, the table and the pot's chime) was generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
 repository and licensed through the ElevenLabs account.
+
+What hunts you in Nell's house, breathing (assets/third_party/elevenlabs/house/) was
+generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, under a commercial
+licence. Not CC0: kept out of the public repository.
+
+The spyglass, the call of a sighting and the quay crowd's murmurs
+(assets/third_party/elevenlabs/quay/) were generated with ElevenLabs (elevenlabs.io),
+eleven_text_to_sound_v3, under a commercial licence. Not CC0: kept out of the public
+repository.
+
+The forest rescue: the fog's grip, the gasps, the snap and the lantern catching
+(assets/third_party/elevenlabs/rescue/) were generated with ElevenLabs (elevenlabs.io),
+eleven_text_to_sound_v3, under a commercial licence. Not CC0: kept out of the public
+repository.
+
+The row out to the beacon, its lighting, the fog rolling off, the chain letting go and
+the drowned lanterns (assets/third_party/elevenlabs/sea/) were generated with ElevenLabs
+(elevenlabs.io), eleven_text_to_sound_v3, under a commercial licence. Not CC0: kept out
+of the public repository.
 
 The shrine wood's soundscape (assets/third_party/elevenlabs/shrine_wood/: wind,
 insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) was

@@ -42,7 +42,7 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	var rescue: StormBreak = flow.scene as StormBreak
 	assert_bool(rescue.buoy_lamp.lit).is_false()
 	assert_vector(rescue.approach_from).is_equal_approx(last_guide, Vector3.ONE * 0.1)
-	assert_bool(await signal_within_ticks(runner, flow.beat_started, 60 * 75)).is_true()
+	assert_bool(await signal_within_ticks(runner, flow.beat_started, 60 * 110)).is_true()
 	var grave: IntoTheGrave = flow.scene as IntoTheGrave
 	grave.pace = 0.1
 	await _read_until(runner, grave, IntoTheGrave.Beat.SWIM)

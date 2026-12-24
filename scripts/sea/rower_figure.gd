@@ -85,6 +85,9 @@ var _twist: float = 0.0
 var _greybox_rest: Dictionary[Node3D, Transform3D] = {}
 ## What holds the hands and feet, rowing from the clip.
 var _rig: RowingRig = null
+# A clip acted in the seat instead of the stroke, and how far through it is.
+var _act: StringName = &""
+var _act_time: float = 0.0
 
 
 func _ready() -> void:
@@ -102,7 +105,11 @@ func _process(delta: float) -> void:
 	_time += delta
 	if character != null:
 		character.shown_clip = boat.stroke.clip if _seated and boat != null else &""
-		if _seated and boat != null:
+		if _act != &"":
+			_act_time += delta
+			character.shown_clip = _act
+			character.shown_at = minf(_act_time, character.clip_length(_act) - 0.01)
+		elif _seated and boat != null:
 			character.shown_at = boat.stroke_time()
 	if _rig != null:
 		_rig.place_targets()
@@ -126,6 +133,42 @@ func _process(delta: float) -> void:
 ## The rig holding the hands and feet (rowing from the clip), or null.
 func rig() -> RowingRig:
 	return _rig
+
+
+## Leaves the oars for a moment to act [param clip] in the seat, holding its
+## last frame. Its right hand stays on its handle if it is a [param one_handed]
+## one. Does nothing without it (the clips are private art).
+func act(clip: StringName, one_handed: bool = false) -> void:
+	if character == null or character.clip_length(clip) <= 0.0:
+		return
+	_act = clip
+	_act_time = 0.0
+	_hold_the_oars(false)
+	if one_handed and _rig != null and _rig.arms() != null:
+		_rig.arms().influence = 1.0
+		_rig.free_hand(0, true)
+		_rig.free_hand(1, false)
+
+
+## Takes up the oars again after [method act].
+func back_to_the_oars() -> void:
+	if _act == &"":
+		return
+	_act = &""
+	_hold_the_oars(true)
+
+
+func _hold_the_oars(holding: bool) -> void:
+	if _rig == null:
+		return
+	var much: float = 1.0 if holding else 0.0
+	if _rig.arms() != null:
+		_rig.arms().influence = much
+	for side: int in _rig.hands().size():
+		_rig.free_hand(side, false)
+		_rig.hands()[side].influence = much
+	if _rig.head() != null:
+		_rig.head().influence = _rig.head_steady * much
 
 
 ## Sits the kid at the oars, facing aft, hands on the handles.
