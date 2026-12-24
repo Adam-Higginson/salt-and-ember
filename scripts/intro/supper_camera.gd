@@ -89,6 +89,9 @@ func story_frame(section: StringName, seconds: float, book: Vector3, clem: Vecto
 			aim = Vector3(0.939, 0.997, -0.47)
 			if section == &"bell":
 				aim.x -= 0.055 * smoothstep(0.0, 1.25, seconds)
+			else:
+				# Clem has leaned in over the bowl: keep the whole face above the words.
+				aim = Vector3(0.93, 0.918, -0.47)
 			subject = Vector3(0.98, 1.066, -0.46)
 			depth = 0.075
 			fov = 34.0
