@@ -52,7 +52,7 @@ window/size/mode.release=3
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/salt_ember/plugin.cfg")
+enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg", "res://addons/godot_ai/plugin.cfg", "res://addons/terrain_3d/plugin.cfg", "res://addons/salt_ember/plugin.cfg", "res://addons/latency_upscaling/plugin.cfg")
 
 [gui]
 
@@ -361,10 +361,14 @@ parry={
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
 
+[latency_upscaling]
+
+reflex/mode=0
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-rendering_device/driver.windows="d3d12"
+rendering_device/driver.windows="vulkan"
 rendering_device/d3d12/max_resource_descriptors=524288
 textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=4
