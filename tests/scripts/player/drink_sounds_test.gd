@@ -149,11 +149,6 @@ func _sounds(player: Player3D) -> DrinkSounds:
 # On one heart, with something to drink or eat in hand.
 func _hurt_holding(vessel: ItemInstance) -> Player3D:
 	var player: Player3D = new_player_3d_on_floor()
-	# Until the player's scene has one of its own.
-	if player.get_node_or_null(^"DrinkSounds") == null:
-		var sounds: DrinkSounds = DrinkSounds.new()
-		sounds.name = "DrinkSounds"
-		player.add_child(sounds)
 	player.ready.connect(func() -> void:
 		duellist_of(player).hearts.hurt(4)
 		player.toolbar.add(vessel), CONNECT_ONE_SHOT)

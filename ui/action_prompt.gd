@@ -166,7 +166,12 @@ func refresh() -> void:
 	if not held.is_empty() and not is_instance_valid(_detector.focused):
 		interact = held
 	if _detector.duelling or not _detector.duel_prompts.is_empty():
-		_show_duel(_detector.duel_prompts)
+		# With something to drink in hand, Use isn't what the fight says it is.
+		var meal: String = _detector.meal_prompt()
+		if meal.is_empty():
+			_show_duel(_detector.duel_prompts)
+		else:
+			_show_duel({&"use_tool": meal})
 	else:
 		_show_lines(interact, _detector.tool_prompt())
 

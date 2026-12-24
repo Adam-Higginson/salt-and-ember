@@ -133,6 +133,37 @@ func test_with_every_heart_full_it_stays_shut() -> void:
 	assert_bool(duellist_of(player).is_knife_out()).is_false()
 
 
+func test_in_a_story_fight_with_every_heart_full_use_is_the_knifes() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var fighter: Duellist = duellist_of(player)
+	fighter.hearts.refill()
+	fighter.reset_woodland_duel(null, func() -> void: pass)
+	await physics_ticks(runner, 30)
+	var cuts: Array[int] = [0]
+	fighter.cut_started.connect(func(_cut: KnifeCut) -> void: cuts[0] += 1)
+
+	await press(runner, "use_tool")
+	runner.simulate_action_release("use_tool")
+	await physics_ticks(runner, 3)
+
+	assert_int(cuts[0]).is_equal(1)
+	assert_bool(_eater(player).is_eating()).is_false()
+	assert_bool(fighter.is_knife_out()).is_true()
+
+
+func test_in_a_story_fight_and_hurt_use_drinks() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	duellist_of(player).reset_woodland_duel(null, func() -> void: pass)
+	await physics_ticks(runner, 30)
+
+	await press(runner, "use_tool")
+	runner.simulate_action_release("use_tool")
+
+	assert_bool(_eater(player).is_eating()).is_true()
+
+
 func test_food_you_did_not_cook_and_an_empty_flask_are_no_use() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
@@ -140,7 +171,10 @@ func test_food_you_did_not_cook_and_an_empty_flask_are_no_use() -> void:
 
 	player.toolbar.add(ItemInstance.new(TOMATO))
 	assert_bool(_eater(player).can_eat()).is_false()
-	player.toolbar.add(ItemInstance.new(JAR))
+	var jar: ItemInstance = ItemInstance.new(JAR)
+	player.toolbar.add(jar)
+	assert_bool(_eater(player).can_eat()).is_false()
+	jar.contents.add_item(ItemInstance.new(TOMATO))
 	assert_bool(_eater(player).can_eat()).is_false()
 
 
@@ -172,11 +206,55 @@ func test_with_a_full_bag_the_flask_waits_for_room_and_comes_once() -> void:
 	assert_bool(night.hand_over()).is_false()
 	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(1)
 	player.toolbar.take_top()
-	var held: int = player.toolbar.selected_index
 	assert_bool(night.hand_over()).is_true()
 
-	assert_int(player.toolbar.selected_index).is_equal(held)
+	# The only room was in the hand, so the knife is what you hold instead.
+	assert_bool(player.toolbar.has_item(&"flask")).is_true()
+	assert_object(player.toolbar.selected_tool()).is_not_null()
 	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(NightFlask.IN_BAG)
+
+
+func test_poured_with_an_empty_hand_it_goes_in_the_bag_and_not_the_hand() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var night: NightFlask = _night_with(player)
+	# The first empty slot is where the flask will go.
+	_empty_the_hand(player)
+
+	assert_bool(night.hand_over()).is_true()
+
+	assert_bool(player.toolbar.has_item(&"flask")).is_true()
+	assert_bool(_eater(player).has_food_in_hand()).is_false()
+
+
+func test_poured_while_the_candle_is_carried_it_is_not_in_the_hand_after() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	var night: NightFlask = _night_with(player)
+	player.get_parent().add_child(night)
+	await physics_ticks(runner, 2)
+	_empty_the_hand(player)
+	player.toolbar.carry(HandTool.new())
+	Game.dialogue.set_flag(NightFlask.POURED)
+	await physics_ticks(runner, 3)
+	assert_bool(player.toolbar.has_item(&"flask")).is_true()
+
+	player.toolbar.put_down_carried()
+	await physics_ticks(runner, 3)
+	assert_bool(_eater(player).has_food_in_hand()).is_false()
+
+
+func _night_with(player: Player3D) -> NightFlask:
+	var night: NightFlask = auto_free(NightFlask.new())
+	night.setup(player)
+	return night
+
+
+func _empty_the_hand(player: Player3D) -> void:
+	for slot: int in Toolbar.SLOT_COUNT:
+		if player.toolbar.get_tool(slot) == null and player.toolbar.get_item(slot) == null:
+			player.toolbar.select(slot)
+			return
 
 
 func _carried(player: Player3D) -> CarriedStack3D:

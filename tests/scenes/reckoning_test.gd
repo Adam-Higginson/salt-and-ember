@@ -40,12 +40,16 @@ func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
 	hollow.cycle.hold_at = 0
 	_open(hollow)
 	hollow.cycle.take_strike(10)
+	# One that only found room in the bag during this stage is waiting for it again.
+	Game.dialogue.set_flag(NightFlask.POURED, NightFlask.IN_BAG)
 	fighter.receive_hit(fighter.hearts.max_halves, hollow.global_position)
 	await try_again(runner)
 	assert_int(fight.stage).is_equal(Reckoning.Act.DOORS)
+	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(0)
 	assert_int(hollow.cycle.damage_taken).is_equal(fight.ends[0])
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	assert_int(player.toolbar.size()).is_equal(carried)
+	assert_bool(fighter.is_knife_out()).is_true()
 	assert_array(player.toolbar.get_item(slot).contents.get_contents()).has_size(1)
 	# Locked on when you went down: locked on again as soon as it shows itself.
 	for i: int in 600:

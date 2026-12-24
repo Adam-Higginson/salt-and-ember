@@ -100,13 +100,15 @@ static func halves_from(food: ItemInstance, most: int) -> int:
 	return BY_STARS[food.quality - 1]
 
 
-## What's in the flask or jar in hand, or null.
+## The dish in the flask or jar in hand, or null. Only what somebody cooked does you good.
 func food_in_hand() -> ItemInstance:
 	var held: ItemInstance = _player.toolbar.top()
 	if held == null or not is_eaten_from(held.item):
 		return null
 	var inside: Array[ItemInstance] = held.contents.get_contents()
-	return inside[0] if not inside.is_empty() else null
+	if inside.is_empty() or not Catalog.load_default().is_dish(inside[0].item):
+		return null
+	return inside[0]
 
 
 func has_food_in_hand() -> bool:
@@ -134,6 +136,12 @@ func prompt() -> String:
 	if not can_eat():
 		return ""
 	return "Drink" if food_in_hand().item.liquid else "Eat"
+
+
+## Whether Use is the knife's, whatever's in hand: a story's fight, with no hearts to
+## get back.
+func gives_way_to_knife() -> bool:
+	return _duellist.is_in_story_duel() and _duellist.hearts.is_full()
 
 
 ## Lifts it. Returns whether it started.
