@@ -151,11 +151,11 @@ func distance_to(point: Vector3) -> float:
 	return (crewmate.global_position + Vector3.UP * CHEST).distance_to(point)
 
 
-## Whether anybody is saying a line about it, or is about to.
-static func anybody_speaking(tree: SceneTree) -> bool:
+## Whether anybody (but [param except]) is saying a line about it, or is about to.
+static func anybody_speaking(tree: SceneTree, except: Onlooker = null) -> bool:
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		var other: Onlooker = node as Onlooker
-		if other != null and (other.is_speaking() or other._claimed) \
+		if other != null and other != except and (other.is_speaking() or other._claimed) \
 				and other.crewmate.is_present():
 			return true
 	return false
@@ -231,7 +231,7 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 	# The one with the say is heard even while their line has to wait, so a
 	# second swing is never a silent one.
 	var noisy: bool = speaks or hit or (may_speak and line_of != &"" and not head_only \
-			and not anybody_speaking(get_tree()))
+			and not anybody_speaking(get_tree(), self))
 	_claimed = speaks
 	# A thrown thing must be ducked now; otherwise the near ones are quickest.
 	var delay: float = 0.0
