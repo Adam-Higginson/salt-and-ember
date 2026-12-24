@@ -303,6 +303,7 @@ lantern: Just a little.
 @wait 0.7
 @anim lantern Give
 @wait 0.2
+@blink player
 @mood player surprised 0.5 0.1
 @wait 1.25
 @look lantern effort
@@ -311,11 +312,11 @@ lantern: Just a little.
 @face lantern the_burner
 @shot at_the_burner cut
 @anim lantern Breathe_In
-@wait 0.55
+@wait 0.3
 @anim lantern Give
 @wait 0.13
 @go lantern clear_of_it
-@wait 0.12
+@wait 0.37
 @anim player Flare_Flinch hold
 @mood player surprised 1.0 0.1
 @wait 1.63

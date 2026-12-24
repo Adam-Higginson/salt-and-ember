@@ -101,16 +101,21 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	bowl.add_child(soup)
 	# Fingers under the bowl, and round the top of the ladle.
 	var ahead: Vector3 = -from_side
-	_hold(player, true, bowl, Vector3.DOWN * 0.005 + from_side * 0.03, ahead, Vector3.UP, HandHold.CUPPED)
-	_hold(player, false, spoon, LADLE_GRIP.x * from_side + LADLE_GRIP.y * Vector3.UP, ahead,
+	_hold(player, true, bowl, Vector3.DOWN * 0.02 + from_side * 0.03, ahead, Vector3.UP, HandHold.CUPPED)
+	if not _holds.is_empty():
+		# Elbow back by the ribs, so the arm comes in under the bowl.
+		_holds[0].elbow_pole = Vector3(-0.35, -1.0, 0.8)
+	var fist: Marker3D = _hold(player, false, spoon, LADLE_GRIP.x * from_side + LADLE_GRIP.y * Vector3.UP, ahead,
 			Vector3.UP.cross(ahead), HandHold.FIST)
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	up.tween_property(bowl, ^"position", beside_pot, 0.5)
 	up.tween_property(spoon, ^"position", _near(rim + 0.1), 0.5)
 	await up.finished
-	# It tips towards the bowl, about the way the cook faces.
+	# It tips about the way the cook faces, its shaft coming to the hand and not away.
 	var towards: float = -signf(beside_pot.dot(ahead.cross(Vector3.UP)))
-	var tipped: Basis = Basis(ahead, -towards * 0.9)
+	var tipped: Basis = Basis(ahead, towards * 0.65)
+	var held: Basis = fist.basis if fist != null else Basis()
+	var rolled: Basis = Basis(ahead, -towards * 0.35) * held
 	var pours: Vector3 = beside_pot + Vector3.UP * 0.13
 	for i: int in 2:
 		await _along(spoon, [_near(rim - 0.05), _near(rim + 0.1), pours], 1.05)
@@ -118,12 +123,16 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 		_stream.be(colour)
 		var tip: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		tip.tween_property(spoon, ^"basis", tipped, 0.18)
+		if fist != null:
+			tip.parallel().tween_property(fist, ^"basis", rolled, 0.18)
 		var fill: Tween = create_tween().set_parallel()
 		fill.tween_property(soup, ^"position:y", 0.03 + 0.016 * i, 0.5).set_delay(0.15)
 		fill.tween_property(soup, ^"scale", Vector3.ONE * (0.72 + 0.28 * i), 0.5).set_delay(0.15)
 		await _run(0.4, 0.5, pours + Vector3.DOWN * 0.01, beside_pot.y + 0.03)
 		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		back.tween_property(spoon, ^"basis", Basis(), 0.2)
+		if fist != null:
+			back.parallel().tween_property(fist, ^"basis", held, 0.2)
 	var down: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	down.tween_property(spoon, ^"position", from_side * 0.34 + Vector3.UP * (rim - 0.16), 0.45)
 	down.tween_property(bowl, ^"position", beside_pot + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)

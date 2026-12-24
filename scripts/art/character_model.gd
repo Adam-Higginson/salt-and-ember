@@ -1104,6 +1104,13 @@ func is_directed() -> bool:
 	return _directed
 
 
+## Whether a hand is out to a door or a lock, with nothing else in it (see
+## [method Player3D.reach_out]).
+func is_reaching_out() -> bool:
+	return _act_left > 0.0 and _animator != null \
+			and _animator.current_animation == "%s/Reach_Use" % LIBRARY
+
+
 ## The centre of a closed grip in the hand node's axes. Wrist origins differ
 ## even on the two playable rigs. Measure from the middle knuckle instead.
 func palm_contact(left: bool) -> Vector3:

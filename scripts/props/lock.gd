@@ -82,7 +82,8 @@ func try_open(who: Player3D = null) -> bool:
 	reach.enabled = false
 	_play(key_sound)
 	_tween = create_tween()
-	_tween.tween_interval(0.55 if key_sound != null else 0.0)
+	# The hand gets there first.
+	_tween.tween_interval(0.55 if key_sound != null else 0.3 if who != null else 0.0)
 	_tween.tween_callback(func() -> void:
 		if padlock != null:
 			padlock.hide()

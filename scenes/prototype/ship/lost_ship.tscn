@@ -452,7 +452,7 @@ leans_in = 0.08
 position = Vector3(0, 0.02, 0)
 shot = NodePath("OverThePot")
 from_side = Vector3(0, 0, 1)
-beside_pot = Vector3(-0.19, 0.045, 0.2)
+beside_pot = Vector3(-0.2, 0.07, 0.17)
 in_the_way = [NodePath("../../Model/Things/Lantern1Hook")]
 
 [node name="OverThePot" type="Marker3D" parent="Hob/HandCooking"]
@@ -770,7 +770,7 @@ position = Vector3(-0.75, 1, 2.55)
 rotation = Vector3(0, 3.4034, 0)
 
 [node name="InTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0, 1.72, 3.02)
+position = Vector3(0, 1.67, 3.02)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="OutOfTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
