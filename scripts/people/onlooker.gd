@@ -358,8 +358,13 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	var clip: StringName = CLIPS[kind]
 	if animator.character == null or animator.character.clip_length(clip) <= 0.0:
 		return 0.0
-	# An arm with something in its hand stays where it was holding it.
-	clip = animator.character.keeping_hands(clip, _holds(animator, true), _holds(animator, false))
+	# Both hands on a broom or the like: any start would pull them off it, so
+	# only the head turns. One hand full, and that arm stays where it was.
+	var left: bool = _holds(animator, true)
+	var right: bool = _holds(animator, false)
+	if left and right:
+		return 0.0
+	clip = animator.character.keeping_hands(clip, left, right)
 	animator.release_pose()
 	var seconds: float = animator.play_once(clip)
 	_posed = animator
