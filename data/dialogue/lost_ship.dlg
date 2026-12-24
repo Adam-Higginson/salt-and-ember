@@ -5,7 +5,7 @@
 ~ start
 @shot boat_close cut
 @look lantern tired
-@face lantern player
+@face lantern over_the_water
 @mood player worried 0.6 0.1
 @watch player lantern
 @wait 1.6
@@ -263,7 +263,7 @@ set ship_saw_great_lantern
 @place lantern at_your_eyes
 @shot on_the_walkway cut
 @look lantern worried
-@face lantern player
+@face lantern between_the_ropes
 @watch player lantern 0.8 0.4
 @mood player neutral 0.5 0.3
 @wait 0.7
@@ -272,7 +272,9 @@ lantern: What if I'm not enough?
 
 ~ were_enough
 @mood player smile 0.5 0.5
+@face lantern player
 @wait 0.5
+@face lantern between_the_ropes
 @look lantern determined
 @anim lantern Hop
 set ship_enough_for_me
@@ -300,20 +302,23 @@ lantern: Just a little.
 @anim lantern Breathe_In
 @wait 0.7
 @anim lantern Give
-@wait 1.9
+@wait 0.2
+@mood player surprised 0.5 0.1
+@wait 1.25
 @look lantern effort
 @face lantern player
-@wait 0.35
+@wait 0.25
 @face lantern the_burner
 @shot at_the_burner cut
 @anim lantern Breathe_In
-@wait 0.7
+@wait 0.55
 @anim lantern Give
-@wait 0.18
+@wait 0.13
 @go lantern clear_of_it
+@wait 0.12
 @anim player Flare_Flinch hold
 @mood player surprised 1.0 0.1
-@wait 1.0
+@wait 1.63
 @home lantern
 @shot down_the_ship cut
 @wait 5.8
@@ -335,6 +340,8 @@ set ship_great_lantern_lit
 set ship_captain_awake
 @wait 4.6
 heron: Who the heck are you?
-@wait 1.2
+@face lantern beside_the_lens
+@look lantern surprised
+@wait 1.4
 @fade out 1.6
 set ship_lost_done

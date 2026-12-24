@@ -221,8 +221,13 @@ func _join_the_talk() -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk != null:
 		talk.cue.connect(_on_cue)
-		talk.started.connect(func(_tree: StringName) -> void: _hush())
-		talk.ended.connect(func(_tree: StringName) -> void: _put_him.call_deferred())
+		talk.started.connect(func(_tree: StringName) -> void:
+			_hush()
+			_knife_away(true))
+		talk.ended.connect(func(_tree: StringName) -> void:
+			captain.let_go()
+			_knife_away(false)
+			_put_him.call_deferred())
 
 
 # The first sight of all of her comes by lightning: something hangs off the bow.
@@ -233,6 +238,8 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 	if cue == &"shot" and not args.is_empty() and args[0] == "free" and _is(SEEN) and not _is(LIT):
 		# It has shut behind the cut, so you walk out into it.
 		_shut_the_bow()
+	if cue == &"hold_up":
+		captain.let_go()
 	if cue == &"shot" and not args.is_empty() and args[0] == "table_close":
 		_drop_him()
 	if cue == &"anim" and args.size() > 1:
@@ -1006,6 +1013,13 @@ func _hush() -> void:
 		_murmur.stop()
 	for node: Node in get_tree().get_nodes_in_group(Speaker.GROUP):
 		(node as Speaker).hush(true)
+
+
+# Nobody comforts a friend with a knife in their hand.
+func _knife_away(away: bool) -> void:
+	var fighter: Duellist = player.get_node_or_null(^"Duellist") as Duellist
+	if fighter != null:
+		fighter.pan_shown = Duellist.PanShown.PUT_BY if away else Duellist.PanShown.WORN
 
 
 # Plays section [param section] and waits until it's over.

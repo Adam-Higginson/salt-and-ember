@@ -13,6 +13,7 @@ const ASLEEP: StringName = &"Sit_Asleep"
 const SURFACE: StringName = &"Sit_Surface"
 const MURMUR: StringName = &"Sit_Murmur"
 const STIR: StringName = &"Sit_Stir"
+const OFFER: StringName = &"Sit_Offer"
 const WAKE: StringName = &"Sit_Wake"
 const AWAKE: StringName = &"Sit_Awake"
 ## The ship's paint takes this, or more, as her light having reached everywhere.
@@ -27,7 +28,7 @@ const HEAD_HEIGHT: float = 1.551
 const SURFACE_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.8, 1.0), Vector2(1.25, 0.6),
 		Vector2(1.4, 0.85), Vector2(1.9, 0.5)]
 const STIR_LIDS: Array[Vector2] = [Vector2(0.0, 0.5), Vector2(1.2, 0.42),
-		Vector2(2.3, 0.6), Vector2(3.1, 1.0)]
+		Vector2(2.3, 0.6)]
 ## The bone his gift is held by, and how it lies there, in his own model's metres.
 const WING: StringName = &"RightHand"
 const WAKE_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 1.0), Vector2(0.75, 0.25),
@@ -74,6 +75,7 @@ var _lids: Array[Node3D] = []
 var _lids_go: Tween = null
 var _blink_in: float = 3.0
 var _rime: ShaderMaterial = null
+var _held: BoneAttachment3D = null
 
 @onready var _animator: CrewAnimator = $Heron/Animator
 @onready var _body: ThirdPartyModel = $Heron/Model/Meshy
@@ -118,11 +120,26 @@ func surface() -> void:
 		_settle(MURMUR)
 
 
-## He holds something out to whoever is there, and sinks back. Await it; [method hand_out_after] says when his wing is furthest out.
+## He holds something out to whoever is there, and goes on holding it until
+## [method let_go]. Await it; [method hand_out_after] says when his wing is
+## furthest out.
 func stir() -> void:
 	_move_lids(STIR_LIDS)
 	_hold_out()
+	_settle(OFFER)
 	await _play(STIR)
+	if is_instance_valid(_held):
+		_animator.release_pose()
+
+
+## It has been taken: his wing goes down, and he sinks back.
+func let_go() -> void:
+	if not is_instance_valid(_held):
+		return
+	_held.queue_free()
+	_held = null
+	if not is_awake:
+		_move_lids([Vector2(0.0, lids), Vector2(0.8, 1.0)])
 	_settle(AWAKE if is_awake else ASLEEP)
 
 
@@ -158,7 +175,7 @@ func light_from(source: Vector3, reach: float, whole: bool) -> void:
 		part.set_instance_shader_parameter(&"reach", _WHOLE if whole else reach)
 
 
-# In his wing as it comes up, and gone once it has been taken.
+# In his wing as it comes up.
 func _hold_out() -> void:
 	var skeleton: Skeleton3D = _worn()
 	if gift == null or skeleton == null:
@@ -176,9 +193,7 @@ func _hold_out() -> void:
 		for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
 			(part as MeshInstance3D).material_override = gift_paint
 	thing.transform = Transform3D(Basis.from_scale(Vector3.ONE * unit), Vector3.ZERO) * gift_lies
-	await get_tree().create_timer(hand_out_after() + 1.1, false).timeout
-	if is_instance_valid(held):
-		held.queue_free()
+	_held = held
 
 
 func _play(clip: StringName) -> void:

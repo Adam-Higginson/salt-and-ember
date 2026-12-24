@@ -5,11 +5,12 @@
     Sit_Asleep  slumped and cold, head sunk in his collar (loops)
     Sit_Surface the head comes up a crack out of his sleep (once)
     Sit_Murmur  half awake, head just up (loops)
-    Sit_Stir    from there one wing holds something out, and he sinks back (once)
+    Sit_Stir    from there one wing holds something out (once)
+    Sit_Offer   and goes on holding it out, not quite steadily (loops)
     Sit_Wake    starts, shades his eyes, looks down at the light, then at whoever is there (once)
     Sit_Awake   sitting up and looking at you (loops)
 
-Sit_Surface runs from Sit_Asleep to Sit_Murmur and Sit_Stir from there back to it; Sit_Wake runs
+Sit_Surface runs from Sit_Asleep to Sit_Murmur and Sit_Stir from there to Sit_Offer; Sit_Wake runs
 from Sit_Asleep to Sit_Awake. The files hold the skeleton and the movement only, never his body, which is bought art: assets/placeholder/
 is public. They only fit a chair whose seat, arms and place are those of CHAIR.
 Shares its posing with grave_clips.py and climb_clips.py. --look photographs him in his own body.
@@ -78,11 +79,9 @@ STIR = [  # SleepingCaptain.hand_out_after() is when the wing is out
     (0.22, dict(bend=33, nod=4, ra=(-0.08, -0.225, 0.57))),
     (0.75, dict(bend=30, nod=1, turn=2, twist=8, ra=(-0.17, -0.37, 0.77), rw=(0.05, -0.95, -0.1))),
     (1.2, dict(bend=28, nod=-4, turn=0, twist=12, ra=(-0.10, -0.47, 0.86), rw=(0.1, -1.0, 0.12))),
-    (2.3, dict(bend=30, nod=0, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
-    (3.1, dict(bend=33, nod=13, turn=6, loll=11, twist=5, ra=(-0.12, -0.35, 0.68), rw=(0.3, -0.8, -0.4))),
-    (3.9, dict(bend=38, nod=23, turn=8, loll=16, twist=0, ra=ASLEEP["ra"], rw=ASLEEP["rw"])),
-    (4.4, ASLEEP),
+    (2.2, dict(bend=30, nod=0, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
 ]
+OFFER = dict(MURMUR, **{k: v for _, change in STIR for k, v in change.items()})
 WAKE = [
     (0.0, {}),
     (0.35, dict(bend=38, nod=24)),
@@ -150,7 +149,17 @@ def murmur(t):
 
 
 def stir(t):
-    return alive(between(STIR, MURMUR, t), 2 * math.pi * t / 2.2, 0.2 + 0.55 * swell(t, 1.4, 1.7) - 0.2 * (1 - swell(t, 0, 4.4)), t, 0.6)
+    return alive(between(STIR, MURMUR, t), 2 * math.pi * t / 2.2, 0.3 * swell(t, 0.2, 1.8), t, 0.6)
+
+
+def offer(t):
+    # The wing is heavy: it sinks a little, and he brings it up again.
+    pose, w = dict(OFFER), 2 * math.pi * t / 4.4
+    x, y, z = pose["ra"]
+    pose["ra"] = (x, y, z - 0.02 * swell(t, 0.8, 3.0))
+    pose["nod"] += 4.0 * swell(t, 1.0, 2.8)
+    pose["loll"] += 1.5 * math.sin(w)
+    return alive(pose, 2 * w, 0.35 * swell(t, 1.4, 1.6), t, 0.6)
 
 
 def wake(t):
@@ -170,7 +179,7 @@ def awake(t):
 
 
 CLIPS = {"Sit_Asleep": (asleep, 5.0), "Sit_Surface": (surface, 2.2),
-         "Sit_Murmur": (murmur, 4.4), "Sit_Stir": (stir, 4.4), "Sit_Wake": (wake, 5.2), "Sit_Awake": (awake, 6.0)}
+         "Sit_Murmur": (murmur, 4.4), "Sit_Stir": (stir, 2.2), "Sit_Offer": (offer, 4.4), "Sit_Wake": (wake, 5.2), "Sit_Awake": (awake, 6.0)}
 ANKLES = {"lt": Vector((0.15, -0.37, 0.118)), "rt": Vector((-0.17, -0.29, 0.122))}
 POLES = {"la": Vector((0.8, 0.7, -0.6)), "ra": Vector((-0.8, 0.7, -0.6)), "lt": Vector((0.45, -1, 1)), "rt": Vector((-0.45, -1, 1))}
 

@@ -94,7 +94,9 @@ albedo_color = Color(0.78, 0.55, 0.24, 1)
 metallic = 0.1
 roughness = 0.35
 emission_enabled = true
-emission = Color(0.16, 0.1, 0.035, 1)
+emission = Color(0.13, 0.09, 0.03, 1)
+rim_enabled = true
+rim = 0.7
 
 [sub_resource type="BoxShape3D" id="AftLid"]
 size = Vector3(1.8, 0.12, 3.7)
@@ -255,7 +257,7 @@ visible = false
 position = Vector3(-0.55, 6.6, 10.35)
 gift = ExtResource("keymodel")
 gift_paint = SubResource("KeyBrass")
-gift_lies = Transform3D(0.62, 0, 0, 0, -0.62, 0, 0, 0, -0.62, 0.0, 0.25, 0.055)
+gift_lies = Transform3D(0.62, 0, 0, 0, -0.62, 0, 0, 0, -0.62, 0.0, 0.215, 0.05)
 
 [node name="BlanketOnHim" parent="Captain" instance=ExtResource("shawl")]
 visible = false
@@ -445,16 +447,17 @@ material_override = ExtResource("tub")
 script = ExtResource("hands")
 step = NodePath("../CooksStep")
 step_slides = Vector3(0, 0, 0.48)
-stands_off = 0.5
+stands_off = 0.46
+leans_in = 0.08
 position = Vector3(0, 0.02, 0)
 shot = NodePath("OverThePot")
 from_side = Vector3(0, 0, 1)
-beside_pot = Vector3(-0.27, 0.045, 0.13)
+beside_pot = Vector3(-0.19, 0.045, 0.2)
 in_the_way = [NodePath("../../Model/Things/Lantern1Hook")]
 
 [node name="OverThePot" type="Marker3D" parent="Hob/HandCooking"]
-position = Vector3(0.72, 0.85, 0.3)
-rotation = Vector3(-0.76, 1.33, 0)
+position = Vector3(0.53, 0.82, -0.14)
+rotation = Vector3(-0.76, 2.13, 0)
 
 [node name="Board" type="StaticBody3D" parent="."]
 script = ExtResource("counter")
@@ -763,7 +766,7 @@ position = Vector3(-1.4, 1, 0.1)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="ByTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(-0.75, 1, 1.95)
+position = Vector3(-0.75, 1, 2.55)
 rotation = Vector3(0, 3.4034, 0)
 
 [node name="InTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -779,7 +782,7 @@ position = Vector3(1.5, 2.75, 1.4)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1.84, 1.89, 1.22)
+position = Vector3(1.84, 1.915, 1.22)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheHook" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -827,7 +830,15 @@ position = Vector3(0.4, 7.5, -24.85)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="ClearOfIt" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1, 7.35, -23.95)
+position = Vector3(-0.5, 7.2, -23.35)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="OverTheWater" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-9.35, 1.15, 1)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="BetweenTheRopes" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-0.2, 5.8, -20.3)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="BesideTheLens" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -839,11 +850,11 @@ position = Vector3(0, 6.2, -25)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="AtYourEyes" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0.52, 6.35, -19.2)
+position = Vector3(0.55, 5.8, -19.25)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="OnTheWalkway" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0, 5.2, -18.8)
+position = Vector3(0, 4.6, -18.8)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="TheBurner" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -875,9 +886,9 @@ position = Vector3(1.4, 4.9, -0.5)
 rotation = Vector3(0, 3.1416, 0)
 
 [node name="BoatClose" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-9.7, 0.95, 0.35)
-rotation = Vector3(-0.2746, -2.6198, 0)
-fov = 42.0
+position = Vector3(-9.7, 1.05, 0.35)
+rotation = Vector3(-0.2797, -2.6012, 0)
+fov = 43.0
 
 [node name="OutOfTheFog" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(-10.2, 0.55, 4.6)
@@ -980,8 +991,8 @@ rotation = Vector3(-0.1687, 0.8543, 0)
 fov = 49.0
 
 [node name="OnTheWalkway" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-0.1, 6.75, -21.2)
-rotation = Vector3(-0.2618, -3.0457, 0)
+position = Vector3(-0.1, 6.05, -21.2)
+rotation = Vector3(-0.1759, -3.0172, 0)
 fov = 44.0
 
 [node name="SlopsBucket" type="Node3D" parent="."]

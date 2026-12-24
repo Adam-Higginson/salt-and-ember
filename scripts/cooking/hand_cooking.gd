@@ -10,6 +10,10 @@ extends Node3D
 
 const Stream = preload("res://scripts/cleaning/pour.gd")
 const TRICKLE: AudioStream = preload("res://assets/audio/water/brass_tap.ogg")
+## Where on the ladle the hand closes, out from its cup and up; and how far to the cook's
+## side of the pot everything is done, in metres.
+const LADLE_GRIP: Vector2 = Vector2(0.063, 0.163)
+const NEARER: float = 0.06
 const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 
 ## Where the camera leans in from while your hands are busy, or none.
@@ -27,8 +31,10 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## slides, in this node's space. Without one the cook stands on the floor.
 @export var step: Node3D
 @export var step_slides: Vector3 = Vector3.ZERO
-## How far from the pot the cook stands, in metres.
+## How far from the pot the cook stands, in metres, and how far they lean in from there:
+## the stove keeps their feet off, and a child's arm is only so long.
 @export var stands_off: float = 0.46
+@export var leans_in: float = 0.0
 
 var busy: bool = false
 
@@ -37,6 +43,8 @@ var _voice: AudioStreamPlayer3D
 var _holds: Array[HandHold] = []
 var _step_in: Vector3
 var _came_from: Vector3
+var _grip: Marker3D
+var _grip_lies: Basis
 var _cook: CharacterModel
 ## How far up the step has the cook, in metres.
 var _lifted: float = 0.0
@@ -94,18 +102,18 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	# Fingers under the bowl, and round the top of the ladle.
 	var ahead: Vector3 = -from_side
 	_hold(player, true, bowl, Vector3.DOWN * 0.005 + from_side * 0.03, ahead, Vector3.UP, HandHold.CUPPED)
-	_hold(player, false, spoon, from_side * 0.075 + Vector3.UP * 0.2, ahead,
+	_hold(player, false, spoon, LADLE_GRIP.x * from_side + LADLE_GRIP.y * Vector3.UP, ahead,
 			Vector3.UP.cross(ahead), HandHold.FIST)
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	up.tween_property(bowl, ^"position", beside_pot, 0.5)
-	up.tween_property(spoon, ^"position", Vector3(0.0, rim + 0.16, 0.0), 0.5)
+	up.tween_property(spoon, ^"position", _near(rim + 0.1), 0.5)
 	await up.finished
 	# It tips towards the bowl, about the way the cook faces.
 	var towards: float = -signf(beside_pot.dot(ahead.cross(Vector3.UP)))
 	var tipped: Basis = Basis(ahead, -towards * 0.9)
-	var pours: Vector3 = beside_pot + Vector3.UP * 0.15
+	var pours: Vector3 = beside_pot + Vector3.UP * 0.13
 	for i: int in 2:
-		await _along(spoon, [Vector3(0, rim - 0.05, 0), Vector3(0, rim + 0.15, 0), pours], 1.05)
+		await _along(spoon, [_near(rim - 0.05), _near(rim + 0.1), pours], 1.05)
 		_plop(-14.0, 0.9 + 0.1 * i)
 		_stream.be(colour)
 		var tip: Tween = create_tween().set_trans(Tween.TRANS_SINE)
@@ -132,7 +140,12 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 func lift(player: Player3D, thing: Node3D) -> void:
 	add_child(thing)
 	_tip(0.0, thing)
-	_hold(player, false, thing, from_side * 0.05, -from_side, Vector3.UP, HandHold.CUPPED)
+	# From the right of it, as you'd pick up a mug.
+	var right: Vector3 = Vector3.UP.cross(from_side)
+	_grip = _hold(player, false, thing, right * maxf(_half_width(thing, right) - 0.022, 0.01),
+			-from_side, -right, HandHold.CUPPED)
+	if _grip != null:
+		_grip_lies = _grip.basis
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	up.tween_interval(0.12)
 	up.tween_method(_tip.bind(thing), 0.0, 1.0, 0.85)
@@ -187,7 +200,21 @@ func lower(thing: Node3D) -> void:
 
 
 func _over() -> Vector3:
-	return from_side * 0.04 + Vector3.UP * (rim + 0.13)
+	return _near(rim + 0.09)
+
+
+# Over the cook's half of the pot, [param height] up.
+func _near(height: float) -> Vector3:
+	return from_side * NEARER + Vector3.UP * height
+
+
+func _half_width(thing: Node3D, across: Vector3) -> float:
+	var widest: float = 0.0
+	for node: Node in thing.find_children("*", "VisualInstance3D", true, false):
+		var part: VisualInstance3D = node as VisualInstance3D
+		var box: AABB = thing.global_transform.affine_inverse() * part.global_transform * part.get_aabb()
+		widest = maxf(widest, box.get_support(across).dot(across))
+	return widest
 
 
 # Up from beside the cook's hip in an arc, then tipped about its lip, which stays over the pot.
@@ -198,16 +225,19 @@ func _tip(share: float, thing: Node3D) -> void:
 	thing.transform = Transform3D(Basis(axis, over * 1.7), _over()
 			+ from_side * lerpf(0.26, 0.07, smoothstep(0.1, 0.9, share))
 			+ from_side.cross(Vector3.UP) * -0.1 * (1.0 - over)
-			+ Vector3.UP * lerpf(-0.42, 0.05, up))
+			+ Vector3.UP * lerpf(-0.38, 0.05, up))
+	if is_instance_valid(_grip) and _grip.get_parent() == thing:
+		# A wrist only turns so far: the rest of the tip is in the fingers.
+		_grip.basis = Basis(axis, -over * 1.1) * _grip_lies
 
 
 # Puts one of the cook's hands to [param thing]: where on it, which way the fingers point
 # and which way the palm faces.
 func _hold(player: Player3D, left: bool, thing: Node3D, at: Vector3, fingers: Vector3,
-		palm: Vector3, curl: Vector3) -> void:
+		palm: Vector3, curl: Vector3) -> Marker3D:
 	var model: CharacterModel = _model_of(player)
 	if model == null or model.skeleton == null:
-		return
+		return null
 	var grip: Marker3D = Marker3D.new()
 	thing.add_child(grip)
 	grip.position = at
@@ -219,6 +249,7 @@ func _hold(player: Player3D, left: bool, thing: Node3D, at: Vector3, fingers: Ve
 	hand.amount = 0.0
 	create_tween().tween_property(hand, ^"amount", 1.0, 0.22).set_trans(Tween.TRANS_SINE)
 	_holds.append(hand)
+	return grip
 
 
 func _let_go() -> void:
@@ -287,6 +318,7 @@ func _climb_up(player: Player3D, up: bool) -> void:
 		_cook = model
 		go.tween_property(self, ^"_lifted", tread if up else 0.0, 0.3) \
 				.set_delay(0.12 if up else 0.0)
+		go.tween_property(model, ^"position:z", -leans_in if up else 0.0, 0.4)
 	await go.finished
 	if not up:
 		step.hide()
