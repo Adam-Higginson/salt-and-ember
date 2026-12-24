@@ -1,6 +1,7 @@
 shader_type spatial;
 // Four handmade panes share one live view. Each bend stays fixed in its pane as the eye moves.
-render_mode cull_back, shadows_disabled, fog_disabled;
+// Shadowed for the same reason as portal_pane.gdshader: lamps upstairs would shine through.
+render_mode cull_back, fog_disabled;
 
 uniform sampler2D view : source_color, filter_linear, repeat_disable;
 uniform vec4 crop = vec4(0.0, 0.0, 1.0, 1.0);

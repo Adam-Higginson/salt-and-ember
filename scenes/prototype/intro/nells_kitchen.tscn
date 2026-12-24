@@ -3361,9 +3361,7 @@ script = ExtResource("shelter_710")
 [node name="Room" type="CollisionShape3D" parent="Shelter"]
 shape = SubResource("S_Shelter_710")
 
-[node name="StoreyLights" type="Node3D" parent="." node_paths=PackedStringArray("upstairs_only", "downstairs_only", "never_seen_from_downstairs", "never_seen_from_upstairs")]
+[node name="StoreyLights" type="Node3D" parent="." node_paths=PackedStringArray("never_seen_from_downstairs", "never_seen_from_upstairs")]
 script = ExtResource("storey_lights")
-upstairs_only = [NodePath("../Upstairs/Practicals/GalleryLantern/Light"), NodePath("../Upstairs/GalleryLanternGlow")]
-downstairs_only = [NodePath("../WindowEvening"), NodePath("../Dressing/Supper/HangingLantern/Light")]
 never_seen_from_downstairs = [NodePath("../Upstairs/Practicals/TwinsLantern/Light"), NodePath("../Upstairs/TwinsEvening"), NodePath("../Upstairs/TwinsLamplight"), NodePath("../Upstairs/NellEvening")]
 never_seen_from_upstairs = [NodePath("../Lamp"), NodePath("../SupperPool"), NodePath("../Firelight"), NodePath("../FireFloorRake"), NodePath("../ChimneyRake")]

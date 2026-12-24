@@ -181,6 +181,45 @@ func test_leaving_the_tree_puts_every_light_back() -> void:
 	_lights.free()
 
 
+# --- Room for the shadows ------------------------------------------------------
+
+func test_every_lamp_has_the_same_sized_shadow_place_while_the_house_is_shown() -> void:
+	var view: Viewport = _lights.get_viewport()
+	_lights.visible = false
+	await _frames(2)
+	var own_map: int = view.positional_shadow_atlas_size
+	var own_places: Array[int] = _places(view)
+	_lights.visible = true
+	await _frames(2)
+	var places: Array[int] = _places(view)
+	assert_int(places.min()).is_equal(places.max())
+	_lights.visible = false
+	await _frames(2)
+	assert_int(view.positional_shadow_atlas_size).is_equal(own_map)
+	assert_array(_places(view)).is_equal(own_places)
+
+
+func test_leaving_the_tree_gives_the_view_its_own_shadow_map_back() -> void:
+	var view: Viewport = _lights.get_viewport()
+	_lights.visible = false
+	await _frames(2)
+	var own_map: int = view.positional_shadow_atlas_size
+	var own_places: Array[int] = _places(view)
+	_lights.visible = true
+	await _frames(2)
+	_house.remove_child(_lights)
+	assert_int(view.positional_shadow_atlas_size).is_equal(own_map)
+	assert_array(_places(view)).is_equal(own_places)
+	_lights.free()
+
+
+func _places(view: Viewport) -> Array[int]:
+	var places: Array[int] = []
+	for quarter: int in 4:
+		places.append(view.get_positional_shadow_atlas_quadrant_subdiv(quarter))
+	return places
+
+
 func _opening_centre() -> Vector3:
 	var centre: Vector2 = _lights.opening.get_center()
 	return Vector3(centre.x, _lights.floor_height, centre.y)

@@ -18,6 +18,12 @@ extends Node3D
 ## Lights are put out with their distance fade (a light faded to nothing draws
 ## neither light nor shadow), so scripts that switch them on and off or flicker
 ## their energy keep working. Their own fade settings are put back afterwards.
+##
+## While the house is shown it also gives the lamps' shadows room of their own. Lamps
+## share one shadow map, cut by default into a few large places and many small ones, and
+## which lamp has which depends on the view. With as many shadowed lamps as a house has,
+## they took places from each other as the camera turned, and every shadow in the room
+## shifted. Here every place is the same size and there are enough for all of them.
 
 ## Where the eye is, as far as the lights are concerned.
 enum Storey { ALL_LIT, DOWNSTAIRS, UPSTAIRS }
@@ -32,6 +38,13 @@ const _VIEW_WIDENING: float = 1.1
 ## A small turn at the stairwell edge can alternate between floors every frame.
 ## Restore lights immediately, but require a steady view before culling again.
 const _CLEAR_FRAMES: int = 6
+## The lamps' shadow map while the house is shown, in pixels a side, at the High shadow
+## setting and below it (or with the lamps' shadows off). High keeps the largest size a lamp could have had before.
+const SHADOW_MAP: int = 8192
+const LOWER_SHADOW_MAP: int = 4096
+## Each quarter of the map is cut into this many places, all the same size.
+const _SHADOW_PLACES: Viewport.PositionalShadowAtlasQuadrantSubdiv = \
+		Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 
 ## The inside of the house, in this node's space. Outside it every light stays lit.
 @export var house_bounds: AABB = AABB(Vector3(-4.5, -0.5, -4.5), Vector3(9.0, 8.0, 9.0))
@@ -66,6 +79,10 @@ var _clear_left: int = 0
 var _was_visible: bool = false
 ## Each light put out, by instance id: its own fade settings, to put back.
 var _saved: Dictionary[int, SavedFade] = {}
+## The view whose lamp shadow map was changed, and how it was, to put back.
+var _roomy: Viewport
+var _own_map: int = 0
+var _own_places: Array[Viewport.PositionalShadowAtlasQuadrantSubdiv] = []
 
 
 func _ready() -> void:
@@ -75,6 +92,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var shown: bool = is_visible_in_tree()
+	_make_room(shown)
 	if shown and not _was_visible:
 		_settle_left = settle_frames
 		_clear_left = 0
@@ -97,6 +115,7 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	set_storey(Storey.ALL_LIT)
+	_make_room(false)
 
 
 ## Which floor a point in this node's space belongs to.
@@ -193,6 +212,29 @@ func set_storey(wanted: Storey, eye_floor: Storey = wanted) -> void:
 			_put_out(light)
 		else:
 			_restore(light)
+
+
+# Gives the view's lamp shadow map its even places while the house is shown, and its own
+# back afterwards. The size follows the shadow setting, which can change while indoors.
+func _make_room(shown: bool) -> void:
+	if not shown:
+		if is_instance_valid(_roomy):
+			_roomy.positional_shadow_atlas_size = _own_map
+			for quarter: int in 4:
+				_roomy.set_positional_shadow_atlas_quadrant_subdiv(quarter, _own_places[quarter])
+		_roomy = null
+		return
+	if _roomy == null:
+		_roomy = get_viewport()
+		_own_map = _roomy.positional_shadow_atlas_size
+		_own_places.clear()
+		for quarter: int in 4:
+			_own_places.append(_roomy.get_positional_shadow_atlas_quadrant_subdiv(quarter))
+			_roomy.set_positional_shadow_atlas_quadrant_subdiv(quarter, _SHADOW_PLACES)
+	var full: bool = GameSettings.shadow_level() == 0 and GameSettings.lamp_shadows()
+	var wanted: int = SHADOW_MAP if full else LOWER_SHADOW_MAP
+	if _roomy.positional_shadow_atlas_size != wanted:
+		_roomy.positional_shadow_atlas_size = wanted
 
 
 func _put_out(light: Light3D) -> void:
