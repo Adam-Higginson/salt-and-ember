@@ -2,6 +2,8 @@
 
     blender -b --factory-startup --python tools/anim/shrine_grip.py -- OUT_FOLDER BOY.glb GIRL.glb
 
+BOY.glb and GIRL.glb are assets/third_party/characters/twin_boy/approved/model.glb and twin_girl's.
+
 OUT_FOLDER holds dump_boy.json and dump_girl.json (tools/anim/shrine_grip_dump.tscn: where every
 arm bone is, frame by frame, with that twin as the player), and gets made_boy.json and
 made_girl.json for `shrine_film.gd -- grip` to put into data/art/night/shrine_grip.res.
@@ -329,7 +331,8 @@ class Hand:
             worst = [held.deepest(s) for s in skins[1:]]
             into = sum(max(0.0, w - SKIN) for w in worst)
             gap = abs(worst[-1] - SKIN) + 0.5 * abs(worst[0] - SKIN)
-            strain = sum((v - s) ** 2 for v, s in zip(values, start)) * 1.5e-6
+            # Held near the last frame's, or it leaps between two ways that are as good.
+            strain = sum((v - s) ** 2 for v, s in zip(values, start)) * 8e-6
             return gap + into * 6 + strain
 
         best, least, wide = list(start), cost(start), 18.0
@@ -475,11 +478,12 @@ def solve(shot, t, pair, last, apart):
 
 
 def smoothed(track, wide=1.1):
+    reach = math.ceil(wide * 2)
     out = []
     for i in range(len(track)):
         total = np.zeros(4)
         mine = np.array(track[i])
-        for d in range(-2, 3):
+        for d in range(-reach, reach + 1):
             q = np.array(track[min(max(i + d, 0), len(track) - 1)])
             total += q * math.exp(-0.5 * (d / wide) ** 2) * (1 if q.dot(mine) >= 0 else -1)
         out.append([round(float(v), 5) for v in total / np.linalg.norm(total)])
@@ -523,7 +527,8 @@ def main():
                 if i % 10 == 0:
                     print(name, shot, i, "of", len(frames), flush=True)
             made[shot] = {"length": (len(frames) - 1) / FPS,
-                          "tracks": {k: smoothed(v) for k, v in tracks.items()}}
+                          # A thumb has no one place to be, so it's steadied more than the fingers.
+                          "tracks": {k: smoothed(v, 3.0 if "Thumb" in k else 1.1) for k, v in tracks.items()}}
         with open(os.path.join(folder, "made_%s.json" % name), "w") as file:
             json.dump(made, file)
         print("MADE", name, ", ".join(made), flush=True)
