@@ -15,13 +15,14 @@ const SPOTS: Dictionary[StringName, Vector2] = {
 	&"Gardener": Vector2(26.29, 10.01), &"BellRinger": Vector2(26.13, 8.78),
 }
 const CHATTER: String = "res://assets/third_party/audio/voice/quay_chatter.ogg"
-const RECORDINGS: String = "res://assets/third_party/elevenlabs/quay/"
 const Coil: PackedScene = preload("res://scenes/props/home/rope_coil.tscn")
 ## Where the launch's spare rope is coiled: under Clem's heels.
 const ROPE: Vector3 = Vector3(27.52, 1.62, 10.44)
 ## What the neighbours do as Vale reaches each part of the news.
 const STIRS: Dictionary[StringName, String] = {
-	&"answer": "crowd_murmur.ogg", &"ours": "crowd_breath.ogg", &"call": "crowd_worry.ogg",
+	&"answer": "res://assets/third_party/elevenlabs/quay/crowd_murmur.ogg",
+	&"ours": "res://assets/third_party/elevenlabs/quay/crowd_breath.ogg",
+	&"call": "res://assets/third_party/elevenlabs/quay/crowd_worry.ogg",
 }
 ## Neighbours who turn to each other when the town murmurs, and for how long, in seconds.
 const PAIRS: Dictionary[StringName, StringName] = {
@@ -198,7 +199,7 @@ func _hold_the_bells() -> void:
 func _react(section: StringName) -> void:
 	if _later or not STIRS.has(section):
 		return
-	var path: String = RECORDINGS + STIRS[section]
+	var path: String = STIRS[section]
 	if ResourceLoader.exists(path):
 		_stir.stream = load(path) as AudioStream
 		_stir.play()

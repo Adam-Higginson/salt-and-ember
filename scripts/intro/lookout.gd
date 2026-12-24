@@ -14,7 +14,10 @@ const RADIUS: float = 0.09
 ## How far off the flag the glass first looks, so there is something to find. The most a
 ## hand can stray is 0.44.
 const OPENING: float = 0.4
-const SOUNDS: String = "res://assets/third_party/elevenlabs/quay/"
+# Whole paths: a published build only carries the pack files it finds named.
+const OPENS: String = "res://assets/third_party/elevenlabs/quay/spyglass_open.ogg"
+const SHUTS: String = "res://assets/third_party/elevenlabs/quay/spyglass_shut.ogg"
+const SIGHTED: String = "res://assets/third_party/elevenlabs/quay/sighting.ogg"
 const CLICK: AudioStream = preload("res://assets/audio/combat/beltHandle1.ogg")
 ## How much zoom there is between two clicks of the brass.
 const CLICK_ZOOM: float = 0.1
@@ -339,7 +342,7 @@ func _inspect(player: Player3D) -> bool:
 	var straight: Vector2 = _flagship.aim(_camera, Vector2.ZERO, true)
 	_offset = (Vector2.LEFT if straight.is_zero_approx() else straight.normalized()) * OPENING
 	_clicked = 1.0
-	_recorded("spyglass_open.ogg", 1.0)
+	_recorded(OPENS, 1.0)
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
@@ -354,9 +357,16 @@ func _inspect(player: Player3D) -> bool:
 
 
 # Third-party recordings: silent on a clone without the art.
-func _recorded(file: String, level: float) -> void:
-	if ResourceLoader.exists(SOUNDS + file):
-		_sound(load(SOUNDS + file) as AudioStream, level)
+# On a voice of its own, so the clicks of the zoom don't cut it short.
+func _recorded(path: String, level: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+	voice.stream = load(path) as AudioStream
+	voice.volume_db = level
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
 
 
 func _sound(stream: AudioStream, level: float, pitch: float = 1.0) -> void:
@@ -394,7 +404,7 @@ func _close() -> void:
 		_previous.make_current()
 	_camera.queue_free()
 	_camera = null
-	_recorded("spyglass_shut.ogg", -8.0)
+	_recorded(SHUTS, -8.0)
 	# Clem may still be talking, and then the conversation has the controls.
 	_player.controls_enabled = not _telling
 	_telling = false
@@ -407,7 +417,7 @@ func _confirm() -> void:
 	set_process_input(false)
 	_steady = 0.0
 	_lens.hide_hint()
-	_recorded("sighting.ogg", -7.0)
+	_recorded(SIGHTED, -7.0)
 	if _hidden_hud != null:
 		# The banner is drawn on the HUD, so the glass goes beneath it.
 		_lens_layer.layer = _hidden_hud.layer - 1
