@@ -32,6 +32,12 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## into [member model_size] (sitting on its base, centred). Without one, or
 ## on a fresh clone, it's drawn as a greybox in [member color].
 @export_file("*.gltf", "*.glb", "*.tscn") var model_path: String = ""
+## How it lies on a board and goes to the pot, if not as [member model_path]: a
+## fillet with its flesh up.
+@export_file("*.glb") var laid_out_path: String = ""
+## What it looks like after each cut at the board, before the last: the first after
+## one cut, and so on.
+@export_file("*.glb") var cut_stages: Array[String] = []
 @export var model_size: Vector3 = Vector3(0.2, 0.2, 0.2)
 ## What you hold up when you find it, if the model is too small or dull a
 ## thing to show off (a sprig of thyme): it lies along X and is stood on end.

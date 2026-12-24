@@ -80,7 +80,8 @@ The great chain taking up and pulling taut, and the children at play in the open
 repository and licensed through the ElevenLabs account.
 
 Nell's kitchen (assets/third_party/elevenlabs/kitchen/: the simmer, the range
-fire, the table and the pot's chime) was generated with ElevenLabs
+fire, the table, the pot's chime, the knife through the herring and the fillet lifted off
+the board) was generated with ElevenLabs
 (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
 repository and licensed through the ElevenLabs account.
 

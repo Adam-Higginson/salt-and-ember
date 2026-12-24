@@ -59,6 +59,19 @@ func _play_to(beat: Shrine.ShrineBeat) -> bool:
 	return false
 
 
+# A shot or a bone misnamed in a re-bake would only leave the hands open.
+func test_the_grip_covers_every_held_shot_for_either_twin() -> void:
+	for shot: StringName in [&"catch", &"brace", &"hold", &"free"]:
+		var recorded: Animation = Pull.FILM.get_animation(shot)
+		for twin: String in ["boy", "girl"]:
+			var held: StringName = StringName("%s_%s" % [shot, twin])
+			assert_bool(Pull.GRIP.has_animation(held)).is_true()
+			var grip: Animation = Pull.GRIP.get_animation(held)
+			for track: int in grip.get_track_count():
+				assert_int(recorded.find_track(grip.track_get_path(track),
+						Animation.TYPE_ROTATION_3D)).is_greater_equal(0)
+
+
 func test_letting_go_slows_the_pull_but_never_loses_her() -> void:
 	var seconds: Array[float] = [0.0, 0.0]
 	for holding: int in 2:

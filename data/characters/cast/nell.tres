@@ -32,6 +32,8 @@ whole_clips = Dictionary[StringName, String]({
 &"Bench_Bowl": "res://assets/third_party/characters/nell/clips/approved/Bench_Bowl.glb",
 &"Bench_Light": "res://assets/third_party/characters/nell/clips/approved/Bench_Light.glb",
 &"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb",
+&"Knife_Offer": "res://assets/third_party/characters/nell/clips/approved/Knife_Offer.glb",
+&"Knife_Let_Go": "res://assets/third_party/characters/nell/clips/approved/Knife_Let_Go.glb",
 &"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Duck.glb",
 &"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Hit.glb",
@@ -43,5 +45,7 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Hello": "Nell_Hello",
 &"Bench_Bowl": "Animation",
 &"Bench_Light": "Animation",
-&"Bench_Light_Down": "Animation"
+&"Bench_Light_Down": "Animation",
+&"Knife_Offer": "Animation",
+&"Knife_Let_Go": "Animation"
 })

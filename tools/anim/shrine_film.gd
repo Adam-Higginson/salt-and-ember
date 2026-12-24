@@ -4,6 +4,10 @@ extends SceneTree
 ##
 ##     godot_console.exe --headless --path . -s res://tools/anim/shrine_film.gd -- read OUT.json POSES.json
 ##     godot_console.exe --headless --path . -s res://tools/anim/shrine_film.gd -- write IN.json
+##     godot_console.exe --headless --path . -s res://tools/anim/shrine_film.gd -- grip FOLDER
+##
+## `grip` makes shrine_grip.res from the made_boy.json and made_girl.json that
+## tools/anim/shrine_grip.py wrote into FOLDER.
 ##
 ## POSES.json is a twin's, from tools/anim/sample_poses.tscn: its rest pose is what is wanted.
 ## A shot is thirty frames a second. Each actor in it has the hips' place and turn, measured from
@@ -13,17 +17,47 @@ const FILMS: Dictionary[String, String] = {
 	"pull": "res://data/art/night/shrine_pull.res",
 	"kneel": "res://data/art/night/shrine_kneel.res",
 }
+const GRIP: String = "res://data/art/night/shrine_grip.res"
 const ACTORS: PackedStringArray = ["Hero", "Clem"]
 const FPS: float = 30.0
 
 
 func _init() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args[0] == "read":
+	if args[0] == "grip":
+		_grip(args[1])
+	elif args[0] == "read":
 		_read(args[1], args[2])
 	else:
 		_write(args[1])
 	quit()
+
+
+func _grip(folder: String) -> void:
+	var library: AnimationLibrary = AnimationLibrary.new()
+	for twin: String in ["boy", "girl"]:
+		var made: Dictionary = JSON.parse_string(
+				FileAccess.get_file_as_string("%s/made_%s.json" % [folder, twin]))
+		for shot: String in made:
+			var said: Dictionary = made[shot]
+			var take: Animation = Animation.new()
+			take.length = said["length"]
+			var tracks: Dictionary = said["tracks"]
+			for path: String in tracks:
+				var track: int = take.add_track(Animation.TYPE_ROTATION_3D)
+				take.track_set_path(track, NodePath(path))
+				var keys: Array = tracks[path]
+				for frame: int in keys.size():
+					var key: Array = keys[frame]
+					var w: float = key[0]
+					var x: float = key[1]
+					var y: float = key[2]
+					var z: float = key[3]
+					take.rotation_track_insert_key(track, minf(frame / FPS, take.length),
+							Quaternion(x, y, z, w).normalized())
+			library.add_animation("%s_%s" % [shot, twin], take)
+			print("WROTE ", shot, "_", twin)
+	ResourceSaver.save(library, GRIP, ResourceSaver.FLAG_COMPRESS)
 
 
 func _read(to: String, poses: String) -> void:

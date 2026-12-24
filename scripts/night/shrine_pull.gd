@@ -11,6 +11,9 @@ signal asked
 const FILM: AnimationLibrary = preload("res://data/art/night/shrine_pull.res")
 ## The two on their knees: finishing the tune, then huddled under the light.
 const KNEELING: AnimationLibrary = preload("res://data/art/night/shrine_kneel.res")
+## The hands closed on each other, shot by shot and for either twin as the
+## player: tools/anim/shrine_grip.py, which says how to make it again.
+const GRIP: AnimationLibrary = preload("res://data/art/night/shrine_grip.res")
 const FilmPose = preload("res://scripts/night/film_pose.gd")
 const FogRope = preload("res://scripts/night/fog_rope.gd")
 const Takes = preload("res://scripts/night/night_recordings.gd")
@@ -60,6 +63,9 @@ var shot: int = 0
 var give: float = 0.0
 ## What Clem's catch of breath sounds like, if there is one.
 var gasp: AudioStream
+## Whether [constant GRIP] is laid over the recording. Off only to measure the
+## recording itself.
+var gripping: bool = true
 
 var _camera: Camera3D
 var _called: StringName
@@ -271,6 +277,7 @@ func _take_up(which: StringName) -> void:
 		_poses[who].cut_to(_take, who)
 		if FILM.has_animation(loose):
 			_poses[who].blend_with(FILM.get_animation(loose))
+		_lay_hands(which, who)
 	if _camera != null:
 		_camera.fov = _dial(&"fov")
 		_camera.near = 0.02
@@ -287,6 +294,16 @@ func _take_up(which: StringName) -> void:
 			var mood: StringName = _take.get_meta(&"mood")
 			face.set_mood(mood, _dial(&"mood_much"), 0.05)
 			face.gaze_ahead(0.0)
+
+
+func _lay_hands(which: StringName, who: String) -> void:
+	var twin: String = "girl" if Game.look == PlayerLook.Body.GIRL else "boy"
+	var held: StringName = StringName("%s_%s" % [which, twin])
+	if not gripping or not GRIP.has_animation(held):
+		return
+	var loose: StringName = StringName("%s_loose_%s" % [which, twin])
+	_poses[who].grip_with(GRIP.get_animation(held),
+			GRIP.get_animation(loose) if GRIP.has_animation(loose) else null, who)
 
 
 func _dial(called: StringName) -> float:

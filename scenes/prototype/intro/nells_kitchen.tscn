@@ -3052,6 +3052,14 @@ transform = Transform3D(0.2216, 0.0000, -0.9751, -0.0000, 1.0000, 0.0000, 0.9751
 editor_description = "Nell, asking."
 transform = Transform3D(-0.2216, 0.0000, 0.9751, 0.0000, 1.0000, 0.0000, -0.9751, 0.0000, -0.2216, 2.200, 0.000, 1.000)
 
+[node name="kitchen_give_you" type="Marker3D" parent="Marks" groups=["marks"]]
+editor_description = "Where you stand to take the knife: 0.70 m from Nell, as the clips expect (tools/anim/knife_clips.py)."
+transform = Transform3D(0.2216, 0.0000, -0.9751, -0.0000, 1.0000, 0.0000, 0.9751, 0.0000, 0.2216, 1.419, 0.000, 1.178)
+
+[node name="kitchen_give_nell" type="Marker3D" parent="Marks" groups=["marks"]]
+editor_description = "Nell, giving you the knife."
+transform = Transform3D(-0.2216, 0.0000, 0.9751, 0.0000, 1.0000, 0.0000, -0.9751, 0.0000, -0.2216, 2.101, 0.000, 1.022)
+
 [node name="kitchen_ask_twin" type="Marker3D" parent="Marks" groups=["marks"]]
 editor_description = "Clem, between the two of you at the end of the table."
 transform = Transform3D(-0.9998, 0.0000, -0.0176, 0.0000, 1.0000, 0.0000, 0.0176, 0.0000, -0.9998, 1.720, 0.000, 0.300)
@@ -3074,6 +3082,12 @@ near = 0.045
 editor_description = "Over your shoulder to Nell."
 transform = Transform3D(0.5274, 0.0124, -0.8495, -0.0000, 0.9999, 0.0146, 0.8496, -0.0077, 0.5273, 1.000, 1.420, 1.720)
 fov = 36
+near = 0.045
+
+[node name="kitchen_give" type="Camera3D" parent="." groups=["shots"]]
+editor_description = "Side on to the knife changing hands."
+transform = Transform3D(0.9751, -0.0662, 0.2115, 0.0000, 0.9543, 0.2987, -0.2216, -0.2913, 0.9306, 2.015, 1.220, 2.221)
+fov = 42
 near = 0.045
 
 [node name="kitchen_clem_close" type="Camera3D" parent="." groups=["shots"]]
@@ -3143,6 +3157,7 @@ step_slides = Vector3(-0.8, 0, -0.07)
 step_stays_out = true
 stands_off = 0.5
 leans_in = 0.08
+uses_pan = true
 
 [node name="OverThePot" type="Marker3D" parent="FamilySupper/HandCooking"]
 transform = Transform3D(-0.5039, -0.4757, 0.7210, 0.0000, 0.8347, 0.5507, -0.8638, 0.2775, -0.4206, 0.720, 0.860, -0.620)

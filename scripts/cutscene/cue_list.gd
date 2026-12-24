@@ -103,6 +103,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"hold_up": "@hold_up (you turn round and hold up what was in the chest), or "
 			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), @hold_up herring away (turning round first, for a thing handed over a counter), or @hold_up frying_pan uneasy (nobody is glad of it)",
 	&"put_away": "@put_away (you lower what you were holding up)",
+	&"knife": "@knife offer (Grandad's knife in Nell's hand), @knife pass (into your fist as it closes) or @knife away",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
 	&"give": "@give vegetable_basket (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
@@ -201,6 +202,8 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 				if how not in ["close", "away", "uneasy"]:
 					return false
 			return true
+		&"knife":
+			return args.size() == 1 and ["offer", "pass", "away"].has(args[0])
 		&"hum_together", &"leave_table", &"lightning", &"title_drop", &"who_are_you", &"continue_voyage", &"open", &"put_away":
 			return args.is_empty()
 		&"look":
