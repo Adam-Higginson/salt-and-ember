@@ -83,6 +83,20 @@ func test_the_water_carries_over_and_clouds_a_share_at_a_time() -> void:
 	assert_float(kit.dirt).is_between(0.41, 0.65)
 
 
+# The first push of a stick at rest must pour (#951).
+func test_a_controller_can_pour_with_its_first_push() -> void:
+	var wash: Wash = _job()
+	wash.emptying = true
+	wash.controls.device = 0
+	_start(wash)
+	var push: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	push.device = 0
+	push.axis = JOY_AXIS_RIGHT_Y
+	push.axis_value = 1.0
+	wash.controls.axis(push)
+	assert_float(wash.controls.tip()).is_equal(1.0)
+
+
 func test_pouring_it_away_starts_with_the_bucket_up_and_ends_when_it_is_empty() -> void:
 	var wash: Wash = _job()
 	wash.emptying = true

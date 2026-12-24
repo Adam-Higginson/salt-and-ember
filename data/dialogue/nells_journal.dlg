@@ -80,6 +80,9 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 ~ cooking
 ? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_landing and home_clean_bucket and not home_clean_praised
 -> praise
+# Paid before there was one bucket to empty (#951): she still says thank you.
+? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_landing and home_clean_reward and not home_clean_praised
+-> praise
 ? home_spice_from_crab and not home_spice_crab_told and not home_supper_cut
 -> crab_spice
 ? home_supper_served

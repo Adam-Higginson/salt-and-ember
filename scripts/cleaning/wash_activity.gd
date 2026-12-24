@@ -125,6 +125,9 @@ func begin() -> void:
 		_connection(id,true)
 		if not in_game:
 			print("PAD ",id, " ", Input.get_joy_name(id))
+	if emptying and controls.device >= 0:
+		# The bucket's already up. Only a stick held down on the way in has to let go first.
+		controls.armed = absf(Input.get_joy_axis(controls.device, JOY_AXIS_RIGHT_Y)) < .2
 	if not in_game:
 		print("FLOOR READY " if brush else "WINDOW READY ", pane.global_position)
 

@@ -56,6 +56,8 @@ static func favour(state: DialogueState) -> String:
 	var glass: int = remaining(state, WINDOWS.keys())
 	var mud: int = remaining(state, FLOORS.keys())
 	if washed(state) and not finished(state):
+		if state.is_set(&"home_twins_asleep"):
+			return "We got everything clean, but I never did empty the bucket."
 		return "Everything's clean. Now to empty the bucket outside, by Nell's step."
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
@@ -76,7 +78,8 @@ func _ready() -> void:
 
 
 func _changed(id: StringName, _value: int) -> void:
-	if id in [&"has_cleaning_bag", &"home_cottage_visit", BUCKET, &"home_clean_praised"] or id in _targets:
+	if id in _targets or id in [&"has_cleaning_bag", &"home_cottage_visit", BUCKET,
+			&"home_clean_praised"]:
 		_refresh()
 
 
@@ -217,8 +220,6 @@ func _process(_delta: float) -> void:
 		marker.visible = show_marks and area.enabled and absf(gap.y) < 2.0 and gap.length() < 5.5
 		if marker.visible:
 			marker.position.y = .05 * sin(Time.get_ticks_msec() * .003) + (.45 if id in WINDOWS else -.42)
-
-
 	if _spot != null:
 		_spot.enabled = _may_pour()
 		_spot_marker.visible = _player.controls_enabled and _spot.enabled \
