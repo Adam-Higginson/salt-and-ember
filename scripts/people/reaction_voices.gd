@@ -129,9 +129,12 @@ static func play(player: AudioStreamPlayer3D, person: Person, kind: Commotion.Ki
 		player.play()
 		return
 	var due: int = player.get_meta(&"noise", 0)
+	# By its id: they can be gone with their scene by then.
+	var id: int = player.get_instance_id()
 	player.get_tree().create_timer(wait, false).timeout.connect(func() -> void:
-		if is_instance_valid(player) and player.get_meta(&"noise", 0) == due:
-			player.play())
+		var still: AudioStreamPlayer3D = instance_from_id(id) as AudioStreamPlayer3D
+		if still != null and still.get_meta(&"noise", 0) == due:
+			still.play())
 
 
 ## Stops [param player], and any noise it was still waiting to make.

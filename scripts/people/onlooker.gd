@@ -401,10 +401,13 @@ func _settle() -> void:
 	if is_instance_valid(_watched) and (_watched.watch == _watching or _watched.watch == null):
 		_watched.turn_head(0.0, 0.4)
 		var model: CharacterModel = _watched
-		var target: Node3D = _watching
+		# By its id: thrown food can be gone by then.
+		var target: int = _watching.get_instance_id() if is_instance_valid(_watching) else 0
 		get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
 			# Unless somebody has given them something else to look at.
-			if is_instance_valid(model) and not is_reacting() and model.watch == target:
+			if is_instance_valid(model) and not is_reacting() \
+					and (not is_instance_valid(model.watch)
+							or model.watch.get_instance_id() == target):
 				model.watch = null)
 	_watched = null
 	_watching = null
