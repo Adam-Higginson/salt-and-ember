@@ -168,10 +168,11 @@ func refresh() -> void:
 	if _detector.duelling or not _detector.duel_prompts.is_empty():
 		# With something to drink in hand, Use isn't what the fight says it is.
 		var meal: String = _detector.meal_prompt()
-		if meal.is_empty():
-			_show_duel(_detector.duel_prompts)
-		else:
-			_show_duel({&"use_tool": meal})
+		var prompts: Dictionary[StringName, String] = {}
+		if not meal.is_empty():
+			prompts[&"use_tool"] = meal
+		prompts.merge(_detector.duel_prompts)
+		_show_duel(prompts)
 	else:
 		_show_lines(interact, _detector.tool_prompt())
 
