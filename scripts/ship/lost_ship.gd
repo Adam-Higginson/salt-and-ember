@@ -131,6 +131,8 @@ const STALE: float = 9.0
 @export var over_her_rail: Node3D
 
 var running: bool = false
+## Whether what you learnt from the soup is still to be given. Nothing's saved till it is.
+var paying: bool = false
 
 var _spirit: LanternSpirit
 var _model: CharacterModel
@@ -755,6 +757,9 @@ func _drop_him() -> void:
 # You take him by his sides, and lift him up on to his hook. The body is the clip's; he
 # goes with your hands.
 func _stand_him_up() -> void:
+	var talk: Conversation = Conversation.find(self)
+	if talk != null and talk.is_skipping():
+		return  # he's put on his hook as the scene ends
 	player.set_physics_process(false)
 	_fall.transform = on_the_table.transform
 	_spirit.slumped = 1.2
@@ -959,12 +964,14 @@ func _catch() -> void:
 
 # He goes to the window by himself, and waits there for you.
 func _after_soup() -> void:
+	paying = true
 	while _in_a_scene():
 		await get_tree().process_frame
 	if not is_inside_tree():
 		return
 	if _cooked >= 0.0:
 		Game.crafts.grant(Crafts.COOKING, &"lamp_soup", _cooked, supper.global_position)
+	paying = false
 	_say(&"we_lit_it")
 
 

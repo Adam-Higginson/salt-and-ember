@@ -175,6 +175,32 @@ func test_a_spoilt_pot_can_be_emptied_and_the_soup_still_made() -> void:
 		await get_tree().physics_frame
 
 
+func test_soup_ladled_out_at_its_best_is_at_its_best() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	var pot: ItemInstance = film.hob.slot.get_item()
+	for food: StringName in [&"rainwater", &"diced_tomato", &"chopped_onion"]:
+		pot.contents.add_item(_some(food, 2))
+	_cook(pot, &"tomato_soup")
+	pot.contents.add_item(_some(&"chopped_chilli", 2))
+	_cook(pot, &"spicy_tomato_soup")
+	assert_array(pot.contents.get_golden_moments()).is_not_empty()
+
+	# The hands take longer over it than the moment lasts.
+	var bowl: ItemInstance = _some(&"bowl")
+	film.player.arms.add(bowl)
+	(film.hob.get_node(^"Interactable") as Interactable3D).use(film.player)
+	for i: int in 900:
+		await get_tree().physics_frame
+		if not _inside(bowl).is_empty():
+			break
+	assert_array(_inside(bowl)).contains([&"spicy_tomato_soup"])
+	# A star up on what went in.
+	assert_int(bowl.contents.get_contents()[0].quality).is_equal(3)
+	for i: int in 2:
+		await get_tree().physics_frame
+
+
 func test_the_pot_says_what_it_is_short_of() -> void:
 	var pot: ItemInstance = _some(&"saucepan")
 	assert_str(String(LostShip.what_the_pot_wants(pot, true))).is_equal("")
@@ -184,8 +210,16 @@ func test_the_pot_says_what_it_is_short_of() -> void:
 	assert_str(String(LostShip.what_the_pot_wants(pot, false))).is_equal("pot_wants_what")
 
 
-func _some(id: StringName) -> ItemInstance:
-	return ItemInstance.new(CATALOG.find_item(id), 3)
+func _some(id: StringName, quality: int = 3) -> ItemInstance:
+	return ItemInstance.new(CATALOG.find_item(id), quality)
+
+
+# Leaves [param pot] on the heat until there's [param food] in it, and not a moment more.
+func _cook(pot: ItemInstance, food: StringName) -> void:
+	for i: int in 2400:
+		if food in _inside(pot):
+			return
+		pot.contents.tick(0.05)
 
 
 func _inside(vessel: ItemInstance) -> Array[StringName]:

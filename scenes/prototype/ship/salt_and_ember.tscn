@@ -1269,3 +1269,5 @@ fov = 48.0
 
 [node name="Clips" type="AnimationPlayer" parent="." groups=["clips"]]
 libraries/ = SubResource("Clips")
+
+[editable path="Model"]

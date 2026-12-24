@@ -60,9 +60,8 @@ func where() -> StringName:
 
 
 func why_not() -> String:
-	var talk: Conversation = Conversation.find(self)
-	var free: bool = film.running and film.player.controls_enabled and not climb.is_climbing() \
-			and Game.dialogue.is_set(LostShip.ABOARD) and (talk == null or not talk.is_active())
+	var free: bool = film.running and not film.paying and not climb.is_climbing() \
+			and Game.dialogue.is_set(LostShip.ABOARD) and HomeKeeper.is_settled(film.player)
 	return "" if free else HomeKeeper.NOT_NOW
 
 

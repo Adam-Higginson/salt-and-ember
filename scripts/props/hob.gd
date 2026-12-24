@@ -31,7 +31,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _heated != null:
+	# What you're doing by hand takes a while to show. The pot waits for it, so food
+	# caught at its best is still at its best when it's lifted out.
+	if _heated != null and (_hands == null or not _hands.busy):
 		_heated.contents.tick(delta)
 
 
