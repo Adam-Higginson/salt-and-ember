@@ -13,7 +13,7 @@
 @shot kitchen_three cut
 nell: Shall we make your gran's stew tonight? It wants three things. A herring from Tom, spice from Jo, and her own wild thyme. She'd only ever say, *ask the bees*.
 @shot kitchen_nell_close cut
-nell: Here's six coins for the shops. It won't stretch to both.
+nell: Here's six coins for the shops. It won’t stretch to the fish and the spice.
 - (I'll find them.) -> map
 
 # A voyage saved part-way through the old cleaning may have the map or the book.
