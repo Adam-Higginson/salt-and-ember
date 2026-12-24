@@ -14,7 +14,7 @@ uniform float thick = 1.;
 uniform float tight = 0.;
 uniform float grab = 0.;
 uniform float snap = 0.;
-uniform vec3 pale : source_color = vec3(.68, .83, .87);
+uniform vec3 pale : source_color = vec3(.52, .66, .72);
 uniform vec3 dark : source_color = vec3(.16, .34, .4);
 varying float along;
 varying flat vec4 kind;
@@ -45,7 +45,7 @@ vec3 path(float u, float what, float phase) {
 		// Along her other arm to where they have hold of each other.
 		vec3 way = normalize(shoulder - clasp);
 		vec3 spot = u < .6 ? mix(clasp, shoulder, u / .6) : mix(shoulder, far, (u - .6) / .4);
-		return spot + twisted(way, u * 14. + phase * TAU - TIME * .9, mix(.036, .075, u));
+		return spot + twisted(way, u * 14. + phase * TAU - TIME * .9, mix(.034, .058, u));
 	}
 	if (what > .25) {
 		vec3 way = normalize(hand - elbow);
@@ -69,11 +69,11 @@ void vertex() {
 	vec3 side = normalize(cross(way, CAMERA_POSITION_WORLD - here));
 	// Round an arm it lies along it, like a bandage.
 	if (kind.x > .75) {
-		side = normalize(mix(normalize(shoulder - clasp), side, smoothstep(.5, .7, along)));
+		side = normalize(shoulder - clasp);
 	} else if (kind.x > .25) {
 		side = normalize(hand - elbow);
 	}
-	float wide = kind.x > .75 ? mix(.03, .12, along)
+	float wide = kind.x > .75 ? .02
 			: (kind.x > .25 ? .032 : mix(.05, .36, along) * mix(1.15, .8, tight));
 	VERTEX = here + side * (UV.y - .5) * 2. * wide * kind.z;
 }
@@ -88,7 +88,7 @@ void fragment() {
 	// Torn at the edges: the thinner the mist, the sooner it goes.
 	float a = smoothstep(.2 + .5 * over, .52 + .5 * over, body + .12) * (1. - over * over);
 	if (kind.x > .75) {
-		a *= smoothstep(1. - grab, 1.12 - grab, along) * smoothstep(1., .75, along) * .75 * (1. - snap);
+		a *= smoothstep(1. - grab, 1.12 - grab, along) * smoothstep(.62, .42, along) * .8 * (1. - snap);
 	} else if (kind.x > .25) {
 		a *= smoothstep(.9 - coil, 1.05 - coil, along) * smoothstep(0., .22, along) * thick * 1.7 * (1. - snap);
 	} else {

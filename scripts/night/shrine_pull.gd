@@ -314,10 +314,10 @@ func _show() -> void:
 		# It feels its way to their hands all the while, and faster if it's let.
 		var crept: float = 0.0
 		if _called == &"catch":
-			crept = 0.45
+			crept = 0.62
 		elif shot >= HOLD_FROM:
-			crept = lerpf(0.3, 0.72, smoothstep(0.0, 2.4, _at))
-		_rope.grab = minf(1.0, crept + 0.22 * slid)
+			crept = lerpf(0.68, 0.86, smoothstep(0.0, 2.4, _at))
+		_rope.grab = minf(1.0, crept + 0.14 * slid)
 		var rig: Skeleton3D = _bodies["Clem"].skeleton
 		var arm: Vector3 = _bone(rig, "LeftLowerArm").origin
 		var wrist: Vector3 = _bone(rig, "LeftHand").origin

@@ -79,6 +79,8 @@ func test_letting_go_slows_the_pull_but_never_loses_her() -> void:
 		assert_int(ends.size()).is_equal(1)
 		pull.stop()
 		assert_object(camera.attributes).is_null()
+		# Their hands only slide while nobody is hauling.
+		assert_bool(pull.give > 0.0).is_equal(holding == 0)
 	assert_float(seconds[0]).is_greater(seconds[1])
 
 

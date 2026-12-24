@@ -333,6 +333,7 @@ func _hum_again() -> void:
 	# Long enough to see that they're smiling.
 	_sequence.tween_interval(1.3)
 	_line(&"alright")
+	_sequence.tween_callback(_stay)
 	_sequence.tween_interval(0.5)
 	_sequence.tween_callback(_notice_beacon)
 	_sequence.tween_interval(1.2)
@@ -388,8 +389,8 @@ func _delight() -> void:
 	_player.face_towards(_twin.global_position + FRONT * 0.5)
 	_twin.face_towards(_player.global_position + FRONT * 0.5)
 	_frame(_centre + FRONT * 2.5 + Vector3.UP * 1.25, _centre + Vector3.UP * 0.98, 38)
-	_feel(_hero, &"smile", 1.0)
-	_feel(_clem, &"smile", 1.0)
+	_grin(_hero, 0.4)
+	_grin(_clem, 0.5)
 
 
 # The carving dies away note by note. Clem's smile goes before her head turns.
@@ -538,6 +539,15 @@ func _feel(actor: CharacterModel, mood: StringName, much: float, seconds: float 
 func _feel_both(mood: StringName, much: float, seconds: float) -> void:
 	_feel(_hero, mood, much, seconds)
 	_feel(_clem, mood, much, seconds)
+
+
+# A smile you can see by firelight: the closed one hardly shows from here.
+func _grin(actor: CharacterModel, much: float) -> void:
+	var face: ShapeFace = FacePerformer.of(actor) as ShapeFace
+	if face != null:
+		face.express(&"joy", much)
+	else:
+		_feel(actor, &"smile", 1.0)
 
 
 func _lower_arms() -> void:
@@ -734,18 +744,22 @@ func _close() -> void:
 	breaths.tween_method(_pull.settle, 0.0, 4.0, 4.0)
 	_lamp(_site(3.0, 0.78) + Vector3.UP * 0.92, 1.15, 1.0)
 	_repel(_contact.global_position, HELD + 1.0)
-	_feel(_hero, &"smile", 0.85, 0.4)
-	_feel(_clem, &"smile", 1.0, 0.55)
+	_grin(_hero, 0.38)
+	_grin(_clem, 0.45)
 	_spirit.face_actor(_camera)
 	_spirit.face().direct("tired")
 	_frame(_site(5.0, 0.25) + Vector3.UP * 0.86, _site(3.0, 0.22) + Vector3.UP * 0.66, 38)
 
 
-# He is the first to see that the big light has gone.
-func _notice_beacon() -> void:
-	# The end of a conversation lets everyone in it go, him too.
+# The end of a conversation lets everyone in it go, him too.
+func _stay() -> void:
 	_spirit.hold_at(_contact, true)
 	_spirit.face_actor(_camera)
+
+
+# He is the first to see that the big light has gone.
+func _notice_beacon() -> void:
+	_stay()
 	_spirit.face().direct("worried")
 	_feel(_hero, &"worried", 0.6, 0.4)
 	_feel(_clem, &"worried", 0.6, 0.4)
