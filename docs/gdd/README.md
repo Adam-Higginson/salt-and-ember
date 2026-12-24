@@ -26,6 +26,7 @@ The four-part day (morning ashore, afternoon sailing, evening in the galley, nig
 
 - A day is a song
 - The ship
+- The Salt and Ember, lost (prototype)
 
 ## [Islands](islands.md)
 

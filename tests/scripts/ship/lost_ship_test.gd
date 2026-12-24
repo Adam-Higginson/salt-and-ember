@@ -170,6 +170,9 @@ func test_a_spoilt_pot_can_be_emptied_and_the_soup_still_made() -> void:
 		if &"tomato_soup" in _inside(pot):
 			break
 	assert_array(_inside(pot)).contains([&"tomato_soup"])
+	# What the hands and the hob put away is freed at the end of the frame.
+	for i: int in 2:
+		await get_tree().physics_frame
 
 
 func test_the_pot_says_what_it_is_short_of() -> void:
