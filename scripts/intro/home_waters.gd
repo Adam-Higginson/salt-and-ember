@@ -33,6 +33,8 @@ signal buoy_tended
 signal cue_played(moment: StringName)
 
 const CrossingMist = preload("res://scripts/intro/crossing_mist.gd")
+const NightSpray = preload("res://scripts/night/night_spray.gd")
+const Takes = preload("res://scripts/night/night_recordings.gd")
 ## The file the lantern's lines are in.
 const LINES: StringName = &"home_waters"
 ## The name [signal cue_played] gives your sibling's call.
@@ -553,6 +555,11 @@ func _set_off() -> void:
 		ribbons.hide()
 	_crossing_storm.night = 1.0
 	_crossing_storm.rain = 0.88
+	var spray: NightSpray = NightSpray.new()
+	add_child(spray)
+	spray.darken(get_node(^"SeaSpray") as SeaSpray)
+	Takes.give_oars(boat)
+	chain.cool_for_the_night()
 	_mist = _crossing_storm.bank.material.duplicate() as ShaderMaterial
 	_crossing_storm.bank.material = _mist
 	_crossing_storm.fog = 1.0
@@ -622,7 +629,7 @@ func _guide_crossing(delta: float) -> void:
 # He says he's bright, and then shows it: a slow swell that opens the fog.
 func _brighten() -> void:
 	var swell: Tween = create_tween().set_trans(Tween.TRANS_SINE)
-	swell.tween_property(self, "_bright", 1.0, 1.6).set_delay(1.9)
+	swell.tween_property(self, "_bright", 1.0, 1.6).set_delay(5.1)
 	swell.tween_interval(1.2)
 	swell.tween_property(self, "_bright", 0.3, 2.5)
 

@@ -155,6 +155,13 @@ var _fog_shown: bool = false
 # last laid: the evening's own look goes back under it at those.
 var _closing: float = 0.0
 var _shut: float = 0.0
+## How long the fog takes to close round the camera, or let go of it, however
+## fast its front goes by. 0 keeps up with the front, for a cut.
+var closing_seconds: float = 0.0
+## Whether the edge of a clearing glows, as fog does with a light burning it back.
+var clearing_burns: bool = true
+# How much of that it may do now.
+var _close_step: float = 0.0
 ## How far the camera is from where the fog comes from, as last looked.
 var _camera_distance: float = 0.0
 # The lantern spirits' lights, and how much they glowed in fog before the storm.
@@ -215,6 +222,10 @@ func _process(delta: float) -> void:
 	if _shell != null and _shell.visible:
 		_shell.global_position = _camera_at()
 	_keep_the_rain_outdoors()
+	if closing_seconds > 0.0:
+		_close_step = delta / closing_seconds
+		_apply_fog()
+		_close_step = 0.0
 	# The fog everywhere thickens as the front reaches the camera.
 	if fog > 0.0:
 		var eye: Vector3 = _camera_at()
@@ -237,6 +248,7 @@ func _process(delta: float) -> void:
 					_folds.set_shader_parameter(&"since_catch", since_catch)
 					_folds.set_shader_parameter(&"clearing",
 							material.get_shader_parameter(&"beacon_front"))
+					_folds.set_shader_parameter(&"burning", 1.0 if clearing_burns else 0.0)
 		if absf(seen_from - _camera_distance) > 0.5:
 			_camera_distance = seen_from
 			_apply_fog()
@@ -449,6 +461,10 @@ func _apply_fog() -> void:
 	# The far distance is gone once the fog is all the way in, wherever you
 	# stand: the front can stop short of the camera at the island's far side.
 	var shut: float = maxf(closing, smoothstep(0.8, 1.0, fog))
+	if closing_seconds > 0.0:
+		# The first of it hides the most, so it gathers as it comes.
+		closing = move_toward(_closing, closing, _close_step * (0.3 + 1.6 * _closing))
+		shut = move_toward(_shut, shut, _close_step * (0.3 + 1.6 * _shut))
 	if evening != null:
 		evening.drown_lamps(origin, front if fog > 0.0 else -INF, drown_depth)
 	if bank != null:

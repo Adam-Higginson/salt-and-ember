@@ -10,6 +10,8 @@ uniform float flash;
 uniform float after_strike = 2.;
 uniform float sea_level;
 uniform vec4 clearing;
+// Whether its edge glows: burnt back by a light, and not when closing in.
+uniform float burning = 1.0;
 uniform vec4 keel;
 uniform vec4 blades;
 uniform float since_catch = 5.;
@@ -89,7 +91,7 @@ void fragment() {
 			float front = radius + (curl - .5) * 4. + (torn - .5) * 2.;
 			fade *= smoothstep(-3., 3., front);
 			if (keel.w <= 0.) {
-				float flare = 1. - smoothstep(.0, 8., abs(front - 2.));
+				float flare = burning * (1. - smoothstep(.0, 8., abs(front - 2.)));
 				light += vec3(1.6, .58, .11) * flare * (.31 + torn);
 				cover = max(cover, flare * edge);
 			}

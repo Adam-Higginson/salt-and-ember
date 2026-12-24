@@ -24,7 +24,7 @@ This is the script the opening is being rebuilt to (#181), now led by the Unmoor
 
 *Planned, except the rowing (#226) and home waters (#227), which are built as greyboxes. This is the new opening, and it comes before everything below. It replaces Scene 0's title and rail talk and Scene 2's waking, and changes Scene 1's lines. The words here are first drafts, and only the quoted lines are decided; where the beats say "lines to be written", they're open. Greybox shapes first.*
 
-**The premise.** The islands were once anchored by great chains, and the chains are breaking. You are your island's chain-tender, and the lantern is your friend, the buoy's light. You aren't a castaway and you don't lose your memory: you know home. It has drifted away. People find their way by an island's cooking and its songs, and the taste of home is your twin's fish stew. Lanterns are one kind of sea spirit among many.
+**The premise.** The islands were once anchored by great chains, and the chains are breaking. You are the kid who woke the lantern, and he is your friend. You aren't a castaway and you don't lose your memory: you know home. It has drifted away. People find their way by an island's cooking and its songs, and the taste of home is your twin's fish stew. Lanterns are one kind of sea spirit among many.
 
 **It begins ashore (planned, 2026-11-29).** Before Scene U1 you spend about ten minutes on foot on your home island on its last evening: your twin and the fish stew, three islanders, and a hand on the top of the chain. The beats are in the GDD under "The last evening at home"; the scenes here start from the row out.
 
@@ -47,7 +47,7 @@ Out in the dusk is the marker buoy, and the great chain rises from the sea to th
 - *The buoy in sight:* **LANTERN:** "There she is. Lamp's out again, look." / "Don't worry. I've got plenty."
 - *Nearly there:* **LANTERN:** "Easy on the last bit, or you'll bump her and she sulks."
 - *Alongside:* **LANTERN:** "Bump. ...Gently, I said."
-- *Rowed off into the fog (in turn):* **LANTERN:** "Wrong way, chain-tender. The buoy's back there." / "There's nothing out here but fog. Turn us round?"
+- *Rowed off into the fog (in turn):* **LANTERN:** "Wrong way. The buoy's back there." / "There's nothing out here but fog. Turn us round?"
 
 *Built as a greybox (#227):* `scenes/prototype/intro/home_waters.tscn`: the island, the jetty, the buoy, the chain, the lantern on the pole, the sibling's call and the island's bells (see the GDD's "The Unmooring"). The rowboat is a greybox until the Meshy model (#234).
 
