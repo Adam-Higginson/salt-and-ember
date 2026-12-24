@@ -30,6 +30,10 @@ const FADE: float = 0.13
 ## setting ([method shade_lamp]): it is part of the story, or without it they
 ## would shine through a floor into a room that has to be dark.
 const KEEPS_SHADOW_GROUP: StringName = &"keeps_shadow"
+## The group of things told, by [code]shut_out_lamps()[/code], when lamps have
+## taken up or lost their shadows: a room under others, which a lamp with no
+## shadow would shine into through the floor.
+const MINDS_LAMPS_GROUP: StringName = &"minds_lamps"
 ## How far off grass grows for each of [constant GameSettings.GRASS_REACHES], as
 ## a share of what each [IslandGrass] was made with.
 const GRASS_SHARE: PackedFloat32Array = [1.0, 0.7, 0.45]
@@ -64,6 +68,7 @@ static func apply() -> void:
 	for kind: String in ["OmniLight3D", "SpotLight3D"]:
 		for node: Node in tree.root.find_children("*", kind, true, false):
 			shade_lamp(node as Light3D)
+	tree.call_group(MINDS_LAMPS_GROUP, &"shut_out_lamps")
 	tree.call_group(IslandGrass.GROUP, &"apply_reach")
 	_give_effects(tree.root)
 	tree.set_group(SMALL_STONES_GROUP, &"cast_shadow", stone_casting())

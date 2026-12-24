@@ -101,24 +101,34 @@ func test_each_cellar_wall_stops_the_camera_by_itself() -> void:
 	assert_int(walls).is_greater(4)
 
 
-## The lamps that cast shadows light the cellar, the rest would shine through its
-## roof: that is how they were made, whatever the player's setting (#928).
-func test_the_cellar_is_lit_alike_with_lamp_shadows_on_or_off() -> void:
-	for on: bool in [true, false]:
+## The floor stops a lamp that casts a shadow. One that doesn't would shine
+## through it, so it has to leave the cellar out, however the player's setting
+## stands or changes while they are down there (#928).
+func test_no_lamp_without_a_shadow_lights_the_cellar_through_the_floor() -> void:
+	var house: Node3D = Node3D.new()
+	auto_free(house)
+	var lamps: Array[OmniLight3D] = []
+	for casts: bool in [true, false, true]:
+		var lamp: OmniLight3D = OmniLight3D.new()
+		lamp.shadow_enabled = casts
+		house.add_child(lamp)
+		lamp.owner = house
+		lamps.append(lamp)
+	lamps[2].add_to_group(PictureDetail.KEEPS_SHADOW_GROUP)
+	add_child(house)
+	var masks: Array[int] = []
+	for lamp: OmniLight3D in lamps:
+		masks.append(lamp.light_cull_mask)
+	GameSettings.set_lamp_shadows(false)
+	var cellar: Cellar = Cellar.new()
+	cellar.fit(house)
+	for on: bool in [false, true, false]:
 		GameSettings.set_lamp_shadows(on)
-		var house: Node3D = Node3D.new()
-		auto_free(house)
-		var lamps: Array[OmniLight3D] = []
-		for casts: bool in [true, false]:
-			var lamp: OmniLight3D = OmniLight3D.new()
-			lamp.shadow_enabled = casts
-			house.add_child(lamp)
-			lamp.owner = house
-			lamps.append(lamp)
-		add_child(house)
-		var before: int = lamps[0].light_cull_mask
-		var cellar: Cellar = Cellar.new()
-		cellar.fit(house)
-		assert_int(lamps[0].light_cull_mask).is_equal(before)
-		assert_int(lamps[1].light_cull_mask).is_not_equal(before)
+		for lamp: OmniLight3D in lamps:
+			assert_bool(lamp.light_cull_mask & Cellar.LAYER != 0).is_equal(lamp.shadow_enabled)
+		assert_bool(lamps[0].shadow_enabled).is_equal(on)
+	# They are all put right when the night is over.
+	cellar.free()
+	for i: int in lamps.size():
+		assert_int(lamps[i].light_cull_mask).is_equal(masks[i])
 	GameSettings.restore_defaults()

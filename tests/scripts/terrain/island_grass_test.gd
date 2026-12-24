@@ -296,6 +296,26 @@ func test_a_nearer_grass_setting_ends_both_layers_sooner_and_leaves_no_gap() -> 
 	assert_int(_grass.drawn()).is_equal(full)
 
 
+func test_grass_set_farther_behind_the_pause_menu_shows_without_unpausing() -> void:
+	var camera: Camera3D = Camera3D.new()
+	auto_free(camera)
+	add_child(camera)
+	camera.global_position = LOOKS[2]
+	camera.make_current()
+	GameSettings.set_grass(2)
+	_grass.enabled = true
+	IslandGrass.grows_by_itself = true
+	_grass.update(LOOKS[2])
+	var near: int = _grass.chunks.size()
+	get_tree().paused = true
+	GameSettings.set_grass(0)
+	var far: int = _grass.chunks.size()
+	get_tree().paused = false
+	IslandGrass.grows_by_itself = false
+	_grass.enabled = false
+	assert_int(far).is_greater(near)
+
+
 func test_squares_out_of_reach_are_freed() -> void:
 	_carpet_at(LOOKS[0])
 	var first: Array[Vector2i] = []

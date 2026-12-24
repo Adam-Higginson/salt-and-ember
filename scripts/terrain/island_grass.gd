@@ -250,9 +250,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not enabled or not grows_by_itself or terrain == null:
 		return
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera != null:
-		tend(camera.global_position)
+	_tend_to_camera()
 	if _pusher == null or not is_instance_valid(_pusher):
 		_pusher = get_tree().get_first_node_in_group(PUSHER_GROUP) as Node3D
 	if _pusher == null or not _pusher.is_visible_in_tree():
@@ -269,7 +267,8 @@ func _process(delta: float) -> void:
 
 
 ## Takes how far off the grass grows from the player's setting. The squares
-## follow by themselves, unless a film is holding the grass where it grew it.
+## follow by themselves, unless a film is holding the grass where it grew it, or
+## the game is paused behind the settings: then those that show grow now.
 func apply_reach() -> void:
 	var share: float = PictureDetail.grass_share()
 	if share == _share:
@@ -278,8 +277,17 @@ func apply_reach() -> void:
 	for material: ShaderMaterial in [_blade_material, _flower_material]:
 		_set_fades(material)
 	_tended_at = Vector3.INF
-	if not is_processing() and _updated_at.is_finite():
-		update(_updated_at)
+	if not is_processing():
+		if _updated_at.is_finite():
+			update(_updated_at)
+	elif not can_process() and enabled and grows_by_itself and terrain != null:
+		_tend_to_camera()
+
+
+func _tend_to_camera() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null:
+		tend(camera.global_position)
 
 
 ## Has the blades lean away from [param at] (a foot on the ground), within
