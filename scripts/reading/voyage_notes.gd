@@ -5,10 +5,14 @@ extends RefCounted
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
+## Where the paintings are.
+const PAINTINGS: String = "res://assets/journal/"
 const ANSWER: StringName = &"home_page_answer"
-const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
+# The paintings are named here and read when a page wants one: held by the script,
+# all of them were read before the loading screen could show (#972).
+const SIGNALS: String = "res://assets/journal/an_answer.png"
 const FLAG: StringName = &"home_page_flag"
-const OUR_FLAG: Texture2D = preload("res://assets/journal/our_flag.png")
+const OUR_FLAG: String = "res://assets/journal/our_flag.png"
 const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
@@ -39,25 +43,39 @@ const UNREAD: Dictionary[StringName, StringName] = {
 }
 ## The bucket's box, on the left leaf of the cleaning spread.
 const BUCKET_TICK: Vector2 = Vector2(423, 845)
-const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
-const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
-const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
-const TUNE: Texture2D = preload("res://assets/journal/grans_song.png")
-const MONEY: Texture2D = preload("res://assets/journal/passage.png")
-const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
-const SUPPER_SAILS: Texture2D = preload("res://assets/journal/supper_sails.png")
-const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
-const LAMP: Texture2D = preload("res://assets/journal/lamp_for_the_wood.png")
-const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
-const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
-const WHALE: Texture2D = preload("res://assets/journal/starback.png")
-const STORM_PATH: Texture2D = preload("res://assets/journal/storm_path.png")
-const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
-const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
-const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
-const WRONG_FLAME: Texture2D = preload("res://assets/journal/wrong_flame.png")
-const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
-const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
+const HOUSEWORK: String = "res://assets/journal/housework.png"
+const SUPPER: String = "res://assets/journal/supper.png"
+const STEW: String = "res://assets/journal/grans_stew.png"
+const TUNE: String = "res://assets/journal/grans_song.png"
+const MONEY: String = "res://assets/journal/passage.png"
+const LOOKOUT: String = "res://assets/journal/lookout.png"
+const SUPPER_SAILS: String = "res://assets/journal/supper_sails.png"
+const BORROWED: String = "res://assets/journal/borrowed_key.png"
+const LAMP: String = "res://assets/journal/lamp_for_the_wood.png"
+const RETURNERS: String = "res://assets/journal/returners.png"
+const STUMP: String = "res://assets/journal/walking_stump.png"
+const WHALE: String = "res://assets/journal/starback.png"
+const STORM_PATH: String = "res://assets/journal/storm_path.png"
+const STORM_RESCUE: String = "res://assets/journal/storm_rescue.png"
+const STORM_BEACON: String = "res://assets/journal/storm_beacon.png"
+const STORM_PROMISE: String = "res://assets/journal/storm_promise.png"
+const WRONG_FLAME: String = "res://assets/journal/wrong_flame.png"
+const HIVES: String = "res://assets/journal/ask_the_bees.png"
+const PATCH: String = "res://assets/journal/bees_answered.png"
+
+
+## Every painting in the journal, to be read behind the title.
+static func pictures() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for file: String in ResourceLoader.list_directory(PAINTINGS):
+		if file.get_extension() == "png":
+			found.append(PAINTINGS + file)
+	return found
+
+
+## The painting at [param path], or none for an empty one.
+static func picture(path: String) -> Texture2D:
+	return null if path.is_empty() else load(path) as Texture2D
 
 
 static func record(state: DialogueState, entry: StringName, notify: bool = true) -> void:
@@ -242,7 +260,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				var quest: Quest = book.find(&"home_wood" if trip else &"home_sail")
 				var stage: QuestStage = book.current_stage(quest.id)
 				var words: String = stage.journal if stage != null else quest.journal
-				var art: Texture2D = RETURNERS if seen else LOOKOUT
+				var art: String = RETURNERS if seen else LOOKOUT
 				var route: String = "I drew the lights of the three beacons."
 				if not seen and state.is_set(&"home_grans_song"):
 					art = SUPPER_SAILS
@@ -292,7 +310,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 # One spread, filled in as the night goes on. The tune and what happened at the
 # stone wait until the fog has let go.
 static func _night(pages: Book, state: DialogueState) -> void:
-	var art: Texture2D = STORM_PATH
+	var art: String = STORM_PATH
 	var words: String = "The beacon’s out. The fog swallowed the jetty, then the lanes."
 	var clue: String = "Keep close to Clem. Up past Tess’s beans, through the wood gate to the shrine."
 	if state.is_set(&"home_night_rescue"):
@@ -357,10 +375,10 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		tasks.pencil_ticks.append(Vector2(70, 865))
 
 
-static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
-		left: String, right: String, right_art: Texture2D = null) -> void:
-	for page: BookPage in BookPage.spread(art, heading, left.split("\n"), right.split("\n"),
-			right_art):
+static func _pair(pages: Book, entry: StringName, art: String, heading: String,
+		left: String, right: String, right_art: String = "") -> void:
+	for page: BookPage in BookPage.spread(picture(art), heading, left.split("\n"),
+			right.split("\n"), picture(right_art)):
 		page.unread_flag = UNREAD[entry]
 		pages.pages.append(page)
 

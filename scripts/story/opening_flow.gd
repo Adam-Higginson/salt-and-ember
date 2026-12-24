@@ -39,6 +39,7 @@ const ENDING_SCENE: String = "res://scenes/prototype/intro/to_be_continued.tscn"
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
 const NightCheckpoint = preload("res://scripts/night/night_checkpoint.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 ## How much of a load is done once the scenes are off the disk, from 0 to 1.
 const SCENES_READ: float = 0.25
@@ -73,9 +74,11 @@ var scene: Node:
 	get:
 		return _scene
 
-var _pending: String = ""
+var _pending: PackedStringArray = []
 # The first scene's art, being read or held until the scene has it.
 var _art: SceneArt = null
+## The journal's paintings, held for as long as the flow is.
+var _journal: SceneArt = null
 var _panel: VoyageLoading
 var _loading: CanvasLayer
 # What covers going back to a save, if one is being gone back to.
@@ -100,10 +103,13 @@ func _exit_tree() -> void:
 	if is_instance_valid(_cover):
 		_cover.lift()
 	# A quit mid-load must let the worker finish before the script cache shuts down.
-	if not _pending.is_empty():
-		ResourceLoader.load_threaded_get(_pending)
+	for path: String in _pending:
+		ResourceLoader.load_threaded_get(path)
+	_pending.clear()
 	if _art != null:
 		_art.finish()
+	if _journal != null:
+		_journal.finish()
 
 
 ## Resume through the existing save restoration without a second menu.
@@ -240,7 +246,7 @@ func begin() -> void:
 		elif Boot.has_saved_voyage():
 			# Any voyage can be picked from the title, and an older one goes back here.
 			paths.append(SHIP_SCENE)
-		loaded = await _load_scenes(paths)
+		loaded = await _load_scenes(paths, not straight_back)
 		if loaded.is_empty():
 			return
 		# FlowBeat.make now retrieves the same packed scenes from Godot's cache.
@@ -318,9 +324,16 @@ static func beats_from_the_first_film() -> Array[FlowBeat]:
 	return from_film
 
 
-## Hold references until the flow has taken ownership of the cached scenes.
-func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
+## Hold references until the flow has taken ownership of the cached scenes. With
+## [param first_opens] the first is what opens, so its art is started on while
+## the others are still being read.
+func _load_scenes(paths: Array[String], first_opens: bool = false) -> Array[PackedScene]:
 	var scenes: Array[PackedScene] = []
+	if not Seeding.is_on():
+		for path: String in paths:
+			# With helpers: a big scene is read in half the time.
+			if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:
+				_pending.append(path)
 	for path: String in paths:
 		var packed: PackedScene = await _request(path, scenes.size(), paths.size())
 		if packed == null:
@@ -332,6 +345,8 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 				_cover = null
 			return []
 		scenes.append(packed)
+		if first_opens and scenes.size() == 1:
+			_start_art(packed)
 	if _panel != null:
 		_panel.progress = SCENES_READ
 	await get_tree().process_frame
@@ -342,11 +357,10 @@ func _load_scenes(paths: Array[String]) -> Array[PackedScene]:
 # screen moves. Its nodes would otherwise read it one file at a time as they come
 # in, with the game stopped.
 func _read_art(scene: PackedScene) -> void:
-	# Read on the spot, so a run lasts the same number of frames every time.
-	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+	if _art == null:
+		_start_art(scene)
+	if _art == null:
 		return
-	_art = SceneArt.new()
-	_art.start(SceneArt.named_in(scene))
 	while not _art.is_done():
 		var share: float = lerpf(SCENES_READ, LOADED, _art.progress())
 		if _cover != null:
@@ -356,25 +370,43 @@ func _read_art(scene: PackedScene) -> void:
 		await get_tree().process_frame
 
 
+func _start_art(scene: PackedScene) -> void:
+	# Read on the spot, so a run lasts the same number of frames every time.
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	_art = SceneArt.new()
+	_art.start(SceneArt.named_in(scene))
+
+
+# The journal's paintings, read behind the first scene and kept, so the journal
+# doesn't stop the game the first time it's opened.
+func _read_journal() -> void:
+	if _journal != null or Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	_journal = SceneArt.new()
+	_journal.start(Notes.pictures())
+	while is_inside_tree() and not _journal.is_done():
+		await get_tree().process_frame
+
+
 func _request(path: String, index: int, count: int) -> PackedScene:
 	# A worker thread finishes when the disk lets it, so the loading screen
 	# would last a different number of frames each run (#599).
 	if Seeding.is_on():
 		await get_tree().process_frame
 		return load(path) as PackedScene
-	if ResourceLoader.load_threaded_request(path, "PackedScene") != OK:
+	if not _pending.has(path):
 		return null
-	_pending = path
 	var fraction: Array[float] = []
 	while true:
 		await get_tree().process_frame
 		var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
 				path, fraction)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_pending = ""
+			_pending.erase(path)
 			return ResourceLoader.load_threaded_get(path) as PackedScene
 		if status != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_pending = ""
+			_pending.erase(path)
 			return null
 		if _cover != null and not fraction.is_empty():
 			_cover.progress = maxf(_cover.progress, SCENES_READ * (index + fraction[0]) / count)
@@ -449,6 +481,7 @@ func _play(beat: FlowBeat) -> void:
 	await FrameSettle.wait(get_tree())
 	# What the scene uses, it holds by now. The rest can go.
 	_art = null
+	_read_journal()
 	if _loading != null:
 		_loading.queue_free()
 		_loading = null
