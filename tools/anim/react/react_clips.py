@@ -38,45 +38,47 @@ sys.path.insert(0, os.path.dirname(HERE))
 from island_clips import FPS, IDLE, about, frame_of, reach, smooth, turned  # noqa: E402
 
 BODY = ("side", "back", "up", "bend", "turn", "tilt", "nod", "look", "cock", "shrug")
-HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey", "ez")
+HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey", "ez", "open")
 FEET = ("r_dy", "r_dz", "l_dy", "l_dz")
 # Seconds each part runs ahead (negative) or behind.
 LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "R": .03, "L": .08}
 
 
-def hand(x, ahead, height, fingers=(0, -.3, 1), thumb=(1, 0, 0), elbow=(-.7, .2, -1), held=1.0):
+def hand(x, ahead, height, fingers=(0, -.3, 1), thumb=(1, 0, 0), elbow=(-.7, .2, -1), held=1.0,
+         spread=1.0):
     return dict(held=held, wx=x, wy=-ahead, wz=height, fx=fingers[0], fy=fingers[1], fz=fingers[2],
-                tx=thumb[0], ty=thumb[1], tz=thumb[2], ex=elbow[0], ey=elbow[1], ez=elbow[2])
+                tx=thumb[0], ty=thumb[1], tz=thumb[2], ex=elbow[0], ey=elbow[1], ez=elbow[2],
+                open=spread)
 
 
 DOWN = dict(held=0.0)
-REST_HAND = hand(-.3, .1, .95, (0, 0, -1), (0, -1, 0), (0, 0, 0), held=0.0)
+REST_HAND = hand(-.3, .1, .95, (0, 0, -1), (0, -1, 0), (0, 0, 0), held=0.0, spread=0.0)
 REST_BODY = {name: 0.0 for name in BODY}
 REST_FEET = {name: 0.0 for name in FEET}
 
 # Palms out, fingers up: "not at me".
-WARD = hand(-.27, .36, 1.30, (-.15, -.25, 1), (1, -.1, 0), (-.8, .3, -1))
+WARD = hand(-.27, .25, 1.27, (-.15, -.25, 1), (1, -.1, 0), (-.7, .25, -1))
 # Flat on the chest.
-CHEST = hand(-.04, .20, 1.30, (1, -.1, .45), (0, -.1, 1), (-1, .2, -.5))
+CHEST = hand(-.05, .29, 1.30, (1, -.1, .45), (0, -.1, 1), (-1, .2, -.5))
 # Over the head.
 COVER = hand(-.17, .30, 1.38, (.8, -.1, .5), (0, -1, -.2), (-1, -.3, -.1))
 # By the face.
 FACE = hand(-.20, .30, 1.46, (.2, -.1, 1), (1, -.3, 0), (-1, .1, -.7))
 # Hands out low, "steady".
-STEADY = hand(-.34, .40, 1.08, (-.1, -1, .2), (1, 0, .25), (-1, .5, -.6))
+STEADY = hand(-.30, .27, 1.14, (-.1, -1, .35), (1, 0, .25), (-.9, .6, -.6))
 # Flung out.
-FLUNG = hand(-.52, .14, 1.24, (-1, -.3, .4), (0, -.4, 1), (-.3, .8, -1))
+FLUNG = hand(-.46, .08, 1.30, (-.8, -.2, .8), (.3, -.5, 1), (-.4, .8, -1))
 # Rubbing where it landed.
 SORE = hand(-.02, .22, 1.22, (1, -.1, .2), (0, -.1, 1), (-1, .2, -.6))
 # Up after them.
-POINT = hand(-.30, .46, 1.72, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7))
+POINT = hand(-.44, .34, 1.66, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7), spread=0.5)
 # Shading the eyes.
 BROW = hand(-.12, .24, 1.66, (1, -.1, .15), (0, -.2, -1), (-1, -.1, -.3))
 # Both arms up and waving.
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
 HIPS = hand(-.21, .02, 1.02, (.4, -.6, -.8), (.2, -1, .2), (-1, .5, .1))
-FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1))
-FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4))
+FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=0.0)
+FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=0.0)
 
 
 def at(time, body=None, right=None, left=None, feet=None):
@@ -131,9 +133,9 @@ def flinch(style):
 def duck(style):
     if style == "old":
         return [at(0),
-                at(.24, dict(back=.05, up=-.10, bend=9, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY),
-                at(.42, dict(up=-.12, turn=23, tilt=12, nod=16)),
-                at(.85, dict(up=-.07, bend=6, turn=10, tilt=4, nod=-2, look=-24, shrug=.5)),
+                at(.24, dict(back=.07, up=-.17, bend=17, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY),
+                at(.42, dict(up=-.20, bend=20, turn=23, tilt=12, nod=18)),
+                at(.85, dict(up=-.12, bend=11, turn=10, tilt=4, nod=-2, look=-24, shrug=.5)),
                 at(1.45, dict(up=-.03, bend=3, turn=4, tilt=0, look=-15), CHEST, DOWN),
                 at(2.00, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
                 at(2.20)]
@@ -229,8 +231,8 @@ def wow(style):
             at(.46, dict(back=.05, up=.02, bend=-14, turn=-14, tilt=-3, nod=-25, look=-20, shrug=.5),
                POINT, dict(CHEST, held=.8)),
             at(.62, dict(up=0, bend=-12, turn=-12)),
-            at(1.20, dict(turn=4, tilt=0, nod=-28, look=4, cock=-5), hand(-.12, .50, 1.80, (.05, -.6, .8))),
-            at(1.75, dict(turn=16, nod=-19, look=19, cock=0), hand(.05, .48, 1.68, (.3, -.7, .65))),
+            at(1.20, dict(turn=4, tilt=0, nod=-28, look=4, cock=-5), hand(-.50, .28, 1.76, (-.3, -.5, .8), spread=.5)),
+            at(1.75, dict(turn=16, nod=-19, look=19, cock=0), hand(-.36, .38, 1.56, (0, -.8, .6), spread=.5)),
             at(2.20, dict(back=.02, bend=-5, turn=6, nod=5, look=4, cock=7, shrug=0), CHEST, CHEST),
             at(2.45, dict(nod=-5)),
             at(2.95, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN, DOWN),
@@ -239,6 +241,17 @@ def wow(style):
 
 CLIPS = {"React_Flinch": flinch, "React_Duck": duck, "React_Hit": hit, "React_Wow": wow}
 STYLES = ("plain", "old", "child", "burly")
+
+
+# Breathing and weight under a held pose: (number, size, times a second, where in it).
+BREATH = (("bend", 2.4, 1.1, 0.0), ("nod", 3.0, 1.1, -1.0), ("up", .009, 1.1, .6),
+          ("tilt", 1.6, .7, 1.3), ("turn", 2.0, .55, 0.0))
+
+
+def alive(time, length):
+    """How much of [BREATH] there is: none as the clip starts and ends, all of it in between."""
+    edge = max(0.0, min(1.0, (time - .25) / .3, (length - time) / .3))
+    return edge * edge * (3 - 2 * edge)
 
 
 def tracks(keys):
@@ -312,7 +325,7 @@ class Body:
         return name in ("upperarm" + side, "lowerarm" + side, "hand" + side) \
             or bool(parent and self.rig.data.bones["hand" + side] in self.rig.data.bones[name].parent_recursive)
 
-    def pose(self, parts, time, frame):
+    def pose(self, parts, time, frame, length):
         bones, rest = self.rig.data.bones, self.rest
         idles = self.idles[frame % len(self.idles)]
         base = {}
@@ -322,6 +335,9 @@ class Body:
             base[n] = own[n].copy() if parent is None \
                 else base[parent.name] @ own[parent.name].inverted() @ own[n]
         body = {k: read(parts["body"], time - LAGS.get(k, 0), k) for k in BODY}
+        life = alive(time, length)
+        for name, size, rate, phase in BREATH:
+            body[name] += size * life * math.sin(math.tau * rate * time + phase)
         shift = Vector((body["side"], body["back"], body["up"]))
         now = {}
         for n in self.order:
@@ -342,7 +358,7 @@ class Body:
                 lift = body["shrug"] * (-16 if n.endswith("_l") else 16)
                 now[n] = about(now[n].translation, turned((0, 1, 0), lift)) @ now[n]
         for side, key in (("_r", "R"), ("_l", "L")):
-            self.arm(now, base, side, parts[key], time - LAGS[key])
+            self.arm(now, base, side, parts[key], time - LAGS[key], life)
         for side, key in (("_r", "r"), ("_l", "l")):
             self.leg(now, base, idles, side,
                      Vector((0, read(parts["feet"], time, key + "_dy"), read(parts["feet"], time, key + "_dz"))))
@@ -355,13 +371,17 @@ class Body:
                 parent = bones[n].parent.name
                 now[n] = now[parent] @ base[parent].inverted() @ base[n]
 
-    def arm(self, now, base, side, track, time):
+    def arm(self, now, base, side, track, time, life):
         held = max(0.0, min(1.0, read(track, time, "held")))
         if held <= .001:
             return
         rest = self.rest
         names = ("upperarm" + side, "lowerarm" + side, "hand" + side)
         goal = {k: read(track, time, k) for k in HAND}
+        # A held hand is never quite still, and the two never move together.
+        phase = 0.0 if side == "_r" else 2.1
+        goal["wz"] += .022 * life * math.sin(math.tau * 1.1 * time + phase - .7)
+        goal["wx"] += .014 * life * math.sin(math.tau * .8 * time + phase)
         mirror = Vector((-1 if side == "_l" else 1, 1, 1))
 
         wrist, fingers, thumb, elbow = (Vector([goal[part + axis] for axis in "xyz"]) * mirror
@@ -382,6 +402,19 @@ class Body:
         reach(now, names, was.translation.lerp(wrist, held), hangs.lerp(elbow, held), facing)
         del now[names[1] + "_offset"]
         self.follow(now, base, names[2])
+        self.unclench(now, base, names[2], goal["open"] * held)
+
+    def unclench(self, now, base, hand_bone, far):
+        """Opens the fingers from the idle's loose curl towards the straight ones at rest."""
+        bones, rest = self.rig.data.bones, self.rest
+        for n in self.order:
+            if bones[hand_bone] not in bones[n].parent_recursive:
+                continue
+            parent = bones[n].parent.name
+            curled = base[parent].inverted() @ base[n]
+            straight = rest[parent].inverted() @ rest[n]
+            turn = curled.to_quaternion().slerp(straight.to_quaternion(), max(0.0, min(1.0, far)))
+            now[n] = now[parent] @ Matrix.LocRotScale(curled.translation, turn, curled.to_scale())
 
     def leg(self, now, base, idles, side, lift):
         names = ("thigh" + side, "calf" + side, "foot" + side)
@@ -398,7 +431,7 @@ class Body:
     def make(self, clip, style):
         parts = tracks(CLIPS[clip](style))
         length = int(round(parts["body"][-1][0] * FPS))
-        frames = [self.pose(parts, frame / FPS, frame) for frame in range(length + 1)]
+        frames = [self.pose(parts, frame / FPS, frame, length / FPS) for frame in range(length + 1)]
         action = bpy.data.actions.new("%s_%s" % (clip, style))
         action.use_fake_user = True
         self.rig.animation_data.action = action

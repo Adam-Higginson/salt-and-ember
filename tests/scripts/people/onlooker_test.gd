@@ -135,6 +135,23 @@ func test_only_one_of_them_speaks() -> void:
 	assert_int(speaking).is_equal(1)
 
 
+func test_whoever_is_hit_speaks_over_somebody_talking_about_it() -> void:
+	_start()
+	var near: Crewmate = await _person(Vector3(-1, 0, -2))
+	var far: Crewmate = await _person(Vector3(1, 0, -3))
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_bool(Onlooker.of(near).is_speaking()).is_true()
+
+	var food: Node3D = Node3D.new()
+	_world.add_child(food)
+	Commotion.struck(far, food)
+	await physics_ticks(_runner, 2)
+
+	assert_bool(Onlooker.of(far).is_speaking()).is_true()
+	assert_bool(Onlooker.of(near).is_speaking()).is_false()
+
+
 func test_nobody_stirs_in_a_cutscene_or_a_conversation() -> void:
 	_start()
 	var conversation: Conversation = new_conversation(_player)

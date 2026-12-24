@@ -122,6 +122,12 @@ func is_speaking() -> bool:
 	return _playback.is_playing()
 
 
+## Cuts their line and noise short, and leaves the rest of the start to run.
+func hush() -> void:
+	_playback.stop()
+	_voice.stop()
+
+
 ## How far their chest is from [param point], in metres.
 func distance_to(point: Vector3) -> float:
 	return (crewmate.global_position + Vector3.UP * CHEST).distance_to(point)
@@ -179,9 +185,12 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 		return false
 	_next_body = _clock + settings.body_wait
 	var head_only: bool = kind == Commotion.Kind.FLY_PAST and _flights > settings.fly_tired_of
+	# Whoever it landed on has the floor, over anybody talking about it going by.
+	var hit: bool = kind == Commotion.Kind.STRUCK
 	var speaks: bool = may_speak and line_of != &"" and not head_only \
-			and (_clock >= _next_line or kind == Commotion.Kind.STRUCK) \
-			and not _is_somebody_speaking()
+			and (hit or (_clock >= _next_line and not _is_somebody_speaking()))
+	if speaks and hit:
+		_hush_the_others()
 	# A thrown thing must be ducked now; otherwise the near ones are quickest.
 	var delay: float = 0.0
 	if kind == Commotion.Kind.KNIFE:
@@ -361,6 +370,13 @@ func _is_somebody_speaking() -> bool:
 		if other != null and other.is_speaking():
 			return true
 	return false
+
+
+func _hush_the_others() -> void:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Onlooker = node as Onlooker
+		if other != null and other != self and other.is_speaking():
+			other.hush()
 
 
 func _child_of_type_walker() -> PersonWalker:

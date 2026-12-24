@@ -2319,6 +2319,8 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 # A start (#949) is made from one mannequin's stance. Played from the body's own,
 # each joint moving as far from how they stand as the clip moves from its first
 # frame, so nobody shuffles into another stance to jump, and it ends where it began.
+# The arms are only eased that way at each end: in between they're as they were made,
+# or a hand put up by the face would end somewhere else on everybody.
 static func _from_own_stance(move: Animation, idle: Animation) -> void:
 	for source: int in idle.get_track_count():
 		var type: Animation.TrackType = idle.track_get_type(source)
@@ -2333,18 +2335,38 @@ static func _from_own_stance(move: Animation, idle: Animation) -> void:
 			move.track_set_path(track, path)
 			move.track_insert_key(track, 0.0, idle.track_get_key_value(source, 0))
 			continue
+		var arm: bool = _is_arm(path)
 		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
 			# Last first: every key is measured from the first, which changes too.
 			if type == Animation.TYPE_ROTATION_3D:
 				var stands: Quaternion = idle.track_get_key_value(source, 0)
 				var from: Quaternion = move.track_get_key_value(track, 0)
 				var now: Quaternion = move.track_get_key_value(track, key)
-				move.track_set_key_value(track, key, (stands * from.inverse() * now).normalized())
+				var own: Quaternion = (stands * from.inverse() * now).normalized()
+				if arm:
+					var time: float = move.track_get_key_time(track, key)
+					own = now.slerp(own, _eased_to_own(time, move.length))
+				move.track_set_key_value(track, key, own)
 			else:
 				var at: Vector3 = idle.track_get_key_value(source, 0)
 				var first: Vector3 = move.track_get_key_value(track, 0)
 				var here: Vector3 = move.track_get_key_value(track, key)
 				move.track_set_key_value(track, key, at + here - first)
+
+
+static func _is_arm(path: NodePath) -> bool:
+	var bone: String = path.get_concatenated_subnames()
+	for part: String in ["Arm", "Hand", "Shoulder", "Proximal", "Intermediate", "Distal",
+			"Metacarpal"]:
+		if bone.contains(part):
+			return true
+	return false
+
+
+# How far the arms are the person's own at [param time]: wholly at each end of the clip.
+static func _eased_to_own(time: float, length: float) -> float:
+	var near: float = maxf(1.0 - time / 0.2, 1.0 - (length - time) / 0.4)
+	return smoothstep(0.0, 1.0, clampf(near, 0.0, 1.0))
 
 
 # A whole character's moves: each of its clips under the name the game asks
