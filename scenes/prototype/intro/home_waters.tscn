@@ -1583,6 +1583,10 @@ transform = Transform3D(-0.63920, -0.17217, -0.74952, 0.00000, 0.97462, -0.22388
 fov = 55.0
 far = 1200.0
 
+[node name="NellsStepIn" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "The foot of Nell's steps, where Clem waits for you before going in (nells_door.dlg): the end of the NellsWay route."
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -24.22, 14.3, 32.95)
+
 [node name="NellsStepTwin" type="Marker3D" parent="." groups=["marks"]]
 editor_description = "Where Clem stands to point out Tom's, Jo's and the hives (out_of_nells.dlg)."
 position = Vector3(-25.6, 14.35, 31.25)

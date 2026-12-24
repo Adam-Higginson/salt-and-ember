@@ -343,6 +343,11 @@ func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
 	pitch += deg_to_rad(pitch_degrees)
 
 
+## Whether the player has just been turning the view themselves.
+func is_steered() -> bool:
+	return _manual > 0.0
+
+
 ## Shakes the camera by up to [param metres], fading away: a blow landing.
 ## A stronger shake already running isn't weakened.
 func shake(metres: float, direction: Vector3 = Vector3.ZERO) -> void:

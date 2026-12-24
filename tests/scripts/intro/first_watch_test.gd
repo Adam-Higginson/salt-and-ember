@@ -655,6 +655,14 @@ func _favours_moment() -> HomeWaters:
 	return world
 
 
+func test_the_view_follows_a_twin_ahead_and_never_swings_back_to_one_behind() -> void:
+	var twin: Vector3 = Vector3(0, 0, -5)
+	var next: Vector3 = Vector3(0, 0, -9)
+	assert_bool(Watch.follows(Vector3.ZERO, twin, next)).is_true()
+	assert_bool(Watch.follows(Vector3(0, 0, -8), twin, next)).is_false()
+	assert_bool(Watch.follows(Vector3(0, 0, 40), twin, next)).is_false()
+
+
 func _moment(id: StringName) -> HomeWaters:
 	var preset: BeatPreset = BeatLibrary.find(id)
 	var world: HomeWaters = (load(preset.scene) as PackedScene).instantiate() as HomeWaters

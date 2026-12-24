@@ -7,6 +7,8 @@
 ~ start
 # A shot of its own, or the door opens behind the player's camera.
 @shot nells_step_shot cut
+# Behind the cut, in case they are still on their way.
+@place twin nells_step_in
 @face twin player
 @wait 0.4
 twin: Let's go inside.
