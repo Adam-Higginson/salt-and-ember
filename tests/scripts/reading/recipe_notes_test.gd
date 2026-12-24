@@ -41,6 +41,27 @@ func test_recipes_stay_behind_the_voyage_whatever_is_found_later() -> void:
 					.is_equal(index >= book.recipes_at)
 
 
+func test_something_found_out_later_is_added_and_makes_the_page_new_again() -> void:
+	for recipe: Recipe in Recipes.drawn():
+		if recipe.later_when == &"":
+			continue
+		var state: DialogueState = _with_book()
+		_happen(state, recipe.learned_by)
+		var before: Book = Book.new()
+		Recipes.append_to(before, state)
+		state.clear(recipe.unread_flag)
+
+		_happen(state, recipe.later_when)
+
+		assert_bool(state.is_set(recipe.unread_flag)).is_true()
+		var after: Book = Book.new()
+		Recipes.append_to(after, state)
+		assert_int(after.pages.size()).is_equal(before.pages.size())
+		assert_str(str(after.pages[1].lines)).is_not_equal(str(before.pages[1].lines))
+		for leaf: BookPage in after.pages:
+			assert_bool(BookView.fits(leaf)).override_failure_message(recipe.title).is_true()
+
+
 func test_no_section_until_something_is_learned() -> void:
 	var state: DialogueState = _with_book()
 	assert_int(_read(state).recipes_at).is_equal(-1)

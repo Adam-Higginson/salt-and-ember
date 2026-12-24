@@ -47,6 +47,11 @@ extends Node3D
 @export var aloft_lean: Vector3 = Vector3(-0.3, 0.0, 0.16)
 @export var aloft_scale: float = 0.95
 
+## Where a flask or jar sits in the hand, in the hand bone's own space from the
+## middle of the palm: stood across it with the fingers round. Its own size.
+@export var flask_grip: Transform3D = Transform3D(Basis(Vector3.RIGHT, PI / 2.0),
+		Vector3(0.0, 0.0, -0.1))
+
 ## Whether what's held is being shown by something else just now ([HandCooking]).
 var put_aside: bool = false
 
@@ -97,7 +102,8 @@ func _process(_delta: float) -> void:
 func _place() -> void:
 	var hand: Node3D = held_in()
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 and not put_aside \
-			and (_duel == null or (_duel.woodland_opponent == null and not _duel.showing_pan()))
+			and (_duel == null or ((_duel.woodland_opponent == null or is_flask()) \
+			and not _duel.showing_pan()))
 	_hold_in_front(visible and _held != null and _held.item.both_hands)
 	_hold_aloft(visible and _held != null and _held.item.held_aloft)
 	if not visible:
@@ -107,6 +113,11 @@ func _place() -> void:
 	var palm: Vector3 = _character.palm_contact(true)
 	var centre: Vector3 = hand.global_position + Vector3.DOWN * palm_drop \
 			if palm.is_zero_approx() else hand.to_global(palm)
+	if is_flask():
+		# Turns with the hand, all the way up to the mouth.
+		global_transform = Transform3D(hand.global_basis.orthonormalized(), hand.global_position) \
+				* Transform3D(flask_grip.basis, flask_grip.origin + palm)
+		return
 	if _held == null or not _held.is_vessel():
 		# A tool (the recipe book) or a piece of food moves with the hand
 		# itself, swinging as he walks: the book flat against the palm, food
@@ -180,6 +191,11 @@ func _hold_aloft(on: bool) -> void:
 		_torch.queue_free()
 		_torch = null
 		scale = Vector3.ONE * held_scale
+
+
+## Whether it's a flask or jar, held round its middle.
+func is_flask() -> bool:
+	return _held != null and Eater.is_eaten_from(_held.item)
 
 
 ## Whether the selected prop calls for fingers wrapped around a handle.

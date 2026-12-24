@@ -99,7 +99,7 @@ Food is modelled, not cubes: the vegetables are KayKit's (tomato, slices, lettuc
 | Grilled Cheese | Bread + cheese on a plate → sandwich. Melt butter in the hot frying pan (2s), add the sandwich, fry (6s). | Sandwich straight into the frying pan without butter (6s) |
 | Pan-fried Herring | Catch a herring, fillet it on the board (3 cuts), fry the fillet in the pan on the hob (6s). | A whole herring straight into the pan (9s) |
 | Pan-seared Crab | Hunt a crab ashore and pick up its meat; sear it in the pan on the hob (5s). The meat's quality is the crab's level. | None |
-| Hot Chocolate (the storm night only, #834) | Milk and chocolate in the pot on Nell’s range, then pour. It is never judged. | None |
+| Hot Chocolate (the storm night only, #834) | Milk and chocolate in the pot on Nell’s range, then pour. It is never judged. The last of it goes in a flask and fills every heart (#950). | None |
 
 Garden Salad, Tomato Soup, Spicy Tomato Soup, Pan-fried Herring and Pan-seared Crab work today, and the **journal** (reopen with J or View/Back) opens to show how to make each, a page a dish (`data/recipes/`; see Books). The hearth has two hobs (the soup hob, empty until you set the captain's pot on it, and the frying pan's); bowls are stacked on the crew table. Grilled Cheese still needs butter and the sandwich step.
 

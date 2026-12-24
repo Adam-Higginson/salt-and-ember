@@ -110,5 +110,6 @@ func _sleep(player: Player3D) -> void:
 	await _fade.fade_out(1.25)
 	if not _sleeping:
 		return
+	(player.get_node(^"Duellist") as Duellist).hearts.refill()
 	Game.dialogue.set_flag(&"home_twins_asleep")
 	fell_asleep.emit()

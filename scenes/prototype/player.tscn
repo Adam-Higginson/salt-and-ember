@@ -37,6 +37,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/land.tres" id="48_land"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/belt_lamp.tscn" id="849_lamp"]
 [ext_resource type="Script" path="res://scripts/player/pan_sling.gd" id="49_sling"]
+[ext_resource type="Script" path="res://scripts/player/eater.gd" id="50_eater"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_raosb"]
 radius = 0.4
@@ -308,6 +309,9 @@ script = ExtResource("21_lock")
 
 [node name="Duellist" type="Node" parent="."]
 script = ExtResource("22_duel")
+
+[node name="Eater" type="Node" parent="."]
+script = ExtResource("50_eater")
 
 [node name="Dodge" type="Node" parent="."]
 script = ExtResource("43_dodge")

@@ -415,6 +415,8 @@ func _cook(player: Player3D) -> void:
 		_feel.show_done(stew, PanFeel.DONE_COLOUR if _has(&"home_supper_missed") else PanFeel.GOLD)
 		await _nell_says_it()
 		Game.dialogue.set_flag(&"home_supper_served")
+		# A meal with your family mends you.
+		(player.get_node(^"Duellist") as Duellist).hearts.refill()
 		_dinner = Dinner.new()
 		add_child(_dinner)
 		_dinner.serve(get_parent() as Node3D, player)

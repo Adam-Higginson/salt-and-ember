@@ -13,8 +13,9 @@ extends Resource
 ## .tres files save them as numbers.
 enum StorageKind { NONE, FRIDGE, CUPBOARD, PANTRY }
 ## How a vessel is drawn: flat (a board or plate), a bowl, a pan with a long
-## handle, or a deep pot. New shapes go at the end (saved as numbers).
-enum VesselShape { FLAT, BOWL, PAN, POT }
+## handle, a deep pot, or a flask or jar you eat from yourself (see [Eater]).
+## New shapes go at the end (saved as numbers).
+enum VesselShape { FLAT, BOWL, PAN, POT, FLASK, JAR }
 ## What sort of food it is, to a creature that might be tempted by it. New kinds
 ## go at the end (saved as numbers).
 enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY }
@@ -72,6 +73,9 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## What sorts of food it is: honey cake is both bread and sweet. Empty for
 ## things nothing would eat.
 @export var food_kinds: Array[FoodKind] = []
+## Whether it fills every heart, however well it was made. Otherwise the stars
+## of what you cooked decide (see [method Eater.halves_from]).
+@export var heals_fully: bool = false
 ## Whether it can be thrown. Not for anything a job needs and can't be had twice: the
 ## sea doesn't give things back.
 @export var throwable: bool = true

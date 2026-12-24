@@ -25,6 +25,7 @@ const Lurker = preload("res://scripts/night/night_lurker.gd")
 const Kitchen = preload("res://scripts/night/night_kitchen.gd")
 const Startle = preload("res://scripts/night/night_startle.gd")
 const Props = preload("res://scripts/night/night_props.gd")
+const Flask = preload("res://scripts/night/night_flask.gd")
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 const THUD: AudioStream = preload("res://assets/audio/cooking/board_knock.tres")
@@ -66,6 +67,8 @@ const STOOLS: Array[Vector3] = [
 	Vector3(-0.14, 0.6, -0.61), Vector3(0.45, 0.6, -0.655), Vector3(1.04, 0.6, -0.595)]
 ## Between the twins' faces, from where Otis sits.
 const TWINS: Vector3 = Vector3(1.04, 1.2, -0.55)
+## Beyond the last mug, before they are handed round.
+const FLASK_AT: Vector3 = Vector3(0.79, TABLE_TOP, 0.2)
 const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d78")]
 ## The three of them from across the table, with the window over one shoulder and
 ## the door over the other.
@@ -88,6 +91,8 @@ var _vale: Crewmate
 var _clem_walk: GroundWalker
 var _mugs: Array[Node3D] = []
 var _steam: Array[CPUParticles3D] = []
+# Nell's flask on the table, for what's left once the mugs are full.
+var _flask: Node3D
 var _candle: Node3D
 var _arm: CarryArm
 var _vales_arms: Array[CarryArm] = []
@@ -161,6 +166,8 @@ func _set_out(first: int) -> void:
 		_lay_mugs()
 		for i: int in 3:
 			_pour(i, 1.0)
+		if not Game.dialogue.is_set(Flask.POURED):
+			Game.dialogue.set_flag(Flask.POURED)
 		_put_down_candle(CANDLE_ON_TABLE)
 		if first <= BEATS.find(&"hide"):
 			await _sit_down()
@@ -616,9 +623,16 @@ func _lay_mugs() -> void:
 		mug.position = Vector3(0.45 + (i - 1) * 0.17, TABLE_TOP, 0.2)
 		_mugs.append(mug)
 		_steam.append(null)
+	_flask = Props.flask()
+	stage.house.add_child(_flask)
+	_flask.position = FLASK_AT
+	_moved.append(_flask.queue_free)
 
 
 func _pour(i: int, amount: float) -> void:
+	if i == _mugs.size():
+		Props.fill_flask(_flask, amount)
+		return
 	Props.fill(_mugs[i], amount)
 	# As soon as you could stop: whatever comes in later reads every mug's steam.
 	if amount >= Kitchen.ENOUGH and _steam[i] == null:
@@ -642,7 +656,11 @@ func _three_mugs() -> void:
 	await stage.wait(0.6)
 	stage.fade.fade_in(0.5)
 	stage.notice.ask("Hold to pour")
-	await _kitchen.pour(_mugs, _pour)
+	# What's left goes in Nell's flask, the same way: one more slow pour.
+	await _kitchen.pour(_mugs, _pour, _flask, _speak_of_the_flask)
+	Props.cork(_flask, true)
+	stage.sound(CREAK, -12.0, 1.7)
+	Game.dialogue.set_flag(Flask.POURED)
 	stage.notice.clear()
 	await stage.wait(0.6)
 	await stage.fade.fade_out(0.5)
@@ -655,7 +673,14 @@ func _three_mugs() -> void:
 	await _drink()
 
 
+# Said while you pour, so it's a bubble: the banner would take the same button.
+func _speak_of_the_flask() -> void:
+	stage.voice.cue(&"what_is_left", 4.0)
+
+
 func _sit_down() -> void:
+	# In your bag by now.
+	_flask.hide()
 	var seats: Array[Node3D] = [stage.player, _otis, stage.clem]
 	var looks: Array[float] = [0.42, 0.5, 0.52]
 	for i: int in 3:

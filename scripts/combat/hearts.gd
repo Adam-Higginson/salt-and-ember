@@ -41,6 +41,20 @@ func hurt(amount: int = 1) -> void:
 		emptied.emit()
 
 
+## Gives [param amount] half-hearts back, stopping at a full bar. Nothing for
+## someone who is already down.
+func heal(amount: int) -> void:
+	if amount <= 0 or is_empty() or is_full():
+		return
+	_halves = mini(_halves + amount, _max_halves)
+	changed.emit(_halves)
+
+
+## Whether there's nothing to heal.
+func is_full() -> bool:
+	return _halves == _max_halves
+
+
 ## Fills every heart again.
 func refill() -> void:
 	if _halves == _max_halves:

@@ -18,6 +18,10 @@ extends Resource
 @export var spread: Texture2D = null
 ## What the right-hand leaf says, beside the steps on the left.
 @export_multiline var note: String = ""
+## What you write under the note later on, and the story flag that says when. It
+## makes the page new again.
+@export_multiline var later_note: String = ""
+@export_custom(PROPERTY_HINT_NONE, "story:condition") var later_when: StringName = &""
 ## The story flag that means the player has learned it.
 @export_custom(PROPERTY_HINT_NONE, "story:condition") var learned_by: StringName = &""
 ## The flag that keeps its place among the recipes, set when it's learned.

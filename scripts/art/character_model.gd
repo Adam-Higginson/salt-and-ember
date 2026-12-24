@@ -1024,6 +1024,12 @@ func hold(anim_name: StringName, at: float) -> bool:
 	return true
 
 
+## Cuts [param anim_name] short, if it's the action playing (see [method act]).
+func stop_acting(anim_name: StringName) -> void:
+	if _act_left > 0.0 and current_clip() == anim_name:
+		_act_left = 0.0
+
+
 ## Whether an action is playing (see [method act]).
 func is_acting() -> bool:
 	return _act_left > 0.0

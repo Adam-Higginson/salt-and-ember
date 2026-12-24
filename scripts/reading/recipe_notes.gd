@@ -16,6 +16,9 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 	for recipe: Recipe in drawn():
 		if recipe.learned_by == flag and _learn(state, recipe) and state.is_set(&"home_journal"):
 			state.set_flag(recipe.unread_flag)
+		elif recipe.later_when == flag and flag != &"" and state.is_set(recipe.page_flag) \
+				and state.is_set(&"home_journal"):
+			state.set_flag(recipe.unread_flag)
 
 
 ## An older voyage may have cooked a dish before its page was drawn.
@@ -60,6 +63,8 @@ static func append_to(pages: Book, state: DialogueState) -> int:
 		if fresh and unseen < 0:
 			unseen = pages.pages.size()
 		var note: PackedStringArray = recipe.note.split("\n", false)
+		if recipe.later_when != &"" and state.is_set(recipe.later_when):
+			note.append_array(recipe.later_note.split("\n", false))
 		for leaf: BookPage in BookPage.spread(recipe.spread, recipe.title, recipe.steps, note):
 			leaf.unread_flag = recipe.unread_flag
 			leaf.fresh = fresh

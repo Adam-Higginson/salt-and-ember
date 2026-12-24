@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"flask"
+display_name = "Flask"
+lore = "Keeps a warm drink warm, for when you need one."
+color = Color(0.72, 0.38, 0.2, 1)
+model_path = "res://assets/placeholder/night/flask.glb"
+model_size = Vector3(0.1, 0.2, 0.1)
+capacity = 1
+carried_whole = true
+throwable = false
+vessel_shape = 4

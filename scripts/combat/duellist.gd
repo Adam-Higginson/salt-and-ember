@@ -207,6 +207,7 @@ var _pan_home: Transform3D
 @onready var _detector: InteractionDetector3D = $"../InteractionDetector"
 @onready var _lock_on: LockOn = $"../LockOn"
 @onready var _spirit: LanternSpirit = $"../LanternSpirit"
+@onready var _eater: Eater = get_node_or_null(^"../Eater") as Eater
 @onready var _knife: Node3D = $"../Model/Knife"
 @onready var _trail: KnifeTrail = get_node_or_null("../KnifeTrail") as KnifeTrail
 @onready var _pan: Node3D = $"../Model/Pan"
@@ -266,6 +267,8 @@ func _physics_process(delta: float) -> void:
 			_landing = null
 			_land(cut)
 	_player.stride_factor = charge_walk_factor if combo.is_charging() else 1.0
+	if _eater != null and _eater.is_eating():
+		_player.stride_factor = 0.0
 
 
 func _process(delta: float) -> void:
@@ -618,6 +621,8 @@ func _dodge_is_ending() -> bool:
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
+	if _eater != null and _eater.has_food_in_hand():
+		return false
 	if _in_story_duel():
 		return true
 	var tool: HandTool = _player.toolbar.selected_tool()

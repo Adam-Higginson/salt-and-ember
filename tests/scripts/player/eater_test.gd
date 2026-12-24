@@ -1,0 +1,154 @@
+extends GameTestSuite
+## Tests for Eater (#950): what cooked food gives back, that it costs you a
+## moment, and that nothing but swallowing it uses it up.
+
+const JAR: Item = preload("res://data/items/jar.tres")
+const CRAB: Item = preload("res://data/items/pan_seared_crab.tres")
+const TOMATO: Item = preload("res://data/items/tomato.tres")
+const NightFlask = preload("res://scripts/night/night_flask.gd")
+
+
+# --- How much ----------------------------------------------------------------------
+
+func test_better_cooking_heals_more_and_the_best_fills_every_heart() -> void:
+	var most: int = 6
+	var last: int = 0
+	for stars: int in range(1, ItemInstance.MAX_QUALITY + 1):
+		var gives: int = Eater.halves_from(ItemInstance.new(CRAB, stars), most)
+		assert_int(gives).is_greater(last)
+		last = gives
+	assert_int(last).is_equal(most)
+
+
+func test_the_hot_chocolate_fills_every_heart_however_many_there_are() -> void:
+	var drink: ItemInstance = NightFlask.full().contents.get_contents()[0]
+
+	assert_int(Eater.halves_from(drink, 6)).is_equal(6)
+	assert_int(Eater.halves_from(drink, 14)).is_equal(14)
+
+
+# --- Drinking ------------------------------------------------------------------------
+
+func test_use_drinks_it_after_a_moment_standing_still_and_brings_the_knife_back() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	var hearts: Hearts = duellist_of(player).hearts
+
+	await press(runner, "use_tool")
+	runner.simulate_action_release("use_tool")
+	assert_bool(_eater(player).is_eating()).is_true()
+	assert_int(hearts.halves).is_equal(2)
+	var stood: Vector3 = player.global_position
+	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 20)
+	runner.simulate_action_release("move_up")
+	assert_float(player.global_position.distance_to(stood)).is_less(0.15)
+	await physics_ticks(runner, 100)
+
+	assert_bool(hearts.is_full()).is_true()
+	assert_bool(_eater(player).is_eating()).is_false()
+	assert_bool(_eater(player).has_food_in_hand()).is_false()
+	assert_object(player.toolbar.selected_tool()).is_not_null()
+
+
+func test_a_blow_breaks_it_off_and_you_keep_the_drink() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	_eater(player).begin()
+	await physics_ticks(runner, 10)
+
+	duellist_of(player).receive_hit(1, player.global_position + Vector3.FORWARD)
+	await physics_ticks(runner, 120)
+
+	assert_int(duellist_of(player).hearts.halves).is_equal(1)
+	assert_bool(_eater(player).is_eating()).is_false()
+	assert_bool(_eater(player).has_food_in_hand()).is_true()
+
+
+func test_putting_it_away_halfway_wastes_nothing() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	_eater(player).begin()
+	await physics_ticks(runner, 10)
+	var flask: int = player.toolbar.selected_index
+
+	player.toolbar.select_knife()
+	await physics_ticks(runner, 120)
+	player.toolbar.select(flask)
+
+	assert_int(duellist_of(player).hearts.halves).is_equal(2)
+	assert_bool(_eater(player).has_food_in_hand()).is_true()
+
+
+func test_with_every_heart_full_it_stays_shut() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	duellist_of(player).hearts.refill()
+	await physics_ticks(runner, 30)
+
+	assert_str(_eater(player).prompt()).is_empty()
+	assert_bool(_eater(player).begin()).is_false()
+	# And Use doesn't swing a knife you aren't holding.
+	assert_bool(duellist_of(player).is_knife_out()).is_false()
+
+
+func test_food_you_did_not_cook_and_an_empty_flask_are_no_use() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	duellist_of(player).hearts.hurt(4)
+
+	player.toolbar.add(ItemInstance.new(TOMATO))
+	assert_bool(_eater(player).can_eat()).is_false()
+	player.toolbar.add(ItemInstance.new(JAR))
+	assert_bool(_eater(player).can_eat()).is_false()
+
+
+# --- Keeping it ----------------------------------------------------------------------
+
+func test_a_save_keeps_whether_it_is_full() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	scene_runner(player.get_parent())
+	var full: Dictionary = player.toolbar.to_dict()
+	player.toolbar.top().contents.remove_item(_eater(player).food_in_hand())
+	var empty: Dictionary = player.toolbar.to_dict()
+
+	player.toolbar.restore(full)
+	assert_bool(_eater(player).has_food_in_hand()).is_true()
+	player.toolbar.restore(empty)
+	assert_bool(_eater(player).has_food_in_hand()).is_false()
+	assert_str(String(player.toolbar.top().item.id)).is_equal("flask")
+
+
+func test_with_a_full_bag_the_flask_waits_for_room_and_comes_once() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	while player.toolbar.add(ItemInstance.new(TOMATO)):
+		pass
+	var night: NightFlask = auto_free(NightFlask.new())
+	night.setup(player)
+	Game.dialogue.set_flag(NightFlask.POURED)
+
+	assert_bool(night.hand_over()).is_false()
+	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(1)
+	player.toolbar.take_top()
+	var held: int = player.toolbar.selected_index
+	assert_bool(night.hand_over()).is_true()
+
+	assert_int(player.toolbar.selected_index).is_equal(held)
+	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(NightFlask.IN_BAG)
+
+
+func _eater(player: Player3D) -> Eater:
+	return player.get_node(^"Eater") as Eater
+
+
+# On one heart, with the flask in hand.
+func _hurt_with_a_flask() -> Player3D:
+	var player: Player3D = new_player_3d_on_floor()
+	player.ready.connect(func() -> void:
+		duellist_of(player).hearts.hurt(4)
+		player.toolbar.add(NightFlask.full()), CONNECT_ONE_SHOT)
+	return player

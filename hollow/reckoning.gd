@@ -63,6 +63,8 @@ var _struck: bool = false
 var _spent: bool = false
 ## Whether you were locked on to it when it last went.
 var _was_locked: bool = false
+# What you carried as this stage began: a try that's lost costs you nothing you drank.
+var _carried: Dictionary = {}
 # How many times it has come in through a door, and the runs of blows since it last did.
 var _visits: int = 0
 var _tired: int = 0
@@ -140,6 +142,7 @@ func _come(spot: Vector3) -> void:
 
 func _reach(next: Act) -> void:
 	stage = next
+	_carried = _player.toolbar.to_dict()
 	_spent = false
 	_struck = false
 	_knocked = false
@@ -182,6 +185,8 @@ func _start_again() -> void:
 	_player.global_position = _place.to_global(player_start)
 	_player.reset_motion()
 	_player.reset_physics_interpolation()
+	_player.toolbar.restore(_carried)
+	_player.give_missing_tools()
 	var toward: Vector3 = _place.to_global(foe_start)
 	_player.face_towards(toward)
 	_player.camera_rig.look_along(toward - _player.global_position)

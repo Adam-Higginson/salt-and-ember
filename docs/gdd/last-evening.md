@@ -152,6 +152,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **The fright.** As the door goes, all three start, turn to it and drop their mugs (`night_startle.gd`).
 - **Outside**, Vale turns on the step: the beacon has gone out, and everyone is to run for the ships. They are still there behind it (`night_fleet.gd`), until the fog rolls over them one at a time. Then it takes Otis and Vale, and the torch with them. The twins are alone, and the stone is Clem's idea.
 - **One recipe, no story page and no XP.** Hot chocolate goes in the journal's Recipes section, and the pot icon flashes, as soon as the pot is ready (`home_hot_chocolate`). Nothing else here is a thing to remember, and it earns no XP: it is comfort, not practice. The night's own page starts with the dark beacon, as before. The night's first checkpoint is still the rescue, so leaving during the house means going to bed again.
+- **What's left goes in Nell's flask (#950).** A fourth slow pour after the mugs. It waits for room in a full bag, and one drink from it fills every heart. The first time, a line is added to the recipe's page and the pot icon flashes again. The sea takes the flask with everything else.
 - **Still rough:** some sounds are placeholders. To try it, press F3 in a debug build and pick a moment under *The night in Nell's house*, or run home waters with `-- --whatever-you-hear`. The staging is in `scripts/night/night_house.gd`.
 
 **The knocking at Nell's (#876).** The night's boss.

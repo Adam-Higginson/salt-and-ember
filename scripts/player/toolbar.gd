@@ -302,6 +302,13 @@ func select_previous() -> void:
 	_step(-1)
 
 
+## Selects the first tool that cuts, if there is one.
+func select_knife() -> void:
+	var slot: int = _knife_slot()
+	if slot != -1:
+		select(slot)
+
+
 ## Everything on it as plain data, for a save: each slot's tool or item, the slot
 ## selected and the pan on your back.
 func to_dict() -> Dictionary:

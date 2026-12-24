@@ -279,7 +279,9 @@ func take_up(mugs: Array[Node3D]) -> void:
 
 ## Each mug in turn, after [method take_up]. [param on_fill] is told how full
 ## each one is getting.
-func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
+## [param last], if there is one, is poured after them, from what's left.
+func pour(mugs: Array[Node3D], on_fill: Callable, last: Node3D = null,
+		before_last: Callable = Callable()) -> void:
 	var steam: CPUParticles3D = Props.steam_over(_model)
 	steam.position.y = 0.17
 	steam.emission_sphere_radius = 0.08
@@ -288,6 +290,9 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 	for i: int in mugs.size():
 		await _pour_one(i, mugs[i], level, on_fill)
 		level -= A_MUG
+	if last != null:
+		before_last.call()
+		await _pour_one(mugs.size(), last, level, on_fill)
 	steam.queue_free()
 	await _drain(_edge_now())
 	# The pot stays in their hands until the picture has gone. Put down here, it
@@ -295,7 +300,8 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 
 
 func _lip_over(mug: Node3D) -> Vector3:
-	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2, 0.012)
+	var tall: float = mug.get_meta(&"tall", 0.0)
+	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2 + tall, 0.012)
 
 
 ## How much higher the lip is held while the pot is level or nearly: its foot is
