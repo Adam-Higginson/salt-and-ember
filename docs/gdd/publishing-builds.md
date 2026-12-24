@@ -14,4 +14,5 @@ Anyone can download the latest build from the repo's **Releases** page: a Window
 - **A pull request that changes how builds are made does a dry run:** the same build, kept as a download on the workflow run (for a week) instead of published.
 - Credits for every pack, font and sound go in `CREDITS.txt`, which ships in every zip with the fonts' licences.
 - To try a build without publishing: `tools/build/export.sh` in Git Bash (needs the art and the Godot export templates). The builds land in `builds/`.
+- NVIDIA's DLSS files are left out of every published build. `WITH_NVIDIA=1 tools/build/export.sh` makes one with them, for your own computers only (`docs/dlss.md`).
 
