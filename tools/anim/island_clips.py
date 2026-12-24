@@ -294,8 +294,10 @@ def make(name, source, out):
     print("CLIP", name, length, "frames", path)
 
 
-words = sys.argv[sys.argv.index("--") + 1:]
-source, out = os.path.abspath(words[0]), os.path.abspath(words[1])
-os.makedirs(out, exist_ok=True)
-for name in words[2:] or CLIPS:
-    make(name, source, out)
+# react_clips.py borrows the arm and the curve from here.
+if __name__ == "__main__":
+    words = sys.argv[sys.argv.index("--") + 1:]
+    source, out = os.path.abspath(words[0]), os.path.abspath(words[1])
+    os.makedirs(out, exist_ok=True)
+    for name in words[2:] or CLIPS:
+        make(name, source, out)

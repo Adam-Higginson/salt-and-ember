@@ -13,3 +13,4 @@ role = "night-owl writer"
 color = Color(0.3, 0.45, 0.7, 1)
 loved = Array[ExtResource("1_nj3o6")]([ExtResource("3_m7e8p")])
 liked = Array[ExtResource("1_nj3o6")]([ExtResource("2_n87qc")])
+reaction_voice = 2

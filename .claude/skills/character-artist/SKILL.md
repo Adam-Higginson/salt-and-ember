@@ -34,6 +34,13 @@ A beard, moustache, hat or grey hair on the body is kept as it is and the new fa
    Before building another candidate, read the user's notes: `candidates/NNN/feedback.md` beside each candidate (or `python tools/character/character.py status <name>`, whose `feedback` fields hold them). They write it in the Cast browser (World > Cast). Act on it, and say in the recipe's `notes` which you acted on. Never edit that file.
 8. When the user approves (in the Cast browser, or in chat): `python tools/character/character.py approve <name> <n>`, commit the recipe and the cast file on a branch, and say the art changed so it can be backed up.
 
+## Their startles
+Every character reacts to the knife, thrown things and fly-pasts (#949), so a new one isn't finished without:
+- **The four clips** in the cast file (`React_Flinch`, `React_Duck`, `React_Hit`, `React_Wow`). A new cast file starts with the `plain` ones; point them at `old`, `child` or `burly` under `assets/third_party/characters/islanders/clips/reactions/` if that suits them better. A test fails without them.
+- **`reaction_voice`** on their `Person` (`SILENT` if they make no noise). A test fails while it is unset.
+- Lines of their own in `data/dialogue/reactions.dlg` if their voice asks for them (`docs/voice.md`); without, they say anybody's.
+Watch them flinch in the game before calling it done: a body unlike the others may put a hand through itself.
+
 ## Revising a character
 Change the recipe and build: a new numbered candidate appears beside the old ones and the approved character is untouched. Compare the new `look.png` with the approved one's. Only `approve ... --replace`, on the user's say-so, changes what the game uses.
 

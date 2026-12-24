@@ -9,3 +9,4 @@ display_name = "Otis"
 role = "button collector"
 color = Color(0.23, 0.61, 0.66, 1)
 voice_pitch = 1.27
+reaction_voice = 6

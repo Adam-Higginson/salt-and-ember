@@ -9,3 +9,4 @@ display_name = "Ash"
 role = "bell counter"
 color = Color(0.7, 0.32, 0.27, 1)
 voice_pitch = 1.18
+reaction_voice = 6

@@ -11,6 +11,9 @@ const LOVED_WEIGHT: int = 3
 const LIKED_WEIGHT: int = 2
 const OTHER_WEIGHT: int = 1
 
+## The kinds of voice there are sounds for. Add at the end: files save the number.
+enum Voice { UNSET, SILENT, WOMAN, MAN, OLD_WOMAN, OLD_MAN, CHILD }
+
 ## Stable internal name (e.g. &"wren"). Saves will refer to this, so don't change it.
 @export var id: StringName = &""
 @export var display_name: String = ""
@@ -24,6 +27,9 @@ const OTHER_WEIGHT: int = 1
 ## How high the beeps under their words are ([TalkingBeeps]): 1 is the
 ## ordinary beep, lower is deeper, higher is brighter.
 @export var voice_pitch: float = 1.0
+## Which gasps, yelps and laughs they make when startled ([ReactionVoices]).
+## Everybody needs one; [code]SILENT[/code] is a choice.
+@export var reaction_voice: Voice = Voice.UNSET
 ## Real seconds they'll wait for their order before leaving.
 @export var patience_seconds: float = 120.0
 

@@ -6,3 +6,4 @@
 script = ExtResource("1_person")
 id = &"hero"
 role = "player"
+reaction_voice = 1

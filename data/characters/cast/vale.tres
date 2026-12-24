@@ -17,7 +17,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Hands_Open": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
-&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb"
+&"Talk_with_Left_Hand_on_Hip": "res://assets/third_party/meshy/fisherman/anim/animation_glb.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Idle": "Long_Breathe_and_Look_Around"

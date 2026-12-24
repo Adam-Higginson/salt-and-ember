@@ -17,6 +17,9 @@ signal greeted(who: Crewmate, whom: Node3D)
 ## Emitted when somebody standing in company says something to somebody.
 signal chatted(who: Crewmate, whom: Crewmate)
 
+## The group it's in so an [Onlooker] can take a wave over (#949).
+const WAVERS: StringName = &"wavers"
+
 ## The file of short lines they greet each other with.
 @export var file: StringName = &"home_greetings"
 ## How near two people come before they greet, in metres.
@@ -64,6 +67,7 @@ func _ready() -> void:
 	_remarks = DialogueLibrary.remarks(file)
 	_company = DialogueLibrary.remarks(company_file)
 	add_to_group(Chatter.GROUP)
+	add_to_group(WAVERS)
 	# The conversation may be ready after us.
 	_find_conversation.call_deferred()
 
@@ -78,8 +82,27 @@ func _physics_process(delta: float) -> void:
 
 
 ## Cuts off the line being said, if any: something matters more.
-func hush() -> void:
-	_playback.stop()
+func hush(keep_waiting: bool = false) -> void:
+	_playback.stop(keep_waiting)
+
+
+## Whether [param animator] is making one of its waves or gestures.
+func is_waving(animator: CrewAnimator) -> bool:
+	return _waves.has(animator) and _clock < _waves[animator]
+
+
+## Lets go of [param who]'s wave and head: something has startled them.
+func yield_to(who: Crewmate) -> void:
+	for animator: CrewAnimator in _waves.keys():
+		if is_instance_valid(animator) and animator.crewmate == who:
+			if _clock < _waves[animator]:
+				animator.release_pose()
+			_waves.erase(animator)
+	for model: CharacterModel in _looks.keys():
+		if is_instance_valid(model) and who.is_ancestor_of(model):
+			model.watch = null
+			model.turn_head(0.0, 0.1)
+			_looks.erase(model)
 
 
 # A conversation or a cutscene has begun: it has their heads and hands from here.
@@ -170,7 +193,8 @@ func _is_free(islander: Islander) -> bool:
 	if not islander.can_process() or not islander.is_physics_processing():
 		return false
 	var who: Crewmate = islander.crewmate
-	if who == null or who.directed or not who.is_present() or islander.is_busy():
+	if who == null or who.directed or not who.is_present() or islander.is_busy() \
+			or Onlooker.is_busy_reacting(who):
 		return false
 	var conversation: Conversation = Conversation.find(self)
 	return (conversation == null or not conversation.is_active()) \
@@ -269,6 +293,8 @@ func _gesture(islander: Islander, clip: StringName) -> float:
 # whether they did.
 func _speak(people: Array[Crewmate], lines: Array[Remark]) -> bool:
 	if _playback.is_playing():
+		return false
+	if Onlooker.anybody_speaking(get_tree()):
 		return false
 	var speakers: Dictionary[StringName, Speaker] = {}
 	var places: Dictionary[StringName, Vector3] = {}

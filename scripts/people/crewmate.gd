@@ -16,6 +16,10 @@ const GROUP: StringName = &"crew"
 @export var talk: StringName = &""
 ## How fast they turn to face you, in degrees a second.
 @export var turn_speed: float = 240.0
+## Whether they start at a knife swung near them, things thrown at them and you
+## flying past (#949, see [Onlooker]). On for everybody: turning it off is the
+## deliberate act.
+@export var reacts: bool = true
 
 ## Their head, where their words come from: what they say in passing floats
 ## up beside it in a speech bubble (see [Speaker] and [Chatter]).
@@ -42,6 +46,10 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_reach.interacted.connect(start_talking)
 	_reach.describe_interact = func(_player: Player3D) -> String: return prompt()
+	if reacts and not has_node(^"Onlooker"):
+		var onlooker: Onlooker = Onlooker.new()
+		onlooker.name = "Onlooker"
+		add_child(onlooker)
 
 
 func _process(delta: float) -> void:
@@ -65,12 +73,28 @@ func start_talking(player: Player3D) -> bool:
 	return conversation.begin(talk, player, self)
 
 
+## Counts every time somebody turns them, so whoever turned them knows whether
+## they've been turned since.
+var turns: int = 0
+
+
 ## Turns to face [param point], a place in the world.
 func face_towards(point: Vector3) -> void:
 	var away: Vector3 = to_local(point)
 	if Vector2(away.x, away.z).length() < 0.01:
 		return
 	_facing = atan2(-away.x, -away.z)
+	turns += 1
+
+
+## The turn from how they stand, in radians: what [method face_towards] sets,
+## so it can be put back.
+var facing: float:
+	get:
+		return _facing
+	set(angle):
+		_facing = angle
+		turns += 1
 
 
 ## Turns back to how they stand when left alone.
