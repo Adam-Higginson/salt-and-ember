@@ -14,3 +14,4 @@ color = Color(0.6, 0.5, 0.75, 1)
 loved = Array[ExtResource("1_nllmq")]([ExtResource("3_v5s6m")])
 liked = Array[ExtResource("1_nllmq")]([ExtResource("2_7xju1")])
 patience_seconds = 180.0
+reaction_voice = 4

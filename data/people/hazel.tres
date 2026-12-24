@@ -16,3 +16,4 @@ loved = Array[ExtResource("1_beee6")]([ExtResource("4_xg4k3")])
 liked = Array[ExtResource("1_beee6")]([ExtResource("3_tul2r")])
 disliked = Array[ExtResource("1_beee6")]([ExtResource("2_gvxi2")])
 patience_seconds = 150.0
+reaction_voice = 2

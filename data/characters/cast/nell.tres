@@ -31,7 +31,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Hello": "res://assets/third_party/characters/nell_rebuilt/hello.glb",
 &"Bench_Bowl": "res://assets/third_party/characters/nell/clips/approved/Bench_Bowl.glb",
 &"Bench_Light": "res://assets/third_party/characters/nell/clips/approved/Bench_Light.glb",
-&"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb"
+&"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Hit.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Idle": "Long_Breathe_and_Look_Around",

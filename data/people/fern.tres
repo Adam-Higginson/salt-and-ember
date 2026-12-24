@@ -9,3 +9,4 @@ display_name = "Fern"
 role = "gardener's apprentice"
 color = Color(0.79, 0.58, 0.21, 1)
 voice_pitch = 0.97
+reaction_voice = 2

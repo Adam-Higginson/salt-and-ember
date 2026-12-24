@@ -1092,6 +1092,18 @@ Open `scenes/prototype/intro/home_forage.tscn`. **Bushes** and **Coins** hold wh
 - **How much:** set **Coins** on a coin find. A bush gives one of its **Item**, and **Fruit** is the part that disappears when it's picked.
 - Known limit: a find on a rock, a deck or a step sinks to the ground beneath it, because only the terrain counts as ground. A new item is a file in `data/items` (copy `loaf.tres`: its colour and size draw the greybox).
 
+## Startles
+
+People start when you swing the knife near them, throw things past or at them, or fly past on the chains. Anyone you add does it with nothing to set up.
+
+- **Try it:** F6 on a scene with people, or F5 and walk up to somebody. Swing the knife (the knife's slot, then Use). Press it again and again: they get cross, then ignore you.
+- **Give somebody their own line:** open `data/dialogue/reactions.dlg` and add a section, `~ nell_fly_two [on flypast]` with `nell: Mind the washing!` under it. The name before the colon is the file name in `data/people`; `anyone:` is for lines anybody may say. The moments are `knife`, `thrown`, `struck`, `flypast`, `grumble`, `cross_knife`, `cross_thrown` and `enough`. Somebody with `grumble` lines of their own always grumbles at a fly-past instead of cheering.
+- **Tune it:** double-click `data/reactions.tres` and change the numbers in the Inspector: how near the knife counts, how often they'll speak, how much it takes before they've had enough.
+- **Their noise:** in `data/people/<name>.tres`, **Reaction Voice**.
+- **How they move:** their cast file (`data/characters/cast/<name>.tres`) names the four `React_` clips. Change `plain` in the path to `old`, `child` or `burly`.
+- **Turn one person off:** select them in the scene and untick **Reacts** in the Inspector.
+- **Watch a clip on its own:** open `tools/anim/react/react_moves.blend` in Blender; each is an action named for its clip and style.
+
 ## Beats
 
 A beat is a story moment you can start at. Beats are files in `data/beats/`.

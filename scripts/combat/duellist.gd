@@ -638,6 +638,7 @@ func _on_cut_started(cut: KnifeCut) -> void:
 	_landing = cut
 	_land_left = cut.hit_at
 	cut_started.emit(cut)
+	Commotion.swing(get_tree(), _player.global_position)
 
 
 # Takes the parry window's length and its perfect part from the pan you carry.

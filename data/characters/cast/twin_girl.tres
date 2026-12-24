@@ -267,6 +267,10 @@ whole_clips = Dictionary[StringName, String]({
 &"Row_Dread": "res://assets/third_party/characters/twin_girl/clips/approved/Row_Dread.glb",
 &"Hold_Tighter": "res://assets/third_party/characters/twin_girl/clips/approved/Hold_Tighter.glb",
 &"Drink_Flask": "res://assets/third_party/characters/twin_girl/clips/approved/Drink_Flask.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Flinch.glb",
+&"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Duck.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Hit.glb",
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Wow.glb",
 &"Stir_Pot": "res://assets/third_party/characters/twin_girl/clips/approved/Stir_Pot.glb",
 &"Flag_Ready": "res://assets/third_party/characters/twin_girl/clips/approved/Flag_Ready.glb",
 &"Flag_Wave": "res://assets/third_party/characters/twin_girl/clips/approved/Flag_Wave.glb"

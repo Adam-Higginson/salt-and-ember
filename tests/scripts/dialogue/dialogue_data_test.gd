@@ -65,6 +65,9 @@ func test_everyone_who_speaks_is_somebody_in_the_catalog() -> void:
 	var catalog: Catalog = Catalog.load_default()
 	for id: StringName in DialogueLibrary.all_ids():
 		for speaker: StringName in _read(id).speakers():
+			# A reaction anybody may say is said by whoever was startled.
+			if id == Onlooker.FILE and speaker == Onlooker.ANYONE:
+				continue
 			assert_object(catalog.find_person(speaker)) \
 					.override_failure_message("%s.dlg: nobody is called '%s'" % [id, speaker]) \
 					.is_not_null()

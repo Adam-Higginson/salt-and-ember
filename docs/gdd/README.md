@@ -72,6 +72,7 @@ The player character, crafts and XP, the pause and inventory screens, the free t
 Proper conversations (you face each other, people remember), overheard bubbles, cutscene cues, and reading books.
 
 - Conversations
+- Startles
 - Books
 
 ## [Quests](quests.md)

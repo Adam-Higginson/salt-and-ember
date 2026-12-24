@@ -9,3 +9,4 @@ display_name = "Bea"
 role = "keeps the terraces"
 color = Color(0.5, 0.62, 0.38, 1)
 voice_pitch = 1.1
+reaction_voice = 4

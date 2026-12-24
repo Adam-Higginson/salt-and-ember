@@ -9,3 +9,4 @@ display_name = "Captain"
 role = "the ship's captain, a gruff heron in a raincoat"
 color = Color(0.56, 0.62, 0.68, 1)
 voice_pitch = 0.72
+reaction_voice = 1
