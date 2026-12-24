@@ -88,6 +88,11 @@ What hunts you in Nell's house, breathing (assets/third_party/elevenlabs/house/)
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, under a commercial
 licence. Not CC0: kept out of the public repository.
 
+The spyglass, the call of a sighting and the quay crowd's murmurs
+(assets/third_party/elevenlabs/quay/) were generated with ElevenLabs (elevenlabs.io),
+eleven_text_to_sound_v3, under a commercial licence. Not CC0: kept out of the public
+repository.
+
 The shrine wood's soundscape (assets/third_party/elevenlabs/shrine_wood/: wind,
 insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) was
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept

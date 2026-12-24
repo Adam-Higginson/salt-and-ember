@@ -35,6 +35,11 @@ func _process(delta: float) -> void:
 	if _age < 0.0:
 		return
 	if previous < 0.0:
+		var talk: Conversation = Conversation.find(self)
+		if talk != null and talk.is_active():
+			# Not over somebody's words.
+			_age = -2.0
+			return
 		var nearby: Array[int] = []
 		for index: int in shoals:
 			if camera.global_position.distance_to(centre(index)) < 100.0:

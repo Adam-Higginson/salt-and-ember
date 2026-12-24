@@ -25,6 +25,9 @@ enum Mood {
 	WALK,
 }
 
+## How many of their own lines go by before a quiet speaker moves again.
+const GESTURE_LINES: int = 4
+
 ## Who this animates: their lines are the ones they talk through.
 @export var crewmate: Crewmate
 ## The model whose animations play. Its file brings them.
@@ -70,7 +73,8 @@ var _mood: Mood = Mood.IDLE
 ## How many lines they've said in the conversation under way.
 var _lines: int = 0
 var _greetings: int = 0
-var _gestured: bool = false
+## The line they last moved their hands on.
+var _gestured: int = 0
 ## Whether their walker is moving them just now.
 var _walking: bool = false
 ## What the conversation has them doing, whether or not they're walking.
@@ -155,7 +159,7 @@ func hear_walking(moving: bool) -> void:
 ## it's with them, they listen until they speak.
 func hear_start(partner: Crewmate) -> void:
 	_lines = 0
-	_gestured = false
+	_gestured = 0
 	_involved = partner != null and partner == crewmate
 	if _involved:
 		_set_mood(Mood.LISTEN)
@@ -189,7 +193,7 @@ func hear_choices() -> void:
 func hear_end() -> void:
 	_involved = false
 	_lines = 0
-	_gestured = false
+	_gestured = 0
 	_set_mood(Mood.IDLE)
 
 
@@ -314,8 +318,13 @@ func _show_character() -> void:
 		# Let the first gesture finish while the player reads. Waiting for
 		# an answer uses the ordinary stance, including its individual timing.
 		character.idle_animation = &"Idle"
-		if _mood == Mood.TALK and _lines == 1 and not _gestured:
-			_gestured = true
+		# Somebody with a lot to say moves again every few lines.
+		if _mood == Mood.TALK and _lines > 0 \
+				and (_gestured == 0 or _lines - _gestured >= GESTURE_LINES):
+			if _gestured > 0:
+				_greetings += 1
+				wanted = animation
+			_gestured = _lines
 			character.direct(wanted, &"once")
 		elif _mood == Mood.LISTEN:
 			character.release_pose()
