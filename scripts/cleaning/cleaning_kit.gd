@@ -11,6 +11,8 @@ var used: Array[float] = [0.0, 0.0]
 var deposited: float = 0.0
 var dirt: float = 0.0
 var water: float = 1.0
+## How much a load clouds the water. A bucket kept for several jobs clouds slowly.
+var clouding: float = 1.0
 
 
 ## Transfer what actually came off the surface, even for a partial squeeze.
@@ -20,7 +22,7 @@ func squeeze(tool: Tool, amount: float) -> float:
 	if tool == Tool.SPONGE:
 		var returned: float = deposited * drained / maxf(used[tool] + drained, .00001)
 		deposited = maxf(0., deposited - returned)
-		dirt = minf(1.0, dirt + (drained - returned) * CAPACITY)
+		dirt = minf(1.0, dirt + (drained - returned) * CAPACITY * clouding)
 	return drained
 
 

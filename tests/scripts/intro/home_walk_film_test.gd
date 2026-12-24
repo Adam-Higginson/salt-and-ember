@@ -375,3 +375,51 @@ func test_back_on_his_pole_he_is_his_own_size_again() -> void:
 	await physics_ticks(_runner, 300)
 	assert_bool(bow.is_away).is_false()
 	assert_vector(bow.face.scale).is_equal_approx(size_on_pole, Vector3.ONE * 0.01)
+
+
+func test_holding_skip_gets_you_through_every_part_from_the_title_to_walking() -> void:
+	# Set up as New Game does: the film on, and the menu's sweep in to the island
+	# before it.
+	OpeningFlow.default_beats()[0].prepare.call(_world)
+	# In the tree, so it builds itself and is freed with the world.
+	var menu: VoyageMenu = VoyageMenu.new()
+	menu.visible = false
+	_world.add_child(menu)
+	_world.title.voyage_menu = menu
+	_world.title.press()
+	# The question waits for the name's sparks to clear.
+	for i: int in 300:
+		if _world.title.choice.is_open():
+			break
+		await physics_ticks(_runner, 1)
+	_world.title.choice.choose(PlayerLook.Body.GIRL)
+	var talk: Conversation = _walk.conversation
+	Input.action_press(Conversation.SKIP_ACTION)
+	await physics_ticks(_runner, 90)
+	# The sweep is skipped, and the hold that did it has skipped nothing more.
+	assert_int(_world.title.phase).is_equal(HomeTitle.Phase.DONE)
+	assert_str(String(talk.section())).is_equal("credit")
+	# Credit and legend; then the black and the film up to its question.
+	for part: String in ["island_wide", "bench"]:
+		await _hold_to_skip()
+		assert_str(String(talk.section())).is_equal(part)
+		assert_bool(_walk.player.controls_enabled).is_false()
+	talk.press()
+	await physics_ticks(_runner, 4)
+	await _hold_to_skip()
+	await physics_ticks(_runner, 120)
+	assert_bool(talk.is_active()).is_false()
+	assert_bool(_walk.player.controls_enabled).is_true()
+	var twin: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	assert_bool((twin.get_node(^"Walker") as PersonWalker).is_leading).is_true()
+	assert_bool((_world.get_node(^"Islanders/Neighbours/Nell") as Crewmate).is_present()) \
+			.is_false()
+
+
+# Lets go of the button, then holds it for long enough to skip one part.
+func _hold_to_skip() -> void:
+	Input.action_release(Conversation.SKIP_ACTION)
+	await physics_ticks(_runner, 4)
+	Input.action_press(Conversation.SKIP_ACTION)
+	await physics_ticks(_runner, 80)
+	Input.action_release(Conversation.SKIP_ACTION)

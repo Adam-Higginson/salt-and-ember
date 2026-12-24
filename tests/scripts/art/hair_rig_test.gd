@@ -193,3 +193,18 @@ func _on_hair(mesh: ArrayMesh, index: int) -> float:
 		if bones[index * HairRig.WEIGHTS_PER_POINT + k] >= 2:
 			on += weights[index * HairRig.WEIGHTS_PER_POINT + k]
 	return on
+
+
+func test_characters_of_one_model_share_its_hair_only_while_somebody_wears_it() -> void:
+	var made: Array[int] = [0]
+	var make: Callable = func() -> ArrayMesh:
+		made[0] += 1
+		return ArrayMesh.new()
+	var first: ArrayMesh = CharacterModel._shared_hair([-1, "test"], make)
+	# Compared here, not by the assertion, which would keep hold of the mesh.
+	assert_bool(CharacterModel._shared_hair([-1, "test"], make) == first).is_true()
+	assert_bool(CharacterModel._shared_hair([-2, "test"], make) == first).is_false()
+	assert_int(made[0]).is_equal(2)
+	first = null
+	CharacterModel._shared_hair([-1, "test"], make)
+	assert_int(made[0]).is_equal(3)

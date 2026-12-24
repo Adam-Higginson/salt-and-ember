@@ -524,6 +524,9 @@ func _finish_cleaning(player: Player3D, talk: Conversation) -> void:
 	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
 		assert_bool(reward.locked).is_true()
 		Game.dialogue.set_flag(flag)
+	# Clean, but the bucket is still full (#951).
+	assert_bool(reward.locked).is_true()
+	Game.dialogue.set_flag(Cleaning.BUCKET)
 	var coins: int = Game.pockets.coins
 	place_player_3d(_runner, reward.stand_mark().global_position)
 	assert_bool(reward.open_for(player)).is_true()
@@ -829,11 +832,53 @@ func _across(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
+func test_emptying_the_bucket_by_the_step_unlocks_the_coins() -> void:
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+	var night: Cleaning.Night = _world.get_node(^"Night") as Cleaning.Night
+	var cleaning: Cleaning = null
+	for child: Node in _world.get_node(^"NellsCottage").get_children():
+		if child is Cleaning:
+			cleaning = child as Cleaning
+	assert_object(cleaning).is_not_null()
+	Game.dialogue.set_flag(&"has_cleaning_bag")
+	var jobs: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys()
+	for flag: StringName in jobs:
+		assert_bool(cleaning._spot.enabled).is_false()
+		Game.dialogue.set_flag(flag)
+	# As a save loaded out of doors is: nobody has been inside to build the rooms' jobs.
+	Game.dialogue.restored.emit()
+	await physics_ticks(_runner, 2)
+	assert_bool(cleaning._spot.enabled).is_true()
+	assert_bool(cleaning._chest.locked).is_true()
+	night.part = Cleaning.Night.Part.BELLS
+	cleaning._refresh()
+	assert_bool(cleaning._spot.enabled).is_false()
+	night.part = Cleaning.Night.Part.DAY
+	cleaning._refresh()
+	var before: int = Game.crafts.xp(Crafts.CLEANING)
+	cleaning._spot.interacted.emit(player)
+	var pour: Cleaning.Wash = cleaning._activity
+	assert_object(pour).is_not_null()
+	assert_bool(player.controls_enabled).is_false()
+	pour.pail.zoom = 1.0
+	pour.surface.kit.water = 0.0
+	pour.hold = 0.0
+	for tick: int in 400:
+		if cleaning._activity == null:
+			break
+		await physics_ticks(_runner, 1)
+	assert_bool(Game.dialogue.is_set(Cleaning.BUCKET)).is_true()
+	assert_bool(cleaning._chest.locked).is_false()
+	assert_bool(cleaning._spot.enabled).is_false()
+	assert_bool(player.controls_enabled).is_true()
+	assert_int(Game.crafts.xp(Crafts.CLEANING)).is_greater(before)
+
+
 func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() -> void:
 	for taken: bool in [false, true]:
 		var state: DialogueState = DialogueState.new()
 		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] \
-				+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+				+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys() + [Cleaning.BUCKET]:
 			state.set_flag(flag)
 		if taken:
 			state.set_flag(&"home_clean_reward")
@@ -842,9 +887,19 @@ func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() 
 		assert_bool(_read(state).contains("chest")).is_false()
 
 
+# The coins were easy to take before going back to her, in a voyage from before #951.
+func test_nell_still_thanks_someone_paid_before_there_was_a_bucket_to_empty() -> void:
+	var state: DialogueState = DialogueState.new()
+	for flag: StringName in [&"home_family_supper", &"has_cleaning_bag", &"home_clean_reward"] \
+			+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+		state.set_flag(flag)
+	_read(state)
+	assert_bool(state.is_set(&"home_clean_praised")).is_true()
+
+
 # Any order (#862), and the chest only opens on the last one.
-func test_nell_waits_for_the_last_window_or_floor_before_she_praises_the_house() -> void:
-	var places: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys()
+func test_nell_waits_for_the_last_job_and_the_bucket_before_she_praises_the_house() -> void:
+	var places: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys() + [Cleaning.BUCKET]
 	for left: StringName in places:
 		var state: DialogueState = DialogueState.new()
 		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] + places:
@@ -853,6 +908,17 @@ func test_nell_waits_for_the_last_window_or_floor_before_she_praises_the_house()
 		_read(state)
 		assert_bool(state.is_set(&"home_clean_praised")).override_failure_message(
 				"praised with %s left" % left).is_false()
+
+
+# Before #951 the bucket was emptied after each job, so there's no flag for it.
+func test_a_house_already_praised_or_paid_for_needs_no_bucket() -> void:
+	for had: StringName in [&"home_clean_praised", &"home_clean_reward", Cleaning.BUCKET]:
+		var state: DialogueState = DialogueState.new()
+		for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+			state.set_flag(flag)
+		assert_bool(Cleaning.finished(state)).is_false()
+		state.set_flag(had)
+		assert_bool(Cleaning.finished(state)).is_true()
 
 
 # Saved half-way through the old cleaning, or sent upstairs for the journal (#862).
