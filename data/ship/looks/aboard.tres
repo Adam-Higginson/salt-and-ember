@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EveningLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/evening_look.gd" id="1_look"]
+
+[resource]
+script = ExtResource("1_look")
+label = "aboard, thick in the fog"
+values = Dictionary[String, Variant]({
+"env:ambient_light_color": Color(0.526, 0.654, 0.783, 1),
+"env:fog_light_color": Color(0.165, 0.203, 0.257, 1),
+"env:fog_sky_affect": 1.0,
+"env:volumetric_fog_sky_affect": 1.0,
+"fog:apart": 1.0,
+"fog:colour": Color(0.237, 0.29, 0.361, 1),
+"fog:thickness": 0.42,
+"sky:below_color": Color(0.165, 0.203, 0.257, 1),
+"sky:cloud_cover": 0.62,
+"sky:cloud_haze": 0.7,
+"sky:glow_color": Color(0.45, 0.541, 0.688, 1),
+"sky:glow_strength": 0.0,
+"sky:high_color": Color(0.165, 0.203, 0.257, 1),
+"sky:horizon_away_color": Color(0.165, 0.203, 0.257, 1),
+"sky:horizon_color": Color(0.165, 0.203, 0.257, 1),
+"sky:lit_color": Color(0.165, 0.203, 0.257, 1),
+"sky:lit_strength": 1.0,
+"sky:mid_color": Color(0.165, 0.203, 0.257, 1),
+"sky:rim_color": Color(0.165, 0.203, 0.257, 1),
+"sky:shade_color": Color(0.165, 0.203, 0.257, 1),
+"sky:shadow_color": Color(0.165, 0.203, 0.257, 1),
+"sky:sun_color": Color(0.502, 0.615, 0.754, 1),
+"sky:sun_strength": 0.0,
+"sky:zenith_color": Color(0.165, 0.203, 0.257, 1),
+"sun:light_color": Color(0.668, 0.832, 0.998, 1),
+"sun:light_energy": 0.3,
+"water:crest_color": Color(0.162, 0.204, 0.261, 1),
+"water:crest_sun": 0.05,
+"water:deep_color": Color(0.036, 0.047, 0.065, 1),
+"water:edge_foam_sun": 0.1,
+"water:far_color": Color(0.173, 0.212, 0.27, 1),
+"water:foam_color": Color(0.33, 0.42, 0.51, 1),
+"water:glitter": 0.05,
+"water:glitter_color": Color(0.592, 0.732, 0.884, 1),
+"water:horizon_fade_end": 55.0,
+"water:horizon_fade_start": 14.0,
+"water:horizon_haze_color": Color(0.165, 0.203, 0.257, 1),
+"water:horizon_haze_color_away": Color(0.165, 0.203, 0.257, 1),
+"water:horizon_haze_end": 42.0,
+"water:horizon_haze_start": 6.0,
+"water:sky_cloud_lit": Color(0.339, 0.417, 0.515, 1),
+"water:sky_cloud_shade": Color(0.172, 0.21, 0.273, 1),
+"water:sky_horizon": Color(0.253, 0.308, 0.387, 1),
+"water:sky_mid": Color(0.163, 0.197, 0.257, 1),
+"water:sky_reflection": Color(0.275, 0.339, 0.424, 1),
+"water:sky_sun_color": Color(0.388, 0.477, 0.589, 1),
+"water:sky_zenith": Color(0.1, 0.122, 0.164, 1),
+"water:sun_path": 0.0
+})

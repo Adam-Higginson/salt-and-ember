@@ -154,7 +154,8 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 ## so they take the same corrections as it does.
 const BENCH_CLIPS: String = "Bench_"
 ## A whole character's clips that play once; every other loops.
-const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Sword_Regular", "Sword_Heavy", "Roll",
+const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Climb_Over", "Dip_Pot", "Flare_Flinch",
+		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
@@ -1101,6 +1102,13 @@ func release_pose() -> void:
 ## Whether a cutscene is holding the character in a pose (see [method direct]).
 func is_directed() -> bool:
 	return _directed
+
+
+## Whether a hand is out to a door or a lock, with nothing else in it (see
+## [method Player3D.reach_out]).
+func is_reaching_out() -> bool:
+	return _act_left > 0.0 and _animator != null \
+			and _animator.current_animation == "%s/Reach_Use" % LIBRARY
 
 
 ## The centre of a closed grip in the hand node's axes. Wrist origins differ

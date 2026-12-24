@@ -806,7 +806,8 @@ func _pose_knife_and_pan() -> void:
 	# hand to hold it.
 	# A cutscene holding the body in a pose puts the knife away: you should not
 	# sit through the opening with a blade in your lap.
-	var posed: bool = _character != null and _character.is_directed()
+	var posed: bool = _character != null \
+			and (_character.is_directed() or _character.is_reaching_out())
 	_knife.visible = not posed and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
 	if _trail != null:

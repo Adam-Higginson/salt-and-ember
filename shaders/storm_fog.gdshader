@@ -33,6 +33,11 @@ uniform float breakup : hint_range(0.0, 1.0) = 0.55;
 uniform float low_height = 24.0;
 // How far in from the box's front and sides it takes to thicken, as a share.
 uniform float soft_front : hint_range(0.0, 0.5) = 0.12;
+// Up to two rooms it seeps into but doesn't fill: their corners in the world, and how
+// much of it gets in. A room with no size is no room.
+uniform vec3 room_from[2];
+uniform vec3 room_to[2];
+uniform float room_share : hint_range(0.0, 1.0) = 1.0;
 
 
 void fog() {
@@ -80,6 +85,13 @@ void fog() {
 	vec3 hue = mix(vec3(1.), vec3(.81, .69, .82) + under + lit, night);
 	ALBEDO *= mix(vec3(1.), vec3(1., .94, 1.), night);
 	EMISSION = emission.rgb * hue * glow_gain * (1. + front_glow * leading * billow) * mist;
-	EMISSION += vec3(.075, .032, .009) * rim.y * (.16 + lace)
+	float seeps = 1.0;
+	for (int i = 0; i < 2; i++) {
+		vec3 in_ = step(room_from[i], WORLD_POSITION) * step(WORLD_POSITION, room_to[i]);
+		seeps = mix(seeps, room_share, in_.x * in_.y * in_.z);
+	}
+	DENSITY *= seeps;
+	EMISSION *= seeps;
+	EMISSION += vec3(.075, .032, .009) * rim.y * seeps * (.16 + lace)
 			* smoothstep(1.6, 4.5, distance(eye, WORLD_POSITION));
 }

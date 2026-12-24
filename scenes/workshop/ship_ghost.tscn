@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/ship/salt_and_ember.tscn" id="ship"]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/story.tscn" id="story"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="fade"]
+[node name="ShipGhost" instance=ExtResource("ship")]
+editor_description = "The Salt and Ember to walk about, a ghost, with nothing of the story. Change her in scenes/prototype/ship/salt_and_ember.tscn."
+metadata/location_name = "The Salt and Ember, a ghost"
+
+[node name="ScreenFade" parent="." instance=ExtResource("fade")]
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector3(-5.8, 6.65, 3)
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="Story" parent="." instance=ExtResource("story")]
+
+[node name="ShotCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="ActorCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="FadeCues" parent="Story" node_paths=PackedStringArray("fade")]
+fade = NodePath("../../ScreenFade")
+
+[editable path="Story"]

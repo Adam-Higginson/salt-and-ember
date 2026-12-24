@@ -32,6 +32,11 @@ const GROUP: StringName = &"supper_tables"
 ## clears his low flag.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
 var remedy_scene: StringName = &"remedy"
+## The sections of those files to play, for a place that keeps them in one file.
+@export var remedy_section: StringName = DialogueTree.START
+@export var hint_section: StringName = DialogueTree.START
+## He's already at the table, so there's nobody to ring for: set down, it's eaten.
+@export var eats_at_once: bool = false
 ## The cutscene of him eating something else while he's low, hinting at
 ## what he needs.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
@@ -58,6 +63,18 @@ func _ready() -> void:
 	_reach.describe_interact = func(player: Player3D) -> String:
 		return interact_prompt(player.arms)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
+	Kept.join(self)
+
+
+## For a save: the bowl or plate left here, and what's in it (see [Kept]).
+func to_dict() -> Dictionary:
+	return {"place": _place.to_dict()} if _place != null else {}
+
+
+func restore(data: Dictionary) -> void:
+	var place_: Dictionary = data["place"] if data.get("place") is Dictionary else {}
+	_place = ItemInstance.from_dict(place_)
+	_show()
 
 
 ## The dish in [param vessel], if it's a plate or bowl with food, or null.
@@ -84,6 +101,10 @@ func set_down(arms: Arms) -> bool:
 		return false
 	_place = arms.take_top()
 	_show()
+	if eats_at_once:
+		var player: Player3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Player3D
+		if player != null:
+			call_to_supper(player)
 	return true
 
 
@@ -178,7 +199,7 @@ func _mend(player: Player3D, spirit: LanternSpirit, food: ItemInstance, amount: 
 		spirit.rekindle_when_well(amount)
 	shared.emit(food, amount)
 	var conversation: Conversation = Conversation.find(self)
-	var played: bool = conversation != null and conversation.play(remedy_scene, player)
+	var played: bool = conversation != null and conversation.play(remedy_scene, player, remedy_section)
 	if not played:
 		Game.dialogue.clear(LanternSpirit.LOW_FLAG)
 	mended.emit()
@@ -194,7 +215,7 @@ func _eat_sadly(player: Player3D, spirit: LanternSpirit, food: ItemInstance) -> 
 		Game.dialogue.set_flag(&"ship_served_plain_soup")
 		Game.dialogue.set_flag(&"ship_supper_plain_soup")
 	var conversation: Conversation = Conversation.find(self)
-	var played: bool = conversation != null and conversation.play(hint_scene, player)
+	var played: bool = conversation != null and conversation.play(hint_scene, player, hint_section)
 	if not played and spirit != null:
 		spirit.visit(_plate_spot, eat_seconds)
 	if plain:
@@ -225,13 +246,45 @@ func _is_low() -> bool:
 	return Game.dialogue.is_set(LanternSpirit.LOW_FLAG)
 
 
-# Shows what's set here.
+# It's his at once, whatever is saved now; you see it sink in the bowl as he drinks.
+func _drink(food: ItemInstance, seconds: float) -> void:
+	if food in _place.contents.get_contents():
+		_place.contents.remove_item(food)
+	var soup: Node3D = _plate_spot.find_child("Liquid", true, false) as Node3D
+	if soup != null and seconds > 0.0:
+		var down: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		down.tween_property(soup, ^"position:y", 0.024, seconds)
+		down.tween_property(soup, ^"scale", Vector3(0.48, 1.0, 0.48), seconds)
+		down.chain().tween_property(soup, ^"scale", Vector3(0.02, 1.0, 0.02), 0.35)
+		down.parallel().tween_property(soup, ^"position:y", 0.018, 0.35)
+		await get_tree().create_timer(seconds * 0.7, false).timeout
+		# What steam there is drifts off by itself.
+		var steam: CPUParticles3D = _plate_spot.find_child("Steam", true, false) as CPUParticles3D
+		if steam != null:
+			steam.emitting = false
+		if down.is_running():
+			await down.finished
+		if is_instance_valid(soup):
+			soup.hide()
+			_eating = false
+			return
+	_clear(food)
+
+
+# Shows what's set here, steaming if there's something hot in it.
 func _show() -> void:
 	for child: Node in _plate_spot.get_children():
 		_plate_spot.remove_child(child)
 		child.queue_free()
 	if _place != null:
-		_plate_spot.add_child(ItemModel.build(_place))
+		var model: Node3D = ItemModel.build(_place)
+		_plate_spot.add_child(model)
+		if dish() != null and dish().item.liquid:
+			var steam: CPUParticles3D = PanFeel.make_steam()
+			model.add_child(steam)
+			steam.position = Vector3.UP * 0.1
+			steam.preprocess = steam.lifetime  # it was hot before it was set down
+			steam.emitting = true
 
 
 # Well again: the remedy's been taken in.
@@ -239,5 +292,6 @@ func _on_flag_changed(flag: StringName, value: int) -> void:
 	if flag == LanternSpirit.LOW_FLAG and value == 0 and _eating:
 		var food: ItemInstance = dish()
 		if food != null:
-			_clear(food)
-		_eating = false
+			_drink(food, eat_seconds)
+		else:
+			_eating = false

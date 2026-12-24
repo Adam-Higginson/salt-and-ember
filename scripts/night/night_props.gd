@@ -64,8 +64,9 @@ static func snuff(whole: Node3D) -> void:
 	smoke.amount = 10
 	smoke.lifetime = 2.2
 	smoke.one_shot = true
-	smoke.scale_amount_min = 0.12
-	smoke.scale_amount_max = 0.3
+	smoke.scale_amount_min = 1.0
+	smoke.scale_amount_max = 1.0
+	smoke.scale_amount_curve = null
 	smoke.emission_sphere_radius = 0.004
 	smoke.color = Color(0.42, 0.48, 0.62, 0.3)
 	smoke.emitting = true
@@ -129,8 +130,9 @@ static func steam_over(of: Node3D) -> CPUParticles3D:
 	steam.emission_sphere_radius = 0.022
 	steam.amount = 7
 	steam.lifetime = 1.3
-	steam.scale_amount_min = 0.22
-	steam.scale_amount_max = 0.46
+	steam.scale_amount_min = 1.0
+	steam.scale_amount_max = 1.0
+	steam.scale_amount_curve = null
 	steam.initial_velocity_min = 0.08
 	steam.initial_velocity_max = 0.16
 	# It throws no shadow, and thins out against whatever it drifts into.

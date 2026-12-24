@@ -49,6 +49,10 @@ var grave: float = 0.0:
 ## calm, and how far out they're whole again. [method shelter] adds one.
 var calm: PackedVector4Array = PackedVector4Array()
 
+## How far the water has slid by a ship that stays put (see [PassingBy]), in metres, x
+## and z: the waves are drawn that far along, so they're measured there too.
+var gone_by: Vector2 = Vector2.ZERO
+
 ## Seconds of wave time. Shared with [Waves] calls so they agree with the shader.
 var time: float:
 	get:
@@ -87,7 +91,9 @@ func _process(delta: float) -> void:
 func height_at(spot: Vector2) -> float:
 	if settings == null:
 		return 0.0
-	var level: float = Waves.height_at(settings, spot, _time) * lerpf(1.0, CALM_LEFT, calm_at(spot))
+	var there: Vector2 = spot - gone_by
+	var level: float = Waves.height_at(settings, there, _time) \
+			* lerpf(1.0, CALM_LEFT, calm_at(there))
 	for front: Vector4 in _fronts:
 		if front.w > 0.0:
 			level += impact_height(spot, front)

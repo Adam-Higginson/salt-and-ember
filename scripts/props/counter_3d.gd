@@ -86,6 +86,8 @@ var _step_model: CharacterModel
 @onready var _interactable: Interactable3D = $Interactable
 @onready var _item_spot: Node3D = $ItemSpot
 @onready var _feel: ChopFeel = get_node_or_null("ChopFeel") as ChopFeel
+## Shows what's put in and taken out being done by hand, if it's there.
+@onready var _hands: HandCooking = get_node_or_null("HandCooking") as HandCooking
 @onready var _chop_shot: Marker3D = get_node_or_null("ChopShot") as Marker3D
 
 
@@ -409,7 +411,25 @@ func _on_interacted(player: Player3D) -> void:
 
 # Use puts the held item here.
 func _on_used(player: Player3D) -> void:
-	_slot.use_with(player.arms)
+	if _hands != null:
+		await _by_hand(player)
+	else:
+		_slot.use_with(player.arms)
+
+
+# The same, but you see it done: the rules apply once the hands have finished.
+func _by_hand(player: Player3D) -> void:
+	if _hands.busy:
+		return
+	var held: ItemInstance = player.arms.top()
+	match _slot.use_action(player.arms):
+		CounterSlot.Action.ADD_TO_VESSEL:
+			await _hands.add(player, held)
+		CounterSlot.Action.MOVE_ONTO_PLATE:
+			await _hands.ladle(player, ItemModel.build(held),
+					VesselLook.liquid_colour(_slot.get_item().contents))
+	if player.arms.top() == held:
+		_slot.use_with(player.arms)
 
 
 # Use with the knife starts chopping.

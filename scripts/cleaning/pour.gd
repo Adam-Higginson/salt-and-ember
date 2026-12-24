@@ -27,6 +27,8 @@ var throw: float = .5
 var wander: float = .041
 var bead: float = .011
 var ends_at: float = -.85
+## Where the stream itself stops, for something poured into a dish. Nowhere, unless told.
+var cut_at: float = -INF
 ## How flat it is as it leaves, when it has just come over a round rim. Below
 ## nothing, as flat as the rest.
 var leaves_at: float = -1.
@@ -97,6 +99,8 @@ func advance(lip: Vector3, rate: float, dirt: float, delta: float) -> void:
 			previous = PackedVector3Array()
 			continue
 		var current: PackedVector3Array = _ring(sample_point, age)
+		if current[0].y < cut_at:
+			break
 		if not previous.is_empty():
 			if not started:
 				sheet.surface_begin(Mesh.PRIMITIVE_TRIANGLES)

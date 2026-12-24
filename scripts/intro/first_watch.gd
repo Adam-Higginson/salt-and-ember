@@ -5,12 +5,6 @@ extends Node
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const HomeObjective = preload("res://scripts/intro/home_objective.gd")
 const Sighting = preload("res://scripts/reading/starback_sighting.gd")
-const Recipes = preload("res://scripts/reading/recipe_notes.gd")
-const BADGE: Texture2D = preload("res://assets/journal/new_entry.png")
-const RECIPE_BADGE: Texture2D = preload("res://assets/journal/new_recipe.png")
-# Under the hearts and the coins.
-const BADGE_PLACE: Vector2 = Vector2(6, 39)
-const BADGE_STEP: Vector2 = Vector2(27, 0)
 ## Only the main route belongs on screen. Optional finds stay in the book.
 const ROUTE: Array[StringName] = [&"home_bedtime",
 		&"home_family", &"home_voyage", &"home_wood", &"home_sail",
@@ -23,8 +17,7 @@ var _guides: Array[Guide] = []
 var _hushed: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
 var _slip: ObjectiveSlip
-var _badge: UnreadBadge
-var _recipe_badge: UnreadBadge
+var _news: JournalNews
 var _dirty: bool = true
 ## The next look at the quests is a voyage just loaded, not something done.
 var _loaded: bool = true
@@ -133,15 +126,13 @@ class Guide:
 func _ready() -> void:
 	if _walk == null or _walk.player == null:
 		return
+	_news = JournalNews.new()
+	add_child(_news)
 	if _walk.hud is Hud3D:
 		_slip = ObjectiveSlip.new()
 		_walk.hud.add_child(_slip)
 		(_walk.hud as Hud3D).objective_wanted.connect(_slip.remind)
-		_badge = UnreadBadge.make("JournalUnread", BADGE)
-		_badge.position = BADGE_PLACE
-		_walk.hud.add_child(_badge)
-		_recipe_badge = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
-		_walk.hud.add_child(_recipe_badge)
+		_news.join(_walk.hud)
 	var whale: Node3D = get_node_or_null("../../Starback") as Node3D
 	if whale != null:
 		var observer: Sighting = Sighting.new()
@@ -237,11 +228,7 @@ func _process(delta: float) -> void:
 		_write_objective()
 	var exploring: bool = _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
 			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
-	var can_read: bool = exploring and _has_journal()
-	_badge.visible = can_read and Notes.has_unread_story(Game.dialogue)
-	_recipe_badge.visible = can_read and Recipes.has_unread(Game.dialogue)
-	# The pot stands beside the book, or in its place when it's alone.
-	_recipe_badge.position = BADGE_PLACE + (BADGE_STEP if _badge.visible else Vector2.ZERO)
+	_news.show_if(exploring and _has_journal())
 	_slip.step(Game.dialogue.is_set(&"home_first_watch") and exploring
 			and (_fighter == null or _fighter.woodland_opponent == null), delta)
 
@@ -355,27 +342,9 @@ static func _has_journal() -> bool:
 			or not Game.dialogue.is_set(&"home_first_watch"))
 
 
-# At the recipes, an unread story page stays unread: you haven't seen it.
 func _read_journal(at_recipes: bool = false) -> bool:
-	var view: BookView = BookView.find(_walk.player)
-	if view == null or not _has_journal() or view.is_open():
-		return false
-	if not view.open(island_journal(Game.quests, Game.dialogue), _walk.player):
-		return false
-	if at_recipes:
-		view.show_recipes()
-	var mark: Callable = _mark_read.bind(view)
-	view.page_turned.connect(mark)
-	view.closed.connect(func(_book: Book) -> void:
-		view.page_turned.disconnect(mark), CONNECT_ONE_SHOT)
-	_mark_read(view)
-	return true
-
-
-func _mark_read(view: BookView) -> void:
-	var page: BookPage = view.reading.left_page()
-	if page != null and page.unread_flag != &"":
-		Game.dialogue.clear(page.unread_flag)
+	return _has_journal() \
+			and _news.read(island_journal(Game.quests, Game.dialogue), _walk.player, at_recipes)
 
 
 func _restore() -> void:
@@ -393,11 +362,8 @@ func _restore() -> void:
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	_dirty = true
 	if value != 0:
-		Notes.changed(Game.dialogue, flag)
 		if flag == &"home_journal":
 			Game.pockets.keep(&"voyage_journal")
-		if _recipe_badge != null and Recipes.is_unread_flag(flag):
-			_recipe_badge.flash()
 	if value == 0 or _walk.phase != HomeWalk.Phase.ASHORE or not _box.is_node_ready():
 		return
 	if flag == &"home_lantern_awake" and Game.dialogue.is_set(&"home_box_open") \

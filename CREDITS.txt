@@ -95,6 +95,8 @@ Gull calls from "Solo Seagull Sound Effects" and wave recordings from "Beach Oce
 (recorded by jasinski), both on OpenGameArt.org and both CC0. See assets/audio/sea/LICENSE-sea.txt.
 The opening legend's sounds (assets/audio/legend/) were synthesised for Salt and Ember over
 those same gulls and waves. See assets/audio/legend/LICENSE-legend.txt.
+The lost ship's sounds (assets/audio/ship/) were synthesised for Salt and Ember, with no
+recordings in them. See assets/audio/ship/LICENSE-ship.txt.
 
 
 CC0 doesn't ask for credit, but these people made the game look and sound

@@ -339,7 +339,7 @@ func test_a_new_recipe_flashes_its_own_badge_until_it_is_read() -> void:
 	await physics_ticks(runner, 3)
 	assert_bool(pot.visible).is_false()
 
-	for recipe: Recipe in Watch.Recipes.drawn():
+	for recipe: Recipe in JournalNews.Recipes.drawn():
 		Game.dialogue.set_flag(recipe.learned_by)
 	for flag: StringName in Watch.Notes.UNREAD.values():
 		Game.dialogue.clear(flag)

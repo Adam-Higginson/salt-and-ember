@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="Key"]
+
+[resource]
+script = ExtResource("Key")
+id = &"captains_key"
+display_name = "Captain's Key"
+lore = "Brass, and far too cold. It fits every lock aboard."
+color = Color(0.8, 0.62, 0.3, 1)
+model_path = "res://data/items/woodland_key_model.tscn"
+model_size = Vector3(0.108, 0.27, 0.022)
+hold_up_path = "res://data/items/woodland_key_model.tscn"

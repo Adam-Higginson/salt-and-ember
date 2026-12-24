@@ -1,0 +1,148 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://35m63hevq387"
+path="res://.godot/imported/salt_and_ember.glb-e7dc4d8e5ab58bc0db037a063ce16a00.scn"
+
+[deps]
+
+source_file="res://assets/placeholder/ship/salt_and_ember.glb"
+dest_files=["res://.godot/imported/salt_and_ember.glb-e7dc4d8e5ab58bc0db037a063ce16a00.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"Canvas": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/canvas.tres",
+"use_external/path": "uid://do4ffhakulihh"
+},
+"Cedar": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/cedar.tres",
+"use_external/path": "uid://7hjyl15k7hoe"
+},
+"Copper": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/copper.tres",
+"use_external/path": "uid://d15d6leo14hcx"
+},
+"Cream": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/cream.tres",
+"use_external/path": "uid://dw2q73wxd7vw7"
+},
+"Deck": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/deck.tres",
+"use_external/path": "uid://jbm0fqmfww0j"
+},
+"Flame": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/flame.tres",
+"use_external/path": "uid://b3cyevfwabjht"
+},
+"Gilt": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/gilt.tres",
+"use_external/path": "uid://csts4iecvqxg5"
+},
+"Glass": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/glass.tres",
+"use_external/path": "uid://dmy1eij15cf03"
+},
+"Glaze": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/glaze.tres",
+"use_external/path": "uid://ccwswhfamgrcs"
+},
+"Ink": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/ink.tres",
+"use_external/path": "uid://b3007g6gfqpvj"
+},
+"Iron": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/iron.tres",
+"use_external/path": "uid://cjpk2igafxt3g"
+},
+"Leather": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/leather.tres",
+"use_external/path": "uid://cgjegujxtmi05"
+},
+"Lining": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/lining.tres",
+"use_external/path": "uid://dg10r8vjyy6tg"
+},
+"Moss": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/moss.tres",
+"use_external/path": "uid://c7cmc1sormcs3"
+},
+"Pane": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/pane.tres",
+"use_external/path": "uid://27vhsrq0uurs"
+},
+"Rope": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/rope.tres",
+"use_external/path": "uid://bh2be7tom4pgq"
+},
+"Rug": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/rug.tres",
+"use_external/path": "uid://chad5cgk2tmf5"
+},
+"Shell": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/shell.tres",
+"use_external/path": "uid://dg6xd2ryys7w3"
+},
+"Slate": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/slate.tres",
+"use_external/path": "uid://d0gnow802qaac"
+},
+"Wool": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/placeholder/ship/paints/wool.tres",
+"use_external/path": "uid://bcw5vfbfkfply"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

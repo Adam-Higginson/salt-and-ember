@@ -12,6 +12,11 @@ signal dispensed(item: ItemInstance)
 ## How good what it gives is, in stars: 1 is normal, as from the pantry.
 @export_range(1, 3) var quality: int = ItemInstance.MIN_QUALITY
 
+## What it says instead of "Take" and the item's name: "Take a bottled tomato".
+@export var words: String = ""
+## Whether what it gives stands on top. Off where the scene already shows it.
+@export var shows_item: bool = true
+
 @onready var _interactable: Interactable3D = $Interactable
 @onready var _item_spot: Node3D = $ItemSpot
 
@@ -20,7 +25,7 @@ func _ready() -> void:
 	_interactable.interacted.connect(_on_interacted)
 	_interactable.describe_interact = func(player: Player3D) -> String:
 		return interact_prompt(player.arms)
-	if item != null:
+	if item != null and shows_item:
 		_item_spot.add_child(ItemModel.build(ItemInstance.new(item)))
 
 
@@ -40,7 +45,7 @@ func dispense(arms: Arms) -> bool:
 func interact_prompt(arms: Arms) -> String:
 	if item == null or arms.is_full():
 		return ""
-	return "Take %s" % item.display_name
+	return words if not words.is_empty() else "Take %s" % item.display_name
 
 
 func _on_interacted(player: Player3D) -> void:

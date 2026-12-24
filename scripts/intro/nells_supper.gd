@@ -54,6 +54,9 @@ func _ready() -> void:
 	_steam = PanFeel.make_steam()
 	_steam.position.y = 0.15
 	_steam.emission_sphere_radius = 0.055
+	_steam.scale_amount_min = 1.0
+	_steam.scale_amount_max = 1.0
+	_steam.scale_amount_curve = null
 	_pot.add_child(_steam)
 	_spoon = MeshInstance3D.new()
 	var wood: StandardMaterial3D = StandardMaterial3D.new()

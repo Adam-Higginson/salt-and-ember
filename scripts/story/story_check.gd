@@ -761,6 +761,11 @@ func _check_anim(who: String, clip: String, place: String) -> void:
 				"@anim %s %s: nobody is called '%s'%s (a crewmate's Person id, 'player' or "
 				% [who, clip, who, _near(who, _actors.keys())] + "'lantern')")
 		return
+	if who == LANTERN:
+		if StringName(clip) not in LanternSpirit.MOVES:
+			_add(Severity.ERROR, &"anim", place, "@anim lantern %s: he can't do that%s"
+					% [clip, _near(clip, Array(LanternSpirit.MOVES))])
+		return
 	if not KID_ACTORS.has(who):
 		return
 	if _kid_clips.is_empty():

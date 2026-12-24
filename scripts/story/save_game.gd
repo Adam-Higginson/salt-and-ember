@@ -37,6 +37,8 @@ const HOME: StringName = &"home"
 const NIGHT: StringName = &"night"
 const SHIP: StringName = &"ship"
 const COVE: StringName = &"cove"
+## Aboard the ship lost in the fog ([LostShipKeeper]).
+const LOST_SHIP: StringName = &"lost_ship"
 ## The evening on the home island, wherever you stood ([HomeKeeper]).
 const EVENING: StringName = &"evening"
 

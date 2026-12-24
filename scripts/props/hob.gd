@@ -8,6 +8,12 @@ extends Counter3D
 
 ## The timed element this provides: fire.
 @export var heat: Element
+## Whether there's a fire under it. Cold, it's only somewhere to stand a pan.
+@export var lit: bool = true:
+	set(value):
+		lit = value
+		if is_node_ready():
+			_warm(slot.get_item())
 
 ## The vessel being heated now, or null.
 var heated: ItemInstance:
@@ -25,7 +31,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _heated != null:
+	# What you're doing by hand takes a while to show. The pot waits for it, so food
+	# caught at its best is still at its best when it's lifted out.
+	if _heated != null and (_hands == null or not _hands.busy):
 		_heated.contents.tick(delta)
 
 
@@ -35,8 +43,16 @@ func _remember_remedy(food: ItemInstance) -> void:
 
 
 func _on_item_changed(item: ItemInstance) -> void:
+	_warm(item)
+
+
+# Heats what's here, if it can be, and lets go of what was.
+func _warm(item: ItemInstance) -> void:
+	var hot: ItemInstance = item if lit and item != null and item.is_vessel() else null
+	if hot == _heated:
+		return
 	if _heated != null:
 		_heated.contents.remove_element(heat)
-	_heated = item if item != null and item.is_vessel() else null
+	_heated = hot
 	if _heated != null:
 		_heated.contents.add_element(heat)

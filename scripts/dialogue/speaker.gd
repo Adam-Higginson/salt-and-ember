@@ -122,14 +122,14 @@ func say_now(words: String, style: SpeechBubble.Style = SpeechBubble.Style.SPEEC
 
 
 ## Stops talking: the bubble fades and anything waiting is forgotten.
-func hush() -> void:
+func hush(at_once: bool = false) -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
 	_queue.clear()
 	var was_saying: bool = not _saying.is_empty()
 	_saying = ""
-	_bubble.hush()
+	_bubble.hush(at_once)
 	if was_saying:
 		hushed.emit()
 

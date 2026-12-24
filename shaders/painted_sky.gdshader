@@ -89,6 +89,11 @@ group_uniforms cumulus_light;
 // Steps along each view ray through the slab, and towards the sun from each.
 // The ambient cube map uses half (at least 4) and one sun step.
 uniform int march_steps : hint_range(0, 48) = 18;
+// Inside a cloud, how many short steps to take in place of each long one. 1 is
+// off. More gives solid, clean edges, for a sky with nothing else to look at.
+uniform int refine_steps : hint_range(1, 6) = 1;
+// Small billows on the big puffs, like a cauliflower's. 0 is off.
+uniform float billows : hint_range(0.0, 1.0) = 0.0;
 uniform int light_steps : hint_range(0, 6) = 3;
 // How far each step towards the sun goes, in metres.
 uniform float light_step = 260.0;
@@ -225,6 +230,12 @@ float cumulus_at(vec3 p, bool puffs) {
 		// translations keep the bank from stretching over a long session.
 		float puff = texture(cloud_puffs, (q - travel * 0.28) / puff_size).r;
 		shape = remap01(shape, (1.0 - puff) * puff_erode, 1.0);
+		if (billows > 0.0 && shape > 0.0) {
+			float curl = texture(cloud_puffs, (q - travel * 0.28) * 3.7 / puff_size).r;
+			// Too fine to draw far off, where they would only crumble the edge.
+			float near = 1.0 - smoothstep(6000.0, 20000.0, length(p));
+			shape = remap01(shape, (1.0 - curl) * billows * near * (1.0 - shape), 1.0);
+		}
 	}
 	return shape * cloud_density;
 }
@@ -259,16 +270,43 @@ vec4 cumulus(vec3 dir, vec3 sun, bool baking) {
 	float jitter = fract(sin(dot(floor(dir * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
 	// Keep the sample mostly centred. A full step of jitter breaks thin
 	// moving contours into sparkling dots, especially against the sun.
-	float t = t_in + dt * mix(0.5, jitter, 0.38);
+	// Short steps leave no rings to hide, and jitter would crumble the edge.
+	float t = t_in + dt * mix(0.5, jitter, refine_steps > 1 ? 0.0 : 0.38);
 	float c = dot(dir, sun);
 	float phase = mix(1.0, phase_hg(c, silver_focus), silver_lining * 0.35);
 
 	float through = 1.0;
 	float light_sum = 0.0;
 	float dist_sum = 0.0;
-	for (int i = 0; i < steps; i++) {
+	// With refine_steps, the long steps only look for the smooth bank the puffs
+	// are carved from, so no thin edge is stepped over. On finding one, go back
+	// a step and feel along it in short ones until it has been left behind.
+	int refine = baking ? 1 : refine_steps;
+	float stride = dt;
+	int clear_steps = 0;
+	int limit = steps * refine;
+	for (int i = 0; i < limit; i++) {
+		if (t > t_out) {
+			break;
+		}
 		vec3 p = dir * t;
-		float d = cumulus_at(p, true);
+		bool looking = refine > 1 && dt == stride;
+		float d = cumulus_at(p, !looking);
+		if (refine > 1) {
+			if (d > 0.0) {
+				clear_steps = 0;
+				if (dt == stride) {
+					dt = stride / float(refine);
+					t -= stride - dt;
+					continue;
+				}
+			} else if (dt < stride) {
+				clear_steps++;
+				if (clear_steps > refine * 2) {
+					dt = stride;
+				}
+			}
+		}
 		if (d > 0.0) {
 			// How much cloud lies between here and the sun.
 			float depth_to_sun = 0.0;
@@ -278,7 +316,7 @@ vec4 cumulus(vec3 dir, vec3 sun, bool baking) {
 				depth_to_sun += cumulus_at(lp, false) * light_step;
 			}
 			float beer = exp(-depth_to_sun * light_absorption);
-			float powder_term = mix(1.0, 1.0 - exp(-d * dt * 2.0), powder);
+			float powder_term = mix(1.0, 1.0 - exp(-d * stride * 2.0), powder);
 			float height = (p.y - cloud_bottom) / (cloud_top - cloud_bottom);
 			float light = beer * powder_term * phase
 					+ mix(ambient_bottom, ambient_top, height);
@@ -307,6 +345,10 @@ vec4 cumulus(vec3 dir, vec3 sun, bool baking) {
 	float far = smoothstep(cloud_far * 0.12, cloud_far * 0.83, dist);
 	col = mix(col, horizon_at(max(c, 0.0)) * 0.9, far * cloud_haze);
 	alpha *= 1.0 - smoothstep(cloud_far * 0.6, cloud_far, dist);
+	if (refine_steps > 1) {
+		// Leave out the faintest wisps, which show as pale rims and specks.
+		alpha = smoothstep(0.12, 1.0, alpha);
+	}
 	return vec4(col * alpha, alpha);
 }
 

@@ -66,6 +66,8 @@ uniform float lamp_glow = 0.0;
 uniform float reach = 1.3;
 // How bright a lightning flash is right now, 0 to 1.
 uniform float flash = 0.0;
+// How hard lightning picks the letters out: more for a name seen from further off.
+uniform float flash_gain = 1.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -183,7 +185,7 @@ void fragment() {
 	glow += timber * vec3(3.2, 2.5, 1.7) * lit_wall * lamp_light;
 	// Even away from the lamp the lips catch a little of the night sky.
 	glow += timber * vec3(0.9, 0.85, 0.8) * lit_wall * 0.55;
-	glow += timber * vec3(1.6, 1.9, 2.3) * lit_wall * flash;
+	glow += timber * vec3(1.6, 1.9, 2.3) * lit_wall * flash * flash_gain;
 	// The lamp lifts the face of the plank a little too, so the grain shows.
 	glow += timber * vec3(1.0, 0.8, 0.55) * lamp_light * 0.35 * (1.0 - depth);
 	EMISSION = glow;

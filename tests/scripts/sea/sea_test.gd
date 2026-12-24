@@ -80,3 +80,13 @@ func _new_sea(settings: WaveSettings) -> Sea:
 	auto_free(sea)
 	return sea
 
+
+
+func test_waves_are_measured_where_they_are_drawn_when_the_sea_slides_by() -> void:
+	var sea: Sea = Sea.new()
+	auto_free(sea)
+	sea.settings = load("res://data/sea/ship_swell.tres") as WaveSettings
+	var slid: Vector2 = Vector2(0.0, 7.5)
+	var before: float = sea.height_at(Vector2(3.0, -4.0))
+	sea.gone_by = slid
+	assert_float(sea.height_at(Vector2(3.0, -4.0) + slid)).is_equal_approx(before, 0.0001)

@@ -1,0 +1,1425 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/stairs.gd" id="stairs"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/story.tscn" id="story"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="fade"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="grey"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_wood.tres" id="wood"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_sand.tres" id="sand"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_cloth.tres" id="cloth"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_horizon_color = Color(0.72, 0.76, 0.8, 1)
+ground_horizon_color = Color(0.72, 0.76, 0.8, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.7
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="WaterPaint"]
+albedo_color = Color(0.16, 0.27, 0.36, 1)
+roughness = 0.6
+
+[sub_resource type="PlaneMesh" id="WaterMesh"]
+material = SubResource("WaterPaint")
+size = Vector2(400, 400)
+
+[sub_resource type="BoxShape3D" id="HatchStairsSlope"]
+size = Vector3(2.1, 0.2, 8.6019)
+
+[sub_resource type="BoxShape3D" id="ForwardStairsSlope"]
+size = Vector3(1.9, 0.2, 8.6019)
+
+[sub_resource type="BoxShape3D" id="ForecastleStairsSlope"]
+size = Vector3(2.5, 0.2, 1.8358)
+
+[sub_resource type="BoxShape3D" id="QuarterdeckPortStairsSlope"]
+size = Vector3(1.6, 0.2, 4.7707)
+
+[sub_resource type="BoxShape3D" id="QuarterdeckStarboardStairsSlope"]
+size = Vector3(1.6, 0.2, 4.7707)
+
+[sub_resource type="BoxShape3D" id="Side1"]
+size = Vector3(0.2, 6, 1.5977)
+
+[sub_resource type="BoxShape3D" id="Side2"]
+size = Vector3(0.2, 6, 1.5977)
+
+[sub_resource type="BoxShape3D" id="Side3"]
+size = Vector3(0.2, 6, 2.2825)
+
+[sub_resource type="BoxShape3D" id="Side4"]
+size = Vector3(0.2, 6, 2.2825)
+
+[sub_resource type="BoxShape3D" id="Side5"]
+size = Vector3(0.2, 6, 2.5)
+
+[sub_resource type="BoxShape3D" id="Side6"]
+size = Vector3(0.2, 6, 2.5)
+
+[sub_resource type="BoxShape3D" id="Side7"]
+size = Vector3(0.2, 6, 2.2825)
+
+[sub_resource type="BoxShape3D" id="Side8"]
+size = Vector3(0.2, 6, 2.2825)
+
+[sub_resource type="BoxShape3D" id="Side9"]
+size = Vector3(0.2, 6, 2.0881)
+
+[sub_resource type="BoxShape3D" id="Side10"]
+size = Vector3(0.2, 6, 2.0881)
+
+[sub_resource type="BoxShape3D" id="Side11"]
+size = Vector3(0.2, 6, 3.5355)
+
+[sub_resource type="BoxShape3D" id="Side12"]
+size = Vector3(0.2, 6, 3.5355)
+
+[sub_resource type="BoxShape3D" id="Side13"]
+size = Vector3(0.2, 6, 4.0112)
+
+[sub_resource type="BoxShape3D" id="Side14"]
+size = Vector3(0.2, 6, 4.0112)
+
+[sub_resource type="BoxShape3D" id="Side15"]
+size = Vector3(0.2, 6, 4.005)
+
+[sub_resource type="BoxShape3D" id="Side16"]
+size = Vector3(0.2, 6, 4.005)
+
+[sub_resource type="BoxShape3D" id="Side17"]
+size = Vector3(0.2, 6, 8)
+
+[sub_resource type="BoxShape3D" id="Side18"]
+size = Vector3(0.2, 6, 8)
+
+[sub_resource type="BoxShape3D" id="Side19"]
+size = Vector3(0.2, 6, 4.005)
+
+[sub_resource type="BoxShape3D" id="Side20"]
+size = Vector3(0.2, 6, 4.005)
+
+[sub_resource type="BoxShape3D" id="Side21"]
+size = Vector3(0.2, 6, 3.6346)
+
+[sub_resource type="BoxShape3D" id="Side22"]
+size = Vector3(0.2, 6, 3.6346)
+
+[sub_resource type="BoxShape3D" id="Stern"]
+size = Vector3(12.4, 6, 0.2)
+
+[sub_resource type="BoxShape3D" id="BowPort"]
+size = Vector3(0.5, 6, 0.2)
+
+[sub_resource type="BoxShape3D" id="WalkPort"]
+size = Vector3(0.12, 4.4, 7.45)
+
+[sub_resource type="BoxShape3D" id="BowStarboard"]
+size = Vector3(0.5, 6, 0.2)
+
+[sub_resource type="BoxShape3D" id="WalkStarboard"]
+size = Vector3(0.12, 4.4, 7.45)
+
+[sub_resource type="BoxShape3D" id="Glass1"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass2"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass3"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass4"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass5"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass6"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass7"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass8"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[sub_resource type="BoxShape3D" id="Glass9"]
+size = Vector3(0.1, 3.6, 1.6)
+
+[node name="ShipWalkThrough" type="Node3D"]
+editor_description = "The Salt and Ember in full-size blocks, to walk through before anything is modelled. Not part of the game. The bow is -z. Sand-coloured pieces are new; grey ones are where the ship already has them."
+metadata/location_name = "Ship walk-through"
+
+[node name="Air" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.7, 0)
+light_energy = 0.9
+shadow_enabled = true
+
+[node name="Water" type="MeshInstance3D" parent="."]
+editor_description = "Only a look: the sea level, for judging her height."
+mesh = SubResource("WaterMesh")
+
+[node name="Ship" type="Node3D" parent="."]
+
+[node name="Hull" type="CSGCombiner3D" parent="Ship"]
+editor_description = "Her sides. Hide it with the eye to see the rooms."
+use_collision = true
+
+[node name="Body" type="CSGPolygon3D" parent="Ship/Hull"]
+position = Vector3(0, -1.5, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(0.95, -21, 1.5, -19.5, 2.6, -17.5, 4.1, -15.5, 5.2, -13.5, 5.8, -11.5, 6.3, -8, 6.6, -4, 6.8, 0, 6.8, 8, 6.6, 12, 6.1, 15.6, -6.1, 15.6, -6.6, 12, -6.8, 8, -6.8, 0, -6.6, -4, -6.3, -8, -5.8, -11.5, -5.2, -13.5, -4.1, -15.5, -2.6, -17.5, -1.5, -19.5, -0.95, -21)
+depth = 7.9
+material = ExtResource("grey")
+
+[node name="BowSides" type="CSGPolygon3D" parent="Ship/Hull"]
+position = Vector3(0, 6.4, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(0.95, -21, 1.5, -19.5, 2.6, -17.5, 4.1, -15.5, 5.2, -13.5, 5.8, -11.5, 5.9286, -10.6, -5.9286, -10.6, -5.8, -11.5, -5.2, -13.5, -4.1, -15.5, -2.6, -17.5, -1.5, -19.5, -0.95, -21)
+depth = 0.8
+material = ExtResource("grey")
+
+[node name="SternSides" type="CSGPolygon3D" parent="Ship/Hull"]
+position = Vector3(0, 6.4, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(6.68, 10.4, 6.6, 12, 6.1, 15.6, -6.1, 15.6, -6.6, 12, -6.68, 10.4)
+depth = 2.5
+material = ExtResource("grey")
+
+[node name="Hollow" type="CSGPolygon3D" parent="Ship/Hull"]
+position = Vector3(0, 0.7, 0)
+rotation = Vector3(1.5708, 0, 0)
+operation = 2
+polygon = PackedVector2Array(0.7917, -20.75, 1.25, -19.5, 2.35, -17.5, 3.85, -15.5, 4.95, -13.5, 5.55, -11.5, 6.05, -8, 6.35, -4, 6.55, 0, 6.55, 8, 6.35, 12, 5.8847, 15.35, -5.8847, 15.35, -6.35, 12, -6.55, 8, -6.55, 0, -6.35, -4, -6.05, -8, -5.55, -11.5, -4.95, -13.5, -3.85, -15.5, -2.35, -17.5, -1.25, -19.5, -0.7917, -20.75)
+depth = 8.8
+
+[node name="BowGap" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(0, 7.1, -20.95)
+operation = 2
+size = Vector3(1.4, 1.8, 1.1)
+
+[node name="CabinWindow1" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(-2.6, 6.65, 15.5)
+operation = 2
+size = Vector3(1.4, 1.1, 1)
+
+[node name="CabinWindow2" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(0, 6.65, 15.5)
+operation = 2
+size = Vector3(1.4, 1.1, 1)
+
+[node name="CabinWindow3" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(2.6, 6.65, 15.5)
+operation = 2
+size = Vector3(1.4, 1.1, 1)
+
+[node name="Porthole1" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(6.65, 2.65, 3.2)
+operation = 2
+size = Vector3(1.7, 0.5, 0.5)
+
+[node name="Porthole2" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(6.65, 2.65, 5.8)
+operation = 2
+size = Vector3(1.7, 0.5, 0.5)
+
+[node name="Porthole3" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(6.65, 2.65, 10.5)
+operation = 2
+size = Vector3(1.7, 0.5, 0.5)
+
+[node name="Porthole4" type="CSGBox3D" parent="Ship/Hull"]
+position = Vector3(6.65, 2.65, 13)
+operation = 2
+size = Vector3(1.7, 0.5, 0.5)
+
+[node name="Decks" type="CSGCombiner3D" parent="Ship"]
+editor_description = "The floors you walk on. Hide this and Ceilings to look down into the rooms."
+use_collision = true
+
+[node name="MainDeck" type="CSGPolygon3D" parent="Ship/Decks"]
+position = Vector3(0, 5, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(3.25, -16.5, 4, -15.5, 5.1, -13.5, 5.7, -11.5, 6.2, -8, 6.5, -4, 6.7, 0, 6.7, 8, 6.5, 12, 6.0139, 15.5, -6.0139, 15.5, -6.5, 12, -6.7, 8, -6.7, 0, -6.5, -4, -6.2, -8, -5.7, -11.5, -5.1, -13.5, -4, -15.5, -3.25, -16.5)
+depth = 0.3
+material = ExtResource("wood")
+
+[node name="HatchHole" type="CSGBox3D" parent="Ship/Decks"]
+position = Vector3(-4.6, 5.25, 4.875)
+operation = 2
+size = Vector3(2.2, 1.5, 7.65)
+
+[node name="ForwardHatchHole" type="CSGBox3D" parent="Ship/Decks"]
+position = Vector3(2.8, 5.25, -7.3)
+operation = 2
+size = Vector3(2, 1.5, 4.6)
+
+[node name="Forecastle" type="CSGPolygon3D" parent="Ship/Decks"]
+position = Vector3(0, 5.2, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(0.8683, -20.95, 1.4, -19.5, 2.5, -17.5, 4, -15.5, 5.1, -13.5, 5.7, -11.5, 5.8286, -10.6, -5.8286, -10.6, -5.7, -11.5, -5.1, -13.5, -4, -15.5, -2.5, -17.5, -1.4, -19.5, -0.8683, -20.95)
+depth = 1
+material = ExtResource("wood")
+
+[node name="Quarterdeck" type="CSGPolygon3D" parent="Ship/Decks"]
+position = Vector3(0, 7.6, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(6.58, 10.4, 6.5, 12, 6.0139, 15.5, -6.0139, 15.5, -6.5, 12, -6.58, 10.4)
+depth = 0.3
+material = ExtResource("wood")
+
+[node name="StairHolePort" type="CSGBox3D" parent="Ship/Decks"]
+position = Vector3(-5.775, 7.8, 12.2)
+operation = 2
+size = Vector3(2.45, 0.8, 4)
+
+[node name="StairHoleStarboard" type="CSGBox3D" parent="Ship/Decks"]
+position = Vector3(5.775, 7.8, 12.2)
+operation = 2
+size = Vector3(2.45, 0.8, 4)
+
+[node name="Rooms" type="CSGCombiner3D" parent="Ship"]
+editor_description = "The walls below deck and the cabin. Move a wall by selecting it and dragging."
+use_collision = true
+
+[node name="SternWallOfHold" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0, 3, -3.7)
+size = Vector3(13.2, 4.1, 0.2)
+material = ExtResource("sand")
+
+[node name="HoldDoor" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(-1.5, 2.1, -3.7)
+operation = 2
+size = Vector3(1.2, 2.2, 0.6)
+
+[node name="ForwardWallOfHold" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0, 3, -15.1)
+size = Vector3(8.4, 4.1, 0.2)
+material = ExtResource("sand")
+
+[node name="ChartsToStores" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0.1, 3, -1.35)
+size = Vector3(0.2, 4.1, 4.7)
+material = ExtResource("sand")
+
+[node name="StoresDoor" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0.1, 2.1, -1.45)
+operation = 2
+size = Vector3(0.6, 2.2, 1.1)
+
+[node name="GalleyBulkhead" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0, 3, 1)
+size = Vector3(13.2, 4.1, 0.3)
+material = ExtResource("grey")
+
+[node name="ChartsDoor" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(-2.825, 2.1, 1)
+operation = 2
+size = Vector3(1.05, 2.2, 0.8)
+
+[node name="CorridorWall" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(-3.4, 3, 4.44)
+size = Vector3(0.16, 4.1, 6.88)
+material = ExtResource("grey")
+
+[node name="GalleyToBunks" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(1.6, 3, 7.8)
+size = Vector3(10, 4.1, 0.16)
+material = ExtResource("grey")
+
+[node name="BunksDoor" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(-2.7, 2.1, 7.8)
+operation = 2
+size = Vector3(1.2, 2.2, 0.6)
+
+[node name="CabinFront" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0, 6.475, 10.475)
+size = Vector3(9, 2.45, 0.15)
+material = ExtResource("sand")
+
+[node name="CabinDoor" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(0, 6.35, 10.5)
+operation = 2
+size = Vector3(1.2, 2.1, 0.6)
+
+[node name="CabinSidePort" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(-4.475, 6.475, 12.9)
+size = Vector3(0.15, 2.45, 5)
+material = ExtResource("sand")
+
+[node name="CabinSideStarboard" type="CSGBox3D" parent="Ship/Rooms"]
+position = Vector3(4.475, 6.475, 12.9)
+size = Vector3(0.15, 2.45, 5)
+material = ExtResource("sand")
+
+[node name="LowerFloor" type="CSGCombiner3D" parent="Ship"]
+editor_description = "The floor of the rooms below deck."
+use_collision = true
+
+[node name="RoomFloor" type="CSGPolygon3D" parent="Ship/LowerFloor"]
+position = Vector3(0, 0.7, 0)
+rotation = Vector3(1.5708, 0, 0)
+polygon = PackedVector2Array(3.625, -16, 4, -15.5, 5.1, -13.5, 5.7, -11.5, 6.2, -8, 6.5, -4, 6.7, 0, 6.7, 8, 6.5, 12, 6.0139, 15.5, -6.0139, 15.5, -6.5, 12, -6.7, 8, -6.7, 0, -6.5, -4, -6.2, -8, -5.7, -11.5, -5.1, -13.5, -4, -15.5, -3.625, -16)
+depth = 0.3
+material = ExtResource("wood")
+
+[node name="Ceilings" type="CSGCombiner3D" parent="Ship"]
+editor_description = "Hide this and Decks to look down into the rooms."
+use_collision = true
+
+[node name="GalleyCeiling" type="CSGBox3D" parent="Ship/Ceilings"]
+position = Vector3(1.6, 3.65, 4.4)
+size = Vector3(10, 0.1, 6.8)
+material = ExtResource("grey")
+
+[node name="ChartsCeiling" type="CSGBox3D" parent="Ship/Ceilings"]
+position = Vector3(-3.2, 3.65, -1.35)
+size = Vector3(6.6, 0.1, 4.7)
+material = ExtResource("grey")
+
+[node name="StoresCeiling" type="CSGBox3D" parent="Ship/Ceilings"]
+position = Vector3(3.3, 3.65, -1.35)
+size = Vector3(6.4, 0.1, 4.7)
+material = ExtResource("sand")
+
+[node name="Furniture" type="CSGCombiner3D" parent="Ship"]
+editor_description = "Rough sizes only, so the rooms feel as full as they will be."
+use_collision = true
+
+[node name="Hearth" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(2, 1.475, 1.6)
+size = Vector3(1.6, 0.95, 0.9)
+material = ExtResource("grey")
+
+[node name="Counters" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(4.25, 1.45, 1.5)
+size = Vector3(2.7, 0.9, 0.7)
+material = ExtResource("grey")
+
+[node name="Pantry" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-0.9, 2.05, 1.475)
+size = Vector3(1, 2.1, 0.65)
+material = ExtResource("grey")
+
+[node name="SupperTable" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(1.7, 1.75, 4.9)
+size = Vector3(3, 0.1, 1)
+material = ExtResource("grey")
+
+[node name="SupperTableLegs" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(1.7, 1.375, 4.9)
+size = Vector3(2.2, 0.75, 0.2)
+material = ExtResource("grey")
+
+[node name="BenchFore" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(1.7, 1.225, 3.925)
+size = Vector3(2.8, 0.45, 0.35)
+material = ExtResource("grey")
+
+[node name="BenchAft" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(1.7, 1.225, 5.875)
+size = Vector3(2.8, 0.45, 0.35)
+material = ExtResource("grey")
+
+[node name="BunkPort1" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-5.35, 1.275, 10.9)
+size = Vector3(1.3, 0.55, 2)
+material = ExtResource("grey")
+
+[node name="UpperBunkPort1" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-5.35, 2.85, 10.9)
+size = Vector3(1.3, 0.2, 2)
+material = ExtResource("grey")
+
+[node name="BunkPort2" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-5.35, 1.275, 13.1)
+size = Vector3(1.3, 0.55, 2)
+material = ExtResource("grey")
+
+[node name="UpperBunkPort2" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-5.35, 2.85, 13.1)
+size = Vector3(1.3, 0.2, 2)
+material = ExtResource("grey")
+
+[node name="BunkStarboard1" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 1.275, 10.1)
+size = Vector3(1.3, 0.55, 2)
+material = ExtResource("grey")
+
+[node name="UpperBunkStarboard1" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 2.85, 10.1)
+size = Vector3(1.3, 0.2, 2)
+material = ExtResource("grey")
+
+[node name="BunkStarboard2" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 1.275, 12.3)
+size = Vector3(1.3, 0.55, 2)
+material = ExtResource("grey")
+
+[node name="UpperBunkStarboard2" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 2.85, 12.3)
+size = Vector3(1.3, 0.2, 2)
+material = ExtResource("grey")
+
+[node name="BunkStarboard3" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 1.275, 14.5)
+size = Vector3(1.3, 0.55, 2)
+material = ExtResource("grey")
+
+[node name="UpperBunkStarboard3" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.35, 2.85, 14.5)
+size = Vector3(1.3, 0.2, 2)
+material = ExtResource("grey")
+
+[node name="PotBelliedStove" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(0, 1.5, 11.45)
+size = Vector3(0.7, 1, 0.7)
+material = ExtResource("grey")
+
+[node name="ChartTable" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-3.1, 1.45, -1.4)
+size = Vector3(1.8, 0.9, 1)
+material = ExtResource("grey")
+
+[node name="StoresShelf" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(5.25, 2, -1.4)
+size = Vector3(0.7, 2, 4)
+material = ExtResource("sand")
+
+[node name="HoldCrate1" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-4.2, 1.6, -6)
+size = Vector3(1.2, 1.2, 1.2)
+material = ExtResource("sand")
+
+[node name="HoldCrate2" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-3.9, 1.5, -8.2)
+size = Vector3(1, 1, 1)
+material = ExtResource("sand")
+
+[node name="HoldCrate3" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-3.2, 1.65, -12.4)
+size = Vector3(1.3, 1.3, 1.3)
+material = ExtResource("sand")
+
+[node name="HoldCrate4" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(3.4, 1.5, -12.9)
+size = Vector3(1, 1, 1)
+material = ExtResource("sand")
+
+[node name="HoldCrate5" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(4.8, 1.55, -6.6)
+size = Vector3(1.1, 1.1, 1.1)
+material = ExtResource("sand")
+
+[node name="HoldCrate6" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(4.9, 1.5, -9)
+size = Vector3(1, 1, 1)
+material = ExtResource("sand")
+
+[node name="CabinBed" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-3.725, 5.625, 14)
+size = Vector3(1.25, 0.65, 2.2)
+material = ExtResource("sand")
+
+[node name="CabinDesk" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(1.8, 5.7, 14.3)
+size = Vector3(2, 0.8, 0.8)
+material = ExtResource("sand")
+
+[node name="Wheel" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(0, 8.65, 12.4)
+size = Vector3(1.5, 1.5, 0.2)
+material = ExtResource("grey")
+
+[node name="Binnacle" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(0, 8.45, 11.45)
+size = Vector3(0.6, 1.1, 0.5)
+material = ExtResource("grey")
+
+[node name="CargoCrates" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-4.55, 5.85, -7.95)
+size = Vector3(1.3, 1.1, 1.3)
+material = ExtResource("grey")
+
+[node name="WaterButt" type="CSGBox3D" parent="Ship/Furniture"]
+position = Vector3(-5.4, 5.8, -2.2)
+size = Vector3(0.8, 1, 0.8)
+material = ExtResource("grey")
+
+[node name="Rails" type="CSGCombiner3D" parent="Ship"]
+use_collision = true
+
+[node name="HatchRailSide" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-3.4, 5.8, 4.925)
+size = Vector3(0.1, 1, 7.75)
+material = ExtResource("grey")
+
+[node name="HatchRailAft" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-4.575, 5.8, 8.8)
+size = Vector3(2.45, 1, 0.1)
+material = ExtResource("grey")
+
+[node name="ForwardHatchRailPort" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(1.76, 5.8, -7.325)
+size = Vector3(0.08, 1, 4.65)
+material = ExtResource("sand")
+
+[node name="ForwardHatchRailStarboard" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(3.84, 5.8, -7.325)
+size = Vector3(0.08, 1, 4.65)
+material = ExtResource("sand")
+
+[node name="ForwardHatchRailFore" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(2.8, 5.8, -9.65)
+size = Vector3(2.16, 1, 0.1)
+material = ExtResource("sand")
+
+[node name="QuarterdeckRail" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(0, 8.4, 10.47)
+size = Vector3(9.2, 1, 0.1)
+material = ExtResource("grey")
+
+[node name="StairRailPort" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-4.51, 8.4, 12.31)
+size = Vector3(0.08, 1, 3.78)
+material = ExtResource("grey")
+
+[node name="ForecastleRailPort" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-3.55, 6.7, -10.67)
+size = Vector3(4.5, 1, 0.1)
+material = ExtResource("grey")
+
+[node name="StairRailStarboard" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(4.51, 8.4, 12.31)
+size = Vector3(0.08, 1, 3.78)
+material = ExtResource("grey")
+
+[node name="ForecastleRailStarboard" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(3.55, 6.7, -10.67)
+size = Vector3(4.5, 1, 0.1)
+material = ExtResource("grey")
+
+[node name="LadderRope1" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 4.175, 14.75)
+size = Vector3(0.05, 9.55, 0.06)
+material = ExtResource("sand")
+
+[node name="LadderRope2" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 4.175, 14.45)
+size = Vector3(0.05, 9.55, 0.06)
+material = ExtResource("sand")
+
+[node name="LadderRung1" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, -0.38, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung2" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 0.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung3" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 0.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung4" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 1.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung5" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 1.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung6" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 2.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung7" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 2.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung8" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 3.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung9" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 3.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung10" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 4.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung11" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 4.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung12" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 5.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung13" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 5.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung14" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 6.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung15" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 6.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung16" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 7.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung17" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 7.62, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="LadderRung18" type="CSGBox3D" parent="Ship/Rails"]
+position = Vector3(-6.525, 8.12, 14.6)
+size = Vector3(0.05, 0.04, 0.3)
+material = ExtResource("sand")
+
+[node name="Masts" type="CSGCombiner3D" parent="Ship"]
+use_collision = true
+
+[node name="MainMast" type="CSGCylinder3D" parent="Ship/Masts"]
+position = Vector3(0, 11, -4.6)
+radius = 0.38
+height = 20
+sides = 12
+material = ExtResource("grey")
+
+[node name="Mizzen" type="CSGCylinder3D" parent="Ship/Masts"]
+position = Vector3(0, 12.9, 14.3)
+radius = 0.25
+height = 10
+sides = 12
+material = ExtResource("grey")
+
+[node name="MizzenInCabin" type="CSGCylinder3D" parent="Ship/Masts"]
+position = Vector3(0, 6.5, 14.3)
+radius = 0.25
+height = 2.6
+sides = 12
+material = ExtResource("grey")
+
+[node name="MainYard" type="CSGBox3D" parent="Ship/Masts"]
+position = Vector3(0, 13.3, -5)
+size = Vector3(12, 0.2, 0.2)
+material = ExtResource("grey")
+
+[node name="TopYard" type="CSGBox3D" parent="Ship/Masts"]
+position = Vector3(0, 19, -5)
+size = Vector3(8, 0.2, 0.2)
+material = ExtResource("grey")
+
+[node name="MainSail" type="CSGBox3D" parent="Ship/Masts"]
+position = Vector3(0, 11.9, -5.325)
+size = Vector3(11.2, 2.6, 0.05)
+material = ExtResource("cloth")
+
+[node name="TopSail" type="CSGBox3D" parent="Ship/Masts"]
+position = Vector3(0, 16.55, -5.325)
+size = Vector3(7.6, 4.7, 0.05)
+material = ExtResource("cloth")
+
+[node name="Bowsprit" type="CSGCombiner3D" parent="Ship"]
+editor_description = "The spar over the bow that the great lantern hangs from, and the walkway slung beneath it."
+use_collision = true
+
+[node name="Spar" type="CSGCylinder3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 10.15, -22.9)
+rotation = Vector3(-1.3361, 0, 0)
+radius = 0.33
+height = 14.1891
+sides = 12
+material = ExtResource("grey")
+
+[node name="SparPost" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 7.35, -16.2)
+size = Vector3(0.6, 2.3, 0.6)
+material = ExtResource("grey")
+
+[node name="Neck1" type="CSGCylinder3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 12.2, -30.1)
+rotation = Vector3(-0.6747, 0, 0)
+radius = 0.26
+height = 1.2806
+sides = 12
+material = ExtResource("grey")
+
+[node name="Neck2" type="CSGCylinder3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 13.1, -30.45)
+rotation = Vector3(0.0997, 0, 0)
+radius = 0.22
+height = 1.005
+sides = 12
+material = ExtResource("grey")
+
+[node name="Neck3" type="CSGCylinder3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 13.625, -30.1)
+rotation = Vector3(1.3854, 0, 0)
+radius = 0.18
+height = 0.8139
+sides = 12
+material = ExtResource("grey")
+
+[node name="Walkway" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0, 5.825, -23.875)
+rotation = Vector3(-0.0913, 0, 0)
+size = Vector3(1.4, 0.15, 6.5774)
+material = ExtResource("sand")
+
+[node name="WalkwayRopePort5" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 6.4, -23.875)
+rotation = Vector3(-0.0913, 0, 0)
+size = Vector3(0.05, 0.05, 6.5774)
+material = ExtResource("sand")
+
+[node name="WalkwayRopePort10" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 6.9, -23.875)
+rotation = Vector3(-0.0913, 0, 0)
+size = Vector3(0.05, 0.05, 6.5774)
+material = ExtResource("sand")
+
+[node name="HangerPort1" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 7.8721, -20.9)
+size = Vector3(0.04, 3.5992, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerPort2" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 7.9828, -22.4)
+size = Vector3(0.04, 4.0953, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerPort3" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 8.0934, -23.9)
+size = Vector3(0.04, 4.5914, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerPort4" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 8.2041, -25.4)
+size = Vector3(0.04, 5.0875, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerPort5" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(-0.68, 8.3147, -26.9)
+size = Vector3(0.04, 5.5836, 0.04)
+material = ExtResource("sand")
+
+[node name="WalkwayRopeStarboard5" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 6.4, -23.875)
+rotation = Vector3(-0.0913, 0, 0)
+size = Vector3(0.05, 0.05, 6.5774)
+material = ExtResource("sand")
+
+[node name="WalkwayRopeStarboard10" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 6.9, -23.875)
+rotation = Vector3(-0.0913, 0, 0)
+size = Vector3(0.05, 0.05, 6.5774)
+material = ExtResource("sand")
+
+[node name="HangerStarboard1" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 7.8721, -20.9)
+size = Vector3(0.04, 3.5992, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerStarboard2" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 7.9828, -22.4)
+size = Vector3(0.04, 4.0953, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerStarboard3" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 8.0934, -23.9)
+size = Vector3(0.04, 4.5914, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerStarboard4" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 8.2041, -25.4)
+size = Vector3(0.04, 5.0875, 0.04)
+material = ExtResource("sand")
+
+[node name="HangerStarboard5" type="CSGBox3D" parent="Ship/Bowsprit"]
+position = Vector3(0.68, 8.3147, -26.9)
+size = Vector3(0.04, 5.5836, 0.04)
+material = ExtResource("sand")
+
+[node name="GreatLantern" type="CSGCombiner3D" parent="Ship"]
+editor_description = "The great lantern, the same share of her length as on the Returners' ships: 5 m across, about 7 m tall. You walk in through the gap facing the ship."
+use_collision = true
+
+[node name="Floor" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 5.5, -29.5)
+radius = 2.45
+height = 0.2
+sides = 20
+material = ExtResource("sand")
+
+[node name="Bowl" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 4.85, -29.5)
+rotation = Vector3(3.1416, 0, 0)
+radius = 2.3
+height = 1.1
+sides = 20
+cone = true
+material = ExtResource("sand")
+
+[node name="Roof" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 9.7, -29.5)
+radius = 2.75
+height = 1.4
+sides = 20
+cone = true
+material = ExtResource("sand")
+
+[node name="Crown" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 10.5, -29.5)
+radius = 0.3
+height = 0.8
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar1" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(-0.7571, 7.3, -27.1699)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar2" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(-1.9821, 7.3, -28.0599)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar3" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(-2.45, 7.3, -29.5)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar4" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(-1.9821, 7.3, -30.9401)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar5" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(-0.7571, 7.3, -31.8301)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar6" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0.7571, 7.3, -31.8301)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar7" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(1.9821, 7.3, -30.9401)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar8" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(2.45, 7.3, -29.5)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar9" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(1.9821, 7.3, -28.0599)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Bar10" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0.7571, 7.3, -27.1699)
+radius = 0.11
+height = 3.5
+sides = 12
+material = ExtResource("sand")
+
+[node name="Hook" type="CSGTorus3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 11.15, -29.5)
+rotation = Vector3(1.5708, 0, 0)
+inner_radius = 0.32
+outer_radius = 0.46
+material = ExtResource("sand")
+
+[node name="LampStand" type="CSGCylinder3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 6.05, -30.4)
+radius = 0.35
+height = 0.9
+sides = 12
+material = ExtResource("sand")
+
+[node name="Lit" type="OmniLight3D" parent="Ship/GreatLantern"]
+position = Vector3(0, 7.4, -29.5)
+editor_description = "Off, because she is dark. Click its eye to see how far her light would reach."
+visible = false
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 6.0
+omni_range = 45.0
+
+[node name="HatchStairs" type="Node3D" parent="Ship"]
+position = Vector3(-4.6, 1, 8.5)
+script = ExtResource("stairs")
+rise = 4.3
+run = 7.45
+width = 2.1
+steps = 24
+material = ExtResource("grey")
+
+[node name="Slope" type="StaticBody3D" parent="Ship/HatchStairs"]
+
+[node name="HatchStairsSlope" type="CollisionShape3D" parent="Ship/HatchStairs/Slope"]
+position = Vector3(0, 2.0634, -3.775)
+rotation = Vector3(0.5235, 0, 0)
+shape = SubResource("HatchStairsSlope")
+
+[node name="ForwardStairs" type="Node3D" parent="Ship"]
+position = Vector3(2.8, 1, -12.45)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("stairs")
+rise = 4.3
+run = 7.45
+width = 1.9
+steps = 24
+material = ExtResource("sand")
+
+[node name="Slope" type="StaticBody3D" parent="Ship/ForwardStairs"]
+
+[node name="ForwardStairsSlope" type="CollisionShape3D" parent="Ship/ForwardStairs/Slope"]
+position = Vector3(0, 2.0634, -3.775)
+rotation = Vector3(0.5235, 0, 0)
+shape = SubResource("ForwardStairsSlope")
+
+[node name="ForecastleStairs" type="Node3D" parent="Ship"]
+position = Vector3(0, 5.3, -9)
+script = ExtResource("stairs")
+rise = 0.9
+run = 1.6
+width = 2.5
+steps = 5
+material = ExtResource("grey")
+
+[node name="Slope" type="StaticBody3D" parent="Ship/ForecastleStairs"]
+
+[node name="ForecastleStairsSlope" type="CollisionShape3D" parent="Ship/ForecastleStairs/Slope"]
+position = Vector3(0, 0.3628, -0.849)
+rotation = Vector3(0.5124, 0, 0)
+shape = SubResource("ForecastleStairsSlope")
+
+[node name="QuarterdeckPortStairs" type="Node3D" parent="Ship"]
+position = Vector3(-5.4, 5.3, 10.2)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("stairs")
+rise = 2.6
+run = 4
+width = 1.6
+steps = 14
+material = ExtResource("grey")
+
+[node name="Slope" type="StaticBody3D" parent="Ship/QuarterdeckPortStairs"]
+
+[node name="QuarterdeckPortStairsSlope" type="CollisionShape3D" parent="Ship/QuarterdeckPortStairs/Slope"]
+position = Vector3(0, 1.2162, -2.0545)
+rotation = Vector3(0.5764, 0, 0)
+shape = SubResource("QuarterdeckPortStairsSlope")
+
+[node name="QuarterdeckStarboardStairs" type="Node3D" parent="Ship"]
+position = Vector3(5.4, 5.3, 10.2)
+rotation = Vector3(0, 3.1416, 0)
+script = ExtResource("stairs")
+rise = 2.6
+run = 4
+width = 1.6
+steps = 14
+material = ExtResource("grey")
+
+[node name="Slope" type="StaticBody3D" parent="Ship/QuarterdeckStarboardStairs"]
+
+[node name="QuarterdeckStarboardStairsSlope" type="CollisionShape3D" parent="Ship/QuarterdeckStarboardStairs/Slope"]
+position = Vector3(0, 1.2162, -2.0545)
+rotation = Vector3(0.5764, 0, 0)
+shape = SubResource("QuarterdeckStarboardStairsSlope")
+
+[node name="KeepAboard" type="StaticBody3D" parent="Ship"]
+editor_description = "Unseen walls that stop you going over the side."
+collision_layer = 8
+collision_mask = 0
+
+[node name="Side1" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-1.225, 9, -20.25)
+rotation = Vector3(0, -0.3514, 0)
+shape = SubResource("Side1")
+
+[node name="Side2" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(1.225, 9, -20.25)
+rotation = Vector3(0, 0.3514, 0)
+shape = SubResource("Side2")
+
+[node name="Side3" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-2.05, 9, -18.5)
+rotation = Vector3(0, -0.5028, 0)
+shape = SubResource("Side3")
+
+[node name="Side4" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(2.05, 9, -18.5)
+rotation = Vector3(0, 0.5028, 0)
+shape = SubResource("Side4")
+
+[node name="Side5" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-3.35, 9, -16.5)
+rotation = Vector3(0, -0.6435, 0)
+shape = SubResource("Side5")
+
+[node name="Side6" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(3.35, 9, -16.5)
+rotation = Vector3(0, 0.6435, 0)
+shape = SubResource("Side6")
+
+[node name="Side7" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-4.65, 9, -14.5)
+rotation = Vector3(0, -0.5028, 0)
+shape = SubResource("Side7")
+
+[node name="Side8" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(4.65, 9, -14.5)
+rotation = Vector3(0, 0.5028, 0)
+shape = SubResource("Side8")
+
+[node name="Side9" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-5.5, 9, -12.5)
+rotation = Vector3(0, -0.2915, 0)
+shape = SubResource("Side9")
+
+[node name="Side10" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(5.5, 9, -12.5)
+rotation = Vector3(0, 0.2915, 0)
+shape = SubResource("Side10")
+
+[node name="Side11" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.05, 9, -9.75)
+rotation = Vector3(0, -0.1419, 0)
+shape = SubResource("Side11")
+
+[node name="Side12" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.05, 9, -9.75)
+rotation = Vector3(0, 0.1419, 0)
+shape = SubResource("Side12")
+
+[node name="Side13" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.45, 9, -6)
+rotation = Vector3(0, -0.0749, 0)
+shape = SubResource("Side13")
+
+[node name="Side14" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.45, 9, -6)
+rotation = Vector3(0, 0.0749, 0)
+shape = SubResource("Side14")
+
+[node name="Side15" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.7, 9, -2)
+rotation = Vector3(0, -0.05, 0)
+shape = SubResource("Side15")
+
+[node name="Side16" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.7, 9, -2)
+rotation = Vector3(0, 0.05, 0)
+shape = SubResource("Side16")
+
+[node name="Side17" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.8, 9, 4)
+rotation = Vector3(0, 0, 0)
+shape = SubResource("Side17")
+
+[node name="Side18" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.8, 9, 4)
+rotation = Vector3(0, 0, 0)
+shape = SubResource("Side18")
+
+[node name="Side19" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.7, 9, 10)
+rotation = Vector3(0, 0.05, 0)
+shape = SubResource("Side19")
+
+[node name="Side20" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.7, 9, 10)
+rotation = Vector3(0, -0.05, 0)
+shape = SubResource("Side20")
+
+[node name="Side21" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-6.35, 9, 13.8)
+rotation = Vector3(0, 0.138, 0)
+shape = SubResource("Side21")
+
+[node name="Side22" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(6.35, 9, 13.8)
+rotation = Vector3(0, -0.138, 0)
+shape = SubResource("Side22")
+
+[node name="Stern" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(0, 9, 15.6)
+shape = SubResource("Stern")
+
+[node name="BowPort" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-0.95, 9, -21)
+shape = SubResource("BowPort")
+
+[node name="WalkPort" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-0.78, 7.6, -23.875)
+shape = SubResource("WalkPort")
+
+[node name="BowStarboard" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(0.95, 9, -21)
+shape = SubResource("BowStarboard")
+
+[node name="WalkStarboard" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(0.78, 7.6, -23.875)
+shape = SubResource("WalkStarboard")
+
+[node name="Glass1" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-1.4224, 7.3, -27.5422)
+rotation = Vector3(0, -2.1991, 0)
+shape = SubResource("Glass1")
+
+[node name="Glass2" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-2.3016, 7.3, -28.7522)
+rotation = Vector3(0, -2.8274, 0)
+shape = SubResource("Glass2")
+
+[node name="Glass3" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-2.3016, 7.3, -30.2478)
+rotation = Vector3(0, -3.4558, 0)
+shape = SubResource("Glass3")
+
+[node name="Glass4" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(-1.4224, 7.3, -31.4578)
+rotation = Vector3(0, -4.0841, 0)
+shape = SubResource("Glass4")
+
+[node name="Glass5" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(0, 7.3, -31.92)
+rotation = Vector3(0, -4.7124, 0)
+shape = SubResource("Glass5")
+
+[node name="Glass6" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(1.4224, 7.3, -31.4578)
+rotation = Vector3(0, -5.3407, 0)
+shape = SubResource("Glass6")
+
+[node name="Glass7" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(2.3016, 7.3, -30.2478)
+rotation = Vector3(0, -5.969, 0)
+shape = SubResource("Glass7")
+
+[node name="Glass8" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(2.3016, 7.3, -28.7522)
+rotation = Vector3(0, -6.5973, 0)
+shape = SubResource("Glass8")
+
+[node name="Glass9" type="CollisionShape3D" parent="Ship/KeepAboard"]
+position = Vector3(1.4224, 7.3, -27.5422)
+rotation = Vector3(0, -7.2257, 0)
+shape = SubResource("Glass9")
+
+[node name="Boat" type="CSGBox3D" parent="."]
+editor_description = "About the size of your upturned rowing boat, where you surface."
+position = Vector3(-9.9, 0, 14.6)
+size = Vector3(4, 0.7, 1.4)
+material = ExtResource("grey")
+
+[node name="Lamps" type="Node3D" parent="."]
+editor_description = "Plain light so you can see below deck. Not a lighting design."
+
+[node name="Galley" type="OmniLight3D" parent="Lamps"]
+position = Vector3(1.5, 3.3, 4.6)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 8.0
+
+[node name="Bunks" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0, 3.8, 11.3)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 9.0
+
+[node name="Charts" type="OmniLight3D" parent="Lamps"]
+position = Vector3(-3, 3.3, -1.4)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="Stores" type="OmniLight3D" parent="Lamps"]
+position = Vector3(2.8, 3.3, -1.4)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="HoldAft" type="OmniLight3D" parent="Lamps"]
+position = Vector3(-1, 4.5, -7)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 9.0
+
+[node name="HoldFore" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0, 4.5, -12)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 9.0
+
+[node name="Cabin" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0, 7.2, 12.6)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="Corridor" type="OmniLight3D" parent="Lamps"]
+position = Vector3(-4.6, 4.2, 6.5)
+light_color = Color(1, 0.93, 0.82, 1)
+light_energy = 1.2
+omni_range = 6.0
+
+[node name="Labels" type="Node3D" parent="."]
+editor_description = "Room names. Hide them all with the eye."
+
+[node name="LabelHold" type="Label3D" parent="Labels"]
+position = Vector3(0, 3.4, -9)
+pixel_size = 0.005
+billboard = 1
+text = "Hold"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelCharts" type="Label3D" parent="Labels"]
+position = Vector3(-3.1, 3, -1.4)
+pixel_size = 0.005
+billboard = 1
+text = "Charts"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelStores" type="Label3D" parent="Labels"]
+position = Vector3(3, 3, -1.4)
+pixel_size = 0.005
+billboard = 1
+text = "Stores"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelGalley" type="Label3D" parent="Labels"]
+position = Vector3(1.7, 3, 4.9)
+pixel_size = 0.005
+billboard = 1
+text = "Galley"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelBunks" type="Label3D" parent="Labels"]
+position = Vector3(0, 3, 11.4)
+pixel_size = 0.005
+billboard = 1
+text = "Bunks"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelCaptainSCabin" type="Label3D" parent="Labels"]
+position = Vector3(0, 7.2, 13.4)
+pixel_size = 0.005
+billboard = 1
+text = "Captain's cabin"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelHelm" type="Label3D" parent="Labels"]
+position = Vector3(0, 9.9, 12.4)
+pixel_size = 0.005
+billboard = 1
+text = "Helm"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelGreatLantern" type="Label3D" parent="Labels"]
+position = Vector3(0, 8.4, -29.5)
+pixel_size = 0.005
+billboard = 1
+text = "Great lantern"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="Marks" type="Node3D" parent="."]
+
+[node name="TopOfTheLadder" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-4.9, 7.95, 14.85)
+
+[node name="ScreenFade" parent="." instance=ExtResource("fade")]
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector3(-4.9, 7.95, 14.85)
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="Story" parent="." instance=ExtResource("story")]
+
+[node name="ShotCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="ActorCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="FadeCues" parent="Story" node_paths=PackedStringArray("fade")]
+fade = NodePath("../../ScreenFade")
+
+[editable path="Story"]

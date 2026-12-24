@@ -24,6 +24,7 @@ extends CueHandler
 ##                          how many seconds; they go with @anim
 ## @gaze twin player 0.2    the eyes look at someone, a mark or "ahead"
 ## @blink twin              a blink
+## @anim lantern Give       the lantern has moves of his own: LanternSpirit.MOVES
 ## [/codeblock]
 ##
 ## The face cues (#415) work on whatever face the character has, painted or
@@ -432,6 +433,10 @@ func _send_home(actor: Node3D) -> void:
 # Plays [param clip] on [param actor] in [param mode] ("", "hold" or "loop"):
 # on a kid's CharacterModel, or on a crewmate's CrewAnimator.
 func _anim(actor: Node3D, clip: String, mode: String) -> void:
+	if actor is LanternSpirit:
+		if not is_skipping() and not (actor as LanternSpirit).act(StringName(clip)):
+			warn("the lantern can't do '%s' (%s)" % [clip, ", ".join(LanternSpirit.MOVES)])
+		return
 	var played: bool = false
 	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
 	for model: CharacterModel in _models_of(actor):

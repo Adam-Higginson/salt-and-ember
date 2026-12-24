@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="WaveSettings" format=3 uid="uid://y3hk18anp8kr"]
+
+[ext_resource type="Script" uid="uid://dd10ef5y5duvr" path="res://scripts/sea/wave_layer.gd" id="1_layer"]
+[ext_resource type="Script" uid="uid://dpip6p5fn0we2" path="res://scripts/sea/wave_settings.gd" id="2_settings"]
+
+[sub_resource type="Resource" id="swell"]
+script = ExtResource("1_layer")
+direction_degrees = 20.0
+wavelength = 34.0
+amplitude = 0.26
+peak = 0.12
+
+[sub_resource type="Resource" id="waves"]
+script = ExtResource("1_layer")
+direction_degrees = 6.0
+wavelength = 16.0
+amplitude = 0.2
+peak = 0.4
+
+[sub_resource type="Resource" id="cross"]
+script = ExtResource("1_layer")
+direction_degrees = 50.0
+wavelength = 10.5
+amplitude = 0.1
+peak = 0.22
+
+[sub_resource type="Resource" id="chop"]
+script = ExtResource("1_layer")
+direction_degrees = 340.0
+wavelength = 6.0
+amplitude = 0.045
+peak = 0.1
+
+[resource]
+script = ExtResource("2_settings")
+layers = Array[ExtResource("1_layer")]([SubResource("swell"), SubResource("waves"), SubResource("cross"), SubResource("chop")])
+time_scale = 0.8

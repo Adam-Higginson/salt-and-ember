@@ -1,0 +1,5 @@
+Sounds for the lost Salt and Ember, added December 2026.
+
+Every .ogg in this folder is our own: made from noise and sums by
+tools/audio/ship_sounds.py. No recordings.
+arrival.ogg and under_way.ogg are placeholder music, until the real score is written.
