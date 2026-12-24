@@ -66,9 +66,14 @@ void vertex() {
 	along = UV.x;
 	vec3 here = path(along, kind.x, kind.y);
 	vec3 way = path(along + .01, kind.x, kind.y) - here;
-	// Turned to the camera everywhere: a strip lying along the arm reads as cloth.
+	// Round an arm it lies along it: turned to the camera there, it fans out in spikes.
 	vec3 side = normalize(cross(way, CAMERA_POSITION_WORLD - here));
-	float wide = kind.x > .25 ? .075 : mix(.06, .36, along) * mix(1.15, .8, tight);
+	if (kind.x > .75) {
+		side = normalize(shoulder - elbow);
+	} else if (kind.x > .25) {
+		side = normalize(hand - elbow);
+	}
+	float wide = kind.x > .25 ? .095 : mix(.06, .36, along) * mix(1.15, .8, tight);
 	// It swells and thins as it goes, and comes to nothing at both ends.
 	float phase = kind.y * 37.;
 	wide *= 1. + .4 * sin(along * 11. - TIME * 3.1 + phase) * sin(along * 5. + TIME * 1.7 + phase);
@@ -90,6 +95,11 @@ void fragment() {
 	// Thick in the middle and nothing at the edge, with holes drifting through it.
 	float soft = (1. - over * over) * (1. - over * over);
 	float a = smoothstep(.22, .82, body + .08) * soft;
+	// About the arm it is only haze, holed all over, so no band has an edge.
+	if (kind.x > .25) {
+		float holes = noise(vec2(along * 9. - TIME * 1.9, UV.y * 4. + kind.y * 17. + TIME * .8));
+		a *= smoothstep(.05, .7, holes) * 1.35;
+	}
 	// The ends of every wisp can be seen through.
 	float ends = smoothstep(0., .3, along) * smoothstep(1., .62, along);
 	if (kind.x > .75) {

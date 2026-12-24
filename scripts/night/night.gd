@@ -792,7 +792,7 @@ func _clear_sight() -> void:
 
 func _physics_process(delta: float) -> void:
 	# In the dark a trunk against the lens is the whole picture.
-	_player.camera_rig.stop_at_solids(part in [Part.RUN, Part.RETURN])
+	_player.camera_rig.stop_at_trunks(part in [Part.RUN, Part.RETURN])
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
 		# Down the wooded path and the lanes she can go in front, but never up

@@ -81,7 +81,7 @@ func test_following_clem_takes_you_into_the_glade() -> void:
 	for tick: int in 1500:
 		if ambush.beat != Ambush.Beat.PATH:
 			break
-		if clem.global_position.distance_to(trodden.back() as Vector3) > 0.25:
+		if clem.global_position.distance_to(trodden[-1]) > 0.25:
 			trodden.append(clem.global_position)
 		while trodden.size() > 1 and trodden[1].distance_to(clem.global_position) > 2.5:
 			trodden.remove_at(0)
