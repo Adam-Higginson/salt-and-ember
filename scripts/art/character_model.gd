@@ -2817,6 +2817,7 @@ func _undress() -> void:
 	_hand_bones.clear()
 	_whole_meshes.clear()
 	_eye_bodies.clear()
+	_scarf_bodies.clear()
 	_whole_head = -1
 	_whole_hips = -1
 	_whole = false

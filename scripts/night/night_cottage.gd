@@ -314,13 +314,14 @@ func _wake(hero: CharacterModel, sleeper: ShapeFace, pillow: Vector3, before: Ve
 	_sound(_thunder, -7.0)
 	await _stage.say(&"big_coat")
 	(_clem.get_node(^"Model/Character") as CharacterModel).release_pose()
-	twin.scarf_off = false
 	hero.direct(&"Sitting_Exit")
 	create_tween().tween_property(hero, "position", before, 0.95)
 	_stage.send(_nell, PackedVector3Array([DOOR, LANDING]), 1.9)
 	await _wait(2.6)
 	hero.release_pose()
 	hero.scarf_off = false
+	# On the cut to the next shot, so it is never seen to appear.
+	twin.scarf_off = false
 
 
 # The last safe adult leaving. You see her face while she says it, and then you
