@@ -746,8 +746,8 @@ func _still_sinking(seconds: float) -> void:
 		var since: float = _time - _tightened
 		if since > _model.clip_length(&"Hold_Tighter"):
 			_hold_tighter(TIGHT_FROM)
-		# Fingers that are always closed can't be seen to grip again.
-		_limbs.hands = 1.0 - 0.8 * smoothstep(0.2, 0.4, since) * (1.0 - smoothstep(1.1, 1.4, since))
+		# Your hands never leave his ring for it: they stay closed round it
+		# while the rest of you hauls him in.
 	_point_you(STRAINING.normalized(), 0.12 if seconds > 0.0 else 1.0)
 	_keep_hold(_eye.global_position)
 	lantern.lean = Vector3(0.0, -0.9, 0.0)
