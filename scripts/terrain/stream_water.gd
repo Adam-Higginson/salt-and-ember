@@ -598,11 +598,24 @@ func _wakes(vertices: PackedVector3Array, points: PackedVector2Array,
 		steeps: PackedFloat32Array, stones_at: Array[Transform3D]) -> PackedVector2Array:
 	var bends: PackedVector2Array = PackedVector2Array()
 	bends.resize(vertices.size())
+	# The furthest one cross-piece is from the next, so rows too far off to
+	# reach a stone are stepped over, not each asked (#964).
+	var stride: float = 0.001
+	for row: int in range(1, points.size()):
+		stride = maxf(stride, points[row].distance_to(points[row - 1]))
 	for rock: Transform3D in stones_at:
 		var centre: Vector2 = Vector2(rock.origin.x, rock.origin.z)
 		var radius: float = rock.basis.x.length() * 0.5
-		for row: int in range(1, points.size()):
-			if steeps[row] > 0.1 or points[row].distance_squared_to(centre) > 5.0:
+		var next: int = 1
+		while next < points.size():
+			var row: int = next
+			next += 1
+			var away: float = points[row].distance_squared_to(centre)
+			if away > 5.0:
+				# A little short of what it could skip, in case of rounding.
+				next = row + maxi(floori((sqrt(away) - 2.24) / stride), 1)
+				continue
+			if steeps[row] > 0.1:
 				continue
 			var flow: Vector2 = (points[row] - points[row - 1]).normalized()
 			for col: int in ACROSS:

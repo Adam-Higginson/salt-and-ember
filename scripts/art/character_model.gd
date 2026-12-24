@@ -444,6 +444,9 @@ var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
 ## The same, with its hair handed to the hair chains' bones (see
 ## [method _rig_hair]), by the mesh it was made from.
 var _hair_rigged: Dictionary[ArrayMesh, ArrayMesh] = {}
+# Both kinds, shared between characters who are the same model, by what they were
+# made from. Only weakly held: a mesh lasts as long as somebody is wearing it.
+static var _hair_made: Dictionary[Array, WeakRef] = {}
 # The hair chains' bones on the skeleton being wired, chain by chain, and
 # the body skin's head bind they were placed by (see [method _rig_hair]).
 var _hair_bones: Array[PackedInt32Array] = []
@@ -2003,8 +2006,11 @@ func _rig_hair(node: MeshInstance3D) -> void:
 	_hair_head_bind = bind
 	node.skin = HairRig.extend_skin(node.skin, bind, chains)
 	if not _hair_rigged.has(body):
-		_hair_rigged[body] = HairRig.reweight(body, first, chains, head_bind,
-				_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius)
+		_hair_rigged[body] = _shared_hair([body.get_instance_id(), first, chains, head_bind,
+				_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius],
+				func() -> ArrayMesh:
+					return HairRig.reweight(body, first, chains, head_bind,
+							_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius))
 	node.mesh = _hair_rigged[body]
 
 
@@ -2074,13 +2080,28 @@ func _apply_twin_detail(node: MeshInstance3D) -> void:
 
 
 # [param body] with its loose hair in [param box] marked, made once for
-# this character, so changing clothes doesn't mark it again. (Kept here, not
-# for every character: a mesh kept past the end of the game is reported as
-# leaked.)
+# this character, so changing clothes doesn't mark it again. (Kept here, and only
+# lent to others: a mesh kept past the end of the game is reported as leaked.)
 func _with_hair_marked(body: ArrayMesh, box: AABB) -> ArrayMesh:
 	if not _hair_marked.has(body):
-		_hair_marked[body] = mark_loose_hair(body, box, _whole_parts.twin_detail)
+		var twin: bool = _whole_parts.twin_detail
+		_hair_marked[body] = _shared_hair([body.get_instance_id(), box, twin],
+				func() -> ArrayMesh: return mark_loose_hair(body, box, twin))
 	return _hair_marked[body]
+
+
+# The mesh another character already has for [param made_from], or a new one from
+# [param make]. Several twins stand about the opening, and each took a third of a
+# second to do again (#964). [param made_from] starts with the source mesh's id.
+static func _shared_hair(made_from: Array, make: Callable) -> ArrayMesh:
+	var known: WeakRef = _hair_made.get(made_from, null)
+	var mesh: ArrayMesh = null
+	if known != null:
+		mesh = known.get_ref()
+	if mesh == null:
+		mesh = make.call()
+		_hair_made[made_from] = weakref(mesh)
+	return mesh
 
 
 # How a whole character's hand node is turned from its hand bone, so that
