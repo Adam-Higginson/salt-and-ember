@@ -110,6 +110,24 @@ func test_a_charge_that_catches_you_throws_you_clear_and_hardly_opens_it() -> vo
 	assert_bool(duellist_of(_hero).strike()).is_true()
 
 
+# Back along its line it would only run you down, and that's where a flip goes (#902).
+func test_dodging_a_charge_standing_still_gets_you_clear_locked_on_or_not(meaner: bool,
+		locked: bool, _test_parameters: Array = [[false, false], [false, true], [true, false]]) -> void:
+	await _stage(meaner, 5.0)
+	_charge()
+	if not locked:
+		_hero.lock_target = null
+	await _until(Stumpback.Phase.PAW)
+	await _until_warned()
+	assert_bool((_hero.get_node(^"Dodge") as Dodge).try_dodge()).is_true()
+	for i: int in 200:
+		if _foe.is_open():
+			break
+		await _fight(1)
+	assert_bool(_foe.is_open()).is_true()
+	assert_int(duellist_of(_hero).hearts.halves).is_equal(duellist_of(_hero).hearts.max_halves)
+
+
 func test_keeping_well_away_brings_a_charge() -> void:
 	await _stage(false, 7.0)
 	_foe._enter(Stumpback.Phase.HUNT)

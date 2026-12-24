@@ -197,6 +197,16 @@ func is_feinting() -> bool:
 	return _feinting and phase in [Phase.WIND, Phase.SWEEP]
 
 
+## Which way gets [param them] out of the way of its run, as a flat direction, or nothing if it
+## isn't running: from its fist, back is as good as any.
+func side_step(them: Vector3) -> Vector3:
+	if phase == Phase.CHARGE:
+		return _aside(_direction, them)
+	if phase == Phase.PAW:
+		return _aside(Duellist.flat_direction(global_position, them), them)
+	return Vector3.ZERO
+
+
 ## Where the lock-on arrow hangs.
 func lock_point() -> Vector3:
 	return global_position + Vector3.UP * 1.75
@@ -678,13 +688,18 @@ func _go(way: Vector3, distance: float, ground: Terrain3D, careful: bool = true)
 
 
 # Which way it throws whoever it runs down: on ahead and well off to one side, so it goes by them
-# instead of shoving them along. Dead ahead, that's the side with the room.
+# instead of shoving them along.
 func _off_its_line(them: Vector3) -> Vector3:
-	var across: Vector3 = Vector3(_direction.z, 0, -_direction.x)
+	return (_direction * 0.62 + _aside(_direction, them) * 0.78) * THROW
+
+
+# Off to the side of its line that [param them] is already on. Dead ahead, the one with the room.
+func _aside(line: Vector3, them: Vector3) -> Vector3:
+	var across: Vector3 = Vector3(line.z, 0, -line.x)
 	var side: float = (them - global_position).dot(across)
 	if absf(side) < 0.25:
 		side = (home - global_position).dot(across)
-	return (_direction * 0.62 + across * (0.78 if side >= 0.0 else -0.78)) * THROW
+	return across if side >= 0.0 else -across
 
 
 func _clear_way(way: Vector3, distance: float) -> bool:
