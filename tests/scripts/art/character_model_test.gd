@@ -1217,3 +1217,109 @@ func test_hair_held_from_one_place_to_the_next_is_not_made_again() -> void:
 	held.clear()
 	assert_object(CharacterModel._shared_hair(made_from, make)).is_not_null()
 	assert_int(made[0]).is_equal(2)
+
+
+# --- Fingers ----------------------------------------------------------------------
+
+
+func test_after_a_clip_that_closes_the_fingers_one_without_them_ends_relaxed() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var joint: int = model.skeleton.find_bone("RightMiddleIntermediate")
+	var animator: AnimationPlayer = model._animator
+	animator.play("moves/fist")
+	animator.advance(0.0)
+	model._ease_fingers(1.0)
+	assert_float(_bent(model, joint)).is_equal_approx(1.4, 0.01)
+
+	animator.play("moves/stand", 0.0)
+	animator.advance(0.0)
+	var relaxed: float = CharacterModel.RELAXED_GRIP * CharacterModel.FINGER_CURL
+	var before: float = 1.4
+	for frame: int in 60:
+		model._ease_fingers(1.0 / 60.0)
+		# The skeleton undoes a modifier's work after drawing: so does this.
+		var eased: Quaternion = model.skeleton.get_bone_pose_rotation(joint)
+		model._chop_arm._process_modification()
+		var shown: float = _bent(model, joint)
+		model.skeleton.set_bone_pose_rotation(joint, eased)
+		# Never opening flat on the way, nor closing again.
+		assert_float(shown).is_between(relaxed - 0.01, before + 0.01)
+		before = shown
+	assert_float(before).is_equal_approx(relaxed, 0.01)
+
+
+func test_a_held_knife_stays_gripped_when_a_scene_takes_control() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var player: Player3D = model.player
+	model._duellist.knife.visible = true
+	player.controls_enabled = false
+	var joint: int = model.skeleton.find_bone("RightIndexProximal")
+
+	model._shape_hands(1.0)
+	model._chop_arm._process_modification()
+	var knife: Animation = ArmReach.LAYERS.get_animation(&"knife")
+	var track: int = -1
+	for i: int in knife.get_track_count():
+		if knife.track_get_path(i).get_concatenated_subnames() == "RightIndexProximal":
+			track = i
+	assert_float(model.skeleton.get_bone_pose_rotation(joint).angle_to(
+			knife.rotation_track_interpolate(track, 0.0))).is_less(0.01)
+
+	# A scene's clip that moves the hand itself has it instead.
+	model._animator.play("moves/fist", 0.0)
+	model._animator.advance(0.0)
+	model._shape_hands(1.0)
+	model._chop_arm._process_modification()
+	assert_float(_bent(model, model.skeleton.find_bone("RightMiddleIntermediate"))) \
+			.is_equal_approx(1.4, 0.01)
+
+
+# A character model wired to a made-up pair of hands, with a clip that closes
+# them ("fist") and one with no finger tracks ("stand"), for a player standing
+# by. No art needed.
+func _model_with_hands() -> CharacterModel:
+	var player: Player3D = new_player_3d_on_floor()
+	scene_runner(player.get_parent())
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	var root: Node3D = auto_free(Node3D.new())
+	add_child(root)
+	var rig: Skeleton3D = Skeleton3D.new()
+	rig.name = "Rig"
+	root.add_child(rig)
+	for side: String in ["Left", "Right"]:
+		var hand: int = rig.add_bone(side + "Hand")
+		for bone_called: String in CharacterModel.PROFILE_FINGERS.values():
+			if bone_called.begins_with(side):
+				var bone: int = rig.add_bone(bone_called)
+				rig.set_bone_parent(bone, hand)
+				model._finger_joints.append(bone)
+	rig.reset_bone_poses()
+	var animator: AnimationPlayer = AnimationPlayer.new()
+	root.add_child(animator)
+	var moves: AnimationLibrary = AnimationLibrary.new()
+	var fist: Animation = Animation.new()
+	for bone_called: String in ["LeftMiddleIntermediate", "RightMiddleIntermediate"]:
+		var curled: int = fist.add_track(Animation.TYPE_ROTATION_3D)
+		fist.track_set_path(curled, NodePath("Rig:" + bone_called))
+		fist.rotation_track_insert_key(curled, 0.0, Quaternion(Vector3.RIGHT, 1.4))
+	moves.add_animation(&"fist", fist)
+	moves.add_animation(&"stand", Animation.new())
+	animator.add_animation_library(&"moves", moves)
+	model.skeleton = rig
+	model.player = player
+	model._duellist = player.get_node(^"Duellist") as Duellist
+	model._animator = animator
+	model._has_fingers = true
+	model._whole_bones = CharacterModel.PROFILE_FINGERS
+	for held: String in ["_arm", "_chop_arm"]:
+		var arm: ArmReach = ArmReach.new()
+		rig.add_child(arm)
+		arm.side = "_l" if held == "_arm" else "_r"
+		model._give_fingers(arm, CharacterModel.RELAXED_GRIP)
+		model.set(held, arm)
+	return model
+
+
+func _bent(model: CharacterModel, joint: int) -> float:
+	return model.skeleton.get_bone_pose_rotation(joint).angle_to(Quaternion.IDENTITY)
+
