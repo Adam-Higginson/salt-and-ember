@@ -19,8 +19,10 @@ const BERTHED_SECONDS: float = 0.9
 const WAVE_SECONDS: float = 2.2
 ## How thick the bunched corner of the flag is in your fist, as a radius.
 const HEM: float = 0.008
-## How far up each fist from its middle the corner is pinched, in metres.
-const PINCH: float = 0.03
+## The picture has a clear margin round the cloth: the share of it the cloth
+## spans, and how far above its middle the cloth's top corners are, in widths.
+const PAINTED_WIDTH: float = 0.954
+const PAINTED_TOP: float = 0.277
 
 ## How many times you've waved it.
 var waves: int = 0
@@ -54,6 +56,9 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 	if _model != null and _model.direct(READY, &"loop"):
 		_cloth = CLOTH.instantiate() as Node3D
 		_both_sides(_cloth)
+		# It moves with the fingers every frame: smoothing between physics ticks
+		# would draw it behind them.
+		_cloth.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(_cloth)
 		_take_the_corners()
 		# Hung once the fingers are where this frame has them, never a frame late.
@@ -150,8 +155,8 @@ func _take_the_corners() -> void:
 func _hang() -> void:
 	if _cloth == null or _fists.size() < 2:
 		return
-	var left: Vector3 = _pinched(_fists[0])
-	var right: Vector3 = _pinched(_fists[1])
+	var left: Vector3 = _fists[0].pinch_point()
+	var right: Vector3 = _fists[1].pinch_point()
 	var across: Vector3 = right - left
 	var wide: float = across.length()
 	if wide < 0.05:
@@ -159,15 +164,10 @@ func _hang() -> void:
 	var x: Vector3 = across / wide
 	var z: Vector3 = x.cross(Vector3.UP).normalized()
 	var y: Vector3 = z.cross(x)
-	# The picture is as wide as your fists are apart, and hangs from them.
-	_cloth.global_transform = Transform3D(Basis(x * wide, y * wide, z),
-			(left + right) / 2.0 - y * wide * 0.3125)
-
-
-# Where a corner sits: up the fist, between the thumb and the first finger.
-func _pinched(fist: HandClasp) -> Vector3:
-	var held: Transform3D = fist.handle_in_hand()
-	return held.origin + held.basis.y * PINCH
+	# The painted cloth is as wide as your fists are apart, and hangs from them.
+	var picture: float = wide / PAINTED_WIDTH
+	_cloth.global_transform = Transform3D(Basis(x * picture, y * picture, z),
+			(left + right) / 2.0 - y * picture * PAINTED_TOP)
 
 
 func _both_sides(cloth: Node3D) -> void:

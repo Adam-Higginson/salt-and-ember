@@ -95,6 +95,8 @@ func _process(_delta: float) -> void:
 # Clem's fingers close round the handle, and the spoon goes where the fist does.
 func _take_the_spoon(model: CharacterModel) -> void:
 	_spoon = _make_spoon()
+	# Moved with the fist every frame, so never smoothed between physics ticks.
+	_spoon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_spoon)
 	var grip: Marker3D = _spoon.get_node(^"Grip") as Marker3D
 	_fist = HandClasp.close_on(model, false, grip, HANDLE_RADIUS, THUMB_ON)

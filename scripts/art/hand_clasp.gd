@@ -56,6 +56,8 @@ var thumb_on: float = -1.0
 
 ## Where the handle lies in the hand bone's own space.
 var _lies: Transform3D = Transform3D.IDENTITY
+## Halfway between the closed thumb and first fingertips, in the hand bone's space.
+var _pinch: Vector3 = Vector3.ZERO
 ## How each finger bone turns from its rest, by its index.
 var _bends: Dictionary[int, Quaternion] = {}
 
@@ -84,6 +86,14 @@ func handle_in_hand() -> Transform3D:
 	var hand: int = rig.find_bone(hand_bone)
 	var held: Transform3D = rig.global_transform * rig.get_bone_global_pose(hand) * _lies
 	return held.orthonormalized()
+
+
+## Where the tips of the thumb and the first finger are once closed, halfway
+## between them, in the world: what a pinch holds, however the wrist is turned.
+func pinch_point() -> Vector3:
+	var rig: Skeleton3D = get_skeleton()
+	var hand: int = rig.find_bone(hand_bone)
+	return rig.global_transform * (rig.get_bone_global_pose(hand) * _pinch)
 
 
 func _aim() -> bool:
@@ -177,6 +187,20 @@ func _fit(rig: Skeleton3D) -> void:
 		_wrap(rig, from_hand, finger, LIMITS, thick + flesh)
 	var up: float = across.length() * (0.5 if thumb_on < 0.0 else thumb_on)
 	_oppose(rig, from_hand, up + (flesh * 1.9 if thumb_on < 0.0 else 0.0), thick + flesh)
+	_pinch = (_tip(rig, from_hand, THUMB) + _tip(rig, from_hand, "index")) / 2.0
+
+
+# Where [param finger]'s tip comes to with its joints bent, in the hand's space.
+# Worked out, not read: the bent pose can't be read back outside the modifier.
+func _tip(rig: Skeleton3D, from_hand: Transform3D, finger: String) -> Vector3:
+	var first: int = _joint(rig, finger, 1)
+	var along: Transform3D = from_hand * rig.get_bone_global_rest(rig.get_bone_parent(first))
+	for joint: int in [1, 2, 3]:
+		var bone: int = _joint(rig, finger, joint)
+		var bend: Quaternion = _bends.get(bone, Quaternion.IDENTITY)
+		along = along * rig.get_bone_rest(bone) * Transform3D(Basis(bend), Vector3.ZERO)
+	var last: int = _joint(rig, finger, 3)
+	return along * (Vector3.UP * rig.get_bone_rest(last).origin.length() * TIP_SHARE)
 
 
 # Closes one finger from its root: each joint turns until the stretch beyond it
