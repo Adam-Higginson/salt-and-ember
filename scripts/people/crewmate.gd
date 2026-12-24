@@ -81,6 +81,15 @@ func face_towards(point: Vector3) -> void:
 	_facing = atan2(-away.x, -away.z)
 
 
+## The turn from how they stand, in radians: what [method face_towards] sets,
+## so it can be put back.
+var facing: float:
+	get:
+		return _facing
+	set(angle):
+		_facing = angle
+
+
 ## Turns back to how they stand when left alone.
 func rest() -> void:
 	_facing = 0.0

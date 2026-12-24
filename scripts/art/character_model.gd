@@ -1007,6 +1007,38 @@ func current_clip() -> StringName:
 	return StringName(String(_animator.current_animation).trim_prefix(LIBRARY + "/"))
 
 
+## [param anim_name] with an arm that's holding something left as the
+## [code]Idle[/code] has it, so what's in the hand isn't swung through them.
+## Returns the name to play: [param anim_name] itself if neither hand is full.
+func keeping_hands(anim_name: StringName, left: bool, right: bool) -> StringName:
+	if not (left or right) or _animator == null or not _animator.has_animation_library(LIBRARY):
+		return anim_name
+	var library: AnimationLibrary = _animator.get_animation_library(LIBRARY)
+	var name_kept: StringName = StringName("%s_keeping%s%s" % [anim_name,
+			"L" if left else "", "R" if right else ""])
+	if library.has_animation(name_kept):
+		return name_kept
+	if not library.has_animation(anim_name) or not library.has_animation(&"Idle"):
+		return anim_name
+	var idle: Animation = library.get_animation(&"Idle")
+	var kept: Animation = library.get_animation(anim_name).duplicate() as Animation
+	for track: int in kept.get_track_count():
+		if kept.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path: NodePath = kept.track_get_path(track)
+		var bone: String = path.get_concatenated_subnames()
+		if not _is_arm(path) or not ((left and bone.begins_with("Left")) \
+				or (right and bone.begins_with("Right"))):
+			continue
+		var source: int = idle.find_track(path, Animation.TYPE_ROTATION_3D)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		for key: int in kept.track_get_key_count(track):
+			kept.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+	library.add_animation(name_kept, kept)
+	return name_kept
+
+
 ## Holds the character still [param at] seconds into the animation
 ## [param anim_name], until something else plays.
 ## Returns whether there's such an animation.

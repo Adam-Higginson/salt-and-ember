@@ -69,14 +69,16 @@ STEADY = hand(-.30, .27, 1.14, (-.1, -1, .35), (1, 0, .25), (-.9, .6, -.6))
 # Flung out.
 FLUNG = hand(-.46, .08, 1.30, (-.8, -.2, .8), (.3, -.5, 1), (-.4, .8, -1))
 # Rubbing where it landed.
-SORE = hand(-.02, .22, 1.22, (1, -.1, .2), (0, -.1, 1), (-1, .2, -.6))
+SORE = hand(-.04, .30, 1.22, (1, -.1, .2), (0, -.1, 1), (-1, -.05, -.45))
 # Up after them.
 POINT = hand(-.44, .34, 1.66, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7), spread=0.5)
 # Shading the eyes.
 BROW = hand(-.12, .24, 1.66, (1, -.1, .15), (0, -.2, -1), (-1, -.1, -.3))
 # Both arms up and waving.
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
-HIPS = hand(-.21, .02, 1.02, (.4, -.6, -.8), (.2, -1, .2), (-1, .5, .1))
+HIPS = hand(-.30, .02, 1.02, (.4, -.6, -.8), (.2, -1, .2), (-1, .3, .1))
+# Out wide at the shoulders: clear of the body, so it reads from across the yard.
+WIDE = hand(-.44, .22, 1.40, (-.35, -.2, 1), (1, -.1, .3), (-1, .25, -.7))
 FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=0.0)
 FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=0.0)
 
@@ -86,54 +88,61 @@ def at(time, body=None, right=None, left=None, feet=None):
 
 
 def flinch(style):
+    still = dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0)
     if style == "old":
-        return [at(0), at(.10, dict(bend=3)),
-                at(.34, dict(back=.05, up=-.03, bend=-9, turn=-8, nod=-4, look=7, shrug=.8), CHEST, STEADY),
-                at(.52, dict(back=.06, bend=-11, turn=-10, shrug=1)),
-                at(.90, dict(back=.04, bend=-6, nod=2, look=9, shrug=.4)),
-                at(1.45, dict(back=.03, bend=-4, cock=4), CHEST, dict(held=.5)),
-                at(1.95, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0), DOWN, DOWN),
-                at(2.15)]
-    if style == "child":
-        return [at(0), at(.06, dict(up=-.06, bend=8, nod=4)),
-                at(.17, dict(back=.13, up=.07, bend=-17, turn=-10, nod=-9, shrug=1), FACE, FACE,
-                   dict(r_dy=.12, r_dz=.11, l_dy=.10, l_dz=.08)),
-                at(.29, dict(back=.17, up=-.10, bend=-8, turn=-12, nod=4), FACE, FACE,
-                   dict(r_dy=.20, r_dz=0, l_dy=.14, l_dz=0)),
-                at(.45, dict(back=.15, up=-.05, bend=-10, nod=-2, look=6)),
-                at(.85, dict(back=.14, up=-.06, bend=-9, look=8, cock=-5, shrug=.6)),
-                at(1.05, dict(), None, None, dict(r_dz=.07, l_dz=.05)),
-                at(1.30, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0), DOWN, DOWN,
-                   dict(r_dy=0, r_dz=0, l_dy=0, l_dz=0)),
-                at(1.50)]
-    if style == "burly":
-        return [at(0), at(.09, dict(up=-.02, bend=3)),
-                at(.26, dict(back=.06, up=-.07, bend=-7, turn=-17, nod=3, look=13, shrug=.6), STEADY, STEADY,
-                   dict(r_dy=.10, r_dz=.06)),
-                at(.40, dict(back=.09, up=-.09, bend=-9, turn=-19, look=14), None, None, dict(r_dy=.18, r_dz=0)),
-                at(.62, dict(back=.08, up=-.06, bend=-5, turn=-15, nod=6, look=11, shrug=.3)),
-                at(1.20, dict(back=.07, up=-.05, bend=-4, turn=-12, cock=5), STEADY, STEADY),
-                at(1.50, dict(), None, None, dict(r_dz=.05)),
-                at(1.80, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0), DOWN, DOWN,
-                   dict(r_dy=0, r_dz=0)),
+        return [at(0), at(.10, dict(bend=5, nod=4)),
+                at(.32, dict(back=.11, up=-.05, bend=-20, turn=-9, nod=9, look=8, shrug=1), CHEST, WIDE),
+                at(.46, dict(back=.13, bend=-23, turn=-11)),
+                at(.74, dict(back=.09, bend=-13, nod=3, shrug=.5)),
+                # A peek at the blade, and the far hand comes down first.
+                at(1.10, dict(back=.05, bend=2, turn=-3, nod=-7, look=-6, cock=8), None, dict(STEADY, held=.5)),
+                at(1.48, dict(nod=8, look=4, cock=-3), dict(held=.55), DOWN),
+                at(1.85, still, DOWN, DOWN),
                 at(2.00)]
-    return [at(0), at(.08, dict(up=-.02, bend=5, nod=3)),
-            at(.21, dict(back=.09, up=-.05, bend=-15, turn=-13, nod=-7, look=8, shrug=1), WARD, WARD,
-               dict(r_dy=.10, r_dz=.07)),
-            at(.32, dict(back=.12, up=-.08, bend=-18, turn=-15, nod=-4, look=10), None, None,
-               dict(r_dy=.20, r_dz=0)),
-            at(.54, dict(back=.09, up=-.04, bend=-9, turn=-11, nod=2, shrug=.5)),
-            at(1.05, dict(back=.08, up=-.04, bend=-8, cock=6, look=8), WARD, dict(WARD, held=.7)),
-            at(1.32, dict(), None, None, dict(r_dz=.06)),
-            at(1.62, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0), DOWN, DOWN,
-               dict(r_dy=0, r_dz=0)),
-            at(1.82)]
+    if style == "child":
+        return [at(0), at(.06, dict(up=-.08, bend=10, nod=5)),
+                at(.17, dict(back=.15, up=.08, bend=-22, turn=-10, nod=-9, shrug=1), FACE, WIDE,
+                   dict(r_dy=.12, r_dz=.11, l_dy=.10, l_dz=.08)),
+                at(.29, dict(back=.20, up=-.14, bend=-12, turn=-13, nod=6), None, None,
+                   dict(r_dy=.20, r_dz=0, l_dy=.14, l_dz=0)),
+                at(.47, dict(back=.16, up=-.05, bend=-15, nod=-4, look=8), None, dict(WIDE, held=.85)),
+                # Curiosity wins: forward again to look.
+                at(.76, dict(back=.09, up=-.09, bend=9, turn=-4, nod=-12, look=-10, cock=-9, shrug=.4),
+                   dict(FACE, held=.7), DOWN),
+                at(.98, dict(), None, None, dict(r_dz=.07, l_dz=.05)),
+                at(1.20, still, DOWN, DOWN, dict(r_dy=0, r_dz=0, l_dy=0, l_dz=0)),
+                at(1.35)]
+    if style == "burly":
+        return [at(0), at(.09, dict(up=-.03, bend=6)),
+                at(.26, dict(back=.10, up=-.08, bend=-16, turn=-17, nod=4, look=14, shrug=.8),
+                   dict(WIDE, wz=1.30), dict(WIDE, wz=1.22), dict(r_dy=.11, r_dz=.07)),
+                at(.40, dict(back=.13, up=-.11, bend=-19, turn=-20, look=15), None, None,
+                   dict(r_dy=.20, r_dz=0)),
+                at(.66, dict(back=.10, up=-.07, bend=-9, turn=-15, nod=8, look=11, shrug=.4)),
+                # One hand stays up, "steady there"; the other drops.
+                at(1.02, dict(bend=-4, turn=-9, nod=-6, cock=7), dict(STEADY, wz=1.30), DOWN),
+                at(1.24, dict(nod=8, cock=4)),
+                at(1.42, dict(nod=-2), None, None, dict(r_dz=.05)),
+                at(1.66, still, DOWN, DOWN, dict(r_dy=0, r_dz=0)),
+                at(1.82)]
+    return [at(0), at(.08, dict(up=-.03, bend=7, nod=4)),
+            at(.21, dict(back=.12, up=-.09, bend=-23, turn=-13, nod=-7, look=8, shrug=1), WIDE, WIDE,
+               dict(r_dy=.11, r_dz=.08)),
+            at(.32, dict(back=.16, up=-.12, bend=-26, turn=-16, nod=-3, look=10), None, None,
+               dict(r_dy=.22, r_dz=0)),
+            at(.55, dict(back=.11, up=-.06, bend=-13, turn=-11, nod=3, shrug=.5), WARD, WARD),
+            # A wary peek, one hand lowered before the other.
+            at(.95, dict(back=.08, up=-.07, bend=3, turn=-5, nod=-9, look=-7, cock=10), None,
+               dict(WARD, held=.3)),
+            at(1.18, dict(nod=7, cock=4), dict(held=.65), DOWN, dict(r_dz=.06)),
+            at(1.45, still, DOWN, DOWN, dict(r_dy=0, r_dz=0)),
+            at(1.60)]
 
 
 def duck(style):
     if style == "old":
         return [at(0),
-                at(.24, dict(back=.07, up=-.17, bend=17, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY),
+                at(.19, dict(back=.07, up=-.17, bend=17, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY),
                 at(.42, dict(up=-.20, bend=20, turn=23, tilt=12, nod=18)),
                 at(.85, dict(up=-.12, bend=11, turn=10, tilt=4, nod=-2, look=-24, shrug=.5)),
                 at(1.45, dict(up=-.03, bend=3, turn=4, tilt=0, look=-15), CHEST, DOWN),
@@ -141,7 +150,7 @@ def duck(style):
                 at(2.20)]
     if style == "child":
         return [at(0),
-                at(.15, dict(back=.05, up=-.40, bend=28, turn=16, tilt=12, nod=18, shrug=1), COVER, COVER),
+                at(.12, dict(back=.05, up=-.40, bend=28, turn=16, tilt=12, nod=18, shrug=1), COVER, COVER),
                 at(.25, dict(up=-.46, bend=33, nod=22)),
                 at(.55, dict(up=-.43, bend=30, turn=12, nod=16)),
                 at(.80, dict(up=-.28, bend=18, turn=-12, tilt=-6, nod=-14, look=-26, shrug=.3)),
@@ -151,14 +160,14 @@ def duck(style):
     if style == "burly":
         one = hand(-.16, .34, 1.40, (1, -.1, .5), (0, -1, 0), (-1, -.4, -.3))
         return [at(0),
-                at(.20, dict(back=.04, up=-.17, bend=18, turn=22, tilt=13, nod=13, shrug=1), one, STEADY),
+                at(.14, dict(back=.04, up=-.17, bend=18, turn=22, tilt=13, nod=13, shrug=1), one, STEADY),
                 at(.34, dict(up=-.21, bend=21, turn=25, tilt=15)),
                 at(.70, dict(up=-.16, bend=14, turn=18, tilt=8, nod=4, look=-14)),
                 at(1.10, dict(up=-.05, bend=4, turn=-4, tilt=0, nod=-4, look=-24, shrug=.2), DOWN, DOWN),
                 at(1.60, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0)),
                 at(1.80)]
     return [at(0),
-            at(.18, dict(back=.05, up=-.28, bend=26, turn=20, tilt=13, nod=15, look=6, shrug=1), COVER, COVER),
+            at(.13, dict(back=.05, up=-.28, bend=26, turn=20, tilt=13, nod=15, look=6, shrug=1), COVER, COVER),
             at(.30, dict(up=-.34, bend=31, turn=23, tilt=15, nod=19)),
             at(.62, dict(up=-.28, bend=24, turn=15, tilt=8, nod=6, look=-12)),
             at(.92, dict(up=-.12, bend=8, turn=-8, tilt=-4, nod=-9, look=-26, shrug=.3),
@@ -173,23 +182,26 @@ def hit(style):
 
     def body(**numbers):
         return {k: v if k in ("shrug", "nod", "look", "cock") else v * big for k, v in numbers.items()}
-    flung = CHEST if style == "old" else (STEADY if style == "burly" else FLUNG)
-    other = DOWN if style == "old" else SORE
+    flung = CHEST if style == "old" else FLUNG
+    # One hand rubs where it landed, quickly; the other hangs.
+    over, under = dict(SORE, wx=-.07, wz=1.27), dict(SORE, wx=.04, wz=1.17)
     step = 0.0 if style == "old" else .22 * big
     keys = [at(0),
             at(.09, body(back=.09, up=-.02, bend=-13, turn=14, nod=-10, shrug=1), flung, flung,
                dict(l_dy=step * .5, l_dz=.08 * big)),
             at(.22, body(back=.14, up=-.08, bend=-16, turn=18, tilt=-6, nod=-6), None, None,
                dict(l_dy=step, l_dz=0)),
-            at(.52, body(back=.09, up=-.09, bend=17, turn=6, tilt=0, nod=30, shrug=.6), SORE, other),
-            at(.80, body(bend=19, nod=32, cock=8), SORE, other),
-            at(1.05, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2)),
-            at(1.25, body(look=13)),
-            at(1.45, body(look=-9, bend=-2), SORE, DOWN),
-            at(1.66, body(back=.06, look=0), None, None, dict(l_dz=.07 * big)),
-            at(1.95, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
+            at(.48, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), over, DOWN),
+            at(.62, body(bend=20, nod=32, cock=8), under),
+            at(.76, body(nod=30), over),
+            at(.90, body(nod=33), under),
+            at(1.08, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2), over),
+            at(1.26, body(look=14)),
+            at(1.44, body(look=-10, bend=-2), dict(SORE, held=.6)),
+            at(1.62, body(back=.06, look=0), None, None, dict(l_dz=.07 * big)),
+            at(1.86, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
                DOWN, DOWN, dict(l_dy=0, l_dz=0)),
-            at(2.10)]
+            at(2.00)]
     return [(time * slow, b, r, l, f) for time, b, r, l, f in keys]
 
 

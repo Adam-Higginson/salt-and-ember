@@ -10,7 +10,7 @@ extends Resource
 ## Something thrown that will pass this near their head is ducked, in metres.
 @export var thrown_near: float = 1.6
 ## How far ahead of the throw they see it coming, in seconds.
-@export var thrown_warning: float = 0.45
+@export var thrown_warning: float = 0.7
 ## Somebody flying past is noticed this near, in metres.
 @export var flying_near: float = 12.0
 ## Only somebody going at least this fast counts as flying past, in metres a second.
