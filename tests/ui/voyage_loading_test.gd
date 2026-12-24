@@ -56,8 +56,30 @@ func test_the_lit_part_and_its_tip_follow_the_progress_without_a_redraw() -> voi
 func test_the_game_can_be_drawn_and_played_once_a_place_is_built() -> void:
 	var panel: VoyageLoading = _panel()
 	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
 	panel.watch(place, 0.5)
+	BuildWatch.always = false
+	# Half a place can't be drawn or answer a click.
+	assert_bool(get_tree().root.disable_3d).is_true()
+	assert_bool(get_tree().root.gui_disable_input).is_true()
 	add_child(place)
 	panel.settle()
 	assert_bool(get_tree().root.disable_3d).is_false()
 	assert_bool(get_tree().root.gui_disable_input).is_false()
+
+
+func test_the_bar_moves_on_while_a_place_is_being_built() -> void:
+	var panel: VoyageLoading = _panel()
+	panel.progress = 0.5
+	var place: Node3D = auto_free(Node3D.new())
+	for _part: int in 4:
+		place.add_child(Node3D.new())
+	BuildWatch.always = true
+	panel.watch(place, 0.5)
+	BuildWatch.always = false
+	# As if each part had taken long enough for a frame.
+	panel._watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	add_child(place)
+	assert_float(panel.progress).is_greater(0.5)
+	assert_float(panel.progress).is_less_equal(1.0)
+	panel.settle()

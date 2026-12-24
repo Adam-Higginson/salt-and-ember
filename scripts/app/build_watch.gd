@@ -14,6 +14,8 @@ const FRAME_MS: int = 33
 ## Called before each frame drawn, with how much of the place is built (0 to 1) and
 ## the seconds since the frame before.
 var frame: Callable
+## Watches even with no window, so the tests can see what it does.
+static var always: bool = false
 
 var _root: Window
 var _nodes: int = 0
@@ -29,7 +31,7 @@ func _init(root: Window, on_frame: Callable) -> void:
 ## Whether frames can be drawn from inside a load: not without a window, nor where
 ## every run must be the same.
 static func can_draw() -> bool:
-	return DisplayServer.get_name() != "headless" and not Seeding.is_on()
+	return always or (DisplayServer.get_name() != "headless" and not Seeding.is_on())
 
 
 ## Call before [param place] is added to the tree. [method settle] ends it.
