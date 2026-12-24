@@ -2173,6 +2173,23 @@ static func _shared_hair(made_from: Array, make: Callable) -> ArrayMesh:
 	return mesh
 
 
+## Everything about the hair of whoever is about now, to hold on to while one place gives
+## way to the next: the same people are often in both, and it's slow to make again (#982).
+static func hair_about() -> Array[Resource]:
+	var held: Array[Resource] = []
+	for made_from: Array in _hair_made:
+		var mesh: ArrayMesh = _hair_made[made_from].get_ref()
+		if mesh == null:
+			continue
+		held.append(mesh)
+		# It's found again by the mesh it was made from, so that must stay too.
+		var source_id: int = made_from[0]
+		var source: ArrayMesh = instance_from_id(source_id) as ArrayMesh
+		if source != null:
+			held.append(source)
+	return held
+
+
 # How a whole character's hand node is turned from its hand bone, so that
 # it sits as the packs' hand does: the packs' hand, swung from the way their
 # forearm runs to the way this one's does.

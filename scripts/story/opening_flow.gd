@@ -590,6 +590,7 @@ func _play(beat: FlowBeat) -> void:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
 		(next as StormBreak).take_over(crossing.get_node(^"Island"))
+	var hair: Array[Resource] = CharacterModel.hair_about()
 	_remove_scene()
 	if not first:
 		# Under the cover. The next scene may read a save as it comes in, and the
@@ -604,6 +605,7 @@ func _play(beat: FlowBeat) -> void:
 	elif _panel != null:
 		_panel.watch(next, LOADED)
 	add_child(next)
+	hair.clear()
 	if _cover != null:
 		_cover.settle()
 	if _panel != null:
