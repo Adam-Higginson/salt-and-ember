@@ -57,6 +57,11 @@ const SWIM_NUDGE: float = 4.0
 const GRIP_FOV: float = 40.0
 ## Where the strain goes round from in Hold_Tighter, in seconds.
 const TIGHT_FROM: float = 2.5
+## When Hold_Tighter hauls him in, and how much further from your face he hangs
+## than the clip's hands have him, in metres.
+const HAUL_FROM: float = 1.1
+const HAUL_TO: float = 2.2
+const HELD_OFF: float = 0.06
 const TIGHTEN_WORDS: String = "Hold on tighter"
 ## How long you hold Interact to take the better grip, in seconds.
 const TIGHTEN_HOLD: float = 1.0
@@ -621,6 +626,7 @@ func _asks_for_grip(run: int) -> bool:
 			if held <= 0.0:
 				_hold_tighter(0.0)
 			held += step
+			_limbs.tight = minf(held / maxf(TIGHTEN_HOLD * pace, 0.001), 1.0)
 			if held >= TIGHTEN_HOLD * pace:
 				break
 		else:
@@ -637,6 +643,7 @@ func _asks_for_grip(run: int) -> bool:
 func _loosen() -> void:
 	_tightened = -1.0
 	_limbs.hands = 1.0
+	_limbs.tight = 0.0
 	_do(&"Swim_Hold", &"loop")
 
 
@@ -818,6 +825,10 @@ func _keep_hold(point: Vector3) -> void:
 		var right: Vector3 = bones.get_bone_global_pose(bones.find_bone("RightHand")).origin
 		var middle: Vector3 = _you.to_local(bones.global_transform * ((left + right) * 0.5))
 		at = middle + _you.to_local(_chest.global_position).direction_to(middle) * 0.045
+		# Hauled in, he stops short of your chin: your face stays clear of him.
+		if _tightened >= 0.0:
+			at += _you.to_local(_head()).direction_to(at) * HELD_OFF \
+					* smoothstep(HAUL_FROM, HAUL_TO, _time - _tightened)
 	# He's caught up in your hands, not jumped there; and he goes where you go.
 	_ring_at = _ring_at.lerp(at, 0.35)
 	var ring: Vector3 = _you.to_global(_ring_at)
@@ -836,6 +847,7 @@ func _begin_swim() -> void:
 	_hung = false
 	_holding = false
 	_limbs.hands = 0.0
+	_limbs.tight = 0.0
 	lantern.rotation = Vector3.ZERO
 	_waterline.visible = false
 	_open_veil(9.0)
@@ -1654,6 +1666,7 @@ func _stop_film() -> void:
 	_goes_on(Callable())
 	_heart = 0.0
 	_limbs.hands = 0.0
+	_limbs.tight = 0.0
 	prompt.hide_prompt()
 	($Drain as LightFlow).flow = 0.0
 	if _tween != null and _tween.is_valid():
