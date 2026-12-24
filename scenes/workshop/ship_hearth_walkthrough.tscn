@@ -1,0 +1,244 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/ship/ship_blocks.tscn" id="blocks"]
+
+[ext_resource type="Script" path="res://scenes/workshop/stand_in.gd" id="standin"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/story.tscn" id="story"]
+[ext_resource type="PackedScene" path="res://ui/hud_3d.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://ui/screen_fade.tscn" id="fade"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox.tres" id="grey"]
+[sub_resource type="CapsuleMesh" id="FigureMesh"]
+radius = 0.35
+height = 1.75
+
+[sub_resource type="CapsuleShape3D" id="FigureShape"]
+radius = 0.38
+height = 1.75
+
+[sub_resource type="BoxMesh" id="NoseMesh"]
+size = Vector3(0.14, 0.14, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="PaintHelmsman"]
+albedo_color = Color(0.25, 0.4, 0.62, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="PaintCook"]
+albedo_color = Color(0.8, 0.45, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="PaintDeckhand"]
+albedo_color = Color(0.35, 0.58, 0.42, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="PaintBunkWalker"]
+albedo_color = Color(0.7, 0.6, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="PaintStairWalker"]
+albedo_color = Color(0.55, 0.4, 0.6, 1)
+roughness = 0.9
+
+[node name="ShipHearthWalkThrough" instance=ExtResource("blocks")]
+editor_description = "The Salt and Ember reimagined round her galley, in full-size blocks, to walk against ship_walkthrough.tscn. Not part of the game. The bow is -z."
+metadata/location_name = "Ship walk-through, reimagined"
+
+[node name="People" type="Node3D" parent="."]
+editor_description = "Five plain figures, to judge how crowded she feels. Hide them all with the eye."
+
+[node name="Helmsman" type="AnimatableBody3D" parent="People" node_paths=PackedStringArray("player")]
+position = Vector3(0, 9.3, 9.5)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("standin")
+speed = 1.4
+rest = 2.0
+player = NodePath("../../Player")
+
+[node name="Body" type="MeshInstance3D" parent="People/Helmsman"]
+position = Vector3(0, 0.875, 0)
+mesh = SubResource("FigureMesh")
+surface_material_override/0 = SubResource("PaintHelmsman")
+
+[node name="Nose" type="MeshInstance3D" parent="People/Helmsman"]
+position = Vector3(0, 1.45, -0.38)
+mesh = SubResource("NoseMesh")
+surface_material_override/0 = SubResource("PaintHelmsman")
+
+[node name="Shape" type="CollisionShape3D" parent="People/Helmsman"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("FigureShape")
+
+[node name="Cook" type="AnimatableBody3D" parent="People" node_paths=PackedStringArray("player")]
+position = Vector3(1.4, 1, 3.6)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("standin")
+stops = PackedVector3Array(1.4, 1, 3.6, 4.95, 1, 3.6)
+speed = 1.2
+rest = 3.0
+player = NodePath("../../Player")
+
+[node name="Body" type="MeshInstance3D" parent="People/Cook"]
+position = Vector3(0, 0.875, 0)
+mesh = SubResource("FigureMesh")
+surface_material_override/0 = SubResource("PaintCook")
+
+[node name="Nose" type="MeshInstance3D" parent="People/Cook"]
+position = Vector3(0, 1.45, -0.38)
+mesh = SubResource("NoseMesh")
+surface_material_override/0 = SubResource("PaintCook")
+
+[node name="Shape" type="CollisionShape3D" parent="People/Cook"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("FigureShape")
+
+[node name="Deckhand" type="AnimatableBody3D" parent="People" node_paths=PackedStringArray("player")]
+position = Vector3(3.4, 6.6, 0.1)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("standin")
+stops = PackedVector3Array(3.4, 6.6, 0.1, -3.4, 6.6, 0.1, -3.4, 6.6, 4.8)
+speed = 1.4
+rest = 2.0
+player = NodePath("../../Player")
+
+[node name="Body" type="MeshInstance3D" parent="People/Deckhand"]
+position = Vector3(0, 0.875, 0)
+mesh = SubResource("FigureMesh")
+surface_material_override/0 = SubResource("PaintDeckhand")
+
+[node name="Nose" type="MeshInstance3D" parent="People/Deckhand"]
+position = Vector3(0, 1.45, -0.38)
+mesh = SubResource("NoseMesh")
+surface_material_override/0 = SubResource("PaintDeckhand")
+
+[node name="Shape" type="CollisionShape3D" parent="People/Deckhand"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("FigureShape")
+
+[node name="BunkWalker" type="AnimatableBody3D" parent="People" node_paths=PackedStringArray("player")]
+position = Vector3(-4.7, 3.9, 0.8)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("standin")
+stops = PackedVector3Array(-4.7, 3.9, 0.8, -4.7, 3.9, 9.7, 5.9, 3.9, 9.7, 5.9, 3.9, 4.6, 5.9, 6.6, 0.6, 5.9, 6.6, -0.4)
+speed = 1.4
+rest = 2.0
+player = NodePath("../../Player")
+
+[node name="Body" type="MeshInstance3D" parent="People/BunkWalker"]
+position = Vector3(0, 0.875, 0)
+mesh = SubResource("FigureMesh")
+surface_material_override/0 = SubResource("PaintBunkWalker")
+
+[node name="Nose" type="MeshInstance3D" parent="People/BunkWalker"]
+position = Vector3(0, 1.45, -0.38)
+mesh = SubResource("NoseMesh")
+surface_material_override/0 = SubResource("PaintBunkWalker")
+
+[node name="Shape" type="CollisionShape3D" parent="People/BunkWalker"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("FigureShape")
+
+[node name="StairWalker" type="AnimatableBody3D" parent="People" node_paths=PackedStringArray("player")]
+position = Vector3(-2.3, 1, 1.2)
+rotation = Vector3(0, 0, 0)
+script = ExtResource("standin")
+stops = PackedVector3Array(-2.3, 1, 1.2, -2.3, 1, 3.2, -2.3, 3.9, 7.5, -2.3, 3.9, 8.2)
+speed = 1.4
+rest = 2.0
+player = NodePath("../../Player")
+
+[node name="Body" type="MeshInstance3D" parent="People/StairWalker"]
+position = Vector3(0, 0.875, 0)
+mesh = SubResource("FigureMesh")
+surface_material_override/0 = SubResource("PaintStairWalker")
+
+[node name="Nose" type="MeshInstance3D" parent="People/StairWalker"]
+position = Vector3(0, 1.45, -0.38)
+mesh = SubResource("NoseMesh")
+surface_material_override/0 = SubResource("PaintStairWalker")
+
+[node name="Shape" type="CollisionShape3D" parent="People/StairWalker"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("FigureShape")
+
+[node name="Boat" type="CSGBox3D" parent="."]
+position = Vector3(-10, 0, 3)
+size = Vector3(4, 0.7, 1.4)
+material = ExtResource("grey")
+
+[node name="Labels" type="Node3D" parent="."]
+editor_description = "Room names. Hide them all with the eye."
+
+[node name="LabelGalley" type="Label3D" parent="Labels"]
+position = Vector3(0.5, 3, 1)
+pixel_size = 0.005
+billboard = 1
+text = "Galley"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelBunks" type="Label3D" parent="Labels"]
+position = Vector3(-4.9, 5.7, 3.4)
+pixel_size = 0.005
+billboard = 1
+text = "Bunks"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelCaptainAndCharts" type="Label3D" parent="Labels"]
+position = Vector3(0, 8.3, 10.6)
+pixel_size = 0.005
+billboard = 1
+text = "Captain and charts"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelHelm" type="Label3D" parent="Labels"]
+position = Vector3(0, 11.2, 8.7)
+pixel_size = 0.005
+billboard = 1
+text = "Helm"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelCrawl" type="Label3D" parent="Labels"]
+position = Vector3(-2.5, 2.9, -0.9)
+pixel_size = 0.005
+billboard = 1
+text = "Crawl"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="LabelGreatLantern" type="Label3D" parent="Labels"]
+position = Vector3(0, 8.4, -25)
+pixel_size = 0.005
+billboard = 1
+text = "Great lantern"
+font_size = 64
+outline_size = 16
+visibility_range_begin = 3.5
+
+[node name="ScreenFade" parent="." instance=ExtResource("fade")]
+
+[node name="Player" parent="." instance=ExtResource("player")]
+position = Vector3(-5.8, 6.65, 3)
+
+[node name="Hud3D" parent="." node_paths=PackedStringArray("player") instance=ExtResource("hud")]
+player = NodePath("../Player")
+
+[node name="Story" parent="." instance=ExtResource("story")]
+
+[node name="ShotCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="ActorCues" parent="Story" node_paths=PackedStringArray("player")]
+player = NodePath("../../Player")
+
+[node name="FadeCues" parent="Story" node_paths=PackedStringArray("fade")]
+fade = NodePath("../../ScreenFade")
+
+[editable path="Story"]

@@ -57,3 +57,11 @@ The ship's bell marks the day, as on real ships: eight bells calls everyone down
 - The ship **really moves** between islands, but it never tilts or rocks: the deck stays level and still, so nothing slides off the counters and nobody feels seasick. The sea's motion shows in the water moving around the hull and in hanging things that swing, like the lanterns.
 - **Mooring:** at an island, a **gangplank** connects the ship to the shore. (Ringing the ship's bell to heave to or set sail went in #207; bringing the cove's jolly boat aboard at sea is a follow-up.)
 
+## The Salt and Ember, lost (prototype)
+The ship as reimagined in December 2026: `scenes/prototype/ship/lost_ship.tscn`. **It isn't joined to the opening yet, and the ship described above is still the one in the game.** What it settles, for when it is:
+- **She is a ghost ship.** After the Grave you climb aboard a ship standing dark in the fog, with signs of a crew who left in a hurry. The heron captain is asleep in the cabin.
+- **What happens:** the captain's key opens the way below; the lantern spends the last of his light on the galley furnace and collapses; you cook him a hot soup from what is aboard; he holds the fog off the bow and relights her great lantern; the captain wakes.
+- **The ship stands still.** Sea, fog and clouds pass her, and hanging things sway, so she seems to travel and nobody feels sick.
+- **More than one way:** there is more than one way to rouse the captain, two hatches down, and a plain or a spicy soup. Nothing can be used up so that the voyage sticks: a spoilt pot is emptied and started again.
+- **Cooking shows your hands** at the stove (`HandCooking`): food is tipped in and soup is ladled out.
+- **Saving:** she is a place of her own (`LostShipKeeper`). The story's flags, your pockets, the pot and where you stand are kept.

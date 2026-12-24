@@ -243,7 +243,15 @@ whole_clips = Dictionary[StringName, String]({
 &"Arrive_Sit": "res://assets/third_party/characters/twin_girl/clips/approved/Arrive_Sit.glb",
 &"Follow_Me": "res://assets/third_party/characters/twin_girl/clips/approved/Follow_Me.glb",
 &"Follow_Go": "res://assets/third_party/characters/twin_girl/clips/approved/Follow_Go.glb",
-&"Bench_Breath": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Breath.glb"
+&"Bench_Breath": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Breath.glb",
+&"Climb_Ladder": "res://assets/third_party/characters/twin_girl/clips/approved/Climb_Ladder.glb",
+&"Climb_Over": "res://assets/third_party/characters/twin_girl/clips/approved/Climb_Over.glb",
+&"Cling": "res://assets/third_party/characters/twin_girl/clips/approved/Cling.glb",
+&"Stand_Him_Up": "res://assets/third_party/characters/twin_girl/clips/approved/Stand_Him_Up.glb",
+&"Dip_Pot": "res://assets/third_party/characters/twin_girl/clips/approved/Dip_Pot.glb",
+&"Flare_Flinch": "res://assets/third_party/characters/twin_girl/clips/approved/Flare_Flinch.glb",
+&"Lurch_To_Him": "res://assets/third_party/characters/twin_girl/clips/approved/Lurch_To_Him.glb",
+&"Reach_Use": "res://assets/third_party/characters/twin_girl/clips/approved/Reach_Use.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",

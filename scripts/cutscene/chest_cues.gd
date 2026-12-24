@@ -69,6 +69,9 @@ const TOOL_TURN_DEGREES: float = -90.0
 ## The lid creaking up, and the fanfare as the treasure is held up.
 @export var creak: AudioStream
 @export var fanfare: AudioStream
+## Plays [member fanfare] just as it's given, not the private recording of a treasure:
+## for something handed over where there's nothing to celebrate.
+@export var quiet_gift: bool = false
 ## What is played instead when you would rather not have found it.
 @export var uneasy: AudioStream = preload("res://assets/audio/combat/orchestra/uneasy.ogg")
 
@@ -101,7 +104,8 @@ var _troubled: bool = false
 func _ready() -> void:
 	super._ready()
 	creak = FoleyPreview.recording("chest", creak)
-	fanfare = FoleyPreview.recording("treasure", fanfare)
+	if not quiet_gift:
+		fanfare = FoleyPreview.recording("treasure", fanfare)
 	_sound = AudioStreamPlayer.new()
 	_sound.name = "ChestSound"
 	add_child(_sound)

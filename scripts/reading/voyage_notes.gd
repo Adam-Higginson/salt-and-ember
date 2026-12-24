@@ -20,6 +20,7 @@ const BEES: StringName = &"home_page_bees"
 ## What you can learn about the bees for yourself.
 const BEE_CLUES: Array[StringName] = [&"home_hives_asked", &"home_honey_green", &"home_thyme_found"]
 const NIGHT: StringName = &"home_page_night"
+const LAMP_LIT: StringName = &"ship_page_lamp"
 const UNREAD: Dictionary[StringName, StringName] = {
 	NIGHT: &"home_unread_night",
 	ANSWER: &"home_unread_answer",
@@ -32,6 +33,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
+	LAMP_LIT: &"ship_unread_lamp",
 }
 const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
 const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
@@ -49,6 +51,7 @@ const STORM_PATH: Texture2D = preload("res://assets/journal/storm_path.png")
 const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
 const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
 const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
+const WRONG_FLAME: Texture2D = preload("res://assets/journal/wrong_flame.png")
 const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
 const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
 
@@ -74,6 +77,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"home_night_rescue", &"home_night_beacon", &"home_promise":
 			record(state, NIGHT, false)
 			state.set_flag(UNREAD[NIGHT])
+		&"ship_great_lantern_lit":
+			record(state, LAMP_LIT, state.is_set(&"home_journal"))
 		&"home_quay_heard":
 			record(state, ANSWER, state.is_set(&"home_journal"))
 		&"find_twins_flag":
@@ -159,6 +164,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, ANSWER, false)
 	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
 		record(state, NIGHT, false)
+	if state.is_set(&"ship_great_lantern_lit"):
+		record(state, LAMP_LIT, false)
 
 
 static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> void:
@@ -245,15 +252,22 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				_pair(pages, entry, art,
 						"The borrowed key" if trip and not lamp else quest.title, words, route)
 				pages.pages[start].pennant = seen
+			LAMP_LIT:
+				_pair(pages, entry, WRONG_FLAME, "The wrong flame",
+						"We lit the stove first. The fog didn't move at all."
+						+ "\nThe captain meant the big one, out at the front of the ship.",
+						"His light holds the fog off. A stove doesn't."
+						+ "\nHe had nothing left after that. Then he had soup.")
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
 						"Little flecks of gold all along its back.")
 	# Always at the back, however much of the voyage is still to be written.
 	var new_recipe: int = Recipes.append_to(pages, state)
-	if night >= 0:
+	if night >= 0 and not state.is_set(&"ship_lost_aboard"):
 		# Once the storm starts, this is where the directions are. It's the last
 		# thing written on the island, so older unread pages wait their turn.
+		# Aboard the ship that night is over, and the news is what's new.
 		pages.opens_at = night
 	elif first_unread >= 0:
 		pages.opens_at = first_unread

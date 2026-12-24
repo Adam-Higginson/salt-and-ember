@@ -47,6 +47,9 @@ extends Node3D
 @export var aloft_lean: Vector3 = Vector3(-0.3, 0.0, 0.16)
 @export var aloft_scale: float = 0.95
 
+## Whether what's held is being shown by something else just now ([HandCooking]).
+var put_aside: bool = false
+
 var _held: ItemInstance = null
 # Whether what's held is still being read, so its model isn't built yet.
 var _late: bool = false
@@ -93,7 +96,7 @@ func _process(_delta: float) -> void:
 
 func _place() -> void:
 	var hand: Node3D = held_in()
-	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 \
+	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 and not put_aside \
 			and (_duel == null or (_duel.woodland_opponent == null and not _duel.showing_pan()))
 	_hold_in_front(visible and _held != null and _held.item.both_hands)
 	_hold_aloft(visible and _held != null and _held.item.held_aloft)

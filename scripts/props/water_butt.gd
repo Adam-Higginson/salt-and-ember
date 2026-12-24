@@ -20,6 +20,12 @@ const FETCHED_FLAG: StringName = &"ship_fetched_water"
 @export var boiled: Item = preload("res://data/items/boiling_water.tres")
 ## How long the hero stoops to dip or pour, in seconds. They stand still.
 @export var dip_seconds: float = 0.9
+## The clip of someone dipping a pot in, for a tub it was made for, and the share of the
+## way through it that the pot meets the water. Without one they stoop.
+@export var dip_clip: StringName = &""
+@export_range(0.0, 1.0) var dip_meets: float = 0.38
+## How far from its middle they stand to dip, in metres.
+@export var dip_stands: float = 0.62
 ## The splash of dipping a pot in, and the optional sound of pouring it back.
 @export_file("*.ogg", "*.wav") var dip_sound_path: String = \
 		"res://assets/audio/water/pot_dip.wav"
@@ -34,6 +40,9 @@ const FETCHED_FLAG: StringName = &"ship_fetched_water"
 ## loud, and it should only be noticed standing by the butt.
 @export var drumming_db: float = -12.0
 
+## How high the water stands in it, in metres, for a tub that isn't the usual size.
+@export var water_height: float = 1.11
+
 var _drumming: AudioStreamPlayer3D = null
 var _weather: Weather = null
 
@@ -43,6 +52,9 @@ var _weather: Weather = null
 func _ready() -> void:
 	_reach.used.connect(_on_used)
 	_reach.describe_use = func(player: Player3D) -> String: return prompt(player.arms)
+	var surface: Node3D = get_node_or_null("Surface") as Node3D
+	if surface != null:
+		surface.position.y = water_height
 	_start_drumming()
 
 
@@ -144,12 +156,18 @@ func _on_used(player: Player3D) -> void:
 	var vessel: ItemInstance = player.arms.top()
 	player.face_towards(global_position)
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
-	if model != null:
-		model.act(&"Farm_Harvest" if dipping else &"Farm_Watering", 0.0, 0.0, dip_seconds,
-				CharacterModel.Pose.IDLE)
-	_splash()
-	_play_once(dip_sound_path if dipping else pour_sound_path)
 	player.controls_enabled = false
+	var stoops: StringName = &"Farm_Harvest" if dipping else &"Farm_Watering"
+	var meets: float = 0.0
+	if dip_clip != &"" and model != null and model.clip_length(dip_clip) > 0.0:
+		stoops = dip_clip
+		meets = dip_meets
+		await _step_up(player)
+		if not is_instance_valid(player):
+			return
+	if model != null:
+		model.act(stoops, 0.0, 0.0, dip_seconds, CharacterModel.Pose.IDLE)
+	_meet_the_water(dipping, meets * dip_seconds)
 	var elapsed: float = 0.0
 	while is_instance_valid(player) and elapsed < dip_seconds \
 			and player.arms.top() == vessel:
@@ -166,6 +184,26 @@ func _on_used(player: Player3D) -> void:
 		else:
 			pour(player.arms)
 	player.controls_enabled = true
+
+
+# Close enough to reach over the rim, and square to it.
+func _step_up(player: Player3D) -> void:
+	var away: Vector3 = player.global_position - global_position
+	away.y = 0.0
+	var there: Vector3 = global_position + away.normalized() * dip_stands
+	there.y = player.global_position.y
+	if there.distance_to(player.global_position) < 0.04:
+		return
+	var go: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	go.tween_property(player, ^"global_position", there, 0.22)
+	await go.finished
+
+
+func _meet_the_water(dipping: bool, after: float) -> void:
+	if after > 0.0:
+		await get_tree().create_timer(after, false).timeout
+	_splash()
+	_play_once(dip_sound_path if dipping else pour_sound_path)
 
 
 # A burst of droplets off the water's surface.

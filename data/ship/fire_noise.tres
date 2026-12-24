@@ -1,0 +1,14 @@
+[gd_resource type="NoiseTexture3D" format=3 uid="uid://cuvh55l8adnpj"]
+
+[sub_resource type="FastNoiseLite" id="Rolling"]
+seed = 5
+frequency = 0.045
+fractal_octaves = 2
+
+[resource]
+width = 48
+height = 48
+depth = 48
+noise = SubResource("Rolling")
+seamless = true
+seamless_blend_skirt = 0.5

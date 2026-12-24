@@ -171,3 +171,18 @@ func _interactable_near(player: Player3D) -> Interactable3D:
 	player.get_parent().add_child(thing)
 	thing.global_position = player.global_position + Vector3(0, 0, -1.5)
 	return thing
+
+
+func test_a_move_ends_where_it_began() -> void:
+	var rig: Array[Node3D] = new_moored_ship_with_player(DECK)
+	var runner: GdUnitSceneRunner = scene_runner(rig[0].get_parent())
+	var spirit: LanternSpirit = _spirit(rig)
+	await physics_ticks(runner, 5)
+
+	assert_bool(spirit.act(&"Cartwheel")).is_false()
+	assert_bool(spirit.act(&"Give")).is_true()
+	await get_tree().create_timer(1.6).timeout
+
+	# Whatever a move does to him on the way, he isn't left squashed or with his door open.
+	assert_float(spirit.face().squash).is_equal_approx(1.0, 0.001)
+	assert_float(spirit.face().door).is_equal_approx(0.0, 0.001)

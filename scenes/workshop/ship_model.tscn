@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/workshop/ship_ghost.tscn" id="ghost"]
+
+[node name="ShipModel" instance=ExtResource("ghost")]
+editor_description = "The new Salt and Ember well kept, with her great lantern already lit: ship_ghost.tscn after the relighting. Change her there. Not part of the game yet."
+metadata/location_name = "The new Salt and Ember"
+
+[node name="GreatLanternRelit" parent="."]
+flame = 1.0
+spread = 1.0
+clearing = 1.0
+lit_from_the_start = true

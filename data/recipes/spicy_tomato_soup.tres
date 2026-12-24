@@ -2,10 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
 [ext_resource type="Resource" path="res://data/items/spicy_tomato_soup.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_soup.png" id="3_spread"]
 
 [resource]
 script = ExtResource("1_recipe")
 id = &"spicy_tomato_soup"
 dish = ExtResource("2_dish")
 title = "Spicy Tomato Soup"
-steps = PackedStringArray("Make a Tomato Soup and leave it on the hearth.", "Chop a chilli on the board (2 cuts) and stir it in.", "Boil (4s) and ladle it into a bowl.", "A whole chilli works, but it bites in lumps.")
+steps = PackedStringArray("Tomato, five cuts. Onion, three.", "Water on to boil, then both in.", "Once it\'s soup, the chilli. Two cuts.", "Off the heat when the ring is gold.")
+spread = ExtResource("3_spread")
+note = "For the lamp, when he's low. Ripe tomatoes. Red chilli, and don't be shy with it. Serve it hotter than you'd dare.
+The cook's card, by the stove."
+learned_by = &"ship_soup_card_read"
+page_flag = &"ship_page_soup"
+unread_flag = &"ship_unread_soup"

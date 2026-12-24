@@ -16,8 +16,8 @@ const SLOWEST: float = 0.3
 
 ## Whose feet.
 @export var character: CharacterModel
-## How loud a run is, in decibels, close by. A walk is 7 dB quieter.
-@export var loudest_db: float = -9.0
+## How loud a run is, in decibels, close by. A walk is 4 dB quieter.
+@export var loudest_db: float = -12.0
 ## How far off they can be heard, in metres.
 @export var reach: float = 22.0
 
@@ -87,6 +87,6 @@ func _step(pace: float) -> void:
 		return
 	_take = (_take + 1) % Foley.TAKES
 	_voice.stream = Foley.clip(Surface.at(player, _person.global_position), _take)
-	_voice.volume_db = loudest_db - 7.0 * (1.0 - smoothstep(1.0, 3.8, pace))
+	_voice.volume_db = loudest_db - 4.0 * (1.0 - smoothstep(1.0, 3.8, pace))
 	_voice.pitch_scale = 1.1 if _side < 0 else 1.05
 	_voice.play()

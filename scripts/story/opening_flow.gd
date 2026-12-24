@@ -33,6 +33,8 @@ const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
+## Only gone back to by a save made there: the story doesn't go by it yet.
+const LOST_SHIP_SCENE: String = "res://scenes/prototype/ship/lost_ship.tscn"
 ## The chain breaking and the sweep (#229).
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
@@ -257,6 +259,10 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 	if SaveGame.where_of(save) == SaveGame.EVENING:
 		HomeKeeper.returning = save
 		return default_beats(true)
+	if SaveGame.where_of(save) == SaveGame.LOST_SHIP:
+		LostShipKeeper.returning = save
+		LostShipKeeper.prepare()
+		return [FlowBeat.make(&"lost_ship", LOST_SHIP_SCENE)]
 	if _past_the_title and _is_saved_ashore():
 		return [cove_beat(save)]
 	if SaveGame.where_of(save) != SaveGame.HOME:

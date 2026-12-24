@@ -584,6 +584,14 @@ func turn_towards(point: Vector3, seconds: float) -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Puts a hand out to what's just been used (a door, a lock, a log for the fire), if
+## they're standing at it and have the clip for it.
+func reach_out() -> void:
+	var body: CharacterModel = get_node_or_null(^"Model/Character") as CharacterModel
+	if body != null and not is_walking and is_on_floor():
+		body.act(&"Reach_Use", 0.0, 0.0, 0.85, CharacterModel.Pose.IDLE)
+
+
 ## Turns stick or WASD [param input] (as from [method Input.get_vector]: x is
 ## right, y is down) into a flat world direction, for a camera turned
 ## [param yaw] radians about the up axis. Pushing up walks away from the camera.

@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://csts4iecvqxg5"]
+
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://bhqbisq8yrd46" path="res://assets/placeholder/ship/metal_paint.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://cp3eomimfc0jw" path="res://assets/placeholder/ship/metal_relief.png" id="3"]
+
+[resource]
+resource_name = "Gilt"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
+shader_parameter/paint = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/worn_edges = 0.5
+shader_parameter/metal = 0.6
+shader_parameter/waterline = 0.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.0
+shader_parameter/kept_dark = Color(0.549, 0.306, 0.11, 1)
+shader_parameter/kept_body = Color(0.8, 0.533, 0.18, 1)
+shader_parameter/kept_light = Color(1, 0.808, 0.439, 1)
+shader_parameter/kept_rough = 0.34
+shader_parameter/kept_relief = 0.5
+shader_parameter/ghost_dark = Color(0.275, 0.227, 0.157, 1)
+shader_parameter/ghost_body = Color(0.478, 0.4, 0.243, 1)
+shader_parameter/ghost_light = Color(0.729, 0.635, 0.408, 1)
+shader_parameter/ghost_rough = 0.7
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.75
+shader_parameter/bloom = Color(0.345, 0.58, 0.525, 1)
+shader_parameter/bloomed = 0.5
+shader_parameter/patchy = 1.0

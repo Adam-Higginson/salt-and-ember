@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://d15d6leo14hcx"]
+
+[ext_resource type="Shader" uid="uid://cjyll5k2umdt8" path="res://shaders/ship/ship_paint.gdshader" id="1"]
+[ext_resource type="Texture2D" uid="uid://bhqbisq8yrd46" path="res://assets/placeholder/ship/metal_paint.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://cp3eomimfc0jw" path="res://assets/placeholder/ship/metal_relief.png" id="3"]
+
+[resource]
+resource_name = "Copper"
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/ember = Color(1, 0.5, 0.14, 1)
+shader_parameter/paint = ExtResource("2")
+shader_parameter/relief = ExtResource("3")
+shader_parameter/worn_edges = 0.7
+shader_parameter/metal = 0.6
+shader_parameter/waterline = 0.0
+shader_parameter/lit_within = 0.0
+shader_parameter/see_through = 0.0
+shader_parameter/kept_dark = Color(0.439, 0.188, 0.118, 1)
+shader_parameter/kept_body = Color(0.722, 0.384, 0.227, 1)
+shader_parameter/kept_light = Color(0.933, 0.643, 0.424, 1)
+shader_parameter/kept_rough = 0.35
+shader_parameter/kept_relief = 0.35
+shader_parameter/ghost_dark = Color(0.173, 0.157, 0.141, 1)
+shader_parameter/ghost_body = Color(0.361, 0.282, 0.227, 1)
+shader_parameter/ghost_light = Color(0.549, 0.455, 0.369, 1)
+shader_parameter/ghost_rough = 0.7
+shader_parameter/ghost_relief = 1.5
+shader_parameter/old_paint = 0.2
+shader_parameter/bloom = Color(0.345, 0.58, 0.525, 1)
+shader_parameter/bloomed = 0.6
+shader_parameter/patchy = 1.0

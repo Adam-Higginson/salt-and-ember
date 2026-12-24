@@ -70,6 +70,29 @@ func test_the_storm_page_still_comes_first() -> void:
 	assert_str(book.pages[book.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.NIGHT])
 
 
+func test_aboard_the_lost_ship_the_book_opens_at_whats_new() -> void:
+	var state: DialogueState = _with_book()
+	_happen(state, &"home_night_path")
+	state.clear(Notes.UNREAD[Notes.NIGHT])
+	_happen(state, &"ship_lost_aboard")
+	_happen(state, &"ship_soup_card_read")
+	var book: Book = _read(state)
+	assert_int(book.opens_at).is_equal(book.recipes_at)
+	assert_bool(Recipes.has_unread(state)).is_true()
+	state.clear(book.pages[book.opens_at].unread_flag)
+	_happen(state, &"ship_great_lantern_lit")
+	book = _read(state)
+	assert_str(book.pages[book.opens_at].unread_flag).is_equal(Notes.UNREAD[Notes.LAMP_LIT])
+
+
+func test_the_ship_is_no_news_without_the_book() -> void:
+	var state: DialogueState = DialogueState.new()
+	_happen(state, &"ship_soup_card_read")
+	_happen(state, &"ship_great_lantern_lit")
+	assert_bool(Notes.has_unread(state)).is_false()
+	assert_int(Recipes.learned(state).size()).is_equal(1)
+
+
 func test_an_older_voyage_gets_its_recipe_without_a_badge_and_keeps_it() -> void:
 	var state: DialogueState = _with_book()
 	state.set_flag(&"home_supper_served")
