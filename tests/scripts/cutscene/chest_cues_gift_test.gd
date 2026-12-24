@@ -92,6 +92,21 @@ func test_nothing_in_the_way_leaves_the_camera_where_it_wants() -> void:
 	assert_object(at).is_equal(Vector3(0, 1.75, -3))
 
 
+func test_the_gift_camera_passes_the_camera_s_copy_of_a_trunk() -> void:
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var cues: ChestCues = setup[2]
+	var runner: GdUnitSceneRunner = setup[3]
+	var lens: StaticBody3D = static_box(Vector3(4, 4, 0.2), Vector3(0, 2, -1.5))
+	lens.collision_layer = TreePlanter.LENS_LAYER
+	player.get_parent().add_child(lens)
+	await physics_ticks(runner, 2)
+
+	var at: Vector3 = cues.clear_of_walls(Vector3(0, 1.75, 0), Vector3(0, 1.75, -3))
+
+	assert_object(at).is_equal(Vector3(0, 1.75, -3))
+
+
 func test_the_gift_appears_in_your_hands() -> void:
 	var setup: Array = _build()
 	var player: Player3D = setup[0]
