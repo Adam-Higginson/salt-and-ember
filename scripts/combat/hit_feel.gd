@@ -71,6 +71,7 @@ func _ready() -> void:
 	_duellist.glanced.connect(_on_glanced)
 	_duellist.parried.connect(_on_parried)
 	_duellist.parried_perfectly.connect(_on_parried_perfectly)
+	_duellist.slipped.connect(_on_slipped)
 	_duellist.hurt.connect(_on_hurt)
 	_duellist.combo.charge_filled.connect(_on_charge_filled)
 	_glint = _duellist.knife.get_node_or_null("Glint") as CPUParticles3D
@@ -183,6 +184,11 @@ func _on_parried_perfectly() -> void:
 	_hit_stop.freeze(HitStop.FLIP_TICKS)
 	_burst(ImpactBurst.new(), _sparks.global_position, -_model.global_basis.z, 1.15, true, true)
 	_camera_rig.shake(kill_shake)
+
+
+# The world holds its breath as the blow goes by.
+func _on_slipped() -> void:
+	_hit_stop.freeze(HitStop.SLIP_TICKS)
 
 
 func _on_hurt(_halves: int) -> void:

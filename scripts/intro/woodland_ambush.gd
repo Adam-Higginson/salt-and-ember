@@ -18,7 +18,16 @@ const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
 ## third would have sent you back to try again.
 const WORST_BLOWS: int = 2
-const AGAIN: String = "Again! I'll be all right."
+## How far from the middle the fight may go, in metres, and where Clem gets out of its way to:
+## back up the path they came in by.
+const ARENA: float = 9.0
+const REFUGE: int = 13
+## How many times you must do each thing the fight teaches before it stops telling you to.
+const LESSONS: int = 2
+## How long you may look elsewhere before Clem says something, in seconds.
+const ASTRAY: float = 1.5
+const CUTS_LEARNT: int = 5
+
 
 ## Whether you've just lost this duel and are coming back to it from a save, so
 ## there's no film to sit through again. One use.
@@ -27,6 +36,7 @@ static var lost: bool = false
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
 var film: Film
+var coach: FightCoach = FightCoach.new()
 var _memory: Memory
 var centre: Vector3
 var _player: Player3D
@@ -36,7 +46,6 @@ var _path: PackedVector3Array
 var _speed: float
 var _space: float
 var _hud_visible: bool
-var _pad: bool = false
 var _runners: Dictionary[Crewmate, Transform3D] = {}
 var _exits: Dictionary[Crewmate, Vector3] = {}
 var _run_time: float = 0.0
@@ -53,6 +62,16 @@ var _hushed: Array[Node] = []
 ## Blows that landed in this attempt at the duel. A lost attempt pays nothing,
 ## so a retry starts the count again.
 var _blows: int = 0
+## How often running you've got out of the way of each of its attacks, and how many cuts have
+## counted. Being caught, or beaten, starts that lesson again.
+var _learnt: Dictionary[Stumpback.Attack, int] = {}
+var _cuts: int = 0
+# How long you have not been facing it, and what it last told you to do.
+var _astray: float = 0.0
+var _sign: LockOn.Sign = LockOn.Sign.WATCH
+## Where you stood as it began, to begin again from.
+var _stood: Vector3
+var _view: DuelView = DuelView.new()
 # Whether Clem still has to call to you, once a duel gone back to can be seen.
 var _greet: bool = false
 var _save_wait: float = 0.0
@@ -74,6 +93,8 @@ var _unsaved: bool = false
 
 
 func _ready() -> void:
+	add_child(_view)
+	add_child(coach)
 	add_to_group(HomeKeeper.BUSY)
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
@@ -117,7 +138,7 @@ func follow() -> void:
 		_fighter.hurt.connect(_on_hurt)
 		_fighter.beaten.connect(_on_beaten)
 	_ground = GroundSnap.terrain_in(get_tree())
-	centre = _way.to_global(_way.curve.get_point_position(14)) + Vector3(-0.65, 0, -1.0)
+	centre = (_wood.get_node(^"Glade/Middle") as Node3D).global_position
 	centre = at(0, 0)
 	_speed = _walker.speed
 	_space = _walker.personal_space
@@ -132,7 +153,7 @@ func follow() -> void:
 	_walker.personal_space = 0.0
 	_path.clear()
 	# The middle loop visits the hideout. Stay on the shrine path here.
-	for index: int in [2, 3, 10, 11, 12, 13]:
+	for index: int in [2, 3, 10, 11, 12, 13, 14]:
 		_path.append(_way.to_global(_way.curve.get_point_position(index)))
 	var nearest: int = 0
 	for i: int in _path.size():
@@ -207,10 +228,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5:
-		_pad = true
-	elif event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
-		_pad = event is InputEventJoypadButton
 	if not event.is_action_pressed(&"skip_cutscene"):
 		return
 	if beat in [Beat.FILM, Beat.AFTER, Beat.MARKS, Beat.FLAG, Beat.ADDRESS]:
@@ -284,7 +301,9 @@ func _follow_path() -> void:
 	enemy = Stumpback.new()
 	add_child(enemy)
 	enemy.global_position = centre
-	enemy.rotation.y = PI
+	enemy.rotation.y = PI + Film.TURN
+	enemy.home = centre
+	enemy.ring = ARENA - 0.4
 	enemy.retry_requested.connect(_retry)
 	enemy.felled.connect(_win)
 	film = Film.new()
@@ -292,6 +311,12 @@ func _follow_path() -> void:
 	film.stage(enemy, _player, _twin, _actor.character, _wood, _ground,
 			_walk.conversation)
 	enemy.impact.connect(film.impact)
+	enemy.impact.connect(_shake.bind(0.05))
+	enemy.rammed.connect(func(_at: Vector3) -> void: _shake(0.16))
+	enemy.phase_changed.connect(_watch_it)
+	enemy.answered.connect(_answered)
+	if not _fighter.strike_landed.is_connected(_count_cut):
+		_fighter.strike_landed.connect(_count_cut)
 	if lost:
 		lost = false
 		_begin_duel()
@@ -321,23 +346,38 @@ func _begin_duel() -> void:
 	_player.controls_enabled = true
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
+	_learnt.clear()
+	_cuts = 0
+	_astray = 0.0
+	coach.start_over()
+	_stood = _player.global_position
 	enemy.begin()
+	_view.start(_player, enemy, centre, ARENA + 2.4)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	lock.resume()
+	_get_clear()
+
+
+func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
+	_cuts += 1
 
 
 func _retry() -> void:
+	_player.global_position = _stood
+	_player.reset_motion()
+	_player.reset_physics_interpolation()
+	_player.face_towards(centre)
+	_player.camera_rig.look_along(centre - _stood)
 	enemy.global_position = centre
-	enemy.rotation.y = PI
+	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
 	_begin_duel()
-	_twin.head.say(AGAIN)
+	coach.tell(&"briar_again")
 
 
 func _duel(delta: float) -> void:
 	# Going back to a lost duel, it's set up under the cover, and the Stumpback waits
 	# for that to clear.
-	film.caption.visible = _player.controls_enabled
 	if not _player.controls_enabled:
 		_fighter.combo.cancel_charge()
 		return
@@ -346,35 +386,108 @@ func _duel(delta: float) -> void:
 	# never reset damage or drop a held lock.
 	var outward: Vector3 = Duellist.flat_direction(centre, pos)
 	var radius: float = LockOn.flat_distance(centre, pos)
-	if radius > 4.6:
-		_player.global_position -= outward * (radius - 4.6)
+	if radius > ARENA:
+		_player.global_position -= outward * (radius - ARENA)
 	if VoyageCover.is_up() and not _fighter.is_down:
 		return
 	if _greet:
 		_greet = false
-		_twin.head.say(AGAIN)
+		coach.tell(&"briar_again")
 	enemy.advance(delta, _player, _fighter, _ground)
+	if not _walker.is_walking and beat == Beat.DUEL and _walker.speed > 4.0:
+		_walker.speed = _speed
+		_actor.release_pose()
+	_twin.face_towards(enemy.global_position)
 	var gap: float = LockOn.flat_distance(_player.global_position, enemy.global_position)
 	if gap < 1.05:
 		var away: Vector3 = Duellist.flat_direction(enemy.global_position, _player.global_position)
 		if away.is_zero_approx():
 			away = enemy.global_basis.z
 		_player.global_position += away * (1.05 - gap)
-	var device: ActionPrompt.Device = ActionPrompt.Device.PAD if _pad \
-			else ActionPrompt.Device.KEYBOARD_MOUSE
-	var lock: String = "LT" if _pad else "Q"
-	var dodge: String = ActionPrompt.button_name(&"interact", device) if _pad else "E / RMB"
-	var cut: String = ActionPrompt.button_name(&"use_tool", device) if _pad else "F / LMB"
-	match enemy.phase:
-		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
-			film.words("Press  %s  to face it" % lock if _player.lock_target == null
-					else "Watch its fist…")
-		Stumpback.Phase.WIND, Stumpback.Phase.SWEEP:
-			film.words("Move sideways  +  %s   Dodge" % dodge)
-		Stumpback.Phase.STUCK:
-			film.words("Get close     %s   Cut" % cut)
-		_:
-			film.words("")
+	_guide(delta)
+
+
+# Clem calls out what to do as it comes, and nothing about a thing you've shown you can do. The
+# word to dodge comes when it's time to, never sooner. The buttons are in the corner until then.
+func _guide(delta: float) -> void:
+	if _fighter.is_down:
+		coach.hush()
+		return
+	var locked: bool = _player.lock_target != null
+	var now: LockOn.Sign = enemy.lock_sign()
+	var sizing_up: bool = enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]
+	_astray = _astray + delta if sizing_up and not locked else 0.0
+	if sizing_up and not coach.is_busy():
+		# What its eyes mean comes first: nothing else is any use without it.
+		if enemy.life == enemy.whole() and _learning(Stumpback.Attack.PUNCH):
+			coach.tell(&"briar_watch")
+		if _astray > ASTRAY and not coach.is_busy():
+			coach.tell(&"briar_face")
+	if now != _sign:
+		if _sign == LockOn.Sign.STRIKE:
+			# Too late to cut it now, so don't go on saying so.
+			coach.drop([&"briar_stuck", &"briar_stunned"])
+		_sign = now
+		if now == LockOn.Sign.DODGE:
+			if enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP]:
+				if _learning(Stumpback.Attack.PUNCH):
+					coach.tell(&"briar_punch")
+			elif _learning(Stumpback.Attack.CHARGE):
+				coach.tell(&"briar_charge")
+	var prompts: Dictionary[StringName, String] = {}
+	# There's room for two. While it's open, cutting is one of them, facing it or not.
+	if not locked and now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
+		prompts[&"use_tool"] = "Cut"
+	if not locked:
+		prompts[&"lock_on"] = "Face it"
+	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
+		prompts[&"interact"] = "Dodge"
+	if _cuts < CUTS_LEARNT:
+		prompts[&"use_tool"] = "Cut"
+	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
+
+
+func _learning(attack: Stumpback.Attack) -> bool:
+	return _learnt.get(attack, 0) < LESSONS
+
+
+# Clem is no fighter: out of its way, to where they came in, and shouting.
+func _get_clear() -> void:
+	var refuge: Vector3 = _way.to_global(_way.curve.get_point_position(REFUGE))
+	if LockOn.flat_distance(_twin.global_position, refuge) < 1.0:
+		return
+	_actor.character.shown_clip = &""
+	_walker.speed = 4.2
+	_walker.personal_space = 0.0
+	# Round behind the lens, not through it.
+	_walker.walk_via(PackedVector3Array([at(-6.5, 1.0), at(-7.6, -2.0), refuge]))
+	_actor.direct(&"Jog_Fwd", &"loop")
+
+
+func _watch_it(phase: Stumpback.Phase) -> void:
+	if phase == Stumpback.Phase.PAW and _learning(Stumpback.Attack.CHARGE):
+		coach.tell(&"briar_paw")
+
+
+# Caught or not, there is something to say about it.
+func _answered(attack: Stumpback.Attack, caught: bool) -> void:
+	_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1
+	if attack == Stumpback.Attack.PUNCH:
+		if caught:
+			coach.tell(&"briar_hit")
+		elif _cuts < CUTS_LEARNT:
+			coach.tell(&"briar_stuck")
+	elif caught:
+		coach.tell(&"briar_run_down")
+	elif enemy.phase == Stumpback.Phase.STUNNED:
+		coach.tell(&"briar_stunned")
+	else:
+		coach.tell(&"briar_missed")
+
+
+func _shake(amount: float) -> void:
+	if beat == Beat.DUEL:
+		_player.camera_rig.shake(amount)
 
 
 func _win() -> void:
@@ -383,10 +496,13 @@ func _win() -> void:
 	var quality: float = 1.0 - float(mini(_blows, WORST_BLOWS)) / WORST_BLOWS
 	Game.crafts.grant(Crafts.COMBAT, XP_SOURCE, quality, enemy.global_position + Vector3.UP * 1.2)
 	_fighter.reset_woodland_duel(null)
+	_stop_walk()
 	_player.reset_motion()
 	_player.controls_enabled = false
 	_walk.hud.hide()
+	coach.start_over()
 	film.begin_afterwards()
+	_view.stop()
 
 
 func _on_beaten() -> void:
@@ -415,7 +531,7 @@ func _to_clearing(restoring: bool) -> void:
 	_walker.speed = 1.65
 	_walker.personal_space = 0.0
 	_path.clear()
-	for i: int in range(14, _way.curve.point_count):
+	for i: int in range(15, _way.curve.point_count):
 		_path.append(_way.to_global(_way.curve.get_point_position(i)))
 	if restoring:
 		var nearest: int = 0
@@ -864,6 +980,8 @@ func _walk_home() -> void:
 func cancel() -> void:
 	if beat == Beat.OFF:
 		return
+	_view.stop()
+	coach.start_over()
 	if is_instance_valid(_call):
 		_call.stop()
 		_call.queue_free()

@@ -24,6 +24,8 @@ const CRITICAL_EXTRA_TICKS: int = 3
 const FLIP_TICKS: int = 12
 ## How many ticks a parry freezes the game for.
 const PARRY_TICKS: int = 6
+## How many ticks a blow dodged just in time freezes the game for.
+const SLIP_TICKS: int = 5
 ## How many ticks a blow landing on the player freezes the game for.
 const HURT_TICKS: int = 8
 ## The game's speed while frozen. Not quite 0: a step of no time at all can

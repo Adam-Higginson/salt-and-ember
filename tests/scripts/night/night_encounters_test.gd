@@ -11,6 +11,16 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
+func test_every_way_home_out_of_the_clearing_wakes_the_briarthorn() -> void:
+	var home: Vector3 = Duellist.flat_direction(Encounters.CLEARING, Encounters.BRIAR)
+	for turn: int in range(-80, 81, 10):
+		var way: Vector3 = home.rotated(Vector3.UP, deg_to_rad(turn))
+		assert_bool(Encounters.wakes_the_briar(Encounters.CLEARING + way * Encounters.BRIAR_RING)) \
+				.override_failure_message("A way past it at %d degrees" % turn).is_true()
+	# But not where the night leaves you, by the stone.
+	assert_bool(Encounters.wakes_the_briar(Vector3(-16.8, 24.0, 94.6))).is_false()
+
+
 func test_retrying_the_ambush_does_not_pay_for_a_loss_or_leave_a_dangling_target() -> void:
 	var hero: Player3D = new_player_3d_on_floor()
 	var stage: Node3D = hero.get_parent() as Node3D
@@ -28,13 +38,15 @@ func test_retrying_the_ambush_does_not_pay_for_a_loss_or_leave_a_dangling_target
 	lock.press()
 	assert_object(lock.target).is_same(night.briar)
 	fighter.receive_hit(100, night.briar.global_position)
-	assert_bool(fighter.hearts.is_empty()).is_false()
+	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(before)
 	assert_object(fighter.woodland_opponent).is_same(night.briar)
 	night.reset()
 	await physics_ticks(runner, 2)
 	assert_object(lock.target).is_null()
 	assert_object(fighter.woodland_opponent).is_null()
+	assert_bool(fighter.hearts.is_empty()).is_false()
+	assert_bool(hero.controls_enabled).is_true()
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()
 
 

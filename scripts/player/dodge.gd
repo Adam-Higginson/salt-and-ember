@@ -6,11 +6,15 @@ extends Node
 ## - Locked on, the stick picks the move, against the way the player faces
 ##   the target: left or right sidehops, back (or the stick left alone)
 ##   backflips, forward rolls in towards it.
-## - Not locked on, a roll the way the stick points, if it's pushed.
+## - Not locked on, a roll the way the stick points, if it's pushed. In a fight,
+##   the stick left alone flips back from whatever you're fighting, or hops out of
+##   the way of something running at you, locked on or not.
 ##
-## Not while the knife is mid-cut or charging: charging leaves you open.
-## A dodge breaks off the knife's chain. A child of the [Player3D], which
-## carries the move out; the moves are [DodgeMove]s in data/combat/.
+## A cut is yours to break off once it has landed, and a charge at any time;
+## only the swing itself has to be seen through. Pressed a moment too soon, the
+## dodge waits and goes as soon as it can. It breaks off the knife's chain. A
+## child of the [Player3D], which carries the move out; the moves are
+## [DodgeMove]s in data/combat/.
 
 ## Which way of dodging.
 enum Kind { NONE, SIDEHOP_LEFT, SIDEHOP_RIGHT, BACKFLIP, ROLL }
@@ -19,12 +23,21 @@ const SIDEHOP: DodgeMove = preload("res://data/combat/sidehop.tres")
 const BACKFLIP: DodgeMove = preload("res://data/combat/backflip.tres")
 const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 
+## How far the stick may be off its middle and still count as left alone.
+const STICK_SLACK: float = 0.2
+
 ## The hop to either side.
 @export var sidehop: DodgeMove = SIDEHOP
 ## The flip away from the target.
 @export var backflip: DodgeMove = BACKFLIP
 ## The roll, in towards the target or the way the stick points.
 @export var roll: DodgeMove = ROLL
+## How long a press that came too soon is remembered, in seconds.
+@export var remember_seconds: float = 0.27
+## In a fight, how near something is before a dodge gets away from it, in metres.
+@export var foe_within: float = 12.0
+
+var _wanted_left: float = 0.0
 
 @onready var _player: Player3D = get_parent() as Player3D
 @onready var _detector: InteractionDetector3D = $"../InteractionDetector"
@@ -32,7 +45,24 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 
 
 func _ready() -> void:
-	_detector.interact_missed.connect(try_dodge)
+	_detector.interact_missed.connect(ask)
+
+
+func _physics_process(delta: float) -> void:
+	if _wanted_left <= 0.0:
+		return
+	_wanted_left -= delta
+	if not _player.controls_enabled:
+		_wanted_left = 0.0
+	elif can_dodge():
+		_wanted_left = 0.0
+		try_dodge()
+
+
+## The button: dodges now, or as soon as what the player is in the middle of lets them.
+func ask() -> void:
+	if not try_dodge() and _player.controls_enabled and not can_dodge():
+		_wanted_left = remember_seconds
 
 
 ## Dodges the way the stick and lock-on say, if the player can. Returns
@@ -43,9 +73,25 @@ func try_dodge() -> bool:
 	var stick: Vector3 = _player.stick_direction()
 	var forward: Vector3 = _player.combat_forward()
 	var kind: Kind = kind_for(stick, forward, _is_locked())
-	if kind == Kind.NONE:
-		return false
-	if not _player.dodge(move_for(kind), direction_for(kind, stick, forward)):
+	var way: Vector3 = direction_for(kind, stick, forward)
+	if _detector.duelling and stick.length() <= STICK_SLACK:
+		# In a fight the button always gets you out of the way (#902): a beginner
+		# told to dodge is often standing still and not locked on.
+		var foe: Node3D = _foe()
+		if foe != null:
+			_player.face_towards(foe.global_position)
+			forward = Duellist.flat_direction(_player.global_position, foe.global_position)
+			kind = Kind.BACKFLIP
+			way = -forward
+			var runner: Stumpback = foe as Stumpback
+			var aside: Vector3 = Vector3.ZERO if runner == null \
+					else runner.side_step(_player.global_position)
+			if not aside.is_zero_approx():
+				# Straight back is along its line, where it only runs you down.
+				kind = Kind.SIDEHOP_RIGHT if aside.dot(right_of(forward)) > 0.0 \
+						else Kind.SIDEHOP_LEFT
+				way = aside
+	if kind == Kind.NONE or not _player.dodge(move_for(kind), way):
 		return false
 	if _duellist != null:
 		_duellist.combo.reset()
@@ -53,11 +99,11 @@ func try_dodge() -> bool:
 
 
 ## Whether a dodge could start now: the player can move and the knife isn't
-## mid-cut or charging.
+## on its way to landing.
 func can_dodge() -> bool:
 	if not _player.can_dodge():
 		return false
-	return _duellist == null or not (_duellist.is_striking() or _duellist.is_charging())
+	return _duellist == null or not _duellist.is_swinging()
 
 
 ## What Interact would do with nothing in front of the player, for the action
@@ -87,7 +133,7 @@ func move_for(kind: Kind) -> DodgeMove:
 ## [param facing]: locked on ([param locked]), the side the stick is
 ## pushed most towards picks it; not locked on, a roll if it's pushed.
 static func kind_for(stick: Vector3, facing: Vector3, locked: bool) -> Kind:
-	var pushed: bool = Vector2(stick.x, stick.z).length() > 0.2
+	var pushed: bool = Vector2(stick.x, stick.z).length() > STICK_SLACK
 	if not locked:
 		return Kind.ROLL if pushed else Kind.NONE
 	if not pushed:
@@ -119,6 +165,17 @@ static func direction_for(kind: Kind, stick: Vector3, facing: Vector3) -> Vector
 static func right_of(facing: Vector3) -> Vector3:
 	var flat: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
 	return flat.cross(Vector3.UP)
+
+
+# What you're fighting: what you're locked on to, or else the nearest thing you could be.
+func _foe() -> Node3D:
+	if _is_locked():
+		return _player.lock_target
+	var found: Array[Node3D] = []
+	for node: Node in get_tree().get_nodes_in_group(LockOn.GROUP):
+		if node is Node3D and (node as Node3D).is_visible_in_tree():
+			found.append(node as Node3D)
+	return LockOn.nearest(_player.global_position, found, foe_within)
 
 
 func _is_locked() -> bool:

@@ -55,6 +55,9 @@ var speaker_name: String = ""
 ## [constant FONT], leaning by [constant SLANT]. Made the first time it's needed.
 static var _slanted: FontVariation = null
 
+## What the panel is painted: darker for words that must be read at a glance.
+var paper: Color = PANEL
+
 var _words: String = ""
 var _style: Style = Style.SPEECH
 
@@ -68,7 +71,7 @@ func _draw() -> void:
 	var tall: float = size.y - TAIL
 	# A smooth, round-cornered panel.
 	var panel: StyleBoxFlat = StyleBoxFlat.new()
-	panel.bg_color = PANEL
+	panel.bg_color = paper
 	# Ends as round as the panel is tall: a full pill for one line.
 	panel.set_corner_radius_all(mini(int(tall / 2.0), 12))
 	panel.corner_detail = 12
@@ -77,13 +80,13 @@ func _draw() -> void:
 	draw_style_box(panel, Rect2(0, 0, wide, tall))
 	if _style == Style.THOUGHT:
 		# A trail of dots shrinking towards the thinker.
-		draw_circle(Vector2(TAIL_X + 4.0, tall + 2.2), 1.6, PANEL, true, -1.0, true)
-		draw_circle(Vector2(TAIL_X + 1.0, tall + 5.0), 0.9, PANEL, true, -1.0, true)
+		draw_circle(Vector2(TAIL_X + 4.0, tall + 2.2), 1.6, paper, true, -1.0, true)
+		draw_circle(Vector2(TAIL_X + 1.0, tall + 5.0), 0.9, paper, true, -1.0, true)
 		_draw_words(THOUGHT_WORDS)
 		return
 	# A small tail leaning towards the speaker.
 	draw_colored_polygon(PackedVector2Array([Vector2(TAIL_X + 2.0, tall),
-			Vector2(TAIL_X + 8.0, tall), Vector2(TAIL_X, tall + TAIL - 1.0)]), PANEL)
+			Vector2(TAIL_X + 8.0, tall), Vector2(TAIL_X, tall + TAIL - 1.0)]), paper)
 	var color: Color = WORDS
 	if _style == Style.EXCLAIM:
 		color = AMBER

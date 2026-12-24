@@ -1,0 +1,67 @@
+extends GameTestSuite
+## Whoever is with you in a fight says a thing as often as it's written, then leaves it be (#902).
+
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
+
+
+func test_each_moment_is_spoken_of_once_for_each_section_until_it_starts_over() -> void:
+	var coach: FightCoach = auto_free(FightCoach.new())
+	var heard: Array[String] = []
+	scene_runner(coach)
+	for _round: int in 2:
+		var said: int = _times_told(coach, &"briar_punch")
+		assert_int(said).is_equal(_written(&"briar_punch"))
+		coach.start_over()
+		assert_bool(coach.is_busy()).is_false()
+		heard.append(str(said))
+	assert_str(heard[0]).is_equal(heard[1])
+
+
+# The word for when to cut must be kept for when you can: a beginner is hit first (#902).
+func test_being_hit_does_not_use_up_the_word_to_cut() -> void:
+	var ambush: Ambush = auto_free(Ambush.new())
+	for part: Node in [ambush.coach, ambush._view, ambush._view.music, ambush._view._shoulder]:
+		auto_free(part)
+	var runner: GdUnitSceneRunner = scene_runner(ambush.coach)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	assert_bool(ambush.coach._told.has(&"briar_stuck")).is_false()
+	ambush._answered(Stumpback.Attack.PUNCH, false)
+	assert_int(ambush.coach._told[&"briar_stuck"]).is_equal(1)
+	await physics_ticks(runner, 1)
+
+
+func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:
+	for line: Remark in DialogueLibrary.remarks(FightCoach.FILE):
+		var first: bool = String(line.moment).begins_with("briar_")
+		assert_array(line.speakers).is_equal([&"twin" if first else &"lantern"])
+
+
+func test_everything_the_fights_call_out_is_written() -> void:
+	for script: String in ["res://scripts/intro/woodland_ambush.gd",
+			"res://scripts/night/night_encounters.gd", "res://scripts/night/night_crossing.gd",
+			"res://scripts/intro/net_crab_creature.gd"]:
+		var calls: Array[RegExMatch] = RegEx.create_from_string("oach\\.tell\\(&\"(\\w+)\"") \
+				.search_all(FileAccess.get_file_as_string(script))
+		assert_array(calls).is_not_empty()
+		for dropped: RegExMatch in RegEx.create_from_string("coach\\.drop\\((.*)\\)") \
+				.search_all(FileAccess.get_file_as_string(script)):
+			calls.append_array(RegEx.create_from_string("&\"(\\w+)\"") \
+					.search_all(dropped.get_string(1)))
+		for call: RegExMatch in calls:
+			assert_int(_written(StringName(call.get_string(1)))) \
+					.override_failure_message("%s has no line" % call.get_string(1)).is_greater(0)
+
+
+func _times_told(coach: FightCoach, moment: StringName) -> int:
+	var times: int = 0
+	for _i: int in 10:
+		coach.hush()
+		coach.tell(moment)
+		times += int(coach.is_busy())
+	return times
+
+
+func _written(moment: StringName) -> int:
+	return DialogueLibrary.remarks(FightCoach.FILE).filter(func(line: Remark) -> bool:
+		return line.moment == moment).size()

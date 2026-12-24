@@ -1,5 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="Material" uid="uid://c102vtnhjqe8e" path="res://assets/placeholder/shrine_wood/moss_rock.tres" id="902_moss"]
+[ext_resource type="Script" path="res://scripts/atmosphere/canopy_shafts.gd" id="902_shafts"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/greatwood/dapple.png" id="902_dapple"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_1.tscn" id="902_great_1"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_2.tscn" id="902_great_2"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/greatwood/great_tree_3.tscn" id="902_great_3"]
+[ext_resource type="Script" path="res://scripts/atmosphere/glade_sun.gd" id="902_glade_sun"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/siblings_hideout.tscn" id="748_hideout"]
 
 [ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="Mist"]
@@ -46,7 +53,7 @@ noise = SubResource("Noise_cloud")
 
 [sub_resource type="Curve3D" id="Curve3D_w1xwa"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.109999, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.189999, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.859999, 84, 0, 0, 0, 0, 0, 0, -32, 22.35, 88, 0, 0, 0, 0, 0, 0, -31, 22.93, 92, 0, 0, 0, 0, 0, 0, -27, 23.3, 93.7, 0, 0, 0, 0, 0, 0, -24, 23.7, 92.5, 0, 0, 0, 0, 0, 0, -21.8, 23.97, 92.5),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -20, 26.11, 55, 0, 0, 0, 0, 0, 0, -22.5, 26.59, 61, 0, 0, 0, 0, 0, 0, -26, 26.42, 66, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -34, 23.19, 71, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -38.5, 21.49, 74.5, 0, 0, 0, 0, 0, 0, -37.5, 21.76, 72, 0, 0, 0, 0, 0, 0, -34, 23.19, 71, 0, 0, 0, 0, 0, 0, -30, 24.82, 71, 0, 0, 0, 0, 0, 0, -26, 24.17, 75, 0, 0, 0, 0, 0, 0, -24, 23.57, 80, 0, 0, 0, 0, 0, 0, -27, 22.95, 84, 0, 0, 0, 0, 0, 0, -28, 23.25, 87, 0, 0, 0, 0, 0, 0, -26.3, 24, 89.6, 0, 0, 0, 0, 0, 0, -23.5, 24.03, 91.5, 0, 0, 0, 0, 0, 0, -20.5, 24.02, 94, 0, 0, 0, 0, 0, 0, -15.8, 24.13, 95.2),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 18
@@ -72,6 +79,7 @@ follow_rotation = false
 position = Vector3(-22.45, 26.19, 58.65)
 
 [node name="Trees" parent="." unique_id=254366341 instance=ExtResource("1_kclxl")]
+drawn_on = 2048
 placements = Array[Dictionary]([{
 "pos": Vector3(-19, 0, 74.6),
 "scale": 0.55,
@@ -83,15 +91,10 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_2",
 "yaw": -205.0
 }, {
-"pos": Vector3(-19.9, 0, 82.2),
-"scale": 1.44,
+"pos": Vector3(-17.2, 0, 79.9),
+"scale": 1.15,
 "tree": "twisted_tree_5",
 "yaw": -53.0
-}, {
-"pos": Vector3(-18.1, 0, 86.5),
-"scale": 0.65,
-"tree": "twisted_tree_1",
-"yaw": -276.0
 }, {
 "pos": Vector3(-28.5, 0, 77.8),
 "scale": 0.39,
@@ -108,8 +111,8 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_4",
 "yaw": -116.0
 }, {
-"pos": Vector3(-30.9, 0, 84),
-"scale": 1.08,
+"pos": Vector3(-32.4, 0, 84.4),
+"scale": 0.85,
 "tree": "twisted_tree_4",
 "yaw": -116.0
 }, {
@@ -119,7 +122,7 @@ placements = Array[Dictionary]([{
 "yaw": -118.0
 }, {
 "pos": Vector3(-32.9, 0, 81.8),
-"scale": 0.35000000000000003,
+"scale": 0.35,
 "tree": "common_tree_5",
 "yaw": -247.0
 }, {
@@ -163,18 +166,13 @@ placements = Array[Dictionary]([{
 "tree": "twisted_tree_5",
 "yaw": -295.0
 }, {
-"pos": Vector3(-33.7, 0, 99.7),
-"scale": 0.55,
-"tree": "twisted_tree_1",
-"yaw": -37.0
-}, {
 "pos": Vector3(-36.7, 0, 94.3),
 "scale": 0.75,
 "tree": "twisted_tree_2",
 "yaw": -82.0
 }, {
 "pos": Vector3(-42.3, 0, 89.9),
-"scale": 0.35000000000000003,
+"scale": 0.35,
 "tree": "common_tree_5",
 "yaw": -82.0
 }, {
@@ -187,46 +185,6 @@ placements = Array[Dictionary]([{
 "scale": 0.38,
 "tree": "common_tree_5",
 "yaw": -133.0
-}, {
-"pos": Vector3(-32.1, 0, 100.7),
-"scale": 0.42,
-"tree": "common_tree_3",
-"yaw": -270.0
-}, {
-"pos": Vector3(-22.7, 0, 86.8),
-"scale": 0.92,
-"tree": "twisted_tree_3",
-"yaw": -236.0
-}, {
-"pos": Vector3(-19.4, 0, 89),
-"scale": 0.65,
-"tree": "twisted_tree_1",
-"yaw": -155.0
-}, {
-"pos": Vector3(-20.8, 0, 86.3),
-"scale": 0.32,
-"tree": "common_tree_1",
-"yaw": -9.0
-}, {
-"pos": Vector3(-14.1, 0, 81.6),
-"scale": 0.6,
-"tree": "twisted_tree_2",
-"yaw": -187.0
-}, {
-"pos": Vector3(-13.8, 0, 83.3),
-"scale": 0.68,
-"tree": "twisted_tree_5",
-"yaw": -50.0
-}, {
-"pos": Vector3(-14.8, 0, 88.2),
-"scale": 0.64,
-"tree": "twisted_tree_1",
-"yaw": -218.0
-}, {
-"pos": Vector3(-14.1, 0, 92.5),
-"scale": 0.65,
-"tree": "twisted_tree_3",
-"yaw": -139.0
 }, {
 "pos": Vector3(-20, 0, 70),
 "scale": 0.34,
@@ -248,165 +206,35 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": -302.0
 }, {
-"pos": Vector3(-18.2, 0, 84),
-"scale": 0.3,
-"tree": "common_tree_3",
-"yaw": -165.0
-}, {
-"pos": Vector3(-15.6, 0, 85.4),
-"scale": 0.44,
-"tree": "common_tree_5",
-"yaw": -28.0
-}, {
-"pos": Vector3(-16.5, 0, 89.8),
-"scale": 0.37,
-"tree": "common_tree_1",
-"yaw": -251.0
-}, {
-"pos": Vector3(-12.6, 0, 91.5),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -114.0
-}, {
-"pos": Vector3(-16.2, 0, 92),
-"scale": 0.33,
-"tree": "common_tree_5",
-"yaw": -337.0
-}, {
-"pos": Vector3(-15.8, 0, 93.8),
-"scale": 0.72,
-"tree": "twisted_tree_3",
-"yaw": -350.0
-}, {
-"pos": Vector3(-16.1, 0, 104.4),
+"pos": Vector3(-12.6, 0, 106.7),
 "scale": 0.75,
 "tree": "twisted_tree_1",
 "yaw": -236.0
 }, {
-"pos": Vector3(-22.9, 0, 106.4),
-"scale": 0.67,
-"tree": "twisted_tree_4",
-"yaw": -104.0
-}, {
-"pos": Vector3(-11.7, 0, 94.9),
-"scale": 0.34,
-"tree": "common_tree_3",
-"yaw": -200.0
-}, {
-"pos": Vector3(-10.9, 0, 101.8),
-"scale": 0.29,
-"tree": "common_tree_5",
-"yaw": -63.0
-}, {
-"pos": Vector3(-13, 0, 104),
-"scale": 0.32,
-"tree": "common_tree_1",
-"yaw": -286.0
-}, {
-"pos": Vector3(-19.4, 0, 105.5),
-"scale": 0.34,
-"tree": "common_tree_5",
-"yaw": -12.0
-}, {
-"pos": Vector3(-16.6, 0, 106.4),
-"scale": 0.38,
-"tree": "common_tree_1",
-"yaw": -149.0
-}, {
-"pos": Vector3(-30.1, 0, 100.6),
+"pos": Vector3(-32.3, 0, 103.2),
 "scale": 0.77,
 "tree": "twisted_tree_5",
 "yaw": -174.0
-}, {
-"pos": Vector3(-27.6, 0, 105),
-"scale": 0.76,
-"tree": "twisted_tree_2",
-"yaw": -325.0
-}, {
-"pos": Vector3(-28.5, 0, 103.7),
-"scale": 0.34,
-"tree": "common_tree_5",
-"yaw": -47.0
-}, {
-"pos": Vector3(-26.9, 0, 101.9),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -184.0
-}, {
-"pos": Vector3(-27.4, 0, 107),
-"scale": 0.36,
-"tree": "common_tree_1",
-"yaw": -321.0
-}, {
-"pos": Vector3(-22.2, 0, 108),
-"scale": 0.31,
-"tree": "common_tree_3",
-"yaw": -235.0
 }, {
 "pos": Vector3(-34.5, 0, 106),
 "scale": 0.54,
 "tree": "twisted_tree_3",
 "yaw": -257.0
 }, {
-"pos": Vector3(-25.9, 0, 105.1),
-"scale": 0.51,
-"tree": "twisted_tree_1",
-"yaw": -34.0
-}, {
 "pos": Vector3(-23.7, 0, 109.5),
 "scale": 0.6,
 "tree": "twisted_tree_5",
 "yaw": -171.0
 }, {
-"pos": Vector3(-18.2, 0, 108.1),
-"scale": 0.56,
-"tree": "twisted_tree_2",
-"yaw": -308.0
-}, {
-"pos": Vector3(-12.6, 0, 105),
-"scale": 0.61,
-"tree": "twisted_tree_4",
-"yaw": -85.0
-}, {
-"pos": Vector3(-9.7, 0, 101.2),
-"scale": 0.49,
-"tree": "twisted_tree_1",
-"yaw": -222.0
-}, {
-"pos": Vector3(-10.5, 0, 94.1),
-"scale": 0.58,
-"tree": "twisted_tree_3",
-"yaw": -359.0
-}, {
-"pos": Vector3(-12.8, 0, 89.8),
+"pos": Vector3(-12, 0, 82.4),
 "scale": 0.53,
 "tree": "twisted_tree_3",
 "yaw": -136.0
-}, {
-"pos": Vector3(-25.2, 0, 108.1),
-"scale": 0.33,
-"tree": "common_tree_1",
-"yaw": -41.0
 }, {
 "pos": Vector3(-20.5, 0, 109.1),
 "scale": 0.39,
 "tree": "common_tree_5",
 "yaw": -178.0
-}, {
-"pos": Vector3(-14.7, 0, 107.2),
-"scale": 0.36,
-"tree": "common_tree_3",
-"yaw": -315.0
-}, {
-"pos": Vector3(-10.6, 0, 103.5),
-"scale": 0.38,
-"tree": "common_tree_5",
-"yaw": -92.0
-}, {
-"pos": Vector3(-12.8, 0, 87.8),
-"scale": 0.34,
-"tree": "common_tree_1",
-"yaw": -229.0
 }, {
 "pos": Vector3(-31.5, 0, 63),
 "scale": 0.32,
@@ -448,30 +276,10 @@ placements = Array[Dictionary]([{
 "tree": "common_tree_5",
 "yaw": 270.0
 }, {
-"pos": Vector3(-21.4, 0, 96.6),
-"scale": 1.35,
+"pos": Vector3(-31.1, 0, 106.5),
+"scale": 1.15,
 "tree": "twisted_tree_4",
 "yaw": 40.0
-}, {
-"pos": Vector3(-23, 0, 97.8),
-"scale": 0.12,
-"tree": "common_tree_5",
-"yaw": 30.0
-}, {
-"pos": Vector3(-26.1, 0, 98.4),
-"scale": 0.97,
-"tree": "twisted_tree_2",
-"yaw": -35.0
-}, {
-"pos": Vector3(-19.2, 0, 97.9),
-"scale": 0.74,
-"tree": "common_tree_1",
-"yaw": 85.0
-}, {
-"pos": Vector3(-28.8, 0, 97.9),
-"scale": 0.76,
-"tree": "common_tree_1",
-"yaw": 35.0
 }, {
 "pos": Vector3(-44.5, 0, 77.5),
 "scale": 0.8,
@@ -525,97 +333,123 @@ soil_tint = 0.85
 
 [node name="RockMedium3_1" parent="Rocks" unique_id=1998886659 instance=ExtResource("2_mt2sd")]
 transform = Transform3D(0.21963778, 0, -0.4933146, 0, 0.54, 0, 0.4933146, 0, 0.21963778, -19.699999, 24.9, 76.799995)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_2" parent="Rocks" unique_id=435902336 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(0.57667273, 0, -0.3603451, 0, 0.68, 0, 0.3603451, 0, 0.57667273, -20.3, 24.539999, 78.2)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium2_3" parent="Rocks" unique_id=1420856054 instance=ExtResource("4_016h5")]
 transform = Transform3D(-0.17916428, 0, -0.62482005, 0, 0.65, 0, 0.62482005, 0, -0.17916428, -19.1, 24.39, 81.6)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_4" parent="Rocks" unique_id=318006311 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(-0.2969178, 0, -0.6668882, 0, 0.73, 0, 0.6668882, 0, -0.2969178, -19.699999, 24.3, 82.9)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium3_5" parent="Rocks" unique_id=639764489 instance=ExtResource("2_mt2sd")]
 transform = Transform3D(0.5799181, 0, -0.24616061, 0, 0.63, 0, 0.24616061, 0, 0.5799181, -38.899998, 21, 81.4)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_6" parent="Rocks" unique_id=1741454566 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(-0.12784205, 0, -0.6576902, 0, 0.67, 0, 0.6576902, 0, -0.12784205, -37.7, 21.16, 81.6)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium1_7" parent="Rocks" unique_id=2120253603 instance=ExtResource("5_58o8k")]
-transform = Transform3D(0.78940961, 0, -0.53246348, 0, 0.9522, 0, 0.53246348, 0, 0.78940961, -27.5, 23.33, 91.15)
+transform = Transform3D(0.78941, 0, -0.532463, 0, 0.9522, 0, 0.532463, 0, 0.78941, -30.6, 22.7, 88.6)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium3_8" parent="Rocks" unique_id=125608265 instance=ExtResource("2_mt2sd")]
-transform = Transform3D(0.9900995, 0, -0.28390646, 0, 1.03, 0, 0.28390646, 0, 0.9900995, -25.5, 23.58, 89)
+transform = Transform3D(0.9901, 0, -0.283906, 0, 1.03, 0, 0.283906, 0, 0.9901, -22.4, 24.379, 84.6)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium2_9" parent="Rocks" unique_id=946328252 instance=ExtResource("4_016h5")]
-transform = Transform3D(0.04186878, 0, -0.79890364, 0, 0.8, 0, 0.79890364, 0, 0.04186878, -23.1, 23.85, 87.9)
+transform = Transform3D(0.0418688, 0, -0.798904, 0, 0.8, 0, 0.798904, 0, 0.0418688, -20.2, 24.474, 84.2)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_10" parent="Rocks" unique_id=1415311246 instance=ExtResource("3_t4gd5")]
-transform = Transform3D(0.59705204, 0, -0.57656646, 0, 0.83, 0, 0.57656646, 0, 0.59705204, -28.8, 23.17, 89.5)
+transform = Transform3D(0.597052, 0, -0.576566, 0, 0.83, 0, 0.576566, 0, 0.597052, -30.9, 22.7, 90.6)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_11" parent="Rocks" unique_id=1347477676 instance=ExtResource("3_t4gd5")]
-transform = Transform3D(-0.42283896, 0, -0.4534393, 0, 0.62, 0, 0.4534393, 0, -0.42283896, -26, 23.51, 90.799995)
+transform = Transform3D(-0.422839, 0, -0.453439, 0, 0.62, 0, 0.453439, 0, -0.422839, -24, 24.2555, 86.1)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium2_12" parent="Rocks" unique_id=753390213 instance=ExtResource("4_016h5")]
 transform = Transform3D(-0.49086982, 0, -0.6061739, 0, 0.78, 0, 0.6061739, 0, -0.49086982, -40.1, 20.39, 87.2)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium1_13" parent="Rocks" unique_id=1744672610 instance=ExtResource("5_58o8k")]
 transform = Transform3D(0.2957671, 0, -0.55625695, 0, 0.63, 0, 0.55625695, 0, 0.2957671, -39.3, 18.59, 93.799995)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_14" parent="Rocks" unique_id=1991633582 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(0.70766556, 0, -0.21635506, 0, 0.74, 0, 0.21635506, 0, 0.70766556, -37.1, 21.02, 96.6)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium3_15" parent="Rocks" unique_id=714693679 instance=ExtResource("2_mt2sd")]
-transform = Transform3D(0.2485785, 0, -0.14936104, 0, 0.29, 0, 0.14936104, 0, 0.2485785, -21.5, 23.48, 98.049995)
+transform = Transform3D(0.248579, 0, -0.149361, 0, 0.29, 0, 0.149361, 0, 0.248579, -24.6, 23, 104.6)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_16" parent="Rocks" unique_id=984126908 instance=ExtResource("3_t4gd5")]
-transform = Transform3D(-0.083231874, 0, -0.36051694, 0, 0.37, 0, 0.36051694, 0, -0.083231874, -22.449999, 23.39, 98.35)
+transform = Transform3D(-0.0832319, 0, -0.360517, 0, 0.37, 0, 0.360517, 0, -0.0832319, -25.6, 22.8, 105)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_17" parent="Rocks" unique_id=954621721 instance=ExtResource("3_t4gd5")]
-transform = Transform3D(-0.25227687, 0, 0.062899664, 0, 0.26, 0, -0.062899664, 0, -0.25227687, -21.1, 23.43, 98.95)
+transform = Transform3D(-0.252277, 0, 0.0628997, 0, 0.26, 0, -0.0628997, 0, -0.252277, -23.6, 23, 105.3)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium1_18" parent="Rocks" unique_id=1393563326 instance=ExtResource("5_58o8k")]
-transform = Transform3D(0.06489356, 0, -0.19972187, 0, 0.21, 0, 0.19972187, 0, 0.06489356, -22.949999, 23.33, 98.75)
+transform = Transform3D(0.0648936, 0, -0.199722, 0, 0.21, 0, 0.199722, 0, 0.0648936, -10.9, 24.1245, 99.2)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium3_19" parent="Rocks" unique_id=2133104317 instance=ExtResource("2_mt2sd")]
-transform = Transform3D(-0.06742922, 0, 0.1668931, 0, 0.18, 0, -0.1668931, 0, -0.06742922, -20.949999, 23.68, 96.45)
+transform = Transform3D(-0.0674292, 0, 0.166893, 0, 0.18, 0, -0.166893, 0, -0.0674292, -10.6, 24.477, 91.6)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium1_20" parent="Rocks" unique_id=1626936416 instance=ExtResource("5_58o8k")]
 transform = Transform3D(0.12211772, 0, -0.62824136, 0, 0.64, 0, 0.62824136, 0, 0.12211772, -28, 22.16, 103)
+surface = ExtResource("902_moss")
 
 [node name="RockMedium2_21" parent="Rocks" unique_id=2143454376 instance=ExtResource("4_016h5")]
 transform = Transform3D(-0.21041813, 0, -0.43142113, 0, 0.48, 0, 0.43142113, 0, -0.21041813, -18.8, 22.89, 103.299995)
+surface = ExtResource("902_moss")
 
 [node name="Boulders_22" parent="Rocks" unique_id=357371897 instance=ExtResource("3_t4gd5")]
 transform = Transform3D(0.3614591, 0, 0.3876174, 0, 0.53, 0, -0.3876174, 0, 0.3614591, -17.4, 23, 102.899994)
+surface = ExtResource("902_moss")
 
 [node name="SouthBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(2.1, 0, 0.22, 0, 1.96, 0, -0.22, 0, 1.45, -23.95, 22.68, 99.1)
+transform = Transform3D(2.1, 0, 0.22, 0, 1.96, 0, -0.22, 0, 1.45, -21.8, 21.7, 107)
+surface = ExtResource("902_moss")
 
 [node name="WestBank" parent="Rocks" instance=ExtResource("2_mt2sd")]
-transform = Transform3D(2.3, 0, -0.51, 0, 2.32, 0, 0.51, 0, 1.53, -30.2, 21.05, 98.6)
+transform = Transform3D(1.25, 0, -0.5, 0, 1.45, 0, 0.55, 0, 1.0, -33.9, 21.9, 96.0)
+surface = ExtResource("902_moss")
 
 [node name="MossBank" parent="Rocks" instance=ExtResource("4_016h5")]
 transform = Transform3D(1.53, 0, 0.822, 0, 2.4, 0, -0.822, 0, 1.53, -36.4, 19.5, 98.2)
+surface = ExtResource("902_moss")
 
 [node name="Overhang" parent="Rocks" instance=ExtResource("2_mt2sd")]
 transform = Transform3D(1.0725, 0, 0.9075, 0, 2.548, 0, -0.9075, 0, 1.0725, -38, 19.4, 94)
+surface = ExtResource("902_moss")
 
 [node name="ShrineStone" parent="." unique_id=1538563962 instance=ExtResource("4_016h5")]
 editor_description = "Where the shrine stands: the carved boulder takes this one's place when the game runs with the art. The lantern spirit sleeps here until Scene 10."
-transform = Transform3D(0.3933231, 0, 1.0806465, 0, 1.15, 0, -1.0806465, 0, 0.3933231, -19, 24.32, 92)
+transform = Transform3D(0.393323, 0, 1.08065, 0, 1.15, 0, -1.08065, 0, 0.393323, -12.6, 24.35, 95.6)
 surface = SubResource("StandardMaterial3D_i4tv5")
 
 [node name="LookAtStone" parent="." instance=ExtResource("818_look")]
 editor_description = "Where you stand to look at Gran's old stone, once Clem has knocked on it (#818)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.6, 24.9, 91.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 24.9, 95)
 id = &"old_stone"
 what = "the old stone"
 lines = &"old_stone"
 
 [node name="ShrineTarget" type="Node3D" parent="." unique_id=1597679254]
 editor_description = "What the sightline check looks for: the shrine stone (docs/sightline.md)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 24.32, 92)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.6, 24.35, 95.6)
 script = ExtResource("6_0sgcm")
 own_bodies = NodePath("../ShrineStone")
 
@@ -651,29 +485,29 @@ script = ExtResource("7_qn2jq")
 target_name = "ShrineTarget"
 
 [node name="LastBendEntry" type="Node3D" parent="Sightlines" unique_id=700654382]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.349998, 22.71, 85.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 24.3, 86.2)
 script = ExtResource("7_qn2jq")
 target_name = "ShrineTarget"
 
 [node name="LastBend" type="Node3D" parent="Sightlines" unique_id=1479850665]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.6, 21.59, 85.659996)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.2, 24.9, 88.4)
 script = ExtResource("7_qn2jq")
 target_name = "ShrineTarget"
 
 [node name="Arrival" type="Node3D" parent="Sightlines" unique_id=224094493]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.68, 21.289999, 88.84)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 25.2, 89.9)
 script = ExtResource("7_qn2jq")
 expect = "visible"
 target_name = "ShrineTarget"
 
 [node name="Clearing" type="Node3D" parent="Sightlines" unique_id=8541089]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.1, 23.44, 93.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 25.1, 92.4)
 script = ExtResource("7_qn2jq")
 expect = "visible"
 target_name = "ShrineTarget"
 
 [node name="AtStone" type="Node3D" parent="Sightlines" unique_id=214384297]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 23.7, 92.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 25.2, 94.4)
 script = ExtResource("7_qn2jq")
 expect = "visible"
 target_name = "ShrineTarget"
@@ -691,12 +525,156 @@ curve = SubResource("Curve3D_w1xwa")
 [node name="TroddenGrass" type="Node3D" parent="." unique_id=1647000643]
 editor_description = "Grass pressed by the twins' feet along WayToTheShrine's main route (#643), in the wood's own space."
 script = ExtResource("647_grass_path")
-points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -32, 0, 88, -31, 0, 92, -27, 0, 93.7, -24, 0, 92.5, -21.8, 0, 92.5)
+points = PackedVector3Array(-20, 0, 55, -22.5, 0, 61, -26, 0, 66, -30, 0, 71, -26, 0, 75, -24, 0, 80, -27, 0, 84, -28, 0, 87, -26.3, 0, 89.6, -23.5, 0, 91.5)
 width = 1.35
 edge_fade = 0.6
 height_factor = 0.25
 density_factor = 0.18
 pale = 1.0
+
+[node name="Glade" type="Node3D" parent="."]
+editor_description = "The clearing before the shrine stone (#902): 19 m of open ground where the briarthorn is fought by day. Its ground is smoothed by tools/terrain/clear_shrine_glade.gd. Keep it clear of anything solid but the stumps."
+
+[node name="Middle" type="Marker3D" parent="Glade"]
+editor_description = "The middle of the fight. Move it with the clearing."
+position = Vector3(-20.5, 24, 94.5)
+
+[node name="WoodPath" type="Marker3D" parent="Glade" groups=["marks"]]
+editor_description = "Just inside the wood, on the way to the clearing: where the quick start puts you."
+transform = Transform3D(-0.75, 0, 0.6614, 0, 1, 0, -0.6614, 0, -0.75, -24.6, 24.2, 80.8)
+
+[node name="Lawn" type="Node3D" parent="Glade"]
+editor_description = "Short grass over the whole clearing, so feet and footwork can be seen."
+script = ExtResource("647_grass_path")
+points = PackedVector3Array(-17.5, 0, 94.5, -17.6, 0, 95.28, -17.9, 0, 96, -18.38, 0, 96.62, -19, 0, 97.1, -19.72, 0, 97.4, -20.5, 0, 97.5, -21.28, 0, 97.4, -22, 0, 97.1, -22.62, 0, 96.62, -23.1, 0, 96, -23.4, 0, 95.28, -23.5, 0, 94.5, -23.4, 0, 93.72, -23.1, 0, 93, -22.62, 0, 92.38, -22, 0, 91.9, -21.28, 0, 91.6, -20.5, 0, 91.5, -19.72, 0, 91.6, -19, 0, 91.9, -18.38, 0, 92.38, -17.9, 0, 93, -17.6, 0, 93.72, -17.5, 0, 94.5, -13.5, 0, 94.5, -13.74, 0, 96.31, -14.44, 0, 98, -15.55, 0, 99.45, -17, 0, 100.56, -18.69, 0, 101.26, -20.5, 0, 101.5, -22.31, 0, 101.26, -24, 0, 100.56, -25.45, 0, 99.45, -26.56, 0, 98, -27.26, 0, 96.31, -27.5, 0, 94.5, -27.26, 0, 92.69, -26.56, 0, 91, -25.45, 0, 89.55, -24, 0, 88.44, -22.31, 0, 87.74, -20.5, 0, 87.5, -18.69, 0, 87.74, -17, 0, 88.44, -15.55, 0, 89.55, -14.44, 0, 91, -13.74, 0, 92.69, -13.5, 0, 94.5)
+width = 5.2
+edge_fade = 1.3
+height_factor = 0.3
+density_factor = 0.8
+tuft_chance = 0.0
+flowers = Vector2(0.5, 1.1)
+pale = 0.18
+
+[node name="Sun" type="SpotLight3D" parent="Glade"]
+editor_description = "The evening sun let into the clearing, from where the real one stands. The wood behind it is too tall for the real one to reach the grass. Put out for the storm night."
+transform = Transform3D(-0.82045, 0.33621, -0.46241, 0, 0.80881, 0.58807, 0.57171, 0.48248, -0.66359, -26.77, 33.5, 85.48)
+script = ExtResource("902_glade_sun")
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 24
+light_volumetric_fog_energy = 1.4
+light_projector = ExtResource("902_dapple")
+shadow_caster_mask = 4294965247
+light_size = 0.3
+shadow_enabled = true
+shadow_bias = 0.06
+distance_fade_enabled = true
+distance_fade_begin = 45.0
+distance_fade_shadow = 38.0
+distance_fade_length = 8.0
+spot_range = 42.0
+spot_attenuation = 0.5
+spot_angle = 56
+spot_angle_attenuation = 0.7
+
+[node name="Shafts" type="MultiMeshInstance3D" parent="Glade" node_paths=PackedStringArray("light")]
+editor_description = "A shaft of sun into each patch of light on the grass. The patches are painted into Sun's projector picture by tools/props/great_trees_paint.py from the same list: change both together."
+position = Vector3(-20.5, 24, 94.5)
+script = ExtResource("902_shafts")
+light = NodePath("../Sun")
+patches = PackedVector3Array(-1, 0.4, 2.5, 3.4, -2.6, 1.5, -4.6, 3.4, 1.7, 2.6, 4.6, 1.9, -5.4, -2.2, 1.3, 7.2, 1.2, 2, -0.8, -6.2, 1.5, -1.8, 7.6, 1.2, 6.4, -6, 1.1, -8.2, 0.8, 1.2)
+
+[node name="GreatTrees" type="Node3D" parent="Glade"]
+editor_description = "The old trees whose boughs close over the clearing. Each reaches along its red arrow and finds the ground for itself."
+
+[node name="Great1" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(-0.91355, 0, 0.40674, 0, 1, 0, -0.40674, 0, -0.91355, -10.55, 23.6, 101.21)
+
+[node name="Great2" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-0.13917, 0, 0.99027, 0, 1, 0, -0.99027, 0, -0.13917, -17.19, 23.6, 106.04)
+
+[node name="Great3" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(0.32447, 0, 0.99861, 0, 1.05, 0, -0.99861, 0, 0.32447, -25.46, 23.6, 105.65)
+
+[node name="Great4" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(0.84947, 0, 0.61717, 0, 1.05, 0, -0.61717, 0, 0.84947, -31.83, 23.6, 99.54)
+
+[node name="Great5" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(0.89271, 0, -0.32492, 0, 0.95, 0, 0.32492, 0, 0.89271, -32.91, 23.6, 92.31)
+
+[node name="Great6" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(0.37461, 0, -0.92718, 0, 1, 0, 0.92718, 0, 0.37461, -23.45, 23.6, 82.66)
+
+[node name="Great7" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-0.54000, 0, -0.93531, 0, 1.08, 0, 0.93531, 0, -0.54000, -15.70, 23.6, 83.72)
+
+[node name="Great8" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(-0.92178, 0, -0.22983, 0, 0.95, 0, 0.22983, 0, -0.92178, -9.55, 23.6, 88.68)
+
+[node name="Great9" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
+transform = Transform3D(-1.09397, 0, 0.11498, 0, 1.1, 0, -0.11498, 0, -1.09397, -4.99, 23.6, 96.13)
+
+[node name="Great10" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(0.05728, 0, 0.94827, 0, 0.95, 0, -0.94827, 0, 0.05728, -21.4, 23.6, 109.4)
+
+[node name="Great11" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
+transform = Transform3D(0.65210, 0, 0.69084, 0, 0.95, 0, -0.69084, 0, 0.65210, -33.9, 23.6, 108.6)
+
+[node name="Great12" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
+transform = Transform3D(0.94045, 0, 0.13435, 0, 0.95, 0, -0.13435, 0, 0.94045, -38.0, 23.6, 97.0)
+
+[node name="SeaBush1" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.303, 0, 0.5179, 0, 0.6, 0, -0.5179, 0, -0.303, -19.6, 22.96, 106.3)
+
+[node name="SeaBush2" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.294, 0, -0.523, 0, 0.6, 0, 0.523, 0, -0.294, -22.4, 22.07, 107)
+
+[node name="SeaBush3" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(0.6, 0, 0.0102, 0, 0.6, 0, -0.0102, 0, 0.6, -27.6, 21.93, 105)
+
+[node name="SeaBush4" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.3116, 0, 0.5126, 0, 0.6, 0, -0.5126, 0, -0.3116, -29.6, 22.15, 103)
+
+[node name="SeaBush5" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.2852, 0, -0.5276, 0, 0.6, 0, 0.5276, 0, -0.2852, -31.2, 22.14, 101.6)
+
+[node name="SeaBush6" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(0.5996, 0, 0.0202, 0, 0.6, 0, -0.0202, 0, 0.5996, -34.6, 21.78, 97.9)
+
+[node name="SeaBush7" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.3201, 0, 0.5074, 0, 0.6, 0, -0.5074, 0, -0.3201, -14.6, 23.39, 104.6)
+
+[node name="SeaBush8" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(-0.2764, 0, -0.5324, 0, 0.6, 0, 0.5324, 0, -0.2764, -26, 21.22, 106.6)
+
+[node name="SeaBush9" parent="Glade" instance=ExtResource("15_b34ca")]
+transform = Transform3D(0.5992, 0, 0.0304, 0, 0.6, 0, -0.0304, 0, 0.5992, -34.3, 21.97, 93.4)
+
+[node name="WestStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
+transform = Transform3D(1.08065, 0, 0.393323, 0, 1.15, 0, -0.393323, 0, 1.08065, -24.6, 23.75, 98.2)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_1.glb"
+stand_in = "standin_rock"
+model_box = AABB(-1.2, -0.2, -1.2, 2.4, 1.05, 2.4)
+solid_half = Vector2(0.7, 0.7)
+solid_top = 0.85
+
+[node name="NorthStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
+transform = Transform3D(-0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, -0.642788, -18.2, 24.3, 89.4)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_3.glb"
+stand_in = "standin_rock"
+model_box = AABB(-1.2, -0.2, -1.2, 2.4, 1.05, 2.4)
+solid_half = Vector2(0.7, 0.7)
+solid_top = 0.85
+
+[node name="SouthStump" type="Node3D" parent="Glade" groups=["glade_stumps"]]
+transform = Transform3D(-0.410424, 0, -1.12763, 0, 1.2, 0, 1.12763, 0, -0.410424, -16.7, 23.95, 98.9)
+script = ExtResource("16_288i0")
+model = "res://assets/third_party/quaternius_stylized_nature/ours/old_stump_3.glb"
+stand_in = "standin_rock"
+model_box = AABB(-1.2, -0.2, -1.2, 2.4, 1.05, 2.4)
+solid_half = Vector2(0.7, 0.7)
+solid_top = 0.85
 
 [node name="Hideout" parent="." instance=ExtResource("748_hideout")]
 position = Vector3(-36, 22.04, 78.4)
@@ -718,7 +696,7 @@ editor_description = "The quiet pocket round the sleeping stone (Astra's change 
 [node name="ShorterGrass" type="Node3D" parent="ShrinePocket" unique_id=1651000002]
 editor_description = "A ring of shorter, sparser grass round the stone. Not a path: nothing has worn it, it just grows less here."
 script = ExtResource("647_grass_path")
-points = PackedVector3Array(-16.6, 0, 92, -17.06, 0, 93.41, -18.26, 0, 94.28, -19.74, 0, 94.28, -20.94, 0, 93.41, -21.4, 0, 92, -20.94, 0, 90.59, -19.74, 0, 89.72, -18.26, 0, 89.72, -17.06, 0, 90.59, -16.6, 0, 92)
+points = PackedVector3Array(-10.2, 0, 95.6, -10.66, 0, 97.01, -11.86, 0, 97.88, -13.34, 0, 97.88, -14.54, 0, 97.01, -15, 0, 95.6, -14.54, 0, 94.19, -13.34, 0, 93.32, -11.86, 0, 93.32, -10.66, 0, 94.19, -10.2, 0, 95.6)
 width = 2.8
 edge_fade = 0.9
 density_factor = 0.85
@@ -727,7 +705,7 @@ flowers = Vector2(1.6, 1.2)
 pale = 0.15
 
 [node name="Daisies" parent="ShrinePocket" unique_id=1651000003 instance=ExtResource("651_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.3, 24.2, 90.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.9, 24.2275, 93.8)
 kind = 2
 count = 16
 radius = 0.75
@@ -735,7 +713,7 @@ height = 0.28
 seed_value = 651
 
 [node name="FewDaisies" parent="ShrinePocket" unique_id=1651000004 instance=ExtResource("651_flowers")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.6, 24.2, 90.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 24.3435, 94.1)
 kind = 2
 count = 6
 radius = 0.4
@@ -743,10 +721,10 @@ height = 0.24
 seed_value = 652
 
 [node name="LowStone" parent="ShrinePocket" unique_id=1651000005 instance=ExtResource("651_pebble")]
-transform = Transform3D(0.7, 0, 0.3, 0, 0.6, 0, -0.3, 0, 0.7, -17.3, 24.1, 93.6)
+transform = Transform3D(0.7, 0, 0.3, 0, 0.6, 0, -0.3, 0, 0.7, -10.9, 24.2145, 97.2)
 
 [node name="LowerStone" parent="ShrinePocket" unique_id=1651000006 instance=ExtResource("651_pebble")]
-transform = Transform3D(-0.45, 0, 0.2, 0, 0.4, 0, -0.2, 0, -0.45, -18.2, 24.1, 94.6)
+transform = Transform3D(-0.45, 0, 0.2, 0, 0.4, 0, -0.2, 0, -0.45, -11.8, 24.138, 98.2)
 
 [node name="Sound" parent="." unique_id=1653000001 instance=ExtResource("653_sound")]
 editor_description = "The wood's soundscape (#630, #653): Wood covers the trees from the meadow's edge to the cliff; Clearing is the hush round the sleeping stone, where only its tone and a falling leaf are left. Silent until the recordings are in the art clone."
@@ -788,7 +766,7 @@ max_opacity = 0.36
 wisps = true
 
 [node name="DuelEdge" parent="Air" instance=ExtResource("8_rwjon")]
-transform = Transform3D(0.98965, -0.143097, -0.0107323, 0.143499, 0.986879, 0.0740159, 0, -0.0747899, 0.997199, -31, 22.72, 90)
+transform = Transform3D(0.98965, -0.143097, -0.0107323, 0.143499, 0.986879, 0.0740159, 0, -0.0747899, 0.997199, -33, 22.72, 90.5)
 cast_shadow = 0
 extents = Vector3(5, 0.56, 4)
 color = Color(0.56, 0.77, 0.84, 1)
@@ -800,7 +778,7 @@ max_opacity = 0.36
 wisps = true
 
 [node name="StoneMist" parent="Air" instance=ExtResource("8_rwjon")]
-transform = Transform3D(0.992877, -0.118997, 0.00594983, 0.119145, 0.991638, -0.0495819, 0, 0.0499376, 0.998752, -23.5, 23.92, 92.6)
+transform = Transform3D(0.992877, -0.118997, 0.00594983, 0.119145, 0.991638, -0.0495819, 0, 0.0499376, 0.998752, -13.5, 23.92, 97.5)
 cast_shadow = 0
 extents = Vector3(6, 0.56, 4)
 color = Color(0.56, 0.77, 0.84, 1)
@@ -826,111 +804,111 @@ max_opacity = 0.28
 transform = Transform3D(0.9781476, 0, -0.2079117, 0, 1, 0, 0.2079117, 0, 0.9781476, -23.6, 26.599998, 81.4)
 cast_shadow = 0
 extents = Vector3(4.5, 3.25, 4)
-color = Color(0.45, 0.75, 0.74, 1)
+color = Color(0.525, 0.715, 0.6, 1)
 density = 0.036
 edge_falloff = 1.75
 height_falloff = 0.32
 luminosity = 1.3
-max_opacity = 0.4
+max_opacity = 0.28
 
 [node name="Clearing" parent="Air" unique_id=2110057811 instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.96126163, 0, 0.2756375, 0, 1, 0, -0.2756375, 0, 0.96126163, -23, 26, 93)
 cast_shadow = 0
 extents = Vector3(4, 2.5, 4)
-color = Color(0.5019608, 0.6745098, 0.6862745, 1)
+color = Color(0.551, 0.677, 0.573, 1)
 density = 0.013
 edge_falloff = 1.75
 height_falloff = 0.45
 luminosity = 1.04
-max_opacity = 0.18
+max_opacity = 0.13
 
 [node name="FireflyBend" parent="Air" unique_id=1990927982 instance=ExtResource("8_rwjon")]
 transform = Transform3D(0.8480481, 0, -0.52991927, 0, 1, 0, 0.52991927, 0, 0.8480481, -27.4, 27.5, 85.799995)
 cast_shadow = 0
 extents = Vector3(5.25, 3.75, 4.25)
-color = Color(0.3137255, 0.54901963, 0.58431375, 1)
+color = Color(0.457, 0.615, 0.522, 1)
 density = 0.05
 edge_falloff = 1.9
 height_falloff = 0.28
 luminosity = 1.14
-max_opacity = 0.43
+max_opacity = 0.30
 
 [node name="LastBend" parent="Air" unique_id=1291936186 instance=ExtResource("8_rwjon")]
-transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, -33, 25.949999, 89.799995)
+transform = Transform3D(0.951057, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.951057, -34, 25.95, 90)
 cast_shadow = 0
 extents = Vector3(5, 3.75, 4.5)
-color = Color(0.2784314, 0.49019608, 0.5411765, 1)
+color = Color(0.439, 0.585, 0.501, 1)
 density = 0.054
 edge_falloff = 2.0
 height_falloff = 0.27
 luminosity = 1.12
-max_opacity = 0.44
+max_opacity = 0.31
 
 [node name="BehindFirstBend" parent="Air" unique_id=596436104 instance=ExtResource("8_rwjon")]
-transform = Transform3D(0.9848078, 0, 0.17364797, 0, 1, 0, -0.17364797, 0, 0.9848078, -23.9, 27.99, 90.4)
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -23.5, 27.99, 84)
 cast_shadow = 0
 extents = Vector3(5, 4.25, 3.5)
-color = Color(0.5, 0.8, 0.78, 1)
+color = Color(0.55, 0.74, 0.62, 1)
 density = 0.09
 edge_falloff = 1.9
 height_falloff = 0.23
 luminosity = 1.45
-max_opacity = 0.6
+max_opacity = 0.42
 
 [node name="InnerEast" parent="Air" unique_id=1520410412 instance=ExtResource("8_rwjon")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.9, 28.369999, 97.799995)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 28.37, 99.5)
 cast_shadow = 0
 extents = Vector3(2.6, 4.5, 6.5)
-color = Color(0.27450982, 0.50980395, 0.5294118, 1)
+color = Color(0.437, 0.595, 0.495, 1)
 density = 0.06
 edge_falloff = 1.3
 height_falloff = 0.19
 luminosity = 1.13
-max_opacity = 0.37
+max_opacity = 0.26
 
 [node name="InnerSouth" parent="Air" unique_id=525265998 instance=ExtResource("8_rwjon")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 27.029999, 102.799995)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 27.03, 106.4)
 cast_shadow = 0
 extents = Vector3(6, 4.5, 2.8)
-color = Color(0.29411766, 0.52156866, 0.5254902, 1)
+color = Color(0.447, 0.601, 0.493, 1)
 density = 0.059
 edge_falloff = 1.45
 height_falloff = 0.2
 luminosity = 1.12
-max_opacity = 0.36
+max_opacity = 0.25
 
 [node name="FarEast" parent="Air" unique_id=773730891 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.599999, 29.9, 96.799995)
 cast_shadow = 0
 extents = Vector3(4.2, 5.25, 9.5)
-color = Color(0.4745098, 0.7137255, 0.70980394, 1)
+color = Color(0.537, 0.697, 0.585, 1)
 density = 0.081
 edge_falloff = 2.1
 height_falloff = 0.17
 luminosity = 1.24
-max_opacity = 0.58
+max_opacity = 0.41
 
 [node name="FarSouth" parent="Air" unique_id=445861619 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 26.359999, 107)
 cast_shadow = 0
 extents = Vector3(9.5, 5, 3.5)
-color = Color(0.4627451, 0.6784314, 0.68235296, 1)
+color = Color(0.531, 0.679, 0.571, 1)
 density = 0.074
 edge_falloff = 2.0
 height_falloff = 0.19
 luminosity = 1.21
-max_opacity = 0.53
+max_opacity = 0.37
 
 [node name="BeyondStone" parent="Air" unique_id=1842834934 instance=ExtResource("8_rwjon")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.699999, 27.279999, 98.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 27.28, 96.5)
 cast_shadow = 0
 extents = Vector3(3.5, 3.3999999, 4.4)
-color = Color(0.5, 0.85, 0.8, 1)
+color = Color(0.55, 0.765, 0.63, 1)
 density = 0.11
 edge_falloff = 1.85
 height_falloff = 0.25
 luminosity = 1.55
-max_opacity = 0.7
+max_opacity = 0.49
 
 [node name="@MultiMeshInstance3D@1369" parent="Air" unique_id=648569989 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
@@ -1002,7 +980,7 @@ seed_value = 646
 
 [node name="@MultiMeshInstance3D@1371" parent="Air" unique_id=130298453 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 22.369999, 90.299995)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 23.675, 92)
 cast_shadow = 0
 count = 18
 area = Vector2(4, 4)
@@ -1019,7 +997,7 @@ seed_value = 647
 
 [node name="ClearingNorth" parent="Air" unique_id=1466032489 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.4, 23.49, 93.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 23.8515, 90.8)
 cast_shadow = 0
 count = 10
 area = Vector2(3.2, 3.2)
@@ -1036,7 +1014,7 @@ seed_value = 648
 
 [node name="ClearingSouth" parent="Air" unique_id=789797836 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.099998, 23, 100)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 23.417, 101)
 cast_shadow = 0
 count = 18
 area = Vector2(4.1, 4.1)
@@ -1053,7 +1031,7 @@ seed_value = 649
 
 [node name="ClearingFar" parent="Air" unique_id=1399137629 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.699999, 23.449999, 99.799995)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 23.81, 103)
 cast_shadow = 0
 count = 15
 area = Vector2(3.6, 3.6)
@@ -1070,7 +1048,7 @@ seed_value = 650
 
 [node name="StoneLights" parent="Air" unique_id=444338087 instance=ExtResource("9_tf3jm")]
 physics_interpolation_mode = 2
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 24.15, 92.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.8, 24.1795, 96.5)
 cast_shadow = 0
 count = 12
 area = Vector2(2.7, 2.7)
@@ -1094,36 +1072,36 @@ luminosity = 1.7
 max_opacity = 0.5
 
 [node name="LastBendPocket" parent="Air" unique_id=585193785 instance=ExtResource("8_rwjon")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 24.4806, 88.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.6, 24.4806, 85.6)
 extents = Vector3(4, 2.2, 3)
-color = Color(0.55, 0.85, 0.8, 1)
+color = Color(0.575, 0.765, 0.63, 1)
 density = 0.07
 luminosity = 1.5
-max_opacity = 0.5
+max_opacity = 0.35
 
 [node name="StoneNorth" parent="Air" unique_id=1457554783 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 25.7595, 94)
 extents = Vector3(2, 2, 2)
-color = Color(0.5, 0.86, 0.8, 1)
+color = Color(0.55, 0.77, 0.63, 1)
 density = 0.08
 luminosity = 1.5
-max_opacity = 0.5
+max_opacity = 0.35
 
 [node name="StoneSouth" parent="Air" unique_id=1710287500 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 24.9586, 100.5)
 extents = Vector3(2, 2, 2)
-color = Color(0.5, 0.86, 0.8, 1)
+color = Color(0.55, 0.77, 0.63, 1)
 density = 0.08
 luminosity = 1.5
-max_opacity = 0.5
+max_opacity = 0.35
 
 [node name="ThresholdWindow" parent="Air" unique_id=1680493589 instance=ExtResource("8_rwjon")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.4, 28.6582, 71.2)
 extents = Vector3(2, 2.2, 2)
-color = Color(0.5, 0.84, 0.8, 1)
+color = Color(0.55, 0.76, 0.63, 1)
 density = 0.08
 luminosity = 1.8
-max_opacity = 0.55
+max_opacity = 0.39
 
 [node name="Lights" type="Node3D" parent="." unique_id=1290173046]
 
@@ -1274,32 +1252,32 @@ model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.6
 [node name="Clearing" type="Node3D" parent="Undergrowth" unique_id=1109694865]
 
 [node name="DeadTree1" type="Node3D" parent="Undergrowth/Clearing" unique_id=2100142965]
-transform = Transform3D(-0.101228, 0, 0.438467, 0, 0.45, 0, -0.438467, 0, -0.101228, -29.1, 23.08, 92.7)
+transform = Transform3D(-0.101228, 0, 0.438467, 0, 0.45, 0, -0.438467, 0, -0.101228, -32, 22.75, 92.2)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/DeadTree_2.gltf"
 stand_in = "standin_shrub"
 model_box = AABB(-2.3323438, -0.3355546, -2.522876, 6.729618, 11.488232, 6.378536)
 
 [node name="Fern1" parent="Undergrowth/Clearing" unique_id=1713046851 instance=ExtResource("18_bv8oc")]
-transform = Transform3D(0.3939231, 0, -0.069459274, 0, 0.4, 0, 0.069459274, 0, 0.3939231, -24.6, 23.1658, 99.4)
+transform = Transform3D(0.393923, 0, -0.0694593, 0, 0.4, 0, 0.0694593, 0, 0.393923, -25, 22.66, 104.2)
 
 [node name="Fern2" parent="Undergrowth/Clearing" unique_id=993404631 instance=ExtResource("18_bv8oc")]
-transform = Transform3D(-0.19000003, 0, -0.32908964, 0, 0.38, 0, 0.32908964, 0, -0.19000003, -24, 23.587, 94)
+transform = Transform3D(-0.19, 0, -0.32909, 0, 0.38, 0, 0.32909, 0, -0.19, -30.6, 22.99, 92.4)
 
 [node name="WildFern1" type="Node3D" parent="Undergrowth/Clearing" unique_id=795084948]
-transform = Transform3D(-0.37587705, 0, 0.13680807, 0, 0.4, 0, -0.13680807, 0, -0.37587705, -25.2, 23.5028, 93.6)
+transform = Transform3D(-0.375877, 0, 0.136808, 0, 0.4, 0, -0.136808, 0, -0.375877, -31, 22.93, 93.4)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
 stand_in = "standin_shrub"
 model_box = AABB(-1.3812423, -0.077334434, -1.2785361, 2.8269339, 0.8402432, 2.65232)
 
 [node name="RootHollow1" type="Node3D" parent="Undergrowth/Clearing" unique_id=566391318]
-transform = Transform3D(-1.0336618, 0, -0.37622225, 0, 1.1, 0, 0.37622225, 0, -1.0336618, -24.6, 22.7871, 100.4)
+transform = Transform3D(-1.03366, 0, -0.376222, 0, 1.1, 0, 0.376222, 0, -1.03366, -26.9, 22.63, 103.4)
 script = ExtResource("17_vfm03")
 path = "res://assets/third_party/tripo/root_hollow/root_hollow.fbx"
 
 [node name="WildFern2" type="Node3D" parent="Undergrowth/Clearing" unique_id=185944702]
-transform = Transform3D(0.19999999, 0, -0.34641019, 0, 0.4, 0, 0.34641019, 0, 0.19999999, -24.3, 23.5168, 94.8)
+transform = Transform3D(0.2, 0, -0.34641, 0, 0.4, 0, 0.34641, 0, 0.2, -29.8, 22.71, 99.2)
 script = ExtResource("16_288i0")
 model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
 stand_in = "standin_shrub"
@@ -1368,7 +1346,7 @@ model_box = AABB(-0.92347616, -0.2346947, -0.9743892, 1.9148448, 1.5817857, 1.96
 [node name="Light" type="Node3D" parent="." unique_id=110275515]
 
 [node name="StoneLight" type="OmniLight3D" parent="Light" unique_id=1857370010]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 27.4, 91)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6, 27.2, 93)
 light_color = Color(0.47, 0.61, 0.72, 1)
 light_energy = 2.6
 omni_range = 6.25
@@ -1398,13 +1376,13 @@ light_energy = 1.05
 omni_range = 3.8
 
 [node name="ClearingEntrance" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.5, 24.8, 93.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.6, 25.2, 89)
 light_color = Color(1, 0.76, 0.47, 1)
 light_energy = 1.05
 omni_range = 3.8
 
 [node name="StoneFoot" type="OmniLight3D" parent="Light"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.8, 24.9, 96.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 25.2, 98.4)
 light_color = Color(1, 0.76, 0.47, 1)
 light_energy = 1.1
 omni_range = 3.8
@@ -1418,25 +1396,6 @@ height_factor = 0.22
 density_factor = 0.45
 tuft_chance = 0.0
 flowers = Vector2(0.1, 0.5)
-pale = 0.0
-
-[node name="PathToStone" type="Node3D" parent="." unique_id=885264378]
-script = ExtResource("647_grass_path")
-points = PackedVector3Array(-27.5, 0, 95.2, -25, 0, 95.3, -23.3, 0, 95.5)
-width = 0.9
-edge_fade = 0.6
-height_factor = 0.25
-density_factor = 0.5
-pale = 1.0
-
-[node name="StoneFooting" type="Node3D" parent="." unique_id=415276181]
-script = ExtResource("647_grass_path")
-points = PackedVector3Array(-23.34, 0, 94.69, -23.9, 0, 96.4, -24.46, 0, 98.11)
-width = 3.0
-edge_fade = 0.85
-height_factor = 0.45
-density_factor = 0.28
-flowers = Vector2(0, 0)
 pale = 0.0
 
 [node name="Understory" parent="." unique_id=1463065408 instance=ExtResource("19_b34ca")]
@@ -1553,7 +1512,6 @@ flowers = Vector2(0.18, 0.6)
 pale = 0.0
 
 [node name="WoodlandLife" parent="." instance=ExtResource("664_life")]
-
 
 [node name="Solid" type="StaticBody3D" parent="Undergrowth/Stream/RootHollow1"]
 editor_description = "The roots you bump into (#723), on the island's solid layer: the player stops, the camera doesn't."

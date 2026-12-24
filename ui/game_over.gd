@@ -28,7 +28,7 @@ const LINES: PackedStringArray = [
 ]
 ## What to try next time, by what beat you (see [method Duellist.foe]).
 const HINTS: Dictionary[StringName, String] = {
-	&"stumpback": "Dodge sideways as it raises its fist, then cut while the fist is stuck.",
+	&"stumpback": "Wait for its eyes to flash, then dodge sideways. Cut while its fist is stuck.",
 	&"hollow": "Keep locked on and watch the lantern. He flickers before it strikes, and flares when you can cut.",
 	&"crab": "It rears up before it lunges. Sidehop at the top, then strike while it sags.",
 	&"fall": "A long drop costs hearts. Look for a way down.",

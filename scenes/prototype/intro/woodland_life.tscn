@@ -36,14 +36,14 @@ exposure = 0.22
 seed_value = 3108
 
 [node name="SeaOpening" type="MultiMeshInstance3D" parent="Canopy"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 22.7, 90)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 23.2, 88)
 script = ExtResource("1_leaves")
 count = 10
 exposure = 0.95
 seed_value = 3330
 
 [node name="Clearing" type="MultiMeshInstance3D" parent="Canopy"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 23.5, 97)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 24, 96)
 script = ExtResource("1_leaves")
 count = 2
 exposure = 0.14
@@ -82,13 +82,13 @@ shelter = Vector3(-1.17, 0, -0.89)
 phase = 0.12
 
 [node name="Windfall" type="Node3D" parent="Driftseeds"]
-position = Vector3(-30.44, 22.89, 94.12)
+position = Vector3(-29.2, 23.3, 98.4)
 script = ExtResource("2_seed")
 shelter = Vector3(-0.48, 0, 1.18)
 phase = 0.11
 
 [node name="Moss" type="Node3D" parent="Driftseeds"]
-position = Vector3(-31.43, 22.75, 92.54)
+position = Vector3(-29.0, 23.4, 91.4)
 script = ExtResource("2_seed")
-shelter = Vector3(-1.32, 0, 0.98)
+shelter = Vector3(-1.6, 0, 0.2)
 phase = 0.78

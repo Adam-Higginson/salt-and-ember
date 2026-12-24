@@ -63,6 +63,7 @@ var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
 var _reply: MistVoice
 var _posts: Array[LampSightline] = []
+var _reach: float = 5.4
 var _flank: Marker3D
 var _sightings: Sightings
 var _seen: bool = false
@@ -149,7 +150,7 @@ func is_calm() -> bool:
 		Part.BELLS:
 			return not house_save.is_empty() and _beat in cottage.house_night.CALM
 		Part.RETURN:
-			return pos.distance_to(Encounters.BRIAR) > Encounters.UNEASY
+			return pos.distance_to(Encounters.BRIAR) > Encounters.BRIAR_UNEASY
 		Part.DOOR:
 			return fights.phase == Encounters.Phase.LISTEN and not fights.is_near()
 		Part.QUAY, Part.PIER:
@@ -284,7 +285,7 @@ func _jump() -> void:
 		_wait_at_the_door()
 	else:
 		part = Part.RETURN
-		_place(Vector3(-22, 24, 92.5), Vector3.LEFT)
+		_place(Vector3(-16.8, 24, 94.6), Vector3.LEFT)
 	var safe: Transform3D = _player.global_transform
 	if not here.is_empty():
 		HomeKeeper.stand(_player, here)
@@ -836,10 +837,11 @@ func _physics_process(delta: float) -> void:
 				_keep(Checkpoint.STONE)
 				shrine.begin()
 		Part.RETURN:
-			if pos.distance_to(Encounters.BRIAR) < 5.0 and _player.is_on_floor():
+			if Encounters.wakes_the_briar(pos) and _player.is_on_floor():
 				part = Part.ROOTS
 				_voice.hush()
 				fights.start_briar()
+				companion.hide_at(Encounters.BEHIND_THE_STONE)
 		Part.QUAY:
 			if pos.distance_to(QUAY) < QUAY_REACHED and _player.is_on_floor():
 				_reach_the_quay()
@@ -927,7 +929,10 @@ func _motes() -> void:
 
 func _shelter() -> void:
 	var light: Vector3 = _spirit.global_position
-	_storm.sanctuary = Vector4(light.x, light.y, light.z, 5.4 * _spirit.flame_strength())
+	# In a fight the light holds the mist off the whole of the ground, so what's coming can be seen.
+	_reach = move_toward(_reach, 13.0 if fights.phase == Encounters.Phase.BRIAR else 5.4,
+			get_physics_process_delta_time() * 6.0)
+	_storm.sanctuary = Vector4(light.x, light.y, light.z, _reach * _spirit.flame_strength())
 
 
 # The same path leads home. Every few seconds the lantern goes a couple

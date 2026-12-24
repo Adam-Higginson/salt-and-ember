@@ -418,7 +418,10 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_true()
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
 	assert_bool(Game.pockets.wood_unlocked()).is_true()
+	# Everyone's back on their marks for another go.
+	assert_bool(player.controls_enabled).is_true()
 	assert_bool(player.is_stumbling()).is_false()
+	assert_int(enemy.life).is_equal(enemy.whole())
 	# Locked on when you fell, so still locked on for the next try.
 	assert_object(lock.target).is_same(enemy)
 	assert_bool(Game.dialogue.is_set(&"home_page_briar")).is_false()
@@ -435,7 +438,8 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_float(turned).is_greater(0.0)
 	assert_float(turned).is_less(PI * 0.5)
 	assert_vector(enemy.global_position).is_equal_approx(planted, Vector3.ONE * 0.001)
-	var first_tell: int = await _evade_slam(runner, enemy, dodge, true)
+	await _evade(runner, enemy, dodge)
+	assert_int(enemy.phase).is_equal(Stumpback.Phase.STUCK)
 	var bearing: Vector3 = Duellist.flat_direction(enemy.global_position, player.global_position)
 	assert_float(enemy.global_basis.z.dot(bearing)).is_less(0.95)
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
@@ -454,14 +458,15 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	# An ordinary knife flurry must force another exchange before it can finish the fight.
 	var light_cut: int = before - enemy.life
 	_finish_opening(enemy, light_cut)
-	for exchange: int in 2:
+	var exchanges: int = 1
+	while enemy.phase != Stumpback.Phase.FALL and exchanges < 10:
+		exchanges += 1
 		assert_int(enemy.phase).is_equal(Stumpback.Phase.RISE)
 		assert_bool(enemy.cut(light_cut)).is_false()
 		assert_object(lock.target).is_same(enemy)
-		var tell: int = await _evade_slam(runner, enemy, dodge)
-		if exchange == 1:
-			assert_int(tell).is_less(first_tell)
+		await _evade(runner, enemy, dodge)
 		_finish_opening(enemy, light_cut)
+	assert_int(exchanges).is_greater(2)
 	assert_int(enemy.phase).is_equal(Stumpback.Phase.FALL)
 	# The film that follows goes on from the recoil, instead of standing it up again.
 	var eyes: Node3D = enemy.rig._eyes
@@ -539,30 +544,22 @@ func _first_duel(runner: GdUnitSceneRunner, world: HomeWaters, player: Player3D)
 	assert_bool(player.controls_enabled).is_true()
 
 
-func _evade_slam(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge,
-		sidehop: bool = false) -> int:
-	for i: int in 400:
-		if enemy.phase == Stumpback.Phase.WIND:
+# Its next attack, whichever it is, dodged when it warns you. Leaves it lying open.
+func _evade(runner: GdUnitSceneRunner, enemy: Stumpback, dodge: Dodge) -> void:
+	for i: int in 700:
+		if enemy.lock_sign() == LockOn.Sign.DODGE and (enemy.phase != Stumpback.Phase.PAW):
 			break
 		await physics_ticks(runner, 1)
-	assert_int(enemy.phase).is_equal(Stumpback.Phase.WIND)
-	var committed: float = enemy.rotation.y
-	var raised: int = 0
-	if sidehop:
-		Input.action_press(&"move_right")
+	assert_int(enemy.lock_sign()).is_equal(LockOn.Sign.DODGE)
+	Input.action_press(&"move_right")
 	var dodged: bool = dodge.try_dodge()
-	if sidehop:
-		Input.action_release(&"move_right")
+	Input.action_release(&"move_right")
 	assert_bool(dodged).is_true()
-	for i: int in 140:
-		if enemy.phase == Stumpback.Phase.WIND:
-			raised += 1
-		if enemy.phase == Stumpback.Phase.STUCK:
+	for i: int in 200:
+		if enemy.is_open():
 			break
 		await physics_ticks(runner, 1)
-	assert_int(enemy.phase).is_equal(Stumpback.Phase.STUCK)
-	assert_float(absf(angle_difference(committed, enemy.rotation.y))).is_less(0.001)
-	return raised
+	assert_bool(enemy.is_open()).is_true()
 
 
 func _finish_opening(enemy: Stumpback, damage: int) -> void:

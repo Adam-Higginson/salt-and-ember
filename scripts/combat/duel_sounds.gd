@@ -117,6 +117,7 @@ func _ready() -> void:
 	($Resolve as AudioStreamPlayer).stream = _either(FINISHES)
 	($Chime as AudioStreamPlayer).stream = _either(PARRIES)
 	_duellist.parried_perfectly.connect(play.bind(CHIME))
+	_duellist.slipped.connect(play.bind(CHARGED))
 	_duellist.strike_landed.connect(_on_contact)
 	_duellist.struck.connect(_on_struck)
 	_duellist.glanced.connect(play.bind(TINK).unbind(1))

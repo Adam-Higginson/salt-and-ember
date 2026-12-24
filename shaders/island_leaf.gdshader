@@ -62,6 +62,8 @@ global uniform float wind_gust;
 // Leaves thin out when they are between the camera and the player (#635).
 // Bark and rock leave this off. See foliage_fade.gdshaderinc.
 uniform bool fades = false;
+// All of it thinned out by this much, dotted as the leaves are: a stump in the way of a fight.
+uniform float thinned = 0.0;
 #include "res://shaders/foliage_fade.gdshaderinc"
 
 varying float v_frac;
@@ -102,6 +104,10 @@ void fragment() {
 	if (fades && (flat_leaf || mono || painted || (green_leaves && !drop_leaves
 			&& smoothstep(0.0, 0.06, t.g - max(t.r * 0.9, t.b)) > 0.5))
 			&& foliage_fade_drops(v_world, FRAGCOORD.xy)) {
+		discard;
+	}
+	if (thinned > 0.0 && fract(52.9829189 * fract(dot(FRAGCOORD.xy,
+			vec2(0.06711056, 0.00583715)))) < thinned) {
 		discard;
 	}
 	if (cut) {

@@ -14,12 +14,20 @@ enum Phase { OFF, BRIAR, LISTEN, TURN, AWAY, AFTER }
 const Hollow = preload("res://hollow/hollow.gd")
 const Voice = preload("res://scripts/night/night_voice.gd")
 const FOE: PackedScene = preload("res://hollow/foe.tscn")
-## Among the trees where something darted on the way up, far enough from the
-## stone that the rescue has a quiet walk after it.
-const BRIAR: Vector3 = Vector3(-25.0, 23.9, 77.5)
+## Where the way home leaves the clearing (#902): it comes up across it, and shuts you in the
+## ground you learnt to fight it on.
+const BRIAR: Vector3 = Vector3(-25.2, 24.0, 90.6)
+## The middle of that ground, and how far from there it may be fought.
+const CLEARING: Vector3 = Vector3(-20.5, 24.0, 94.5)
+const BRIAR_RING: float = 9.0
+## Where Clem gets out of its way to: past the ring, beside the stone.
+const BEHIND_THE_STONE: Vector3 = Vector3(-12.0, 24.05, 99.4)
 const DOOR: Vector3 = Vector3(-24.98, 14.35, 32.56)
 ## How near a waiting Hollow is before Clem should hang back.
 const UNEASY: float = 11.0
+## The same for the briarthorn, which lies between the shrine and the way home: you must still be
+## able to save where the night leaves you, by the stone.
+const BRIAR_UNEASY: float = 8.0
 const KNOCKS: Array[float] = [0.25, 0.68, 1.11]
 ## Near enough for it to know, once it has knocked again; and near enough not to wait for that.
 const HEARD: float = 9.0
@@ -32,6 +40,8 @@ var briar: Stumpback
 var hollow: Hollow
 var crossing: NightCrossing = NightCrossing.new()
 var stalk: NightStalk = NightStalk.new()
+## The lantern, at your shoulder.
+var coach: FightCoach = FightCoach.new()
 
 var _ground: Terrain3D
 var _player: Player3D
@@ -44,6 +54,8 @@ var _time: float
 var _tap: AudioStreamPlayer3D
 var _warned: bool = false
 var _voice: Voice
+var _view: DuelView = DuelView.new()
+var _down: bool = false
 
 
 func setup(world: Node3D, player: Player3D) -> void:
@@ -56,6 +68,8 @@ func setup(world: Node3D, player: Player3D) -> void:
 	if not is_instance_valid(_voice):
 		_voice = Voice.new()
 		add_child(_voice)
+		add_child(_view)
+		add_child(coach)
 		add_child(crossing)
 		add_child(stalk)
 		stalk.took.connect(_cross)
@@ -71,11 +85,17 @@ func start_briar() -> void:
 	reset()
 	_spawn = BRIAR
 	_spawn.y = GroundSnap.height_or_sea(_ground, BRIAR.x, BRIAR.z)
-	_here = _player.global_position
+	_here = _inside_the_ring(_player.global_position)
 	briar = Stumpback.new()
+	briar.meaner = true
+	briar.home = CLEARING
+	briar.ring = BRIAR_RING - 0.3
 	add_child(briar)
+	briar.impact.connect(func() -> void: _player.camera_rig.shake(0.06))
+	briar.rammed.connect(func(_at: Vector3) -> void: _player.camera_rig.shake(0.17))
 	briar.retry_requested.connect(_begin_briar)
 	briar.felled.connect(_won)
+	briar.phase_changed.connect(_call_out)
 	_begin_briar()
 
 
@@ -104,6 +124,8 @@ func reset() -> void:
 	if phase == Phase.TURN:
 		stalk.stop()
 		crossing.give_up()
+	_view.stop()
+	coach.start_over()
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
@@ -125,16 +147,55 @@ func is_near() -> bool:
 	return phase != Phase.OFF
 
 
+# An older save can leave you outside the clearing, where the ground is lower: come in onto it.
+func _inside_the_ring(pos: Vector3) -> Vector3:
+	if LockOn.flat_distance(CLEARING, pos) <= BRIAR_RING + 1.0:
+		return pos
+	var at: Vector3 = CLEARING + Duellist.flat_direction(CLEARING, pos) * (BRIAR_RING - 0.5)
+	at.y = GroundSnap.height_or_sea(_ground, at.x, at.z) + 0.1
+	return at
+
+
+## Whether [param pos] is where the briarthorn comes up: close to it, or on the way out of its
+## clearing towards home by any other gap in the trees.
+static func wakes_the_briar(pos: Vector3) -> bool:
+	if pos.distance_to(BRIAR) < 5.0:
+		return true
+	var out: Vector3 = Vector3(pos.x - CLEARING.x, 0, pos.z - CLEARING.z)
+	return out.length() > BRIAR_RING - 0.5 \
+			and out.dot(Vector3(BRIAR.x - CLEARING.x, 0, BRIAR.z - CLEARING.z)) > 0.0
+
+
 func _begin_briar() -> void:
 	phase = Phase.BRIAR
 	_blows = 0
+	_down = false
 	briar.global_position = _spawn
 	briar.rotation.y = atan2(_here.x - _spawn.x, _here.z - _spawn.z)
 	briar.reset_physics_interpolation()
 	briar.begin()
 	briar.rig.sound(&"roots")
 	_fighter.reset_woodland_duel(briar)
+	_view.start(_player, briar, CLEARING, BRIAR_RING + 2.4)
 	_face_enemy()
+	coach.start_over()
+
+
+# Only what's new since the first one: you know the rest.
+func _call_out(doing: Stumpback.Phase) -> void:
+	match doing:
+		Stumpback.Phase.WATCH, Stumpback.Phase.HUNT:
+			if not coach.is_busy():
+				coach.tell(&"night_briar")
+		Stumpback.Phase.WIND:
+			if briar.is_feinting():
+				coach.tell(&"night_feint")
+		Stumpback.Phase.PLUNGE:
+			coach.tell(&"night_roots")
+		Stumpback.Phase.PAW:
+			coach.tell(&"night_paw")
+		Stumpback.Phase.STUNNED:
+			coach.tell(&"night_stunned")
 
 
 func _face_enemy() -> void:
@@ -156,10 +217,17 @@ func _physics_process(delta: float) -> void:
 			if not _player.controls_enabled:
 				_fighter.combo.cancel_charge()
 				return
-			var radius: float = LockOn.flat_distance(_spawn, pos)
-			if radius > 4.6:
-				_player.global_position -= Duellist.flat_direction(_spawn, pos) * (radius - 4.6)
+			var radius: float = LockOn.flat_distance(CLEARING, pos)
+			if radius > BRIAR_RING:
+				_player.global_position -= Duellist.flat_direction(CLEARING, pos) \
+						* (radius - BRIAR_RING)
+			# Going back to a lost fight, it waits for the picture to clear.
+			if VoyageCover.is_up() and not _fighter.is_down:
+				return
 			briar.advance(delta, _player, _fighter, _ground)
+			# It isn't pretending any more.
+			if briar.is_feinting() and briar.lock_sign() == LockOn.Sign.DODGE:
+				coach.drop([&"night_feint"])
 			var gap: float = LockOn.flat_distance(pos, briar.global_position)
 			if gap < 1.05:
 				var away: Vector3 = Duellist.flat_direction(briar.global_position, pos)
@@ -180,7 +248,9 @@ func _physics_process(delta: float) -> void:
 				_hear()
 		Phase.AFTER:
 			_time += delta
-			if _time > 0.7:
+			if is_instance_valid(briar):
+				_go_down()
+			if _time > 2.6:
 				reset()
 				cleared.emit()
 
@@ -232,6 +302,19 @@ func _returned() -> void:
 	cleared.emit()
 
 
+# Over it goes, and back into the ground it came out of.
+func _go_down() -> void:
+	var sinking: float = smoothstep(1.5, 2.5, _time)
+	briar.rig.act(&"fall", _time, 0.0, 0.0, 1.0 - smoothstep(0.3, 1.1, _time))
+	briar.rig.position.y = -sinking * 1.3
+	if not _down and _time >= 1.12:
+		_down = true
+		briar.rig.dust.thump(briar.global_position - briar.global_basis.z * 0.5, 1.0)
+		briar.rig.sound(&"land", -3.0)
+		briar.rig.sound(&"mist")
+		_player.camera_rig.shake(0.1)
+
+
 func _won() -> void:
 	if phase == Phase.AWAY:
 		# Paid first: the win is saved as it is told, and the save has to hold the pay.
@@ -239,10 +322,10 @@ func _won() -> void:
 				crossing.foe.global_position + Vector3.UP)
 		beaten.emit()
 		return
-	var fall: Tween = briar.create_tween()
-	fall.tween_property(briar, "rotation:x", PI * 0.5, 0.54).set_trans(Tween.TRANS_QUAD)
 	phase = Phase.AFTER
 	_time = 0.0
+	_view.stop()
+	coach.start_over()
 	var quality: float = 1.0 - minf(1.0, _blows / 3.0)
 	Game.crafts.grant(Crafts.COMBAT, &"night_briar", quality, briar.global_position + Vector3.UP)
 	_fighter.reset_woodland_duel(null)
