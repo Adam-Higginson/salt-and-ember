@@ -33,6 +33,9 @@ var glyph: Texture2D = null
 ## A note: small, in the book's serif, with a soft edge rather than the
 ## painted outline ([method spawn_note]).
 var note: bool = false
+## Words over close work: they shrink as a note does when the camera is nearer
+## than [constant NOTE_FULL_AT].
+var eases_close: bool = false
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _age: float = 0.0
@@ -131,7 +134,7 @@ func _process(delta: float) -> void:
 	var view: Viewport = get_viewport()
 	var camera: Camera3D = view.get_camera_3d()
 	var shrink: float = SpeechBubble3D.scale_through(camera, view.get_visible_rect().size)
-	if note and camera != null:
+	if (note or eases_close) and camera != null:
 		shrink *= clampf(camera.global_position.distance_to(global_position) / NOTE_FULL_AT,
 				NOTE_SMALLEST, 1.0)
 	scale = Vector3.ONE * pop

@@ -151,6 +151,7 @@ func _land(player: Player3D, grade: int) -> void:
 		label.font = HANDWRITING
 		label.font_size = 37
 		label.outline_size = 7
+		label.eases_close = true
 		label.outline_modulate = Color(0.18, 0.085, 0.035)
 		label.rise = 0.10
 		label.steady()
