@@ -193,6 +193,8 @@ flag ship_news_fish Something you caught is news the lantern will pass on.
 flag ship_opened_galley_chest The chest in the galley has been opened.
 
 # ---- Ship: lost in the fog (the scene after the Grave) -----------------------
+flag ship_adrift You came up beside the boat, with nothing in sight.
+flag ship_lost_found You kicked the boat as far as the lost ship's side.
 flag ship_lost_aboard You have climbed over the lost ship's rail.
 flag ship_lost_rang You rang the lost ship's bell before you spoke to the captain.
 flag ship_lost_blanket You have the captain's blanket over your arm.

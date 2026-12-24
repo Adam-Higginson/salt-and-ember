@@ -213,7 +213,7 @@ func begin_loading(hint: String = "") -> void:
 	if not hint.is_empty():
 		say(hint)
 	for path: String in [OpeningFlow.HOME_WATERS_SCENE, OpeningFlow.SWEEP_SCENE,
-			OpeningFlow.GRAVE_SCENE, OpeningFlow.SHIP_SCENE]:
+			OpeningFlow.GRAVE_SCENE, OpeningFlow.LOST_SHIP_SCENE]:
 		if ResourceLoader.has_cached(path):
 			_held.append(load(path))
 

@@ -6,6 +6,14 @@
     Climb_Over     from hanging at the rail, up on to it and down the other side (once)
     Cling          soaked and worn out, both arms over something floating (loops)
 
+And what someone clinging there does, each from the start of Cling and back to it:
+
+    Surface_Gasp   up out of the water with one arm over it: a breath, two coughs (once)
+    Cling_Kick     kicking it along, the right leg the more tired of the two (loops)
+    Look_Round     the head up off the arm, one way and then the other (once)
+    Hear_Bell      everything stops, and the head comes up towards it (once, held)
+    Hull_Jolt      what they hold runs into something (once, held looking up)
+
 Shares its skeleton and key poses with grave_clips.py. A climb is said the other way round: not
 which way a limb points but where the hand or the boot is, and the limb is bent to put it there.
 So each hand stays on one rung while the body rises past it, and goes up two rungs at a time.
@@ -121,6 +129,109 @@ def clinging(share):
                 bend=30 + 2.5 * a, tip=12, nod=6 + 3 * b, turn=16, loll=14, hips=(0, 0.0, 0.012 * a))
 
 
+def lit(pose, **keys):
+    """[pose] with some of its numbers changed by a list of (seconds, value added)."""
+    out = dict(pose)
+    t = keys.pop("t")
+    for name, line in keys.items():
+        more = along(line, t)[0]
+        if name == "rise":
+            out["hips"] = (out["hips"][0], out["hips"][1], out["hips"][2] + more)
+        else:
+            out[name] = out[name] + more
+    return out
+
+
+def between(a, b, share):
+    """Limb directions part of the way from a to b."""
+    return tuple(Vector(a).normalized().slerp(Vector(b).normalized(), min(max(share, 0.0), 1.0)))
+
+
+def surfacing(share):
+    t = share * 2.6
+    pose = lit(clinging(0), t=t,
+               nod=[(0, 16), (0.1, 10), (0.24, -40), (0.45, -43), (0.62, -36), (0.85, -14), (1.0, 14), (1.16, -6),
+                    (1.42, -8), (1.55, 9), (1.75, -4), (2.05, -3), (2.6, 0)],
+               bend=[(0, 6), (0.24, -20), (0.45, -23), (0.8, -12), (1.0, 9), (1.18, -3), (1.42, -4), (1.55, 5),
+                     (1.8, 0), (2.6, 0)],
+               turn=[(0, -10), (0.4, -14), (1.0, -8), (1.9, -8), (2.6, 0)],
+               loll=[(0, -12), (0.4, -14), (1.6, -8), (2.6, 0)],
+               rise=[(0, -0.02), (0.45, 0.02), (1.0, 0), (2.6, 0)])
+    # The left arm is still under, and comes over late with all its weight.
+    lift = smooth((t - 0.38) / 0.17)
+    down = smooth((t - 0.55) / 0.13)
+    for limb, under, over in (("la", (0.5, -0.3, -0.8), (0.55, -0.35, 0.95)), ("lf", (0.3, -0.7, -0.6), (0.25, -0.5, 0.95)),
+                              ("lh", (0.2, -0.8, -0.5), (0.1, -0.7, 0.8))):
+        pose[limb] = between(between(under, over, lift), pose[limb], down)
+    kick = math.exp(-((t - 0.1) / 0.09) ** 2)
+    pose["lt"] = between(pose["lt"], (0.08, -0.55, -0.85), kick)
+    pose["rt"] = between(pose["rt"], (-0.08, 0.6, -0.8), kick)
+    return pose
+
+
+def kicking(share):
+    """Legs trailing up behind, from the hips. Everything above them only answers."""
+    left, right = math.sin(2 * math.pi * share), math.sin(2 * math.pi * share + math.pi)
+    late = 2 * math.pi * 0.08
+    surge = 0.5 + 0.5 * math.sin(4 * math.pi * share - late)
+    pose = dict(clinging(0))
+
+    def leg(side, beat, after, power):
+        thigh = math.radians(52 + 20 * power * beat)
+        knee = math.radians(25 - 10 * power * after)
+        x = 0.09 * side
+        shin = thigh + knee
+        return ((x, math.sin(thigh), -math.cos(thigh)), (x * 0.5, math.sin(shin), -math.cos(shin)),
+                (x * 0.5, math.sin(shin + 0.5 + 0.35 * after), -math.cos(shin + 0.5 + 0.35 * after)))
+
+    trail = 2 * math.pi * 0.14
+    pose["lt"], pose["ls"], pose["lo"] = leg(1, left, math.sin(2 * math.pi * share - trail), 1.0)
+    pose["rt"], pose["rs"], pose["ro"] = leg(-1, right, math.sin(2 * math.pi * share + math.pi - trail), 0.72)
+    pose["bend"] += -7 + 3.5 * surge
+    pose["twist"] = 4 * math.sin(2 * math.pi * share - late)
+    pose["roll"] = -3 * left
+    pose["turn"] = 5 + 3 * math.sin(2 * math.pi * share - 2 * late)
+    pose["loll"] = 5 + 2 * math.sin(2 * math.pi * share - 2 * late)
+    pose["nod"] = -19 + 5 * math.sin(4 * math.pi * share - 3.4 * late)
+    pose["hips"] = (0.012 * left, -0.01 * surge, 0.02 * surge)
+    return pose
+
+
+def looking_round(share):
+    t = share * 4.0
+    return lit(clinging(0), t=t,
+               nod=[(0, 0), (0.4, -24), (0.9, -22), (1.6, -20), (1.95, -13), (2.3, -21), (3.0, -18), (3.55, 6), (4.0, 0)],
+               turn=[(0, 0), (0.35, -8), (0.9, -56), (1.6, -59), (1.95, -18), (2.35, 30), (3.0, 34), (3.6, 6), (4.0, 0)],
+               twist=[(0, 0), (0.45, 0), (1.05, -12), (1.65, -13), (2.45, 11), (3.05, 12), (3.7, 1), (4.0, 0)],
+               loll=[(0, 0), (0.4, -10), (3.0, -11), (3.6, 1), (4.0, 0)],
+               bend=[(0, 0), (0.4, -7), (3.0, -5), (3.6, 4), (4.0, 0)])
+
+
+def hearing(share):
+    t = share * 1.6
+    return lit(clinging(0), t=t,
+               nod=[(0, 0), (0.3, 0), (0.42, -10), (0.56, -22), (0.8, -19), (1.6, -21)],
+               turn=[(0, 0), (0.3, 0), (0.56, -41), (0.8, -38), (1.6, -39)],
+               loll=[(0, 0), (0.3, 0), (0.56, -13), (1.6, -12)],
+               twist=[(0, 0), (0.4, 0), (0.8, -5), (1.6, -7)],
+               bend=[(0, 0), (0.3, 0), (0.9, -7), (1.6, -11)],
+               rise=[(0, 0), (0.7, 0), (1.6, 0.03)])
+
+
+def jolted(share):
+    t = share * 1.1
+    pose = lit(clinging(0), t=t,
+               nod=[(0, -14), (0.07, 14), (0.2, -23), (0.45, -26), (1.1, -40)],
+               bend=[(0, -5), (0.07, 13), (0.2, -10), (0.45, -8), (1.1, -14)],
+               turn=[(0, -10), (0.2, -14), (1.1, -16)],
+               loll=[(0, -10), (0.2, -16), (0.6, -13), (1.1, -14)],
+               twist=[(0, 0), (0.07, 3), (0.2, -7), (0.5, -2), (1.1, 0)])
+    slip = smooth((t - 0.09) / 0.11) * (1 - smooth((t - 0.32) / 0.13))
+    for limb, away in (("la", (0.55, -0.80, 0.10)), ("lf", (0.25, -0.85, -0.45)), ("lh", (0.1, -0.6, -0.8))):
+        pose[limb] = between(pose[limb], away, slip)
+    return pose
+
+
 # Over the rail. Metres here are the game's, from the middle of the rail's top: how far
 # inboard, how high. OVER is where the body's feet are, second by second, and
 # ladder_climb.gd carries it along the same line. Then where each hand and ankle is.
@@ -169,7 +280,9 @@ def over(share):
                       hips=(0, 0.05 * math.sin(math.pi * share), drop + 0.004 * math.sin(9 * share))), goals, POLES)
 
 
-CLIPS = {"Climb_Over": (over, 92), "Climb_Ladder": (climbing, LENGTH), "Cling": (clinging, 96)}
+CLIPS = {"Climb_Over": (over, 92), "Climb_Ladder": (climbing, LENGTH), "Cling": (clinging, 96),
+         "Surface_Gasp": (surfacing, 78), "Cling_Kick": (kicking, 39), "Look_Round": (looking_round, 120),
+         "Hear_Bell": (hearing, 48), "Hull_Jolt": (jolted, 33)}
 
 
 def make(name, out):

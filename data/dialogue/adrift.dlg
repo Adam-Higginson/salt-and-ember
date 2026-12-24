@@ -1,0 +1,76 @@
+# Adrift (#939): between the Grave of the Lanterns and the ship. Played by the
+# Adrift node (scripts/ship/adrift.gd) in scenes/prototype/ship/lost_ship.tscn,
+# whose shots are under Adrift/Afloat. What he says while you kick is in
+# lost_ship_talk.dlg, the sections called adrift_...
+
+# You come up. The camera goes back and up, and there is nothing else.
+~ start
+@shot come_up cut
+@look lantern asleep
+@mood player surprised 1.0 0.1
+@wait 3.4
+@mood player worried 0.7 0.5
+@watch player lantern
+@wait 1.4
+@shot alone cut
+@start adrift_alone
+@wait 5.2
+@look lantern tired
+@wait 1.6
+lantern: ...Still here.
+@wait 1.4
+@shot close_to cut
+@face lantern player
+@wait 0.5
+lantern: Are you?
+- I'm here. -> nobody
+- (Hold on tighter.) -> nobody
+
+# The words he called out with in the Grave (into_the_grave.dlg). Nobody answered.
+~ nobody
+@face lantern out_to_sea
+@anim player Look_Round
+@wait 2.4
+@look lantern worried
+lantern: Hello? Can anyone hear us?
+@shot no_answer cut
+@wait 4.0
+@sound bell
+@wait 2.2
+@shot he_hears cut
+@anim player Hear_Bell
+@look lantern surprised
+@face lantern the_bell
+@wait 1.4
+lantern: That's a bell.
+@wait 0.6
+@face lantern player
+@look lantern tired
+lantern: I can't carry you. I tried. You'll have to kick.
+- Which way? -> that_way
+- (Hold on, and kick.) -> that_way
+
+~ that_way
+@face lantern the_bell
+lantern: Towards that.
+@shot free cut
+
+# It's straight overhead, and there's nothing there. And then there is.
+~ her_side
+@shot under_the_bell cut
+@face lantern overhead
+@look lantern worried
+@watch player overhead 0.8 0.5
+@mood player worried 0.6 0.4
+@wait 0.8
+@sound bell
+@wait 2.6
+lantern: It's right on top of us.
+@wait 0.6
+lantern: There's nothing here.
+@shot her_side cut
+@wait 4.6
+@shot against_her cut
+@mood player surprised 0.9 0.1
+@wait 2.0
+lantern: Is that a ship?

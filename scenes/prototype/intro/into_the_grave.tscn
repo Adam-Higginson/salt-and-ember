@@ -29,7 +29,6 @@
 [ext_resource type="Shader" path="res://shaders/light_burst.gdshader" id="burstshader"]
 [ext_resource type="Shader" path="res://shaders/fog_veil.gdshader" id="veil"]
 [ext_resource type="Shader" path="res://shaders/waterline.gdshader" id="line"]
-[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="font"]
 [ext_resource type="Shader" path="res://shaders/spark.gdshader" id="spark"]
 [ext_resource type="Shader" path="res://shaders/lantern_halo.gdshader" id="halo"]
 
@@ -171,7 +170,7 @@ shader = ExtResource("veil")
 [sub_resource type="ShaderMaterial" id="Line"]
 shader = ExtResource("line")
 
-[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "sea", "storm", "deep", "lantern", "lantern_light", "flow", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds", "card")]
+[node name="IntoTheGrave" type="Node3D" node_paths=PackedStringArray("boat", "sea", "storm", "deep", "lantern", "lantern_light", "flow", "conversation", "fade", "prompt", "dialogue_box", "dialogue_sounds")]
 script = ExtResource("film")
 boat = NodePath("Rowboat")
 sea = NodePath("SeaSurface")
@@ -185,7 +184,6 @@ fade = NodePath("Fade")
 prompt = NodePath("Story/CutscenePrompt")
 dialogue_box = NodePath("SpeechLayer/DialogueBox")
 dialogue_sounds = NodePath("DialogueSounds")
-card = NodePath("Screen/Card")
 deep_air = SubResource("DeepAir")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -478,23 +476,6 @@ layer = 17
 [node name="DialogueSounds" type="Node" parent="."]
 script = ExtResource("ticks")
 glass_rings = false
-
-[node name="Screen" type="CanvasLayer" parent="."]
-layer = 21
-
-[node name="Card" type="Label" parent="Screen"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.36, 0.25, 0.16, 1)
-theme_override_fonts/font = ExtResource("font")
-theme_override_font_sizes/font_size = 40
-text = "End of Prologue"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="PauseScreen" parent="." instance=ExtResource("pause")]
 

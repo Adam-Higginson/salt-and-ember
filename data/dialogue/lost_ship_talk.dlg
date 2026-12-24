@@ -1,6 +1,22 @@
 # What's said aboard the lost ship while you have control: speech bubbles, a
 # section each (scripts/ship/lost_ship.gd says when).
 
+~ adrift_call
+lantern: Hello-o!
+
+~ adrift_lost_1
+lantern: No, it's that way. Hear it?
+
+~ adrift_lost_2
+lantern: Watch my flame. It wants to go to it.
+
+~ adrift_lifeboat
+lantern: A boat. There's nobody in it.
+lantern: Somebody cut the ropes.
+
+~ adrift_near
+lantern: It's close. It's really close.
+
 ~ ladder
 lantern: Don't look down. I did, and I wish I hadn't.
 

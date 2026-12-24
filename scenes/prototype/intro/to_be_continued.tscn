@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="font"]
+[ext_resource type="PackedScene" path="res://ui/pause_screen.tscn" id="pause"]
+
+[node name="ToBeContinued" type="Node"]
+editor_description = "Where the story stops for now. The pause screen is the way back to the title."
+
+[node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Black" type="ColorRect" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Words" type="Label" parent="Screen"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.93, 0.85, 0.7, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 40
+text = "To be continued"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PauseScreen" parent="." instance=ExtResource("pause")]

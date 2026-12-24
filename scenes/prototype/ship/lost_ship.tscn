@@ -1,5 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/adrift.gd" id="adrift"]
+[ext_resource type="Script" path="res://scripts/ship/adrift_sound.gd" id="adrift_sound"]
+[ext_resource type="Script" path="res://scripts/sea/float_on_sea.gd" id="floats"]
+[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="title_font"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="barrel"]
 [ext_resource type="Resource" path="res://data/ship/looks/aboard.tres" id="look_aboard"]
 [ext_resource type="Resource" path="res://data/ship/looks/thinning.tres" id="look_thinning"]
 [ext_resource type="Resource" path="res://data/ship/looks/free.tres" id="look_free"]
@@ -63,6 +68,51 @@
 [ext_resource type="AudioStream" path="res://assets/audio/combat/cloth2.ogg" id="cloth2"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/cloth3.ogg" id="cloth3"]
 [ext_resource type="AudioStream" path="res://assets/audio/combat/cloth4.ogg" id="cloth4"]
+
+[sub_resource type="StandardMaterial3D" id="WetRope"]
+albedo_color = Color(0.52, 0.44, 0.31, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CutRope"]
+material = SubResource("WetRope")
+top_radius = 0.028
+bottom_radius = 0.034
+height = 0.95
+radial_segments = 8
+rings = 1
+
+[sub_resource type="Animation" id="AdriftAlone"]
+resource_name = "adrift_alone"
+length = 8.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Afloat/Alone:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 2, 8.5),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(1.6, 0.5, 2.3), Vector3(2.2, 0.8, 3.2), Vector3(4.4, 2.9, 8.8)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Afloat/Alone:rotation")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 2, 8.5),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.0572, 1.1584, 0), Vector3(-0.1225, 0.8851, 0), Vector3(-0.168, 0.4993, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AdriftClips"]
+_data = {
+&"adrift_alone": SubResource("AdriftAlone")
+}
 
 [sub_resource type="FastNoiseLite" id="MurkNoise"]
 noise_type = 3
@@ -241,6 +291,9 @@ capsize_roll = 3.0718
 
 [node name="HisPlace" type="Marker3D" parent="Boat"]
 position = Vector3(0.62, -0.42, -0.55)
+
+[node name="HisPlaceAstern" type="Marker3D" parent="Boat"]
+position = Vector3(0, -0.66, 0.95)
 
 [node name="ClingingAt" type="Marker3D" parent="."]
 position = Vector3(-8.95, -0.4, 2.5)
@@ -1047,12 +1100,157 @@ cast_shadow = 0
 mesh = SubResource("GlintQuad")
 material_override = SubResource("GlintPaint")
 
+[node name="Adrift" type="Node3D" parent="." node_paths=PackedStringArray("player", "boat", "fade", "prompt", "hud", "storm", "sounds", "afloat", "astern", "his_place", "set_adrift", "her_side", "the_bell", "last_light", "lifeboat", "barrel", "her", "behind_her")]
+editor_description = "Before you find her: up beside the boat, a bell, and the kicking (#939). The words are data/dialogue/adrift.dlg. Move SetAdrift to change where it begins; the shots under Afloat go along with the boat."
+script = ExtResource("adrift")
+player = NodePath("../Player")
+boat = NodePath("../Boat")
+fade = NodePath("../ScreenFade")
+prompt = NodePath("../Story/CutscenePrompt")
+hud = NodePath("../Hud3D")
+storm = NodePath("../Storm")
+sounds = NodePath("Sound")
+afloat = NodePath("Afloat")
+astern = NodePath("Afloat/Astern")
+his_place = NodePath("../Boat/HisPlaceAstern")
+set_adrift = NodePath("SetAdrift")
+her_side = NodePath("AgainstHerSide")
+the_bell = NodePath("TheBell")
+last_light = NodePath("../LastLight")
+lifeboat = NodePath("Lifeboat")
+barrel = NodePath("Barrel")
+behind_her = NodePath("BehindHer")
+her = [NodePath("../Model"), NodePath("../BoardingLadder"), NodePath("../GreatLanternRelit"), NodePath("../Fires"), NodePath("../Captain"), NodePath("../Hob"), NodePath("../Board"), NodePath("../WaterButt"), NodePath("../Supper"), NodePath("../SlopsBucket"), NodePath("../NameBoard")]
+
+[node name="Sound" type="Node3D" parent="Adrift" node_paths=PackedStringArray("at_the_bell", "ship_sounds")]
+script = ExtResource("adrift_sound")
+at_the_bell = NodePath("../TheBell")
+ship_sounds = NodePath("../../Sound")
+
+[node name="SetAdrift" type="Marker3D" parent="Adrift"]
+position = Vector3(-62.5, 0, -10)
+
+[node name="AgainstHerSide" type="Marker3D" parent="Adrift"]
+position = Vector3(-8.9, 0, 2.4)
+
+[node name="TheBell" type="Marker3D" parent="Adrift" groups=["marks"]]
+position = Vector3(2.95, 8, 5.93)
+
+[node name="Afloat" type="Node3D" parent="Adrift"]
+position = Vector3(-62.5, 0, -10)
+
+[node name="Astern" type="Marker3D" parent="Adrift/Afloat"]
+position = Vector3(0, 0, 1.95)
+
+[node name="OutToSea" type="Marker3D" parent="Adrift/Afloat" groups=["marks"]]
+position = Vector3(6, 1.5, -14)
+
+[node name="Overhead" type="Marker3D" parent="Adrift/Afloat" groups=["marks"]]
+position = Vector3(0, 9, -5)
+
+[node name="ComeUp" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(1.2, 0.36, 1.85)
+rotation = Vector3(-0.0498, 1.6539, 0)
+fov = 40.0
+
+[node name="Alone" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(1.6, 0.5, 2.3)
+rotation = Vector3(-0.0572, 1.1584, 0)
+fov = 45.0
+
+[node name="CloseTo" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(2, 0.8, 2.8)
+rotation = Vector3(-0.2146, 0.9944, 0)
+fov = 48.0
+
+[node name="NoAnswer" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(-1.8, 1.1, 6)
+rotation = Vector3(0.0511, -0.2853, 0)
+fov = 55.0
+
+[node name="HeHears" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(1.5, 0.7, 1.95)
+rotation = Vector3(-0.2401, 1.3102, 0)
+fov = 58.0
+
+[node name="UnderTheBell" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(1.4, 0.4, 3.3)
+rotation = Vector3(0.1136, 0.5435, 0)
+fov = 62.0
+
+[node name="HerSide" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(1, 0.6, 6.2)
+rotation = Vector3(0.2842, 0.1171, 0)
+fov = 70.0
+
+[node name="AgainstHer" type="Camera3D" parent="Adrift/Afloat" groups=["shots"]]
+position = Vector3(2.4, 0.9, 3.6)
+rotation = Vector3(-0.049, 0.6288, 0)
+fov = 48.0
+
+[node name="Clips" type="AnimationPlayer" parent="Adrift" groups=["clips"]]
+callback_mode_process = 0
+libraries = {
+&"": SubResource("AdriftClips")
+}
+
+[node name="Lifeboat" parent="Adrift" instance=ExtResource("boat")]
+position = Vector3(-34.4, 0, 1.6)
+rotation = Vector3(0, 0.9, 0)
+controls_enabled = false
+capsize_roll = 0.3
+
+[node name="CutRopeBow" type="MeshInstance3D" parent="Adrift/Lifeboat"]
+position = Vector3(0.06, 0.32, -1.86)
+rotation = Vector3(0.28, 0, 0.12)
+mesh = SubResource("CutRope")
+
+[node name="CutRopeStern" type="MeshInstance3D" parent="Adrift/Lifeboat"]
+position = Vector3(-0.22, 0.2, 1.84)
+rotation = Vector3(-0.22, 0, -0.1)
+mesh = SubResource("CutRope")
+
+[node name="BehindHer" type="OmniLight3D" parent="Adrift"]
+position = Vector3(13, 13, 5)
+light_color = Color(0.78, 0.7, 1, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 5.0
+shadow_enabled = true
+omni_range = 60.0
+omni_attenuation = 0.7
+
+[node name="Barrel" parent="Adrift" instance=ExtResource("barrel")]
+position = Vector3(-41.5, 0, -2)
+rotation = Vector3(1.35, 0.6, 0)
+
+[node name="Floats" type="Node" parent="Adrift/Barrel"]
+script = ExtResource("floats")
+height_above = -0.05
+
+[node name="Card" type="CanvasLayer" parent="."]
+
+[node name="Words" type="Label" parent="Card"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.93, 0.88, 0.8, 1)
+theme_override_fonts/font = ExtResource("title_font")
+theme_override_font_sizes/font_size = 36
+text = "End of Prologue"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Keeper" type="Node" parent="." node_paths=PackedStringArray("film", "climb")]
 script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "last_light", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "card", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -1076,7 +1274,8 @@ bow_fog = NodePath("../BowFog")
 on_the_table = NodePath("../Marks/OnTheTable")
 on_the_hook = NodePath("../Marks/OnTheHook")
 by_the_window = NodePath("../Marks/ByTheWindow")
-last_light = NodePath("../LastLight")
+adrift = NodePath("../Adrift")
+card = NodePath("../Card/Words")
 points = NodePath("../Points")
 keeper = NodePath("../Keeper")
 guide = NodePath("../Guide")

@@ -254,7 +254,12 @@ whole_clips = Dictionary[StringName, String]({
 &"Flare_Flinch": "res://assets/third_party/characters/twin_boy/clips/approved/Flare_Flinch.glb",
 &"Lurch_To_Him": "res://assets/third_party/characters/twin_boy/clips/approved/Lurch_To_Him.glb",
 &"Reach_Use": "res://assets/third_party/characters/twin_boy/clips/approved/Reach_Use.glb",
-&"Stand_Him_Up": "res://assets/third_party/characters/twin_boy/clips/approved/Stand_Him_Up.glb"
+&"Stand_Him_Up": "res://assets/third_party/characters/twin_boy/clips/approved/Stand_Him_Up.glb",
+&"Surface_Gasp": "res://assets/third_party/characters/twin_boy/clips/approved/Surface_Gasp.glb",
+&"Cling_Kick": "res://assets/third_party/characters/twin_boy/clips/approved/Cling_Kick.glb",
+&"Look_Round": "res://assets/third_party/characters/twin_boy/clips/approved/Look_Round.glb",
+&"Hear_Bell": "res://assets/third_party/characters/twin_boy/clips/approved/Hear_Bell.glb",
+&"Hull_Jolt": "res://assets/third_party/characters/twin_boy/clips/approved/Hull_Jolt.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",
