@@ -3,7 +3,6 @@ extends GameTestSuite
 
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
-const FlagWave = preload("res://scripts/intro/flag_wave.gd")
 const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 var _saved: Dictionary
@@ -90,12 +89,12 @@ func _play_address(skip: bool) -> void:
 		await physics_ticks(runner, 1)
 		if Game.dialogue.is_set(&"home_bedtime"):
 			break
-		var flag: FlagWave = ambush.get(&"_wave") as FlagWave
+		var flag: Node = ambush.get(&"_wave")
 		if is_instance_valid(flag):
 			flew = true
 			# Waved in one of these walks, never touched in the other.
 			if skip:
-				flag.wave()
+				flag.call(&"wave")
 		if talk.is_active() and talk.section() == &"crossing_on":
 			if skip and not restored:
 				Game.dialogue.restore(Game.dialogue.to_dict())
