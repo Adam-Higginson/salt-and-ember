@@ -422,6 +422,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		world.title.press()
 		world.title.choice.choose(body)
 		await physics_ticks(runner, 45)
+		# Nell gives you your grandad's knife at supper: you haven't got it yet.
+		assert_bool(world.walk.player.toolbar.has_tool(&"chefs_knife")).is_false()
 		var talk: Conversation = world.walk.conversation
 		# Start at the last shot, retaining the selected sibling and real HUD.
 		talk.stop()
@@ -429,7 +431,7 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		twin.set_present(true)
 		twin.global_transform = world.walk.film_seat.global_transform
 		assert_bool(talk.play(HomeWalk.OPENING_FILM, world.walk.player, &"time_to_go")).is_true()
-		for tick: int in 150:
+		for tick: int in 300:
 			if talk.section() == &"seat":
 				break
 			if talk.is_showing_words():

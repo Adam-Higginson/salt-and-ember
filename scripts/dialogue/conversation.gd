@@ -266,6 +266,11 @@ func is_skipping() -> bool:
 	return _active and _skipping
 
 
+## Whether holding the skip button now would skip a cutscene.
+func can_skip() -> bool:
+	return is_cutscene() and _skippable and not _skipping and not _runner.is_choosing()
+
+
 ## How far the skip button is towards skipping, from 0 to 1.
 func skip_progress() -> float:
 	return clampf(_skip_held / SKIP_HOLD_SECONDS, 0.0, 1.0)

@@ -27,7 +27,7 @@ void fragment() {
 		discard;
 	}
 	float t = TIME * .074;
-	float sun = smoothstep(.79, .998, dot(dir, vec2(-.37, -.929)));
+	float sun = smoothstep(.90, .998, dot(dir, vec2(-.37, -.929)));
 	float ridge = noise(dir*3.6 + .12*sin(t))*.64 + noise(dir*8.2)*.36;
 	float mass = smoothstep(.21, .76, ridge) * (1.-.83*sun);
 	float height = .047 + .142*mass;

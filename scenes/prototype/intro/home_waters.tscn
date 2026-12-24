@@ -88,6 +88,7 @@
 [ext_resource type="Script" uid="uid://nslbs2k2lqbu" path="res://scripts/cutscene/wait_cues.gd" id="133_waits"]
 [ext_resource type="Script" uid="uid://bu6r68wmnso0o" path="res://scripts/cutscene/speech_cues.gd" id="134_speech"]
 [ext_resource type="PackedScene" path="res://ui/cutscene_prompt.tscn" id="135_prompt"]
+[ext_resource type="Script" path="res://ui/control_hints.gd" id="hints"]
 [ext_resource type="PackedScene" path="res://ui/build_tag.tscn" id="136_tag"]
 [ext_resource type="Script" uid="uid://cbqrkonndkb4e" path="res://scripts/debug/cutscene_keys.gd" id="137_keys"]
 [ext_resource type="Script" path="res://scripts/dialogue/speaker.gd" id="8_speaker"]
@@ -391,7 +392,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 19.06),
 "transitions": PackedFloat32Array(-1.6, 1),
 "update": 0,
-"values": [Vector3(1.59536, 1.70312, -105.4921), Vector3(0, 1.8, -109.15)]
+"values": [Vector3(4.19536, 1.60312, -96.0421), Vector3(2.6, 1.7, -99.7)]
 }
 
 [sub_resource type="Animation" id="Animation_opening_title"]
@@ -1353,6 +1354,11 @@ script = ExtResource("851_stages")
 
 [node name="CutscenePrompt" parent="Story" unique_id=939216838 instance=ExtResource("135_prompt")]
 
+[node name="ControlHints" type="CanvasLayer" parent="Story" node_paths=PackedStringArray("conversation")]
+editor_description = "Hold to skip, when somebody presses something in a cutscene, and how to walk and look when the opening film hands over."
+script = ExtResource("hints")
+conversation = NodePath("../Conversation")
+
 [node name="BuildTag" parent="Story" unique_id=458758199 instance=ExtResource("136_tag")]
 
 [node name="CutsceneKeys" type="Node" parent="Story" unique_id=2118613824]
@@ -1385,7 +1391,7 @@ fov = 50.0
 far = 1200.0
 
 [node name="SunsetLowAndWide" type="Camera3D" parent="Shots" unique_id=1316838847 groups=["shots"]]
-transform = Transform3D(0.9160412, 0.02591302, 0.40024623, 0, 0.9979108, -0.06460744, -0.40108415, 0.059183076, 0.9141274, 0, 1.8, -109.15)
+transform = Transform3D(0.9160412, 0.02591302, 0.40024623, 0, 0.9979108, -0.06460744, -0.40108415, 0.059183076, 0.9141274, 2.6, 1.7, -99.7)
 fov = 35.0
 metadata/title = "Sunset low and wide"
 
@@ -1433,7 +1439,7 @@ fade = NodePath("../StewFade")
 terrain = NodePath("../Island/Terrain")
 player = NodePath("../Player")
 
-[node name="Walk" type="Node" parent="." unique_id=2090950340 node_paths=PackedStringArray("player", "boat", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "film_fade", "summit", "flight", "opening_camera", "view_camera", "lantern", "film_start", "film_destination", "film_sibling", "film_seat")]
+[node name="Walk" type="Node" parent="." unique_id=2090950340 node_paths=PackedStringArray("player", "boat", "title", "rowing_camera", "stand", "rower", "boarding", "hud", "conversation", "film_fade", "summit", "flight", "opening_camera", "view_camera", "lantern", "film_start", "film_destination", "film_way_on", "film_sibling", "film_seat")]
 lantern = NodePath("../Rowboat/BowPole/BowLantern")
 editor_description = "Walking the island before you row out (#294). See HomeWalk: it stands you on the jetty when the title ends, brings the lantern along, and starts the rowing when you get into the boat after the round is done (its `required` flags)."
 script = ExtResource("104_walk")
@@ -1453,6 +1459,7 @@ opening_camera = NodePath("../Rowboat/OnTheHook")
 view_camera = NodePath("../Shots/OverYourShoulder")
 film_start = NodePath("../CinematicMarks/cine_lookout")
 film_destination = NodePath("../CinematicMarks/cine_path")
+film_way_on = NodePath("../CinematicMarks/cine_way_on")
 film_sibling = NodePath("../Islanders/Twin/Animator")
 film_seat = NodePath("../CinematicMarks/cine_lookout_twin")
 
@@ -1543,13 +1550,14 @@ script = ExtResource("807_promise")
 editor_description = "Nell's front door: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -24.03, 14.35, 33.91)
 
-[node name="NellsStep" parent="." instance=ExtResource("139_story_trigger")]
+[node name="NellsStep" parent="." node_paths=PackedStringArray("company") instance=ExtResource("139_story_trigger")]
 editor_description = "Nell's step: once your twin has led you here from the bench, walking in plays nells_door.dlg (they turn to you, say let's go inside, and go in). Only while you're following them, before they ask you about supper."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.95, 14.3, 32.24)
 id = &"nells_step"
 cutscene = &"nells_door"
 requires = &"quest.home_errand.started and not home_asked"
 done = &"home_at_nells"
+company = NodePath("../Islanders/Twin")
 
 [node name="WayToToms" type="Camera3D" parent="Shots" groups=["shots"]]
 editor_description = "What Clem points out from Nell's step (out_of_nells.dlg): Tom's fish counter, by the jetty."
@@ -1912,6 +1920,12 @@ transform = Transform3D(0.91707003, -0.015885629, 0.39840952, 0, 0.99920595, 0.0
 fov = 42.0
 far = 1200.0
 
+[node name="NellsStepShot" type="Camera3D" parent="Shots" groups=["shots"]]
+editor_description = "Nell's front door as your twin takes you in (nells_door.dlg): both of you on the step and the door swinging behind."
+transform = Transform3D(-0.928477, 0.022945, -0.370681, 0.000000, 0.998090, 0.061780, 0.371391, 0.057361, -0.926703, -26.000000, 15.750000, 28.900000)
+fov = 42.0
+metadata/title = "On Nell's step"
+
 [node name="HillCall" type="Camera3D" parent="Shots" unique_id=1700000014 groups=["shots"]]
 editor_description = "Scene 1: Nell at her washing rail by Cottage2, calling the twins in to supper.
      Shot from just behind the seat and looking up the hill, so it is their own
@@ -1954,6 +1968,10 @@ transform = Transform3D(0.927855, -0, 0.372942, 0, 1, 0, -0.372942, 0, 0.927855,
 [node name="cine_path" type="Marker3D" parent="CinematicMarks" unique_id=1700001003 groups=["marks"]]
 editor_description = "Start on the cottage path facing the lamp. Stay below the stairs."
 transform = Transform3D(0.359576, -0, 0.933116, 0, 1, 0, -0.933116, 0, 0.359576, 42.69, 1.624, 17.62)
+
+[node name="cine_way_on" type="Marker3D" parent="CinematicMarks" groups=["marks"]]
+editor_description = "The first steps up the way to Nell's, where Clem has gone. The view and the player face this when the opening film hands over. Keep it on NellsWay."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.7, 3.5, 22.5)
 
 [node name="cine_stand" type="Marker3D" parent="CinematicMarks" unique_id=1700001004 groups=["marks"]]
 editor_description = "Start the arc around the seated child before passing the free end."

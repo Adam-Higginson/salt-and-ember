@@ -120,13 +120,16 @@ func test_skipping_the_director_cut_gives_control_facing_the_cottage_path() -> v
 	# because @send twin home did nothing at all -- walking "home" wants a
 	# CrewStation and an islander hasn't got one -- so the twin never moved.
 	# Where exactly a skip leaves them is staging, so it isn't a rule here.
-	assert_bool(camera.is_position_in_frustum(twin.head.global_position)).is_false()
 	assert_vector(twin.global_position).is_not_equal(_walk.film_seat.global_position)
-	# Forward follows the twin now: from the seat towards the cottage path,
-	# the way they have just gone (HomeWalk._film_look_direction). It used to
-	# be a fixed uphill vector that pointed away from them.
-	var path: Marker3D = _world.get_node(^"CinematicMarks/cine_path") as Marker3D
+	# The view opens on the way they have just gone, so there is somebody to
+	# follow: ahead of you, not behind the camera (HomeWalk.film_way_on).
+	var path: Marker3D = _walk.film_way_on
 	var start: Vector3 = _walk.player.global_position
+	var ahead: Vector3 = (path.global_position - start).slide(Vector3.UP).normalized()
+	assert_float((-camera.global_basis.z).slide(Vector3.UP).normalized().dot(ahead)) \
+			.is_greater(0.9)
+	assert_float(_walk.player.facing.slide(Vector3.UP).normalized().dot(ahead)) \
+			.is_greater(0.9)
 	var was: float = start.distance_to(path.global_position)
 	await walk(_runner, "move_up", 33)
 	await physics_ticks(_runner, 15)

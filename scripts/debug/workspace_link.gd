@@ -428,7 +428,7 @@ func _on_advanced() -> void:
 func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	_waiting_cue = cue_name == &"wait_for"
 	if cue_name == &"shot":
-		_shot = "" if args.is_empty() or args[0] == ShotCues.FREE else args[0]
+		_shot = "" if args.is_empty() or args[0] in [ShotCues.FREE, ShotCues.BEHIND] else args[0]
 
 
 static func _find_newer(folder: String, than: int, into: PackedStringArray) -> void:

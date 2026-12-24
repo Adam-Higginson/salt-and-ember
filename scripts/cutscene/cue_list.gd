@@ -34,7 +34,7 @@ const BREAK_WORDS: Dictionary[String, bool] = {
 
 ## How each cue is written, by name. Shown when a script gets one wrong.
 const USAGE: Dictionary[StringName, String] = {
-	&"shot": "@shot stove_nook or @shot free, with 'cut' after to cut instead of glide",
+	&"shot": "@shot stove_nook, @shot free or @shot behind, with 'cut' after to cut instead of glide",
 	&"fade": "@fade out, @fade in or @fade white, with seconds after if you like: @fade in 2.0",
 	&"title": "@title Somewhere at sea",
 	&"wait": "@wait 1.5",

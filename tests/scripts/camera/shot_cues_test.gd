@@ -222,6 +222,20 @@ func test_a_cut_from_a_camera_shot_to_a_marker_shot_gives_the_field_of_view_back
 	assert_vector(camera.global_position).is_equal_approx(SHOT.origin, NEAR)
 
 
+func test_shot_behind_gives_the_camera_back_looking_where_the_player_looks() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	_player.face_towards(_player.global_position + Vector3.RIGHT)
+
+	_begin("@shot stove_nook cut\n@shot behind\nheron: Hm.")
+	await physics_ticks(runner, 10)
+
+	assert_bool(_rig.is_fixed).is_false()
+	var view: Vector3 = -(_rig.get_node("Camera3D") as Camera3D).global_basis.z
+	assert_float(view.slide(Vector3.UP).normalized().dot(Vector3.RIGHT)).is_greater(0.95)
+
+
 func test_the_free_camera_gets_its_field_of_view_back_after_a_cut_out() -> void:
 	_build()
 	_add_camera_shot("Reverse", 40.0)

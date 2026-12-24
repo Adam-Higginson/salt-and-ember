@@ -30,7 +30,11 @@ float reveal(float along) {
 	float head = life * (1.0 + window_size);
 	float tail = head - window_size;
 	float soft = window_size * 0.45;
-	return smoothstep(tail, tail + soft, along) * (1.0 - smoothstep(head - soft, head, along));
+	// The ribbon's own two ends thin away too, or it stops in a square cut once the
+	// window has run off the end of it.
+	float ends = smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.85, 1.0, along));
+	return ends * smoothstep(tail, tail + soft, along)
+			* (1.0 - smoothstep(head - soft, head, along));
 }
 
 void vertex() {

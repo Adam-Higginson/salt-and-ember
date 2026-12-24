@@ -89,7 +89,10 @@ set home_beacon_lit
 # build that starts at 25.4.
 @shot chain_low cut
 @start chain_drift
-@sync 35.22 13.40
+# One long groan as it takes the weight, in the quietest bar of the piece.
+@sync 22.90 1.08
+@sound chain_groan
+@sync 35.22 12.32
 -> island_reveal
 
 ~ island_reveal
@@ -112,6 +115,7 @@ set home_beacon_lit
 @shot village_evening cut
 @show wind_streaks
 @start village_drift
+@sound hoop_children
 @sync 63.46 8.83
 -> little_details
 
@@ -141,25 +145,39 @@ set home_beacon_lit
 @shot face_close cut
 # Keep the camera-relative white ribbons out of the faces. The grass still moves.
 @hide wind_streaks
-# Leave the approach empty until the reverse angle.
+# One long breath in, its top on the 90.1 accent, then let go (Bench_Breath, tools/anim/
+# opening_clips.py). The head is lent to the clip, so the chin can lift with the chest.
+@anim player Bench_Breath hold
+@watch player cine_horizon 0.25 0.55
+# The resting brow is stern on this face; a trace of this one lifts it.
+@mood player worried 0.35 0.6
 @gaze player ahead 0.9
 @sync 91.30 2.30
 @blink player
-# A quiet exhale, then the gaze lifts back towards the light.
-@watch player cine_horizon 0.80 1.10
+# The exhale, then the gaze lifts back towards the light.
+@mood player worried 0.20 1.6
 @sync 93.82 2.52
-@watch player cine_horizon 0.96 1.4
-@sync 96.65 2.83
-# Your twin calls from behind: no words, just your head coming round.
-@mood player surprised 0.16 0.28
-@gaze player cine_call 0.60
+@watch player cine_horizon 0.90 1.8
+@mood player smile 0.08 1.4
+@wait 1.10
+# Feet on the path, off to one side: your twin sets out, out of the frame.
+@show twin
+@place twin cine_path
+@send twin cine_lamp_side
+@sync 96.65 1.73
+# You hear them. Eyes first, then the brows and lids (the mouth hardly), then the head.
+@blink player
+@gaze player cine_call 0.30
+@mood player surprised 0.11 0.20
 @wait 0.19
 @watch player cine_call 0.94 0.85
+@wait 0.21
+# You know those steps: the smile is there before the head has come round.
+@mood player smile 0.26 0.80
+@wait 0.14
 @gaze player ahead 0.45
-@wait 0.30
-@mood player neutral 1 0.62
 @sync 98.08 0.94
-@mood player smile 0.24 0.70
+@mood player smile 0.34 0.9
 @sync 99.83 1.75
 -> twin_arrives
 
@@ -168,6 +186,10 @@ set home_beacon_lit
 @shot twin_arrives cut
 @start follow_arrival
 @show twin
+@place twin cine_path
+# From a stand, so the walk always ends on the foot that Arrive_Sit begins on.
+@anim twin Idle loop
+@anim player Sitting_Idle loop
 @mood twin smile 0.18 0.8
 @gaze twin ahead 0.2
 # Follow the path in front. Let the seated child follow the crossing.
@@ -177,12 +199,15 @@ set home_beacon_lit
 @walk twin cine_bench_front
 @watch player cine_horizon 0.94 1.3
 @walk twin cine_lookout_twin
-# Weight transfers onto the last foot. Cut on the dip, while still in motion.
-@wait 1.26
+# Off the last step without a stop: round past you, a look for the seat, and down
+# (Arrive_Sit, tools/anim/opening_clips.py). Cut on the dip, while still in motion.
+@place twin cine_lookout_twin
+@anim twin Arrive_Sit hold
+@wait 1.41
 @sync 109.79 0.27
-@anim twin Sitting_Enter hold
 @watch twin cine_horizon 0.92 0.87
 @sync 110.25 0.46
+@sound coat_sit
 -> together
 
 ~ together
@@ -208,6 +233,7 @@ set home_beacon_lit
 @sync 113.26 0.60
 @gaze twin ahead 0.45
 @sync 113.74 0.48
+@sound coat_nudge
 @blink player
 @mood player surprised 0.20 0.14
 @wait 0.16
@@ -221,6 +247,7 @@ set home_beacon_lit
 @blink twin
 # The nudge back. It lands as the phrase answers.
 @sync 116.42 0.96
+@sound coat_nudge_back
 @mood twin surprised 0.14 0.12
 @mood player smile 0.72 0.4
 @wait 0.24
@@ -256,7 +283,8 @@ set home_beacon_lit
 # Two strokes, a bell each. Leave the later sundown quest peal to the bell-ringer.
 @start evening_strike
 @place bell_ringer cine_ringer
-@anim bell_ringer Pull_Rope loop
+# Hands on the rope itself, and lowest as the bell is (Haul_Rope, 1.9 s, one swing).
+@anim bell_ringer Haul_Rope loop
 @sync 125.80 2.20
 # Shot 10b, 125.80 to 128.55. The whole tower, the ringer hauling on the rope,
 # gulls going up, and the second bell answering out over the sea.
@@ -305,6 +333,8 @@ set home_beacon_lit
 # Over both their shoulders, out to sea: the ships they are counting are in
 # frame, which the inland shot 12 could not show.
 @shot bench_behind cut
+# Let the last note die away before anybody speaks.
+@wait 2.0
 twin: I saw six ships today.
 @wait 0.6
 twin: Seven, if you count that little one that went behind the beacon.
@@ -325,7 +355,7 @@ twin: Where do you think they're all going?
 twin: Imagine having your own ship. You could wake up somewhere different every morning.
 # They look towards the distant fog.
 @gaze twin cine_horizon 0.5
-twin: I wonder what's on the other side.
+twin: I wonder what's on the other side of the fog.
 -> dinner_bell
 
 ~ dinner_bell
@@ -350,7 +380,8 @@ twin: I wonder what's on the other side.
 @gaze twin cine_hill_call 0.30
 @watch player cine_hill_call 0.90 1.0
 @watch twin cine_hill_call 0.90 1.0
-@wait 0.7
+# Short, so her call carries over the cut to her.
+@wait 0.25
 @shot hill_call cut
 @wait 2.0
 @shot bench_behind cut
@@ -361,11 +392,12 @@ twin: I wonder what's on the other side.
 @home nell
 @hide nell
 @wait 0.6
-twin: Oh! Dinner. Nell said we'd help tonight. Come on, {name}.
+twin: Oh! Supper. Nell said we'd help tonight. Come on, {name}.
 -> rise
 
 ~ rise
 @anim twin Sitting_Exit
+@sound coat_stand
 @mood twin smile 0.5 0.5
 # They get up first; you choose when to follow.
 @gaze player twin 0.22
@@ -375,14 +407,21 @@ twin: Oh! Dinner. Nell said we'd help tonight. Come on, {name}.
 @gaze player ahead 0.38
 @wait 0.28
 @gaze twin ahead 0.35
-@watch twin cine_horizon 0.86 0.72
+# Up, and still looking at you, not at the sea.
+@watch twin player 0.70 0.72
 @wait 0.8
 @walk twin cine_step_out
+# Round to you off the last step, with a big sweep of the arm (Follow_Me).
+@place twin cine_step_out
+@anim twin Follow_Me hold
 @watch player cine_horizon 0.81 1.18
 @wait 1.3
 ? home_first_watch
 -> seat
-twin: Come on, follow me.
+twin: Follow me!
+# Down onto the back foot, and away.
+@anim twin Follow_Go hold
+@wait 0.44
 @lead twin nells_way run
 -> gameplay
 
@@ -390,7 +429,10 @@ twin: Come on, follow me.
 # They run on ahead to Nell's without waiting, so the prompt shows while they
 # go, as the script asks. The lead waits for you whenever you fall behind;
 # the trigger on Nell's step (NellsStep) takes them inside once you're there.
-twin: Come on, follow me.
+twin: Follow me!
+# Down onto the back foot, and away.
+@anim twin Follow_Go hold
+@wait 0.44
 @lead twin nells_way run
 - (Stand up) -> gameplay
 
@@ -398,13 +440,16 @@ twin: Come on, follow me.
 # The player takes the lead. Finish the rise before returning the camera.
 @watch player cine_horizon 0.95 0.8
 @anim player Sitting_Exit
+@sound coat_stand
 # Stay by the bend as they head down the cottage path.
 @wait 1.52
 # First watch keeps the same low sun when we return to play.
 @evening errand 4.0
 # The music box wakes the spirit later on first watch.
+# Turned on the cut, so nobody sees it: up the path, where your twin is waiting.
+@face player cine_way_on
 @shot free
-@wait 2.75
+@wait 1.4
 @music stop 0.4
 @quest start home_errand
 -> END

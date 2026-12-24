@@ -5,7 +5,10 @@ extends CueHandler
 ## name (from another shot it cuts, as a film would);
 ## [code]@shot stove_nook cut[/code] always cuts straight to it;
 ## [code]@shot free[/code], or the conversation ending, gives the camera
-## back with a glide, and [code]@shot free cut[/code] with a cut. A
+## back with a glide, and [code]@shot free cut[/code] with a cut.
+## [code]@shot behind[/code] cuts back too, and puts the camera at the player's
+## back, looking where they look: after a [code]@place[/code], or it would
+## still face the way it did in the last room. A
 ## conversation with no [code]@shot[/code] never moves the camera.
 ##
 ## A shot is a [Marker3D] or a [Camera3D] placed where the camera should be,
@@ -17,6 +20,8 @@ extends CueHandler
 const CUE: StringName = &"shot"
 ## The word that gives the camera back.
 const FREE: String = "free"
+## The word that gives it back from behind the player.
+const BEHIND: String = "behind"
 ## The word after a shot's name that cuts to it instead of gliding.
 const CUT: String = "cut"
 ## The group shots are in.
@@ -51,6 +56,10 @@ func _perform(_cue: StringName, args: PackedStringArray) -> void:
 	var cut: bool = args.size() > 1 and args[1] == CUT
 	if args.is_empty() or args[0] == FREE:
 		player.camera_rig.release_shot(cut)
+		return
+	if args[0] == BEHIND:
+		player.camera_rig.release_shot(true)
+		player.camera_rig.look_along(player.facing)
 		return
 	var shot: Node3D = find_shot(args[0])
 	if shot == null:

@@ -368,6 +368,8 @@ func _lead(actor: Node3D, route_name: String, running: bool) -> void:
 	if not is_instance_valid(player):
 		warn("there's no player for '%s' to lead" % actor.name)
 		return
+	var turned: bool = _models_of(actor).any(
+			func(model: CharacterModel) -> bool: return model.is_carried())
 	_release_pose(actor)
 	# A walk this replaces never ends, so a skip would still put them at its
 	# mark.
@@ -375,7 +377,21 @@ func _lead(actor: Node3D, route_name: String, running: bool) -> void:
 	if not walker.walk_via(route_points(route)):
 		warn("the route '%s' has no points to lead along" % route_name)
 		return
+	if turned:
+		_face_along(actor, walker.remaining())
 	walker.lead(player, running)
+
+
+# Turns [param actor] the way [param points] set off, at once: for a clip that has
+# already turned their body that way, whose pose is carried over the change.
+func _face_along(actor: Node3D, points: PackedVector3Array) -> void:
+	for point: Vector3 in points:
+		var ahead: Vector3 = point - actor.global_position
+		ahead.y = 0.0
+		if ahead.length() > 0.2:
+			actor.global_rotation.y = atan2(-ahead.x, -ahead.z)
+			actor.reset_physics_interpolation()
+			return
 
 
 # While the script waits on a walk, the player is held where the script put

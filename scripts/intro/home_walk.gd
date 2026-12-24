@@ -110,6 +110,9 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 @export var film_start: Marker3D
 ## Where the player should be looking as the director releases the last shot.
 @export var film_destination: Marker3D
+## Where the view and the player look when the film gives you your feet back: up
+## the way your twin has just gone, so there is somebody there to follow.
+@export var film_way_on: Marker3D
 ## The sibling's approach and final standing mark in the opening film.
 @export var film_sibling: CrewAnimator
 @export var film_seat: Marker3D
@@ -660,9 +663,10 @@ func _sleeping() -> bool:
 # path, the way the twin leaves and the way you follow. Used by the hand-off and
 # by the skip, so both land facing the same way.
 func _film_look_direction() -> Vector3:
-	if film_start == null or film_destination == null:
+	var ahead: Marker3D = film_way_on if film_way_on != null else film_destination
+	if film_start == null or ahead == null:
 		return player.camera_rig.camera.global_basis.z * -1.0
-	return film_destination.global_position - film_start.global_position
+	return ahead.global_position - film_start.global_position
 
 
 # The director has already returned the view with @shot free. Cover skips

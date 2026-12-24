@@ -242,7 +242,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Bench_Nudge": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Nudge.glb",
 &"Bench_Nudged": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Nudged.glb",
 &"Bench_Rest_Left": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Left.glb",
-&"Bench_Rest_Right": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Right.glb"
+&"Bench_Rest_Right": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Rest_Right.glb",
+&"Arrive_Sit": "res://assets/third_party/characters/twin_boy/clips/approved/Arrive_Sit.glb",
+&"Follow_Me": "res://assets/third_party/characters/twin_boy/clips/approved/Follow_Me.glb",
+&"Follow_Go": "res://assets/third_party/characters/twin_boy/clips/approved/Follow_Go.glb",
+&"Bench_Breath": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Breath.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",
@@ -254,7 +258,11 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Bench_Nudge": "Animation",
 &"Bench_Nudged": "Animation",
 &"Bench_Rest_Left": "Animation",
-&"Bench_Rest_Right": "Animation"
+&"Bench_Rest_Right": "Animation",
+&"Arrive_Sit": "Animation",
+&"Follow_Me": "Animation",
+&"Follow_Go": "Animation",
+&"Bench_Breath": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit", "Sitting_Talking")
 hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_fringe"), SubResource("Hair_side_left"), SubResource("Hair_side_right"), SubResource("Hair_back"), SubResource("Hair_curl"), SubResource("Hair_crown_1"), SubResource("Hair_crown_2"), SubResource("Hair_crown_3"), SubResource("Hair_crown_4"), SubResource("Hair_crown_5"), SubResource("Hair_crown_6"), SubResource("Hair_crown_7"), SubResource("Hair_crown_8"), SubResource("Hair_crown_9"), SubResource("Hair_crown_10"), SubResource("Hair_crown_11"), SubResource("Hair_crown_12")])
