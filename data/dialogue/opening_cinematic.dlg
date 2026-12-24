@@ -310,11 +310,17 @@ set home_beacon_lit
 
 ~ time_to_go
 # The last fixed cue is the final note. Both children are still seated.
+# With the talk to come, stay on the beacon for it: a cut here and another into the
+# talk showed this angle for a fifth of a second.
+? home_first_watch
+-> last_note
 @shot time_to_go cut
 @sync 132.70 0.20
-? home_first_watch
--> bench
 -> rise
+
+~ last_note
+@sync 132.70 0.20
+-> bench
 
 ~ check_bench_talk
 # Not story: staging for the F3 moment that jumps straight to the bench talk,

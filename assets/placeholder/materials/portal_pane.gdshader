@@ -1,6 +1,7 @@
 shader_type spatial;
 // The outside camera lines up in screen space. The glass itself stays fixed to the frame.
-render_mode cull_back, shadows_disabled, fog_disabled;
+// It takes shadows, or lamps on the other floor would shine up through the boards onto it.
+render_mode cull_back, fog_disabled;
 
 uniform sampler2D view : source_color, filter_linear, repeat_disable;
 

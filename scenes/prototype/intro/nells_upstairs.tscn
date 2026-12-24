@@ -3555,7 +3555,7 @@ transform = Transform3D(0.03024, 0, 0, 0, 0.05688, 0, 0, 0, 0.03024, -1.474, 5.9
 mesh = SubResource("FireMeshCore")
 cast_shadow = 0
 
-[node name="GalleryLantern" parent="Practicals" instance=ExtResource("p_lantern")]
+[node name="GalleryLantern" parent="Practicals" groups=["keeps_shadow"] instance=ExtResource("p_lantern")]
 transform = Transform3D(0.706772, 0, 0.137382, 0, 0.72, 0, -0.137382, 0, 0.706772, -1.88, 6.23, 0.12)
 still_light = true
 
@@ -3573,7 +3573,7 @@ transform = Transform3D(0.03024, 0, 0, 0, 0.05688, 0, 0, 0, 0.03024, -1.884, 5.7
 mesh = SubResource("FireMeshCore")
 cast_shadow = 0
 
-[node name="GalleryLanternGlow" type="OmniLight3D" parent="."]
+[node name="GalleryLanternGlow" type="OmniLight3D" parent="." groups=["keeps_shadow"]]
 position = Vector3(-1.88, 5.79, 0.12)
 light_color = Color(1, 0.66, 0.38, 1)
 light_energy = 1.6
