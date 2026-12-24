@@ -14,6 +14,9 @@ const REACH: float = 2.15
 const VITALITY: int = 70
 const PULL_FREE_DAMAGE: int = 20
 const LAST_STAND: int = 30
+## How long a cut throws it back, in seconds, and how much further the last one does.
+const FLINCH: float = 0.24
+const KILL_RECOIL: float = 1.5
 const TURN_SPEED: float = deg_to_rad(245.0)
 const TURN_ACCEL: float = TURN_SPEED / 0.1
 
@@ -47,8 +50,10 @@ func cut(damage: int) -> bool:
 	if phase != Phase.STUCK:
 		return false
 	life = maxi(0, life - damage)
-	_flinch = 0.24
+	_flinch = FLINCH
 	rig.sound(&"split")
+	# Thrown back at the instant of contact, so the freeze holds it there.
+	rig.pose(elapsed, 0.0, 1.0, 0.0, KILL_RECOIL if life == 0 else 1.0)
 	if life == 0:
 		remove_from_group(LockOn.GROUP)
 		_enter(Phase.FALL)
@@ -57,6 +62,24 @@ func cut(damage: int) -> bool:
 		# Tear free after a pair of light cuts. The last slam leaves the roots exposed.
 		_enter(Phase.RISE)
 	return true
+
+
+## Where a cut from [param from] meets it: the near side of the trunk.
+func strike_point(from: Vector3) -> Vector3:
+	return global_position + Vector3.UP * 0.59 \
+			- Duellist.flat_direction(from, global_position) * 0.38
+
+
+## Where the lock-on arrow hangs.
+func lock_point() -> Vector3:
+	return global_position + Vector3.UP * 1.75
+
+
+## Dodge its fist, and strike while that's stuck.
+func lock_sign() -> LockOn.Sign:
+	if phase == Phase.STUCK:
+		return LockOn.Sign.STRIKE
+	return LockOn.Sign.DODGE if phase in [Phase.WIND, Phase.SWEEP] else LockOn.Sign.WATCH
 
 
 func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
@@ -115,7 +138,7 @@ func advance(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3
 				stride = _shuffle(delta, false)
 			if elapsed >= recovery:
 				_enter(Phase.HUNT)
-	rig.pose(elapsed, lift, slam, stride, sin(_flinch * PI / 0.24))
+	rig.pose(elapsed, lift, slam, stride, smoothstep(0.0, FLINCH, _flinch))
 
 
 # Accelerate out of the planted pose and brake over the last few degrees.

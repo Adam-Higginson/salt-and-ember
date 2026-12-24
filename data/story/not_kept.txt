@@ -5,7 +5,7 @@
 # One script a line, from the project's root, then the reason.
 
 # Remembered by a story flag, or in your pockets
-scripts/intro/ask_the_bees.gd        The thyme is home_supper_thyme; the bees fly from the flags.
+scripts/intro/ask_the_bees.gd        The thyme is home_supper_thyme; the bees fly from the flags. Lit heather goes out, and can be lit again.
 scripts/intro/nells_door.gd          Opens and shuts by the story flags.
 scripts/intro/twins_bedtime.gd       Going to bed is home_twins_asleep, and the night saves itself.
 scripts/intro/wood_gate.gd           The gate, its key and the lamp are in your pockets and flags.

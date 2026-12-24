@@ -15,7 +15,6 @@ thresholds = Array[int]([15, 60])
 sources = Dictionary[StringName, int]({
 &"stumpback": 30,
 &"night_briar": 6,
-&"hollow_door": 11,
-&"hollow_quay": 12
+&"hollow_door": 23
 })
-home_path = Array[StringName]([&"stumpback", &"night_briar", &"hollow_door", &"hollow_quay"])
+home_path = Array[StringName]([&"stumpback", &"night_briar", &"hollow_door"])

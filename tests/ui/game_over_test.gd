@@ -86,6 +86,18 @@ func test_with_no_voyage_being_played_you_try_the_fight_again() -> void:
 	assert_int(duellist_of(_player).hearts.halves).is_equal(6)
 
 
+func test_a_fight_that_keeps_your_place_goes_on_without_loading() -> void:
+	VoyageSlots.begin(1)
+	_keep(1)
+	duellist_of(_player).keeps_place = true
+	var over: GameOver = await _beaten()
+	over.carry_on()
+	assert_array(_went_to).is_empty()
+	assert_bool(duellist_of(_player).is_down).is_false()
+	assert_bool(VoyageSlots.being_played).is_true()
+	assert_int(_kept_at()).is_equal(1)
+
+
 func test_there_is_a_hint_for_whatever_beats_you() -> void:
 	for foe: StringName in [&"stumpback", &"hollow", &"crab", &"fall", &""]:
 		assert_str(GameOver.HINTS[foe]).is_not_empty()

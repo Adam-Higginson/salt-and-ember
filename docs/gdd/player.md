@@ -110,7 +110,7 @@ Every object follows these, so new ones need no new buttons.
 | Select toolbar slot | 1–9, 0, -, = / scroll | Bumpers (cycle) | Choose what you hold |
 | Use (knife in hand, nothing in front) | F / left click | B | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
 | Interact (nothing to use) | E / right click | X | Dodge. Locked on: sidehop (left/right), backflip (back or no direction), roll (forward). Not locked on: roll the way you walk |
-| Lock-on (hold) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
+| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
 | Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
 | Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |

@@ -1,0 +1,4 @@
+The orchestra hits, added December 2026.
+
+hit_a, hit_c, hit_b, finish, parry (two takes of each)
+  Our own: made from sums by tools/audio/orchestra_hits.py. No recordings and no samples.

@@ -15,6 +15,13 @@
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_1.tscn" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_2.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/nature/rock_medium_3.tscn" id="r3"]
+[ext_resource type="Script" path="res://scripts/life/bee_swarm.gd" id="swarm"]
+[ext_resource type="Resource" path="res://data/appetites/bees.tres" id="sweet"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_smoke.tscn" id="smoke"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_burnt.tscn" id="burnt"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound.gd" id="sound"]
+[ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="sound3d"]
+[ext_resource type="Texture2D" path="res://assets/placeholder/vfx/smoke_puff.png" id="puff"]
 [ext_resource type="AudioStream" path="res://assets/audio/life/bees.wav" id="hum"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="flowers_h"]
 
@@ -63,12 +70,70 @@ size = Vector3(1.93, 2.4, 0.3)
 [sub_resource type="BoxShape3D" id="Rim6"]
 size = Vector3(0.3, 4.6, 4.6)
 
-[node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums")]
+[sub_resource type="Gradient" id="VeilFade"]
+offsets = PackedFloat32Array(0, 0.3, 0.65, 1)
+colors = PackedColorArray(1, 0.86, 0.76, 0, 1, 0.87, 0.8, 0.32, 0.92, 0.8, 0.86, 0.28, 0.8, 0.7, 0.88, 0)
+
+[sub_resource type="GradientTexture1D" id="VeilRamp"]
+gradient = SubResource("VeilFade")
+
+[sub_resource type="ParticleProcessMaterial" id="VeilDrift"]
+emission_shape = 3
+emission_box_extents = Vector3(2.1, 0.08, 1.3)
+angle_min = -30.0
+angle_max = 30.0
+angular_velocity_min = -5.0
+angular_velocity_max = 5.0
+direction = Vector3(1, 0.05, 0.2)
+spread = 20.0
+initial_velocity_min = 0.15
+initial_velocity_max = 0.25
+gravity = Vector3(0, 0, 0)
+scale_min = 1.2
+scale_max = 2.0
+anim_offset_max = 1.0
+color_ramp = SubResource("VeilRamp")
+
+[sub_resource type="StandardMaterial3D" id="VeilLook"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("puff")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 2
+particles_anim_v_frames = 2
+particles_anim_loop = false
+proximity_fade_enabled = true
+proximity_fade_distance = 0.35
+
+[sub_resource type="QuadMesh" id="VeilPuff"]
+material = SubResource("VeilLook")
+size = Vector2(1, 0.55)
+
+[node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums", "swarm", "smoke", "heather", "lamp", "wake_spot", "sting_sound", "light_sound")]
 editor_description = "Gran's wild thyme (#792). Two lines of bees leave the headland hives: the yellow hive's go to the heather by the path, the green hive's go over the brow to the ledge below. Drag a line's points to change where its bees fly. The ledge itself was laid by tools/terrain/lay_thyme_ledge.gd. Nothing up by the hives should show there's a way down."
 script = ExtResource("1")
 lines = [NodePath("GreenLine"), NodePath("YellowLine")]
 thyme = NodePath("Patch/Thyme/Reach")
 hums = [NodePath("HiveHum"), NodePath("Patch/Hum")]
+swarm = NodePath("Patch/Swarm")
+smoke = NodePath("HeatherSmoke")
+heather = NodePath("Heather")
+lamp = NodePath("LampReach")
+wake_spot = NodePath("WakeSpot")
+sting_sound = NodePath("StingSound")
+light_sound = NodePath("LightSound")
+
+[node name="StingSound" type="AudioStreamPlayer" parent="."]
+volume_db = -3.0
+script = ExtResource("sound")
+recording = "res://assets/third_party/elevenlabs/bees/sting.ogg"
+
+[node name="LightSound" type="AudioStreamPlayer" parent="."]
+volume_db = 5.0
+script = ExtResource("sound")
+recording = "res://assets/third_party/elevenlabs/bees/light.ogg"
 
 [node name="GreenLine" type="Path3D" parent="."]
 editor_description = "The green hive's bees: over the wall and the brow, to Gran's thyme."
@@ -101,6 +166,23 @@ volume_db = -9.0
 unit_size = 3.0
 max_distance = 22.0
 bus = &"Ambience"
+
+[node name="HeatherSmoke" parent="." instance=ExtResource("smoke")]
+
+[node name="LampReach" type="Area3D" parent="."]
+editor_description = "The lamp by the hives, where you light the heather. Just beside its post, not in it."
+position = Vector3(18.7, 28.63, 97.36)
+script = ExtResource("3")
+focus_height = 2.0
+
+[node name="Shape" type="CollisionShape3D" parent="LampReach"]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("Near")
+
+[node name="WakeSpot" type="Marker3D" parent="."]
+editor_description = "Where you wake if the bees get the better of you. The blue arrow points away from where you will look: up the path, with the heather to the right."
+position = Vector3(22.5, 28.6, 95)
+rotation = Vector3(0, -1.02, 0)
 
 [node name="Heather" type="Node3D" parent="."]
 editor_description = "What you find if you follow the yellow hive's bees."
@@ -180,6 +262,36 @@ unit_size = 2.5
 max_distance = 14.0
 bus = &"Ambience"
 
+[node name="Swarm" type="Node3D" parent="Patch" node_paths=PackedStringArray("hum", "angry", "veil", "flowers")]
+editor_description = "The bees that keep the thyme. Near is how close you can come before they lift; Warning Seconds how long before they sting."
+position = Vector3(29.8, 23.75, 104.7)
+script = ExtResource("swarm")
+appetite = ExtResource("sweet")
+hum = NodePath("../Hum")
+angry = NodePath("../Angry")
+veil = NodePath("../Veil")
+flowers = NodePath("..")
+
+[node name="Angry" type="AudioStreamPlayer3D" parent="Patch"]
+position = Vector3(29.8, 24.6, 104.9)
+volume_db = -40.0
+unit_size = 3.0
+max_distance = 16.0
+script = ExtResource("sound3d")
+recording = "res://assets/third_party/elevenlabs/bees/angry.ogg"
+loop = true
+
+[node name="Veil" type="GPUParticles3D" parent="Patch"]
+editor_description = "Smoke lying over the thyme for as long as the bees are drowsy. It thins before they rouse."
+position = Vector3(29.5, 24.05, 104.6)
+rotation = Vector3(0.5, 0, 0)
+emitting = false
+amount = 10
+lifetime = 3.5
+visibility_aabb = AABB(-4, -2, -4, 8, 4, 8)
+process_material = SubResource("VeilDrift")
+draw_pass_1 = SubResource("VeilPuff")
+
 [node name="Thyme" type="Node3D" parent="Patch"]
 position = Vector3(30.1, 23.2, 104.75)
 
@@ -208,6 +320,10 @@ shape = SubResource("Near")
 
 [node name="Slab" parent="Patch/Stone" instance=ExtResource("cut_stone")]
 script = ExtResource("Pigment")
+
+[node name="BurntHeather" parent="Patch/Stone" instance=ExtResource("burnt")]
+editor_description = "What Gran left: the clue that smoke is the way."
+transform = Transform3D(0, -1.6, 0, 0, 0, 1.6, -1.6, 0, 0, 0.3, 0.4, 0.05)
 
 [node name="Body" type="StaticBody3D" parent="Patch/Stone"]
 collision_layer = 8

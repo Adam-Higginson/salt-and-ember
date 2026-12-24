@@ -36,8 +36,8 @@ flag home_night_path Clem led us past the beans while fog closed the lanes.
 flag home_night_song Both twins hummed Nell's song at the stone.
 flag home_night_rescue The lantern drove back the fog.
 flag home_night_beacon The Driftseed told us to relight the beacon.
-flag home_night_door The first Hollow fell outside Nell's.
-flag home_night_quay The way to the boat is clear.
+flag home_night_door The Hollow at Nell's door was beaten in its own place.
+flag home_night_quay You came down to the quay after it.
 flag home_night_pier We reached the boat in the storm.
 flag home_little_promise The twins promised to go together, on the way home to bed.
 flag home_promise Clem stayed on the jetty with a lamp, and I promised to come straight back.
@@ -105,6 +105,11 @@ flag home_honey_yellow Tasted the honey with the yellow lid.
 flag home_honey_green Tasted the honey with the green lid, the one like Gran's stew.
 flag home_hives_asked Asked the bees at one of the hives.
 flag home_bees_hint Nell has given her first hint about the bees.
+flag home_heather_pulled Pulled some heather for the first time.
+flag home_heather_lit Lit the heather for the first time.
+flag home_bees_first_sting A bee on Gran's patch has stung you.
+flag home_bees_stung The bees on Gran's patch got the better of you once.
+flag home_bees_smoke_told Nell has said Gran took smoking heather up to the bees.
 flag home_thyme_found Found Gran's patch and picked the wild thyme there.
 flag home_thyme_shown Told Nell about Gran's patch.
 flag home_page_bees First position of the bees spread.

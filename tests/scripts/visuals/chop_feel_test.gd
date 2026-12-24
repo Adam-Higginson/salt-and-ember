@@ -136,7 +136,7 @@ func _board_with_tomato() -> Array:
 func _words_said(counter: Counter3D) -> PackedStringArray:
 	var said: PackedStringArray = PackedStringArray()
 	for node: Node in counter.get_parent().get_children():
-		var label: DamageNumber = node as DamageNumber
+		var label: FloatingWords = node as FloatingWords
 		if label != null:
 			said.append(label.words)
 	return said

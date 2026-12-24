@@ -9,6 +9,7 @@ var _field: ImageTexture
 var _clouds: Array[MeshInstance3D] = []
 var _coils: Array[MeshInstance3D] = []
 var _materials: Array[ShaderMaterial] = []
+var _all: Array[ShaderMaterial] = []
 
 
 func prepare(wake: CPUParticles3D, burst: CPUParticles3D) -> void:
@@ -64,7 +65,34 @@ func _material(source: Shader) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = source
 	material.set_shader_parameter("field", _field)
+	_all.append(material)
 	return material
+
+
+## Drains its smoke and pales its mask, for a place with no moon.
+func drain(amount: float) -> void:
+	for skin: ShaderMaterial in _all:
+		skin.set_shader_parameter("drained", amount)
+
+
+## How far the mask has broken, from 0 (whole, but for its old fault) to 1.
+func crack(amount: float) -> void:
+	_materials[1].set_shader_parameter("crack", clampf(amount, 0.0, 1.0))
+
+
+## How lately it was cut, from 1 as the cut lands to 0: its breaks flare.
+func flinch(amount: float) -> void:
+	_materials[1].set_shader_parameter("struck", clampf(amount, 0.0, 1.0))
+
+
+## How plainly it can be cut now, from 0 to 1: its breaks fill with lamplight. Warm is safe.
+func expose(amount: float) -> void:
+	_materials[1].set_shader_parameter("open", clampf(amount, 0.0, 1.0))
+
+
+## How far a blow has gathered, from 0 to 1.
+func gather(amount: float) -> void:
+	_materials[3].set_shader_parameter("gather", clampf(amount, 0.0, 1.0))
 
 
 func finish(kind: String) -> ShaderMaterial:

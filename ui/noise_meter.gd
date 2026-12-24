@@ -82,7 +82,8 @@ func quarry() -> String:
 		# The creature, not its dial, which only shows once it has noticed something.
 		var creature: Node3D = node.get_parent() as Node3D
 		var crab: Crab = creature as Crab
-		if creature == null or not creature.is_visible_in_tree() \
+		if (node as SenseDial).called.is_empty() or creature == null \
+				or not creature.is_visible_in_tree() \
 				or (crab != null and crab.is_dead()) \
 				or creature.global_position.distance_to(player.global_position) > NEAR_CREATURE:
 			_seen.erase(node)
