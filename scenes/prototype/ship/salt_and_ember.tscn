@@ -218,10 +218,6 @@ turbulence_influence_max = 0.25
 [sub_resource type="ShaderMaterial" id="PropPaint"]
 shader = ExtResource("prop")
 
-[sub_resource type="ShaderMaterial" id="OldOakPaint"]
-shader = ExtResource("prop")
-shader_parameter/tint = Color(0.8, 0.68, 0.62, 1)
-
 [sub_resource type="ShaderMaterial" id="LampPaint"]
 shader = ExtResource("prop")
 shader_parameter/flame_within = 3.5
@@ -978,7 +974,8 @@ script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/berth/model/model.glb"
 fit_size = Vector3(1.85, 2.28, 1.1)
 stretch = true
-surface = SubResource("OldOakPaint")
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="DoubleBunk2" type="Node3D" parent="Model/Things"]
 editor_description = "A carved double bunk, cut down to stand under her beams. Its block to bump into is BunkPort2 in ship_blocks.tscn."
@@ -988,7 +985,8 @@ script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/berth/model/model.glb"
 fit_size = Vector3(1.85, 2.28, 1.1)
 stretch = true
-surface = SubResource("OldOakPaint")
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="DoubleBunk3" type="Node3D" parent="Model/Things"]
 editor_description = "A carved double bunk, cut down to stand under her beams. Its block to bump into is BunkPort3 in ship_blocks.tscn."
@@ -998,7 +996,8 @@ script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/berth/model/model.glb"
 fit_size = Vector3(1.85, 2.28, 1.1)
 stretch = true
-surface = SubResource("OldOakPaint")
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="HammockAHook" type="Node3D" parent="Model/Things"]
 editor_description = "Slung between two of her beams, off the way round the gallery."
@@ -1068,11 +1067,12 @@ fit_size = Vector3(1.05, 0.9, 0.8)
 surface = SubResource("PropPaint")
 
 [node name="Windlass" type="Node3D" parent="Model/Things"]
-position = Vector3(0, 3.6, -5.5)
+position = Vector3(3.3, 3.6, -7)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/windlass/model/model.glb"
 fit_size = Vector3(2, 1.75, 1.4)
-surface = SubResource("OldOakPaint")
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="FifeRail" type="Node3D" parent="Model/Things"]
 editor_description = "The rail round the foot of the mast, where her ropes are made fast."
@@ -1080,7 +1080,8 @@ position = Vector3(0, 6.6, 4.7)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/fife_rail/model/model.glb"
 fit_size = Vector3(1.4, 1.12, 1.4)
-surface = SubResource("OldOakPaint")
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="Lantern1Hook" type="Node3D" parent="Model/Things"]
 position = Vector3(0, 6.6, 2.7)
@@ -1176,7 +1177,7 @@ position = Vector3(-2.1, 7.05, 6.87)
 shape = SubResource("SolidCaptainsChest")
 
 [node name="Windlass" type="CollisionShape3D" parent="ThingsToBumpInto"]
-position = Vector3(0, 4.35, -5.5)
+position = Vector3(3.3, 4.35, -7)
 shape = SubResource("SolidWindlass")
 
 [node name="FifeRail" type="CollisionShape3D" parent="ThingsToBumpInto"]
