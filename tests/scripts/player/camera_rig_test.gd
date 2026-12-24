@@ -206,6 +206,26 @@ func test_the_arm_pulls_in_when_something_is_in_the_way() -> void:
 	assert_float(arm.get_hit_length()).is_less(2.5)
 
 
+func test_the_arm_stops_at_a_thick_trunk_only_while_asked_to() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var rig: CameraRig = _rig_of(player)
+	var arm: SpringArm3D = rig.get_node("Pitch/SpringArm3D") as SpringArm3D
+	var trunk: StaticBody3D = static_box(Vector3(10, 10, 0.5), Vector3(0, 2, 1))
+	trunk.collision_layer = TreePlanter.LENS_LAYER
+	player.get_parent().add_child(trunk)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	assert_float(arm.get_hit_length()).is_greater(1.5)
+
+	rig.stop_at_trunks(true)
+	await physics_ticks(runner, 5)
+	assert_float(arm.get_hit_length()).is_less(1.0)
+
+	rig.stop_at_trunks(false)
+	await physics_ticks(runner, 5)
+	assert_float(arm.get_hit_length()).is_greater(1.5)
+
+
 func test_running_up_to_a_wall_never_flips_the_arm_out_through_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var rig: CameraRig = _rig_of(player)
