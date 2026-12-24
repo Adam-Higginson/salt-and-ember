@@ -79,6 +79,9 @@ static func _keep_only(place: Node, names: PackedStringArray) -> void:
 static func _free_what_it_made(part: Node) -> void:
 	if part.get_script() != null:
 		for property: Dictionary in part.get_property_list():
+			# Only what holds a thing: others may work themselves out from the tree.
+			if property["type"] != TYPE_OBJECT:
+				continue
 			var usage: int = property["usage"]
 			# What the scene set is a part of the scene, even one with no parent: its root.
 			if not usage & PROPERTY_USAGE_SCRIPT_VARIABLE or usage & PROPERTY_USAGE_STORAGE:
@@ -88,6 +91,7 @@ static func _free_what_it_made(part: Node) -> void:
 			if is_instance_valid(value) and value is Node:
 				var made: Node = value
 				if made.get_parent() == null:
+					_free_what_it_made(made)
 					made.free()
 	for inner: Node in part.get_children():
 		_free_what_it_made(inner)
