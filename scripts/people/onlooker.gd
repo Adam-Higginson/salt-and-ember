@@ -339,6 +339,13 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	# A walker's idle may still be the job they've just left.
 	if animator != null and _is_low(animator) and (walking == null or not walking.is_walking):
 		return 0.0
+	var armed: bool = animator != null and animator.character != null
+	var left: bool = armed and _holds(animator, true)
+	var right: bool = armed and _holds(animator, false)
+	# Both hands on a broom or the like: turning or stopping would swing it
+	# through them, so only the head turns and they carry on.
+	if left and right:
+		return 0.0
 	if looked_at != null and kind != Commotion.Kind.FLY_PAST:
 		if walking != null and walking.is_walking:
 			walking.pause_for(2.2, looked_at.global_position)
@@ -357,12 +364,7 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	var clip: StringName = CLIPS[kind]
 	if animator.character == null or animator.character.clip_length(clip) <= 0.0:
 		return 0.0
-	# Both hands on a broom or the like: any start would pull them off it, so
-	# only the head turns. One hand full, and that arm stays where it was.
-	var left: bool = _holds(animator, true)
-	var right: bool = _holds(animator, false)
-	if left and right:
-		return 0.0
+	# One hand full, and that arm stays where it was.
 	clip = animator.character.keeping_hands(clip, left, right)
 	animator.release_pose()
 	var seconds: float = animator.play_once(clip)
