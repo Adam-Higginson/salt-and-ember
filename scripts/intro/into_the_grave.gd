@@ -768,7 +768,7 @@ func _bottom() -> Vector3:
 func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	var way: Vector3 = DeepSea.LANE_END.normalized()
 	_you.global_position = you + way * 0.4 * smoothstep(0.0, 1.0, t)
-	# Never closing again, if he's torn away while you shift your grip.
+	# Your hands open as he goes, and don't close again.
 	_limbs.hands = minf(_limbs.hands, 1.0 - smoothstep(0.16, 0.30, t))
 	var shaken: float = sin(_time * 45.0) * 0.02 * (1.0 - smoothstep(0.2, 0.3, t))
 	lantern.global_position = him + Vector3(shaken, shaken, 0.0) \
