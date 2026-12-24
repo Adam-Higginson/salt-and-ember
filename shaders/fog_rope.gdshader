@@ -6,7 +6,6 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_dis
 uniform vec3 elbow;
 uniform vec3 hand;
 uniform vec3 far;
-uniform vec3 clasp;
 uniform vec3 shoulder;
 uniform float reach = 1.;
 uniform float coil = 0.;
@@ -42,10 +41,11 @@ vec3 twisted(vec3 way, float turn, float wide) {
 
 vec3 path(float u, float what, float phase) {
 	if (what > .75) {
-		// Along her other arm to where they have hold of each other.
-		vec3 way = normalize(shoulder - clasp);
-		vec3 spot = u < .6 ? mix(clasp, shoulder, u / .6) : mix(shoulder, far, (u - .6) / .4);
-		return spot + twisted(way, u * 14. + phase * TAU - TIME * .9, mix(.034, .058, u));
+		// On up the same arm from the elbow, close about the sleeve and never even.
+		vec3 way = normalize(shoulder - elbow);
+		float uneven = sin(u * 7. + phase * 19. + TIME * .7);
+		return mix(elbow, shoulder, u) + twisted(way, u * mix(5., 10., phase) + phase * TAU - TIME * .8
+				+ uneven * .7, .056 + .008 * uneven);
 	}
 	if (what > .25) {
 		vec3 way = normalize(hand - elbow);
@@ -69,11 +69,11 @@ void vertex() {
 	vec3 side = normalize(cross(way, CAMERA_POSITION_WORLD - here));
 	// Round an arm it lies along it, like a bandage.
 	if (kind.x > .75) {
-		side = normalize(shoulder - clasp);
+		side = normalize(shoulder - elbow);
 	} else if (kind.x > .25) {
 		side = normalize(hand - elbow);
 	}
-	float wide = kind.x > .75 ? .02
+	float wide = kind.x > .75 ? .034
 			: (kind.x > .25 ? .032 : mix(.05, .36, along) * mix(1.15, .8, tight));
 	VERTEX = here + side * (UV.y - .5) * 2. * wide * kind.z;
 }
@@ -88,7 +88,7 @@ void fragment() {
 	// Torn at the edges: the thinner the mist, the sooner it goes.
 	float a = smoothstep(.2 + .5 * over, .52 + .5 * over, body + .12) * (1. - over * over);
 	if (kind.x > .75) {
-		a *= smoothstep(1. - grab, 1.12 - grab, along) * smoothstep(.62, .42, along) * .8 * (1. - snap);
+		a *= (1. - smoothstep(grab - .3, grab, along)) * smoothstep(0., .1, grab) * .6 * (1. - snap);
 	} else if (kind.x > .25) {
 		a *= smoothstep(.9 - coil, 1.05 - coil, along) * smoothstep(0., .22, along) * thick * 1.7 * (1. - snap);
 	} else {

@@ -41,7 +41,7 @@ const SOUNDS: Dictionary[StringName, AudioStream] = {
 }
 ## What is heard in each shot: [seconds in, sound, decibels, pitch].
 const CUES: Dictionary[StringName, Array] = {
-	&"wrap": [[0.1, &"draw", -14.0, 0.8], [0.44, &"gasp", -4.0, 1.0], [0.44, &"cloth", -8.0, 1.2]],
+	&"wrap": [[0.1, &"draw", -21.0, 0.8], [0.44, &"gasp", 2.0, 1.0], [0.44, &"cloth", -8.0, 1.2]],
 	&"yank": [[0.2, &"blow", -9.0, 0.9], [0.22, &"cloth", 2.0, 1.0]],
 	&"catch": [[0.34, &"belt", 2.0, 1.0], [0.36, &"thump", -8.0, 0.8]],
 	&"boots": [[0.13, &"boot", -6.0, 1.0], [0.45, &"scuff", -8.0, 1.0]],
@@ -216,7 +216,7 @@ func advance(delta: float, holding: bool) -> void:
 	var step: float = delta * (1.0 if holding or not counts else SLACK)
 	give = move_toward(give, 0.0 if holding or not counts else 1.0,
 			delta / (HAULS if holding else GIVES))
-	_strain(counts and holding, delta)
+	_strain(holding, delta)
 	_hear(_at, _at + step)
 	_at += step
 	if _at >= _take.length:
@@ -235,13 +235,12 @@ func advance(delta: float, holding: bool) -> void:
 # What it feels like to hang on: a low steady hum in the pad while hauling, a
 # light flutter as it slides, and a thud at each jerk.
 func _strain(hauling: bool, delta: float) -> void:
-	if hauling and not _straining.playing and _straining.stream != null:
-		_straining.volume_db = -6.0
-		_straining.play()
-	elif not hauling:
-		_straining.stop()
 	if shot < HOLD_FROM:
 		return
+	# Never silent: being pulled is work too.
+	_straining.volume_db = lerpf(-5.0, -9.0, give)
+	if not _straining.playing and _straining.stream != null:
+		_straining.play()
 	_buzzed -= delta
 	if _buzzed > 0.0:
 		return
@@ -311,18 +310,13 @@ func _show() -> void:
 		_rope.tight = maxf(_level(^"Fog:tight"), slid)
 		_rope.thickness = _level(^"Fog:coil_a") * (1.0 + slid)
 		_rope.snap = _level(^"Fog:snap")
-		# It feels its way to their hands all the while, and faster if it's let.
-		var crept: float = 0.0
-		if _called == &"catch":
-			crept = 0.62
-		elif shot >= HOLD_FROM:
-			crept = lerpf(0.68, 0.86, smoothstep(0.0, 2.4, _at))
-		_rope.grab = minf(1.0, crept + 0.14 * slid)
+		# Every moment nobody hauls, it has more of Clem's arm.
+		_rope.grab = 1.25 * slid
 		var rig: Skeleton3D = _bodies["Clem"].skeleton
 		var arm: Vector3 = _bone(rig, "LeftLowerArm").origin
 		var wrist: Vector3 = _bone(rig, "LeftHand").origin
 		_rope.lay(arm, wrist + (wrist - arm) * 0.3, _home * Vector3(3.0, 0.45, 1.5),
-				_bone(rig, "RightUpperArm").origin, _bone(rig, "RightHand").origin)
+				_bone(rig, "LeftUpperArm").origin)
 
 
 # Where a bone of Clem's is in this shot. A modifier's pose is gone by the time

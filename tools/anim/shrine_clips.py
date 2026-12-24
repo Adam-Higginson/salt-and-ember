@@ -193,8 +193,13 @@ def gripped(bones, shot, name, loose=False):
             slid, grip, share, middle = hold_at(hero, clem, bones, t)
             clasp(hero, clem, slid - slip * (1 - .75 * O.ease((.05 - slid) / .08)), grip, share, middle)
         if name in ("brace", "hold"):
-            near = hero.at["RightHand"][0] - clem.at["RightHand"][0]
-            O.close(bones, hero, "Right", .5 * (1 - O.ease((near.length - .16) / .1)), 1)
+            # The other hand clamped over the first, until the first slip tears it off.
+            on = 1 - (O.ease((t - 1.40) / .16) if name == "hold" else 0)
+            wrist = clem.at["RightHand"][0]
+            up = (clem.at["RightLowerArm"][0] - wrist).normalized()
+            if on > 0:
+                held_hand(hero, "Right", wrist + up * .015 + Vector((-.035, -.05, .045)), Vector((.5, .85, -.1)),
+                          Vector((.1, .05, -1)), .5, on, Vector((-.1, -1, .3)))
         out.append((local(hero), local(clem)))
     return out
 
@@ -478,6 +483,36 @@ def look_from(eye, target):
     return O.Matrix((side, back.cross(side), back)).transposed().to_quaternion()
 
 
+# Where the camera stands for the grip, and what it looks at: from the first of
+# each pair to the second. Clem's far arm, and what has hold of it, stays in view.
+SEEN = {
+    "catch": (((.16, .56, 4.12), (.20, .30, 2.95)), ((.24, .53, 4.06), (.26, .32, 2.95)), 38, 1.5),
+    "brace": (((-.12, .50, 4.62), (.04, .36, 2.95)), ((-.06, .49, 4.52), (.07, .35, 2.95)), 36, 1.9),
+    "hold": (((.20, .44, 4.14), (.21, .30, 2.95)), ((.23, .43, 4.04), (.24, .29, 2.95)), 38, 1.5),
+}
+
+
+def lights(shot):
+    return {k: v for k, v in shot["tracks"].items() if k.split("|")[0] in
+            ("Camera", "Rim", "Fill", "Fog:coil", "Fog:tight", "Fog:coil_a")}
+
+
+def seen_from(shot, name):
+    """The shot's lights and fog as recorded, through a camera that takes in the far arm."""
+    keep = {k: v for k, v in lights(shot).items() if not k.startswith("Camera")}
+    count = len(shot["tracks"]["Hero:Hips|1"])
+    first, last, _, _ = SEEN[name]
+    eyes = []
+    for i in range(count):
+        t, u = i / FPS, i / max(1, count - 1)
+        jolt = sum(math.exp(-((t - w) / .05) ** 2) for w in ((1.45, 2.10) if name == "hold" else ()))
+        eye, aim = (Vector(a).lerp(Vector(b), u) + Y * .008 * jolt for a, b in zip(first, last))
+        eyes.append((eye, look_from(eye, aim)))
+    keep["Camera|1"] = [list(e[0]) for e in eyes]
+    keep["Camera|2"] = [list(e[1]) for e in eyes]
+    return keep
+
+
 def main():
     words = [os.path.abspath(w) for w in sys.argv[sys.argv.index("--") + 1:]]
     with open(words[0]) as file:
@@ -487,8 +522,6 @@ def main():
     bones = Bones(said["bones"])
     shots = said["shots"]
     names = [k.split(":")[1].split("|")[0] for k in shots["hold"]["tracks"] if k.startswith("Hero:") and k.endswith("|2")]
-    lights = lambda shot: {k: v for k, v in shot["tracks"].items() if k.split("|")[0] in
-                           ("Camera", "Rim", "Fill", "Fog:coil", "Fog:tight", "Fog:coil_a")}
     made = {}
     wrap = shots["wrap"]
     keep = {k: [v[0]] * LEAD + v for k, v in lights(wrap).items()}
@@ -500,8 +533,9 @@ def main():
         shot = shots[name]
         made[name + "_loose"] = dict(film="pull", length=shot["length"], meta={},
                                      tracks=tracks(gripped(bones, shot, name, True), names))
-        made[name] = dict(film="pull", length=shot["length"], meta=shot["meta"],
-                          tracks=tracks(gripped(bones, shot, name), names, lights(shot)))
+        made[name] = dict(film="pull", length=shot["length"],
+                          meta=dict(shot["meta"], fov=float(SEEN[name][2]), focus=SEEN[name][3]),
+                          tracks=tracks(gripped(bones, shot, name), names, seen_from(shot, name)))
     length, frames = free(bones, shots)
     hold = shots["hold"]
     count = len(frames)

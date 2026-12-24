@@ -31,6 +31,8 @@ const FRONT: Vector3 = Vector3(-0.938, 0, -0.347)
 const ACROSS: Vector3 = Vector3(-0.347, 0, 0.938)
 ## How long it waits to be hummed to before the twins do it by themselves.
 const PATIENCE: float = 6.0
+## The most of the night's haze there can be with faces still clear in it.
+const CLEAR: float = 0.5
 ## How long it takes from the last heave until they have hold of each other, and
 ## how the light's push is spread over their ducking and looking up.
 const FREE: float = 2.0
@@ -476,13 +478,13 @@ func _creep(amount: float) -> void:
 
 func _seize() -> void:
 	stage = ShrineBeat.PULL
-	# Out from behind their hands for the close shots.
-	_rest_lantern(_site(1.9, -1.3) + Vector3.UP * 0.2)
+	# Behind where they will hold each other, for when they look up.
+	_rest_lantern(_site(2.35, -0.42) + Vector3.UP * 0.2)
 	_key.light_energy = 0.0
 	_fog.thick = 0.0
 	_storm.closed_depth_fog = _saved_fog
 	# The night's own haze would grey out faces this close.
-	_storm.ease_dial(&"fog", minf(_saved_dial, 0.5), 0.8)
+	_storm.ease_dial(&"fog", minf(_saved_dial, CLEAR), 0.8)
 	# It goes on about their feet, and behind their hands.
 	_front.thick = 0.5
 	_front.come = ROLLS + 1.2
@@ -494,9 +496,9 @@ func _together() -> void:
 	_air.submerged = true
 	_sound(Takes.clip(Takes.INHALE, WIND), -13.0, 0.85)
 	_pull.kneel(&"together")
+	# He was behind them as they held each other, and is between them now.
 	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
 	_pull.loose_camera()
-	_front.thick = 0.0
 	_fog.stand(_site(3.05, 0.0))
 	_key.light_color = Color("b3d8ff")
 	_key.global_position = _site(4.4, 0.3) + Vector3.UP * 1.7
@@ -511,7 +513,9 @@ func _together() -> void:
 func _close_in(amount: float) -> void:
 	_closed = amount
 	_pull.settle(amount * 3.9)
-	_fog.thick = smoothstep(0.0, 0.14, amount)
+	# The mist about their knees goes on across the cut, and is taken up into it.
+	_front.thick = lerpf(0.5, 0.0, smoothstep(0.1, 0.7, amount))
+	_fog.thick = lerpf(0.3, 1.0, smoothstep(0.0, 0.3, amount))
 	_fog.radius = lerpf(4.2, 1.75, smoothstep(0.0, 1.0, amount))
 	_key.light_energy = lerpf(1.1, 0.2, smoothstep(0.35, 1.0, amount))
 	_frame(_site(lerpf(5.0, 4.8, amount), 0.0) + Vector3.UP * 0.95,
@@ -744,7 +748,7 @@ func _close() -> void:
 	breaths.tween_method(_pull.settle, 0.0, 4.0, 4.0)
 	_lamp(_site(3.0, 0.78) + Vector3.UP * 0.92, 1.15, 1.0)
 	_repel(_contact.global_position, HELD + 1.0)
-	_grin(_hero, 0.38)
+	_grin(_hero, 0.5)
 	_grin(_clem, 0.45)
 	_spirit.face_actor(_camera)
 	_spirit.face().direct("tired")
@@ -771,7 +775,11 @@ func _finish() -> void:
 	_fog = null
 	_kept.go_with(_spirit, _player)
 	_release()
-	_storm.ease_dial(&"fog", 0.6, 1.75)
+	# A pace ahead, where the edge of the lens doesn't stretch them.
+	_twin.global_position = _site(3.6, 0.6)
+	_twin.reset_physics_interpolation()
+	# The night's own haze would fill the ring. It waits outside with the rest.
+	_storm.ease_dial(&"fog", CLEAR, 0.4)
 	_spirit.snap_to_player()
 	_player.camera_rig.look_along(FRONT)
 	rescued.emit()

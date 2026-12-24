@@ -139,6 +139,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Checkpoint.stop_trying()
+	if _walk != null and is_instance_valid(_walk.hud):
+		(_walk.hud as Hud3D).hint_held = false
 
 
 ## Whether nothing is after you and nothing is about to be, so you may save.
@@ -856,6 +858,7 @@ func _physics_process(delta: float) -> void:
 		Part.RETURN:
 			if Encounters.wakes_the_briar(pos) and _player.is_on_floor():
 				part = Part.ROOTS
+				(_walk.hud as Hud3D).hint_held = false
 				_voice.hush()
 				fights.start_briar()
 				companion.hide_at(Encounters.BEHIND_THE_STONE)
@@ -1061,7 +1064,15 @@ func _rescued() -> void:
 	companion.join()
 	Game.dialogue.set_flag(&"home_lantern_awake")
 	Game.dialogue.set_flag(&"home_night_rescue")
-	_storm.ease_dial(&"fog", 0.86, 11)
+	# Clear for as long as the ring lasts, and then the night closes in.
+	var closing: Tween = create_tween()
+	closing.tween_interval(Shrine.Fog.LINGERS * 0.8)
+	closing.tween_callback(func() -> void:
+		if part in [Part.RETURN, Part.ROOTS]:
+			_storm.ease_dial(&"fog", 0.86, 18)
+	)
+	# A quiet walk, with nothing to read about the toolbar.
+	(_walk.hud as Hud3D).hint_held = true
 	_remind = 3
 	_keep()
 

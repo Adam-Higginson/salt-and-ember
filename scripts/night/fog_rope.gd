@@ -1,7 +1,7 @@
 extends MultiMeshInstance3D
 ## The fog that has hold of Clem: torn wisps drawn out of the dark, slack
 ## between pulls and straight in them, a coil of it closing round Clem's
-## forearm, and more of it feeling along the other arm for the player's grip.
+## forearm, and more climbing the sleeve whenever the player lets it.
 
 const SHADER: Shader = preload("res://shaders/fog_rope.gdshader")
 const STRANDS: int = 5
@@ -15,7 +15,7 @@ var reach: float = 1.0
 var coil: float = 0.0
 var thickness: float = 1.0
 var tight: float = 0.0
-## How far it has crept along the other arm, and how far it has sprung back
+## How far it has climbed from the elbow to the shoulder, and how far it has sprung back
 ## once it breaks: each 0 to 1.
 var grab: float = 0.0
 var snap: float = 0.0
@@ -45,12 +45,12 @@ func _ready() -> void:
 
 
 ## Lays the fog from [param far] to the caught [param hand], round the forearm
-## between [param elbow] and the hand, and from the other [param shoulder]
-## towards the [param clasp]. All in the world.
-func lay(elbow: Vector3, hand: Vector3, far: Vector3, shoulder: Vector3, clasp: Vector3) -> void:
+## between [param elbow] and the hand, and on up to that arm's
+## [param shoulder]. All in the world.
+func lay(elbow: Vector3, hand: Vector3, far: Vector3, shoulder: Vector3) -> void:
 	custom_aabb = AABB(hand - Vector3.ONE * 6.0, Vector3.ONE * 12.0)
 	var said: Dictionary[StringName, Variant] = {
-		&"elbow": elbow, &"hand": hand, &"far": far, &"shoulder": shoulder, &"clasp": clasp,
+		&"elbow": elbow, &"hand": hand, &"far": far, &"shoulder": shoulder,
 		&"reach": reach, &"coil": coil, &"thick": thickness, &"tight": tight,
 		&"grab": grab, &"snap": snap,
 	}
