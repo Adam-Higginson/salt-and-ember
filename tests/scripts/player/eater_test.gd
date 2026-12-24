@@ -77,7 +77,31 @@ func test_the_cork_comes_out_to_drink_and_is_back_if_you_are_stopped() -> void:
 	assert_bool(_corked(player)).is_false()
 
 	duellist_of(player).receive_hit(1, player.global_position + Vector3.FORWARD)
+	# Over at once; the cork goes in as the arm comes down.
+	assert_bool(eater.is_eating()).is_false()
+	await physics_ticks(runner, _coming_down(player))
+	assert_bool(_corked(player)).is_true()
+
+
+func test_putting_it_away_as_the_arm_comes_down_leaves_it_corked_and_brings_the_knife() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	var eater: Eater = _eater(player)
+	var flask: int = player.toolbar.selected_index
+	eater.begin()
+	await physics_ticks(runner, ceili(eater.cork_at * Engine.physics_ticks_per_second) + 3)
+	eater.stop()
 	await physics_ticks(runner, 2)
+
+	player.toolbar.select_knife()
+	assert_bool(duellist_of(player).is_knife_out()).is_true()
+	await physics_ticks(runner, _coming_down(player))
+	assert_bool(_carried(player).is_flask()).is_false()
+	assert_bool(_carried(player).is_lowering()).is_false()
+
+	player.toolbar.select(flask)
+	await physics_ticks(runner, 5)
 	assert_bool(_corked(player)).is_true()
 
 
@@ -155,9 +179,17 @@ func test_with_a_full_bag_the_flask_waits_for_room_and_comes_once() -> void:
 	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(NightFlask.IN_BAG)
 
 
+func _carried(player: Player3D) -> CarriedStack3D:
+	return player.get_node(^"CarriedStack") as CarriedStack3D
+
+
+# Long enough for a drink that was broken off to be lowered.
+func _coming_down(player: Player3D) -> int:
+	return ceili(_carried(player).lower_seconds * Engine.physics_ticks_per_second) + 5
+
+
 func _corked(player: Player3D) -> bool:
-	var carried: CarriedStack3D = player.get_node(^"CarriedStack") as CarriedStack3D
-	return (carried.shown().find_child("Cork", true, false) as Node3D).visible
+	return (_carried(player).shown().find_child("Cork", true, false) as Node3D).visible
 
 
 func _eater(player: Player3D) -> Eater:

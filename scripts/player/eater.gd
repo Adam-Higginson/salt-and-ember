@@ -24,14 +24,23 @@ const BY_STARS: Array[int] = [2, 4]
 ## How long it takes in all, and how far in the hearts come back, in seconds.
 @export var seconds: float = 1.47
 @export var heal_at: float = 1.0
-## When the cork comes out in the clip, and when the hand puts it in a pocket.
+## When the cork comes out in the clip, when the hand closes over it at the hip, and
+## when the flask is behind the hip and let go of.
 @export var cork_at: float = 0.26
-@export var pocket_at: float = 1.18
+@export var pocket_at: float = 1.12
+@export var stow_at: float = 1.385
+## When the eyes are shut, savouring it, and how long the lids take.
+@export var eyes_shut: Vector2 = Vector2(0.55, 1.02)
+@export var lid_seconds: float = 0.09
+## How long the body takes to stand easy again when nothing else has it.
+@export var let_down: float = 0.18
 
 var _food: ItemInstance = null
 var _gone: float = 0.0
 var _has_healed: bool = false
 var _is_uncorked: bool = false
+# How far the drink has shut the eyes.
+var _lids: float = 0.0
 
 @onready var _player: Player3D = get_parent() as Player3D
 @onready var _duellist: Duellist = $"../Duellist"
@@ -47,6 +56,17 @@ func _ready() -> void:
 	_player.toolbar.changed.connect(_on_toolbar_changed)
 
 
+func _process(delta: float) -> void:
+	var shut: bool = is_eating() and _gone >= eyes_shut.x and _gone < eyes_shut.y
+	if not shut and _lids <= 0.0:
+		return
+	_lids = move_toward(_lids, 1.0 if shut else 0.0, delta / lid_seconds)
+	var face: ShapeFace = _character.get_node_or_null(^"Face") as ShapeFace \
+			if _character != null else null
+	if face != null:
+		face.closed_amount = smoothstep(0.0, 1.0, _lids)
+
+
 func _physics_process(delta: float) -> void:
 	if not is_eating():
 		return
@@ -60,6 +80,8 @@ func _physics_process(delta: float) -> void:
 			_carried.uncork(true)
 	elif _is_uncorked and _gone >= pocket_at and _carried != null:
 		_carried.pocket_cork()
+	if _gone >= stow_at and _carried != null:
+		_carried.stow()
 	if not _has_healed and _gone >= heal_at:
 		_swallow()
 	if _gone >= seconds:
@@ -124,6 +146,8 @@ func begin() -> bool:
 	_duellist.combo.reset()
 	if _character != null:
 		_character.act(clip, 0.0, 0.0, seconds, CharacterModel.Pose.IDLE, 0.12)
+	if _carried != null:
+		_carried.begin_drink()
 	began.emit(_food)
 	return true
 
@@ -146,14 +170,14 @@ func _swallow() -> void:
 func _finish(finished: bool) -> void:
 	_food = null
 	if _character != null:
-		_character.stop_acting(clip)
-	if _is_uncorked and _carried != null:
-		_carried.uncork(false)
+		_character.stop_acting(clip, let_down)
 	_is_uncorked = false
 	# The knife comes back to hand, unless you've already chosen something else.
 	var held: ItemInstance = _player.toolbar.top()
 	if finished and held != null and is_eaten_from(held.item):
 		_player.toolbar.select_knife()
+	if _carried != null:
+		_carried.end_drink()
 	ended.emit(finished)
 
 

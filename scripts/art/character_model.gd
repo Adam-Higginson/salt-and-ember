@@ -485,6 +485,8 @@ var _run_stride_speed: float = 0.0
 ## Seconds left of the action playing (see [method act]), or 0.
 var _act_left: float = 0.0
 var _act_duration: float = 0.0
+# How long the next stance takes to blend in, when an action was cut short, or -1.
+var _next_blend: float = -1.0
 ## How fast the action plays, against normal speed.
 var _act_speed: float = 1.0
 ## The recovery to play when the cut playing ends, if nothing follows it.
@@ -889,7 +891,9 @@ func play(next: Pose) -> void:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	var climbing: bool = next == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on()
 	# A blend runs at the clip's speed, and the ones for stairs play fast.
-	_animator.play(full, blend_seconds * (StairFeet.BLEND if climbing else 1.0))
+	var blend: float = blend_seconds if _next_blend < 0.0 else _next_blend
+	_next_blend = -1.0
+	_animator.play(full, blend * (StairFeet.BLEND if climbing else 1.0))
 	if climbing or leaving:
 		# Onto the stairs, off them or between their clips, on the same foot.
 		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
@@ -926,6 +930,7 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 	_animator.speed_scale = _act_speed
 	_act_left = seconds
 	_act_duration = seconds
+	_next_blend = -1.0
 	pose = as_pose
 	return true
 
@@ -1028,9 +1033,11 @@ func hold(anim_name: StringName, at: float) -> bool:
 
 
 ## Cuts [param anim_name] short, if it's the action playing (see [method act]).
-func stop_acting(anim_name: StringName) -> void:
+## [param blend] is how long the next stance takes to blend in, if not [member blend_seconds].
+func stop_acting(anim_name: StringName, blend: float = -1.0) -> void:
 	if _act_left > 0.0 and current_clip() == anim_name:
 		_act_left = 0.0
+		_next_blend = blend
 
 
 ## Whether an action is playing (see [method act]).
