@@ -5,7 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 		fog_disabled;
 
 uniform vec3 gold : source_color = vec3(1.0, 0.68, 0.2);
-uniform vec3 ember : source_color = vec3(1.0, 0.54, 0.18);
+uniform vec3 ember : source_color = vec3(1.0, 0.64, 0.3);
 uniform float strength = 0.0;
 uniform float cover : hint_range(0.0, 1.0) = 0.4;
 uniform float light = 0.3;

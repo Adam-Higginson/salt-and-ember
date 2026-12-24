@@ -2,15 +2,15 @@ class_name DrinkGlow
 extends Node
 ## What the warmth of a drink looks like (#950). Steam and lantern light come out
 ## of the open flask, each mouthful glows its way down, and as the hearts come back
-## the warmth runs out from the chest through the whole body, with embers and curls
-## of steam going up round it. It dies down a little after the drink is over.
+## the warmth runs out from the chest through the whole body, with embers going
+## up round it. It dies down a little after the drink is over.
 ##
 ## It only listens: the [Eater] says when it begins, heals and ends. Broken off
 ## before the hearts came back, or hit at any time, it's gone in a moment. Between
 ## drinks it's hidden and doesn't run, and nothing of it is left on the character.
 
 const WARMTH: Shader = preload("res://shaders/drink_warmth.gdshader")
-const CURL: Shader = preload("res://shaders/drink_curl.gdshader")
+const STEAM: Shader = preload("res://shaders/drink_steam.gdshader")
 const HALO: Shader = preload("res://shaders/drink_halo.gdshader")
 const EMBER: Shader = preload("res://shaders/drink_ember.gdshader")
 ## The top of the flask, from its foot, in its own metres.
@@ -30,14 +30,12 @@ const REHEARSAL_FRAMES: int = 3
 @export_group("After the hearts come back, in seconds")
 ## How long the warmth takes to run through the body, and the last of it to go.
 @export var spread_seconds: float = 0.5
-@export var after_seconds: float = 1.5
-## How long the curls take to climb.
-@export var curl_seconds: float = 1.15
+@export var after_seconds: float = 1.1
 
 @export_group("How")
 @export var light_color: Color = Color(1.0, 0.68, 0.32)
-@export_range(0.0, 16.0) var flask_light: float = 0.65
-@export_range(0.0, 16.0) var warm_light: float = 3.6
+@export_range(0.0, 16.0) var flask_light: float = 0.4
+@export_range(0.0, 16.0) var warm_light: float = 2.2
 ## How quickly it's gone when it's broken off, in seconds.
 @export var fade_seconds: float = 0.15
 
@@ -62,7 +60,6 @@ var _neck: Vector3 = Vector3.ZERO
 var _body: ShaderMaterial = _painted(WARMTH)
 var _flask: ShaderMaterial = _painted(WARMTH)
 var _steam: MeshInstance3D = null
-var _curls: MeshInstance3D = null
 var _neck_halo: MeshInstance3D = null
 var _aura: MeshInstance3D = null
 var _embers: GPUParticles3D = null
@@ -107,7 +104,7 @@ func _process(delta: float) -> void:
 		_warmed += delta
 	if _is_fading:
 		_left = maxf(_left - delta / fade_seconds, 0.0)
-	if _left <= 0.0 or _warmed > maxf(after_seconds, curl_seconds):
+	if _left <= 0.0 or _warmed > maxf(_embers.lifetime, after_seconds):
 		_stop()
 		return
 	_follow()
@@ -139,13 +136,16 @@ func _on_began(food: ItemInstance) -> void:
 	_follow()
 	_paint()
 	_show(true)
+	# Not until the hearts are back: they would still hold the last ones it threw up.
+	_embers.hide()
 
 
 func _on_healed(_halves: int) -> void:
 	if not _is_running:
 		return
 	_warmed = 0.0
-	_embers.emitting = true
+	_embers.amount_ratio = 0.5 if GameSettings.steady_hud else 1.0
+	_embers.show()
 	_embers.restart()
 
 
@@ -187,15 +187,17 @@ func _follow() -> void:
 		_neck = _carried.global_transform * NECK
 	_steam.global_position = _neck
 	_neck_halo.global_position = _neck
-	_curls.global_transform = Transform3D(stands.basis.orthonormalized(), stands.origin)
 	_aura.global_position = _chest
 	_embers.global_position = stands.origin
 	_paint_at(_body, &"heart", _chest)
+	_paint_at(_body, &"lips", _mouth)
+	_put_body(&"chin_height", _mouth.y - 0.06)
 	_paint_at(_flask, &"heart", _neck)
 	_put(_aura, &"floor_height", stands.origin.y)
+	# The flask's is held over it, off the face and off the foot of the flask.
 	# Low in front, on the side away from the flask, so the ground takes most of it.
 	var ahead: Vector3 = stands.origin + stands.basis * Vector3(0.1, 0.62, -0.5)
-	_light.global_position = (_neck + Vector3.UP * 0.06 - stands.basis.z * 0.05).lerp(
+	_light.global_position = (_neck + Vector3.UP * 0.2 - stands.basis.z * 0.05).lerp(
 			ahead, smoothstep(-0.05, 0.1, _warmed))
 
 
@@ -212,7 +214,7 @@ func _paint() -> void:
 			gathered += clampf(down, 0.0, 1.0) / gulps_at.size()
 			if down > 0.0 and down < 1.0 and not calm:
 				sip = sin(down * PI)
-				_paint_at(_body, &"mouthful", _mouth.lerp(_chest, down * down * (3.0 - 2.0 * down)))
+				_paint_at(_body, &"mouthful", _mouth.lerp(_chest, lerpf(0.3, 1.0, smoothstep(0.0, 1.0, down))))
 	else:
 		gathered = smoothstep(_eater.heal_at - 0.45, _eater.heal_at, _gone)
 	var drunk: float = smoothstep(_eater.heal_at - 0.15, _eater.heal_at + 0.02, _gone)
@@ -233,17 +235,17 @@ func _paint() -> void:
 	_put_body(&"wave", wave * _left)
 	_put_body(&"after", after * _left)
 	_put_body(&"gathered", gathered * 0.8 * _left)
-	_put_body(&"mouthful_glow", sip * 1.25 * _left)
+	_put_body(&"mouthful_glow", sip * 1.7 * _left)
 	_flask.set_shader_parameter(&"gathered", flask * (0.75 + 0.35 * sip))
 	if flask > 0.0:
 		_light_flask()
 	_put(_steam, &"strength", opened * (1.0 - at_lips) * (1.0 - drunk) * _left)
-	_put(_steam, &"head", smoothstep(_eater.cork_at, _eater.cork_at + 0.3, _gone) * 1.15)
+	var puffed: float = clampf((_gone - _eater.cork_at) / 0.22, 0.0, 1.0)
+	_put(_steam, &"head", ease(puffed, 0.4) * 1.45)
+	_put(_steam, &"plump", 1.0 + 0.7 * sin(puffed * PI))
 	_put(_neck_halo, &"strength", flask * (0.65 + 0.35 * sip))
 	_put(_aura, &"strength", burst * (0.5 if calm else 1.0) * _left)
 	_aura.scale = Vector3(1.9, 2.2, 1.0) * (1.0 if calm else lerpf(0.75, 1.1, ease(minf(maxf(_warmed, 0.0) / 0.5, 1.0), 0.3)))
-	_put(_curls, &"strength", 0.0 if _warmed < 0.0 else _left)
-	_put(_curls, &"head", maxf(_warmed, 0.0) / curl_seconds * 1.75)
 	(_embers.material_override as ShaderMaterial).set_shader_parameter(&"strength", _left)
 	_light.light_energy = (flask * flask_light * (0.7 + 0.5 * gathered) \
 			+ burst * warm_light * (0.5 if calm else 1.0)) * _left
@@ -258,7 +260,8 @@ func _light_up() -> void:
 		wearer = _character
 	for node: Node in wearer.find_children("*", "MeshInstance3D", true, false):
 		var part: MeshInstance3D = node as MeshInstance3D
-		if part.material_overlay == null:
+		# What they carry keeps its own look: only what moves with the bones is them.
+		if part.material_overlay == null and (part.skin != null or wearer == _model):
 			part.material_overlay = _body
 			_lit.append(part)
 
@@ -313,7 +316,7 @@ func _find_bones() -> void:
 
 
 func _show(on: bool) -> void:
-	for piece: VisualInstance3D in [_steam, _curls, _neck_halo, _aura, _embers, _light]:
+	for piece: VisualInstance3D in [_steam, _neck_halo, _aura, _embers, _light]:
 		piece.visible = on
 
 
@@ -331,16 +334,12 @@ func _paint_at(paint: ShaderMaterial, setting: StringName, at: Vector3) -> void:
 
 func _build() -> void:
 	_flask.set_shader_parameter(&"gathered_size", 0.1)
-	_steam = _piece("Steam", _ribbons(_steam_lines(), 0.03), _painted(CURL))
-	_set_all(_steam, {&"cover": 0.62, &"light": 0.12, &"sway": 0.035, &"tail": 3.0,
-			&"outer": Color(1.0, 0.76, 0.46)})
-	_curls = _piece("Curls", _ribbons(_curl_lines(), 0.07), _painted(CURL))
-	_set_all(_curls, {&"cover": 0.62, &"light": 0.35, &"sway": 0.055, &"tail": 0.9})
+	_steam = _piece("Steam", _ribbons(_steam_lines(), 0.03), _painted(STEAM))
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
 	_neck_halo = _piece("NeckHalo", quad, _painted(HALO))
-	_neck_halo.scale = Vector3(0.42, 0.42, 1.0)
-	_set_all(_neck_halo, {&"cover": 0.32, &"light": 0.26, &"ragged": 0.3})
+	_neck_halo.scale = Vector3(0.6, 0.6, 1.0)
+	_set_all(_neck_halo, {&"cover": 0.4, &"light": 0.3, &"ragged": 0.3, &"behind": 0.2})
 	_aura = _piece("Aura", quad, _painted(HALO))
 	_set_all(_aura, {&"cover": 0.6, &"light": 0.3, &"ragged": 0.8, &"behind": 0.35})
 	_embers = _make_embers()
@@ -388,8 +387,8 @@ func _make_embers() -> GPUParticles3D:
 	rise.tangential_accel_max = 1.5
 	rise.damping_min = 0.2
 	rise.damping_max = 0.6
-	rise.scale_min = 0.45
-	rise.scale_max = 1.25
+	rise.scale_min = 0.8
+	rise.scale_max = 1.15
 	var size: Curve = Curve.new()
 	size.add_point(Vector2(0.0, 0.2))
 	size.add_point(Vector2(0.12, 1.0))
@@ -407,7 +406,7 @@ func _make_embers() -> GPUParticles3D:
 	quad.size = Vector2(0.095, 0.095)
 	var embers: GPUParticles3D = GPUParticles3D.new()
 	embers.name = "Embers"
-	embers.amount = 40
+	embers.amount = 26
 	embers.lifetime = 1.4
 	embers.one_shot = true
 	embers.explosiveness = 0.72
@@ -437,27 +436,13 @@ static func _steam_lines() -> Array[PackedVector3Array]:
 		for step: int in 17:
 			var up: float = step / 16.0
 			var turn: float = strand * TAU / 3.0 + up * 3.6
-			line.append(Vector3(cos(turn) * (0.008 + 0.035 * up), 0.3 * up * (1.0 - 0.18 * strand),
+			line.append(Vector3(cos(turn) * (0.008 + 0.035 * up), 0.22 * up * (1.0 - 0.18 * strand),
 					sin(turn) * (0.008 + 0.035 * up)))
 		lines.append(line)
 	return lines
 
 
-# Three curls climbing round the body, from the knees to over the head.
-static func _curl_lines() -> Array[PackedVector3Array]:
-	var lines: Array[PackedVector3Array] = []
-	for strand: int in 3:
-		var line: PackedVector3Array = PackedVector3Array()
-		for step: int in 41:
-			var up: float = step / 40.0
-			var turn: float = strand * TAU / 3.0 + 0.5 + up * (4.6 + 0.5 * strand)
-			var wide: float = 0.27 + 0.13 * sin(up * PI) - 0.13 * up * up
-			line.append(Vector3(cos(turn) * wide, 0.18 + 0.12 * strand + 1.2 * up, sin(turn) * wide))
-		lines.append(line)
-	return lines
-
-
-# One mesh of them all: see shaders/drink_curl.gdshader for what it holds.
+# One mesh of them all: see shaders/drink_steam.gdshader for what it holds.
 static func _ribbons(lines: Array[PackedVector3Array], half_width: float) -> ArrayMesh:
 	var points: PackedVector3Array = PackedVector3Array()
 	var ways: PackedVector3Array = PackedVector3Array()

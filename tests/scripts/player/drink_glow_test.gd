@@ -86,6 +86,28 @@ func test_it_can_start_again_while_the_last_one_fades() -> void:
 	assert_bool(_glow(player).is_fading()).is_false()
 
 
+func test_no_ember_shows_before_the_hearts_are_back() -> void:
+	var player: Player3D = _hurt_holding(NightFlask.full())
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 60)
+	var embers: GPUParticles3D = _glow(player).get_node(^"Embers") as GPUParticles3D
+	# The second drink follows straight on from the first one's embers.
+	for drink: int in 2:
+		assert_bool(_eater(player).begin()).is_true()
+		for tick: int in 10:
+			assert_bool(embers.visible).is_false()
+			await physics_ticks(runner, 5)
+		await _eater(player).healed
+		assert_bool(embers.visible).is_true()
+		_eater(player).stop()
+		await physics_ticks(runner, 5)
+		duellist_of(player).hearts.hurt(2)
+		player.toolbar.add(NightFlask.full())
+		for slot: int in Toolbar.SLOT_COUNT:
+			if not _eater(player).has_food_in_hand():
+				player.toolbar.select(slot)
+
+
 func test_solid_food_warms_you_without_any_steam() -> void:
 	var jar: ItemInstance = ItemInstance.new(JAR)
 	jar.contents.add_item(ItemInstance.new(CRAB, 2))

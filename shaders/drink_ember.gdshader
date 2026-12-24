@@ -10,7 +10,8 @@ void vertex() {
 	// Each one leans its own way.
 	float lean = float(INSTANCE_ID) * 2.4;
 	VERTEX.xy = mat2(vec2(cos(lean), sin(lean)), vec2(-sin(lean), cos(lean))) * VERTEX.xy;
-	float size = length(MODEL_MATRIX[0].xyz);
+	// A few big ones among sparks.
+	float size = length(MODEL_MATRIX[0].xyz) * (INSTANCE_ID % 4 == 0 ? 1.3 : 0.55);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1],
 			INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	VERTEX *= size;
