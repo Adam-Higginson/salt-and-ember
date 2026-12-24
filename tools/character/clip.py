@@ -12,7 +12,7 @@ how long, does its last pose match its first for a loop, do planted feet slide) 
 evidence/sheet.png, the character in the clip across its length. SOURCE is a Meshy
 text-to-motion file (.fbx prime, .bvh swift: Blender turns it into a GLB) or a GLB already on
 a Meshy rig (a bought library clip; --kind=meshy, the default for a GLB) or on another
-skeleton (--kind=motion_smpl|motion_bvh|ual). CLIP is the name the game asks for ("Pull_Rope").
+skeleton (--kind=meshy_fingers|motion_smpl|motion_bvh|ual). CLIP is the name the game asks for ("Pull_Rope").
 A file with several clips needs --take=ANIM, the clip in it to use. --travels says the clip
 carries the character somewhere (a walk), so planted feet may move.
 
@@ -37,7 +37,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import character as C  # noqa: E402  (its helpers, and its ROOT, which the tests move)
 
-KINDS = ("meshy", "motion_smpl", "motion_bvh", "ual")
+KINDS = ("meshy", "meshy_fingers", "motion_smpl", "motion_bvh", "ual")
 NEEDED = ("clip.glb", "clip.glb.import", "source.json", "checks.json", "parts.tres")
 CLIP_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 MEASURE = "res://scenes/tools/clip_measure.tscn"

@@ -63,14 +63,42 @@ var done: StringName = &"":
 		done = value
 		update_configuration_warnings()
 
+## Somebody who has to be here first: it waits, with the player still standing in
+## it, until they are within [member company_within] metres. Empty waits for nobody.
+@export var company: Node3D
+## How near [member company] has to come, in metres.
+@export var company_within: float = 4.0
+## The longest it waits for them, in seconds, so nobody lost can stop the story.
+@export var company_patience: float = 12.0
+
 var _fired: bool = false
+# Who is standing in it while it waits for company, and for how long they have.
+var _waiting: Player3D = null
+var _waited: float = 0.0
 
 
 func _ready() -> void:
+	set_physics_process(false)
 	if Engine.is_editor_hint():
 		_fill_id.call_deferred()
 		return
 	body_entered.connect(_on_body_entered)
+	body_exited.connect(_on_body_exited)
+
+
+func _physics_process(delta: float) -> void:
+	_waited += delta
+	if not has_company() and _waited < company_patience:
+		return
+	# Somebody may still be talking: keep trying for as long as it would play.
+	if play_for(_waiting) or not is_ready_to_play():
+		_stop_waiting()
+
+
+## Whether [member company] is here, or it needs nobody.
+func has_company() -> bool:
+	return company == null or not is_instance_valid(company) \
+			or global_position.distance_to(company.global_position) <= company_within
 
 
 ## For [StoryEntityId]: this entity's id.
@@ -142,8 +170,24 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 func _on_body_entered(body: Node3D) -> void:
 	var player: Player3D = body as Player3D
-	if player != null:
+	if player == null:
+		return
+	if has_company() or not is_ready_to_play():
 		play_for(player)
+		return
+	_waiting = player
+	_waited = 0.0
+	set_physics_process(true)
+
+
+func _on_body_exited(body: Node3D) -> void:
+	if body == _waiting:
+		_stop_waiting()
+
+
+func _stop_waiting() -> void:
+	_waiting = null
+	set_physics_process(false)
 
 
 # Only assigns when there is a new id: assigning an empty one again would run the

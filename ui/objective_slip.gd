@@ -33,7 +33,7 @@ const STEP_GAP: float = 0.5
 const READ_SECONDS: float = 6.0
 const FADE_SECONDS: float = 1.2
 const RISE_SECONDS: float = 0.15
-const FAINT: float = 0.65
+const FAINT: float = 0.9
 const TICK_SECONDS: float = 0.35
 ## How long a finished slip stays to be seen, and how long one takes to slide.
 const HOLD_SECONDS: float = 1.3
@@ -235,26 +235,30 @@ func _draw() -> void:
 		at.y += _words(_now.steps[i]).get_size().y + STEP_GAP
 
 
-# Darkest at the screen's edge and gone by the first letters, so there is no
-# panel to see. High contrast has a solid one.
+# Even behind all of the words, so they read over a pale wall as well as over
+# grass, then gone to the left of them, so there is no panel to see. High contrast has a solid one.
 func _draw_shade(body: Rect2) -> void:
 	if GameSettings.high_contrast:
 		draw_rect(body.grow_individual(5, 3, MARGIN, 3), EDGE)
 		return
-	var box: Rect2 = body.grow_individual(18, 0, MARGIN, 0)
-	var dark: Color = Color(EDGE, 0.34)
+	var box: Rect2 = body.grow_individual(22, 0, MARGIN, 0)
+	var dark: Color = Color(EDGE, 0.42)
 	var clear: Color = Color(EDGE, 0.0)
 	var soft: float = 9.0
 	var left: float = box.position.x
 	var right: float = box.end.x
+	var words: float = body.position.x
 	var rows: Array[float] = [box.position.y - soft, box.position.y + soft * 0.5,
 			box.end.y - soft * 0.5, box.end.y + soft]
 	for i: int in 3:
 		var above: Color = clear if i == 0 else dark
 		var below: Color = clear if i == 2 else dark
-		draw_polygon(PackedVector2Array([Vector2(left, rows[i]), Vector2(right, rows[i]),
-				Vector2(right, rows[i + 1]), Vector2(left, rows[i + 1])]),
+		draw_polygon(PackedVector2Array([Vector2(left, rows[i]), Vector2(words, rows[i]),
+				Vector2(words, rows[i + 1]), Vector2(left, rows[i + 1])]),
 				PackedColorArray([clear, above, below, clear]))
+		draw_polygon(PackedVector2Array([Vector2(words, rows[i]), Vector2(right, rows[i]),
+				Vector2(right, rows[i + 1]), Vector2(words, rows[i + 1])]),
+				PackedColorArray([above, above, below, below]))
 
 
 func _write(lines: TextParagraph, at: Vector2, colour: Color) -> void:

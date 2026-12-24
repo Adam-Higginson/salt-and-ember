@@ -103,7 +103,7 @@ func test_the_game_as_it_is_has_no_problems() -> void:
 func test_the_names_a_script_uses_match_the_cue_handlers() -> void:
 	assert_str(StoryCheck.PLAYER).is_equal(ActorCues.PLAYER)
 	assert_str(StoryCheck.LANTERN).is_equal(ActorCues.LANTERN)
-	assert_str(StoryCheck.FREE_SHOT).is_equal(ShotCues.FREE)
+	assert_array(Array(StoryCheck.FREE_SHOTS)).is_equal([ShotCues.FREE, ShotCues.BEHIND])
 
 
 func test_the_registry_reads_each_kind_of_line() -> void:

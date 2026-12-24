@@ -5,6 +5,7 @@ extends GameTestSuite
 ## step. Walked for real, with the island's own collision and story triggers.
 
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
+const Facade = preload("res://scripts/intro/nells_facade.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
@@ -79,6 +80,25 @@ func test_each_inside_window_is_paired_with_its_own_outside_view() -> void:
 		assert_array(pane.house_walls).contains([_world.get_node(^"Island/Cottage3")])
 
 
+# Left open for you by nells_door, and shut again if you wander off instead.
+func _check_the_door_left_open_shuts_behind_you(player: Player3D) -> void:
+	var step: Vector3 = player.global_position
+	var facade: Node = null
+	for node: Node in _world.find_children("*", "Node3D", true, false):
+		if node.get_script() == Facade:
+			facade = node
+	facade.call("_cue", &"walk", PackedStringArray(["twin", "nells_door"]))
+	facade.call("_ended", &"nells_door")
+	await physics_ticks(_runner, 45)
+	var hinge: Node3D = facade.get("_pivot")
+	assert_float(absf(hinge.rotation.y)).is_greater(1.0)
+	place_player_3d(_runner, _mark("cine_way_on").global_position)
+	await physics_ticks(_runner, 60)
+	assert_float(absf(hinge.rotation.y)).is_less(0.05)
+	place_player_3d(_runner, step)
+	await physics_ticks(_runner, 10)
+
+
 func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
 	var storeys: StoreyLights = _world.get_node(^"NellsCottage/StoreyLights") as StoreyLights
 	assert_object(storeys).is_not_null()
@@ -103,6 +123,7 @@ func test_the_door_takes_you_into_the_kitchen_and_back_out() -> void:
 	var cottage: Node3D = _world.get_node(^"NellsCottage") as Node3D
 	assert_bool(cottage.visible).override_failure_message(
 			"Nell's kitchen hangs in the sky before you've gone in.").is_false()
+	await _check_the_door_left_open_shuts_behind_you(player)
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")) \
 			.override_failure_message("Nell's door didn't open once your twin had gone in.").is_true()
 	assert_bool(await _until_near(player, arrival)) \

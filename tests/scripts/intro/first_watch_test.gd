@@ -422,6 +422,8 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		world.title.press()
 		world.title.choice.choose(body)
 		await physics_ticks(runner, 45)
+		# Nell gives you your grandad's knife at supper: you haven't got it yet.
+		assert_bool(world.walk.player.toolbar.has_tool(&"chefs_knife")).is_false()
 		var talk: Conversation = world.walk.conversation
 		# Start at the last shot, retaining the selected sibling and real HUD.
 		talk.stop()
@@ -429,7 +431,7 @@ func test_bench_holds_until_a_separate_stand_press() -> void:
 		twin.set_present(true)
 		twin.global_transform = world.walk.film_seat.global_transform
 		assert_bool(talk.play(HomeWalk.OPENING_FILM, world.walk.player, &"time_to_go")).is_true()
-		for tick: int in 150:
+		for tick: int in 300:
 			if talk.section() == &"seat":
 				break
 			if talk.is_showing_words():
@@ -651,6 +653,14 @@ func _favours_moment() -> HomeWaters:
 	BeatStarter.prepare(preset, world, Game.dialogue, Game.quests)
 	world.walk.hand_over_seconds = 0.1
 	return world
+
+
+func test_the_view_follows_a_twin_ahead_and_never_swings_back_to_one_behind() -> void:
+	var twin: Vector3 = Vector3(0, 0, -5)
+	var next: Vector3 = Vector3(0, 0, -9)
+	assert_bool(Watch.follows(Vector3.ZERO, twin, next)).is_true()
+	assert_bool(Watch.follows(Vector3(0, 0, -8), twin, next)).is_false()
+	assert_bool(Watch.follows(Vector3(0, 0, 40), twin, next)).is_false()
 
 
 func _moment(id: StringName) -> HomeWaters:

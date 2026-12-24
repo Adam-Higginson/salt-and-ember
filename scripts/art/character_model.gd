@@ -153,9 +153,14 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 ## Sitting_Idle with the back, head and arms moved (tools/anim/bench_clips.py),
 ## so they take the same corrections as it does.
 const BENCH_CLIPS: String = "Bench_"
+## Clips that begin or end on a walk, with the body turned another way from the
+## character's own (tools/anim/opening_clips.py): they go in and out through
+## [PoseCarry] rather than a blend.
+const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 ## A whole character's clips that play once; every other loops.
-const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Climb_Over", "Dip_Pot", "Flare_Flinch",
-		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
+const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
+		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
+		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
@@ -458,6 +463,8 @@ var _chop_arm: ArmReach = null
 var _chop_lean: float = 0.0
 ## What turns the head when it watches something.
 var _head: HeadLook = null
+## Only on somebody who has [constant CARRIED_CLIPS].
+var _carry: PoseCarry = null
 ## What lets the legs hang when afloat.
 var _legs: FloatingLegs = null
 var _duellist: Duellist = null
@@ -1049,6 +1056,11 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	# Sitting down runs on into it while the weight is still settling.
 	if leaning and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY):
 		blend = 0.65
+	if _is_carried(anim_name):
+		_start_carry()
+		# Stopping forgets the blend: the carry does that.
+		_animator.stop(true)
+		blend = 0.0
 	_animator.play(full, blend)
 	return true
 
@@ -1066,6 +1078,8 @@ func settle_direct(elapsed: float) -> void:
 	_animator.stop(true)
 	_animator.play(clip, 0.0)
 	_animator.seek(at, true)
+	if _carry != null:
+		_carry.forget()
 	_settle_hair(false)
 
 
@@ -1095,6 +1109,8 @@ func turn_head(to: float, seconds: float = 0.0) -> void:
 
 ## Gives the move driver the character back after [method direct].
 func release_pose() -> void:
+	if is_carried():
+		_start_carry()
 	_directed = false
 	_restore_loop()
 
@@ -1703,6 +1719,7 @@ func _hook_whole() -> void:
 	_place_hands()
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
+	_add_carry()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
 	_arm.upper_bone = StringName(_bone("upperarm_l"))
@@ -2821,6 +2838,35 @@ func _aim_lifts() -> void:
 func _follow_directed() -> void:
 	if _directed_to_idle and not _animator.is_playing():
 		release_pose()
+
+
+## Whether a cutscene has them in one of the [constant CARRIED_CLIPS].
+func is_carried() -> bool:
+	return _directed and _animator != null and _is_carried(current_clip())
+
+
+func _is_carried(anim_name: StringName) -> bool:
+	for start: String in CARRIED_CLIPS:
+		if anim_name.begins_with(start):
+			return true
+	return false
+
+
+func _start_carry() -> void:
+	if _carry != null:
+		_carry.start()
+
+
+# First under the skeleton, so the head and the arms still have the last word.
+func _add_carry() -> void:
+	_carry = null
+	for known: StringName in _whole_moves.get_animation_list():
+		if _is_carried(known):
+			_carry = PoseCarry.new()
+			_carry.name = "PoseCarry"
+			_carry.hips = skeleton.find_bone(_bone("pelvis"))
+			skeleton.add_child(_carry)
+			return
 
 
 # Puts back how the directed clip looped before the cutscene changed it.

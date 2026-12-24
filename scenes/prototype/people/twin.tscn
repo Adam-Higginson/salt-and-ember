@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/characters/cast/twin_girl.tres" id="4_girl"]
 [ext_resource type="Script" path="res://scripts/people/twin_look.gd" id="5_look"]
 [ext_resource type="Resource" path="res://data/people/twin.tres" id="6_person"]
+[ext_resource type="Script" path="res://scripts/people/footfalls.gd" id="7_feet"]
 
 [node name="Twin" instance=ExtResource("1_islander")]
 person = ExtResource("6_person")
@@ -33,4 +34,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 who = &"twin"
 
 [node name="Animator" parent="." index="5" node_paths=PackedStringArray("character")]
+character = NodePath("../Model/Character")
+
+[node name="Footfalls" type="Node" parent="." node_paths=PackedStringArray("character")]
+editor_description = "The sound of their feet: the player's own steps, quieter, from where they are."
+script = ExtResource("7_feet")
 character = NodePath("../Model/Character")

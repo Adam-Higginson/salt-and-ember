@@ -10,6 +10,8 @@ const DOOR_AT: Vector3 = Vector3(-0.98, -0.35, 1.56)
 const GLASS_AT: Vector3 = Vector3(1.27, 0.43, 1.59)
 const DOOR_SIZE: Vector2 = Vector2(1.15, 2.1)
 const RANGE: float = 18.0
+## How far off the camera is when the door left open for you shuts, in metres.
+const HELD_FROM: float = 10.5
 ## The stone steps outside the front door, going down: how far out each point is
 ## (z) and how high (y), in the room's space. Its last point is in the grass.
 const STEPS_DOWN: Array[Vector2] = [Vector2(-3.5, 0.02), Vector2(-4.6, -0.02),
@@ -22,6 +24,8 @@ const STEPS_TO: float = 1.4
 const STEPS_LAYER: int = 1 << 31
 
 var _display: Node3D
+# Whether the door stands open for the player to follow their twin in.
+var _held: bool = false
 var _outer_leaf: Node3D
 var _hinge: Tween
 ## The wind has the front door, or null.
@@ -92,6 +96,11 @@ func _process(delta: float) -> void:
 		_pivot.rotation.y = wind.angle
 		_preview_leaf.rotation.y = wind.angle
 	var eye: Camera3D = get_viewport().get_camera_3d()
+	# Walk off instead, and it shuts before the view through it stops being drawn.
+	if _held and eye and eye.global_position.distance_to(
+			($Window as Node3D).global_position) > HELD_FROM:
+		_held = false
+		_swing(false)
 	var near_house: bool = eye and not _room.visible and (
 			eye.global_position.distance_to(_house.global_position) < RANGE)
 	if near_house and not _display:
@@ -280,7 +289,9 @@ func _cue(command: StringName, args: PackedStringArray) -> void:
 
 
 func _ended(tree: StringName) -> void:
-	if tree in [&"into_nells", &"out_of_nells", &"nells_door"]:
+	# After nells_door it stays open: your twin has just gone in, and you follow.
+	_held = tree == &"nells_door"
+	if tree in [&"into_nells", &"out_of_nells"]:
 		_swing(false)
 
 

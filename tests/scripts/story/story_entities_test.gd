@@ -86,6 +86,41 @@ func test_a_trigger_waits_for_its_condition() -> void:
 	assert_bool(trigger.is_ready_to_play()).is_false()
 
 
+## A trigger that waits for somebody, with the player already standing in it.
+func _waiting_trigger(company_at: Vector3) -> StoryTrigger:
+	var trigger: StoryTrigger = _trigger()
+	trigger.company = auto_free(Node3D.new())
+	add_child(trigger.company)
+	trigger.company.position = company_at
+	add_child(trigger)
+	var player: Player3D = auto_free(Player3D.new())
+	trigger.body_entered.emit(player)
+	return trigger
+
+
+func test_a_trigger_waits_for_its_company_then_goes_off_under_the_waiting_player() -> void:
+	var trigger: StoryTrigger = _waiting_trigger(Vector3(30.0, 0.0, 0.0))
+	trigger._physics_process(0.1)
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_false()
+
+	trigger.company.position = Vector3(1.0, 0.0, 0.0)
+	trigger._physics_process(0.1)
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_true()
+
+
+func test_a_trigger_whose_company_never_comes_goes_off_anyway() -> void:
+	var trigger: StoryTrigger = _waiting_trigger(Vector3(30.0, 0.0, 0.0))
+	trigger._physics_process(trigger.company_patience + 0.1)
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_true()
+
+
+func test_a_player_who_walks_off_isnt_waited_with() -> void:
+	var trigger: StoryTrigger = _waiting_trigger(Vector3(30.0, 0.0, 0.0))
+	trigger.body_exited.emit(trigger._waiting)
+	assert_bool(trigger.is_physics_processing()).is_false()
+	assert_bool(Game.dialogue.is_set(&"home_fish")).is_false()
+
+
 # ---- speech spot ---------------------------------------------------------------
 
 func _speech_world(spot: SpeechSpot) -> Speaker:

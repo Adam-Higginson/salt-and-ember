@@ -12,8 +12,9 @@ extends Node3D
 ## reused, so a quiet day costs next to nothing.
 
 const SHADER: Shader = preload("res://shaders/wind_streak.gdshader")
-## Points along each ribbon.
-const SEGMENTS: int = 28
+## Points along each ribbon: enough that the loop, which has a fifth of them, is
+## round and not a bent wire.
+const SEGMENTS: int = 96
 ## The most streaks alive at once.
 const MAX_STREAKS: int = 16
 ## Under this push the air is taken to be dead calm and nothing spawns.

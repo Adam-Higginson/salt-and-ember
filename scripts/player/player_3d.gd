@@ -141,6 +141,7 @@ var _mantle_by: Vector3 = Vector3.ZERO
 var _mantle_time: float = 0.0
 var _takeoff: Vector3 = Vector3.ZERO
 var _track_drop: bool = false
+var _turning: Tween = null
 var _aim: Vector3 = Vector3.ZERO
 var _drive: Vector3 = Vector3.ZERO
 var _carry: Vector3 = Vector3.ZERO
@@ -560,12 +561,27 @@ func is_stumbling() -> bool:
 ## Turns the model to face [param point], a place in the world, at once
 ## (to face whoever you're talking to).
 func face_towards(point: Vector3) -> void:
+	if _turning != null:
+		_turning.kill()
 	var away: Vector3 = point - global_position
 	away.y = 0.0
 	if away.length() < 0.01:
 		return
 	_aim = Vector3.ZERO
 	_model.global_rotation.y = atan2(-away.x, -away.z)
+
+
+## Turns the model to face [param point] over [param seconds], for a turn the
+## camera can see. [method face_towards] cuts it short.
+func turn_towards(point: Vector3, seconds: float) -> void:
+	var from: float = _model.global_rotation.y
+	face_towards(point)
+	var to: float = _model.global_rotation.y
+	_model.global_rotation.y = from
+	_turning = create_tween()
+	_turning.tween_method(func(done: float) -> void:
+		_model.global_rotation.y = lerp_angle(from, to, done), 0.0, 1.0, seconds) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Puts a hand out to what's just been used (a door, a lock, a log for the fire), if

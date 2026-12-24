@@ -4,6 +4,8 @@
 @fade out 0.4
 @show nells_cottage
 @place player kitchen_player
+# Look into the room, at Nell, and not back at the door you came in by.
+@shot behind
 ? home_asked
 -> empty
 @show nell

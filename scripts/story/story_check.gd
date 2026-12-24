@@ -60,12 +60,12 @@ const HOME: String = "home"
 ## they aren't checked: a wrong one is a warning in the game when it plays.
 const KID_ACTORS: PackedStringArray = ["player", "twin"]
 const CHARACTER_FOLDER: String = "res://data/characters"
-## What a script calls the player and the lantern, and the camera's free shot. The
+## What a script calls the player and the lantern, and the shots that give the camera back. The
 ## same as [ActorCues] and [ShotCues] say, written out here so this can be read
 ## without the game's autoloads (a test keeps them in step).
 const PLAYER: String = "player"
 const LANTERN: String = "lantern"
-const FREE_SHOT: String = "free"
+const FREE_SHOTS: PackedStringArray = ["free", "behind"]
 const DIALOGUE_FOLDER: String = "res://data/dialogue"
 const SCRIPT_FOLDERS: PackedStringArray = ["res://scripts", "res://ui"]
 const SCENE_FOLDERS: PackedStringArray = ["res://scenes"]
@@ -669,7 +669,7 @@ func _check_cue(step: DialogueStep, place: String) -> void:
 					"@%s %s: no AnimationPlayer in the group 'clips' has a clip called '%s'%s"
 					% [cue, step.args[0], step.args[0], _near(step.args[0], _clips.keys())])
 	elif cue == "shot" and not step.args.is_empty():
-		if step.args[0] != FREE_SHOT and not _shots.has(step.args[0]):
+		if not FREE_SHOTS.has(step.args[0]) and not _shots.has(step.args[0]):
 			_add(Severity.ERROR, &"shot", place,
 					"@shot %s: no Marker3D or Camera3D in the group 'shots' is called that%s"
 					% [step.args[0], _near(step.args[0], _shots.keys())])

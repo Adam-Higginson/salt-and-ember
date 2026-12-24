@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SoundClip" format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/sound_clip.gd" id="1_clip"]
+
+[resource]
+script = ExtResource("1_clip")
+title = "The great chain takes the weight"
+recording = "res://assets/third_party/elevenlabs/opening/chain_groan.ogg"
+volume_db = -6.0
+pitch_scale = 1.0

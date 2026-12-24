@@ -200,6 +200,19 @@ func test_face_turns_the_player_towards_a_mark() -> void:
 	assert_float(angle_difference(model.global_rotation.y, -PI / 2.0)).is_equal_approx(0.0, 0.01)
 
 
+func test_a_timed_face_turns_the_player_round_over_that_long() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	var start: Vector3 = _player.facing
+
+	play_cutscene(_conversation, _player, "@face player doorway 0.4\nheron: Hm.")
+	assert_vector(_player.facing).is_equal_approx(start, Vector3(0.1, 0.1, 0.1))
+	await physics_ticks(runner, 45)
+
+	assert_vector(_player.facing).is_equal_approx(Vector3.RIGHT, Vector3(0.02, 0.02, 0.02))
+
+
 func test_a_prop_can_be_shown_hidden_and_placed_like_anyone_else() -> void:
 	_build()
 	var prop: Node3D = Node3D.new()

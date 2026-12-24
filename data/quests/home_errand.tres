@@ -19,7 +19,7 @@ id = &"asked"
 done_when = "home_asked"
 hint_target = &"twin"
 nudge = &"nudge_asked"
-objective = "Ask your twin at the cottage about supper."
+objective = "Ask Clem about supper."
 journal = "Everyone's heading home. I'll meet my twin at our cottage and see what's needed for supper."
 
 [sub_resource type="Resource" id="Give_herring"]

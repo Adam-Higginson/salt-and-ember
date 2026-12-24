@@ -34,7 +34,7 @@ const BREAK_WORDS: Dictionary[String, bool] = {
 
 ## How each cue is written, by name. Shown when a script gets one wrong.
 const USAGE: Dictionary[StringName, String] = {
-	&"shot": "@shot stove_nook or @shot free, with 'cut' after to cut instead of glide",
+	&"shot": "@shot stove_nook, @shot free or @shot behind, with 'cut' after to cut instead of glide",
 	&"fade": "@fade out, @fade in or @fade white, with seconds after if you like: @fade in 2.0",
 	&"title": "@title Somewhere at sea",
 	&"wait": "@wait 1.5",
@@ -48,7 +48,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"wait_for": "@wait_for interact or @wait_for any, with a prompt after if you like: "
 			+ "@wait_for interact Take his hand",
 	&"place": "@place heron doorway",
-	&"face": "@face heron player",
+	&"face": "@face heron player, or @face player doorway 0.7 to turn over 0.7 seconds",
 	&"hide": "@hide heron",
 	&"show": "@show heron",
 	&"home": "@home heron",
@@ -148,8 +148,11 @@ static func _fits(cue: StringName, args: PackedStringArray) -> bool:
 					and (args.size() == 1 or _is_seconds(args[1]))
 		&"wait_for":
 			return not args.is_empty() and ["interact", "any"].has(args[0])
-		&"place", &"face", &"go", &"walk", &"send":
+		&"place", &"go", &"walk", &"send":
 			return args.size() == 2
+		&"face":
+			return args.size() == 2 or (args.size() == 3 and args[0] == "player"
+					and args[2].is_valid_float())
 		&"lead":
 			return args.size() == 2 or (args.size() == 3 and args[2] == "run")
 		&"anim":

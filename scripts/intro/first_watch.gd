@@ -13,6 +13,8 @@ const ROUTE: Array[StringName] = [&"home_bedtime",
 ## Those near the bench, kept quiet after the film until you walk away from it.
 const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", &"Dot"]
 
+# Whether they have turned the view for themselves yet.
+var _steers: bool = false
 var _guides: Array[Guide] = []
 var _hushed: Dictionary[Crewmate, bool] = {}
 var _filming: bool = false
@@ -140,6 +142,7 @@ func _ready() -> void:
 		observer.watch(whale, _walk)
 	Notes.restore(Game.dialogue, Game.quests)
 	_walk.came_ashore.connect(_restore)
+	_walk.came_ashore.connect(_teach_walking)
 	if _walk.conversation != null:
 		_walk.conversation.started.connect(_start_film)
 		_walk.conversation.ended.connect(_end_film)
@@ -204,6 +207,31 @@ func _physics_process(delta: float) -> void:
 		return
 	for guide: Guide in _guides:
 		guide.intercept(_walk.player, delta)
+	_look_after_the_twin(delta)
+
+
+# Nobody knows yet to look round for themselves: while your twin runs ahead to
+# Nell's the view eases after them, until the first time you turn it yourself.
+func _look_after_the_twin(delta: float) -> void:
+	var rig: CameraRig = _walk.player.camera_rig
+	if rig.is_steered():
+		_steers = true
+	if _steers or Game.dialogue.is_set(&"home_at_nells") or not _twin.is_visible_in_tree():
+		return
+	var walker: PersonWalker = _twin.get_node_or_null(^"Walker") as PersonWalker
+	if walker == null or not walker.is_leading:
+		return
+	var way: PackedVector3Array = walker.remaining()
+	if follows(_walk.player.global_position, _twin.global_position,
+			way[0] if not way.is_empty() else _twin.global_position):
+		rig.follow_heading(_twin.global_position - _walk.player.global_position, delta)
+
+
+## Whether the view should ease from [param from] to a twin at [param twin] who
+## is making for [param next]: near enough to be following, and not in front.
+static func follows(from: Vector3, twin: Vector3, next: Vector3) -> bool:
+	var apart: float = from.distance_to(twin)
+	return apart > 2.2 and apart < 12.0 and (from - twin).dot(next - twin) <= 0.0
 
 
 func _process(delta: float) -> void:
@@ -231,6 +259,14 @@ func _process(delta: float) -> void:
 	_news.show_if(exploring and _has_journal())
 	_slip.step(Game.dialogue.is_set(&"home_first_watch") and exploring
 			and (_fighter == null or _fighter.woodland_opponent == null), delta)
+
+
+# The first time you have your own feet, and again after a load on that walk.
+func _teach_walking() -> void:
+	var hints: ControlHints = get_node_or_null(^"../../Story/ControlHints") as ControlHints
+	if hints != null and Game.quests.is_active(&"home_errand") \
+			and not Game.dialogue.is_set(&"home_at_nells"):
+		hints.teach_walking()
 
 
 func _write_objective() -> void:
