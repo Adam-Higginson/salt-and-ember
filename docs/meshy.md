@@ -113,7 +113,7 @@ Meshy always hands back a one-metre model, so each is scaled by `fit_size` (thes
 | Model | File (`assets/third_party/meshy/...`) | Scene | Size (m) | Attach points | Composes with | Credits |
 |---|---|---|---|---|---|---|
 | Rowboat hull | `rowboat_hull/model/model.glb` | `scenes/prototype/intro/rowboat.tscn` (`HullModel`) | 3.4 long, 1.3 wide | `BowPole/LanternHook` (the ring on the bow pole's arm), `OarlockPort`, `OarlockStarboard` | oar x2, `lantern_body` | 15 |
-| Oar | `oar/model/model.glb` | the same scene (`OarModel`, twice) | 2.8 long | its collar sits on the oarlock | rowboat hull | 15 |
+| Oar | `oar/model/model.glb`; the boat draws `oar_slim`, its handle thinned by `tools/anim/slim_oar.py` (#989) | the same scene (`OarModel`, twice) | 2.8 long | its collar sits on the oarlock | rowboat hull | 15 |
 | Cottage | `cottage/model/model.glb` | `scenes/props/home/cottage.tscn` (x5) | 6.8 x 9 x 5.6 | `SmokeOut`, `WindowUpper`, `WindowLower`, `WindowLight` | hydrangea pots | 15 |
 | Home cottage | `jetty_cottage/model/model.glb` | `scenes/props/home/jetty_cottage.tscn` | 8.1 x 5.2 x 6.3 | `LanternHook` (door bracket), `SiblingVoice`, `BigWindow`, `WindowLight`, `SmokeOut` | hydrangea pots, `lantern.tscn` | 15 |
 | Hydrangea pots | `hydrangea_pots/model/model.glb` | `scenes/props/home/hydrangea_pots.tscn` | 1.2 x 1.07 x 0.9 | none | cottages (doors, steps) | 15 |
