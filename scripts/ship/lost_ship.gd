@@ -641,6 +641,7 @@ func _wire_the_furnace() -> void:
 		var held: ItemInstance = who.arms.top()
 		if not _is(LAID) and held != null and held.item.id == FIREWOOD:
 			who.arms.take_top()
+			who.reach_out()
 			sounds.play_at(&"door_knock_2", furnace.global_position, -10.0)
 			Game.dialogue.set_flag(LAID))
 	furnace.interacted.connect(func(_who: Player3D) -> void:

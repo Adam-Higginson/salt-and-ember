@@ -67,10 +67,12 @@ func has_key() -> bool:
 	return key_flag == &"" or Game.dialogue.is_set(key_flag)
 
 
-## Opens it for [param _who] if they have the key. Returns whether it did.
-func try_open(_who: Player3D = null) -> bool:
+## Opens it for [param who] if they have the key. Returns whether it did.
+func try_open(who: Player3D = null) -> bool:
 	if is_open:
 		return false
+	if who != null:
+		who.reach_out()
 	if not has_key():
 		_rattle = 0.6
 		_play(rattle_sound)

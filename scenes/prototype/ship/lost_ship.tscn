@@ -126,6 +126,9 @@ size = Vector3(1.5, 1.8, 1.4)
 [sub_resource type="BoxShape3D" id="FireReach"]
 size = Vector3(1.0, 1.0, 0.9)
 
+[sub_resource type="BoxMesh" id="StepPlinth"]
+size = Vector3(0.66, 0.135, 0.45)
+
 [sub_resource type="CylinderMesh" id="TubMesh"]
 top_radius = 0.25
 bottom_radius = 0.19
@@ -261,20 +264,20 @@ visible = false
 surface_material_override/0 = ExtResource("wool")
 
 [node name="AtHisDoor" type="Marker3D" parent="."]
-position = Vector3(1.9, 8.6, 5.9)
 script = ExtResource("speaker")
+position = Vector3(1.9, 8.6, 5.9)
 who = &"heron"
 shown_name = "A voice"
 
 [node name="ThroughTheBoards" type="Marker3D" parent="."]
-position = Vector3(0.6, 5.2, 1.6)
 script = ExtResource("speaker")
+position = Vector3(0.6, 5.2, 1.6)
 who = &"heron"
 shown_name = "Overhead"
 
 [node name="AftHatch" type="Node3D" parent="." node_paths=PackedStringArray("leaves", "padlock", "barrier", "reach")]
-position = Vector3(5.55, 6.6, 0.9)
 script = ExtResource("lock")
+position = Vector3(5.55, 6.6, 0.9)
 leaves = [NodePath("../Model/HatchAftIn"), NodePath("../Model/HatchAftOut")]
 turns = PackedVector3Array(0, 0, 108, 0, 0, -100)
 padlock = NodePath("../Model/PadlockAft")
@@ -303,8 +306,8 @@ position = Vector3(0, 0.5, 0)
 shape = SubResource("LockReach")
 
 [node name="ForeHatch" type="Node3D" parent="." node_paths=PackedStringArray("leaves", "padlock", "barrier", "reach")]
-position = Vector3(0, 3.6, -10.8)
 script = ExtResource("lock")
+position = Vector3(0, 3.6, -10.8)
 leaves = [NodePath("../Model/HatchForePort"), NodePath("../Model/HatchForeStarboard")]
 turns = PackedVector3Array(0, 0, 108, 0, 0, -108)
 padlock = NodePath("../Model/PadlockFore")
@@ -333,8 +336,8 @@ position = Vector3(0, 0.5, 0)
 shape = SubResource("LockReach")
 
 [node name="CabinDoorway" type="Node3D" parent="." node_paths=PackedStringArray("leaves", "barrier", "reach")]
-position = Vector3(1.9, 6.6, 6)
 script = ExtResource("lock")
+position = Vector3(1.9, 6.6, 6)
 leaves = [NodePath("../Model/CabinDoor")]
 turns = PackedVector3Array(0, -98, 0)
 barrier = NodePath("Barrier")
@@ -361,16 +364,16 @@ position = Vector3(0, 0.5, 0)
 shape = SubResource("DoorReach")
 
 [node name="BowFog" type="Node3D" parent="." node_paths=PackedStringArray("player")]
-position = Vector3(0, 5, -10.4)
 script = ExtResource("edge")
+position = Vector3(0, 5, -10.4)
 player = NodePath("../Player")
 depth = 4.5
 half_width = 9.0
 half_height = 4.0
 
 [node name="AftHatchFog" type="Node3D" parent="." node_paths=PackedStringArray("player")]
-position = Vector3(5.55, 6, 2.6)
 script = ExtResource("edge")
+position = Vector3(5.55, 6, 2.6)
 player = NodePath("../Player")
 depth = 1.4
 half_width = 1.0
@@ -378,8 +381,8 @@ half_height = 1.7
 thickness = 0.0
 
 [node name="ForeHatchFog" type="Node3D" parent="." node_paths=PackedStringArray("player")]
-position = Vector3(0, 2.6, -8.6)
 script = ExtResource("edge")
+position = Vector3(0, 2.6, -8.6)
 player = NodePath("../Player")
 depth = 1.6
 half_width = 0.9
@@ -405,16 +408,16 @@ size = Vector3(4.4, 2.2, 9.4)
 material = SubResource("NoFog")
 
 [node name="Hob" type="StaticBody3D" parent="."]
+script = ExtResource("hob")
 position = Vector3(-0.42, 2.13, 3.1)
 rotation = Vector3(0, 3.14159, 0)
-script = ExtResource("hob")
 heat = ExtResource("fire")
 start_item = ExtResource("saucepan")
 lit = false
 
 [node name="Interactable" type="Area3D" parent="Hob"]
-position = Vector3(0, 0.1, 0.35)
 script = ExtResource("reach")
+position = Vector3(0, 0.1, 0.35)
 focus_height = 0.8
 
 [node name="Shape" type="CollisionShape3D" parent="Hob/Interactable"]
@@ -424,8 +427,8 @@ shape = SubResource("PotReach")
 position = Vector3(0, 0.02, 0)
 
 [node name="PanFeel" type="Node3D" parent="Hob"]
-position = Vector3(0, 0.05, 0)
 script = ExtResource("feel")
+position = Vector3(0, 0.05, 0)
 chime_sound = ExtResource("chime")
 chime_db = -9.0
 
@@ -433,12 +436,17 @@ chime_db = -9.0
 position = Vector3(0, -0.85, 0.1)
 visible = false
 
+[node name="Plinth" type="MeshInstance3D" parent="Hob/CooksStep"]
+position = Vector3(0, -0.2125, 0)
+mesh = SubResource("StepPlinth")
+material_override = ExtResource("tub")
+
 [node name="HandCooking" type="Node3D" parent="Hob" node_paths=PackedStringArray("shot", "in_the_way", "step")]
+script = ExtResource("hands")
 step = NodePath("../CooksStep")
 step_slides = Vector3(0, 0, 0.48)
 stands_off = 0.5
 position = Vector3(0, 0.02, 0)
-script = ExtResource("hands")
 shot = NodePath("OverThePot")
 from_side = Vector3(0, 0, 1)
 beside_pot = Vector3(-0.27, 0.045, 0.13)
@@ -449,14 +457,14 @@ position = Vector3(0.72, 0.85, 0.3)
 rotation = Vector3(-0.76, 1.33, 0)
 
 [node name="Board" type="StaticBody3D" parent="."]
+script = ExtResource("counter")
 position = Vector3(5.62, 1, 5.2)
 rotation = Vector3(0, -1.5708, 0)
-script = ExtResource("counter")
 start_item = ExtResource("chopping_board")
 
 [node name="Interactable" type="Area3D" parent="Board"]
-position = Vector3(0, 0.6, 0.3)
 script = ExtResource("reach")
+position = Vector3(0, 0.6, 0.3)
 focus_height = 1.4
 
 [node name="Shape" type="CollisionShape3D" parent="Board/Interactable"]
@@ -469,8 +477,8 @@ position = Vector3(0, 0.925, 0)
 transform = Transform3D(0.129665, -0.417155, 0.899538, 0, 0.907196, 0.420707, -0.991558, -0.054551, 0.117632, 0.65, 1.34, 0.29)
 
 [node name="ChopFeel" type="Node3D" parent="Board"]
-position = Vector3(0, 1, 0)
 script = ExtResource("chop")
+position = Vector3(0, 1, 0)
 slice_sound = ExtResource("slice")
 knock_sound = ExtResource("knock")
 chime_sound = ExtResource("chime")
@@ -489,8 +497,8 @@ dip_seconds = 1.8
 editor_description = "What there is to cook with. There are two ways to everything, and none of it runs out."
 
 [node name="RipeTomatoes" type="StaticBody3D" parent="Stores"]
-position = Vector3(-3.4, 2, 10.6)
 script = ExtResource("give")
+position = Vector3(-3.4, 2, 10.6)
 item = ExtResource("tomato")
 quality = 2
 words = "Take a ripe tomato"
@@ -507,8 +515,8 @@ shape = SubResource("BigReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/RipeTomatoes"]
 
 [node name="BottledTomatoes" type="StaticBody3D" parent="Stores"]
-position = Vector3(0, 1.7, 11)
 script = ExtResource("give")
+position = Vector3(0, 1.7, 11)
 item = ExtResource("diced_tomato")
 quality = 1
 words = "Take some bottled tomatoes"
@@ -525,8 +533,8 @@ shape = SubResource("BigReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/BottledTomatoes"]
 
 [node name="Onions" type="StaticBody3D" parent="Stores"]
-position = Vector3(2.75, 2.2, 5.6)
 script = ExtResource("give")
+position = Vector3(2.75, 2.2, 5.6)
 item = ExtResource("onion")
 quality = 2
 words = "Take an onion"
@@ -543,8 +551,8 @@ shape = SubResource("SmallReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/Onions"]
 
 [node name="ChilliString" type="StaticBody3D" parent="Stores"]
-position = Vector3(-2.62, 2.6, 1.5)
 script = ExtResource("give")
+position = Vector3(-2.62, 2.6, 1.5)
 item = ExtResource("chilli")
 quality = 2
 words = "Pull a chilli off the string"
@@ -561,8 +569,8 @@ shape = SubResource("SmallReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/ChilliString"]
 
 [node name="PepperJar" type="StaticBody3D" parent="Stores"]
-position = Vector3(5.55, 2, 2.6)
 script = ExtResource("give")
+position = Vector3(5.55, 2, 2.6)
 item = ExtResource("chopped_chilli")
 quality = 1
 words = "Shake out some red pepper"
@@ -579,8 +587,8 @@ shape = SubResource("SmallReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/PepperJar"]
 
 [node name="Bowls" type="StaticBody3D" parent="Stores"]
-position = Vector3(3.2, 2, 10.7)
 script = ExtResource("give")
+position = Vector3(3.2, 2, 10.7)
 item = ExtResource("bowl")
 quality = 1
 words = "Take a bowl"
@@ -597,8 +605,8 @@ shape = SubResource("BigReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/Bowls"]
 
 [node name="BowlOnTheSide" type="StaticBody3D" parent="Stores"]
-position = Vector3(5.55, 2, 1.6)
 script = ExtResource("give")
+position = Vector3(5.55, 2, 1.6)
 item = ExtResource("bowl")
 quality = 1
 words = "Take a bowl"
@@ -615,8 +623,8 @@ shape = SubResource("SmallReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/BowlOnTheSide"]
 
 [node name="Logs" type="StaticBody3D" parent="Stores"]
-position = Vector3(1.4, 1.4, 3.75)
 script = ExtResource("give")
+position = Vector3(1.4, 1.4, 3.75)
 item = ExtResource("firewood")
 quality = 1
 words = "Take some firewood"
@@ -633,8 +641,8 @@ shape = SubResource("SmallReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/Logs"]
 
 [node name="BrokenCrate" type="StaticBody3D" parent="Stores"]
-position = Vector3(5.4, 1.8, 10.4)
 script = ExtResource("give")
+position = Vector3(5.4, 1.8, 10.4)
 item = ExtResource("firewood")
 quality = 1
 words = "Break a slat off the crate"
@@ -651,8 +659,8 @@ shape = SubResource("BigReach")
 [node name="ItemSpot" type="Node3D" parent="Stores/BrokenCrate"]
 
 [node name="Furnace" type="Area3D" parent="."]
-position = Vector3(0, 1.6, 2.75)
 script = ExtResource("reach")
+position = Vector3(0, 1.6, 2.75)
 focus_height = 1.0
 
 [node name="Shape" type="CollisionShape3D" parent="Furnace"]
@@ -672,8 +680,8 @@ eats_at_once = true
 eat_seconds = 1.0
 
 [node name="LampReach" type="Area3D" parent="."]
-position = Vector3(1.75, 1.9, 1.35)
 script = ExtResource("reach")
+position = Vector3(1.75, 1.9, 1.35)
 focus_height = 0.8
 
 [node name="Shape" type="CollisionShape3D" parent="LampReach"]
@@ -977,8 +985,8 @@ rotation = Vector3(-0.2618, -3.0457, 0)
 fov = 44.0
 
 [node name="SlopsBucket" type="Node3D" parent="."]
-position = Vector3(2.3, 1.18, 3.4)
 script = ExtResource("slops")
+position = Vector3(2.3, 1.18, 3.4)
 sound = ExtResource("dip")
 volume_db = -8.0
 editor_description = "Empties whatever is in a pot, so no mistake at the stove is for good."
