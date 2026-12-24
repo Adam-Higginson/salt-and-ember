@@ -189,6 +189,8 @@ func _palm(rig: Skeleton3D, side: int, hand: Basis) -> Vector3:
 
 # The forearm turns over with the hand, or the wrist would wring.
 func _turn(rig: Skeleton3D, side: int, wanted: Basis, share: float) -> void:
+	if share < 0.001:
+		return
 	var forearm: Transform3D = rig.get_bone_global_pose(_elbows[side])
 	var hand: Transform3D = rig.get_bone_global_pose(_wrists[side])
 	var way: Vector3 = _forearm(rig, side)
@@ -198,7 +200,7 @@ func _turn(rig: Skeleton3D, side: int, wanted: Basis, share: float) -> void:
 	var straight: Basis = Basis(Quaternion(to.y.normalized(), way)) * to
 	var across: Vector3 = (forearm.basis * rig.get_bone_rest(_wrists[side]).basis).x.slide(way)
 	var twist: float = across.signed_angle_to(straight.x.slide(way), way)
-	forearm.basis = Basis(way, twist * TWIST_SHARE) * forearm.basis
+	forearm.basis = Basis(way, twist * TWIST_SHARE * share) * forearm.basis
 	rig.set_bone_global_pose(_elbows[side], forearm)
 	rig.set_bone_global_pose(_wrists[side], Transform3D(to, hand.origin))
 

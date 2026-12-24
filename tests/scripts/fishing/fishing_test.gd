@@ -181,25 +181,26 @@ func test_both_hands_are_round_the_net_all_through_a_scoop() -> void:
 		_choose(NetFishing.TOOL)
 		_stand(_shoal.middle() - Vector3(0, 0, NetFishing.AHEAD))
 		await physics_ticks(_runner, 30)
-		if net._pose == null:
+		if net._character.finger_bones().is_empty():
 			break
-		await _check_hold(net._pose, [0])
+		assert_object(net._pose).is_not_null()
+		await _check_hold(net, [0])
 
 		_hold("use_tool", true)
 		net.is_ready = true
 		await physics_ticks(_runner, 30)
-		await _check_hold(net._pose, [0, 1])
+		await _check_hold(net, [0, 1])
 		_hold("use_tool", false)
 		net.scoop()
 		for i: int in 5:
 			await physics_ticks(_runner, 12)
-			await _check_hold(net._pose, [0, 1])
+			await _check_hold(net, [0, 1])
 
 		# New clothes make a new skeleton, with nobody holding anything yet.
 		net._character.dress()
 		await physics_ticks(_runner, 90)
 		assert_float(net._pose.carry).is_equal(1.0)
-		await _check_hold(net._pose, [0])
+		await _check_hold(net, [0])
 	Game.set_look(look)
 
 
@@ -217,14 +218,18 @@ func test_the_net_grips_have_every_finger_of_either_twin() -> void:
 
 
 # The bones are only where the net's hold has put them while the skeleton says so.
-func _check_hold(pose: NetPose, sides: Array[int]) -> void:
+func _check_hold(net: NetFishing, sides: Array[int]) -> void:
+	var pose: NetPose = net._pose
 	var rig: Skeleton3D = pose.get_skeleton()
 	var off: PackedFloat32Array = [INF, INF]
 	var open: PackedFloat32Array = [INF, INF]
+	var skew: PackedFloat32Array = [INF, INF]
 	var look: Callable = func() -> void:
-		var pole: Transform3D = pose.net()
+		# The net as it's drawn, which is placed as the skeleton says it's posed.
+		var pole: Transform3D = rig.global_transform.affine_inverse() * net._net.global_transform
 		for side: int in 2:
 			off[side] = (pose.grip_of(side) - pole.origin).slide(pole.basis.z).length()
+			skew[side] = pose.skew_of(side)
 			open[side] = 0.0
 			for bone: int in pose._fingers[side]:
 				var track: int = pose._fingers[side][bone]
@@ -235,6 +240,7 @@ func _check_hold(pose: NetPose, sides: Array[int]) -> void:
 	rig.skeleton_updated.disconnect(look)
 	for side: int in sides:
 		assert_float(off[side]).is_less(0.01)
+		assert_float(skew[side]).is_less(0.2)
 		assert_float(open[side]).is_less(0.05)
 
 
