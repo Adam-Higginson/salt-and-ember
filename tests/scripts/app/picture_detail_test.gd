@@ -53,6 +53,71 @@ func test_a_sun_made_without_a_shadow_never_gets_one() -> void:
 		assert_bool(sun.shadow_enabled).is_false()
 
 
+# A lamp as a scene brings it: owned by the scene's root.
+func _lamp(shadow: bool, in_scene: bool = true) -> OmniLight3D:
+	var scene: Node3D = Node3D.new()
+	auto_free(scene)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.shadow_enabled = shadow
+	scene.add_child(lamp)
+	if in_scene:
+		lamp.owner = scene
+	add_child(scene)
+	return lamp
+
+
+func test_a_lamps_shadow_goes_and_comes_back_and_it_is_known_to_have_one() -> void:
+	var lamp: OmniLight3D = _lamp(true)
+	var plain: OmniLight3D = _lamp(false)
+	GameSettings.set_lamp_shadows(false)
+	assert_bool(lamp.shadow_enabled).is_false()
+	assert_bool(PictureDetail.made_with_shadow(lamp)).is_true()
+	# One arriving later comes without it too.
+	var later: OmniLight3D = _lamp(true)
+	assert_bool(later.shadow_enabled).is_false()
+	GameSettings.set_lamp_shadows(true)
+	for mine: OmniLight3D in [lamp, later]:
+		assert_bool(mine.shadow_enabled).is_true()
+	assert_bool(plain.shadow_enabled).is_false()
+	assert_bool(PictureDetail.made_with_shadow(plain)).is_false()
+
+
+func test_a_shadow_that_is_part_of_the_story_is_never_taken() -> void:
+	var staged: OmniLight3D = _lamp(true, false)
+	var kept: OmniLight3D = _lamp(true)
+	kept.add_to_group(PictureDetail.KEEPS_SHADOW_GROUP)
+	GameSettings.set_lamp_shadows(false)
+	assert_bool(staged.shadow_enabled).is_true()
+	assert_bool(kept.shadow_enabled).is_true()
+
+
+func test_a_lantern_follows_the_setting_and_its_own_choice() -> void:
+	GameSettings.set_lamp_shadows(false)
+	var lanterns: Array[Lantern] = []
+	for casts: bool in [true, false]:
+		var lantern: Lantern = (load("res://scenes/prototype/props/lantern.tscn")
+				as PackedScene).instantiate() as Lantern
+		auto_free(lantern)
+		lantern.casts_shadows = casts
+		add_child(lantern)
+		lanterns.append(lantern)
+		assert_bool((lantern.get_node(^"Light") as Light3D).shadow_enabled).is_false()
+	GameSettings.set_lamp_shadows(true)
+	for lantern: Lantern in lanterns:
+		assert_bool((lantern.get_node(^"Light") as Light3D).shadow_enabled) \
+				.is_equal(lantern.casts_shadows)
+
+
+func test_a_lantern_marked_to_keep_its_shadow_keeps_it() -> void:
+	GameSettings.set_lamp_shadows(false)
+	var lantern: Lantern = (load("res://scenes/prototype/props/lantern.tscn")
+			as PackedScene).instantiate() as Lantern
+	auto_free(lantern)
+	lantern.add_to_group(PictureDetail.KEEPS_SHADOW_GROUP)
+	add_child(lantern)
+	assert_bool((lantern.get_node(^"Light") as Light3D).shadow_enabled).is_true()
+
+
 func test_high_draws_the_shadow_map_the_project_set() -> void:
 	var made: int = ProjectSettings.get_setting(
 			"rendering/lights_and_shadows/directional_shadow/size")

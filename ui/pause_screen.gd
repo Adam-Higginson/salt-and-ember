@@ -352,7 +352,10 @@ func _input_while_open(event: InputEvent) -> void:
 			or event.is_action_pressed(&"menu_back")):
 		# So nothing else also reacts to this press.
 		get_viewport().set_input_as_handled()
-		close()
+		var back: bool = event.is_action_pressed(&"ui_cancel") \
+				or event.is_action_pressed(&"menu_back")
+		if not (back and _system.is_visible_in_tree() and _system.step_back()):
+			close()
 	elif event.is_action_pressed(&"page_previous"):
 		get_viewport().set_input_as_handled()
 		turn(-1)

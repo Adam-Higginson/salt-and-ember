@@ -59,7 +59,10 @@ func _ready() -> void:
 	_light.speed = 2.5
 	_light.light_energy = _light.energy_at(0.0)
 	_light.omni_range = light_range
-	_light.shadow_enabled = casts_shadows
+	# Its light is inside its own scene, so the group is put on the lantern.
+	if is_in_group(PictureDetail.KEEPS_SHADOW_GROUP):
+		_light.add_to_group(PictureDetail.KEEPS_SHADOW_GROUP)
+	PictureDetail.make_lamp(_light, casts_shadows)
 	_light.light_color = light_colour
 	_hold_light()
 	_show_flame()

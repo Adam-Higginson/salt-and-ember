@@ -2,7 +2,8 @@ class_name PictureDetail
 extends RefCounted
 ## How much of the world is drawn, from the player's [GameSettings] (#714):
 ## the suns' shadows, the paths' small stones' shadows and how far away small
-## pieces of the island are still drawn. Each part of the world asks here as
+## pieces of the island are still drawn; and since #928 the lamps' shadows, how
+## far the grass grows and how finely the effects are worked out. Each part of the world asks here as
 ## it is made, and [method apply] tells whatever is already made when a
 ## setting changes, so the change shows at once.
 
@@ -25,15 +26,36 @@ const LOWER_SHADOW_MAP: int = 4096
 const DRAW_REACH: PackedFloat32Array = [400.0, 200.0, 110.0]
 ## A piece fades out over this share of its draw distance, rather than popping.
 const FADE: float = 0.13
+## The group of lamps (or whole [Lantern]s) that keep their shadow whatever the
+## setting ([method shade_lamp]): it is part of the story, or without it they
+## would shine through a floor into a room that has to be dark.
+const KEEPS_SHADOW_GROUP: StringName = &"keeps_shadow"
+## The group of things told, by [code]shut_out_lamps()[/code], when lamps have
+## taken up or lost their shadows: a room under others, which a lamp with no
+## shadow would shine into through the floor.
+const MINDS_LAMPS_GROUP: StringName = &"minds_lamps"
+## How far off grass grows for each of [constant GameSettings.GRASS_REACHES], as
+## a share of what each [IslandGrass] was made with.
+const GRASS_SHARE: PackedFloat32Array = [1.0, 0.7, 0.45]
+## With reduced effects: the size of the grid the air's fog is worked out on
+## (64 in full), and how many pixels a model may stray before a simpler
+## version of it is drawn (1 in full).
+const REDUCED_FOG: Vector2i = Vector2i(40, 40)
+const REDUCED_MODEL_PIXELS: float = 2.0
+## Where a lamp keeps whether its scene made it with a shadow.
+const _LAMP_MADE: StringName = &"lamp_shadow_as_made"
 ## Where a sun keeps its shadow as its scene made it: whether it casts one,
 ## how far, and its bands (as a [Vector3]).
 const _MADE: StringName = &"shadow_as_made"
 ## Where a batch of stones keeps how big its stones are, in metres.
 const _STONE_SIZE: StringName = &"stone_size"
 
+## The effects level last given to the renderer, which starts in full.
+static var _effects_given: int = 0
 
-## Puts the settings into everything made so far: the shadow map, every
-## sun, the small stones and the pieces drawn by distance.
+
+## Puts the settings into everything made so far: the shadow map, every sun and
+## lamp, the grass, the effects, the small stones and the pieces drawn by distance.
 static func apply() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
@@ -43,6 +65,12 @@ static func apply() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(shadow_map(), depth_16)
 	for node: Node in tree.root.find_children("*", "DirectionalLight3D", true, false):
 		shade_sun(node as DirectionalLight3D)
+	for kind: String in ["OmniLight3D", "SpotLight3D"]:
+		for node: Node in tree.root.find_children("*", kind, true, false):
+			shade_lamp(node as Light3D)
+	tree.call_group(MINDS_LAMPS_GROUP, &"shut_out_lamps")
+	tree.call_group(IslandGrass.GROUP, &"apply_reach")
+	_give_effects(tree.root)
 	tree.set_group(SMALL_STONES_GROUP, &"cast_shadow", stone_casting())
 	tree.call_group(DISTANT_GROUP, &"apply_draw_distance")
 	for node: Node in tree.get_nodes_in_group(STONES_GROUP):
@@ -50,11 +78,48 @@ static func apply() -> void:
 
 
 ## For a node coming into the game ([WindowToggle] hears of every one): a sun
-## takes the shadow setting as it arrives.
+## or a lamp takes the shadow setting as it arrives.
 static func meet(node: Node) -> void:
-	var sun: DirectionalLight3D = node as DirectionalLight3D
-	if sun != null:
-		shade_sun(sun)
+	var light: Light3D = node as Light3D
+	if light == null:
+		return
+	if light is DirectionalLight3D:
+		shade_sun(light as DirectionalLight3D)
+	else:
+		shade_lamp(light)
+
+
+## Gives [param lamp] the shadow the setting asks for, or its own back. Only a
+## lamp that is part of a scene is touched: one made by a script stages a moment
+## (somebody's shape against a storm window) and keeps its shadow, and so does
+## one in [constant KEEPS_SHADOW_GROUP].
+static func shade_lamp(lamp: Light3D) -> void:
+	if lamp.owner == null or lamp.is_in_group(KEEPS_SHADOW_GROUP):
+		return
+	if not lamp.has_meta(_LAMP_MADE):
+		lamp.set_meta(_LAMP_MADE, lamp.shadow_enabled)
+	if made_with_shadow(lamp):
+		lamp.shadow_enabled = GameSettings.lamp_shadows()
+
+
+## Makes [param lamp] one that casts a shadow or not, for a script that decides
+## it after the lamp has arrived. The setting still has the last word.
+static func make_lamp(lamp: Light3D, casts: bool) -> void:
+	lamp.shadow_enabled = casts
+	if lamp.has_meta(_LAMP_MADE):
+		lamp.set_meta(_LAMP_MADE, casts)
+	shade_lamp(lamp)
+
+
+## Whether [param lamp] was made to cast a shadow, whatever the setting has done
+## to it since.
+static func made_with_shadow(lamp: Light3D) -> bool:
+	return lamp.get_meta(_LAMP_MADE, lamp.shadow_enabled)
+
+
+## How far off the grass grows, as a share of what it was made with.
+static func grass_share() -> float:
+	return GRASS_SHARE[GameSettings.grass()]
 
 
 ## Gives [param sun] the shadow the setting asks for. The first time it is
@@ -113,6 +178,34 @@ static func draw_out_to(drawn: GeometryInstance3D, far: float) -> void:
 	drawn.visibility_range_end_margin = far * FADE if far > 0.0 else 0.0
 	drawn.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF \
 			if far > 0.0 else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
+# The renderer's own quality settings, for every scene at once. Full is what the
+# project asks for, so nothing is touched until the setting has been lowered.
+static func _give_effects(root: Window) -> void:
+	var level: int = GameSettings.effects()
+	if level == _effects_given:
+		return
+	_effects_given = level
+	var full: bool = level == 0
+	var fog: Vector2i = Vector2i(_project("environment/volumetric_fog/volume_size", 64),
+			_project("environment/volumetric_fog/volume_depth", 64)) if full else REDUCED_FOG
+	RenderingServer.environment_set_volumetric_fog_volume_size(fog.x, fog.y)
+	var shading: int = _project("environment/ssao/quality", 2) if full \
+			else RenderingServer.ENV_SSAO_QUALITY_VERY_LOW
+	RenderingServer.environment_set_ssao_quality(
+			shading as RenderingServer.EnvironmentSSAOQuality, true, 0.5, 2, 50.0, 300.0)
+	var bounce: int = _project("environment/ssil/quality", 2) if full \
+			else RenderingServer.ENV_SSIL_QUALITY_VERY_LOW
+	RenderingServer.environment_set_ssil_quality(
+			bounce as RenderingServer.EnvironmentSSILQuality, true, 0.5, 4, 50.0, 300.0)
+	# The shadows' soft edges are left alone: any coarser and they break up into
+	# dots, which FSR then sharpens.
+	root.mesh_lod_threshold = 1.0 if full else REDUCED_MODEL_PIXELS
+
+
+static func _project(setting: String, fallback: int) -> int:
+	return ProjectSettings.get_setting("rendering/" + setting, fallback)
 
 
 # Godot measures a draw distance from the middle of the batch's box, so the

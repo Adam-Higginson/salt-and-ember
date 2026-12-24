@@ -251,7 +251,7 @@ mesh = SubResource("Arm")
 [node name="Lantern" parent="BowPole" unique_id=1410718124 instance=ExtResource("11_nh5n0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 
-[node name="Light" type="OmniLight3D" parent="BowPole" unique_id=2065702106]
+[node name="Light" type="OmniLight3D" parent="BowPole" unique_id=2065702106 groups=["keeps_shadow"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 light_color = Color(1, 0.72, 0.42, 1)
 light_energy = 1.6

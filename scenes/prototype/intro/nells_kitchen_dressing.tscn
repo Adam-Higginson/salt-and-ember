@@ -1118,7 +1118,7 @@ transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 1.
 [node name="KitchenRagRug" parent="Textiles" instance=ExtResource("tripo_kitchen_rag_rug")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.002, -0.235)
 
-[node name="HangingLantern" parent="Supper" instance=ExtResource("p_lantern")]
+[node name="HangingLantern" parent="Supper" groups=["keeps_shadow"] instance=ExtResource("p_lantern")]
 transform = Transform3D(0.956305, 0, 0.292372, 0, 1, 0, -0.292372, 0, 0.956305, 0.62, 3.1, 0.12)
 still_light = true
 
