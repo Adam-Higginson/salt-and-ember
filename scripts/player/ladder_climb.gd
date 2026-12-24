@@ -10,7 +10,7 @@ extends Node3D
 
 ## Emitted when a hand or a boot takes a rung. [param hand] is false for a boot.
 signal gripped(hand: bool)
-## Emitted as both hands go to the rail, to go over the top.
+## Emitted as you start over the top.
 signal topping_out
 ## Emitted when you're over the top and on your own feet.
 signal topped_out
@@ -36,8 +36,6 @@ const OVER_PATH: Array[Vector3] = [Vector3(0.0, -0.46, -1.42), Vector3(0.35, -0.
 	Vector3(3.05, 0.85, -1.24)]
 ## When they land.
 const LANDS: float = 2.1
-## How far through the going over the hands are on the rail.
-const HANDS_ON_RAIL: float = 1.35
 
 @export var ladder: RopeLadder
 ## Rungs a second.
@@ -161,6 +159,7 @@ func _physics_process(delta: float) -> void:
 	elif climbed >= _highest() and wanted > 0.25:
 		climbed = _highest()
 		_over = 0.0
+		_leave_the_rungs()
 		topping_out.emit()
 		_model.shown_clip = OVER
 		_model.shown_at = 0.0
@@ -212,7 +211,15 @@ func _place() -> void:
 	_model.shown_at = at * _model.clip_length(CLIMB)
 
 
-# Both hands go to the rail, and the rest is the clip's.
+# From here the hands are the clip's, wrists and fingers too: it starts with them on
+# these rungs and puts them on the rail (tools/anim/rail_clips.py).
+func _leave_the_rungs() -> void:
+	for hold: HandHold in _hands:
+		hold.queue_free()
+	_hands.clear()
+
+
+# Up, over and down, and the boots let go of their rungs.
 func _go_over(delta: float) -> void:
 	var before: float = _over
 	_over += delta
@@ -223,14 +230,6 @@ func _go_over(delta: float) -> void:
 	var joined: float = smoothstep(0.0, 0.3, _over)
 	player.global_position = (player.global_position if joined < 1.0 else goal).lerp(goal, joined)
 	_model.shown_at = minf(_over, _model.clip_length(OVER) - 0.001)
-	for limb: int in _hands.size():
-		var over_there: Vector3 = rail + Vector3.UP * 0.02 + _aside(out) * ACROSS[limb] * 1.4
-		_spots[limb].global_position = _spots[limb].global_position.lerp(over_there, joined)
-		# Flat on top of the rail, fingers inboard.
-		_spots[limb].global_basis = _spots[limb].global_basis.slerp(
-				Basis((-out).cross(Vector3.DOWN), -out, Vector3.DOWN).orthonormalized(), joined).orthonormalized()
-		_hands[limb].curl = HandHold.FIST.lerp(HandHold.CUPPED, joined)
-		_hands[limb].amount = 1.0 - smoothstep(HANDS_ON_RAIL, HANDS_ON_RAIL + 0.3, _over)
 	for boot: LegReach in _boots:
 		boot.amount = 1.0 - smoothstep(0.02, 0.2, _over)
 	if before < 0.2 and _over >= 0.2:
