@@ -103,8 +103,8 @@ const EARLY: float = 0.1
 @export var stow_at: float = 1.36
 ## Just after [member Eater.seconds], when the knife is back.
 @export var ready_at: float = 1.48
-## How long after you're made to stop the cork goes in, with the arm on its way down.
-@export var recork_after: float = 0.12
+## How long after you're made to stop: its knock then lands as the hand gets there.
+@export var recork_after: float = 0.02
 
 @export_group("How")
 ## Louder or quieter altogether. The recordings are already balanced.
@@ -113,6 +113,10 @@ const EARLY: float = 0.1
 @export_range(-24.0, 12.0, 0.5) var warmth_db: float = -8.0
 ## The last swallow against the rest: it falls as the hearts refill.
 @export_range(-24.0, 12.0, 0.5) var swallow_db: float = -3.0
+## The breath against the rest, so it doesn't cover the knife.
+@export_range(-24.0, 12.0, 0.5) var sigh_db: float = -3.0
+## The knife coming back, a quiet recording that has to be noticed.
+@export_range(-24.0, 12.0, 0.5) var ready_db: float = 3.0
 ## How much the racing heart is hushed while you drink, so the cork is heard over it.
 @export_range(-24.0, 0.0, 0.5) var heartbeat_dip: float = -10.0
 ## How far a recording's pitch may wander each time, as a ratio (1 is not at all).
@@ -266,6 +270,10 @@ func _level_of(cue: Cue) -> float:
 			return volume_db + warmth_db
 		Cue.SWALLOW:
 			return volume_db + swallow_db
+		Cue.SIGH:
+			return volume_db + sigh_db
+		Cue.READY:
+			return volume_db + ready_db
 	return volume_db
 
 
