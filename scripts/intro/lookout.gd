@@ -339,7 +339,7 @@ func _inspect(player: Player3D) -> bool:
 	var straight: Vector2 = _flagship.aim(_camera, Vector2.ZERO, true)
 	_offset = (Vector2.LEFT if straight.is_zero_approx() else straight.normalized()) * OPENING
 	_clicked = 1.0
-	_recorded("spyglass_open.ogg", -6.0)
+	_recorded("spyglass_open.ogg", 1.0)
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
@@ -442,15 +442,15 @@ func _lower_glass(_talk: StringName = &"") -> void:
 		if happened.is_connected(_lower_glass):
 			happened.disconnect(_lower_glass)
 	if _camera != null:
-		_telling = conversation.is_active()
+		var telling: bool = conversation.is_active()
+		_telling = telling
 		_close()
-		_look_at_clem()
+		if telling:
+			_look_at_clem()
 
 
 # Robin turns from the glass to whoever is talking, and so do we.
 func _look_at_clem() -> void:
-	if not _telling:
-		return
 	var towards: Vector3 = _twin.global_position - _player.global_position
 	_player.turn_towards(_twin.global_position, 0.45)
 	_player.camera_rig.look_along(towards.rotated(Vector3.UP, 0.5))

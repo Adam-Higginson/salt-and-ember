@@ -24,9 +24,9 @@ const STIRS: Dictionary[StringName, String] = {
 	&"answer": "crowd_murmur.ogg", &"ours": "crowd_breath.ogg", &"call": "crowd_worry.ogg",
 }
 ## Neighbours who turn to each other when the town murmurs, and for how long, in seconds.
-const PAIRS: Array[PackedStringArray] = [
-	["May", "Fern"], ["Kit", "Fisherman"], ["Mara", "Gardener"], ["Len", "BellRinger"],
-]
+const PAIRS: Dictionary[StringName, StringName] = {
+	&"May": &"Fern", &"Kit": &"Fisherman", &"Mara": &"Gardener", &"Len": &"BellRinger",
+}
 const ASIDE: float = 4.2
 const NELL: Vector3 = Vector3(26.25, 1.62, 9.18)
 var _places: Dictionary[Crewmate, Transform3D] = {}
@@ -208,9 +208,9 @@ func _react(section: StringName) -> void:
 
 
 func _turn_to_each_other(aside: bool) -> void:
-	for pair: PackedStringArray in PAIRS:
-		var one: Crewmate = _person(pair[0])
-		var other: Crewmate = _person(pair[1])
+	for id: StringName in PAIRS:
+		var one: Crewmate = _person(id)
+		var other: Crewmate = _person(PAIRS[id])
 		one.face_towards(other.global_position if aside else FRONT)
 		other.face_towards(one.global_position if aside else FRONT)
 

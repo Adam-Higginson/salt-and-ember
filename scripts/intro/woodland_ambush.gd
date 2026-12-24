@@ -978,8 +978,12 @@ func _come_up_from_black() -> void:
 	var over: CanvasLayer = _curtain
 	_curtain = null
 	black.modulate.a = 1.0
+	# The new objective waits for the evening it belongs to.
+	var shown: bool = _walk.hud.visible
+	_walk.hud.hide()
 	var lift: Tween = over.create_tween()
 	lift.tween_interval(0.5)
+	lift.tween_callback(func() -> void: _walk.hud.visible = shown)
 	lift.tween_property(black, "modulate:a", 0.0, 1.3)
 	lift.tween_callback(over.queue_free)
 
