@@ -20,6 +20,16 @@ const PITCHES: Array[float] = [1.0, 1.12246, 1.49831] # D, E, A as in the duel.
 const PERFECT_COLOUR: Color = Color("ffda70")
 const HANDWRITING: Font = preload("res://assets/fonts/Kalam-Regular.ttf")
 
+## Cuts through fish, picked between so no two sound alike in a row, and the
+## fillet coming away. Recordings (assets/third_party/): without them the
+## knock and [member slice_sound] are all there is.
+const FISH_SLICES: Array[String] = [
+	"res://assets/third_party/elevenlabs/kitchen/fish_slice_1.ogg",
+	"res://assets/third_party/elevenlabs/kitchen/fish_slice_2.ogg",
+	"res://assets/third_party/elevenlabs/kitchen/fish_slice_3.ogg",
+]
+const FILLET_LIFT: String = "res://assets/third_party/elevenlabs/kitchen/fillet_lift.ogg"
+
 ## The knife going through, the knock of it on the board, and the chime of a
 ## perfect cut.
 @export var slice_sound: AudioStream
@@ -39,6 +49,9 @@ var _through: float = 1.0
 var _slice: AudioStreamPlayer3D
 var _knock: AudioStreamPlayer3D
 var _chime: AudioStreamPlayer3D
+var _fish: AudioStreamPlayer3D
+var _lift: AudioStreamPlayer3D
+var _last_slice: int = -1
 var _juice: CPUParticles3D
 var _glints: CPUParticles3D
 
@@ -51,6 +64,8 @@ func _ready() -> void:
 	_slice = _sound_player("Slice", slice_sound)
 	_knock = _sound_player("Knock", knock_sound)
 	_chime = _sound_player("Chime", chime_sound)
+	_fish = _sound_player("FishSlice", null)
+	_lift = _sound_player("FilletLift", _recording(FILLET_LIFT))
 	_juice = _burst("Juice", 16, 1.8, Vector2(0.025, 0.025))
 	_juice.gravity = Vector3(0, -9.0, 0)
 	_glints = _burst("Glints", 14, 1.2, Vector2(0.04, 0.04))
@@ -61,6 +76,7 @@ func _ready() -> void:
 	if _counter != null:
 		_counter.chopped.connect(_on_chopped)
 		_counter.chopping_stopped.connect(_reset)
+		_counter.item_shown.connect(_show_stage)
 
 
 func _reset() -> void:
@@ -89,6 +105,7 @@ func _process(delta: float) -> void:
 		model.pose_chop(self, _through, delta)
 	if contact:
 		_counter.show_cut()
+		_show_stage()
 		_land(player, _pending)
 		_pending = 0
 
@@ -118,6 +135,7 @@ func _land(player: Player3D, grade: int) -> void:
 		_play(_note, PITCHES[_accent])
 		_accent = (_accent + 1) % PITCHES.size()
 		_play(_slice, 1.12 if perfect else 1.0)
+	_play_fish(ragged)
 	_play(_knock, 0.72 if ragged else (1.15 if perfect else 1.0))
 	if perfect:
 		_play(_chime, 1.3)
@@ -133,6 +151,46 @@ func _land(player: Player3D, grade: int) -> void:
 		label.outline_modulate = Color(0.18, 0.085, 0.035)
 		label.rise = 0.10
 		label.steady()
+
+
+# A slice through fish, never the same one twice running, and the fillet coming
+# away with the last cut.
+func _play_fish(ragged: bool) -> void:
+	var food: ItemInstance = _food()
+	if food == null or not food.item.food_kinds.has(Item.FoodKind.FISH):
+		return
+	if _counter.cut_progress() == Vector2i.ZERO:
+		_play(_lift, 1.0)
+	_last_slice = (_last_slice + 1 + randi() % (FISH_SLICES.size() - 1)) % FISH_SLICES.size()
+	_fish.stream = _recording(FISH_SLICES[_last_slice])
+	_fish.volume_db = -8.0 if ragged else -2.0
+	_play(_fish, randf_range(0.92, 1.08))
+
+
+static func _recording(path: String) -> AudioStream:
+	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+
+func _food() -> ItemInstance:
+	var item: ItemInstance = _counter.slot.get_item() if _counter != null else null
+	if item == null or not item.is_vessel() or item.contents.get_contents().is_empty():
+		return null
+	return item.contents.get_contents()[0]
+
+
+# Part way through being cut up, what's on the board shows how far it has got.
+func _show_stage() -> void:
+	var food: ItemInstance = _food()
+	var made: int = _counter.cut_progress().x
+	if food == null or food.item.cut_stages.is_empty() or made <= 0:
+		return
+	var path: String = food.item.cut_stages[mini(made, food.item.cut_stages.size()) - 1]
+	var model: ThirdPartyModel = _counter.get_node_or_null(^"ItemSpot/Item/Food0/Model") \
+			as ThirdPartyModel
+	if model == null or model.path == path or not ResourceLoader.exists(path):
+		return
+	model.path = path
+	model.dress()
 
 
 # Juice in the colour of what's on the board.

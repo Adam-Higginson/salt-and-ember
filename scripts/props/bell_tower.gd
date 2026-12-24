@@ -50,6 +50,8 @@ signal rang(count: int)
 var _ringing: bool = false
 var _speeds: PackedFloat32Array = []
 var _voices: Array[AudioStreamPlayer3D] = []
+## How loud the scene has a strike, out in the open.
+var _out_db: float = 0.0
 
 @onready var _bells: Node3D = $Bells
 @onready var _strike: AudioStreamPlayer3D = $Strike
@@ -61,6 +63,7 @@ func _ready() -> void:
 	if not recording.is_empty() and ResourceLoader.exists(recording):
 		_strike.stream = load(recording) as AudioStream
 	_speeds.resize(bell_count())
+	_out_db = _strike.volume_db
 	for i: int in bell_count():
 		var voice: AudioStreamPlayer3D = _strike
 		if i > 0:
@@ -136,6 +139,8 @@ func strike(which: int) -> void:
 	var way: float = signf(_speeds[which]) if absf(_speeds[which]) > STILL else _side(which)
 	var short: float = pow(deg_to_rad(swing_degrees), 2.0) - pow(_bell(which).rotation.x, 2.0)
 	_speeds[which] = way * TAU / swing_seconds * sqrt(maxf(short, 0.0))
+	_voices[which].volume_db = _out_db \
+			+ (Indoors.WALLS_DB if Indoors.shut_out(_voices[which]) else 0.0)
 	_voices[which].play()
 	sounded.emit(which)
 

@@ -191,6 +191,10 @@ static var _heads: Dictionary[String, ArrayMesh] = {}
 @export_file("*.glb", "*.gltf") var animation_files: PackedStringArray = []
 ## How far through a chop (see [method pose_chop]) the knife meets the board.
 const CHOP_CONTACT: float = 0.44
+## How much lower than its poise the knife hand goes at contact, so the blade is in the food.
+const CHOP_SINKS: float = 0.034
+## Where the other wrist goes, from the board: its fingers resting on the food, behind the blade.
+const CHOP_GUIDE: Vector3 = Vector3(-0.075, 0.04, 0.015)
 
 ## The animation for each [enum Pose].
 @export var idle_animation: StringName = &"Idle"
@@ -1224,7 +1228,9 @@ func pose_chop(board: Node3D, through: float, delta: float) -> void:
 	# curled guide hand. Rock the heel higher than the tip on the lift.
 	_chop_arm.amount = weight
 	_chop_arm.elbow_pole = frame * Vector3(0.5, 0.32, 0.88)
-	_chop_arm.target = board.to_global(Vector3(0.042, 0.054 + 0.15 * arc, 0.184 + 0.012 * arc))
+	# Down through what's on the board at the bottom of the stroke, not stopping over it.
+	_chop_arm.target = board.to_global(Vector3(0.042,
+			0.054 + 0.15 * arc - CHOP_SINKS * (1.0 - arc), 0.184 + 0.012 * arc))
 	_chop_arm.orient_wrist = true
 	var fix: Basis = _hand_fixes.get(right_hand, Basis.IDENTITY)
 	# One grip for the whole stroke. Move the hand and blade together so
@@ -1238,7 +1244,7 @@ func pose_chop(board: Node3D, through: float, delta: float) -> void:
 	_arm.elbow_pole = frame * Vector3(-0.55, -0.6, 1.0)
 	_arm.palm_down = true
 	_arm.grip = 0.62 * weight
-	_arm.target = board.to_global(Vector3(-0.075, 0.08, 0.015))
+	_arm.target = board.to_global(CHOP_GUIDE)
 
 
 ## Where the treasure sits while it's held up: between the two hands as

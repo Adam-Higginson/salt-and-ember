@@ -12,6 +12,7 @@ food_kinds = Array[int]([1])
 storage = 1
 model_path = "res://assets/third_party/meshy/herring/model/model.glb"
 model_size = Vector3(0.32, 0.32, 0.32)
+cut_stages = Array[String](["res://assets/third_party/meshy/herring/stages/headless.glb", "res://assets/third_party/meshy/herring/stages/opened.glb"])
 hold_up_path = "res://assets/third_party/meshy/herring/model/model.glb"
 hold_up_size = Vector3(0.46, 0.18, 0.46)
 hold_up_turn_degrees = 0.0

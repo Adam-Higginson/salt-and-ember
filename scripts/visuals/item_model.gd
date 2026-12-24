@@ -71,7 +71,9 @@ static func build(instance: ItemInstance) -> Node3D:
 		base = liquid_level(instance.item) - FOOD_ON_VESSEL_SIZE * SUNK_SHARE
 	for i: int in pieces.size():
 		var spot: Vector2 = _food_spot(i, pieces.size())
-		var piece: Node3D = food(pieces[i].item, FOOD_ON_VESSEL_SIZE)
+		var piece: Node3D = food(pieces[i].item, FOOD_ON_VESSEL_SIZE,
+				pieces[i].item.laid_out_path if instance.item.vessel_shape == Item.VesselShape.FLAT
+				else "")
 		piece.position = Vector3(spot.x, maxf(base, floor_height(instance.item)), spot.y)
 		piece.name = "Food%d" % i
 		piece.scale = Vector3.ONE * VesselLook.piece_scale(instance.contents, pieces[i])
@@ -183,7 +185,7 @@ static func tool_model(tool: HandTool) -> Node3D:
 ## A piece of [param item] about [param size] metres across, standing on its
 ## base at the origin: its real model, with a greybox cube in its colour in
 ## its place whenever the model isn't there (a fresh clone, CI).
-static func food(item: Item, size: float) -> Node3D:
+static func food(item: Item, size: float, path: String = "") -> Node3D:
 	var piece: Node3D = Node3D.new()
 	var cube: MeshInstance3D = _box(Vector3.ONE * size, item.color, Vector3.UP * size / 2.0)
 	cube.name = "Greybox"
@@ -191,7 +193,7 @@ static func food(item: Item, size: float) -> Node3D:
 	# Fitted to its own size, then shrunk on a vessel
 	# as the cubes are, so up to three fit.
 	if item.model_pieces <= 1:
-		_add_model(piece, item, [cube], size / FOOD_SIZE)
+		_add_model(piece, item, [cube], size / FOOD_SIZE, path)
 		return piece
 	# In bits: small copies in a ring, each turned its own way.
 	for i: int in item.model_pieces:
@@ -208,8 +210,10 @@ static func food(item: Item, size: float) -> Node3D:
 # Adds [param item]'s real model to [param parent], scaled by [param scale],
 # hiding [param stand_ins] while it shows. Nothing if it has no model file.
 static func _add_model(parent: Node3D, item: Item, stand_ins: Array[VisualInstance3D],
-		scale: float) -> void:
-	if item.model_path.is_empty() or not ResourceLoader.exists(item.model_path):
+		scale: float, path: String = "") -> void:
+	var file: String = item.model_path if path.is_empty() or not ResourceLoader.exists(path) \
+			else path
+	if file.is_empty() or not ResourceLoader.exists(file):
 		return
 	var model: ThirdPartyModel = ThirdPartyModel.new()
 	model.name = "Model"
@@ -220,7 +224,7 @@ static func _add_model(parent: Node3D, item: Item, stand_ins: Array[VisualInstan
 	model.scale = Vector3.ONE * scale
 	model.position = item.model_offset * scale
 	model.rotation_degrees = Vector3(0.0, item.model_yaw_degrees, item.model_roll_degrees)
-	model.path = item.model_path
+	model.path = file
 	parent.add_child(model)
 
 

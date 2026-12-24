@@ -14,6 +14,16 @@ const TRICKLE: AudioStream = preload("res://assets/audio/water/brass_tap.ogg")
 ## side of the pot everything is done, in metres.
 const LADLE_GRIP: Vector2 = Vector2(0.063, 0.163)
 const NEARER: float = 0.06
+## The little pan solid things are tipped from, where there is one: how wide it is, how
+## deep, and how far out along its handle the hand closes, in metres.
+const PAN_RADIUS: float = 0.062
+const PAN_DEPTH: float = 0.02
+const PAN_GRIP: float = 0.05
+## From the wrist to the pan's handle, along the fingers and out from the palm (see [HandHold]).
+const PAN_PALM_ALONG: float = 0.045
+const PAN_PALM_OUT: float = 0.03
+## How much smaller food is, to lie in it.
+const PAN_FOOD: float = 0.65
 const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 
 ## Where the camera leans in from while your hands are busy, or none.
@@ -37,6 +47,9 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## the stove keeps their feet off, and a child's arm is only so long.
 @export var stands_off: float = 0.46
 @export var leans_in: float = 0.0
+## Whether solid things go to the pot in a little pan held by its handle, rather
+## than balanced on an open hand.
+@export var uses_pan: bool = false
 
 var busy: bool = false
 
@@ -50,6 +63,9 @@ var _grip_lies: Basis
 var _cook: CharacterModel
 ## How far up the step has the cook, in metres.
 var _lifted: float = 0.0
+# The pan in the fist, and the rig whose fist it is.
+var _pan: Node3D
+var _pan_rig: Skeleton3D
 
 
 func _ready() -> void:
@@ -81,7 +97,7 @@ func _process(_delta: float) -> void:
 ## becomes) are the caller's.
 func add(player: Player3D, item: ItemInstance) -> void:
 	await _begin(player)
-	var thing: Node3D = ItemModel.build(item)
+	var thing: Node3D = _to_carry(item)
 	await lift(player, thing)
 	if item.item.liquid:
 		await pour(item.item.color)
@@ -94,8 +110,22 @@ func add(player: Player3D, item: ItemInstance) -> void:
 ## Slides [param item] in whole, for something that goes in as one piece: a fillet.
 func drop_in(player: Player3D, item: ItemInstance) -> void:
 	await _begin(player)
-	var thing: Node3D = ItemModel.build(item)
+	var thing: Node3D = _to_carry(item)
 	await lift(player, thing)
+	var piece: Node3D = thing.get_node_or_null(^"Look/Food") as Node3D
+	if thing.has_meta(&"pan") and piece != null:
+		# It slides off; the pan stays in your hand and goes back.
+		piece.reparent(self)
+		var slide: Tween = create_tween()
+		slide.tween_property(piece, ^"position", _near(rim - 0.09), 0.3) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await slide.finished
+		_plop(-7.0, 0.8)
+		piece.queue_free()
+		await lower(thing)
+		await _wait(0.2)
+		await _end(player)
+		return
 	var fall: Tween = create_tween().set_parallel()
 	for hold: HandHold in _holds:
 		fall.tween_property(hold, ^"amount", 0.0, 0.3)
@@ -170,16 +200,51 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 func lift(player: Player3D, thing: Node3D) -> void:
 	add_child(thing)
 	_tip(0.0, thing)
-	# From the right of it, as you'd pick up a mug.
 	var right: Vector3 = Vector3.UP.cross(from_side)
-	_grip = _hold(player, false, thing, right * maxf(_half_width(thing, right) - 0.022, 0.01),
-			-from_side, -right, HandHold.CUPPED)
+	if thing.has_meta(&"pan"):
+		# A fist round the handle, knuckles up.
+		_grip = _hold(player, false, thing,
+				right * (PAN_RADIUS + PAN_GRIP) + Vector3.UP * PAN_DEPTH * 0.7,
+				-from_side, Vector3.DOWN, HandHold.FIST)
+		if _grip != null:
+			# Where these hands' own fingers close: measured, so the handle is inside
+			# the fist and not under it.
+			_holds[-1].palm_along = PAN_PALM_ALONG
+			_holds[-1].palm_out = PAN_PALM_OUT
+			_seat(player, thing)
+	else:
+		# From the right of it, as you'd pick up a mug.
+		_grip = _hold(player, false, thing,
+				right * maxf(_half_width(thing, right) - 0.022, 0.01),
+				-from_side, -right, HandHold.CUPPED)
 	if _grip != null:
 		_grip_lies = _grip.basis
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 	up.tween_interval(0.12)
 	up.tween_method(_tip.bind(thing), 0.0, 1.0, 0.85)
 	await up.finished
+
+
+# An arm can stop a few centimetres short of where the handle was meant to be.
+# Each frame the pan is drawn where the fist really ended up, so it never leaves it.
+func _seat(player: Player3D, thing: Node3D) -> void:
+	_pan = thing
+	_pan_rig = _model_of(player).skeleton
+	_pan_rig.skeleton_updated.connect(_follow_fist)
+
+
+func _follow_fist() -> void:
+	if not is_instance_valid(_pan) or not is_instance_valid(_grip) or _holds.is_empty():
+		return
+	var look: Node3D = _pan.get_node_or_null(^"Look") as Node3D
+	var bone: int = _pan_rig.find_bone(_holds[0].hand_bone)
+	if look == null or bone < 0:
+		return
+	var wrist: Vector3 = _pan_rig.global_transform * _pan_rig.get_bone_global_pose(bone).origin
+	var lie: Basis = _grip.global_basis.orthonormalized()
+	var fist: Vector3 = wrist + lie.y * PAN_PALM_ALONG + lie.z * PAN_PALM_OUT
+	look.global_position = _pan.global_position \
+			+ (fist - _grip.global_position) * _holds[0].amount
 
 
 ## Three shakes, and what's in it falls in bits of [param colour].
@@ -219,6 +284,10 @@ func pour(colour: Color) -> void:
 
 ## Puts [param thing] away again, empty.
 func lower(thing: Node3D) -> void:
+	if thing.has_meta(&"pan"):
+		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+		back.tween_method(_tip.bind(thing), 1.0, 0.0, 0.55)
+		await back.finished
 	thing.hide()
 	if not _holds.is_empty():
 		var off: Tween = create_tween().set_parallel()
@@ -227,6 +296,69 @@ func lower(thing: Node3D) -> void:
 		await off.finished
 	_let_go()
 	thing.queue_free()
+
+
+# What's lifted for [param item]: itself, or in the little pan.
+func _to_carry(item: ItemInstance) -> Node3D:
+	if not uses_pan or item.item.liquid or item.is_vessel():
+		return ItemModel.build(item)
+	var pan: Node3D = _make_pan()
+	var piece: Node3D = ItemModel.food(item.item, ItemModel.FOOD_SIZE, item.item.laid_out_path)
+	piece.name = "Food"
+	piece.scale = Vector3.ONE * PAN_FOOD
+	piece.position.y = 0.006
+	pan.get_node(^"Look").add_child(piece)
+	return pan
+
+
+# Copper, like the kitchen's own, with a wooden handle to the cook's right.
+func _make_pan() -> Node3D:
+	var pan: Node3D = Node3D.new()
+	pan.name = "Pan"
+	pan.set_meta(&"pan", true)
+	var look: Node3D = Node3D.new()
+	look.name = "Look"
+	pan.add_child(look)
+	var copper: StandardMaterial3D = StandardMaterial3D.new()
+	copper.albedo_color = Color(0.78, 0.42, 0.24)
+	copper.metallic = 0.7
+	copper.roughness = 0.38
+	copper.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var wood: StandardMaterial3D = StandardMaterial3D.new()
+	wood.albedo_color = Color(0.36, 0.2, 0.1)
+	wood.roughness = 0.7
+	var base: CylinderMesh = CylinderMesh.new()
+	base.top_radius = PAN_RADIUS * 0.82
+	base.bottom_radius = PAN_RADIUS * 0.82
+	base.height = 0.006
+	base.material = copper
+	var wall: CylinderMesh = CylinderMesh.new()
+	wall.top_radius = PAN_RADIUS
+	wall.bottom_radius = PAN_RADIUS * 0.82
+	wall.height = PAN_DEPTH
+	wall.cap_top = false
+	wall.cap_bottom = false
+	wall.material = copper
+	var right: Vector3 = Vector3.UP.cross(from_side)
+	var handle: CylinderMesh = CylinderMesh.new()
+	handle.top_radius = 0.011
+	handle.bottom_radius = 0.009
+	handle.height = PAN_GRIP + 0.05
+	handle.material = wood
+	var bottom: MeshInstance3D = MeshInstance3D.new()
+	bottom.mesh = base
+	bottom.position.y = 0.003
+	var sides: MeshInstance3D = MeshInstance3D.new()
+	sides.mesh = wall
+	sides.position.y = PAN_DEPTH * 0.5
+	var stick: MeshInstance3D = MeshInstance3D.new()
+	stick.mesh = handle
+	stick.basis = Basis(Vector3.UP.cross(right).normalized(), -PI * 0.5)
+	stick.position = right * (PAN_RADIUS + handle.height * 0.5 - 0.004) + Vector3.UP * PAN_DEPTH * 0.7
+	look.add_child(bottom)
+	look.add_child(sides)
+	look.add_child(stick)
+	return pan
 
 
 func _over() -> Vector3:
@@ -283,6 +415,9 @@ func _hold(player: Player3D, left: bool, thing: Node3D, at: Vector3, fingers: Ve
 
 
 func _let_go() -> void:
+	if is_instance_valid(_pan_rig) and _pan_rig.skeleton_updated.is_connected(_follow_fist):
+		_pan_rig.skeleton_updated.disconnect(_follow_fist)
+	_pan = null
 	for hold: HandHold in _holds:
 		if is_instance_valid(hold):
 			if is_instance_valid(hold.at):
