@@ -179,6 +179,21 @@ func test_the_beats_play_in_order() -> void:
 			"prepare c", "start c"])
 
 
+func test_the_art_read_ahead_is_held_until_the_scene_has_it_and_then_let_go() -> void:
+	_flow._panel = auto_free(VoyageLoading.new())
+	add_child(_flow._panel)
+	ThirdPartyModel.reads_at_once = false
+	await _flow._read_art(load("res://tests/fixtures/art_outer.tscn") as PackedScene)
+	ThirdPartyModel.reads_at_once = true
+	assert_object(_flow._art).is_not_null()
+	assert_bool(_flow._art.is_done()).is_true()
+	_flow._panel = null
+	_flow.beats = [_beat(&"a")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_object(_flow._art).is_null()
+
+
 func test_each_beat_is_prepared_before_it_is_in_the_tree_and_started_after() -> void:
 	var seen: Dictionary[String, bool] = {}
 	var beat: FlowBeat = _beat(&"a")
