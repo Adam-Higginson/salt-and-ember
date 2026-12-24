@@ -3,12 +3,14 @@
     blender -b --factory-startup --python tools/anim/heron_clips.py -- OUT_FOLDER [CLIP ...] [--look PICTURES]
 
     Sit_Asleep  slumped and cold, head sunk in his collar (loops)
-    Sit_Stir    the head comes up a crack, one wing holds something out, and both sink back (once)
+    Sit_Surface the head comes up a crack out of his sleep (once)
+    Sit_Murmur  half awake, head just up (loops)
+    Sit_Stir    from there one wing holds something out, and he sinks back (once)
     Sit_Wake    starts, shades his eyes, looks down at the light, then at whoever is there (once)
     Sit_Awake   sitting up and looking at you (loops)
 
-Sit_Stir begins and ends where Sit_Asleep does; Sit_Wake runs from there to Sit_Awake. The files
-hold the skeleton and the movement only, never his body, which is bought art: assets/placeholder/
+Sit_Surface runs from Sit_Asleep to Sit_Murmur and Sit_Stir from there back to it; Sit_Wake runs
+from Sit_Asleep to Sit_Awake. The files hold the skeleton and the movement only, never his body, which is bought art: assets/placeholder/
 is public. They only fit a chair whose seat, arms and place are those of CHAIR.
 Shares its posing with grave_clips.py and climb_clips.py. --look photographs him in his own body.
 """
@@ -63,14 +65,22 @@ ASLEEP = dict(tip=-14, bend=36, lean=5, twist=0, nod=20, turn=8, loll=15, at=(0.
 AWAKE = dict(tip=-7, bend=9, lean=0, twist=0, nod=-6, turn=0, loll=0, at=(0.0, 0.055, 0.585),
              la=(0.375, -0.13, 0.62), ra=(-0.375, -0.13, 0.62), lw=(0.1, -0.9, -0.38), rw=(-0.1, -0.9, -0.38))
 
-STIR = [  # seconds, and what has changed since the last; SleepingCaptain.hand_out_after() is when the wing is out
+MURMUR = dict(ASLEEP, bend=31, nod=0, turn=1, loll=4, twist=3)
+SURFACE = [  # seconds, and what has changed since the last
     (0.0, {}),
-    (0.5, dict(bend=35, nod=15, loll=11)),
-    (1.2, dict(bend=31, nod=2, turn=3, loll=5, twist=6, ra=(-0.16, -0.36, 0.76), rw=(0.05, -0.95, -0.1))),
-    (1.75, dict(bend=29, nod=-3, turn=0, twist=12, ra=(-0.10, -0.47, 0.86), rw=(0.1, -1.0, 0.12))),
-    (2.6, dict(bend=30, nod=0, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
-    (3.3, dict(bend=33, nod=13, turn=6, loll=11, twist=5, ra=(-0.12, -0.35, 0.68), rw=(0.3, -0.8, -0.4))),
-    (4.0, dict(bend=38, nod=23, turn=8, loll=16, twist=0, ra=ASLEEP["ra"], rw=ASLEEP["rw"])),
+    (0.35, dict(bend=38, nod=23, loll=17)),
+    (1.05, dict(bend=33, nod=4, loll=3)),
+    (1.5, dict(bend=30, nod=-3, turn=-1, loll=5, twist=3)),
+    (2.2, MURMUR),
+]
+STIR = [  # SleepingCaptain.hand_out_after() is when the wing is out
+    (0.0, {}),
+    (0.22, dict(bend=33, nod=4, ra=(-0.08, -0.225, 0.57))),
+    (0.75, dict(bend=30, nod=1, turn=2, twist=8, ra=(-0.17, -0.37, 0.77), rw=(0.05, -0.95, -0.1))),
+    (1.2, dict(bend=28, nod=-4, turn=0, twist=12, ra=(-0.10, -0.47, 0.86), rw=(0.1, -1.0, 0.12))),
+    (2.3, dict(bend=30, nod=0, ra=(-0.10, -0.465, 0.835), rw=(0.1, -1.0, 0.02))),
+    (3.1, dict(bend=33, nod=13, turn=6, loll=11, twist=5, ra=(-0.12, -0.35, 0.68), rw=(0.3, -0.8, -0.4))),
+    (3.9, dict(bend=38, nod=23, turn=8, loll=16, twist=0, ra=ASLEEP["ra"], rw=ASLEEP["rw"])),
     (4.4, ASLEEP),
 ]
 WAKE = [
@@ -126,8 +136,21 @@ def asleep(t):
     return alive(ASLEEP, 2 * math.pi * t / 2.5, swell(t, 1.5, 1.3), t)
 
 
+def surface(t):
+    return alive(between(SURFACE, ASLEEP, t), 2 * math.pi * t / 2.2, 0.35 * swell(t, 0.3, 1.0), t, 0.7)
+
+
+def murmur(t):
+    # Not a loop you can see: his head drifts once for every two breaths.
+    pose = dict(MURMUR)
+    w = 2 * math.pi * t / 4.4
+    pose["nod"] += 2.5 * math.sin(w)
+    pose["loll"] += 2.0 * (math.cos(w) - 1)
+    return alive(pose, 2 * w, 0.4 * swell(t, 2.4, 1.2), t, 0.7)
+
+
 def stir(t):
-    return alive(between(STIR, ASLEEP, t), 2 * math.pi * t / 2.2, 0.2 + 0.55 * swell(t, 1.4, 1.7) - 0.2 * (1 - swell(t, 0, 4.4)), t, 0.6)
+    return alive(between(STIR, MURMUR, t), 2 * math.pi * t / 2.2, 0.2 + 0.55 * swell(t, 1.4, 1.7) - 0.2 * (1 - swell(t, 0, 4.4)), t, 0.6)
 
 
 def wake(t):
@@ -146,7 +169,8 @@ def awake(t):
     return alive(pose, 2 * w, 0, t, 0.7)
 
 
-CLIPS = {"Sit_Asleep": (asleep, 5.0), "Sit_Stir": (stir, 4.4), "Sit_Wake": (wake, 5.2), "Sit_Awake": (awake, 6.0)}
+CLIPS = {"Sit_Asleep": (asleep, 5.0), "Sit_Surface": (surface, 2.2),
+         "Sit_Murmur": (murmur, 4.4), "Sit_Stir": (stir, 4.4), "Sit_Wake": (wake, 5.2), "Sit_Awake": (awake, 6.0)}
 ANKLES = {"lt": Vector((0.15, -0.37, 0.118)), "rt": Vector((-0.17, -0.29, 0.122))}
 POLES = {"la": Vector((0.8, 0.7, -0.6)), "ra": Vector((-0.8, 0.7, -0.6)), "lt": Vector((0.45, -1, 1)), "rt": Vector((-0.45, -1, 1))}
 

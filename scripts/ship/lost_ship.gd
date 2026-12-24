@@ -42,7 +42,16 @@ const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
 ## How far above the table he gives out, in metres.
-const FALLS_FROM: float = 1.1
+const FALLS_FROM: float = 0.42
+## Lifting him off the table: seconds into Stand_Him_Up when you have hold of him, when
+## he is on his hook, and when you let go.
+const HANDS_ON: float = 0.9
+const ON_HIS_HOOK: float = 1.75
+const HANDS_OFF: float = 2.05
+## How far he sags on the hook, in radians, until he is fed.
+const DROOPS: float = 0.09
+## How deep you hang in the water at the boat, in metres.
+const UP_TO_THE_CHEST: float = 0.98
 ## Where he hangs as you climb: at your side, clear of your back.
 const HIP: Vector3 = Vector3(0.44, 0.85, 0.2)
 const FIREWOOD: StringName = &"firewood"
@@ -226,6 +235,11 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 		_shut_the_bow()
 	if cue == &"shot" and not args.is_empty() and args[0] == "table_close":
 		_drop_him()
+	if cue == &"anim" and args.size() > 1:
+		if args[1] == "Stand_Him_Up":
+			_stand_him_up()
+		elif args[1] == String(SleepingCaptain.STIR):
+			captain.stir()
 	if cue == &"shot" and not args.is_empty() and args[0] == "boat_wide":
 		await _wait(0.6)
 		sounds.storm.strike_now()
@@ -425,8 +439,15 @@ func take_the_ladder() -> void:
 	player.camera_rig.look_along(-climb.ladder.outward())
 
 
-func _cling(_delta: float) -> void:
-	player.global_transform = clinging_at.global_transform
+func _cling(delta: float) -> void:
+	var there: Transform3D = clinging_at.global_transform
+	# Chest deep whatever the swell does, a little behind it, as anything that floats is.
+	var sea: Sea = get_tree().get_first_node_in_group(&"sea") as Sea
+	if sea != null:
+		var deep: float = FloatOnSea.surface_height(sea, there.origin) - UP_TO_THE_CHEST
+		there.origin.y = deep if delta <= 0.0 \
+				else lerpf(player.global_position.y, deep, 1.0 - exp(-5.0 * delta))
+	player.global_transform = there
 	_model.shown_clip = &"Cling"
 	_model.shown_at = fmod(_clock, maxf(_model.clip_length(&"Cling"), 0.1))
 
@@ -706,12 +727,13 @@ func _drop_him() -> void:
 	var down: Vector3 = on_the_table.position
 	_fall.transform = on_the_table.transform
 	_fall.position = down + Vector3(0.0, FALLS_FROM, 0.0)
-	_spirit.slumped = 1.2
+	_spirit.slumped = 0.12
 	_spirit.hold_at(_fall, true)
 	var fall: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	fall.tween_interval(0.05)
-	fall.tween_property(_fall, ^"position", down, 0.45) \
+	fall.tween_property(_fall, ^"position", down, 0.3) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.parallel().tween_property(_spirit, ^"slumped", 1.2, 0.3).set_ease(Tween.EASE_IN)
 	fall.tween_callback(func() -> void:
 		if talk != null and talk.is_active():
 			sounds.play_at(&"lantern_drop", on_the_table.global_position, 0.0, -1.0))
@@ -720,6 +742,58 @@ func _drop_him() -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	fall.tween_property(_fall, ^"position", down, 0.08) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+# You take him by his sides, and lift him up on to his hook. The body is the clip's; he
+# goes with your hands.
+func _stand_him_up() -> void:
+	player.set_physics_process(false)
+	_fall.transform = on_the_table.transform
+	_spirit.slumped = 1.2
+	_spirit.hold_at(_fall, true)
+	var hands: Array[HandHold] = []
+	var sides: Array[Marker3D] = []
+	for left: bool in [true, false]:
+		var side: Marker3D = Marker3D.new()
+		_fall.get_parent().add_child(side)
+		sides.append(side)
+		if _model.skeleton != null:
+			var hand: HandHold = HandHold.take(_model, left, side)
+			hand.curl = HandHold.CUPPED
+			hand.body = _model
+			hand.elbow_pole = Vector3(-0.5 if left else 0.5, -1.0, 0.2)
+			hand.amount = 0.0
+			hands.append(hand)
+	var to_you: Basis = Basis(Vector3.UP, (player.get_node(^"Model") as Node3D).global_rotation.y)
+	var up: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for hand: HandHold in hands:
+		up.tween_property(hand, ^"amount", 1.0, 0.3).set_delay(HANDS_ON - 0.3)
+		up.tween_property(hand, ^"amount", 0.0, 0.3).set_delay(HANDS_OFF)
+	var lifts: float = ON_HIS_HOOK - HANDS_ON - 0.1
+	up.tween_method(func(share: float) -> void:
+		_fall.position = on_the_table.position.lerp(on_the_hook.position, smoothstep(0.1, 1.0, share)) \
+				+ Vector3.UP * 0.17 * sin(PI * share)
+		_spirit.slumped = lerpf(1.2, 0.0, smoothstep(0.0, 0.75, share)),
+			0.0, 1.0, lifts).set_delay(HANDS_ON + 0.1)
+	# He swings on it as he's let go, and hangs there.
+	up.tween_property(_spirit, ^"slumped", -0.13, 0.22).set_delay(HANDS_OFF)
+	up.tween_property(_spirit, ^"slumped", 0.17, 0.4).set_delay(HANDS_OFF + 0.22)
+	up.tween_property(_spirit, ^"slumped", DROOPS, 0.45).set_delay(HANDS_OFF + 0.62)
+	var gone: float = 0.0
+	while gone < HANDS_OFF + 0.32 and is_inside_tree():
+		for i: int in 2:
+			# On his ribs either side, palms in.
+			var out: Vector3 = to_you.x * (-1.0 if i == 0 else 1.0)
+			sides[i].global_transform = Transform3D(Basis((-to_you.z).cross(-out), -to_you.z, -out),
+					_spirit.global_position + out * 0.11 + to_you.z * 0.07)
+		await get_tree().physics_frame
+		gone += get_physics_process_delta_time()
+	for hand: HandHold in hands:
+		hand.queue_free()
+	for side: Marker3D in sides:
+		side.queue_free()
+	if _spirit.held == _fall:
+		_spirit.hold_at(on_the_hook)
 
 
 # The fog draws back from him at the glass, and shows what's in the bow.
@@ -828,7 +902,7 @@ func _on_flag(flag: StringName, value: int) -> void:
 		return
 	match flag:
 		&"ship_captain_roused":
-			captain.stir()
+			captain.surface()
 		LAID:
 			log_in_the_grate.show()
 		BLANKET_ON:
@@ -838,7 +912,6 @@ func _on_flag(flag: StringName, value: int) -> void:
 		SPENT:
 			_spirit.low_warmth = 0.12
 			create_tween().tween_property(_spirit.face(), ^"dying", 1.0, 1.4)
-			_put_him()
 			_set_edges()
 		FAMISHED:
 			_set_edges()
@@ -895,7 +968,11 @@ func _put_him(at_once: bool = false) -> void:
 			_spirit.hold_at(by_the_window, at_once)
 	elif _is(SPENT):
 		_spirit.hold_at(on_the_hook if _is(FAMISHED) else on_the_table, at_once)
-	_spirit.slumped = 1.2 if _is(SPENT) and not _is(FAMISHED) else 0.0
+	_spirit.slumped = 0.0
+	if _is(SPENT) and not _is(FED):
+		_spirit.slumped = DROOPS if _is(FAMISHED) else 1.2
+	if not _clinging and not climb.is_climbing():
+		player.set_physics_process(true)
 
 
 func _set_edges() -> void:

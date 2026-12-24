@@ -75,7 +75,9 @@ listen_animation = &""
 borrowed = Dictionary[StringName, String]({
 &"Sit_Asleep": "res://assets/placeholder/ship/heron_sit_asleep.glb",
 &"Sit_Awake": "res://assets/placeholder/ship/heron_sit_awake.glb",
+&"Sit_Murmur": "res://assets/placeholder/ship/heron_sit_murmur.glb",
 &"Sit_Stir": "res://assets/placeholder/ship/heron_sit_stir.glb",
+&"Sit_Surface": "res://assets/placeholder/ship/heron_sit_surface.glb",
 &"Sit_Wake": "res://assets/placeholder/ship/heron_sit_wake.glb"
 })
 

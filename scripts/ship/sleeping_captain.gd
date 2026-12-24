@@ -10,6 +10,8 @@ extends Node3D
 ## [method stir] and [method wake] are over at once.
 
 const ASLEEP: StringName = &"Sit_Asleep"
+const SURFACE: StringName = &"Sit_Surface"
+const MURMUR: StringName = &"Sit_Murmur"
 const STIR: StringName = &"Sit_Stir"
 const WAKE: StringName = &"Sit_Wake"
 const AWAKE: StringName = &"Sit_Awake"
@@ -22,8 +24,12 @@ const LID: Vector3 = Vector3(0.0055, 0.019, 0.026)
 const HEAD: StringName = &"Head"
 const HEAD_HEIGHT: float = 1.551
 ## How far shut his lids are through each movement: seconds, and 0 open to 1 shut.
-const STIR_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.7, 0.52),
-		Vector2(2.7, 0.6), Vector2(3.5, 1.0)]
+const SURFACE_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.8, 1.0), Vector2(1.25, 0.6),
+		Vector2(1.4, 0.85), Vector2(1.9, 0.5)]
+const STIR_LIDS: Array[Vector2] = [Vector2(0.0, 0.5), Vector2(1.2, 0.42),
+		Vector2(2.3, 0.6), Vector2(3.1, 1.0)]
+## The bone his gift is held by, and how it lies there, in his own model's metres.
+const WING: StringName = &"RightHand"
 const WAKE_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 1.0), Vector2(0.75, 0.25),
 		Vector2(1.1, 0.85), Vector2(1.6, 0.6), Vector2(1.75, 1.0), Vector2(2.1, 0.35),
 		Vector2(3.5, 0.2), Vector2(3.65, 1.0), Vector2(3.85, 0.0), Vector2(4.5, 0.0)]
@@ -37,6 +43,14 @@ const WAKE_LIDS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 1.0), Vector
 			_lay_frost()
 ## The frost itself: its colour and grain.
 @export var frost_paint: ShaderMaterial = null
+
+## What he holds out as he stirs, or nothing: shown in his wing until it's taken.
+@export var gift: PackedScene = null
+## What it's painted with, if not its own colours (a thing made to glow over your head
+## would glow in his wing).
+@export var gift_paint: Material = null
+## Where in his wing it lies.
+@export var gift_lies: Transform3D = Transform3D.IDENTITY
 
 ## The captain himself, to talk to and to stand in dialogue.
 var crewmate: Crewmate:
@@ -96,17 +110,25 @@ func asleep() -> void:
 	_settle(ASLEEP)
 
 
-## He surfaces for a moment, holds something out to whoever is there, and sinks
-## back. Await it; [method hand_out_after] says when his wing is furthest out.
+## He half wakes, and stays so until he [method stir]s or is let sleep. Await it.
+func surface() -> void:
+	_move_lids(SURFACE_LIDS)
+	await _play(SURFACE)
+	if _animator.is_directed():
+		_settle(MURMUR)
+
+
+## He holds something out to whoever is there, and sinks back. Await it; [method hand_out_after] says when his wing is furthest out.
 func stir() -> void:
 	_move_lids(STIR_LIDS)
+	_hold_out()
 	await _play(STIR)
 	_settle(AWAKE if is_awake else ASLEEP)
 
 
 ## Seconds into [method stir] when what he holds is there to be taken.
 func hand_out_after() -> float:
-	return 1.75
+	return 1.2
 
 
 ## Wakes him, once: he starts, shades his eyes, sees the light and then who has
@@ -134,6 +156,29 @@ func light_from(source: Vector3, reach: float, whole: bool) -> void:
 		var part: MeshInstance3D = node as MeshInstance3D
 		part.set_instance_shader_parameter(&"source", source)
 		part.set_instance_shader_parameter(&"reach", _WHOLE if whole else reach)
+
+
+# In his wing as it comes up, and gone once it has been taken.
+func _hold_out() -> void:
+	var skeleton: Skeleton3D = _worn()
+	if gift == null or skeleton == null:
+		return
+	var bone: int = skeleton.find_bone(WING)
+	if bone < 0:
+		return
+	var unit: float = skeleton.get_bone_global_rest(skeleton.find_bone(HEAD)).origin.y / HEAD_HEIGHT
+	var held: BoneAttachment3D = BoneAttachment3D.new()
+	skeleton.add_child(held)
+	held.bone_name = WING
+	var thing: Node3D = gift.instantiate() as Node3D
+	held.add_child(thing)
+	if gift_paint != null:
+		for part: Node in thing.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).material_override = gift_paint
+	thing.transform = Transform3D(Basis.from_scale(Vector3.ONE * unit), Vector3.ZERO) * gift_lies
+	await get_tree().create_timer(hand_out_after() + 1.1, false).timeout
+	if is_instance_valid(held):
+		held.queue_free()
 
 
 func _play(clip: StringName) -> void:
@@ -172,11 +217,7 @@ func _move_lids(keys: Array[Vector2]) -> void:
 func _make_lids() -> void:
 	if _body == null:
 		return
-	# Dressing him swaps his whole body, bones and all, so the last of them is the one worn.
-	var skeleton: Skeleton3D = null
-	for bones: Node in _body.find_children("*", "Skeleton3D", true, false):
-		if not bones.is_queued_for_deletion():
-			skeleton = bones as Skeleton3D
+	var skeleton: Skeleton3D = _worn()
 	if skeleton != null and skeleton.has_node(^"Lids"):
 		return
 	_lids.clear()
@@ -215,6 +256,15 @@ func _make_lids() -> void:
 			ball.scale = size * 2.0
 			lid.add_child(ball)
 	lids = lids
+
+
+# Dressing him swaps his whole body, bones and all, so the last of them is the one worn.
+func _worn() -> Skeleton3D:
+	var skeleton: Skeleton3D = null
+	for bones: Node in _body.find_children("*", "Skeleton3D", true, false):
+		if not bones.is_queued_for_deletion():
+			skeleton = bones as Skeleton3D
+	return skeleton
 
 
 func _lay_frost() -> void:

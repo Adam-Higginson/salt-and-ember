@@ -29,6 +29,10 @@ enum Mood {
 	OPEN,
 }
 
+## What he can do with his whole body when a cutscene asks: [code]@anim lantern Give[/code]
+## (see [method act]). Breathe_In lasts until the next.
+const MOVES: Array[StringName] = [&"Breathe_In", &"Give", &"Start", &"Hop", &"Sag", &"Nod",
+		&"Settle"]
 ## A marker in this group is his home: he stays there instead of following.
 const HOME_GROUP: StringName = &"lantern_home"
 ## The file of his reactions to things you do, in [code]data/dialogue[/code]:
@@ -144,6 +148,14 @@ var _afloat: float = 1.0
 var _attention: Node3D = null
 ## What he's been sent to hover over in a fight (the lock-on target), or null.
 var _cutscene_gaze: Node3D
+## The move he's making (see [constant MOVES]), and what it adds to where and how he is:
+## metres forward and up, and how far he tips forward, in radians.
+var _acting: Tween = null
+var _lunge: float = 0.0
+var _lift: float = 0.0
+var _dip: float = 0.0
+## How far he's tipped to look up or down at something, in radians.
+var _look_tilt: float = 0.0
 var _watched: Node3D = null
 var _mood: Mood = Mood.CALM
 ## His light's usual waver, kept so a fight can change it and put it back.
@@ -228,8 +240,11 @@ func _physics_process(delta: float) -> void:
 	_excited = maxf(_excited - delta, 0.0)
 	var hop: float = absf(sin(_time * 14.0)) * 0.14 * minf(_excited, 1.0)
 	_afloat = move_toward(_afloat, 0.0 if set_down else 1.0, delta * 3.0)
-	global_position = _spot + Vector3.UP * (bob_offset(_time) + hop) * _afloat
 	_face(delta)
+	var ahead: Vector3 = -_body.global_basis.z
+	ahead = Vector3(ahead.x, 0.0, ahead.z).normalized()
+	global_position = _spot + Vector3.UP * ((bob_offset(_time) + hop) * _afloat + _lift) \
+			+ ahead * _lunge
 
 
 func _process(delta: float) -> void:
@@ -418,6 +433,56 @@ func saying() -> String:
 	return _voice.saying
 
 
+## Makes one of his [constant MOVES], for a cutscene. Returns whether he knows it.
+func act(move: StringName) -> bool:
+	if move not in MOVES:
+		return false
+	if move == &"Hop":
+		excite()
+		return true
+	if _acting != null:
+		_acting.kill()
+	_acting = create_tween().set_trans(Tween.TRANS_SINE)
+	match move:
+		&"Breathe_In":
+			# Down and back before he goes forward, and he swells with it.
+			_pose_to(0.16, -0.02, -0.02, 0.07, 0.94, 0.85)
+			_pose_to(0.45, -0.11, 0.035, -0.17, 1.07, 1.45)
+		&"Give":
+			_acting.tween_property(_body, ^"door", 1.0, 0.09)
+			_pose_to(0.13, 0.27, -0.03, 0.27, 1.1, 1.9, true)
+			_pose_to(0.16, 0.22, -0.05, 0.2, 0.9, 0.45)
+			_pose_to(0.4, -0.05, -0.03, -0.08, 0.96, 0.6)
+			_acting.parallel().tween_property(_body, ^"door", 0.0, 0.5)
+			_pose_to(0.6, 0.0, 0.0, 0.0, 1.0, 1.0)
+		&"Start":
+			_pose_to(0.1, 0.0, -0.01, 0.05, 0.86, 0.8)
+			_pose_to(0.13, 0.0, 0.05, -0.1, 1.14, 1.35)
+			_pose_to(0.13, 0.0, 0.0, 0.0, 0.95, 1.1)
+			_pose_to(0.16, 0.0, 0.0, 0.0, 1.0, 1.0)
+		&"Sag":
+			_pose_to(0.45, 0.02, -0.07, 0.15, 0.95, 0.7)
+		&"Nod":
+			_pose_to(0.16, 0.03, -0.02, 0.2, 0.97, 1.0)
+			_pose_to(0.22, 0.0, 0.0, 0.0, 1.0, 1.0)
+		&"Settle":
+			_pose_to(0.4, 0.0, 0.0, 0.0, 1.0, 1.0)
+	return true
+
+
+# One step of a move, over [param seconds]: how far forward and up he goes, how far he
+# tips, how he's squashed and how tall his flame stands.
+func _pose_to(seconds: float, lunge: float, lift: float, dip: float, squash: float,
+		swell: float, together: bool = false) -> void:
+	if together:
+		_acting.parallel()
+	_acting.tween_property(self, ^"_lunge", lunge, seconds)
+	_acting.parallel().tween_property(self, ^"_lift", lift, seconds)
+	_acting.parallel().tween_property(self, ^"_dip", dip, seconds)
+	_acting.parallel().tween_property(_body, ^"squash", squash, seconds)
+	_acting.parallel().tween_property(_body, ^"swell", swell, seconds)
+
+
 ## Hops about excitedly for a moment, a little brighter: something's
 ## happening (a fish on the line).
 func excite() -> void:
@@ -526,7 +591,9 @@ func _hover_over(what: Node3D) -> Vector3:
 
 ## How far up or down his bob has taken him at [param time] seconds.
 func bob_offset(time: float) -> float:
-	return sin(time * TAU * bob_rate) * bob_height * (1.0 + weakness())
+	# Stiller while a cutscene has him look at somebody: the camera is close.
+	var share: float = 0.35 if is_instance_valid(_cutscene_gaze) else 1.0
+	return sin(time * TAU * bob_rate) * bob_height * (1.0 + weakness()) * share
 
 
 # Decides whether to go and look at what the player's facing: only once
@@ -620,18 +687,21 @@ func _on_focus_changed(interactable: Interactable3D) -> void:
 # player faces.
 func _face(delta: float) -> void:
 	_body.rotation.z = rotate_toward(_body.rotation.z, slumped, delta * 7.0)
-	if (slumped != 0.0 or set_down) and is_instance_valid(_held):
+	var looking: bool = is_instance_valid(_cutscene_gaze) and absf(slumped) < 0.5
+	if (slumped != 0.0 or set_down) and is_instance_valid(_held) and not looking:
 		# Fallen, or set down on something, he sits whichever way the mark points.
+		_tilt_to(0.0, delta)
 		_turn_towards(-_held.global_basis.z, delta)
 		return
 	var look: Vector3 = player.facing
-	if is_instance_valid(_cutscene_gaze):
-		look = to_local(_cutscene_gaze.global_position)
+	if looking:
+		# At somebody's eyes, not the floor they stand on.
+		look = FacePerformer.look_point(_cutscene_gaze) - global_position
 		var pitch: float = atan2(look.y, Vector2(look.x, look.z).length())
-		_body.rotation.x = rotate_toward(_body.rotation.x, clampf(pitch, -0.24, 0.24), delta)
+		_tilt_to(clampf(pitch, -0.24, 0.24), delta)
 		_turn_towards(look, delta)
 		return
-	_body.rotation.x = rotate_toward(_body.rotation.x, 0.0, delta)
+	_tilt_to(0.0, delta)
 	if is_instance_valid(home):
 		# At home he watches you, when you're near enough to watch.
 		if not is_in_earshot():
@@ -642,6 +712,11 @@ func _face(delta: float) -> void:
 	elif is_instance_valid(_attention):
 		look = _attention.global_position - global_position
 	_turn_towards(look, delta)
+
+
+func _tilt_to(pitch: float, delta: float) -> void:
+	_look_tilt = rotate_toward(_look_tilt, pitch, delta)
+	_body.rotation.x = _look_tilt - _dip
 
 
 func _turn_towards(look: Vector3, delta: float) -> void:

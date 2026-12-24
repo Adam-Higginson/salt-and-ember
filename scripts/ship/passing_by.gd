@@ -47,6 +47,9 @@ func _process(delta: float) -> void:
 	_travel += speed * delta
 	if sea != null:
 		sea.set_shader_parameter("gone_by", Vector2(0.0, _travel))
+		var water: Sea = get_tree().get_first_node_in_group(&"sea") as Sea
+		if water != null:
+			water.gone_by = Vector2(0.0, _travel)
 		sea.set_shader_parameter("wake", clampf(speed / FULL_SPEED, 0.0, 1.0))
 	if fog != null:
 		fog.set_shader_parameter("travel", _travel)

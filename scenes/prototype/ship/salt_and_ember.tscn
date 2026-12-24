@@ -885,7 +885,7 @@ fit_size = Vector3(0.7, 0.7, 0.7)
 surface = SubResource("PropPaint")
 
 [node name="DeckRope" type="Node3D" parent="Model/Things"]
-position = Vector3(-5.7, 6.6, 1.7)
+position = Vector3(-5.75, 6.6, 0.45)
 rotation = Vector3(0, 0.0000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/deck_rope_coil/model/model.glb"

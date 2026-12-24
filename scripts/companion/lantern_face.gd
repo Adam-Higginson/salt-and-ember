@@ -85,6 +85,8 @@ const GLASS_WORDS: PackedStringArray = ["fogged", "clear", "streaked", "dry", "c
 ## His light at full strength, and at his weakest.
 const WARM: Color = Color(1.0, 0.72, 0.36)
 const COLD: Color = Color(0.42, 0.68, 1.0)
+## The foot of his frame below his middle, in metres: what he squashes down on.
+const FOOT: float = -0.2
 ## How far his door swings when it's wide open, in radians.
 const DOOR_SWING: float = -1.9
 const BRASS: Shader = preload("res://shaders/guardian_brass.gdshader")
@@ -124,6 +126,9 @@ const BRASS: Shader = preload("res://shaders/guardian_brass.gdshader")
 @export var light_energy: float = 2.0
 ## How quickly a new look arrives: higher is snappier.
 @export var blend_speed: float = 12.0
+## How tall he stands against his usual, his bulk kept: less squashes him down on his
+## foot, more stretches him.
+@export_range(0.6, 1.5) var squash: float = 1.0
 ## The shortest and longest wait between blinks, in seconds.
 @export var blink_min: float = 2.5
 @export var blink_max: float = 6.0
@@ -153,6 +158,8 @@ var _blink_left: float = 0.0
 var _time: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _glass_material: ShaderMaterial = null
+var _shell_rest: Transform3D
+var _glass_rest: Transform3D
 
 var _lid: float = 1.0
 var _curve: float = 0.0
@@ -170,6 +177,7 @@ var _previous_look: Look = Look.CALM
 var dying: float = 0.0
 
 @onready var _shell: Node3D = $Shell/Guardian
+@onready var _frame: Node3D = $Shell
 @onready var _glass: MeshInstance3D = $Glass
 @onready var _door: Node3D = $Shell/Guardian/Door
 @onready var _panel: MeshInstance3D = $Shell/Guardian/Door/DoorGlass
@@ -193,6 +201,8 @@ func _ready() -> void:
 	_glass.mesh = _panel.mesh
 	_glass.transform = _shell.transform * _door.transform
 	_glass.set_instance_shader_parameter("hinge", _door.position)
+	_shell_rest = _frame.transform
+	_glass_rest = _glass.transform
 	for pane: MeshInstance3D in _panes:
 		pane.material_override = _glass_material
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -435,6 +445,11 @@ func _apply() -> void:
 	_glass_material.set_shader_parameter("lean", (_lean_now - _drift * 0.065).limit_length())
 	_glass_material.set_shader_parameter("swell", _swell_now)
 	_door.rotation.y = _door_now * DOOR_SWING
+	var wide: float = 1.0 / sqrt(squash)
+	var pressed: Transform3D = Transform3D(Basis.from_scale(Vector3(wide, squash, wide)),
+			Vector3.UP * FOOT * (1.0 - squash))
+	_frame.transform = pressed * _shell_rest
+	_glass.transform = pressed * _glass_rest
 	_glass_material.set_shader_parameter("fog", _fog)
 	_glass_material.set_shader_parameter("streaks", _streaks)
 	_glass_material.set_shader_parameter("crack", _crack)

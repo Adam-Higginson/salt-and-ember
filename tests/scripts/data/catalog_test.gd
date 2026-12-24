@@ -34,6 +34,7 @@ func test_catalog_has_the_mvp_items() -> void:
 		&"fish_stock", &"family_stew", &"thyme", &"parsley", &"bean_shoots", &"old_woodland_key",
 		&"milk", &"chocolate", &"hot_chocolate",
 		&"lamp", &"spice_packet", &"heather",
+		&"captains_key", &"firewood",
 	])
 
 

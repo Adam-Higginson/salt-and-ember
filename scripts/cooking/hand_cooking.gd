@@ -16,20 +16,30 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 @export var shot: Marker3D
 ## How high over the counter's top the rim of the pot is, in metres.
 @export var rim: float = 0.17
-## Which side things come from, in this node's space.
+## Which side things come from, in this node's space: the side the cook stands.
 @export var from_side: Vector3 = Vector3(0.0, 0.0, -1.0)
-## Where a bowl is held to be ladled into, in this node's space: on its foot, by the pot.
+## Where the bowl is held to be ladled into, in this node's space: by the pot, on the
+## cook's left.
 @export var beside_pot: Vector3 = Vector3(0.0, 0.09, -0.3)
-
 ## What hangs in the way of [member shot], put out of sight while it's looked through.
 @export var in_the_way: Array[Node3D] = []
+## A step that slides out to stand on, for a stove too high for a child, and how far it
+## slides, in this node's space. Without one the cook stands on the floor.
+@export var step: Node3D
+@export var step_slides: Vector3 = Vector3.ZERO
+## How far from the pot the cook stands, in metres.
+@export var stands_off: float = 0.46
 
 var busy: bool = false
 
 var _stream: Stream
 var _voice: AudioStreamPlayer3D
-var _hand: HandHold
-var _grip: Marker3D
+var _holds: Array[HandHold] = []
+var _step_in: Vector3
+var _came_from: Vector3
+var _cook: CharacterModel
+## How far up the step has the cook, in metres.
+var _lifted: float = 0.0
 
 
 func _ready() -> void:
@@ -46,12 +56,21 @@ func _ready() -> void:
 	_voice.unit_size = 4.0
 	_voice.max_polyphony = 3
 	add_child(_voice)
+	if step != null:
+		_step_in = step.position
+		step.hide()
+
+
+# Being lifted wears off unless it's kept up (see [member CharacterModel.board_lift]).
+func _process(_delta: float) -> void:
+	if _lifted > 0.0 and is_instance_valid(_cook):
+		_cook.board_lift = _lifted
 
 
 ## Puts [param item] in the pot by hand. Returns once it's in: the rules (what it
 ## becomes) are the caller's.
 func add(player: Player3D, item: ItemInstance) -> void:
-	_begin(player)
+	await _begin(player)
 	var thing: Node3D = ItemModel.build(item)
 	await lift(player, thing)
 	if item.item.liquid:
@@ -59,34 +78,64 @@ func add(player: Player3D, item: ItemInstance) -> void:
 	else:
 		await shake(item.item.color)
 	await lower(thing)
-	_end(player)
+	await _end(player)
 
 
-## Ladles [param colour] into [param bowl], which is held up beside the pot.
+## Ladles [param colour] into [param bowl], held up beside the pot in the left hand.
 func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
-	_begin(player)
+	await _begin(player)
 	add_child(bowl)
-	var beside: Vector3 = beside_pot
+	bowl.position = beside_pot + from_side * 0.2 + Vector3.DOWN * 0.25
 	var spoon: Node3D = _make_ladle()
 	add_child(spoon)
+	spoon.position = from_side * 0.3 + Vector3.UP * (rim - 0.1)
+	var soup: MeshInstance3D = _make_puddle(colour)
+	bowl.add_child(soup)
+	# Fingers under the bowl, and round the top of the ladle.
+	var ahead: Vector3 = -from_side
+	_hold(player, true, bowl, Vector3.DOWN * 0.005 + from_side * 0.03, ahead, Vector3.UP, HandHold.CUPPED)
+	_hold(player, false, spoon, from_side * 0.075 + Vector3.UP * 0.2, ahead,
+			Vector3.UP.cross(ahead), HandHold.FIST)
+	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
+	up.tween_property(bowl, ^"position", beside_pot, 0.5)
+	up.tween_property(spoon, ^"position", Vector3(0.0, rim + 0.16, 0.0), 0.5)
+	await up.finished
+	# It tips towards the bowl, about the way the cook faces.
+	var towards: float = -signf(beside_pot.dot(ahead.cross(Vector3.UP)))
+	var tipped: Basis = Basis(ahead, -towards * 0.9)
+	var pours: Vector3 = beside_pot + Vector3.UP * 0.15
 	for i: int in 2:
-		await _along(spoon, [Vector3(0, rim + 0.24, 0), Vector3(0, rim - 0.05, 0),
-				Vector3(0, rim + 0.16, 0), beside + Vector3.UP * 0.16], 1.0, bowl, beside)
+		await _along(spoon, [Vector3(0, rim - 0.05, 0), Vector3(0, rim + 0.15, 0), pours], 1.05)
 		_plop(-14.0, 0.9 + 0.1 * i)
 		_stream.be(colour)
-		await _run(0.35, 0.5, beside + Vector3.UP * 0.12)
+		var tip: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+		tip.tween_property(spoon, ^"basis", tipped, 0.18)
+		var fill: Tween = create_tween().set_parallel()
+		fill.tween_property(soup, ^"position:y", 0.03 + 0.016 * i, 0.5).set_delay(0.15)
+		fill.tween_property(soup, ^"scale", Vector3.ONE * (0.72 + 0.28 * i), 0.5).set_delay(0.15)
+		await _run(0.4, 0.5, pours + Vector3.DOWN * 0.01, beside_pot.y + 0.03)
+		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+		back.tween_property(spoon, ^"basis", Basis(), 0.2)
+	var down: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
+	down.tween_property(spoon, ^"position", from_side * 0.34 + Vector3.UP * (rim - 0.16), 0.45)
+	down.tween_property(bowl, ^"position", beside_pot + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)
+	for hold: HandHold in _holds:
+		down.tween_property(hold, ^"amount", 0.0, 0.25).set_delay(0.25)
+	await down.finished
+	_let_go()
 	spoon.queue_free()
 	bowl.queue_free()
-	_end(player)
+	await _end(player)
 
 
-## Lifts [param thing] over the pot and tips it, held in the right hand.
+## Lifts [param thing] from the cook's side, over the pot, and tips it: in the right hand.
 func lift(player: Player3D, thing: Node3D) -> void:
 	add_child(thing)
-	_hold(player, thing)
-	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
-	up.tween_method(_tip.bind(thing), 0.0, 1.0, 0.8)
 	_tip(0.0, thing)
+	_hold(player, false, thing, from_side * 0.05, -from_side, Vector3.UP, HandHold.CUPPED)
+	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	up.tween_interval(0.12)
+	up.tween_method(_tip.bind(thing), 0.0, 1.0, 0.85)
 	await up.finished
 
 
@@ -94,7 +143,7 @@ func lift(player: Player3D, thing: Node3D) -> void:
 func shake(colour: Color) -> void:
 	var bits: CPUParticles3D = CPUParticles3D.new()
 	bits.amount = 34
-	bits.lifetime = 0.3
+	bits.lifetime = 0.2
 	bits.direction = Vector3.DOWN
 	bits.spread = 10.0
 	bits.initial_velocity_min = 0.3
@@ -122,15 +171,16 @@ func shake(colour: Color) -> void:
 ## Pours a second and a half of [param colour].
 func pour(colour: Color) -> void:
 	_stream.be(colour)
-	await _run(1.4, 0.6, _over())
+	await _run(1.4, 0.6, _over(), 0.07)
 
 
 ## Puts [param thing] away again, empty.
 func lower(thing: Node3D) -> void:
 	thing.hide()
-	if is_instance_valid(_hand):
-		var off: Tween = create_tween()
-		off.tween_property(_hand, ^"amount", 0.0, 0.3)
+	if not _holds.is_empty():
+		var off: Tween = create_tween().set_parallel()
+		for hold: HandHold in _holds:
+			off.tween_property(hold, ^"amount", 0.0, 0.3)
 		await off.finished
 	_let_go()
 	thing.queue_free()
@@ -140,60 +190,112 @@ func _over() -> Vector3:
 	return from_side * 0.04 + Vector3.UP * (rim + 0.13)
 
 
+# Up from beside the cook's hip in an arc, then tipped about its lip, which stays over the pot.
 func _tip(share: float, thing: Node3D) -> void:
-	# Tipped about its lip, which stays over the pot.
 	var axis: Vector3 = Vector3.UP.cross(-from_side).normalized()
-	var lean: Basis = Basis(axis, share * 1.7)
-	thing.transform = Transform3D(lean,
-			_over() + from_side * lerpf(0.34, 0.07, share) + Vector3.UP * lerpf(-0.08, 0.05, share))
+	var over: float = smoothstep(0.45, 1.0, share)
+	var up: float = sin(minf(share / 0.7, 1.0) * PI * 0.5)
+	thing.transform = Transform3D(Basis(axis, over * 1.7), _over()
+			+ from_side * lerpf(0.26, 0.07, smoothstep(0.1, 0.9, share))
+			+ from_side.cross(Vector3.UP) * -0.1 * (1.0 - over)
+			+ Vector3.UP * lerpf(-0.42, 0.05, up))
 
 
-func _hold(player: Player3D, thing: Node3D) -> void:
-	var model: CharacterModel = player.get_node_or_null(^"Model/Character") as CharacterModel
+# Puts one of the cook's hands to [param thing]: where on it, which way the fingers point
+# and which way the palm faces.
+func _hold(player: Player3D, left: bool, thing: Node3D, at: Vector3, fingers: Vector3,
+		palm: Vector3, curl: Vector3) -> void:
+	var model: CharacterModel = _model_of(player)
 	if model == null or model.skeleton == null:
 		return
-	_grip = Marker3D.new()
-	thing.add_child(_grip)
-	_grip.position = from_side * 0.05
-	var palm: Vector3 = Vector3.UP
-	_grip.basis = Basis(-from_side.cross(palm), -from_side, palm).orthonormalized()
-	_hand = HandHold.take(model, false, _grip)
-	_hand.curl = HandHold.CUPPED
-	_hand.body = model
-	_hand.elbow_pole = Vector3(0.6, -0.8, 0.3)
+	var grip: Marker3D = Marker3D.new()
+	thing.add_child(grip)
+	grip.position = at
+	grip.basis = Basis(fingers.cross(palm), fingers, palm).orthonormalized()
+	var hand: HandHold = HandHold.take(model, left, grip)
+	hand.curl = curl
+	hand.body = model
+	hand.elbow_pole = Vector3(-0.6 if left else 0.6, -0.8, 0.3)
+	hand.amount = 0.0
+	create_tween().tween_property(hand, ^"amount", 1.0, 0.22).set_trans(Tween.TRANS_SINE)
+	_holds.append(hand)
 
 
 func _let_go() -> void:
-	if is_instance_valid(_hand):
-		_hand.queue_free()
-	if is_instance_valid(_grip):
-		_grip.queue_free()
+	for hold: HandHold in _holds:
+		if is_instance_valid(hold):
+			if is_instance_valid(hold.at):
+				hold.at.queue_free()
+			hold.queue_free()
+	_holds.clear()
 
 
+func _model_of(player: Player3D) -> CharacterModel:
+	return player.get_node_or_null(^"Model/Character") as CharacterModel
+
+
+# Up to the pot, on to the step, and what was carried is what the hands now show.
 func _begin(player: Player3D) -> void:
 	busy = true
 	player.controls_enabled = false
 	player.reset_motion()
 	player.face_towards(global_position)
+	_set_aside(player, true)
 	if shot != null:
 		player.camera_rig.hold_shot(shot)
 		for thing: Node3D in in_the_way:
 			thing.hide()
+	_came_from = player.global_position
+	await _climb_up(player, true)
 
 
 func _end(player: Player3D) -> void:
+	if is_instance_valid(player):
+		if shot != null:
+			player.camera_rig.release_shot()
+		await _climb_up(player, false)
 	busy = false
 	for thing: Node3D in in_the_way:
 		thing.show()
 	if not is_instance_valid(player):
 		return
+	_set_aside(player, false)
+	player.reset_motion()
 	player.controls_enabled = true
-	if shot != null:
-		player.camera_rig.release_shot()
 
 
-func _run(seconds: float, rate: float, from: Vector3) -> void:
-	_stream.ends_at = -INF
+func _set_aside(player: Player3D, aside: bool) -> void:
+	for node: Node in player.find_children("*", "Node3D", true, false):
+		if node is CarriedStack3D:
+			(node as CarriedStack3D).put_aside = aside
+
+
+func _climb_up(player: Player3D, up: bool) -> void:
+	if step == null:
+		return
+	var model: CharacterModel = _model_of(player)
+	var floor_at: float = player.global_position.y
+	var stand: Vector3 = to_global(from_side * stands_off)
+	stand.y = floor_at
+	step.show()
+	var go: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	go.tween_property(step, ^"position", _step_in + (step_slides if up else Vector3.ZERO), 0.4) \
+			.set_delay(0.0 if up else 0.2)
+	go.tween_property(player, ^"global_position", stand if up else _came_from, 0.42)
+	if model != null:
+		var tread: float = maxf(step.global_position.y - floor_at, 0.0)
+		_cook = model
+		go.tween_property(self, ^"_lifted", tread if up else 0.0, 0.3) \
+				.set_delay(0.12 if up else 0.0)
+	await go.finished
+	if not up:
+		step.hide()
+
+
+# Lets it run from [param from] down to [param to], the height of what it falls into.
+func _run(seconds: float, rate: float, from: Vector3, to: float) -> void:
+	_stream.ends_at = to
+	_stream.cut_at = to
 	_voice.stream = TRICKLE
 	_voice.volume_db = -14.0
 	_voice.pitch_scale = 0.8
@@ -213,13 +315,28 @@ func _run(seconds: float, rate: float, from: Vector3) -> void:
 	_stream.clear()
 
 
-func _along(spoon: Node3D, way: Array[Vector3], seconds: float, bowl: Node3D, beside: Vector3) -> void:
+func _along(spoon: Node3D, way: Array[Vector3], seconds: float) -> void:
 	var go: Tween = create_tween().set_trans(Tween.TRANS_SINE)
-	bowl.position = beside
-	spoon.position = way[0]
-	for to: Vector3 in way.slice(1):
-		go.tween_property(spoon, ^"position", to, seconds / (way.size() - 1))
+	for to: Vector3 in way:
+		go.tween_property(spoon, ^"position", to, seconds / way.size())
 	await go.finished
+
+
+# The soup coming up the bowl.
+func _make_puddle(colour: Color) -> MeshInstance3D:
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = 0.075
+	disc.bottom_radius = 0.06
+	disc.height = 0.006
+	var wet: StandardMaterial3D = StandardMaterial3D.new()
+	wet.albedo_color = colour
+	wet.roughness = 0.2
+	disc.material = wet
+	var puddle: MeshInstance3D = MeshInstance3D.new()
+	puddle.mesh = disc
+	puddle.position.y = 0.018
+	puddle.scale = Vector3.ONE * 0.01
+	return puddle
 
 
 func _make_ladle() -> Node3D:

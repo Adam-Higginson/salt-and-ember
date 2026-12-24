@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" path="res://scenes/story/interaction_point.tscn" id="point"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/supper_table.tscn" id="supper"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/water_butt.tscn" id="butt"]
+[ext_resource type="PackedScene" path="res://data/items/woodland_key_model.tscn" id="keymodel"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/board_step.tscn" id="step"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/ship/firewood.tscn" id="billet"]
 [ext_resource type="Script" path="res://scripts/ship/lost_ship.gd" id="film"]
 [ext_resource type="Script" path="res://scripts/story/quest/quest_guide.gd" id="guide"]
@@ -86,6 +88,13 @@ shader_parameter/glow_gain = 1.7
 shader_parameter/low_height = 26.0
 shader_parameter/breakup = 0.8
 shader_parameter/soft_front = 0.05
+
+[sub_resource type="StandardMaterial3D" id="KeyBrass"]
+albedo_color = Color(0.78, 0.55, 0.24, 1)
+metallic = 0.1
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.16, 0.1, 0.035, 1)
 
 [sub_resource type="BoxShape3D" id="AftLid"]
 size = Vector3(1.8, 0.12, 3.7)
@@ -241,6 +250,9 @@ visible = false
 
 [node name="Captain" parent="." instance=ExtResource("captain")]
 position = Vector3(-0.55, 6.6, 10.35)
+gift = ExtResource("keymodel")
+gift_paint = SubResource("KeyBrass")
+gift_lies = Transform3D(0.62, 0, 0, 0, -0.62, 0, 0, 0, -0.62, 0.0, 0.25, 0.055)
 
 [node name="BlanketOnHim" parent="Captain" instance=ExtResource("shawl")]
 visible = false
@@ -417,7 +429,14 @@ script = ExtResource("feel")
 chime_sound = ExtResource("chime")
 chime_db = -9.0
 
-[node name="HandCooking" type="Node3D" parent="Hob" node_paths=PackedStringArray("shot", "in_the_way")]
+[node name="CooksStep" parent="Hob" instance=ExtResource("step")]
+position = Vector3(0, -0.85, 0.1)
+visible = false
+
+[node name="HandCooking" type="Node3D" parent="Hob" node_paths=PackedStringArray("shot", "in_the_way", "step")]
+step = NodePath("../CooksStep")
+step_slides = Vector3(0, 0, 0.48)
+stands_off = 0.5
 position = Vector3(0, 0.02, 0)
 script = ExtResource("hands")
 shot = NodePath("OverThePot")
@@ -426,8 +445,8 @@ beside_pot = Vector3(-0.27, 0.045, 0.13)
 in_the_way = [NodePath("../../Model/Things/Lantern1Hook")]
 
 [node name="OverThePot" type="Marker3D" parent="Hob/HandCooking"]
-position = Vector3(0.62, 0.62, 0.62)
-rotation = Vector3(-0.6, 0.785, 0)
+position = Vector3(0.72, 0.85, 0.3)
+rotation = Vector3(-0.76, 1.33, 0)
 
 [node name="Board" type="StaticBody3D" parent="."]
 position = Vector3(5.62, 1, 5.2)
@@ -462,6 +481,9 @@ position = Vector3(0, 0, 0.68)
 [node name="WaterButt" parent="." instance=ExtResource("butt")]
 position = Vector3(5.85, 1, 6.95)
 drumming_path = ""
+water_height = 0.58
+dip_clip = &"Dip_Pot"
+dip_seconds = 1.8
 
 [node name="Stores" type="Node3D" parent="."]
 editor_description = "What there is to cook with. There are two ways to everything, and none of it runs out."
@@ -741,7 +763,7 @@ position = Vector3(0, 1.72, 3.02)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="OutOfTheFurnace" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0.55, 2.2, 2.2)
+position = Vector3(0.75, 2.2, 1.9)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="OverTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -749,7 +771,7 @@ position = Vector3(1.5, 2.75, 1.4)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1.38, 1.89, 1.28)
+position = Vector3(1.84, 1.89, 1.22)
 rotation = Vector3(0, 3.4907, 0)
 
 [node name="OnTheHook" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -761,23 +783,83 @@ position = Vector3(-1.5, 7.85, 9.95)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="AtTheTable" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(2.75, 1, 2.35)
-rotation = Vector3(0, 0.5236, 0)
+position = Vector3(2.52, 1, 1.35)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="LiftingHim" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(2.3, 1, 1.16)
+rotation = Vector3(0, 1.5708, 0)
+
+[node name="TheBowl" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(1.62, 1.86, 1.12)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="YourEyes" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(2.6, 2.3, 2)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="BetweenYou" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.3, 1.95, 1.7)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="TheLog" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.05, 1.5, 3.6)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="BesideTheGlass" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(3.35, 3.65, 0.3)
+rotation = Vector3(0, 0.6109, 0)
+
+[node name="AwayFromTheGlass" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(2, 4.6, -1.6)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="OverTheWick" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.4, 7.5, -24.85)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="ClearOfIt" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(1, 7.35, -23.95)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="BesideTheLens" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-0.45, 7.75, 8.7)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="OutThere" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0, 6.2, -25)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="AtYourEyes" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.52, 6.35, -19.2)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="OnTheWalkway" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0, 5.2, -18.8)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="TheBurner" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(0.45, 7.6, -25.6)
+rotation = Vector3(0, 0.0000, 0)
+
+[node name="ByHisSide" type="Marker3D" parent="Marks" groups=["marks"]]
+position = Vector3(-0.2, 7.76, 9.92)
+rotation = Vector3(0, 0.0000, 0)
 
 [node name="BesideYou" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(1.1, 2.5, 1.7)
+position = Vector3(1.72, 2.42, 0.95)
 rotation = Vector3(0, 3.1416, 0)
 
 [node name="RoundTheMast1" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(2.6, 4.2, 3)
+position = Vector3(2.7, 3.25, 0.7)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="RoundTheMast2" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(0, 5.4, 7)
+position = Vector3(2, 3.15, 3)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="RoundTheMast3" type="Marker3D" parent="Marks" groups=["marks"]]
-position = Vector3(-2.6, 4.8, 2)
+position = Vector3(-0.6, 3.7, 1.5)
 rotation = Vector3(0, 0.0000, 0)
 
 [node name="ByTheWindow" type="Marker3D" parent="Marks" groups=["marks"]]
@@ -835,14 +917,24 @@ rotation = Vector3(-0.6376, 2.7886, 0)
 fov = 50.0
 
 [node name="TableClose" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(2, 2.3, 2.6)
-rotation = Vector3(-0.2266, 0.3805, 0)
+position = Vector3(2.3, 2.3, 2.58)
+rotation = Vector3(-0.2274, 0.3136, 0)
 fov = 38.0
 
+[node name="Lift" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(0.75, 2.35, 2.5)
+rotation = Vector3(-0.1587, -0.7665, 0)
+fov = 44.0
+
 [node name="HookClose" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(2.75, 2.4, 2.2)
-rotation = Vector3(-0.2143, 0.6163, 0)
-fov = 34.0
+position = Vector3(1.75, 2.45, 2.5)
+rotation = Vector3(-0.2522, -0.1326, 0)
+fov = 36.0
+
+[node name="Together" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(0.85, 2.4, 2.55)
+rotation = Vector3(-0.1123, -0.8652, 0)
+fov = 40.0
 
 [node name="SoupClose" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(2.02, 2.62, 2.3)
@@ -866,8 +958,13 @@ fov = 36.0
 
 [node name="AtTheWindow" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(0.4, 5.2, -2.6)
-rotation = Vector3(-0.1048, -2.7533, 0)
-fov = 42.0
+rotation = Vector3(-0.0917, -2.5791, 0)
+fov = 38.0
+
+[node name="OverTheFlame" type="Camera3D" parent="Shots" groups=["shots"]]
+position = Vector3(-1, 7.5, -26.1)
+rotation = Vector3(-0.0975, -2.4981, 0)
+fov = 40.0
 
 [node name="OverTheRail" type="Camera3D" parent="Shots" groups=["shots"]]
 position = Vector3(-2.9, 8, 3.9)
@@ -875,9 +972,9 @@ rotation = Vector3(-0.1687, 0.8543, 0)
 fov = 49.0
 
 [node name="OnTheWalkway" type="Camera3D" parent="Shots" groups=["shots"]]
-position = Vector3(-0.1, 7.1, -21.4)
-rotation = Vector3(-0.3098, -3.0525, 0)
-fov = 46.0
+position = Vector3(-0.1, 6.75, -21.2)
+rotation = Vector3(-0.2618, -3.0457, 0)
+fov = 44.0
 
 [node name="SlopsBucket" type="Node3D" parent="."]
 position = Vector3(2.3, 1.18, 3.4)
