@@ -249,7 +249,10 @@ def solve(body, spec, t):
                 kept = hand.get("turn")
                 fingers = Vector([curve(k, t) for k in hand.get("fingers", (0, 0, 1))])
                 palm = Vector([curve(k, t) for k in hand.get("palm", (0, -1, 0))])
-                pole = Vector([curve(k, t) for k in hand["elbow"]])
+                pole = Vector([curve(k, t) for k in hand.get("elbow", (0, -1, 0))])
+                if hand.get("elbow_at"):
+                    # An elbow that is put down somewhere, however the shoulder moves over it.
+                    pole = Vector([curve(k, t) for k in hand["elbow_at"]]) - pose.at[side + "UpperArm"][0]
                 if hand.get("carried"):
                     wrist = pose.at["UpperChest"][0] + chest @ wrist
                     fingers, palm, pole = chest @ fingers, chest @ palm, chest @ pole
@@ -258,7 +261,7 @@ def solve(body, spec, t):
                     kept or hand_turn(body, side, fingers, palm), share))
             grip = curve(hand.get("grip", 0), t)
             if grip or "grip" in hand:
-                close(body, pose, side, grip, share)
+                close(body, pose, side, grip, share, curve(hand.get("point", 0), t))
     return pose, missed
 
 
@@ -278,8 +281,8 @@ def basis(y, z):
     return Matrix((y.cross(z), y, z)).transposed().to_quaternion()
 
 
-def close(body, pose, side, grip, share):
-    """Closes the fingers towards the palm: 0 open, 1 a fist."""
+def close(body, pose, side, grip, share, point=0.0):
+    """Closes the fingers towards the palm: 0 open, 1 a fist. `point` keeps the first finger out of it."""
     turn = pose.at[side + "Hand"][1] @ body.cal[side + "Hand"][1].inverted()
     along = body.cal[side + "MiddleProximal"][0] - body.cal[side + "Hand"][0]
     across = body.cal[side + "IndexProximal"][0] - body.cal[side + "LittleProximal"][0]
@@ -289,7 +292,7 @@ def close(body, pose, side, grip, share):
         for part, most in (("Proximal", 62), ("Intermediate", 88), ("Distal", 50)):
             n = side + finger + part
             if n in pose.at:
-                total = {"Proximal": 62, "Intermediate": 150, "Distal": 200}[part] * grip
+                total = {"Proximal": 62, "Intermediate": 150, "Distal": 200}[part] * grip * (1 - point if finger == "Index" else 1)
                 goal = turned(axis, total) @ turn @ body.cal[n][1]
                 pose.set_turn(n, pose.at[n][1].slerp(goal, share))
 
@@ -334,7 +337,7 @@ def arrive(body):
 
 
 def film_views(spec):
-    return [(Vector((3.0, 1.7, -1.5)), 26), (Vector((-1.0, 1.1, 3.4)), 26)] if spec.get("seat") else \
+    return [(Vector((3.0, 1.7, -1.5)), 26), (Vector((-1.0, 1.1, 3.4)), 26)] if spec.get("seat") and "views" not in spec else \
         [(Vector(v), 30) for v in spec.get("views", ((2.4, 1.3, 2.4), (0, 1.3, -3.4)))]
 
 
@@ -559,8 +562,10 @@ def make(name, body, model, folder, film):
 
 
 def draw(name, spec, scene, length, folder):
-    """Quick pictures: the body, and the bench or the rope it meets."""
-    if spec.get("seat"):
+    """Quick pictures: the body, and the bench, the rope or the table it meets."""
+    if "props" in spec:
+        spec["props"]()
+    elif spec.get("seat"):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(-.21, .37, .335))
         bpy.context.object.scale = (1.6, .30, .05)
     if "hang" in spec:
@@ -572,7 +577,7 @@ def draw(name, spec, scene, length, folder):
     scene.display.shading.show_cavity = True
     scene.render.resolution_x, scene.render.resolution_y = 400, 400
     scene.render.image_settings.file_format = "JPEG"
-    height = 1.05 if "hang" in spec else .72
+    height = 1.05 if "hang" in spec else spec.get("aim", .72)
     for v, (eye, wide) in enumerate(film_views(spec)):
         camera = bpy.data.objects.new("Eye", bpy.data.cameras.new("Eye"))
         scene.collection.objects.link(camera)
@@ -604,4 +609,5 @@ def main():
         make(name, body, model, folder, film)
 
 
-main()
+if __name__ == "__main__":
+    main()

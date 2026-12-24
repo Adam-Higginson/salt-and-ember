@@ -45,9 +45,11 @@ twin: Did you hear that? I thought they'd be well past the headland by now.
 
 ~ window
 twin: Oh, look. They've turned in towards the island. You can see all three of them from here.
+twin: It won't come in here, will it? The fog.
 -> before_dark
 
 ~ before_dark
+nell: Not while the beacon's burning, love.
 nell: Go on, you two. I'll see to the bowls. There's still a little sun on the top of the hill.
 @walk twin kitchen_wait
 twin: I'll go on ahead to the spyglass. Come and find me when you're ready, will you? I'd love to draw those sails in our journal.
