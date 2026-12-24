@@ -17,6 +17,8 @@ const SAIL_SECONDS: float = 6.0
 const BERTHED_SECONDS: float = 0.9
 ## Two swings each way.
 const WAVE_SECONDS: float = 2.2
+## How thick the bunched corner of the flag is in your fist, as a radius.
+const HEM: float = 0.008
 
 ## How many times you've waved it.
 var waves: int = 0
@@ -26,6 +28,7 @@ var _player: Player3D
 var _clem: Crewmate
 var _model: CharacterModel
 var _cloth: Node3D
+var _fists: Array[HandClasp] = []
 var _prompt: CutscenePrompt
 var _camera: Camera3D
 var _previous: Camera3D
@@ -50,6 +53,7 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 		_cloth = CLOTH.instantiate() as Node3D
 		_both_sides(_cloth)
 		add_child(_cloth)
+		_take_the_corners()
 		_hang()
 	_previous = get_viewport().get_camera_3d()
 	_camera = Camera3D.new()
@@ -75,6 +79,10 @@ func finish() -> void:
 	set_process(false)
 	set_process_input(false)
 	_landing.tie_up()
+	for fist: HandClasp in _fists:
+		if is_instance_valid(fist):
+			fist.queue_free()
+	_fists.clear()
 	if is_instance_valid(_player):
 		_player.set_physics_process(true)
 		if _model != null:
@@ -123,12 +131,24 @@ func _process(delta: float) -> void:
 		done.emit()
 
 
-# By its top corners, between your two fists.
+# A fist closed on each top corner, the left one first.
+func _take_the_corners() -> void:
+	for left: bool in [true, false]:
+		var corner: Marker3D = Marker3D.new()
+		add_child(corner)
+		var fist: HandClasp = HandClasp.close_on(_model, left, corner, HEM)
+		if fist == null:
+			return
+		fist.amount = 0.0
+		_fists.append(fist)
+
+
+# By its top corners, inside your two closed fists.
 func _hang() -> void:
-	if _cloth == null or _model.left_hand == null or _model.right_hand == null:
+	if _cloth == null or _fists.size() < 2:
 		return
-	var left: Vector3 = _model.left_hand.to_global(_model.palm_contact(true))
-	var right: Vector3 = _model.right_hand.to_global(_model.palm_contact(false))
+	var left: Vector3 = _fists[0].handle_in_hand().origin
+	var right: Vector3 = _fists[1].handle_in_hand().origin
 	var across: Vector3 = right - left
 	var wide: float = across.length()
 	if wide < 0.05:

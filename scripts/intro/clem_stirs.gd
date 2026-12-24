@@ -9,10 +9,13 @@ const SECONDS: float = 2.8
 ## Where you wait, in the kitchen's space: beside the stool, out of Clem's way.
 const ASIDE: Vector3 = Vector3(2.66, 0.0, 2.1)
 const WOOD: Color = Color(0.55, 0.36, 0.2)
+const HANDLE_RADIUS: float = 0.011
+## How far the handle stands up out of the fist, in metres.
+const STICKS_UP: float = 0.05
 
 var busy: bool = false
 
-var _cook: CharacterModel
+var _fist: HandClasp
 var _spoon: Node3D
 var _pot: Vector3
 
@@ -54,15 +57,11 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 	clem.look_at(Vector3(pot.x, clem.global_position.y, pot.z))
 	clem.reset_physics_interpolation()
 	animator.direct(CLIP, &"loop")
-	_cook = model
 	_pot = pot
-	_spoon = _make_spoon()
-	add_child(_spoon)
-	_place_spoon()
+	_take_the_spoon(model)
 	player.camera_rig.hold_shot(shot, true)
 	await get_tree().create_timer(SECONDS, false).timeout
-	_spoon.queue_free()
-	_spoon = null
+	_let_go()
 	animator.release_pose()
 	hands.place_cook(clem, model, false)
 	clem.global_transform = was_clem
@@ -79,39 +78,65 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 
 func _process(_delta: float) -> void:
 	if _spoon != null:
-		_place_spoon()
+		_reach_into_the_pot()
 
 
-# From the fist down into the stew, following the clip's own circle.
-func _place_spoon() -> void:
-	if _cook.right_hand == null:
+# Clem's fingers close round the handle, and the spoon goes where the fist does.
+func _take_the_spoon(model: CharacterModel) -> void:
+	_spoon = _make_spoon()
+	add_child(_spoon)
+	var grip: Marker3D = _spoon.get_node(^"Grip") as Marker3D
+	_fist = HandClasp.close_on(model, false, grip, HANDLE_RADIUS)
+	if _fist == null:
+		_let_go()
 		return
-	var fist: Vector3 = _cook.right_hand.to_global(_cook.palm_contact(false))
-	var round_pot: Vector3 = Vector3(fist.x - _pot.x, 0.0, fist.z - _pot.z).limit_length(0.075)
-	var tip: Vector3 = _pot + round_pot + Vector3.DOWN * 0.02
-	var up: Vector3 = (fist - tip).normalized()
-	var side: Vector3 = up.cross(Vector3.FORWARD).normalized()
-	_spoon.global_transform = Transform3D(Basis(side, up, side.cross(up)), tip)
-	(_spoon.get_child(0) as Node3D).position.y = (fist.distance_to(tip) + 0.04) / 2.0
-	(_spoon.get_child(0) as Node3D).scale.y = fist.distance_to(tip) + 0.04
+	_fist.amount = 0.0
+	_fist.thing = _spoon
+	_fist.leads = true
+
+
+func _let_go() -> void:
+	if is_instance_valid(_fist):
+		_fist.queue_free()
+	_fist = null
+	if _spoon != null:
+		_spoon.queue_free()
+	_spoon = null
+
+
+# As long below the fist as it takes to stand in the stew.
+func _reach_into_the_pot() -> void:
+	if not is_instance_valid(_fist):
+		return
+	var held: Transform3D = _fist.handle_in_hand()
+	var steep: float = maxf(held.basis.y.y, 0.35)
+	var below: float = clampf((held.origin.y - _pot.y + 0.02) / steep, 0.1, 0.45)
+	var handle: MeshInstance3D = _spoon.get_node(^"Handle") as MeshInstance3D
+	handle.position.y = (STICKS_UP - below) / 2.0
+	handle.scale.y = below + STICKS_UP
+	(_spoon.get_node(^"Bowl") as MeshInstance3D).position.y = -below
 
 
 func _make_spoon() -> Node3D:
 	var spoon: Node3D = Node3D.new()
+	var grip: Marker3D = Marker3D.new()
+	grip.name = "Grip"
+	spoon.add_child(grip)
 	var wood: StandardMaterial3D = StandardMaterial3D.new()
 	wood.albedo_color = WOOD
 	wood.roughness = 0.8
 	var handle: CylinderMesh = CylinderMesh.new()
-	handle.top_radius = 0.009
-	handle.bottom_radius = 0.008
+	handle.top_radius = HANDLE_RADIUS
+	handle.bottom_radius = HANDLE_RADIUS * 0.85
 	handle.height = 1.0
 	handle.material = wood
 	var bowl: SphereMesh = SphereMesh.new()
 	bowl.radius = 0.028
 	bowl.height = 0.03
 	bowl.material = wood
-	for part: Mesh in [handle, bowl]:
+	for part: Array in [["Handle", handle], ["Bowl", bowl]]:
 		var mesh: MeshInstance3D = MeshInstance3D.new()
-		mesh.mesh = part
+		mesh.name = part[0] as String
+		mesh.mesh = part[1] as Mesh
 		spoon.add_child(mesh)
 	return spoon
