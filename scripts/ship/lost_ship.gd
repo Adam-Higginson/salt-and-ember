@@ -96,8 +96,6 @@ const STALE: float = 9.0
 @export var by_the_window: Marker3D
 ## What happens before you find her.
 @export var adrift: Adrift
-## "End of Prologue", shown as lightning reads out her name.
-@export var card: Label
 @export var locks: Array[Lock] = []
 @export var points: Node3D
 @export var keeper: LostShipKeeper
@@ -528,13 +526,6 @@ func _light_the_name() -> void:
 	flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)
 	flash.tween_method(name_board.set_lightning, 1.0, 0.0, 1.3).set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_CUBIC)
-	if climb.is_climbing() and not _said.has(&"end_of_prologue"):
-		# Not "card": that is what he says about the soup.
-		_said[&"end_of_prologue"] = true
-		var words: Tween = create_tween()
-		words.tween_property(card, ^"modulate:a", 1.0, 0.5)
-		words.tween_interval(2.6)
-		words.tween_property(card, ^"modulate:a", 0.0, 1.2)
 
 
 # ------------------------------------------------------------- the dark deck

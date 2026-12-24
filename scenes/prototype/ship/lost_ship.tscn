@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/ship/adrift.gd" id="adrift"]
 [ext_resource type="Script" path="res://scripts/ship/adrift_sound.gd" id="adrift_sound"]
 [ext_resource type="Script" path="res://scripts/sea/float_on_sea.gd" id="floats"]
-[ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="title_font"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/barrel.tscn" id="barrel"]
 [ext_resource type="Resource" path="res://data/ship/looks/aboard.tres" id="look_aboard"]
 [ext_resource type="Resource" path="res://data/ship/looks/thinning.tres" id="look_thinning"]
@@ -1207,30 +1206,12 @@ rotation = Vector3(1.35, 0.6, 0)
 script = ExtResource("floats")
 height_above = -0.05
 
-[node name="Card" type="CanvasLayer" parent="."]
-
-[node name="Words" type="Label" parent="Card"]
-modulate = Color(1, 1, 1, 0)
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 300.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.93, 0.88, 0.8, 1)
-theme_override_fonts/font = ExtResource("title_font")
-theme_override_font_sizes/font_size = 36
-text = "End of Prologue"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="Keeper" type="Node" parent="." node_paths=PackedStringArray("film", "climb")]
 script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "card", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -1255,7 +1236,6 @@ on_the_table = NodePath("../Marks/OnTheTable")
 on_the_hook = NodePath("../Marks/OnTheHook")
 by_the_window = NodePath("../Marks/ByTheWindow")
 adrift = NodePath("../Adrift")
-card = NodePath("../Card/Words")
 points = NodePath("../Points")
 keeper = NodePath("../Keeper")
 guide = NodePath("../Guide")

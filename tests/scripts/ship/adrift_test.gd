@@ -66,12 +66,6 @@ func test_a_voyage_saved_at_her_side_goes_on_from_the_ladder() -> void:
 	assert_int(film.adrift.beat).is_equal(Adrift.Beat.WAITING)
 	await _stop_talking(film)
 	await _climbs(film)
-	# The words that come up in the lightning don't use up what he says about the soup.
-	film._light_the_name()
-	film._hush()
-	film._on_looked(film.get_node(^"../Points/Card") as InteractionPoint)
-	assert_bool(film._murmur.is_playing()).is_true()
-	assert_str(str(film._saying)).is_equal("card")
 
 
 func test_he_calls_and_helps_as_often_as_he_is_needed() -> void:
