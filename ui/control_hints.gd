@@ -74,7 +74,8 @@ func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo() or not can_skip():
 		return
 	# Turning a page of talk isn't asking to be somewhere else.
-	if conversation != null and conversation.is_showing_words() and not event.is_action(Conversation.SKIP_ACTION):
+	if conversation != null and conversation.is_showing_words() \
+			and not event.is_action(Conversation.SKIP_ACTION):
 		return
 	_skip_left = SKIP_SECONDS
 

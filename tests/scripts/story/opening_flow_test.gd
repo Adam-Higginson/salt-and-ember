@@ -102,7 +102,10 @@ func test_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
 	get_viewport().push_input(key)
 	assert_int(home.title.phase).is_equal(HomeTitle.Phase.HELD)
 	assert_bool(home.walk.conversation.is_active()).is_false()
+	# Ready in time, so the loading painting mustn't show once the pictures go.
+	await _until(func() -> bool: return not _flow._loading.visible)
 	_flow.overture.skip()
+	assert_bool(_flow._loading.visible).is_false()
 	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
 	assert_object(_flow.overture).is_null()
 	assert_bool(home.walk.conversation.is_active()).is_true()
@@ -147,8 +150,14 @@ func test_a_voyage_only_just_named_continues_from_the_first_film() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
 	VoyageSlots.use(1)
 	var title: HomeTitle = await _open_the_title()
+	await _until(func() -> bool: return _flow._rest_read)
+	# Still being read as it's answered: it must be taken in, or it's held for good.
+	var art: SceneArt = SceneArt.new()
+	art.start(["res://tests/fixtures/box_model.tscn"])
+	_flow._art = art
 	(title.voyage_menu.find_child("Continue", true, false) as Button).pressed.emit()
 	await _until(func() -> bool: return _flow.current == &"home_waters")
+	assert_float(art.progress()).is_equal(1.0)
 	assert_array(_flow.played).is_equal([&"title", &"home_waters"])
 	assert_int(VoyageSlots.current).is_equal(3)
 	assert_str(Game.hero_name).is_equal("Ola")
@@ -159,6 +168,31 @@ func test_a_voyage_only_just_named_continues_from_the_first_film() -> void:
 	assert_bool(home.title.choice.is_open()).is_false()
 	home.walk.conversation.stop()
 	Game.set_hero_name("")
+
+
+func test_leaving_during_the_overture_lets_the_next_place_be_seen() -> void:
+	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
+	_flow._behind = BuildWatch.new(get_tree().root, func(_share: float, _delta: float) -> void: pass)
+	_flow._behind.watch(place)
+	BuildWatch.always = false
+	_flow._behind.built()
+	assert_bool(get_tree().root.disable_3d).is_true()
+	remove_child(_flow)
+	assert_bool(get_tree().root.disable_3d).is_false()
+	assert_bool(get_tree().root.gui_disable_input).is_false()
+	add_child(_flow)
+
+
+func test_the_sea_comes_back_though_the_legend_had_no_sounds_to_bring_back() -> void:
+	var place: Node = auto_free(Node3D.new())
+	var bed: SoundBed = SoundBed.new()
+	bed.name = "SoundBed"
+	place.add_child(bed)
+	bed.hush = 1.0
+	add_child(place)
+	_flow._bring_the_sea_back(place)
+	await _until(func() -> bool: return bed.hush == 0.0)
 
 
 func test_the_boot_scene_is_bare() -> void:

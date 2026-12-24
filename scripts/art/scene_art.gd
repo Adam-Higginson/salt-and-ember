@@ -130,8 +130,8 @@ static func _look_in_constants(script: Script, kinds: PackedStringArray,
 			_look_at(constants[name], kinds, found, waiting)
 
 
-static func _look_in_scripted(thing: Object, kinds: PackedStringArray, found: Dictionary[String, bool],
-		waiting: Array[Object]) -> void:
+static func _look_in_scripted(thing: Object, kinds: PackedStringArray,
+		found: Dictionary[String, bool], waiting: Array[Object]) -> void:
 	# The engine's own kinds (meshes, textures) can't name a pack file, and
 	# reading a mesh's properties copies all of it.
 	if thing.get_script() == null:

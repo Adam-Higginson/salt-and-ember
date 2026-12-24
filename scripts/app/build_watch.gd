@@ -26,6 +26,7 @@ var _root: Window
 var _nodes: int = 0
 var _built: int = 0
 var _drawn_at: int = 0
+var _is_built: bool = false
 
 
 func _init(root: Window, on_frame: Callable) -> void:
@@ -52,6 +53,7 @@ func watch(place: Node) -> void:
 		return
 	_nodes = 0
 	_built = 0
+	_is_built = false
 	var waiting: Array[Node] = [place]
 	while not waiting.is_empty():
 		var node: Node = waiting.pop_back()
@@ -65,6 +67,14 @@ func watch(place: Node) -> void:
 	# Half a place can't answer a key press, nor be drawn.
 	_root.gui_disable_input = true
 	_root.disable_3d = true
+
+
+## The place is in the tree, so the tree draws its own frames again. It still isn't seen
+## or played until [method settle].
+func built() -> void:
+	_is_built = true
+	if _current == self:
+		_current = null
 
 
 ## The place is built, and may be drawn and played again.
@@ -87,7 +97,7 @@ func _on_built() -> void:
 
 
 func _draw_if_due() -> void:
-	if _nodes == 0:
+	if _nodes == 0 or _is_built:
 		return
 	var now: int = Time.get_ticks_msec()
 	if now - _drawn_at < FRAME_MS:

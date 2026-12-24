@@ -20,6 +20,8 @@ const PARTS: Dictionary[StringName, String] = {
 }
 ## Above the loading screen it plays over.
 const LAYER: int = 111
+## The most one frame counts towards holding the skip button, in seconds.
+const MOST_HELD_IN_A_FRAME: float = 0.1
 
 ## Whether it keeps to the clock, and not to the seconds it's given: not where every run
 ## must be the same.
@@ -119,7 +121,8 @@ func _watch_for_skip(delta: float) -> void:
 		return
 	if not _let_go:
 		return
-	_held += delta
+	# A frame that took a second isn't a second of holding: it may be one press.
+	_held += minf(delta, MOST_HELD_IN_A_FRAME)
 	if _held >= Conversation.SKIP_HOLD_SECONDS:
 		_end()
 

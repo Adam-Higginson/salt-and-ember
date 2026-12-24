@@ -53,7 +53,16 @@ func test_a_button_still_held_from_the_title_does_not_skip_it() -> void:
 	assert_bool(_overture.is_over).is_false()
 
 
-func test_leaving_part_way_lets_the_world_be_drawn_again() -> void:
+func test_a_press_across_a_long_stall_is_not_a_hold() -> void:
+	_overture.begin()
+	_overture.advance(0.1)
+	Input.action_press(Conversation.SKIP_ACTION)
+	_overture.advance(5.0)
+	assert_bool(_overture.is_over).is_false()
+	assert_float(_overture.skip_progress()).is_less(0.5)
+
+
+func test_skipping_part_way_lets_the_world_be_drawn_again() -> void:
 	_overture.begin()
 	_run(_length(&"credit") + 0.2)
 	assert_bool(get_viewport().disable_3d).is_true()

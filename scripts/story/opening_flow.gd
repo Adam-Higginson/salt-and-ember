@@ -30,6 +30,8 @@ signal finished
 ## This flow's scene.
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
+## Seconds the sea takes to come back after the overture.
+const SEA_RETURNS_SECONDS: float = 2.0
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
@@ -106,6 +108,8 @@ var _rest_read: bool = false
 var _ahead: SceneArt = null
 # The home island, made in the dark before the overture and not in the tree yet.
 var _made: Node = null
+# Draws the overture from inside the island's build, and keeps the island unseen under it.
+var _behind: BuildWatch = null
 
 
 func _ready() -> void:
@@ -129,6 +133,10 @@ func _exit_tree() -> void:
 		_ahead.finish()
 	if is_instance_valid(_made) and not _made.is_inside_tree():
 		_made.free()
+	# Or whatever comes next would be neither drawn nor able to hear a key.
+	if _behind != null:
+		_behind.settle()
+		_behind = null
 
 
 ## Resume through the existing save restoration without a second menu.
@@ -292,11 +300,6 @@ func _play_all() -> void:
 			beat_skipped.emit(beat.id)
 			continue
 		await _play(beat)
-		if _continuing:
-			_continuing = false
-			for later: FlowBeat in _beats_from_the_save():
-				await _play(later)
-			break
 	_finish()
 
 
@@ -355,9 +358,9 @@ func _play_the_title() -> bool:
 			await get_tree().process_frame
 		# What was being read for the island isn't what this voyage opens on. Let it
 		# finish while the bar moves: stopping it would freeze the game for as long.
+		await _wait_for_art()
 		beats = _beats_from_the_save()
 		if beats[0].id != &"home_waters":
-			await _wait_for_art()
 			_art = null
 			await _read_art(beats[0].scene)
 		return true
@@ -595,9 +598,8 @@ func _play(beat: FlowBeat) -> void:
 	_scene = next
 	if _cover != null:
 		_cover.watch(next)
-	var behind: BuildWatch = null
 	if overture != null:
-		behind = _build_behind_the_overture(next)
+		_behind = _build_behind_the_overture(next)
 	elif _panel != null:
 		_panel.watch(next, LOADED)
 	add_child(next)
@@ -605,6 +607,9 @@ func _play(beat: FlowBeat) -> void:
 		_cover.settle()
 	if _panel != null:
 		_panel.settle()
+	if _behind != null:
+		_behind.built()
+		_hide_the_pointer()
 	current = beat.id
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
@@ -615,11 +620,17 @@ func _play(beat: FlowBeat) -> void:
 	await FrameSettle.wait(get_tree())
 	if overture != null:
 		if not overture.is_over:
+			# The pictures cover all of it, so there's no more loading to show.
+			_loading.hide()
 			await overture.finished
-		# Watched until now, since its first frames are as long as building it. The
-		# pictures cover the island, so it's drawn for the first time here, in the dark
-		# the legend ends in.
-		behind.settle()
+			if not is_inside_tree():
+				return
+		# Its first frames are as long as building it, so it's drawn for the first time
+		# here: in the dark the legend ends in, or under the loading painting if the
+		# legend was skipped before the island was ready.
+		_behind.settle()
+		_behind = null
+		_bring_the_sea_back(next)
 		await FrameSettle.wait(get_tree())
 		overture.queue_free()
 		overture = null
@@ -678,10 +689,25 @@ func _build_behind_the_overture(place: Node) -> BuildWatch:
 	title.ready.connect(title.set_process_unhandled_input.bind(false), CONNECT_ONE_SHOT)
 	var watch: BuildWatch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
 		overture.advance(delta)
+		_hide_the_pointer()
 		if _panel != null:
 			_panel.progress = lerpf(LOADED, 1.0, share))
 	watch.watch(place)
 	return watch
+
+
+# The walk brings the pointer out as it comes in, for the title's menu it usually follows.
+func _hide_the_pointer() -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# The legend does this as it ends, but one skipped before the island's sounds were in the
+# tree had nothing to bring back.
+func _bring_the_sea_back(place: Node) -> void:
+	var bed: SoundBed = place.get_node_or_null(^"SoundBed") as SoundBed
+	if bed != null and bed.hush > 0.0:
+		bed.create_tween().tween_property(bed, ^"hush", 0.0, SEA_RETURNS_SECONDS)
 
 
 # The game's own title: its menu, and the close shot that leaves room for it.
