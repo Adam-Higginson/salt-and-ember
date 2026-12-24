@@ -82,8 +82,8 @@ func _physics_process(delta: float) -> void:
 
 
 ## Cuts off the line being said, if any: something matters more.
-func hush() -> void:
-	_playback.stop()
+func hush(keep_waiting: bool = false) -> void:
+	_playback.stop(keep_waiting)
 
 
 ## Whether [param animator] is making one of its waves or gestures.

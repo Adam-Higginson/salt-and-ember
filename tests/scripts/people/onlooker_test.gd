@@ -286,6 +286,22 @@ func test_somebody_turned_since_keeps_their_new_facing_and_their_line() -> void:
 	assert_float(person.facing).is_equal_approx(turned, 0.001)
 
 
+func test_a_story_line_waiting_behind_theirs_survives_a_hit() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_bool(Onlooker.of(person).is_speaking()).is_true()
+	person.head.say("The story's own line.")
+
+	var food: Node3D = Node3D.new()
+	_world.add_child(food)
+	Commotion.struck(person, food)
+	await physics_ticks(_runner, 2)
+
+	assert_str(person.head.saying).is_equal("The story's own line.")
+
+
 func _start() -> void:
 	_player = new_player_3d_on_floor()
 	_world = _player.get_parent() as Node3D

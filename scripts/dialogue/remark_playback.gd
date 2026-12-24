@@ -43,14 +43,18 @@ func is_playing() -> bool:
 	return _runner.is_active()
 
 
-## Stops the remark now, hushing whoever's speaking.
-func stop() -> void:
+## Stops the remark now, hushing whoever's speaking. With
+## [param keep_waiting], lines somebody else queued behind it are still said.
+func stop(keep_waiting: bool = false) -> void:
 	if not _runner.is_active():
 		return
 	var speaking: Speaker = _current
 	_let_go()
 	if is_instance_valid(speaking):
-		speaking.hush()
+		if keep_waiting:
+			speaking.cut()
+		else:
+			speaking.hush()
 	_runner.stop()
 
 

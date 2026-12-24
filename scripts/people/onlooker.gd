@@ -144,7 +144,7 @@ func is_speaking() -> bool:
 ## Cuts their line and noise short, and leaves the rest of the start to run.
 func hush() -> void:
 	_claimed = false
-	_playback.stop()
+	_playback.stop(true)
 	ReactionVoices.stop(_voice)
 
 
@@ -518,11 +518,12 @@ func _say(moment: StringName) -> void:
 	var remark: Remark = _picker.pick(from, places, Game.dialogue, _clock, moment)
 	if remark == null:
 		return
-	Chatter.hush_all(get_tree())
-	# Anything of theirs still up now is a line the story gave them: leave it.
-	if head.is_busy() and not _playback.is_playing():
+	# Cut passing talk and their own last line, not what the story queued behind.
+	Chatter.hush_all(get_tree(), true)
+	_playback.stop(true)
+	# Anything of theirs up now is a line the story gave them: leave it.
+	if head.is_busy():
 		return
-	head.hush()
 	head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 	var speakers: Dictionary[StringName, Speaker] = {_id(): head, ANYONE: head}
 	if _playback.start(remark, speakers, Game.dialogue):
