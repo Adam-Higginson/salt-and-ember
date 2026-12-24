@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/people/islander_cast.tscn" id="1_islander"]
+[ext_resource type="Resource" path="res://data/people/nell.tres" id="2_nell"]
+[ext_resource type="Resource" path="res://data/characters/cast/nell.tres" id="3_cast"]
+
+[node name="Nell" instance=ExtResource("1_islander")]
+editor_description = "Nell dressed for the weather, for a scene away from her island neighbours (#936): on the jetty when the beacon lights."
+person = ExtResource("2_nell")
+
+[node name="Head" parent="." index="3"]
+who = &"nell"
+
+[node name="Character" parent="Model" index="4"]
+parts_override = ExtResource("3_cast")
+outfit_name = &"raincoat"
+
+[node name="Animator" parent="." index="5"]
+idle_animation = &"Idle"
+talk_animations = Array[StringName]([&"Talk_with_Right_Hand_Open", &"Talk_with_Left_Hand_Raised"])
+listen_animation = &"Idle"
+
+[node name="Routine" parent="." index="6"]
+coat_colour = Color(0.23, 0.38, 0.52, 1)

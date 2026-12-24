@@ -1,7 +1,7 @@
 class_name SummitChain
 extends Node3D
 ## The top of the great chain, at the mooring on the home island's summit
-## (#297): the chain-tender's part of the evening round. Interact ("Put a
+## (#297): your part of the evening round. Interact ("Put a
 ## hand on the chain") and it hums, slow and steady: the same [ChainHum] as
 ## at the buoy (#228), sound, controller rumble and all, so when you row out
 ## and touch it there it's something you know, and the break (#229) is that

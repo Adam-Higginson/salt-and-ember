@@ -9,7 +9,7 @@ enum Body {
 	GIRL,
 }
 
-## How tall the chain-tender is, boy or girl, in metres: about 11 or 12
+## How tall the player's character is, boy or girl, in metres: about 11 or 12
 ## (#278). The camera, the reach and where the cutscenes put them are set
 ## for it.
 const HEIGHT: float = 1.45

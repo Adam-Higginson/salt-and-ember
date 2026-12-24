@@ -46,12 +46,13 @@ lantern: I don’t think I have, anyway.
 lantern: Is it supposed to make that noise?
 
 ~ storm_bright [on storm_bright]
+lantern: Clem and Nell are still in that, aren’t they?
 lantern: Don’t worry. I’m quite bright.
 lantern: See?
 
 ~ storm_big [on storm_big]
 lantern: That’s a very big lantern.
-lantern: Makes me feel rather small.
+lantern: It’s gone right out.
 
 ~ out_quarter [on out_quarter]
 lantern: Smell that? The onions are on already.
@@ -75,7 +76,7 @@ lantern: Easy on the last bit, or you'll bump her and she sulks.
 lantern: Bump. ...Gently, I said.
 
 ~ too_far_1 [on too_far]
-lantern: Wrong way, chain-tender. The buoy's back there.
+lantern: Wrong way. The buoy's back there.
 
 ~ too_far_2 [on too_far]
 lantern: There's nothing out here but fog. Turn us round?
@@ -99,7 +100,7 @@ lantern: There she is. Look at her.
 lantern: I'm a bit dimmer, that's all. Nothing a bowl of stew won't fix.
 
 ~ not_yet [on not_yet]
-lantern: Not yet, chain-tender. Chain and lamp first.
+lantern: Not yet. Chain and lamp first.
 
 ~ supper [on supper]
 lantern: Supper, then.

@@ -26,7 +26,7 @@ Part of the GDD. Index: [README.md](README.md).
 12. **The first shore (built, #187).** The island out of the mist, the ship into the cove and anchored (she sails in during the scene and slows to her anchorage; the anchor goes down with a clunk; the camera pulls back; "The end of the Prologue"; then you're on deck, free). "Do you think they have any tomatoes?" / "You had soup yesterday." The captain: "This is it. The last mark on the chart." / "So... what are we looking for?" / "That's what we're here to find out." / "Adventure!" / "Supplies." / "Adventure and supplies!" Fade: the end of the Prologue. Ashore, the first thing you find is the frying pan.
 
 **What it changes.**
-- **The Unmooring changes who you are to each other (planned, #233):** you were never strangers. He is your friend and the buoy's light, you are the chain-tender, the rescue is a friend going in after a friend, and the ship you climb aboard is dark and empty rather than a crew who took you in (open: see the captain, below).
+- **The Unmooring changes who you are to each other (planned, #233):** you were never strangers. He is your friend and the buoy's light, you are the kid who lit it with him, the rescue is a friend going in after a friend, and the ship you climb aboard is dark and empty rather than a crew who took you in (open: see the captain, below).
 - The rescue is his sacrifice: he gives you nearly all his light and can't take it back. The first quest is giving some of it back, with your own hands, and the soup is the first thing he's ever eaten.
 - He's a character from the first minute, chattering and failing to float, rather than silent until fed.
 - "I remember you reaching for me" closes the rescue: you reached, and he's glad.

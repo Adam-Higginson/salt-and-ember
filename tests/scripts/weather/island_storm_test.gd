@@ -245,6 +245,21 @@ func test_the_fog_comes_and_goes_at_the_buoy_too() -> void:
 	assert_float(environment.fog_density).is_equal_approx(before, 0.00001)
 
 
+func test_a_film_can_have_the_fog_close_slowly_however_fast_the_front_goes_by() -> void:
+	await _open()
+	_storm.closing_seconds = 1.0
+	_storm.fog = 1.0
+	assert_float(_storm._closing).is_less(0.05)
+	await physics_ticks(_runner, 20)
+	assert_float(_storm._closing).is_between(0.05, 0.95)
+	await physics_ticks(_runner, 120)
+	assert_float(_storm._closing).is_equal(1.0)
+	# Cutting to a place with no fog waits for nothing.
+	_storm.closing_seconds = 0.0
+	_storm.fog = 0.0
+	assert_float(_storm._closing).is_equal(0.0)
+
+
 func test_a_scene_saved_at_night_starts_with_its_horizon_dark() -> void:
 	var root: HomeWaters = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	var storm: IslandStorm = root.get_node(^"IslandStorm") as IslandStorm

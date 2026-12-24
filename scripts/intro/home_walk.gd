@@ -85,7 +85,7 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 ## bows out to black through it, so the jetty and the change of camera are
 ## never seen between the title and the film's first shot (#573).
 @export var film_fade: ScreenFade
-## The mooring on the summit: visiting it is the chain-tender's check.
+## The mooring on the summit: visiting it is part of the round.
 @export var summit: Node3D
 ## The flags the stand-in sets on visiting the summit. Empty now: each errand
 ## took its own out as it landed (the fish, the herbs and the chain are
