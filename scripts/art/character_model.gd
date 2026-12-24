@@ -373,6 +373,13 @@ var _head_turn_gone: float = 0.0
 ## rowing, #291: [RowerFigure] shows the stroke where the boat has it), in
 ## place of the pose's animation. Empty plays the pose as usual.
 var shown_clip: StringName = &""
+## Whether a twin has taken their scarf off, for bed. Set by whoever puts
+## them to bed and dresses them; nothing is saved, so a load that puts them to
+## bed again takes it off again.
+var scarf_off: bool = false:
+	set(value):
+		scarf_off = value
+		_show_scarf()
 ## How many seconds into [member shown_clip] to show.
 var shown_at: float = 0.0
 ## How long one [member shown_clip] takes to become the next, in seconds. 0 cuts.
@@ -430,6 +437,7 @@ var _whole: bool = false
 ## Whether the hold-up pose is struck (see [member hold_up]).
 var _held_up: bool = false
 var _whole_parts: CharacterParts = null
+var _scarf_bodies: Array[MeshInstance3D] = []
 ## A whole character's moves, made once per build.
 var _whole_moves: AnimationLibrary = null
 ## The whole character's own name for each bone asked for by the packs'
@@ -2053,7 +2061,20 @@ func _add_hair_springs() -> void:
 	_hair_bones = []
 
 
+# A twin's body has the scarf in it, so it is the one mesh told.
+func _show_scarf() -> void:
+	for body: MeshInstance3D in _scarf_bodies:
+		if is_instance_valid(body):
+			var shape: ArrayMesh = body.mesh as ArrayMesh
+			for surface: int in shape.get_surface_count():
+				var mat: ShaderMaterial = body.get_active_material(surface) as ShaderMaterial
+				if mat != null and shape.surface_get_name(surface) == "Material_0":
+					mat.set_shader_parameter(&"scarf_off", 1.0 if scarf_off else 0.0)
+
+
 func _apply_twin_detail(node: MeshInstance3D) -> void:
+	_scarf_bodies.append(node)
+	_show_scarf()
 	var mesh: ArrayMesh = node.mesh as ArrayMesh
 	for surface: int in mesh.get_surface_count():
 		var mat: ShaderMaterial = node.get_active_material(surface) as ShaderMaterial
@@ -2796,6 +2817,7 @@ func _undress() -> void:
 	_hand_bones.clear()
 	_whole_meshes.clear()
 	_eye_bodies.clear()
+	_scarf_bodies.clear()
 	_whole_head = -1
 	_whole_hips = -1
 	_whole = false
