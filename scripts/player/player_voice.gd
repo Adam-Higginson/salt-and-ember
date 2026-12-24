@@ -1,6 +1,6 @@
 class_name PlayerVoice
 extends AudioStreamPlayer
-## The chain-tender's voice: wordless shouts, efforts and yelps, the boy's or
+## The player's voice: wordless shouts, efforts and yelps, the boy's or
 ## the girl's to match [member GameState.look].
 ##
 ## It only listens: the [Player3D] and the [Duellist] say what happened with
@@ -8,7 +8,7 @@ extends AudioStreamPlayer
 ## replaces the last, except that nothing talks over being hurt.
 ##
 ## The recordings are in the private art library. Without them the
-## chain-tender is silent.
+## player is silent.
 
 enum Cue {
 	## A knife cut.

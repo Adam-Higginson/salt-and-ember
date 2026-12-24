@@ -121,7 +121,7 @@ func test_the_refusal_names_the_next_step_to_do() -> void:
 	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round."])
 	Game.dialogue.set_flag(&"home_bells")
 	assert_array(await _refusal()).contains_exactly(["Not yet. We haven't finished the round.",
-			"The bells have gone. Stew, chain-tender!"])
+			"The bells have gone. Stew!"])
 
 
 func test_the_boat_takes_you_once_the_round_is_done() -> void:

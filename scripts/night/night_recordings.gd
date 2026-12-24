@@ -17,6 +17,25 @@ const RUSH: String = "res://assets/third_party/elevenlabs/night_fog/rush.res"
 const TWIN: String = "res://assets/third_party/elevenlabs/night_fog/twin.res"
 
 
+## A heavy stroke through rough water, three takes.
+const OARS: PackedStringArray = [
+	"res://assets/third_party/elevenlabs/sea/oar_1.ogg",
+	"res://assets/third_party/elevenlabs/sea/oar_2.ogg",
+	"res://assets/third_party/elevenlabs/sea/oar_3.ogg",
+]
+
+
+## Has [param boat] sound like hard work, never the same stroke twice running.
+static func give_oars(boat: Rowboat) -> void:
+	var strokes: AudioStreamRandomizer = AudioStreamRandomizer.new()
+	for path: String in OARS:
+		if ResourceLoader.exists(path):
+			strokes.add_stream(-1, load(path) as AudioStream)
+	if strokes.streams_count > 0:
+		boat.catch_sound = strokes
+		boat.catch_pitch = 1.0
+
+
 static func clip(path: String, fallback: AudioStream = null) -> AudioStream:
 	if ResourceLoader.exists(path):
 		var take: AudioStream = load(path) as AudioStream

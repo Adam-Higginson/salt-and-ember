@@ -10,10 +10,26 @@ const SURF: AudioStream = preload("res://assets/audio/sea/open_swell.wav")
 const FRACTURE: AudioStream = preload("res://assets/audio/briar/split.wav")
 const CURTAIN: Shader = preload("res://shaders/iron_curtain.gdshader")
 const LastLight = preload("res://scripts/intro/last_light.gd")
+const NightSpray = preload("res://scripts/night/night_spray.gd")
 const PLUME: PackedScene = preload("res://scenes/prototype/intro/iron_spray.tscn")
 
-## How long home is safe again, in seconds.
-const JOY: float = 5.2
+# Whole paths: a published build only carries the pack files it finds named.
+const CATCH: String = "res://assets/third_party/elevenlabs/sea/beacon_catch.ogg"
+const ROLL_OFF: String = "res://assets/third_party/elevenlabs/sea/fog_rolls_off.ogg"
+const PARTS: String = "res://assets/third_party/elevenlabs/sea/link_parts.ogg"
+const RUNS: String = "res://assets/third_party/elevenlabs/sea/chain_runs.ogg"
+## The same thing that turns over under you later, in the Grave.
+const STIRS: AudioStream = preload("res://assets/audio/grave/stir.ogg")
+## How long we are on the jetty as the fog lets go of it, in seconds.
+const FOUND: float = 6.4
+## When, through that: Nell sets off, Clem hears her, she holds on, they look up.
+const FOUND_BEATS: PackedFloat32Array = [0.3, 0.36, 0.66, 0.72]
+## How long home is safe again, seen from the boat, in seconds.
+const JOY: float = 6.4
+## How much of that he spends going round and round.
+const LAP: float = 0.52
+## How bright the beacon burns once it has caught.
+const BURNS: float = 3.4
 
 ## The guide's last position before the cut. Standalone starts use the pole.
 var approach_from: Vector3 = Vector3.INF
@@ -31,6 +47,9 @@ var _reach: Vector3
 var _mist: ShaderMaterial
 var _closing: bool = false
 var _twice: bool = false
+var _close: bool = false
+var _said: int = 0
+var _hush_view: Vector3
 var _last: LastLight = LastLight.new()
 
 @onready var _island: Node3D = $Island
@@ -48,6 +67,10 @@ var _last: LastLight = LastLight.new()
 func _ready() -> void:
 	super()
 	ending = null
+	# Felt more than heard, and as near from every camera, until it stops.
+	var hum: ChainHum = chain_hand.hum()
+	hum.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	hum.loudness *= 0.32
 	MistVoice.limit_peaks(self)
 	# This material is local to the storm scene. Prepare the release before the shot.
 	var wave: ShaderMaterial = _wave.material_override as ShaderMaterial
@@ -63,6 +86,11 @@ func _ready() -> void:
 		_friend.follow(_guide)
 		_friend.jump_to(approach_from)
 		_friend.grow_to_walking(0.01)
+	var spray: NightSpray = NightSpray.new()
+	add_child(spray)
+	spray.darken($SeaSpray as SeaSpray)
+	Takes.give_oars(boat)
+	chain.cool_for_the_night()
 	add_child(_last)
 	_last.setup(twin, twin_to, _shot)
 	_shot.make_current()
@@ -86,11 +114,14 @@ func begin() -> bool:
 	cue.tween_method(_struggle, 0.0, 1.0, 4.8)
 	cue.tween_callback(_ignite)
 	cue.tween_method(_reveal, 0.0, 1.0, 5.6)
+	cue.tween_callback(_on_the_jetty)
+	cue.tween_method(_fog_lets_go, 0.0, 1.0, FOUND)
+	cue.tween_callback(_last.from_the_boat)
 	cue.tween_callback(_we_did_it)
 	cue.tween_method(_circle, 0.0, 1.0, JOY)
-	cue.tween_callback(_joy_over)
 	cue.tween_callback(stop_hum)
-	cue.tween_interval(2.3)
+	cue.tween_callback(_joy_over)
+	cue.tween_method(_something_heard, 0.0, 1.0, 3.2)
 	cue.tween_callback(_warning)
 	cue.tween_interval(1.35)
 	cue.tween_callback(_break_loose)
@@ -160,14 +191,15 @@ func _ignite() -> void:
 	_friend.glide_response = 3.5
 	_friend.give_flame(0.35)
 	_fire.global_position = buoy_lamp.glass.global_position + Vector3.UP
+	_fire.light_color = Color(1.0, 0.72, 0.4)
 	_wave.global_position = _fire.global_position
 	_wave.visible = true
 	_sound(BELL, 1.6, -8.0)
-	_sound(Takes.clip(Takes.RUSH, FRACTURE), .62, -12.)
+	_sound(Takes.clip(CATCH, FRACTURE), 1.0, -5.0)
 	var swell: Tween = create_tween()
-	swell.tween_interval(1.31)
-	swell.tween_callback(_sound.bind(Takes.clip(Takes.SURGE, FRACTURE), .81, -13.))
-	storm.ease_dial(&"rain", 0.18, 2.5)
+	swell.tween_interval(0.7)
+	swell.tween_callback(_sound.bind(Takes.clip(ROLL_OFF, FRACTURE), 1.0, -8.0))
+	storm.ease_dial(&"rain", 0.0, 3.5)
 	_mist = storm.bank.material.duplicate() as ShaderMaterial
 	storm.bank.material = _mist
 	_friend.face.blink()
@@ -180,7 +212,7 @@ func _reveal(t: float) -> void:
 	radius += 297.2 * pow(push, 1.65)
 	radius += 0.12 * sin(65.0 * t) * (1.0 - smoothstep(0.12, 0.22, t))
 	var burst: float = smoothstep(0.0, 0.13, t) * (1.0 - smoothstep(0.16, 0.7, t))
-	_fire.light_energy = burst * 16.0 + 5.0 * (1.0 - smoothstep(0.0, 0.1, t))
+	_fire.light_energy = maxf(burst * 16.0, BURNS)
 	_fire.omni_range = 8.0 + 35.0 * smoothstep(2.0, 60.0, radius)
 	if t >= 0.055:
 		_island.visible = true
@@ -206,47 +238,187 @@ func _reveal(t: float) -> void:
 
 # For a few seconds everything is all right. He can't keep still.
 func _we_did_it() -> void:
+	_guide.global_position = _friend.face.global_position
+	_flight = _guide.global_position
 	_friend.follow(_guide)
-	_friend.glide_response = 9.0
+	_friend.glide_response = 12.0
 	_friend.face.streaked = false
-	_friend.face.direct("smile")
+	_friend.face.direct("surprised")
 	conversation.say_aside(&"lantern", "We did it!")
 	_sound(BELL, 1.2, -15.0)
 
 
 func _circle(t: float) -> void:
-	var home: Vector3 = boat.global_position.direction_to(chain.to_global(chain.top))
-	home.y = 0.0
-	home = home.normalized()
-	var side: Vector3 = Vector3.UP.cross(home)
-	var turn: float = -TAU * 2.0 * smoothstep(0.0, 0.92, t)
-	_guide.global_position = boat.global_position + Vector3.UP * (2.1 + 0.35 * sin(turn * 1.5)) \
-			+ (home * cos(turn) + side * sin(turn)) * 1.5
+	var lap: float = clampf(t / LAP, 0.0, 1.0)
+	var beside: Vector3 = _beside_the_rower()
+	var over: Vector3 = boat.global_position + Vector3.UP * 1.7
+	if lap < 0.16:
+		# It takes a moment to sink in. A little dip first, like a held breath.
+		var dip: float = sin(smoothstep(0.05, 0.16, lap) * PI)
+		_guide.global_position = _flight + Vector3.UP * (-0.3 * dip + 0.04 * sin(t * 40.0))
+		_friend.face.squash = 1.0 - 0.22 * dip
+	elif t < LAP:
+		if _said == 0:
+			_said = 1
+			_friend.face.direct("pleased")
+		var loose: float = (lap - 0.16) / 0.84
+		var turn: float = TAU * 2.0 * ease(loose, 0.75)
+		var up: float = sin(minf(loose * 1.7, 1.0) * PI * 0.5) * 0.9 - loose * 0.4
+		var home: Vector3 = _homeward()
+		var side: Vector3 = Vector3.UP.cross(home)
+		var wide: float = 1.7 * smoothstep(0.0, 0.25, loose)
+		var loop: Vector3 = over + Vector3.UP * (up + 0.4 * sin(turn * 1.5)) \
+				+ (home * cos(turn) + side * sin(turn)) * wide
+		_guide.global_position = _flight.lerp(loop, smoothstep(0.0, 0.2, loose))
+		_friend.face.squash = 1.0 + 0.2 * sin(minf(loose * 3.0, 1.0) * PI)
+		_friend.face.rotation.z = -0.35 * smoothstep(0.1, 0.3, loose)
+	else:
+		if not _close:
+			_close = true
+			_guide.global_position = beside + Vector3(0.0, 1.3, 0.0)
+			_friend.jump_to(_guide.global_position)
+			_friend.face.rotation.z = 0.0
+			_rower_mood(&"smile", 0.35)
+			_rower_clip(&"Row_Relief")
+		var stop: float = (t - LAP) / (1.0 - LAP)
+		var land: float = smoothstep(0.0, 0.14, stop)
+		_guide.global_position = beside + Vector3.UP * (1.3 * (1.0 - land) + 0.03 * sin(t * 45.0))
+		_friend.face.squash = 1.0 - 0.25 * sin(clampf((stop - 0.1) * 6.0, 0.0, 1.0) * PI)
+		if stop > 0.24 and not _twice:
+			_twice = true
+			conversation.say_aside(&"lantern", "They can see us!")
+	if _close:
+		_frame_rower(0.0)
+		return
+	# Home on one side and the chain on the other, and the boat above the words.
+	var village: Vector3 = _homeward().rotated(Vector3.UP, 0.13)
 	_shot.fov = 50.0
-	_shot.global_position = boat.global_position - home * lerpf(8.6, 7.6, t) \
-			+ side * 2.6 + Vector3.UP * 3.5
-	_shot.look_at(boat.global_position + home * 9.0 + Vector3.UP * 0.7)
-	if t > 0.5 and not _twice:
-		_twice = true
-		conversation.say_aside(&"lantern", "We actually did it!")
+	_shot.global_position = boat.global_position - village * lerpf(8.2, 7.2, lap) \
+			- Vector3.UP.cross(village) * 1.4 + Vector3.UP * 3.1
+	_shot.look_at(boat.global_position + village * 3.0 - Vector3.UP * 0.35)
 
 
+# From the boat to the end of the jetty, along the water.
+func _homeward() -> Vector3:
+	var home: Vector3 = boat.global_position.direction_to(twin_to.global_position)
+	home.y = 0.0
+	return home.normalized()
+
+
+func _rower() -> CharacterModel:
+	return boat.get_node(^"Rower/Character") as CharacterModel
+
+
+# Where he stops, close enough to bump noses.
+func _beside_the_rower() -> Vector3:
+	return _by_the_head(Vector3(-0.52, 0.12, 0.16))
+
+
+# The rower's face, with home behind it and the beacon's light on it.
+func _frame_rower(t: float) -> void:
+	_shot.fov = 34.0
+	_shot.global_position = _by_the_head(Vector3(-0.62, 0.2, 2.5).lerp(
+			Vector3(-0.45, 0.16, 2.0), t))
+	_shot.look_at(_by_the_head(Vector3(-0.24, -0.06, 0.0)))
+
+
+# A point off the rower's head: across, up, and out in front of the face. The
+# boat pitches a good deal, and a close shot can only ride so much of it.
+func _by_the_head(off: Vector3) -> Vector3:
+	var rower: CharacterModel = _rower()
+	var ahead: Vector3 = -rower.global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	return FacePerformer.look_point(rower) + Vector3.UP.cross(ahead) * -off.x \
+			+ Vector3.UP * off.y + ahead * off.z
+
+
+func _rower_mood(mood: StringName, seconds: float) -> void:
+	var face: FacePerformer = FacePerformer.of(_rower())
+	if face != null:
+		face.set_mood(mood, 1.0, seconds)
+
+
+# The clips are private art: without them the rower keeps the oars.
+func _rower_clip(clip: StringName) -> void:
+	(boat.get_node(^"Rower") as RowerFigure).act(clip)
+
+
+# The hum has stopped, and he stops with it, where he is.
 func _joy_over() -> void:
 	conversation.end_aside()
-	_friend.stop_following(_guide)
-	_friend.glide_response = 3.5
-	_friend.send_home()
-	_friend.face.direct("calm")
+	_hush_view = _guide.global_position
+	_friend.face.squash = 1.0
+	_friend.face.direct("surprised")
+	_rower_mood(&"surprised", 0.2)
+
+
+# Something under the boat has seen the light too.
+func _something_heard(t: float) -> void:
+	_frame_rower(smoothstep(0.0, 1.0, t))
+	var sink: float = smoothstep(0.22, 0.6, t)
+	_guide.global_position = _hush_view - Vector3.UP * 0.16 * sink
+	_friend.face.swell = lerpf(1.0, 0.6, sink)
+	boat.capsize_roll = 0.075 * sin(t * TAU * 1.5) * smoothstep(0.3, 0.45, t) \
+			* (1.0 - smoothstep(0.75, 1.0, t))
+	if t > 0.24 and _said < 2:
+		_said = 2
+		_friend.face.direct("worried")
+		_rower_mood(&"worried", 0.5)
+		_rower_clip(&"Row_Dread")
+		_sound(STIRS, 0.6, -8.0)
+
+
+func _on_the_jetty() -> void:
+	_last.ready_clem()
+	_last.ready_nell()
+	_last.raise_lamp(&"worried", &"Lamp_Wave")
+	_said = 0
+	storm.fog = 1.0
+	_fog_lets_go(0.0)
+
+
+# The same light, arriving: Clem alone in the fog, and then not alone.
+func _fog_lets_go(t: float) -> void:
+	var centre: Vector3 = _fire.global_position
+	var there: float = centre.distance_to(twin_to.global_position)
+	var radius: float = there + lerpf(-9.0, 60.0, smoothstep(0.1, 0.62, t))
+	var front: Vector4 = Vector4(centre.x, centre.y, centre.z, radius)
+	_mist.set_shader_parameter(&"beacon_front", front)
+	sea.set_instance_shader_parameter(&"beacon_front", front)
+	storm.fog = 1.0 - smoothstep(0.35, 0.7, t)
+	_last.watch_both(t, smoothstep(0.16, 0.34, t))
+	var beats: Array[Callable] = [_last.nell_comes, _last.clem_hears_her,
+			_last.hold_on, _last.both_glad]
+	while _said < beats.size() and t >= FOUND_BEATS[_said]:
+		beats[_said].call()
+		_said += 1
+	if t >= 1.0:
+		_said = 0
+		_mist.set_shader_parameter(&"beacon_front", Vector4.ZERO)
+		sea.set_instance_shader_parameter(&"beacon_front", Vector4.ZERO)
 
 
 func _warning() -> void:
 	_sound(BELL, 0.39, -3.0)
+	if ResourceLoader.exists(PARTS):
+		_sound(Takes.clip(PARTS), 1.0, -2.0).seek(1.1)
 	storm.strike()
 
 
 func _break_loose() -> void:
 	_wave.visible = false
-	_sound(FRACTURE, 0.45, -1.0)
+	boat.capsize_roll = 0.0
+	_friend.stop_following(_guide)
+	_friend.glide_response = 3.5
+	_friend.face.swell = 1.0
+	(boat.get_node(^"Rower") as RowerFigure).back_to_the_oars()
+	_friend.send_home()
+	if ResourceLoader.exists(PARTS):
+		# The strain comes first, under the last of the quiet: see _warning().
+		get_tree().create_timer(4.2).timeout.connect(_sound.bind(Takes.clip(RUNS), 1.0, -4.0))
+	else:
+		_sound(FRACTURE, 0.45, -1.0)
 	_sound(BELL, 0.23, -5.0)
 	_fall = FallingSpan.new(chain, _terrain)
 	_fall.ground_broken.connect(_rockfall)
@@ -381,8 +553,11 @@ func _rockfall(point: Vector3) -> void:
 ## Clem runs out along the jetty, and we are there for the moment the lamp
 ## goes up. The oars stay live through it.
 func twin_runs(seconds: float) -> void:
+	# They never left the jetty: only the last few steps, to the very edge.
+	twin_from.global_position = twin_from.global_position.lerp(twin_to.global_position, 0.72)
 	super(seconds)
 	_last.ready_clem()
+	_last.nell_stands_by()
 	var cut: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	cut.tween_interval(seconds + 0.6)
 	cut.tween_callback(_last.raise_lamp)
@@ -413,7 +588,8 @@ func _hush(hushed: bool) -> void:
 func close_fog(seconds: float) -> void:
 	beat = Beat.FOG
 	_last.take(LastLight.HOLDS)
-	storm.ease_dial(&"fog", 1.0, seconds * 0.4)
+	_fog_comes_back(seconds * 0.52)
+	create_tween().tween_property(_fire, "light_energy", 0.0, seconds * 0.45)
 	var flashes: Tween = create_tween()
 	flashes.tween_interval(LastLight.HOLDS)
 	flashes.tween_callback(_fall_silent)
@@ -425,6 +601,18 @@ func close_fog(seconds: float) -> void:
 	flashes.tween_callback(_flash.bind(1))
 	flashes.tween_interval(2.65)
 	flashes.tween_callback(_flash.bind(2))
+
+
+# The way it went, backwards: the summit, the village, the quay, and then you.
+func _fog_comes_back(seconds: float) -> void:
+	var centre: Vector3 = boat.global_position
+	var close: Callable = func(t: float) -> void:
+		var radius: float = lerpf(260.0, 14.0, ease(t, 0.55))
+		_mist.set_shader_parameter(&"beacon_front",
+				Vector4(centre.x, centre.y, centre.z, radius) if t < 1.0 else Vector4.ZERO)
+		storm.fog = smoothstep(0.0, 0.55, t)
+	var closing: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	closing.tween_method(close, 0.0, 1.0, seconds)
 
 
 func _swell(seconds: float) -> void:

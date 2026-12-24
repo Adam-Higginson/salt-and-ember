@@ -1,5 +1,5 @@
 extends GameTestSuite
-## Tests for PlayerVoice: what makes the chain-tender cry out, whose voice it
+## Tests for PlayerVoice: what makes the player cry out, whose voice it
 ## is, and what may interrupt it. The recordings are private, so these use
 ## stand-in sounds. (What they sound like isn't tested.)
 
