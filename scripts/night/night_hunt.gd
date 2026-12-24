@@ -42,9 +42,10 @@ const STEPS: Vector2 = Vector2(2.3, 0.55)
 const BEHIND: float = 1.6
 ## From its feet to the front of its mask, when it stands up straight.
 const MASK: Vector3 = Vector3(0, 1.62, -0.56)
-## The room it needs to stand in front of you, and how high you look from.
-const ROOM: float = 2.3
+## How high you look from, how high the table and stools are, and the room it takes up.
 const EYES: float = 1.22
+const KNEES: float = 0.4
+const GIRTH: float = 0.4
 ## How far off it is when the lightning shows it, and how long you have to see it.
 const STANDS: float = 1.9
 ## How far behind you, the second time, looking past you at the camera.
@@ -54,6 +55,7 @@ const SEEN: float = 0.75
 var clock: Clock = Clock.new()
 var stage: NightStage
 var candle: Node3D
+var friends: Array[Crewmate] = []
 var _spots: Array[Interactable3D] = []
 var _finished: bool = false
 var _next_step: float = HELD_BREATH
@@ -128,7 +130,7 @@ func _tread(near: float) -> void:
 
 
 # Which way from you it is standing: [param first], if there is room for it there.
-func _where_it_is(here: Vector3, first: Vector3) -> Vector3:
+func _where_it_is(here: Vector3, first: Vector3, off: float) -> Vector3:
 	var back: Vector3 = (first * Vector3(1, 0, 1)).normalized()
 	if back.length() < 0.5:
 		back = Vector3.FORWARD
@@ -136,8 +138,10 @@ func _where_it_is(here: Vector3, first: Vector3) -> Vector3:
 	var most: float = 0.0
 	for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, PI]:
 		var way: Vector3 = back.rotated(Vector3.UP, turn)
-		var room: float = _room(here + Vector3.UP * EYES, way)
-		if room >= ROOM:
+		# Clear of the walls, and of the table and stools under them.
+		var room: float = minf(_room(here + Vector3.UP * EYES, way, off + GIRTH),
+				_room(here + Vector3.UP * KNEES, way, off + GIRTH))
+		if room >= off + GIRTH:
 			return way
 		if room > most:
 			most = room
@@ -145,13 +149,15 @@ func _where_it_is(here: Vector3, first: Vector3) -> Vector3:
 	return best
 
 
-func _room(from: Vector3, way: Vector3) -> float:
+func _room(from: Vector3, way: Vector3, wanted: float) -> float:
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			stage.house.to_global(from), stage.house.to_global(from + way * ROOM))
-	ray.exclude = [stage.player.get_rid()]
+			stage.house.to_global(from), stage.house.to_global(from + way * wanted))
+	# The other two are in the way of nothing: see take().
+	ray.exclude = [stage.player.get_rid(), friends[0].get_rid(), friends[1].get_rid()] \
+			if friends.size() == 2 else [stage.player.get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
-		return ROOM
+		return wanted
 	var at: Vector3 = hit["position"]
 	return stage.house.to_global(from).distance_to(at)
 
@@ -165,9 +171,9 @@ func take(from_behind: bool = false) -> void:
 	var eye: Camera3D = get_viewport().get_camera_3d()
 	var here: Vector3 = stage.house.to_local(stage.player.global_position)
 	var ahead: Vector3 = stage.house.global_basis.inverse() * -eye.global_basis.z
-	var way: Vector3 = _where_it_is(here, -ahead if from_behind else ahead)
 	var shape: Lurker.Hollow = Lurker.make(self)
 	var off: float = AT_YOUR_BACK if from_behind else STANDS
+	var way: Vector3 = _where_it_is(here, -ahead if from_behind else ahead, off)
 	shape.position = here + way * off
 	# It looks at you, or past you at whoever is holding the controls.
 	var facing: Vector3 = way
@@ -175,6 +181,10 @@ func take(from_behind: bool = false) -> void:
 		facing = shape.position - stage.house.to_local(eye.global_position)
 	shape.rotation.y = atan2(facing.x, facing.z)
 	shape.thrown_head = Vector3(0, -0.1, 0.55)
+	# Whoever was standing there isn't, by the time you can see.
+	for friend: Crewmate in friends:
+		if friend.global_position.distance_to(shape.global_position) < 1.1:
+			friend.set_present(false)
 	stage.storm.strike(2.4, -8.0)
 	var glare: OmniLight3D = OmniLight3D.new()
 	glare.light_color = Color("cfe0ff")

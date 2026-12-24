@@ -164,6 +164,8 @@ func _set_out(first: int) -> void:
 		_put_down_candle(CANDLE_ON_TABLE)
 		if first <= BEATS.find(&"hide"):
 			await _sit_down()
+		else:
+			_knock_over()
 		stage.shot(AT_TABLE, OVER_TABLE, 46.0)
 	else:
 		stage.let_go(Vector3(0.4, 0, -1))
@@ -675,7 +677,11 @@ func _put_mugs_down() -> void:
 	if is_instance_valid(_startle):
 		_startle.finish()
 		return
-	# Loaded after the fright: knocked over and gone cold.
+	_knock_over()
+
+
+# Loaded after the fright: knocked over and gone cold.
+func _knock_over() -> void:
 	for i: int in _mugs.size():
 		_mugs[i].transform = Startle.tumble(60.0, _mugs[i].transform,
 				Startle.LANDS[i] + Vector3.UP * (TABLE_TOP + Startle.GIRTH), Startle.POINTS[i])
@@ -970,6 +976,7 @@ func _run_for_it(again: bool) -> void:
 	var hunt: Hunt = Hunt.new()
 	hunt.stage = stage
 	hunt.candle = _candle
+	hunt.friends = [stage.clem, _otis]
 	stage.house.add_child(hunt)
 	var places: Array[HidingPlace] = _hiding_places()
 	hunt.begin(places)
