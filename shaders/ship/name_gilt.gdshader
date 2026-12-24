@@ -1,5 +1,5 @@
-// The gold leaf in the letters of her name (tools/ship/make_name_board.py): mostly
-// flaked away on the ghost, down to bare dark wood, and whole again once the great
+// The gold leaf in the letters of her name (tools/ship/make_name_board.py): tarnished
+// and flaking on the ghost, in places down to bare dark wood, and whole again once the great
 // lantern's light has reached it. Lightning finds what gold is left.
 shader_type spatial;
 #include "res://shaders/ship/relight.gdshaderinc"
