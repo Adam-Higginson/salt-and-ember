@@ -68,6 +68,33 @@ func test_a_voyage_saved_at_her_side_goes_on_from_the_ladder() -> void:
 	await _climbs(film)
 
 
+func test_he_calls_and_helps_as_often_as_he_is_needed() -> void:
+	var film: LostShip = await _begin()
+	await _stop_talking(film)
+	await _until(func() -> bool: return film.adrift.is_kicking())
+	# The press that closed the last thing said isn't a call.
+	Input.action_press(&"interact")
+	await _ticks(12)
+	assert_object(film._murmur).is_null()
+	Input.action_release(&"interact")
+	for section: StringName in [&"adrift_call", &"adrift_left", &"adrift_call", &"adrift_left"]:
+		film.adrift.noticed.emit(section)
+		assert_bool(film._murmur.is_playing()) \
+				.override_failure_message("%s wasn't said" % section).is_true()
+		film._hush()
+
+
+func test_leaving_partway_gives_the_ship_her_fog_back() -> void:
+	var film: LostShip = await _begin()
+	var murk: ShaderMaterial = film.adrift.storm.murk.material as ShaderMaterial
+	var glow: Variant = film.adrift._glow_was
+	var edge: Variant = film.adrift._edge_was
+	assert_that(murk.get_shader_parameter(&"emission")).is_not_equal(glow)
+	film.get_parent().get_parent().remove_child(film.get_parent())
+	assert_that(murk.get_shader_parameter(&"emission")).is_equal(glow)
+	assert_that(murk.get_shader_parameter(&"rim_glow")).is_equal(edge)
+
+
 func _climbs(film: LostShip) -> void:
 	await _until(func() -> bool: return film.prompt.is_prompting)
 	Input.action_press(&"interact")

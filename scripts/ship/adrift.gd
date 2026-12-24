@@ -34,6 +34,8 @@ const IDLE_FOR: float = 8.0
 ## Her rail at the stern, on the boat (which is upside down): how far out each hand holds
 ## it, and where its middle is. In metres.
 const GRIP: Vector3 = Vector3(0.25, 0.12, 1.68)
+## The boy's fingers are shorter, and hold it nearer the top.
+const HIS_GRIP_Y: float = 0.09
 ## How the fingers close over it.
 const OVER_THE_RAIL: Vector3 = Vector3(46, 58, 30)
 ## How high the rail floats, and how far from [member depth] you go to keep hold of it.
@@ -124,6 +126,11 @@ func _ready() -> void:
 	set_physics_process(false)
 	# After the boat has ridden the swell.
 	process_physics_priority = 5
+
+
+func _exit_tree() -> void:
+	if is_under_way():
+		_give_back_the_fog()
 
 
 ## Plays all of it. The screen is white when it's called, and you're alongside her,
@@ -395,6 +402,13 @@ func _strike() -> void:
 		_tear(lerpf(torn_fog, near_fog, 0.25), 1.2)
 
 
+# Every copy of the ship shares the fog's material, so it can't keep this for the next.
+func _give_back_the_fog() -> void:
+	var murk: ShaderMaterial = storm.murk.material as ShaderMaterial
+	murk.set_shader_parameter(&"emission", _glow_was)
+	murk.set_shader_parameter(&"rim_glow", _edge_was)
+
+
 func _show_her(seen: bool) -> void:
 	for part: Node3D in her:
 		part.visible = seen
@@ -450,9 +464,7 @@ func _end() -> void:
 	behind_her.light_energy = 0.0
 	_show_her(true)
 	name_board.show()
-	var murk: ShaderMaterial = storm.murk.material as ShaderMaterial
-	murk.set_shader_parameter(&"emission", _glow_was)
-	murk.set_shader_parameter(&"rim_glow", _edge_was)
+	_give_back_the_fog()
 	sounds.done()
 	for hand: HandHold in _grips:
 		hand.queue_free()
@@ -494,7 +506,8 @@ func _grip() -> void:
 		boat.add_child(rail)
 		# Its up is the boat's down; the palm faces the bow.
 		rail.transform = Transform3D(Basis(Vector3.RIGHT, Vector3.DOWN, Vector3.FORWARD),
-				Vector3(GRIP.x if left else -GRIP.x, GRIP.y, GRIP.z))
+				Vector3(GRIP.x if left else -GRIP.x,
+				HIS_GRIP_Y if Game.look == PlayerLook.Body.BOY else GRIP.y, GRIP.z))
 		_rails.append(rail)
 		if _model.skeleton == null:
 			continue

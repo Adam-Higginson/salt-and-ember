@@ -326,6 +326,12 @@ func test_the_ship_waits_for_the_flow_and_then_the_story_stops() -> void:
 	assert_bool(beats[1].waits).is_false()
 
 
+func test_a_voyage_finished_with_the_ship_goes_on_to_where_the_story_stops() -> void:
+	var beats: Array[FlowBeat] = OpeningFlow.lost_ship_beats(true)
+	assert_array(beats).has_size(1)
+	assert_str(str(beats[0].id)).is_equal("to_be_continued")
+
+
 # A beat that logs its hooks and says it's done as soon as it's started.
 func _beat(id: StringName) -> FlowBeat:
 	var root: Node = Node.new()

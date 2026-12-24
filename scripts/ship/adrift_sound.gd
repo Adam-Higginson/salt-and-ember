@@ -40,8 +40,9 @@ var _filter: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
 var _echo: AudioEffectReverb = AudioEffectReverb.new()
 var _left: bool = false
 var _found: bool = false
-# The kicks keep out of a toll's way until then.
-var _quiet_until: int = 0
+# How much longer the kicks keep out of a toll's way, in seconds.
+var _quiet_for: float = 0.0
+var _answering: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -75,6 +76,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_bell.global_position = at_the_bell.global_position
+	_quiet_for = maxf(_quiet_for - delta, 0.0)
 	if not tolling:
 		return
 	_next -= delta
@@ -87,9 +89,10 @@ func toll() -> void:
 	if overhead:
 		away = 0.0
 	_next = lerpf(GAP.x, GAP.y, away)
-	_quiet_until = Time.get_ticks_msec() + 900
-	var turned: float = _turned_away() if tolling else 0.0
-	_bell.volume_db = lerpf(LOUD.x, LOUD.y, away) - 5.0 * turned
+	_quiet_for = 0.9
+	var turned: float = _turned_away() if tolling and not _answering else 0.0
+	_answering = false
+	_bell.volume_db = lerpf(LOUD.x, LOUD.y, away) - 2.5 * turned
 	_filter.cutoff_hz = maxf(DULL.x * pow(DULL.y / DULL.x, away) * lerpf(1.0, 0.5, turned), 1200.0)
 	_echo.wet = lerpf(ECHO.x, ECHO.y, away)
 	_bell.play()
@@ -100,6 +103,7 @@ func toll() -> void:
 ## It rings [param seconds] from now, whenever it was going to.
 func answer(seconds: float) -> void:
 	_next = seconds
+	_answering = true
 
 
 ## Out of the quiet: the water closes, and then the breath.
@@ -113,7 +117,8 @@ func surface() -> void:
 
 func kick() -> void:
 	_left = not _left
-	_once(STROKE if _left else DIP, -22.0 if Time.get_ticks_msec() < _quiet_until else -16.0, _rng.randf_range(0.9, 1.1) * (1.0 if _left else 0.75))
+	_once(STROKE if _left else DIP, -22.0 if _quiet_for > 0.0 else -16.0,
+			_rng.randf_range(0.9, 1.1) * (1.0 if _left else 0.75))
 
 
 ## Something big is keeping the wind off.

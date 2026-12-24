@@ -60,7 +60,8 @@ const FIREWOOD: StringName = &"firewood"
 ## Said as often as they're needed. Everything else is said once.
 const AGAIN: Array[StringName] = [&"go_back", &"locked", &"fog_at_the_hatch",
 		&"nothing_to_burn", &"pot_spoilt", &"pot_wants_water", &"pot_wants_tomato",
-		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what"]
+		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what",
+		&"adrift_left", &"adrift_right", &"adrift_idle", &"adrift_call"]
 ## How long a pot can sit with nothing happening in it before he says so, in
 ## seconds: full, and with room for more.
 const FULL_STALL: float = 3.0

@@ -275,7 +275,10 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 		LostShipKeeper.returning = save
 		LostShipKeeper.prepare()
 		var flags: Dictionary = save.get("flags", {})
-		return lost_ship_beats(flags.has(String(LostShip.DONE)))
+		var done: bool = flags.has(String(LostShip.DONE))
+		if done:
+			LostShipKeeper.returning = {}
+		return lost_ship_beats(done)
 	if _past_the_title and _is_saved_ashore():
 		return [cove_beat(save)]
 	if SaveGame.where_of(save) != SaveGame.HOME:
