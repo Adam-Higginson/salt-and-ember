@@ -4,6 +4,13 @@ render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never;
 
 uniform float flash = 0.0;
 uniform float strike = 0.0;
+// How far above the sea the glow has its full strength, in metres.
+uniform float falls_off = 17.0;
+varying vec3 at;
+
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 void fragment() {
 	vec2 p = UV - vec2(0.5, 0.52);
@@ -15,5 +22,10 @@ void fragment() {
 	bolt += exp(-abs(fork)*680.0) * smoothstep(-0.13, -0.11, p.y) * (1.0-smoothstep(-0.1, 0.04, p.y));
 	float haze = exp(-dot(p, p)*7.0);
 	ALBEDO = vec3(0.38, 0.62, 0.96) * haze + vec3(3.0) * bolt;
-	ALPHA = flash * (1.0 - smoothstep(0.28, 0.49, length(p)));
+	// The sea cuts the sheet off where it goes under, so the glow has to be
+	// gone by then, unevenly, as light lies in mist. The bolt still strikes down.
+	float height = at.y + 1.6 * sin(at.x * 0.19 + at.z * 0.13) + 0.8 * sin(at.x * 0.47 - at.z * 0.31);
+	float clear_of_sea = smoothstep(0.4, falls_off, height);
+	ALPHA = flash * (1.0 - smoothstep(0.28, 0.49, length(p)))
+			* mix(clear_of_sea, 1.0, min(bolt, 1.0));
 }

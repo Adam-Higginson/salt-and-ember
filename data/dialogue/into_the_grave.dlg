@@ -55,12 +55,12 @@ lantern: I can’t...
 - Hey, wait! Don’t leave me! -> END
 
 # Under, and going down. You've still got hold of him, and he sees what it's
-# doing to you.
+# doing to you. After it you're asked to hold on tighter (a held button, not a
+# reply), and "please" follows whether you do or not.
 ~ let_go
 lantern: Let go!
 @wait 0.5
 lantern: You have to let go!
-- (Hold on tighter.) -> please
 
 ~ please
 lantern: Please. Swim!

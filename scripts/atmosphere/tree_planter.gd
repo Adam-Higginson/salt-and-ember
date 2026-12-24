@@ -33,6 +33,10 @@ const OCCLUDER_GROUP: StringName = &"sight_occluders"
 ## How much of its box a tree's crown fills for sight lines: a crown is rounder
 ## than the box that holds it.
 const CROWN_FILL: float = 0.8
+## The physics layer the thick trunks are also on, for [method CameraRig.stop_at_trunks].
+const LENS_LAYER: int = 1 << 6
+## How wide, from its middle, a trunk must be to fill a picture, in metres.
+const THICK: float = 0.3
 ## Where the tree scenes are.
 const NATURE_FOLDER: String = "res://scenes/props/home/nature/"
 
@@ -476,4 +480,22 @@ func _make_solid_cell(cell: Vector2i, entries: Array) -> void:
 		body.free()
 		return
 	Unsaved.keep(self, body)
+	_mark_thick(body)
+
+
+# The thick ones again, on a layer of their own, for a camera that shouldn't go into them.
+# Not the saplings: stopped by one, it rises into its leaves.
+func _mark_thick(trunks: StaticBody3D) -> void:
+	var thick: StaticBody3D = StaticBody3D.new()
+	thick.name = "Thick" + trunks.name
+	thick.collision_layer = LENS_LAYER
+	thick.collision_mask = 0
+	for child: Node in trunks.get_children():
+		var trunk: CollisionShape3D = child as CollisionShape3D
+		if (trunk.shape as CylinderShape3D).radius >= THICK:
+			thick.add_child(trunk.duplicate())
+	if thick.get_child_count() == 0:
+		thick.free()
+		return
+	Unsaved.keep(self, thick)
 

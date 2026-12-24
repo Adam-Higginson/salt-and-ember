@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="1"]
+
+[node name="Inner" type="Node3D"]
+
+[node name="Chair" type="Node3D" parent="."]
+script = ExtResource("1")
+path = "res://assets/third_party/no_such_pack/chair.glb"

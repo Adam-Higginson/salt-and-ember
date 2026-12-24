@@ -179,6 +179,21 @@ func test_the_beats_play_in_order() -> void:
 			"prepare c", "start c"])
 
 
+func test_the_art_read_ahead_is_held_until_the_scene_has_it_and_then_let_go() -> void:
+	_flow._panel = auto_free(VoyageLoading.new())
+	add_child(_flow._panel)
+	ThirdPartyModel.reads_at_once = false
+	await _flow._read_art(load("res://tests/fixtures/art_outer.tscn") as PackedScene)
+	ThirdPartyModel.reads_at_once = true
+	assert_object(_flow._art).is_not_null()
+	assert_bool(_flow._art.is_done()).is_true()
+	_flow._panel = null
+	_flow.beats = [_beat(&"a")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	assert_object(_flow._art).is_null()
+
+
 func test_each_beat_is_prepared_before_it_is_in_the_tree_and_started_after() -> void:
 	var seen: Dictionary[String, bool] = {}
 	var beat: FlowBeat = _beat(&"a")
@@ -357,3 +372,38 @@ func _boot(went: Array[String]) -> Boot:
 	boot.changer = func(path: String) -> void: went.append(path)
 	add_child(boot)
 	return boot
+
+
+func test_scenes_asked_for_together_come_back_in_order() -> void:
+	var paths: Array[String] = ["res://tests/fixtures/art_outer.tscn",
+			"res://tests/fixtures/art_inner.tscn"]
+	var scenes: Array[PackedScene] = await _flow._load_scenes(paths)
+	assert_int(scenes.size()).is_equal(2)
+	assert_str(scenes[0].resource_path).is_equal(paths[0])
+	assert_str(scenes[1].resource_path).is_equal(paths[1])
+	assert_array(_flow._pending).is_empty()
+
+
+func test_leaving_while_scenes_are_being_read_waits_for_them() -> void:
+	var paths: Array[String] = ["res://tests/fixtures/art_outer.tscn",
+			"res://tests/fixtures/art_inner.tscn"]
+	_flow._load_scenes(paths)
+	assert_array(_flow._pending).is_not_empty()
+	_flow.get_parent().remove_child(_flow)
+	assert_array(_flow._pending).is_empty()
+	for path: String in paths:
+		# Nobody is still waiting to collect it.
+		assert_int(ResourceLoader.load_threaded_get_status(path)).is_equal(
+				ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+	add_child(_flow)
+
+
+func test_the_journal_is_read_once_the_first_scene_is_up_and_kept() -> void:
+	ThirdPartyModel.reads_at_once = false
+	_flow.beats = [_beat(&"a")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	ThirdPartyModel.reads_at_once = true
+	assert_object(_flow._journal).is_not_null()
+	_flow._journal.finish()
+	assert_array(_flow._journal._held).is_not_empty()

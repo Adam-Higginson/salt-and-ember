@@ -145,6 +145,8 @@ twin: It’s never gone out.
 ~ run_for_it
 vale: Then there’s nothing keeping the fog off us.
 vale: We’re making a run for the ships. Quickly!
+twin: Where’s Nell?
+vale: Still down there. She won’t leave till everybody’s off.
 vale: Hold on to each other and follow this torch. Don’t stop for anything.
 
 ~ fog
@@ -250,10 +252,10 @@ lantern: So can you.
 
 ~ better
 lantern: Where’s the big light gone?
-- It went out. Nell’s down there. -> ran_away
+- It went out. Nell’s down there. Vale and Otis, too. -> ran_away
 
 ~ ran_away
 twin: Did you see? The fog ran away from him.
 lantern: Did it?
 twin: What if he lit the big one?
-- Then we could find her. -> END
+- Then we could find them. -> END

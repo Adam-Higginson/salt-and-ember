@@ -23,6 +23,8 @@ const WORST_BLOWS: int = 2
 ## How far from the middle the fight may go, in metres, and where Clem gets out of its way to:
 ## back up the path they came in by.
 const ARENA: float = 9.0
+## How near the middle of the glade you come before the fight begins.
+const NOTICED: float = 8.4
 const REFUGE: int = 13
 ## How many times you must do each thing the fight teaches before it stops telling you to.
 const LESSONS: int = 2
@@ -155,8 +157,9 @@ func follow() -> void:
 	_walker.speed = 3.6
 	_walker.personal_space = 0.0
 	_path.clear()
-	# The middle loop visits the hideout. Stay on the shrine path here.
-	for index: int in [2, 3, 10, 11, 12, 13, 14]:
+	# The middle loop visits the hideout. Stay on the shrine path here. It ends well inside
+	# the glade, so that whoever is a few steps behind Clem has walked into it too.
+	for index: int in [2, 3, 10, 11, 12, 13, 14, 15]:
 		_path.append(_way.to_global(_way.curve.get_point_position(index)))
 	var nearest: int = 0
 	for i: int in _path.size():
@@ -269,7 +272,7 @@ func _follow_path() -> void:
 				and _twin.global_position.distance_to(_stone.global_position) < 5.2:
 			_notice_marks()
 		return
-	if _player.global_position.distance_to(centre) > 8.4 or not _player.is_on_floor() \
+	if _player.global_position.distance_to(centre) > NOTICED or not _player.is_on_floor() \
 			or (VoyageCover.is_up() and not lost):
 		return
 	# A lost duel goes back to the last save: have one here, not at the wood's edge.
@@ -322,7 +325,7 @@ func _follow_path() -> void:
 		_fighter.strike_landed.connect(_count_cut)
 	if lost:
 		lost = false
-		_begin_duel()
+		_begin_duel(true)
 		_greet = true
 
 
@@ -330,7 +333,7 @@ func _follow_path() -> void:
 # use up another autosave.
 func _is_saved_here() -> bool:
 	var here: Dictionary = HomeKeeper.part_of(SaveGame.read(), HomeKeeper.HERE)
-	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= 8.4
+	return here.has("at") and HomeKeeper.vector_of(here["at"]).distance_to(centre) <= NOTICED
 
 
 func _stop_walk() -> void:
@@ -340,10 +343,10 @@ func _stop_walk() -> void:
 	_walker.personal_space = _space
 
 
-func _begin_duel() -> void:
+func _begin_duel(again: bool = false) -> void:
 	_twin.head.hush()
 	beat = Beat.DUEL
-	film.hand_over()
+	film.hand_over(not again)
 	_previous.make_current()
 	_walk.hud.visible = _hud_visible
 	_player.controls_enabled = true
@@ -358,7 +361,10 @@ func _begin_duel() -> void:
 	_view.start(_player, enemy, centre, ARENA + 2.4)
 	var lock: LockOn = _player.get_node(^"LockOn") as LockOn
 	lock.resume()
-	_get_clear()
+	if again:
+		_already_clear()
+	else:
+		_get_clear()
 
 
 func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
@@ -374,7 +380,7 @@ func _retry() -> void:
 	enemy.global_position = centre
 	enemy.rotation.y = PI + Film.TURN
 	enemy.reset_physics_interpolation()
-	_begin_duel()
+	_begin_duel(true)
 	coach.tell(&"briar_again")
 
 
@@ -454,9 +460,22 @@ func _learning(attack: Stumpback.Attack) -> bool:
 	return _learnt.get(attack, 0) < LESSONS
 
 
+# On a retry Clem has no run to make again: they are where they got to.
+func _already_clear() -> void:
+	_walker.stop()
+	_actor.release_pose()
+	_twin.global_position = _refuge()
+	_twin.reset_physics_interpolation()
+	_twin.face_towards(centre)
+
+
+func _refuge() -> Vector3:
+	return _way.to_global(_way.curve.get_point_position(REFUGE))
+
+
 # Clem is no fighter: out of its way, to where they came in, and shouting.
 func _get_clear() -> void:
-	var refuge: Vector3 = _way.to_global(_way.curve.get_point_position(REFUGE))
+	var refuge: Vector3 = _refuge()
 	if LockOn.flat_distance(_twin.global_position, refuge) < 1.0:
 		return
 	_actor.character.shown_clip = &""

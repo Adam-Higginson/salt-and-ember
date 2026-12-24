@@ -16,6 +16,8 @@ const ACTION: StringName = &"toggle_fullscreen"
 
 
 func _ready() -> void:
+	# The addon starts with DLSS on, or it couldn't be turned on later (#962).
+	Dlss.put(Dlss.OFF)
 	# The settings kept from the last run (#669): this autoload is up before
 	# any scene, so the first frame is already drawn as they were.
 	GameSettings.load_saved()
