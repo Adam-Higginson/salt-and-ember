@@ -242,6 +242,23 @@ func test_a_relaxed_hand_leaves_fingers_the_animation_has_moved() -> void:
 			.is_equal_approx(1.0, 0.001)
 
 
+func test_a_finger_eased_from_behind_closes_without_a_jump() -> void:
+	var skeleton: Skeleton3D = _new_skeleton()
+	_add_fingers(skeleton)
+	var joint: int = skeleton.find_bone("index_01_l")
+	var eased: Dictionary[int, bool] = {joint: true}
+	var shown: Array[Quaternion] = []
+	# Bent back past rest, coming home a little at a time.
+	for step: int in 41:
+		skeleton.set_bone_pose_rotation(joint, Quaternion(Vector3.RIGHT, -0.4 + step * 0.01))
+		ArmReach.bend(skeleton, &"index_01_l", 0.3, Vector3.RIGHT, true, eased)
+		shown.append(skeleton.get_bone_pose_rotation(joint))
+	for step: int in range(1, shown.size()):
+		assert_float(shown[step - 1].angle_to(shown[step])).is_less(0.05)
+	var last: Quaternion = shown[-1]
+	assert_float(last.angle_to(Quaternion(Vector3.RIGHT, 0.3))).is_less(0.001)
+
+
 func test_with_an_elbow_pole_the_palm_lands_on_a_near_target() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	var arm: ArmReach = ArmReach.new()
