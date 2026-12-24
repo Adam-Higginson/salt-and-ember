@@ -165,6 +165,10 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
+## Borrowed clips that make fists of hands holding nothing: their finger tracks
+## are left out, so sitting down, standing up and getting up off the floor keep
+## loose hands.
+const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -2596,6 +2600,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if clip == null:
 			continue
 		_fit_whole_clip(clip, hips_at, motion)
+		if anim_name in LOOSE_HANDED:
+			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
@@ -2675,6 +2681,14 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	for anim_name: StringName in library.get_animation_list():
 		_proportion(library.get_animation(anim_name), parts)
 	return library
+
+
+## Takes a clip's finger tracks out, leaving the fingers to whoever's playing it.
+static func drop_fingers(clip: Animation) -> void:
+	var fingers: Array = PROFILE_FINGERS.values()
+	for track: int in range(clip.get_track_count() - 1, -1, -1):
+		if fingers.has(String(clip.track_get_path(track).get_concatenated_subnames())):
+			clip.remove_track(track)
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit

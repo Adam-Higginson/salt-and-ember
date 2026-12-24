@@ -1274,6 +1274,16 @@ func test_a_held_knife_stays_gripped_when_a_scene_takes_control() -> void:
 			.is_equal_approx(1.4, 0.01)
 
 
+func test_getting_up_is_left_with_no_fingers_of_its_own() -> void:
+	var clip: Animation = Animation.new()
+	for bone: String in ["Hips", "LeftMiddleProximal", "RightThumbDistal", "RightHand"]:
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Rig:" + bone))
+	CharacterModel.drop_fingers(clip)
+	assert_int(clip.get_track_count()).is_equal(2)
+	assert_str(String(clip.track_get_path(1))).is_equal("Rig:RightHand")
+
+
 # A character model wired to a made-up pair of hands, with a clip that closes
 # them ("fist") and one with no finger tracks ("stand"), for a player standing
 # by. No art needed.
