@@ -73,6 +73,13 @@ func show_prompt(words: String, names_interact: bool = false) -> void:
 	_tween.tween_callback(_breathe)
 
 
+## Shows [param words] after what pushes you forward: "[W] Row to the beacon".
+func show_push(words: String) -> void:
+	var push: String = "Left Stick" if _device == ActionPrompt.Device.PAD \
+			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
+	show_prompt("[%s] %s" % [push, words])
+
+
 ## Fades the words away.
 func hide_prompt() -> void:
 	if not _prompting:

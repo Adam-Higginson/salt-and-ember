@@ -830,9 +830,7 @@ func _physics_process(delta: float) -> void:
 func _say_how_to_swim() -> void:
 	if prompt.is_prompting:
 		return
-	var push: String = "Left Stick" if prompt.device == ActionPrompt.Device.PAD \
-			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
-	prompt.show_prompt("[%s] %s" % [push, SWIM_WORDS])
+	prompt.show_push(SWIM_WORDS)
 
 
 func _show_swim(delta: float) -> void:

@@ -57,6 +57,11 @@ const STORM_CUES: Dictionary[StringName, float] = {
 const TOO_FAR: StringName = &"too_far"
 ## At full swell the bow travels farther than the height of the close-up.
 const TITLE_SWELL: float = 0.04
+## How long the oars can lie still on the crossing before you're told how to
+## row, in seconds.
+const ROW_NUDGE: float = 2.5
+const ROW_WORDS: String = "Row to the beacon"
+const PROMPT: PackedScene = preload("res://ui/cutscene_prompt.tscn")
 const HORIZON: Shader = preload("res://shaders/home_horizon.gdshader")
 const SWELL_RETURN_SECONDS: float = 2.0
 
@@ -133,6 +138,9 @@ var waiting: Array[StringName] = []
 var at_buoy: bool = false
 ## The opening hands the rescue to the lantern as soon as the boat arrives.
 var emergency_crossing: bool = false
+## The words saying how to row, on the crossing.
+var row_prompt: CutscenePrompt
+var _oars_still: float = 0.0
 var _scud: CrossingMist
 var _guide: Node3D
 var _mist: ShaderMaterial
@@ -350,6 +358,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _outbound and not at_buoy:
 		_guide_crossing(delta)
+		_say_how_to_row(delta)
 	for wall: KeepClear in walls:
 		wall.hold_off(boat)
 	notice(delta)
@@ -507,6 +516,8 @@ func _arrive() -> void:
 	if lantern != null:
 		lantern.clear_waiting()
 	if emergency_crossing:
+		if row_prompt != null:
+			row_prompt.hide_prompt()
 		boat.velocity = Vector2.ZERO
 		reached_buoy.emit()
 		return
@@ -540,6 +551,11 @@ func _set_off() -> void:
 	if _outbound or at_buoy:
 		return
 	_outbound = true
+	row_prompt = PROMPT.instantiate() as CutscenePrompt
+	row_prompt.delay_seconds = 0.0
+	# The lantern talks as you go, so clear of the dialogue box.
+	row_prompt.raised = true
+	add_child(row_prompt)
 	_start = boat.global_position
 	var route: Vector3 = buoy.global_position - _start
 	_course = Vector2(route.x, route.z).normalized()
@@ -589,6 +605,17 @@ func _set_off() -> void:
 	_bow.light.base_energy = 4.5
 	_crossing_storm.beacon.doused = true
 	_crossing_storm.beacon.out_seconds = 0.12
+
+
+# There's nothing else on the dark water to say that the boat is yours.
+func _say_how_to_row(delta: float) -> void:
+	if Input.get_action_strength("move_up") > 0.0:
+		_oars_still = 0.0
+		row_prompt.hide_prompt()
+		return
+	_oars_still += delta
+	if _oars_still > ROW_NUDGE and boat.controls_enabled and not row_prompt.is_prompting:
+		row_prompt.show_push(ROW_WORDS)
 
 
 # Ease the bow back towards the beacon as the boat strays. A narrowing

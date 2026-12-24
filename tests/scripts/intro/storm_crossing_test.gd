@@ -25,7 +25,12 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	assert_bool(waters.boat.controls_enabled).is_true()
 	var storm: IslandStorm = waters.get_node(^"IslandStorm") as IslandStorm
 	assert_float(storm.fog).is_equal(1.0)
+	# Sit there, and you're told how to row; row, and the words go.
+	await physics_ticks(runner, int((HomeWaters.ROW_NUDGE + 0.5) * 60.0))
+	assert_bool(waters.row_prompt.is_prompting).is_true()
 	runner.simulate_action_press("move_up")
+	await physics_ticks(runner, 5)
+	assert_bool(waters.row_prompt.is_prompting).is_false()
 	var ticks: int = 0
 	while not waters.at_buoy and ticks < 60 * 40:
 		await physics_ticks(runner, 1)

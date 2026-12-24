@@ -191,7 +191,7 @@ func _take_the_lamp() -> void:
 		_palm = hand
 	# By its ring, not by the cord it hung on.
 	(_lamp.get_node(^"Cord") as Node3D).hide()
-	_lamp.position.y = 0.21
+	_lamp.position.y = 0.28
 	_lamp.scale = Vector3.ONE * 0.6
 	_hold = Marker3D.new()
 	add_child(_hold)
