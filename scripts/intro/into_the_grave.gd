@@ -57,6 +57,17 @@ const SWIM_NUDGE: float = 4.0
 const GRIP_FOV: float = 40.0
 ## Where the strain goes round from in Hold_Tighter, in seconds.
 const TIGHT_FROM: float = 2.5
+## When Hold_Tighter hauls him in, and how much further from your face he hangs
+## than the clip's hands have him, in metres.
+const HAUL_FROM: float = 1.1
+const HAUL_TO: float = 2.2
+const HELD_OFF: float = 0.06
+const TIGHTEN_WORDS: String = "Hold on tighter"
+## How long you hold Interact to take the better grip, in seconds.
+const TIGHTEN_HOLD: float = 1.0
+## How long you're asked before the film goes on without you, in seconds. A
+## hold already under way then is let finish.
+const TIGHTEN_WAIT: float = 4.5
 const SKIP_ACTION: StringName = &"skip_cutscene"
 const SKIP_HOLD_SECONDS: float = 0.8
 ## Your seat in the boat, in its own space, facing the bow: this puts you on
@@ -266,7 +277,6 @@ func skip() -> void:
 		_begin_swim()
 	elif beat != Beat.WAITING and beat != Beat.DONE:
 		_stop_film()
-		prompt.hide_prompt()
 		_end()
 
 
@@ -577,14 +587,64 @@ func _let_go(run: int) -> bool:
 	_still_sinking(0.0)
 	_goes_on(_still_sinking)
 	_tightened = -1.0
-	if not await _say(&"let_go", run, func(section: StringName) -> void:
-			lantern.direct("pleading")
-			if section == &"please":
-				_hold_tighter(0.0)):
+	if not await _say(&"let_go", run):
+		return false
+	lantern.direct("pleading")
+	if not await _asks_for_grip(run):
+		return false
+	if not await _say(&"please", run):
 		return false
 	_tightened = -1.0
 	_goes_on(Callable())
 	return true
+
+
+# Holds the film while you're asked to hold on tighter. It can't be failed:
+# leave the button alone, or let go early, and it goes on after a moment. False
+# if the film has moved on without it.
+func _asks_for_grip(run: int) -> bool:
+	var delay: float = prompt.delay_seconds
+	prompt.delay_seconds = 0.2
+	prompt.show_prompt(TIGHTEN_WORDS, true)
+	prompt.delay_seconds = delay
+	var waited: float = 0.0
+	var held: float = 0.0
+	# Only a press made while you're being asked: the tap that read the line
+	# before is still down.
+	var up: bool = not Input.is_action_pressed(&"interact")
+	while true:
+		await get_tree().process_frame
+		if not is_inside_tree() or run != _run:
+			return false
+		if get_tree().paused:
+			continue
+		var step: float = get_process_delta_time()
+		waited += step
+		var down: bool = Input.is_action_pressed(&"interact")
+		up = up or not down
+		if up and down:
+			if held <= 0.0:
+				_hold_tighter(0.0)
+			held += step
+			_limbs.tight = minf(held / maxf(TIGHTEN_HOLD * pace, 0.001), 1.0)
+			if held >= TIGHTEN_HOLD * pace:
+				break
+		else:
+			if held > 0.0:
+				_loosen()
+			held = 0.0
+			if waited >= TIGHTEN_WAIT * pace:
+				break
+	prompt.hide_prompt()
+	return true
+
+
+# Back to the grip you had.
+func _loosen() -> void:
+	_tightened = -1.0
+	_limbs.hands = 1.0
+	_limbs.tight = 0.0
+	_do(&"Swim_Hold", &"loop")
 
 
 # One hand after the other, and in to your chest. Then on round the strain of it,
@@ -698,8 +758,8 @@ func _still_sinking(seconds: float) -> void:
 		var since: float = _time - _tightened
 		if since > _model.clip_length(&"Hold_Tighter"):
 			_hold_tighter(TIGHT_FROM)
-		# Fingers that are always closed can't be seen to grip again.
-		_limbs.hands = 1.0 - 0.8 * smoothstep(0.2, 0.4, since) * (1.0 - smoothstep(1.1, 1.4, since))
+		# Your hands never leave his ring for it: they stay closed round it
+		# while the rest of you hauls him in.
 	_point_you(STRAINING.normalized(), 0.12 if seconds > 0.0 else 1.0)
 	_keep_hold(_eye.global_position)
 	lantern.lean = Vector3(0.0, -0.9, 0.0)
@@ -720,7 +780,7 @@ func _bottom() -> Vector3:
 func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	var way: Vector3 = DeepSea.LANE_END.normalized()
 	_you.global_position = you + way * 0.4 * smoothstep(0.0, 1.0, t)
-	# Never closing again, if he's torn away while you shift your grip.
+	# Your hands open as he goes, and don't close again.
 	_limbs.hands = minf(_limbs.hands, 1.0 - smoothstep(0.16, 0.30, t))
 	var shaken: float = sin(_time * 45.0) * 0.02 * (1.0 - smoothstep(0.2, 0.3, t))
 	lantern.global_position = him + Vector3(shaken, shaken, 0.0) \
@@ -765,6 +825,10 @@ func _keep_hold(point: Vector3) -> void:
 		var right: Vector3 = bones.get_bone_global_pose(bones.find_bone("RightHand")).origin
 		var middle: Vector3 = _you.to_local(bones.global_transform * ((left + right) * 0.5))
 		at = middle + _you.to_local(_chest.global_position).direction_to(middle) * 0.045
+		# Hauled in, he stops short of your chin: your face stays clear of him.
+		if _tightened >= 0.0:
+			at += _you.to_local(_head()).direction_to(at) * HELD_OFF \
+					* smoothstep(HAUL_FROM, HAUL_TO, _time - _tightened)
 	# He's caught up in your hands, not jumped there; and he goes where you go.
 	_ring_at = _ring_at.lerp(at, 0.35)
 	var ring: Vector3 = _you.to_global(_ring_at)
@@ -783,6 +847,7 @@ func _begin_swim() -> void:
 	_hung = false
 	_holding = false
 	_limbs.hands = 0.0
+	_limbs.tight = 0.0
 	lantern.rotation = Vector3.ZERO
 	_waterline.visible = false
 	_open_veil(9.0)
@@ -1601,6 +1666,8 @@ func _stop_film() -> void:
 	_goes_on(Callable())
 	_heart = 0.0
 	_limbs.hands = 0.0
+	_limbs.tight = 0.0
+	prompt.hide_prompt()
 	($Drain as LightFlow).flow = 0.0
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
