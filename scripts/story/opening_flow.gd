@@ -608,7 +608,6 @@ func _play(beat: FlowBeat) -> void:
 	if _panel != null:
 		_panel.settle()
 	if _behind != null:
-		_behind.built()
 		_hide_the_pointer()
 	current = beat.id
 	played.append(beat.id)
@@ -618,6 +617,10 @@ func _play(beat: FlowBeat) -> void:
 	# Let the new scene's own start-up finish under the cover before it's
 	# seen, so the fade runs smoothly (#675).
 	await FrameSettle.wait(get_tree())
+	if _behind != null:
+		# Not before: some of the island's set-up, like the film's grass, is put off until
+		# it's in the tree, and the pictures must move through that too.
+		_behind.built()
 	if overture != null:
 		if not overture.is_over:
 			# The pictures cover all of it, so there's no more loading to show.
