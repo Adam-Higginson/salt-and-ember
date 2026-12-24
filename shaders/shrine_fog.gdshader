@@ -70,7 +70,9 @@ void fragment() {
 		a *= 1. - smoothstep(13., 16.5, length(local.xz));
 		// Where his light stops: a bright lip of mist along the grass, torn.
 		float torn = smoothstep(.3, .62, curl);
-		rim = exp(-pow((edge - .3) / (.17 + .22 * lip), 2.)) * smoothstep(0., .5, glow);
+		// Not pow(): inside the ring this is negative, which pow() needn't allow.
+		float from_lip = (edge - .3) / (.17 + .22 * lip);
+		rim = exp(-from_lip * from_lip) * smoothstep(0., .5, glow);
 		rim *= mix(.3 + .7 * torn, 1., clamp(lip, 0., 1.) * .6);
 		a = max(a, rim * .8);
 	} else {

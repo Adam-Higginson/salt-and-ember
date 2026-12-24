@@ -88,7 +88,7 @@
 @break twin_runs 3.0
 @say lantern 2.4 Row!
 @wait 4.4
-@say twin 2.0 I'm here!
+@say twin 2.0 I’m here!
 @wait 3.2
 @break look_back 4.0
 @wait 1.2
@@ -100,7 +100,7 @@
 @wait 1.2
 @break fog 12.0
 @wait 5.2
-@say twin 1.8 I'm here!
+@say twin 1.8 I’m here!
 # The light goes out, and everything stops with it.
 @wait 6.6
 @wait 11.0

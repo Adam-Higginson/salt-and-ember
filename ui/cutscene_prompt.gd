@@ -49,6 +49,8 @@ func _ready() -> void:
 	_rest_top = _label.offset_top
 	_rest_bottom = _label.offset_bottom
 	_label.modulate.a = 0.0
+	# It may have been raised before it was in the tree.
+	_place()
 	hide()
 
 
@@ -71,6 +73,13 @@ func show_prompt(words: String, names_interact: bool = false) -> void:
 	_tween.tween_interval(delay_seconds)
 	_tween.tween_property(_label, "modulate:a", 1.0, fade_seconds)
 	_tween.tween_callback(_breathe)
+
+
+## Shows [param words] after what pushes you forward: "[W] Row to the beacon".
+func show_push(words: String) -> void:
+	var push: String = "Left Stick" if _device == ActionPrompt.Device.PAD \
+			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
+	show_prompt("[%s] %s" % [push, words])
 
 
 ## Fades the words away.
