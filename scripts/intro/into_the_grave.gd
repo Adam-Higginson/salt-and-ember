@@ -53,6 +53,8 @@ const LAMPS_SWAY: String = "res://assets/third_party/elevenlabs/sea/lamps_sway.o
 const SWIM_WORDS: String = "Swim for the light"
 ## How long you can float there without a stroke before the words come back.
 const SWIM_NUDGE: float = 4.0
+## How wide the shot of your hands on his ring is.
+const GRIP_FOV: float = 40.0
 ## Where the strain goes round from in Hold_Tighter, in seconds.
 const TIGHT_FROM: float = 2.5
 const SKIP_ACTION: StringName = &"skip_cutscene"
@@ -709,7 +711,7 @@ func _still_sinking(seconds: float) -> void:
 	# The pair of you high in the picture, over his words, and your face in it.
 	_look_steady(lantern.global_position.lerp(_you.to_global(Vector3(0.0, 1.2, 0.0)), 0.5)
 			+ Vector3.DOWN * 0.20)
-	_eye.fov = 40.0
+	_eye.fov = GRIP_FOV
 
 
 # Where they've got you down to when he sees it.
@@ -721,7 +723,8 @@ func _bottom() -> Vector3:
 func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	var way: Vector3 = DeepSea.LANE_END.normalized()
 	_you.global_position = you + way * 0.4 * smoothstep(0.0, 1.0, t)
-	_limbs.hands = 1.0 - smoothstep(0.16, 0.30, t)
+	# Never closing again, if he's torn away while you shift your grip.
+	_limbs.hands = minf(_limbs.hands, 1.0 - smoothstep(0.16, 0.30, t))
 	var shaken: float = sin(_time * 45.0) * 0.02 * (1.0 - smoothstep(0.2, 0.3, t))
 	lantern.global_position = him + Vector3(shaken, shaken, 0.0) \
 			+ (way * 3.6 + Vector3(-0.5, 0.0, 0.0)) * pow(maxf(t - 0.2, 0.0) / 0.8, 1.6)
@@ -733,7 +736,7 @@ func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	_eye.global_position = eye.origin + Vector3(0.3, 0.7, -0.5) * smoothstep(0.0, 1.0, t)
 	_look_steady(_you.to_global(Vector3(0.0, 1.2, 0.0)).lerp(lantern.global_position,
 			0.25 * smoothstep(0.1, 0.9, t)))
-	_eye.fov = lerpf(31.0, 60.0, smoothstep(0.0, 0.7, t))
+	_eye.fov = lerpf(GRIP_FOV, 60.0, smoothstep(0.0, 0.7, t))
 
 
 # He goes down past you, and you look up.
@@ -812,6 +815,9 @@ func _physics_process(delta: float) -> void:
 	if beat != Beat.SWIM:
 		return
 	_swim.swim(Input.get_vector("move_left", "move_right", "move_up", "move_down"), delta)
+	# That may have been the last of your time, and the film has gone on.
+	if beat != Beat.SWIM:
+		return
 	_idle_for = 0.0 if _swim.kicking else _idle_for + delta
 	if _idle_for > SWIM_NUDGE:
 		_say_how_to_swim()
@@ -823,9 +829,9 @@ func _physics_process(delta: float) -> void:
 func _say_how_to_swim() -> void:
 	if prompt.is_prompting:
 		return
-	var on: ActionPrompt.Device = ActionPrompt.Device.PAD \
-			if not Input.get_connected_joypads().is_empty() else ActionPrompt.Device.KEYBOARD_MOUSE
-	prompt.show_prompt("[%s] %s" % [ActionPrompt.button_name(&"move_up", on), SWIM_WORDS])
+	var push: String = "Left Stick" if prompt.device == ActionPrompt.Device.PAD \
+			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
+	prompt.show_prompt("[%s] %s" % [push, SWIM_WORDS])
 
 
 func _show_swim(delta: float) -> void:
@@ -1394,6 +1400,7 @@ func _through_the_surface(down: bool, run: int) -> bool:
 
 
 func _set_under(below: bool) -> void:
+	var turned: bool = under != below
 	under = below
 	deep.from_above = not below
 	storm.visible = not below
@@ -1404,7 +1411,8 @@ func _set_under(below: bool) -> void:
 	for sky: NodePath in [^"Sun", ^"Fill", ^"SkySun"]:
 		(get_node(sky) as Light3D).visible = not below
 	_ambience().submerged = below
-	_mix_dread()
+	if turned:
+		_mix_dread()
 	_model.afloat = 0.0
 
 
@@ -1741,6 +1749,8 @@ func _hush_the_deep(by: float, seconds: float) -> void:
 	var turn: Tween = create_tween().set_parallel()
 	turn.tween_property(_deep_sound, "volume_db", -12.0 + by, seconds * pace)
 	turn.tween_property(_water_sound, "volume_db", -3.0 + by, seconds * pace)
+	if _lamps_sound != null:
+		turn.tween_property(_lamps_sound, "volume_db", -2.0 + by, seconds * pace)
 
 
 func _mix_dread() -> void:
