@@ -9,6 +9,11 @@ const FlagshipView = preload("res://scripts/sea/flagship_view.gd")
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
 const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
+## How far to your side Clem stands after the glass, and the middle of the grass
+## there, from the telescope.
+const BESIDE: float = 1.25
+const AT_THE_GLASS: float = 3.0
+const INLAND: Vector3 = Vector3(-1.5, 0.0, 1.5)
 const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
 ## How far off the flag the glass first looks, so there is something to find. The most a
@@ -243,6 +248,22 @@ func _waiting_spot() -> Vector3:
 	return _waiting_mark.global_position
 
 
+# Where Clem stands to tell you what's in the glass: at your shoulder, clear of
+# the telescope, on the side away from the drop. The waiting mark is behind the
+# glass from where most people stand, so only a voice was left of Clem.
+func _beside_the_player() -> Vector3:
+	# Only to somebody stood at the glass: from anywhere else, the mark.
+	if _player.global_position.distance_to(_glass.global_position) > AT_THE_GLASS:
+		return _waiting_spot()
+	var from_glass: Vector3 = (_player.global_position - _glass.global_position) \
+			.slide(Vector3.UP).normalized()
+	var side: Vector3 = from_glass.cross(Vector3.UP) * BESIDE
+	var inland: Vector3 = (_glass.get_parent() as Node3D).to_global(INLAND)
+	var one: Vector3 = _player.global_position + side
+	var other: Vector3 = _player.global_position - side
+	return one if one.distance_to(inland) < other.distance_to(inland) else other
+
+
 func _stop_leading() -> void:
 	_leading = false
 	_alone = false
@@ -426,7 +447,7 @@ func _confirm() -> void:
 		_stop_leading()
 	elif not Game.dialogue.is_set(&"home_journal_shared"):
 		_home = _twin.global_transform
-	_twin.global_position = _waiting_spot()
+	_twin.global_position = _beside_the_player()
 	_twin.reset_physics_interpolation()
 	_twin.face_towards(_player.global_position)
 	if Game.dialogue.is_set(&"home_journal_shared") and _gate != null:

@@ -41,6 +41,16 @@ var pressed: bool = false
 signal finished(success: bool)
 var in_game: bool = false
 var introductory: bool = false
+## The water is kept for the next job: the bucket rinses but can't be tipped, and
+## a job is done once it's wiped dry.
+var keeps_water: bool = false
+## Only the pouring away, over the ground at [member pane].
+var emptying: bool = false
+## How dirty the water already is, and how much one job adds to that.
+var dirt_before: float = 0.0
+var dirt_per_job: float = 1.0
+## Said when this job is done, in place of the usual words.
+var closing_note: String = ""
 var returning: bool = false
 const Mud := preload("res://scripts/cleaning/muddy_boards.gd")
 const Brush := preload("res://scripts/cleaning/scrub_brush.gd")
@@ -115,6 +125,9 @@ func begin() -> void:
 		_connection(id,true)
 		if not in_game:
 			print("PAD ",id, " ", Input.get_joy_name(id))
+	if emptying and controls.device >= 0:
+		# The bucket's already up. Only a stick held down on the way in has to let go first.
+		controls.armed = absf(Input.get_joy_axis(controls.device, JOY_AXIS_RIGHT_Y)) < .2
 	if not in_game:
 		print("FLOOR READY " if brush else "WINDOW READY ", pane.global_position)
 
@@ -180,10 +193,19 @@ func _reset() -> void:
 	pail.flow = 0.0
 	pail.bloom = 0.0
 	hold = 9.0
+	if emptying:
+		opened = true
+		return
 	_select(0)
 
 
 func _reset_surface() -> void:
+	if emptying:
+		surface = Surface.new(Vector2i(8, 8), 4.)
+		surface.washed = true
+		surface.complete = true
+		surface.kit.dirt = dirt_before
+		return
 	if brush:
 		_reset_floor()
 	else:
@@ -191,6 +213,9 @@ func _reset_surface() -> void:
 	if introductory:
 		surface.soil_load *= 1.85
 		surface.radius *= 1.13
+	if keeps_water:
+		surface.kit.dirt = dirt_before
+		surface.kit.clouding = dirt_per_job
 
 
 func _reset_floor() -> void:
@@ -239,7 +264,7 @@ func _select(index: int) -> void:
 
 
 func _bucket() -> void:
-	if not active or done:
+	if not active or done or emptying:
 		return
 	if surface.washed and not surface.complete:
 		return
@@ -271,7 +296,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if returning:
 			return
-		if back and not opened:
+		if back and (not opened or emptying):
 			returning = true
 			finished.emit(done)
 			return
@@ -358,14 +383,15 @@ func _process(delta: float) -> void:
 	var shadow: float = 0.46 if pressed else 0.22
 	if not prop.visible or opened:
 		shadow = 0.0
-	(pane.material_override as ShaderMaterial).set_shader_parameter(
-			"contact", Vector3(contact.x, contact.y, shadow))
+	if not emptying:
+		(pane.material_override as ShaderMaterial).set_shader_parameter(
+				"contact", Vector3(contact.x, contact.y, shadow))
 	canvas.queue_redraw()
-	if brush:
+	if brush and not emptying:
 		_update_damp(delta)
 	if done and in_game and not returning:
 		returning = true
-		await get_tree().create_timer(0.85).timeout
+		await get_tree().create_timer(0.85 if closing_note.is_empty() else 2.6).timeout
 		finished.emit(true)
 
 
@@ -403,6 +429,7 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 		if surface.finish_if_clean():
 			texture.update(surface.mask)
 			create_tween().set_trans(Tween.TRANS_SINE).tween_property(camera,"fov",59.,.8)
+			done = keeps_water
 		elif not already_washed and surface.washed:
 			texture.update(surface.mask)
 			release_tool = true
@@ -420,7 +447,7 @@ func _work_bucket(delta: float, pressure: float) -> void:
 		target = 1.0
 	elif dragging and pressed:
 		target = clampf((cursor.y - drag_start - 10.) / 65., 0., 1.)
-	if pail.zoom < 1.0:
+	if pail.zoom < 1.0 or keeps_water:
 		target = 0.
 	if surface.kit.water <= 0.0:
 		target = 1.0
@@ -482,6 +509,10 @@ func _paint() -> void:
 	elif done:
 		title = "Clear as day"
 		note = "Every last drop."
+		if not closing_note.is_empty():
+			note = closing_note
+		elif keeps_water:
+			note = "Not a drop left on it."
 		if not in_game:
 			rows.append("Y   Play again" if pad else "R   Play again")
 		stage = 1
@@ -535,7 +566,7 @@ func _paint() -> void:
 		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
 		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
-	if in_game and not done and not opened:
+	if in_game and not done and (not opened or emptying):
 		rows.append("B   Leave" if pad else "Esc   Leave")
 	if brush:
 		title = title.replace("sponge","brush").replace("Wash the window","Scrub the floor")
@@ -550,7 +581,7 @@ func _paint() -> void:
 		note = "Release RT first." if pad else "Release left first."
 	var x: float = centre.x - 233.
 	var y: float = centre.y - 121.
-	var box: Rect2 = Rect2(x,y,134,(57 if done else 91)+rows.size()*16)
+	var box: Rect2 = Rect2(x,y,134,(57 if done or emptying else 91)+rows.size()*16)
 	canvas.draw_rect(box,Color("211a17ed"))
 	canvas.draw_rect(box.grow(-2),Color("ac8454"),false,.55,true)
 	canvas.draw_string(FONT,Vector2(x+9,y+19),title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("ffd18a"))
@@ -561,7 +592,7 @@ func _paint() -> void:
 		var pos: Vector2 = Vector2(x+9,y+54+16*i)
 		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("efb76b"))
 		canvas.draw_string(FONT,pos+Vector2(61,0),parts[1],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
-	if not done:
+	if not done and not emptying:
 		_icons(Vector2(x+25,box.end.y-23),stage)
 
 

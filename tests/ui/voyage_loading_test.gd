@@ -33,3 +33,53 @@ func test_the_painting_covers_any_shape_of_screen_centred() -> void:
 		assert_bool(shown.grow(0.01).encloses(Rect2(Vector2.ZERO, area))).is_true()
 		assert_vector(shown.get_center()).is_equal_approx(area / 2.0, Vector2.ONE * 0.01)
 		assert_float(shown.size.aspect()).is_equal_approx(source.aspect(), 0.001)
+
+
+func test_the_lit_part_and_its_tip_follow_the_progress_without_a_redraw() -> void:
+	var panel: VoyageLoading = _panel()
+	panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	panel.size = Vector2(480, 300)
+	var lit: Node2D = panel.get_node("Lit") as Node2D
+	var tip: Node2D = panel.get_node("Tip") as Node2D
+	panel.progress = 0.0
+	assert_bool(lit.visible).is_false()
+	var reached: float = panel.size.x * VoyageLoading.BAR_LEFT.x
+	for done: float in [0.2, 0.6, 1.0]:
+		panel.progress = done
+		assert_bool(lit.visible).is_true()
+		assert_float(tip.position.x).is_greater(reached)
+		assert_float(lit.position.x + lit.scale.x).is_equal_approx(tip.position.x, 0.01)
+		reached = tip.position.x
+	assert_float(reached).is_equal_approx(panel.size.x * VoyageLoading.BAR_RIGHT.x, 0.01)
+
+
+func test_the_game_can_be_drawn_and_played_once_a_place_is_built() -> void:
+	var panel: VoyageLoading = _panel()
+	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
+	panel.watch(place, 0.5)
+	BuildWatch.always = false
+	# Half a place can't be drawn or answer a click.
+	assert_bool(get_tree().root.disable_3d).is_true()
+	assert_bool(get_tree().root.gui_disable_input).is_true()
+	add_child(place)
+	panel.settle()
+	assert_bool(get_tree().root.disable_3d).is_false()
+	assert_bool(get_tree().root.gui_disable_input).is_false()
+
+
+func test_the_bar_moves_on_while_a_place_is_being_built() -> void:
+	var panel: VoyageLoading = _panel()
+	panel.progress = 0.5
+	var place: Node3D = auto_free(Node3D.new())
+	for _part: int in 4:
+		place.add_child(Node3D.new())
+	BuildWatch.always = true
+	panel.watch(place, 0.5)
+	BuildWatch.always = false
+	# As if each part had taken long enough for a frame.
+	panel._watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	add_child(place)
+	assert_float(panel.progress).is_greater(0.5)
+	assert_float(panel.progress).is_less_equal(1.0)
+	panel.settle()

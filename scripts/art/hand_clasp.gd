@@ -14,6 +14,8 @@ extends HandHold
 ## The furthest each joint bends, near, middle and end, in degrees.
 const LIMITS: Vector3 = Vector3(96, 108, 78)
 const THUMB_LIMITS: Vector3 = Vector3(52, 60, 75)
+## The thumb's root bends this far when it has to reach further down a handle.
+const THUMB_REACH: float = 70.0
 ## Degrees between tries at closing a joint.
 const TRY: float = 1.5
 ## How much of the gap from one knuckle to the next a finger fills.
@@ -48,9 +50,14 @@ var walks: bool = false
 var walk_hold: Vector3 = Vector3(0.05, -0.24, 0.27)
 ## How far the fingers have closed: 0 as the animation has them, 1 on the handle.
 var closed: float = 1.0
+## How far along the handle from the middle of the fist the thumb presses, as a
+## share of the knuckles' width. Below 0, it lies past the index finger.
+var thumb_on: float = -1.0
 
 ## Where the handle lies in the hand bone's own space.
 var _lies: Transform3D = Transform3D.IDENTITY
+## Halfway between the closed thumb and first fingertips, in the hand bone's space.
+var _pinch: Vector3 = Vector3.ZERO
 ## How each finger bone turns from its rest, by its index.
 var _bends: Dictionary[int, Quaternion] = {}
 
@@ -59,12 +66,13 @@ var _bends: Dictionary[int, Quaternion] = {}
 ## metres in radius. Null if the hand has no fingers to close. Free the answer
 ## to let go.
 static func close_on(model: CharacterModel, left: bool, round_handle: Node3D,
-		thick: float) -> HandClasp:
+		thick: float, thumb: float = -1.0) -> HandClasp:
 	if model == null or model.skeleton == null or model.finger_bones().is_empty():
 		return null
 	var clasp: HandClasp = HandClasp.new()
 	clasp.handle = round_handle
 	clasp.radius = thick
+	clasp.thumb_on = thumb
 	clasp.at = round_handle
 	clasp._join(model, left)
 	clasp.amount = 0.0
@@ -78,6 +86,14 @@ func handle_in_hand() -> Transform3D:
 	var hand: int = rig.find_bone(hand_bone)
 	var held: Transform3D = rig.global_transform * rig.get_bone_global_pose(hand) * _lies
 	return held.orthonormalized()
+
+
+## Where the tips of the thumb and the first finger are once closed, halfway
+## between them, in the world: what a pinch holds, however the wrist is turned.
+func pinch_point() -> Vector3:
+	var rig: Skeleton3D = get_skeleton()
+	var hand: int = rig.find_bone(hand_bone)
+	return rig.global_transform * (rig.get_bone_global_pose(hand) * _pinch)
 
 
 func _aim() -> bool:
@@ -169,7 +185,22 @@ func _fit(rig: Skeleton3D) -> void:
 	_bends.clear()
 	for finger: String in FINGERS:
 		_wrap(rig, from_hand, finger, LIMITS, thick + flesh)
-	_oppose(rig, from_hand, across.length() * 0.5 + flesh * 1.9, thick + flesh)
+	var up: float = across.length() * (0.5 if thumb_on < 0.0 else thumb_on)
+	_oppose(rig, from_hand, up + (flesh * 1.9 if thumb_on < 0.0 else 0.0), thick + flesh)
+	_pinch = (_tip(rig, from_hand, THUMB) + _tip(rig, from_hand, "index")) / 2.0
+
+
+# Where [param finger]'s tip comes to with its joints bent, in the hand's space.
+# Worked out, not read: the bent pose can't be read back outside the modifier.
+func _tip(rig: Skeleton3D, from_hand: Transform3D, finger: String) -> Vector3:
+	var first: int = _joint(rig, finger, 1)
+	var along: Transform3D = from_hand * rig.get_bone_global_rest(rig.get_bone_parent(first))
+	for joint: int in [1, 2, 3]:
+		var bone: int = _joint(rig, finger, joint)
+		var bend: Quaternion = _bends.get(bone, Quaternion.IDENTITY)
+		along = along * rig.get_bone_rest(bone) * Transform3D(Basis(bend), Vector3.ZERO)
+	var last: int = _joint(rig, finger, 3)
+	return along * (Vector3.UP * rig.get_bone_rest(last).origin.length() * TIP_SHARE)
 
 
 # Closes one finger from its root: each joint turns until the stretch beyond it
@@ -212,7 +243,10 @@ func _oppose(rig: Skeleton3D, from_hand: Transform3D, up: float, near: float) ->
 		var rest: Transform3D = above * rig.get_bone_rest(bone)
 		var there: Vector3 = (rest.affine_inverse() * (_lies * round_it[joint - 1])).normalized()
 		var turn: Quaternion = Quaternion(Vector3.UP, there)
-		var most: float = deg_to_rad(THUMB_LIMITS[joint - 1])
+		var limit: float = THUMB_LIMITS[joint - 1]
+		if joint == 1 and thumb_on >= 0.0:
+			limit = THUMB_REACH
+		var most: float = deg_to_rad(limit)
 		if turn.get_angle() > most:
 			turn = Quaternion(turn.get_axis(), most)
 		_bends[bone] = turn

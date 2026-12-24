@@ -86,6 +86,22 @@ func test_emergency_hands_over_without_starting_the_climb() -> void:
 	assert_int(_beat.tending.phase).is_equal(BuoyTending.Phase.ROWING)
 
 
+func test_the_emergency_crossing_hands_over_once_the_last_words_are_said() -> void:
+	_beat.emergency_crossing = true
+	var arrivals: Array[bool] = []
+	_beat.reached_buoy.connect(func() -> void: arrivals.append(true))
+	_beat._say_in_the_storm(HomeWaters.lines_for(&"left_jetty"))
+	_place(ALONGSIDE)
+	await physics_ticks(_runner, 10)
+	assert_bool(_beat.at_buoy).is_true()
+	assert_array(arrivals).is_empty()
+
+	_beat._captions.custom_step(600.0)
+	await physics_ticks(_runner, 2)
+
+	assert_array(arrivals).is_equal([true])
+
+
 func test_reached_buoy_fires_once_and_only_alongside() -> void:
 	var arrivals: Array[bool] = []
 	_beat.reached_buoy.connect(func() -> void: arrivals.append(true))

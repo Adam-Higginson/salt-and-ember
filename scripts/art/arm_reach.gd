@@ -83,6 +83,9 @@ const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 ## hand instead of a flat board. A finger an animation does move is left as
 ## it has it.
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
+## A hand made to go round something: each finger bone's own turn. With this
+## set, [member grip] goes towards it instead of curling every joint alike.
+var hold_shape: Dictionary[int, Quaternion] = {}
 ## Optional coat fit, measured in the chest frame.
 var sleeve_clearance: float = 0.0
 var chest_bone: StringName
@@ -130,7 +133,11 @@ func _process_modification() -> void:
 			var local: Basis = skeleton.global_basis.orthonormalized().inverse() * wrist_basis
 			pose.basis = pose.basis.orthonormalized().slerp(local, amount)
 			skeleton.set_bone_global_pose(wrist, pose)
-	if grip > 0.0:
+	if grip > 0.0 and not hold_shape.is_empty():
+		for bone: int in hold_shape:
+			skeleton.set_bone_pose_rotation(bone,
+					skeleton.get_bone_pose_rotation(bone).slerp(hold_shape[bone], grip))
+	elif grip > 0.0:
 		close_hand(skeleton, side, grip * finger_curl, grip * thumb_curl, curl_axis, thumb_axis,
 				finger_names)
 	elif not _fingers.is_empty():

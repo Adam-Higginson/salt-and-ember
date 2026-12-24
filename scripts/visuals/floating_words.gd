@@ -12,6 +12,10 @@ const FONT: Font = preload("res://assets/fonts/dialogue_font.tres")
 ## The quieter face of a note ([method spawn_note]): the book's serif.
 const NOTE_FONT: Font = preload("res://assets/fonts/book_font.tres")
 const NORMAL_COLOUR: Color = Color(1.0, 0.98, 0.94)
+## A note nearer the camera than this shrinks to look no bigger than from here,
+## down to the smallest scale, so it never covers the key hints.
+const NOTE_FULL_AT: float = 1.6
+const NOTE_SMALLEST: float = 0.45
 
 ## How long they last, in seconds.
 @export var lifetime: float = 0.8
@@ -36,6 +40,9 @@ var _start: Vector3 = Vector3.ZERO
 ## Which way it drifts sideways as it rises, in metres over its life.
 var _drift: Vector3 = Vector3.ZERO
 var _glyph: Sprite3D = null
+## The size of a pixel of the words, and of the picture, at full size.
+var _full_size: float = 0.0
+var _glyph_full_size: float = 0.0
 
 
 ## Makes a pop-up of [param said], in [param colour]: how a cut on the chopping
@@ -102,6 +109,8 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if glyph != null:
 		_add_glyph()
+		_glyph_full_size = _glyph.pixel_size
+	_full_size = pixel_size
 	_start = position
 	_drift = Vector3(_rng.randf_range(-0.25, 0.25), 0.0, _rng.randf_range(-0.1, 0.1))
 
@@ -119,7 +128,18 @@ func _process(delta: float) -> void:
 	position = _start + Vector3.UP * rise * lift + _drift * through
 	# Big ones pop in large and settle.
 	var pop: float = 1.0 + (0.5 * (1.0 - minf(through * 5.0, 1.0)) if big else 0.0)
+	var view: Viewport = get_viewport()
+	var camera: Camera3D = view.get_camera_3d()
+	var shrink: float = SpeechBubble3D.scale_through(camera, view.get_visible_rect().size)
+	if note and camera != null:
+		shrink *= clampf(camera.global_position.distance_to(global_position) / NOTE_FULL_AT,
+				NOTE_SMALLEST, 1.0)
 	scale = Vector3.ONE * pop
+	# Sized by the pixel, the words and their picture alike: a billboard child
+	# doesn't follow its parent's scale the way the words do.
+	pixel_size = _full_size * shrink
+	if _glyph != null:
+		_glyph.pixel_size = _glyph_full_size * shrink
 	# Fades over its last half.
 	var alpha: float = clampf(2.0 - through * 2.0, 0.0, 1.0)
 	modulate.a = alpha

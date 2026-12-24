@@ -68,10 +68,11 @@ func _ready() -> void:
 	_button(_settings, "Back", _toggle_settings)
 	_pictures = GraphicsRows.fill(_rows, _row_in.bind(_advanced))
 	_button(_advanced, "Back", _turn_advanced.bind(false))
-	# Ten rows, one more than fits at the other pages' size.
+	# Ten rows, one more than fits at the other pages' size, or eleven with DLSS.
 	_advanced.add_theme_constant_override(&"separation", 0)
+	var letters: int = 11 if _advanced.get_child_count() <= 10 else 10
 	for row: Node in _advanced.get_children():
-		(row as Button).add_theme_font_size_override(&"font_size", 11)
+		(row as Button).add_theme_font_size_override(&"font_size", letters)
 	_voyages.add_child(_cards)
 	_cards.picked.connect(_on_picked)
 	_cards.delete_asked.connect(_ask_to_delete)

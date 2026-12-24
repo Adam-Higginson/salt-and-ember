@@ -69,6 +69,7 @@ func _ready() -> void:
 	offset_right = 0.0
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group(&"interface_preferences")
+	add_to_group(SpeechBubble3D.KEEP_CLEAR)
 	_rustle = HearthUI.voice(self, RUSTLE)
 	_rustle.volume_db = RUSTLE_DB
 	hide()
@@ -137,6 +138,17 @@ func step(can_show: bool, delta: float) -> void:
 	var plain: float = 1.0 if GameSettings.high_contrast \
 			else lerpf(low, 1.0, clampf(_fresh / FADE_SECONDS, 0.0, 1.0))
 	modulate.a = minf(plain, modulate.a + delta / RISE_SECONDS)
+
+
+## The part of the screen its words are on, in canvas units, for speech bubbles
+## to keep out of (see [method SpeechBubble3D.keep_clear_of]). Empty while there
+## is nothing to read.
+func covered() -> Rect2:
+	if _now == null or not is_visible_in_tree() or modulate.a < 0.2:
+		return Rect2()
+	var body: Vector2 = Vector2(_width_for(_now), height_for(_now))
+	var words: Rect2 = Rect2(Vector2(WIDTH - MARGIN - body.x, 0.0), body)
+	return get_global_transform_with_canvas() * words.grow_individual(8, 4, MARGIN, 4)
 
 
 ## Brings it up again to be read, as it did when it was new.

@@ -5,10 +5,14 @@ extends RefCounted
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
+## Where the paintings are.
+const PAINTINGS: String = "res://assets/journal/"
 const ANSWER: StringName = &"home_page_answer"
-const SIGNALS: Texture2D = preload("res://assets/journal/an_answer.png")
+# The paintings are named here and read when a page wants one: held by the script,
+# all of them were read before the loading screen could show (#972).
+const SIGNALS: String = "res://assets/journal/an_answer.png"
 const FLAG: StringName = &"home_page_flag"
-const OUR_FLAG: Texture2D = preload("res://assets/journal/our_flag.png")
+const OUR_FLAG: String = "res://assets/journal/our_flag.png"
 const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
@@ -16,6 +20,7 @@ const FAMILY: StringName = &"home_page_family"
 const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
+const CHAIN: StringName = &"home_page_chain"
 const BEES: StringName = &"home_page_bees"
 ## What you can learn about the bees for yourself.
 const BEE_CLUES: Array[StringName] = [&"home_hives_asked", &"home_honey_green", &"home_thyme_found"]
@@ -34,26 +39,43 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	STARBACK: &"home_unread_starback",
 	BEES: &"home_unread_bees",
 	LAMP_LIT: &"ship_unread_lamp",
+	CHAIN: &"home_unread_chain",
 }
-const HOUSEWORK: Texture2D = preload("res://assets/journal/housework.png")
-const SUPPER: Texture2D = preload("res://assets/journal/supper.png")
-const STEW: Texture2D = preload("res://assets/journal/grans_stew.png")
-const TUNE: Texture2D = preload("res://assets/journal/grans_song.png")
-const MONEY: Texture2D = preload("res://assets/journal/passage.png")
-const LOOKOUT: Texture2D = preload("res://assets/journal/lookout.png")
-const SUPPER_SAILS: Texture2D = preload("res://assets/journal/supper_sails.png")
-const BORROWED: Texture2D = preload("res://assets/journal/borrowed_key.png")
-const LAMP: Texture2D = preload("res://assets/journal/lamp_for_the_wood.png")
-const RETURNERS: Texture2D = preload("res://assets/journal/returners.png")
-const STUMP: Texture2D = preload("res://assets/journal/walking_stump.png")
-const WHALE: Texture2D = preload("res://assets/journal/starback.png")
-const STORM_PATH: Texture2D = preload("res://assets/journal/storm_path.png")
-const STORM_RESCUE: Texture2D = preload("res://assets/journal/storm_rescue.png")
-const STORM_BEACON: Texture2D = preload("res://assets/journal/storm_beacon.png")
-const STORM_PROMISE: Texture2D = preload("res://assets/journal/storm_promise.png")
-const WRONG_FLAME: Texture2D = preload("res://assets/journal/wrong_flame.png")
-const HIVES: Texture2D = preload("res://assets/journal/ask_the_bees.png")
-const PATCH: Texture2D = preload("res://assets/journal/bees_answered.png")
+## The bucket's box, on the left leaf of the cleaning spread.
+const BUCKET_TICK: Vector2 = Vector2(423, 845)
+const HOUSEWORK: String = "res://assets/journal/housework.png"
+const SUPPER: String = "res://assets/journal/supper.png"
+const STEW: String = "res://assets/journal/grans_stew.png"
+const TUNE: String = "res://assets/journal/grans_song.png"
+const MONEY: String = "res://assets/journal/passage.png"
+const LOOKOUT: String = "res://assets/journal/lookout.png"
+const SUPPER_SAILS: String = "res://assets/journal/supper_sails.png"
+const BORROWED: String = "res://assets/journal/borrowed_key.png"
+const LAMP: String = "res://assets/journal/lamp_for_the_wood.png"
+const RETURNERS: String = "res://assets/journal/returners.png"
+const STUMP: String = "res://assets/journal/walking_stump.png"
+const WHALE: String = "res://assets/journal/starback.png"
+const STORM_PATH: String = "res://assets/journal/storm_path.png"
+const STORM_RESCUE: String = "res://assets/journal/storm_rescue.png"
+const STORM_BEACON: String = "res://assets/journal/storm_beacon.png"
+const STORM_PROMISE: String = "res://assets/journal/storm_promise.png"
+const WRONG_FLAME: String = "res://assets/journal/wrong_flame.png"
+const HIVES: String = "res://assets/journal/ask_the_bees.png"
+const PATCH: String = "res://assets/journal/bees_answered.png"
+
+
+## Every painting in the journal, to be read behind the title.
+static func pictures() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for file: String in ResourceLoader.list_directory(PAINTINGS):
+		if file.get_extension() == "png":
+			found.append(PAINTINGS + file)
+	return found
+
+
+## The painting at [param path], or none for an empty one.
+static func picture(path: String) -> Texture2D:
+	return null if path.is_empty() else load(path) as Texture2D
 
 
 static func record(state: DialogueState, entry: StringName, notify: bool = true) -> void:
@@ -70,6 +92,10 @@ static func record(state: DialogueState, entry: StringName, notify: bool = true)
 static func changed(state: DialogueState, flag: StringName) -> void:
 	Recipes.changed(state, flag)
 	match flag:
+		&"home_chain_felt":
+			# Unread only with the journal in hand: a first walk has none yet, and the
+			# book must still open at Clem's list when you get it.
+			record(state, CHAIN, state.is_set(&"home_journal"))
 		&"home_night_path":
 			record(state, NIGHT, state.is_set(&"home_journal"))
 		&"home_night_song":
@@ -99,7 +125,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 		&"has_cleaning_bag":
 			if state.is_set(&"home_journal"):
 				record(state, HOUSE)
-		&"home_clean_praised", &"home_clean_reward":
+		&"home_clean_praised", &"home_clean_reward", Cleaning.BUCKET:
 			if state.is_set(HOUSE):
 				state.set_flag(UNREAD[HOUSE])
 		_ when flag in Cleaning.WINDOWS or flag in Cleaning.FLOORS:
@@ -160,6 +186,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 		record(state, BRIAR, false)
 	if state.is_set(&"find_twins_flag"):
 		record(state, FLAG, false)
+	if state.is_set(&"home_chain_felt"):
+		record(state, CHAIN, false)
 	if state.is_set(&"home_quay_heard"):
 		record(state, ANSWER, false)
 	if state.is_set(&"home_night_song") or state.is_set(&"home_night_path"):
@@ -232,7 +260,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 				var quest: Quest = book.find(&"home_wood" if trip else &"home_sail")
 				var stage: QuestStage = book.current_stage(quest.id)
 				var words: String = stage.journal if stage != null else quest.journal
-				var art: Texture2D = RETURNERS if seen else LOOKOUT
+				var art: String = RETURNERS if seen else LOOKOUT
 				var route: String = "I drew the lights of the three beacons."
 				if not seen and state.is_set(&"home_grans_song"):
 					art = SUPPER_SAILS
@@ -258,6 +286,8 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						+ "\nThe captain meant the big one, out at the front of the ship.",
 						"His light holds the fog off. A stove doesn't."
 						+ "\nHe had nothing left after that. Then he had soup.")
+			CHAIN:
+				_chain(pages)
 			STARBACK:
 				_pair(pages, entry, WHALE, "The Starback",
 						"I thought it was a rock until it took a breath.",
@@ -280,7 +310,7 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 # One spread, filled in as the night goes on. The tune and what happened at the
 # stone wait until the fog has let go.
 static func _night(pages: Book, state: DialogueState) -> void:
-	var art: Texture2D = STORM_PATH
+	var art: String = STORM_PATH
 	var words: String = "The beacon’s out. The fog swallowed the jetty, then the lanes."
 	var clue: String = "Keep close to Clem. Up past Tess’s beans, through the wood gate to the shrine."
 	if state.is_set(&"home_night_rescue"):
@@ -297,9 +327,25 @@ static func _night(pages: Book, state: DialogueState) -> void:
 	_pair(pages, NIGHT, art, "The light goes out", words, clue)
 
 
+# Words only: there is no drawing of this one yet.
+static func _chain(pages: Book) -> void:
+	var leaves: Array[BookPage] = [
+		BookPage.make("The great chain", PackedStringArray([
+				"On the way up to Nell’s a swell came in, and the chain pulled tight.",
+				"I felt it in my feet. Clem says that’s the chain, holding us."])),
+		BookPage.make("", PackedStringArray([
+				"I always thought the island just stayed where it was.",
+				"It stays because something is holding on."])),
+	]
+	for page: BookPage in leaves:
+		page.handwritten = true
+		page.unread_flag = UNREAD[CHAIN]
+		pages.pages.append(page)
+
+
 static func _house(pages: Book, state: DialogueState) -> void:
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse, wipe dry and empty the bucket.",
+			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
@@ -323,14 +369,16 @@ static func _house(pages: Book, state: DialogueState) -> void:
 		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
 	for i: int in mud:
 		tasks.pencil_ticks.append(Vector2(416 + 63 * i, 809))
+	if Cleaning.finished(state):
+		pages.pages[-2].pencil_ticks.append(BUCKET_TICK)
 	if state.is_set(&"home_clean_reward"):
 		tasks.pencil_ticks.append(Vector2(70, 865))
 
 
-static func _pair(pages: Book, entry: StringName, art: Texture2D, heading: String,
-		left: String, right: String, right_art: Texture2D = null) -> void:
-	for page: BookPage in BookPage.spread(art, heading, left.split("\n"), right.split("\n"),
-			right_art):
+static func _pair(pages: Book, entry: StringName, art: String, heading: String,
+		left: String, right: String, right_art: String = "") -> void:
+	for page: BookPage in BookPage.spread(picture(art), heading, left.split("\n"),
+			right.split("\n"), picture(right_art)):
 		page.unread_flag = UNREAD[entry]
 		pages.pages.append(page)
 
