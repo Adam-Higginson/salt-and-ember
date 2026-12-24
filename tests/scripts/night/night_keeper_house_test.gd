@@ -2,6 +2,8 @@ extends NightKeeperSuite
 ## Saving in Nell's house in the storm (#880): you come back to the start of the
 ## part you were in, with what you had then, and can finish it.
 
+const NightFlask = preload("res://scripts/night/night_flask.gd")
+
 
 func test_a_save_in_the_cellar_starts_the_cellar_again() -> void:
 	await open_house(&"cellar")
@@ -35,3 +37,17 @@ func test_the_chocolate_can_be_made_after_loading() -> void:
 	asking().interacted.emit(player())
 	assert_bool(await play_until(func() -> bool:
 		return not player().toolbar.has_item(&"milk") and in_control(), 15.0)).is_true()
+	for i: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player().toolbar.get_item(i)
+		if held != null and held.item.id == &"chocolate":
+			player().toolbar.select(i)
+	asking().interacted.emit(player())
+	assert_bool(await play_until(func() -> bool:
+		return Game.dialogue.is_set(&"home_hot_chocolate") and asking() != null, 40.0)).is_true()
+	asking().interacted.emit(player())
+	# Three mugs, and what's left goes in the flask (#950).
+	Input.action_press(&"interact")
+	var poured: bool = await play_until(func() -> bool:
+		return Game.dialogue.is_set(NightFlask.POURED), 60.0)
+	Input.action_release(&"interact")
+	assert_bool(poured).is_true()
