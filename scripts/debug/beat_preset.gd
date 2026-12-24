@@ -114,7 +114,8 @@ func problems(registry: StoryRegistry) -> PackedStringArray:
 	# Loaded here, not above: the editor workspace reads presets and has no use
 	# for the whole night.
 	const NightHouse = preload("res://scripts/night/night_house.gd")
-	if night not in [&"", BeatStarter.NightCheckpoint.DOOR] and night not in NightHouse.BEATS:
+	const Night = BeatStarter.NightCheckpoint
+	if night not in [&"", Night.DOOR, Night.CLIMB, Night.STONE] and night not in NightHouse.BEATS:
 		found.append("night: Nell's house has no beat '%s'" % night)
 	_check_run(found)
 	_check_quest(found)

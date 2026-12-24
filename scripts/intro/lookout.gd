@@ -11,6 +11,16 @@ const Lens = preload("res://scripts/intro/spyglass_lens.gd")
 const HOLD_SECONDS: float = 0.55
 const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
+## How far off the flag the glass first looks, so there is something to find. The most a
+## hand can stray is 0.44.
+const OPENING: float = 0.4
+# Whole paths: a published build only carries the pack files it finds named.
+const OPENS: String = "res://assets/third_party/elevenlabs/quay/spyglass_open.ogg"
+const SHUTS: String = "res://assets/third_party/elevenlabs/quay/spyglass_shut.ogg"
+const SIGHTED: String = "res://assets/third_party/elevenlabs/quay/sighting.ogg"
+const CLICK: AudioStream = preload("res://assets/audio/combat/beltHandle1.ogg")
+## How much zoom there is between two clicks of the brass.
+const CLICK_ZOOM: float = 0.1
 
 var _camera: Camera3D
 var _previous: Camera3D
@@ -23,6 +33,8 @@ var _zoom: float = 1.0
 var _target_zoom: float = 1.0
 var _steady: float
 var _lens_layer: CanvasLayer
+var _voice: AudioStreamPlayer
+var _clicked: float = 1.0
 ## Clem is saying who they are, with the ship still in the glass.
 var _telling: bool = false
 var _leading: bool = false
@@ -278,6 +290,9 @@ func _input(event: InputEvent) -> void:
 
 func _zoom_by(amount: float) -> void:
 	_target_zoom = clampf(_target_zoom + amount, 1.0, MAX_ZOOM)
+	if absf(_target_zoom - _clicked) >= CLICK_ZOOM * 0.99:
+		_clicked = _target_zoom
+		_sound(CLICK, -17.0, 1.5 + 0.5 * (_target_zoom - 1.0))
 
 
 func _process(delta: float) -> void:
@@ -324,7 +339,10 @@ func _inspect(player: Player3D) -> bool:
 	_flagship = FlagshipView.new()
 	_ship.add_child(_flagship)
 	_flagship.build(_ship)
-	_offset = _flagship.aim(_camera, Vector2.ZERO, true)
+	var straight: Vector2 = _flagship.aim(_camera, Vector2.ZERO, true)
+	_offset = (Vector2.LEFT if straight.is_zero_approx() else straight.normalized()) * OPENING
+	_clicked = 1.0
+	_recorded(OPENS, 1.0)
 	_steady = 0.0
 	_aim()
 	_camera.make_current()
@@ -336,6 +354,30 @@ func _inspect(player: Player3D) -> bool:
 	set_process_input(true)
 	set_process(true)
 	return true
+
+
+# Third-party recordings: silent on a clone without the art.
+# On a voice of its own, so the clicks of the zoom don't cut it short.
+func _recorded(path: String, level: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var voice: AudioStreamPlayer = AudioStreamPlayer.new()
+	voice.stream = load(path) as AudioStream
+	voice.volume_db = level
+	add_child(voice)
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
+
+func _sound(stream: AudioStream, level: float, pitch: float = 1.0) -> void:
+	if _voice == null:
+		_voice = AudioStreamPlayer.new()
+		_voice.max_polyphony = 3
+		add_child(_voice)
+	_voice.stream = stream
+	_voice.volume_db = level
+	_voice.pitch_scale = pitch
+	_voice.play()
 
 
 func _shift(amount: Vector2) -> void:
@@ -362,6 +404,7 @@ func _close() -> void:
 		_previous.make_current()
 	_camera.queue_free()
 	_camera = null
+	_recorded(SHUTS, -8.0)
 	# Clem may still be talking, and then the conversation has the controls.
 	_player.controls_enabled = not _telling
 	_telling = false
@@ -373,6 +416,8 @@ func _confirm() -> void:
 	set_process(false)
 	set_process_input(false)
 	_steady = 0.0
+	_lens.hide_hint()
+	_recorded(SIGHTED, -7.0)
 	if _hidden_hud != null:
 		# The banner is drawn on the HUD, so the glass goes beneath it.
 		_lens_layer.layer = _hidden_hud.layer - 1
@@ -407,8 +452,18 @@ func _lower_glass(_talk: StringName = &"") -> void:
 		if happened.is_connected(_lower_glass):
 			happened.disconnect(_lower_glass)
 	if _camera != null:
-		_telling = conversation.is_active()
+		var telling: bool = conversation.is_active()
+		_telling = telling
 		_close()
+		if telling:
+			_look_at_clem()
+
+
+# Robin turns from the glass to whoever is talking, and so do we.
+func _look_at_clem() -> void:
+	var towards: Vector3 = _twin.global_position - _player.global_position
+	_player.turn_towards(_twin.global_position, 0.45)
+	_player.camera_rig.look_along(towards.rotated(Vector3.UP, 0.5))
 
 
 func _outside() -> Vector3:

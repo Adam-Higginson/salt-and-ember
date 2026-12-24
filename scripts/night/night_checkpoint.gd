@@ -15,6 +15,10 @@ const DOOR: StringName = &"door"
 const TO_THE_DOOR: Array[StringName] = [&"home_fish", &"home_herbs",
 	&"home_chain", &"home_bells", &"home_stew", &"home_twins_asleep", &"home_night_path",
 	&"home_night_song", &"home_lantern_awake", &"home_night_rescue", &"home_night_beacon"]
+## What has happened by the foot of the climb, for trying [constant CLIMB] or
+## [constant STONE] on their own.
+const TO_THE_CLIMB: Array[StringName] = [&"home_fish", &"home_herbs", &"home_chain",
+	&"home_bells", &"home_stew", &"home_twins_asleep", &"home_night_path"]
 ## Where in the night a save was made, under [constant HomeKeeper.HERE]. Its
 ## "stage" is one of the places below, or [constant OPEN] out of doors.
 const NIGHT_MARK: String = "night"

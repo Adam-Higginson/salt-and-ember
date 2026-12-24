@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+title = "Night: at the old stone"
+chapter = "The night in Nell's house"
+order = 68
+kind = 3
+note = "The song, the thing in the fog and the lantern waking (#834)."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+night = &"stone"

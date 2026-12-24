@@ -80,6 +80,7 @@ twin: Even ours?
 
 ~ brightest
 vale: Yours is still one of the brightest I've seen.
+nell: And where that light reaches, love, the fog can't come in.
 @wait 0.6
 -> call
 
@@ -118,7 +119,7 @@ twin: Can you fit two names on one line?
 ? home_crossing_reply == 3
 twin: Could we help from here? We're having breakfast up the hill tomorrow.
 ? not home_crossing_reply
-twin: Do chain-tenders count?
+twin: Do we count?
 narrator: Your twin stands on the thick end of the mooring rope.
 vale: Both of you. Feet flat, please.
 vale: Too young for the crossing. But we do need someone who knows your light.
