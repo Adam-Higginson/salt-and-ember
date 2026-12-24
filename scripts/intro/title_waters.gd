@@ -56,6 +56,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Nobody is aboard yet: the walk, which isn't here, sees to it on the island.
+	(title.boat.get_node(^"Rower") as Node3D).visible = false
 	add_child(HomeWaters.horizon_banks())
 	RowingGreybox.clear_hull_cutout(get_node(^"SeaSurface") as Sea)
 	(get_node(^"EveningLight") as EveningLight).snap_to(EveningLight.LAST_LIGHT)
