@@ -95,7 +95,7 @@ func rebuild() -> void:
 ## is in the tree. Takes nothing, and builds as usual, unless the two are the same line in
 ## the same place. Returns whether it took it.
 func take_over(other: IslandCurve) -> bool:
-	if is_inside_tree() or not other.is_node_ready() or not _is_same_line(other):
+	if is_inside_tree() or not other.is_node_ready() or not is_same_line(other):
 		return false
 	var drawn: Array[Node] = []
 	for child: Node in other.get_children(true):
@@ -242,8 +242,9 @@ func _settle_in() -> void:
 	pass
 
 
-# Everything set on the two by hand is the same, and so is where they are.
-func _is_same_line(other: IslandCurve) -> bool:
+## Whether [param other] is the same line: everything set on the two by hand is the same,
+## and so is where they are.
+func is_same_line(other: IslandCurve) -> bool:
 	if other.get_script() != get_script() or curve == null or other.curve == null:
 		return false
 	if curve.point_count != other.curve.point_count or transform != other.transform:

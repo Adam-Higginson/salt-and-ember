@@ -112,13 +112,21 @@ func _ready() -> void:
 
 ## Takes the stream, paths and walls that [param home], an island about to go, has already
 ## built, so this one needn't build them again (#982). Call it before this is in the tree.
-## Returns how many it took.
+## It takes all of them or none: the stream's fords and the gaps in the walls are where the
+## paths run, so one line changed here means the rest must be built round it. Returns how
+## many it took.
 func take_over(home: Node) -> int:
-	var taken: int = 0
+	var same: Dictionary[IslandCurve, IslandCurve] = {}
 	var mine: Node = get_node(^"Island")
-	for line: Node in mine.find_children("*", "IslandCurve", true, false):
+	for node: Node in mine.find_children("*", "IslandCurve", true, false):
+		var line: IslandCurve = node as IslandCurve
 		var other: IslandCurve = home.get_node_or_null(mine.get_path_to(line)) as IslandCurve
-		if other != null and (line as IslandCurve).take_over(other):
+		if other == null or not line.is_same_line(other):
+			return 0
+		same[line] = other
+	var taken: int = 0
+	for line: IslandCurve in same:
+		if line.take_over(same[line]):
 			taken += 1
 	return taken
 

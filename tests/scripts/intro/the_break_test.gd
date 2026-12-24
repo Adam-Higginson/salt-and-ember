@@ -29,6 +29,13 @@ func test_storm_relights_before_the_break_and_hands_back_the_oars() -> void:
 	var home: Node3D = HOME.instantiate() as Node3D
 	add_child(home)
 	var lines: Array[Node] = home.find_children("*", "IslandCurve", true, false)
+	assert_array(lines).is_not_empty()
+	# One line changed in the storm alone: the fords and gaps would be wrong, so none.
+	var stream: IslandStream = rescue.get_node(^"Island/Lines/Stream") as IslandStream
+	var bed: float = stream.bed
+	stream.bed = bed + 0.5
+	assert_int(rescue.take_over(home)).is_equal(0)
+	stream.bed = bed
 	assert_int(rescue.take_over(home)).is_equal(lines.size())
 	remove_child(home)
 	home.free()
@@ -36,8 +43,10 @@ func test_storm_relights_before_the_break_and_hands_back_the_oars() -> void:
 	await physics_ticks(runner, 3)
 	assert_object((rescue.get_node(^"Island/Lines/Stream") as IslandStream).water).is_not_null()
 	# Nobody walks there, so no time goes on working out what its rocks and trees stop.
-	for piece: Node in rescue.get_node(^"Island/Objects") \
-			.find_children("*", "IslandPiece", true, false):
+	var pieces: Array[Node] = rescue.get_node(^"Island/Objects") \
+			.find_children("*", "IslandPiece", true, false)
+	assert_array(pieces).is_not_empty()
+	for piece: Node in pieces:
 		assert_object(piece.get_node_or_null(^"Solid")).is_null()
 	assert_bool(rescue.buoy_lamp.lit).is_false()
 	assert_bool(rescue.boat.controls_enabled).is_false()
