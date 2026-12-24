@@ -446,8 +446,8 @@ twin: Follow me!
 # First watch keeps the same low sun when we return to play.
 @evening errand 4.0
 # The music box wakes the spirit later on first watch.
-# Turned on the cut, so nobody sees it: up the path, where your twin is waiting.
-@face player cine_way_on
+# Up the path, where your twin is waiting.
+@face player cine_way_on 0.8
 @shot free
 @wait 1.4
 @music stop 0.4

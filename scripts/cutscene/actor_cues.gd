@@ -8,6 +8,7 @@ extends CueHandler
 ## [codeblock]
 ## @place heron doorway     stand them on the mark called Doorway
 ## @face heron player       turn them towards someone, or towards a mark
+## @face player door 0.7    the player only: turn over that many seconds
 ## @hide heron              take them out of the scene
 ## @show heron              bring them back
 ## @home heron              send them back to their usual spot
@@ -199,7 +200,7 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 		&"place":
 			_place(actor, args[1])
 		&"face":
-			_face(actor, args[1])
+			_face(actor, args[1], args[2].to_float() if args.size() > 2 else 0.0)
 		&"hide":
 			_set_present(actor, false)
 		&"show":
@@ -246,7 +247,7 @@ func _place(actor: Node3D, mark_name: String) -> void:
 	actor.reset_physics_interpolation()
 
 
-func _face(actor: Node3D, target: String) -> void:
+func _face(actor: Node3D, target: String, seconds: float) -> void:
 	var point: Vector3
 	var mark: Marker3D = find_mark(target)
 	var other: Node3D = find_actor(target)
@@ -257,7 +258,9 @@ func _face(actor: Node3D, target: String) -> void:
 	else:
 		warn("nothing to face called '%s' (a mark, a crewmate or 'player')" % target)
 		return
-	if actor is Player3D:
+	if actor is Player3D and seconds > 0.0:
+		(actor as Player3D).turn_towards(point, seconds)
+	elif actor is Player3D:
 		(actor as Player3D).face_towards(point)
 	elif actor is Crewmate:
 		(actor as Crewmate).face_towards(point)

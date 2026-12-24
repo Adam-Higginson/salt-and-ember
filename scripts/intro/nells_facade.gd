@@ -280,7 +280,8 @@ func _cue(command: StringName, args: PackedStringArray) -> void:
 
 
 func _ended(tree: StringName) -> void:
-	if tree in [&"into_nells", &"out_of_nells", &"nells_door"]:
+	# After nells_door it stays open: your twin has just gone in, and you follow.
+	if tree in [&"into_nells", &"out_of_nells"]:
 		_swing(false)
 
 

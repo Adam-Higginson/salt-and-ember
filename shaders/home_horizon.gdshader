@@ -12,11 +12,6 @@ varying vec3 point;
 
 void vertex() {
 	point = VERTEX;
-	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
-	// From out at sea the far side of the ring is past the camera's far plane,
-	// which cut the banks off in a straight line. Hold them just inside it
-	// (depth is reversed: 0 is far).
-	POSITION.z = max(POSITION.z, 0.000001 * POSITION.w);
 }
 
 void fragment() {
@@ -27,7 +22,7 @@ void fragment() {
 		discard;
 	}
 	float t = TIME * .074;
-	float sun = smoothstep(.90, .998, dot(dir, vec2(-.37, -.929)));
+	float sun = smoothstep(.79, .998, dot(dir, vec2(-.37, -.929)));
 	float ridge = noise(dir*3.6 + .12*sin(t))*.64 + noise(dir*8.2)*.36;
 	float mass = smoothstep(.21, .76, ridge) * (1.-.83*sun);
 	float height = .047 + .142*mass;
