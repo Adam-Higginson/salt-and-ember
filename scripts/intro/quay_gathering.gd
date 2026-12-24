@@ -30,6 +30,9 @@ const PAIRS: Dictionary[StringName, StringName] = {
 }
 const ASIDE: float = 4.2
 const NELL: Vector3 = Vector3(26.25, 1.62, 9.18)
+## Between your face and your twin's, where Vale and Orrin look as they speak.
+const FACES: Vector3 = Vector3(27.78, 2.6, 9.98)
+var _faces: Marker3D
 var _places: Dictionary[Crewmate, Transform3D] = {}
 var _rounds: Dictionary[Crewmate, PackedVector3Array] = {}
 var _following: Dictionary[GroundWalker, bool] = {}
@@ -67,6 +70,9 @@ func _ready() -> void:
 	_stir.max_distance = 40.0
 	add_child(_stir)
 	_stir.global_position = _voices.global_position
+	_faces = Marker3D.new()
+	add_child(_faces)
+	_faces.global_position = FACES
 
 
 func gather(later: bool) -> void:
@@ -117,6 +123,9 @@ func gather(later: bool) -> void:
 		who.look_at(target)
 		who.rest()
 		who.reset_physics_interpolation()
+		# Grown-ups stand a head and more over the two of you: look down to you.
+		if id in [&"Vale", &"Orrin"]:
+			_watch(who, _faces)
 	set_physics_process(true)
 
 
@@ -136,6 +145,8 @@ func dismiss() -> void:
 		var walker: GroundWalker = who.get_node(^"Walker") as GroundWalker
 		walker.stop()
 		who.head.hush()
+		if who.name in [&"Vale", &"Orrin"]:
+			_watch(who, null)
 		if who.name == &"Nell":
 			who.talk = _nell_talk
 			who.set_present(_nell_present)
@@ -150,6 +161,13 @@ func dismiss() -> void:
 	_following.clear()
 	_places.clear()
 	_rounds.clear()
+
+
+func _watch(who: Crewmate, what: Node3D) -> void:
+	var model: CharacterModel = who.get_node_or_null(^"Model/Character") as CharacterModel
+	if model != null:
+		model.watch = what
+		model.turn_head(0.0 if what == null else 0.85)
 
 
 func _person(id: StringName) -> Crewmate:
