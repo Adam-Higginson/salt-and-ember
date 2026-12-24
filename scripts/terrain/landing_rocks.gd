@@ -12,6 +12,10 @@ const SHELF: String = "res://assets/third_party/meshy/keeper_shelf/keeper_shelf.
 const FACE: String = "res://assets/third_party/meshy/cliff/model/model.glb"
 const SPUR: String = "res://assets/third_party/meshy/cliff_corner/model/model.glb"
 
+## Whether the rocks can be bumped into. Off where nobody walks: working out their
+## outlines is slow.
+@export var solid: bool = true
+
 @onready var _stair: Node3D = $Stair
 @onready var _bend: Node3D = $Bend
 @onready var _ridge: Node3D = $Ridge
@@ -99,7 +103,8 @@ func _place(path: String, offset: Vector3, factor: float, degrees: float) -> voi
 			var paint: BaseMaterial3D = piece.mesh.surface_get_material(index) as BaseMaterial3D
 			if paint != null:
 				piece.set_surface_override_material(index, IslandLeaves.rock_material_for(paint))
-		_make_solid(piece)
+		if solid:
+			_make_solid(piece)
 
 
 # Solid in its own outline, as the island's cliff pieces are (#723). Read from

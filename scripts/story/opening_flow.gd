@@ -589,6 +589,7 @@ func _play(beat: FlowBeat) -> void:
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
+		(next as StormBreak).take_over(crossing.get_node(^"Island"))
 	_remove_scene()
 	if not first:
 		# Under the cover. The next scene may read a save as it comes in, and the

@@ -39,7 +39,7 @@ static func made_from(home: PackedScene) -> TitleWaters:
 		whole.remove_child(part)
 		waters.add_child(part)
 	whole.free()
-	_forget_what_went(waters)
+	SceneTrim.forget_what_went(waters)
 	waters.title = waters.get_node(^"Title") as HomeTitle
 	waters.title.enabled = true
 	return waters
@@ -71,32 +71,7 @@ func _process(_delta: float) -> void:
 static func _keep_only(place: Node, names: PackedStringArray) -> void:
 	for part: Node in place.get_children():
 		if not names.has(str(part.name)):
-			_free_what_it_made(part)
-			place.remove_child(part)
-			part.free()
-
-
-# Some scripts make nodes of their own as they're made, and add them only once they're in
-# the tree. These never will be, so nothing else would free them.
-static func _free_what_it_made(part: Node) -> void:
-	if part.get_script() != null:
-		for property: Dictionary in part.get_property_list():
-			# Only what holds a thing: others may work themselves out from the tree.
-			if property["type"] != TYPE_OBJECT:
-				continue
-			var usage: int = property["usage"]
-			# What the scene set is a part of the scene, even one with no parent: its root.
-			if not usage & PROPERTY_USAGE_SCRIPT_VARIABLE or usage & PROPERTY_USAGE_STORAGE:
-				continue
-			var name: StringName = property["name"]
-			var value: Variant = part.get(name)
-			if is_instance_valid(value) and value is Node:
-				var made: Node = value
-				if made.get_parent() == null:
-					_free_what_it_made(made)
-					made.free()
-	for inner: Node in part.get_children():
-		_free_what_it_made(inner)
+			SceneTrim.drop(part)
 
 
 # What the scene owned has no owner once it's moved, or Godot warns of each.
@@ -105,25 +80,3 @@ static func _disown(part: Node, was: Node) -> void:
 		part.owner = null
 	for inner: Node in part.get_children():
 		_disown(inner, was)
-
-
-# What's kept may point at what wasn't: a light at the walk it follows, say. That reads
-# as nothing there, which those parts allow for, and not as something freed.
-static func _forget_what_went(part: Node) -> void:
-	if part.get_script() != null:
-		for property: Dictionary in part.get_property_list():
-			var usage: int = property["usage"]
-			if not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE):
-				continue
-			var name: StringName = property["name"]
-			var value: Variant = part.get(name)
-			if typeof(value) == TYPE_OBJECT and not is_instance_valid(value):
-				part.set(name, null)
-			elif value is Array:
-				var things: Array = value
-				var there: Array = things.filter(func(thing: Variant) -> bool:
-					return typeof(thing) != TYPE_OBJECT or is_instance_valid(thing))
-				if there.size() < things.size():
-					part.set(name, there)
-	for inner: Node in part.get_children():
-		_forget_what_went(inner)

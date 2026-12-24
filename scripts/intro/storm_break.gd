@@ -11,6 +11,7 @@ const FRACTURE: AudioStream = preload("res://assets/audio/briar/split.wav")
 const CURTAIN: Shader = preload("res://shaders/iron_curtain.gdshader")
 const LastLight = preload("res://scripts/intro/last_light.gd")
 const NightSpray = preload("res://scripts/night/night_spray.gd")
+const LandingRocks = preload("res://scripts/terrain/landing_rocks.gd")
 const PLUME: PackedScene = preload("res://scenes/prototype/intro/iron_spray.tscn")
 
 # Whole paths: a published build only carries the pack files it finds named.
@@ -67,6 +68,14 @@ var _last: LastLight = LastLight.new()
 @onready var _black: ColorRect = $Screen/Black
 
 
+func _enter_tree() -> void:
+	# Before any of it is built. Home is only looked at here, so it needn't be solid (#982).
+	(get_node(^"Island/Terrain") as Terrain3D).collision_mode = Terrain3DCollision.DISABLED
+	(get_node(^"Island/BackLanding") as LandingRocks).solid = false
+	for piece: Node in get_node(^"Island/Objects").find_children("*", "IslandPiece", true, false):
+		(piece as IslandPiece).walk_through = true
+
+
 func _ready() -> void:
 	super()
 	ending = null
@@ -98,6 +107,19 @@ func _ready() -> void:
 	_last.setup(twin, twin_to, _shot)
 	_shot.make_current()
 	_frame_flight(0.0)
+
+
+## Takes the stream, paths and walls that [param home], an island about to go, has already
+## built, so this one needn't build them again (#982). Call it before this is in the tree.
+## Returns how many it took.
+func take_over(home: Node) -> int:
+	var taken: int = 0
+	var mine: Node = get_node(^"Island")
+	for line: Node in mine.find_children("*", "IslandCurve", true, false):
+		var other: IslandCurve = home.get_node_or_null(mine.get_path_to(line)) as IslandCurve
+		if other != null and (line as IslandCurve).take_over(other):
+			taken += 1
+	return taken
 
 
 func begin() -> bool:
