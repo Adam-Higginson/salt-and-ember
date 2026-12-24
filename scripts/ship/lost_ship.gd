@@ -146,6 +146,7 @@ var _hip: Node3D
 var _fall: Node3D
 var _clock: float = 0.0
 var _said: Dictionary[StringName, bool] = {}
+var _flash: Tween
 var _clinging: bool = false
 var _window_open: float = 0.0
 ## How far the fog has gathered over the bow again since, 0 to 1.
@@ -496,6 +497,9 @@ func _cling(delta: float) -> void:
 func _on_the_ladder() -> void:
 	if climb.share() > 0.28 and not _said.has(&"her_name"):
 		_said[&"her_name"] = true
+		# A flash already dying away would hold her name dim through it.
+		if _flash != null:
+			_flash.kill()
 		thunderbolt.strike()
 		sounds.thunder_close()
 	if climb.share() < 0.45 or _said.has(&"ladder"):
@@ -525,9 +529,9 @@ func _over_the_rail() -> void:
 func _light_the_name() -> void:
 	if _is(LIT) or thunderbolt.is_striking():
 		return
-	var flash: Tween = create_tween()
-	flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)
-	flash.tween_method(name_board.set_lightning, 1.0, 0.0, 1.3).set_ease(Tween.EASE_OUT) \
+	_flash = create_tween()
+	_flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)
+	_flash.tween_method(name_board.set_lightning, 1.0, 0.0, 1.3).set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_CUBIC)
 
 
