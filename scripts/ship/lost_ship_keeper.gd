@@ -79,8 +79,17 @@ func capture() -> Dictionary:
 		"toolbar": player.toolbar.to_dict(),
 		"props": Kept.capture(film.ship),
 	}
-	data["doing"] = "A ship in the fog"
+	var found: bool = Game.dialogue.is_set(LostShip.FOUND) or Game.dialogue.is_set(LostShip.ABOARD)
+	data["doing"] = "A ship in the fog" if found else "Adrift"
 	return data
+
+
+## Saves the voyage itself, where the player can't: in the water, before there's a deck
+## to stand on. Going back to it begins that part again.
+func keep_now() -> void:
+	if VoyageSlots.being_played \
+			and VoyageSlots.keep(VoyageSlots.Kind.AUTO, capture(), SaveGame.LOST_SHIP):
+		get_tree().call_group(VoyageKeeper.GROUP, &"kept_by_the_story")
 
 
 func _on_flag_changed(flag: StringName, value: int) -> void:

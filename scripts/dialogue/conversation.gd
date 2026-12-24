@@ -266,6 +266,13 @@ func is_skipping() -> bool:
 	return _active and _skipping
 
 
+## A skip button held down already doesn't skip what plays next: it has to be let go of
+## first.
+func spend_skip() -> void:
+	_skip_spent = InputMap.has_action(SKIP_ACTION) and Input.is_action_pressed(SKIP_ACTION)
+	_skip_held = 0.0
+
+
 ## Whether holding the skip button now would skip a cutscene.
 func can_skip() -> bool:
 	return is_cutscene() and _skippable and not _skipping and not _runner.is_choosing()

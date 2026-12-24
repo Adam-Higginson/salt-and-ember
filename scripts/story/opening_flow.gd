@@ -7,8 +7,8 @@ extends Node
 ##   1. home waters, with the title and the boy-or-girl choice ([HomeTitle]);
 ##   2. the chain breaks and you're swept away ([TheBreak], #229);
 ##   3. into the Grave ([IntoTheGrave]);
-##   4. the ship finds you ([ShipFindsYou], #231, in the ship's scene), which
-##      ends by starting the awakening on the dark deck ([ShipAwakening]).
+##   4. adrift, and the lost ship ([LostShip], #939);
+##   5. "To be continued": the story aboard hasn't been moved to her yet.
 ##
 ## A beat whose scene isn't built yet ([method FlowBeat.is_built]) is skipped,
 ## so the flow works today and picks the new ones up when [method
@@ -33,8 +33,8 @@ const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
-## Only gone back to by a save made there: the story doesn't go by it yet.
 const LOST_SHIP_SCENE: String = "res://scenes/prototype/ship/lost_ship.tscn"
+const ENDING_SCENE: String = "res://scenes/prototype/intro/to_be_continued.tscn"
 ## The chain breaking and the sweep (#229).
 const SWEEP_SCENE: String = "res://scenes/prototype/intro/storm_break.tscn"
 
@@ -152,15 +152,26 @@ static func default_beats(from_jetty: bool = false) -> Array[FlowBeat]:
 		(root as IntoTheGrave).begin_on_start = false
 	grave.start = func(root: Node) -> void:
 		(root as IntoTheGrave).begin()
-	# The ship finds you (#231), which ends by starting the awakening itself.
-	var rescue: FlowBeat = FlowBeat.make(&"rescue", SHIP_SCENE)
-	rescue.waits = false
-	rescue.prepare = func(root: Node) -> void:
-		# No nameboard: the Grave's white hands over to the surfacing.
-		(root.get_node(^"Opening") as Opening).skip = true
-	rescue.start = func(root: Node) -> void:
-		(root.get_node(^"ShipFindsYou") as ShipFindsYou).begin()
-	return [home, sweep, grave, rescue]
+	var beats: Array[FlowBeat] = [home, sweep, grave]
+	beats.append_array(lost_ship_beats())
+	return beats
+
+
+## From the water beside the lost ship to where the story stops for now, or only that if
+## she's [param done] with.
+static func lost_ship_beats(done: bool = false) -> Array[FlowBeat]:
+	var ship: FlowBeat = FlowBeat.make(&"lost_ship", LOST_SHIP_SCENE)
+	ship.done_on = ^"Director"
+	ship.done_signal = &"finished"
+	ship.prepare = func(root: Node) -> void:
+		(root.get_node(^"Director") as LostShip).begin_on_start = false
+	ship.start = func(root: Node) -> void:
+		(root.get_node(^"Director") as LostShip).begin()
+	var ending: FlowBeat = FlowBeat.make(&"to_be_continued", ENDING_SCENE)
+	ending.waits = false
+	if done:
+		return [ending]
+	return [ship, ending]
 
 
 ## Carries on from [param waters], a home waters opened by itself (from the F3
@@ -181,7 +192,7 @@ static func follow_on(waters: HomeWaters) -> OpeningFlow:
 
 func _carry_on(waters: HomeWaters) -> void:
 	waters.reached_buoy.connect(_on_beat_done, CONNECT_ONE_SHOT)
-	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
+	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
 	var loaded: Array[PackedScene] = await _load_scenes(paths)
 	if loaded.is_empty():
 		push_error("The rest of the voyage didn't load")
@@ -215,11 +226,15 @@ func begin() -> void:
 		if _cover == null:
 			_panel = VoyageLoading.new()
 			_loading.add_child(_panel)
-		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE, SHIP_SCENE]
+		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE,
+				LOST_SHIP_SCENE, ENDING_SCENE]
 		# Nothing of the opening is needed at the cove.
 		var ashore: bool = straight_back and _is_saved_ashore()
 		if ashore:
 			paths = [Opening.ISLAND_SCENE]
+		elif Boot.has_saved_voyage():
+			# Any voyage can be picked from the title, and an older one goes back here.
+			paths.append(SHIP_SCENE)
 		loaded = await _load_scenes(paths)
 		if loaded.is_empty():
 			return
@@ -262,7 +277,11 @@ func _beats_from_the_save() -> Array[FlowBeat]:
 	if SaveGame.where_of(save) == SaveGame.LOST_SHIP:
 		LostShipKeeper.returning = save
 		LostShipKeeper.prepare()
-		return [FlowBeat.make(&"lost_ship", LOST_SHIP_SCENE)]
+		var flags: Dictionary = save.get("flags", {})
+		var done: bool = flags.has(String(LostShip.DONE))
+		if done:
+			LostShipKeeper.returning = {}
+		return lost_ship_beats(done)
 	if _past_the_title and _is_saved_ashore():
 		return [cove_beat(save)]
 	if SaveGame.where_of(save) != SaveGame.HOME:
@@ -394,7 +413,7 @@ func _play(beat: FlowBeat) -> void:
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
 	if waiting:
-		next.connect(beat.done_signal, _on_beat_done, CONNECT_ONE_SHOT)
+		next.get_node(beat.done_on).connect(beat.done_signal, _on_beat_done, CONNECT_ONE_SHOT)
 	# Let the new scene's own start-up finish under the cover before it's
 	# seen, so the fade runs smoothly (#675).
 	await FrameSettle.wait(get_tree())

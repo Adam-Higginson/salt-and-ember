@@ -38,6 +38,8 @@ signal struck
 
 const _POCKETS: Array[StringName] = [&"sanctuary", &"sanctuary_b", &"sanctuary_c"]
 
+## No lightning but what's asked for ([method strike_now]).
+var holds_off: bool = false
 ## How far the storm has drawn off, 0 to 1.
 var clearing: float = 0.0:
 	set(value):
@@ -66,6 +68,7 @@ var _seconds: float = 0.0
 var _next: float = 3.2
 var _age: float = 10.0
 var _strike: int = 0
+var _asked: bool = false
 
 
 func _ready() -> void:
@@ -89,7 +92,10 @@ func _process(delta: float) -> void:
 	# rise and a longer afterglow.
 	_seconds += delta
 	_age += delta
+	if holds_off and not _asked:
+		_next = maxf(_next, _seconds + 3.0)
 	if _seconds >= _next:
+		_asked = false
 		_strike += 1
 		_age = _seconds - _next
 		_next += 7.4 - 1.4 * cos(2.2 * _strike)
@@ -115,6 +121,7 @@ func _process(delta: float) -> void:
 ## Lightning now, in place of the next flash the storm had coming.
 func strike_now() -> void:
 	_next = _seconds
+	_asked = true
 
 
 func _stand() -> void:

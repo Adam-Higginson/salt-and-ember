@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "The lost ship"
+kind = 1
+title = "Adrift: up beside the boat"
+order = 160
+note = "Come up in the empty sea, then hold a direction to kick towards the bell. Hold Skip to be carried to her side."
+scene = "res://scenes/prototype/ship/lost_ship.tscn"
+flags = Dictionary[StringName, int]({
+&"ship_lantern_low": 1
+})

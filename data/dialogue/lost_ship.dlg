@@ -2,20 +2,13 @@
 # (scripts/ship/lost_ship.gd plays each section; scenes/prototype/ship/lost_ship.tscn).
 # What's said while you have control is in lost_ship_talk.dlg.
 
+# You've found her (adrift.dlg comes first), and the ladder is there.
 ~ start
-@shot boat_close cut
-@look lantern tired
-@face lantern over_the_water
-@mood player worried 0.6 0.1
-@watch player lantern
-@wait 1.6
-lantern: ...Still here.
-@wait 0.8
-@shot out_of_the_fog cut
-@wait 2.6
-lantern: Is that a ship?
 @shot boat_wide cut
-@wait 2.6
+@look lantern worried
+@face lantern overhead
+@mood player worried 0.5 0.3
+@wait 3.2
 
 ~ captain
 @shot captain_wide cut

@@ -51,11 +51,13 @@ func test_forward_alone_reaches_the_dark_beacon_and_hands_off() -> void:
 	await _read_until(runner, grave, IntoTheGrave.Beat.GIVING)
 	runner.simulate_action_release("move_up")
 	await _read_until(runner, grave, IntoTheGrave.Beat.DONE)
-	if not flow.is_finished:
-		assert_bool(await signal_within_ticks(runner, flow.finished, 1800)).is_true()
-	assert_str(String(flow.current)).is_equal("rescue")
-	var ship: ShipFindsYou = flow.scene.get_node(^"ShipFindsYou") as ShipFindsYou
-	assert_int(ship.beat).is_not_equal(ShipFindsYou.Beat.WAITING)
+	if flow.current != &"lost_ship":
+		assert_bool(await signal_within_ticks(runner, flow.beat_started, 1800)).is_true()
+	assert_str(String(flow.current)).is_equal("lost_ship")
+	# In the water, with the ship still to be found.
+	var adrift: Adrift = flow.scene.get_node(^"Adrift") as Adrift
+	assert_int(adrift.beat).is_equal(Adrift.Beat.SURFACING)
+	assert_bool(Game.dialogue.is_set(LostShip.FOUND)).is_false()
 
 
 func test_home_waters_opened_by_itself_still_goes_on_to_the_beacon() -> void:

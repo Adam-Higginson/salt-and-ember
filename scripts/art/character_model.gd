@@ -375,6 +375,11 @@ var _head_turn_gone: float = 0.0
 var shown_clip: StringName = &""
 ## How many seconds into [member shown_clip] to show.
 var shown_at: float = 0.0
+## How long one [member shown_clip] takes to become the next, in seconds. 0 cuts.
+var shown_fade: float = 0.0
+var _shown_from: Array[Transform3D] = []
+var _shown_left: float = 0.0
+var _shown_was: int = 0
 ## How far the boots rise onto a pull-out step while the player is rooted.
 var board_lift: float = 0.0:
 	set(value):
@@ -2883,11 +2888,32 @@ func _show_clip() -> bool:
 	if not _animator.has_animation(full):
 		return false
 	if _animator.assigned_animation != String(full):
+		_shown_from.clear()
+		_shown_left = shown_fade
+		_shown_was = Engine.get_process_frames()
+		if shown_fade > 0.0:
+			for bone: int in skeleton.get_bone_count():
+				_shown_from.append(skeleton.get_bone_pose(bone))
 		_animator.play(full, 0.0)
 	_animator.pause()
 	_animator.speed_scale = 1.0
 	_animator.seek(shown_at, true)
+	_melt_into_shown()
 	return true
+
+
+# Part of the way from how the last clip left every bone.
+func _melt_into_shown() -> void:
+	if _shown_left <= 0.0 or _shown_from.size() != skeleton.get_bone_count():
+		return
+	# Once a drawn frame, however often it's shown.
+	if Engine.get_process_frames() != _shown_was:
+		_shown_was = Engine.get_process_frames()
+		_shown_left -= get_process_delta_time()
+	var still: float = smoothstep(0.0, 1.0, _shown_left / shown_fade) if shown_fade > 0.0 else 0.0
+	for bone: int in _shown_from.size():
+		skeleton.set_bone_pose(bone,
+				skeleton.get_bone_pose(bone).interpolate_with(_shown_from[bone], still))
 
 
 # Reaches each hand for its grip (see [member grip]).

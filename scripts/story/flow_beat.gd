@@ -18,6 +18,8 @@ var prepare: Callable = Callable()
 var start: Callable = Callable()
 ## The signal on the root that says the beat is over.
 var done_signal: StringName = &""
+## Which node of the scene has that signal: its root, unless it says.
+var done_on: NodePath = ^"."
 ## Whether the flow waits for [member done_signal] before the next beat. The
 ## last beat doesn't: the game carries on in it.
 var waits: bool = true

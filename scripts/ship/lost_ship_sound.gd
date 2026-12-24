@@ -55,6 +55,9 @@ var door_knocks: bool = false
 var stove: float = 0.0
 ## How much of the fog's drone there is, 0 to 1. Drop it for a quiet line.
 var dread: float = 1.0
+## Out on the water with nothing near you: only the sea, the wind and the fog, or her
+## timbers and her bell would give her away.
+var alone: bool = false
 ## Whether the music under way may play. False fades it out quickly.
 var music: bool = true
 
@@ -80,6 +83,9 @@ var _caught: bool = false
 var _hush: float = 0.0
 var _flashes: int = 0
 var _ready_to_mix: bool = false
+var _ducked: float = 0.0
+var _ducking: Tween
+var _shut: float = 0.0
 
 
 func _ready() -> void:
@@ -165,6 +171,27 @@ func ring() -> void:
 	_ring(0.8, -3.0)
 
 
+## Everything outside drops by [param db] for [param seconds], so something else is heard.
+func duck(db: float, seconds: float) -> void:
+	if _ducking != null:
+		_ducking.kill()
+	_ducking = create_tween()
+	_ducking.tween_property(self, ^"_ducked", db, 0.12)
+	_ducking.tween_interval(seconds)
+	_ducking.tween_property(self, ^"_ducked", 0.0, 0.8)
+
+
+## Out of silence, and out of the water: dull and then clear, over [param seconds].
+func open_up(seconds: float) -> void:
+	_shut = 1.0
+	create_tween().tween_property(self, ^"_shut", 0.0, seconds)
+
+
+## Nothing at all until [method open_up].
+func shut() -> void:
+	_shut = 1.0
+
+
 ## Whether the great lantern has the ship back.
 func is_lit() -> bool:
 	return _spread() > 0.02
@@ -225,12 +252,14 @@ func _mix(delta: float) -> void:
 		if _music.volume_db < SILENT_DB:
 			_music.stop()
 	var share: float = 1.0 - exp(-delta * 4.0) if _ready_to_mix else 1.0
-	_glide_filter(_outside_filter, _hz(lerpf(450.0, 900.0, cabin), 20000.0, outside), share)
+	_glide_filter(_outside_filter, _hz(lerpf(450.0, 900.0, cabin), 20000.0,
+			minf(outside, 1.0 - _shut)), share)
 	# The quiet before the flame flares takes everything with it, at once: whatever
 	# was already sounding too.
 	var hushed: float = linear_to_db(maxf(loud, 0.0001))
 	var at_once: float = 1.0 if _hush > 0.0 else share
-	_set_bus_db(OUTSIDE_BUS, lerpf(lerpf(-8.0, -3.0, cabin), 0.0, outside) + hushed, at_once)
+	_set_bus_db(OUTSIDE_BUS, lerpf(lerpf(-8.0, -3.0, cabin), 0.0, outside) + hushed
+			- _ducked - 60.0 * _shut, 1.0 if _shut > 0.0 or _ducked > 0.0 else at_once)
 	_set_bus_db(INSIDE_BUS, hushed, at_once)
 	# Through the door, through the deck, or there in the room with him.
 	_glide_filter(_murmur_filter, _hz(lerpf(400.0, 900.0, outside), 20000.0, cabin), share)
@@ -251,6 +280,8 @@ func _burn(delta: float) -> void:
 
 # The bell, the captain, his door and the timbers, each when it's due.
 func _call_out(delta: float) -> void:
+	if alone:
+		return
 	var quiet: bool = _hush > 0.0 or _flame() > 0.0
 	_bell_in -= delta
 	_murmur_in -= delta
@@ -292,7 +323,7 @@ func _ring(pitch: float, db: float) -> void:
 # Lightning. Thunder answers one flash in three, a good while after.
 func _on_struck() -> void:
 	_flashes += 1
-	if _flashes % 3 != 1 or _clearing() > 0.3:
+	if alone or _flashes % 3 != 1 or _clearing() > 0.3:
 		return
 	await get_tree().create_timer(2.5, false).timeout
 	if _flame() <= 0.0:

@@ -22,7 +22,7 @@ extends Node3D
 signal capsized
 ## Emitted when the swim is yours.
 signal swim_began
-## Emitted once, when the end card has been read.
+## Emitted once, on the white it ends in.
 signal finished
 
 ## Where it's up to.
@@ -111,8 +111,6 @@ const AMBER: Color = Color(1.0, 0.64, 0.30)
 @export var prompt: CutscenePrompt
 @export var dialogue_box: DialogueBox
 @export var dialogue_sounds: DialogueSounds
-## "End of Prologue", on the white.
-@export var card: CanvasItem
 ## Whether to begin as soon as the scene is ready. Off when the opening's flow
 ## begins it.
 @export var begin_on_start: bool = true
@@ -122,9 +120,8 @@ const AMBER: Color = Color(1.0, 0.64, 0.30)
 @export var pace: float = 1.0
 ## How long the black holds before the first ember, in seconds.
 @export var black_seconds: float = 6.0
-## How long the white holds before the card, and the card after that.
+## How long the white holds at the end, in seconds.
 @export var white_seconds: float = 2.6
-@export var card_seconds: float = 4.5
 
 var beat: Beat = Beat.WAITING
 
@@ -207,7 +204,6 @@ func _ready() -> void:
 	rain.visible = false
 	# Its splashes stand free of it, on the sea.
 	(rain.get_node(^"Splashes") as Node3D).visible = false
-	card.modulate.a = 0.0
 	_waterline.visible = false
 	lantern.strength = 0.0
 	lantern.direct("asleep")
@@ -1361,12 +1357,6 @@ func _end() -> void:
 			sound.stop()
 	_ambience().hushed = true
 	if not await _wait(white_seconds, run):
-		return
-	if not await _over(1.6, func(t: float) -> void: card.modulate.a = t, run):
-		return
-	if not await _wait(card_seconds, run):
-		return
-	if not await _over(1.4, func(t: float) -> void: card.modulate.a = 1.0 - t, run):
 		return
 	finished.emit()
 

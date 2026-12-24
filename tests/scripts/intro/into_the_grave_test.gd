@@ -244,23 +244,18 @@ func test_both_your_hands_are_on_his_ring_while_he_takes_you_down() -> void:
 	assert_float(limbs.hands).is_equal(0.0)
 
 
-func test_it_ends_once_on_the_white_with_the_end_of_the_prologue() -> void:
+func test_it_ends_once_on_the_white() -> void:
 	_start()
-	var ends: Array[float] = []
-	_beat.finished.connect(func() -> void: ends.append(_beat.card.modulate.a))
-	var shown: Array[float] = [0.0]
+	var ends: Array[bool] = []
+	_beat.finished.connect(func() -> void: ends.append(_beat.fade.is_white()))
 	for tick: int in 6000:
 		if not ends.is_empty():
 			break
 		_carry_on()
-		shown[0] = maxf(shown[0], _beat.card.modulate.a)
-		if _beat.card.modulate.a > 0.0:
-			assert_bool(_beat.fade.is_white()).is_true()
 		await physics_ticks(_runner, 1)
 	await physics_ticks(_runner, 60)
 
-	assert_int(ends.size()).is_equal(1)
-	assert_float(shown[0]).is_greater(0.5)
+	assert_array(ends).is_equal([true])
 	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.DONE)
 	assert_bool(_beat.fade.is_white()).is_true()
 	assert_bool(_beat.conversation.is_active()).is_false()

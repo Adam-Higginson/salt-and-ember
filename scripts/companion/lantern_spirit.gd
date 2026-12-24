@@ -692,7 +692,7 @@ func _face(delta: float) -> void:
 	var looking: bool = is_instance_valid(_cutscene_gaze) and absf(slumped) < 0.5
 	if (slumped != 0.0 or set_down) and is_instance_valid(_held) and not looking:
 		# Fallen, or set down on something, he sits whichever way the mark points.
-		_tilt_to(0.0, delta)
+		_tilt_to(0.0 if slumped != 0.0 else _slope(), delta)
 		_turn_towards(-_held.global_basis.z, delta)
 		return
 	var look: Vector3 = player.facing
@@ -714,6 +714,14 @@ func _face(delta: float) -> void:
 	elif is_instance_valid(_attention):
 		look = _attention.global_position - global_position
 	_turn_towards(look, delta)
+
+
+# How far what he's set down on tips him back, in radians, whichever way up it is.
+func _slope() -> float:
+	var up: Vector3 = _held.global_basis.y.normalized()
+	var ahead: Vector3 = -_held.global_basis.z
+	up *= signf(up.y) if up.y != 0.0 else 1.0
+	return asin(clampf(-up.dot(Vector3(ahead.x, 0.0, ahead.z).normalized()), -0.5, 0.5))
 
 
 func _tilt_to(pitch: float, delta: float) -> void:

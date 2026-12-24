@@ -261,8 +261,8 @@ func test_the_default_beats_are_in_the_opening_order_all_built() -> void:
 		ids.append(beat.id)
 		if beat.is_built():
 			built.append(beat.id)
-	assert_array(ids).is_equal([&"home_waters", &"sweep", &"grave", &"rescue"])
-	# Every beat is built: home waters, the break, the Grave, then the ship finds you.
+	assert_array(ids).is_equal([&"home_waters", &"sweep", &"grave", &"lost_ship",
+			&"to_be_continued"])
 	assert_array(built).is_equal(ids)
 
 
@@ -287,8 +287,6 @@ func test_the_flows_prepared_beats_hide_their_ending_labels() -> void:
 	beats[2].prepare.call(grave)
 	add_child(grave)
 	assert_bool(grave.begin_on_start).is_false()
-	# "End of Prologue" is part of the story, so it stays, unseen until its time.
-	assert_float(grave.card.modulate.a).is_equal(0.0)
 	var sweep: TheBreak = beats[1].scene.instantiate() as TheBreak
 	auto_free(sweep)
 	var sweep_label: Control = sweep.ending
@@ -318,27 +316,23 @@ func test_the_last_scene_stays_in_the_tree_when_the_flow_finishes() -> void:
 	assert_object(_flow.scene.get_parent()).is_same(_flow)
 
 
+func test_the_ship_waits_for_the_flow_and_then_the_story_stops() -> void:
+	var beats: Array[FlowBeat] = OpeningFlow.default_beats().slice(3)
+	var root: Node = beats[0].scene.instantiate()
+	auto_free(root)
+	beats[0].prepare.call(root)
+	assert_bool((root.get_node(beats[0].done_on) as LostShip).begin_on_start).is_false()
+	assert_bool(root.get_node(beats[0].done_on).has_signal(beats[0].done_signal)).is_true()
+	assert_bool(beats[1].waits).is_false()
+
+
+func test_a_voyage_finished_with_the_ship_goes_on_to_where_the_story_stops() -> void:
+	var beats: Array[FlowBeat] = OpeningFlow.lost_ship_beats(true)
+	assert_array(beats).has_size(1)
+	assert_str(str(beats[0].id)).is_equal("to_be_continued")
+
+
 # A beat that logs its hooks and says it's done as soon as it's started.
-func test_the_rescue_beat_plays_the_ship_finding_you_and_the_nameboard_stays_out() -> void:
-	var rescue: FlowBeat = null
-	for beat: FlowBeat in OpeningFlow.default_beats():
-		if beat.id == &"rescue":
-			rescue = beat
-	assert_object(rescue).is_not_null()
-	var sea: Node = rescue.scene.instantiate()
-	rescue.prepare.call(sea)
-	auto_free(sea)
-	var runner: GdUnitSceneRunner = scene_runner(sea)
-	await physics_ticks(runner, 3)
-	var finds_you: ShipFindsYou = sea.get_node(^"ShipFindsYou") as ShipFindsYou
-	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.WAITING)
-	rescue.start.call(sea)
-	await physics_ticks(runner, 3)
-	# The rescue is on: she surfaces, and the nameboard's opening isn't also driving.
-	assert_int(finds_you.beat).is_equal(ShipFindsYou.Beat.SURFACE)
-	assert_bool((sea.get_node(^"Opening") as Opening).is_playing).is_false()
-
-
 func _beat(id: StringName) -> FlowBeat:
 	var root: Node = Node.new()
 	root.set_script(STUB)

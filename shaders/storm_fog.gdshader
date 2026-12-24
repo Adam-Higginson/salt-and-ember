@@ -18,6 +18,8 @@ uniform vec4 emission = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float glow_gain = 4.0;
 uniform float night = 0.;
 uniform float flash = 0.;
+// What a lantern's light turns the edge of the air it keeps clear.
+uniform vec3 rim_glow = vec3(.075, .032, .009);
 uniform vec3 eye;
 // How much brighter its leading billows glow, so the bank shows as a pale
 // wall coming over the dark sea.
@@ -92,6 +94,6 @@ void fog() {
 	}
 	DENSITY *= seeps;
 	EMISSION *= seeps;
-	EMISSION += vec3(.075, .032, .009) * rim.y * seeps * (.16 + lace)
+	EMISSION += rim_glow * rim.y * seeps * (.16 + lace)
 			* smoothstep(1.6, 4.5, distance(eye, WORLD_POSITION));
 }

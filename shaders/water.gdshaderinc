@@ -869,6 +869,10 @@ void fragment() {
 		// line pulses out from it and fades.
 		float eye_dist = length(VERTEX);
 		float foam_width = mix(edge_foam_width, shallows_foam, calm);
+		// Right up close the taps can't reach that far, and foam wider than they do ends
+		// in a straight cut.
+		float reached = 0.08 * max(eye_dist, 0.1) / max(foam_width * 0.7 * PROJECTION_MATRIX[0][0], 0.01);
+		foam_width *= mix(clamp(reached, 0.2, 1.0), 1.0, smoothstep(1.8, 3.2, eye_dist));
 		// The taps turn slowly across the water, so their pattern never shows,
 		// but neighbouring pixels share it (a fast turn would speckle).
 		float turn = texture(foam_noise, sea_at * 0.05).r * 6.2832;

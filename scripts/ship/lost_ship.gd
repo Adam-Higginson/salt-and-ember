@@ -15,6 +15,8 @@ signal finished
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
 const LINES: StringName = &"lost_ship"
 const TALK: StringName = &"lost_ship_talk"
+const ADRIFT: StringName = &"ship_adrift"
+const FOUND: StringName = &"ship_lost_found"
 const ABOARD: StringName = &"ship_lost_aboard"
 const KEY: StringName = &"has_captains_key"
 const LAID: StringName = &"ship_furnace_laid"
@@ -58,7 +60,8 @@ const FIREWOOD: StringName = &"firewood"
 ## Said as often as they're needed. Everything else is said once.
 const AGAIN: Array[StringName] = [&"go_back", &"locked", &"fog_at_the_hatch",
 		&"nothing_to_burn", &"pot_spoilt", &"pot_wants_water", &"pot_wants_tomato",
-		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what"]
+		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what",
+		&"adrift_left", &"adrift_right", &"adrift_idle", &"adrift_call"]
 ## How long a pot can sit with nothing happening in it before he says so, in
 ## seconds: full, and with room for more.
 const FULL_STALL: float = 3.0
@@ -91,8 +94,8 @@ const STALE: float = 9.0
 @export var on_the_table: Marker3D
 @export var on_the_hook: Marker3D
 @export var by_the_window: Marker3D
-## The gold going down under you as you come up.
-@export var last_light: OmniLight3D
+## What happens before you find her.
+@export var adrift: Adrift
 @export var locks: Array[Lock] = []
 @export var points: Node3D
 @export var keeper: LostShipKeeper
@@ -136,9 +139,9 @@ var paying: bool = false
 
 var _spirit: LanternSpirit
 var _model: CharacterModel
-var _hip: Node3D = Node3D.new()
+var _hip: Node3D
 ## What carries him down as he falls to the table.
-var _fall: Node3D = Node3D.new()
+var _fall: Node3D
 var _clock: float = 0.0
 var _said: Dictionary[StringName, bool] = {}
 var _clinging: bool = false
@@ -168,6 +171,9 @@ var _gathering: Tween
 func _ready() -> void:
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
 	_model = player.get_node(^"Model/Character") as CharacterModel
+	# Made here and not above, or a ship that never joins the tree would leave them behind.
+	_hip = Node3D.new()
+	_fall = Node3D.new()
 	_hip.position = HIP
 	player.get_node(^"Model").add_child(_hip)
 	on_the_table.get_parent().add_child(_fall)
@@ -209,6 +215,8 @@ func _ready() -> void:
 	hob.slot.food_made.connect(_on_food_made)
 	supper.shared.connect(_on_shared)
 	guide.nudged.connect(_on_nudged)
+	boat.controls_enabled = false
+	adrift.noticed.connect(_say)
 	for part: String in ShipFindsYou.LOST_GEAR:
 		(boat.get_node(part) as Node3D).hide()
 	_join_the_talk.call_deferred()
@@ -274,6 +282,8 @@ func begin() -> bool:
 	_spirit.weakest_flame = 0.12
 	_spirit.comes_round_in = COMES_ROUND
 	stand()
+	if _is(FOUND) or _is(ABOARD):
+		adrift.clear_the_water()
 	if not _is(ABOARD):
 		_come_up()
 	elif _is(DONE):
@@ -344,7 +354,7 @@ func _process(delta: float) -> void:
 	if _clinging:
 		_cling(delta)
 	var talking: bool = _in_a_scene()
-	hud.visible = talking or not (_clinging or climb.is_climbing())
+	hud.visible = talking or not (_clinging or climb.is_climbing() or adrift.is_kicking())
 	_hear()
 	if _lit_as_far_as != relit.spread:
 		_lit_as_far_as = relit.spread
@@ -356,7 +366,7 @@ func _process(delta: float) -> void:
 		if not _is(LIT):
 			_far_fog()
 	# A table or a hook has his weight only while he's on it.
-	_spirit.set_down = not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
+	_spirit.set_down = adrift.is_under_way() or not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
 	_news.show_if(free and hud.wants_play_parts())
 	guide.enabled = free and _is(ABOARD)
@@ -418,17 +428,36 @@ func _come_up() -> void:
 	fade.cover_white_now()
 	player.controls_enabled = false
 	player.set_physics_process(false)
+	var berth: Transform3D = boat.global_transform
+	var bow: float = boat.heading
+	# Upside down, whether or not the sea has had hold of it yet.
+	berth.basis = Basis.from_euler(Vector3(0.0, bow, boat.capsize_roll))
+	sounds.alone = not _is(FOUND)
+	if not _is(FOUND):
+		sounds.shut()
+		# Once: carrying on from here doesn't use up another of the saves the game makes.
+		if not _is(ADRIFT):
+			Game.dialogue.set_flag(ADRIFT)
+			keeper.keep_now()
+		await adrift.play()
+		if not is_inside_tree():
+			return
+		Game.dialogue.set_flag(FOUND)
+		keeper.keep_now()
+	# She has swung side on to the ladder.
+	boat.global_transform = berth
+	boat.heading = bow
+	boat.reset_physics_interpolation()
+	sounds.storm.thickness = _fog_now()
 	_clinging = true
 	_cling(0.0)
+	player.face_towards(player.global_position - clinging_at.global_basis.z)
+	player.reset_physics_interpolation()
 	_spirit.hold_at(boat.get_node(^"HisPlace") as Node3D, true)
-	last_light.visible = true
-	await _wait(1.4)
-	fade.fade_in(3.4)
-	var sinking: Tween = create_tween().set_parallel()
-	sinking.tween_property(last_light, ^"position:y", -9.0, 9.0)
-	sinking.tween_property(last_light, ^"light_energy", 0.0, 9.0)
+	if fade.is_covering():
+		fade.fade_in(2.0)
 	await _play(&"start")
-	last_light.visible = false
+	_spirit.hold_at(boat.get_node(^"HisPlace") as Node3D, true)
 	prompt.show_prompt("Take hold of the ladder", true)
 	while get_tree().paused or not Input.is_action_just_pressed(&"interact"):
 		await get_tree().process_frame
@@ -898,6 +927,10 @@ func _gone_quiet() -> void:
 func _last_words() -> void:
 	sounds.music = false
 	await _play(&"who_are_you")
+	if not finished.get_connections().is_empty():
+		# It ends on black, and stays there for whatever comes next.
+		await get_tree().process_frame
+		fade.cover_now()
 	finished.emit()
 
 
@@ -986,7 +1019,7 @@ func _put_him(at_once: bool = false) -> void:
 	_spirit.slumped = 0.0
 	if _is(SPENT) and not _is(FED):
 		_spirit.slumped = DROOPS if _is(FAMISHED) else 1.2
-	if not _clinging and not climb.is_climbing():
+	if not _clinging and not climb.is_climbing() and not adrift.is_under_way():
 		player.set_physics_process(true)
 
 
