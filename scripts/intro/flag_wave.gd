@@ -19,6 +19,8 @@ const BERTHED_SECONDS: float = 0.9
 const WAVE_SECONDS: float = 2.2
 ## How thick the bunched corner of the flag is in your fist, as a radius.
 const HEM: float = 0.008
+## How far up each fist from its middle the corner is pinched, in metres.
+const PINCH: float = 0.03
 
 ## How many times you've waved it.
 var waves: int = 0
@@ -54,6 +56,8 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 		_both_sides(_cloth)
 		add_child(_cloth)
 		_take_the_corners()
+		# Hung once the fingers are where this frame has them, never a frame late.
+		_model.skeleton.skeleton_updated.connect(_hang)
 		_hang()
 	_previous = get_viewport().get_camera_3d()
 	_camera = Camera3D.new()
@@ -63,7 +67,7 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 	var side: Vector3 = back.cross(Vector3.UP)
 	# Close over your shoulder, clear of the crowd's hats, with the launch beyond.
 	_camera.global_position = player.global_position + back * 1.5 + side * 1.0 + Vector3.UP * 2.1
-	_camera.look_at(player.global_position.lerp(berth, 0.3) + Vector3.UP * 0.9)
+	_camera.look_at(player.global_position.lerp(berth, 0.5) + Vector3.UP * 0.9)
 	_camera.make_current()
 	_prompt = PROMPT.instantiate() as CutscenePrompt
 	_prompt.delay_seconds = 0.4
@@ -125,7 +129,6 @@ func _process(delta: float) -> void:
 		_waving -= delta
 		if _waving <= 0.0 and _model != null:
 			_model.direct(READY, &"loop")
-	_hang()
 	if _time >= SAIL_SECONDS + BERTHED_SECONDS and _waving <= 0.0:
 		finish()
 		done.emit()
@@ -147,8 +150,8 @@ func _take_the_corners() -> void:
 func _hang() -> void:
 	if _cloth == null or _fists.size() < 2:
 		return
-	var left: Vector3 = _fists[0].handle_in_hand().origin
-	var right: Vector3 = _fists[1].handle_in_hand().origin
+	var left: Vector3 = _pinched(_fists[0])
+	var right: Vector3 = _pinched(_fists[1])
 	var across: Vector3 = right - left
 	var wide: float = across.length()
 	if wide < 0.05:
@@ -159,6 +162,12 @@ func _hang() -> void:
 	# The picture is as wide as your fists are apart, and hangs from them.
 	_cloth.global_transform = Transform3D(Basis(x * wide, y * wide, z),
 			(left + right) / 2.0 - y * wide * 0.3125)
+
+
+# Where a corner sits: up the fist, between the thumb and the first finger.
+func _pinched(fist: HandClasp) -> Vector3:
+	var held: Transform3D = fist.handle_in_hand()
+	return held.origin + held.basis.y * PINCH
 
 
 func _both_sides(cloth: Node3D) -> void:

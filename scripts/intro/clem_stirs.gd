@@ -13,8 +13,10 @@ const ASIDE: Vector3 = Vector3(2.66, 0.0, 2.1)
 const OVER: Vector3 = Vector3(-0.14, 0.0, 0.02)
 const WOOD: Color = Color(0.55, 0.36, 0.2)
 const HANDLE_RADIUS: float = 0.011
+## The thumb presses the shaft beside the index finger, not out past it.
+const THUMB_ON: float = 0.25
 ## How far the handle stands up out of the fist, in metres.
-const STICKS_UP: float = 0.05
+const STICKS_UP: float = 0.028
 
 var busy: bool = false
 
@@ -95,7 +97,7 @@ func _take_the_spoon(model: CharacterModel) -> void:
 	_spoon = _make_spoon()
 	add_child(_spoon)
 	var grip: Marker3D = _spoon.get_node(^"Grip") as Marker3D
-	_fist = HandClasp.close_on(model, false, grip, HANDLE_RADIUS)
+	_fist = HandClasp.close_on(model, false, grip, HANDLE_RADIUS, THUMB_ON)
 	if _fist == null:
 		_let_go()
 		return

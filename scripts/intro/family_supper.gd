@@ -306,8 +306,9 @@ func _filleted(food: ItemInstance) -> void:
 		_fillet = food
 		Game.dialogue.set_flag(&"home_fillet_stars", food.quality)
 		Game.dialogue.set_flag(&"home_supper_cut")
+		# Low enough that the words start in the chopping camera's picture.
 		Game.crafts.grant(Crafts.COOKING, FILLET_XP, Crafts.share_of_stars(food.quality),
-				board.global_position + Vector3.UP * 1.25)
+				board.global_position + Vector3.UP * 1.0)
 		_talk_over_the_fish()
 
 
