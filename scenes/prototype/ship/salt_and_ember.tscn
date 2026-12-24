@@ -222,6 +222,24 @@ shader = ExtResource("prop")
 shader = ExtResource("prop")
 shader_parameter/flame_within = 3.5
 
+[sub_resource type="BoxShape3D" id="SolidHammocks"]
+size = Vector3(2.3, 0.8, 2.3)
+
+[sub_resource type="BoxShape3D" id="SolidSmallChest"]
+size = Vector3(0.75, 0.58, 0.55)
+
+[sub_resource type="BoxShape3D" id="SolidKnittingBasket"]
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="SolidCaptainsChest"]
+size = Vector3(1.05, 0.9, 0.8)
+
+[sub_resource type="BoxShape3D" id="SolidWindlass"]
+size = Vector3(1.95, 1.5, 1.3)
+
+[sub_resource type="BoxShape3D" id="SolidFifeRail"]
+size = Vector3(1.32, 1.1, 1.26)
+
 [sub_resource type="BoxShape3D" id="SolidBarrelByTheStores"]
 size = Vector3(0.7, 0.95, 0.7)
 
@@ -798,7 +816,7 @@ fit_size = Vector3(0.7, 1.2, 0.6)
 surface = SubResource("PropPaint")
 
 [node name="KitBags" type="Node3D" parent="Model/Things"]
-position = Vector3(-5.9, 3.9, 7.15)
+position = Vector3(-5.85, 3.9, 7.75)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/kit_bags/model/model.glb"
@@ -806,7 +824,7 @@ fit_size = Vector3(0.8, 0.95, 0.8)
 surface = SubResource("PropPaint")
 
 [node name="SeaChest" type="Node3D" parent="Model/Things"]
-position = Vector3(-5.9, 3.9, 8.5)
+position = Vector3(-5.8, 3.9, 8.75)
 rotation = Vector3(0, 1.5708, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/sea_chest/model/model.glb"
@@ -814,7 +832,7 @@ fit_size = Vector3(1.05, 0.7, 0.7)
 surface = SubResource("PropPaint")
 
 [node name="SeaBoots" type="Node3D" parent="Model/Things"]
-position = Vector3(-5.05, 3.9, 7.2)
+position = Vector3(-5.05, 3.9, 7.75)
 rotation = Vector3(0, 1.2000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/sea_boots/model/model.glb"
@@ -877,7 +895,7 @@ fit_size = Vector3(0.7, 0.95, 0.7)
 surface = SubResource("PropPaint")
 
 [node name="DeckCrate" type="Node3D" parent="Model/Things"]
-position = Vector3(0.1, 6.6, 5.75)
+position = Vector3(-3.1, 6.6, 5.8)
 rotation = Vector3(0, 0.2000, 0)
 script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/crate/model/model.glb"
@@ -947,6 +965,123 @@ script = ExtResource("ready_made")
 path = "res://assets/third_party/meshy/deck_rope_coil/model/model.glb"
 fit_size = Vector3(0.9, 0.3, 0.9)
 surface = SubResource("PropPaint")
+
+[node name="DoubleBunk1" type="Node3D" parent="Model/Things"]
+editor_description = "A carved double bunk, cut down to stand under her beams. Its block to bump into is BunkPort1 in ship_blocks.tscn."
+position = Vector3(-5.85, 3.9, 1.35)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/berth/model/model.glb"
+fit_size = Vector3(1.85, 2.28, 1.1)
+stretch = true
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
+
+[node name="DoubleBunk2" type="Node3D" parent="Model/Things"]
+editor_description = "A carved double bunk, cut down to stand under her beams. Its block to bump into is BunkPort2 in ship_blocks.tscn."
+position = Vector3(-5.85, 3.9, 3.8)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/berth/model/model.glb"
+fit_size = Vector3(1.85, 2.28, 1.1)
+stretch = true
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
+
+[node name="DoubleBunk3" type="Node3D" parent="Model/Things"]
+editor_description = "A carved double bunk, cut down to stand under her beams. Its block to bump into is BunkPort3 in ship_blocks.tscn."
+position = Vector3(-5.85, 3.9, 6.25)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/berth/model/model.glb"
+fit_size = Vector3(1.85, 2.28, 1.1)
+stretch = true
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
+
+[node name="HammockAHook" type="Node3D" parent="Model/Things"]
+editor_description = "Slung between two of her beams, off the way round the gallery."
+position = Vector3(3.9, 6.2, 9.95)
+script = ExtResource("swinging")
+swing_degrees = 1.6
+period = 6.5
+phase = 0.1
+
+[node name="HammockA" type="Node3D" parent="Model/Things/HammockAHook"]
+position = Vector3(0, -1.3, 0)
+rotation = Vector3(0, 1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/hammock/model/model.glb"
+fit_size = Vector3(2.87, 1.3, 1.1)
+stretch = true
+surface = SubResource("PropPaint")
+
+[node name="HammockBHook" type="Node3D" parent="Model/Things"]
+editor_description = "Slung between two of her beams, off the way round the gallery."
+position = Vector3(5.1, 6.2, 9.95)
+script = ExtResource("swinging")
+swing_degrees = 1.6
+period = 6.5
+phase = 0.32
+
+[node name="HammockB" type="Node3D" parent="Model/Things/HammockBHook"]
+position = Vector3(0, -1.3, 0)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/hammock/model/model.glb"
+fit_size = Vector3(2.87, 1.3, 1.1)
+stretch = true
+surface = SubResource("PropPaint")
+
+[node name="SmallChest" type="Node3D" parent="Model/Things"]
+editor_description = "Somebody's own, tucked under the hammocks. It doesn't open yet."
+position = Vector3(5.2, 3.9, 11.2)
+rotation = Vector3(0, 3.05, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/chest_small/chest_small.glb"
+fit_size = Vector3(0.75, 0.58, 0.55)
+surface = SubResource("PropPaint")
+
+[node name="KnittingBasket" type="Node3D" parent="Model/Things"]
+position = Vector3(3.42, 3.9, 10.75)
+rotation = Vector3(0, 0.6, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/yarn_basket/model/model.glb"
+fit_size = Vector3(0.42, 0.4, 0.42)
+surface = SubResource("PropPaint")
+
+[node name="Accordion" type="Node3D" parent="Model/Things"]
+position = Vector3(0.4, 4.46, 11.05)
+rotation = Vector3(0, 0.45, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/accordion/model/model.glb"
+fit_size = Vector3(0.46, 0.36, 0.36)
+surface = SubResource("PropPaint")
+
+[node name="CaptainsChest" type="Node3D" parent="Model/Things"]
+editor_description = "The captain's own chest, under the window. It doesn't open yet."
+position = Vector3(-2.1, 6.6, 6.87)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/chest_big/chest_big.glb"
+fit_size = Vector3(1.05, 0.9, 0.8)
+surface = SubResource("PropPaint")
+
+[node name="Windlass" type="Node3D" parent="Model/Things"]
+position = Vector3(3.3, 3.6, -7)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/windlass/model/model.glb"
+fit_size = Vector3(2, 1.75, 1.4)
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
+
+[node name="FifeRail" type="Node3D" parent="Model/Things"]
+editor_description = "The rail round the foot of the mast, where her ropes are made fast."
+position = Vector3(0, 6.6, 4.7)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/meshy/fife_rail/model/model.glb"
+fit_size = Vector3(1.4, 1.12, 1.4)
+surface = SubResource("PropPaint")
+tint = Color(0.8, 0.68, 0.62, 1)
 
 [node name="Lantern1Hook" type="Node3D" parent="Model/Things"]
 position = Vector3(0, 6.6, 2.7)
@@ -1025,6 +1160,30 @@ surface = SubResource("LampPaint")
 
 [node name="ThingsToBumpInto" type="StaticBody3D" parent="."]
 
+[node name="Hammocks" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(4.5, 5.35, 9.95)
+shape = SubResource("SolidHammocks")
+
+[node name="SmallChest" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(5.2, 4.19, 11.2)
+shape = SubResource("SolidSmallChest")
+
+[node name="KnittingBasket" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(3.42, 4.1, 10.75)
+shape = SubResource("SolidKnittingBasket")
+
+[node name="CaptainsChest" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(-2.1, 7.05, 6.87)
+shape = SubResource("SolidCaptainsChest")
+
+[node name="Windlass" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(3.3, 4.35, -7)
+shape = SubResource("SolidWindlass")
+
+[node name="FifeRail" type="CollisionShape3D" parent="ThingsToBumpInto"]
+position = Vector3(0, 7.15, 4.7)
+shape = SubResource("SolidFifeRail")
+
 [node name="BarrelByTheStores" type="CollisionShape3D" parent="ThingsToBumpInto"]
 position = Vector3(-6, 1.475, 6.85)
 shape = SubResource("SolidBarrelByTheStores")
@@ -1070,11 +1229,11 @@ position = Vector3(5.9, 1.6, -0.5)
 shape = SubResource("SolidMopAndBucket")
 
 [node name="KitBags" type="CollisionShape3D" parent="ThingsToBumpInto"]
-position = Vector3(-5.9, 4.375, 7.15)
+position = Vector3(-5.85, 4.375, 7.75)
 shape = SubResource("SolidKitBags")
 
 [node name="SeaChest" type="CollisionShape3D" parent="ThingsToBumpInto"]
-position = Vector3(-5.9, 4.25, 8.5)
+position = Vector3(-5.8, 4.25, 8.75)
 shape = SubResource("SolidSeaChest")
 
 [node name="CoatStand" type="CollisionShape3D" parent="ThingsToBumpInto"]
@@ -1086,7 +1245,7 @@ position = Vector3(-3.95, 7.075, 5.8)
 shape = SubResource("SolidDeckBarrel")
 
 [node name="DeckCrate" type="CollisionShape3D" parent="ThingsToBumpInto"]
-position = Vector3(0.1, 6.95, 5.75)
+position = Vector3(-3.1, 6.95, 5.8)
 shape = SubResource("SolidDeckCrate")
 
 [node name="Binnacle" type="CollisionShape3D" parent="ThingsToBumpInto"]
