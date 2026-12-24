@@ -287,6 +287,7 @@ script = ExtResource("limbs")
 character = NodePath("../Character")
 ring = NodePath("../../Lantern")
 bar = Vector3(0, 0.215, 0)
+settle = PackedVector3Array(0, 0, 0, 0.015, -0.037, -0.025)
 floor_of = NodePath("../../Rowboat")
 ankles = PackedVector3Array(-0.1, -0.03, -0.6, 0.1, -0.03, -0.62)
 

@@ -18,6 +18,9 @@ const SIDES: PackedStringArray = ["_l", "_r"]
 ## palm stands off it.
 @export var apart: float = 0.085
 @export var palm_gap: float = 0.018
+## Moves each hand from its place, left then right, in the ring's own space: a
+## rig's two hands needn't close the same way, and one can end up over the bar.
+@export var settle: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
 ## How far the fingers close, as a share of a full grip.
 @export_range(0.0, 1.0) var finger_grip: float = 1.0
 ## What the feet rest on, and where each ankle goes in its space, left then
@@ -87,7 +90,8 @@ func place() -> void:
 			# Each hand on its own side of the bar, however the ring's turned.
 			var along: Vector3 = ring.global_basis.x.normalized()
 			along *= -1.0 if along.dot(body.x) < 0.0 else 1.0
-			arm.target = ring.to_global(bar) + along * apart * (i - 0.5) - arm.palm_facing * palm_gap
+			arm.target = ring.to_global(bar) + along * apart * (i - 0.5) - arm.palm_facing * palm_gap \
+					+ ring.global_basis * settle[i]
 			arm.elbow_pole = body * Vector3(0.0, -0.3, 0.2) - arm.palm_facing * 0.3
 		if feet > 0.0 and floor_of != null:
 			var skeleton: Skeleton3D = character.skeleton
