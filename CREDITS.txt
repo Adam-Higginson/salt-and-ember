@@ -79,6 +79,11 @@ The great chain taking up and the children at play in the opening film
 (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
 repository and licensed through the ElevenLabs account.
 
+Nell's kitchen (assets/third_party/elevenlabs/kitchen/: the simmer, the range
+fire, the table and the pot's chime) was generated with ElevenLabs
+(elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept out of the public
+repository and licensed through the ElevenLabs account.
+
 The shrine wood's soundscape (assets/third_party/elevenlabs/shrine_wood/: wind,
 insects, far birds, air, clearing tone, branch, twig, creak, owl, moth, leaf) was
 generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3. Not CC0: kept

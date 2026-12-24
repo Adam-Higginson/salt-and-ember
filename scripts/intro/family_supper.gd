@@ -11,8 +11,8 @@ const THYME: Item = preload("res://data/items/thyme.tres")
 const PAN: Item = preload("res://data/items/saucepan.tres")
 const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
-const CHIME: AudioStream = preload("res://assets/audio/combat/charged.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
+const Serving = preload("res://scripts/visuals/stew_serving.gd")
 ## The Cooking sources the supper pays into (#743).
 const FILLET_XP: StringName = &"herring_fillet"
 const STEW_XP: StringName = &"grans_stew"
@@ -20,6 +20,10 @@ const STEW_XP: StringName = &"grans_stew"
 ## say, and the longest the table waits for her to finish, in seconds.
 const SERVE_SECONDS: float = 2.4
 const SERVE_CAP_SECONDS: float = 12.0
+## Where the stock stands in Nell's pot, and how wide it is, in metres.
+const STOCK_LEVEL: float = 0.133
+const STOCK_RADIUS: float = 0.126
+const BROTH: Color = Color(0.86, 0.4, 0.07)
 
 var board: Counter3D
 var pot: VesselContents
@@ -33,11 +37,18 @@ var _pan: ItemInstance
 ## What a save says is in the pot, until the pot is set up.
 var _saved_pot: Dictionary = {}
 var _feel: PanFeel
-var _shot: Camera3D
 var _dinner: Dinner
 var _over_the_fish: RemarkPlayback = RemarkPlayback.new()
+var _more_to_say: bool = false
+## What the stock becomes once the fish is in.
+var _stew: Node3D
 @onready var _player: Player3D = get_node_or_null(^"../../Player") as Player3D
 @onready var _stock: Node3D = $"../Dressing/Hearth/BlueStewPot"
+@onready var _hands: HandCooking = $HandCooking
+@onready var _fire: OptionalSound3D = $RangeFire
+@onready var _simmer: OptionalSound3D = $Simmer
+@onready var _chime: OptionalSound3D = $GoldenChime
+@onready var _eating: OptionalSound3D = $Eating
 
 
 func _ready() -> void:
@@ -62,6 +73,8 @@ func _has(flag: StringName) -> bool:
 
 
 func _refresh() -> void:
+	if _fire.stream != null and _fire.playing != is_visible_in_tree():
+		_fire.playing = is_visible_in_tree()
 	var active: bool = is_visible_in_tree() and _has(&"home_family_supper") \
 			and _has(&"home_supper_thyme") and Shopping.is_done(Game.dialogue) \
 			and not _has(&"home_supper_served")
@@ -74,6 +87,7 @@ func _refresh() -> void:
 	_feel.set_process(active)
 	if not active:
 		_feel.hush()
+	_stew.visible = _has(&"home_supper_fish_in") and not _has(&"home_supper_served")
 	board.visible = active and not _has(&"home_supper_fish_in")
 	table.enabled = board.visible and not _adding and (not _has(&"home_supper_cut") \
 			or _fillet_on_board() != null)
@@ -127,15 +141,15 @@ func _build() -> void:
 	range_area.describe_interact = _prompt
 	# The hob's cooking feel (steam, ring, glow, chime), on a pot with no hob.
 	_feel = PanFeel.new()
-	_feel.chime_sound = CHIME
+	_feel.sizzle_sound = _simmer.stream
+	_feel.chime_sound = _chime.stream
+	_feel.steams = false # NellsSupper keeps the pot steaming.
 	add_child(_feel)
 	_feel.global_position = _stock.global_position + Vector3.UP * 0.05
 	_feel.follow_pot(_pan, FIRE)
-	_shot = Camera3D.new()
-	add_child(_shot)
-	_shot.position = Vector3(2.65, 1.72, 2.01)
-	_shot.look_at(_stock.global_position + Vector3.UP * 0.16)
-	_shot.fov = 39.0
+	_stew = Serving.potful(STOCK_RADIUS)
+	add_child(_stew)
+	_stew.global_position = _stock.global_position + Vector3.UP * STOCK_LEVEL
 	pot.golden_opened.connect(_ready_to_serve)
 	pot.golden_missed.connect(_missed)
 	if _has(&"home_supper_fish_in"):
@@ -279,7 +293,7 @@ func _use_table(player: Player3D) -> void:
 			bar.select(index)
 			if board.start_chopping(player, tool):
 				var detector: InteractionDetector3D = player.get_node("InteractionDetector") as InteractionDetector3D
-				detector.set_busy("Stop chopping", "Cut when the marker crosses gold")
+				detector.set_busy("Stop chopping", "Cut on gold")
 			return
 
 
@@ -295,6 +309,22 @@ func _filleted(food: ItemInstance) -> void:
 
 # Nell and Clem carry on around you while you cook (supper_talk.dlg).
 func _talk_over_the_fish() -> void:
+	await get_tree().create_timer(1.4, false).timeout
+	if is_visible_in_tree() and not _has(&"home_supper_served"):
+		_say_together(&"start")
+
+
+# Clem asks after the two who aren't there, once the first talk has run its course.
+func _talk_as_you_serve() -> void:
+	_more_to_say = true
+	while _more_to_say and _over_the_fish.is_playing():
+		await get_tree().process_frame
+	if _more_to_say:
+		_say_together(&"wherever")
+	_more_to_say = false
+
+
+func _say_together(section: StringName) -> void:
 	var tree: DialogueTree = DialogueLibrary.find(&"supper_talk")
 	var cast: Dictionary[StringName, Speaker] = {}
 	for path: NodePath in [^"../../Islanders/Neighbours/Nell", ^"../../Islanders/Twin"]:
@@ -303,9 +333,7 @@ func _talk_over_the_fish() -> void:
 			cast[actor.head.who] = actor.head
 	if tree == null or cast.size() < 2:
 		return
-	await get_tree().create_timer(1.4, false).timeout
-	if is_visible_in_tree() and not _has(&"home_supper_served"):
-		_over_the_fish.start(Remark.from_section(tree, &"start"), cast, Game.dialogue)
+	_over_the_fish.start(Remark.from_section(tree, section), cast, Game.dialogue)
 
 
 func _exit_tree() -> void:
@@ -316,6 +344,11 @@ func _process(delta: float) -> void:
 	if _previous >= 0 and not board.is_chopping():
 		_player.toolbar.select(_previous)
 		_previous = -1
+	# It thickens as it cooks: what's in it comes up through the stock.
+	var cooking: Array[ActiveReaction] = pot.get_active_reactions()
+	var through: float = cooking[0].get_fraction() if not cooking.is_empty() \
+			else float(_has(&"home_supper_ready"))
+	(_stew.get_node(^"Garnish") as Node3D).position.y = lerpf(-0.013, 0.001, through)
 	if not _has(&"home_supper_thyme_in") or not _player.controls_enabled:
 		return
 	pot.tick(delta)
@@ -362,12 +395,22 @@ func _cook(player: Player3D) -> void:
 		return
 	if _has(&"home_supper_ready"):
 		pot.remove_element(FIRE)
-		_over_the_fish.stop()
+		_adding = true
+		_refresh()
 		var stew: ItemInstance = pot.get_contents()[0]
+		_hands.shot = _hands.get_node(^"WhileYouServe") as Marker3D
+		_talk_as_you_serve()
+		await _hands.ladle(player, Serving.empty_bowl(), BROTH)
+		player.controls_enabled = false
+		# Nobody is cut off for being quick with the ladle.
+		var patience: SceneTreeTimer = get_tree().create_timer(SERVE_CAP_SECONDS, false)
+		while (_over_the_fish.is_playing() or _more_to_say) and patience.time_left > 0.0:
+			await get_tree().process_frame
+		_more_to_say = false
+		_over_the_fish.stop()
 		Game.dialogue.set_flag(&"home_stew_stars", stew.quality)
 		Game.crafts.grant(Crafts.COOKING, STEW_XP, Crafts.share_of_stars(stew.quality),
 				_stock.global_position + Vector3.UP * 0.7)
-		player.controls_enabled = false
 		# The pot's bubble names the dish, gold only if the moment was caught.
 		_feel.show_done(stew, PanFeel.DONE_COLOUR if _has(&"home_supper_missed") else PanFeel.GOLD)
 		await _nell_says_it()
@@ -375,6 +418,8 @@ func _cook(player: Player3D) -> void:
 		_dinner = Dinner.new()
 		add_child(_dinner)
 		_dinner.serve(get_parent() as Node3D, player)
+		if _eating.stream != null:
+			_eating.play(0.0)
 		return
 	var thyme: bool = _has(&"home_supper_fish_in")
 	var wanted: Item = THYME if thyme else FILLET
@@ -395,21 +440,10 @@ func _cook(player: Player3D) -> void:
 		return
 	_adding = true
 	_refresh()
-	player.face_towards(_stock.global_position)
-	player.controls_enabled = false
-	player.camera_rig.hold_shot(_shot, true)
-	var piece: Node3D = ItemModel.food(food.item, 0.17)
-	add_child(piece)
-	piece.global_position = _stock.global_position + global_basis * Vector3(-0.22, 0.39, -0.52)
-	var end: Vector3 = _stock.global_position + Vector3.UP * 0.1
-	var toss: Tween = create_tween()
-	toss.tween_property(piece, "global_position", end - global_basis.z * 0.22 + Vector3.UP * 0.39,
-			0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	toss.tween_property(piece, "global_position", end, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await toss.finished
-	piece.queue_free()
-	player.camera_rig.release_shot()
-	player.controls_enabled = true
+	if thyme:
+		await _hands.add(player, food)
+	else:
+		await _hands.drop_in(player, food)
 	pot.add_item(food)
 	_adding = false
 	Game.dialogue.set_flag(&"home_supper_thyme_in" if thyme else &"home_supper_fish_in")

@@ -183,7 +183,24 @@ func _burst(burst_name: String, count: int, speed: float, size: Vector2) -> CPUP
 	flat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	flat.vertex_color_use_as_albedo = true
+	# Round, soft-edged drops: a bare quad flies about as a square of paper.
+	flat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flat.albedo_texture = _drop()
 	quad.material = flat
 	burst.mesh = quad
 	add_child(burst)
 	return burst
+
+
+static func _drop() -> GradientTexture2D:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.8), Color(1, 1, 1, 0)])
+	var drop: GradientTexture2D = GradientTexture2D.new()
+	drop.gradient = fade
+	drop.width = 32
+	drop.height = 32
+	drop.fill = GradientTexture2D.FILL_RADIAL
+	drop.fill_from = Vector2(0.5, 0.5)
+	drop.fill_to = Vector2(0.5, 0.0)
+	return drop

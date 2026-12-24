@@ -19,7 +19,52 @@ class Dishes:
 	var shadows: Texture2D
 
 
-func _paint(kind: StringName) -> ShaderMaterial:
+## An empty bowl of the same pottery, for ladling into.
+static func empty_bowl() -> Node3D:
+	var bowl: Node3D = Node3D.new()
+	var clay: Shapes = Shapes.new()
+	clay.pottery()
+	clay.finish(bowl, _paint(&"porcelain"))
+	return bowl
+
+
+## The stew in a pot [param radius] across the middle: broth, and what floats in it.
+static func potful(radius: float) -> Node3D:
+	var pot: Node3D = Node3D.new()
+	var solids: Shapes = Shapes.new()
+	solids.garnish()
+	var garnish: MeshInstance3D = solids.finish(pot, _paint(&"floating"))
+	garnish.name = "Garnish"
+	garnish.scale = Vector3(radius / 0.107, 1.0, radius / 0.107)
+	var broth: ShaderMaterial = _paint(&"broth")
+	broth.set_shader_parameter(&"contacts", ImageTexture.create_from_image(solids.contacts))
+	broth.set_shader_parameter(&"radius", radius)
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.002
+	disc.material = broth
+	var liquid: MeshInstance3D = MeshInstance3D.new()
+	liquid.mesh = disc
+	pot.add_child(liquid)
+	return pot
+
+
+## Wisps of steam [param size] metres wide and high, standing on their own middle.
+static func wisps(size: Vector2, offset: float = 0.0) -> MeshInstance3D:
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = size
+	var vapour: ShaderMaterial = ShaderMaterial.new()
+	vapour.shader = preload("res://scripts/visuals/stew_steam.gdshader")
+	vapour.set_shader_parameter(&"offset", offset)
+	quad.material = vapour
+	var steam: MeshInstance3D = MeshInstance3D.new()
+	steam.mesh = quad
+	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return steam
+
+
+static func _paint(kind: StringName) -> ShaderMaterial:
 	var paint: ShaderMaterial = ShaderMaterial.new()
 	paint.shader = PAINT
 	if kind != &"":
@@ -62,16 +107,8 @@ func set_table(seat: int, shared: Dishes) -> void:
 	_stock.set_shader_parameter(&"contacts", shared.shadows)
 	_food.rotation.y = seat * 2.1
 
-	_steam = MeshInstance3D.new()
-	var wisps: QuadMesh = QuadMesh.new()
-	wisps.size = Vector2(0.24, 0.21)
-	var vapour: ShaderMaterial = ShaderMaterial.new()
-	vapour.shader = preload("res://scripts/visuals/stew_steam.gdshader")
-	vapour.set_shader_parameter(&"offset", float(seat)*4.1)
-	wisps.material = vapour
-	_steam.mesh = wisps
+	_steam = wisps(Vector2(0.24, 0.21), float(seat) * 4.1)
 	_steam.position.y = 0.105
-	_steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_food.add_child(_steam)
 
 	add_child(_scoop)

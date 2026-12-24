@@ -31,6 +31,8 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## slides, in this node's space. Without one the cook stands on the floor.
 @export var step: Node3D
 @export var step_slides: Vector3 = Vector3.ZERO
+## Whether the step can be seen when nobody is on it: a stool by the stove, not a drawer.
+@export var step_stays_out: bool = false
 ## How far from the pot the cook stands, in metres, and how far they lean in from there:
 ## the stove keeps their feet off, and a child's arm is only so long.
 @export var stands_off: float = 0.46
@@ -66,7 +68,7 @@ func _ready() -> void:
 	add_child(_voice)
 	if step != null:
 		_step_in = step.position
-		step.hide()
+		step.visible = step_stays_out
 
 
 # Being lifted wears off unless it's kept up (see [member CharacterModel.board_lift]).
@@ -86,6 +88,25 @@ func add(player: Player3D, item: ItemInstance) -> void:
 	else:
 		await shake(item.item.color)
 	await lower(thing)
+	await _end(player)
+
+
+## Slides [param item] in whole, for something that goes in as one piece: a fillet.
+func drop_in(player: Player3D, item: ItemInstance) -> void:
+	await _begin(player)
+	var thing: Node3D = ItemModel.build(item)
+	await lift(player, thing)
+	var fall: Tween = create_tween().set_parallel()
+	for hold: HandHold in _holds:
+		fall.tween_property(hold, ^"amount", 0.0, 0.3)
+	fall.tween_property(thing, ^"position", _near(rim - 0.09), 0.3) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await fall.finished
+	_plop(-7.0, 0.8)
+	thing.hide()
+	_let_go()
+	thing.queue_free()
+	await _wait(0.4)
 	await _end(player)
 
 
@@ -305,6 +326,9 @@ func _end(player: Player3D) -> void:
 
 
 func _set_aside(player: Player3D, aside: bool) -> void:
+	var duellist: Duellist = player.get_node_or_null(^"Duellist") as Duellist
+	if duellist != null:
+		duellist.knife_put_by = aside
 	for node: Node in player.find_children("*", "Node3D", true, false):
 		if node is CarriedStack3D:
 			(node as CarriedStack3D).put_aside = aside
@@ -330,7 +354,7 @@ func _climb_up(player: Player3D, up: bool) -> void:
 		go.tween_property(model, ^"position:z", -leans_in if up else 0.0, 0.4)
 	await go.finished
 	if not up:
-		step.hide()
+		step.visible = step_stays_out
 
 
 # Lets it run from [param from] down to [param to], the height of what it falls into.
