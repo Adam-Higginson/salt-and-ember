@@ -391,4 +391,19 @@ func test_leaving_while_scenes_are_being_read_waits_for_them() -> void:
 	assert_array(_flow._pending).is_not_empty()
 	_flow.get_parent().remove_child(_flow)
 	assert_array(_flow._pending).is_empty()
+	for path: String in paths:
+		# Nobody is still waiting to collect it.
+		assert_int(ResourceLoader.load_threaded_get_status(path)).is_equal(
+				ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
 	add_child(_flow)
+
+
+func test_the_journal_is_read_once_the_first_scene_is_up_and_kept() -> void:
+	ThirdPartyModel.reads_at_once = false
+	_flow.beats = [_beat(&"a")]
+	_flow.begin()
+	assert_bool(await wait_for_signal(_flow.finished)).is_true()
+	ThirdPartyModel.reads_at_once = true
+	assert_object(_flow._journal).is_not_null()
+	_flow._journal.finish()
+	assert_array(_flow._journal._held).is_not_empty()
