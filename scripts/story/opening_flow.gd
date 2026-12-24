@@ -232,6 +232,9 @@ func begin() -> void:
 		var ashore: bool = straight_back and _is_saved_ashore()
 		if ashore:
 			paths = [Opening.ISLAND_SCENE]
+		elif Boot.has_saved_voyage():
+			# Any voyage can be picked from the title, and an older one goes back here.
+			paths.append(SHIP_SCENE)
 		loaded = await _load_scenes(paths)
 		if loaded.is_empty():
 			return

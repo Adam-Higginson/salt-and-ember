@@ -204,6 +204,12 @@ func is_kicking() -> bool:
 	return beat == Beat.KICKING
 
 
+## Puts away what drifts by, once you've left it behind.
+func clear_the_water() -> void:
+	lifeboat.hide()
+	barrel.hide()
+
+
 ## He calls out, and the bell answers him.
 func call_out() -> void:
 	if beat != Beat.KICKING or course.seconds - _called_at < 5.0:
@@ -376,8 +382,7 @@ func _on_cue(cue: StringName, args: PackedStringArray) -> void:
 		_glide.kill()
 		course.at = _just_off_her(1.6)
 		course.heading = _dead_ahead()
-		lifeboat.hide()
-		barrel.hide()
+		clear_the_water()
 		sounds.lee()
 		await _wait(1.4)
 		if beat == Beat.HER_SIDE:

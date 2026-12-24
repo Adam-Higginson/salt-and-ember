@@ -79,7 +79,8 @@ func capture() -> Dictionary:
 		"toolbar": player.toolbar.to_dict(),
 		"props": Kept.capture(film.ship),
 	}
-	data["doing"] = "A ship in the fog" if Game.dialogue.is_set(LostShip.FOUND) else "Adrift"
+	var found: bool = Game.dialogue.is_set(LostShip.FOUND) or Game.dialogue.is_set(LostShip.ABOARD)
+	data["doing"] = "A ship in the fog" if found else "Adrift"
 	return data
 
 

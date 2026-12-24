@@ -141,9 +141,9 @@ var paying: bool = false
 
 var _spirit: LanternSpirit
 var _model: CharacterModel
-var _hip: Node3D = Node3D.new()
+var _hip: Node3D
 ## What carries him down as he falls to the table.
-var _fall: Node3D = Node3D.new()
+var _fall: Node3D
 var _clock: float = 0.0
 var _said: Dictionary[StringName, bool] = {}
 var _clinging: bool = false
@@ -173,6 +173,9 @@ var _gathering: Tween
 func _ready() -> void:
 	_spirit = player.get_node(^"LanternSpirit") as LanternSpirit
 	_model = player.get_node(^"Model/Character") as CharacterModel
+	# Made here and not above, or a ship that never joins the tree would leave them behind.
+	_hip = Node3D.new()
+	_fall = Node3D.new()
 	_hip.position = HIP
 	player.get_node(^"Model").add_child(_hip)
 	on_the_table.get_parent().add_child(_fall)
@@ -281,6 +284,8 @@ func begin() -> bool:
 	_spirit.weakest_flame = 0.12
 	_spirit.comes_round_in = COMES_ROUND
 	stand()
+	if _is(FOUND) or _is(ABOARD):
+		adrift.clear_the_water()
 	if not _is(ABOARD):
 		_come_up()
 	elif _is(DONE):
@@ -523,8 +528,9 @@ func _light_the_name() -> void:
 	flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)
 	flash.tween_method(name_board.set_lightning, 1.0, 0.0, 1.3).set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_CUBIC)
-	if climb.is_climbing() and not _said.has(&"card"):
-		_said[&"card"] = true
+	if climb.is_climbing() and not _said.has(&"end_of_prologue"):
+		# Not "card": that is what he says about the soup.
+		_said[&"end_of_prologue"] = true
 		var words: Tween = create_tween()
 		words.tween_property(card, ^"modulate:a", 1.0, 0.5)
 		words.tween_interval(2.6)
@@ -930,6 +936,10 @@ func _gone_quiet() -> void:
 func _last_words() -> void:
 	sounds.music = false
 	await _play(&"who_are_you")
+	if not finished.get_connections().is_empty():
+		# It ends on black, and stays there for whatever comes next.
+		await get_tree().process_frame
+		fade.cover_now()
 	finished.emit()
 
 
