@@ -97,10 +97,14 @@ nell: And past that crab, too. Your gran would have liked to see it.
 -> cooking
 
 ~ fish
-? not home_supper_herring
+? not home_supper_herring and not home_tom_told
 nell: Tom has herring, down on the promenade.
-? not home_supper_spice
+? not home_supper_herring and home_tom_told
+nell: Tom will lend you his net. He keeps it by the waterfall.
+? not home_supper_spice and not home_jo_told
 nell: Jo has the spice, up at the store.
+? not home_supper_spice and home_jo_told
+nell: Jo's crate is still down on the west beach, crab and all.
 ? not has_cleaning_bag
 -> offer
 -> END

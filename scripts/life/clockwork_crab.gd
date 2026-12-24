@@ -25,6 +25,9 @@ const WET: float = 0.12
 const TURN: float = 2.0
 const TURN_SPEED: float = 5.0
 const STEP_RATE: float = 17.0
+## How quickly it settles to the slope it is on, and how far its feet press into the sand.
+const SETTLE: float = 9.0
+const PRESS: float = 0.012
 
 var item: ItemInstance = null
 var left: float = RUN_SECONDS
@@ -110,7 +113,18 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var went: float = (global_position - before).slide(Vector3.UP).length()
 	_stuck = _stuck + delta if not turning and went < pace * delta * 0.3 else 0.0
+	_lie_along_the_ground(delta)
 	_scuttle(delta)
+
+
+# Stands it on the slope, so that no foot hangs in the air.
+func _lie_along_the_ground(delta: float) -> void:
+	var up: Vector3 = get_floor_normal() if is_on_floor() else Vector3.UP
+	var local_up: Vector3 = (global_basis.inverse() * up).normalized()
+	var wanted: Quaternion = Quaternion(Vector3.UP, local_up)
+	_model.quaternion = _model.quaternion.slerp(wanted, 1.0 - exp(-SETTLE * delta))
+	# The ball it rolls on touches the slope beside its middle, not under it.
+	_model.position = Vector3.UP * RADIUS - _model.basis.y * (RADIUS + PRESS)
 
 
 # Round to one side, and the other side the next time, so it never paces a corner.

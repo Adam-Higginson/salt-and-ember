@@ -7,7 +7,7 @@
 script = ExtResource("1_item")
 id = &"strong_bait"
 display_name = "Strong Bait"
-lore = "Three pinches. Anything that likes fish stays with it twice as long. Keep the lid on."
+lore = "Three pinches. Anything that likes fish stays with it twice as long."
 color = Color(0.53, 0.66, 0.47, 1)
 model_path = "res://scenes/prototype/props/goods/bait_tin.tscn"
 model_size = Vector3(0.22, 0.16, 0.16)

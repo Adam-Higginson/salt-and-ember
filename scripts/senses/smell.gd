@@ -106,9 +106,9 @@ static func best_for(tree: SceneTree, from: Vector3, nose: float = 1.0,
 		var draw: float = 1.0
 		if pull.is_valid():
 			draw = pull.call(smell)
-		var left: float = smell.strength * nose * draw - smell.flat_distance(from)
-		if left > most:
-			most = left
+		var reaches: float = smell.strength * nose * draw - smell.flat_distance(from)
+		if reaches > most:
+			most = reaches
 			best = smell
 	return best
 

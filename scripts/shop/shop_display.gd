@@ -19,6 +19,10 @@ const HELD_AWAY: float = 1.34
 ## writing is under it.
 const HELD_TALL: float = 0.36
 const HELD_FOOT: float = 0.59
+## The render layer of what is in the hand, so that it alone gets [constant HAND_LIGHT].
+const IN_HAND: int = 1 << 18
+const HAND_LIGHT: Color = Color(1.0, 0.86, 0.7)
+const HAND_ENERGY: float = 1.3
 
 var _counter: ShopCounter
 var _state: DialogueState = null
@@ -56,9 +60,12 @@ var _accept: Button = Button.new()
 var _decline: Button = Button.new()
 var _sell: Button = Button.new()
 var _selling: bool = false
-# Casts a shadow and is never seen: the customer's own, on what they hold up. Their
-# body is hidden at the counter, and a low sun behind it bleached pale things white.
-var _shadow: MeshInstance3D = MeshInstance3D.new()
+# What's in the hand has a light of its own, and the sun leaves it alone: a low sun behind
+# the customer bleached pale things white, and the stall's shadows turned the rest black.
+var _hand_light: OmniLight3D = OmniLight3D.new()
+# The parts of what's held, and the layers and shadow they go back to.
+var _lit_parts: Dictionary[GeometryInstance3D, Vector2i] = {}
+var _suns: Array[DirectionalLight3D] = []
 var _home: Transform3D
 var _interpolation: Node.PhysicsInterpolationMode
 var _lifted: Transform3D
@@ -72,11 +79,12 @@ func _ready() -> void:
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.albedo_color = Color(1.0, 0.77, 0.27, 0.45)
-	_shadow.mesh = BoxMesh.new()
-	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_shadow.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_shadow.hide()
-	add_child(_shadow)
+	_hand_light.light_color = HAND_LIGHT
+	_hand_light.light_cull_mask = IN_HAND
+	_hand_light.light_specular = 0.15
+	_hand_light.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_hand_light.hide()
+	add_child(_hand_light)
 	layer = 15
 	hide()
 	_dress()
@@ -503,7 +511,7 @@ func _inspect() -> void:
 	var held: Vector3 = bounds.size * size
 	# How much of the world, top to bottom, the camera sees a metre away.
 	var seen: float = 2.0 * tan(deg_to_rad(_camera.fov) * 0.5)
-	var away: float = maxf(held[held.max_axis_index()] * HELD_AWAY, held.y / (HELD_TALL * seen))
+	var away: float = maxf(held[held.max_axis_index()] * HELD_AWAY, held.y / (HELD_TALL * seen)) / good.held_size
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var down: float = minf(0.5, HELD_FOOT - held.y / (away * seen) * 0.5)
 	var at: Vector3 = _camera.project_position(screen * Vector2(0.5, down), away)
@@ -514,11 +522,7 @@ func _inspect() -> void:
 	_interpolation = good.physics_interpolation_mode
 	good.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_amount = 0.0
-	# Between the thing and the camera, grown as it's lifted (see _process).
-	var across: float = held[held.max_axis_index()] * 2.5
-	(_shadow.mesh as BoxMesh).size = Vector3(across, across, 0.01)
-	_shadow.global_transform = Transform3D(_camera.global_basis.orthonormalized(),
-			_camera.project_position(screen * Vector2(0.5, down), away * 0.5))
+	_light_hand(good, at, away)
 	_describe(good)
 	_lines.anchor_top = 0.51
 	_shade.modulate.a = 1.0
@@ -607,15 +611,14 @@ func _process(delta: float) -> void:
 		pose = _lifted.scaled_local(Vector3.ONE * maxf(0.001, t))
 		pose.origin.y -= (1.0 - t) * 0.32
 	_selected.global_transform = pose
-	_shadow.visible = t > 0.0
-	_shadow.scale = Vector3.ONE * maxf(0.001, t)
+	_hand_light.light_energy = HAND_ENERGY * t
 	if _returning and _amount <= 0.0:
 		_put_back()
 		_browse()
 
 
 func _put_back() -> void:
-	_shadow.hide()
+	_unlight_hand()
 	_selected.global_transform = _home
 	_selected.physics_interpolation_mode = _interpolation
 	_selected.reset_physics_interpolation()
@@ -623,6 +626,38 @@ func _put_back() -> void:
 	if _traded:
 		_selected = null
 		_stock()
+
+
+# Lights what's held from over the customer's left shoulder, and nothing else.
+func _light_hand(good: ShopGood, at: Vector3, away: float) -> void:
+	for node: Node in good.find_children("*", "GeometryInstance3D", true, false):
+		var part: GeometryInstance3D = node as GeometryInstance3D
+		_lit_parts[part] = Vector2i(part.layers, part.cast_shadow)
+		part.layers = IN_HAND
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+		var sun: DirectionalLight3D = node as DirectionalLight3D
+		if sun.light_cull_mask & IN_HAND:
+			sun.light_cull_mask &= ~IN_HAND
+			_suns.append(sun)
+	var facing: Basis = _camera.global_basis.orthonormalized()
+	_hand_light.global_position = at + facing * (Vector3(-0.55, 0.6, 0.9) * away)
+	_hand_light.omni_range = away * 4.0
+	_hand_light.light_energy = 0.0
+	_hand_light.show()
+
+
+func _unlight_hand() -> void:
+	_hand_light.hide()
+	for part: GeometryInstance3D in _lit_parts:
+		if is_instance_valid(part):
+			part.layers = _lit_parts[part].x
+			part.cast_shadow = _lit_parts[part].y as GeometryInstance3D.ShadowCastingSetting
+	_lit_parts.clear()
+	for sun: DirectionalLight3D in _suns:
+		if is_instance_valid(sun):
+			sun.light_cull_mask |= IN_HAND
+	_suns.clear()
 
 
 ## Leave the counter, putting back anything still in hand.
@@ -669,5 +704,6 @@ func _restore_view() -> void:
 
 
 func _exit_tree() -> void:
+	_unlight_hand()
 	if _session != null:
 		_end_browsing()

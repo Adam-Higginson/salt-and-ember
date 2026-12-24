@@ -107,6 +107,10 @@ func buy(item_id: StringName) -> Result:
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
 	_put_by = not row.put_by_while.is_empty() \
 			and DialogueCondition.holds(row.put_by_while, dialogue)
+	if _put_by and _buys_back(row.item):
+		# Nell has that one, so it isn't one you could bring back to sell.
+		var back: StringName = Shop.bought_flag(shop.id, row.item)
+		dialogue.set_flag(back, dialogue.value(back) + 1)
 	if not row.worn and not _put_by:
 		_hand_over(row.item, row.quality)
 	_run(row)
@@ -190,6 +194,11 @@ func _to_spare(want: ShopWant) -> int:
 	if want.most > 0:
 		spare = mini(spare, want.most - dialogue.value(Shop.bought_flag(shop.id, want.item)))
 	return maxi(0, spare)
+
+
+func _buys_back(item_id: StringName) -> bool:
+	var want: ShopWant = shop.want_for(item_id)
+	return want != null and want.only_its_own
 
 
 func _prepaid(row: ShopStock) -> bool:

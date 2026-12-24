@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 id = &"chain_spool"
 display_name = "Longer Chain"
-lore = "Five metres more for your gran's launchers. Rings that were too far, aren't."
+lore = "Five metres more for your gran's launchers. It reaches the rings that were too far."
 color = Color(0.88, 0.65, 0.24, 1)
 model_path = "res://scenes/prototype/props/goods/chain_spool.tscn"
 model_size = Vector3(0.3, 0.28, 0.42)

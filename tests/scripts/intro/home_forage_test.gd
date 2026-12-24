@@ -185,6 +185,12 @@ func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
 		Game.pockets.earn(counter.shop.row_for(item).price)
 		assert_int(buying.buy(item)).is_equal(ShopSession.Result.BOUGHT)
 		assert_str(buying.describe(ShopSession.Result.BOUGHT, item)).contains("Nell")
+		# Nell has it: one you caught isn't the one he sold, so he won't buy that back.
+		player.toolbar.take_item(0)
+		player.toolbar.add(ItemInstance.new(load("res://data/items/%s.tres" % item) as Item))
+		assert_int(buying.sell(item)).is_not_equal(ShopSession.Result.SOLD)
+		player.toolbar.take_item(0)
+		player.toolbar.add(ItemInstance.new(onion))
 		buying.close()
 		assert_bool(state.is_set(sale)).is_true()
 		counter.display.close()

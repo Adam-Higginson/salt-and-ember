@@ -10,6 +10,8 @@
 -> nells_herring
 ? home_fished and not home_fished_told
 -> been_fishing
+? home_family_supper and not home_supper_herring and not home_supper_cut
+-> net_again
 ? talked.fisherman >= 2
 fisherman: Hello again. What can I do for you?
 ? else
@@ -42,6 +44,11 @@ set home_tom_told
 fisherman: Stew night, is it? They're six coins each today. The boats hardly found any.
 fisherman: If you're short, my net's by the waterfall. Borrow it.
 -> END
+
+# Every time after, while hers is still missing: how to get one for nothing.
+~ net_again
+fisherman: The net's still by the waterfall, if you want it.
+-> ask
 
 ~ ask
 - (Ask if he needs a hand) -> crabs
