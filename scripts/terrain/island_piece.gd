@@ -22,7 +22,8 @@ const MAP_GROUP: StringName = &"island_map_piece"
 const ROCK_GROUP: StringName = &"island_rock"
 ## The physics layer of what stands solid on the island (#495). The player
 ## collides with it; the camera and sight lines don't, so a trunk beside a
-## path never pulls the view in.
+## path never pulls the view in. On the night climb the camera does stop at thick
+## trunks, through a layer of their own ([constant TreePlanter.LENS_LAYER]).
 const SOLID_LAYER: int = 1 << 3
 ## How many sides a piece's solid column has.
 const SOLID_SIDES: int = 12
