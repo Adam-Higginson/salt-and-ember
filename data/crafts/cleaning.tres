@@ -15,12 +15,10 @@ thresholds = Array[int]([24, 70])
 sources = Dictionary[StringName, int]({
 &"home_clean_kitchen": 12,
 &"home_clean_door": 12,
-&"home_clean_front_left": 6,
-&"home_clean_front_right": 6,
-&"home_clean_rear_left": 6,
-&"home_clean_rear_right": 6,
-&"home_clean_stair": 6,
-&"home_clean_landing": 6
+&"home_clean_front_left": 10,
+&"home_clean_front_right": 10,
+&"home_clean_landing": 10,
+&"home_clean_bucket": 6
 })
 home_path = Array[StringName]([&"home_clean_kitchen", &"home_clean_door"])
 worst_share = 1.0

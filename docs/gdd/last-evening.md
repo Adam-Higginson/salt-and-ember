@@ -119,7 +119,8 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order, no coins, no hands needed.** Tom and Jo each hand theirs over in a line the first time you go to the counter, before you can browse (a shop's **Errand**). Jo adds the lamp for the wood.
 - **Planned, not built: buy the fish or catch it.** Nell asks only for a fish. Tom sells one for coins, which come from other quests or from looking round the island; catching one is free but takes longer. There must always be a way to get one with an empty purse, and supper mentions how you came by it. It replaces Tom handing the herring over. The fishing is being tried on the test beach first (#873).
-- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, all from one chest once the whole house is done.
+- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, the coins from one chest once the house is done.
+- **Five things to clean, and one bucket (#951):** the kitchen window and the mud by the front door, then the two windows and one patch of mud in the twins' own room. The landing and Nell's room are already clean. The same water does them all, browner each time, and is rinsed in but never tipped indoors. It's poured away once, outside by Nell's step (`NellsBucketSpot`), and that unlocks the chest and her thanks. Not on the storm night.
 - **Grandad's knife** is given at the kitchen table, just before you use it.
 - **The chest upstairs** holds the twins' passage money, to find and leave where it is.
 - **Older voyages** saved part-way through the cleaning, the shopping or the lamp errand carry on, and keep what they had bought.
