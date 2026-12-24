@@ -88,3 +88,42 @@ func test_a_snapshot_puts_the_ground_back_exactly() -> void:
 	IslandCurve.restore(terrain.data, before)
 	assert_float(GroundSnap.height_at(terrain, 12.0, 12.0)).is_equal_approx(2.0, 0.01)
 	assert_int(terrain.data.get_control_base_id(Vector3(12.0, 0.0, 12.0))).is_equal(0)
+
+
+func test_a_second_copy_takes_what_the_first_has_drawn_and_builds_nothing() -> void:
+	var line: IslandCurve = _curve([Vector3(0, 0, 0), Vector3(5, 0, 0)])
+	var drawn: Node3D = Node3D.new()
+	Unsaved.keep_in_world(line, drawn)
+	var second: IslandCurve = _copy_of(line)
+	assert_bool(second.take_over(line)).is_true()
+	assert_object(drawn.get_parent()).is_same(second)
+	add_child(second)
+	# Rebuilding would have cleared it. What depends on the line still hears it's there.
+	assert_bool(is_instance_valid(drawn)).is_true()
+	assert_int(_rebuilds).is_equal(1)
+	# Changed later, it draws itself like any other.
+	second.rebuild()
+	assert_bool(is_instance_valid(drawn)).is_false()
+
+
+func test_a_copy_that_differs_takes_nothing() -> void:
+	var line: IslandCurve = _curve([Vector3(0, 0, 0), Vector3(5, 0, 0)])
+	var drawn: Node3D = Node3D.new()
+	Unsaved.keep_in_world(line, drawn)
+	var moved: IslandCurve = _copy_of(line)
+	moved.curve.set_point_position(1, Vector3(6, 0, 0))
+	var reseeded: IslandCurve = _copy_of(line)
+	reseeded.seed_value = 9
+	var elsewhere: IslandCurve = _copy_of(line)
+	elsewhere.position.x = 1.0
+	for other: IslandCurve in [moved, reseeded, elsewhere] as Array[IslandCurve]:
+		assert_bool(other.take_over(line)).is_false()
+	assert_object(drawn.get_parent()).is_same(line)
+
+
+func _copy_of(line: IslandCurve) -> IslandCurve:
+	var copy: IslandCurve = auto_free(IslandCurve.new())
+	copy.curve = line.curve.duplicate() as Curve3D
+	_rebuilds = 0
+	copy.rebuilt.connect(func() -> void: _rebuilds += 1)
+	return copy

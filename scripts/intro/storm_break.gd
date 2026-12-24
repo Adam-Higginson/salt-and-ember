@@ -69,7 +69,8 @@ var _last: LastLight = LastLight.new()
 
 
 func _enter_tree() -> void:
-	# Before any of it is built. Home is only looked at here, so it needn't be solid (#982).
+	# Before any of it is built. Home is only looked at here, so what's slow to make solid
+	# needn't be (#982).
 	(get_node(^"Island/Terrain") as Terrain3D).collision_mode = Terrain3DCollision.DISABLED
 	(get_node(^"Island/BackLanding") as LandingRocks).solid = false
 	for piece: Node in get_node(^"Island/Objects").find_children("*", "IslandPiece", true, false):

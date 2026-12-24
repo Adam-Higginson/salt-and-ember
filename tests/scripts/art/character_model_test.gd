@@ -1197,3 +1197,23 @@ func test_seated_hand_lift_matches_at_contact_and_leaves_the_standing_pose_alone
 				assert_float(rad_to_deg(sitting.get_angle())).is_equal_approx(12.0, 0.01)
 			if key == 1 and track in [2, 3]:
 				assert_float(sitting.get_angle()).is_greater(0.0)
+
+
+func test_hair_held_from_one_place_to_the_next_is_not_made_again() -> void:
+	var made: Array[int] = [0]
+	var make: Callable = func() -> ArrayMesh:
+		made[0] += 1
+		return ArrayMesh.new()
+	var body: ArrayMesh = ArrayMesh.new()
+	var made_from: Array = [body.get_instance_id(), &"a test's hair"]
+	var worn: ArrayMesh = CharacterModel._shared_hair(made_from, make)
+	var held: Array[Resource] = CharacterModel.hair_about()
+	assert_bool(held.has(worn) and held.has(body)).is_true()
+	# Whoever wore it has gone.
+	worn = null
+	worn = CharacterModel._shared_hair(made_from, make)
+	assert_int(made[0]).is_equal(1)
+	worn = null
+	held.clear()
+	assert_object(CharacterModel._shared_hair(made_from, make)).is_not_null()
+	assert_int(made[0]).is_equal(2)
