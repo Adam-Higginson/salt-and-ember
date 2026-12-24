@@ -98,6 +98,7 @@ signal _beat_over
 var overture: Overture = null
 # The title's own world (see [TitleWaters]), until something is opened from it.
 var _title_world: TitleWaters = null
+var _new_game_asked: bool = false
 # What's wanted after the title, held so it isn't let go and read again.
 var _rest: Array[PackedScene] = []
 var _rest_read: bool = false
@@ -352,10 +353,11 @@ func _play_the_title() -> bool:
 		_show_loading()
 		while not _rest_read:
 			await get_tree().process_frame
-		# Whatever was read ahead for the island isn't what this voyage opens on.
+		# What was being read for the island isn't what this voyage opens on. Let it
+		# finish while the bar moves: stopping it would freeze the game for as long.
 		beats = _beats_from_the_save()
 		if beats[0].id != &"home_waters":
-			_art.finish()
+			await _wait_for_art()
 			_art = null
 			await _read_art(beats[0].scene)
 		return true
@@ -365,16 +367,23 @@ func _play_the_title() -> bool:
 
 # Everything a new game or a save goes on to, while the title waits to be answered.
 func _read_the_rest(home: PackedScene) -> void:
-	if not Seeding.is_on() and not ThirdPartyModel.reads_at_once:
-		_art = SceneArt.new()
-		_art.start(SceneArt.everything_in(home))
-	_read_journal()
 	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
 	if Boot.has_saved_voyage():
 		# Any voyage can be picked from the title, and an older one goes back here.
 		paths.append(SHIP_SCENE)
-	_rest = await _load_scenes(paths)
+	# One after another and with no helpers: all at once, they held the title up for
+	# half a second as they came in, and there's no hurry here.
+	for path: String in paths:
+		if not Seeding.is_on() and ResourceLoader.load_threaded_request(path) == OK:
+			_pending.append(path)
+		_rest.append(await _request(path, 0, 1))
+		if not is_inside_tree():
+			return
+	if not Seeding.is_on() and not ThirdPartyModel.reads_at_once:
+		_art = SceneArt.new()
+		_art.start(SceneArt.everything_in(home))
 	_rest_read = true
+	_read_journal()
 
 
 # In the dark the title has gone into. The credit is a few words on black with the sea
@@ -577,15 +586,6 @@ func _play(beat: FlowBeat) -> void:
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
-	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
-		VoyageSlots.being_played = false
-		HomeKeeper.returning = {}
-		CoveKeeper.returning = {}
-		Ambush.lost = false
-		# Left over if the last night was quit before it had opened.
-		NightCheckpoint.continuing = false
-		NightCheckpoint.trying = &""
-		_dress_the_title((next as HomeWaters).title, (next as HomeWaters).boat)
 	_remove_scene()
 	if not first:
 		# Under the cover. The next scene may read a save as it comes in, and the
@@ -691,10 +691,8 @@ func _dress_the_title(title: HomeTitle, boat: Node3D) -> void:
 	title.voyage_menu.continue_requested.connect(_continue_voyage)
 	# Only a new game the player asked for takes a slot: the title can also be
 	# passed over (see [method HomeTitle.skip]).
-	title.voyage_menu.new_game_requested.connect(func() -> void:
-		title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT))
-	if _title_world != null:
-		title.pulling_back.connect(_on_beat_done, CONNECT_ONE_SHOT)
+	title.voyage_menu.new_game_requested.connect(func() -> void: _new_game_asked = true)
+	title.pulling_back.connect(_on_title_over, CONNECT_ONE_SHOT)
 	title.look_offset.x = 0.57
 	title.shot_offset = Vector3(-0.42, -0.28, -1.04)
 	title.hide_3d_while_held.append(boat.get_node(^"OarStarboard") as Node3D)
@@ -702,19 +700,15 @@ func _dress_the_title(title: HomeTitle, boat: Node3D) -> void:
 	title.lettering_fade = 1.2
 
 
-func _title() -> HomeTitle:
-	if _scene is TitleWaters:
-		return (_scene as TitleWaters).title
-	return (_scene as HomeWaters).title
-
-
 # The new character has been named: only now is the slot theirs.
-func _begin_voyage() -> void:
-	VoyageSlots.begin(_title().voyage_menu.chosen_slot)
+func _on_title_over() -> void:
+	if _new_game_asked:
+		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot)
+	_on_beat_done()
 
 
 func _continue_voyage() -> void:
-	var menu: VoyageMenu = _title().voyage_menu
+	var menu: VoyageMenu = _title_world.title.voyage_menu
 	HomeKeeper.rested = false
 	VoyageSlots.resume(menu.chosen_slot, menu.chosen_file)
 	_continuing = true

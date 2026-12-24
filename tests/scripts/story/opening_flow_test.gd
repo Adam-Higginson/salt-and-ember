@@ -76,55 +76,62 @@ func test_an_old_format_save_counts_as_no_save() -> void:
 func test_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
 	assert_bool(SaveGame.write(old)).is_true()
-	_flow.beats = OpeningFlow.default_beats()
-	_flow.begin()
-	await wait_for_signal(_flow.beat_started)
-	var home: HomeWaters = _flow.scene as HomeWaters
-	var menu: VoyageMenu = home.title.voyage_menu
-	assert_bool(menu.has_save).is_true()
-	var light: EveningLight = home.get_node(^"EveningLight") as EveningLight
+	var title: HomeTitle = await _open_the_title()
+	assert_bool(title.voyage_menu.has_save).is_true()
+	var light: EveningLight = _flow.scene.get_node(^"EveningLight") as EveningLight
 	assert_int(light.target).is_equal(EveningLight.LAST_LIGHT)
-	var offshore: Vector3 = home.title.boat.global_position
-	assert_float(offshore.distance_to(home.home_centre.global_position)).is_greater(170.0)
-	assert_array(home.played).is_empty()
-	(menu.find_child("NewGame", true, false) as Button).pressed.emit()
-	await wait_for_signal(home.title.choice.visibility_changed, 8.0)
-	assert_bool(home.title.choice.is_open()).is_true()
+	(title.voyage_menu.find_child("NewGame", true, false) as Button).pressed.emit()
+	await wait_for_signal(title.choice.visibility_changed, 8.0)
+	assert_bool(title.choice.is_open()).is_true()
 	# Nothing is kept until there is somebody to keep it for.
 	assert_int(VoyageSlots.first_empty()).is_equal(2)
-	home.title.choice.choose(PlayerLook.Body.BOY)
-	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
-	assert_float(home.boat.global_position.distance_to(offshore)).is_greater(100.0)
-	assert_array(home.played).is_empty()
-	assert_bool(home.walk.conversation.is_active()).is_true()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_int(light.target).is_equal(light.dusk_step())
-	var filter: Node3D = home.get_node_or_null(^"PaintedLook/PaintedFilter") as Node3D
-	assert_object(filter).is_not_null()
-	assert_bool(filter.is_visible_in_tree()).is_true()
-	assert_float(home.boat.global_position.distance_to(home.home_centre.global_position)) \
-			.is_less(home.far_radius)
-	assert_int(VoyageSlots.summary(1).look).is_equal(PlayerLook.Body.GIRL)
+	title.choice.choose(PlayerLook.Body.BOY)
+	await _until(func() -> bool: return _flow.overture != null)
+	_flow.overture.by_the_clock = false
 	assert_int(VoyageSlots.current).is_equal(2)
+	assert_str(String(_flow.overture.part)).is_equal("credit")
+	# The island is made behind the legend, and waits for it to end.
+	await _until(func() -> bool: return _flow.current == &"home_waters")
+	var home: HomeWaters = _flow.scene as HomeWaters
+	assert_str(String(_flow.overture.part)).is_equal("legend")
+	assert_float((home.get_node(^"SoundBed") as SoundBed).hush).is_equal(1.0)
+	# A key pressed at the pictures is no answer to the title hidden behind them.
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_G
+	key.pressed = true
+	get_viewport().push_input(key)
+	assert_int(home.title.phase).is_equal(HomeTitle.Phase.HELD)
+	assert_bool(home.walk.conversation.is_active()).is_false()
+	_flow.overture.skip()
+	assert_bool(await wait_for_signal(home.title.started, 10.0)).is_true()
+	assert_object(_flow.overture).is_null()
+	assert_bool(home.walk.conversation.is_active()).is_true()
+	# The film goes on from after what's been seen.
+	assert_str(String(home.walk.conversation.section())).is_equal("island_wide")
+	assert_bool(Game.dialogue.is_set(&"home_beacon_lit")).is_true()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	light = home.get_node(^"EveningLight") as EveningLight
+	assert_int(light.target).is_equal(light.dusk_step())
+	# The sea comes back, though the legend that hushed it has gone.
+	var bed: SoundBed = home.get_node(^"SoundBed") as SoundBed
+	await _until(func() -> bool: return bed.hush == 0.0)
+	assert_int(VoyageSlots.summary(1).look).is_equal(PlayerLook.Body.GIRL)
 	assert_str(String(VoyageSlots.summary(2).where)).is_equal("home")
 	assert_int(VoyageSlots.summary(2).look).is_equal(PlayerLook.Body.BOY)
 	home.walk.conversation.stop()
 
 
-func test_continue_from_the_island_menu_restores_the_saved_look() -> void:
+func test_continue_from_the_title_restores_the_saved_look() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
 	assert_bool(SaveGame.write(old)).is_true()
 	Game.set_look(PlayerLook.Body.BOY)
-	_flow.beats = OpeningFlow.default_beats()
-	_flow.begin()
-	await wait_for_signal(_flow.beat_started)
-	var home: HomeWaters = _flow.scene as HomeWaters
-	var resume: Button = home.title.voyage_menu.find_child("Continue", true, false) as Button
+	var title: HomeTitle = await _open_the_title()
+	var resume: Button = title.voyage_menu.find_child("Continue", true, false) as Button
 	assert_bool(resume.has_focus()).is_true()
 	resume.pressed.emit()
-	await wait_for_signal(_flow.finished)
-	assert_array(_flow.played).is_equal([&"home_waters", &"continue"])
+	await _until(func() -> bool: return _flow.is_finished)
+	assert_array(_flow.played).is_equal([&"title", &"continue"])
 	var opening: Opening = _flow.scene.get_node(^"Opening") as Opening
 	opening.title_seconds = 0.01
 	assert_bool(await wait_for_signal(opening.finished, 12.0)).is_true()
@@ -139,21 +146,15 @@ func test_a_voyage_only_just_named_continues_from_the_first_film() -> void:
 	Game.new_game()
 	Game.set_look(PlayerLook.Body.BOY)
 	VoyageSlots.use(1)
-	_flow.beats = OpeningFlow.default_beats()
-	_flow.begin()
-	await wait_for_signal(_flow.beat_started)
-	var menu: VoyageMenu = (_flow.scene as HomeWaters).title.voyage_menu
-	(menu.find_child("Continue", true, false) as Button).pressed.emit()
-	await wait_for_signal(_flow.beat_started, 12.0)
-	assert_array(_flow.played).is_equal([&"home_waters", &"home_waters"])
+	var title: HomeTitle = await _open_the_title()
+	(title.voyage_menu.find_child("Continue", true, false) as Button).pressed.emit()
+	await _until(func() -> bool: return _flow.current == &"home_waters")
+	assert_array(_flow.played).is_equal([&"title", &"home_waters"])
 	assert_int(VoyageSlots.current).is_equal(3)
 	assert_str(Game.hero_name).is_equal("Ola")
 	assert_int(Game.look).is_equal(PlayerLook.Body.GIRL)
 	var home: HomeWaters = _flow.scene as HomeWaters
-	for i: int in 300:
-		if home.walk.conversation.is_active():
-			break
-		await get_tree().physics_frame
+	await _until(func() -> bool: return home.walk.conversation.is_active())
 	assert_bool(home.walk.conversation.is_active()).is_true()
 	assert_bool(home.title.choice.is_open()).is_false()
 	home.walk.conversation.stop()
@@ -407,3 +408,20 @@ func test_the_journal_is_read_once_the_first_scene_is_up_and_kept() -> void:
 	assert_object(_flow._journal).is_not_null()
 	_flow._journal.finish()
 	assert_array(_flow._journal._held).is_not_empty()
+
+
+# Opens the game as a player does, and gives back its title.
+func _open_the_title() -> HomeTitle:
+	_flow.begin()
+	await _until(func() -> bool: return _flow.current == &"title")
+	return (_flow.scene as TitleWaters).title
+
+
+func _until(so: Callable) -> void:
+	# By the clock: files are read on other threads, however fast the frames go by.
+	var latest: int = Time.get_ticks_msec() + 60000
+	while not so.call() and Time.get_ticks_msec() < latest:
+		# Or thousands of empty frames go by while they are, and the test times out.
+		OS.delay_msec(4)
+		await get_tree().physics_frame
+	assert_bool(so.call()).override_failure_message("waited a minute for it").is_true()

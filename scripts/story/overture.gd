@@ -21,6 +21,9 @@ const PARTS: Dictionary[StringName, String] = {
 ## Above the loading screen it plays over.
 const LAYER: int = 111
 
+## Whether it keeps to the clock, and not to the seconds it's given: not where every run
+## must be the same.
+var by_the_clock: bool = not Seeding.is_on()
 ## Whether it's over.
 var is_over: bool = false
 ## The part showing, or nothing before and after.
@@ -66,12 +69,12 @@ func advance(delta: float) -> void:
 	if is_over or _clips == null:
 		return
 	var now: int = Time.get_ticks_msec()
-	_watch_for_skip(delta if Seeding.is_on() else (now - _moved_at) / 1000.0)
+	_watch_for_skip(delta if not by_the_clock else (now - _moved_at) / 1000.0)
 	_moved_at = now
 	if is_over:
 		return
 	var step: float = delta
-	if not Seeding.is_on():
+	if by_the_clock:
 		step = (now - _started) / 1000.0 - _clips.current_animation_position
 	_clips.advance(maxf(step, 0.0))
 	if _clips.is_playing():

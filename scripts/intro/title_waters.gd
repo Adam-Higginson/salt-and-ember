@@ -69,8 +69,28 @@ func _process(_delta: float) -> void:
 static func _keep_only(place: Node, names: PackedStringArray) -> void:
 	for part: Node in place.get_children():
 		if not names.has(str(part.name)):
+			_free_what_it_made(part)
 			place.remove_child(part)
 			part.free()
+
+
+# Some scripts make nodes of their own as they're made, and add them only once they're in
+# the tree. These never will be, so nothing else would free them.
+static func _free_what_it_made(part: Node) -> void:
+	if part.get_script() != null:
+		for property: Dictionary in part.get_property_list():
+			var usage: int = property["usage"]
+			# What the scene set is a part of the scene, even one with no parent: its root.
+			if not usage & PROPERTY_USAGE_SCRIPT_VARIABLE or usage & PROPERTY_USAGE_STORAGE:
+				continue
+			var name: StringName = property["name"]
+			var value: Variant = part.get(name)
+			if is_instance_valid(value) and value is Node:
+				var made: Node = value
+				if made.get_parent() == null:
+					made.free()
+	for inner: Node in part.get_children():
+		_free_what_it_made(inner)
 
 
 # What the scene owned has no owner once it's moved, or Godot warns of each.

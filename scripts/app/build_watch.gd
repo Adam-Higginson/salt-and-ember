@@ -56,9 +56,10 @@ func watch(place: Node) -> void:
 	while not waiting.is_empty():
 		var node: Node = waiting.pop_back()
 		waiting.append_array(node.get_children(true))
-		node.tree_entered.connect(_draw_if_due, CONNECT_ONE_SHOT)
+		node.tree_entered.connect(_on_built, CONNECT_ONE_SHOT)
 		node.ready.connect(_on_built, CONNECT_ONE_SHOT)
-		_nodes += 1
+		# Each comes in, and then gets ready.
+		_nodes += 2
 	_drawn_at = Time.get_ticks_msec()
 	_current = self
 	# Half a place can't answer a key press, nor be drawn.
