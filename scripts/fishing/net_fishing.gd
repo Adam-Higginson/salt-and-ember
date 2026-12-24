@@ -207,13 +207,16 @@ func _show(delta: float) -> void:
 		# This stands in for the model a tool is usually shown by.
 		drawn.visible = false
 	if not is_instance_valid(_pose):
-		_pose = NetPose.fit(_character)
-		if _pose != null:
+		_pose = NetPose.fit(_character, Game.look)
+		# A change of clothes makes a new skeleton to fit it to, but it's the same character.
+		if _pose != null and not _character.hands_placed.is_connected(_place):
 			_character.hands_placed.connect(_place)
 	# Out of the way while something else is being held up to look at.
 	_net.visible = is_in_hand() and _pose != null and player.controls_enabled
 	if _pose == null:
 		return
+	_pose.carry = move_toward(_pose.carry, 1.0 if _net.visible else 0.0, delta * 6.0)
+	_pose.carried_for += delta
 	var up: bool = is_ready or _swing >= 0.0
 	_pose.amount = move_toward(_pose.amount, 1.0 if up else 0.0, delta * 6.0)
 	_pose.braced = move_toward(_pose.braced,
@@ -221,17 +224,11 @@ func _show(delta: float) -> void:
 	_pose.at = clampf(_swing, 0.0, _pose.length())
 
 
-# From hand to hand along the pole. Carried, it leans out beside them.
+# Where the hands have hold of it.
 func _place() -> void:
 	if not is_instance_valid(_pose) or not _net.visible:
 		return
 	var rig: Skeleton3D = _character.skeleton
 	var frame: Transform3D = rig.global_transform if Engine.is_in_physics_frame() \
 			else rig.get_global_transform_interpolated()
-	var back: Vector3 = frame * _pose.knuckles(0)
-	var front: Vector3 = frame * _pose.knuckles(1)
-	var side: Vector3 = player.facing.cross(Vector3.UP)
-	# Leant right out to the side, so the hoop's never over the water you're watching.
-	var carried: Vector3 = (Vector3.UP * 0.42 + side + player.facing * 0.1).normalized()
-	var way: Vector3 = carried.slerp(back.direction_to(front), _pose.amount)
-	_net.global_transform = Transform3D(Basis.looking_at(way, side.cross(way)), back)
+	_net.global_transform = (frame * _pose.net()).orthonormalized()

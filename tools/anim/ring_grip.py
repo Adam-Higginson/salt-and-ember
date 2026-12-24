@@ -30,6 +30,8 @@ FINGERS = ("Index", "Middle", "Ring", "Little")
 ALONG = 0.002
 # The ring's wire, in metres.
 ROUND = 0.0065
+# What the clip and its file are called.
+NAME = "Ring_Grip"
 # How far the outer joints stay short of the bar in the easy shape, in degrees.
 EASY = (2, 14, 18)
 
@@ -78,13 +80,20 @@ class Hand(H.Hand):
             angles_of[finger] = [round(a) for a in pressed]
         print(self.side, "bends", angles_of)
         low, high = [-40, 0, 0, -50, -70], [60, 60, 65, 50, 70]
-        # Over the outside of the first finger, where it has closed.
+        thumbs = [self.reach("Thumb", H.THUMB, goal, low, high, self.thumb_start())
+                  for goal in self.thumb_goals(easy)]
+        return [dict(easy, Thumb=thumbs[0]), dict(firm, Thumb=thumbs[1])]
+
+    def thumb_start(self):
+        """The bends the search for the thumb's begins from."""
+        return [10, 25, 25, 0, 0]
+
+    def thumb_goals(self, easy):
+        """Where the thumb's tip goes in each shape: over the outside of the closed first finger."""
         skin, _ = self.pose("Index", H.JOINTS, easy["Index"])
         over = sum(skin[1], Vector()) / len(skin[1])
         out = (over - self.place.translation).normalized()
-        thumbs = [self.reach("Thumb", H.THUMB, over + out * gap, low, high, [10, 25, 25, 0, 0])
-                  for gap in (0.013, 0.008)]
-        return [dict(easy, Thumb=thumbs[0]), dict(firm, Thumb=thumbs[1])]
+        return [over + out * gap for gap in (0.013, 0.008)]
 
 
 def key(hand, shapes, at_rest):
@@ -158,7 +167,7 @@ def main():
     hands = [Hand(rig, side) for side in ("Right", "Left")]
     made = [hand.shapes() for hand in hands]
     rig.animation_data_create()
-    rig.animation_data.action = bpy.data.actions.new("Ring_Grip")
+    rig.animation_data.action = bpy.data.actions.new(NAME)
     for hand, shapes in zip(hands, made):
         key(hand, shapes, at_rest)
         held = hand.frame.inverted() @ hand.place
@@ -180,7 +189,7 @@ def main():
     skin.modifiers.new("Armature", "ARMATURE").object = rig
     scene = bpy.context.scene
     scene.frame_start, scene.frame_end = 0, H.APART
-    bpy.ops.export_scene.gltf(filepath=os.path.join(words[1], "Ring_Grip.glb"),
+    bpy.ops.export_scene.gltf(filepath=os.path.join(words[1], NAME + ".glb"),
                               export_format="GLB", export_animations=True,
                               export_frame_range=True, export_force_sampling=True,
                               export_animation_mode="ACTIONS", export_yup=True)

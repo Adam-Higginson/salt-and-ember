@@ -98,5 +98,14 @@ G.CLIPS["Net_Scoop"] = (False, [
     (32, dict(lf=(-0.10, -0.97, 0.20), bend=2, twist=8, nod=-12)),
 ])
 
+# Only the right arm of this one is used: the pole held palm up in front of the hip, leant
+# out to the side. It breathes a little, since Godot drops a track that never moves.
+CARRY = dict(ra=(-0.34, 0.06, -0.94), rf=(-0.16, -0.90, -0.34), rh=(-0.10, -0.92, -0.34))
+G.CLIPS["Net_Carry"] = (True, [
+    (0, CARRY),
+    (30, dict(ra=(-0.36, 0.04, -0.94), rf=(-0.17, -0.91, -0.29), rh=(-0.12, -0.93, -0.28))),
+    (60, CARRY),
+])
+
 if __name__ == "__main__":
     G.main()
