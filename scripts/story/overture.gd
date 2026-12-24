@@ -30,6 +30,8 @@ var _stages: Dictionary[StringName, Stage] = {}
 var _clips: AnimationPlayer = null
 var _hints: ControlHints
 var _started: int = 0
+# When it was last moved on: frames come from the tree and from the build.
+var _moved_at: int = 0
 var _held: float = 0.0
 # The button may still be down from skipping the title's last move.
 var _let_go: bool = false
@@ -63,12 +65,14 @@ func begin() -> void:
 func advance(delta: float) -> void:
 	if is_over or _clips == null:
 		return
-	_watch_for_skip(delta)
+	var now: int = Time.get_ticks_msec()
+	_watch_for_skip(delta if Seeding.is_on() else (now - _moved_at) / 1000.0)
+	_moved_at = now
 	if is_over:
 		return
 	var step: float = delta
 	if not Seeding.is_on():
-		step = (Time.get_ticks_msec() - _started) / 1000.0 - _clips.current_animation_position
+		step = (now - _started) / 1000.0 - _clips.current_animation_position
 	_clips.advance(maxf(step, 0.0))
 	if _clips.is_playing():
 		return
@@ -102,6 +106,7 @@ func _show_part(id: StringName) -> void:
 	_clips = _stages[id].get_node(^"Clips") as AnimationPlayer
 	_clips.play(id)
 	_started = Time.get_ticks_msec()
+	_moved_at = _started
 
 
 func _watch_for_skip(delta: float) -> void:

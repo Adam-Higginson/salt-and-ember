@@ -7,6 +7,9 @@ extends RefCounted
 ## Nothing the tree does by itself happens in those frames: no
 ## [method Node._process], no tweens and no redraws. So [member frame] must change
 ## the picture directly, by shader parameters or by moving nodes.
+##
+## A node whose own set-up is long calls [method breathe] from its loops, so there are
+## frames inside that too (#974).
 
 ## The least time between frames drawn while a place is being built, in milliseconds.
 const FRAME_MS: int = 33
@@ -16,6 +19,8 @@ const FRAME_MS: int = 33
 var frame: Callable
 ## Watches even with no window, so the tests can see what it does.
 static var always: bool = false
+# The one watching now, if any.
+static var _current: BuildWatch = null
 
 var _root: Window
 var _nodes: int = 0
@@ -34,6 +39,13 @@ static func can_draw() -> bool:
 	return always or (DisplayServer.get_name() != "headless" and not Seeding.is_on())
 
 
+## Lets a frame be drawn from inside a long piece of set-up, if one is due. It costs
+## nothing to speak of otherwise, and does nothing when no place is being built.
+static func breathe() -> void:
+	if _current != null and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		_current._draw_if_due()
+
+
 ## Call before [param place] is added to the tree. [method settle] ends it.
 func watch(place: Node) -> void:
 	if not can_draw():
@@ -44,9 +56,11 @@ func watch(place: Node) -> void:
 	while not waiting.is_empty():
 		var node: Node = waiting.pop_back()
 		waiting.append_array(node.get_children(true))
+		node.tree_entered.connect(_draw_if_due, CONNECT_ONE_SHOT)
 		node.ready.connect(_on_built, CONNECT_ONE_SHOT)
 		_nodes += 1
 	_drawn_at = Time.get_ticks_msec()
+	_current = self
 	# Half a place can't answer a key press, nor be drawn.
 	_root.gui_disable_input = true
 	_root.disable_3d = true
@@ -57,6 +71,8 @@ func settle() -> void:
 	if _nodes == 0:
 		return
 	_nodes = 0
+	if _current == self:
+		_current = null
 	_root.gui_disable_input = false
 	_root.disable_3d = false
 
@@ -66,11 +82,19 @@ func _on_built() -> void:
 	if _nodes == 0:
 		return
 	_built += 1
+	_draw_if_due()
+
+
+func _draw_if_due() -> void:
+	if _nodes == 0:
+		return
 	var now: int = Time.get_ticks_msec()
 	if now - _drawn_at < FRAME_MS:
 		return
 	var delta: float = (now - _drawn_at) / 1000.0
 	_drawn_at = now
+	# Something in the place, or a stage put away, may have turned it back on.
+	_root.disable_3d = true
 	frame.call(float(_built) / _nodes, delta)
 	# So the system doesn't take the game for one that has stopped.
 	DisplayServer.process_events()

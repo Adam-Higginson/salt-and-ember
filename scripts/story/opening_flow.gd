@@ -592,10 +592,6 @@ func _play(beat: FlowBeat) -> void:
 	elif _panel != null:
 		_panel.watch(next, LOADED)
 	add_child(next)
-	if behind != null:
-		behind.settle()
-		# The pictures cover the island, so it needn't be drawn yet.
-		get_viewport().disable_3d = not overture.is_over
 	if _cover != null:
 		_cover.settle()
 	if _panel != null:
@@ -611,8 +607,11 @@ func _play(beat: FlowBeat) -> void:
 	if overture != null:
 		if not overture.is_over:
 			await overture.finished
-			# Drawn for the first time now, in the dark the legend ends in.
-			await FrameSettle.wait(get_tree())
+		# Watched until now, since its first frames are as long as building it. The
+		# pictures cover the island, so it's drawn for the first time here, in the dark
+		# the legend ends in.
+		behind.settle()
+		await FrameSettle.wait(get_tree())
 		overture.queue_free()
 		overture = null
 	# What the scene uses, it holds by now. The rest can go.
@@ -642,6 +641,10 @@ func _build_behind_the_overture(place: Node) -> BuildWatch:
 	if bed != null and not overture.is_over:
 		# The legend has sounds of its own, and brings the sea back as it ends.
 		bed.hush = 1.0
+	# Its own title is passed over once the legend ends. Until then a key pressed at the
+	# pictures isn't an answer to it.
+	var title: HomeTitle = (place as HomeWaters).title
+	title.ready.connect(title.set_process_unhandled_input.bind(false), CONNECT_ONE_SHOT)
 	var watch: BuildWatch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
 		overture.advance(delta)
 		if _panel != null:

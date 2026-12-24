@@ -105,6 +105,7 @@ func _place(path: String, offset: Vector3, factor: float, degrees: float) -> voi
 # Solid in its own outline, as the island's cliff pieces are (#723). Read from
 # the mesh: without the art there is no rock here to bump into.
 func _make_solid(piece: MeshInstance3D) -> void:
+	BuildWatch.breathe()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	shape.shape = piece.mesh.create_convex_shape(true, true)
 	var body: StaticBody3D = StaticBody3D.new()

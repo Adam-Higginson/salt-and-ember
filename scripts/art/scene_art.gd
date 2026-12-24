@@ -9,8 +9,10 @@ extends RefCounted
 ## while a loading screen is up. Nothing is written down anywhere, so the list
 ## can't go out of date.
 ##
-## Paths written in a script aren't seen. They load as they always did, when
-## they're wanted. Neither are sounds listed: few play as a place opens.
+## Paths written in a script are only seen by [method everything_in], which takes in the
+## constants of every script it meets, and the sounds too. That's more than a place
+## needs to open, so it's for reading in the background, with time to spare (#974).
+## Anything not seen loads as it always did, when it's wanted.
 ##
 ## To read them, [method start], ask [method is_done] each frame, and keep this until
 ## the scene has been made: it holds the files so they needn't be read again.
@@ -19,6 +21,8 @@ extends RefCounted
 const THIRD_PARTY: String = "res://assets/third_party/"
 ## The kinds of file worth reading ahead.
 const KINDS: PackedStringArray = ["glb", "gltf", "fbx", "png", "jpg"]
+## The kinds [method everything_in] reads as well.
+const MORE_KINDS: PackedStringArray = ["ogg", "wav", "mp3", "res", "tres", "tscn"]
 
 var _reading: PackedStringArray = []
 var _held: Array[Resource] = []
@@ -31,13 +35,20 @@ static func named_in(scene: PackedScene) -> PackedStringArray:
 	return _named_from(scene)
 
 
+## All that [method named_in] lists, with the sounds, and what's named in the constants of
+## the scripts in it.
+static func everything_in(scene: PackedScene) -> PackedStringArray:
+	return _named_from(scene, true)
+
+
 ## Every model and picture from the packs that [param place] and what's in it will ask
 ## for, before it's in the tree.
 static func named_on(place: Node) -> PackedStringArray:
 	return _named_from(place)
 
 
-static func _named_from(first: Object) -> PackedStringArray:
+static func _named_from(first: Object, everything: bool = false) -> PackedStringArray:
+	var kinds: PackedStringArray = KINDS + MORE_KINDS if everything else KINDS
 	var found: Dictionary[String, bool] = {}
 	var seen: Dictionary[Object, bool] = {}
 	var waiting: Array[Object] = [first]
@@ -46,14 +57,17 @@ static func _named_from(first: Object) -> PackedStringArray:
 		if next == null or seen.has(next):
 			continue
 		seen[next] = true
-		if next is PackedScene:
-			_look_in_scene(next as PackedScene, found, waiting)
+		if next is Script:
+			if everything:
+				_look_in_constants(next as Script, kinds, found, waiting)
+		elif next is PackedScene:
+			_look_in_scene(next as PackedScene, kinds, found, waiting)
 		elif next is Node:
 			for child: Node in (next as Node).get_children():
 				waiting.append(child)
-			_look_in_scripted(next, found, waiting)
+			_look_in_scripted(next, kinds, found, waiting)
 		elif next is Resource:
-			_look_in_scripted(next, found, waiting)
+			_look_in_scripted(next, kinds, found, waiting)
 	return PackedStringArray(found.keys())
 
 
@@ -94,29 +108,41 @@ func _take(file: String) -> void:
 		_held.append(resource)
 
 
-static func _look_in_scene(scene: PackedScene, found: Dictionary[String, bool],
+static func _look_in_scene(scene: PackedScene, kinds: PackedStringArray,
+		found: Dictionary[String, bool],
 		waiting: Array[Object]) -> void:
 	var state: SceneState = scene.get_state()
 	for node: int in state.get_node_count():
 		waiting.append(state.get_node_instance(node))
 		for property: int in state.get_node_property_count(node):
-			_look_at(state.get_node_property_value(node, property), found, waiting)
+			_look_at(state.get_node_property_value(node, property), kinds, found, waiting)
 
 
-static func _look_in_scripted(thing: Object, found: Dictionary[String, bool],
+# Not the classes a script names: from any one of them you can get to all the others.
+static func _look_in_constants(script: Script, kinds: PackedStringArray,
+		found: Dictionary[String, bool], waiting: Array[Object]) -> void:
+	waiting.append(script.get_base_script())
+	var constants: Dictionary = script.get_script_constant_map()
+	for name: StringName in constants:
+		if not constants[name] is Script:
+			_look_at(constants[name], kinds, found, waiting)
+
+
+static func _look_in_scripted(thing: Object, kinds: PackedStringArray, found: Dictionary[String, bool],
 		waiting: Array[Object]) -> void:
 	# The engine's own kinds (meshes, textures) can't name a pack file, and
 	# reading a mesh's properties copies all of it.
 	if thing.get_script() == null:
 		return
+	waiting.append(thing.get_script())
 	for property: Dictionary in thing.get_property_list():
 		var usage: int = property["usage"]
 		if usage & PROPERTY_USAGE_STORAGE:
 			var name: StringName = property["name"]
-			_look_at(thing.get(name), found, waiting)
+			_look_at(thing.get(name), kinds, found, waiting)
 
 
-static func _look_at(value: Variant, found: Dictionary[String, bool],
+static func _look_at(value: Variant, kinds: PackedStringArray, found: Dictionary[String, bool],
 		waiting: Array[Object]) -> void:
 	match typeof(value):
 		TYPE_STRING:
@@ -124,15 +150,15 @@ static func _look_at(value: Variant, found: Dictionary[String, bool],
 			if text.begins_with(THIRD_PARTY):
 				# CrewAnimator names one clip in a file after a "#".
 				var file: String = text.get_slice("#", 0)
-				if KINDS.has(file.get_extension()):
+				if kinds.has(file.get_extension()):
 					found[file] = true
 		TYPE_OBJECT:
 			if value is Resource:
 				waiting.append(value)
 		TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY:
 			for item: Variant in value:
-				_look_at(item, found, waiting)
+				_look_at(item, kinds, found, waiting)
 		TYPE_DICTIONARY:
 			var pairs: Dictionary = value
 			for key: Variant in pairs:
-				_look_at(pairs[key], found, waiting)
+				_look_at(pairs[key], kinds, found, waiting)

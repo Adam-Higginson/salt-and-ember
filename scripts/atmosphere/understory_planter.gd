@@ -233,6 +233,7 @@ func _scatter(index: int, rule: Dictionary, terrain: Terrain3D, context: Diction
 		# No trees to stand round: nothing, not a scatter over the whole area.
 		return
 	for _clump: int in count:
+		BuildWatch.breathe()
 		if _placed.size() >= MAX_PIECES:
 			return
 		var middle: Vector2 = Vector2.ZERO
@@ -350,6 +351,7 @@ func _draw_all() -> void:
 				bodies[cell] = body
 			_add_collider(body, info, turned, foot, size)
 	for cell: Vector2i in groups:
+		BuildWatch.breathe()
 		var by_model: Dictionary = groups[cell]
 		for key: String in by_model:
 			var list: Array = by_model[key]

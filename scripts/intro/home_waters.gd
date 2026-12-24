@@ -261,11 +261,13 @@ static func horizon_banks() -> MeshInstance3D:
 func _ready() -> void:
 	_add_horizon()
 	_staff_store()
+	BuildWatch.breathe()
 	if has_node(^"NellsCottage/Bedtime"):
 		const Night = preload("res://scripts/night/night.gd")
 		var night: Night = Night.new()
 		night.name = "Night"
 		add_child(night)
+		BuildWatch.breathe()
 	if walk != null and walk.player != null and title != null and title.enabled:
 		var keeper: HomeKeeper = HomeKeeper.new()
 		keeper.name = "Keeper"
