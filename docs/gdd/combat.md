@@ -72,6 +72,15 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 - **Healing.** Let amber light rise from the point, settle into the correct fill and lift the fog as health leaves the danger range. Keep the HUD still at rest.
 - **Review in play.** Compare the same view at full, half and critical health against bright sky and dark rock. Check the last half with motion off, the unread book below the row and extra heart capacity. Watch a hit through recovery and a meal through healing. Verify that a real contact lines up and that a normal crab hit still costs half a heart. Heartbeat audio and companion reactions remain open decisions.
 
+### Getting hearts back
+**Built (#950).** Only food you cooked heals. Shops and foraging give ingredients and jars, never a ready-made heart, so every heart you get back goes through the kitchen.
+- **Eating costs time.** With a flask or jar in hand, Use stops you where you stand for about a second and a half, and the hearts come near the end of it. A blow, a dodge, a jump or a parry breaks it off, and you still have the food: what it costs in a fight is the moment. Then the knife comes back to your hand. With full hearts it stays shut.
+- **How much:** one star gives one heart, two stars two, and three stars fill every heart. The hot chocolate is never judged and fills them all. The numbers are in `scripts/player/eater.gd`.
+- **Nell's flask:** what's left of the hot chocolate, one drink (see "Whatever You Hear" in [last-evening.md](last-evening.md)). If the thorn fight leaves you hurt, Clem reminds you of it once.
+- **A lost stage costs you nothing you drank:** each try at a stage of the Hollow starts with what you carried into it.
+- **Rest:** the family's supper and a night's sleep fill your hearts. Winning a fight doesn't.
+- **Planned (#146):** about four jars, each earned, one slot each, holding one dish you cooked. The duel arena has a jar of crab to try.
+
 ### Preparation
 - **Dinner is the briefing:** crew gossip at the table tells you what's on tomorrow's island ("the crabs hate pepper", "the tide goes out at four bells").
 - **Tonight's meal is tomorrow's blessing:** what the crew eats at dinner shapes the next day ashore (a hearty stew for an extra heart, ginger soup against the cold).

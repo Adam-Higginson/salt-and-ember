@@ -98,6 +98,9 @@ const AFTER_BOARDING: PackedStringArray = ["home_rowed_out", "home_at_buoy", "ho
 ## The cutscene played when the title hands over (see [constant VIEW_TALK]).
 ## Empty for none: the lantern then just floats to you (tests).
 @export var view_talk: StringName = VIEW_TALK
+## Where in the opening film to begin: a new game has seen its first parts already, while
+## the island was being made (see [Overture]).
+var film_from: StringName = DialogueTree.START
 ## The lantern's way from his hook to your side.
 @export var flight: LanternFlight
 ## The cutscene's first camera, put exactly where the title's camera is when
@@ -599,7 +602,8 @@ func _on_title_started() -> void:
 		if lantern != null:
 			lantern.set_shown(false)
 	if view_talk != &"" and conversation != null:
-		_talking = conversation.play(view_talk, player)
+		_talking = conversation.play(view_talk, player,
+				film_from if view_talk == OPENING_FILM else DialogueTree.START)
 		# A button still held from the title's sweep skips nothing of the film.
 		conversation.spend_skip()
 		if _talking and view_talk == OPENING_FILM \

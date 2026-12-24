@@ -167,6 +167,7 @@ func build(stone_material: Material) -> void:
 		var piece: float = a.distance_to(b)
 		var at: float = carried
 		while at < piece and not ended:
+			BuildWatch.breathe()
 			var point: Vector2 = a.lerp(b, at / piece)
 			var bed_height: float = _over_near(point, (b - a).normalized())
 			var beach: float = _beach(along + at)
@@ -242,6 +243,7 @@ func build(stone_material: Material) -> void:
 	var held: PackedVector2Array = _held_in(points, surface, sheets, steeps, halves)
 	_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
 	for i: int in rows:
+		BuildWatch.breathe()
 		var point: Vector2 = points[i]
 		var ahead: int = mini(i + 1, rows - 1)
 		var behind: int = maxi(i - 1, 0)
@@ -655,6 +657,7 @@ func _dress_the_falls(points: PackedVector2Array, surface: PackedFloat32Array,
 		var first: int = i
 		while i < rows - 1 and steeps[i] > 0.5:
 			i += 1
+		BuildWatch.breathe()
 		var last: int = i
 		var lip: int = maxi(first - 1, 0)
 		var height: float = surface[lip] - surface[last]

@@ -19,15 +19,15 @@ func _ready() -> void:
 	if tree.change_scene_to_file(main) != OK:
 		tree.quit(1)
 		return
-	_stage = "loading home waters"
+	_stage = "loading the title"
 	while not tree.current_scene is OpeningFlow:
 		await tree.process_frame
 	var flow: OpeningFlow = tree.current_scene as OpeningFlow
-	while not flow.scene is HomeWaters:
+	while flow.current != &"title":
 		await tree.process_frame
-	var home: HomeWaters = flow.scene as HomeWaters
+	var title: HomeTitle = (flow.scene as TitleWaters).title
 	_stage = "New Game"
-	var menu: VoyageMenu = home.title.voyage_menu
+	var menu: VoyageMenu = title.voyage_menu
 	var start: Button = menu.find_child("NewGame", true, false) as Button
 	if start == null or start.disabled or not start.is_visible_in_tree():
 		push_error("New Game is unavailable")
@@ -35,9 +35,17 @@ func _ready() -> void:
 		return
 	start.pressed.emit()
 	_stage = "character choice"
-	while not home.title.choice.is_open():
+	while not title.choice.is_open():
 		await tree.process_frame
-	home.title.choice.choose(PlayerLook.Body.BOY)
+	title.choice.choose(PlayerLook.Body.BOY)
+	_stage = "the legend"
+	while flow.overture == null or flow.overture.part != &"legend":
+		await tree.process_frame
+	_stage = "making the island"
+	while not flow.scene is HomeWaters:
+		await tree.process_frame
+	var home: HomeWaters = flow.scene as HomeWaters
+	flow.overture.skip()
 	_stage = "opening conversation"
 	await home.title.started
 	await tree.physics_frame

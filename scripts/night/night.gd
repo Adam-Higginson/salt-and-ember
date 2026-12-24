@@ -28,6 +28,7 @@ const QUAY_REACHED: float = 6.0
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
 const Encounters = preload("res://scripts/night/night_encounters.gd")
+const Flask = preload("res://scripts/night/night_flask.gd")
 const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
 const Goodbye = preload("res://scripts/night/night_goodbye.gd")
@@ -62,6 +63,7 @@ var _guarded: bool = false
 var _wood_air: Array[ShaderMaterial] = []
 var _watcher: Crab
 var _reply: MistVoice
+var _flask: Flask = Flask.new()
 var _posts: Array[LampSightline] = []
 var _reach: float = 5.4
 var _flank: Marker3D
@@ -113,6 +115,8 @@ func _ready() -> void:
 	add_child(fights)
 	add_child(_pan)
 	_pan.found.connect(_find_the_pan)
+	_flask.setup(_player)
+	add_child(_flask)
 	add_child(_tether)
 	_tether.setup(_player, _voice)
 	_tether.turned_back.connect(_turned_back)
@@ -1169,6 +1173,9 @@ func _witness() -> void:
 	_remind = 2
 	_wait_at_the_door()
 	_keep()
+	if _flask.is_wanted():
+		_remind = 9
+		_voice.cue(&"flask", 5.0)
 
 
 func _wait_at_the_door() -> void:

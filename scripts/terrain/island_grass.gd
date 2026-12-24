@@ -313,6 +313,7 @@ func update(at: Vector3, most: int = -1) -> void:
 			continue
 		if most >= 0 and grown >= most:
 			break
+		BuildWatch.breathe()
 		chunks[cell] = _grow(cell)
 		grown += 1
 	for cell: Vector2i in chunks:
@@ -342,6 +343,7 @@ func tend(at: Vector3) -> void:
 			if not chunks.has(cell) \
 					and _square_thickness(cell, at, STILL + PATIENCE) >= URGENT:
 				_settle(cell, at)
+				BuildWatch.breathe()
 	for cell: Vector2i in _wanted:
 		if chunks.has(cell):
 			continue
@@ -380,6 +382,7 @@ func squares_near(at: Vector3) -> Array[Vector2i]:
 	var reach: int = ceili(gone / CHUNK)
 	var middle: Vector2i = Vector2i(floori(at.x / CHUNK), floori(at.z / CHUNK))
 	for j: int in range(-reach, reach + 1):
+		BuildWatch.breathe()
 		for i: int in range(-reach, reach + 1):
 			var cell: Vector2i = middle + Vector2i(i, j)
 			var near: float = _nearest(cell, at)

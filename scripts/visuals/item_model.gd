@@ -9,6 +9,7 @@ extends RefCounted
 ## Display only. Counters and the carried stack throw the old model away and
 ## build a new one whenever what they hold changes.
 
+const PaintedProp = preload("res://scripts/art/painted_prop.gd")
 ## A food item's edge, in metres.
 const FOOD_SIZE: float = 0.2
 ## Food sitting on a vessel is smaller, so up to three fit.
@@ -60,6 +61,9 @@ static func build(instance: ItemInstance) -> Node3D:
 	var pieces: Array[ItemInstance] = []
 	var liquid: Item = null
 	for piece: ItemInstance in instance.contents.get_contents():
+		if instance.item.vessel_shape == Item.VesselShape.FLASK:
+			# You can't see into it.
+			break
 		if piece.item.liquid and can_hold_liquid(instance.item):
 			liquid = piece.item
 		else:
@@ -77,6 +81,8 @@ static func build(instance: ItemInstance) -> Node3D:
 		piece.position = Vector3(spot.x, maxf(base, floor_height(instance.item)), spot.y)
 		piece.name = "Food%d" % i
 		piece.scale = Vector3.ONE * VesselLook.piece_scale(instance.contents, pieces[i])
+		if instance.item.vessel_shape == Item.VesselShape.JAR:
+			piece.scale *= 0.6
 		root.add_child(piece)
 	return root
 
@@ -128,6 +134,8 @@ static func liquid_level(vessel: Item) -> float:
 	match vessel.vessel_shape:
 		Item.VesselShape.POT:
 			return 0.12
+		Item.VesselShape.JAR:
+			return 0.08
 		Item.VesselShape.BOWL:
 			return 0.075
 		Item.VesselShape.PAN:
@@ -145,6 +153,8 @@ static func liquid_surface(vessel: Item, liquid: Item) -> MeshInstance3D:
 			radius = 0.137
 		Item.VesselShape.PAN:
 			radius = 0.17
+		Item.VesselShape.JAR:
+			radius = 0.05
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = 0.004
@@ -238,6 +248,8 @@ static func vessel_height(item: Item) -> float:
 			return 0.025
 		Item.VesselShape.POT:
 			return 0.03
+		Item.VesselShape.FLASK, Item.VesselShape.JAR:
+			return 0.01
 	return PLATE_HEIGHT if item.carried_whole else BOARD_SIZE.y
 
 
@@ -277,6 +289,17 @@ static func _add_vessel(root: Node3D, item: Item) -> void:
 				root.add_child(ear)
 			_add_model(root, item, [pot, root.get_node("Handle-1") as MeshInstance3D,
 					root.get_node("Handle1") as MeshInstance3D], 1.0)
+		Item.VesselShape.FLASK, Item.VesselShape.JAR:
+			var bottle: MeshInstance3D = _cup(item.model_size.x * 0.4, item.model_size.x * 0.5,
+					item.model_size.y, colour)
+			bottle.name = "Bottle"
+			root.add_child(bottle)
+			if ResourceLoader.exists(item.model_path):
+				# Our own, so it's painted the way the other things in Nell's kitchen are.
+				bottle.hide()
+				var painted: Node3D = PaintedProp.make(load(item.model_path) as PackedScene)
+				painted.name = "Model"
+				root.add_child(painted)
 		_:
 			if item.carried_whole:
 				root.add_child(_disc(PLATE_RADIUS, PLATE_HEIGHT, colour))

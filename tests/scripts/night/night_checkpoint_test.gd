@@ -54,14 +54,13 @@ func test_continue_goes_back_to_the_shore_with_the_night_so_far() -> void:
 	auto_free(flow)
 	flow.auto_begin = false
 	add_child(flow)
-	flow.beats = OpeningFlow.default_beats()
 	flow.begin()
-	await wait_for_signal(flow.beat_started)
-	var menu: VoyageMenu = (flow.scene as HomeWaters).title.voyage_menu
+	await _until(func() -> bool: return flow.current == &"title")
+	var menu: VoyageMenu = (flow.scene as TitleWaters).title.voyage_menu
 	assert_bool(menu.has_save).is_true()
 	(menu.find_child("Continue", true, false) as Button).pressed.emit()
-	await wait_for_signal(flow.beat_started, 12.0)
-	assert_array(flow.played).is_equal([&"home_waters", &"home_waters"])
+	await _until(func() -> bool: return flow.current == &"home_waters")
+	assert_array(flow.played).is_equal([&"title", &"home_waters"])
 	assert_str(Game.hero_name).is_equal("Ola")
 	var shore: HomeWaters = flow.scene as HomeWaters
 	var night: Night = shore.get_node(^"Night") as Night
@@ -108,13 +107,24 @@ func test_a_night_quit_before_it_opened_does_not_skip_the_title_or_touch_a_voyag
 	auto_free(flow)
 	flow.auto_begin = false
 	add_child(flow)
-	flow.beats = OpeningFlow.default_beats()
 	flow.begin()
-	await wait_for_signal(flow.beat_started)
-	var title: HomeTitle = (flow.scene as HomeWaters).title
+	await _until(func() -> bool: return flow.current == &"title")
+	var title: HomeTitle = (flow.scene as TitleWaters).title
 	assert_int(title.phase).is_equal(HomeTitle.Phase.HELD)
 	# However it comes to be passed over, a title nobody answered takes no slot.
 	title.skip()
-	await wait_for_signal(title.started, 10.0)
+	await _until(func() -> bool: return flow.current == &"home_waters")
+	flow.overture.skip()
+	var home: HomeWaters = flow.scene as HomeWaters
+	await _until(func() -> bool: return home.walk.conversation.is_active())
 	assert_str(FileAccess.get_file_as_string(SaveGame.path)).is_equal(own)
-	(flow.scene as HomeWaters).walk.conversation.stop()
+	home.walk.conversation.stop()
+
+
+# By the clock: files are read on other threads, however fast the frames go by.
+func _until(so: Callable) -> void:
+	var latest: int = Time.get_ticks_msec() + 60000
+	while not so.call() and Time.get_ticks_msec() < latest:
+		OS.delay_msec(4)
+		await get_tree().physics_frame
+	assert_bool(so.call()).override_failure_message("waited a minute for it").is_true()

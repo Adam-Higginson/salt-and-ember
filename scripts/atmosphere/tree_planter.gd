@@ -171,6 +171,7 @@ func rebuild() -> void:
 	var groups: Dictionary[Vector2i, Dictionary] = {}
 	var solids: Dictionary[Vector2i, Array] = {}
 	for index: int in placements.size():
+		BuildWatch.breathe()
 		var placed: Dictionary = placements[index]
 		var kind: Kind = _kind_of(str(placed.get("tree", "")))
 		if kind == null:
@@ -202,6 +203,7 @@ func rebuild() -> void:
 				"where": where, "box": kind.box})
 		_planted += 1
 	for cell: Vector2i in groups:
+		BuildWatch.breathe()
 		_draw_cell(cell, groups[cell])
 		if solid_trunks:
 			_make_solid_cell(cell, solids[cell])
@@ -344,6 +346,7 @@ func _lay_soil_tint(terrain: Terrain3D) -> void:
 	var map: Image = _shade.image()
 	var picture: Image = Image.create(map.get_width(), map.get_height(), false, Image.FORMAT_RGBA8)
 	for y: int in map.get_height():
+		BuildWatch.breathe()
 		for x: int in map.get_width():
 			var here: float = map.get_pixel(x, y).r
 			if here <= 0.0:

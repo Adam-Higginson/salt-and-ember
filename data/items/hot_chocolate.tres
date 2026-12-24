@@ -9,3 +9,4 @@ display_name = "Hot Chocolate"
 lore = "For being up when you should be in bed."
 color = Color(0.29, 0.141, 0.082, 1)
 liquid = true
+heals_fully = true

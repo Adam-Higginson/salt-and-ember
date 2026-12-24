@@ -30,6 +30,8 @@ signal finished
 ## This flow's scene.
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 const FLOW_SCENE: String = "res://scenes/prototype/opening_flow.tscn"
+## Seconds the sea takes to come back after the overture.
+const SEA_RETURNS_SECONDS: float = 2.0
 const HOME_WATERS_SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const GRAVE_SCENE: String = "res://scenes/prototype/intro/into_the_grave.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/sea.tscn"
@@ -43,6 +45,8 @@ const Notes = preload("res://scripts/reading/voyage_notes.gd")
 
 ## How much of a load is done once the scenes are off the disk, from 0 to 1.
 const SCENES_READ: float = 0.25
+## Where the opening film goes on from, once its first parts have been seen.
+const AFTER_THE_LEGEND: StringName = &"after_legend"
 ## How much is done once the first scene's art is too (#964). The rest is building it.
 const LOADED: float = 0.35
 
@@ -92,6 +96,21 @@ var _swapping: bool = false
 
 signal _beat_over
 
+## The credit and the legend, while a new game's island is made behind them.
+var overture: Overture = null
+# The title's own world (see [TitleWaters]), until something is opened from it.
+var _title_world: TitleWaters = null
+var _new_game_asked: bool = false
+# What's wanted after the title, held so it isn't let go and read again.
+var _rest: Array[PackedScene] = []
+var _rest_read: bool = false
+# The next beat's art, read while this one plays (see [method _read_ahead_of]).
+var _ahead: SceneArt = null
+# The home island, made in the dark before the overture and not in the tree yet.
+var _made: Node = null
+# Draws the overture from inside the island's build, and keeps the island unseen under it.
+var _behind: BuildWatch = null
+
 
 func _ready() -> void:
 	if auto_begin:
@@ -110,6 +129,14 @@ func _exit_tree() -> void:
 		_art.finish()
 	if _journal != null:
 		_journal.finish()
+	if _ahead != null:
+		_ahead.finish()
+	if is_instance_valid(_made) and not _made.is_inside_tree():
+		_made.free()
+	# Or whatever comes next would be neither drawn nor able to hear a key.
+	if _behind != null:
+		_behind.settle()
+		_behind = null
 
 
 ## Resume through the existing save restoration without a second menu.
@@ -231,12 +258,12 @@ func begin() -> void:
 	# Held until the beats have them, or they would be let go and loaded again.
 	var loaded: Array[PackedScene] = []
 	if beats.is_empty():
-		_loading = CanvasLayer.new()
-		_loading.layer = 110
-		add_child(_loading)
-		if _cover == null:
-			_panel = VoyageLoading.new()
-			_loading.add_child(_panel)
+		_show_loading()
+		if not straight_back and not start_at_jetty:
+			if not await _play_the_title():
+				return
+			await _play_all()
+			return
 		var paths: Array[String] = [HOME_WATERS_SCENE, SWEEP_SCENE, GRAVE_SCENE,
 				LOST_SHIP_SCENE, ENDING_SCENE]
 		# Nothing of the opening is needed at the cove.
@@ -263,18 +290,130 @@ func begin() -> void:
 		await _read_art(beats[0].scene)
 	if fade != null:
 		fade.cover_now()
+	await _play_all()
+
+
+func _play_all() -> void:
 	for beat: FlowBeat in beats:
 		if not beat.is_built():
 			skipped.append(beat.id)
 			beat_skipped.emit(beat.id)
 			continue
 		await _play(beat)
-		if _continuing:
-			_continuing = false
-			for later: FlowBeat in _beats_from_the_save():
-				await _play(later)
-			break
 	_finish()
+
+
+func _show_loading() -> void:
+	_loading = CanvasLayer.new()
+	_loading.layer = 110
+	add_child(_loading)
+	if _cover == null:
+		_panel = VoyageLoading.new()
+		_loading.add_child(_panel)
+
+
+# The title, on its own small world, with everything after it read while it waits.
+# Leaves the beats that follow from what's chosen. Returns whether something was.
+func _play_the_title() -> bool:
+	var first: Array[PackedScene] = await _load_scenes([HOME_WATERS_SCENE])
+	if first.is_empty():
+		return false
+	VoyageSlots.being_played = false
+	HomeKeeper.returning = {}
+	CoveKeeper.returning = {}
+	Ambush.lost = false
+	# Left over if the last night was quit before it had opened.
+	NightCheckpoint.continuing = false
+	NightCheckpoint.trying = &""
+	_title_world = TitleWaters.made_from(first[0])
+	_dress_the_title(_title_world.title, _title_world.title.boat)
+	_title_world.title.exit_fade = fade
+	_title_world.title.pull_handed_off = true
+	await _read_files(SceneArt.named_on(_title_world))
+	if fade != null:
+		fade.cover_now()
+	_scene = _title_world
+	_beat_done = false
+	_panel.watch(_title_world, LOADED)
+	add_child(_title_world)
+	_panel.settle()
+	current = &"title"
+	played.append(current)
+	await FrameSettle.wait(get_tree())
+	_art = null
+	_put_loading_away()
+	beat_started.emit(current)
+	_read_the_rest(first[0])
+	if fade != null:
+		fade.fade_in(open_seconds)
+	while not _beat_done:
+		await _beat_over
+	_past_the_title = true
+	if _continuing:
+		_continuing = false
+		if fade != null:
+			await fade.fade_out()
+		_show_loading()
+		while not _rest_read:
+			await get_tree().process_frame
+		# What was being read for the island isn't what this voyage opens on. Let it
+		# finish while the bar moves: stopping it would freeze the game for as long.
+		await _wait_for_art()
+		beats = _beats_from_the_save()
+		if beats[0].id != &"home_waters":
+			_art = null
+			await _read_art(beats[0].scene)
+		return true
+	await _begin_the_overture(first[0])
+	return true
+
+
+# Everything a new game or a save goes on to, while the title waits to be answered.
+func _read_the_rest(home: PackedScene) -> void:
+	var paths: Array[String] = [SWEEP_SCENE, GRAVE_SCENE, LOST_SHIP_SCENE, ENDING_SCENE]
+	if Boot.has_saved_voyage():
+		# Any voyage can be picked from the title, and an older one goes back here.
+		paths.append(SHIP_SCENE)
+	# One after another and with no helpers: all at once, they held the title up for
+	# half a second as they came in, and there's no hurry here.
+	for path: String in paths:
+		if not Seeding.is_on() and ResourceLoader.load_threaded_request(path) == OK:
+			_pending.append(path)
+		_rest.append(await _request(path, 0, 1))
+		if not is_inside_tree():
+			return
+	if not Seeding.is_on() and not ThirdPartyModel.reads_at_once:
+		_art = SceneArt.new()
+		_art.start(SceneArt.everything_in(home))
+	_rest_read = true
+	_read_journal()
+
+
+# In the dark the title has gone into. The credit is a few words on black with the sea
+# under it, so the title's world stays for that long.
+func _begin_the_overture(home: PackedScene) -> void:
+	_show_loading()
+	_made = home.instantiate()
+	overture = Overture.new()
+	add_child(overture)
+	overture.begin()
+	while not _rest_read or (_art != null and not _art.is_done()) \
+			or overture.part == &"credit":
+		if _art != null:
+			_panel.progress = lerpf(0.0, LOADED, _art.progress())
+		await get_tree().process_frame
+	beats = beats_from_the_first_film()
+	var set_up: Callable = beats[0].prepare
+	beats[0].prepare = func(root: Node) -> void:
+		set_up.call(root)
+		(root as HomeWaters).walk.film_from = AFTER_THE_LEGEND
+
+
+func _put_loading_away() -> void:
+	if _loading != null:
+		_loading.queue_free()
+		_loading = null
+		_panel = null
 
 
 # Back into the storm night if the voyage was kept there, or to its first film
@@ -359,6 +498,18 @@ func _load_scenes(paths: Array[String], first_opens: bool = false) -> Array[Pack
 func _read_art(scene: PackedScene) -> void:
 	if _art == null:
 		_start_art(scene)
+	await _wait_for_art()
+
+
+func _read_files(files: PackedStringArray) -> void:
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	_art = SceneArt.new()
+	_art.start(files)
+	await _wait_for_art()
+
+
+func _wait_for_art() -> void:
 	if _art == null:
 		return
 	while not _art.is_done():
@@ -418,7 +569,7 @@ func _request(path: String, index: int, count: int) -> PackedScene:
 
 func _play(beat: FlowBeat) -> void:
 	var first: bool = _scene == null
-	if not first and fade != null:
+	if not first and fade != null and not fade.is_covering():
 		# Under white or black, whichever the beat that's ending leaves by.
 		if _leaving_white:
 			await fade.fade_to_white()
@@ -428,33 +579,16 @@ func _play(beat: FlowBeat) -> void:
 	# pause screen, which is in the outgoing scene, with it.
 	while is_inside_tree() and get_tree().paused:
 		await get_tree().process_frame
-	var next: Node = beat.scene.instantiate()
+	if _ahead != null:
+		while is_inside_tree() and not _ahead.is_done():
+			await get_tree().process_frame
+	var next: Node = _made if _made != null else beat.scene.instantiate()
+	_made = null
 	if beat.prepare.is_valid():
 		beat.prepare.call(next)
 	if next is StormBreak and _scene is HomeWaters:
 		var crossing: HomeWaters = _scene as HomeWaters
 		(next as StormBreak).approach_from = crossing.guide_position()
-	if first and next is HomeWaters and not start_at_jetty and not _past_the_title:
-		VoyageSlots.being_played = false
-		HomeKeeper.returning = {}
-		CoveKeeper.returning = {}
-		Ambush.lost = false
-		# Left over if the last night was quit before it had opened.
-		NightCheckpoint.continuing = false
-		NightCheckpoint.trying = &""
-		var waters: HomeWaters = next as HomeWaters
-		waters.title.voyage_menu = VoyageMenu.new()
-		waters.title.voyage_menu.has_save = Boot.has_saved_voyage()
-		waters.title.voyage_menu.continue_requested.connect(_continue_voyage)
-		# Only a new game the player asked for takes a slot: the title can also be
-		# passed over (see [method HomeTitle.skip]).
-		waters.title.voyage_menu.new_game_requested.connect(func() -> void:
-			waters.title.pulling_back.connect(_begin_voyage, CONNECT_ONE_SHOT))
-		waters.title.look_offset.x = 0.57
-		waters.title.shot_offset = Vector3(-0.42, -0.28, -1.04)
-		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarStarboard") as Node3D)
-		waters.title.hide_3d_while_held.append(waters.boat.get_node(^"OarPort") as Node3D)
-		waters.title.lettering_fade = 1.2
 	_remove_scene()
 	if not first:
 		# Under the cover. The next scene may read a save as it comes in, and the
@@ -464,13 +598,17 @@ func _play(beat: FlowBeat) -> void:
 	_scene = next
 	if _cover != null:
 		_cover.watch(next)
-	if _panel != null:
+	if overture != null:
+		_behind = _build_behind_the_overture(next)
+	elif _panel != null:
 		_panel.watch(next, LOADED)
 	add_child(next)
 	if _cover != null:
 		_cover.settle()
 	if _panel != null:
 		_panel.settle()
+	if _behind != null:
+		_hide_the_pointer()
 	current = beat.id
 	played.append(beat.id)
 	var waiting: bool = beat.waits and beat.done_signal != &""
@@ -479,13 +617,31 @@ func _play(beat: FlowBeat) -> void:
 	# Let the new scene's own start-up finish under the cover before it's
 	# seen, so the fade runs smoothly (#675).
 	await FrameSettle.wait(get_tree())
+	if _behind != null:
+		# Not before: some of the island's set-up, like the film's grass, is put off until
+		# it's in the tree, and the pictures must move through that too.
+		_behind.built()
+	if overture != null:
+		if not overture.is_over:
+			# The pictures cover all of it, so there's no more loading to show.
+			_loading.hide()
+			await overture.finished
+			if not is_inside_tree():
+				return
+		# Its first frames are as long as building it, so it's drawn for the first time
+		# here: in the dark the legend ends in, or under the loading painting if the
+		# legend was skipped before the island was ready.
+		_behind.settle()
+		_behind = null
+		_bring_the_sea_back(next)
+		await FrameSettle.wait(get_tree())
+		overture.queue_free()
+		overture = null
 	# What the scene uses, it holds by now. The rest can go.
 	_art = null
+	_ahead = null
 	_read_journal()
-	if _loading != null:
-		_loading.queue_free()
-		_loading = null
-		_panel = null
+	_put_loading_away()
 	if beat.start.is_valid():
 		beat.start.call(next)
 	beat_started.emit(beat.id)
@@ -497,18 +653,91 @@ func _play(beat: FlowBeat) -> void:
 		_cover = null
 	elif fade != null:
 		await fade.fade_in(open_seconds if first else -1.0)
+	if waiting:
+		_read_ahead_of(beat, next)
 	_leaving_white = beat.leave_white
 	while waiting and not _beat_done:
 		await _beat_over
 
 
+# Reads the next beat's art while this one plays, so it opens without a wait. From home
+# that's once you've rowed out: you may be hours ashore, and it's held in memory.
+func _read_ahead_of(beat: FlowBeat, place: Node) -> void:
+	if Seeding.is_on() or ThirdPartyModel.reads_at_once:
+		return
+	var after: int = beats.find(beat) + 1
+	if after == 0 or after >= beats.size() or not beats[after].is_built():
+		return
+	var start: Callable = func() -> void:
+		if _ahead == null:
+			_ahead = SceneArt.new()
+			_ahead.start(SceneArt.named_in(beats[after].scene))
+	var waters: HomeWaters = place as HomeWaters
+	if waters != null and waters.walk != null:
+		waters.walk.rowed_out.connect(start, CONNECT_ONE_SHOT)
+	else:
+		start.call()
+
+
+# Moves the overture on, from inside the build, and the loading screen under it that
+# shows if it's skipped.
+func _build_behind_the_overture(place: Node) -> BuildWatch:
+	var bed: SoundBed = place.get_node_or_null(^"SoundBed") as SoundBed
+	if bed != null and not overture.is_over:
+		# The legend has sounds of its own, and brings the sea back as it ends.
+		bed.hush = 1.0
+	# Its own title is passed over once the legend ends. Until then a key pressed at the
+	# pictures isn't an answer to it.
+	var title: HomeTitle = (place as HomeWaters).title
+	title.ready.connect(title.set_process_unhandled_input.bind(false), CONNECT_ONE_SHOT)
+	var watch: BuildWatch = BuildWatch.new(get_tree().root, func(share: float, delta: float) -> void:
+		overture.advance(delta)
+		_hide_the_pointer()
+		if _panel != null:
+			_panel.progress = lerpf(LOADED, 1.0, share))
+	watch.watch(place)
+	return watch
+
+
+# The walk brings the pointer out as it comes in, for the title's menu it usually follows.
+func _hide_the_pointer() -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# The legend does this as it ends, but one skipped before the island's sounds were in the
+# tree had nothing to bring back.
+func _bring_the_sea_back(place: Node) -> void:
+	var bed: SoundBed = place.get_node_or_null(^"SoundBed") as SoundBed
+	if bed != null and bed.hush > 0.0:
+		bed.create_tween().tween_property(bed, ^"hush", 0.0, SEA_RETURNS_SECONDS)
+
+
+# The game's own title: its menu, and the close shot that leaves room for it.
+func _dress_the_title(title: HomeTitle, boat: Node3D) -> void:
+	title.voyage_menu = VoyageMenu.new()
+	title.voyage_menu.has_save = Boot.has_saved_voyage()
+	title.voyage_menu.continue_requested.connect(_continue_voyage)
+	# Only a new game the player asked for takes a slot: the title can also be
+	# passed over (see [method HomeTitle.skip]).
+	title.voyage_menu.new_game_requested.connect(func() -> void: _new_game_asked = true)
+	title.pulling_back.connect(_on_title_over, CONNECT_ONE_SHOT)
+	title.look_offset.x = 0.57
+	title.shot_offset = Vector3(-0.42, -0.28, -1.04)
+	title.hide_3d_while_held.append(boat.get_node(^"OarStarboard") as Node3D)
+	title.hide_3d_while_held.append(boat.get_node(^"OarPort") as Node3D)
+	title.lettering_fade = 1.2
+
+
 # The new character has been named: only now is the slot theirs.
-func _begin_voyage() -> void:
-	VoyageSlots.begin((_scene as HomeWaters).title.voyage_menu.chosen_slot)
+func _on_title_over() -> void:
+	if _new_game_asked:
+		VoyageSlots.begin(_title_world.title.voyage_menu.chosen_slot)
+	_on_beat_done()
 
 
 func _continue_voyage() -> void:
-	var menu: VoyageMenu = (_scene as HomeWaters).title.voyage_menu
+	var menu: VoyageMenu = _title_world.title.voyage_menu
 	HomeKeeper.rested = false
 	VoyageSlots.resume(menu.chosen_slot, menu.chosen_file)
 	_continuing = true

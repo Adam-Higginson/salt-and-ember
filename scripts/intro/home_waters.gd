@@ -63,6 +63,18 @@ const ROW_NUDGE: float = 2.5
 const ROW_WORDS: String = "Row to the beacon"
 const PROMPT: PackedScene = preload("res://ui/cutscene_prompt.tscn")
 const HORIZON: Shader = preload("res://shaders/home_horizon.gdshader")
+## Read ahead with the island though nothing in the scene names them: what these scripts
+## name their art in, and people put in by script (see [method SceneArt.everything_in]).
+const READ_WITH_IT: Array[Resource] = [
+	preload("res://scripts/life/painted_gull.gd"),
+	preload("res://scripts/terrain/water_sound.gd"),
+	preload("res://scripts/terrain/spillway_rocks.gd"),
+	preload("res://scripts/terrain/island_models.gd"),
+	preload("res://scripts/grapple/hook_launcher.gd"),
+	preload("res://scripts/fishing/fish_tug.gd"),
+	preload("res://scripts/night/shrine_boulder.gd"),
+	preload("res://data/characters/cast/jo.tres"),
+]
 const SWELL_RETURN_SECONDS: float = 2.0
 
 ## The boat you row.
@@ -233,6 +245,14 @@ func _staff_store() -> void:
 # Keep the banks beyond the outer ships, independent of the fog that closes
 # around the rowboat. The sea follows the boat, but the horizon stays put.
 func _add_horizon() -> void:
+	_horizon_banks = horizon_banks()
+	_horizon = _horizon_banks.material_override as ShaderMaterial
+	add_child(_horizon_banks)
+	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
+
+
+## The fog banks along the horizon, all the way round.
+static func horizon_banks() -> MeshInstance3D:
 	var ring: CylinderMesh = CylinderMesh.new()
 	ring.top_radius = 810.0
 	ring.bottom_radius = 810.0
@@ -247,20 +267,19 @@ func _add_horizon() -> void:
 	banks.mesh = ring
 	banks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	banks.material_override = paint
-	add_child(banks)
-	_horizon = paint
-	_horizon_banks = banks
-	set_horizon(_horizon_asked.x, _horizon_asked.y, _horizon_asked.z)
+	return banks
 
 
 func _ready() -> void:
 	_add_horizon()
 	_staff_store()
+	BuildWatch.breathe()
 	if has_node(^"NellsCottage/Bedtime"):
 		const Night = preload("res://scripts/night/night.gd")
 		var night: Night = Night.new()
 		night.name = "Night"
 		add_child(night)
+		BuildWatch.breathe()
 	if walk != null and walk.player != null and title != null and title.enabled:
 		var keeper: HomeKeeper = HomeKeeper.new()
 		keeper.name = "Keeper"
@@ -534,8 +553,13 @@ func _arrive() -> void:
 
 
 func _set_swell(fraction: float) -> void:
-	for index: int in _title_waves.layers.size():
-		_title_waves.layers[index].amplitude = _normal_waves.layers[index].amplitude * fraction
+	set_swell(_title_waves, _normal_waves, fraction)
+
+
+## Makes [param waves] as high as a [param fraction] of [param normal]'s.
+static func set_swell(waves: WaveSettings, normal: WaveSettings, fraction: float) -> void:
+	for index: int in waves.layers.size():
+		waves.layers[index].amplitude = normal.layers[index].amplitude * fraction
 
 
 func _on_title_started() -> void:

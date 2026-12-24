@@ -27,6 +27,18 @@ func test_three_quick_changes_make_one_rebuild() -> void:
 	assert_int(_rebuilds).is_equal(1)
 
 
+func test_a_change_before_it_is_ready_does_not_build_it_twice() -> void:
+	var line: IslandCurve = auto_free(IslandCurve.new())
+	line.curve = Curve3D.new()
+	line.rebuilt.connect(func() -> void: _rebuilds += 1)
+	_rebuilds = 0
+	# As a path laid just before the stream does, while the island is being made.
+	line.tree_entered.connect(line._on_curve_changed)
+	add_child(line)
+	await get_tree().create_timer(IslandCurve.DEBOUNCE + 0.3).timeout
+	assert_int(_rebuilds).is_equal(1)
+
+
 func test_the_rebuild_button_rebuilds_now() -> void:
 	var line: IslandCurve = _curve([Vector3(0, 0, 0), Vector3(5, 0, 0)])
 	line.rebuild_button.call()
