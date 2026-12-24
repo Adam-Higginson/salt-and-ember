@@ -444,6 +444,16 @@ func _lower_glass(_talk: StringName = &"") -> void:
 	if _camera != null:
 		_telling = conversation.is_active()
 		_close()
+		_look_at_clem()
+
+
+# Robin turns from the glass to whoever is talking, and so do we.
+func _look_at_clem() -> void:
+	if not _telling:
+		return
+	var towards: Vector3 = _twin.global_position - _player.global_position
+	_player.turn_towards(_twin.global_position, 0.45)
+	_player.camera_rig.look_along(towards.rotated(Vector3.UP, 0.5))
 
 
 func _outside() -> Vector3:
