@@ -604,4 +604,5 @@ def main():
         make(name, body, model, folder, film)
 
 
-main()
+if __name__ == "__main__":
+    main()

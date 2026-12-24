@@ -23,6 +23,7 @@ const MIST: AudioStream = preload("res://assets/audio/briar/mist.wav")
 const Takes = preload("res://scripts/night/night_recordings.gd")
 const Shadow = preload("res://scripts/weather/mist_shadow.gd")
 const Fog = preload("res://scripts/night/shrine_fog.gd")
+const Front = preload("res://scripts/night/fog_front.gd")
 const BLOW: AudioStream = preload("res://assets/audio/briar/blow.wav")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 # Face of the inscription and the axis across it, in world space.
@@ -30,9 +31,18 @@ const FRONT: Vector3 = Vector3(-0.938, 0, -0.347)
 const ACROSS: Vector3 = Vector3(-0.347, 0, 0.938)
 ## How long it waits to be hummed to before the twins do it by themselves.
 const PATIENCE: float = 6.0
+## How long it takes from the last heave until they have hold of each other, and
+## how the light's push is spread over their ducking and looking up.
+const FREE: float = 2.0
+const DUCKS: float = 2.3
+const RUNS: float = 0.85
+const BREATHES: float = 2.8
+const LETS_GO: float = 0.4
 ## How far his light throws the fog, and where it creeps back to, in metres.
 const THROWN: float = 7.4
 const HELD: float = 4.0
+## How far the low front rolls in over the grass before it has them.
+const ROLLS: float = 6.4
 
 var stage: ShrineBeat = ShrineBeat.OFF
 
@@ -57,6 +67,7 @@ var _marks: ShaderMaterial
 var _key: OmniLight3D
 var _contact: Marker3D
 var _fog: Fog
+var _front: Front
 var _fingers: Array[Shadow] = []
 var _sequence: Tween
 var _centre: Vector3
@@ -160,10 +171,16 @@ func begin() -> void:
 	_fog = Fog.new()
 	add_child(_fog)
 	_fog.gather(_site(2.9, 0.0), _ground)
+	_front = Front.new()
+	add_child(_front)
+	_front.lay(_site(2.2, 6.0), -ACROSS, 6.5, 9.0, _ground, 6.0, 0.5, 260)
 	_glass_in_front()
 	_pull = Pull.new()
 	add_child(_pull)
 	_pull.held_on.connect(_held)
+	_pull.asked.connect(_notice.ask.bind("Hold on"))
+	var boy: bool = Game.look == PlayerLook.Body.BOY
+	_pull.gasp = Takes.clip(Takes.GASP_GIRL if boy else Takes.GASP_BOY)
 	for child: Node in _stone.get_children(true):
 		if child is MeshInstance3D:
 			_marks = (child as MeshInstance3D).material_overlay as ShaderMaterial
@@ -252,12 +269,27 @@ func _held() -> void:
 	_notice.clear()
 	stage = ShrineBeat.RESCUE
 	_sequence = create_tween()
-	_sequence.tween_method(_pull.wind, 2.4, 0.25, 1.15).set_trans(Tween.TRANS_SINE)
+	# One last heave together, and it breaks.
+	_sequence.tween_callback(_break_free)
+	_sequence.tween_method(_pull.wind, 0.0, FREE, FREE)
 	_sequence.tween_callback(_together)
 	_sequence.tween_method(_close_in, 0.0, 0.14, 0.9)
 	_sequence.tween_callback(_ask_again)
 	_sequence.tween_method(_close_in, 0.14, 0.55, PATIENCE)
 	_sequence.tween_callback(_hum_again)
+
+
+func _break_free() -> void:
+	_pull.rest_on(&"free")
+	HookLauncher.rumble(0.1, 0.4, 0.4)
+	_feel(_hero, &"worried", 1.0, 0.1)
+	var after: Tween = _sequence_child()
+	after.tween_interval(0.43)
+	after.tween_callback(func() -> void:
+		HookLauncher.rumble(0.5, 0.7, 0.18)
+		_storm.closed_depth_fog = _saved_fog)
+	after.tween_interval(0.6)
+	after.tween_callback(func() -> void: _feel(_clem, &"worried", 0.9, 0.35))
 
 
 func _ask_again() -> void:
@@ -291,13 +323,15 @@ func _hum_again() -> void:
 	_sequence.tween_method(_warm, 0.0, 1.0, 2.3)
 	# It pushes back once. Then the light has its way, and the fog runs from him.
 	_sequence.tween_callback(_stand_fast)
-	_sequence.tween_method(_lean_in, 0.0, 1.0, 2.3)
+	_sequence.tween_method(_lean_in, 0.0, 1.0, DUCKS)
 	_sequence.tween_callback(_ring_out)
-	_sequence.tween_method(_sweep, 0.0, 1.0, 0.85)
-	_sequence.tween_method(_ebb, 0.0, 1.0, 2.8)
-	_sequence.tween_interval(0.4)
+	_sequence.tween_method(_sweep, 0.0, 1.0, RUNS)
+	_sequence.tween_method(_ebb, 0.0, 1.0, BREATHES)
+	var out: float = DUCKS + RUNS + BREATHES
+	_sequence.tween_method(_pull.settle, out, out + LETS_GO, LETS_GO)
 	_sequence.tween_callback(_close)
-	_sequence.tween_interval(0.7)
+	# Long enough to see that they're smiling.
+	_sequence.tween_interval(1.3)
 	_line(&"alright")
 	_sequence.tween_interval(0.5)
 	_sequence.tween_callback(_notice_beacon)
@@ -385,12 +419,39 @@ func _fog_comes() -> void:
 	_sound(MIST, -6.0, 0.8)
 	_sound(WIND, -8.0, 0.42)
 	_feel(_hero, &"worried", 1.0)
-	_player.face_towards(_site(2.65, 3.0))
+	_stand_in_its_way()
 	_reach_out(_site(1.7, 2.7), -ACROSS * 0.7, 0.24, 2.8)
-	_key.light_energy = 0.7
+	# Cold, from where it's coming, along the edge of them.
+	_key.light_color = Color("9fd0ff")
+	_key.light_energy = 1.5
+	_key.global_position = _site(1.5, 2.1) + Vector3.UP * 0.9
 	_fog.stand(_site(2.65, 0.0) - ACROSS * 3.4)
 	_fog.watch(_key.global_position)
 	_frame(_site(5.1, -0.1) + Vector3.UP * 0.42, _site(2.65, 0.5) + Vector3.UP * 0.74, 50)
+
+
+# Clem gives ground, and the player sees it too late.
+func _stand_in_its_way() -> void:
+	_lower_arms()
+	_player.face_towards(_player.global_position + ACROSS + FRONT * 0.35)
+	_twin.face_towards(_twin.global_position + ACROSS + FRONT * 0.6)
+	# Turn at once: this is a cut.
+	for child: Node3D in [_player, _twin]:
+		child.reset_physics_interpolation()
+	_pull.ready_up(_hero, _clem, _home())
+	_pull.stand(&"startle")
+	var after: Tween = _sequence_child()
+	after.tween_interval(0.35)
+	after.tween_callback(func() -> void: _feel(_clem, &"surprised", 1.0, 0.12))
+	after.tween_interval(0.7)
+	after.tween_callback(func() -> void: _feel(_hero, &"surprised", 0.7, 0.15))
+
+
+# The foot of the stone, as the recordings have it.
+func _home() -> Transform3D:
+	return Transform3D(
+			Basis(ACROSS.normalized(), Vector3.UP, ACROSS.normalized().cross(Vector3.UP)),
+			_stone.global_position)
 
 
 # A dark arm of it, seen through the pale.
@@ -404,26 +465,27 @@ func _reach_out(at: Vector3, travel: Vector3, size: float, seconds: float) -> vo
 
 
 func _creep(amount: float) -> void:
-	_storm.closed_depth_fog = lerpf(_saved_fog, _saved_fog + 0.05, amount)
-	_fog.thick = 0.9 * smoothstep(0.0, 0.35, amount)
+	_pull.settle(amount * 2.4)
+	_storm.closed_depth_fog = lerpf(_saved_fog, _saved_fog + 0.02, amount)
+	_front.thick = smoothstep(0.0, 0.2, amount)
+	_front.come = lerpf(0.0, ROLLS, 1.0 - pow(1.0 - amount, 1.6))
+	_fog.thick = 0.45 * smoothstep(0.2, 0.9, amount)
 	_fog.radius = lerpf(8.6, 4.9, smoothstep(0.0, 1.0, amount))
 
 
 func _seize() -> void:
 	stage = ShrineBeat.PULL
-	_lower_arms()
 	# Out from behind their hands for the close shots.
-	_rest_lantern(_site(2.0, -0.6) + Vector3.UP * 0.2)
+	_rest_lantern(_site(1.9, -1.3) + Vector3.UP * 0.2)
 	_key.light_energy = 0.0
 	_fog.thick = 0.0
 	_storm.closed_depth_fog = _saved_fog
 	# The night's own haze would grey out faces this close.
 	_storm.ease_dial(&"fog", minf(_saved_dial, 0.5), 0.8)
-	_pull.ready_up(_hero, _clem, Transform3D(
-			Basis(ACROSS.normalized(), Vector3.UP, ACROSS.normalized().cross(Vector3.UP)),
-			_stone.global_position))
+	# It goes on about their feet, and behind their hands.
+	_front.thick = 0.5
+	_front.come = ROLLS + 1.2
 	_pull.begin(_camera)
-	_notice.ask("Hold on")
 
 
 # On their knees, hand in hand, with the fog coming down over them.
@@ -433,12 +495,13 @@ func _together() -> void:
 	_pull.kneel(&"together")
 	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
 	_pull.loose_camera()
+	_front.thick = 0.0
 	_fog.stand(_site(3.05, 0.0))
 	_key.light_color = Color("b3d8ff")
 	_key.global_position = _site(4.4, 0.3) + Vector3.UP * 1.7
 	_fog.watch(_key.global_position)
-	_feel(_hero, &"worried", 0.45, 0.3)
-	_feel(_clem, &"worried", 0.7, 0.3)
+	_feel(_hero, &"worried", 0.6, 0.3)
+	_feel(_clem, &"worried", 0.8, 0.3)
 	_sound(MIST, -10.0, 0.55)
 	_reach_out(_site(1.5, 1.7), -ACROSS * 0.5, 0.25, 3.5)
 	_reach_out(_site(1.6, -2.3), ACROSS * 0.5, 0.22, 3.4)
@@ -470,6 +533,11 @@ func _feel(actor: CharacterModel, mood: StringName, much: float, seconds: float 
 	var face: FacePerformer = FacePerformer.of(actor)
 	if face != null:
 		face.set_mood(mood, much, seconds)
+
+
+func _feel_both(mood: StringName, much: float, seconds: float) -> void:
+	_feel(_hero, mood, much, seconds)
+	_feel(_clem, mood, much, seconds)
 
 
 func _lower_arms() -> void:
@@ -583,6 +651,9 @@ func _warm(amount: float) -> void:
 
 
 func _stand_fast() -> void:
+	_pull.kneel(&"push")
+	_feel(_hero, &"worried", 1.0, 0.4)
+	_feel(_clem, &"worried", 1.0, 0.3)
 	_sound(BLOW, -9.0, 0.5)
 	_sound(Hum.recording(), -13.0, 0.5)
 	_sound(Hum.recording(), -13.0, 0.75)
@@ -590,7 +661,7 @@ func _stand_fast() -> void:
 
 # It comes in on them harder than ever, and his flame goes down.
 func _lean_in(amount: float) -> void:
-	_pull.settle(lerpf(4.2, 4.9, amount))
+	_pull.settle(amount * DUCKS)
 	var first: float = smoothstep(0.0, 0.35, amount)
 	var fight: float = smoothstep(0.35, 0.9, amount)
 	_fog.radius = 1.6 + 0.8 * first - 1.0 * fight
@@ -600,6 +671,17 @@ func _lean_in(amount: float) -> void:
 
 
 func _ring_out() -> void:
+	HookLauncher.rumble(0.35, 0.5, 0.5)
+	for actor: CharacterModel in [_hero, _clem]:
+		var face: FacePerformer = FacePerformer.of(actor)
+		if face != null:
+			face.blink()
+	var after: Tween = _sequence_child()
+	after.tween_interval(0.5)
+	# Up, to see it go. Then it's out of them.
+	after.tween_callback(_feel_both.bind(&"surprised", 0.6, 0.25))
+	after.tween_interval(1.9)
+	after.tween_callback(_feel_both.bind(&"smile", 0.35, 0.8))
 	_air.hushed = false
 	_sound(Takes.clip(Takes.RUSH, WIND), -13.0, 0.68)
 	_sound(BELL, -11.0, 0.5)
@@ -612,7 +694,7 @@ func _ring_out() -> void:
 # It runs from him: out over the grass, burning at its edge, past the lens and
 # away into the trees.
 func _sweep(amount: float) -> void:
-	_pull.settle(lerpf(4.9, 5.35, amount))
+	_pull.settle(DUCKS + amount * RUNS)
 	var out: float = 1.0 - pow(1.0 - amount, 2.4)
 	var flash: float = sin(PI * pow(amount, 0.6))
 	_fog.radius = lerpf(1.4, THROWN, out)
@@ -626,7 +708,7 @@ func _sweep(amount: float) -> void:
 
 # It creeps back as far as it dares. It hasn't gone: it's kept off.
 func _ebb(amount: float) -> void:
-	_pull.settle(lerpf(5.35, 5.9, amount))
+	_pull.settle(DUCKS + RUNS + amount * BREATHES)
 	_fog.radius = lerpf(THROWN, HELD, smoothstep(0.3, 1.0, amount))
 	_fog.lip = lerpf(1.0, 0.12, smoothstep(0.0, 0.7, amount))
 	_lamp(_perch(), lerpf(2.2, 1.7, amount), lerpf(1.4, 1.1, amount))
@@ -646,10 +728,14 @@ func _repel(origin: Vector3, radius: float) -> void:
 
 # It hasn't gone. It waits at the edge of his light while they meet.
 func _close() -> void:
+	# They go on breathing for as long as they talk.
+	_pull.kneel(&"rest")
+	var breaths: Tween = _sequence_child().set_loops()
+	breaths.tween_method(_pull.settle, 0.0, 4.0, 4.0)
 	_lamp(_site(3.0, 0.78) + Vector3.UP * 0.92, 1.15, 1.0)
 	_repel(_contact.global_position, HELD + 1.0)
-	_feel(_hero, &"smile", 0.6, 0.25)
-	_feel(_clem, &"smile", 0.75, 0.25)
+	_feel(_hero, &"smile", 0.85, 0.4)
+	_feel(_clem, &"smile", 1.0, 0.55)
 	_spirit.face_actor(_camera)
 	_spirit.face().direct("tired")
 	_frame(_site(5.0, 0.25) + Vector3.UP * 0.86, _site(3.0, 0.22) + Vector3.UP * 0.66, 38)
@@ -719,7 +805,7 @@ func _release() -> void:
 	_sleeping.swell = 0
 	_sleeping.strength = 0
 	_sleeping.snap()
-	for node: Node in [_camera, _key, _contact, _voice, _fog, _pull]:
+	for node: Node in [_camera, _key, _contact, _voice, _fog, _front, _pull]:
 		if is_instance_valid(node):
 			node.queue_free()
 
