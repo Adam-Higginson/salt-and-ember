@@ -141,6 +141,15 @@ func sound(clip: AudioStream, db: float, pitch: float = 1.0) -> AudioStreamPlaye
 	return player_of_it
 
 
+## A long recording cut to its first [param seconds], fading over the last two.
+func gust(clip: AudioStream, db: float, pitch: float, seconds: float) -> void:
+	var blast: AudioStreamPlayer = sound(clip, db, pitch)
+	var away: Tween = blast.create_tween()
+	away.tween_interval(maxf(seconds - 2.0, 0.0))
+	away.tween_property(blast, "volume_db", -50.0, 2.0).set_ease(Tween.EASE_IN)
+	away.tween_callback(blast.queue_free)
+
+
 ## A sound that comes from a place in the house, so you can point at it.
 func sound_at(clip: AudioStream, at: Vector3, db: float, pitch: float = 1.0) -> void:
 	var spot: AudioStreamPlayer3D = AudioStreamPlayer3D.new()

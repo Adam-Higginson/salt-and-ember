@@ -32,6 +32,9 @@ const HINT_SECONDS: float = 6.0
 var stays_up: bool = false
 var presence: HudPresence = HudPresence.new()
 
+## Holds back the hint about showing the toolbar, while something is hunting you.
+var hint_held: bool = false
+
 ## The world's conversation, once joined, or null.
 var _conversation: Conversation = null
 
@@ -191,7 +194,7 @@ func _make_hint() -> void:
 # Not again once the button has been used.
 func _show_hint(free: bool, delta: float) -> void:
 	var fighting: bool = _duellist != null and _duellist.is_threatened()
-	_hint.visible = free and not fighting and _hint_left > 0.0 and not GameSettings.knows_show_hud \
+	_hint.visible = free and not fighting and not hint_held and _hint_left > 0.0 and not GameSettings.knows_show_hud \
 			and presence.strength(HudPresence.Part.TOOLBAR) <= 0.0
 	if _hint.visible:
 		_hint_left -= delta
