@@ -25,6 +25,7 @@ const Lurker = preload("res://scripts/night/night_lurker.gd")
 const Kitchen = preload("res://scripts/night/night_kitchen.gd")
 const Startle = preload("res://scripts/night/night_startle.gd")
 const Props = preload("res://scripts/night/night_props.gd")
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
 const THUD: AudioStream = preload("res://assets/audio/cooking/board_knock.tres")
 const CREAK: AudioStream = preload("res://assets/audio/ui/wood.wav")
@@ -63,6 +64,8 @@ const TABLE_TINT: Color = Color(0.764706, 0.666667, 0.54902)
 const TABLE_TOP: float = 0.748
 const STOOLS: Array[Vector3] = [
 	Vector3(-0.14, 0.6, -0.61), Vector3(0.45, 0.6, -0.655), Vector3(1.04, 0.6, -0.595)]
+## Between the twins' faces, from where Otis sits.
+const TWINS: Vector3 = Vector3(1.04, 1.2, -0.55)
 const MUG_COLOURS: Array[Color] = [Color("9c2f2a"), Color("e8dcc0"), Color("2d7d78")]
 ## The three of them from across the table, with the window over one shoulder and
 ## the door over the other.
@@ -113,6 +116,9 @@ func setup(world: Node3D, on: NightStage) -> void:
 ## Plays the night from [param from] to the open door.
 func play(from: StringName = &"window") -> void:
 	set_physics_process(true)
+	# The door, the storm behind it and the scream all come at once.
+	MistVoice.limit_peaks(self)
+	(stage.walk.hud as Hud3D).hint_held = true
 	stage.borrow(_otis)
 	stage.borrow(_vale)
 	_cellar = Cellar.new()
@@ -669,9 +675,13 @@ func _put_mugs_down() -> void:
 	if is_instance_valid(_startle):
 		_startle.finish()
 		return
+	# Loaded after the fright: knocked over and gone cold.
 	for i: int in _mugs.size():
-		_mugs[i].position = Vector3(STOOLS[i].x, TABLE_TOP, -0.2)
-		_mugs[i].rotation = Vector3.ZERO
+		_mugs[i].transform = Startle.tumble(60.0, _mugs[i].transform,
+				Startle.LANDS[i] + Vector3.UP * (TABLE_TOP + Startle.GIRTH), Startle.POINTS[i])
+		(_mugs[i].get_node(^"Drink") as Node3D).hide()
+		if is_instance_valid(_steam[i]):
+			_steam[i].queue_free()
 
 
 # Nearly cosy. The door behind them is shut, and you remember shutting it.
@@ -766,7 +776,7 @@ func _lights_out() -> void:
 	stage.storm.door(true)
 	stage.lull(4.0, 0.1)
 	stage.storm.strike(0.12, 2.0, true)
-	stage.sound(GUST, 2.0, 0.85)
+	stage.gust(GUST, -1.0, 0.85, 4.5)
 	_blow_in()
 	# The draught has the cellar doors open as well.
 	_stairs.swing(true, 0.5)
@@ -783,14 +793,33 @@ func _lights_out() -> void:
 	for who: Node3D in [stage.player, _otis, stage.clem]:
 		stage.mood(who, &"worried", 1.0)
 	await stage.wait(0.9)
+	_look(TWINS, 1)
 	await stage.say(&"did_you")
+	_look(THRESHOLD + Vector3.UP * 1.2, 0)
 	await stage.wait(2.2)
+	_look(THRESHOLD + Vector3.UP * 1.5, 1)
+	_look(THRESHOLD + Vector3.UP * 1.5, 2)
 	stage.sound_at(CREAK, THRESHOLD + Vector3.UP, 2.0, 0.4)
 	await stage.wait(1.6)
+	_look(_eyes(0), 2)
+	_look(_eyes(2), 0)
 	await stage.say(&"i_shut_it")
 	stage.lull(-6.0, 2.5)
+	_look(_eyes(2), 1)
 	await stage.wait(1.4)
+	for i: int in 3:
+		_look(THRESHOLD + Vector3.UP * 1.5, i)
 	await stage.say(&"hide")
+
+
+# Where one of the three at the table turns their eyes, by seat.
+func _look(at: Vector3, seat: int) -> void:
+	if is_instance_valid(_startle):
+		_startle.look(seat, at)
+
+
+func _eyes(seat: int) -> Vector3:
+	return STOOLS[seat] + Vector3(0.0, 0.62, 0.0)
 
 
 func _jump() -> void:
@@ -955,10 +984,9 @@ func _run_for_it(again: bool) -> void:
 	hid_in = places.find(_place)
 	_part()
 	if _place == null:
-		# Only you and it.
+		await hunt.take(again)
 		for friend: Crewmate in [stage.clem, _otis]:
 			friend.set_present(false)
-		await hunt.take()
 		hunt.queue_free()
 		# Nothing at all, for longer than you would like.
 		await stage.wait(1.9)
@@ -1125,6 +1153,7 @@ func lose_the_torch(seconds: float) -> void:
 ## Puts the house and everyone borrowed back as they were.
 func finish() -> void:
 	set_process(false)
+	(stage.walk.hud as Hud3D).hint_held = false
 	_part()
 	stage.stand(_vale)
 	stage.give_back()

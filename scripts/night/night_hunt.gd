@@ -19,6 +19,16 @@ const HIT: AudioStream = preload("res://assets/audio/combat/impactMetal_heavy_00
 const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_strike.wav")
 const SNAP: AudioStream = preload("res://assets/audio/combat/crab_lunge.tres")
 
+## Its breath, through the mask, over the last of the time.
+const BREATHS: String = "res://assets/third_party/elevenlabs/house/mask_breath_%d.ogg"
+const BREATHES_AT: Array[float] = [0.62, 0.78, 0.92]
+## How far the storm sinks under its steps, in decibels, at first and at the end.
+const HUSH: Vector2 = Vector2(0.0, -15.0)
+## What the candle gives, at first and at the end.
+const GLOW: Vector2 = Vector2(0.9, 0.34)
+const WARM: Color = Color("ffb566")
+const COLD: Color = Color("7fa6e8")
+
 const DOORWAY: Vector3 = Vector3(0.7, 0.0, -3.55)
 ## Nothing at all for this long, and then the first step.
 const HELD_BREATH: float = 3.5
@@ -31,6 +41,9 @@ const MASK: Vector3 = Vector3(0, 1.62, -0.56)
 ## The room it needs to stand in front of you, and how high you look from.
 const ROOM: float = 2.3
 const EYES: float = 1.22
+## How far off it is when the lightning shows it, and how long you have to see it.
+const STANDS: float = 1.9
+const SEEN: float = 0.75
 
 var clock: Clock = Clock.new()
 var stage: NightStage
@@ -38,6 +51,7 @@ var candle: Node3D
 var _spots: Array[Interactable3D] = []
 var _finished: bool = false
 var _next_step: float = HELD_BREATH
+var _breaths: int = 0
 
 
 func begin(places: Array[Place]) -> void:
@@ -49,6 +63,7 @@ func begin(places: Array[Place]) -> void:
 
 
 func _exit_tree() -> void:
+	_burn(0.0)
 	for spot: Interactable3D in _spots:
 		if is_instance_valid(spot):
 			spot.queue_free()
@@ -67,6 +82,12 @@ func _physics_process(delta: float) -> void:
 	var near: float = clock.nearness()
 	Props.trouble(candle, lerpf(1.0, 0.45, near), smoothstep(0.55, 1.0, near),
 			0.75 * near + 0.15 * near * sin(clock.elapsed * 11.0))
+	_burn(near)
+	if _breaths < BREATHES_AT.size() and near >= BREATHES_AT[_breaths]:
+		_breaths += 1
+		var breath: AudioStream = Recordings.clip(BREATHS % _breaths)
+		if breath != null:
+			stage.sound_at(breath, _behind(near) + Vector3.UP * 1.5, lerpf(-6.0, 3.0, near))
 	_next_step -= delta
 	if _next_step <= 0.0:
 		_next_step = lerpf(STEPS.x, STEPS.y, near) * randf_range(0.8, 1.25)
@@ -76,22 +97,33 @@ func _physics_process(delta: float) -> void:
 		over.emit(null)
 
 
-# One step, somewhere between the front door and just behind you.
+# The candle shrinks and goes blue, so the room closes in as it comes.
+func _burn(near: float) -> void:
+	if not is_instance_valid(candle):
+		return
+	var glow: OmniLight3D = candle.get_node(^"Glow") as OmniLight3D
+	var gone: float = smoothstep(0.25, 1.0, near)
+	glow.light_energy = lerpf(GLOW.x, GLOW.y, gone)
+	glow.light_color = WARM.lerp(COLD, 0.75 * gone)
+
+
+# Somewhere between the front door and just behind you.
+func _behind(near: float) -> Vector3:
+	var gap: Vector3 = stage.house.to_local(stage.player.global_position) - DOORWAY
+	return DOORWAY + gap.normalized() * maxf(gap.length() - BEHIND, 0.0) * near
+
+
 func _tread(near: float) -> void:
-	var here: Vector3 = stage.house.to_local(stage.player.global_position)
-	var gap: Vector3 = here - DOORWAY
-	var far: float = maxf(gap.length() - BEHIND, 0.0)
-	var at: Vector3 = DOORWAY + gap.normalized() * far * near
+	var at: Vector3 = _behind(near)
+	stage.lull(lerpf(HUSH.x, HUSH.y, near), 0.5)
 	stage.sound_at(HEAVY, at, lerpf(-2.0, 5.0, near), randf_range(0.46, 0.6))
 	if randf() < 0.45:
 		stage.sound_at(CRACK, at + Vector3.UP * 1.6, lerpf(-9.0, -2.0, near), randf_range(1.1, 1.6))
 
 
-# Which way it is standing: behind you, if there is room for it there.
-func _where_it_is(here: Vector3) -> Vector3:
-	# People face their own -Z.
-	var back: Vector3 = stage.house.global_basis.inverse() * stage.hero.global_basis.z
-	back = (back * Vector3(1, 0, 1)).normalized()
+# Which way from you it is standing: [param first], if there is room for it there.
+func _where_it_is(here: Vector3, first: Vector3) -> Vector3:
+	var back: Vector3 = (first * Vector3(1, 0, 1)).normalized()
 	if back.length() < 0.5:
 		back = Vector3.FORWARD
 	var best: Vector3 = back
@@ -118,39 +150,44 @@ func _room(from: Vector3, way: Vector3) -> float:
 	return stage.house.to_global(from).distance_to(at)
 
 
-## Too late. One look at it, and then it is all there is.
-func take() -> void:
+## Too late. Its steps stop and so does the storm. You still have the controls
+## when the lightning shows you where it is: in front of you, or, once you know
+## that, between you and the way you came. Then it is all there is.
+func take(from_behind: bool = false) -> void:
+	stage.lull(-60.0, 0.12)
+	await stage.wait(1.3)
+	var eye: Camera3D = get_viewport().get_camera_3d()
 	var here: Vector3 = stage.house.to_local(stage.player.global_position)
-	var eye: Vector3 = here + Vector3.UP * EYES
-	var ahead: Vector3 = _where_it_is(here)
-	stage.hero.hide()
+	var ahead: Vector3 = stage.house.global_basis.inverse() * -eye.global_basis.z
+	var way: Vector3 = _where_it_is(here, -ahead if from_behind else ahead)
 	var shape: Lurker.Hollow = Lurker.make(self)
-	shape.position = here + ahead * 1.75
-	shape.rotation.y = atan2(ahead.x, ahead.z)
+	shape.position = here + way * STANDS
+	shape.rotation.y = atan2(way.x, way.z)
 	shape.thrown_head = Vector3(0, -0.1, 0.55)
-	stage.shot(eye, eye + ahead + Vector3.UP * 0.22, 58.0)
-	stage.dim_the_air(0.05, 0.02)
+	stage.storm.strike(0.0, -4.0, true)
 	var glare: OmniLight3D = OmniLight3D.new()
 	glare.light_color = Color("cfe0ff")
-	glare.light_energy = 0.5
+	glare.light_energy = 1.4
 	glare.omni_range = 3.5
 	add_child(glare)
-	glare.position = eye + Vector3.DOWN * 0.65 + ahead * 0.2
+	glare.position = here + way * (STANDS - 0.9) + Vector3.UP * 1.5
 	stage.lull(-60.0, 0.05)
-	await stage.wait(0.62)
-	var close: Vector3 = eye + ahead * (0.3 - MASK.z) - Vector3.UP * (MASK.y - 0.03)
+	await stage.wait(SEEN)
+	stage.player.controls_enabled = false
+	here = stage.house.to_local(stage.player.global_position)
+	stage.walk.hud.hide()
 	stage.sound(SCREAM, 2.0)
 	stage.sound(Recordings.clip(Recordings.RUSH, SNAP), 4.0, 0.9)
 	stage.sound(HIT, 0.0, 0.5)
 	glare.light_energy = 2.6
 	shape.hand_raised = 1.0
-	var lunge: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	lunge.tween_property(shape, "position", close, 0.13)
-	stage.camera.look_at(stage.house.to_global(eye + ahead))
-	stage.jolt(0.12)
-	for i: int in 7:
+	# At you, wherever you have got to, and on through you to the camera.
+	var lens: Vector3 = stage.house.to_local(eye.global_position)
+	var lunge: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	lunge.tween_property(shape, "position", here.lerp(lens, 0.62) * Vector3(1, 0, 1)
+			+ Vector3.UP * (lens.y - MASK.y - 0.1), 0.3)
+	for i: int in 6:
 		shape.thrown_head = Vector3(randf_range(-0.12, 0.12), randf_range(-0.1, 0.1),
 				0.55 * (1.0 if i % 2 == 0 else -1.0))
 		await stage.wait(0.055)
 	await stage.fade.fade_out(0.03)
-	stage.hero.show()
