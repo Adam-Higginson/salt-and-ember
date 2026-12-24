@@ -174,6 +174,7 @@ func test_letting_go_of_the_net_while_paused_puts_it_down() -> void:
 # The bodies need the real art, so without it there's nobody to hold it and these pass.
 func test_both_hands_are_round_the_net_all_through_a_scoop() -> void:
 	var look: PlayerLook.Body = Game.look
+	CharacterModel.packs_enabled = true
 	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
 		Game.set_look(body)
 		await _start()
@@ -193,14 +194,17 @@ func test_both_hands_are_round_the_net_all_through_a_scoop() -> void:
 		_hold("use_tool", false)
 		net.scoop()
 		for i: int in 5:
-			await physics_ticks(_runner, 12)
+			await physics_ticks(_runner, 9)
 			await _check_hold(net, [0, 1])
+			# Any later and the left hand would rightly be letting go.
+			assert_float(net._swing).is_greater(0.0)
 
 		# New clothes make a new skeleton, with nobody holding anything yet.
 		net._character.dress()
 		await physics_ticks(_runner, 90)
 		assert_float(net._pose.carry).is_equal(1.0)
 		await _check_hold(net, [0])
+	CharacterModel.packs_enabled = false
 	Game.set_look(look)
 
 
