@@ -22,7 +22,7 @@ const HELD_FOOT: float = 0.59
 ## The render layer of what is in the hand, so that it alone gets [constant HAND_LIGHT].
 const IN_HAND: int = 1 << 18
 const HAND_LIGHT: Color = Color(1.0, 0.86, 0.7)
-const HAND_ENERGY: float = 1.3
+const HAND_ENERGY: float = 1.15
 
 var _counter: ShopCounter
 var _state: DialogueState = null

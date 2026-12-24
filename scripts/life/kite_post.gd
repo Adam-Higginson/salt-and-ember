@@ -1,7 +1,7 @@
 class_name KitePost
 extends Node3D
 ## A post with a cleat, somewhere the wind gets at, to tie the kite to (#908). It stays up,
-## to be seen from all over the island, until the twins are in bed. The flag
+## over that part of the island, until the twins are in bed. The flag
 ## [code]home_kite_post[/code] remembers which post has it.
 ##
 ## Children: [code]Reach[/code], the [Interactable3D], and [code]Tie[/code], where the

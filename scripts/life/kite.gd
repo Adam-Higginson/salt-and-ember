@@ -24,7 +24,7 @@ var anchor: Vector3 = Vector3.ZERO
 ## How high it flies over that, and how far downwind, in metres.
 @export var high: float = 4.5
 @export var along: float = 10.0
-## How big it is: bigger on a post, where it's seen from across the island.
+## How big it is: bigger on a post, where it's seen from further off.
 @export var size: float = 1.25
 
 var _going: Vector3 = Vector3.ZERO
