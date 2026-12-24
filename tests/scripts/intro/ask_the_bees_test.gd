@@ -119,6 +119,8 @@ func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
 	await _hush()
 	assert_bool(Game.dialogue.is_set(&"home_supper_thyme")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_thyme_found")).is_true()
+	# What you came all this way for is never a stray click from the sea.
+	assert_bool((load("res://data/items/thyme.tres") as Item).throwable).is_false()
 	player.toolbar.take_item(Toolbar.SLOT_COUNT - 1)
 	assert_bool(_bees.pick(player)).is_false()
 	await _hush()

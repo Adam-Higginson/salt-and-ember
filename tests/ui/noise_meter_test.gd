@@ -33,6 +33,14 @@ func test_with_several_after_you_it_shows_the_one_nearest_to_catching_you() -> v
 	assert_float(_meter.chase).is_equal_approx(0.8, 0.001)
 
 
+# It's drawn over rocks, so it once showed from right across the island (#908).
+func test_the_glass_over_its_head_shows_only_from_near_it() -> void:
+	await _start()
+	var dial: SenseDial = _new_creature()
+
+	assert_float(dial.visibility_range_end).is_between(15.0, 40.0)
+
+
 func _start() -> void:
 	_runner = scene_runner(BEACH)
 	_beach = _runner.scene() as TestBeach

@@ -226,6 +226,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed(button):
 				get_viewport().set_input_as_handled()
 				_aim_button = button
+				# The same button locks on: holding a creature in view, you couldn't aim or let go.
+				(player.get_node(^"LockOn") as LockOn).stop()
 				_aim_time = 0.0
 				_fired = false
 

@@ -47,7 +47,10 @@ fisherman: If you're short, my net's by the waterfall. Borrow it.
 
 # Every time after, while hers is still missing: how to get one for nothing.
 ~ net_again
+? not has_landing_net
 fisherman: The net's still by the waterfall, if you want it.
+? else
+fisherman: Got the net? Good. They come in close under the waterfall. Go gently.
 -> ask
 
 ~ ask
