@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cwbt4ge2kq6xm"]
 
 [ext_resource type="Shader" path="res://shaders/ship/name_gilt.gdshader" id="1"]
 [ext_resource type="Texture2D" uid="uid://bhqbisq8yrd46" path="res://assets/placeholder/ship/metal_paint.png" id="2"]

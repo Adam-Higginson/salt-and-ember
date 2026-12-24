@@ -64,7 +64,7 @@ _subresources={
 "NameGilt": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/placeholder/ship/paints/name_gilt.tres",
-"use_external/path": "res://assets/placeholder/ship/paints/name_gilt.tres"
+"use_external/path": "uid://cwbt4ge2kq6xm"
 },
 "Shell": {
 "use_external/enabled": true,
