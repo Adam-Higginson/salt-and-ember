@@ -29,6 +29,8 @@ const BUBBLE_HEIGHT: float = 0.3
 @export var chime_db: float = 0.0
 ## How bright the golden glow gets, at the top of its pulse.
 @export var glow_energy: float = 1.6
+## Off for a pot with a steam of its own.
+@export var steams: bool = true
 
 ## The pan on the hob, or null.
 var _pan: ItemInstance = null
@@ -86,7 +88,7 @@ func _process(delta: float) -> void:
 	_done_left = maxf(_done_left - delta, 0.0)
 	var cooking: ActiveReaction = _cooking()
 	var through: float = cooking.get_fraction() if cooking != null else 0.0
-	_steam.emitting = cooking != null
+	_steam.emitting = steams and cooking != null
 	_steam.scale_amount_max = 0.9 + 0.7 * through
 	if cooking != null and _sizzle.stream != null:
 		if not _sizzle.playing:

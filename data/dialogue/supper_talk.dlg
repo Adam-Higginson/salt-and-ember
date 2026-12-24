@@ -7,5 +7,10 @@ nell: Your grandad used to cut his fish exactly like that.
 twin: Did he make good stew?
 nell: Terrible stew.
 nell: Your gran ate it anyway.
+-> END
+
+# As you ladle it out, with Clem behind you at the table (family_supper.gd).
+~ wherever
 twin: Do you think they still make it, wherever they are?
 nell: I'm sure they do.
+-> END

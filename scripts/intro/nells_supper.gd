@@ -6,6 +6,7 @@ enum Task { WAITING, SHELF, PICK_UP, CARRY, SET_DOWN, READY }
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
+const Serving = preload("res://scripts/visuals/stew_serving.gd")
 var _fingers: SpoonGrip
 
 var _task: Task = Task.WAITING
@@ -19,7 +20,7 @@ var _muted_clem: bool
 var _inside: bool = false
 var _phase: float = 0.0
 var _target: Marker3D
-var _steam: CPUParticles3D
+var _steam: MeshInstance3D
 var _spoon: MeshInstance3D
 var _talk: Conversation
 
@@ -51,12 +52,9 @@ func _ready() -> void:
 	_talk.ended.connect(_ended)
 	_target = Marker3D.new()
 	_pot.add_child(_target)
-	_steam = PanFeel.make_steam()
-	_steam.position.y = 0.15
-	_steam.emission_sphere_radius = 0.055
-	_steam.scale_amount_min = 1.0
-	_steam.scale_amount_max = 1.0
-	_steam.scale_amount_curve = null
+	_steam = Serving.wisps(Vector2(0.3, 0.34))
+	_steam.position.y = 0.3
+	_steam.hide()
 	_pot.add_child(_steam)
 	_spoon = MeshInstance3D.new()
 	var wood: StandardMaterial3D = StandardMaterial3D.new()
@@ -103,7 +101,7 @@ func _started(tree_id: StringName) -> void:
 		_twin.talk = &"twin"
 		# Outside her kitchen Nell is out of sight, with nothing to say (#761).
 		_nell.talk = &""
-		_steam.emitting = false
+		_steam.hide()
 		_cooking(false)
 	elif tree_id == &"nells_journal" or tree_id == &"clem_kitchen":
 		_helper.watch = null
@@ -126,7 +124,7 @@ func _ended(tree_id: StringName) -> void:
 		_nell.head.muted = true
 		_twin.head.muted = true
 		_nell.talk = &"nells_journal"
-		_steam.emitting = true
+		_steam.show()
 		if Game.dialogue.is_set(&"home_journal_asked"):
 			_task = Task.READY
 			_bread.global_position = _mark("BreadPlace").global_position

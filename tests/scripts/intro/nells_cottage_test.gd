@@ -376,6 +376,9 @@ func test_leaving_while_clem_carries_the_bread_finishes_it_once() -> void:
 		if bread.global_position.distance_to(shelf) > 0.55:
 			break
 	assert_float(bread.global_position.distance_to(shelf)).is_greater(0.55)
+	# Nell tells whoever is still beside her about the song she was humming.
+	if talk.is_active():
+		await _finish(talk)
 	place_player_3d(_runner, _mark("kitchen_player").global_position)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
@@ -449,7 +452,6 @@ func _visit(early: bool) -> void:
 		assert_bool(nell.start_talking(player)).is_true()
 		await _finish(talk)
 		assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
-		place_player_3d(_runner, _mark("kitchen_player").global_position)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
@@ -608,7 +610,7 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	await physics_ticks(_runner, 5)
 	assert_object(detector.focused).is_same(family.range_area)
 	detector.try_interact()
-	await physics_ticks(_runner, 65)
+	await _until_in_the_pot(player)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
 	assert_bool(player.toolbar.get_items().has(fillet)).is_false()
 	assert_bool(family.pot.get_contents().has(fillet)).is_true()
@@ -622,14 +624,19 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("thyme")
 	_select(player, Family.THYME.id, true)
 	detector.try_interact()
-	await physics_ticks(_runner, 65)
+	await _until_in_the_pot(player)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("simmer")
 	family.pot.tick(5.0)
 	await physics_ticks(_runner, 4)
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("serve")
 	assert_int(Game.crafts.times_paid(Crafts.COOKING, Family.STEW_XP)).is_equal(stews)
 	detector.try_interact()
-	await physics_ticks(_runner, ceili((Family.SERVE_CAP_SECONDS + 1.7) * 60.0))
+	# The ladling, whoever is still talking, then Nell's line.
+	for i: int in 200:
+		if Game.dialogue.is_set(&"home_supper_served"):
+			break
+		await physics_ticks(_runner, 15)
+	await physics_ticks(_runner, 100)
 	# Caught on time, the stew is at least as good as the cut (the herring here is
 	# the plain one: the supper's own cut sets the stars, #772).
 	assert_int(Game.dialogue.value(&"home_stew_stars")).is_greater_equal(
@@ -640,6 +647,15 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	assert_int(player.toolbar.get_tools().count(Family.KNIFE)).is_equal(1)
 	assert_bool(player.controls_enabled).is_false()
 	assert_object(player.camera_rig.held_shot()).is_not_null()
+
+
+# Up on the stool, the hands' work, and down again.
+func _until_in_the_pot(player: Player3D) -> void:
+	await physics_ticks(_runner, 5)
+	for i: int in 100:
+		if player.controls_enabled:
+			return
+		await physics_ticks(_runner, 5)
 
 
 func _check_listeners(player: Player3D, nell: Crewmate, twin: Crewmate, talk: Conversation) -> void:

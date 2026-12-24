@@ -7,6 +7,26 @@ const Serving = preload("res://scripts/visuals/stew_serving.gd")
 const Helpers = preload("res://scripts/intro/nells_supper.gd")
 const Lookout = preload("res://scripts/intro/lookout.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
+## What each of them does between one thing and the next (tools/anim/table_clips.py): you, Nell,
+## Clem. No two last as long, and each is joined part way, so they never breathe together.
+const LISTENING: Array[StringName] = [&"Bench_Stir", &"Bench_Bowl", &"Bench_Listen"]
+const JOINED_AT: Array[float] = [6.4, 1.9, 4.6]
+## Nell's hand finds the little gold light, and opens with nothing in it.
+const LIGHT: StringName = &"Bench_Light"
+const LIGHT_GONE: StringName = &"Bench_Light_Down"
+## Clem comes in over the table on an elbow, and stays there.
+const LEAN: StringName = &"Bench_Lean"
+const LEANING: StringName = &"Bench_Lean_Hold"
+## How long before a move runs out the next one takes over. A move that has already ended has
+## nothing to blend from, and the pose before it shows for a moment.
+const HAND_OVER: float = 0.45
+## How quickly each head comes round after the eyes: you, Nell, Clem.
+const HEAD_PACE: Array[float] = [8.0, 6.6, 9.4]
+## A spoon let go of leans on the far side of the bowl, clear of the hand beside it.
+const SPOON_LEANS: Vector3 = Vector3(0.083, 0.060, 0.102)
+## Your fist over the bowl while you stir, and the spoon's end under it.
+const FIST_OVER: Vector3 = Vector3(0.076, 0.0, -0.060)
+const STIR_AT: Vector3 = Vector3(-0.012, 0.0, 0.018)
 
 var _lens: SupperCamera
 var _clock: float = 0.0
@@ -46,6 +66,17 @@ var _pace: float
 var _turn: float
 var _space: float
 var _hulls: Dictionary[Node3D, Vector3] = {}
+## The marks their eyes are given, what they are looking at, and the slower place their head is
+## on its way to.
+var _eyes: Array[Marker3D] = []
+var _glances: Array[Vector3] = []
+var _following: Array[Vector3] = []
+## Where each head was when the spoon's way to the mouth was measured.
+var _heads: Array[Vector3] = []
+## What each does when the move they are in runs out, and when that is.
+var _next: Dictionary[int, StringName] = {}
+var _next_at: Dictionary[int, float] = {}
+var _line_at: float = 0.0
 
 
 func serve(room: Node3D, player: Player3D) -> void:
@@ -83,6 +114,7 @@ func serve(room: Node3D, player: Player3D) -> void:
 	for i: int in _actors.size():
 		var rig: Skeleton3D = _models[i].skeleton
 		if rig == null:
+			_heads.append(Vector3.ZERO)
 			continue
 		var hips: int = rig.find_bone(_models[i].bone_name("pelvis"))
 		if hips >= 0:
@@ -90,6 +122,10 @@ func serve(room: Node3D, player: Player3D) -> void:
 			var at: Vector3 = (room.get_node("Dressing/Supper/Stool%d" % (i + 1)) as Node3D).global_position
 			_actors[i].global_position += at + Vector3.UP * 0.60 - centre
 			_actors[i].reset_physics_interpolation()
+		_heads.append(_head_of(i))
+	for i: int in _models.size():
+		if _direct(i, LISTENING[i], &"loop"):
+			_models[i].settle_direct(JOINED_AT[i])
 	# Lower the existing lamp into the composition while the table is occupied.
 	var lamp: Lantern = room.get_node("Dressing/Supper/HangingLantern") as Lantern
 	_still = lamp.still_light
@@ -136,11 +172,7 @@ func _seat(i: int, at: Vector3) -> void:
 	actor.reset_physics_interpolation()
 	var model: CharacterModel = actor.get_node("Model/Character") as CharacterModel
 	_models.append(model)
-	var animator: CrewAnimator = actor.get_node_or_null("Animator") as CrewAnimator
-	if animator != null:
-		animator.direct(&"Sitting_Idle", &"loop")
-	else:
-		model.direct(&"Sitting_Idle", &"loop")
+	_direct(i, &"Sitting_Idle", &"loop")
 	model.settle_direct(0.5)
 	var rig: Skeleton3D = model.skeleton
 	var hand: Marker3D = Marker3D.new()
@@ -162,7 +194,16 @@ func _seat(i: int, at: Vector3) -> void:
 	add_child(gaze)
 	gaze.position = bowl + Vector3(0.24 * (1 - i), 0.16, 0.48)
 	model.watch = gaze
-	model.turn_head(0.92)
+	model.turn_head(0.88)
+	var eyes: Marker3D = Marker3D.new()
+	add_child(eyes)
+	eyes.position = gaze.position
+	_eyes.append(eyes)
+	_glances.append(gaze.position)
+	_following.append(gaze.position)
+	var face: ShapeFace = _face(i)
+	if face != null:
+		face.gaze_at(eyes)
 	var serving: Serving = Serving.new()
 	add_child(serving)
 	serving.position = bowl
@@ -170,6 +211,54 @@ func _seat(i: int, at: Vector3) -> void:
 	_servings.append(serving)
 	if i == 1 and is_instance_valid(_grip):
 		_grip.dining_contact.connect(serving.align_spoon)
+
+
+func _face(i: int) -> ShapeFace:
+	return _models[i].get_node_or_null("Face") as ShapeFace
+
+
+# Plays a clip on whoever is in seat [param i]. Without the art there is no such clip, and they
+# stay as they were.
+func _direct(i: int, clip: StringName, mode: StringName) -> bool:
+	if _models[i].clip_length(clip) <= 0.0:
+		return false
+	var animator: CrewAnimator = _actors[i].get_node_or_null("Animator") as CrewAnimator
+	if animator != null:
+		return animator.direct(clip, mode)
+	return _models[i].direct(clip, mode)
+
+
+# Plays a move once, and [param after] as it runs out.
+func _move(i: int, clip: StringName, after: StringName) -> void:
+	if _direct(i, clip, &"hold"):
+		_next[i] = after
+		_next_at[i] = _clock + _models[i].clip_length(clip) - HAND_OVER
+
+
+func _carry_on() -> void:
+	for i: int in _next.keys():
+		if _clock < _next_at[i]:
+			continue
+		var clip: StringName = _next[i]
+		_next.erase(i)
+		if clip == LIGHT_GONE:
+			_move(i, clip, LISTENING[i])
+		else:
+			_direct(i, clip, &"loop")
+
+
+func _listen_again(i: int) -> void:
+	_next.erase(i)
+	_direct(i, LISTENING[i], &"loop")
+
+
+# Where a head is, over this table.
+func _head_of(i: int) -> Vector3:
+	var rig: Skeleton3D = _models[i].skeleton
+	var head: int = rig.find_bone(_models[i].bone_name("Head")) if rig != null else -1
+	if head < 0:
+		return Vector3.ZERO
+	return to_local(rig.to_global(rig.get_bone_global_pose(head).origin))
 
 
 func _process(delta: float) -> void:
@@ -190,6 +279,7 @@ func _process(delta: float) -> void:
 		_frame()
 	if _song != null:
 		_perform(_clock - _cut)
+	_carry_on()
 	var rest: float = smoothstep(8.92, 9.8, _elapsed)
 	for i: int in _models.size():
 		var model: CharacterModel = _models[i]
@@ -197,30 +287,29 @@ func _process(delta: float) -> void:
 			continue
 		var phase: float = fmod(minf(_elapsed + i * 1.58, 9.4), 5.4)
 		model.reach = 1.0 - rest
-		model.hand_grip = 1.0 - rest
+		# Your fist is already round the spoon in the clip.
+		var stirring: bool = i == 0 and model.current_clip() == LISTENING[0]
+		model.hand_grip = 0.0 if stirring else 1.0 - rest
 		if _shown and _song == null and _section != &"" and model.watch != null:
-			var other: int = _speaker if i != _speaker else (1 if i == 2 else 2)
-			var look: Vector3 = _bowls[other] + Vector3(0, 0.288, 0.09)
-			if _section == &"photograph" or (_section == &"remembers" and i == 1) \
-					or (_section == &"passage" and (_clock - _cut < 2.0 or (i == 2 and _line_in_shot == 2))):
-				look = _book.position
-			elif _section == &"fog" and i == 1 and _line_in_shot == 1:
-				look = Vector3(0.26, 1.27, 0.12)
-			elif _section == &"harbour" and i == 1 and _line_in_shot == 0:
-				look = Vector3(0.04, 1.03, 0.08)
-			model.watch.position = model.watch.position.lerp(look, 1.0 - exp(-5.0 * delta))
+			_look(i, _wanted_look(i), delta)
+		elif model.watch != null:
+			_glances[i] = model.watch.position
+			_following[i] = model.watch.position
+			_aim_eyes(i)
 		var lift: float = smoothstep(0.6, 1.87, phase) * (1.0 - smoothstep(2.3, 3.38, phase))
 		var height: float = _servings[i].level(_elapsed)
 		var dip: Vector3 = _bowls[i] + Vector3(0.012 * cos(phase * TAU / 5.4), height - 0.016, 0.0)
 		var mouth: Vector3 = Vector3(0, 0.204, -0.234) if i == 1 else Vector3(0, 0.187, -0.142)
-		var lip: Vector3 = _bowls[i] + mouth
+		# The spoon goes to where the mouth is now, as they breathe and sit forward.
+		var moved: Vector3 = _head_of(i) - _heads[i]
+		var lip: Vector3 = _bowls[i] + mouth + moved
 		var tip: Vector3 = dip.lerp(lip, lift)
 		tip.z += 0.028 * sin(PI * lift)
 		tip.y += 0.056 * sin(PI * lift) * (1.0 - lift)
 		if i == 1:
 			# The wrist leads the spoon up and stays outside the rim of the bowl.
 			_hands[i].position = _bowls[i] + Vector3(0.17, 0.194, -0.031).lerp(
-					Vector3(0.175, 0.235, -0.146), lift)
+					Vector3(0.175, 0.235, -0.146) + moved, lift)
 			_hands[i].position.y += 0.029 * sin(PI * lift)
 		else:
 			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
@@ -230,14 +319,83 @@ func _process(delta: float) -> void:
 			continue
 		var palm: Vector3 = model.left_hand.to_global(model.palm_contact(true))
 		if i == 1 and is_instance_valid(_grip):
-			_grip.amount = 1.0 - rest
+			# Let go before the hand is flat, into the clip's own hand on the bowl.
+			_grip.amount = 1.0 - rest if rest < 0.75 else 0.0
 			_grip.lift = lift
 			_grip.tip = to_global(tip)
 			if not _grip.contact.is_zero_approx():
 				palm = _grip.contact
+		if stirring:
+			tip = tip.lerp(_stirred(to_local(palm), height), rest)
 		var end: Vector3 = to_global(tip)
-		palm = palm.lerp(end + global_basis * Vector3(0.133, 0.056, -0.05), rest)
+		if not stirring:
+			palm = palm.lerp(end + global_basis * SPOON_LEANS, rest)
 		_servings[i].pose(end, palm, _elapsed, phase)
+
+
+# The end of the spoon, down in the broth, goes round as the fist above it does.
+func _stirred(fist: Vector3, height: float) -> Vector3:
+	var round_bowl: Vector3 = (fist - _bowls[0] - FIST_OVER) * 1.35
+	round_bowl = Vector3(round_bowl.x, 0.0, round_bowl.z).limit_length(0.042)
+	return _bowls[0] + STIR_AT + round_bowl + Vector3.UP * (height - 0.016)
+
+
+# What seat [param i] is looking at, as the talk goes.
+func _wanted_look(i: int) -> Vector3:
+	var said_for: float = _clock - _line_at
+	var other: int = _speaker if i != _speaker else (1 if i == 2 else 2)
+	# Nell tells it to both of you.
+	if i == 1 and _speaker == 1 and ((_section == &"start" and _line_in_shot == 0) \
+			or (_section == &"fog" and _line_in_shot == 0 and said_for > 2.3)):
+		other = 0
+	var look: Vector3 = _bowls[other] + Vector3(0, 0.288, 0.09)
+	if _section == &"photograph" or (_section == &"remembers" and i == 1) \
+			or (_section == &"passage" and (_clock - _cut < 2.0 or (i == 2 and _line_in_shot == 2))):
+		look = _book.position
+	elif _section == &"fog" and i == 1 and _line_in_shot == 1:
+		look = Vector3(0.26, 1.27, 0.12)
+	elif _section == &"harbour" and _line_in_shot == 0:
+		if i == 1:
+			# Past her own hand, to the light: it comes nearer as they row.
+			look = Vector3(0.04, 1.03, 0.08).lerp(Vector3(0.10, 0.99, 0.02),
+					smoothstep(1.6, 6.0, said_for))
+		elif said_for > 0.9 and said_for < 3.2:
+			look = Vector3(0.19, 1.03, -0.20)
+	return look
+
+
+# The eyes go first and the head comes after them, starting and stopping gently.
+func _look(i: int, look: Vector3, delta: float) -> void:
+	var glance: Vector3 = look
+	# Now and then somebody listening looks down at their bowl, without moving their head.
+	if i != _speaker and fmod(_clock + i * 3.7, 8.3 + i * 1.7) < 0.8:
+		glance = _bowls[i] + Vector3.UP * 0.12
+	_glances[i] = _glances[i].lerp(glance, 1.0 - exp(-26.0 * delta))
+	var pace: float = 1.0 - exp(-HEAD_PACE[i] * delta)
+	_following[i] = _following[i].lerp(look, pace)
+	_models[i].watch.position = _models[i].watch.position.lerp(_following[i], pace)
+	_aim_eyes(i)
+
+
+# The eyes are aimed from the head as the clip has it, before the watching turns it, so they
+# would go on straining to the side of a head that has already come round. Put their mark where
+# it asks for only what is left: a lot as the look starts, and nothing once the head is there.
+func _aim_eyes(i: int) -> void:
+	var rig: Skeleton3D = _models[i].skeleton
+	var head: int = rig.find_bone(_models[i].bone_name("Head")) if rig != null else -1
+	if head < 0:
+		_eyes[i].position = _glances[i]
+		return
+	var pose: Transform3D = rig.get_bone_global_pose(head)
+	var before: Basis = pose.basis.orthonormalized() \
+			* rig.get_bone_global_rest(head).basis.orthonormalized().inverse()
+	var way: Vector3 = pose.origin.direction_to(rig.to_local(_models[i].watch.global_position))
+	var there: Basis = Basis.from_euler(
+			Vector3(-asin(clampf(way.y, -0.6, 0.6)), atan2(way.x, way.z), 0.0))
+	var after: Basis = before.slerp(there, _models[i].head_turn)
+	var seen: Vector3 = pose.origin.direction_to(rig.to_local(to_global(_glances[i])))
+	var left: Vector3 = after.inverse() * seen
+	_eyes[i].global_position = rig.to_global(pose.origin + before * left)
 
 
 func _frame() -> void:
@@ -247,12 +405,10 @@ func _frame() -> void:
 func _line(speaker: Person) -> void:
 	_speaker = 2 if speaker != null and speaker.id == &"twin" else 1
 	_line_in_shot += 1
+	_line_at = _clock
 	if _section != _talk.section():
 		_line_in_shot = 0
 		_section = _talk.section()
-		if _section == &"passage":
-			_player.face_towards(_book.global_position)
-			(_actors[2] as Crewmate).face_towards(_book.global_position)
 		if _section == &"window":
 			_frame_sails()
 		elif _section == &"before_dark":
@@ -260,10 +416,48 @@ func _line(speaker: Person) -> void:
 		_cut = _clock
 		_book.visible = _section != &"start"
 		_frame()
-	var face: ShapeFace = _models[1].get_node_or_null("Face") as ShapeFace
+	_act()
+	var face: ShapeFace = _face(1)
 	if face != null:
 		var smiling: bool = _section == &"start" or (_section == &"remembers" and _line_in_shot == 0)
 		face.set_mood(&"smile" if smiling else &"neutral", 0.55)
+	_feel()
+
+
+# The moves that belong to a line.
+func _act() -> void:
+	if _leaving_table:
+		return
+	match _section:
+		&"fog":
+			if _line_in_shot == 1:
+				_move(2, LEAN, LEANING)
+		&"harbour":
+			if _line_in_shot == 0:
+				_move(1, LIGHT, LIGHT_GONE)
+			elif _models[1].current_clip() == LIGHT:
+				_move(1, LIGHT_GONE, LISTENING[1])
+
+
+# What the story does to the two of you. Clem shows it sooner, and more.
+func _feel() -> void:
+	if _leaving_table:
+		return
+	var mood: StringName = &"smile"
+	var much: float = 0.45
+	match _section:
+		&"photograph", &"remembers":
+			much = 0.3
+		&"fog", &"question", &"harbour":
+			mood = &"surprised"
+			# Lightly: any more and the eyes shrink to a fright.
+			much = 0.2 if _section == &"question" or _line_in_shot == 0 else 0.14
+		&"remember_song":
+			much = 0.32
+	for i: int in [2, 0]:
+		var face: ShapeFace = _face(i)
+		if face != null:
+			face.set_mood(mood, much if i == 2 else much * 0.75, 0.7 if i == 2 else 1.3)
 
 
 func _cue(cue: StringName, _args: PackedStringArray) -> void:
@@ -304,6 +498,9 @@ func _listen(hold: int) -> void:
 func _shot(shot: StringName) -> void:
 	_section = shot
 	_cut = _clock
+	# Nobody sees Clem sit back: the picture is on Nell.
+	if shot == &"song":
+		_listen_again(2)
 	for i: int in _models.size():
 		var face: ShapeFace = _models[i].get_node_or_null("Face") as ShapeFace
 		if face != null:
@@ -388,8 +585,11 @@ func _to_window(hold: int) -> void:
 	_turn = walker.turn_speed
 	_space = walker.personal_space
 	var model: CharacterModel = _models[2]
+	_next.erase(2)
+	if _face(2) != null:
+		_face(2).look_target = null
 	model.turn_head(0.0, 0.38)
-	# Turn outwards as she stands so her knees clear the table edge.
+	# Turn outwards while standing up, so the knees clear the table edge.
 	var rise: float = maxf(0.48, model.clip_length(&"Sitting_Exit"))
 	twin.face_towards(to_global(Vector3(2.5, 0, -0.86)))
 	await get_tree().create_timer(0.25, false).timeout
@@ -462,11 +662,11 @@ func _finish() -> void:
 			_actors[i].global_transform = _places[i]
 		_actors[i].reset_physics_interpolation()
 		var model: CharacterModel = _models[i]
-		if _song != null or i == 1:
-			var face: ShapeFace = model.get_node_or_null("Face") as ShapeFace
-			if face != null:
-				face.express(&"")
-				face.closed_amount = 0.0
+		var face: ShapeFace = _face(i)
+		if face != null:
+			face.express(&"")
+			face.look_target = null
+			face.closed_amount = 0.0
 		if _actors[i] is Crewmate:
 			(_actors[i].get_node("Walker") as GroundWalker).set_physics_process(true)
 		if model.skeleton != null and model.skeleton.has_node("ArmReach"):
