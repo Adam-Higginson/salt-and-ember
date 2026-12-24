@@ -67,6 +67,20 @@ func test_a_blow_breaks_it_off_and_you_keep_the_drink() -> void:
 	assert_bool(_eater(player).has_food_in_hand()).is_true()
 
 
+func test_the_cork_comes_out_to_drink_and_is_back_if_you_are_stopped() -> void:
+	var player: Player3D = _hurt_with_a_flask()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 30)
+	var eater: Eater = _eater(player)
+	eater.begin()
+	await physics_ticks(runner, ceili(eater.cork_at * Engine.physics_ticks_per_second) + 3)
+	assert_bool(_corked(player)).is_false()
+
+	duellist_of(player).receive_hit(1, player.global_position + Vector3.FORWARD)
+	await physics_ticks(runner, 2)
+	assert_bool(_corked(player)).is_true()
+
+
 func test_putting_it_away_halfway_wastes_nothing() -> void:
 	var player: Player3D = _hurt_with_a_flask()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -139,6 +153,11 @@ func test_with_a_full_bag_the_flask_waits_for_room_and_comes_once() -> void:
 
 	assert_int(player.toolbar.selected_index).is_equal(held)
 	assert_int(Game.dialogue.value(NightFlask.POURED)).is_equal(NightFlask.IN_BAG)
+
+
+func _corked(player: Player3D) -> bool:
+	var carried: CarriedStack3D = player.get_node(^"CarriedStack") as CarriedStack3D
+	return (carried.shown().find_child("Cork", true, false) as Node3D).visible
 
 
 func _eater(player: Player3D) -> Eater:

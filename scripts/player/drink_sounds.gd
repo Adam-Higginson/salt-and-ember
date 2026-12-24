@@ -2,7 +2,7 @@ class_name DrinkSounds
 extends Node
 ## What drinking from the flask sounds like (#950): the leather in your hand,
 ## the cork, the drink tipping, two gulps and a swallow, the warmth spreading,
-## the cork going home and a contented breath.
+## and a contented breath.
 ##
 ## It only listens: the [Eater] says when it begins and ends, and each sound
 ## waits for its moment. Breaking it off fades out whatever is sounding, and
@@ -22,8 +22,6 @@ enum Cue {
 	SWALLOW,
 	## The warmth spreading as the hearts come back.
 	WARMTH,
-	## The cork going back in.
-	CORK_HOME,
 	## The breath afterwards, wordless. It suits either twin.
 	SIGH,
 }
@@ -57,10 +55,6 @@ const RECORDINGS: Dictionary[Cue, Array] = {
 		"res://assets/third_party/elevenlabs/flask/warmth_1.wav",
 		"res://assets/third_party/elevenlabs/flask/warmth_2.wav",
 	],
-	Cue.CORK_HOME: [
-		"res://assets/third_party/elevenlabs/flask/cork_home_1.wav",
-		"res://assets/third_party/elevenlabs/flask/cork_home_2.wav",
-	],
 	Cue.SIGH: [
 		"res://assets/third_party/elevenlabs/flask/sigh_1.wav",
 		"res://assets/third_party/elevenlabs/flask/sigh_2.wav",
@@ -68,7 +62,7 @@ const RECORDINGS: Dictionary[Cue, Array] = {
 	],
 }
 ## Heard only from a flask, which has a cork.
-const CORKS: Array[Cue] = [Cue.CORK_OUT, Cue.CORK_HOME]
+const CORKS: Array[Cue] = [Cue.CORK_OUT]
 ## Heard only with something you drink.
 const RUNNY: Array[Cue] = [Cue.SLOSH, Cue.GULP]
 ## An [Eater] that ends this much before its time was broken off, even if the
@@ -77,17 +71,16 @@ const EARLY: float = 0.1
 
 @export_group("When, in seconds from the lift")
 @export var lift_at: float = 0.0
-## The squeak starts here. The pop itself comes 0.08 later.
-@export var cork_out_at: float = 0.14
-@export var slosh_at: float = 0.33
-@export var gulps_at: Array[float] = [0.5, 0.72]
+## The squeak starts here. The pop itself comes 0.08 later, at [member Eater.cork_at].
+@export var cork_out_at: float = 0.18
+@export var slosh_at: float = 0.4
+## Each is loudest 0.05 later, as the flask tips furthest.
+@export var gulps_at: Array[float] = [0.64, 0.82]
 ## A catch in the throat starts here. The swallow itself comes 0.14 later.
 @export var swallow_at: float = 0.92
 ## With [member Eater.heal_at], so it lands as the hearts do.
 @export var warmth_at: float = 1.0
-## The cork seats 0.08 after this.
-@export var cork_home_at: float = 1.24
-@export var sigh_at: float = 1.32
+@export var sigh_at: float = 1.28
 
 @export_group("How")
 ## Louder or quieter altogether. The recordings are already balanced.
@@ -180,7 +173,6 @@ func _on_began(food: ItemInstance) -> void:
 		_expect(at, Cue.GULP, corked, runny)
 	_expect(swallow_at, Cue.SWALLOW, corked, runny)
 	_expect(warmth_at, Cue.WARMTH, corked, runny)
-	_expect(cork_home_at, Cue.CORK_HOME, corked, runny)
 	_expect(sigh_at, Cue.SIGH, corked, runny)
 
 
