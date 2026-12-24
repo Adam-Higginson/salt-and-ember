@@ -29,10 +29,13 @@ var raised: bool = false:
 var is_prompting: bool:
 	get:
 		return _prompting
+## Whose button names to show: the last device used.
+var device: ActionPrompt.Device:
+	get:
+		return _device
 
 var _prompting: bool = false
 var _tween: Tween = null
-## Whose button names to show: the last device used.
 var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 
 ## Where the words usually sit: their top and bottom edges.
@@ -52,7 +55,8 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton:
 		_device = ActionPrompt.Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton:
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(
+			(event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
 		_device = ActionPrompt.Device.PAD
 
 

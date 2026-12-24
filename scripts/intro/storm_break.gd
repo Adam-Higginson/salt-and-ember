@@ -438,7 +438,7 @@ func _break_loose() -> void:
 	_friend.send_home()
 	if ResourceLoader.exists(PARTS):
 		# The strain comes first, under the last of the quiet: see _warning().
-		get_tree().create_timer(4.2).timeout.connect(_sound.bind(Takes.clip(RUNS), 1.0, -4.0))
+		get_tree().create_timer(4.2, false).timeout.connect(_sound.bind(Takes.clip(RUNS), 1.0, -4.0))
 	else:
 		_sound(FRACTURE, 0.45, -1.0)
 	_sound(BELL, 0.23, -5.0)
@@ -637,6 +637,8 @@ func _fog_comes_back(seconds: float) -> void:
 		storm.fog = smoothstep(0.0, 0.55, t)
 	var closing: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	closing.tween_method(close, 0.0, 1.0, seconds)
+	closing.tween_interval(CLOSES_IN)
+	closing.tween_callback(func() -> void: storm.closing_seconds = 0.0)
 
 
 func _swell(seconds: float) -> void:

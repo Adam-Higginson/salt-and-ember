@@ -151,6 +151,33 @@ func test_the_film_goes_on_when_your_time_is_up_and_throws_you_back_down() -> vo
 	assert_float((_beat.get_node(^"You") as Node3D).global_position.y).is_less(-10.0)
 
 
+func test_the_words_for_swimming_go_when_your_time_is_up() -> void:
+	_start()
+	await physics_ticks(_runner, 5)
+	_beat.skip()
+	# Long enough without a kick for him to remind you.
+	(_beat.get_node(^"Swim") as GraveSwim).seconds = IntoTheGrave.SWIM_NUDGE + 0.5
+	assert_bool(_beat.prompt.is_prompting).is_true()
+	for tick: int in 600:
+		if _beat.beat == IntoTheGrave.Beat.RESCUE:
+			break
+		await physics_ticks(_runner, 1)
+	await physics_ticks(_runner, 5)
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.RESCUE)
+	assert_bool(_beat.prompt.is_prompting).is_false()
+
+
+func test_a_controller_is_told_which_stick_to_swim_with() -> void:
+	_start()
+	await physics_ticks(_runner, 5)
+	var push: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	push.axis = JOY_AXIS_LEFT_Y
+	push.axis_value = -1.0
+	_beat.prompt._input(push)
+	_beat.skip()
+	assert_str(_beat.prompt.shown_text()).contains("Stick").not_contains("?")
+
+
 func test_youre_out_cold_from_the_wake_until_the_white() -> void:
 	_start()
 	var face: ShapeFace = FacePerformer.of(_beat.get_node(^"You/Character") as CharacterModel) as ShapeFace

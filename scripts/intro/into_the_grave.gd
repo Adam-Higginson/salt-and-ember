@@ -45,7 +45,18 @@ enum Beat {
 
 ## The file his lines are in.
 const LINES: StringName = &"into_the_grave"
+const MistVoice = preload("res://scripts/weather/mist_voice.gd")
+
+## All the drowned lanterns, stirring on their chains.
+const LAMPS_SWAY: String = "res://assets/third_party/elevenlabs/sea/lamps_sway.ogg"
+
 const SWIM_WORDS: String = "Swim for the light"
+## How long you can float there without a stroke before the words come back.
+const SWIM_NUDGE: float = 4.0
+## How wide the shot of your hands on his ring is.
+const GRIP_FOV: float = 40.0
+## Where the strain goes round from in Hold_Tighter, in seconds.
+const TIGHT_FROM: float = 2.5
 const SKIP_ACTION: StringName = &"skip_cutscene"
 const SKIP_HOLD_SECONDS: float = 0.8
 ## Your seat in the boat, in its own space, facing the bow: this puts you on
@@ -152,6 +163,10 @@ var _sounds: Array[AudioStreamPlayer] = []
 var _fog_sound: AudioStreamPlayer
 var _deep_sound: AudioStreamPlayer
 var _water_sound: AudioStreamPlayer
+var _lamps_sound: AudioStreamPlayer = null
+var _idle_for: float = 0.0
+# When you took a better grip on him, or -1.
+var _tightened: float = -1.0
 # How loud your heart is in your ears, 0 to 1, and how long to its next beat.
 var _heart: float = 0.0
 var _heart_in: float = 0.0
@@ -179,6 +194,7 @@ var _ring_at: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	MistVoice.limit_peaks(self)
 	RowingGreybox.clear_hull_cutout(sea)
 	boat.controls_enabled = false
 	for gone: NodePath in [^"Rower/Character", ^"Rower/Body", ^"Rower/Head", ^"OarPort", ^"OarStarboard", ^"BowPole/Lantern",
@@ -264,7 +280,8 @@ func _drift() -> void:
 	fade.uncover_now()
 	_hear(preload("res://assets/audio/sea/open_swell.wav"), -21.0, 0.72)
 	_begin_dread()
-	# Black, and water against wood.
+	# Black, and water against wood. The boat first, or it could be a crash.
+	_sound(preload("res://assets/audio/water/axle.ogg"), 0.55, -14.0)
 	if not await _wait(black_seconds * 0.45, run):
 		return
 	_hear(preload("res://assets/audio/water/axle.ogg"), -13.0, 0.5)
@@ -562,10 +579,26 @@ func _let_go(run: int) -> bool:
 	_mood(&"worried", 0.9)
 	_still_sinking(0.0)
 	_goes_on(_still_sinking)
-	if not await _say(&"let_go", run, func(_section: StringName) -> void: lantern.direct("pleading")):
+	_tightened = -1.0
+	if not await _say(&"let_go", run, func(section: StringName) -> void:
+			lantern.direct("pleading")
+			if section == &"please":
+				_hold_tighter(0.0)):
 		return false
+	_tightened = -1.0
 	_goes_on(Callable())
 	return true
+
+
+# One hand after the other, and in to your chest. Then on round the strain of it,
+# from [param from] seconds in.
+func _hold_tighter(from: float) -> void:
+	if _model.clip_length(&"Hold_Tighter") <= 0.0:
+		return
+	_do(&"Hold_Tighter", &"hold")
+	if from > 0.0:
+		_model.settle_direct(from)
+	_tightened = _time - from
 
 
 # Off the hook, towards the water; and you're already moving.
@@ -664,15 +697,21 @@ func _hauled(t: float) -> void:
 func _still_sinking(seconds: float) -> void:
 	var at: Vector3 = _bottom() + DeepSea.LANE_END.normalized() * 2.4 * (1.0 - exp(-seconds / 5.0))
 	_you.global_position = at
+	if _tightened >= 0.0:
+		var since: float = _time - _tightened
+		if since > _model.clip_length(&"Hold_Tighter"):
+			_hold_tighter(TIGHT_FROM)
+		# Fingers that are always closed can't be seen to grip again.
+		_limbs.hands = 1.0 - 0.8 * smoothstep(0.2, 0.4, since) * (1.0 - smoothstep(1.1, 1.4, since))
 	_point_you(STRAINING.normalized(), 0.12 if seconds > 0.0 else 1.0)
 	_keep_hold(_eye.global_position)
 	lantern.lean = Vector3(0.0, -0.9, 0.0)
 	_shine(0.75, 0.0)
 	_eye.global_position = at + CLOSE_BY + Vector3(sin(_time * 0.5), sin(_time * 0.7), 0.0) * 0.03
-	# The pair of you high in the picture, over his words.
+	# The pair of you high in the picture, over his words, and your face in it.
 	_look_steady(lantern.global_position.lerp(_you.to_global(Vector3(0.0, 1.2, 0.0)), 0.5)
 			+ Vector3.DOWN * 0.20)
-	_eye.fov = 31.0
+	_eye.fov = GRIP_FOV
 
 
 # Where they've got you down to when he sees it.
@@ -684,7 +723,8 @@ func _bottom() -> Vector3:
 func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	var way: Vector3 = DeepSea.LANE_END.normalized()
 	_you.global_position = you + way * 0.4 * smoothstep(0.0, 1.0, t)
-	_limbs.hands = 1.0 - smoothstep(0.16, 0.30, t)
+	# Never closing again, if he's torn away while you shift your grip.
+	_limbs.hands = minf(_limbs.hands, 1.0 - smoothstep(0.16, 0.30, t))
 	var shaken: float = sin(_time * 45.0) * 0.02 * (1.0 - smoothstep(0.2, 0.3, t))
 	lantern.global_position = him + Vector3(shaken, shaken, 0.0) \
 			+ (way * 3.6 + Vector3(-0.5, 0.0, 0.0)) * pow(maxf(t - 0.2, 0.0) / 0.8, 1.6)
@@ -696,7 +736,7 @@ func _torn_away(t: float, you: Vector3, him: Vector3, eye: Transform3D) -> void:
 	_eye.global_position = eye.origin + Vector3(0.3, 0.7, -0.5) * smoothstep(0.0, 1.0, t)
 	_look_steady(_you.to_global(Vector3(0.0, 1.2, 0.0)).lerp(lantern.global_position,
 			0.25 * smoothstep(0.1, 0.9, t)))
-	_eye.fov = lerpf(31.0, 60.0, smoothstep(0.0, 0.7, t))
+	_eye.fov = lerpf(GRIP_FOV, 60.0, smoothstep(0.0, 0.7, t))
 
 
 # He goes down past you, and you look up.
@@ -766,7 +806,8 @@ func _begin_swim() -> void:
 	_swim.start()
 	_show_swim(0.0)
 	_bubbles.emitting = true
-	prompt.show_prompt(SWIM_WORDS)
+	_idle_for = 0.0
+	_say_how_to_swim()
 	swim_began.emit()
 
 
@@ -774,8 +815,23 @@ func _physics_process(delta: float) -> void:
 	if beat != Beat.SWIM:
 		return
 	_swim.swim(Input.get_vector("move_left", "move_right", "move_up", "move_down"), delta)
-	if _swim.progress() > 0.2:
+	# That may have been the last of your time, and the film has gone on.
+	if beat != Beat.SWIM:
+		return
+	_idle_for = 0.0 if _swim.kicking else _idle_for + delta
+	if _idle_for > SWIM_NUDGE:
+		_say_how_to_swim()
+	elif _swim.kicking and _swim.progress() > 0.2:
 		prompt.hide_prompt()
+
+
+# The words, with the way to push first.
+func _say_how_to_swim() -> void:
+	if prompt.is_prompting:
+		return
+	var push: String = "Left Stick" if prompt.device == ActionPrompt.Device.PAD \
+			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
+	prompt.show_prompt("[%s] %s" % [push, SWIM_WORDS])
 
 
 func _show_swim(delta: float) -> void:
@@ -861,6 +917,7 @@ func _lost(run: int) -> void:
 		return
 	var middle: Vector3 = low + Vector3(0.0, -1.2, 0.0)
 	_burst.spread = 0.0
+	_hush_the_deep(-15.0, 1.5)
 	if not await _over(3.4, _sinking.bind(middle), run):
 		return
 	if not await _gets_free(middle, run):
@@ -982,6 +1039,7 @@ func _gets_free(middle: Vector3, run: int) -> bool:
 	_sparks.restart()
 	_ring.restart()
 	_burst.global_position = pit
+	_hush_the_deep(0.0, 0.3)
 	_sound(preload("res://assets/audio/grave/flare.ogg"), 1.1, -3.0)
 	_sound(preload("res://assets/audio/grave/breath_out.ogg"), 1.35, -8.0)
 	if not await _over(1.7, _throws_them_off.bind(middle, pit, free), run):
@@ -1342,6 +1400,7 @@ func _through_the_surface(down: bool, run: int) -> bool:
 
 
 func _set_under(below: bool) -> void:
+	var turned: bool = under != below
 	under = below
 	deep.from_above = not below
 	storm.visible = not below
@@ -1352,7 +1411,8 @@ func _set_under(below: bool) -> void:
 	for sky: NodePath in [^"Sun", ^"Fill", ^"SkySun"]:
 		(get_node(sky) as Light3D).visible = not below
 	_ambience().submerged = below
-	_mix_dread()
+	if turned:
+		_mix_dread()
 	_model.afloat = 0.0
 
 
@@ -1675,7 +1735,22 @@ func _begin_dread() -> void:
 	_fog_sound = _sound(above, 1.0, -60.0)
 	_deep_sound = _sound(below, 1.0, -60.0)
 	_water_sound = _sound(water, 1.0, -60.0)
+	if ResourceLoader.exists(LAMPS_SWAY):
+		var lamps: AudioStreamOggVorbis = load(LAMPS_SWAY) as AudioStreamOggVorbis
+		lamps.loop = true
+		_lamps_sound = _sound(lamps, 1.0, -60.0)
 	_mix_dread()
+
+
+# Under the sea with nobody left awake, there is almost nothing to hear.
+func _hush_the_deep(by: float, seconds: float) -> void:
+	if _deep_sound == null:
+		return
+	var turn: Tween = create_tween().set_parallel()
+	turn.tween_property(_deep_sound, "volume_db", -12.0 + by, seconds * pace)
+	turn.tween_property(_water_sound, "volume_db", -3.0 + by, seconds * pace)
+	if _lamps_sound != null:
+		turn.tween_property(_lamps_sound, "volume_db", -2.0 + by, seconds * pace)
 
 
 func _mix_dread() -> void:
@@ -1687,6 +1762,8 @@ func _mix_dread() -> void:
 	turn.tween_property(_fog_sound, "volume_db", -60.0 if under else -9.0, seconds * pace)
 	turn.tween_property(_deep_sound, "volume_db", -12.0 if under else -60.0, seconds * pace)
 	turn.tween_property(_water_sound, "volume_db", -3.0 if under else -60.0, 0.12 * pace)
+	if _lamps_sound != null:
+		turn.tween_property(_lamps_sound, "volume_db", -2.0 if under else -60.0, 2.5 * pace)
 
 
 func _hear(stream: AudioStream, level: float, pitch: float) -> void:
