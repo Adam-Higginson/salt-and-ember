@@ -1,18 +1,18 @@
 extends Node
 ## A flag per surface keeps the jobs independent of their order and of Nell's whereabouts.
+## The same water does them all. It's poured away once, outside, when they're done (#951).
 const Wash = preload("res://scripts/cleaning/wash_activity.gd")
+const Night = preload("res://scripts/night/night.gd")
 const WINDOWS: Dictionary[StringName, NodePath] = {
 	&"home_clean_kitchen": ^"Window",
 	&"home_clean_front_left": ^"Upstairs/Windows/FrontWindow0",
 	&"home_clean_front_right": ^"Upstairs/Windows/FrontWindow1",
-	&"home_clean_rear_left": ^"Upstairs/Windows/RearWindow0",
-	&"home_clean_rear_right": ^"Upstairs/Windows/RearWindow1",
 }
 const FLOORS: Dictionary[StringName, Vector3] = {
 	&"home_clean_door": Vector3(.45, .006, -2.04),
-	&"home_clean_stair": Vector3(-2.98, .006, -3.31),
-	&"home_clean_landing": Vector3(-3.19, 3.637, 3.2),
+	&"home_clean_landing": Vector3(.95, 3.637, -2.05),
 }
+const BUCKET: StringName = &"home_clean_bucket"
 const BAG: StringName = &"cleaning_bag"
 var _targets: Dictionary[StringName, MeshInstance3D] = {}
 var _areas: Dictionary[StringName, Interactable3D] = {}
@@ -22,6 +22,10 @@ var _damp: ImageTexture
 var _salt: ImageTexture
 var _activity: Wash
 var _chest: TreasureChest
+## Where the bucket is emptied: the NellsBucketSpot mark by her step.
+var _spot: Interactable3D
+var _spot_marker: Label3D
+var _ground: MeshInstance3D
 var _player: Player3D
 var _room: Node3D
 
@@ -34,14 +38,28 @@ static func remaining(state: DialogueState, ids: Array) -> int:
 	return count
 
 
+## Every window and floor is clean.
+static func washed(state: DialogueState) -> bool:
+	return remaining(state, WINDOWS.keys()) + remaining(state, FLOORS.keys()) == 0
+
+
+## Clean, and the water poured away. A house Nell had already praised stays done:
+## older voyages emptied the bucket after each job.
+static func finished(state: DialogueState) -> bool:
+	return washed(state) and (state.is_set(BUCKET) or state.is_set(&"home_clean_praised")
+			or state.is_set(&"home_clean_reward"))
+
+
 static func favour(state: DialogueState) -> String:
 	if state.is_set(&"home_clean_reward"):
 		return "The house is spotless, and the coins from the chest are in with our passage money."
 	var glass: int = remaining(state, WINDOWS.keys())
 	var mud: int = remaining(state, FLOORS.keys())
+	if washed(state) and not finished(state):
+		return "Everything's clean. Now to empty the bucket outside, by Nell's step."
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
-	return "Nell offered us a little money if we do the whole house.\nWindows left: %d\nMuddy patches left: %d" % [glass, mud]
+	return "Nell offered us a little money if we give the house a clean.\nWindows left: %d\nMuddy patches left: %d" % [glass, mud]
 
 
 func _ready() -> void:
@@ -50,6 +68,7 @@ func _ready() -> void:
 	if _player == null:
 		return
 	_chest = _room.get_node(^"Dressing/Entrance/SeaChest") as TreasureChest
+	_make_spot(_room.get_node_or_null(^"../NellsBucketSpot") as Marker3D)
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_refresh)
 	_room.visibility_changed.connect(_refresh)
@@ -57,7 +76,7 @@ func _ready() -> void:
 
 
 func _changed(id: StringName, _value: int) -> void:
-	if id in [&"has_cleaning_bag", &"home_cottage_visit"] or id in _targets:
+	if id in [&"has_cleaning_bag", &"home_cottage_visit", BUCKET, &"home_clean_praised"] or id in _targets:
 		_refresh()
 
 
@@ -103,6 +122,31 @@ func _register(id: StringName, target: MeshInstance3D) -> void:
 		return "Scrub boards" if id in FLOORS else "Wash window"
 	area.tool_used.connect(_use.bind(id))
 	_areas[id] = area
+	_markers[id] = _make_marker(area)
+
+
+func _make_spot(mark: Marker3D) -> void:
+	if mark == null:
+		return
+	_spot = Interactable3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(1.5, 1.6, 1.5)
+	shape.shape = box
+	shape.position.y = 0.8
+	_spot.add_child(shape)
+	_spot.focus_height = 0.6
+	_spot.describe_interact = func(_who: Player3D) -> String: return "Empty the bucket"
+	_spot.interacted.connect(_pour_away)
+	mark.add_child(_spot)
+	_spot_marker = _make_marker(_spot)
+	# Nothing to draw: the close-up's camera looks down at the ground from it.
+	_ground = MeshInstance3D.new()
+	_ground.rotation_degrees.x = -90.0
+	mark.add_child(_ground)
+
+
+func _make_marker(area: Interactable3D) -> Label3D:
 	var marker: Label3D = Label3D.new()
 	marker.text = "✦"
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -112,7 +156,7 @@ func _register(id: StringName, target: MeshInstance3D) -> void:
 	marker.font_size = 58
 	marker.visible = false
 	area.add_child(marker)
-	_markers[id] = marker
+	return marker
 
 
 func _equipped(player: Player3D) -> bool:
@@ -149,9 +193,19 @@ func _refresh() -> void:
 		else:
 			film.set_shader_parameter("wash_map", _salt)
 			film.set_shader_parameter("washing", dirty)
-	_chest.locked = remaining(Game.dialogue, WINDOWS.keys()) \
-			+ remaining(Game.dialogue, FLOORS.keys()) > 0
-	set_process(inside and owns)
+	_chest.locked = not finished(Game.dialogue)
+	var pouring: bool = owns and washed(Game.dialogue) and not finished(Game.dialogue)
+	if _spot != null:
+		_spot.enabled = _may_pour()
+		_spot_marker.hide()
+	set_process(owns and (inside or pouring))
+
+
+# Not on the storm night: nobody stops for a bucket with that at the door.
+func _may_pour() -> bool:
+	var night: Night = _room.get_node_or_null(^"../Night") as Night
+	return Game.dialogue.is_set(&"has_cleaning_bag") and washed(Game.dialogue) \
+			and not finished(Game.dialogue) and (night == null or night.part == Night.Part.DAY)
 
 
 func _process(_delta: float) -> void:
@@ -165,9 +219,49 @@ func _process(_delta: float) -> void:
 			marker.position.y = .05 * sin(Time.get_ticks_msec() * .003) + (.45 if id in WINDOWS else -.42)
 
 
+	if _spot != null:
+		_spot.enabled = _may_pour()
+		_spot_marker.visible = _player.controls_enabled and _spot.enabled \
+				and _player.global_position.distance_to(_spot.global_position) < 9.0
+		_spot_marker.position.y = 1.0 + .05 * sin(Time.get_ticks_msec() * .003)
+
+
 func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 	if tool.id != BAG or _activity != null or not _areas[id].enabled or get_tree().paused:
 		return
+	var left: int = remaining(Game.dialogue, _targets.keys())
+	_activity = Wash.new()
+	_activity.pane = _targets[id]
+	_activity.brush = id in FLOORS
+	_activity.introductory = id in [&"home_clean_kitchen", &"home_clean_door"]
+	_activity.keeps_water = true
+	_activity.dirt_per_job = 1.0 / _targets.size()
+	_activity.dirt_before = 1.0 - float(left) / _targets.size()
+	if left == 1:
+		_activity.closing_note = "Take the bucket out."
+	if await _close_up(player):
+		Game.dialogue.set_flag(id)
+		# Paid here, as the job is done: a load sets the flag and pays nothing.
+		Game.crafts.grant(Crafts.CLEANING, id, 1.0, _targets[id].global_position + Vector3.UP * 0.5)
+	else:
+		_refresh()
+
+
+func _pour_away(player: Player3D) -> void:
+	if _activity != null or not _spot.enabled or get_tree().paused:
+		return
+	_activity = Wash.new()
+	_activity.pane = _ground
+	_activity.brush = true
+	_activity.emptying = true
+	_activity.dirt_before = 1.0
+	if await _close_up(player):
+		Game.dialogue.set_flag(BUCKET)
+		Game.crafts.grant(Crafts.CLEANING, BUCKET, 1.0, _spot.global_position + Vector3.UP * 0.5)
+
+
+## Runs [member _activity] with everything else paused. True when the job was finished.
+func _close_up(player: Player3D) -> bool:
 	var previous: Camera3D = get_viewport().get_camera_3d()
 	var mouse: Input.MouseMode = Input.mouse_mode
 	var hud: CanvasLayer = (_room.get_node(^"../Walk") as HomeWalk).hud
@@ -184,14 +278,10 @@ func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 			present.append(actor)
 			actor.hide()
 	_process(0.0)
-	_activity = Wash.new()
 	_activity.layer = 70
 	_activity.process_mode = Node.PROCESS_MODE_ALWAYS
-	_activity.pane = _targets[id]
 	var mode: ProcessMode = _activity.pane.process_mode
 	_activity.pane.process_mode = Node.PROCESS_MODE_ALWAYS
-	_activity.brush = id in FLOORS
-	_activity.introductory = id in [&"home_clean_kitchen", &"home_clean_door"]
 	_activity.in_game = true
 	add_child(_activity)
 	get_tree().paused = true
@@ -211,9 +301,4 @@ func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 	if hud_visible:
 		hud.show()
 	get_tree().paused = false
-	if success:
-		Game.dialogue.set_flag(id)
-		# Paid here, as the job is done: a load sets the flag and pays nothing.
-		Game.crafts.grant(Crafts.CLEANING, id, 1.0, _targets[id].global_position + Vector3.UP * 0.5)
-	else:
-		_refresh()
+	return success

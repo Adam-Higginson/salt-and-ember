@@ -524,6 +524,9 @@ func _finish_cleaning(player: Player3D, talk: Conversation) -> void:
 	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
 		assert_bool(reward.locked).is_true()
 		Game.dialogue.set_flag(flag)
+	# Clean, but the bucket is still full (#951).
+	assert_bool(reward.locked).is_true()
+	Game.dialogue.set_flag(Cleaning.BUCKET)
 	var coins: int = Game.pockets.coins
 	place_player_3d(_runner, reward.stand_mark().global_position)
 	assert_bool(reward.open_for(player)).is_true()
@@ -833,7 +836,7 @@ func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() 
 	for taken: bool in [false, true]:
 		var state: DialogueState = DialogueState.new()
 		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] \
-				+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+				+ Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys() + [Cleaning.BUCKET]:
 			state.set_flag(flag)
 		if taken:
 			state.set_flag(&"home_clean_reward")
@@ -843,8 +846,8 @@ func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() 
 
 
 # Any order (#862), and the chest only opens on the last one.
-func test_nell_waits_for_the_last_window_or_floor_before_she_praises_the_house() -> void:
-	var places: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys()
+func test_nell_waits_for_the_last_job_and_the_bucket_before_she_praises_the_house() -> void:
+	var places: Array = Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys() + [Cleaning.BUCKET]
 	for left: StringName in places:
 		var state: DialogueState = DialogueState.new()
 		for flag: StringName in [&"home_family_supper", &"has_cleaning_bag"] + places:
@@ -853,6 +856,17 @@ func test_nell_waits_for_the_last_window_or_floor_before_she_praises_the_house()
 		_read(state)
 		assert_bool(state.is_set(&"home_clean_praised")).override_failure_message(
 				"praised with %s left" % left).is_false()
+
+
+# Before #951 the bucket was emptied after each job, so there's no flag for it.
+func test_a_house_already_praised_or_paid_for_needs_no_bucket() -> void:
+	for had: StringName in [&"home_clean_praised", &"home_clean_reward", Cleaning.BUCKET]:
+		var state: DialogueState = DialogueState.new()
+		for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+			state.set_flag(flag)
+		assert_bool(Cleaning.finished(state)).is_false()
+		state.set_flag(had)
+		assert_bool(Cleaning.finished(state)).is_true()
 
 
 # Saved half-way through the old cleaning, or sent upstairs for the journal (#862).
