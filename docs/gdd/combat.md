@@ -61,7 +61,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 - **Three stages.** A duel by lamplight; then it slips away and comes back through the knocking doors, with fewer lamps lit; then in the dark, joining one attack to the next. A blow costs a whole heart; each new stage fills your hearts again. Losing restarts the stage you reached.
 - **The damage is on its own mask.** Each cut drives the cracks further, and they burn ember red, hotter the more it's hurt, and flare as a cut lands. Red is damage done. Gold, filling the whole mask, still means cut now.
 - **The face below the water** is only half seen: a faint shape that has the same cracks with almost no light in them. When the mask falls, it breaks up and is gone.
-- **Starting and losing.** You see the whole place from above before the fight, and you're locked on as it begins. The pan's button shows under the first few blows a pan can turn, until you've used it: faint as the blow gathers, and bright at the moment to press. Beaten, the fog shuts for a moment and the stage begins again; the blows you took in a lost try don't count against your XP. The win is saved as the mask falls.
+- **Starting and losing.** You see the whole place from above before the fight, and you're locked on as it begins. The pan's button shows under the first few blows a pan can turn, until you've used it: faint as the blow gathers, and bright at the moment to press. Beaten, you get the Game Over screen, and Continue begins the same stage again, locked on if you were (see Defeat); the blows you took in a lost try don't count against your XP. The win is saved as the mask falls.
 - **The water is a true mirror.** Everything that stands on it is in it.
 
 **Living embers — visual direction (21 December 2026).** A meal brings warmth back into the world. Keep the health rules and combat timings above. The two concept paintings (the six-heart study and the three coastal views) illustrate separate states. Their scale, enemy positions and changes in health are illustrative.
@@ -83,6 +83,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 With no hearts left you go down, the fog closes over the game, and the painting from the title comes out of it with every light out. Only the lantern is left, down to an ember. It says **Game Over**, he has a word for you, and there are three choices: **Continue**, **Earlier saves** and **Quit to title** (#903).
 
 - **Continue goes back to your last save**, and says how old it is. What you did since is lost, and nothing else: no items are taken.
+- **The Hollow keeps your place** (#876). It has three stages, and Continue puts you back at the start of the one you lost, with nothing lost and nothing loaded. Earlier saves are still offered.
 - **You come back with full hearts**, whatever the save had left, so a save made at half a heart can't be a trap.
 - **There's a save close to every fight.** The game makes one as the Stumpback is about to appear, before each fight of the storm night, and at the cove as you step ashore and when you take the pan from the chest. After losing to the Stumpback you go straight back into the duel, with no film.
 - **The wait is the lantern lighting the harbour again.** The light spreads as the place loads. Under it is what to try next time against what beat you.

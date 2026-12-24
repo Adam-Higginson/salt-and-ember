@@ -28,6 +28,8 @@ func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
 
 	hollow.come_from(Vector3(0, 0, -3))
 	assert_bool(hollow.is_in_group(LockOn.GROUP)).is_true()
+	(player.get_node(^"LockOn") as LockOn).focus(hollow)
+	await physics_ticks(runner, 2)
 	var carried: int = player.toolbar.size()
 	hollow.cycle.hold_at = 0
 	_open(hollow)
@@ -38,6 +40,13 @@ func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
 	assert_int(hollow.cycle.damage_taken).is_equal(fight.ends[0])
 	assert_int(fighter.hearts.halves).is_equal(fighter.hearts.max_halves)
 	assert_int(player.toolbar.size()).is_equal(carried)
+	# Locked on when you went down: locked on again as soon as it shows itself.
+	for i: int in 600:
+		if hollow.present:
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(hollow.present).is_true()
+	assert_object(player.lock_target).is_same(hollow)
 
 	_cut_down(hollow)
 	await physics_ticks(runner, 2)

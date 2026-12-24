@@ -140,6 +140,9 @@ var was_thrown: bool = false
 ## Whether something shows the end of a lost fight and calls [method stand_up]
 ## itself. The HUD sets it. Without it you're up again at once.
 var has_an_ending: bool = false
+## Whether this fight keeps your place: [GameOver] stands you up again in the part you lost,
+## rather than going back to a save from before it all began.
+var keeps_place: bool = false
 ## Whether you've been beaten and are still down. Nothing more can hurt you.
 var is_down: bool:
 	get:
@@ -426,6 +429,17 @@ func receive_hit(halves: int, from: Vector3, unstoppable: bool = false,
 		_fall()
 	was_thrown = false
 	return Hit.LANDED
+
+
+## A sting: half a heart, with no blow behind it to throw you back or stop your hand.
+func sting() -> void:
+	if _down:
+		return
+	hearts.hurt(1)
+	hurt_direction = Vector3.ZERO
+	hurt.emit(1)
+	if hearts.is_empty():
+		_fall()
 
 
 ## The flat direction from [param from] to [param to], ignoring height: the

@@ -5,7 +5,7 @@ extends Node
 ## from whichever door knocks. Last there is one lamp, and it strikes twice.
 ##
 ## Losing begins the stage again and costs nothing: [method begin] takes over
-## what a defeat does until it's over.
+## what a defeat does until it's over, and [GameOver] goes on from here.
 
 signal stage_reached(stage: Act)
 ## The mask has fallen.
@@ -88,6 +88,7 @@ func begin(player: Player3D, foe: Hollow, place: DrownedPlace) -> void:
 	_place = place
 	_fighter = player.get_node(^"Duellist") as Duellist
 	_fighter.reset_woodland_duel(null, _start_again)
+	_fighter.keeps_place = true
 	_foe.cycle.state_changed.connect(_on_state_changed)
 	_foe.died.connect(_on_died)
 	_foe.ground = place.global_position
@@ -100,7 +101,8 @@ func begin(player: Player3D, foe: Hollow, place: DrownedPlace) -> void:
 func _physics_process(delta: float) -> void:
 	if not _running:
 		return
-	if _foe.present:
+	# Going down lets go of the lock, which isn't the player letting go.
+	if _foe.present and not _fighter.is_down:
 		_was_locked = _player.lock_target == _foe
 	if stage != Act.LAST and _foe.cycle.damage_taken >= ends[stage]:
 		# You go on as fresh as you began.
@@ -207,6 +209,7 @@ func _on_died() -> void:
 	_running = false
 	set_physics_process(false)
 	_fighter.reset_woodland_duel(null)
+	_fighter.keeps_place = false
 	_place.beat(false)
 	_place.leave_lit(DrownedPlace.LAMP_COUNT, 6.0)
 	_place.gather_doors(false)
