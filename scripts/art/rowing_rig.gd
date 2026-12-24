@@ -26,9 +26,6 @@ extends Node
 ## Where the thumb presses along the handle from the middle of the fist, as a share of
 ## the knuckles' width (see [member HandClasp.thumb_on]).
 const THUMB_ON: float = 0.4
-## The furthest a handle lies off square across the palm, in degrees.
-const OBLIQUE: float = 20.0
-
 ## The kid.
 var character: CharacterModel = null
 ## Where each hand holds, left then right: a point on its oar's handle.
@@ -150,37 +147,11 @@ func place_targets() -> void:
 		if side < _hands.size() and is_instance_valid(_hands[side]):
 			fingers = _hands[side].finger_way()
 		_marks[side].global_transform = Transform3D(
-				rolled(grips[side].global_basis.y, fingers, along),
+				HandClasp.rolled(grips[side].global_basis.y, fingers, along),
 				grips[side].global_position)
 		if side < _hands.size() and side < elbow_poles.size() and is_instance_valid(elbow_poles[side]):
 			var shoulder: Vector3 = _bone_point(skeleton, character.bone_name("upperarm" + suffix))
 			_hands[side].elbow_pole = elbow_poles[side].global_position - shoulder
-
-
-## A handle's basis, its Y [param handle], turned about that line until
-## [param fingers] (the way the fingers leave the wrist, as the handle sees it)
-## is as near [param forearm] as it goes. Then up to [constant OBLIQUE] further
-## towards it, the handle lying a little across the palm, as it does in a real
-## grip, so the wrist isn't bent sideways to keep it square.
-static func rolled(handle: Vector3, fingers: Vector3, forearm: Vector3) -> Basis:
-	var up: Vector3 = handle.normalized()
-	var out: Vector3 = Vector3.DOWN.slide(up)
-	if out.length() < 0.01:
-		out = Vector3.FORWARD.slide(up)
-	out = out.normalized()
-	var flat: Basis = Basis(up.cross(out), up, out)
-	var now: Vector3 = (flat * fingers).slide(up)
-	var wanted: Vector3 = forearm.slide(up)
-	if now.length() < 0.01 or wanted.length() < 0.01:
-		return flat
-	var turned: Basis = flat.rotated(up,
-			now.normalized().signed_angle_to(wanted.normalized(), up))
-	var lies: Vector3 = (turned * fingers).normalized()
-	var across: Vector3 = lies.cross(forearm.normalized())
-	if across.length() < 0.001:
-		return turned
-	var much: float = minf(lies.angle_to(forearm.normalized()), deg_to_rad(OBLIQUE))
-	return turned.rotated(across.normalized(), much)
 
 
 ## Where the handle of [param side] (0 left, 1 right) lies in the hand, in the
