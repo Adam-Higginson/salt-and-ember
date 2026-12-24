@@ -1,14 +1,19 @@
 class_name ControlHints
 extends CanvasLayer
 ## The few words that say which buttons do what, only while they're wanted:
-## how to skip, when somebody presses something during a cutscene, and how to
-## walk and look, the first time the player is given their feet.
+## how to skip, as the opening's legend begins and when somebody presses
+## something during a cutscene, and how to walk and look, the first time the
+## player is given their feet.
 ##
 ## Display only: [Conversation] does the skipping, and [method teach_walking]
 ## is called by whoever hands over control.
 
 ## How long "Hold to skip" stays after the last press, in seconds.
 const SKIP_SECONDS: float = 2.6
+## How long it stays when it comes up by itself (see [member announced_at]).
+const ANNOUNCE_SECONDS: float = 4.0
+## Above the black fade and the legend's stage, which cover everything else.
+const LAYER: int = 102
 ## How much walking and looking it takes to have learnt each, in seconds.
 const LEARNT_SECONDS: float = 0.9
 ## The longest the walking words stay, in seconds, for somebody who only stands.
@@ -17,9 +22,12 @@ const RING: float = 5.0
 
 ## Whose cutscenes can be skipped.
 @export var conversation: Conversation
+## The sections of a cutscene that say how to skip as they begin, unasked.
+@export var announced_at: Array[StringName] = [&"legend"]
 
 var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 var _skip_left: float = 0.0
+var _section: StringName = &""
 var _lesson_left: float = 0.0
 var _to_walk: float = 0.0
 var _to_look: float = 0.0
@@ -30,7 +38,7 @@ var _ring: Control = Control.new()
 
 
 func _ready() -> void:
-	layer = 17
+	layer = LAYER
 	for label: Label in [_skip, _lesson]:
 		HearthUI.caption(label)
 		label.add_theme_font_size_override(&"font_size", 9)
@@ -67,6 +75,14 @@ func _input(event: InputEvent) -> void:
 	if conversation.is_showing_words() and not event.is_action(Conversation.SKIP_ACTION):
 		return
 	_skip_left = SKIP_SECONDS
+
+
+# It's drawn over the pause screen's own layer, so it goes while that's up.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		visible = false
+	elif what == NOTIFICATION_UNPAUSED:
+		visible = true
 
 
 func _process(delta: float) -> void:
@@ -109,6 +125,11 @@ func skip_text() -> String:
 
 func _step_skip(delta: float) -> void:
 	_skip_left = maxf(0.0, _skip_left - delta) if can_skip() else 0.0
+	var section: StringName = conversation.section() if can_skip() else &""
+	if section != _section:
+		_section = section
+		if section in announced_at:
+			_skip_left = ANNOUNCE_SECONDS
 	if can_skip() and conversation.skip_progress() > 0.0:
 		_skip_left = SKIP_SECONDS
 	_fade(_skip, skip_text(), delta)

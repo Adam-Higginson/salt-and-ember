@@ -149,6 +149,7 @@ func begin() -> void:
 	_clem.face_towards(_player.global_position)
 	_player.face_towards(_player.global_position + Vector3.BACK)
 	hero.hold(&"LayToIdle", 0.0)
+	hero.scarf_off = true
 	var sleeper: ShapeFace = hero.get_node_or_null(^"Face") as ShapeFace
 	if sleeper != null:
 		sleeper.eyes_closed = true
@@ -190,6 +191,7 @@ func _skip_to_the_kitchen(hero: CharacterModel, before: Vector3) -> void:
 	hero.position = before
 	hero.set_process(true)
 	hero.release_pose()
+	hero.scarf_off = false
 	var face: ShapeFace = hero.get_node_or_null(^"Face") as ShapeFace
 	if face != null:
 		face.eyes_closed = false
@@ -317,6 +319,9 @@ func _wake(hero: CharacterModel, sleeper: ShapeFace, pillow: Vector3, before: Ve
 	_stage.send(_nell, PackedVector3Array([DOOR, LANDING]), 1.9)
 	await _wait(2.6)
 	hero.release_pose()
+	hero.scarf_off = false
+	# On the cut to the next shot, so it is never seen to appear.
+	twin.scarf_off = false
 
 
 # The last safe adult leaving. You see her face while she says it, and then you
@@ -382,6 +387,7 @@ func _hold_lamp() -> void:
 func _lie_down(twin: CharacterModel, face: ShapeFace) -> void:
 	_clem.face_towards(_clem.global_position + _house.global_basis * Vector3.LEFT)
 	twin.hold(&"LayToIdle", 0.0)
+	twin.scarf_off = true
 	if face != null:
 		face.eyes_closed = true
 	await get_tree().process_frame
