@@ -807,8 +807,8 @@ func _lights_out() -> void:
 	stage.lull(-6.0, 2.5)
 	_look(_eyes(2), 1)
 	await stage.wait(1.4)
-	for i: int in 3:
-		_look(THRESHOLD + Vector3.UP * 1.5, i)
+	# Clem has seen enough of the door, and looks at the two who haven't moved.
+	_look(_eyes(0), 2)
 	await stage.say(&"hide")
 
 

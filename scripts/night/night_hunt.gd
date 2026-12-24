@@ -20,12 +20,16 @@ const SCREAM: AudioStream = preload("res://assets/audio/briar/scream_strike.wav"
 const SNAP: AudioStream = preload("res://assets/audio/combat/crab_lunge.tres")
 
 ## Its breath, through the mask, over the last of the time.
-const BREATHS: String = "res://assets/third_party/elevenlabs/house/mask_breath_%d.ogg"
+const BREATHS: PackedStringArray = [
+	"res://assets/third_party/elevenlabs/house/mask_breath_1.ogg",
+	"res://assets/third_party/elevenlabs/house/mask_breath_2.ogg",
+	"res://assets/third_party/elevenlabs/house/mask_breath_3.ogg",
+]
 const BREATHES_AT: Array[float] = [0.62, 0.78, 0.92]
 ## How far the storm sinks under its steps, in decibels, at first and at the end.
 const HUSH: Vector2 = Vector2(0.0, -15.0)
 ## What the candle gives, at first and at the end.
-const GLOW: Vector2 = Vector2(0.9, 0.34)
+const GLOW: Vector2 = Vector2(0.9, 0.44)
 const WARM: Color = Color("ffb566")
 const COLD: Color = Color("7fa6e8")
 
@@ -43,6 +47,8 @@ const ROOM: float = 2.3
 const EYES: float = 1.22
 ## How far off it is when the lightning shows it, and how long you have to see it.
 const STANDS: float = 1.9
+## How far behind you, the second time, looking past you at the camera.
+const AT_YOUR_BACK: float = 0.95
 const SEEN: float = 0.75
 
 var clock: Clock = Clock.new()
@@ -85,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	_burn(near)
 	if _breaths < BREATHES_AT.size() and near >= BREATHES_AT[_breaths]:
 		_breaths += 1
-		var breath: AudioStream = Recordings.clip(BREATHS % _breaths)
+		var breath: AudioStream = Recordings.clip(BREATHS[_breaths - 1])
 		if breath != null:
 			stage.sound_at(breath, _behind(near) + Vector3.UP * 1.5, lerpf(-6.0, 3.0, near))
 	_next_step -= delta
@@ -161,16 +167,21 @@ func take(from_behind: bool = false) -> void:
 	var ahead: Vector3 = stage.house.global_basis.inverse() * -eye.global_basis.z
 	var way: Vector3 = _where_it_is(here, -ahead if from_behind else ahead)
 	var shape: Lurker.Hollow = Lurker.make(self)
-	shape.position = here + way * STANDS
-	shape.rotation.y = atan2(way.x, way.z)
+	var off: float = AT_YOUR_BACK if from_behind else STANDS
+	shape.position = here + way * off
+	# It looks at you, or past you at whoever is holding the controls.
+	var facing: Vector3 = way
+	if from_behind:
+		facing = shape.position - stage.house.to_local(eye.global_position)
+	shape.rotation.y = atan2(facing.x, facing.z)
 	shape.thrown_head = Vector3(0, -0.1, 0.55)
-	stage.storm.strike(0.0, -4.0, true)
+	stage.storm.strike(2.4, -8.0)
 	var glare: OmniLight3D = OmniLight3D.new()
 	glare.light_color = Color("cfe0ff")
 	glare.light_energy = 1.4
 	glare.omni_range = 3.5
 	add_child(glare)
-	glare.position = here + way * (STANDS - 0.9) + Vector3.UP * 1.5
+	glare.position = shape.position - facing.normalized() * 0.9 + Vector3.UP * 1.5
 	stage.lull(-60.0, 0.05)
 	await stage.wait(SEEN)
 	stage.player.controls_enabled = false
