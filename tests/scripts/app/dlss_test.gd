@@ -100,6 +100,44 @@ func test_a_choice_kept_from_a_better_card_changes_nothing_on_this_one() -> void
 	assert_str(GameSettings.render_scale_text()).is_equal("Render scale: 125%")
 
 
+func test_the_title_still_has_room_for_every_row_with_this_one_added() -> void:
+	var menu: VoyageMenu = VoyageMenu.new()
+	auto_free(menu)
+	add_child(menu)
+	menu._toggle_settings()
+	menu._turn_advanced(true)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var row: Control = menu.find_child("Dlss", true, false) as Control
+	assert_bool(row.is_visible_in_tree()).is_true()
+	var page: Control = row.get_parent() as Control
+	assert_bool(menu.get_global_rect().encloses(page.get_global_rect())).override_failure_message(
+			"%s doesn't fit in %s" % [page.get_global_rect(), menu.get_global_rect()]).is_true()
+
+
+func test_the_pause_slate_still_has_room_for_every_row_with_this_one_added() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	new_conversation(player)
+	player.get_parent().add_child(WaitCues.new())
+	var screen: PauseScreen = new_hud_3d(player).find_child("PauseScreen", true, false) as PauseScreen
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 10)
+	screen.open()
+	screen.show_page(PauseScreen.Page.SHIP)
+	(screen.find_child("AdvancedGraphics", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var last: Control = screen.find_child("Effects", true, false) as Control
+	var back: Control = screen.find_child("AdvancedBack", true, false) as Control
+	var board: Control = screen.find_child("Board", true, false) as Control
+	assert_object(screen.find_child("Dlss", true, false)).is_not_null()
+	assert_bool(board.get_global_rect().encloses(last.get_global_rect())).is_true()
+	assert_bool(last.get_global_rect().intersects(back.get_global_rect())) \
+			.override_failure_message("the last row %s is over Back %s"
+					% [last.get_global_rect(), back.get_global_rect()]).is_false()
+	screen.close()
+
+
 func test_the_logo_needs_both_the_library_and_the_picture_beside_the_game() -> void:
 	var where: String = "user://test_nvidia%s_%d" % [OS.get_environment("TEST_SHARD"),
 			OS.get_process_id()]

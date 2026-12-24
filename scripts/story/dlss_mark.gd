@@ -14,8 +14,11 @@ const CREDIT: String = "This game uses NVIDIA DLSS.\n" \
 		+ "trademarks of NVIDIA Corporation in the U.S. and other countries."
 const FADE: float = 0.4
 const HOLD: float = 2.0
-## How much of the screen's width the logo takes.
-const SHARE: float = 0.36
+## How much of the screen's width the logo's picture takes. It has a white
+## border of its own, so the screen behind it is white too.
+const SHARE: float = 0.5
+## The credit's letters, as a share of the screen's height.
+const LETTERS: float = 0.022
 
 var _passed: bool = false
 
@@ -55,7 +58,7 @@ func _input(event: InputEvent) -> void:
 func _play(logo: Texture2D) -> void:
 	layer = 100
 	var back: ColorRect = ColorRect.new()
-	back.color = Color.BLACK
+	back.color = Color.WHITE
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
 	var shown: Control = Control.new()
@@ -76,11 +79,13 @@ func _play(logo: Texture2D) -> void:
 	words.text = CREDIT
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_theme_font_size_override(&"font_size", 18)
-	words.add_theme_color_override(&"font_color", Color(0.75, 0.75, 0.75))
+	words.add_theme_font_override(&"font", ThemeDB.fallback_font)
+	words.add_theme_font_size_override(&"font_size",
+			maxi(roundi(get_viewport().get_visible_rect().size.y * LETTERS), 6))
+	words.add_theme_color_override(&"font_color", Color(0.25, 0.25, 0.25))
 	words.anchor_left = 0.15
 	words.anchor_right = 0.85
-	words.anchor_top = 0.8
+	words.anchor_top = 0.78
 	words.anchor_bottom = 0.95
 	shown.add_child(words)
 	await _fade(shown, 1.0)
