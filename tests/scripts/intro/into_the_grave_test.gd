@@ -167,6 +167,16 @@ func test_the_words_for_swimming_go_when_your_time_is_up() -> void:
 	assert_bool(_beat.prompt.is_prompting).is_false()
 
 
+func test_skipping_at_once_leaves_you_hearing_the_deep_not_the_fog() -> void:
+	_start()
+	_beat.pace = 1.0
+	await physics_ticks(_runner, 60)
+	_beat.skip()
+	await physics_ticks(_runner, 360)
+	assert_bool(_beat.under).is_true()
+	assert_float(_beat._deep_sound.volume_db).is_greater(_beat._fog_sound.volume_db)
+
+
 func test_a_controller_is_told_which_stick_to_swim_with() -> void:
 	_start()
 	await physics_ticks(_runner, 5)
