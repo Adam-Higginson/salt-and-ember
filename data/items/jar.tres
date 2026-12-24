@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Item" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"jar"
+display_name = "Jar"
+lore = "Supper, with a lid on. It holds one dish you cooked."
+color = Color(0.72, 0.8, 0.78, 1)
+model_size = Vector3(0.12, 0.13, 0.12)
+capacity = 1
+carried_whole = true
+throwable = false
+vessel_shape = 5

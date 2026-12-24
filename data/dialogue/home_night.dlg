@@ -7,6 +7,12 @@ twin: Up to the old stone, past Tess’s beans!
 ~ calling [on calling]
 twin: Nell! Can you hear us? We’re coming back down the path.
 
+~ what_is_left [on what_is_left]
+twin: There’s some left. Put it in Nell’s flask, for later.
+
+~ flask [on flask]
+twin: You’re hurt. There’s still some hot chocolate in the flask. Drink it!
+
 ~ gate [on gate]
 lantern: Back through the gate. Let’s look by Nell’s door.
 

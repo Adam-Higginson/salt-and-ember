@@ -9,6 +9,7 @@ const CANDLE_FLAME: Shader = preload("res://shaders/candle_flame.gdshader")
 const FIRE: Shader = preload("res://shaders/hearth_flame.gdshader")
 const LIQUID: Shader = preload("res://shaders/liquid_surface.gdshader")
 const MUG: PackedScene = preload("res://assets/placeholder/night/mug.glb")
+const FLASK: PackedScene = preload("res://assets/placeholder/night/flask.glb")
 const TORCH: PackedScene = preload("res://assets/placeholder/night/torch.glb")
 const SWORD: PackedScene = preload("res://assets/placeholder/night/sword.glb")
 const CHOCOLATE: Color = Color("4a2415")
@@ -115,6 +116,38 @@ static func fill(of: Node3D, amount: float) -> void:
 	var drink: Node3D = of.get_node(^"Drink") as Node3D
 	drink.visible = amount > 0.02
 	drink.position.y = lerpf(DREGS, BRIM, clampf(amount, 0.0, 1.0))
+
+
+## Nell's flask with its cork out. [code]Drink[/code] is what shows down its neck.
+static func flask() -> Node3D:
+	var whole: Node3D = PaintedProp.make(FLASK)
+	# How much higher than a mug the pot is held over it.
+	whole.set_meta(&"tall", 0.078)
+	var drink: MeshInstance3D = MeshInstance3D.new()
+	drink.name = "Drink"
+	var top: CylinderMesh = CylinderMesh.new()
+	top.top_radius = 0.0184
+	top.bottom_radius = 0.0184
+	top.height = 0.003
+	top.radial_segments = 20
+	top.material = chocolate(9.0)
+	drink.mesh = top
+	drink.hide()
+	whole.add_child(drink)
+	cork(whole, false)
+	return whole
+
+
+## Puts a flask's cork in, or takes it out.
+static func cork(flask_model: Node3D, inside: bool) -> void:
+	(flask_model.find_child("Cork", true, false) as Node3D).visible = inside
+
+
+## What shows in the neck of a flask [param amount] full: nothing until it is nearly there.
+static func fill_flask(of: Node3D, amount: float) -> void:
+	var drink: Node3D = of.get_node(^"Drink") as Node3D
+	drink.visible = amount > 0.6
+	drink.position.y = lerpf(0.151, 0.166, smoothstep(0.6, 1.0, amount))
 
 
 ## Paints a mug anywhere from warm (0) to frozen white (1).

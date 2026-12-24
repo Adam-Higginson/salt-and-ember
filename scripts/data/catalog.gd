@@ -31,6 +31,12 @@ func find_item(id: StringName) -> Item:
 	return null
 
 
+## Whether [param item] is a dish: something a recipe makes.
+func is_dish(item: Item) -> bool:
+	return recipes.any(func(recipe: Recipe) -> bool:
+		return recipe.dish != null and recipe.dish.id == item.id)
+
+
 ## The element with [param id], or null if there isn't one.
 func find_element(id: StringName) -> Element:
 	for element: Element in elements:

@@ -108,6 +108,28 @@ func add(item: ItemInstance) -> bool:
 	return true
 
 
+## Puts [param item] away in a free slot, never leaving it in the hand: an empty slot
+## that isn't the one selected if there is one, or else the knife is selected instead.
+## Returns whether there was room.
+func put_by(item: ItemInstance) -> bool:
+	var in_hand: int = _selected_before if is_carrying() else _selected
+	var slot: int = -1
+	for i: int in SLOT_COUNT:
+		if _tools[i] == null and _slot_items[i] == null and (slot == -1 or slot == in_hand):
+			slot = i
+	if slot == -1:
+		return false
+	_slot_items[slot] = item
+	_watch_vessel(item, true)
+	if slot == in_hand:
+		if is_carrying():
+			_selected_before = maxi(_carried_slot, 0)
+		else:
+			_selected = maxi(_knife_slot(), 0)
+	changed.emit()
+	return true
+
+
 ## Whether [method add] would take [param item]: a free slot, or for an empty
 ## pan, a free back.
 func has_room_for(item: ItemInstance) -> bool:
@@ -300,6 +322,13 @@ func select_next() -> void:
 ## Skips any that can't be selected now.
 func select_previous() -> void:
 	_step(-1)
+
+
+## Selects the first tool that cuts, if there is one.
+func select_knife() -> void:
+	var slot: int = _knife_slot()
+	if slot != -1:
+		select(slot)
 
 
 ## Everything on it as plain data, for a save: each slot's tool or item, the slot

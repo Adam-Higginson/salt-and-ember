@@ -153,6 +153,11 @@ generated with ElevenLabs (elevenlabs.io), eleven_text_to_sound_v3, on 23 Decemb
 under a paid plan with a commercial licence. The brook beside it is an edit of the runner
 bridge's, made before that plan. Not CC0: both are kept out of the public repository.
 
+The healing flask (assets/third_party/elevenlabs/flask/: leather, cork, slosh, gulps,
+swallow and the breath after) was edited from sounds generated with ElevenLabs
+(elevenlabs.io), eleven_text_to_sound_v3, under a commercial licence. The warmth in it is
+an original synthesised chord. Not CC0: kept out of the public repository.
+
 The great mossy shrine stone and the quay vegetable crate were generated with Tripo Studio.
 The quay's pot of basil and Nell's doors, work cupboard and keepsake shelf were too.
 Stumpback was generated with Tripo Studio and rigged for Salt and Ember. The

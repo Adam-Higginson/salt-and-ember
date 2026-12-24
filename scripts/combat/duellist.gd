@@ -207,6 +207,7 @@ var _pan_home: Transform3D
 @onready var _detector: InteractionDetector3D = $"../InteractionDetector"
 @onready var _lock_on: LockOn = $"../LockOn"
 @onready var _spirit: LanternSpirit = $"../LanternSpirit"
+@onready var _eater: Eater = get_node_or_null(^"../Eater") as Eater
 @onready var _knife: Node3D = $"../Model/Knife"
 @onready var _trail: KnifeTrail = get_node_or_null("../KnifeTrail") as KnifeTrail
 @onready var _pan: Node3D = $"../Model/Pan"
@@ -244,7 +245,7 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PAUSED and _in_story_duel():
+	if what == NOTIFICATION_PAUSED and is_in_story_duel():
 		combo.cancel_charge()
 
 
@@ -266,6 +267,8 @@ func _physics_process(delta: float) -> void:
 			_landing = null
 			_land(cut)
 	_player.stride_factor = charge_walk_factor if combo.is_charging() else 1.0
+	if _eater != null and _eater.is_eating():
+		_player.stride_factor = 0.0
 
 
 func _process(delta: float) -> void:
@@ -494,7 +497,7 @@ func _on_landed(drop: float, takeoff: Vector3) -> void:
 			return
 	_player.reset_motion()
 	_fell = true
-	if _in_story_duel() or not is_instance_valid(_player.shore):
+	if is_in_story_duel() or not is_instance_valid(_player.shore):
 		_fall()
 		return
 	# A fall at home must never remove an ingredient needed for the errand.
@@ -523,7 +526,7 @@ func reset_woodland_duel(opponent: Stumpback, retry: Callable = Callable()) -> v
 
 ## Whether you're in a fight, which stops you saving.
 func is_busy() -> bool:
-	return _down or _in_story_duel() or is_instance_valid(_shown)
+	return _down or is_in_story_duel() or is_instance_valid(_shown)
 
 
 ## Whether anything is after you, locked on to or not.
@@ -553,7 +556,8 @@ func foe() -> StringName:
 	return &""
 
 
-func _in_story_duel() -> bool:
+## Whether this is one of the story's fights, where Use always swings the knife.
+func is_in_story_duel() -> bool:
 	return is_instance_valid(woodland_opponent) or _retry_duel.is_valid()
 
 
@@ -618,7 +622,9 @@ func _dodge_is_ending() -> bool:
 ## Whether a knife is the player's selected slot (#207): it only swings then,
 ## never while they hold a tomato, the book or nothing at all.
 func is_knife_out() -> bool:
-	if _in_story_duel():
+	if _eater != null and _eater.has_food_in_hand():
+		return false
+	if is_in_story_duel():
 		return true
 	var tool: HandTool = _player.toolbar.selected_tool()
 	return tool != null and tool.element != null and tool.element.id == &"cut"

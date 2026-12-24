@@ -16,6 +16,7 @@ signal fell
 enum Act { DUEL, DOORS, LAST }
 
 const Hollow = preload("res://hollow/hollow.gd")
+const NightFlask = preload("res://scripts/night/night_flask.gd")
 const REACH: HollowMove = preload("res://hollow/moves/reach.tres")
 const SWEEP: HollowMove = preload("res://hollow/moves/sweep.tres")
 const SLAM: HollowMove = preload("res://hollow/moves/slam.tres")
@@ -63,6 +64,10 @@ var _struck: bool = false
 var _spent: bool = false
 ## Whether you were locked on to it when it last went.
 var _was_locked: bool = false
+# What you carried as this stage began: a try that's lost costs you nothing you drank.
+var _carried: Dictionary = {}
+# Whether the flask was still waiting for room in the bag then.
+var _flask_was: int = 0
 # How many times it has come in through a door, and the runs of blows since it last did.
 var _visits: int = 0
 var _tired: int = 0
@@ -140,6 +145,8 @@ func _come(spot: Vector3) -> void:
 
 func _reach(next: Act) -> void:
 	stage = next
+	_carried = _player.toolbar.to_dict()
+	_flask_was = Game.dialogue.value(NightFlask.POURED)
 	_spent = false
 	_struck = false
 	_knocked = false
@@ -182,6 +189,11 @@ func _start_again() -> void:
 	_player.global_position = _place.to_global(player_start)
 	_player.reset_motion()
 	_player.reset_physics_interpolation()
+	_player.toolbar.restore(_carried)
+	if Game.dialogue.value(NightFlask.POURED) != _flask_was:
+		Game.dialogue.set_flag(NightFlask.POURED, _flask_was)
+	_player.give_missing_tools()
+	_player.toolbar.select_knife()
 	var toward: Vector3 = _place.to_global(foe_start)
 	_player.face_towards(toward)
 	_player.camera_rig.look_along(toward - _player.global_position)

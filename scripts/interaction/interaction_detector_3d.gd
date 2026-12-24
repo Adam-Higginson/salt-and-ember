@@ -47,6 +47,7 @@ var _busy_interact: String = ""
 var _busy_use: String = ""
 
 @onready var _player: Player3D = get_parent() as Player3D
+@onready var _eater: Eater = get_node_or_null(^"../Eater") as Eater
 @onready var _arrow: Node3D = $FocusArrow
 
 
@@ -80,7 +81,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			interact_missed.emit()
 	elif event.is_action_pressed("use_tool"):
 		get_viewport().set_input_as_handled()
-		if duelling or not try_use() and _player.toolbar.selected_tool() != null:
+		if not duelling and try_use():
+			return
+		# A flask in hand is drunk from, even in a fight where Use is the knife's.
+		if _eater != null and _eater.has_food_in_hand():
+			if not _eater.gives_way_to_knife():
+				_eater.begin()
+				return
+			_player.toolbar.select_knife()
+			tool_missed.emit()
+		elif duelling or _player.toolbar.selected_tool() != null:
 			tool_missed.emit()
 
 
@@ -178,7 +188,14 @@ func tool_prompt() -> String:
 		text = focused.use_prompt(_player)
 	if text.is_empty() and describe_miss.is_valid():
 		text = describe_miss.call(_player)
+	if text.is_empty():
+		text = meal_prompt()
 	return text
+
+
+## What Use would do with the food in hand, or "" for nothing.
+func meal_prompt() -> String:
+	return _eater.prompt() if _eater != null else ""
 
 
 ## What holding Interact down would do right now, or "" for nothing.

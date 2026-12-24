@@ -85,3 +85,25 @@ func test_the_last_heart_is_one_heart_or_less_but_not_none() -> void:
 	assert_bool(hearts.is_last_heart()).is_true()
 	hearts.hurt(1)
 	assert_bool(hearts.is_last_heart()).is_false()
+
+
+# --- Healing (#950) ----------------------------------------------------------------
+
+func test_healing_gives_back_so_much_and_stops_at_a_full_bar() -> void:
+	var hearts: Hearts = Hearts.new(3)
+	hearts.hurt(4)
+
+	hearts.heal(2)
+	assert_int(hearts.halves).is_equal(4)
+	hearts.heal(5)
+	assert_int(hearts.halves).is_equal(6)
+	assert_bool(hearts.is_full()).is_true()
+
+
+func test_healing_does_not_bring_back_someone_who_is_down() -> void:
+	var hearts: Hearts = Hearts.new(1)
+	hearts.hurt(2)
+
+	hearts.heal(2)
+
+	assert_bool(hearts.is_empty()).is_true()

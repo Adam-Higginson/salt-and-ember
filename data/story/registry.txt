@@ -143,6 +143,8 @@ flag home_unread_recipe_stew The page for Gran's stew has not been seen.
 flag home_hot_chocolate The hot chocolate was ready on the storm night.
 flag home_recipe_chocolate First position of the hot chocolate among the recipes.
 flag home_unread_recipe_chocolate The page for the hot chocolate has not been seen.
+flag home_flask What was left of the hot chocolate went in Nell's flask: 1 poured, 2 in the bag.
+flag home_flask_drunk You have drunk from the flask.
 flag home_journal The twins' voyage journal is in your keeping.
 flag home_journal_asked Nell and Clem asked for the twins' book.
 flag home_cottage_visit You have stepped inside Nell's cottage.

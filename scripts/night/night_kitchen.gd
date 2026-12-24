@@ -20,6 +20,10 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## The front of the range, and the middle of the pot's rolled rim.
 const AT_RANGE: Vector3 = Vector3(2.04, 0.98, 2.4)
 const RIM: float = 0.155
+## Where a hand closes on one of the pot's ears: the bar of it, a hair further out so that
+## no knuckle reaches the pot. And half how thick the bar is.
+const EAR: Vector3 = Vector3(0.1685, 0.143, 0.0)
+const EAR_THICK: float = 0.0075
 const RIM_RADIUS: float = 0.128
 ## Half as wide as the sheet that runs over the lip at its fullest.
 const LIP_WIDTH: float = 0.026
@@ -279,7 +283,9 @@ func take_up(mugs: Array[Node3D]) -> void:
 
 ## Each mug in turn, after [method take_up]. [param on_fill] is told how full
 ## each one is getting.
-func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
+## [param last], if there is one, is poured after them, from what's left.
+func pour(mugs: Array[Node3D], on_fill: Callable, last: Node3D = null,
+		before_last: Callable = Callable()) -> void:
 	var steam: CPUParticles3D = Props.steam_over(_model)
 	steam.position.y = 0.17
 	steam.emission_sphere_radius = 0.08
@@ -288,6 +294,9 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 	for i: int in mugs.size():
 		await _pour_one(i, mugs[i], level, on_fill)
 		level -= A_MUG
+	if last != null:
+		before_last.call()
+		await _pour_one(mugs.size(), last, level, on_fill)
 	steam.queue_free()
 	await _drain(_edge_now())
 	# The pot stays in their hands until the picture has gone. Put down here, it
@@ -295,7 +304,8 @@ func pour(mugs: Array[Node3D], on_fill: Callable) -> void:
 
 
 func _lip_over(mug: Node3D) -> Vector3:
-	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2, 0.012)
+	var tall: float = mug.get_meta(&"tall", 0.0)
+	return stage.house.to_local(mug.global_position) + Vector3(0, 0.2 + tall, 0.012)
 
 
 ## How much higher the lip is held while the pot is level or nearly: its foot is
@@ -411,14 +421,17 @@ func _hold_pot() -> void:
 		var side: float = -1.0 if left else 1.0
 		var ear: Marker3D = Marker3D.new()
 		_model.add_child(ear)
-		# Palm up under the loop, the fingers coming up through it and over.
-		ear.position = Vector3(side * 0.152, 0.142, 0.0)
-		ear.basis = CarryArm.lie(Vector3(-side * 0.85, 0.0, -0.55), Vector3(-side * 0.15, 1.0, 0.0))
-		var hold: HandHold = HandHold.take(stage.hero, left, ear)
-		hold.palm_along = 0.08
-		hold.palm_out = 0.016
-		hold.curl = Vector3(56, 78, 52)
-		hold.thumb = Vector3(10, 20, 26)
+		# Down from the outside, the fingers hooked under the bar and up through the loop.
+		# Any flatter underneath, and the knuckles come through the pot.
+		ear.position = EAR * Vector3(side, 1.0, 1.0)
+		var thumb: Vector3 = Vector3(side * 0.4, 0.0, -0.92).normalized()
+		var palm: Vector3 = Vector3(-side * 0.975, 0.22, 0.0).slide(thumb).normalized()
+		ear.basis = Basis(thumb.cross(palm), thumb, palm)
+		var hold: HandClasp = HandClasp.close_on(stage.hero, left, ear, EAR_THICK)
+		if hold == null:
+			ear.queue_free()
+			continue
+		hold.amount = 1.0
 		hold.body = stage.house
 		hold.elbow_pole = Vector3(side, -0.7, 0.35)
 		_hands.append(hold)

@@ -162,7 +162,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_", "React_"]
+		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -496,6 +496,8 @@ var _run_stride_speed: float = 0.0
 ## Seconds left of the action playing (see [method act]), or 0.
 var _act_left: float = 0.0
 var _act_duration: float = 0.0
+# How long the next stance takes to blend in, when an action was cut short, or -1.
+var _next_blend: float = -1.0
 ## How fast the action plays, against normal speed.
 var _act_speed: float = 1.0
 ## The recovery to play when the cut playing ends, if nothing follows it.
@@ -581,10 +583,13 @@ func _process(delta: float) -> void:
 				left = &"pan"
 			elif _carried != null and _carried.shown() != null:
 				left = &"carry"
+			# The hand that pulls the cork has its own fingers, once the clip is blended in.
+			var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
+					and String(current_clip()).begins_with("Drink_")
 			if chopping:
 				_chop_arm.shape_board_hand(skeleton, delta)
 			else:
-				_chop_arm.shape_hand(skeleton, right if free else &"", delta)
+				_chop_arm.shape_hand(skeleton, right if free and not pulls else &"", delta)
 			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
 	plant_feet()
 	_turn_for_flip()
@@ -897,7 +902,9 @@ func play(next: Pose) -> void:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
 	var climbing: bool = next == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on()
 	# A blend runs at the clip's speed, and the ones for stairs play fast.
-	_animator.play(full, blend_seconds * (StairFeet.BLEND if climbing else 1.0))
+	var blend: float = blend_seconds if _next_blend < 0.0 else _next_blend
+	_next_blend = -1.0
+	_animator.play(full, blend * (StairFeet.BLEND if climbing else 1.0))
 	if climbing or leaving:
 		# Onto the stairs, off them or between their clips, on the same foot.
 		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
@@ -934,6 +941,7 @@ func act(anim_name: StringName, from: float, length: float, seconds: float,
 	_animator.speed_scale = _act_speed
 	_act_left = seconds
 	_act_duration = seconds
+	_next_blend = -1.0
 	pose = as_pose
 	return true
 
@@ -1065,6 +1073,14 @@ func hold(anim_name: StringName, at: float) -> bool:
 	# from the jump into the pose or stirring in the wind.
 	_settle_hair(true)
 	return true
+
+
+## Cuts [param anim_name] short, if it's the action playing (see [method act]).
+## [param blend] is how long the next stance takes to blend in, if not [member blend_seconds].
+func stop_acting(anim_name: StringName, blend: float = -1.0) -> void:
+	if _act_left > 0.0 and current_clip() == anim_name:
+		_act_left = 0.0
+		_next_blend = blend
 
 
 ## Whether an action is playing (see [method act]).
