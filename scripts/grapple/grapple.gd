@@ -860,8 +860,10 @@ func _strike_pose(delta: float) -> void:
 		return
 	if not is_instance_valid(_pose):
 		for clip: StringName in CLIPS:
+			BuildWatch.breathe()
 			_character.learn(clip, CLIPS[clip])
 		for clip: StringName in FishTug.CLIPS:
+			BuildWatch.breathe()
 			_character.learn(clip, FishTug.CLIPS[clip])
 		_pose = HookPose.fit(_character)
 		if _pose == null:

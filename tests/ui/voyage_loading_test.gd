@@ -68,6 +68,45 @@ func test_the_game_can_be_drawn_and_played_once_a_place_is_built() -> void:
 	assert_bool(get_tree().root.gui_disable_input).is_false()
 
 
+func test_long_set_up_lets_frames_be_drawn_only_while_a_place_is_built() -> void:
+	var drawn: Array[int] = [0]
+	var watch: BuildWatch = BuildWatch.new(get_tree().root,
+			func(_share: float, _delta: float) -> void: drawn[0] += 1)
+	BuildWatch.breathe()
+	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
+	watch.watch(place)
+	BuildWatch.always = false
+	BuildWatch.breathe()
+	assert_int(drawn[0]).override_failure_message("drew before one was due").is_equal(0)
+	watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	BuildWatch.breathe()
+	assert_int(drawn[0]).is_equal(1)
+	watch.settle()
+	watch._drawn_at -= BuildWatch.FRAME_MS * 2
+	BuildWatch.breathe()
+	assert_int(drawn[0]).is_equal(1)
+
+
+func test_slow_frames_leave_most_of_the_time_for_building() -> void:
+	var drawing: Array[int] = [0]
+	var watch: BuildWatch = BuildWatch.new(get_tree().root,
+			func(_share: float, _delta: float) -> void:
+				OS.delay_msec(60)
+				drawing[0] += 60)
+	var place: Node = auto_free(Node3D.new())
+	BuildWatch.always = true
+	watch.watch(place)
+	BuildWatch.always = false
+	var began: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 900:
+		OS.delay_msec(2)
+		BuildWatch.breathe()
+	watch.settle()
+	assert_int(drawing[0]).is_greater(0)
+	assert_int(drawing[0]).is_less((Time.get_ticks_msec() - began) / 2)
+
+
 func test_the_bar_moves_on_while_a_place_is_being_built() -> void:
 	var panel: VoyageLoading = _panel()
 	panel.progress = 0.5

@@ -86,6 +86,7 @@ func scatter() -> Array[IslandSpot]:
 		clearings = landing_clearings(tree)
 	var x: float = area.position.x
 	while x < area.end.x:
+		BuildWatch.breathe()
 		var z: float = area.position.y
 		while z < area.end.y:
 			# Every draw is made whether the square is meadow or not, so one

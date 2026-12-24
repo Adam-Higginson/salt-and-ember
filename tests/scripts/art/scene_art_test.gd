@@ -50,3 +50,22 @@ func test_nothing_to_read_is_done_at_once() -> void:
 	art.start([])
 	assert_bool(art.is_done()).is_true()
 	assert_float(art.progress()).is_equal(1.0)
+
+
+func test_only_everything_takes_in_what_scripts_name() -> void:
+	var gulls: Node = Node.new()
+	gulls.set_script(load("res://tests/fixtures/names_art.gd"))
+	var scene: PackedScene = PackedScene.new()
+	scene.pack(gulls)
+	gulls.free()
+	assert_array(SceneArt.named_in(scene)).is_empty()
+	var all: PackedStringArray = SceneArt.everything_in(scene)
+	for file: String in ["gull.glb", "cry.ogg", "listed.png"]:
+		assert_bool(all.has(PACK + file)).override_failure_message(file).is_true()
+
+
+func test_what_home_reads_ahead_by_script_is_in_its_list() -> void:
+	var all: PackedStringArray = SceneArt.everything_in(
+			load(OpeningFlow.HOME_WATERS_SCENE) as PackedScene)
+	assert_int(all.size()).is_greater(SceneArt.named_in(
+			load(OpeningFlow.HOME_WATERS_SCENE) as PackedScene).size())

@@ -120,6 +120,7 @@ func populate(boat_at: Vector3) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for i: int in circlers:
+		BuildWatch.breathe()
 		var gull: Gull = Gull.new()
 		gull.seed_value = seed_value * 31 + i
 		add_child(gull)
@@ -135,6 +136,7 @@ func populate(boat_at: Vector3) -> void:
 	var index: int = 0
 	for kind: GullPerch.Kind in quota:
 		for perch: GullPerch in _pick(kind, quota[kind], rng):
+			BuildWatch.breathe()
 			var gull: Gull = Gull.new()
 			gull.seed_value = seed_value * 17 + 100 + index
 			index += 1

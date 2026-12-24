@@ -230,6 +230,10 @@ func _settings_changed() -> void:
 
 
 func _on_curve_changed() -> void:
+	# It draws itself as it gets ready. What changed before that is in it already: the
+	# stream hears every path being laid, and used to be built twice over (#974).
+	if not is_node_ready():
+		return
 	_generation += 1
 	var mine: int = _generation
 	await get_tree().create_timer(DEBOUNCE).timeout

@@ -28,6 +28,13 @@
 set home_beacon_lit
 -> credit
 
+~ after_legend
+# A new game begins here: it has seen the credit and the legend already, while the
+# island was being made behind them (scripts/story/overture.gd). Keep this in step
+# with "start".
+set home_beacon_lit
+-> island_wide
+
 ~ credit
 # Who made it, on black, with the sea under it (#894). Its words and timing are
 # in scenes/prototype/intro/credit_stage.tscn, in the clip "credit". Holding
