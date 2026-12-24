@@ -118,6 +118,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **On the step** Clem comes out after you and points at each place in turn, once. None can be seen from the step itself, so the view goes to each (the shots `way_to_toms`, `way_to_jos` and `way_to_the_bees` in `home_waters.tscn`). Last Clem points out the chain launchers by the waterwheel (#904; see [the-free-hour.md](the-free-hour.md)).
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order, no coins, no hands needed.** Tom and Jo each hand theirs over in a line the first time you go to the counter, before you can browse (a shop's **Errand**). Jo adds the lamp for the wood.
+- **Planned, not built: buy the fish or catch it.** Nell asks only for a fish. Tom sells one for coins, which come from other quests or from looking round the island; catching one is free but takes longer. There must always be a way to get one with an empty purse, and supper mentions how you came by it. It replaces Tom handing the herring over. The fishing is being tried on the test beach first (#873).
 - **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, all from one chest once the whole house is done.
 - **Grandad's knife** is given at the kitchen table, just before you use it.
 - **The chest upstairs** holds the twins' passage money, to find and leave where it is.
