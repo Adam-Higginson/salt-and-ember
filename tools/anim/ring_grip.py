@@ -10,7 +10,9 @@ game to go between:
     0    holding   closed round it
     10   tighter   pressing into it, for when you hold on tighter
 
-and prints where the bar lies in each hand, for RingGrip.HELD.
+and prints how far out from each palm the bar lies, for FilmLimbs.HELD_OUT (left,
+then right); ALONG is its HELD_ALONG. Copy each twin's file over
+assets/placeholder/anims/ring/Ring_Grip_boy.glb or Ring_Grip_girl.glb.
 """
 
 import math
@@ -160,9 +162,7 @@ def main():
     for hand, shapes in zip(hands, made):
         key(hand, shapes, at_rest)
         held = hand.frame.inverted() @ hand.place
-        columns = [held.col[i].to_3d() for i in range(4)]
-        print("HELD", hand.side, "Transform3D(" + ", ".join(
-            "Vector3(%.4f, %.4f, %.4f)" % tuple(column) for column in columns) + ")")
+        print("HELD_OUT", hand.side, round(held.translation.z, 4))
     if len(words) > 2:
         picture(hands, words[2])
     for thing in list(bpy.data.objects):
