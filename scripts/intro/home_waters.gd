@@ -538,7 +538,11 @@ func _arrive() -> void:
 		if row_prompt != null:
 			row_prompt.hide_prompt()
 		boat.velocity = Vector2.ZERO
-		reached_buoy.emit()
+		# The fade to black follows: let what he's saying finish first.
+		if _captions != null and _captions.is_running():
+			_captions.finished.connect(reached_buoy.emit, CONNECT_ONE_SHOT)
+		else:
+			reached_buoy.emit()
 		return
 	cue(&"at_buoy")
 	if tending != null:
