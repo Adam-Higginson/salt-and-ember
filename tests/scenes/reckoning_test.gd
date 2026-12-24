@@ -8,6 +8,7 @@ const NightFlask = preload("res://scripts/night/night_flask.gd")
 
 
 func test_it_goes_through_its_stages_and_losing_keeps_your_place() -> void:
+	Game.new_game()
 	var arena: Node3D = ARENA.instantiate() as Node3D
 	auto_free(arena)
 	var runner: GdUnitSceneRunner = scene_runner(arena)

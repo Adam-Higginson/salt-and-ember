@@ -8,6 +8,11 @@ const TOMATO: Item = preload("res://data/items/tomato.tres")
 const NightFlask = preload("res://scripts/night/night_flask.gd")
 
 
+# Pouring the flask is part of the story, which the next suite shouldn't inherit.
+func after_test() -> void:
+	Game.new_game()
+
+
 # --- How much ----------------------------------------------------------------------
 
 func test_better_cooking_heals_more_and_the_best_fills_every_heart() -> void:
