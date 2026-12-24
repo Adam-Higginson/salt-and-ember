@@ -242,7 +242,7 @@ static func _named(names: Dictionary[String, String], pack_name: String) -> Stri
 ## space, on top of its pose. Does nothing if it's missing, or, with
 ## [param only_at_rest], if its pose isn't its rest (an animation moved it).
 ## One that's [param eased] back to rest isn't left alone for that: once it's
-## nearer rest than [param angle], it's put at [param angle] from rest.
+## nearer rest than [param angle], it's taken the rest of the way to the bend.
 static func bend(skeleton: Skeleton3D, bone: StringName, angle: float, axis: Vector3,
 		only_at_rest: bool = false, eased: Dictionary[int, bool] = {}) -> void:
 	var index: int = skeleton.find_bone(bone)
@@ -252,8 +252,15 @@ static func bend(skeleton: Skeleton3D, bone: StringName, angle: float, axis: Vec
 		var rest: Quaternion = skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
 		var off: float = skeleton.get_bone_pose_rotation(index).angle_to(rest)
 		if off > 0.01:
+			# By as much as it is nearer rest than the bend, so it never jumps,
+			# whichever way it was bent.
 			if eased.has(index) and off < absf(angle):
-				skeleton.set_bone_pose_rotation(index, rest * Quaternion(axis.normalized(), angle))
+				var pose: Quaternion = skeleton.get_bone_pose_rotation(index)
+				var closed: Quaternion = rest * Quaternion(axis.normalized(), angle)
+				var away: float = pose.angle_to(closed)
+				if away > 0.001:
+					skeleton.set_bone_pose_rotation(index,
+							pose.slerp(closed, minf((absf(angle) - off) / away, 1.0)))
 			return
 	skeleton.set_bone_pose_rotation(index,
 			skeleton.get_bone_pose_rotation(index) * Quaternion(axis.normalized(), angle))

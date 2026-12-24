@@ -1284,6 +1284,14 @@ func test_getting_up_is_left_with_no_fingers_of_its_own() -> void:
 	assert_str(String(clip.track_get_path(1))).is_equal("Rig:RightHand")
 
 
+func test_the_left_hand_rests_closed_again_once_it_lets_go() -> void:
+	var model: CharacterModel = _model_with_hands()
+	model._relax_left_hand(false)
+	model.grip = 1.0
+	model.grip = 0.0
+	assert_float(model._arm.relaxed_grip).is_equal(CharacterModel.RELAXED_GRIP)
+
+
 # A character model wired to a made-up pair of hands, with a clip that closes
 # them ("fist") and one with no finger tracks ("stand"), for a player standing
 # by. No art needed.

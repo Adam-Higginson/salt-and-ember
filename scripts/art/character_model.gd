@@ -3060,6 +3060,9 @@ func _upright_fix(bone: int) -> Basis:
 
 
 func _undress() -> void:
+	_has_fingers = false
+	_finger_joints.clear()
+	_easing.clear()
 	# A whole character's hands are ours, not its skeleton's.
 	for hand: Node3D in _hand_fixes:
 		if is_instance_valid(hand):
