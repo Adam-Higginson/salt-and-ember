@@ -57,6 +57,12 @@ const SWIM_NUDGE: float = 4.0
 const GRIP_FOV: float = 40.0
 ## Where the strain goes round from in Hold_Tighter, in seconds.
 const TIGHT_FROM: float = 2.5
+const TIGHTEN_WORDS: String = "Hold on tighter"
+## How long you hold Interact to take the better grip, in seconds.
+const TIGHTEN_HOLD: float = 1.0
+## How long you're asked before the film goes on without you, in seconds. A
+## hold already under way then is let finish.
+const TIGHTEN_WAIT: float = 4.5
 const SKIP_ACTION: StringName = &"skip_cutscene"
 const SKIP_HOLD_SECONDS: float = 0.8
 ## Your seat in the boat, in its own space, facing the bow: this puts you on
@@ -266,7 +272,6 @@ func skip() -> void:
 		_begin_swim()
 	elif beat != Beat.WAITING and beat != Beat.DONE:
 		_stop_film()
-		prompt.hide_prompt()
 		_end()
 
 
@@ -577,14 +582,57 @@ func _let_go(run: int) -> bool:
 	_still_sinking(0.0)
 	_goes_on(_still_sinking)
 	_tightened = -1.0
-	if not await _say(&"let_go", run, func(section: StringName) -> void:
-			lantern.direct("pleading")
-			if section == &"please":
-				_hold_tighter(0.0)):
+	if not await _say(&"let_go", run):
+		return false
+	lantern.direct("pleading")
+	if not await _asks_for_grip(run):
+		return false
+	if not await _say(&"please", run):
 		return false
 	_tightened = -1.0
 	_goes_on(Callable())
 	return true
+
+
+# Holds the film while you're asked to hold on tighter. It can't be failed:
+# leave the button alone, or let go early, and it goes on after a moment. False
+# if the film has moved on without it.
+func _asks_for_grip(run: int) -> bool:
+	var delay: float = prompt.delay_seconds
+	prompt.delay_seconds = 0.2
+	prompt.show_prompt(TIGHTEN_WORDS, true)
+	prompt.delay_seconds = delay
+	var waited: float = 0.0
+	var held: float = 0.0
+	while true:
+		await get_tree().process_frame
+		if not is_inside_tree() or run != _run:
+			return false
+		if get_tree().paused:
+			continue
+		var step: float = get_process_delta_time()
+		waited += step
+		if Input.is_action_pressed(&"interact"):
+			if held <= 0.0:
+				_hold_tighter(0.0)
+			held += step
+			if held >= TIGHTEN_HOLD * pace:
+				break
+		else:
+			if held > 0.0:
+				_loosen()
+			held = 0.0
+			if waited >= TIGHTEN_WAIT * pace:
+				break
+	prompt.hide_prompt()
+	return true
+
+
+# Back to the grip you had.
+func _loosen() -> void:
+	_tightened = -1.0
+	_limbs.hands = 1.0
+	_do(&"Swim_Hold", &"loop")
 
 
 # One hand after the other, and in to your chest. Then on round the strain of it,
@@ -1601,6 +1649,7 @@ func _stop_film() -> void:
 	_goes_on(Callable())
 	_heart = 0.0
 	_limbs.hands = 0.0
+	prompt.hide_prompt()
 	($Drain as LightFlow).flow = 0.0
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
