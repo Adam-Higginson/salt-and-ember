@@ -649,7 +649,7 @@ func _three_mugs() -> void:
 	_lay_mugs()
 	_put_down_candle(Vector3(0.9, TABLE_TOP, 0.12))
 	stage.put(stage.player, Vector3(0.45, 0.03, 0.76), Vector3(0.45, 0, -1))
-	stage.put(stage.clem, Vector3(1.72, 0.03, 1.3), Vector3(0.4, 0, 0))
+	stage.put(stage.clem, Vector3(1.5, 0.03, 1.12), Vector3(0.6, 0, 0.1))
 	stage.put(_otis, Vector3(-0.12, 0.02, 0.98), Vector3(0.4, 0, 0))
 	stage.shot(Vector3(0.98, 1.28, -0.72), Vector3(0.44, 0.93, 0.2), 42.0)
 	_kitchen.take_up(_mugs)
@@ -673,8 +673,10 @@ func _three_mugs() -> void:
 	await _drink()
 
 
-# Said while you pour, so it's a bubble: the banner would take the same button.
+# Said while you pour, so it's a bubble: the banner would take the same button. The picture
+# moves along to take in the flask, and Clem, who says it.
 func _speak_of_the_flask() -> void:
+	stage.glide(Vector3(0.95, 1.32, -1.3), Vector3(0.84, 1.15, 0.2), 1.1)
 	stage.voice.cue(&"what_is_left", 4.0)
 
 

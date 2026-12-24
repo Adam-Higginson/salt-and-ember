@@ -247,6 +247,15 @@ func creep(by: float, seconds: float) -> void:
 	_creeping.tween_property(camera, "position", camera.position - camera.basis.z * by, seconds)
 
 
+## Moves the shot now showing over to another place, without a cut.
+func glide(eye: Vector3, target: Vector3, seconds: float) -> void:
+	var there: Transform3D = Transform3D(Basis.looking_at(target - eye), eye)
+	if _creeping != null:
+		_creeping.kill()
+	_creeping = create_tween().set_trans(Tween.TRANS_SINE)
+	_creeping.tween_property(camera, "transform", there, seconds)
+
+
 ## Like [method shot], but the player can turn the view a little: up to
 ## [param reach] degrees across and up.
 func peer(eye: Vector3, target: Vector3, fov: float, reach: Vector2) -> void:

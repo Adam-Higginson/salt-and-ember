@@ -418,12 +418,12 @@ func _hold_pot() -> void:
 		var ear: Marker3D = Marker3D.new()
 		_model.add_child(ear)
 		# Palm up under the loop, the fingers coming up through it and over.
-		ear.position = Vector3(side * 0.152, 0.142, 0.0)
+		ear.position = Vector3(side * 0.16, 0.142, 0.0)
 		ear.basis = CarryArm.lie(Vector3(-side * 0.85, 0.0, -0.55), Vector3(-side * 0.15, 1.0, 0.0))
 		var hold: HandHold = HandHold.take(stage.hero, left, ear)
 		hold.palm_along = 0.08
 		hold.palm_out = 0.016
-		hold.curl = Vector3(56, 78, 52)
+		hold.curl = Vector3(75, 88, 55)
 		hold.thumb = Vector3(10, 20, 26)
 		hold.body = stage.house
 		hold.elbow_pole = Vector3(side, -0.7, 0.35)
