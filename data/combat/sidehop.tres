@@ -9,5 +9,6 @@ display_name = "Sidehop"
 seconds = 0.32
 speed = 6.5
 hop = 1.8
+turns = false
 animation = &"NinjaJump_Start"
 animation_length = 0.35

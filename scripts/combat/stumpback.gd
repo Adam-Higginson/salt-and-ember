@@ -200,7 +200,8 @@ func is_feinting() -> bool:
 ## Which way gets [param them] out of the way of its run, as a flat direction, or nothing if it
 ## isn't running: from its fist, back is as good as any.
 func side_step(them: Vector3) -> Vector3:
-	if phase == Phase.CHARGE:
+	# Its line is set a moment before it goes.
+	if phase == Phase.CHARGE or (phase == Phase.PAW and elapsed >= _tell - COMMIT):
 		return _aside(_direction, them)
 	if phase == Phase.PAW:
 		return _aside(Duellist.flat_direction(global_position, them), them)

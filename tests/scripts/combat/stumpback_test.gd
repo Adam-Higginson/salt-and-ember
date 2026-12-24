@@ -120,6 +120,9 @@ func test_dodging_a_charge_standing_still_gets_you_clear_locked_on_or_not(meaner
 	await _until(Stumpback.Phase.PAW)
 	await _until_warned()
 	assert_bool((_hero.get_node(^"Dodge") as Dodge).try_dodge()).is_true()
+	await _fight(4)
+	# Still facing it, ready to cut.
+	assert_float(_hero.facing.dot(Vector3.FORWARD)).is_greater(0.7)
 	for i: int in 200:
 		if _foe.is_open():
 			break
