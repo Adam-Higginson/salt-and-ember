@@ -372,3 +372,23 @@ func _boot(went: Array[String]) -> Boot:
 	boot.changer = func(path: String) -> void: went.append(path)
 	add_child(boot)
 	return boot
+
+
+func test_scenes_asked_for_together_come_back_in_order() -> void:
+	var paths: Array[String] = ["res://tests/fixtures/art_outer.tscn",
+			"res://tests/fixtures/art_inner.tscn"]
+	var scenes: Array[PackedScene] = await _flow._load_scenes(paths)
+	assert_int(scenes.size()).is_equal(2)
+	assert_str(scenes[0].resource_path).is_equal(paths[0])
+	assert_str(scenes[1].resource_path).is_equal(paths[1])
+	assert_array(_flow._pending).is_empty()
+
+
+func test_leaving_while_scenes_are_being_read_waits_for_them() -> void:
+	var paths: Array[String] = ["res://tests/fixtures/art_outer.tscn",
+			"res://tests/fixtures/art_inner.tscn"]
+	_flow._load_scenes(paths)
+	assert_array(_flow._pending).is_not_empty()
+	_flow.get_parent().remove_child(_flow)
+	assert_array(_flow._pending).is_empty()
+	add_child(_flow)
