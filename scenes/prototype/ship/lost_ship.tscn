@@ -57,6 +57,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ui/brass.wav" id="brass"]
 [ext_resource type="AudioStream" path="res://assets/audio/water/pot_dip.wav" id="dip"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/ship/name_board.tscn" id="board"]
+[ext_resource type="Script" path="res://scripts/ship/thunderbolt.gd" id="thunderbolt"]
 [ext_resource type="Shader" path="res://shaders/sparkle.gdshader" id="sparkle"]
 [ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="tub"]
 [ext_resource type="AudioStream" path="res://assets/audio/ship/key_turn.ogg" id="turn"]
@@ -286,6 +287,18 @@ position = Vector3(0, -0.66, 0.95)
 [node name="ClingingAt" type="Marker3D" parent="."]
 position = Vector3(-8.95, -0.4, 2.5)
 rotation = Vector3(0, -1.45, 0)
+
+[node name="Thunderbolt" type="DirectionalLight3D" parent="." node_paths=PackedStringArray("name_board", "storm")]
+transform = Transform3D(-0.5039, 0.4934, -0.7090, 0.0000, 0.8208, 0.5712, 0.8638, 0.2878, -0.4136, 0, 14, 0)
+light_color = Color(0.3, 0.52, 1, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.6
+shadow_enabled = true
+sky_mode = 1
+visible = false
+script = ExtResource("thunderbolt")
+name_board = NodePath("../Model/NameBoard")
+storm = NodePath("../Storm")
 
 [node name="LastLight" type="OmniLight3D" parent="."]
 position = Vector3(-9, -1.6, 5)
@@ -1210,7 +1223,7 @@ script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "glint")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "thunderbolt", "glint")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -1242,6 +1255,7 @@ over_the_rail = NodePath("../Shots/OverTheRail")
 over_her_rail = NodePath("../Marks/OverHerRail")
 he_goes_first = NodePath("../Marks/HeGoesFirst")
 name_board = NodePath("../Model/NameBoard")
+thunderbolt = NodePath("../Thunderbolt")
 glint = NodePath("../Glint")
 hatch_fog = [NodePath("../AftHatchFog"), NodePath("../ForeHatchFog")]
 locks = [NodePath("../AftHatch"), NodePath("../ForeHatch"), NodePath("../CabinDoorway")]

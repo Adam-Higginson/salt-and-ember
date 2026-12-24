@@ -118,9 +118,11 @@ const STALE: float = 9.0
 @export var walk_reach: float = 5.4
 @export var bow_reach: float = 10.5
 @export_group("Shots and lights")
-## The camera while you go over the rail, and the board her lightning reads out.
+## The camera while you go over the rail, the board her lightning reads out, and the
+## bolt that lights all of her as you climb.
 @export var over_the_rail: Node3D
 @export var name_board: NameBoard
+@export var thunderbolt: Thunderbolt
 ## Where he goes ahead of you, over the rail.
 @export var he_goes_first: Node3D
 ## The gleam on the brass, once the fog's off it.
@@ -494,7 +496,8 @@ func _cling(delta: float) -> void:
 func _on_the_ladder() -> void:
 	if climb.share() > 0.28 and not _said.has(&"her_name"):
 		_said[&"her_name"] = true
-		sounds.storm.strike_now()
+		thunderbolt.strike()
+		sounds.thunder_close()
 	if climb.share() < 0.45 or _said.has(&"ladder"):
 		return
 	_said[&"ladder"] = true
@@ -520,7 +523,7 @@ func _over_the_rail() -> void:
 
 # Lightning finds the letters cut in her side, for as long as it lasts.
 func _light_the_name() -> void:
-	if _is(LIT):
+	if _is(LIT) or thunderbolt.is_striking():
 		return
 	var flash: Tween = create_tween()
 	flash.tween_method(name_board.set_lightning, 0.0, 1.0, 0.12)

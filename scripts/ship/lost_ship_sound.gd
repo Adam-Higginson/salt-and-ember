@@ -165,6 +165,12 @@ func _play_stream(stream: AudioStream, db: float, bus: StringName = &"Master") -
 	once.play()
 
 
+## The thunder of a bolt close by, hard on its light.
+func thunder_close() -> void:
+	await get_tree().create_timer(0.45, false).timeout
+	_play_stream(_sound(&"thunder_far"), -2.0)
+
+
 ## Somebody rings the bell: louder and clearer than the swell does it.
 func ring() -> void:
 	_bell_in = maxf(_bell_in, bell_gap.x)

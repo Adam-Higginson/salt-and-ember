@@ -16,7 +16,7 @@ uniform float tarnish : hint_range(0.0, 1.0) = 0.45;
 // How much of it is left on the ghost.
 uniform float kept_gold : hint_range(0.0, 1.0) = 0.7;
 // How hard lightning lights what's left, and the bare wood beside it.
-uniform float flare = 1.5;
+uniform float flare = 3.2;
 // How bright a flash of lightning is now, 0 to 1 (NameBoard).
 instance uniform float flash : hint_range(0.0, 1.0) = 0.0;
 
@@ -55,6 +55,6 @@ void fragment() {
 	AO = mix(0.5, 1.0, shut);
 	EMISSION = ember.rgb * edge * (0.35 + ALBEDO);
 	// The lightning is high and off the bow, so the cuts keep a bright and a dark wall.
-	float caught = 0.3 + 1.1 * pow(max(dot(normalize(facing), normalize(vec3(-0.75, 0.6, -0.35))), 0.0), 2.0);
-	EMISSION += fresh * vec3(0.9, 1.0, 1.2) * flash * flare * caught * (0.55 + 0.7 * tone) * mix(0.1, 1.0, whole);
+	float caught = 0.45 + 1.1 * pow(max(dot(normalize(facing), normalize(vec3(-0.75, 0.6, -0.35))), 0.0), 2.0);
+	EMISSION += fresh * flash * flare * caught * (0.55 + 0.7 * tone) * mix(0.1, 1.0, whole);
 }
