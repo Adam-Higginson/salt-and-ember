@@ -452,8 +452,6 @@ func _visit(early: bool) -> void:
 		assert_bool(nell.start_talking(player)).is_true()
 		await _finish(talk)
 		assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
-	# She talks to you by the fire: the walk to the door is its own test.
-	place_player_3d(_runner, _mark("kitchen_player").global_position)
 	assert_bool(await _walk_through(player, _mark("kitchen_entry").global_position + Vector3(0, 0, -0.6),
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)

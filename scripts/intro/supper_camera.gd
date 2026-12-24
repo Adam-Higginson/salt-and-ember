@@ -88,7 +88,7 @@ func story_frame(section: StringName, seconds: float, book: Vector3, clem: Vecto
 			position = Vector3(0.66, 1.075, 0.207).lerp(Vector3(0.71, 1.07, 0.14), t)
 			aim = Vector3(0.939, 0.997, -0.47)
 			if section == &"bell":
-				aim.x -= 0.055 * smoothstep(0.0, 1.25, seconds)
+				aim += Vector3(-0.055 * smoothstep(0.0, 1.25, seconds), -0.065, 0.0)
 			else:
 				# Clem has leaned in over the bowl: keep the whole face above the words.
 				aim = Vector3(0.93, 0.918, -0.47)
