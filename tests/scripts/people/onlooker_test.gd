@@ -247,6 +247,45 @@ func test_afterwards_they_face_the_way_they_did_and_stand_as_they_were() -> void
 	assert_bool(Onlooker.of(person).is_reacting()).is_false()
 
 
+func test_a_second_fright_as_they_settle_still_lets_go_of_their_head() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	var onlooker: Onlooker = Onlooker.of(person)
+	var settings: ReactionSettings = onlooker.settings.duplicate() as ReactionSettings
+	settings.body_wait = 0.2
+	onlooker.settings = settings
+	# Tests run without the art, so they're given a bare model for the head.
+	var model: CharacterModel = CharacterModel.new()
+	person.add_child(model)
+	(person.get_node("Animator") as CrewAnimator).character = model
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	while onlooker.is_reacting():
+		await physics_ticks(_runner, 1)
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_object(model.watch).is_same(_player)
+
+	await physics_ticks(_runner, 5 * 60)
+	assert_object(model.watch).is_null()
+
+
+func test_somebody_turned_since_keeps_their_new_facing_and_their_line() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(2, 0, 0))
+	person.head.say("The story's own line.")
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_str(person.head.saying).is_equal("The story's own line.")
+
+	person.face_towards(Vector3(2, 0, 5))
+	var turned: float = person.facing
+	await physics_ticks(_runner, 4 * 60)
+	assert_float(person.facing).is_equal_approx(turned, 0.001)
+
+
 func _start() -> void:
 	_player = new_player_3d_on_floor()
 	_world = _player.get_parent() as Node3D

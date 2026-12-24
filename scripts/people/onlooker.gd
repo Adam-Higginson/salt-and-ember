@@ -75,6 +75,8 @@ var _waiting: bool = false
 var _token: int = 0
 var _watched: CharacterModel = null
 var _watching: Node3D = null
+# What their head is still turning away from, by instance id: still ours.
+var _letting_go: int = 0
 var _face: FacePerformer = null
 var _posed: CrewAnimator = null
 var _turned: bool = false
@@ -263,9 +265,6 @@ func drop() -> void:
 	_token += 1
 	_waiting = false
 	_claimed = false
-	# Whoever wants them has turned them as it likes: leave them facing so.
-	if _turned and crewmate.turns != _turn:
-		_turned = false
 	_playback.stop()
 	ReactionVoices.stop(_voice)
 	_left = 0.0
@@ -387,7 +386,10 @@ func _holds(animator: CrewAnimator, left: bool) -> bool:
 func _look(at: Node3D) -> void:
 	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
 	var model: CharacterModel = null if animator == null else animator.character
-	if at == null or model == null or (is_instance_valid(model.watch) and model.watch != _watching):
+	if at == null or model == null:
+		return
+	if is_instance_valid(model.watch) and model.watch != _watching \
+			and model.watch.get_instance_id() != _letting_go:
 		return
 	model.watch = at
 	model.turn_head(0.85, 0.18)
@@ -403,12 +405,15 @@ func _settle() -> void:
 		var model: CharacterModel = _watched
 		# By its id: thrown food can be gone by then.
 		var target: int = _watching.get_instance_id() if is_instance_valid(_watching) else 0
+		_letting_go = target
 		get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
-			# Unless somebody has given them something else to look at.
-			if is_instance_valid(model) and not is_reacting() \
+			# Unless a newer start has the head, or somebody else has turned it
+			# again or given them something else to look at.
+			if is_instance_valid(model) and _watched != model and model.head_turn < 0.01 \
 					and (not is_instance_valid(model.watch)
 							or model.watch.get_instance_id() == target):
-				model.watch = null)
+				model.watch = null
+				_letting_go = 0)
 	_watched = null
 	_watching = null
 	if is_instance_valid(_face):
@@ -417,9 +422,10 @@ func _settle() -> void:
 	if is_instance_valid(_posed) and _posed.pose_number() == _pose:
 		_posed.release_pose()
 	_posed = null
-	if _turned:
-		_turned = false
+	# Only if nobody has turned them since: a tease or a job keeps its facing.
+	if _turned and crewmate.turns == _turn:
 		crewmate.facing = _faced
+	_turned = false
 
 
 # About, free, and not somebody a cutscene, conversation or pose has.
@@ -513,6 +519,9 @@ func _say(moment: StringName) -> void:
 	if remark == null:
 		return
 	Chatter.hush_all(get_tree())
+	# Anything of theirs still up now is a line the story gave them: leave it.
+	if head.is_busy() and not _playback.is_playing():
+		return
 	head.hush()
 	head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 	var speakers: Dictionary[StringName, Speaker] = {_id(): head, ANYONE: head}
