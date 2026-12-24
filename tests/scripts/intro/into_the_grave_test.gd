@@ -15,6 +15,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Input.action_release(&"skip_cutscene")
+	Input.action_release(&"interact")
 	Game.dialogue.reset()
 
 
@@ -254,6 +255,71 @@ func test_both_your_hands_are_on_his_ring_while_he_takes_you_down() -> void:
 	assert_float(limbs.hands).is_equal(0.0)
 
 
+func test_holding_on_tighter_takes_the_better_grip_and_goes_on() -> void:
+	assert_bool(await _asked_to_hold_on()).is_true()
+	# At its own pace, so the wait for no answer is far longer than the hold.
+	_beat.pace = 1.0
+	Input.action_press(&"interact")
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_HOLD * 60.0) + 15)
+
+	assert_str(String(_beat.conversation.section())).is_equal("please")
+	# (Without the art there's no clip to take the grip with.)
+	if _beat._model.clip_length(&"Hold_Tighter") > 0.0:
+		assert_float(_beat._tightened).is_greater_equal(0.0)
+	assert_str(_beat.prompt.shown_text()).is_empty()
+
+
+func test_never_holding_on_still_goes_on_after_a_moment() -> void:
+	assert_bool(await _asked_to_hold_on()).is_true()
+	_beat.pace = 1.0
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_WAIT * 60.0) - 60)
+	assert_str(_beat.prompt.shown_text()).contains(IntoTheGrave.TIGHTEN_WORDS)
+	await physics_ticks(_runner, 90)
+
+	assert_str(String(_beat.conversation.section())).is_equal("please")
+	assert_str(_beat.prompt.shown_text()).is_empty()
+
+
+func test_letting_go_of_the_button_early_still_goes_on() -> void:
+	assert_bool(await _asked_to_hold_on()).is_true()
+	_beat.pace = 1.0
+	Input.action_press(&"interact")
+	await physics_ticks(_runner, 20)
+	Input.action_release(&"interact")
+	await physics_ticks(_runner, 5)
+	assert_float(_beat._tightened).is_less(0.0)
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_WAIT * 60.0))
+
+	assert_str(String(_beat.conversation.section())).is_equal("please")
+	assert_str(_beat.prompt.shown_text()).is_empty()
+
+
+func test_a_button_already_down_from_reading_on_does_not_count_as_holding() -> void:
+	Input.action_press(&"interact")
+	assert_bool(await _asked_to_hold_on()).is_true()
+	_beat.pace = 1.0
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_HOLD * 60.0) + 15)
+
+	assert_str(_beat.prompt.shown_text()).contains(IntoTheGrave.TIGHTEN_WORDS)
+	Input.action_release(&"interact")
+	await physics_ticks(_runner, 5)
+	Input.action_press(&"interact")
+	await physics_ticks(_runner, int(IntoTheGrave.TIGHTEN_HOLD * 60.0) + 15)
+
+	assert_str(_beat.prompt.shown_text()).is_empty()
+
+
+func test_skipping_while_youre_asked_to_hold_on_takes_the_words_away() -> void:
+	assert_bool(await _asked_to_hold_on()).is_true()
+	# At its own pace, so it's still asking when the skip has been held long enough.
+	_beat.pace = 1.0
+	Input.action_press(&"skip_cutscene")
+	await physics_ticks(_runner, 90)
+
+	assert_bool(_beat.is_swimming()).is_true()
+	assert_str(_beat.prompt.shown_text()).not_contains(IntoTheGrave.TIGHTEN_WORDS)
+
+
 func test_it_ends_once_on_the_white() -> void:
 	_start()
 	var ends: Array[bool] = []
@@ -377,6 +443,17 @@ func test_skipping_the_swim_or_the_rescue_ends_it_once() -> void:
 		assert_array(ends).is_equal([true])
 		assert_bool(_beat.fade.is_white()).is_true()
 		assert_bool(_beat.prompt.is_prompting).is_false()
+
+
+# Plays to where you're asked to hold on tighter.
+func _asked_to_hold_on() -> bool:
+	_start()
+	for tick: int in 6000:
+		if _beat.prompt.shown_text().contains(IntoTheGrave.TIGHTEN_WORDS):
+			return true
+		_carry_on()
+		await physics_ticks(_runner, 1)
+	return false
 
 
 # Loads the scene, hurried, and begins it (or not).
