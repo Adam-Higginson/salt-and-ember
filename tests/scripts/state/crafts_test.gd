@@ -215,6 +215,7 @@ func test_the_home_islands_xp_comes_from_the_work_the_game_pays_for() -> void:
 		var ids: Dictionary = surfaces[group]
 		for id: Variant in ids:
 			assert_bool(cleaning.sources.has(StringName(str(id)))).is_true()
+	assert_bool(cleaning.sources.has(StringName(str(surfaces["BUCKET"])))).is_true()
 	var ambush: GDScript = load("res://scripts/intro/woodland_ambush.gd") as GDScript
 	var stump: StringName = ambush.get_script_constant_map()["XP_SOURCE"]
 	assert_bool(game.craft(Crafts.COMBAT).home_path.has(stump)).is_true()
