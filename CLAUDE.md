@@ -20,6 +20,7 @@ Before a design or creative task, read `docs/studio.md`: what the game should fe
 ## Architecture
 - Dish and ingredient definitions are Resource files under `res://data/`.
 - Keep gameplay logic out of UI scripts.
+- **Everybody reacts to the knife, thrown things and fly-pasts (#949).** A new `Crewmate` does by default, and a new weapon, throwable or fast way to move announces itself through `Commotion`. Read `docs/gdd/conversations-and-books.md`, "Startles", first.
 - Dialogue in a cutscene always uses the full dialogue banner. Speech bubbles are only for lines said while the player has control.
 - **What the player's character says is always a reply to pick** (`- text -> section`), even when there is only one. Never a `hero:` line. A test checks it.
 - **Shops show real 3D goods, never a list or menu (#843).** A shop is a `ShopCounter` with a `ShopGood` on the counter for everything it sells or buys, and the player picks things up from there. A new item for sale needs a 3D model. The steps are in `docs/working-in-the-editor.md`, "Shops".

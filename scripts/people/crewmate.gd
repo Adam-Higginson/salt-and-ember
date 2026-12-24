@@ -16,6 +16,10 @@ const GROUP: StringName = &"crew"
 @export var talk: StringName = &""
 ## How fast they turn to face you, in degrees a second.
 @export var turn_speed: float = 240.0
+## Whether they start at a knife swung near them, things thrown at them and you
+## flying past (#949, see [Onlooker]). On for everybody: turning it off is the
+## deliberate act.
+@export var reacts: bool = true
 
 ## Their head, where their words come from: what they say in passing floats
 ## up beside it in a speech bubble (see [Speaker] and [Chatter]).
@@ -42,6 +46,10 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	_reach.interacted.connect(start_talking)
 	_reach.describe_interact = func(_player: Player3D) -> String: return prompt()
+	if reacts and not has_node(^"Onlooker"):
+		var onlooker: Onlooker = Onlooker.new()
+		onlooker.name = "Onlooker"
+		add_child(onlooker)
 
 
 func _process(delta: float) -> void:

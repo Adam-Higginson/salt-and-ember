@@ -162,7 +162,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_"]
+		"Take_Up", "Death", "Hit_", "React_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -2316,6 +2316,37 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
 
 
+# A start (#949) is made from one mannequin's stance. Played from the body's own,
+# each joint moving as far from how they stand as the clip moves from its first
+# frame, so nobody shuffles into another stance to jump, and it ends where it began.
+static func _from_own_stance(move: Animation, idle: Animation) -> void:
+	for source: int in idle.get_track_count():
+		var type: Animation.TrackType = idle.track_get_type(source)
+		if idle.track_get_key_count(source) == 0 \
+				or not type in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var path: NodePath = idle.track_get_path(source)
+		var track: int = move.find_track(path, type)
+		if track < 0:
+			# The clip never moves it: hold it where they stand.
+			track = move.add_track(type)
+			move.track_set_path(track, path)
+			move.track_insert_key(track, 0.0, idle.track_get_key_value(source, 0))
+			continue
+		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
+			# Last first: every key is measured from the first, which changes too.
+			if type == Animation.TYPE_ROTATION_3D:
+				var stands: Quaternion = idle.track_get_key_value(source, 0)
+				var from: Quaternion = move.track_get_key_value(track, 0)
+				var now: Quaternion = move.track_get_key_value(track, key)
+				move.track_set_key_value(track, key, (stands * from.inverse() * now).normalized())
+			else:
+				var at: Vector3 = idle.track_get_key_value(source, 0)
+				var first: Vector3 = move.track_get_key_value(track, 0)
+				var here: Vector3 = move.track_get_key_value(track, key)
+				move.track_set_key_value(track, key, at + here - first)
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -2371,6 +2402,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		for move: StringName in OVER_STANDING:
 			if library.has_animation(move):
 				_stand_under(library.get_animation(move), library.get_animation(&"Idle"))
+	if library.has_animation(&"Idle"):
+		for move: StringName in library.get_animation_list():
+			if move.begins_with("React_"):
+				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:

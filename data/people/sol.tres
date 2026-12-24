@@ -9,3 +9,4 @@ display_name = "Sol"
 role = "garden carpenter"
 color = Color(0.43, 0.53, 0.32, 1)
 voice_pitch = 1.17
+reaction_voice = 5

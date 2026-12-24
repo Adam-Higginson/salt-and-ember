@@ -9,3 +9,4 @@ display_name = "Len"
 role = "carpenter"
 color = Color(0.58, 0.42, 0.28, 1)
 voice_pitch = 1.05
+reaction_voice = 3

@@ -34,6 +34,18 @@ Talking is how you get to know the crew, so it comes in two kinds (the second is
 
 The text is set in Varela Round, a soft rounded face like OoT's.
 
+## Startles
+**Built (#949).** People notice what you do near them. It is a moment of comedy, never a punishment: no injuries, no fleeing, no grudges, no prices changed.
+
+- **The knife** swung within 3 m: they flinch, turn to you, look surprised and say something. Keep on and they get cross, then stop bothering until they've forgotten.
+- **Something thrown past** them: they duck and watch it go. **Something that hits** them: a bigger start, a crosser line and a soft thud. It bounces off.
+- **Flying past** on the chain launchers: heads and eyes follow you, mostly delighted, a few grumbling. Do it over and over and they only look, then not even that.
+- **One speaks at a time**, each has a cooldown, and they need to see it: nothing through walls.
+- **Quiet** during conversations and cutscenes, for anyone a cutscene is directing, and while anything is after you. Afterwards they go back to what they were doing, still holding what they held.
+- **Who they are** shows in how they move (plain, old, child, burly), in their noise (`reaction_voice`) and in their lines (`data/dialogue/reactions.dlg`, their own or anybody's).
+
+**The rule for new work:** every new person reacts (turning it off is the deliberate act, `Crewmate.reacts`), and every new weapon, throwable or fast way to move calls `Commotion`. A new way to startle people is a new `Commotion.Kind`, with its moment in `reactions.dlg` and, if it needs one, a clip.
+
 ## Books
 Reading a book is reading a book (#145). Interact with one and play pauses: the world dims and the book lies open across the screen, two pages of painted paper in a worn leather cover, bowing into a shadowed gutter, each page framed by a double ink rule. The words are in ink, set in IM Fell English (an old printed face, cut in the 1670s), with headings picked out in red-brown as old books did. Left and right (or A and D, or the stick) turn the pages two at a time, with a rustle; Interact or Cancel closes it with a soft thump. An odd last page has a blank one beside it. A page too full for its paper is set a size smaller.
 - **The journal** keeps quest entries under Voyage and the galley recipes from `data/recipes/` under Recipes. It opens on pickup and has a dedicated input action.

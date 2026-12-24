@@ -1,0 +1,204 @@
+extends GameTestSuite
+## People start at the knife, thrown things and fly-pasts (#949). The rules:
+## near and in sight, one speaker, cross and then fed up, quiet in conversations
+## and cutscenes, and nothing lost afterwards. It runs without the art.
+
+const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
+const PEOPLE: String = "res://data/people"
+const CAST: String = "res://data/characters/cast"
+## Longer than the slowest to start.
+const START_TICKS: int = 45
+
+var _runner: GdUnitSceneRunner = null
+var _world: Node3D = null
+var _player: Player3D = null
+
+
+func before_test() -> void:
+	Game.dialogue.reset()
+
+
+func after_test() -> void:
+	Game.dialogue.reset()
+
+
+func test_everybody_in_the_game_has_a_voice_for_a_fright() -> void:
+	for file: String in _resources_in(PEOPLE):
+		var person: Person = load("%s/%s" % [PEOPLE, file]) as Person
+		assert_int(person.reaction_voice) \
+				.override_failure_message("%s: set reaction_voice (SILENT if they make no noise)" % file) \
+				.is_not_equal(Person.Voice.UNSET)
+
+
+func test_every_character_has_every_reaction_clip() -> void:
+	for file: String in _resources_in(CAST):
+		var parts: CharacterParts = load("%s/%s" % [CAST, file]) as CharacterParts
+		for clip: StringName in Onlooker.CLIPS.values():
+			assert_bool(parts.whole_clips.has(clip)) \
+					.override_failure_message("%s has no %s (see the character-artist skill)" \
+					% [file, clip]).is_true()
+
+
+func test_somebody_new_reacts_without_being_told_to() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	assert_object(Onlooker.of(person)).is_not_null()
+
+	var deaf: Crewmate = ISLANDER.instantiate() as Crewmate
+	deaf.reacts = false
+	_world.add_child(deaf)
+	assert_object(Onlooker.of(deaf)).is_null()
+
+
+func test_a_swing_of_the_knife_startles_only_those_near_and_in_sight() -> void:
+	_start()
+	var near: Crewmate = await _person(Vector3(0, 0, -2))
+	var far: Crewmate = await _person(Vector3(0, 0, -9))
+	var hidden: Crewmate = await _person(Vector3(2.4, 0, 0))
+	_world.add_child(static_box(Vector3(0.2, 4, 3), Vector3(1.2, 2, 0)))
+	await physics_ticks(_runner, 2)
+	var seen: Dictionary[Crewmate, Array] = _watch([near, far, hidden])
+
+	assert_bool(duellist_of(_player).strike()).is_true()
+	await physics_ticks(_runner, START_TICKS)
+
+	assert_array(seen[near]).contains_exactly([Commotion.Kind.KNIFE])
+	assert_array(seen[far]).is_empty()
+	assert_array(seen[hidden]).is_empty()
+
+
+func test_food_thrown_past_is_ducked_and_food_that_hits_is_felt() -> void:
+	_start()
+	var passed: Crewmate = await _person(Vector3(1.0, 0, -4))
+	var hit: Crewmate = await _person(Vector3(-4, 0, -4))
+	var seen: Dictionary[Crewmate, Array] = _watch([passed, hit])
+	var herring: Item = load("res://data/items/herring.tres") as Item
+
+	ThrownFood.throw(_world, Vector3(0, 1.3, -1), Vector3(0, 1.5, -9), ItemInstance.new(herring))
+	ThrownFood.throw(_world, Vector3(-4, 1.3, -1), Vector3(0, 1.5, -9), ItemInstance.new(herring))
+	await physics_ticks(_runner, 60)
+
+	assert_array(seen[passed]).contains_exactly([Commotion.Kind.NEAR_MISS])
+	assert_array(seen[hit]).contains([Commotion.Kind.STRUCK])
+
+
+func test_heads_turn_for_somebody_flying_past_but_not_walking() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -5))
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+
+	Commotion.flying(_runner.scene().get_tree(), Vector3(2, 2, -5), Vector3(2, 0, 0))
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[person]).is_empty()
+
+	Commotion.flying(_runner.scene().get_tree(), Vector3(2, 2, -5), Vector3(14, 0, 0))
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[person]).contains_exactly([Commotion.Kind.FLY_PAST])
+
+
+func test_keeping_on_makes_them_cross_then_they_give_up_and_later_forget() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	var onlooker: Onlooker = Onlooker.of(person)
+	var settings: ReactionSettings = onlooker.settings.duplicate() as ReactionSettings
+	settings.body_wait = 0.2
+	settings.forget_seconds = 2.0
+	onlooker.settings = settings
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+
+	for i: int in settings.enough:
+		Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+		await physics_ticks(_runner, 20)
+	assert_bool(onlooker.is_fed_up).is_true()
+	var count: int = seen[person].size()
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, 20)
+	assert_int(seen[person].size()).is_equal(count)
+
+	await physics_ticks(_runner, int(settings.forget_seconds * settings.enough * 60))
+	assert_bool(onlooker.is_fed_up).is_false()
+
+
+func test_only_one_of_them_speaks() -> void:
+	_start()
+	var one: Crewmate = await _person(Vector3(-1, 0, -2))
+	var two: Crewmate = await _person(Vector3(1, 0, -2))
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+
+	var speaking: int = 0
+	for person: Crewmate in [one, two]:
+		if Onlooker.of(person).is_speaking():
+			speaking += 1
+	assert_int(speaking).is_equal(1)
+
+
+func test_nobody_stirs_in_a_cutscene_or_a_conversation() -> void:
+	_start()
+	var conversation: Conversation = new_conversation(_player)
+	var directed: Crewmate = await _person(Vector3(0, 0, -2))
+	var free: Crewmate = await _person(Vector3(1.5, 0, -2))
+	directed.directed = true
+	var seen: Dictionary[Crewmate, Array] = _watch([directed, free])
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[directed]).is_empty()
+	assert_array(seen[free]).is_not_empty()
+
+	seen[free].clear()
+	play_cutscene(conversation, _player, "~ start\nlantern: Listen.\n")
+	await physics_ticks(_runner, 120)
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[free]).is_empty()
+
+
+func test_afterwards_they_face_the_way_they_did_and_stand_as_they_were() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(2, 0, 0))
+	var animator: CrewAnimator = person.get_node("Animator") as CrewAnimator
+
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_bool(person.is_turned_away()).is_true()
+
+	await physics_ticks(_runner, 4 * 60)
+	assert_bool(person.is_turned_away()).is_false()
+	assert_bool(animator.is_directed()).is_false()
+	assert_bool(Onlooker.of(person).is_reacting()).is_false()
+
+
+func _start() -> void:
+	_player = new_player_3d_on_floor()
+	_world = _player.get_parent() as Node3D
+	_runner = scene_runner(_world)
+
+
+func _person(at: Vector3) -> Crewmate:
+	var person: Crewmate = ISLANDER.instantiate() as Crewmate
+	person.person = load("%s/ada.tres" % PEOPLE) as Person
+	person.position = at
+	_world.add_child(person)
+	await physics_ticks(_runner, 3)
+	return person
+
+
+func _watch(people: Array[Crewmate]) -> Dictionary[Crewmate, Array]:
+	var seen: Dictionary[Crewmate, Array] = {}
+	for person: Crewmate in people:
+		var kinds: Array[Commotion.Kind] = []
+		seen[person] = kinds
+		Onlooker.of(person).reacted.connect(
+				func(kind: Commotion.Kind) -> void: kinds.append(kind))
+	return seen
+
+
+func _resources_in(folder: String) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for file: String in DirAccess.get_files_at(folder):
+		if file.ends_with(".tres"):
+			found.append(file)
+	return found

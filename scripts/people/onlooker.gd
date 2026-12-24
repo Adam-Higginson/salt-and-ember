@@ -1,0 +1,420 @@
+class_name Onlooker
+extends Node
+## How one person takes the player's knife, thrown food and fly-pasts (#949).
+## Every [Crewmate] makes one for itself (see [member Crewmate.reacts]), and
+## [Commotion] tells it what happened.
+##
+## They start (a body clip from their cast file, [constant CLIPS]), turn to you,
+## pull a face, make a noise ([ReactionVoices]) and say a line from
+## [code]data/dialogue/reactions.dlg[/code]. Keep it up and they get cross, then
+## give up on you until they've forgotten. Anything a model hasn't got (no clip,
+## no face, no art at all) is left out and the rest happens.
+
+## Emitted when they've started at something.
+signal reacted(kind: Commotion.Kind)
+
+const GROUP: StringName = &"onlookers"
+## The clip each kind of start plays, by the name in the cast file.
+const CLIPS: Dictionary[Commotion.Kind, StringName] = {
+	Commotion.Kind.KNIFE: &"React_Flinch",
+	Commotion.Kind.NEAR_MISS: &"React_Duck",
+	Commotion.Kind.STRUCK: &"React_Hit",
+	Commotion.Kind.FLY_PAST: &"React_Wow",
+}
+## The file of what they say, and the name in it for lines anybody may say.
+const FILE: StringName = &"reactions"
+const ANYONE: StringName = &"anyone"
+const SETTINGS: ReactionSettings = preload("res://data/reactions.tres")
+## Above the feet, where their chest and head are, for what flies past.
+const CHEST: float = 1.2
+## A throw that will come nearer than this is going to hit them: no duck.
+const HITTING: float = 0.35
+
+## The person this is: the parent.
+var crewmate: Crewmate = null
+## The distances and waits, so a test can change its own copy.
+var settings: ReactionSettings = SETTINGS
+## Shuffles who is quick and which line comes. Made when ready unless a test has one.
+var rng: RandomNumberGenerator = null
+
+## How often they've been provoked, forgotten bit by bit.
+var annoyance: float:
+	get:
+		return _annoyance
+## Whether they've had enough and are ignoring you.
+var is_fed_up: bool:
+	get:
+		return _fed_up
+
+var _annoyance: float = 0.0
+var _fed_up: bool = false
+var _flights: float = 0.0
+var _clock: float = 0.0
+var _next_body: float = 0.0
+var _next_line: float = 0.0
+var _next_flight: float = 0.0
+## The throws already answered, by instance id.
+var _seen_throws: Dictionary[int, bool] = {}
+var _picker: RemarkPicker = null
+var _playback: RemarkPlayback = RemarkPlayback.new()
+var _voice: AudioStreamPlayer3D = null
+## Seconds of the start still to run; above zero they're still looking.
+var _left: float = 0.0
+## Set when a start is waiting for its moment, so neighbours don't move as one.
+var _waiting: bool = false
+## Counts starts, so an old delayed one never plays over a newer.
+var _token: int = 0
+var _watched: CharacterModel = null
+var _watching: Node3D = null
+var _face: FacePerformer = null
+var _posed: CrewAnimator = null
+var _turned: bool = false
+
+
+## The one on [param who], or null.
+static func of(who: Crewmate) -> Onlooker:
+	return null if who == null else who.get_node_or_null(^"Onlooker") as Onlooker
+
+
+## Whether [param who] is in the middle of a start.
+static func is_busy_reacting(who: Crewmate) -> bool:
+	var onlooker: Onlooker = of(who)
+	return onlooker != null and onlooker.is_reacting()
+
+
+func _ready() -> void:
+	crewmate = get_parent() as Crewmate
+	add_to_group(GROUP)
+	if rng == null:
+		rng = Seeding.new_rng(self, &"onlooker")
+	_picker = RemarkPicker.new(rng)
+	_voice = AudioStreamPlayer3D.new()
+	_voice.unit_size = 4.0
+	_voice.max_distance = 22.0
+	_voice.position.y = 1.5
+	crewmate.add_child.call_deferred(_voice)
+	_find_conversation.call_deferred()
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	_annoyance = maxf(0.0, _annoyance - delta / maxf(settings.forget_seconds, 0.1))
+	_flights = maxf(0.0, _flights - delta / maxf(settings.fly_forget_seconds, 0.1))
+	if _fed_up and _annoyance < 1.0:
+		_fed_up = false
+	if _left <= 0.0 and not _waiting:
+		return
+	if crewmate.directed or not crewmate.is_present():
+		drop()
+		return
+	_left -= delta
+	if _left <= 0.0 and not _waiting:
+		_settle()
+
+
+## Whether they're starting, or about to.
+func is_reacting() -> bool:
+	return _left > 0.0 or _waiting
+
+
+## Whether they're saying a line about it.
+func is_speaking() -> bool:
+	return _playback.is_playing()
+
+
+## How far their chest is from [param point], in metres.
+func distance_to(point: Vector3) -> float:
+	return (crewmate.global_position + Vector3.UP * CHEST).distance_to(point)
+
+
+## Whether they'd notice [param kind] happening at [param at]: near enough, in
+## sight, free, and not just this moment startled.
+func notices(kind: Commotion.Kind, at: Vector3, velocity: Vector3, thing: Node3D) -> bool:
+	if not _is_free():
+		return false
+	match kind:
+		Commotion.Kind.KNIFE:
+			var gap: Vector3 = at - crewmate.global_position
+			return absf(gap.y) < 2.0 and Vector2(gap.x, gap.z).length() <= settings.knife_reach \
+					and _clock >= _next_body and _can_see(at + Vector3.UP)
+		Commotion.Kind.NEAR_MISS:
+			if thing == null or _seen_throws.has(thing.get_instance_id()):
+				return false
+			var miss: float = closest_approach(crewmate.global_position + Vector3.UP * CHEST,
+					at, velocity, settings.thrown_warning)
+			return miss >= HITTING and miss <= settings.thrown_near \
+					and _clock >= _next_body and _can_see(at)
+		Commotion.Kind.FLY_PAST:
+			return velocity.length() >= settings.flying_speed and _clock >= _next_flight \
+					and distance_to(at) <= settings.flying_near \
+					and _flights < settings.fly_tired_of * 2.0 and _can_see(at + Vector3.UP)
+	return false
+
+
+## How near to [param point] something at [param at] going at [param velocity]
+## comes within [param seconds], in metres, or INF if it's already going away.
+static func closest_approach(point: Vector3, at: Vector3, velocity: Vector3,
+		seconds: float) -> float:
+	var speed: float = velocity.length_squared()
+	if speed < 0.01:
+		return INF
+	var when: float = (point - at).dot(velocity) / speed
+	if when <= 0.0:
+		return INF
+	return point.distance_to(at + velocity * minf(when, seconds))
+
+
+## Starts them at [param kind], about [param thing] (the food) or else the
+## player, speaking if [param may_speak]. Returns whether they took the say.
+func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
+	if not _is_free():
+		return false
+	if thing != null:
+		if kind == Commotion.Kind.STRUCK and _seen_throws.get(thing.get_instance_id(), false):
+			return false
+		_seen_throws[thing.get_instance_id()] = kind == Commotion.Kind.STRUCK
+	var line_of: StringName = _provoke(kind)
+	# Having had enough, they're only moved by something hitting them.
+	if line_of == &"" and kind != Commotion.Kind.STRUCK and kind != Commotion.Kind.FLY_PAST:
+		return false
+	_next_body = _clock + settings.body_wait
+	var head_only: bool = kind == Commotion.Kind.FLY_PAST and _flights > settings.fly_tired_of
+	var speaks: bool = may_speak and line_of != &"" and not head_only \
+			and (_clock >= _next_line or kind == Commotion.Kind.STRUCK) \
+			and not _is_somebody_speaking()
+	# A thrown thing must be ducked now; otherwise the near ones are quickest.
+	var delay: float = 0.0
+	if kind == Commotion.Kind.KNIFE:
+		delay = rng.randf_range(0.04, 0.2)
+	elif kind == Commotion.Kind.FLY_PAST:
+		delay = rng.randf_range(0.05, 0.6)
+	_token += 1
+	_waiting = delay > 0.0
+	if _waiting:
+		var token: int = _token
+		get_tree().create_timer(delay, false, true).timeout.connect(func() -> void:
+			if token == _token and _is_free():
+				_start(kind, thing, line_of, speaks, head_only))
+	else:
+		_start(kind, thing, line_of, speaks, head_only)
+	return speaks
+
+
+## Stops everything at once: a conversation or cutscene wants them.
+func drop() -> void:
+	_token += 1
+	_waiting = false
+	_playback.stop()
+	_voice.stop()
+	_left = 0.0
+	_settle()
+
+
+# Counts the provocation and returns the moment to speak of, or &"" for nothing.
+func _provoke(kind: Commotion.Kind) -> StringName:
+	if kind == Commotion.Kind.FLY_PAST:
+		_next_flight = _clock + settings.fly_wait
+		_flights += 1.0
+		return &"grumble" if _has_own(&"grumble") else &"flypast"
+	if _fed_up:
+		return &""
+	_annoyance += 1.5 if kind == Commotion.Kind.STRUCK else 1.0
+	if _annoyance > settings.enough - 1:
+		_fed_up = true
+		return &"enough"
+	var cross: bool = _annoyance > 1.6
+	if kind == Commotion.Kind.KNIFE:
+		return &"cross_knife" if cross else &"knife"
+	if cross:
+		return &"cross_thrown"
+	return &"struck" if kind == Commotion.Kind.STRUCK else &"thrown"
+
+
+func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: bool,
+		head_only: bool) -> void:
+	_waiting = false
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	var looked_at: Node3D = thing if kind == Commotion.Kind.NEAR_MISS else player
+	get_tree().call_group(Greetings.WAVERS, &"yield_to", crewmate)
+	var seconds: float = 0.0
+	if not head_only:
+		seconds = _move(kind, looked_at)
+	_look(looked_at)
+	var grumbling: bool = moment == &"grumble"
+	var mood: StringName = &"surprised"
+	if moment.begins_with("cross") or moment == &"enough" or grumbling:
+		mood = &"angry"
+	elif kind == Commotion.Kind.FLY_PAST:
+		mood = &"smile"
+	_face = FacePerformer.of(crewmate)
+	if _face != null:
+		_face.set_mood(mood, 1.0, 0.12)
+		if looked_at != null:
+			_face.gaze_at(looked_at, 0.1)
+	_left = maxf(seconds, 1.6 if head_only else 2.0)
+	if speaks:
+		_say(moment)
+	if speaks or kind == Commotion.Kind.STRUCK:
+		ReactionVoices.play(_voice, crewmate.person, kind, grumbling or moment.begins_with("cross") \
+				or moment == &"enough", rng)
+	reacted.emit(kind)
+
+
+# Turns and plays the start. Returns how long it takes.
+func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
+	if looked_at != null and kind != Commotion.Kind.FLY_PAST:
+		var walker: PersonWalker = _child_of_type_walker()
+		if walker != null and walker.is_walking:
+			walker.pause_for(2.2, looked_at.global_position)
+		elif kind != Commotion.Kind.NEAR_MISS:
+			crewmate.face_towards(looked_at.global_position)
+			_turned = true
+	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
+	if animator == null or _is_sitting(animator):
+		return 0.0
+	var walking: PersonWalker = _child_of_type_walker()
+	# Mid-stride, a standing start would skate.
+	if walking != null and walking.is_walking and not walking.is_waiting \
+			and kind == Commotion.Kind.FLY_PAST:
+		return 0.0
+	var clip: StringName = CLIPS[kind]
+	if animator.character == null or animator.character.clip_length(clip) <= 0.0:
+		return 0.0
+	animator.release_pose()
+	var seconds: float = animator.play_once(clip)
+	_posed = animator
+	return seconds
+
+
+func _look(at: Node3D) -> void:
+	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
+	var model: CharacterModel = null if animator == null else animator.character
+	if at == null or model == null or (is_instance_valid(model.watch) and model.watch != _watching):
+		return
+	model.watch = at
+	model.turn_head(0.85, 0.18)
+	_watched = model
+	_watching = at
+
+
+# Back to what they were doing.
+func _settle() -> void:
+	_left = 0.0
+	if is_instance_valid(_watched) and (_watched.watch == _watching or _watched.watch == null):
+		_watched.turn_head(0.0, 0.4)
+		var model: CharacterModel = _watched
+		get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
+			if is_instance_valid(model) and not is_reacting():
+				model.watch = null)
+	_watched = null
+	_watching = null
+	if is_instance_valid(_face):
+		_face.release()
+	_face = null
+	if is_instance_valid(_posed):
+		_posed.release_pose()
+	_posed = null
+	if _turned:
+		_turned = false
+		crewmate.rest()
+
+
+# About, free, and not somebody a cutscene, conversation or pose has.
+func _is_free() -> bool:
+	if crewmate == null or not crewmate.is_present() or crewmate.directed \
+			or not crewmate.can_process():
+		return false
+	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
+	# Their own wave hello gives way; a pose somebody else holds doesn't.
+	if animator != null and animator.is_directed() and animator != _posed \
+			and not _is_waving(animator):
+		return false
+	var conversation: Conversation = Conversation.find(self)
+	return conversation == null or not conversation.is_active()
+
+
+func _is_waving(animator: CrewAnimator) -> bool:
+	for node: Node in get_tree().get_nodes_in_group(Greetings.WAVERS):
+		var greetings: Greetings = node as Greetings
+		if greetings != null and greetings.is_waving(animator):
+			return true
+	return false
+
+
+func _is_sitting(animator: CrewAnimator) -> bool:
+	var doing: String = String(animator.idle_animation)
+	return doing.begins_with("Sit") or doing.begins_with("Lay") or doing.begins_with("Bench_")
+
+
+func _can_see(point: Vector3) -> bool:
+	var head: Speaker = crewmate.head
+	if head == null:
+		return true
+	var player: Node3D = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	head.listener = player
+	return head.in_sight_of(point)
+
+
+func _is_somebody_speaking() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: Onlooker = node as Onlooker
+		if other != null and other.is_speaking():
+			return true
+	return false
+
+
+func _child_of_type_walker() -> PersonWalker:
+	for child: Node in crewmate.get_children():
+		var walker: PersonWalker = child as PersonWalker
+		if walker != null:
+			return walker
+	return null
+
+
+func _has_own(moment: StringName) -> bool:
+	return not _lines(moment, _id()).is_empty()
+
+
+func _id() -> StringName:
+	return &"" if crewmate.person == null else crewmate.person.id
+
+
+func _lines(moment: StringName, speaker: StringName) -> Array[Remark]:
+	var found: Array[Remark] = []
+	for remark: Remark in DialogueLibrary.remarks(FILE):
+		if remark.moment == moment and remark.speakers.size() == 1 \
+				and remark.speakers[0] == speaker:
+			found.append(remark)
+	return found
+
+
+# Their own line if there is one (mostly), else anybody's.
+func _say(moment: StringName) -> void:
+	var head: Speaker = crewmate.head
+	if head == null or head.muted:
+		return
+	var own: Array[Remark] = _lines(moment, _id())
+	var shared: Array[Remark] = _lines(moment, ANYONE)
+	var from: Array[Remark] = own
+	if own.is_empty() or (rng.randf() > 0.7 and not shared.is_empty()):
+		from = shared
+	if from.is_empty():
+		return
+	var places: Dictionary[StringName, Vector3] = {_id(): head.global_position,
+			ANYONE: head.global_position}
+	var remark: Remark = _picker.pick(from, places, Game.dialogue, _clock, moment)
+	if remark == null:
+		return
+	Chatter.hush_all(get_tree())
+	head.hush()
+	head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
+	var speakers: Dictionary[StringName, Speaker] = {_id(): head, ANYONE: head}
+	if _playback.start(remark, speakers, Game.dialogue):
+		_picker.said(remark, _clock)
+		_next_line = _clock + settings.line_wait
+
+
+func _find_conversation() -> void:
+	var conversation: Conversation = Conversation.find(self)
+	if conversation != null:
+		conversation.started.connect(func(_tree_id: StringName) -> void: drop())
