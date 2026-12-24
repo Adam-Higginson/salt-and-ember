@@ -46,6 +46,8 @@ var shown: float = 0.0
 ## How much of the bubble can be seen past walls, 0 to 1: a [Speaker] lowers
 ## it when a wall is between you and whoever's speaking.
 var sight: float = 1.0
+## How many times further off than usual it can still be read: a shout.
+var reach: float = 1.0
 
 ## The words showing, or the last ones shown.
 var text: String:
@@ -254,7 +256,7 @@ func _follow() -> void:
 			shift += _clear_of_words(tip_at + offset + shift, Vector2(wide, tall), half)
 			centre += view.x * shift.x + view.y * shift.y
 	_panel.global_transform = Transform3D(view.scaled_local(Vector3(wide, tall, 1.0)), centre)
-	_material.albedo_color.a = shown * sight * fade_at(distance)
+	_material.albedo_color.a = shown * sight * fade_at(distance / reach)
 
 
 # Off whatever is written on the screen.

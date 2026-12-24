@@ -9,3 +9,4 @@ display_name = "Orrin"
 role = "Returner pilot"
 color = Color(0.64, 0.35, 0.13, 1)
 voice_pitch = 0.81
+reaction_voice = 5

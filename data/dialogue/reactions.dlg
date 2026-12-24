@@ -1,0 +1,174 @@
+# What people say when you startle them (#949): the knife swung near them, food
+# thrown past or at them, or you flying by on the chains. Same format as
+# ambient.dlg, played by each person's Onlooker.
+#
+# "anyone:" lines can come from whoever was startled. A line under somebody's
+# own name is theirs alone, and they mostly say theirs rather than a shared one.
+# The moments: knife, thrown, struck, flypast, grumble, cross_knife,
+# cross_thrown and enough. Anyone with their own [on grumble] lines always
+# grumbles at a fly-past instead of cheering, so give them two.
+
+# --- anybody ---------------------------------------------------------------
+
+~ knife_whoa [on knife]
+anyone: Whoa! Mind that!
+
+~ knife_careful [on knife]
+anyone: Careful with that thing!
+
+~ knife_oi [on knife]
+anyone: Oi! That was close.
+
+~ thrown_eep [on thrown]
+anyone: Eep!
+
+~ thrown_saw [on thrown]
+anyone: I saw that!
+
+~ struck_ow [on struck]
+anyone: Ow!
+
+~ struck_hey [on struck]
+anyone: Hey! What was that for?
+
+~ fly_whoa [on flypast]
+anyone: Whoa, look at you!
+
+~ fly_wheee [on flypast]
+anyone: There they go!
+
+~ fly_how [on flypast]
+anyone: How do you do that?
+
+~ cross_knife_away [on cross_knife]
+anyone: Put it away, will you?
+
+~ cross_knife_again [on cross_knife]
+anyone: Swing that somewhere else.
+
+~ cross_thrown_food [on cross_thrown]
+anyone: That's good food you're wasting!
+
+~ cross_thrown_stop [on cross_thrown]
+anyone: Stop that, now.
+
+~ enough_not [on enough]
+anyone: I'm not looking. I'm not.
+
+~ enough_done [on enough]
+anyone: Have your fun, then.
+
+# --- the islanders ---------------------------------------------------------
+
+~ nell_knife [on knife]
+nell: Point down when you walk, love.
+
+~ nell_cross [on cross_knife]
+nell: That goes back in your belt. Now, please.
+
+~ nell_fly [on flypast]
+nell: Mind your coat up there!
+
+~ nell_struck [on struck]
+nell: Well. I'll be wearing that all day.
+
+~ twin_knife [on knife]
+twin: You've nicked the handle. Look.
+
+~ twin_struck [on struck]
+twin: That had a bite out of it already.
+
+~ twin_fly [on flypast]
+twin: The chain hardly even creaks.
+
+~ fern_thrown [on thrown]
+fern: Not near the beans!
+
+~ fern_fly [on flypast]
+fern: You went right over the terraces!
+
+~ bea_thrown [on thrown]
+gardener: Mind my shoots!
+
+~ bea_fly [on flypast]
+gardener: You'd be handy for the top beds.
+
+~ tom_knife [on knife]
+fisherman: Keep that off my nets.
+
+~ tom_fly [on flypast]
+fisherman: Never seen a fish do that.
+
+~ kit_knife [on knife]
+kit: Watch the coat!
+
+~ kit_fly [on flypast]
+kit: Grandad, look! Did you see?
+
+~ otis_fly [on flypast]
+otis: Again! Do it again!
+
+~ otis_knife [on knife]
+otis: Is that a real one?
+
+~ ash_fly [on flypast]
+ash: That's one! Do another and it's two.
+
+~ dot_thrown [on thrown]
+dot: Missed me!
+
+~ dot_fly [on flypast]
+dot: I want a go!
+
+~ may_thrown [on thrown]
+may: Gran, did you see that?
+
+~ ada_knife [on knife]
+ada: Steady. My hands aren't what they were.
+
+~ ada_fly [on flypast]
+ada: Oh, my. Look at you up there.
+
+~ sol_struck [on struck]
+sol: Got me. Right in the sawdust.
+
+~ sol_fly [on flypast]
+sol: Now that's a good chain.
+
+~ tess_struck [on struck]
+tess: I baked nicer things than that.
+
+~ mara_knife [on knife]
+mara: Gently! You'll have somebody's ear.
+
+~ ivo_grumble_one [on grumble]
+bell_ringer: Those chains aren't bell ropes.
+
+~ ivo_grumble_two [on grumble]
+bell_ringer: You'll set the whole tower humming.
+
+~ orrin_grumble_one [on grumble]
+orrin: Some of us have just sat down.
+
+~ orrin_grumble_two [on grumble]
+orrin: In my day we took the steps.
+
+# --- the ship ---------------------------------------------------------------
+
+~ vale_knife [on knife]
+vale: Blade down, please.
+
+~ vale_grumble_one [on grumble]
+vale: Feet on the ground, please.
+
+~ vale_grumble_two [on grumble]
+vale: I'll pretend I didn't see that.
+
+~ heron_knife [on knife]
+heron: That's for rope.
+
+~ heron_grumble_one [on grumble]
+heron: Show-off.
+
+~ heron_grumble_two [on grumble]
+heron: We do have stairs.

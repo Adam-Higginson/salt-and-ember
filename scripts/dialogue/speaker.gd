@@ -134,6 +134,15 @@ func hush(at_once: bool = false) -> void:
 		hushed.emit()
 
 
+## Cuts off the line showing, but anything waiting behind it still gets its turn.
+func cut() -> void:
+	var waiting: Array[Queued] = _queue.duplicate()
+	hush()
+	_queue.append_array(waiting)
+	if _saying.is_empty():
+		_next()
+
+
 ## Forgets everything waiting its turn, but lets the line showing now finish.
 func clear_waiting() -> void:
 	_queue.clear()

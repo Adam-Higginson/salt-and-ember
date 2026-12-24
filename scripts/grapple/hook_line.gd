@@ -114,6 +114,9 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.RIDING:
 			_ride(delta)
+			# Riding the line past people, they watch you go (#949).
+			if state == State.RIDING:
+				Commotion.flying(get_tree(), _rider.global_position, direction(along) * pace)
 		State.SLIDING:
 			along = minf(1.0, along + food_speed * delta / length())
 			if along >= 1.0:

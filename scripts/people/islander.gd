@@ -349,7 +349,7 @@ func _hurry(running: bool) -> void:
 func _mind_the_hand() -> void:
 	if _place != Place.ERRAND or _busy or _at == null or _at.steadies == null:
 		return
-	if crewmate.is_turned_away() \
+	if crewmate.is_turned_away() or Onlooker.is_busy_reacting(crewmate) \
 			or crewmate.global_position.distance_to(_at.global_position) > ELBOW_ROOM:
 		_take_hand_away(STEADY_SECONDS)
 	elif _steady == null and (_at.takes == null or _prop == _at.takes):

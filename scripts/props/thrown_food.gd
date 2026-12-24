@@ -31,12 +31,16 @@ const SUNK: float = 0.1
 const SUNK_IN_SHALLOWS: float = 0.4
 ## How far the splash of landing in water can be heard, in metres.
 const PLOP: float = 1.5
+## Only food going at least this fast startles anybody, in metres a second.
+const STARTLES: float = 2.5
 
 var item: ItemInstance = null
 
 var _age: float = 0.0
 var _still: float = 0.0
 var _model: Node3D = null
+## How fast it was going last tick: a contact has already slowed it.
+var _was_going: Vector3 = Vector3.ZERO
 
 
 static func throw(parent: Node, from: Vector3, at_speed: Vector3, what: ItemInstance) -> ThrownFood:
@@ -133,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	if is_lying():
 		return
 	_age += delta
+	_startle()
 	var fire: CookFire = CookFire.near(get_tree(), global_position)
 	if fire != null and global_position.y < fire.global_position.y + FLAMES \
 			and fire.lay(item):
@@ -158,6 +163,17 @@ func _physics_process(delta: float) -> void:
 	_still = 0.0 if moving and not sleeping else _still + delta
 	if _still >= STILL_SECONDS or _age > LONGEST:
 		_lie()
+
+
+# People duck it as it comes, and start if it hits them (#949).
+func _startle() -> void:
+	if _was_going.length() >= STARTLES:
+		for body: Node3D in get_colliding_bodies():
+			if body is Crewmate:
+				Commotion.struck(body as Crewmate, self)
+	_was_going = linear_velocity
+	if _was_going.length() >= STARTLES:
+		Commotion.thrown(get_tree(), global_position, _was_going, self)
 
 
 # Where the water's sheltered it can lie in the shallows and still be found.

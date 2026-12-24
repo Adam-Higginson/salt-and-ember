@@ -162,7 +162,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_"]
+		"Take_Up", "Death", "Hit_", "React_"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -1023,6 +1023,38 @@ func current_clip() -> StringName:
 	if _animator == null:
 		return &""
 	return StringName(String(_animator.current_animation).trim_prefix(LIBRARY + "/"))
+
+
+## [param anim_name] with an arm that's holding something left as the
+## [code]Idle[/code] has it, so what's in the hand isn't swung through them.
+## Returns the name to play: [param anim_name] itself if neither hand is full.
+func keeping_hands(anim_name: StringName, left: bool, right: bool) -> StringName:
+	if not (left or right) or _animator == null or not _animator.has_animation_library(LIBRARY):
+		return anim_name
+	var library: AnimationLibrary = _animator.get_animation_library(LIBRARY)
+	var name_kept: StringName = StringName("%s_keeping%s%s" % [anim_name,
+			"L" if left else "", "R" if right else ""])
+	if library.has_animation(name_kept):
+		return name_kept
+	if not library.has_animation(anim_name) or not library.has_animation(&"Idle"):
+		return anim_name
+	var idle: Animation = library.get_animation(&"Idle")
+	var kept: Animation = library.get_animation(anim_name).duplicate() as Animation
+	for track: int in kept.get_track_count():
+		if kept.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var path: NodePath = kept.track_get_path(track)
+		var bone: String = path.get_concatenated_subnames()
+		if not _is_arm(path) or not ((left and bone.begins_with("Left")) \
+				or (right and bone.begins_with("Right"))):
+			continue
+		var source: int = idle.find_track(path, Animation.TYPE_ROTATION_3D)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		for key: int in kept.track_get_key_count(track):
+			kept.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+	library.add_animation(name_kept, kept)
+	return name_kept
 
 
 ## Holds the character still [param at] seconds into the animation
@@ -2367,6 +2399,59 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
 
 
+# A start (#949) is made from one mannequin's stance. Played from the body's own,
+# each joint moving as far from how they stand as the clip moves from its first
+# frame, so nobody shuffles into another stance to jump, and it ends where it began.
+# The arms are only eased that way at each end: in between they're as they were made,
+# or a hand put up by the face would end somewhere else on everybody.
+static func _from_own_stance(move: Animation, idle: Animation) -> void:
+	for source: int in idle.get_track_count():
+		var type: Animation.TrackType = idle.track_get_type(source)
+		if idle.track_get_key_count(source) == 0 \
+				or not type in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var path: NodePath = idle.track_get_path(source)
+		var track: int = move.find_track(path, type)
+		if track < 0:
+			# The clip never moves it: hold it where they stand.
+			track = move.add_track(type)
+			move.track_set_path(track, path)
+			move.track_insert_key(track, 0.0, idle.track_get_key_value(source, 0))
+			continue
+		var arm: bool = _is_arm(path)
+		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
+			# Last first: every key is measured from the first, which changes too.
+			if type == Animation.TYPE_ROTATION_3D:
+				var stands: Quaternion = idle.track_get_key_value(source, 0)
+				var from: Quaternion = move.track_get_key_value(track, 0)
+				var now: Quaternion = move.track_get_key_value(track, key)
+				var own: Quaternion = (stands * from.inverse() * now).normalized()
+				if arm:
+					var time: float = move.track_get_key_time(track, key)
+					own = now.slerp(own, _eased_to_own(time, move.length))
+				move.track_set_key_value(track, key, own)
+			else:
+				var at: Vector3 = idle.track_get_key_value(source, 0)
+				var first: Vector3 = move.track_get_key_value(track, 0)
+				var here: Vector3 = move.track_get_key_value(track, key)
+				move.track_set_key_value(track, key, at + here - first)
+
+
+static func _is_arm(path: NodePath) -> bool:
+	var bone: String = path.get_concatenated_subnames()
+	for part: String in ["Arm", "Hand", "Shoulder", "Proximal", "Intermediate", "Distal",
+			"Metacarpal"]:
+		if bone.contains(part):
+			return true
+	return false
+
+
+# How far the arms are the person's own at [param time]: wholly at each end of the clip.
+static func _eased_to_own(time: float, length: float) -> float:
+	var near: float = maxf(1.0 - time / 0.2, 1.0 - (length - time) / 0.4)
+	return smoothstep(0.0, 1.0, clampf(near, 0.0, 1.0))
+
+
 # A whole character's moves: each of its clips under the name the game asks
 # for. A clip plays where the character stands (one that starts off-centre is
 # moved back), and loops unless it's a strike or a tumble.
@@ -2422,6 +2507,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		for move: StringName in OVER_STANDING:
 			if library.has_animation(move):
 				_stand_under(library.get_animation(move), library.get_animation(&"Idle"))
+	if library.has_animation(&"Idle"):
+		for move: StringName in library.get_animation_list():
+			if move.begins_with("React_"):
+				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
