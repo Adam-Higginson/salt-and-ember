@@ -244,6 +244,9 @@ func _jump() -> void:
 	Checkpoint.going_back = {}
 	var mark: Dictionary = HomeKeeper.part_of(here, Checkpoint.NIGHT_MARK)
 	var stage: StringName = StringName(str(mark.get("stage", "")))
+	if Checkpoint.house_beat() in [Checkpoint.CLIMB, Checkpoint.STONE]:
+		stage = Checkpoint.house_beat()
+		here = _try_the_climb(stage)
 	if stage == Checkpoint.HOUSE:
 		# Until the bedroom has gone dark.
 		_uncover(1.6)
@@ -254,12 +257,13 @@ func _jump() -> void:
 		_put_to_bed(_beat)
 		return
 	_uncover()
-	if Checkpoint.house_beat() != &"" and not Game.dialogue.is_set(&"home_night_rescue"):
+	var climbing: bool = stage in [Checkpoint.CLIMB, Checkpoint.STONE]
+	if Checkpoint.house_beat() != &"" and not climbing \
+			and not Game.dialogue.is_set(&"home_night_rescue"):
 		var asked: StringName = Checkpoint.house_beat()
 		Checkpoint.keep_a_copy()
 		_put_to_bed(asked)
 		return
-	var climbing: bool = stage in [Checkpoint.CLIMB, Checkpoint.STONE]
 	if not climbing and not Game.dialogue.is_set(&"home_night_rescue"):
 		_place(_step.global_position - _step.global_basis.z, _step.global_basis.z)
 		return
@@ -306,6 +310,19 @@ func _jump() -> void:
 	await _settle(here, safe)
 	if stage == Checkpoint.WITNESS:
 		_witness()
+
+
+# Up to [param stage] of the climb without a save: where it would have been made.
+func _try_the_climb(stage: StringName) -> Dictionary:
+	Checkpoint.keep_a_copy()
+	Game.quests.quietly(func() -> void:
+		for flag: StringName in Checkpoint.TO_THE_CLIMB:
+			Game.dialogue.set_flag(flag)
+	)
+	var at: Vector3 = _step.to_global(Vector3(-0.2, 0.0, -1.2))
+	if stage == Checkpoint.STONE:
+		at = _stone.global_position + Vector3(-2.6, 1.0, -0.96)
+	return {"at": [at.x, at.y, at.z], "facing": [0.9, 0.0, 0.35]}
 
 
 # Lands on the kept spot in the dark. If the island has changed and it isn't there,

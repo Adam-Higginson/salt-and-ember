@@ -15,6 +15,19 @@ const SPOTS: Dictionary[StringName, Vector2] = {
 	&"Gardener": Vector2(26.29, 10.01), &"BellRinger": Vector2(26.13, 8.78),
 }
 const CHATTER: String = "res://assets/third_party/audio/voice/quay_chatter.ogg"
+const RECORDINGS: String = "res://assets/third_party/elevenlabs/quay/"
+const Coil: PackedScene = preload("res://scenes/props/home/rope_coil.tscn")
+## Where the launch's spare rope is coiled: under Clem's heels.
+const ROPE: Vector3 = Vector3(27.52, 1.62, 10.44)
+## What the neighbours do as Vale reaches each part of the news.
+const STIRS: Dictionary[StringName, String] = {
+	&"answer": "crowd_murmur.ogg", &"ours": "crowd_breath.ogg", &"call": "crowd_worry.ogg",
+}
+## Neighbours who turn to each other when the town murmurs, and for how long, in seconds.
+const PAIRS: Array[PackedStringArray] = [
+	["May", "Fern"], ["Kit", "Fisherman"], ["Mara", "Gardener"], ["Len", "BellRinger"],
+]
+const ASIDE: float = 4.2
 const NELL: Vector3 = Vector3(26.25, 1.62, 9.18)
 var _places: Dictionary[Crewmate, Transform3D] = {}
 var _rounds: Dictionary[Crewmate, PackedVector3Array] = {}
@@ -25,6 +38,10 @@ var _nell_present: bool
 var _nell_talk: StringName
 var _later: bool = false
 var _dim: float = 0.0
+var _stir: AudioStreamPlayer3D
+var _section: StringName = &""
+var _turned: float = 0.0
+var _coil: Node3D
 
 @onready var _neighbours: Node = $"../../Neighbours"
 
@@ -43,6 +60,12 @@ func _ready() -> void:
 	_voices.max_distance = 23.0
 	add_child(_voices)
 	_voices.global_position = Vector3(24, 2.8, 9)
+	_stir = AudioStreamPlayer3D.new()
+	_stir.bus = Ambience.BUS
+	_stir.unit_size = 9.0
+	_stir.max_distance = 40.0
+	add_child(_stir)
+	_stir.global_position = _voices.global_position
 
 
 func gather(later: bool) -> void:
@@ -57,6 +80,12 @@ func gather(later: bool) -> void:
 		if chatter.is_processing():
 			chatter.set_process(false)
 			_quiet.append(chatter)
+	_hold_the_bells()
+	_section = &""
+	if not later:
+		_coil = Coil.instantiate() as Node3D
+		add_child(_coil)
+		_coil.global_position = ROPE
 	_voices.volume_db = -42.0 if later else -13.0
 	_voices.play()
 	for id: StringName in SPOTS:
@@ -93,6 +122,11 @@ func gather(later: bool) -> void:
 func dismiss() -> void:
 	set_physics_process(false)
 	_voices.stop()
+	_stir.stop()
+	_turned = 0.0
+	if _coil != null:
+		_coil.queue_free()
+		_coil = null
 	for chatter: Node in _quiet:
 		if is_instance_valid(chatter):
 			chatter.set_process(true)
@@ -138,6 +172,47 @@ func _physics_process(delta: float) -> void:
 	elif speaking and talk.section() == &"crossing_on":
 		level = -14.0
 	_voices.volume_db = move_toward(_voices.volume_db, level - _dim, delta * 36.0)
+	var now: StringName = talk.section() if speaking and talk.talking == &"vale" else &""
+	if now != _section:
+		_section = now
+		_react(now)
+	if _turned > 0.0:
+		_turned -= delta
+		if _turned <= 0.0:
+			_turn_to_each_other(false)
+
+
+# The peal would ring right through the speech.
+func _hold_the_bells() -> void:
+	var island: Node = _neighbours.get_node_or_null(^"../../Island")
+	var bells: AudioStreamPlayer3D = null
+	if island != null:
+		bells = island.get_node_or_null(^"Bells") as AudioStreamPlayer3D
+	if bells != null and bells.is_processing():
+		bells.set_process(false)
+		bells.stop()
+		_quiet.append(bells)
+
+
+# They take the news in: a murmur to whoever is next to them, or a held breath.
+func _react(section: StringName) -> void:
+	if _later or not STIRS.has(section):
+		return
+	var path: String = RECORDINGS + STIRS[section]
+	if ResourceLoader.exists(path):
+		_stir.stream = load(path) as AudioStream
+		_stir.play()
+	if section != &"ours":
+		_turn_to_each_other(true)
+		_turned = ASIDE
+
+
+func _turn_to_each_other(aside: bool) -> void:
+	for pair: PackedStringArray in PAIRS:
+		var one: Crewmate = _person(pair[0])
+		var other: Crewmate = _person(pair[1])
+		one.face_towards(other.global_position if aside else FRONT)
+		other.face_towards(one.global_position if aside else FRONT)
 
 
 func fade_chatter(amount: float) -> void:

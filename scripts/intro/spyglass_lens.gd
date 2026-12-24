@@ -49,6 +49,11 @@ func _setup_hint() -> void:
 	fade.tween_property(_hint, "modulate:a", 0.0, 0.6)
 
 
+## The ship is found: nothing more to be told.
+func hide_hint() -> void:
+	_hint.hide()
+
+
 func _process(delta: float) -> void:
 	var view: Basis = _camera.global_basis
 	var turn: Vector3 = _last_view.transposed() * -view.z
