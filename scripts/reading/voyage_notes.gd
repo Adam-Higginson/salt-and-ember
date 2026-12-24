@@ -286,10 +286,10 @@ static func _night(pages: Book, state: DialogueState) -> void:
 	if state.is_set(&"home_night_rescue"):
 		art = STORM_RESCUE
 		words += "\nA, C, B. The fog got hold of Clem. I didn’t let go."
-		words += "\nThe little brass lantern woke up! We’re going back to look for Nell."
+		words += "\nThe little brass lantern woke up, and the fog ran away from him!"
 	if state.is_set(&"home_night_beacon"):
 		art = STORM_BEACON
-		clue += "\nThe Driftseed spoke to him! Light the beacon to find Nell."
+		clue += "\nIf he lights the beacon, the fog will have to let go of Nell."
 		clue += "\nOver the mill bridge and down to the harbour."
 	if state.is_set(&"home_promise"):
 		art = STORM_PROMISE
