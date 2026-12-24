@@ -124,6 +124,8 @@ const PROFILE_FINGERS: Dictionary[String, String] = {
 ## How far a whole character's closed hand is bent when nothing is held, a
 ## relaxed grip (a Meshy clip has no finger tracks), as a share of a full grip.
 const RELAXED_GRIP: float = 0.3
+## How fast fingers left bent come back to rest once nothing moves them.
+const FINGER_EASE: float = 12.0
 ## Which way each finger bone of a whole character turns to close, in its own
 ## space, and its curl at a full grip, in radians (tuned by eye, #290).
 const FINGER_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
@@ -163,6 +165,10 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Sword_Regular", "Sword_Heavy", "Roll",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
+## Borrowed clips that make fists of hands holding nothing: their finger tracks
+## are left out, so sitting down, standing up and getting up off the floor keep
+## loose hands.
+const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -312,6 +318,8 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 @export_range(0.0, 1.0) var grip: float = 0.0:
 	set(value):
 		grip = clampf(value, 0.0, 1.0)
+		if grip <= 0.0:
+			_relax_left_hand(true)
 		if grip <= 0.0 and hold_up <= 0.0:
 			for arm: ArmReach in _lifts:
 				arm.amount = 0.0
@@ -453,6 +461,11 @@ var _whole_moves: AnimationLibrary = null
 var _whole_bones: Dictionary[String, String] = WHOLE_BONES
 # Whether the whole character's hands have finger bones (see [constant PROFILE_FINGERS]).
 var _has_fingers: bool = false
+# Every finger bone, and those on their way back to rest (shared with the arms).
+var _finger_joints: PackedInt32Array = []
+var _easing: Dictionary[int, bool] = {}
+# The finger bones each clip moves, looked up once.
+var _clip_fingers: Dictionary[Animation, Dictionary] = {}
 ## A whole character's body meshes with its loose hair marked, by the mesh
 ## as loaded (see [method _with_hair_marked]).
 var _hair_marked: Dictionary[ArrayMesh, ArrayMesh] = {}
@@ -577,27 +590,11 @@ func _process(delta: float) -> void:
 			_head_turn_seconds = 0.0
 	if _animator == null:
 		return
+	_ease_fingers(delta)
 	if player != null:
 		_move_body(delta)
 		if _has_fingers and _duellist != null and _chop_arm != null:
-			# Keep directed lifts, reaches and story grips in charge of the hands.
-			var free: bool = not _directed and hold_up <= 0.0 and grip <= 0.0 \
-					and shown_clip.is_empty() and not is_instance_valid(reach_for)
-			free = free and player.controls_enabled and not chopping and _brace_left <= 0.0
-			var right: StringName = &"knife" if _duellist.knife.visible else &"rest_Right"
-			var left: StringName = &"rest_Left"
-			if _duellist.showing_pan() or (_carried != null and _carried.has_handle()):
-				left = &"pan"
-			elif _carried != null and _carried.shown() != null:
-				left = &"carry"
-			# The hand that pulls the cork has its own fingers, once the clip is blended in.
-			var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
-					and String(current_clip()).begins_with("Drink_")
-			if chopping:
-				_chop_arm.shape_board_hand(skeleton, delta)
-			else:
-				_chop_arm.shape_hand(skeleton, right if free and not pulls else &"", delta)
-			_arm.shape_hand(skeleton, left if free and hand_grip <= 0.0 else &"", delta)
+			_shape_hands(delta)
 	plant_feet()
 	_turn_for_flip()
 	if _arm != null and is_instance_valid(reach_for):
@@ -665,6 +662,88 @@ func _process(delta: float) -> void:
 	elif pose == Pose.IDLE and idle_animation == &"Idle" and _whole_parts != null \
 			and _whole_parts.quiet_idle:
 		_animator.speed_scale = 0.81 + float(_whole_parts.whole.hash() % 21) * 0.01
+
+
+# The player's fingers round the knife, pan or whatever is carried. Directed
+# lifts, reaches and story grips stay in charge of the hands, and so does a
+# scene's clip that moves them. A thing still in the hand stays gripped when a
+# scene takes control; only the empty hands' own shape waits for it back.
+func _shape_hands(delta: float) -> void:
+	var open: bool = hold_up <= 0.0 and grip <= 0.0 and not chopping and _brace_left <= 0.0
+	var free: bool = open and not _directed and player.controls_enabled \
+			and shown_clip.is_empty() and not is_instance_valid(reach_for)
+	var carrying: bool = _carried != null and _carried.shown() != null \
+			and _carried.shown().is_visible_in_tree()
+	var knife: bool = _duellist.knife.visible
+	var right: StringName = &""
+	if open and knife and (free or not _clip_moves("Right")):
+		right = &"knife"
+	elif free:
+		right = &"rest_Right"
+	var held: StringName = &""
+	if _duellist.showing_pan() or (_carried != null and _carried.has_handle() and (free or carrying)):
+		held = &"pan"
+	elif carrying:
+		held = &"carry"
+	var left: StringName = &""
+	if open and not held.is_empty() and not is_instance_valid(reach_for) \
+			and (free or not _clip_moves("Left")):
+		left = held
+	elif free:
+		left = &"rest_Left"
+	# The hand that pulls the cork has its own fingers, once the clip is blended in.
+	var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
+			and String(current_clip()).begins_with("Drink_")
+	if chopping:
+		_chop_arm.shape_board_hand(skeleton, delta)
+	else:
+		_chop_arm.shape_hand(skeleton, right if not pulls else &"", delta)
+	_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
+
+
+# The finger bones the clip that's up moves: none, with no clip.
+func _fingers_moved() -> Dictionary:
+	if _animator == null or _animator.assigned_animation.is_empty():
+		return {}
+	var clip: Animation = _animator.get_animation(_animator.assigned_animation)
+	if not _clip_fingers.has(clip):
+		var moved: Dictionary[int, bool] = {}
+		for track: int in clip.get_track_count():
+			var bone: int = skeleton.find_bone(clip.track_get_path(track).get_concatenated_subnames())
+			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and _finger_joints.has(bone):
+				moved[bone] = true
+		_clip_fingers[clip] = moved
+	return _clip_fingers[clip]
+
+
+# Whether the clip that's up moves any finger of the hand named [param side].
+func _clip_moves(side: String) -> bool:
+	for bone: int in _fingers_moved():
+		if skeleton.get_bone_name(bone).begins_with(side):
+			return true
+	return false
+
+
+# A clip with no finger tracks leaves the fingers however the last one had them,
+# fists and all. Eases those back to rest, where the arms' relaxed grip takes
+# over (see [member ArmReach.easing]). Anything that holds something shapes the
+# hand afterwards, in its own skeleton modifier.
+func _ease_fingers(delta: float) -> void:
+	if _finger_joints.is_empty():
+		return
+	var moved: Dictionary = _fingers_moved()
+	var blend: float = 1.0 - exp(-FINGER_EASE * delta)
+	_easing.clear()
+	for bone: int in _finger_joints:
+		if moved.has(bone):
+			continue
+		var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+		var now: Quaternion = skeleton.get_bone_pose_rotation(bone)
+		if now.angle_to(rest) > 0.01:
+			_easing[bone] = true
+			skeleton.set_bone_pose_rotation(bone, now.slerp(rest, blend))
+		elif not now.is_equal_approx(rest):
+			skeleton.set_bone_pose_rotation(bone, rest)
 
 
 # Tilt the artwork only. The collision capsule and interaction reach stay upright.
@@ -1076,6 +1155,7 @@ func hold(anim_name: StringName, at: float) -> bool:
 	_animator.seek(at, true)
 	_animator.pause()
 	set_process(false)
+	_ease_fingers(100.0)
 	# A still is a still: the hair rests as the model has it, not mid-swing
 	# from the jump into the pose or stirring in the wind.
 	_settle_hair(true)
@@ -1716,6 +1796,7 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 	arm.finger_curl = FINGER_CURL
 	arm.thumb_curl = THUMB_CURL
 	arm.relaxed_grip = relaxed
+	arm.easing = _easing
 
 
 # A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
@@ -1766,6 +1847,14 @@ func _hook_whole() -> void:
 		var with_fingers: Dictionary[String, String] = PROFILE_BONES.duplicate()
 		with_fingers.merge(PROFILE_FINGERS)
 		_whole_bones = with_fingers
+	_finger_joints.clear()
+	_clip_fingers.clear()
+	_easing.clear()
+	if _has_fingers:
+		for bone_called: String in PROFILE_FINGERS.values():
+			var joint: int = skeleton.find_bone(bone_called)
+			if joint >= 0:
+				_finger_joints.append(joint)
 	_toe_height = _whole_parts.sole_depth
 	if _toe_height <= 0.0:
 		_toe_height = _rest_toe_height()
@@ -2511,6 +2600,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if clip == null:
 			continue
 		_fit_whole_clip(clip, hips_at, motion)
+		if anim_name in LOOSE_HANDED:
+			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
 		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
@@ -2590,6 +2681,14 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	for anim_name: StringName in library.get_animation_list():
 		_proportion(library.get_animation(anim_name), parts)
 	return library
+
+
+## Takes a clip's finger tracks out, leaving the fingers to whoever's playing it.
+static func drop_fingers(clip: Animation) -> void:
+	var fingers: Array = PROFILE_FINGERS.values()
+	for track: int in range(clip.get_track_count() - 1, -1, -1):
+		if fingers.has(String(clip.track_get_path(track).get_concatenated_subnames())):
+			clip.remove_track(track)
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit
@@ -2961,6 +3060,9 @@ func _upright_fix(bone: int) -> Basis:
 
 
 func _undress() -> void:
+	_has_fingers = false
+	_finger_joints.clear()
+	_easing.clear()
 	# A whole character's hands are ours, not its skeleton's.
 	for hand: Node3D in _hand_fixes:
 		if is_instance_valid(hand):

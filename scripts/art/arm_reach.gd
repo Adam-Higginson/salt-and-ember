@@ -83,6 +83,10 @@ const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 ## hand instead of a flat board. A finger an animation does move is left as
 ## it has it.
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
+## Finger bones on their way back to rest from a clip that moved them (see
+## [method CharacterModel._ease_fingers]): they close no further than
+## [member relaxed_grip] has them, so they settle into it without a jump.
+var easing: Dictionary[int, bool] = {}
 ## A hand made to go round something: each finger bone's own turn. With this
 ## set, [member grip] goes towards it instead of curling every joint alike.
 var hold_shape: Dictionary[int, Quaternion] = {}
@@ -146,7 +150,7 @@ func _process_modification() -> void:
 			skeleton.set_bone_pose_rotation(bone, rest * _fingers[bone])
 	elif relaxed_grip > 0.0:
 		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
-				curl_axis, thumb_axis, finger_names, true)
+				curl_axis, thumb_axis, finger_names, true, easing)
 
 
 # Work in the moving chest frame. Let a forward reach pass in front of
@@ -212,20 +216,21 @@ func shape_hand(skeleton: Skeleton3D, shape: StringName, delta: float) -> void:
 ## about [param axis] (each bone's own; the thumb's about [param thumb]):
 ## closing the hand. [param names] says what the skeleton calls each bone, by
 ## the packs' name for it (see [member finger_names]). Missing bones are left
-## alone. With [param only_at_rest], so are the bones the animation has moved.
+## alone. With [param only_at_rest], so are the bones the animation has moved,
+## but not those [param easing] back to rest (see [method bend]).
 static func close_hand(skeleton: Skeleton3D, hand_side: String, finger_angle: float,
 		thumb_angle: float, axis: Vector3 = Vector3(0, 0, 1),
 		thumb: Vector3 = Vector3(1, 0, 0), names: Dictionary[String, String] = {},
-		only_at_rest: bool = false) -> void:
+		only_at_rest: bool = false, eased: Dictionary[int, bool] = {}) -> void:
 	for finger: String in FINGERS:
 		for joint: int in [1, 2, 3]:
 			var pack_name: String = "%s_0%d%s" % [finger, joint, hand_side]
 			bend(skeleton, StringName(_named(names, pack_name)), finger_angle, axis,
-					only_at_rest)
+					only_at_rest, eased)
 	for joint: int in [1, 2, 3]:
 		var thumb_name: String = "thumb_0%d%s" % [joint, hand_side]
 		bend(skeleton, StringName(_named(names, thumb_name)), thumb_angle, thumb,
-				only_at_rest)
+				only_at_rest, eased)
 
 
 ## What [param names] calls [param pack_name]: itself, if it doesn't say.
@@ -236,14 +241,27 @@ static func _named(names: Dictionary[String, String], pack_name: String) -> Stri
 ## Turns [param bone] by [param angle] radians about [param axis], in its own
 ## space, on top of its pose. Does nothing if it's missing, or, with
 ## [param only_at_rest], if its pose isn't its rest (an animation moved it).
+## One that's [param eased] back to rest isn't left alone for that: once it's
+## nearer rest than [param angle], it's taken the rest of the way to the bend.
 static func bend(skeleton: Skeleton3D, bone: StringName, angle: float, axis: Vector3,
-		only_at_rest: bool = false) -> void:
+		only_at_rest: bool = false, eased: Dictionary[int, bool] = {}) -> void:
 	var index: int = skeleton.find_bone(bone)
 	if index < 0 or is_zero_approx(angle):
 		return
-	if only_at_rest and skeleton.get_bone_pose_rotation(index).angle_to(
-			skeleton.get_bone_rest(index).basis.get_rotation_quaternion()) > 0.01:
-		return
+	if only_at_rest:
+		var rest: Quaternion = skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+		var off: float = skeleton.get_bone_pose_rotation(index).angle_to(rest)
+		if off > 0.01:
+			# By as much as it is nearer rest than the bend, so it never jumps,
+			# whichever way it was bent.
+			if eased.has(index) and off < absf(angle):
+				var pose: Quaternion = skeleton.get_bone_pose_rotation(index)
+				var closed: Quaternion = rest * Quaternion(axis.normalized(), angle)
+				var away: float = pose.angle_to(closed)
+				if away > 0.001:
+					skeleton.set_bone_pose_rotation(index,
+							pose.slerp(closed, minf((absf(angle) - off) / away, 1.0)))
+			return
 	skeleton.set_bone_pose_rotation(index,
 			skeleton.get_bone_pose_rotation(index) * Quaternion(axis.normalized(), angle))
 
