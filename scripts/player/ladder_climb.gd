@@ -232,7 +232,8 @@ func _go_over(delta: float) -> void:
 	_model.shown_at = minf(_over, _model.clip_length(OVER) - 0.001)
 	for boot: LegReach in _boots:
 		boot.amount = 1.0 - smoothstep(0.02, 0.2, _over)
-	if before < 0.2 and _over >= 0.2:
+	# The clip's first hand lands on the rail then (tools/anim/rail_clips.py).
+	if before < 0.28 and _over >= 0.28:
 		_take(true)
 	if before < LANDS and _over >= LANDS:
 		_take(false)

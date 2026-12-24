@@ -3,8 +3,11 @@ climb_clips.py; the arms, wrists and fingers are said again here, on each twin's
 
     godot_console.exe --headless --path . res://tools/anim/sample_poses.tscn -- \
         res://data/characters/cast/twin_boy.tres POSES_JSON Cal Climb_Over Idle
-    blender -b --factory-startup --python tools/anim/rail_clips.py -- MODEL_GLB POSES_JSON OUT_FOLDER [--film]
+    blender -b --factory-startup --python tools/anim/rail_clips.py -- MODEL_GLB POSES_JSON OUT_FOLDER
     py tools/character/clip.py add twin_boy Climb_Over OUT_FOLDER/Climb_Over.glb --kind=meshy_fingers
+
+Cal is not among the approved clips: make it first (run opening_clips.py with the clip name Cal
+and clip.py add it), and sample with that candidate's parts, or the hands come out turned about.
 
 It can be run again on its own result: only what it says itself is changed.
 
@@ -35,18 +38,22 @@ SIDES = {"Left": 1, "Right": -1}
 # and brings it on to the path by these times: (seconds, how much of the way is done).
 HANGS_OUT = 0.28
 JOINS = [(0.0, 0.0), (0.033, 0.04), (0.067, 0.25), (0.1, 0.55), (0.133, 0.82), (0.2, 1.0)]
-# Where each wrist is on its way up from the rungs, as it is seen: seconds, inboard, above. The
-# last is where it lies, a palm's thickness over the rail. The right hand is on the higher rung
-# and goes first.
+# Where each wrist is on its way up from the rungs, as it is seen: seconds, inboard, above, and out
+# from the middle of the body, wide on the way so no arm crosses the face. The last is where it
+# lies, a palm's thickness over the rail. The right hand is on the higher rung and goes first.
 REACH = {
-    "Right": [(0.0, -0.40, -0.33), (0.13, -0.40, 0.07), (0.28, -0.235, 0.034)],
-    "Left": [(0.0, -0.45, -0.61), (0.14, -0.45, -0.20), (0.28, -0.40, 0.07), (0.42, -0.235, 0.034)],
+    "Right": [(0.0, -0.40, -0.33, 0.135), (0.13, -0.40, 0.07, 0.235),
+              (0.28, -0.235, 0.034, 0.135)],
+    "Left": [(0.0, -0.45, -0.61, 0.135), (0.14, -0.45, -0.20, 0.23),
+             (0.28, -0.40, 0.07, 0.235), (0.42, -0.235, 0.034, 0.135)],
 }
+# How much further out the elbow goes while the hand is in the air on the way up.
+ELBOW_WIDE = 0.8
+# The fingers are open again this soon after leaving the rung.
+OPENED = 0.12
 # When each hand begins to leave the rail, and how long it takes to be free of it.
 LEAVES = {"Right": 0.70, "Left": 0.76}
 PEEL = 0.34
-# How far out from the middle of the body each wrist is on the rail.
-SPREAD = 0.135
 # The most a wrist is bent back under the body's weight, in degrees. Past it the heel of the hand
 # comes up off the wood and the weight goes on to the knuckles.
 BENT_BACK = 72.0
@@ -56,10 +63,16 @@ ELBOW_ON_RAIL = Vector((0.2, -0.3, -1.0))
 RUNG_FINGERS, RUNG_PALM = Vector((0, 1, 0.35)), Vector((0, -0.35, 1))
 RUNG_SHUT = (50.0, 70.0, 40.0)
 ON_RUNG = 0.22
-# Free of the rail, the wrist from the shoulder: seconds, outwards, up, ahead.
-FREE = [(0.7, 0.09, -0.25, 0.14), (1.05, 0.17, -0.24, 0.07), (1.45, 0.22, -0.21, 0.01),
-        (1.85, 0.24, -0.14, 0.03), (2.15, 0.14, -0.28, 0.07), (2.45, 0.10, -0.30, 0.05),
-        (3.07, 0.07, -0.31, 0.04)]
+# Free of the rail, the wrist from the shoulder: seconds, outwards, up, ahead. The two are not a
+# pair: the right is later and keeps in closer. Both float up as the body drops to the deck.
+FREE = {
+    "Left": [(0.7, 0.09, -0.25, 0.14), (1.05, 0.13, -0.23, 0.08), (1.45, 0.15, -0.22, 0.03),
+             (1.8, 0.14, -0.21, 0.03), (2.1, 0.16, -0.15, 0.05), (2.45, 0.11, -0.26, 0.07),
+             (3.07, 0.07, -0.31, 0.04)],
+    "Right": [(0.7, 0.08, -0.25, 0.14), (1.1, 0.10, -0.25, 0.09), (1.55, 0.12, -0.24, 0.04),
+              (1.9, 0.11, -0.23, 0.02), (2.2, 0.13, -0.17, 0.04), (2.55, 0.09, -0.27, 0.06),
+              (3.07, 0.07, -0.31, 0.04)],
+}
 # Then it becomes Idle's own arm, so nothing moves when the clip is over.
 SETTLES = (2.35, 3.0)
 # The thumb, as fingers are in LOOSE: it lies easy beside them.
@@ -122,8 +135,8 @@ def flat(pose, side, weight):
         return
     out = SIDES[side]
     for index, finger in enumerate(O.FINGERS):
-        splay = out * (index - 1.2) * 0.07
-        for part, child, down in (("Proximal", "Intermediate", 0.02), ("Intermediate", "Distal", 0.12)):
+        splay = out * (index - 1.2) * 0.05
+        for part, child, down in (("Proximal", "Intermediate", 0.02), ("Intermediate", "Distal", 0.3)):
             bone, after = side + finger + part, side + finger + child
             now = (pose.at[after][0] - pose.at[bone][0]).normalized()
             aim(pose, bone, after, now.slerp(Vector((splay, -down, 1)).normalized(), weight))
@@ -136,14 +149,15 @@ def flat(pose, side, weight):
 def on_rail(body, pose, side, t):
     """The arm with its hand on the rail, or on the way up to it: (wrist, elbow's way, hand's turn)."""
     out = SIDES[side]
-    inboard, above = along(REACH[side], min(t, REACH[side][-1][0]))
+    inboard, above, wide = along(REACH[side], min(t, REACH[side][-1][0]))
     lands = REACH[side][-1][0]
     lay = O.ease((t - (lands - 0.14)) / 0.14)
     short_of_path = HANGS_OUT * (1.0 - O.curve(JOINS, t))
-    goal = rail_point(t, inboard + short_of_path, above, out * SPREAD)
+    goal = rail_point(t, inboard + short_of_path, above, out * wide)
     # Tried on a copy: how far the heel of the hand has to come up for the wrist to be a real one.
     shoulder = pose.at[side + "UpperArm"][0]
-    pole = Vector((out * ELBOW_ON_RAIL.x, ELBOW_ON_RAIL.y, ELBOW_ON_RAIL.z))
+    elbow_out = ELBOW_ON_RAIL.x + ELBOW_WIDE * (1.0 - lay)
+    pole = Vector((out * elbow_out, ELBOW_ON_RAIL.y, ELBOW_ON_RAIL.z))
     tip = 0.0
     while True:
         lifted = goal + Vector((0, math.sin(math.radians(tip)) * 0.07, 0)) * lay
@@ -174,10 +188,10 @@ def on_rail(body, pose, side, t):
 def free(body, pose, side, t):
     """The arm in the air: the same three, for a hand that goes where the forearm does."""
     out = SIDES[side]
-    keys = [(k, x, y, z) for k, x, y, z in FREE]
-    x, y, z = along(keys, t)
+    x, y, z = along(FREE[side], t)
     goal = pose.at[side + "UpperArm"][0] + Vector((out * x, y, z))
-    pole = Vector((out * 0.45, -0.35, -1.0))
+    # Coming down, the elbows go back rather than out round the knees.
+    pole = Vector((out * (0.45 - 0.3 * O.ease((t - 1.8) / 0.4)), -0.35, -1.0))
     trial = O.Pose.__new__(O.Pose)
     trial.b, trial.at = body, dict(pose.at)
     trial.limb(side + "UpperArm", side + "LowerArm", side + "Hand", goal, pole)
@@ -202,7 +216,8 @@ def solve(body, spec, t):
         gone = O.ease((t - leaves) / PEEL)
         if gone <= 0:
             wrist, pole, turn, far = on_rail(body, pose, side, t)
-            weight = O.ease((t - (lands - 0.1)) / 0.14)
+            # The fingers open out as the hand reaches, before it gets there.
+            weight = O.ease((t - (lands - 0.2)) / 0.16)
         else:
             wrist, pole, turn = free(body, pose, side, t)
             weight = 0.0
@@ -213,18 +228,18 @@ def solve(body, spec, t):
                 pole = was_pole.lerp(pole, gone)
                 turn = was_turn.slerp(turn, gone)
                 # The fingers are the last to leave the wood.
-                weight = 1.0 - O.ease((t - leaves - 0.06) / (PEEL * 0.7))
+                weight = 1.0 - O.ease((t - leaves) / (PEEL * 0.6))
         short = pose.limb(side + "UpperArm", side + "LowerArm", side + "Hand", wrist, pole)
         if t > lands and gone <= 0:
             missed[side + "Hand"] = short
         pose.set_turn(side + "Hand", turn)
         share_turn(body, pose, side, 0.75)
         relaxed(body, pose, side)
-        shut(body, pose, side, 1.0 - O.ease(t / ON_RUNG))
+        shut(body, pose, side, 1.0 - O.ease(t / OPENED))
         flat(pose, side, weight)
         settle = O.ease((t - SETTLES[0]) / (SETTLES[1] - SETTLES[0]))
         if settle > 0:
-            for name in [side + part for part in ("UpperArm", "LowerArm", "Hand")] \
+            for name in [side + part for part in ("Shoulder", "UpperArm", "LowerArm", "Hand")] \
                     + [n for n in body.order if n.startswith(side) and n != side + "Hand"
                        and any(f in n for f in O.FINGERS + ("Thumb",))]:
                 up = pose.at[body.parent[name]][1]
@@ -235,8 +250,6 @@ def solve(body, spec, t):
 
 def main():
     words = sys.argv[sys.argv.index("--") + 1:]
-    film = "--film" in words
-    words = [w for w in words if not w.startswith("--")]
     model, said, folder = os.path.abspath(words[0]), words[1], os.path.abspath(words[2])
     os.makedirs(folder, exist_ok=True)
     with open(said, encoding="utf-8") as handle:
@@ -246,7 +259,7 @@ def main():
     body.rests = {n: rest[p].inverted() @ rest[n] if (p := body.parent[n]) else rest[n] for n in rest}
     O.solve = solve
     O.CLIPS["Climb_Over"] = lambda b: dict(length=LENGTH, views=())
-    O.make("Climb_Over", body, model, folder, film and False)
+    O.make("Climb_Over", body, model, folder, False)
 
 
 if __name__ == "__main__":
