@@ -78,9 +78,7 @@ func _arrive() -> void:
 	if _hud != null:
 		_hud_was_visible = _hud.visible
 		_hud.hide()
-	_posts = {_vale: _vale.transform, _pilot: _pilot.transform}
-	_bow.hide()
-	_stern.hide()
+	begin_sail_in()
 	_shot = Camera3D.new()
 	_shot.fov = 46.0
 	add_child(_shot)
@@ -94,13 +92,51 @@ func _arrive() -> void:
 	_arrival.tween_callback(_dock)
 
 
-func _approach(t: float) -> void:
+## Where the launch ties up.
+func berth() -> Vector3:
+	return _launch.get_parent_node_3d().to_global(_berth)
+
+
+## Puts Vale and Orrin back aboard, out beyond the berth, ready to row in.
+func begin_sail_in() -> void:
+	if not _posts.is_empty():
+		return
+	_posts = {_vale: _vale.transform, _pilot: _pilot.transform}
+	_bow.hide()
+	_stern.hide()
+	sail_in(0.0)
+
+
+## How far in they've rowed, from 0 to 1.
+func sail_in(t: float) -> void:
 	_launch.position = _berth + Vector3(-1.6, 0.0, -12.0) * (1.0 - t)
 	_launch.position.y += sin(t * TAU * 2.0) * 0.07
 	_vale.position = _launch.position + Vector3(0.0, 0.43, 1.1)
 	_pilot.position = _launch.position + Vector3(0.0, 0.43, -1.1)
 	_vale.rotation.y = PI
 	_pilot.rotation.y = 2.6
+
+
+## Ties up, and puts them back where they were. Safe to call twice.
+func tie_up() -> void:
+	_launch.position = _berth
+	_bow.show()
+	_stern.show()
+	for actor: Crewmate in _posts:
+		actor.transform = _posts[actor]
+		actor.reset_physics_interpolation()
+	_posts.clear()
+
+
+## Vale waves back from the boat.
+func wave_back() -> void:
+	var animator: CrewAnimator = _vale.get_node_or_null(^"Animator") as CrewAnimator
+	if animator != null:
+		animator.direct(&"Wave")
+
+
+func _approach(t: float) -> void:
+	sail_in(t)
 	_shot.look_at(_launch.global_position + Vector3.UP * 1.15)
 
 
@@ -109,13 +145,7 @@ func _dock() -> void:
 		return
 	set_process_input(false)
 	_arrival.kill()
-	_launch.position = _berth
-	_bow.show()
-	_stern.show()
-	for actor: Crewmate in _posts:
-		actor.transform = _posts[actor]
-		actor.reset_physics_interpolation()
-	_posts.clear()
+	tie_up()
 	if is_instance_valid(_previous):
 		_previous.make_current()
 	_shot.queue_free()

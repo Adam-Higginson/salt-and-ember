@@ -13,6 +13,7 @@ const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
+const ClemStirs = preload("res://scripts/intro/clem_stirs.gd")
 ## The Cooking sources the supper pays into (#743).
 const FILLET_XP: StringName = &"herring_fillet"
 const STEW_XP: StringName = &"grans_stew"
@@ -38,6 +39,7 @@ var _pan: ItemInstance
 var _saved_pot: Dictionary = {}
 var _feel: PanFeel
 var _dinner: Dinner
+var _clem_stirs: ClemStirs
 var _over_the_fish: RemarkPlayback = RemarkPlayback.new()
 var _more_to_say: bool = false
 ## What the stock becomes once the fish is in.
@@ -57,6 +59,8 @@ func _ready() -> void:
 		return
 	_pan = make_saucepan()
 	pot = _pan.contents
+	_clem_stirs = ClemStirs.new()
+	add_child(_clem_stirs)
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_refresh)
 	visibility_changed.connect(_refresh)
@@ -447,6 +451,15 @@ func _cook(player: Player3D) -> void:
 	pot.add_item(food)
 	_adding = false
 	Game.dialogue.set_flag(&"home_supper_thyme_in" if thyme else &"home_supper_fish_in")
+	var clem: Crewmate = get_node_or_null(^"../../Islanders/Twin") as Crewmate
+	if thyme and _clem_stirs.can_stir(clem):
+		_adding = true
+		_refresh()
+		await _clem_stirs.stir(player, clem, _hands,
+				$HandCooking/WhileClemStirs as Marker3D,
+				_stock.global_position + Vector3.UP * STOCK_LEVEL)
+		_adding = false
+		_refresh()
 
 
 # Nell's line over the pot, by how the stew came out (supper_serve.dlg).

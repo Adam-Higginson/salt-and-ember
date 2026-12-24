@@ -11,7 +11,7 @@ twin: I want to see those waterfalls that come pouring over the cliffs, straight
 -> photograph
 
 ~ photograph
-twin: I found this one behind it when we took the frame down. Do you remember her going away to sea?
+twin: Look what was behind it when we took the frame down. It’s Gran, isn’t it? Did she go away to sea?
 -> remembers
 
 ~ remembers
@@ -25,8 +25,7 @@ nell: She told me there were lanterns out there that knew the way home. If you s
 -> question
 
 ~ question
-twin: Did one come?
--> harbour
+- Did one come? -> harbour
 
 ~ harbour
 nell: A little gold light, just ahead of us. I kept my eyes on it all the way in, thinking it was the lamp on the harbour wall.

@@ -27,6 +27,9 @@ const TOP_EDGE: float = 0.17
 ## half its height, and still have their bubble brought into view: up close you
 ## see the rest of them.
 const OVERHEAD: float = 0.7
+## What a bubble never covers: anything in this group with a `covered() -> Rect2`
+## in canvas units (the objective at the side of the screen).
+const KEEP_CLEAR: StringName = &"keeps_bubbles_clear"
 
 ## Bubbles are placed after anything with a lower process priority, such as
 ## the camera rig (0), so they line up with where the camera is this frame.
@@ -184,6 +187,29 @@ static func nudge(tip: Vector2, offset: Vector2, extent: Vector2, half: Vector2)
 	return middle.clamp(least, most) - middle
 
 
+## How far to slide a bubble off [param keep], after [method nudge]. It is
+## [param extent] big with its middle at [param middle], in a view [param half]
+## wide and tall each way; [param keep] is in the same units, its position the
+## lower left corner. It goes whichever way is shortest and stays on screen.
+static func keep_clear_of(middle: Vector2, extent: Vector2, keep: Rect2,
+		half: Vector2) -> Vector2:
+	var mine: Rect2 = Rect2(middle - extent / 2.0, extent)
+	if not mine.intersects(keep):
+		return Vector2.ZERO
+	var best: Vector2 = Vector2.ZERO
+	for way: Vector2 in [Vector2(keep.position.x - mine.end.x, 0.0),
+			Vector2(keep.end.x - mine.position.x, 0.0),
+			Vector2(0.0, keep.position.y - mine.end.y),
+			Vector2(0.0, keep.end.y - mine.position.y)]:
+		var there: Rect2 = Rect2(mine.position + way, extent)
+		if there.position.x < -half.x or there.end.x > half.x \
+				or there.position.y < -half.y or there.end.y > half.y:
+			continue
+		if best == Vector2.ZERO or way.length() < best.length():
+			best = way
+	return best
+
+
 # Sits beside the anchor, where it's drawn this frame, turned to the camera,
 # with the tail's tip at the anchor.
 func _follow() -> void:
@@ -203,12 +229,31 @@ func _follow() -> void:
 	if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		var here: Vector3 = camera.global_transform.affine_inverse() * tip
 		if here.z < 0.0:
-			var shift: Vector2 = nudge(Vector2(here.x, here.y),
-					Vector2(wide / 2.0 - SpeechBubble.TAIL_X * unit, tall / 2.0),
-					Vector2(wide, tall), _half_view(camera, -here.z))
+			var tip_at: Vector2 = Vector2(here.x, here.y)
+			var offset: Vector2 = Vector2(wide / 2.0 - SpeechBubble.TAIL_X * unit, tall / 2.0)
+			var half: Vector2 = _half_view(camera, -here.z)
+			var shift: Vector2 = nudge(tip_at, offset, Vector2(wide, tall), half)
+			shift += _clear_of_words(tip_at + offset + shift, Vector2(wide, tall), half)
 			centre += view.x * shift.x + view.y * shift.y
 	_panel.global_transform = Transform3D(view.scaled_local(Vector3(wide, tall, 1.0)), centre)
 	_material.albedo_color.a = shown * sight * fade_at(distance)
+
+
+# Off whatever is written on the screen.
+func _clear_of_words(middle: Vector2, extent: Vector2, half: Vector2) -> Vector2:
+	var shift: Vector2 = Vector2.ZERO
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	for node: Node in get_tree().get_nodes_in_group(KEEP_CLEAR):
+		var words: Rect2 = node.call(&"covered")
+		if not words.has_area():
+			continue
+		# Canvas units run down the screen, the view's up from its middle.
+		var keep: Rect2 = Rect2(
+				Vector2(words.position.x / screen.x * 2.0 - 1.0,
+						1.0 - words.end.y / screen.y * 2.0) * half,
+				words.size / screen * 2.0 * half)
+		shift += keep_clear_of(middle + shift, extent, keep, half)
+	return shift
 
 
 # Half the width and height of what [param camera] sees, [param depth] metres

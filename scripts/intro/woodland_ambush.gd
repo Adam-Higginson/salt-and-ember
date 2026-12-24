@@ -14,6 +14,7 @@ const Quay = preload("res://scripts/intro/quay_gathering.gd")
 const Step = preload("res://scripts/player/step_sound.gd")
 const Film = preload("res://scripts/intro/briar_film.gd")
 const Memory = preload("res://scripts/intro/old_shrine.gd")
+const FlagWave = preload("res://scripts/intro/flag_wave.gd")
 ## The Combat source the duel pays into (#743).
 const XP_SOURCE: StringName = &"stumpback"
 ## How many blows taken in the winning attempt make it the poorest fight: a
@@ -53,6 +54,7 @@ var _run_time: float = 0.0
 var _steps: Dictionary[Crewmate, int] = {}
 var _turns: Dictionary[Crewmate, float] = {}
 var _curtain: CanvasLayer
+var _wave: FlagWave
 var _crossing: Tween
 var _later: bool = false
 var _call: AudioStreamPlayer
@@ -207,7 +209,7 @@ func _physics_process(delta: float) -> void:
 		Beat.HIDEOUT:
 			_follow_path()
 		Beat.FLAG:
-			if _curtain == null:
+			if _curtain == null and not is_instance_valid(_wave):
 				if not _walk.conversation.is_active():
 					_depart()
 				elif _walk.conversation.section() == &"runners":
@@ -756,9 +758,18 @@ func _depart() -> void:
 	_crossing.tween_callback(_to_quay)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
-	_crossing.parallel().tween_method(_harbour_view, 0.0, 1.0, 3.85)
 	_crossing.parallel().tween_callback(_call_out).set_delay(3.03)
-	_crossing.tween_callback(_address)
+	_crossing.tween_callback(_wave_them_in)
+
+
+# The Returners row in while you hold the flag up. It goes on without you.
+func _wave_them_in() -> void:
+	_curtain.queue_free()
+	_curtain = null
+	_wave = FlagWave.new()
+	add_child(_wave)
+	_wave.done.connect(_address)
+	_wave.begin(_landing_scene, _player, _twin)
 
 
 func _call_out(path: String = CALL, pitch: float = 1.0, volume: float = -2.0) -> void:
@@ -1021,6 +1032,8 @@ func cancel() -> void:
 			_walk.conversation.drop()
 		_player.controls_enabled = true
 		_return_children()
+		if is_instance_valid(_wave):
+			_wave.finish()
 		if _curtain != null:
 			_crossing.kill()
 			_curtain.queue_free()
