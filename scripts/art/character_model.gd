@@ -1216,6 +1216,13 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	return true
 
 
+## Stops the directed clip where it is until it is directed again. The pose holds while
+## the hair goes on moving, unlike [method hold].
+func still_direct() -> void:
+	if _directed and _animator != null:
+		_animator.speed_scale = 0.0
+
+
 ## Puts a clip played by [method direct] where it is [param elapsed] seconds
 ## after it started, with no blend into it: for a film joined part way (#602).
 func settle_direct(elapsed: float) -> void:

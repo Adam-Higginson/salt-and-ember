@@ -43,6 +43,9 @@ enum Beat {
 	DONE,
 }
 
+## How long the pose and then the hair are given to come to rest out of sight,
+## before the cut to you on the thwart, in seconds.
+const UNSEEN_SECONDS: float = 0.17
 ## The file his lines are in.
 const LINES: StringName = &"into_the_grave"
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
@@ -399,13 +402,20 @@ func _find_you(run: int) -> void:
 	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
 	_model.settle_direct(0.0)
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# Hair from where you've ended up, or it comes after you across the boat.
 	var hair: HairSprings = null if _model.skeleton == null \
 			else _model.skeleton.get_node_or_null(^"HairSprings") as HairSprings
 	if hair != null:
 		hair.settle()
-	for i: int in 5:
+	# By time, not frames: the hair takes as long to settle at any frame rate.
+	var waited: float = 0.0
+	while waited < UNSEEN_SECONDS:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		waited += get_process_delta_time()
 	for part: VisualInstance3D in unseen:
 		if is_instance_valid(part):
 			part.layers = unseen[part]

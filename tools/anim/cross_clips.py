@@ -11,8 +11,8 @@ oars' grips and ends, the oarlocks and the braces are, all in the skeleton's own
 
     Lamp_Wave            the lamp low in the left hand, a dip, up on their toes with it, and big loose
                          waves (3.4 s; 0.9 to 3.4 goes round)
-    Lamp_Cheer           they have been seen: a crouch, a spring, the lamp punched up and a
-                         smaller bounce after (3.4 s; 0.9 to 3.4 goes round)
+    Lamp_Cheer           they have been seen: up on their toes, two jumps, a big wave, a look
+                         round to Nell, then soft bounces (7.4 s; 5.0 to 7.4 goes round)
     Lamp_Wave_Desperate  from the same start: higher, faster, too far out over the edge, a foot thrown
                          back to stay up, and at it again (3.4 s; 0.9 to 3.4 goes round)
     Row_Relief           hands loosen, shoulders drop, the breath goes out; then the chin comes up (3.0 s)
@@ -43,6 +43,8 @@ import opening_clips as O  # noqa: E402
 FPS = O.FPS
 START, WHOLE = .9, 3.4
 AROUND = WHOLE - START
+# The cheer is longer: once through, then a calm loop (LastLight has the same numbers).
+LOOP_CHEER, WHOLE_CHEER = 5.0, 7.4
 # IntoTheGrave's You/Chest, which the lantern is held off from.
 CHEST = (0, .72, .05)
 THUMB = ("ThumbMetacarpal", "ThumbProximal", "ThumbDistal")
@@ -282,87 +284,155 @@ def lamp(body, who, desperate):
 
 
 def cheer(body, who):
-    """They have been seen: a crouch, a spring clean off the boards, both arms flung up, the
-    weight taken deep through the knees; then the whole open hand waves side to side while a
-    smaller hop kicks one heel up, and round again. No two bounces alike. The hips go first;
-    ribs, arms, wrists and head each follow a little later (successive breaking of joints:
-    shoulder, elbow, wrist, fingers), and the two arms never match."""
+    """They have been seen. Said as a child who can't keep still, once through, then a calm loop:
+    on their toes looking at the boat; a gather, a jump with the lamp thrown up; a big wave from
+    the shoulder with the hips going the other way; a look round to Nell; a second, smaller jump
+    with a heel kicked up; the free arm comes down for Nell's hand, the face turns up to her and
+    back; then soft bounces. The hips go first and the arms, wrists and head trail them.
+    Times are seconds of the clip, which IntoTheGrave's jetty plays from the start."""
     boy = who == "twin_boy"
     big = 1.08 if boy else 1.0
-    start = going_round
-    # Height of the bounce (1 top, -1 the bottom of a landing) and how far the feet are off.
-    beat = start([(0, .9), (.36, -1.0), (.80, 1.0), (1.20, -.15), (1.46, -.65), (1.86, .6), (2.20, -.3), (AROUND, .9)])
-    # Each foot's own time off the boards: both at the big spring; then the right heel
-    # alone kicks up, and higher, on the small one.
-    air = start([(0, .5), (.22, 0), (.56, 0), (.80, 1.0), (1.04, 0), (1.66, 0), (1.86, .25), (2.04, 0), (2.28, 0), (AROUND, .5)])
-    kick = start([(0, .5), (.22, 0), (.56, 0), (.80, .9), (1.06, 0), (1.56, 0), (1.88, 1.25), (2.16, 0), (2.30, 0), (AROUND, .5)])
-    sway = start([(0, .5), (.45, .9), (1.0, -.2), (1.45, -1.0), (2.0, -.3), (AROUND, .5)])
-    pump = start([(0, .8), (.30, -.9), (.74, 1.0), (1.20, -.5), (1.50, -.8), (1.84, .45), (2.20, -.6), (AROUND, .8)])
-    late = lambda f, by: (lambda t: f(t - by))
-    hips, ribs, arm, hand, head = beat, late(beat, .05), late(beat, .10), late(beat, .17), late(beat, .13)
+    around = WHOLE_CHEER - LOOP_CHEER
     y0 = body.clips["Idle"][0]["Hips"][0].y
     top = .826 + (body.cal["Hips"][0].y - .802) * 1.6
-    k = lambda *keys: list(keys)
+    # How far the whole body is off the boards: two jumps, each a throw (a parabola).
+    jumps = ((.86, 1.30, .22 * big), (3.20, 3.58, .13 * big))
+
+    def air(t):
+        for a, b, h in jumps:
+            if a < t < b:
+                u = (t - a) / (b - a)
+                return 4 * h * u * (1 - u)
+        return 0.0
+
+    def channel(keys, loop):
+        """`keys` once through, then `loop` (said from LOOP_CHEER) round and round."""
+        said = into(keys, going_round(loop, LOOP_CHEER, around), LOOP_CHEER - .35, LOOP_CHEER, WHOLE_CHEER)
+        return lambda t: O.curve(said, t)
+
+    def keyed(spec):
+        return {k: framed(WHOLE_CHEER, v) if callable(v) else v for k, v in spec.items()}
+
+    ground = channel(
+        [(0, top + .004), (.25, top + .008), (.40, top - .02), (.66, top - .115 * big), (.86, top + .012),
+         (1.28, top), (1.42, top - .110 * big), (1.66, top + .004), (1.86, top - .030), (2.05, top + .006),
+         (2.28, top - .040), (2.50, top), (2.72, top - .020), (2.90, top - .004), (3.04, top - .085 * big),
+         (3.20, top + .010), (3.56, top), (3.70, top - .095), (3.94, top + .004), (4.16, top - .028),
+         (4.40, top), (4.65, top - .016), (WHOLE_CHEER, top - .016)],
+        [(0, top - .004), (.30, top - .044), (.60, top + .002), (.90, top - .030), (1.20, top - .004),
+         (1.50, top - .050), (1.80, top + .004), (2.10, top - .028), (around, top - .004)])
     say = dict(
         face=0,
-        x=into(k((0, 0), (.33, .008), (.9, .01)), lambda t: .044 * sway(t)),
-        z=into(k((0, 0), (.33, -.022), (.66, .024), (.9, .03)), lambda t: .020 + .010 * hips(t)),
-        y=into(k((0, y0), (.10, y0 - .004), (.34, y0 - .085), (.62, top + .012), (.9, top + .006)),
-               lambda t: top - .062 + .078 * hips(t) * big + .065 * air(t) * big),
-        tip=into(k((0, 0), (.34, 10), (.62, -2), (.9, -1)), lambda t: 2.0 - 4.0 * ribs(t)),
-        roll=into(k((0, 0), (.33, 2), (.9, -2)), lambda t: -6.0 * sway(t)),
-        bend=into(k((0, 1), (.34, 22), (.64, -10), (.9, -9)), lambda t: 1.0 - 10.0 * ribs(t)),
-        lean=into(k((0, 1), (.34, 3), (.66, -6), (.9, -6)), lambda t: 7.0 * sway(t - .08)),
-        twist=into(k((0, 3), (.34, 14), (.66, -9), (.9, -7)), lambda t: 8.0 * sway(t - .14)),
-        swell=into(k((0, 0), (.30, -3), (.72, 8), (.9, 7)), lambda t: 4.0 + 3.0 * ribs(t)),
-        shrug=into(k((0, 0), (.33, -4), (.70, 9), (.9, 7)), lambda t: 4.0 + 5.0 * arm(t)),
-        shrug_L=into(k((0, -4), (.33, -8), (.66, 15), (.9, 13)), lambda t: 12 + 4 * arm(t)),
-        shrug_R=into(k((0, 0), (.33, -2), (.8, 8)), lambda t: 2 + 6 * pump(t - .08)),
-        look=into(k((0, 0), (.33, 4), (.9, 0)), lambda t: -5.0 * sway(t - .2) - .6 * 8.0 * sway(t - .14)),
-        nod=into(k((0, 2), (.34, 12), (.64, -13), (.9, -11)), lambda t: -5.0 - 8.0 * head(t)),
-        tilt=into(k((0, 0), (.35, 4), (.9, -5)), lambda t: 7.0 * sway(t - .28)),
+        x=channel([(0, 0), (.66, -.004), (1.05, .006), (1.42, .012), (1.66, -.030), (1.92, .050), (2.20, -.032),
+                   (2.50, .030), (2.90, 0), (3.40, .012), (3.70, -.010), (4.16, .024), (4.65, .004)],
+                  [(0, .004), (.60, .040), (1.20, 0), (1.80, -.038), (around, .004)]),
+        z=channel([(0, .030), (.40, .016), (.66, -.030), (.95, .030), (1.28, .014), (1.42, -.010), (1.70, .018),
+                   (2.90, .016), (3.04, -.022), (3.35, .024), (3.70, 0), (4.65, .012)],
+                  [(0, .012), (1.2, .018), (around, .012)]),
+        y=framed(WHOLE_CHEER, lambda t: ground(t) + air(t)),
+        tip=channel([(0, 5), (.40, 7), (.66, 14), (1.00, -3), (1.42, 9), (1.70, 1), (2.90, 1), (3.04, 10),
+                     (3.38, -2), (3.70, 8), (4.0, 1), (4.65, 0)], [(0, 0), (1.2, 2), (around, 0)]),
+        roll=channel([(0, 0), (1.66, 3), (1.92, -6), (2.20, 4), (2.50, -3), (2.90, 0), (4.65, 0)],
+                     [(0, 0), (.60, -3), (1.80, 3), (around, 0)]),
+        bend=channel([(0, 6), (.30, 4), (.66, 26), (.98, -12), (1.22, -8), (1.44, 17), (1.70, -5), (1.95, -8),
+                      (2.55, -5), (2.90, -2), (3.04, 18), (3.36, -11), (3.72, 12), (3.98, -4), (4.40, -3), (4.65, -4)],
+                     [(0, -4), (.60, -2), (1.20, -5), (1.80, -2), (around, -4)]),
+        lean=channel([(0, 0), (1.45, 0), (1.70, 6), (1.97, -9), (2.24, 7), (2.52, -6), (2.90, 0), (3.4, -3),
+                      (4.0, 4), (4.65, 0)], [(0, 0), (.65, 4), (1.85, -4), (around, 0)]),
+        twist=channel([(0, -4), (.66, 4), (1.05, -8), (1.45, 4), (1.70, -12), (1.97, 10), (2.24, -10),
+                       (2.34, -6), (2.62, -20), (2.95, -18), (3.20, 6), (3.56, -5), (4.15, -4), (4.55, -17),
+                       (4.90, -12), (5.0, -6)], [(0, -6), (1.2, 2), (around, -6)]),
+        swell=channel([(0, 3), (.40, 7), (.66, -3), (1.0, 9), (1.45, 0), (1.75, 6), (3.04, 0), (3.36, 9),
+                       (3.75, 0), (4.65, 4)], [(0, 4), (.60, 7), (1.2, 3), (1.8, 6), (around, 4)]),
+        shrug=channel([(0, 2), (.66, -4), (1.0, 10), (1.45, 0), (1.75, 7), (2.90, 4), (3.04, -3), (3.38, 9),
+                       (3.75, 0), (4.65, 3)], [(0, 3), (1.2, 5), (around, 3)]),
+        shrug_L=channel([(0, 6), (.66, 0), (1.0, 17), (1.45, 8), (1.75, 14), (3.04, 6), (3.38, 16), (4.65, 12)],
+                        [(0, 12), (1.2, 14), (around, 12)]),
+        shrug_R=channel([(0, 2), (1.0, 8), (1.70, 14), (1.97, 2), (2.24, 13), (2.60, 4), (3.38, 8), (4.0, 0), (4.65, 0)],
+                        [(0, 0), (around, 0)]),
+        # Turned to the right is negative: round to Nell, back to the boat, and up to her again.
+        look=channel([(0, 2), (.40, 0), (1.45, 2), (1.75, 6), (2.02, -6), (2.28, 4), (2.34, 2), (2.60, -56),
+                      (2.90, -52), (3.12, 4), (3.70, 0), (4.12, -2), (4.45, -48), (4.90, -44), (5.0, -30)],
+                     [(0, -30), (.45, -2), (1.55, 3), (1.95, -28), (around, -30)]),
+        nod=channel([(0, -4), (.40, -10), (.66, 10), (.98, -16), (1.25, -10), (1.46, 6), (1.75, -12), (2.35, -8),
+                     (2.62, -12), (2.95, -9), (3.06, 4), (3.38, -16), (3.75, 2), (4.0, -8), (4.45, -18),
+                     (4.90, -14), (5.0, -10)], [(0, -10), (.60, -7), (1.2, -11), (1.8, -8), (around, -10)]),
+        tilt=channel([(0, 3), (.66, 0), (1.70, -6), (1.97, 8), (2.24, -6), (2.62, 8), (3.0, 4), (3.38, -5),
+                      (4.0, 0), (4.45, 9), (5.0, 3)], [(0, 3), (.80, -4), (1.9, 5), (around, 3)]),
         thumb_L=.9, thumb_R=.05,
     )
-    rise = into(k((0, LOW["rise"]), (.10, -71), (.33, -82), (.46, -30), (.60, 44), (.74, 72), (.9, 66)),
-                lambda t: 46 + 27 * big * arm(t))
-    circle = into(k((0, LOW["round"]), (.10, 28), (.33, -10), (.48, 46), (.62, 62), (.9, 56)),
-                  lambda t: 36 + 24 * sway(t - .10))
-    reach = into(k((0, .95), (.33, .965), (.47, .80), (.60, .84), (.76, .97), (.9, .93)),
-                 lambda t: .86 + .11 * hand(t))
-    up_way = lambda t: hand_way(46 + 27 * hand(t) + 8, 36 + 24 * sway(t - .18) + 5)
-    down = Vector((.10, -.98, .10))
-    first = lambda t: _mix([(0, down), (.12, Vector((.10, -.97, .16))), (.33, Vector((.05, -.97, -.24))), (.48, Vector((.10, -.72, .69))),
-                            (.62, Vector((.10, .25, .96))), (.78, Vector((.14, .93, .34)))], t)
-    left = dict(rise=rise, round=circle, reach=reach, fingers=blended(first, up_way),
-                palm=blended(lambda t: _mix([(0, Vector((-1, 0, .1))), (.33, Vector((-.98, 0, .2))), (.50, Vector((-.75, -.55, -.1))),
-                                             (.66, Vector((-.35, -.75, .55))), (.80, Vector((-.15, -.1, 1)))], t),
-                             lambda t: Vector((-.22 + .12 * sway(t - .2), -.25, 1))),
-                grip=.86,
-                elbow=ways((0, (.35, -.1, -1)), (.33, (.5, -.1, -1)), (.50, (1, -.55, -.35)), (.75, (1, -.25, -.45)), (WHOLE, (1, -.25, -.45))))
-    # The free hand, open: flung up with the spring, trailing down as the knees take the
-    # weight, then two swings side to side from the elbow, the second smaller, the wrist
-    # and fingers always a little behind. Kept high and forward, clear of whoever is beside.
-    r_up = start([(0, 48), (.34, 30), (.78, 74), (.96, 70), (1.22, 30), (1.48, 50), (1.76, 58), (2.04, 46), (2.30, 52), (AROUND, 48)])
-    r_side = start([(0, 66), (.34, 58), (.80, 44), (1.20, 62), (1.46, 34), (1.74, 82), (2.02, 46), (2.28, 74), (AROUND, 66)])
-    r_long = start([(0, .80), (.34, .70), (.80, .96), (1.22, .68), (1.48, .84), (1.76, .80), (2.04, .84), (2.30, .78), (AROUND, .80)])
-    r_way = lambda t: hand_way(min(84.0, r_up(t - .09) + 30), 66 + 1.3 * (r_side(t - .13) - 60), -1)
-    r_start = lambda t: _mix([(0, Vector((-.12, -.97, .2))), (.33, Vector((-.2, -.85, -.5))), (.48, Vector((-.3, -.35, .88))), (.64, Vector((-.3, .65, .70)))], t)
-    right = dict(rise=into(k((0, -68), (.12, -69), (.33, -72), (.48, -36), (.66, 40), (.78, 66), (.9, 70)), r_up),
-                 round=into(k((0, 40), (.12, 34), (.33, -40), (.48, 4), (.66, 36), (.9, 56)), r_side),
-                 reach=into(k((0, .94), (.33, .92), (.5, .66), (.68, .74), (.9, .88)), r_long),
-                 fingers=blended(r_start, r_way),
-                 palm=blended(lambda t: _mix([(0, Vector((1, 0, .1))), (.33, Vector((.8, 0, .55))), (.62, Vector((.4, -.2, .9)))], t),
-                              lambda t: Vector((.12 + .22 * math.sin(math.radians(r_side(t - .18) - 60) * 2), -.12, 1))),
-                 grip=into(k((0, .34), (.33, .45), (.6, .18), (.9, .04)), lambda t: .07 + .05 * hand(t - .1)),
-                 elbow=ways((0, (-.35, -.1, -1)), (.33, (-.6, -.1, -.9)), (.60, (-.9, -.6, -.2)), (WHOLE, (-.9, -.6, -.2))))
-    heel = lambda side, up: lambda t: max(0.0, 15 + (13 + 3 * side) * hips(t - .02) - 4 * side * sway(t)) + 16 * up(t)
-    lift = lambda by, much, up: framed(WHOLE, lambda t: much * max(0.0, up(t - by)) * O.ease((t - .5) / .4))
+    say = keyed(say)
+    # The lamp: out ahead to show the boat, gathered in, thrown up after the hips, down after them.
+    rise = channel([(0, 28), (.30, 38), (.66, 6), (.82, 8), (1.10, 84), (1.30, 76), (1.52, 44), (1.78, 70),
+                    (2.05, 56), (2.30, 68), (2.62, 46), (2.95, 40), (3.06, 22), (3.46, 80), (3.60, 72), (3.82, 42),
+                    (4.10, 62), (4.40, 46), (4.70, 54), (WHOLE_CHEER, 54)],
+                   [(0, 46), (.30, 30), (.60, 56), (1.20, 36), (1.50, 30), (1.80, 54), (around, 46)])
+    circle = channel([(0, 74), (.66, 66), (1.10, 56), (1.52, 62), (1.78, 40), (2.05, 68), (2.30, 44), (2.62, 62),
+                      (2.95, 66), (3.46, 50), (3.82, 60), (4.40, 66), (4.70, 58)],
+                     [(0, 56), (.60, 44), (1.20, 58), (1.80, 68), (around, 56)])
+    reach = channel([(0, .88), (.30, .92), (.66, .72), (1.10, .97), (1.52, .82), (1.78, .95), (2.62, .86),
+                     (3.06, .74), (3.46, .97), (3.82, .80), (4.10, .92), (4.70, .9)],
+                    [(0, .9), (.60, .95), (1.2, .88), (1.8, .94), (around, .9)])
+    hand_late = lambda f: (lambda t: f(max(0.0, t - .07)))
+    up = hand_late(rise)
+    round_late = hand_late(circle)
+
+    def left_way(t):
+        return hand_way(min(86.0, up(t) + 10), round_late(t) + 4)
+    fingers_l = ways(*[(f / FPS, left_way(f / FPS)) for f in range(int(round(WHOLE_CHEER * FPS)) + 1)])
+    left = dict(rise=rise, round=circle, reach=reach, fingers=fingers_l,
+                palm=ways((0, Vector((-.3, -.2, .93))), (WHOLE_CHEER, Vector((-.3, -.2, .93)))),
+                grip=.9, elbow=ways((0, (1, -.4, -.4)), (WHOLE_CHEER, (1, -.4, -.4))))
+    # The free arm: swung back in the gather, flung up after the jump, then the big wave from the
+    # shoulder (straight arm, overhead to out at the side), and down to rest under Nell's hand.
+    r_rise = channel([(0, -6), (.30, 4), (.66, -58), (.82, -50), (1.14, 64), (1.34, 46), (1.52, 4), (1.70, 22),
+                      (1.95, 66), (2.20, 2), (2.48, 64), (2.70, 24), (2.95, 16), (3.06, -36), (3.50, 56),
+                      (3.66, 36), (3.90, -4), (4.12, -46), (4.40, -76), (4.90, -78), (5.0, -76)],
+                     [(0, -76), (.60, -62), (1.20, -78), (1.80, -68), (around, -76)])
+    r_round = channel([(0, 72), (.30, 76), (.66, -30), (1.14, 8), (1.52, 12), (1.70, 4), (1.95, 6), (2.20, 18),
+                       (2.48, 4), (2.95, 30), (3.06, -20), (3.50, 8), (3.90, 30), (4.12, 16), (4.50, 46), (5.0, 40)],
+                      [(0, 40), (.60, 72), (1.20, 24), (1.80, 56), (around, 40)])
+    r_reach = channel([(0, .86), (.30, .9), (.66, .82), (1.14, .97), (1.52, .72), (1.70, .9), (1.95, .98),
+                       (2.20, .96), (2.48, .98), (2.95, .8), (3.06, .78), (3.50, .97), (3.90, .7), (4.12, .9),
+                       (4.50, .93), (5.0, .93)], [(0, .93), (around, .93)])
+    wrist_late = hand_late(r_rise)
+
+    def right_way(t):
+        if t > 4.3:
+            w = O.ease((t - 4.3) / .4)
+            return hand_way(min(70.0, wrist_late(t) + 8), 40, -1).lerp(Vector((-.08, -.96, .26)), w).normalized()
+        return hand_way(min(70.0, wrist_late(t) + 8), r_round(max(0.0, t - .1)) + 6, -1)
+
+    def right_palm(t):
+        return Vector((.15, -.4, .9)).lerp(Vector((1, 0, .15)), O.ease((t - 4.2) / .35)).normalized()
+    frames = [f / FPS for f in range(int(round(WHOLE_CHEER * FPS)) + 1)]
+    right = dict(rise=r_rise, round=r_round, reach=r_reach, fingers=ways(*[(t, right_way(t)) for t in frames]),
+                 palm=ways(*[(t, right_palm(t)) for t in frames]),
+                 grip=channel([(0, .12), (.66, .4), (1.10, .0), (2.95, .06), (3.06, .3), (3.46, .0), (4.2, .08), (4.6, .24)],
+                              [(0, .24), (1.2, .30), (around, .24)]),
+                 elbow=ways((0, (-.5, -.6, -.6)), (.66, (-.5, -.1, -.9)), (1.14, (-.9, -.4, -.2)), (4.2, (-.9, -.4, -.2)),
+                            (4.6, (-.35, -.1, -1)), (WHOLE_CHEER, (-.35, -.1, -1))))
+    left, right = keyed(left), keyed(right)
     feet = {}
-    for name, side, by, much, up in (("Left", 1, 0.0, .072, air), ("Right", -1, .03, .098, kick)):
-        feet[name + "Ball"] = stance(body, name, heel=into(k((0, 0), (.40, 0), (.62, 26), (.78, 30), (.9, 24)), heel(side, up)),
-                                     up=lift(by, much * big, up), x=framed(WHOLE, lambda t: 0))
-    return dict(length=WHOLE, loop=(START, WHOLE), say=say, lamp=True, aim=.98, wide=38, LeftArm=left, RightArm=right,
-                **{"from": [("Idle", None, 1)], **feet})
+    # Up on their toes to see; the boots leave the boards in each jump, drawn up under them.
+    base_heel = channel([(0, 24), (.30, 28), (.66, 0), (.86, 34), (1.06, 26), (1.28, 14), (1.42, 0), (1.66, 8),
+                         (2.05, 16), (2.50, 6), (2.90, 4), (3.04, 0), (3.20, 34), (3.56, 14), (3.70, 0), (3.95, 10),
+                         (4.40, 2), (4.65, 0)], [(0, 0), (.60, 9), (1.2, 0), (1.8, 9), (around, 0)])
+    for name, side, tuck in (("Left", 1, (.055, .012)), ("Right", -1, (.085, .085))):
+        def lift(t, tuck=tuck):
+            total = air(t)
+            for (a, b, h), more in zip(jumps, tuck):
+                if a < t < b:
+                    total += more * big * math.sin(math.pi * (t - a) / (b - a))
+            return total
+        # One boot leaves the boards on each step of the wave: a child can't keep both down.
+        step = lambda t, side=side: .030 * max(0.0, math.sin(math.pi * (t - (1.62 if side > 0 else 1.90)) / .28)) \
+            if (1.62 if side > 0 else 1.90) < t < (1.90 if side > 0 else 2.18) else 0.0
+        feet[name + "Ball"] = stance(body, name, heel=framed(WHOLE_CHEER, base_heel),
+                                     up=framed(WHOLE_CHEER, lambda t, lift=lift, step=step: lift(t) + step(t)),
+                                     x=framed(WHOLE_CHEER, lambda t: 0))
+    return dict(length=WHOLE_CHEER, loop=(LOOP_CHEER, WHOLE_CHEER), say=say, lamp=True, aim=1.0, wide=40,
+                LeftArm=left, RightArm=right, **{"from": [("Idle", None, 1)], **feet})
 
 
 def hand_way(rise, around, way=1):
@@ -601,7 +671,7 @@ def draw(name, spec, scene, length, folder):
         floor.location = stand((0, 0, -2.72))
         box(size=1, location=stand((0, -.2, .10)))
         bpy.context.object.scale = (2.1, .36, .06)
-        eyes = [(Vector((1.7, 1.15, 2.9)), 0), (Vector((-3.3, 1.05, .35)), 0)]
+        eyes = [(Vector((1.7, 1.15, 2.9)), 0), (Vector((-3.3, 1.05, .35)), 0), (Vector((-1.0, 1.4, 2.8)), 0), (Vector((0, 1.0, 3.3)), 0)]
     light = ring = None
     if spec.get("under"):
         bpy.ops.mesh.primitive_torus_add(major_radius=.045, minor_radius=.007)

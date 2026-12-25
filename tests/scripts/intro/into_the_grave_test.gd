@@ -61,6 +61,29 @@ func test_you_both_go_into_the_sea_together_and_then_you_swim() -> void:
 	assert_bool(_beat.prompt.is_prompting).is_true()
 
 
+func test_skipping_while_you_are_out_of_sight_gives_you_back() -> void:
+	_start()
+	var parts: Array[Node] = _beat.get_node(^"You").find_children("*", "VisualInstance3D", true, false)
+	var was: Array[int] = []
+	for part: Node in parts:
+		was.append((part as VisualInstance3D).layers)
+	var first: VisualInstance3D = parts[0] as VisualInstance3D
+	var hidden: bool = false
+	for tick: int in 2400:
+		if first.layers == 0:
+			hidden = true
+			break
+		_carry_on()
+		await physics_ticks(_runner, 1)
+	assert_bool(hidden).is_true()
+
+	_beat.skip()
+	await physics_ticks(_runner, 60)
+
+	for i: int in parts.size():
+		assert_int((parts[i] as VisualInstance3D).layers).is_equal(was[i])
+
+
 func test_he_says_each_thing_once_and_in_order() -> void:
 	_start()
 	var said: Array[StringName] = []

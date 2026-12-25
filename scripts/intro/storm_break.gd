@@ -147,6 +147,7 @@ func begin() -> bool:
 	cue.tween_callback(_brace)
 	cue.tween_method(_struggle, 0.0, 1.0, 4.8)
 	cue.tween_callback(_ignite)
+	cue.tween_callback(_last.stand_ready)
 	cue.tween_method(_reveal, 0.0, 1.0, 5.6)
 	cue.tween_callback(_on_the_jetty)
 	cue.tween_method(_fog_lets_go, 0.0, 1.0, FOUND)
