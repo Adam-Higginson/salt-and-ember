@@ -2863,7 +2863,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if move in SEATED_CLIPS or move.begins_with(BENCH_CLIPS):
 				var fitted: Animation = library.get_animation(move)
 				# Planted feet stay planted while the body goes down or up, or rocks where it sits:
-				# a seated moment says where. The arrival walks up first, so it has no one place.
+				# a seated moment says where. The arrival (-1) walks up to its seat first.
 				var seated_at: float = 0.0
 				if move == &"Sitting_Enter":
 					seated_at = fitted.length
@@ -2995,13 +2995,15 @@ static func _rest_hands(clip: Animation, degrees: float, move: StringName = &"Si
 			clip.track_set_key_value(track, key, rest_key * Quaternion(axis, deg_to_rad(angle)))
 
 
-## Brings the ankles in to [param apart] metres, under the knees, as far as the body is seated.
-## Give [param seated_at], a seated moment of a clip whose feet are planted, and each foot moves by
-## what it takes there all the way through, so it doesn't slide when the hips move. A clip that
-## goes between sitting and standing also takes the [param stance] it stands in: at its other end
-## the feet are as far apart as they are there, and each foot gets from one place to the other in
-## the air: during the step the clip gives it, or in a small one of its own while the seat has the
-## weight. Otherwise the hips, the height of the feet and the way they point stay as they were.
+## Brings the ankles in to [param apart] metres when seated, under the knees. [param seated_at] is a
+## seated moment of the clip: each foot moves by what it takes there all the way through, so it
+## doesn't slide when the hips move. A foot that has to change places does it in the air:
+## [br]- a clip between sitting and standing also takes the [param stance] it stands in, and at its
+## other end the feet are as far apart as they are there. They change during the step the clip
+## gives them, or in a small one of their own while the seat has the weight.
+## [br]- a clip that walks up and ends seated has a [param seated_at] of -1. Its feet are left alone
+## until the last step each of them takes.
+## [br]Otherwise the hips, the height of the feet and the way they point stay as they were.
 static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float, seated_at: float,
 		stance: Animation = null) -> void:
 	var hips: int = rig.find_bone("Hips")
@@ -3017,22 +3019,28 @@ static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float, seated_at:
 	var above: Dictionary[int, int] = _tracks_between(clip, rig, -1, hips)
 	var frames: int = maxi(ceili(clip.length * 30.0), 1)
 	var turned: Dictionary[String, Array] = {}
-	# How far each foot moves outward at the seated moment and at the standing one.
+	var sat: float = clip.length if seated_at < 0.0 else seated_at
+	# How far each foot moves outward once seated, and before the step that takes it there.
 	var seated_step: Dictionary[String, float] = {}
-	var standing_step: Dictionary[String, float] = {}
-	# Where the clip carries a foot from and to, for one that steps by itself.
+	var first_step: Dictionary[String, float] = {}
+	# When that step begins, and where the clip carries the foot from and to.
+	var leaves: Dictionary[String, float] = {}
 	var from: Dictionary[String, Vector3] = {}
 	var travel: Dictionary[String, Vector3] = {}
 	for side: String in ["Left", "Right"]:
+		seated_step[side] = apart * 0.5 - _ankle_out(clip, rig, side, sat)
+		var begins: float = -1.0
 		if seated_at < 0.0:
-			break
-		seated_step[side] = apart * 0.5 - _ankle_out(clip, rig, side, seated_at)
-		standing_step[side] = seated_step[side]
-		if stance != null:
-			standing_step[side] = (_ankle_out(stance, rig, side, 0.0)
-					- _ankle_out(clip, rig, side, clip.length - seated_at))
-			from[side] = _ankle_ground(clip, rig, side, clip.length - seated_at)
-			travel[side] = _ankle_ground(clip, rig, side, seated_at) - from[side]
+			begins = _last_step(clip, rig, side)
+			first_step[side] = 0.0
+		elif stance != null:
+			begins = clip.length - seated_at
+			first_step[side] = (_ankle_out(stance, rig, side, 0.0)
+					- _ankle_out(clip, rig, side, begins))
+		if begins >= 0.0:
+			leaves[side] = begins
+			from[side] = _ankle_ground(clip, rig, side, begins)
+			travel[side] = _ankle_ground(clip, rig, side, sat) - from[side]
 	# Looked up once: the bench clips are thousands of frames between them.
 	var rests: Dictionary[String, Vector3] = {}
 	for joint: String in tracks:
@@ -3057,20 +3065,18 @@ static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float, seated_at:
 			var hip: Vector3 = pelvis * rests[thigh]
 			var knee: Vector3 = hip + thigh_turn * rests[shin]
 			var ankle: Vector3 = knee + shin_turn * rests[foot]
-			var down: float = -(knee - hip).normalized().y
-			var seated: float = 1.0 - smoothstep(0.4, 0.9, down)
-			var step: float = (apart * 0.5 - ankle.dot(out)) * seated
+			var step: float = seated_step[side]
 			var lift: float = 0.0
 			if travel.has(side) and travel[side].length() > OWN_STEP:
 				var gone: Vector3 = _ankle_ground(clip, rig, side, at) - from[side]
-				step = lerpf(standing_step[side], seated_step[side],
-						clampf(gone.dot(travel[side]) / travel[side].length_squared(), 0.0, 1.0))
+				var part: float = gone.dot(travel[side]) / travel[side].length_squared()
+				if seated_at < 0.0 and at <= leaves[side]:
+					part = 0.0
+				step = lerpf(first_step[side], seated_step[side], clampf(part, 0.0, 1.0))
 			elif travel.has(side):
-				var part: float = 1.0 - clampf((absf(at - seated_at) - 0.1) / 0.3, 0.0, 1.0)
-				step = lerpf(standing_step[side], seated_step[side], smoothstep(0.0, 1.0, part))
-				lift = sin(part * PI) * minf(absf(standing_step[side] - seated_step[side]), 0.025)
-			elif seated_step.has(side):
-				step = seated_step[side]
+				var part: float = 1.0 - clampf((absf(at - sat) - 0.1) / 0.3, 0.0, 1.0)
+				step = lerpf(first_step[side], seated_step[side], smoothstep(0.0, 1.0, part))
+				lift = sin(part * PI) * minf(absf(first_step[side] - seated_step[side]), 0.025)
 			var goal: Vector3 = ankle + out * step + Vector3.UP * lift
 			var bent: Vector3 = _elbow_between(hip, goal, knee, knee.distance_to(hip),
 					ankle.distance_to(knee))
@@ -3089,6 +3095,20 @@ static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float, seated_at:
 			var turn: Quaternion = turned[joint][frame]
 			clip.rotation_track_insert_key(tracks[joint], minf(frame / 30.0, clip.length),
 					turn.normalized())
+
+
+# When a foot leaves the ground for the last place it comes to in a clip, or -1 if it is there all
+# the way through.
+static func _last_step(clip: Animation, rig: Skeleton3D, side: String) -> float:
+	var ends: Vector3 = _ankle_ground(clip, rig, side, clip.length)
+	var after: Vector3 = ends
+	for frame: int in range(floori(clip.length * 30.0), -1, -1):
+		var here: Vector3 = _ankle_ground(clip, rig, side, frame / 30.0)
+		# Still, and somewhere else.
+		if here.distance_to(ends) > OWN_STEP and (frame == 0 or here.distance_to(after) < 0.001):
+			return frame / 30.0
+		after = here
+	return -1.0
 
 
 # How far out to its own side of the middle of the hips an ankle is, at one moment.

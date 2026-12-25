@@ -1242,13 +1242,13 @@ func _arm_clip(side: String, turn: Quaternion) -> Animation:
 
 
 # The seated clips were made with the feet twice as wide as the knees (#1006). Bringing them in
-# mustn't lift them, turn them, or move anybody who is standing.
+# mustn't lift them or turn them.
 func test_seated_feet_come_in_under_the_knees_and_stay_on_the_floor() -> void:
 	var rig: Skeleton3D = _leg_rig()
 	var sat: Animation = _leg_clip([PI * 0.5, PI * 0.5])
 	_pose_from(rig, sat)
 	var before: Dictionary[String, Transform3D] = _feet(rig)
-	CharacterModel.tuck_feet(sat, rig, 0.2, -1.0)
+	CharacterModel.tuck_feet(sat, rig, 0.2, 0.0)
 	for at: float in [0.0, 0.5, 1.0]:
 		_pose_from(rig, sat, at)
 		var after: Dictionary[String, Transform3D] = _feet(rig)
@@ -1256,13 +1256,6 @@ func test_seated_feet_come_in_under_the_knees_and_stay_on_the_floor() -> void:
 		for side: String in ["Left", "Right"]:
 			assert_float(after[side].origin.y).is_equal_approx(before[side].origin.y, 0.001)
 			assert_bool(after[side].basis.is_equal_approx(before[side].basis)).is_true()
-
-	var stood: Animation = _leg_clip([0.1, 0.1])
-	_pose_from(rig, stood)
-	before = _feet(rig)
-	CharacterModel.tuck_feet(stood, rig, 0.2, -1.0)
-	_pose_from(rig, stood)
-	assert_vector(_feet(rig)["Left"].origin).is_equal_approx(before["Left"].origin, Vector3.ONE * 0.001)
 
 
 # Sitting down: each foot moves by the same step on every frame, so one that was planted still is.
@@ -1307,6 +1300,31 @@ func test_a_foot_that_changes_place_as_someone_sits_down_is_lifted_there() -> vo
 			assert_float(foot.y - before[frame].y).is_greater(0.005)
 	assert_vector(_feet(rig)["Left"].origin).is_equal_approx(
 			before[30] + Vector3.LEFT * 0.06, Vector3.ONE * 0.001)
+
+
+# When the clip itself moves a foot, to sit down (1) or to arrive (-1), the foot changes places
+# during that move and at no other time.
+func test_a_foot_the_clip_already_moves_changes_place_only_as_it_moves() -> void:
+	for seated_at: float in [1.0, -1.0]:
+		var rig: Skeleton3D = _leg_rig()
+		var clip: Animation = _leg_clip([0.8, PI * 0.5])
+		# Still for the first half, and again at the end.
+		for track: int in clip.get_track_count():
+			clip.track_insert_key(track, 0.5, clip.track_get_key_value(track, 0))
+			clip.track_insert_key(track, 0.8, clip.track_get_key_value(track, 2))
+		var before: Array[Vector3] = []
+		for frame: int in 31:
+			_pose_from(rig, clip, frame / 30.0)
+			before.append(_feet(rig)["Left"].origin)
+		CharacterModel.tuck_feet(clip, rig, 0.2, seated_at, _leg_clip([0.1, 0.1]))
+		for frame: int in 31:
+			_pose_from(rig, clip, frame / 30.0)
+			var foot: Vector3 = _feet(rig)["Left"].origin
+			assert_float(foot.y).is_equal_approx(before[frame].y, 0.001)
+			if frame <= 15:
+				assert_float(foot.x).is_equal_approx(before[frame].x, 0.001)
+			elif frame >= 24:
+				assert_float(foot.x).is_equal_approx(before[frame].x - 0.06, 0.001)
 
 
 # The stance in a person's cast file reaches their seated clips and no others, and they stand up
