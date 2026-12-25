@@ -17,7 +17,7 @@ const REST: Vector3 = Vector3(-0.008, 0.005, -0.8)
 const HANDLE_RADIUS: float = 0.012
 ## How far round to your right the handle is turned, in degrees: towards you, and
 ## across enough that your wrist stays straight taking it.
-const ANGLE: float = 100.0
+const ANGLE: float = 80.0
 ## How far her hand drops from under the knife as you take it, in metres.
 const SINK: float = 0.09
 ## How big the knife is in a hand.
@@ -216,7 +216,7 @@ func _pass() -> void:
 		_fist.carries_at = _took
 		_fist.carries = _knife
 		_taken = true)
-	_steps.tween_property(self, "_leave", 1.0, 0.35)
+	_steps.tween_property(self, "_leave", 1.0, 0.55)
 	_steps.parallel().tween_property(self, "_meet", 0.0, 0.8).set_delay(0.2)
 	_steps.tween_property(_palm, "amount", 0.0, 0.6)
 

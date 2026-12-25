@@ -341,7 +341,9 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	# the raised hands and the top of the shot, including the handle.
 	var extent: Vector3 = _bounds_of(_turn).size
 	var span: float = maxf(extent.y, Vector2(extent.x, extent.z).length())
-	_upright = _turn.basis.scaled(Vector3.ONE * (0.46 / maxf(0.46, span)))
+	var yaw: float = _treasure.get_meta(&"yaw", 0.0)
+	_upright = Basis(Vector3.UP, deg_to_rad(yaw)) \
+			* _turn.basis.scaled(Vector3.ONE * (0.46 / maxf(0.46, span)))
 	_show_time = -rise_seconds - (0.65 if _chest != null else 0.0)
 	_lift = 1.0
 	if is_instance_valid(_chest) and not is_skipping():
@@ -423,6 +425,7 @@ static func make_item_treasure(item: Item) -> Node3D:
 		# Something already upright rests on the hands, clear of your face.
 		(treasure.get_node(^"Turn") as Node3D).position.y = size.y * 0.5
 	treasure.set_meta(&"handle", item.hold_up_handle)
+	treasure.set_meta(&"yaw", item.hold_up_yaw_degrees)
 	return treasure
 
 

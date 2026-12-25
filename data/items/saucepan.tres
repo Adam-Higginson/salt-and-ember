@@ -15,3 +15,4 @@ capacity = 3
 vessel_shape = 3
 hold_up_turn_degrees = -90.0
 hold_up_handle = 0.2
+hold_up_yaw_degrees = 90.0

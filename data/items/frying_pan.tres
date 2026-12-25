@@ -18,3 +18,4 @@ parry_seconds = 0.3
 perfect_parry_seconds = 0.12
 hold_up_turn_degrees = -90.0
 hold_up_handle = 0.2
+hold_up_yaw_degrees = 90.0

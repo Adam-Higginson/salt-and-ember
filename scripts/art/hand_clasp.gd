@@ -16,6 +16,9 @@ const LIMITS: Vector3 = Vector3(96, 108, 78)
 const THUMB_LIMITS: Vector3 = Vector3(52, 60, 75)
 ## The thumb's root bends this far when it has to reach further down a handle.
 const THUMB_REACH: float = 70.0
+## How close in the thumb's path runs when it is told where to press (see
+## [member thumb_on]), as a share of the fingers'.
+const THUMB_HUG: float = 0.75
 ## Degrees between tries at closing a joint.
 const TRY: float = 1.5
 ## The furthest a handle lies off square across the palm, in degrees.
@@ -286,6 +289,11 @@ func _oppose(rig: Skeleton3D, from_hand: Transform3D, up: float, near: float) ->
 		Vector3(-ahead * near * 0.45, up, near),
 		Vector3(ahead * near * 0.75, up, near * 0.9),
 	])
+	# Told where to press, it presses there: its pad in against the handle, not
+	# hanging under it.
+	if thumb_on >= 0.0:
+		for i: int in 3:
+			round_it[i] = Vector3(round_it[i].x * THUMB_HUG, round_it[i].y, round_it[i].z * THUMB_HUG)
 	for joint: int in [1, 2, 3]:
 		var bone: int = _joint(rig, THUMB, joint)
 		var rest: Transform3D = above * rig.get_bone_rest(bone)
