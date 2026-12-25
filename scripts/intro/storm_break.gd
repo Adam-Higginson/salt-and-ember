@@ -147,6 +147,7 @@ func begin() -> bool:
 	cue.tween_callback(_brace)
 	cue.tween_method(_struggle, 0.0, 1.0, 4.8)
 	cue.tween_callback(_ignite)
+	cue.tween_callback(_last.stand_ready)
 	cue.tween_method(_reveal, 0.0, 1.0, 5.6)
 	cue.tween_callback(_on_the_jetty)
 	cue.tween_method(_fog_lets_go, 0.0, 1.0, FOUND)
@@ -421,7 +422,7 @@ func _something_heard(t: float) -> void:
 func _on_the_jetty() -> void:
 	_last.ready_clem()
 	_last.ready_nell()
-	_last.raise_lamp(&"worried", &"Lamp_Wave")
+	_last.raise_lamp(&"smile", &"Lamp_Cheer")
 	_said = 0
 	storm.closing_seconds = 0.0
 	storm.fog = 1.0

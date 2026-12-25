@@ -71,6 +71,18 @@ GLIDE = dict(both(arm=(0.16, -0.10, 1), fore=(-0.10, -0.06, 1), hand=(-0.12, -0.
 SETTLED = set()
 
 CLIPS = {
+    # Sat on the low thwart while the boat drifts: a bench that low brings the knees up, so
+    # the feet go well out in front, apart and flat, the back stays long and a hand rests
+    # on the wood either side. Looks about a little as it breathes.
+    "Thwart_Sit": (True, [
+        (0, dict(la=(0.30, 0.08, -1), lf=(0.14, -0.08, -1), lh=(0.35, -0.75, -0.35),
+                 ra=(-0.46, 0.12, -1), rf=(-0.16, -0.14, -1), rh=(-0.25, -0.8, -0.4),
+                 lt=(0.20, -1, -0.06), ls=(0.06, -0.34, -0.94), lo=(0.16, -0.9, -0.40),
+                 rt=(-0.24, -1, 0.02), rs=(-0.08, -0.26, -0.96), ro=(-0.24, -0.9, -0.40),
+                 tip=3, bend=9, nod=10, turn=-4, hips=(0, 0, -0.34))),
+        (44, dict(bend=12, nod=13, turn=3, lean=1.5)),
+        (86, dict(bend=8, nod=7, turn=8, lean=-1)),
+        (132, dict(bend=9, nod=10, turn=-4, lean=0))]),
     # One stroke: glide, sweep, gather, kick.
     "Swim_Kick": (True, [
         (0, GLIDE),

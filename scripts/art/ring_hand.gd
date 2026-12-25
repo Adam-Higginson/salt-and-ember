@@ -17,13 +17,14 @@ var _lies: Transform3D
 
 
 ## Closes [param figure]'s left hand on a ring. [param under] keeps the mark the
-## hand is closed about. Null for a figure without fingers (the greybox).
-static func take(figure: CharacterModel, under: Node) -> RingHand:
+## hand is closed about. [param thumb] is where the thumb presses
+## ([member HandClasp.thumb_on]). Null for a figure without fingers (the greybox).
+static func take(figure: CharacterModel, under: Node, thumb: float = -1.0) -> RingHand:
 	if figure == null or figure.skeleton == null:
 		return null
 	var mark: Marker3D = Marker3D.new()
 	under.add_child(mark)
-	var clasp: HandClasp = HandClasp.close_on(figure, true, mark, WIRE)
+	var clasp: HandClasp = HandClasp.close_on(figure, true, mark, WIRE, thumb)
 	if clasp == null:
 		mark.queue_free()
 		return null
@@ -33,6 +34,7 @@ static func take(figure: CharacterModel, under: Node) -> RingHand:
 	ring._lies = clasp.handle_place()
 	ring._hand = BoneAttachment3D.new()
 	ring._hand.bone_name = figure.bone_name("hand_l")
+	ring._hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	figure.skeleton.add_child(ring._hand)
 	return ring
 

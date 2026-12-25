@@ -5,8 +5,9 @@ extends Control
 ## itself), and the [code]Picture[/code] child shows what it draws. Put it
 ## as the first child of a [Stage].
 ##
-## The set is drawn at the window's full size, like the rest of the game's
-## 3D, and only while the stage is up.
+## The set fills the window and follows the resolution and render scale, like the
+## rest of the game's 3D ([method GameSettings.view_scale], #1019). It is only
+## drawn while the stage is up.
 
 @onready var _world: SubViewport = $World
 @onready var _picture: TextureRect = $Picture
@@ -14,8 +15,9 @@ extends Control
 
 func _ready() -> void:
 	_picture.texture = _world.get_texture()
-	get_window().size_changed.connect(_fit)
-	_fit()
+	add_to_group(GameSettings.VIEWS)
+	get_window().size_changed.connect(refit_view)
+	refit_view()
 	var stage: Stage = get_parent() as Stage
 	if stage != null:
 		stage.opened.connect(_set_drawing.bind(true))
@@ -23,8 +25,10 @@ func _ready() -> void:
 		_set_drawing(stage.is_open)
 
 
-func _fit() -> void:
+## Fits the set to the window and the picture settings as they are now.
+func refit_view() -> void:
 	_world.size = get_window().size
+	GameSettings.fit_view(_world)
 
 
 func _set_drawing(drawing: bool) -> void:

@@ -140,6 +140,33 @@ func test_the_game_refits_it_when_what_it_covers_changes_size() -> void:
 	assert_float(_drawn_at()).is_equal_approx(0.75, 0.001)
 
 
+func test_a_stage_and_a_window_pane_follow_it_as_it_changes() -> void:
+	var view: StageView = auto_free(StageView.new())
+	var world: SubViewport = SubViewport.new()
+	world.name = "World"
+	view.add_child(world)
+	var picture: TextureRect = TextureRect.new()
+	picture.name = "Picture"
+	view.add_child(picture)
+	add_child(view)
+	var pane: PortalWindow = auto_free(PortalWindow.new())
+	pane.resolution = 1.0
+	add_child(pane)
+	GameSettings.set_render_scale(1.0)
+	var whole: Vector2i = pane.view_pixels()
+	assert_vector(whole).is_equal(get_tree().root.size)
+
+	GameSettings.set_resolution(1080)
+
+	assert_float(world.scaling_3d_scale).is_equal_approx(0.5, 0.001)
+	assert_int(world.scaling_3d_mode).is_equal(Viewport.SCALING_3D_MODE_FSR)
+	assert_vector(pane.view_pixels()).is_equal(whole / 2)
+	# More than the window's own size is for the main view alone.
+	GameSettings.set_resolution(Resolution.NATIVE)
+	GameSettings.set_render_scale(1.5)
+	assert_float(world.scaling_3d_scale).is_equal_approx(1.0, 0.001)
+
+
 func test_a_window_size_is_kept_from_one_run_to_the_next() -> void:
 	var file: ConfigFile = ConfigFile.new()
 	file.set_value("display", "window", Vector2i(1600, 900))

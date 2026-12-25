@@ -13,6 +13,7 @@ const House = preload("res://scripts/night/night_house.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Visitor = preload("res://scripts/night/night_visitor.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
+const DoorPull = preload("res://scripts/night/door_pull.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const PEAL: AudioStream = preload("res://assets/audio/intro/island_bells.mp3")
@@ -31,10 +32,25 @@ const UNDER_THE_DOOR: Vector3 = Vector3(-1.6, 4.0, -1.2)
 const ASLEEP: Color = Color(0.6, 0.68, 0.95)
 const TWIN_PILLOW: Vector3 = Vector3(0.36, 4.32, -3.3)
 const INSIDE: Vector3 = Vector3(0.53, 0.02, -3.05)
-const LEAVING_EYE: Vector3 = Vector3(-1.95, 1.72, 0.55)
-const LEAVING_TARGET: Vector3 = Vector3(0.25, 1.0, -3.7)
+# Nearly square on to the front door, so she is seen against it and through it.
+const LEAVING_EYE: Vector3 = Vector3(-0.55, 1.72, 0.75)
+const LEAVING_TARGET: Vector3 = Vector3(0.5, 1.02, -3.8)
+# Where she stands to open the door, and just past it, where she turns to pull it shut.
+# Off into the rain: down the steps and away, left of the flower pots, which hide
+# whoever walks behind them.
+const WAY_OUT: Array[Vector3] = [Vector3(0.65, 0, -4.6), Vector3(0.65, 0, -6.3),
+		Vector3(2.3, 0, -9.0)]
 const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
+## How near the front door her lantern lights the far side of it too.
+const SPILL_REACH: float = 3.0
+## Where Nell's lamp hand is held as they walk, and how far the arm goes to it.
+const LAMP_GRIP: Vector3 = Vector3(-0.36, 0.95, -0.3)
+const LAMP_REACH: float = 0.45
+## The same by the front door: up clear of the window seat, and back off the wall, where the
+## lamp and the rod it hangs by would be inside the plaster.
+const DOOR_GRIP: Vector3 = Vector3(-0.42, 1.14, -0.08)
+const DOOR_REACH: float = 0.9
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 
 ## Everything between Nell leaving and Vale getting you out.
@@ -54,6 +70,10 @@ var _nell_walk: GroundWalker
 var _supper: Node
 var _stage: NightStage = NightStage.new()
 var _lamp: Lantern
+# Where their lantern arm is held.
+var _grip: Marker3D
+## The lantern's light as it falls through the front door, on the other side of it.
+var _spill: OmniLight3D
 var _leaving: bool = false
 var _heard_song: bool = false
 var _alarm: AudioStreamPlayer
@@ -340,19 +360,28 @@ func _left_behind(previous: Camera3D) -> void:
 	await _stage.say(&"whatever")
 	await _wait(0.7)
 	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
-	_nell.face_towards(_house.to_global(THRESHOLD))
-	await _stage.latch()
-	await _wait(0.3)
-	_stage.open_door()
-	_sound(GUST, -6.0, 1.42)
-	_stage.storm.strike(1.0, -7.0)
-	await _wait(0.6)
-	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 1.7)
-	await _wait(0.62)
-	_stage.send_outside(_nell, PackedVector3Array([Vector3(0.72, 0, -5.4),
-			Vector3(1.0, 0, -6.6), Vector3(2.6, 0, -6.65), Vector3(8.0, 0, -6.3)]), 1.7)
-	await _wait(3.6)
-	set_process(false)
+	# Up to the door, its ring in their hand, out into the rain and gone (#995).
+	_move_lamp_arm(DOOR_GRIP, DOOR_REACH, 0.0)
+	_stage.send(_nell, PackedVector3Array([DoorPull.STAND]), 1.3, Vector3.FORWARD)
+	while _nell_walk.is_walking:
+		await get_tree().process_frame
+	await _wait(0.2)
+	await _open_by_hand()
+	# Down again once they are past the seat.
+	_move_lamp_arm(LAMP_GRIP, LAMP_REACH, 0.35)
+	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.4), THRESHOLD]), 1.2,
+			Vector3.ZERO, true)
+	while _nell_walk.is_walking:
+		await get_tree().process_frame
+	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.25, Vector3.ZERO, true)
+	_warmth_behind()
+	# Out to the side, where it is the last thing seen going into the dark.
+	create_tween().tween_property(_grip, "position", Vector3(-0.46, 1.28, -0.12), 0.7) \
+			.set_trans(Tween.TRANS_SINE)
+	await _wait(3.8)
+	# The wind takes it and bangs it to behind them.
+	_sound(GUST, -4.0, 1.2)
+	await _stage.shut_door()
 	_nell_walk.stop()
 	_nell_walk.follow_ground = false
 	_cook.reach = 0.0
@@ -361,7 +390,6 @@ func _left_behind(previous: Camera3D) -> void:
 	_nell.set_present(false)
 	_cook.outfit_name = &""
 	_lamp.queue_free()
-	await _stage.shut_door()
 	await _wait(1.1)
 	await _stage.latch()
 	if is_instance_valid(_alarm):
@@ -373,12 +401,64 @@ func _left_behind(previous: Camera3D) -> void:
 	previous.make_current()
 
 
+func _move_lamp_arm(to: Vector3, reach: float, after: float) -> void:
+	var move: Tween = create_tween().set_parallel()
+	move.tween_property(_grip, "position", to, 0.6).set_trans(Tween.TRANS_SINE).set_delay(after)
+	move.tween_property(_cook, "reach", reach, 0.6).set_trans(Tween.TRANS_SINE).set_delay(after)
+
+
+# Takes the ring, turns it and pulls, stepping back, then leaves the door to the wind.
+func _open_by_hand() -> void:
+	var animator: CrewAnimator = _nell.get_node(^"Animator") as CrewAnimator
+	_cook.watch = null
+	if not animator.direct(DoorPull.CLIP, &"hold"):
+		_stage.open_door()
+		return
+	# The clip holds the lamp arm itself, bent and with the hand right. The game's hold
+	# would pull it straight and turn the hand about.
+	create_tween().tween_property(_cook, "reach", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	var ring: Node3D = _stage.facade.door_ring()
+	var rest: Transform3D = ring.transform
+	var latched: bool = false
+	var pulling: bool = false
+	var t: float = 0.0
+	var length: float = _cook.clip_length(DoorPull.CLIP)
+	while t < length - 0.02:
+		await get_tree().physics_frame
+		# physics_frame still fires while the game is paused.
+		if get_tree().paused:
+			continue
+		t = minf(maxf(t + get_physics_process_delta_time(), _cook.clip_time()), length)
+		_nell.global_position = _house.to_global(
+				DoorPull.STAND + DoorPull.STEP_BACK * DoorPull.pulled(t))
+		DoorPull.turn_ring(ring, rest, t)
+		if not latched and t >= DoorPull.LATCH_AT:
+			latched = true
+			_stage.latch()
+		if t >= DoorPull.PULL_FROM and t < DoorPull.LET_GO:
+			if not pulling:
+				pulling = true
+				_stage.storm.door(true)
+				_sound(GUST, -6.0, 1.42)
+				_stage.storm.strike(1.0, -7.0)
+			_stage.facade.drag_door(DoorPull.PULL_ANGLE * DoorPull.pulled(t))
+		elif t >= DoorPull.LET_GO and pulling:
+			pulling = false
+			_stage.facade.swing_door(true)
+	ring.transform = rest
+	_nell.reset_physics_interpolation()
+	animator.release_pose()
+	# At once, or the walk lets the arm drop onto the seat as it takes over.
+	_cook.reach = DOOR_REACH
+
+
 func _hold_lamp() -> void:
 	var grip: Marker3D = Marker3D.new()
 	_nell.get_node(^"Model").add_child(grip)
-	grip.position = Vector3(-0.36, 0.95, -0.3)
+	grip.position = LAMP_GRIP
+	_grip = grip
 	_cook.reach_for = grip
-	_cook.reach = 0.45
+	_cook.reach = LAMP_REACH
 	_cook.hand_grip = 1.0
 	set_process(true)
 
@@ -439,12 +519,50 @@ func _head(model: CharacterModel, fallback: Vector3) -> Vector3:
 
 
 
+# Carried after the pose is final each frame, or the lantern trails their hand by one.
+# Their body may not be there yet when they pick it up, or at all without the art.
 func _process(_delta: float) -> void:
+	if not is_instance_valid(_cook) or _cook.skeleton == null:
+		_carry_lamp()
+	elif not _cook.skeleton.skeleton_updated.is_connected(_carry_lamp):
+		_cook.skeleton.skeleton_updated.connect(_carry_lamp)
+
+
+func _carry_lamp() -> void:
+	if not is_instance_valid(_lamp) or _lamp.is_queued_for_deletion():
+		return
 	var hand: Node3D = _cook.left_hand
-	if is_instance_valid(hand):
-		_lamp.global_position = hand.to_global(_cook.palm_contact(true))
-	else:
-		_lamp.global_position = _nell.to_global(Vector3(-0.36, 0.92, -0.23))
+	var at: Vector3 = hand.to_global(_cook.palm_contact(true)) if is_instance_valid(hand) \
+			else _nell.to_global(Vector3(-0.36, 0.92, -0.23))
+	# Where she is drawn, not where the last tick put her: unless she has just been put
+	# somewhere else, when what is drawn is still behind.
+	var drawn: Transform3D = _nell.get_global_transform_interpolated()
+	if drawn.origin.distance_to(_nell.global_position) > 0.5:
+		drawn = _nell.global_transform
+	_lamp.global_position = drawn * _nell.to_local(at)
+	_spill_through_door()
+
+
+# The house and the island are two places joined at the door. The lantern lights both, or
+# Nell goes dark for a moment as she crosses.
+func _spill_through_door() -> void:
+	var light: OmniLight3D = _lamp.get_node(^"Light") as OmniLight3D
+	if not is_instance_valid(_spill):
+		_spill = light.duplicate() as OmniLight3D
+		_spill.set_script(null)
+		_spill.top_level = true
+		_lamp.add_child(_spill)
+	# The house is high above the island: which side she is on is plain from her height.
+	var outside: bool = _house.to_local(_nell.global_position).y < -10.0
+	var at: Vector3 = light.global_position
+	var indoors: Vector3 = _stage.facade.indoors(at) if outside else at
+	_spill.global_position = indoors if outside else _stage.facade.outdoors(at)
+	_spill.light_energy = light.light_energy
+	_spill.light_color = light.light_color
+	_spill.omni_range = light.omni_range
+	# Only by the door: nothing of it reaches through a wall.
+	_spill.visible = light.visible \
+			and _house.to_local(indoors).distance_to(THRESHOLD + Vector3.UP) < SPILL_REACH
 
 
 func _dim_rooms() -> void:
@@ -484,8 +602,27 @@ func _dim_rooms() -> void:
 	_lamp.light_energy = 1.7
 	_lamp.light_range = 3.1
 	_lamp.casts_shadows = false
+	# It is put in her hand every frame. Eased between ticks it trails her: left hanging as
+	# she turns, and left indoors as she goes out through the door.
+	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_lamp)
 	_lamp.global_position = _house.to_global(Vector3(-0.07, 1.33, -3.67))
+
+
+# The room's light doesn't reach the island, so as she crosses, the same warmth is at her back
+# out there, and she walks out of it.
+func _warmth_behind() -> void:
+	var warmth: OmniLight3D = OmniLight3D.new()
+	warmth.light_color = Color("ffc28a")
+	warmth.light_energy = 0.4
+	warmth.omni_range = 2.8
+	warmth.light_volumetric_fog_energy = 0.0
+	add_child(warmth)
+	warmth.global_position = _stage.facade.outdoors(_house.to_global(Vector3(0.2, 1.7, -3.2)))
+	warmth.reset_physics_interpolation()
+	var fade: Tween = create_tween()
+	fade.tween_property(warmth, "light_energy", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	fade.tween_callback(warmth.queue_free)
 
 
 func _flash() -> void:

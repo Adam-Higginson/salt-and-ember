@@ -4,6 +4,7 @@ extends Node3D
 ## complete the boundary, including the drop from the high side of the wood.
 
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
+const LampLighting = preload("res://scripts/intro/lamp_lighting.gd")
 const TALK: StringName = &"wood_gate"
 const OPEN_ANGLE: float = -108.0
 const SWING_SECONDS: float = 1.38
@@ -24,6 +25,7 @@ var keeper: Crewmate = null:
 		keeper = who
 
 var _own_talk: StringName = &""
+var _lighting: LampLighting = null
 var _outline: PackedVector2Array = PackedVector2Array()
 var _opening: bool = false
 var _armed: bool = false
@@ -86,6 +88,11 @@ func _physics_process(delta: float) -> void:
 		_leaf.rotation.y = 0.035 * sin(strength * TAU * 2.0) * strength
 
 
+## Whether the keeper is lighting your lamp: nothing else should pose or turn them.
+func is_lighting() -> bool:
+	return is_instance_valid(_lighting)
+
+
 ## Only let companions through once the moving gate has cleared the path.
 func is_clear() -> bool:
 	return Game.pockets.wood_unlocked() and not _opening
@@ -109,7 +116,7 @@ func _use_prompt(who: Player3D) -> String:
 	return "Unlock with Old Woodland Key" if held != null and held.item.id == Pockets.WOODLAND_KEY else ""
 
 
-# With Clem here, show the lamp. Without one, Clem says why not.
+# With Clem here, show them the lamp. Without one, Clem says why not.
 func _ask_keeper(who: Player3D) -> void:
 	if who != _player or _opening or Game.pockets.wood_unlocked():
 		return
@@ -129,6 +136,8 @@ func _offer_light() -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null:
 		return
+	if not talk.started.is_connected(_light_lamp):
+		talk.started.connect(_light_lamp)
 	if not talk.ended.is_connected(_lamp_shown):
 		talk.ended.connect(_lamp_shown)
 	_own_talk = keeper.talk
@@ -141,7 +150,22 @@ func _give_back_talk() -> void:
 	_own_talk = &""
 
 
+func _light_lamp(talk: StringName) -> void:
+	if talk != TALK or keeper == null or _player == null:
+		return
+	_lighting = LampLighting.new()
+	add_child(_lighting)
+	_lighting.begin(_player, keeper)
+
+
 func _lamp_shown(talk: StringName) -> void:
+	if talk == TALK and is_instance_valid(_lighting):
+		if Game.dialogue.is_set(LampErrand.LIT):
+			# The gate waits for the lit lamp to be seen.
+			await _lighting.finish()
+			_lighting = null
+		else:
+			_drop_lighting()
 	# Loading a voyage cuts the talk short, and nobody has lit it then.
 	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
 			or not Game.dialogue.is_set(LampErrand.LIT):
@@ -153,7 +177,7 @@ func _lamp_shown(talk: StringName) -> void:
 
 func _prompt(who: Player3D) -> String:
 	if keeper != null:
-		return "Hold up the lamp" if LampErrand.has_lamp(Game.dialogue) \
+		return "Show the lamp" if LampErrand.has_lamp(Game.dialogue) \
 				else "Locked · Ask Clem"
 	if not _use_prompt(who).is_empty():
 		return ""
@@ -189,7 +213,15 @@ func _open() -> void:
 	_elapsed = 0.0
 
 
+func _drop_lighting() -> void:
+	if is_instance_valid(_lighting):
+		_lighting.drop()
+	_lighting = null
+
+
 func _restore() -> void:
+	# Nothing of the voyage being left goes on: not its camera, nor its hold on you.
+	_drop_lighting()
 	# The voyage loaded may be from before the lamp was bought.
 	_give_back_talk()
 	_latch.stop()

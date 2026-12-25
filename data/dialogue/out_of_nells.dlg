@@ -7,6 +7,9 @@
 @fade out 0.4
 @place player nells_step_out
 @hide nells_cottage
+# At bedtime she isn't in here: she's on the quay, and stays there (#995).
+? home_bedtime
+-> late
 @hide nell
 ? home_family_supper and not home_shown_way and not home_supper_cut and not home_bedtime
 -> way
@@ -33,3 +36,7 @@ set home_shown_way
 @place twin kitchen_table_end
 @shot free cut
 @fade in 0.4
+
+~ late
+@fade in 0.6
+-> END
