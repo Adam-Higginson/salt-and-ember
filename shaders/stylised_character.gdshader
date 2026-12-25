@@ -109,6 +109,11 @@ uniform float brush_stretch = 4.0;
 uniform uvec2 face_bones = uvec2(0u);
 // One of the twins' bodies, hair and scarf in one mesh.
 uniform bool twin_body = false;
+// How much further from the sun this character's head is put when it is drawn
+// into the sun's shadows, in metres ([member CharacterParts.sun_shadow_push]):
+// for a head that speckles itself in a low sun (#1038). Its shadow lands where
+// it did, but no longer on anything this close behind it.
+uniform float sun_shadow_push : hint_range(0.0, 0.5) = 0.0;
 // A mesh following eight bones a point (the Fisherman, Ash, Orrin): Godot
 // hands a shader the wrong numbers for BONE_INDICES and BONE_WEIGHTS there, so
 // how much of each vertex hangs off the head comes from this picture instead,
@@ -406,6 +411,13 @@ void vertex() {
 		shaded = normalize(mix(shaded, outward, round_form));
 	}
 	shade_normal = MODELVIEW_NORMAL_MATRIX * shaded;
+	// The sun's shadow camera looks on without perspective and takes in metres;
+	// a lamp's doesn't, and lamps are left as they are.
+	if (IN_SHADOW_PASS && sun_shadow_push > 0.0 && PROJECTION_MATRIX[3][3] == 1.0
+			&& PROJECTION_MATRIX[0][0] < 0.9) {
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * -INV_VIEW_MATRIX[2].xyz
+				* sun_shadow_push * min(on_face * 4.0, 1.0);
+	}
 }
 
 

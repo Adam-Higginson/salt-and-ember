@@ -59,6 +59,8 @@ func _go() -> void:
 			meshes.append({"name": String(body.name), "points": points.size(), "each": bones.size() / points.size(),
 					"index": index.size(), "binds": binds, "holds": holds,
 					"material": material.resource_name if material != null else ""})
+	# By its path: this script is read before the autoloads the game's classes need.
+	var sampler: GDScript = load("res://scripts/art/motion_sampler.gd") as GDScript
 	rig.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 	rig.skeleton_updated.connect(func() -> void: _pose = _read(rig))
 	var clips: Array = []
@@ -78,9 +80,11 @@ func _go() -> void:
 		for frame: int in frames:
 			person.call("hold", StringName(clip), minf(frame / FPS, length - 0.0001))
 			_pose.clear()
-			rig.advance(1.0 / FPS)
+			sampler.call("finish", rig, 1.0 / FPS)
 			if _pose.is_empty():
-				_pose = _read(rig)
+				push_error("arm_room: %s at frame %d was never finished" % [clip, frame])
+				quit(2)
+				return
 			raw.append_array(_pose)
 	var out: FileAccess = FileAccess.open(args[1] + "/pose.bin", FileAccess.WRITE)
 	out.store_buffer(raw.to_byte_array())

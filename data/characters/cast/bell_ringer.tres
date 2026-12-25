@@ -19,15 +19,16 @@ eye_centres = Vector4(-32, 1637, 34, 1637)
 eye_shape = Vector4(13, 5.7, -0.07, 8)
 iris_colour = Color(0.3412, 0.2196, 0.1098, 1)
 left_arm_room = Dictionary[StringName, Vector3]({
-&"Jog_Fwd": Vector3(2, 0, -1)
+&"Jog_Fwd": Vector3(3, 0, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
 &"Wave": Vector3(2, 0, 0),
-&"Talk_with_Hands_Open": Vector3(5, 0, -3),
-&"React_Flinch": Vector3(5, 0, -3),
-&"React_Duck": Vector3(5, 0, -3),
-&"React_Hit": Vector3(5, 0, -3),
-&"React_Wow": Vector3(5, 0, -3)
+&"Idle": Vector3(2, 0, 0),
+&"Talk_with_Hands_Open": Vector3(5, 0, 0),
+&"React_Flinch": Vector3(5, 0, 0),
+&"React_Duck": Vector3(5, 0, 0),
+&"React_Hit": Vector3(5, 0, 0),
+&"React_Wow": Vector3(5, 0, 0)
 })
 whole = "res://assets/third_party/characters/bell_ringer/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
