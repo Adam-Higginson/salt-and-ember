@@ -365,10 +365,66 @@ func test_the_ground_follows_the_camera_you_look_through() -> void:
 		camera.free()
 
 
-# Any real flame, not one lamp in particular (#996).
-func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() -> void:
+# What #996 added shares a running island between checks: starting one costs seconds.
+func test_lamps_light_heather_and_it_is_held_on_to_at_the_patch() -> void:
 	await _come_ashore()
 	_free_hour()
+	_check_the_lamp_by_the_hives()
+	_check_anything_in_the_flames_group()
+	await _check_any_lit_flame_lights_heather()
+	await _check_the_patch_with_lit_heather()
+	await _check_the_view_tilts_up()
+
+
+func test_the_hints_the_net_and_the_launchers_in_the_free_hour() -> void:
+	await _come_ashore()
+	_free_hour()
+	await _check_the_words_above_the_toolbar()
+	await _start_over()
+	await _check_the_net_beside_a_hive()
+	await _start_over()
+	await _check_the_net_and_what_is_done_with()
+	await _start_over()
+	await _check_an_aim_already_begun()
+	await _start_over()
+	await _check_landing_on_the_first_ring()
+
+
+# Back to the start of the free hour, for the next check on the same island.
+func _start_over() -> void:
+	await _hush()
+	Game.dialogue.reset()
+	_bees.smoke.put_out()
+	var bar: Toolbar = _walk.player.toolbar
+	for slot: int in Toolbar.SLOT_COUNT:
+		if bar.get_item(slot) != null:
+			bar.take_item(slot)
+	_free_hour()
+
+
+# The one by the hives is the one the quest sends you past (#996).
+func _check_the_lamp_by_the_hives() -> void:
+	var lamp: Lantern = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Lantern
+	assert_bool(lamp.lit and lamp.is_visible_in_tree()).is_true()
+	var under: Vector3 = lamp.global_position + Vector3(0.0, -2.5, -1.0)
+	assert_object(Flames.near(_world.get_tree(), under)).is_not_null()
+
+
+# A candle isn't a lantern, and is a flame all the same; one you can't see isn't.
+func _check_anything_in_the_flames_group() -> void:
+	var candle: Node3D = auto_free(Node3D.new())
+	_world.add_child(candle)
+	candle.global_position = Vector3(0.0, 500.0, 0.0)
+	var feet: Vector3 = candle.global_position + Vector3(1.0, -1.0, 0.0)
+	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
+	candle.add_to_group(Flames.GROUP)
+	assert_object(Flames.near(_world.get_tree(), feet)).is_not_null()
+	candle.hide()
+	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
+
+
+# Any real flame, not one lamp in particular (#996).
+func _check_any_lit_flame_lights_heather() -> void:
 	Game.dialogue.set_flag(AskTheBees.PULLED)
 	var player: Player3D = _walk.player
 	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
@@ -412,83 +468,44 @@ func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() ->
 	assert_bool(_bees.smoke.is_lit()).is_true()
 
 
-func test_the_net_is_answered_and_the_honey_and_hives_are_done_once_you_have_thyme() -> void:
-	await _come_ashore()
-	Game.dialogue.set_flag(&"home_bees_told")
-	var net: NetFishing = _bees.net
-	# A swing anywhere else is only a swing.
-	net.swung.emit(Vector3.ZERO)
-	assert_bool(_walk.conversation.is_active()).is_false()
-	net.swung.emit(_bees.swarm.global_position)
-	assert_bool(_walk.conversation.is_active()).is_true()
-	await _hush()
-	assert_bool(Game.dialogue.is_set(AskTheBees.SMOKE_KNOWN)).is_true()
-	assert_bool(_hive(&"green").can_ask()).is_true()
-	Game.dialogue.set_flag(&"home_thyme_found")
-	Game.dialogue.set_flag(&"home_supper_thyme")
-	assert_bool(_hive(&"green").can_ask()).is_false()
-	# And a swing at the bees gets no more advice.
-	net.swung.emit(_bees.swarm.global_position)
-	assert_bool(_walk.conversation.is_active()).is_false()
-	# The jar is only looked at: the lines end with nothing to taste.
-	assert_bool(_walk.conversation.play(&"look", _walk.player, &"honey")).is_true()
-	await _hush()
-	assert_bool(Game.dialogue.is_set(&"home_honey_green")).is_false()
-	assert_bool(_walk.conversation.is_active()).is_false()
-
-
-# The one by the hives is the one the quest sends you past (#996).
-func test_the_lamp_by_the_hives_is_alight_in_the_free_hour() -> void:
-	await _come_ashore()
-	_free_hour()
-	var lamp: Lantern = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Lantern
-	assert_bool(lamp.lit and lamp.is_visible_in_tree()).is_true()
-	var under: Vector3 = lamp.global_position + Vector3(0.0, -2.5, -1.0)
-	assert_object(Flames.near(_world.get_tree(), under)).is_not_null()
-
-
-# A candle isn't a lantern, and is a flame all the same; one you can't see isn't.
-func test_anything_in_the_flames_group_counts_while_it_can_be_seen() -> void:
-	var candle: Node3D = auto_free(Node3D.new())
-	_world.add_child(candle)
-	candle.global_position = Vector3(0.0, 500.0, 0.0)
-	var feet: Vector3 = candle.global_position + Vector3(1.0, -1.0, 0.0)
-	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
-	candle.add_to_group(Flames.GROUP)
-	assert_object(Flames.near(_world.get_tree(), feet)).is_not_null()
-	candle.hide()
-	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
-
-
-func test_an_aim_already_begun_is_thrown_even_beside_a_flame() -> void:
-	await _come_ashore()
-	_free_hour()
-	Game.dialogue.set_flag(AskTheBees.PULLED)
+func _check_the_patch_with_lit_heather() -> void:
 	var player: Player3D = _walk.player
-	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	_bees.smoke.burn_seconds = 600.0
+	_bees.smoke._left = 600.0
 	for slot: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = player.toolbar.get_item(slot)
 		if held != null and held.item.id == &"heather":
 			player.toolbar.select(slot)
-	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
-	place_player_3d(_runner, Vector3(25.6, 28.6, 95.5))
-	await physics_ticks(_runner, 10)
-	_runner.simulate_action_press("use_tool")
-	await physics_ticks(_runner, 10)
-	var lamp: Node3D = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Node3D
-	place_player_3d(_runner, lamp.global_position + Vector3(0.0, -2.5, -1.0))
-	await physics_ticks(_runner, 10)
-	assert_bool(_bees.can_light_here(player)).is_true()
-	assert_object(thrower.throw()).is_not_null()
-	_runner.simulate_action_release("use_tool")
+	await _hush()
+	var detector: InteractionDetector3D = player.get_node(
+			^"InteractionDetector") as InteractionDetector3D
+	place_player_3d(_runner, _bees.swarm.global_position + Vector3(1.2, -0.2, 0.3))
+	await physics_ticks(_runner, 90)
+	await _hush()
+	assert_bool(_bees.swarm.lets_you_pick()).is_true()
+	assert_str(detector.tool_prompt()).not_contains("Throw")
+	assert_str(_bees.hud_hint()).is_not_empty()
 
 
-func test_the_words_above_the_toolbar_come_from_one_thing_and_not_during_talk() -> void:
-	await _come_ashore()
+# Already facing it, there's only the tilt to do.
+func _check_the_view_tilts_up() -> void:
+	var rig: CameraRig = _walk.player.camera_rig
+	rig.yaw = 0.0
+	rig.pitch = 0.0
+	rig.show_point(_walk.player.global_position + Vector3(0.0, 30.0, -6.0))
+	await physics_ticks(_runner, 150)
+	assert_float(rad_to_deg(rig.pitch)).is_equal_approx(CameraRig.SHOW_PITCH_DEGREES, 1.0)
+	# And it's let go: nothing pulls the view back afterwards.
+	rig.orbit(0.0, -30.0)
+	var left: float = rig.pitch
+	await physics_ticks(_runner, 30)
+	assert_float(rig.pitch).is_equal_approx(left, 0.001)
+
+
+func _check_the_words_above_the_toolbar() -> void:
 	var hint: KeyHint = _world.get_node(^"Meter/KeyHint") as KeyHint
 	var board: LauncherBoard = _world.get_node(^"Launchers/Board") as LauncherBoard
 	var player: Player3D = _walk.player
-	_free_hour()
 	# Nothing to say in the middle of nowhere.
 	place_player_3d(_runner, Vector3(0.0, 500.0, 0.0))
 	assert_str(board.hud_hint()).is_empty()
@@ -516,10 +533,8 @@ func test_the_words_above_the_toolbar_come_from_one_thing_and_not_during_talk() 
 	assert_str(board.hud_hint()).is_empty()
 
 
-# The press goes to whatever is in focus, so the hive and the patch have to pass it on.
-func test_the_net_swings_beside_a_hive_and_is_answered() -> void:
-	await _come_ashore()
-	_free_hour()
+# Pressed for real: the hive is in focus, and the net still swings.
+func _check_the_net_beside_a_hive() -> void:
 	var player: Player3D = _walk.player
 	Game.dialogue.set_flag(NetFishing.TOOL.owned_flag)
 	player.give_owned_tools()
@@ -529,11 +544,15 @@ func test_the_net_swings_beside_a_hive_and_is_answered() -> void:
 	var hive: Beehive = _hive(&"green")
 	place_player_3d(_runner, hive.global_position + Vector3(0.1, 0.4, -1.2))
 	player.face_towards(hive.global_position)
+	# The net swings the way you're looking.
+	player.camera_rig.look_along(hive.global_position - player.global_position)
 	await physics_ticks(_runner, 30)
 	var detector: InteractionDetector3D = player.get_node(
 			^"InteractionDetector") as InteractionDetector3D
 	assert_object(detector.focused).is_same(hive.get_node(^"Reach"))
-	assert_bool(detector.try_use()).is_true()
+	_runner.simulate_action_press("use_tool")
+	await physics_ticks(_runner, 10)
+	_runner.simulate_action_release("use_tool")
 	for i: int in 40:
 		if _walk.conversation.is_active():
 			break
@@ -542,15 +561,64 @@ func test_the_net_swings_beside_a_hive_and_is_answered() -> void:
 	await _hush()
 
 
-func test_what_is_set_down_beyond_a_ring_turns_the_view_to_the_next() -> void:
-	await _come_ashore()
-	var first: Grip = _world.get_node(^"Launchers/Grips/AboveTheMill") as Grip
-	assert_object(first.shows).is_not_null()
+func _check_the_net_and_what_is_done_with() -> void:
+	Game.dialogue.set_flag(&"home_bees_told")
+	var net: NetFishing = _bees.net
+	# A swing anywhere else is only a swing.
+	net.swung.emit(Vector3.ZERO)
+	assert_bool(_walk.conversation.is_active()).is_false()
+	net.swung.emit(_bees.swarm.global_position)
+	assert_bool(_walk.conversation.is_active()).is_true()
+	await _hush()
+	assert_bool(Game.dialogue.is_set(AskTheBees.SMOKE_KNOWN)).is_true()
+	assert_bool(_hive(&"green").can_ask()).is_true()
+	Game.dialogue.set_flag(&"home_thyme_found")
+	Game.dialogue.set_flag(&"home_supper_thyme")
+	assert_bool(_hive(&"green").can_ask()).is_false()
+	# And a swing at the bees gets no more advice.
+	net.swung.emit(_bees.swarm.global_position)
+	assert_bool(_walk.conversation.is_active()).is_false()
+	# The jar is only looked at: the lines end with nothing to taste.
+	assert_bool(_walk.conversation.play(&"look", _walk.player, &"honey")).is_true()
+	await _hush()
+	assert_bool(Game.dialogue.is_set(&"home_honey_green")).is_false()
+	assert_bool(_walk.conversation.is_active()).is_false()
+
+
+func _check_an_aim_already_begun() -> void:
+	Game.dialogue.set_flag(AskTheBees.PULLED)
 	var player: Player3D = _walk.player
-	place_player_3d(_runner, first.landing())
-	await physics_ticks(_runner, 5)
-	player.camera_rig.show_point(first.shows.ring())
-	await physics_ticks(_runner, 90)
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	for slot: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(slot)
+		if held != null and held.item.id == &"heather":
+			player.toolbar.select(slot)
+	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
+	place_player_3d(_runner, Vector3(25.6, 28.6, 95.5))
+	await physics_ticks(_runner, 10)
+	_runner.simulate_action_press("use_tool")
+	await physics_ticks(_runner, 10)
+	var lamp: Node3D = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Node3D
+	place_player_3d(_runner, lamp.global_position + Vector3(0.0, -2.5, -1.0))
+	await physics_ticks(_runner, 10)
+	assert_bool(_bees.can_light_here(player)).is_true()
+	assert_object(thrower.throw()).is_not_null()
+	_runner.simulate_action_release("use_tool")
+	# A frame for what was thrown to settle in, or ending here leaves its nodes behind.
+	await physics_ticks(_runner, 2)
+
+
+func _check_landing_on_the_first_ring() -> void:
+	var player: Player3D = _walk.player
+	var board: LauncherBoard = _world.get_node(^"Launchers/Board") as LauncherBoard
+	place_player_3d(_runner, Vector3(-15.9, 14.4, 34.2))
+	await physics_ticks(_runner, 10)
+	assert_bool(board.take()).is_true()
+	await _hush()
+	var first: Grip = _world.get_node(^"Launchers/Grips/AboveTheMill") as Grip
+	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
+	assert_bool(hook.fire_at(first.caught(player))).is_true()
+	await physics_ticks(_runner, 240)
 	var camera: Camera3D = player.camera_rig.camera
 	assert_bool(camera.is_position_behind(first.shows.ring())).is_false()
 	assert_bool(_world.get_viewport().get_visible_rect().has_point(

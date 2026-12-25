@@ -26,6 +26,8 @@ const STUNG: StringName = &"home_bees_stung"
 const FIRST_STING: StringName = &"home_bees_first_sting"
 ## Set the first time the player is told what smoke does (#996).
 const SMOKE_KNOWN: StringName = &"home_bees_smoke_known"
+## How near the bees, in metres, the screen stops offering to throw the heather away.
+const PATCH_NEAR: float = 6.0
 ## How near a swung net has to dip to the bees to have been swung at them, in metres.
 const NET_REACH: float = 3.2
 ## How long the hook may take to bring a sprig home, in seconds.
@@ -79,7 +81,6 @@ func _ready() -> void:
 		net.elsewhere = func() -> String:
 			return "Swing the net" if _is_at_bees(net.spot()) else ""
 		net.swung.connect(_on_net_swung)
-		thyme.tool_used.connect(_swing_at_the_bees)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	Game.dialogue.restored.connect(_refresh)
 	_introduce.call_deferred()
@@ -98,16 +99,22 @@ func can_light_here(who: Player3D) -> bool:
 			and Flames.near(get_tree(), who.global_position) != null
 
 
-## Unlit heather is for lighting while there's thyme to get, so the screen doesn't offer to
-## throw it. See [constant Thrower.HUSH].
+## Unlit heather is for lighting while there's thyme to get, and by the patch lit heather is
+## for holding, so the screen doesn't offer to throw either. See [constant Thrower.HUSH].
 func hides_throw_prompt(held: ItemInstance) -> bool:
-	return is_wanted() and not swarm.lets_you_pick() and smoke.can_light(held)
+	if not is_wanted() or held.item.id != HEATHER.id:
+		return false
+	return _is_by_the_patch() or (smoke.can_light(held) and not swarm.lets_you_pick())
 
 
-## What [KeyHint] says while there's heather in hand and bees still to get past.
+## What [KeyHint] says while there's thyme to get and bees to get past.
 func hud_hint() -> String:
-	if not is_wanted() or swarm.lets_you_pick() or not player.controls_enabled:
+	if not is_wanted() or not player.controls_enabled:
 		return ""
+	if swarm.lets_you_pick():
+		# Settled, and they may be facing anywhere but the thyme.
+		var calm: bool = swarm.guards and _is_by_the_patch()
+		return "The bees are calm: pick the thyme" if calm else ""
 	var held: ItemInstance = player.toolbar.top()
 	if held == null or held.item.id != HEATHER.id:
 		return ""
@@ -184,6 +191,10 @@ func _get_sprig(who: Player3D, talk: Conversation) -> bool:
 	return true
 
 
+func _is_by_the_patch() -> bool:
+	return player.global_position.distance_to(swarm.global_position) < PATCH_NEAR
+
+
 # Whether [param at] is among the bees, on the patch or at a hive, while there's still thyme
 # to get past them for.
 func _is_at_bees(at: Vector3) -> bool:
@@ -195,13 +206,6 @@ func _is_at_bees(at: Vector3) -> bool:
 		if at.distance_to((node as Beehive).global_position) < NET_REACH * 0.6:
 			return true
 	return false
-
-
-# A tool in hand goes to what's in front, which would leave the net hanging in the air beside a
-# hive or the patch, where the screen offers to swing it.
-func _swing_at_the_bees(_who: Player3D, tool: HandTool) -> void:
-	if tool.id == NetFishing.TOOL.id and is_wanted():
-		net.scoop()
 
 
 func _on_net_swung(at: Vector3) -> void:
@@ -288,8 +292,6 @@ func _introduce() -> void:
 			if hive != null and line.hive == hive.hive:
 				hive.bees = line
 				hive.answered.connect(_on_answered.bind(line))
-		if hive != null and net != null:
-			(hive.get_node(^"Reach") as Interactable3D).tool_used.connect(_swing_at_the_bees)
 
 
 # One string of bees to follow at a time: the hive you asked last.

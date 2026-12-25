@@ -81,6 +81,8 @@ const SHOW_PITCH_DEGREES: float = 40.0
 const SHOW_UNDER_DEGREES: float = 22.0
 ## How quickly it turns to what it's showing.
 const SHOW_EASE: float = 4.0
+## How long it holds the view there, walking or not, unless they move it themselves.
+const SHOW_SECONDS: float = 1.6
 ## How long a shake takes to fade, in seconds per metre of shake.
 const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 
@@ -254,7 +256,11 @@ var _pace: float = 0.0
 var _side: float = 1.0
 var _manual: float = 0.0
 # Where [method show_point] is turning the view (yaw, pitch), while it is.
+## How many times [method show_point] has turned the view, so whoever is walking can tell it has.
+var shows_made: int = 0
+
 var _showing: bool = false
+var _show_left: float = 0.0
 var _show_to: Vector2 = Vector2.ZERO
 # How far past the usual upper limit it may be tilted after that, in degrees.
 var _crane: float = 0.0
@@ -295,8 +301,9 @@ func _process(delta: float) -> void:
 	_pass_through_people()
 	# Fixed shots are framed by hand, so the camera can't be turned in them.
 	if is_fixed:
-		pass
+		_showing = false
 	elif is_locked():
+		_showing = false
 		_swing_to_target(delta)
 	else:
 		var stick: Vector2 = Input.get_vector("camera_left", "camera_right", "camera_up",
@@ -371,6 +378,8 @@ func show_point(point: Vector3) -> void:
 	_crane = maxf(tilt - PITCH_MAX_DEGREES, 0.0)
 	_show_to = Vector2(yaw_along(to), deg_to_rad(tilt))
 	_showing = true
+	_show_left = SHOW_SECONDS
+	shows_made += 1
 
 
 ## Whether the player has just been turning the view themselves.
@@ -401,6 +410,7 @@ func is_locked() -> bool:
 ## Turns the free camera at once to look along [param direction], a flat
 ## world direction: behind the player, if it's the way they face.
 func look_along(direction: Vector3) -> void:
+	_showing = false
 	if Vector2(direction.x, direction.z).is_zero_approx():
 		return
 	yaw = yaw_along(direction)
@@ -569,7 +579,10 @@ func _turn_to_shown(delta: float) -> void:
 		var step: float = 1.0 - exp(-SHOW_EASE * delta)
 		yaw = lerp_angle(yaw, _show_to.x, step)
 		pitch = lerp_angle(pitch, _show_to.y, step)
-		_showing = not walking and absf(angle_difference(yaw, _show_to.x)) > 0.01
+		# By the clock, not by arriving: they may walk off meanwhile, and a tilt the limit
+		# stops short would never arrive.
+		_show_left -= delta
+		_showing = _show_left > 0.0
 	elif walking and _crane > 0.0:
 		# Walking off puts the view back within its usual limits.
 		_crane = move_toward(_crane, 0.0, 30.0 * delta)

@@ -166,6 +166,7 @@ var _dodge_left: float = 0.0
 var _move_yaw: float = 0.0
 ## Whether movement is held to [member _held_yaw] after a camera switch.
 var _holding: bool = false
+var _shows_seen: int = 0
 var _held_yaw: float = 0.0
 ## The stick direction when the hold started.
 var _held_input: Vector2 = Vector2.ZERO
@@ -609,19 +610,21 @@ func _move_direction(input: Vector2, view: float) -> Vector3:
 
 # The camera yaw to walk by this tick. Usually the view's yaw, so in the
 # galley's fixed shot up still walks away from the camera you look through.
-# But if the camera switches while you hold a direction, keep walking by the
-# yaw from before the switch until you let go or swing the stick away.
+# But if the camera switches, or turns by itself to show something, while you hold a
+# direction, keep walking by the yaw from before until you let go or swing the stick away.
 func _movement_yaw(input: Vector2) -> float:
 	var zone: CameraZone = _camera_rig.active_zone
 	if _holding and (input.is_zero_approx()
 			or absf(input.angle_to(_held_input)) > deg_to_rad(reaim_degrees)):
 		_holding = false
 	if not _holding:
-		if not input.is_zero_approx() and zone != _zone_seen:
+		if not input.is_zero_approx() \
+				and (zone != _zone_seen or _camera_rig.shows_made != _shows_seen):
 			_holding = true
 			_held_yaw = _move_yaw
 			_held_input = input
 		_zone_seen = zone
+		_shows_seen = _camera_rig.shows_made
 	_move_yaw = _held_yaw if _holding else _camera_rig.view_yaw
 	return _move_yaw
 
