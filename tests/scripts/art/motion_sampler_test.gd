@@ -4,7 +4,8 @@ extends GameTestSuite
 
 
 func test_a_pose_is_seven_numbers_a_bone_in_the_order_they_are_listed() -> void:
-	var rig: Skeleton3D = auto_free(Skeleton3D.new()) as Skeleton3D
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
 	add_child(rig)
 	for bone: String in ["Hips", "Head"]:
 		rig.add_bone(bone)
