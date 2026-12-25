@@ -9,7 +9,7 @@ extends CueHandler
 ##                      shoulder, you open it: the lid creaks up and the
 ##                      light pours out
 ## @hold_up             you turn round and hold the treasure up over your
-##                      head, turning slowly in the light, with a fanfare
+##                      head, swaying slowly in the light, with a fanfare
 ## @hold_up frying_pan  you hold that up, no chest needed: a gift (the
 ##                      heron's pan), by its item or tool id
 ## @hold_up herring away  as a gift, but turning round first: for something
@@ -37,6 +37,18 @@ const UNEASY_ROCK: float = 38.0
 ## degrees: our Meshy tools and pans lie along X, the knife's point and the
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
 const TOOL_TURN_DEGREES: float = -90.0
+## How far above where the cheer has your wrists a treasure's bottom is, in
+## metres: your palms press on its sides just over them.
+const PALMS_UP: float = 0.03
+## And your right fist round a handle, from your shoulder: out, up and forward.
+const FIST: Vector3 = Vector3(0.15, 0.13, -0.2)
+const HELD_RADIUS: float = 0.018
+## Where your palms press on the sides of what you hold: this far up from its
+## bottom, and this far in from its widest, so they touch it.
+const HOLD_AT: float = 0.05
+const GIVE: float = 0.012
+## A hand that isn't closed on anything, or lies flat on a side of it.
+const EASY: Vector3 = Vector3(14, 18, 12)
 
 ## The player who opens chests.
 @export var player: Player3D
@@ -50,13 +62,16 @@ const TOOL_TURN_DEGREES: float = -90.0
 ## long the treasure takes to pop in, in your hands.
 @export var rise_seconds: float = 0.9
 @export var pop_seconds: float = 0.3
-## How far above where the hands meet the treasure floats, in metres, and
-## how far it bobs up and down as it floats, and how fast (bobs a second).
+## How far above where the hands meet the treasure floats, in metres, and how
+## far it bobs up and down as it floats, and how fast (bobs a second). Only for a
+## greybox without hands: with them it rests on them.
 @export var above_hands: float = 0.33
 @export var bob_height: float = 0.03
 @export var bob_rate: float = 0.6
-## How fast the treasure turns while it's held up, in turns a second.
-@export var spin_turns: float = 0.22
+## How far to and fro the treasure turns while it's held up, in degrees, and how
+## many times a second.
+@export var sway: float = 20.0
+@export var sway_rate: float = 0.3
 ## How far your head turns to look at the camera while you hold the
 ## treasure up: 0 not at all, 1 straight at it.
 @export_range(0.0, 1.0) var look_at_camera: float = 0.85
@@ -99,6 +114,12 @@ var _watch_before: Node3D = null
 var _turn_before: float = 0.0
 var _looking: bool = false
 var _troubled: bool = false
+## The hands on the treasure, the left then the right (on a handle, the right
+## is a fist and the left is free); and the marks that say where each goes.
+var _hands: Array[HandHold] = []
+var _marks: Array[Marker3D] = []
+## See [member HandTool.hold_up_handle].
+var _handle: float = 0.0
 
 
 func _ready() -> void:
@@ -117,31 +138,51 @@ func _process(delta: float) -> void:
 	# Turn only the prize, keeping the halo behind it. Ease past the front
 	# of each revolution so the face is clear when the pickup text appears.
 	_show_time += delta
-	var phase: float = TAU * spin_turns * _show_time
+	# Swayed, not spun: it's in your hands.
+	var phase: float = deg_to_rad(sway) * sin(maxf(_show_time, 0.0) * TAU * sway_rate)
 	if _troubled:
 		# Turned over in the light, not shown off.
 		phase = deg_to_rad(UNEASY_ROCK) * sin(_show_time * 1.1)
-		_turn.basis = Basis(Vector3.UP, phase) * _upright
-	else:
-		_turn.basis = Basis(Vector3.UP, phase - 0.69 * sin(phase)) * _upright
+	_turn.basis = Basis(Vector3.UP, phase) * _upright
+	_place_hands()
 	if _lift < 1.0 and is_instance_valid(_chest):
 		var start: Vector3 = _chest.item_spot().global_position
 		var high: Vector3 = start + Vector3.UP * 0.86
 		var over: Vector3 = player.global_position + Vector3.UP * 1.85
 		_treasure.global_position = start.bezier_interpolate(high, over, hands_point(), _lift)
 		return
-	_treasure.global_position = hands_point() \
-			+ Vector3.UP * bob_height * sin(maxf(_show_time, 0.0) * TAU * bob_rate)
+	_treasure.global_position = hands_point()
+	if _hands.is_empty():
+		_treasure.global_position += Vector3.UP * bob_height \
+				* sin(maxf(_show_time, 0.0) * TAU * bob_rate)
 
 
-## Where the treasure floats: [member above_hands] over where your hands
-## are as they really are, or over your head without a character.
+## Where the treasure's middle is: resting on your palms, or with its handle in
+## your right fist. Without hands, [member above_hands] over them, or over your
+## head without a character.
 func hands_point() -> Vector3:
 	var model: CharacterModel = _character()
+	if model != null and not _hands.is_empty() and is_instance_valid(_treasure):
+		var box: AABB = _bounds_of(_turn)
+		# How far its middle is above its bottom, as it stands.
+		var half: float = -(box.position.y + _turn.position.y)
+		if _handle > 0.0:
+			# Forward of your shoulder, so your forearm runs forward and the
+			# handle stands square across it.
+			var turned: Basis = model.global_basis.orthonormalized()
+			var fist: Vector3 = _bone_at(model, "upperarm_r") + turned * FIST
+			return fist + Vector3.UP * (half - box.size.y * _handle)
+		var between: Vector3 = (_wrist(model, true) + _wrist(model, false)) / 2.0
+		return between + Vector3.UP * (PALMS_UP + half)
 	if model != null:
 		return model.held_point() + Vector3.UP * above_hands
 	return player.global_position + Vector3.UP * 2.0 if is_instance_valid(player) \
 			else Vector3.ZERO
+
+
+## Your hands on what's held up, the left then the right: for tests.
+func hands() -> Array[HandHold]:
+	return _hands
 
 
 func cues() -> Array[StringName]:
@@ -294,6 +335,8 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	world.add_child(_treasure)
 	_treasure.global_basis = shot.global_basis.orthonormalized()
 	_turn = _treasure.get_node(^"Turn") as Node3D
+	_handle = _treasure.get_meta(&"handle", 0.0)
+	_take_hold()
 	# Cookware uses its full kitchen size. Fit the displayed copy between
 	# the raised hands and the top of the shot, including the handle.
 	var extent: Vector3 = _bounds_of(_turn).size
@@ -363,8 +406,10 @@ func _begin_staging() -> void:
 static func make_treasure(tool: HandTool) -> Node3D:
 	if tool == null:
 		return _treasure_of("", Vector3(0.15, 0.6, 0.06), Color.WHITE, 0.0)
-	return _treasure_of(tool.model_path, tool.model_size, tool.color,
+	var treasure: Node3D = _treasure_of(tool.model_path, tool.model_size, tool.color,
 			tool.hold_up_turn_degrees)
+	treasure.set_meta(&"handle", tool.hold_up_handle)
+	return treasure
 
 
 ## The model of [param item] to hold up (the captain's pot): its own model
@@ -377,6 +422,7 @@ static func make_item_treasure(item: Item) -> Node3D:
 	if is_zero_approx(item.hold_up_turn_degrees):
 		# Something already upright rests on the hands, clear of your face.
 		(treasure.get_node(^"Turn") as Node3D).position.y = size.y * 0.5
+	treasure.set_meta(&"handle", item.hold_up_handle)
 	return treasure
 
 
@@ -441,6 +487,105 @@ static func _treasure_of(path: String, size: Vector3, tint: Color,
 	return root
 
 
+# Puts your hands to the treasure: both palms under it, or your right fist round
+# its handle. Nothing without hands that have fingers (the greybox).
+func _take_hold() -> void:
+	_let_go()
+	var model: CharacterModel = _character()
+	if model == null or model.skeleton == null or model.finger_bones().is_empty():
+		return
+	for left: bool in [true, false]:
+		var mark: Marker3D = Marker3D.new()
+		add_child(mark)
+		var hand: HandHold = null
+		if _handle > 0.0 and not left:
+			hand = HandClasp.close_on(model, left, mark, HELD_RADIUS)
+		else:
+			hand = HandHold.take(model, left, mark)
+			hand.curl = EASY
+			hand.palm_out = 0.012
+		if hand == null:
+			mark.queue_free()
+			continue
+		hand.amount = 0.0
+		hand.body = model
+		# Out to the side and down, as the cheer has them; these face -Z.
+		hand.elbow_pole = Vector3(-1.0 if left else 1.0, -0.6, 0.0)
+		if _handle > 0.0 and not left:
+			hand.elbow_pole = Vector3(0.6, -1.0, 0.0)
+		_hands.append(hand)
+		_marks.append(mark)
+
+
+# Moves the hands' marks with the treasure, and the hands to them as your arms
+# go up.
+func _place_hands() -> void:
+	var model: CharacterModel = _character()
+	if model == null or _hands.is_empty():
+		return
+	var box: AABB = _bounds_of(_turn)
+	var middle: Vector3 = hands_point()
+	var half: float = -(box.position.y + _turn.position.y)
+	var across: Vector3 = model.global_basis.x.normalized()
+	for index: int in _hands.size():
+		var hand: HandHold = _hands[index]
+		if not is_instance_valid(hand):
+			continue
+		hand.amount = model.hold_up
+		var left: bool = index == 0
+		var forearm: Vector3 = _wrist(model, left) - _elbow(model, left)
+		var clasp: HandClasp = hand as HandClasp
+		if clasp != null:
+			var grip: Vector3 = middle + Vector3.UP * (box.size.y * _handle - half)
+			# The forearm as it will be: up from an elbow hanging under the fist.
+			forearm = -model.global_basis.z.normalized() + Vector3.UP * 0.6
+			_marks[index].global_transform = Transform3D(
+					HandClasp.rolled(Vector3.UP, clasp.finger_way(), forearm, -across), grip)
+			continue
+		var side: float = -1.0 if left else 1.0
+		# The palm faces in and a little up, the fingers carry on from the forearm:
+		# the way a wrist holds something up without being bent back.
+		var out: Vector3 = (Vector3.UP * 0.3 - across * side).normalized()
+		var fingers: Vector3 = forearm.slide(out).normalized()
+		var at: Vector3 = _wrist(model, left) + fingers * hand.palm_along
+		if _handle <= 0.0:
+			# By how wide it is across you, so a pan seen edge on has your hands at it too.
+			var lies: Basis = _treasure.global_basis.orthonormalized()
+			var span: float = absf(lies.x.dot(across)) * box.size.x \
+					+ absf(lies.z.dot(across)) * box.size.z
+			var wide: float = clampf(span * 0.5 - GIVE, 0.02, 0.24)
+			at = middle + across * side * wide + Vector3.UP * (HOLD_AT - half)
+		_marks[index].global_transform = Transform3D(
+				Basis(fingers.cross(out), fingers, out), at)
+
+
+func _let_go() -> void:
+	for hand: HandHold in _hands:
+		if is_instance_valid(hand):
+			hand.queue_free()
+	for mark: Marker3D in _marks:
+		if is_instance_valid(mark):
+			mark.queue_free()
+	_hands.clear()
+	_marks.clear()
+
+
+# Where the clip has your wrist, or your right elbow, before the hands are put
+# on anything.
+func _wrist(model: CharacterModel, left: bool) -> Vector3:
+	return _bone_at(model, "hand_l" if left else "hand_r")
+
+
+func _elbow(model: CharacterModel, left: bool) -> Vector3:
+	return _bone_at(model, "lowerarm_l" if left else "lowerarm_r")
+
+
+func _bone_at(model: CharacterModel, bone: String) -> Vector3:
+	var rig: Skeleton3D = model.skeleton
+	return rig.global_transform * rig.get_bone_global_pose(
+			rig.find_bone(model.bone_name(bone))).origin
+
+
 # Lowers whatever's held up: it's gone (it's on your toolbar by now), your
 # arms come down, the camera's back as it was, and a chest's light settles.
 func _put_away() -> void:
@@ -449,6 +594,7 @@ func _put_away() -> void:
 	if is_instance_valid(_treasure):
 		_treasure.queue_free()
 	_treasure = null
+	_let_go()
 	if _troubled:
 		_troubled = false
 		_wear(&"")
@@ -531,7 +677,8 @@ static func _souvenir(chart: bool) -> Node3D:
 	var turn: Node3D = prize.get_node(^"Turn") as Node3D
 	(turn.get_node(^"Greybox") as Node3D).hide()
 	if chart:
-		turn.rotation_degrees.z = 63.0
+		# Level, so it lies across both palms.
+		turn.rotation_degrees.z = 90.0
 		_band(turn, 0.045, 0.045, 0.41, 0.0, Color("f4ce8e"))
 		for side: float in [-1.0, 1.0]:
 			_band(turn, .046, .046, .006, .184 * side, Color("804334"))

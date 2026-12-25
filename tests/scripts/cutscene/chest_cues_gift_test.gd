@@ -28,7 +28,70 @@ func test_a_gift_is_held_up_without_a_chest() -> void:
 	assert_float(cues.treasure().global_position.y - model.held_point().y).is_greater(0.22)
 
 
-func test_cleaning_bag_gets_a_spinning_close_up() -> void:
+func after_test() -> void:
+	CharacterModel.packs_enabled = false
+
+
+# Only with the real art are there hands; without it (CI) the prize floats.
+func test_with_the_art_your_palms_press_on_a_lamp_s_sides() -> void:
+	await _check_hands_are_on("lamp", [0, 1])
+
+
+func test_with_the_art_your_fist_has_a_pan_by_its_handle() -> void:
+	await _check_hands_are_on("frying_pan", [1])
+
+
+func test_with_the_art_your_fist_has_the_knife_by_its_handle() -> void:
+	await _check_hands_are_on("chefs_knife", [1])
+
+
+func _check_hands_are_on(id: String, which: Array) -> void:
+	CharacterModel.packs_enabled = true
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var cues: ChestCues = setup[2]
+	var runner: GdUnitSceneRunner = setup[3]
+	await physics_ticks(runner, 2)
+	var model: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
+	if model.skeleton == null or model.finger_bones().is_empty():
+		return
+
+	play_cutscene(conversation, player, "~ start\n@hold_up %s\nnarrator: You got it!" % id)
+	await physics_ticks(runner, 100)
+
+	var skeleton: Skeleton3D = model.skeleton
+	var palms: Array[Vector3] = []
+	var bends: Array[float] = []
+	var measure: Callable = func() -> void:
+		palms.clear()
+		bends.clear()
+		for side: String in ["l", "r"]:
+			var hand: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(
+					skeleton.find_bone(model.bone_name("hand_" + side)))
+			var elbow: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(
+					skeleton.find_bone(model.bone_name("lowerarm_" + side))).origin
+			var fingers: Vector3 = hand.basis.y.normalized()
+			palms.append(hand.origin + fingers * 0.07)
+			bends.append(rad_to_deg((hand.origin - elbow).angle_to(fingers)))
+	skeleton.skeleton_updated.connect(measure)
+	await physics_ticks(runner, 5)
+	skeleton.skeleton_updated.disconnect(measure)
+
+	var turn: Node3D = cues.treasure().get_node(^"Turn") as Node3D
+	var box: AABB = ChestCues._bounds_of(turn)
+	box.position += cues.treasure().global_position + turn.position
+	for side: int in which:
+		var palm: Vector3 = palms[side]
+		var off: float = palm.distance_to(palm.clamp(box.position, box.end))
+		assert_float(off).override_failure_message("a hand is %.3f m off the %s" % [off, id]) \
+				.is_less(0.06)
+	for bend: float in bends:
+		assert_float(bend).override_failure_message("a wrist is bent %.0f degrees" % bend) \
+				.is_less(75.0)
+
+
+func test_cleaning_bag_gets_a_swaying_close_up() -> void:
 	var setup: Array = _build()
 	var player: Player3D = setup[0]
 	var conversation: Conversation = setup[1]

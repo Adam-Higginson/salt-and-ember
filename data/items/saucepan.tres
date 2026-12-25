@@ -13,3 +13,5 @@ model_size = Vector3(2, 2, 0.34)
 model_offset = Vector3(0.174, 0, 0)
 capacity = 3
 vessel_shape = 3
+hold_up_turn_degrees = -90.0
+hold_up_handle = 0.2
