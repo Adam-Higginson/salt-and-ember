@@ -107,8 +107,11 @@ func test_clem_comes_down_from_the_kitchen_after_loading_in_there() -> void:
 			+ Vector3(0.0, 0.3, 1.0)
 	player().reset_motion()
 	await _stand_on_the_ground()
+	# On the way at once: under the kitchen is only the sea.
+	var beach: Curve3D = (_clem().get_node(^"ToBeach") as Path3D).curve
+	var at: Vector3 = twin().global_position
+	assert_float(beach.get_closest_point(at).distance_to(at)).is_less(ClemComesAlong.ON_THE_WAY)
 	await _hear(Conversation.find(_world), CRAB)
-	assert_float(twin().global_position.y).is_less(10.0)
 
 
 func test_nell_tells_you_the_rest_if_you_never_met_clem_with_the_thyme() -> void:
