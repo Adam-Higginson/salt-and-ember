@@ -1283,6 +1283,32 @@ func test_feet_that_are_planted_while_someone_sits_down_do_not_slide() -> void:
 	assert_vector(steps[1]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
 
 
+# A foot that has to end up somewhere else gets there through the air, never along the floor. The
+# hips go back as they go down, over a foot that stays where it is.
+func test_a_foot_that_changes_place_as_someone_sits_down_is_lifted_there() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	rig.motion_scale = 0.8
+	var clip: Animation = _leg_clip([0.1, PI * 0.5])
+	var before: Array[Vector3] = []
+	for frame: int in 31:
+		_pose_from(rig, clip, frame / 30.0)
+		before.append(_feet(rig)["Left"].origin)
+	var hips: int = clip.add_track(Animation.TYPE_POSITION_3D)
+	clip.track_set_path(hips, NodePath("Rig:Hips"))
+	for i: int in 2:
+		var back: float = before[0].z - before[i * 30].z
+		clip.position_track_insert_key(hips, i, Vector3(0.0, 0.8, back) / rig.motion_scale)
+	CharacterModel.tuck_feet(clip, rig, 0.2, 1.0, _leg_clip([0.1, 0.1]))
+	for frame: int in 31:
+		_pose_from(rig, clip, frame / 30.0)
+		var foot: Vector3 = _feet(rig)["Left"].origin
+		var gone: float = before[frame].x - foot.x
+		if gone > 0.003 and gone < 0.057:
+			assert_float(foot.y - before[frame].y).is_greater(0.005)
+	assert_vector(_feet(rig)["Left"].origin).is_equal_approx(
+			before[30] + Vector3.LEFT * 0.06, Vector3.ONE * 0.001)
+
+
 # The stance in a person's cast file reaches their seated clips and no others, and they stand up
 # into the feet they stand with.
 func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_ones() -> void:
@@ -1297,6 +1323,7 @@ func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_one
 		&"Sitting_Enter": _leg_clip([0.1, PI * 0.5], 0.15),
 		&"Sitting_Exit": _leg_clip([PI * 0.5, 0.1], 0.15),
 		&"Bench_Rest": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Arrive_Sit_Thigh": _leg_clip([0.1, PI * 0.5]),
 	}
 	var library: AnimationLibrary = AnimationLibrary.new()
 	var parts: CharacterParts = CharacterParts.new()
@@ -1326,6 +1353,8 @@ func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_one
 	assert_float(_feet_apart(animator, "Wave", 0.0)).is_equal_approx(0.32, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Idle", 0.5)).is_equal_approx(0.2, 0.001)
 	assert_float(_feet_apart(animator, "Bench_Rest", 0.5)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Arrive_Sit_Thigh", 0.0)).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Arrive_Sit_Thigh", 1.0)).is_equal_approx(0.2, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Enter", 0.0)).is_equal_approx(standing, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Enter", 1.0)).is_equal_approx(0.2, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Exit", 0.0)).is_equal_approx(0.2, 0.001)
