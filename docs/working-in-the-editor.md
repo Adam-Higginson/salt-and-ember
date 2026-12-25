@@ -623,7 +623,7 @@ Open `scenes/prototype/intro/ask_the_bees.tscn`. `GreenLine` and `YellowLine` ar
 
 1. Select `YellowLine`. The line in the 3D view is the way its bees fly, from the hive to the flowers. Drag a point to bend it. The first point stays at the hive.
 2. In the Inspector, **Flying** is how many go back and forth, **Foraging** how many fuss about at the far end and **Forage Area** how big a patch they cover. **Pollen** is the colour they carry home.
-3. Start at the beat **Home: Nell asks for three things** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
+3. Start at the beat **Home: Nell asks for the thyme** (see "Beats"), talk to Nell again, then walk up to the hives. Use **Ask the bees** at the yellow one: the bees that leave follow your line.
 4. The camera turns to watch them go. That view is `BeesToTheHeather` (and `BeesOverTheBrow` for the green hive), a camera you can move like any other shot.
 
 **The swarm that keeps the thyme (#907).** Select `Patch/Swarm`. **Near** is how close you can come before it lifts, **Warning Seconds** how long it hums before it stings, and **Count** how many bees there are. What it would rather eat is `data/appetites/bees.tres`. How long the heather burns is **Burn Seconds** on `HeatherSmoke`. `WakeSpot` is where you wake if the bees win: drag it, and turn it so the blue arrow points away from what you want the player to see first. `MarasFire` is the fire by Mara and Ash's door, with heather on it (#1007): drag it anywhere level and clear of where people walk (a test checks Mara's and Ash's rounds), and it drops to the ground and keeps the grass off by itself.
@@ -640,7 +640,7 @@ Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings th
 2. **Say where it sets you down:** drag its **Landing**. It finds the ground under it.
 3. **Add a ring:** duplicate one and move it. Keep it under 13 m from where you'd fire, with nothing solid between: the launchers reach 15 m.
 4. **Move a slide:** open its children and drag **TopPost** and **BottomPost**. **Sag** is how far the rope hangs in the middle. Your feet hang about 2 m under the rope.
-5. **Try it:** start at the beat **Home: Nell asks for three things**, talk to Nell, then ask Tom, who lends you the launchers. Hold right click and fire at the ring.
+5. **Try it:** start at the beat **Home: Nell asks for the thyme**, talk to Nell, then ask Tom, who lends you the launchers. Hold right click and fire at the ring.
 
 `launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. For a ring on a rock or a deck, turn off **On The Ground** on its **PostFoot** (right-click the ring, **Editable Children**) and set its height by hand. **Help** makes a ring easier to hit, for one everybody must manage. Known limits: nothing in the editor warns you when something blocks the line.
 
@@ -655,6 +655,17 @@ Open `scenes/prototype/jobs/home_side_jobs.tscn` and look under **CrabPots**.
 5. **Try it:** start at the beat **Home: Tom's crab pots**, walk to the end of the jetty and reach for the left pot.
 
 **Show something only while the story says so:** add a Node under it, attach `scripts/story/shown_while.gd` and fill in **Condition** (`home_family_supper and not home_supper_cut`). It hides its parent, and makes it not solid, the rest of the time. **Hides** turns it round.
+
+### Where Clem runs with you before supper (#1036)
+
+Open `scenes/prototype/intro/home_waters.tscn` and select **ClemComesAlong**. Under it are three paths from the bend above Tom's steps: **ToHives**, **ToBeach** and **ToNells**.
+
+1. **Move the way:** select a path and drag its points. Keep the first point of all three in the same place: that's where Clem changes from one to another.
+2. **Move where Clem waits:** the last point of a path is where they stop. For Tom's, drag the **Toms** marker.
+3. **What they say there:** `data/dialogue/supper_run.dlg`, a section for each place.
+4. **Try it:** start at the beat **Home: Nell asks for the thyme**, talk to Nell, and go outside with Clem.
+
+Known limits: Clem runs straight from point to point and doesn't go round things. `clem_comes_along_test.gd` walks a body along each path and names anything in the way.
 
 ### Stairs: boots on the steps
 
@@ -679,7 +690,7 @@ Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the b
 3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Tick **Handed Over** if somebody gives it in a conversation instead, by setting the tool's flag (Tom does both of his). Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
 4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
 5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
-6. **Try it:** start at the beat **Home: Nell asks for three things**, go in and talk to Nell, bring Tom's crab pots in so that he lends you the net, then go through the gap by his stall.
+6. **Try it:** start at the beat **Home: Nell asks for the thyme**, go in and talk to Nell, bring Tom's crab pots in so that he lends you the net, then go through the gap by his stall.
 
 The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
 

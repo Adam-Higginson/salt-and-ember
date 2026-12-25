@@ -257,6 +257,7 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		state.set_flag(&"home_family_supper")
 		quests.start(&"home_family")
 		state.set_flag(first)
+		state.set_flag(&"home_supper_split")
 		var loaded: DialogueState = DialogueState.new()
 		loaded.restore(state.to_dict())
 		var restored: QuestBook = QuestBook.load_default(loaded)

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_preset")
 chapter = "Home"
-title = "Home: Nell asks for three things"
+title = "Home: Nell asks for the thyme"
 order = 28
 note = "On Nell's step. Go in and talk to her: she asks for the fish, the spice and the thyme."
 scene = "res://scenes/prototype/intro/home_waters.tscn"

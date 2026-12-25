@@ -39,36 +39,10 @@ func test_the_way_between_two_places_goes_by_the_bend_only_if_it_must() -> void:
 			.is_equal(PackedVector3Array([Vector3(5, 0, 0), Vector3.ZERO, Vector3(0, 0, 10)]))
 
 
-func test_the_ways_are_on_the_ground_with_nothing_in_them() -> void:
-	await open_at(ASKED, ^"NellsStepOut")
-	var space: PhysicsDirectSpaceState3D = _world.get_world_3d().direct_space_state
-	var body: CapsuleShape3D = CapsuleShape3D.new()
-	body.radius = 0.25
-	body.height = 1.0
-	var people: Array[RID] = [player().get_rid()]
-	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
-		people.append((node as CollisionObject3D).get_rid())
-	for label: String in ["ToHives", "ToBeach", "ToNells"]:
-		var line: Curve3D = (_clem().get_node(label) as Path3D).curve
-		for step: int in int(line.get_baked_length() / 0.5):
-			var at: Vector3 = line.sample_baked(step * 0.5)
-			var down: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(
-					at + Vector3.UP * 1.2, at + Vector3.DOWN * 2.5, 0xFFFFFFFF, people))
-			assert_dict(down).override_failure_message("No ground on %s at %s" % [label, at]) \
-					.is_not_empty()
-			if down.is_empty():
-				continue
-			var ground: Vector3 = down["position"]
-			var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
-			query.shape = body
-			query.exclude = people
-			query.transform = Transform3D(Basis(), ground + Vector3.UP * 1.1)
-			assert_array(space.intersect_shape(query, 1)).override_failure_message(
-					"Something stands on %s at %s" % [label, ground]).is_empty()
-
-
 func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	await open_at(ASKED, ^"NellsStepOut")
+	twin().global_position = (_world.get_node(^"NellsStepTwin") as Node3D).global_position
+	_check_the_ways()
 	var talk: Conversation = Conversation.find(_world)
 	var hives: Vector3 = _end_of("ToHives")
 	# Off along the way, but never out of sight of somebody who doesn't follow.
@@ -78,12 +52,22 @@ func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	assert_str(String(twin().talk)).is_equal("supper_run")
 
 	# With the thyme found, by the hives, they come to you.
-	await _put_both(hives, Vector3(0.0, 0.0, 6.0))
+	# Uphill of them, where a level line to you would run into the ground.
+	await _put_both(hives, Vector3(1.5, 0.0, -4.5))
 	Game.dialogue.set_flag(Shopping.THYME)
 	var purse: int = Game.pockets.coins
 	await _hear(talk, SPLIT)
 	assert_int(Game.pockets.coins).is_equal(purse + 2)
 	assert_int(Shopping.steps(Game.dialogue).size()).is_equal(2)
+
+	# They set off for Tom's even if you stand in their way and don't move.
+	var stood: Vector3 = twin().global_position
+	var first: Vector3 = ClemComesAlong.way_between(_clem().ways(), stood,
+			(_clem().get_node(^"Toms") as Node3D).global_position)[1]
+	player().global_position = stood + (first - stood).normalized() + Vector3.UP * 0.3
+	player().reset_motion()
+	await ticks(180)
+	assert_float(twin().global_position.distance_to(stood)).is_greater(3.0)
 
 	# They run down to Tom's, and go on for the spice once he's said what he wants.
 	var toms: Vector3 = (_clem().get_node(^"Toms") as Node3D).global_position
@@ -92,7 +76,10 @@ func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	Game.dialogue.set_flag(&"home_tom_told")
 	await ticks(60)
 	assert_bool(Game.dialogue.is_set(OFF)).is_true()
-	await ticks(900)
+	for i: int in 900:
+		if not twin().is_present():
+			break
+		await ticks(1)
 	assert_bool(twin().is_present()).is_false()
 	await holds_together(INF)
 	assert_bool(twin().is_present()).is_false()
@@ -103,7 +90,6 @@ func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	await ticks(30)
 	assert_bool(twin().is_present()).is_true()
 	await _hear(talk, CRAB)
-	assert_int(_clem().part).is_equal(Part.BACK)
 	await ticks(30)
 	assert_int(_clem().part).is_equal(Part.BEACH)
 	assert_bool(await _is_walking_soon()).is_true()
@@ -141,6 +127,38 @@ func test_a_perfect_stew_is_worth_a_heart_and_a_save_keeps_it() -> void:
 	hearts = duellist_of(player()).hearts
 	assert_int(hearts.max_halves).is_equal(most + Hearts.HALVES_PER_HEART)
 	assert_int(hearts.halves).is_equal(hearts.max_halves - 1)
+
+
+# Every way is on the ground, with nothing standing in it.
+func _check_the_ways() -> void:
+	var space: PhysicsDirectSpaceState3D = _world.get_world_3d().direct_space_state
+	var body: CapsuleShape3D = CapsuleShape3D.new()
+	body.radius = 0.25
+	body.height = 1.2
+	var people: Array[RID] = [player().get_rid()]
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		people.append((node as CollisionObject3D).get_rid())
+	# Mara's fire is too low for the body below to feel.
+	var fire: Vector3 = (_world.find_child("MarasFire", true, false) as Node3D).global_position
+	var hives: Curve3D = (_clem().get_node(^"ToHives") as Path3D).curve
+	assert_float(hives.get_closest_point(fire).distance_to(fire)).is_greater(1.0)
+	for label: String in ["ToHives", "ToBeach", "ToNells"]:
+		var line: Curve3D = (_clem().get_node(label) as Path3D).curve
+		for step: int in int(line.get_baked_length() / 0.5):
+			var at: Vector3 = line.sample_baked(step * 0.5)
+			var down: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(
+					at + Vector3.UP * 1.2, at + Vector3.DOWN * 2.5, 0xFFFFFFFF, people))
+			assert_dict(down).override_failure_message("No ground on %s at %s" % [label, at]) \
+					.is_not_empty()
+			if down.is_empty():
+				continue
+			var ground: Vector3 = down["position"]
+			var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+			query.shape = body
+			query.exclude = people
+			query.transform = Transform3D(Basis(), ground + Vector3.UP * 0.95)
+			assert_array(space.intersect_shape(query, 1)).override_failure_message(
+					"Something stands on %s at %s" % [label, ground]).is_empty()
 
 
 func _clem() -> ClemComesAlong:

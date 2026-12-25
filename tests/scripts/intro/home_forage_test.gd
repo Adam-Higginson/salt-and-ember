@@ -118,7 +118,9 @@ func test_nells_coins_come_once_and_with_toms_pay_for_the_spice() -> void:
 	var talk: Conversation = _world.walk.conversation
 	assert_int(Game.pockets.coins).is_equal(0)
 	for time: int in 2:
-		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"map")).is_true()
+		assert_bool(talk.play(&"supper_run", _world.walk.player, &"found")).is_true()
+		await _hear_out(talk)
+		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"sends")).is_true()
 		await _hear_out(talk)
 	var purse: int = Game.pockets.coins
 	var spice: int = Shop.load_shop(&"general_store").row_for(&"spice_packet").price

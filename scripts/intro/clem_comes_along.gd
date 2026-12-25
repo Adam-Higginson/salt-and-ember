@@ -32,6 +32,8 @@ const LOST: float = 32.0
 ## How near they come to talk, and from how far off they'll run up to you.
 const CLOSE: float = 2.4
 const RUN_UP: float = 14.0
+## How far to one side of them you look as they start talking, in metres.
+const ASIDE: float = 1.3
 ## How often they think again about where they're going, in seconds.
 const THINK: float = 0.4
 ## How near a line they must be to carry on along it, in metres.
@@ -49,7 +51,8 @@ var _pace: float
 var _ways: Array[PackedVector3Array] = []
 var _toms: float = 0.0
 var _since: float = 0.0
-var _going: bool = false
+## Where they were when they last thought, to notice they've been stopped.
+var _was: Vector3 = Vector3.INF
 var _seen_here: bool = false
 
 @onready var _talk: Conversation = Conversation.find(self)
@@ -62,6 +65,11 @@ func _ready() -> void:
 		_ways.append(ActorCues.route_points(get_node(label) as Path3D))
 	_toms = _along(_ways[1], ($Toms as Node3D).global_position)
 	_talk.ended.connect(_on_ended)
+
+
+## The lines they run along.
+func ways() -> Array[PackedVector3Array]:
+	return _ways
 
 
 ## Which part the story is at.
@@ -79,6 +87,10 @@ static func part_of(state: DialogueState) -> Part:
 
 
 func _physics_process(delta: float) -> void:
+	# They wait if you stop to talk to somebody.
+	if _talk.is_active() and not _talk.is_cutscene() and part != Part.NONE \
+			and part != Part.AWAY and twin.talk == TALK:
+		_halt()
 	# Not while you're reading, indoors, or on the way back from a save.
 	if _talk.is_active() or HomeKeeper.is_inside(house, player) or not player.controls_enabled:
 		return
@@ -91,6 +103,12 @@ func _physics_process(delta: float) -> void:
 	if _since < THINK:
 		return
 	_since = 0.0
+	# Whoever stands in a walker's way holds it up, so somebody stood still would keep Clem
+	# there for good. They go round you.
+	var stuck: bool = _walker.is_walking and twin.global_position.distance_to(_was) < 0.05
+	_was = twin.global_position
+	if stuck:
+		_run(_walker.remaining())
 	match part:
 		Part.FOUND, Part.BACK:
 			_meet()
@@ -104,7 +122,7 @@ func _physics_process(delta: float) -> void:
 					and not Shopping.has_spice(Game.dialogue) \
 					and twin.global_position.distance_to(_place_for(part)) < WAIT_AT:
 				Game.dialogue.set_flag(OFF)
-			elif part == Part.HOME and not _walker.is_walking and _is_there():
+			elif part == Part.HOME and _is_there() and _is_unseen(twin.global_position):
 				# In at Nell's door.
 				_leave()
 
@@ -117,7 +135,8 @@ func _begin(now: Part) -> void:
 	_seen_here = true
 	_since = THINK
 	if now == Part.NONE:
-		if before != Part.NONE:
+		# Unless somebody else has them by now (Nell's kitchen, the lookout).
+		if before != Part.NONE and twin.talk == TALK:
 			_halt()
 			twin.talk = &"twin"
 		return
@@ -139,22 +158,19 @@ func _begin(now: Part) -> void:
 				_leave()
 				return
 			twin.head.say_now("That's everything! Come on, Nell's waiting.")
-			_going = true
 		_:
 			# Where the save or the talk left them, if that's on the way.
 			if not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_stand_at(_place_for(now))
-			_going = true
 
 
 # Runs ahead to the next place, waiting whenever you fall behind.
 func _go_on() -> void:
-	if not _going or not twin.is_present():
+	if not twin.is_present():
 		return
 	var gap: float = twin.global_position.distance_to(player.global_position)
 	if _is_there():
 		_halt()
-		_going = part == Part.HOME
 		twin.face_towards(player.global_position)
 		return
 	var goal: Vector3 = _place_for(part)
@@ -176,13 +192,26 @@ func _meet() -> void:
 	if gap < CLOSE:
 		_halt()
 		if HomeKeeper.is_settled(player):
+			# They came to you, from anywhere: turn to look past them, so you don't hide them.
+			var way: Vector3 = twin.global_position - player.global_position
+			way.y = 0.0
+			player.camera_rig.show_point(twin.global_position + Vector3.UP
+					+ way.normalized().cross(Vector3.UP) * ASIDE)
 			_talk.begin(TALK, player, twin)
-	elif gap < RUN_UP and absf(twin.global_position.y - player.global_position.y) < 1.5 \
-			and _walker.is_way_clear(player.global_position):
+	elif gap < RUN_UP and absf(twin.global_position.y - player.global_position.y) < 2.5 \
+			and _is_way_clear():
 		var near: Vector3 = player.global_position.move_toward(twin.global_position, CLOSE * 0.7)
 		_run(PackedVector3Array([near]))
 	elif not _walker.is_walking and not _is_there():
 		_run(_way_to(_place_for(part)))
+
+
+# Whether nothing solid is between you, however the ground slopes.
+func _is_way_clear() -> bool:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			twin.global_position + Vector3.UP, player.global_position + Vector3.UP,
+			0xFFFFFFFF, [twin.get_rid(), player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 # Back along the promenade from the beach, from wherever you can't see.
@@ -234,7 +263,6 @@ func _stand_at(spot: Vector3) -> void:
 
 func _leave() -> void:
 	_halt()
-	_going = false
 	twin.set_present(false)
 
 
@@ -246,7 +274,40 @@ func _halt() -> void:
 
 func _run(points: PackedVector3Array) -> void:
 	_walker.speed = RUN
-	_walker.walk_via(points)
+	_walker.walk_via(_round_you(points))
+
+
+# [param points] with a step to the side first, if you're standing in the way.
+func _round_you(points: PackedVector3Array) -> PackedVector3Array:
+	var here: Vector3 = twin.global_position
+	var you: Vector3 = _flat(player.global_position - here)
+	if you.length() > _walker.personal_space + 0.5 or you.length() < 0.01:
+		return points
+	# The first bend past you: any nearer one is where you're standing, or behind it.
+	var next: int = 0
+	while next < points.size() - 1 \
+			and _flat(points[next] - here).length() < you.length() + _walker.personal_space:
+		next += 1
+	var ahead: Vector3 = _flat(points[next] - here)
+	var blocked: bool = false
+	for point: Vector3 in points.slice(0, next + 1):
+		blocked = blocked or you.normalized().dot(_flat(point - here).normalized()) > 0.25
+	if not blocked:
+		return points
+	var side: Vector3 = you.normalized().cross(Vector3.UP) * (_walker.personal_space + 0.2)
+	if side.dot(ahead) < 0.0:
+		side = -side
+	if not _walker.is_way_clear(here + side) and _walker.is_way_clear(here - side):
+		side = -side
+	var way: PackedVector3Array = [here + side]
+	if you.dot(ahead) > 0.0:
+		way.append(here + side + you * 1.5)
+	way.append_array(points.slice(next))
+	return way
+
+
+static func _flat(way: Vector3) -> Vector3:
+	return Vector3(way.x, 0.0, way.z)
 
 
 # Whether you couldn't see somebody standing at [param spot].
