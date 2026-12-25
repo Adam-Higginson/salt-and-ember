@@ -11,8 +11,8 @@ func test_neighbours_remember_their_own_households_events() -> void:
 	await physics_ticks(runner, 5)
 	var neighbours: Node = world.get_node("Islanders/Neighbours")
 	var events: Dictionary[StringName, StringName] = {
-		&"kit": &"job_crabs", &"fern": &"job_veg",
-		&"may": &"job_veg", &"len": &"job_veg", &"tess": &"home_wood_unlocked",
+		&"kit": &"job_crabs", &"fern": &"talked.fern.ordinary",
+		&"may": &"talked.may.ordinary", &"len": &"talked.len", &"tess": &"home_wood_unlocked",
 		&"mara": &"home_chain", &"sol": &"home_herbs",
 	}
 	for id: StringName in events:

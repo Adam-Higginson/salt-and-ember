@@ -105,7 +105,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"put_away": "@put_away (you lower what you were holding up)",
 	&"knife": "@knife offer (Grandad's knife in Nell's hand), @knife pass (into your fist as it closes) or @knife away",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
-	&"give": "@give vegetable_basket (puts that item in your hands)",
+	&"give": "@give toy_boat (puts that item in your hands)",
 	&"pay": "@pay crabs (pays that side job what it owes you, once)",
 	&"earn": "@earn 6 (puts that many coins in your purse)",
 	&"quest": "@quest start home_errand (gives you that quest: a file in data/quests)",
