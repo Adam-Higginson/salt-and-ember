@@ -562,7 +562,7 @@ func _guide(delta: float) -> void:
 	if not locked and now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
 		prompts[&"use_tool"] = "Cut"
 	# Once, not in the corner and above the toolbar both.
-	if not locked and hud_hint() != "Face it":
+	if not locked and (hud_hint().is_empty() or hud_hint_action() != &"lock_on"):
 		prompts[&"lock_on"] = "Face it"
 	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
 		prompts[&"interact"] = "Dodge"

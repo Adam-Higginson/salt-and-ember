@@ -285,7 +285,6 @@ func begin() -> void:
 		_past_the_title = true
 		# As on a fresh run of the game, now the place that was left is gone.
 		Game.new_game()
-		ControlLessons.showings.clear()
 		VoyageSlots.resume(VoyageSlots.current, SaveGame.path)
 		beats = _beats_from_the_save()
 	if not loaded.is_empty():

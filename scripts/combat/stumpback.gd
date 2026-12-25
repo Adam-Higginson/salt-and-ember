@@ -79,6 +79,8 @@ const BEND: float = deg_to_rad(11.0)
 const STUMPS: StringName = &"glade_stumps"
 ## Half its width as it runs, near enough to catch you.
 const SHOULDERS: float = 0.98
+## Nearer the line of its run than this and you are on it, with no side of your own.
+const ON_LINE: float = 0.25
 const WALLS: int = 1 | 8
 ## How hard its charge throws whoever it catches, in metres per second.
 const THROW: float = 12.0
@@ -738,7 +740,7 @@ func _off_its_line(them: Vector3) -> Vector3:
 func _aside(line: Vector3, them: Vector3) -> Vector3:
 	var across: Vector3 = Vector3(line.z, 0, -line.x)
 	var side: float = (them - global_position).dot(across)
-	if absf(side) < 0.25:
+	if absf(side) < ON_LINE:
 		side = (home - global_position).dot(across)
 	return across if side >= 0.0 else -across
 
