@@ -172,6 +172,7 @@ func _changed() -> void:
 # It was never gone. The lightning shows it, down on the boards with you.
 func _find_you() -> void:
 	_shape.position = place.found
+	_shape.arms_hidden = true
 	_shape.unfolding = _shape.REVEAL
 	_stooped = 1.0
 	_shape.thrown_chest = STOOP

@@ -9,7 +9,7 @@ const FADE: PackedScene = preload("res://ui/screen_fade.tscn")
 const MINE: String = "WindowBed"
 const CLEMS: String = "MapBed"
 ## What Clem says if you try theirs.
-const NOT_THAT_ONE: String = "That one's mine. Yours is by the window."
+const NOT_THAT_ONE: String = "That one's mine. Yours is the other one."
 
 var _beds: Array[Interactable3D] = []
 var _fade: ScreenFade

@@ -1,112 +1,164 @@
 extends Node3D
 ## Clem lighting the lamp on your belt at the woodland gate (#995). It never leaves your
-## belt: you turn that side to them and they reach to its wick, seen close. Both of you
-## move only as clips already made for you do. Free it to give Clem back their own.
+## belt: you hold your arm back from it, they kneel and reach to its wick, and the flame
+## takes. Both moves are made by hand (tools/anim/story_clips.py). Call [method finish]
+## when the talk is over, and it frees itself once the lit lamp has been seen.
 
-## Clem's reach, and how far into it their hand is out furthest.
-const REACH: StringName = &"Dip_Pot"
-const HAND_OUT_SECONDS: float = 1.2
-## Where the hand is then, from Clem's feet, in their model's own space (forward is -Z).
-const HAND: Vector3 = Vector3(0.07, 0.81, -0.41)
-## How far short of the middle of the lamp the hand stops: at its glass, not in it.
-const SHORT: float = 0.08
-## Which way you stand to Clem, from straight ahead round to your lamp side, so your own
-## arm is out of the way of theirs.
-const TURNED: float = 50.0
+## Where Clem's clip puts its glass, from their feet, in their model's space.
+const LAMP: Vector3 = Vector3(0.06, 0.0, -0.31)
+## When their fingers have the wick, and when the flame takes.
+const CUT_IN_AT: float = 0.75
+const FLAME_AT: float = 1.35
+const CUT_OUT_AT: float = 2.7
+## How far apart you have to be before you and they can bump into each other again.
+const CLEAR: float = 0.85
+## The least of it that is shown however fast the talk goes, and how long the lit lamp is
+## looked at afterwards.
+const LEAST_SECONDS: float = 3.0
+const LINGER_SECONDS: float = 1.3
+const WIDE_EYE: Vector3 = Vector3(-0.3, 1.2, -2.3)
+const WIDE_AT: Vector3 = Vector3(-0.27, 0.74, 0.0)
+const CLOSE_EYE: Vector3 = Vector3(-0.4, 1.1, -0.52)
+const CLOSE_AT: Vector3 = Vector3(-0.2, 0.62, -0.02)
 
 var _keeper: Crewmate
+var _player: Player3D
+var _belt: BeltLamp
 var _camera: Camera3D
 var _rig: CameraRig
+var _you: Transform3D
+var _elapsed: float = 0.0
+var _given_back: bool = false
 
 
 func begin(player: Player3D, keeper: Crewmate) -> void:
 	_keeper = keeper
-	var belt: BeltLamp = player.get_tree().get_first_node_in_group(BeltLamp.GROUP) as BeltLamp
-	if belt == null:
+	_player = player
+	_belt = player.get_tree().get_first_node_in_group(BeltLamp.GROUP) as BeltLamp
+	if _belt == null:
+		set_physics_process(false)
 		return
-	# Clem stays where they wait, on the path; you step up to them.
-	var turn_to_clem: float = deg_to_rad(TURNED)
-	var model: Node3D = player.get_node(^"Model") as Node3D
-	var at_hip: Vector3 = model.global_basis.inverse() \
-			* (belt.global_position - player.global_position)
-	var wanted: Vector3 = (player.global_position - keeper.global_position).slide(Vector3.UP) \
-			.normalized()
-	# The bank slopes, and the hand and the lamp only meet on level ground: of the ways
-	# round Clem, the most level, and then the nearest to where you came from.
-	var along: Vector3 = wanted
-	var turn: float = 0.0
-	var stand: Vector3 = player.global_position
-	var lamp: Vector3 = Vector3.ZERO
-	var best: float = INF
-	for i: int in 24:
-		var way: Vector3 = wanted.rotated(Vector3.UP, TAU * i / 24.0)
-		var reach_to: Vector3 = keeper.global_position \
-				+ Basis.looking_at(way) * Vector3(HAND.x, HAND.y, HAND.z - SHORT)
-		var yaw: float = Vector3.FORWARD.rotated(Vector3.UP, turn_to_clem) \
-				.signed_angle_to(-way, Vector3.UP)
-		var offset: Vector3 = Basis(Vector3.UP, yaw) * Vector3(at_hip.x, 0.0, at_hip.z)
-		var spot: Vector3 = Vector3(reach_to.x - offset.x, keeper.global_position.y,
-				reach_to.z - offset.z)
-		var floor_at: float = _ground(player, spot)
-		var score: float = absf(floor_at - keeper.global_position.y) * 20.0 \
-				+ absf(wanted.angle_to(way))
-		if score < best:
-			best = score
-			along = way
-			turn = yaw
-			stand = Vector3(spot.x, floor_at + 0.02, spot.z)
-			lamp = reach_to
-	player.global_position = stand
-	player.reset_motion()
-	player.reset_physics_interpolation()
-	player.face_towards(stand + Basis(Vector3.UP, turn) * Vector3.FORWARD)
-	keeper.face_towards(keeper.global_position + along)
-	keeper.snap_turn()
-	_reach()
-	_look(player, lamp, Basis(Vector3.UP, turn) * Vector3.FORWARD)
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(_keeper):
-		(_keeper.get_node(^"Animator") as CrewAnimator).release_pose()
-	if is_instance_valid(_rig) and is_instance_valid(_camera):
-		_rig.release_shot(true)
-
-
-# The height of the ground under a spot, or far below if there is none.
-func _ground(player: Player3D, at: Vector3) -> float:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			at + Vector3.UP * 1.5, at + Vector3.DOWN * 3.0, player.collision_mask,
-			[player.get_rid()])
-	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return at.y - 100.0
-	var ground: Vector3 = hit["position"]
-	return ground.y
-
-
-# The reach, stopped with the hand at the lamp until the talk is over.
-func _reach() -> void:
-	var character: CharacterModel = _keeper.get_node(^"Model/Character") as CharacterModel
-	# Through their animator, or the talk starting would take the clip off them.
-	if not (_keeper.get_node(^"Animator") as CrewAnimator).direct(REACH, &"hold"):
-		return
-	var players: Array[Node] = character.find_children("*", "AnimationPlayer", true, false)
-	get_tree().create_timer(HAND_OUT_SECONDS, false, true).timeout.connect(func() -> void:
-		if is_inside_tree():
-			for found: Node in players:
-				(found as AnimationPlayer).pause())
-
-
-# Close on the lamp and the hand, from in front of you: from your side their back or your
-# own arm is in the way. Aimed a little low, so the lamp sits clear above the dialogue.
-func _look(player: Player3D, lamp: Vector3, facing: Vector3) -> void:
+	# Closer than your two bodies would let you stand.
+	player.add_collision_exception_with(keeper)
+	_stand()
+	_belt.show_wick(false)
+	_body(player.get_node(^"Model/Character")).direct(&"story/Lamp_Show", &"hold")
+	(keeper.get_node(^"Animator") as CrewAnimator).direct(&"story/Lamp_Light", &"hold")
+	_body(keeper.get_node(^"Model/Character")).watch = null
 	_rig = player.camera_rig
 	_camera = Camera3D.new()
 	_camera.fov = 40.0
 	add_child(_camera)
-	# A touch off your lamp side, which is Clem's.
-	var from: Vector3 = (facing + facing.cross(Vector3.UP) * 0.15).normalized()
-	var eye: Vector3 = lamp + from * 1.35 + Vector3.UP * 0.7
-	_camera.look_at_from_position(eye, lamp + Vector3.DOWN * 0.14, Vector3.UP)
+	_look(WIDE_EYE, WIDE_AT)
 	_rig.hold_shot(_camera, true)
+
+
+## Waits until the lamp has been seen lit, then gives everything back, and stays on
+## until you have stepped apart.
+func finish() -> void:
+	if _belt != null:
+		_player.controls_enabled = false
+		# The conversation lets the camera go as it ends: take it back.
+		await get_tree().process_frame
+		_rig.hold_shot(_camera, true)
+		var left: float = maxf(LEAST_SECONDS - _elapsed, 0.0) + LINGER_SECONDS
+		await get_tree().create_timer(left, false, true).timeout
+		_give_back()
+		while is_instance_valid(_keeper) and _keeper.is_inside_tree() and _keeper.visible \
+				and _player.global_position.distance_to(_keeper.global_position) < CLEAR:
+			await get_tree().physics_frame
+	queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	var before: float = _elapsed
+	_elapsed += delta
+	if _passed(before, CUT_IN_AT):
+		_look(CLOSE_EYE, CLOSE_AT)
+	if _passed(before, FLAME_AT):
+		_belt.show_wick(true)
+	if _passed(before, CUT_OUT_AT):
+		_look(WIDE_EYE, WIDE_AT)
+	var animator: CrewAnimator = _keeper.get_node(^"Animator") as CrewAnimator
+	if _passed(before, _body(_keeper.get_node(^"Model/Character")).clip_length(&"story/Lamp_Light")):
+		animator.direct(&"story/Lamp_Rest", &"loop")
+	var mine: CharacterModel = _body(_player.get_node(^"Model/Character"))
+	if _passed(before, mine.clip_length(&"story/Lamp_Show")):
+		mine.direct(&"story/Lamp_Wait", &"loop")
+
+
+func _exit_tree() -> void:
+	if _belt == null:
+		return
+	_give_back()
+	if is_instance_valid(_player) and is_instance_valid(_keeper):
+		_player.remove_collision_exception_with(_keeper)
+
+
+func _give_back() -> void:
+	set_physics_process(false)
+	if _given_back:
+		return
+	_given_back = true
+	if is_instance_valid(_belt):
+		_belt.follow_story()
+	if is_instance_valid(_keeper):
+		(_keeper.get_node(^"Animator") as CrewAnimator).release_pose()
+	if is_instance_valid(_player):
+		_body(_player.get_node(^"Model/Character")).release_pose()
+		_player.controls_enabled = true
+	if is_instance_valid(_rig) and is_instance_valid(_camera):
+		_rig.release_shot(true)
+
+
+func _passed(before: float, moment: float) -> bool:
+	return before < moment and _elapsed >= moment
+
+
+func _body(node: Node) -> CharacterModel:
+	return node as CharacterModel
+
+
+func _look(eye: Vector3, at: Vector3) -> void:
+	_camera.look_at_from_position(_you * eye, _you * at, Vector3.UP)
+
+
+# Clem stays where they wait, on the path; you step round to stand with your lamp by
+# them. Of the ways round, the most level, and then the nearest to where you came from.
+func _stand() -> void:
+	var model: Node3D = _player.get_node(^"Model") as Node3D
+	var glass: Vector3 = model.global_basis.inverse() * (_belt.glass_at() - model.global_position)
+	var clem: Vector3 = Vector3(glass.x, 0.0, glass.z) - Vector3(-LAMP.z, 0.0, LAMP.x)
+	var here: Vector3 = _keeper.global_position
+	var wanted: Vector3 = (_player.global_position - here).slide(Vector3.UP).normalized()
+	var best: float = INF
+	var theirs: Vector3 = wanted
+	for i: int in 24:
+		var way: Vector3 = wanted.rotated(Vector3.UP, TAU * i / 24.0)
+		var basis: Basis = Basis(way, Vector3.UP, way.cross(Vector3.UP))
+		var spot: Vector3 = here - basis * clem
+		var floor_at: float = _ground(spot)
+		var score: float = absf(floor_at - here.y) * 20.0 + absf(wanted.angle_to(way))
+		if score < best:
+			best = score
+			theirs = way
+			_you = Transform3D(basis, Vector3(spot.x, floor_at, spot.z))
+	_player.global_position = _you.origin + Vector3.UP * 0.02
+	_player.reset_motion()
+	_player.reset_physics_interpolation()
+	_player.face_towards(_you.origin - _you.basis.z)
+	model.global_basis = _you.basis
+	_keeper.face_towards(here + theirs)
+	_keeper.snap_turn()
+
+
+# The height of the ground under a spot, or far below if there is none.
+func _ground(at: Vector3) -> float:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at + Vector3.UP * 1.5, at + Vector3.DOWN * 3.0, _player.collision_mask,
+			[_player.get_rid(), _keeper.get_rid()])
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return at.y - 100.0
+	var ground: Vector3 = hit["position"]
+	return ground.y

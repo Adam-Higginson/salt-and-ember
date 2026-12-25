@@ -13,6 +13,7 @@ const House = preload("res://scripts/night/night_house.gd")
 const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Visitor = preload("res://scripts/night/night_visitor.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
+const DoorPull = preload("res://scripts/night/door_pull.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const PEAL: AudioStream = preload("res://assets/audio/intro/island_bells.mp3")
@@ -35,15 +36,10 @@ const INSIDE: Vector3 = Vector3(0.53, 0.02, -3.05)
 const LEAVING_EYE: Vector3 = Vector3(-0.55, 1.72, 0.75)
 const LEAVING_TARGET: Vector3 = Vector3(0.5, 1.02, -3.8)
 # Where she stands to open the door, and just past it, where she turns to pull it shut.
-# Where Nell stands to take the ring on the front door: their right hand, as
-# DOOR_CLIP holds it out DOOR_HAND_SECONDS in, is on it.
-const AT_DOOR: Vector3 = Vector3(0.17, 0.02, -3.6)
-const DOOR_CLIP: StringName = &"Talk_with_Right_Hand_Open"
-const DOOR_HAND_SECONDS: float = 0.52
 # Off into the rain: down the steps and away, left of the flower pots, which hide
 # whoever walks behind them.
-const WAY_OUT: Array[Vector3] = [Vector3(0.65, 0, -4.6), Vector3(0.6, 0, -6.0),
-		Vector3(1.0, 0, -9.0)]
+const WAY_OUT: Array[Vector3] = [Vector3(0.65, 0, -4.6), Vector3(0.65, 0, -6.3),
+		Vector3(2.3, 0, -9.0)]
 const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
@@ -65,6 +61,8 @@ var _nell_walk: GroundWalker
 var _supper: Node
 var _stage: NightStage = NightStage.new()
 var _lamp: Lantern
+# Where their lantern arm is held.
+var _grip: Marker3D
 var _leaving: bool = false
 var _heard_song: bool = false
 var _alarm: AudioStreamPlayer
@@ -86,7 +84,6 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_twin_walk = _clem.get_node(^"Walker") as GroundWalker
 	_nell_walk = _nell.get_node(^"Walker") as GroundWalker
 	_walk.conversation.ended.connect(_ended)
-	set_process(false)
 
 
 func _ended(tree_id: StringName) -> void:
@@ -351,28 +348,22 @@ func _left_behind(previous: Camera3D) -> void:
 	await _stage.say(&"whatever")
 	await _wait(0.7)
 	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
-	# Up to the door, a hand to the ring, out into the rain and gone (#995).
-	_stage.send(_nell, PackedVector3Array([AT_DOOR]), 1.3, Vector3.FORWARD)
+	# Up to the door, its ring in their hand, out into the rain and gone (#995).
+	_stage.send(_nell, PackedVector3Array([DoorPull.STAND]), 1.3, Vector3.FORWARD)
 	while _nell_walk.is_walking:
 		await get_tree().process_frame
 	await _wait(0.2)
-	await _reach_for_the_door()
-	await _stage.latch()
-	_stage.open_door()
-	_sound(GUST, -6.0, 1.42)
-	_stage.storm.strike(1.0, -7.0)
-	# The ring swings away with the door, so their hand comes back off it.
-	(_nell.get_node(^"Animator") as CrewAnimator).release_pose()
-	await _wait(0.8)
-	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.65), THRESHOLD]), 1.2)
+	await _open_by_hand()
+	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.4), THRESHOLD]), 1.2)
 	while _nell_walk.is_walking:
 		await get_tree().process_frame
-	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.2)
-	await _wait(3.0)
+	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.25)
+	# Out to the side, where it is the last thing seen going into the dark.
+	_grip.position = Vector3(-0.46, 1.28, -0.12)
+	await _wait(3.8)
 	# The wind takes it and bangs it to behind them.
 	_sound(GUST, -4.0, 1.2)
 	await _stage.shut_door()
-	set_process(false)
 	_nell_walk.stop()
 	_nell_walk.follow_ground = false
 	_cook.reach = 0.0
@@ -392,23 +383,54 @@ func _left_behind(previous: Camera3D) -> void:
 	previous.make_current()
 
 
-# Their hand out to the ring, held there while the latch lifts.
-func _reach_for_the_door() -> void:
-	if not (_nell.get_node(^"Animator") as CrewAnimator).direct(DOOR_CLIP, &"hold"):
+# Takes the ring, turns it and pulls, stepping back, then leaves the door to the wind.
+func _open_by_hand() -> void:
+	var animator: CrewAnimator = _nell.get_node(^"Animator") as CrewAnimator
+	_cook.watch = null
+	if not animator.direct(DoorPull.CLIP, &"hold"):
+		_stage.open_door()
 		return
-	await _wait(DOOR_HAND_SECONDS)
-	for found: Node in _cook.find_children("*", "AnimationPlayer", true, false):
-		(found as AnimationPlayer).pause()
+	var ring: Node3D = _stage.facade.door_ring()
+	var rest: Transform3D = ring.transform
+	var latched: bool = false
+	var pulling: bool = false
+	var t: float = 0.0
+	var length: float = _cook.clip_length(DoorPull.CLIP)
+	while t < length - 0.02:
+		await get_tree().physics_frame
+		t = minf(maxf(t + get_physics_process_delta_time(), _cook.clip_time()), length)
+		_nell.global_position = _house.to_global(
+				DoorPull.STAND + DoorPull.STEP_BACK * DoorPull.pulled(t))
+		DoorPull.turn_ring(ring, rest, t)
+		if not latched and t >= DoorPull.LATCH_AT:
+			latched = true
+			_stage.latch()
+		if t >= DoorPull.PULL_FROM and t < DoorPull.LET_GO:
+			if not pulling:
+				pulling = true
+				_stage.storm.door(true)
+				_sound(GUST, -6.0, 1.42)
+				_stage.storm.strike(1.0, -7.0)
+			_stage.facade.drag_door(DoorPull.PULL_ANGLE * DoorPull.pulled(t))
+		elif t >= DoorPull.LET_GO and pulling:
+			pulling = false
+			_stage.facade.swing_door(true)
+	ring.transform = rest
+	_nell.reset_physics_interpolation()
+	animator.release_pose()
 
 
 func _hold_lamp() -> void:
 	var grip: Marker3D = Marker3D.new()
 	_nell.get_node(^"Model").add_child(grip)
 	grip.position = Vector3(-0.36, 0.95, -0.3)
+	_grip = grip
 	_cook.reach_for = grip
 	_cook.reach = 0.45
 	_cook.hand_grip = 1.0
-	set_process(true)
+	# After the pose is final each frame, or the lantern trails their hand by one.
+	if not _cook.skeleton.skeleton_updated.is_connected(_carry_lamp):
+		_cook.skeleton.skeleton_updated.connect(_carry_lamp)
 
 
 # Clem asleep, with their head on the other bed's pillow.
@@ -467,7 +489,9 @@ func _head(model: CharacterModel, fallback: Vector3) -> Vector3:
 
 
 
-func _process(_delta: float) -> void:
+func _carry_lamp() -> void:
+	if not is_instance_valid(_lamp) or _lamp.is_queued_for_deletion():
+		return
 	var hand: Node3D = _cook.left_hand
 	if is_instance_valid(hand):
 		_lamp.global_position = hand.to_global(_cook.palm_contact(true))

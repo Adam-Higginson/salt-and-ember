@@ -155,8 +155,10 @@ func _light_lamp(talk: StringName) -> void:
 
 func _lamp_shown(talk: StringName) -> void:
 	if talk == TALK and is_instance_valid(_lighting):
-		_lighting.queue_free()
+		var lighting: LampLighting = _lighting
 		_lighting = null
+		# The gate waits for the lit lamp to be seen.
+		await lighting.finish()
 	# Loading a voyage cuts the talk short, and nobody has lit it then.
 	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
 			or not Game.dialogue.is_set(LampErrand.LIT):

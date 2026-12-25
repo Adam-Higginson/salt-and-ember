@@ -3,7 +3,8 @@
 # opens. The lighting is staged by wood_gate.gd (#995).
 
 ~ start
-twin: Hold still.
+twin: Hold still. I'll get your lamp.
+@wait 1.2
 set home_lamp_lit
-twin: There.
+twin: There. It's lit.
 -> END

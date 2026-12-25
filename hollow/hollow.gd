@@ -46,6 +46,9 @@ var unfolding: float = 0.0
 ## The mask turns before the shoulders follow. The arm stays raised at the door.
 var mask_yaw: float = 0.0
 var hand_raised: float = 0.0
+## Its arms aren't drawn: for a close look at the mask, where a hand on the floor beside it,
+## its arm lost in the smoke, reads as something else.
+var arms_hidden: bool = false
 ## Where in the world its mask is turned to while it stands, and how much, 0 to 1.
 var stare_at: Vector3 = Vector3.ZERO
 var stare: float = 0.0
@@ -147,6 +150,11 @@ func _ready() -> void:
 	cycle.opening_limit = opening_limit
 	_use(_run[0])
 	cycle.state_changed.connect(_cue)
+
+
+## Where the middle of its mask hangs now, in the world.
+func mask_at() -> Vector3:
+	return _model.to_global(_face)
 
 
 ## A cut meets the mask, wherever it hangs, not the middle of the smoke. To
@@ -706,7 +714,8 @@ func _draw_body() -> void:
 		_link(hip, knee, 0.098)
 		_link(knee, foot.origin, 0.058)
 		_link(foot.origin, foot.origin + foot.basis.y.normalized() * 0.212, 0.063)
-		_draw_arm(side, shove)
+		if not arms_hidden:
+			_draw_arm(side, shove)
 
 
 func _draw_arm(side: float, shove: Vector3) -> void:
