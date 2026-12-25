@@ -285,7 +285,7 @@ def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None):
     elif take and take not in animations:
         checks.insert(0, {"level": "fail", "what": "The file has no clip called %s (it has %s)" % (take, ", ".join(animations)),
                           "fix": "Use one of those names with --take."})
-    if found.get("found", False):
+    if found.get("found", True):
         checks += flow_checks(flow_of(parts, clip), jump_ok)
     try:
         take_sheet(parts, clip, folder + "/evidence")

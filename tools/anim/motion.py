@@ -46,7 +46,7 @@ MOVING, REST = 6.0, 0.5
 TWINNED = 0.985
 # How far (degrees) a wrist bends from the line of the forearm before it looks broken.
 WRIST = 80.0
-# Planted feet: how near the clip's lowest (metres), and how far they may travel in all.
+# Planted feet: how near the clip's lowest (metres), and how far from where they were put down.
 PLANTED, SLIDE = 0.03, 0.05
 LOOP = 10.0
 
@@ -225,8 +225,9 @@ def slides(clip):
             continue
         at = clip.at[:, clip.index[side + "Foot"]]
         down = at[:, 1] - at[:, 1].min() <= PLANTED
-        step = np.linalg.norm(np.diff(at[:, [0, 2]], axis=0), axis=1)
-        total = float(step[down[1:] & down[:-1]].sum())
+        # How far from where it was put down, not every small stir added up.
+        total = max((float(np.linalg.norm(at[a:a + n][:, [0, 2]] - at[a, [0, 2]], axis=1).max())
+                     for a, n in stretches(down)), default=0.0)
         if total > SLIDE:
             out.append(note("warn", "slide", "The %s foot travels %.0f cm while it is down" % (side.lower(), total * 100),
                             "Right for a walk on the spot, wrong for a stance. Pin it with IK in Blender."))

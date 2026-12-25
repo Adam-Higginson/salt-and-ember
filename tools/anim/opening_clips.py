@@ -300,7 +300,9 @@ def close(body, pose, side, grip, share, point=0.0):
 # ---------------------------------------------------------------------- the clips
 def arrive(body):
     """From the walk's last frame, their back to the sea, to Bench_Nudge's first."""
-    left, right = seat_foot(body, "Left"), seat_foot(body, "Right")
+    # They turn on through 360, not back to 0: said as 0, each foot swung round the wrong way and
+    # the right knee flipped over at half a second (#1006).
+    left, right = (foot[:3] + (foot[3] + 360,) + foot[4:] for foot in (seat_foot(body, "Left"), seat_foot(body, "Right")))
     seat = body.clips["Bench_Nudge"][0]["Hips"][0] - body.cal["Hips"][0]
     down = body.clips["Bench_Nudge"][0]["Hips"][0].y
     flat = .121
