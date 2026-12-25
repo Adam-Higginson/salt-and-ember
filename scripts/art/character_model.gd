@@ -2008,6 +2008,7 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
+		_push_sun_shadow(mesh_node, _whole_parts.sun_shadow_push)
 		_whole_meshes.append(mesh_node)
 		# The hair's box is measured on the body; an outfit's own model has
 		# other points.
@@ -2306,6 +2307,17 @@ func _mark_twin_head() -> void:
 			var mat: ShaderMaterial = body.get_active_material(surface) as ShaderMaterial
 			if mat != null and shape.surface_get_name(surface) == "Material_0":
 				mat.set_shader_parameter(&"face_bones", head)
+
+
+# Tells [param node]'s materials, this character's own, how far to put the head
+# from the sun in its shadows.
+func _push_sun_shadow(node: MeshInstance3D, metres: float) -> void:
+	if metres <= 0.0 or node.mesh == null:
+		return
+	for surface: int in node.mesh.get_surface_count():
+		var material: ShaderMaterial = node.get_active_material(surface) as ShaderMaterial
+		if material != null:
+			material.set_shader_parameter(&"sun_shadow_push", metres)
 
 
 func _apply_twin_detail(node: MeshInstance3D) -> void:

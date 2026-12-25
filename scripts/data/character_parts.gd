@@ -63,6 +63,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var fern_mouth: bool = false
 ## Draw the underside of thin fabric built into the body, such as a hat brim.
 @export var two_sided_cloth: bool = false
+## Metres to put the head further from the sun when it is drawn into the sun's
+## shadows, for a head that speckles itself in a low sun. 0 leaves it where it is.
+@export_range(0.0, 0.5, 0.01) var sun_shadow_push: float = 0.0
 ## Distance in metres from the toe joint to the sole when planted. Leave at zero
 ## to estimate it from the rest bounds when the footwear has not been measured.
 @export_range(0.0, 0.2, 0.001) var sole_depth: float = 0.0

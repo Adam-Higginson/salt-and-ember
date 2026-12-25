@@ -11,6 +11,7 @@ idle_left_arm = Vector3(15, 7, 24)
 idle_right_arm = Vector3(21, 10, 27)
 idle_turn = Vector2(4, -1)
 two_sided_cloth = true
+sun_shadow_push = 0.3
 eye_centres = Vector4(-38, 1449, 37, 1450)
 eye_shape = Vector4(13, 6.7, 0.16, 9)
 iris_colour = Color(0.3451, 0.3922, 0.2784, 1)
