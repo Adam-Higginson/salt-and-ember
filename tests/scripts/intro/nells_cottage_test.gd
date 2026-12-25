@@ -471,7 +471,10 @@ func _visit(early: bool) -> void:
 			else [_ask_tom, _ask_jo, _pick_thyme]):
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 		await get_it.call(player, talk)
-	assert_int(Game.pockets.coins).is_equal(purse + SideJob.find(get_tree(), &"crabs").pays)
+	# Nell's two come from Clem on the way, if you met them with the thyme (#1036).
+	var nells: int = 2 if Game.dialogue.is_set(&"home_supper_money") else 0
+	assert_int(Game.pockets.coins).is_equal(
+			purse + nells + SideJob.find(get_tree(), &"crabs").pays)
 	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
