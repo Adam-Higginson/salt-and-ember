@@ -257,6 +257,34 @@ func test_a_thing_handed_over_a_counter_turns_you_round_for_the_camera() -> void
 	assert_float(player.facing.dot(counter)).is_less(0.0)
 
 
+# Tom hands you a herring and then his net (#1029): neither is shown from inside his stall.
+func test_two_things_from_the_same_person_are_both_shown_from_your_side() -> void:
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var runner: GdUnitSceneRunner = setup[3]
+	var giver: Crewmate = (load("res://scenes/prototype/people/islander.tscn") as PackedScene) \
+			.instantiate() as Crewmate
+	player.get_parent().add_child(giver)
+	giver.global_position = player.global_position + Vector3(0, 0, -2)
+	await physics_ticks(runner, 2)
+	for way: Vector3 in [Vector3.FORWARD, Vector3.BACK]:
+		player.face_towards(player.global_position + way)
+		play_cutscene(conversation, player,
+				"~ start\nnarrator: Here.\n@hold_up herring away\nnarrator: You got it!")
+		conversation._speaker = giver
+		# As it is when the talk begins with them, facing either way.
+		player.face_towards(player.global_position + way)
+		while conversation.shown_text() != "You got it!":
+			conversation.press()
+			await physics_ticks(runner, 10)
+		var to_camera: Vector3 = player.camera_rig.held_shot().global_position \
+				- player.global_position
+		assert_float(to_camera.z).is_greater(0.0)
+		conversation.stop()
+		await physics_ticks(runner, 4)
+
+
 # Without this, a thing missing from the catalogue is only a warning, and the
 # line plays with empty hands.
 func test_everything_a_script_holds_up_can_be_found() -> void:
