@@ -206,6 +206,23 @@ func test_only_a_dodge_just_in_time_is_a_near_thing() -> void:
 					near.size()]).is_equal(1 if late else 0)
 
 
+func test_a_leap_that_still_gets_you_was_never_a_near_thing() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var fighter: Duellist = duellist_of(player)
+	var near: Array[bool] = []
+	fighter.slipped.connect(func() -> void: near.append(true))
+	_wind_up(foe, player, Reckoning.POUNCE)
+	while not foe.cycle.is_committed():
+		foe._fight(0.02)
+	# Off its line, but not by enough.
+	player.global_position = foe.to_global(Vector3(0.95, 0, -4.0))
+	fighter._since_dodge = 0.3
+	_strike_out(foe)
+	assert_bool(foe.drew_blood).is_true()
+	assert_array(near).is_empty()
+
+
 func test_the_water_answers_a_blow_until_you_leave_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var foe: Hollow = await _foe(player)

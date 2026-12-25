@@ -67,6 +67,8 @@ var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 @export var opening_limit: int = 0
 ## Whether it's here to be fought, and not somewhere out in the fog.
 var present: bool = true
+## Whether the blow it is on, or the last it struck, has hurt you.
+var drew_blood: bool = false
 ## What it does next, one after another: each a run of blows with nothing between them, the
 ## tired moment coming after the last.
 var runs: Array[Array] = [[REACH]]
@@ -86,8 +88,6 @@ var _landed: bool = false
 ## Whether this blow has met the water, and whether it has gone by you.
 var _came_down: bool = false
 var _went_by: bool = false
-## Whether this blow has hurt you.
-var drew_blood: bool = false
 var _clips: AnimationPlayer
 var _bones: Skeleton3D
 var _bone_ids: PackedInt32Array = []
@@ -292,16 +292,19 @@ func _turn_aside() -> void:
 
 
 # A blow that came to nothing, as it passes you. Got out of the way of just in time, it is worth
-# the same breath as the briarthorn's. A leap has gone by once you're no further ahead than it
-# reaches and it still hasn't got you, or when it is [param spent] short of you.
+# the same breath as the briarthorn's. A leap has gone by once it can no longer get you: you're
+# within its reach but too far aside, or behind it, or it is [param spent] short of you.
 func _go_by(spent: bool = false) -> void:
 	var target: Duellist = _find_duellist()
 	if _went_by or target == null or not (spent or cycle.state == CrabCycle.State.ATTACK):
 		return
 	var off: Vector3 = target.position() - global_position
-	if move.leap > 0.0 and not _landed and not spent \
-			and off.dot(-global_basis.z) > move.reach:
-		return
+	if move.leap > 0.0 and not _landed and not spent:
+		var ahead: float = off.dot(-global_basis.z)
+		var widest: float = move.reach * sin(deg_to_rad(minf(move.arc_degrees, 180.0)) * 0.5)
+		var aside: bool = absf(off.dot(global_basis.x)) > widest
+		if ahead > (move.reach if aside else 0.0):
+			return
 	_went_by = true
 	if Vector2(off.x, off.z).length() < move.reach + NEAR_THING:
 		target.slip_past()
