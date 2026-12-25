@@ -15,19 +15,16 @@ const NELL_FROM: Vector3 = Vector3(0.5, 0.0, 6.2)
 const NELL_BY: Vector3 = Vector3(0.62, 0.0, 0.3)
 ## Where Clem's shoulder is for Nell's hand, from where Clem stands.
 const SHOULDER: Vector3 = Vector3(0.12, 1.08, 0.04)
-## The same two for the cheer, where she comes near enough to lay her hand on the
-## top of the shoulder, a little behind them.
-const NELL_CLOSE: Vector3 = Vector3(0.38, 0.0, 0.3)
-const SHOULDER_TOP: Vector3 = Vector3(0.08, 1.12, 0.05)
 ## Where the waving starts in the clip, once the lamp is up, in seconds.
 const WAVES_FROM: float = 0.9
 ## Where the lamp comes up into sight in them, in seconds.
 const LAMP_RISES: float = 0.45
 ## The clip they cheer in once they have been seen. Unlike the waves it plays from its
-## first frame, the head turns to Nell in it, and its loop starts later.
+## first frame, the head turns to Nell in it, and its loop starts later (the jetty shot
+## ends before the loop does: it is there for a shot that runs longer).
 const CHEER: StringName = &"Lamp_Cheer"
 const CHEER_LOOPS_FROM: float = 5.0
-## How open their smile is while they cheer, and once Nell has hold of them: enough to
+## How open their smile is while they cheer, and once Nell is beside them: enough to
 ## show across the jetty, with the eyes still open.
 const GLAD: float = 0.55
 const GLADDER: float = 0.7
@@ -231,8 +228,7 @@ func ready_nell() -> void:
 func nell_comes() -> void:
 	var walker: GroundWalker = _nell.get_node(^"Walker") as GroundWalker
 	walker.speed = 2.5
-	walker.walk_to_point(_clem.global_position + (NELL_CLOSE if _glad else NELL_BY),
-			Vector3(0.1, 0.0, -1.0))
+	walker.walk_to_point(_clem.global_position + NELL_BY, Vector3(0.1, 0.0, -1.0))
 	_mood(_nell, &"surprised")
 
 
@@ -246,11 +242,14 @@ func nell_stands_by() -> void:
 	hold_on()
 
 
-## Nell's hand finds Clem's shoulder.
+## Nell's hand finds Clem's shoulder. Not while Clem cheers: they are too full of
+## moving for a hand to rest there, so she stands beside them and waves.
 func hold_on() -> void:
+	if _glad:
+		return
 	var shoulder: Marker3D = Marker3D.new()
 	_clem.add_child(shoulder)
-	shoulder.global_position = _clem.global_position + (SHOULDER_TOP if _glad else SHOULDER)
+	shoulder.global_position = _clem.global_position + SHOULDER
 	var figure: CharacterModel = (_nell.get_node(^"Animator") as CrewAnimator).character
 	if figure == null:
 		return
@@ -307,6 +306,8 @@ func from_the_boat() -> void:
 	_far.global_position = _spot.global_position
 	_far.show()
 	_figure.reach_for = null
+	# The next time they are seen is another shot, not the cheer.
+	_glad = false
 	if _ring != null:
 		_ring.let_go()
 		_ring = null

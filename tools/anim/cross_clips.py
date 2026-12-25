@@ -12,7 +12,8 @@ oars' grips and ends, the oarlocks and the braces are, all in the skeleton's own
     Lamp_Wave            the lamp low in the left hand, a dip, up on their toes with it, and big loose
                          waves (3.4 s; 0.9 to 3.4 goes round)
     Lamp_Cheer           they have been seen: up on their toes, two jumps, a big wave, a look
-                         round to Nell, then soft bounces (7.4 s; 5.0 to 7.4 goes round)
+                         round to Nell, then soft bounces (7.4 s; 5.0 to 7.4 goes round, though the jetty
+                         shot ends at 6.4 s, before it is seen)
     Lamp_Wave_Desperate  from the same start: higher, faster, too far out over the edge, a foot thrown
                          back to stay up, and at it again (3.4 s; 0.9 to 3.4 goes round)
     Row_Relief           hands loosen, shoulders drop, the breath goes out; then the chin comes up (3.0 s)
@@ -125,6 +126,17 @@ def solve(body, spec, t):
                                               joints[0] + chest @ along * size * get("reach", .95), pole)
             fingers, palm = (chest @ Vector([O.curve(k, t) for k in arm[n]]) for n in ("fingers", "palm"))
             pose.set_turn(side + "Hand", O.hand_turn(body, side, fingers, palm))
+            if "bend" in arm:
+                # A wrist folds only so far from its forearm. Measured as the game will have it: the
+                # exported clip turns the rig's own bones, which don't lie quite as the calibration does.
+                along = []
+                for n, end in (("LowerArm", "Hand"), ("Hand", "MiddleProximal")):
+                    turned = pose.at[side + n][1] @ body.cal[side + n][1].inverted()
+                    along.append((turned @ (body.rig[side + end] - body.rig[side + n])).normalized())
+                fore, hand = along
+                off, most = fore.angle(hand), math.radians(arm["bend"])
+                if off > most:
+                    pose.turn(side + "Hand", hand.rotation_difference(fore.slerp(hand, most / off)))
             O.close(body, pose, side, get("grip"), 1.0)
         if spec.get("fan_" + side[0]):
             fan(body, pose, side, O.curve(spec["fan_" + side[0]], t))
@@ -314,7 +326,7 @@ def cheer(body, who):
         return {k: framed(WHOLE_CHEER, v) if callable(v) else v for k, v in spec.items()}
 
     ground = channel(
-        [(0, top + .004), (.25, top + .008), (.40, top - .02), (.66, top - .115 * big), (.86, top + .012),
+        [(0, top + .002), (.20, top - .034), (.42, top - .070 * big), (.66, top - .115 * big), (.86, top + .012),
          (1.28, top), (1.42, top - .110 * big), (1.66, top + .004), (1.86, top - .030), (2.05, top + .006),
          (2.28, top - .040), (2.50, top), (2.72, top - .020), (2.90, top - .004), (3.04, top - .085 * big),
          (3.20, top + .010), (3.56, top), (3.70, top - .095), (3.94, top + .004), (4.16, top - .028),
@@ -363,7 +375,7 @@ def cheer(body, who):
     )
     say = keyed(say)
     # The lamp: out ahead to show the boat, gathered in, thrown up after the hips, down after them.
-    rise = channel([(0, 28), (.30, 38), (.66, 6), (.82, 8), (1.10, 84), (1.30, 76), (1.52, 44), (1.78, 70),
+    rise = channel([(0, 28), (.20, 19), (.66, 6), (.82, 8), (1.10, 84), (1.30, 76), (1.52, 44), (1.78, 70),
                     (2.05, 56), (2.30, 68), (2.62, 46), (2.95, 40), (3.06, 22), (3.46, 80), (3.60, 72), (3.82, 42),
                     (4.10, 62), (4.40, 46), (4.70, 54), (WHOLE_CHEER, 54)],
                    [(0, 46), (.30, 30), (.60, 56), (1.20, 36), (1.50, 30), (1.80, 54), (around, 46)])
@@ -385,16 +397,16 @@ def cheer(body, who):
                 grip=.9, elbow=ways((0, (1, -.4, -.4)), (WHOLE_CHEER, (1, -.4, -.4))))
     # The free arm: swung back in the gather, flung up after the jump, then the big wave from the
     # shoulder (straight arm, overhead to out at the side), and down to rest under Nell's hand.
-    r_rise = channel([(0, -6), (.30, 4), (.66, -58), (.82, -50), (1.14, 64), (1.34, 46), (1.52, 4), (1.70, 22),
+    r_rise = channel([(0, -6), (.20, -20), (.66, -58), (.82, -50), (1.14, 64), (1.34, 46), (1.52, 4), (1.70, 22),
                       (1.95, 66), (2.20, 2), (2.48, 64), (2.70, 24), (2.95, 16), (3.06, -36), (3.50, 56),
-                      (3.66, 36), (3.90, -4), (4.12, -46), (4.40, -76), (4.90, -78), (5.0, -76)],
-                     [(0, -76), (.60, -62), (1.20, -78), (1.80, -68), (around, -76)])
+                      (3.66, 36), (3.90, -4), (4.12, -46), (4.40, -78), (4.90, -80), (5.0, -79)],
+                     [(0, -79), (.60, -72), (1.20, -81), (1.80, -75), (around, -79)])
     r_round = channel([(0, 72), (.30, 76), (.66, -30), (1.14, 8), (1.52, 12), (1.70, 4), (1.95, 6), (2.20, 18),
                        (2.48, 4), (2.95, 30), (3.06, -20), (3.50, 8), (3.90, 30), (4.12, 16), (4.50, 46), (5.0, 40)],
                       [(0, 40), (.60, 72), (1.20, 24), (1.80, 56), (around, 40)])
     r_reach = channel([(0, .86), (.30, .9), (.66, .82), (1.14, .97), (1.52, .72), (1.70, .9), (1.95, .98),
                        (2.20, .96), (2.48, .98), (2.95, .8), (3.06, .78), (3.50, .97), (3.90, .7), (4.12, .9),
-                       (4.50, .93), (5.0, .93)], [(0, .93), (around, .93)])
+                       (4.50, .995), (5.0, .995)], [(0, .995), (around, .995)])
     wrist_late = hand_late(r_rise)
 
     def right_way(t):
@@ -404,9 +416,9 @@ def cheer(body, who):
         return hand_way(min(70.0, wrist_late(t) + 8), r_round(max(0.0, t - .1)) + 6, -1)
 
     def right_palm(t):
-        return Vector((.15, -.4, .9)).lerp(Vector((1, 0, .15)), O.ease((t - 4.2) / .35)).normalized()
+        return Vector((.1, -.05, 1)).lerp(Vector((1, 0, .15)), O.ease((t - 4.2) / .35)).normalized()
     frames = [f / FPS for f in range(int(round(WHOLE_CHEER * FPS)) + 1)]
-    right = dict(rise=r_rise, round=r_round, reach=r_reach, fingers=ways(*[(t, right_way(t)) for t in frames]),
+    right = dict(bend=22, rise=r_rise, round=r_round, reach=r_reach, fingers=ways(*[(t, right_way(t)) for t in frames]),
                  palm=ways(*[(t, right_palm(t)) for t in frames]),
                  grip=channel([(0, .12), (.66, .4), (1.10, .0), (2.95, .06), (3.06, .3), (3.46, .0), (4.2, .08), (4.6, .24)],
                               [(0, .24), (1.2, .30), (around, .24)]),
