@@ -121,7 +121,9 @@ func _leave() -> void:
 	_cooking(false)
 
 
-# Nell is still down at the quay, and later asleep or gone out into the storm.
+# Nell is still down at the quay, and later asleep or gone out into the storm. Every line
+# said that night ends a talk here: without this, each one sent her walking to the kitchen,
+# down through the bedroom floor and off to the right of her own front door (#995).
 func _evening_is_over() -> bool:
 	return Game.dialogue.is_set(&"home_bedtime") or Game.dialogue.is_set(&"home_twins_asleep")
 
