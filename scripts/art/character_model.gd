@@ -2887,7 +2887,12 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if not library.has_animation(anim_name):
 			library.add_animation(anim_name, lying)
 	for anim_name: StringName in library.get_animation_list():
-		_proportion(library.get_animation(anim_name), parts)
+		var fitted: Animation = library.get_animation(anim_name)
+		if parts.left_arm_room.has(anim_name):
+			open_arm(fitted, skeleton, "Left", parts.left_arm_room[anim_name])
+		if parts.right_arm_room.has(anim_name):
+			open_arm(fitted, skeleton, "Right", parts.right_arm_room[anim_name])
+		_proportion(fitted, parts)
 	return library
 
 
@@ -3049,6 +3054,71 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 					Vector3(rest.x + hips_at.x * rest.y, hips_at.y * rest.y, rest.z + hips_at.z * rest.y)
 					if lay != 0.0 else rest) / motion)
 	return clip
+
+
+## Opens one arm of [param clip] away from a body too broad for it, by [param room] degrees
+## (see [member CharacterParts.left_arm_room]). Worked out in the chest's own frame, and only
+## as far as the arm hangs down: a hand held up or out in front stays where the clip has it.
+static func open_arm(clip: Animation, rig: Skeleton3D, side: String, room: Vector3) -> void:
+	var chest: int = rig.find_bone("Chest")
+	var upper: int = rig.find_bone(side + "UpperArm")
+	var lower: int = rig.find_bone(side + "LowerArm")
+	if mini(chest, mini(upper, lower)) < 0:
+		return
+	var stands: Basis = rig.get_bone_global_rest(chest).basis.orthonormalized().inverse()
+	var up: Vector3 = stands * Vector3.UP
+	var ahead: Vector3 = stands * Vector3.BACK
+	var out: float = 1.0 if side == "Left" else -1.0
+	var elbow: Vector3 = rig.get_bone_rest(lower).origin.normalized()
+	var upper_track: int = _turning_track(clip, rig, upper)
+	var lower_track: int = _turning_track(clip, rig, lower)
+	# The forearm first: it is read against the upper arm as the clip had it.
+	for track: int in [lower_track, upper_track]:
+		for key: int in clip.track_get_key_count(track):
+			var at: float = clip.track_get_key_time(track, key)
+			var shoulder: Quaternion = _turn_from(clip, rig, chest, rig.get_bone_parent(upper), at)
+			var arm: Quaternion = shoulder * clip.rotation_track_interpolate(upper_track, at)
+			var share: float = smoothstep(0.25, 0.75, -(arm * elbow).dot(up))
+			var opened: Quaternion = Quaternion(ahead, deg_to_rad(room.x) * share * out) \
+					* Quaternion(up, deg_to_rad(room.y) * share * out) * arm
+			var turned: Quaternion = shoulder.inverse() * opened
+			if track == lower_track:
+				var bend: Quaternion = clip.track_get_key_value(track, key)
+				turned = opened.inverse() * Quaternion(ahead, deg_to_rad(room.z) * share * out) \
+						* opened * bend
+			clip.track_set_key_value(track, key, turned.normalized())
+
+
+# The track that turns [param bone], given one at rest if the import dropped it.
+static func _turning_track(clip: Animation, rig: Skeleton3D, bone: int) -> int:
+	var path: String = ""
+	for track: int in clip.get_track_count():
+		var target: NodePath = clip.track_get_path(track)
+		if target.get_subname_count() == 0 or rig.find_bone(target.get_concatenated_subnames()) < 0:
+			continue
+		path = String(target.get_concatenated_names())
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D \
+				and target.get_concatenated_subnames() == rig.get_bone_name(bone):
+			return track
+	var added: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+	clip.track_set_path(added, NodePath("%s:%s" % [path, rig.get_bone_name(bone)]))
+	clip.rotation_track_insert_key(added, 0.0, rig.get_bone_rest(bone).basis.get_rotation_quaternion())
+	return added
+
+
+# How [param clip] has [param bone] turned as [param from] sees it, at one moment.
+static func _turn_from(clip: Animation, rig: Skeleton3D, from: int, bone: int, at: float) -> Quaternion:
+	var turn: Quaternion = Quaternion.IDENTITY
+	while bone >= 0 and bone != from:
+		var own: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		for track: int in clip.get_track_count():
+			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and clip.track_get_path(
+					track).get_concatenated_subnames() == rig.get_bone_name(bone):
+				own = clip.rotation_track_interpolate(track, at)
+				break
+		turn = own * turn
+		bone = rig.get_bone_parent(bone)
+	return turn
 
 
 # Gives a clip the look's proportions: every key of its arms and hands is

@@ -1108,6 +1108,77 @@ func test_a_whole_characters_borrowed_clips_are_fitted_as_they_are_brought_in() 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
 
 
+# The clips are shared by people of every width (#1006): a broad body opens an arm that hangs
+# beside it, and leaves one that is held up.
+func test_a_broad_persons_hanging_arm_opens_outward_and_a_raised_one_stays() -> void:
+	for side: String in ["Left", "Right"]:
+		var out: float = 1.0 if side == "Left" else -1.0
+		var rig: Skeleton3D = _arm_rig(side)
+		var hanging: Animation = _arm_clip(side, Quaternion.IDENTITY)
+		CharacterModel.open_arm(hanging, rig, side, Vector3(20.0, 0.0, 0.0))
+		_pose_from(rig, hanging)
+		var hand: Vector3 = _joint_at(rig, side + "Hand") - _joint_at(rig, side + "UpperArm")
+		assert_float(hand.x * out).is_equal_approx(0.5 * sin(deg_to_rad(20.0)), 0.001)
+		assert_float(hand.z).is_equal_approx(0.0, 0.001)
+
+		var elbow: Animation = _arm_clip(side, Quaternion.IDENTITY)
+		CharacterModel.open_arm(elbow, rig, side, Vector3(0.0, 0.0, 20.0))
+		_pose_from(rig, elbow)
+		var shoulder: Vector3 = _joint_at(rig, side + "UpperArm")
+		assert_float(_joint_at(rig, side + "LowerArm").x - shoulder.x).is_equal_approx(0.0, 0.001)
+		assert_float((_joint_at(rig, side + "Hand").x - shoulder.x) * out).is_greater(0.05)
+
+		var raised: Animation = _arm_clip(side, Quaternion(Vector3.RIGHT, -PI * 0.6))
+		_pose_from(rig, raised)
+		var before: Vector3 = _joint_at(rig, side + "Hand")
+		CharacterModel.open_arm(raised, rig, side, Vector3(20.0, 10.0, 20.0))
+		_pose_from(rig, raised)
+		assert_vector(_joint_at(rig, side + "Hand")).is_equal_approx(before, Vector3.ONE * 0.001)
+
+
+# A chest, a shoulder turned as real ones are, and an arm that hangs straight down at rest.
+func _arm_rig(side: String) -> Skeleton3D:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	var lean: Basis = Basis(Vector3.FORWARD, 1.3 if side == "Left" else -1.3)
+	var rests: Dictionary[String, Transform3D] = {
+		"Chest": Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0.0, 1.2, 0.0)),
+		side + "Shoulder": Transform3D(Basis(Vector3.RIGHT, -0.3) * lean, Vector3.ZERO),
+		side + "UpperArm": Transform3D(lean.inverse(), Vector3.ZERO),
+		side + "LowerArm": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.25, 0.0)),
+		side + "Hand": Transform3D(Basis.IDENTITY, Vector3(0.0, -0.25, 0.0)),
+	}
+	for joint: String in rests:
+		var bone: int = rig.add_bone(joint)
+		rig.set_bone_parent(bone, bone - 1)
+		rig.set_bone_rest(bone, rests[joint])
+	rig.reset_bone_poses()
+	return rig
+
+
+# Only the upper arm has a track: the import drops a joint that never leaves its rest.
+func _arm_clip(side: String, turn: Quaternion) -> Animation:
+	var rest: Quaternion = _arm_rig(side).get_bone_rest(2).basis.get_rotation_quaternion()
+	var clip: Animation = Animation.new()
+	var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+	clip.track_set_path(track, NodePath("Rig:" + side + "UpperArm"))
+	var lean: Quaternion = rest.inverse()
+	clip.rotation_track_insert_key(track, 0.0, lean.inverse() * turn * lean * rest)
+	return clip
+
+
+func _pose_from(rig: Skeleton3D, clip: Animation) -> void:
+	rig.reset_bone_poses()
+	for track: int in clip.get_track_count():
+		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+		rig.set_bone_pose_rotation(rig.find_bone(joint), clip.rotation_track_interpolate(track, 0.0))
+
+
+func _joint_at(rig: Skeleton3D, joint: String) -> Vector3:
+	return rig.get_bone_global_pose(rig.find_bone(joint)).origin
+
+
 func _save_scene(node: Node, path: String) -> void:
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(node)

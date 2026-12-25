@@ -30,6 +30,12 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var quiet_idle: bool = false
 ## Minimum outward angle in degrees beside the ribs, for wide coats.
 @export_range(0.0, 45.0) var sleeve_clearance: float = 0.0
+## Room for the arms beside this body, clip by clip, in degrees. The clips are shared by
+## people of every width, so a slim walk puts a broad person's hands in their hips.
+## X lifts the upper arm out, Y swings a bent forearm outward, Z opens the elbow outward.
+## An arm raised or reaching forward keeps the clip's own pose.
+@export var left_arm_room: Dictionary[StringName, Vector3] = {}
+@export var right_arm_room: Dictionary[StringName, Vector3] = {}
 ## Degrees of upper arm clearance, backswing and elbow bend for the idle.
 @export var idle_left_arm: Vector3 = Vector3(10, 6, 16)
 @export var idle_right_arm: Vector3 = Vector3(10, 6, 16)

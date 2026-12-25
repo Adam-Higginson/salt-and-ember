@@ -13,6 +13,21 @@ soften_smile_at = 0.855
 eye_centres = Vector4(-32, 898, 31, 899)
 eye_shape = Vector4(11.8, 10.2, 0, 9.8)
 iris_colour = Color(0.4353, 0.2549, 0.1137, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Jog_Fwd": Vector3(15, 0, -9),
+&"Walk": Vector3(10, 0, 0),
+&"Talk_with_Hands_Open": Vector3(5, 0, -3),
+&"React_Hit": Vector3(0, 24, 0)
+})
+right_arm_room = Dictionary[StringName, Vector3]({
+&"Idle": Vector3(10, 0, -6),
+&"Jog_Fwd": Vector3(8, 0, -2),
+&"Walk": Vector3(5, 0, -2),
+&"Talk_with_Hands_Open": Vector3(5, 0, 0),
+&"React_Flinch": Vector3(3, 0, -1),
+&"React_Duck": Vector3(5, 0, -3),
+&"React_Hit": Vector3(8, 0, -2)
+})
 whole = "res://assets/third_party/characters/otis/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
