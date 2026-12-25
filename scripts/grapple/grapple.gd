@@ -567,7 +567,16 @@ func _pull(delta: float) -> void:
 		if to.length() < 1.2 and _caught.kind == HookCatch.Kind.HANG:
 			_arrive()
 		else:
+			# Caught on the lip and set down just short still counts as landing.
+			if _caught.kind == HookCatch.Kind.LAND and to.length() < 1.5:
+				_look_to_the_next()
 			release(0.0, 2.0)
+
+
+# Turns the view up to the next ring, where the one just used says there is one.
+func _look_to_the_next() -> void:
+	if _caught.shows != null:
+		player.camera_rig.show_point(_caught.shows.ring())
 
 
 func _arrive() -> void:
@@ -588,6 +597,8 @@ func _arrive() -> void:
 	sneaker.burst(LAND_NOISE)
 	if _caught.kind == HookCatch.Kind.LAND \
 			or player.test_move(player.global_transform, Vector3.DOWN * STANDS):
+		if _caught.kind == HookCatch.Kind.LAND:
+			_look_to_the_next()
 		release(0.0)
 		return
 	player.face_towards(player.global_position - _caught.out)

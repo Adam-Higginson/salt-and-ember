@@ -79,6 +79,7 @@ func _ready() -> void:
 		net.elsewhere = func() -> String:
 			return "Swing the net" if _is_at_bees(net.spot()) else ""
 		net.swung.connect(_on_net_swung)
+		thyme.tool_used.connect(_swing_at_the_bees)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	Game.dialogue.restored.connect(_refresh)
 	_introduce.call_deferred()
@@ -196,6 +197,13 @@ func _is_at_bees(at: Vector3) -> bool:
 	return false
 
 
+# A tool in hand goes to what's in front, which would leave the net hanging in the air beside a
+# hive or the patch, where the screen offers to swing it.
+func _swing_at_the_bees(_who: Player3D, tool: HandTool) -> void:
+	if tool.id == NetFishing.TOOL.id and is_wanted():
+		net.scoop()
+
+
 func _on_net_swung(at: Vector3) -> void:
 	if not _is_at_bees(at):
 		return
@@ -280,6 +288,8 @@ func _introduce() -> void:
 			if hive != null and line.hive == hive.hive:
 				hive.bees = line
 				hive.answered.connect(_on_answered.bind(line))
+		if hive != null and net != null:
+			(hive.get_node(^"Reach") as Interactable3D).tool_used.connect(_swing_at_the_bees)
 
 
 # One string of bees to follow at a time: the hive you asked last.

@@ -75,6 +75,12 @@ const PERSON_RETURNS: float = 0.15
 const PITCH_MIN_DEGREES: float = -70.0
 ## How far the camera can tilt up, in degrees.
 const PITCH_MAX_DEGREES: float = 15.0
+## How far up [method show_point] may tilt it, in degrees: more than the mouse can.
+const SHOW_PITCH_DEGREES: float = 40.0
+## How far below what it's showing the view aims, so it sits in the upper part of the screen.
+const SHOW_UNDER_DEGREES: float = 22.0
+## How quickly it turns to what it's showing.
+const SHOW_EASE: float = 4.0
 ## How long a shake takes to fade, in seconds per metre of shake.
 const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 
@@ -163,7 +169,7 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES + shoulder_up * shoulder))
+				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * shoulder, _crane)))
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
@@ -247,6 +253,11 @@ var _pace: float = 0.0
 # Which shoulder it looks over: 1 the right, -1 the left.
 var _side: float = 1.0
 var _manual: float = 0.0
+# Where [method show_point] is turning the view (yaw, pitch), while it is.
+var _showing: bool = false
+var _show_to: Vector2 = Vector2.ZERO
+# How far past the usual upper limit it may be tilted after that, in degrees.
+var _crane: float = 0.0
 var _forward_time: float = 0.0
 
 @onready var _target: Node3D = get_parent() as Node3D
@@ -292,6 +303,7 @@ func _process(delta: float) -> void:
 				"camera_down")
 		# Right turns clockwise seen from above, which is a negative yaw.
 		orbit(-stick.x * stick_speed * delta, -stick.y * stick_speed * delta)
+		_turn_to_shown(delta)
 	_turn_with_platform(delta)
 	# Ease towards the chosen zoom; the same each frame however fast the game
 	# runs, because the step is 1 - e^(-ease * delta).
@@ -337,10 +349,28 @@ func next_zoom() -> float:
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
 ## [param pitch_degrees] (positive looks up), keeping the tilt within its limits.
 func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
-	if not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees):
+	var moved: bool = not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees)
+	if moved:
 		_manual = 1.25
+		_showing = false
 	yaw += deg_to_rad(yaw_degrees)
 	pitch += deg_to_rad(pitch_degrees)
+	# Once they've looked down again, the usual limit is back.
+	if moved:
+		_crane = minf(_crane, maxf(rad_to_deg(pitch) - PITCH_MAX_DEGREES, 0.0))
+
+
+## Turns the view to [param point] over a moment, tilting up further than usual if it has to:
+## for something overhead that they'd have no reason to look for. Moving the view takes it back.
+func show_point(point: Vector3) -> void:
+	if _target == null or is_fixed or is_locked():
+		return
+	var to: Vector3 = point - (_target.global_position + Vector3.UP * height)
+	var up: float = rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length()))
+	var tilt: float = clampf(up - SHOW_UNDER_DEGREES, PITCH_MIN_DEGREES, SHOW_PITCH_DEGREES)
+	_crane = maxf(tilt - PITCH_MAX_DEGREES, 0.0)
+	_show_to = Vector2(yaw_along(to), deg_to_rad(tilt))
+	_showing = true
 
 
 ## Whether the player has just been turning the view themselves.
@@ -530,6 +560,20 @@ func _turn_with_platform(delta: float) -> void:
 	if body == null or not body.is_on_floor():
 		return
 	yaw += body.get_platform_angular_velocity().y * delta
+
+
+func _turn_to_shown(delta: float) -> void:
+	var walker: CharacterBody3D = _target as CharacterBody3D
+	var walking: bool = walker != null and walker.velocity.slide(Vector3.UP).length() > 1.0
+	if _showing:
+		var step: float = 1.0 - exp(-SHOW_EASE * delta)
+		yaw = lerp_angle(yaw, _show_to.x, step)
+		pitch = lerp_angle(pitch, _show_to.y, step)
+		_showing = not walking and absf(angle_difference(yaw, _show_to.x)) > 0.01
+	elif walking and _crane > 0.0:
+		# Walking off puts the view back within its usual limits.
+		_crane = move_toward(_crane, 0.0, 30.0 * delta)
+		pitch = pitch
 
 
 # Eases the free camera round to look from the player towards the locked-on

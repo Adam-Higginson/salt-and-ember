@@ -514,3 +514,49 @@ func test_the_words_above_the_toolbar_come_from_one_thing_and_not_during_talk() 
 	await _hush()
 	Game.dialogue.set_flag(&"home_thyme_found")
 	assert_str(board.hud_hint()).is_empty()
+
+
+# The press goes to whatever is in focus, so the hive and the patch have to pass it on.
+func test_the_net_swings_beside_a_hive_and_is_answered() -> void:
+	await _come_ashore()
+	_free_hour()
+	var player: Player3D = _walk.player
+	Game.dialogue.set_flag(NetFishing.TOOL.owned_flag)
+	player.give_owned_tools()
+	for slot: int in Toolbar.SLOT_COUNT:
+		if player.toolbar.get_tool(slot) == NetFishing.TOOL:
+			player.toolbar.select(slot)
+	var hive: Beehive = _hive(&"green")
+	place_player_3d(_runner, hive.global_position + Vector3(0.1, 0.4, -1.2))
+	player.face_towards(hive.global_position)
+	await physics_ticks(_runner, 30)
+	var detector: InteractionDetector3D = player.get_node(
+			^"InteractionDetector") as InteractionDetector3D
+	assert_object(detector.focused).is_same(hive.get_node(^"Reach"))
+	assert_bool(detector.try_use()).is_true()
+	for i: int in 40:
+		if _walk.conversation.is_active():
+			break
+		await physics_ticks(_runner, 6)
+	assert_bool(_walk.conversation.is_active()).is_true()
+	await _hush()
+
+
+func test_what_is_set_down_beyond_a_ring_turns_the_view_to_the_next() -> void:
+	await _come_ashore()
+	var first: Grip = _world.get_node(^"Launchers/Grips/AboveTheMill") as Grip
+	assert_object(first.shows).is_not_null()
+	var player: Player3D = _walk.player
+	place_player_3d(_runner, first.landing())
+	await physics_ticks(_runner, 5)
+	player.camera_rig.show_point(first.shows.ring())
+	await physics_ticks(_runner, 90)
+	var camera: Camera3D = player.camera_rig.camera
+	assert_bool(camera.is_position_behind(first.shows.ring())).is_false()
+	assert_bool(_world.get_viewport().get_visible_rect().has_point(
+			camera.unproject_position(first.shows.ring()))).is_true()
+	# Looking down again gives the usual limit back.
+	player.camera_rig.orbit(0.0, -60.0)
+	player.camera_rig.orbit(0.0, 90.0)
+	assert_float(rad_to_deg(player.camera_rig.pitch)).is_equal_approx(
+			CameraRig.PITCH_MAX_DEGREES, 0.1)
