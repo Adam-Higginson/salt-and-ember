@@ -39,7 +39,7 @@ fern: Let Nell know we're ready. She's by the jetty.
 -> END
 
 ~ ordinary
-? job_veg == 3
+? talked.fern.ordinary
 -> later
 fern: I want to sail with the Returners this year, but I haven't got enough for the fare.
 fern: Bea's offered me the money she was saving for her greenhouse. I said I'd think about it, but I've already packed my bag twice.

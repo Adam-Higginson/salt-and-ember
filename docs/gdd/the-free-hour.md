@@ -47,7 +47,7 @@
 
 ## Money (built, #908)
 - Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate. They say so the first time you come to the counter, and then it opens. Ask any of the three again and they still name the free way. The slip only says "A herring" and "The spice".
-- The island holds about 41 coins: Nell's 6, cleaning 6, side jobs 7, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
+- The island holds about 39 coins: Nell's 6, cleaning 6, side jobs 5, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
 - **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold you (not the one put by for Nell), and one mackerel. The spice leaves the counter once Nell has hers, and the chain and the bait once the cooking starts. The first herring and the spice you buy are put by for Nell and never reach your hands, so they can't be lost.
 - **Longer chain:** 15 m to 20 m, remembered with the launchers. **Clockwork crab:** wind it up and the crab follows it for as long as it runs (18 seconds) and never eats it; run down, it lies there to pick up, and you can't save until it has. **Strong bait:** three pinches; it works in water, holds the crab longer, does nothing to bees and never shortens the fight with the mackerel. **Kite:** fly it, or tie it to a post where it stays up until bed: by the mill, on the summit, or above the shops.
 

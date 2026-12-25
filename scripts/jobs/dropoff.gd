@@ -1,7 +1,7 @@
 class_name Dropoff
 extends Node3D
 ## Somewhere to put what a side job asked for (#300): the fisherman's barrel
-## takes crabs, the hill cottage's door takes the gardener's vegetables. Hold
+## takes crabs. Hold
 ## the thing and press Use (left click, F): it's taken out of your hand (or
 ## from another slot, if you carry more) and counted. When [member needed] have gone in, the job is
 ## finished.

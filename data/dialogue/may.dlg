@@ -39,9 +39,8 @@ may: Let Nell know we're ready. She's by the jetty.
 -> END
 
 ~ ordinary
-? job_veg >= 2
+? talked.may.ordinary
 -> later
-may: If you've got a basket for Ada, you can leave it by the door.
 may: We eat out here in the evenings now. She likes to see who's coming in.
 -> END
 
