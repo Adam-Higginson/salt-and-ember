@@ -348,6 +348,17 @@ static func _chain(pages: Book) -> void:
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
+	# The painted page is a list of jobs. From the night on there are none left to do, so
+	# a house never finished gets a few plain words instead. A finished one keeps its
+	# ticks (#1021).
+	if Cleaning.over(state) and not Cleaning.finished(state):
+		for leaf: BookPage in [BookPage.make("Nell's house",
+				PackedStringArray([Cleaning.favour(state)])),
+				BookPage.make("", PackedStringArray())]:
+			leaf.handwritten = true
+			leaf.unread_flag = UNREAD[HOUSE]
+			pages.pages.append(leaf)
+		return
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
 			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
 			Cleaning.favour(state))

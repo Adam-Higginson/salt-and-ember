@@ -36,6 +36,9 @@ extends Resource
 ## Whether the scene that gives it puts it in the hand itself (Nell's candle,
 ## #918), so the toolbar's own model of what's held isn't drawn as well.
 @export var placed_by_scene: bool = false
+## A flag after which this tool isn't carried any more, though you still own it: Nell's
+## cleaning bag once the twins are asleep (#1021). Empty for a tool you keep.
+@export var left_behind_flag: StringName = &""
 ## How far its model is turned about its forward axis when it's held up as
 ## a treasure, to stand it up, in degrees: our knife lies along X, point at
 ## -X, so -90 stands it point up (#207).

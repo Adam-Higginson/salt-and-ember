@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"cleaning_bag"
+left_behind_flag = &"home_twins_asleep"
 display_name = "Cleaning Bag"
 verb = "Clean"
 lore = "Nell's old canvas bag. A sponge for the glass, a brush for the boards and a soft cloth for the last little drops."
