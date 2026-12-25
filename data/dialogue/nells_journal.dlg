@@ -148,8 +148,9 @@ nell: The hives are up on the ridge, past Ivo and Mara's. I've drawn you the way
 -> fish
 
 ~ thyme_smoke
-nell: Oh, love, look at your poor hands. Your gran never went near them without a bit of smoking heather.
+nell: Oh, love, look at your poor hands. Your gran never went near them without a bit of smoking heather. Any lamp will light it.
 set home_bees_smoke_told
+set home_bees_smoke_known
 -> fish
 
 ~ thyme_wall

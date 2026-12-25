@@ -20,6 +20,8 @@ const LEANING: StringName = &"Bench_Lean_Hold"
 ## How long before a move runs out the next one takes over. A move that has already ended has
 ## nothing to blend from, and the pose before it shows for a moment.
 const HAND_OVER: float = 0.45
+## How long the hearts are back on the screen before supper fills them, in seconds.
+const HEARTS_SEEN_SECONDS: float = 0.25
 ## How quickly each head comes round after the eyes: you, Nell, Clem.
 const HEAD_PACE: Array[float] = [8.0, 6.6, 9.4]
 ## A spoon let go of leans on the far side of the bowl, clear of the hand beside it.
@@ -321,7 +323,8 @@ func _process(delta: float) -> void:
 					Vector3(0.175, 0.235, -0.146) + moved, lift)
 			_hands[i].position.y += 0.029 * sin(PI * lift)
 		else:
-			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
+			# Well up the handle, so the spoon shows between the fist and the stew.
+			_hands[i].position = tip + Vector3(0.14, 0.155 - lift * 0.18, -0.06)
 		if i == 0 and _section == &"":
 			_lens.frame(_clock, _bowls[0], tip)
 		if model.left_hand == null:
@@ -717,6 +720,10 @@ func _finish() -> void:
 	_player.camera_rig.release_shot(true)
 	await _fade.fade_in(0.4)
 	_hud.show()
+	# A meal with your family mends you. It waits for the hearts to be on the screen, so you see
+	# them fill, and comes before you can move, so no save can fall between (#1007).
+	await get_tree().create_timer(HEARTS_SEEN_SECONDS, false).timeout
+	(_player.get_node(^"Duellist") as Duellist).hearts.refill()
 	_player.controls_enabled = true
 	_knife_away(false)
 	queue_free()

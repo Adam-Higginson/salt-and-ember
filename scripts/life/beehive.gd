@@ -39,9 +39,11 @@ func prompt() -> String:
 	return "Ask the bees" if can_ask() else "Look at the %s hive" % hive
 
 
-## Whether Nell has told you about them.
+## Whether Nell has told you about them, and you still want telling.
 func can_ask() -> bool:
-	return Game.dialogue.is_set(&"home_bees_told") and bees != null and bees.visible
+	return Game.dialogue.is_set(&"home_bees_told") \
+			and not Game.dialogue.is_set(&"home_thyme_found") \
+			and bees != null and bees.visible
 
 
 ## Asks (or looks), for [param player]. The bees set off as the camera turns to

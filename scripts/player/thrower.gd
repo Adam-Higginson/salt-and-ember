@@ -6,6 +6,10 @@ extends Node3D
 ## Hold Use to throw
 ## further; dots and a ring on the sand show where it will go.
 
+## Anything in this group can keep the throw off the button prompts while what's in hand is
+## wanted for something else, with [code]hides_throw_prompt(held: ItemInstance) -> bool[/code].
+## The throw itself still works.
+const HUSH: StringName = &"throw_hushers"
 const NEAR: float = 2.5
 const FAR: float = 13.0
 const FULL_SECONDS: float = 0.9
@@ -105,6 +109,9 @@ func can_throw() -> bool:
 	if held == null or held.is_vessel() or not held.item.throwable \
 			or not player.controls_enabled or not is_time():
 		return false
+	# A throw already being aimed is finished, whatever they walk up to meanwhile.
+	if not _aiming and not _detector.here_prompt().is_empty():
+		return false
 	return not is_instance_valid(_detector.focused) \
 			or _detector.focused.use_prompt(player).is_empty()
 
@@ -140,8 +147,9 @@ func speed() -> Vector3:
 
 
 func throw() -> ThrownFood:
+	var may: bool = can_throw()
 	_aiming = false
-	if not can_throw():
+	if not may:
 		return null
 	return ThrownFood.throw(player.get_parent(), _hand(), speed(), _take_some())
 
@@ -183,6 +191,9 @@ func _prompt(_player: Player3D) -> String:
 	if not can_throw():
 		return ""
 	var held: ItemInstance = player.toolbar.top()
+	for husher: Node in get_tree().get_nodes_in_group(HUSH):
+		if husher.call(&"hides_throw_prompt", held):
+			return ""
 	if held.item.helping != null:
 		return "Throw %s (%d left)" % [held.item.helping.display_name, held.helpings_left()]
 	return "Throw %s (hold for further)" % held.item.display_name

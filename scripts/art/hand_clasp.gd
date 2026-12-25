@@ -16,8 +16,13 @@ const LIMITS: Vector3 = Vector3(96, 108, 78)
 const THUMB_LIMITS: Vector3 = Vector3(52, 60, 75)
 ## The thumb's root bends this far when it has to reach further down a handle.
 const THUMB_REACH: float = 70.0
+## How close in the thumb's path runs when it is told where to press (see
+## [member thumb_on]), as a share of the fingers'.
+const THUMB_HUG: float = 0.75
 ## Degrees between tries at closing a joint.
 const TRY: float = 1.5
+## The furthest a handle lies off square across the palm, in degrees.
+const OBLIQUE: float = 20.0
 ## How much of the gap from one knuckle to the next a finger fills.
 const FULLNESS: float = 0.9
 ## A finger's last bone has nothing after it to say how long it is: its share of
@@ -31,6 +36,10 @@ var radius: float = 0.015
 ## What is held, moved to stay in the hand while this hand leads.
 var thing: Node3D
 var leads: bool = false
+## Something the closed hand takes along while its arm goes on reaching for
+## [member handle], and where its handle is on it, in its own space.
+var carries: Node3D
+var carries_at: Transform3D = Transform3D.IDENTITY
 ## Whether the thing's weight swings it upright under its handle (a pail, a can),
 ## rather than staying as the hand turns it (a mallet).
 var hangs: bool = false
@@ -80,12 +89,52 @@ static func close_on(model: CharacterModel, left: bool, round_handle: Node3D,
 	return clasp
 
 
+## A handle's basis, its Y [param handle], turned about that line until
+## [param fingers] (the way the fingers leave the wrist, as the handle sees it)
+## is as near [param forearm] as it goes. Then up to [constant OBLIQUE] further
+## towards it, the handle lying a little across the palm, as it does in a real
+## grip, so the wrist isn't bent sideways to keep it square. [param palm_to] is
+## the way the palm faces when there is no forearm to go by.
+static func rolled(handle: Vector3, fingers: Vector3, forearm: Vector3,
+		palm_to: Vector3 = Vector3.DOWN) -> Basis:
+	var up: Vector3 = handle.normalized()
+	var out: Vector3 = palm_to.slide(up)
+	if out.length() < 0.01:
+		out = Vector3.FORWARD.slide(up)
+	out = out.normalized()
+	var flat: Basis = Basis(up.cross(out), up, out)
+	var now: Vector3 = (flat * fingers).slide(up)
+	var wanted: Vector3 = forearm.slide(up)
+	if now.length() < 0.01 or wanted.length() < 0.01:
+		return flat
+	var turned: Basis = flat.rotated(up,
+			now.normalized().signed_angle_to(wanted.normalized(), up))
+	var lies: Vector3 = (turned * fingers).normalized()
+	var across: Vector3 = lies.cross(forearm.normalized())
+	if across.length() < 0.001:
+		return turned
+	var much: float = minf(lies.angle_to(forearm.normalized()), deg_to_rad(OBLIQUE))
+	return turned.rotated(across.normalized(), much)
+
+
 ## Where the handle is in the world, as the hand has it now.
 func handle_in_hand() -> Transform3D:
 	var rig: Skeleton3D = get_skeleton()
 	var hand: int = rig.find_bone(hand_bone)
 	var held: Transform3D = rig.global_transform * rig.get_bone_global_pose(hand) * _lies
 	return held.orthonormalized()
+
+
+## Where the handle lies in the hand bone's own space.
+func handle_place() -> Transform3D:
+	var shrunk: Transform3D = _lies
+	shrunk.origin *= get_skeleton().global_basis.get_scale().x
+	return shrunk
+
+
+## The way the fingers leave the wrist, as the handle's own axes see it.
+func finger_way() -> Vector3:
+	return _lies.basis.orthonormalized().inverse() * Vector3.UP
 
 
 ## Where the tips of the thumb and the first finger are once closed, halfway
@@ -142,6 +191,8 @@ func _close(rig: Skeleton3D) -> void:
 		var bent: Quaternion = rest * _bends[bone]
 		rig.set_bone_pose_rotation(bone,
 				rig.get_bone_pose_rotation(bone).slerp(bent, clampf(closed, 0.0, 1.0)))
+	if is_instance_valid(carries):
+		carries.global_transform = handle_in_hand() * carries_at.affine_inverse()
 	if leads and is_instance_valid(thing) and is_instance_valid(handle):
 		var from_handle: Transform3D = thing.global_transform.affine_inverse() \
 				* handle.global_transform
@@ -238,6 +289,11 @@ func _oppose(rig: Skeleton3D, from_hand: Transform3D, up: float, near: float) ->
 		Vector3(-ahead * near * 0.45, up, near),
 		Vector3(ahead * near * 0.75, up, near * 0.9),
 	])
+	# Told where to press, it presses there: its pad in against the handle, not
+	# hanging under it.
+	if thumb_on >= 0.0:
+		for i: int in 3:
+			round_it[i] = Vector3(round_it[i].x * THUMB_HUG, round_it[i].y, round_it[i].z * THUMB_HUG)
 	for joint: int in [1, 2, 3]:
 		var bone: int = _joint(rig, THUMB, joint)
 		var rest: Transform3D = above * rig.get_bone_rest(bone)

@@ -101,6 +101,48 @@ func test_keeps_its_heading_when_the_camera_switches_mid_walk() -> void:
 	assert_vector(moved.normalized()).is_equal_approx(Vector3.FORWARD, NEAR)
 
 
+# The view turns by itself to show a launcher ring (#996). That mustn't bend the walk, and
+# mustn't leave the stick stuck once they look round for themselves.
+func test_walks_straight_on_while_the_view_shows_something_until_you_turn_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var rig: CameraRig = player.camera_rig
+	# A turn made just before doesn't count against the hold.
+	rig.orbit(1.0, 0.0)
+	rig.yaw = 0.0
+	Input.action_press("move_up")
+	await physics_ticks(runner, 20)
+	rig.show_point(player.global_position + Vector3(-20.0, 5.0, 0.0))
+	await physics_ticks(runner, 40)
+	assert_float(rig.view_yaw).is_greater(1.0)
+	assert_vector(player.stick_direction()).is_not_equal(Vector3.FORWARD)
+	assert_vector(player.velocity.slide(Vector3.UP).normalized()).is_equal_approx(
+			Vector3.FORWARD, NEAR)
+
+	rig.orbit(30.0, 0.0)
+	await physics_ticks(runner, 40)
+	var view: Vector3 = Player3D.camera_relative(Vector2.UP, rig.view_yaw)
+	assert_vector(player.velocity.slide(Vector3.UP).normalized()).is_equal_approx(view, NEAR)
+	Input.action_release("move_up")
+
+
+# Pressed just after landing, with the view still swinging round: straight, not an arc.
+func test_a_direction_pressed_while_the_view_turns_goes_where_it_is_turning() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var rig: CameraRig = player.camera_rig
+	rig.yaw = 0.0
+	rig.show_point(player.global_position + Vector3(-20.0, 5.0, 0.0))
+	await physics_ticks(runner, 5)
+	Input.action_press("move_up")
+	await physics_ticks(runner, 20)
+	assert_vector(player.velocity.slide(Vector3.UP).normalized()).is_equal_approx(
+			Vector3.LEFT, NEAR)
+	Input.action_release("move_up")
+
+
 func test_holding_sprint_goes_further_by_the_sprint_factor() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())

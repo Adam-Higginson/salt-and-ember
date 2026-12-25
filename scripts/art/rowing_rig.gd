@@ -9,22 +9,23 @@ extends Node
 ## close the gap:
 ## - [code]RowingTwist[/code] ([RowingTwist]): the shoulders twist into a turn,
 ##   and the body breathes at rest, before the arms reach.
-## - [code]RowingArms[/code], a [TwoBoneIK3D] with a setting per arm: the
-##   upper arm and forearm turn so the wrist lands on its target, the elbow
-##   bending towards a pole marker behind and below it.
-## - [code]HandGripL[/code] and [code]HandGripR[/code] ([HandGrip]): each hand
-##   lies palm down along its forearm and closes round its handle.
+## - [code]HandClaspL[/code] and [code]HandClaspR[/code] ([HandClasp]): each
+##   arm bends so the handle lies in its palm, the elbow towards a pole marker
+##   behind and below it, and the fingers and thumb close until they touch it.
 ## - [code]RowingLegs[/code], a [TwoBoneIK3D] with a setting per leg: each foot
 ##   on its brace, the knee bending towards a pole marker above it.
 ## - [code]HeadSteady[/code], a [LookAtModifier3D]: the head turns part of the
 ##   way towards a point astern at eye height, so it doesn't drop with the
 ##   body at the catch: a rower keeps their eyes on the stern.
 ##
-## The wrist targets are worked out each frame from the handles: the palm
-## [member grip_lift] above the handle, the wrist back from it along the
-## forearm. A new outfit makes a new skeleton ([signal CharacterModel.rigged]),
-## so the modifiers are added again then.
+## A grip marker's Y runs along its handle towards the thumb. The hand is
+## rolled round that line each frame so it carries on from the forearm, with
+## the wrist straight. A new outfit makes a new skeleton
+## ([signal CharacterModel.rigged]), so the modifiers are added again then.
 
+## Where the thumb presses along the handle from the middle of the fist, as a share of
+## the knuckles' width (see [member HandClasp.thumb_on]).
+const THUMB_ON: float = 0.4
 ## The kid.
 var character: CharacterModel = null
 ## Where each hand holds, left then right: a point on its oar's handle.
@@ -39,16 +40,9 @@ var knee_poles: Array[Node3D] = []
 ## 0 the clip's own head, 1 looking right at it. Empty leaves the head alone.
 var look_at: Node3D = null
 var head_steady: float = 0.5
-## How far above a grip's point the middle of the palm rests, in metres.
-var grip_lift: float = 0.075
-## How far the fingers close round the handle, as a share of a full grip.
-var finger_grip: float = 0.5
-## Where the palm is, past the wrist, as a share of the forearm's length
-## (as [member ArmReach.palm_share]).
-var palm_share: float = 0.3
-## Which way of the elbow's and knee's own axes faces its pole.
-var elbow_pole_direction: SkeletonModifier3D.SecondaryDirection = \
-		SkeletonModifier3D.SECONDARY_DIRECTION_PLUS_Z
+## How thick the handles are where the hands go: the radius, in metres.
+var handle_radius: float = 0.018
+## Which way of the knee's own axes faces its pole.
 var knee_pole_direction: SkeletonModifier3D.SecondaryDirection = \
 		SkeletonModifier3D.SECONDARY_DIRECTION_PLUS_Z
 
@@ -61,11 +55,10 @@ var active: bool = true:
 
 var _twist: RowingTwist = null
 var _head: LookAtModifier3D = null
-var _arms: TwoBoneIK3D = null
 var _legs: TwoBoneIK3D = null
-var _hands: Array[HandGrip] = []
-## The markers the arms reach for: where each wrist goes this frame.
-var _wrists: Array[Marker3D] = []
+var _hands: Array[HandClasp] = []
+## Where each hand's handle is this frame, turned for a straight wrist.
+var _marks: Array[Marker3D] = []
 ## Each forearm, elbow to wrist, as the IK last left it (world space). Read
 ## once the skeleton is posed: before then, the bones are as the clip has
 ## them.
@@ -74,10 +67,10 @@ var _forearms: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 func _ready() -> void:
 	for side: int in 2:
-		var wrist: Marker3D = Marker3D.new()
-		wrist.name = "WristTarget" + ("L" if side == 0 else "R")
-		add_child(wrist)
-		_wrists.append(wrist)
+		var mark: Marker3D = Marker3D.new()
+		mark.name = "Handle" + ("L" if side == 0 else "R")
+		add_child(mark)
+		_marks.append(mark)
 	if character != null:
 		character.rigged.connect(attach)
 		attach()
@@ -86,7 +79,6 @@ func _ready() -> void:
 ## Adds the modifiers to the kid's skeleton, if it has one (with no art it's
 ## the greybox, and nothing is added).
 func attach() -> void:
-	_arms = null
 	_legs = null
 	_twist = null
 	_head = null
@@ -101,7 +93,7 @@ func attach() -> void:
 	if not skeleton.skeleton_updated.is_connected(_remember_forearms):
 		skeleton.skeleton_updated.connect(_remember_forearms)
 	for old: Node in skeleton.get_children():
-		if old.name in [&"RowingTwist", &"RowingArms", &"RowingLegs", &"HandGripL", &"HandGripR",
+		if old.name in [&"RowingTwist", &"RowingLegs", &"HandClaspL", &"HandClaspR",
 				&"HeadSteady"]:
 			skeleton.remove_child(old)
 			old.queue_free()
@@ -110,24 +102,18 @@ func attach() -> void:
 	for spine: String in RowingTwist.SPINE_SHARES:
 		_twist.bones[spine] = character.bone_name(spine)
 	skeleton.add_child(_twist)
-	_arms = _two_bone("RowingArms", skeleton, ["upperarm", "lowerarm", "hand"],
-			_wrists_as_nodes(), elbow_poles, elbow_pole_direction)
-	var fingers: Dictionary[String, String] = character.finger_bones()
+	place_targets()
 	for side: int in 2:
-		var suffix: String = "_l" if side == 0 else "_r"
-		var hand: HandGrip = HandGrip.new()
-		hand.name = "HandGrip" + suffix.substr(1).to_upper()
-		hand.side = suffix
-		hand.lower_bone = StringName(character.bone_name("lowerarm" + suffix))
-		hand.hand_bone = StringName(character.bone_name("hand" + suffix))
-		hand.finger_names = fingers
-		hand.curl_axis = CharacterModel.FINGER_CURL_AXIS
-		hand.thumb_axis = CharacterModel.THUMB_CURL_AXIS
-		hand.finger_curl = CharacterModel.FINGER_CURL
-		hand.thumb_curl = CharacterModel.THUMB_CURL
-		hand.grip = finger_grip
-		skeleton.add_child(hand)
+		var hand: HandClasp = HandClasp.close_on(character, side == 0, _marks[side],
+				handle_radius, THUMB_ON)
+		if hand == null:
+			continue
+		hand.name = "HandClasp" + ("L" if side == 0 else "R")
+		hand.amount = 1.0
 		_hands.append(hand)
+	# A clasp goes in ahead of the hair; the shoulders must twist before it reaches.
+	if not _hands.is_empty():
+		skeleton.move_child(_twist, _hands[0].get_index())
 	if foot_braces.size() == 2:
 		_legs = _two_bone("RowingLegs", skeleton, ["thigh", "calf", "foot"], foot_braces,
 				knee_poles, knee_pole_direction)
@@ -141,8 +127,9 @@ func attach() -> void:
 	_apply_active()
 
 
-## Moves the wrist targets to where the hands hold the handles now. Called
-## every frame, before the skeleton is posed.
+## Moves each hand's handle to where its grip is now, rolled round it to suit
+## the forearm, and points the elbows at their poles. Called every frame,
+## before the skeleton is posed.
 func place_targets() -> void:
 	if character == null or character.skeleton == null or grips.size() != 2:
 		return
@@ -151,34 +138,35 @@ func place_targets() -> void:
 		if not is_instance_valid(grips[side]):
 			continue
 		var suffix: String = "_l" if side == 0 else "_r"
-		var palm: Vector3 = grips[side].global_position + Vector3.UP * grip_lift
-		# The hand lies along the forearm, as the IK left it last frame; the
-		# forearm's length sets how far the palm is past the wrist.
+		# The hand carries on from the forearm, as the IK left it last frame.
 		var along: Vector3 = _forearms[side]
 		if along.length() < 0.01:
 			var elbow: Vector3 = _bone_point(skeleton, character.bone_name("lowerarm" + suffix))
 			along = _bone_point(skeleton, character.bone_name("hand" + suffix)) - elbow
-		if along.length() < 0.01:
-			continue
-		_wrists[side].global_position = palm - along * palm_share
+		var fingers: Vector3 = Vector3.UP
+		if side < _hands.size() and is_instance_valid(_hands[side]):
+			fingers = _hands[side].finger_way()
+		_marks[side].global_transform = Transform3D(
+				HandClasp.rolled(grips[side].global_basis.y, fingers, along),
+				grips[side].global_position)
+		if side < _hands.size() and side < elbow_poles.size() and is_instance_valid(elbow_poles[side]):
+			var shoulder: Vector3 = _bone_point(skeleton, character.bone_name("upperarm" + suffix))
+			_hands[side].elbow_pole = elbow_poles[side].global_position - shoulder
 
 
-## Where the middle of the palm of [param side] (0 left, 1 right) is, in the
-## world: [member palm_share] of the forearm's length past the wrist.
+## Where the handle of [param side] (0 left, 1 right) lies in the hand, in the
+## world.
 func palm_point(side: int) -> Vector3:
-	if character == null or character.skeleton == null:
+	if side >= _hands.size() or not is_instance_valid(_hands[side]):
 		return Vector3.ZERO
-	var suffix: String = "_l" if side == 0 else "_r"
-	var elbow: Vector3 = _bone_point(character.skeleton, character.bone_name("lowerarm" + suffix))
-	var wrist: Vector3 = _bone_point(character.skeleton, character.bone_name("hand" + suffix))
-	return wrist + (wrist - elbow) * palm_share
+	return _hands[side].handle_in_hand().origin
 
 
-## How far the palm of [param side] is from where it should hold, in metres.
+## How far the handle of [param side] is from where the hand has it, in metres.
 func palm_miss(side: int) -> float:
-	if grips.size() != 2 or not is_instance_valid(grips[side]):
+	if side >= _hands.size() or grips.size() != 2 or not is_instance_valid(grips[side]):
 		return 0.0
-	return palm_point(side).distance_to(grips[side].global_position + Vector3.UP * grip_lift)
+	return palm_point(side).distance_to(grips[side].global_position)
 
 
 ## How far the foot of [param side] is from its brace, in metres.
@@ -192,10 +180,8 @@ func foot_miss(side: int) -> float:
 
 ## Lets the hand of [param side] go off its handle, or puts it back.
 func free_hand(side: int, free: bool) -> void:
-	if _arms == null or side >= _hands.size():
-		return
-	_arms.set_target_node(side, NodePath() if free else _arms.get_path_to(_wrists[side]))
-	_hands[side].influence = 0.0 if free else 1.0
+	if side < _hands.size():
+		_hands[side].influence = 0.0 if free else 1.0
 
 
 ## Twists the shoulders [param twist] radians to the right (into a turn) and
@@ -211,16 +197,12 @@ func head() -> LookAtModifier3D:
 	return _head
 
 
-## The arms' and legs' IK, and the hands, for tests and the Lab.
-func arms() -> TwoBoneIK3D:
-	return _arms
-
-
+## The legs' IK, and the hands, for tests and the Lab.
 func legs() -> TwoBoneIK3D:
 	return _legs
 
 
-func hands() -> Array[HandGrip]:
+func hands() -> Array[HandClasp]:
 	return _hands
 
 
@@ -248,13 +230,6 @@ func _two_bone(ik_name: String, skeleton: Skeleton3D, chain: Array[String],
 	return ik
 
 
-func _wrists_as_nodes() -> Array[Node3D]:
-	var nodes: Array[Node3D] = []
-	for wrist: Marker3D in _wrists:
-		nodes.append(wrist)
-	return nodes
-
-
 # Keeps where each forearm ended up, once the skeleton is posed. It can still
 # be posed after the rower's scene has been taken out of the tree.
 func _remember_forearms() -> void:
@@ -270,10 +245,10 @@ func _remember_forearms() -> void:
 
 
 func _apply_active() -> void:
-	for modifier: SkeletonModifier3D in [_twist, _arms, _legs, _head]:
+	for modifier: SkeletonModifier3D in [_twist, _legs, _head]:
 		if is_instance_valid(modifier):
 			modifier.active = active
-	for hand: HandGrip in _hands:
+	for hand: HandClasp in _hands:
 		if is_instance_valid(hand):
 			hand.active = active
 
