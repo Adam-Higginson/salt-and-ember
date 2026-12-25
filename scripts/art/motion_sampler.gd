@@ -74,9 +74,11 @@ func _go() -> void:
 				_pose = pose_of(rig)
 			else:
 				_pose.clear()
-				rig.advance(1.0 / FPS)
+				finish(rig, 1.0 / FPS)
 				if _pose.is_empty():
-					_pose = pose_of(rig)
+					push_error("motion_sampler: %s at frame %d was never finished" % [clip, frame])
+					get_tree().quit(2)
+					return
 			numbers.append_array(_pose)
 	var said: Dictionary = {"fps": FPS, "bones": bones_of(rig), "clips": clips}
 	var words: FileAccess = FileAccess.open(args[1].path_join("motion.json"), FileAccess.WRITE)
@@ -88,6 +90,16 @@ func _go() -> void:
 	words.store_string(JSON.stringify(said))
 	data.store_buffer(numbers.to_byte_array())
 	get_tree().quit()
+
+
+## Runs [param rig]'s modifiers over the pose it is in, now, and tells [signal
+## Skeleton3D.skeleton_updated]. Its callback mode must be manual. Advancing alone only asks for
+## it: the skeleton does the work, and says so, when the frame ends, long after a loop like
+## the one here has gone on to the next pose. What was read then was the clip, not the person:
+## no resting curl in the fingers, no arm held off the coat (#1006).
+static func finish(rig: Skeleton3D, step: float) -> void:
+	rig.advance(step)
+	rig.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
 ## Whether the clip in [param file] moves any bone of [param rig]. One brought in without its

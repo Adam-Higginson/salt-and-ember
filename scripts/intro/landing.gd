@@ -23,6 +23,7 @@ var _nell_at: Transform3D
 var _nell_talk: StringName
 var _nell_present: bool
 var _nell_directed: bool
+var _nell_at_ease: bool
 var _nell_grounded: bool
 
 @onready var _tess: CrewAnimator = $"../Neighbours/Tess/Animator"
@@ -189,6 +190,7 @@ func _keep_nell_down() -> void:
 			_nell_kept = false
 			walker.follow_ground = _nell_grounded
 			nell.directed = _nell_directed
+			nell.at_ease = _nell_at_ease
 			nell.talk = _nell_talk
 			nell.global_transform = _nell_at
 			nell.set_present(_nell_present)
@@ -200,11 +202,13 @@ func _keep_nell_down() -> void:
 		_nell_talk = nell.talk
 		_nell_present = nell.is_present()
 		_nell_directed = nell.directed
+		_nell_at_ease = nell.at_ease
 		_nell_grounded = walker.follow_ground
 		walker.stop()
 		walker.follow_ground = false
 	nell.set_present(true)
 	nell.directed = true
+	nell.at_ease = true
 	nell.talk = &"quay_nell"
 	nell.global_position = Gathering.NELL
 	nell.look_at(Vector3(Gathering.TWIN.x, Gathering.NELL.y, Gathering.TWIN.z))

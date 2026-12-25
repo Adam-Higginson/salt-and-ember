@@ -50,3 +50,26 @@ func test_a_strip_is_one_frame_apart_and_stays_in_the_clip() -> void:
 	assert_float(when[when.size() - 1]).is_greater(1.0)
 	for at: float in MotionFilm.moments(2.0, 2.0):
 		assert_float(at).is_between(0.0, 2.0)
+
+
+func test_a_pose_is_read_after_the_rig_has_been_finished_not_as_the_clip_left_it() -> void:
+	var rig: Skeleton3D = auto_free(Skeleton3D.new())
+	add_child(rig)
+	for bone: String in ["hand_l", "index_01_l"]:
+		rig.add_bone(bone)
+	rig.set_bone_parent(1, 0)
+	var arm: ArmReach = ArmReach.new()
+	arm.relaxed_grip = 1.0
+	rig.add_child(arm)
+	rig.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	var seen: Array[PackedFloat32Array] = []
+	rig.skeleton_updated.connect(func() -> void: seen.append(MotionSampler.pose_of(rig)))
+
+	MotionSampler.finish(rig, 1.0 / MotionSampler.FPS)
+
+	# At once, before the loop goes on to another frame, and with the finger curled.
+	assert_int(seen.size()).is_equal(1)
+	if not seen.is_empty():
+		var turn: PackedFloat32Array = seen[0].slice(10, 14)
+		assert_float(rad_to_deg(Quaternion(turn[0], turn[1], turn[2], turn[3]).get_angle())) \
+				.is_equal_approx(ArmReach.RESTING_CURL["index"].x, 0.5)

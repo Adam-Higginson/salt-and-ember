@@ -7,6 +7,8 @@ const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SpoonGrip = preload("res://scripts/intro/spoon_grip.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
+## How long a hand takes to leave its work, or go back to it, in seconds.
+const HAND_SECONDS: float = 0.25
 var _fingers: SpoonGrip
 
 var _task: Task = Task.WAITING
@@ -15,8 +17,10 @@ var _at_board: bool = false
 var _work_time: float = 0.0
 var _shelf_position: Vector3
 var _held_position: Vector3
-var _muted_nell: bool
-var _muted_clem: bool
+# Whether Nell has turned from her work to something that startled her, and how
+# far her hand is on it: it goes to the pot and comes away, never in one frame.
+var _startled: bool = false
+var _hand_in: float = 1.0
 var _inside: bool = false
 var _phase: float = 0.0
 var _target: Marker3D
@@ -101,8 +105,11 @@ func _started(tree_id: StringName) -> void:
 # Nell's kitchen stops being worked in: you've gone out, or it's bedtime.
 func _leave() -> void:
 	_inside = false
-	_twin.head.muted = _muted_clem
-	_nell.head.muted = _muted_nell
+	_twin.head.keeps_out_of_chatter = false
+	_nell.head.keeps_out_of_chatter = false
+	_twin.hands_full = false
+	_nell.looks_up = false
+	_twin.looks_up = false
 	_clem_walk.stop()
 	if _task != Task.WAITING:
 		_nell_walk.stop()
@@ -134,10 +141,10 @@ func _ended(tree_id: StringName) -> void:
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
 			and not Game.dialogue.is_set(&"home_asked"):
 		_inside = true
-		_muted_nell = _nell.head.muted
-		_muted_clem = _twin.head.muted
-		_nell.head.muted = true
-		_twin.head.muted = true
+		_nell.head.keeps_out_of_chatter = true
+		_twin.head.keeps_out_of_chatter = true
+		_nell.looks_up = true
+		_twin.looks_up = true
 		_nell.talk = &"nells_journal"
 		_steam.show()
 		if Game.dialogue.is_set(&"home_journal_asked"):
@@ -183,6 +190,8 @@ func _answer(_line: String) -> void:
 
 func _cooking(active: bool) -> void:
 	set_process(_inside)
+	_startled = false
+	_hand_in = 1.0
 	_cook.reach_for = _target if active else null
 	_cook.watch = _pot if active else null
 	_cook.turn_head(0.65 if active else 0.0, 0.42 if active else 0.0)
@@ -219,9 +228,18 @@ func _to_board(board: bool) -> void:
 
 
 func _help(delta: float) -> void:
+	# The bread only follows where Clem stands, not which way they turn.
+	_twin.hands_full = _task in [Task.PICK_UP, Task.CARRY, Task.SET_DOWN]
 	if Game.dialogue.is_set(&"home_supper_served"):
 		return
 	if _task == Task.READY:
+		if Onlooker.is_busy_reacting(_twin):
+			# Startled, their head is the start's until it's over.
+			_helper.reach = move_toward(_helper.reach, 0.0, delta / HAND_SECONDS)
+			if _helper.watch == _bread:
+				_helper.watch = null
+			_elapsed = 0.0
+			return
 		# Posed, as at the pot, Clem's arm and head are the pose's alone.
 		if _talk.is_active() or _helper.is_directed():
 			_helper.reach = 0.0
@@ -242,6 +260,9 @@ func _help(delta: float) -> void:
 	var hand: Vector3 = _twin.to_global(Vector3(-0.15, 1.03, -0.46))
 	match _task:
 		Task.SHELF:
+			# Turned to something that hit them, they'd reach away from the bread.
+			if Onlooker.is_busy_reacting(_twin) or _twin.is_turned_away():
+				_elapsed = 0.0
 			if not _clem_walk.is_walking and _elapsed > 0.4:
 				_task = Task.PICK_UP
 				_helper.reach_for = _bread
@@ -278,10 +299,36 @@ func spoon_grip() -> SpoonGrip:
 	return _fingers
 
 
+# Nell lets go of her work while something has startled her, and goes back to it.
+func _is_startled(delta: float) -> bool:
+	if Onlooker.is_busy_reacting(_nell):
+		if not _startled:
+			_startled = true
+			# Her head is free to turn to it, if it hasn't already.
+			if _cook.watch == _pot or _cook.watch == _target:
+				_cook.watch = null
+			_spoon.hide()
+			if is_instance_valid(_fingers):
+				_fingers.amount = 0.0
+		_hand_in = move_toward(_hand_in, 0.0, delta / HAND_SECONDS)
+		_cook.reach = minf(_cook.reach, _hand_in)
+		_cook.hand_grip = minf(_cook.hand_grip, _hand_in)
+		return true
+	# Once she has turned back.
+	if _nell.is_turned_away() and _hand_in <= 0.0:
+		return true
+	if _startled:
+		_startled = false
+		_cook.watch = _pot
+		_cook.turn_head(0.65, 0.42)
+	_hand_in = move_toward(_hand_in, 1.0, delta / HAND_SECONDS)
+	return false
+
+
 func _process(delta: float) -> void:
 	if _task != Task.WAITING:
 		_help(delta)
-	if _cook.reach_for != _target:
+	if _cook.reach_for != _target or _is_startled(delta):
 		return
 	if _task != Task.WAITING:
 		if _nell_walk.is_walking:
@@ -293,7 +340,7 @@ func _process(delta: float) -> void:
 		if _work_time > (4.5 if _at_board else 11.0):
 			_to_board(not _at_board)
 			return
-		_cook.reach = smoothstep(0.35, 0.8, _work_time)
+		_cook.reach = smoothstep(0.35, 0.8, _work_time) * _hand_in
 		_cook.head_turn = _cook.reach * 0.65
 		if _at_board:
 			_cook.watch = _target
@@ -304,6 +351,9 @@ func _process(delta: float) -> void:
 			return
 		_cook.watch = _pot
 		_cook.hand_grip = _cook.reach * 0.85
+	else:
+		_cook.reach = _hand_in
+		_cook.hand_grip = _hand_in * 0.85
 	# A slow sweep along the rim, slowing to scrape the near side.
 	_phase += delta * (2.7 + 0.85 * cos(_phase))
 	var circle: Vector3 = Vector3(cos(_phase), 0, sin(_phase))

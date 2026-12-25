@@ -16,24 +16,20 @@
 @fade in 0.6
 -> END
 
-# The first time out with the list (#862). Clem slips out after you and points at
-# all three places in turn, then goes back in to lay the table.
+# The first time out (#862, #1036). Clem comes out after you, shows you the hives, and runs
+# on ahead to them (ClemComesAlong).
 ~ way
+@show twin
 @place twin nells_step_twin
 @face twin player
 @face player twin
 @fade in 0.6
-@shot way_to_toms
-twin: That's Tom's, down by the jetty. Start there. The boats are in.
-@shot way_to_jos
-twin: Jo's is the stripy roof, up above the garden.
 @shot way_to_the_bees
-twin: And the bees are right along the ridge.
-set home_shown_way
-@fade out 0.3
-@place twin kitchen_table_end
+twin: The hives are up there, right along the ridge.
 @shot free cut
-@fade in 0.4
+twin: Come on, I'll show you!
+set home_shown_way
+-> END
 
 ~ late
 @fade in 0.6

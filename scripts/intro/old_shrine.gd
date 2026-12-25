@@ -26,6 +26,7 @@ var _key: OmniLight3D
 var _knuckles: Marker3D
 var _sequence: Tween
 var _directed: bool
+var _at_ease: bool
 var _hud_visible: bool
 
 
@@ -61,6 +62,7 @@ func begin(walk: HomeWalk, twin: Crewmate, stone: Node3D) -> void:
 	_hero = _player.get_node(^"Model/Character") as CharacterModel
 	_clem = (_twin.get_node(^"Animator") as CrewAnimator).character
 	_directed = _twin.directed
+	_at_ease = _twin.at_ease
 	_twin.directed = true
 	_twin.head.hush()
 	_player.controls_enabled = false
@@ -115,6 +117,7 @@ func stop() -> void:
 	_player.global_position = site(_stone, 3.4, 0.0) + Vector3.UP * 0.05
 	_player.reset_physics_interpolation()
 	_twin.directed = _directed
+	_twin.at_ease = _at_ease
 	_walk.hud.visible = _hud_visible
 	(_player.get_node(^"Duellist") as Duellist).set_process(true)
 	_player.controls_enabled = true

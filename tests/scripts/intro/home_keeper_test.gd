@@ -50,11 +50,11 @@ func test_the_walk_to_nells_goes_on_with_clem_waiting_there() -> void:
 			(_world.get_node(^"NellsStep") as Node3D).global_position)).is_less(4.0)
 
 
-func test_clem_stays_in_the_kitchen_while_you_shop() -> void:
+func test_clem_is_still_on_the_way_with_you_after_loading() -> void:
 	await open_at(ASKED, ^"NellsStepOut")
-	twin().global_transform = (_world.get_node(
-			^"NellsCottage/Marks/kitchen_table_end") as Node3D).global_transform
-	await holds_together(1.0)
+	twin().global_position = (_world.get_node(^"NellsStepTwin") as Node3D).global_position
+	await ticks(300)
+	await holds_together()
 
 
 func _without_loose(what: Dictionary[String, String]) -> Dictionary[String, String]:

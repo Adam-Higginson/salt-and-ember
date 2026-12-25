@@ -12,16 +12,16 @@ eye_centres = Vector4(-33, 1578, 33, 1578)
 eye_shape = Vector4(13, 6.2, 0.09, 9.3)
 iris_colour = Color(0.4745, 0.2784, 0.1176, 1)
 left_arm_room = Dictionary[StringName, Vector3]({
-&"Idle": Vector3(5, 0, 0),
-&"Walk": Vector3(5, 0, -2),
+&"Idle": Vector3(7, 0, 0),
+&"Walk": Vector3(8, 0, 0),
 &"Talk_with_Hands_Open": Vector3(2, 0, 0),
-&"React_Flinch": Vector3(2, 0, -1),
+&"React_Flinch": Vector3(2, 0, 0),
 &"React_Duck": Vector3(2, 0, 0),
 &"React_Hit": Vector3(2, 24, -1),
-&"React_Wow": Vector3(2, 0, -1)
+&"React_Wow": Vector3(2, 0, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
-&"Take_Up": Vector3(8, 0, -2),
+&"Take_Up": Vector3(5, 0, 0),
 &"Wave": Vector3(5, 0, -2)
 })
 whole = "res://assets/third_party/characters/len/source_fingers/model.glb"

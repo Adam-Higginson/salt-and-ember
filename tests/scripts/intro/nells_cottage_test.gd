@@ -404,6 +404,12 @@ func _visit(early: bool) -> void:
 		actor.process_mode = Node.PROCESS_MODE_INHERIT
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
+	for i: int in 300:
+		if twin.global_position.distance_to(_mark("kitchen_table_end").global_position) < NEAR:
+			break
+		await physics_ticks(_runner, 1)
+	assert_float(twin.global_position.distance_to(_mark("kitchen_table_end").global_position)) \
+			.override_failure_message("Clem didn't come in as far as the table.").is_less(NEAR)
 	assert_bool(Game.quests.is_active(&"home_voyage")).is_true()
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()
@@ -457,8 +463,8 @@ func _visit(early: bool) -> void:
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_shown_way")).is_true()
-	assert_float(twin.global_position.distance_to(_mark("kitchen_table_end").global_position)) \
-			.override_failure_message("Clem didn't go back in to lay the table.").is_less(NEAR)
+	assert_bool(twin.is_present() and twin.global_position.y < 100.0) \
+			.override_failure_message("Clem didn't come out with you.").is_true()
 	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
 	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
@@ -471,7 +477,10 @@ func _visit(early: bool) -> void:
 			else [_ask_tom, _ask_jo, _pick_thyme]):
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 		await get_it.call(player, talk)
-	assert_int(Game.pockets.coins).is_equal(purse + SideJob.find(get_tree(), &"crabs").pays)
+	# Nell's two come from Clem on the way, if you met them with the thyme (#1036).
+	var nells: int = 2 if Game.dialogue.is_set(&"home_supper_money") else 0
+	assert_int(Game.pockets.coins).is_equal(
+			purse + nells + SideJob.find(get_tree(), &"crabs").pays)
 	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 

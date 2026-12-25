@@ -13,6 +13,9 @@ sleeve_clearance = 20.0
 idle_left_arm = Vector3(28, 2, 22)
 idle_right_arm = Vector3(28, 6, 28)
 idle_turn = Vector2(5, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Talk_with_Left_Hand_Raised": Vector3(15, 0, 0)
+})
 whole = "res://assets/third_party/characters/jo/jo.glb"
 whole_outfit = ExtResource("shop")
 whole_clips = Dictionary[StringName, String]({

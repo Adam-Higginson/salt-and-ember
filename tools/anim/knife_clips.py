@@ -51,13 +51,39 @@ def channels(keys):
     return tuple([(t, v[k]) for t, v in keys] for k in range(3))
 
 
-def hand(keys, grip, held=1):
+def hand(keys, grip, held=1, **more):
     """Keys: (t, where the held thing is, fingers, palm, elbow)."""
-    return dict(held=held, grip=grip,
+    return dict(held=held, grip=grip, **more,
                 wrist=channels([(t, wrist_for(at, f, p)) for t, at, f, p, _ in keys]),
                 fingers=channels([(t, Vector(f).normalized()) for t, _, f, _, _ in keys]),
                 palm=channels([(t, Vector(p).normalized()) for t, _, _, p, _ in keys]),
                 elbow=channels([(t, Vector(e)) for t, _, _, _, e in keys]))
+
+
+def hangs(keys, grip):
+    """An arm with nothing to do: keys of (t, where the wrist is). It hangs from the shoulder, straight
+    down however far the back leans over it, and gets there after the back does."""
+    return dict(held=[(0, 0), (.30, 1)], grip=grip, wrist=channels([(t, Vector(at)) for t, at in keys]),
+                fingers=(-.12, -1, .16), palm=(-1, .1, -.25), elbow=(.45, -.2, -1), late=LATE)
+
+
+# Seconds after the first each finger closes or opens: a hand shuts from the little finger up.
+LATE = {"Little": 0, "Ring": .035, "Middle": .07, "Index": .10}
+plain_solve = O.solve
+
+
+def solve(body, spec, t):
+    pose, missed = plain_solve(body, spec, t)
+    for side in ("Left", "Right"):
+        said = spec.get(side + "Hand") or {}
+        for finger, late in said.get("late", {}).items():
+            every, O.FINGERS = O.FINGERS, (finger,)
+            O.close(body, pose, side, O.curve(said["grip"], max(0, t - late)), O.curve(said["held"], t))
+            O.FINGERS = every
+    return pose, missed
+
+
+O.solve = solve
 
 
 def stance(body, side):
@@ -87,6 +113,8 @@ DOWN = (0.0, -1.0, 0.1)
 HER_ELBOW = (-0.7, -0.6, -0.4)
 MEET_HERS = (-0.02, HEIGHT - NELL_SINK, AHEAD_HERS)
 SIDE = (-0.20, 0.80, 0.14)
+# Where her other wrist hangs as she leans.
+HANGING = (.310, .710, .134)
 
 
 def offer(body):
@@ -94,6 +122,10 @@ def offer(body):
         y=[(0, 0), (0.35, -0.004), (1.0, -0.06), (1.6, -0.055)],
         z=[(0, 0), (1.0, 0.025), (1.6, 0.022)],
         bend=[(0, 0), (0.25, -2), (1.0, 23), (1.3, 21), (2.0, 21.5)],
+        # Down onto the left leg, and the shoulder over it with her.
+        x=[(0, 0), (.25, -.006), (1.05, .022), (2.0, .020)],
+        roll=[(0, 0), (.3, .5), (1.1, -2.2), (2.0, -2)],
+        lean=[(0, 0), (1.2, 2), (2.0, 2)],
         nod=[(0, 8), (0.5, 3), (1.1, 8), (2.0, 7)],
         tilt=[(0, 0), (1.1, 7), (2.0, 6)],
         look=0,
@@ -104,7 +136,9 @@ def offer(body):
         (0.35, (-0.17, 0.79, 0.17), (0.8, -0.3, 0.4), DOWN, HER_ELBOW),
         (1.05, MEET_HERS, HERS, DOWN, HER_ELBOW),
         (2.0, MEET_HERS, HERS, DOWN, HER_ELBOW),
-    ], grip=[(0, 0.62), (2.0, 0.62)]))
+    ], grip=[(0, 0.62), (2.0, 0.62)]), LeftHand=hangs([
+        (0, (.299, .786, .100)), (.35, (.300, .785, .078)), (.85, (.306, .725, .092)), (1.30, (.312, .708, .150)),
+        (1.65, (.310, .710, .128)), (2.0, HANGING)], grip=[(0, .14), (.9, .20), (2.0, .17)]))
 
 
 def let_go(body):
@@ -113,6 +147,9 @@ def let_go(body):
         z=[(0, 0.022), (0.9, 0.028), (2.2, 0)],
         bend=[(0, 21.5), (0.5, 24), (1.0, 23), (1.5, 24), (2.2, 1)],
         nod=[(0, 7), (0.45, 11), (1.0, 4), (1.6, 8), (2.2, 6)],
+        x=[(0, .020), (1.0, .024), (1.6, .014), (2.2, 0)],
+        roll=[(0, -2), (1.0, -2.6), (1.7, -.6), (2.2, 0)],
+        lean=[(0, 2), (1.1, 2.6), (2.2, 0)],
         tilt=[(0, 6), (0.9, 9), (2.2, 3)],
         look=0,
         twist=[(0, 2), (2.2, 0)],
@@ -123,10 +160,14 @@ def let_go(body):
         # Both of you have it for a moment; then up off the blade, over your fist, and away.
         (0.80, MEET_HERS, HERS, DOWN, HER_ELBOW),
         (1.00, (-0.02, HEIGHT - NELL_SINK + 0.08, AHEAD_HERS + 0.04), HERS, DOWN, HER_ELBOW),
-        (1.20, over, HERS, DOWN, HER_ELBOW),
-        (1.50, over, HERS, DOWN, HER_ELBOW),
+        # Lands, gives with it, and lies there: a hand that arrives dead still is a machine's.
+        (1.28, (over[0], over[1] + .008, over[2] - .008), HERS, DOWN, HER_ELBOW),
+        (1.44, (over[0], over[1] - .004, over[2] - .002), HERS, DOWN, HER_ELBOW),
+        (1.60, (over[0], over[1] - .001, over[2] - .004), HERS, DOWN, HER_ELBOW),
         (2.2, (-0.18, 0.79, 0.14), (0.5, -0.7, 0.5), (0.8, -0.3, 0), HER_ELBOW),
-    ], grip=[(0, 0.62), (0.78, 0.62), (0.98, 0.12), (1.2, 0.2), (1.35, 0.45), (1.5, 0.4), (2.2, 0.25)]))
+    ], grip=[(0, 0.62), (0.78, 0.62), (0.98, 0.12), (1.2, 0.2), (1.35, 0.45), (1.5, 0.4), (2.2, 0.25)], late=LATE),
+        LeftHand=dict(hangs([(0, HANGING), (.55, (.310, .706, .140)), (1.15, (.311, .700, .148)), (1.65, (.308, .728, .150)),
+                             (2.0, (.302, .772, .118)), (2.2, (.299, .784, .098))], grip=[(0, .17), (1.2, .22), (2.2, .14)]), held=1))
 
 
 # ------------------------------------------------------------------ you

@@ -125,7 +125,8 @@ func test_the_lantern_brings_up_a_fish_he_didnt_see_once() -> void:
 # how to get the spice for nothing (#908), however often you ask, and so does Nell.
 func test_the_free_way_to_get_nells_fish_and_spice_is_always_told_again() -> void:
 	var state: DialogueState = DialogueState.new()
-	for flag: StringName in [&"home_family_supper", &"home_lamp", &"home_spice_seen"]:
+	for flag: StringName in [&"home_family_supper", &"home_lamp", &"home_spice_seen",
+			&"home_supper_split"]:
 		state.set_flag(flag)
 	var runner: DialogueRunner = DialogueRunner.new()
 	var said: PackedStringArray = PackedStringArray()

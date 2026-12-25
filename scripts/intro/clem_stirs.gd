@@ -46,6 +46,7 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 	var was_clem: Transform3D = clem.global_transform
 	var was_turn: float = turn.rotation.y
 	var was_directed: bool = clem.directed
+	var was_at_ease: bool = clem.at_ease
 	var was_player: Transform3D = player.global_transform
 	player.controls_enabled = false
 	player.reset_motion()
@@ -78,6 +79,7 @@ func stir(player: Player3D, clem: Crewmate, hands: HandCooking, shot: Marker3D,
 	clem.global_transform = was_clem
 	turn.rotation.y = was_turn
 	clem.directed = was_directed
+	clem.at_ease = was_at_ease
 	walker.set_physics_process(true)
 	clem.reset_physics_interpolation()
 	player.global_transform = was_player

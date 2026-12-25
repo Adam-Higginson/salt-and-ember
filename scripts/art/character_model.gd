@@ -130,6 +130,9 @@ const PROFILE_FINGERS: Dictionary[String, String] = {
 const RELAXED_GRIP: float = 1.0
 ## How fast fingers left bent come back to rest once nothing moves them.
 const FINGER_EASE: float = 12.0
+## A finger left bent this far, in radians, or further has the whole relaxed grip to settle into
+## from the start. One left straighter is given it a little at a time.
+const WELL_BENT: float = 0.5
 ## Which way each finger bone of a whole character turns to close, in its own
 ## space, and its curl at a full grip, in radians (tuned by eye, #290).
 const FINGER_CURL_AXIS: Vector3 = Vector3(1, 0, 0)
@@ -333,11 +336,11 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 		grip = clampf(value, 0.0, 1.0)
 		if grip <= 0.0:
 			_relax_left_hand(true)
+			_relax_right_hand(true)
 		if grip <= 0.0 and hold_up <= 0.0:
 			for arm: ArmReach in _lifts:
 				arm.amount = 0.0
 				arm.grip = 0.0
-			_relax_left_hand(true)
 ## Whether it walks when there's no [member player] to follow: a figure a
 ## script moves (you climbing the buoy, #278).
 @export var walks: bool = false
@@ -477,6 +480,8 @@ var _has_fingers: bool = false
 # Every finger bone, and those on their way back to rest (shared with the arms).
 var _finger_joints: PackedInt32Array = []
 var _easing: Dictionary[int, bool] = {}
+# How much of the resting curl each finger bone has (shared with the arms, [member ArmReach.resting]).
+var _resting: Dictionary[int, float] = {}
 # The finger bones each clip moves, looked up once.
 var _clip_fingers: Dictionary[Animation, Dictionary] = {}
 ## A whole character's body meshes with its loose hair marked, by the mesh
@@ -714,7 +719,8 @@ func _shape_hands(delta: float) -> void:
 	_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
 
 
-# The finger bones the clip that's up moves: none, with no clip.
+# The finger bones the clip that's up moves, and whether it gives them a shape of their own
+# or only holds them at rest: none, with no clip.
 func _fingers_moved() -> Dictionary:
 	if _animator == null or _animator.assigned_animation.is_empty():
 		return {}
@@ -724,9 +730,19 @@ func _fingers_moved() -> Dictionary:
 		for track: int in clip.get_track_count():
 			var bone: int = skeleton.find_bone(clip.track_get_path(track).get_concatenated_subnames())
 			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and _finger_joints.has(bone):
-				moved[bone] = true
+				moved[bone] = _leaves_rest(clip, track, bone)
 		_clip_fingers[clip] = moved
 	return _clip_fingers[clip]
+
+
+# Whether [param track] ever takes [param bone] off its rest pose.
+func _leaves_rest(clip: Animation, track: int, bone: int) -> bool:
+	var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+	for key: int in clip.track_get_key_count(track):
+		var turn: Quaternion = clip.track_get_key_value(track, key)
+		if turn.angle_to(rest) > 0.01:
+			return true
+	return false
 
 
 # Whether the clip that's up moves any finger of the hand named [param side].
@@ -741,6 +757,9 @@ func _clip_moves(side: String) -> bool:
 # fists and all. Eases those back to rest, where the arms' relaxed grip takes
 # over (see [member ArmReach.easing]). Anything that holds something shapes the
 # hand afterwards, in its own skeleton modifier.
+# A finger the clip does shape loses that grip altogether, over the same moment. It can't go by
+# where the finger is: one that only passes its rest on the way somewhere else was curled up for
+# that one frame (#1006).
 func _ease_fingers(delta: float) -> void:
 	if _finger_joints.is_empty():
 		return
@@ -748,6 +767,14 @@ func _ease_fingers(delta: float) -> void:
 	var blend: float = 1.0 - exp(-FINGER_EASE * delta)
 	_easing.clear()
 	for bone: int in _finger_joints:
+		var shaped: bool = moved.get(bone, false)
+		var wanted: float = 0.0 if shaped else 1.0
+		var share: float = _resting.get(bone, wanted)
+		if not shaped and share < 1.0:
+			share = maxf(share, minf(skeleton.get_bone_pose_rotation(bone).angle_to(
+					skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()) / WELL_BENT, 1.0))
+		share = lerpf(share, wanted, blend)
+		_resting[bone] = wanted if absf(share - wanted) < 0.005 else share
 		if moved.has(bone):
 			continue
 		var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
@@ -1830,6 +1857,7 @@ func _give_fingers(arm: ArmReach, relaxed: float) -> void:
 	arm.thumb_curl = THUMB_CURL
 	arm.relaxed_grip = relaxed
 	arm.easing = _easing
+	arm.resting = _resting
 
 
 # A character whose head has blend shapes (a VRoid head) gets a [ShapeFace], so
@@ -1883,6 +1911,7 @@ func _hook_whole() -> void:
 	_finger_joints.clear()
 	_clip_fingers.clear()
 	_easing.clear()
+	_resting.clear()
 	if _has_fingers:
 		for bone_called: String in PROFILE_FINGERS.values():
 			var joint: int = skeleton.find_bone(bone_called)
@@ -1979,6 +2008,7 @@ func _hook_whole() -> void:
 		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
+		_push_sun_shadow(mesh_node, _whole_parts.sun_shadow_push)
 		_whole_meshes.append(mesh_node)
 		# The hair's box is measured on the body; an outfit's own model has
 		# other points.
@@ -2277,6 +2307,17 @@ func _mark_twin_head() -> void:
 			var mat: ShaderMaterial = body.get_active_material(surface) as ShaderMaterial
 			if mat != null and shape.surface_get_name(surface) == "Material_0":
 				mat.set_shader_parameter(&"face_bones", head)
+
+
+# Tells [param node]'s materials, this character's own, how far to put the head
+# from the sun in its shadows.
+func _push_sun_shadow(node: MeshInstance3D, metres: float) -> void:
+	if metres <= 0.0 or node.mesh == null:
+		return
+	for surface: int in node.mesh.get_surface_count():
+		var material: ShaderMaterial = node.get_active_material(surface) as ShaderMaterial
+		if material != null:
+			material.set_shader_parameter(&"sun_shadow_push", metres)
 
 
 func _apply_twin_detail(node: MeshInstance3D) -> void:
@@ -3581,6 +3622,7 @@ func _undress() -> void:
 	_has_fingers = false
 	_finger_joints.clear()
 	_easing.clear()
+	_resting.clear()
 	# A whole character's hands are ours, not its skeleton's.
 	for hand: Node3D in _hand_fixes:
 		if is_instance_valid(hand):
@@ -3731,9 +3773,10 @@ func _aim_grips() -> void:
 				if is_instance_valid(held) and _has_fingers else 0.0
 		if is_instance_valid(held):
 			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
-		# The left hand's relaxed curl runs before its grip's, and bends on top
-		# of whatever the pose has: a gripping hand skips it, or it'd close twice.
-		_relax_left_hand(not (is_instance_valid(grip_left) and _has_fingers))
+	# A hand's relaxed curl bends on top of whatever the pose has: a gripping
+	# hand skips it, or it'd close twice.
+	_relax_left_hand(not (is_instance_valid(grip_left) and _has_fingers))
+	_relax_right_hand(not (is_instance_valid(grip_right) and _has_fingers))
 
 
 # Lets the left hand rest a little closed ([param relaxed]) when the clip
@@ -3741,6 +3784,12 @@ func _aim_grips() -> void:
 func _relax_left_hand(relaxed: bool) -> void:
 	if _arm != null:
 		_arm.relaxed_grip = RELAXED_GRIP if relaxed and _has_fingers else 0.0
+
+
+# The same for the right hand.
+func _relax_right_hand(relaxed: bool) -> void:
+	if _chop_arm != null:
+		_chop_arm.relaxed_grip = RELAXED_GRIP if relaxed and _has_fingers else 0.0
 
 
 # A whole character puts on the outfit [member outfit_name] names: its
