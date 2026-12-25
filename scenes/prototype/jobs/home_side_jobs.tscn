@@ -192,8 +192,12 @@ position = Vector3(-1.5, 0.3, -1.2)
 [node name="PostFoot" parent="RockRing" index="4"]
 on_the_ground = false
 
+[node name="ShownWhile" type="Node" parent="RockRing"]
+script = ExtResource("15_while")
+condition = "home_family_supper and not home_supper_cut"
+
 [node name="JettyRing" parent="." instance=ExtResource("18_grip")]
-editor_description = "The way back from the rock. Tom only has it up while his pots want fetching, so it isn't in any film."
+editor_description = "The way back from the rock. Like RockRing, it's only up for the supper hour, so neither is in any film."
 transform = Transform3D(-0.31, 0, 0.9507, 0, 1, 0, -0.9507, 0, -0.31, 38.7, 1.05, 5.3)
 help = 3.0
 

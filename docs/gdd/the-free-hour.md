@@ -30,7 +30,7 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **The second teaches pulling yourself across.** It won't be touched before the first is in. The big crab makes off round a low rock 11 m off the jetty and wedges the pot behind it. A gold ring on the rock takes you over. Pull the pot free, hook it from there (two yanks), and the ring on the jetty brings you back.
 - **Nobody can lose.** The line never breaks, an early yank only lets out chain, and every miss makes the pot easier to hit and brings it nearer. Both rings are easier to hit than any other. A pot that's in stands on the jetty and counts at once: there is nothing to carry or drop.
 - **Tom pays when you greet him,** without being asked: the herring, three coins, and the loan of his net. The list on screen counts the pots, then says to tell him.
-- **Saving:** each pot has its own flag. One still in the water when you quit hangs from its arm again. The jetty's ring stays up until cooking starts, so nobody is left on the rock.
+- **Saving:** each pot has its own flag. One still in the water when you quit hangs from its arm again. Both rings are up for the supper hour only, until cooking starts, so nobody is left on the rock.
 - **No craft XP:** it is a lesson, and hooking isn't one of the three crafts.
 
 ## The cove under the falls (built, #905)
