@@ -43,6 +43,13 @@ func tell(moment: StringName) -> void:
 	_speak(line, LEAST_SECONDS + LETTER_SECONDS * letters)
 
 
+## Lets [param moments] be spoken of from the beginning again: it evidently didn't go in.
+func again(moments: Array[StringName]) -> void:
+	for moment: StringName in moments:
+		_told.erase(moment)
+		_spent.erase(moment)
+
+
 ## The moment for [param moments] has passed: stops, if that's what is being said.
 func drop(moments: Array[StringName]) -> void:
 	if _latest in moments:

@@ -31,6 +31,15 @@ func test_being_hit_does_not_use_up_the_word_to_cut() -> void:
 	await physics_ticks(runner, 1)
 
 
+# Someone still being hit is told again, however often it's been said (#997).
+func test_being_caught_has_the_word_to_dodge_said_again() -> void:
+	var coach: FightCoach = auto_free(FightCoach.new())
+	scene_runner(coach)
+	assert_int(_times_told(coach, &"briar_punch")).is_greater(0)
+	coach.again([&"briar_punch"])
+	assert_int(_times_told(coach, &"briar_punch")).is_equal(_written(&"briar_punch"))
+
+
 func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:
 	for line: Remark in DialogueLibrary.remarks(FightCoach.FILE):
 		var first: bool = String(line.moment).begins_with("briar_")
@@ -51,6 +60,17 @@ func test_everything_the_fights_call_out_is_written() -> void:
 		for call: RegExMatch in calls:
 			assert_int(_written(StringName(call.get_string(1)))) \
 					.override_failure_message("%s has no line" % call.get_string(1)).is_greater(0)
+
+
+# Losing to it buys more warning; someone who hasn't lost fights it as it was (#997).
+func test_it_warns_sooner_only_for_someone_it_has_beaten() -> void:
+	var foe: Stumpback = auto_free(Stumpback.new())
+	foe.phase = Stumpback.Phase.WIND
+	foe._tell = 1.13
+	foe.elapsed = foe._tell - Stumpback.FIST_WARNING - 0.05
+	assert_int(foe.lock_sign()).is_equal(LockOn.Sign.WATCH)
+	foe.mercy = 1
+	assert_int(foe.lock_sign()).is_equal(LockOn.Sign.DODGE)
 
 
 func _times_told(coach: FightCoach, moment: StringName) -> int:

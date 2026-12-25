@@ -36,6 +36,10 @@ const CUTS_LEARNT: int = 5
 ## Whether you've just lost this duel and are coming back to it from a save, so
 ## there's no film to sit through again. One use.
 static var lost: bool = false
+## How many times running you've lost this duel. Each makes it warn you a little sooner and stay
+## open a little longer (#997). Kept out of the save, which going back to would rewind.
+static var losses: int = 0
+static var _losses_in: int = -1
 
 var beat: Beat = Beat.OFF
 var enemy: Stumpback
@@ -71,6 +75,13 @@ var _blows: int = 0
 ## counted. Being caught, or beaten, starts that lesson again.
 var _learnt: Dictionary[Stumpback.Attack, int] = {}
 var _cuts: int = 0
+## Blows taken one after another, and swings that bounced off it: what Clem says more about.
+var _caught_in_a_row: int = 0
+var _glances: int = 0
+## Whether you've locked on and whether a cut has counted, in this attempt.
+var _faced: bool = false
+var _struck: bool = false
+var _hint_action: StringName = &""
 # How long you have not been facing it, and what it last told you to do.
 var _astray: float = 0.0
 var _sign: LockOn.Sign = LockOn.Sign.WATCH
@@ -101,6 +112,7 @@ func _ready() -> void:
 	add_child(_view)
 	add_child(coach)
 	add_to_group(HomeKeeper.BUSY)
+	add_to_group(KeyHint.GROUP)
 	_flag.inspect_first = _take_flag
 	Game.dialogue.restored.connect(_sync_flag)
 	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
@@ -323,6 +335,7 @@ func _follow_path() -> void:
 	enemy.answered.connect(_answered)
 	if not _fighter.strike_landed.is_connected(_count_cut):
 		_fighter.strike_landed.connect(_count_cut)
+		_fighter.glanced.connect(_bounced)
 	if lost:
 		lost = false
 		_begin_duel(true)
@@ -354,6 +367,16 @@ func _begin_duel(again: bool = false) -> void:
 	_blows = 0
 	_learnt.clear()
 	_cuts = 0
+	_caught_in_a_row = 0
+	_glances = 0
+	_faced = false
+	_struck = false
+	if _losses_in != VoyageSlots.current:
+		losses = 0
+	enemy.mercy = mini(losses, Stumpback.MOST_MERCY)
+	var dodge: Dodge = _player.get_node(^"Dodge") as Dodge
+	dodge.ring_middle = centre
+	dodge.ring = ARENA
 	_astray = 0.0
 	coach.start_over()
 	_stood = _player.global_position
@@ -367,8 +390,57 @@ func _begin_duel(again: bool = false) -> void:
 		_get_clear()
 
 
+## What [KeyHint] says in this fight: the button for what the moment wants, until you've shown you
+## know it, and again if you keep being caught or have lost the fight before (#997).
+func hud_hint() -> String:
+	_hint_action = &""
+	if beat != Beat.DUEL or _fighter.is_down or not _player.controls_enabled:
+		return ""
+	var struggling: bool = losses > 0 or _caught_in_a_row >= 2
+	if enemy.lock_sign() == LockOn.Sign.STRIKE:
+		# Caught by the blow, you've no time to use the little opening it leaves.
+		if (_struck and not struggling) or (_caught_in_a_row > 0 \
+				and enemy.phase == Stumpback.Phase.STUCK):
+			return ""
+		_hint_action = &"use_tool"
+		return "Cut now, while it can't move"
+	if enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP]:
+		if _learnt.get(Stumpback.Attack.PUNCH, 0) > 0 and not struggling:
+			return ""
+		_hint_action = &"interact"
+		return "Dodge now!" if enemy.lock_sign() == LockOn.Sign.DODGE \
+				else "Dodge when its eyes flash"
+	if enemy.phase in [Stumpback.Phase.PAW, Stumpback.Phase.CHARGE]:
+		if _learnt.get(Stumpback.Attack.CHARGE, 0) > 0 and not struggling:
+			return ""
+		_hint_action = &"interact"
+		return "Dodge now!" if enemy.lock_sign() == LockOn.Sign.DODGE else "Dodge as it runs at you"
+	if _glances >= 2:
+		return "Wait until it's stuck, then cut"
+	if _player.lock_target == null and (not _faced or struggling) \
+			and enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]:
+		_hint_action = &"lock_on"
+		return "Face it"
+	return ""
+
+
+func hud_hint_action() -> StringName:
+	return _hint_action
+
+
 func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
 	_cuts += 1
+	_struck = true
+	_glances = 0
+
+
+# Swinging at it while it can't be hurt: say so, once it's clearly not an accident.
+func _bounced(_foe: Node3D) -> void:
+	if beat != Beat.DUEL:
+		return
+	_glances += 1
+	if _glances >= 2:
+		coach.tell(&"briar_glance")
 
 
 func _retry() -> void:
@@ -423,6 +495,7 @@ func _guide(delta: float) -> void:
 		coach.hush()
 		return
 	var locked: bool = _player.lock_target != null
+	_faced = _faced or locked
 	var now: LockOn.Sign = enemy.lock_sign()
 	var sizing_up: bool = enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]
 	_astray = _astray + delta if sizing_up and not locked else 0.0
@@ -494,9 +567,14 @@ func _watch_it(phase: Stumpback.Phase) -> void:
 # Caught or not, there is something to say about it.
 func _answered(attack: Stumpback.Attack, caught: bool) -> void:
 	_learnt[attack] = 0 if caught else _learnt.get(attack, 0) + 1
+	_caught_in_a_row = _caught_in_a_row + 1 if caught else 0
+	if caught:
+		# Still being hit, so nothing about getting out of the way has been said enough (#997).
+		coach.again([&"briar_punch", &"briar_charge", &"briar_hit", &"briar_run_down",
+				&"briar_late"])
 	if attack == Stumpback.Attack.PUNCH:
 		if caught:
-			coach.tell(&"briar_hit")
+			coach.tell(&"briar_late" if _caught_in_a_row >= 2 else &"briar_hit")
 		elif _cuts < CUTS_LEARNT:
 			coach.tell(&"briar_stuck")
 	elif caught:
@@ -514,10 +592,12 @@ func _shake(amount: float) -> void:
 
 func _win() -> void:
 	beat = Beat.AFTER
+	losses = 0
 	# Clean play pays more: every blow taken costs part of the XP.
 	var quality: float = 1.0 - float(mini(_blows, WORST_BLOWS)) / WORST_BLOWS
 	Game.crafts.grant(Crafts.COMBAT, XP_SOURCE, quality, enemy.global_position + Vector3.UP * 1.2)
 	_fighter.reset_woodland_duel(null)
+	(_player.get_node(^"Dodge") as Dodge).ring = 0.0
 	_stop_walk()
 	_player.reset_motion()
 	_player.controls_enabled = false
@@ -529,6 +609,9 @@ func _win() -> void:
 
 func _on_beaten() -> void:
 	lost = beat == Beat.DUEL and VoyageSlots.being_played
+	if beat == Beat.DUEL:
+		losses = losses + 1 if _losses_in == VoyageSlots.current else 1
+		_losses_in = VoyageSlots.current
 
 
 func _on_hurt(_halves: int) -> void:
@@ -1082,6 +1165,8 @@ func cancel() -> void:
 		if is_instance_valid(chatter):
 			chatter.set_process(true)
 	_hushed.clear()
+	if is_instance_valid(_player):
+		(_player.get_node(^"Dodge") as Dodge).ring = 0.0
 	if is_instance_valid(film):
 		film.clear()
 		film.queue_free()

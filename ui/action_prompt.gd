@@ -183,6 +183,7 @@ func refresh() -> void:
 ## nothing fits.
 static func button_name(action: StringName, on: Device) -> String:
 	var key_name: String = "?"
+	var wheel: String = "?"
 	for event: InputEvent in InputMap.action_get_events(action):
 		if on == Device.PAD and event is InputEventJoypadButton:
 			return pad_button_name((event as InputEventJoypadButton).button_index)
@@ -193,10 +194,16 @@ static func button_name(action: StringName, on: Device) -> String:
 				JOY_AXIS_TRIGGER_RIGHT:
 					return "RT"
 		if on == Device.KEYBOARD_MOUSE and event is InputEventMouseButton:
-			return mouse_button_name((event as InputEventMouseButton).button_index)
+			var button: MouseButton = (event as InputEventMouseButton).button_index
+			# Few think of the wheel as a button (#997): a key is named instead, if there is one.
+			if button != MOUSE_BUTTON_MIDDLE:
+				return mouse_button_name(button)
+			wheel = mouse_button_name(button)
 		if event is InputEventKey and key_name == "?":
 			key_name = OS.get_keycode_string((event as InputEventKey).physical_keycode)
-	return "?" if on == Device.PAD else key_name
+	if on == Device.PAD:
+		return "?"
+	return key_name if key_name != "?" else wheel
 
 
 ## A short name for a mouse button.

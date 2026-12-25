@@ -37,6 +37,10 @@ const STICK_SLACK: float = 0.2
 ## In a fight, how near something is before a dodge gets away from it, in metres.
 @export var foe_within: float = 12.0
 
+## The ground a set fight is held on, as its middle and how far round it goes (0: anywhere).
+var ring_middle: Vector3
+var ring: float = 0.0
+
 var _wanted_left: float = 0.0
 
 @onready var _player: Player3D = get_parent() as Player3D
@@ -91,6 +95,13 @@ func try_dodge() -> bool:
 				kind = Kind.SIDEHOP_RIGHT if aside.dot(right_of(forward)) > 0.0 \
 						else Kind.SIDEHOP_LEFT
 				way = aside
+	if _detector.duelling and kind == Kind.BACKFLIP and not _has_room(way, backflip):
+		# With your back to the edge or a stump a flip goes nowhere and you're caught every
+		# time (#997): hop to whichever side has the room instead.
+		var side: Vector3 = right_of(forward)
+		var to_right: bool = _room_to(side) >= _room_to(-side)
+		kind = Kind.SIDEHOP_RIGHT if to_right else Kind.SIDEHOP_LEFT
+		way = side if to_right else -side
 	if kind == Kind.NONE or not _player.dodge(move_for(kind), way):
 		return false
 	if _duellist != null:
@@ -165,6 +176,30 @@ static func direction_for(kind: Kind, stick: Vector3, facing: Vector3) -> Vector
 static func right_of(facing: Vector3) -> Vector3:
 	var flat: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
 	return flat.cross(Vector3.UP)
+
+
+# Whether [param move] made [param way] would get all of its distance: inside the ring, and
+# nothing in the road.
+func _has_room(way: Vector3, move: DodgeMove) -> bool:
+	var from: Vector3 = _player.global_position
+	var to: Vector3 = from + way * move.speed * move.seconds
+	if ring > 0.0 and LockOn.flat_distance(ring_middle, to) > ring:
+		return false
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, Stumpback.WALLS, [_player.get_rid()])
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(ray)
+	# A slope isn't in the road.
+	if hit.is_empty():
+		return true
+	var normal: Vector3 = hit["normal"]
+	return absf(normal.y) >= 0.6
+
+
+# How good a side is to hop to: nothing in the road comes first, then nearer the middle.
+func _room_to(way: Vector3) -> float:
+	var to: Vector3 = _player.global_position + way * sidehop.speed * sidehop.seconds
+	var clear: float = 100.0 if _has_room(way, sidehop) else 0.0
+	return clear - (LockOn.flat_distance(ring_middle, to) if ring > 0.0 else 0.0)
 
 
 # What you're fighting: what you're locked on to, or else the nearest thing you could be.
