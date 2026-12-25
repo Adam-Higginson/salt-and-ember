@@ -143,3 +143,32 @@ func test_the_twin_keeps_stew_thoughts_out_of_the_first_walk() -> void:
 	assert_str(picker.pick(lines, places, state, 0.0).section).is_equal("twin_stew")
 	state.set_flag(&"home_stew")
 	assert_object(picker.pick(lines, places, state, 0.0)).is_null()
+
+
+# A new player asks the people by the hives first (#1007).
+func test_ash_and_mara_help_with_the_bees_while_the_thyme_is_wanted() -> void:
+	var state: DialogueState = DialogueState.new()
+	assert_str(_section_of(&"ash", state)).is_equal("start")
+	state.set_flag(&"home_bees_told")
+	assert_str(_section_of(&"mara", state)).is_equal("hives")
+	assert_str(_section_of(&"ash", state)).is_equal("bees")
+	assert_bool(state.is_set(&"home_bees_smoke_known")).is_true()
+	# Once the bees have risen at you, or stung you, Ash says what to do about it.
+	for met: StringName in [&"home_bees_warned", &"home_bees_first_sting"]:
+		var after: DialogueState = DialogueState.new()
+		after.set_flag(&"home_bees_told")
+		after.set_flag(met)
+		assert_str(_section_of(&"ash", after)).is_equal("bees_met")
+		assert_str(_section_of(&"mara", after)).is_equal("bees_met")
+		assert_bool(after.is_set(&"home_bees_smoke_known")).is_true()
+	state.set_flag(&"home_supper_thyme")
+	assert_str(_section_of(&"ash", state)).is_equal("start")
+
+
+# Has [param who]'s talk out, and says which part of it was played.
+func _section_of(who: StringName, state: DialogueState) -> String:
+	var talk: DialogueRunner = DialogueRunner.new()
+	assert_bool(talk.start(DialogueLibrary.find(who), state)).is_true()
+	var section: String = String(talk.section())
+	_finish(talk)
+	return section
