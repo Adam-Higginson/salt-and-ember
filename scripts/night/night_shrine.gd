@@ -45,6 +45,8 @@ const THROWN: float = 7.4
 const HELD: float = 4.0
 ## How far the low front rolls in over the grass before it has them.
 const ROLLS: float = 6.4
+## How far above the ground the sleeping lantern's origin goes, so it stands on it.
+const RESTS: float = 0.149
 
 var stage: ShrineBeat = ShrineBeat.OFF
 
@@ -119,7 +121,7 @@ func raise_stone() -> void:
 	if _boulder == null:
 		return
 	# He sleeps in the grass between where they stand, clear of the big stone.
-	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
+	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * RESTS)
 
 
 func sync_sleeping(awake: bool) -> void:
@@ -479,7 +481,7 @@ func _creep(amount: float) -> void:
 func _seize() -> void:
 	stage = ShrineBeat.PULL
 	# Behind where they will hold each other, for when they look up.
-	_rest_lantern(_site(2.35, -0.42) + Vector3.UP * 0.2)
+	_rest_lantern(_site(2.35, -0.42) + Vector3.UP * RESTS)
 	_key.light_energy = 0.0
 	_fog.thick = 0.0
 	_storm.closed_depth_fog = _saved_fog
@@ -496,8 +498,9 @@ func _together() -> void:
 	_air.submerged = true
 	_sound(Takes.clip(Takes.INHALE, WIND), -13.0, 0.85)
 	_pull.kneel(&"together")
-	# He was behind them as they held each other, and is between them now.
-	_rest_lantern(_site(2.35, 0.0) + Vector3.UP * 0.2)
+	# He was behind them as they held each other, and is between them now:
+	# in the grass in front, clear under their hands, so he's seen to lie there.
+	_rest_lantern(_site(3.18, 0.0) + Vector3.UP * RESTS)
 	_pull.loose_camera()
 	_fog.stand(_site(3.05, 0.0))
 	_key.light_color = Color("b3d8ff")
