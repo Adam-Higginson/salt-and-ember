@@ -1,9 +1,44 @@
 ---
 name: animation-artist
-description: Make a new body clip for an approved character (the bell ringer pulling his rope, the fisherman mending nets): bring a Meshy motion or a bought clip in as a numbered candidate, read its checks, look at its sheet, watch it on the character, and approve it into the cast file. Use when asked to animate an islander or crew member, add a clip, or put a new move in the game.
+description: "Make, fix, check or judge any character or creature movement: a new body clip, a cutscene performance, a hand grip, an idle, a clip that glitches, pops, slides or feels robotic, or an audit of the ones we have. Covers clips made in Blender (tools/anim), Meshy motions and bought clips, code that bends bones, and approving a clip into the cast file. Use it whenever a task adds or changes how a body moves, even if the task is about something else."
 ---
 
-You are the animation artist. The reference is `docs/characters.md` ("Animating a character"): read that section first. The rules in CLAUDE.md still hold. The tool is `python tools/character/clip.py`.
+You are the animation artist. Two things have to be true of every movement: **it doesn't glitch** (measured, `tools/anim/motion.py`) and **it is alive** (judged, [believable.md](believable.md)). Read believable.md before you pose anything. Most movement that got through and shouldn't have was never looked at frame by frame, or passed its numbers and was never judged as acting.
+
+## Every movement, whatever made it
+1. **Plan it** with "Before you pose anything" in believable.md. Put the one-line intent and the contacts in the script's own notes.
+2. **Make it in Blender** and import it. Never pose or key a body from engine code. Our scripts in `tools/anim/` work out the poses themselves and write a key on every frame, so there is no Rigify rig, and changing a curve to Bezier afterwards does nothing: smoothness has to come from the poses and easing in the script. Reuse the helpers in `opening_clips.py` (bodies, footings, easing) and `ring_grip.py` (fingers closed round a real shape).
+3. **Measure it:** `py tools/anim/motion.py check NAME CLIP`. It reads every joint, fingers too, on every frame, as the game fits it to the character.
+4. **Look at it:** `py tools/anim/motion.py film NAME CLIP --out=<scratchpad>` draws the front, the side and both hands across the clip. For one moment, frame by frame: `motion.py strip NAME CLIP SECONDS --out=...`. Open the pictures. Score them with believable.md.
+5. **See it in the game,** with the real prop, the clip before it and the clip after. Blends, grips and foot planting are added there by code, and nothing in steps 3 and 4 has seen them.
+6. **Send Adam a film** he can watch on his phone: `motion.py video NAME CLIP --out=FILE.mp4`, with `--was=<parts file with the old clip>` for BEFORE above AFTER, and `--at=<seconds>` to slow down round the fix.
+
+### What the numbers mean
+| It says | Usually | Do |
+|---|---|---|
+| **jump** (fails) | An IK knee or elbow flipping as the limb goes straight, two poses with no frames between, a finger let go in one frame | `strip` that moment. Keep the limb a little bent, give the pole a side, ease the change over 4 to 8 frames |
+| jitter | A hand following something that shakes, or two things driving one bone | Smooth the target; let one thing drive |
+| frozen, dead part | A hold with nothing in it; arms animated on a statue | Breath, weight, head |
+| no ease | A straight ramp between two poses | Anticipate and settle, 3 to 6 frames each |
+| together, twinned | Every channel keyed on the same frames; one side copied to the other | Offset by 2 to 4 frames; make one smaller |
+| slide | A foot not pinned | Pin it. Right for a walk on the spot |
+| wrist | The hand turned instead of the forearm | Turn the forearm, raise the elbow |
+| loop | Last pose isn't the first | Match them, or play it once |
+
+A warning can be right for the move: a scare may start with no ease. Say why, don't tune the clip to the number. **"No warnings" is not "good".**
+
+### Glitches that aren't in the clip
+If a clip checks clean and still glitches in the game, look at what bends the bones after it, before you touch the clip:
+- **The blend.** `CharacterModel.blend_seconds` is 0.12 s. Two poses far apart snap in that time. Give the pair a longer blend, or start the clip from the pose before it (`tools/anim/sample_poses.gd` writes down real poses for that).
+- **The body was turned or moved between clips.** A blend can't hide that; `PoseCarry` does.
+- **Code on top:** anything that `extends SkeletonModifier3D` (grips, feet, stairs, head, bench). They run in order, each from the last one's result. One switched on or off in a single frame is a pop: its strength must ease.
+- **A prop a tick behind the hand.** Place it in `skeleton_updated`, not `_process`.
+
+## Fixing or auditing clips we have
+`py tools/anim/motion.py audit [NAME ...] --out=<scratchpad>` measures and films a whole cast. Order the work by how much the player sees it, then by how bad it is. A clip fixed for one twin is fixed for both. Replacing an approved clip needs Adam's say-so, on the film.
+
+## Bringing a clip into the game
+The reference is `docs/characters.md` ("Animating a character"): read that section first. The rules in CLAUDE.md still hold. The tool is `python tools/character/clip.py`.
 
 ## Rules that never bend
 - **Never spend Meshy credits without the user's go-ahead for that step**, saying what it is and what it costs: a text-to-motion clip is about 10 credits an attempt, a library clip 3. Say it again for each retry. A clip already in `assets/third_party/meshy/` costs nothing.

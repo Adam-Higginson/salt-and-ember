@@ -1,0 +1,88 @@
+class_name MotionSampler
+extends Node
+## Writes down every bone of a character on every frame of its clips, for
+## `tools/anim/motion.py` (#1006) to judge how the movement flows. The clips are read as
+## [CharacterModel] has fitted them (seat, sleeves, proportions), so this is what the player
+## sees, not what the file says. Headless:
+## [br][code]godot_console.exe --headless --path . res://scenes/tools/motion_sample.tscn
+## -- res://data/characters/cast/ada.tres OUT_FOLDER [Clip,Clip][/code]
+## [br]Writes motion.json (the bones, and each clip's length, frames and place in the data)
+## and motion.bin: 32-bit floats, seven a bone (its place in the character's space, in metres,
+## then its own turn against its parent as x, y, z, w), bone by bone, frame by frame.
+
+## Frames a second. The clips made in Blender have a key on each of these.
+const FPS: float = 30.0
+
+
+func _ready() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() < 2:
+		push_error("motion_sampler: needs PARTS OUT_FOLDER")
+		get_tree().quit(2)
+		return
+	var parts: CharacterParts = load(args[0]) as CharacterParts
+	if parts == null or not parts.is_whole():
+		push_error("motion_sampler: %s is not a whole character with its art" % args[0])
+		get_tree().quit(2)
+		return
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	add_child(person)
+	for frame: int in 3:
+		await get_tree().process_frame
+	person.set_process(false)
+	person.set_physics_process(false)
+	var wanted: PackedStringArray = PackedStringArray()
+	if args.size() > 2:
+		wanted = args[2].split(",", false)
+	else:
+		for each: StringName in parts.whole_clips:
+			wanted.append(String(each))
+	var numbers: PackedFloat32Array = PackedFloat32Array()
+	var clips: Array[Dictionary] = []
+	for clip: String in wanted:
+		var length: float = person.clip_length(StringName(clip))
+		if length <= 0.0:
+			clips.append({"clip": clip, "found": false})
+			continue
+		var frames: int = roundi(length * FPS) + 1
+		clips.append({"clip": clip, "found": true, "length": length, "frames": frames,
+				"start": numbers.size(), "loops": not CharacterModel.plays_once(StringName(clip)),
+				"file": parts.whole_clips.get(StringName(clip), "")})
+		for frame: int in frames:
+			# A hair short of the end, or a clip that loops would show its start again.
+			person.hold(StringName(clip), minf(frame / FPS, length - 0.0001))
+			numbers.append_array(pose_of(person.skeleton))
+	var said: Dictionary = {"fps": FPS, "bones": bones_of(person.skeleton), "clips": clips}
+	var words: FileAccess = FileAccess.open(args[1].path_join("motion.json"), FileAccess.WRITE)
+	var data: FileAccess = FileAccess.open(args[1].path_join("motion.bin"), FileAccess.WRITE)
+	if words == null or data == null:
+		push_error("motion_sampler: can't write in %s" % args[1])
+		get_tree().quit(2)
+		return
+	words.store_string(JSON.stringify(said))
+	data.store_buffer(numbers.to_byte_array())
+	get_tree().quit()
+
+
+## Each bone's name and its parent's place in the list, in the order they are written.
+static func bones_of(rig: Skeleton3D) -> Array[Dictionary]:
+	var bones: Array[Dictionary] = []
+	for bone: int in rig.get_bone_count():
+		bones.append({"name": rig.get_bone_name(bone), "parent": rig.get_bone_parent(bone)})
+	return bones
+
+
+## Where every bone is now, seven numbers each: see the class's own words.
+static func pose_of(rig: Skeleton3D) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	var size: float = rig.global_basis.get_scale().x
+	for bone: int in rig.get_bone_count():
+		var at: Vector3 = rig.get_bone_global_pose(bone).origin * size
+		var turn: Quaternion = rig.get_bone_pose_rotation(bone)
+		out.append_array(PackedFloat32Array([at.x, at.y, at.z, turn.x, turn.y, turn.z, turn.w]))
+	return out

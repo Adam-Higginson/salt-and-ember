@@ -57,6 +57,12 @@ jobs:
       - name: Test the clip approval rules
         run: python3 tools/character/test_clip.py
 
+      # What counts as a glitch in a movement (#1006), on made-up movement.
+      - name: Test the motion checks
+        run: |
+          python3 -m pip install --quiet "numpy>=1.26"
+          python3 tools/anim/test_motion.py
+
       - name: Test the live game client
         run: python3 tools/live/test_live.py
 

@@ -225,6 +225,8 @@ Measured in Godot on the real character (`scripts/art/clip_check.gd`), so they h
 | planted feet slide | planted feet travel more than 5 cm along the floor in a standing clip (warn) | Feet skate. Look at the sheet; fix in Blender or pick another take. `--travels` marks a walk, which may move. |
 | the file's clips | several clips and no `--take` (fail), or `--take` names none | `--take=NAME`, one of the names it lists. |
 
+Since #1006 `add` also runs `tools/anim/motion.py` on the candidate: every joint, on every frame. A joint that jumps in a single frame **fails** it; stiffness, skating and folded wrists warn. `--jump-ok="why"` lets through a jump that is meant and keeps the reason. What each one means is in the `animation-artist` skill, and the bar for the acting itself is `believable.md` beside it.
+
 ### Faults the checks cannot see
 - **Loops and once-only:** the game loops every body clip unless its name starts with one of `CharacterModel.ONCE_CLIPS` (`Sword_Regular`, `Sword_Heavy`, `Roll`, `Jump`, `NinjaJump`). A rope pull that should play once and stop is not one of them: the Routine or Animator that plays it decides (`CharacterModel.direct(clip, &"")` plays once), or the clip loops by design.
 - **Hands do not meet the prop:** the clip is lined up by eye. Look at the sheet, then in the game, at the rope or net; the tools do not do hand IK to a prop.

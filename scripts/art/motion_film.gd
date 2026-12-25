@@ -1,0 +1,162 @@
+class_name MotionFilm
+extends Node3D
+## Photographs a character's clips so the acting can be judged (#1006), for
+## `tools/anim/motion.py`. Four cameras at once: the whole body from the front and from the
+## side, and close to each hand. Not headless: a headless run draws nothing.
+## [br][code]godot_console.exe --path . res://scenes/tools/motion_film.tscn --
+## res://data/characters/cast/ada.tres OUT_FOLDER Clip,Clip [options][/code]
+## [br]Each clip becomes CLIP.png: a row for each camera, a column for each moment.
+## [br][code]--at=SECONDS[/code] every frame round that moment, instead of the whole clip;
+## [br][code]--every[/code] each frame of the clip as its own picture, CLIP/0000.png, front
+## beside side: `motion.py video` makes a film of them.
+
+const COLUMNS: int = 8
+const CELL: Vector2i = Vector2i(270, 360)
+## The pictures of [code]--every[/code], one camera's half: tall, for a phone.
+const HALF: Vector2i = Vector2i(540, 960)
+## Frames a pose is given to reach the picture.
+const SETTLE: int = 3
+const HANDS: PackedStringArray = ["LeftHand", "RightHand"]
+
+var _person: CharacterModel = null
+var _eyes: Array[Camera3D] = []
+var _views: Array[SubViewport] = []
+
+
+func _ready() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var parts: CharacterParts = load(args[0]) as CharacterParts if args.size() > 2 else null
+	if parts == null or not parts.is_whole():
+		push_error("motion_film: needs PARTS OUT_FOLDER CLIPS, for a whole character with its art")
+		get_tree().quit(2)
+		return
+	var every: bool = args.has("--every")
+	var around: float = -1.0
+	for option: String in args:
+		if option.begins_with("--at="):
+			around = option.trim_prefix("--at=").to_float()
+	_build_stage()
+	_person = CharacterModel.new()
+	_person.parts_override = parts
+	add_child(_person)
+	for view: int in 2 if every else 4:
+		_add_view(HALF if every else CELL)
+	for frame: int in 20:
+		await get_tree().process_frame
+	for clip: String in args[2].split(",", false):
+		var length: float = _person.clip_length(StringName(clip))
+		if length <= 0.0:
+			push_warning("motion_film: no clip %s" % clip)
+			continue
+		if every:
+			await _film_all(args[1].path_join(clip), StringName(clip), length)
+		else:
+			await _sheet(args[1].path_join(clip + ".png"), StringName(clip),
+					moments(length, around))
+	get_tree().quit()
+
+
+## The moments of a clip to photograph: spread across it, or, with [param around] in
+## seconds, one frame apart with that moment in the middle.
+static func moments(length: float, around: float = -1.0) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for column: int in COLUMNS:
+		var at: float = length * column / float(COLUMNS - 1)
+		if around >= 0.0:
+			at = around + (column - COLUMNS / 2.0 + 1.0) / MotionSampler.FPS
+		# A hair short of the end, or a clip that loops would show its start again.
+		out.append(clampf(at, 0.0, length - 0.0001))
+	return out
+
+
+func _sheet(path: String, clip: StringName, when: PackedFloat32Array) -> void:
+	var sheet: Image = Image.create_empty(CELL.x * when.size(), CELL.y * _views.size(), false,
+			Image.FORMAT_RGB8)
+	for column: int in when.size():
+		await _show(clip, when[column])
+		for row: int in _views.size():
+			var shot: Image = _views[row].get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, CELL), Vector2i(column, row) * CELL)
+	sheet.save_png(path)
+
+
+func _film_all(folder: String, clip: StringName, length: float) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	for frame: int in roundi(length * MotionSampler.FPS) + 1:
+		await _show(clip, minf(frame / MotionSampler.FPS, length - 0.0001))
+		var both: Image = Image.create_empty(HALF.x * 2, HALF.y, false, Image.FORMAT_RGB8)
+		for half: int in 2:
+			var shot: Image = _views[half].get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			both.blit_rect(shot, Rect2i(Vector2i.ZERO, HALF), Vector2i(half * HALF.x, 0))
+		both.save_png(folder.path_join("%04d.png" % frame))
+
+
+func _show(clip: StringName, at: float) -> void:
+	_person.hold(clip, at)
+	var hips: Vector3 = _place("Hips")
+	# The body cameras follow across the floor only, so a rise or a fall still shows.
+	var body: Vector3 = Vector3(hips.x, 0.75, hips.z)
+	_look(0, body + Vector3(0.0, 0.25, 3.3), body)
+	_look(1, body + Vector3(3.3, 0.25, 0.0), body)
+	for hand: int in _eyes.size() - 2:
+		var wrist: Vector3 = _place(HANDS[hand])
+		var out: Vector3 = Vector3(0.35 if hand == 0 else -0.35, 0.15, 0.6)
+		_look(hand + 2, wrist + out, wrist)
+	for frame: int in SETTLE:
+		await RenderingServer.frame_post_draw
+
+
+func _place(bone: String) -> Vector3:
+	var rig: Skeleton3D = _person.skeleton
+	var at: int = rig.find_bone(bone)
+	return rig.global_transform * rig.get_bone_global_pose(at).origin if at >= 0 else Vector3.UP
+
+
+func _look(view: int, from: Vector3, at: Vector3) -> void:
+	_eyes[view].look_at_from_position(from, at)
+
+
+func _add_view(size: Vector2i) -> void:
+	var view: SubViewport = SubViewport.new()
+	view.size = size
+	view.msaa_3d = Viewport.MSAA_4X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(view)
+	var eye: Camera3D = Camera3D.new()
+	eye.fov = 34.0
+	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	view.add_child(eye)
+	eye.make_current()
+	_views.append(view)
+	_eyes.append(eye)
+
+
+func _build_stage() -> void:
+	var world: WorldEnvironment = WorldEnvironment.new()
+	var environment: Environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.62, 0.66, 0.7)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
+	environment.ambient_light_energy = 0.6
+	world.environment = environment
+	add_child(world)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40.0, 30.0, 0.0)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	add_child(sun)
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(20.0, 20.0)
+	ground.mesh = plane
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	paint.albedo_color = Color(0.55, 0.5, 0.44)
+	ground.material_override = paint
+	add_child(ground)
