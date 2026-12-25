@@ -130,6 +130,9 @@ func _ready() -> void:
 		return
 	_news = JournalNews.new()
 	add_child(_news)
+	var lessons: ControlLessons = ControlLessons.new()
+	lessons.player = _walk.player
+	add_child(lessons)
 	if _walk.hud is Hud3D:
 		_slip = ObjectiveSlip.new()
 		_walk.hud.add_child(_slip)

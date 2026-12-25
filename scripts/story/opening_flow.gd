@@ -285,6 +285,7 @@ func begin() -> void:
 		_past_the_title = true
 		# As on a fresh run of the game, now the place that was left is gone.
 		Game.new_game()
+		ControlLessons.showings.clear()
 		VoyageSlots.resume(VoyageSlots.current, SaveGame.path)
 		beats = _beats_from_the_save()
 	if not loaded.is_empty():
@@ -323,6 +324,9 @@ func _play_the_title() -> bool:
 	HomeKeeper.returning = {}
 	CoveKeeper.returning = {}
 	Ambush.lost = false
+	# The next player in this sitting starts fresh: no extra help, and every lesson.
+	Ambush.losses = 0
+	ControlLessons.showings.clear()
 	# Left over if the last night was quit before it had opened.
 	NightCheckpoint.continuing = false
 	NightCheckpoint.trying = &""

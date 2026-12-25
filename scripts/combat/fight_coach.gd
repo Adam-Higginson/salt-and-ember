@@ -16,6 +16,8 @@ const PAPER: Color = Color(0.07, 0.08, 0.1, 0.8)
 var _told: Dictionary[StringName, int] = {}
 # What was last spoken of.
 var _latest: StringName = &""
+# What is to be taken in turn from here on, however often it has been said.
+var _reopened: Dictionary[StringName, bool] = {}
 # What there is nothing more to say about.
 var _spent: Dictionary[StringName, bool] = {}
 
@@ -43,6 +45,13 @@ func tell(moment: StringName) -> void:
 	_speak(line, LEAST_SECONDS + LETTER_SECONDS * letters)
 
 
+## Lets [param moments] be spoken of again, their lines taken in turn: it evidently didn't go in.
+func again(moments: Array[StringName]) -> void:
+	for moment: StringName in moments:
+		_reopened[moment] = true
+		_spent.erase(moment)
+
+
 ## The moment for [param moments] has passed: stops, if that's what is being said.
 func drop(moments: Array[StringName]) -> void:
 	if _latest in moments:
@@ -54,6 +63,7 @@ func start_over() -> void:
 	_playback.stop()
 	_told.clear()
 	_spent.clear()
+	_reopened.clear()
 
 
 func _tip(camera: Camera3D) -> Vector2:
@@ -62,11 +72,11 @@ func _tip(camera: Camera3D) -> Vector2:
 
 
 func _next_for(moment: StringName) -> Remark:
-	var said: int = _told.get(moment, 0)
+	var written: Array[Remark] = []
 	for line: Remark in DialogueLibrary.remarks(FILE):
-		if line.moment != moment:
-			continue
-		if said == 0:
-			return line
-		said -= 1
-	return null
+		if line.moment == moment:
+			written.append(line)
+	var said: int = _told.get(moment, 0)
+	if _reopened.has(moment) and not written.is_empty():
+		said %= written.size()
+	return written[said] if said < written.size() else null
