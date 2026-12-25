@@ -209,6 +209,22 @@ nell: Come over to the range, love. The stock's ready for you now.
 
 # Just before you need it (#862). Using the table without it plays this too.
 ~ knife
+? not home_supper_money
+-> coins
+-> gift
+
+# You brought everything home before Clem or Nell could give you the coins (#1036).
+~ coins
+@place nell kitchen_give_nell
+@place player kitchen_give_you
+@shot kitchen_nell_close cut
+nell: I'd put two coins by for the spice, and you'd already thought of it. They're yours.
+@earn 2
+set home_supper_money
+set home_supper_split
+-> gift
+
+~ gift
 @place nell kitchen_give_nell
 @place player kitchen_give_you
 @shot kitchen_three cut

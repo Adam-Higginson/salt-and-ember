@@ -578,9 +578,14 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	# Nell gives you the knife here, if you came straight to the table (#862).
 	var talk: Conversation = Conversation.find(player)
 	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_false()
+	# And her coins for the spice, if nobody has given you them yet.
+	var purse: int = Game.pockets.coins
+	var owed: int = 0 if Game.dialogue.is_set(&"home_supper_money") else 2
 	detector.try_interact()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(Family.KNIFE.owned_flag)).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_supper_money")).is_true()
+	assert_int(Game.pockets.coins).is_equal(purse + owed)
 	var board: Counter3D = family.board
 	assert_bool(board.is_chopping()).is_false()
 	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
