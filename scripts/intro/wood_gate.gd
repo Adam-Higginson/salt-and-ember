@@ -111,7 +111,7 @@ func _use_prompt(who: Player3D) -> String:
 	return "Unlock with Old Woodland Key" if held != null and held.item.id == Pockets.WOODLAND_KEY else ""
 
 
-# With Clem here, show the lamp. Without one, Clem says why not.
+# With Clem here, show them the lamp. Without one, Clem says why not.
 func _ask_keeper(who: Player3D) -> void:
 	if who != _player or _opening or Game.pockets.wood_unlocked():
 		return
@@ -131,8 +131,8 @@ func _offer_light() -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null:
 		return
-	if not talk.started.is_connected(_hold_out_lamp):
-		talk.started.connect(_hold_out_lamp)
+	if not talk.started.is_connected(_light_lamp):
+		talk.started.connect(_light_lamp)
 	if not talk.ended.is_connected(_lamp_shown):
 		talk.ended.connect(_lamp_shown)
 	_own_talk = keeper.talk
@@ -145,7 +145,7 @@ func _give_back_talk() -> void:
 	_own_talk = &""
 
 
-func _hold_out_lamp(talk: StringName) -> void:
+func _light_lamp(talk: StringName) -> void:
 	if talk != TALK or keeper == null or _player == null:
 		return
 	_lighting = LampLighting.new()
@@ -168,7 +168,7 @@ func _lamp_shown(talk: StringName) -> void:
 
 func _prompt(who: Player3D) -> String:
 	if keeper != null:
-		return "Hold up the lamp" if LampErrand.has_lamp(Game.dialogue) \
+		return "Show the lamp" if LampErrand.has_lamp(Game.dialogue) \
 				else "Locked · Ask Clem"
 	if not _use_prompt(who).is_empty():
 		return ""
