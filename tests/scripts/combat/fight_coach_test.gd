@@ -81,6 +81,37 @@ func test_dodging_before_the_flash_of_a_charge_is_called_too_soon() -> void:
 	await physics_ticks(runner, 1)
 
 
+func test_it_says_to_face_it_only_while_it_cannot_be_seen_and_nothing_is_coming() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 5)
+	var ambush: Ambush = auto_free(Ambush.new())
+	for part: Node in [ambush.coach, ambush._view, ambush._view.music, ambush._view._shoulder]:
+		auto_free(part)
+	var foe: Stumpback = auto_free(Stumpback.new())
+	player.get_parent().add_child(foe)
+	ambush.enemy = foe
+	ambush._player = player
+	ambush._fighter = player.get_node(^"Duellist") as Duellist
+	ambush.beat = Ambush.Beat.DUEL
+	foe.phase = Stumpback.Phase.STUCK
+	var lens: Camera3D = player.camera_rig.camera
+	var ahead: Vector3 = -lens.global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	foe.global_position = player.global_position - ahead * 9.0
+	ambush._look_for_it(0.1)
+	assert_str(ambush.hud_hint()).is_equal("Face it")
+	assert_str(str(ambush.hud_hint_action())).is_equal("lock_on")
+	foe.phase = Stumpback.Phase.WIND
+	assert_str(ambush.hud_hint()).is_not_equal("Face it")
+	assert_str(str(ambush.hud_hint_action())).is_equal("interact")
+	foe.phase = Stumpback.Phase.STUCK
+	foe.global_position = player.global_position + ahead * 4.0
+	ambush._look_for_it(Ambush.UNSEEN_HOLD)
+	assert_str(ambush.hud_hint()).is_equal("Cut now, while it can't move")
+
+
 func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:
 	for line: Remark in DialogueLibrary.remarks(FightCoach.FILE):
 		var first: bool = String(line.moment).begins_with("briar_")

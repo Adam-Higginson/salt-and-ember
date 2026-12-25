@@ -30,6 +30,11 @@ const REFUGE: int = 13
 const LESSONS: int = 2
 ## How long you may look elsewhere before Clem says something, in seconds.
 const ASTRAY: float = 1.5
+## How long it goes on counting as out of sight once it's back in the picture, in seconds.
+const UNSEEN_HOLD: float = 0.4
+## While it's doing one of these, what to say is how to get out of the way.
+const COMING: Array[Stumpback.Phase] = [Stumpback.Phase.WIND, Stumpback.Phase.SWEEP,
+		Stumpback.Phase.PAW, Stumpback.Phase.CHARGE]
 const CUTS_LEARNT: int = 5
 
 
@@ -84,6 +89,9 @@ var _glance_due: bool = false
 var _early: bool = false
 ## Whether you've locked on and whether a cut has counted, in this attempt.
 var _faced: bool = false
+# How much longer the creature counts as out of the picture: held a moment, so that the word to
+# face it doesn't flicker as it crosses the edge of the screen.
+var _unseen_left: float = 0.0
 var _struck: bool = false
 var _hint_action: StringName = &""
 # How long you have not been facing it, and what it last told you to do.
@@ -378,6 +386,7 @@ func _begin_duel(again: bool = false) -> void:
 	if not _player.dodged.is_connected(_dodged):
 		_player.dodged.connect(_dodged)
 	_faced = false
+	_unseen_left = 0.0
 	_struck = false
 	if _losses_in != VoyageSlots.current:
 		losses = 0
@@ -404,6 +413,10 @@ func hud_hint() -> String:
 	_hint_action = &""
 	if beat != Beat.DUEL or _fighter.is_down or not _player.controls_enabled:
 		return ""
+	# Nothing else is any use while you can't see it, unless something is already coming.
+	if _player.lock_target == null and _unseen_left > 0.0 and enemy.phase not in COMING:
+		_hint_action = &"lock_on"
+		return "Face it"
 	var struggling: bool = losses > 0 or _caught_in_a_row >= 2
 	if enemy.lock_sign() == LockOn.Sign.STRIKE:
 		# Caught by the blow, you've no time to use the little opening it leaves.
@@ -519,6 +532,7 @@ func _guide(delta: float) -> void:
 		return
 	var locked: bool = _player.lock_target != null
 	_faced = _faced or locked
+	_look_for_it(delta)
 	var now: LockOn.Sign = enemy.lock_sign()
 	var sizing_up: bool = enemy.phase in [Stumpback.Phase.WATCH, Stumpback.Phase.HUNT]
 	_astray = _astray + delta if sizing_up and not locked else 0.0
@@ -555,6 +569,15 @@ func _guide(delta: float) -> void:
 	if now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
 		prompts[&"use_tool"] = "Cut"
 	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
+
+
+# Whether the creature is off the screen, for [method hud_hint].
+func _look_for_it(delta: float) -> void:
+	var lens: Camera3D = _player.camera_rig.camera
+	if lens != null and not lens.is_position_in_frustum(enemy.lock_point()):
+		_unseen_left = UNSEEN_HOLD
+	else:
+		_unseen_left = maxf(0.0, _unseen_left - delta)
 
 
 func _learning(attack: Stumpback.Attack) -> bool:
