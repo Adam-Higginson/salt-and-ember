@@ -4,7 +4,7 @@
 
 ~ start
 twin: Hold still. I'll get your lamp.
-@wait 1.2
+@wait 1.5
 set home_lamp_lit
 twin: There. It's lit.
 -> END

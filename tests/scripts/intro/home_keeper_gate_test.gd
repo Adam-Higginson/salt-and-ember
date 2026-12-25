@@ -44,6 +44,57 @@ func test_the_gate_opens_after_the_lamp_without_your_stepping_away() -> void:
 	assert_bool(Game.pockets.wood_unlocked()).is_true()
 
 
+func after_test() -> void:
+	CharacterModel.packs_enabled = false
+	super.after_test()
+
+
+## Clem is waiting here by the game's own hand (lookout.gd), which mustn't take them
+## back while they light the lamp, nor before the gate has opened (#995).
+func test_clem_keeps_still_at_the_lamp_until_the_gate_opens() -> void:
+	# The one check here that needs the real bodies, for the clip to be there to hold.
+	CharacterModel.packs_enabled = true
+	await _talk_at_the_gate()
+	var animator: CrewAnimator = twin().get_node(^"Animator") as CrewAnimator
+	var body: CharacterModel = twin().get_node_or_null(^"Model/Character") as CharacterModel
+	# Without the art there is no clip to hold, only the turning to see.
+	var posed: bool = body != null and body.clip_length(&"story/Lamp_Light") > 0.0
+	var turned: int = twin().turns
+	await ticks(20)
+	assert_int(twin().turns).is_equal(turned)
+	if posed:
+		assert_bool(animator.is_directed()).is_true()
+		assert_str(String(body.current_clip())).is_equal("story/Lamp_Light")
+		# And the talk hasn't turned their head from it.
+		assert_object(body.watch).is_not_same(player())
+		assert_float(body.head_turn).is_equal_approx(0.0, 0.01)
+	var talk: Conversation = Conversation.find(_world)
+	for press: int in 600:
+		if not talk.is_active():
+			break
+		talk.press()
+		await ticks(5)
+	await ticks(20)
+	# Still lit and looked at: the gate is shut yet, and Clem where they were.
+	assert_bool(Game.pockets.wood_unlocked()).is_false()
+	if posed:
+		assert_bool(animator.is_directed()).is_true()
+	var held: float = twin().facing
+	await ticks(20)
+	assert_float(twin().facing).is_equal_approx(held, 0.01)
+	await _hear_to_the_gate(talk)
+	assert_bool(Game.pockets.wood_unlocked()).is_true()
+	# And then goes on through as ever.
+	var walker: GroundWalker = twin().get_node(^"Walker") as GroundWalker
+	for i: int in 600:
+		if walker.is_walking:
+			break
+		await ticks(1)
+	assert_bool(walker.is_walking).is_true()
+	assert_bool(animator.is_directed() and posed and body.current_clip() \
+			== &"story/Lamp_Rest").is_false()
+
+
 ## The lamp is lit some seconds before the gate opens (#995). A voyage saved between
 ## the two still gets through, by showing it again.
 func test_a_save_between_the_lighting_and_the_gate_still_gets_through() -> void:

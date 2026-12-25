@@ -536,9 +536,12 @@ func _begin_wood(restoring: bool) -> void:
 func _at_gate() -> bool:
 	if _walker.is_walking or not _waiting.is_empty():
 		return false
+	_alone = false
+	# Clem is busy with your lamp: their pose and facing are the lighting's (#995).
+	if _gate.is_lighting():
+		return true
 	_animator.release_pose()
 	_twin.face_towards(_player.global_position)
-	_alone = false
 	_gate.keeper = null if Game.pockets.wood_unlocked() else _twin
 	if not _crossing:
 		if not _gate.is_clear():

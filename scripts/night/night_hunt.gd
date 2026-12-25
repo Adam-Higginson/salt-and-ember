@@ -234,5 +234,7 @@ func _come_at(shape: Lurker.Hollow, eye: Camera3D, glare: OmniLight3D) -> void:
 		glare.global_position = lens + eye.global_basis.x * 0.35 + Vector3.UP * 0.2
 		glare.light_energy = lerpf(2.6, 0.8, part)
 		await get_tree().process_frame
+		while get_tree().paused:
+			await get_tree().process_frame
 		began += get_process_delta_time()
 

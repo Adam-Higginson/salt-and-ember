@@ -399,6 +399,9 @@ func _open_by_hand() -> void:
 	var length: float = _cook.clip_length(DoorPull.CLIP)
 	while t < length - 0.02:
 		await get_tree().physics_frame
+		# physics_frame still fires while the game is paused.
+		if get_tree().paused:
+			continue
 		t = minf(maxf(t + get_physics_process_delta_time(), _cook.clip_time()), length)
 		_nell.global_position = _house.to_global(
 				DoorPull.STAND + DoorPull.STEP_BACK * DoorPull.pulled(t))

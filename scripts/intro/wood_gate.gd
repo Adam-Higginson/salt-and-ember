@@ -88,6 +88,11 @@ func _physics_process(delta: float) -> void:
 		_leaf.rotation.y = 0.035 * sin(strength * TAU * 2.0) * strength
 
 
+## Whether the keeper is lighting your lamp: nothing else should pose or turn them.
+func is_lighting() -> bool:
+	return is_instance_valid(_lighting)
+
+
 ## Only let companions through once the moving gate has cleared the path.
 func is_clear() -> bool:
 	return Game.pockets.wood_unlocked() and not _opening

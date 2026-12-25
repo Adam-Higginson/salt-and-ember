@@ -29,6 +29,10 @@ var _belt: BeltLamp
 var _camera: Camera3D
 var _rig: CameraRig
 var _you: Transform3D
+## The way they are turned to reach your lamp.
+var _turned: float = 0.0
+## Stands where their eyes are wanted: your lamp.
+var _gaze: Marker3D
 var _elapsed: float = 0.0
 var _given_back: bool = false
 var _hud: Hud3D = null
@@ -47,7 +51,14 @@ func begin(player: Player3D, keeper: Crewmate) -> void:
 	_belt.show_wick(false)
 	_body(player.get_node(^"Model/Character")).direct(&"story/Lamp_Show", &"hold")
 	(keeper.get_node(^"Animator") as CrewAnimator).direct(&"story/Lamp_Light", &"hold")
-	_body(keeper.get_node(^"Model/Character")).watch = null
+	# The talk that is starting would turn their head to whoever speaks, unless they
+	# are already looking at something: the lamp, with the clip moving the head.
+	_gaze = Marker3D.new()
+	add_child(_gaze)
+	_gaze.global_position = _belt.glass_at()
+	var theirs: CharacterModel = _body(keeper.get_node(^"Model/Character"))
+	theirs.watch = _gaze
+	theirs.turn_head(0.0, 0.3)
 	_rig = player.camera_rig
 	_camera = Camera3D.new()
 	_camera.fov = 40.0
@@ -60,6 +71,8 @@ func begin(player: Player3D, keeper: Crewmate) -> void:
 ## until you have stepped apart.
 func finish() -> void:
 	if _belt != null:
+		# The conversation has just turned them back the way they stood.
+		_keeper.facing = _turned
 		_player.controls_enabled = false
 		# No prompts or toolbar while you can't act on them.
 		_hud = get_tree().get_first_node_in_group(Hud3D.GROUP) as Hud3D
@@ -134,6 +147,7 @@ func _give_back() -> void:
 	if is_instance_valid(_belt):
 		_belt.follow_story()
 	if is_instance_valid(_keeper):
+		_body(_keeper.get_node(^"Model/Character")).watch = null
 		(_keeper.get_node(^"Animator") as CrewAnimator).release_pose()
 	if is_instance_valid(_player):
 		_body(_player.get_node(^"Model/Character")).release_pose()
@@ -157,8 +171,9 @@ func _look(eye: Vector3, at: Vector3) -> void:
 
 
 # Clem stays where they wait, on the path; you step round to stand with your lamp by
-# them. Of the ways round, one the camera can see from, then the most level, and then the
-# nearest to where you came from.
+# them. Of the ways round, one your body fits in without passing through anything, then
+# one the camera can see from, then the most level, and then the nearest to where you
+# came from.
 func _stand() -> void:
 	var model: Node3D = _player.get_node(^"Model") as Node3D
 	var glass: Vector3 = model.global_basis.inverse() * (_belt.glass_at() - model.global_position)
@@ -174,6 +189,8 @@ func _stand() -> void:
 		var floor_at: float = _ground(spot)
 		var stood: Transform3D = Transform3D(basis, Vector3(spot.x, floor_at, spot.z))
 		var score: float = absf(floor_at - here.y) * 20.0 + absf(wanted.angle_to(way))
+		if not _fits(stood.origin):
+			score += 2000.0
 		# A fence between the camera and the lamp hides the whole moment.
 		if not _sees(stood * WIDE_AT, stood * WIDE_EYE) \
 				or not _sees(stood * CLOSE_AT, stood * CLOSE_EYE):
@@ -189,11 +206,34 @@ func _stand() -> void:
 	model.global_basis = _you.basis
 	_keeper.face_towards(here + theirs)
 	_keeper.snap_turn()
+	_turned = _keeper.facing
+
+
+# Whether you can stand there: nothing in the way of your body, and no fence or wall
+# between there and them.
+func _fits(at: Vector3) -> bool:
+	var body: CollisionShape3D = _player.get_node(^"Shape") as CollisionShape3D
+	var space: PhysicsDirectSpaceState3D = _player.get_world_3d().direct_space_state
+	var shape: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	shape.shape = body.shape
+	# Held a little off the ground, which would otherwise count as in the way.
+	shape.transform = Transform3D(Basis.IDENTITY, at + body.position + Vector3.UP * 0.15)
+	shape.collision_mask = _player.collision_mask
+	shape.exclude = [_player.get_rid(), _keeper.get_rid()]
+	if not space.intersect_shape(shape, 1).is_empty():
+		return false
+	var across: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			_keeper.global_position + Vector3.UP * 0.9, at + Vector3.UP * 0.9,
+			_player.collision_mask, shape.exclude)
+	return space.intersect_ray(across).is_empty()
 
 
 func _sees(at: Vector3, eye: Vector3) -> bool:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			at, eye, _player.collision_mask, [_player.get_rid(), _keeper.get_rid()])
+	# The wall round the wood can't be seen, so it hides nothing.
+	var unseen: CollisionObject3D = get_parent().get_node(^"Boundary") as CollisionObject3D
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at, eye,
+			_player.collision_mask,
+			[_player.get_rid(), _keeper.get_rid(), unseen.get_rid()])
 	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

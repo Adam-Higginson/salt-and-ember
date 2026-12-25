@@ -285,6 +285,8 @@ func _put_foot_down() -> void:
 ## Somebody outside has shouted. It turns its head to hear.
 func hear() -> void:
 	_gone = true
+	# Hidden only for the close look at its mask: it leaves with them.
+	_shape.arms_hidden = false
 	stage.sound_at(CRACK, _shape.position + Vector3(0, 0.6, 0), 0.0, 0.8)
 	var turn: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	turn.parallel().tween_property(_shape, "stare", 0.0, 0.14)
