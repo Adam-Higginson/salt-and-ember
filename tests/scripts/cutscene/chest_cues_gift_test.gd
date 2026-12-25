@@ -32,7 +32,8 @@ func after_test() -> void:
 	CharacterModel.packs_enabled = false
 
 
-# Only with the real art are there hands; without it (CI) the prize floats.
+# What nobody is glad of is gripped, not floated and spun. Only with the real art are
+# there hands to do it.
 func test_with_the_art_your_palms_press_on_a_lamp_s_sides() -> void:
 	await _check_hands_are_on("lamp", [0, 1])
 
@@ -61,7 +62,7 @@ func _check_hands_are_on(id: String, which: Array) -> void:
 	if model.skeleton == null or model.finger_bones().is_empty():
 		return
 
-	play_cutscene(conversation, player, "~ start\n@hold_up %s\nnarrator: You got it!" % id)
+	play_cutscene(conversation, player, "~ start\n@hold_up %s uneasy\nnarrator: Oh." % id)
 	await physics_ticks(runner, 100)
 
 	var skeleton: Skeleton3D = model.skeleton
@@ -123,7 +124,38 @@ func _off_the_handle(under: Node, at: Vector3) -> float:
 	return Vector2(at.x, at.z).distance_to((low + high) / 2.0)
 
 
-func test_cleaning_bag_gets_a_swaying_close_up() -> void:
+# A prize goes all the way round, clear of your hands (Adam, 25 December 2026).
+func test_a_prize_spins_all_the_way_round_out_of_your_hands() -> void:
+	CharacterModel.packs_enabled = true
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var cues: ChestCues = setup[2]
+	var runner: GdUnitSceneRunner = setup[3]
+	await physics_ticks(runner, 2)
+	# Quicker than in play, so the test doesn't hang on how fast it's tuned.
+	cues.spin_turns = 0.5
+	play_cutscene(conversation, player, "~ start\n@hold_up frying_pan\nnarrator: You got it!")
+	await physics_ticks(runner, 60)
+
+	var turn: Node3D = cues.treasure().get_node(^"Turn") as Node3D
+	var last: Vector3 = turn.basis.x.slide(Vector3.UP)
+	var turned: float = 0.0
+	for step: int in 30:
+		await physics_ticks(runner, 10)
+		var now: Vector3 = turn.basis.x.slide(Vector3.UP)
+		if now.length() < 0.01:
+			now = turn.basis.y.slide(Vector3.UP)
+		if last.length() < 0.01:
+			last = now
+		turned += last.signed_angle_to(now, Vector3.UP)
+		last = now
+
+	assert_float(absf(turned)).is_greater(TAU)
+	assert_array(cues.hands()).is_empty()
+
+
+func test_cleaning_bag_gets_a_spinning_close_up() -> void:
 	var setup: Array = _build()
 	var player: Player3D = setup[0]
 	var conversation: Conversation = setup[1]
