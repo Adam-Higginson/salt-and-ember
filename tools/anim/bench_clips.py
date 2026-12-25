@@ -9,10 +9,18 @@ the other seated clips. Writes one GLB per clip for tools/character/clip.py:
 
     python tools/character/clip.py add twin_boy Bench_Nudge OUT_FOLDER/Bench_Nudge.glb --kind=ual
 
+What is written has `_Lap` on the end (Bench_Nudge_Lap): the hands lie flat on the thighs (#989),
+where Sitting_Idle_Loop holds them in the air. Bench_Sit_Lap is that sitting still, going round.
+
 The sibling sits on the player's left. The two halves of each pair start on the same beat:
 
     Bench_Nudge / Bench_Nudged            a shoulder bump, a nudge back, then leaning together
     Bench_Rest_Left / Bench_Rest_Right    staying like that, round and round
+
+Bench_Breath is opening_clips.py's: its hands are laid down on a twin's own approved clip,
+
+    blender -b --python tools/anim/bench_clips.py -- approved/Bench_Breath.glb OUT_FOLDER --onto
+    python tools/character/clip.py add twin_boy Bench_Breath_Lap OUT_FOLDER/Bench_Breath_Lap.glb --kind=meshy_fingers
 
 Angles are in degrees. `lean` tips the body towards the other twin, rocking on the seat with the
 legs left where they are, `bend` curls the back forward. The children's backs are short: it takes
@@ -33,6 +41,19 @@ from mathutils import Matrix, Quaternion, Vector
 
 FPS = 30
 IDLE = "Sitting_Idle_Loop"
+# Where each hand lies on its own thigh: how far from hip to knee the wrist and the fingers'
+# aim are, how far inwards the fingers turn, and how long one small stir of it takes, in
+# seconds. Not alike, so the two hands never move as one.
+LAP = {"l": (0.46, 0.80, 0.14, 4.3), "r": (0.36, 0.71, 0.26, 5.7)}
+# How far above the thigh bone the wrist and the fingers' aim sit, in the library's metres.
+WRIST_HIGH, AIM_HIGH = 0.105, 0.085
+# How far a hand creeps along the thigh and back.
+STIR = 0.025
+# The library's own thigh, hip to knee, in metres: the offsets above are for it.
+THIGH = 0.43
+# The bones `lap` and `keep_hand` ask for, as a twin's own rig calls them.
+OWN = {"thigh": "UpLeg", "calf": "Leg", "upperarm": "Arm", "lowerarm": "ForeArm", "hand": "Hand",
+       "middle_01": "MiddleProximal", "index_01": "IndexProximal", "pinky_01": "LittleProximal"}
 HIPS_SHARE = 0.3
 THIGHS = ("thigh_l", "thigh_r")
 CALVES = ("calf_l", "calf_r")
@@ -44,6 +65,12 @@ LEFT_REST = dict(lean=22.0, bend=8.0, tilt=23.0, nod=0.0, turn=3.0)
 RIGHT_REST = dict(lean=3.0, bend=0.0, tilt=12.0, nod=-2.0, turn=2.0)
 
 CLIPS = {
+    # Just sitting, before the other comes: a slow shift of the back and a look about.
+    "Bench_Sit": ("right", True, [
+        (0.0, ZERO),
+        (1.6, dict(lean=3.0, bend=3.0, nod=7.0, turn=5.0)),
+        (3.4, dict(lean=-2.0, bend=-1.0, nod=2.0, turn=-3.0)),
+        (5.0, ZERO)]),
     # The sibling, who starts it.
     "Bench_Nudge": ("left", False, [
         # Out of sitting down without a stop: the weight lands, rocks onto the far hip as the
@@ -169,6 +196,40 @@ def keep_hand(now, side, wrist, hand_turn, swing=0.0, outward=None):
     now[hand] = Matrix.LocRotScale(joint + (wrist - joint).normalized() * b, hand_turn, size)
 
 
+def frame_of(fingers, across):
+    """A hand's axes: along the fingers, across the knuckles, and out of the palm's back."""
+    y = fingers.normalized()
+    x = (across - y * across.dot(y)).normalized()
+    return Matrix((x, y, x.cross(y))).transposed()
+
+
+def lap(now, rest, side, seconds, idle_seconds):
+    """Where the wrist goes, and how the hand turns, to lie on its thigh."""
+    wrist_at, aim_at, inward, period = LAP[side]
+    # A whole number of stirs to the clip's round, so a loop closes.
+    period = idle_seconds / max(1, round(idle_seconds / period))
+    stir = math.sin(seconds * math.tau / period) * STIR
+    hip, knee = (now["%s_%s" % (b, side)].translation for b in ("thigh", "calf"))
+    size = (knee - hip).length / THIGH
+    stir *= size
+    other = now["thigh_%s" % ("r" if side == "l" else "l")].translation
+    up = Vector((0, 0, 1))
+    wrist = hip.lerp(knee, wrist_at + stir) + up * WRIST_HIGH * size
+    aim = hip.lerp(knee, aim_at + stir) + up * AIM_HIGH * size
+    aim += (other - hip) * inward * 0.5
+    at = rest["hand_" + side].translation
+    fingers = rest["middle_01_" + side].translation - at
+    across = rest["index_01_" + side].translation - rest["pinky_01_" + side].translation
+    was = frame_of(fingers, across)
+    # In the rest pose the palms face down: so should they on the lap.
+    goal = frame_of(aim - wrist, Vector((0, -1, 0)).cross(up) * (1 if side == "l" else -1))
+    flip = was.col[2].dot(up) * goal.col[2].dot(up)
+    if flip < 0:
+        goal = frame_of(aim - wrist, -goal.col[0])
+    turn = (goal @ was.inverted()).to_quaternion() @ rest["hand_" + side].to_quaternion()
+    return wrist, turn
+
+
 def make(name, source, out):
     side, loops, keys = CLIPS[name]
     # The body faces -Y with its left at +X, so towards the other twin is -X for
@@ -186,7 +247,7 @@ def make(name, source, out):
     rig.animation_data.action = idle
     first, last = (int(round(f)) for f in idle.frame_range)
     round_ = last - first
-    length = int(round(keys[-1][0] * FPS))
+    length = int(round(keys[-1][0] * FPS)) if keys else round_
     if loops and length % round_:
         raise SystemExit("%s goes round, so it must last a whole number of idles (%d frames)" % (name, round_))
     bones = rig.data.bones
@@ -197,7 +258,7 @@ def make(name, source, out):
     for frame in range(length + 1):
         scene.frame_set(first + frame % round_)
         base = {n: rig.pose.bones[n].matrix.copy() for n in order}
-        pose = pose_at(keys, frame / FPS)
+        pose = pose_at(keys, frame / FPS) if keys else dict(ZERO, nod=4.0)
         now = {}
         for n in order:
             parent = bones[n].parent
@@ -228,13 +289,66 @@ def make(name, source, out):
         for s in ("l", "r"):
             hand = "hand_" + s
             near = (s == "r") == (side == "left")
-            keep_hand(now, s, base[hand].translation, base[hand].to_quaternion(),
+            wrist, hand_turn = lap(now, rest, s, frame / FPS, length / FPS)
+            keep_hand(now, s, wrist, hand_turn,
                       pose["elbow"] if near else 0.0, Vector((way, 0, 0)))
             for n in order:
                 if n != hand and bones[hand] in bones[n].parent_recursive:
                     parent = bones[n].parent.name
                     now[n] = now[parent] @ base[parent].inverted() @ base[n]
         frames.append(now)
+    write(rig, order, frames, name + "_Lap", out)
+
+
+def own_name(ual):
+    """The twin's rig's bone for one of the library's names."""
+    what, side = ual.rsplit("_", 1)
+    who = "Left" if side == "l" else "Right"
+    return who + OWN[what]
+
+
+def onto(source, out):
+    """A clip already made on a twin's own rig, with its hands laid on the thighs."""
+    name = os.path.splitext(os.path.basename(source))[0] + "_Lap"
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.fps = FPS
+    bpy.ops.import_scene.gltf(filepath=source)
+    rig = next(o for o in scene.objects if o.type == "ARMATURE")
+    first, last = (int(round(f)) for f in rig.animation_data.action.frame_range)
+    bones = rig.data.bones
+    order = sorted((b.name for b in bones), key=lambda n: len(bones[n].parent_recursive))
+    world = rig.matrix_world.copy()
+    asked = ["%s_%s" % (what, s) for what in OWN for s in ("l", "r")]
+    called = {ual: own_name(ual) for ual in asked}
+    rest = {ual: world @ bones[n].matrix_local for ual, n in called.items()}
+    frames = []
+    for frame in range(first, last + 1):
+        scene.frame_set(frame)
+        base = {n: world @ rig.pose.bones[n].matrix for n in order}
+        now = {ual: base[n].copy() for ual, n in called.items()}
+        seconds, length = (frame - first) / FPS, (last - first) / FPS
+        for s in ("l", "r"):
+            wrist, turn = lap(now, rest, s, seconds, length)
+            keep_hand(now, s, wrist, turn)
+        posed = dict(base)
+        for ual, n in called.items():
+            if ual.split("_")[0] in ("upperarm", "lowerarm", "hand"):
+                posed[n] = now[ual]
+        # What hangs off the arm goes with it.
+        moved = {called["%s_%s" % (b, s)] for b in ("upperarm", "lowerarm", "hand") for s in ("l", "r")}
+        for n in order:
+            parent = bones[n].parent
+            if n not in moved and parent and any(called["upperarm_" + s] in
+                    [p.name for p in bones[n].parent_recursive] for s in ("l", "r")):
+                posed[n] = posed[parent.name] @ base[parent.name].inverted() @ base[n]
+        frames.append({n: world.inverted() @ m for n, m in posed.items()})
+    write(rig, order, frames, name, out)
+
+
+def write(rig, order, frames, name, out):
+    bones = rig.data.bones
+    rest = {n: bones[n].matrix_local.copy() for n in order}
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
     before = {}
@@ -253,18 +367,21 @@ def make(name, source, out):
     for other in list(bpy.data.actions):
         if other is not action:
             bpy.data.actions.remove(other)
-    scene.frame_start, scene.frame_end = 0, length
+    bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, len(frames) - 1
     path = os.path.join(out, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True,
                               export_frame_range=True, export_force_sampling=True,
                               export_animation_mode="ACTIVE_ACTIONS", export_yup=True)
-    print("CLIP", name, length, "frames", path)
+    print("CLIP", name, len(frames) - 1, "frames", path)
 
 
 def main():
     words = sys.argv[sys.argv.index("--") + 1:]
     source, out = os.path.abspath(words[0]), os.path.abspath(words[1])
     os.makedirs(out, exist_ok=True)
+    if "--onto" in words:
+        onto(source, out)
+        return
     for name in words[2:] or CLIPS:
         make(name, source, out)
 
