@@ -71,6 +71,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## Forearm lift in degrees for the seated idle, sitting down and rising.
 ## The twins also ease their elbows out as their hands pass their knees.
 @export_range(0.0, 20.0) var seated_lift: float = 0.0
+## How far apart the ankles are when seated, in metres. The seated clips were made with the
+## feet twice as wide as the knees. Zero leaves them as they were made.
+@export_range(0.0, 0.4, 0.01) var seated_feet: float = 0.0
 ## Its own painted style, for a model whose pictures are laid out differently
 ## from the rest of the cast. Empty means the shared one.
 @export var whole_style: CharacterStyle
