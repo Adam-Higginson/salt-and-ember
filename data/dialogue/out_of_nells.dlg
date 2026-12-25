@@ -30,7 +30,7 @@ twin: Jo's is the stripy roof, up above the garden.
 @shot way_to_the_bees
 twin: And the bees are right along the ridge.
 @shot way_to_the_launchers
-twin: Take the launchers, by the waterwheel. Follow the rings.
+twin: Take Gran's launchers, by the waterwheel. Two rings and you're up past Ivo's, on the way to the hives.
 set home_shown_way
 @fade out 0.3
 @place twin kitchen_table_end

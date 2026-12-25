@@ -69,7 +69,7 @@ script = ExtResource("Motes")
 extents = Vector3(2.5, 0.62, 0.62)
 count = 7
 
-[node name="East" type="MeshInstance3D" parent="."]
+[node name="East" type="MeshInstance3D" parent="." groups=["flames"]]
 position = Vector3(2.46, 1.927, -1.426)
 cast_shadow = 0
 mesh = SubResource("Shade")
@@ -86,7 +86,7 @@ base_energy = 2.8
 amount = 0.08
 speed = 2.4
 
-[node name="West" type="MeshInstance3D" parent="."]
+[node name="West" type="MeshInstance3D" parent="." groups=["flames"]]
 position = Vector3(-2.46, 1.927, 1.426)
 cast_shadow = 0
 mesh = SubResource("Shade")

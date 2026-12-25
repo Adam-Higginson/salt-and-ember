@@ -27,6 +27,7 @@ static func near(tree: SceneTree, at: Vector3) -> CookFire:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(Flames.GROUP)
 	Kept.join(self)
 	reach.describe_interact = func(_player: Player3D) -> String:
 		return "" if item == null else "Take %s" % item.item.display_name
