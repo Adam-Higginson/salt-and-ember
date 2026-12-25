@@ -2858,12 +2858,13 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		for move: StringName in library.get_animation_list():
 			if move in SEATED_CLIPS or move.begins_with(BENCH_CLIPS) or move.begins_with("Arrive_Sit"):
 				var fitted: Animation = library.get_animation(move)
-				# Feet stay planted while the body goes down or up: when it is seated says where.
-				var seated_at: float = -1.0
+				# Planted feet stay planted while the body goes down or up, or rocks where it sits:
+				# a seated moment says where. Arrive_Sit walks up first, so it has no one place.
+				var seated_at: float = 0.0
 				if move == &"Sitting_Enter":
 					seated_at = fitted.length
-				elif move == &"Sitting_Exit":
-					seated_at = 0.0
+				elif move.begins_with("Arrive_Sit"):
+					seated_at = -1.0
 				tuck_feet(fitted, skeleton, parts.seated_feet, seated_at)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
@@ -2990,8 +2991,8 @@ static func _rest_hands(clip: Animation, degrees: float, move: StringName = &"Si
 
 
 ## Brings the ankles in to [param apart] metres, under the knees, as far as the body is seated.
-## Give [param seated_at], the seated moment of a clip that goes down or up, and each foot moves by
-## what it takes there all the way through, so planted feet don't slide. The hips, the height of
+## Give [param seated_at], a seated moment of a clip whose feet are planted, and each foot moves by
+## what it takes there all the way through, so it doesn't slide when the hips move. The hips, the height of
 ## the feet and the way they point stay as the clip has them.
 static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float,
 		seated_at: float) -> void:
