@@ -94,6 +94,11 @@ func hud_hint() -> String:
 	return "Hold as you walk to run"
 
 
+## Whether what it says is about the toolbar, which should be on screen to be seen.
+func is_about_the_toolbar() -> bool:
+	return _lesson == Lesson.HAND and not hud_hint().is_empty()
+
+
 func hud_hint_action() -> StringName:
 	match _lesson:
 		Lesson.MAP:

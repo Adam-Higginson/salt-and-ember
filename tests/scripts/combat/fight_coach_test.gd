@@ -63,6 +63,24 @@ func test_only_a_dodge_before_the_flash_is_called_too_soon() -> void:
 	await physics_ticks(runner, 1)
 
 
+func test_dodging_before_the_flash_of_a_charge_is_called_too_soon() -> void:
+	var ambush: Ambush = auto_free(Ambush.new())
+	for part: Node in [ambush.coach, ambush._view, ambush._view.music, ambush._view._shoulder]:
+		auto_free(part)
+	var runner: GdUnitSceneRunner = scene_runner(ambush.coach)
+	var foe: Stumpback = auto_free(Stumpback.new())
+	add_child(foe)
+	ambush.enemy = foe
+	ambush.beat = Ambush.Beat.DUEL
+	foe.phase = Stumpback.Phase.PAW
+	ambush._watch_it(Stumpback.Phase.PAW)
+	ambush._dodged(null)
+	ambush._answered(Stumpback.Attack.CHARGE, true)
+	assert_bool(ambush.coach._told.has(&"briar_late")).is_true()
+	assert_bool(ambush.coach._told.has(&"briar_run_down")).is_false()
+	await physics_ticks(runner, 1)
+
+
 func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:
 	for line: Remark in DialogueLibrary.remarks(FightCoach.FILE):
 		var first: bool = String(line.moment).begins_with("briar_")

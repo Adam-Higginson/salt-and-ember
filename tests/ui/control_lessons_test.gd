@@ -87,6 +87,16 @@ func test_nothing_is_taught_over_the_words_about_walking() -> void:
 	assert_str(lessons.hud_hint()).is_empty()
 
 
+func test_the_toolbar_is_wanted_while_it_is_being_taught() -> void:
+	var lessons: ControlLessons = await _lessons()
+	Game.dialogue.set_flag(&"has_chefs_knife")
+	Game.dialogue.set_flag(&"has_landing_net")
+	lessons.player.give_owned_tools()
+	assert_bool(lessons.is_about_the_toolbar()).is_false()
+	_wait(lessons)
+	assert_bool(lessons.is_about_the_toolbar()).is_true()
+
+
 func _lessons() -> ControlLessons:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())

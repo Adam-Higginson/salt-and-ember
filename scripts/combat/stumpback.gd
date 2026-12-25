@@ -162,6 +162,11 @@ func has_gone_by() -> bool:
 	return phase == Phase.CHARGE and _passed
 
 
+## Whether the run going on now has already caught whoever it was after.
+func has_run_you_down() -> bool:
+	return phase == Phase.CHARGE and _caught
+
+
 ## Whether a cut would count now.
 func is_open() -> bool:
 	return phase in OPEN

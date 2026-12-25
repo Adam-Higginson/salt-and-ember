@@ -418,6 +418,9 @@ func hud_hint() -> String:
 		_hint_action = &"interact"
 		return "Dodge now!" if enemy.lock_sign() == LockOn.Sign.DODGE \
 				else "Dodge when its eyes flash"
+	# It has run you down: there's nothing left to dodge.
+	if enemy.has_run_you_down():
+		return ""
 	if enemy.phase in [Stumpback.Phase.PAW, Stumpback.Phase.CHARGE]:
 		if _learnt.get(Stumpback.Attack.CHARGE, 0) > 0 and not struggling:
 			return ""
@@ -458,7 +461,7 @@ func _bounced(_foe: Node3D) -> void:
 
 
 func _dodged(_move: DodgeMove) -> void:
-	if beat == Beat.DUEL and enemy.phase == Stumpback.Phase.WIND \
+	if beat == Beat.DUEL and enemy.phase in [Stumpback.Phase.WIND, Stumpback.Phase.PAW] \
 			and enemy.lock_sign() != LockOn.Sign.DODGE:
 		_early = true
 
@@ -549,7 +552,7 @@ func _guide(delta: float) -> void:
 		prompts[&"lock_on"] = "Face it"
 	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
 		prompts[&"interact"] = "Dodge"
-	if _cuts < CUTS_LEARNT:
+	if now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
 		prompts[&"use_tool"] = "Cut"
 	(_player.get_node(^"InteractionDetector") as InteractionDetector3D).duel_prompts = prompts
 
@@ -585,7 +588,7 @@ func _get_clear() -> void:
 
 
 func _watch_it(phase: Stumpback.Phase) -> void:
-	if phase == Stumpback.Phase.WIND:
+	if phase in [Stumpback.Phase.WIND, Stumpback.Phase.PAW]:
 		_early = false
 	if phase == Stumpback.Phase.PAW and _learning(Stumpback.Attack.CHARGE):
 		coach.tell(&"briar_paw")
@@ -607,7 +610,7 @@ func _answered(attack: Stumpback.Attack, caught: bool) -> void:
 		elif _cuts < CUTS_LEARNT:
 			coach.tell(&"briar_stuck")
 	elif caught:
-		coach.tell(&"briar_run_down")
+		coach.tell(&"briar_late" if _early else &"briar_run_down")
 	elif enemy.phase == Stumpback.Phase.STUNNED:
 		coach.tell(&"briar_stunned")
 	else:
