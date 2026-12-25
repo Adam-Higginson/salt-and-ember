@@ -118,7 +118,8 @@ func test_a_sprint_takes_even_strides_on_deep_treads() -> void:
 					"Treads %.2f deep: boots landed on %s" % [size.y, treads]).is_equal(usual)
 
 
-func test_no_flight_is_taken_in_a_quicker_patter_than_a_cottage_stair() -> void:
+# Long flights are let off a little, so they don't drag.
+func test_only_a_long_flight_is_taken_in_a_quicker_patter_than_a_cottage_stair() -> void:
 	var cottage: StairFlight = _flight(Vector2(0.1815, 0.26))
 	for running: bool in [false, true]:
 		var most: float = Gait.pace_limit(cottage, running) / Gait.stride_for(cottage, running)
@@ -128,6 +129,10 @@ func test_no_flight_is_taken_in_a_quicker_patter_than_a_cottage_stair() -> void:
 			assert_float(Gait.pace_limit(flight, running) / stride).is_less_equal(most + 0.001)
 			# A whole number of treads.
 			assert_float(stride / size.y).is_equal_approx(roundf(stride / size.y), 0.001)
+			var usual: float = Gait.pace_limit(flight, running)
+			flight.steps = 50
+			assert_float(Gait.pace_limit(flight, running)).is_greater(usual)
+			assert_float(Gait.pace_limit(flight, running) / stride).is_less_equal(most * 1.2 + 0.001)
 
 
 func _go_over(flight: StairFlight, speed: float, slant: float, down: bool) -> void:

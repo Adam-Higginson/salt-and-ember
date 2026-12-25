@@ -352,7 +352,8 @@ func _stair_pace() -> float:
 	var near: float = _stair_hold(way)
 	var pace: float = STAIR_SPRINT_PACE if is_sprinting() else lerpf(
 			STAIR_PACE, STAIR_LONG_PACE, smoothstep(12.0, 30.0, float(stairs.steps)))
-	var result: float = lerpf(1.0, pace, near)
+	# The pace on the treads themselves, blended in over the approach only once.
+	var full: float = lerpf(1.0, pace, smoothstep(14.0, 34.0, stairs.steepness()))
 	# However gentle the flight, the boots still have a tread to find each step.
 	var flat: float = speed * (sprint_factor if is_sprinting() else 1.0) * stride_factor \
 			* wade_factor
@@ -360,7 +361,8 @@ func _stair_pace() -> float:
 		# The pace is measured up the slope, and the limit over the floor.
 		var limit: float = StairGait.pace_limit(stairs, is_sprinting()) \
 				/ cos(deg_to_rad(stairs.steepness())) / flat
-		result = lerpf(result, minf(result, limit), on)
+		full = minf(full, limit)
+	var result: float = lerpf(1.0, full, on)
 	# On the treads the pace is measured up the slope, so it covers less floor
 	# than it says. Hopping keeps to the same, or it is the quick way up.
 	if not is_on_floor():

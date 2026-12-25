@@ -101,6 +101,19 @@ func test_a_boot_meets_a_tread_and_leaves_it_toe_first() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
 
 
+# The same without a body, so it is checked where there is no art.
+func test_letting_go_of_a_flight_forgets_which_way_it_was_going() -> void:
+	var feet: StairFeet = StairFeet.new()
+	auto_free(feet)
+	feet.set("_climb", 1)
+	feet.set("_went", 1)
+	feet.set("_pivot", StairFeet.PIVOT)
+	feet.call("_let_go")
+	for left: String in ["_climb", "_went", "_pivot"]:
+		var value: float = feet.get(left)
+		assert_float(value).override_failure_message("%s was kept" % left).is_equal(0.0)
+
+
 # Put at the top of the stairs after climbing them, they haven't turned round.
 func test_what_one_flight_left_behind_is_forgotten_by_the_next() -> void:
 	if not await _on_the_stairs(false):
