@@ -559,6 +559,8 @@ func _check_the_net_beside_a_hive() -> void:
 		await physics_ticks(_runner, 6)
 	assert_bool(_walk.conversation.is_active()).is_true()
 	await _hush()
+	# It's the net's answer, not some other talk.
+	assert_bool(Game.dialogue.is_set(AskTheBees.SMOKE_KNOWN)).is_true()
 
 
 func _check_the_net_and_what_is_done_with() -> void:

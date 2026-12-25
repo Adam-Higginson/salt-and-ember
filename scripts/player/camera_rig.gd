@@ -192,6 +192,18 @@ var blend: float:
 	get:
 		return _blend
 
+## How many times [method show_point] has turned the view, so whoever is walking can tell it has.
+var shows_made: int = 0
+
+## Whether the player has turned the view since the last [method show_point]. A turn from
+## before it doesn't count, unlike [method is_steered].
+var steered_since_shown: bool = false
+
+## The yaw [method show_point] last turned to, in radians.
+var shown_yaw: float:
+	get:
+		return _show_to.x
+
 ## The yaw of the view you actually see, in radians: the free [member yaw]
 ## outside zones, the shot's yaw inside one, and in between while gliding.
 ## Movement follows this, so "up" always walks away from the camera.
@@ -256,8 +268,6 @@ var _pace: float = 0.0
 var _side: float = 1.0
 var _manual: float = 0.0
 # Where [method show_point] is turning the view (yaw, pitch), while it is.
-## How many times [method show_point] has turned the view, so whoever is walking can tell it has.
-var shows_made: int = 0
 
 var _showing: bool = false
 var _show_left: float = 0.0
@@ -360,6 +370,7 @@ func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
 	if moved:
 		_manual = 1.25
 		_showing = false
+		steered_since_shown = true
 	yaw += deg_to_rad(yaw_degrees)
 	pitch += deg_to_rad(pitch_degrees)
 	# Once they've looked down again, the usual limit is back.
@@ -380,6 +391,12 @@ func show_point(point: Vector3) -> void:
 	_showing = true
 	_show_left = SHOW_SECONDS
 	shows_made += 1
+	steered_since_shown = false
+
+
+## Whether the view is still turning to, or holding on, what [method show_point] gave it.
+func is_showing() -> bool:
+	return _showing
 
 
 ## Whether the player has just been turning the view themselves.
