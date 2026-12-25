@@ -31,6 +31,8 @@ signal dressed(shown: bool)
 ## outfit that tucks hair in. Bones are bits from 0 up, and our rigs have
 ## 24, so this one is free.
 const TUCKED_HAIR_BIT: int = 30
+## How many vertices a row of [method face_shares] holds (the shader's too).
+const SHARES_ACROSS: int = 512
 
 ## The model file, under res://assets/third_party/.
 @export_file("*.gltf", "*.glb") var path: String = "":
@@ -255,13 +257,57 @@ func _convert(node: Node, made: Dictionary[Array, Material]) -> void:
 			if style == null and mesh_node.get_surface_override_material(index) is ShaderMaterial:
 				continue
 			var head: Vector2i = _face_of(mesh_node, source)
-			var converted: Material = made.get([source, head], null)
+			# A finely skinned surface has a picture of its own vertices, so its
+			# material is shared with no other.
+			var fine: ArrayMesh = mesh_node.mesh as ArrayMesh
+			if style == null or fine == null or not _is_finely_skinned(fine):
+				fine = null
+			var key: Array = [source, head] if fine == null else [source, head, fine, index]
+			var converted: Material = made.get(key, null)
 			if converted == null:
 				converted = _material_for(source, head)
-				made[[source, head]] = converted
+				made[key] = converted
+				if fine != null:
+					_give_face_shares(converted as ShaderMaterial, fine, index, head)
 			mesh_node.set_surface_override_material(index, converted)
 	for child: Node in node.get_children():
 		_convert(child, made)
+
+
+# Tells [param material] which vertices of a finely skinned surface hang off
+# the head, as the shader can't read that from its bones.
+func _give_face_shares(material: ShaderMaterial, mesh: ArrayMesh, surface_index: int,
+		head: Vector2i) -> void:
+	material.set_shader_parameter(&"finely_skinned", true)
+	if head != Vector2i.ZERO:
+		material.set_shader_parameter(&"face_shares",
+				ImageTexture.create_from_image(face_shares(mesh, surface_index, head)))
+
+
+## How much of each vertex of [param mesh]'s surface [param surface_index]
+## hangs off the bones in [param head] (see [method face_bones]), as a picture
+## the character shader reads: one texel a vertex, in rows of
+## [constant SHARES_ACROSS].
+static func face_shares(mesh: ArrayMesh, surface_index: int, head: Vector2i) -> Image:
+	var arrays: Array = mesh.surface_get_arrays(surface_index)
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	@warning_ignore("integer_division")
+	var each: int = bones.size() / points.size()
+	# Back to unsigned, as GDScript won't shift a negative number.
+	var halves: Array[int] = [head.x & 0xFFFFFFFF, head.y & 0xFFFFFFFF]
+	var rows: int = ceili(float(points.size()) / SHARES_ACROSS)
+	var texels: PackedByteArray = []
+	texels.resize(SHARES_ACROSS * rows)
+	for point: int in points.size():
+		var share: float = 0.0
+		for slot: int in range(point * each, (point + 1) * each):
+			var bind: int = bones[slot]
+			if bind < 64 and (halves[bind >> 5] >> (bind & 31)) & 1 == 1:
+				share += weights[slot]
+		texels[point] = roundi(clampf(share, 0.0, 1.0) * 255.0)
+	return Image.create_from_data(SHARES_ACROSS, rows, false, Image.FORMAT_R8, texels)
 
 
 # The material a surface painted with [param source] is drawn with, on a mesh
