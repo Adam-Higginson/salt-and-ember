@@ -33,6 +33,10 @@ Poly Haven (polyhaven.com), CC0
 The heron, and the first island's palms, plants, rocks and rowing boat,
 were made with Meshy (meshy.ai).
 
+The crab pot, gold ring and the notes beside them in the journal
+(assets/journal/supper_pots.png) were made with ElevenLabs (elevenlabs.io) and
+set into our own page.
+
 The faces of the twins and the islanders were made with VRoid Studio
 (vroid.com, pixiv Inc.).
 

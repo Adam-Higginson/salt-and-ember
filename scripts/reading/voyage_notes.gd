@@ -17,6 +17,8 @@ const BRIAR: StringName = &"home_page_briar"
 const HOUSE: StringName = &"home_page_cleaning"
 const PASSAGE: StringName = &"home_page_passage"
 const FAMILY: StringName = &"home_page_family"
+## The supper on the table. The page with the launchers on has no room left for it (#1029).
+const SERVED: StringName = &"home_page_served"
 const SONG: StringName = &"home_page_song"
 const SAILS: StringName = &"home_page_sails"
 const STARBACK: StringName = &"home_page_starback"
@@ -36,6 +38,7 @@ const UNREAD: Dictionary[StringName, StringName] = {
 	PASSAGE: &"home_unread_passage",
 	HOUSE: &"home_unread_cleaning",
 	FAMILY: &"home_unread_family",
+	SERVED: &"home_unread_served",
 	SONG: &"home_unread_song",
 	SAILS: &"home_unread_sails",
 	STARBACK: &"home_unread_starback",
@@ -51,7 +54,13 @@ const SUPPER: String = "res://assets/journal/supper.png"
 const SUPPER_THYME: String = "res://assets/journal/supper_thyme.png"
 const SUPPER_NO_SPICE: String = "res://assets/journal/supper_no_spice.png"
 const SUPPER_NO_HERRING: String = "res://assets/journal/supper_no_herring.png"
+## The right leaf with what the launchers do drawn in, once Tom's far pot has taught both
+## (#1029). The left leaf is still whichever list you've heard so far.
+const SUPPER_POTS: String = "res://assets/journal/supper_pots.png"
 const STEW: String = "res://assets/journal/grans_stew.png"
+const THREE_BOWLS: String = "res://assets/journal/supper_served.png"
+const GRAN_PLEASED: String = "Nell says Gran would have been pleased. She used to stand at Nell's" \
+		+ " elbow with a spoon, in case the fish had a minute too long."
 const TUNE: String = "res://assets/journal/grans_song.png"
 const MONEY: String = "res://assets/journal/passage.png"
 const LOOKOUT: String = "res://assets/journal/lookout.png"
@@ -151,14 +160,16 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			if state.is_set(&"home_journal"):
 				record(state, BEES, false)
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice":
+		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice", &"home_pot_far":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_split", &"home_crab_shown", &"home_tom_told", &"home_jo_told":
 			if state.is_set(FAMILY) and _adds_to_supper(state, flag):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
-			if state.is_set(FAMILY):
+			if state.is_set(FAMILY) and state.is_set(&"home_pot_far"):
+				record(state, SERVED)
+			elif state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"quest.home_sail.started":
 			record(state, SAILS, state.is_set(&"home_journal"))
@@ -187,6 +198,8 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
+		if state.is_set(&"home_supper_served") and state.is_set(&"home_pot_far"):
+			record(state, SERVED, false)
 	if BEE_CLUES.any(state.is_set):
 		record(state, BEES, false)
 	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
@@ -259,6 +272,9 @@ static func append_to(pages: Book, state: DialogueState, book: QuestBook) -> voi
 						"We earned 15 gold. Nell added another coin for the journey.")
 			FAMILY:
 				_supper(pages, state, book)
+			SERVED:
+				_pair(pages, entry, THREE_BOWLS, "Supper on the table", GRAN_PLEASED,
+						"Three bowls, still steaming.")
 			BEES:
 				_bees(pages, state)
 			SONG:
@@ -445,10 +461,18 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 		elif started:
 			words = "Still to get for Gran's stew. %s" % " ".join(missing)
 	var cooked: bool = state.is_set(&"home_supper_served")
-	_pair(pages, FAMILY, STEW if cooked else supper_page(state), quest.title, words,
-			"Nell says Gran would have been pleased. She used to stand at Nell's elbow"
-			+ " with a spoon, in case the fish had a minute too long."
-			if cooked else "Clem used to stand on a stool to stir the pot.")
+	var art: String = SUPPER if cooked else supper_page(state)
+	var right_art: String = ""
+	var right: String = "Clem used to stand on a stool to stir the pot."
+	if state.is_set(&"home_pot_far"):
+		right_art = SUPPER_POTS
+		right += "\nTom's crabs swim off with his pots. Hook it, lean back, and give a good yank" \
+				+ " when it tires.\nA gold ring pulls me across instead."
+	elif cooked:
+		# A voyage from before the pots were part of supper has room for it here.
+		art = STEW
+		right = GRAN_PLEASED
+	_pair(pages, FAMILY, art, quest.title, words, right, right_art)
 	# The boxes on the left leaf, all ticked by hand.
 	var list: BookPage = pages.pages[pages.pages.size() - 2]
 	if Shopping.has_herring(state) or cooked:

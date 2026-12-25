@@ -283,6 +283,80 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
 
 
+# The far pot teaches both halves of the launchers, so that's when they're drawn (#1029).
+func test_the_far_crab_pot_draws_the_launchers_on_the_supper_page() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"home_family_supper")
+	quests.start(&"home_family")
+	Notes.changed(state, &"quest.home_family.started")
+	state.set_flag(Notes.UNREAD[Notes.FAMILY], 0)
+	state.set_flag(&"home_pot_near")
+	Notes.changed(state, &"home_pot_near")
+	assert_bool(Notes.has_unread(state)).is_false()
+	var before: Book = Watch.island_journal(quests, state)
+	assert_object(before.pages[before.opens_at].illustration.atlas) \
+			.is_same(Notes.picture(Notes.supper_page(state)))
+
+	state.set_flag(&"home_pot_far")
+	Notes.changed(state, &"home_pot_far")
+	assert_bool(Notes.has_unread(state)).is_true()
+	var loaded: DialogueState = DialogueState.new()
+	loaded.restore(state.to_dict())
+	assert_bool(Notes.has_unread(loaded)).is_true()
+	var after: Book = Watch.island_journal(QuestBook.load_default(loaded), loaded)
+	assert_int(after.pages.size()).is_equal(before.pages.size())
+	assert_int(after.opens_at).is_equal(before.opens_at)
+	# The list beside it still names only what you've heard about (#1036).
+	assert_str(Notes.supper_page(loaded)).is_not_equal(Notes.SUPPER)
+	assert_object(after.pages[after.opens_at].illustration.atlas) \
+			.is_same(Notes.picture(Notes.supper_page(loaded)))
+	var right: BookPage = after.pages[after.opens_at + 1]
+	assert_object(right.illustration.atlas).is_same(Notes.picture(Notes.SUPPER_POTS))
+	assert_bool(BookView.fits(right)).is_true()
+
+
+# What the launchers do is worth looking up later, so supper gets a page of its own (#1029).
+func test_serving_supper_leaves_the_launchers_in_the_journal() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	for flag: StringName in [&"home_journal", &"home_family_supper", &"home_pot_near", &"home_pot_far"]:
+		state.set_flag(flag)
+	quests.start(&"home_family")
+	Notes.changed(state, &"quest.home_family.started")
+	state.clear(Notes.UNREAD[Notes.FAMILY])
+	var before: Book = Watch.island_journal(quests, state)
+	var supper: int = before.opens_at
+
+	state.set_flag(&"home_supper_served")
+	# A voyage that served it before the page was drawn finds it there, and isn't told.
+	var older: DialogueState = DialogueState.new()
+	older.restore(state.to_dict())
+	Notes.restore(older, QuestBook.load_default(older))
+	assert_bool(older.is_set(Notes.SERVED)).is_true()
+	assert_bool(Notes.has_unread_story(older)).is_false()
+
+	Notes.changed(state, &"home_supper_served")
+	var loaded: DialogueState = DialogueState.new()
+	loaded.restore(state.to_dict())
+	var after: Book = Watch.island_journal(QuestBook.load_default(loaded), loaded)
+	assert_object(after.pages[supper].illustration.atlas).is_same(Notes.picture(Notes.SUPPER))
+	assert_object(after.pages[supper + 1].illustration.atlas) \
+			.is_same(Notes.picture(Notes.SUPPER_POTS))
+	assert_int(after.pages[supper].pencil_ticks.size()).is_equal(3)
+	assert_array(after.pages[supper + 1].lines).is_equal(before.pages[supper + 1].lines)
+	# The book falls open at the new page, behind the old one.
+	assert_int(after.opens_at).is_greater(supper)
+	for side: int in 2:
+		var leaf: BookPage = after.pages[after.opens_at + side]
+		assert_str(leaf.unread_flag).is_equal(Notes.UNREAD[Notes.SERVED])
+		assert_object(leaf.illustration.atlas).is_same(Notes.picture(Notes.THREE_BOWLS))
+		assert_bool(BookView.fits(leaf)).is_true()
+	loaded.clear(Notes.UNREAD[Notes.SERVED])
+	assert_bool(Notes.has_unread_story(loaded)).is_false()
+
+
 func test_the_supper_page_only_names_what_youve_heard_about() -> void:
 	var state: DialogueState = DialogueState.new()
 	state.set_flag(&"home_journal")
