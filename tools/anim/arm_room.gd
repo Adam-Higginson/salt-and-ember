@@ -20,6 +20,10 @@ func _go() -> void:
 	person.set_process(false)
 	person.set_physics_process(false)
 	var rig: Skeleton3D = person.get("skeleton")
+	if rig == null:
+		printerr("No body to read: is this person's art here? (py tools/art/art.py check)")
+		quit(1)
+		return
 	var names: PackedStringArray = []
 	for bone: int in rig.get_bone_count():
 		names.append(rig.get_bone_name(bone))

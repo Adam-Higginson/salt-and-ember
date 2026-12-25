@@ -33,7 +33,7 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## Room for the arms beside this body, clip by clip, in degrees. The clips are shared by
 ## people of every width, so a slim walk puts a broad person's hands in their hips.
 ## X lifts the upper arm out, Y swings a bent forearm outward, Z opens the elbow outward.
-## An arm raised or reaching forward keeps the clip's own pose.
+## It fades out as the upper arm rises: past about 75 degrees the clip's own pose is kept.
 @export var left_arm_room: Dictionary[StringName, Vector3] = {}
 @export var right_arm_room: Dictionary[StringName, Vector3] = {}
 ## Degrees of upper arm clearance, backswing and elbow bend for the idle.

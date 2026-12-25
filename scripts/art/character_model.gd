@@ -3057,8 +3057,8 @@ func _pose_clip(turns: Dictionary, lay: float, hips_at: Vector3) -> Animation:
 
 
 ## Opens one arm of [param clip] away from a body too broad for it, by [param room] degrees
-## (see [member CharacterParts.left_arm_room]). Worked out in the chest's own frame, and only
-## as far as the arm hangs down: a hand held up or out in front stays where the clip has it.
+## (see [member CharacterParts.left_arm_room]). Worked out in the chest's own frame. The whole
+## opening goes to an upper arm within 40 degrees of hanging, and none to one past 75.
 static func open_arm(clip: Animation, rig: Skeleton3D, side: String, room: Vector3) -> void:
 	var chest: int = rig.find_bone("Chest")
 	var upper: int = rig.find_bone(side + "UpperArm")
@@ -3072,11 +3072,12 @@ static func open_arm(clip: Animation, rig: Skeleton3D, side: String, room: Vecto
 	var elbow: Vector3 = rig.get_bone_rest(lower).origin.normalized()
 	var upper_track: int = _turning_track(clip, rig, upper)
 	var lower_track: int = _turning_track(clip, rig, lower)
+	var shoulders: Dictionary[int, int] = _tracks_between(clip, rig, chest, rig.get_bone_parent(upper))
 	# The forearm first: it is read against the upper arm as the clip had it.
 	for track: int in [lower_track, upper_track]:
 		for key: int in clip.track_get_key_count(track):
 			var at: float = clip.track_get_key_time(track, key)
-			var shoulder: Quaternion = _turn_from(clip, rig, chest, rig.get_bone_parent(upper), at)
+			var shoulder: Quaternion = _turn_through(clip, rig, shoulders, at)
 			var arm: Quaternion = shoulder * clip.rotation_track_interpolate(upper_track, at)
 			var share: float = smoothstep(0.25, 0.75, -(arm * elbow).dot(up))
 			var opened: Quaternion = Quaternion(ahead, deg_to_rad(room.x) * share * out) \
@@ -3106,18 +3107,29 @@ static func _turning_track(clip: Animation, rig: Skeleton3D, bone: int) -> int:
 	return added
 
 
-# How [param clip] has [param bone] turned as [param from] sees it, at one moment.
-static func _turn_from(clip: Animation, rig: Skeleton3D, from: int, bone: int, at: float) -> Quaternion:
-	var turn: Quaternion = Quaternion.IDENTITY
+# The bones from [param bone] up to just below [param from], each with the track that turns it
+# (-1 for none). Looked up once: a clip has dozens of tracks and hundreds of keys.
+static func _tracks_between(clip: Animation, rig: Skeleton3D, from: int,
+		bone: int) -> Dictionary[int, int]:
+	var found: Dictionary[int, int] = {}
 	while bone >= 0 and bone != from:
-		var own: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
-		for track: int in clip.get_track_count():
-			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D and clip.track_get_path(
-					track).get_concatenated_subnames() == rig.get_bone_name(bone):
-				own = clip.rotation_track_interpolate(track, at)
-				break
-		turn = own * turn
+		found[bone] = -1
 		bone = rig.get_bone_parent(bone)
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			var turned: int = rig.find_bone(clip.track_get_path(track).get_concatenated_subnames())
+			if found.has(turned):
+				found[turned] = track
+	return found
+
+
+# How the first bone of [param tracks] is turned as the one above the last sees it, at one moment.
+static func _turn_through(clip: Animation, rig: Skeleton3D, tracks: Dictionary[int, int],
+		at: float) -> Quaternion:
+	var turn: Quaternion = Quaternion.IDENTITY
+	for bone: int in tracks:
+		turn = (clip.rotation_track_interpolate(tracks[bone], at) if tracks[bone] >= 0
+				else rig.get_bone_rest(bone).basis.get_rotation_quaternion()) * turn
 	return turn
 
 

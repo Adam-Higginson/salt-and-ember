@@ -1128,12 +1128,85 @@ func test_a_broad_persons_hanging_arm_opens_outward_and_a_raised_one_stays() -> 
 		assert_float(_joint_at(rig, side + "LowerArm").x - shoulder.x).is_equal_approx(0.0, 0.001)
 		assert_float((_joint_at(rig, side + "Hand").x - shoulder.x) * out).is_greater(0.05)
 
+		# The clip's own bend at the elbow is kept, and swings outward with the arm's roll.
+		var bent: Animation = _arm_clip(side, Quaternion.IDENTITY)
+		var fore: int = bent.add_track(Animation.TYPE_ROTATION_3D)
+		bent.track_set_path(fore, NodePath("Rig:" + side + "LowerArm"))
+		bent.rotation_track_insert_key(fore, 0.0, Quaternion(Vector3.RIGHT, -1.2))
+		_pose_from(rig, bent)
+		var folded: float = _joint_at(rig, side + "Hand").distance_to(_joint_at(rig, side + "UpperArm"))
+		CharacterModel.open_arm(bent, rig, side, Vector3(0.0, 30.0, 0.0))
+		_pose_from(rig, bent)
+		var swung: Vector3 = _joint_at(rig, side + "Hand") - _joint_at(rig, side + "UpperArm")
+		assert_float(swung.length()).is_equal_approx(folded, 0.001)
+		assert_float(swung.x * out).is_greater(0.05)
+
 		var raised: Animation = _arm_clip(side, Quaternion(Vector3.RIGHT, -PI * 0.6))
 		_pose_from(rig, raised)
 		var before: Vector3 = _joint_at(rig, side + "Hand")
 		CharacterModel.open_arm(raised, rig, side, Vector3(20.0, 10.0, 20.0))
 		_pose_from(rig, raised)
 		assert_vector(_joint_at(rig, side + "Hand")).is_equal_approx(before, Vector3.ONE * 0.001)
+
+
+# The room written in a person's cast file reaches their clips: that clip, that arm, once.
+func test_a_persons_own_arm_room_opens_only_the_arms_and_clips_it_names() -> void:
+	var body_path: String = "user://room_body_%d.tscn" % OS.get_process_id()
+	var clips_path: String = "user://room_clips_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	var rig: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var chest: int = rig.add_bone("Chest")
+	for side: String in ["Left", "Right"]:
+		var above: int = chest
+		for joint: String in ["Shoulder", "UpperArm", "LowerArm"]:
+			var bone: int = rig.add_bone(side + joint)
+			rig.set_bone_parent(bone, above)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.25, 0.0)))
+			above = bone
+	_save_scene(body, body_path)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	for move: StringName in [&"Stroll", &"Nod"]:
+		var clip: Animation = Animation.new()
+		for side: String in ["Left", "Right"]:
+			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, NodePath("Rig:" + side + "UpperArm"))
+			clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+		library.add_animation(move, clip)
+	var held: Node = Node.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	held.add_child(player)
+	player.owner = held
+	_save_scene(held, clips_path)
+	var parts: CharacterParts = CharacterParts.new()
+	parts.whole = body_path
+	parts.whole_clips = {&"Stroll": clips_path, &"Nod": clips_path}
+	parts.whole_clip_names = {&"Stroll": "Stroll", &"Nod": "Nod"}
+	parts.left_arm_room = {&"Stroll": Vector3(20.0, 0.0, 0.0)}
+	parts.right_arm_room = {&"Nod": Vector3(10.0, 0.0, 0.0)}
+	CharacterModel.packs_enabled = true
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	auto_free(person)
+	add_child(person)
+	await get_tree().process_frame
+
+	var animator: AnimationPlayer = person.find_children("*", "AnimationPlayer", true, false)[0] \
+			as AnimationPlayer
+	var turns: Dictionary[String, float] = {}
+	for move: String in ["Stroll", "Nod"]:
+		var fitted: Animation = animator.get_animation("%s/%s" % [CharacterModel.LIBRARY, move])
+		for track: int in fitted.get_track_count():
+			var joint: String = fitted.track_get_path(track).get_concatenated_subnames()
+			if joint.ends_with("UpperArm") and fitted.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				var turn: Quaternion = fitted.rotation_track_interpolate(track, 0.0)
+				turns[move + joint] = rad_to_deg(turn.get_angle()) * signf(turn.z)
+	assert_float(turns["StrollLeftUpperArm"]).is_equal_approx(20.0, 0.1)
+	assert_float(turns["StrollRightUpperArm"]).is_equal_approx(0.0, 0.1)
+	assert_float(turns["NodLeftUpperArm"]).is_equal_approx(0.0, 0.1)
+	assert_float(turns["NodRightUpperArm"]).is_equal_approx(-10.0, 0.1)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
 
 
 # A chest, a shoulder turned as real ones are, and an arm that hangs straight down at rest.
