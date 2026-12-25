@@ -103,6 +103,8 @@ var _walks: Dictionary[PersonWalker, Node3D] = {}
 # The personal space each walker had before a walk the script waits on, to be
 # given back when it ends (see [method _ignore_the_player]).
 var _spaces: Dictionary[PersonWalker, float] = {}
+# Who this cutscene has directed, to be left at ease when it's over.
+var _in_hand: Array[Crewmate] = []
 
 
 func _ready() -> void:
@@ -189,6 +191,8 @@ func _perform(cue: StringName, args: PackedStringArray) -> void:
 	if directed != null and cue != &"go":
 		var heading_home: bool = (cue == &"walk" or cue == &"send") and args[1] == HOME
 		directed.directed = cue != &"home" and not heading_home
+		if not _in_hand.has(directed):
+			_in_hand.append(directed)
 		# Taken in hand mid-walk, they stop where they are (@walk, @send and
 		# @home start or end walks of their own).
 		if directed.directed and not [&"walk", &"send", &"lead"].has(cue):
@@ -271,7 +275,12 @@ func _face(actor: Node3D, target: String, seconds: float) -> void:
 
 # Whatever a cutscene did to the player and the lantern doesn't outlast it:
 # your body shows, and he goes back to his usual place.
+# Everyone else stays where it left them, but it has finished with them.
 func _on_ended(_tree_id: StringName) -> void:
+	for person: Crewmate in _in_hand:
+		if is_instance_valid(person) and person.directed:
+			person.at_ease = true
+	_in_hand.clear()
 	if not is_instance_valid(player):
 		return
 	_set_present(player, true)

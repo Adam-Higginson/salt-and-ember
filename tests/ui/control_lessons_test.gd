@@ -5,7 +5,7 @@ extends GameTestSuite
 
 func before_test() -> void:
 	for flag: StringName in [&"home_first_watch", &"home_island_map", &"home_learnt_map",
-			&"home_learnt_hand", &"has_chefs_knife", &"has_landing_net"]:
+			&"home_learnt_hand", &"home_learnt_run", &"home_at_nells", &"has_chefs_knife", &"has_landing_net"]:
 		Game.dialogue.clear(flag)
 	ControlLessons.showings.clear()
 
@@ -97,6 +97,25 @@ func test_the_toolbar_is_wanted_while_it_is_being_taught() -> void:
 	assert_bool(lessons.is_about_the_toolbar()).is_true()
 
 
+func test_running_is_not_mentioned_while_there_is_something_to_creep_up_on() -> void:
+	var lessons: ControlLessons = await _lessons()
+	Game.dialogue.set_flag(&"home_at_nells")
+	var meter: _Meter = auto_free(_Meter.new())
+	add_child(meter)
+	Input.action_press(&"move_up")
+	lessons.step(ControlLessons.WALKED_SECONDS)
+	assert_str(str(lessons.hud_hint_action())).is_equal("sprint")
+
+	meter.words = "Creep up"
+	lessons.step(0.1)
+	assert_str(lessons.hud_hint()).is_empty()
+
+	meter.words = ""
+	lessons.step(0.1)
+	Input.action_release(&"move_up")
+	assert_str(str(lessons.hud_hint_action())).is_equal("sprint")
+
+
 func _lessons() -> ControlLessons:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -112,6 +131,19 @@ func _lessons() -> ControlLessons:
 
 func _wait(lessons: ControlLessons) -> void:
 	lessons.step(ControlLessons.FREE_SECONDS)
+
+
+# A noise meter that wants what it's told to.
+class _Meter extends NoiseMeter:
+	var words: String = ""
+
+	func _ready() -> void:
+		hide()
+		set_process(false)
+		add_to_group(NoiseMeter.GROUP)
+
+	func quarry() -> String:
+		return words
 
 
 class _Teacher extends Node:

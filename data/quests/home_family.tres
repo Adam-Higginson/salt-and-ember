@@ -9,7 +9,7 @@ script = ExtResource("2")
 id = &"gather"
 done_when = "home_supper_thyme and home_supper_herring and home_supper_spice"
 objective = "Get a herring, the spice and Gran's wild thyme from up by the hives."
-journal = "Three things for Gran's stew. Tom sells herring and Jo has the spice, but Nell's six coins won't buy both. The wild thyme we have to find. Ask the bees, Gran said."
+journal = "Three things for Gran's stew. Tom may have a herring, and Jo has the spice for four coins. Nell gave us two. The wild thyme we have to find. Ask the bees, Gran said."
 
 [sub_resource type="Resource" id="fillet"]
 script = ExtResource("2")

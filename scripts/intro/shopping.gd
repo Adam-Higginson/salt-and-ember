@@ -3,7 +3,7 @@ extends RefCounted
 ## list on screen, the journal, the kitchen and Nell all go by it.
 ##
 ## A flag says Nell has each, however it was come by: bought off Tom's or Jo's counter
-## (#908), netted at the cove (#905) or got past the crab (#906). It's put by for her, so
+## (#908), earned with Tom's crab pots (#1029) or got past the crab (#906). It's put by for her, so
 ## nothing in the player's bag counts.
 
 const HERRING: StringName = &"home_supper_herring"
@@ -30,15 +30,22 @@ static func is_done(state: DialogueState) -> bool:
 	return has_herring(state) and has_spice(state)
 
 
-## The list on screen: each thing, and whether you've got it. It doesn't say who from:
-## there's always more than one way.
+## The list on screen: each thing, and whether you've got it. The herring says what Tom wants
+## for it, once he has: that's the one thing here with only one way to get it (#1029).
 static func steps(state: DialogueState) -> Array[QuestNote.Step]:
 	var thyme: String = "Thyme, up by the hives"
 	if not has_thyme(state) and not state.is_set(&"home_bees_told"):
 		# An older voyage, from when the thyme was in Bea's garden.
 		thyme = "Ask Nell where the thyme is"
 	return [
-		QuestNote.Step.new("A herring", has_herring(state)),
+		QuestNote.Step.new(_herring_words(state), has_herring(state)),
 		QuestNote.Step.new("The spice", has_spice(state)),
 		QuestNote.Step.new(thyme, has_thyme(state)),
 	]
+
+
+static func _herring_words(state: DialogueState) -> String:
+	if has_herring(state) or not state.is_set(&"home_tom_told"):
+		return "A herring"
+	var pots: int = int(state.is_set(&"home_pot_near")) + int(state.is_set(&"home_pot_far"))
+	return "Tell Tom his pots are in" if pots == 2 else "Tom's crab pots (%d of 2)" % pots

@@ -414,6 +414,8 @@ func _on_taken() -> void:
 	_busy = false
 	if _at == null:
 		return
+	if _at.animation != &"" and _prop != null:
+		_prop.carry(false)
 	_show(_at.animation if _at.animation != &"" else home_animation)
 	_steady_a_hand()
 

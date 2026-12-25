@@ -47,7 +47,8 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## How far it is turned to stand on end when held up, in degrees. 0 for a
 ## thing that already stands upright, like a lamp.
 @export var hold_up_turn_degrees: float = 90.0
-## Held up by its handle in your right fist: how far the middle of the handle is
+## For something nobody is glad of ([code]@hold_up X uneasy[/code]), held by its handle in
+## your right fist: how far the middle of the handle is
 ## up from its bottom, as a share of its height. 0 rests it between your palms.
 @export_range(0.0, 1.0) var hold_up_handle: float = 0.0
 ## How far that handle lies off the model's middle line, towards the model's own +Y, as a

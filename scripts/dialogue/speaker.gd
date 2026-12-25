@@ -44,6 +44,9 @@ var listener: Node3D = null
 ## Whether they're keeping quiet: overheard chatter leaves them out (the
 ## lantern, low and silent, #158).
 var muted: bool = false
+## Whether they're too busy for overheard chatter and hellos, though they'd still
+## cry out if startled (Nell at her pot).
+var keeps_out_of_chatter: bool = false
 
 ## The line showing now, or "" when they're quiet.
 var saying: String:

@@ -6,8 +6,9 @@ extends Node
 ##
 ## What's been learnt is a story flag, so it is saved with the voyage. A lesson that's ignored
 ## goes away by itself after [constant SHOWN_SECONDS], lets the next have its turn, and comes back
-## after [constant REST_SECONDS]; after [constant MOST_SHOWINGS] it is left until the game is
-## started again.
+## after [constant REST_SECONDS]; after [constant MOST_SHOWINGS] it is left until you next come
+## in by the title screen, so loading from inside the game doesn't start it nagging again
+## (#1028). Running isn't mentioned while the [NoiseMeter] has something to creep up on.
 
 enum Lesson { NONE, MAP, HAND, RUN }
 
@@ -24,7 +25,7 @@ const WALKED_SECONDS: float = 8.0
 ## How long you must have been free to move before a lesson starts, in seconds.
 const FREE_SECONDS: float = 2.0
 
-## How often each lesson has been up and ignored since the game was started.
+## How often each lesson has been up and ignored since the title screen.
 static var showings: Dictionary[Lesson, int] = {}
 
 ## Whose controls these are.
@@ -128,6 +129,9 @@ func _applies(lesson: Lesson) -> bool:
 			return Game.dialogue.is_set(&"home_island_map")
 		Lesson.HAND:
 			return _choices() >= 2
+	# Never two opposite things at once.
+	if _is_creeping_wanted():
+		return false
 	# Not before you've been shown where you're going: the walk to Nell's is for looking about.
 	return Game.dialogue.is_set(&"home_at_nells") and _walked >= WALKED_SECONDS
 
@@ -163,6 +167,13 @@ func _is_choosing(event: InputEvent) -> bool:
 		return true
 	for slot: int in Toolbar.SLOT_COUNT:
 		if event.is_action_pressed(StringName("select_slot_%d" % (slot + 1))):
+			return true
+	return false
+
+
+func _is_creeping_wanted() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(NoiseMeter.GROUP):
+		if not (node as NoiseMeter).quarry().is_empty():
 			return true
 	return false
 
