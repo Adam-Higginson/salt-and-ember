@@ -98,6 +98,9 @@ const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 ## [method CharacterModel._ease_fingers]): they close no further than
 ## [member relaxed_grip] has them, so they settle into it without a jump.
 var easing: Dictionary[int, bool] = {}
+## How much of [constant RESTING_CURL] each finger bone has, from 1 (all of it, as a bone not named
+## here) to 0 for one the clip gives a shape of its own (see [method CharacterModel._ease_fingers]).
+var resting: Dictionary[int, float] = {}
 ## A hand made to go round something: each finger bone's own turn. With this
 ## set, [member grip] goes towards it instead of curling every joint alike.
 var hold_shape: Dictionary[int, Quaternion] = {}
@@ -194,8 +197,12 @@ func rest_hand(rig: Skeleton3D) -> void:
 		var axis: Vector3 = thumb_axis if finger == "thumb" else curl_axis
 		for joint: int in 3:
 			var name_in_rig: String = _named(finger_names, "%s_0%d%s" % [finger, joint + 1, side])
-			bend(rig, StringName(name_in_rig), deg_to_rad(RESTING_CURL[finger][joint]) * relaxed_grip,
-					axis, true, easing)
+			var bone: int = rig.find_bone(name_in_rig)
+			var share: float = resting.get(bone, 1.0)
+			# On its way to a clip's shape the finger is off its rest already, and keeps what is left.
+			bend(rig, StringName(name_in_rig),
+					deg_to_rad(RESTING_CURL[finger][joint]) * relaxed_grip * share,
+					axis, share >= 1.0 or easing.has(bone), easing)
 
 
 ## A lighter pinch near the heel of the kitchen knife. Let the index
