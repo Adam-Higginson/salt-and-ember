@@ -17,6 +17,13 @@ var _arrival: Tween
 var _posts: Dictionary[Crewmate, Transform3D] = {}
 var _dot_shop: Transform3D
 var _dot_errand: Node3D
+# How Nell stood before she was left on the quay for bedtime.
+var _nell_kept: bool = false
+var _nell_at: Transform3D
+var _nell_talk: StringName
+var _nell_present: bool
+var _nell_directed: bool
+var _nell_grounded: bool
 
 @onready var _tess: CrewAnimator = $"../Neighbours/Tess/Animator"
 @onready var _dot: Islander = get_node_or_null("../Neighbours/Dot/Routine") as Islander
@@ -52,7 +59,8 @@ func _ready() -> void:
 
 
 func _on_flag_changed(flag: StringName, _value: int) -> void:
-	if flag in [&"home_stew", &"home_reported", &"home_notice", &"find_twins_flag", &"home_bedtime"]:
+	if flag in [&"home_stew", &"home_reported", &"home_notice", &"find_twins_flag", &"home_bedtime",
+			&"home_twins_asleep"]:
 		_stage()
 
 
@@ -167,6 +175,43 @@ func close_quay() -> void:
 	_crowd.dismiss()
 
 
+# Still on the quay at bedtime, where you left her (#995), with the storm night yet to come.
+func _keep_nell_down() -> void:
+	var nell: Crewmate = get_node_or_null(^"../Neighbours/Nell") as Crewmate
+	if nell == null:
+		return
+	var waits: bool = Game.dialogue.is_set(&"home_quay_heard") \
+			and Game.dialogue.is_set(&"home_bedtime") \
+			and not Game.dialogue.is_set(&"home_twins_asleep")
+	var walker: GroundWalker = nell.get_node(^"Walker") as GroundWalker
+	if not waits:
+		if _nell_kept:
+			_nell_kept = false
+			walker.follow_ground = _nell_grounded
+			nell.directed = _nell_directed
+			nell.talk = _nell_talk
+			nell.global_transform = _nell_at
+			nell.set_present(_nell_present)
+			nell.reset_physics_interpolation()
+		return
+	if not _nell_kept:
+		_nell_kept = true
+		_nell_at = nell.global_transform
+		_nell_talk = nell.talk
+		_nell_present = nell.is_present()
+		_nell_directed = nell.directed
+		_nell_grounded = walker.follow_ground
+		walker.stop()
+		walker.follow_ground = false
+	nell.set_present(true)
+	nell.directed = true
+	nell.talk = &"quay_nell"
+	nell.global_position = Gathering.NELL
+	nell.look_at(Vector3(Gathering.TWIN.x, Gathering.NELL.y, Gathering.TWIN.z))
+	nell.rest()
+	nell.reset_physics_interpolation()
+
+
 func _stage() -> void:
 	_dock()
 	var here: bool = Game.dialogue.is_set(&"home_stew") and Game.dialogue.is_set(&"home_reported")
@@ -185,6 +230,7 @@ func _stage() -> void:
 		_pilot.face_towards(Gathering.START)
 		_crowd.gather(Game.dialogue.is_set(&"home_bedtime"))
 		return
+	_keep_nell_down()
 	_vale.rest()
 	_pilot.rest()
 	for person: Crewmate in _homes:

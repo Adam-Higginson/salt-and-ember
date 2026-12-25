@@ -302,11 +302,32 @@ func swing_door(open: bool) -> void:
 	_swing(open)
 
 
+## Holds the front door at [param angle] radians open, for someone pulling it by hand.
+func drag_door(angle: float) -> void:
+	if wind == null and not _doors[0].visible:
+		_swing(true)
+	if _hinge:
+		_hinge.kill()
+	_pivot.rotation.y = angle
+	_preview_leaf.rotation.y = angle
+
+
+## The iron ring on the room side of the front door.
+func door_ring() -> Node3D:
+	return _pivot.find_child("Ring", true, false) as Node3D
+
+
 ## Where a place in the room, or just past its front door, really is on the
 ## island. The two doorways are one opening, seen from either side.
 func outdoors(at: Vector3) -> Vector3:
 	var pane: PortalWindow = _doors[1]
 	return pane.outside.global_transform * (pane.global_transform.affine_inverse() * at)
+
+
+## The other way: where a spot on the island by the front door falls in the house.
+func indoors(at: Vector3) -> Vector3:
+	var pane: PortalWindow = _doors[1]
+	return pane.global_transform * (pane.outside.global_transform.affine_inverse() * at)
 
 
 ## The kitchen window as it is on the island, its -Z facing out to sea.

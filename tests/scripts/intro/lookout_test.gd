@@ -280,7 +280,7 @@ func _together(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	await physics_ticks(runner, 10)
 	(gate.get_node(^"Reach") as Interactable3D).interact(player)
 	await _hear_out(runner, world.walk.conversation)
-	assert_bool(Game.pockets.wood_unlocked()).is_true()
+	await _gate_opens(runner)
 
 
 func _buy_lamp(player: Player3D) -> void:
@@ -359,7 +359,7 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	twin.start_talking(player)
 	await _hear_out(runner, talk)
 	assert_bool(Game.dialogue.is_set(LampErrand.LIT)).is_true()
-	assert_bool(Game.pockets.wood_unlocked()).is_true()
+	await _gate_opens(runner)
 	await physics_ticks(runner, 220)
 	assert_float(gate.to_local(twin.global_position).z).is_greater(0.0)
 	assert_bool(Game.quests.is_done(&"home_wood")).is_false()
@@ -597,6 +597,15 @@ func _hear_out(runner: GdUnitSceneRunner, talk: Conversation) -> void:
 			talk.press()
 		await physics_ticks(runner, 2)
 	assert_bool(talk.is_active()).is_false()
+
+
+# The lit lamp is looked at for a few seconds before the gate is unlocked (#995).
+func _gate_opens(runner: GdUnitSceneRunner) -> void:
+	for i: int in 600:
+		if Game.pockets.wood_unlocked():
+			break
+		await physics_ticks(runner, 1)
+	assert_bool(Game.pockets.wood_unlocked()).is_true()
 
 
 ## As Clem going ahead from the supper table does.
