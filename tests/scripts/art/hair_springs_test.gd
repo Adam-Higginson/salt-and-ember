@@ -155,6 +155,24 @@ func test_put_straight_into_a_room_the_hair_is_out_of_the_wind_at_once() -> void
 	assert_float(springs.get_gravity(0)).is_equal_approx(0.0, 0.0001)
 
 
+func test_under_a_roof_the_shaders_own_breeze_is_stilled_too() -> void:
+	WindModel.shared = WindModel.new()
+	var springs: HairSprings = _new_springs([PackedInt32Array([1, 2])])
+	var skeleton: Skeleton3D = springs.get_parent() as Skeleton3D
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	skeleton.add_child(mesh)
+	mesh.set_instance_shader_parameter(&"surface", Vector3(0.2, 0.5, 0.0))
+	_new_roof(Vector3(0.0, 300.0, 0.0))
+	springs._process(1.0 / 60.0)
+
+	skeleton.global_position = Vector3(0.0, 300.0, 0.0)
+	springs._process(1.0 / 60.0)
+
+	# The third number is how far the hair is out of the wind; the others are left.
+	var surface: Vector3 = mesh.get_instance_shader_parameter(&"surface")
+	assert_vector(surface).is_equal_approx(Vector3(0.2, 0.5, 1.0), Vector3.ONE * 0.001)
+
+
 # A roof in the tree, freed after the test, a little over a metre across at
 # [param at], round where a skull at a skeleton standing there would be.
 func _new_roof(at: Vector3) -> ShelterZone:

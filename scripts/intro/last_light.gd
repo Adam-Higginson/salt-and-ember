@@ -13,21 +13,40 @@ const SILENCE: float = 2.2
 ## Where Nell comes from, and where she stops, from where Clem stands.
 const NELL_FROM: Vector3 = Vector3(0.5, 0.0, 6.2)
 const NELL_BY: Vector3 = Vector3(0.62, 0.0, 0.3)
+## Where Clem's shoulder is for Nell's hand, from where Clem stands.
+const SHOULDER: Vector3 = Vector3(0.12, 1.08, 0.04)
 ## Where the waving starts in the clip, once the lamp is up, in seconds.
 const WAVES_FROM: float = 0.9
 ## Where the lamp comes up into sight in them, in seconds.
 const LAMP_RISES: float = 0.45
+## The clip they cheer in once they have been seen. Unlike the waves it plays from its
+## first frame, the head turns to Nell in it, and its loop starts later (the jetty shot
+## ends before the loop does: it is there for a shot that runs longer).
+const CHEER: StringName = &"Lamp_Cheer"
+const CHEER_LOOPS_FROM: float = 5.0
+## How open their smile is while they cheer, and once Nell is beside them: enough to
+## show across the jetty, with the eyes still open.
+const GLAD: float = 0.55
+const GLADDER: float = 0.7
+## Where their thumb presses on the lamp's ring as they cheer ([member HandClasp.thumb_on]):
+## down on it beside the first finger, not stood up past it.
+const THUMB_ON_RING: float = 0.25
 
 var _far: Node3D
 var _spot: Marker3D
 var _view: Camera3D
 var _clem: Crewmate
+var _glad: bool = false
+# The meshes [method stand_ready] put out of sight, and the layers each was on.
+var _unseen: Dictionary[VisualInstance3D, int] = {}
 var _nell: Crewmate
 var _figure: CharacterModel
 var _animator: CrewAnimator
 var _lamp: Lantern
 var _palm: Node3D
 var _trail: Vector3 = Vector3.INF
+# The frame the lag was last moved on.
+var _trailed: int = -1
 var _ring: RingHand
 var _glow: ShaderMaterial
 var _bloom: MeshInstance3D
@@ -54,6 +73,8 @@ func setup(far: Node3D, spot: Marker3D, view: Camera3D) -> void:
 
 
 func ready_clem() -> void:
+	if is_instance_valid(_clem) and not _clem.is_queued_for_deletion():
+		return
 	_clem = CLEM.instantiate() as Crewmate
 	(_clem.get_node(^"Walker") as GroundWalker).follow_ground = false
 	add_child(_clem)
@@ -65,9 +86,31 @@ func ready_clem() -> void:
 	_clem.hide()
 
 
+## Gets them up, holding the first moment of the cheer, a while before the shot comes to
+## them, so their hair is at rest when it is first seen. Out of sight by their layers
+## until [method raise_lamp]: hair on a hidden body doesn't swing.
+func stand_ready() -> void:
+	ready_clem()
+	_clem.show()
+	for part: Node in _clem.find_children("*", "GeometryInstance3D", true, false):
+		var seen: GeometryInstance3D = part as GeometryInstance3D
+		_unseen[seen] = seen.layers
+		seen.layers = 0
+	_figure = _animator.character
+	if _animator.direct(CHEER, &"hold"):
+		_figure.settle_direct(0.0)
+		_figure.still_direct()
+
+
 func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_Desperate") -> void:
+	_glad = wave == CHEER
 	_figure = _animator.character
 	_clem.show()
+	var readied: bool = not _unseen.is_empty()
+	for part: VisualInstance3D in _unseen:
+		if is_instance_valid(part):
+			part.layers = _unseen[part]
+	_unseen.clear()
 	_far.hide()
 	_lamp = LAMP.instantiate() as Lantern
 	_lamp.casts_shadows = false
@@ -83,7 +126,7 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	_clem.add_child(aloft)
 	aloft.global_position = _clem.global_position + left * 0.4 + ahead * 0.16 + Vector3.UP * 1.62
 	# On the way up already: the clip starts by dipping it out of the shot.
-	if not _wave(wave, LAMP_RISES):
+	if not _wave(wave, 0.0 if _glad else LAMP_RISES, not readied):
 		_figure.reach_for = aloft
 		create_tween().tween_property(_figure, "reach", 1.0, 0.7).from(0.35) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -91,7 +134,13 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	_trail = Vector3.INF
 	# By its ring, from their fingers. The greybox figure has none, so there it
 	# hangs from the mark.
-	_ring = RingHand.take(_figure, self)
+	_ring = RingHand.take(_figure, self, THUMB_ON_RING if _glad else -1.0)
+	# Hung again each time the hand is posed: moved from a tween it trails the
+	# fingers by a frame, and a big wave leaves the ring in mid air.
+	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if _figure.skeleton != null \
+			and not _figure.skeleton.skeleton_updated.is_connected(_hang_lamp):
+		_figure.skeleton.skeleton_updated.connect(_hang_lamp)
 	_key = OmniLight3D.new()
 	add_child(_key)
 	_key.light_color = Color("ffc27a")
@@ -100,30 +149,50 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	var face: FacePerformer = FacePerformer.of(_figure)
 	if face != null:
 		face.set_mood(mood, 1.0, 0.3)
+	if _glad:
+		_smile(GLAD)
+		if face != null:
+			face.gaze_ahead(0.01)
 	watch(0.0)
 	_view.make_current()
 
 
-# Up with the lamp, and wave it until somebody sees. After the heave the clip
-# goes round from [constant WAVES_FROM]. Returns whether they have it.
-func _wave(clip: StringName, from: float) -> bool:
+# The open smile, which the mood words don't reach: "smile" is a shut mouth with the
+# brows up, and reads as worry from where the camera stands.
+func _smile(much: float) -> void:
+	var face: ShapeFace = FacePerformer.of(_figure) as ShapeFace
+	if face != null:
+		face.express(&"joy", much)
+
+
+# Up with the lamp, and wave it until somebody sees. Once through, the clip goes round
+# from [constant WAVES_FROM], or [constant CHEER_LOOPS_FROM]. Returns whether they have it.
+func _wave(clip: StringName, from: float, fresh: bool = true) -> bool:
 	if not _animator.direct(clip, &"hold"):
 		return false
-	if from > 0.0:
+	# No blend in from how they stood: the shot opens on the pose.
+	# (If they were standing ready in it, leave it, and their hair, as they are.)
+	if fresh and (from > 0.0 or clip == CHEER):
 		_figure.settle_direct(from)
 	var left: float = _figure.clip_length(clip) - from
 	get_tree().create_timer(left, false, true).timeout.connect(func() -> void:
 		if is_instance_valid(_figure) and _figure.is_inside_tree():
-			_wave(clip, WAVES_FROM))
+			_wave(clip, CHEER_LOOPS_FROM if clip == CHEER else WAVES_FROM))
 	return true
 
 
 # The lamp hangs from the hand, and is always a little behind it.
 func _hang_lamp() -> void:
+	if not is_instance_valid(_lamp) or not is_instance_valid(_palm):
+		return
 	var hand: Vector3 = _ring.grip() if _ring != null else _palm.global_position
 	if _trail == Vector3.INF:
 		_trail = hand
-	_trail = _trail.lerp(hand, 1.0 - exp(-9.0 * get_process_delta_time()))
+	# Placed several times a frame (the skeleton, and the shot), but the lag
+	# moves on once.
+	if _trailed != Engine.get_process_frames():
+		_trailed = Engine.get_process_frames()
+		_trail = _trail.lerp(hand, 1.0 - exp(-9.0 * get_process_delta_time()))
 	var behind: Vector3 = ((_trail - hand) * 2.6).limit_length(0.7)
 	var hang: Vector3 = (Vector3.UP - Vector3(behind.x, 0.0, behind.z)).normalized()
 	var turn: Basis = Basis(Quaternion(Vector3.UP, hang))
@@ -173,11 +242,14 @@ func nell_stands_by() -> void:
 	hold_on()
 
 
-## Nell's hand finds Clem's shoulder.
+## Nell's hand finds Clem's shoulder. Not while Clem cheers: they are too full of
+## moving for a hand to rest there, so she stands beside them and waves.
 func hold_on() -> void:
+	if _glad:
+		return
 	var shoulder: Marker3D = Marker3D.new()
 	_clem.add_child(shoulder)
-	shoulder.global_position = _clem.global_position + Vector3(0.12, 1.08, 0.04)
+	shoulder.global_position = _clem.global_position + SHOULDER
 	var figure: CharacterModel = (_nell.get_node(^"Animator") as CrewAnimator).character
 	if figure == null:
 		return
@@ -187,6 +259,9 @@ func hold_on() -> void:
 
 
 func clem_hears_her() -> void:
+	# Cheering, they stay as glad as they were and turn their head to her in the clip.
+	if _glad:
+		return
 	_mood(_clem, &"surprised")
 	var face: FacePerformer = FacePerformer.of(_figure)
 	if face != null:
@@ -200,9 +275,7 @@ func both_glad() -> void:
 		var face: FacePerformer = FacePerformer.of(who)
 		if face != null:
 			face.gaze_ahead(0.3)
-	var clem: ShapeFace = FacePerformer.of(_clem) as ShapeFace
-	if clem != null:
-		clem.express(&"joy", 0.45)
+	_smile(GLADDER)
 	(_nell.get_node(^"Animator") as CrewAnimator).play_once(&"Hello")
 
 
@@ -233,6 +306,8 @@ func from_the_boat() -> void:
 	_far.global_position = _spot.global_position
 	_far.show()
 	_figure.reach_for = null
+	# The next time they are seen is another shot, not the cheer.
+	_glad = false
 	if _ring != null:
 		_ring.let_go()
 		_ring = null

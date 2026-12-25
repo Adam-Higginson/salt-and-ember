@@ -1233,6 +1233,13 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	return true
 
 
+## Stops the directed clip where it is until it is directed again. The pose holds while
+## the hair goes on moving, unlike [method hold].
+func still_direct() -> void:
+	if _directed and _animator != null:
+		_animator.speed_scale = 0.0
+
+
 ## Puts a clip played by [method direct] where it is [param elapsed] seconds
 ## after it started, with no blend into it: for a film joined part way (#602).
 func settle_direct(elapsed: float) -> void:
@@ -1960,7 +1967,7 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
-		mesh_node.set_instance_shader_parameter(&"surface", Vector2(_whole_parts.surface_gloss, 0.0))
+		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)

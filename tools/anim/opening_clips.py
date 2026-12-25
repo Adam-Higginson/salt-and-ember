@@ -505,6 +505,8 @@ def make(name, body, model, folder, film):
     stands = {n: (world @ bones[b].matrix_local).to_quaternion() for n, b in names.items()}
     order = [b.name for b in sorted(bones, key=lambda b: len(b.parent_recursive))]
     ours = {theirs: n for n, theirs in names.items()}
+    # Where the rig's own joints are at rest, for a clip that must measure what it will export.
+    body.rig = {n: STAND.inverted() @ (world @ bones[b].head_local) for n, b in names.items()}
     spec = None if name == "Cal" else CLIPS[name](body)
     length = 15 if spec is None else int(round(spec["length"] * FPS))
     rig.animation_data_create()

@@ -43,6 +43,9 @@ enum Beat {
 	DONE,
 }
 
+## How long the pose and then the hair are given to come to rest out of sight,
+## before the cut to you on the thwart, in seconds.
+const UNSEEN_SECONDS: float = 0.17
 ## The file his lines are in.
 const LINES: StringName = &"into_the_grave"
 const MistVoice = preload("res://scripts/weather/mist_voice.gd")
@@ -73,6 +76,9 @@ const SKIP_HOLD_SECONDS: float = 0.8
 ## Your seat in the boat, in its own space, facing the bow: this puts you on
 ## the middle bench.
 const SEAT: Vector3 = Vector3(0.0, -0.315, -0.43)
+## How much further aft you stand for the thwart sit: it has the hips over your
+## feet, where the chair sit had them a hand behind.
+const ON_THE_THWART: Vector3 = Vector3(0.0, 0.0, 0.21)
 ## Where you kneel at its side to look over, and to hold on to him.
 const SIDE: Vector3 = Vector3(-0.12, -0.21, -0.15)
 const HOLDING_ON: Vector3 = Vector3(-0.10, -0.21, -0.72)
@@ -237,7 +243,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if _aboard:
-		_you.global_transform = boat.global_transform * Transform3D(Basis(), SEAT)
+		_you.global_transform = boat.global_transform * Transform3D(Basis(),
+				SEAT + (ON_THE_THWART if _doing == &"Thwart_Sit" else Vector3.ZERO))
 	_limbs.feet = 1.0 if _aboard else 0.0
 	_beat_heart(delta)
 	if _hung:
@@ -386,7 +393,35 @@ func _find_you(run: int) -> void:
 	# He looks down the boat, and there you are.
 	_turn_him(boat.to_global(Vector3(0.0, 0.0, 0.5)), 0.7)
 	lantern.direct("surprised")
-	_do(&"Sitting_Idle", &"loop")
+	# The pose and then the hair take a few frames to come to rest, and until
+	# they have you're up in the air with your boots out, or your hair is flying.
+	# So no camera is shown you for those, then it cuts to you sat. (Hiding the
+	# body instead would stop the hair settling until you were shown.)
+	var unseen: Dictionary[VisualInstance3D, int] = _unsee(_you)
+	# Sat on the boat's own low thwart: the chair's sit folded the legs up under you.
+	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
+	_model.settle_direct(0.0)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	# Hair from where you've ended up, or it comes after you across the boat.
+	var hair: HairSprings = null if _model.skeleton == null \
+			else _model.skeleton.get_node_or_null(^"HairSprings") as HairSprings
+	if hair != null:
+		hair.settle()
+	# By time, not frames: the hair takes as long to settle at any frame rate.
+	var waited: float = 0.0
+	while waited < UNSEEN_SECONDS:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		waited += get_process_delta_time()
+	for part: VisualInstance3D in unseen:
+		if is_instance_valid(part):
+			part.layers = unseen[part]
+	if run != _run:
+		return
+	_cut(Vector3(-0.86, 0.86, -1.42), Vector3(0.02, 0.46, -0.05), 44.0)
 	if not await _shot(2.2, [Vector3(-0.86, 0.86, -1.42), Vector3(-0.76, 0.83, -1.30)],
 			[Vector3(0.02, 0.46, -0.05), Vector3(0.02, 0.50, -0.08)], 44.0, run):
 		return
@@ -473,7 +508,9 @@ func _lights_below(run: int) -> void:
 	_do(&"Drift_Lean", &"loop")
 	_place_you(SIDE, PI * 0.5)
 	_mood(&"smile", 0.5)
-	_frame(Vector3(-2.35, 0.42, -0.2), Vector3(-0.55, 0.52, -0.72), 40.0)
+	# Already knelt: a blend from the seat stands you up on the way down.
+	_model.settle_direct(0.0)
+	_cut(Vector3(-2.35, 0.42, -0.2), Vector3(-0.55, 0.52, -0.72), 40.0)
 	if not await _say(&"others", run):
 		return
 	# Over the side, and down through the surface, in one move.
@@ -1481,6 +1518,25 @@ func _frame(eye: Vector3, focus: Vector3, fov: float) -> void:
 	_eye.look_at(at * focus)
 	_eye.fov = fov
 	_key.global_position = at * (eye.lerp(focus, 0.35) + Vector3.UP * 0.5)
+
+
+# Takes every part of [param body] out of every camera's sight, and gives back
+# the layers each was on.
+func _unsee(body: Node3D) -> Dictionary[VisualInstance3D, int]:
+	var was: Dictionary[VisualInstance3D, int] = {}
+	for found: Node in body.find_children("*", "VisualInstance3D", true, false):
+		var part: VisualInstance3D = found as VisualInstance3D
+		was[part] = part.layers
+		part.layers = 0
+	return was
+
+
+# A cut on which you've moved: in this one frame, or physics interpolation
+# shows the old shot with you already somewhere else.
+func _cut(eye: Vector3, focus: Vector3, fov: float) -> void:
+	_frame(eye, focus, fov)
+	_you.reset_physics_interpolation()
+	_eye.reset_physics_interpolation()
 
 
 func _deep_frame(middle: Vector3, eye: Vector3, focus: Vector3, fov: float) -> void:
