@@ -10,6 +10,7 @@ extends Node3D
 const Hollow = preload("res://hollow/hollow.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
 const Splash = preload("res://hollow/splash.gd")
+const Dread = preload("res://hollow/dread.gd")
 const WATER: Shader = preload("res://hollow/black_water.gdshader")
 const FACE: Shader = preload("res://hollow/under_face.gdshader")
 const FOG: Shader = preload("res://hollow/fog_wall.gdshader")
@@ -18,11 +19,8 @@ const LAMPS: Array[PackedScene] = [
 	preload("res://assets/placeholder/grave/dead_lantern_hexagon.glb"),
 	preload("res://assets/placeholder/grave/dead_lantern_tall.glb"),
 ]
-const FOG_DREAD: AudioStreamOggVorbis = preload("res://assets/audio/grave/fog_dread.ogg")
-const DEEP_DREAD: AudioStreamOggVorbis = preload("res://assets/audio/grave/deep_dread.ogg")
 const HEART: AudioStreamOggVorbis = preload("res://assets/audio/grave/heart.ogg")
 const KNOCK: AudioStream = preload("res://assets/audio/combat/impactWood_light_000.ogg")
-const STIR: AudioStream = preload("res://assets/audio/grave/stir.ogg")
 const FLAME: Color = Color("ff9a45")
 ## How far out the lamps stand, in metres, and how far you can walk.
 const RING: float = 12.0
@@ -133,10 +131,8 @@ var _hush: float = 0.0
 var _heart: AudioStreamPlayer
 var _shoulder: Marker3D = Marker3D.new()
 var _time: float = 0.0
-var _drone: AudioStreamPlayer
-var _deep: AudioStreamPlayer
-var _groan: AudioStreamPlayer
-var _next_groan: float = 9.0
+
+@onready var _dread: Dread = $Dread
 
 
 func _ready() -> void:
@@ -169,10 +165,8 @@ func _ready() -> void:
 		_make_lamp(i)
 	_make_fingers()
 	_make_fog()
-	_drone = _voice(FOG_DREAD, true)
-	_deep = _voice(DEEP_DREAD, true)
-	_groan = _voice(STIR, false)
-	_heart = _voice(HEART, true)
+	_dread.hang(_posts)
+	_heart = _looping(HEART)
 	set_process(false)
 	set_physics_process(false)
 
@@ -196,9 +190,8 @@ func enter(player: Player3D, foe: Node3D = null) -> void:
 	_spirit = _player.get_node_or_null(^"LanternSpirit") as LanternSpirit
 	if _spirit != null:
 		_spirit.hold_at(_shoulder)
-	_drone.play()
-	_deep.play()
-	_drone.volume_db = -60.0
+	_dread.closeness = 0.0
+	_dread.begin(_player)
 	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_aside = ASIDE
 	set_process(true)
@@ -217,8 +210,8 @@ func leave() -> void:
 	if is_instance_valid(_spirit):
 		_spirit.let_go()
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	for sound: AudioStreamPlayer in [_drone, _deep, _groan, _heart]:
-		sound.stop()
+	_dread.stop()
+	_heart.stop()
 	if is_instance_valid(_foe) and _foe is Hollow \
 			and (_foe as Hollow).came_down.is_connected(_on_came_down):
 		(_foe as Hollow).came_down.disconnect(_on_came_down)
@@ -261,7 +254,8 @@ func _process(delta: float) -> void:
 		_lights[i].light_energy = (3.0 + 0.35 * sin(_time * 1.7 + i * 2.1) * sin(_time * 0.9 + i)) \
 				* _lit[i] * _guttering(_posts[i].global_position)
 		_halos[i].albedo_color.a = 0.2 * _lights[i].light_energy / 3.0
-	# Just before a blow the drone stops, and what is under you looks away.
+	_dread.swing_lamps(func(lamp: Vector3) -> float: return 1.0 - _guttering(lamp))
+	# Just before a blow the fog hushes, and what is under you looks away.
 	var foe: Crab = null
 	if is_instance_valid(_foe):
 		foe = _foe as Crab
@@ -275,8 +269,11 @@ func _process(delta: float) -> void:
 		_bone.set_shader_parameter(&"crack", float(foe.cycle.damage_taken) / maxf(1.0, foe.cycle.health))
 	var braced: bool = foe != null and foe.cycle.state == CrabCycle.State.WINDUP
 	_hush = move_toward(_hush, 1.0 if braced else 0.0, delta * (4.0 if braced else 1.0))
-	_drone.volume_db = move_toward(_drone.volume_db, -60.0 if braced else -8.0,
-			delta * (150.0 if braced else 24.0))
+	_dread.braced = braced
+	# Beaten, it lets go of the place.
+	var fighting: bool = foe != null and foe.cycle.state != CrabCycle.State.DEAD
+	_dread.closeness = float(foe.cycle.damage_taken) / maxf(1.0, foe.cycle.health) \
+			if fighting else 0.0
 
 
 ## The face comes up out of the doubt, slowly, looks, and goes down again.
@@ -285,10 +282,7 @@ func rise(after: float = 0.0) -> void:
 		_rising.kill()
 	_rising = create_tween()
 	_rising.tween_interval(maxf(after, 0.01))
-	_rising.tween_callback(func() -> void:
-		_groan.pitch_scale = 0.5
-		_groan.volume_db = -6.0
-		_groan.play())
+	_rising.tween_callback(_dread.groan.bind(0.5, -6.0))
 	_rising.tween_property(self, "_shown", RISEN, 5.0).set_trans(Tween.TRANS_SINE)
 	_rising.tween_interval(3.0)
 	_rising.tween_property(self, "_shown", DOUBT, 6.0).set_trans(Tween.TRANS_SINE)
@@ -302,9 +296,7 @@ func shatter() -> void:
 		_rising.kill()
 	_aside = 0.0
 	_bone.set_shader_parameter(&"crack", 1.0)
-	_groan.pitch_scale = 0.42
-	_groan.volume_db = -3.0
-	_groan.play()
+	_dread.groan(0.42, -3.0)
 	_rising = create_tween()
 	_rising.tween_property(self, "_shown", RISEN, 1.1).set_trans(Tween.TRANS_SINE)
 	_rising.tween_interval(0.7)
@@ -341,6 +333,8 @@ func gather_doors(here: bool, seconds: float = 4.0) -> void:
 ## Something knocks three times behind door [param which], and a cold light
 ## comes up round the edge of it and goes again.
 func knock(which: int) -> void:
+	# You have to hear which one.
+	_dread.hold_still(4.0)
 	var crack: StandardMaterial3D = _cracks[which]
 	var light: Tween = create_tween()
 	light.tween_property(crack, "emission_energy_multiplier", 2.2, 0.5)
@@ -438,13 +432,6 @@ func _look_up(delta: float) -> void:
 	var gaze: Vector3 = Vector3.UP * cos(face_tip) - _way * sin(face_tip)
 	_face.basis = Basis.looking_at(gaze, _way).rotated(Vector3.UP, 0.09 * sin(_time * 0.13))
 	_bone.set_shader_parameter(&"shown", maxf(_shown * FAINT * (1.0 - 0.6 * _hush), 0.12 * _struck))
-	_deep.volume_db = lerpf(-30.0, -12.0, _shown)
-	_next_groan -= delta
-	if _next_groan <= 0.0 and _groan != null and not _groan.playing:
-		_next_groan = _random.randf_range(15.0, 27.0)
-		_groan.pitch_scale = _random.randf_range(0.5, 0.62)
-		_groan.volume_db = -14.0
-		_groan.play()
 	# The lantern keeps to your shoulder here, out of the way of what you face.
 	var facing: Vector3 = _player.facing
 	_shoulder.global_position = _player.global_position + Vector3.UP * 1.45 \
@@ -853,12 +840,11 @@ func _glow(colour: Color, energy: float) -> StandardMaterial3D:
 	return paint
 
 
-func _voice(stream: AudioStream, loops: bool) -> AudioStreamPlayer:
+# A copy of [param stream], because the Grave plays the same sound once at a time.
+func _looping(stream: AudioStreamOggVorbis) -> AudioStreamPlayer:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
-	if loops:
-		(stream as AudioStreamOggVorbis).loop = true
-	player.stream = stream
-	if AudioServer.get_bus_index(&"SFX") >= 0:
-		player.bus = &"SFX"
+	var copy: AudioStreamOggVorbis = stream.duplicate() as AudioStreamOggVorbis
+	copy.loop = true
+	player.stream = copy
 	add_child(player)
 	return player
