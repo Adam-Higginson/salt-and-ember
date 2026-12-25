@@ -4,7 +4,7 @@ A fresh game follows the Returners. Older evening saves and individual rehearsal
 
 ## Six households
 
-Eighteen residents including the player, plus four visitors at the landing. Names are working names. Keep the existing speaker IDs, chosen twin, delivery door and terrain anchors. Show a few people together in each place. Stage a recognisable gesture or conversation before offering an interaction. A closed door can have life behind it.
+Eighteen residents including the player, plus four visitors at the landing. Names are working names. Keep the existing speaker IDs, chosen twin and terrain anchors. Show a few people together in each place. Stage a recognisable gesture or conversation before offering an interaction. A closed door can have life behind it.
 
 | Home | Who lives here | What the player can discover | What changes |
 | --- | --- | --- | --- |

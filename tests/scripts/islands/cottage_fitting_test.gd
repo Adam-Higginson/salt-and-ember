@@ -53,7 +53,7 @@ func test_supper_furniture_leaves_a_passage_beside_the_basket_shelf() -> void:
 
 func _check_shelf(porch: Node3D) -> void:
 	var space: PhysicsDirectSpaceState3D = porch.get_world_3d().direct_space_state
-	# The front rail extends to 0.259 m. Leave room in front for the basket handoff.
+	# The front rail extends to 0.259 m. Nothing may stand out past it.
 	for across: float in [-0.375, 0.0, 0.375]:
 		var start: Vector3 = porch.to_global(Vector3(across, 0.88, 1.0))
 		var end: Vector3 = porch.to_global(Vector3(across, 0.88, 0.0))
