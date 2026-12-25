@@ -58,7 +58,8 @@ func _come_ashore() -> void:
 # The free hour as a player has it: Nell has asked, and the evening is where their voyage
 # has it (the first watch is at dusk, with the lamps lit).
 func _free_hour() -> void:
-	for told: StringName in [&"home_first_watch", &"home_family_supper", &"home_bees_told"]:
+	for told: StringName in [&"home_first_watch", &"home_family_supper", &"home_bees_told",
+			AskTheBees.WARNED]:
 		Game.dialogue.set_flag(told)
 	var evening: EveningLight = _world.get_node(^"EveningLight") as EveningLight
 	evening.snap_to(evening.errand_step())
@@ -251,6 +252,18 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	var hearts: Hearts = duellist_of(player).hearts
 	await physics_ticks(_runner, 150)
 	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.SETTLED)
+	# The first time they rise you're told they mind, once, and it costs you nothing.
+	var talk: Conversation = _walk.conversation
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_false()
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 10)
+	assert_bool(talk.is_active()).is_true()
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_true()
+	await physics_ticks(_runner, 200)
+	assert_int(hearts.halves).is_equal(6)
+	await _hush()
+	place_player_3d(_runner, Vector3(30.0, 26.1, 101.9))
+	await physics_ticks(_runner, 150)
 	# A moment's warning, and time to step back.
 	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
 	await physics_ticks(_runner, 50)
@@ -302,6 +315,18 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	await physics_ticks(_runner, 10)
 	assert_bool(player.toolbar.has_item(&"heather")).is_false()
 	assert_bool(_bees.smoke.is_lit()).is_false()
+	# Smoke that runs out beside them still brings the warning before the first sting.
+	var rises: Array[int] = [0]
+	swarm.lifted.connect(func() -> void: rises[0] += 1)
+	swarm._drowsy = 0.05
+	await physics_ticks(_runner, 10)
+	assert_int(rises[0]).is_equal(1)
+	# But once stung you know, so there is nothing to be told.
+	Game.dialogue.clear(AskTheBees.WARNED)
+	swarm.settle()
+	await physics_ticks(_runner, 10)
+	assert_int(rises[0]).is_equal(2)
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_false()
 
 
 func test_something_sweet_a_hook_or_the_thyme_itself_gets_you_past_the_bees() -> void:
@@ -388,6 +413,58 @@ func test_the_hints_the_net_and_the_launchers_in_the_free_hour() -> void:
 	await _check_an_aim_already_begun()
 	await _start_over()
 	await _check_landing_on_the_first_ring()
+	await _start_over()
+	await _check_maras_fire()
+
+
+# The fire by Mara's door lights heather, and stands clear of the ways people walk (#1007).
+func _check_maras_fire() -> void:
+	var fire: CookFire = _bees.get_node(^"MarasFire") as CookFire
+	var beside: Vector3 = fire.global_position + Vector3(-1.1, 0.2, 0.0)
+	assert_object(Flames.near(_world.get_tree(), beside)).is_not_null()
+	var middle: Vector2 = _flat(fire)
+	for spot: Node in _world.get_node(^"Islanders/RidgePaths").get_children():
+		assert_float(_flat(spot).distance_to(middle)).override_failure_message(
+				"The fire is in the way at %s." % spot.name).is_greater(1.1)
+	# The ways they really walk: along the footpaths, or straight between stops close together.
+	for round_name: String in ["MaraRound", "AshRound"]:
+		var stops: Array[Node] = _world.get_node(
+				"Islanders/Neighbours/" + round_name).get_children()
+		for from: Node in stops:
+			for to: Node in stops:
+				assert_float(_clearance(middle, from as Node3D, to as Node3D)) \
+						.override_failure_message("The fire is in the way from %s to %s."
+						% [from.name, to.name]).is_greater(0.9)
+	# The bunch beside it is for the taking while the thyme is wanted, one at a time.
+	var player: Player3D = _walk.player
+	var reach: Interactable3D = fire.get_node(^"Bunch/Reach") as Interactable3D
+	assert_str(reach.interact_prompt(player)).is_equal("Take some heather")
+	reach.interact(player)
+	assert_bool(player.toolbar.has_item(AskTheBees.HEATHER.id)).is_true()
+	await _hush()
+	assert_str(reach.interact_prompt(player)).is_not_equal("Take some heather")
+
+
+# How near to [param middle] somebody comes, walking from one stop to another.
+func _clearance(middle: Vector2, from: Node3D, to: Node3D) -> float:
+	var start: Vector3 = from.global_position
+	var end: Vector3 = to.global_position
+	var way: PackedVector3Array = PackedVector3Array()
+	if start.distance_to(end) >= Islander.A_FEW_STEPS:
+		way = Walkways.footpaths_near(from, start).route_in_world(start, end)
+	way.insert(0, start)
+	way.append(end)
+	var least: float = INF
+	for i: int in way.size() - 1:
+		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(middle,
+				Vector2(way[i].x, way[i].z), Vector2(way[i + 1].x, way[i + 1].z))
+		least = minf(least, nearest.distance_to(middle))
+	return least
+
+
+func _flat(node: Node) -> Vector2:
+	var at: Vector3 = (node as Node3D).global_position
+	return Vector2(at.x, at.z)
 
 
 # Back to the start of the free hour, for the next check on the same island.
