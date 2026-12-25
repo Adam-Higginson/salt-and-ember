@@ -6,6 +6,9 @@
 @place player kitchen_player
 # Look into the room, at Nell, and not back at the door you came in by.
 @shot behind
+# At bedtime Nell is still down at the quay (#995), and Clem is already upstairs.
+? home_bedtime
+-> empty
 ? home_asked
 -> empty
 @show nell

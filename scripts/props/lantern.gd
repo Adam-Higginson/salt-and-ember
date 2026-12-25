@@ -84,6 +84,12 @@ func set_glow(level: float) -> void:
 		_show_flame()
 
 
+## Turns down the light it throws, to [param part] of its own, leaving the flame as it is:
+## for a hand or a face right up against it.
+func shade(part: float) -> void:
+	_light.base_energy = light_energy * part
+
+
 ## How much the flame behind the glass is burning: 1 lit, 0 out (the glass
 ## still shows, with an empty lantern and a dark wick behind it).
 func flame_burning() -> float:

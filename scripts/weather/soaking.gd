@@ -130,7 +130,8 @@ func _show() -> void:
 	for id: int in _gloss:
 		var mesh: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
 		if mesh != null:
-			mesh.set_instance_shader_parameter(&"surface", Vector2(_gloss[id], wet))
+			var was: Vector3 = mesh.get_instance_shader_parameter(&"surface")
+			mesh.set_instance_shader_parameter(&"surface", Vector3(_gloss[id], wet, was.z))
 	for hair: HairSprings in _hair:
 		if is_instance_valid(hair):
 			hair.soaked = soaked
@@ -142,8 +143,8 @@ func _find_parts() -> void:
 	for found: Node in body.find_children("*", "GeometryInstance3D", true, false):
 		var mesh: GeometryInstance3D = found as GeometryInstance3D
 		var was: Variant = mesh.get_instance_shader_parameter(&"surface")
-		if was is Vector2:
-			var surface: Vector2 = was
+		if was is Vector3:
+			var surface: Vector3 = was
 			_gloss[mesh.get_instance_id()] = surface.x
 	for found: Node in body.find_children("*", "HairSprings", true, false):
 		_hair.append(found as HairSprings)

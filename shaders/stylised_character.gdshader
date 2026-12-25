@@ -191,8 +191,9 @@ instance uniform float shell = 0.0;
 // its own highlights; the silhouette rim stays). y: how soaked the character
 // is, 0 dry to 1 drenched (#747, set by Soaking), and past 1, up to 2, with the
 // rain still running off them (#834): the two share one uniform
-// because a shader may have no more than sixteen of them.
-instance uniform vec2 surface = vec2(1.0, 0.0);
+// because a shader may have no more than sixteen of them. The third is how
+// far the hair is out of the wind, 1 under a roof ([HairSprings] sets it).
+instance uniform vec3 surface = vec3(1.0, 0.0, 0.0);
 
 // How wet things look (#747). Water darkens and deepens what it soaks
 // (Lagarde, "Water drop 3b"), hair most of all, and makes it glossy: a
@@ -316,7 +317,8 @@ float scarf_cloth(vec3 colour) {
 void vertex() {
 	if (twin_body && COLOR.g > 0.0) {
 		float phase = TIME * 3.4 + MODEL_MATRIX[3].x * 0.2 + VERTEX.x * 13.0;
-		float flex = (0.004 + wind_gust * 0.004) * COLOR.g * clamp(wind_strength, 0.0, 1.4);
+		float flex = (0.004 + wind_gust * 0.004) * COLOR.g * clamp(wind_strength, 0.0, 1.4)
+				* (1.0 - surface.z);
 		vec3 breeze = vec3(wind_direction.x, 0.0, wind_direction.y);
 		breeze *= 0.58 + 0.5 * sin(phase) + 0.21 * sin(phase * 2.17);
 		breeze.y = 0.23 * sin(phase + 0.8);

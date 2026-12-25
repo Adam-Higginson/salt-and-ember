@@ -16,6 +16,8 @@ const GROUP: StringName = &"belt_lamp"
 @export var on_greybox: Vector3 = Vector3(-0.3, 0.75, 0.0)
 
 var _in_hand: bool = false
+# 1 lit and 0 dark while someone is at the wick, or -1 to follow the story.
+var _wick: int = -1
 
 @onready var _model: Node3D = get_parent() as Node3D
 @onready var _character: CharacterModel = get_node_or_null(^"../Character") as CharacterModel
@@ -41,6 +43,25 @@ func set_in_hand(held: bool) -> void:
 	_refresh()
 
 
+## Where its flame is, in the world.
+func glass_at() -> Vector3:
+	return (_lamp.get_node(^"Glass") as Node3D).global_position
+
+
+## Shows the wick lit or dark while someone is reaching for it, whatever the story says.
+func show_wick(lit: bool) -> void:
+	_wick = int(lit)
+	# At full it washes out the fingers lighting it.
+	_lamp.shade(0.12)
+	_refresh()
+
+
+func follow_story() -> void:
+	_wick = -1
+	_lamp.shade(1.0)
+	_refresh()
+
+
 func _hang_first() -> void:
 	if is_inside_tree():
 		_hang(_character != null and _character.belt != null)
@@ -63,6 +84,6 @@ func _refresh() -> void:
 	var state: DialogueState = Game.dialogue
 	visible = LampErrand.has_lamp(state) and not _in_hand \
 			and not state.is_set(&"home_twins_asleep")
-	var burning: bool = state.is_set(LampErrand.LIT)
+	var burning: bool = state.is_set(LampErrand.LIT) if _wick < 0 else _wick == 1
 	if _lamp.lit != burning:
 		_lamp.set_lit(burning)

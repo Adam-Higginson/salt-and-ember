@@ -71,6 +71,10 @@ const GRIP_FIST: Vector3 = Vector3(1.08, 0.85, 1.08)
 const GRIP_CURL: float = 0.9
 ## The animation library's name on the [AnimationPlayer].
 const LIBRARY: StringName = &"moves"
+## Our own hand-made moves with contacts solved to the point (tools/anim/story_clips.py),
+## for whole characters. Named with it in front: story/Door_Open.
+const STORY_LIBRARY: StringName = &"story"
+const STORY_MOVES: AnimationLibrary = preload("res://data/art/story_moves.tres")
 ## The still pose held while holding something up, made from a moment of
 ## [member hold_up_animation] (see [method still_of]).
 const HOLD_UP_STILL: StringName = &"Hold_Up_Still"
@@ -1099,10 +1103,23 @@ func clip_of(anim_name: StringName) -> Animation:
 ## How long the animation [param anim_name] is, in seconds, or 0 if there's
 ## no such animation.
 func clip_length(anim_name: StringName) -> float:
-	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
+	var full: StringName = _full_name(anim_name)
 	if _animator == null or not _animator.has_animation(full):
 		return 0.0
 	return _animator.get_animation(full).length
+
+
+## How far into the animation playing now it is, in seconds.
+func clip_time() -> float:
+	if _animator == null or _animator.current_animation == "":
+		return 0.0
+	return _animator.current_animation_position
+
+
+# A move's name in whichever library it names, or the character's own.
+func _full_name(anim_name: StringName) -> StringName:
+	return anim_name if anim_name.contains("/") \
+			else StringName("%s/%s" % [LIBRARY, anim_name])
 
 
 ## The name of the animation playing now, or &"" if none is.
@@ -1182,7 +1199,7 @@ func is_acting() -> bool:
 ## [method direct] is called again or [method release_pose]. Returns whether
 ## it started (not without a character or that animation).
 func direct(anim_name: StringName, mode: StringName = &"") -> bool:
-	var full: StringName = StringName("%s/%s" % [LIBRARY, anim_name])
+	var full: StringName = _full_name(anim_name)
 	if _animator == null or not _animator.has_animation(full):
 		return false
 	_restore_loop()
@@ -1214,6 +1231,13 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 		blend = 0.0
 	_animator.play(full, blend)
 	return true
+
+
+## Stops the directed clip where it is until it is directed again. The pose holds while
+## the hair goes on moving, unlike [method hold].
+func still_direct() -> void:
+	if _directed and _animator != null:
+		_animator.speed_scale = 0.0
 
 
 ## Puts a clip played by [method direct] where it is [param elapsed] seconds
@@ -1867,6 +1891,7 @@ func _hook_whole() -> void:
 	if _whole_moves == null:
 		_whole_moves = _whole_library(_whole_parts)
 	_animator.add_animation_library(LIBRARY, _whole_moves)
+	_animator.add_animation_library(STORY_LIBRARY, STORY_MOVES)
 	if is_instance_valid(_posture) and _whole_moves.has_animation(charge_animation):
 		_posture.read_guard(_whole_moves.get_animation(charge_animation), skeleton)
 	_hand_bones[right_hand] = skeleton.find_bone(_bone("hand_r"))
@@ -1942,7 +1967,7 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
-		mesh_node.set_instance_shader_parameter(&"surface", Vector2(_whole_parts.surface_gloss, 0.0))
+		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)
@@ -2166,6 +2191,11 @@ func _rig_hair(node: MeshInstance3D) -> void:
 					return HairRig.reweight(body, first, chains, head_bind,
 							_whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius))
 	node.mesh = _hair_rigged[body]
+
+
+## For somebody put or turned somewhere in one go, so their hair doesn't fly after them.
+func settle_hair() -> void:
+	_settle_hair(false)
 
 
 # Puts the hair back at rest after the body jumps to a pose, so it doesn't

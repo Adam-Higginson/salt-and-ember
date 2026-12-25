@@ -41,6 +41,10 @@ const STEPS: Vector2 = Vector2(2.3, 0.55)
 ## It is never heard closer than this until it is there.
 const BEHIND: float = 1.6
 ## From its feet to the front of its mask, when it stands up straight.
+## How far short of the lens the mask stops: both eye holes still in the frame.
+const MASK_STOPS: float = 0.58
+const MASK_NEAREST: float = 0.46
+const LUNGE_SECONDS: float = 0.3
 const MASK: Vector3 = Vector3(0, 1.62, -0.56)
 ## How high you look from, how high the table and stools are, and the room it takes up.
 const EYES: float = 1.22
@@ -181,6 +185,8 @@ func take(from_behind: bool = false) -> void:
 		facing = shape.position - stage.house.to_local(eye.global_position)
 	shape.rotation.y = atan2(facing.x, facing.z)
 	shape.thrown_head = Vector3(0, -0.1, 0.55)
+	shape.stare_at = eye.global_position
+	shape.stare = 1.0
 	# Whoever was standing there isn't, by the time you can see.
 	for friend: Crewmate in friends:
 		if friend.global_position.distance_to(shape.global_position) < 1.1:
@@ -202,13 +208,33 @@ func take(from_behind: bool = false) -> void:
 	stage.sound(HIT, 0.0, 0.5)
 	glare.light_energy = 2.6
 	shape.hand_raised = 1.0
-	# At you, wherever you have got to, and on through you to the camera.
-	var lens: Vector3 = stage.house.to_local(eye.global_position)
-	var lunge: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	lunge.tween_property(shape, "position", here.lerp(lens, 0.62) * Vector3(1, 0, 1)
-			+ Vector3.UP * (lens.y - MASK.y - 0.1), 0.3)
-	for i: int in 6:
-		shape.thrown_head = Vector3(randf_range(-0.12, 0.12), randf_range(-0.1, 0.1),
-				0.55 * (1.0 if i % 2 == 0 else -1.0))
-		await stage.wait(0.055)
+	await _come_at(shape, eye, glare)
 	await stage.fade.fade_out(0.03)
+
+
+# At you, wherever you have got to, its mask coming to a stop just short of the camera,
+# thrashing on the way and dead still when it gets there.
+func _come_at(shape: Lurker.Hollow, eye: Camera3D, glare: OmniLight3D) -> void:
+	var from: Vector3 = shape.global_position
+	var lens: Vector3 = eye.global_position
+	# At your back it may already be closer than that, and it mustn't draw off.
+	var off: float = clampf(shape.mask_at().distance_to(lens), MASK_NEAREST, MASK_STOPS)
+	var stop: Vector3 = lens - eye.global_basis.z * off
+	var began: float = 0.0
+	var side: float = 1.0
+	while began < LUNGE_SECONDS + 0.1:
+		var part: float = clampf(began / LUNGE_SECONDS, 0.0, 1.0)
+		var still: bool = part > 0.7
+		side = -side
+		shape.thrown_head = Vector3.ZERO if still else Vector3(
+				randf_range(-0.12, 0.12), randf_range(-0.1, 0.1), 0.45 * side)
+		var mask: Vector3 = shape.mask_at() - shape.global_position
+		shape.global_position = from.lerp(stop - mask, pow(part, 3.0))
+		shape.stare_at = lens
+		glare.global_position = lens + eye.global_basis.x * 0.35 + Vector3.UP * 0.2
+		glare.light_energy = lerpf(2.6, 0.8, part)
+		await get_tree().process_frame
+		while get_tree().paused:
+			await get_tree().process_frame
+		began += get_process_delta_time()
+
