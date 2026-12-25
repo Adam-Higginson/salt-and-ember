@@ -950,7 +950,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A script as the main loop (`-s`).** `godot -s res://tools/capture/capture.gd` runs a script that `extends SceneTree` instead of the game's main scene. Its `_initialize()` is where it starts, and it can `await` frames and call `quit(code)` to end with an exit code. Everything after a lone `--` on the command line is ours, read with `OS.get_cmdline_user_args()`. *Ours:* `tools/capture/capture.gd`.
 
-**Rendering from the command line.** `--headless` uses a dummy display, so nothing is drawn. Without it Godot opens a real window and draws, which is how a script can take screenshots. `DisplayServer.window_set_size` sets the window, and `Window.content_scale_stretch = FRACTIONAL` lets a project that scales by whole multiples (ours does, in steps of 480x270) draw at exactly the size asked for. *Ours:* the `--size` option.
+**Rendering from the command line.** `--headless` uses a dummy display, so nothing is drawn. Without it Godot opens a real window and draws, which is how a script can take screenshots. `DisplayServer.window_set_size` sets the window, and `Window.content_scale_stretch = FRACTIONAL` (the default, and ours since #1010) draws at exactly the size asked for, where whole-number scaling would leave a border. *Ours:* the `--size` option.
 
 **Reading the picture back.** `await RenderingServer.frame_post_draw`, then `get_root().get_texture().get_image()` gives an `Image` of what was just drawn; `Image.save_png` writes it.
 

@@ -21,8 +21,8 @@ func test_the_game_as_it_was_made_is_the_last_preset() -> void:
 
 func test_changing_any_row_by_hand_makes_it_custom() -> void:
 	for row: GraphicsRows.Row in GraphicsRows.all():
-		# The preset itself, and the cap no preset covers.
-		if row.name in ["Graphics", "FrameCap"]:
+		# The preset itself, and the two no preset covers.
+		if row.name in ["Graphics", "Resolution", "FrameCap"]:
 			continue
 		GraphicsPreset.named("Medium").use()
 		row.step.call()

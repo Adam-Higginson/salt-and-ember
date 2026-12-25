@@ -53,7 +53,13 @@ static var _lamp_shadows: bool = true
 static var _grass: int = 0
 static var _effects: int = 0
 ## The player's own render scale, while DLSS has the say over the real one.
-static var _own_scale: float = 1.0
+static var _own_scale: float = default_render_scale()
+## The height of the resolution chosen for fullscreen, or [constant Resolution.NATIVE].
+static var _resolution: int = Resolution.NATIVE
+## The window size chosen, or zero for the one the game opens with.
+static var _window: Vector2i = Vector2i.ZERO
+## The part of the screen's height the resolution now in force comes to.
+static var _share: float = 1.0
 ## DLSS was just turned off, and the addon hasn't let go of the scale yet.
 static var _letting_go: bool = false
 
@@ -94,13 +100,54 @@ static func is_fullscreen() -> bool:
 
 static func toggle_fullscreen() -> void:
 	DisplayServer.window_set_mode(WindowToggle.next_mode(DisplayServer.window_get_mode()))
+	if not is_fullscreen():
+		_put_window()
 	save()
 
 
+## Moves on to the next resolution offered. In fullscreen it does nothing while
+## DLSS decides how big the world is drawn.
+static func next_resolution() -> void:
+	var screen: Vector2i = _screen()
+	if screen == Vector2i.ZERO:
+		_window = Resolution.next_window(DisplayServer.window_get_size(), _room())
+		_put_window()
+		save()
+	elif not _dlss_decides():
+		set_resolution(Resolution.next_height(_resolution, screen))
+
+
+## Chooses the resolution for fullscreen by its [param height].
+static func set_resolution(height: int) -> void:
+	_resolution = height if Resolution.HEIGHTS.has(height) else Resolution.NATIVE
+	_set_render_scale(render_scale())
+	save()
+
+
+## "Resolution: 1920x1080", or that DLSS decides it.
+static func resolution_text() -> String:
+	var screen: Vector2i = _screen()
+	if screen == Vector2i.ZERO:
+		return "Resolution: %s" % Resolution.words(DisplayServer.window_get_size())
+	if _dlss_decides():
+		return "Resolution: Set by DLSS"
+	return "Resolution: %s" % Resolution.words(Resolution.size_for(_resolution, screen))
+
+
+## Fits the resolution to the screen again, once the game covers a different one
+## or none. Leaves the scale alone if nothing about it changes.
+static func refit() -> void:
+	if _dlss_decides() or _letting_go:
+		return
+	if not is_equal_approx(_share_now(), _share):
+		_set_render_scale(_own_scale)
+
+
 ## The render scale the player chose (see [constant RENDER_SCALES]). It is what
-## the game is drawn at, unless [Dlss] is on: then this one waits its turn.
+## the game is drawn at, as a share of the resolution, unless [Dlss] is on: then
+## this one waits its turn.
 static func render_scale() -> float:
-	if Dlss.is_on() or _letting_go:
+	if Dlss.is_on() or _letting_go or _share < 1.0:
 		return _own_scale
 	var root: Window = _root()
 	return root.scaling_3d_scale if root != null else default_render_scale()
@@ -129,7 +176,7 @@ static func render_scale_text() -> String:
 	if _dlss_decides():
 		return "Render scale: Set by DLSS"
 	return "Render scale: %d%%%s" % [roundi(render_scale() * 100.0),
-			" (FSR)" if render_scale() < 1.0 else ""]
+			" (FSR)" if render_scale() * _share < 1.0 else ""]
 
 
 ## Moves on to the next DLSS mode ([constant Dlss.MODES]), round to Off after the
@@ -351,6 +398,8 @@ static func save() -> void:
 	file.set_value("interface", "hud_fades", hud_fades)
 	file.set_value("interface", "knows_show_hud", knows_show_hud)
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
+	file.set_value(_DISPLAY, "resolution", _resolution)
+	file.set_value(_DISPLAY, "window", _window)
 	file.set_value(_DISPLAY, "render_scale", render_scale())
 	file.set_value(_DISPLAY, "dlss", Dlss.MODES[Dlss.mode()])
 	file.set_value(_DISPLAY, "frame_cap", frame_cap())
@@ -389,6 +438,12 @@ static func load_saved() -> void:
 	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
 	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
 	_talking = clampf(_number(file.get_value(_AUDIO, "talking", 1.0), 1.0), 0.0, 1.0)
+	var height: int = roundi(_number(file.get_value(_DISPLAY, "resolution", 0), 0.0))
+	_resolution = height if Resolution.HEIGHTS.has(height) else Resolution.NATIVE
+	var window: Variant = file.get_value(_DISPLAY, "window", Vector2i.ZERO)
+	_window = window if window is Vector2i else Vector2i.ZERO
+	if not Resolution.WINDOWS.has(_window):
+		_window = Vector2i.ZERO
 	_set_render_scale(_number(file.get_value(_DISPLAY, "render_scale",
 			default_render_scale()), default_render_scale()))
 	_set_dlss(Dlss.MODES.find(str(file.get_value(_DISPLAY, "dlss", ""))))
@@ -410,6 +465,8 @@ static func load_saved() -> void:
 		if full != is_fullscreen():
 			DisplayServer.window_set_mode(WindowToggle.next_mode(
 					DisplayServer.window_get_mode()))
+		if not full:
+			_put_window()
 
 
 ## Back to how the game was made: full volume, talking included, the project's
@@ -420,6 +477,8 @@ static func restore_defaults() -> void:
 	AudioServer.set_bus_volume_linear(MASTER_BUS, 1.0)
 	_talking = 1.0
 	_set_dlss(Dlss.OFF)
+	_resolution = Resolution.NATIVE
+	_window = Vector2i.ZERO
 	_set_render_scale(default_render_scale())
 	Engine.max_fps = 0
 	steady_hud = false
@@ -460,6 +519,46 @@ static func _dlss_decides() -> bool:
 	return Dlss.is_on() and not Dlss.is_resting(_drawn())
 
 
+# The screen the game covers, or zero in a window.
+static func _screen() -> Vector2i:
+	if Resolution.stand_in != Vector2i.ZERO:
+		return Resolution.stand_in
+	var root: Window = _root()
+	return root.size if root != null and is_fullscreen() else Vector2i.ZERO
+
+
+static func _share_now() -> float:
+	var screen: Vector2i = _screen()
+	return 1.0 if screen == Vector2i.ZERO else Resolution.share(_resolution, screen)
+
+
+# The biggest a window's inside can be with its frame still on the screen.
+static func _room() -> Vector2i:
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size \
+			- _frame()
+
+
+static func _frame() -> Vector2i:
+	return DisplayServer.window_get_size_with_decorations() - DisplayServer.window_get_size()
+
+
+# Makes the window the size chosen, in the middle of its screen. A size kept from
+# a bigger screen that doesn't fit this one waits.
+static func _put_window() -> void:
+	var room: Vector2i = _room()
+	if _window == Vector2i.ZERO or _window.x > room.x or _window.y > room.y:
+		return
+	# A maximised window has no size of its own.
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(_window)
+	var area: Rect2i = DisplayServer.screen_get_usable_rect(
+			DisplayServer.window_get_current_screen())
+	var border: Vector2i = DisplayServer.window_get_position() \
+			- DisplayServer.window_get_position_with_decorations()
+	@warning_ignore("integer_division")
+	DisplayServer.window_set_position(area.position + border + (room - _window) / 2)
+
+
 # How big the finished picture is.
 static func _drawn() -> Vector2i:
 	var root: Window = _root()
@@ -498,13 +597,14 @@ static func _set_render_scale(scale: float) -> void:
 	var root: Window = _root()
 	if root == null:
 		return
+	_share = _share_now()
 	# FSR only enlarges, so it is off before the scale can go above 1.
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	root.scaling_3d_scale = _own_scale
+	root.scaling_3d_scale = _own_scale * _share
 	# FSR 1 and not 2, which took half as much graphics time again (#928) and
 	# can't tell how anything a shader moves, like the grass, has moved.
 	root.fsr_sharpness = FSR_SOFTNESS
-	if _own_scale < 1.0:
+	if _own_scale * _share < 1.0:
 		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 
 

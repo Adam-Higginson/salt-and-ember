@@ -22,6 +22,18 @@ func after_test() -> void:
 	await get_tree().process_frame
 
 
+func test_the_menu_says_which_build_this_is_until_it_is_left() -> void:
+	_open()
+	var tag: BuildTag = _menu.find_child("BuildTag", true, false) as BuildTag
+	assert_str(tag.shown_text()).is_equal(BuildInfo.label())
+	_menu.hide()
+	assert_bool(tag.is_showing).is_false()
+	_menu.show()
+	assert_bool(tag.is_showing).is_true()
+	_press("NewGame")
+	assert_bool(tag.is_showing).is_false()
+
+
 func test_new_game_takes_the_first_empty_slot() -> void:
 	_fill([1])
 	_open()
