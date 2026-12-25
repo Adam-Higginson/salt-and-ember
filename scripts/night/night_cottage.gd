@@ -44,6 +44,13 @@ const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
 ## How near the front door her lantern lights the far side of it too.
 const SPILL_REACH: float = 3.0
+## Where Nell's lamp hand is held as they walk, and how far the arm goes to it.
+const LAMP_GRIP: Vector3 = Vector3(-0.36, 0.95, -0.3)
+const LAMP_REACH: float = 0.45
+## The same by the front door: up clear of the window seat, and back off the wall, where the
+## lamp and the rod it hangs by would be inside the plaster.
+const DOOR_GRIP: Vector3 = Vector3(-0.42, 1.14, -0.08)
+const DOOR_REACH: float = 0.9
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 
 ## Everything between Nell leaving and Vale getting you out.
@@ -354,11 +361,14 @@ func _left_behind(previous: Camera3D) -> void:
 	await _wait(0.7)
 	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
 	# Up to the door, its ring in their hand, out into the rain and gone (#995).
+	_move_lamp_arm(DOOR_GRIP, DOOR_REACH, 0.0)
 	_stage.send(_nell, PackedVector3Array([DoorPull.STAND]), 1.3, Vector3.FORWARD)
 	while _nell_walk.is_walking:
 		await get_tree().process_frame
 	await _wait(0.2)
 	await _open_by_hand()
+	# Down again once they are past the seat.
+	_move_lamp_arm(LAMP_GRIP, LAMP_REACH, 0.35)
 	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.4), THRESHOLD]), 1.2,
 			Vector3.ZERO, true)
 	while _nell_walk.is_walking:
@@ -391,6 +401,12 @@ func _left_behind(previous: Camera3D) -> void:
 	previous.make_current()
 
 
+func _move_lamp_arm(to: Vector3, reach: float, after: float) -> void:
+	var move: Tween = create_tween().set_parallel()
+	move.tween_property(_grip, "position", to, 0.6).set_trans(Tween.TRANS_SINE).set_delay(after)
+	move.tween_property(_cook, "reach", reach, 0.6).set_trans(Tween.TRANS_SINE).set_delay(after)
+
+
 # Takes the ring, turns it and pulls, stepping back, then leaves the door to the wind.
 func _open_by_hand() -> void:
 	var animator: CrewAnimator = _nell.get_node(^"Animator") as CrewAnimator
@@ -398,6 +414,9 @@ func _open_by_hand() -> void:
 	if not animator.direct(DoorPull.CLIP, &"hold"):
 		_stage.open_door()
 		return
+	# The clip holds the lamp arm itself, bent and with the hand right. The game's hold
+	# would pull it straight and turn the hand about.
+	create_tween().tween_property(_cook, "reach", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
 	var ring: Node3D = _stage.facade.door_ring()
 	var rest: Transform3D = ring.transform
 	var latched: bool = false
@@ -429,15 +448,17 @@ func _open_by_hand() -> void:
 	ring.transform = rest
 	_nell.reset_physics_interpolation()
 	animator.release_pose()
+	# At once, or the walk lets the arm drop onto the seat as it takes over.
+	_cook.reach = DOOR_REACH
 
 
 func _hold_lamp() -> void:
 	var grip: Marker3D = Marker3D.new()
 	_nell.get_node(^"Model").add_child(grip)
-	grip.position = Vector3(-0.36, 0.95, -0.3)
+	grip.position = LAMP_GRIP
 	_grip = grip
 	_cook.reach_for = grip
-	_cook.reach = 0.45
+	_cook.reach = LAMP_REACH
 	_cook.hand_grip = 1.0
 	set_process(true)
 

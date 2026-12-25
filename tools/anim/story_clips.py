@@ -448,9 +448,12 @@ def nell_door(rig, t):
     pose.miss = (pose.joint("RightMiddleIntermediate") - rig.of(spot)).length, \
         (pose.tip("Right", "Thumb") - over).length
     # The other holds the lantern, out to the side: the game holds that arm there.
-    left = Vector((-0.34, 0.95, -0.22))
-    pose.arm("Left", left, Vector((-1.0, -0.6, 0.4)))
-    pose.hand("Left", Vector((0.1, -0.2, -1.0)), Vector((1.0, 0.0, 0.0)),
+    # High enough to hang clear of the window seat, and back far enough to be off the wall.
+    # Its elbow drops at the end, into the way the game holds that arm as she walks off.
+    walking = smooth(2.65, DOOR_LENGTH, t)
+    left = Vector((-0.42, 1.14, -0.06)).lerp(Vector((-0.37, 1.13, -0.08)), walking)
+    pose.arm("Left", left, Vector((-1.0, -0.05, 0.35)).lerp(Vector((-0.6, -1.0, 0.35)), walking))
+    pose.hand("Left", Vector((0.1, -0.45, -0.9)), Vector((1.0, 0.0, 0.0)),
               [(50, 70, 45)] * 4, rig.of(left + Vector((0.01, 0.0, -0.08))))
     return pose
 
