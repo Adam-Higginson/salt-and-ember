@@ -457,8 +457,8 @@ func _visit(early: bool) -> void:
 			^"NellsCottage/KitchenDoorway")).is_true()
 	await _finish(talk)
 	assert_bool(Game.dialogue.is_set(&"home_shown_way")).is_true()
-	assert_float(twin.global_position.distance_to(_mark("kitchen_table_end").global_position)) \
-			.override_failure_message("Clem didn't go back in to lay the table.").is_less(NEAR)
+	assert_bool(twin.is_present() and twin.global_position.y < 100.0) \
+			.override_failure_message("Clem didn't come out with you.").is_true()
 	# Bea's thyme is no use for this: it's Gran's wild thyme or nothing (#792).
 	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees

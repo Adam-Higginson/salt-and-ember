@@ -404,18 +404,23 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	var words: String = quest.journal if stage == null else stage.journal
 	if stage != null and stage.id == &"gather":
 		var missing: PackedStringArray = PackedStringArray()
-		if not Shopping.has_herring(state):
+		if not Shopping.has_herring(state) and Shopping.wants_herring(state):
 			var tom: String = "Tom may have a herring."
 			if state.value(&"job_crabs") == SideJob.State.DONE:
 				tom = "Tom owes us a herring for his crab pots."
 			elif state.is_set(&"home_tom_told"):
 				tom = "Tom will swap his last herring for his crab pots, off the end of the jetty."
 			missing.append(tom)
-		if not Shopping.has_spice(state):
-			missing.append("Jo has the spice.")
+		if not Shopping.has_spice(state) and Shopping.wants_spice(state):
+			missing.append("There's a crab sitting on the spice, on the west beach."
+					if state.is_set(&"home_crab_shown") else "Jo has the spice.")
 		if not Shopping.has_thyme(state):
 			missing.append("The wild thyme we have to find. Ask the bees, Gran said.")
-		if missing.size() < 3:
+		var started: bool = Shopping.has_thyme(state) or Shopping.has_herring(state) \
+				or Shopping.has_spice(state) or missing.size() > 1
+		if started and missing.is_empty():
+			words = "We found the thyme! Clem knows what else goes in Gran's stew."
+		elif started:
 			words = "Still to get for Gran's stew. %s" % " ".join(missing)
 	var cooked: bool = state.is_set(&"home_supper_served")
 	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,

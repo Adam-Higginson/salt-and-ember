@@ -49,11 +49,11 @@ twin: There's room on the table for the fish now. I'll bring the bowls over when
 -> END
 
 ~ need_fish
-twin: That smells just like Gran's kitchen. Now we need that herring from Tom.
+twin: It already smells like Gran's kitchen. Now we need that herring from Tom.
 -> END
 
 ~ need_spice
-twin: Now we just need the spice from Jo.
+twin: Now we just need the spice.
 -> END
 
 ~ honey

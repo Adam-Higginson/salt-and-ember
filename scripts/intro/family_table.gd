@@ -724,6 +724,10 @@ func _finish() -> void:
 	# them fill, and comes before you can move, so no save can fall between (#1007).
 	await get_tree().create_timer(HEARTS_SEEN_SECONDS, false).timeout
 	(_player.get_node(^"Duellist") as Duellist).hearts.refill()
+	var warm: bool = WarmStew.warm(_player)
 	_player.controls_enabled = true
 	_knife_away(false)
+	var talk: Conversation = Conversation.find(self)
+	if warm and talk != null:
+		talk.play(&"look", _player, &"stew_warms")
 	queue_free()

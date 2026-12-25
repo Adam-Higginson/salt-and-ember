@@ -1,0 +1,101 @@
+# Clem out with you for the supper things (ClemComesAlong, #1036). They run on ahead and
+# wait at each place; this is what they say there. Keep it to a line or two: it's somebody
+# to talk to, not another list.
+~ start
+? home_supper_thyme and not home_supper_split
+-> found
+? not home_supper_split
+-> bees
+? home_supper_herring and home_supper_spice
+-> done
+? not home_supper_herring
+-> toms
+? not home_crab_shown
+-> crab
+-> beach
+
+# While you're looking for the thyme. A nudge, never where it is.
+~ bees
+? home_bees_warned
+-> smoke
+? home_bees_first_sting
+-> smoke
+? home_hives_asked
+twin: Some of them keep going off the same way. I'd see where they end up.
+? else
+twin: Gran said to ask them. You ask, and I'll watch which way they go.
+-> END
+
+~ smoke
+twin: They really don't want us that close. Ash says a bit of burning heather makes them sleepy.
+set home_bees_smoke_known
+-> END
+
+# You have the thyme. Now, and not before, what else there is.
+~ found
+set home_supper_split
+twin: You found it! That's Gran's kitchen, that smell. That's *exactly* it.
+? home_supper_herring and home_supper_spice
+-> found_all
+? home_supper_herring
+-> found_fish
+-> found_toms
+
+~ found_all
+twin: And you've got everything else already. Come on, let's show Nell!
+-> END
+
+~ found_toms
+? not home_supper_money
+twin: Nell gave me two coins for the spice. You'd better have them, or I'll drop them.
+? not home_supper_money
+@earn 2
+set home_supper_money
+@shot way_to_toms
+twin: First it wants a herring from Tom, down by the jetty.
+@shot free cut
+twin: Come on, I'll race you!
+-> END
+
+# You went to Tom first, so there's only the spice.
+~ found_fish
+? not home_supper_money
+twin: Nell gave me two coins for the spice. You'd better have them, or I'll drop them.
+? not home_supper_money
+@earn 2
+set home_supper_money
+-> crab
+
+~ toms
+? job_crabs == 0
+twin: Tom's just there. Ask him if he's got a herring.
+? else
+twin: Get the hook in and lean back! I'll shout if you start to slide.
+-> END
+
+# Clem is back from the beach without the spice, or knows about it already.
+~ crab
+set home_crab_shown
+? home_clem_off
+twin: I nearly had the spice. Jo's crate has washed up on the west beach, and there's a crab sitting on it. It's *huge*.
+? else
+twin: The spice is on the west beach. Jo lost a whole crate, and there's a crab sitting on it. It's *huge*.
+? home_clem_off
+twin: It heard me running. If we go quietly, I think we can get round behind it.
+? else
+twin: If we go quietly, I think we can get round behind it.
+@shot way_to_jos
+twin: Jo sells it as well, for four coins. But you've got to see this crab.
+@shot free cut
+-> END
+
+~ beach
+? home_crab_nipped
+twin: Are you hurt? Go slower, behind the rocks. It's the running it hears.
+? else
+twin: Go slowly, behind the rocks. Or throw it something to eat, and go while it's busy.
+-> END
+
+~ done
+twin: That's everything. Nell will have the fire going.
+-> END
