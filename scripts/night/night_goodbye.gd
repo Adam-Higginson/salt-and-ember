@@ -31,8 +31,7 @@ var _notice: NightNotice = NightNotice.new()
 var _lamp: Lantern
 var _hook: Marker3D
 var _hold: Marker3D
-var _palm: Node3D
-var _grip: Vector3
+var _ring: RingHand
 var _perch: Marker3D
 var _key: OmniLight3D
 var _sequence: Tween
@@ -112,13 +111,16 @@ func _process(_delta: float) -> void:
 	if _perch != null and _spirit.held != _perch and _spirit.visible:
 		_spirit.hold_at(_perch)
 	# The lamp hangs from her fingers, wherever the arm ends up.
-	if _hook != null:
-		_hook.global_position = _palm.to_global(_grip)
+	if _hook != null and _ring != null:
+		_hook.global_position = _ring.grip()
+		_lamp.basis = _ring.turn().scaled(Vector3.ONE * 0.6)
+	elif _hook != null:
+		_hook.global_position = _hold.global_position
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_palm):
-		_palm.queue_free()
+	if _ring != null:
+		_ring.let_go()
 	if _sequence != null:
 		_sequence.kill()
 
@@ -180,25 +182,16 @@ func _take_the_lamp() -> void:
 	_hook = Marker3D.new()
 	add_child(_hook)
 	_hook.add_child(_lamp)
-	# An attachment, because her reach is only added after the pose is read.
-	# The greybox figure has no hand, so there it hangs from the mark.
-	var rig: Skeleton3D = _clem.skeleton
-	if rig != null and rig.find_bone("LeftMiddleProximal") >= 0:
-		var hand: BoneAttachment3D = BoneAttachment3D.new()
-		hand.bone_name = "LeftHand"
-		rig.add_child(hand)
-		_grip = rig.get_bone_rest(rig.find_bone("LeftMiddleProximal")).origin * 0.9
-		_palm = hand
-	# By its ring, not by the cord it hung on.
+	# By its ring, from her fingers, not by the cord it hung on. The greybox
+	# figure has none, so there it hangs from the mark.
+	_ring = RingHand.take(_clem, self)
 	(_lamp.get_node(^"Cord") as Node3D).hide()
-	_lamp.position.y = 0.28
+	_lamp.position.y = RingHand.RING_TOP * 0.6
 	_lamp.scale = Vector3.ONE * 0.6
 	_hold = Marker3D.new()
 	add_child(_hold)
 	_hold.global_position = CLEM_AT + Vector3(0.36, 0.9, -0.16)
 	_clem.reach_for = _hold
-	if _palm == null:
-		_palm = _hold
 	_clem.reach = 1.0
 	_spirit.face_actor(_hook)
 	_spirit.face().direct("worried")
@@ -263,7 +256,7 @@ func _left_behind() -> void:
 	glow.render_priority = 5
 	glow.set_shader_parameter(&"strength", 1.1)
 	halo.mesh = QuadMesh.new()
-	halo.position.y = -0.15
+	halo.position.y = -0.25
 	halo.scale = Vector3.ONE * 1.4
 	halo.material_override = glow
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

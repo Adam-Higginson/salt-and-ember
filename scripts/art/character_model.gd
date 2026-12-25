@@ -62,7 +62,6 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
 const GroundedFeet: GDScript = preload("res://scripts/art/grounded_feet.gd")
 const StairFeet = preload("res://scripts/art/stair_feet.gd")
-const LapHands = preload("res://scripts/art/lap_hands.gd")
 ## How a whole character's hand bone is scaled holding something (it has
 ## no finger bones to curl): shorter along the fingers and a little broader,
 ## it reads as a fist.
@@ -167,11 +166,9 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
-## are left out, so sitting, standing up and getting up off the floor keep
-## loose hands. The bench clips are copies of the sitting one (BENCH_CLIPS).
-const LOOSE_HANDED: Array[StringName] = [
-	&"Sitting_Enter", &"Sitting_Exit", &"Sitting_Idle", &"LayToIdle",
-]
+## are left out, so sitting down, standing up and getting up off the floor keep
+## loose hands.
+const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -1979,7 +1976,6 @@ func _hook_whole() -> void:
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
 	_wire_face(personal)
-	_add_lap_hands()
 	rigged.emit()
 
 
@@ -2604,7 +2600,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if clip == null:
 			continue
 		_fit_whole_clip(clip, hips_at, motion)
-		if anim_name in LOOSE_HANDED or anim_name.begins_with(BENCH_CLIPS):
+		if anim_name in LOOSE_HANDED:
 			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
@@ -2645,7 +2641,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if library.has_animation(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift, move)
 		for move: StringName in library.get_animation_list():
-			if move.begins_with(BENCH_CLIPS):
+			# The thigh clips put their own hands on the thighs, as made.
+			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
@@ -3310,19 +3307,6 @@ func _fit_knees() -> void:
 
 func _length_in(library: AnimationLibrary, move: StringName) -> float:
 	return library.get_animation(move).length if library.has_animation(move) else 1.0
-
-
-# Only the cast whose hands rest on their laps in a film have them laid there
-# (#998): the player and the twin beside them alike.
-func _add_lap_hands() -> void:
-	if _whole_parts.seated_lift <= 0.0 or not _has_fingers or Engine.is_editor_hint():
-		return
-	var lap: LapHands = LapHands.new()
-	lap.name = "LapHands"
-	lap.model = self
-	lap.curl_axis = FINGER_CURL_AXIS
-	lap.thigh = LapHands.thigh_of(skeleton, _whole_meshes)
-	skeleton.add_child(lap)
 
 
 # How much of the walk a staircase has taken over, 0 to 1.

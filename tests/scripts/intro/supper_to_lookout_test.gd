@@ -38,8 +38,13 @@ func test_a_talk_cut_short_still_leads_to_clem_at_the_summit() -> void:
 	var talk: Conversation = _world.walk.conversation
 	assert_bool(await _until(func() -> bool: return talk.is_active(), 1200)).is_true()
 	var knife: Duellist = _world.walk.player.get_node(^"Duellist") as Duellist
+	knife.hearts.hurt(3)
 	assert_bool(knife.knife_put_by).is_true()
 	talk.stop()
+	assert_bool(await _until(func() -> bool:
+		return _world.walk.player.controls_enabled, 400)).is_true()
+	# Supper mends you by the time you can move, even with the talk cut short (#1007).
+	assert_bool(knife.hearts.is_full()).is_true()
 	await _leave_and_find_clem()
 	assert_bool(knife.knife_put_by).is_false()
 

@@ -12,8 +12,9 @@ transform = Transform3D(-0.8944, 0, -0.4472, 0, 1, 0, 0.4472, 0, -0.8944, -15.06
 
 [node name="Grips" type="Node3D" parent="."]
 
-[node name="AboveTheMill" parent="Grips" instance=ExtResource("4_grip")]
+[node name="AboveTheMill" parent="Grips" node_paths=PackedStringArray("shows") instance=ExtResource("4_grip")]
 transform = Transform3D(-0.4104, 0, -0.9119, 0, 1, 0, 0.9119, 0, -0.4104, -7.7, 17, 36)
+shows = NodePath("../ByIvosCottage")
 
 [node name="Landing" parent="Grips/AboveTheMill" index="3"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.761, 0.3, -2.179)

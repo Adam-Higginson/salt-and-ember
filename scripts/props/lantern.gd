@@ -51,6 +51,8 @@ var _level: float = 1.0
 func _ready() -> void:
 	super()
 	add_to_group(GROUP)
+	# Every lantern, the ones at your hip and in your hand too: "any lamp" means it.
+	add_to_group(Flames.GROUP)
 	# Every lantern shares one glass material; each gets its own flicker.
 	_glass.set_instance_shader_parameter(&"own_seed",
 			Seeding.new_rng(self, &"lantern").randf() * 10.0)

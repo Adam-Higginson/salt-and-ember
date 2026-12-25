@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/fishing/net_fishing.gd" id="905_net"]
 [ext_resource type="Script" path="res://scripts/intro/cove_catch.gd" id="905_catch"]
 [ext_resource type="Script" path="res://ui/noise_meter.gd" id="905_meter"]
+[ext_resource type="Script" path="res://ui/key_hint.gd" id="996_hint"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/cove_shore.tscn" id="905_shore"]
 [ext_resource type="PackedScene" uid="uid://cppt55v4m4jdk" path="res://scenes/prototype/intro/crab_beach.tscn" id="906_beach"]
 [ext_resource type="Script" uid="uid://dn3vlm0pefqnp" path="res://scripts/player/thrower.gd" id="906_throw"]
@@ -1203,9 +1204,10 @@ radius = 0.56
 height = 0.85
 seed_value = 575
 
-[node name="AskTheBees" parent="." node_paths=PackedStringArray("player", "fade") instance=ExtResource("792_bees")]
+[node name="AskTheBees" parent="." node_paths=PackedStringArray("player", "fade", "net") instance=ExtResource("792_bees")]
 player = NodePath("../Player")
 fade = NodePath("../StewFade")
+net = NodePath("../NetFishing")
 
 [node name="HomeForage" parent="." instance=ExtResource("840_forage")]
 
@@ -1415,6 +1417,14 @@ offset_bottom = -5.0
 script = ExtResource("905_meter")
 sneaker = NodePath("../../Sneaker")
 only_when_wanted = true
+
+[node name="KeyHint" type="Control" parent="Meter"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -52.0
+offset_bottom = -40.0
+script = ExtResource("996_hint")
 
 [node name="Hud3D" parent="." unique_id=703893313 node_paths=PackedStringArray("player") groups=["hides_while_sitting"] instance=ExtResource("103_hud")]
 player = NodePath("../Player")

@@ -385,7 +385,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.24, 0, 3.38)
 [node name="Hearthstone" parent="Hearth" instance=ExtResource("hearthstone")]
 position = Vector3(2.24, 0.0425, 2.825)
 
-[node name="NellsRange" parent="Hearth" instance=ExtResource("tripo_nells_range")]
+[node name="NellsRange" parent="Hearth" groups=["flames"] instance=ExtResource("tripo_nells_range")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.16, 0.085, 2.955)
 
 [node name="BlueStewPot" parent="Hearth" instance=ExtResource("tripo_stew_pot")]
@@ -436,7 +436,7 @@ tint = Color(0.596078, 0.494118, 0.407843, 1)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.49, 0.265, 0.925)
 shape = SubResource("Shape6")
 
-[node name="CandleCluster" parent="Hearth" instance=ExtResource("tripo_candle_cluster")]
+[node name="CandleCluster" parent="Hearth" groups=["flames"] instance=ExtResource("tripo_candle_cluster")]
 transform = Transform3D(0.956305, 0, -0.292372, 0, 1, 0, 0.292372, 0, 0.956305, 3.455, 0.53, 0.95)
 
 [node name="CandleFlame1" type="MeshInstance3D" parent="Hearth"]
@@ -962,7 +962,7 @@ position = Vector3(-2.895, 1.17, -3.675)
 [node name="Keepsakes" parent="WindowSeat" instance=ExtResource("d_keepsakes")]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -2.99, 1.427, -3.67)
 
-[node name="Candle" parent="WindowSeat" instance=ExtResource("d_candle")]
+[node name="Candle" parent="WindowSeat" groups=["flames"] instance=ExtResource("d_candle")]
 transform = Transform3D(0.890114, 0, 0.1892, 0, 0.91, 0, -0.1892, 0, 0.890114, -2.525, 1.426, -3.65)
 
 [node name="FishingNet" parent="Stairs" instance=ExtResource("d_fishing_net")]
@@ -1150,7 +1150,7 @@ transform = Transform3D(0.024371, 0, 0, 0, 0.042202, 0, 0, 0, 0.024371, -2.529, 
 mesh = SubResource("Mesh2")
 cast_shadow = 0
 
-[node name="BookshelfCandle" parent="Lobby" instance=ExtResource("d_candle")]
+[node name="BookshelfCandle" parent="Lobby" groups=["flames"] instance=ExtResource("d_candle")]
 transform = Transform3D(-0.716056, 0, 0.07526, 0, 0.72, 0, -0.07526, 0, -0.716056, -0.09, 1.145, 5.825)
 
 [node name="BookshelfCandleLitFlame" type="MeshInstance3D" parent="Lobby"]
@@ -1163,7 +1163,7 @@ transform = Transform3D(0.017064, 0, 0, 0, 0.030355, 0, 0, 0, 0.017064, -0.091, 
 mesh = SubResource("Mesh2")
 cast_shadow = 0
 
-[node name="DresserCandle" parent="Dresser" instance=ExtResource("d_candle")]
+[node name="DresserCandle" parent="Dresser" groups=["flames"] instance=ExtResource("d_candle")]
 transform = Transform3D(-0.867881, 0, 0.060688, 0, 0.87, 0, -0.060688, 0, -0.867881, -1.145, 2.004, 3.505)
 
 [node name="DresserCandleLitFlame" type="MeshInstance3D" parent="Dresser"]
@@ -1262,6 +1262,7 @@ script = ExtResource("inspect")
 verb = "Taste"
 what = "the honey"
 lines = &"honey"
+spent_flag = &"home_thyme_found"
 
 [node name="Green" parent="Worktop/HoneyJars" instance=ExtResource("honey_green")]
 transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0.01, 0, -0.17)

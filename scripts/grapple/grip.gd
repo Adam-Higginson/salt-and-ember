@@ -20,6 +20,10 @@ const LIFT: float = 0.45
 const ABOVE: float = 2.5
 const BELOW: float = 4.0
 
+## The ring the view turns to once you're set down here, where the next hop is overhead
+## and you'd not see it.
+@export var shows: Grip
+
 @onready var _ring: Marker3D = $Ring
 @onready var _landing: Marker3D = $Landing
 
@@ -64,5 +68,6 @@ func caught(who: Player3D = null) -> HookCatch:
 	found.goal = landing(ignoring)
 	found.out = out()
 	found.has_over = true
+	found.shows = shows
 	found.over = Vector3(found.point.x, found.goal.y + LIFT, found.point.z) + found.out * CLEAR
 	return found

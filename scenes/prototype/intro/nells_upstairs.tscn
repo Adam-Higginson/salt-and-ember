@@ -3151,7 +3151,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.58, 3.643, 0.56)
 [node name="LandingMat" parent="Landing" instance=ExtResource("tripo_oval_door_mat")]
 transform = Transform3D(0.83, 0, 0, 0, 0.83, 0, 0, 0, 0.83, -1.61, 3.633, 2.78)
 
-[node name="LandingCandle" parent="Landing" instance=ExtResource("tripo_chamberstick")]
+[node name="LandingCandle" parent="Landing" groups=["flames"] instance=ExtResource("tripo_chamberstick")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.99, 4.65, 3.71)
 
 [node name="LavenderPot" type="MeshInstance3D" parent="Landing"]
@@ -3312,10 +3312,10 @@ tint = Color(0.596078, 0.494118, 0.407843, 1)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.05, 3.897, -0.6)
 shape = SubResource("S40")
 
-[node name="BedsideCandle" parent="Nell" instance=ExtResource("tripo_chamberstick")]
+[node name="BedsideCandle" parent="Nell" groups=["flames"] instance=ExtResource("tripo_chamberstick")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.1, 4.162, -0.48)
 
-[node name="WashstandCandle" parent="Nell" instance=ExtResource("tripo_chamberstick")]
+[node name="WashstandCandle" parent="Nell" groups=["flames"] instance=ExtResource("tripo_chamberstick")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.562, 4.374, 3.226)
 
 [node name="HalfReadBook" parent="Nell" instance=ExtResource("d_half_read_book")]

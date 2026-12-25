@@ -462,3 +462,29 @@ func test_every_painting_a_page_can_show_is_there_and_read_behind_the_title() ->
 			assert_object(Notes.picture(path)).is_not_null()
 	assert_int(named).is_greater(0)
 	assert_object(Notes.picture("")).is_null()
+
+
+# Whoever tells you what smoke does, it goes in the book (#996).
+func test_being_told_about_smoke_is_written_on_the_bees_page() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"home_bees_smoke_known")
+	Notes.changed(state, &"home_bees_smoke_known")
+	assert_bool(state.is_set(Notes.UNREAD[Notes.BEES])).is_true()
+	var leaves: Array[BookPage] = []
+	for page: BookPage in Watch.island_journal(quests, state).pages:
+		if page.unread_flag == Notes.UNREAD[Notes.BEES]:
+			leaves.append(page)
+	assert_object(leaves[1].illustration.atlas).is_same(Notes.picture(Notes.HIVES_SMOKE))
+	assert_bool(BookView.fits(leaves[1])).is_true()
+	# And it all still fits with everything there is to say about them.
+	for flag: StringName in [&"home_honey_green", &"home_thyme_found"]:
+		state.set_flag(flag)
+		Notes.changed(state, flag)
+	var full: int = 0
+	for page: BookPage in Watch.island_journal(quests, state).pages:
+		if page.unread_flag == Notes.UNREAD[Notes.BEES]:
+			full += 1
+			assert_bool(BookView.fits(page)).is_true()
+	assert_int(full).is_equal(2)
