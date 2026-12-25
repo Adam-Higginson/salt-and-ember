@@ -51,6 +51,13 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 - **Hands with nothing to do** are not a clip's job. If a clip has no finger tracks the game curls them (`ArmReach.RESTING_CURL`). Don't key flat fingers.
 - **A part no track mentions** keeps the last clip's pose. `CharacterModel` fills in the lower back; anything else is yours to key.
 
+- **Which part leads depends on who does the work.** A body that throws or lifts starts at the hips and the hands arrive last. A body that something pulls (a chain, a rope, a rising fish) goes hand first, and the legs trail. `tools/anim/overlap.py` does both to a clip written as poses, and keeps planted feet planted.
+- **A job clip played over someone's own standing** (Sweep, Paint, Mend_Net) can still have legs: key the hips, and `CharacterModel` bends that person's own knees under them.
+- **A bone that never leaves its rest pose** loses its track when Godot imports the clip, and keeps the last clip's pose instead. Set `animation/remove_immutable_tracks=false` in the `.import`, or let the part move a little.
+- **A trial copy of a clip needs the original's `.import` settings** (the bone map). Without them it moves nothing and you are judging the idle: `motion.py` now says so.
+- **Creatures** are checked with `motion.py creature BODY MOVES --out=...` (the briarthorn, the gulls, the captain, the Hollow with `--set=unfolding:4`).
+- **What code moves** (the crab, the big fish) has its own usual fault: a pose set outright by a state, so it changes shape in the frame the state changes. Keep the fight's timing and let what was left of the old pose die away over a quarter of a second, as `Crab._settle` does.
+
 ## Bringing a clip into the game
 The reference is `docs/characters.md` ("Animating a character"): read that section first. The rules in CLAUDE.md still hold. The tool is `python tools/character/clip.py`.
 

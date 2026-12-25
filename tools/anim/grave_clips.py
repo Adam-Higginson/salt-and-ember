@@ -67,6 +67,9 @@ GLIDE = dict(both(arm=(0.16, -0.10, 1), fore=(-0.10, -0.06, 1), hand=(-0.12, -0.
                   thigh=(0.05, 0.05, -1), shin=(0.02, 0.10, -1), foot=(0.05, 0.05, -1)),
              bend=-6, nod=-12, hips=(0, 0, 0))
 
+# Clips that have been through overlap.py: keyed on every frame, with feet that must stay put.
+SETTLED = set()
+
 CLIPS = {
     # One stroke: glide, sweep, gather, kick.
     "Swim_Kick": (True, [
@@ -246,8 +249,26 @@ def solve(pose):
     return way, Vector(pose["hips"])
 
 
-def key(rig, frame, pose):
+def bend_toes(way, hips):
+    """Lays the toes flat where the ball of the foot is on the floor with the heel up."""
+    middle = Vector(BONES["Hips"][1])
+    for side in ("Left", "Right"):
+        at = middle + hips + way["Hips"] @ (Vector(BONES[side + "UpLeg"][1]) - middle)
+        for part in ("UpLeg", "Leg", "Foot"):
+            at += way[side + part] @ (Vector(BONES[side + part][2]) - Vector(BONES[side + part][1]))
+        toes = Vector(BONES[side + "ToeBase"][2]) - Vector(BONES[side + "ToeBase"][1])
+        now = way[side + "Foot"] @ toes
+        flat = Vector((now.x, now.y, 0.0))
+        down = min(1.0, max(0.0, (0.20 - at.z) / 0.14))
+        if now.z < 0 and flat.length > 0.01 and down > 0:
+            level = Quaternion().slerp(now.rotation_difference(flat), down)
+            way[side + "ToeBase"] = level @ way[side + "Foot"]
+
+
+def key(rig, frame, pose, settled=False):
     way, hips = solve(pose)
+    if settled:
+        bend_toes(way, hips)
     bones = rig.data.bones
     for name in ORDER:
         bone = rig.pose.bones[name]
@@ -267,8 +288,8 @@ def key(rig, frame, pose):
     root.keyframe_insert("location", frame=frame)
 
 
-def follow_through(rig, length, loops):
-    """Hands and feet arrive a moment after the limbs that carry them."""
+def ease(rig, loops):
+    """Eases every key. Parts arriving one after another is overlap.py's work, not done here."""
     for curve in rig.animation_data.action.fcurves:
         for point in curve.keyframe_points:
             point.interpolation = "BEZIER"
@@ -290,10 +311,10 @@ def make(name, out):
         # when it imports the clip, and the body then keeps the height of
         # whatever it was playing before.
         x, y, z = pose["hips"]
-        bob = 0.0 if i in (0, len(keys) - 1) else 0.014 * (-1) ** i
-        key(rig, frame, dict(pose, hips=(x, y, z + bob)))
+        bob = 0.0 if i in (0, len(keys) - 1) or name in SETTLED else 0.014 * (-1) ** i
+        key(rig, frame, dict(pose, hips=(x, y, z + bob)), name in SETTLED)
     length = keys[-1][0]
-    follow_through(rig, length, loops)
+    ease(rig, loops)
     for bone in rig.pose.bones:
         if "last" in bone:
             del bone["last"]

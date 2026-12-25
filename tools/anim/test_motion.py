@@ -251,6 +251,10 @@ class Feet(unittest.TestCase):
     def test_toes_through_the_floor_are_told(self):
         self.assertIn("sinks", self.leg(lambda f: (0, 0.1, 0), lambda f: (0, -0.03 if 20 < f < 26 else 0.02, 0.15)))
 
+    def test_a_body_that_leaves_the_ground_is_not_told_where_the_floor_is(self):
+        up = eased(3, 20, 1.0)
+        self.assertNotIn("sinks", self.leg(lambda f: (0, 0.1 + up(f), 0), lambda f: (0, 0.02 + up(f), 0.15)))
+
     def test_a_heel_that_lifts_on_a_stiff_boot_is_told(self):
         lift = lambda f: (0, 0.1 + eased(10, 30, 0.1)(f), 0)
         self.assertIn("stiff toes", self.leg(lift, lambda f: (0, 0.02, 0.15)))

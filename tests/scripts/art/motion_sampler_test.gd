@@ -25,6 +25,16 @@ func test_a_pose_is_seven_numbers_a_bone_in_the_order_they_are_listed() -> void:
 	assert_float(absf(pose[11])).is_equal_approx(1.0, 0.001)
 
 
+func test_a_clip_made_for_other_bones_is_told_from_one_that_fits() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	rig.add_bone("Wing")
+	var clip: String = "res://assets/placeholder/anims/hook/Hook_Hang.glb"
+	assert_bool(MotionSampler.is_for(rig, clip)).is_false()
+	rig.add_bone("Hips")
+	assert_bool(MotionSampler.is_for(rig, clip)).is_true()
+
+
 func test_a_sheet_goes_from_the_start_of_the_clip_to_its_end() -> void:
 	var when: PackedFloat32Array = MotionFilm.moments(2.0)
 

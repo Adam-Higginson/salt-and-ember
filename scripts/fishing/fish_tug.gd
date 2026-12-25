@@ -207,8 +207,10 @@ func _fly(delta: float) -> void:
 	_player.velocity = Vector3.DOWN
 	_player.move_and_slide()
 	if t < 1.0:
-		fish.lie(at, (-_line()).lerp(_right(), smoothstep(0.6, 1.0, t))
-				+ Vector3.UP * (1.0 - 2.0 * t), _leap * 9.0 * (1.0 - t))
+		# Its nose comes up as it leaves the water.
+		var climb: float = (1.0 - 2.0 * t) * smoothstep(0.0, 0.15, t)
+		fish.lie(at, (-_line()).lerp(_right(), smoothstep(0.6, 1.0, t)) + Vector3.UP * climb,
+				_leap * 9.0 * (1.0 - t))
 		_gun.tip = fish.mouth()
 		return
 	if _clip != &"Fish_Catch":
@@ -217,7 +219,8 @@ func _fly(delta: float) -> void:
 		_player.camera_rig.shake(0.08, -_line())
 		_gun.reel()
 	var time: float = _leap - LEAP_SECONDS
-	fish.lie(to, _right(), sin(time * 26.0) * 0.5 * maxf(0.0, 1.0 - time * 2.0))
+	# It comes in nose down, and flops level across their arms.
+	fish.lie(to, _right() + Vector3.DOWN * exp(-12.0 * time), sin(time * 26.0) * 0.5 * maxf(0.0, 1.0 - time * 2.0))
 	if time > CATCH_SECONDS:
 		var item: Item = fish.item
 		fish.land()

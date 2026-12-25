@@ -6,6 +6,7 @@
     py tools/anim/motion.py video NAME CLIP --out=FILE.mp4 [--was=PARTS.tres] [--at=SECONDS]
                        [--close=LeftHand,RightHand] [--thing=...]    # see scripts/art/motion_film.gd
     py tools/anim/motion.py played FOLDER                            # what the running game did
+    py tools/anim/motion.py creature BODY MOVES [CLIP ...] --out=FOLDER [--turn=180] [--set=NAME:NUMBER]
     py tools/anim/motion.py audit [NAME ...] --out=FOLDER            # check and film a whole cast
 
 NAME is a cast file (data/characters/cast/NAME.tres) or a path to a parts .tres. Every bone is
@@ -18,6 +19,10 @@ round --at. --was is the character with the clip as it was: BEFORE goes above AF
 `played` reads what the live game wrote down (py tools/live/live.py send 'bodies {"path":
 "<folder>", "seconds": 8}'): everybody on screen as drawn, after the blends, grips and foot
 planting that no clip has in it. It names the clip that was playing at each fault.
+
+`creature` films and checks what isn't a person: BODY is the scene or model it is seen in and
+MOVES the file its clips are in, as res:// paths (scripts/art/creature_film.gd). Only the checks that
+hold for any body are made: snaps, shakes and loops that don't meet.
 
 `check` exits 1 if a clip FAILS. A fail is a glitch: a joint jumps in a single frame. A warning
 is a sign of stiff or careless movement, for your eye: no number can say a move is believable.
@@ -64,6 +69,7 @@ FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
 # The angle between the shin's line and the foot's: 0 is a foot in line with the shin.
 POINTED, FLEXED = 25.0, 115.0
 SUNK = 0.02
+OFF_THE_GROUND = 0.25  # metres
 
 # Set on 25 December 2026 against Sword_Idle's fist, a good one on the twins' own hands (7%, 0.24,
 # 1.11), and Drink_Flask's, which Adam sent back (24%, 0.01, 1.55). The thumb's skin past its own
@@ -400,7 +406,9 @@ def feet(clip):
         # Where the toes stand when the foot is flat: anything well below is through the floor.
         ground = np.median(np.sort(toes[:, 1])[:max(3, len(toes) // 5)])
         i = int(toes[:, 1].argmin())
-        if ground - toes[i, 1] > SUNK:
+        # A clip that spends most of its time off the ground never shows where the floor is.
+        flies = np.median(toes[:, 1]) - toes[:, 1].min() > OFF_THE_GROUND
+        if ground - toes[i, 1] > SUNK and not flies:
             out.append(note("warn", "sinks", "The %s toes go %.0f cm through the floor at %.2f s" % (
                 low, (ground - toes[i, 1]) * 100, clip.seconds(i)), "Keep the ball of the foot down and bend the toes.",
                 clip.seconds(i), side + "Toes"))
@@ -511,6 +519,15 @@ def film(name, clips, folder, at=None):
           + (["--at=%s" % at] if at is not None else []), 580)
 
 
+def creature(body, moves, clips, out, extra=()):
+    """Every clip of a creature, filmed and read from its own bones."""
+    out = os.path.abspath(out).replace("\\", "/")
+    os.makedirs(out, exist_ok=True)
+    godot(["res://scenes/tools/creature_film.tscn", "--", body, out, moves]
+          + ([",".join(clips)] if clips else []) + list(extra), 900)
+    return read(out)[0]
+
+
 def slowly(count, fps, at=None):
     """The frames a film shows, in order: the clip twice, then slowly (all of it, or round `at`)."""
     frames = list(range(count))
@@ -565,11 +582,11 @@ def say(clip, notes):
 def main(words):
     options = dict(w[2:].split("=", 1) for w in words if w.startswith("--") and "=" in w)
     plain = [w for w in words if not w.startswith("--")]
-    if not plain or plain[0] not in ("check", "film", "strip", "video", "played", "audit") or (plain[0] != "audit" and len(plain) < 2):
+    if not plain or plain[0] not in ("check", "film", "strip", "video", "played", "creature", "audit") or (plain[0] != "audit" and len(plain) < 2):
         print(__doc__)
         return 2
     what, rest, out = plain[0], plain[1:], options.get("out")
-    if what in ("film", "strip", "video", "audit") and not out:
+    if what in ("film", "strip", "video", "creature", "audit") and not out:
         raise Stop("%s needs --out=FOLDER, outside the repo" % what)
     if what == "strip":
         film(rest[0], [rest[1]], out, float(rest[2]))
@@ -583,6 +600,13 @@ def main(words):
     if what == "played":
         return played(rest[0])
     failed = False
+    if what == "creature":
+        if len(rest) < 2:
+            raise Stop("creature needs a BODY and its MOVES")
+        extra = ["--%s=%s" % (k, options[k]) for k in ("turn", "set") if k in options]
+        for clip in creature(rest[0], rest[1], rest[2:], out, extra):
+            failed = say(clip, jumps(clip) + jitter(clip) + seam(clip)) == "FAIL" or failed
+        return 1 if failed else 0
     names = rest[:1] if what != "audit" else rest or sorted(
         f[:-5] for f in os.listdir(os.path.join(ROOT, "data/characters/cast")) if f.endswith(".tres"))
     wanted = rest[1:] if what != "audit" else []
@@ -591,7 +615,7 @@ def main(words):
         label = os.path.basename(name).replace(".tres", "")
         folder = os.path.join(out, label) if out else None
         clips, missing = sample(name, wanted, folder, "--raw" in words)
-        print("== %s: %d clips%s" % (label, len(clips), ", no such: " + ", ".join(missing) if missing else ""))
+        print("== %s: %d clips%s" % (label, len(clips), ", no such, or not made for these bones: " + ", ".join(missing) if missing else ""))
         report[label] = {c.name: judge(c) for c in clips}
         for clip in clips:
             failed = say(clip, report[label][clip.name]) == "FAIL" or failed

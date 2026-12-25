@@ -59,13 +59,14 @@ func _go() -> void:
 	var clips: Array[Dictionary] = []
 	for clip: String in wanted:
 		var length: float = person.clip_length(StringName(clip))
-		if length <= 0.0:
+		var file: String = parts.whole_clips.get(StringName(clip), "")
+		if length <= 0.0 or not is_for(rig, file):
 			clips.append({"clip": clip, "found": false})
 			continue
 		var frames: int = roundi(length * FPS) + 1
 		clips.append({"clip": clip, "found": true, "length": length, "frames": frames,
 				"start": numbers.size(), "loops": not CharacterModel.plays_once(StringName(clip)),
-				"file": parts.whole_clips.get(StringName(clip), "")})
+				"file": file})
 		for frame: int in frames:
 			# A hair short of the end, or a clip that loops would show its start again.
 			person.hold(StringName(clip), minf(frame / FPS, length - 0.0001))
@@ -87,6 +88,27 @@ func _go() -> void:
 	words.store_string(JSON.stringify(said))
 	data.store_buffer(numbers.to_byte_array())
 	get_tree().quit()
+
+
+## Whether the clip in [param file] moves any bone of [param rig]. One brought in without its
+## bone map plays and moves nothing, and the body under it would be judged in its place.
+static func is_for(rig: Skeleton3D, file: String) -> bool:
+	if file.is_empty() or not ResourceLoader.exists(file):
+		return true
+	var scene: PackedScene = load(file) as PackedScene
+	if scene == null:
+		return true
+	var held: Node = scene.instantiate()
+	var found: bool = false
+	for node: Node in held.find_children("*", "AnimationPlayer", true, false):
+		var player: AnimationPlayer = node as AnimationPlayer
+		for clip: StringName in player.get_animation_list():
+			var animation: Animation = player.get_animation(clip)
+			for track: int in animation.get_track_count():
+				var bone: String = animation.track_get_path(track).get_concatenated_subnames()
+				found = found or rig.find_bone(bone) >= 0
+	held.free()
+	return found
 
 
 ## Each bone's name and its parent's place in the list, in the order they are written.
