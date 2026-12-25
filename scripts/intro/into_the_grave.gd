@@ -390,21 +390,27 @@ func _find_you(run: int) -> void:
 	# He looks down the boat, and there you are.
 	_turn_him(boat.to_global(Vector3(0.0, 0.0, 0.5)), 0.7)
 	lantern.direct("surprised")
-	# The pose takes a frame to come to rest, and until it has you are up in the
-	# air with your boots out: out of sight for that one, then cut to you sat.
-	_you.visible = false
+	# The pose and then the hair take a few frames to come to rest, and until
+	# they have you're up in the air with your boots out, or your hair is flying.
+	# So no camera is shown you for those, then it cuts to you sat. (Hiding the
+	# body instead would stop the hair settling until you were shown.)
+	var unseen: Dictionary[VisualInstance3D, int] = _unsee(_you)
 	# Sat on the boat's own low thwart: the chair's sit folded the legs up under you.
 	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
 	_model.settle_direct(0.0)
 	await get_tree().process_frame
-	_you.visible = true
-	if run != _run:
-		return
-	# From where you've ended up, or your hair comes after you across the boat.
+	# Hair from where you've ended up, or it comes after you across the boat.
 	var hair: HairSprings = null if _model.skeleton == null \
 			else _model.skeleton.get_node_or_null(^"HairSprings") as HairSprings
 	if hair != null:
 		hair.settle()
+	for i: int in 5:
+		await get_tree().process_frame
+	for part: VisualInstance3D in unseen:
+		if is_instance_valid(part):
+			part.layers = unseen[part]
+	if run != _run:
+		return
 	_cut(Vector3(-0.86, 0.86, -1.42), Vector3(0.02, 0.46, -0.05), 44.0)
 	if not await _shot(2.2, [Vector3(-0.86, 0.86, -1.42), Vector3(-0.76, 0.83, -1.30)],
 			[Vector3(0.02, 0.46, -0.05), Vector3(0.02, 0.50, -0.08)], 44.0, run):
@@ -1502,6 +1508,17 @@ func _frame(eye: Vector3, focus: Vector3, fov: float) -> void:
 	_eye.look_at(at * focus)
 	_eye.fov = fov
 	_key.global_position = at * (eye.lerp(focus, 0.35) + Vector3.UP * 0.5)
+
+
+# Takes every part of [param body] out of every camera's sight, and gives back
+# the layers each was on.
+func _unsee(body: Node3D) -> Dictionary[VisualInstance3D, int]:
+	var was: Dictionary[VisualInstance3D, int] = {}
+	for found: Node in body.find_children("*", "VisualInstance3D", true, false):
+		var part: VisualInstance3D = found as VisualInstance3D
+		was[part] = part.layers
+		part.layers = 0
+	return was
 
 
 # A cut on which you've moved: in this one frame, or physics interpolation
