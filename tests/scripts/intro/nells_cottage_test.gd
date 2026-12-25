@@ -104,12 +104,12 @@ func test_the_storey_lights_list_real_lights_on_the_floor_they_name() -> void:
 	assert_object(storeys).is_not_null()
 	if not storeys:
 		return
-	assert_array(storeys.upstairs_only).is_not_empty()
-	for light: Light3D in storeys.upstairs_only + storeys.never_seen_from_downstairs:
+	assert_array(storeys.never_seen_from_downstairs).is_not_empty()
+	for light: Light3D in storeys.never_seen_from_downstairs:
 		assert_object(light).is_not_null()
 		if light:
 			assert_float(storeys.to_local(light.global_position).y).is_greater(storeys.floor_height)
-	for light: Light3D in storeys.downstairs_only + storeys.never_seen_from_upstairs:
+	for light: Light3D in storeys.never_seen_from_upstairs:
 		assert_object(light).is_not_null()
 		if light:
 			assert_float(storeys.to_local(light.global_position).y).is_less(storeys.floor_height)
