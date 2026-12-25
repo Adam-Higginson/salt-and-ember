@@ -55,6 +55,16 @@ func is_full() -> bool:
 	return _halves == _max_halves
 
 
+## Makes the bar [param hearts] long, if it's shorter. What's added comes full.
+func widen(hearts: int) -> void:
+	var more: int = hearts * HALVES_PER_HEART - _max_halves
+	if more <= 0:
+		return
+	_max_halves += more
+	_halves += more
+	changed.emit(_halves)
+
+
 ## Fills every heart again.
 func refill() -> void:
 	if _halves == _max_halves:

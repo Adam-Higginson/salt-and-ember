@@ -1,5 +1,5 @@
-# Nell asks for three things for supper (#862): what they are, and two coins towards the
-# spice (#1029). Tom's herring is earned; his three coins make up the rest.
+# Nell asks for one thing for supper (#1036): Gran's wild thyme. Clem tells you the rest
+# up at the hives, once you have it (supper_run.dlg).
 # Keep it short. Players who heard a long ask left not knowing what they were getting,
 # so stories go somewhere else.
 ~ start
@@ -11,21 +11,18 @@
 @place player kitchen_ask_player
 @place twin kitchen_ask_twin
 @shot kitchen_three cut
-nell: Shall we make your gran's stew tonight? It wants three things. A herring from Tom, spice from Jo, and her own wild thyme. She'd only ever say, *ask the bees*.
+nell: Shall we make your gran's stew tonight? I've never once got it to taste like hers.
 @shot kitchen_nell_close cut
-nell: Here's two coins towards the spice. Jo wants four for it, so see if Tom has a job for you.
-- (I'll find them.) -> map
+nell: It wants her own wild thyme, and she never would say where she picked it. She'd only ever say, *ask the bees*.
+- (We'll find it.) -> map
 
 # A voyage saved part-way through the old cleaning may have the map or the book.
 ~ map
-? not home_supper_money
-@earn 2
-set home_supper_money
 set home_journal_asked
 set home_bees_told
 ? home_island_map
 -> list
-nell: They're all on my old map. Take it with you.
+nell: The hives are on my old map. Take it with you.
 @hold_up island_map close
 set home_island_map
 narrator: You got the *Island Map*! Press *M* or the *View* button to look at it.
@@ -36,7 +33,7 @@ narrator: You got the *Island Map*! Press *M* or the *View* button to look at it
 ? home_journal
 -> away
 @shot kitchen_clem_close cut
-twin: And here's our journal. I've drawn us a list.
+twin: And here's our journal. I've drawn what goes in the stew.
 set home_journal
 narrator: Press *J* to read it. On a controller, *View* opens the map: press *Y* there for the journal.
 -> away
@@ -95,7 +92,27 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> board
 ? not home_supper_thyme
 -> thyme
+? not home_supper_split
+-> sends
 -> fish
+
+# Home with the thyme before Clem could catch you with the rest of it (#1036).
+~ sends
+? not home_supper_herring and not home_supper_spice
+nell: Now it only wants a herring from Tom, and some of Jo's spice.
+? home_supper_herring
+nell: Now it only wants some of Jo's spice.
+? home_supper_spice
+nell: Now it only wants a herring from Tom.
+? not home_supper_money
+@earn 2
+? not home_supper_money and not home_supper_spice
+nell: Here's two coins towards the spice. Tom may have a job for you, if you're short.
+? not home_supper_money and home_supper_spice
+nell: I'd put two coins by for the spice, and you'd already thought of it. They're yours.
+set home_supper_money
+set home_supper_split
+-> END
 
 # The spice that came from the crab's beach, not from Jo (#906).
 ~ crab_spice
@@ -108,6 +125,9 @@ nell: And past that crab, too. Your gran would have liked to see it.
 -> cooking
 
 ~ fish
+# One thing at a time: nothing about the rest until the thyme's found.
+? not home_supper_split
+-> bag_offer
 ? not home_supper_herring and not home_tom_told
 nell: Tom has herring, down on the promenade.
 ? not home_supper_herring and job_crabs == 2
@@ -118,6 +138,9 @@ nell: Bring Tom's crab pots in for him, off the end of the jetty, and that herri
 nell: Jo has the spice, up at the store.
 ? not home_supper_spice and home_jo_told
 nell: Jo's crate is still down on the west beach, crab and all.
+-> bag_offer
+
+~ bag_offer
 ? not has_cleaning_bag
 -> offer
 -> END
@@ -165,6 +188,9 @@ nell: Oh, that's the one. I can smell it from here. Where did you find it?
 ~ patch_told
 nell: She always said she was going up to see to the bees. All those years, and it was just over the edge.
 nell: Will you take me up there tomorrow?
+# Clem isn't in here while they're off after the spice (#1036).
+? home_clem_off and not home_supper_herring and not home_supper_spice
+-> cooking
 twin: We'll all go.
 -> cooking
 
@@ -175,6 +201,8 @@ twin: We'll all go.
 nell: I'll see Tom gets the launchers and his net back, love.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
+? not home_supper_cut
+twin: Let's get it just right. When Gran's stew came out perfect, I'd still be warm from it at bedtime.
 ? else
 nell: Come over to the range, love. The stock's ready for you now.
 -> END

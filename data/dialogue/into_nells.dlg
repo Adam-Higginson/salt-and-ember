@@ -13,6 +13,9 @@
 -> empty
 @show nell
 @place nell kitchen_nell
+# Clem has run off to the west beach for the spice (#1036).
+? home_clem_off and not home_supper_herring and not home_supper_spice
+-> empty
 @show twin
 ? home_journal_asked
 -> helping

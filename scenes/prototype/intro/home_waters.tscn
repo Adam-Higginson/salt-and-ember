@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://bb4sf4mfhtahf"]
 
+[ext_resource type="Script" path="res://scripts/intro/clem_comes_along.gd" id="1036_clem"]
+[ext_resource type="Script" path="res://scripts/intro/warm_stew.gd" id="1036_stew"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/kite_post.tscn" id="908_post"]
 [ext_resource type="Script" path="res://scripts/player/toys.gd" id="908_toys"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/fishing_cove.tscn" id="905_cove"]
@@ -629,6 +631,27 @@ dof_blur_far_enabled = true
 dof_blur_far_distance = 5.5
 dof_blur_far_transition = 4.0
 dof_blur_amount = 0.1
+
+[sub_resource type="Curve3D" id="Clem_hives"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 17.5, 10.13, 23.3, 0, 0, 0, 0, 0, 0, 19.6, 9.4, 24.4, 0, 0, 0, 0, 0, 0, 22.4, 9.8, 26.1, 0, 0, 0, 0, 0, 0, 24.3, 9.8, 26.9, 0, 0, 0, 0, 0, 0, 27, 9.8, 30, 0, 0, 0, 0, 0, 0, 28.4, 9.8, 31.4, 0, 0, 0, 0, 0, 0, 30, 10.6, 36.7, 0, 0, 0, 0, 0, 0, 34.2, 13, 45, 0, 0, 0, 0, 0, 0, 35.8, 15.6, 53.3, 0, 0, 0, 0, 0, 0, 39.8, 16.4, 53.6, 0, 0, 0, 0, 0, 0, 41.2, 16.4, 58.8, 0, 0, 0, 0, 0, 0, 44.5, 17.6, 62.5, 0, 0, 0, 0, 0, 0, 46.5, 19.5, 66.6, 0, 0, 0, 0, 0, 0, 45.6, 19.5, 69.6, 0, 0, 0, 0, 0, 0, 24, 29.4, 71.3, 0, 0, 0, 0, 0, 0, 22, 31.2, 80.6, 0, 0, 0, 0, 0, 0, 20.9, 31, 83.2, 0, 0, 0, 0, 0, 0, 22.4, 30.6, 87, 0, 0, 0, 0, 0, 0, 25.9, 29.7, 88, 0, 0, 0, 0, 0, 0, 27, 29.6, 90, 0, 0, 0, 0, 0, 0, 26, 29, 92, 0, 0, 0, 0, 0, 0, 24.4, 28.6, 95),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 22
+
+[sub_resource type="Curve3D" id="Clem_beach"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 17.5, 10.13, 23.3, 0, 0, 0, 0, 0, 0, 24.2, 7.05, 22.5, 0, 0, 0, 0, 0, 0, 28.3, 5.49, 26.7, 0, 0, 0, 0, 0, 0, 31.7, 3.5, 22.5, 0, 0, 0, 0, 0, 0, 35.2, 1.6, 16.6, 0, 0, 0, 0, 0, 0, 33.4, 1.62, 14, 0, 0, 0, 0, 0, 0, 32.4, 1.62, 12, 0, 0, 0, 0, 0, 0, 29, 1.62, 10, 0, 0, 0, 0, 0, 0, 16.8, 1.62, 10, 0, 0, 0, 0, 0, 0, 14, 1.62, 12.7, 0, 0, 0, 0, 0, 0, 12, 1.6, 12.1, 0, 0, 0, 0, 0, 0, 8, 1.6, 10.4, 0, 0, 0, 0, 0, 0, 4.6, 1.6, 10.2, 0, 0, 0, 0, 0, 0, 1, 2.8, 11, 0, 0, 0, 0, 0, 0, -5, 3.3, 10.4, 0, 0, 0, 0, 0, 0, -8.6, 2.4, 8.8, 0, 0, 0, 0, 0, 0, -9.6, 1.8, 7.6, 0, 0, 0, 0, 0, 0, -13, 0.4, 7.6, 0, 0, 0, 0, 0, 0, -14.6, 0.15, 7.1, 0, 0, 0, 0, 0, 0, -16.4, 0.25, 7.2, 0, 0, 0, 0, 0, 0, -17.4, 0.6, 8.2, 0, 0, 0, 0, 0, 0, -18.4, 0.9, 9.1, 0, 0, 0, 0, 0, 0, -20.2, 1.8, 10, 0, 0, 0, 0, 0, 0, -21.8, 2.8, 10.8, 0, 0, 0, 0, 0, 0, -24.4, 4.4, 12.8, 0, 0, 0, 0, 0, 0, -29, 4.5, 17, 0, 0, 0, 0, 0, 0, -33, 4, 18, 0, 0, 0, 0, 0, 0, -38, 4, 23, 0, 0, 0, 0, 0, 0, -40.2, 3.9, 24.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 29
+
+[sub_resource type="Curve3D" id="Clem_nells"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 17.5, 10.13, 23.3, 0, 0, 0, 0, 0, 0, 13.3, 14.37, 31.7, 0, 0, 0, 0, 0, 0, 5, 14.29, 30.3, 0, 0, 0, 0, 0, 0, -6.7, 14.29, 31.7, 0, 0, 0, 0, 0, 0, -16.7, 14.29, 33.3, 0, 0, 0, 0, 0, 0, -21.6, 14.29, 29.8, 0, 0, 0, 0, 0, 0, -24.6, 14.3, 31.4),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
 
 [sub_resource type="Curve3D" id="Curve3D_NellsWay"]
 _data = {
@@ -1547,6 +1570,31 @@ transform = Transform3D(-0.43283314, -0.23556489, 0.8701521, 0, 0.9652547, 0.261
 [node name="CottageStep" type="Marker3D" parent="." unique_id=198928124]
 editor_description = "Where you stand when you come out of the kitchen (#299): on the cottage doorstep, facing out (this marker's -Z)."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 1.7, 18.6)
+
+[node name="ClemComesAlong" type="Node3D" parent="." node_paths=PackedStringArray("player", "twin", "house")]
+editor_description = "Where Clem runs with you for the supper things (#1036). Three lines from the bend above Tom's steps; keep their first points together. Drag the points to move the way; the last point of each is where Clem waits. The people and the steps in the way are not avoided."
+script = ExtResource("1036_clem")
+player = NodePath("../Player")
+twin = NodePath("../Islanders/Twin")
+house = NodePath("../NellsCottage")
+
+[node name="ToHives" type="Path3D" parent="ClemComesAlong"]
+curve = SubResource("Clem_hives")
+
+[node name="ToBeach" type="Path3D" parent="ClemComesAlong"]
+curve = SubResource("Clem_beach")
+
+[node name="ToNells" type="Path3D" parent="ClemComesAlong"]
+curve = SubResource("Clem_nells")
+
+[node name="Toms" type="Marker3D" parent="ClemComesAlong"]
+editor_description = "Where Clem waits for you at Tom's: the nearest point to this on the way to the beach."
+position = Vector3(35.2, 1.6, 16.6)
+
+[node name="WarmStew" type="Node" parent="." node_paths=PackedStringArray("player")]
+editor_description = "One more heart for the night, after a stew made just right (#1036)."
+script = ExtResource("1036_stew")
+player = NodePath("../Player")
 
 [node name="NellsWay" type="Path3D" parent="." groups=["routes"]]
 editor_description = "The way your twin will lead you to Nell's cottage (@lead twin nells_way; not used by the film yet): off the bench, up the steps, along the top and over the mill bridge to her door. It follows the island's own paths (JettyToSummit, then ToCottage3), and its last stretch comes straight in to the foot of her doorstep, because your twin ends facing the way it points: at the door. Drag its points to change the way."

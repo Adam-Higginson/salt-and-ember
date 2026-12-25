@@ -238,6 +238,11 @@ narrator: You got a *Spice Packet*! For Gran's stew.
 narrator: Only a nip. It doesn't like being walked up to.
 -> END
 
+# After a stew made just right (WarmStew, #1036).
+~ stew_warms
+narrator: Gran's stew has warmed you right through. You have an *extra heart* for tonight!
+-> END
+
 ~ thyme_stone
 narrator: One edge of the stone is worn smooth. If you sit here, you can see every boat that comes round the headland.
 -> END
