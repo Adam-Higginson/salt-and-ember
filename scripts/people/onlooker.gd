@@ -392,7 +392,7 @@ func _look(at: Node3D) -> void:
 	var model: CharacterModel = null if animator == null else animator.character
 	if at == null or model == null:
 		return
-	if is_instance_valid(model.watch) and model.watch != _watching \
+	if not crewmate.looks_up and is_instance_valid(model.watch) and model.watch != _watching \
 			and model.watch.get_instance_id() != _letting_go:
 		return
 	model.watch = at

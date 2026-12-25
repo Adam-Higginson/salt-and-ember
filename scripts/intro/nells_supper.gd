@@ -108,6 +108,8 @@ func _leave() -> void:
 	_twin.head.keeps_out_of_chatter = false
 	_nell.head.keeps_out_of_chatter = false
 	_twin.hands_full = false
+	_nell.looks_up = false
+	_twin.looks_up = false
 	_clem_walk.stop()
 	if _task != Task.WAITING:
 		_nell_walk.stop()
@@ -141,6 +143,8 @@ func _ended(tree_id: StringName) -> void:
 		_inside = true
 		_nell.head.keeps_out_of_chatter = true
 		_twin.head.keeps_out_of_chatter = true
+		_nell.looks_up = true
+		_twin.looks_up = true
 		_nell.talk = &"nells_journal"
 		_steam.show()
 		if Game.dialogue.is_set(&"home_journal_asked"):
@@ -256,6 +260,9 @@ func _help(delta: float) -> void:
 	var hand: Vector3 = _twin.to_global(Vector3(-0.15, 1.03, -0.46))
 	match _task:
 		Task.SHELF:
+			# Turned to something that hit them, they'd reach away from the bread.
+			if Onlooker.is_busy_reacting(_twin) or _twin.is_turned_away():
+				_elapsed = 0.0
 			if not _clem_walk.is_walking and _elapsed > 0.4:
 				_task = Task.PICK_UP
 				_helper.reach_for = _bread
@@ -297,8 +304,9 @@ func _is_startled(delta: float) -> bool:
 	if Onlooker.is_busy_reacting(_nell):
 		if not _startled:
 			_startled = true
-			# Her head is free to turn to it.
-			_cook.watch = null
+			# Her head is free to turn to it, if it hasn't already.
+			if _cook.watch == _pot or _cook.watch == _target:
+				_cook.watch = null
 			_spoon.hide()
 			if is_instance_valid(_fingers):
 				_fingers.amount = 0.0

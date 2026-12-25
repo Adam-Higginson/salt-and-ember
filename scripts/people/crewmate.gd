@@ -43,6 +43,9 @@ var at_ease: bool = false
 ## They carry something no [HandClasp] is holding for them, which would be left
 ## hanging if they swung round: startled, only their head turns.
 var hands_full: bool = false
+## They only look at their work: startled, they look up from it at once, rather
+## than keeping their eyes where a script has put them.
+var looks_up: bool = false
 
 ## The way the model is turning to face, as a turn about the up axis in the
 ## body's own space. 0 is the way they stand when left alone.

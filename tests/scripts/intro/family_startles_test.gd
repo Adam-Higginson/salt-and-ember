@@ -11,6 +11,26 @@ func test_nell_and_clem_start_at_the_knife_in_her_kitchen() -> void:
 				.contains_exactly([Commotion.Kind.KNIFE])
 
 
+func test_they_start_at_the_knife_and_look_up_at_a_hit_while_supper_is_on() -> void:
+	# As it is once Nell has given you the knife: she goes between board and
+	# range, and Clem has the bread down.
+	var flags: Array[StringName] = SHOPPED.duplicate()
+	flags.append(&"home_journal_asked")
+	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
+	for person: Crewmate in [twin(), nell()]:
+		var seen: Array[Commotion.Kind] = await _swing_beside(person)
+		assert_array(seen).override_failure_message("%s took no notice" % person.name) \
+				.contains_exactly([Commotion.Kind.KNIFE])
+		# A hit gives no warning, and they still look round from their work.
+		var model: CharacterModel = (person.get_node(^"Animator") as CrewAnimator).character
+		Onlooker.of(person).react(Commotion.Kind.STRUCK, null, false)
+		if model != null:
+			assert_object(model.watch).is_same(player())
+			await ticks(10)
+			assert_object(model.watch).is_same(player())
+		await ticks(400)
+
+
 func test_nell_starts_at_the_knife_on_the_quay_at_bedtime() -> void:
 	var flags: Array[StringName] = FED.duplicate()
 	flags.append_array(WOOD)
@@ -22,7 +42,7 @@ func test_nell_starts_at_the_knife_on_the_quay_at_bedtime() -> void:
 
 
 # Swings it a step in front of them, and says what they made of it and that
-# they cried out.
+# somebody cried out.
 func _swing_beside(person: Crewmate) -> Array[Commotion.Kind]:
 	var onlooker: Onlooker = Onlooker.of(person)
 	var seen: Array[Commotion.Kind] = []
@@ -34,8 +54,9 @@ func _swing_beside(person: Crewmate) -> Array[Commotion.Kind]:
 	await ticks(2)
 	Commotion.swing(get_tree(), player().global_position)
 	await ticks(20)
-	assert_bool(onlooker.is_speaking()) \
-			.override_failure_message("%s said nothing" % person.name).is_true()
+	# One speaks at a time, so standing together either of them may have the line.
+	assert_bool(Onlooker.anybody_speaking(get_tree())) \
+			.override_failure_message("nobody spoke up beside %s" % person.name).is_true()
 	onlooker.reacted.disconnect(note)
 	# Out of reach of whatever story waits where they stand.
 	player().global_position = came_from
