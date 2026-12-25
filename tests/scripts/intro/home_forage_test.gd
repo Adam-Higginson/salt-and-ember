@@ -93,10 +93,10 @@ func test_sold_bushes_stay_bare_and_unsold_ones_grow_back_on_loading() -> void:
 
 
 # You choose what to spend on (#908), so an empty purse must never cost you the supper:
-# each thing is somewhere for nothing. And nothing can be bought or sold without end.
+# each thing is somewhere for nothing (the herring for Tom's pots, #1029). And nothing can be bought or sold without end.
 func test_an_empty_purse_still_gets_everything_and_nothing_pays_for_ever() -> void:
 	_send_shopping()
-	for free: NodePath in [^"CoveShore/NetRack", ^"CrabBeach", ^"AskTheBees"]:
+	for free: NodePath in [^"SideJobs/CrabPots", ^"CrabBeach", ^"AskTheBees"]:
 		assert_object(_world.get_node_or_null(free)).is_not_null()
 	for shop: Shop in [Shop.load_shop(&"general_store"), Shop.load_shop(&"fishmonger")]:
 		for row: ShopStock in shop.stock:
@@ -113,7 +113,7 @@ func test_an_empty_purse_still_gets_everything_and_nothing_pays_for_ever() -> vo
 						"Tom would buy %s for ever" % want.item).is_true()
 
 
-func test_nells_six_coins_come_once_and_wont_buy_both() -> void:
+func test_nells_coins_come_once_and_with_toms_pay_for_the_spice() -> void:
 	Game.dialogue.set_flag(&"home_journal_shared")
 	var talk: Conversation = _world.walk.conversation
 	assert_int(Game.pockets.coins).is_equal(0)
@@ -121,32 +121,44 @@ func test_nells_six_coins_come_once_and_wont_buy_both() -> void:
 		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"map")).is_true()
 		await _hear_out(talk)
 	var purse: int = Game.pockets.coins
-	var fish: int = Shop.load_shop(&"fishmonger").row_for(&"herring").price
 	var spice: int = Shop.load_shop(&"general_store").row_for(&"spice_packet").price
-	assert_int(purse).is_greater_equal(maxi(fish, spice))
-	assert_int(purse).is_less(fish + spice)
+	assert_int(purse).is_between(1, spice - 1)
+	assert_int(purse + SideJob.find(get_tree(), &"crabs").pays).is_greater_equal(spice)
 
 
-func test_every_job_can_be_had_and_paid_before_supper() -> void:
+# Nell's herring can only be earned (#1029): the counter stays shut until it has been.
+func test_toms_counter_opens_once_his_pots_are_in() -> void:
 	_send_shopping()
-	# Tom hands Nell's herring over before he talks about anything else.
-	Game.dialogue.set_flag(Shopping.HERRING)
+	var player: Player3D = _world.walk.player
+	var talk: Conversation = _world.walk.conversation
+	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
+	Game.pockets.earn(20)
+	# Something else in hand, as anybody who has been picking berries has.
+	player.toolbar.add(ItemInstance.new(Catalog.load_default().find_item(&"onion")))
+	for time: int in 2:
+		assert_bool(counter.visit(player)).is_true()
+		await _ask_about(talk, "fetch")
+		await physics_ticks(_runner, 4)
+		assert_bool(counter.is_open()).is_false()
+		assert_object(player.toolbar.selected_tool()).is_same(Grapple.TOOL)
+		assert_bool(Shopping.has_herring(Game.dialogue)).is_false()
+	SideJob.find(get_tree(), &"crabs").finish()
+	assert_bool(counter.visit(player)).is_true()
+	await _ask_about(talk, "fetch")
+	assert_bool(Shopping.has_herring(Game.dialogue)).is_true()
+	assert_int(Game.pockets.coins).is_equal(23)
+	assert_bool(counter.visit(player)).is_true()
+	await _hear_out(talk)
+	await physics_ticks(_runner, 4)
+	assert_bool(counter.is_open()).is_true()
+	counter.display.close()
+	await physics_ticks(_runner, 4)
+
+
+func test_clems_boat_can_be_found_first_and_paid_for_after() -> void:
+	_send_shopping()
 	var talk: Conversation = _world.walk.conversation
 	var player: Player3D = _world.walk.player
-	var givers: Dictionary[StringName, NodePath] = {
-		&"crabs": ^"Islanders/Fisherman",
-	}
-	for id: StringName in givers:
-		var who: Crewmate = _world.get_node(givers[id]) as Crewmate
-		var job: SideJob = SideJob.find(get_tree(), id)
-		assert_bool(who.is_present()).is_true()
-		await _ask_for_work(talk, who, player)
-		assert_int(job.state()).override_failure_message("%s wasn't offered" % id).is_equal(
-				SideJob.State.TAKEN)
-		job.finish()
-		await _ask_for_work(talk, who, player)
-		assert_int(job.state()).override_failure_message("%s wasn't paid" % id).is_equal(
-				SideJob.State.PAID)
 	# Clem's boat is found first and asked about after: nobody sends you for it.
 	var boat: SideJob = SideJob.find(get_tree(), &"boat")
 	boat.finish()
@@ -193,9 +205,9 @@ func _ask_about(talk: Conversation, what: String) -> void:
 	assert_bool(talk.is_active()).is_false()
 
 
-# They say what it costs and where to get it for nothing, once, and then the counter opens
+# She says what it costs and where to get it for nothing, once, and then the counter opens
 # (#908). Bought, it's put by for Nell, however full your hands are.
-func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
+func test_jo_says_the_price_once_and_puts_by_what_you_buy() -> void:
 	_send_shopping()
 	var player: Player3D = _world.walk.player
 	var talk: Conversation = _world.walk.conversation
@@ -205,7 +217,7 @@ func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
 	assert_int(Game.pockets.coins).is_equal(0)
 	var state: DialogueState = Game.dialogue
 	var counters: Dictionary[StringName, NodePath] = {
-		Shopping.SPICE: ^"GeneralStore/Counter3D", Shopping.HERRING: ^"Promenade/Fishmonger/Browse",
+		Shopping.SPICE: ^"GeneralStore/Counter3D",
 	}
 	for sale: StringName in counters:
 		var counter: ShopCounter = _world.get_node(counters[sale]) as ShopCounter
@@ -216,7 +228,7 @@ func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
 		assert_bool(state.is_set(sale)).is_false()
 		assert_bool(counter.is_open()).is_true()
 		assert_bool(counter.shop.has_errand(state)).is_false()
-		var item: StringName = &"spice_packet" if sale == Shopping.SPICE else &"herring"
+		var item: StringName = &"spice_packet"
 		var buying: ShopSession = ShopSession.new(counter.shop)
 		buying.player = player
 		assert_int(buying.buy(item)).is_equal(ShopSession.Result.TOO_POOR)
@@ -235,7 +247,6 @@ func test_tom_and_jo_say_the_price_once_and_put_by_what_you_buy() -> void:
 		await physics_ticks(_runner, 4)
 		assert_bool(player.controls_enabled).is_true()
 	assert_bool(state.is_set(&"home_lamp")).is_true()
-	assert_bool(Shopping.is_done(state)).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
 
 
@@ -292,25 +303,6 @@ func _send_shopping() -> void:
 			&"home_at_nells", &"home_cottage_visit", &"home_bees_told", &"has_chefs_knife",
 			&"home_family_supper"]:
 		Game.dialogue.set_flag(flag)
-
-
-func _ask_for_work(talk: Conversation, who: Crewmate, player: Player3D) -> void:
-	assert_bool(talk.begin(who.talk, player, who)).is_true()
-	var asked: bool = false
-	for i: int in 200:
-		if not talk.is_active():
-			return
-		if talk.choices_waiting() > 0:
-			var texts: PackedStringArray = talk.choice_texts()
-			var pick: int = texts.size() - 1
-			for t: int in texts.size():
-				if not asked and texts[t].contains("needs a hand"):
-					pick = t
-			asked = true
-			talk.move_choice(pick - talk.selected_choice())
-		talk.press()
-		await physics_ticks(_runner, 2)
-	assert_bool(talk.is_active()).is_false()
 
 
 # Reads to the end. Returns whether anybody said anything.

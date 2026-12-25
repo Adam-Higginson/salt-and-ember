@@ -346,8 +346,10 @@ func test_something_sweet_a_hook_or_the_thyme_itself_gets_you_past_the_bees() ->
 	await physics_ticks(_runner, 20)
 	assert_bool(_bees.swarm.lets_you_pick()).is_false()
 
-	(_world.get_node(^"Launchers/Board") as LauncherBoard).take()
-	await _hush()
+	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
+	for slot: int in Toolbar.SLOT_COUNT:
+		if player.toolbar.get_tool(slot) == Grapple.TOOL:
+			player.toolbar.select(slot)
 	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
 	_runner.simulate_action_press("interact")
 	for i: int in 25:
@@ -533,10 +535,10 @@ func _check_any_lit_flame_lights_heather() -> void:
 	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
 	assert_bool(thrower.can_throw()).is_true()
 	assert_str(detector.tool_prompt()).is_empty()
-	# By the lamp at the mill, which has its own thing to do, Use still lights it.
-	var board: Node3D = _world.get_node(^"Launchers/Board/Lantern") as Node3D
-	place_player_3d(_runner, Vector3(board.global_position.x, 14.35,
-			board.global_position.z - 1.2))
+	# By the lamp on the launchers' board, which has its own thing to do, Use still lights it.
+	var board: Node3D = _world.get_node(^"Launchers/Board") as Node3D
+	place_player_3d(_runner, board.to_global(Vector3(0.0, 0.2, 1.2)))
+	player.face_towards(board.global_position)
 	await physics_ticks(_runner, 30)
 	assert_bool(_bees.can_light_here(player)).is_true()
 	assert_str(detector.tool_prompt()).is_equal("Light the heather")
@@ -581,33 +583,24 @@ func _check_the_view_tilts_up() -> void:
 
 func _check_the_words_above_the_toolbar() -> void:
 	var hint: KeyHint = _world.get_node(^"Meter/KeyHint") as KeyHint
-	var board: LauncherBoard = _world.get_node(^"Launchers/Board") as LauncherBoard
 	var player: Player3D = _walk.player
 	# Nothing to say in the middle of nowhere.
 	place_player_3d(_runner, Vector3(0.0, 500.0, 0.0))
-	assert_str(board.hud_hint()).is_empty()
 	assert_str(hint.wanted()).is_empty()
-	# Beside the peg, with the launchers still on it.
-	place_player_3d(_runner, board.global_position + Vector3(1.0, 0.5, 1.0))
-	assert_bool(board.is_taken()).is_false()
-	assert_str(board.hud_hint()).is_not_empty()
-	assert_str(String(board.hud_hint_action())).is_empty()
-	assert_str(hint.wanted()).is_equal(board.hud_hint())
-	# Not with heather in hand, when it has its own to say, and one of them speaks.
+	place_player_3d(_runner, Vector3(-15.9, 14.4, 34.2))
+	# Heather in hand has its own to say.
 	_bees.smoke.put_out()
 	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
 	for slot: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = player.toolbar.get_item(slot)
 		if held != null and held.item.id == &"heather":
 			player.toolbar.select(slot)
-	assert_str(board.hud_hint()).is_empty()
 	assert_str(hint.wanted()).is_equal(_bees.hud_hint())
 	# Never over a conversation.
 	assert_bool(_walk.conversation.play(&"look", player, &"thyme_patch")).is_true()
 	assert_str(hint.wanted()).is_empty()
 	await _hush()
 	Game.dialogue.set_flag(&"home_thyme_found")
-	assert_str(board.hud_hint()).is_empty()
 
 
 # Pressed for real: the hive is in focus, and the net still swings.
@@ -689,11 +682,12 @@ func _check_an_aim_already_begun() -> void:
 
 func _check_landing_on_the_first_ring() -> void:
 	var player: Player3D = _walk.player
-	var board: LauncherBoard = _world.get_node(^"Launchers/Board") as LauncherBoard
 	place_player_3d(_runner, Vector3(-15.9, 14.4, 34.2))
 	await physics_ticks(_runner, 10)
-	assert_bool(board.take()).is_true()
-	await _hush()
+	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
+	for slot: int in Toolbar.SLOT_COUNT:
+		if player.toolbar.get_tool(slot) == Grapple.TOOL:
+			player.toolbar.select(slot)
 	var first: Grip = _world.get_node(^"Launchers/Grips/AboveTheMill") as Grip
 	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
 	assert_bool(hook.fire_at(first.caught(player))).is_true()

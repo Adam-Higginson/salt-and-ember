@@ -21,6 +21,11 @@ const SCRIPT: StringName = &"look"
 ## The sections of look.dlg for looking at it, and for taking it.
 @export var looked: StringName = &""
 @export var taken: StringName = &""
+## Whether somebody hands it over in a conversation (Tom, #1029), so that it can only be
+## looked at here.
+@export var handed_over: bool = false
+## Whether they have it by them for the hour, so there's nothing hanging here until it's back.
+@export var kept_by_them: bool = false
 
 @onready var _hung: Node3D = $Hung
 @onready var _reach: Interactable3D = $Reach
@@ -34,6 +39,17 @@ func _ready() -> void:
 	_refresh()
 
 
+## Puts [param wanted] in [param who]'s hand if it's on their toolbar. Returns whether it is.
+static func take_up(who: Player3D, wanted: HandTool) -> bool:
+	if who == null:
+		return false
+	for i: int in Toolbar.SLOT_COUNT:
+		if who.toolbar.get_tool(i) == wanted:
+			who.toolbar.select(i)
+			return true
+	return false
+
+
 ## Whether it's the hour for it.
 func is_free() -> bool:
 	return Game.dialogue.is_set(FROM) and not Game.dialogue.is_set(UNTIL)
@@ -44,9 +60,9 @@ func is_taken() -> bool:
 
 
 func prompt() -> String:
-	if is_taken():
+	if is_taken() or not _hung.visible:
 		return ""
-	if not is_free():
+	if handed_over or not is_free():
 		return "Look at %s" % called
 	return "Your toolbar is full" if player.toolbar.is_full() else "Take %s" % called
 
@@ -54,10 +70,14 @@ func prompt() -> String:
 ## Takes it down, or only looks if it isn't the time. Returns whether it was taken.
 func take() -> bool:
 	var talk: Conversation = Conversation.find(self)
-	if is_taken() or talk == null or talk.is_active() or (is_free() and player.toolbar.is_full()):
+	if is_taken() or talk == null or talk.is_active():
 		return false
-	if not is_free():
+	if handed_over or not is_free():
+		if not _hung.visible:
+			return false
 		talk.play(SCRIPT, player, looked)
+		return false
+	if player.toolbar.is_full():
 		return false
 	Game.dialogue.set_flag(tool.owned_flag)
 	for i: int in Toolbar.SLOT_COUNT:
@@ -70,8 +90,11 @@ func take() -> bool:
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	if flag == UNTIL and value > 0:
 		_put_back()
-	elif flag == tool.owned_flag:
+	elif flag == tool.owned_flag or flag == FROM:
 		_refresh()
+		if handed_over and flag == tool.owned_flag and value > 0:
+			# Once the player has been given it.
+			take_up.call_deferred(player, tool)
 
 
 func _put_back() -> void:
@@ -79,7 +102,8 @@ func _put_back() -> void:
 		if player.toolbar.get_tool(i) == tool:
 			player.toolbar.set_tool(i, null)
 	Game.dialogue.clear(tool.owned_flag)
+	_refresh()
 
 
 func _refresh() -> void:
-	_hung.visible = not is_taken()
+	_hung.visible = not is_taken() and not (kept_by_them and is_free())

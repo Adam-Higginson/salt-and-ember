@@ -628,11 +628,11 @@ script = ExtResource("snap")
 sink = 0.05
 
 [node name="MapLandmark" type="Marker3D" parent="."]
-editor_description = "The fish drawn on your map when Nell sends you for the supper things."
+editor_description = "The fish drawn on your map once his crab pots are in, when he lends you his net."
 position = Vector3(-14.5, 0.8, 8)
 script = ExtResource("mark")
 display_name = "Tom's cove"
 illustration = ExtResource("fish")
 size_on_page = 30.0
 follow_rotation = false
-marked_when = &"home_family_supper"
+marked_when = &"home_pot_far"

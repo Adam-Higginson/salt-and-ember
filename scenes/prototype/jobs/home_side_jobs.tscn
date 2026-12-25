@@ -2,13 +2,18 @@
 
 [ext_resource type="Script" path="res://scripts/jobs/side_job.gd" id="1_job"]
 [ext_resource type="Script" path="res://scripts/jobs/haul.gd" id="2_haul"]
-[ext_resource type="Script" path="res://scripts/jobs/dropoff.gd" id="3_dropoff"]
+[ext_resource type="Script" path="res://scripts/jobs/runaway_pot.gd" id="13_pot"]
+[ext_resource type="Script" path="res://scripts/jobs/crab_pots.gd" id="14_pots"]
+[ext_resource type="Script" path="res://scripts/story/shown_while.gd" id="15_while"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="16_painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/pot_rock.glb" id="17_rock"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/grip.tscn" id="18_grip"]
+[ext_resource type="Script" path="res://scripts/sea/keep_clear.gd" id="19_clear"]
 [ext_resource type="Script" path="res://scripts/cutscene/job_cues.gd" id="4_cues"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="5_reach"]
 [ext_resource type="Script" path="res://scripts/terrain/ground_snap.gd" id="7_snap"]
 [ext_resource type="Script" path="res://ui/purse_chip.gd" id="8_chip"]
 [ext_resource type="Script" path="res://scripts/data/item.gd" id="12_item"]
-[ext_resource type="Resource" path="res://data/items/crab.tres" id="9_crab"]
 [ext_resource type="Resource" path="res://data/items/toy_boat.tres" id="11_boat"]
 
 [ext_resource type="PackedScene" path="res://scenes/props/home/creel_arm.tscn" id="CreelArm"]
@@ -37,8 +42,15 @@ roughness = 1.0
 [sub_resource type="BoxShape3D" id="PotReach"]
 size = Vector3(1.4, 1.4, 1.4)
 
-[sub_resource type="BoxShape3D" id="BasketReach"]
-size = Vector3(1.6, 1.4, 1.6)
+[sub_resource type="CylinderShape3D" id="RockTop"]
+height = 3.0
+radius = 2.75
+
+[sub_resource type="SphereShape3D" id="RockShoulder"]
+radius = 1.1
+
+[sub_resource type="BoxShape3D" id="WedgedReach"]
+size = Vector3(2.4, 2.4, 2.4)
 
 [sub_resource type="BoxShape3D" id="BoatReach"]
 size = Vector3(1.4, 1.2, 1.4)
@@ -62,14 +74,34 @@ takes_item = &"toy_boat"
 [node name="Cues" type="Node" parent="."]
 editor_description = "Answers the dialogue cues @give <item> and @pay <job> (JobCues). `items` are the things @give can hand over."
 script = ExtResource("4_cues")
-items = Array[ExtResource("12_item")]([ExtResource("9_crab"), ExtResource("11_boat")])
+items = Array[ExtResource("12_item")]([ExtResource("11_boat")])
 
 [node name="PurseChip" type="CanvasLayer" parent="."]
 editor_description = "Shows the purse at the top right when the coins change (PurseChip)."
 script = ExtResource("8_chip")
 
 [node name="CrabPots" type="Node3D" parent="."]
-editor_description = "The fisherman's two crab pots, at the end of the jetty (his job: crabs). Interact hauls a pot up: you get a Crab to hold."
+editor_description = "Tom's two crab pots, at the end of the jetty (his job: crabs, #1029). Reach for one and the crab swims off with it. Pot1 waits in the water to be hooked. Pot2 makes off along RouteToTheRock and wedges behind the rock, so you follow with the rings. With both in, Tom owes you."
+script = ExtResource("14_pots")
+
+[node name="Stand1" type="Marker3D" parent="CrabPots"]
+editor_description = "Where the first pot stands once it's in."
+transform = Transform3D(0.96, 0, 0.28, 0, 1, 0, -0.28, 0, 0.96, 36.95, 1.05, 6.4)
+
+[node name="Stand2" type="Marker3D" parent="CrabPots"]
+transform = Transform3D(0.98, 0, -0.2, 0, 1, 0, 0.2, 0, 0.98, 36.95, 1.05, 7.3)
+
+[node name="RouteToTheRock" type="Node3D" parent="CrabPots"]
+editor_description = "The way the big crab makes off with the second pot: round the seaward side of the rock, and up onto the ledge behind it."
+
+[node name="Out" type="Marker3D" parent="CrabPots/RouteToTheRock"]
+position = Vector3(44, 0, -2.6)
+
+[node name="Round" type="Marker3D" parent="CrabPots/RouteToTheRock"]
+position = Vector3(50.5, 0, -4.6)
+
+[node name="Ledge" type="Marker3D" parent="CrabPots/RouteToTheRock"]
+position = Vector3(51.95, 0.75, 0.3)
 
 [node name="PortArm" parent="CrabPots" instance=ExtResource("CreelArm")]
 position = Vector3(36.745, 1.202, 3.6)
@@ -77,14 +109,20 @@ position = Vector3(36.745, 1.202, 3.6)
 [node name="StarboardArm" parent="CrabPots" instance=ExtResource("CreelArm")]
 position = Vector3(38.94, 1.202, 3.6)
 
-[node name="Pot1" type="Node3D" parent="CrabPots"]
+[node name="Pot1" type="Node3D" parent="CrabPots" node_paths=PackedStringArray("stand")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.0, 1.2, 3.6)
-script = ExtResource("2_haul")
-item = ExtResource("9_crab")
+script = ExtResource("13_pot")
+flag = &"home_pot_near"
+stand = NodePath("../Stand1")
 prompt_text = "Haul up the crab pot"
 
 [node name="Cage" parent="CrabPots/Pot1" instance=ExtResource("HangingPot")]
 position = Vector3(-0.255, -0.098, 0)
+
+[node name="Crab" type="Node3D" parent="CrabPots/Pot1"]
+script = ExtResource("Model")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.3, 0.3, 0.3)
 
 [node name="Reach" type="Area3D" parent="CrabPots/Pot1"]
 script = ExtResource("5_reach")
@@ -94,14 +132,25 @@ focus_height = 1.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("PotReach")
 
-[node name="Pot2" type="Node3D" parent="CrabPots"]
+[node name="Pot2" type="Node3D" parent="CrabPots" node_paths=PackedStringArray("stand", "after", "route")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.9, 1.2, 3.6)
-script = ExtResource("2_haul")
-item = ExtResource("9_crab")
-prompt_text = "Haul up the crab pot"
+script = ExtResource("13_pot")
+flag = &"home_pot_far"
+stand = NodePath("../Stand2")
+after = NodePath("../Pot1")
+route = [NodePath("../RouteToTheRock/Out"), NodePath("../RouteToTheRock/Round"), NodePath("../RouteToTheRock/Ledge")]
+follow_text = "It's behind the rock. Hold, aim at the gold ring and fire"
+prompt_text = "Haul up the big crab pot"
+swims_to = Vector3(4, 0, -4)
+pulls = 2
 
 [node name="Cage" parent="CrabPots/Pot2" instance=ExtResource("HangingPot")]
 position = Vector3(0.04, -0.098, 0)
+
+[node name="Crab" type="Node3D" parent="CrabPots/Pot2"]
+script = ExtResource("Model")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.46, 0.46, 0.46)
 
 [node name="Reach" type="Area3D" parent="CrabPots/Pot2"]
 script = ExtResource("5_reach")
@@ -109,41 +158,82 @@ focus_height = 1.0
 
 [node name="Shape" type="CollisionShape3D" parent="CrabPots/Pot2/Reach"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-shape = SubResource("PotReach")
+shape = SubResource("WedgedReach")
 
-[node name="CrabBarrel" type="Node3D" parent="." node_paths=PackedStringArray("shown")]
-editor_description = "Tom's barrel, beside his fish counter (his job: crabs). Hold a crab and press Use to put it in; with both in, he owes you. It stands on the paved quay, so no GroundSnap. Shown lists what appears as each one goes in."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.75, 1.62, 12.75)
-script = ExtResource("3_dropoff")
-accepts = &"crab"
-needed = 2
-job = &"crabs"
-prompt_text = "Put the crab in the barrel"
-shown = [NodePath("Crab1"), NodePath("Crab2")]
+[node name="PotRock" type="StaticBody3D" parent="."]
+editor_description = "The low rock off the jetty where the big crab wedges Tom's second pot (#1029). Hook the ring on it to cross, and the ring on the jetty (JettyRing) to come back. Wall keeps the rowing boat off it: it's in HomeWaters' Walls. Kept clear of the row to the buoy, west of here."
+position = Vector3(49, 0, 1.5)
+metadata/step_surface = "stone"
+
+[node name="Model" type="Node3D" parent="PotRock"]
+script = ExtResource("16_painted")
+model = ExtResource("17_rock")
+
+[node name="Top" type="CollisionShape3D" parent="PotRock"]
+position = Vector3(0, -0.45, 0)
+shape = SubResource("RockTop")
+
+[node name="Shoulder" type="CollisionShape3D" parent="PotRock"]
+position = Vector3(-2, 0.65, -1.9)
+shape = SubResource("RockShoulder")
+
+[node name="Wall" type="Marker3D" parent="PotRock"]
+script = ExtResource("19_clear")
+radius = 5.6
+
+[node name="RockRing" parent="." instance=ExtResource("18_grip")]
+editor_description = "The way over to the rock. Its Landing is off to one side, so that this post isn't in the way of the shot back to JettyRing."
+transform = Transform3D(0.275, 0, -0.9615, 0, 1, 0, 0.9615, 0, 0.275, 47.6, 1.05, 2.9)
+help = 3.0
+
+[node name="Landing" parent="RockRing" index="3"]
+position = Vector3(-1.5, 0.3, -1.2)
+
+[node name="PostFoot" parent="RockRing" index="4"]
+on_the_ground = false
+
+[node name="ShownWhile" type="Node" parent="RockRing"]
+script = ExtResource("15_while")
+condition = "home_family_supper and not home_supper_cut"
+
+[node name="JettyRing" parent="." instance=ExtResource("18_grip")]
+editor_description = "The way back from the rock. Like RockRing, it's only up for the supper hour, so neither is in any film."
+transform = Transform3D(-0.31, 0, 0.9507, 0, 1, 0, -0.9507, 0, -0.31, 38.7, 1.05, 5.3)
+help = 3.0
+
+[node name="Landing" parent="JettyRing" index="3"]
+position = Vector3(0, 0.3, -1.1)
+
+[node name="PostFoot" parent="JettyRing" index="4"]
+on_the_ground = false
+
+[node name="ShownWhile" type="Node" parent="JettyRing"]
+script = ExtResource("15_while")
+condition = "home_family_supper and not home_supper_cut"
+
+[node name="CrabBarrel" type="Node3D" parent="."]
+editor_description = "Tom's barrel, beside his fish counter. The crabs are in it once he has paid you. It stands on the paved quay, so no GroundSnap."
+position = Vector3(31.75, 1.62, 12.75)
 
 [node name="Barrel" parent="CrabBarrel" instance=ExtResource("Barrel")]
 
-[node name="Crab1" type="Node3D" parent="CrabBarrel"]
+[node name="Crabs" type="Node3D" parent="CrabBarrel"]
+
+[node name="ShownWhile" type="Node" parent="CrabBarrel/Crabs"]
+script = ExtResource("15_while")
+condition = "job_crabs == 3"
+
+[node name="Crab1" type="Node3D" parent="CrabBarrel/Crabs"]
 transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -0.12, 0.88, 0.05)
-visible = false
 script = ExtResource("Model")
 path = "res://assets/third_party/meshy/crab/crab.glb"
 fit_size = Vector3(0.3, 0.3, 0.3)
 
-[node name="Crab2" type="Node3D" parent="CrabBarrel"]
+[node name="Crab2" type="Node3D" parent="CrabBarrel/Crabs"]
 transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, 0.14, 0.88, -0.08)
-visible = false
 script = ExtResource("Model")
 path = "res://assets/third_party/meshy/crab/crab.glb"
-fit_size = Vector3(0.28, 0.28, 0.28)
-
-[node name="Reach" type="Area3D" parent="CrabBarrel"]
-script = ExtResource("5_reach")
-focus_height = 1.0
-
-[node name="Shape" type="CollisionShape3D" parent="CrabBarrel/Reach"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-shape = SubResource("BasketReach")
+fit_size = Vector3(0.42, 0.42, 0.42)
 
 [node name="ToyBoat" type="Node3D" parent="."]
 editor_description = "Your twin's lost toy boat, washed up on the shingle (their job: boat). Interact picks it up; the twin pays you when you hand it over by talking."
@@ -174,3 +264,6 @@ focus_height = 0.8
 [node name="Shape" type="CollisionShape3D" parent="ToyBoat/Reach"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("BoatReach")
+
+[editable path="RockRing"]
+[editable path="JettyRing"]

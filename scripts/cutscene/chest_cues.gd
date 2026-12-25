@@ -297,7 +297,7 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 	_gift_shot = Camera3D.new() if close_up else Marker3D.new()
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
-	var front: Vector3 = -player.facing if away else player.facing
+	var front: Vector3 = _away_from_them() if away else player.facing
 	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(
 			UNEASY_ANGLE if _troubled else gift_shot_angle))
 	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
@@ -316,6 +316,18 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 		light.light_energy = 1.1
 		(treasure_node.get_node(^"Halo") as MeshInstance3D).hide()
 	_raise(treasure_node, _gift_shot, player.get_parent())
+
+
+# Away from whoever you're talking to, so a second gift doesn't turn you back into their
+# stall. With nobody there, away from what you're facing.
+func _away_from_them() -> Vector3:
+	var talk: Conversation = Conversation.find(player)
+	if talk != null and talk.partner != null:
+		var way: Vector3 = (player.global_position - talk.partner.global_position) \
+				.slide(Vector3.UP)
+		if way.length() > 0.1:
+			return way.normalized()
+	return -player.facing
 
 
 ## Where a camera wanting to stand at [param want] can, looking at

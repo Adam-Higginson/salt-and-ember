@@ -1113,7 +1113,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 0, 9.5)
 [node name="Lamps" type="Node3D" parent="." unique_id=513597139]
 
 [node name="Lamp1" parent="Lamps" unique_id=1903865588 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.0060603684, 0, 0.99998164, 0, 1, 0, -0.99998164, 0, -0.0060603684, 38.660694, 1.0426054, 5.5193925)
+transform = Transform3D(0.0060603684, 0, -0.99998164, 0, 1, 0, 0.99998164, 0, 0.0060603684, 38.660694, 1.0426054, 5.5193925)
+editor_description = "Its arm hangs out over the rowboat, not the jetty: over the boards it filled the view as you reached for Tom's big crab pot (#1029)."
 
 [node name="Lamp2" parent="Lamps" unique_id=1771104244 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.022946414, 0, 0.9997367, 0, 1, 0, -0.9997367, 0, -0.022946414, 38.75965, 1.183337, 11.5)
