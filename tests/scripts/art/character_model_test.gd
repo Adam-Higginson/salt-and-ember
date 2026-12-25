@@ -694,6 +694,20 @@ func test_past_the_shaders_face_mask_a_twin_has_only_hair() -> void:
 		assert_int(past).is_greater(0)
 
 
+func test_only_a_character_that_asks_has_its_sun_shadow_pushed() -> void:
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	var mesh: MeshInstance3D = auto_free(MeshInstance3D.new())
+	mesh.mesh = BoxMesh.new()
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load("res://shaders/stylised_character.gdshader") as Shader
+	mesh.set_surface_override_material(0, material)
+
+	model._push_sun_shadow(mesh, 0.0)
+	assert_that(material.get_shader_parameter(&"sun_shadow_push")).is_null()
+	model._push_sun_shadow(mesh, 0.25)
+	assert_float(material.get_shader_parameter(&"sun_shadow_push")).is_equal(0.25)
+
+
 func test_the_kids_change_outfit_by_name() -> void:
 	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
 
