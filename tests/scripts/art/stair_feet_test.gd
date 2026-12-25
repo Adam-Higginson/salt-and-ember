@@ -19,6 +19,7 @@ var _runner: GdUnitSceneRunner
 # How high the hips were over the player the last time the body was drawn. The
 # pose is only the finished one as the skeleton updates.
 var _hips_drawn: float = 0.0
+var _toes_down: Array[float] = [0.0, 0.0]
 
 
 func before() -> void:
@@ -82,6 +83,65 @@ func test_they_walk_off_either_end_on_the_same_foot() -> void:
 			share = now
 		assert_bool(changed).is_true()
 		_stop()
+
+
+func test_a_boot_meets_a_tread_and_leaves_it_toe_first() -> void:
+	for body: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		for down: bool in [false, true]:
+			for sprinting: bool in [false, true]:
+				Game.set_look(body)
+				if not await _on_the_stairs(down):
+					Game.set_look(PlayerLook.Body.BOY)
+					return
+				if sprinting:
+					_runner.simulate_action_press("sprint")
+				await _check_the_toes(down, sprinting)
+				_runner.simulate_action_release("sprint")
+				_stop()
+	Game.set_look(PlayerLook.Body.BOY)
+
+
+# Coming down, the toe is under the heel as a boot lands; going up, as it leaves.
+func _check_the_toes(down: bool, sprinting: bool) -> void:
+	var was: Array[bool] = [_feet.gait.feet[0].down, _feet.gait.feet[1].down]
+	var seen: int = 0
+	for tick: int in 90:
+		await physics_ticks(_runner, 1)
+		if _feet.share < 1.0 or _feet.gait.flight == null:
+			break
+		for side: int in 2:
+			var is_down: bool = _feet.gait.feet[side].down
+			# The first ticks are still settling into the pace.
+			if tick > 12 and is_down != was[side] and is_down == down:
+				seen += 1
+				assert_float(_toes_down[side]).override_failure_message(
+						"Tick %d, down %s, sprinting %s, side %d: sole %.0f degrees toe down"
+						% [tick, down, sprinting, side, _toes_down[side]]).is_greater(5.0)
+			was[side] = is_down
+	assert_int(seen).override_failure_message("No boot landed or left.").is_greater(0)
+
+
+# How far below the heel each toe is drawn, in degrees. The skin was made
+# standing, so a line level in it is the sole.
+func _see_soles(rig: Skeleton3D) -> void:
+	for side: int in 2:
+		var named: String = ["Left", "Right"][side]
+		var skin: Skin = null
+		for node: Node in rig.get_children():
+			var mesh: MeshInstance3D = node as MeshInstance3D
+			if mesh != null and mesh.skin != null:
+				skin = mesh.skin
+				break
+		var binds: Dictionary[StringName, Transform3D] = {}
+		for i: int in skin.get_bind_count():
+			binds[skin.get_bind_name(i)] = skin.get_bind_pose(i)
+		var foot: StringName = StringName(named + "Foot")
+		var level: Vector3 = binds[StringName(named + "Toes")].affine_inverse().origin \
+				- binds[foot].affine_inverse().origin
+		level.y = 0.0
+		var drawn: Vector3 = rig.global_basis * (rig.get_bone_global_pose(rig.find_bone(foot)).basis
+				* binds[foot].basis * level)
+		_toes_down[side] = rad_to_deg(atan2(-drawn.y, Vector2(drawn.x, drawn.z).length()))
 
 
 # Runs the player onto the middle of a flight. False without the real art.
@@ -149,6 +209,7 @@ func _hips() -> float:
 func _see_hips() -> void:
 	_hips_drawn = (_model.skeleton.global_transform
 			* _model.skeleton.get_bone_global_pose(_feet.hips)).origin.y - _player.global_position.y
+	_see_soles(_model.skeleton)
 
 
 func _solid(world: Node3D, side: Array[Vector3], wide: float) -> void:

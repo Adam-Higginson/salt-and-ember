@@ -314,8 +314,9 @@ func _wanted(speed: float) -> float:
 	if slant < 0.5:
 		return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
 	var reach: float = RUN_REACH if _hurried or speed > RUN_FROM else WALK_REACH
-	var treads: int = maxi(1, roundi(reach / flight.step_depth))
-	return clampf(treads * flight.step_depth / slant, 0.2, 0.6)
+	# A run is two at the least, however deep: one at a time at a sprint is a scurry.
+	var treads: int = maxi(2 if reach == RUN_REACH else 1, roundi(reach / flight.step_depth))
+	return clampf(treads * flight.step_depth / slant, 0.2, 0.8)
 
 
 # The best place for a boot near [param ahead] metres on: flat under the whole

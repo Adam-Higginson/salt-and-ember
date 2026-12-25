@@ -67,7 +67,7 @@ CLIPS = {
         length=.52, slope=.70, lead=.22, duty=.42, wide=.072, hop=.04,
         hips=[(0, .612), (.10, .600), (.34, .645), (.42, .650), (.5, .612)],
         lean=[(0, 23), (.12, 25), (.36, 21), (.5, 23)],
-        pitch=[(0, 8), (.07, 1), (.17, 3), (.30, 22), (.40, 38), (.50, 40), (.68, 20), (.86, 0), (.95, 4)],
+        pitch=[(0, 8), (.07, 1), (.17, 3), (.30, 19), (.40, 32), (.50, 34), (.68, 18), (.86, 0), (.95, 4)],
         thigh_yaw=3, roll=3, yaw=6, chest=-10, sway=.014,
         arm=[(0, -24), (.12, -28), (.5, 16), (.62, 19)], elbow=[(0, 62), (.12, 56), (.56, 70)],
         out=11, nod=-7, shrug=2),
@@ -77,7 +77,7 @@ CLIPS = {
         length=.26, slope=.70, lead=.13, duty=.62, wide=.066, hop=.03,
         hips=[(0, .642), (.10, .634), (.36, .682), (.5, .642)],
         lean=[(0, 20), (.14, 21.5), (.38, 19), (.5, 20)],
-        pitch=[(0, 1), (.08, 0), (.36, 2), (.50, 18), (.60, 30), (.72, 22), (.88, 0), (.96, -2)],
+        pitch=[(0, 1), (.08, 0), (.36, 2), (.50, 18), (.60, 30), (.72, 22), (.88, 2), (.96, 1)],
         thigh_yaw=2, roll=3, yaw=4, chest=-7, sway=.016,
         arm=[(0, -18), (.1, -19), (.5, 17), (.6, 18)], elbow=[(0, 20), (.1, 17), (.56, 30)],
         out=8, nod=-6, shrug=0),
@@ -85,8 +85,8 @@ CLIPS = {
     "Stairs_Down_Run": dict(
         length=.52, slope=-.70, lead=.18, duty=.44, wide=.076, hop=.035,
         hips=[(0, .615), (.13, .570), (.30, .605), (.42, .630), (.5, .615)],
-        lean=[(0, 3), (.14, 5), (.36, 2), (.5, 3)],
-        pitch=[(0, 24), (.09, 20), (.17, 7), (.24, 0), (.32, 12), (.42, 34), (.54, 30), (.72, 8), (.88, 14), (.96, 24)],
+        lean=[(0, 8), (.14, 10), (.36, 7), (.5, 8)],
+        pitch=[(0, 22), (.09, 18), (.17, 7), (.24, 0), (.32, 8), (.42, 24), (.54, 22), (.72, 8), (.88, 14), (.96, 22)],
         thigh_yaw=4, roll=3, yaw=5, chest=-8, sway=.016,
         arm=[(0, -18), (.12, -21), (.5, 11), (.62, 13)], elbow=[(0, 40), (.12, 36), (.56, 48)],
         out=22, nod=9, shrug=3),
@@ -98,9 +98,13 @@ CLIPS = {
         lean=[(0, 3), (.14, 5), (.38, 2), (.5, 3)],
         pitch=[(0, 22), (.10, 21), (.17, 10), (.25, 0), (.42, 5), (.60, 24), (.72, 16), (.86, 12), (.93, 21)],
         thigh_yaw=2, roll=2.5, yaw=3, chest=-5, sway=.016,
-        arm=[(0, -12), (.1, -13), (.5, 12), (.6, 13)], elbow=[(0, 16), (.1, 14), (.56, 24)],
+        arm=[(0, -17), (.1, -18), (.5, 17), (.6, 18)], elbow=[(0, 16), (.1, 14), (.56, 24)],
         out=11, nod=10, shrug=0),
 }
+
+
+# The free fingers, gently curled, a little more toward the little finger (radians a joint).
+CURL = {"Index": .22, "Middle": .3, "Ring": .38, "Little": .46}
 
 
 def curve(keys, at, round_=1.0):
@@ -293,6 +297,11 @@ def write(path, clips):
                 "length = 1.0", "loop_mode = 1", "step = %s" % (1 / FRAMES)]
         tracks = [("position_3d", "Hips", [tuple(v / HIPS_REST for v in p) for p in places])]
         tracks += [("rotation_3d", n, [(q.x, q.y, q.z, q.w) for q in turns[n]]) for n in JOINTS]
+        # The twins' finger joints all rest square to their bones, so a curl is a turn about x.
+        tracks += [("rotation_3d", side + finger + joint,
+                    [(math.sin(curl / 2), 0, 0, math.cos(curl / 2))] * (FRAMES + 1))
+                   for side in ("Left", "Right") for finger, curl in CURL.items()
+                   for joint in ("Proximal", "Intermediate", "Distal")]
         for i, (kind, bone, values) in enumerate(tracks):
             keys = ", ".join("%g, 1, %s" % (f / FRAMES, ", ".join("%.5f" % v for v in value))
                              for f, value in enumerate(values))

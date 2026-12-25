@@ -17,9 +17,6 @@ const EASE: float = 7.0
 const STRAIGHT: float = 0.985
 ## How long the boots are kept flat as they turn round on a flight, in seconds.
 const PIVOT: float = 0.4
-## How far each joint of the free fingers curls, in radians: index to little.
-const CURL: Dictionary[String, float] = {"Index": 0.22, "Middle": 0.3, "Ring": 0.38,
-		"Little": 0.46}
 ## How far the hips may sink for a foot that can't reach.
 const SINK: float = 0.14
 ## How many times longer a clip takes to blend in here: it's played as fast as
@@ -33,6 +30,8 @@ var gait: Gait = Gait.new()
 var share: float = 0.0
 ## The model's own node, whose lean the soles don't share.
 var figure: Node3D
+## How each foot and toe bone stands turned from its rest (see [method fitted]).
+var standing: Dictionary[StringName, Quaternion] = {}
 
 var _running: bool = false
 var _climb: int = 0
@@ -172,7 +171,8 @@ func _process_modification() -> void:
 		if _pivot > 0.0:
 			# Turning on the spot: flat soles, whatever the clip's roll is doing.
 			var bare: Transform3D = rig.get_bone_global_rest(foot)
-			var rest: Vector3 = rig.get_bone_global_rest(toes[side]).origin - bare.origin
+			var rest: Vector3 = _level_sole(rig, foot,
+					rig.get_bone_global_rest(toes[side]).origin - bare.origin)
 			var ahead: Vector3 = toe.slide(up).normalized()
 			var flat: Vector3 = ahead * rest.slide(up).length() + up * rest.dot(up)
 			var mend: Quaternion = Quaternion.IDENTITY.slerp(
@@ -198,21 +198,15 @@ func _process_modification() -> void:
 	if share < 1.0:
 		for i: int in bones.size():
 			rig.set_bone_pose(bones[i], before[i].interpolate_with(rig.get_bone_pose(bones[i]), share))
-	_curl_fingers(rig)
 
 
-# The stair clips leave the fingers straight out: a flat paddle.
-func _curl_fingers(rig: Skeleton3D) -> void:
-	for side: String in ["Left", "Right"]:
-		for finger: String in CURL:
-			for joint: String in ["Proximal", "Intermediate", "Distal"]:
-				var bone: int = rig.find_bone(side + finger + joint)
-				if bone < 0:
-					continue
-				var bent: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion() \
-						* Quaternion(Vector3.RIGHT, CURL[finger])
-				rig.set_bone_pose_rotation(bone,
-						rig.get_bone_pose_rotation(bone).slerp(bent, share))
+# The line from ankle to ball with the sole level, from that of the rest pose.
+func _level_sole(rig: Skeleton3D, foot: int, bare: Vector3) -> Vector3:
+	var named: StringName = rig.get_bone_name(foot)
+	if not standing.has(named):
+		return bare
+	var rest: Basis = rig.get_bone_global_rest(foot).basis.orthonormalized()
+	return rest * (Basis(standing[named]) * (rest.inverse() * bare))
 
 
 # How far the hips must come down for a leg to reach [param ankle].
@@ -233,15 +227,19 @@ func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> floa
 ## whose positions are scaled by [param motion]. A cycle at a run takes
 ## [param run_length] and at a walk [param walk_length], the same as on the flat:
 ## a clip fading out is played at the speed of the one coming in, so if their
-## lengths differed it would race through its steps.
+## lengths differed it would race through its steps. The clips turn each foot
+## from the skeleton's rest, so [param standing] puts that on the angle the boot
+## is level at.
 static func fitted(hips_at: Vector3, motion: float, walk_length: float,
-		run_length: float) -> Dictionary[StringName, Animation]:
+		run_length: float,
+		standing: Dictionary[StringName, Quaternion] = {}) -> Dictionary[StringName, Animation]:
 	var found: Dictionary[StringName, Animation] = {}
 	for named: StringName in CLIPS.get_animation_list():
 		var clip_copy: Animation = CLIPS.get_animation(named).duplicate(true) as Animation
 		var pace: float = (run_length if named.ends_with("_Run") else walk_length) / clip_copy.length
 		for track: int in clip_copy.get_track_count():
 			_retime(clip_copy, track, pace)
+			_stand(clip_copy, track, standing)
 			if clip_copy.track_get_type(track) != Animation.TYPE_POSITION_3D:
 				continue
 			for key: int in clip_copy.track_get_key_count(track):
@@ -251,6 +249,22 @@ static func fitted(hips_at: Vector3, motion: float, walk_length: float,
 		clip_copy.length *= pace
 		found[named] = clip_copy
 	return found
+
+
+# Turns a foot's or toes' keys from the rest pose to the standing one. The toes
+# hang from the foot, so the foot's own turn comes back out of theirs.
+static func _stand(clip_copy: Animation, track: int,
+		standing: Dictionary[StringName, Quaternion]) -> void:
+	var bone: StringName = clip_copy.track_get_path(track).get_concatenated_subnames()
+	if not standing.has(bone) or clip_copy.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+		return
+	var from: Quaternion = Quaternion.IDENTITY
+	if String(bone).ends_with("Toes"):
+		var foot: StringName = StringName(String(bone).replace("Toes", "Foot"))
+		from = standing.get(foot, Quaternion.IDENTITY)
+	for key: int in clip_copy.track_get_key_count(track):
+		var turn: Quaternion = clip_copy.track_get_key_value(track, key)
+		clip_copy.track_set_key_value(track, key, from.inverse() * turn * standing[bone])
 
 
 # Stretches a track's keys by [param pace], from whichever end keeps their order.
