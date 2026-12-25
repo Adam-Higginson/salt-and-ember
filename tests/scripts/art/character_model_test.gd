@@ -1283,15 +1283,81 @@ func test_feet_that_are_planted_while_someone_sits_down_do_not_slide() -> void:
 	assert_vector(steps[1]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
 
 
+# The stance in a person's cast file reaches their seated clips and no others, and they stand up
+# into the feet they stand with.
+func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_ones() -> void:
+	var body_path: String = "user://feet_body_%d.tscn" % OS.get_process_id()
+	var clips_path: String = "user://feet_clips_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	_add_legs(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
+	_save_scene(body, body_path)
+	var made: Dictionary[StringName, Animation] = {
+		&"Idle": _leg_clip([0.1, 0.1]), &"Wave": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Sitting_Idle": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Sitting_Enter": _leg_clip([0.1, PI * 0.5], 0.15),
+		&"Sitting_Exit": _leg_clip([PI * 0.5, 0.1], 0.15),
+		&"Bench_Rest": _leg_clip([PI * 0.5, PI * 0.5]),
+	}
+	var library: AnimationLibrary = AnimationLibrary.new()
+	var parts: CharacterParts = CharacterParts.new()
+	for move: StringName in made:
+		library.add_animation(move, made[move])
+		parts.whole_clips[move] = clips_path
+		parts.whole_clip_names[move] = String(move)
+	var held: Node = Node.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	held.add_child(player)
+	player.owner = held
+	_save_scene(held, clips_path)
+	parts.whole = body_path
+	parts.seated_feet = 0.2
+	CharacterModel.packs_enabled = true
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	auto_free(person)
+	add_child(person)
+	await get_tree().process_frame
+
+	var animator: AnimationPlayer = person.find_children("*", "AnimationPlayer", true, false)[0] \
+			as AnimationPlayer
+	var standing: float = _feet_apart(animator, "Idle", 0.0)
+	assert_float(standing).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Wave", 0.0)).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Idle", 0.5)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Bench_Rest", 0.5)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Enter", 0.0)).is_equal_approx(standing, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Enter", 1.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit", 0.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit", 1.0)).is_equal_approx(standing, 0.001)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
+
+
+func _feet_apart(animator: AnimationPlayer, move: String, at: float) -> float:
+	var rig: Skeleton3D = _leg_rig()
+	_pose_from(rig, animator.get_animation("%s/%s" % [CharacterModel.LIBRARY, move]), at)
+	var feet: Dictionary[String, Transform3D] = _feet(rig)
+	return feet["Left"].origin.x - feet["Right"].origin.x
+
+
 # Hips, and two legs that splay outward from the hip to the foot.
 func _leg_rig() -> Skeleton3D:
 	var rig: Skeleton3D = Skeleton3D.new()
 	auto_free(rig)
 	add_child(rig)
-	rig.set_bone_rest(rig.add_bone("Hips"), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8, 0.0)))
+	_add_legs(rig)
+	return rig
+
+
+func _add_legs(rig: Skeleton3D) -> void:
+	var hips: int = rig.find_bone("Hips")
+	if hips < 0:
+		hips = rig.add_bone("Hips")
+	rig.set_bone_rest(hips, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8, 0.0)))
 	for side: String in ["Left", "Right"]:
 		var out: float = 1.0 if side == "Left" else -1.0
-		var above: int = 0
+		var above: int = hips
 		var places: Dictionary[String, Vector3] = {"UpperLeg": Vector3(0.08 * out, 0.0, 0.0),
 				"LowerLeg": Vector3(0.03 * out, -0.4, 0.0), "Foot": Vector3(0.05 * out, -0.4, 0.0)}
 		for joint: String in places:
@@ -1300,13 +1366,19 @@ func _leg_rig() -> Skeleton3D:
 			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, places[joint]))
 			above = bone
 	rig.reset_bone_poses()
-	return rig
 
 
-# Both thighs raised by these angles, start to end, with the shins hanging back down.
-func _leg_clip(raised: Array[float]) -> Animation:
+# Both thighs raised by these angles, start to end, with the shins hanging back down. With a
+# [param lean], the hips tip sideways by that much at the end that is standing.
+func _leg_clip(raised: Array[float], lean: float = 0.0) -> Animation:
 	var clip: Animation = Animation.new()
 	clip.length = 1.0
+	if lean != 0.0:
+		var hips: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(hips, NodePath("Rig:Hips"))
+		for i: int in 2:
+			var tip: float = lean if raised[i] < 1.0 else 0.0
+			clip.rotation_track_insert_key(hips, i, Quaternion(Vector3.BACK, tip))
 	for side: String in ["Left", "Right"]:
 		for joint: String in ["UpperLeg", "LowerLeg"]:
 			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
