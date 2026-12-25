@@ -299,7 +299,7 @@ func _speak(people: Array[Crewmate], lines: Array[Remark]) -> bool:
 	var speakers: Dictionary[StringName, Speaker] = {}
 	var places: Dictionary[StringName, Vector3] = {}
 	for who: Crewmate in people:
-		if who.head == null or who.head.muted:
+		if who.head == null or who.head.muted or who.head.keeps_out_of_chatter:
 			return false
 		who.head.listener = get_tree().get_first_node_in_group(Player3D.GROUP) as Node3D
 		speakers[who.head.who] = who.head

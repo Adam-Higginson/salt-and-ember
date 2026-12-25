@@ -205,6 +205,7 @@ func _keep_nell_down() -> void:
 		walker.follow_ground = false
 	nell.set_present(true)
 	nell.directed = true
+	nell.at_ease = true
 	nell.talk = &"quay_nell"
 	nell.global_position = Gathering.NELL
 	nell.look_at(Vector3(Gathering.TWIN.x, Gathering.NELL.y, Gathering.TWIN.z))

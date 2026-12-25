@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		_fed_up = false
 	if _left <= 0.0 and not _waiting:
 		return
-	if crewmate.directed or not crewmate.is_present():
+	if crewmate.is_performing() or not crewmate.is_present():
 		drop()
 		return
 	_left -= delta
@@ -342,6 +342,8 @@ func _move(kind: Commotion.Kind, looked_at: Node3D) -> float:
 	var armed: bool = animator != null and animator.character != null
 	var left: bool = armed and _holds(animator, true)
 	var right: bool = armed and _holds(animator, false)
+	if crewmate.hands_full:
+		return 0.0
 	# Both hands on a broom or the like: turning or stopping would swing it
 	# through them, so only the head turns and they carry on.
 	if left and right:
@@ -432,7 +434,7 @@ func _settle() -> void:
 
 # About, free, and not somebody a cutscene, conversation or pose has.
 func _is_free() -> bool:
-	if crewmate == null or not crewmate.is_present() or crewmate.directed \
+	if crewmate == null or not crewmate.is_present() or crewmate.is_performing() \
 			or not crewmate.can_process():
 		return false
 	var animator: CrewAnimator = crewmate.get_node_or_null(^"Animator") as CrewAnimator
