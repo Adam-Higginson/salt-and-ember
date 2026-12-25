@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://data/appetites/bees.tres" id="sweet"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_smoke.tscn" id="smoke"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_burnt.tscn" id="burnt"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_fire.tscn" id="mfire"]
 [ext_resource type="Script" path="res://scripts/audio/optional_sound.gd" id="sound"]
 [ext_resource type="Script" path="res://scripts/audio/optional_sound_3d.gd" id="sound3d"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/vfx/smoke_puff.png" id="puff"]
@@ -48,6 +49,9 @@ point_count = 4
 
 [sub_resource type="SphereShape3D" id="Near"]
 radius = 1.2
+
+[sub_resource type="SphereShape3D" id="Close"]
+radius = 0.8
 
 [sub_resource type="BoxShape3D" id="Seat"]
 size = Vector3(1.5, 0.42, 0.95)
@@ -111,7 +115,7 @@ proximity_fade_distance = 0.35
 material = SubResource("VeilLook")
 size = Vector2(1, 0.55)
 
-[node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums", "swarm", "smoke", "heather", "wake_spot", "sting_sound", "light_sound")]
+[node name="AskTheBees" type="Node3D" node_paths=PackedStringArray("lines", "thyme", "hums", "swarm", "smoke", "heather", "spare_heather", "wake_spot", "sting_sound", "light_sound")]
 editor_description = "Gran's wild thyme (#792). Two lines of bees leave the headland hives: the yellow hive's go to the heather by the path, the green hive's go over the brow to the ledge below. Drag a line's points to change where its bees fly. The ledge itself was laid by tools/terrain/lay_thyme_ledge.gd. Nothing up by the hives should show there's a way down."
 script = ExtResource("1")
 lines = [NodePath("GreenLine"), NodePath("YellowLine")]
@@ -120,6 +124,7 @@ hums = [NodePath("HiveHum"), NodePath("Patch/Hum")]
 swarm = NodePath("Patch/Swarm")
 smoke = NodePath("HeatherSmoke")
 heather = NodePath("Heather")
+spare_heather = NodePath("MarasFire/Bunch")
 wake_spot = NodePath("WakeSpot")
 sting_sound = NodePath("StingSound")
 light_sound = NodePath("LightSound")
@@ -167,6 +172,10 @@ max_distance = 22.0
 bus = &"Ambience"
 
 [node name="HeatherSmoke" parent="." instance=ExtResource("smoke")]
+
+[node name="MarasFire" parent="." instance=ExtResource("mfire")]
+position = Vector3(23.2, 31.2, 83.6)
+rotation = Vector3(0, -1.4, 0)
 
 [node name="WakeSpot" type="Marker3D" parent="."]
 editor_description = "Where you wake if the bees get the better of you. The blue arrow points away from where you will look: up the path, with the heather to the right."
@@ -312,7 +321,21 @@ script = ExtResource("Pigment")
 
 [node name="BurntHeather" parent="Patch/Stone" instance=ExtResource("burnt")]
 editor_description = "What Gran left: the clue that smoke is the way."
-transform = Transform3D(0, -1.6, 0, 0, 0, 1.6, -1.6, 0, 0, 0.3, 0.4, 0.05)
+transform = Transform3D(0, -1.6, 0, 0, 0, 1.6, -1.6, 0, 0, 0.55, 0.4, 0.05)
+
+[node name="Burnt" type="Node3D" parent="Patch/Stone"]
+editor_description = "Looking at the burnt heather on its own (#1007)."
+position = Vector3(0.4, 0, 0.05)
+script = ExtResource("4")
+what = "the burnt heather"
+lines = &"heather_burnt"
+
+[node name="Reach" type="Area3D" parent="Patch/Stone/Burnt"]
+script = ExtResource("3")
+focus_height = 0.9
+
+[node name="Shape" type="CollisionShape3D" parent="Patch/Stone/Burnt/Reach"]
+shape = SubResource("Close")
 
 [node name="Body" type="StaticBody3D" parent="Patch/Stone"]
 collision_layer = 8

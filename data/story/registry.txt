@@ -110,6 +110,7 @@ flag home_hives_asked Asked the bees at one of the hives.
 flag home_bees_hint Nell has given her first hint about the bees.
 flag home_heather_pulled Pulled some heather for the first time.
 flag home_heather_lit Lit the heather for the first time.
+flag home_bees_warned The bees on Gran's patch have risen at you once (#1007).
 flag home_bees_first_sting A bee on Gran's patch has stung you.
 flag home_bees_stung The bees on Gran's patch got the better of you once.
 flag home_bees_smoke_told Nell has said Gran took smoking heather up to the bees.
