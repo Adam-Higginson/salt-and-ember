@@ -67,6 +67,18 @@ func test_it_decides_the_render_scale_and_gives_the_players_own_back() -> void:
 	assert_float(get_tree().root.scaling_3d_scale).is_equal_approx(1.25, 0.001)
 
 
+func test_views_dlss_cannot_reach_are_drawn_as_small_as_the_main_one() -> void:
+	GameSettings.set_render_scale(1.0)
+	assert_float(GameSettings.view_scale()).is_equal_approx(1.0, 0.001)
+	var last: float = 1.0
+	for mode: String in ["Quality", "Balanced", "Performance", "Ultra Performance"]:
+		GameSettings.set_dlss(Dlss.MODES.find(mode))
+		assert_float(GameSettings.view_scale()).is_less(last)
+		last = GameSettings.view_scale()
+	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
+	assert_float(GameSettings.view_scale()).is_equal_approx(1.0, 0.001)
+
+
 func test_an_old_scale_the_addon_puts_back_late_does_not_stick() -> void:
 	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
 	GameSettings.set_render_scale(1.0)

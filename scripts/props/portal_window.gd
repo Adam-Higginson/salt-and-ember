@@ -28,7 +28,7 @@ const PADDING: int = 16
 		_shape_pane()
 ## The glass material samples the live view using the crop supplied by this window.
 @export var glass_shader: Shader = preload("res://assets/placeholder/materials/portal_pane.gdshader")
-## The outside view's resolution, as a share of the screen's.
+## The outside view's resolution, as a share of the room's.
 @export_range(0.25, 1.0) var resolution: float = 1.0
 
 ## Zero keeps the view live at any distance.
@@ -89,7 +89,8 @@ func _process(_delta: float) -> void:
 		for wall: Node3D in house_walls:
 			_hide_from_view(wall)
 	# Canvas stretch makes the logical UI rectangle just 480 x 270 even at 1080p.
-	var pixels: Vector2i = render_size(get_viewport())
+	# No finer than the room is drawn, which couldn't show it (#1019).
+	var pixels: Vector2i = render_size(get_viewport(), GameSettings.view_scale())
 	var region: Rect2i = _pane_region(eye, pixels)
 	if _viewport.size != region.size:
 		_viewport.size = region.size
@@ -162,11 +163,11 @@ func _pane_region(eye: Camera3D, pixels: Vector2i) -> Rect2i:
 	return Rect2i(origin.clamp(Vector2i.ZERO, pixels - extent), extent)
 
 
-## Size in output pixels, independent of the UI scale and the main view's supersampling.
-func render_size(surface: Viewport) -> Vector2i:
+## Size in output pixels, independent of the UI scale, times [param scale].
+func render_size(surface: Viewport, scale: float = 1.0) -> Vector2i:
 	var window: Window = surface as Window
 	var pixels: Vector2i = window.size if window else (surface as SubViewport).size
-	return Vector2i(Vector2(pixels) * resolution).maxi(1)
+	return Vector2i(Vector2(pixels) * resolution * scale).maxi(1)
 
 
 ## Where the outside camera stands for an eye at `eye` in the room.

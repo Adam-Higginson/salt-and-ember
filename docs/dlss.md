@@ -10,6 +10,9 @@ Everyone else has the render scale and FSR as before.
 - `scripts/app/game_settings.gd` keeps the mode in `settings.cfg`. While DLSS is on it decides the
   render scale, and in fullscreen the resolution (#1010); the player's own come back when it is off. Auto leaves DLSS off below 1920x1080
   and says so. The graphics presets leave it alone.
+- DLSS only works on the main 3D view. The underwater and grave sets and the view through Nell's
+  windows are views of their own (#1019): they are drawn at the size the mode draws the main one, and
+  the two sets are enlarged with FSR.
 - `scripts/story/dlss_mark.gd` shows NVIDIA's logo as a build starts, only if the build carries it.
 - `addons/latency_upscaling` (MIT, v1.0.0) does the work. It needs Vulkan, which is why Windows
   uses it. Its Reflex and Frame Generation are off.
