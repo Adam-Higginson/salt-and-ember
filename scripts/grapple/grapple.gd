@@ -450,6 +450,7 @@ func _fly_out(delta: float) -> void:
 		return
 	bit.emit(_caught)
 	if _caught.kind == HookCatch.Kind.MISS:
+		get_tree().call_group(TugCatch.GROUP, &"missed")
 		_clang()
 		_wind_back()
 		return
@@ -527,7 +528,7 @@ func _take_fish() -> void:
 
 func _on_fish_landed(item: Item) -> void:
 	_free_player()
-	_carrying = ItemInstance.new(item)
+	_carrying = ItemInstance.new(item) if item != null else null
 	_come_home()
 
 

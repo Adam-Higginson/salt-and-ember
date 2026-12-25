@@ -1165,7 +1165,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 **A cue handler.** A node that answers the `@` lines in a dialogue script by extending `CueHandler` and listing its cues; each cue also has a line in `CueList.USAGE`. *Ours:* `JobCues` (`@give`, `@pay`).
 
-**`Interactable3D`'s two buttons.** Interact (E) works the thing, Use (F) uses the held item on it. *Ours:* `Haul` listens for Interact (pick up), `Dropoff` for Use (put the held crab in the basket).
+**`Interactable3D`'s two buttons.** Interact (E) works the thing, Use (F) uses the held item on it. *Ours:* `Haul` listens for Interact (pick up); the bees light the heather in your hand with Use.
 
 **A `CanvasLayer` built in code.** A `CanvasLayer` draws above the 3D view in screen space; adding a `PanelContainer` with a `StyleBoxFlat` and a `Label` in `_ready` makes a small chip with no scene file. *Ours:* `PurseChip`, faded in and out with a `Tween`.
 

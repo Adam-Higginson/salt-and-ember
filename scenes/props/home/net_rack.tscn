@@ -15,12 +15,13 @@ size = Vector3(1.5, 1.2, 0.4)
 size = Vector3(2.2, 1.8, 2.4)
 
 [node name="NetRack" type="Node3D"]
-editor_description = "Where Tom's landing net hangs (#905). You take it from here once Nell has asked for supper, and it's back when you start cooking."
+editor_description = "Where Tom's landing net hangs (#905). Tom has it with him for the supper hour and lends it once his crab pots are in (#1029); it's back here when you start cooking."
 script = ExtResource("1_lent")
 tool = ExtResource("7_tool")
 called = "the net"
+handed_over = true
+kept_by_them = true
 looked = &"net_hung"
-taken = &"net_taken"
 
 [node name="Model" type="Node3D" parent="."]
 script = ExtResource("3_model")

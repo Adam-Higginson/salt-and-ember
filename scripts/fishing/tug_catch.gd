@@ -7,7 +7,7 @@ extends Node3D
 ## Everything the hook can fight is in this, which is how [HookAim] finds it.
 const GROUP: StringName = &"tug_catch"
 
-## What you get for landing it.
+## What you get for landing it, if it goes in your hands.
 @export var item: Item
 
 
@@ -33,6 +33,16 @@ func needs_room() -> bool:
 
 func can_be_hooked() -> bool:
 	return false
+
+
+## How much further off the middle of the view it can still be hooked, in degrees.
+func aim_help() -> float:
+	return 0.0
+
+
+## Somebody fired and hit nothing.
+func missed() -> void:
+	pass
 
 
 ## Where you aim to hook it.

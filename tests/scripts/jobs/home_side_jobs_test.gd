@@ -1,6 +1,6 @@
 extends GameTestSuite
-## Tests for the home island's two side jobs (#300): the scene's hauls,
-## drop-offs and cues, played through with a real player's toolbar.
+## Tests for the home island's two side jobs (#300): the scene's hauls
+## and cues, played through with a real player's toolbar.
 
 const SCENE: String = "res://scenes/prototype/jobs/home_side_jobs.tscn"
 
@@ -37,54 +37,6 @@ func after_test() -> void:
 
 func _job(id: StringName) -> SideJob:
 	return SideJob.find(_player.get_tree(), id)
-
-
-# --- The crabs -------------------------------------------------------------------
-
-func test_hauling_a_pot_gives_a_crab_to_hold() -> void:
-	var pot: Haul = _jobs.get_node("CrabPots/Pot2") as Haul
-
-	assert_bool(pot.pick_up(_player)).is_true()
-
-	assert_bool(_player.toolbar.has_item(&"crab")).is_true()
-	assert_bool(pot.taken).is_true()
-	assert_bool(pot.pick_up(_player)).is_false()
-
-
-func test_a_pot_stays_when_the_toolbar_is_full() -> void:
-	var junk: Item = preload("res://data/items/tomato.tres")
-	for i: int in Toolbar.SLOT_COUNT:
-		_player.toolbar.add(ItemInstance.new(junk))
-	var pot: Haul = _jobs.get_node("CrabPots/Pot2") as Haul
-
-	assert_bool(pot.pick_up(_player)).is_false()
-	assert_bool(pot.taken).is_false()
-
-
-func test_both_crabs_in_the_barrel_finish_the_job_and_the_fisherman_pays() -> void:
-	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
-	for i: int in 2:
-		_player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))
-
-	assert_bool(barrel.put_in(_player)).is_true()
-	assert_int(_job(&"crabs").state()).is_not_equal(SideJob.State.DONE)
-	# The other crab is in hand now, so Use is offered again straight away.
-	assert_object(_player.toolbar.top()).is_not_null()
-	assert_bool(barrel.put_in(_player)).is_true()
-
-	assert_bool(barrel.is_complete()).is_true()
-	assert_int(_job(&"crabs").state()).is_equal(SideJob.State.DONE)
-	assert_bool(_player.toolbar.has_item(&"crab")).is_false()
-	assert_int(_cues.settle(_player, &"crabs")).is_equal(3)
-	assert_int(_pockets.coins).is_equal(3)
-
-
-func test_the_barrel_only_takes_crabs() -> void:
-	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
-	_player.toolbar.add(ItemInstance.new(preload("res://data/items/toy_boat.tres")))
-
-	assert_bool(barrel.put_in(_player)).is_false()
-	assert_int(barrel.count).is_equal(0)
 
 
 # --- The cues ---------------------------------------------------------------------
@@ -159,7 +111,7 @@ func test_the_chip_says_whether_coins_came_or_went() -> void:
 
 func test_the_givers_scripts_have_their_job_sections() -> void:
 	var wanted: Dictionary[StringName, Array] = {
-		&"fisherman": [&"crabs", &"crabs_again", &"crabs_pay", &"crabs_paid"],
+		&"fisherman": [&"nells_herring", &"crabs_again", &"crabs_pay", &"crabs_paid"],
 		&"twin": [&"boat", &"boat_again", &"boat_pay", &"boat_paid"],
 	}
 	for who: StringName in wanted:

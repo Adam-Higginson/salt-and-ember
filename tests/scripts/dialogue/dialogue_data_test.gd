@@ -121,8 +121,8 @@ func test_the_lantern_brings_up_a_fish_he_didnt_see_once() -> void:
 	assert_bool(state.is_set(&"ship_news_fish")).is_false()
 
 
-# The money is spent and both have said their piece: each still says how to get it for
-# nothing, however often you ask, and Nell stops sending you back to pay (#908).
+# Both have said their piece: Tom still says what he wants for the herring (#1029) and Jo
+# how to get the spice for nothing (#908), however often you ask, and so does Nell.
 func test_the_free_way_to_get_nells_fish_and_spice_is_always_told_again() -> void:
 	var state: DialogueState = DialogueState.new()
 	for flag: StringName in [&"home_family_supper", &"home_lamp", &"home_spice_seen"]:
@@ -132,12 +132,13 @@ func test_the_free_way_to_get_nells_fish_and_spice_is_always_told_again() -> voi
 	runner.line_shown.connect(func(line: DialogueStep) -> void: said.append(line.text))
 	var before: PackedStringArray = _hear(runner, state, &"nells_journal", &"fish", said)
 
-	for flag: StringName in [&"home_tom_told", &"home_jo_told"]:
+	for flag: StringName in [&"home_tom_told", &"home_jo_told", &"job_crabs",
+			&"has_chain_launchers"]:
 		state.set_flag(flag)
 
 	for time: int in 2:
 		_hear(runner, state, &"fisherman", DialogueTree.START, said)
-		assert_array(runner.visited_sections()).contains([&"net_again"])
+		assert_array(runner.visited_sections()).contains([&"crabs_again"])
 		_hear(runner, state, &"home_shops", DialogueTree.START, said)
 		assert_array(runner.visited_sections()).contains([&"crate_again"])
 	var after: PackedStringArray = _hear(runner, state, &"nells_journal", &"fish", said)
@@ -147,7 +148,7 @@ func test_the_free_way_to_get_nells_fish_and_spice_is_always_told_again() -> voi
 	for flag: StringName in [&"home_supper_herring", &"home_supper_spice"]:
 		state.set_flag(flag)
 	_hear(runner, state, &"fisherman", DialogueTree.START, said)
-	assert_array(runner.visited_sections()).not_contains([&"net_again"])
+	assert_array(runner.visited_sections()).not_contains([&"crabs_again"])
 	_hear(runner, state, &"home_shops", DialogueTree.START, said)
 	assert_array(runner.visited_sections()).not_contains([&"crate_again"])
 

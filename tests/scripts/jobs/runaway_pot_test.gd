@@ -2,6 +2,7 @@ extends GameTestSuite
 ## Tom's crab pots on the real jetty (#1029): one swims off when you reach for it, the
 ## launchers pull it back, and nothing you do loses it or takes you into the sea.
 
+const Shopping = preload("res://scripts/intro/shopping.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 const JETTY_END: Vector3 = Vector3(37.8, 1.5, 4.6)
 
@@ -14,6 +15,7 @@ var _pot: RunawayPot
 
 func before_test() -> void:
 	Game.dialogue.reset()
+	Game.pockets.reset()
 	_world = (load(SCENE) as PackedScene).instantiate() as HomeWaters
 	auto_free(_world)
 	OpeningFlow.default_beats()[0].prepare.call(_world)
@@ -38,18 +40,21 @@ func before_test() -> void:
 func after_test() -> void:
 	await get_tree().process_frame
 	Game.set_look(PlayerLook.Body.BOY)
+	Game.pockets.reset()
 	Game.dialogue.reset()
 
 
-func test_it_swims_off_and_comes_back_whatever_you_do() -> void:
+func test_both_pots_come_in_whatever_you_do_and_tom_pays_once() -> void:
 	# Without the launchers there'd be no fetching it back, so it stays put.
 	assert_bool(_pot.bolt()).is_false()
 	await _lend()
+	# One at a time, the easy one first.
+	assert_bool((_world.find_child("Pot2", true, false) as RunawayPot).bolt()).is_false()
 
 	# Loaded while it's out there, it hangs from its arm again.
 	await _let_it_run()
-	assert_dict(_pot.to_dict()).is_empty()
-	_pot.restore({})
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_int(_pot.state).is_equal(RunawayPot.State.HUNG)
 	assert_bool(_pot.may_start()).is_true()
 
 	await _let_it_run()
@@ -72,10 +77,95 @@ func test_it_swims_off_and_comes_back_whatever_you_do() -> void:
 	tug.yank()
 	await _until(func() -> bool: return _pot.state == RunawayPot.State.TAKEN)
 	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
-	assert_bool(_player.toolbar.has_item(&"crab")).is_true()
 	assert_bool(_player.controls_enabled).is_true()
 	assert_float(_player.global_position.y).is_greater(1.0)
-	assert_dict(_pot.to_dict()).is_equal({"taken": true})
+	# It's in for good, and nothing went in your hands to be lost.
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_int(_pot.state).is_equal(RunawayPot.State.TAKEN)
+	assert_bool(_player.toolbar.is_empty()).is_true()
+	assert_int(Game.dialogue.value(&"job_crabs")).is_not_equal(SideJob.State.DONE)
+	await _fetch_the_big_one()
+	await _be_paid()
+
+
+# From the rock: there's no hooking it from the jetty.
+func _fetch_the_big_one() -> void:
+	var big: RunawayPot = _world.find_child("Pot2", true, false) as RunawayPot
+	_pot = big
+	assert_bool(big.bolt()).is_true()
+	await _until(func() -> bool: return big.state == RunawayPot.State.WEDGED)
+	# Not from the jetty, even with the longer chain: you have to cross.
+	assert_bool(big.can_be_hooked()).is_false()
+	assert_str(big.hud_hint()).is_not_empty()
+	await _cross("RockRing")
+	# It's in reach from where you can stand, and it's what you'd grab.
+	place_player_3d(_runner, Vector3(50.7, 1.3, 0.6))
+	_player.face_towards(big.mouth())
+	await physics_ticks(_runner, 20)
+	assert_float(_player.global_position.y).is_greater(0.8)
+	var detector: InteractionDetector3D = _player.get_node(
+			^"InteractionDetector") as InteractionDetector3D
+	assert_bool(detector.try_interact()).is_true()
+	await _until(big.can_be_hooked)
+	await physics_ticks(_runner, 90)
+	# Missing over and over makes it easier.
+	var before: float = big.aim_help()
+	big.missed()
+	assert_float(big.aim_help()).is_greater(before)
+	var tug: FishTug = await _hook_it()
+	for i: int in 2:
+		await _until(tug.is_ready)
+		tug.yank()
+		await physics_ticks(_runner, 40)
+	await _until(func() -> bool: return big.state == RunawayPot.State.TAKEN)
+	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
+	assert_int(Game.dialogue.value(&"job_crabs")).is_equal(SideJob.State.DONE)
+	await _cross("JettyRing")
+	assert_float(_player.global_position.distance_to(JETTY_END)).is_less(3.0)
+
+
+# Tom pays as soon as you speak to him, and only once.
+func _be_paid() -> void:
+	var coins: int = Game.pockets.coins
+	for time: int in 2:
+		assert_bool(_world.walk.conversation.begin(&"fisherman", _player)).is_true()
+		await _hear_out()
+		assert_int(Game.pockets.coins).is_equal(coins + 3)
+	assert_bool(Shopping.has_herring(Game.dialogue)).is_true()
+	assert_bool(_player.toolbar.has_tool(NetFishing.TOOL.id)).is_true()
+
+
+# Aims at the ring as a player would, and is set down where it leads.
+func _cross(ring: String) -> void:
+	var grip: Grip = _world.find_child(ring, true, false) as Grip
+	_runner.simulate_action_press("interact")
+	for i: int in 25:
+		var way: Vector3 = grip.ring() - _player.camera_rig.camera.global_position
+		_player.camera_rig.yaw = CameraRig.yaw_along(way)
+		_player.camera_rig.pitch = asin(way.normalized().y)
+		await physics_ticks(_runner, 1)
+	var aimed: HookCatch = _hook.aim
+	_runner.simulate_action_release("interact")
+	assert_int(aimed.kind).override_failure_message("%s can't be hooked" % ring).is_equal(
+			HookCatch.Kind.LAND)
+	_hook.fire_at(aimed)
+	await _until(func() -> bool: return _hook.is_busy())
+	await _until(func() -> bool: return not _hook.is_busy() and _player.is_on_floor())
+	await physics_ticks(_runner, 20)
+	assert_float(_player.global_position.y).is_greater(0.8)
+
+
+func _hear_out() -> void:
+	var talk: Conversation = _world.walk.conversation
+	for i: int in 600:
+		if not talk.is_active():
+			return
+		if talk.choices_waiting() > 0:
+			# The last one says goodnight.
+			talk.move_choice(talk.choices_waiting() - 1 - talk.selected_choice())
+		talk.press()
+		await physics_ticks(_runner, 2)
+	fail("He never finished")
 
 
 func _lend() -> void:

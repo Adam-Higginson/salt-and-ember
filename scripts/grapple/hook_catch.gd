@@ -45,3 +45,6 @@ var line: HookLine = null
 var along: float = 0.0
 var food: Smell = null
 var fish: TugCatch = null
+## How much further off the middle of the view it still counts, in degrees: for things
+## everybody has to be able to hook.
+var help: float = 0.0
