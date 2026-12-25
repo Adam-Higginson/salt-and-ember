@@ -46,8 +46,8 @@ const BREAK_OFF: float = 0.25
 @export var far_level: float = -5.0
 ## The shortest and longest wait between sounds, in seconds, as the fight begins, and with
 ## the mask nearly gone.
-@export var wait_early: Vector2 = Vector2(11.0, 19.0)
-@export var wait_late: Vector2 = Vector2(6.0, 11.0)
+@export var wait_early: Vector2 = Vector2(6.0, 11.0)
+@export var wait_late: Vector2 = Vector2(3.0, 6.0)
 ## How far off they are, in metres.
 @export var far_off: float = 17.0
 
