@@ -640,9 +640,21 @@ Open `scenes/prototype/intro/launcher_routes.tscn`. **Grips** holds the rings th
 2. **Say where it sets you down:** drag its **Landing**. It finds the ground under it.
 3. **Add a ring:** duplicate one and move it. Keep it under 13 m from where you'd fire, with nothing solid between: the launchers reach 15 m.
 4. **Move a slide:** open its children and drag **TopPost** and **BottomPost**. **Sag** is how far the rope hangs in the middle. Your feet hang about 2 m under the rope.
-5. **Try it:** start at the beat **Home: Nell asks for three things**, talk to Nell, then take the launchers from the board by the mill, hold right click and fire at the ring.
+5. **Try it:** start at the beat **Home: Nell asks for three things**, talk to Nell, then ask Tom, who lends you the launchers. Hold right click and fire at the ring.
 
-`launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. Known limits: a post stands on the terrain only, not on a rock or a deck, and nothing in the editor warns you when something blocks the line.
+`launcher_routes_test.gd` fires at every ring and rides every slide. A new ring needs a line in its **FROM** list, saying where you'd stand. For a ring on a rock or a deck, turn off **On The Ground** on its **PostFoot** (right-click the ring, **Editable Children**) and set its height by hand. **Help** makes a ring easier to hit, for one everybody must manage. Known limits: nothing in the editor warns you when something blocks the line.
+
+### Tom's crab pots (#1029)
+
+Open `scenes/prototype/jobs/home_side_jobs.tscn` and look under **CrabPots**.
+
+1. **Where a pot swims to:** select **Pot1** and change **Swims To** (metres from where it hangs). Keep it under 12 m from where you'd stand.
+2. **How hard it is:** **Pulls** is how many good yanks land it.
+3. **The way the big crab runs:** drag the markers under **RouteToTheRock**. The last is where it wedges, and must be in arm's reach from the rock and out of sight of the jetty.
+4. **The rock** is **PotRock**, with **RockRing** on it and **JettyRing** to come back. If you move it, move the rings and the route too, and keep it out of the way of the rowing boat.
+5. **Try it:** start at the beat **Home: Tom's crab pots**, walk to the end of the jetty and reach for the left pot.
+
+**Show something only while the story says so:** add a Node under it, attach `scripts/story/shown_while.gd` and fill in **Condition** (`home_family_supper and not home_supper_cut`). It hides its parent, and makes it not solid, the rest of the time. **Hides** turns it round.
 
 ### Stairs: boots on the steps
 
@@ -664,10 +676,10 @@ Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the b
 
 1. **Move a prop:** drag it anywhere. Only its place across the ground matters, except the **Boards**, which stay at the height you give them.
 2. **Move the fish:** select **Shoal** or **Mackerel** in `fishing_cove.tscn`. **Home** is across and out to sea from the shoreline, **Roam** how far they wander.
-3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
+3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Tick **Handed Over** if somebody gives it in a conversation instead, by setting the tool's flag (Tom does both of his). Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
 4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
 5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
-6. **Try it:** start at the beat **Home: Nell asks for three things**, go in and talk to Nell, then go through the gap by Tom's stall.
+6. **Try it:** start at the beat **Home: Nell asks for three things**, go in and talk to Nell, bring Tom's crab pots in so that he lends you the net, then go through the gap by his stall.
 
 The sand and paths were laid by `tools/terrain/lay_fishing_cove.gd`. You can sculpt them by hand; running the tool again starts from the ground before it. Known limits: the boards don't follow the ground if you sculpt it, and `home_cove_test.gd` walks the way in, so a moved path needs its points changed there.
 
@@ -1072,8 +1084,8 @@ A shop is a file, like a quest: it lists what is for sale. A **counter** in a sc
 6. **Let the shop buy things too:** add rows to the shop's **Wants**. Each is a **Shop Want**: the **Item**, what the shop **Pays** for one, and an optional **Requires**. Then add a ShopGood for it on a clear part of the counter with **From Player** on. It is there only while the player is carrying one, and picking it up offers to sell it. To stop them selling something they still need, set **Keep** (how many they hold on to) and **Keep While** (a condition, `not home_supper_cut`). For something they can come by for nothing, tick **Only Its Own** (never more than the shop sold them: Tom's herring) or set **Most** (how many it will ever buy: Tom's one mackerel), or it is coins for ever.
    **Something worn, not carried (#849):** tick **Worn** on its Stock row. Buying it then puts nothing on the toolbar, so **On Bought** must set the flag that shows it on the player. The lamp is the example: its row sets `home_lamp`, and `BeltLamp` in `player.tscn` appears. To move the lamp on the hip, open `scenes/prototype/player.tscn`, select `Model/BeltLamp` and change **At Hip**. Known limit: you see it in place only while the game runs, because the character is dressed then.
    **Carried in both arms:** tick **Both Hands** on an item in `data/items` and the player holds it out in front instead of on one palm. No item has it ticked at the moment.
-   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not home_supper_herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. Tick **Errand Opens** and the counter opens straight after it, as Tom's and Jo's do. The conversation must set the flag that ends the condition, or it plays every time. Setting `shop.<shop>.<item>` also takes one off the counter. Jo's `nells_spice` in `home_shops.dlg` is the example.
-   **Bought for somebody else (#908):** set **Put By While** on a Stock row (`not home_supper_herring`) and **Put By Words** ("Put by for Nell's stew."). While that holds, what's bought isn't handed over, so it can't be lost; **On Bought** ticks it off. Tom's herring is the example.
+   **Something the shopkeeper hands over (#862):** set **Errand** to a conversation and add a condition to **Errand When** (`home_family_supper and not home_supper_herring`; if there are several, any one is enough). Going to the counter then plays the conversation instead of opening the shop, and the next visit opens it as usual. Tick **Errand Opens** and the counter opens straight after it, as Jo's does. The conversation must set the flag that ends the condition, or it plays every time. Tom's counter stays shut until his pots are in, because his condition holds until then. Setting `shop.<shop>.<item>` also takes one off the counter. Jo's `nells_spice` in `home_shops.dlg` is the example.
+   **Bought for somebody else (#908):** set **Put By While** on a Stock row (`not home_supper_herring`) and **Put By Words** ("Put by for Nell's stew."). While that holds, what's bought isn't handed over, so it can't be lost; **On Bought** ticks it off. Jo's spice is the example.
    **A tin with helpings in it (#908):** on the item, set **Helping** (what is thrown from it) and **Helpings** (how many). Strong bait is the example.
 7. **Look for a yellow triangle on the counter.** It names anything the shop trades in that has no place, any good the shop doesn't trade in, and any item with no 3D model.
 8. **Try it:** open `scenes/prototype/shops/shop_playground.tscn` and press F6, walk to the counter and press Interact (right-click); a spot to the right gives you 4 coins to spend. In the real game, coins come from the side jobs.

@@ -670,6 +670,30 @@ func test_the_player_finds_a_face_with_the_art_and_none_without() -> void:
 		assert_object(FacePerformer.of(player)).is_null()
 
 
+# The character shader counts any bind from 64 up on a twin's body as hair on
+# the head, as its mask of face bones ends there. The shader itself can't be
+# run here; this holds what it takes for granted, where the art is.
+func test_past_the_shaders_face_mask_a_twin_has_only_hair() -> void:
+	CharacterModel.packs_enabled = true
+	for look: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		Game.set_look(look)
+		var player: Player3D = new_player_3d_on_floor()
+		var model: CharacterModel = _model(player)
+		scene_runner(player.get_parent())
+		if not _twin_art_here(model):
+			continue
+		var past: int = 0
+		for node: Node in model.skeleton.find_children("*", "MeshInstance3D", true, false):
+			var skin: Skin = (node as MeshInstance3D).skin
+			if skin == null:
+				continue
+			for bind: int in range(64, skin.get_bind_count()):
+				past += 1
+				assert_str(String(skin.get_bind_name(bind))).starts_with(HairRig.BONE_PREFIX)
+		# The hair is rigged and does reach past the mask.
+		assert_int(past).is_greater(0)
+
+
 func test_the_kids_change_outfit_by_name() -> void:
 	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
 
@@ -1241,11 +1265,211 @@ func _arm_clip(side: String, turn: Quaternion) -> Animation:
 	return clip
 
 
-func _pose_from(rig: Skeleton3D, clip: Animation) -> void:
+# The seated clips were made with the feet twice as wide as the knees (#1006). Bringing them in
+# mustn't lift them or turn them.
+func test_seated_feet_come_in_under_the_knees_and_stay_on_the_floor() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	var sat: Animation = _leg_clip([PI * 0.5, PI * 0.5])
+	_pose_from(rig, sat)
+	var before: Dictionary[String, Transform3D] = _feet(rig)
+	CharacterModel.tuck_feet(sat, rig, 0.2, 0.0)
+	for at: float in [0.0, 0.5, 1.0]:
+		_pose_from(rig, sat, at)
+		var after: Dictionary[String, Transform3D] = _feet(rig)
+		assert_float(after["Left"].origin.x - after["Right"].origin.x).is_equal_approx(0.2, 0.001)
+		for side: String in ["Left", "Right"]:
+			assert_float(after[side].origin.y).is_equal_approx(before[side].origin.y, 0.001)
+			assert_bool(after[side].basis.is_equal_approx(before[side].basis)).is_true()
+
+
+# Sitting down: each foot moves by the same step on every frame, so one that was planted still is.
+func test_feet_that_are_planted_while_someone_sits_down_do_not_slide() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	var clip: Animation = _leg_clip([0.3, PI * 0.5])
+	var before: Array[Vector3] = []
+	for at: float in [0.0, 0.5, 1.0]:
+		_pose_from(rig, clip, at)
+		before.append(_feet(rig)["Left"].origin)
+	CharacterModel.tuck_feet(clip, rig, 0.2, 1.0)
+	var steps: Array[Vector3] = []
+	for i: int in 3:
+		_pose_from(rig, clip, i * 0.5)
+		steps.append(_feet(rig)["Left"].origin - before[i])
+	assert_float(steps[2].x).is_less(-0.02)
+	assert_vector(steps[0]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
+	assert_vector(steps[1]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
+
+
+# A foot that has to end up somewhere else gets there through the air, never along the floor. The
+# hips go back as they go down, over a foot that stays where it is.
+func test_a_foot_that_changes_place_as_someone_sits_down_is_lifted_there() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	rig.motion_scale = 0.8
+	var clip: Animation = _leg_clip([0.1, PI * 0.5])
+	var before: Array[Vector3] = []
+	for frame: int in 31:
+		_pose_from(rig, clip, frame / 30.0)
+		before.append(_feet(rig)["Left"].origin)
+	var hips: int = clip.add_track(Animation.TYPE_POSITION_3D)
+	clip.track_set_path(hips, NodePath("Rig:Hips"))
+	for i: int in 2:
+		var back: float = before[0].z - before[i * 30].z
+		clip.position_track_insert_key(hips, i, Vector3(0.0, 0.8, back) / rig.motion_scale)
+	CharacterModel.tuck_feet(clip, rig, 0.2, 1.0, _leg_clip([0.1, 0.1]))
+	for frame: int in 31:
+		_pose_from(rig, clip, frame / 30.0)
+		var foot: Vector3 = _feet(rig)["Left"].origin
+		var gone: float = before[frame].x - foot.x
+		if gone > 0.003 and gone < 0.057:
+			assert_float(foot.y - before[frame].y).is_greater(0.005)
+	assert_vector(_feet(rig)["Left"].origin).is_equal_approx(
+			before[30] + Vector3.LEFT * 0.06, Vector3.ONE * 0.001)
+
+
+# When the clip itself moves a foot, to sit down (1) or to arrive (-1), the foot changes places
+# during that move and at no other time.
+func test_a_foot_the_clip_already_moves_changes_place_only_as_it_moves() -> void:
+	for seated_at: float in [1.0, -1.0]:
+		var rig: Skeleton3D = _leg_rig()
+		var clip: Animation = _leg_clip([0.8, PI * 0.5])
+		# Still for the first half, and again at the end.
+		for track: int in clip.get_track_count():
+			clip.track_insert_key(track, 0.5, clip.track_get_key_value(track, 0))
+			clip.track_insert_key(track, 0.8, clip.track_get_key_value(track, 2))
+		var before: Array[Vector3] = []
+		for frame: int in 31:
+			_pose_from(rig, clip, frame / 30.0)
+			before.append(_feet(rig)["Left"].origin)
+		CharacterModel.tuck_feet(clip, rig, 0.2, seated_at, _leg_clip([0.1, 0.1]))
+		for frame: int in 31:
+			_pose_from(rig, clip, frame / 30.0)
+			var foot: Vector3 = _feet(rig)["Left"].origin
+			assert_float(foot.y).is_equal_approx(before[frame].y, 0.001)
+			if frame <= 15:
+				assert_float(foot.x).is_equal_approx(before[frame].x, 0.001)
+			elif frame >= 24:
+				assert_float(foot.x).is_equal_approx(before[frame].x - 0.06, 0.001)
+
+
+# The stance in a person's cast file reaches their seated clips and no others, and they stand up
+# into the feet they stand with.
+func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_ones() -> void:
+	var body_path: String = "user://feet_body_%d.tscn" % OS.get_process_id()
+	var clips_path: String = "user://feet_clips_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	_add_legs(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
+	_save_scene(body, body_path)
+	var made: Dictionary[StringName, Animation] = {
+		&"Idle": _leg_clip([0.1, 0.1]), &"Wave": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Sitting_Idle": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Sitting_Enter": _leg_clip([0.1, PI * 0.5], 0.15),
+		&"Sitting_Exit": _leg_clip([PI * 0.5, 0.1], 0.15),
+		&"Bench_Rest": _leg_clip([PI * 0.5, PI * 0.5]),
+		&"Arrive_Sit_Thigh": _leg_clip([0.1, PI * 0.5]),
+	}
+	var library: AnimationLibrary = AnimationLibrary.new()
+	var parts: CharacterParts = CharacterParts.new()
+	for move: StringName in made:
+		library.add_animation(move, made[move])
+		parts.whole_clips[move] = clips_path
+		parts.whole_clip_names[move] = String(move)
+	var held: Node = Node.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	held.add_child(player)
+	player.owner = held
+	_save_scene(held, clips_path)
+	parts.whole = body_path
+	parts.seated_feet = 0.2
+	CharacterModel.packs_enabled = true
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	auto_free(person)
+	add_child(person)
+	await get_tree().process_frame
+
+	var animator: AnimationPlayer = person.find_children("*", "AnimationPlayer", true, false)[0] \
+			as AnimationPlayer
+	var standing: float = _feet_apart(animator, "Idle", 0.0)
+	assert_float(standing).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Wave", 0.0)).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Idle", 0.5)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Bench_Rest", 0.5)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Arrive_Sit_Thigh", 0.0)).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Arrive_Sit_Thigh", 1.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Enter", 0.0)).is_equal_approx(standing, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Enter", 1.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit", 0.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit", 1.0)).is_equal_approx(standing, 0.001)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
+
+
+func _feet_apart(animator: AnimationPlayer, move: String, at: float) -> float:
+	var rig: Skeleton3D = _leg_rig()
+	_pose_from(rig, animator.get_animation("%s/%s" % [CharacterModel.LIBRARY, move]), at)
+	var feet: Dictionary[String, Transform3D] = _feet(rig)
+	return feet["Left"].origin.x - feet["Right"].origin.x
+
+
+# Hips, and two legs that splay outward from the hip to the foot.
+func _leg_rig() -> Skeleton3D:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	_add_legs(rig)
+	return rig
+
+
+func _add_legs(rig: Skeleton3D) -> void:
+	var hips: int = rig.find_bone("Hips")
+	if hips < 0:
+		hips = rig.add_bone("Hips")
+	rig.set_bone_rest(hips, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8, 0.0)))
+	for side: String in ["Left", "Right"]:
+		var out: float = 1.0 if side == "Left" else -1.0
+		var above: int = hips
+		var places: Dictionary[String, Vector3] = {"UpperLeg": Vector3(0.08 * out, 0.0, 0.0),
+				"LowerLeg": Vector3(0.03 * out, -0.4, 0.0), "Foot": Vector3(0.05 * out, -0.4, 0.0)}
+		for joint: String in places:
+			var bone: int = rig.add_bone(side + joint)
+			rig.set_bone_parent(bone, above)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, places[joint]))
+			above = bone
+	rig.reset_bone_poses()
+
+
+# Both thighs raised by these angles, start to end, with the shins hanging back down. With a
+# [param lean], the hips tip sideways by that much at the end that is standing.
+func _leg_clip(raised: Array[float], lean: float = 0.0) -> Animation:
+	var clip: Animation = Animation.new()
+	clip.length = 1.0
+	if lean != 0.0:
+		var hips: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(hips, NodePath("Rig:Hips"))
+		for i: int in 2:
+			var tip: float = lean if raised[i] < 1.0 else 0.0
+			clip.rotation_track_insert_key(hips, i, Quaternion(Vector3.BACK, tip))
+	for side: String in ["Left", "Right"]:
+		for joint: String in ["UpperLeg", "LowerLeg"]:
+			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, NodePath("Rig:" + side + joint))
+			for i: int in 2:
+				var turn: float = -raised[i] if joint == "UpperLeg" else raised[i]
+				clip.rotation_track_insert_key(track, i, Quaternion(Vector3.RIGHT, turn))
+	return clip
+
+
+func _feet(rig: Skeleton3D) -> Dictionary[String, Transform3D]:
+	return {"Left": rig.get_bone_global_pose(rig.find_bone("LeftFoot")),
+			"Right": rig.get_bone_global_pose(rig.find_bone("RightFoot"))}
+
+
+func _pose_from(rig: Skeleton3D, clip: Animation, at: float = 0.0) -> void:
 	rig.reset_bone_poses()
 	for track: int in clip.get_track_count():
 		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
-		rig.set_bone_pose_rotation(rig.find_bone(joint), clip.rotation_track_interpolate(track, 0.0))
+		rig.set_bone_pose_rotation(rig.find_bone(joint), clip.rotation_track_interpolate(track, at))
 
 
 func _joint_at(rig: Skeleton3D, joint: String) -> Vector3:

@@ -17,7 +17,7 @@ extends Node
 ##
 ## The giver's script says [code]set job_crabs = 1[/code] to give the job and
 ## the cue [code]@pay crabs[/code] when they pay (see [JobCues]); the things in
-## the world ([Haul], [Dropoff]) call [method finish].
+## the world ([Haul], [CrabPots]) call [method finish].
 
 ## Emitted when the job's state changes.
 signal state_changed(state: State)

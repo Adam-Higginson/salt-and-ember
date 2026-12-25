@@ -107,10 +107,25 @@ uniform float brush_stretch = 4.0;
 // body's strokes. A person made as one mesh can't be split that way, so their
 // painted-in hair, beard and hat are softened along with the face.
 uniform uvec2 face_bones = uvec2(0u);
+// One of the twins' bodies, hair and scarf in one mesh.
+uniform bool twin_body = false;
+// A mesh following eight bones a point (the Fisherman, Ash, Orrin): Godot
+// hands a shader the wrong numbers for BONE_INDICES and BONE_WEIGHTS there, so
+// how much of each vertex hangs off the head comes from this picture instead,
+// one texel a vertex in rows of 512 (see ThirdPartyModel.face_shares, #1033).
+uniform bool finely_skinned = false;
+uniform sampler2D face_shares : filter_nearest, hint_default_black;
 uniform float face_softness : hint_range(0.0, 0.5) = 0.32;
 // How tight a wet face's highlight is: a glow that fades out, where the rest of
 // the body has a hard-edged spot. Higher is smaller (#1031).
 uniform float face_shine_focus : hint_range(4.0, 64.0) = 12.0;
+// The same for wet hair on the head: tighter than a face's, so it still reads
+// as wet and glossy (#1033).
+uniform float hair_shine_focus : hint_range(4.0, 96.0) = 32.0;
+// How much wet hair's highlight takes the hair's own colour, and how strong
+// it is beside [code]wet_hair_shine[/code] (#1033).
+uniform float hair_shine_tint : hint_range(0.0, 1.0) = 0.8;
+uniform float hair_lock_shine : hint_range(0.0, 1.5) = 0.65;
 // How far out of the head, in metres, a face is lit from. Without it the head
 // shadows its own skin in a fine checker where the sun grazes it, plainest on
 // Low shadows (#1031). It moves more than the shadow lookup: a lamp's direction
@@ -230,9 +245,13 @@ varying float wet_here;
 varying float skin_here;
 // How much of this point is under clothing, 0 to 1.
 varying float covered;
-// How much of this point hangs off the head or neck (less any marked loose
-// hair), 0 to 1.
-varying float on_face;
+// x: how much of this point hangs off the head or neck (less any marked loose
+// hair). y: how much is hair on the head, for a wet highlight: the loose hair,
+// and on the twins every lock that hangs off the head. Both 0 to 1, in one
+// varying as the shader has none to spare.
+varying vec2 on_head;
+#define on_face on_head.x
+#define head_hair on_head.y
 // The surface's real facing, in view space, kept for the rim when the
 // shading uses a rounded one.
 varying vec3 true_normal;
@@ -270,7 +289,9 @@ float of_head(uvec4 bones, vec4 weights) {
 	float share = 0.0;
 	for (int i = 0; i < 4; i++) {
 		uint bone = bones[i];
-		if (bone < 64u && ((face_bones[bone / 32u] >> (bone % 32u)) & 1u) == 1u) {
+		// The mask ends at 64. Past it a twin's body has only its hair chains
+		// (HairRig), which hang off the head.
+		if (bone < 64u ? ((face_bones[bone / 32u] >> (bone % 32u)) & 1u) == 1u : twin_body) {
 			share += weights[i];
 		}
 	}
@@ -293,8 +314,8 @@ vec2 closed_eye(vec3 at, vec4 eye, float tilt) {
 }
 
 
-// Only the approved twin surfaces carry these rest-pose colour channels.
-uniform bool twin_body = false;
+// Only the approved twin surfaces carry these rest-pose colour channels
+// (twin_body, declared above).
 uniform bool twin_cheeks = false;
 // Only Fern's personal material enables this, with zero for closed lips.
 uniform float fern_opening = -1.0;
@@ -342,9 +363,25 @@ void vertex() {
 	// The twins mark their hair by how it flexes (green); everyone else's
 	// loose hair has no red.
 	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 ? 1.0 : 0.0);
-	covered = hidden_bones == 0 ? 0.0 : under_cloth(BONE_INDICES, BONE_WEIGHTS);
-	on_face = face_bones == uvec2(0u) ? 0.0
-			: smoothstep(0.2, 0.8, of_head(BONE_INDICES, BONE_WEIGHTS)) * (1.0 - hair_here);
+	// Nothing is hidden by bone on a finely skinned body: its covered triangles
+	// are cut from the mesh instead (ThirdPartyModel.without_covered).
+	covered = hidden_bones == 0 || finely_skinned ? 0.0
+			: under_cloth(BONE_INDICES, BONE_WEIGHTS);
+	on_face = 0.0;
+	head_hair = hair_here;
+	if (face_bones != uvec2(0u)) {
+		float head = finely_skinned
+				? texelFetch(face_shares, ivec2(VERTEX_ID % 512, VERTEX_ID / 512), 0).r
+				: of_head(BONE_INDICES, BONE_WEIGHTS);
+		head = smoothstep(0.2, 0.8, head);
+		// The twins' face and neck are meshes of their own, so what hangs off
+		// the head on their body is hair.
+		if (twin_body) {
+			head_hair = max(hair_here, head * (1.0 - COLOR.b));
+		} else {
+			on_face = head * (1.0 - hair_here);
+		}
+	}
 	if (((uint(hidden_bones) >> 30u) & 1u) == 1u && COLOR.r < 0.5) {
 		covered = 1.0;
 	}
@@ -837,11 +874,18 @@ void light() {
 	// sun and light the inside of an open mouth. The eyes keep their own.
 	float glow = pow(max(0.0, dot(normalize(true_normal), half_way)), face_shine_focus);
 	shine = mix(shine, glow * (1.0 - cornea.w), on_face * wet_here);
+	// The same on wet hair, where the hard spot lay in flat patches (#1033).
+	float wet_lock = pow(max(0.0, dot(normalize(true_normal), half_way)), hair_shine_focus);
+	float wet_locks = head_hair * wet_here;
+	shine = mix(shine, wet_lock * hair_lock_shine, wet_locks);
 	// Water is glossy whatever shape is under it, the face's soft skin too.
 	shine *= (1.0 - round_form * (1.0 - 0.7 * wet_here)) * (1.0 - skin_finish.x * (1.0 - wet_here));
-	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, hair_here);
+	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, head_hair);
 	float gloss = mix(surface.x, wet_gloss, wet_here);
-	SPECULAR_LIGHT += light * shine * specular_strength * gloss * lit;
+	// Tinted on wet hair: a white gleam over red hair read as frost (#1033).
+	vec3 own = ALBEDO / max(max(ALBEDO.r, ALBEDO.g), max(ALBEDO.b, 0.02));
+	SPECULAR_LIGHT += light * shine * specular_strength * gloss * lit
+			* mix(vec3(1.0), own, wet_locks * hair_shine_tint);
 
 	if (running.x > 0.01) {
 		// Water's own highlight: small, hard and white, off the drop's own curve,

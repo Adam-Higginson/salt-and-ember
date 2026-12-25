@@ -212,6 +212,56 @@ func test_the_face_is_marked_on_its_material_and_hair_of_its_own_is_not() -> voi
 	assert_array(marked).is_equal([Vector2i(1, 0), Vector2i.ZERO, Vector2i.ZERO])
 
 
+# A triangle following eight bones a point, which the shader can't read the bones
+# of (#1033). Its first point hangs off the head by the second four alone, the
+# next not at all, the last by half.
+func _finely_skinned_head(skeleton: Skeleton3D) -> MeshInstance3D:
+	skeleton.add_bone("Hips")
+	skeleton.add_bone("Head")
+	var bones: PackedInt32Array = []
+	var weights: PackedFloat32Array = []
+	for head_slots: Array in [[4, 5, 6, 7], [], [0, 1]]:
+		for slot: int in 8:
+			var on_head: bool = slot in head_slots
+			bones.append(1 if on_head else 0)
+			weights.append(0.25 if on_head else (1.0 - 0.25 * head_slots.size()) / (8 - head_slots.size()))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3.UP])
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var shape: ArrayMesh = ArrayMesh.new()
+	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	shape.surface_set_material(0, StandardMaterial3D.new())
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	mesh.mesh = shape
+	mesh.skin = Skin.new()
+	mesh.skin.add_named_bind("Hips", Transform3D.IDENTITY)
+	mesh.skin.add_named_bind("Head", Transform3D.IDENTITY)
+	skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+	return mesh
+
+
+func test_a_finely_skinned_head_gets_the_face_treatment_all_the_same() -> void:
+	var skeleton: Skeleton3D = auto_free(Skeleton3D.new())
+	var mesh: MeshInstance3D = _finely_skinned_head(skeleton)
+	var dresser: ThirdPartyModel = auto_free(ThirdPartyModel.new())
+	dresser.style = CharacterStyle.new()
+
+	dresser._convert(skeleton, {})
+
+	var made: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
+	assert_bool(made.get_shader_parameter(&"finely_skinned")).is_true()
+	assert_that(made.get_shader_parameter(&"face_shares")).is_not_null()
+	var shares: Image = ThirdPartyModel.face_shares(mesh.mesh as ArrayMesh, 0,
+			ThirdPartyModel.face_bones(mesh))
+	assert_float(shares.get_pixel(0, 0).r).is_equal_approx(1.0, 0.02)
+	assert_float(shares.get_pixel(1, 0).r).is_equal_approx(0.0, 0.02)
+	assert_float(shares.get_pixel(2, 0).r).is_equal_approx(0.5, 0.02)
+
+
 func test_a_mesh_with_no_skin_has_no_face() -> void:
 	var mesh: MeshInstance3D = auto_free(MeshInstance3D.new())
 
