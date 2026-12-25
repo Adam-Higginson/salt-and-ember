@@ -181,6 +181,8 @@ func take(from_behind: bool = false) -> void:
 		facing = shape.position - stage.house.to_local(eye.global_position)
 	shape.rotation.y = atan2(facing.x, facing.z)
 	shape.thrown_head = Vector3(0, -0.1, 0.55)
+	shape.stare_at = eye.global_position
+	shape.stare = 1.0
 	# Whoever was standing there isn't, by the time you can see.
 	for friend: Crewmate in friends:
 		if friend.global_position.distance_to(shape.global_position) < 1.1:

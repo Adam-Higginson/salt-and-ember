@@ -177,6 +177,9 @@ func _find_you() -> void:
 	_shape.thrown_chest = STOOP
 	var gap: Vector3 = place.eye - place.found
 	_shape.rotation.y = atan2(-gap.x, -gap.z)
+	# Its mask square to your eyes, under the edge of whatever you're under (#995).
+	_shape.stare_at = to_global(place.eye)
+	_shape.stare = 1.0
 	_shape.show()
 	# Just enough to see that it is looking at you.
 	var glint: OmniLight3D = OmniLight3D.new()
@@ -249,6 +252,10 @@ func _move(delta: float) -> void:
 	_shape.thrown_hands = _gait.hands
 	_shape.thrown_knees = _gait.knees
 	_shape.thrown_feet = _gait.feet
+	# Once it has turned to you, the mask stays on your eyes.
+	_shape.stare_at = to_global(place.eye)
+	if not _gone:
+		_shape.stare = move_toward(_shape.stare, 1.0 if turned or found else 0.0, delta * 2.0)
 	if found:
 		return
 	# It looks where it is going, and then at what is warm.
@@ -279,6 +286,7 @@ func hear() -> void:
 	_gone = true
 	stage.sound_at(CRACK, _shape.position + Vector3(0, 0.6, 0), 0.0, 0.8)
 	var turn: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	turn.parallel().tween_property(_shape, "stare", 0.0, 0.14)
 	turn.tween_property(_shape, "thrown_head", Vector3(1.35, 0.1, 0.5), 0.14)
 	_behind.light_color = TORCH
 	create_tween().tween_property(_behind, "light_energy", 3.0, 0.8)

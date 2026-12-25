@@ -46,6 +46,9 @@ var unfolding: float = 0.0
 ## The mask turns before the shoulders follow. The arm stays raised at the door.
 var mask_yaw: float = 0.0
 var hand_raised: float = 0.0
+## Where in the world its mask is turned to while it stands, and how much, 0 to 1.
+var stare_at: Vector3 = Vector3.ZERO
+var stare: float = 0.0
 var knock: float = 0.0
 ## Joints thrown out of place, for one that walks as if it had borrowed the body:
 ## the head turned, nodded and tipped, the rest shifted. The left side is first.
@@ -561,6 +564,12 @@ func _stand() -> void:
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
 	var face: Basis = Basis(Vector3.UP, mask_yaw + thrown_head.x) * Basis(Vector3.BACK, thrown_head.z) \
 			* Basis(Vector3.RIGHT, thrown_head.y) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08)
+	if stare > 0.0:
+		var line: Vector3 = _model.to_local(stare_at) - head
+		if line.length() > 0.01:
+			var look: Basis = Basis.looking_at(line.normalized()) \
+					* Basis(Vector3.BACK, thrown_head.z * 0.3)
+			face = face.orthonormalized().slerp(look.orthonormalized(), stare)
 	_joints[HIP] = Transform3D(Basis.IDENTITY, hip)
 	_joints[CHEST] = Transform3D(Basis.IDENTITY, chest)
 	_joints[HEAD] = Transform3D(face, head)
