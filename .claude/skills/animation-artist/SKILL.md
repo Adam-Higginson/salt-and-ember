@@ -42,6 +42,15 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 ## Fixing or auditing clips we have
 `py tools/anim/motion.py audit [NAME ...] --out=<scratchpad>` measures and films a whole cast. Order the work by how much the player sees it, then by how bad it is. A clip fixed for one twin is fixed for both. Replacing an approved clip needs Adam's say-so, on the film.
 
+**What the first audit found (25 December 2026), and the cure for each:**
+- **A one-frame snap in a bought clip** is in the file, not the game. `tools/anim/mend_pops.py` (its header has the command) shares the turn out over the frames around it, a whole limb at a time, and leaves every other frame alone. Look afterwards: a blow can go soft.
+- **An arm that spins** on its way from one pose to another. Blend the arm's joints, never the direction the hand faces: between two directions nearly opposite, the hand flips over in one frame. Check which way a palm faces with thumb x fingers.
+- **An arm that locks straight** snaps as it bends again. Say a lifted hand from the chest (`carried`), short of the arm's length.
+- **Arms working on a statue:** the move has no legs. Put the hips over one foot first, let the other heel up over its ball, then add the chest, the arms and the head, each later than the last. `kitchen_clips.py` is the pattern.
+- **Everything on the same key:** give each part its own lateness, as `LATE` does in `lost_ship_clips.py`. Two hands on one thing stay together, and the moments the game times things by don't move.
+- **Hands with nothing to do** are not a clip's job. If a clip has no finger tracks the game curls them (`ArmReach.RESTING_CURL`). Don't key flat fingers.
+- **A part no track mentions** keeps the last clip's pose. `CharacterModel` fills in the lower back; anything else is yours to key.
+
 ## Bringing a clip into the game
 The reference is `docs/characters.md` ("Animating a character"): read that section first. The rules in CLAUDE.md still hold. The tool is `python tools/character/clip.py`.
 

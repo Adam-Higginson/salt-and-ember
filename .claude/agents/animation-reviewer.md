@@ -18,6 +18,7 @@ Work through the frames in order. For each one, ask where the weight is, what is
 - **Heavy looks heavy.** Two hands, bent knees, and the body leaning against the load.
 - **Wrists and elbows** bend the way joints bend, with no candy-wrapper twist at the forearm.
 - **The free hand** is alive and relaxed, not frozen in the bind pose.
+- **The legs are in it.** Arms working over stiff legs and flat feet are a puppet, however smooth. Ask which foot has the weight, and whether the other shows it.
 - **Two hands on one thing** keep the same distance apart. Two people touching really meet.
 - A creature's claws, paws, wings, beak or tail get the same scrutiny: what it grips with, how, and whether that part could bear the weight.
 

@@ -280,5 +280,35 @@ class Film(unittest.TestCase):
         self.assertGreater(shown.count(30), shown.count(5))
 
 
+class Mending(unittest.TestCase):
+    """mend_pops.py: a snap goes, and everything else stays where it was."""
+
+    @staticmethod
+    def turning(degrees):
+        half = np.radians(np.array(degrees, float)) / 2
+        return np.stack([np.cos(half), np.sin(half), np.zeros(len(half)), np.zeros(len(half))], axis=1)
+
+    def test_a_snap_is_shared_out_and_the_poses_are_kept(self):
+        import mend_pops
+        # A knee that goes from 0 to 60 degrees in one frame.
+        track = self.turning([0] * 15 + [60] * 15)
+        self.assertTrue(mend_pops.pops(mend_pops.speeds(track)))
+        mended = mend_pops.evened([track])[0]
+        self.assertFalse(mend_pops.pops(mend_pops.speeds(mended)))
+        for frame in (0, 5, 24, 29):
+            self.assertAlmostEqual(abs(float(np.dot(mended[frame], track[frame]))), 1.0, places=4)
+
+    def test_a_smooth_move_is_left_alone(self):
+        import mend_pops
+        track = self.turning(30 * (1 - np.cos(np.linspace(0, np.pi, 30))))
+        np.testing.assert_allclose(mend_pops.evened([track])[0], track, atol=1e-9)
+
+    def test_a_loop_still_meets_itself(self):
+        import mend_pops
+        track = self.turning([0] * 3 + [50] * 14 + [0] * 13)
+        mended = mend_pops.evened([track], loops=True)[0]
+        self.assertAlmostEqual(abs(float(np.dot(mended[0], mended[-1]))), 1.0, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()
