@@ -108,6 +108,10 @@ uniform float brush_stretch = 4.0;
 // painted-in hair, beard and hat are softened along with the face.
 uniform uvec2 face_bones = uvec2(0u);
 uniform float face_softness : hint_range(0.0, 0.5) = 0.32;
+// How far out of the head, in metres, a face looks itself up in the shadow map.
+// Without it the head shadows its own skin in a fine checker where the sun
+// grazes it, plainest on Low shadows (#1031).
+uniform float face_shadow_lift : hint_range(0.0, 0.05) = 0.02;
 // What colour the shadow side is lit with, as a share of the light: warm
 // and a little purple rather than grey.
 uniform vec4 shadow_color : source_color = vec4(0.46, 0.44, 0.58, 1.0);
@@ -737,6 +741,7 @@ void fragment() {
 			paint *= 1.0 - 0.3 * running.x;
 		}
 	}
+	LIGHT_VERTEX += normalize(true_normal) * face_shadow_lift * on_face;
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
