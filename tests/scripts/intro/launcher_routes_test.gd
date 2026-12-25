@@ -14,6 +14,8 @@ const FROM: Dictionary[String, Variant] = {
 	"UnderTheSummit": "OnTheStair",
 	"BackToTheSummit": Vector3(13.2, 31.2, 78.5),
 	"UpFromTheGarden": Vector3(20.5, 14.8, 41.5),
+	"RockRing": Vector3(38.2, 1.05, 6.3),
+	"JettyRing": Vector3(49.0, 1.05, 1.6),
 }
 ## The same for the rings only the longer chain reaches (#908).
 const FAR: Dictionary[String, Vector3] = {
@@ -58,16 +60,15 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
-func test_they_are_yours_from_the_ask_until_you_cook() -> void:
+func test_they_are_lent_by_tom_until_you_cook() -> void:
+	# Tom hands them over: nobody takes them off the board.
+	Game.dialogue.set_flag(LauncherBoard.FROM)
 	assert_bool(_board.take()).is_false()
 	_world.walk.conversation.stop()
 	assert_bool(_player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
-
-	Game.dialogue.set_flag(LauncherBoard.FROM)
-	assert_bool(_board.take()).is_true()
+	_take_them()
 	assert_bool(_hook.is_in_hand()).is_true()
-	assert_bool(_board.take()).is_false()
-	_world.walk.conversation.stop()
+	assert_bool(_board.is_taken()).is_true()
 
 	# A saved toolbar brings them back.
 	var kept: Toolbar = Toolbar.new()
@@ -194,8 +195,10 @@ func _slides() -> Array[HookLine]:
 
 func _take_them() -> void:
 	Game.dialogue.set_flag(LauncherBoard.FROM)
-	_board.take()
-	_world.walk.conversation.stop()
+	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
+	for i: int in Toolbar.SLOT_COUNT:
+		if _player.toolbar.get_tool(i) == Grapple.TOOL:
+			_player.toolbar.select(i)
 
 
 func _from(where: Variant) -> Vector3:

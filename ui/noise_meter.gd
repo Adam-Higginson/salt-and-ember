@@ -8,6 +8,7 @@ extends Control
 ##
 ## Measured in the HUD's 480 by 270 design space.
 
+const GROUP: StringName = &"noise_meters"
 const GLASS: Texture2D = preload("res://assets/placeholder/hud/sense_glass.svg")
 const RADIUS: float = 16.0
 ## The groove in the rim, and the thread's room, as shares of the radius.
@@ -44,6 +45,7 @@ var _cap: StyleBoxFlat = KeyHint.cap()
 
 func _ready() -> void:
 	add_to_group(Sneaker.EARS)
+	add_to_group(GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 

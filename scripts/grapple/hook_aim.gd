@@ -67,7 +67,7 @@ func find(eye: Transform3D) -> HookCatch:
 	small.append_array(_fish())
 	small.append_array(_grips())
 	for spot: HookCatch in small:
-		var off: float = _off(eye, spot.point)
+		var off: float = maxf(0.0, _off(eye, spot.point) - spot.help)
 		if off < least and _is_clear(spot.point):
 			least = off
 			best = spot
@@ -103,7 +103,7 @@ func _sight(eye: Transform3D, off: float, turn: float) -> Dictionary:
 func _is_grip_beyond(eye: Transform3D) -> bool:
 	for node: Node in _player.get_tree().get_nodes_in_group(Grip.GROUP):
 		var grip: Grip = node as Grip
-		if grip != null and _off(eye, grip.ring()) < SMALL_HELP and _is_clear(grip.ring()):
+		if grip != null and grip.is_visible_in_tree() and _off(eye, grip.ring()) < SMALL_HELP and _is_clear(grip.ring()):
 			var far: float = _hand().distance_to(grip.ring())
 			if far > reach and far < LONGEST_REACH + 3.0:
 				return true
@@ -209,16 +209,16 @@ func _foods() -> Array[HookCatch]:
 
 func _fish() -> Array[HookCatch]:
 	var found: Array[HookCatch] = []
-	if _player.toolbar.is_full():
-		return found
-	for node: Node in _player.get_tree().get_nodes_in_group(BigFish.GROUP):
-		var fish: BigFish = node as BigFish
-		if fish == null or not fish.can_be_hooked():
+	for node: Node in _player.get_tree().get_nodes_in_group(TugCatch.GROUP):
+		var fish: TugCatch = node as TugCatch
+		if fish == null or not fish.can_be_hooked() \
+				or (fish.needs_room() and _player.toolbar.is_full()):
 			continue
 		var caught: HookCatch = HookCatch.new()
 		caught.kind = HookCatch.Kind.FISH
 		caught.fish = fish
-		caught.point = fish.global_position
+		caught.point = fish.sighted()
+		caught.help = fish.aim_help()
 		if _is_in_reach(caught.point):
 			found.append(caught)
 	return found
@@ -228,7 +228,7 @@ func _grips() -> Array[HookCatch]:
 	var found: Array[HookCatch] = []
 	for node: Node in _player.get_tree().get_nodes_in_group(Grip.GROUP):
 		var grip: Grip = node as Grip
-		if grip != null and _is_in_reach(grip.ring()):
+		if grip != null and grip.is_visible_in_tree() and _is_in_reach(grip.ring()):
 			found.append(grip.caught(_player))
 	return found
 

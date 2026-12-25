@@ -31,7 +31,21 @@ var head: Speaker:
 ## [Islander]'s round or a [ScheduleRunner]'s rows. A cue that names them in
 ## [ActorCues] sets it, and it stays on after the cutscene ends so they keep
 ## standing where it left them; [code]@home[/code] clears it.
-var directed: bool = false
+var directed: bool = false:
+	set(value):
+		directed = value
+		# Whoever takes them in hand has all of them, until they say otherwise.
+		at_ease = false
+## Set for somebody [member directed] who has nothing left to perform: a finished
+## cutscene has only left them standing there. Their routine still waits, but they
+## start at things like anybody else ([Onlooker]).
+var at_ease: bool = false
+## They carry something no [HandClasp] is holding for them, which would be left
+## hanging if they swung round: startled, only their head turns.
+var hands_full: bool = false
+## They only look at their work: startled, they look up from it at once, rather
+## than keeping their eyes where a script has put them.
+var looks_up: bool = false
 
 ## The way the model is turning to face, as a turn about the up axis in the
 ## body's own space. 0 is the way they stand when left alone.
@@ -118,6 +132,11 @@ func set_present(present: bool) -> void:
 	visible = present
 	# A disabled body is also taken out of the physics world.
 	process_mode = Node.PROCESS_MODE_INHERIT if present else Node.PROCESS_MODE_DISABLED
+
+
+## Whether a cutscene or a script is busy with them just now.
+func is_performing() -> bool:
+	return directed and not at_ease
 
 
 ## Whether they're about (see [method set_present]).

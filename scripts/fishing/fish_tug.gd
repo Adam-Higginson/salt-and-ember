@@ -32,6 +32,11 @@ const RUN_PACE: float = 4.0
 const YANK_PACE: float = 9.0
 ## How fast it drags you if you don't lean, in metres a second.
 const DRAG: float = 1.3
+## How near an edge it can drag you, in metres.
+const EDGE: float = 1.0
+## How much room a braced foot needs before an edge, and how fast you back up to make it.
+const BRACE: float = 0.8
+const BACK_UP: float = 0.9
 const DEEP: float = 0.42
 const YANK_SECONDS: float = 0.5
 ## Out of the water and into your arms: how long, and how high over the straight line.
@@ -44,7 +49,7 @@ const VIEW_TILT: float = -0.36
 const SPRAY_EVERY: float = 0.16
 
 var fight: FishFight = null
-var fish: BigFish = null
+var fish: TugCatch = null
 
 var _player: Player3D = null
 var _gun: HookLauncher = null
@@ -72,7 +77,7 @@ func is_ready() -> bool:
 	return fight != null and fight.state == FishFight.State.TIRED
 
 
-func begin(player: Player3D, gun: HookLauncher, caught: BigFish, play: Callable) -> void:
+func begin(player: Player3D, gun: HookLauncher, caught: TugCatch, play: Callable) -> void:
 	_player = player
 	_gun = gun
 	fish = caught
@@ -81,14 +86,16 @@ func begin(player: Player3D, gun: HookLauncher, caught: BigFish, play: Callable)
 	var line: Vector3 = _flat(fish.global_position - player.global_position)
 	_start = minf(line.length(), FURTHEST)
 	_out = Vector3(0, 0, 1) if line.is_zero_approx() else line.normalized()
-	if fish.cove != null:
+	if not fish.way_out().is_zero_approx():
 		# It runs along the shore, never up the beach.
-		_out = _out.slerp(_flat(fish.cove.global_basis.z).normalized(), 0.4).normalized()
+		_out = _out.slerp(fish.way_out(), 0.4).normalized()
 	_lean = 0.0
 	_yanking = 0.0
 	_leap = -1.0
 	# First the way it was already going.
 	fight = FishFight.new((-fish.global_basis.z).dot(_right()))
+	fight.needed = fish.yanks()
+	fight.forgiving = fish.is_forgiving()
 	fight.changed.connect(_on_changed)
 	WaterSplash.make(_player.get_parent(), _top(), 1.0)
 	_act(&"Fish_Brace", &"loop")
@@ -143,7 +150,7 @@ func step(delta: float) -> void:
 
 func _swim(delta: float) -> void:
 	var tired: bool = is_ready()
-	var far: float = lerpf(_start, NEAREST, fight.pulls / float(FishFight.PULLS - 1))
+	var far: float = lerpf(_start, NEAREST, fight.pulls / float(maxi(fight.needed - 1, 1)))
 	var way: Vector3 = _out
 	if not tired and _yanking <= 0.0:
 		way = _out.rotated(Vector3.UP, -fight.side * RUNS_ROUND)
@@ -176,7 +183,12 @@ func _swim(delta: float) -> void:
 func _stand(delta: float) -> void:
 	var dragging: bool = fight.state == FishFight.State.RUNNING and _yanking <= 0.0 \
 			and _lean < 0.35 and _flat(fish.global_position - _player.global_position).length() > 2.5
+	# Off a jetty there's nothing to slide down, so you stop at the edge.
+	dragging = dragging and _has_ground(_line(), EDGE)
 	var pace: Vector3 = _line() * DRAG if dragging else Vector3.ZERO
+	if not _has_ground(_line(), BRACE):
+		# Room for the front foot, braced.
+		pace = -_line() * BACK_UP
 	_player.velocity = Vector3(pace.x, _player.velocity.y - ThrownFood.gravity() * delta, pace.z)
 	_player.move_and_slide()
 	var cove: FishingCove = FishingCove.at(_player.get_tree(), _player.global_position)
@@ -251,6 +263,14 @@ func _act(clip: StringName, mode: StringName) -> void:
 	_play.call(clip, mode)
 
 
+# Whether there's something to stand on [param ahead] metres along [param way].
+func _has_ground(way: Vector3, ahead: float) -> bool:
+	var from: Vector3 = _player.global_position + way * ahead + Vector3.UP * 0.5
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, from + Vector3.DOWN * 1.3, _player.collision_mask, [_player.get_rid()])
+	return not _player.get_world_3d().direct_space_state.intersect_ray(look).is_empty()
+
+
 # From the player to the fish, along the ground.
 func _line() -> Vector3:
 	var line: Vector3 = _flat(fish.global_position - _player.global_position)
@@ -262,11 +282,11 @@ func _right() -> Vector3:
 
 
 func _keep(at: Vector3) -> Vector3:
-	return fish.cove.keep_in(at, 0.4) if fish.cove != null else at
+	return fish.keep_in(at)
 
 
 func _surface(at: Vector3) -> float:
-	return fish.cove.surface(at).y if fish.cove != null else 0.0
+	return fish.surface_at(at)
 
 
 func _top() -> Vector3:

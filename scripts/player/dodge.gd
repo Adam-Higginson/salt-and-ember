@@ -220,11 +220,16 @@ func _escape(kind: Kind, way: Vector3) -> Vector3:
 
 
 # [param aside] out of a run's way, or the other side if a stump or a stone would stop the hop
-# before it got you clear and that side lets you get further (#997).
+# before it got you clear. Never back across its line while your own side gets you clear (#1028):
+# only when staying would be run down, and crossing ends further off it.
 func _open_side(aside: Vector3) -> Vector3:
+	var runner: Stumpback = _foe() as Stumpback
 	var hop: float = sidehop.speed * sidehop.seconds
-	var room: float = _road_room(aside, hop)
-	if room < Stumpback.SHOULDERS + BODY and _road_room(-aside, hop) > room:
+	# How far off its line you already are, towards [param aside].
+	var off: float = (_player.global_position - runner.global_position).dot(aside)
+	var end: float = off + _road_room(aside, hop)
+	var enough: float = Stumpback.SHOULDERS + (BODY if off < Stumpback.ON_LINE else 0.0)
+	if end < enough and _road_room(-aside, hop) - off > end:
 		return -aside
 	return aside
 

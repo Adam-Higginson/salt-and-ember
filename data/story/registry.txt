@@ -88,12 +88,14 @@ flag home_family_supper Nell asked us to finish the family stew.
 flag home_shown_way Clem pointed out Tom's, Jo's and the hives from Nell's step.
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.
-flag home_supper_money Nell gave you six coins for the shops (#908).
-flag home_tom_told Tom has said what a herring costs, and offered his net (#908).
+flag home_supper_money Nell gave you two coins towards the spice (#908, #1029).
+flag home_tom_told Tom has said he will swap his last herring for his crab pots (#1029).
+flag home_pot_near The first of Tom's crab pots is in (#1029).
+flag home_pot_far The second, from behind the rock, is in (#1029).
 flag home_jo_told Jo has said what spice costs, and where her crate went (#908).
 flag home_long_chain The longer chain is on Gran's launchers (#908).
 flag home_kite_post Which post the kite is tied to, from 1, or none (#908).
-flag home_supper_herring There is a herring for Nell, from Tom or the cove.
+flag home_supper_herring There is a herring for Nell, from Tom.
 flag home_fished Caught a herring at the cove.
 flag home_fished_told Tom has said you can keep what you catch.
 flag home_supper_spice There is spice for Nell.
@@ -174,6 +176,8 @@ flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<s
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------
 flag home_workshop_met Your twin has welcomed you to the workshop.
+
+# ---- Home island: the controls nobody says (#997) ---------------------------
 flag home_learnt_map You have opened Nell's map, so nothing tells you how (#997).
 flag home_learnt_hand You have changed what you hold, so nothing tells you how (#997).
 flag home_learnt_run You have run, so nothing tells you how (#997).

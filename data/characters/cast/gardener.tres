@@ -15,12 +15,17 @@ sun_shadow_push = 0.3
 eye_centres = Vector4(-38, 1449, 37, 1450)
 eye_shape = Vector4(13, 6.7, 0.16, 9)
 iris_colour = Color(0.3451, 0.3922, 0.2784, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Idle": Vector3(2, 0, 0),
+&"React_Flinch": Vector3(3, 0, 0),
+&"React_Duck": Vector3(3, 0, 0),
+&"React_Hit": Vector3(2, 0, 0),
+&"React_Wow": Vector3(3, 0, 0)
+})
 right_arm_room = Dictionary[StringName, Vector3]({
-&"Wave": Vector3(2, 0, -1),
-&"React_Flinch": Vector3(3, 0, -1),
-&"React_Duck": Vector3(3, 0, -1),
-&"React_Hit": Vector3(2, 0, -1),
-&"React_Wow": Vector3(3, 0, -1)
+&"Wave": Vector3(2, 0, 0),
+&"Idle": Vector3(2, 0, 0),
+&"Talk_with_Left_Hand_Raised": Vector3(5, 0, 0)
 })
 whole = "res://assets/third_party/characters/gardener/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({

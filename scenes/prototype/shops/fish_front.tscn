@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/story/shown_while.gd" id="while"]
 [ext_resource type="Script" path="res://scripts/shop/shop_good.gd" id="good"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/shops/fish_workroom.tscn" id="workroom"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/flower_cluster.tscn" id="flowers"]
@@ -1011,3 +1012,13 @@ shape = SubResource("Panel")
 [node name="Panel2" type="CollisionShape3D" parent="Walls"]
 position = Vector3(2.04, 1.18, -0.87)
 shape = SubResource("Panel")
+
+[node name="ShownWhile" type="Node" parent="FishTray0"]
+script = ExtResource("while")
+condition = "home_family_supper and not home_supper_herring and not home_supper_cut"
+hides = true
+
+[node name="ShownWhile" type="Node" parent="FishTray1"]
+script = ExtResource("while")
+condition = "home_family_supper and not home_supper_herring and not home_supper_cut"
+hides = true

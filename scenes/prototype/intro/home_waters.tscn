@@ -655,7 +655,7 @@ buoy = NodePath("Buoy")
 chain = NodePath("Chain")
 sibling = NodePath("Island/JettyCottage/SiblingVoice")
 home_centre = NodePath("HomeCentre")
-walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3"), NodePath("Promenade/BoatClearance")]
+walls = [NodePath("Island/Wall"), NodePath("Buoy/Wall"), NodePath("ChainFoot"), NodePath("SeaStacks/Stack1"), NodePath("SeaStacks/Stack2"), NodePath("SeaStacks/Stack3"), NodePath("Promenade/BoatClearance"), NodePath("SideJobs/PotRock/Wall")]
 world = NodePath("WorldEnvironment")
 tending = NodePath("BuoyTending")
 ending = NodePath("Screen/Ending")
@@ -713,7 +713,7 @@ sea = NodePath("../SeaSurface")
 preview_route = NodePath("Jetty")
 
 [node name="Jetty" type="Marker3D" parent="Starback"]
-transform = Transform3D(-0.615661, 0, -0.788011, 0, 1, 0, 0.788011, 0, -0.615661, 33.8, -0.28, -17)
+transform = Transform3D(-0.615661, 0, -0.788011, 0, 1, 0, 0.788011, 0, -0.615661, 36.9, -0.28, -21)
 
 [node name="EastReach" type="Marker3D" parent="Starback"]
 transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, 73, -0.28, 12)
@@ -1586,12 +1586,6 @@ far = 1200.0
 editor_description = "What Clem points out from Nell's step: the two hives along the ridge."
 transform = Transform3D(-0.64018, -0.25514, 0.72462, 0.00000, 0.94324, 0.33212, -0.76822, 0.21262, -0.60385, 33.00000, 34.00000, 88.00000)
 fov = 36.0
-far = 1200.0
-
-[node name="WayToTheLaunchers" type="Camera3D" parent="Shots" groups=["shots"]]
-editor_description = "The last thing Clem points out from Nell's step (#904): the launchers on their board, with the first ring above them."
-transform = Transform3D(-0.63920, -0.17217, -0.74952, 0.00000, 0.97462, -0.22388, 0.76904, -0.14311, -0.62298, -18.4, 15.1, 30.9)
-fov = 55.0
 far = 1200.0
 
 [node name="ChainTug" parent="." node_paths=PackedStringArray("chain", "twin") instance=ExtResource("939_chain_tug")]

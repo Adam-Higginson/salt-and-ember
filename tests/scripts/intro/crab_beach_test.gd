@@ -101,7 +101,7 @@ func test_bait_dropped_in_the_shallows_still_draws_the_crab() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
 	place_player_3d(_runner, DOWN[0] + Vector3.UP * 0.3)
 	await physics_ticks(_runner, 20)
-	# The pots only give two crabs, and Tom's barrel wants both: they aren't bait.
+	# A crab is no bait for a crab.
 	var thrower: Thrower = _world.find_children("*", "Thrower", true, false)[0] as Thrower
 	_player.toolbar.add(ItemInstance.new(load("res://data/items/crab.tres") as Item))
 	assert_bool(thrower.can_throw()).is_false()
@@ -121,8 +121,10 @@ func test_bait_dropped_in_the_shallows_still_draws_the_crab() -> void:
 
 func test_the_hook_can_fetch_the_packet_from_the_rocks() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
-	(_world.get_node(^"Launchers/Board") as LauncherBoard).take()
-	_world.walk.conversation.stop()
+	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
+	for i: int in Toolbar.SLOT_COUNT:
+		if _player.toolbar.get_tool(i) == Grapple.TOOL:
+			_player.toolbar.select(i)
 	var hook: Grapple = _world.get_node(^"Grapple") as Grapple
 	place_player_3d(_runner, ROCKS_ABOVE + Vector3.UP * 0.3)
 	await physics_ticks(_runner, 30)

@@ -4,31 +4,43 @@
 
 **East you buy, west you get it yourself.** The village and its shops are on the east side. The west coast faces the sunset and is wild. Any order, any mix, and everything the story needs can be had for nothing.
 
+**One exception, on purpose (Adam, 25 December 2026, #1029): the herring is earned from Tom, and there's no other way.** Fetching his crab pots teaches the launchers, which everybody needs to have learned. The spice and the thyme keep their choices.
+
 | For the stew | Buy it | Or get it yourself |
 |---|---|---|
-| A herring | Tom, 6 coins | Borrow his net at the cove under the falls. Any herring counts |
+| A herring | | Bring in Tom's two crab pots with the launchers. Nothing else does it |
 | The spice | Jo, 4 coins | A crab has her crate on the west beach |
 | Gran's thyme | | Follow the bees, then get past the ones guarding it |
 
 ## The launchers (built, #904)
-- **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. Walking past them breaks nothing.
-- **Why anybody takes them (#996):** two rings above the mill put you on the path outside Ivo's, which is the way to the hives. Clem says so, pointing them out from Nell's step as you first set off, and passing within 6 m of the peg with empty hands the words above the toolbar say so too. With them in hand nearby, the words say to hold the button and aim at a gold ring. Both stop once the thyme is found. The heather is learned later, at the far end, so the two are never taught together.
+- **Where:** on a lit board beside Tom's stall. Gran lent them to him. He hands them over himself, when he asks for his crab pots (#1029): see below. They go straight into your hand; with a full toolbar the pots stay put and say to make room.
+- **What they're for afterwards:** two rings above the mill put you on the path outside Ivo's, which is the way to the hives. Tom says so when he pays you. The heather is learned later, at the far end, so the two are never taught together.
 - **The second hop is shown (#996):** the ring by Ivo's is nearly overhead from the first landing, so the view turns and tilts up to it as you're set down (`Grip.shows`). It holds for a moment even if you walk on, and you carry on the way you were going. Moving the view takes it back.
 - **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
 - **Routes:** up from the mill to Ivo's cottage, along the path to the bell, and on up to the summit; one ring back up from the garden and one from the hives. Each is at most about 12 m off (the hook reaches 15), and where a landing doesn't show the next ring, a path leads to it. Slides run to the village, the west side and the hives. A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
 - **Teasers (built, #908):** three rings 15 to 19 m off (over the mill, over the garden lane, back from the west), so a player wants the longer chain before seeing it for sale.
 - **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
 - **The great chain** rings with its own note and doesn't hold.
-- **They go back on the peg when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
+- **They go back on the board when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
+
+## Tom's crab pots (built, #1029)
+Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel), and the launchers were easy to walk past. Now it is one job that everybody does, and it teaches both halves of the launchers.
+- **The ask:** the boats came back with nothing. Tom has one herring left, and it's bait for his pots. Bring both in and Nell can have it. His trays are bare and his counter stays shut until then.
+- **The first pot teaches pulling things to you.** Reach for it and the crab swims off with the pot, about 8 m out. Hook it, lean against it, yank when it tires: one good yank.
+- **The second teaches pulling yourself across.** It won't be touched before the first is in. The big crab makes off round a low rock 11 m off the jetty and wedges the pot behind it. A gold ring on the rock takes you over. Pull the pot free, hook it from there (two yanks), and the ring on the jetty brings you back.
+- **Nobody can lose.** The line never breaks, an early yank only lets out chain, and every miss makes the pot easier to hit and brings it nearer. Both rings are easier to hit than any other. A pot that's in stands on the jetty and counts at once: there is nothing to carry or drop.
+- **Tom pays when you greet him,** without being asked: the herring, three coins, and the loan of his net. The list on screen counts the pots, then says to tell him.
+- **Saving:** each pot has its own flag. One still in the water when you quit hangs from its arm again. Both rings are up for the supper hour only, until cooking starts, so nobody is left on the rock.
+- **No craft XP:** it is a lesson, and hooking isn't one of the three crafts.
 
 ## The cove under the falls (built, #905)
 - A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
-- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. Clem draws a small fish there on Nell's map.
+- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. A small fish is drawn there on Nell's map once Tom's pots are in, and stays.
 - First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.
-- **The net is lent**, like the launchers: yours from Nell's ask until cooking starts, then back on its rack.
+- **The net is lent**, like the launchers: Tom hands it over once his crab pots are in, and it's back on its rack when cooking starts. For the hour before that the rack is empty, because he has it with him.
 - **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.
-- **The first herring is put by for Nell at once,** so it can't be grilled or lost, and her list is ticked there and then. The rest are yours. Tom buys back only what he sold.
-- Creep, scoop up to three herring, then choose: one for Nell, one to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
+- By then Nell has her herring from Tom, so what you catch is yours. Tom buys back only what he sold.
+- Creep, scoop up to three herring, then choose: some to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
 ## The west beach (built, #906)
 - A pocket of sand, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.
@@ -46,9 +58,9 @@
 - Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
 ## Money (built, #908)
-- Nell gives six coins with the ask: "It won't stretch to both." If you're short, Tom offers his net and Jo mentions the crate. They say so the first time you come to the counter, and then it opens. Ask any of the three again and they still name the free way. The slip only says "A herring" and "The spice".
-- The island holds about 39 coins: Nell's 6, cleaning 6, side jobs 5, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
-- **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold you (not the one put by for Nell), and one mackerel. The spice leaves the counter once Nell has hers, and the chain and the bait once the cooking starts. The first herring and the spice you buy are put by for Nell and never reach your hands, so they can't be lost.
+- Nell gives two coins with the ask, towards spice that costs four. Tom's three make up the rest, or Jo mentions the crate on the beach. Ask either again and they still say what to do.
+- The island holds about 35 coins: Nell's 2, cleaning 6, side jobs 5, blackberries 8, lost coins 8, one mackerel sold to Tom 6. The shops sell about 51: herring 6, spice 4, longer chain 14, clockwork crab 10, kite 8, strong bait 4, lamp oil 3, loaf 2. You choose.
+- **The rule:** with an empty purse all three things can still be had, and nothing can be sold without end. Tom buys back only herring he sold you (not the one he gave you for Nell), and one mackerel. The spice leaves the counter once Nell has hers, and the chain and the bait once the cooking starts. The spice you buy is put by for Nell and never reaches your hands, so it can't be lost.
 - **Longer chain:** 15 m to 20 m, remembered with the launchers. **Clockwork crab:** wind it up and the crab follows it for as long as it runs (18 seconds) and never eats it; run down, it lies there to pick up, and you can't save until it has. **Strong bait:** three pinches; it works in water, holds the crab longer, does nothing to bees and never shortens the fight with the mackerel. **Kite:** fly it, or tie it to a post where it stays up until bed: by the mill, on the summit, or above the shops.
 
 ## Before each piece ships
