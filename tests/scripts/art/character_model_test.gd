@@ -1275,7 +1275,7 @@ func test_after_a_clip_that_closes_the_fingers_one_without_them_ends_relaxed() -
 
 	animator.play("moves/stand", 0.0)
 	animator.advance(0.0)
-	var relaxed: float = CharacterModel.RELAXED_GRIP * CharacterModel.FINGER_CURL
+	var relaxed: float = deg_to_rad(ArmReach.RESTING_CURL["middle"].y) * CharacterModel.RELAXED_GRIP
 	var before: float = 1.4
 	for frame: int in 60:
 		model._ease_fingers(1.0 / 60.0)

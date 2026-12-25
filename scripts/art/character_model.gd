@@ -122,8 +122,8 @@ const PROFILE_FINGERS: Dictionary[String, String] = {
 	"thumb_02_r": "RightThumbProximal", "thumb_03_r": "RightThumbDistal",
 }
 ## How far a whole character's closed hand is bent when nothing is held, a
-## relaxed grip (a Meshy clip has no finger tracks), as a share of a full grip.
-const RELAXED_GRIP: float = 0.3
+## relaxed grip (a Meshy clip has no finger tracks), as a share of [constant ArmReach.RESTING_CURL].
+const RELAXED_GRIP: float = 1.0
 ## How fast fingers left bent come back to rest once nothing moves them.
 const FINGER_EASE: float = 12.0
 ## Which way each finger bone of a whole character turns to close, in its own
