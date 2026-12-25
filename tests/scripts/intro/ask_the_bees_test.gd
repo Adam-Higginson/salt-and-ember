@@ -321,6 +321,12 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	swarm._drowsy = 0.05
 	await physics_ticks(_runner, 10)
 	assert_int(rises[0]).is_equal(1)
+	# But once stung you know, so there is nothing to be told.
+	Game.dialogue.clear(AskTheBees.WARNED)
+	swarm.settle()
+	await physics_ticks(_runner, 10)
+	assert_int(rises[0]).is_equal(2)
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_false()
 
 
 func test_something_sweet_a_hook_or_the_thyme_itself_gets_you_past_the_bees() -> void:
