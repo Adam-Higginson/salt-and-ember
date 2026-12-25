@@ -270,6 +270,7 @@ func _process(delta: float) -> void:
 	var braced: bool = foe != null and foe.cycle.state == CrabCycle.State.WINDUP
 	_hush = move_toward(_hush, 1.0 if braced else 0.0, delta * (4.0 if braced else 1.0))
 	_dread.braced = braced
+	_dread.striking = foe != null and foe.cycle.state == CrabCycle.State.ATTACK
 	# Beaten, it lets go of the place.
 	var fighting: bool = foe != null and foe.cycle.state != CrabCycle.State.DEAD
 	_dread.closeness = float(foe.cycle.damage_taken) / maxf(1.0, foe.cycle.health) \
@@ -296,6 +297,7 @@ func shatter() -> void:
 		_rising.kill()
 	_aside = 0.0
 	_bone.set_shader_parameter(&"crack", 1.0)
+	_dread.let_go()
 	_dread.groan(0.42, -3.0)
 	_rising = create_tween()
 	_rising.tween_property(self, "_shown", RISEN, 1.1).set_trans(Tween.TRANS_SINE)

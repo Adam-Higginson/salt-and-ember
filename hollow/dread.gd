@@ -55,6 +55,8 @@ const BREAK_OFF: float = 0.25
 var closeness: float = 0.0
 ## Whether a blow is drawn back.
 var braced: bool = false
+## Whether one is on its way.
+var striking: bool = false
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _fog: AudioStreamPlayer
@@ -69,8 +71,10 @@ var _up: float = 0.0
 var _hush: float = 0.0
 var _near: float = 0.0
 var _wait: float = 0.0
+var _groan_level: float = 0.0
 var _breaking_off: bool = false
 var _broken_off: float = 0.0
+var _over: bool = false
 
 
 func _ready() -> void:
@@ -87,11 +91,14 @@ func _ready() -> void:
 
 ## Hangs the sound of swaying on some of [param posts], spread evenly round.
 func hang(posts: Array[Node3D]) -> void:
-	if not ResourceLoader.exists(SWAY):
-		return
+	if ResourceLoader.exists(SWAY):
+		hang_sound(load(SWAY) as AudioStreamOggVorbis, posts)
+
+
+func hang_sound(sound: AudioStreamOggVorbis, posts: Array[Node3D]) -> void:
 	for i: int in SWAYING:
 		var lamp: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-		lamp.stream = _looped(load(SWAY) as AudioStreamOggVorbis)
+		lamp.stream = _looped(sound)
 		# Never two of them together.
 		lamp.pitch_scale = 0.8 + 0.09 * i
 		lamp.unit_size = 9.0
@@ -106,11 +113,14 @@ func begin(listener: Node3D) -> void:
 	_up = 0.0
 	_hush = 0.0
 	_near = closeness
+	_over = false
+	_breaking_off = false
 	_wait = _random.randf_range(wait_early.x, wait_early.y)
 	_mix()
 	for bed: AudioStreamPlayer in [_fog, _deep, _water]:
 		bed.play()
 	for i: int in _lamps.size():
+		_lamps[i].volume_db = _lamp_level()
 		_lamps[i].play(3.1 * i)
 	set_process(true)
 
@@ -124,17 +134,26 @@ func stop() -> void:
 	_far.stop()
 
 
-## The vast thing under you, turning over.
+## The vast thing under you, turning over. It breaks off, like anything far off, for a blow
+## or for [method hold_still].
 func groan(pitch: float, level: float) -> void:
+	_breaking_off = false
+	_broken_off = 0.0
+	_groan_level = level
 	_groan.pitch_scale = pitch
 	_groan.volume_db = level
 	_groan.play()
 
 
+## The fight is won: nothing more comes out of the dark.
+func let_go() -> void:
+	_over = true
+
+
 ## Nothing far off is heard for [param seconds], so that something else can be.
 func hold_still(seconds: float) -> void:
 	_wait = maxf(_wait, seconds)
-	_breaking_off = _far.playing
+	_breaking_off = true
 
 
 ## Swings the lamps that can be heard: [param post_swing] says how far one hanging at a
@@ -142,10 +161,11 @@ func hold_still(seconds: float) -> void:
 func swing_lamps(post_swing: Callable) -> void:
 	for lamp: AudioStreamPlayer3D in _lamps:
 		var thrown: float = post_swing.call((lamp.get_parent() as Node3D).global_position)
-		# It is caught at once, and goes on swinging after.
-		var wanted: float = _lamp_level() + swing * thrown
+		# It is caught at once and goes on swinging after,
+		# but never over the next blow being drawn back.
+		var wanted: float = _lamp_level() + swing * thrown * (1.0 - _hush)
 		lamp.volume_db = maxf(wanted, move_toward(lamp.volume_db, _lamp_level(),
-				get_process_delta_time() * 8.0))
+				get_process_delta_time() * lerpf(8.0, 60.0, _hush)))
 
 
 func _process(delta: float) -> void:
@@ -154,6 +174,7 @@ func _process(delta: float) -> void:
 			delta / (hush_seconds if braced else lift_seconds))
 	_near = move_toward(_near, closeness, delta * 0.25)
 	_mix()
+	_break_off(delta)
 	_wait_for_the_dark(delta)
 
 
@@ -168,18 +189,27 @@ func _lamp_level() -> float:
 	return sway_level + lerpf(-40.0, 0.0, sqrt(_up)) - deep_drop * _hush
 
 
-# Something, somewhere out past the lamps, and never when it could be taken for a blow.
+# Whatever could be taken for a blow, or hide one, is gone before it falls.
+func _break_off(delta: float) -> void:
+	_breaking_off = _breaking_off or braced
+	if not _breaking_off:
+		return
+	_broken_off = minf(_broken_off + delta / BREAK_OFF, 1.0)
+	_far.volume_db = lerpf(far_level, SILENT, _broken_off)
+	_groan.volume_db = lerpf(_groan_level, SILENT, _broken_off)
+	if _broken_off >= 1.0:
+		_far.stop()
+		_groan.stop()
+		_breaking_off = false
+		_broken_off = 0.0
+
+
+# Something, somewhere out past the lamps.
 func _wait_for_the_dark(delta: float) -> void:
-	if _far.playing:
-		_breaking_off = _breaking_off or braced
-		if _breaking_off:
-			_broken_off += delta / BREAK_OFF
-			_far.volume_db = lerpf(far_level, SILENT, minf(_broken_off, 1.0))
-			if _broken_off >= 1.0:
-				_far.stop()
+	if _far.playing or _groan.playing:
 		return
 	_wait -= delta
-	if _wait > 0.0 or braced:
+	if _wait > 0.0 or braced or striking or _over:
 		return
 	_wait = _random.randf_range(lerpf(wait_early.x, wait_late.x, _near),
 			lerpf(wait_early.y, wait_late.y, _near))
