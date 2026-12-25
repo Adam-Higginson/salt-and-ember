@@ -113,6 +113,8 @@ func gather(later: bool) -> void:
 			who.set_present(true)
 			who.talk = &"quay_nell" if later else &""
 		who.directed = true
+		# The few still about after the address are only passing the time.
+		who.at_ease = later
 		who.head.hush()
 		var spot: Vector2 = SPOTS[id]
 		who.global_position = Vector3(spot.x, 1.62, spot.y)

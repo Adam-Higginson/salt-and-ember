@@ -50,6 +50,7 @@ class Guide:
 	var _home: Transform3D
 	var _talk: StringName
 	var _directed: bool
+	var _at_ease: bool
 
 	func _init(who: Crewmate, spot: Vector3, approach: Vector3,
 			reach: float, words: String) -> void:
@@ -81,6 +82,7 @@ class Guide:
 		_home = who.global_transform
 		_talk = who.talk
 		_directed = who.directed
+		_at_ease = who.at_ease
 		who.directed = true
 		who.talk = &""
 		who.global_position = spot
@@ -120,6 +122,7 @@ class Guide:
 			person.head.hush()
 		person.global_transform = _home
 		person.directed = _directed
+		person.at_ease = _at_ease
 		person.talk = _talk
 		person.rest()
 		person.reset_physics_interpolation()

@@ -41,7 +41,7 @@ The text is set in Varela Round, a soft rounded face like OoT's.
 - **Something thrown past** them: they duck and watch it go. **Something that hits** them: a bigger start, a crosser line and a soft thud. It bounces off.
 - **Flying past** on the chain launchers: heads and eyes follow you, mostly delighted, a few grumbling. Do it over and over and they only look, then not even that.
 - **One speaks at a time**, each has a cooldown, and they need to see it: nothing through walls.
-- **Quiet** during conversations and cutscenes, for anyone a cutscene is directing, and while anything is after you. Afterwards they go back to what they were doing, still holding what they held.
+- **Quiet** during conversations and cutscenes, for anyone a cutscene or the night walk has hold of (somebody a cutscene only left standing, as Nell and Clem are in her kitchen, reacts like anybody), and while anything is after you. Afterwards they go back to what they were doing, still holding what they held.
 - **Who they are** shows in how they move (plain, old, child, burly), in their noise (`reaction_voice`) and in their lines (`data/dialogue/reactions.dlg`, their own or anybody's).
 
 **The rule for new work:** every new person reacts (turning it off is the deliberate act, `Crewmate.reacts`), and every new weapon, throwable or fast way to move calls `Commotion`. A new way to startle people is a new `Commotion.Kind`, handled in each of: `Commotion` (the call that raises it), `Onlooker.notices`, `_provoke`, the delay in `react`, the mood in `_start`, `CLIPS`, `SHARED_MOMENTS` (with lines in `reactions.dlg`) and `ReactionVoices.sound_for`.

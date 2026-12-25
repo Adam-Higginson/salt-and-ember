@@ -232,6 +232,34 @@ func test_nobody_stirs_in_a_cutscene_or_a_conversation() -> void:
 	assert_array(seen[free]).is_empty()
 
 
+func test_somebody_a_cutscene_only_left_standing_reacts_until_it_wants_them_again() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	person.directed = true
+	person.at_ease = true
+	assert_bool(person.is_performing()).is_false()
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[person]).is_not_empty()
+	# Directed anew, they're the cutscene's at once.
+	person.directed = true
+	assert_bool(person.is_performing()).is_true()
+	await physics_ticks(_runner, 2)
+	assert_bool(Onlooker.of(person).is_reacting()).is_false()
+
+
+func test_somebody_with_their_hands_full_only_looks_round() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(2, 0, 0))
+	person.hands_full = true
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+	Commotion.swing(_runner.scene().get_tree(), Vector3.ZERO)
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[person]).is_not_empty()
+	assert_bool(person.is_turned_away()).is_false()
+
+
 func test_afterwards_they_face_the_way_they_did_and_stand_as_they_were() -> void:
 	_start()
 	var person: Crewmate = await _person(Vector3(2, 0, 0))

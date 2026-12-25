@@ -87,17 +87,26 @@ func take(model: CharacterModel) -> bool:
 		steps.tween_property(_lead, "shouldered", 1.0, lift_seconds)
 		steps.tween_callback(taken.emit)
 		return true
-	steps.tween_callback(func() -> void: _lead.leads = true)
-	steps.tween_property(_lead, "amount", 0.0, lift_seconds)
+	steps.tween_callback(func() -> void:
+		_lead.lifted_from = global_transform
+		_lead.gathered = 0.0
+		# Straight up beside them, as it's carried, not swung through them.
+		_lead.walks = walks_upright
+		_lead.leads = true)
+	steps.tween_property(_lead, "gathered", 1.0, lift_seconds)
+	if not walks_upright:
+		steps.parallel().tween_property(_lead, "amount", 0.0, lift_seconds)
 	if _second != null:
 		_open(_second)
+	if _second != null and not walks_upright:
 		steps.parallel().tween_property(_second, "amount", 1.0, lift_seconds)
 		steps.tween_property(_second, "closed", 1.0, 0.16)
 	steps.tween_callback(taken.emit)
 	return true
 
 
-## Settles it for walking with, or gets it ready to work with again.
+## Settles it for walking with, as [method take] leaves something that walks
+## upright, or gets it ready to work with.
 func carry(walking: bool) -> void:
 	if not walks_upright or not is_held() or _lead.walks == walking:
 		return
@@ -137,6 +146,7 @@ func put_back(there: Node3D = null) -> void:
 	steps.tween_callback(func() -> void:
 		from[0] = transform
 		_lead.leads = false
+		_lead.gathered = 1.0
 		_lead.walks = false
 		_lead.amount = 1.0)
 	steps.tween_method(func(how_far: float) -> void:
