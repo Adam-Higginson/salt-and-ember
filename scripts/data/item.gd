@@ -50,6 +50,9 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## Held up by its handle in your right fist: how far the middle of the handle is
 ## up from its bottom, as a share of its height. 0 rests it between your palms.
 @export_range(0.0, 1.0) var hold_up_handle: float = 0.0
+## How far that handle lies off the model's middle line, towards the model's own +Y, as a
+## share of its length: a pan's handle is set up near its rim.
+@export var hold_up_handle_off: float = 0.0
 ## Turns it about the upright for the close-up, so a flat thing shows its face.
 @export var hold_up_yaw_degrees: float = 0.0
 ## Multiplies the model's colours: a fillet's model browned for the fried

@@ -206,8 +206,12 @@ func _pass() -> void:
 	await get_tree().create_timer(PASS_AT - 0.2, false).timeout
 	if knife() != mine or not is_instance_valid(_fist):
 		return
+	# Lines hurried through: the reach must not go on driving what this does.
+	if _steps != null:
+		_steps.kill()
 	_steps = create_tween().set_trans(Tween.TRANS_SINE)
 	_steps.tween_property(_fist, "closed", 1.0, 0.2)
+	_steps.parallel().tween_property(_fist, "amount", 1.0, 0.2)
 	_steps.tween_callback(func() -> void:
 		_took = _knife.global_transform.affine_inverse() * _grip_mark.global_transform
 		var edge: Vector3 = Vector3.DOWN * signf(_fist.finger_way().x)

@@ -7,7 +7,7 @@ already seats them with. Each clip is that pose, breathing as it does, with the 
 and the arms moved on top, so the legs and the seat never change and it blends in and out of
 the other seated clips. Writes one GLB per clip for tools/character/clip.py:
 
-    python tools/character/clip.py add twin_boy Bench_Nudge OUT_FOLDER/Bench_Nudge.glb --kind=ual
+    python tools/character/clip.py add twin_boy Bench_Nudge_Thigh OUT_FOLDER/Bench_Nudge_Thigh.glb --kind=ual
 
 What is written has `_Thigh` on the end (Bench_Nudge_Thigh): the hands lie flat on the thighs (#989),
 where Sitting_Idle_Loop holds them in the air. Bench_Sit_Thigh is that sitting still, going round.

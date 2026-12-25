@@ -120,6 +120,8 @@ var _hands: Array[HandHold] = []
 var _marks: Array[Marker3D] = []
 ## See [member HandTool.hold_up_handle].
 var _handle: float = 0.0
+## See [member Item.hold_up_handle_off], in the model's own metres.
+var _handle_off: float = 0.0
 
 
 func _ready() -> void:
@@ -171,13 +173,22 @@ func hands_point() -> Vector3:
 			# handle stands square across it.
 			var turned: Basis = model.global_basis.orthonormalized()
 			var fist: Vector3 = _bone_at(model, "upperarm_r") + turned * FIST
-			return fist + Vector3.UP * (half - box.size.y * _handle)
+			return fist - _to_handle()
 		var between: Vector3 = (_wrist(model, true) + _wrist(model, false)) / 2.0
 		return between + Vector3.UP * (PALMS_UP + half)
 	if model != null:
 		return model.held_point() + Vector3.UP * above_hands
 	return player.global_position + Vector3.UP * 2.0 if is_instance_valid(player) \
 			else Vector3.ZERO
+
+
+# From the treasure's middle to where the fist takes its handle, as it stands now: it
+# leans with the camera, and a pan's handle is set off its middle line.
+func _to_handle() -> Vector3:
+	var box: AABB = _bounds_of(_turn)
+	var up_it: float = box.position.y + _turn.position.y + box.size.y * _handle
+	return _treasure.global_basis * Vector3(0.0, up_it, 0.0) \
+			+ _turn.global_basis * Vector3(0.0, _handle_off, 0.0)
 
 
 ## Your hands on what's held up, the left then the right: for tests.
@@ -341,6 +352,8 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	# the raised hands and the top of the shot, including the handle.
 	var extent: Vector3 = _bounds_of(_turn).size
 	var span: float = maxf(extent.y, Vector2(extent.x, extent.z).length())
+	var off_share: float = _treasure.get_meta(&"handle_off", 0.0)
+	_handle_off = off_share * maxf(extent.x, maxf(extent.y, extent.z))
 	var yaw: float = _treasure.get_meta(&"yaw", 0.0)
 	_upright = Basis(Vector3.UP, deg_to_rad(yaw)) \
 			* _turn.basis.scaled(Vector3.ONE * (0.46 / maxf(0.46, span)))
@@ -426,6 +439,7 @@ static func make_item_treasure(item: Item) -> Node3D:
 		(treasure.get_node(^"Turn") as Node3D).position.y = size.y * 0.5
 	treasure.set_meta(&"handle", item.hold_up_handle)
 	treasure.set_meta(&"yaw", item.hold_up_yaw_degrees)
+	treasure.set_meta(&"handle_off", item.hold_up_handle_off)
 	return treasure
 
 
@@ -539,11 +553,12 @@ func _place_hands() -> void:
 		var forearm: Vector3 = _wrist(model, left) - _elbow(model, left)
 		var clasp: HandClasp = hand as HandClasp
 		if clasp != null:
-			var grip: Vector3 = middle + Vector3.UP * (box.size.y * _handle - half)
+			var grip: Vector3 = middle + _to_handle()
+			var along: Vector3 = _treasure.global_basis.y.normalized()
 			# The forearm as it will be: up from an elbow hanging under the fist.
 			forearm = -model.global_basis.z.normalized() + Vector3.UP * 0.6
 			_marks[index].global_transform = Transform3D(
-					HandClasp.rolled(Vector3.UP, clasp.finger_way(), forearm, -across), grip)
+					HandClasp.rolled(along, clasp.finger_way(), forearm, -across), grip)
 			continue
 		var side: float = -1.0 if left else 1.0
 		# The palm faces in and a little up, the fingers carry on from the forearm:

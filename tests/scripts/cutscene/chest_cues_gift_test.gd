@@ -41,6 +41,10 @@ func test_with_the_art_your_fist_has_a_pan_by_its_handle() -> void:
 	await _check_hands_are_on("frying_pan", [1])
 
 
+func test_with_the_art_your_fist_has_a_saucepan_by_its_handle() -> void:
+	await _check_hands_are_on("saucepan", [1])
+
+
 func test_with_the_art_your_fist_has_the_knife_by_its_handle() -> void:
 	await _check_hands_are_on("chefs_knife", [1])
 
@@ -86,9 +90,37 @@ func _check_hands_are_on(id: String, which: Array) -> void:
 		var off: float = palm.distance_to(palm.clamp(box.position, box.end))
 		assert_float(off).override_failure_message("a hand is %.3f m off the %s" % [off, id]) \
 				.is_less(0.06)
+	if id.ends_with("pan"):
+		# The fist is round the handle itself, not the middle of the whole pan's box.
+		var clasp: HandClasp = cues.hands()[1] as HandClasp
+		var beside: float = _off_the_handle(turn, clasp.handle.global_position)
+		assert_float(beside).override_failure_message("the fist is %.3f m beside the %s's handle"
+				% [beside, id]).is_less(0.012)
 	for bend: float in bends:
 		assert_float(bend).override_failure_message("a wrist is bent %.0f degrees" % bend) \
 				.is_less(75.0)
+
+
+# How far across [param at] is from the middle of the mesh at its own height.
+func _off_the_handle(under: Node, at: Vector3) -> float:
+	var low: Vector2 = Vector2(INF, INF)
+	var high: Vector2 = Vector2(-INF, -INF)
+	for node: Node in under.find_children("*", "MeshInstance3D", true, false):
+		var drawn: MeshInstance3D = node as MeshInstance3D
+		if not drawn.is_visible_in_tree():
+			continue
+		var faces: PackedVector3Array = drawn.mesh.get_faces()
+		for corner: int in faces.size():
+			# Where each edge crosses that height.
+			var next: int = corner + 1 if corner % 3 < 2 else corner - 2
+			var from: Vector3 = drawn.global_transform * faces[corner]
+			var to: Vector3 = drawn.global_transform * faces[next]
+			if (from.y - at.y) * (to.y - at.y) >= 0.0:
+				continue
+			var cut: Vector3 = from.lerp(to, (at.y - from.y) / (to.y - from.y))
+			low = low.min(Vector2(cut.x, cut.z))
+			high = high.max(Vector2(cut.x, cut.z))
+	return Vector2(at.x, at.z).distance_to((low + high) / 2.0)
 
 
 func test_cleaning_bag_gets_a_swaying_close_up() -> void:

@@ -1141,7 +1141,7 @@ A growing glossary of the Godot concepts this project uses: what each one is, in
 
 ## Rowing from a clip, held by IK (#291)
 
-**Godot's own IK: `TwoBoneIK3D`.** A `SkeletonModifier3D` (a node under a `Skeleton3D` that changes bones after the animation, every frame) that bends a three-bone chain, like shoulder, elbow and wrist, so its end lands on a target node. One node can hold several chains: `setting_count` and then `set_root_bone_name(i, ...)`, `set_middle_bone_name`, `set_end_bone_name`, `set_target_node`. It only places the end bone's joint: turning the hand is left to whatever comes after. *Ours:* `RowingRig` adds `RowingArms` (both arms to wrist targets beside the handles) and `RowingLegs` (both feet to `FootBrace` markers).
+**Godot's own IK: `TwoBoneIK3D`.** A `SkeletonModifier3D` (a node under a `Skeleton3D` that changes bones after the animation, every frame) that bends a three-bone chain, like shoulder, elbow and wrist, so its end lands on a target node. One node can hold several chains: `setting_count` and then `set_root_bone_name(i, ...)`, `set_middle_bone_name`, `set_end_bone_name`, `set_target_node`. It only places the end bone's joint: turning the hand is left to whatever comes after. *Ours:* `RowingRig` adds `RowingLegs` (both feet to `FootBrace` markers).
 
 **Pole targets.** Two bones can reach the same point with the middle joint anywhere on a circle round the line between the ends. A pole (`set_pole_node`) says which way the elbow or knee points: towards that node. *Ours:* `ElbowPoleL/R` behind, below and out from the elbows (the way they go pulling oars in); `KneePoleL/R` above and ahead of the knees.
 
