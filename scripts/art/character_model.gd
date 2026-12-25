@@ -2265,15 +2265,12 @@ func _apply_twin_detail(node: MeshInstance3D) -> void:
 		var surface_name: String = mesh.surface_get_name(surface)
 		if surface_name == "Material_0":
 			mat.set_shader_parameter(&"twin_body", true)
+			# The face and neck are meshes of their own, so what hangs off the
+			# head here is hair, which keeps its strokes.
+			mat.set_shader_parameter(&"face_bones", Vector2i.ZERO)
 			mat.set_shader_parameter(&"scarf_dye", _whole_parts.scarf_dye)
 		elif surface_name.contains("Face_00_SKIN"):
 			mat.set_shader_parameter(&"twin_cheeks", true)
-			if player != null:
-				# The brush pattern breaks the cheek into dark stripes in profile.
-				var skin: ShaderMaterial = mat.duplicate() as ShaderMaterial
-				skin.set_shader_parameter(&"brush_strength", 0.0)
-				skin.set_shader_parameter(&"shadow_softness", 0.32)
-				node.set_surface_override_material(surface, skin)
 
 
 # [param body] with its loose hair in [param box] marked, made once for
