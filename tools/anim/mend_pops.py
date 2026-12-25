@@ -130,6 +130,8 @@ def main():
     source, out, clip = [w for w in words if not w.startswith("--")][:3]
     said = dict(w[2:].split("=", 1) for w in words if w.startswith("--") and "=" in w)
     loops = "--loops" in words
+    if os.path.isfile(out) and os.stat(out).st_nlink > 1:
+        raise SystemExit("mend_pops: %s is shared with other checkouts: py tools/art/art.py unshare it first" % out)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.fps = FPS

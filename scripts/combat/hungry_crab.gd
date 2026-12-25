@@ -103,6 +103,8 @@ var _shout: float = 0.0
 ## How far its claws are up from being wary, and how much of a head shake it has, from 0 to 1.
 var _raised: float = 0.0
 var _shaking: float = 0.0
+# How far through the shake it is, in radians: it finishes even when food cuts it short.
+var _shake_turn: float = 0.0
 
 
 func _ready() -> void:
@@ -434,7 +436,8 @@ func _act_out(delta: float) -> void:
 		_model.rotation.x += 0.3 * _raised
 	var refusing: bool = _refusing > 0.0 and mood == Mood.CALM and not is_dead()
 	_shaking = move_toward(_shaking, 1.0 if refusing else 0.0, SHAKE_RATE * delta)
-	_model.rotation.y = sin(_refusing * 15.0) * 0.32 * _shaking
+	_shake_turn = _shake_turn + 15.0 * delta if _shaking > 0.0 else 0.0
+	_model.rotation.y = sin(_shake_turn) * 0.32 * _shaking
 	_show_dial()
 
 

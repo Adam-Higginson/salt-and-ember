@@ -1062,6 +1062,59 @@ func test_a_borrowed_clip_folds_the_thumb_less_and_leaves_the_fingers() -> void:
 	assert_float(rest.angle_to(clip.rotation_track_interpolate(1, 0.0))).is_equal_approx(1.5, 0.001)
 
 
+# On a made-up body, so it is checked without the art too.
+func test_a_whole_characters_borrowed_clips_are_fitted_as_they_are_brought_in() -> void:
+	var body_path: String = "user://fitted_body_%d.tscn" % OS.get_process_id()
+	var clips_path: String = "user://fitted_clips_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	var rig: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for joint: String in ["Spine", "Chest", "LeftThumbDistal"]:
+		rig.add_bone(joint)
+	_save_scene(body, body_path)
+	var clip: Animation = Animation.new()
+	for joint: String in ["Chest", "LeftThumbDistal"]:
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.UP, 1.0))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"Nod", clip)
+	var held: Node = Node.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	held.add_child(player)
+	player.owner = held
+	_save_scene(held, clips_path)
+	var parts: CharacterParts = CharacterParts.new()
+	parts.whole = body_path
+	parts.whole_clips = {&"Nod": clips_path}
+	CharacterModel.packs_enabled = true
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	auto_free(person)
+	add_child(person)
+	await get_tree().process_frame
+
+	var fitted: Animation = (person.find_children("*", "AnimationPlayer", true, false)[0]
+			as AnimationPlayer).get_animation("%s/Nod" % CharacterModel.LIBRARY)
+	var turns: Dictionary[String, float] = {}
+	for track: int in fitted.get_track_count():
+		if fitted.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			turns[fitted.track_get_path(track).get_concatenated_subnames()] = \
+					fitted.rotation_track_interpolate(track, 0.0).get_angle()
+	assert_dict(turns).contains_keys(["Spine"])
+	assert_float(turns["LeftThumbDistal"]).is_equal_approx(CharacterModel.THUMB_SHARE, 0.001)
+	assert_float(turns["Chest"]).is_equal_approx(1.0, 0.001)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
+
+
+func _save_scene(node: Node, path: String) -> void:
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(node)
+	node.free()
+	assert_int(ResourceSaver.save(packed, path)).is_equal(OK)
+
+
 # Needs the real art: nothing to check in CI. A clip that leaves the back unsaid keeps the bend of
 # whichever clip came before it (#1006).
 func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() -> void:

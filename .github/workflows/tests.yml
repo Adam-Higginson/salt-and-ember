@@ -60,7 +60,7 @@ jobs:
       # What counts as a glitch in a movement (#1006), on made-up movement.
       - name: Test the motion checks
         run: |
-          python3 -m pip install --quiet "numpy>=1.26"
+          python3 -m pip install --quiet "numpy>=1.26" "Pillow>=10"
           python3 tools/anim/test_motion.py
 
       - name: Test the live game client

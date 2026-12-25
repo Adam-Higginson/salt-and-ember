@@ -209,7 +209,7 @@ def flow_checks(notes, jump_ok=None):
     """Those notes as checks. A jump with a reason is a warning that carries the reason."""
     out = []
     for each in notes:
-        meant = each["level"] == "fail" and jump_ok
+        meant = each["level"] == "fail" and each.get("kind") == "jump" and jump_ok
         out.append({"level": "warn" if meant else each["level"],
                     "what": each["what"] + (" (meant: %s)" % jump_ok if meant else ""), "fix": each["fix"]})
     return out or [{"level": "ok", "what": "No joint jumps, freezes or skates", "fix": ""}]

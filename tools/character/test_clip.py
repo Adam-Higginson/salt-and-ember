@@ -140,6 +140,11 @@ class Adding(Store):
         self.assertEqual(json.loads(read(folder + "source.json"))["jump_ok"], "a clockwork doll")
         clip.approve("ada", "001")
 
+    def test_a_reason_for_a_jump_excuses_nothing_else(self):
+        self.flow = [self.JUMP, {"level": "fail", "kind": "torn", "what": "The left thumb is wrenched", "fix": "Look."}]
+        with self.assertRaises(character.Stop):
+            self.add(jump_ok="a clockwork doll")
+
     def test_makes_a_numbered_candidate_with_everything_in_it(self):
         number = self.add()
         self.assertEqual(number, "001")
