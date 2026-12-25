@@ -58,7 +58,8 @@ func _come_ashore() -> void:
 # The free hour as a player has it: Nell has asked, and the evening is where their voyage
 # has it (the first watch is at dusk, with the lamps lit).
 func _free_hour() -> void:
-	for told: StringName in [&"home_first_watch", &"home_family_supper", &"home_bees_told"]:
+	for told: StringName in [&"home_first_watch", &"home_family_supper", &"home_bees_told",
+			AskTheBees.WARNED]:
 		Game.dialogue.set_flag(told)
 	var evening: EveningLight = _world.get_node(^"EveningLight") as EveningLight
 	evening.snap_to(evening.errand_step())
@@ -251,6 +252,18 @@ func test_the_swarm_warns_you_stings_and_sends_you_home_with_everything() -> voi
 	var hearts: Hearts = duellist_of(player).hearts
 	await physics_ticks(_runner, 150)
 	assert_int(swarm.mood).is_equal(BeeSwarm.Mood.SETTLED)
+	# The first time they rise you're told they mind, once, and it costs you nothing.
+	var talk: Conversation = _walk.conversation
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_false()
+	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
+	await physics_ticks(_runner, 10)
+	assert_bool(talk.is_active()).is_true()
+	assert_bool(Game.dialogue.is_set(AskTheBees.WARNED)).is_true()
+	await physics_ticks(_runner, 200)
+	assert_int(hearts.halves).is_equal(6)
+	await _hush()
+	place_player_3d(_runner, Vector3(30.0, 26.1, 101.9))
+	await physics_ticks(_runner, 150)
 	# A moment's warning, and time to step back.
 	place_player_3d(_runner, Vector3(30.4, 23.3, 105.8))
 	await physics_ticks(_runner, 50)
@@ -388,6 +401,21 @@ func test_the_hints_the_net_and_the_launchers_in_the_free_hour() -> void:
 	await _check_an_aim_already_begun()
 	await _start_over()
 	await _check_landing_on_the_first_ring()
+	await _start_over()
+	await _check_maras_fire()
+
+
+# The fire by Mara's door lights heather, and stands clear of the ways people walk (#1007).
+func _check_maras_fire() -> void:
+	var fire: CookFire = _bees.get_node(^"MarasFire") as CookFire
+	var beside: Vector3 = fire.global_position + Vector3(-1.1, 0.2, 0.0)
+	assert_object(Flames.near(_world.get_tree(), beside)).is_not_null()
+	for path: String in ["RidgePaths", "Neighbours/MaraRound", "Neighbours/AshRound"]:
+		for spot: Node in _world.get_node("Islanders/" + path).get_children():
+			var away: Vector3 = (spot as Node3D).global_position - fire.global_position
+			assert_float(away.slide(Vector3.UP).length()).override_failure_message(
+					"The fire is in the way at %s." % spot.name).is_greater(1.1)
+	await physics_ticks(_runner, 1)
 
 
 # Back to the start of the free hour, for the next check on the same island.

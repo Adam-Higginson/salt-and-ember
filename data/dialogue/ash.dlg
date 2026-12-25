@@ -1,12 +1,34 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
+? home_bees_told and not home_supper_thyme and not home_supper_served
+-> bees
 ? home_bell_song
 -> below
 ? home_help_mara
 -> tap
 ash: Close your eyes, and put your hand flat on the shutter.
 ash: You can feel Dad's bells right through the wood. That's how I count them when I'm supposed to be asleep.
+-> END
+
+# While we want Gran's thyme (#1007). What smoke does, never where the thyme is.
+~ bees
+? home_bees_warned
+-> bees_met
+? home_bees_first_sting
+-> bees_met
+ash: Mum puts heather on the fire when the bees get in the house. They go all sleepy.
+ash: It's that purple stuff. It grows by the path, just down there.
+set home_bees_smoke_known
+-> END
+
+~ bees_met
+? home_bees_first_sting
+ash: Did they get you?
+? else
+ash: Were they cross with you?
+ash: You want smoke. Take some of the purple heather by the path, and light it on our fire.
+set home_bees_smoke_known
 -> END
 
 ~ tap

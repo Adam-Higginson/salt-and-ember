@@ -9,6 +9,8 @@ extends Node3D
 ## you is up to whoever listens.
 
 signal stung
+## They've risen off the flowers at somebody too near, and haven't stung yet.
+signal lifted
 
 enum Mood { SETTLED, LIFTED, STINGING, DROWSY, FEEDING }
 
@@ -165,8 +167,11 @@ func _mind(delta: float) -> void:
 		return
 	alarm = minf(1.0, alarm + delta / warning_seconds)
 	if alarm < 1.0:
+		var rose: bool = mood == Mood.SETTLED
 		mood = Mood.LIFTED
 		_until_sting = STRIKE_SECONDS
+		if rose:
+			lifted.emit()
 		return
 	mood = Mood.STINGING
 	_until_sting -= delta

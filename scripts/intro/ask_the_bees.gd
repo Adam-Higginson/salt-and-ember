@@ -22,6 +22,8 @@ const WORDS: StringName = &"look"
 const PULLED: StringName = &"home_heather_pulled"
 const LIT: StringName = &"home_heather_lit"
 const STUNG: StringName = &"home_bees_stung"
+## Set the first time they rise at you, which is when you're told they mind (#1007).
+const WARNED: StringName = &"home_bees_warned"
 ## Set by the very first sting, which is enough for Nell to notice your hands.
 const FIRST_STING: StringName = &"home_bees_first_sting"
 ## Set the first time the player is told what smoke does (#996).
@@ -66,6 +68,7 @@ func _ready() -> void:
 	swarm.player = player
 	smoke.player = player
 	swarm.stung.connect(_on_stung)
+	swarm.lifted.connect(_explain_once.bind(WARNED, &"bees_lifted"))
 	var heather_reach: Interactable3D = heather.get_node(^"Reach") as Interactable3D
 	heather_reach.describe_interact = func(who: Player3D) -> String:
 		return "Pull some heather" if _can_pull(who) else heather.prompt()
