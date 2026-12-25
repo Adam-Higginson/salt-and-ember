@@ -17,8 +17,6 @@ const EASE: float = 7.0
 const STRAIGHT: float = 0.985
 ## How far the hips may sink for a foot that can't reach.
 const SINK: float = 0.14
-## From this speed along the floor they take the stairs at a run.
-const RUN_FROM: float = 1.7
 ## How many times longer a clip takes to blend in here: it's played as fast as
 ## the treads go by, and the blend goes with it.
 const BLEND: float = 3.5
@@ -89,10 +87,14 @@ func advance(delta: float, on: bool, cycle: float) -> void:
 	var motion: Vector3 = here.basis * player.travel
 	var facing: Vector3 = here.basis * -body.global_basis.z
 	facing.y = 0.0
+	# Only a sprint is taken at a run: arriving at a walk's full pace, before
+	# the slow-down for the stairs has bitten, mustn't start them running.
+	if not player.is_sprinting():
+		motion = motion.limit_length(Gait.RUN_FROM - 0.3)
 	gait.advance(delta, here * player.global_position, facing.normalized(), motion)
 	var speed: float = Vector2(motion.x, motion.z).length()
 	if speed > Gait.STILL:
-		_running = speed > (RUN_FROM - 0.25 if _running else RUN_FROM)
+		_running = speed > (Gait.RUN_FROM - 0.25 if _running else Gait.RUN_FROM)
 		var slant: float = -motion.z / speed
 		if absf(slant) > (0.3 if _climb != 0 else 0.42):
 			_climb = 1 if slant > 0.0 else -1
@@ -118,7 +120,7 @@ func _take(flight: StairFlight, rig: Skeleton3D, cycle: float) -> void:
 		raised.append(ball.y - sole_height - top > 0.07)
 		spots.append(Vector3(ball.x, top, ball.z))
 	gait.begin(flight, flight.to_local(player.global_position), spots[0], spots[1],
-			cycle if player.travel.length() > RUN_FROM * 0.3 else -1.0)
+			cycle if player.travel.length() > Gait.RUN_FROM * 0.3 else -1.0)
 	# Already mid-stride: the foot in the air carries on from where it is.
 	for side: int in 2:
 		if raised[side] and not raised[1 - side]:

@@ -61,38 +61,45 @@ BALL = .041
 
 # going, rise: one step of the staircase the clip is made on. down: which way.
 CLIPS = {
+    # Two treads at a time: a child's quick climb, the trunk a little forward and the
+    # hips carried high enough that the knees don't stay folded.
     "Stairs_Up_Run": dict(
-        length=.52, slope=.70, lead=.25, duty=.40, wide=.075, hop=.05,
-        hips=[(0, .565), (.10, .553), (.34, .60), (.42, .607), (.5, .565)],
-        lean=[(0, 17), (.12, 19), (.36, 13), (.5, 17)],
-        pitch=[(0, 6), (.07, 0), (.17, 2), (.30, 26), (.40, 48), (.50, 50), (.68, 24), (.86, 2), (.95, 3)],
-        thigh_yaw=4, roll=5, yaw=9, chest=-15, sway=.018,
-        arm=[(0, -32), (.12, -37), (.5, 20), (.62, 25)], elbow=[(0, 72), (.12, 62), (.56, 84)],
-        out=15, nod=-9, shrug=4),
+        length=.52, slope=.70, lead=.22, duty=.42, wide=.072, hop=.04,
+        hips=[(0, .612), (.10, .600), (.34, .645), (.42, .650), (.5, .612)],
+        lean=[(0, 12), (.12, 14), (.36, 9), (.5, 12)],
+        pitch=[(0, 8), (.07, 1), (.17, 3), (.30, 22), (.40, 38), (.50, 40), (.68, 20), (.86, 0), (.95, 4)],
+        thigh_yaw=3, roll=3, yaw=6, chest=-10, sway=.014,
+        arm=[(0, -24), (.12, -28), (.5, 16), (.62, 19)], elbow=[(0, 62), (.12, 56), (.56, 70)],
+        out=11, nod=-7, shrug=2),
+    # One tread a step: the lead foot comes down nearly flat, the leg under it
+    # straightens to lift them, and the foot behind pushes off its toes.
     "Stairs_Up_Walk": dict(
-        length=.26, slope=.70, lead=.15, duty=.60, wide=.07, hop=.045,
-        hips=[(0, .555), (.10, .55), (.36, .59), (.5, .555)],
-        lean=[(0, 11), (.14, 12.5), (.38, 8), (.5, 11)],
-        pitch=[(0, -2), (.08, 0), (.36, 1), (.50, 20), (.60, 38), (.72, 30), (.88, 2), (.96, -3)],
-        thigh_yaw=3, roll=4, yaw=5, chest=-9, sway=.02,
-        arm=[(0, -19), (.1, -21), (.5, 19), (.6, 21)], elbow=[(0, 24), (.1, 20), (.56, 40)],
-        out=10, nod=-6, shrug=1),
+        length=.26, slope=.70, lead=.13, duty=.62, wide=.066, hop=.03,
+        hips=[(0, .642), (.10, .634), (.36, .668), (.5, .642)],
+        lean=[(0, 8), (.14, 9.5), (.38, 7), (.5, 8)],
+        pitch=[(0, 1), (.08, 0), (.36, 2), (.50, 18), (.60, 30), (.72, 22), (.88, 0), (.96, -2)],
+        thigh_yaw=2, roll=3, yaw=4, chest=-7, sway=.016,
+        arm=[(0, -13), (.1, -14), (.5, 12), (.6, 13)], elbow=[(0, 20), (.1, 17), (.56, 30)],
+        out=8, nod=-6, shrug=0),
+    # Trotting down: balls first, knees taking it, the arms a little out for balance.
     "Stairs_Down_Run": dict(
-        length=.52, slope=-.70, lead=.20, duty=.42, wide=.08, hop=.05,
-        hips=[(0, .55), (.13, .50), (.30, .535), (.42, .575), (.5, .55)],
-        lean=[(0, 4), (.14, 8), (.36, 2), (.5, 4)],
-        pitch=[(0, 24), (.08, 3), (.16, 0), (.28, 14), (.42, 46), (.54, 40), (.72, 4), (.88, 12), (.96, 24)],
-        thigh_yaw=6, roll=5, yaw=7, chest=-11, sway=.02,
-        arm=[(0, -24), (.12, -28), (.5, 14), (.62, 17)], elbow=[(0, 50), (.12, 44), (.56, 60)],
-        out=34, nod=9, shrug=7),
+        length=.52, slope=-.70, lead=.18, duty=.44, wide=.076, hop=.035,
+        hips=[(0, .615), (.13, .570), (.30, .605), (.42, .630), (.5, .615)],
+        lean=[(0, 3), (.14, 5), (.36, 2), (.5, 3)],
+        pitch=[(0, 24), (.08, 6), (.16, 0), (.28, 12), (.42, 34), (.54, 30), (.72, 8), (.88, 14), (.96, 24)],
+        thigh_yaw=4, roll=3, yaw=5, chest=-8, sway=.016,
+        arm=[(0, -18), (.12, -21), (.5, 11), (.62, 13)], elbow=[(0, 40), (.12, 36), (.56, 48)],
+        out=22, nod=9, shrug=3),
+    # One tread a step: the ball of the foot lands first, the knee behind bends to
+    # lower them, and the trunk stays nearly upright.
     "Stairs_Down_Walk": dict(
-        length=.26, slope=-.70, lead=.12, duty=.60, wide=.07, hop=.035,
-        hips=[(0, .575), (.13, .55), (.34, .575), (.44, .585), (.5, .575)],
-        lean=[(0, 1), (.14, 4), (.38, 0), (.5, 1)],
-        pitch=[(0, 18), (.09, 2), (.2, 0), (.42, 8), (.60, 34), (.72, 20), (.86, 6), (.95, 16)],
-        thigh_yaw=4, roll=4, yaw=4, chest=-7, sway=.022,
-        arm=[(0, -13), (.1, -15), (.5, 12), (.6, 14)], elbow=[(0, 24), (.1, 21), (.56, 34)],
-        out=17, nod=11, shrug=2),
+        length=.26, slope=-.70, lead=.11, duty=.62, wide=.066, hop=.025,
+        hips=[(0, .638), (.13, .610), (.34, .634), (.44, .648), (.5, .638)],
+        lean=[(0, 3), (.14, 5), (.38, 2), (.5, 3)],
+        pitch=[(0, 22), (.09, 4), (.2, 0), (.42, 5), (.60, 24), (.72, 16), (.86, 10), (.95, 20)],
+        thigh_yaw=2, roll=2.5, yaw=3, chest=-5, sway=.016,
+        arm=[(0, -9), (.1, -10), (.5, 8), (.6, 9)], elbow=[(0, 16), (.1, 14), (.56, 24)],
+        out=11, nod=10, shrug=0),
 }
 
 

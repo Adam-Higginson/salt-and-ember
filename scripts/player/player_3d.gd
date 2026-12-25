@@ -26,9 +26,10 @@ signal mantle_started(seconds: float, lip: Vector3)
 const GROUP: StringName = &"player"
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const MANTLE_SECONDS: float = 0.34
-## How much of their speed they keep on stairs as steep as a cottage's, so the
-## feet can keep up. A gentle flight hardly slows them.
-const STAIR_PACE: float = 0.78
+## How much of their speed they keep on stairs as steep as a cottage's: a brisk
+## walk, a foot to each tread, or two treads at a time when they sprint. A
+## gentle flight hardly slows them.
+const STAIR_PACE: float = 0.36
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
@@ -335,9 +336,11 @@ func _stair_pace() -> float:
 	if not is_instance_valid(stairs):
 		return 1.0
 	var along: float = -stairs.to_local(global_position).z
-	if along < 0.0 or along > stairs.run():
-		return 1.0
-	return lerpf(1.0, STAIR_PACE, smoothstep(14.0, 34.0, stairs.steepness()))
+	# Already slowing over the last stride to the first tread: arriving at a run
+	# threw them into the running climb for half a second, knees to their chest.
+	var short_of: float = maxf(-along, along - stairs.run())
+	var near: float = 1.0 - clampf(short_of / StairFlight.APPROACH, 0.0, 1.0)
+	return lerpf(1.0, STAIR_PACE, near * smoothstep(14.0, 34.0, stairs.steepness()))
 
 
 func _update_jump(delta: float) -> void:

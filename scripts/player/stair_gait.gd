@@ -25,6 +25,12 @@ const SETTLE: float = 0.17
 const CHANGE: float = 0.5
 ## The least travel a whole step takes, in metres.
 const HASTE: float = 0.15
+## From this speed along the floor they take the stairs at a run.
+const RUN_FROM: float = 1.7
+## How far a stride goes up a flight, walking and running, before it's made
+## into a whole number of treads.
+const WALK_REACH: float = 0.3
+const RUN_REACH: float = 0.52
 ## How far a boot that's down may be left before it has to come along, and how
 ## far a landing may be out of the way they're going now, in metres.
 const REACH: float = 0.72
@@ -294,9 +300,17 @@ func _airborne() -> float:
 	return lerpf(0.42, 0.6, smoothstep(0.3, 0.48, _stride))
 
 
-# How long a step they'd take on the flat.
-static func _wanted(speed: float) -> float:
-	return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
+# How long the next step is. Up or down a flight it is a whole number of treads,
+# one walking and two running, so their steps come evenly: a length taken from
+# the speed alone takes one tread and then two, and reads as a limp. Going along
+# a tread it is as long as a step on the flat.
+func _wanted(speed: float) -> float:
+	var slant: float = absf(_way.z)
+	if slant < 0.5:
+		return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
+	var reach: float = RUN_REACH if speed > RUN_FROM else WALK_REACH
+	var treads: int = maxi(1, roundi(reach / flight.step_depth))
+	return clampf(treads * flight.step_depth / slant, 0.2, 0.6)
 
 
 # The best place for a boot near [param ahead] metres on: flat under the whole
