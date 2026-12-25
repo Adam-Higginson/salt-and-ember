@@ -83,7 +83,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 - **How much:** one star gives one heart, two stars two, and three stars fill every heart. The hot chocolate is never judged and fills them all. The numbers are in `scripts/player/eater.gd`.
 - **Nell's flask:** what's left of the hot chocolate, one drink (see "Whatever You Hear" in [last-evening.md](last-evening.md)). If the thorn fight leaves you hurt, Clem reminds you of it once.
 - **A lost stage costs you nothing you drank:** each try at a stage of the Hollow starts with what you carried into it.
-- **Rest:** the family's supper and a night's sleep fill your hearts. Supper's fill as you get up from the table, once they're on the screen to be seen (#1007). Winning a fight doesn't.
+- **Rest:** the family's supper and a night's sleep fill your hearts. Supper's fill as you get up from the table, once they're on the screen to be seen (#1007). If Gran's stew was ★★★ you get up with a fourth heart, for that night only (#1036); the fights are balanced for three. Winning a fight doesn't.
 - **Planned (#146):** about four jars, each earned, one slot each, holding one dish you cooked. The duel arena has a jar of crab to try.
 
 ### Preparation

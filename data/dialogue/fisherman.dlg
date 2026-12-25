@@ -98,6 +98,9 @@ narrator: You got a *Herring*! For Gran's stew.
 ~ crabs_net
 ? home_supper_cut
 -> END
+? home_supper_thyme
+fisherman: Three coins as well. And hang on to the launchers till supper. They'll reach most things you can't.
+? else
 fisherman: Three coins as well. And hang on to the launchers till supper. The rings by the mill will have you up at the hives in no time.
 ? has_landing_net
 -> END

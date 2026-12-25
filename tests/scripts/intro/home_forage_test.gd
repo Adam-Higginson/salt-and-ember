@@ -118,7 +118,9 @@ func test_nells_coins_come_once_and_with_toms_pay_for_the_spice() -> void:
 	var talk: Conversation = _world.walk.conversation
 	assert_int(Game.pockets.coins).is_equal(0)
 	for time: int in 2:
-		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"map")).is_true()
+		assert_bool(talk.play(&"supper_run", _world.walk.player, &"found")).is_true()
+		await _hear_out(talk)
+		assert_bool(talk.play(&"nells_journal", _world.walk.player, &"sends")).is_true()
 		await _hear_out(talk)
 	var purse: int = Game.pockets.coins
 	var spice: int = Shop.load_shop(&"general_store").row_for(&"spice_packet").price
@@ -272,11 +274,24 @@ func test_clem_shows_nobody_the_way_on_the_storm_night_or_while_cooking() -> voi
 		Game.dialogue.clear(flag)
 
 
+func test_the_list_grows_only_as_you_hear_of_each_thing() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_bees_told")
+	assert_int(Shopping.steps(state).size()).is_equal(1)
+	state.set_flag(Shopping.THYME)
+	state.set_flag(&"home_supper_split")
+	assert_int(Shopping.steps(state).size()).is_equal(2)
+	state.set_flag(Shopping.HERRING)
+	assert_int(Shopping.steps(state).size()).is_equal(3)
+	assert_bool(Shopping.steps(state)[2].done).is_false()
+
+
 func test_the_list_ticks_each_thing_as_you_get_it_in_any_order() -> void:
-	var things: Array[StringName] = [Shopping.HERRING, Shopping.SPICE, Shopping.THYME]
+	var things: Array[StringName] = [Shopping.THYME, Shopping.HERRING, Shopping.SPICE]
 	for first: int in things.size():
 		var state: DialogueState = DialogueState.new()
-		state.set_flag(things[first])
+		for heard: StringName in [&"home_supper_split", &"home_crab_shown", things[first]]:
+			state.set_flag(heard)
 		var steps: Array[QuestNote.Step] = Shopping.steps(state)
 		assert_int(steps.size()).is_equal(things.size())
 		for i: int in steps.size():
