@@ -1,8 +1,9 @@
 extends Node3D
 ## Clem lighting the lamp on your belt at the woodland gate (#995). It never leaves your
 ## belt: you hold your arm back from it, they kneel and reach to its wick, and the flame
-## takes. Both moves are made by hand (tools/anim/story_clips.py). Call [method finish]
-## when the talk is over, and it frees itself once the lit lamp has been seen.
+## takes. The moves are made by hand (tools/anim/story_clips.py). Call [method finish]
+## when the talk is over, and it frees itself once the lit lamp has been seen and they
+## have stood up.
 
 ## Where Clem's clip puts its glass, from their feet, in their model's space.
 const LAMP: Vector3 = Vector3(0.06, 0.0, -0.31)
@@ -17,7 +18,10 @@ const GATE_AT: Vector3 = Vector3(1.25, 0.6, 0.0)
 ## The least of it that is shown however fast the talk goes, and how long the lit lamp is
 ## looked at afterwards.
 const LEAST_SECONDS: float = 3.0
-const LINGER_SECONDS: float = 1.3
+const LINGER_SECONDS: float = 0.4
+const HAIR_STILL: float = 0.25
+## When Clem looks up from the lamp to your face, as they say it's lit.
+const LOOK_UP_AT: float = 1.6
 const WIDE_EYE: Vector3 = Vector3(-0.3, 1.2, -2.3)
 const WIDE_AT: Vector3 = Vector3(-0.27, 0.74, 0.0)
 const CLOSE_EYE: Vector3 = Vector3(-0.4, 1.1, -0.52)
@@ -33,9 +37,13 @@ var _you: Transform3D
 var _turned: float = 0.0
 ## Stands where their eyes are wanted: your lamp.
 var _gaze: Marker3D
+## Stands on their head, for your eyes. The talk lets go of anybody watching a person as it
+## ends, and your head would snap back to the camera.
+var _eyes: Marker3D
 var _elapsed: float = 0.0
 var _given_back: bool = false
 var _hud: Hud3D = null
+var _rising: bool = false
 
 
 func begin(player: Player3D, keeper: Crewmate) -> void:
@@ -59,12 +67,20 @@ func begin(player: Player3D, keeper: Crewmate) -> void:
 	var theirs: CharacterModel = _body(keeper.get_node(^"Model/Character"))
 	theirs.watch = _gaze
 	theirs.turn_head(0.0, 0.3)
+	_eyes = Marker3D.new()
+	add_child(_eyes)
+	_eyes.global_position = FacePerformer.look_point(theirs)
+	var mine: CharacterModel = _body(player.get_node(^"Model/Character"))
+	mine.watch = _eyes
+	mine.turn_head(0.9, 0.5)
 	_rig = player.camera_rig
 	_camera = Camera3D.new()
 	_camera.fov = 40.0
 	add_child(_camera)
 	_look(WIDE_EYE, WIDE_AT)
 	_rig.hold_shot(_camera, true)
+	# On this very frame, or you are seen to jump to their side before the cut.
+	_rig.reframe()
 
 
 ## Waits until the lamp has been seen lit, then gives everything back, and stays on
@@ -82,9 +98,22 @@ func finish() -> void:
 			_hud = null
 		# The conversation lets the camera go as it ends: take it back.
 		await get_tree().process_frame
+		if _given_back:
+			return
 		_rig.hold_shot(_camera, true)
 		var left: float = maxf(LEAST_SECONDS - _elapsed, 0.0) + LINGER_SECONDS
 		await get_tree().create_timer(left, false, true).timeout
+		if _given_back:
+			return
+		# They stand before anything is handed back.
+		_rising = true
+		_look(WIDE_EYE, WIDE_AT)
+		(_keeper.get_node(^"Animator") as CrewAnimator).direct(&"story/Lamp_Rise", &"hold")
+		var rise: float = _body(_keeper.get_node(^"Model/Character")) \
+				.clip_length(&"story/Lamp_Rise")
+		await get_tree().create_timer(rise, false, true).timeout
+		if _given_back:
+			return
 		# So that you see the gate they are about to unlock.
 		var gate: Node3D = get_parent() as Node3D
 		_rig.look_along(gate.to_global(GATE_AT) - _player.global_position)
@@ -117,14 +146,31 @@ func _step_apart() -> void:
 func _physics_process(delta: float) -> void:
 	var before: float = _elapsed
 	_elapsed += delta
+	# Both have just been put somewhere and posed: hold their hair till the bodies are there.
+	if _elapsed < HAIR_STILL:
+		_body(_player.get_node(^"Model/Character")).settle_hair()
+		_body(_keeper.get_node(^"Model/Character")).settle_hair()
 	if _passed(before, CUT_IN_AT):
 		_look(CLOSE_EYE, CLOSE_AT)
 	if _passed(before, FLAME_AT):
 		_belt.show_wick(true)
+	if _passed(before, LOOK_UP_AT) and not _rising:
+		var theirs: CharacterModel = _body(_keeper.get_node(^"Model/Character"))
+		_gaze.global_position = FacePerformer.look_point(
+				_body(_player.get_node(^"Model/Character")))
+		theirs.turn_head(0.7, 0.5)
 	if _passed(before, CUT_OUT_AT):
 		_look(WIDE_EYE, WIDE_AT)
+	_eyes.global_position = FacePerformer.look_point(
+			_body(_keeper.get_node(^"Model/Character")))
+	# The talk turns your eyes to whoever speaks, and lets your head go as it ends.
+	var you: CharacterModel = _body(_player.get_node(^"Model/Character"))
+	if not _given_back and (you.watch != _eyes or _elapsed > 0.6 and you.head_turn < 0.85):
+		you.watch = _eyes
+		you.turn_head(0.9, 0.5 if _elapsed < 0.6 else 0.0)
 	var animator: CrewAnimator = _keeper.get_node(^"Animator") as CrewAnimator
-	if _passed(before, _body(_keeper.get_node(^"Model/Character")).clip_length(&"story/Lamp_Light")):
+	if not _rising and _passed(before,
+			_body(_keeper.get_node(^"Model/Character")).clip_length(&"story/Lamp_Light")):
 		animator.direct(&"story/Lamp_Rest", &"loop")
 	var mine: CharacterModel = _body(_player.get_node(^"Model/Character"))
 	if _passed(before, mine.clip_length(&"story/Lamp_Show")):
@@ -147,15 +193,21 @@ func _give_back() -> void:
 	if is_instance_valid(_belt):
 		_belt.follow_story()
 	if is_instance_valid(_keeper):
-		_body(_keeper.get_node(^"Model/Character")).watch = null
+		_look_away(_body(_keeper.get_node(^"Model/Character")))
 		(_keeper.get_node(^"Animator") as CrewAnimator).release_pose()
 	if is_instance_valid(_player):
+		_look_away(_body(_player.get_node(^"Model/Character")))
 		_body(_player.get_node(^"Model/Character")).release_pose()
 		_player.controls_enabled = true
 	if is_instance_valid(_rig) and is_instance_valid(_camera):
 		_rig.release_shot(true)
 	if is_instance_valid(_hud):
 		_hud.show()
+
+
+func _look_away(who: CharacterModel) -> void:
+	who.watch = null
+	who.turn_head(0.0, 0.3)
 
 
 func _passed(before: float, moment: float) -> bool:
@@ -201,11 +253,15 @@ func _stand() -> void:
 			_you = stood
 	_player.global_position = _you.origin + Vector3.UP * 0.02
 	_player.reset_motion()
-	_player.reset_physics_interpolation()
 	_player.face_towards(_you.origin - _you.basis.z)
 	model.global_basis = _you.basis
+	# Turned as well as moved in one go: nothing to glide through, and no hair to fling.
+	_player.reset_physics_interpolation()
 	_keeper.face_towards(here + theirs)
 	_keeper.snap_turn()
+	_keeper.reset_physics_interpolation()
+	_body(model.get_node(^"Character")).settle_hair()
+	_body(_keeper.get_node(^"Model/Character")).settle_hair()
 	_turned = _keeper.facing
 
 

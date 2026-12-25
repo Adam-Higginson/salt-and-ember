@@ -49,6 +49,8 @@ var hand_raised: float = 0.0
 ## Its arms aren't drawn: for a close look at the mask, where a hand on the floor beside it,
 ## its arm lost in the smoke, reads as something else.
 var arms_hidden: bool = false
+## How far its arms have come out from behind its body, 0 to 1.
+var arms_out: float = 1.0
 ## Where in the world its mask is turned to while it stands, and how much, 0 to 1.
 var stare_at: Vector3 = Vector3.ZERO
 var stare: float = 0.0
@@ -723,8 +725,11 @@ func _draw_arm(side: float, shove: Vector3) -> void:
 	var elbow: Vector3 = _joints[_limb(side, FORE)].origin + shove * 0.4
 	var hand: Transform3D = _joints[_limb(side, HAND)]
 	var axes: Basis = hand.basis.orthonormalized()
-	var wrist: Vector3 = hand.origin
-	var palm: Vector3 = wrist + axes.y * 0.208
+	var out: float = smoothstep(0.0, 1.0, arms_out)
+	var drawn: Callable = func(at: Vector3) -> Vector3: return shoulder.lerp(at, out)
+	var wrist: Vector3 = drawn.call(hand.origin)
+	elbow = drawn.call(elbow)
+	var palm: Vector3 = drawn.call(hand.origin + axes.y * 0.208)
 	_mist.coil(side, 2, shoulder, elbow)
 	_mist.coil(side, 3, elbow, wrist)
 	_mist.coil(side, 4, wrist.lerp(elbow, 0.14), palm + axes.y * 0.17)
@@ -741,11 +746,17 @@ func _draw_arm(side: float, shove: Vector3) -> void:
 		var last: Transform3D = _joints[_finger(side, i, 3)]
 		var pad: Vector3 = last.origin
 		var claw: Vector3 = pad + last.basis.y.normalized() * TIP
+		var tendon: Vector3 = hand.origin + axes.x * side * float(i - 2) * 0.023 + axes.z * 0.053
+		root = drawn.call(root)
+		knuckle = drawn.call(knuckle)
+		joint = drawn.call(joint)
+		pad = drawn.call(pad)
+		claw = drawn.call(claw)
+		tendon = drawn.call(tendon)
 		knuckle.y = maxf(knuckle.y, under + 0.04)
 		joint.y = maxf(joint.y, under + 0.02)
 		pad.y = maxf(pad.y, under)
 		claw.y = maxf(claw.y, under - 0.012)
-		var tendon: Vector3 = wrist + axes.x * side * float(i - 2) * 0.023 + axes.z * 0.053
 		_span("Digit", tendon, root + axes.z * 0.028, 0.028)
 		_span("Digit", root, knuckle, 0.047)
 		_span("Digit", knuckle, joint, 0.037)

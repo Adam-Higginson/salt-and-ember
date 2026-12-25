@@ -2186,6 +2186,11 @@ func _rig_hair(node: MeshInstance3D) -> void:
 	node.mesh = _hair_rigged[body]
 
 
+## For somebody put or turned somewhere in one go, so their hair doesn't fly after them.
+func settle_hair() -> void:
+	_settle_hair(false)
+
+
 # Puts the hair back at rest after the body jumps to a pose, so it doesn't
 # whip across the jump; and stops it swinging at all when [param still].
 func _settle_hair(still: bool) -> void:

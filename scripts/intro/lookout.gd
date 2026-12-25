@@ -16,6 +16,12 @@ const AT_THE_GLASS: float = 3.0
 const INLAND: Vector3 = Vector3(-1.5, 0.0, 1.5)
 const MAX_ZOOM: float = 1.5
 const RADIUS: float = 0.09
+## Clem's pace to the wood, how long they take to get up to it from standing at the
+## gate, how fast they turn to the path first, and the room they give you going by.
+const WOOD_PACE: float = 4.2
+const SET_OFF_SECONDS: float = 0.2
+const TURN_TO_PATH: float = 360.0
+const PASS_BY: float = 0.65
 ## How far off the flag the glass first looks, so there is something to find. The most a
 ## hand can stray is 0.44.
 const OPENING: float = 0.4
@@ -46,6 +52,10 @@ var _leading: bool = false
 var _waiting: PackedVector3Array
 var _route: PackedVector3Array
 var _crossing: bool = false
+## Seconds since Clem set off through the gate, or -1 once they are at their pace.
+var _setting_off: float = -1.0
+## How fast Clem turns when not turning to the path.
+var _turning: float = 0.0
 ## Clem has gone ahead to the gate while you buy a lamp, and doesn't wait.
 var _alone: bool = false
 var _racing: bool = false
@@ -198,7 +208,12 @@ func _lead() -> void:
 	set_physics_process(true)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if _setting_off >= 0.0:
+		_setting_off += delta
+		_walker.speed = WOOD_PACE * clampf(_setting_off / SET_OFF_SECONDS, 0.15, 1.0)
+		if _setting_off >= SET_OFF_SECONDS:
+			_setting_off = -1.0
 	var to_wood: bool = Game.dialogue.is_set(&"home_wood_trip")
 	if to_wood:
 		if _at_gate():
@@ -267,6 +282,8 @@ func _beside_the_player() -> Vector3:
 func _stop_leading() -> void:
 	_leading = false
 	_alone = false
+	_setting_off = -1.0
+	_give_back_turn()
 	if _gate != null:
 		_gate.keeper = null
 	set_physics_process(false)
@@ -521,7 +538,7 @@ func _begin_wood(restoring: bool) -> void:
 	_leading = true
 	_speed = _walker.speed
 	_space = _walker.personal_space
-	_walker.speed = 4.2
+	_walker.speed = WOOD_PACE
 	_walker.personal_space = 0.0
 	_route = _wood_route()
 	_crossing = restoring and Game.pockets.wood_unlocked()
@@ -541,21 +558,74 @@ func _at_gate() -> bool:
 	if _gate.is_lighting():
 		return true
 	_animator.release_pose()
-	_twin.face_towards(_player.global_position)
 	_gate.keeper = null if Game.pockets.wood_unlocked() else _twin
+	if _crossing or not Game.pockets.wood_unlocked():
+		_twin.face_towards(_player.global_position)
 	if not _crossing:
-		if not _gate.is_clear():
-			return true
-		_crossing = true
-		_route = PackedVector3Array([_gate.to_global(Vector3(1.25, 0.0, 0.0)), _inside()])
-		_walker.walk_via(_route)
-		_animator.direct(&"Jog_Fwd", &"loop")
+		if Game.pockets.wood_unlocked():
+			_set_off()
+		return true
 	elif _gate.to_local(_player.global_position).z > 0.3 \
 			and _player.global_position.distance_to(_inside()) < 5.0:
 		_stop_leading()
 		Game.dialogue.set_flag(&"home_wood_entered")
 		_ambush.follow()
 	return true
+
+
+# Turns to the path while the gate swings, and sets off once it has and they face it.
+func _set_off() -> void:
+	var way: PackedVector3Array = _way_through()
+	var ahead: Vector3 = (way[0] - _twin.global_position).slide(Vector3.UP).normalized()
+	if is_zero_approx(_turning):
+		_turning = _twin.turn_speed
+		_twin.turn_speed = TURN_TO_PATH
+	_twin.face_towards(way[0])
+	var shown: Vector3 = -(_twin.get_node(^"Model") as Node3D).global_basis.z
+	if not _gate.is_clear() or shown.slide(Vector3.UP).angle_to(ahead) > 0.1:
+		return
+	# The walker turns the whole of them: hand it the turn, or the two fight and they
+	# set off backwards.
+	var parent: Node3D = _twin.get_parent() as Node3D
+	var local: Vector3 = parent.global_basis.inverse() * ahead
+	_twin.rotation.y = atan2(-local.x, -local.z)
+	_twin.facing = 0.0
+	_twin.snap_turn()
+	_twin.reset_physics_interpolation()
+	_give_back_turn()
+	_crossing = true
+	_route = way
+	_setting_off = 0.0
+	_walker.speed = WOOD_PACE * 0.15
+	_walker.walk_via(_route)
+	_animator.direct(&"Jog_Fwd", &"loop")
+
+
+func _give_back_turn() -> void:
+	if not is_zero_approx(_turning):
+		_twin.turn_speed = _turning
+		_turning = 0.0
+
+
+# Through the gate and into the wood, going round you where you stand in the way.
+func _way_through() -> PackedVector3Array:
+	var opening: Vector3 = _gate.to_global(Vector3(1.25, 0.0, 0.0))
+	var way: PackedVector3Array = PackedVector3Array([opening, _inside()])
+	var here: Vector3 = _twin.global_position
+	var ahead: Vector3 = (opening - here).slide(Vector3.UP)
+	var them: Vector3 = (_player.global_position - here).slide(Vector3.UP)
+	var forward: Vector3 = ahead.normalized()
+	var off: Vector3 = forward * clampf(them.dot(forward), 0.0, ahead.length()) - them
+	if off.length() >= PASS_BY - 0.05:
+		return way
+	var aside: Vector3 = off.slide(forward)
+	aside = aside.normalized() if aside.length() > 0.05 else forward.cross(Vector3.UP)
+	for side: Vector3 in [aside, -aside]:
+		var by: Vector3 = here + them + side * PASS_BY + forward * 0.2
+		if _walker.is_way_clear(by):
+			way.insert(0, by)
+			break
+	return way
 
 
 func _story_changed(flag: StringName, value: int) -> void:

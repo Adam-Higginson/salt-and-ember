@@ -9,6 +9,7 @@ from the game), so the arms, legs and fingers are solved here to the very point 
 touch, keyed as plain rotations. Nothing is posed by the engine.
 
     Lamp_Light, Lamp_Rest    Clem kneels, pinches at the wick, holds, draws back and watches
+    Lamp_Rise                Clem pushes off their knee and stands
     Lamp_Show, Lamp_Wait     you hold your arm back from the lamp on your hip
     Door_Open                Nell takes the ring, turns it, pulls the door while stepping back
 
@@ -297,7 +298,9 @@ def clem_lamp(rig, t):
                 twist=4 * down, nod=26 * down, look=-4 * down, breathe=breathe)
     for side, ahead in (("Left", -0.13), ("Right", 0.10)):
         rest = foot(rig, side)
-        pose.leg(side, rest + Vector((0.0, 0.0, ahead * smooth(0.0, 0.7, t))))
+        # The foot comes off the ground as it steps.
+        lift = Vector((0.0, 0.05 * math.sin(math.pi * smooth(0.0, 0.7, t)), 0.0))
+        pose.leg(side, rest + lift + Vector((0.0, 0.0, ahead * smooth(0.0, 0.7, t))))
     start = hang(pose, "Right")
     fingers = Vector((-0.1, -0.22, -1.0)).normalized()
     palm = Vector((-1.0, 0.1, 0.0))
@@ -315,13 +318,55 @@ def clem_lamp(rig, t):
     # The thumb comes to the forefinger's end from the near side of it.
     pose.thumb("Right", index + rig.way(Vector((-spread, -0.004, 0.0))))
     pose.miss = (index - rig.of(WICK)).length, (pose.tip("Right", "Thumb") - index).length
+    # Then that hand comes to rest on its own thigh.
+    rest = smooth(1.7, 2.35, t)
+    if rest > 0:
+        lay(rig, pose, "Right", wrist, way, face.lerp(palm, reach), curls, rest, 0.3)
     # The other hand rests on the knee.
-    knee = pose.joint("LeftLowerLeg")
-    knee = Vector((-knee.x, knee.y, -knee.z)) + rig.offset
-    left = hang(pose, "Left").lerp(knee + Vector((-0.01, 0.07, 0.05)), down)
+    left = hang(pose, "Left").lerp(on_leg(rig, pose, "Left", 0.8), down)
     pose.arm("Left", left, Vector((-1.0, -0.3, 0.4)))
     pose.hand("Left", Vector((0.15, -0.55, -0.8)), Vector((0.2, -0.85, 0.5)), RELAXED,
               rig.of(left + Vector((0.05, -0.03, -0.03))))
+    return pose
+
+
+def on_leg(rig, pose, side, along):
+    """Where a wrist rests on its own leg: `along` the thigh, 1 at the knee."""
+    s = 1 if side == "Right" else -1
+    top, knee = pose.joint(side + "UpperLeg"), pose.joint(side + "LowerLeg")
+    at = top.lerp(knee, along)
+    at = Vector((-at.x, at.y, -at.z)) + rig.offset
+    return at + Vector((s * 0.01, 0.07, 0.05))
+
+
+def lay(rig, pose, side, wrist, fingers, palm, curls, much, along):
+    """Brings a hand `much` of the way from where it is to lie on its thigh."""
+    s = 1 if side == "Right" else -1
+    to = wrist.lerp(on_leg(rig, pose, side, along), much)
+    pose.arm(side, to, Vector((s * 1.0, -0.3, 0.4)))
+    way = fingers.normalized().lerp(Vector((-s * 0.15, -0.55, -0.8)).normalized(), much)
+    face = palm.normalized().lerp(Vector((-s * 0.2, -0.85, 0.5)).normalized(), much)
+    soft = [[lerp(a, b, much) for a, b in zip(one, two)] for one, two in zip(curls, RELAXED)]
+    pose.hand(side, way, face, soft, rig.of(to + Vector((-s * 0.05, -0.03, -0.03))))
+
+
+def clem_rise(rig, t):
+    """Up off one knee: weight over the front foot, a push on it, hips, and the head last."""
+    down = 1 - smooth(0.2, 0.82, t)
+    over = smooth(0.0, 0.3, t) * (1 - smooth(0.35, 0.82, t))
+    head = 1 - smooth(0.45, 0.9, t)
+    pose = Pose(rig, hips=Vector((-0.02 * over, -0.21 * down, 0.04 * down - 0.07 * over)),
+                lean=20 * down + 16 * over, twist=4 * down, nod=26 * head, look=-4 * head)
+    # The front foot (their left) bears the weight, so it is the last to come back.
+    for side, ahead, lifts, lands in (("Right", 0.10, 0.35, 0.65), ("Left", -0.13, 0.62, 0.9)):
+        back = smooth(lifts, lands, t)
+        lift = Vector((0.0, 0.04 * math.sin(math.pi * back), 0.0))
+        pose.leg(side, foot(rig, side) + lift + Vector((0.0, 0.0, ahead * (1 - back))))
+    for side, leaves, hangs, along in (("Left", 0.45, 0.85, 0.8), ("Right", 0.1, 0.55, 0.3)):
+        free = smooth(leaves, hangs, t)
+        s = 1 if side == "Right" else -1
+        lay(rig, pose, side, hang(pose, side), Vector((0.0, -1.0, -0.1)),
+            Vector((-s * 1.0, 0.0, 0.0)), RELAXED, 1 - free, along)
     return pose
 
 
@@ -333,7 +378,7 @@ def you_show(rig, t, wait=False):
     for side in ("Left", "Right"):
         pose.leg(side, foot(rig, side))
     # Down behind the hip, the elbow kept in: out wide it lands on Clem's face.
-    left = hang(pose, "Left").lerp(Vector((-0.18, 0.70, 0.22)), up)
+    left = hang(pose, "Left").lerp(Vector((-0.18, 0.65, 0.28)), up)
     pose.arm("Left", left, Vector((-0.3, 0.0, 1.0)))
     curls = [[lerp(a, a * 1.6, up) for a in finger] for finger in RELAXED]
     pose.hand("Left", Vector((-0.05, -0.9, 0.3)), Vector((1.0, 0.0, -0.1)), curls,
@@ -414,6 +459,7 @@ CLIPS = {
     "Lamp_Light": ("clem", 3.6, False, lambda r, t: clem_lamp(r, t)),
     # One breath, going on from where Lamp_Light stops.
     "Lamp_Rest": ("clem", 2.4, True, lambda r, t: clem_lamp(r, 3.6 + t if t < 1.2 else 1.2 + t)),
+    "Lamp_Rise": ("clem", 0.9, False, lambda r, t: clem_rise(r, t)),
     "Lamp_Show": ("player", 0.9, False, lambda r, t: you_show(r, t)),
     "Lamp_Wait": ("player", 2.4, True, lambda r, t: you_show(r, 0.9 + t, True)),
     "Door_Open": ("nell", DOOR_LENGTH, False, lambda r, t: nell_door(r, t)),

@@ -91,6 +91,19 @@ func test_clem_keeps_still_at_the_lamp_until_the_gate_opens() -> void:
 			break
 		await ticks(1)
 	assert_bool(walker.is_walking).is_true()
+	# Facing the way they go from the first step, and going round you rather than through.
+	var front: Node3D = twin().get_node(^"Model") as Node3D
+	var from: Vector3 = twin().global_position
+	await ticks(6)
+	var moved: Vector3 = (twin().global_position - from).slide(Vector3.UP).normalized()
+	assert_float((-front.global_basis.z).slide(Vector3.UP).normalized().dot(moved)) \
+			.is_greater(0.9)
+	var nearest: float = INF
+	for i: int in 30:
+		await ticks(1)
+		nearest = minf(nearest, (twin().global_position - player().global_position)
+				.slide(Vector3.UP).length())
+	assert_float(nearest).is_greater(0.44)
 	assert_bool(animator.is_directed() and posed and body.current_clip() \
 			== &"story/Lamp_Rest").is_false()
 
