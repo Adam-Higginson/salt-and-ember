@@ -74,6 +74,7 @@ func _ready() -> void:
 		return "Light the heather" if can_light_here(who) else ""
 	detector.use_here = light_heather
 	add_to_group(KeyHint.GROUP)
+	add_to_group(Thrower.HUSH)
 	if net != null:
 		net.elsewhere = func() -> String:
 			return "Swing the net" if _is_at_bees(net.spot()) else ""
@@ -94,6 +95,12 @@ func _exit_tree() -> void:
 func can_light_here(who: Player3D) -> bool:
 	return who.controls_enabled and smoke.can_light(who.toolbar.top()) \
 			and Flames.near(get_tree(), who.global_position) != null
+
+
+## Unlit heather is for lighting while there's thyme to get, so the screen doesn't offer to
+## throw it. See [constant Thrower.HUSH].
+func hides_throw_prompt(held: ItemInstance) -> bool:
+	return is_wanted() and not swarm.lets_you_pick() and smoke.can_light(held)
 
 
 ## What [KeyHint] says while there's heather in hand and bees still to get past.
@@ -231,7 +238,8 @@ func _faint(duellist: Duellist) -> void:
 		await fade.fade_in(0.8)
 	player.give_back_controls(controls)
 	_fainting = false
-	_explain_once(STUNG, &"bees_stung")
+	_explain_once(STUNG, &"bees_stung_carrying" if player.toolbar.has_item(HEATHER.id) \
+			else &"bees_stung")
 
 
 # A sprig a hook can find, while there's thyme to be had.

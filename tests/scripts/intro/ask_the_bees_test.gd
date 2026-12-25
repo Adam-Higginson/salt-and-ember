@@ -387,6 +387,10 @@ func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() ->
 	await physics_ticks(_runner, 20)
 	assert_bool(_bees.can_light_here(player)).is_false()
 	assert_str(_bees.hud_hint()).is_not_empty()
+	# Unlit, the screen doesn't offer to throw it, though it can still be thrown.
+	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
+	assert_bool(thrower.can_throw()).is_true()
+	assert_str(detector.tool_prompt()).is_empty()
 	# By the lamp at the mill, which has its own thing to do, Use still lights it.
 	var board: Node3D = _world.get_node(^"Launchers/Board/Lantern") as Node3D
 	place_player_3d(_runner, Vector3(board.global_position.x, 14.35,
@@ -394,7 +398,6 @@ func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() ->
 	await physics_ticks(_runner, 30)
 	assert_bool(_bees.can_light_here(player)).is_true()
 	assert_str(detector.tool_prompt()).is_equal("Light the heather")
-	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
 	assert_bool(thrower.can_throw()).is_false()
 	assert_bool(detector.try_use()).is_true()
 	assert_bool(_bees.smoke.is_lit()).is_true()

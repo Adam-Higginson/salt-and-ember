@@ -426,7 +426,7 @@ static func _bees(pages: Book, state: DialogueState) -> void:
 	var smoke: bool = state.is_set(&"home_bees_smoke_known")
 	var right: String = "Gran's patch. I think this is where she sat." if found else ""
 	if smoke:
-		right += "\nSmoke makes the bees sleepy. Heather smokes, and any lamp or fire will light it."
+		right += "\nSmoke makes bees sleepy, and heather smokes when any lamp or fire sets it alight."
 	var patch: String = PATCH_SMOKE if smoke else PATCH
 	var unfound: String = HIVES_SMOKE if smoke else HIVES
 	_pair(pages, BEES, PATCH if state.is_set(&"home_honey_green") else HIVES, "Ask the bees", left,
