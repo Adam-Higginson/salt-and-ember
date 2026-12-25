@@ -50,14 +50,23 @@ static func finished(state: DialogueState) -> bool:
 			or state.is_set(&"home_clean_reward"))
 
 
+## From the night the twins fall asleep at Nell's there is nothing left to clean: the
+## storm's rain has the windows, and the house shows no dirt and asks for nothing (#1021).
+## What you did or didn't wash stays as the flags have it.
+static func over(state: DialogueState) -> bool:
+	return state.is_set(&"home_twins_asleep")
+
+
 static func favour(state: DialogueState) -> String:
 	if state.is_set(&"home_clean_reward"):
 		return "The house is spotless, and the coins from the chest are in with our passage money."
 	var glass: int = remaining(state, WINDOWS.keys())
 	var mud: int = remaining(state, FLOORS.keys())
+	if over(state) and not finished(state):
+		if washed(state):
+			return "We got Nell's house clean."
+		return "Nell offered us a little money to clean her house. That was before the storm."
 	if washed(state) and not finished(state):
-		if state.is_set(&"home_twins_asleep"):
-			return "We got everything clean, but I never did empty the bucket."
 		return "Everything's clean. Now to empty the bucket outside, by Nell's step."
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
@@ -184,11 +193,8 @@ func _refresh() -> void:
 	if inside and _targets.is_empty() and visited:
 		_build()
 	for id: StringName in _targets:
-		var dirty: bool = visited and not Game.dialogue.is_set(id)
-		# Nobody washes a window on the storm night, and the offer would sit on top of
-		# looking out of it (#995). The glass stays as dirty as you left it.
-		_areas[id].enabled = inside and dirty and owns \
-				and not Game.dialogue.is_set(&"home_twins_asleep")
+		var dirty: bool = visited and not over(Game.dialogue) and not Game.dialogue.is_set(id)
+		_areas[id].enabled = inside and dirty and owns
 		_markers[id].hide()
 		var film: ShaderMaterial = _targets[id].material_override as ShaderMaterial
 		film.set_shader_parameter("contact", Vector3(-1, -1, 0))
@@ -200,18 +206,20 @@ func _refresh() -> void:
 			film.set_shader_parameter("wash_map", _salt)
 			film.set_shader_parameter("washing", dirty)
 	_chest.locked = not finished(Game.dialogue)
-	var pouring: bool = owns and washed(Game.dialogue) and not finished(Game.dialogue)
+	var pouring: bool = owns and washed(Game.dialogue) and not finished(Game.dialogue) \
+			and not over(Game.dialogue)
 	if _spot != null:
 		_spot.enabled = _may_pour()
 		_spot_marker.hide()
-	set_process(owns and (inside or pouring))
+	set_process(owns and not over(Game.dialogue) and (inside or pouring))
 
 
-# Not on the storm night: nobody stops for a bucket with that at the door.
+# Not once the night has come: nobody stops for a bucket with that at the door.
 func _may_pour() -> bool:
 	var night: Night = _room.get_node_or_null(^"../Night") as Night
 	return Game.dialogue.is_set(&"has_cleaning_bag") and washed(Game.dialogue) \
-			and not finished(Game.dialogue) and (night == null or night.part == Night.Part.DAY)
+			and not finished(Game.dialogue) and not over(Game.dialogue) \
+			and (night == null or night.part == Night.Part.DAY)
 
 
 func _process(_delta: float) -> void:
