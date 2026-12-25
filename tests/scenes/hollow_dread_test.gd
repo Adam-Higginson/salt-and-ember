@@ -80,9 +80,21 @@ func test_the_groan_gives_way_to_a_blow_too() -> void:
 	assert_bool(dread._groan.playing).is_false()
 
 
+func test_nothing_far_off_begins_while_a_blow_is_on_its_way() -> void:
+	var dread: Dread = _dread()
+	dread.striking = true
+	_pass(dread, dread.wait_early.y * 2.0)
+	assert_bool(dread._far.playing).is_false()
+
+
 func test_nothing_comes_out_of_the_dark_once_it_is_won() -> void:
 	var dread: Dread = _dread()
+	dread._wait = 0.0
+	_pass(dread, STEP)
+	assert_bool(dread._far.playing).is_true()
 	dread.let_go()
+	await await_millis(roundi(Dread.DIE_AWAY * 1000.0) + 500)
+	assert_bool(dread._far.playing).is_false()
 	_pass(dread, dread.wait_early.y * 2.0)
 	assert_bool(dread._far.playing).is_false()
 
@@ -134,6 +146,9 @@ func test_the_place_tells_it_what_the_hollow_is_doing() -> void:
 	dread._wait = 0.0
 	place.knock(0)
 	assert_float(dread._wait).is_greater(1.0)
+	place.shatter()
+	assert_bool(dread._over).is_true()
+	assert_bool(dread._groan.playing).is_true()
 	place.leave()
 	assert_bool(dread._deep.playing).is_false()
 	assert_bool(dread.is_processing()).is_false()

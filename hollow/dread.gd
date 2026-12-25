@@ -20,6 +20,8 @@ const SILENT: float = -60.0
 const SWAYING: int = 3
 ## Seconds for something far off to break off when a blow is drawn back.
 const BREAK_OFF: float = 0.25
+## Seconds for it to die away when the fight is won.
+const DIE_AWAY: float = 1.5
 
 @export_group("Always there")
 ## How loud each is as the fight begins (x) and with the mask nearly gone (y), in decibels.
@@ -95,6 +97,7 @@ func hang(posts: Array[Node3D]) -> void:
 		hang_sound(load(SWAY) as AudioStreamOggVorbis, posts)
 
 
+## Hangs [param sound] on some of [param posts], over and over.
 func hang_sound(sound: AudioStreamOggVorbis, posts: Array[Node3D]) -> void:
 	for i: int in SWAYING:
 		var lamp: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -145,9 +148,12 @@ func groan(pitch: float, level: float) -> void:
 	_groan.play()
 
 
-## The fight is won: nothing more comes out of the dark.
+## The fight is won: whatever is out in the dark dies away, and nothing more comes.
 func let_go() -> void:
 	_over = true
+	var away: Tween = create_tween()
+	away.tween_property(_far, "volume_db", SILENT, DIE_AWAY)
+	away.tween_callback(_far.stop)
 
 
 ## Nothing far off is heard for [param seconds], so that something else can be.
