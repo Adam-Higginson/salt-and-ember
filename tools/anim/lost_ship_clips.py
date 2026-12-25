@@ -27,6 +27,13 @@ import grave_clips as G  # noqa: E402
 STAND = dict(la=(0.205, -0.045, 0.76), ra=(-0.205, -0.045, 0.76), lt=(0.10, 0.0, 0.121), rt=(-0.10, 0.0, 0.121),
              lh=(0.10, -0.25, -1), rh=(-0.10, -0.25, -1), lp=(0.6, 1, -0.4), rp=(-0.6, 1, -0.4),
              bend=2, lean=0, twist=0, tip=0, nod=2, turn=0, loll=0, hips=(0, 0, -0.012))
+# How far each part is behind the keys, in seconds: they never all set off and arrive together. The head
+# and the hips go first, the back after them, and a hand is dragged by its wrist. A key's time is the
+# leading hand's, which is what the game times things by, and two hands on one thing stay together.
+LATE = dict(nod=-.06, turn=-.05, hips=-.05, twist=-.02, bend=.0, tip=.0, lean=.03, loll=.07, lt=-.02, rt=.02,
+            lh=.05, rh=.05, lp=.03, rp=.03)
+FREE_ARM = {"Flare_Flinch": dict(la=.05, lh=.0, lp=.05), "Lurch_To_Him": dict(la=.08, lh=.13, lp=.10),
+            "Reach_Use": dict(la=.08, lh=.13, lp=.10)}
 HOLDING = dict(la=(0.11, -0.25, 0.90), ra=(-0.11, -0.25, 0.90), lh=(-0.1, -1, 0), rh=(0.1, -1, 0),
                lp=(1, 0.3, -0.8), rp=(-1, 0.3, -0.8))
 
@@ -47,15 +54,15 @@ CLIPS = {
                    hips=(-0.01, -0.02, -0.012)))],
     "Dip_Pot": [
         (0.0, dict(STAND, **HOLDING)),
-        (0.3, dict(la=(0.12, -0.36, 1.00), ra=(-0.12, -0.36, 1.00), bend=8, nod=16, hips=(0, -0.03, 0.02),
-                   lt=(0.10, 0.0, 0.15), rt=(-0.10, 0.0, 0.15))),
-        (0.55, dict(la=(0.12, -0.47, 0.90), ra=(-0.12, -0.47, 0.90), bend=24, tip=8, hips=(0, -0.05, 0.025))),
-        (0.72, dict(la=(0.12, -0.48, 0.70), ra=(-0.12, -0.48, 0.70), bend=40, tip=16, nod=8, hips=(0, -0.05, 0.0))),
-        (0.95, dict(la=(0.12, -0.47, 0.66), ra=(-0.12, -0.47, 0.68), bend=43, tip=17, lean=3)),
-        (1.15, dict(la=(0.12, -0.45, 0.72), ra=(-0.12, -0.45, 0.72), bend=36, tip=12, lean=0, nod=4, hips=(0, 0.02, -0.05),
+        (0.3, dict(la=(0.12, -0.36, 1.00), ra=(-0.12, -0.36, 1.00), bend=8, nod=16, hips=(0.012, -0.03, 0.01),
+                   lt=(0.10, 0.0, 0.125), rt=(-0.10, 0.0, 0.15))),
+        (0.55, dict(la=(0.12, -0.47, 0.90), ra=(-0.12, -0.47, 0.90), bend=24, tip=8, twist=4, hips=(0.024, -0.05, 0.015), rt=(-0.10, 0.0, 0.165))),
+        (0.72, dict(la=(0.12, -0.48, 0.70), ra=(-0.12, -0.48, 0.70), bend=40, tip=16, nod=8, lean=2, twist=6, hips=(0.03, -0.05, -0.006), rt=(-0.10, 0.0, 0.172))),
+        (0.95, dict(la=(0.12, -0.47, 0.66), ra=(-0.12, -0.47, 0.68), bend=43, tip=17, lean=4, loll=3)),
+        (1.15, dict(la=(0.12, -0.45, 0.72), ra=(-0.12, -0.45, 0.72), bend=36, tip=12, lean=-2, twist=0, nod=4, loll=0, hips=(0.0, 0.02, -0.05),
                     lt=(0.10, 0.0, 0.121), rt=(-0.10, 0.0, 0.121))),
-        (1.45, dict(la=(0.12, -0.34, 0.96), ra=(-0.12, -0.34, 0.96), bend=4, tip=-2, nod=12, hips=(0, 0.03, -0.03))),
-        (1.8, dict(HOLDING, bend=0, tip=-1, nod=8, hips=(0, 0.005, -0.015)))],
+        (1.45, dict(la=(0.12, -0.34, 0.96), ra=(-0.12, -0.34, 0.96), bend=4, tip=-2, nod=12, lean=-4, twist=-3, hips=(-0.022, 0.03, -0.03))),
+        (1.8, dict(HOLDING, bend=0, tip=-1, nod=8, lean=0, twist=0, hips=(0, 0.005, -0.015)))],
     "Flare_Flinch": [
         (0.0, dict(STAND, nod=12, bend=4)),
         (0.13, dict(la=(0.25, -0.15, 0.90), ra=(-0.25, -0.17, 0.95), lh=(0.2, -0.6, 0.6), rh=(-0.2, -0.6, 0.6),
@@ -83,13 +90,13 @@ CLIPS = {
         (0.0, dict(STAND)),
         (0.12, dict(ra=(-0.21, -0.06, 0.82), nod=5, hips=(0, 0.008, -0.014))),
         (0.36, dict(ra=(-0.07, -0.42, 1.02), rh=(0.1, -1, 0.1), rp=(-0.9, 0.2, -0.9), bend=10, tip=4, twist=10, nod=2,
-                    la=(0.22, 0.02, 0.77), hips=(0, -0.04, -0.018))),
-        (0.55, dict(ra=(-0.06, -0.46, 1.00), bend=13, tip=5, hips=(0, -0.05, -0.022))),
+                    la=(0.24, 0.05, 0.79), hips=(-0.022, -0.045, -0.018), lt=(0.10, 0.0, 0.15))),
+        (0.55, dict(ra=(-0.06, -0.46, 1.00), bend=13, tip=5, lean=-3, hips=(-0.03, -0.055, -0.022), lt=(0.10, 0.0, 0.158))),
         (1.0, dict(STAND))],
 }
 
 
-def pose_at(keys, t):
+def pose_at(keys, t, late=LATE):
     """Every number of a pose at a moment, passing smoothly through each key that has it."""
     full, whole = [], {}
     for at, change in keys:
@@ -99,7 +106,9 @@ def pose_at(keys, t):
     for name, first in full[0][1].items():
         many = isinstance(first, tuple)
         line = [(at,) + (tuple(p[name]) if many else (p[name],)) for at, p in full]
-        got = C.along(line, t)
+        # All together at the ends, where another clip takes over.
+        behind = late.get(name, 0.0) * min(1.0, t / .15, (full[-1][0] - t) / .15)
+        got = C.along(line, max(0.0, t - behind))
         said[name] = got if many else got[0]
     goals = {limb: Vector(said[limb]) for limb in ("la", "ra", "lt", "rt")}
     poles = {"la": Vector(said["lp"]), "ra": Vector(said["rp"]), "lt": Vector((0.25, -1, 0.1)), "rt": Vector((-0.25, -1, 0.1))}
@@ -124,7 +133,7 @@ def make(name, out):
     rig.animation_data_create()
     rig.animation_data.action = bpy.data.actions.new(name)
     for frame in range(length + 1):
-        G.key(rig, frame, pose_at(keys, frame / G.FPS))
+        G.key(rig, frame, pose_at(keys, min(frame / G.FPS, keys[-1][0]), dict(LATE, **FREE_ARM.get(name, {}))))
     for bone in rig.pose.bones:
         if "last" in bone:
             del bone["last"]

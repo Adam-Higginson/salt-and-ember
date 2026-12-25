@@ -72,6 +72,31 @@ func test_its_claws_lift_through_its_arms_as_it_rears_up() -> void:
 	assert_float(resting.angle_to(lifted)).is_greater(0.4)
 
 
+func test_a_parry_knocks_it_back_without_a_jump() -> void:
+	var crab: Crab = new_crab(new_player_3d_on_floor(), CLOSE)
+	var runner: GdUnitSceneRunner = scene_runner(crab.get_parent())
+	await physics_ticks(runner, 1)
+	crab.set_physics_process(false)
+	crab.set_process(false)
+	var model: Node3D = crab.get_node("Model") as Node3D
+	var step: float = 1.0 / 60.0
+	crab.cycle.rouse()
+	while crab.cycle.state != CrabCycle.State.ATTACK:
+		crab.cycle.tick(step)
+		crab._process(step)
+	var lunged: float = model.position.z
+	assert_float(lunged).is_less(-0.5)
+
+	crab.cycle.parry()
+	crab._process(step)
+
+	# Most of the lunge is still there a moment later, and gone soon after.
+	assert_float(model.position.z).is_less(lunged * 0.6)
+	for tick: int in 30:
+		crab._process(step)
+	assert_float(model.position.z).is_equal_approx(0.0, 0.02)
+
+
 func test_a_strike_lays_nothing_over_the_real_model() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	stand_firm(player)

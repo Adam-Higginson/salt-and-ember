@@ -99,6 +99,15 @@ uniform int bands : hint_range(1, 4) = 1;
 uniform float brush_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float brush_scale = 80.0;
 uniform float brush_stretch = 4.0;
+// Faces take neither the strokes nor the hard edge: across a cheek the light
+// grazes, they break into dark blotches that hide the face (#999). Which of
+// this mesh's skin bones are the head and neck, one bit per bone (the first
+// 64; set by ThirdPartyModel), and how soft the edge is there. Hair with a mesh
+// or material of its own (and the twins' hair) gets no bits and keeps the
+// body's strokes. A person made as one mesh can't be split that way, so their
+// painted-in hair, beard and hat are softened along with the face.
+uniform uvec2 face_bones = uvec2(0u);
+uniform float face_softness : hint_range(0.0, 0.5) = 0.32;
 // What colour the shadow side is lit with, as a share of the light: warm
 // and a little purple rather than grey.
 uniform vec4 shadow_color : source_color = vec4(0.46, 0.44, 0.58, 1.0);
@@ -213,6 +222,9 @@ varying float wet_here;
 varying float skin_here;
 // How much of this point is under clothing, 0 to 1.
 varying float covered;
+// How much of this point hangs off the head or neck (less any marked loose
+// hair), 0 to 1.
+varying float on_face;
 // The surface's real facing, in view space, kept for the rim when the
 // shading uses a rounded one.
 varying vec3 true_normal;
@@ -238,6 +250,19 @@ float under_cloth(uvec4 bones, vec4 weights) {
 	float share = 0.0;
 	for (int i = 0; i < 4; i++) {
 		if (bones[i] < 32u && ((uint(hidden_bones) >> bones[i]) & 1u) == 1u) {
+			share += weights[i];
+		}
+	}
+	return share;
+}
+
+
+// How much of a point hangs off the head and neck, 0 to 1.
+float of_head(uvec4 bones, vec4 weights) {
+	float share = 0.0;
+	for (int i = 0; i < 4; i++) {
+		uint bone = bones[i];
+		if (bone < 64u && ((face_bones[bone / 32u] >> (bone % 32u)) & 1u) == 1u) {
 			share += weights[i];
 		}
 	}
@@ -310,6 +335,8 @@ void vertex() {
 	// loose hair has no red.
 	hair_here = twin_body ? smoothstep(0.05, 0.3, COLOR.g) : (COLOR.r < 0.5 ? 1.0 : 0.0);
 	covered = hidden_bones == 0 ? 0.0 : under_cloth(BONE_INDICES, BONE_WEIGHTS);
+	on_face = face_bones == uvec2(0u) ? 0.0
+			: smoothstep(0.2, 0.8, of_head(BONE_INDICES, BONE_WEIGHTS)) * (1.0 - hair_here);
 	if (((uint(hidden_bones) >> 30u) & 1u) == 1u && COLOR.r < 0.5) {
 		covered = 1.0;
 	}
@@ -732,13 +759,14 @@ float brush_strokes(vec2 uv) {
 
 
 // How lit a point is, 0 to 1, from the cosine between surface and light: a
-// staircase of [bands] soft-edged steps starting at the threshold.
-float steps(float facing) {
+// staircase of [bands] soft-edged steps starting at the threshold, each edge
+// [param softness] soft.
+float steps(float facing, float softness) {
 	float lit = 0.0;
 	float count = float(max(bands, 1));
 	for (int i = 0; i < max(bands, 1); i++) {
 		float edge = mix(shadow_threshold, 1.0, float(i) / count);
-		lit += smoothstep(edge - shadow_softness, edge + shadow_softness, facing);
+		lit += smoothstep(edge - softness, edge + softness, facing);
 	}
 	return lit / count;
 }
@@ -747,14 +775,16 @@ float steps(float facing) {
 void light() {
 	vec3 shading = normalize(shade_normal);
 	float facing = dot(shading, LIGHT);
-	// Painted strokes push the edge of the light back and forth. Inside
-	// clothes it's always shade.
-	float lit = steps(facing + (brush_strokes(UV) - 0.5) * brush_strength) * (1.0 - seen_inside);
+	// Painted strokes push the edge of the light back and forth, except on a
+	// face. Inside clothes it's always shade.
+	float stroke = (brush_strokes(UV) - 0.5) * brush_strength * (1.0 - on_face);
+	float edge_soft = mix(shadow_softness, face_softness, on_face);
+	float lit = steps(facing + stroke, edge_soft) * (1.0 - seen_inside);
 	// Cast shadows cut cleanly too. Sun and moon shadows come in ATTENUATION
 	// alone; lamps also fade with distance there, which should stay smooth.
 	float reach = 1.0;
 	if (LIGHT_IS_DIRECTIONAL) {
-		lit *= smoothstep(0.5 - shadow_softness - 0.05, 0.5 + shadow_softness + 0.05, ATTENUATION);
+		lit *= smoothstep(0.5 - edge_soft - 0.05, 0.5 + edge_soft + 0.05, ATTENUATION);
 	} else {
 		reach = ATTENUATION;
 	}

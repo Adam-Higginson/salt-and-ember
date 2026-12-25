@@ -124,6 +124,23 @@ func handle(message: String, said: Dictionary) -> void:
 			_send(LinkMessages.STORM, storm(said))
 		LinkMessages.LOOK:
 			_send(LinkMessages.LOOK, look(said))
+		LinkMessages.BODIES:
+			_send(LinkMessages.BODIES, bodies(said))
+
+
+## Writes down how everybody on screen moves for the next while (see [BodyRecorder]).
+func bodies(said: Dictionary) -> Dictionary:
+	var path: String = str(said.get("path", ""))
+	if not path.is_absolute_path():
+		return {"error": "'path' is the folder to write in, in full."}
+	var seconds: float = str(said.get("seconds", 5)).to_float()
+	var recorder: BodyRecorder = BodyRecorder.new()
+	add_child(recorder)
+	var people: int = recorder.start(get_tree().current_scene, path, seconds)
+	if people == 0:
+		recorder.queue_free()
+		return {"error": "There's nobody on screen to write down."}
+	return {"people": people, "seconds": recorder.left, "path": path}
 
 
 ## Eases the island's night, rain and fog (see [IslandStorm]), or puts the

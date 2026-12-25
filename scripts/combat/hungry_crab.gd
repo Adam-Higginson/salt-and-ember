@@ -36,6 +36,10 @@ const NOISE_ALARM: float = 0.5
 const GOES_TO_SEE: float = 0.7
 ## The most a noise alone can alarm it: it won't fight what it hasn't seen.
 const UNSEEN_ALARM: float = 0.95
+# How fast its claws follow how wary it is, and how fast a shake of the head starts and stops,
+# from nothing to all of it, per second.
+const RAISE_RATE: float = 5.0
+const SHAKE_RATE: float = 8.0
 
 @export_group("Nose")
 ## What food distracts it. Empty for a crab that can't be.
@@ -96,6 +100,11 @@ var _homing: bool = false
 var _meal_scale: Vector3 = Vector3.ONE
 var _dial: SenseDial = SenseDial.new()
 var _shout: float = 0.0
+## How far its claws are up from being wary, and how much of a head shake it has, from 0 to 1.
+var _raised: float = 0.0
+var _shaking: float = 0.0
+# How far through the shake it is, in radians: it finishes even when food cuts it short.
+var _shake_turn: float = 0.0
 
 
 func _ready() -> void:
@@ -414,16 +423,21 @@ func _walk_to(goal: Vector3, close: float, pace: float = walk_speed) -> bool:
 	return true
 
 
-func _act_out() -> void:
-	super()
-	if mood == Mood.WARY and not is_dead():
-		# Claws up, the surer it is.
-		_claws = alarm
-		_claw_left.position.y = 0.45 + 0.5 * alarm
-		_claw_right.position.y = 0.45 + 0.5 * alarm
-		_model.rotation.x = 0.3 * alarm
+func _act_out(delta: float) -> void:
+	super(delta)
+	# Claws up while it's wary, the surer it is. They come down as it calms, or go straight on
+	# into its rearing up.
+	var wary: bool = mood == Mood.WARY and not is_dead()
+	_raised = move_toward(_raised, alarm if wary else 0.0, RAISE_RATE * delta)
+	if _raised > 0.0:
+		_claws = maxf(_claws, _raised)
+		_claw_left.position.y = maxf(_claw_left.position.y, 0.45 + 0.5 * _raised)
+		_claw_right.position.y = maxf(_claw_right.position.y, 0.45 + 0.5 * _raised)
+		_model.rotation.x += 0.3 * _raised
 	var refusing: bool = _refusing > 0.0 and mood == Mood.CALM and not is_dead()
-	_model.rotation.y = sin(_refusing * 15.0) * 0.32 if refusing else 0.0
+	_shaking = move_toward(_shaking, 1.0 if refusing else 0.0, SHAKE_RATE * delta)
+	_shake_turn = _shake_turn + 15.0 * delta if _shaking > 0.0 else 0.0
+	_model.rotation.y = sin(_shake_turn) * 0.32 * _shaking
 	_show_dial()
 
 

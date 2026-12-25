@@ -30,6 +30,9 @@ const GRASS_REACHES: PackedStringArray = ["Far", "Medium", "Near"]
 ## How finely fog, contact shading and far-off models are worked out, finest
 ## first (#928, [PictureDetail]).
 const EFFECT_LEVELS: PackedStringArray = ["Full", "Reduced"]
+## Nodes in this group draw a 3D view of their own beside the main one, and have
+## [code]refit_view()[/code] called when [method view_scale] may have changed.
+const VIEWS: StringName = &"world_views"
 const _AUDIO: String = "audio"
 const _DISPLAY: String = "display"
 
@@ -161,6 +164,20 @@ static func default_render_scale() -> float:
 static func set_render_scale(scale: float) -> void:
 	_set_render_scale(scale)
 	save()
+
+
+## How big a 3D view of its own (a [StageView], a [PortalWindow]) should be drawn,
+## as a share of the window: as big as the main one, but never over 1 (#1019).
+## DLSS only works on the main one, so while it is on these copy its size.
+static func view_scale() -> float:
+	if _dlss_decides():
+		return Dlss.share(_drawn())
+	return minf(_own_scale * _share, 1.0)
+
+
+## Has [param view] drawn at [method view_scale] and enlarged as the main one is.
+static func fit_view(view: Viewport) -> void:
+	_put_scale(view, view_scale())
 
 
 ## Moves on to the next render scale offered, round to the first after the last.
@@ -598,14 +615,19 @@ static func _set_render_scale(scale: float) -> void:
 	if root == null:
 		return
 	_share = _share_now()
+	_put_scale(root, _own_scale * _share)
+	root.get_tree().call_group(VIEWS, &"refit_view")
+
+
+static func _put_scale(view: Viewport, scale: float) -> void:
 	# FSR only enlarges, so it is off before the scale can go above 1.
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	root.scaling_3d_scale = _own_scale * _share
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = scale
 	# FSR 1 and not 2, which took half as much graphics time again (#928) and
 	# can't tell how anything a shader moves, like the grass, has moved.
-	root.fsr_sharpness = FSR_SOFTNESS
-	if _own_scale * _share < 1.0:
-		root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+	view.fsr_sharpness = FSR_SOFTNESS
+	if scale < 1.0:
+		view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 
 
 static func _index_of_scale(scale: float) -> int:

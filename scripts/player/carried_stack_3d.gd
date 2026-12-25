@@ -56,16 +56,17 @@ const CORK_MIDDLE: Vector3 = Vector3(0.0, 0.181, 0.0)
 ## hand round it with the same numbers: change one, change the other.
 @export var flask_grip: Vector3 = Vector3(0.06, 0.012, 0.06)
 ## How the fingers and thumb close round it (see [HandHold]): a short hand, then a long one.
+## The thumbs come from tools/anim/grip_thumb.py, which minds the skin as well as the touch.
 @export var flask_curl: Array[Vector3] = [Vector3(20, 10, 30), Vector3(26, 10, 15)]
-@export var flask_thumb: Array[Vector3] = [Vector3(85, -5, 0), Vector3(85, 17, 0)]
-@export var flask_thumb_axis: Array[Vector3] = [Vector3(0.112, -0.441, 0.891),
-		Vector3(-0.52, 0.508, 0.687)]
+@export var flask_thumb: Array[Vector3] = [Vector3(28, 45, 45), Vector3(10, 45, 40)]
+@export var flask_thumb_axis: Array[Vector3] = [Vector3(-0.919, 0.372, 0.132),
+		Vector3(-0.816, 0.062, 0.575)]
 ## The same for a jar, which is wider and shorter: held lower, and further from the palm.
 @export var jar_grip: Array[Vector3] = [Vector3(0.0634, 0.012, 0.036), Vector3(0.0674, 0.012, 0.036)]
 @export var jar_curl: Array[Vector3] = [Vector3(12, 13, 32), Vector3(26, 0, 22)]
-@export var jar_thumb: Array[Vector3] = [Vector3(85, -5, 0), Vector3(85, -5, 0)]
-@export var jar_thumb_axis: Array[Vector3] = [Vector3(-0.214, -0.301, 0.929),
-		Vector3(-0.084, -0.262, 0.962)]
+@export var jar_thumb: Array[Vector3] = [Vector3(30, 45, 45), Vector3(20, 45, 45)]
+@export var jar_thumb_axis: Array[Vector3] = [Vector3(-0.981, 0.193, 0.019),
+		Vector3(-0.886, 0.258, 0.386)]
 ## Which way its foot points in the hand's own space: across to the little finger.
 @export var flask_foot: Array[Vector3] = [Vector3(1, -0.216, -0.25), Vector3(1, -0.25, -0.109)]
 ## From the wrist to the knuckles, in metres, a hand counts as long.
