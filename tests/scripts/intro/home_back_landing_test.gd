@@ -100,7 +100,7 @@ func test_walk_read_and_return() -> void:
 
 func _follow(hero: Player3D, route: Array[Vector3]) -> void:
 	for point: Vector3 in route:
-		var ok: bool = await walk_to_3d(_runner, hero, point, 480, 0.21)
+		var ok: bool = await walk_to_3d(_runner, hero, point, ARRIVE_TICKS, 0.21)
 		assert_bool(ok).is_true()
 		assert_float(absf(hero.global_position.y - point.y)).is_less(0.5)
 		if not ok:

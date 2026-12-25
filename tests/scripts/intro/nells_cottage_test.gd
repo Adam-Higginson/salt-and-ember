@@ -720,7 +720,7 @@ func _finish(talk: Conversation) -> void:
 
 func _walk_route(player: Player3D, cottage: Node3D, route: Array[Vector3]) -> bool:
 	for point: Vector3 in route:
-		if not await walk_to_3d(_runner, player, cottage.to_global(point), 180, 0.13):
+		if not await walk_to_3d(_runner, player, cottage.to_global(point), ARRIVE_TICKS, 0.13):
 			fail("Stuck at %s walking towards %s." % [cottage.to_local(player.global_position), point])
 			return false
 	return true

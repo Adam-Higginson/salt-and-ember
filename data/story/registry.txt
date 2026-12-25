@@ -110,6 +110,7 @@ flag home_hives_asked Asked the bees at one of the hives.
 flag home_bees_hint Nell has given her first hint about the bees.
 flag home_heather_pulled Pulled some heather for the first time.
 flag home_heather_lit Lit the heather for the first time.
+flag home_bees_warned The bees on Gran's patch have risen at you once (#1007).
 flag home_bees_first_sting A bee on Gran's patch has stung you.
 flag home_bees_stung The bees on Gran's patch got the better of you once.
 flag home_bees_smoke_told Nell has said Gran took smoking heather up to the bees.
@@ -173,6 +174,9 @@ flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<s
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------
 flag home_workshop_met Your twin has welcomed you to the workshop.
+flag home_learnt_map You have opened Nell's map, so nothing tells you how (#997).
+flag home_learnt_hand You have changed what you hold, so nothing tells you how (#997).
+flag home_learnt_run You have run, so nothing tells you how (#997).
 
 # ---- Ship: the lantern, the captain and the first quest ---------------------
 flag ship_lantern_low The lantern spirit is dim and tired, until you feed him the remedy.

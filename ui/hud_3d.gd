@@ -156,6 +156,10 @@ func _needed() -> Array[HudPresence.Part]:
 	# Busy hands (chopping, filling a pot) work from the toolbar.
 	if not player.controls_enabled:
 		needed.append(HudPresence.Part.TOOLBAR)
+	for node: Node in get_tree().get_nodes_in_group(KeyHint.GROUP):
+		if node is ControlLessons and (node as ControlLessons).is_about_the_toolbar() \
+				and not needed.has(HudPresence.Part.TOOLBAR):
+			needed.append(HudPresence.Part.TOOLBAR)
 	if _detector != null and is_instance_valid(_detector.focused):
 		if not _detector.tool_prompt().is_empty() \
 				and not needed.has(HudPresence.Part.TOOLBAR):

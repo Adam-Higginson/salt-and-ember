@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://f6bm0nht18h1" path="res://scripts/props/painted_model.gd" id="model"]
+[ext_resource type="Script" uid="uid://d2k44ft47nbtu" path="res://scripts/terrain/ground_snap.gd" id="snap"]
+[ext_resource type="Script" uid="uid://y3dhw26iliw0" path="res://scripts/cooking/cook_fire.gd" id="fire"]
+[ext_resource type="Script" uid="uid://b7aj7pdgn25yj" path="res://scripts/interaction/interactable_3d.gd" id="reach"]
+[ext_resource type="Script" uid="uid://cf0iyfe3x2jjo" path="res://scripts/wind/wind_smoke.gd" id="smoke"]
+[ext_resource type="Shader" uid="uid://dc8pc8uuqofdo" path="res://shaders/hearth_flame.gdshader" id="flame"]
+[ext_resource type="PackedScene" uid="uid://b5ndnr34anpx2" path="res://assets/placeholder/home_props/fire_ring.glb" id="ring"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/heather_bundle.tscn" id="bundle"]
+[ext_resource type="Script" path="res://scripts/props/inspectable.gd" id="look"]
+[ext_resource type="Script" path="res://scripts/terrain/grass_clearing.gd" id="clear"]
+
+[sub_resource type="BoxShape3D" id="Near"]
+size = Vector3(1.8, 1.4, 1.8)
+
+[sub_resource type="CylinderShape3D" id="Stones"]
+radius = 0.6
+height = 0.5
+
+[sub_resource type="Gradient" id="SmokeFade"]
+offsets = PackedFloat32Array(0, 0.12, 0.6, 1)
+colors = PackedColorArray(0.9, 0.62, 0.5, 0, 0.86, 0.74, 0.76, 0.2, 0.78, 0.72, 0.84, 0.13, 0.74, 0.7, 0.85, 0)
+
+[sub_resource type="GradientTexture1D" id="SmokeRamp"]
+gradient = SubResource("SmokeFade")
+
+[sub_resource type="Curve" id="SmokeGrow"]
+_data = [Vector2(0, 0.16), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="SmokeGrowTex"]
+curve = SubResource("SmokeGrow")
+
+[sub_resource type="ParticleProcessMaterial" id="SmokeRise"]
+emission_shape = 1
+emission_sphere_radius = 0.1
+direction = Vector3(0, 1, 0)
+spread = 6.0
+initial_velocity_min = 0.7
+initial_velocity_max = 1.0
+gravity = Vector3(0.15, 0.1, 0.1)
+scale_min = 1.9
+scale_max = 2.7
+scale_curve = SubResource("SmokeGrowTex")
+color_ramp = SubResource("SmokeRamp")
+
+[sub_resource type="Gradient" id="PuffEdge"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="PuffShape"]
+gradient = SubResource("PuffEdge")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="SmokePuff"]
+transparency = 1
+albedo_texture = SubResource("PuffShape")
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="Puff"]
+material = SubResource("SmokePuff")
+
+[sub_resource type="ShaderMaterial" id="Fire0"]
+render_priority = 0
+shader = ExtResource("flame")
+shader_parameter/seed = 0.3
+shader_parameter/speed = 1.64
+
+[sub_resource type="QuadMesh" id="Tongue0"]
+material = SubResource("Fire0")
+size = Vector2(0.34, 0.5)
+
+[sub_resource type="ShaderMaterial" id="Fire1"]
+render_priority = 0
+shader = ExtResource("flame")
+shader_parameter/seed = 1.9
+shader_parameter/speed = 1.54
+
+[sub_resource type="QuadMesh" id="Tongue1"]
+material = SubResource("Fire1")
+size = Vector2(0.24, 0.33)
+
+[sub_resource type="ShaderMaterial" id="Fire2"]
+render_priority = 0
+shader = ExtResource("flame")
+shader_parameter/seed = 3.4
+shader_parameter/speed = 1.52
+
+[sub_resource type="QuadMesh" id="Tongue2"]
+material = SubResource("Fire2")
+size = Vector2(0.22, 0.3)
+
+[sub_resource type="ParticleProcessMaterial" id="EmberRise"]
+emission_shape = 1
+emission_sphere_radius = 0.14
+direction = Vector3(0, 1, 0)
+spread = 18.0
+initial_velocity_min = 0.35
+initial_velocity_max = 0.8
+gravity = Vector3(0.05, 0.25, 0.05)
+turbulence_enabled = true
+turbulence_noise_strength = 0.4
+scale_min = 0.6
+scale_max = 1.3
+
+[sub_resource type="StandardMaterial3D" id="EmberLook"]
+transparency = 1
+albedo_texture = SubResource("PuffShape")
+shading_mode = 0
+albedo_color = Color(2.4, 0.95, 0.3, 1)
+billboard_mode = 3
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="EmberDot"]
+material = SubResource("EmberLook")
+size = Vector2(0.028, 0.028)
+
+[sub_resource type="SphereShape3D" id="Beside"]
+radius = 0.75
+
+[node name="HeatherFire" type="Node3D" node_paths=PackedStringArray("reach")]
+editor_description = "Mara's fire, with heather smouldering on it (#1007): the hint that smoke is how to get past the bees, and a flame to light your own at. It drops onto the ground when the game starts."
+script = ExtResource("fire")
+reach = NodePath("Reach")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("model")
+model = ExtResource("ring")
+
+[node name="Flame1" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.390, -0.02)
+cast_shadow = 0
+mesh = SubResource("Tongue0")
+
+[node name="Flame2" type="MeshInstance3D" parent="."]
+position = Vector3(-0.13, 0.285, 0.05)
+cast_shadow = 0
+mesh = SubResource("Tongue1")
+
+[node name="Flame3" type="MeshInstance3D" parent="."]
+position = Vector3(0.13, 0.270, -0.05)
+cast_shadow = 0
+mesh = SubResource("Tongue2")
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0.3, 0)
+amount = 7
+lifetime = 1.6
+preprocess = 1.6
+visibility_aabb = AABB(-1, -1, -1, 2, 3, 2)
+process_material = SubResource("EmberRise")
+draw_pass_1 = SubResource("EmberDot")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+position = Vector3(0, 0.5, 0)
+light_color = Color(1, 0.55, 0.25, 1)
+light_energy = 1.6
+omni_range = 4.5
+
+[node name="Smoke" type="GPUParticles3D" parent="."]
+position = Vector3(0, 0.5, 0)
+script = ExtResource("smoke")
+lean = 0.2
+amount = 46
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-6, -1, -6, 12, 14, 12)
+process_material = SubResource("SmokeRise")
+draw_pass_1 = SubResource("Puff")
+
+[node name="Solid" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Solid"]
+shape = SubResource("Stones")
+
+[node name="Reach" type="Area3D" parent="."]
+position = Vector3(0, 0.6, 0)
+script = ExtResource("reach")
+focus_height = 1.2
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("Near")
+
+[node name="GroundSnap" type="Node" parent="."]
+script = ExtResource("snap")
+sink = 0.12
+
+[node name="OnTheFire" parent="." instance=ExtResource("bundle")]
+editor_description = "The heather that's smouldering."
+transform = Transform3D(0, -1.1, 0, 0.45, 0, 1, -1, 0, 0.45, 0.2, 0.34, 0.12)
+
+[node name="Bunch" type="Node3D" parent="."]
+editor_description = "Heather waiting to go on. You can take some while the thyme is wanted (AskTheBees); looking at it says what heather is."
+position = Vector3(0.95, 0, 0.35)
+script = ExtResource("look")
+what = "the heather"
+lines = &"heather_by_fire"
+
+[node name="Reach" type="Area3D" parent="Bunch"]
+script = ExtResource("reach")
+focus_height = 0.7
+
+[node name="Shape" type="CollisionShape3D" parent="Bunch/Reach"]
+shape = SubResource("Beside")
+
+[node name="One" parent="Bunch" instance=ExtResource("bundle")]
+transform = Transform3D(0, -1.5, 0, 0, 0, 1.5, -1.5, 0, 0, 0.3, 0.1, 0)
+
+[node name="Two" parent="Bunch" instance=ExtResource("bundle")]
+transform = Transform3D(0.5, -1.4, 0, 0, 0, 1.5, -1.4, -0.5, 0, 0.25, 0.12, 0.2)
+
+[node name="Clearing" type="Node3D" parent="."]
+editor_description = "Trodden ground: no grass round the fire."
+position = Vector3(0.35, 0, 0.1)
+script = ExtResource("clear")
+half_extents = Vector2(1.15, 0.85)
