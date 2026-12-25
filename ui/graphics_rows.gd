@@ -29,7 +29,8 @@ static func preset() -> Row:
 
 ## The advanced page's rows, in order. DLSS is there only where it works.
 static func all() -> Array[Row]:
-	var rows: Array[Row] = [preset()]
+	var rows: Array[Row] = [preset(),
+		Row.new("Resolution", GameSettings.resolution_text, GameSettings.next_resolution)]
 	if Dlss.is_offered():
 		rows.append(Row.new("Dlss", GameSettings.dlss_text, GameSettings.next_dlss))
 	rows.append_array(_everywhere())

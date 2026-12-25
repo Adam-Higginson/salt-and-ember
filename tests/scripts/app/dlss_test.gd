@@ -159,7 +159,13 @@ func test_the_pause_slate_still_has_room_for_every_row_with_this_one_added() -> 
 	var back: Control = screen.find_child("AdvancedBack", true, false) as Control
 	var board: Control = screen.find_child("Board", true, false) as Control
 	assert_object(screen.find_child("Dlss", true, false)).is_not_null()
-	assert_bool(board.get_global_rect().encloses(last.get_global_rect())).is_true()
+	# On the slate, not over its frame or the board below.
+	var on_board: Rect2 = board.get_global_rect()
+	var slate: Rect2 = Rect2(on_board.position + PauseSystemPage.SLATE_AREA.position * on_board.size,
+			PauseSystemPage.SLATE_AREA.size * on_board.size)
+	var rows: Rect2 = (last.get_parent() as Control).get_global_rect()
+	assert_bool(slate.grow(-9.0).encloses(rows)).override_failure_message(
+			"the rows %s don't fit on the slate %s" % [rows, slate]).is_true()
 	assert_bool(last.get_global_rect().intersects(back.get_global_rect())) \
 			.override_failure_message("the last row %s is over Back %s"
 					% [last.get_global_rect(), back.get_global_rect()]).is_false()

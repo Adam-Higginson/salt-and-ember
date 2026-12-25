@@ -22,6 +22,9 @@ func _ready() -> void:
 	# any scene, so the first frame is already drawn as they were.
 	GameSettings.load_saved()
 	get_tree().node_added.connect(PictureDetail.meet)
+	# The resolution is a share of the screen the game covers (#1010).
+	get_tree().root.size_changed.connect(GameSettings.refit)
+	GameSettings.refit()
 
 
 func _unhandled_input(event: InputEvent) -> void:

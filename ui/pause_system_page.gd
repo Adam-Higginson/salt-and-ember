@@ -111,6 +111,17 @@ func _add_graphics() -> void:
 	_preset = GraphicsRows.fill(_preset_row, _row_in.bind(_options))
 	_options.move_child(_preset[0], _open_advanced.get_index())
 	_pictures = GraphicsRows.fill(_rows, _row_in.bind(_advanced))
+	_fit_to_slate()
+
+
+# Letters small enough for every row to stay on the slate, however many there are.
+func _fit_to_slate() -> void:
+	var room: float = _advanced.offset_bottom - _advanced.offset_top
+	var letters: int = _pictures[0].get_theme_font_size(&"font_size")
+	while _advanced.get_combined_minimum_size().y > room and letters > 7:
+		letters -= 1
+		for button: Button in _pictures:
+			button.add_theme_font_size_override(&"font_size", letters)
 
 
 func _row_in(column: VBoxContainer) -> Button:
