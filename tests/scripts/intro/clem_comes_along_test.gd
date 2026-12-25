@@ -127,6 +127,43 @@ func test_nell_tells_you_the_rest_if_you_never_met_clem_with_the_thyme() -> void
 		assert_bool(Game.dialogue.is_set(SPLIT)).is_true()
 		assert_int(Game.pockets.coins).is_equal(purse + 2)
 
+	# Or nobody met you until you had everything: the coins come with the knife.
+	for flag: StringName in [SPLIT, &"home_supper_money"]:
+		Game.dialogue.clear(flag)
+	for flag: StringName in [Shopping.HERRING, Shopping.SPICE]:
+		Game.dialogue.set_flag(flag)
+	assert_bool(nell().start_talking(player())).is_true()
+	await _read_out(talk)
+	assert_bool(Game.dialogue.is_set(&"has_chefs_knife")).is_true()
+	assert_bool(Game.dialogue.is_set(SPLIT)).is_true()
+	assert_int(Game.pockets.coins).is_equal(purse + 4)
+
+
+func test_clem_stays_away_while_you_call_in_at_nells() -> void:
+	var flags: Array[StringName] = _and(ASKED, [&"home_journal_asked", &"home_cottage_visit",
+			&"home_bees_told", Shopping.THYME, &"home_thyme_found", SPLIT,
+			&"home_supper_money", &"home_tom_told", OFF])
+	await open_at(flags, ^"NellsStepOut")
+	assert_bool(twin().is_present()).is_false()
+	await _go_in()
+	assert_bool(twin().is_present()).is_false()
+	var talk: Conversation = Conversation.find(_world)
+	var speakers: Array[StringName] = []
+	var heard: Callable = func(speaker: Person) -> void:
+		# Nobody, for the narrator.
+		if speaker != null:
+			speakers.append(speaker.id)
+	talk.line_said.connect(heard)
+	assert_bool(nell().start_talking(player())).is_true()
+	await _read_out(talk)
+	assert_bool(Game.dialogue.is_set(&"home_thyme_shown")).is_true()
+	assert_array(speakers).contains([&"nell"]).not_contains([&"twin"])
+	assert_bool(talk.play(&"out_of_nells", player())).is_true()
+	await _read_out(talk)
+	await _settle()
+	assert_int(_clem().part).is_equal(Part.AWAY)
+	assert_bool(twin().is_present()).is_false()
+
 
 func test_a_perfect_stew_is_worth_a_heart_and_a_save_keeps_it() -> void:
 	var flags: Array[StringName] = FED.duplicate()

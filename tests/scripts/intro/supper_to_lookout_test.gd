@@ -39,12 +39,19 @@ func test_a_talk_cut_short_still_leads_to_clem_at_the_summit() -> void:
 	assert_bool(await _until(func() -> bool: return talk.is_active(), 1200)).is_true()
 	var knife: Duellist = _world.walk.player.get_node(^"Duellist") as Duellist
 	knife.hearts.hurt(3)
+	# The stew came out just right, which is worth a heart (#1036).
+	Game.dialogue.set_flag(&"home_stew_stars", WarmStew.STARS)
+	var most: int = knife.hearts.max_halves
 	assert_bool(knife.knife_put_by).is_true()
 	talk.stop()
+	# A line says so, before you can move.
+	assert_bool(await _until(func() -> bool: return talk.is_active(), 400)).is_true()
+	assert_bool(await _hear_it_out(talk)).is_true()
 	assert_bool(await _until(func() -> bool:
 		return _world.walk.player.controls_enabled, 400)).is_true()
 	# Supper mends you by the time you can move, even with the talk cut short (#1007).
 	assert_bool(knife.hearts.is_full()).is_true()
+	assert_int(knife.hearts.max_halves).is_equal(most + Hearts.HALVES_PER_HEART)
 	await _leave_and_find_clem()
 	assert_bool(knife.knife_put_by).is_false()
 
