@@ -386,6 +386,9 @@ func put(actor: Node3D, at: Vector3, facing: Vector3) -> void:
 		walker.stop()
 	actor.global_position = house.to_global(at)
 	face(actor, facing)
+	# Put there on a cut: they are already turned that way, not seen turning to it.
+	if actor is Crewmate:
+		(actor as Crewmate).snap_turn()
 	actor.reset_physics_interpolation()
 
 

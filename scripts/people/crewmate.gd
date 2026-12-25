@@ -87,6 +87,11 @@ func face_towards(point: Vector3) -> void:
 	turns += 1
 
 
+## Finishes the turn at once, for somebody placed where nobody saw them arrive.
+func snap_turn() -> void:
+	_model.rotation.y = _facing
+
+
 ## The turn from how they stand, in radians: what [method face_towards] sets,
 ## so it can be put back.
 var facing: float:

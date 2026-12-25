@@ -76,6 +76,8 @@ const AT_TABLE: Vector3 = Vector3(0.1, 1.24, 1.32)
 const OVER_TABLE: Vector3 = Vector3(0.36, 1.06, -1.0)
 const CANDLE: HandTool = preload("res://data/tools/candle.tres")
 const CANDLE_ON_TABLE: Vector3 = Vector3(0.75, TABLE_TOP, 0.16)
+# Clear of the mugs and the flask.
+const CANDLE_BY_THE_MUGS: Vector3 = Vector3(0.9, TABLE_TOP, 0.12)
 ## Where each mug is held while they drink, and how far it is tipped. Otis keeps
 ## theirs up in front of a mouth that is always smiling.
 const HELD: Array[Vector3] = [
@@ -310,7 +312,8 @@ func _let_otis_in() -> void:
 	await stage.latch()
 	stage.storm.feet(false)
 	_otis.set_present(true)
-	stage.put(_otis, Vector3(0.74, 0.02, -3.8), INSIDE)
+	# Behind the leaf: stood any nearer he showed through the shut door.
+	stage.put(_otis, Vector3(0.74, 0.02, -4.02), INSIDE)
 	stage.mood(_otis, &"worried", 1.0)
 	_drench(_otis)
 	stage.open_door()
@@ -496,18 +499,7 @@ func _down_the_cellar() -> void:
 	await _walk_down()
 	# The ordinary sound of two friends overhead, so you know what two is.
 	_potter()
-	await stage.ask(_cellar.up(Cellar.MILK + Vector3(0.5, 0.2, 0)), Vector3(1.2, 1.3, 1.3),
-			"Take the milk")
-	stage.sound(CLOTH, -8.0)
-	_cellar.milk.hide()
-	Kitchen.pocket(stage.player, Kitchen.MILK)
-	stage.voice.cue(&"spoons", 2.8)
-	await stage.wait(3.0)
-	stage.voice.cue(&"four", 2.4)
-	await stage.ask(_cellar.up(Vector3(Cellar.TIN.x, 1.0, -6.3)), Vector3(1.1, 1.4, 1.3),
-			"Take the chocolate")
-	_cellar.tin.hide()
-	Kitchen.pocket(stage.player, Kitchen.TIN)
+	await _take_from_the_shelves()
 	await _three_sets_of_feet()
 	stage.put(stage.clem, Vector3(1.4, 0.03, 1.85), CELLAR_DOOR)
 	stage.put(_otis, Vector3(1.15, 0.02, 1.1), CELLAR_DOOR)
@@ -518,6 +510,40 @@ func _down_the_cellar() -> void:
 		await get_tree().physics_frame
 	stage.storm.go_under(false, 0.8)
 	await _back_upstairs()
+
+
+# The milk and the chocolate, whichever you reach for first. The voices upstairs speak up
+# once you have one of them.
+func _take_from_the_shelves() -> void:
+	var things: Array[Node3D] = [_cellar.milk, _cellar.tin]
+	var items: Array[Item] = [Kitchen.MILK, Kitchen.TIN]
+	var spots: Array[Interactable3D] = [
+		stage.offer(_cellar.up(Cellar.MILK + Vector3(0.5, 0.2, 0)), Vector3(1.2, 1.3, 1.3),
+				func() -> String: return "Take the milk"),
+		stage.offer(_cellar.up(Vector3(Cellar.TIN.x, 1.0, -6.3)), Vector3(1.1, 1.4, 1.3),
+				func() -> String: return "Take the chocolate"),
+	]
+	var taken: Array[int] = []
+	for i: int in 2:
+		spots[i].interacted.connect(func(_who: Player3D) -> void:
+			stage.sound(CLOTH, -8.0)
+			things[i].hide()
+			Kitchen.pocket(stage.player, items[i])
+			taken.append(i)
+			stage.asking = null if taken.size() == 2 else spots[1 - i]
+			spots[i].queue_free(), CONNECT_ONE_SHOT)
+	stage.asking = spots[0]
+	while taken.is_empty():
+		await get_tree().physics_frame
+	stage.voice.cue(&"spoons", 2.8)
+	await stage.wait(3.0)
+	stage.voice.cue(&"four", 2.4)
+	var said: bool = taken.size() == 2
+	while taken.size() < 2:
+		await get_tree().physics_frame
+	# Both taken already: let the second line finish before the feet.
+	if said:
+		await stage.wait(2.4)
 
 
 # Every third tread has something to say about it.
@@ -583,6 +609,8 @@ func _three_sets_of_feet() -> void:
 func _back_upstairs() -> void:
 	stage.put(stage.player, Vector3(-1.75, 0.03, 1.6), RANGE)
 	stage.shot(Vector3(-1.9, 1.35, 1.2), Vector3(1.0, 0.95, 1.3), 46.0)
+	# Down on the table as the picture cuts: you'll want both hands for the pot.
+	_put_down_candle(CANDLE_BY_THE_MUGS)
 	stage.sound_at(CREAK, Vector3(-2.4, 1.0, 1.8), -4.0, 0.55)
 	_stairs.swing(false, 1.3)
 	await stage.wait(1.4)
@@ -612,10 +640,9 @@ func _lay_mugs() -> void:
 	_clear_the_table()
 	for prop: String in ["ChoppedLeek", "CarrotsAndLeeks", "Onion", "SecondOnion", "LeafBowl",
 			"NellsTea", "NellsCoin1", "NellsCoin2", "NellsCoin3", "VegetableCrate", "TeaTowel"]:
-		var thing: Node3D = stage.house.get_node("Dressing/Supper/" + prop) as Node3D
-		if thing.visible:
-			thing.hide()
-			_hidden.append(thing)
+		_hide_for_the_night(stage.house.get_node("Dressing/Supper/" + prop) as Node3D)
+	# Supper's bread was eaten with supper.
+	_hide_for_the_night(stage.house.get_node(^"Dressing/Worktop/BreadBasket") as Node3D)
 	for i: int in 3:
 		var mug: Node3D = Props.mug(MUG_COLOURS[i])
 		stage.house.add_child(mug)
@@ -627,6 +654,12 @@ func _lay_mugs() -> void:
 	stage.house.add_child(_flask)
 	_flask.position = FLASK_AT
 	_moved.append(_flask.queue_free)
+
+
+func _hide_for_the_night(thing: Node3D) -> void:
+	if thing.visible:
+		thing.hide()
+		_hidden.append(thing)
 
 
 func _pour(i: int, amount: float) -> void:
@@ -644,10 +677,12 @@ func _three_mugs() -> void:
 	_kitchen = Kitchen.new()
 	stage.house.add_child(_kitchen)
 	_kitchen.setup(stage)
+	# Down on the table, for a save loaded here: it comes back in your hand.
+	_put_down_candle(CANDLE_BY_THE_MUGS)
 	await _kitchen.cook(func() -> void: _groan())
 	await stage.fade.fade_out(0.35)
 	_lay_mugs()
-	_put_down_candle(Vector3(0.9, TABLE_TOP, 0.12))
+	_put_down_candle(CANDLE_BY_THE_MUGS)
 	stage.put(stage.player, Vector3(0.45, 0.03, 0.76), Vector3(0.45, 0, -1))
 	stage.put(stage.clem, Vector3(1.5, 0.03, 1.12), Vector3(0.6, 0, 0.1))
 	stage.put(_otis, Vector3(-0.12, 0.02, 0.98), Vector3(0.4, 0, 0))
