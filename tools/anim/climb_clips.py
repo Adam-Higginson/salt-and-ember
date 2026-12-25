@@ -4,6 +4,7 @@
 
     Climb_Ladder   up two rungs, hand over hand and foot over foot (loops)
     Climb_Over     from hanging at the rail, up on to it and down the other side (once)
+                   (its arms and hands are then said again, on each twin, by rail_clips.py)
     Cling          soaked and worn out, both arms over something floating (loops)
 
 And what someone clinging there does, each from the start of Cling and back to it:
