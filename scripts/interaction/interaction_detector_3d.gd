@@ -35,6 +35,11 @@ var duel_prompts: Dictionary[StringName, String] = {}
 ## Says what Use would do with nothing in reach that wants what's held: a
 ## function taking a [Player3D], like [member Interactable3D.describe_use].
 var describe_miss: Callable = Callable()
+## Says what Use would do with what's held wherever you're stood, such as lighting it at a
+## lamp: a function taking a [Player3D] and returning the prompt, or "". It comes after
+## whatever is in focus, and before throwing or eating. [member use_here] does it.
+var describe_here: Callable = Callable()
+var use_here: Callable = Callable()
 ## Says what holding Interact down would do with nothing in reach, or "": a
 ## function taking a [Player3D].
 var describe_hold: Callable = Callable()
@@ -111,6 +116,9 @@ func try_interact() -> bool:
 func try_use() -> bool:
 	if _is_reading_book():
 		return RecipeBook.open_book(self, _player) > 0
+	if not here_prompt().is_empty():
+		use_here.call(_player)
+		return true
 	if not is_instance_valid(focused):
 		return false
 	# A tool in hand goes to what's in front, even if it does nothing there:
@@ -123,6 +131,16 @@ func try_use() -> bool:
 		focused.use(_player)
 		return true
 	return false
+
+
+## What [member describe_here] offers now, or "" with nothing, or with a tool in hand,
+## or something in focus that wants what's held.
+func here_prompt() -> String:
+	if not describe_here.is_valid() or _player.toolbar.selected_tool() != null:
+		return ""
+	if is_instance_valid(focused) and not focused.use_prompt(_player).is_empty():
+		return ""
+	return describe_here.call(_player)
 
 
 ## The tool Use would use right now: the selected one, if it does anything
@@ -186,6 +204,8 @@ func tool_prompt() -> String:
 	var text: String = ""
 	if is_instance_valid(focused) and _player.toolbar.top() != null:
 		text = focused.use_prompt(_player)
+	if text.is_empty():
+		text = here_prompt()
 	if text.is_empty() and describe_miss.is_valid():
 		text = describe_miss.call(_player)
 	if text.is_empty():

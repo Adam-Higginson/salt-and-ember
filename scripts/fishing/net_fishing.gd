@@ -5,6 +5,8 @@ extends Node3D
 ## the rest.
 
 signal scooped(caught: int)
+## Emitted when a swing is over and the net is back, with where it dipped.
+signal swung(at: Vector3)
 
 const TOOL: HandTool = preload("res://data/tools/landing_net.tres")
 const HERRING: Item = preload("res://data/items/herring.tres")
@@ -31,6 +33,8 @@ const HOOP: Vector3 = Vector3(0, -0.2, -1.25)
 ## Somebody who has a use for the catch: takes how many were caught, and answers how
 ## many of them they've had, so those don't go in the bag.
 var put_by: Callable = Callable()
+## What else a swing is for, away from water: a function returning the prompt, or "".
+var elsewhere: Callable = Callable()
 
 ## Whether it's held out ready.
 var is_ready: bool = false
@@ -98,6 +102,7 @@ func _physics_process(delta: float) -> void:
 	if _swing >= SECONDS + (ADMIRE if _caught > 0 else 0.0):
 		_swing = -1.0
 		_put_away()
+		swung.emit(_spot)
 
 
 func _process(delta: float) -> void:
@@ -194,7 +199,11 @@ func _drop() -> void:
 func _prompt() -> String:
 	if is_ready:
 		return "Let go to scoop"
-	return "Hold out the net" if can_use() and is_by_water() else ""
+	if not can_use():
+		return ""
+	if is_by_water():
+		return "Hold out the net"
+	return str(elsewhere.call()) if elsewhere.is_valid() else ""
 
 
 func _show(delta: float) -> void:

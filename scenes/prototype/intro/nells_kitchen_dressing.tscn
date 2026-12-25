@@ -1262,6 +1262,7 @@ script = ExtResource("inspect")
 verb = "Taste"
 what = "the honey"
 lines = &"honey"
+spent_flag = &"home_thyme_found"
 
 [node name="Green" parent="Worktop/HoneyJars" instance=ExtResource("honey_green")]
 transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0.01, 0, -0.17)

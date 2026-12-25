@@ -354,3 +354,69 @@ func test_the_ground_follows_the_camera_you_look_through() -> void:
 		await await_idle_frame()
 		assert_object(ground.get_camera()).is_same(camera)
 		camera.free()
+
+
+# Any real flame, not one lamp in particular (#996).
+func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_bees_told")
+	Game.dialogue.set_flag(AskTheBees.PULLED)
+	var player: Player3D = _walk.player
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	for slot: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(slot)
+		if held != null and held.item.id == &"heather":
+			player.toolbar.select(slot)
+	var detector: InteractionDetector3D = player.get_node(
+			^"InteractionDetector") as InteractionDetector3D
+	var lamps: Array[Node] = _world.get_tree().get_nodes_in_group(Lantern.GROUP)
+	var lit: int = 0
+	for node: Node in lamps:
+		var lamp: Lantern = node as Lantern
+		if not lamp.lit or not lamp.is_visible_in_tree():
+			continue
+		lit += 1
+		var feet: Vector3 = lamp.global_position + Vector3(0.5, -2.5, 0.0)
+		assert_bool(Flames.near(_world.get_tree(), feet) != null).override_failure_message(
+				"%s lights nothing" % lamp.get_path()).is_true()
+		assert_object(Flames.near(_world.get_tree(), feet + Vector3(6, 0, 6))).is_not_equal(
+				lamp.global_position)
+	assert_int(lit).is_greater(1)
+	# Nowhere near one, the hint says where to take it.
+	place_player_3d(_runner, Vector3(25.6, 28.6, 95.5))
+	await physics_ticks(_runner, 20)
+	assert_bool(_bees.can_light_here(player)).is_false()
+	assert_str(_bees.hud_hint()).is_not_empty()
+	# By the lamp at the mill, which has its own thing to do, Use still lights it.
+	var board: Node3D = _world.get_node(^"Launchers/Board/Lantern") as Node3D
+	place_player_3d(_runner, Vector3(board.global_position.x, 14.35,
+			board.global_position.z - 1.2))
+	await physics_ticks(_runner, 30)
+	assert_bool(_bees.can_light_here(player)).is_true()
+	assert_str(detector.tool_prompt()).is_equal("Light the heather")
+	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
+	assert_bool(thrower.can_throw()).is_false()
+	assert_bool(detector.try_use()).is_true()
+	assert_bool(_bees.smoke.is_lit()).is_true()
+
+
+func test_the_net_is_answered_and_the_honey_and_hives_are_done_once_you_have_thyme() -> void:
+	await _come_ashore()
+	Game.dialogue.set_flag(&"home_bees_told")
+	var net: NetFishing = _bees.net
+	# A swing anywhere else is only a swing.
+	net.swung.emit(Vector3.ZERO)
+	assert_bool(_walk.conversation.is_active()).is_false()
+	net.swung.emit(_bees.swarm.global_position)
+	assert_bool(_walk.conversation.is_active()).is_true()
+	await _hush()
+	assert_bool(Game.dialogue.is_set(AskTheBees.SMOKE_KNOWN)).is_true()
+	assert_bool(_hive(&"green").can_ask()).is_true()
+	Game.dialogue.set_flag(&"home_thyme_found")
+	Game.dialogue.set_flag(&"home_supper_thyme")
+	assert_bool(_hive(&"green").can_ask()).is_false()
+	# The jar is only looked at: the lines end with nothing to taste.
+	assert_bool(_walk.conversation.play(&"look", _walk.player, &"honey")).is_true()
+	await _hush()
+	assert_bool(Game.dialogue.is_set(&"home_honey_green")).is_false()
+	assert_bool(_walk.conversation.is_active()).is_false()

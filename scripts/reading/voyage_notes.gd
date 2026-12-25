@@ -23,7 +23,9 @@ const STARBACK: StringName = &"home_page_starback"
 const CHAIN: StringName = &"home_page_chain"
 const BEES: StringName = &"home_page_bees"
 ## What you can learn about the bees for yourself.
-const BEE_CLUES: Array[StringName] = [&"home_hives_asked", &"home_honey_green", &"home_thyme_found"]
+const BEE_CLUES: Array[StringName] = [
+	&"home_hives_asked", &"home_honey_green", &"home_bees_smoke_known", &"home_thyme_found",
+]
 const NIGHT: StringName = &"home_page_night"
 const LAMP_LIT: StringName = &"ship_page_lamp"
 const UNREAD: Dictionary[StringName, StringName] = {
@@ -62,6 +64,9 @@ const STORM_PROMISE: String = "res://assets/journal/storm_promise.png"
 const WRONG_FLAME: String = "res://assets/journal/wrong_flame.png"
 const HIVES: String = "res://assets/journal/ask_the_bees.png"
 const PATCH: String = "res://assets/journal/bees_answered.png"
+## The same two spreads with what smoke does written in (#996).
+const HIVES_SMOKE: String = "res://assets/journal/ask_the_bees_smoke.png"
+const PATCH_SMOKE: String = "res://assets/journal/bees_answered_smoke.png"
 
 
 ## Every painting in the journal, to be read behind the title.
@@ -175,8 +180,7 @@ static func restore(state: DialogueState, book: QuestBook) -> void:
 			record(state, HOUSE, false)
 	if book.is_started(&"home_family"):
 		record(state, FAMILY, false)
-	if state.is_set(&"home_hives_asked") or state.is_set(&"home_honey_green") \
-			or state.is_set(&"home_thyme_found"):
+	if BEE_CLUES.any(state.is_set):
 		record(state, BEES, false)
 	if state.is_set(&"home_journal") and state.is_set(&"home_grans_song"):
 		record(state, SONG, false)
@@ -419,6 +423,11 @@ static func _bees(pages: Book, state: DialogueState) -> void:
 	if state.is_set(&"home_honey_green"):
 		left += "\nThe green lid tastes like Gran's stew."
 	var found: bool = state.is_set(&"home_thyme_found")
+	var smoke: bool = state.is_set(&"home_bees_smoke_known")
+	var right: String = "Gran's patch. I think this is where she sat." if found else ""
+	if smoke:
+		right += "\nSmoke makes the bees sleepy. Heather smokes, and any lamp or fire will light it."
+	var patch: String = PATCH_SMOKE if smoke else PATCH
+	var unfound: String = HIVES_SMOKE if smoke else HIVES
 	_pair(pages, BEES, PATCH if state.is_set(&"home_honey_green") else HIVES, "Ask the bees", left,
-			"Gran's patch. I think this is where she sat."
-			if found else "", PATCH if found else HIVES)
+			right.strip_edges(), patch if found else unfound)

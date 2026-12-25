@@ -95,6 +95,10 @@ narrator: You put your ear against it. Nothing.
 # an instruction. Asking the bees gets you no words back, only where they go.
 ~ honey
 narrator: A jar of honey from each hive. Bea has painted the lids to match.
+? home_supper_thyme
+-> END
+? home_thyme_found
+-> END
 -> honey_which
 
 ~ honey_which
@@ -147,13 +151,17 @@ narrator: The bees don't mind you now.
 
 # Reaching for it with the bees still on it (AskTheBees, #907).
 ~ thyme_guarded
+set home_bees_smoke_known
 narrator: The bees are thick on it, and they don't like you this close. There's a burnt end of heather on the flat stone.
+narrator: Smoke makes bees sleepy. The heather up by the path would burn, if you lit it at any lamp or fire.
 -> END
 
 # Pulling heather, lighting it, and what happens without it (AskTheBees, #907).
 ~ heather_pulled
 @hold_up heather
-narrator: You pulled up a bunch of *Heather*. It's dry enough to catch, if you had a flame.
+set home_bees_smoke_known
+narrator: You pulled up a bunch of *Heather*. It's dry as tinder. You can set it alight at any lamp or fire.
+narrator: Burning heather smokes, and smoke makes bees sleepy.
 @put_away
 -> END
 
@@ -162,7 +170,16 @@ narrator: It catches, and smokes more than it burns. Enough for about a minute.
 -> END
 
 ~ bees_stung
-narrator: You wake on the path by the hives, stung all over. Smoke would quiet them, and the heather along the path is dry.
+set home_bees_smoke_known
+narrator: You wake on the path by the hives, stung all over. Smoke makes bees sleepy.
+narrator: Pull some of the heather along the path, and light it at any lamp or fire.
+-> END
+
+# Tom's net, swung at the bees (#996).
+~ net_at_bees
+set home_bees_smoke_known
+narrator: The bees go straight through the mesh. A net won't shift them, but smoke makes them sleepy.
+narrator: Heather burns smoky, if you light it at any lamp or fire.
 -> END
 
 ~ thyme_picked

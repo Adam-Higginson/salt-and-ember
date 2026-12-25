@@ -113,6 +113,7 @@ flag home_heather_lit Lit the heather for the first time.
 flag home_bees_first_sting A bee on Gran's patch has stung you.
 flag home_bees_stung The bees on Gran's patch got the better of you once.
 flag home_bees_smoke_told Nell has said Gran took smoking heather up to the bees.
+flag home_bees_smoke_known The player has been told that burning heather quiets bees.
 flag home_thyme_found Found Gran's patch and picked the wild thyme there.
 flag home_thyme_shown Told Nell about Gran's patch.
 flag home_page_bees First position of the bees spread.

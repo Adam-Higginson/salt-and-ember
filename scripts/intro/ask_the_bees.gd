@@ -7,7 +7,7 @@ extends Node3D
 ## the way. Nothing here points at the patch for you.
 ##
 ## The bees that show the way never hurt. The ones on the patch do (#907): see
-## [BeeSwarm]. Pull some heather by the path, light it at the lamp by the hives, and the
+## [BeeSwarm]. Pull some heather by the path, light it at any flame ([Flames]), and the
 ## smoke settles them. Something sweet draws them off, or a hook can fetch a sprig from the
 ## brow. Stung to your last half-heart, you wake on that path with all you carried. Once
 ## you have the thyme they never mind you again.
@@ -24,6 +24,10 @@ const LIT: StringName = &"home_heather_lit"
 const STUNG: StringName = &"home_bees_stung"
 ## Set by the very first sting, which is enough for Nell to notice your hands.
 const FIRST_STING: StringName = &"home_bees_first_sting"
+## Set the first time the player is told what smoke does (#996).
+const SMOKE_KNOWN: StringName = &"home_bees_smoke_known"
+## How near a swung net has to dip to the bees to have been swung at them, in metres.
+const NET_REACH: float = 3.2
 ## How long the hook may take to bring a sprig home, in seconds.
 const REEL_SECONDS: float = 4.0
 ## The longest waking up waits for somebody else's fade to finish, in seconds.
@@ -40,9 +44,10 @@ const FADE_WAIT: float = 2.0
 @export var fade: ScreenFade
 @export var swarm: BeeSwarm
 @export var smoke: HeatherSmoke
-## Where you pull heather, and the lamp you light it at.
+## Where you pull heather.
 @export var heather: Inspectable
-@export var lamp: Interactable3D
+## Tom's net, to answer a swing at the bees.
+@export var net: NetFishing
 ## Where you wake if they get the better of you, facing the way it faces.
 @export var wake_spot: Marker3D
 @export var sting_sound: AudioStreamPlayer
@@ -63,10 +68,16 @@ func _ready() -> void:
 	heather_reach.describe_interact = func(who: Player3D) -> String:
 		return "Pull some heather" if _can_pull(who) else heather.prompt()
 	heather.instead = pull_heather
-	lamp.describe_interact = func(_who: Player3D) -> String: return ""
-	lamp.describe_use = func(who: Player3D) -> String:
-		return "Light the heather" if smoke.can_light(who.toolbar.top()) else ""
-	lamp.used.connect(light_heather)
+	var detector: InteractionDetector3D = \
+			player.get_node(^"InteractionDetector") as InteractionDetector3D
+	detector.describe_here = func(who: Player3D) -> String:
+		return "Light the heather" if can_light_here(who) else ""
+	detector.use_here = light_heather
+	add_to_group(KeyHint.GROUP)
+	if net != null:
+		net.elsewhere = func() -> String:
+			return "Swing the net" if _is_at_bees(net.spot()) else ""
+		net.swung.connect(_on_net_swung)
 	Game.dialogue.flag_changed.connect(_on_flag_changed)
 	Game.dialogue.restored.connect(_refresh)
 	_introduce.call_deferred()
@@ -77,6 +88,24 @@ func _exit_tree() -> void:
 	if Game.dialogue.flag_changed.is_connected(_on_flag_changed):
 		Game.dialogue.flag_changed.disconnect(_on_flag_changed)
 		Game.dialogue.restored.disconnect(_refresh)
+
+
+## Whether [param who] holds heather that a flame in reach would light.
+func can_light_here(who: Player3D) -> bool:
+	return who.controls_enabled and smoke.can_light(who.toolbar.top()) \
+			and Flames.near(get_tree(), who.global_position) != null
+
+
+## What [KeyHint] says while there's heather in hand and bees still to get past.
+func hud_hint() -> String:
+	if not is_wanted() or swarm.lets_you_pick() or not player.controls_enabled:
+		return ""
+	var held: ItemInstance = player.toolbar.top()
+	if held == null or held.item.id != HEATHER.id:
+		return ""
+	if smoke.can_light(held):
+		return "" if can_light_here(player) else "Light it at any lamp or fire"
+	return "Take the smoke to the bees"
 
 
 ## What Interact says at the patch.
@@ -117,7 +146,7 @@ func pull_heather(who: Player3D) -> bool:
 	return true
 
 
-## Lights what [param who] is holding at the lamp.
+## Lights what [param who] is holding at the flame they're by.
 func light_heather(who: Player3D) -> void:
 	if not smoke.can_light(who.toolbar.top()):
 		return
@@ -145,6 +174,26 @@ func _get_sprig(who: Player3D, talk: Conversation) -> bool:
 	Game.dialogue.set_flag(&"home_thyme_found")
 	Game.dialogue.set_flag(&"home_supper_thyme")
 	return true
+
+
+# Whether [param at] is among the bees: on the patch, or at a hive.
+func _is_at_bees(at: Vector3) -> bool:
+	if not swarm.visible:
+		return false
+	if at.distance_to(swarm.global_position) < NET_REACH:
+		return true
+	for node: Node in get_tree().get_nodes_in_group(Beehive.GROUP):
+		if at.distance_to((node as Beehive).global_position) < NET_REACH * 0.6:
+			return true
+	return false
+
+
+func _on_net_swung(at: Vector3) -> void:
+	if not _is_at_bees(at):
+		return
+	var talk: Conversation = Conversation.find(self)
+	if talk != null and not talk.is_active():
+		talk.play(WORDS, player, &"net_at_bees")
 
 
 # A sting takes half a heart. The last half is never theirs to take.

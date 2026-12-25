@@ -105,6 +105,8 @@ func can_throw() -> bool:
 	if held == null or held.is_vessel() or not held.item.throwable \
 			or not player.controls_enabled or not is_time():
 		return false
+	if not _detector.here_prompt().is_empty():
+		return false
 	return not is_instance_valid(_detector.focused) \
 			or _detector.focused.use_prompt(player).is_empty()
 
