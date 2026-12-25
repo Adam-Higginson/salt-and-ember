@@ -19,6 +19,36 @@ func test_it_holds_off_by_day_until_it_is_faced() -> void:
 	assert_int(_foe.phase).is_equal(Stumpback.Phase.HUNT)
 
 
+# With the drop behind you the backflip is a hop aside, which keeps you as near as you were, so
+# the fist mustn't turn after you (#1028).
+func test_hopping_aside_early_at_a_drop_still_gets_out_from_under_the_fist() -> void:
+	await _stage(false, 1.6)
+	_face()
+	var dodge: Dodge = _set_fight()
+	dodge.ring_middle = _foe.global_position
+	dodge.ring = LockOn.flat_distance(_foe.global_position, _hero.global_position)
+	await _until(Stumpback.Phase.WIND)
+	assert_int(_foe.lock_sign()).is_equal(LockOn.Sign.WATCH)
+
+	assert_bool(dodge.try_dodge()).is_true()
+	assert_str(String(_hero.dodge_move.id)).is_equal("sidehop")
+	await _until(Stumpback.Phase.STUCK)
+
+	assert_int(duellist_of(_hero).hearts.halves).is_equal(duellist_of(_hero).hearts.max_halves)
+
+
+# A stone short of you on your own side of a run, but far enough off to clear it (#1028).
+func test_a_dodge_never_crosses_back_over_a_run_it_could_clear_on_its_own_side() -> void:
+	var off: float = await _dodge_off_its_line(0.8, 1.0)
+	assert_float(off).is_greater(0.8)
+
+
+# Pinned against the stone, staying is being run down, so across is the only way out.
+func test_a_dodge_crosses_a_run_when_its_own_side_cannot_clear_it() -> void:
+	var off: float = await _dodge_off_its_line(0.4, 0.1)
+	assert_float(off).is_less(-Stumpback.SHOULDERS)
+
+
 func test_its_fist_follows_you_so_dodging_too_soon_is_no_use() -> void:
 	await _stage(false, 1.6)
 	_face()
@@ -203,6 +233,35 @@ func test_roots_catch_whoever_stays_and_miss_whoever_goes() -> void:
 	_send_roots()
 	await physics_ticks(_runner, 30)
 	assert_int(duellist_of(_hero).hearts.halves).is_less(full)
+
+
+# A fight the dodge button knows about, on ground with an edge.
+func _set_fight() -> Dodge:
+	(_hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling = true
+	var dodge: Dodge = _hero.get_node(^"Dodge") as Dodge
+	dodge.ring_middle = _hero.global_position
+	dodge.ring = 20.0
+	return dodge
+
+
+# Dodges a run once it has set off, standing [param off] metres to one side of its line with a
+# stone [param room] metres further that way. Returns how far off the line you end, that way.
+func _dodge_off_its_line(off: float, room: float) -> float:
+	await _stage(false, 6.0)
+	var dodge: Dodge = _set_fight()
+	_charge()
+	await _until(Stumpback.Phase.CHARGE)
+	var line: float = _hero.global_position.x
+	_hero.global_position.x = line + off
+	_hero.reset_physics_interpolation()
+	var face: float = line + off + Dodge.BODY + room
+	_hero.get_parent().add_child(static_box(Vector3(1, 2, 8), Vector3(face + 0.5, 1, 0)))
+	await physics_ticks(_runner, 2)
+
+	assert_bool(dodge.try_dodge()).is_true()
+	await physics_ticks(_runner, 30)
+
+	return _hero.global_position.x - line
 
 
 func _stage(meaner: bool, gap: float) -> void:
