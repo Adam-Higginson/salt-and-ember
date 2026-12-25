@@ -155,10 +155,12 @@ func _light_lamp(talk: StringName) -> void:
 
 func _lamp_shown(talk: StringName) -> void:
 	if talk == TALK and is_instance_valid(_lighting):
-		var lighting: LampLighting = _lighting
-		_lighting = null
-		# The gate waits for the lit lamp to be seen.
-		await lighting.finish()
+		if Game.dialogue.is_set(LampErrand.LIT):
+			# The gate waits for the lit lamp to be seen.
+			await _lighting.finish()
+			_lighting = null
+		else:
+			_drop_lighting()
 	# Loading a voyage cuts the talk short, and nobody has lit it then.
 	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
 			or not Game.dialogue.is_set(LampErrand.LIT):
@@ -206,7 +208,15 @@ func _open() -> void:
 	_elapsed = 0.0
 
 
+func _drop_lighting() -> void:
+	if is_instance_valid(_lighting):
+		_lighting.drop()
+	_lighting = null
+
+
 func _restore() -> void:
+	# Nothing of the voyage being left goes on: not its camera, nor its hold on you.
+	_drop_lighting()
 	# The voyage loaded may be from before the lamp was bought.
 	_give_back_talk()
 	_latch.stop()

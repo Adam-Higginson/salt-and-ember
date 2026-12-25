@@ -31,6 +31,7 @@ var _rig: CameraRig
 var _you: Transform3D
 var _elapsed: float = 0.0
 var _given_back: bool = false
+var _hud: Hud3D = null
 
 
 func begin(player: Player3D, keeper: Crewmate) -> void:
@@ -60,6 +61,12 @@ func begin(player: Player3D, keeper: Crewmate) -> void:
 func finish() -> void:
 	if _belt != null:
 		_player.controls_enabled = false
+		# No prompts or toolbar while you can't act on them.
+		_hud = get_tree().get_first_node_in_group(Hud3D.GROUP) as Hud3D
+		if _hud != null and _hud.visible:
+			_hud.hide()
+		else:
+			_hud = null
 		# The conversation lets the camera go as it ends: take it back.
 		await get_tree().process_frame
 		_rig.hold_shot(_camera, true)
@@ -70,6 +77,13 @@ func finish() -> void:
 		_rig.look_along(gate.to_global(GATE_AT) - _player.global_position)
 		_give_back()
 	_step_apart()
+
+
+## Gives everything back at once and goes: a voyage being loaded waits for nothing.
+func drop() -> void:
+	if _belt != null:
+		_give_back()
+	queue_free()
 
 
 # Frees itself once you can bump into each other again without being shoved. Nothing
@@ -121,6 +135,8 @@ func _give_back() -> void:
 		_player.controls_enabled = true
 	if is_instance_valid(_rig) and is_instance_valid(_camera):
 		_rig.release_shot(true)
+	if is_instance_valid(_hud):
+		_hud.show()
 
 
 func _passed(before: float, moment: float) -> bool:
