@@ -21,7 +21,14 @@ been written below since, and touch nothing else:
     blender -b tools/anim/hollow/hollow_moves.blend --python tools/anim/hollow/hollow_moves.py \
         -- sheet OUT_FOLDER [CLIP ...]
 
-draws each clip as a row of pictures. Places here are in the game's space: x its right, y up,
+draws each clip as a row of pictures.
+
+    blender -b tools/anim/hollow/hollow_moves.blend --python tools/anim/hollow/hollow_moves.py \
+        -- steady CLIP ... [--to=OTHER.blend]
+
+keeps the elbows from jumping. An arm that comes over the top passes straight through the way its
+elbow is asked to point, and there the elbow changes sides in one frame, by two metres (#1006).
+This swings it round over several frames, and keys the elbow on each. Places here are in the game's space: x its right, y up,
 -z the way it faces; metres.
 """
 import math
@@ -37,6 +44,9 @@ PARTS = os.path.normpath(os.path.join(HERE, "../../../hollow/hollow.glb"))
 FPS = 30
 SIDES = (("L", -1.0), ("R", 1.0))
 FINGERS = range(5)
+# An elbow that goes further round the arm than this in a frame has jumped, and how smooth it is made.
+STEADY_OVER = math.radians(60)
+STEADY_ROUNDS = 12
 
 
 def B(x, y, z):
@@ -616,6 +626,49 @@ def add(names):
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
 
 
+def steady(names, to):
+    """Keys the elbows on every frame of these clips, going round where they jumped across."""
+    rig = bpy.data.objects["Hollow"]
+    for name in names:
+        action = bpy.data.actions[name]
+        rig.animation_data.action = action
+        end = int(action["end"])
+        for n, _ in SIDES:
+            lines = []
+            for frame in range(end + 1):
+                bpy.context.scene.frame_set(frame)
+                bpy.context.view_layer.update()
+                lines.append([rig.pose.bones[b + n].head.copy() for b in ("upper.", "fore.", "hand.")])
+            axes = [(hand - shoulder).normalized() for shoulder, _, hand in lines]
+            sides = [((e - a) - x * (e - a).dot(x)).normalized() for (a, e, _), x in zip(lines, axes)]
+            # The way out carried along with the arm, and how far round from that the elbow is.
+            carried, angles = [sides[0]], [0.0]
+            for i in range(1, end + 1):
+                with_arm = axes[i - 1].rotation_difference(axes[i]) @ carried[-1]
+                with_arm = (with_arm - axes[i] * with_arm.dot(axes[i])).normalized()
+                carried.append(with_arm)
+                angle = math.atan2(axes[i].dot(with_arm.cross(sides[i])), with_arm.dot(sides[i]))
+                angles.append(angle + math.tau * round((angles[-1] - angle) / math.tau))
+            worst = max(abs(b - a) for a, b in zip(angles, angles[1:]))
+            if worst < STEADY_OVER:
+                continue
+            smooth = list(angles)
+            for _ in range(STEADY_ROUNDS):
+                smooth = [smooth[0]] + [(a + 2 * b + c) / 4 for a, b, c in zip(smooth, smooth[1:], smooth[2:])] + [smooth[-1]]
+            posed = rig.pose.bones["c_elbow." + n]
+            for curve_ in [c for c in action.fcurves if c.data_path == posed.path_from_id("location")]:
+                action.fcurves.remove(curve_)
+            for i, angle in enumerate(smooth):
+                out = Matrix.Rotation(angle, 3, axes[i]) @ carried[i]
+                pole = (lines[i][0] + lines[i][2]) / 2 + out * 1.9
+                posed.location = posed.bone.matrix_local.inverted() @ pole
+                posed.keyframe_insert("location", frame=i)
+            print("STEADIED %s %s: %.0f degrees in a frame, now %.0f" % (name, n, math.degrees(worst), math.degrees(
+                max(abs(b - a) for a, b in zip(smooth, smooth[1:])))))
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=to, compress=True)
+
+
 def export(out):
     """Bakes what the controls do on to the bones, and writes only those."""
     rig = bpy.data.objects["Hollow"]
@@ -698,6 +751,9 @@ if args[0] == "make":
     make("--again" in args)
 elif args[0] == "export":
     export(os.path.abspath(args[1]))
+elif args[0] == "steady":
+    other = [a[5:] for a in args if a.startswith("--to=")]
+    steady([a for a in args[1:] if not a.startswith("--")], os.path.abspath(other[0]) if other else BLEND)
 elif args[0] == "add":
     add(args[1:])
 elif args[0] == "check":

@@ -65,7 +65,7 @@ func _go() -> void:
 			hands = option.trim_prefix("--hands=").split(",", false)
 		elif option.begins_with("--close="):
 			_close = option.trim_prefix("--close=").split(",", false)
-	_build_stage()
+	_sun = MotionStage.build(self)
 	_person = CharacterModel.new()
 	_person.parts_override = parts
 	add_child(_person)
@@ -235,38 +235,8 @@ func _look(view: int, from: Vector3, at: Vector3) -> void:
 
 func _add_view(size: Vector2i) -> void:
 	var view: SubViewport = SubViewport.new()
-	view.size = size
-	view.msaa_3d = Viewport.MSAA_4X
-	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var eye: Camera3D = MotionStage.eye_in(view, size)
 	add_child(view)
-	var eye: Camera3D = Camera3D.new()
-	eye.fov = 34.0
-	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	view.add_child(eye)
 	eye.make_current()
 	_views.append(view)
 	_eyes.append(eye)
-
-
-func _build_stage() -> void:
-	var world: WorldEnvironment = WorldEnvironment.new()
-	var environment: Environment = Environment.new()
-	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.62, 0.66, 0.7)
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.75, 0.78, 0.85)
-	environment.ambient_light_energy = 0.6
-	world.environment = environment
-	add_child(world)
-	_sun = DirectionalLight3D.new()
-	_sun.light_energy = 1.1
-	_sun.shadow_enabled = true
-	add_child(_sun)
-	var ground: MeshInstance3D = MeshInstance3D.new()
-	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(20.0, 20.0)
-	ground.mesh = plane
-	var paint: StandardMaterial3D = StandardMaterial3D.new()
-	paint.albedo_color = Color(0.55, 0.5, 0.44)
-	ground.material_override = paint
-	add_child(ground)

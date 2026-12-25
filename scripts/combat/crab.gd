@@ -53,6 +53,14 @@ const LEG_FIDGET: float = 0.18
 ## How high its model is lifted on its back, in metres, so the shell rests
 ## on the ground.
 const FLIPPED_HEIGHT: float = 0.6
+# How a new state's pose takes over from the last one's: how fast the difference dies away and
+# how fast it swings, both per second, so its weight goes just past the pose and settles.
+const SETTLE_FADE: float = 13.0
+const SETTLE_SWING: float = 11.0
+# How long it's flattened by a strike that counted, in seconds, and how fast its legs take up
+# or leave off a scuttle, from nothing to all of it, per second.
+const FLINCH_SECONDS: float = 0.2
+const LEG_EASE: float = 7.0
 ## How long it takes to roll onto its back, or back up, in seconds.
 const FLIP_TURN_SECONDS: float = 0.18
 ## How much faster its legs scrabble on its back than when it walks.
@@ -125,6 +133,16 @@ var _claw_parts: Array[Node3D] = []
 var _rests: Dictionary[Node3D, Transform3D] = {}
 ## How far through their stepping the legs are, in radians.
 var _stride: float = 0.0
+## How much of a scuttle's swing the legs have, from a fidget to 1.
+var _leg_swing: float = LEG_FIDGET
+## The state its pose was last set for, that pose (tilt, roll, squash and lunge) and its claws.
+var _posed_for: CrabCycle.State = CrabCycle.State.IDLE
+var _shown_pose: Vector4 = Vector4(0.0, 0.0, 1.0, 0.0)
+var _shown_claws: float = 0.0
+## What was left of the last state's pose when this one began, and how long ago that was.
+var _left_over: Vector4 = Vector4.ZERO
+var _claws_left_over: float = 0.0
+var _settled_for: float = 0.0
 ## Moves its animation on in steps, if its look says so.
 
 @onready var _model: Node3D = $Model
@@ -182,7 +200,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_act_out()
+	_act_out(delta)
 	_animate(delta)
 
 
@@ -218,7 +236,7 @@ func take_strike(push: Vector3 = Vector3.ZERO, damage_done: int = 1,
 			return false
 		last_hit_critical = critical
 		damaged.emit(dealt, critical)
-	_flinch_left = 0.2
+	_flinch_left = FLINCH_SECONDS
 	_skid = Vector3(push.x, 0.0, push.z)
 	_chips.restart()
 	return true
@@ -402,7 +420,7 @@ static func extension(state: CrabCycle.State, through: float, windup: float, com
 # rearing and shaking (windup), thrown forward (attack), sagging (opening),
 # reeling (staggered), legs in the air (flipped), still on its back and
 # sinking (dead).
-func _act_out() -> void:
+func _act_out(delta: float) -> void:
 	var tilt: float = 0.0
 	var reach: float = extension(cycle.state, cycle.progress, windup_seconds, commit_seconds)
 	var lunge: float = 0.7 * reach
@@ -432,8 +450,13 @@ func _act_out() -> void:
 			if _dead_for < 0.5:
 				claws = 0.3 * (1.0 - _dead_for / 0.5)
 	var on_back: float = flipped_amount()
-	if _flinch_left > 0.0:
-		squash *= 0.8
+	var settled: Vector4 = _settle(Vector4(tilt, roll, squash, lunge), claws, delta)
+	tilt = settled.x
+	roll = settled.y
+	# Flattened at once by a strike, and up again as it gets over it.
+	squash = settled.z * (1.0 - 0.2 * smoothstep(0.0, 0.6, _flinch_left / FLINCH_SECONDS))
+	lunge = settled.w
+	claws = _shown_claws
 	# Forward is -Z, so tilting back is a positive turn about X. On its back
 	# it's rolled over about its forward axis and lifted by its own height,
 	# so its shell rests on the ground. Dead, it sinks below it.
@@ -444,6 +467,22 @@ func _act_out() -> void:
 	_claw_left.position.y = 0.45 + claws
 	_claw_right.position.y = 0.45 + claws
 	_claws = clampf(claws / 0.5, 0.0, 1.0)
+
+
+# The pose to show for [param wanted] (tilt, roll, squash and lunge), and [member _shown_claws] for
+# [param claws]. The fight changes state in an instant, but a body can't change shape in one:
+# whatever was left of the last state's pose dies away over the next quarter of a second.
+func _settle(wanted: Vector4, claws: float, delta: float) -> Vector4:
+	if cycle.state != _posed_for:
+		_posed_for = cycle.state
+		_left_over = _shown_pose - wanted
+		_claws_left_over = _shown_claws - claws
+		_settled_for = 0.0
+	_settled_for += delta
+	var left: float = exp(-SETTLE_FADE * _settled_for) * cos(SETTLE_SWING * _settled_for)
+	_shown_pose = wanted + _left_over * left
+	_shown_claws = maxf(claws + _claws_left_over * left, 0.0)
+	return _shown_pose
 
 
 # Moves a model made of loose parts: its legs step in turn as it scuttles
@@ -457,7 +496,7 @@ func _move_parts(delta: float) -> void:
 	var busy: bool = moving or is_flipped()
 	if not is_dead():
 		_stride += delta * LEG_RATE * (FLAIL_SPEED if is_flipped() else (1.0 if moving else 0.2))
-	var amount: float = 1.0 if busy else LEG_FIDGET
+		_leg_swing = move_toward(_leg_swing, 1.0 if busy else LEG_FIDGET, LEG_EASE * delta)
 	for index: int in _legs.size():
 		var leg: Node3D = _legs[index]
 		if not is_instance_valid(leg):
@@ -465,9 +504,9 @@ func _move_parts(delta: float) -> void:
 		var rest: Transform3D = _rests[leg]
 		var side: float = 1.0 if rest.origin.x > 0.0 else -1.0
 		var phase: float = _stride + PI * float(index % 2) + (PI if side > 0.0 else 0.0)
-		var swing: float = sin(phase) * LEG_SWING * amount
+		var swing: float = sin(phase) * LEG_SWING * _leg_swing
 		# It lifts as it swings forward and stays down as it pushes back.
-		var lift: float = maxf(cos(phase), 0.0) * LEG_LIFT * amount * side
+		var lift: float = maxf(cos(phase), 0.0) * LEG_LIFT * _leg_swing * side
 		leg.transform = Transform3D(
 				Basis(Vector3.UP, swing) * Basis(Vector3.BACK, lift) * rest.basis, rest.origin)
 	for claw: Node3D in _claw_parts:
