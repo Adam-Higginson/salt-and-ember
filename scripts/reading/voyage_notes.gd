@@ -47,6 +47,8 @@ const UNREAD: Dictionary[StringName, StringName] = {
 const BUCKET_TICK: Vector2 = Vector2(423, 845)
 const HOUSEWORK: String = "res://assets/journal/housework.png"
 const SUPPER: String = "res://assets/journal/supper.png"
+## The same spread with what the launchers do drawn in, once Tom's far pot has taught both (#1029).
+const SUPPER_POTS: String = "res://assets/journal/supper_pots.png"
 const STEW: String = "res://assets/journal/grans_stew.png"
 const TUNE: String = "res://assets/journal/grans_song.png"
 const MONEY: String = "res://assets/journal/passage.png"
@@ -147,7 +149,7 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			if state.is_set(&"home_journal"):
 				record(state, BEES, false)
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice":
+		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice", &"home_pot_far":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
@@ -418,10 +420,17 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 		if missing.size() < 3:
 			words = "Still to get for Gran's stew. %s" % " ".join(missing)
 	var cooked: bool = state.is_set(&"home_supper_served")
-	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
-			"Nell says Gran would have been pleased. She used to stand at Nell's elbow"
-			+ " with a spoon, in case the fish had a minute too long."
-			if cooked else "Clem used to stand on a stool to stir the pot.")
+	var art: String = SUPPER
+	var right: String = "Clem used to stand on a stool to stir the pot."
+	if cooked:
+		art = STEW
+		right = "Nell says Gran would have been pleased. She used to stand at Nell's elbow" \
+				+ " with a spoon, in case the fish had a minute too long."
+	elif state.is_set(&"home_pot_far"):
+		art = SUPPER_POTS
+		right += "\nTom's crabs swim off with his pots. Hook it, lean back, and give a good yank" \
+				+ " when it tires.\nA gold ring pulls me across instead."
+	_pair(pages, FAMILY, art, quest.title, words, right)
 	# The boxes on the left leaf, all ticked by hand.
 	var list: BookPage = pages.pages[pages.pages.size() - 2]
 	if Shopping.has_herring(state) or cooked:

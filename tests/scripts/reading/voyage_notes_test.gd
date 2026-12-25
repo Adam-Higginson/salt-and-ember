@@ -282,6 +282,36 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
 
 
+# The far pot teaches both halves of the launchers, so that's when they're drawn (#1029).
+func test_the_far_crab_pot_draws_the_launchers_on_the_supper_page() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	state.set_flag(&"home_journal")
+	state.set_flag(&"home_family_supper")
+	quests.start(&"home_family")
+	Notes.changed(state, &"quest.home_family.started")
+	state.set_flag(Notes.UNREAD[Notes.FAMILY], 0)
+	state.set_flag(&"home_pot_near")
+	Notes.changed(state, &"home_pot_near")
+	assert_bool(Notes.has_unread(state)).is_false()
+	var before: Book = Watch.island_journal(quests, state)
+	assert_object(before.pages[before.opens_at].illustration.atlas) \
+			.is_same(Notes.picture(Notes.SUPPER))
+
+	state.set_flag(&"home_pot_far")
+	Notes.changed(state, &"home_pot_far")
+	assert_bool(Notes.has_unread(state)).is_true()
+	var loaded: DialogueState = DialogueState.new()
+	loaded.restore(state.to_dict())
+	assert_bool(Notes.has_unread(loaded)).is_true()
+	var after: Book = Watch.island_journal(QuestBook.load_default(loaded), loaded)
+	assert_int(after.pages.size()).is_equal(before.pages.size())
+	assert_int(after.opens_at).is_equal(before.opens_at)
+	var right: BookPage = after.pages[after.opens_at + 1]
+	assert_object(right.illustration.atlas).is_same(Notes.picture(Notes.SUPPER_POTS))
+	assert_bool(BookView.fits(right)).is_true()
+
+
 func test_the_book_is_new_to_you_and_opens_at_clems_list() -> void:
 	# The honey can be tasted before Nell has asked for anything.
 	for tasted: bool in [false, true]:
