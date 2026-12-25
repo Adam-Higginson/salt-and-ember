@@ -5,10 +5,10 @@
 [ext_resource type="PackedScene" uid="uid://cnkacwoq0odhi" path="res://scenes/props/home/slide.tscn" id="5_slide"]
 
 [node name="Launchers" type="Node3D"]
-editor_description = "The chain launchers on the home island (#904): the board they hang on, the rings and the slides. Rings run from the mill up to the bell, the summit and back; slides run down to the village, the west and the hives. Three rings (OverTheMill, OverTheLane, BackFromTheWest) are 16 to 19 metres off, out of reach until Jo's longer chain is on. Every errand still works on foot."
+editor_description = "The chain launchers on the home island (#904): the board by Tom's stall where they hang until he lends them (#1029), the rings and the slides. Rings run from the mill up to the bell, the summit and back; slides run down to the village, the west and the hives. Three rings (OverTheMill, OverTheLane, BackFromTheWest) are 16 to 19 metres off, out of reach until Jo's longer chain is on. Every errand still works on foot."
 
 [node name="Board" parent="." instance=ExtResource("3_board")]
-transform = Transform3D(-0.8944, 0, -0.4472, 0, 1, 0, 0.4472, 0, -0.8944, -15.06, 14.3, 35.1)
+transform = Transform3D(-0.5885, 0, 0.8085, 0, 1, 0, -0.8085, 0, -0.5885, 32.7, 1.6, 16.6)
 
 [node name="Grips" type="Node3D" parent="."]
 

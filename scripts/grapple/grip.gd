@@ -23,6 +23,9 @@ const BELOW: float = 4.0
 ## The ring the view turns to once you're set down here, where the next hop is overhead
 ## and you'd not see it.
 @export var shows: Grip
+## How much further off the middle of the view it can still be hooked, in degrees, for one
+## that everybody has to manage.
+@export_range(0.0, 8.0, 0.5) var help: float = 0.0
 
 @onready var _ring: Marker3D = $Ring
 @onready var _landing: Marker3D = $Landing
@@ -69,5 +72,6 @@ func caught(who: Player3D = null) -> HookCatch:
 	found.out = out()
 	found.has_over = true
 	found.shows = shows
+	found.help = help
 	found.over = Vector3(found.point.x, found.goal.y + LIFT, found.point.z) + found.out * CLEAR
 	return found

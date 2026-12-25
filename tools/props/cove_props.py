@@ -322,10 +322,49 @@ def stones():
     print("WROTE stones")
 
 
-rack()
-stones()
-boards()
-fire_ring()
-driftwood()
-kelp()
-tideline()
+def pot_rock():
+    """The low rock off the jetty that Tom's big crab makes for (#1029). Its top is worn
+    flat enough to walk on, a metre over the sea, with a ledge at the back. Bigger strokes
+    than a boulder's, and it goes well down, out of sight in the water."""
+    kit.clear()
+    stone = kit.coat("Stone", STONE)
+    r = kit.rng(29)
+    lumps = []
+    for ring_r, many, size, low in ((0, 1, 2.3, -.9), (1.5, 7, 1.55, -.62), (2.3, 9, 1.25, -.75), (2.7, 9, 1.5, -2.2), (2.2, 6, 2.0, -3.6)):
+        for k in range(many):
+            a = math.tau * k / many + r.uniform(-.2, .2) + ring_r
+            lumps.append((Vector((math.cos(a) * ring_r * r.uniform(.92, 1.08), math.sin(a) * ring_r * r.uniform(.9, 1.05), low + r.uniform(-.1, .1))), size * r.uniform(.92, 1.06)))
+    # Two shoulders that stand up at the back, and the ledge.
+    lumps += [(Vector((-1.9, 1.9, .55)), .95), (Vector((-2.5, 1.0, .3)), .8), (Vector((-1.0, 2.5, .3)), .75), (Vector((2.7, .9, -.35)), .8)]
+    rock = kit.balls("Rock", lumps, stone, .16, 3)
+    for v in rock.data.vertices:
+        v.co += Vector(noise.noise_vector(v.co * .9)) * .26 + Vector(noise.noise_vector(v.co * 2.6)) * .09
+        flat = math.hypot(v.co.x, v.co.y) < 2.75 and not (v.co.x < -.7 and v.co.y > .7)
+        if flat and v.co.z > .5:
+            v.co.z = 1.0 + (v.co.z - 1.0) * .14
+        # Beds of rock, stepped as the island's cliffs are.
+        elif v.co.z < .8:
+            step = v.co.z * 2.4 + noise.noise(v.co * .4)
+            out = .1 * (abs(step % 1 - .5) * 2 - .5)
+            v.co.x *= 1 + out * .5
+            v.co.y *= 1 + out * .5
+    rock.data.update()
+
+    def shade(p, n):
+        if n.z > .72 and p.z > .75 and noise.noise(p * .85) + .35 * noise.noise(p * 3) > .02:
+            return (.27, .30, .10)
+        wet = min(1, max(0, (p.z + .1) / .7))
+        return .42 + .62 * wet
+    kit.paint(rock, .3, 1.7, shade, 4)
+    kit.shade_corners(.9, .55)
+    kit.joined("PotRock", [rock])
+    kit.save(f"{OUT}/pot_rock.glb")
+    print("WROTE pot_rock")
+
+
+ALL = [rack, stones, boards, fire_ring, driftwood, kelp, tideline, pot_rock]
+# Name some after the folder to build only those: ... home_props pot_rock
+only = sys.argv[sys.argv.index("--") + 2:]
+for build in ALL:
+    if not only or build.__name__ in only:
+        build()

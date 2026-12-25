@@ -209,26 +209,15 @@ narrator: You got some of Gran's *Wild Thyme*! Nell will want it for the stew.
 @put_away
 -> END
 
-# Gran's chain launchers, on the board by the mill (LauncherBoard, #904).
+# Gran's chain launchers, on the board by Tom's stall (LauncherBoard, #904, #1029). He hands
+# them over himself.
 ~ launchers_hung
-narrator: Gran's *Chain Launchers*, on their pegs. You and Clem both learned on them.
--> END
-
-~ launchers_taken
-@hold_up chain_launchers
-narrator: You got the *Chain Launchers*! Hold *right click* or *LT* to aim, and fire at a ring.
-@put_away
+narrator: Gran's *Chain Launchers*, on their pegs by Tom's stall. She lent them to him.
 -> END
 
 # Tom's net, on its rack at the cove (LentTool, #905).
 ~ net_hung
 narrator: Tom's landing net, drying on its rack. He lends it to anybody who asks.
--> END
-
-~ net_taken
-@hold_up landing_net
-narrator: You got *Tom's Net*! Hold *left click* or *B* to hold it out over the fish, and let go to scoop.
-@put_away
 -> END
 
 # The first herring you net is Nell's (CoveCatch, #905).

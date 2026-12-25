@@ -9,14 +9,16 @@ extends CueHandler
 ##                      shoulder, you open it: the lid creaks up and the
 ##                      light pours out
 ## @hold_up             you turn round and hold the treasure up over your
-##                      head, swaying slowly in the light, with a fanfare
+##                      head, spinning slowly in the light, with a fanfare
 ## @hold_up frying_pan  you hold that up, no chest needed: a gift (the
 ##                      heron's pan), by its item or tool id
-## @hold_up herring away  as a gift, but turning round first: for something
-##                      handed over a counter, where the view from in front
-##                      would be from inside the stall
-## @hold_up frying_pan uneasy  as a gift, but nobody is glad of it: a worried
-##                      face and a tune that doesn't come home
+## @hold_up herring away  as a gift, but facing away from whoever you're
+##                      talking to (with nobody there, turning round): for
+##                      something handed over a counter, where the view from
+##                      in front would be from inside the stall
+## @hold_up frying_pan uneasy  as a gift, but nobody is glad of it: held in
+##                      your hands, a worried face and a tune that doesn't
+##                      come home
 ## @put_away            you lower it, and the camera's back as it was
 ## [/codeblock]
 ##
@@ -63,15 +65,12 @@ const EASY: Vector3 = Vector3(14, 18, 12)
 @export var rise_seconds: float = 0.9
 @export var pop_seconds: float = 0.3
 ## How far above where the hands meet the treasure floats, in metres, and how
-## far it bobs up and down as it floats, and how fast (bobs a second). Only for a
-## greybox without hands: with them it rests on them.
+## far it bobs up and down as it floats, and how fast (bobs a second).
 @export var above_hands: float = 0.33
 @export var bob_height: float = 0.03
 @export var bob_rate: float = 0.6
-## How far to and fro the treasure turns while it's held up, in degrees, and how
-## many times a second.
-@export var sway: float = 20.0
-@export var sway_rate: float = 0.3
+## How fast the treasure spins while it's held up, in turns a second.
+@export var spin_turns: float = 0.22
 ## How far your head turns to look at the camera while you hold the
 ## treasure up: 0 not at all, 1 straight at it.
 @export_range(0.0, 1.0) var look_at_camera: float = 0.85
@@ -140,8 +139,8 @@ func _process(delta: float) -> void:
 	# Turn only the prize, keeping the halo behind it. Ease past the front
 	# of each revolution so the face is clear when the pickup text appears.
 	_show_time += delta
-	# Swayed, not spun: it's in your hands.
-	var phase: float = deg_to_rad(sway) * sin(maxf(_show_time, 0.0) * TAU * sway_rate)
+	var phase: float = TAU * spin_turns * _show_time
+	phase -= 0.69 * sin(phase)
 	if _troubled:
 		# Turned over in the light, not shown off.
 		phase = deg_to_rad(UNEASY_ROCK) * sin(_show_time * 1.1)
@@ -159,9 +158,9 @@ func _process(delta: float) -> void:
 				* sin(maxf(_show_time, 0.0) * TAU * bob_rate)
 
 
-## Where the treasure's middle is: resting on your palms, or with its handle in
-## your right fist. Without hands, [member above_hands] over them, or over your
-## head without a character.
+## Where the treasure's middle is: [member above_hands] over your hands, or over
+## your head without a character. Something gripped rests on your palms, or has its
+## handle in your right fist.
 func hands_point() -> Vector3:
 	var model: CharacterModel = _character()
 	if model != null and not _hands.is_empty() and is_instance_valid(_treasure):
@@ -297,7 +296,7 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 	_gift_shot = Camera3D.new() if close_up else Marker3D.new()
 	_gift_shot.name = "GiftShot"
 	player.add_child(_gift_shot)
-	var front: Vector3 = -player.facing if away else player.facing
+	var front: Vector3 = _away_from_them() if away else player.facing
 	var round_by: Vector3 = front.rotated(Vector3.UP, deg_to_rad(
 			UNEASY_ANGLE if _troubled else gift_shot_angle))
 	var head: Vector3 = player.global_position + Vector3.UP * (1.35 if close_up else 1.75)
@@ -316,6 +315,18 @@ func _hold_up_gift(id: StringName, close_up: bool = false, away: bool = false) -
 		light.light_energy = 1.1
 		(treasure_node.get_node(^"Halo") as MeshInstance3D).hide()
 	_raise(treasure_node, _gift_shot, player.get_parent())
+
+
+# Away from whoever you're talking to, so a second gift doesn't turn you back into their
+# stall. With nobody there, away from what you're facing.
+func _away_from_them() -> Vector3:
+	var talk: Conversation = Conversation.find(player)
+	if talk != null and talk.partner != null:
+		var way: Vector3 = (player.global_position - talk.partner.global_position) \
+				.slide(Vector3.UP)
+		if way.length() > 0.1:
+			return way.normalized()
+	return -player.facing
 
 
 ## Where a camera wanting to stand at [param want] can, looking at
@@ -347,7 +358,11 @@ func _raise(treasure_node: Node3D, shot: Node3D, world: Node) -> void:
 	_treasure.global_basis = shot.global_basis.orthonormalized()
 	_turn = _treasure.get_node(^"Turn") as Node3D
 	_handle = _treasure.get_meta(&"handle", 0.0)
-	_take_hold()
+	_let_go()
+	if _troubled:
+		# Only what nobody is glad of is gripped. A prize floats and spins clear of
+		# your hands, or it would turn through your fingers.
+		_take_hold()
 	# Cookware uses its full kitchen size. Fit the displayed copy between
 	# the raised hands and the top of the shot, including the handle.
 	var extent: Vector3 = _bounds_of(_turn).size
@@ -695,8 +710,7 @@ static func _souvenir(chart: bool) -> Node3D:
 	var turn: Node3D = prize.get_node(^"Turn") as Node3D
 	(turn.get_node(^"Greybox") as Node3D).hide()
 	if chart:
-		# Level, so it lies across both palms.
-		turn.rotation_degrees.z = 90.0
+		turn.rotation_degrees.z = 63.0
 		_band(turn, 0.045, 0.045, 0.41, 0.0, Color("f4ce8e"))
 		for side: float in [-1.0, 1.0]:
 			_band(turn, .046, .046, .006, .184 * side, Color("804334"))

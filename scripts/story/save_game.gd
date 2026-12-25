@@ -26,7 +26,7 @@ enum State {
 ## before is never half understood (see the save-system skill). Something new
 ## that has a sensible default needs no new version. Saves of any other version
 ## can't be continued: the game isn't out yet, so they aren't carried over.
-const VERSION: int = 4
+const VERSION: int = 5
 
 ## The key that says where the voyage was kept, which is where it carries on:
 ## one of the places below.

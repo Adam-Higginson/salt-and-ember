@@ -2031,6 +2031,7 @@ func _hook_whole() -> void:
 	if hair_body != null:
 		_rig_hair(hair_body)
 	_add_hair_springs()
+	_mark_twin_head()
 	_whole_head = skeleton.find_bone(_bone("Head"))
 	_eye_bodies = draw_closed_eyes(_whole_meshes,
 			_whole_parts.whole_closed_eyes if _whole_head >= 0 else null)
@@ -2292,6 +2293,21 @@ func _show_scarf() -> void:
 					mat.set_shader_parameter(&"scarf_off", 1.0 if scarf_off else 0.0)
 
 
+# Tells a twin's body which of its skin's bones hang off the head, for the wet
+# highlight on their hair (#1033). Read once the hair has bones of its own, which
+# hang off the head too.
+func _mark_twin_head() -> void:
+	for body: MeshInstance3D in _scarf_bodies:
+		if not is_instance_valid(body):
+			continue
+		var head: Vector2i = ThirdPartyModel.face_bones(body)
+		var shape: ArrayMesh = body.mesh as ArrayMesh
+		for surface: int in shape.get_surface_count():
+			var mat: ShaderMaterial = body.get_active_material(surface) as ShaderMaterial
+			if mat != null and shape.surface_get_name(surface) == "Material_0":
+				mat.set_shader_parameter(&"face_bones", head)
+
+
 func _apply_twin_detail(node: MeshInstance3D) -> void:
 	_scarf_bodies.append(node)
 	_show_scarf()
@@ -2303,9 +2319,6 @@ func _apply_twin_detail(node: MeshInstance3D) -> void:
 		var surface_name: String = mesh.surface_get_name(surface)
 		if surface_name == "Material_0":
 			mat.set_shader_parameter(&"twin_body", true)
-			# The face and neck are meshes of their own, so what hangs off the
-			# head here is hair, which keeps its strokes.
-			mat.set_shader_parameter(&"face_bones", Vector2i.ZERO)
 			mat.set_shader_parameter(&"scarf_dye", _whole_parts.scarf_dye)
 		elif surface_name.contains("Face_00_SKIN"):
 			mat.set_shader_parameter(&"twin_cheeks", true)

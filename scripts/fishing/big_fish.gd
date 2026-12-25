@@ -1,5 +1,5 @@
 class_name BigFish
-extends Node3D
+extends TugCatch
 ## The one worth the chain (#873): a big mackerel out past where you can wade. A loud noise
 ## makes it bolt, and food in the water brings it in. Hooked, it's [FishTug]'s to move.
 
@@ -13,7 +13,6 @@ enum State {
 	GONE,
 }
 
-const GROUP: StringName = &"big_fish"
 const LOOK: Shader = preload("res://shaders/fish.gdshader")
 const LENGTH: float = 1.5
 const CRUISE: float = 1.1
@@ -33,8 +32,6 @@ const ROLL_BREAK: float = 9.0
 
 @export var cove: FishingCove
 @export var player: Player3D
-## What you get for landing it.
-@export var item: Item
 ## Where it spends its time, across and out from the shoreline, and how far it roams.
 @export var home: Vector2 = Vector2(3.0, 18.0)
 @export var roam: Vector2 = Vector2(7.0, 2.0)
@@ -171,6 +168,18 @@ func _roll_over(delta: float) -> void:
 	var up: float = sin(along * PI) * sin(along * PI)
 	_body.position.y = up * (SWIM_DEPTH + ROLL_ABOVE)
 	_body.rotation = Vector3(sin(along * TAU) * 0.45, 0.0, up * 0.9)
+
+
+func way_out() -> Vector3:
+	return Shoal._flat(cove.global_basis.z).normalized()
+
+
+func keep_in(at: Vector3) -> Vector3:
+	return cove.keep_in(at, 0.4)
+
+
+func surface_at(at: Vector3) -> float:
+	return cove.surface(at).y
 
 
 func _come_back() -> void:
