@@ -83,7 +83,7 @@ func is_full() -> bool:
 ## The selected item: what the player holds. Null if the selected slot is
 ## empty or holds a tool.
 func top() -> ItemInstance:
-	return _slot_items[_selected]
+	return null if is_carrying() else _slot_items[_selected]
 
 
 ## Puts [param item] in the first free slot and selects it. With no free slot,
@@ -103,7 +103,8 @@ func add(item: ItemInstance) -> bool:
 		return false
 	_slot_items[slot] = item
 	_watch_vessel(item, true)
-	_selected = slot
+	if not is_carrying():
+		_selected = slot
 	changed.emit()
 	return true
 
@@ -150,15 +151,13 @@ func take_off_hand() -> ItemInstance:
 
 
 ## Removes and returns the selected item, or null if none is selected. The
-## slot stays selected, now empty, unless something is carried (see
-## [method carry]): then that is selected again.
+## slot stays selected, now empty.
 func take_top() -> ItemInstance:
-	var item: ItemInstance = _slot_items[_selected]
+	var item: ItemInstance = top()
 	if item == null:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[_selected] = null
-	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -171,7 +170,6 @@ func take_item(index: int) -> ItemInstance:
 		return null
 	_watch_vessel(item, false)
 	_slot_items[index] = null
-	_back_to_carried()
 	changed.emit()
 	return item
 
@@ -260,7 +258,7 @@ func get_tools() -> Array[HandTool]:
 
 ## Puts [param tool] in the hand for as long as a scene needs it there, in the
 ## knife's slot, or the first free one without a knife. Until
-## [method put_down_carried], no other tool can be selected; items still can.
+## [method put_down_carried], nothing else can be selected, tool or item.
 ## It is never saved: a save made meanwhile holds what was there before.
 func carry(tool: HandTool) -> void:
 	if tool == null:
@@ -278,9 +276,9 @@ func carry(tool: HandTool) -> void:
 		_tools[_carried_slot] = tool
 		_selected = _carried_slot
 	else:
-		# No room to show it, but still no hand for another tool.
+		# No room to show it, but still no hand for another tool (nor, see top(), an item).
 		for i: int in SLOT_COUNT:
-			if _can_select(i):
+			if _tools[i] == null:
 				_selected = i
 				break
 	changed.emit()
@@ -303,8 +301,8 @@ func is_carrying() -> bool:
 	return _carried != null
 
 
-## Selects slot [param index]. Ignores numbers outside the toolbar, and other
-## tools while something is carried (see [method carry]).
+## Selects slot [param index]. Ignores numbers outside the toolbar, and every
+## other slot while something is carried (see [method carry]).
 func select(index: int) -> void:
 	if not _is_valid(index) or index == _selected or not _can_select(index):
 		return
@@ -392,15 +390,14 @@ func _step(by: int) -> void:
 			return
 
 
-# While something is carried, there's no hand for another tool.
+# While something is carried, there's no hand for anything else. Without a slot to show
+# it in, an empty one is all that can be selected.
 func _can_select(index: int) -> bool:
-	return not is_carrying() or index == _carried_slot or _tools[index] == null
-
-
-# Once the item in hand has gone, what's carried is what's held again.
-func _back_to_carried() -> void:
-	if is_carrying() and _carried_slot != -1 and top() == null:
-		_selected = _carried_slot
+	if not is_carrying():
+		return true
+	if _carried_slot != -1:
+		return index == _carried_slot
+	return _tools[index] == null and _slot_items[index] == null
 
 
 func _forget_carried() -> void:

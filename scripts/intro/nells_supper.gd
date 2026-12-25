@@ -50,6 +50,9 @@ func _ready() -> void:
 	_shelf_position = _bread.global_position
 	_talk.started.connect(_started)
 	_talk.ended.connect(_ended)
+	Game.dialogue.flag_changed.connect(func(flag: StringName, _value: int) -> void:
+		if flag in [&"home_bedtime", &"home_twins_asleep"] and _inside and _evening_is_over():
+			_leave())
 	_target = Marker3D.new()
 	_pot.add_child(_target)
 	_steam = Serving.wisps(Vector2(0.3, 0.34))
@@ -84,25 +87,7 @@ func _started(tree_id: StringName) -> void:
 	_twin.head.hush()
 	_nell.head.hush()
 	if tree_id == &"out_of_nells":
-		_inside = false
-		_twin.head.muted = _muted_clem
-		_nell.head.muted = _muted_nell
-		_clem_walk.stop()
-		if _task != Task.WAITING:
-			_nell_walk.stop()
-			_helper.reach = 0.0
-			_helper.reach_for = null
-			_helper.watch = null
-			_helper.head_turn = 0.0
-			_bread.global_position = _mark("BreadPlace").global_position
-			_task = Task.READY
-			_at_board = false
-			_work_time = 0.0
-		_twin.talk = &"twin"
-		# Outside her kitchen Nell is out of sight, with nothing to say (#761).
-		_nell.talk = &""
-		_steam.hide()
-		_cooking(false)
+		_leave()
 	elif tree_id == &"nells_journal" or tree_id == &"clem_kitchen":
 		_helper.watch = null
 		_helper.head_turn = 0.0
@@ -113,8 +98,38 @@ func _started(tree_id: StringName) -> void:
 			_cook.turn_head(0.9, 0.42)
 
 
+# Nell's kitchen stops being worked in: you've gone out, or it's bedtime.
+func _leave() -> void:
+	_inside = false
+	_twin.head.muted = _muted_clem
+	_nell.head.muted = _muted_nell
+	_clem_walk.stop()
+	if _task != Task.WAITING:
+		_nell_walk.stop()
+		_helper.reach = 0.0
+		_helper.reach_for = null
+		_helper.watch = null
+		_helper.head_turn = 0.0
+		_bread.global_position = _mark("BreadPlace").global_position
+		_task = Task.READY
+		_at_board = false
+		_work_time = 0.0
+	_twin.talk = &"twin"
+	# Outside her kitchen Nell is out of sight, with nothing to say (#761).
+	_nell.talk = &""
+	_steam.hide()
+	_cooking(false)
+
+
+# Nell is still down at the quay, and later asleep or gone out into the storm. Every line
+# said that night ends a talk here: without this, each one sent her walking to the kitchen,
+# down through the bedroom floor and off to the right of her own front door (#995).
+func _evening_is_over() -> bool:
+	return Game.dialogue.is_set(&"home_bedtime") or Game.dialogue.is_set(&"home_twins_asleep")
+
+
 func _ended(tree_id: StringName) -> void:
-	if tree_id == &"family_table":
+	if tree_id == &"family_table" or _evening_is_over():
 		return
 	if tree_id == &"into_nells" and Game.dialogue.is_set(&"home_first_watch") \
 			and not Game.dialogue.is_set(&"home_asked"):

@@ -2,6 +2,10 @@ extends Crab
 ## Isolated duel prototype. Borrow the existing lock, damage and parry contract.
 ## Stay idle through the reveal, then close distance before starting the tell.
 
+## Emitted as a blow comes down on the water at [param at], whoever it hit or missed. A blow
+## a pan turned aside, or that was cut short, never gets there.
+signal came_down(blow: HollowMove, at: Vector3)
+
 ## Seconds its breaks flare for when it is cut.
 const SMOULDER: float = 1.1
 const Sinew = preload("res://hollow/sinew.gd")
@@ -24,6 +28,8 @@ const CLOSING: float = 0.3
 ## How fast it springs back to make room for a leap, and how long it tries for, in seconds.
 const WITHDRAW: float = 8.0
 const WITHDRAW_SECONDS: float = 0.9
+## How far past its reach a blow can go by you and still be a near thing, in metres.
+const NEAR_THING: float = 2.0
 ## How near the edge of its ground you are cornered, with nowhere to back away to.
 const CORNER: float = 3.0
 ## What its body hangs from, by name: the bones of the Blender file. Each side has its limbs and
@@ -46,6 +52,14 @@ var unfolding: float = 0.0
 ## The mask turns before the shoulders follow. The arm stays raised at the door.
 var mask_yaw: float = 0.0
 var hand_raised: float = 0.0
+## Its arms aren't drawn: for a close look at the mask, where a hand on the floor beside it,
+## its arm lost in the smoke, reads as something else.
+var arms_hidden: bool = false
+## How far its arms have come out from behind its body, 0 to 1.
+var arms_out: float = 1.0
+## Where in the world its mask is turned to while it stands, and how much, 0 to 1.
+var stare_at: Vector3 = Vector3.ZERO
+var stare: float = 0.0
 var knock: float = 0.0
 ## Joints thrown out of place, for one that walks as if it had borrowed the body:
 ## the head turned, nodded and tipped, the rest shifted. The left side is first.
@@ -61,6 +75,8 @@ var thrown_feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 @export var opening_limit: int = 0
 ## Whether it's here to be fought, and not somewhere out in the fog.
 var present: bool = true
+## Whether the blow it is on, or the last it struck, has hurt you.
+var drew_blood: bool = false
 ## What it does next, one after another: each a run of blows with nothing between them, the
 ## tired moment coming after the last.
 var runs: Array[Array] = [[REACH]]
@@ -77,6 +93,9 @@ var _following_run: int = 0
 var _backing: float = 0.0
 ## Whether this leap has landed on anyone yet.
 var _landed: bool = false
+## Whether this blow has met the water, and whether it has gone by you.
+var _came_down: bool = false
+var _went_by: bool = false
 var _clips: AnimationPlayer
 var _bones: Skeleton3D
 var _bone_ids: PackedInt32Array = []
@@ -144,6 +163,11 @@ func _ready() -> void:
 	cycle.opening_limit = opening_limit
 	_use(_run[0])
 	cycle.state_changed.connect(_cue)
+
+
+## Where the middle of its mask hangs now, in the world.
+func mask_at() -> Vector3:
+	return _model.to_global(_face)
 
 
 ## A cut meets the mask, wherever it hangs, not the middle of the smoke. To
@@ -246,8 +270,12 @@ func _is_cornered() -> bool:
 # A leap lands on whatever it passes over, and what no pan can stop goes through one.
 func _on_attacked() -> void:
 	_landed = false
+	_came_down = false
+	_went_by = false
+	drew_blood = false
 	if move.leap <= 0.0:
 		_land_blow()
+		_go_by()
 
 
 func _land_blow() -> void:
@@ -256,10 +284,52 @@ func _land_blow() -> void:
 		return
 	_landed = true
 	match target.receive_hit(damage, global_position, not move.can_parry):
+		Duellist.Hit.LANDED:
+			_went_by = true
+			drew_blood = true
+			# Nothing more may come of the fight once you're down, so the water has it now.
+			if target.is_down:
+				_come_down(true)
 		Duellist.Hit.PARRIED:
+			_turn_aside()
 			cycle.parry()
 		Duellist.Hit.PARRIED_PERFECTLY:
+			_turn_aside()
 			cycle.parry(true)
+
+
+# The pan has it: it neither goes by you nor meets the water.
+func _turn_aside() -> void:
+	_went_by = true
+	_came_down = true
+
+
+# A blow that came to nothing, as it passes you. Got out of the way of just in time, it is worth
+# the same breath as the briarthorn's. A leap has gone by once it can no longer get you: you're
+# within its reach but too far aside, or behind it, or it is [param spent] short of you.
+func _go_by(spent: bool = false) -> void:
+	var target: Duellist = _find_duellist()
+	if _went_by or target == null or not (spent or cycle.state == CrabCycle.State.ATTACK):
+		return
+	var off: Vector3 = target.position() - global_position
+	if move.leap > 0.0 and not _landed and not spent:
+		var ahead: float = off.dot(-global_basis.z)
+		var widest: float = move.reach * sin(deg_to_rad(minf(move.arc_degrees, 180.0)) * 0.5)
+		var aside: bool = absf(off.dot(global_basis.x)) > widest
+		if ahead > (move.reach if aside else 0.0):
+			return
+	_went_by = true
+	if Vector2(off.x, off.z).length() < move.reach + NEAR_THING:
+		target.slip_past()
+
+
+# As it meets the water, or [param at_once].
+func _come_down(at_once: bool = false) -> void:
+	if _came_down or cycle.state != CrabCycle.State.ATTACK \
+			or not (at_once or move.has_met_the_water(cycle.progress)):
+		return
+	_came_down = true
+	came_down.emit(move, to_global(Vector3(move.impact_at.x, 0.0, -move.impact_at.y)))
 
 
 func _cue(state: CrabCycle.State) -> void:
@@ -415,7 +485,12 @@ func _fight(delta: float) -> void:
 		velocity.z = spring.z
 		if not _landed:
 			_land_blow()
+		_go_by()
+	var striking: bool = cycle.state == CrabCycle.State.ATTACK
 	cycle.tick(delta)
+	if striking and cycle.state in [CrabCycle.State.OPENING, CrabCycle.State.WINDUP]:
+		_go_by(true)
+	_come_down()
 	if cycle.state == CrabCycle.State.WINDUP and not cycle.is_following_up() \
 			and cycle.time_in_state < delta * 1.1 \
 			and (distance > move.from_distance or distance < move.least_distance):
@@ -561,6 +636,12 @@ func _stand() -> void:
 	roll += 0.14 * (smoothstep(1.91, 1.99, unfolding) - smoothstep(2.45, 2.85, unfolding))
 	var face: Basis = Basis(Vector3.UP, mask_yaw + thrown_head.x) * Basis(Vector3.BACK, thrown_head.z) \
 			* Basis(Vector3.RIGHT, thrown_head.y) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, 0.08)
+	if stare > 0.0:
+		var line: Vector3 = _model.to_local(stare_at) - head
+		if line.length() > 0.01:
+			var look: Basis = Basis.looking_at(line.normalized()) \
+					* Basis(Vector3.BACK, thrown_head.z * 0.3)
+			face = face.orthonormalized().slerp(look.orthonormalized(), stare)
 	_joints[HIP] = Transform3D(Basis.IDENTITY, hip)
 	_joints[CHEST] = Transform3D(Basis.IDENTITY, chest)
 	_joints[HEAD] = Transform3D(face, head)
@@ -697,7 +778,8 @@ func _draw_body() -> void:
 		_link(hip, knee, 0.098)
 		_link(knee, foot.origin, 0.058)
 		_link(foot.origin, foot.origin + foot.basis.y.normalized() * 0.212, 0.063)
-		_draw_arm(side, shove)
+		if not arms_hidden:
+			_draw_arm(side, shove)
 
 
 func _draw_arm(side: float, shove: Vector3) -> void:
@@ -705,8 +787,11 @@ func _draw_arm(side: float, shove: Vector3) -> void:
 	var elbow: Vector3 = _joints[_limb(side, FORE)].origin + shove * 0.4
 	var hand: Transform3D = _joints[_limb(side, HAND)]
 	var axes: Basis = hand.basis.orthonormalized()
-	var wrist: Vector3 = hand.origin
-	var palm: Vector3 = wrist + axes.y * 0.208
+	var out: float = smoothstep(0.0, 1.0, arms_out)
+	var drawn: Callable = func(at: Vector3) -> Vector3: return shoulder.lerp(at, out)
+	var wrist: Vector3 = drawn.call(hand.origin)
+	elbow = drawn.call(elbow)
+	var palm: Vector3 = drawn.call(hand.origin + axes.y * 0.208)
 	_mist.coil(side, 2, shoulder, elbow)
 	_mist.coil(side, 3, elbow, wrist)
 	_mist.coil(side, 4, wrist.lerp(elbow, 0.14), palm + axes.y * 0.17)
@@ -723,11 +808,17 @@ func _draw_arm(side: float, shove: Vector3) -> void:
 		var last: Transform3D = _joints[_finger(side, i, 3)]
 		var pad: Vector3 = last.origin
 		var claw: Vector3 = pad + last.basis.y.normalized() * TIP
+		var tendon: Vector3 = hand.origin + axes.x * side * float(i - 2) * 0.023 + axes.z * 0.053
+		root = drawn.call(root)
+		knuckle = drawn.call(knuckle)
+		joint = drawn.call(joint)
+		pad = drawn.call(pad)
+		claw = drawn.call(claw)
+		tendon = drawn.call(tendon)
 		knuckle.y = maxf(knuckle.y, under + 0.04)
 		joint.y = maxf(joint.y, under + 0.02)
 		pad.y = maxf(pad.y, under)
 		claw.y = maxf(claw.y, under - 0.012)
-		var tendon: Vector3 = wrist + axes.x * side * float(i - 2) * 0.023 + axes.z * 0.053
 		_span("Digit", tendon, root + axes.z * 0.028, 0.028)
 		_span("Digit", root, knuckle, 0.047)
 		_span("Digit", knuckle, joint, 0.037)

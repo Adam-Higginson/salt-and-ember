@@ -79,7 +79,7 @@ func _ready() -> void:
 
 func _changed(id: StringName, _value: int) -> void:
 	if id in _targets or id in [&"has_cleaning_bag", &"home_cottage_visit", BUCKET,
-			&"home_clean_praised"]:
+			&"home_clean_praised", &"home_twins_asleep"]:
 		_refresh()
 
 
@@ -185,7 +185,10 @@ func _refresh() -> void:
 		_build()
 	for id: StringName in _targets:
 		var dirty: bool = visited and not Game.dialogue.is_set(id)
-		_areas[id].enabled = inside and dirty and owns
+		# Nobody washes a window on the storm night, and the offer would sit on top of
+		# looking out of it (#995). The glass stays as dirty as you left it.
+		_areas[id].enabled = inside and dirty and owns \
+				and not Game.dialogue.is_set(&"home_twins_asleep")
 		_markers[id].hide()
 		var film: ShaderMaterial = _targets[id].material_override as ShaderMaterial
 		film.set_shader_parameter("contact", Vector3(-1, -1, 0))

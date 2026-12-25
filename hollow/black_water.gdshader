@@ -28,6 +28,10 @@ uniform vec2 mark_half;
 uniform float gathered : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 mark_cold : source_color = vec3(0.42, 0.62, 0.8);
 
+// Where blows have come down: x and z, how long ago, and how heavily.
+uniform vec4 shocks[4];
+uniform vec3 foam : source_color = vec3(0.6, 0.71, 0.82);
+
 varying vec3 world;
 
 void vertex() {
@@ -52,6 +56,39 @@ void fragment() {
 		float wave = sin((far - ring) * 26.0) * near * treads[i].w * (1.0 - age / 2.6);
 		slope += out_from / (far + 0.01) * wave * 0.2;
 		shine += max(wave, 0.0) * 0.32;
+	}
+	// One heavy swell going out from a blow, the hole it left, and the broken water in it.
+	float lace = 0.0;
+	float crests = 0.0;
+	float trough = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float age = shocks[i].z;
+		float weight = shocks[i].w;
+		if (age > 1.8 || weight <= 0.0) {
+			continue;
+		}
+		vec2 out_from = at - shocks[i].xy;
+		float far = length(out_from);
+		vec2 away = out_from / (far + 0.01);
+		float torn = texture(field, at * 0.13).r - 0.5;
+		float gone = 1.0 - age / 1.8;
+		float ring = 0.4 + 8.5 * age * (1.0 - 0.18 * age) + torn * 0.7;
+		float wide = 0.3 + 0.4 * weight + age * 0.35;
+		float off = (far - ring) / wide;
+		float swell = exp(-off * off) * weight * gone;
+		slope += away * off * swell * 1.5;
+		// Its face is dark, and its crest thin and broken, with foam dragged in behind.
+		float ragged = off + (texture(field, at * 0.9).r - 0.5) * 1.3;
+		float crest_there = smoothstep(0.16, 0.0, abs(ragged - 0.25))
+				+ 0.45 * smoothstep(0.07, 0.0, abs(ragged + 0.45));
+		crests += crest_there * weight * weight * gone * (0.35 + 0.65 * smoothstep(-0.12, 0.1, torn));
+		trough = max(trough, exp(-(off - 1.0) * (off - 1.0) * 2.0) * weight * gone);
+		float hole = smoothstep(0.5 + 1.3 * weight, 0.0, far) * exp(-age * 7.0) * weight;
+		slope -= away * hole * 1.4;
+		float grain = abs(texture(field, at * 0.62 + away * age * 0.1).r - 0.5)
+				+ 0.6 * abs(texture(field, at * 1.7 - away * age * 0.07).r - 0.5);
+		float patch = smoothstep(0.7 + 1.6 * weight, 0.2, far - age * 0.8 + torn);
+		lace += patch * smoothstep(0.075, 0.01, grain) * weight * gone * gone;
 	}
 	// The water itself trembles there, breaking up whatever it was showing.
 	float trembling = 0.0;
@@ -100,8 +137,10 @@ void fragment() {
 	float misted = pow(smoothstep(mist_begin, mist_end, length(VERTEX)), mist_curve);
 	ALBEDO = vec3(0.0);
 	vec3 both = mix(seen, above, mix(glass_down, glass_along, pow(lean, 1.6)));
+	both *= 1.0 - 0.6 * trough;
 	EMISSION = mix(both + mist * (glance * 0.2 + shine), mist, misted * 0.85);
-	EMISSION += mark_cold * trembling * 0.13;
+	EMISSION += mark_cold * (trembling * 0.13 + min(lace, 1.0) * 0.2);
+	EMISSION += foam * min(crests, 1.0) * 0.36 * (1.0 - misted * 0.5);
 	// The mirror already has the lamps in it.
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

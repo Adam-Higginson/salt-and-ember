@@ -88,8 +88,8 @@ func _run() -> void:
 		return
 	if _opts.size != Vector2i.ZERO:
 		DisplayServer.window_set_size(_opts.size)
-		# The project scales by whole multiples of 480x270; this lets the
-		# picture be exactly the size asked for.
+		# The picture is exactly the size asked for, whatever the project's
+		# own setting.
 		root.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
 	if _opts.hide_ui:
 		for layer: Node in _scene.find_children("*", "CanvasLayer", true, false):

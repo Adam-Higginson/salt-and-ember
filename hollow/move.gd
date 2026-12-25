@@ -37,6 +37,27 @@ const WIDE: float = 100.0
 ## Whether a pan is any answer to it. If not, get out of the way.
 @export var can_parry: bool = true
 
+@export_group("Impact")
+## How heavily it comes down, from 0 to 1, whoever it hits or misses: the ring over the water,
+## the lamps, the sound and the controller. One kind of blow should stand over the rest.
+@export_range(0.0, 1.0) var impact_weight: float = 0.35
+## The frame of the clip it meets the water on, or 0 for the frame the blow lands.
+@export var impact_frame: int = 0
+## Where that is, in metres from its middle: to its right, and ahead.
+@export var impact_at: Vector2 = Vector2(0.0, 1.8)
+## How far it shakes the camera, in metres.
+@export var impact_shake: float = 0.05
+## What it sounds like, one picked each time.
+@export var impact_sounds: Array[AudioStream] = []
+## The wall of water it throws up: how far across from its middle, and how high.
+@export var splash_radius: float = 0.4
+@export var splash_height: float = 0.7
+## How much of a ring it is, in degrees, and how much longer than wide.
+@export var splash_arc: float = 360.0
+@export var splash_stretch: float = 1.0
+## How long the water takes to follow the hand round from its left, in seconds.
+@export var splash_trail: float = 0.0
+
 
 ## Whether [param with_pan] in hand you can knock it aside, or have to get out of its way.
 func must_be_dodged(with_pan: bool) -> bool:
@@ -46,6 +67,12 @@ func must_be_dodged(with_pan: bool) -> bool:
 ## Whether it reaches you however you step aside, so the only way out of it is back.
 func catches_a_sidestep() -> bool:
 	return leap <= 0.0 and arc_degrees > WIDE
+
+
+## Whether, [param through] the attack from 0 to 1, it has met the water.
+func has_met_the_water(through: float) -> bool:
+	return impact_frame <= strike_frame \
+			or lerpf(strike_frame, open_frame, through) >= minf(impact_frame, open_frame - 1)
 
 
 ## Where in the clip, in seconds, it is [param through] a state of the fight, from 0 to 1.

@@ -26,3 +26,18 @@ func _is_handed_one(flags: Array[StringName]) -> void:
 			talk.advance()
 	assert_bool(LampErrand.has_lamp(state)).is_true()
 	assert_bool(store.has_errand(state)).is_false()
+
+
+## You're given the lamp once, by Jo. Clem lighting it at the gate hands you nothing (#995).
+func test_the_gate_lights_your_lamp_without_handing_it_to_you_again() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_lamp")
+	var given: Array[StringName] = []
+	var talk: DialogueRunner = DialogueRunner.new()
+	talk.cue.connect(func(cue: StringName, _args: PackedStringArray) -> void: given.append(cue))
+	assert_bool(talk.start(DialogueLibrary.find(&"wood_gate"), state)).is_true()
+	for step: int in 20:
+		if talk.is_active():
+			talk.advance()
+	assert_bool(state.is_set(LampErrand.LIT)).is_true()
+	assert_array(given).not_contains([&"hold_up"])
