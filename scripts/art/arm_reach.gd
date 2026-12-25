@@ -26,6 +26,17 @@ const BOARD_CURL: Dictionary[String, Vector3] = {
 	"thumb": Vector3(26, 18, 12),
 }
 
+## A hand with nothing to do, joint by joint like [constant BOARD_CURL]: the middle joints bend
+## most and the tips least, and each finger hangs more curled than the one before it. Every joint
+## alike makes a flat board, on everybody, all the time (#1006).
+const RESTING_CURL: Dictionary[String, Vector3] = {
+	"index": Vector3(6, 22, 12),
+	"middle": Vector3(10, 28, 14),
+	"ring": Vector3(14, 32, 16),
+	"pinky": Vector3(16, 33, 16),
+	"thumb": Vector3(6, 14, 18),
+}
+
 ## Blender poses use local offsets from each humanoid bone's rest rotation.
 const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 
@@ -79,7 +90,7 @@ const LAYERS: AnimationLibrary = preload("res://data/art/player_layers.tres")
 ## has them by the humanoid's names ([code]LeftIndexProximal[/code], #290).
 @export var finger_names: Dictionary[String, String] = {}
 ## How far the hand rests closed when the animation has left its fingers
-## alone (a clip with no finger tracks), as a share of a full grip: a relaxed
+## alone (a clip with no finger tracks), as a share of [constant RESTING_CURL]: a relaxed
 ## hand instead of a flat board. A finger an animation does move is left as
 ## it has it.
 @export_range(0.0, 1.0) var relaxed_grip: float = 0.0
@@ -149,8 +160,7 @@ func _process_modification() -> void:
 			var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 			skeleton.set_bone_pose_rotation(bone, rest * _fingers[bone])
 	elif relaxed_grip > 0.0:
-		close_hand(skeleton, side, relaxed_grip * finger_curl, relaxed_grip * thumb_curl,
-				curl_axis, thumb_axis, finger_names, true, easing)
+		rest_hand(skeleton)
 
 
 # Work in the moving chest frame. Let a forward reach pass in front of
@@ -176,6 +186,16 @@ func _clear_sleeve(rig: Skeleton3D) -> void:
 	aim(rig, upper_bone, lower_bone, shoulder + arm + outside * missing, 1.0)
 	if amount > 0.0:
 		aim(rig, lower_bone, hand_bone, rig.to_local(target), amount)
+
+
+## Curls the fingers the animation has left alone as [constant RESTING_CURL] has them.
+func rest_hand(rig: Skeleton3D) -> void:
+	for finger: String in RESTING_CURL:
+		var axis: Vector3 = thumb_axis if finger == "thumb" else curl_axis
+		for joint: int in 3:
+			var name_in_rig: String = _named(finger_names, "%s_0%d%s" % [finger, joint + 1, side])
+			bend(rig, StringName(name_in_rig), deg_to_rad(RESTING_CURL[finger][joint]) * relaxed_grip,
+					axis, true, easing)
 
 
 ## A lighter pinch near the heel of the kitchen knife. Let the index

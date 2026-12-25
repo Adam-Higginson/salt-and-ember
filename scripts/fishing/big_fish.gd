@@ -28,6 +28,8 @@ const SWIM_DEPTH: float = 0.45
 const ROLL_EVERY: float = 5.0
 const ROLL_SECONDS: float = 1.5
 const ROLL_ABOVE: float = 0.16
+## How fast it goes back under if something stops it partway, per second.
+const ROLL_BREAK: float = 9.0
 
 @export var cove: FishingCove
 @export var player: Player3D
@@ -158,10 +160,17 @@ func _roll_over(delta: float) -> void:
 				WaterSplash.make(get_parent(), cove.surface(mouth()), 0.8, false)
 		if _roll >= 1.0:
 			_roll = -1.0
+	if state != State.SWIMMING:
+		var under: float = 1.0 - exp(-ROLL_BREAK * delta)
+		_body.position = _body.position.lerp(Vector3.ZERO, under)
+		_body.rotation = _body.rotation.lerp(Vector3.ZERO, under)
+		return
+	# Level as it starts up, its nose rising and then falling the way its back is going, and
+	# level again by the time it's down.
 	var along: float = maxf(_roll, 0.0)
-	_body.position.y = sin(along * PI) * (SWIM_DEPTH + ROLL_ABOVE)
-	_body.rotation = Vector3(cos(along * PI) * 0.45, 0.0, sin(along * PI) * 0.9) \
-			if _roll >= 0.0 else Vector3.ZERO
+	var up: float = sin(along * PI) * sin(along * PI)
+	_body.position.y = up * (SWIM_DEPTH + ROLL_ABOVE)
+	_body.rotation = Vector3(sin(along * TAU) * 0.45, 0.0, up * 0.9)
 
 
 func _come_back() -> void:

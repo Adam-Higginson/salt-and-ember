@@ -996,6 +996,151 @@ func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> 
 					.is_less(0.001)
 
 
+func test_hips_that_sway_leave_the_feet_where_they_stand() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	add_child(rig)
+	auto_free(rig)
+	rig.set_bone_rest(rig.add_bone("Hips"), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.9, 0.0)))
+	var stands: Animation = Animation.new()
+	stands.length = 1.0
+	for side: String in ["Left", "Right"]:
+		var parent: int = 0
+		var at: Vector3 = Vector3(0.1 if side == "Left" else -0.1, 0.0, 0.0)
+		for part: String in ["UpperLeg", "LowerLeg", "Foot"]:
+			var bone: int = rig.add_bone(side + part)
+			rig.set_bone_parent(bone, parent)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, at))
+			parent = bone
+			at = Vector3(0.0, -0.42, 0.0)
+	rig.reset_bone_poses()
+	for bone: int in rig.get_bone_count():
+		var track: int = stands.add_track(Animation.TYPE_ROTATION_3D)
+		stands.track_set_path(track, NodePath(".:" + rig.get_bone_name(bone)))
+		# Knees a little bent, as people stand.
+		var bent: float = -0.1 if rig.get_bone_name(bone).ends_with("UpperLeg") \
+				else 0.2 if rig.get_bone_name(bone).ends_with("LowerLeg") else 0.0
+		stands.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.RIGHT, bent))
+	var sways: Animation = Animation.new()
+	sways.length = 1.0
+	var moved: int = sways.add_track(Animation.TYPE_POSITION_3D)
+	sways.track_set_path(moved, NodePath(".:Hips"))
+	sways.position_track_insert_key(moved, 0.0, Vector3(0.0, 0.9, 0.0))
+	sways.position_track_insert_key(moved, 1.0, Vector3(0.05, 0.8, -0.07))
+	var sway: Array[Transform3D] = CharacterModel._hip_sway(sways)
+	CharacterModel._stand_under(sways, stands)
+	CharacterModel._sway_over(sways, sway, rig)
+	var feet: Array[Vector3] = []
+	var hips: Array[Vector3] = []
+	for time: float in [0.0, 0.5, 1.0]:
+		for track: int in sways.get_track_count():
+			var bone: int = rig.find_bone(sways.track_get_path(track).get_concatenated_subnames())
+			if sways.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				rig.set_bone_pose_rotation(bone, sways.rotation_track_interpolate(track, time))
+			else:
+				rig.set_bone_pose_position(bone, sways.position_track_interpolate(track, time))
+		hips.append(rig.get_bone_global_pose(0).origin)
+		for foot: String in ["LeftFoot", "RightFoot"]:
+			feet.append(rig.get_bone_global_pose(rig.find_bone(foot)).origin)
+	assert_float(hips[2].distance_to(hips[0])).is_greater(0.08)
+	for i: int in feet.size():
+		assert_float(feet[i].distance_to(feet[i % 2])).is_less(0.004)
+
+
+func test_a_borrowed_clip_folds_the_thumb_less_and_leaves_the_fingers() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	var rest: Quaternion = Quaternion(Vector3.RIGHT, 0.3)
+	var clip: Animation = Animation.new()
+	for joint: String in ["LeftThumbDistal", "LeftIndexProximal"]:
+		rig.set_bone_rest(rig.add_bone(joint), Transform3D(Basis(rest), Vector3.ZERO))
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Body/Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, rest * Quaternion(Vector3.UP, 1.5))
+	CharacterModel.ease_thumbs(clip, rig)
+	assert_float(rest.angle_to(clip.rotation_track_interpolate(0, 0.0))) \
+			.is_equal_approx(1.5 * CharacterModel.THUMB_SHARE, 0.001)
+	assert_float(rest.angle_to(clip.rotation_track_interpolate(1, 0.0))).is_equal_approx(1.5, 0.001)
+
+
+# On a made-up body, so it is checked without the art too.
+func test_a_whole_characters_borrowed_clips_are_fitted_as_they_are_brought_in() -> void:
+	var body_path: String = "user://fitted_body_%d.tscn" % OS.get_process_id()
+	var clips_path: String = "user://fitted_clips_%d.tscn" % OS.get_process_id()
+	var body: Node3D = (load(FIXTURES + "outfit.tscn") as PackedScene).instantiate() as Node3D
+	var rig: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for joint: String in ["Spine", "Chest", "LeftThumbDistal"]:
+		rig.add_bone(joint)
+	_save_scene(body, body_path)
+	var clip: Animation = Animation.new()
+	for joint: String in ["Chest", "LeftThumbDistal"]:
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.UP, 1.0))
+	var library: AnimationLibrary = AnimationLibrary.new()
+	library.add_animation(&"Nod", clip)
+	var held: Node = Node.new()
+	var player: AnimationPlayer = AnimationPlayer.new()
+	player.add_animation_library(&"", library)
+	held.add_child(player)
+	player.owner = held
+	_save_scene(held, clips_path)
+	var parts: CharacterParts = CharacterParts.new()
+	parts.whole = body_path
+	parts.whole_clips = {&"Nod": clips_path}
+	CharacterModel.packs_enabled = true
+	var person: CharacterModel = CharacterModel.new()
+	person.parts_override = parts
+	auto_free(person)
+	add_child(person)
+	await get_tree().process_frame
+
+	var fitted: Animation = (person.find_children("*", "AnimationPlayer", true, false)[0]
+			as AnimationPlayer).get_animation("%s/Nod" % CharacterModel.LIBRARY)
+	var turns: Dictionary[String, float] = {}
+	for track: int in fitted.get_track_count():
+		if fitted.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			turns[fitted.track_get_path(track).get_concatenated_subnames()] = \
+					fitted.rotation_track_interpolate(track, 0.0).get_angle()
+	assert_dict(turns).contains_keys(["Spine"])
+	assert_float(turns["LeftThumbDistal"]).is_equal_approx(CharacterModel.THUMB_SHARE, 0.001)
+	assert_float(turns["Chest"]).is_equal_approx(1.0, 0.001)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
+
+
+func _save_scene(node: Node, path: String) -> void:
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(node)
+	node.free()
+	assert_int(ResourceSaver.save(packed, path)).is_equal(OK)
+
+
+# Needs the real art: nothing to check in CI. A clip that leaves the back unsaid keeps the bend of
+# whichever clip came before it (#1006).
+func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() -> void:
+	CharacterModel.packs_enabled = true
+	for path: String in ["res://data/characters/cast/twin_girl.tres",
+			"res://data/characters/cast/bell_ringer.tres"]:
+		var parts: CharacterParts = load(path) as CharacterParts
+		if not parts.is_whole():
+			continue
+		var person: CharacterModel = CharacterModel.new()
+		person.parts_override = parts
+		auto_free(person)
+		add_child(person)
+		await get_tree().process_frame
+		var animator: AnimationPlayer = person.find_children(
+				"*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		for move: StringName in animator.get_animation_list():
+			var said: PackedStringArray = PackedStringArray()
+			var clip: Animation = animator.get_animation(move)
+			for track: int in clip.get_track_count():
+				said.append(clip.track_get_path(track).get_concatenated_subnames())
+			if said.has("Chest"):
+				assert_bool(said.has("Spine")).override_failure_message(
+						"%s: %s leaves the spine as it finds it" % [path, move]).is_true()
+
+
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
 	for key: StringName in ArmReach.LAYERS.get_animation_list():
 		var clip: Animation = ArmReach.LAYERS.get_animation(key)
@@ -1233,7 +1378,7 @@ func test_after_a_clip_that_closes_the_fingers_one_without_them_ends_relaxed() -
 
 	animator.play("moves/stand", 0.0)
 	animator.advance(0.0)
-	var relaxed: float = CharacterModel.RELAXED_GRIP * CharacterModel.FINGER_CURL
+	var relaxed: float = deg_to_rad(ArmReach.RESTING_CURL["middle"].y) * CharacterModel.RELAXED_GRIP
 	var before: float = 1.4
 	for frame: int in 60:
 		model._ease_fingers(1.0 / 60.0)

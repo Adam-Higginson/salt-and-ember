@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grave_clips as G  # noqa: E402
+import overlap  # noqa: E402
 
 TURNED = 24  # how far the chest is turned to put the hook arm forward, in degrees
 
@@ -43,6 +44,29 @@ FLY = dict(ra=(-0.10, -0.06, 1), rf=(0.04, -0.03, 1), rh=(0.02, 0.0, 1),
            rt=(-0.08, -0.22, -0.97), rs=(-0.04, 0.62, -0.78), ro=(-0.03, 0.5, -0.87),
            bend=-12, twist=-10, lean=0, nod=-46, turn=6, loll=0, tip=72, hips=(0, 0, 0.06))
 
+FLIGHT = 24  # how long the streaming legs take to come round, in frames
+
+
+def streaming(frame):
+    """Drawn out along the line. Each leg kicks at its own moment, its shin trailing the thigh,
+    and the free arm and the head are buffeted after them. The hook arm holds still."""
+    beat = 2 * math.pi * frame / FLIGHT
+
+    def wave(late, size, times=1):
+        return size * math.sin(times * beat - late)
+
+    return dict(FLY, lt=(0.07, -0.05 + wave(0, 0.17), -0.99), ls=(0.03, 0.46 + wave(0.9, 0.17), -0.88),
+                lo=(0.03, 0.30 + wave(1.7, 0.16), -0.95),
+                rt=(-0.08, -0.08 + wave(2.4, 0.13), -0.98), rs=(-0.04, 0.44 + wave(3.4, 0.16), -0.9),
+                ro=(-0.03, 0.36 + wave(4.2, 0.16), -0.93),
+                la=(0.43 + wave(1.2, 0.06), 0.22 + wave(1.6, 0.08), -0.88),
+                lf=(0.34 + wave(2.0, 0.08), 0.08 + wave(2.4, 0.10), -0.94),
+                lh=(0.3 + wave(2.8, 0.1), 0.2 + wave(3.2, 0.12), -0.93),
+                bend=-13 + wave(0.6, 2.2), tip=72 + wave(0, 1.8), twist=-9.5 + wave(0.8, 3),
+                nod=-45 + wave(1.5, 3), turn=6 + wave(2.2, 2.5), loll=wave(2.6, 3),
+                hips=(0, wave(0.3, 0.008), 0.06 + wave(0, 0.012)))
+
+
 # The arm drawn out towards the hook, so arm, launcher and chain are one line.
 HANG = dict(ra=(-0.10, -0.50, 0.80), rf=(0.14, -0.60, 0.76), rh=(0.12, -0.60, 0.78),
             # By one hand, the other launcher out to the side.
@@ -73,25 +97,17 @@ G.CLIPS.update({
         (3, dict(ra=(-0.16, -1, 0.16), rf=(-0.06, -1, 0.10), rh=(0, -1, 0.05),
                  la=(0.62, -0.42, -0.62), lf=(0.40, -0.72, -0.50), lh=(0.3, -0.7, -0.6),
                  lt=(0.10, 0.02, -1), ls=(0.05, 0.34, -0.94), rt=(-0.14, 0.34, -0.93),
-                 rs=(-0.06, 0.62, -0.78), bend=20, twist=14, nod=22, turn=-8, tip=18,
+                 rs=(-0.06, 0.62, -0.78), ro=(-0.2, -0.5, -0.84), bend=20, twist=14, nod=22, turn=-8, tip=18,
                  hips=(0, -0.05, 0.02))),
         (7, dict(FLY, tip=56, nod=-20, bend=-4, la=(0.66, -0.05, -0.75),
-                 lt=(0.08, -0.30, -0.95), ls=(0.03, 0.70, -0.71))),
-        (11, FLY)]),
-    # Drawn out along the line, the legs and the free arm streaming behind.
-    "Hook_Fly": (True, [
-        (0, FLY),
-        (7, dict(lt=(0.07, -0.08, -0.99), ls=(0.03, 0.50, -0.86), rt=(-0.08, -0.06, -0.99),
-                 rs=(-0.04, 0.42, -0.90), la=(0.48, 0.30, -0.82), bend=-15, tip=74,
-                 twist=-7)),
-        (14, dict(lt=(0.07, -0.20, -0.98), ls=(0.03, 0.62, -0.78), rt=(-0.08, 0.08, -0.99),
-                  rs=(-0.04, 0.32, -0.94), la=(0.38, 0.16, -0.91), bend=-11, tip=71,
-                  twist=-12)),
-        (21, FLY)]),
+                 lt=(0.08, -0.30, -0.95), ls=(0.03, 0.70, -0.71), ro=(-0.05, 0.05, -1))),
+        (11, streaming(0))]),
+    "Hook_Fly": (True, [(frame, streaming(frame)) for frame in range(0, FLIGHT + 1, 2)]),
     # The end of the line: he stops and his legs don't. They swing up in front, the knees
     # take it, and he drops to the length of his arms.
     "Hook_Stop": (False, [
-        (0, dict(FLY, tip=50)),
+        (0, dict(FLY, tip=50, lo=(0.03, -0.45, -0.89), ro=(-0.03, -0.45, -0.89),
+                 lf=(0.46, -0.30, -0.84), la=(0.55, -0.05, -0.83))),
         (4, dict(ra=(-0.12, -0.50, 0.86), rf=(0.06, -0.30, 0.95), la=(0.80, -0.50, 0.10),
                  lf=(0.62, -0.75, 0.20), lh=(0.5, -0.8, 0.3), lt=(0.16, -0.84, -0.52),
                  ls=(0.05, -0.42, -0.90), lo=(0.05, -0.72, 0.69), rt=(-0.16, -0.70, -0.70),
@@ -105,9 +121,9 @@ G.CLIPS.update({
         (24, HANG)]),
     "Hook_Hang": (True, [
         (0, HANG),
-        (18, dict(lean=8, twist=10, lt=(0.12, -0.12, -0.99), rt=(-0.04, -0.12, -0.99),
+        (18, dict(lean=8, twist=10, tip=3, lt=(0.12, -0.12, -0.99), rt=(-0.04, -0.12, -0.99),
                   rs=(-0.02, 0.24, -0.97), nod=-10)),
-        (38, dict(lean=2, twist=2, lt=(0.04, -0.24, -0.97), rt=(-0.12, 0.04, -0.99),
+        (38, dict(lean=2, twist=2, tip=-3, lt=(0.04, -0.24, -0.97), rt=(-0.12, 0.04, -0.99),
                   rs=(-0.05, 0.36, -0.93), nod=-16)),
         (56, HANG)]),
     # Up over an edge: haul, a knee over the top, and stand.
@@ -142,6 +158,16 @@ def mirrored(change):
             made[name] = -value if name in ("lean", "twist", "turn", "loll", "roll", "yaw") else value
     return made
 
+
+# Up over the edge he gets one foot on the top, then the other, and stands on them.
+FEET = {"Hook_Climb": {"l": [(0, None), (9, None), (14, 22)], "r": [(0, None), (14, None), (20, 22)]}}
+
+# Aiming and the kick are laid over whatever the body is doing, so they keep their keys.
+for clip in ("Hook_Yank", "Hook_Stop", "Hook_Hang", "Hook_Climb"):
+    loops, keys = G.CLIPS[clip]
+    G.CLIPS[clip] = (loops, overlap.settle(keys, loops, FEET.get(clip), overlap.PULLED))
+    G.SETTLED |= {clip, clip + "_L"}
+G.SETTLED |= {"Hook_Fly", "Hook_Fly_L"}
 
 # As above with the left launcher. Climbing takes both hands, so it needs no other side.
 for clip in ("Hook_Aim", "Hook_Kick", "Hook_Yank", "Hook_Fly", "Hook_Stop", "Hook_Hang"):
