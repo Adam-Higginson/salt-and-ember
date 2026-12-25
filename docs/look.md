@@ -42,6 +42,7 @@ In `character.tres`, group **Shading**:
 ### Shadow softness
 
 - **Shadow Softness** (in **Shading**, 0 to 0.5, default 0.04): how soft the light/shadow edge is on the character. 0 is a hard cut; about 0.1 is a soft painted edge. It also softens cast shadows falling on characters.
+- **Faces take no brush strokes and have their own softer edge** (`face_softness` in the shader, 0.32; #999). The strokes push the edge of the light about, and across a cheek the light grazes they broke into dark blotches that hid the face. It goes by the skin's head and neck bones (`ThirdPartyModel.face_bones`), so it covers everyone, the headgear that moves with the head included; hair and clothes keep the strokes.
 - For shadows in the room, select the `Sun` and change **Shadow > Blur** (default 0.6): higher is softer. Its **Angular Distance** gives physically soft shadows that grow softer with distance, but costs more.
 
 ### Shadow colour

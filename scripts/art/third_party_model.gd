@@ -232,17 +232,18 @@ func _bounds(node: Node, transform_so_far: Transform3D) -> AABB:
 
 
 # Reuses the converted material across surfaces that share the same source.
-func _convert(node: Node, made: Dictionary[BaseMaterial3D, Material]) -> void:
+func _convert(node: Node, made: Dictionary[Array, Material]) -> void:
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
+	var head: Vector2i = face_bones(mesh_node) if style != null else Vector2i.ZERO
 	var override: BaseMaterial3D = null
 	if mesh_node != null:
 		override = mesh_node.material_override as BaseMaterial3D
 	if override != null:
 		# One material over the whole mesh: convert that instead.
-		var whole: Material = made.get(override, null)
+		var whole: Material = made.get([override, head], null)
 		if whole == null:
-			whole = _material_for(override)
-			made[override] = whole
+			whole = _material_for(override, head)
+			made[[override, head]] = whole
 		mesh_node.material_override = whole
 	elif mesh_node != null and mesh_node.mesh != null:
 		for index: int in mesh_node.mesh.get_surface_count():
@@ -253,17 +254,18 @@ func _convert(node: Node, made: Dictionary[BaseMaterial3D, Material]) -> void:
 			# One of our own props has its painted coat on already (PaintedModel).
 			if style == null and mesh_node.get_surface_override_material(index) is ShaderMaterial:
 				continue
-			var converted: Material = made.get(source, null)
+			var converted: Material = made.get([source, head], null)
 			if converted == null:
-				converted = _material_for(source)
-				made[source] = converted
+				converted = _material_for(source, head)
+				made[[source, head]] = converted
 			mesh_node.set_surface_override_material(index, converted)
 	for child: Node in node.get_children():
 		_convert(child, made)
 
 
-# The material a surface painted with [param source] is drawn with.
-func _material_for(source: BaseMaterial3D) -> Material:
+# The material a surface painted with [param source] is drawn with, on a mesh
+# whose head and neck bones are [param head] (see [method face_bones]).
+func _material_for(source: BaseMaterial3D, head: Vector2i) -> Material:
 	if surface != null and style == null:
 		var drawn: ShaderMaterial = surface.duplicate() as ShaderMaterial
 		drawn.set_shader_parameter(&"albedo_texture", source.albedo_texture)
@@ -280,10 +282,49 @@ func _material_for(source: BaseMaterial3D) -> Material:
 	if style == null:
 		return base
 	var material: ShaderMaterial = style.make_material(base)
+	material.set_shader_parameter(&"face_bones", head)
 	if recolour != null:
 		recolour.apply(material)
 	_styled.append(material)
 	return material
+
+
+## Which of [param mesh_node]'s first 64 skin bones are the head, the neck or
+## hang off the head (eyes, hair), as the two bitmasks the character shader
+## reads to keep faces free of brush strokes. Zero for a mesh with no skin or
+## no head.
+static func face_bones(mesh_node: MeshInstance3D) -> Vector2i:
+	if mesh_node == null or mesh_node.skin == null:
+		return Vector2i.ZERO
+	var skeleton: Skeleton3D = mesh_node.get_node_or_null(mesh_node.skeleton) as Skeleton3D
+	if skeleton == null:
+		return Vector2i.ZERO
+	var mask: int = 0
+	var skin: Skin = mesh_node.skin
+	for bind: int in mini(skin.get_bind_count(), 64):
+		var bone: int = skin.get_bind_bone(bind)
+		var named: String = String(skin.get_bind_name(bind))
+		if not named.is_empty():
+			bone = skeleton.find_bone(named)
+		if bone >= 0 and _is_face_bone(skeleton, bone):
+			mask |= 1 << bind
+	# Each half as the signed 32 bits an ivec or uvec uniform takes.
+	return Vector2i(_low_half(mask), _low_half(mask >> 32))
+
+
+static func _is_face_bone(skeleton: Skeleton3D, bone: int) -> bool:
+	if skeleton.get_bone_name(bone).to_lower() == "neck":
+		return true
+	while bone >= 0:
+		if skeleton.get_bone_name(bone).to_lower() == "head":
+			return true
+		bone = skeleton.get_bone_parent(bone)
+	return false
+
+
+static func _low_half(bits: int) -> int:
+	var half: int = bits & 0xFFFFFFFF
+	return half - 0x100000000 if half >= 0x80000000 else half
 
 
 # Puts each piece of the [member outfit] on the model's skeleton: the piece's

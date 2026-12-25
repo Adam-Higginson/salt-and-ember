@@ -144,6 +144,32 @@ func _new_dresser(path: String, fit: Vector3 = Vector3.ZERO,
 	return rig
 
 
+# Faces are kept free of the painted strokes (#999) by their bones.
+func test_the_head_and_neck_bones_of_a_skin_are_marked_as_face() -> void:
+	var skeleton: Skeleton3D = auto_free(Skeleton3D.new())
+	for bone: String in ["Hips", "neck", "Head", "LeftEye", "LeftHand"]:
+		skeleton.add_bone(bone)
+	skeleton.set_bone_parent(1, 0)
+	skeleton.set_bone_parent(2, 1)
+	skeleton.set_bone_parent(3, 2)
+	skeleton.set_bone_parent(4, 0)
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	mesh.skin = Skin.new()
+	for bone: String in ["Hips", "neck", "Head", "LeftEye", "LeftHand"]:
+		mesh.skin.add_named_bind(bone, Transform3D.IDENTITY)
+	skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+
+	# The neck, the head and what hangs off it: binds 1, 2 and 3.
+	assert_that(ThirdPartyModel.face_bones(mesh)).is_equal(Vector2i(0b1110, 0))
+
+
+func test_a_mesh_with_no_skin_has_no_face() -> void:
+	var mesh: MeshInstance3D = auto_free(MeshInstance3D.new())
+
+	assert_that(ThirdPartyModel.face_bones(mesh)).is_equal(Vector2i.ZERO)
+
+
 func test_double_sided_and_stylised_its_back_faces_are_drawn_as_an_inside() -> void:
 	# An islander's hat brim vanished from underneath (#318): the stylised
 	# shader throws away back faces except on cloth.
