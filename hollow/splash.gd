@@ -46,8 +46,9 @@ func prepare(field: Texture2D) -> void:
 	hide()
 
 
-## Draws it with nothing to see, wherever the camera looks.
-func rehearse() -> void:
+## Draws it with nothing to see, near enough to [param at] for a camera there to draw it.
+func rehearse(at: Vector3) -> void:
+	global_position = at
 	_rehearsing = REHEARSAL_FRAMES
 	_set_age(LIFETIME)
 	show()

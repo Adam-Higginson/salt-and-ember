@@ -184,7 +184,7 @@ func enter(player: Player3D, foe: Node3D = null) -> void:
 	if foe is Hollow and not (foe as Hollow).came_down.is_connected(_on_came_down):
 		(foe as Hollow).came_down.connect(_on_came_down)
 	for splash: Splash in _splashes:
-		splash.rehearse()
+		splash.rehearse(global_position)
 	_last_step.clear()
 	_look_up(1000.0)
 	_player.camera_rig.camera.environment = air
@@ -458,7 +458,9 @@ func _on_came_down(blow: HollowMove, at: Vector3) -> void:
 	var way: Vector3 = -_foe.global_basis.z
 	_splashes[_next_shock].burst(blow, at, atan2(-way.x, -way.z))
 	_next_shock = (_next_shock + 1) % SHOCKS
-	_player.camera_rig.shake(blow.impact_shake)
+	# One that hurt you has already thrown the camera back, away from it.
+	if not (_foe as Hollow).drew_blood:
+		_player.camera_rig.shake(blow.impact_shake)
 	if blow.impact_weight >= HEAVY:
 		HookLauncher.rumble(0.35, blow.impact_weight, 0.28)
 

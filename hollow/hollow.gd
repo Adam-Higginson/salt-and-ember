@@ -86,6 +86,8 @@ var _landed: bool = false
 ## Whether this blow has met the water, and whether it has gone by you.
 var _came_down: bool = false
 var _went_by: bool = false
+## Whether this blow has hurt you.
+var drew_blood: bool = false
 var _clips: AnimationPlayer
 var _bones: Skeleton3D
 var _bone_ids: PackedInt32Array = []
@@ -257,6 +259,7 @@ func _on_attacked() -> void:
 	_landed = false
 	_came_down = false
 	_went_by = false
+	drew_blood = false
 	if move.leap <= 0.0:
 		_land_blow()
 		_go_by()
@@ -270,6 +273,10 @@ func _land_blow() -> void:
 	match target.receive_hit(damage, global_position, not move.can_parry):
 		Duellist.Hit.LANDED:
 			_went_by = true
+			drew_blood = true
+			# Nothing more may come of the fight once you're down, so the water has it now.
+			if target.is_down:
+				_come_down(true)
 		Duellist.Hit.PARRIED:
 			_turn_aside()
 			cycle.parry()
@@ -285,22 +292,25 @@ func _turn_aside() -> void:
 
 
 # A blow that came to nothing, as it passes you. Got out of the way of just in time, it is worth
-# the same breath as the briarthorn's.
-func _go_by() -> void:
+# the same breath as the briarthorn's. A leap has gone by once you're no further ahead than it
+# reaches and it still hasn't got you, or when it is [param spent] short of you.
+func _go_by(spent: bool = false) -> void:
 	var target: Duellist = _find_duellist()
-	if _went_by or target == null or cycle.state != CrabCycle.State.ATTACK:
+	if _went_by or target == null or not (spent or cycle.state == CrabCycle.State.ATTACK):
 		return
 	var off: Vector3 = target.position() - global_position
-	if move.leap > 0.0 and not _landed and off.dot(-global_basis.z) > 0.0:
+	if move.leap > 0.0 and not _landed and not spent \
+			and off.dot(-global_basis.z) > move.reach:
 		return
 	_went_by = true
 	if Vector2(off.x, off.z).length() < move.reach + NEAR_THING:
 		target.slip_past()
 
 
-func _come_down() -> void:
+# As it meets the water, or [param at_once].
+func _come_down(at_once: bool = false) -> void:
 	if _came_down or cycle.state != CrabCycle.State.ATTACK \
-			or not move.has_met_the_water(cycle.progress):
+			or not (at_once or move.has_met_the_water(cycle.progress)):
 		return
 	_came_down = true
 	came_down.emit(move, to_global(Vector3(move.impact_at.x, 0.0, -move.impact_at.y)))
@@ -460,7 +470,10 @@ func _fight(delta: float) -> void:
 		if not _landed:
 			_land_blow()
 		_go_by()
+	var striking: bool = cycle.state == CrabCycle.State.ATTACK
 	cycle.tick(delta)
+	if striking and cycle.state in [CrabCycle.State.OPENING, CrabCycle.State.WINDUP]:
+		_go_by(true)
 	_come_down()
 	if cycle.state == CrabCycle.State.WINDUP and not cycle.is_following_up() \
 			and cycle.time_in_state < delta * 1.1 \
