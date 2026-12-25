@@ -11,7 +11,8 @@
 | Gran's thyme | | Follow the bees, then get past the ones guarding it |
 
 ## The launchers (built, #904)
-- **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. After pointing out the three places Clem says only where they are. Walking past them breaks nothing.
+- **Where:** on a lit peg at the mill, a few steps from Nell's door, with one ring in plain view above. The player picks them up; nobody hands them over. Walking past them breaks nothing.
+- **Why anybody takes them (#996):** two rings above the mill put you on the path outside Ivo's, which is the way to the hives. After the journal Clem says so, and passing within 6 m of the peg with empty hands the words above the toolbar say so too. With them in hand nearby, the words say to hold the button and aim at a gold ring. Both stop once the thyme is found. The heather is learned later, at the far end, so the two are never taught together.
 - **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
 - **Routes:** up from the mill to Ivo's cottage, along the path to the bell, and on up to the summit; one ring back up from the garden and one from the hives. Each is at most about 12 m off (the hook reaches 15), and where a landing doesn't show the next ring, a path leads to it. Slides run to the village, the west side and the hives. A missed hop lands on walkable ground. Every third hop ends somewhere worth standing. Every slide has a walk back.
 - **Teasers (built, #908):** three rings 15 to 19 m off (over the mill, over the garden lane, back from the west), so a player wants the longer chain before seeing it for sale.
@@ -38,7 +39,9 @@
 
 ## The bees (#907)
 - The bees that show the way never hurt. A dense swarm sits on the patch. Within about 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.
-- **Smoke:** a bundle of heather lit at the lamp by the hives smokes for about a minute, and bees near it go drowsy. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
+- **Smoke:** a bundle of heather lit at **any lamp or fire** (#996) smokes for about a minute, and bees near it go drowsy. No one lamp is special: Use lights it wherever a flame is in reach, before it would throw it. The pulled heather, the guarded patch, the sting, a swung net and Nell all say that it burns and that smoke makes bees sleepy, and while it's in hand the words above the toolbar say what to do with it. The journal's bees page records it.
+- **Tom's net** swung at the bees gets an answer: they go through the mesh, but smoke slows them.
+- **Once the thyme is found** the honey jars are only looked at, and the hives are no longer asked. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
 - Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
 ## Money (built, #908)
