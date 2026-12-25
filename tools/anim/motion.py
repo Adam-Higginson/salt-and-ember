@@ -4,6 +4,7 @@
     py tools/anim/motion.py film NAME [CLIP ...] --out=FOLDER        # pictures to judge by eye
     py tools/anim/motion.py strip NAME CLIP SECONDS --out=FOLDER     # every frame round one moment
     py tools/anim/motion.py video NAME CLIP --out=FILE.mp4 [--was=PARTS.tres] [--at=SECONDS]
+    py tools/anim/motion.py played FOLDER                            # what the running game did
     py tools/anim/motion.py audit [NAME ...] --out=FOLDER            # check and film a whole cast
 
 NAME is a cast file (data/characters/cast/NAME.tres) or a path to a parts .tres. Every bone is
@@ -12,6 +13,10 @@ fingers (scripts/art/motion_sampler.gd). --raw reads the clip alone.
 
 `video` is a phone-shaped film, front beside side: twice at full speed, then a quarter speed
 round --at. --was is the character with the clip as it was: BEFORE goes above AFTER.
+
+`played` reads what the live game wrote down (py tools/live/live.py send 'bodies {"path":
+"<folder>", "seconds": 8}'): everybody on screen as drawn, after the blends, grips and foot
+planting that no clip has in it. It names the clip that was playing at each fault.
 
 `check` exits 1 if a clip FAILS. A fail is a glitch: a joint jumps in a single frame. A warning
 is a sign of stiff or careless movement, for your eye: no number can say a move is believable.
@@ -70,7 +75,7 @@ class Stop(Exception):
 class Clip:
     """One clip on one character: `at` is frames x bones x 3, `turn` frames x bones x 4."""
 
-    def __init__(self, name, bones, at, turn, fps=30.0, loops=False):
+    def __init__(self, name, bones, at, turn, fps=30.0, loops=False, times=None):
         self.name, self.bones, self.fps, self.loops = name, bones, fps, loops
         self.at, self.turn = np.asarray(at, float), np.asarray(turn, float)
         self.index = {b: i for i, b in enumerate(bones)}
@@ -78,12 +83,18 @@ class Clip:
         # Degrees each joint turns between a frame and the next: frames - 1 x bones.
         self.speed = np.degrees(2 * np.arccos(dots))
         self.speed[self.speed < 0.01] = 0.0
+        self.times, self.playing = None, None
+        if times is not None:
+            # Frames as the game drew them, none quite as long as the next: the turn each would
+            # make in a thirtieth of a second, so a long frame isn't taken for a fast joint.
+            self.times = np.asarray(times, float) - times[0]
+            self.speed /= np.maximum(np.diff(self.times), 1e-3)[:, None] * 30.0
 
     def of(self, bone):
         return self.speed[:, self.index[bone]] if bone in self.index else np.zeros(len(self.speed))
 
     def seconds(self, frame):
-        return round(frame / self.fps, 2)
+        return round(float(self.times[frame]) if self.times is not None else frame / self.fps, 2)
 
 
 def note(level, kind, what, fix, at=None, bone=""):
@@ -398,8 +409,29 @@ def read(folder):
             continue
         size = each["frames"] * len(bones) * 7
         block = data[int(each["start"]):int(each["start"]) + size].reshape(-1, len(bones), 7)
-        clips.append(Clip(each["clip"], bones, block[:, :, :3], block[:, :, 3:], said["fps"], each["loops"]))
+        times = said.get("times")
+        rate = (len(times) - 1) / (times[-1] - times[0]) if times else said["fps"]
+        clip = Clip(each["clip"], bones, block[:, :, :3], block[:, :, 3:], rate, each["loops"], times)
+        clip.playing = said.get("playing")
+        clips.append(clip)
     return clips, missing
+
+
+def played(folder):
+    """What each person did in the running game: 1 if anybody glitched."""
+    failed = False
+    for name in sorted(os.listdir(folder)):
+        if not os.path.isfile(os.path.join(folder, name, "motion.json")):
+            continue
+        for clip in read(os.path.join(folder, name))[0]:
+            notes = judge(clip)
+            for each in notes:
+                if each["at"] is not None and clip.playing:
+                    k = int(np.searchsorted(clip.times, each["at"]).clip(0, len(clip.playing) - 1))
+                    near = clip.playing[max(0, k - 5):k + 3]
+                    each["what"] += " (in %s)" % " into ".join(dict.fromkeys(near))
+            failed = say(clip, notes) == "FAIL" or failed
+    return 1 if failed else 0
 
 
 def parts_of(name):
@@ -484,7 +516,7 @@ def video(name, clip, out, was=None, at=None):
 
 def say(clip, notes):
     worst = "FAIL" if any(n["level"] == "fail" for n in notes) else "warn" if notes else "ok"
-    print("%-5s %s (%.2f s)" % (worst, clip.name, (len(clip.turn) - 1) / clip.fps))
+    print("%-5s %s (%.2f s)" % (worst, clip.name, clip.seconds(len(clip.turn) - 1)))
     for each in notes:
         print("      %s: %s\n            %s" % (each["level"], each["what"], each["fix"]))
     return worst
@@ -493,7 +525,7 @@ def say(clip, notes):
 def main(words):
     options = dict(w[2:].split("=", 1) for w in words if w.startswith("--") and "=" in w)
     plain = [w for w in words if not w.startswith("--")]
-    if not plain or plain[0] not in ("check", "film", "strip", "video", "audit") or (plain[0] != "audit" and len(plain) < 2):
+    if not plain or plain[0] not in ("check", "film", "strip", "video", "played", "audit") or (plain[0] != "audit" and len(plain) < 2):
         print(__doc__)
         return 2
     what, rest, out = plain[0], plain[1:], options.get("out")
@@ -507,6 +539,8 @@ def main(words):
         video(rest[0], rest[1], out, options.get("was"), float(options["at"]) if "at" in options else None)
         print("film: %s" % out)
         return 0
+    if what == "played":
+        return played(rest[0])
     failed = False
     names = rest[:1] if what != "audit" else rest or sorted(
         f[:-5] for f in os.listdir(os.path.join(ROOT, "data/characters/cast")) if f.endswith(".tres"))

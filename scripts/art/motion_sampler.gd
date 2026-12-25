@@ -93,11 +93,13 @@ static func bones_of(rig: Skeleton3D) -> Array[Dictionary]:
 
 
 ## Where every bone is now, seven numbers each: see the class's own words.
-static func pose_of(rig: Skeleton3D) -> PackedFloat32Array:
+## [param in_world] gives the places in the world instead, so a foot that skates shows.
+static func pose_of(rig: Skeleton3D, in_world: bool = false) -> PackedFloat32Array:
 	var out: PackedFloat32Array = PackedFloat32Array()
 	var size: float = rig.global_basis.get_scale().x
 	for bone: int in rig.get_bone_count():
-		var at: Vector3 = rig.get_bone_global_pose(bone).origin * size
+		var at: Vector3 = rig.get_bone_global_pose(bone).origin
+		at = rig.global_transform * at if in_world else at * size
 		var turn: Quaternion = rig.get_bone_pose_rotation(bone)
 		out.append_array(PackedFloat32Array([at.x, at.y, at.z, turn.x, turn.y, turn.z, turn.w]))
 	return out

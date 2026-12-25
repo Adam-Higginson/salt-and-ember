@@ -183,6 +183,23 @@ class Feet(unittest.TestCase):
         self.assertIn("stiff toes", self.leg(lift, lambda f: (0, 0.02, 0.15)))
 
 
+class Played(unittest.TestCase):
+    """Frames as a running game draws them, some twice as long as others."""
+    TIMES = np.cumsum([0.017 + 0.017 * (f % 3 == 0) for f in range(60)])
+
+    def drawn(self, told):
+        made = clip({"RightLowerLeg": told})
+        return M.jumps(M.Clip("Played", BONES, made.at, made.turn, 45.0, times=list(self.TIMES)))
+
+    def test_a_long_frame_is_not_taken_for_a_jump(self):
+        self.assertEqual(self.drawn(lambda f: 300 * self.TIMES[f]), [])
+
+    def test_a_pop_between_two_drawn_frames_is(self):
+        found = self.drawn(lambda f: 0 if f < 30 else 60)
+        self.assertEqual([n["bone"] for n in found], ["RightLowerLeg"])
+        self.assertAlmostEqual(found[0]["at"], self.TIMES[29] - self.TIMES[0], places=2)
+
+
 class Film(unittest.TestCase):
     def test_it_shows_every_frame_twice_then_slows_round_the_fault(self):
         shown = M.slowly(60, 30, 1.0)
