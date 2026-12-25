@@ -28,7 +28,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb",
-&"Hello": "res://assets/third_party/characters/nell_rebuilt/hello.glb",
+&"Hello": "res://assets/third_party/characters/islanders/clips/mended/Hello.glb",
 &"Bench_Bowl": "res://assets/third_party/characters/nell/clips/approved/Bench_Bowl.glb",
 &"Bench_Light": "res://assets/third_party/characters/nell/clips/approved/Bench_Light.glb",
 &"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb",
@@ -42,7 +42,7 @@ whole_clips = Dictionary[StringName, String]({
 whole_clip_names = Dictionary[StringName, String]({
 &"Idle": "Long_Breathe_and_Look_Around",
 &"Call_Out": "Idle_Rail_Call",
-&"Hello": "Nell_Hello",
+&"Hello": "Animation",
 &"Bench_Bowl": "Animation",
 &"Bench_Light": "Animation",
 &"Bench_Light_Down": "Animation",

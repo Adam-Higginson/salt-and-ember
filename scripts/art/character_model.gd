@@ -126,8 +126,8 @@ const PROFILE_FINGERS: Dictionary[String, String] = {
 	"thumb_02_r": "RightThumbProximal", "thumb_03_r": "RightThumbDistal",
 }
 ## How far a whole character's closed hand is bent when nothing is held, a
-## relaxed grip (a Meshy clip has no finger tracks), as a share of a full grip.
-const RELAXED_GRIP: float = 0.3
+## relaxed grip (a Meshy clip has no finger tracks), as a share of [constant ArmReach.RESTING_CURL].
+const RELAXED_GRIP: float = 1.0
 ## How fast fingers left bent come back to rest once nothing moves them.
 const FINGER_EASE: float = 12.0
 ## Which way each finger bone of a whole character turns to close, in its own
@@ -173,11 +173,15 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.
 const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
+## How much of the thumb's fold is kept from a clip made on somebody else's hand.
+const THUMB_SHARE: float = 0.5
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
 ]
+## How many keys a second the hips and legs are given when a clip sways them.
+const SWAY_FPS: float = 30.0
 ## How high the hips are that a backflip turns about, in metres, when the
 ## skeleton doesn't say.
 const FLIP_PIVOT_HEIGHT: float = 0.7
@@ -2551,6 +2555,12 @@ func _fit_whole_clip(clip: Animation, hips_at: Vector3, motion: float) -> void:
 # import drops a track that never moves, so a leg the clip leaves still has no
 # track at all: it's given one, or it would stay where the last step left it.
 static func _stand_under(move: Animation, idle: Animation) -> void:
+	# The mannequin's own left hand is flat. Without its tracks the hand rests as it does standing.
+	for track: int in range(move.get_track_count() - 1, -1, -1):
+		var finger: String = String(move.track_get_path(track).get_concatenated_subnames())
+		if finger.begins_with("Left") and PROFILE_FINGERS.values().has(finger) \
+				and idle.find_track(move.track_get_path(track), move.track_get_type(track)) < 0:
+			move.remove_track(track)
 	for source: int in idle.get_track_count():
 		var bone: String = String(idle.track_get_path(source).get_concatenated_subnames())
 		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
@@ -2568,6 +2578,150 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 			continue
 		for key: int in move.track_get_key_count(track):
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+
+
+# How far a clip's hips have gone from its first frame, frame by frame at 30 a second, in shares
+# of the hips' height. Empty for one that keeps them still.
+static func _hip_sway(clip: Animation) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	var turn: int = -1
+	var place: int = -1
+	for track: int in clip.get_track_count():
+		if String(clip.track_get_path(track).get_concatenated_subnames()) == "Hips":
+			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				turn = track
+			elif clip.track_get_type(track) == Animation.TYPE_POSITION_3D:
+				place = track
+	if turn < 0 and place < 0:
+		return out
+	var from: Basis = Basis(clip.rotation_track_interpolate(turn, 0.0)) if turn >= 0 else Basis.IDENTITY
+	var start: Vector3 = clip.position_track_interpolate(place, 0.0) if place >= 0 else Vector3.ZERO
+	for frame: int in roundi(clip.length * SWAY_FPS) + 1:
+		var at: float = minf(frame / SWAY_FPS, clip.length)
+		var now: Basis = Basis(clip.rotation_track_interpolate(turn, at)) if turn >= 0 \
+				else Basis.IDENTITY
+		var here: Vector3 = clip.position_track_interpolate(place, at) if place >= 0 else Vector3.ZERO
+		out.append(Transform3D(now * from.inverse(), here - start))
+	return out
+
+
+# Moves the hips of somebody standing still by [param sway], and bends their own legs to it so
+# their feet stay where they stand (#1006). A leg can't stretch: the hips come down instead.
+static func _sway_over(move: Animation, sway: Array[Transform3D], rig: Skeleton3D) -> void:
+	var hips: int = rig.find_bone("Hips")
+	if sway.is_empty() or hips < 0:
+		return
+	var motion: float = rig.motion_scale if rig.motion_scale > 0.0 else 1.0
+	var stood: Transform3D = Transform3D(Basis(_first_turn(move, rig, "Hips")),
+			_first_place(move, rig, motion))
+	var legs: Array[PackedInt32Array] = []
+	var feet: Array[Transform3D] = []
+	var knees: Array[Vector3] = []
+	for side: String in ["Left", "Right"]:
+		var leg: PackedInt32Array = PackedInt32Array()
+		var at: Transform3D = stood
+		for part: String in ["UpperLeg", "LowerLeg", "Foot"]:
+			var bone: int = rig.find_bone(side + part)
+			if bone < 0:
+				return
+			leg.append(bone)
+			at *= Transform3D(Basis(_first_turn(move, rig, side + part)), rig.get_bone_rest(bone).origin)
+			if part == "LowerLeg":
+				knees.append(at.origin)
+		legs.append(leg)
+		feet.append(at)
+	var keys: Array[Array] = []
+	for change: Transform3D in sway:
+		var now: Transform3D = Transform3D(change.basis * stood.basis, stood.origin + change.origin * motion)
+		for again: int in 4:
+			for side: int in 2:
+				var hip: Vector3 = now * rig.get_bone_rest(legs[side][0]).origin
+				var spare: float = _leg_length(rig, legs[side]) * 0.999 - hip.distance_to(feet[side].origin)
+				now.origin.y += minf(spare, 0.0) * 1.05
+		var turns: Array[Quaternion] = [now.basis.get_rotation_quaternion()]
+		for side: int in 2:
+			turns.append_array(_bent_leg(rig, legs[side], now, stood, knees[side], feet[side], move))
+		keys.append([now.origin / motion, turns])
+	var names: PackedStringArray = ["Hips"]
+	for leg: PackedInt32Array in legs:
+		for bone: int in leg:
+			names.append(rig.get_bone_name(bone))
+	for part: int in names.size():
+		var track: int = _cleared(move, names[part], Animation.TYPE_ROTATION_3D)
+		if track < 0:
+			continue
+		for frame: int in keys.size():
+			var turns: Array[Quaternion] = keys[frame][1]
+			move.rotation_track_insert_key(track, minf(frame / SWAY_FPS, move.length), turns[part])
+	var place: int = _cleared(move, "Hips", Animation.TYPE_POSITION_3D)
+	for frame: int in keys.size() if place >= 0 else 0:
+		var here: Vector3 = keys[frame][0]
+		move.position_track_insert_key(place, minf(frame / SWAY_FPS, move.length), here)
+
+
+# The turns of a thigh, a shin and a foot that keep [param foot] where it is under hips at [param now].
+static func _bent_leg(rig: Skeleton3D, leg: PackedInt32Array, now: Transform3D, stood: Transform3D,
+		knee: Vector3, foot: Transform3D, move: Animation) -> Array[Quaternion]:
+	var hip: Vector3 = now * rig.get_bone_rest(leg[0]).origin
+	var thigh: float = rig.get_bone_rest(leg[1]).origin.length()
+	var shin: float = rig.get_bone_rest(leg[2]).origin.length()
+	var way: Vector3 = foot.origin - hip
+	var far: float = clampf(way.length(), absf(thigh - shin) + 0.001, (thigh + shin) * 0.9999)
+	way = way.normalized()
+	# The knee keeps to the side it was on, which for a straight leg is ahead of them.
+	var was: Vector3 = stood * rig.get_bone_rest(leg[0]).origin
+	var out: Vector3 = knee - was.lerp(foot.origin, thigh / (thigh + shin))
+	out = out.normalized() * minf(out.length() * 40.0, 1.0) + foot.basis.y.slide(Vector3.UP).normalized() * 0.2
+	out = out.slide(way).normalized()
+	var along: float = (thigh * thigh - shin * shin + far * far) / (2.0 * far)
+	var bent: Vector3 = hip + way * along + out * sqrt(maxf(thigh * thigh - along * along, 0.0))
+	var upper: Basis = stood.basis * Basis(_first_turn(move, rig, rig.get_bone_name(leg[0])))
+	var lower: Basis = upper * Basis(_first_turn(move, rig, rig.get_bone_name(leg[1])))
+	var new_upper: Basis = Basis(Quaternion((knee - was).normalized(), (bent - hip).normalized())) * upper
+	var new_lower: Basis = Basis(Quaternion((foot.origin - knee).normalized(),
+			(foot.origin - bent).normalized())) * lower
+	return [(now.basis.inverse() * new_upper).get_rotation_quaternion(),
+			(new_upper.inverse() * new_lower).get_rotation_quaternion(),
+			(new_lower.inverse() * foot.basis).get_rotation_quaternion()]
+
+
+static func _leg_length(rig: Skeleton3D, leg: PackedInt32Array) -> float:
+	return rig.get_bone_rest(leg[1]).origin.length() + rig.get_bone_rest(leg[2]).origin.length()
+
+
+static func _track_of(clip: Animation, bone: String, type: Animation.TrackType) -> int:
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) == type \
+				and String(clip.track_get_path(track).get_concatenated_subnames()) == bone:
+			return track
+	return -1
+
+
+# The bone's track with its keys taken out, made if there is none. -1 if no track says where the body is.
+static func _cleared(clip: Animation, bone: String, type: Animation.TrackType) -> int:
+	var track: int = _track_of(clip, bone, type)
+	if track < 0:
+		var other: int = _track_of(clip, "Hips", Animation.TYPE_ROTATION_3D)
+		if other < 0:
+			return -1
+		track = clip.add_track(type)
+		clip.track_set_path(track, NodePath("%s:%s" % [
+				clip.track_get_path(other).get_concatenated_names(), bone]))
+	for key: int in range(clip.track_get_key_count(track) - 1, -1, -1):
+		clip.track_remove_key(track, key)
+	return track
+
+
+static func _first_turn(clip: Animation, rig: Skeleton3D, bone: String) -> Quaternion:
+	var track: int = _track_of(clip, bone, Animation.TYPE_ROTATION_3D)
+	return clip.rotation_track_interpolate(track, 0.0) if track >= 0 \
+			else rig.get_bone_rest(rig.find_bone(bone)).basis.get_rotation_quaternion()
+
+
+static func _first_place(clip: Animation, rig: Skeleton3D, motion: float) -> Vector3:
+	var track: int = _track_of(clip, "Hips", Animation.TYPE_POSITION_3D)
+	return clip.position_track_interpolate(track, 0.0) * motion if track >= 0 \
+			else rig.get_bone_rest(rig.find_bone("Hips")).origin
 
 
 # A start (#949) is made from one mannequin's stance. Played from the body's own,
@@ -2653,10 +2807,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
-		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
-				run_animation, parry_animation, charge_animation, strike_animation,
-				&"Jump_Start", &"NinjaJump_Start", &"Roll"] or anim_name.begins_with("Sword_")):
-			complete_spine(clip, skeleton)
+		# Every clip, for everybody: any of them can follow one that bends the back.
+		complete_spine(clip, skeleton)
+		# A grip made for this character's own hand stays as it was made.
+		if not path.contains("/clips/approved/") and (player == null or anim_name == &"Hit_Chest"):
+			ease_thumbs(clip, skeleton)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
@@ -2679,7 +2834,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	if library.has_animation(&"Idle"):
 		for move: StringName in OVER_STANDING:
 			if library.has_animation(move):
-				_stand_under(library.get_animation(move), library.get_animation(&"Idle"))
+				var moved: Animation = library.get_animation(move)
+				var sway: Array[Transform3D] = _hip_sway(moved)
+				_stand_under(moved, library.get_animation(&"Idle"))
+				_sway_over(moved, sway, skeleton)
 	if library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):
@@ -2739,6 +2897,22 @@ static func drop_fingers(clip: Animation) -> void:
 	for track: int in range(clip.get_track_count() - 1, -1, -1):
 		if fingers.has(String(clip.track_get_path(track).get_concatenated_subnames())):
 			clip.remove_track(track)
+
+
+## A borrowed clip folds the thumb as its own hand could: 86 degrees at the tip, which tears
+## these hands' skin (#1006). Each joint goes [constant THUMB_SHARE] of the way from its rest.
+static func ease_thumbs(clip: Animation, rig: Skeleton3D) -> void:
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+		var bone: int = rig.find_bone(joint)
+		if bone < 0 or not joint.contains("Thumb"):
+			continue
+		var rest: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		for key: int in clip.track_get_key_count(track):
+			var turn: Quaternion = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, rest.slerp(turn, THUMB_SHARE))
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit

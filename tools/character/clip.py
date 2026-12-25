@@ -1,6 +1,7 @@
 """The animation artist (#426): a new body clip for an approved character, judged before it counts.
 
     python tools/character/clip.py add NAME CLIP SOURCE [--take=ANIM] [--kind=KIND] [--travels]
+                                                  [--jump-ok=REASON]
     python tools/character/clip.py list NAME
     python tools/character/clip.py watch NAME NNN
     python tools/character/clip.py approve NAME NNN [--expect=REVISION] [--replace]
@@ -22,6 +23,10 @@ carries the character somewhere (a walk), so planted feet may move.
 failed its checks or whose character has since been replaced, and replaces an existing clip of
 that name only with --replace (the user's say-so). On failure the cast file and the clips are
 as they were.
+
+Every joint is also read on every frame (tools/anim/motion.py, #1006): one that jumps in a single
+frame fails the candidate. --jump-ok says why a jump is meant (a mechanical doll, say); the
+reason is kept in source.json and shown with the checks.
 
 The numbers and what they mean are in docs/characters.md ("Animating a character") and the
 animation-artist skill. The checks themselves are scripts/art/clip_check.gd.
@@ -187,6 +192,29 @@ def measure_clip(parts, clip, travels):
     return found
 
 
+def flow_of(parts, clip):
+    """What tools/anim/motion.py says of the clip on every frame: a list of its notes."""
+    folder = os.path.join(C.ROOT, "tools", "anim")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import motion
+    try:
+        clips, _missing = motion.sample(C.at(parts), [clip])
+    except motion.Stop as wrong:
+        raise C.Stop(str(wrong))
+    return motion.judge(clips[0])
+
+
+def flow_checks(notes, jump_ok=None):
+    """Those notes as checks. A jump with a reason is a warning that carries the reason."""
+    out = []
+    for each in notes:
+        meant = each["level"] == "fail" and each.get("kind") == "jump" and jump_ok
+        out.append({"level": "warn" if meant else each["level"],
+                    "what": each["what"] + (" (meant: %s)" % jump_ok if meant else ""), "fix": each["fix"]})
+    return out or [{"level": "ok", "what": "No joint jumps, freezes or skates", "fix": ""}]
+
+
 def take_sheet(parts, clip, evidence):
     """The character in the clip at FRAMES moments, laid out as one sheet. Not headless."""
     import tempfile
@@ -216,7 +244,7 @@ def approved_ready(name):
     return cast, C.revision_of(approved)
 
 
-def add(name, clip, source, take=None, kind=None, travels=False):
+def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None):
     if not CLIP_NAME.match(clip):
         raise C.Stop("a clip's name is letters, digits and underscores, starting with a letter: %r" % clip)
     if not os.path.isfile(source):
@@ -233,7 +261,7 @@ def add(name, clip, source, take=None, kind=None, travels=False):
     # From here the folder is kept whatever happens: a failed candidate is for looking at, and
     # `approve` refuses it (no checks.json) until it is built again.
     C.write_json(C.at(folder + "/source.json"), {
-        "clip": clip, "take": take or "", "kind": kind, "travels": travels, "source": os.path.abspath(source),
+        "clip": clip, "take": take or "", "kind": kind, "travels": travels, "jump_ok": jump_ok or "", "source": os.path.abspath(source),
         "source_sha": C.sha(source)[:16], "character": character,
         "built": datetime.datetime.now().isoformat(timespec="seconds")})
     to_glb(source, folder + "/clip.glb")
@@ -257,6 +285,8 @@ def add(name, clip, source, take=None, kind=None, travels=False):
     elif take and take not in animations:
         checks.insert(0, {"level": "fail", "what": "The file has no clip called %s (it has %s)" % (take, ", ".join(animations)),
                           "fix": "Use one of those names with --take."})
+    if found.get("found", True):
+        checks += flow_checks(flow_of(parts, clip), jump_ok)
     try:
         take_sheet(parts, clip, folder + "/evidence")
     except C.Stop as wrong:
@@ -391,7 +421,8 @@ def main(words):
     valued = {word.split("=", 1)[0]: word.split("=", 1)[1] for word in flags if "=" in word}
     try:
         if command == "add" and len(rest) == 3:
-            add(*rest, take=valued.get("--take"), kind=valued.get("--kind"), travels="--travels" in flags)
+            add(*rest, take=valued.get("--take"), kind=valued.get("--kind"), travels="--travels" in flags,
+                jump_ok=valued.get("--jump-ok"))
         elif command == "list" and len(rest) == 1:
             listing(rest[0])
         elif command == "watch" and len(rest) == 2:

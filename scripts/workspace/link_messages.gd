@@ -117,6 +117,10 @@ const LOOK: String = "salt_ember:look"
 ## answered with [code]{from, spots}[/code], each spot
 ## [code]{at, seen, of, blocked_by}[/code], worst first, or [code]{error}[/code].
 const SIGHTLINE: String = "salt_ember:sightline"
+## Both ways: writes down how everybody on screen moves for a while (#1006, see
+## [BodyRecorder]): [code]{path: folder, seconds}[/code]; answered at once with
+## [code]{people, seconds, path}[/code] or [code]{error}[/code].
+const BODIES: String = "salt_ember:bodies"
 ## Game to editor: the game has booted and can be asked for things.
 const READY: String = "salt_ember:ready"
 ## Game to editor: a shot asked for is up.

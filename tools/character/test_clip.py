@@ -48,13 +48,15 @@ def read(path):
 class Store(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
-        self.saved = (character.ROOT, clip.bring_in, clip.measure_clip, clip.take_sheet, clip.to_glb)
+        self.saved = (character.ROOT, clip.bring_in, clip.measure_clip, clip.take_sheet, clip.to_glb, clip.flow_of)
         character.ROOT = self.folder.name
         self.out, sys.stdout = sys.stdout, io.StringIO()
         self.fail_import = False
         self.report = {"checks": [{"level": "ok", "what": "fine", "fix": ""}], "animations": ["Armature|Pull"]}
         clip.bring_in = self.fake_bring_in
         clip.measure_clip = lambda parts, name, travels: self.report
+        self.flow = []
+        clip.flow_of = lambda parts, name: self.flow
         clip.take_sheet = lambda parts, name, evidence: put(character.at(evidence + "/sheet.png"), "png")
         clip.to_glb = lambda source, out: put(character.at(out), "glb:" + read(source))
         put(character.at("data/characters/cast/ada.tres"), CAST)
@@ -63,7 +65,7 @@ class Store(unittest.TestCase):
         put(self.source, "motion")
 
     def tearDown(self):
-        character.ROOT, clip.bring_in, clip.measure_clip, clip.take_sheet, clip.to_glb = self.saved
+        character.ROOT, clip.bring_in, clip.measure_clip, clip.take_sheet, clip.to_glb, clip.flow_of = self.saved
         sys.stdout = self.out
         self.folder.cleanup()
 
@@ -121,6 +123,28 @@ class CastFile(unittest.TestCase):
 
 
 class Adding(Store):
+    JUMP = {"level": "fail", "kind": "jump", "what": "RightLowerLeg jumps 111 degrees", "fix": "Look."}
+
+    def test_a_clip_with_a_joint_that_jumps_cannot_be_approved(self):
+        self.flow = [self.JUMP]
+        with self.assertRaises(character.Stop):
+            self.add()
+        with self.assertRaises(character.Stop):
+            clip.approve("ada", "001")
+
+    def test_a_jump_that_is_meant_needs_its_reason_and_keeps_it(self):
+        self.flow = [self.JUMP]
+        self.add(jump_ok="a clockwork doll")
+        folder = character.at(BASE + "/clips/candidates/001/")
+        self.assertIn("a clockwork doll", read(folder + "checks.json"))
+        self.assertEqual(json.loads(read(folder + "source.json"))["jump_ok"], "a clockwork doll")
+        clip.approve("ada", "001")
+
+    def test_a_reason_for_a_jump_excuses_nothing_else(self):
+        self.flow = [self.JUMP, {"level": "fail", "kind": "torn", "what": "The left thumb is wrenched", "fix": "Look."}]
+        with self.assertRaises(character.Stop):
+            self.add(jump_ok="a clockwork doll")
+
     def test_makes_a_numbered_candidate_with_everything_in_it(self):
         number = self.add()
         self.assertEqual(number, "001")

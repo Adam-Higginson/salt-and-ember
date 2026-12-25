@@ -21,6 +21,12 @@ The body faces -Y with its left at +X. A hand is said by where the wrist is (met
 fingers point and the way the thumb points; `held` is how far it follows that (0: the idle's own
 hand). The thumb's way is also the way a handle in it points, so it tips a can. `bend` leans the
 back forward, `turn` turns it to their left, `nod` looks down, `look` turns the head, in degrees.
+
+The weight is said too, or the arms work on a statue (#1006): `over` shifts the hips to their left,
+`back` behind them and `down` towards the floor, in metres, `hips` turns them to their left and
+`tip` drops the left side, in degrees. The game lays that over the character's own stance and bends
+their own legs to it, feet where they were (CharacterModel._sway_over). It measures from the first
+frame, so start near nothing. The hips go before the hand: their keys are a little earlier.
 """
 
 import math
@@ -33,7 +39,10 @@ from mathutils import Matrix, Quaternion, Vector
 FPS = 30
 IDLE = "Idle_Loop"
 BACK = ("spine_01", "spine_02", "spine_03")
-BODY = dict(bend=0.0, turn=0.0, nod=0.0, look=0.0)
+WEIGHT = ("over", "back", "down", "hips", "tip")
+BODY = dict(bend=0.0, turn=0.0, nod=0.0, look=0.0, **{k: 0.0 for k in WEIGHT})
+# How far ahead of the hands the hips are, in seconds.
+LEAD = .10
 NO_HAND = dict(held=0.0, wrist=(-.3, -.1, .95), fingers=(0, 0, -1), thumb=(0, -1, 0), elbow=(0, 0, 0))
 
 
@@ -42,9 +51,9 @@ def wave():
     keys = [(0, {}, {}), (.12, {}, dict(NO_HAND))]
     for at, swing in ((.62, 4), (.86, -24), (1.12, 20), (1.38, -22), (1.62, 6)):
         a = math.radians(swing)
-        keys.append((at, dict(look=0, nod=-4, turn=-3), dict(up, fingers=(-math.sin(a), -.12, math.cos(a)),
+        keys.append((at, dict(look=0, nod=-4, turn=-3, over=.030 - .008 * math.sin(a), down=.010, hips=2, tip=3), dict(up, fingers=(-math.sin(a), -.12, math.cos(a)),
                 thumb=(math.cos(a), 0, math.sin(a)), wrist=(-.50 - .06 * math.sin(a), -.20, 1.50))))
-    keys.append((2.2, dict(nod=0, turn=0), dict(NO_HAND)))
+    keys.append((2.2, dict(nod=0, turn=0, over=0, down=0, hips=0, tip=0), dict(NO_HAND)))
     keys.append((2.35, {}, dict(NO_HAND)))
     return False, keys
 
@@ -55,16 +64,19 @@ def water():
         return dict(held=1.0, wrist=(-.24 + across, -.47, height), elbow=(-1, .3, .1),
                 fingers=(0, math.sin(t), -math.cos(t)), thumb=(across * .8, -math.cos(t), -math.sin(t)))
     return True, [
-        (0, dict(bend=17, nod=26, turn=-6, look=0), hand(-.05, 20)),
-        (1.3, dict(bend=20, nod=30, turn=0), hand(.02, 31, .93)),
-        (2.6, dict(bend=18, nod=28, turn=7), hand(.09, 28, .92)),
-        (4.1, dict(bend=20, nod=30, turn=0), hand(.02, 31, .93)),
-        (None, dict(bend=17, nod=26, turn=-6), hand(-.05, 20))]
+        (0, dict(bend=17, nod=26, turn=-6, look=0, over=-.022, down=.004, hips=-3), hand(-.05, 20)),
+        (1.3, dict(bend=20, nod=30, turn=0, over=.004, down=.018, back=.012, hips=0), hand(.02, 31, .93)),
+        (2.6, dict(bend=18, nod=28, turn=7, over=.036, down=.006, back=0, hips=4, tip=2), hand(.09, 28, .92)),
+        (4.1, dict(bend=20, nod=30, turn=0, over=.010, down=.018, back=.012, hips=0, tip=0), hand(.02, 31, .93)),
+        (None, dict(bend=17, nod=26, turn=-6, over=-.022, down=.004, back=0, hips=-3), hand(-.05, 20))]
 
 
 def take_up():
-    return False, [(0, {}, {}), (.45, dict(bend=34, nod=30, turn=-9), {}), (.72, dict(bend=35, nod=30, turn=-9), {}),
-            (1.3, dict(bend=0, nod=0, turn=0), {})]
+    return False, [(0, {}, {}), (.45, dict(bend=34, nod=30, turn=-9, over=-.022, back=.075, down=.085, hips=-5), {}),
+            (.72, dict(bend=35, nod=30, turn=-9, over=-.026, back=.080, down=.095), {}),
+            # The legs bring it up, then the back.
+            (1.0, dict(bend=17, nod=18, turn=-4, over=-.010, back=.025, down=.020, hips=-2), {}),
+            (1.3, dict(bend=0, nod=0, turn=0, over=0, back=0, down=0, hips=0), {})]
 
 
 def sweep():
@@ -78,11 +90,11 @@ def sweep():
         wrist = top - up * .42 - fingers * .08 - up.cross(fingers) * .03
         return dict(held=1.0, wrist=tuple(wrist), fingers=tuple(fingers), thumb=tuple(up), elbow=(-1, .5, -.4))
     return True, [
-        (0, dict(bend=12, nod=22, turn=-9, look=-4), hand(-.46, .74)),
-        (.75, dict(bend=15, nod=26, turn=5, look=2), hand(.12, .84)),
-        (1.0, dict(turn=8, look=4), hand(.22, .82, .05)),
-        (1.55, dict(bend=12, nod=22, turn=-6, look=-3), hand(-.38, .72, .09)),
-        (None, dict(turn=-9, look=-4), hand(-.46, .74))]
+        (0, dict(bend=12, nod=22, turn=-9, look=-4, over=-.030, down=.012, hips=-6, tip=-2), hand(-.46, .74)),
+        (.75, dict(bend=16, nod=26, turn=5, look=2, over=.020, down=.026, back=-.010, hips=3, tip=1), hand(.12, .84)),
+        (1.0, dict(bend=14, turn=8, look=4, over=.038, down=.014, hips=7, tip=3), hand(.22, .82, .05)),
+        (1.55, dict(bend=11, nod=22, turn=-6, look=-3, over=-.016, down=.004, back=.012, hips=-4, tip=-1), hand(-.38, .72, .09)),
+        (None, dict(bend=12, turn=-9, look=-4, over=-.030, down=.012, back=0, hips=-6, tip=-2), hand(-.46, .74))]
 
 
 def mend():
@@ -90,14 +102,14 @@ def mend():
         return dict(held=1.0, wrist=(across, -ahead, height), elbow=(-1, .4, -.5),
                 fingers=(.35, -1, -.15), thumb=(1, .35, point))
     return True, [
-        (0, dict(bend=9, nod=24, turn=-3, look=6), hand(-.20, .36, 1.08)),
-        (.7, dict(nod=27, turn=1), hand(-.06, .41, 1.05, -.35)),
+        (0, dict(bend=9, nod=24, turn=-3, look=6, over=-.012, hips=-2), hand(-.20, .36, 1.08)),
+        (.7, dict(nod=27, turn=1, over=-.004, down=.006, hips=0), hand(-.06, .41, 1.05, -.35)),
         (1.2, dict(), hand(-.03, .38, 1.12, .25)),
-        (1.9, dict(bend=6, nod=20, turn=-6), hand(-.24, .30, 1.22, .45)),
+        (1.9, dict(bend=6, nod=20, turn=-6, over=.020, down=.002, hips=2, tip=2), hand(-.24, .30, 1.22, .45)),
         (2.4, dict(nod=22), hand(-.27, .28, 1.24, .4)),
-        (3.1, dict(bend=9, nod=26, turn=-2), hand(-.10, .39, 1.07, -.2)),
-        (3.8, dict(bend=7, nod=22, turn=-5), hand(-.25, .31, 1.18, .35)),
-        (None, dict(bend=9, nod=24, turn=-3), hand(-.20, .36, 1.08))]
+        (3.1, dict(bend=9, nod=26, turn=-2, over=.024, down=.008, hips=1), hand(-.10, .39, 1.07, -.2)),
+        (3.8, dict(bend=7, nod=22, turn=-5, over=.004, down=.002, hips=-1, tip=0), hand(-.25, .31, 1.18, .35)),
+        (None, dict(bend=9, nod=24, turn=-3, over=-.012, down=0, hips=-2), hand(-.20, .36, 1.08))]
 
 
 def painting():
@@ -107,16 +119,16 @@ def painting():
         return dict(held=1.0, wrist=(across, -ahead - .09, height + .165), elbow=(-1, .5, -.3),
                 fingers=(.5, -.85, .05), thumb=(.1, .2, .95))
     return True, [
-        (0, dict(bend=11, nod=30, turn=4, look=-6), hand(-.34, .50)),
+        (0, dict(bend=11, nod=30, turn=4, look=-6, over=.014, down=.006, hips=2), hand(-.34, .50)),
         (.6, dict(), hand(-.27, .52)),
-        (1.1, dict(), hand(-.35, .53)),
+        (1.1, dict(over=.020, back=-.008), hand(-.35, .53)),
         (1.7, dict(nod=32), hand(-.27, .55)),
         (2.3, dict(nod=28), hand(-.34, .51, 1.02)),
-        (2.9, dict(turn=-3, look=-10, nod=27), hand(-.58, .51, 1.11)),
+        (2.9, dict(turn=-3, look=-10, nod=27, over=-.036, back=0, down=.012, hips=-5, tip=-2), hand(-.58, .51, 1.11)),
         (3.3, dict(), hand(-.61, .52, 1.02)),
         (3.7, dict(), hand(-.57, .51, 1.12)),
-        (4.5, dict(turn=4, look=-6, nod=30), hand(-.35, .51, 1.0)),
-        (None, dict(), hand(-.34, .50))]
+        (4.5, dict(turn=4, look=-6, nod=30, over=.012, down=.006, hips=2, tip=0), hand(-.35, .51, 1.0)),
+        (None, dict(over=.014), hand(-.34, .50))]
 
 
 CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend, "Paint": painting}
@@ -238,12 +250,20 @@ def make(name, source, out):
             base[n] = own_way[n].copy() if parent is None \
                 else base[parent.name] @ own_way[parent.name].inverted() @ own_way[n]
         pose = pose_at(keys, frame / FPS, loops)
+        # The hips are where they will be in a moment.
+        soon = frame / FPS + LEAD * (1 if loops else min(1, frame / 4))
+        ahead = pose_at(keys, soon % (length / FPS) if loops else soon, loops)
+        pose = dict(pose, **{k: ahead[k] for k in WEIGHT})
         now = {}
         for n in order:
             parent = bones[n].parent
             now[n] = base[n].copy() if parent is None \
                 else now[parent.name] @ base[parent.name].inverted() @ base[n]
-            if n in BACK:
+            if n == "pelvis":
+                turn = turned((0, 0, 1), pose["hips"]) @ turned((0, 1, 0), pose["tip"])
+                now[n] = Matrix.Translation((pose["over"], pose["back"], -pose["down"])) \
+                    @ about(now[n].translation, turn) @ now[n]
+            elif n in BACK:
                 turn = turned((0, 0, 1), pose["turn"] / 3) @ turned((1, 0, 0), pose["bend"] / 3)
                 now[n] = about(now[n].translation, turn) @ now[n]
             elif n in ("neck_01", "Head"):

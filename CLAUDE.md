@@ -77,6 +77,7 @@ quitting there and how it is kept, or why nothing needs keeping. The steps are i
 - The PR's test steps include saving partway, loading, and finishing.
 
 ## Characters
+- **Any change to how a body moves** follows `.claude/skills/animation-artist/SKILL.md`, whatever the task is about: measured on every frame (`py tools/anim/motion.py check NAME CLIP`), looked at, and scored against `believable.md` beside it. Clean numbers alone don't pass it.
 - A person's body and moving face are built by one command from a recipe: `python tools/character/character.py build <name>` reads `data/characters/recipes/<name>.json`. The fields, options and fault list are in `docs/characters.md`; the step-by-step is the `character-artist` skill (`.claude/skills/character-artist/SKILL.md`). A new body clip for an approved character goes through `python tools/character/clip.py` (`add`, `watch`, `approve`); the step-by-step is the `animation-artist` skill (`.claude/skills/animation-artist/SKILL.md`).
 - A build only ever makes a numbered candidate. **Never run `approve --replace`, or point a scene or `Person` at a new model, without the user's say-so.**
 

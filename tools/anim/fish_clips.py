@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import grave_clips as G  # noqa: E402
 import hook_clips as H  # noqa: E402
+import overlap  # noqa: E402
 
 # Heels dug in, sat back against the chain, both hands on it.
 BRACE = dict(ra=(-0.22, -0.90, -0.38), rf=(0.10, -0.98, 0.08), rh=(0.05, -1, 0.05),
@@ -36,6 +37,20 @@ def held(pose):
             (23, dict(pose, bend=pose["bend"] - 4, tip=pose["tip"] - 4)), (32, pose)]
 
 
+DUG_IN = {"l": [(0, 0)], "r": [(0, 0)]}
+FEET = {"Fish_Brace": DUG_IN, "Fish_Lean_Left": DUG_IN, "Fish_Lean_Right": DUG_IN,
+        "Fish_Yank": DUG_IN, "Net_Scoop": DUG_IN,
+        # Knocked back: the far foot steps under them first, then the one that was dug in.
+        "Fish_Catch": {"r": [(4, 0), (11, 22)], "l": [(11, 0), (20, 22)]}}
+
+
+def settle(clip):
+    loops, keys = G.CLIPS[clip]
+    G.CLIPS[clip] = (loops, overlap.settle(
+        keys, loops, FEET[clip], None if clip in ("Fish_Yank", "Net_Scoop") else overlap.PULLED))
+    G.SETTLED |= {clip, clip + "_L"}
+
+
 G.CLIPS.clear()
 G.CLIPS.update({
     "Fish_Brace": (True, held(BRACE)),
@@ -51,7 +66,7 @@ G.CLIPS.update({
                  la=(0.62, -0.42, 0.10), lf=(-0.28, -0.72, 0.64), lh=(-0.2, -0.5, 0.8),
                  bend=-16, tip=-24, nod=18, twist=-6, turn=4,
                  lt=(0.20, -0.86, -0.46), ls=(0.06, -0.30, -0.95),
-                 rt=(-0.22, -0.18, -0.96), rs=(-0.08, 0.16, -0.98), hips=(0, 0.16, -0.08))),
+                 rt=(-0.22, -0.18, -0.96), rs=(-0.08, 0.16, -0.98), hips=(0, 0.13, -0.12))),
         (13, dict(bend=-10, tip=-20, nod=12)),
         (20, BRACE)]),
     # Both arms round it, knocked back a step by the weight.
@@ -65,6 +80,9 @@ G.CLIPS.update({
         (22, dict(lt=G.REST["lt"], ls=G.REST["ls"], lo=G.REST["lo"], rt=G.REST["rt"],
                   rs=G.REST["rs"], ro=G.REST["ro"], bend=0, tip=0, nod=-8, hips=(0, 0, 0)))]),
 })
+
+for each in list(G.CLIPS):
+    settle(each)
 
 # With the launcher in the other hand. Mirrored, a lean goes the other way too.
 FLIPPED = {"Fish_Lean_Left": "Fish_Lean_Right", "Fish_Lean_Right": "Fish_Lean_Left"}
@@ -97,6 +115,7 @@ G.CLIPS["Net_Scoop"] = (False, [
               lt=(0.14, -0.30, -0.94), ls=(0.05, 0.16, -0.98), hips=(0, 0.04, -0.05))),
     (32, dict(lf=(-0.10, -0.97, 0.20), bend=2, twist=8, nod=-12)),
 ])
+settle("Net_Scoop")
 
 # Only the right arm of this one is used: the pole held palm up in front of the hip, leant
 # out to the side. It breathes a little, since Godot drops a track that never moves.

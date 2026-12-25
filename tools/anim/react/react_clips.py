@@ -42,6 +42,13 @@ HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey"
 FEET = ("r_dy", "r_dz", "l_dy", "l_dz")
 # Seconds each part runs ahead (negative) or behind.
 LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "R": .03, "L": .08}
+# Seconds the shoulder, the elbow and the hand run behind their arm: the hand drags.
+TRAIL = (0.0, .025, .05)
+# Seconds each finger runs behind the hand, and how much of the way it opens.
+FINGERS = {"thumb": (.0, 1.0), "index": (.02, 1.0), "middle": (.04, .9), "ring": (.06, .8), "pinky": (.05, .72)}
+FINGERS_TAKE = (-.14, -.10, -.06, -.02, .02, .06)
+# Degrees each joint of a finger folds from straight in a fist.
+FIST_BENDS = {"index": (68, 95, 50), "middle": (72, 98, 50), "ring": (76, 98, 50), "pinky": (78, 95, 50)}
 
 
 def hand(x, ahead, height, fingers=(0, -.3, 1), thumb=(1, 0, 0), elbow=(-.7, .2, -1), held=1.0,
@@ -60,8 +67,8 @@ REST_FEET = {name: 0.0 for name in FEET}
 WARD = hand(-.27, .25, 1.27, (-.15, -.25, 1), (1, -.1, 0), (-.7, .25, -1))
 # Flat on the chest.
 CHEST = hand(-.05, .29, 1.30, (1, -.1, .45), (0, -.1, 1), (-1, .2, -.5))
-# Over the head.
-COVER = hand(-.17, .30, 1.38, (.8, -.1, .5), (0, -1, -.2), (-1, -.3, -.1))
+# Over the head, palm to it. A right palm faces thumb x fingers: check that for every new pose.
+COVER = hand(-.16, .20, 1.62, (.75, .2, .5), (-.35, .75, .22), (-1, -.5, .1))
 # By the face.
 FACE = hand(-.20, .30, 1.46, (.2, -.1, 1), (1, -.3, 0), (-1, .1, -.7))
 # Hands out low, "steady".
@@ -73,13 +80,13 @@ SORE = hand(-.04, .30, 1.22, (1, -.1, .2), (0, -.1, 1), (-1, -.05, -.45))
 # Up after them.
 POINT = hand(-.44, .34, 1.66, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7), spread=0.5)
 # Shading the eyes.
-BROW = hand(-.12, .24, 1.66, (1, -.1, .15), (0, -.2, -1), (-1, -.1, -.3))
+BROW = hand(-.25, .24, 1.79, (.85, -.35, .1), (.2, .9, .3), (-1, .1, -.7))
 # Both arms up and waving.
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
 # Out wide at the shoulders: clear of the body, so it reads from across the yard.
 WIDE = hand(-.44, .22, 1.40, (-.35, -.2, 1), (1, -.1, .3), (-1, .25, -.7))
-FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=0.0)
-FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=0.0)
+FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=-1.0)
+FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=-1.0)
 
 
 def at(time, body=None, right=None, left=None, feet=None):
@@ -114,26 +121,26 @@ def flinch(style):
     if style == "burly":
         return [at(0), at(.09, dict(up=-.03, bend=6)),
                 at(.26, dict(back=.10, up=-.08, bend=-16, turn=-17, nod=4, look=14, shrug=.8),
-                   dict(WIDE, wz=1.30), dict(WIDE, wz=1.22), dict(r_dy=.11, r_dz=.07)),
+                   dict(WIDE, wz=1.30), dict(WIDE, wz=1.22), dict(r_dy=.09, r_dz=.09)),
                 at(.40, dict(back=.13, up=-.11, bend=-19, turn=-20, look=15), None, None,
                    dict(r_dy=.20, r_dz=0)),
                 at(.66, dict(back=.10, up=-.07, bend=-9, turn=-15, nod=8, look=11, shrug=.4)),
                 # One hand stays up, "steady there"; the other drops.
                 at(1.02, dict(bend=-4, turn=-9, nod=-6, cock=7), dict(STEADY, wz=1.30), DOWN),
                 at(1.24, dict(nod=8, cock=4)),
-                at(1.42, dict(nod=-2), None, None, dict(r_dz=.05)),
+                at(1.42, dict(nod=-2), None, None, dict(r_dy=.11, r_dz=.08)),
                 at(1.66, still, DOWN, DOWN, dict(r_dy=0, r_dz=0)),
                 at(1.82)]
     return [at(0), at(.08, dict(up=-.03, bend=7, nod=4)),
             at(.21, dict(back=.12, up=-.09, bend=-23, turn=-13, nod=-7, look=8, shrug=1), WIDE, WIDE,
-               dict(r_dy=.11, r_dz=.08)),
+               dict(r_dy=.09, r_dz=.10)),
             at(.32, dict(back=.16, up=-.12, bend=-26, turn=-16, nod=-3, look=10), None, None,
                dict(r_dy=.22, r_dz=0)),
             at(.55, dict(back=.11, up=-.06, bend=-13, turn=-11, nod=3, shrug=.5), WARD, WARD),
             # A wary peek, one hand lowered before the other.
             at(.95, dict(back=.08, up=-.07, bend=3, turn=-5, nod=-9, look=-7, cock=10), None,
                dict(WARD, held=.3)),
-            at(1.18, dict(nod=7, cock=4), dict(held=.65), DOWN, dict(r_dz=.06)),
+            at(1.18, dict(nod=7, cock=4), dict(held=.65), DOWN, dict(r_dy=.13, r_dz=.09)),
             at(1.45, still, DOWN, DOWN, dict(r_dy=0, r_dz=0)),
             at(1.60)]
 
@@ -157,7 +164,7 @@ def duck(style):
                 at(1.45, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0)),
                 at(1.65)]
     if style == "burly":
-        one = hand(-.16, .34, 1.40, (1, -.1, .5), (0, -1, 0), (-1, -.4, -.3))
+        one = hand(-.16, .34, 1.40, (1, -.1, .5), (-.4, .4, .7), (-1, -.4, -.3))
         return [at(0),
                 at(.14, dict(back=.04, up=-.17, bend=18, turn=22, tilt=13, nod=13, shrug=1), one, STEADY),
                 at(.34, dict(up=-.21, bend=21, turn=25, tilt=15)),
@@ -189,9 +196,9 @@ def hit(style):
     over, under = dict(sore, wx=-.07, wz=1.27), dict(sore, wx=.04, wz=1.17)
     step = 0.0 if style == "old" else .22 * big
     keys = [at(0),
-            at(.09, body(back=.09, up=-.02, bend=-13, turn=14, nod=-10, shrug=1), flung, flung,
-               dict(l_dy=step * .5, l_dz=.08 * big)),
-            at(.22, body(back=.14, up=-.08, bend=-16, turn=18, tilt=-6, nod=-6), None, None,
+            at(.13, body(back=.09, up=-.02, bend=-13, turn=14, nod=-10, shrug=1), flung, flung,
+               dict(l_dy=step * .4, l_dz=.10 * big)),
+            at(.27, body(back=.14, up=-.08, bend=-16, turn=18, tilt=-6, nod=-6), None, None,
                dict(l_dy=step, l_dz=0)),
             at(.48, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), DOWN, over),
             at(.62, body(bend=20, nod=32, cock=8), None, under),
@@ -201,7 +208,7 @@ def hit(style):
                over),
             at(1.26, body(look=14)),
             at(1.44, body(look=-10, bend=-2), None, dict(sore, held=.6)),
-            at(1.62, body(back=.06, look=0), None, None, dict(l_dz=.07 * big)),
+            at(1.62, body(back=.06, look=0), None, None, dict(l_dy=step * .5, l_dz=.09 * big)),
             at(1.86, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
                DOWN, DOWN, dict(l_dy=0, l_dz=0)),
             at(2.00)]
@@ -238,7 +245,7 @@ def wow(style):
                 at(1.15, dict(turn=6, look=8, nod=-23, cock=-6)),
                 at(1.50, dict(turn=10, look=14, nod=-8, bend=-4, cock=0), FIST, DOWN),
                 at(1.66, dict(up=-.06, bend=4, nod=6), dict(FIST, wz=1.36)),
-                at(1.82, dict(up=.02, bend=-8, nod=-12, shrug=.7), FIST_UP),
+                at(1.82, dict(up=-.005, bend=-8, nod=-12, shrug=.7), FIST_UP),
                 at(2.20, dict(up=0, bend=-6, shrug=.3), FIST_UP),
                 at(2.70, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
                 at(2.90)]
@@ -277,6 +284,13 @@ def tracks(keys):
         body, right, left, feet = dict(body, **b), dict(right, **r), dict(left, **l), dict(feet, **f)
         for part, numbers in (("body", body), ("R", right), ("L", left), ("feet", feet)):
             out[part].append((time, numbers))
+    for part in ("R", "L"):
+        # An arm still hanging is already on its way to the first pose it will hold.
+        first = next((n for _, n in out[part] if n["held"] > 0), None)
+        for k, (time, numbers) in enumerate(out[part]):
+            if first is None or numbers["held"] > 0:
+                break
+            out[part][k] = (time, dict(first, held=0.0))
     return out
 
 
@@ -291,6 +305,26 @@ def read(track, time, name):
     a = track[max(i - 1, 0)][1][name]
     d = track[min(i + 2, len(track) - 1)][1][name]
     return smooth(a, track[i][1][name], track[i + 1][1][name], d, u)
+
+
+def between(track, time):
+    """Which two keys `time` is between, and how far, easing out of one and into the other."""
+    time = max(track[0][0], min(time, track[-1][0]))
+    i = min(max(k for k, (t, _) in enumerate(track) if t <= time), len(track) - 2)
+    u = (time - track[i][0]) / (track[i + 1][0] - track[i][0])
+    return i, u * u * (3 - 2 * u)
+
+
+def part_way(turn, share, last, name):
+    """Part of a turn, always going round the same way as it did a frame ago."""
+    turn = turn.normalized()
+    before = last.get(name)
+    if (before.dot(turn) if before else turn.w) < 0:
+        turn = -turn
+    last[name] = turn.copy()
+    angle = 2 * math.acos(max(-1.0, min(1.0, turn.w)))
+    axis = Vector((turn.x, turn.y, turn.z))
+    return Quaternion(axis.normalized(), angle * share) if axis.length > 1e-6 else Quaternion()
 
 
 def limb(now, names, target, pole):
@@ -353,7 +387,8 @@ class Body:
         life = alive(time, length)
         for name, size, rate, phase in BREATH:
             body[name] += size * life * math.sin(math.tau * rate * time + phase)
-        shift = Vector((body["side"], body["back"], body["up"]))
+        # The weight goes over the foot they turn towards, so the two legs never do the same thing.
+        shift = Vector((body["side"] + .0025 * body["turn"], body["back"], body["up"]))
         now = {}
         for n in self.order:
             parent = bones[n].parent
@@ -387,12 +422,45 @@ class Body:
                 now[n] = now[parent] @ base[parent].inverted() @ base[n]
 
     def arm(self, now, base, side, track, time, life):
-        held = max(0.0, min(1.0, read(track, time, "held")))
-        if held <= .001:
+        """Carries an arm from hang to pose and from pose to pose.
+
+        It is the JOINTS that are carried across, never the way the hand faces: between two poses
+        facing nearly opposite ways there is no one shortest turn, and the hand span round in a
+        single frame (#1006). The shoulder leads, then the elbow, then the hand trails."""
+        names = ("upperarm" + side, "lowerarm" + side, "hand" + side)
+        if max(read(track, time - lag, "held") for lag in TRAIL + (.12, .2)) <= .001:
             return
+        bones, rest = self.rig.data.bones, self.rest
+        solved = {}
+        turns = []
+        for n, lag in zip(names, TRAIL):
+            i, u = between(track, time - lag)
+            for k in (i, i + 1):
+                if k not in solved:
+                    solved[k] = self.joints(now, base, side, track[k][1], time, life)
+            hangs = (now[bones[n].parent.name].inverted() @ now[n]).to_quaternion()
+            first, then = solved[i][n], solved[i + 1][n]
+            pose = first @ part_way(first.inverted() @ then, u, self.last, (n, "pose", i))
+            held = max(0.0, min(1.0, read(track, time - lag, "held")))
+            turns.append(hangs @ part_way(hangs.inverted() @ pose, held, self.last, (n, "held")))
+        for n, turn in zip(names, turns):
+            parent = bones[n].parent.name
+            place, _, size = (base[parent].inverted() @ base[n]).decompose()
+            now[n] = now[parent] @ Matrix.LocRotScale(place, turn, size)
+        self.follow(now, base, names[2])
+        self.unclench(now, base, names[2], track, time)
+
+    def joints(self, now, base, side, goal, time, life):
+        """How each joint of the arm is turned, on its parent, when the pose is fully held."""
+        now = dict(now)
+        self.hold(now, base, side, dict(goal), time, life)
+        bones = self.rig.data.bones
+        return {n: (now[bones[n].parent.name].inverted() @ now[n]).to_quaternion()
+                for n in ("upperarm" + side, "lowerarm" + side, "hand" + side)}
+
+    def hold(self, now, base, side, goal, time, life):
         rest = self.rest
         names = ("upperarm" + side, "lowerarm" + side, "hand" + side)
-        goal = {k: read(track, time, k) for k in HAND}
         # A held hand is never quite still, and the two never move together.
         phase = 0.0 if side == "_r" else 2.1
         goal["wz"] += .022 * life * math.sin(math.tau * 1.1 * time + phase - .7)
@@ -409,18 +477,15 @@ class Body:
         points = {n: rest[n + "_01" + side].translation for n in ("index", "middle", "pinky")}
         flat = frame_of(points["middle"] - rest["hand" + side].translation, points["index"] - points["pinky"])
         own = flat.inverted() @ rest["hand" + side].to_quaternion()
-        was = now[names[2]].copy()
-        hangs = now[names[1]].translation - (now[names[0]].translation + was.translation) / 2
-        hangs = hangs.normalized() if hangs.length > .01 else Vector((0, 1, 0))
-        facing = was.to_quaternion().slerp(frame_of(fingers, thumb) @ own, held)
+        facing = frame_of(fingers, thumb) @ own
         now[names[1] + "_offset"] = rest[names[1]].to_quaternion().inverted() @ rest[names[2]].to_quaternion()
-        reach(now, names, was.translation.lerp(wrist, held), hangs.lerp(elbow, held), facing)
+        reach(now, names, wrist, elbow, facing)
         del now[names[1] + "_offset"]
-        self.follow(now, base, names[2])
-        self.unclench(now, base, names[2], goal["open"] * held)
 
-    def unclench(self, now, base, hand_bone, far):
-        """Opens the fingers from the idle's loose curl towards the straight ones at rest."""
+    def unclench(self, now, base, hand_bone, track, time):
+        """Opens the fingers from the idle's loose curl towards the straight ones at rest, or shuts
+        them past it when `open` is below nothing. Each finger has its own time and its own reach:
+        a hand whose fingers all move as one is a mitten."""
         bones, rest = self.rig.data.bones, self.rest
         for n in self.order:
             if bones[hand_bone] not in bones[n].parent_recursive:
@@ -428,7 +493,19 @@ class Body:
             parent = bones[n].parent.name
             curled = base[parent].inverted() @ base[n]
             straight = rest[parent].inverted() @ rest[n]
-            turn = curled.to_quaternion().slerp(straight.to_quaternion(), max(0.0, min(1.0, far)))
+            finger = n.split("_")[0]
+            lag, share = FINGERS.get(finger, (0, 1))
+            # Fingers take longer than the arm that flings them, so theirs is the average of a moment.
+            far = sum(read(track, time - lag + off, "open") * max(0.0, read(track, time - lag + off, "held"))
+                      for off in FINGERS_TAKE) / len(FINGERS_TAKE)
+            if far >= 0:
+                turn = curled.to_quaternion().slerp(straight.to_quaternion(), min(1.0, far * share))
+            else:
+                bend = straight.to_quaternion().inverted() @ curled.to_quaternion()
+                axis, angle = bend.to_axis_angle()
+                joint = min(int(n.split("_")[1]) - 1, 2)
+                shut = Quaternion(axis, math.radians(FIST_BENDS[finger][joint])) if finger in FIST_BENDS else bend
+                turn = curled.to_quaternion().slerp(straight.to_quaternion() @ shut, min(1.0, -far))
             now[n] = now[parent] @ Matrix.LocRotScale(curled.translation, turn, curled.to_scale())
 
     def leg(self, now, base, idles, side, lift):
@@ -444,6 +521,7 @@ class Body:
         self.follow(now, base, names[2])
 
     def make(self, clip, style):
+        self.last = {}
         parts = tracks(CLIPS[clip](style))
         length = int(round(parts["body"][-1][0] * FPS))
         frames = [self.pose(parts, frame / FPS, frame, length / FPS) for frame in range(length + 1)]
@@ -497,6 +575,7 @@ def main():
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     body.rig.data.display_type = "STICK"
     body.scene.frame_start, body.scene.frame_end = 0, 100
+    bpy.context.preferences.filepaths.save_version = 0  # no .blend1 beside it
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "react_moves.blend"), compress=True)
 
 
