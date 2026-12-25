@@ -271,7 +271,7 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(task.pencil_ticks.size()).is_equal(1)
 		assert_bool(BookView.fits(task)).is_true()
 		assert_bool(BookView.fits(pages.pages[3])).is_true()
-		assert_object(task.illustration.atlas).is_same(Notes.picture(Notes.SUPPER))
+		assert_object(task.illustration.atlas).is_same(Notes.picture(Notes.supper_page(loaded)))
 		assert_bool(Notes.has_unread(loaded)).is_false()
 		loaded.set_flag(&"home_supper_served")
 		Notes.changed(loaded, &"home_supper_served")
@@ -281,6 +281,25 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_object(cooked.pages[3].illustration.atlas).is_same(Notes.picture(Notes.STEW))
 		# The story gains nothing: the recipe goes behind it.
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
+
+
+func test_the_supper_page_only_names_what_youve_heard_about() -> void:
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_journal")
+	Notes.changed(state, &"quest.home_family.started")
+	assert_str(Notes.supper_page(state)).is_equal(Notes.SUPPER_THYME)
+	state.set_flag(&"home_supper_spice")
+	assert_str(Notes.supper_page(state)).is_equal(Notes.SUPPER_NO_HERRING)
+	state.clear(&"home_supper_spice")
+	# Each new line is news.
+	for step: Array in [[&"home_supper_split", Notes.SUPPER_NO_SPICE],
+			[&"home_crab_shown", Notes.SUPPER]]:
+		var flag: StringName = step[0]
+		state.clear(Notes.UNREAD[Notes.FAMILY])
+		state.set_flag(flag)
+		Notes.changed(state, flag)
+		assert_str(Notes.supper_page(state)).is_equal(step[1])
+		assert_bool(Notes.has_unread(state)).is_true()
 
 
 func test_the_book_is_new_to_you_and_opens_at_clems_list() -> void:
@@ -299,7 +318,7 @@ func test_the_book_is_new_to_you_and_opens_at_clems_list() -> void:
 		assert_bool(Notes.has_unread(state)).is_true()
 		assert_bool(state.is_set(Notes.BEES)).is_equal(tasted)
 		var pages: Book = Watch.island_journal(quests, state)
-		assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.picture(Notes.SUPPER))
+		assert_object(pages.pages[pages.opens_at].illustration.atlas).is_same(Notes.picture(Notes.SUPPER_THYME))
 
 
 func test_the_bees_page_keeps_each_leaf_in_whichever_order_you_find_them() -> void:
@@ -347,7 +366,7 @@ func test_cleaning_updates_keep_the_recipe_in_place() -> void:
 	quests.start(&"home_family")
 	var before: Book = Watch.island_journal(quests, state)
 	var recipe: int = before.opens_at
-	assert_object(before.pages[recipe].illustration.atlas).is_same(Notes.picture(Notes.SUPPER))
+	assert_object(before.pages[recipe].illustration.atlas).is_same(Notes.picture(Notes.SUPPER_THYME))
 	state.set_flag(&"home_clean_landing")
 	Notes.changed(state, &"home_clean_landing")
 	state.set_flag(&"home_supper_served")

@@ -95,6 +95,22 @@ func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	assert_bool(await _is_walking_soon()).is_true()
 
 
+func test_clem_comes_down_from_the_kitchen_after_loading_in_there() -> void:
+	var flags: Array[StringName] = _and(ASKED, [Shopping.THYME, &"home_thyme_found",
+			&"home_thyme_shown", SPLIT, OFF, &"home_tom_told", Shopping.HERRING])
+	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
+	twin().set_present(true)
+	twin().global_position = (_world.get_node(
+			^"NellsCottage/Marks/kitchen_table_end") as Node3D).global_position
+	await save_and_return()
+	player().global_position = (_clem().get_node(^"Toms") as Node3D).global_position \
+			+ Vector3(0.0, 0.3, 1.0)
+	player().reset_motion()
+	await _stand_on_the_ground()
+	await _hear(Conversation.find(_world), CRAB)
+	assert_float(twin().global_position.y).is_less(10.0)
+
+
 func test_nell_tells_you_the_rest_if_you_never_met_clem_with_the_thyme() -> void:
 	var flags: Array[StringName] = ASKED.duplicate()
 	flags.append_array([&"home_bees_told", Shopping.THYME, &"home_thyme_found",

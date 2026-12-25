@@ -47,6 +47,10 @@ const UNREAD: Dictionary[StringName, StringName] = {
 const BUCKET_TICK: Vector2 = Vector2(423, 845)
 const HOUSEWORK: String = "res://assets/journal/housework.png"
 const SUPPER: String = "res://assets/journal/supper.png"
+## The same page before you've heard of everything on it (tools/art/supper_pages.py, #1036).
+const SUPPER_THYME: String = "res://assets/journal/supper_thyme.png"
+const SUPPER_NO_SPICE: String = "res://assets/journal/supper_no_spice.png"
+const SUPPER_NO_HERRING: String = "res://assets/journal/supper_no_herring.png"
 const STEW: String = "res://assets/journal/grans_stew.png"
 const TUNE: String = "res://assets/journal/grans_song.png"
 const MONEY: String = "res://assets/journal/passage.png"
@@ -147,7 +151,8 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			if state.is_set(&"home_journal"):
 				record(state, BEES, false)
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice":
+		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice", \
+				&"home_supper_split", &"home_crab_shown":
 			if state.is_set(FAMILY):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
@@ -398,6 +403,13 @@ static func _pair(pages: Book, entry: StringName, art: String, heading: String,
 		pages.pages.append(page)
 
 
+## The supper page with only what you've heard the stew wants written on it.
+static func supper_page(state: DialogueState) -> String:
+	if Shopping.wants_herring(state):
+		return SUPPER if Shopping.wants_spice(state) else SUPPER_NO_SPICE
+	return SUPPER_NO_HERRING if Shopping.wants_spice(state) else SUPPER_THYME
+
+
 static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 	var quest: Quest = book.find(&"home_family")
 	var stage: QuestStage = book.current_stage(quest.id)
@@ -423,7 +435,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 		elif started:
 			words = "Still to get for Gran's stew. %s" % " ".join(missing)
 	var cooked: bool = state.is_set(&"home_supper_served")
-	_pair(pages, FAMILY, STEW if cooked else SUPPER, quest.title, words,
+	_pair(pages, FAMILY, STEW if cooked else supper_page(state), quest.title, words,
 			"Nell says Gran would have been pleased. She used to stand at Nell's elbow"
 			+ " with a spoon, in case the fish had a minute too long."
 			if cooked else "Clem used to stand on a stool to stir the pot.")

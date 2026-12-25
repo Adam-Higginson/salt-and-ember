@@ -2,6 +2,8 @@
 # wait at each place; this is what they say there. Keep it to a line or two: it's somebody
 # to talk to, not another list.
 ~ start
+? job_boat == 2
+-> boat
 ? home_supper_thyme and not home_supper_split
 -> found
 ? not home_supper_split
@@ -13,6 +15,13 @@
 ? not home_crab_shown
 -> crab
 -> beach
+
+# Their toy boat, found while you were out together (#300).
+~ boat
+twin: My boat! Where was it?
+@pay boat
+twin: Here, two coins. I'd have given three if you'd asked.
+-> END
 
 # While you're looking for the thyme. A nudge, never where it is.
 ~ bees
@@ -46,13 +55,15 @@ twin: And you've got everything else already. Come on, let's show Nell!
 -> END
 
 ~ found_toms
-? not home_supper_money
+? not home_supper_money and not home_supper_spice
 twin: Nell gave me two coins for the spice. You'd better have them, or I'll drop them.
+? not home_supper_money and home_supper_spice
+twin: Nell gave me two coins for the spice, and you've already got it. You'd better have them anyway.
 ? not home_supper_money
 @earn 2
 set home_supper_money
 @shot way_to_toms
-twin: First it wants a herring from Tom, down by the jetty.
+twin: Now it wants a herring from Tom, down by the jetty.
 @shot free cut
 twin: Come on, I'll race you!
 -> END
@@ -67,6 +78,9 @@ set home_supper_money
 -> crab
 
 ~ toms
+# You ran after them to the beach.
+? home_clem_off and not home_supper_spice
+-> crab
 ? job_crabs == 0
 twin: Tom's just there. Ask him if he's got a herring.
 ? else

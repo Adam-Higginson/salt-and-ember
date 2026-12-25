@@ -98,11 +98,18 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 
 # Home with the thyme before Clem could catch you with the rest of it (#1036).
 ~ sends
+? not home_supper_herring and not home_supper_spice
 nell: Now it only wants a herring from Tom, and some of Jo's spice.
+? home_supper_herring
+nell: Now it only wants some of Jo's spice.
+? home_supper_spice
+nell: Now it only wants a herring from Tom.
 ? not home_supper_money
 @earn 2
-? not home_supper_money
+? not home_supper_money and not home_supper_spice
 nell: Here's two coins towards the spice. Tom may have a job for you, if you're short.
+? not home_supper_money and home_supper_spice
+nell: I'd put two coins by for the spice, and you'd already thought of it. They're yours.
 set home_supper_money
 set home_supper_split
 -> END

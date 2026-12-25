@@ -114,7 +114,8 @@ func _physics_process(delta: float) -> void:
 			_meet()
 		Part.AWAY:
 			var gone: float = twin.global_position.distance_to(player.global_position)
-			if not _walker.is_walking or (gone > RUN_UP and _is_unseen(twin.global_position)):
+			# Never in front of you: if you came after them, they wait there.
+			if gone > RUN_UP and _is_unseen(twin.global_position):
 				_leave()
 		_:
 			_go_on()
@@ -150,7 +151,8 @@ func _begin(now: Part) -> void:
 			twin.head.say_now("I'll get the spice. See you back here!")
 			_run(_way_to(_ways[1][-1]))
 		Part.BACK:
-			if not twin.is_present():
+			# Or still in Nell's kitchen, high over the island, if you saved in there.
+			if not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_come_back()
 		Part.HOME:
 			if fresh or not twin.is_present() \

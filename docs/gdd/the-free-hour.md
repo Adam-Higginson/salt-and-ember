@@ -21,7 +21,7 @@ Playtesters met a wall of dialogue about shopping, lost track of why they were d
 - **Any order still works.** Nothing needs Clem: ask Tom or Jo first and they answer, and Nell says the rest herself if you come home with the thyme without meeting Clem. The list on screen and the journal page only name what you've heard about.
 - **A stew worth making:** a ★★★ stew gives one extra heart for the night. Clem hints at it before you cook. The fight that night is fair without it.
 - **Saving:** which part you're at comes from the story's flags, and where Clem stands is saved. An extra heart comes back with the save.
-- **No new XP or journal page:** the cooking already pays, and the supper page covers it.
+- **No new XP or journal page:** the cooking already pays, and the supper page covers it. It starts with only the thyme on it, and each line is added, with the book icon, as you hear of it (`tools/art/supper_pages.py` makes the versions from the whole page).
 
 ## The launchers (built, #904)
 - **Where:** on a lit board beside Tom's stall. Gran lent them to him. He hands them over himself, when he asks for his crab pots (#1029): see below. They go straight into your hand; with a full toolbar the pots stay put and say to make room.

@@ -35,6 +35,9 @@ twin: I'll meet you up at the spyglass. If we get there while the sails are stil
 -> range
 ? home_supper_thyme and home_supper_herring and home_supper_spice
 -> ready
+# You came home without meeting them by the hives (#1036): Nell has the rest of it.
+? home_supper_thyme and not home_supper_split
+-> show_nell
 ? home_supper_thyme and home_supper_herring
 -> need_spice
 ? home_supper_thyme
@@ -46,6 +49,10 @@ twin: Ask Nell about the thyme. She knows something about it.
 
 ~ ready
 twin: There's room on the table for the fish now. I'll bring the bowls over when you're ready.
+-> END
+
+~ show_nell
+twin: You found it! That's Gran's kitchen, that smell. Go on, show Nell!
 -> END
 
 ~ need_fish
