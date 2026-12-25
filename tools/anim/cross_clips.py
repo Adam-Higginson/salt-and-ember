@@ -101,8 +101,13 @@ def solve(body, spec, t):
             missed[side + "Foot"] = pose.limb(side + "UpperLeg", side + "LowerLeg", side + "Foot", where,
                                               O.turned(O.UP, yaw * .8) @ O.AHEAD)
             pose.set_turn(side + "Foot", O.turned(level @ O.LEFT, heel) @ level @ body.cal[side + "Foot"][1])
-            # Flat on the boards until the foot is off them, then they trail.
-            pose.set_turn(side + "Toes", O.turned(level @ O.LEFT, heel * min(up / .05, 1) * .8) @ level @ body.cal[side + "Toes"][1])
+            # Flat on the boards until the foot is off them, then they trail. In a jump they are off so
+            # fast that a short `trail` flicks them over in a frame.
+            if "trail" in foot:
+                loose = O.ease(min(up / foot["trail"], 1))
+            else:
+                loose = min(up / .05, 1)
+            pose.set_turn(side + "Toes", O.turned(level @ O.LEFT, heel * loose * .8) @ level @ body.cal[side + "Toes"][1])
         if spec.get("braced"):
             rest = body.clips["Row_Rest"][0]
             hip, knee, ankle = (rest[side + n][0] for n in ("UpperLeg", "LowerLeg", "Foot"))
@@ -137,6 +142,8 @@ def solve(body, spec, t):
                 off, most = fore.angle(hand), math.radians(arm["bend"])
                 if off > most:
                     pose.turn(side + "Hand", hand.rotation_difference(fore.slerp(hand, most / off)))
+            if "wring" in arm:
+                wring(body, pose, side, arm["wring"])
             O.close(body, pose, side, get("grip"), 1.0)
         if spec.get("fan_" + side[0]):
             fan(body, pose, side, O.curve(spec["fan_" + side[0]], t))
@@ -149,6 +156,21 @@ def solve(body, spec, t):
                     p, q = pose.at[body.parent[n]]
                     pose.at[n] = (p + q @ body.offset[n], (q @ loose.slerp(shut, say["thumb_" + side[0]])).normalized())
     return pose, missed
+
+
+def wring(body, pose, side, share):
+    """A palm turns over from the elbow, not at the wrist: the forearm takes its share of the hand's roll."""
+    fore, hand = side + "LowerArm", side + "Hand"
+    along = (pose.at[hand][0] - pose.at[fore][0]).normalized()
+    # How the hand is turned from where it would be if it only went along with the forearm.
+    own = pose.at[fore][1] @ body.cal[fore][1].inverted() @ body.cal[hand][1]
+    way = pose.at[hand][1] @ own.inverted()
+    if way.w < 0:
+        way.negate()
+    roll = math.degrees(2 * math.atan2(Vector((way.x, way.y, way.z)).dot(along), way.w))
+    keep = pose.at[hand][1].copy()
+    pose.turn(fore, O.turned(along, max(-80, min(80, roll * share))))
+    pose.set_turn(hand, keep)
 
 
 def fan(body, pose, side, much):
@@ -418,11 +440,13 @@ def cheer(body, who):
     def right_palm(t):
         return Vector((.1, -.05, 1)).lerp(Vector((1, 0, .15)), O.ease((t - 4.2) / .35)).normalized()
     frames = [f / FPS for f in range(int(round(WHOLE_CHEER * FPS)) + 1)]
-    right = dict(bend=22, rise=r_rise, round=r_round, reach=r_reach, fingers=ways(*[(t, right_way(t)) for t in frames]),
+    # The elbow hangs down and behind. Pointed out along the arm instead, it has no side to be on as
+    # the arm goes by level, and changes sides in one frame.
+    right = dict(bend=22, wring=.6, rise=r_rise, round=r_round, reach=r_reach, fingers=ways(*[(t, right_way(t)) for t in frames]),
                  palm=ways(*[(t, right_palm(t)) for t in frames]),
                  grip=channel([(0, .12), (.66, .4), (1.10, .0), (2.95, .06), (3.06, .3), (3.46, .0), (4.2, .08), (4.6, .24)],
                               [(0, .24), (1.2, .30), (around, .24)]),
-                 elbow=ways((0, (-.5, -.6, -.6)), (.66, (-.5, -.1, -.9)), (1.14, (-.9, -.4, -.2)), (4.2, (-.9, -.4, -.2)),
+                 elbow=ways((0, (-.5, -.6, -.6)), (.66, (-.5, -.1, -.9)), (1.14, (-.15, -.6, -.8)), (4.2, (-.15, -.6, -.8)),
                             (4.6, (-.35, -.1, -1)), (WHOLE_CHEER, (-.35, -.1, -1))))
     left, right = keyed(left), keyed(right)
     feet = {}
@@ -440,7 +464,7 @@ def cheer(body, who):
         # One boot leaves the boards on each step of the wave: a child can't keep both down.
         step = lambda t, side=side: .030 * max(0.0, math.sin(math.pi * (t - (1.62 if side > 0 else 1.90)) / .28)) \
             if (1.62 if side > 0 else 1.90) < t < (1.90 if side > 0 else 2.18) else 0.0
-        feet[name + "Ball"] = stance(body, name, heel=framed(WHOLE_CHEER, base_heel),
+        feet[name + "Ball"] = stance(body, name, trail=.26, heel=framed(WHOLE_CHEER, base_heel),
                                      up=framed(WHOLE_CHEER, lambda t, lift=lift, step=step: lift(t) + step(t)),
                                      x=framed(WHOLE_CHEER, lambda t: 0))
     return dict(length=WHOLE_CHEER, loop=(LOOP_CHEER, WHOLE_CHEER), say=say, lamp=True, aim=1.0, wide=40,

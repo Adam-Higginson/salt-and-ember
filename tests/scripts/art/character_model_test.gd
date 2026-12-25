@@ -1761,6 +1761,61 @@ func test_after_a_clip_that_closes_the_fingers_one_without_them_ends_relaxed() -
 	assert_float(before).is_equal_approx(relaxed, 0.01)
 
 
+func test_a_finger_on_its_way_through_its_rest_is_not_curled_up_for_that_frame() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var joint: int = model.skeleton.find_bone("RightMiddleIntermediate")
+	var animator: AnimationPlayer = model._animator
+	# From bent back a little to bent in, at rest half way.
+	var wag: Animation = Animation.new()
+	var track: int = wag.add_track(Animation.TYPE_ROTATION_3D)
+	wag.track_set_path(track, NodePath("Rig:RightMiddleIntermediate"))
+	wag.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.RIGHT, -0.3))
+	wag.rotation_track_insert_key(track, 1.0, Quaternion(Vector3.RIGHT, 0.3))
+	wag.length = 1.0
+	animator.get_animation_library(&"moves").add_animation(&"wag", wag)
+	animator.play("moves/wag")
+	for at: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		animator.seek(at, true)
+		model._ease_fingers(1.0 / 60.0)
+		model._chop_arm._process_modification()
+		assert_float(_bent(model, joint)).override_failure_message("at %.2f s" % at) \
+				.is_equal_approx(absf(at - 0.5) * 0.6, 0.02)
+
+
+func test_a_resting_hand_goes_into_and_out_of_a_clip_with_fingers_without_a_jump() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var joint: int = model.skeleton.find_bone("RightMiddleIntermediate")
+	var animator: AnimationPlayer = model._animator
+	# Fingers the clip has nearly straight: further from the resting curl than from rest.
+	var straight: Animation = Animation.new()
+	var track: int = straight.add_track(Animation.TYPE_ROTATION_3D)
+	straight.track_set_path(track, NodePath("Rig:RightMiddleIntermediate"))
+	straight.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.RIGHT, 0.03))
+	animator.get_animation_library(&"moves").add_animation(&"straight", straight)
+	animator.play("moves/stand")
+	animator.advance(0.0)
+	model._ease_fingers(1.0)
+	model._chop_arm._process_modification()
+	var before: float = _bent(model, joint)
+	assert_float(before).is_equal_approx(deg_to_rad(ArmReach.RESTING_CURL["middle"].y), 0.01)
+	model.skeleton.set_bone_pose_rotation(joint, Quaternion.IDENTITY)
+
+	for clip: String in ["moves/straight", "moves/stand"]:
+		animator.play(clip, 0.0)
+		for frame: int in 60:
+			animator.advance(1.0 / 60.0)
+			model._ease_fingers(1.0 / 60.0)
+			var eased: Quaternion = model.skeleton.get_bone_pose_rotation(joint)
+			model._chop_arm._process_modification()
+			var shown: float = _bent(model, joint)
+			model.skeleton.set_bone_pose_rotation(joint, eased)
+			assert_float(absf(shown - before)).override_failure_message(
+					"%s, frame %d: from %.2f to %.2f" % [clip, frame, before, shown]).is_less(0.13)
+			before = shown
+		assert_float(before).is_equal_approx(0.03 if clip == "moves/straight"
+				else deg_to_rad(ArmReach.RESTING_CURL["middle"].y), 0.02)
+
+
 func test_a_held_knife_stays_gripped_when_a_scene_takes_control() -> void:
 	var model: CharacterModel = _model_with_hands()
 	var player: Player3D = model.player
@@ -1803,6 +1858,27 @@ func test_the_left_hand_rests_closed_again_once_it_lets_go() -> void:
 	model.grip = 1.0
 	model.grip = 0.0
 	assert_float(model._arm.relaxed_grip).is_equal(CharacterModel.RELAXED_GRIP)
+
+
+func test_a_gripping_right_hand_is_not_curled_again_as_the_clip_changes() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var joint: int = model.skeleton.find_bone("RightMiddleIntermediate")
+	for side: int in 2:
+		var lift: ArmReach = ArmReach.new()
+		model.skeleton.add_child(lift)
+		model._lifts.append(lift)
+	model.grip_right = auto_free(Node3D.new())
+	add_child(model.grip_right)
+	model.grip = 1.0
+	model._aim_grips()
+	# Half way from a clip that shapes the fingers to one that leaves them alone.
+	model._resting[joint] = 0.5
+	var closed: Quaternion = Quaternion(Vector3.RIGHT, 1.0)
+	model.skeleton.set_bone_pose_rotation(joint, closed)
+	model._chop_arm._process_modification()
+	assert_float(_bent(model, joint)).is_equal_approx(1.0, 0.001)
+	model.grip = 0.0
+	assert_float(model._chop_arm.relaxed_grip).is_equal(CharacterModel.RELAXED_GRIP)
 
 
 # A character model wired to a made-up pair of hands, with a clip that closes
