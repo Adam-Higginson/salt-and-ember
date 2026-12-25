@@ -336,11 +336,11 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 		grip = clampf(value, 0.0, 1.0)
 		if grip <= 0.0:
 			_relax_left_hand(true)
+			_relax_right_hand(true)
 		if grip <= 0.0 and hold_up <= 0.0:
 			for arm: ArmReach in _lifts:
 				arm.amount = 0.0
 				arm.grip = 0.0
-			_relax_left_hand(true)
 ## Whether it walks when there's no [member player] to follow: a figure a
 ## script moves (you climbing the buoy, #278).
 @export var walks: bool = false
@@ -3748,9 +3748,10 @@ func _aim_grips() -> void:
 				if is_instance_valid(held) and _has_fingers else 0.0
 		if is_instance_valid(held):
 			_lifts[side].target = held.global_position + Vector3.UP * grip_lift
-		# The left hand's relaxed curl runs before its grip's, and bends on top
-		# of whatever the pose has: a gripping hand skips it, or it'd close twice.
-		_relax_left_hand(not (is_instance_valid(grip_left) and _has_fingers))
+	# A hand's relaxed curl bends on top of whatever the pose has: a gripping
+	# hand skips it, or it'd close twice.
+	_relax_left_hand(not (is_instance_valid(grip_left) and _has_fingers))
+	_relax_right_hand(not (is_instance_valid(grip_right) and _has_fingers))
 
 
 # Lets the left hand rest a little closed ([param relaxed]) when the clip
@@ -3758,6 +3759,12 @@ func _aim_grips() -> void:
 func _relax_left_hand(relaxed: bool) -> void:
 	if _arm != null:
 		_arm.relaxed_grip = RELAXED_GRIP if relaxed and _has_fingers else 0.0
+
+
+# The same for the right hand.
+func _relax_right_hand(relaxed: bool) -> void:
+	if _chop_arm != null:
+		_chop_arm.relaxed_grip = RELAXED_GRIP if relaxed and _has_fingers else 0.0
 
 
 # A whole character puts on the outfit [member outfit_name] names: its

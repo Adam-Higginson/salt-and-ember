@@ -1836,6 +1836,27 @@ func test_the_left_hand_rests_closed_again_once_it_lets_go() -> void:
 	assert_float(model._arm.relaxed_grip).is_equal(CharacterModel.RELAXED_GRIP)
 
 
+func test_a_gripping_right_hand_is_not_curled_again_as_the_clip_changes() -> void:
+	var model: CharacterModel = _model_with_hands()
+	var joint: int = model.skeleton.find_bone("RightMiddleIntermediate")
+	for side: int in 2:
+		var lift: ArmReach = ArmReach.new()
+		model.skeleton.add_child(lift)
+		model._lifts.append(lift)
+	model.grip_right = auto_free(Node3D.new())
+	add_child(model.grip_right)
+	model.grip = 1.0
+	model._aim_grips()
+	# Half way from a clip that shapes the fingers to one that leaves them alone.
+	model._resting[joint] = 0.5
+	var closed: Quaternion = Quaternion(Vector3.RIGHT, 1.0)
+	model.skeleton.set_bone_pose_rotation(joint, closed)
+	model._chop_arm._process_modification()
+	assert_float(_bent(model, joint)).is_equal_approx(1.0, 0.001)
+	model.grip = 0.0
+	assert_float(model._chop_arm.relaxed_grip).is_equal(CharacterModel.RELAXED_GRIP)
+
+
 # A character model wired to a made-up pair of hands, with a clip that closes
 # them ("fist") and one with no finger tracks ("stand"), for a player standing
 # by. No art needed.

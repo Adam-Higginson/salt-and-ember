@@ -18,8 +18,9 @@ left_arm_room = Dictionary[StringName, Vector3]({
 &"Talk_with_Right_Hand_Open": Vector3(5, 0, 0),
 &"Talk_with_Left_Hand_Raised": Vector3(10, 0, 10),
 &"React_Flinch": Vector3(5, 0, 0),
+&"React_Duck": Vector3(5, 0, 0),
 &"React_Hit": Vector3(2, 12, 0),
-&"React_Wow": Vector3(0, 24, 0)
+&"React_Wow": Vector3(2, 24, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
 &"Take_Up": Vector3(10, 0, 0),

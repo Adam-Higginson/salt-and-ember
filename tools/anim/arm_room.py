@@ -236,14 +236,19 @@ def fit_arm(body, ready, s):
 
 def earned(body, ready, s, room, now):
     """The room without any turn that hardly clears anything: an arm swung wide for a few millimetres
-    spoils the gesture and still goes in."""
+    spoils the gesture and still goes in. Each moment is held against itself: the worst one is often a
+    raised arm, which no turn moves, and says nothing about the others."""
+    def deep(turned):
+        return [body.depth([moment], s, turned)[1] for moment in ready]
+
+    here = deep(room)
     for part in (2, 1, 0):
         if not room[part]:
             continue
         without = tuple(0 if i == part else turned for i, turned in enumerate(room))
-        _, worst, _ = body.depth(ready, s, without)
-        if worst - now < EARNS * abs(room[part]):
-            room, now = without, worst
+        there = deep(without)
+        if max(b - a for a, b in zip(here, there)) < EARNS * abs(room[part]):
+            room, here, now = without, there, max(there)
     return room, now
 
 

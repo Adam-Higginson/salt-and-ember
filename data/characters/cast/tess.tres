@@ -15,11 +15,13 @@ eye_centres = Vector4(-33, 1359, 37, 1360)
 eye_shape = Vector4(16, 10.8, 0.05, 11)
 iris_colour = Color(0.3255, 0.1608, 0.1529, 1)
 left_arm_room = Dictionary[StringName, Vector3]({
+&"Take_Up": Vector3(20, 0, 30),
 &"Wave": Vector3(18, 0, 20),
 &"Walk": Vector3(17, 0, 10),
 &"Talk_with_Right_Hand_Open": Vector3(12, 0, 0),
 &"Talk_with_Left_Hand_Raised": Vector3(15, 0, 20),
-&"React_Hit": Vector3(0, 24, -7),
+&"React_Duck": Vector3(2, 0, 0),
+&"React_Hit": Vector3(12, 24, -7),
 &"React_Wow": Vector3(0, 24, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
@@ -28,7 +30,9 @@ right_arm_room = Dictionary[StringName, Vector3]({
 &"Idle": Vector3(5, 0, 0),
 &"Walk": Vector3(10, 0, 0),
 &"Talk_with_Right_Hand_Open": Vector3(5, 0, 0),
+&"Talk_with_Left_Hand_Raised": Vector3(15, 0, 0),
 &"React_Flinch": Vector3(3, 0, -1),
+&"React_Duck": Vector3(5, 0, 0),
 &"React_Hit": Vector3(5, 0, 0),
 &"React_Wow": Vector3(0, 24, 0)
 })
