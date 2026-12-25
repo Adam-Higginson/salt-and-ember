@@ -1241,11 +1241,92 @@ func _arm_clip(side: String, turn: Quaternion) -> Animation:
 	return clip
 
 
-func _pose_from(rig: Skeleton3D, clip: Animation) -> void:
+# The seated clips were made with the feet twice as wide as the knees (#1006). Bringing them in
+# mustn't lift them, turn them, or move anybody who is standing.
+func test_seated_feet_come_in_under_the_knees_and_stay_on_the_floor() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	var sat: Animation = _leg_clip([PI * 0.5, PI * 0.5])
+	_pose_from(rig, sat)
+	var before: Dictionary[String, Transform3D] = _feet(rig)
+	CharacterModel.tuck_feet(sat, rig, 0.2, -1.0)
+	for at: float in [0.0, 0.5, 1.0]:
+		_pose_from(rig, sat, at)
+		var after: Dictionary[String, Transform3D] = _feet(rig)
+		assert_float(after["Left"].origin.x - after["Right"].origin.x).is_equal_approx(0.2, 0.001)
+		for side: String in ["Left", "Right"]:
+			assert_float(after[side].origin.y).is_equal_approx(before[side].origin.y, 0.001)
+			assert_bool(after[side].basis.is_equal_approx(before[side].basis)).is_true()
+
+	var stood: Animation = _leg_clip([0.1, 0.1])
+	_pose_from(rig, stood)
+	before = _feet(rig)
+	CharacterModel.tuck_feet(stood, rig, 0.2, -1.0)
+	_pose_from(rig, stood)
+	assert_vector(_feet(rig)["Left"].origin).is_equal_approx(before["Left"].origin, Vector3.ONE * 0.001)
+
+
+# Sitting down: each foot moves by the same step on every frame, so one that was planted still is.
+func test_feet_that_are_planted_while_someone_sits_down_do_not_slide() -> void:
+	var rig: Skeleton3D = _leg_rig()
+	var clip: Animation = _leg_clip([0.3, PI * 0.5])
+	var before: Array[Vector3] = []
+	for at: float in [0.0, 0.5, 1.0]:
+		_pose_from(rig, clip, at)
+		before.append(_feet(rig)["Left"].origin)
+	CharacterModel.tuck_feet(clip, rig, 0.2, 1.0)
+	var steps: Array[Vector3] = []
+	for i: int in 3:
+		_pose_from(rig, clip, i * 0.5)
+		steps.append(_feet(rig)["Left"].origin - before[i])
+	assert_float(steps[2].x).is_less(-0.02)
+	assert_vector(steps[0]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
+	assert_vector(steps[1]).is_equal_approx(steps[2], Vector3.ONE * 0.002)
+
+
+# Hips, and two legs that splay outward from the hip to the foot.
+func _leg_rig() -> Skeleton3D:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	add_child(rig)
+	rig.set_bone_rest(rig.add_bone("Hips"), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.8, 0.0)))
+	for side: String in ["Left", "Right"]:
+		var out: float = 1.0 if side == "Left" else -1.0
+		var above: int = 0
+		var places: Dictionary[String, Vector3] = {"UpperLeg": Vector3(0.08 * out, 0.0, 0.0),
+				"LowerLeg": Vector3(0.03 * out, -0.4, 0.0), "Foot": Vector3(0.05 * out, -0.4, 0.0)}
+		for joint: String in places:
+			var bone: int = rig.add_bone(side + joint)
+			rig.set_bone_parent(bone, above)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, places[joint]))
+			above = bone
+	rig.reset_bone_poses()
+	return rig
+
+
+# Both thighs raised by these angles, start to end, with the shins hanging back down.
+func _leg_clip(raised: Array[float]) -> Animation:
+	var clip: Animation = Animation.new()
+	clip.length = 1.0
+	for side: String in ["Left", "Right"]:
+		for joint: String in ["UpperLeg", "LowerLeg"]:
+			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, NodePath("Rig:" + side + joint))
+			for i: int in 2:
+				var turn: float = -raised[i] if joint == "UpperLeg" else raised[i]
+				clip.rotation_track_insert_key(track, i, Quaternion(Vector3.RIGHT, turn))
+	return clip
+
+
+func _feet(rig: Skeleton3D) -> Dictionary[String, Transform3D]:
+	return {"Left": rig.get_bone_global_pose(rig.find_bone("LeftFoot")),
+			"Right": rig.get_bone_global_pose(rig.find_bone("RightFoot"))}
+
+
+func _pose_from(rig: Skeleton3D, clip: Animation, at: float = 0.0) -> void:
 	rig.reset_bone_poses()
 	for track: int in clip.get_track_count():
 		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
-		rig.set_bone_pose_rotation(rig.find_bone(joint), clip.rotation_track_interpolate(track, 0.0))
+		rig.set_bone_pose_rotation(rig.find_bone(joint), clip.rotation_track_interpolate(track, at))
 
 
 func _joint_at(rig: Skeleton3D, joint: String) -> Vector3:

@@ -159,6 +159,9 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 ## Sitting_Idle with the back, head and arms moved (tools/anim/bench_clips.py),
 ## so they take the same corrections as it does.
 const BENCH_CLIPS: String = "Bench_"
+## The seated clips that share one stance ([member CharacterParts.seated_feet]).
+const SEATED_CLIPS: Array[StringName] = [&"Sitting_Enter", &"Sitting_Idle", &"Sitting_Exit",
+		&"Sitting_Talking"]
 ## Clips that begin or end on a walk, with the body turned another way from the
 ## character's own (tools/anim/opening_clips.py): they go in and out through
 ## [PoseCarry] rather than a blend.
@@ -2851,6 +2854,17 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			# The thigh clips put their own hands on the thighs, as made.
 			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
+	if parts.seated_feet > 0.0:
+		for move: StringName in library.get_animation_list():
+			if move in SEATED_CLIPS or move.begins_with(BENCH_CLIPS) or move.begins_with("Arrive_Sit"):
+				var fitted: Animation = library.get_animation(move)
+				# Feet stay planted while the body goes down or up: when it is seated says where.
+				var seated_at: float = -1.0
+				if move == &"Sitting_Enter":
+					seated_at = fitted.length
+				elif move == &"Sitting_Exit":
+					seated_at = 0.0
+				tuck_feet(fitted, skeleton, parts.seated_feet, seated_at)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
 		library.add_animation(HOLD_UP_STILL,
@@ -2973,6 +2987,99 @@ static func _rest_hands(clip: Animation, degrees: float, move: StringName = &"Si
 					angle *= smoothstep(0.0, 0.25, seated)
 			var rest_key: Quaternion = clip.track_get_key_value(track, key)
 			clip.track_set_key_value(track, key, rest_key * Quaternion(axis, deg_to_rad(angle)))
+
+
+## Brings the ankles in to [param apart] metres, under the knees, as far as the body is seated.
+## Give [param seated_at], the seated moment of a clip that goes down or up, and each foot moves by
+## what it takes there all the way through, so planted feet don't slide. The hips, the height of
+## the feet and the way they point stay as the clip has them.
+static func tuck_feet(clip: Animation, rig: Skeleton3D, apart: float,
+		seated_at: float) -> void:
+	var hips: int = rig.find_bone("Hips")
+	if hips < 0:
+		return
+	var tracks: Dictionary[String, int] = {}
+	for joint: String in ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+			"RightUpperLeg", "RightLowerLeg", "RightFoot"]:
+		var bone: int = rig.find_bone(joint)
+		if bone < 0:
+			return
+		tracks[joint] = _turning_track(clip, rig, bone)
+	var above: Dictionary[int, int] = _tracks_between(clip, rig, -1, hips)
+	var frames: int = maxi(ceili(clip.length * 30.0), 1)
+	var turned: Dictionary[String, Array] = {}
+	var steps: Dictionary[String, Vector3] = {}
+	# The seated moment first, if there is one, to learn how far each foot moves.
+	for frame: int in range(0 if seated_at < 0.0 else -1, frames + 1):
+		var at: float = seated_at if frame < 0 else minf(frame / 30.0, clip.length)
+		var pelvis: Quaternion = _turn_through(clip, rig, above, at)
+		var spread: Vector3 = pelvis * (rig.get_bone_rest(rig.find_bone("LeftUpperLeg")).origin
+				- rig.get_bone_rest(rig.find_bone("RightUpperLeg")).origin)
+		var across: Vector3 = Vector3(spread.x, 0.0, spread.z).normalized()
+		for side: String in ["Left", "Right"]:
+			var out: Vector3 = across if side == "Left" else -across
+			var foot: int = rig.find_bone(side + "Foot")
+			var shin: int = rig.find_bone(side + "LowerLeg")
+			var thigh_turn: Quaternion = pelvis * clip.rotation_track_interpolate(
+					tracks[side + "UpperLeg"], at)
+			var shin_turn: Quaternion = thigh_turn * clip.rotation_track_interpolate(
+					tracks[side + "LowerLeg"], at)
+			var foot_turn: Quaternion = shin_turn * clip.rotation_track_interpolate(
+					tracks[side + "Foot"], at)
+			# Everything from the middle of the hips.
+			var hip: Vector3 = pelvis * rig.get_bone_rest(rig.find_bone(side + "UpperLeg")).origin
+			var knee: Vector3 = hip + thigh_turn * rig.get_bone_rest(shin).origin
+			var ankle: Vector3 = knee + shin_turn * rig.get_bone_rest(foot).origin
+			var down: float = -(knee - hip).normalized().y
+			var step: Vector3 = out * (apart * 0.5 - ankle.dot(out))
+			if frame < 0:
+				steps[side] = step
+				continue
+			var goal: Vector3 = ankle + (steps[side] if steps.has(side)
+					else step * (1.0 - smoothstep(0.4, 0.9, down)))
+			var bent: Vector3 = _elbow_between(hip, goal, knee, knee.distance_to(hip),
+					ankle.distance_to(knee))
+			var was: Vector3 = (knee - hip).cross(ankle - knee)
+			var now: Vector3 = (bent - hip).cross(goal - bent)
+			var thigh_new: Quaternion = _laid_along(knee - hip, was, bent - hip, now) * thigh_turn
+			var shin_new: Quaternion = _laid_along(ankle - knee, was, goal - bent, now) * shin_turn
+			for joint: Array in [[side + "UpperLeg", pelvis.inverse() * thigh_new],
+					[side + "LowerLeg", thigh_new.inverse() * shin_new],
+					[side + "Foot", shin_new.inverse() * foot_turn]]:
+				var name_of: String = joint[0]
+				if not turned.has(name_of):
+					turned[name_of] = []
+				turned[name_of].append([at, joint[1]])
+	for joint: String in turned:
+		for key: int in range(clip.track_get_key_count(tracks[joint]) - 1, -1, -1):
+			clip.track_remove_key(tracks[joint], key)
+		for each: Array in turned[joint]:
+			var when: float = each[0]
+			var turn: Quaternion = each[1]
+			clip.rotation_track_insert_key(tracks[joint], when, turn.normalized())
+
+
+# Where the joint between [param from] and [param to] goes: the lengths kept, as near as it can
+# be to where it was.
+static func _elbow_between(from: Vector3, to: Vector3, near: Vector3, upper: float,
+		lower: float) -> Vector3:
+	var reach: Vector3 = to - from
+	var far: float = clampf(reach.length(), absf(upper - lower) + 0.001, upper + lower - 0.001)
+	var way: Vector3 = reach.normalized()
+	var along: float = (upper * upper - lower * lower + far * far) / (2.0 * far)
+	var side: Vector3 = near - from
+	side = (side - way * side.dot(way)).normalized()
+	return from + way * along + side * sqrt(maxf(upper * upper - along * along, 0.0))
+
+
+# The turn that takes a bone and its hinge from one way of lying to another.
+static func _laid_along(bone: Vector3, hinge: Vector3, bone_now: Vector3, hinge_now: Vector3) -> Quaternion:
+	if hinge.length_squared() < 0.0000001 or hinge_now.length_squared() < 0.0000001:
+		return Quaternion(bone.normalized(), bone_now.normalized())
+	var before: Basis = Basis(bone.normalized(), hinge.normalized(), bone.cross(hinge).normalized())
+	var after: Basis = Basis(bone_now.normalized(), hinge_now.normalized(),
+			bone_now.cross(hinge_now).normalized())
+	return (after * before.transposed()).get_rotation_quaternion()
 
 
 # The standing mark is under the boots. Centring every clip independently
