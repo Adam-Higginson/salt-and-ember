@@ -13,7 +13,7 @@
 | Gran's thyme | | Follow the bees, then get past the ones guarding it |
 
 ## The launchers (built, #904)
-- **Where:** on a lit board beside Tom's stall. Gran lent them to him. He hands them over himself, when he asks for his crab pots (#1029): see below.
+- **Where:** on a lit board beside Tom's stall. Gran lent them to him. He hands them over himself, when he asks for his crab pots (#1029): see below. They go straight into your hand; with a full toolbar the pots stay put and say to make room.
 - **What they're for afterwards:** two rings above the mill put you on the path outside Ivo's, which is the way to the hives. Tom says so when he pays you. The heather is learned later, at the far end, so the two are never taught together.
 - **The second hop is shown (#996):** the ring by Ivo's is nearly overhead from the first landing, so the view turns and tilts up to it as you're set down (`Grip.shows`). It holds for a moment even if you walk on, and you carry on the way you were going. Moving the view takes it back.
 - **Grips have one look:** a gold ring on a black disc, on a post bound in cream rope with one loose tail. The ring has a little light of its own, because dark iron vanished against the evening sky. The hook holds these and the slides' ropes, and nothing else on the island. The binding means "this leads somewhere", so it is never decoration.
@@ -35,7 +35,7 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 
 ## The cove under the falls (built, #905)
 - A crescent of sand opening north between the stack and the headland, with a shallow shelf and a sharp drop. The sea is calm and clear there.
-- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. A small fish is drawn there on Nell's map once Tom has lent you his net.
+- **The way in** is a gap in the wall by Tom's stall: boards along the foot of the cliff, then a trodden path round the headland. A second path climbs the west bank. A small fish is drawn there on Nell's map once Tom's pots are in, and stays.
 - First seen from the lip of that path: the fall, the smoke of a fire burnt low, sand, the net on its rack, fish.
 - **The net is lent**, like the launchers: Tom hands it over once his crab pots are in, and it's back on its rack when cooking starts. For the hour before that the rack is empty, because he has it with him.
 - **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.

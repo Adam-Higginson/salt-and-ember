@@ -133,12 +133,14 @@ func test_toms_counter_opens_once_his_pots_are_in() -> void:
 	var talk: Conversation = _world.walk.conversation
 	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
 	Game.pockets.earn(20)
+	# Something else in hand, as anybody who has been picking berries has.
+	player.toolbar.add(ItemInstance.new(Catalog.load_default().find_item(&"onion")))
 	for time: int in 2:
 		assert_bool(counter.visit(player)).is_true()
 		await _ask_about(talk, "fetch")
 		await physics_ticks(_runner, 4)
 		assert_bool(counter.is_open()).is_false()
-		assert_bool(Game.dialogue.is_set(Grapple.TOOL.owned_flag)).is_true()
+		assert_object(player.toolbar.selected_tool()).is_same(Grapple.TOOL)
 		assert_bool(Shopping.has_herring(Game.dialogue)).is_false()
 	SideJob.find(get_tree(), &"crabs").finish()
 	assert_bool(counter.visit(player)).is_true()

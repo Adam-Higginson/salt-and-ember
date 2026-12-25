@@ -110,7 +110,9 @@ nell: And past that crab, too. Your gran would have liked to see it.
 ~ fish
 ? not home_supper_herring and not home_tom_told
 nell: Tom has herring, down on the promenade.
-? not home_supper_herring and home_tom_told
+? not home_supper_herring and job_crabs == 2
+nell: Tom will be glad those pots are in. Go and tell him, and that herring's ours.
+? not home_supper_herring and home_tom_told and job_crabs < 2
 nell: Bring Tom's crab pots in for him, off the end of the jetty, and that herring's ours.
 ? not home_supper_spice and not home_jo_told
 nell: Jo has the spice, up at the store.

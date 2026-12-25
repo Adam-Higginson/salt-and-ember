@@ -39,6 +39,17 @@ func _ready() -> void:
 	_refresh()
 
 
+## Puts [param wanted] in [param who]'s hand if it's on their toolbar. Returns whether it is.
+static func take_up(who: Player3D, wanted: HandTool) -> bool:
+	if who == null:
+		return false
+	for i: int in Toolbar.SLOT_COUNT:
+		if who.toolbar.get_tool(i) == wanted:
+			who.toolbar.select(i)
+			return true
+	return false
+
+
 ## Whether it's the hour for it.
 func is_free() -> bool:
 	return Game.dialogue.is_set(FROM) and not Game.dialogue.is_set(UNTIL)
@@ -81,6 +92,9 @@ func _on_flag_changed(flag: StringName, value: int) -> void:
 		_put_back()
 	elif flag == tool.owned_flag or flag == FROM:
 		_refresh()
+		if handed_over and flag == tool.owned_flag and value > 0:
+			# Once the player has been given it.
+			take_up.call_deferred(player, tool)
 
 
 func _put_back() -> void:

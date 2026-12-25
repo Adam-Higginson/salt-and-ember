@@ -170,17 +170,26 @@ func _hear_out() -> void:
 
 func _lend() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
+	# With no room for them, the pot stays put and says why.
+	var onion: Item = Catalog.load_default().find_item(&"onion")
+	while not _player.toolbar.is_full():
+		_player.toolbar.add(ItemInstance.new(onion))
 	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
 	place_player_3d(_runner, JETTY_END)
-	await _until(func() -> bool: return _player.toolbar.has_tool(Grapple.TOOL.id))
+	await physics_ticks(_runner, 4)
+	assert_bool(_pot.bolt()).is_false()
+	assert_str(_pot.prompt()).is_not_empty()
 	for i: int in Toolbar.SLOT_COUNT:
-		if _player.toolbar.get_tool(i) == Grapple.TOOL:
-			_player.toolbar.select(i)
+		_player.toolbar.select(i)
+		if _player.toolbar.selected_tool() == null:
+			_player.toolbar.take_top()
+	await _until(func() -> bool: return _player.toolbar.has_tool(Grapple.TOOL.id))
 	await physics_ticks(_runner, 10)
 
 
 func _let_it_run() -> void:
 	assert_bool(_pot.bolt()).is_true()
+	assert_bool(_hook.is_in_hand()).is_true()
 	await _until(_pot.can_be_hooked)
 	await physics_ticks(_runner, 90)
 

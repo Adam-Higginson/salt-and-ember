@@ -108,8 +108,10 @@ func may_start() -> bool:
 
 
 func prompt() -> String:
-	if not _has_launchers():
+	if not Game.dialogue.is_set(LAUNCHERS.owned_flag):
 		return ""
+	if state in [State.HUNG, State.WEDGED] and not _has_launchers():
+		return "Make room on your toolbar for the launchers"
 	match state:
 		State.HUNG:
 			return wait_text if _must_wait() else prompt_text
@@ -138,6 +140,8 @@ func hud_hint_action() -> StringName:
 func bolt() -> bool:
 	if not may_start():
 		return false
+	# Whatever was in your hand, it's these you need now.
+	LentTool.take_up(_who(), LAUNCHERS)
 	_reach.enabled = false
 	_freed = state == State.WEDGED
 	_enter(State.JERKING)
@@ -293,7 +297,8 @@ func surface_at(at: Vector3) -> float:
 
 
 func _has_launchers() -> bool:
-	return Game.dialogue.is_set(LAUNCHERS.owned_flag)
+	return Game.dialogue.is_set(LAUNCHERS.owned_flag) and _who() != null \
+			and _who().toolbar.has_tool(LAUNCHERS.id)
 
 
 func _must_wait() -> bool:
