@@ -324,6 +324,12 @@ func outdoors(at: Vector3) -> Vector3:
 	return pane.outside.global_transform * (pane.global_transform.affine_inverse() * at)
 
 
+## The other way: where a spot on the island by the front door falls in the house.
+func indoors(at: Vector3) -> Vector3:
+	var pane: PortalWindow = _doors[1]
+	return pane.global_transform * (pane.outside.global_transform.affine_inverse() * at)
+
+
 ## The kitchen window as it is on the island, its -Z facing out to sea.
 func outdoor_window() -> Transform3D:
 	return ($Window as Node3D).global_transform.orthonormalized()

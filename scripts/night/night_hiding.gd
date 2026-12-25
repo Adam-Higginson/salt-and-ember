@@ -32,6 +32,8 @@ const UNFOLD_SECONDS: float = 6.0
 const STOOP: Vector3 = Vector3(0, -0.6, 0)
 const COLD: Color = Color("8fb4f0")
 const TORCH: Color = Color("ff8a3c")
+## Its head coming round to the shout outside.
+const TURN_SECONDS: float = 0.4
 
 var clock: Clock = Clock.new()
 var stage: NightStage
@@ -248,7 +250,9 @@ func _move(delta: float) -> void:
 	# Far behind, it makes up the ground between one look and the next.
 	_shape.position = before.move_toward(goal, delta * _gait.pace * clampf(gap, 1.0, 3.0))
 	_carried += before.distance_to(_shape.position)
-	_shape.thrown_head = _gait.head
+	# Once it has heard the shout, its head is that turn's to move.
+	if not _gone:
+		_shape.thrown_head = _gait.head
 	_shape.thrown_chest = _gait.chest + STOOP * _stooped
 	_shape.thrown_hands = _gait.hands
 	_shape.thrown_knees = _gait.knees
@@ -291,9 +295,11 @@ func hear() -> void:
 	_shape.arms_out = 0.0
 	create_tween().tween_property(_shape, "arms_out", 1.0, 0.25)
 	stage.sound_at(CRACK, _shape.position + Vector3(0, 0.6, 0), 0.0, 0.8)
-	var turn: Tween = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	turn.parallel().tween_property(_shape, "stare", 0.0, 0.14)
-	turn.tween_property(_shape, "thrown_head", Vector3(1.35, 0.1, 0.5), 0.14)
+	# One turn towards the voice, quick, and slow enough at each end to watch the mask go.
+	var turn: Tween = create_tween().set_parallel() \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	turn.tween_property(_shape, "stare", 0.0, TURN_SECONDS)
+	turn.tween_property(_shape, "thrown_head", Vector3(1.35, 0.1, 0.5), TURN_SECONDS)
 	_behind.light_color = TORCH
 	create_tween().tween_property(_behind, "light_energy", 3.0, 0.8)
 

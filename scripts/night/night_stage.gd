@@ -20,6 +20,8 @@ const HINGE: Vector3 = Vector3(1.27, 1.0, -3.8)
 ## How fast a stick turns a view you are looking through, in radians a second.
 const STICK_TURN: float = 1.1
 const MOUSE_TURN: float = 0.0022
+## How long somebody turning as they step off takes to reach their pace.
+const TURN_OFF_SECONDS: float = 0.35
 
 var house: Node3D
 var player: Player3D
@@ -401,38 +403,53 @@ func face(actor: Node3D, towards: Vector3) -> void:
 
 
 ## Walks an actor straight through points in the house, turning the body itself
-## first so the model and the body never counter-rotate.
+## first so the model and the body never counter-rotate. With [param turn], for somebody
+## in shot, they come round to the way as they step off instead of all at once.
 func send(actor: Crewmate, points: PackedVector3Array, speed: float,
-		facing: Vector3 = Vector3.ZERO) -> void:
+		facing: Vector3 = Vector3.ZERO, turn: bool = false) -> void:
 	var walker: GroundWalker = actor.get_node(^"Walker") as GroundWalker
 	var model: Node3D = actor.get_node(^"Model") as Node3D
 	var route: PackedVector3Array = PackedVector3Array()
 	for point: Vector3 in points:
 		route.append(house.to_global(point))
+	var looking: float = actor.global_rotation.y + model.rotation.y
 	actor.rest()
 	model.rotation.y = 0.0
 	var first: Vector3 = Vector3(route[0].x, actor.global_position.y, route[0].z)
-	if not actor.global_position.is_equal_approx(first):
+	if turn:
+		actor.global_rotation.y = looking
+	elif not actor.global_position.is_equal_approx(first):
 		actor.look_at(first)
 	actor.reset_physics_interpolation()
 	walker.speed = speed
 	walker.walk_via(route, house.global_basis * facing)
+	if turn:
+		walker.speed = speed * 0.3
+		create_tween().tween_property(walker, "speed", speed, TURN_OFF_SECONDS)
 
 
 ## Takes an actor who has reached the threshold out onto the island and away
 ## through [param points], still in the house's space but past its front door,
 ## so the doorway shows them go. Follow it with [method Crewmate.set_present].
 func send_outside(actor: Crewmate, points: PackedVector3Array, speed: float,
-		facing: Vector3 = Vector3.ZERO) -> void:
+		facing: Vector3 = Vector3.ZERO, turn: bool = false) -> void:
 	var walker: GroundWalker = actor.get_node(^"Walker") as GroundWalker
 	var route: PackedVector3Array = PackedVector3Array()
 	for point: Vector3 in points:
 		route.append(on_ground(facade.outdoors(house.to_global(point))))
 	walker.stop()
+	var model: Node3D = actor.get_node(^"Model") as Node3D
+	var ahead: Vector3 = actor.global_position \
+			- Basis(Vector3.UP, actor.global_rotation.y + model.rotation.y).z
+	var looking: Vector3 = facade.outdoors(ahead) - facade.outdoors(actor.global_position)
 	# Still at the height of the floor: the walker takes them down the steps.
 	actor.global_position = facade.outdoors(actor.global_position)
-	(actor.get_node(^"Model") as Node3D).rotation.y = 0.0
-	actor.look_at(Vector3(route[0].x, actor.global_position.y, route[0].z))
+	model.rotation.y = 0.0
+	# With [param turn] they cross the threshold facing as they were, in the island's terms.
+	if turn:
+		actor.global_rotation.y = atan2(-looking.x, -looking.z)
+	else:
+		actor.look_at(Vector3(route[0].x, actor.global_position.y, route[0].z))
 	actor.reset_physics_interpolation()
 	walker.follow_ground = true
 	walker.speed = speed

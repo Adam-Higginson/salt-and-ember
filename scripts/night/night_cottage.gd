@@ -42,6 +42,8 @@ const WAY_OUT: Array[Vector3] = [Vector3(0.65, 0, -4.6), Vector3(0.65, 0, -6.3),
 		Vector3(2.3, 0, -9.0)]
 const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
+## How near the front door her lantern lights the far side of it too.
+const SPILL_REACH: float = 3.0
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
 
 ## Everything between Nell leaving and Vale getting you out.
@@ -63,6 +65,8 @@ var _stage: NightStage = NightStage.new()
 var _lamp: Lantern
 # Where their lantern arm is held.
 var _grip: Marker3D
+## The lantern's light as it falls through the front door, on the other side of it.
+var _spill: OmniLight3D
 var _leaving: bool = false
 var _heard_song: bool = false
 var _alarm: AudioStreamPlayer
@@ -355,12 +359,15 @@ func _left_behind(previous: Camera3D) -> void:
 		await get_tree().process_frame
 	await _wait(0.2)
 	await _open_by_hand()
-	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.4), THRESHOLD]), 1.2)
+	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.4), THRESHOLD]), 1.2,
+			Vector3.ZERO, true)
 	while _nell_walk.is_walking:
 		await get_tree().process_frame
-	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.25)
+	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.25, Vector3.ZERO, true)
+	_warmth_behind()
 	# Out to the side, where it is the last thing seen going into the dark.
-	_grip.position = Vector3(-0.46, 1.28, -0.12)
+	create_tween().tween_property(_grip, "position", Vector3(-0.46, 1.28, -0.12), 0.7) \
+			.set_trans(Tween.TRANS_SINE)
 	await _wait(3.8)
 	# The wind takes it and bangs it to behind them.
 	_sound(GUST, -4.0, 1.2)
@@ -504,10 +511,37 @@ func _carry_lamp() -> void:
 	if not is_instance_valid(_lamp) or _lamp.is_queued_for_deletion():
 		return
 	var hand: Node3D = _cook.left_hand
-	if is_instance_valid(hand):
-		_lamp.global_position = hand.to_global(_cook.palm_contact(true))
-	else:
-		_lamp.global_position = _nell.to_global(Vector3(-0.36, 0.92, -0.23))
+	var at: Vector3 = hand.to_global(_cook.palm_contact(true)) if is_instance_valid(hand) \
+			else _nell.to_global(Vector3(-0.36, 0.92, -0.23))
+	# Where she is drawn, not where the last tick put her: unless she has just been put
+	# somewhere else, when what is drawn is still behind.
+	var drawn: Transform3D = _nell.get_global_transform_interpolated()
+	if drawn.origin.distance_to(_nell.global_position) > 0.5:
+		drawn = _nell.global_transform
+	_lamp.global_position = drawn * _nell.to_local(at)
+	_spill_through_door()
+
+
+# The house and the island are two places joined at the door. The lantern lights both, or
+# Nell goes dark for a moment as she crosses.
+func _spill_through_door() -> void:
+	var light: OmniLight3D = _lamp.get_node(^"Light") as OmniLight3D
+	if not is_instance_valid(_spill):
+		_spill = light.duplicate() as OmniLight3D
+		_spill.set_script(null)
+		_spill.top_level = true
+		_lamp.add_child(_spill)
+	# The house is high above the island: which side she is on is plain from her height.
+	var outside: bool = _house.to_local(_nell.global_position).y < -10.0
+	var at: Vector3 = light.global_position
+	var indoors: Vector3 = _stage.facade.indoors(at) if outside else at
+	_spill.global_position = indoors if outside else _stage.facade.outdoors(at)
+	_spill.light_energy = light.light_energy
+	_spill.light_color = light.light_color
+	_spill.omni_range = light.omni_range
+	# Only by the door: nothing of it reaches through a wall.
+	_spill.visible = light.visible \
+			and _house.to_local(indoors).distance_to(THRESHOLD + Vector3.UP) < SPILL_REACH
 
 
 func _dim_rooms() -> void:
@@ -547,8 +581,27 @@ func _dim_rooms() -> void:
 	_lamp.light_energy = 1.7
 	_lamp.light_range = 3.1
 	_lamp.casts_shadows = false
+	# It is put in her hand every frame. Eased between ticks it trails her: left hanging as
+	# she turns, and left indoors as she goes out through the door.
+	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_lamp)
 	_lamp.global_position = _house.to_global(Vector3(-0.07, 1.33, -3.67))
+
+
+# The room's light doesn't reach the island, so as she crosses, the same warmth is at her back
+# out there, and she walks out of it.
+func _warmth_behind() -> void:
+	var warmth: OmniLight3D = OmniLight3D.new()
+	warmth.light_color = Color("ffc28a")
+	warmth.light_energy = 0.4
+	warmth.omni_range = 2.8
+	warmth.light_volumetric_fog_energy = 0.0
+	add_child(warmth)
+	warmth.global_position = _stage.facade.outdoors(_house.to_global(Vector3(0.2, 1.7, -3.2)))
+	warmth.reset_physics_interpolation()
+	var fade: Tween = create_tween()
+	fade.tween_property(warmth, "light_energy", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	fade.tween_callback(warmth.queue_free)
 
 
 func _flash() -> void:
