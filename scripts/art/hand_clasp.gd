@@ -122,6 +122,13 @@ func handle_in_hand() -> Transform3D:
 	return held.orthonormalized()
 
 
+## Where the handle lies in the hand bone's own space.
+func handle_place() -> Transform3D:
+	var shrunk: Transform3D = _lies
+	shrunk.origin *= get_skeleton().global_basis.get_scale().x
+	return shrunk
+
+
 ## The way the fingers leave the wrist, as the handle's own axes see it.
 func finger_way() -> Vector3:
 	return _lies.basis.orthonormalized().inverse() * Vector3.UP
