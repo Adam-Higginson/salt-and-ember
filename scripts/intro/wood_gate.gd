@@ -4,6 +4,7 @@ extends Node3D
 ## complete the boundary, including the drop from the high side of the wood.
 
 const LampErrand = preload("res://scripts/intro/lamp_errand.gd")
+const LampLighting = preload("res://scripts/intro/lamp_lighting.gd")
 const TALK: StringName = &"wood_gate"
 const OPEN_ANGLE: float = -108.0
 const SWING_SECONDS: float = 1.38
@@ -24,6 +25,7 @@ var keeper: Crewmate = null:
 		keeper = who
 
 var _own_talk: StringName = &""
+var _lighting: LampLighting = null
 var _outline: PackedVector2Array = PackedVector2Array()
 var _opening: bool = false
 var _armed: bool = false
@@ -129,6 +131,8 @@ func _offer_light() -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk == null:
 		return
+	if not talk.started.is_connected(_hold_out_lamp):
+		talk.started.connect(_hold_out_lamp)
 	if not talk.ended.is_connected(_lamp_shown):
 		talk.ended.connect(_lamp_shown)
 	_own_talk = keeper.talk
@@ -141,7 +145,18 @@ func _give_back_talk() -> void:
 	_own_talk = &""
 
 
+func _hold_out_lamp(talk: StringName) -> void:
+	if talk != TALK or keeper == null or _player == null:
+		return
+	_lighting = LampLighting.new()
+	add_child(_lighting)
+	_lighting.begin(_player, keeper)
+
+
 func _lamp_shown(talk: StringName) -> void:
+	if talk == TALK and is_instance_valid(_lighting):
+		_lighting.queue_free()
+		_lighting = null
 	# Loading a voyage cuts the talk short, and nobody has lit it then.
 	if talk != TALK or keeper == null or not LampErrand.has_lamp(Game.dialogue) \
 			or not Game.dialogue.is_set(LampErrand.LIT):

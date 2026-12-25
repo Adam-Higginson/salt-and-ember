@@ -1,10 +1,9 @@
 # Clem, waiting at the gate to Shrine Wood with the borrowed key (#849). You
-# hold up the lamp from Jo's, Clem lights it, and then the gate opens.
+# hold out the lamp you've carried from Jo's, Clem lights it, and then the gate
+# opens. The holding out is staged by wood_gate.gd (#995).
 
 ~ start
-@hold_up lamp close
 twin: Hold it still.
 set home_lamp_lit
 twin: There.
-@put_away
 -> END
