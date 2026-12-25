@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="HollowMove" format=3]
 
 [ext_resource type="Script" path="res://hollow/move.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/hollow/reach_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/hollow/reach_2.ogg" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -8,3 +10,10 @@ clip = &"Reach"
 strike_frame = 36
 open_frame = 44
 end_frame = 84
+impact_weight = 0.3
+impact_at = Vector2(0.25, 2.0)
+impact_shake = 0.05
+splash_radius = 0.3
+splash_height = 0.75
+splash_stretch = 1.6
+impact_sounds = Array[AudioStream]([ExtResource("2"), ExtResource("3")])

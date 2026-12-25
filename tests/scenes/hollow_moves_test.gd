@@ -103,6 +103,70 @@ func test_it_makes_room_for_a_leap_and_never_corners_you_with_a_slam() -> void:
 	assert_object(foe.move).is_same(Reckoning.REACH)
 
 
+func test_every_blow_comes_down_once_though_it_hits_nobody() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var down: Array[HollowMove] = []
+	foe.came_down.connect(func(blow: HollowMove, _at: Vector3) -> void: down.append(blow))
+	for blow: HollowMove in _every_blow():
+		down.clear()
+		_wind_up(foe, player, blow)
+		player.global_position += Vector3(3.5, 0, 0)
+		_strike_out(foe)
+		assert_array(down).contains_exactly([blow])
+		assert_bool(duellist_of(player).hearts.is_full()).is_true()
+
+
+func test_a_blow_the_pan_turned_aside_never_comes_down() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	player.toolbar.add(_pan())
+	var foe: Hollow = await _foe(player)
+	var down: Array[HollowMove] = []
+	foe.came_down.connect(func(blow: HollowMove, _at: Vector3) -> void: down.append(blow))
+	_wind_up(foe, player, Reckoning.REACH)
+	while foe.cycle.state == CrabCycle.State.WINDUP and foe.cycle.progress < 0.97:
+		foe._fight(0.02)
+	assert_bool(duellist_of(player).raise_pan()).is_true()
+	_strike_out(foe)
+	assert_array(down).is_empty()
+
+
+func test_only_a_dodge_just_in_time_is_a_near_thing() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var fighter: Duellist = duellist_of(player)
+	var near: Array[bool] = []
+	fighter.slipped.connect(func() -> void: near.append(true))
+	for blow: HollowMove in _every_blow():
+		for late: bool in [true, false]:
+			near.clear()
+			_wind_up(foe, player, blow)
+			while not foe.cycle.is_committed():
+				foe._fight(0.02)
+			# Beside a leap as it goes by, and back from anything else: just clear of it either way.
+			player.global_position = foe.to_global(Vector3(1.6, 0, 0.2) if blow.leap > 0.0 \
+					else Vector3(0, 0, -blow.reach - 0.4))
+			fighter._since_dodge = 0.1 if late else 5.0
+			_strike_out(foe)
+			assert_int(near.size()).override_failure_message("%s, late %s: %d" % [blow.clip, late,
+					near.size()]).is_equal(1 if late else 0)
+
+
+func test_the_water_answers_a_blow_until_you_leave_it() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var foe: Hollow = await _foe(player)
+	var place: DrownedPlace = PLACE.instantiate() as DrownedPlace
+	player.get_parent().add_child(place)
+	place.enter(player, foe)
+	assert_bool(place._splashes.any(func(splash: Node3D) -> bool: return splash.call(&"is_up"))) \
+			.is_false()
+	foe.came_down.emit(Reckoning.SLAM, foe.global_position)
+	assert_bool(place._splashes.any(func(splash: Node3D) -> bool: return splash.call(&"is_up"))) \
+			.is_true()
+	place.leave()
+	assert_int(foe.came_down.get_connections().size()).is_equal(0)
+
+
 func test_the_face_below_is_hurt_as_much_and_goes_with_it() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var foe: Hollow = await _foe(player)
@@ -137,6 +201,35 @@ func _every_run() -> Array[Array]:
 		for run: Array in stage:
 			all.append(run)
 	return all
+
+
+func _every_blow() -> Array[HollowMove]:
+	var all: Array[HollowMove] = []
+	for run: Array in _every_run():
+		for blow: HollowMove in run:
+			if not all.has(blow):
+				all.append(blow)
+	return all
+
+
+# Has it gather [param blow] with the player where it would begin one.
+func _wind_up(foe: Hollow, player: Player3D, blow: HollowMove) -> void:
+	foe.unfolding = Hollow.REVEAL
+	foe.global_position = player.global_position + Vector3(0, 0, 0.1 - blow.from_distance)
+	foe.cycle.disengage()
+	var only: Array[Array] = [[blow]]
+	foe.take_up(only)
+	for i: int in 5:
+		foe._fight(0.02)
+	assert_int(foe.cycle.state).is_equal(CrabCycle.State.WINDUP)
+
+
+func _strike_out(foe: Hollow) -> void:
+	for i: int in 200:
+		if foe.cycle.is_open():
+			return
+		foe._fight(0.02)
+	assert_bool(foe.cycle.is_open()).is_true()
 
 
 func _foe(player: Player3D) -> Hollow:
