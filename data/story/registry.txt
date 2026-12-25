@@ -142,6 +142,8 @@ flag home_unread_sails New ink at the lookout.
 flag home_unread_starback The whale sketch has not been seen.
 flag home_page_family First position of the supper recipe.
 flag home_unread_family Nell has asked us to finish Gran's stew.
+flag home_page_served First position of the supper we served, after the page with the crab pots on.
+flag home_unread_served The supper we served has not been seen in the journal.
 flag home_recipe_stew First position of Gran's stew among the recipes.
 flag home_unread_recipe_stew The page for Gran's stew has not been seen.
 flag home_hot_chocolate The hot chocolate was ready on the storm night.
