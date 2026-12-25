@@ -908,6 +908,21 @@ func test_once_the_twins_are_asleep_nothing_is_left_to_clean() -> void:
 	Notes._house(pages, Game.dialogue)
 	for page: BookPage in pages.pages:
 		assert_object(page.illustration).is_null()
+	# Everything washed with the bucket still full was never finished.
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_twins_asleep")
+	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+		state.set_flag(flag)
+	var full: Book = Book.new()
+	Notes._house(full, state)
+	assert_object(full.pages[0].illustration).is_null()
+	# A finished house keeps its painted page and ticks, the same size as before.
+	state.set_flag(Cleaning.BUCKET)
+	var kept: Book = Book.new()
+	Notes._house(kept, state)
+	assert_int(kept.pages.size()).is_equal(full.pages.size())
+	assert_object(kept.pages[0].illustration).is_not_null()
+	assert_bool(kept.pages[0].pencil_ticks.has(Notes.BUCKET_TICK)).is_true()
 
 
 func _assert_nothing_to_clean(cleaning: Cleaning, player: Player3D) -> void:

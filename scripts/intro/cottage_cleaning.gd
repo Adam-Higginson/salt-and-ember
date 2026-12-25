@@ -62,7 +62,7 @@ static func favour(state: DialogueState) -> String:
 		return "The house is spotless, and the coins from the chest are in with our passage money."
 	var glass: int = remaining(state, WINDOWS.keys())
 	var mud: int = remaining(state, FLOORS.keys())
-	if over(state):
+	if over(state) and not finished(state):
 		if washed(state):
 			return "We got Nell's house clean."
 		return "Nell offered us a little money to clean her house. That was before the storm."
