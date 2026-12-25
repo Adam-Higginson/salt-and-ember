@@ -91,6 +91,45 @@ func test_a_sprint_takes_two_treads_however_slow_the_flight_makes_it() -> void:
 				"Boots landed on treads %s" % [treads]).is_equal(2)
 
 
+# Long shallow garden steps, where two treads are longer than a stride used to
+# be allowed: the sprint took two, then one, then two.
+func test_a_sprint_takes_even_strides_on_deep_treads() -> void:
+	for size: Vector2 in [Vector2(0.1722, 0.4613), Vector2(0.1677, 0.4325), Vector2(0.18, 0.6)]:
+		var flight: StairFlight = _flight(size)
+		var gait: Gait = Gait.new()
+		var body: Vector3 = Vector3(0.0, 0.0, 0.3)
+		gait.begin(flight, body, body, body, -1.0)
+		var motion: Vector3 = Vector3(0.0, 0.0, -4.2)
+		var treads: Array[int] = []
+		# No further than the top, where the treads run out.
+		while -body.z < flight.run() - 0.5:
+			var was_down: Array[bool] = [gait.feet[0].down, gait.feet[1].down]
+			body += motion * TICK
+			body.y = flight.line_at(body)
+			gait.advance(TICK, body, Vector3.FORWARD, motion, true)
+			for side: int in 2:
+				if gait.feet[side].down and not was_down[side]:
+					treads.append(floori(-gait.feet[side].to.z / flight.step_depth))
+		assert_int(treads.size()).is_greater(4)
+		var usual: int = roundi(Gait.stride_for(flight, true) / flight.step_depth)
+		# The first step or two are setting off.
+		for i: int in range(3, treads.size()):
+			assert_int(treads[i] - treads[i - 1]).override_failure_message(
+					"Treads %.2f deep: boots landed on %s" % [size.y, treads]).is_equal(usual)
+
+
+func test_no_flight_is_taken_in_a_quicker_patter_than_a_cottage_stair() -> void:
+	var cottage: StairFlight = _flight(Vector2(0.1815, 0.26))
+	for running: bool in [false, true]:
+		var most: float = Gait.pace_limit(cottage, running) / Gait.stride_for(cottage, running)
+		for size: Vector2 in _sizes + [Vector2(0.1722, 0.4613)]:
+			var flight: StairFlight = _flight(size)
+			var stride: float = Gait.stride_for(flight, running)
+			assert_float(Gait.pace_limit(flight, running) / stride).is_less_equal(most + 0.001)
+			# A whole number of treads.
+			assert_float(stride / size.y).is_equal_approx(roundf(stride / size.y), 0.001)
+
+
 func _go_over(flight: StairFlight, speed: float, slant: float, down: bool) -> void:
 	var way: Vector3 = Vector3(slant, 0.0, 1.0 if down else -1.0).normalized()
 	var body: Vector3 = Vector3(-1.5 * slant, 0.0, -flight.run() - 0.4 if down else 0.4)

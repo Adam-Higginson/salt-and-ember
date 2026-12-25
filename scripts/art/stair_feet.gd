@@ -120,6 +120,10 @@ func _let_go() -> void:
 	active = false
 	_sink = 0.0
 	_gone = Vector3.ZERO
+	# The next flight knows nothing of which way they were going on this one.
+	_climb = 0
+	_went = 0
+	_pivot = 0.0
 
 
 func _take(flight: StairFlight, rig: Skeleton3D, cycle: float) -> void:

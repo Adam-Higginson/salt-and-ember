@@ -25,6 +25,7 @@ signal mantle_started(seconds: float, lip: Vector3)
 ## The group the player is in, so others can find them.
 const GROUP: StringName = &"player"
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
+const StairGait = preload("res://scripts/player/stair_gait.gd")
 const MANTLE_SECONDS: float = 0.34
 ## How much of their speed they keep on stairs as steep as a cottage's: a brisk
 ## walk, a foot to each tread. A gentle flight hardly slows them.
@@ -344,12 +345,20 @@ func _steer(direction: Vector3, delta: float) -> void:
 
 
 func _stair_pace() -> float:
-	var near: float = _stair_hold(facing if _aim.is_zero_approx() else _aim)
-	if near <= 0.0:
+	var way: Vector3 = facing if _aim.is_zero_approx() else _aim
+	var on: float = _stair_reach(way)
+	if on <= 0.0:
 		return 1.0
+	var near: float = _stair_hold(way)
 	var pace: float = STAIR_SPRINT_PACE if is_sprinting() else lerpf(
 			STAIR_PACE, STAIR_LONG_PACE, smoothstep(12.0, 30.0, float(stairs.steps)))
 	var result: float = lerpf(1.0, pace, near)
+	# However gentle the flight, the boots still have a tread to find each step.
+	var flat: float = speed * (sprint_factor if is_sprinting() else 1.0) * stride_factor \
+			* wade_factor
+	if flat > 0.0:
+		var limit: float = StairGait.pace_limit(stairs, is_sprinting()) / flat
+		result = lerpf(result, minf(result, limit), on)
 	# On the treads the pace is measured up the slope, so it covers less floor
 	# than it says. Hopping keeps to the same, or it is the quick way up.
 	if not is_on_floor():
@@ -372,13 +381,20 @@ func _stair_dodge_pace() -> float:
 func _stair_hold(way: Vector3) -> float:
 	if not is_instance_valid(stairs):
 		return 0.0
+	return _stair_reach(way) * smoothstep(14.0, 34.0, stairs.steepness())
+
+
+# How far onto a staircase they are, going [param way], whatever its slope.
+func _stair_reach(way: Vector3) -> float:
+	if not is_instance_valid(stairs):
+		return 0.0
 	var along: float = -stairs.to_local(global_position).z
 	var short_of: float = maxf(-along, along - stairs.run())
 	var near: float = 1.0
 	if short_of > 0.0:
 		var axis: Vector3 = stairs.global_basis.z.slide(Vector3.UP).normalized()
 		near = (1.0 - clampf(short_of / StairFlight.APPROACH, 0.0, 1.0)) * absf(way.dot(axis))
-	return near * smoothstep(14.0, 34.0, stairs.steepness())
+	return near
 
 
 func _update_jump(delta: float) -> void:

@@ -4,6 +4,7 @@ extends GameTestSuite
 
 const PLAYER_SCENE: String = "res://scenes/prototype/player.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/ship.tscn"
+const StairGait = preload("res://scripts/player/stair_gait.gd")
 ## Where the player stands on the ship's aft deck, in the ship's own space.
 const ON_DECK: Vector3 = Vector3(1.5, 5.35, 11.0)
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
@@ -158,6 +159,36 @@ func test_holding_sprint_goes_further_by_the_sprint_factor() -> void:
 	var sprinted: float = player.global_position.distance_to(start)
 
 	assert_float(sprinted / walked).is_equal_approx(player.sprint_factor, 0.15)
+
+
+# Garden steps barely slow anybody by their slope, but the boots still have to
+# find a tread each step.
+func test_a_gentle_flight_is_taken_no_faster_than_its_treads_allow() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var flight: StairFlight = StairFlight.new()
+	flight.steps = 14
+	flight.step_height = 0.02
+	flight.step_depth = 0.46
+	flight.first_height = 0.02
+	flight.landing_height = 0.3
+	flight.width = 4.0
+	player.get_parent().add_child(flight)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	for sprinting: bool in [false, true]:
+		player.global_position = flight.to_global(Vector3(0.0, 0.05, -1.0))
+		player.camera_rig.yaw = 0.0
+		if sprinting:
+			runner.simulate_action_press("sprint")
+		await walk(runner, "move_up", 20)
+		runner.simulate_action_press("move_up")
+		await physics_ticks(runner, 5)
+		var limit: float = StairGait.pace_limit(flight, sprinting)
+		assert_float(limit).is_less(player.speed)
+		assert_float(Vector2(player.velocity.x, player.velocity.z).length()) \
+				.is_equal_approx(limit, 0.1)
+		runner.simulate_action_release("move_up")
+		runner.simulate_action_release("sprint")
 
 
 func test_you_cant_sprint_while_stumbling() -> void:
