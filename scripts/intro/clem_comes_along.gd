@@ -64,6 +64,7 @@ func _ready() -> void:
 	for label: String in ["ToHives", "ToBeach", "ToNells"]:
 		_ways.append(ActorCues.route_points(get_node(label) as Path3D))
 	_toms = _along(_ways[1], ($Toms as Node3D).global_position)
+	_talk.started.connect(_on_started)
 	_talk.ended.connect(_on_ended)
 
 
@@ -161,8 +162,11 @@ func _begin(now: Part) -> void:
 				return
 			twin.head.say_now("That's everything! Come on, Nell's waiting.")
 		_:
+			# You bought the spice while they were off after it: they come back to you.
+			if now == Part.TOMS and not twin.is_present() and not _is_unseen(_place_for(now)):
+				_come_back()
 			# Where the save or the talk left them, if that's on the way.
-			if not twin.is_present() or _off_the_way() > ON_THE_WAY:
+			elif not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_stand_at(_place_for(now))
 
 
@@ -225,10 +229,14 @@ func _come_back() -> void:
 	_stand_at(_at(_ways[1], minf(off, length)))
 
 
-func _on_ended(tree_id: StringName) -> void:
+# Before its cues, one of which walks Clem to the table.
+func _on_started(tree_id: StringName) -> void:
 	if tree_id == &"into_nells":
 		_halt()
-	elif tree_id == &"out_of_nells" and _seen_here:
+
+
+func _on_ended(tree_id: StringName) -> void:
+	if tree_id == &"out_of_nells" and _seen_here:
 		# The first time out they're on the step with you. After that they've gone on.
 		var now: Part = part_of(Game.dialogue)
 		if now != Part.NONE and part != Part.NONE:

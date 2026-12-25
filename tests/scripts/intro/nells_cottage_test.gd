@@ -404,6 +404,12 @@ func _visit(early: bool) -> void:
 		actor.process_mode = Node.PROCESS_MODE_INHERIT
 	assert_bool(await _walk_through(player, _mark("nells_door").global_position, ^"NellsDoorway")).is_true()
 	await _finish(talk)
+	for i: int in 300:
+		if twin.global_position.distance_to(_mark("kitchen_table_end").global_position) < NEAR:
+			break
+		await physics_ticks(_runner, 1)
+	assert_float(twin.global_position.distance_to(_mark("kitchen_table_end").global_position)) \
+			.override_failure_message("Clem didn't come in as far as the table.").is_less(NEAR)
 	assert_bool(Game.quests.is_active(&"home_voyage")).is_true()
 	assert_bool(player.controls_enabled).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_journal_asked")).is_false()

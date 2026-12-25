@@ -188,6 +188,9 @@ nell: Oh, that's the one. I can smell it from here. Where did you find it?
 ~ patch_told
 nell: She always said she was going up to see to the bees. All those years, and it was just over the edge.
 nell: Will you take me up there tomorrow?
+# Clem isn't in here while they're off after the spice (#1036).
+? home_clem_off and not home_supper_herring and not home_supper_spice
+-> cooking
 twin: We'll all go.
 -> cooking
 

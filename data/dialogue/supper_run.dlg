@@ -51,7 +51,12 @@ twin: You found it! That's Gran's kitchen, that smell. That's *exactly* it.
 -> found_toms
 
 ~ found_all
-twin: And you've got everything else already. Come on, let's show Nell!
+? not home_supper_money
+twin: Nell gave me two coins for the spice, and you've already got it. You'd better have them anyway.
+? not home_supper_money
+@earn 2
+set home_supper_money
+twin: That's everything! Come on, let's show Nell!
 -> END
 
 ~ found_toms

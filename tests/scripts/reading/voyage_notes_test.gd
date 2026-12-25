@@ -291,6 +291,19 @@ func test_the_supper_page_only_names_what_youve_heard_about() -> void:
 	state.set_flag(&"home_supper_spice")
 	assert_str(Notes.supper_page(state)).is_equal(Notes.SUPPER_NO_HERRING)
 	state.clear(&"home_supper_spice")
+	# Or from the shops first, in either order. Hearing it again isn't news.
+	for told: StringName in [&"home_tom_told", &"home_jo_told"]:
+		state.clear(Notes.UNREAD[Notes.FAMILY])
+		state.set_flag(told)
+		Notes.changed(state, told)
+		assert_bool(Notes.has_unread(state)).is_true()
+	assert_str(Notes.supper_page(state)).is_equal(Notes.SUPPER)
+	state.clear(Notes.UNREAD[Notes.FAMILY])
+	state.set_flag(&"home_supper_split")
+	Notes.changed(state, &"home_supper_split")
+	assert_bool(Notes.has_unread(state)).is_false()
+	for told: StringName in [&"home_tom_told", &"home_jo_told", &"home_supper_split"]:
+		state.clear(told)
 	# Each new line is news.
 	for step: Array in [[&"home_supper_split", Notes.SUPPER_NO_SPICE],
 			[&"home_crab_shown", Notes.SUPPER]]:

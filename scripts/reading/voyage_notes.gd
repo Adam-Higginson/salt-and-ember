@@ -151,9 +151,11 @@ static func changed(state: DialogueState, flag: StringName) -> void:
 			if state.is_set(&"home_journal"):
 				record(state, BEES, false)
 				state.set_flag(UNREAD[BEES])
-		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice", \
-				&"home_supper_split", &"home_crab_shown":
+		&"home_supper_thyme", &"home_supper_herring", &"home_supper_spice":
 			if state.is_set(FAMILY):
+				state.set_flag(UNREAD[FAMILY])
+		&"home_supper_split", &"home_crab_shown", &"home_tom_told", &"home_jo_told":
+			if state.is_set(FAMILY) and _adds_to_supper(state, flag):
 				state.set_flag(UNREAD[FAMILY])
 		&"home_supper_served":
 			if state.is_set(FAMILY):
@@ -408,6 +410,14 @@ static func supper_page(state: DialogueState) -> String:
 	if Shopping.wants_herring(state):
 		return SUPPER if Shopping.wants_spice(state) else SUPPER_NO_SPICE
 	return SUPPER_NO_HERRING if Shopping.wants_spice(state) else SUPPER_THYME
+
+
+# Whether hearing [param flag] wrote something new on the supper page, or you knew already.
+static func _adds_to_supper(state: DialogueState, flag: StringName) -> bool:
+	var before: DialogueState = DialogueState.new()
+	before.restore(state.to_dict())
+	before.clear(flag)
+	return supper_page(before) != supper_page(state)
 
 
 static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
