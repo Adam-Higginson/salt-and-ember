@@ -166,9 +166,11 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
-## are left out, so sitting down, standing up and getting up off the floor keep
-## loose hands.
-const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
+## are left out, so sitting, standing up and getting up off the floor keep
+## loose hands. The bench clips are copies of the sitting one (BENCH_CLIPS).
+const LOOSE_HANDED: Array[StringName] = [
+	&"Sitting_Enter", &"Sitting_Exit", &"Sitting_Idle", &"LayToIdle",
+]
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -1942,7 +1944,7 @@ func _hook_whole() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		mesh_node.set_instance_shader_parameter(&"round_form", 0.75)
 		mesh_node.set_instance_shader_parameter(&"light_cap", 0.85)
-		mesh_node.set_instance_shader_parameter(&"surface", Vector2(_whole_parts.surface_gloss, 0.0))
+		mesh_node.set_instance_shader_parameter(&"surface", Vector3(_whole_parts.surface_gloss, 0.0, 0.0))
 		if _whole_parts.two_sided_cloth:
 			mesh_node.set_instance_shader_parameter(&"cloth", 1.0)
 		_whole_meshes.append(mesh_node)
@@ -2600,7 +2602,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if clip == null:
 			continue
 		_fit_whole_clip(clip, hips_at, motion)
-		if anim_name in LOOSE_HANDED:
+		if anim_name in LOOSE_HANDED or anim_name.begins_with(BENCH_CLIPS):
 			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)

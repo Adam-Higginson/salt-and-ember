@@ -421,7 +421,7 @@ func _something_heard(t: float) -> void:
 func _on_the_jetty() -> void:
 	_last.ready_clem()
 	_last.ready_nell()
-	_last.raise_lamp(&"worried", &"Lamp_Wave")
+	_last.raise_lamp(&"smile", &"Lamp_Cheer")
 	_said = 0
 	storm.closing_seconds = 0.0
 	storm.fog = 1.0

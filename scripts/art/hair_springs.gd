@@ -125,6 +125,9 @@ func settle() -> void:
 	reset()
 	_placed = false
 	_open = 0.0 if sheltered() else 1.0
+	var skeleton: Skeleton3D = get_skeleton()
+	if skeleton != null:
+		_calm_the_shader(skeleton)
 
 
 ## Whether this character's hair is under a roof ([ShelterZone]) now.
@@ -161,6 +164,7 @@ func _process(delta: float) -> void:
 	var weather: WindModel = WindModel.shared
 	var blow: Vector3 = Vector3.ZERO
 	_open = move_toward(_open, 0.0 if sheltered() else 1.0, delta / SHELTER_SECONDS)
+	_calm_the_shader(skeleton)
 	if weather != null:
 		blow = weather.direction3() * felt(weather.push()) * wind * _open
 	blow *= lerpf(1.0, wet_wind, soaked)
@@ -177,6 +181,21 @@ func _process(delta: float) -> void:
 			continue
 		set_gravity_direction(s, push.normalized())
 		set_gravity(s, push.length())
+
+
+# The character shader stirs a twin's hair by itself, so it has to be told of the
+# roof too: the third of each mesh's "surface" (the other two are [Soaking]'s).
+func _calm_the_shader(skeleton: Skeleton3D) -> void:
+	for child: Node in skeleton.get_children():
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if mesh == null:
+			continue
+		var was: Variant = mesh.get_instance_shader_parameter(&"surface")
+		if was is Vector3:
+			var surface: Vector3 = was
+			if not is_equal_approx(surface.z, 1.0 - _open):
+				surface.z = 1.0 - _open
+				mesh.set_instance_shader_parameter(&"surface", surface)
 
 
 # Where to ask whether the hair is under a roof: the skull, or a head's

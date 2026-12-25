@@ -73,6 +73,9 @@ const SKIP_HOLD_SECONDS: float = 0.8
 ## Your seat in the boat, in its own space, facing the bow: this puts you on
 ## the middle bench.
 const SEAT: Vector3 = Vector3(0.0, -0.315, -0.43)
+## How much further aft you stand for the thwart sit: it has the hips over your
+## feet, where the chair sit had them a hand behind.
+const ON_THE_THWART: Vector3 = Vector3(0.0, 0.0, 0.21)
 ## Where you kneel at its side to look over, and to hold on to him.
 const SIDE: Vector3 = Vector3(-0.12, -0.21, -0.15)
 const HOLDING_ON: Vector3 = Vector3(-0.10, -0.21, -0.72)
@@ -237,7 +240,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	if _aboard:
-		_you.global_transform = boat.global_transform * Transform3D(Basis(), SEAT)
+		_you.global_transform = boat.global_transform * Transform3D(Basis(),
+				SEAT + (ON_THE_THWART if _doing == &"Thwart_Sit" else Vector3.ZERO))
 	_limbs.feet = 1.0 if _aboard else 0.0
 	_beat_heart(delta)
 	if _hung:
@@ -386,7 +390,8 @@ func _find_you(run: int) -> void:
 	# He looks down the boat, and there you are.
 	_turn_him(boat.to_global(Vector3(0.0, 0.0, 0.5)), 0.7)
 	lantern.direct("surprised")
-	_do(&"Sitting_Idle", &"loop")
+	# Sat on the boat's own low thwart: the chair's sit folded the legs up under you.
+	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
 	if not await _shot(2.2, [Vector3(-0.86, 0.86, -1.42), Vector3(-0.76, 0.83, -1.30)],
 			[Vector3(0.02, 0.46, -0.05), Vector3(0.02, 0.50, -0.08)], 44.0, run):
 		return
