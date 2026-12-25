@@ -12,6 +12,22 @@ idle_turn = Vector2(-8, -2)
 eye_centres = Vector4(-35, 1448, 30, 1448)
 eye_shape = Vector4(13, 6.1, -0.04, 9)
 iris_colour = Color(0.2824, 0.3529, 0.4314, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Idle": Vector3(2, 0, 0),
+&"Walk": Vector3(10, 0, 0),
+&"Talk_with_Right_Hand_Open": Vector3(5, 0, -2),
+&"Talk_with_Left_Hand_Raised": Vector3(13, 0, 0),
+&"React_Flinch": Vector3(5, 0, 0),
+&"React_Duck": Vector3(8, 0, -2),
+&"React_Hit": Vector3(5, 12, -2),
+&"React_Wow": Vector3(2, 24, 0)
+})
+right_arm_room = Dictionary[StringName, Vector3]({
+&"Take_Up": Vector3(10, 0, 0),
+&"Wave": Vector3(10, 0, 0),
+&"Walk": Vector3(5, 0, -2),
+&"Talk_with_Left_Hand_Raised": Vector3(7, 0, 0)
+})
 whole = "res://assets/third_party/characters/kit/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Mend_Net": "res://assets/third_party/characters/islanders/clips/Mend_Net.glb",

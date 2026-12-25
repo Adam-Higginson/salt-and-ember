@@ -14,6 +14,25 @@ soften_smile_at = 1.307
 eye_centres = Vector4(-33, 1359, 37, 1360)
 eye_shape = Vector4(16, 10.8, 0.05, 11)
 iris_colour = Color(0.3255, 0.1608, 0.1529, 1)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"Take_Up": Vector3(20, 0, 30),
+&"Wave": Vector3(15, 12, 20),
+&"Walk": Vector3(20, 0, 0),
+&"Talk_with_Right_Hand_Open": Vector3(12, 0, 0),
+&"Talk_with_Left_Hand_Raised": Vector3(15, 0, 20),
+&"React_Duck": Vector3(2, 0, -1),
+&"React_Hit": Vector3(12, 24, -7),
+&"React_Wow": Vector3(0, 24, 0)
+})
+right_arm_room = Dictionary[StringName, Vector3]({
+&"Take_Up": Vector3(15, 0, 0),
+&"Wave": Vector3(15, 0, 0),
+&"Walk": Vector3(13, 0, -4),
+&"Talk_with_Right_Hand_Open": Vector3(5, 0, -3),
+&"React_Duck": Vector3(5, 0, -2),
+&"React_Hit": Vector3(5, 0, -3),
+&"React_Wow": Vector3(3, 0, -1)
+})
 whole = "res://assets/third_party/characters/tess/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",

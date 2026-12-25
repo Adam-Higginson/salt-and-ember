@@ -30,6 +30,12 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var quiet_idle: bool = false
 ## Minimum outward angle in degrees beside the ribs, for wide coats.
 @export_range(0.0, 45.0) var sleeve_clearance: float = 0.0
+## Room for the arms beside this body, clip by clip, in degrees. The clips are shared by
+## people of every width, so a slim walk puts a broad person's hands in their hips.
+## X lifts the upper arm out, Y swings a bent forearm outward, Z opens the elbow outward.
+## It fades out as the upper arm rises: past about 75 degrees the clip's own pose is kept.
+@export var left_arm_room: Dictionary[StringName, Vector3] = {}
+@export var right_arm_room: Dictionary[StringName, Vector3] = {}
 ## Degrees of upper arm clearance, backswing and elbow bend for the idle.
 @export var idle_left_arm: Vector3 = Vector3(10, 6, 16)
 @export var idle_right_arm: Vector3 = Vector3(10, 6, 16)
@@ -65,6 +71,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## Forearm lift in degrees for the seated idle, sitting down and rising.
 ## The twins also ease their elbows out as their hands pass their knees.
 @export_range(0.0, 20.0) var seated_lift: float = 0.0
+## How far apart the ankles are when seated, in metres. The seated clips were made with the
+## feet twice as wide as the knees. Zero leaves them as they were made.
+@export_range(0.0, 0.4, 0.01) var seated_feet: float = 0.0
 ## Its own painted style, for a model whose pictures are laid out differently
 ## from the rest of the cast. Empty means the shared one.
 @export var whole_style: CharacterStyle
