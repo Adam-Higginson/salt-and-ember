@@ -15,10 +15,10 @@ const CLIPS: AnimationLibrary = preload("res://data/art/stair_moves.tres")
 const EASE: float = 7.0
 ## How straight a leg may go, as a share of its length.
 const STRAIGHT: float = 0.985
+## How long the boots are kept flat as they turn round on a flight, in seconds.
+const PIVOT: float = 0.4
 ## How far the hips may sink for a foot that can't reach.
 const SINK: float = 0.14
-## From this speed along the floor they take the stairs at a run.
-const RUN_FROM: float = 1.7
 ## How many times longer a clip takes to blend in here: it's played as fast as
 ## the treads go by, and the blend goes with it.
 const BLEND: float = 3.5
@@ -30,9 +30,13 @@ var gait: Gait = Gait.new()
 var share: float = 0.0
 ## The model's own node, whose lean the soles don't share.
 var figure: Node3D
+## How each foot and toe bone stands turned from its rest (see [method fitted]).
+var standing: Dictionary[StringName, Quaternion] = {}
 
 var _running: bool = false
 var _climb: int = 0
+var _went: int = 0
+var _pivot: float = 0.0
 var _sink: float = 0.0
 # Where they were on the last tick, on the flight, and how far the pose has gone
 # along with them since they left the ground.
@@ -89,15 +93,25 @@ func advance(delta: float, on: bool, cycle: float) -> void:
 	var motion: Vector3 = here.basis * player.travel
 	var facing: Vector3 = here.basis * -body.global_basis.z
 	facing.y = 0.0
-	gait.advance(delta, here * player.global_position, facing.normalized(), motion)
+	# Only a sprint is taken at a run: arriving at a walk's full pace, before
+	# the slow-down for the stairs has bitten, mustn't start them running.
+	var sprinting: bool = player.is_sprinting()
+	if not sprinting:
+		motion = motion.limit_length(Gait.RUN_FROM - 0.3)
+	gait.advance(delta, here * player.global_position, facing.normalized(), motion, sprinting)
+	_pivot = maxf(0.0, _pivot - delta)
 	var speed: float = Vector2(motion.x, motion.z).length()
 	if speed > Gait.STILL:
-		_running = speed > (RUN_FROM - 0.25 if _running else RUN_FROM)
+		_running = sprinting
 		var slant: float = -motion.z / speed
 		if absf(slant) > (0.3 if _climb != 0 else 0.42):
 			_climb = 1 if slant > 0.0 else -1
 		else:
 			_climb = 0
+		if _climb != 0:
+			if _went == -_climb:
+				_pivot = PIVOT
+			_went = _climb
 
 
 func _let_go() -> void:
@@ -118,7 +132,7 @@ func _take(flight: StairFlight, rig: Skeleton3D, cycle: float) -> void:
 		raised.append(ball.y - sole_height - top > 0.07)
 		spots.append(Vector3(ball.x, top, ball.z))
 	gait.begin(flight, flight.to_local(player.global_position), spots[0], spots[1],
-			cycle if player.travel.length() > RUN_FROM * 0.3 else -1.0)
+			cycle if player.travel.length() > Gait.RUN_FROM * 0.3 else -1.0)
 	# Already mid-stride: the foot in the air carries on from where it is.
 	for side: int in 2:
 		if raised[side] and not raised[1 - side]:
@@ -154,6 +168,17 @@ func _process_modification() -> void:
 		var pose: Transform3D = rig.get_bone_global_pose(foot)
 		var toe: Vector3 = level * (rig.get_bone_global_pose(toes[side]).origin - pose.origin)
 		pose.basis = Basis(level) * pose.basis
+		if _pivot > 0.0:
+			# Turning on the spot: flat soles, whatever the clip's roll is doing.
+			var bare: Transform3D = rig.get_bone_global_rest(foot)
+			var rest: Vector3 = _level_sole(rig, foot,
+					rig.get_bone_global_rest(toes[side]).origin - bare.origin)
+			var ahead: Vector3 = toe.slide(up).normalized()
+			var flat: Vector3 = ahead * rest.slide(up).length() + up * rest.dot(up)
+			var mend: Quaternion = Quaternion.IDENTITY.slerp(
+					Quaternion(toe.normalized(), flat.normalized()), minf(1.0, _pivot * 4.0))
+			pose.basis = Basis(mend) * pose.basis
+			toe = mend * toe
 		rig.set_bone_global_pose(foot, pose)
 		ankles.append(to_rig * (gait.spot(side) + _gone) + up * sole_height - toe)
 	var pelvis: Transform3D = rig.get_bone_global_pose(hips)
@@ -175,6 +200,15 @@ func _process_modification() -> void:
 			rig.set_bone_pose(bones[i], before[i].interpolate_with(rig.get_bone_pose(bones[i]), share))
 
 
+# The line from ankle to ball with the sole level, from that of the rest pose.
+func _level_sole(rig: Skeleton3D, foot: int, bare: Vector3) -> Vector3:
+	var named: StringName = rig.get_bone_name(foot)
+	if not standing.has(named):
+		return bare
+	var rest: Basis = rig.get_bone_global_rest(foot).basis.orthonormalized()
+	return rest * (Basis(standing[named]) * (rest.inverse() * bare))
+
+
 # How far the hips must come down for a leg to reach [param ankle].
 func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> float:
 	var hip: Vector3 = rig.get_bone_global_pose(legs[side * 3]).origin
@@ -193,15 +227,19 @@ func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> floa
 ## whose positions are scaled by [param motion]. A cycle at a run takes
 ## [param run_length] and at a walk [param walk_length], the same as on the flat:
 ## a clip fading out is played at the speed of the one coming in, so if their
-## lengths differed it would race through its steps.
+## lengths differed it would race through its steps. The clips turn each foot
+## from the skeleton's rest, so [param standing] puts that on the angle the boot
+## is level at.
 static func fitted(hips_at: Vector3, motion: float, walk_length: float,
-		run_length: float) -> Dictionary[StringName, Animation]:
+		run_length: float,
+		standing: Dictionary[StringName, Quaternion] = {}) -> Dictionary[StringName, Animation]:
 	var found: Dictionary[StringName, Animation] = {}
 	for named: StringName in CLIPS.get_animation_list():
 		var clip_copy: Animation = CLIPS.get_animation(named).duplicate(true) as Animation
 		var pace: float = (run_length if named.ends_with("_Run") else walk_length) / clip_copy.length
 		for track: int in clip_copy.get_track_count():
 			_retime(clip_copy, track, pace)
+			_stand(clip_copy, track, standing)
 			if clip_copy.track_get_type(track) != Animation.TYPE_POSITION_3D:
 				continue
 			for key: int in clip_copy.track_get_key_count(track):
@@ -211,6 +249,22 @@ static func fitted(hips_at: Vector3, motion: float, walk_length: float,
 		clip_copy.length *= pace
 		found[named] = clip_copy
 	return found
+
+
+# Turns a foot's or toes' keys from the rest pose to the standing one. The toes
+# hang from the foot, so the foot's own turn comes back out of theirs.
+static func _stand(clip_copy: Animation, track: int,
+		standing: Dictionary[StringName, Quaternion]) -> void:
+	var bone: StringName = clip_copy.track_get_path(track).get_concatenated_subnames()
+	if not standing.has(bone) or clip_copy.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+		return
+	var from: Quaternion = Quaternion.IDENTITY
+	if String(bone).ends_with("Toes"):
+		var foot: StringName = StringName(String(bone).replace("Toes", "Foot"))
+		from = standing.get(foot, Quaternion.IDENTITY)
+	for key: int in clip_copy.track_get_key_count(track):
+		var turn: Quaternion = clip_copy.track_get_key_value(track, key)
+		clip_copy.track_set_key_value(track, key, from.inverse() * turn * standing[bone])
 
 
 # Stretches a track's keys by [param pace], from whichever end keeps their order.

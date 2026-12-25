@@ -11,6 +11,8 @@ extends GdUnitTestSuite
 ## were timed for, kept when the game's own pace changes.
 const ROUTE_SPEED: float = 5.0
 
+## The most physics ticks a walk that stops on arriving is given: 25 seconds.
+const ARRIVE_TICKS: int = 1500
 ## Where tests keep a voyage when something saves (sleeping), so they never
 ## touch the real save. run_tests.sh runs several copies of Godot at once and
 ## gives each a TEST_SHARD number, but that isn't enough on its own: every
@@ -94,6 +96,23 @@ func hold_islanders_still(world: Node) -> void:
 			node.process_mode = Node.PROCESS_MODE_DISABLED
 			held += 1
 	assert_int(held).override_failure_message("No islanders to hold still.").is_greater(0)
+
+
+## Holds [param action] until [param arrived] says they're there, then lets go
+## and waits two ticks so the player has stopped. For walks whose time depends
+## on the pace (stairs): the limit is only there to fail one that never arrives.
+func walk_until(runner: GdUnitSceneRunner, action: String, arrived: Callable,
+		max_ticks: int = ARRIVE_TICKS) -> bool:
+	runner.simulate_action_press(action)
+	var there: bool = false
+	for tick: int in max_ticks:
+		await physics_ticks(runner, 1)
+		there = arrived.call()
+		if there:
+			break
+	runner.simulate_action_release(action)
+	await physics_ticks(runner, 2)
+	return there
 
 
 ## Waits for exactly [param ticks] physics ticks.
