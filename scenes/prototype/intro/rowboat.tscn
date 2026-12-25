@@ -61,7 +61,7 @@ radial_segments = 8
 size = Vector3(0.04, 0.04, 0.5)
 
 [node name="Rowboat" type="Node3D" unique_id=2106455056]
-editor_description = "Meshy models (docs/meshy.md, Model library): hull assets/third_party/meshy/rowboat_hull (HullModel), oars assets/third_party/meshy/oar (OarModel, twice). Attach points: LanternHook (BowPole, where the lantern hangs), OarlockPort and OarlockStarboard (where the oars pivot; OarPort and OarStarboard sit on them). The greybox shows when the art is missing."
+editor_description = "Meshy models (docs/meshy.md, Model library): hull assets/third_party/meshy/rowboat_hull (HullModel), oars assets/third_party/meshy/oar_slim (OarModel, twice; tools/anim/slim_oar.py). Attach points: LanternHook (BowPole, where the lantern hangs), OarlockPort and OarlockStarboard (where the oars pivot; OarPort and OarStarboard sit on them). The greybox shows when the art is missing."
 script = ExtResource("1_i5ubo")
 float_height = 0.3
 oar_sweep_degrees = 20.0
@@ -134,7 +134,7 @@ material_override = ExtResource("4_qjpab")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarStarboard/Oar" unique_id=453631166]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.39, 0, 0)
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.4094, -0.0097, 0.0043)
 
 [node name="HandleEnd" type="Marker3D" parent="OarStarboard/Oar" unique_id=991072697]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.575, 0, 0)
@@ -142,7 +142,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.575, 0, 0)
 [node name="OarModel" type="Node3D" parent="OarStarboard/Oar" unique_id=150897391 node_paths=PackedStringArray("stand_ins")]
 transform = Transform3D(-2.93, 0, 7.4280824e-06, 0, 2.93, 0, -7.4280824e-06, 0, -2.93, 0.83, -0.137, 0)
 script = ExtResource("5_t2vmw")
-path = "res://assets/third_party/meshy/oar/model/model.glb"
+path = "res://assets/third_party/meshy/oar_slim/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
 [node name="OarPort" type="Node3D" parent="." unique_id=1609370386]
@@ -162,7 +162,7 @@ material_override = ExtResource("4_qjpab")
 mesh = SubResource("Blade")
 
 [node name="Grip" type="Marker3D" parent="OarPort/Oar" unique_id=1320926579]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.39, 0.03, 0)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.4094, -0.0097, -0.0043)
 
 [node name="HandleEnd" type="Marker3D" parent="OarPort/Oar" unique_id=668840694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.575, 0, 0)
@@ -170,7 +170,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.575, 0, 0)
 [node name="OarModel" type="Node3D" parent="OarPort/Oar" unique_id=947684132 node_paths=PackedStringArray("stand_ins")]
 transform = Transform3D(2.93, 0, 0, 0, 2.93, 0, 0, 0, 2.93, -0.83, -0.137, 0)
 script = ExtResource("5_t2vmw")
-path = "res://assets/third_party/meshy/oar/model/model.glb"
+path = "res://assets/third_party/meshy/oar_slim/model/model.glb"
 stand_ins = [NodePath("../Shaft"), NodePath("../Blade")]
 
 [node name="Rower" type="Node3D" parent="." unique_id=1611250640 node_paths=PackedStringArray("character", "port_grip", "starboard_grip", "left_elbow_pole", "right_elbow_pole", "left_foot_brace", "right_foot_brace", "left_knee_pole", "right_knee_pole", "look_astern")]
@@ -207,10 +207,10 @@ idle_animation = &"Sitting_Idle"
 stand_ins = [NodePath("../Body"), NodePath("../Head")]
 
 [node name="ElbowPoleL" type="Marker3D" parent="Rower" unique_id=1356829163]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.1, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, -0.5)
 
 [node name="ElbowPoleR" type="Marker3D" parent="Rower" unique_id=454004219]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.1, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0, -0.5)
 
 [node name="FootBraceL" type="Marker3D" parent="Rower" unique_id=795039242]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, -0.13, 0.56)

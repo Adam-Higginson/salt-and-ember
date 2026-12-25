@@ -321,7 +321,8 @@ func _process(delta: float) -> void:
 					Vector3(0.175, 0.235, -0.146) + moved, lift)
 			_hands[i].position.y += 0.029 * sin(PI * lift)
 		else:
-			_hands[i].position = tip + Vector3(0.105, 0.111 - lift * 0.136, -0.05)
+			# Well up the handle, so the spoon shows between the fist and the stew.
+			_hands[i].position = tip + Vector3(0.14, 0.155 - lift * 0.18, -0.06)
 		if i == 0 and _section == &"":
 			_lens.frame(_clock, _bowls[0], tip)
 		if model.left_hand == null:
