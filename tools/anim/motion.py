@@ -7,7 +7,8 @@
     py tools/anim/motion.py audit [NAME ...] --out=FOLDER            # check and film a whole cast
 
 NAME is a cast file (data/characters/cast/NAME.tres) or a path to a parts .tres. Every bone is
-read on every frame, from the character as the game fits it (scripts/art/motion_sampler.gd).
+read on every frame, from the character as the game fits it and after the code that relaxes the
+fingers (scripts/art/motion_sampler.gd). --raw reads the clip alone.
 
 `video` is a phone-shaped film, front beside side: twice at full speed, then a quarter speed
 round --at. --was is the character with the clip as it was: BEFORE goes above AFTER.
@@ -49,6 +50,11 @@ WRIST = 80.0
 # Planted feet: how near the clip's lowest (metres), and how far from where they were put down.
 PLANTED, SLIDE = 0.03, 0.05
 LOOP = 10.0
+# Fingers: total curl (degrees) under which every finger is straight, and how far one bends back.
+FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
+# The angle between the shin's line and the foot's: 0 is a foot in line with the shin.
+POINTED, FLEXED = 25.0, 115.0
+SUNK = 0.02
 
 SIDES = ("Left", "Right")
 LIMBS = ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")
@@ -251,6 +257,114 @@ def wrists(clip):
     return out
 
 
+def unit(v):
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+def between(a, b):
+    return np.degrees(np.arccos(np.sum(unit(a) * unit(b), axis=-1).clip(-1, 1)))
+
+
+def fingers_of(clip, side):
+    """For each finger, frames x 3 joints: how far it curls at the knuckle, the middle joint and
+    the last, in degrees, towards the palm. Below 0 it bends backwards. None without the bones."""
+    names = [side + "LowerArm", side + "Hand"] + [side + f + "Proximal" for f in ("Index", "Middle", "Little")]
+    if not all(n in clip.index for n in names):
+        return None
+    place = lambda n: clip.at[:, clip.index[n]]
+    wrist = place(side + "Hand")
+    along = place(side + "MiddleProximal") - wrist
+    across = place(side + "IndexProximal") - place(side + "LittleProximal")
+    palm = unit(np.cross(along, across)) * (1 if side == "Left" else -1)
+    out = {}
+    for finger in FINGERS[1:]:
+        chain = [side + finger + part for part in ("Proximal", "Intermediate", "Distal")]
+        if not all(n in clip.index for n in chain):
+            continue
+        a, b, c = (place(n) for n in chain)
+        first, second = b - a, c - b
+        lift = np.degrees(np.arcsin(np.sum(unit(first) * palm, axis=1).clip(-1, 1)))
+        # The middle joint is a hinge across the hand. The hand's own line gives it, not the
+        # finger's: in a fist the finger already points along the palm's way.
+        hinge = np.cross(unit(along), palm)
+        inward = np.sign(np.sum(np.cross(first, second) * hinge, axis=1))
+        middle = between(first, second) * np.where(inward < 0, -1, 1)
+        out[finger] = np.stack([lift, middle], axis=1)
+    return out or None
+
+
+def hands(clip):
+    out = []
+    for side in SIDES:
+        curls = fingers_of(clip, side)
+        if not curls:
+            continue
+        low = side.lower()
+        total = np.stack([c.sum(axis=1) for c in curls.values()], axis=1)
+        flat = np.abs(total).max(axis=1) < FLAT
+        longest = max(stretches(flat), key=lambda r: r[1], default=(0, 0))
+        if longest[1] / clip.fps >= FROZEN or flat.all():
+            out.append(note("warn", "paddle", "The %s hand is a flat paddle for %.1f s from %.2f s" % (
+                low, longest[1] / clip.fps, clip.seconds(longest[0])),
+                "A hand at rest curls, more towards the little finger. Give the clip fingers.",
+                clip.seconds(longest[0]), side + "Hand"))
+        worst = None
+        for finger, c in curls.items():
+            for joint, limit, label in ((0, BACK_KNUCKLE, "knuckle"), (1, BACK_MIDDLE, "middle joint")):
+                i = int(c[:, joint].argmin())
+                if c[i, joint] < -limit and (worst is None or -c[i, joint] - limit > worst[0]):
+                    worst = (-c[i, joint] - limit, i, finger, label, -c[i, joint])
+        if worst:
+            _, i, finger, label, size = worst
+            out.append(note("warn", "backwards", "The %s %s finger bends back %.0f degrees at the %s, at %.2f s" % (
+                low, finger.lower(), size, label, clip.seconds(i)),
+                "No finger goes there. Its curl is turned about the wrong axis, or it was pushed by a contact.",
+                clip.seconds(i), side + finger + "Proximal"))
+        bones = [b for b in clip.bones if b.startswith(side) and any(f in b for f in FINGERS)]
+        moved = np.array([clip.of(b) for b in bones])
+        travel = np.ptp(clip.at[:, clip.index[side + "Hand"]], axis=0).max()
+        if moved.sum() < 1.0 and travel > 0.25:
+            out.append(note("warn", "dead fingers", "The %s hand travels %.0f cm and its fingers never move" % (low, travel * 100),
+                            "Fingers trail a moving hand and open before they take hold.", None, side + "Hand"))
+        elif len(total) > 6 and np.ptp(total, axis=0).min() > 40:
+            pace = np.diff(total, axis=0)
+            if min(np.corrcoef(pace[:, 0], pace[:, k])[0, 1] for k in range(1, pace.shape[1])) > 0.995:
+                out.append(note("warn", "mitten", "The %s fingers all close as one" % low,
+                                "Little finger first or index first, 1 to 2 frames apart, and not all as far.", None, side + "Hand"))
+    return out
+
+
+def feet(clip):
+    out = []
+    for side in SIDES:
+        names = [side + n for n in ("LowerLeg", "Foot", "Toes")]
+        if not all(n in clip.index for n in names):
+            continue
+        low = side.lower()
+        knee, ankle, toes = (clip.at[:, clip.index[n]] for n in names)
+        bend = between(ankle - knee, toes - ankle)
+        for i, wrong in ((int(bend.argmin()), bend.min() < POINTED), (int(bend.argmax()), bend.max() > FLEXED)):
+            if wrong:
+                out.append(note("warn", "ankle", "The %s ankle is at %.0f degrees at %.2f s" % (low, 180 - bend[i], clip.seconds(i)),
+                                "Past what an ankle does (about 70 to 150). Move the knee or lift the heel.",
+                                clip.seconds(i), side + "Foot"))
+        # Where the toes stand when the foot is flat: anything well below is through the floor.
+        ground = np.median(np.sort(toes[:, 1])[:max(3, len(toes) // 5)])
+        i = int(toes[:, 1].argmin())
+        if ground - toes[i, 1] > SUNK:
+            out.append(note("warn", "sinks", "The %s toes go %.0f cm through the floor at %.2f s" % (
+                low, (ground - toes[i, 1]) * 100, clip.seconds(i)), "Keep the ball of the foot down and bend the toes.",
+                clip.seconds(i), side + "Toes"))
+        # Rolling off the ball of the foot bends the toes; a stiff boot tips on its point.
+        raised = ankle[:, 1] - ankle[:, 1].min() > 0.05
+        rolling = raised & (toes[:, 1] - toes[:, 1].min() < 0.015)
+        if rolling.sum() >= 4 and np.ptp(ankle[:, 1]) > 0.06 and clip.of(side + "Toes").sum() < 1.0:
+            out.append(note("warn", "stiff toes", "The %s heel lifts and the toes never bend" % low,
+                            "Bend the toes back as the heel comes up, 15 to 30 degrees.",
+                            clip.seconds(int(np.argmax(rolling))), side + "Toes"))
+    return out
+
+
 def seam(clip):
     if not clip.loops or len(clip.turn) < 3:
         return []
@@ -266,7 +380,7 @@ def seam(clip):
 
 def judge(clip):
     out = []
-    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, seam):
+    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, feet, seam):
         out += check(clip)
     return out
 
@@ -307,11 +421,12 @@ def godot(words, seconds):
         raise Stop("Godot could not do it:\n  " + "\n  ".join(lines[:8]))
 
 
-def sample(name, clips=(), folder=None):
+def sample(name, clips=(), folder=None, raw=False):
     """Plays the clips on the character, headless, and returns (clips, missing)."""
     keep = folder or tempfile.mkdtemp(prefix="motion_")
     os.makedirs(keep, exist_ok=True)
-    godot(["--headless", SAMPLE, "--", parts_of(name), keep.replace("\\", "/")] + ([",".join(clips)] if clips else []), 280)
+    godot(["--headless", SAMPLE, "--", parts_of(name), keep.replace("\\", "/")] + ([",".join(clips)] if clips else [])
+          + (["--raw"] if raw else []), 280)
     clips, missing = read(keep)
     if not clips:
         raise Stop("%s has no body to play on: is the art here (tools/art/art.py check) and imported?" % name)
@@ -400,7 +515,7 @@ def main(words):
     for name in names:
         label = os.path.basename(name).replace(".tres", "")
         folder = os.path.join(out, label) if out else None
-        clips, missing = sample(name, wanted, folder)
+        clips, missing = sample(name, wanted, folder, "--raw" in words)
         print("== %s: %d clips%s" % (label, len(clips), ", no such: " + ", ".join(missing) if missing else ""))
         report[label] = {c.name: judge(c) for c in clips}
         for clip in clips:

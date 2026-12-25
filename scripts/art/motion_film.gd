@@ -1,8 +1,8 @@
 class_name MotionFilm
 extends Node3D
 ## Photographs a character's clips so the acting can be judged (#1006), for
-## `tools/anim/motion.py`. Four cameras at once: the whole body from the front and from the
-## side, and close to each hand. Not headless: a headless run draws nothing.
+## `tools/anim/motion.py`. Six cameras at once: the whole body from the front and from the
+## side, and close to each hand and each foot. Not headless: a headless run draws nothing.
 ## [br][code]godot_console.exe --path . res://scenes/tools/motion_film.tscn --
 ## res://data/characters/cast/ada.tres OUT_FOLDER Clip,Clip [options][/code]
 ## [br]Each clip becomes CLIP.png: a row for each camera, a column for each moment.
@@ -11,16 +11,19 @@ extends Node3D
 ## beside side: `motion.py video` makes a film of them.
 
 const COLUMNS: int = 8
-const CELL: Vector2i = Vector2i(270, 360)
+const CELL: Vector2i = Vector2i(240, 300)
 ## The pictures of [code]--every[/code], one camera's half: tall, for a phone.
 const HALF: Vector2i = Vector2i(540, 960)
 ## Frames a pose is given to reach the picture.
 const SETTLE: int = 3
-const HANDS: PackedStringArray = ["LeftHand", "RightHand"]
+const CLOSE: PackedStringArray = ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]
 
 var _person: CharacterModel = null
 var _eyes: Array[Camera3D] = []
+var _sun: DirectionalLight3D = null
 var _views: Array[SubViewport] = []
+# The way they face as the clip starts, which the body cameras keep to.
+var _ahead: Vector3 = Vector3.BACK
 
 
 func _ready() -> void:
@@ -43,7 +46,7 @@ func _go() -> void:
 	_person = CharacterModel.new()
 	_person.parts_override = parts
 	add_child(_person)
-	for view: int in 2 if every else 4:
+	for view: int in 2 if every else 2 + CLOSE.size():
 		_add_view(HALF if every else CELL)
 	for frame: int in 20:
 		await get_tree().process_frame
@@ -52,6 +55,11 @@ func _go() -> void:
 		if length <= 0.0:
 			push_warning("motion_film: no clip %s" % clip)
 			continue
+		_person.hold(StringName(clip), 0.0)
+		await get_tree().process_frame
+		_ahead = _facing()
+		# Over the front camera's shoulder.
+		_sun.rotation = Vector3(deg_to_rad(-40.0), atan2(_ahead.x, _ahead.z) + 0.5, 0.0)
 		if every:
 			await _film_all(args[1].path_join(clip), StringName(clip), length)
 		else:
@@ -102,14 +110,26 @@ func _show(clip: StringName, at: float) -> void:
 	var hips: Vector3 = _place("Hips")
 	# The body cameras follow across the floor only, so a rise or a fall still shows.
 	var body: Vector3 = Vector3(hips.x, 0.75, hips.z)
-	_look(0, body + Vector3(0.0, 0.25, 3.3), body)
-	_look(1, body + Vector3(3.3, 0.25, 0.0), body)
-	for hand: int in _eyes.size() - 2:
-		var wrist: Vector3 = _place(HANDS[hand])
-		var out: Vector3 = Vector3(0.35 if hand == 0 else -0.35, 0.15, 0.6)
-		_look(hand + 2, wrist + out, wrist)
+	_look(0, body + _ahead * 3.3 + Vector3.UP * 0.25, body)
+	_look(1, body + _ahead.cross(Vector3.DOWN) * 3.3 + Vector3.UP * 0.25, body)
+	var ahead: Vector3 = _facing()
+	for near: int in _eyes.size() - 2:
+		var joint: Vector3 = _place(CLOSE[near])
+		var way: float = 1.0 if near % 2 == 0 else -1.0
+		# From outside the body, so it never hides them; a foot from low down, where a gap shows.
+		var out: Vector3 = Vector3.UP.cross(ahead) * way
+		out = out * 0.55 + ahead * 0.4 + Vector3.UP * 0.12 if near < 2 \
+				else out * 0.75 + ahead * 0.25 + Vector3.UP * 0.1
+		_look(near + 2, joint + out, joint)
 	for frame: int in SETTLE:
 		await RenderingServer.frame_post_draw
+
+
+# The way the hips face, along the floor.
+func _facing() -> Vector3:
+	var across: Vector3 = _place("LeftUpperLeg") - _place("RightUpperLeg")
+	across.y = 0.0
+	return across.cross(Vector3.UP).normalized() if across.length() > 0.01 else Vector3.BACK
 
 
 func _place(bone: String) -> Vector3:
@@ -147,11 +167,10 @@ func _build_stage() -> void:
 	environment.ambient_light_energy = 0.6
 	world.environment = environment
 	add_child(world)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40.0, 30.0, 0.0)
-	sun.light_energy = 1.1
-	sun.shadow_enabled = true
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.light_energy = 1.1
+	_sun.shadow_enabled = true
+	add_child(_sun)
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(20.0, 20.0)

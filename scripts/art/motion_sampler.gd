@@ -13,6 +13,8 @@ extends Node
 ## Frames a second. The clips made in Blender have a key on each of these.
 const FPS: float = 30.0
 
+var _pose: PackedFloat32Array = PackedFloat32Array()
+
 
 func _ready() -> void:
 	_go.call_deferred()
@@ -37,11 +39,17 @@ func _go() -> void:
 	person.set_process(false)
 	person.set_physics_process(false)
 	var wanted: PackedStringArray = PackedStringArray()
-	if args.size() > 2:
+	if args.size() > 2 and not args[2].begins_with("--"):
 		wanted = args[2].split(",", false)
 	else:
 		for each: StringName in parts.whole_clips:
 			wanted.append(String(each))
+	var rig: Skeleton3D = person.skeleton
+	var raw: bool = args.has("--raw")
+	if not raw:
+		# The bones are put back once the modifiers have been drawn, so they are read in between.
+		rig.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+		rig.skeleton_updated.connect(func() -> void: _pose = pose_of(rig))
 	var numbers: PackedFloat32Array = PackedFloat32Array()
 	var clips: Array[Dictionary] = []
 	for clip: String in wanted:
@@ -56,8 +64,15 @@ func _go() -> void:
 		for frame: int in frames:
 			# A hair short of the end, or a clip that loops would show its start again.
 			person.hold(StringName(clip), minf(frame / FPS, length - 0.0001))
-			numbers.append_array(pose_of(person.skeleton))
-	var said: Dictionary = {"fps": FPS, "bones": bones_of(person.skeleton), "clips": clips}
+			if raw:
+				_pose = pose_of(rig)
+			else:
+				_pose.clear()
+				rig.advance(1.0 / FPS)
+				if _pose.is_empty():
+					_pose = pose_of(rig)
+			numbers.append_array(_pose)
+	var said: Dictionary = {"fps": FPS, "bones": bones_of(rig), "clips": clips}
 	var words: FileAccess = FileAccess.open(args[1].path_join("motion.json"), FileAccess.WRITE)
 	var data: FileAccess = FileAccess.open(args[1].path_join("motion.bin"), FileAccess.WRITE)
 	if words == null or data == null:

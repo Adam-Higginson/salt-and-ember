@@ -121,6 +121,68 @@ class Contact(unittest.TestCase):
         self.assertNotIn("loop", kinds(clip(move)))
 
 
+HAND = ["LeftLowerArm", "LeftHand"] + ["Left" + f + p for f in M.FINGERS[1:] for p in ("Proximal", "Intermediate", "Distal")]
+
+
+def hand(curl):
+    """A left hand pointing +Y, palm to +Z. `curl(frame, finger)` is (knuckle, middle) in degrees."""
+    at = np.zeros((60, len(HAND), 3))
+    for f in range(60):
+        at[f, 0] = (0, -1, 0)
+        for k, finger in enumerate(M.FINGERS[1:]):
+            here, angle = np.array([0.02 * k, 0.1, 0]), 0.0
+            for part, more in zip(("Proximal", "Intermediate", "Distal"), curl(f, k) + (0,)):
+                at[f, HAND.index("Left" + finger + part)] = here
+                angle += math.radians(more)
+                here = here + 0.04 * np.array([0, math.cos(angle), math.sin(angle)])
+    turn = np.zeros((60, len(HAND), 4))
+    turn[:, :, 3] = 1
+    return M.Clip("Hand", HAND, at, turn)
+
+
+def hand_kinds(curl):
+    return {n["kind"] for n in M.hands(hand(curl))}
+
+
+class Hands(unittest.TestCase):
+    def test_a_relaxed_hand_and_a_fist_are_both_fine(self):
+        self.assertEqual(hand_kinds(lambda f, k: (15 + 5 * k, 25 + 5 * k)), set())
+        self.assertEqual(hand_kinds(lambda f, k: (80, 95)), set())
+        self.assertEqual(hand_kinds(lambda f, k: (95, 100)), set())
+
+    def test_a_flat_hand_is_a_paddle(self):
+        self.assertEqual(hand_kinds(lambda f, k: (2, 3)), {"paddle"})
+
+    def test_a_finger_folded_the_wrong_way_is_told_by_name(self):
+        found = M.hands(hand(lambda f, k: (20, -40 if k == 1 and f == 30 else 30)))
+        self.assertEqual([(n["kind"], n["bone"], n["at"]) for n in found], [("backwards", "LeftMiddleProximal", 1.0)])
+
+    def test_fingers_that_close_as_one_are_a_mitten(self):
+        close = lambda late: lambda f, k: (10 + eased(10 + late * k, 30 + late * k, 60)(f), 20)
+        self.assertEqual(hand_kinds(close(0)), {"mitten"})
+        self.assertEqual(hand_kinds(close(2)), set())
+
+
+class Feet(unittest.TestCase):
+    def leg(self, ankle, toes):
+        at = np.zeros((60, 3, 3))
+        for f in range(60):
+            at[f] = [(0, 0.5, 0), ankle(f), toes(f)]
+        turn = np.zeros((60, 3, 4))
+        turn[:, :, 3] = 1
+        return {n["kind"] for n in M.feet(M.Clip("Leg", ["LeftLowerLeg", "LeftFoot", "LeftToes"], at, turn))}
+
+    def test_a_standing_foot_is_fine(self):
+        self.assertEqual(self.leg(lambda f: (0, 0.1, 0), lambda f: (0, 0.02, 0.15)), set())
+
+    def test_toes_through_the_floor_are_told(self):
+        self.assertIn("sinks", self.leg(lambda f: (0, 0.1, 0), lambda f: (0, -0.03 if 20 < f < 26 else 0.02, 0.15)))
+
+    def test_a_heel_that_lifts_on_a_stiff_boot_is_told(self):
+        lift = lambda f: (0, 0.1 + eased(10, 30, 0.1)(f), 0)
+        self.assertIn("stiff toes", self.leg(lift, lambda f: (0, 0.02, 0.15)))
+
+
 class Film(unittest.TestCase):
     def test_it_shows_every_frame_twice_then_slows_round_the_fault(self):
         shown = M.slowly(60, 30, 1.0)

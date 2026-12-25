@@ -9,7 +9,7 @@ You are the animation artist. Two things have to be true of every movement: **it
 1. **Plan it** with "Before you pose anything" in believable.md. Put the one-line intent and the contacts in the script's own notes.
 2. **Make it in Blender** and import it. Never pose or key a body from engine code. Our scripts in `tools/anim/` work out the poses themselves and write a key on every frame, so there is no Rigify rig, and changing a curve to Bezier afterwards does nothing: smoothness has to come from the poses and easing in the script. Reuse the helpers in `opening_clips.py` (bodies, footings, easing) and `ring_grip.py` (fingers closed round a real shape).
 3. **Measure it:** `py tools/anim/motion.py check NAME CLIP`. It reads every joint, fingers too, on every frame, as the game fits it to the character.
-4. **Look at it:** `py tools/anim/motion.py film NAME CLIP --out=<scratchpad>` draws the front, the side and both hands across the clip. For one moment, frame by frame: `motion.py strip NAME CLIP SECONDS --out=...`. Open the pictures. Score them with believable.md.
+4. **Look at it:** `py tools/anim/motion.py film NAME CLIP --out=<scratchpad>` draws the front, the side, both hands and both feet across the clip. For one moment, frame by frame: `motion.py strip NAME CLIP SECONDS --out=...`. Open the pictures. Score them with believable.md.
 5. **See it in the game,** with the real prop, the clip before it and the clip after. Blends, grips and foot planting are added there by code, and nothing in steps 3 and 4 has seen them.
 6. **Send Adam a film** he can watch on his phone: `motion.py video NAME CLIP --out=FILE.mp4`, with `--was=<parts file with the old clip>` for BEFORE above AFTER, and `--at=<seconds>` to slow down round the fix.
 
@@ -23,6 +23,9 @@ You are the animation artist. Two things have to be true of every movement: **it
 | together, twinned | Every channel keyed on the same frames; one side copied to the other | Offset by 2 to 4 frames; make one smaller |
 | slide | A foot not pinned | Pin it. Right for a walk on the spot |
 | wrist | The hand turned instead of the forearm | Turn the forearm, raise the elbow |
+| paddle, mitten, dead fingers | No finger movement in the clip, or all fingers driven by one number | Give each finger its own timing and amount |
+| backwards | A finger turned about the wrong axis | Check the axis on one finger, then all |
+| ankle, stiff toes, sinks | The foot placed by its ankle and the rest forgotten | Roll it: heel, ball, toes |
 | loop | Last pose isn't the first | Match them, or play it once |
 
 A warning can be right for the move: a scare may start with no ease. Say why, don't tune the clip to the number. **"No warnings" is not "good".**

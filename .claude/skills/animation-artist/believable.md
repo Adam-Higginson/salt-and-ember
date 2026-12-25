@@ -14,11 +14,28 @@ Adam's bar (25 December 2026): characters that move like a Pixar film's. That me
 3. **Timing:** anticipation, action, settle. Quick through the middle, slow at the ends, and never all one speed.
 4. **Overlap:** eyes, head, chest, arm, wrist, fingers, each 2 to 4 frames after the last. Hips lead a step. Left never matches right.
 5. **Arcs:** hands, head and hips travel in curves.
-6. **Hands:** thumb and fingers close one after another round the real thing. At rest they curl, more towards the little finger.
-7. **Life in the holds:** breath, a shift of weight, a look. Nothing ever stops dead.
+6. **Hands and fingers:** see below.
+7. **Feet:** see below.
+8. **Life in the holds:** breath, a shift of weight, a look. Nothing ever stops dead.
+
+## Hands, fingers and feet
+Adam sees these first (25 December 2026), and they are where most of our clips are weakest. Judge them in close-up, every one, in every clip, even when the clip is "about" something else.
+
+**A hand at rest** hangs with the thumb forward and the palm to the thigh. The fingers curl a little more each, index to little, and never match. The thumb lies near the index finger: out at a right angle, it's a claw.
+**A hand on its way** is led by the wrist, and the fingers trail behind it. It opens before it arrives, a little wider than the thing, shaped to it.
+**A hand taking hold:** the palm or the finger pads touch first, then the fingers close one after another, 1 to 2 frames apart, each as far as the thing lets it, and the thumb closes against them. Then the weight comes: the grip tightens and the arm gives.
+**Letting go** is the same backwards: thumb first, fingers peel off, and they ease to rest over 4 to 8 frames. They never open in one.
+**The wrist** bends about 70 degrees down and up, 20 to 30 side to side. The palm turns over from the forearm and elbow, not the wrist.
+**What the other hand does:** something, and not the same thing.
+
+**A foot that lands** comes down on the heel (a walk), the ball (a run, a creep, a step down) or flat (tired, old, careful), and rolls. It never lands level all at once.
+**A foot that leaves** peels: heel, ball, toes, with the toes bent back 15 to 30 degrees until the last moment.
+**A foot that is down** doesn't move: not a slide, not a turn on the spot unless the heel or ball is the pivot and the other is lifted.
+**Feet at rest** are never parallel: one takes the weight, the other turns out. Sitting children tuck, cross or swing theirs.
+**Knees go where the toes go.**
 
 ## Score it
-Look at the film sheet (front, side, both hands), then score each line **0** wrong, **1** passable, **2** good, with the moment that shows it.
+Look at the film sheet (front, side, both hands, both feet), then score each line **0** wrong, **1** passable, **2** good, with the moment that shows it.
 
 | | Ask | A 0 looks like |
 |---|---|---|
@@ -27,8 +44,8 @@ Look at the film sheet (front, side, both hands), then score each line **0** wro
 | **Timing** | Is there a before and an after? Fast and slow? | One speed, starts and stops dead |
 | **Overlap** | Do parts arrive at different times? | Everything sets off and lands together |
 | **Pose** | Is each key moment clear in outline, and not symmetrical? | Straight back, matching arms, a shop dummy |
-| **Hands** | Do they look like that person's own hands, really touching? | Paddles, claws, fists, fingers through things |
-| **Contact** | Do feet, seat and hands stay where they are put? | Skating, sinking, hovering |
+| **Hands** | Do wrists and fingers move as a person's do, and really take hold? | Paddles, claws, a thumb stuck out, fists for no reason, fingers through things or snapping open |
+| **Feet** | Do they land, carry weight and peel off? Do they stay where they are put? | Skating, sinking, hovering, stiff boots, knees and toes pointing apart |
 | **Character** | Would you know who it is from the movement? | Anybody |
 
 - **12 or more, and no 0:** good enough to show Adam.
