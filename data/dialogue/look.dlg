@@ -175,7 +175,7 @@ narrator: Purple heather, pulled from beside the path. There's some on the fire 
 ~ heather_pulled
 @hold_up heather
 set home_bees_smoke_known
-narrator: You pulled up a bunch of *Heather*! It burns at any lamp or fire, and its smoke makes bees sleepy.
+narrator: You've got a bunch of purple *Heather*! It burns at any lamp or fire, and its smoke makes bees sleepy.
 @put_away
 -> END
 

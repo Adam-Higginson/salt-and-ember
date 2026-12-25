@@ -17,7 +17,8 @@ ash: You can feel Dad's bells right through the wood. That's how I count them wh
 -> bees_met
 ? home_bees_first_sting
 -> bees_met
-ash: Mum puts heather on the fire when the bees get in the house. They go all sleepy.
+ash: Are you going to see the bees? Mum puts heather on the fire when they get in the house.
+ash: They go all sleepy.
 ash: It's that purple stuff. It grows by the path, just down there.
 set home_bees_smoke_known
 -> END
@@ -27,7 +28,8 @@ set home_bees_smoke_known
 ash: Did they get you?
 ? else
 ash: Were they cross with you?
-ash: You want smoke. Take some of the purple heather by the path, and light it on our fire.
+ash: You want smoke. Get some of the purple heather by the path, and set it smoking.
+ash: Our fire will do it, or any lamp.
 set home_bees_smoke_known
 -> END
 

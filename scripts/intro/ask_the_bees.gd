@@ -50,6 +50,8 @@ const FADE_WAIT: float = 2.0
 @export var smoke: HeatherSmoke
 ## Where you pull heather.
 @export var heather: Inspectable
+## The bunch by Mara's fire, which you can take instead (#1007).
+@export var spare_heather: Inspectable
 ## Tom's net, to answer a swing at the bees.
 @export var net: NetFishing
 ## Where you wake if they get the better of you, facing the way it faces.
@@ -68,11 +70,9 @@ func _ready() -> void:
 	swarm.player = player
 	smoke.player = player
 	swarm.stung.connect(_on_stung)
-	swarm.lifted.connect(_explain_once.bind(WARNED, &"bees_lifted"))
-	var heather_reach: Interactable3D = heather.get_node(^"Reach") as Interactable3D
-	heather_reach.describe_interact = func(who: Player3D) -> String:
-		return "Pull some heather" if _can_pull(who) else heather.prompt()
-	heather.instead = pull_heather
+	swarm.lifted.connect(_on_lifted)
+	_give_heather_from(heather, "Pull some heather")
+	_give_heather_from(spare_heather, "Take some heather")
 	var detector: InteractionDetector3D = \
 			player.get_node(^"InteractionDetector") as InteractionDetector3D
 	detector.describe_here = func(who: Player3D) -> String:
@@ -173,6 +173,13 @@ func light_heather(who: Player3D) -> void:
 	_explain_once(LIT, &"heather_lit")
 
 
+func _give_heather_from(where: Inspectable, says: String) -> void:
+	var reach: Interactable3D = where.get_node(^"Reach") as Interactable3D
+	reach.describe_interact = func(who: Player3D) -> String:
+		return says if _can_pull(who) else where.prompt()
+	where.instead = pull_heather
+
+
 func _can_pull(who: Player3D) -> bool:
 	return is_wanted() and not who.toolbar.has_item(HEATHER.id) and not who.toolbar.is_full()
 
@@ -217,6 +224,12 @@ func _on_net_swung(at: Vector3) -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and not talk.is_active():
 		talk.play(WORDS, player, &"net_at_bees")
+
+
+# Once they've stung you, you know they mind.
+func _on_lifted() -> void:
+	if not Game.dialogue.is_set(FIRST_STING):
+		_explain_once(WARNED, &"bees_lifted")
 
 
 # A sting takes half a heart. The last half is never theirs to take.

@@ -12,8 +12,17 @@
 -> ordinary
 
 ~ hives
+? home_bees_warned
+-> bees_met
+? home_bees_first_sting
+-> bees_met
 mara: You're looking for the hives? Take the path by the lamp, and keep close to the wall.
-mara: They're gentle at the hives. It's when they're feeding that they get cross.
+mara: They're gentle at the hives. Only don't crowd them when they've found something really sweet.
+-> END
+
+# Once the bees have risen at you, or stung you (#1007).
+~ bees_met
+mara: They're gentle at the hives. But they won't be crowded when they've found something really sweet.
 -> END
 
 ~ offer

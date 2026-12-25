@@ -197,7 +197,7 @@ editor_description = "The heather that's smouldering."
 transform = Transform3D(0, -1.1, 0, 0.45, 0, 1, -1, 0, 0.45, 0.2, 0.34, 0.12)
 
 [node name="Bunch" type="Node3D" parent="."]
-editor_description = "Heather waiting to go on. Looking at it says what heather is."
+editor_description = "Heather waiting to go on. You can take some while the thyme is wanted (AskTheBees); looking at it says what heather is."
 position = Vector3(0.95, 0, 0.35)
 script = ExtResource("look")
 what = "the heather"

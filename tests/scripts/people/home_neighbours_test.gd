@@ -159,6 +159,7 @@ func test_ash_and_mara_help_with_the_bees_while_the_thyme_is_wanted() -> void:
 		after.set_flag(&"home_bees_told")
 		after.set_flag(met)
 		assert_str(_section_of(&"ash", after)).is_equal("bees_met")
+		assert_str(_section_of(&"mara", after)).is_equal("bees_met")
 		assert_bool(after.is_set(&"home_bees_smoke_known")).is_true()
 	state.set_flag(&"home_supper_thyme")
 	assert_str(_section_of(&"ash", state)).is_equal("start")

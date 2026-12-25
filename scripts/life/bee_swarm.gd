@@ -167,7 +167,7 @@ func _mind(delta: float) -> void:
 		return
 	alarm = minf(1.0, alarm + delta / warning_seconds)
 	if alarm < 1.0:
-		var rose: bool = mood == Mood.SETTLED
+		var rose: bool = mood != Mood.LIFTED and mood != Mood.STINGING
 		mood = Mood.LIFTED
 		_until_sting = STRIKE_SECONDS
 		if rose:
