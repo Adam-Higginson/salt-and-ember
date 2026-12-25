@@ -111,6 +111,7 @@ CLIPS = {
         (10, w(GUARD, trunk=(17, -13, -7), arm=(48, 24, 8), armr=(-8, 14, 16), legs=(-26, 30), feet=(-22, 14))),
         (15, w(GUARD, trunk=(12, -3, -9), arm=(28, 20, 12), armr=(16, 18, 14), legs=(12, 2), feet=(-6, 0), air=.0)),
         (20, w(GUARD, trunk=(17, 13, 7), arm=(-8, 14, 16), armr=(48, 24, 8), legs=(30, -26), feet=(14, -22)))]),
+    # The other arm is thrown out behind as it lands, a little late, and settles.
     # The fist goes up slowly, hangs, and comes down all at once (frame 34 is the blow).
     "punch": (False, [
         (0, w(GUARD)),
@@ -118,9 +119,9 @@ CLIPS = {
         (19, w(GUARD, trunk=(-18, 30, -8), armr=(158, 6, 26), bendr=42, arm=(38, 38, 4), bend=60, legs=(24, -20), wide=4)),
         (27, w(GUARD, trunk=(-24, 36, -10), armr=(172, 2, 30), bendr=52, arm=(44, 40, 4), bend=66, legs=(26, -22), wide=4)),
         (30, w(GUARD, trunk=(-26, 38, -11), armr=(176, 2, 32), bendr=56, arm=(46, 40, 4), bend=66, legs=(26, -22), wide=4)),
-        (32, w(STUCK, trunk=(16, 6, 0), armr=(112, 20, 8), bendr=10)),
-        (34, w(STUCK, trunk=(58, -36, 6), armr=(62, 36, -6), down=.05)),
-        (37, w(STUCK, trunk=(42, -26, 3), down=-.01)), (41, w(STUCK))]),
+        (32, w(STUCK, trunk=(16, 6, 0), armr=(112, 20, 8), bendr=10, arm=(30, 32, 12), bend=56)),
+        (34, w(STUCK, trunk=(58, -36, 6), armr=(62, 36, -6), down=.05, arm=(-6, 16, 30), bend=40)),
+        (37, w(STUCK, trunk=(42, -26, 3), down=-.01, arm=(-34, 3, 46), bend=24)), (41, w(STUCK))]),
     # The same promise, broken: it checks halfway down, and only then means it.
     "feint": (False, [
         (0, w(GUARD)),
@@ -131,9 +132,9 @@ CLIPS = {
         (25, w(GUARD, trunk=(8, 12, 10), armr=(118, 12, 16), bendr=40, arm=(14, 20, 30), bend=30, legs=(22, -18), bud=(0, 0, 24))),
         (30, w(GUARD, trunk=(-24, 36, -10), armr=(174, 2, 30), bendr=54, arm=(44, 40, 4), bend=66, legs=(26, -22), wide=4)),
         (36, w(GUARD, trunk=(-26, 38, -11), armr=(176, 2, 32), bendr=56, arm=(46, 40, 4), bend=66, legs=(26, -22), wide=4)),
-        (38, w(STUCK, trunk=(16, 6, 0), armr=(112, 20, 8), bendr=10)),
-        (40, w(STUCK, trunk=(58, -36, 6), armr=(62, 36, -6), down=.05)),
-        (43, w(STUCK, trunk=(42, -26, 3), down=-.01)), (47, w(STUCK))]),
+        (38, w(STUCK, trunk=(16, 6, 0), armr=(112, 20, 8), bendr=10, arm=(30, 32, 12), bend=56)),
+        (40, w(STUCK, trunk=(58, -36, 6), armr=(62, 36, -6), down=.05, arm=(-6, 16, 30), bend=40)),
+        (43, w(STUCK, trunk=(42, -26, 3), down=-.01, arm=(-34, 3, 46), bend=24)), (47, w(STUCK))]),
     # Heaving at a fist that won't come out.
     "stuck": (True, [
         (0, w(STUCK)), (6, w(STUCK, trunk=(34, -20, 8), arm=(-30, 4, 50), legs=(34, -14), on=.04, bud=(0, 0, 18))),
