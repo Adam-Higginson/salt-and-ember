@@ -996,6 +996,48 @@ func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> 
 					.is_less(0.001)
 
 
+func test_a_borrowed_clip_folds_the_thumb_less_and_leaves_the_fingers() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	auto_free(rig)
+	var rest: Quaternion = Quaternion(Vector3.RIGHT, 0.3)
+	var clip: Animation = Animation.new()
+	for joint: String in ["LeftThumbDistal", "LeftIndexProximal"]:
+		rig.set_bone_rest(rig.add_bone(joint), Transform3D(Basis(rest), Vector3.ZERO))
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Body/Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, rest * Quaternion(Vector3.UP, 1.5))
+	CharacterModel.ease_thumbs(clip, rig)
+	assert_float(rest.angle_to(clip.rotation_track_interpolate(0, 0.0))) \
+			.is_equal_approx(1.5 * CharacterModel.THUMB_SHARE, 0.001)
+	assert_float(rest.angle_to(clip.rotation_track_interpolate(1, 0.0))).is_equal_approx(1.5, 0.001)
+
+
+# Needs the real art: nothing to check in CI. A clip that leaves the back unsaid keeps the bend of
+# whichever clip came before it (#1006).
+func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() -> void:
+	CharacterModel.packs_enabled = true
+	for path: String in ["res://data/characters/cast/twin_girl.tres",
+			"res://data/characters/cast/bell_ringer.tres"]:
+		var parts: CharacterParts = load(path) as CharacterParts
+		if not parts.is_whole():
+			continue
+		var person: CharacterModel = CharacterModel.new()
+		person.parts_override = parts
+		auto_free(person)
+		add_child(person)
+		await get_tree().process_frame
+		var animator: AnimationPlayer = person.find_children(
+				"*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+		for move: StringName in animator.get_animation_list():
+			var said: PackedStringArray = PackedStringArray()
+			var clip: Animation = animator.get_animation(move)
+			for track: int in clip.get_track_count():
+				said.append(clip.track_get_path(track).get_concatenated_subnames())
+			if said.has("Chest"):
+				assert_bool(said.has("Spine")).override_failure_message(
+						"%s: %s leaves the spine as it finds it" % [path, move]).is_true()
+
+
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
 	for key: StringName in ArmReach.LAYERS.get_animation_list():
 		var clip: Animation = ArmReach.LAYERS.get_animation(key)

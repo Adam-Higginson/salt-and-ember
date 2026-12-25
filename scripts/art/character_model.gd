@@ -169,6 +169,8 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.
 const LOOSE_HANDED: Array[StringName] = [&"Sitting_Enter", &"Sitting_Exit", &"LayToIdle"]
+## How much of the thumb's fold is kept from a clip made on somebody else's hand.
+const THUMB_SHARE: float = 0.5
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
@@ -2604,10 +2606,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			drop_fingers(clip)
 		if parts.quiet_idle and anim_name == &"Idle":
 			_quiet_stance(clip)
-		if player != null and _has_fingers and (anim_name in [idle_animation, walk_animation,
-				run_animation, parry_animation, charge_animation, strike_animation,
-				&"Jump_Start", &"NinjaJump_Start", &"Roll"] or anim_name.begins_with("Sword_")):
-			complete_spine(clip, skeleton)
+		# Every clip, for everybody: any of them can follow one that bends the back.
+		complete_spine(clip, skeleton)
+		# A grip made for this character's own hand stays as it was made.
+		if not path.contains("/clips/approved/") and (player == null or anim_name == &"Hit_Chest"):
+			ease_thumbs(clip, skeleton)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
@@ -2690,6 +2693,22 @@ static func drop_fingers(clip: Animation) -> void:
 	for track: int in range(clip.get_track_count() - 1, -1, -1):
 		if fingers.has(String(clip.track_get_path(track).get_concatenated_subnames())):
 			clip.remove_track(track)
+
+
+## A borrowed clip folds the thumb as its own hand could: 86 degrees at the tip, which tears
+## these hands' skin (#1006). Each joint goes [constant THUMB_SHARE] of the way from its rest.
+static func ease_thumbs(clip: Animation, rig: Skeleton3D) -> void:
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+		var bone: int = rig.find_bone(joint)
+		if bone < 0 or not joint.contains("Thumb"):
+			continue
+		var rest: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+		for key: int in clip.track_get_key_count(track):
+			var turn: Quaternion = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, rest.slerp(turn, THUMB_SHARE))
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit
