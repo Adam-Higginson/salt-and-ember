@@ -314,5 +314,40 @@ class Mending(unittest.TestCase):
         self.assertAlmostEqual(abs(float(np.dot(mended[0], mended[-1]))), 1.0, places=6)
 
 
+
+class ArmRoom(unittest.TestCase):
+    """arm_room.py: what it writes in a cast file, and what counts as inside a body."""
+
+    CAST = ('[gd_resource type="Resource" uid="uid://abc"]\n[resource]\nwhole = "body.glb"\n'
+            'whole_clips = Dictionary[StringName, String]({\n&"Walk": "res://a/Walk.glb",\n'
+            '&"Sweep": "res://a/Sweep.glb",\n&"Wave": "res://x/clips/approved/Wave.glb"\n})\n')
+
+    def test_a_second_fit_replaces_only_the_clips_it_was_asked_for(self):
+        import arm_room
+        nothing = (0, 0, 0)
+        once = arm_room.write_room(self.CAST, {"Walk": {"L": (10, 0, -2), "R": nothing},
+                                               "Idle": {"L": (5, 0, 0), "R": (3, 0, 0)}})
+        self.assertIn('&"Walk": Vector3(10, 0, -2)', once)
+        self.assertEqual(once.count('&"Walk": Vector3'), 1)
+        twice = arm_room.write_room(once, {"Walk": {"L": nothing, "R": (7, 0, 0)}})
+        self.assertEqual(twice.count("left_arm_room"), 1)
+        self.assertNotIn("Vector3(10, 0, -2)", twice)
+        self.assertIn('&"Walk": Vector3(7, 0, 0)', twice)
+        self.assertEqual(twice.count('&"Idle": Vector3'), 2)
+        self.assertEqual(arm_room.ROOM.sub("", twice), self.CAST)
+
+    def test_full_hands_and_clips_made_for_this_body_are_left_alone(self):
+        import arm_room
+        self.assertEqual(arm_room.free_clips(self.CAST), ["Walk"])
+
+    def test_a_point_in_the_body_is_told_from_one_beside_it(self):
+        import arm_room
+        corners = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], float)
+        faces = corners[[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]]
+        inside, beside = np.abs(arm_room.winding(np.array([[0.1, 0.1, 0.1], [1.0, 1.0, 1.0]]), faces))
+        self.assertAlmostEqual(inside, 1.0, places=6)
+        self.assertAlmostEqual(beside, 0.0, places=6)
+
+
 if __name__ == "__main__":
     unittest.main()

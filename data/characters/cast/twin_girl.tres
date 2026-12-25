@@ -194,6 +194,7 @@ whole = "res://assets/third_party/characters/twin_girl/approved/model.glb"
 sole_depth = 0.045
 surface_gloss = 0.14
 seated_lift = 12.0
+seated_feet = 0.19
 whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
 &"sea": ExtResource("3_sea")
 })

@@ -101,7 +101,7 @@ const USAGE: Dictionary[StringName, String] = {
 	&"continue_voyage": "@continue_voyage (the title chose to carry on the saved voyage)",
 	&"open": "@open (the chest being opened swings open, with you stepping up to it)",
 	&"hold_up": "@hold_up (you turn round and hold up what was in the chest), or "
-			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), @hold_up herring away (turning round first, for a thing handed over a counter), or @hold_up frying_pan uneasy (nobody is glad of it)",
+			+ "@hold_up frying_pan (hold up that item or tool, no chest needed), @hold_up cleaning_bag close (close-up), @hold_up herring away (facing away from whoever hands it over, for a thing from over a counter), or @hold_up frying_pan uneasy (nobody is glad of it)",
 	&"put_away": "@put_away (you lower what you were holding up)",
 	&"knife": "@knife offer (Grandad's knife in Nell's hand), @knife pass (into your fist as it closes) or @knife away",
 	&"read": "@read recipe_book (opens it, and waits until it's closed)",
