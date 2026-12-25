@@ -311,6 +311,8 @@ func _who() -> Player3D:
 
 # On its stand if it's in, or else hung up on its arm.
 func _go_by_the_flag() -> void:
+	if not is_inside_tree():
+		return
 	if flag != &"" and Game.dialogue.is_set(flag):
 		_show_taken()
 		return

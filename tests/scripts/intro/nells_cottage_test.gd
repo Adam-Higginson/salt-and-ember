@@ -471,7 +471,7 @@ func _visit(early: bool) -> void:
 			else [_ask_tom, _ask_jo, _pick_thyme]):
 		assert_str(Game.quests.current_stage(&"home_family").id).is_equal("gather")
 		await get_it.call(player, talk)
-	assert_int(Game.pockets.coins).is_equal(purse)
+	assert_int(Game.pockets.coins).is_equal(purse + SideJob.find(get_tree(), &"crabs").pays)
 	assert_bool(bees.is_wanted()).is_false()
 	assert_str(Game.quests.current_stage(&"home_family").id).is_equal("fillet")
 
@@ -496,7 +496,12 @@ func _ask_tom(player: Player3D, talk: Conversation) -> void:
 	var counter: ShopCounter = _world.get_node(^"Promenade/Fishmonger/Browse") as ShopCounter
 	assert_bool(counter.visit(player)).is_true()
 	await _finish(talk)
-	await _buy(counter, &"herring", player)
+	# He keeps it as bait until his crab pots are in (#1029).
+	assert_bool(counter.is_open()).is_false()
+	SideJob.find(get_tree(), &"crabs").finish()
+	assert_bool(counter.visit(player)).is_true()
+	await _finish(talk)
+	assert_bool(Game.dialogue.is_set(&"home_supper_herring")).is_true()
 
 
 func _ask_jo(player: Player3D, talk: Conversation) -> void:

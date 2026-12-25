@@ -14,8 +14,7 @@ func test_you_come_back_to_the_same_spot_with_the_same_things() -> void:
 	(player().get_node(^"Duellist") as Duellist).hearts.hurt(3)
 	Pickup3D.spawn(_world, player().global_position + Vector3(0.8, 0, 0),
 			ItemInstance.from_dict({"id": "bread", "quality": 2}))
-	var pot: Haul = _world.get_node(^"SideJobs/CrabPots/Pot1") as Haul
-	assert_bool(pot.pick_up(player())).is_true()
+	(_world.get_node(^"SideJobs/CrabPots/Pot1") as RunawayPot).land()
 	assert_str(keeper().why_not()).is_empty()
 	var at: Vector3 = player().global_position
 	var facing: Vector3 = player().facing
@@ -28,10 +27,11 @@ func test_you_come_back_to_the_same_spot_with_the_same_things() -> void:
 	var held: Array[String] = []
 	for item: ItemInstance in player().toolbar.get_items():
 		held.append("%s %d" % [item.item.id, item.quality])
-	assert_array(held).is_equal(["herring 3", "crab 1", "crab 1"])
-	assert_int(player().toolbar.selected_index).is_equal(2)
+	assert_array(held).is_equal(["herring 3", "crab 1"])
+	assert_int(player().toolbar.selected_index).is_equal(1)
 	assert_int((player().get_node(^"Duellist") as Duellist).hearts.halves).is_equal(3)
-	assert_bool((_world.get_node(^"SideJobs/CrabPots/Pot1") as Haul).taken).is_true()
+	assert_int((_world.get_node(^"SideJobs/CrabPots/Pot1") as RunawayPot).state) \
+			.is_equal(RunawayPot.State.TAKEN)
 	var lying: Array[Node] = get_tree().get_nodes_in_group(Pickup3D.GROUP)
 	assert_int(lying.size()).is_equal(1)
 	assert_int((lying[0] as Pickup3D).item.quality).is_equal(2)
