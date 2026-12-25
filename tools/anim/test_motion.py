@@ -10,6 +10,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
+import hand_picture  # noqa: E402
 import hand_skin  # noqa: E402
 import motion as M  # noqa: E402
 
@@ -223,6 +224,16 @@ class Skin(unittest.TestCase):
 
     def test_fingers_through_the_palm_are_told(self):
         self.assertIn("buried", skin_kinds(dict(self.FOLDED, Proximal=165, Intermediate=15, Distal=0)))
+
+
+class HandPicture(unittest.TestCase):
+    def test_every_finger_shows_in_its_own_colour(self):
+        made = skinned()
+        picture = np.asarray(hand_picture.row(made, made.rest)).reshape(-1, 3).astype(float)
+        way = picture / np.linalg.norm(picture, axis=1, keepdims=True)
+        for finger in M.FINGERS:
+            colour = np.array(hand_picture.COLOURS[finger], float)
+            self.assertGreater(int((way @ (colour / np.linalg.norm(colour)) > .9995).sum()), 50, finger)
 
 
 class Feet(unittest.TestCase):

@@ -308,7 +308,7 @@ def arrive(body):
     flat = .121
     say = dict(
         # Round to their left, past you: the head goes first, the hips chase it.
-        face=[(0, 175), (.12, 186), (.42, 262), (.78, 334), (1.02, 357), (1.22, 368), (1.45, 369), (1.85, 361), (2.2, 360)],
+        face=[(0, 175), (.12, 184), (.30, 218), (.62, 284), (.95, 340), (1.18, 359), (1.4, 364), (1.85, 361), (2.2, 360)],
         x=[(0, 0), (.2, -.01), (.46, -.045), (.78, -.10), (1.08, -.045), (1.35, -.005), (1.8, -.03), (2.4, seat.x)],
         z=[(0, 0), (.16, .015), (.42, .075), (.75, .055), (1.1, .035), (1.45, .035), (1.75, -.035), (2.05, -.15), (2.34, seat.z - .012), (2.7, seat.z)],
         y=[(0, .815), (.15, .765), (.36, .785), (.52, .755), (.72, .782), (.9, .757), (1.12, .775), (1.42, .785),
@@ -327,10 +327,13 @@ def arrive(body):
     return dict(length=3.4, seat=True, say=say, **{
         "from": [("Walk", None, [(0, 1), (.4, 0)]), ("Idle", None, [(0, 0), (.4, 1), (1.55, 1), (2.35, 0)]),
                  ("Bench_Nudge", -2.5, [(1.55, 0), (2.35, 1)])],
-        # The left opens and takes the weight, the right swings round it, the left is brought square.
-        "LeftFoot": [(0, -.065, .235, .06, 185, 22), (-.12, .02), (.27, -.055, flat, .135, 262, 0),
-                     (.76, .055), (1.08,) + left],
-        "RightFoot": [(0, .071, flat + .02, .022, 188, 14), (.27, .075), (.74,) + right],
+        # Four small steps round, each foot landing turned a little past the hips, never more than
+        # about 35 degrees from them, or the knee points one way and the toes another. They stand and
+        # sit with their feet under their hips; once they are down, each foot shuffles out to its place.
+        "LeftFoot": [(0, -.065, .235, .06, 185, 22), (-.12, .02), (.27, -.075, flat, .135, 248, 0),
+                     (.62, .05), (.93, .085, flat, .055, 352, 0), (2.42, .045), (2.72,) + left],
+        "RightFoot": [(0, .071, flat + .02, .022, 188, 14), (.28, .06), (.60, -.165, flat, -.005, 312, 0),
+                      (.96, .035), (1.22, -.105, flat, .03, 353, 0), (2.64, .04), (2.96,) + right],
         # Feels for the plank behind and takes some weight, then the lap (Bench_Nudge has it there).
         "LeftHand": dict(held=[(1.2, 0), (1.9, 1), (2.75, 1), (3.3, .55)],
                          wrist=([(1.2, .27), (3, .245)], [(1.2, .60), (1.7, .50), (2.1, .455), (2.4, .445), (3, .45)], [(1.2, -.12), (1.9, -.22), (3, -.245)]),
