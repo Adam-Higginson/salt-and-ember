@@ -108,6 +108,14 @@ uniform float brush_stretch = 4.0;
 // painted-in hair, beard and hat are softened along with the face.
 uniform uvec2 face_bones = uvec2(0u);
 uniform float face_softness : hint_range(0.0, 0.5) = 0.32;
+// How tight a wet face's highlight is: a glow that fades out, where the rest of
+// the body has a hard-edged spot. Higher is smaller (#1031).
+uniform float face_shine_focus : hint_range(4.0, 64.0) = 12.0;
+// How far out of the head, in metres, a face is lit from. Without it the head
+// shadows its own skin in a fine checker where the sun grazes it, plainest on
+// Low shadows (#1031). It moves more than the shadow lookup: a lamp's direction
+// and distance, and so the highlight and rim, are all taken from there too.
+uniform float face_shadow_lift : hint_range(0.0, 0.05) = 0.02;
 // What colour the shadow side is lit with, as a share of the light: warm
 // and a little purple rather than grey.
 uniform vec4 shadow_color : source_color = vec4(0.46, 0.44, 0.58, 1.0);
@@ -737,6 +745,7 @@ void fragment() {
 			paint *= 1.0 - 0.3 * running.x;
 		}
 	}
+	LIGHT_VERTEX += normalize(true_normal) * face_shadow_lift * on_face;
 	ALBEDO = paint * base_tint.rgb;
 	// No metal and no glossy reflections: the look's highlight is our own.
 	METALLIC = 0.0;
@@ -821,6 +830,13 @@ void light() {
 	// lumps, not the smooth shape the hair is lit as.
 	vec3 shining = normalize(mix(shading, normalize(true_normal), 0.5 * wet_here * hair_here));
 	float shine = smoothstep(1.0 - size - softness, 1.0 - size + softness, dot(shining, half_way));
+	// Not on a wet face: the hard spot on the rounded shading drew an upright panel
+	// with ruled edges down a wet forehead, like a strip of paper (#1031). There
+	// it follows the skin's own curve and has no edge. Dry faces are left as they
+	// were: there the spot barely shows, and a glow would brighten skin in the
+	// sun and light the inside of an open mouth. The eyes keep their own.
+	float glow = pow(max(0.0, dot(normalize(true_normal), half_way)), face_shine_focus);
+	shine = mix(shine, glow * (1.0 - cornea.w), on_face * wet_here);
 	// Water is glossy whatever shape is under it, the face's soft skin too.
 	shine *= (1.0 - round_form * (1.0 - 0.7 * wet_here)) * (1.0 - skin_finish.x * (1.0 - wet_here));
 	float wet_gloss = mix(mix(wet_shine, wet_skin_shine, skin_here), wet_hair_shine, hair_here);
