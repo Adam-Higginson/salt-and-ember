@@ -4,6 +4,12 @@ extends Node
 signal fell_asleep
 
 const FADE: PackedScene = preload("res://ui/screen_fade.tscn")
+## The bed by the window is yours: it's the one you wake in on the storm night. The one by
+## the map is Clem's.
+const MINE: String = "WindowBed"
+const CLEMS: String = "MapBed"
+## What Clem says if you try theirs.
+const NOT_THAT_ONE: String = "That one's mine. Yours is by the window."
 
 var _beds: Array[Interactable3D] = []
 var _fade: ScreenFade
@@ -24,7 +30,7 @@ var _grounded: bool
 func _ready() -> void:
 	_fade = FADE.instantiate() as ScreenFade
 	add_child(_fade)
-	for bed: String in ["WindowBed", "MapBed"]:
+	for bed: String in [MINE, CLEMS]:
 		var body: CollisionShape3D = _cottage.get_node(
 				"Upstairs/Collision/" + bed + "Body") as CollisionShape3D
 		var reach: Interactable3D = Interactable3D.new()
@@ -38,8 +44,12 @@ func _ready() -> void:
 		quilt.size = (body.shape as BoxShape3D).size + Vector3(0.46, 0.2, 0.32)
 		shape.shape = quilt
 		reach.add_child(shape)
-		reach.describe_interact = func(_player: Player3D) -> String: return "Go to sleep"
-		reach.interacted.connect(_sleep)
+		if bed == MINE:
+			reach.describe_interact = func(_player: Player3D) -> String: return "Go to sleep"
+			reach.interacted.connect(_sleep)
+		else:
+			reach.describe_interact = func(_player: Player3D) -> String: return "Clem's bed"
+			reach.interacted.connect(_turned_away.unbind(1))
 		_beds.append(reach)
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_restore)
@@ -95,6 +105,12 @@ func _restore() -> void:
 			_who.controls_enabled = true
 		_walk.hud.visible = _hud_visible
 	_refresh()
+
+
+func _turned_away() -> void:
+	var head: Speaker = _twin.get_node(^"Head") as Speaker
+	head.hush()
+	head.say_now(NOT_THAT_ONE)
 
 
 func _sleep(player: Player3D) -> void:
