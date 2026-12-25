@@ -38,11 +38,12 @@ CORK = .189 - HELD_AT
 # How the left hand goes round it: from the wrist to the middle of the flask, along the hand and out
 # from the palm; each finger joint's bend, in degrees; and the thumb's, about an axis of its own.
 # `foot` is the way the flask's foot points in the hand's own space, across it to the little finger.
-# Worked out from each twin's own finger bones, for the pads to lie on leather 4.95 cm from its middle.
+# The fingers were worked out from each twin's own bones, for the pads to lie on leather 4.95 cm from its
+# middle; the thumb with its skin as well, by grip_thumb.py, because touch alone tore it off (#1006).
 GRIPS = {
-    "twin_boy": dict(along=.086, out=.060, curl=(26, 10, 15), thumb=(85, 17, 0), axis=Vector((-.520, .508, .687)),
+    "twin_boy": dict(along=.086, out=.060, curl=(26, 10, 15), thumb=(10, 45, 40), axis=Vector((-.816, .062, .575)),
                      foot=Vector((1, -.250, -.109))),
-    "twin_girl": dict(along=.078, out=.060, curl=(20, 10, 30), thumb=(85, -5, 0), axis=Vector((.112, -.441, .891)),
+    "twin_girl": dict(along=.078, out=.060, curl=(20, 10, 30), thumb=(28, 45, 45), axis=Vector((-.919, .372, .132)),
                       foot=Vector((1, -.216, -.250))),
 }
 # Where it is carried, how the fingers lie there and which way its neck points.
@@ -63,7 +64,12 @@ PINCHES = {
     "twin_girl": dict(cork=Vector((.0190, .0985, .0617)), tips=59, axis=Vector((.214, -.054, -.975)),
                       shape=dict(Index=(20, 13, 23), Middle=(9, 45, 6), Ring=(48, 62, 34), Little=(58, 68, 36), Thumb=(30, 38, 13))),
 }
-SHUT = dict(Index=(72, 80, 34), Middle=(78, 84, 36), Ring=(80, 86, 36), Little=(84, 86, 36), Thumb=(30, 26, 20))
+# Shut round the cork: a soft fist, the thumb folded over the first two fingers (its bends are each twin's
+# own, because its axis is).
+SHUT = dict(Index=(56, 70, 30), Middle=(63, 74, 32), Ring=(68, 77, 32), Little=(72, 78, 32))
+FOLDED = {"twin_boy": (52, 54, 24), "twin_girl": (19, 43, 7)}
+# The little finger leads and the thumb comes last, a frame or so apart.
+TRAILS = dict(Little=0, Ring=.02, Middle=.04, Index=.06, Thumb=.09)
 
 # From the head's joint to between the lips, on the approved models.
 LIPS = {"twin_boy": Vector((.003, .031, .094)), "twin_girl": Vector((.0, .027, .092))}
@@ -131,7 +137,8 @@ ASIDE = 36
 LEFT_ELBOW = [(0, Vector((.75, -1, -.45))), (.21, Vector((1, -.8, -.1))), (.36, Vector((.8, -.9, .1))), (.52, Vector((.16, -1, .1))),
               (1.02, Vector((.16, -1, .1))), (1.17, Vector((.7, -1, -.2))), (1.26, Vector((.5, -.6, -1))), (LENGTH, Vector((.4, -.5, -1)))]
 # The hand lets go once it is behind them, and hangs as it does in Idle.
-LEFT_HELD = [(0, 1), (1.385, 1), (1.45, 0), (LENGTH, 0)]
+# It has let go of nothing yet when the clip ends: the game's own blend takes the arm the rest of the way.
+LEFT_HELD = [(0, 1), (1.385, 1), (1.62, 0)]
 OFF_LEFT = (12, 15, 6)
 
 # The right hand on the cork, from the cork: fingers down its far side, thumb on the near one.
@@ -143,7 +150,7 @@ OUT_BY = [(.12, .035), (.19, 0), (.265, -.001), (.33, .070), (.40, .085)]
 # Which way its thumb's side is: towards the body.
 RIGHT_THUMB = Vector((.10, .25, -1))
 PINCHED = None
-RIGHT_SHAPE = [(0, LOOSE), (.08, LOOSE), (.14, OPEN), (.20, PINCHED), (1.12, PINCHED), (1.21, SHUT), (LENGTH, SHUT)]
+RIGHT_SHAPE = [(0, LOOSE), (.08, LOOSE), (.14, OPEN), (.20, PINCHED), (1.0, PINCHED), (1.2, SHUT), (LENGTH, SHUT)]
 # Then it waits by the hip with the cork, drifts a little with each gulp, and closes on it there.
 HIP_HELD = [(.34, 0), (.52, 1), (1.32, 1), (LENGTH, 0)]
 HIP = [(.34, Vector((-.17, .86, .20))), (.52, Vector((-.245, .735, .130))), (.68, Vector((-.245, .732, .125))), (.76, Vector((-.253, .750, .138))),
@@ -160,9 +167,9 @@ def along(keys, t):
     return O.curve(keys, t)
 
 
-def shape(keys, t, pinched):
-    keys = [(k, v or pinched) for k, v in keys]
-    return {f: [O.curve([(k, v[f][j]) for k, v in keys], t) for j in range(3)] for f in LOOSE}
+def shape(keys, t, pinched, shut):
+    keys = [(k, pinched if v is None else shut if v is SHUT else v) for k, v in keys]
+    return {f: [O.curve([(k + (TRAILS[f] if k >= 1 else 0), v[f][j]) for k, v in keys], t) for j in range(3)] for f in LOOSE}
 
 
 def laid(fingers, palm):
@@ -269,7 +276,7 @@ def solve(body, spec, t):
         pose.set_turn("RightHand", pose.at["RightHand"][1].slerp(laid(f, p), share))
     if share > 0 or waits > 0:
         wrung_right = share_turn(body, pose, "Right", .6 * max(share, waits))
-    bend_fingers(body, pose, "Right", shape(RIGHT_SHAPE, t, pinch["shape"]), pinch["axis"].normalized())
+    bend_fingers(body, pose, "Right", shape(RIGHT_SHAPE, t, pinch["shape"], dict(SHUT, Thumb=FOLDED[who])), pinch["axis"].normalized())
     lips, _ = lips_of(body, pose, who)
     REPORT.append((t, ((grip + neck * RIM) - lips).length * 100, wrung, wrung_right, bent(pose, "Left"), bent(pose, "Right"), {k: v for k, v in missed.items() if v > .003}))
     return pose, missed
