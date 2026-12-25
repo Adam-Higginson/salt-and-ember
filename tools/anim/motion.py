@@ -4,6 +4,7 @@
     py tools/anim/motion.py film NAME [CLIP ...] --out=FOLDER        # pictures to judge by eye
     py tools/anim/motion.py strip NAME CLIP SECONDS --out=FOLDER     # every frame round one moment
     py tools/anim/motion.py video NAME CLIP --out=FILE.mp4 [--was=PARTS.tres] [--at=SECONDS]
+                       [--close=LeftHand,RightHand] [--thing=...]    # see scripts/art/motion_film.gd
     py tools/anim/motion.py played FOLDER                            # what the running game did
     py tools/anim/motion.py audit [NAME ...] --out=FOLDER            # check and film a whole cast
 
@@ -521,14 +522,14 @@ def slowly(count, fps, at=None):
     return (frames + hold) * 2 + [f for f in slow for _ in range(4)] + hold
 
 
-def video(name, clip, out, was=None, at=None):
+def video(name, clip, out, was=None, at=None, extra=()):
     from PIL import Image, ImageDraw, ImageFont
     with tempfile.TemporaryDirectory() as work:
         rows = []
         for label, parts in ((("BEFORE", was),) if was else ()) + (("AFTER" if was else "", name),):
             folder = os.path.join(work, label or "clip")
             os.makedirs(folder)
-            godot([FILM, "--", parts_of(parts), folder.replace("\\", "/"), clip, "--every"], 280)
+            godot([FILM, "--", parts_of(parts), folder.replace("\\", "/"), clip, "--every", *extra], 280)
             shots = sorted(os.listdir(os.path.join(folder, clip)))
             rows.append((label, [os.path.join(folder, clip, s) for s in shots]))
         count = max(len(shots) for _, shots in rows)
@@ -575,7 +576,8 @@ def main(words):
         print("pictures in %s" % out)
         return 0
     if what == "video":
-        video(rest[0], rest[1], out, options.get("was"), float(options["at"]) if "at" in options else None)
+        video(rest[0], rest[1], out, options.get("was"), float(options["at"]) if "at" in options else None,
+              ["--%s=%s" % (k, options[k]) for k in ("close", "thing") if k in options])
         print("film: %s" % out)
         return 0
     if what == "played":

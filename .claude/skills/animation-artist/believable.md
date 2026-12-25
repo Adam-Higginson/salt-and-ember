@@ -22,6 +22,9 @@ Adam's bar (25 December 2026): characters that move like a Pixar film's. That me
 Adam sees these first (25 December 2026), and they are where most of our clips are weakest. Judge them in close-up, every one, in every clip, even when the clip is "about" something else.
 
 **A hand at rest** hangs with the thumb forward and the palm to the thigh. The fingers curl a little more each, index to little, and never match. The thumb lies near the index finger: out at a right angle, it's a claw.
+**Look at the skin, not the joints.** Every joint of a hand can be within range while the hand is a stump: Adam sent back a drink whose thumb was torn off at the root and whose finger went through the palm, and the angles all passed. Before you say a hand is fine, photograph it square on: `motion_film.tscn -- PARTS OUT CLIP --hands=RightHand:1.4` draws its back, its palm and its thumb's side. Then ask: can I count four fingers and a thumb, and would I know it for a hand with the rest covered up?
+**Don't invent a hand shape** if a good one exists. Take it from a clip where it looks right on the same character, and ease into it. Judge a grip with the thing in it (`--thing=`).
+
 **A hand on its way** is led by the wrist, and the fingers trail behind it. It opens before it arrives, a little wider than the thing, shaped to it.
 **A hand taking hold:** the palm or the finger pads touch first, then the fingers close one after another, 1 to 2 frames apart, each as far as the thing lets it, and the thumb closes against them. Then the weight comes: the grip tightens and the arm gives.
 **Letting go** is the same backwards: thumb first, fingers peel off, and they ease to rest over 4 to 8 frames. They never open in one.

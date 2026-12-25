@@ -9,6 +9,11 @@ extends Node3D
 ## [br][code]--at=SECONDS[/code] every frame round that moment, instead of the whole clip;
 ## [br][code]--every[/code] each frame of the clip as its own picture, CLIP/0000.png, front
 ## beside side: `motion.py video` makes a film of them;
+## [br][code]--close=LeftHand,RightHand[/code] with [code]--every[/code], those two up close
+## in place of the front and the side;
+## [br][code]--thing=LeftHand:0.086,0.06:1,-0.25,-0.1:0.05,0.13[/code] a plain round thing in that
+## hand, so a grip can be judged: its middle along the hand and out from the palm, the way its
+## foot points, its radius and its height, in metres;
 ## [br][code]--hands=LeftHand:1.2,RightHand:0.4[/code] each of those hands at that moment,
 ## large, square on to its back, its palm and its thumb's side, whichever way it is turned.
 
@@ -28,6 +33,7 @@ const CLOSE: PackedStringArray = ["LeftHand", "RightHand", "LeftFoot", "RightFoo
 var _person: CharacterModel = null
 var _eyes: Array[Camera3D] = []
 var _sun: DirectionalLight3D = null
+var _close: PackedStringArray = PackedStringArray()
 var _views: Array[SubViewport] = []
 # The way they face as the clip starts, which the body cameras keep to.
 var _ahead: Vector3 = Vector3.BACK
@@ -53,6 +59,8 @@ func _go() -> void:
 	for option: String in args:
 		if option.begins_with("--hands="):
 			hands = option.trim_prefix("--hands=").split(",", false)
+		elif option.begins_with("--close="):
+			_close = option.trim_prefix("--close=").split(",", false)
 	_build_stage()
 	_person = CharacterModel.new()
 	_person.parts_override = parts
@@ -61,6 +69,9 @@ func _go() -> void:
 		_add_view(HALF if every else HAND_CELL if not hands.is_empty() else CELL)
 	for frame: int in 20:
 		await get_tree().process_frame
+	for option: String in args:
+		if option.begins_with("--thing="):
+			_put_in_hand(option.trim_prefix("--thing=").split(":"))
 	for clip: String in args[2].split(",", false):
 		var length: float = _person.clip_length(StringName(clip))
 		if length <= 0.0:
@@ -153,6 +164,11 @@ func _show(clip: StringName, at: float) -> void:
 	var body: Vector3 = Vector3(hips.x, 0.75, hips.z)
 	_look(0, body + _ahead * 3.3 + Vector3.UP * 0.25, body)
 	_look(1, body + _ahead.cross(Vector3.DOWN) * 3.3 + Vector3.UP * 0.25, body)
+	for near: int in mini(_close.size(), 2):
+		var side: float = 1.0 if _close[near].begins_with("Left") else -1.0
+		var to: Vector3 = _place(_close[near])
+		_look(near, to + _facing() * 0.75 + Vector3.UP.cross(_facing()) * 0.28 * side
+				+ Vector3.UP * 0.12, to)
 	var ahead: Vector3 = _facing()
 	for near: int in _eyes.size() - 2:
 		var joint: Vector3 = _place(CLOSE[near])
@@ -164,6 +180,28 @@ func _show(clip: StringName, at: float) -> void:
 		_look(near + 2, joint + out, joint)
 	for frame: int in SETTLE:
 		await RenderingServer.frame_post_draw
+
+
+# Something round for a hand to hold, said as the class's own words have it.
+func _put_in_hand(said: PackedStringArray) -> void:
+	var middle: PackedFloat64Array = said[1].split_floats(",")
+	var foot: PackedFloat64Array = said[2].split_floats(",")
+	var size: PackedFloat64Array = said[3].split_floats(",")
+	var on: BoneAttachment3D = BoneAttachment3D.new()
+	_person.skeleton.add_child(on)
+	on.bone_name = said[0]
+	var round_thing: CylinderMesh = CylinderMesh.new()
+	round_thing.top_radius = size[0]
+	round_thing.bottom_radius = size[0]
+	round_thing.height = size[1]
+	var leather: StandardMaterial3D = StandardMaterial3D.new()
+	leather.albedo_color = Color(0.32, 0.42, 0.46)
+	round_thing.material = leather
+	var thing: MeshInstance3D = MeshInstance3D.new()
+	thing.mesh = round_thing
+	on.add_child(thing)
+	var up: Vector3 = -Vector3(foot[0], foot[1], foot[2]).normalized()
+	thing.transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), Vector3(0.0, middle[0], middle[1]))
 
 
 # The way the hips face, along the floor.

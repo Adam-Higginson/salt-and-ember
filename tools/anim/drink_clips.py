@@ -2,8 +2,8 @@
 
     blender -b --factory-startup --python tools/anim/drink_clips.py -- MODEL_GLB POSES_JSON WHO OUT_FOLDER [--poses] [--film]
 
-WHO is twin_boy or twin_girl. POSES_JSON is from tools/anim/sample_poses.tscn and needs Cal:0 and Idle
-(see opening_clips.py, whose body and curves these are). --poses writes the bones as numbers instead
+WHO is twin_boy or twin_girl. POSES_JSON is from tools/anim/sample_poses.tscn and needs Cal:0, Idle and
+Sword_Idle:0 (see opening_clips.py, whose body and curves these are, and rail_clips.py for Cal). --poses writes the bones as numbers instead
 of a GLB, in a few seconds, for trying things. Then, for each twin:
 
     py tools/character/clip.py add twin_boy Drink_Flask OUT_FOLDER/Drink_Flask.glb --kind=meshy_fingers
@@ -64,11 +64,11 @@ PINCHES = {
     "twin_girl": dict(cork=Vector((.0190, .0985, .0617)), tips=59, axis=Vector((.214, -.054, -.975)),
                       shape=dict(Index=(20, 13, 23), Middle=(9, 45, 6), Ring=(48, 62, 34), Little=(58, 68, 36), Thumb=(30, 38, 13))),
 }
-# Shut round the cork: a soft fist, the thumb folded over the first two fingers (its bends are each twin's
-# own, because its axis is).
-SHUT = dict(Index=(56, 70, 30), Middle=(63, 74, 32), Ring=(68, 77, 32), Little=(72, 78, 32))
-FOLDED = {"twin_boy": (52, 54, 24), "twin_girl": (19, 43, 7)}
-# The little finger leads and the thumb comes last, a frame or so apart.
+# Then it shuts round the cork: the fist the sword clips have, which is a good one on these hands, not
+# numbers of our own (#1006). Not quite all the way, so it stays soft. The little finger leads and the
+# thumb comes last, a frame or so apart.
+FIST, FIRMLY = "Sword_Idle", .92
+SHUTS = [(1.0, 0), (1.22, 1)]
 TRAILS = dict(Little=0, Ring=.02, Middle=.04, Index=.06, Thumb=.09)
 
 # From the head's joint to between the lips, on the approved models.
@@ -150,7 +150,7 @@ OUT_BY = [(.12, .035), (.19, 0), (.265, -.001), (.33, .070), (.40, .085)]
 # Which way its thumb's side is: towards the body.
 RIGHT_THUMB = Vector((.10, .25, -1))
 PINCHED = None
-RIGHT_SHAPE = [(0, LOOSE), (.08, LOOSE), (.14, OPEN), (.20, PINCHED), (1.0, PINCHED), (1.2, SHUT), (LENGTH, SHUT)]
+RIGHT_SHAPE = [(0, LOOSE), (.08, LOOSE), (.14, OPEN), (.20, PINCHED), (LENGTH, PINCHED)]
 # Then it waits by the hip with the cork, drifts a little with each gulp, and closes on it there.
 HIP_HELD = [(.34, 0), (.52, 1), (1.32, 1), (LENGTH, 0)]
 HIP = [(.34, Vector((-.17, .86, .20))), (.52, Vector((-.245, .735, .130))), (.68, Vector((-.245, .732, .125))), (.76, Vector((-.253, .750, .138))),
@@ -167,9 +167,19 @@ def along(keys, t):
     return O.curve(keys, t)
 
 
-def shape(keys, t, pinched, shut):
-    keys = [(k, pinched if v is None else shut if v is SHUT else v) for k, v in keys]
-    return {f: [O.curve([(k + (TRAILS[f] if k >= 1 else 0), v[f][j]) for k, v in keys], t) for j in range(3)] for f in LOOSE}
+def shape(keys, t, pinched):
+    keys = [(k, v or pinched) for k, v in keys]
+    return {f: [O.curve([(k, v[f][j]) for k, v in keys], t) for j in range(3)] for f in LOOSE}
+
+
+def shut(body, pose, side, t):
+    """From however the fingers are into the fist, each in its turn."""
+    fist = body.locals_of(FIST, 0)
+    now = {n: body.local(pose.at, n)[1] for n in body.order if n.startswith(side) and any(f in n for f in TRAILS)}
+    for n, turn in now.items():
+        late = next(d for f, d in TRAILS.items() if f in n)
+        share = O.curve(SHUTS, t - late) * FIRMLY
+        pose.set_turn(n, pose.at[body.parent[n]][1] @ turn.slerp(fist[n], share))
 
 
 def laid(fingers, palm):
@@ -276,7 +286,8 @@ def solve(body, spec, t):
         pose.set_turn("RightHand", pose.at["RightHand"][1].slerp(laid(f, p), share))
     if share > 0 or waits > 0:
         wrung_right = share_turn(body, pose, "Right", .6 * max(share, waits))
-    bend_fingers(body, pose, "Right", shape(RIGHT_SHAPE, t, pinch["shape"], dict(SHUT, Thumb=FOLDED[who])), pinch["axis"].normalized())
+    bend_fingers(body, pose, "Right", shape(RIGHT_SHAPE, t, pinch["shape"]), pinch["axis"].normalized())
+    shut(body, pose, "Right", t)
     lips, _ = lips_of(body, pose, who)
     REPORT.append((t, ((grip + neck * RIM) - lips).length * 100, wrung, wrung_right, bent(pose, "Left"), bent(pose, "Right"), {k: v for k, v in missed.items() if v > .003}))
     return pose, missed

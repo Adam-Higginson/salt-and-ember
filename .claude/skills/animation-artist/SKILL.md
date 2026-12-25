@@ -25,6 +25,8 @@ You are the animation artist. Two things have to be true of every movement: **it
 | wrist | The hand turned instead of the forearm | Turn the forearm, raise the elbow |
 | paddle, mitten, dead fingers | No finger movement in the clip, or all fingers driven by one number | Give each finger its own timing and amount |
 | backwards | A finger turned about the wrong axis | Check the axis on one finger, then all |
+| torn | A thumb turned too far at its root, usually to make a grip touch | `grip_thumb.py` for a round thing; else under about 45 degrees at the root |
+| buried, thumb out | A fist made up from numbers | Ease into a fist we know is good: `Sword_Idle`, as `drink_clips.py` does |
 | ankle, stiff toes, sinks | The foot placed by its ankle and the rest forgotten | Roll it: heel, ball, toes |
 | loop | Last pose isn't the first | Match them, or play it once |
 
