@@ -776,7 +776,7 @@ func _prompt() -> String:
 		HookCatch.Kind.LINE:
 			return "Hook the line"
 		HookCatch.Kind.FISH:
-			return "Hook the fish"
+			return "Hook %s" % aim.fish.called()
 		HookCatch.Kind.MISS:
 			return "Too far" if aim.is_too_far else ""
 	return "Fire"

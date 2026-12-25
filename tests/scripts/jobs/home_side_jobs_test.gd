@@ -42,7 +42,7 @@ func _job(id: StringName) -> SideJob:
 # --- The crabs -------------------------------------------------------------------
 
 func test_hauling_a_pot_gives_a_crab_to_hold() -> void:
-	var pot: Haul = _jobs.get_node("CrabPots/Pot1") as Haul
+	var pot: Haul = _jobs.get_node("CrabPots/Pot2") as Haul
 
 	assert_bool(pot.pick_up(_player)).is_true()
 
@@ -55,7 +55,7 @@ func test_a_pot_stays_when_the_toolbar_is_full() -> void:
 	var junk: Item = preload("res://data/items/tomato.tres")
 	for i: int in Toolbar.SLOT_COUNT:
 		_player.toolbar.add(ItemInstance.new(junk))
-	var pot: Haul = _jobs.get_node("CrabPots/Pot1") as Haul
+	var pot: Haul = _jobs.get_node("CrabPots/Pot2") as Haul
 
 	assert_bool(pot.pick_up(_player)).is_false()
 	assert_bool(pot.taken).is_false()
@@ -63,8 +63,8 @@ func test_a_pot_stays_when_the_toolbar_is_full() -> void:
 
 func test_both_crabs_in_the_barrel_finish_the_job_and_the_fisherman_pays() -> void:
 	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
-	(_jobs.get_node("CrabPots/Pot1") as Haul).pick_up(_player)
-	(_jobs.get_node("CrabPots/Pot2") as Haul).pick_up(_player)
+	for i: int in 2:
+		_player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))
 
 	assert_bool(barrel.put_in(_player)).is_true()
 	assert_int(_job(&"crabs").state()).is_not_equal(SideJob.State.DONE)

@@ -209,16 +209,15 @@ func _foods() -> Array[HookCatch]:
 
 func _fish() -> Array[HookCatch]:
 	var found: Array[HookCatch] = []
-	if _player.toolbar.is_full():
-		return found
-	for node: Node in _player.get_tree().get_nodes_in_group(BigFish.GROUP):
-		var fish: BigFish = node as BigFish
-		if fish == null or not fish.can_be_hooked():
+	for node: Node in _player.get_tree().get_nodes_in_group(TugCatch.GROUP):
+		var fish: TugCatch = node as TugCatch
+		if fish == null or not fish.can_be_hooked() \
+				or (fish.needs_room() and _player.toolbar.is_full()):
 			continue
 		var caught: HookCatch = HookCatch.new()
 		caught.kind = HookCatch.Kind.FISH
 		caught.fish = fish
-		caught.point = fish.global_position
+		caught.point = fish.sighted()
 		if _is_in_reach(caught.point):
 			found.append(caught)
 	return found

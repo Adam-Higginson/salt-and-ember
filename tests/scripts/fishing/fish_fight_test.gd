@@ -54,6 +54,20 @@ func test_it_always_ends() -> void:
 		assert_bool(fight.is_over()).is_true()
 
 
+func test_a_forgiving_catch_is_never_lost_and_one_yank_can_land_it() -> void:
+	var fight: FishFight = FishFight.new()
+	fight.forgiving = true
+	fight.needed = 1
+	for i: int in int(FishFight.LONGEST / TICK) + 60:
+		fight.step(TICK, 0.0)
+		if fight.state == FishFight.State.RUNNING:
+			fight.yank()
+	assert_bool(fight.is_over()).is_false()
+	_tire(fight)
+	assert_bool(fight.yank()).is_true()
+	assert_int(fight.state).is_equal(FishFight.State.LANDED)
+
+
 func _tire(fight: FishFight) -> void:
 	while fight.state == FishFight.State.RUNNING:
 		fight.step(TICK, 1.0)

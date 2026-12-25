@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/jobs/side_job.gd" id="1_job"]
 [ext_resource type="Script" path="res://scripts/jobs/haul.gd" id="2_haul"]
+[ext_resource type="Script" path="res://scripts/jobs/runaway_pot.gd" id="13_pot"]
 [ext_resource type="Script" path="res://scripts/jobs/dropoff.gd" id="3_dropoff"]
 [ext_resource type="Script" path="res://scripts/cutscene/job_cues.gd" id="4_cues"]
 [ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="5_reach"]
@@ -79,12 +80,17 @@ position = Vector3(38.94, 1.202, 3.6)
 
 [node name="Pot1" type="Node3D" parent="CrabPots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.0, 1.2, 3.6)
-script = ExtResource("2_haul")
+script = ExtResource("13_pot")
 item = ExtResource("9_crab")
 prompt_text = "Haul up the crab pot"
 
 [node name="Cage" parent="CrabPots/Pot1" instance=ExtResource("HangingPot")]
 position = Vector3(-0.255, -0.098, 0)
+
+[node name="Crab" type="Node3D" parent="CrabPots/Pot1"]
+script = ExtResource("Model")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.3, 0.3, 0.3)
 
 [node name="Reach" type="Area3D" parent="CrabPots/Pot1"]
 script = ExtResource("5_reach")

@@ -57,22 +57,43 @@ fisherman: Got the net? Good. They come in close under the waterfall. Go gently.
 - (Ask if he needs a hand) -> crabs
 - (Say goodnight) -> END
 
-# A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
-# the crabs in the barrel by his counter, and he pays when you talk.
+# A side job (#300, #1029): his two crab pots, on the jetty's end. The crab swims off with
+# the pot, so he lends you Gran's launchers to pull it in. They're only lent for the free
+# hour, like the net. First drafts.
 ~ crabs
 ? job_crabs == 3
 -> crabs_paid
 ? job_crabs == 2
 -> crabs_pay
+? not home_family_supper
+-> crabs_not_now
+? home_supper_cut
+-> crabs_not_now
 ? job_crabs == 1
 -> crabs_again
-fisherman: I'd be glad of one. I've two crab pots down at the end of the jetty, and my back's too sore to pull them up.
-fisherman: If you haul them up for me and put the crabs in the barrel by my counter, I'll give you three coins.
+fisherman: I'd be glad of one. I've two crab pots at the end of the jetty, and every time I reach for them the crabs swim off with the lot.
+fisherman: Your gran lent me her launchers for it, but my back's too sore to pull. You take them.
 set job_crabs = 1
+-> lend
+
+~ lend
+? has_chain_launchers
+-> ask
+@hold_up chain_launchers
+set has_chain_launchers
+narrator: You got the *Chain Launchers*! Hold *right click* or *LT* to aim, and *left click* or *RT* to fire.
+@put_away
+fisherman: Hook the pot, lean against it, and give it a good yank when it tires.
+-> ask
+
+~ crabs_not_now
+fisherman: Not just now, thank you. The pots can wait.
 -> ask
 
 ~ crabs_again
-fisherman: The pots are at the end of the jetty, just past your boat. The crabs go in the barrel here by my counter.
+fisherman: The pots are at the end of the jetty, just past your boat. Hook them when they run, and the crabs go in the barrel here by my counter.
+? not has_chain_launchers
+-> lend
 -> ask
 
 ~ crabs_pay

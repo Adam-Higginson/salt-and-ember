@@ -44,4 +44,4 @@ var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0
 var food: Smell = null
-var fish: BigFish = null
+var fish: TugCatch = null

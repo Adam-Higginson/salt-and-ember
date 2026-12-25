@@ -26,8 +26,15 @@ const GRACE: float = 0.35
 ## It always ends: hold on this long and it gets away.
 const LONGEST: float = 25.0
 
+## How much of a run's tiring a badly timed yank undoes, when it doesn't lose the catch.
+const SLIP: float = 0.35
+
 var state: State = State.RUNNING
 var pulls: int = 0
+## Good yanks to land this one.
+var needed: int = PULLS
+## Whether it can't be lost: a yank too soon only lets out some chain, however long it takes.
+var forgiving: bool = false
 ## How worn out this run has left it, 0 to 1.
 var tired: float = 0.0
 ## Which way it's running: 1 to its catcher's right, -1 to their left.
@@ -52,7 +59,7 @@ func step(delta: float, lean: float) -> void:
 		return
 	_whole += delta
 	_in_state += delta
-	if _whole > LONGEST:
+	if _whole > LONGEST and not forgiving:
 		_enter(State.LOST)
 	elif state == State.TIRED:
 		if _in_state > MOMENT:
@@ -70,9 +77,12 @@ func yank() -> bool:
 		pulls += 1
 		tired = 0.0
 		side = -side
-		_enter(State.LANDED if pulls >= PULLS else State.RUNNING)
+		_enter(State.LANDED if pulls >= needed else State.RUNNING)
 		return true
 	if state == State.RUNNING and _in_state > GRACE:
+		if forgiving:
+			tired = maxf(0.0, tired - SLIP)
+			return false
 		_enter(State.LOST)
 		return true
 	return false
