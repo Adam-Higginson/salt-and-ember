@@ -51,7 +51,7 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 - **Hands with nothing to do** are not a clip's job. If a clip has no finger tracks the game curls them (`ArmReach.RESTING_CURL`). Don't key flat fingers.
 - **A part no track mentions** keeps the last clip's pose. `CharacterModel` fills in the lower back; anything else is yours to key.
 
-- **Which part leads depends on who does the work.** A body that throws or lifts starts at the hips and the hands arrive last. A body that something pulls (a chain, a rope, a rising fish) goes hand first, and the legs trail. `tools/anim/overlap.py` does both to a clip written as poses, and keeps planted feet planted.
+- **Which part leads depends on who does the work.** A body that throws or lifts starts at the hips and the hands arrive last. A body that something pulls (a chain, a rope, a rising fish) goes hand first, and the legs trail. In water every limb whips from its root to its end, and no two go together. `tools/anim/overlap.py` does all three to a clip written as poses (`DRIVEN`, `PULLED`, `AFLOAT`), and keeps planted feet planted. Ignore `slide` and `sinks` on someone swimming or hanging: there is no floor.
 - **A job clip played over someone's own standing** (Sweep, Paint, Mend_Net) can still have legs: key the hips, and `CharacterModel` bends that person's own knees under them.
 - **A bone that never leaves its rest pose** loses its track when Godot imports the clip, and keeps the last clip's pose instead. Set `animation/remove_immutable_tracks=false` in the `.import`, or let the part move a little.
 - **A trial copy of a clip needs the original's `.import` settings** (the bone map). Without them it moves nothing and you are judging the idle: `motion.py` now says so.

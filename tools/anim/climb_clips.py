@@ -164,9 +164,18 @@ def surfacing(share):
     for limb, under, over in (("la", (0.5, -0.3, -0.8), (0.55, -0.35, 0.95)), ("lf", (0.3, -0.7, -0.6), (0.25, -0.5, 0.95)),
                               ("lh", (0.2, -0.8, -0.5), (0.1, -0.7, 0.8))):
         pose[limb] = between(between(under, over, lift), pose[limb], down)
-    kick = math.exp(-((t - 0.1) / 0.09) ** 2)
-    pose["lt"] = between(pose["lt"], (0.08, -0.55, -0.85), kick)
-    pose["rt"] = between(pose["rt"], (-0.08, 0.6, -0.8), kick)
+    # One leg kicks them up and then the other, and both go on treading water, slower and
+    # smaller as the breath comes back. The shin is behind the thigh, and the foot behind that.
+    # Still at both ends, where other clips join.
+    def tread(late):
+        since = max(t - late, 0.0)
+        still = smooth(since / 0.12) * smooth((2.6 - t) / 0.7)
+        return math.sin(2 * math.pi * 1.25 * since * (1 - 0.12 * since)) * math.exp(-0.55 * since) * still
+
+    for side, sign in (("l", 1), ("r", -1)):
+        for part, late, far in (("t", 0.0, 0.62), ("s", 0.10, 0.50), ("o", 0.18, 0.45)):
+            x, y, z = pose[side + part]
+            pose[side + part] = (x, y - sign * far * tread(late + (0.07 if side == "r" else 0.0)), z)
     return pose
 
 

@@ -125,8 +125,8 @@ CLIPS = {
     # Hit in the middle by the wake of something enormous: folded round it, arms and legs
     # left behind, then coming undone.
     "Swim_Struck": (False, [
-        (0, dict(la=(0.60, -0.30, 0.55), lf=(0.40, -0.40, 0.75), ra=(-0.70, 0.05, -0.45),
-                 rf=(-0.45, -0.50, -0.50), lt=(0.10, -0.20, -0.98), ls=(0.05, 0.30, -0.95),
+        (0, dict(la=(0.60, -0.30, 0.55), lf=(0.40, -0.40, 0.75), lh=(0.30, -0.55, 0.70),
+                 ra=(-0.70, 0.05, -0.45), rf=(-0.45, -0.50, -0.50), rh=(-0.30, -0.65, -0.55), lt=(0.10, -0.20, -0.98), ls=(0.05, 0.30, -0.95),
                  rt=(-0.10, 0.10, -0.98), rs=(-0.05, 0.40, -0.90), bend=0, nod=-10)),
         (6, dict(la=(0.42, -0.88, -0.10), lf=(0.26, -0.95, 0.06), lh=(0.2, -0.95, -0.1),
                  ra=(-0.46, -0.86, -0.16), rf=(-0.24, -0.96, -0.04), rh=(-0.2, -0.95, -0.15),
@@ -145,11 +145,15 @@ CLIPS = {
                  lt=(0.12, -0.62, -0.78), ls=(0.05, 0.40, -0.92), lo=(0.05, 0.1, -1),
                  rt=(-0.10, 0.08, -0.99), rs=(-0.05, 0.50, -0.86), ro=(-0.05, 0.3, -0.95),
                  bend=12, nod=-20, lean=4)),
-        (9, dict(bend=20, nod=-10)),
+        # The hands are at the throat all through; it's the elbows that heave.
+        (9, dict(bend=20, nod=-10, la=(0.62, -0.62, -0.46), lf=(-0.80, -0.04, 0.55),
+                 ra=(-0.46, -0.70, -0.60), rf=(0.70, 0.02, 0.70))),
         (18, dict(lt=(0.10, 0.08, -0.99), ls=(0.05, 0.50, -0.86), lo=(0.05, 0.3, -0.95),
                   rt=(-0.12, -0.62, -0.78), rs=(-0.05, 0.40, -0.92), ro=(-0.05, 0.1, -1),
-                  bend=10, nod=-24, lean=-4)),
-        (27, dict(bend=18, nod=-12)),
+                  bend=10, nod=-24, lean=-4, la=(0.46, -0.52, -0.70), lf=(-0.70, -0.14, 0.68),
+                  ra=(-0.54, -0.54, -0.62), rf=(0.76, -0.12, 0.62))),
+        (27, dict(bend=18, nod=-12, la=(0.50, -0.68, -0.58), lf=(-0.72, 0.0, 0.68),
+                  ra=(-0.64, -0.60, -0.44), rf=(0.82, -0.04, 0.52))),
         (36, None)]),
     # On your knees at the side, both hands on the gunwale, looking down over it.
     "Drift_Lean": (True, [
@@ -298,8 +302,22 @@ def ease(rig, loops):
             curve.modifiers.new("CYCLES")
 
 
-def make(name, out):
+def afloat(name):
+    """A swimming clip with its overlap put in (overlap.py), rising and falling as it goes."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import overlap
     loops, keys = CLIPS[name]
+    whole, pose = [], dict(REST)
+    for i, (frame, change) in enumerate(keys):
+        pose = dict(pose, **(change or {}))
+        x, y, z = pose["hips"]
+        bob = 0.0 if i in (0, len(keys) - 1) else 0.014 * (-1) ** i
+        whole.append((frame, dict(pose, hips=(x, y, z + bob))))
+    return loops, overlap.settle(whole, loops, None, overlap.AFLOAT)
+
+
+def make(name, out):
+    loops, keys = afloat(name) if name.startswith("Swim_") else CLIPS[name]
     rig = build_rig()
     rig.animation_data_create()
     action = bpy.data.actions.new(name)
@@ -311,7 +329,7 @@ def make(name, out):
         # when it imports the clip, and the body then keeps the height of
         # whatever it was playing before.
         x, y, z = pose["hips"]
-        bob = 0.0 if i in (0, len(keys) - 1) or name in SETTLED else 0.014 * (-1) ** i
+        bob = 0.0 if i in (0, len(keys) - 1) or name in SETTLED or name.startswith("Swim_") else 0.014 * (-1) ** i
         key(rig, frame, dict(pose, hips=(x, y, z + bob)), name in SETTLED)
     length = keys[-1][0]
     ease(rig, loops)

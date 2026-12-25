@@ -8,7 +8,7 @@ of (frame, pose_frame), "by this frame it stands where the pose at that frame ha
 keeps it there throughout, and None for the pose leaves it free until then. A foot that isn't
 named goes where its thigh and shin point.
 The last says which part leads: the hips, when the body does the work (DRIVEN, the default), or
-the hands, when something else has hold of them.
+the hands, when something else has hold of them; or AFLOAT.
 """
 
 import math
@@ -30,6 +30,11 @@ PULLED = {"la": -1.5, "ra": -1.5, "lf": -1.5, "rf": -1.5, "lh": -1.0, "rh": -1.0
           "bend": -0.5, "lean": -0.3, "twist": -0.5, "nod": 1.0, "turn": 0.8, "loll": 1.2,
           "hips": 0.0, "tip": 0.0, "roll": 0.0, "yaw": 0.0,
           "lt": 1.0, "ls": 1.8, "lo": 2.4, "rt": 1.4, "rs": 2.2, "ro": 2.8}
+# In water everything drags: each limb whips from its root to its end, and no two limbs go together.
+AFLOAT = {"hips": -1.0, "tip": -1.0, "roll": -1.0, "yaw": -1.0, "bend": -1.0, "lean": -0.6, "twist": -0.8,
+          "la": 0.0, "lf": 1.2, "lh": 2.6, "ra": 1.0, "rf": 2.2, "rh": 3.6,
+          "lt": 0.0, "ls": 1.6, "lo": 3.2, "rt": 0.8, "rs": 2.4, "ro": 4.0,
+          "nod": 1.5, "turn": 1.0, "loll": 2.2}
 LIFT = 0.06  # how high a foot comes up as it steps, in metres
 
 
