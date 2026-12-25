@@ -39,7 +39,7 @@ const WALK_RHYTHM: float = 5.2
 const RUN_RHYTHM: float = 4.6
 ## How far a boot that's down may be left before it has to come along, and how
 ## far a landing may be out of the way they're going now, in metres.
-const REACH: float = 0.72
+const REACH: float = 0.69
 const ASTRAY: float = 0.3
 
 
@@ -303,7 +303,8 @@ func _beside(side: int, facing: Vector3) -> Vector3:
 
 # How far ahead of the body a boot lands.
 func _lead() -> float:
-	return clampf(_stride * 0.46, 0.08, 0.26)
+	# Further ahead for the longest strides, or the boot behind is left out of reach.
+	return clampf(_stride * 0.46, 0.08, maxf(0.26, _stride - 0.6))
 
 
 # The share of the cycle a foot is off the treads: over half of it at a run.
@@ -342,7 +343,8 @@ func _wanted(speed: float) -> float:
 	if slant < 0.5:
 		return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
 	var stride: float = stride_for(flight, _hurried or speed > RUN_FROM)
-	return clampf(stride / slant, 0.2, MAX_STRIDE)
+	# Going slantwise makes it longer, but only so far.
+	return clampf(stride / slant, 0.2, maxf(0.8, stride))
 
 
 # The best place for a boot near [param ahead] metres on: flat under the whole

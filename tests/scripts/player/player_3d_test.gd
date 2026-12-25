@@ -183,8 +183,11 @@ func test_a_gentle_flight_is_taken_no_faster_than_its_treads_allow() -> void:
 		await walk(runner, "move_up", 20)
 		runner.simulate_action_press("move_up")
 		await physics_ticks(runner, 5)
-		var limit: float = StairGait.pace_limit(flight, sprinting)
-		assert_float(limit).is_less(player.speed)
+		var limit: float = StairGait.pace_limit(flight, sprinting) \
+				/ cos(deg_to_rad(flight.steepness()))
+		# Slower than the flat would have them go, or there is nothing to see.
+		assert_float(limit).is_less(
+				player.speed * (player.sprint_factor if sprinting else 1.0))
 		assert_float(Vector2(player.velocity.x, player.velocity.z).length()) \
 				.is_equal_approx(limit, 0.1)
 		runner.simulate_action_release("move_up")

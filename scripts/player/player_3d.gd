@@ -357,7 +357,9 @@ func _stair_pace() -> float:
 	var flat: float = speed * (sprint_factor if is_sprinting() else 1.0) * stride_factor \
 			* wade_factor
 	if flat > 0.0:
-		var limit: float = StairGait.pace_limit(stairs, is_sprinting()) / flat
+		# The pace is measured up the slope, and the limit over the floor.
+		var limit: float = StairGait.pace_limit(stairs, is_sprinting()) \
+				/ cos(deg_to_rad(stairs.steepness())) / flat
 		result = lerpf(result, minf(result, limit), on)
 	# On the treads the pace is measured up the slope, so it covers less floor
 	# than it says. Hopping keeps to the same, or it is the quick way up.

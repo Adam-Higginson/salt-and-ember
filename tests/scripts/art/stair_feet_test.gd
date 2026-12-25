@@ -114,8 +114,10 @@ func test_what_one_flight_left_behind_is_forgotten_by_the_next() -> void:
 	_runner.simulate_action_press("move_down")
 	for tick: int in 40:
 		await physics_ticks(_runner, 1)
-		assert_float(_feet.get("_pivot") as float).is_equal(0.0)
-	assert_int(_feet.get("_climb") as int).is_equal(-1)
+		var pivot: float = _feet.get("_pivot")
+		assert_float(pivot).is_equal(0.0)
+	var climb: int = _feet.get("_climb")
+	assert_int(climb).is_equal(-1)
 	_stop()
 
 
