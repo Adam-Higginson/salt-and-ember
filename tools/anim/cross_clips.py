@@ -282,15 +282,20 @@ def lamp(body, who, desperate):
 
 
 def cheer(body, who):
-    """They have been seen: a crouch, a spring clean off the boards, the lamp punched up, the
-    weight taken through the knees, a second smaller bounce, and round again. The hips go
-    first; ribs, arms, hands and head each follow a little later, and the two arms never match."""
+    """They have been seen: a crouch, a spring clean off the boards, both arms flung up, the
+    weight taken deep through the knees; then the whole open hand waves side to side while a
+    smaller hop kicks one heel up, and round again. No two bounces alike. The hips go first;
+    ribs, arms, wrists and head each follow a little later (successive breaking of joints:
+    shoulder, elbow, wrist, fingers), and the two arms never match."""
     boy = who == "twin_boy"
     big = 1.08 if boy else 1.0
     start = going_round
     # Height of the bounce (1 top, -1 the bottom of a landing) and how far the feet are off.
     beat = start([(0, .9), (.36, -1.0), (.80, 1.0), (1.20, -.15), (1.46, -.65), (1.86, .6), (2.20, -.3), (AROUND, .9)])
-    air = start([(0, .7), (.22, 0), (.56, 0), (.80, 1.0), (1.04, 0), (1.62, 0), (1.86, .85), (2.08, 0), (2.28, 0), (AROUND, .7)])
+    # Each foot's own time off the boards: both at the big spring; then the right heel
+    # alone kicks up, and higher, on the small one.
+    air = start([(0, .5), (.22, 0), (.56, 0), (.80, 1.0), (1.04, 0), (1.66, 0), (1.86, .25), (2.04, 0), (2.28, 0), (AROUND, .5)])
+    kick = start([(0, .5), (.22, 0), (.56, 0), (.80, .9), (1.06, 0), (1.56, 0), (1.88, 1.25), (2.16, 0), (2.30, 0), (AROUND, .5)])
     sway = start([(0, .5), (.45, .9), (1.0, -.2), (1.45, -1.0), (2.0, -.3), (AROUND, .5)])
     pump = start([(0, .8), (.30, -.9), (.74, 1.0), (1.20, -.5), (1.50, -.8), (1.84, .45), (2.20, -.6), (AROUND, .8)])
     late = lambda f, by: (lambda t: f(t - by))
@@ -300,12 +305,12 @@ def cheer(body, who):
     k = lambda *keys: list(keys)
     say = dict(
         face=0,
-        x=into(k((0, 0), (.33, .008), (.9, .01)), lambda t: .026 * sway(t)),
+        x=into(k((0, 0), (.33, .008), (.9, .01)), lambda t: .044 * sway(t)),
         z=into(k((0, 0), (.33, -.022), (.66, .024), (.9, .03)), lambda t: .020 + .010 * hips(t)),
         y=into(k((0, y0), (.10, y0 - .004), (.34, y0 - .085), (.62, top + .012), (.9, top + .006)),
-               lambda t: top - .048 + .060 * hips(t) * big + .065 * air(t) * big),
+               lambda t: top - .062 + .078 * hips(t) * big + .065 * air(t) * big),
         tip=into(k((0, 0), (.34, 10), (.62, -2), (.9, -1)), lambda t: 2.0 - 4.0 * ribs(t)),
-        roll=into(k((0, 0), (.33, 2), (.9, -2)), lambda t: -3.5 * sway(t)),
+        roll=into(k((0, 0), (.33, 2), (.9, -2)), lambda t: -6.0 * sway(t)),
         bend=into(k((0, 1), (.34, 22), (.64, -10), (.9, -9)), lambda t: 1.0 - 10.0 * ribs(t)),
         lean=into(k((0, 1), (.34, 3), (.66, -6), (.9, -6)), lambda t: 7.0 * sway(t - .08)),
         twist=into(k((0, 3), (.34, 14), (.66, -9), (.9, -7)), lambda t: 8.0 * sway(t - .14)),
@@ -316,7 +321,7 @@ def cheer(body, who):
         look=into(k((0, 0), (.33, 4), (.9, 0)), lambda t: -5.0 * sway(t - .2) - .6 * 8.0 * sway(t - .14)),
         nod=into(k((0, 2), (.34, 12), (.64, -13), (.9, -11)), lambda t: -5.0 - 8.0 * head(t)),
         tilt=into(k((0, 0), (.35, 4), (.9, -5)), lambda t: 7.0 * sway(t - .28)),
-        thumb_L=.9, thumb_R=.3,
+        thumb_L=.9, thumb_R=.05,
     )
     rise = into(k((0, LOW["rise"]), (.10, -71), (.33, -82), (.46, -30), (.60, 44), (.74, 72), (.9, 66)),
                 lambda t: 46 + 27 * big * arm(t))
@@ -334,25 +339,28 @@ def cheer(body, who):
                              lambda t: Vector((-.22 + .12 * sway(t - .2), -.25, 1))),
                 grip=.86,
                 elbow=ways((0, (.35, -.1, -1)), (.33, (.5, -.1, -1)), (.50, (1, -.55, -.35)), (.75, (1, -.25, -.45)), (WHOLE, (1, -.25, -.45))))
-    # The free hand: a fist pumped up past the shoulder on each bounce, loose between.
-    r_rise = lambda t: 12 + 56 * pump(t - .08)
-    r_round = lambda t: 42 - 10 * sway(t - .1)
-    r_way = lambda t: hand_way(30 + 52 * pump(t - .12), 66, -1)
+    # The free hand, open: flung up with the spring, trailing down as the knees take the
+    # weight, then two swings side to side from the elbow, the second smaller, the wrist
+    # and fingers always a little behind. Kept high and forward, clear of whoever is beside.
+    r_up = start([(0, 48), (.34, 30), (.78, 74), (.96, 70), (1.22, 30), (1.48, 50), (1.76, 58), (2.04, 46), (2.30, 52), (AROUND, 48)])
+    r_side = start([(0, 66), (.34, 58), (.80, 44), (1.20, 62), (1.46, 34), (1.74, 82), (2.02, 46), (2.28, 74), (AROUND, 66)])
+    r_long = start([(0, .80), (.34, .70), (.80, .96), (1.22, .68), (1.48, .84), (1.76, .80), (2.04, .84), (2.30, .78), (AROUND, .80)])
+    r_way = lambda t: hand_way(min(84.0, r_up(t - .09) + 30), 66 + 1.3 * (r_side(t - .13) - 60), -1)
     r_start = lambda t: _mix([(0, Vector((-.12, -.97, .2))), (.33, Vector((-.2, -.85, -.5))), (.48, Vector((-.3, -.35, .88))), (.64, Vector((-.3, .65, .70)))], t)
-    right = dict(rise=into(k((0, -68), (.12, -69), (.33, -72), (.48, -36), (.66, 40), (.78, 48), (.9, 36)), r_rise),
-                 round=into(k((0, 40), (.12, 34), (.33, -40), (.48, 4), (.66, 36), (.9, 40)), r_round),
-                 reach=into(k((0, .94), (.33, .92), (.5, .66), (.68, .68), (.9, .66)), lambda t: .74 + .16 * pump(t - .14)),
+    right = dict(rise=into(k((0, -68), (.12, -69), (.33, -72), (.48, -36), (.66, 40), (.78, 66), (.9, 70)), r_up),
+                 round=into(k((0, 40), (.12, 34), (.33, -40), (.48, 4), (.66, 36), (.9, 56)), r_side),
+                 reach=into(k((0, .94), (.33, .92), (.5, .66), (.68, .74), (.9, .88)), r_long),
                  fingers=blended(r_start, r_way),
-                 palm=blended(lambda t: _mix([(0, Vector((1, 0, .1))), (.33, Vector((.8, 0, .55))), (.62, Vector((.9, -.3, -.1)))], t),
-                              lambda t: Vector((.8, -.1, -.55))),
-                 grip=into(k((0, .34), (.33, .5), (.6, .8), (.9, .8)), lambda t: .78 + .14 * pump(t - .12)),
-                 elbow=ways((0, (-.35, -.1, -1)), (.33, (-.6, -.1, -.9)), (.60, (-.6, -.9, -.2)), (WHOLE, (-.6, -.9, -.2))))
-    heel = lambda side: lambda t: max(0.0, 15 + (13 + 3 * side) * hips(t - .02) - 4 * side * sway(t)) + 14 * air(t)
-    lift = lambda by, much: framed(WHOLE, lambda t: much * air(t - by) * O.ease((t - .5) / .4))
+                 palm=blended(lambda t: _mix([(0, Vector((1, 0, .1))), (.33, Vector((.8, 0, .55))), (.62, Vector((.4, -.2, .9)))], t),
+                              lambda t: Vector((.12 + .22 * math.sin(math.radians(r_side(t - .18) - 60) * 2), -.12, 1))),
+                 grip=into(k((0, .34), (.33, .45), (.6, .18), (.9, .04)), lambda t: .07 + .05 * hand(t - .1)),
+                 elbow=ways((0, (-.35, -.1, -1)), (.33, (-.6, -.1, -.9)), (.60, (-.9, -.6, -.2)), (WHOLE, (-.9, -.6, -.2))))
+    heel = lambda side, up: lambda t: max(0.0, 15 + (13 + 3 * side) * hips(t - .02) - 4 * side * sway(t)) + 16 * up(t)
+    lift = lambda by, much, up: framed(WHOLE, lambda t: much * max(0.0, up(t - by)) * O.ease((t - .5) / .4))
     feet = {}
-    for name, side, by, much, out in (("Left", 1, 0.0, .075, .012), ("Right", -1, .03, .095, -.008)):
-        feet[name + "Ball"] = stance(body, name, heel=into(k((0, 0), (.40, 0), (.62, 26), (.78, 30), (.9, 24)), heel(side)),
-                                     up=lift(by, much * big), x=framed(WHOLE, lambda t: 0))
+    for name, side, by, much, up in (("Left", 1, 0.0, .072, air), ("Right", -1, .03, .098, kick)):
+        feet[name + "Ball"] = stance(body, name, heel=into(k((0, 0), (.40, 0), (.62, 26), (.78, 30), (.9, 24)), heel(side, up)),
+                                     up=lift(by, much * big, up), x=framed(WHOLE, lambda t: 0))
     return dict(length=WHOLE, loop=(START, WHOLE), say=say, lamp=True, aim=.98, wide=38, LeftArm=left, RightArm=right,
                 **{"from": [("Idle", None, 1)], **feet})
 

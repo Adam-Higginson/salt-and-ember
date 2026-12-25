@@ -392,6 +392,10 @@ func _find_you(run: int) -> void:
 	lantern.direct("surprised")
 	# Sat on the boat's own low thwart: the chair's sit folded the legs up under you.
 	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
+	# This is a cut: already sat, with no blend down from standing to be seen.
+	_model.settle_direct(0.0)
+	# And cut in the same frame, or the old shot shows you arriving for one.
+	_frame(Vector3(-0.86, 0.86, -1.42), Vector3(0.02, 0.46, -0.05), 44.0)
 	if not await _shot(2.2, [Vector3(-0.86, 0.86, -1.42), Vector3(-0.76, 0.83, -1.30)],
 			[Vector3(0.02, 0.46, -0.05), Vector3(0.02, 0.50, -0.08)], 44.0, run):
 		return

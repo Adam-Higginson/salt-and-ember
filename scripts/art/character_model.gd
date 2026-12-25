@@ -62,6 +62,7 @@ const HEAD_BONES: PackedStringArray = ["Head", "neck_01"]
 const MOVING_BONES: PackedStringArray = ["root", "pelvis"]
 const GroundedFeet: GDScript = preload("res://scripts/art/grounded_feet.gd")
 const StairFeet = preload("res://scripts/art/stair_feet.gd")
+const LapHands = preload("res://scripts/art/lap_hands.gd")
 ## How a whole character's hand bone is scaled holding something (it has
 ## no finger bones to curl): shorter along the fingers and a little broader,
 ## it reads as a fist.
@@ -1978,6 +1979,7 @@ func _hook_whole() -> void:
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
 	_wire_face(personal)
+	_add_lap_hands()
 	rigged.emit()
 
 
@@ -3308,6 +3310,19 @@ func _fit_knees() -> void:
 
 func _length_in(library: AnimationLibrary, move: StringName) -> float:
 	return library.get_animation(move).length if library.has_animation(move) else 1.0
+
+
+# Only the cast whose hands rest on their laps in a film have them laid there
+# (#998): the player and the twin beside them alike.
+func _add_lap_hands() -> void:
+	if _whole_parts.seated_lift <= 0.0 or not _has_fingers or Engine.is_editor_hint():
+		return
+	var lap: LapHands = LapHands.new()
+	lap.name = "LapHands"
+	lap.model = self
+	lap.curl_axis = FINGER_CURL_AXIS
+	lap.thigh = LapHands.thigh_of(skeleton, _whole_meshes)
+	skeleton.add_child(lap)
 
 
 # How much of the walk a staircase has taken over, 0 to 1.
