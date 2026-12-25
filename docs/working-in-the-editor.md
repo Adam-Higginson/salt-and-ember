@@ -668,7 +668,7 @@ The player walks stairs on a smooth hidden slope. A **StairFlight** node says wh
 
 If you move or resize the steps, press **Fit To The Steps** again. To see one that's done, open `scenes/prototype/intro/nells_kitchen.tscn` and select **Room/StairFlight**.
 
-The way they move their body on stairs is four clips made in Blender by `tools/anim/stair_clips.py`. They suit any flight: the game moves the feet to its steps. On a flight you slow to a brisk walk, a foot to each step, and take two at a time when you sprint.
+The way they move their body on stairs is four clips made in Blender by `tools/anim/stair_clips.py`. They suit any flight: the game moves the feet to its steps. On a flight you slow to a brisk walk, a foot to each step, and take two at a time when you sprint. Steps come no quicker on any flight than on Nell's, so long shallow garden steps are taken a little slower than the ground around them, whatever their slope. A sprint takes two treads where a leg can reach (treads up to 0.5 m deep), and one at a time beyond that. The rule is `pace_limit` in `scripts/player/stair_gait.gd`.
 
 ### The fishing cove (#905)
 
