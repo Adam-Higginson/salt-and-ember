@@ -31,6 +31,9 @@ import tempfile
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hand_skin  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 GODOT = os.environ.get("GODOT", "C:/Godot/godot_console.exe")
 BLENDER = os.environ.get("BLENDER", "C:/Program Files/Blender Foundation/Blender 4.4/blender.exe")
@@ -61,6 +64,12 @@ FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
 POINTED, FLEXED = 25.0, 115.0
 SUNK = 0.02
 
+# Set on 25 December 2026 against Sword_Idle's fist, a good one on the twins' own hands (7%, 0.24,
+# 1.11), and Drink_Flask's, which Adam sent back (24%, 0.01, 1.55). The thumb's skin past its own
+# length, as a share of the hand; a fingertip's and a thumb's place, 0 at the wrist, 1 at the knuckles.
+TORN = 0.135
+BURIED = 0.12
+THUMB_OUT = 1.3
 SIDES = ("Left", "Right")
 LIMBS = ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")
 MIDDLE = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
@@ -83,7 +92,7 @@ class Clip:
         # Degrees each joint turns between a frame and the next: frames - 1 x bones.
         self.speed = np.degrees(2 * np.arccos(dots))
         self.speed[self.speed < 0.01] = 0.0
-        self.times, self.playing = None, None
+        self.times, self.playing, self.skin = None, None, None
         if times is not None:
             # Frames as the game drew them, none quite as long as the next: the turn each would
             # make in a thirtieth of a second, so a long frame isn't taken for a fast joint.
@@ -345,6 +354,34 @@ def hands(clip):
     return out
 
 
+def skin(clip):
+    """What the joints can't say: a torn thumb, a finger in the palm, a fist with its thumb out."""
+    out = []
+    for side, hand in (clip.skin or {}).items():
+        low = side.lower()
+        points, at = hand.bend(clip.turn[:, [clip.index[b] for b in hand.bones]])
+        pulled = hand.pulled(points)
+        i = int(pulled.argmax())
+        if pulled[i] > TORN:
+            out.append(note("fail", "torn", "The %s thumb is wrenched until its skin tears, at %.2f s (%.0f%% of the hand; a good fist is 7%%)" % (
+                low, clip.seconds(i), pulled[i] * 100), "Turn the thumb less at its root and bend its two outer joints more.",
+                clip.seconds(i), side + "ThumbMetacarpal"))
+        reach = hand.reach(points, at)
+        fingers = np.stack([reach[f] for f in hand_skin.FINGERS], axis=1)
+        i, k = np.unravel_index(int(fingers.argmin()), fingers.shape)
+        if fingers[i, k] < BURIED:
+            out.append(note("warn", "buried", "The %s %s finger curls through the palm to the wrist, at %.2f s" % (
+                low, hand_skin.FINGERS[k].lower(), clip.seconds(i)), "A fist's fingertips stop in the middle of the palm.",
+                clip.seconds(i), side + hand_skin.FINGERS[k] + "Proximal"))
+        out_of_it = np.where((fingers.max(axis=1) < 1.0) & (reach["Thumb"] > THUMB_OUT), reach["Thumb"], 0)
+        i = int(out_of_it.argmax())
+        if out_of_it[i]:
+            out.append(note("warn", "thumb out", "The %s hand is shut with its thumb sticking up out of it, at %.2f s" % (low, clip.seconds(i)),
+                            "The thumb folds across the first two fingers. If the hand is empty, does it need a fist at all?",
+                            clip.seconds(i), side + "ThumbProximal"))
+    return out
+
+
 def feet(clip):
     out = []
     for side in SIDES:
@@ -391,7 +428,7 @@ def seam(clip):
 
 def judge(clip):
     out = []
-    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, feet, seam):
+    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam):
         out += check(clip)
     return out
 
@@ -403,6 +440,8 @@ def read(folder):
         said = json.load(f)
     data = np.fromfile(os.path.join(folder, "motion.bin"), dtype="<f4")
     bones, clips, missing = [b["name"] for b in said["bones"]], [], []
+    hands_file = os.path.join(folder, "hands.json")
+    skin_of = hand_skin.load(hands_file) if os.path.isfile(hands_file) else None
     for each in said["clips"]:
         if not each["found"]:
             missing.append(each["clip"])
@@ -412,7 +451,7 @@ def read(folder):
         times = said.get("times")
         rate = (len(times) - 1) / (times[-1] - times[0]) if times else said["fps"]
         clip = Clip(each["clip"], bones, block[:, :, :3], block[:, :, 3:], rate, each["loops"], times)
-        clip.playing = said.get("playing")
+        clip.playing, clip.skin = said.get("playing"), skin_of
         clips.append(clip)
     return clips, missing
 

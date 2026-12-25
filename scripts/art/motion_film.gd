@@ -8,12 +8,19 @@ extends Node3D
 ## [br]Each clip becomes CLIP.png: a row for each camera, a column for each moment.
 ## [br][code]--at=SECONDS[/code] every frame round that moment, instead of the whole clip;
 ## [br][code]--every[/code] each frame of the clip as its own picture, CLIP/0000.png, front
-## beside side: `motion.py video` makes a film of them.
+## beside side: `motion.py video` makes a film of them;
+## [br][code]--hands=LeftHand:1.2,RightHand:0.4[/code] each of those hands at that moment,
+## large, square on to its back, its palm and its thumb's side, whichever way it is turned.
 
 const COLUMNS: int = 8
 const CELL: Vector2i = Vector2i(240, 300)
 ## The pictures of [code]--every[/code], one camera's half: tall, for a phone.
 const HALF: Vector2i = Vector2i(540, 960)
+## [code]--hands[/code]: the size of each picture, and how many sides of a hand there are.
+const HAND_CELL: Vector2i = Vector2i(420, 420)
+const HAND_SIDES: int = 3
+## How far in front of a hand's middle still belongs to the hand, in metres.
+const HAND_ROOM: float = 0.09
 ## Frames a pose is given to reach the picture.
 const SETTLE: int = 3
 const CLOSE: PackedStringArray = ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]
@@ -42,12 +49,16 @@ func _go() -> void:
 	for option: String in args:
 		if option.begins_with("--at="):
 			around = option.trim_prefix("--at=").to_float()
+	var hands: PackedStringArray = PackedStringArray()
+	for option: String in args:
+		if option.begins_with("--hands="):
+			hands = option.trim_prefix("--hands=").split(",", false)
 	_build_stage()
 	_person = CharacterModel.new()
 	_person.parts_override = parts
 	add_child(_person)
-	for view: int in 2 if every else 2 + CLOSE.size():
-		_add_view(HALF if every else CELL)
+	for view: int in 2 if every else HAND_SIDES if not hands.is_empty() else 2 + CLOSE.size():
+		_add_view(HALF if every else HAND_CELL if not hands.is_empty() else CELL)
 	for frame: int in 20:
 		await get_tree().process_frame
 	for clip: String in args[2].split(",", false):
@@ -60,7 +71,9 @@ func _go() -> void:
 		_ahead = _facing()
 		# Over the front camera's shoulder.
 		_sun.rotation = Vector3(deg_to_rad(-40.0), atan2(_ahead.x, _ahead.z) + 0.5, 0.0)
-		if every:
+		if not hands.is_empty():
+			await _hands(args[1].path_join(clip + "_hands.png"), StringName(clip), hands, length)
+		elif every:
 			await _film_all(args[1].path_join(clip), StringName(clip), length)
 		else:
 			await _sheet(args[1].path_join(clip + ".png"), StringName(clip),
@@ -90,6 +103,34 @@ func _sheet(path: String, clip: StringName, when: PackedFloat32Array) -> void:
 			var shot: Image = _views[row].get_texture().get_image()
 			shot.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, CELL), Vector2i(column, row) * CELL)
+	sheet.save_png(path)
+
+
+# A row for each hand asked for: its back, its palm, its thumb's side.
+func _hands(path: String, clip: StringName, asked: PackedStringArray, length: float) -> void:
+	var sheet: Image = Image.create_empty(HAND_CELL.x * HAND_SIDES, HAND_CELL.y * asked.size(),
+			false, Image.FORMAT_RGB8)
+	for row: int in asked.size():
+		var hand: String = asked[row].get_slice(":", 0)
+		_person.hold(clip, clampf(asked[row].get_slice(":", 1).to_float(), 0.0, length - 0.0001))
+		await get_tree().process_frame
+		var side: String = hand.trim_suffix("Hand")
+		var wrist: Vector3 = _place(hand)
+		var along: Vector3 = _place(side + "MiddleProximal") - wrist
+		var thumb: Vector3 = (_place(side + "IndexProximal") - _place(side + "LittleProximal")).normalized()
+		var palm: Vector3 = along.cross(thumb).normalized() * (1.0 if side == "Left" else -1.0)
+		var middle: Vector3 = wrist + along * 1.3
+		var from: Array[Vector3] = [-palm, palm, thumb]
+		for view: int in HAND_SIDES:
+			_eyes[view].look_at_from_position(middle + from[view] * 0.42, middle, along.normalized())
+			# Nothing nearer than the hand is drawn, so a leg or a pouch can't hide it.
+			_eyes[view].near = 0.42 - HAND_ROOM
+			_sun.look_at_from_position(Vector3.ZERO, -from[view] - along.normalized() * 0.5)
+			for frame: int in SETTLE:
+				await RenderingServer.frame_post_draw
+			var shot: Image = _views[view].get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			sheet.blit_rect(shot, Rect2i(Vector2i.ZERO, HAND_CELL), Vector2i(view, row) * HAND_CELL)
 	sheet.save_png(path)
 
 

@@ -10,6 +10,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
+import hand_skin  # noqa: E402
 import motion as M  # noqa: E402
 
 BONES = ["Hips", "Spine", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "LeftMiddleProximal",
@@ -161,6 +162,67 @@ class Hands(unittest.TestCase):
         close = lambda late: lambda f, k: (10 + eased(10 + late * k, 30 + late * k, 60)(f), 20)
         self.assertEqual(hand_kinds(close(0)), {"mitten"})
         self.assertEqual(hand_kinds(close(2)), set())
+
+
+def skinned():
+    """A left hand of flat strips, pointing +Y with its palm to +Z, each finger three bones long."""
+    bones = [dict(name="LeftHand", parent=-1, at=[0, 0, 0], rest=[0, 0, 0, 1])]
+    points, who, triangles, places = [], [], [], [np.zeros(3)]
+
+    def strip(owner, low, high, across=0.01):
+        first = len(points)
+        points.extend([low + [-across, 0, 0], low + [across, 0, 0], high + [-across, 0, 0], high + [across, 0, 0]])
+        who.extend([owner] * 4)
+        triangles.extend([first, first + 1, first + 2, first + 1, first + 3, first + 2])
+        return first
+
+    strip(0, np.zeros(3), np.array([0, 0.1, 0]), 0.04)
+    for k, finger in enumerate(M.FINGERS):
+        parts = ("Metacarpal", "Proximal", "Distal") if finger == "Thumb" else ("Proximal", "Intermediate", "Distal")
+        here, parent = np.array([0.04, 0.055, 0]) if finger == "Thumb" else np.array([0.05 - 0.02 * k, 0.1, 0]), 0
+        for part in parts:
+            bones.append(dict(name="Left" + finger + part, parent=parent, at=list(here - places[parent]), rest=[0, 0, 0, 1]))
+            places.append(here)
+            parent = len(bones) - 1
+            first = strip(parent, here, here + [0, 0.04, 0])
+            if part == "Metacarpal":
+                # The web between the thumb and the palm.
+                triangles.extend([2, first, first + 2, 3, first + 3, first + 2, 2, first + 3, first + 1])
+            here = here + [0, 0.04, 0]
+    holds = [[1, 0, 0, -p[0], 0, 1, 0, -p[1], 0, 0, 1, -p[2]] for p in places]
+    return hand_skin.Hand("Left", dict(bones=bones, size=1.0, skins=[dict(
+        corners=np.concatenate(points).tolist(), who=who, much=[1.0] * len(who), each=1,
+        triangles=triangles, bone=list(range(len(bones))), holds=holds)]))
+
+
+def skin_kinds(bends):
+    """The marks for a hand held with each named bone bent towards the palm, in degrees."""
+    made = skinned()
+    turn = np.zeros((60, len(made.bones), 4))
+    turn[:, :, 3] = 1
+    for i, name in enumerate(made.bones):
+        angle = math.radians(next((a for part, a in bends.items() if part in name), 0)) / 2
+        turn[:, i, 0], turn[:, i, 3] = math.sin(angle), math.cos(angle)
+    held = M.Clip("Held", made.bones, np.zeros((60, len(made.bones), 3)), turn)
+    held.skin = {"Left": made}
+    return {n["kind"] for n in M.skin(held)}
+
+
+class Skin(unittest.TestCase):
+    FOLDED = {"ThumbProximal": 60, "ThumbDistal": 60, "Proximal": 90, "Intermediate": 95, "Distal": 40}
+
+    def test_an_open_hand_and_a_real_fist_are_fine(self):
+        self.assertEqual(skin_kinds({}), set())
+        self.assertEqual(skin_kinds(self.FOLDED), set())
+
+    def test_a_thumb_turned_right_round_tears(self):
+        self.assertEqual(skin_kinds({"ThumbMetacarpal": 150}), {"torn"})
+
+    def test_a_fist_with_its_thumb_up_is_told(self):
+        self.assertIn("thumb out", skin_kinds(dict(self.FOLDED, ThumbProximal=0, ThumbDistal=0)))
+
+    def test_fingers_through_the_palm_are_told(self):
+        self.assertIn("buried", skin_kinds(dict(self.FOLDED, Proximal=165, Intermediate=15, Distal=0)))
 
 
 class Feet(unittest.TestCase):

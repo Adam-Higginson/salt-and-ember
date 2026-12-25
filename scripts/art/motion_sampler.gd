@@ -8,7 +8,8 @@ extends Node
 ## -- res://data/characters/cast/ada.tres OUT_FOLDER [Clip,Clip][/code]
 ## [br]Writes motion.json (the bones, and each clip's length, frames and place in the data)
 ## and motion.bin: 32-bit floats, seven a bone (its place in the character's space, in metres,
-## then its own turn against its parent as x, y, z, w), bone by bone, frame by frame.
+## then its own turn against its parent as x, y, z, w), bone by bone, frame by frame; and
+## hands.json, the skin of the hands ([HandSkin]).
 
 ## Frames a second. The clips made in Blender have a key on each of these.
 const FPS: float = 30.0
@@ -46,6 +47,10 @@ func _go() -> void:
 			wanted.append(String(each))
 	var rig: Skeleton3D = person.skeleton
 	var raw: bool = args.has("--raw")
+	var skin: FileAccess = FileAccess.open(args[1].path_join("hands.json"), FileAccess.WRITE)
+	if skin != null:
+		skin.store_string(JSON.stringify(HandSkin.of(rig)))
+		skin.close()
 	if not raw:
 		# The bones are put back once the modifiers have been drawn, so they are read in between.
 		rig.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
