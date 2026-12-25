@@ -9,6 +9,7 @@ extends Node3D
 
 const Hollow = preload("res://hollow/hollow.gd")
 const PARTS: PackedScene = preload("res://hollow/hollow.glb")
+const Splash = preload("res://hollow/splash.gd")
 const WATER: Shader = preload("res://hollow/black_water.gdshader")
 const FACE: Shader = preload("res://hollow/under_face.gdshader")
 const FOG: Shader = preload("res://hollow/fog_wall.gdshader")
@@ -62,6 +63,13 @@ const MIRROR_SIZE: float = 0.6
 ## The fog's colour with most of the lamps lit, and with one.
 const DUSK: Color = Color(0.09, 0.08, 0.13)
 const DARK: Color = Color(0.035, 0.032, 0.055)
+## How many blows the water can still be showing at once: black_water.gdshader has as many.
+const SHOCKS: int = 4
+## How fast the swell goes out, in metres a second, and how long a lamp gutters as it passes.
+const SWELL: float = 8.0
+const GUTTER: float = 0.55
+## How heavy a blow has to be for a controller to feel it.
+const HEAVY: float = 0.6
 
 ## The air here: near-black, and closing in.
 @export var air: Environment
@@ -93,6 +101,10 @@ var _halos: Array[StandardMaterial3D] = []
 var _aside: float = ASIDE
 var _treads: PackedVector4Array = []
 var _next_tread: int = 0
+# Where blows have come down, what each threw up, and which is next to be used again.
+var _shocks: PackedVector4Array = []
+var _splashes: Array[Splash] = []
+var _next_shock: int = 0
 var _last_step: Dictionary[Node3D, Vector3] = {}
 var _lights: Array[OmniLight3D] = []
 var _glasses: Array[StandardMaterial3D] = []
@@ -143,6 +155,11 @@ func _ready() -> void:
 	_field.noise = noise
 	_make_mirror()
 	_make_water()
+	for i: int in SHOCKS:
+		var splash: Splash = Splash.new()
+		splash.prepare(_field)
+		add_child(splash)
+		_splashes.append(splash)
 	_make_face()
 	_make_door()
 	for i: int in DOOR_GAPS.size():
@@ -164,6 +181,10 @@ func _ready() -> void:
 func enter(player: Player3D, foe: Node3D = null) -> void:
 	_player = player
 	_foe = foe
+	if foe is Hollow and not (foe as Hollow).came_down.is_connected(_on_came_down):
+		(foe as Hollow).came_down.connect(_on_came_down)
+	for splash: Splash in _splashes:
+		splash.rehearse(global_position)
 	_last_step.clear()
 	_look_up(1000.0)
 	_player.camera_rig.camera.environment = air
@@ -198,6 +219,9 @@ func leave() -> void:
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for sound: AudioStreamPlayer in [_drone, _deep, _groan, _heart]:
 		sound.stop()
+	if is_instance_valid(_foe) and _foe is Hollow \
+			and (_foe as Hollow).came_down.is_connected(_on_came_down):
+		(_foe as Hollow).came_down.disconnect(_on_came_down)
 	set_process(false)
 	set_physics_process(false)
 
@@ -215,6 +239,9 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_foe):
 		_tread(_foe, 1.5)
 	_water.set_shader_parameter(&"treads", _treads)
+	for i: int in _shocks.size():
+		_shocks[i].z += delta
+	_water.set_shader_parameter(&"shocks", _shocks)
 	# Locked on, you stand to one side of the picture, and what you face has the middle.
 	var own: Camera3D = _player.camera_rig.camera
 	own.h_offset = lerpf(own.h_offset, SIDESTEP if _player.lock_target != null else 0.0,
@@ -232,7 +259,7 @@ func _process(delta: float) -> void:
 			_water.set_shader_parameter(part, mark[part])
 	for i: int in _lights.size():
 		_lights[i].light_energy = (3.0 + 0.35 * sin(_time * 1.7 + i * 2.1) * sin(_time * 0.9 + i)) \
-				* _lit[i]
+				* _lit[i] * _guttering(_posts[i].global_position)
 		_halos[i].albedo_color.a = 0.2 * _lights[i].light_energy / 3.0
 	# Just before a blow the drone stops, and what is under you looks away.
 	var foe: Crab = null
@@ -424,6 +451,31 @@ func _look_up(delta: float) -> void:
 			+ facing.cross(Vector3.UP) * -0.85 - facing * 0.15
 
 
+# It comes down as hard on the water as it would have on you.
+func _on_came_down(blow: HollowMove, at: Vector3) -> void:
+	at.y = global_position.y
+	_shocks[_next_shock] = Vector4(at.x, at.z, 0.0, blow.impact_weight)
+	var way: Vector3 = -_foe.global_basis.z
+	_splashes[_next_shock].burst(blow, at, atan2(-way.x, -way.z))
+	_next_shock = (_next_shock + 1) % SHOCKS
+	# One that hurt you has already thrown the camera back, away from it.
+	if not (_foe as Hollow).drew_blood:
+		_player.camera_rig.shake(blow.impact_shake)
+	if blow.impact_weight >= HEAVY:
+		HookLauncher.rumble(0.35, blow.impact_weight, 0.28)
+
+
+# How much of a lamp's light is left as the swell of a blow goes by it, from 0 to 1.
+func _guttering(lamp: Vector3) -> float:
+	var left: float = 1.0
+	for shock: Vector4 in _shocks:
+		var late: float = shock.z - Vector2(lamp.x - shock.x, lamp.z - shock.y).length() / SWELL
+		if late > 0.0 and late < GUTTER:
+			var through: float = late / GUTTER
+			left = minf(left, 1.0 - 0.75 * shock.w * sin(PI * sqrt(through)))
+	return left
+
+
 func _tread(walker: Node3D, weight: float) -> void:
 	var at: Vector3 = walker.global_position
 	var before: Vector3 = _last_step.get(walker, Vector3.INF)
@@ -437,6 +489,9 @@ func _tread(walker: Node3D, weight: float) -> void:
 func _make_water() -> void:
 	_treads.resize(12)
 	_treads.fill(Vector4(0, 0, 99, 0))
+	_shocks.resize(SHOCKS)
+	_shocks.fill(Vector4(0, 0, 99, 0))
+	_water.set_shader_parameter(&"shocks", _shocks)
 	_water.shader = WATER
 	_water.render_priority = -20
 	_water.set_shader_parameter(&"field", _field)

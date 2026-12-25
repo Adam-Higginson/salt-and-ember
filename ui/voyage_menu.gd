@@ -10,6 +10,7 @@ const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const GOLD: Color = Color("#ffcd72")
 const CONFIRM: PackedScene = preload("res://ui/confirm_panel.tscn")
+const BUILD_TAG: PackedScene = preload("res://ui/build_tag.tscn")
 
 var has_save: bool = false
 ## The slot the voyage asked for is in, or 0 until one is.
@@ -30,6 +31,7 @@ var _saves: VBoxContainer = VBoxContainer.new()
 var _save_list: SaveList = SaveList.new()
 var _saves_of: int = 1
 var _confirm: ConfirmPanel
+var _build_tag: BuildTag
 # What Yes does, for the question being asked, and the slot it is about.
 var _on_yes: Callable
 var _asked_about: int = 1
@@ -68,11 +70,10 @@ func _ready() -> void:
 	_button(_settings, "Back", _toggle_settings)
 	_pictures = GraphicsRows.fill(_rows, _row_in.bind(_advanced))
 	_button(_advanced, "Back", _turn_advanced.bind(false))
-	# Ten rows, one more than fits at the other pages' size, or eleven with DLSS.
+	# More rows than fit at the other pages' size.
 	_advanced.add_theme_constant_override(&"separation", 0)
-	var letters: int = 11 if _advanced.get_child_count() <= 10 else 10
 	for row: Node in _advanced.get_children():
-		(row as Button).add_theme_font_size_override(&"font_size", letters)
+		(row as Button).add_theme_font_size_override(&"font_size", 10)
 	_voyages.add_child(_cards)
 	_cards.picked.connect(_on_picked)
 	_cards.delete_asked.connect(_ask_to_delete)
@@ -87,6 +88,10 @@ func _ready() -> void:
 	add_child(_confirm)
 	_confirm.confirmed.connect(func() -> void: _on_yes.call())
 	_confirm.cancelled.connect(func() -> void: _cards.focus_card(_asked_about))
+	_build_tag = BUILD_TAG.instantiate() as BuildTag
+	add_child(_build_tag)
+	visibility_changed.connect(_say_the_build)
+	_say_the_build()
 	resized.connect(_layout)
 	_layout()
 	if has_save:
@@ -142,9 +147,20 @@ func _draw() -> void:
 		return
 	var focus: Control = get_viewport().gui_get_focus_owner()
 	if focus != null and is_ancestor_of(focus):
-		var cursor: Vector2 = focus.global_position - global_position + Vector2(6, focus.size.y / 2)
+		var cursor: Vector2 = focus.global_position - global_position \
+				+ Vector2(minf(6.0, _words_start(focus) - 8.0), focus.size.y / 2)
 		draw_circle(cursor, 5.0 + sin(_time * 4), Color(1, 0.5, 0.1, 0.25))
 		draw_circle(cursor, 1.8, GOLD, true, -1.0, true)
+
+
+# Where a button's words begin, so the cursor stays clear of a long row's.
+func _words_start(control: Control) -> float:
+	var button: Button = control as Button
+	if button == null:
+		return control.size.x
+	var words: float = button.get_theme_font(&"font").get_string_size(button.text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size(&"font_size")).x
+	return (button.size.x - words) / 2.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -205,6 +221,15 @@ func _button(column: VBoxContainer, caption: String, action: Callable) -> Button
 
 func _row_in(column: VBoxContainer) -> Button:
 	return _button(column, "Row", func() -> void: pass)
+
+
+# Which build this is, in the corner for as long as the menu is up. It's a layer of
+# its own, so it doesn't hide with the menu by itself.
+func _say_the_build() -> void:
+	if is_visible_in_tree() and not _leaving:
+		_build_tag.show_tag()
+	else:
+		_build_tag.hide_tag()
 
 
 # From the settings to every picture setting on its own, and back.
@@ -314,6 +339,7 @@ func _start(slot: int) -> void:
 	if _leaving:
 		return
 	_leaving = true
+	_say_the_build()
 	chosen_slot = slot
 	_main.hide()
 	_voyages.hide()
@@ -337,6 +363,7 @@ func _continue(slot: int, file: String = "") -> void:
 	if _leaving:
 		return
 	_leaving = true
+	_say_the_build()
 	chosen_slot = slot
 	chosen_file = file
 	_main.hide()
