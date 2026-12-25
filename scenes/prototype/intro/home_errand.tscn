@@ -113,9 +113,6 @@ fanfare = ExtResource("11_fanfare")
 [node name="KnifeGift" type="Node" parent="."]
 editor_description = "Carries Grandad's knife from Nell's hand to yours (@knife, in nells_journal.dlg)."
 script = ExtResource("13_knife")
-giver_grip = Transform3D(-0.34456, 0.04006, -0.04664, 0.04317, 0.34668, -0.02122, 0.04377, -0.02665, -0.34623, -0.04303, 0.10683, -0.26256)
-taker_grip = Transform3D(0.34935, -0.00932, 0.01912, -0.00761, -0.34855, -0.03094, 0.01987, 0.03046, -0.34811, -0.02248, 0.05041, -0.14913)
-taker_grip_girl = Transform3D(0.34868, -0.03031, -0.00125, -0.03033, -0.34828, -0.01677, 0.00021, 0.01682, -0.34960, -0.02606, 0.06866, -0.14600)
 
 [editable path="Herbs/Thyme"]
 [editable path="Herbs/Parsley"]

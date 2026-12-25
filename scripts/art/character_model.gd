@@ -2641,7 +2641,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if library.has_animation(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift, move)
 		for move: StringName in library.get_animation_list():
-			if move.begins_with(BENCH_CLIPS):
+			# The thigh clips put their own hands on the thighs, as made.
+			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):

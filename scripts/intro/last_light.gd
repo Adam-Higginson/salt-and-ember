@@ -27,8 +27,8 @@ var _figure: CharacterModel
 var _animator: CrewAnimator
 var _lamp: Lantern
 var _palm: Node3D
-var _grip: Vector3
 var _trail: Vector3 = Vector3.INF
+var _ring: RingHand
 var _glow: ShaderMaterial
 var _bloom: MeshInstance3D
 var _key: OmniLight3D
@@ -89,14 +89,9 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_palm = aloft
 	_trail = Vector3.INF
-	# The greybox figure has no hand, so there it hangs from the mark.
-	var rig: Skeleton3D = _figure.skeleton
-	if rig != null and rig.find_bone("LeftMiddleProximal") >= 0:
-		var hand: BoneAttachment3D = BoneAttachment3D.new()
-		hand.bone_name = "LeftHand"
-		rig.add_child(hand)
-		_grip = rig.get_bone_rest(rig.find_bone("LeftMiddleProximal")).origin * 0.9
-		_palm = hand
+	# By its ring, from their fingers. The greybox figure has none, so there it
+	# hangs from the mark.
+	_ring = RingHand.take(_figure, self)
 	_key = OmniLight3D.new()
 	add_child(_key)
 	_key.light_color = Color("ffc27a")
@@ -125,14 +120,17 @@ func _wave(clip: StringName, from: float) -> bool:
 
 # The lamp hangs from the hand, and is always a little behind it.
 func _hang_lamp() -> void:
-	var hand: Vector3 = _palm.to_global(_grip)
+	var hand: Vector3 = _ring.grip() if _ring != null else _palm.global_position
 	if _trail == Vector3.INF:
 		_trail = hand
 	_trail = _trail.lerp(hand, 1.0 - exp(-9.0 * get_process_delta_time()))
 	var behind: Vector3 = ((_trail - hand) * 2.6).limit_length(0.7)
 	var hang: Vector3 = (Vector3.UP - Vector3(behind.x, 0.0, behind.z)).normalized()
 	var turn: Basis = Basis(Quaternion(Vector3.UP, hang))
-	_lamp.global_transform = Transform3D(turn.scaled(Vector3.ONE * 0.6), hand + hang * 0.28)
+	if _ring != null:
+		turn = turn * _ring.turn()
+	_lamp.global_transform = Transform3D(turn.scaled(Vector3.ONE * 0.6),
+			hand + hang * RingHand.RING_TOP * 0.6)
 
 
 ## The close shot, drawing back from the lamp as [param t] goes from 0 to 1.
@@ -235,6 +233,9 @@ func from_the_boat() -> void:
 	_far.global_position = _spot.global_position
 	_far.show()
 	_figure.reach_for = null
+	if _ring != null:
+		_ring.let_go()
+		_ring = null
 	for part: Node in [_clem, _nell, _lamp, _key]:
 		if is_instance_valid(part):
 			part.queue_free()

@@ -5,8 +5,9 @@ ring_grip.py.
 
 Run it on what knife_clips.py made. MODEL.glb is the twin's approved model, whose skin
 says where each finger meets the handle. The fingers close between CLOSES and SHUT
-seconds, when KnifeGift moves the knife into this hand, and stay closed. Prints where
-the handle lies in the hand, for KnifeGift.taker_grip.
+seconds, when KnifeGift moves the knife into this hand, and stay closed. KnifeGift
+closes the fingers on the handle itself over the clip (#989), so the keys made here
+only shape the hand for a moment either side.
 """
 
 import os

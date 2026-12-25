@@ -275,7 +275,14 @@ whole_clips = Dictionary[StringName, String]({
 &"Stir_Pot": "res://assets/third_party/characters/twin_girl/clips/approved/Stir_Pot.glb",
 &"Flag_Ready": "res://assets/third_party/characters/twin_girl/clips/approved/Flag_Ready.glb",
 &"Flag_Wave": "res://assets/third_party/characters/twin_girl/clips/approved/Flag_Wave.glb",
-&"Knife_Grasp": "res://assets/third_party/characters/twin_girl/clips/approved/Knife_Grasp.glb"
+&"Knife_Grasp": "res://assets/third_party/characters/twin_girl/clips/approved/Knife_Grasp.glb",
+&"Bench_Sit_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Sit_Thigh.glb",
+&"Bench_Nudge_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Nudge_Thigh.glb",
+&"Bench_Nudged_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Nudged_Thigh.glb",
+&"Bench_Rest_Left_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Left_Thigh.glb",
+&"Bench_Rest_Right_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Right_Thigh.glb",
+&"Bench_Breath_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Breath_Thigh.glb",
+&"Arrive_Sit_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Arrive_Sit_Thigh.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",
@@ -307,7 +314,14 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Flag_Ready": "Animation",
 &"Flag_Wave": "Animation",
 &"Knife_Grasp": "Animation",
-&"Climb_Over": "Animation"
+&"Climb_Over": "Animation",
+&"Bench_Sit_Thigh": "Animation",
+&"Bench_Nudge_Thigh": "Animation",
+&"Bench_Nudged_Thigh": "Animation",
+&"Bench_Rest_Left_Thigh": "Animation",
+&"Bench_Rest_Right_Thigh": "Animation",
+&"Bench_Breath_Thigh": "Animation",
+&"Arrive_Sit_Thigh": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle", "Sitting_Enter", "Sitting_Idle", "Sitting_Exit", "Sitting_Talking")
 whole_loose_hair = AABB(0.06, 0.95, -0.08, 0.16, 0.2, 0.15)
