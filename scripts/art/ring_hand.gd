@@ -33,6 +33,7 @@ static func take(figure: CharacterModel, under: Node) -> RingHand:
 	ring._lies = clasp.handle_place()
 	ring._hand = BoneAttachment3D.new()
 	ring._hand.bone_name = figure.bone_name("hand_l")
+	ring._hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	figure.skeleton.add_child(ring._hand)
 	return ring
 

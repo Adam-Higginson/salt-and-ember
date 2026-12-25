@@ -390,12 +390,22 @@ func _find_you(run: int) -> void:
 	# He looks down the boat, and there you are.
 	_turn_him(boat.to_global(Vector3(0.0, 0.0, 0.5)), 0.7)
 	lantern.direct("surprised")
+	# The pose takes a frame to come to rest, and until it has you are up in the
+	# air with your boots out: out of sight for that one, then cut to you sat.
+	_you.visible = false
 	# Sat on the boat's own low thwart: the chair's sit folded the legs up under you.
 	_do(&"Thwart_Sit" if _model.clip_length(&"Thwart_Sit") > 0.0 else &"Sitting_Idle", &"loop")
-	# This is a cut: already sat, with no blend down from standing to be seen.
 	_model.settle_direct(0.0)
-	# And cut in the same frame, or the old shot shows you arriving for one.
-	_frame(Vector3(-0.86, 0.86, -1.42), Vector3(0.02, 0.46, -0.05), 44.0)
+	await get_tree().process_frame
+	_you.visible = true
+	if run != _run:
+		return
+	# From where you've ended up, or your hair comes after you across the boat.
+	var hair: HairSprings = null if _model.skeleton == null \
+			else _model.skeleton.get_node_or_null(^"HairSprings") as HairSprings
+	if hair != null:
+		hair.settle()
+	_cut(Vector3(-0.86, 0.86, -1.42), Vector3(0.02, 0.46, -0.05), 44.0)
 	if not await _shot(2.2, [Vector3(-0.86, 0.86, -1.42), Vector3(-0.76, 0.83, -1.30)],
 			[Vector3(0.02, 0.46, -0.05), Vector3(0.02, 0.50, -0.08)], 44.0, run):
 		return
@@ -482,7 +492,9 @@ func _lights_below(run: int) -> void:
 	_do(&"Drift_Lean", &"loop")
 	_place_you(SIDE, PI * 0.5)
 	_mood(&"smile", 0.5)
-	_frame(Vector3(-2.35, 0.42, -0.2), Vector3(-0.55, 0.52, -0.72), 40.0)
+	# Already knelt: a blend from the seat stands you up on the way down.
+	_model.settle_direct(0.0)
+	_cut(Vector3(-2.35, 0.42, -0.2), Vector3(-0.55, 0.52, -0.72), 40.0)
 	if not await _say(&"others", run):
 		return
 	# Over the side, and down through the surface, in one move.
@@ -1490,6 +1502,14 @@ func _frame(eye: Vector3, focus: Vector3, fov: float) -> void:
 	_eye.look_at(at * focus)
 	_eye.fov = fov
 	_key.global_position = at * (eye.lerp(focus, 0.35) + Vector3.UP * 0.5)
+
+
+# A cut on which you've moved: in this one frame, or physics interpolation
+# shows the old shot with you already somewhere else.
+func _cut(eye: Vector3, focus: Vector3, fov: float) -> void:
+	_frame(eye, focus, fov)
+	_you.reset_physics_interpolation()
+	_eye.reset_physics_interpolation()
 
 
 func _deep_frame(middle: Vector3, eye: Vector3, focus: Vector3, fov: float) -> void:

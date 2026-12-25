@@ -92,6 +92,12 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	# By its ring, from their fingers. The greybox figure has none, so there it
 	# hangs from the mark.
 	_ring = RingHand.take(_figure, self)
+	# Hung again each time the hand is posed: moved from a tween it trails the
+	# fingers by a frame, and a big wave leaves the ring in mid air.
+	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if _figure.skeleton != null \
+			and not _figure.skeleton.skeleton_updated.is_connected(_hang_lamp):
+		_figure.skeleton.skeleton_updated.connect(_hang_lamp)
 	_key = OmniLight3D.new()
 	add_child(_key)
 	_key.light_color = Color("ffc27a")
@@ -120,6 +126,8 @@ func _wave(clip: StringName, from: float) -> bool:
 
 # The lamp hangs from the hand, and is always a little behind it.
 func _hang_lamp() -> void:
+	if not is_instance_valid(_lamp) or not is_instance_valid(_palm):
+		return
 	var hand: Vector3 = _ring.grip() if _ring != null else _palm.global_position
 	if _trail == Vector3.INF:
 		_trail = hand
