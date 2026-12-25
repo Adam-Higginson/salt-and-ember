@@ -83,6 +83,11 @@ func finish() -> void:
 func drop() -> void:
 	if _belt != null:
 		_give_back()
+		# Now, not as this leaves the tree: a second try may have begun by then, and
+		# needs the exception it makes.
+		if is_instance_valid(_player) and is_instance_valid(_keeper):
+			_player.remove_collision_exception_with(_keeper)
+		_belt = null
 	queue_free()
 
 
@@ -152,7 +157,8 @@ func _look(eye: Vector3, at: Vector3) -> void:
 
 
 # Clem stays where they wait, on the path; you step round to stand with your lamp by
-# them. Of the ways round, the most level, and then the nearest to where you came from.
+# them. Of the ways round, one the camera can see from, then the most level, and then the
+# nearest to where you came from.
 func _stand() -> void:
 	var model: Node3D = _player.get_node(^"Model") as Node3D
 	var glass: Vector3 = model.global_basis.inverse() * (_belt.glass_at() - model.global_position)
@@ -166,11 +172,16 @@ func _stand() -> void:
 		var basis: Basis = Basis(way, Vector3.UP, way.cross(Vector3.UP))
 		var spot: Vector3 = here - basis * clem
 		var floor_at: float = _ground(spot)
+		var stood: Transform3D = Transform3D(basis, Vector3(spot.x, floor_at, spot.z))
 		var score: float = absf(floor_at - here.y) * 20.0 + absf(wanted.angle_to(way))
+		# A fence between the camera and the lamp hides the whole moment.
+		if not _sees(stood * WIDE_AT, stood * WIDE_EYE) \
+				or not _sees(stood * CLOSE_AT, stood * CLOSE_EYE):
+			score += 1000.0
 		if score < best:
 			best = score
 			theirs = way
-			_you = Transform3D(basis, Vector3(spot.x, floor_at, spot.z))
+			_you = stood
 	_player.global_position = _you.origin + Vector3.UP * 0.02
 	_player.reset_motion()
 	_player.reset_physics_interpolation()
@@ -178,6 +189,12 @@ func _stand() -> void:
 	model.global_basis = _you.basis
 	_keeper.face_towards(here + theirs)
 	_keeper.snap_turn()
+
+
+func _sees(at: Vector3, eye: Vector3) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			at, eye, _player.collision_mask, [_player.get_rid(), _keeper.get_rid()])
+	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 # The height of the ground under a spot, or far below if there is none.

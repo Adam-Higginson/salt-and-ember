@@ -52,7 +52,7 @@ func glass_at() -> Vector3:
 func show_wick(lit: bool) -> void:
 	_wick = int(lit)
 	# At full it washes out the fingers lighting it.
-	_lamp.shade(0.3)
+	_lamp.shade(0.18)
 	_refresh()
 
 

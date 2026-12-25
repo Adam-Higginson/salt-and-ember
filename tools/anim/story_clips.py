@@ -332,10 +332,12 @@ def you_show(rig, t, wait=False):
     pose = Pose(rig, lean=3 * up, twist=-5 * up, nod=24 * up, look=24 * up, breathe=breathe)
     for side in ("Left", "Right"):
         pose.leg(side, foot(rig, side))
-    left = hang(pose, "Left").lerp(Vector((-0.31, 0.93, 0.22)), up)
-    pose.arm("Left", left, Vector((-1.0, 0.1, 0.55)))
-    pose.hand("Left", Vector((-0.12, -0.75, 0.45)), Vector((0.9, 0.0, -0.3)), RELAXED,
-              rig.of(left + Vector((0.05, -0.04, 0.0))))
+    # Down behind the hip, the elbow kept in: out wide it lands on Clem's face.
+    left = hang(pose, "Left").lerp(Vector((-0.18, 0.70, 0.22)), up)
+    pose.arm("Left", left, Vector((-0.3, 0.0, 1.0)))
+    curls = [[lerp(a, a * 1.6, up) for a in finger] for finger in RELAXED]
+    pose.hand("Left", Vector((-0.05, -0.9, 0.3)), Vector((1.0, 0.0, -0.1)), curls,
+              rig.of(left + Vector((0.04, -0.04, -0.01))))
     right = hang(pose, "Right")
     pose.arm("Right", right, Vector((1.0, -0.3, 0.6)))
     pose.hand("Right", Vector((0.0, -1.0, -0.1)), Vector((-1.0, 0.0, 0.0)), RELAXED,
