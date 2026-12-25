@@ -308,17 +308,27 @@ func test_what_a_scene_puts_in_the_hand_takes_the_knifes_place() -> void:
 	assert_bool(_toolbar.is_carrying()).is_false()
 
 
-func test_no_other_tool_can_be_selected_while_carrying_but_items_can() -> void:
+func test_nothing_else_can_be_selected_while_carrying() -> void:
 	_toolbar.set_tool(1, BOOK)
 	_toolbar.add(ItemInstance.new(TOMATO))
 	_toolbar.carry(CANDLE)
 
-	_toolbar.select(1)
-	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+	for index: int in Toolbar.SLOT_COUNT:
+		_toolbar.select(index)
+		assert_object(_toolbar.selected_tool()).is_same(CANDLE)
 	_toolbar.select_next()
-	assert_object(_toolbar.top().item).is_same(TOMATO)
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
 	_toolbar.select_previous()
 	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+
+
+func test_something_picked_up_while_carrying_is_put_away_not_held() -> void:
+	_toolbar.carry(CANDLE)
+
+	assert_bool(_toolbar.add(ItemInstance.new(TOMATO))).is_true()
+
+	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
+	assert_object(_toolbar.top()).is_null()
 
 
 func test_a_save_while_carrying_holds_the_knife_and_not_the_candle() -> void:
@@ -347,17 +357,3 @@ func test_a_full_toolbar_without_a_knife_still_has_no_hand_for_a_tool() -> void:
 
 	_toolbar.put_down_carried()
 	assert_object(_toolbar.selected_tool()).is_same(BOOK)
-
-
-func test_the_candle_is_in_hand_again_once_an_ingredient_has_gone() -> void:
-	_toolbar.set_tool(1, BOOK)
-	_toolbar.carry(CANDLE)
-	_toolbar.add(ItemInstance.new(TOMATO))
-	_toolbar.add(ItemInstance.new(LETTUCE))
-
-	_toolbar.take_item(_toolbar.selected_index)
-	assert_object(_toolbar.selected_tool()).is_same(CANDLE)
-
-	_toolbar.select(2)
-	assert_object(_toolbar.take_top().item).is_same(TOMATO)
-	assert_object(_toolbar.selected_tool()).is_same(CANDLE)

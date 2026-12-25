@@ -365,6 +365,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and _read_journal(true):
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"pocket_flute") and _walk.player.can_dodge() \
+			and not _walk.player.toolbar.is_carrying() \
 			and _box.open_free_play():
 		get_viewport().set_input_as_handled()
 
