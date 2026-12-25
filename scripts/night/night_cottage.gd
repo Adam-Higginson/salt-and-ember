@@ -84,6 +84,7 @@ func setup(world: Node3D, player: Player3D) -> void:
 	_twin_walk = _clem.get_node(^"Walker") as GroundWalker
 	_nell_walk = _nell.get_node(^"Walker") as GroundWalker
 	_walk.conversation.ended.connect(_ended)
+	set_process(false)
 
 
 func _ended(tree_id: StringName) -> void:
@@ -428,9 +429,7 @@ func _hold_lamp() -> void:
 	_cook.reach_for = grip
 	_cook.reach = 0.45
 	_cook.hand_grip = 1.0
-	# After the pose is final each frame, or the lantern trails their hand by one.
-	if not _cook.skeleton.skeleton_updated.is_connected(_carry_lamp):
-		_cook.skeleton.skeleton_updated.connect(_carry_lamp)
+	set_process(true)
 
 
 # Clem asleep, with their head on the other bed's pillow.
@@ -487,6 +486,15 @@ func _head(model: CharacterModel, fallback: Vector3) -> Vector3:
 	return fallback
 
 
+
+
+# Carried after the pose is final each frame, or the lantern trails their hand by one.
+# Their body may not be there yet when they pick it up, or at all without the art.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_cook) or _cook.skeleton == null:
+		_carry_lamp()
+	elif not _cook.skeleton.skeleton_updated.is_connected(_carry_lamp):
+		_cook.skeleton.skeleton_updated.connect(_carry_lamp)
 
 
 func _carry_lamp() -> void:

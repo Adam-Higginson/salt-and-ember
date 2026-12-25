@@ -12,6 +12,8 @@ const FLAME_AT: float = 1.35
 const CUT_OUT_AT: float = 2.7
 ## How far apart you have to be before you and they can bump into each other again.
 const CLEAR: float = 0.85
+## The middle of the gate, in the space of the gate this is a child of.
+const GATE_AT: Vector3 = Vector3(1.25, 0.6, 0.0)
 ## The least of it that is shown however fast the talk goes, and how long the lit lamp is
 ## looked at afterwards.
 const LEAST_SECONDS: float = 3.0
@@ -63,6 +65,9 @@ func finish() -> void:
 		_rig.hold_shot(_camera, true)
 		var left: float = maxf(LEAST_SECONDS - _elapsed, 0.0) + LINGER_SECONDS
 		await get_tree().create_timer(left, false, true).timeout
+		# So that you see the gate they are about to unlock.
+		var gate: Node3D = get_parent() as Node3D
+		_rig.look_along(gate.to_global(GATE_AT) - _player.global_position)
 		_give_back()
 		while is_instance_valid(_keeper) and _keeper.is_inside_tree() and _keeper.visible \
 				and _player.global_position.distance_to(_keeper.global_position) < CLEAR:
