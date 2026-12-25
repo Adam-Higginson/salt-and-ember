@@ -9,8 +9,8 @@ the other seated clips. Writes one GLB per clip for tools/character/clip.py:
 
     python tools/character/clip.py add twin_boy Bench_Nudge OUT_FOLDER/Bench_Nudge.glb --kind=ual
 
-What is written has `_Lap` on the end (Bench_Nudge_Lap): the hands lie flat on the thighs (#989),
-where Sitting_Idle_Loop holds them in the air. Bench_Sit_Lap is that sitting still, going round.
+What is written has `_Thigh` on the end (Bench_Nudge_Thigh): the hands lie flat on the thighs (#989),
+where Sitting_Idle_Loop holds them in the air. Bench_Sit_Thigh is that sitting still, going round.
 
 The sibling sits on the player's left. The two halves of each pair start on the same beat:
 
@@ -20,7 +20,9 @@ The sibling sits on the player's left. The two halves of each pair start on the 
 Bench_Breath is opening_clips.py's: its hands are laid down on a twin's own approved clip,
 
     blender -b --python tools/anim/bench_clips.py -- approved/Bench_Breath.glb OUT_FOLDER --onto
-    python tools/character/clip.py add twin_boy Bench_Breath_Lap OUT_FOLDER/Bench_Breath_Lap.glb --kind=meshy_fingers
+    python tools/character/clip.py add twin_boy Bench_Breath_Thigh OUT_FOLDER/Bench_Breath_Thigh.glb --kind=meshy_fingers
+
+Arrive_Sit is the same with `--onto --settle`: its own hands until it has sat down.
 
 Angles are in degrees. `lean` tips the body towards the other twin, rocking on the seat with the
 legs left where they are, `bend` curls the back forward. The children's backs are short: it takes
@@ -44,9 +46,14 @@ IDLE = "Sitting_Idle_Loop"
 # Where each hand lies on its own thigh: how far from hip to knee the wrist and the fingers'
 # aim are, how far inwards the fingers turn, and how long one small stir of it takes, in
 # seconds. Not alike, so the two hands never move as one.
-LAP = {"l": (0.46, 0.80, 0.14, 4.3), "r": (0.36, 0.71, 0.26, 5.7)}
+LAP = {"l": (0.46, 0.80, 0.03, 4.3), "r": (0.36, 0.71, 0.08, 5.7)}
 # How far above the thigh bone the wrist and the fingers' aim sit, in the library's metres.
 WRIST_HIGH, AIM_HIGH = 0.105, 0.085
+# How far out from the hip each hand lies, so the two never crowd between the legs.
+SPREAD = 0.04
+# A clip that ends sitting keeps its own hands until this long before its end, and has them
+# laid down by this long before it, in seconds.
+SETTLE_FROM, SETTLE_BY = 1.5, 0.5
 # How far a hand creeps along the thigh and back.
 STIR = 0.025
 # The library's own thigh, hip to knee, in metres: the offsets above are for it.
@@ -217,6 +224,8 @@ def lap(now, rest, side, seconds, idle_seconds):
     wrist = hip.lerp(knee, wrist_at + stir) + up * WRIST_HIGH * size
     aim = hip.lerp(knee, aim_at + stir) + up * AIM_HIGH * size
     aim += (other - hip) * inward * 0.5
+    out = (hip - other).normalized() * SPREAD * size
+    wrist, aim = wrist + out, aim + out
     at = rest["hand_" + side].translation
     fingers = rest["middle_01_" + side].translation - at
     across = rest["index_01_" + side].translation - rest["pinky_01_" + side].translation
@@ -297,7 +306,7 @@ def make(name, source, out):
                     parent = bones[n].parent.name
                     now[n] = now[parent] @ base[parent].inverted() @ base[n]
         frames.append(now)
-    write(rig, order, frames, name + "_Lap", out)
+    write(rig, order, frames, name + "_Thigh", out)
 
 
 def own_name(ual):
@@ -307,9 +316,9 @@ def own_name(ual):
     return who + OWN[what]
 
 
-def onto(source, out):
+def onto(source, out, settle=False):
     """A clip already made on a twin's own rig, with its hands laid on the thighs."""
-    name = os.path.splitext(os.path.basename(source))[0] + "_Lap"
+    name = os.path.splitext(os.path.basename(source))[0] + "_Thigh"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.fps = FPS
@@ -330,6 +339,14 @@ def onto(source, out):
         seconds, length = (frame - first) / FPS, (last - first) / FPS
         for s in ("l", "r"):
             wrist, turn = lap(now, rest, s, seconds, length)
+            if settle:
+                part = min(max((seconds - (length - SETTLE_FROM)) / (SETTLE_FROM - SETTLE_BY), 0), 1)
+                part = part * part * (3 - 2 * part)
+                if part == 0:
+                    continue
+                own = now["hand_" + s]
+                wrist = own.translation.lerp(wrist, part)
+                turn = own.to_quaternion().slerp(turn, part)
             keep_hand(now, s, wrist, turn)
         posed = dict(base)
         for ual, n in called.items():
@@ -380,7 +397,7 @@ def main():
     source, out = os.path.abspath(words[0]), os.path.abspath(words[1])
     os.makedirs(out, exist_ok=True)
     if "--onto" in words:
-        onto(source, out)
+        onto(source, out, "--settle" in words)
         return
     for name in words[2:] or CLIPS:
         make(name, source, out)

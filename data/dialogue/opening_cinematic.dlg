@@ -73,7 +73,7 @@ set home_beacon_lit
 @place twin cine_path
 @hide twin
 # Start already seated. The loop carries the hip offset from Sitting_Enter.
-@anim player Bench_Sit_Lap loop
+@anim player Bench_Sit_Thigh loop
 @gaze player ahead 0.9
 # Sitting_Idle bows the head about forty degrees and the eyes alone cannot
 # answer that: @watch turns the head itself, out to the horizon he is watching.
@@ -154,7 +154,7 @@ set home_beacon_lit
 @hide wind_streaks
 # One long breath in, its top on the 90.1 accent, then let go (Bench_Breath, tools/anim/
 # opening_clips.py). The head is lent to the clip, so the chin can lift with the chest.
-@anim player Bench_Breath_Lap hold
+@anim player Bench_Breath_Thigh hold
 @watch player cine_horizon 0.25 0.55
 # The resting brow is stern on this face; a trace of this one lifts it.
 @mood player worried 0.35 0.6
@@ -196,7 +196,7 @@ set home_beacon_lit
 @place twin cine_path
 # From a stand, so the walk always ends on the foot that Arrive_Sit begins on.
 @anim twin Idle loop
-@anim player Bench_Sit_Lap loop
+@anim player Bench_Sit_Thigh loop
 @mood twin smile 0.18 0.8
 @gaze twin ahead 0.2
 # Follow the path in front. Let the seated child follow the crossing.
@@ -209,7 +209,7 @@ set home_beacon_lit
 # Off the last step without a stop: round past you, a look for the seat, and down
 # (Arrive_Sit, tools/anim/opening_clips.py). Cut on the dip, while still in motion.
 @place twin cine_lookout_twin
-@anim twin Arrive_Sit hold
+@anim twin Arrive_Sit_Thigh hold
 @wait 1.41
 @sync 109.79 0.27
 @watch twin cine_horizon 0.92 0.87
@@ -229,8 +229,8 @@ set home_beacon_lit
 # The two halves of one moment, started together: a bump on the 113.65 accent,
 # a nudge back at 116.42, and leaning on each other from 119. The clips
 # (tools/anim/bench_clips.py) carry the backs; the eyes and faces are here.
-@anim twin Bench_Nudge_Lap hold
-@anim player Bench_Nudged_Lap hold
+@anim twin Bench_Nudge_Thigh hold
+@anim player Bench_Nudged_Thigh hold
 # Your twin looks round first, and you've no idea what's coming.
 @sync 112.48 1.83
 @gaze twin player 0.24
@@ -285,8 +285,8 @@ set home_beacon_lit
 @shot bell_close cut
 @show wind_streaks
 # Still leaning together, breathing, until Nell calls.
-@anim twin Bench_Rest_Left_Lap loop
-@anim player Bench_Rest_Right_Lap loop
+@anim twin Bench_Rest_Left_Thigh loop
+@anim player Bench_Rest_Right_Thigh loop
 # Two strokes, a bell each. Leave the later sundown quest peal to the bell-ringer.
 @start evening_strike
 @place bell_ringer cine_ringer
@@ -331,8 +331,8 @@ set home_beacon_lit
 @show twin
 @place player cine_lookout
 @place twin cine_lookout_twin
-@anim player Bench_Rest_Right_Lap loop
-@anim twin Bench_Rest_Left_Lap loop
+@anim player Bench_Rest_Right_Thigh loop
+@anim twin Bench_Rest_Left_Thigh loop
 # The shot now lives in ~ bench, so the film and this jump point cannot differ.
 @wait 1.0
 -> bench
@@ -387,8 +387,8 @@ twin: I wonder what's on the other side of the fog.
 @anim nell Call_Out loop
 @sound nell_hey
 # Both sit up at the shout.
-@anim twin Bench_Sit_Lap loop
-@anim player Bench_Sit_Lap loop
+@anim twin Bench_Sit_Thigh loop
+@anim player Bench_Sit_Thigh loop
 @gaze player cine_hill_call 0.30
 @gaze twin cine_hill_call 0.30
 @watch player cine_hill_call 0.90 1.0
