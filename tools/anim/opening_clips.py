@@ -156,7 +156,10 @@ class Pose:
 
 def footing(keys, t):
     """Where an ankle is, the way the toes point, how far the heel is up. Keys: (land, x, y, z, yaw,
-    heel), and before one, the lift-off time and how high it is carried: (leave, height)."""
+    heel), and before one, the lift-off time and how high it is carried: (leave, height). Or a function
+    of the time that says all three."""
+    if callable(keys):
+        return keys(t)
     now = keys[0]
     for (leave, high), key in zip(keys[1::2], keys[2::2]):
         if t >= key[0]:
