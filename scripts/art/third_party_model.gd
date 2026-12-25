@@ -234,12 +234,12 @@ func _bounds(node: Node, transform_so_far: Transform3D) -> AABB:
 # Reuses the converted material across surfaces that share the same source.
 func _convert(node: Node, made: Dictionary[Array, Material]) -> void:
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
-	var head: Vector2i = face_bones(mesh_node) if style != null else Vector2i.ZERO
 	var override: BaseMaterial3D = null
 	if mesh_node != null:
 		override = mesh_node.material_override as BaseMaterial3D
 	if override != null:
 		# One material over the whole mesh: convert that instead.
+		var head: Vector2i = _face_of(mesh_node, override)
 		var whole: Material = made.get([override, head], null)
 		if whole == null:
 			whole = _material_for(override, head)
@@ -254,6 +254,7 @@ func _convert(node: Node, made: Dictionary[Array, Material]) -> void:
 			# One of our own props has its painted coat on already (PaintedModel).
 			if style == null and mesh_node.get_surface_override_material(index) is ShaderMaterial:
 				continue
+			var head: Vector2i = _face_of(mesh_node, source)
 			var converted: Material = made.get([source, head], null)
 			if converted == null:
 				converted = _material_for(source, head)
@@ -289,17 +290,27 @@ func _material_for(source: BaseMaterial3D, head: Vector2i) -> Material:
 	return material
 
 
+# The face bones for a surface of [param mesh_node] painted with [param source]:
+# none without a style, and none for hair that is a mesh or material of its own,
+# which keeps the body's strokes.
+func _face_of(mesh_node: MeshInstance3D, source: BaseMaterial3D) -> Vector2i:
+	if style == null or source.resource_name.containsn("hair"):
+		return Vector2i.ZERO
+	return face_bones(mesh_node)
+
+
 ## Which of [param mesh_node]'s first 64 skin bones are the head, the neck or
-## hang off the head (eyes, hair), as the two bitmasks the character shader
-## reads to keep faces free of brush strokes. Zero for a mesh with no skin or
-## no head.
+## hang off the head, as the two bitmasks the character shader reads to keep
+## faces free of brush strokes. Zero for a mesh with no skin or no head, and
+## for one that is named as hair.
 static func face_bones(mesh_node: MeshInstance3D) -> Vector2i:
-	if mesh_node == null or mesh_node.skin == null:
+	if mesh_node == null or mesh_node.skin == null \
+			or String(mesh_node.name).containsn("hair"):
 		return Vector2i.ZERO
 	var skeleton: Skeleton3D = mesh_node.get_node_or_null(mesh_node.skeleton) as Skeleton3D
 	if skeleton == null:
 		return Vector2i.ZERO
-	var mask: int = 0
+	var halves: Array[int] = [0, 0]
 	var skin: Skin = mesh_node.skin
 	for bind: int in mini(skin.get_bind_count(), 64):
 		var bone: int = skin.get_bind_bone(bind)
@@ -307,9 +318,9 @@ static func face_bones(mesh_node: MeshInstance3D) -> Vector2i:
 		if not named.is_empty():
 			bone = skeleton.find_bone(named)
 		if bone >= 0 and _is_face_bone(skeleton, bone):
-			mask |= 1 << bind
-	# Each half as the signed 32 bits an ivec or uvec uniform takes.
-	return Vector2i(_low_half(mask), _low_half(mask >> 32))
+			halves[bind >> 5] |= 1 << (bind & 31)
+	# Each half as the signed 32 bits a Vector2i holds.
+	return Vector2i(_signed(halves[0]), _signed(halves[1]))
 
 
 static func _is_face_bone(skeleton: Skeleton3D, bone: int) -> bool:
@@ -322,8 +333,7 @@ static func _is_face_bone(skeleton: Skeleton3D, bone: int) -> bool:
 	return false
 
 
-static func _low_half(bits: int) -> int:
-	var half: int = bits & 0xFFFFFFFF
+static func _signed(half: int) -> int:
 	return half - 0x100000000 if half >= 0x80000000 else half
 
 

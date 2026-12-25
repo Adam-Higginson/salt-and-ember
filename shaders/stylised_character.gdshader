@@ -102,8 +102,10 @@ uniform float brush_stretch = 4.0;
 // Faces take neither the strokes nor the hard edge: across a cheek the light
 // grazes, they break into dark blotches that hide the face (#999). Which of
 // this mesh's skin bones are the head and neck, one bit per bone (the first
-// 64; set by ThirdPartyModel), and how soft the edge is there. Hair keeps
-// the body's strokes.
+// 64; set by ThirdPartyModel), and how soft the edge is there. Hair with a mesh
+// or material of its own (and the twins' hair) gets no bits and keeps the
+// body's strokes. A person made as one mesh can't be split that way, so their
+// painted-in hair, beard and hat are softened along with the face.
 uniform uvec2 face_bones = uvec2(0u);
 uniform float face_softness : hint_range(0.0, 0.5) = 0.32;
 // What colour the shadow side is lit with, as a share of the light: warm
@@ -219,7 +221,8 @@ varying float wet_here;
 varying float skin_here;
 // How much of this point is under clothing, 0 to 1.
 varying float covered;
-// How much of this point is the face, head or neck (not hair), 0 to 1.
+// How much of this point hangs off the head or neck (less any marked loose
+// hair), 0 to 1.
 varying float on_face;
 // The surface's real facing, in view space, kept for the rim when the
 // shading uses a rounded one.

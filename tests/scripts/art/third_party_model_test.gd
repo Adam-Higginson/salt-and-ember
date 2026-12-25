@@ -164,6 +164,54 @@ func test_the_head_and_neck_bones_of_a_skin_are_marked_as_face() -> void:
 	assert_that(ThirdPartyModel.face_bones(mesh)).is_equal(Vector2i(0b1110, 0))
 
 
+func test_binds_past_the_first_32_are_in_the_second_half_up_to_the_64th() -> void:
+	var skeleton: Skeleton3D = auto_free(Skeleton3D.new())
+	skeleton.add_bone("Hips")
+	skeleton.add_bone("Head")
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	mesh.skin = Skin.new()
+	for bind: int in 64:
+		mesh.skin.add_named_bind("Head" if bind in [31, 32, 63] else "Hips", Transform3D.IDENTITY)
+	skeleton.add_child(mesh)
+	mesh.skeleton = NodePath("..")
+
+	assert_that(ThirdPartyModel.face_bones(mesh)) \
+			.is_equal(Vector2i(-0x80000000, -0x7FFFFFFF))
+
+
+func test_the_face_is_marked_on_its_material_and_hair_of_its_own_is_not() -> void:
+	var skeleton: Skeleton3D = auto_free(Skeleton3D.new())
+	skeleton.add_bone("Head")
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	var hair_paint: StandardMaterial3D = StandardMaterial3D.new()
+	hair_paint.resource_name = "jo_hair"
+	var meshes: Array[MeshInstance3D] = []
+	var parts: Dictionary[String, StandardMaterial3D] = {
+		"Face": paint, "Hair_001": paint, "Locks": hair_paint,
+	}
+	for part: String in parts:
+		var mesh: MeshInstance3D = MeshInstance3D.new()
+		mesh.name = part
+		var box: BoxMesh = BoxMesh.new()
+		box.material = parts[part]
+		mesh.mesh = box
+		mesh.skin = Skin.new()
+		mesh.skin.add_named_bind("Head", Transform3D.IDENTITY)
+		skeleton.add_child(mesh)
+		mesh.skeleton = NodePath("..")
+		meshes.append(mesh)
+	var dresser: ThirdPartyModel = auto_free(ThirdPartyModel.new())
+	dresser.style = CharacterStyle.new()
+
+	dresser._convert(skeleton, {})
+
+	var marked: Array[Vector2i] = []
+	for mesh: MeshInstance3D in meshes:
+		var made: ShaderMaterial = mesh.get_surface_override_material(0) as ShaderMaterial
+		marked.append(made.get_shader_parameter(&"face_bones"))
+	assert_array(marked).is_equal([Vector2i(1, 0), Vector2i.ZERO, Vector2i.ZERO])
+
+
 func test_a_mesh_with_no_skin_has_no_face() -> void:
 	var mesh: MeshInstance3D = auto_free(MeshInstance3D.new())
 
