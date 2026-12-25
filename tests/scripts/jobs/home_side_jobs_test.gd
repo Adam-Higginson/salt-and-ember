@@ -1,5 +1,5 @@
 extends GameTestSuite
-## Tests for the home island's three side jobs (#300): the scene's hauls,
+## Tests for the home island's two side jobs (#300): the scene's hauls,
 ## drop-offs and cues, played through with a real player's toolbar.
 
 const SCENE: String = "res://scenes/prototype/jobs/home_side_jobs.tscn"
@@ -79,12 +79,6 @@ func test_both_crabs_in_the_barrel_finish_the_job_and_the_fisherman_pays() -> vo
 	assert_int(_pockets.coins).is_equal(3)
 
 
-func test_the_cottage_door_has_the_old_woman_to_thank_you() -> void:
-	var door: Dropoff = _jobs.get_node("HillCottageDoor") as Dropoff
-
-	assert_object(door.speaker).is_same(door.get_node("Voice"))
-
-
 func test_the_barrel_only_takes_crabs() -> void:
 	var barrel: Dropoff = _jobs.get_node("CrabBarrel") as Dropoff
 	_player.toolbar.add(ItemInstance.new(preload("res://data/items/toy_boat.tres")))
@@ -93,23 +87,11 @@ func test_the_barrel_only_takes_crabs() -> void:
 	assert_int(barrel.count).is_equal(0)
 
 
-# --- The delivery ----------------------------------------------------------------
+# --- The cues ---------------------------------------------------------------------
 
-func test_the_gardener_hands_you_a_basket_and_the_door_takes_it() -> void:
-	assert_bool(_cues.give(_player, &"vegetable_basket")).is_true()
-	assert_bool(_player.toolbar.has_item(&"vegetable_basket")).is_true()
-	var door: Dropoff = _jobs.get_node("HillCottageDoor") as Dropoff
-
-	assert_bool(door.put_in(_player)).is_true()
-
-	assert_int(_job(&"veg").state()).is_equal(SideJob.State.DONE)
-	assert_bool(_player.toolbar.has_item(&"vegetable_basket")).is_false()
-	assert_int(_cues.settle(_player, &"veg")).is_equal(2)
-
-
-func test_asking_again_does_not_hand_over_a_second_basket() -> void:
-	_cues.give(_player, &"vegetable_basket")
-	_cues.give(_player, &"vegetable_basket")
+func test_giving_again_does_not_hand_over_a_second_one() -> void:
+	assert_bool(_cues.give(_player, &"toy_boat")).is_true()
+	_cues.give(_player, &"toy_boat")
 
 	assert_int(_player.toolbar.size()).is_equal(1)
 
@@ -139,12 +121,12 @@ func test_nothing_is_paid_twice() -> void:
 	assert_int(_pockets.coins).is_equal(2)
 
 
-func test_the_jobs_pay_seven_coins_in_all() -> void:
+func test_the_jobs_pay_five_coins_in_all() -> void:
 	var total: int = 0
 	for job: SideJob in _jobs.get_node("Jobs").get_children():
 		total += job.pays
 
-	assert_int(total).is_equal(7)
+	assert_int(total).is_equal(5)
 
 
 # --- The purse chip ----------------------------------------------------------------
@@ -178,7 +160,6 @@ func test_the_chip_says_whether_coins_came_or_went() -> void:
 func test_the_givers_scripts_have_their_job_sections() -> void:
 	var wanted: Dictionary[StringName, Array] = {
 		&"fisherman": [&"crabs", &"crabs_again", &"crabs_pay", &"crabs_paid"],
-		&"gardener": [&"veg", &"veg_again", &"veg_pay", &"veg_paid"],
 		&"twin": [&"boat", &"boat_again", &"boat_pay", &"boat_paid"],
 	}
 	for who: StringName in wanted:

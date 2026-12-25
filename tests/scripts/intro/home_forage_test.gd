@@ -134,7 +134,7 @@ func test_every_job_can_be_had_and_paid_before_supper() -> void:
 	var talk: Conversation = _world.walk.conversation
 	var player: Player3D = _world.walk.player
 	var givers: Dictionary[StringName, NodePath] = {
-		&"crabs": ^"Islanders/Fisherman", &"veg": ^"Islanders/Gardener",
+		&"crabs": ^"Islanders/Fisherman",
 	}
 	for id: StringName in givers:
 		var who: Crewmate = _world.get_node(givers[id]) as Crewmate
@@ -153,6 +153,44 @@ func test_every_job_can_be_had_and_paid_before_supper() -> void:
 	assert_bool(talk.begin(&"clem_kitchen", player)).is_true()
 	await _hear_out(talk)
 	assert_int(boat.state()).is_equal(SideJob.State.PAID)
+
+
+# The household's later lines are reached by talking to them again, with no job first.
+func test_a_second_talk_brings_the_later_lines() -> void:
+	_send_shopping()
+	var talk: Conversation = _world.walk.conversation
+	var player: Player3D = _world.walk.player
+	var later: Dictionary[StringName, String] = {
+		&"may": "later", &"len": "later", &"fern": "later", &"gardener": "parcel",
+	}
+	for who: StringName in later:
+		var heard: StringName = StringName("talked.%s.%s" % [who, later[who]])
+		for time: int in 2:
+			assert_bool(Game.dialogue.is_set(heard)).is_false()
+			assert_bool(talk.begin(who, player)).is_true()
+			await _ask_about(talk, "seeds")
+		assert_bool(Game.dialogue.is_set(heard)).override_failure_message(
+				"%s never got to %s" % [who, later[who]]).is_true()
+
+
+# Reads to the end, asking about [param what] once if it's offered and otherwise
+# taking the last choice.
+func _ask_about(talk: Conversation, what: String) -> void:
+	var asked: bool = false
+	for i: int in 200:
+		if not talk.is_active():
+			break
+		if talk.choices_waiting() > 0:
+			var texts: PackedStringArray = talk.choice_texts()
+			var pick: int = texts.size() - 1
+			for t: int in texts.size():
+				if not asked and texts[t].contains(what):
+					pick = t
+					asked = true
+			talk.move_choice(pick - talk.selected_choice())
+		talk.press()
+		await physics_ticks(_runner, 2)
+	assert_bool(talk.is_active()).is_false()
 
 
 # They say what it costs and where to get it for nothing, once, and then the counter opens

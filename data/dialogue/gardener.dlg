@@ -30,19 +30,18 @@ gardener: Got what you came for? Don't drop it on the hill.
 ~ ask
 - (Ask about the herbs) -> herbs
 - (Ask about the terraces) -> terraces
-- (Ask if she needs a hand) -> veg
 - (What are the seeds for?) -> seeds
 - (Say goodnight) -> END
 
 ~ seeds
-? job_veg == 3
+? talked.gardener.seeds
 -> parcel
 gardener: They're for Fern. She wants to sail with the Returners, because she's heard there are trees on the mainland big enough to walk inside.
 gardener: I've asked her to bring me back a seed if she finds one.
 -> ask
 
 ~ parcel
-gardener: I'm wrapping up some seeds for Fern to take with her. Ada sent the paper back with May.
+gardener: I'm wrapping up some seeds for Fern to take with her. Ada sent some paper down with May.
 gardener: If Fern gets all that way and finds nothing growing, at least she can make a start.
 -> ask
 
@@ -64,35 +63,6 @@ gardener: Your gran knew where to find it, but she never told me. I only look af
 
 ~ terraces
 gardener: People dug every one of these steps by hand, long before I was born. The wall was already here when they started.
--> ask
-
-# A side job (#300): a basket of her vegetables for the cottage up the hill.
-~ veg
-? job_veg == 3
--> veg_paid
-? job_veg == 2
--> veg_pay
-? job_veg == 1
--> veg_again
-gardener: Would you? This basket's for Ada, and she can't manage the steps down to me any more.
-@give vegetable_basket
-gardener: Hers is the cottage up the hill, with the washing line outside. Leave it by her door, then come back to me and I'll give you two coins for your trouble.
-set job_veg = 1
--> ask
-
-~ veg_again
-@give vegetable_basket
-gardener: Did you lose it? Never mind, I've put another together. Ada's is the cottage up the hill, with the washing line outside.
--> ask
-
-~ veg_pay
-gardener: You took it all that way for me? Thank you, love. Here are your two coins.
-@pay veg
-gardener: May says they've put a chair out for you on Ada's porch. You can see every ship that comes in from up there.
--> ask
-
-~ veg_paid
-gardener: Ada was so pleased with that basket. Thank you again, love.
 -> ask
 
 ~ after_vale

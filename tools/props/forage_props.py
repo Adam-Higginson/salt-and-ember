@@ -1,6 +1,6 @@
 """Builds the things the shopping quest has you find and buy (#840): the
 blackberry bush, the punnet of blackberries, the gold lantern coin, and Jo's
-loaf and spice packet, Bea's basket of vegetables (#300) and the bees (#792). Painted in vertex colours,
+loaf and spice packet, a basket of vegetables (#300) and the bees (#792). Painted in vertex colours,
 except the bush's leaves, which are cards cut from bramble_leaves.png by
 shaders/bramble_leaf.gdshader. Change a number and run it again:
 
@@ -559,7 +559,7 @@ def leek(paint, base, way, long, fat, rng):
 
 
 def garden_basket():
-    """Bea's basket for Ada: round, deep and hand-woven, with a hoop to carry it
+    """The basket Tess carries along the bean rows (#885): round, deep and hand-woven, with a hoop to carry it
     by and a crowd of carrots, leeks and a cabbage in it."""
     rng = random.Random(300)
     straw, veg = Paint(), Paint()

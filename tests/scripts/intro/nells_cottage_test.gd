@@ -9,6 +9,7 @@ const Facade = preload("res://scripts/intro/nells_facade.gd")
 const Family = preload("res://scripts/intro/family_supper.gd")
 const NightStage = preload("res://scripts/night/night_stage.gd")
 const Cleaning = preload("res://scripts/intro/cottage_cleaning.gd")
+const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const SCENE: String = "res://scenes/prototype/intro/home_waters.tscn"
 ## How close counts as standing on a mark, in metres.
 const NEAR: float = 0.6
@@ -872,6 +873,70 @@ func test_emptying_the_bucket_by_the_step_unlocks_the_coins() -> void:
 	assert_bool(cleaning._spot.enabled).is_false()
 	assert_bool(player.controls_enabled).is_true()
 	assert_int(Game.crafts.xp(Crafts.CLEANING)).is_greater(before)
+
+
+func test_once_the_twins_are_asleep_nothing_is_left_to_clean() -> void:
+	var player: Player3D = _world.get_node(^"Player") as Player3D
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var cleaning: Cleaning = house.get_node(^"Cleaning") as Cleaning
+	var done: Array[StringName] = [&"home_clean_kitchen", &"home_clean_door"]
+	Game.dialogue.set_flag(&"has_cleaning_bag")
+	for flag: StringName in done:
+		Game.dialogue.set_flag(flag)
+	house.visible = true
+	await physics_ticks(_runner, 2)
+	assert_bool(player.toolbar.has_tool(Cleaning.BAG)).is_true()
+	var carried: Dictionary = player.toolbar.to_dict()
+	var xp: int = Game.crafts.xp(Crafts.CLEANING)
+	var coins: int = Game.pockets.coins
+	Game.dialogue.set_flag(&"home_twins_asleep")
+	await physics_ticks(_runner, 2)
+	_assert_nothing_to_clean(cleaning, player)
+	# A save from before this: the bag comes back with the toolbar, then is left again.
+	player.toolbar.restore(carried)
+	player.give_missing_tools()
+	Game.dialogue.restored.emit()
+	await physics_ticks(_runner, 2)
+	_assert_nothing_to_clean(cleaning, player)
+	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys() + [Cleaning.BUCKET]:
+		assert_bool(Game.dialogue.is_set(flag)).is_equal(flag in done)
+	assert_bool(Game.dialogue.is_set(&"has_cleaning_bag")).is_true()
+	assert_int(Game.crafts.xp(Crafts.CLEANING)).is_equal(xp)
+	assert_int(Game.pockets.coins).is_equal(coins)
+	# The journal's painted list of jobs gives way to words.
+	var pages: Book = Book.new()
+	Notes._house(pages, Game.dialogue)
+	for page: BookPage in pages.pages:
+		assert_object(page.illustration).is_null()
+	# Everything washed with the bucket still full was never finished.
+	var state: DialogueState = DialogueState.new()
+	state.set_flag(&"home_twins_asleep")
+	for flag: StringName in Cleaning.WINDOWS.keys() + Cleaning.FLOORS.keys():
+		state.set_flag(flag)
+	var full: Book = Book.new()
+	Notes._house(full, state)
+	assert_object(full.pages[0].illustration).is_null()
+	# A finished house keeps its painted page and ticks, the same size as before.
+	state.set_flag(Cleaning.BUCKET)
+	var kept: Book = Book.new()
+	Notes._house(kept, state)
+	assert_int(kept.pages.size()).is_equal(full.pages.size())
+	assert_object(kept.pages[0].illustration).is_not_null()
+	assert_bool(kept.pages[0].pencil_ticks.has(Notes.BUCKET_TICK)).is_true()
+
+
+func _assert_nothing_to_clean(cleaning: Cleaning, player: Player3D) -> void:
+	assert_bool(player.toolbar.has_tool(Cleaning.BAG)).is_false()
+	assert_bool(cleaning._spot.enabled).is_false()
+	assert_bool(cleaning._targets.is_empty()).is_false()
+	for id: StringName in cleaning._targets:
+		assert_bool(cleaning._areas[id].enabled).is_false()
+		assert_bool(cleaning._markers[id].visible).is_false()
+		if id in Cleaning.FLOORS:
+			assert_bool(cleaning._targets[id].visible).is_false()
+		else:
+			var glass: ShaderMaterial = cleaning._targets[id].material_override as ShaderMaterial
+			assert_bool(glass.get_shader_parameter("washing") == true).is_false()
 
 
 func test_nell_praises_a_clean_house_once_and_only_mentions_money_still_there() -> void:

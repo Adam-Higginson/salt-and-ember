@@ -69,7 +69,7 @@ func test_nothing_floats_over_the_head() -> void:
 	assert_bool(_stack(player).visible).is_false()
 
 
-func test_a_basket_takes_both_hands_and_putting_it_away_frees_them() -> void:
+func test_carrying_in_front_takes_both_hands_and_putting_it_away_frees_them() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
 	var body: CharacterModel = player.get_node("Model/Character") as CharacterModel
