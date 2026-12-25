@@ -6,12 +6,14 @@
 -> after_vale
 ? home_asked and not home_fish
 -> give_fish
-? home_family_supper and not home_supper_herring and not home_supper_cut and not home_tom_told
+? job_crabs == 2
+-> crabs_pay
+? home_family_supper and not home_supper_herring and not home_supper_cut and job_crabs == 1
+-> crabs_again
+? home_family_supper and not home_supper_herring and not home_supper_cut
 -> nells_herring
 ? home_fished and not home_fished_told
 -> been_fishing
-? home_family_supper and not home_supper_herring and not home_supper_cut
--> net_again
 ? talked.fisherman >= 2
 fisherman: Hello again. What can I do for you?
 ? else
@@ -37,48 +39,74 @@ narrator: You got a *Herring*! For your twin's stew.
 -> END
 -> ask
 
-# What he charges, and what he'll lend you instead (#908). His counter plays this first,
-# once, and then opens (Shop.errand).
+# Nell's herring is the last he has, and it's bait for his crab pots: bring them in and he
+# won't need it (#1029). Everybody does this, because it teaches the launchers. His counter
+# plays this too, and stays shut until she has it (Shop.errand).
 ~ nells_herring
+fisherman: Stew night, is it? The boats came back with nothing. I've one good herring left, and that's bait for my crab pots.
+fisherman: They want fetching in, off the end of the jetty. Every time I reach for them the crabs swim off with the lot.
+fisherman: Bring me both pots and I'll not need bait. Nell can have the herring.
 set home_tom_told
-fisherman: Stew night, is it? They're six coins each today. The boats hardly found any.
-fisherman: If you're short, my net's by the waterfall. Borrow it.
--> END
+- (I'll fetch them.) -> crabs_take
 
-# Every time after, while hers is still missing: how to get one for nothing.
-~ net_again
-? not has_landing_net
-fisherman: The net's still by the waterfall, if you want it.
-? else
-fisherman: Got the net? Good. They come in close under the waterfall. Go gently.
--> ask
+~ crabs_take
+set job_crabs = 1
+fisherman: You'll want your gran's launchers. She lent them to me for this, and my back's too sore to pull.
+-> lend
 
 ~ ask
 - (Ask if he needs a hand) -> crabs
 - (Say goodnight) -> END
 
-# A side job (#300): his two crab pots, on the jetty's end. Haul them up, put
-# the crabs in the barrel by his counter, and he pays when you talk.
+# His crab pots (#300, #1029). The launchers and the net are lent for the free hour only.
 ~ crabs
 ? job_crabs == 3
 -> crabs_paid
-? job_crabs == 2
--> crabs_pay
-? job_crabs == 1
--> crabs_again
-fisherman: I'd be glad of one. I've two crab pots down at the end of the jetty, and my back's too sore to pull them up.
-fisherman: If you haul them up for me and put the crabs in the barrel by my counter, I'll give you three coins.
-set job_crabs = 1
+fisherman: Not just now, thank you. The pots can wait.
 -> ask
+
+~ lend
+? has_chain_launchers
+-> END
+@hold_up chain_launchers away
+set has_chain_launchers
+narrator: You got the *Chain Launchers*! Hold *right click* or *LT* to aim, and *left click* or *RT* to fire.
+@put_away
+fisherman: Hook the pot, lean against it, and give it a good yank when it tires.
+-> END
 
 ~ crabs_again
-fisherman: The pots are at the end of the jetty, just past your boat. The crabs go in the barrel here by my counter.
--> ask
+? not has_chain_launchers
+-> lend
+? home_pot_near
+fisherman: One in! The other's got the big fellow in it. If he makes for the rock, there's a ring on it. Hook that and it'll pull you over.
+? else
+fisherman: The pots are off the end of the jetty. Reach for one, and hook it when it runs.
+-> END
 
 ~ crabs_pay
-fisherman: Look at the size of those two! Thank you. Here are your three coins.
+fisherman: Both of them! Look at the size of that one. No wonder my back's sore.
 @pay crabs
--> ask
+? home_supper_herring
+-> crabs_net
+set home_supper_herring
+@hold_up herring away
+narrator: You got a *Herring*! For Gran's stew.
+@put_away
+-> crabs_net
+
+~ crabs_net
+? home_supper_cut
+-> END
+fisherman: Three coins as well. And hang on to the launchers till supper. The rings by the mill will have you up at the hives in no time.
+? has_landing_net
+-> END
+fisherman: Take my net, too. There's herring in close under the waterfall, and what you catch is yours.
+@hold_up landing_net away
+set has_landing_net
+narrator: You got *Tom's Net*! Hold *left click* or *B* to hold it out over the fish, and let go to scoop.
+@put_away
+-> END
 
 ~ crabs_paid
 fisherman: Thanks again for seeing to those pots. My back's grateful, too.

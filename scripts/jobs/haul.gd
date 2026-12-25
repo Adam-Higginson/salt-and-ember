@@ -6,9 +6,7 @@ extends Node3D
 ## the toolbar full it stays.
 ##
 ## Give it an [Interactable3D] child named Reach. [member finishes_job] names
-## a job to finish the moment it's taken (the toy boat). The crab pots leave
-## that empty: their job finishes when the crabs are in the barrel, a
-## [Dropoff].
+## a job to finish the moment it's taken (the toy boat).
 
 ## Emitted when it's been picked up.
 signal hauled(item: ItemInstance)

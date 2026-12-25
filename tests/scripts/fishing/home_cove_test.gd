@@ -65,11 +65,14 @@ func test_you_can_walk_there_and_out_again_either_way() -> void:
 
 
 func test_the_net_is_lent_and_its_first_herring_is_nells() -> void:
-	assert_bool(_rack.take()).is_false()
-	_world.walk.conversation.stop()
+	# Tom has it by him for the hour, so there's no helping yourself.
 	Game.dialogue.set_flag(LentTool.FROM)
-	assert_bool(_rack.take()).is_true()
-	_world.walk.conversation.stop()
+	assert_bool(_rack.take()).is_false()
+	assert_str(_rack.prompt()).is_empty()
+	Game.dialogue.set_flag(NetFishing.TOOL.owned_flag)
+	for i: int in Toolbar.SLOT_COUNT:
+		if _player.toolbar.get_tool(i) == NetFishing.TOOL:
+			_player.toolbar.select(i)
 	assert_bool(_player.toolbar.has_tool(NetFishing.TOOL.id)).is_true()
 	# Whoever loads this voyage still has it.
 	var bar: Toolbar = Toolbar.new()

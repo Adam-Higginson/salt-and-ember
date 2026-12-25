@@ -164,29 +164,6 @@ func test_when_your_twin_takes_over_the_stew_is_made_and_nothing_goes_with_you()
 	assert_bool(_stew.door.enabled).is_false()
 
 
-func test_both_pots_can_still_be_delivered_after_supper_with_full_hands() -> void:
-	var pots: Node = _world.get_node(^"SideJobs/CrabPots")
-	var barrel: Dropoff = _world.get_node(^"SideJobs/CrabBarrel") as Dropoff
-	for name_of_pot: String in ["Pot1", "Pot2"]:
-		assert_bool((pots.get_node(name_of_pot) as Haul).pick_up(_player)).is_true()
-	var loaf: Item = load("res://data/items/loaf.tres") as Item
-	for i: int in Toolbar.SLOT_COUNT - 2:
-		_player.toolbar.add(ItemInstance.new(loaf))
-	var packed: Array[ItemInstance] = _player.toolbar.get_items()
-	await _go_in_to_the_fillet()
-	assert_bool(_player.toolbar.has_item(&"crab")).is_false()
-	_cut_the_fish()
-	await physics_ticks(_runner, 5)
-	assert_bool(_stew.pot.slot.use_with(_player.toolbar)).is_true()
-	await physics_ticks(_runner, 3)
-	_talk().stop()
-	await physics_ticks(_runner, 5)
-	assert_array(_player.toolbar.get_items()).contains_exactly(packed)
-	assert_bool(barrel.put_in(_player)).is_true()
-	assert_bool(barrel.put_in(_player)).is_true()
-	assert_bool(barrel.is_complete()).is_true()
-
-
 func test_the_toolbar_is_emptied_of_tools_and_food_alike() -> void:
 	_player.toolbar.add_tool(_stew.knife)
 	_player.toolbar.add(ItemInstance.new(_stew.fish))

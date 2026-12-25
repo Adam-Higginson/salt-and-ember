@@ -7,13 +7,17 @@ extends Node
 ## ground, to hide the slope.
 
 
+## Off for a post on something that isn't the island's ground: the jetty, or a rock at sea.
+@export var on_the_ground: bool = true
+
+
 func _ready() -> void:
 	# Deferred, so the terrain has loaded wherever it is in the tree.
 	stand.call_deferred()
 
 
 func stand() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or not on_the_ground:
 		return
 	var post: Node3D = get_parent() as Node3D
 	var terrain: Terrain3D = GroundSnap.terrain_in(get_tree())

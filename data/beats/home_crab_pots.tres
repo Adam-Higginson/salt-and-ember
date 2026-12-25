@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BeatPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/beat_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+chapter = "Home"
+title = "Home: Tom's crab pots"
+order = 29
+note = "At the end of the jetty with the launchers Tom lent you. Reach for the left pot, then the right one, and follow it to the rock."
+scene = "res://scenes/prototype/intro/home_waters.tscn"
+home_entry = 2
+spawn = &"JettyStand"
+flags = Dictionary[StringName, int]({
+&"home_roll_read": 1,
+&"home_first_watch": 1,
+&"home_at_nells": 1,
+&"home_cottage_visit": 1,
+&"home_family_supper": 1,
+&"home_tom_told": 1,
+&"has_chain_launchers": 1,
+&"home_supper_money": 1,
+&"home_bees_told": 1,
+&"home_journal": 1,
+&"home_island_map": 1,
+&"job_crabs": 1
+})

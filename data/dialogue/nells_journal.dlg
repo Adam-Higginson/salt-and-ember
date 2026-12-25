@@ -1,5 +1,5 @@
-# Nell asks for three things for supper (#862): what they are, and six coins that won't
-# buy both fish and spice (#908), so there's more than one way to get them.
+# Nell asks for three things for supper (#862): what they are, and two coins towards the
+# spice (#1029). Tom's herring is earned; his three coins make up the rest.
 # Keep it short. Players who heard a long ask left not knowing what they were getting,
 # so stories go somewhere else.
 ~ start
@@ -13,13 +13,13 @@
 @shot kitchen_three cut
 nell: Shall we make your gran's stew tonight? It wants three things. A herring from Tom, spice from Jo, and her own wild thyme. She'd only ever say, *ask the bees*.
 @shot kitchen_nell_close cut
-nell: Here's six coins for the shops. It won’t stretch to the fish and the spice.
+nell: Here's two coins towards the spice. Jo wants four for it, so see if Tom has a job for you.
 - (I'll find them.) -> map
 
 # A voyage saved part-way through the old cleaning may have the map or the book.
 ~ map
 ? not home_supper_money
-@earn 6
+@earn 2
 set home_supper_money
 set home_journal_asked
 set home_bees_told
@@ -110,10 +110,10 @@ nell: And past that crab, too. Your gran would have liked to see it.
 ~ fish
 ? not home_supper_herring and not home_tom_told
 nell: Tom has herring, down on the promenade.
-? not home_supper_herring and home_tom_told and not has_landing_net
-nell: Tom will lend you his net. He keeps it by the waterfall.
-? not home_supper_herring and home_tom_told and has_landing_net
-nell: There'll be herring in under the waterfall, if you go quietly.
+? not home_supper_herring and job_crabs == 2
+nell: Tom will be glad those pots are in. Go and tell him, and that herring's ours.
+? not home_supper_herring and home_tom_told and job_crabs < 2
+nell: Bring Tom's crab pots in for him, off the end of the jetty, and that herring's ours.
 ? not home_supper_spice and not home_jo_told
 nell: Jo has the spice, up at the store.
 ? not home_supper_spice and home_jo_told
@@ -172,9 +172,7 @@ twin: We'll all go.
 ? not home_supper_cut and not has_chefs_knife
 -> knife
 ? not home_supper_cut and has_chain_launchers
-nell: I'll hang the launchers back up for you, love.
-? not home_supper_cut and has_landing_net
-nell: And I'll see Tom gets his net.
+nell: I'll see Tom gets the launchers and his net back, love.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? else
