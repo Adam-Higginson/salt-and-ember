@@ -4,6 +4,7 @@ extends GameTestSuite
 ## that isn't built yet is skipped cleanly.
 
 const STUB: GDScript = preload("res://tests/scripts/story/flow_stub.gd")
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 
 var _log: Array[String] = []
 var _flow: OpeningFlow = null
@@ -76,7 +77,12 @@ func test_an_old_format_save_counts_as_no_save() -> void:
 func test_new_game_takes_an_empty_slot_and_reaches_the_island_film() -> void:
 	var old: Dictionary = SaveGame.capture(null, 0.5, null, PlayerLook.Body.GIRL)
 	assert_bool(SaveGame.write(old)).is_true()
+	# Left by whoever played before in this sitting (#997).
+	ControlLessons.showings[ControlLessons.Lesson.MAP] = ControlLessons.MOST_SHOWINGS
+	Ambush.losses = 2
 	var title: HomeTitle = await _open_the_title()
+	assert_dict(ControlLessons.showings).is_empty()
+	assert_int(Ambush.losses).is_equal(0)
 	assert_bool(title.voyage_menu.has_save).is_true()
 	var light: EveningLight = _flow.scene.get_node(^"EveningLight") as EveningLight
 	assert_int(light.target).is_equal(EveningLight.LAST_LIGHT)

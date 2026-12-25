@@ -26,9 +26,16 @@ signal mantle_started(seconds: float, lip: Vector3)
 const GROUP: StringName = &"player"
 const GroundContact = preload("res://scripts/player/ground_contact.gd")
 const MANTLE_SECONDS: float = 0.34
-## How much of their speed they keep on stairs as steep as a cottage's, so the
-## feet can keep up. A gentle flight hardly slows them.
-const STAIR_PACE: float = 0.78
+## How much of their speed they keep on stairs as steep as a cottage's: a brisk
+## walk, a foot to each tread. A gentle flight hardly slows them.
+const STAIR_PACE: float = 0.42
+## The same on a long flight, which would drag at that.
+const STAIR_LONG_PACE: float = 0.55
+## And sprinting, two treads at a time.
+const STAIR_SPRINT_PACE: float = 0.52
+## How much of a dodge's speed carries them up a flight, so it isn't the quick
+## way up. Down or across it they get clear as fast as anywhere.
+const STAIR_DODGE_PACE: float = 0.45
 
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
@@ -232,8 +239,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = _drive.z + _push.z + carry.z
 	if is_dodging():
 		# Mid-dodge the stick does nothing: the dodge carries them.
-		velocity.x = _dodge_direction.x * _dodge.speed
-		velocity.z = _dodge_direction.z * _dodge.speed
+		var dodge_speed: float = _dodge.speed * _stair_dodge_pace()
+		velocity.x = _dodge_direction.x * dodge_speed
+		velocity.z = _dodge_direction.z * dodge_speed
 	if is_instance_valid(shore) and controls_enabled:
 		var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 		var guarded: Vector3 = shore.guard_motion(flat, _jump_remaining if jumping else 0.0, delta)
@@ -336,12 +344,41 @@ func _steer(direction: Vector3, delta: float) -> void:
 
 
 func _stair_pace() -> float:
+	var near: float = _stair_hold(facing if _aim.is_zero_approx() else _aim)
+	if near <= 0.0:
+		return 1.0
+	var pace: float = STAIR_SPRINT_PACE if is_sprinting() else lerpf(
+			STAIR_PACE, STAIR_LONG_PACE, smoothstep(12.0, 30.0, float(stairs.steps)))
+	var result: float = lerpf(1.0, pace, near)
+	# On the treads the pace is measured up the slope, so it covers less floor
+	# than it says. Hopping keeps to the same, or it is the quick way up.
+	if not is_on_floor():
+		result *= lerpf(1.0, cos(deg_to_rad(stairs.steepness())), near)
+	return result
+
+
+func _stair_dodge_pace() -> float:
+	var near: float = _stair_hold(_dodge_direction)
+	if near <= 0.0:
+		return 1.0
+	var up: Vector3 = (-stairs.global_basis.z).slide(Vector3.UP).normalized()
+	return lerpf(1.0, STAIR_DODGE_PACE, near * maxf(0.0, _dodge_direction.dot(up)))
+
+
+# How much say the stairs have in their pace, going [param way], from 0 to 1.
+# All of it on a steep flight's treads. Over the last stride before them they
+# slow by as much as they are heading along it (arriving at a run threw them
+# into the running climb for half a second), so walking by doesn't drag.
+func _stair_hold(way: Vector3) -> float:
 	if not is_instance_valid(stairs):
-		return 1.0
+		return 0.0
 	var along: float = -stairs.to_local(global_position).z
-	if along < 0.0 or along > stairs.run():
-		return 1.0
-	return lerpf(1.0, STAIR_PACE, smoothstep(14.0, 34.0, stairs.steepness()))
+	var short_of: float = maxf(-along, along - stairs.run())
+	var near: float = 1.0
+	if short_of > 0.0:
+		var axis: Vector3 = stairs.global_basis.z.slide(Vector3.UP).normalized()
+		near = (1.0 - clampf(short_of / StairFlight.APPROACH, 0.0, 1.0)) * absf(way.dot(axis))
+	return near * smoothstep(14.0, 34.0, stairs.steepness())
 
 
 func _update_jump(delta: float) -> void:

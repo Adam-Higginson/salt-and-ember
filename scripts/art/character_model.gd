@@ -2372,6 +2372,28 @@ func _resting_arm(joint: String, index: int, rest: Quaternion) -> Quaternion:
 	return axes.inverse() * change * axes * rest
 
 
+# How far each foot and toe bone stands turned from its rest, in the bone's own
+# axes. The import's rest tips these boots 45 degrees onto their heels; the skin
+# keeps the angle they were made at, and that is where a sole is level.
+func _standing_feet() -> Dictionary[StringName, Quaternion]:
+	var result: Dictionary[StringName, Quaternion] = {}
+	for child: Node in skeleton.get_children():
+		var mesh: MeshInstance3D = child as MeshInstance3D
+		if mesh == null or mesh.skin == null:
+			continue
+		for i: int in mesh.skin.get_bind_count():
+			var joint: StringName = mesh.skin.get_bind_name(i)
+			var bone: int = skeleton.find_bone(joint)
+			if bone < 0 or not (String(joint).ends_with("Foot") or String(joint).ends_with("Toes")):
+				continue
+			var rest: Basis = skeleton.get_bone_global_rest(bone).basis.orthonormalized()
+			var made: Basis = mesh.skin.get_bind_pose(i).basis.inverse().orthonormalized()
+			result[joint] = (rest.inverse() * made).get_rotation_quaternion()
+		if result.has(&"LeftFoot"):
+			break
+	return result
+
+
 # The humanoid import straightens each skeleton into the same pose, even
 # when that tips boots onto their toes. The skin retains the standing angles
 # the artist actually gave each leg. Keep a little movement around those.
@@ -2614,7 +2636,7 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		source.free()
 	if player != null and _has_fingers:
 		var stairs: Dictionary[StringName, Animation] = StairFeet.fitted(hips_at, motion,
-				_length_in(library, &"Walk"), _length_in(library, &"Jog_Fwd"))
+				_length_in(library, &"Walk"), _length_in(library, &"Jog_Fwd"), _standing_feet())
 		for climb: StringName in stairs:
 			library.add_animation(climb, stairs[climb])
 	if parts.quiet_idle and library.has_animation(&"Idle"):
@@ -3302,6 +3324,7 @@ func _fit_knees() -> void:
 	_stairs.legs = _feet.legs
 	_stairs.toes = _feet.toes
 	_stairs.sole_height = _toe_height
+	_stairs.standing = _standing_feet()
 	skeleton.add_child(_stairs)
 
 
