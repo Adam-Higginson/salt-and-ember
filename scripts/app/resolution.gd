@@ -30,9 +30,10 @@ static func heights_for(screen: Vector2i) -> PackedInt32Array:
 
 
 ## The height after [param height] on [param screen], round to its own after the last.
+## A height kept from a bigger screen counts as this one's own, which it shows as.
 static func next_height(height: int, screen: Vector2i) -> int:
 	var heights: PackedInt32Array = heights_for(screen)
-	return heights[(heights.find(height) + 1) % heights.size()]
+	return heights[(maxi(heights.find(height), 0) + 1) % heights.size()]
 
 
 ## The size [param height] comes to in the shape of [param screen].

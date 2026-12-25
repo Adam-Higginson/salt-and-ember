@@ -123,6 +123,36 @@ func test_it_comes_back_next_time_and_an_unknown_one_is_the_screens_own() -> voi
 	assert_str(GameSettings.resolution_text()).contains(Resolution.words(TV))
 
 
+func test_a_height_kept_from_a_bigger_screen_still_steps_down_at_once() -> void:
+	GameSettings.set_resolution(1440)
+	Resolution.stand_in = Vector2i(1920, 1080)
+	var shown: String = GameSettings.resolution_text()
+	assert_str(shown).contains("1920x1080")
+	GameSettings.next_resolution()
+	assert_str(GameSettings.resolution_text()).is_not_equal(shown)
+
+
+func test_the_game_refits_it_when_what_it_covers_changes_size() -> void:
+	GameSettings.set_render_scale(1.0)
+	GameSettings.set_resolution(1080)
+	Resolution.stand_in = Vector2i(2560, 1440)
+	get_tree().root.size_changed.emit()
+	assert_float(_drawn_at()).is_equal_approx(0.75, 0.001)
+
+
+func test_a_window_size_is_kept_from_one_run_to_the_next() -> void:
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("display", "window", Vector2i(1600, 900))
+	file.save(_file)
+	GameSettings.path = _file
+	GameSettings.load_saved()
+	DirAccess.remove_absolute(_file)
+	GameSettings.save()
+	var kept: ConfigFile = ConfigFile.new()
+	kept.load(_file)
+	assert_vector(kept.get_value("display", "window")).is_equal(Vector2i(1600, 900))
+
+
 func test_windows_step_down_through_those_that_fit_and_round_again() -> void:
 	var room: Vector2i = Vector2i(1920, 1040)
 	var size: Vector2i = Resolution.next_window(Vector2i(1440, 810), room)

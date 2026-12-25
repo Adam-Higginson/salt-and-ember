@@ -104,7 +104,7 @@ func _ready() -> void:
 
 func _fit() -> void:
 	var ratio: float = size.x / maxf(1.0, size.y)
-	# UI units stay constant at integer stretch factors. Sample in display pixels.
+	# UI units stay constant however big the window is. Sample in display pixels.
 	var pixels: int = get_viewport().get_texture().get_height()
 	var height: int = clampi(roundi(pixels * 1.4), 1080, 1800)
 	_stage.size = Vector2i(roundi(height * clampf(ratio, 1.52, 2.5)), height)
