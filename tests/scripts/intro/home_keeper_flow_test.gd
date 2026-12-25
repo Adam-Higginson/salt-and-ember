@@ -21,6 +21,8 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	assert_bool(VoyageSlots.go_back_to(VoyageKeeper.quick_file())).is_true()
 	VoyageSlots.being_played = false
 	OpeningFlow.straight_back = true
+	# A lesson ignored until it gave up: a load mustn't start it again (#1028).
+	ControlLessons.showings[ControlLessons.Lesson.MAP] = ControlLessons.MOST_SHOWINGS
 	var flow: OpeningFlow = auto_free(OpeningFlow.new())
 	flow.auto_begin = false
 	# Loaded here at once: a test's clock runs away while a thread loads them.
@@ -41,6 +43,9 @@ func test_loading_goes_straight_to_the_spot() -> void:
 	assert_str(Game.hero_name).is_equal("Ola")
 	assert_bool(VoyageSlots.being_played).is_true()
 	assert_bool(OpeningFlow.straight_back).is_false()
+	assert_int(ControlLessons.showings.get(ControlLessons.Lesson.MAP, 0)) \
+			.is_equal(ControlLessons.MOST_SHOWINGS)
+	ControlLessons.showings.clear()
 	if VoyageCover.is_up():
 		await VoyageCover.current.lifted
 	assert_bool(VoyageCover.is_up()).is_false()

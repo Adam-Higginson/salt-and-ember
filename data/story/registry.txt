@@ -179,6 +179,8 @@ flag shop.* A shop's record: shop.<shop>.<item> counts what it has sold, shop.<s
 
 # ---- Workshop: a place to try the editor workspace, not the game ------------
 flag home_workshop_met Your twin has welcomed you to the workshop.
+
+# ---- Home island: the controls nobody says (#997) ---------------------------
 flag home_learnt_map You have opened Nell's map, so nothing tells you how (#997).
 flag home_learnt_hand You have changed what you hold, so nothing tells you how (#997).
 flag home_learnt_run You have run, so nothing tells you how (#997).
