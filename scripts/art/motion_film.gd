@@ -28,6 +28,8 @@ const HAND_SIDES: int = 3
 const HAND_ROOM: float = 0.09
 ## Frames a pose is given to reach the picture.
 const SETTLE: int = 3
+## How high the head's bone is on somebody the cameras frame as they are, in metres.
+const CHILD_HEAD: float = 1.15
 const CLOSE: PackedStringArray = ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]
 
 var _person: CharacterModel = null
@@ -35,6 +37,8 @@ var _eyes: Array[Camera3D] = []
 var _sun: DirectionalLight3D = null
 var _close: PackedStringArray = PackedStringArray()
 var _views: Array[SubViewport] = []
+# How far back the body cameras stand, so that a tall person's head and lifted arms are in the picture.
+var _size: float = 1.0
 # The way they face as the clip starts, which the body cameras keep to.
 var _ahead: Vector3 = Vector3.BACK
 
@@ -79,6 +83,7 @@ func _go() -> void:
 			continue
 		_person.hold(StringName(clip), 0.0)
 		await get_tree().process_frame
+		_size = maxf(1.0, _head_height() / CHILD_HEAD)
 		_ahead = _facing()
 		# Over the front camera's shoulder.
 		_sun.rotation = Vector3(deg_to_rad(-40.0), atan2(_ahead.x, _ahead.z) + 0.5, 0.0)
@@ -157,13 +162,20 @@ func _film_all(folder: String, clip: StringName, length: float) -> void:
 		both.save_png(folder.path_join("%04d.png" % frame))
 
 
+# How high the head's bone is when they stand straight.
+func _head_height() -> float:
+	var rig: Skeleton3D = _person.skeleton
+	var head: int = rig.find_bone("Head")
+	return (rig.global_transform * rig.get_bone_global_rest(head)).origin.y if head >= 0 else 0.0
+
+
 func _show(clip: StringName, at: float) -> void:
 	_person.hold(clip, at)
 	var hips: Vector3 = _place("Hips")
 	# The body cameras follow across the floor only, so a rise or a fall still shows.
-	var body: Vector3 = Vector3(hips.x, 0.75, hips.z)
-	_look(0, body + _ahead * 3.3 + Vector3.UP * 0.25, body)
-	_look(1, body + _ahead.cross(Vector3.DOWN) * 3.3 + Vector3.UP * 0.25, body)
+	var body: Vector3 = Vector3(hips.x, 0.75 * _size, hips.z)
+	_look(0, body + (_ahead * 3.3 + Vector3.UP * 0.25) * _size, body)
+	_look(1, body + (_ahead.cross(Vector3.DOWN) * 3.3 + Vector3.UP * 0.25) * _size, body)
 	for near: int in mini(_close.size(), 2):
 		var side: float = 1.0 if _close[near].begins_with("Left") else -1.0
 		var to: Vector3 = _place(_close[near])
