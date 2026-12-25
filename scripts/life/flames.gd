@@ -1,7 +1,11 @@
 class_name Flames
 extends RefCounted
-## Every real flame you can hold something to (#996): a lit lantern or a camp fire.
+## Every real flame you can hold something to (#996): whatever is in [constant GROUP] and
+## can be seen. Lanterns and camp fires put themselves in; a candle, a range or a paper lamp
+## in a scene is given the group there. A [Lantern] that's out doesn't count.
 ## Anything that can be set alight asks here, so no one lamp is special.
+
+const GROUP: StringName = &"flames"
 
 ## How far to one side of the flame you can stand, in metres.
 const REACH: float = 1.8
@@ -28,12 +32,11 @@ static func near(tree: SceneTree, at: Vector3) -> Variant:
 
 static func _burning(tree: SceneTree) -> Array[Node3D]:
 	var burning: Array[Node3D] = []
-	for node: Node in tree.get_nodes_in_group(Lantern.GROUP):
-		var lantern: Lantern = node as Lantern
-		if lantern != null and lantern.lit and lantern.is_visible_in_tree():
-			burning.append(lantern)
-	for node: Node in tree.get_nodes_in_group(CookFire.GROUP):
-		var fire: CookFire = node as CookFire
-		if fire != null and fire.is_visible_in_tree():
-			burning.append(fire)
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var flame: Node3D = node as Node3D
+		if flame == null or not flame.is_visible_in_tree():
+			continue
+		if flame is Lantern and not (flame as Lantern).lit:
+			continue
+		burning.append(flame)
 	return burning

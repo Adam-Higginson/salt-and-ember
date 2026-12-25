@@ -21,7 +21,7 @@ rings = 1
 position = Vector3(0, 1.01, 0.022)
 shape = SubResource("hx_shelf")
 
-[node name="Lamp" type="MeshInstance3D" parent="." groups=["lamp"]]
+[node name="Lamp" type="MeshInstance3D" parent="." groups=["lamp", "flames"]]
 position = Vector3(-0.216, 1.71, 0.102)
 cast_shadow = 0
 material_override = ExtResource("hx_glass")

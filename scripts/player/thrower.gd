@@ -109,7 +109,8 @@ func can_throw() -> bool:
 	if held == null or held.is_vessel() or not held.item.throwable \
 			or not player.controls_enabled or not is_time():
 		return false
-	if not _detector.here_prompt().is_empty():
+	# A throw already being aimed is finished, whatever they walk up to meanwhile.
+	if not _aiming and not _detector.here_prompt().is_empty():
 		return false
 	return not is_instance_valid(_detector.focused) \
 			or _detector.focused.use_prompt(player).is_empty()
@@ -146,8 +147,9 @@ func speed() -> Vector3:
 
 
 func throw() -> ThrownFood:
+	var may: bool = can_throw()
 	_aiming = false
-	if not can_throw():
+	if not may:
 		return null
 	return ThrownFood.throw(player.get_parent(), _hand(), speed(), _take_some())
 

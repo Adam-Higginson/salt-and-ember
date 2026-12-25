@@ -55,6 +55,15 @@ func _come_ashore() -> void:
 	assert_bool(_walk.player.controls_enabled).is_true()
 
 
+# The free hour as a player has it: Nell has asked, and the evening is where their voyage
+# has it (the first watch is at dusk, with the lamps lit).
+func _free_hour() -> void:
+	for told: StringName in [&"home_first_watch", &"home_family_supper", &"home_bees_told"]:
+		Game.dialogue.set_flag(told)
+	var evening: EveningLight = _world.get_node(^"EveningLight") as EveningLight
+	evening.snap_to(evening.errand_step())
+
+
 # Puts lit heather in [param player]'s hand, so the bees let them by.
 func _light_heather(player: Player3D) -> void:
 	for told: StringName in [AskTheBees.PULLED, AskTheBees.LIT]:
@@ -359,7 +368,7 @@ func test_the_ground_follows_the_camera_you_look_through() -> void:
 # Any real flame, not one lamp in particular (#996).
 func test_any_lit_flame_lights_heather_and_use_does_it_rather_than_throwing() -> void:
 	await _come_ashore()
-	Game.dialogue.set_flag(&"home_bees_told")
+	_free_hour()
 	Game.dialogue.set_flag(AskTheBees.PULLED)
 	var player: Player3D = _walk.player
 	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
@@ -418,8 +427,90 @@ func test_the_net_is_answered_and_the_honey_and_hives_are_done_once_you_have_thy
 	Game.dialogue.set_flag(&"home_thyme_found")
 	Game.dialogue.set_flag(&"home_supper_thyme")
 	assert_bool(_hive(&"green").can_ask()).is_false()
+	# And a swing at the bees gets no more advice.
+	net.swung.emit(_bees.swarm.global_position)
+	assert_bool(_walk.conversation.is_active()).is_false()
 	# The jar is only looked at: the lines end with nothing to taste.
 	assert_bool(_walk.conversation.play(&"look", _walk.player, &"honey")).is_true()
 	await _hush()
 	assert_bool(Game.dialogue.is_set(&"home_honey_green")).is_false()
 	assert_bool(_walk.conversation.is_active()).is_false()
+
+
+# The one by the hives is the one the quest sends you past (#996).
+func test_the_lamp_by_the_hives_is_alight_in_the_free_hour() -> void:
+	await _come_ashore()
+	_free_hour()
+	var lamp: Lantern = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Lantern
+	assert_bool(lamp.lit and lamp.is_visible_in_tree()).is_true()
+	var under: Vector3 = lamp.global_position + Vector3(0.0, -2.5, -1.0)
+	assert_object(Flames.near(_world.get_tree(), under)).is_not_null()
+
+
+# A candle isn't a lantern, and is a flame all the same; one you can't see isn't.
+func test_anything_in_the_flames_group_counts_while_it_can_be_seen() -> void:
+	var candle: Node3D = auto_free(Node3D.new())
+	_world.add_child(candle)
+	candle.global_position = Vector3(0.0, 500.0, 0.0)
+	var feet: Vector3 = candle.global_position + Vector3(1.0, -1.0, 0.0)
+	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
+	candle.add_to_group(Flames.GROUP)
+	assert_object(Flames.near(_world.get_tree(), feet)).is_not_null()
+	candle.hide()
+	assert_object(Flames.near(_world.get_tree(), feet)).is_null()
+
+
+func test_an_aim_already_begun_is_thrown_even_beside_a_flame() -> void:
+	await _come_ashore()
+	_free_hour()
+	Game.dialogue.set_flag(AskTheBees.PULLED)
+	var player: Player3D = _walk.player
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	for slot: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(slot)
+		if held != null and held.item.id == &"heather":
+			player.toolbar.select(slot)
+	var thrower: Thrower = _world.find_child("Thrower", true, false) as Thrower
+	place_player_3d(_runner, Vector3(25.6, 28.6, 95.5))
+	await physics_ticks(_runner, 10)
+	_runner.simulate_action_press("use_tool")
+	await physics_ticks(_runner, 10)
+	var lamp: Node3D = _world.get_node(^"Island/Lamps/Lamp17/LanternHook/Lantern") as Node3D
+	place_player_3d(_runner, lamp.global_position + Vector3(0.0, -2.5, -1.0))
+	await physics_ticks(_runner, 10)
+	assert_bool(_bees.can_light_here(player)).is_true()
+	assert_object(thrower.throw()).is_not_null()
+	_runner.simulate_action_release("use_tool")
+
+
+func test_the_words_above_the_toolbar_come_from_one_thing_and_not_during_talk() -> void:
+	await _come_ashore()
+	var hint: KeyHint = _world.get_node(^"Meter/KeyHint") as KeyHint
+	var board: LauncherBoard = _world.get_node(^"Launchers/Board") as LauncherBoard
+	var player: Player3D = _walk.player
+	_free_hour()
+	# Nothing to say in the middle of nowhere.
+	place_player_3d(_runner, Vector3(0.0, 500.0, 0.0))
+	assert_str(board.hud_hint()).is_empty()
+	assert_str(hint.wanted()).is_empty()
+	# Beside the peg, with the launchers still on it.
+	place_player_3d(_runner, board.global_position + Vector3(1.0, 0.5, 1.0))
+	assert_bool(board.is_taken()).is_false()
+	assert_str(board.hud_hint()).is_not_empty()
+	assert_str(String(board.hud_hint_action())).is_empty()
+	assert_str(hint.wanted()).is_equal(board.hud_hint())
+	# Not with heather in hand, when it has its own to say, and one of them speaks.
+	_bees.smoke.put_out()
+	player.toolbar.add(ItemInstance.new(AskTheBees.HEATHER))
+	for slot: int in Toolbar.SLOT_COUNT:
+		var held: ItemInstance = player.toolbar.get_item(slot)
+		if held != null and held.item.id == &"heather":
+			player.toolbar.select(slot)
+	assert_str(board.hud_hint()).is_empty()
+	assert_str(hint.wanted()).is_equal(_bees.hud_hint())
+	# Never over a conversation.
+	assert_bool(_walk.conversation.play(&"look", player, &"thyme_patch")).is_true()
+	assert_str(hint.wanted()).is_empty()
+	await _hush()
+	Game.dialogue.set_flag(&"home_thyme_found")
+	assert_str(board.hud_hint()).is_empty()

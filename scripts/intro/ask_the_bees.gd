@@ -183,9 +183,10 @@ func _get_sprig(who: Player3D, talk: Conversation) -> bool:
 	return true
 
 
-# Whether [param at] is among the bees: on the patch, or at a hive.
+# Whether [param at] is among the bees, on the patch or at a hive, while there's still thyme
+# to get past them for.
 func _is_at_bees(at: Vector3) -> bool:
-	if not swarm.visible:
+	if not is_wanted() or not swarm.visible:
 		return false
 	if at.distance_to(swarm.global_position) < NET_REACH:
 		return true

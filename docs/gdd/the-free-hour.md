@@ -39,9 +39,9 @@
 
 ## The bees (#907)
 - The bees that show the way never hurt. A dense swarm sits on the patch. Within about 3 m it lifts and the hum climbs for a second and a half; step back and it settles. Stay, and stings take hearts until you're knocked out. They stop within three seconds of leaving, never follow up the steps and never push you.
-- **Smoke:** a bundle of heather lit at **any lamp or fire** (#996) smokes for about a minute, and bees near it go drowsy. No one lamp is special: Use lights it wherever a flame is in reach, before it would throw it. The pulled heather, the guarded patch, the sting, a swung net and Nell all say that it burns and that smoke makes bees sleepy, and while it's in hand the words above the toolbar say what to do with it. The journal's bees page records it.
+- **Smoke:** a bundle of heather lit at **any lamp or fire** (#996: whatever looks lit, Nell's range and candles too) smokes for about a minute, and bees near it go drowsy. No one lamp is special: Use lights it wherever a flame is in reach, before it would throw it. The pulled heather, the guarded patch, the sting, a swung net and Nell all say that it burns and that smoke makes bees sleepy, and while it's in hand the words above the toolbar say what to do with it. The journal's bees page records it. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
 - **Tom's net** swung at the bees gets an answer: they go through the mesh, but smoke slows them.
-- **Once the thyme is found** the honey jars are only looked at, and the hives are no longer asked. **Something sweet**, thrown, draws them off for about 15 seconds. **A launcher** can hook a sprig from the lip.
+- **Once the thyme is found** the honey jars are only looked at, and the hives are no longer asked.
 - Knocked out, you wake on the path by the hives with all you carried, with the heather in view. A burnt end of it lies on the flat stone by the thyme, and from the first sting Nell will tell you what your gran did. Lit heather is spent after its minute; pull some more. Once you have the thyme they stay calm for good.
 
 ## Money (built, #908)
