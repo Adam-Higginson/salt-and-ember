@@ -133,6 +133,8 @@ func test_a_prize_spins_all_the_way_round_out_of_your_hands() -> void:
 	var cues: ChestCues = setup[2]
 	var runner: GdUnitSceneRunner = setup[3]
 	await physics_ticks(runner, 2)
+	# Quicker than in play, so the test doesn't hang on how fast it's tuned.
+	cues.spin_turns = 0.5
 	play_cutscene(conversation, player, "~ start\n@hold_up frying_pan\nnarrator: You got it!")
 	await physics_ticks(runner, 60)
 
