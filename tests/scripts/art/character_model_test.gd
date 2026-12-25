@@ -996,6 +996,56 @@ func test_combat_and_idle_release_the_spine_joints_the_other_clip_animates() -> 
 					.is_less(0.001)
 
 
+func test_hips_that_sway_leave_the_feet_where_they_stand() -> void:
+	var rig: Skeleton3D = Skeleton3D.new()
+	add_child(rig)
+	auto_free(rig)
+	rig.set_bone_rest(rig.add_bone("Hips"), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.9, 0.0)))
+	var stands: Animation = Animation.new()
+	stands.length = 1.0
+	for side: String in ["Left", "Right"]:
+		var parent: int = 0
+		var at: Vector3 = Vector3(0.1 if side == "Left" else -0.1, 0.0, 0.0)
+		for part: String in ["UpperLeg", "LowerLeg", "Foot"]:
+			var bone: int = rig.add_bone(side + part)
+			rig.set_bone_parent(bone, parent)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY, at))
+			parent = bone
+			at = Vector3(0.0, -0.42, 0.0)
+	rig.reset_bone_poses()
+	for bone: int in rig.get_bone_count():
+		var track: int = stands.add_track(Animation.TYPE_ROTATION_3D)
+		stands.track_set_path(track, NodePath(".:" + rig.get_bone_name(bone)))
+		# Knees a little bent, as people stand.
+		var bent: float = -0.1 if rig.get_bone_name(bone).ends_with("UpperLeg") \
+				else 0.2 if rig.get_bone_name(bone).ends_with("LowerLeg") else 0.0
+		stands.rotation_track_insert_key(track, 0.0, Quaternion(Vector3.RIGHT, bent))
+	var sways: Animation = Animation.new()
+	sways.length = 1.0
+	var moved: int = sways.add_track(Animation.TYPE_POSITION_3D)
+	sways.track_set_path(moved, NodePath(".:Hips"))
+	sways.position_track_insert_key(moved, 0.0, Vector3(0.0, 0.9, 0.0))
+	sways.position_track_insert_key(moved, 1.0, Vector3(0.05, 0.8, -0.07))
+	var sway: Array[Transform3D] = CharacterModel._hip_sway(sways)
+	CharacterModel._stand_under(sways, stands)
+	CharacterModel._sway_over(sways, sway, rig)
+	var feet: Array[Vector3] = []
+	var hips: Array[Vector3] = []
+	for time: float in [0.0, 0.5, 1.0]:
+		for track: int in sways.get_track_count():
+			var bone: int = rig.find_bone(sways.track_get_path(track).get_concatenated_subnames())
+			if sways.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				rig.set_bone_pose_rotation(bone, sways.rotation_track_interpolate(track, time))
+			else:
+				rig.set_bone_pose_position(bone, sways.position_track_interpolate(track, time))
+		hips.append(rig.get_bone_global_pose(0).origin)
+		for foot: String in ["LeftFoot", "RightFoot"]:
+			feet.append(rig.get_bone_global_pose(rig.find_bone(foot)).origin)
+	assert_float(hips[2].distance_to(hips[0])).is_greater(0.08)
+	for i: int in feet.size():
+		assert_float(feet[i].distance_to(feet[i % 2])).is_less(0.004)
+
+
 func test_a_borrowed_clip_folds_the_thumb_less_and_leaves_the_fingers() -> void:
 	var rig: Skeleton3D = Skeleton3D.new()
 	auto_free(rig)
