@@ -15,6 +15,11 @@ const CLIPS: AnimationLibrary = preload("res://data/art/stair_moves.tres")
 const EASE: float = 7.0
 ## How straight a leg may go, as a share of its length.
 const STRAIGHT: float = 0.985
+## How long the boots are kept flat as they turn round on a flight, in seconds.
+const PIVOT: float = 0.4
+## How far each joint of the free fingers curls, in radians: index to little.
+const CURL: Dictionary[String, float] = {"Index": 0.22, "Middle": 0.3, "Ring": 0.38,
+		"Little": 0.46}
 ## How far the hips may sink for a foot that can't reach.
 const SINK: float = 0.14
 ## How many times longer a clip takes to blend in here: it's played as fast as
@@ -31,6 +36,8 @@ var figure: Node3D
 
 var _running: bool = false
 var _climb: int = 0
+var _went: int = 0
+var _pivot: float = 0.0
 var _sink: float = 0.0
 # Where they were on the last tick, on the flight, and how far the pose has gone
 # along with them since they left the ground.
@@ -89,17 +96,23 @@ func advance(delta: float, on: bool, cycle: float) -> void:
 	facing.y = 0.0
 	# Only a sprint is taken at a run: arriving at a walk's full pace, before
 	# the slow-down for the stairs has bitten, mustn't start them running.
-	if not player.is_sprinting():
+	var sprinting: bool = player.is_sprinting()
+	if not sprinting:
 		motion = motion.limit_length(Gait.RUN_FROM - 0.3)
-	gait.advance(delta, here * player.global_position, facing.normalized(), motion)
+	gait.advance(delta, here * player.global_position, facing.normalized(), motion, sprinting)
+	_pivot = maxf(0.0, _pivot - delta)
 	var speed: float = Vector2(motion.x, motion.z).length()
 	if speed > Gait.STILL:
-		_running = speed > (Gait.RUN_FROM - 0.25 if _running else Gait.RUN_FROM)
+		_running = sprinting
 		var slant: float = -motion.z / speed
 		if absf(slant) > (0.3 if _climb != 0 else 0.42):
 			_climb = 1 if slant > 0.0 else -1
 		else:
 			_climb = 0
+		if _climb != 0:
+			if _went == -_climb:
+				_pivot = PIVOT
+			_went = _climb
 
 
 func _let_go() -> void:
@@ -156,6 +169,16 @@ func _process_modification() -> void:
 		var pose: Transform3D = rig.get_bone_global_pose(foot)
 		var toe: Vector3 = level * (rig.get_bone_global_pose(toes[side]).origin - pose.origin)
 		pose.basis = Basis(level) * pose.basis
+		if _pivot > 0.0:
+			# Turning on the spot: flat soles, whatever the clip's roll is doing.
+			var bare: Transform3D = rig.get_bone_global_rest(foot)
+			var rest: Vector3 = rig.get_bone_global_rest(toes[side]).origin - bare.origin
+			var ahead: Vector3 = toe.slide(up).normalized()
+			var flat: Vector3 = ahead * rest.slide(up).length() + up * rest.dot(up)
+			var mend: Quaternion = Quaternion.IDENTITY.slerp(
+					Quaternion(toe.normalized(), flat.normalized()), minf(1.0, _pivot * 4.0))
+			pose.basis = Basis(mend) * pose.basis
+			toe = mend * toe
 		rig.set_bone_global_pose(foot, pose)
 		ankles.append(to_rig * (gait.spot(side) + _gone) + up * sole_height - toe)
 	var pelvis: Transform3D = rig.get_bone_global_pose(hips)
@@ -175,6 +198,21 @@ func _process_modification() -> void:
 	if share < 1.0:
 		for i: int in bones.size():
 			rig.set_bone_pose(bones[i], before[i].interpolate_with(rig.get_bone_pose(bones[i]), share))
+	_curl_fingers(rig)
+
+
+# The stair clips leave the fingers straight out: a flat paddle.
+func _curl_fingers(rig: Skeleton3D) -> void:
+	for side: String in ["Left", "Right"]:
+		for finger: String in CURL:
+			for joint: String in ["Proximal", "Intermediate", "Distal"]:
+				var bone: int = rig.find_bone(side + finger + joint)
+				if bone < 0:
+					continue
+				var bent: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion() \
+						* Quaternion(Vector3.RIGHT, CURL[finger])
+				rig.set_bone_pose_rotation(bone,
+						rig.get_bone_pose_rotation(bone).slerp(bent, share))
 
 
 # How far the hips must come down for a leg to reach [param ankle].

@@ -61,6 +61,8 @@ var support: float = 0.0
 var _next: int = 0
 var _aim: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _stride: float = 0.4
+# Whether they're sprinting, whatever the flight makes of their speed.
+var _hurried: bool = false
 # Whether they walked onto the stairs, and so carry on with the step they're in.
 var _mid_stride: bool = false
 var _body: Vector3 = Vector3.ZERO
@@ -93,8 +95,11 @@ func begin(stairs: StairFlight, body: Vector3, left: Vector3, right: Vector3, at
 
 ## Moves on by [param delta] seconds. [param body] is where they are,
 ## [param facing] the flat way they face, and [param motion] how they're
-## moving over the stairs.
-func advance(delta: float, body: Vector3, facing: Vector3, motion: Vector3) -> void:
+## moving over the stairs. [param sprinting] takes them at a run: without it
+## only a speed past [constant RUN_FROM] does.
+func advance(delta: float, body: Vector3, facing: Vector3, motion: Vector3,
+		sprinting: bool = false) -> void:
+	_hurried = sprinting
 	var flat: Vector3 = Vector3(motion.x, 0.0, motion.z)
 	var speed: float = flat.length()
 	var moved: Vector3 = body - _body
@@ -308,7 +313,7 @@ func _wanted(speed: float) -> float:
 	var slant: float = absf(_way.z)
 	if slant < 0.5:
 		return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
-	var reach: float = RUN_REACH if speed > RUN_FROM else WALK_REACH
+	var reach: float = RUN_REACH if _hurried or speed > RUN_FROM else WALK_REACH
 	var treads: int = maxi(1, roundi(reach / flight.step_depth))
 	return clampf(treads * flight.step_depth / slant, 0.2, 0.6)
 
