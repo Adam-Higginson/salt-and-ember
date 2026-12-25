@@ -43,6 +43,7 @@ const BEHIND: float = 1.6
 ## From its feet to the front of its mask, when it stands up straight.
 ## How far short of the lens the mask stops: both eye holes still in the frame.
 const MASK_STOPS: float = 0.58
+const MASK_NEAREST: float = 0.46
 const LUNGE_SECONDS: float = 0.3
 const MASK: Vector3 = Vector3(0, 1.62, -0.56)
 ## How high you look from, how high the table and stools are, and the room it takes up.
@@ -216,7 +217,9 @@ func take(from_behind: bool = false) -> void:
 func _come_at(shape: Lurker.Hollow, eye: Camera3D, glare: OmniLight3D) -> void:
 	var from: Vector3 = shape.global_position
 	var lens: Vector3 = eye.global_position
-	var stop: Vector3 = lens - eye.global_basis.z * MASK_STOPS
+	# At your back it may already be closer than that, and it mustn't draw off.
+	var off: float = clampf(shape.mask_at().distance_to(lens), MASK_NEAREST, MASK_STOPS)
+	var stop: Vector3 = lens - eye.global_basis.z * off
 	var began: float = 0.0
 	var side: float = 1.0
 	while began < LUNGE_SECONDS + 0.1:

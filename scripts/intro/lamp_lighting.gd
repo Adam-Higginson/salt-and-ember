@@ -69,9 +69,16 @@ func finish() -> void:
 		var gate: Node3D = get_parent() as Node3D
 		_rig.look_along(gate.to_global(GATE_AT) - _player.global_position)
 		_give_back()
-		while is_instance_valid(_keeper) and _keeper.is_inside_tree() and _keeper.visible \
-				and _player.global_position.distance_to(_keeper.global_position) < CLEAR:
-			await get_tree().physics_frame
+	_step_apart()
+
+
+# Frees itself once you can bump into each other again without being shoved. Nothing
+# waits for this: the gate opens first.
+func _step_apart() -> void:
+	while _belt != null and is_instance_valid(_keeper) and _keeper.visible \
+			and is_instance_valid(_player) \
+			and _player.global_position.distance_to(_keeper.global_position) < CLEAR:
+		await get_tree().physics_frame
 	queue_free()
 
 
