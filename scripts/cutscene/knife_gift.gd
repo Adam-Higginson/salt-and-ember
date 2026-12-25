@@ -212,6 +212,7 @@ func _pass() -> void:
 	_steps = create_tween().set_trans(Tween.TRANS_SINE)
 	_steps.tween_property(_fist, "closed", 1.0, 0.2)
 	_steps.parallel().tween_property(_fist, "amount", 1.0, 0.2)
+	_steps.parallel().tween_property(self, "_meet", 1.0, 0.2)
 	_steps.tween_callback(func() -> void:
 		_took = _knife.global_transform.affine_inverse() * _grip_mark.global_transform
 		var edge: Vector3 = Vector3.DOWN * signf(_fist.finger_way().x)
