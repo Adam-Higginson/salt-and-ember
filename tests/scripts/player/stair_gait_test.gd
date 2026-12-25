@@ -67,6 +67,30 @@ func test_walking_onto_the_stairs_carries_on_with_the_same_step() -> void:
 		assert_float(absf(wrapf(gait.phase - cycle, -0.5, 0.5))).is_less(0.3)
 
 
+func test_a_sprint_takes_two_treads_however_slow_the_flight_makes_it() -> void:
+	# Nell's flight, at the speed a sprint up it really is: under the gait's
+	# own running speed.
+	var flight: StairFlight = _flight(Vector2(0.1815, 0.26))
+	var gait: Gait = Gait.new()
+	var body: Vector3 = Vector3(0.0, 0.0, 0.3)
+	gait.begin(flight, body, body, body, -1.0)
+	var motion: Vector3 = Vector3(0.0, 0.0, -1.65)
+	var treads: Array[int] = []
+	for i: int in 110:
+		var was_down: Array[bool] = [gait.feet[0].down, gait.feet[1].down]
+		body += motion * TICK
+		body.y = flight.line_at(body)
+		gait.advance(TICK, body, Vector3.FORWARD, motion, true)
+		for side: int in 2:
+			if gait.feet[side].down and not was_down[side]:
+				treads.append(floori(-gait.feet[side].to.z / flight.step_depth))
+	assert_int(treads.size()).is_greater(3)
+	# The first step or two are setting off.
+	for i: int in range(3, treads.size()):
+		assert_int(treads[i] - treads[i - 1]).override_failure_message(
+				"Boots landed on treads %s" % [treads]).is_equal(2)
+
+
 func _go_over(flight: StairFlight, speed: float, slant: float, down: bool) -> void:
 	var way: Vector3 = Vector3(slant, 0.0, 1.0 if down else -1.0).normalized()
 	var body: Vector3 = Vector3(-1.5 * slant, 0.0, -flight.run() - 0.4 if down else 0.4)

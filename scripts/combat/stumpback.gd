@@ -59,6 +59,14 @@ const AIM_SPEED: float = deg_to_rad(125.0)
 const FIST_COMMIT: float = 0.05
 const FIST_WARNING: float = 0.25
 const DROP: float = 0.2
+## How fast it lunges forward as the fist comes down, in metres per second.
+const SWEEP_SPEED: float = 4.0
+## For each step of [member mercy]: how much sooner its eyes warn and its line is set, how much
+## longer it paws the ground, and how much of an opening is added (#997).
+const MERCY_WARNING: float = 0.08
+const MERCY_PAW: float = 0.3
+const MERCY_OPENING: float = 0.2
+const MOST_MERCY: int = 2
 ## How much longer it's open when you got out of the way at the last moment, in seconds.
 const JUST_IN_TIME: float = 0.4
 ## How long it will walk after you, and how far off you may keep, before it charges.
@@ -82,6 +90,9 @@ const HIT_CLIPS: Dictionary[Phase, StringName] = {
 
 ## The night's: more of it, quicker, and it has the roots.
 var meaner: bool = false
+## How much it goes easy on someone who has lost to it, from 0 to [constant MOST_MERCY]. Nothing
+## changes for anyone who hasn't.
+var mercy: int = 0
 ## Where it fights, and how far from there it may go (0: anywhere).
 var home: Vector3
 var ring: float = 0.0
@@ -98,6 +109,7 @@ var _next: Attack = Attack.PUNCH
 var _count: int = 0
 var _tell: float = 1.13
 var _feinting: bool = false
+var _held: bool = false
 var _side: float = 1.0
 var _went: float = 0.0
 var _run: float = 0.0
@@ -148,6 +160,11 @@ func whole() -> int:
 ## Whether it is running and has gone by whoever it was running at.
 func has_gone_by() -> bool:
 	return phase == Phase.CHARGE and _passed
+
+
+## Whether the run going on now has already caught whoever it was after.
+func has_run_you_down() -> bool:
+	return phase == Phase.CHARGE and _caught
 
 
 ## Whether a cut would count now.
@@ -201,11 +218,22 @@ func is_feinting() -> bool:
 ## isn't running: from its fist, back is as good as any.
 func side_step(them: Vector3) -> Vector3:
 	# Its line is set a moment before it goes.
-	if phase == Phase.CHARGE or (phase == Phase.PAW and elapsed >= _tell - COMMIT):
+	if phase == Phase.CHARGE or (phase == Phase.PAW and elapsed >= _tell - _commit()):
 		return _aside(_direction, them)
 	if phase == Phase.PAW:
 		return _aside(Duellist.flat_direction(global_position, them), them)
 	return Vector3.ZERO
+
+
+## Stops its raised fist turning after anybody until it has come down.
+func hold_aim() -> void:
+	_held = phase == Phase.WIND
+
+
+## How far straight back from here [param them] must get for the fist to miss.
+func room_needed(them: Vector3) -> float:
+	var reach: float = FIST_AHEAD + SWEEP_SPEED * DROP + FIST_ROUND
+	return maxf(0.5, reach - LockOn.flat_distance(global_position, them))
 
 
 ## Where the lock-on arrow hangs.
@@ -220,8 +248,8 @@ func lock_sign() -> LockOn.Sign:
 		# Too short to use from flat on your back.
 		return LockOn.Sign.WATCH if phase == Phase.SKID and _caught else LockOn.Sign.STRIKE
 	if phase == Phase.SWEEP or (phase == Phase.CHARGE and not _caught) \
-			or (phase == Phase.WIND and elapsed > _tell - FIST_WARNING) \
-			or (phase == Phase.PAW and elapsed > _tell - COMMIT):
+			or (phase == Phase.WIND and elapsed > _tell - _warning()) \
+			or (phase == Phase.PAW and elapsed > _tell - _commit()):
 		return LockOn.Sign.DODGE
 	return LockOn.Sign.WATCH
 
@@ -372,18 +400,18 @@ func _punch_seconds() -> float:
 # The fist goes up and follows you. Its eyes flash just before the line is set.
 func _aim_fist(delta: float, player: Player3D) -> void:
 	var left: float = _tell - elapsed
-	rig.anger = 1.0 if left < FIST_WARNING else 0.45 * smoothstep(0.0, _tell, elapsed)
-	if left < FIST_WARNING and left + delta >= FIST_WARNING:
+	rig.anger = 1.0 if left < _warning() else 0.45 * smoothstep(0.0, _tell, elapsed)
+	if left < _warning() and left + delta >= _warning():
 		rig.flash()
 		rig.sound(&"eyes", -12.0, 1.35)
-	if left > FIST_COMMIT:
+	if left > FIST_COMMIT + MERCY_WARNING * mercy and not _held:
 		_pivot(player.global_position, delta, AIM_SPEED)
 
 
 func _sweep(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
 	var from: float = 36.0 / 30.0 if _feinting else 1.0
 	rig.act(&"feint" if _feinting else &"punch", from + 0.133 * smoothstep(0.0, 0.2, elapsed), delta)
-	_go(_direction, delta * 4.0, ground)
+	_go(_direction, delta * SWEEP_SPEED, ground)
 	if elapsed < DROP:
 		return
 	_opening(1.65 if life <= LAST_STAND else 1.35)
@@ -406,9 +434,9 @@ func _sweep(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D
 func _paw(delta: float, player: Player3D) -> void:
 	rig.anger = smoothstep(0.0, _tell, elapsed)
 	rig.act(&"paw", 36.0 / 30.0 * elapsed / _tell, delta, 0.12)
-	if elapsed < _tell - COMMIT:
+	if elapsed < _tell - _commit():
 		_pivot(_line_through(player.global_position), delta)
-	elif elapsed - delta < _tell - COMMIT:
+	elif elapsed - delta < _tell - _commit():
 		rig.flash()
 		rig.sound(&"eyes", -12.0, 1.35)
 	var through: float = elapsed / _tell * 36.0
@@ -522,7 +550,16 @@ func _open(clip: StringName, delta: float) -> void:
 
 func _opening(seconds: float) -> void:
 	_life_at_opening = life
-	_opening_seconds = seconds
+	_opening_seconds = seconds * (1.0 + MERCY_OPENING * mercy)
+
+
+# How long before the fist drops its eyes flash, and before it runs its line is set.
+func _warning() -> float:
+	return FIST_WARNING + MERCY_WARNING * mercy
+
+
+func _commit() -> float:
+	return COMMIT + MERCY_WARNING * mercy
 
 
 func _rise() -> void:
@@ -601,6 +638,7 @@ func _prepare() -> void:
 	if _charges == 0 and not meaner:
 		# The first time there's a while to see what it's up to, and to find a stump.
 		_tell = 2.6
+	_tell += MERCY_PAW * mercy
 	_charges += 1
 	_enter(Phase.PAW)
 	rig.sound(&"eyes", -9.0, 0.8)
@@ -743,4 +781,5 @@ func _people() -> Array[RID]:
 func _enter(next: Phase) -> void:
 	phase = next
 	elapsed = 0.0
+	_held = _held and next == Phase.SWEEP
 	phase_changed.emit(next)

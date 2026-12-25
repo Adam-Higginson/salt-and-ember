@@ -19,6 +19,8 @@ const LEARNT_SECONDS: float = 0.9
 ## The longest the walking words stay, in seconds, for somebody who only stands.
 const LESSON_SECONDS: float = 25.0
 const RING: float = 5.0
+## The group it's in, so nothing else is taught in the same place while it is.
+const GROUP: StringName = &"control_hints"
 
 ## Whose cutscenes can be skipped.
 @export var conversation: Conversation
@@ -40,6 +42,7 @@ var _ring: Control = Control.new()
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = LAYER
 	for label: Label in [_skip, _lesson]:
 		HearthUI.caption(label)
