@@ -36,6 +36,8 @@ ROOM = re.compile(r"(left|right)_arm_room = Dictionary\[StringName, Vector3\]\(\
 TOUCH, DEEP = 0.012, 0.025
 # The share of the forearm, from the elbow, that a sleeve hides.
 SLEEVE = 0.4
+# How much shallower (metres) an arm must go for each degree it is turned, or it isn't turned.
+EARNS = 0.0005
 
 
 def parts_of(name):
@@ -228,7 +230,21 @@ def fit_arm(body, ready, s):
         attempt(out, best[1][1], elbow)
     for near in (out - 10, out - 5, out + 4):
         attempt(near, *best[1][1:])
-    return best[1], was, best[2]
+    room, now = earned(body, ready, s, best[1], best[2])
+    return room, was, now
+
+
+def earned(body, ready, s, room, now):
+    """The room without any turn that hardly clears anything: an arm swung wide for a few millimetres
+    spoils the gesture and still goes in."""
+    for part in (2, 1, 0):
+        if not room[part]:
+            continue
+        without = tuple(0 if i == part else turned for i, turned in enumerate(room))
+        _, worst, _ = body.depth(ready, s, without)
+        if worst - now < EARNS * abs(room[part]):
+            room, now = without, worst
+    return room, now
 
 
 def without_uid(text):
