@@ -3,7 +3,7 @@ extends CueHandler
 ## The cues of the side jobs (#300), for the giver's dialogue:
 ##
 ## [codeblock]
-## @give vegetable_basket   put that item (an item id) in your hands
+## @give toy_boat           put that item (an item id) in your hands
 ## @earn 6                  put that many coins in the purse
 ## @pay crabs               pay job crabs what it's owed, once, and take back
 ##                          what it asks for (see SideJob)

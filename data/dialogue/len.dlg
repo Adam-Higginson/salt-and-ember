@@ -1,7 +1,7 @@
 ~ start
 ? home_bedtime and not home_twins_asleep
 -> after_vale
-? job_veg >= 2
+? talked.len
 -> later
 len: I can make a table in an afternoon, but a chair takes me a whole week.
 len: Gran says that's because I keep sitting down to try it.

@@ -459,6 +459,8 @@ func give_owned_tools() -> void:
 ## Hands you any tool you own that isn't on your toolbar. Tools only: an item you
 ## own may be somewhere you put it down.
 func give_missing_tools() -> void:
+	# A toolbar just put back from a save may hold one that has since been left behind.
+	_leave_tools_behind()
 	_retry_owned_tools()
 
 
@@ -696,6 +698,8 @@ func _give(flag: StringName) -> void:
 	var selected: int = toolbar.selected_index
 	var tool: HandTool = catalog.find_tool(id)
 	var item: Item = catalog.find_item(id)
+	if tool != null and _is_left_behind(tool):
+		return
 	if tool != null:
 		# A gift can arrive with a full belt. Wait for the current transaction
 		# to finish before trying the free slot, so a swap stays atomic.
@@ -704,6 +708,18 @@ func _give(flag: StringName) -> void:
 	elif item != null and not toolbar.has_item(id):
 		toolbar.add(ItemInstance.new(item))
 	toolbar.select(selected)
+
+
+func _is_left_behind(tool: HandTool) -> bool:
+	return tool.left_behind_flag != &"" and Game.dialogue.is_set(tool.left_behind_flag)
+
+
+# Takes any tool that is done with off the toolbar. The flag that says you own it stays.
+func _leave_tools_behind() -> void:
+	for i: int in Toolbar.SLOT_COUNT:
+		var tool: HandTool = toolbar.get_tool(i)
+		if tool != null and _is_left_behind(tool):
+			toolbar.set_tool(i, null)
 
 
 func _retry_owned_tools() -> void:
@@ -716,3 +732,4 @@ func _retry_owned_tools() -> void:
 func _on_flag_changed(flag: StringName, value: int) -> void:
 	if value > 0:
 		_give(flag)
+		_leave_tools_behind()
