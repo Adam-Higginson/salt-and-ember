@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="HollowMove" format=3]
 
 [ext_resource type="Script" path="res://hollow/move.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/hollow/slam_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/hollow/slam_2.ogg" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -17,3 +19,9 @@ from_distance = 2.1
 reach = 2.9
 arc_degrees = 360.0
 can_parry = false
+impact_weight = 1.0
+impact_at = Vector2(0, 1.75)
+impact_shake = 0.24
+splash_radius = 0.8
+splash_height = 1.7
+impact_sounds = Array[AudioStream]([ExtResource("2"), ExtResource("3")])
