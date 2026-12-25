@@ -14,6 +14,17 @@ class FakeAddon extends RefCounted:
 		return supported
 
 
+## One that also says how big it draws, as the real one does.
+class TellingAddon extends FakeAddon:
+	var share: float = 0.0
+
+
+	func get_dlss_render_size(_quality: int, target: Vector2i) -> Vector2i:
+		var size: Vector2i = target / 4
+		share = float(size.y) / target.y
+		return size
+
+
 var _addon: FakeAddon = null
 var _file: String = "user://test_dlss%s_%d.cfg" % [OS.get_environment("TEST_SHARD"),
 		OS.get_process_id()]
@@ -77,6 +88,15 @@ func test_views_dlss_cannot_reach_are_drawn_as_small_as_the_main_one() -> void:
 		last = GameSettings.view_scale()
 	GameSettings.set_dlss(Dlss.MODES.find("DLAA"))
 	assert_float(GameSettings.view_scale()).is_equal_approx(1.0, 0.001)
+
+
+func test_the_addon_has_the_say_over_how_big_those_views_are() -> void:
+	var telling: TellingAddon = TellingAddon.new()
+	Dlss.stand_in = telling
+	GameSettings.set_dlss(Dlss.MODES.find("Quality"))
+	var drawn: float = GameSettings.view_scale()
+	assert_float(telling.share).is_greater(0.0)
+	assert_float(drawn).is_equal_approx(telling.share, 0.001)
 
 
 func test_an_old_scale_the_addon_puts_back_late_does_not_stick() -> void:

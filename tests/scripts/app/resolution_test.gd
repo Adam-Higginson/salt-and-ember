@@ -151,15 +151,16 @@ func test_a_stage_and_a_window_pane_follow_it_as_it_changes() -> void:
 	add_child(view)
 	var pane: PortalWindow = auto_free(PortalWindow.new())
 	pane.resolution = 1.0
+	add_child(pane)
 	GameSettings.set_render_scale(1.0)
-	var whole: Vector2i = pane.render_size(world, GameSettings.view_scale())
-	assert_vector(whole).is_equal(world.size)
+	var whole: Vector2i = pane.view_pixels()
+	assert_vector(whole).is_equal(get_tree().root.size)
 
 	GameSettings.set_resolution(1080)
 
 	assert_float(world.scaling_3d_scale).is_equal_approx(0.5, 0.001)
 	assert_int(world.scaling_3d_mode).is_equal(Viewport.SCALING_3D_MODE_FSR)
-	assert_vector(pane.render_size(world, GameSettings.view_scale())).is_equal(whole / 2)
+	assert_vector(pane.view_pixels()).is_equal(whole / 2)
 	# More than the window's own size is for the main view alone.
 	GameSettings.set_resolution(Resolution.NATIVE)
 	GameSettings.set_render_scale(1.5)

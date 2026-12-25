@@ -88,9 +88,7 @@ func _process(_delta: float) -> void:
 		_walls_hidden = true
 		for wall: Node3D in house_walls:
 			_hide_from_view(wall)
-	# Canvas stretch makes the logical UI rectangle just 480 x 270 even at 1080p.
-	# No finer than the room is drawn, which couldn't show it (#1019).
-	var pixels: Vector2i = render_size(get_viewport(), GameSettings.view_scale())
+	var pixels: Vector2i = view_pixels()
 	var region: Rect2i = _pane_region(eye, pixels)
 	if _viewport.size != region.size:
 		_viewport.size = region.size
@@ -161,6 +159,12 @@ func _pane_region(eye: Camera3D, pixels: Vector2i) -> Rect2i:
 	extent = extent.min(pixels)
 	var origin: Vector2i = Vector2i((start + end - Vector2(extent)) * 0.5)
 	return Rect2i(origin.clamp(Vector2i.ZERO, pixels - extent), extent)
+
+
+## How big the whole view outside is drawn now: as finely as the room (#1019).
+## Canvas stretch makes the logical UI rectangle just 480 x 270 even at 1080p.
+func view_pixels() -> Vector2i:
+	return render_size(get_viewport(), GameSettings.view_scale())
 
 
 ## Size in output pixels, independent of the UI scale, times [param scale].

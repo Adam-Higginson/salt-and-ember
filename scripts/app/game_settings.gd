@@ -171,7 +171,7 @@ static func set_render_scale(scale: float) -> void:
 ## DLSS only works on the main one, so while it is on these copy its size.
 static func view_scale() -> float:
 	if _dlss_decides():
-		return Dlss.share()
+		return Dlss.share(_drawn())
 	return minf(_own_scale * _share, 1.0)
 
 
