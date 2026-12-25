@@ -91,5 +91,8 @@ class Hand:
 
 
 def load(path):
+    """Each hand that has every finger. A hand with fewer bones (three of the cast) has no fist to judge."""
     with open(path, encoding="utf-8") as f:
-        return {side: Hand(side, said) for side, said in json.load(f).items() if said["skins"]}
+        hands = {side: Hand(side, said) for side, said in json.load(f).items() if said["skins"]}
+    return {side: hand for side, hand in hands.items()
+            if all(side + f + "Distal" in hand.index and side + f + "Proximal" in hand.index for f in FINGERS + ("Thumb",))}
