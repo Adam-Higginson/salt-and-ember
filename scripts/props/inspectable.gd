@@ -18,6 +18,8 @@ const CUTSCENE: StringName = &"look"
 ## The section of look.dlg it plays.
 @export_custom(PROPERTY_HINT_NONE, "story:section:look")
 var lines: StringName = &""
+## Once this flag is set there's nothing left to do to it but look.
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var spent_flag: StringName = &""
 
 ## Set by whoever wants more to happen here than looking: a function taking a [Player3D]
 ## that returns whether it dealt with it.
@@ -35,7 +37,8 @@ func _ready() -> void:
 
 ## What Interact says: "Look at the chart".
 func prompt() -> String:
-	return "%s %s" % [verb, what]
+	var spent: bool = not spent_flag.is_empty() and Game.dialogue.is_set(spent_flag)
+	return "%s %s" % ["Look at" if spent else verb, what]
 
 
 ## Plays its lines for [param player]. Returns whether they started (not if

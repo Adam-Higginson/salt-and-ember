@@ -75,6 +75,14 @@ const PERSON_RETURNS: float = 0.15
 const PITCH_MIN_DEGREES: float = -70.0
 ## How far the camera can tilt up, in degrees.
 const PITCH_MAX_DEGREES: float = 15.0
+## How far up [method show_point] may tilt it, in degrees: more than the mouse can.
+const SHOW_PITCH_DEGREES: float = 40.0
+## How far below what it's showing the view aims, so it sits in the upper part of the screen.
+const SHOW_UNDER_DEGREES: float = 22.0
+## How quickly it turns to what it's showing.
+const SHOW_EASE: float = 4.0
+## How long it holds the view there, walking or not, unless they move it themselves.
+const SHOW_SECONDS: float = 1.6
 ## How long a shake takes to fade, in seconds per metre of shake.
 const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 
@@ -163,7 +171,7 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES + shoulder_up * shoulder))
+				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * shoulder, _crane)))
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
@@ -183,6 +191,18 @@ var active_zone: CameraZone:
 var blend: float:
 	get:
 		return _blend
+
+## How many times [method show_point] has turned the view, so whoever is walking can tell it has.
+var shows_made: int = 0
+
+## Whether the player has turned the view since the last [method show_point]. A turn from
+## before it doesn't count, unlike [method is_steered].
+var steered_since_shown: bool = false
+
+## The yaw [method show_point] last turned to, in radians.
+var shown_yaw: float:
+	get:
+		return _show_to.x
 
 ## The yaw of the view you actually see, in radians: the free [member yaw]
 ## outside zones, the shot's yaw inside one, and in between while gliding.
@@ -247,6 +267,13 @@ var _pace: float = 0.0
 # Which shoulder it looks over: 1 the right, -1 the left.
 var _side: float = 1.0
 var _manual: float = 0.0
+# Where [method show_point] is turning the view (yaw, pitch), while it is.
+
+var _showing: bool = false
+var _show_left: float = 0.0
+var _show_to: Vector2 = Vector2.ZERO
+# How far past the usual upper limit it may be tilted after that, in degrees.
+var _crane: float = 0.0
 var _forward_time: float = 0.0
 
 @onready var _target: Node3D = get_parent() as Node3D
@@ -284,14 +311,16 @@ func _process(delta: float) -> void:
 	_pass_through_people()
 	# Fixed shots are framed by hand, so the camera can't be turned in them.
 	if is_fixed:
-		pass
+		_showing = false
 	elif is_locked():
+		_showing = false
 		_swing_to_target(delta)
 	else:
 		var stick: Vector2 = Input.get_vector("camera_left", "camera_right", "camera_up",
 				"camera_down")
 		# Right turns clockwise seen from above, which is a negative yaw.
 		orbit(-stick.x * stick_speed * delta, -stick.y * stick_speed * delta)
+		_turn_to_shown(delta)
 	_turn_with_platform(delta)
 	# Ease towards the chosen zoom; the same each frame however fast the game
 	# runs, because the step is 1 - e^(-ease * delta).
@@ -337,10 +366,37 @@ func next_zoom() -> float:
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
 ## [param pitch_degrees] (positive looks up), keeping the tilt within its limits.
 func orbit(yaw_degrees: float, pitch_degrees: float) -> void:
-	if not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees):
+	var moved: bool = not is_zero_approx(yaw_degrees) or not is_zero_approx(pitch_degrees)
+	if moved:
 		_manual = 1.25
+		_showing = false
+		steered_since_shown = true
 	yaw += deg_to_rad(yaw_degrees)
 	pitch += deg_to_rad(pitch_degrees)
+	# Once they've looked down again, the usual limit is back.
+	if moved:
+		_crane = minf(_crane, maxf(rad_to_deg(pitch) - PITCH_MAX_DEGREES, 0.0))
+
+
+## Turns the view to [param point] over a moment, tilting up further than usual if it has to:
+## for something overhead that they'd have no reason to look for. Moving the view takes it back.
+func show_point(point: Vector3) -> void:
+	if _target == null or is_fixed or is_locked():
+		return
+	var to: Vector3 = point - (_target.global_position + Vector3.UP * height)
+	var up: float = rad_to_deg(atan2(to.y, Vector2(to.x, to.z).length()))
+	var tilt: float = clampf(up - SHOW_UNDER_DEGREES, PITCH_MIN_DEGREES, SHOW_PITCH_DEGREES)
+	_crane = maxf(tilt - PITCH_MAX_DEGREES, 0.0)
+	_show_to = Vector2(yaw_along(to), deg_to_rad(tilt))
+	_showing = true
+	_show_left = SHOW_SECONDS
+	shows_made += 1
+	steered_since_shown = false
+
+
+## Whether the view is still turning to, or holding on, what [method show_point] gave it.
+func is_showing() -> bool:
+	return _showing
 
 
 ## Whether the player has just been turning the view themselves.
@@ -371,6 +427,7 @@ func is_locked() -> bool:
 ## Turns the free camera at once to look along [param direction], a flat
 ## world direction: behind the player, if it's the way they face.
 func look_along(direction: Vector3) -> void:
+	_showing = false
 	if Vector2(direction.x, direction.z).is_zero_approx():
 		return
 	yaw = yaw_along(direction)
@@ -530,6 +587,23 @@ func _turn_with_platform(delta: float) -> void:
 	if body == null or not body.is_on_floor():
 		return
 	yaw += body.get_platform_angular_velocity().y * delta
+
+
+func _turn_to_shown(delta: float) -> void:
+	var walker: CharacterBody3D = _target as CharacterBody3D
+	var walking: bool = walker != null and walker.velocity.slide(Vector3.UP).length() > 1.0
+	if _showing:
+		var step: float = 1.0 - exp(-SHOW_EASE * delta)
+		yaw = lerp_angle(yaw, _show_to.x, step)
+		pitch = lerp_angle(pitch, _show_to.y, step)
+		# By the clock, not by arriving: they may walk off meanwhile, and a tilt the limit
+		# stops short would never arrive.
+		_show_left -= delta
+		_showing = _show_left > 0.0
+	elif walking and _crane > 0.0:
+		# Walking off puts the view back within its usual limits.
+		_crane = move_toward(_crane, 0.0, 30.0 * delta)
+		pitch = pitch
 
 
 # Eases the free camera round to look from the player towards the locked-on

@@ -38,6 +38,8 @@ var middle: Vector3 = Vector3.ZERO
 var is_too_far: bool = false
 ## Whether it flies into the great chain, which rings and doesn't hold.
 var is_great_chain: bool = false
+## The ring to turn the view to once you land (see [member Grip.shows]).
+var shows: Grip = null
 var line: HookLine = null
 ## How far along [member line], 0 at the top.
 var along: float = 0.0

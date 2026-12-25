@@ -15,7 +15,6 @@ const GROOVE: float = 0.777
 const ROOM: float = 0.56
 const QUIET: Color = Color("ffb450")
 const HEARD: Color = Color("ff3d1c")
-const WORDS: int = 8
 const POINTS: int = 40
 ## How near something has to be to be worth creeping up on, in metres: fish while the
 ## net's in hand, and anything with a [SenseDial].
@@ -40,7 +39,7 @@ var _seen: Dictionary[Node, bool] = {}
 var _wanted: String = ""
 # Whether they've ever crept here, so the words can go from the lesson to a reminder.
 var _crept: bool = false
-var _cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 3, 1)
+var _cap: StyleBoxFlat = KeyHint.cap()
 
 
 func _ready() -> void:
@@ -168,25 +167,12 @@ func _draw_thread(middle: Vector2) -> void:
 func _draw_words(top: Vector2) -> void:
 	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
 	var on_pad: bool = prompt != null and prompt.device == ActionPrompt.Device.PAD
-	var key: String = "LS" if on_pad \
-			else ActionPrompt.button_name(Sneaker.ACTION, ActionPrompt.Device.KEYBOARD_MOUSE)
+	var key: String = "LS" if on_pad else KeyHint.key_of(self, Sneaker.ACTION)
 	var words: String = "Stand up" if sneaker.is_sneaking() else "Sneak"
 	if on_pad:
 		words = "Ease to sneak"
 	if only_when_wanted and not _crept:
 		words = _wanted
-	var font: Font = HearthUI.BODY
-	var key_wide: float = maxf(12.0, ceilf(_width(font, key)) + 6.0)
-	var wide: float = key_wide + 4.0 + _width(font, words)
 	# The key keeps its place whatever the words, and they stay on the screen.
-	var left: float = minf(top.x - RADIUS, size.x - wide)
-	draw_style_box(_cap, Rect2(left, top.y, key_wide, 12.0))
-	draw_string(font, Vector2(left + (key_wide - _width(font, key)) * 0.5, top.y + 9.0), key,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS, HearthUI.IVORY)
-	var at: Vector2 = Vector2(left + key_wide + 4.0, top.y + 9.0)
-	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS, 2, HearthUI.INK)
-	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS, HearthUI.IVORY)
-
-
-func _width(font: Font, words: String) -> float:
-	return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS).x
+	var left: float = minf(top.x - RADIUS, size.x - KeyHint.width_of(key, words))
+	KeyHint.draw_row(self, _cap, Vector2(left, top.y), key, words)

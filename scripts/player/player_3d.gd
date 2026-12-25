@@ -166,6 +166,10 @@ var _dodge_left: float = 0.0
 var _move_yaw: float = 0.0
 ## Whether movement is held to [member _held_yaw] after a camera switch.
 var _holding: bool = false
+var _shows_seen: int = 0
+## Whether the hold is for a view that turned by itself, not for a camera switch.
+var _held_for_show: bool = false
+var _stick_was_idle: bool = true
 var _held_yaw: float = 0.0
 ## The stick direction when the hold started.
 var _held_input: Vector2 = Vector2.ZERO
@@ -609,19 +613,30 @@ func _move_direction(input: Vector2, view: float) -> Vector3:
 
 # The camera yaw to walk by this tick. Usually the view's yaw, so in the
 # galley's fixed shot up still walks away from the camera you look through.
-# But if the camera switches while you hold a direction, keep walking by the
-# yaw from before the switch until you let go or swing the stick away.
+# But if the camera switches, or turns by itself to show something, while you hold a
+# direction, keep walking by the yaw from before until you let go or swing the stick away.
+# A direction pressed while the view is still turning goes by where it's turning to, so they
+# don't walk an arc. After a turn of its own, turning it yourself gives the steering back too.
 func _movement_yaw(input: Vector2) -> float:
 	var zone: CameraZone = _camera_rig.active_zone
 	if _holding and (input.is_zero_approx()
-			or absf(input.angle_to(_held_input)) > deg_to_rad(reaim_degrees)):
+			or absf(input.angle_to(_held_input)) > deg_to_rad(reaim_degrees)
+			or (_held_for_show and _camera_rig.steered_since_shown)):
 		_holding = false
+	var stick: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if not _holding:
-		if not input.is_zero_approx() and zone != _zone_seen:
+		var pressed_on_show: bool = _stick_was_idle and _camera_rig.is_showing()
+		if not input.is_zero_approx() and (zone != _zone_seen
+				or _camera_rig.shows_made != _shows_seen or pressed_on_show):
 			_holding = true
-			_held_yaw = _move_yaw
+			_held_for_show = zone == _zone_seen
+			# Pressed with the view on its way: the way it's going. Held from before: the old way.
+			_held_yaw = _camera_rig.shown_yaw if _held_for_show and pressed_on_show \
+					else _move_yaw
 			_held_input = input
 		_zone_seen = zone
+		_shows_seen = _camera_rig.shows_made
+	_stick_was_idle = stick.is_zero_approx()
 	_move_yaw = _held_yaw if _holding else _camera_rig.view_yaw
 	return _move_yaw
 
