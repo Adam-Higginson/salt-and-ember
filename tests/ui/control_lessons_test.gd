@@ -4,8 +4,10 @@ extends GameTestSuite
 
 
 func before_test() -> void:
-	for flag: StringName in [&"home_first_watch", &"home_island_map", &"home_learnt_map"]:
+	for flag: StringName in [&"home_first_watch", &"home_island_map", &"home_learnt_map",
+			&"home_learnt_hand", &"has_chefs_knife", &"has_landing_net"]:
 		Game.dialogue.clear(flag)
+	ControlLessons.showings.clear()
 
 
 func after_test() -> void:
@@ -47,6 +49,41 @@ func test_an_ignored_lesson_goes_away_by_itself() -> void:
 	_wait(lessons)
 	lessons.step(ControlLessons.SHOWN_SECONDS)
 	lessons.step(1.0)
+	assert_str(lessons.hud_hint()).is_empty()
+
+
+func test_an_ignored_lesson_does_not_hold_up_the_next() -> void:
+	var lessons: ControlLessons = await _lessons()
+	Game.dialogue.set_flag(&"home_island_map")
+	Game.dialogue.set_flag(&"has_chefs_knife")
+	Game.dialogue.set_flag(&"has_landing_net")
+	lessons.player.give_owned_tools()
+	_wait(lessons)
+	lessons.step(ControlLessons.SHOWN_SECONDS)
+	lessons.step(0.1)
+	_wait(lessons)
+	assert_str(str(lessons.hud_hint_action())).is_not_equal("local_map")
+	assert_str(lessons.hud_hint()).is_not_empty()
+
+
+func test_time_under_another_lesson_is_not_counted() -> void:
+	var lessons: ControlLessons = await _lessons()
+	Game.dialogue.set_flag(&"home_island_map")
+	_wait(lessons)
+	var other: Node = _Teacher.new()
+	add_child(other)
+	lessons.step(ControlLessons.SHOWN_SECONDS * 2.0)
+	other.free()
+	assert_str(lessons.hud_hint()).is_not_empty()
+
+
+func test_nothing_is_taught_over_the_words_about_walking() -> void:
+	var lessons: ControlLessons = await _lessons()
+	Game.dialogue.set_flag(&"home_island_map")
+	var walking: ControlHints = auto_free(ControlHints.new())
+	add_child(walking)
+	walking.teach_walking()
+	_wait(lessons)
 	assert_str(lessons.hud_hint()).is_empty()
 
 

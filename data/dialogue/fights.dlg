@@ -46,6 +46,12 @@ twin: When its eyes flash, dodge!
 ~ briar_hit_2 [on briar_hit]
 twin: Watch its eyes! Dodge when they flash!
 
+~ briar_now_1 [on briar_now]
+twin: The moment they go orange, dodge!
+
+~ briar_now_2 [on briar_now]
+twin: Orange eyes! That’s when you dodge!
+
 ~ briar_late_1 [on briar_late]
 twin: Wait for the orange in its eyes. Then dodge!
 

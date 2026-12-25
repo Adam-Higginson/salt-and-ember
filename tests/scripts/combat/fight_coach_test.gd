@@ -37,7 +37,30 @@ func test_being_caught_has_the_word_to_dodge_said_again() -> void:
 	scene_runner(coach)
 	assert_int(_times_told(coach, &"briar_punch")).is_greater(0)
 	coach.again([&"briar_punch"])
-	assert_int(_times_told(coach, &"briar_punch")).is_equal(_written(&"briar_punch"))
+	# And not the same words each time: its lines are taken in turn.
+	var heard: Array[Remark] = []
+	for _i: int in _written(&"briar_punch") * 2:
+		heard.append(coach._next_for(&"briar_punch"))
+		coach.hush()
+		coach.tell(&"briar_punch")
+		assert_bool(coach.is_busy()).is_true()
+	for i: int in range(1, heard.size()):
+		assert_object(heard[i]).is_not_same(heard[i - 1])
+
+
+# "Not too soon" would be wrong for somebody who was late, or never pressed (#997).
+func test_only_a_dodge_before_the_flash_is_called_too_soon() -> void:
+	var ambush: Ambush = auto_free(Ambush.new())
+	for part: Node in [ambush.coach, ambush._view, ambush._view.music, ambush._view._shoulder]:
+		auto_free(part)
+	var runner: GdUnitSceneRunner = scene_runner(ambush.coach)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	assert_bool(ambush.coach._told.has(&"briar_late")).is_false()
+	ambush._early = true
+	ambush._answered(Stumpback.Attack.PUNCH, true)
+	assert_bool(ambush.coach._told.has(&"briar_late")).is_true()
+	await physics_ticks(runner, 1)
 
 
 func test_clem_speaks_in_the_first_fight_and_the_lantern_in_the_rest() -> void:
@@ -65,6 +88,8 @@ func test_everything_the_fights_call_out_is_written() -> void:
 # Losing to it buys more warning; someone who hasn't lost fights it as it was (#997).
 func test_it_warns_sooner_only_for_someone_it_has_beaten() -> void:
 	var foe: Stumpback = auto_free(Stumpback.new())
+	# In the tree it takes on its rig, so both are freed.
+	add_child(foe)
 	foe.phase = Stumpback.Phase.WIND
 	foe._tell = 1.13
 	foe.elapsed = foe._tell - Stumpback.FIST_WARNING - 0.05

@@ -169,6 +169,46 @@ func test_in_a_fight_with_no_room_behind_you_hop_aside_instead() -> void:
 	assert_float(absf(player.global_position.x - before.x)).is_greater(1.0)
 
 
+# Backing into the edge and still holding back is a roll, which would fetch up there too (#997).
+func test_holding_away_into_the_edge_without_lock_on_hops_aside() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	_foe_ahead(player)
+	(player.get_node(^"InteractionDetector") as InteractionDetector3D).duelling = true
+	var dodge: Dodge = player.get_node(^"Dodge") as Dodge
+	dodge.ring_middle = player.global_position + AHEAD
+	dodge.ring = AHEAD.length()
+
+	runner.simulate_action_press("move_down")
+	await press(runner, "interact")
+
+	assert_str(String(player.dodge_move.id)).is_equal("sidehop")
+	runner.simulate_action_release("move_down")
+
+
+# Without a set ring, as on the storm night, a dodge is what it always was.
+func test_with_no_set_ring_holding_away_still_rolls() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	_foe_ahead(player)
+	(player.get_node(^"InteractionDetector") as InteractionDetector3D).duelling = true
+
+	runner.simulate_action_press("move_down")
+	await press(runner, "interact")
+
+	assert_str(String(player.dodge_move.id)).is_equal("roll")
+	runner.simulate_action_release("move_down")
+
+
+func _foe_ahead(player: Player3D) -> void:
+	var foe: Marker3D = Marker3D.new()
+	foe.position = AHEAD
+	foe.add_to_group(LockOn.GROUP)
+	player.get_parent().add_child(foe)
+
+
 func test_with_something_in_front_interact_uses_it_instead() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var thing: Interactable3D = Interactable3D.new()

@@ -59,6 +59,8 @@ const AIM_SPEED: float = deg_to_rad(125.0)
 const FIST_COMMIT: float = 0.05
 const FIST_WARNING: float = 0.25
 const DROP: float = 0.2
+## How fast it lunges forward as the fist comes down, in metres per second.
+const SWEEP_SPEED: float = 4.0
 ## For each step of [member mercy]: how much sooner its eyes warn and its line is set, how much
 ## longer it paws the ground, and how much of an opening is added (#997).
 const MERCY_WARNING: float = 0.08
@@ -107,6 +109,7 @@ var _next: Attack = Attack.PUNCH
 var _count: int = 0
 var _tell: float = 1.13
 var _feinting: bool = false
+var _held: bool = false
 var _side: float = 1.0
 var _went: float = 0.0
 var _run: float = 0.0
@@ -215,6 +218,17 @@ func side_step(them: Vector3) -> Vector3:
 	if phase == Phase.PAW:
 		return _aside(Duellist.flat_direction(global_position, them), them)
 	return Vector3.ZERO
+
+
+## Stops its raised fist turning after anybody until it has come down.
+func hold_aim() -> void:
+	_held = phase == Phase.WIND
+
+
+## How far straight back from here [param them] must get for the fist to miss.
+func room_needed(them: Vector3) -> float:
+	var reach: float = FIST_AHEAD + SWEEP_SPEED * DROP + FIST_ROUND
+	return maxf(0.5, reach - LockOn.flat_distance(global_position, them))
 
 
 ## Where the lock-on arrow hangs.
@@ -385,14 +399,14 @@ func _aim_fist(delta: float, player: Player3D) -> void:
 	if left < _warning() and left + delta >= _warning():
 		rig.flash()
 		rig.sound(&"eyes", -12.0, 1.35)
-	if left > FIST_COMMIT + MERCY_WARNING * mercy:
+	if left > FIST_COMMIT + MERCY_WARNING * mercy and not _held:
 		_pivot(player.global_position, delta, AIM_SPEED)
 
 
 func _sweep(delta: float, player: Player3D, fighter: Duellist, ground: Terrain3D) -> void:
 	var from: float = 36.0 / 30.0 if _feinting else 1.0
 	rig.act(&"feint" if _feinting else &"punch", from + 0.133 * smoothstep(0.0, 0.2, elapsed), delta)
-	_go(_direction, delta * 4.0, ground)
+	_go(_direction, delta * SWEEP_SPEED, ground)
 	if elapsed < DROP:
 		return
 	_opening(1.65 if life <= LAST_STAND else 1.35)
@@ -762,4 +776,5 @@ func _people() -> Array[RID]:
 func _enter(next: Phase) -> void:
 	phase = next
 	elapsed = 0.0
+	_held = _held and next == Phase.SWEEP
 	phase_changed.emit(next)

@@ -25,6 +25,8 @@ const ROLL: DodgeMove = preload("res://data/combat/roll.tres")
 
 ## How far the stick may be off its middle and still count as left alone.
 const STICK_SLACK: float = 0.2
+## Half how wide the player is, for how near something in the road stops them.
+const BODY: float = 0.3
 
 ## The hop to either side.
 @export var sidehop: DodgeMove = SIDEHOP
@@ -90,20 +92,29 @@ func try_dodge() -> bool:
 			var runner: Stumpback = foe as Stumpback
 			var aside: Vector3 = Vector3.ZERO if runner == null \
 					else runner.side_step(_player.global_position)
+			if not aside.is_zero_approx() and ring > 0.0:
+				aside = _open_side(aside)
 			if not aside.is_zero_approx():
 				# Straight back is along its line, where it only runs you down.
 				kind = Kind.SIDEHOP_RIGHT if aside.dot(right_of(forward)) > 0.0 \
 						else Kind.SIDEHOP_LEFT
 				way = aside
-	if _detector.duelling and kind == Kind.BACKFLIP and not _has_room(way, backflip):
-		# With your back to the edge or a stump a flip goes nowhere and you're caught every
-		# time (#997): hop to whichever side has the room instead.
-		var side: Vector3 = right_of(forward)
-		var to_right: bool = _room_to(side) >= _room_to(-side)
-		kind = Kind.SIDEHOP_RIGHT if to_right else Kind.SIDEHOP_LEFT
-		way = side if to_right else -side
+	# Away from the foe in a set ring, with too little room to get clear: hop aside (#997).
+	var escape: Vector3 = Vector3.ZERO
+	if _detector.duelling and ring > 0.0 and kind in [Kind.BACKFLIP, Kind.ROLL]:
+		escape = _escape(kind, way)
+	if not escape.is_zero_approx():
+		kind = Kind.SIDEHOP_RIGHT if escape.dot(right_of(_player.combat_forward())) > 0.0 \
+				else Kind.SIDEHOP_LEFT
+		way = escape
 	if kind == Kind.NONE or not _player.dodge(move_for(kind), way):
 		return false
+	if not escape.is_zero_approx():
+		# A hop keeps you as near as you were, so it mustn't turn after you: as safe as the
+		# flip it stands in for, however early it's pressed.
+		var held: Stumpback = _foe() as Stumpback
+		if held != null:
+			held.hold_aim()
 	if _duellist != null:
 		_duellist.combo.reset()
 	return true
@@ -178,28 +189,68 @@ static func right_of(facing: Vector3) -> Vector3:
 	return flat.cross(Vector3.UP)
 
 
-# Whether [param move] made [param way] would get all of its distance: inside the ring, and
-# nothing in the road.
-func _has_room(way: Vector3, move: DodgeMove) -> bool:
-	var from: Vector3 = _player.global_position
-	var to: Vector3 = from + way * move.speed * move.seconds
-	if ring > 0.0 and LockOn.flat_distance(ring_middle, to) > ring:
-		return false
+# The side to hop to instead of going [param way], or nothing if [param way] will do: it points
+# at the foe, there's room enough along it, or neither side is any better.
+func _escape(kind: Kind, way: Vector3) -> Vector3:
+	var foe: Node3D = _foe()
+	if foe == null:
+		return Vector3.ZERO
+	var ahead: Vector3 = Duellist.flat_direction(_player.global_position, foe.global_position)
+	if way.dot(ahead) > -0.5:
+		return Vector3.ZERO
+	var move: DodgeMove = move_for(kind)
+	var runner: Stumpback = foe as Stumpback
+	var needed: float = move.speed * move.seconds
+	if runner != null:
+		needed = minf(needed, runner.room_needed(_player.global_position))
+	var room: float = minf(_ring_room(way), _road_room(way, needed))
+	if room >= needed:
+		return Vector3.ZERO
+	var side: Vector3 = right_of(ahead)
+	var hop: float = sidehop.speed * sidehop.seconds
+	# A stump or a stone first; then the side that keeps further off the edge, which only slides
+	# you along it.
+	var right: float = _road_room(side, hop)
+	var left: float = _road_room(-side, hop)
+	if is_equal_approx(right, left):
+		right = _ring_room(side)
+		left = _ring_room(-side)
+	var best: Vector3 = side if right >= left else -side
+	return best if _road_room(best, hop) > room else Vector3.ZERO
+
+
+# [param aside] out of a run's way, or the other side if a stump or a stone would stop the hop
+# before it got you clear and that side lets you get further (#997).
+func _open_side(aside: Vector3) -> Vector3:
+	var hop: float = sidehop.speed * sidehop.seconds
+	var room: float = _road_room(aside, hop)
+	if room < Stumpback.SHOULDERS + BODY and _road_room(-aside, hop) > room:
+		return -aside
+	return aside
+
+
+# How far [param way] you could go before something in the road, up to [param most].
+func _road_room(way: Vector3, most: float) -> float:
+	var from: Vector3 = _player.global_position + Vector3.UP * 0.5
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-			from + Vector3.UP * 0.5, to + Vector3.UP * 0.5, Stumpback.WALLS, [_player.get_rid()])
+			from, from + way * (most + BODY), Stumpback.WALLS, [_player.get_rid()])
 	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(ray)
-	# A slope isn't in the road.
 	if hit.is_empty():
-		return true
+		return most
 	var normal: Vector3 = hit["normal"]
-	return absf(normal.y) >= 0.6
+	# A slope isn't in the road.
+	if absf(normal.y) >= 0.6:
+		return most
+	var at: Vector3 = hit["position"]
+	return clampf(LockOn.flat_distance(from, at) - BODY, 0.0, most)
 
 
-# How good a side is to hop to: nothing in the road comes first, then nearer the middle.
-func _room_to(way: Vector3) -> float:
-	var to: Vector3 = _player.global_position + way * sidehop.speed * sidehop.seconds
-	var clear: float = 100.0 if _has_room(way, sidehop) else 0.0
-	return clear - (LockOn.flat_distance(ring_middle, to) if ring > 0.0 else 0.0)
+# How far [param way] you could go before the edge of the ring.
+func _ring_room(way: Vector3) -> float:
+	var out: Vector3 = _player.global_position - ring_middle
+	out.y = 0.0
+	var along: float = out.dot(way)
+	return maxf(0.0, sqrt(maxf(0.0, along * along - out.length_squared() + ring * ring)) - along)
 
 
 # What you're fighting: what you're locked on to, or else the nearest thing you could be.

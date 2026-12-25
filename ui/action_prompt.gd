@@ -206,6 +206,20 @@ static func button_name(action: StringName, on: Device) -> String:
 	return key_name if key_name != "?" else wheel
 
 
+## The colour a controller's face button is lettered in.
+static func pad_colour(binding: String) -> Color:
+	match binding:
+		"X":
+			return Color("93d1ff")
+		"B":
+			return Color("ff947c")
+		"A":
+			return Color("a6dfa5")
+		"Y":
+			return Color("ffdc79")
+	return HearthUI.IVORY
+
+
 ## A short name for a mouse button.
 static func mouse_button_name(index: MouseButton) -> String:
 	match index:
@@ -289,13 +303,7 @@ func _present(row: Label, action: StringName, words: String) -> void:
 		var cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS,
 				7 if round_key else 3, 1)
 		key.add_theme_stylebox_override(&"normal", cap)
-		var colour: Color = HearthUI.IVORY
-		if round_key:
-			match binding:
-				"X": colour = Color("93d1ff")
-				"B": colour = Color("ff947c")
-				"A": colour = Color("a6dfa5")
-				"Y": colour = Color("ffdc79")
+		var colour: Color = pad_colour(binding) if round_key else HearthUI.IVORY
 		key.add_theme_color_override(&"font_color", colour)
 		var width: float = HearthUI.BODY.get_string_size(binding, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if round_key else 7)), KEY_HEIGHT)

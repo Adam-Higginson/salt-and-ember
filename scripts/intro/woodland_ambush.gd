@@ -78,6 +78,10 @@ var _cuts: int = 0
 ## Blows taken one after another, and swings that bounced off it: what Clem says more about.
 var _caught_in_a_row: int = 0
 var _glances: int = 0
+# A swing has bounced and Clem has yet to say so.
+var _glance_due: bool = false
+# Whether you dodged before its eyes flashed, this time its fist is up.
+var _early: bool = false
 ## Whether you've locked on and whether a cut has counted, in this attempt.
 var _faced: bool = false
 var _struck: bool = false
@@ -369,6 +373,10 @@ func _begin_duel(again: bool = false) -> void:
 	_cuts = 0
 	_caught_in_a_row = 0
 	_glances = 0
+	_glance_due = false
+	_early = false
+	if not _player.dodged.is_connected(_dodged):
+		_player.dodged.connect(_dodged)
 	_faced = false
 	_struck = false
 	if _losses_in != VoyageSlots.current:
@@ -428,19 +436,31 @@ func hud_hint_action() -> StringName:
 	return _hint_action
 
 
+## Whether what it says wants acting on this instant, so the keycap jumps out.
+func hud_hint_urgent() -> bool:
+	return beat == Beat.DUEL and enemy.lock_sign() == LockOn.Sign.DODGE
+
+
 func _count_cut(_foe: Node3D, _killed: bool, _cut: KnifeCut) -> void:
 	_cuts += 1
 	_struck = true
 	_glances = 0
+	_glance_due = false
 
 
 # Swinging at it while it can't be hurt: say so, once it's clearly not an accident.
 func _bounced(_foe: Node3D) -> void:
-	if beat != Beat.DUEL:
+	# A cut still falling as it gets up isn't somebody who hasn't understood.
+	if beat != Beat.DUEL or enemy.phase == Stumpback.Phase.RISE:
 		return
 	_glances += 1
-	if _glances >= 2:
-		coach.tell(&"briar_glance")
+	_glance_due = _glances >= 2
+
+
+func _dodged(_move: DodgeMove) -> void:
+	if beat == Beat.DUEL and enemy.phase == Stumpback.Phase.WIND \
+			and enemy.lock_sign() != LockOn.Sign.DODGE:
+		_early = true
 
 
 func _retry() -> void:
@@ -505,6 +525,10 @@ func _guide(delta: float) -> void:
 			coach.tell(&"briar_watch")
 		if _astray > ASTRAY and not coach.is_busy():
 			coach.tell(&"briar_face")
+	# Never across a warning: it waits until nothing is coming.
+	if sizing_up and _glance_due and not coach.is_busy():
+		_glance_due = false
+		coach.tell(&"briar_glance")
 	if now != _sign:
 		if _sign == LockOn.Sign.STRIKE:
 			# Too late to cut it now, so don't go on saying so.
@@ -520,7 +544,8 @@ func _guide(delta: float) -> void:
 	# There's room for two. While it's open, cutting is one of them, facing it or not.
 	if not locked and now == LockOn.Sign.STRIKE and _cuts < CUTS_LEARNT:
 		prompts[&"use_tool"] = "Cut"
-	if not locked:
+	# Once, not in the corner and above the toolbar both.
+	if not locked and hud_hint() != "Face it":
 		prompts[&"lock_on"] = "Face it"
 	if _learning(Stumpback.Attack.PUNCH) or _learning(Stumpback.Attack.CHARGE):
 		prompts[&"interact"] = "Dodge"
@@ -560,6 +585,8 @@ func _get_clear() -> void:
 
 
 func _watch_it(phase: Stumpback.Phase) -> void:
+	if phase == Stumpback.Phase.WIND:
+		_early = false
 	if phase == Stumpback.Phase.PAW and _learning(Stumpback.Attack.CHARGE):
 		coach.tell(&"briar_paw")
 
@@ -571,10 +598,12 @@ func _answered(attack: Stumpback.Attack, caught: bool) -> void:
 	if caught:
 		# Still being hit, so nothing about getting out of the way has been said enough (#997).
 		coach.again([&"briar_punch", &"briar_charge", &"briar_hit", &"briar_run_down",
-				&"briar_late"])
+				&"briar_now", &"briar_late"])
 	if attack == Stumpback.Attack.PUNCH:
 		if caught:
-			coach.tell(&"briar_late" if _caught_in_a_row >= 2 else &"briar_hit")
+			# "Not too soon" is only for somebody who was.
+			var told: StringName = &"briar_now" if _caught_in_a_row >= 2 else &"briar_hit"
+			coach.tell(&"briar_late" if _early else told)
 		elif _cuts < CUTS_LEARNT:
 			coach.tell(&"briar_stuck")
 	elif caught:
