@@ -62,8 +62,8 @@ func _check_going_over(look: PlayerLook.Body) -> void:
 	await get_tree().physics_frame
 	for child: Node in model.skeleton.get_children():
 		assert_bool(child is HandHold and not child.is_queued_for_deletion()).is_false()
-	if not _moves_the_fingers(model, LadderClimb.OVER):
-		return  # A clip from before the hands were made: nothing to hold it to.
+	assert_bool(_moves_the_fingers(model, LadderClimb.OVER)) \
+			.override_failure_message("Climb_Over leaves the fingers as the ladder had them").is_true()
 	var skeleton: Skeleton3D = model.skeleton
 	var worst: Array[float] = [0.0]
 	var measure: Callable = func() -> void:
