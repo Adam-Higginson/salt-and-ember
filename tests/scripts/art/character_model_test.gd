@@ -670,6 +670,30 @@ func test_the_player_finds_a_face_with_the_art_and_none_without() -> void:
 		assert_object(FacePerformer.of(player)).is_null()
 
 
+# The character shader counts any bind from 64 up on a twin's body as hair on
+# the head, as its mask of face bones ends there. The shader itself can't be
+# run here; this holds what it takes for granted, where the art is.
+func test_past_the_shaders_face_mask_a_twin_has_only_hair() -> void:
+	CharacterModel.packs_enabled = true
+	for look: PlayerLook.Body in [PlayerLook.Body.BOY, PlayerLook.Body.GIRL]:
+		Game.set_look(look)
+		var player: Player3D = new_player_3d_on_floor()
+		var model: CharacterModel = _model(player)
+		scene_runner(player.get_parent())
+		if not _twin_art_here(model):
+			continue
+		var past: int = 0
+		for node: Node in model.skeleton.find_children("*", "MeshInstance3D", true, false):
+			var skin: Skin = (node as MeshInstance3D).skin
+			if skin == null:
+				continue
+			for bind: int in range(64, skin.get_bind_count()):
+				past += 1
+				assert_str(String(skin.get_bind_name(bind))).starts_with(HairRig.BONE_PREFIX)
+		# The hair is rigged and does reach past the mask.
+		assert_int(past).is_greater(0)
+
+
 func test_the_kids_change_outfit_by_name() -> void:
 	var boy: CharacterParts = load("res://data/characters/kid_boy.tres") as CharacterParts
 
