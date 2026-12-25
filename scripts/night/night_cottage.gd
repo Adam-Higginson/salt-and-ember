@@ -35,8 +35,15 @@ const INSIDE: Vector3 = Vector3(0.53, 0.02, -3.05)
 const LEAVING_EYE: Vector3 = Vector3(-0.55, 1.72, 0.75)
 const LEAVING_TARGET: Vector3 = Vector3(0.5, 1.02, -3.8)
 # Where she stands to open the door, and just past it, where she turns to pull it shut.
-const AT_DOOR: Vector3 = Vector3(0.7, 0.02, -3.4)
-const ON_STEP: Vector3 = Vector3(0.72, 0, -4.45)
+# Where Nell stands to take the ring on the front door: their right hand, as
+# DOOR_CLIP holds it out DOOR_HAND_SECONDS in, is on it.
+const AT_DOOR: Vector3 = Vector3(0.17, 0.02, -3.6)
+const DOOR_CLIP: StringName = &"Talk_with_Right_Hand_Open"
+const DOOR_HAND_SECONDS: float = 0.52
+# Off into the rain: down the steps and away, left of the flower pots, which hide
+# whoever walks behind them.
+const WAY_OUT: Array[Vector3] = [Vector3(0.65, 0, -4.6), Vector3(0.6, 0, -6.0),
+		Vector3(1.0, 0, -9.0)]
 const NELL_EYE: Vector3 = Vector3(-0.55, 1.3, -2.05)
 const THRESHOLD: Vector3 = Vector3(0.7, 0.02, -3.94)
 const KITCHEN: Vector3 = Vector3(-2.11, 0.03, -2.25)
@@ -344,18 +351,26 @@ func _left_behind(previous: Camera3D) -> void:
 	await _stage.say(&"whatever")
 	await _wait(0.7)
 	_stage.shot(LEAVING_EYE, LEAVING_TARGET, 50.0)
-	# Up to the door, open it, out into the rain, and pull it to behind her (#995).
+	# Up to the door, a hand to the ring, out into the rain and gone (#995).
 	_stage.send(_nell, PackedVector3Array([AT_DOOR]), 1.3, Vector3.FORWARD)
-	await _wait(0.6)
+	while _nell_walk.is_walking:
+		await get_tree().process_frame
+	await _wait(0.2)
+	await _reach_for_the_door()
 	await _stage.latch()
 	_stage.open_door()
 	_sound(GUST, -6.0, 1.42)
 	_stage.storm.strike(1.0, -7.0)
-	await _wait(0.6)
-	_stage.send(_nell, PackedVector3Array([THRESHOLD]), 1.3)
-	await _wait(0.5)
-	_stage.send_outside(_nell, PackedVector3Array([ON_STEP]), 1.0, Vector3.BACK)
-	await _wait(1.9)
+	# The ring swings away with the door, so their hand comes back off it.
+	(_nell.get_node(^"Animator") as CrewAnimator).release_pose()
+	await _wait(0.8)
+	_stage.send(_nell, PackedVector3Array([Vector3(0.5, 0.02, -3.65), THRESHOLD]), 1.2)
+	while _nell_walk.is_walking:
+		await get_tree().process_frame
+	_stage.send_outside(_nell, PackedVector3Array(WAY_OUT), 1.2)
+	await _wait(3.0)
+	# The wind takes it and bangs it to behind them.
+	_sound(GUST, -4.0, 1.2)
 	await _stage.shut_door()
 	set_process(false)
 	_nell_walk.stop()
@@ -375,6 +390,15 @@ func _left_behind(previous: Camera3D) -> void:
 	_stage.put(_player, KITCHEN, INSIDE)
 	_stage.put(_clem, Vector3(-1.35, 0.03, -2.2), INSIDE)
 	previous.make_current()
+
+
+# Their hand out to the ring, held there while the latch lifts.
+func _reach_for_the_door() -> void:
+	if not (_nell.get_node(^"Animator") as CrewAnimator).direct(DOOR_CLIP, &"hold"):
+		return
+	await _wait(DOOR_HAND_SECONDS)
+	for found: Node in _cook.find_children("*", "AnimationPlayer", true, false):
+		(found as AnimationPlayer).pause()
 
 
 func _hold_lamp() -> void:
