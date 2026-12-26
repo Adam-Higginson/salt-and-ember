@@ -148,8 +148,12 @@ func _over(foot: Foot) -> float:
 
 # Up first and then over when climbing, over first and then down when not.
 func _rise(foot: Foot) -> float:
-	return smoothstep(0.0, 0.7, foot.through) if foot.to.y > foot.from.y \
-			else smoothstep(0.3, 1.0, foot.through)
+	if foot.to.y > foot.from.y:
+		return smoothstep(0.0, 0.7, foot.through)
+	# Running down a gentle flight it drops sooner, or it passes under the hips
+	# folded right up and the knee whips it out to land.
+	var sooner: bool = _hurried and flight.steepness() < 30.0
+	return smoothstep(0.1 if sooner else 0.3, 1.0, foot.through)
 
 
 func _go(moved: float, facing: Vector3, speed: float) -> void:
