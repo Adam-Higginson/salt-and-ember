@@ -4,6 +4,7 @@ extends GameTestSuite
 ## of the steps and however somebody goes over them.
 
 const Gait = preload("res://scripts/player/stair_gait.gd")
+const BACK_LANDING: PackedScene = preload("res://scenes/props/home/back_landing.tscn")
 const TICK: float = 1.0 / 60.0
 
 ## A cottage's stairs, a ship's steep ones and long shallow garden steps.
@@ -228,3 +229,15 @@ func _flight(size: Vector2) -> StairFlight:
 	flight.landing_height = size.x * 15.0
 	flight.width = 4.0
 	return flight
+
+
+# The long climb behind the house was a hair too steep to be one of these, and the
+# knees snapped straight on every step down it.
+func test_every_outdoor_flight_is_a_gentle_one() -> void:
+	var landing: Node = auto_free(BACK_LANDING.instantiate())
+	var flights: Array[Node] = landing.find_children("*", "StairFlight", true, false)
+	assert_array(flights).is_not_empty()
+	for found: Node in flights:
+		var flight: StairFlight = found as StairFlight
+		assert_float(flight.steepness()).override_failure_message(
+				"%s is %.1f degrees" % [flight.name, flight.steepness()]).is_less(Gait.GENTLE)

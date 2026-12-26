@@ -43,7 +43,7 @@ const REACH: float = 0.69
 const ASTRAY: float = 0.3
 ## Flights flatter than this, in degrees, are gentle: a step reaches far ahead
 ## as well as down. A cottage's and a ship's are steeper.
-const GENTLE: float = 30.0
+const GENTLE: float = 32.0
 
 
 class Foot:
