@@ -35,6 +35,10 @@ var device: ActionPrompt.Device:
 		return _device
 
 var _prompting: bool = false
+# What is up, to be written again if the player changes device while it's showing.
+var _words: String = ""
+var _names_interact: bool = false
+var _asks: StringName = &"interact"
 var _tween: Tween = null
 var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 
@@ -55,18 +59,31 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton:
+	var before: ActionPrompt.Device = _device
+	# Only a press says which device is in hand: letting a key go doesn't.
+	if (event is InputEventKey or event is InputEventMouseButton) \
+			and event.is_pressed() and not event.is_echo():
 		_device = ActionPrompt.Device.KEYBOARD_MOUSE
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(
 			(event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
 		_device = ActionPrompt.Device.PAD
+	if _device != before and _prompting and _names_interact:
+		_label.text = prompt_text(_words, true, _device, _asks)
 
 
 ## Shows [param words] after a moment. With [param names_interact], the
-## Interact button's name goes first: "[E] Take his hand".
-func show_prompt(words: String, names_interact: bool = false) -> void:
+## Interact button's name goes first: "[E] Take his hand". [param asks] is the
+## action to name, if it isn't Interact.
+func show_prompt(words: String, names_interact: bool = false, asks: StringName = &"interact") -> void:
 	_prompting = true
-	_label.text = prompt_text(words, names_interact, _device)
+	_words = words
+	_names_interact = names_interact
+	_asks = asks
+	# The HUD has been watching since before this prompt was made.
+	var hud: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
+	if hud != null:
+		_device = hud.device
+	_label.text = prompt_text(words, names_interact, _device, asks)
 	_label.modulate.a = 0.0
 	show()
 	_tween = _new_tween()
@@ -99,10 +116,11 @@ func shown_text() -> String:
 
 ## The words of a prompt: [param words], after the Interact button's name on
 ## device [param on] if [param names_interact].
-static func prompt_text(words: String, names_interact: bool, on: ActionPrompt.Device) -> String:
+static func prompt_text(words: String, names_interact: bool, on: ActionPrompt.Device,
+		asks: StringName = &"interact") -> String:
 	if not names_interact:
 		return words
-	return "[%s] %s" % [ActionPrompt.button_name(&"interact", on), words]
+	return "[%s] %s" % [ActionPrompt.button_name(asks, on), words]
 
 
 # Puts the words where they belong: higher while raised.
