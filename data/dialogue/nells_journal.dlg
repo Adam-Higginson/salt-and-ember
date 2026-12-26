@@ -197,8 +197,8 @@ twin: We'll all go.
 ~ board
 ? not home_supper_cut and not has_chefs_knife
 -> knife
-? not home_supper_cut and has_chain_launchers
-nell: I'll see Tom gets the launchers and his net back, love.
+? not home_supper_cut and has_landing_net
+nell: I'll see Tom gets his net back, love.
 ? not home_supper_cut
 nell: I'll have that spice for the stock. Take your time with the fish, love. Your grandad always let the weight of the knife do the work. I'll see to the fire.
 ? not home_supper_cut

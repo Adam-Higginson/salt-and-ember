@@ -687,7 +687,7 @@ Open `scenes/prototype/intro/cove_shore.tscn` for what stands about there: the b
 
 1. **Move a prop:** drag it anywhere. Only its place across the ground matters, except the **Boards**, which stay at the height you give them.
 2. **Move the fish:** select **Shoal** or **Mackerel** in `fishing_cove.tscn`. **Home** is across and out to sea from the shoreline, **Roam** how far they wander.
-3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Tick **Handed Over** if somebody gives it in a conversation instead, by setting the tool's flag (Tom does both of his). Add the tool to `data/catalog.tres` too, or a loaded game won't give it back.
+3. **Lend another tool:** use a **LentTool** (`net_rack.tscn` is one). Set its **Tool**, what it's **Called**, and the two sections of `look.dlg` for looking at it and taking it. Tick **Handed Over** if somebody gives it in a conversation instead, by setting the tool's flag (Tom does both of his). Add the tool to `data/catalog.tres` too, or a loaded game won't give it back. **Back At** is the story flag at which it's taken back off you and hung up again: cooking starting, unless you say otherwise (the launchers say bedtime).
 4. **Where the stream meets the beach:** on the island's **Stream**, **Runnel** is how many metres at the end run thinly over the sand.
 5. **Something a shop shouldn't buy without end:** tick **Only Its Own** on the shop's want.
 6. **Try it:** start at the beat **Home: Nell asks for the thyme**, go in and talk to Nell, bring Tom's crab pots in so that he lends you the net, then go through the gap by his stall.

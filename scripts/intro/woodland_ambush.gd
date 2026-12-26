@@ -375,6 +375,8 @@ func _begin_duel(again: bool = false) -> void:
 	_previous.make_current()
 	_walk.hud.visible = _hud_visible
 	_player.controls_enabled = true
+	# You may walk in with the launchers still up (#1060).
+	_player.toolbar.select_knife()
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
 	_learnt.clear()
