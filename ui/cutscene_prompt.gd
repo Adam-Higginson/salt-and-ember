@@ -60,7 +60,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var before: ActionPrompt.Device = _device
-	if event is InputEventKey or event is InputEventMouseButton:
+	# Only a press says which device is in hand: letting a key go doesn't.
+	if (event is InputEventKey or event is InputEventMouseButton) \
+			and event.is_pressed() and not event.is_echo():
 		_device = ActionPrompt.Device.KEYBOARD_MOUSE
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(
 			(event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
