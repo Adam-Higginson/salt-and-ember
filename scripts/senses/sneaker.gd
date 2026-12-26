@@ -1,7 +1,7 @@
 class_name Sneaker
 extends Node3D
-## Sneaking and noise (#873). C crouches and stands up again;
-## on a controller, easing the stick gently is enough. Everything the player
+## Sneaking and noise (#873). C, or a click of the left stick on a controller, crouches and
+## stands up again; easing the stick gently creeps too. Everything the player
 ## does makes a noise that carries so many metres, and anything with ears in
 ## [constant EARS] hears it if it's that near.
 ##
@@ -43,12 +43,6 @@ static func noise(tree: SceneTree, at: Vector3, metres: float) -> void:
 
 
 func _ready() -> void:
-	# Added only where there is a Sneaker, so everywhere else the controls are as they were.
-	if not InputMap.has_action(ACTION):
-		InputMap.add_action(ACTION)
-		var key: InputEventKey = InputEventKey.new()
-		key.physical_keycode = KEY_C
-		InputMap.action_add_event(ACTION, key)
 	player.landed.connect(func(drop: float, _from: Vector3) -> void:
 		if drop > 0.4:
 			burst(LAND * (0.5 if is_sneaking() else 1.0)))
