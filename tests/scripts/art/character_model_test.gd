@@ -1615,7 +1615,7 @@ func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> voi
 			assert_bool(joint in ["Hips", "Root"] or joint.ends_with("Leg")
 					or joint.ends_with("Foot") or joint.ends_with("Toes")).is_false()
 			assert_int(clip.track_get_type(track)).is_equal(Animation.TYPE_ROTATION_3D)
-			if key in [&"walk", &"run"]:
+			if key in [&"walk", &"run", &"run_knife", &"sprint_knife"]:
 				var start: Quaternion = clip.rotation_track_interpolate(track, 0.0)
 				assert_float(start.angle_to(clip.rotation_track_interpolate(track, 1.0))) \
 						.is_less(0.001)

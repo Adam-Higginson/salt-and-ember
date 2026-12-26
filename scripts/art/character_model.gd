@@ -957,7 +957,13 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 		if pose == Pose.WALK and _animator.is_playing():
 			var length: float = maxf(0.001, _animator.current_animation_length)
 			var cycle: float = _animator.current_animation_position / length
-			layer.sample(&"run" if is_running() else &"walk", cycle, 1.0 - layer.guard_weight)
+			var gait: StringName = &"run" if is_running() else &"walk"
+			# With the knife out it rides low, the blade ahead: swung like an empty hand, it points
+			# at their own throat.
+			if is_running() and _on_stairs() <= 0.0 and _duellist != null \
+					and _duellist.knife.visible:
+				gait = &"sprint_knife" if is_sprinting() else &"run_knife"
+			layer.sample(gait, cycle, 1.0 - layer.guard_weight)
 		layer.sample(&"guard", 0.0, layer.guard_weight)
 		if _landing_left > 0.0:
 			layer.sample(&"land", 0.0, bend)
