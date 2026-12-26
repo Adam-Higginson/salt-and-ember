@@ -423,6 +423,12 @@ func _open_by_hand() -> void:
 	var pulling: bool = false
 	var t: float = 0.0
 	var length: float = _cook.clip_length(DoorPull.CLIP)
+	# Once their bones are posed, so the ring is never a frame behind the hand.
+	var into_hand: Callable = func() -> void:
+		var frame: Node3D = ring.get_parent() as Node3D
+		DoorPull.turn_ring(ring, rest, t,
+				frame.to_local(DoorPull.hook_of(_cook.skeleton)))
+	_cook.skeleton.skeleton_updated.connect(into_hand)
 	while t < length - 0.02:
 		await get_tree().physics_frame
 		# physics_frame still fires while the game is paused.
@@ -431,7 +437,6 @@ func _open_by_hand() -> void:
 		t = minf(maxf(t + get_physics_process_delta_time(), _cook.clip_time()), length)
 		_nell.global_position = _house.to_global(
 				DoorPull.STAND + DoorPull.STEP_BACK * DoorPull.pulled(t))
-		DoorPull.turn_ring(ring, rest, t)
 		if not latched and t >= DoorPull.LATCH_AT:
 			latched = true
 			_stage.latch()
@@ -445,6 +450,7 @@ func _open_by_hand() -> void:
 		elif t >= DoorPull.LET_GO and pulling:
 			pulling = false
 			_stage.facade.swing_door(true)
+	_cook.skeleton.skeleton_updated.disconnect(into_hand)
 	ring.transform = rest
 	_nell.reset_physics_interpolation()
 	animator.release_pose()
