@@ -188,6 +188,9 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
 ]
+## Down to something low, or in towards something at chest height, to pick it up
+## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
+const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
 const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope"]
@@ -2834,7 +2837,8 @@ static func _first_place(clip: Animation, rig: Skeleton3D, motion: float) -> Vec
 # frame, so nobody shuffles into another stance to jump, and it ends where it began.
 # The arms are only eased that way at each end: in between they're as they were made,
 # or a hand put up by the face would end somewhere else on everybody.
-static func _from_own_stance(move: Animation, idle: Animation) -> void:
+# [param leaves] is how long the arms take to leave their own way, in seconds.
+static func _from_own_stance(move: Animation, idle: Animation, leaves: float = 0.2) -> void:
 	for source: int in idle.get_track_count():
 		var type: Animation.TrackType = idle.track_get_type(source)
 		if idle.track_get_key_count(source) == 0 \
@@ -2858,7 +2862,7 @@ static func _from_own_stance(move: Animation, idle: Animation) -> void:
 				var own: Quaternion = (stands * from.inverse() * now).normalized()
 				if arm:
 					var time: float = move.track_get_key_time(track, key)
-					own = now.slerp(own, _eased_to_own(time, move.length))
+					own = now.slerp(own, _eased_to_own(time, move.length, leaves))
 				move.track_set_key_value(track, key, own)
 			else:
 				var at: Vector3 = idle.track_get_key_value(source, 0)
@@ -2877,8 +2881,8 @@ static func _is_arm(path: NodePath) -> bool:
 
 
 # How far the arms are the person's own at [param time]: wholly at each end of the clip.
-static func _eased_to_own(time: float, length: float) -> float:
-	var near: float = maxf(1.0 - time / 0.2, 1.0 - (length - time) / 0.4)
+static func _eased_to_own(time: float, length: float, leaves: float) -> float:
+	var near: float = maxf(1.0 - time / leaves, 1.0 - (length - time) / 0.4)
 	return smoothstep(0.0, 1.0, clampf(near, 0.0, 1.0))
 
 
@@ -2954,6 +2958,12 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				_sway_over(pulled, bob, skeleton)
 				_close_loop(pulled, LOOP_CLOSE_SECONDS)
 	if library.has_animation(&"Idle"):
+		for move: StringName in FROM_STANDING:
+			if library.has_animation(move):
+				var moved: Animation = library.get_animation(move)
+				var sway: Array[Transform3D] = _hip_sway(moved)
+				_from_own_stance(moved, library.get_animation(&"Idle"), 0.45)
+				_sway_over(moved, sway, skeleton)
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):
 				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))
