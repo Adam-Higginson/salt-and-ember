@@ -264,7 +264,7 @@ script = ExtResource("6_j17j4")
 transform = Transform3D(-7.74, 0, 6.66, 0, 11.38, 0, -6.66, 0, -7.74, 42.6, 25.17, 74.87)
 
 [node name="TreeWindbent_02" parent="Objects/Trees" unique_id=465973399 instance=ExtResource("7_34v4g")]
-transform = Transform3D(-12.376303, 0, 6.85891, 0, 11.791519, 0, -6.85891, 0, -12.376303, -11, 43.11889, 72)
+transform = Transform3D(-12.376303, 0, 6.85891, 0, 11.791519, 0, -6.85891, 0, -12.376303, -11, 42.39889, 72)
 
 [node name="TreeWindbent_03" parent="Objects/Trees" unique_id=1120183662 instance=ExtResource("7_34v4g")]
 transform = Transform3D(-11.496055, 0, 6.1394506, 0, 10.86061, 0, -6.1394506, 0, -11.496055, 11, 42.96908, 67)
@@ -1153,7 +1153,7 @@ transform = Transform3D(-0.76574814, 0, -0.6431406, 0, 1, 0, 0.6431406, 0, -0.76
 transform = Transform3D(0.9064482, 0, -0.42231706, 0, 1, 0, 0.42231706, 0, 0.9064482, 10.3, 35.6, 92.95)
 
 [node name="Lamp14" parent="Lamps" unique_id=1355615818 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, -6.8, 32.3, 53.2)
+transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, -6.8, 32.24, 53.2)
 
 [node name="Lamp15" parent="Lamps" unique_id=1672040624 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.64284277, 0, -0.7659981, 0, 1, 0, 0.7659981, 0, -0.64284277, -14.5, 34.5, 57.5)

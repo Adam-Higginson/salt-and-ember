@@ -17,6 +17,7 @@ const PERFORMANCES: Dictionary[StringName, String] = {
 	&"Sitting_Enter": "Sitting down",
 	&"Sitting_Idle": "Sitting idle",
 	&"Sitting_Exit": "Standing up",
+	&"Sitting_Exit_Lap": "Standing up",
 }
 
 

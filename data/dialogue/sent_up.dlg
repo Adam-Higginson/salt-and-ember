@@ -1,0 +1,13 @@
+# Bedtime (#1060): Nell follows you in from the quay, sends you both up and goes back
+# down. TwinsBedtime plays it once, with Clem already on the way up the stairs.
+~ start
+@shot behind cut
+nell: There you are. Up you go, both of you. It's been a long day.
+- (Aren't you coming up?) -> coming
+
+~ coming
+nell: Not yet, love. There's the boats to see to. Into bed, and I'll look in on you.
+? has_chain_launchers
+nell: I'll run your gran's launchers back to Tom while you're sleeping.
+set home_sent_up
+-> END
