@@ -1094,7 +1094,11 @@ func _cleared() -> void:
 			part = Part.QUAY
 			_remind = 4
 			_keep()
+			# The banner is up, so they stand and listen: nothing else holds them here.
+			_player.reset_motion()
+			_player.controls_enabled = false
 			await Voice.talk(_walk.conversation, &"beacon_next")
+			_player.controls_enabled = true
 
 
 # The harbour walk has nothing left in it to fight, only to see.
