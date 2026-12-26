@@ -88,6 +88,7 @@ func _ready() -> void:
 	_voyage_page = PauseVoyagePage.new()
 	_voyage_page.theme = _system.theme
 	add_child(_voyage_page)
+	_voyage_page.refresh_glyphs()
 	move_child(_voyage_page, _crafts_page.get_index() + 1)
 	add_child(_keeper)
 	_voyage_page.save_asked.connect(_ask_to_save)
@@ -232,6 +233,9 @@ func refresh_glyphs() -> void:
 		return
 	(_tabs.get_node(^"PreviousHint") as Label).text = InputGlyphs.name_of(&"page_previous")
 	(_tabs.get_node(^"NextHint") as Label).text = InputGlyphs.name_of(&"page_next")
+	# The Voyage page is built after the first naming, and names its own then.
+	if _voyage_page != null:
+		_voyage_page.refresh_glyphs()
 
 
 ## Turns to [param wanted], unless it's the inventory and it's locked.

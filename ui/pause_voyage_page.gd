@@ -50,14 +50,21 @@ func _ready() -> void:
 	_row(column, [_quick_save, _quick_load])
 	_set_up(_save_tab, "SaveTab", "Save", show_saves.bind(true))
 	_set_up(_load_tab, "LoadTab", "Load", show_saves.bind(false))
-	_set_up(_quick_save, "QuickSave", "Quick save (F5)", quick_save_asked.emit)
-	_set_up(_quick_load, "QuickLoad", "Quick load (F9)", func() -> void:
+	_set_up(_quick_save, "QuickSave", "Quick save", quick_save_asked.emit)
+	_set_up(_quick_load, "QuickLoad", "Quick load", func() -> void:
 		load_asked.emit(VoyageKeeper.quick_file()))
 	_list.picked.connect(func(file: String, number: int) -> void:
 		if _saving:
 			save_asked.emit(file, number)
 		else:
 			load_asked.emit(file))
+
+
+## Adds the shortcut keys' pictures to the quick buttons. A controller has no
+## shortcut for either, so there they say only what they do.
+func refresh_glyphs() -> void:
+	_quick_save.text = "Quick save" + _shortcut(&"quick_save")
+	_quick_load.text = "Quick load" + _shortcut(&"quick_load")
 
 
 ## Shows the page. [param problem] is why you can't save now, or "" if you can.
@@ -91,6 +98,10 @@ func show_saves(saving: bool) -> void:
 	_allow(_quick_load, VoyageKeeper.has_quick_save())
 	if not _list.focus_row():
 		(_save_tab if saving else _load_tab).grab_focus()
+
+
+func _shortcut(action: StringName) -> String:
+	return "" if InputGlyphs.on_pad() else " %s" % InputGlyphs.name_of(action)
 
 
 func _row(column: VBoxContainer, buttons: Array[Button]) -> void:

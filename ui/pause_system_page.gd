@@ -137,7 +137,7 @@ func _add_interface_options() -> void:
 	lower.offset_bottom = 244
 	lower.offset_left = 70
 	lower.offset_right = 270
-	lower.add_theme_constant_override(&"separation", 1)
+	lower.add_theme_constant_override(&"separation", -2)
 	_steady.name = "SteadyHUD"
 	_contrast.name = "HighContrast"
 	_hud_fades.name = "HudFades"

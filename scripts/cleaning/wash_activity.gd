@@ -494,11 +494,14 @@ func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
 	# The words go by the last device used, as every prompt does.
 	var on_pad: bool = InputGlyphs.on_pad()
-	var bucket_key: String = InputGlyphs.trigger_name(false) if on_pad else InputGlyphs.mouse_button_name(MOUSE_BUTTON_RIGHT)
+	var bucket_key: String = InputGlyphs.trigger_name(false) if on_pad \
+			else InputGlyphs.mouse_button_name(MOUSE_BUTTON_RIGHT)
 	var wash: String = "Hold " + (InputGlyphs.trigger_name(true) if on_pad
 			else InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT))
-	var change: String = "%s / %s" % [InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER),
-			InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)] if on_pad else InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP)
+	var change: String = InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP)
+	if on_pad:
+		change = "%s / %s" % [InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER),
+				InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)]
 	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_region]
 	if in_game and not introductory and not brush:
 		position_hint = "left pane" if surface.next_region == 0 else "right pane"

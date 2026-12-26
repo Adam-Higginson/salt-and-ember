@@ -80,6 +80,10 @@ func test_no_font_of_the_games_has_letters_where_the_pictures_are() -> void:
 		var font: Font = load(path) as Font
 		assert_float(font.get_string_size(drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) \
 				.override_failure_message(path).is_equal_approx(expected, 0.5)
+	# Bubbles make a font of their own.
+	var bubble: Vector2 = SpeechBubble.words_font().get_string_size(drawn,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+	assert_float(bubble.x).is_equal_approx(expected, 0.5)
 
 
 func test_a_line_on_screen_is_renamed_when_another_pad_is_picked_up() -> void:

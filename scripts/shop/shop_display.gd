@@ -356,7 +356,9 @@ func set_selling(on: bool) -> void:
 
 
 func refresh_glyphs() -> void:
-	if _session == null:
+	# A thing on its way back may already be off the shelf's list, as the one spice
+	# is once bought. Browsing names the buttons afresh when it lands.
+	if _session == null or (_inspecting and _returning):
 		return
 	if _inspecting:
 		# What was just said about the trade stays.

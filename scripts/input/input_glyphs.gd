@@ -85,6 +85,8 @@ const _FONTS: PackedStringArray = [
 	"res://assets/fonts/title_font.tres",
 	"res://assets/fonts/IMFellEnglish-Regular.ttf",
 	"res://assets/fonts/Kalam-Regular.ttf",
+	# Speech bubbles are lettered from the file itself, not dialogue_font.tres.
+	"res://assets/fonts/VarelaRound-Regular.ttf",
 ]
 
 static var _device: Device = Device.KEYBOARD_MOUSE

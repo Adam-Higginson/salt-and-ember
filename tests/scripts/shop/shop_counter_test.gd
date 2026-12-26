@@ -93,6 +93,18 @@ func test_a_counter_with_no_shop_does_nothing() -> void:
 	assert_bool(_counter.is_open()).is_false()
 
 
+func test_another_pad_picked_up_just_after_a_buy_leaves_the_buttons_away() -> void:
+	_pockets.earn(_counter.shop.row_for(&"lamp_oil").price)
+	_counter.visit(_player)
+	_pick_up(&"lamp_oil")
+	_counter.display.trade()
+
+	_counter.display.refresh_glyphs()
+
+	assert_bool(_counter.display._accept.visible).is_false()
+	assert_bool(_counter.display._decline.visible).is_false()
+
+
 func test_buying_takes_the_coins_and_the_thing_and_leaves_a_gap() -> void:
 	var price: int = _counter.shop.row_for(&"lamp_oil").price
 	_pockets.earn(price + 2)
