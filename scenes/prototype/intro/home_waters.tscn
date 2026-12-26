@@ -53,6 +53,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/stage_cues.gd" id="851_stages"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
+[ext_resource type="Texture2D" uid="uid://cd0dd70wu7xtm" path="res://assets/placeholder/voyage/logo.png" id="1052_logo"]
 [ext_resource type="Script" uid="uid://bfp7sr6i1o6w4" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
 [ext_resource type="Shader" uid="uid://lc2bgb4783xs" path="res://shaders/logo_gradient.gdshader" id="101_logo_shader"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]
@@ -1770,7 +1771,7 @@ libraries/ = SubResource("AnimationLibrary_l25m6")
 [node name="CinematicMarks" type="Node3D" parent="." unique_id=1700000100]
 editor_description = "Marks the opening cinematic uses (see data/dialogue/opening_cinematic.dlg). Marks are Marker3Ds in group 'marks'; their -Z, the blue arrow, is the way they face."
 [node name="OpeningTitle" type="Control" parent="Screen" unique_id=1700000200]
-editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Titles fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the lettering; its four labels are the glow, the shadow and the text, as the title screen draws them."
+editor_description = "The game's name over the island reveal, in the opening cinematic. The timeline clip 'opening_title' on Titles fades it up, holds it and fades it out: open that clip to change when it appears and how long it lasts. Move or resize the Name child to move the painted logo."
 modulate = Color(1, 1, 1, 0)
 layout_mode = 3
 anchors_preset = 15
@@ -1792,72 +1793,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="GlowWide" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000202]
+[node name="Logo" type="TextureRect" parent="Screen/OpeningTitle/Name" unique_id=1700000206]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = 37.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
-theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.06)
-theme_override_constants/outline_size = 8
-theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 34
-text = "Salt and Ember"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="GlowNear" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000203]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.65, 0.27, 0)
-theme_override_colors/font_outline_color = Color(1, 0.65, 0.27, 0.12)
-theme_override_constants/outline_size = 3
-theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 34
-text = "Salt and Ember"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Shadow" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000204]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 1.0
-offset_top = 2.0
-offset_right = 1.0
-offset_bottom = 2.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.05, 0.03, 0.06, 0.6)
-theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 34
-text = "Salt and Ember"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Text" type="Label" parent="Screen/OpeningTitle/Name" unique_id=1700000205 node_paths=PackedStringArray("fade_root")]
-material = SubResource("LogoMaterial")
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = ExtResource("99_logo")
-theme_override_font_sizes/font_size = 34
-text = "Salt and Ember"
-horizontal_alignment = 1
-vertical_alignment = 1
-script = ExtResource("100_logo_label")
-fade_root = NodePath("../..")
+mouse_filter = 2
+texture = ExtResource("1052_logo")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Buoy" type="Marker3D" parent="Buoy" groups=["marks"]]
 editor_description = "The mark 'buoy' (#453): the row stage leans the lantern here."
