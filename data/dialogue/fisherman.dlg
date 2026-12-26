@@ -107,7 +107,7 @@ fisherman: Three coins as well. And hang on to the launchers till supper. The ri
 fisherman: Take my net, too. There's herring in close under the waterfall, and what you catch is yours.
 @hold_up landing_net away
 set has_landing_net
-narrator: You got *Tom's Net*! Hold *left click* or *B* to hold it out over the fish, and let go to scoop.
+narrator: You got *Tom's Net*! Hold *left click* or *RT* to hold it out over the fish, and let go to scoop.
 @put_away
 -> END
 

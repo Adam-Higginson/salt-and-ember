@@ -82,6 +82,9 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var knife_hand: StringName = &"knife"
 ## How far the knife's handle lies from the usual place in the palm, in the hand's own space.
 @export var knife_seat: Vector3 = Vector3.ZERO
+## The same for the other hand and the handle of a pan: fingers across its face, thumb behind.
+@export var pan_hand: StringName = &"pan"
+@export var pan_seat: Vector3 = Vector3.ZERO
 ## Its own painted style, for a model whose pictures are laid out differently
 ## from the rest of the cast. Empty means the shared one.
 @export var whole_style: CharacterStyle

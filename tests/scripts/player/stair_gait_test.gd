@@ -135,6 +135,36 @@ func test_only_a_long_flight_is_taken_in_a_quicker_patter_than_a_cottage_stair()
 			assert_float(Gait.pace_limit(flight, running) / stride).is_less_equal(most * 1.2 + 0.001)
 
 
+func test_a_change_of_pace_does_not_move_a_boot_that_is_mid_step() -> void:
+	# Garden steps, the gentlest, taken downwards.
+	var flight: StairFlight = _flight(_sizes[2])
+	var motion: Vector3 = Vector3(0.0, 0.0, 1.5)
+	for sprinting: bool in [false, true]:
+		var checked: int = 0
+		for ticks: int in range(20, 80):
+			var kept: Gait = Gait.new()
+			var changed: Gait = Gait.new()
+			var body: Vector3 = Vector3(0.0, 0.0, -flight.run() * 0.8)
+			body.y = flight.line_at(body)
+			for gait: Gait in [kept, changed]:
+				gait.begin(flight, body, body, body, -1.0)
+			for i: int in ticks + 1:
+				body += motion * TICK
+				body.y = flight.line_at(body)
+				kept.advance(TICK, body, Vector3.BACK, motion, sprinting)
+				changed.advance(TICK, body, Vector3.BACK, motion, sprinting != (i == ticks))
+			for side: int in 2:
+				# One that has only just lifted may go either way.
+				if kept.feet[side].down or kept.feet[side].through < 0.2:
+					continue
+				checked += 1
+				assert_vector(changed.spot(side)).override_failure_message(
+						"Sprint %s changed at tick %d: the boot went from %s to %s" % [sprinting,
+						ticks, kept.spot(side), changed.spot(side)]) \
+						.is_equal_approx(kept.spot(side), Vector3.ONE * 0.001)
+		assert_int(checked).is_greater(0)
+
+
 func _go_over(flight: StairFlight, speed: float, slant: float, down: bool) -> void:
 	var way: Vector3 = Vector3(slant, 0.0, 1.0 if down else -1.0).normalized()
 	var body: Vector3 = Vector3(-1.5 * slant, 0.0, -flight.run() - 0.4 if down else 0.4)
