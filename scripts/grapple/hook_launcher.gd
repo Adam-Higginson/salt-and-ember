@@ -57,6 +57,7 @@ var _flash: OmniLight3D = null
 var _from: Vector3 = Vector3.ZERO
 var _slack: float = 0.0
 var _purr: float = 0.0
+var _strike: CPUParticles3D
 var _quiet: float = 0.0
 
 
@@ -89,6 +90,12 @@ func _ready() -> void:
 	_sparks.initial_velocity_min = 4.0
 	_sparks.initial_velocity_max = 9.0
 	_sparks.gravity = Vector3(0, -12, 0)
+	_strike = _puff(13, 0.22, 0.075, SPARK)
+	_strike.top_level = true
+	_strike.spread = 165.0
+	_strike.initial_velocity_min = 1.5
+	_strike.initial_velocity_max = 4.2
+	_strike.gravity = Vector3.DOWN * 6.0
 	_flash = OmniLight3D.new()
 	_flash.light_color = SPARK
 	_flash.omni_range = 3.0
@@ -155,10 +162,13 @@ func carry(to: Vector3, delta: float) -> bool:
 
 
 ## The hook has bitten and the chain snaps tight.
-func hold(at: Vector3) -> void:
+func hold(at: Vector3, sparks: bool = false) -> void:
 	mode = Mode.HELD
 	tip = at
 	_chain.shiver = 0.10
+	if sparks:
+		_strike.global_position = at
+		_strike.restart()
 	rumble(0.85, 0.55, 0.075)
 
 
@@ -211,8 +221,10 @@ func place(at: Transform3D, floor_at: float) -> void:
 		line = -global_basis.z * 0.05
 	var facing: Basis = Basis.looking_at(line,
 			Vector3.UP if absf(line.normalized().y) < 0.98 else Vector3.RIGHT)
-	_hook.global_transform = Transform3D(facing, tip)
-	var eye: Vector3 = tip + facing.z * minf(EYE, line.length() * 0.5)
+	# Keep the hook distinct from the links as it recedes.
+	var scale_out: float = 1.0 + 0.75 * smoothstep(0.5, 4.0, line.length())
+	_hook.global_transform = Transform3D(facing.scaled(Vector3.ONE * scale_out), tip)
+	var eye: Vector3 = tip + facing.z * minf(EYE * scale_out, line.length() * 0.5)
 	var sag: float = minf(line.length() * _slack,
 			maxf((from.y + eye.y) * 0.5 - floor_at - 0.05, 0.02))
 	if mode == Mode.OUT:

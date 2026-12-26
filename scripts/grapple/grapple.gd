@@ -135,6 +135,7 @@ var _winch: AudioStream
 var _taut: AudioStream
 var _slack: AudioStream
 var _splash_distance: float = 0.0
+var _hauling: bool = false
 var _setting_down: bool = false
 var _blocked: float = 0.0
 var _flying: bool = false
@@ -192,8 +193,6 @@ func _ready() -> void:
 	for left: bool in [false, true]:
 		var gun: HookLauncher = HookLauncher.new()
 		gun.left = left
-		gun.quick = hook_speed
-		gun.slow = hook_tires
 		gun.reach = _finder.reach
 		_guns.append(gun)
 		add_child(gun)
@@ -311,13 +310,16 @@ func _process(delta: float) -> void:
 	var goal: float = smoothstep(RUSH_FROM, RUSH_FULL, fast)
 	var response: float = 13.0 if state == State.PULLING else 7.0
 	rig.rush = lerpf(rig.rush, goal, 1.0 - exp(-(response if goal > rig.rush else 12.0) * delta))
-	rig.shoulder = move_toward(rig.shoulder, 1.0 if is_aiming() else 0.0, delta * 6.0)
+	# Stay across from the firing hand until the links have pulled straight.
+	var watching: bool = state in [State.OUT, State.TAUT] and _hauling
+	var sighted: bool = is_aiming() or watching
+	rig.shoulder = move_toward(rig.shoulder, 1.0 if sighted else 0.0, delta * (6.0 if sighted else 4.5))
 	if _spirit != null:
 		# He's off the moment the hook bites, or the camera would run into him.
 		var keen: float = 1.0 if state in [State.TAUT, State.PULLING] else rig.rush
 		_spirit_keen = move_toward(_spirit_keen, keen, delta * (20.0 if keen > _spirit_keen else 3.0))
 		_spirit_aside = move_toward(_spirit_aside,
-				1.0 if is_aiming() or state == State.FISHING or lantern_aside else 0.0,
+				1.0 if sighted or state == State.FISHING or lantern_aside else 0.0,
 				delta * 6.0)
 		var place: Vector3 = _spirit_offset.lerp(
 				Vector3(LANTERN_ASIDE.x, _spirit_offset.y, LANTERN_ASIDE.z), _spirit_aside)
@@ -372,15 +374,19 @@ func fire_at(caught: HookCatch) -> bool:
 	_caught = caught
 	_firing = _next_gun()
 	var gun: HookLauncher = _guns[_firing]
-	var travel: bool = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
+	_hauling = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
 			HookCatch.Kind.LINE]
+	# Let the eye follow the outgoing links. Keep moving catches at their usual speed.
+	var rate: float = 0.72 if _hauling else 1.0
+	gun.quick = hook_speed * rate
+	gun.slow = hook_tires * rate
 	gun.fire(gun.muzzle() if gun.visible else _hand())
 	player.face_towards(caught.point)
 	player.camera_rig.shake(0.05, player.camera_rig.camera.global_basis.z)
 	if _pose != null:
 		_pose.recoil(_firing == 1)
 	_sound(FIRE_SOUND, _hand(), 0.8)
-	if travel:
+	if _hauling:
 		_sound(_winch, _hand(), 1.0, -1.0)
 	else:
 		_sound(MISS_SOUND, _hand(), 0.7, -9.0)
@@ -533,7 +539,7 @@ func _take_player() -> void:
 	player.face_towards(_caught.point)
 	player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
 	_sound(_taut, _hand(), 1.05)
-	_guns[_firing].hold(_caught.point)
+	_guns[_firing].hold(_caught.point, true)
 	_holding = _firing
 	_play(&"Hook_Yank", &"hold")
 	_enter(State.TAUT)

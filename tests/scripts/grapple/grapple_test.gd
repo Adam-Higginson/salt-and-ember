@@ -98,6 +98,11 @@ func test_one_hand_holds_on_until_the_other_hook_bites() -> void:
 	assert_int(_hook.state).is_equal(Grapple.State.OUT)
 	assert_int(held.mode).is_equal(HookLauncher.Mode.HELD)
 	assert_bool(_gun(HookLauncher.Mode.OUT).left).is_not_equal(held.left)
+	# Letting go of aim must not put the player in front of the flying hook.
+	_runner.simulate_action_release("interact")
+	await _until(func() -> bool: return _hook.state == Grapple.State.TAUT)
+	assert_float(_player.camera_rig.shoulder).is_greater(0.9)
+	assert_int(held.mode).is_equal(HookLauncher.Mode.HELD)
 	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
 	assert_int(held.mode).is_not_equal(HookLauncher.Mode.HELD)
 	assert_bool(_gun(HookLauncher.Mode.HELD).left).is_not_equal(held.left)
