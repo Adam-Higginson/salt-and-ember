@@ -851,6 +851,15 @@ func test_the_lamp_follows_a_whole_characters_hips() -> void:
 			model.skeleton.get_bone_pose_position(hips) + Vector3.UP * 0.2)
 	model._place_hands()
 	assert_float(model.belt.global_position.distance_to(before)).is_greater(0.05)
+
+	# Moved and turned in one go, as the lamp scene at the gate does: the lamp is where it
+	# hangs on you now, though the belt is only brought along as you're next drawn (#1102).
+	var turning: Node3D = player.get_node("Model") as Node3D
+	var hangs: Vector3 = turning.global_transform.affine_inverse() * lamp.glass_at()
+	player.global_position += Vector3(3.0, 0.0, 1.0)
+	turning.rotate_y(2.0)
+	assert_vector(turning.global_transform.affine_inverse() * lamp.glass_at()) \
+			.is_equal_approx(hangs, Vector3.ONE * 0.001)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
