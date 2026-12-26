@@ -122,6 +122,11 @@ func advance(delta: float) -> void:
 	_rock()
 
 
+## Sails on through [param seconds] spent resting unseen.
+func catch_up(seconds: float) -> void:
+	advance(seconds)
+
+
 ## The unit vector the ship sails along, level with the sea.
 func heading_vector() -> Vector3:
 	var radians: float = deg_to_rad(heading_degrees)

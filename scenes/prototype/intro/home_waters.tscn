@@ -112,6 +112,27 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/launcher_routes.tscn" id="904_routes"]
 [ext_resource type="Script" path="res://scripts/senses/sneaker.gd" id="904_sneak"]
 [ext_resource type="Script" path="res://scripts/grapple/grapple.gd" id="904_hook"]
+[ext_resource type="Script" path="res://scripts/sea/far_ship.gd" id="rest_far_ship"]
+[ext_resource type="Script" path="res://scripts/sea/boat_wake.gd" id="rest_boat_wake"]
+[ext_resource type="Script" path="res://scripts/sea/sea_spray.gd" id="rest_sea_spray"]
+[ext_resource type="Script" path="res://scripts/sea/sea_splashes.gd" id="rest_sea_splashes"]
+[ext_resource type="Script" path="res://scripts/sea/sea_shoal.gd" id="rest_sea_shoal"]
+[ext_resource type="Script" path="res://scripts/sea/feeding_shoal.gd" id="rest_feeding_shoal"]
+[ext_resource type="Script" path="res://scripts/sea/far_islands.gd" id="rest_far_islands"]
+[ext_resource type="Script" path="res://scripts/life/home_gulls.gd" id="rest_home_gulls"]
+[ext_resource type="Script" path="res://scripts/life/moths.gd" id="rest_moths"]
+[ext_resource type="Script" path="res://scripts/life/washing_line.gd" id="rest_washing_line"]
+[ext_resource type="Script" path="res://scripts/props/flicker.gd" id="rest_flicker"]
+[ext_resource type="Script" path="res://scripts/props/lantern.gd" id="rest_lantern"]
+[ext_resource type="Script" path="res://scripts/props/swinging.gd" id="rest_swinging"]
+[ext_resource type="Script" path="res://scripts/props/rocking.gd" id="rest_rocking"]
+[ext_resource type="Script" path="res://scripts/props/belfry_gulls.gd" id="rest_belfry_gulls"]
+[ext_resource type="Script" path="res://scripts/life/dusk_motes.gd" id="rest_dusk_motes"]
+[ext_resource type="Script" path="res://scripts/atmosphere/wood_mist.gd" id="rest_wood_mist"]
+[ext_resource type="Script" path="res://scripts/atmosphere/fireflies.gd" id="rest_fireflies"]
+[ext_resource type="Script" path="res://scripts/atmosphere/canopy_leaves.gd" id="rest_canopy_leaves"]
+[ext_resource type="Script" path="res://scripts/atmosphere/canopy_shafts.gd" id="rest_canopy_shafts"]
+[ext_resource type="Script" path="res://scripts/atmosphere/driftseed.gd" id="rest_driftseed"]
 
 [sub_resource type="PlaneMesh" id="FineSea"]
 size = Vector2(480, 480)
@@ -1771,10 +1792,11 @@ transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -21.50
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -19.6059, 20.2815, 40.4249)
 
 [node name="IndoorRest" type="Node" parent="." node_paths=PackedStringArray("room", "outdoors")]
-editor_description = "While you're inside Nell's, the islanders' bodies and the scenery listed in Outdoors stop animating unless a window shows them, which keeps the house fast. Routines, sounds and the story carry on, and everything wakes when you step out."
+editor_description = "While you're inside Nell's, the islanders' bodies and the scenery listed in Outdoors stop animating unless a window shows them, which keeps the house fast. Scenery lists kinds of thing (ships, lamp flicker, sea life) to rest wherever they are. Routines, sounds and the story carry on, and everything wakes when you step out."
 script = ExtResource("indoor_rest")
 room = NodePath("../NellsCottage")
 outdoors = [NodePath("../SmallLife"), NodePath("../Flanks"), NodePath("../BackLandingLife"), NodePath("../ShrineWood/Air"), NodePath("../ShrineWood/WoodlandLife"), NodePath("../Rowboat/Rower")]
+scenery = Array[Script]([ExtResource("rest_far_ship"), ExtResource("13_mail"), ExtResource("rest_boat_wake"), ExtResource("rest_sea_spray"), ExtResource("rest_sea_splashes"), ExtResource("rest_sea_shoal"), ExtResource("rest_feeding_shoal"), ExtResource("rest_far_islands"), ExtResource("rest_home_gulls"), ExtResource("13_drift"), ExtResource("rest_moths"), ExtResource("rest_washing_line"), ExtResource("rest_flicker"), ExtResource("rest_lantern"), ExtResource("rest_swinging"), ExtResource("rest_rocking"), ExtResource("rest_belfry_gulls"), ExtResource("rest_dusk_motes"), ExtResource("rest_wood_mist"), ExtResource("rest_fireflies"), ExtResource("rest_canopy_leaves"), ExtResource("rest_canopy_shafts"), ExtResource("rest_driftseed")])
 
 [node name="CottageDoor" type="Node3D" parent="." unique_id=1775925689]
 editor_description = "The jetty cottage's door (#299): Interact to go in to your twin once you have the fish and herbs (StewBeat). Shut until then."

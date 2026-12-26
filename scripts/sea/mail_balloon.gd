@@ -51,6 +51,11 @@ func seek_film(seconds: float) -> void:
 	_bob()
 
 
+## Drifts on through [param seconds] spent resting unseen, on the wind as it is now.
+func catch_up(seconds: float) -> void:
+	_process(seconds)
+
+
 func _process(delta: float) -> void:
 	_age += delta
 	var drift: Vector2 = WindModel.shared.velocity() * speed * delta
