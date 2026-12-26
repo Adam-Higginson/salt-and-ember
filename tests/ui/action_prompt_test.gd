@@ -89,7 +89,7 @@ func test_button_names_come_from_the_input_map() -> void:
 	assert_str(ActionPrompt.button_name(&"interact", desk)).is_equal("RMB")
 	assert_str(ActionPrompt.button_name(&"interact", pad)).is_equal("X")
 	assert_str(ActionPrompt.button_name(&"use_tool", desk)).is_equal("LMB")
-	assert_str(ActionPrompt.button_name(&"use_tool", pad)).is_equal("B")
+	assert_str(ActionPrompt.button_name(&"use_tool", pad)).is_equal("RT")
 	# No mouse button for walking: fall back to the key.
 	assert_str(ActionPrompt.button_name(&"move_up", desk)).is_equal("W")
 	# A press of the mouse wheel is named by its key instead (#997).
