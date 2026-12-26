@@ -84,7 +84,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if duelling or not try_interact():
 			interact_missed.emit()
-	elif event.is_action_pressed("use_tool"):
+	elif PadPress.pressed(event, &"use_tool"):
 		get_viewport().set_input_as_handled()
 		if not duelling and try_use():
 			return

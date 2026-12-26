@@ -118,9 +118,7 @@ func test_the_thyme_is_picked_once_and_only_when_its_wanted() -> void:
 	await _hush()
 	assert_bool(player.toolbar.has_item(&"thyme")).is_false()
 	Game.dialogue.set_flag(&"home_bees_told")
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not player.toolbar.is_full():
-		player.toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(player.toolbar)
 	assert_bool(_bees.pick(player)).is_false()
 	await _hush()
 	_bees.swarm.mood = BeeSwarm.Mood.DROWSY

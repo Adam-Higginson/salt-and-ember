@@ -8,6 +8,7 @@ id = &"roll"
 display_name = "Roll"
 seconds = 0.5
 speed = 6.5
+break_from = 0.75
 animation = &"Roll"
 animation_from = 0.05
 animation_length = 1.05

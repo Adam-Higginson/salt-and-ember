@@ -16,7 +16,8 @@ extends SkeletonModifier3D
 ## How far the head has turned from where the animation has it (0) to
 ## looking at the target (1).
 @export_range(0.0, 1.0) var amount: float = 0.0
-## The furthest the head may turn from where the animation has it, in radians.
+## The furthest the head may turn, in radians: from where the animation has it,
+## and to either side of straight ahead of the body.
 @export var most: float = 1.2
 ## Where it's looking, in the world.
 var target: Vector3 = Vector3.ZERO
@@ -25,6 +26,12 @@ var target: Vector3 = Vector3.ZERO
 var previous_target: Vector3 = Vector3.ZERO
 var progress: float = 1.0
 var upright: bool = false
+
+## The furthest a face tips up or down, in radians.
+const TIP: float = 0.9
+## Past this far round, in radians, what's watched is at your back and the head
+## lets it go, so it never swings from one shoulder to the other.
+const BEHIND: float = 2.75
 
 
 func _process_modification() -> void:
@@ -38,7 +45,33 @@ func _process_modification() -> void:
 			var pivot: Vector3 = skeleton.get_bone_global_pose(index).origin
 			var start: Vector3 = pivot.direction_to(skeleton.to_local(previous_target))
 			local = pivot + start.slerp(pivot.direction_to(local), progress)
-	look(skeleton, head_bone, local, amount, face_forward, most, upright)
+	var index_now: int = skeleton.find_bone(head_bone)
+	if index_now < 0:
+		return
+	var from: Vector3 = skeleton.get_bone_global_pose(index_now).origin
+	var toward: Vector3 = local - from
+	var share: float = amount * (1.0 - smoothstep(BEHIND, PI, absf(_round_to(toward))))
+	look(skeleton, head_bone, from + within_neck(toward), share, face_forward, most, upright)
+
+
+## [param toward], a direction from the head in the skeleton's space, brought
+## to the nearest a neck can face: no further round than [member most], nor
+## tipped further than [constant TIP].
+func within_neck(toward: Vector3) -> Vector3:
+	var flat: float = Vector2(toward.x, toward.z).length()
+	var round_to: float = _round_to(toward)
+	var tip: float = atan2(toward.y, flat)
+	var turned: Vector3 = face_forward.rotated(Vector3.UP, clampf(round_to, -most, most))
+	var held: float = clampf(tip, -TIP, TIP)
+	return (turned * cos(held) + Vector3.UP * sin(held)) * toward.length()
+
+
+# How far round from straight ahead [param toward] lies.
+func _round_to(toward: Vector3) -> float:
+	var flat: Vector3 = Vector3(toward.x, 0.0, toward.z)
+	if flat.is_zero_approx():
+		return 0.0
+	return face_forward.signed_angle_to(flat, Vector3.UP)
 
 
 ## Turns [param bone] so its face points at [param aim], a point in

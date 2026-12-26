@@ -5,6 +5,7 @@ extends GameTestSuite
 ## by.
 
 const StairFeet = preload("res://scripts/art/stair_feet.gd")
+const GroundedFeet = preload("res://scripts/art/grounded_feet.gd")
 const PLAYER: PackedScene = preload("res://scenes/prototype/player.tscn")
 const STEPS: int = 12
 ## How high the hips are on the flat, in metres.
@@ -132,6 +133,98 @@ func test_what_one_flight_left_behind_is_forgotten_by_the_next() -> void:
 	var climb: int = _feet.get("_climb")
 	assert_int(climb).is_equal(-1)
 	_stop()
+
+
+# A heel kicked up behind, then put on a tread below: the knee comes round to
+# the front with the leg, and never stops out at the side on the way.
+func test_a_knee_turns_with_its_leg_on_a_gentle_flight() -> void:
+	var feet: StairFeet = _bare_feet()
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var last: Vector3 = Vector3.ZERO
+	for tenth: int in 11:
+		# The shin swings up behind until the ankle is higher than the hip.
+		var behind: float = lerpf(0.1, 1.75, tenth / 10.0)
+		var ankle: Vector3 = Vector3(0.0, -cos(behind), sin(behind)) * 0.3
+		# The knee is a little out to the side, as a girl's or a boy's is.
+		var front: Vector3 = Vector3(0.0, -sin(behind), -cos(behind))
+		var knee: Vector3 = ankle * 0.5 + front * 0.2 + Vector3.RIGHT * 0.04
+		var way: Vector3 = feet.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		way = way.normalized()
+		assert_float(way.dot(Vector3.FORWARD)).override_failure_message(
+				"The heel %.0f degrees up behind: the knee points %s" % [rad_to_deg(behind), way]) \
+				.is_greater(0.9)
+		if tenth > 0:
+			assert_float(rad_to_deg(way.angle_to(last))).is_less(10.0)
+		last = way
+
+
+# The last hair of a leg's length swings the knee a long way, and snaps it.
+func test_a_swinging_leg_creeps_towards_straight_on_a_gentle_flight() -> void:
+	var feet: StairFeet = _bare_feet()
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var leg: float = 0.6
+	var was: float = 0.0
+	for hundredth: int in range(60, 130):
+		var asked: Vector3 = Vector3.DOWN * leg * hundredth / 100.0
+		var got: Vector3 = feet.call("_within_easy_reach", rig, 0, asked)
+		assert_float(got.length()).is_less(leg * StairFeet.EASY_MOST + 0.0001)
+		assert_float(got.length()).is_greater_equal(was)
+		if hundredth / 100.0 <= StairFeet.EASY:
+			assert_vector(got).is_equal_approx(asked, Vector3.ONE * 0.0001)
+		was = got.length()
+
+
+# Nell's stairs are as approved: what the gentle flights needed leaves them alone.
+func test_a_cottage_flight_keeps_the_plain_knee_and_the_whole_reach() -> void:
+	var feet: StairFeet = _bare_feet(Vector2(0.26, 0.1815))
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var plain: GroundedFeet = GroundedFeet.new()
+	auto_free(plain)
+	plain.body = feet.body
+	for tenth: int in 11:
+		var behind: float = lerpf(0.1, 1.75, tenth / 10.0)
+		var ankle: Vector3 = Vector3(0.0, -cos(behind), sin(behind)) * 0.3
+		var knee: Vector3 = ankle * 0.5 + Vector3(0.04, -sin(behind) * 0.2, -cos(behind) * 0.2)
+		var way: Vector3 = feet.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		var usual: Vector3 = plain.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		assert_vector(way).is_equal_approx(usual, Vector3.ONE * 0.0001)
+	var stretched: Vector3 = Vector3.DOWN * 0.6
+	var got: Vector3 = feet.call("_within_easy_reach", rig, 0, stretched)
+	assert_vector(got).is_equal_approx(stretched, Vector3.ONE * 0.0001)
+	var gentle: StairFeet = _bare_feet()
+	var drop: float = feet.call("_shortfall", rig, 0, stretched, Vector3.UP)
+	var lower: float = gentle.call("_shortfall", gentle.get_parent(), 0, stretched, Vector3.UP)
+	assert_float(drop).is_less(lower)
+
+
+# The stairs' hold on two plain legs, over garden steps unless told: no art, so
+# it's checked everywhere. [param size] is how deep and how high a step is.
+func _bare_feet(size: Vector2 = Vector2(0.46, 0.17)) -> StairFeet:
+	var rig: Skeleton3D = Skeleton3D.new()
+	add_child(rig)
+	auto_free(rig)
+	var feet: StairFeet = StairFeet.new()
+	for side: String in ["Left", "Right"]:
+		var above: int = -1
+		for part: String in ["UpperLeg", "LowerLeg", "Foot"]:
+			var bone: int = rig.add_bone(side + part)
+			rig.set_bone_parent(bone, above)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY,
+					Vector3.ZERO if above < 0 else Vector3.DOWN * 0.3))
+			feet.legs.append(bone)
+			above = bone
+	rig.reset_bone_poses()
+	var body: Node3D = Node3D.new()
+	add_child(body)
+	auto_free(body)
+	feet.body = body
+	var flight: StairFlight = StairFlight.new()
+	auto_free(flight)
+	flight.step_height = size.y
+	flight.step_depth = size.x
+	feet.gait.flight = flight
+	rig.add_child(feet)
+	return feet
 
 
 # Coming down, the toe is under the heel as a boot lands; going up, as it leaves.

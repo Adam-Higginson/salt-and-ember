@@ -11,6 +11,13 @@ price = 6
 stock_count = 3
 quality = 2
 
+[sub_resource type="Resource" id="Crabs"]
+script = ExtResource("Stock")
+item = &"crab_meat"
+price = 4
+stock_count = 2
+requires = "job_crabs == 3"
+
 [sub_resource type="Resource" id="HerringBack"]
 script = ExtResource("Want")
 item = &"herring"
@@ -29,5 +36,5 @@ id = &"fishmonger"
 title = "Fishmonger"
 errand = &"fisherman"
 errand_when = PackedStringArray("home_family_supper and not home_supper_herring and not home_supper_cut", "job_crabs == 2")
-stock = Array[ExtResource("Stock")]([SubResource("Catch")])
+stock = Array[ExtResource("Stock")]([SubResource("Catch"), SubResource("Crabs")])
 wants = Array[ExtResource("Want")]([SubResource("HerringBack"), SubResource("Mackerel")])

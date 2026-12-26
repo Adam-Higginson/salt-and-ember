@@ -167,11 +167,8 @@ func _draw_thread(middle: Vector2) -> void:
 
 # A keycap and what it does, as the corner prompt draws them.
 func _draw_words(top: Vector2) -> void:
-	var on_pad: bool = InputGlyphs.on_pad()
-	var key: String = InputGlyphs.name_of(InputGlyphs.WALK if on_pad else Sneaker.ACTION)
-	var words: String = "Stand up" if sneaker.is_sneaking() else "Sneak"
-	if on_pad:
-		words = "Ease to sneak"
+	var key: String = InputGlyphs.name_of(Sneaker.ACTION)
+	var words: String = "Stand up" if sneaker.is_latched() else "Sneak"
 	if only_when_wanted and not _crept:
 		words = _wanted
 	# The key keeps its place whatever the words, and they stay on the screen.

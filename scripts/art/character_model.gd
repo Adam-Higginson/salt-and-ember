@@ -188,6 +188,11 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
 ]
+## Our own clips that work both arms and were made with the boots off the ground: the legs
+## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
+const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope"]
+## How long the end of one of those takes to come back to its first pose.
+const LOOP_CLOSE_SECONDS: float = 0.5
 ## How many keys a second the hips and legs are given when a clip sways them.
 const SWAY_FPS: float = 30.0
 ## How high the hips are that a backflip turns about, in metres, when the
@@ -695,12 +700,12 @@ func _shape_hands(delta: float) -> void:
 	var knife: bool = _duellist.knife.visible
 	var right: StringName = &""
 	if open and knife and (free or not _clip_moves("Right")):
-		right = &"knife"
+		right = _whole_parts.knife_hand if _whole_parts != null else &"knife"
 	elif free:
 		right = &"rest_Right"
 	var held: StringName = &""
 	if _duellist.showing_pan() or (_carried != null and _carried.has_handle() and (free or carrying)):
-		held = &"pan"
+		held = _whole_parts.pan_hand if _whole_parts != null else &"pan"
 	elif carrying:
 		held = &"carry"
 	var left: StringName = &""
@@ -1356,6 +1361,19 @@ func palm_contact(left: bool) -> Vector3:
 			+ Vector3(0.019 if left else -0.019, -0.016, -0.006)
 
 
+## Where the middle of the knife's handle lies in the right hand's space, closed on as
+## this body's own hand does. Zero for a figure without fingers.
+func knife_contact() -> Vector3:
+	var palm: Vector3 = palm_contact(false)
+	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.knife_seat
+
+
+## The same for the handle of a pan in the left hand.
+func pan_contact() -> Vector3:
+	var palm: Vector3 = palm_contact(true)
+	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.pan_seat
+
+
 ## Whether walking is quick enough to be a run (see [member run_from]), and
 ## there's a run to play. A figure with no [member player] goes by the
 ## [member walking_speed] it's given: Clem leading you at a run.
@@ -1834,9 +1852,12 @@ func _build_whole(parts: CharacterParts) -> void:
 func _whole_hand(called: String) -> Node3D:
 	var hand: Node3D = Node3D.new()
 	hand.name = called
-	# The hand is evaluated at render time. Interpolating it again trails the wrist.
+	# The hand is put where the wrist is drawn, each time it's drawn (see [method
+	# _place_hands]). Smoothing it again, or going along with a body that is
+	# smoothed, would trail what it holds behind the fingers.
 	if player != null:
 		hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		hand.top_level = true
 	add_child(hand)
 	_hand_fixes[hand] = Basis.IDENTITY
 	_hand_bones[hand] = -1
@@ -2613,17 +2634,18 @@ func _fit_whole_clip(clip: Animation, hips_at: Vector3, motion: float) -> void:
 # Puts the legs and the left arm of [param idle] under [param move]. Godot's
 # import drops a track that never moves, so a leg the clip leaves still has no
 # track at all: it's given one, or it would stay where the last step left it.
-static func _stand_under(move: Animation, idle: Animation) -> void:
+static func _stand_under(move: Animation, idle: Animation, left_arm: bool = true) -> void:
 	# The mannequin's own left hand is flat. Without its tracks the hand rests as it does standing.
 	for track: int in range(move.get_track_count() - 1, -1, -1):
 		var finger: String = String(move.track_get_path(track).get_concatenated_subnames())
-		if finger.begins_with("Left") and PROFILE_FINGERS.values().has(finger) \
+		if left_arm and finger.begins_with("Left") and PROFILE_FINGERS.values().has(finger) \
 				and idle.find_track(move.track_get_path(track), move.track_get_type(track)) < 0:
 			move.remove_track(track)
 	for source: int in idle.get_track_count():
 		var bone: String = String(idle.track_get_path(source).get_concatenated_subnames())
-		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
-				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))):
+		var leg: bool = (bone.begins_with("Left") or bone.begins_with("Right")) \
+				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))
+		if bone != "Hips" and not leg and not (left_arm and bone.begins_with("Left")):
 			continue
 		var type: Animation.TrackType = idle.track_get_type(source)
 		if idle.track_get_key_count(source) == 0 \
@@ -2637,6 +2659,30 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 			continue
 		for key: int in move.track_get_key_count(track):
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+
+
+# Turns the last [param seconds] of every bone bit by bit into how the clip begins.
+static func _close_loop(clip: Animation, seconds: float) -> void:
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D \
+				or clip.track_get_key_count(track) < 2:
+			continue
+		var first: Quaternion = clip.track_get_key_value(track, 0)
+		for key: int in clip.track_get_key_count(track):
+			var left: float = clip.length - clip.track_get_key_time(track, key)
+			if left < seconds:
+				var value: Quaternion = clip.track_get_key_value(track, key)
+				clip.track_set_key_value(track, key,
+						value.slerp(first, smoothstep(0.0, 1.0, 1.0 - left / seconds)))
+
+
+# The same for the hips' sway, which starts at nothing.
+static func _close_sway(sway: Array[Transform3D], seconds: float) -> void:
+	var frames: int = ceili(seconds * SWAY_FPS)
+	for i: int in mini(frames, sway.size()):
+		var at: int = sway.size() - 1 - i
+		sway[at] = sway[at].interpolate_with(Transform3D.IDENTITY,
+				smoothstep(0.0, 1.0, 1.0 - float(i) / frames))
 
 
 # How far a clip's hips have gone from its first frame, frame by frame at 30 a second, in shares
@@ -2897,6 +2943,16 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				var sway: Array[Transform3D] = _hip_sway(moved)
 				_stand_under(moved, library.get_animation(&"Idle"))
 				_sway_over(moved, sway, skeleton)
+		for move: StringName in OVER_STANDING_LEGS:
+			if library.has_animation(move):
+				var pulled: Animation = library.get_animation(move)
+				var bob: Array[Transform3D] = _hip_sway(pulled)
+				# It was made to be played once: ringing goes round it. The hips come back
+				# before the legs are fitted under them, so the boots stay put.
+				_close_sway(bob, LOOP_CLOSE_SECONDS)
+				_stand_under(pulled, library.get_animation(&"Idle"), false)
+				_sway_over(pulled, bob, skeleton)
+				_close_loop(pulled, LOOP_CLOSE_SECONDS)
 	if library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):

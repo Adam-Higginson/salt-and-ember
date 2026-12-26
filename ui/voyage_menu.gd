@@ -181,21 +181,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_voyages()
 
 
-## Keep the film's animated parent and the timing of its piano cue.
-func install_crest(reveal: Control) -> void:
-	for label: Node in reveal.get_children():
-		(label as CanvasItem).hide()
-	var crest: TextureRect = TextureRect.new()
-	reveal.add_child(crest)
-	crest.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	crest.texture = LOGO
-	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	crest.offset_bottom = 37.0
-	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
 func _button(column: VBoxContainer, caption: String, action: Callable) -> Button:
 	var button: Button = Button.new()
 	column.add_child(button)

@@ -48,8 +48,7 @@ func test_with_the_toolbar_full_it_stays_where_it_lies() -> void:
 			ItemInstance.new(CRAB_MEAT))
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
 	await physics_ticks(runner, 2)
-	while not player.toolbar.is_full():
-		player.toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(player.toolbar)
 
 	assert_bool(pickup.pick_up(player)).is_false()
 

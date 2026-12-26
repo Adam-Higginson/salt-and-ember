@@ -256,7 +256,7 @@ func _physics_process(delta: float) -> void:
 	_invulnerable_left = maxf(_invulnerable_left - delta, 0.0)
 	_flying = _flying and _player.is_stumbling()
 	_since_dodge += delta
-	if _cut_wanted and not _player.is_dodging():
+	if _cut_wanted and (not _player.is_dodging() or _player.break_dodge()):
 		_cut_wanted = false
 		if press_knife() and not Input.is_action_pressed(&"use_tool"):
 			release_knife()
@@ -281,7 +281,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("parry") and has_pan():
 		get_viewport().set_input_as_handled()
 		raise_pan()
-	elif event.is_action_released("use_tool"):
+	elif PadPress.released(event, &"use_tool"):
 		# The press went to the detector, which says when it's the knife's.
 		release_knife()
 
@@ -308,6 +308,8 @@ func show_knife(seconds: float) -> void:
 ## whether the knife took the press: not without a tool, or while the player
 ## can't act.
 func press_knife() -> bool:
+	if is_knife_out():
+		_player.break_dodge()
 	if not _can_cut():
 		_cut_wanted = _dodge_is_ending()
 		return _cut_wanted
@@ -731,7 +733,7 @@ static func mood_for(state: CrabCycle.State) -> LanternSpirit.Mood:
 func _fit_handles() -> void:
 	if not _in_hands:
 		return
-	var right: Vector3 = _character.palm_contact(false)
+	var right: Vector3 = _character.knife_contact()
 	if not right.is_zero_approx():
 		_knife.position = knife_grip.origin + right - Vector3(-0.006, 0.107, 0.0)
 	if _pan.get_parent() == _character.left_hand:
@@ -751,7 +753,7 @@ func board_grip(turn: Basis) -> void:
 
 func _pan_in_hand() -> Transform3D:
 	var held: Transform3D = pan_grip
-	var left: Vector3 = _character.palm_contact(true)
+	var left: Vector3 = _character.pan_contact()
 	if not left.is_zero_approx():
 		held.origin += left - Vector3(0.036, 0.072, 0.067)
 	return held

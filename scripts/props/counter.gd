@@ -90,7 +90,10 @@ func exchange_with(arms: Arms) -> bool:
 			return false
 		arms.take_top()
 		return true
-	if arms.is_full():
+	var taking: ItemInstance = _item
+	if _item.is_vessel() and not _item.item.carried_whole and not _item.contents.get_contents().is_empty():
+		taking = _item.contents.get_contents().back()
+	if not arms.has_room_for(taking):
 		return false
 	if _item.is_vessel() and not _item.item.carried_whole:
 		var food: Array[ItemInstance] = _item.contents.get_contents()

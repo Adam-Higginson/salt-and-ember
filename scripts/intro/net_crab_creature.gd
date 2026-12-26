@@ -58,7 +58,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact"):
 		get_viewport().set_input_as_handled()
 		_dodge.try_dodge()
-	elif event.is_action_pressed(&"use_tool"):
+	elif PadPress.pressed(event, &"use_tool"):
 		get_viewport().set_input_as_handled()
 		if not player.is_dodging() and not player.is_stumbling() and not _fighter.is_striking():
 			_fighter.combo.press()

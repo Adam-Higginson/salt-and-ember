@@ -157,7 +157,6 @@ func _ready() -> void:
 			lettering.add_child(voyage_menu)
 			title_name = voyage_menu.logo
 			voyage_menu.new_game_requested.connect(press)
-			voyage_menu.install_crest(lettering.get_node(^"../OpeningTitle/Name") as Control)
 		begin()
 
 

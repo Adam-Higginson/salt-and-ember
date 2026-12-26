@@ -141,8 +141,12 @@ func refresh() -> void:
 	if not is_instance_valid(_detector.focused) and _dodge != null:
 		interact = _dodge.prompt()
 	var held: String = _detector.hold_prompt()
+	# Holding is aiming the launchers, which on a pad is the left trigger's and not X's.
+	var asks: StringName = &"interact"
 	if not held.is_empty() and not is_instance_valid(_detector.focused):
 		interact = held
+		if InputGlyphs.on_pad():
+			asks = &"lock_on"
 	if _detector.duelling or not _detector.duel_prompts.is_empty():
 		# With something to drink in hand, Use isn't what the fight says it is.
 		var meal: String = _detector.meal_prompt()
@@ -152,7 +156,7 @@ func refresh() -> void:
 		prompts.merge(_detector.duel_prompts)
 		_show_duel(prompts)
 	else:
-		_show_lines(interact, _detector.tool_prompt())
+		_show_lines(interact, _detector.tool_prompt(), asks)
 
 
 func _show_duel(prompts: Dictionary[StringName, String]) -> void:
@@ -165,8 +169,8 @@ func _show_duel(prompts: Dictionary[StringName, String]) -> void:
 			rows[at].hide()
 
 
-func _show_lines(interact_text: String, tool_text: String) -> void:
-	_present(_interact_line, &"interact", interact_text)
+func _show_lines(interact_text: String, tool_text: String, asks: StringName = &"interact") -> void:
+	_present(_interact_line, asks, interact_text)
 	_present(_tool_line, &"use_tool", tool_text)
 
 

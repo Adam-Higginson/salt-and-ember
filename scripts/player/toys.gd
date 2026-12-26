@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("use_tool") and not prompt().is_empty() \
+	if PadPress.pressed(event, &"use_tool") and not prompt().is_empty() \
 			and InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		get_viewport().set_input_as_handled()
 		use()

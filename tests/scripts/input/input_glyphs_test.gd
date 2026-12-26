@@ -105,7 +105,7 @@ func test_button_names_come_from_the_input_map() -> void:
 	assert_str(_said(&"interact", desk, true)).is_equal("E")
 	assert_str(_said(&"interact", pad)).is_equal("X")
 	assert_str(_said(&"use_tool", desk)).is_equal("LMB")
-	assert_str(_said(&"use_tool", pad)).is_equal("B")
+	assert_str(_said(&"use_tool", pad)).is_equal("RT")
 	# No mouse button for walking: fall back to the key.
 	assert_str(_said(&"move_up", desk)).is_equal("W")
 	assert_str(_said(&"move_up", pad)).is_equal("Left stick")
