@@ -349,7 +349,13 @@ func test_view_is_the_journal_tapped_and_the_map_held() -> void:
 	await view_button()
 	assert_bool(view.is_open()).is_false()
 	await physics_ticks(runner, 40)
+	# Holding never shows the journal on the way.
+	var opened: Array[Book] = []
+	var count: Callable = func(book: Book) -> void: opened.append(book)
+	view.opened.connect(count)
 	await view_button(true)
+	assert_array(opened).is_empty()
+	view.opened.disconnect(count)
 	assert_bool(get_tree().paused).is_true()
 	assert_bool(view.is_open()).is_false()
 	await view_button()
