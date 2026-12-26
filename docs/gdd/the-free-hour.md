@@ -16,7 +16,7 @@
 Playtesters met a wall of dialogue about shopping, lost track of why they were doing it, and bought everything. So Nell asks for one thing, and Clem comes with you.
 1. **Nell asks for Gran's thyme** and nothing else. Clem runs ahead to the hives and waits whenever you fall behind.
 2. **With the thyme found, Clem meets you by the hives,** says the stew also wants a herring from Tom, gives you Nell's two coins, and runs down to the jetty with you.
-3. **While you see to Tom's pots, Clem goes for the spice** and comes back without it: there's a huge crab on Jo's crate, and it hears you coming. Then they show you the west beach. They mention that Jo sells it too.
+3. **While you see to Tom's pots, Clem goes for the spice** and comes back without it: there's a huge crab on Jo's crate, and it hears you coming. Then they show you the west beach. They mention that Jo sells it too. Before going they come and tell you, and afterwards they say that crabs go for fish, with some to be netted in the cove. Going in at a door, or saving, leaves them where they'd got to (#1062).
 4. **Home to Nell,** together if you're near each other.
 - **Any order still works.** Nothing needs Clem: ask Tom or Jo first and they answer, and Nell says the rest herself if you come home with the thyme without meeting Clem. The list on screen and the journal page only name what you've heard about.
 - **A stew worth making:** a ★★★ stew gives one extra heart for the night. Clem hints at it before you cook. The fight that night is fair without it.

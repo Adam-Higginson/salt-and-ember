@@ -450,8 +450,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 				tom = "Tom will swap his last herring for his crab pots, off the end of the jetty."
 			missing.append(tom)
 		if not Shopping.has_spice(state) and Shopping.wants_spice(state):
-			missing.append("A crab's sitting on the spice, on the west beach. It'd go for a fish"
-					+ " from the cove, or I could hook the packet."
+			missing.append("A crab's on the spice, west beach. It likes fish."
 					if state.is_set(&"home_crab_shown") else "Jo has the spice.")
 		if not Shopping.has_thyme(state):
 			missing.append("The wild thyme we have to find. Ask the bees, Gran said.")
