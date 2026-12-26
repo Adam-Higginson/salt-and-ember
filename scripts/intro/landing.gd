@@ -137,9 +137,9 @@ func tie_up() -> void:
 	_posts.clear()
 
 
-## Vale waves back from the boat.
+## Orrin waves back: Vale has a speech to give.
 func wave_back() -> void:
-	var animator: CrewAnimator = _vale.get_node_or_null(^"Animator") as CrewAnimator
+	var animator: CrewAnimator = _pilot.get_node_or_null(^"Animator") as CrewAnimator
 	if animator != null:
 		animator.direct(&"Wave")
 

@@ -63,10 +63,11 @@ func _input(event: InputEvent) -> void:
 
 
 ## Shows [param words] after a moment. With [param names_interact], the
-## Interact button's name goes first: "[E] Take his hand".
-func show_prompt(words: String, names_interact: bool = false) -> void:
+## Interact button's name goes first: "[E] Take his hand". [param asks] is the
+## action to name, if it isn't Interact.
+func show_prompt(words: String, names_interact: bool = false, asks: StringName = &"interact") -> void:
 	_prompting = true
-	_label.text = prompt_text(words, names_interact, _device)
+	_label.text = prompt_text(words, names_interact, _device, asks)
 	_label.modulate.a = 0.0
 	show()
 	_tween = _new_tween()
@@ -99,10 +100,11 @@ func shown_text() -> String:
 
 ## The words of a prompt: [param words], after the Interact button's name on
 ## device [param on] if [param names_interact].
-static func prompt_text(words: String, names_interact: bool, on: ActionPrompt.Device) -> String:
+static func prompt_text(words: String, names_interact: bool, on: ActionPrompt.Device,
+		asks: StringName = &"interact") -> String:
 	if not names_interact:
 		return words
-	return "[%s] %s" % [ActionPrompt.button_name(&"interact", on), words]
+	return "[%s] %s" % [ActionPrompt.button_name(asks, on), words]
 
 
 # Puts the words where they belong: higher while raised.
