@@ -43,6 +43,10 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 ## Seconds the bell-ringer has to get back to the rope before the bells ring anyway.
 const BACK_AT_THE_ROPE: float = 5.0
 ## Seconds past a peal's length before it's taken as rung whatever the tower says.
+## Seconds into Pull_Rope at which the hands are lowest and the clapper strikes.
+const PULL_BOTTOM: float = 0.93
+## The longest a strike waits for a pull, a little over the clip's length.
+const PULL_PATIENCE: float = 3.5
 const PEAL_GRACE: float = 2.0
 
 ## The walk ashore: the player, the conversation, the boat, and whether
@@ -165,19 +169,27 @@ func ring_bells() -> void:
 		_bells_ringing = false
 		return
 	_islander_says(bell_ringer, &"sundown")
-	if ringer != null:
-		var animator: CrewAnimator = ringer.get_node_or_null(^"Animator") as CrewAnimator
-		if animator != null and not animator.is_directed():
-			animator.direct(&"Pull_Rope", &"once")
+	var animator: CrewAnimator = null if ringer == null \
+			else ringer.get_node_or_null(^"Animator") as CrewAnimator
+	var pulling: bool = animator != null and not animator.is_directed() \
+			and animator.direct(&"Pull_Rope", &"loop")
+	var puller: CharacterModel = animator.character if pulling else null
 	var tower: BellTower = get_tree().get_first_node_in_group(BELL_TOWER_GROUP) as BellTower
 	if tower != null:
-		tower.ring(bell_strikes)
-		# The tower sets its own pace: wait while it rings. Never for longer than
-		# the peal should take, since the stew waits on these bells.
+		# With somebody on the rope each strike lands at the bottom of a pull.
+		tower.ring(bell_strikes, -1.0,
+				_pulled.bind(puller) if puller != null else Callable())
+		# Wait while it rings. Never for longer than the peal should take, since
+		# the stew waits on these bells.
 		var waited: float = 0.0
-		while tower.is_ringing() and waited < bell_strikes * tower.peal_gap + PEAL_GRACE:
+		while tower.is_ringing() \
+				and waited < bell_strikes * maxf(tower.peal_gap, PULL_PATIENCE) + PEAL_GRACE:
 			await get_tree().create_timer(0.1, false).timeout
 			waited += 0.1
+		# Let the rope back up before he lets go.
+		if puller != null:
+			await get_tree().create_timer(puller.clip_length(&"Pull_Rope") - PULL_BOTTOM,
+					false).timeout
 	else:
 		if bell != null and ringer != null:
 			bell.global_position = ringer.global_position + Vector3.UP * 4.0
@@ -185,12 +197,30 @@ func ring_bells() -> void:
 			if bell != null:
 				bell.play()
 			await get_tree().create_timer(strike_gap, false).timeout
+	if pulling and is_instance_valid(animator):
+		animator.release_pose()
 	if is_instance_valid(routine):
 		routine.start_over()
 	_bells_ringing = false
 	Game.dialogue.set_flag(&"home_bells")
 	_say(&"bells")
 	bells_rang.emit()
+
+
+# Returns as [param puller]'s hands reach the bottom of a pull, or after
+# [constant PULL_PATIENCE] if their clip has stopped.
+func _pulled(puller: CharacterModel) -> void:
+	var last: float = puller.clip_time()
+	var waited: float = 0.0
+	while waited < PULL_PATIENCE and is_inside_tree():
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var now: float = puller.clip_time()
+		if now >= PULL_BOTTOM and (last < PULL_BOTTOM or now < last):
+			return
+		last = now
+		waited += get_process_delta_time()
 
 
 # Sends [param ringer] back to the rope, to stay there while the bells ring.

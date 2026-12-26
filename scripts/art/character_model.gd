@@ -188,6 +188,11 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
 ]
+## Our own clips that work both arms and were made with the boots off the ground: the legs
+## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
+const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope"]
+## How long the end of one of those takes to come back to its first pose.
+const LOOP_CLOSE_SECONDS: float = 0.5
 ## How many keys a second the hips and legs are given when a clip sways them.
 const SWAY_FPS: float = 30.0
 ## How high the hips are that a backflip turns about, in metres, when the
@@ -2629,17 +2634,18 @@ func _fit_whole_clip(clip: Animation, hips_at: Vector3, motion: float) -> void:
 # Puts the legs and the left arm of [param idle] under [param move]. Godot's
 # import drops a track that never moves, so a leg the clip leaves still has no
 # track at all: it's given one, or it would stay where the last step left it.
-static func _stand_under(move: Animation, idle: Animation) -> void:
+static func _stand_under(move: Animation, idle: Animation, left_arm: bool = true) -> void:
 	# The mannequin's own left hand is flat. Without its tracks the hand rests as it does standing.
 	for track: int in range(move.get_track_count() - 1, -1, -1):
 		var finger: String = String(move.track_get_path(track).get_concatenated_subnames())
-		if finger.begins_with("Left") and PROFILE_FINGERS.values().has(finger) \
+		if left_arm and finger.begins_with("Left") and PROFILE_FINGERS.values().has(finger) \
 				and idle.find_track(move.track_get_path(track), move.track_get_type(track)) < 0:
 			move.remove_track(track)
 	for source: int in idle.get_track_count():
 		var bone: String = String(idle.track_get_path(source).get_concatenated_subnames())
-		if bone != "Hips" and not bone.begins_with("Left") and not (bone.begins_with("Right")
-				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))):
+		var leg: bool = (bone.begins_with("Left") or bone.begins_with("Right")) \
+				and (bone.ends_with("Leg") or bone.ends_with("Foot") or bone.ends_with("Toes"))
+		if bone != "Hips" and not leg and not (left_arm and bone.begins_with("Left")):
 			continue
 		var type: Animation.TrackType = idle.track_get_type(source)
 		if idle.track_get_key_count(source) == 0 \
@@ -2653,6 +2659,21 @@ static func _stand_under(move: Animation, idle: Animation) -> void:
 			continue
 		for key: int in move.track_get_key_count(track):
 			move.track_set_key_value(track, key, idle.track_get_key_value(source, 0))
+
+
+# Turns the last [param seconds] of every bone bit by bit into how the clip begins.
+static func _close_loop(clip: Animation, seconds: float) -> void:
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D \
+				or clip.track_get_key_count(track) < 2:
+			continue
+		var first: Quaternion = clip.track_get_key_value(track, 0)
+		for key: int in clip.track_get_key_count(track):
+			var left: float = clip.length - clip.track_get_key_time(track, key)
+			if left < seconds:
+				var value: Quaternion = clip.track_get_key_value(track, key)
+				clip.track_set_key_value(track, key,
+						value.slerp(first, smoothstep(0.0, 1.0, 1.0 - left / seconds)))
 
 
 # How far a clip's hips have gone from its first frame, frame by frame at 30 a second, in shares
@@ -2913,6 +2934,14 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				var sway: Array[Transform3D] = _hip_sway(moved)
 				_stand_under(moved, library.get_animation(&"Idle"))
 				_sway_over(moved, sway, skeleton)
+		for move: StringName in OVER_STANDING_LEGS:
+			if library.has_animation(move):
+				var pulled: Animation = library.get_animation(move)
+				var bob: Array[Transform3D] = _hip_sway(pulled)
+				_stand_under(pulled, library.get_animation(&"Idle"), false)
+				_sway_over(pulled, bob, skeleton)
+				# It was made to be played once: ringing goes round it.
+				_close_loop(pulled, LOOP_CLOSE_SECONDS)
 	if library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):
