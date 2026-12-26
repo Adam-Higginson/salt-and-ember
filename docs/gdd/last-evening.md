@@ -97,7 +97,7 @@ She never takes the camera or interrupts a conversation. Nothing depends on seei
 
 **The runner field and Shrine Wood (#680, #681).** Jo and Tess share the cottage by the stream. Follow the dirt over the plank bridge to find Tess tending the beans. She joins the landing after supper. Beyond the beans a tied gate closes the wood, including the shore and the back meadow. The latch rattles once on approach. The Old Woodland Key (#693) is a toolbar item. A quest can grant it with `set has_old_woodland_key` or a chest containing the item. Select its slot and press Use at the gate. The key stays in inventory. Pockets remembers the unlock and Tess reads the resulting `home_wood_unlocked` fact. The gate lifts and swings clear when unlocked in play. Loading a save puts it straight in position. No quest hands the key over any more (#849); a voyage that already carries it can still use it.
 
-**A lamp for the wood (built, #849).** After the telescope Clem owns up to dropping the last lamp, sends you to Jo's for a new one and goes ahead to the gate with the borrowed key. Since #862 Jo hands you the lamp with Nell's spice, so you nearly always have it already: then Clem says so and you go down together. A voyage saved without one is still sent to Jo, who gives it for nothing.
+**A lamp for the wood (built, #849).** After the telescope Clem owns up to dropping the last lamp, sends you to Jo's for a new one and goes ahead to the gate with the borrowed key. Jo sells it for twelve coins (#1063, undoing #862's gift). Buy it before Clem asks and you go down together. Once Clem has sent you, anybody short pays what is in their purse, even nothing (`ShopStock.short_while`), so nobody can get stuck.
 - **At the gate:** press Interact there, or talk to Clem. You hold the lamp up, Clem lights it and unlocks the gate. Without a lamp Clem says why not, and pays for the toy boat if you've found it. You never carry the key.
 - **On your belt:** the lamp hangs at your hip (`BeltLamp`), takes no toolbar slot, and is lit from the gate onwards. It stays at home when you go to bed, so the storm night begins without it.
 - **The journal:** the wood's page now shows the lamp and the way to Jo's. It is written when Clem sends you.
@@ -116,7 +116,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **What you leave with:** Nell's island map with all three places and the ways to them marked, and the journal, open at Clem's list.
 - **On the step** Clem comes out after you and points at each place in turn, once. None can be seen from the step itself, so the view goes to each (the shots `way_to_toms`, `way_to_jos` and `way_to_the_bees` in `home_waters.tscn`). Clem ends on the bees and leads you there. Tom lends you the chain launchers (#1029; see [the-free-hour.md](the-free-hour.md)).
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
-- **Any order.** Tom wants his crab pots in before he hands over the herring, and Jo sells the spice for four coins (a shop's **Errand** plays what they say before you can browse). Jo adds the lamp for the wood.
+- **Any order.** Tom wants his crab pots in before he hands over the herring, and Jo sells the spice for four coins (a shop's **Errand** plays what they say before you can browse). Jo mentions the lamp she sells.
 - **Buying the fish or catching it was tried and dropped (#1029):** the herring has one way, so that everybody learns the launchers.
 - **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, the coins from one chest once the house is done.
 - **Five things to clean, and one bucket (#951):** the kitchen window and the mud by the front door, then the two windows and one patch of mud in the twins' own room. The landing and Nell's room are already clean. The same water does them all, browner each time, and is rinsed in but never tipped indoors. It's poured away once, outside by Nell's step (`NellsBucketSpot`), and that unlocks the chest and her thanks.
@@ -132,7 +132,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 |---|---|---|---|
 | Nell's cleaning chest | 6 | A herring (Tom has three, and buys spares back at the same price) | 2 each |
 | The side jobs: crab pots 3, Clem's toy boat 2 | 5 | The spice packet | 1 |
-| Four blackberry bushes, sold to Jo at 2 a punnet | 8 | Lamp oil (one). The lamp is 12, but Jo gives you it | 3 |
+| Four blackberry bushes, sold to Jo at 2 a punnet | 8 | Lamp oil (one). The lamp is 12, or what you have once Clem sends you | 3 |
 | Four finds of lost coins, 2 each | 8 | A loaf (one, and Jo buys it back at the same price) | 2 |
 
 - **Nobody can get stuck.** Everything on sale costs less than the island holds, however you spend it (`home_forage_test.gd` adds up the real rows), and nothing sells without end. What you carry is saved with the voyage (#878), and so are coins and sales. Berries that are neither carried nor sold grow back when a voyage is loaded.
