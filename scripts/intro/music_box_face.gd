@@ -34,6 +34,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _ready() -> void:
+	add_to_group(InputGlyphs.USERS)
+
+
+func refresh_glyphs() -> void:
+	queue_redraw()
+
+
 func _draw() -> void:
 	var title: String = "The summit bells" if bells else "Grandmother's music box"
 	if flute:
@@ -52,9 +60,13 @@ func _draw() -> void:
 		_flute()
 	else:
 		_comb()
-	var hint: String = "E / X   Replay       Esc / B   Back"
+	var press: String = InputGlyphs.name_of(&"interact", true)
+	var back: String = InputGlyphs.name_of(&"back")
+	var hint: String = "%s   Replay       %s   Back" % [press, back]
 	if flute:
-		hint = "Arrows + E   or   D-pad + X      Esc / B   Back"
+		var notes: String = InputGlyphs.DPAD if InputGlyphs.on_pad() \
+				else InputGlyphs.name_of(InputGlyphs.WALK)
+		hint = "%s + %s      %s   Back" % [notes, press, back]
 	_label(hint, 120, 91, IVORY, 9)
 
 
@@ -96,7 +108,7 @@ func _flute() -> void:
 		draw_circle(Vector2(x, 48), 9, INK.lerp(LIT, light))
 		_label(NOTES[i], x, 52, IVORY.lerp(INK, light), 11)
 		if i == 4:
-			_label("E / X", x, 76, IVORY, 9)
+			_label(InputGlyphs.name_of(&"interact", true), x, 76, IVORY, 9)
 		else:
 			_arrow(i, Vector2(x, 72), IVORY)
 

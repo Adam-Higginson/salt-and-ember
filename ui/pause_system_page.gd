@@ -30,6 +30,7 @@ var _pictures: Array[Button] = []
 @onready var _steady: Button = Button.new()
 @onready var _contrast: Button = Button.new()
 @onready var _hud_fades: Button = Button.new()
+@onready var _icons: Button = Button.new()
 
 @onready var _board: Panel = %Board
 @onready var _volume: HSlider = %Volume
@@ -146,6 +147,12 @@ func _add_interface_options() -> void:
 	lower.move_child(_hud_fades, 0)
 	lower.move_child(_steady, 1)
 	lower.move_child(_contrast, 2)
+	_icons.name = "ButtonIcons"
+	lower.add_child(_icons)
+	lower.move_child(_icons, 3)
+	_icons.pressed.connect(func() -> void:
+		GameSettings.next_button_icons()
+		_show_interface())
 	_hud_fades.pressed.connect(func() -> void:
 		GameSettings.toggle_hud_fades()
 		_show_interface())
@@ -161,6 +168,7 @@ func _show_interface() -> void:
 	_hud_fades.text = GameSettings.hud_text()
 	_steady.text = "Steady HUD & camera: %s" % ("On" if GameSettings.steady_hud else "Off")
 	_contrast.text = "High contrast HUD: %s" % ("On" if GameSettings.high_contrast else "Off")
+	_icons.text = GameSettings.button_icons_text()
 
 
 func _set_up_slider(slider: HSlider, label: Label) -> void:
@@ -179,7 +187,7 @@ func _show_fullscreen() -> void:
 
 func _controls() -> Array[Control]:
 	var controls: Array[Control] = [_volume, _talking, _fullscreen, _preset[0], _open_advanced,
-			_hud_fades, _steady, _contrast, _quit_title, _quit_desktop]
+			_hud_fades, _steady, _contrast, _icons, _quit_title, _quit_desktop]
 	controls.append_array(_pictures)
 	controls.append(_advanced_back)
 	return controls

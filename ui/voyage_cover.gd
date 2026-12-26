@@ -32,7 +32,7 @@ const SLEEPY: float = 0.8
 ## How long the first words stay before he says something, in seconds.
 const HINT_SECONDS: float = 6.5
 const WAITING: String = "Nearly there. I can see the harbour."
-const RETRY: String = "The voyage couldn't be loaded. Press Enter to try again."
+const RETRY: String = "The voyage couldn't be loaded. Press {button:ui_accept} to try again."
 
 ## The one that's up, if any.
 static var current: VoyageCover = null
@@ -44,7 +44,7 @@ var failed: bool = false:
 	set(value):
 		failed = value
 		if value:
-			say(RETRY)
+			say(InputGlyphs.fill(RETRY))
 ## How long it takes to clear, in seconds.
 var lift_seconds: float = 1.4
 var light: float:

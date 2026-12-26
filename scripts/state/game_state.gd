@@ -117,6 +117,10 @@ func _init() -> void:
 	_dialogue.set_fact(&"home_wood_unlocked", func() -> int: return int(_pockets.wood_unlocked()))
 
 
+func _ready() -> void:
+	InputGlyphs.watch(get_tree())
+
+
 ## Puts everything back to the start: starting money, day 1 at 6:00 am with
 ## the clock running, and the restaurant closed.
 func new_game() -> void:
@@ -151,9 +155,10 @@ func set_hero_name(text: String) -> void:
 
 
 ## [param words] with the character's name where they ask for it, or the
-## default name while there is none.
+## default name while there is none, and the names of buttons ([InputGlyphs]).
 func with_name(words: String) -> String:
-	return PlayerName.fill(words, PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name)
+	return InputGlyphs.fill(PlayerName.fill(words,
+			PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name))
 
 
 func can_afford(amount: int) -> bool:

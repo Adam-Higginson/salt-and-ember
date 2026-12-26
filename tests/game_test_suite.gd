@@ -40,6 +40,7 @@ func _init() -> void:
 	# whatever it held is undone (#669).
 	GameSettings.path = ""
 	GameSettings.restore_defaults()
+	InputGlyphs.reset()
 	# A flow's cover lifts after one frame, however busy the machine, so a
 	# test's waits come out the same every run. FrameSettle's own tests turn
 	# the wait back on (#675).

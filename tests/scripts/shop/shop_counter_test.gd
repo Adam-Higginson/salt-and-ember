@@ -12,6 +12,7 @@ var _counter: ShopCounter
 
 
 func before_test() -> void:
+	InputGlyphs.reset()
 	_dialogue = DialogueState.new()
 	_pockets = Pockets.new()
 	_player = new_player_3d_on_floor()
@@ -274,6 +275,7 @@ func test_the_pads_stick_moves_one_along_and_its_button_backs_out() -> void:
 	var tilt: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	tilt.axis = JOY_AXIS_LEFT_X
 	tilt.axis_value = 1.0
+	InputGlyphs.note(tilt)
 	_counter.display._input(tilt)
 	_counter.display._input(tilt)
 	# Held over, it moves once.

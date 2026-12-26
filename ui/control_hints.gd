@@ -29,7 +29,6 @@ var overture: Overture = null
 ## The sections of a cutscene that say how to skip as they begin, unasked.
 @export var announced_at: Array[StringName] = [&"legend"]
 
-var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 var _skip_left: float = 0.0
 var _section: StringName = &""
 var _lesson_left: float = 0.0
@@ -67,11 +66,6 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouse:
-		_device = ActionPrompt.Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion
-			and absf((event as InputEventJoypadMotion).axis_value) > 0.4):
-		_device = ActionPrompt.Device.PAD
 	if event is InputEventMouseMotion:
 		_looked = true
 	if not event.is_pressed() or event.is_echo() or not can_skip():
@@ -114,13 +108,11 @@ func teach_walking() -> void:
 func lesson_text() -> String:
 	if _lesson_left <= 0.0:
 		return ""
-	var pad: bool = _device == ActionPrompt.Device.PAD
 	var parts: PackedStringArray = PackedStringArray()
 	if _to_walk > 0.0:
-		parts.append("[Left stick]  Walk" if pad else "[%s %s %s %s]  Walk" % [
-				_key(&"move_up"), _key(&"move_left"), _key(&"move_down"), _key(&"move_right")])
+		parts.append("[%s]  Walk" % InputGlyphs.name_of(InputGlyphs.WALK))
 	if _to_look > 0.0:
-		parts.append("[Right stick]  Look around" if pad else "[Mouse]  Look around")
+		parts.append("[%s]  Look around" % InputGlyphs.name_of(InputGlyphs.LOOK))
 	return "        ".join(parts)
 
 
@@ -128,7 +120,7 @@ func lesson_text() -> String:
 func skip_text() -> String:
 	if _skip_left <= 0.0:
 		return ""
-	return "Hold [%s] to skip" % ActionPrompt.button_name(Conversation.SKIP_ACTION, _device)
+	return "Hold [%s] to skip" % InputGlyphs.name_of(Conversation.SKIP_ACTION)
 
 
 func _step_skip(delta: float) -> void:
@@ -184,7 +176,3 @@ func _draw_ring() -> void:
 	if share > 0.0:
 		_ring.draw_arc(Vector2.ZERO, RING, -PI / 2.0, -PI / 2.0 + TAU * share, 24,
 				HearthUI.IVORY, 2.0, true)
-
-
-func _key(action: StringName) -> String:
-	return ActionPrompt.button_name(action, ActionPrompt.Device.KEYBOARD_MOUSE)

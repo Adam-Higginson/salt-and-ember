@@ -61,11 +61,15 @@ func _draw() -> void:
 	draw_arc(centre, radius, 0.0, TAU, 64, INK, 5.0, true)
 	draw_arc(centre, radius, 0.0, TAU, 64, rim, 2.0, true)
 	draw_line(centre + Vector2.DOWN * radius, centre + Vector2.DOWN * (radius + 18.0), rim, 3.0)
-	var hint: String = "A / D   Line up Vale's mast     E / X   Steady"
+	var press: String = InputGlyphs.name_of(&"interact", true)
+	var aim: String = InputGlyphs.name_of(InputGlyphs.WALK) if InputGlyphs.on_pad() \
+			else "%s / %s" % [InputGlyphs.name_of(&"move_left"),
+					InputGlyphs.name_of(&"move_right")]
+	var hint: String = "%s   Line up Vale's mast     %s   Steady" % [aim, press]
 	if aligned():
-		hint = "Send the harbour signal     E / X"
+		hint = "Send the harbour signal     %s" % press
 	elif assisted:
-		hint = "Hold E / X to steady the sight, then tap to signal"
+		hint = "Hold %s to steady the sight, then tap to signal" % press
 	var font: Font = HINT_FONT
 	var width: float = font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, HINT_SIZE).x
 	var origin: Vector2 = Vector2((size.x - width) / 2.0, size.y * 0.8)

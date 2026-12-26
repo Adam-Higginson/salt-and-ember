@@ -233,9 +233,13 @@ static func pause_after(letter: String) -> float:
 
 
 ## Turns a line as written into the BBCode a [RichTextLabel] draws:
-## [code]*sea-fennel*[/code] becomes amber, and square brackets stay as typed.
+## [code]*sea-fennel*[/code] becomes amber, and square brackets stay as typed. A
+## button's picture ([InputGlyphs]) keeps its own colour.
 static func to_bbcode(text: String) -> String:
 	var safe: String = text.replace("[", "[lb]")
+	for letter: String in safe:
+		if InputGlyphs.is_picture(letter):
+			safe = safe.replace(letter, "[color=#ffffff]%s[/color]" % letter)
 	var stars: RegEx = RegEx.create_from_string("\\*([^*]+)\\*")
 	return stars.sub(safe, "[color=#%s]$1[/color]" % AMBER.to_html(false), true)
 

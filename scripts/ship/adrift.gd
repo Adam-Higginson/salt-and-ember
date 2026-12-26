@@ -249,7 +249,7 @@ func _kick() -> void:
 	if not sounds.tolled.is_connected(_on_tolled):
 		sounds.tolled.connect(_on_tolled)
 	sounds.answer(0.8)
-	prompt.show_prompt("%s   Kick" % _stick())
+	prompt.show_prompt("[{button:walk}]   Kick")
 	while not course.has_arrived() and not _skipped:
 		await get_tree().physics_frame
 		if not is_inside_tree():
@@ -316,7 +316,7 @@ func _help(trying: bool, delta: float) -> void:
 		_idle_for = -IDLE_FOR
 		noticed.emit(&"adrift_idle")
 		_said.erase(&"kicked")
-		prompt.show_prompt("%s   Kick" % _stick())
+		prompt.show_prompt("[{button:walk}]   Kick")
 	if trying and absf(course.off_by()) > WRONG:
 		_wrong_for += delta
 	else:
@@ -576,10 +576,6 @@ func _dead_ahead() -> float:
 
 func _flat(node: Node3D) -> Vector2:
 	return Vector2(node.global_position.x, node.global_position.z)
-
-
-func _stick() -> String:
-	return "[WASD]" if Input.get_connected_joypads().is_empty() else "[Left stick]"
 
 
 func _scene(section: StringName) -> void:

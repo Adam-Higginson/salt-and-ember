@@ -492,9 +492,10 @@ func _work_bucket(delta: float, pressure: float) -> void:
 
 func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
-	var bucket_key: String = "LT" if pad else "Right click"
-	var wash: String = "Hold RT" if pad else "Hold left"
-	var change: String = "LB / RB" if pad else "Wheel"
+	var bucket_key: String = InputGlyphs.trigger_name(false) if pad else "Right click"
+	var wash: String = "Hold " + InputGlyphs.trigger_name(true) if pad else "Hold left"
+	var change: String = "%s / %s" % [InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER),
+			InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)] if pad else "Wheel"
 	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_region]
 	if in_game and not introductory and not brush:
 		position_hint = "left pane" if surface.next_region == 0 else "right pane"
@@ -505,7 +506,8 @@ func _paint() -> void:
 	if not active:
 		title = "Taking a break"
 		note = "Your work is safe."
-		rows = ["A   Resume" if pad else "Enter   Resume"]
+		rows = [(InputGlyphs.pad_name(JOY_BUTTON_A) if pad
+				else InputGlyphs.key_name(KEY_ENTER)) + "   Resume"]
 	elif done:
 		title = "Clear as day"
 		note = "Every last drop."
@@ -514,7 +516,8 @@ func _paint() -> void:
 		elif keeps_water:
 			note = "Not a drop left on it."
 		if not in_game:
-			rows.append("Y   Play again" if pad else "R   Play again")
+			rows.append((InputGlyphs.pad_name(JOY_BUTTON_Y) if pad
+					else InputGlyphs.key_name(KEY_R)) + "   Play again")
 		stage = 1
 	elif opened:
 		stage = 1
@@ -526,7 +529,8 @@ func _paint() -> void:
 		elif surface.complete or pail.tilt > .06:
 			title = "Empty the bucket"
 			note = "Tip it all the way."
-			rows = ["RS down   Pour" if pad else "Hold E   Pour"]
+			rows = [(InputGlyphs.stick_short(true) + " down" if pad
+					else "Hold " + InputGlyphs.key_name(KEY_E)) + "   Pour"]
 			if not pad:
 				rows.append("Drag down   Pour")
 		elif surface.kit.used[0] > .001:
@@ -564,10 +568,11 @@ func _paint() -> void:
 	else:
 		title = "Wash the window"
 		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
-		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + "   Scrub",
+		rows = [("Right stick" if pad else "Mouse") + "   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
 	if in_game and not done and (not opened or emptying):
-		rows.append("B   Leave" if pad else "Esc   Leave")
+		rows.append((InputGlyphs.pad_name(JOY_BUTTON_B) if pad
+				else InputGlyphs.key_name(KEY_ESCAPE)) + "   Leave")
 	if brush:
 		title = title.replace("sponge","brush").replace("Wash the window","Scrub the floor")
 		title = title.replace("Polish the glass","Wipe the boards").replace("Clear as day","Good as new")
@@ -578,7 +583,7 @@ func _paint() -> void:
 		for i: int in rows.size():
 			rows[i] = rows[i].replace("Sponge","Brush").replace("Squeeze","Swish").replace("Polish","Wipe")
 	if release_tool and active and not done and not surface.complete:
-		note = "Release RT first." if pad else "Release left first."
+		note = "Release %s first." % (InputGlyphs.trigger_name(true) if pad else "left")
 	var x: float = centre.x - 233.
 	var y: float = centre.y - 121.
 	var box: Rect2 = Rect2(x,y,134,(57 if done or emptying else 91)+rows.size()*16)
@@ -590,7 +595,8 @@ func _paint() -> void:
 	for i: int in rows.size():
 		var parts: PackedStringArray = rows[i].split("   ")
 		var pos: Vector2 = Vector2(x+9,y+54+16*i)
-		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("efb76b"))
+		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,
+				Color.WHITE if InputGlyphs.is_picture(parts[0]) else Color("efb76b"))
 		canvas.draw_string(FONT,pos+Vector2(61,0),parts[1],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
 	if not done and not emptying:
 		_icons(Vector2(x+25,box.end.y-23),stage)

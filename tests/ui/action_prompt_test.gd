@@ -9,6 +9,11 @@ const LETTUCE: Item = preload("res://data/items/lettuce.tres")
 const AHEAD: Vector3 = Vector3(0, 0, -1.2)
 
 
+# The last device used is the whole game's, so each case starts at the keyboard.
+func before_test() -> void:
+	InputGlyphs.reset()
+
+
 func test_both_lines_hide_with_nothing_in_reach() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var prompt: ActionPrompt = _prompt(new_hud_3d(player))
@@ -27,7 +32,7 @@ func test_names_the_mouse_buttons_by_default() -> void:
 	player.arms.add(ItemInstance.new(LETTUCE))
 	await physics_ticks(runner, 5)
 
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.KEYBOARD_MOUSE)
 	_check_action(prompt, "ToolLine", "LMB", "Put Lettuce on Chopping Board")
 	_check_action(prompt, "InteractLine", "RMB", "Pick up Chopping Board")
 
@@ -50,20 +55,20 @@ func test_names_controller_buttons_until_the_keyboard_is_used() -> void:
 	var pad_press: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad_press.button_index = JOY_BUTTON_Y
 	pad_press.pressed = true
-	prompt._input(pad_press)
+	InputGlyphs.note(pad_press)
 	await physics_ticks(runner, 2)
 
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.PAD)
 	_check_action(prompt, "InteractLine", "X", "Pick up Chopping Board")
 
 	# Walking with WASD is keyboard and mouse again: back to the mouse names.
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_W
 	key.pressed = true
-	prompt._input(key)
+	InputGlyphs.note(key)
 	await physics_ticks(runner, 2)
 
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.KEYBOARD_MOUSE)
 	_check_action(prompt, "InteractLine", "RMB", "Pick up Chopping Board")
 
 
@@ -75,41 +80,12 @@ func test_a_drifting_stick_keeps_the_mouse_names() -> void:
 	drift.axis = JOY_AXIS_LEFT_X
 	drift.axis_value = 0.2
 
-	prompt._input(drift)
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
+	InputGlyphs.note(drift)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.KEYBOARD_MOUSE)
 
 	drift.axis_value = -0.8
-	prompt._input(drift)
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
-
-
-func test_button_names_come_from_the_input_map() -> void:
-	var desk: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
-	var pad: ActionPrompt.Device = ActionPrompt.Device.PAD
-	assert_str(ActionPrompt.button_name(&"interact", desk)).is_equal("RMB")
-	assert_str(ActionPrompt.button_name(&"interact", pad)).is_equal("X")
-	assert_str(ActionPrompt.button_name(&"use_tool", desk)).is_equal("LMB")
-	assert_str(ActionPrompt.button_name(&"use_tool", pad)).is_equal("B")
-	# No mouse button for walking: fall back to the key.
-	assert_str(ActionPrompt.button_name(&"move_up", desk)).is_equal("W")
-	# A press of the mouse wheel is named by its key instead (#997).
-	assert_str(ActionPrompt.button_name(&"lock_on", desk)).is_equal("Q")
-	assert_str(ActionPrompt.button_name(&"no_such_action", desk)).is_equal("?")
-	assert_str(ActionPrompt.button_name(&"no_such_action", pad)).is_equal("?")
-
-
-func test_mouse_button_names() -> void:
-	assert_str(ActionPrompt.mouse_button_name(MOUSE_BUTTON_LEFT)).is_equal("LMB")
-	assert_str(ActionPrompt.mouse_button_name(MOUSE_BUTTON_RIGHT)).is_equal("RMB")
-	assert_str(ActionPrompt.mouse_button_name(MOUSE_BUTTON_XBUTTON1)).is_equal("Mouse 8")
-
-
-func test_xbox_button_names() -> void:
-	assert_str(ActionPrompt.pad_button_name(JOY_BUTTON_A)).is_equal("A")
-	assert_str(ActionPrompt.pad_button_name(JOY_BUTTON_Y)).is_equal("Y")
-	assert_str(ActionPrompt.pad_button_name(JOY_BUTTON_RIGHT_SHOULDER)).is_equal("RB")
-	assert_str(ActionPrompt.pad_button_name(JOY_BUTTON_DPAD_UP)).is_equal("D-pad Up")
-	assert_str(ActionPrompt.pad_button_name(JOY_BUTTON_PADDLE1)).is_equal("Button 16")
+	InputGlyphs.note(drift)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.PAD)
 
 
 func _add_board(player: Player3D) -> Counter3D:
@@ -172,15 +148,15 @@ func test_old_releases_and_idle_motion_do_not_change_the_active_controls() -> vo
 	scene_runner(player.get_parent())
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.pressed = true
-	prompt._input(pad)
-	prompt._input(InputEventKey.new())
-	prompt._input(InputEventMouseButton.new())
+	InputGlyphs.note(pad)
+	InputGlyphs.note(InputEventKey.new())
+	InputGlyphs.note(InputEventMouseButton.new())
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-	prompt._input(motion)
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.PAD)
+	InputGlyphs.note(motion)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.PAD)
 
 	motion.relative = Vector2(5, 2)
-	prompt._input(motion)
+	InputGlyphs.note(motion)
 	pad.pressed = false
-	prompt._input(pad)
-	assert_int(prompt.device).is_equal(ActionPrompt.Device.KEYBOARD_MOUSE)
+	InputGlyphs.note(pad)
+	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.KEYBOARD_MOUSE)

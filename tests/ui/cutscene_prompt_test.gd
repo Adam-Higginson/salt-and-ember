@@ -5,6 +5,11 @@ extends GameTestSuite
 const PROMPT_SCENE: String = "res://ui/cutscene_prompt.tscn"
 
 
+# The last device used is the whole game's, so each case starts at the keyboard.
+func before_test() -> void:
+	InputGlyphs.reset()
+
+
 func test_it_starts_with_nothing_shown() -> void:
 	var prompt: CutscenePrompt = _new_prompt()
 
@@ -41,17 +46,18 @@ func test_hiding_fades_them_away_and_says_nothing() -> void:
 
 
 func test_a_prompt_can_name_the_interact_button_for_each_device() -> void:
-	var keys: String = CutscenePrompt.prompt_text("Take his hand", true,
-			ActionPrompt.Device.KEYBOARD_MOUSE)
-	var pad: String = CutscenePrompt.prompt_text("Take his hand", true, ActionPrompt.Device.PAD)
+	var keys: String = CutscenePrompt.prompt_text("Take his hand", true)
+	var press: InputEventJoypadButton = InputEventJoypadButton.new()
+	press.pressed = true
+	InputGlyphs.note(press)
+	var pad: String = CutscenePrompt.prompt_text("Take his hand", true)
 
-	assert_str(keys).is_equal("[%s] Take his hand" % ActionPrompt.button_name(&"interact",
-			ActionPrompt.Device.KEYBOARD_MOUSE))
-	assert_str(pad).is_equal("[%s] Take his hand" % ActionPrompt.button_name(&"interact",
-			ActionPrompt.Device.PAD))
+	assert_str(keys).is_equal("[%s] Take his hand" % InputGlyphs.name_on(&"interact",
+			InputGlyphs.Device.KEYBOARD_MOUSE))
+	assert_str(pad).is_equal("[%s] Take his hand" % InputGlyphs.name_on(&"interact",
+			InputGlyphs.Device.PAD))
 	assert_str(keys).is_not_equal(pad)
-	assert_str(CutscenePrompt.prompt_text("Press any button", false,
-			ActionPrompt.Device.PAD)).is_equal("Press any button")
+	assert_str(CutscenePrompt.prompt_text("Press any button", false)).is_equal("Press any button")
 
 
 # A prompt with a short delay and fade, so tests don't wait long.

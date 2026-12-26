@@ -73,6 +73,8 @@ var _voyage_page: PauseVoyagePage = null
 func _ready() -> void:
 	_satchel = HearthUI.voice(self, preload("res://assets/audio/ui/satchel.wav"))
 	add_to_group(GROUP)
+	add_to_group(InputGlyphs.USERS)
+	refresh_glyphs()
 	hide()
 	# Drawn by their parent, so the plates lie under the words.
 	_tabs.draw.connect(_draw_plates)
@@ -222,6 +224,14 @@ func close() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+## Names the buttons that turn the pages, beside the tabs.
+func refresh_glyphs() -> void:
+	if _tabs == null:
+		return
+	(_tabs.get_node(^"PreviousHint") as Label).text = InputGlyphs.name_of(&"page_previous")
+	(_tabs.get_node(^"NextHint") as Label).text = InputGlyphs.name_of(&"page_next")
 
 
 ## Turns to [param wanted], unless it's the inventory and it's locked.
