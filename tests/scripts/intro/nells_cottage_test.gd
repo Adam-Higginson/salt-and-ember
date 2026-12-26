@@ -88,7 +88,7 @@ func _check_the_door_left_open_shuts_behind_you(player: Player3D) -> void:
 	for node: Node in _world.find_children("*", "Node3D", true, false):
 		if node.get_script() == Facade:
 			facade = node
-	facade.call("_cue", &"walk", PackedStringArray(["twin", "nells_door"]))
+	facade.call("_cue", &"walk", PackedStringArray(["twin", "nells_threshold"]))
 	facade.call("_ended", &"nells_door")
 	await physics_ticks(_runner, 45)
 	var hinge: Node3D = facade.get("_pivot")

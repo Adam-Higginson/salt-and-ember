@@ -1658,8 +1658,12 @@ transform = Transform3D(0.8660254, 0, -0.5, 0, 1, 0, 0.5, 0, 0.8660254, 7.4, 14.
 script = ExtResource("807_promise")
 
 [node name="NellsDoor" type="Marker3D" parent="." groups=["marks"]]
-editor_description = "Just inside Nell's front door, past the frame: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
+editor_description = "Just inside Nell's front door, past the frame: what you turn to face once your twin has gone in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -22.97, 14.96, 35.47)
+
+[node name="NellsThreshold" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Nell's doorstep, just short of the doorway: where the screen darkens as your twin goes in (nells_door.dlg)."
+transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -23.74, 14.96, 34.32)
 
 [node name="NellsStep" parent="." node_paths=PackedStringArray("company") instance=ExtResource("139_story_trigger")]
 editor_description = "Nell's step: once your twin has led you here from the bench, walking in plays nells_door.dlg (they turn to you, say let's go inside, and go in). Only while you're following them, before they ask you about supper."
@@ -1982,7 +1986,7 @@ fov = 42.0
 far = 1200.0
 
 [node name="NellsStepShot" type="Camera3D" parent="Shots" groups=["shots"]]
-editor_description = "Nell's front door as your twin takes you in (nells_door.dlg): Clem on the steps, the door swinging, and Clem going through it."
+editor_description = "Nell's front door as your twin takes you in (nells_door.dlg): Clem on the steps, the door swinging, and Clem going up to it."
 transform = Transform3D(-0.928477, 0.022945, -0.370681, 0.000000, 0.998090, 0.061780, 0.371391, 0.057361, -0.926703, -26.000000, 15.750000, 28.900000)
 fov = 42.0
 metadata/title = "On Nell's step"
