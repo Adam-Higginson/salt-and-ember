@@ -81,13 +81,14 @@ flag home_clean_door Scrubbed the boards by the front door.
 flag home_clean_landing Scrubbed the floor in the twins' bedroom (the landing, until #951).
 flag home_clean_front_left Washed the window between the twins' beds.
 flag home_clean_front_right Washed the window over the twins' desk.
-flag home_clean_bucket Emptied the cleaning bucket outside, by Nell's step.
+flag home_clean_bucket Emptied the cleaning bucket in the river by Nell's, and filled it again.
 flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_family_supper Nell asked us to finish the family stew.
 flag home_shown_way Clem pointed out the hives from Nell's step.
 flag home_supper_split You know what the stew wants besides the thyme (#1036).
 flag home_clem_off Clem has gone for the spice while you see to Tom's pots (#1036).
+flag home_clem_led Clem has led you down as far as Tom's (#1062).
 flag home_crab_shown Clem has told you about the crab on Jo's crate (#1036).
 flag home_passage_found Looked in the chest with the passage money.
 flag home_supper_thyme Picked thyme for Nell.

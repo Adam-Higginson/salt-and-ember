@@ -11,6 +11,7 @@ var _runner: GdUnitSceneRunner
 
 
 func before_test() -> void:
+	InputGlyphs.reset()
 	var player: Player3D = new_player_3d_on_floor()
 	_player = player
 	_conversation = new_conversation(player)
@@ -31,6 +32,7 @@ func _press(action: StringName) -> void:
 	var event: InputEventAction = InputEventAction.new()
 	event.action = action
 	event.pressed = true
+	InputGlyphs.note(event)
 	_hints._input(event)
 
 
@@ -45,7 +47,7 @@ func test_a_press_in_a_cutscene_says_how_to_skip_then_goes() -> void:
 	assert_str(_hints.skip_text()).is_empty()
 	_press(&"jump")
 	assert_str(_hints.skip_text()).contains(
-			ActionPrompt.button_name(Conversation.SKIP_ACTION, ActionPrompt.Device.KEYBOARD_MOUSE))
+			InputGlyphs.name_on(Conversation.SKIP_ACTION, InputGlyphs.Device.KEYBOARD_MOUSE))
 	_hints._process(ControlHints.SKIP_SECONDS + 0.1)
 	assert_str(_hints.skip_text()).is_empty()
 
@@ -75,7 +77,7 @@ func test_the_legend_says_how_to_skip_as_it_begins_and_then_stops_saying_it() ->
 	play_cutscene(_conversation, _player, "~ start\n-> legend\n\n~ legend\n@wait 30")
 	_hints._process(0.1)
 	assert_str(_hints.skip_text()).contains(
-			ActionPrompt.button_name(Conversation.SKIP_ACTION, ActionPrompt.Device.KEYBOARD_MOUSE))
+			InputGlyphs.name_on(Conversation.SKIP_ACTION, InputGlyphs.Device.KEYBOARD_MOUSE))
 	_hints._process(ControlHints.ANNOUNCE_SECONDS + 0.1)
 	assert_str(_hints.skip_text()).is_empty()
 

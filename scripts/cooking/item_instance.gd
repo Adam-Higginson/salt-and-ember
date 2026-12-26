@@ -35,6 +35,15 @@ func helpings_left() -> int:
 	return maxi(0, item.helpings - helped) if item.helping != null else 0
 
 
+## Whether this and [param other] can share a toolbar slot: the same thing, as
+## good, with nothing that could differ between them. Never a vessel, or a thing
+## eaten by the helping.
+func stacks_with(other: ItemInstance) -> bool:
+	return other != null and item == other.item and item.stacks and not is_vessel() \
+			and item.helping == null and quality == other.quality \
+			and helped == 0 and other.helped == 0
+
+
 ## This item as plain data, for a save: what it is, how good, and what's in it.
 func to_dict() -> Dictionary:
 	var data: Dictionary = {"id": String(item.id), "quality": quality}

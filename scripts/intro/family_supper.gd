@@ -13,7 +13,6 @@ const STOCK: Item = preload("res://data/items/fish_stock.tres")
 const FIRE: Element = preload("res://data/elements/fire.tres")
 const Dinner = preload("res://scripts/intro/family_table.gd")
 const Serving = preload("res://scripts/visuals/stew_serving.gd")
-const ClemStirs = preload("res://scripts/intro/clem_stirs.gd")
 ## The Cooking sources the supper pays into (#743).
 const FILLET_XP: StringName = &"herring_fillet"
 const STEW_XP: StringName = &"grans_stew"
@@ -39,7 +38,6 @@ var _pan: ItemInstance
 var _saved_pot: Dictionary = {}
 var _feel: PanFeel
 var _dinner: Dinner
-var _clem_stirs: ClemStirs
 var _over_the_fish: RemarkPlayback = RemarkPlayback.new()
 var _more_to_say: bool = false
 ## What the stock becomes once the fish is in.
@@ -59,8 +57,6 @@ func _ready() -> void:
 		return
 	_pan = make_saucepan()
 	pot = _pan.contents
-	_clem_stirs = ClemStirs.new()
-	add_child(_clem_stirs)
 	Game.dialogue.flag_changed.connect(_changed)
 	Game.dialogue.restored.connect(_refresh)
 	visibility_changed.connect(_refresh)
@@ -136,9 +132,11 @@ func _build() -> void:
 	table.name = "Table"
 	table.describe_interact = func(_who: Player3D) -> String:
 		if _has(&"home_supper_cut"):
-			if _player.toolbar.is_full():
+			# Empty when there's no room: a fillet may still join one you carry.
+			var take: String = board.slot.take_prompt(_player.toolbar)
+			if take.is_empty() and _player.toolbar.is_full():
 				return "Free a slot for the fillet"
-			return board.slot.take_prompt(_player.toolbar)
+			return take
 		return "Fillet the herring"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.name = "Range"
@@ -203,8 +201,8 @@ func _fillet_on_board() -> ItemInstance:
 # It goes in Nell's stock, so it isn't yours to carry about all evening.
 func _hand_nell_the_spice() -> void:
 	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = _player.toolbar.get_item(index)
-		if held != null and held.item.id == &"spice_packet":
+		while _player.toolbar.get_item(index) != null \
+				and _player.toolbar.get_item(index).item.id == &"spice_packet":
 			_player.toolbar.take_item(index)
 
 
@@ -254,16 +252,17 @@ func _can_equip() -> bool:
 
 
 # Nell's herring never had to be carried, so your hands can be full of other
-# things here. The last of them goes down at your feet to free one for the knife.
+# things here. The last and smallest slot of them goes down at your feet to free one for the knife.
 func _make_room() -> void:
 	var bar: Toolbar = _player.toolbar
+	# The smallest stack, so as little as can be ends up on the floor.
+	var least: int = -1
 	for index: int in range(Toolbar.SLOT_COUNT - 1, -1, -1):
-		var held: ItemInstance = bar.get_item(index)
-		if held != null:
-			bar.take_item(index)
-			Pickup3D.spawn(_player.get_parent(),
-					_player.global_position + _player.global_basis.x * 0.6, held)
-			return
+		if bar.get_item(index) != null and (least == -1 or bar.count(index) < bar.count(least)):
+			least = index
+	while least != -1 and bar.get_item(least) != null:
+		Pickup3D.spawn(_player.get_parent(),
+				_player.global_position + _player.global_basis.x * 0.6, bar.take_item(least))
 
 
 func _use_table(player: Player3D) -> void:
@@ -452,15 +451,6 @@ func _cook(player: Player3D) -> void:
 	pot.add_item(food)
 	_adding = false
 	Game.dialogue.set_flag(&"home_supper_thyme_in" if thyme else &"home_supper_fish_in")
-	var clem: Crewmate = get_node_or_null(^"../../Islanders/Twin") as Crewmate
-	if thyme and _clem_stirs.can_stir(clem):
-		_adding = true
-		_refresh()
-		await _clem_stirs.stir(player, clem, _hands,
-				$HandCooking/WhileClemStirs as Marker3D,
-				_stock.global_position + Vector3.UP * STOCK_LEVEL)
-		_adding = false
-		_refresh()
 
 
 # Nell's line over the pot, by how the stew came out (supper_serve.dlg).

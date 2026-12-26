@@ -17,6 +17,7 @@ signal day_ended(day: int)
 ## Emitted when the player's look changes (see [method set_look]).
 signal look_changed(look: PlayerLook.Body)
 
+const TrailKeeper = preload("res://scripts/debug/trail_keeper.gd")
 const STARTING_MONEY: int = 50
 
 # These are read-only. Without a setter, Godot would quietly accept an
@@ -112,6 +113,13 @@ var _hero_name: String = ""
 var _is_day_over: bool = false
 
 
+func _ready() -> void:
+	# A build leaves a trail to find a crash by (#1063).
+	if OS.has_feature("template"):
+		add_child(TrailKeeper.new())
+	InputGlyphs.watch(get_tree())
+
+
 func _init() -> void:
 	_clock.reached_end.connect(end_day)
 	_dialogue.set_fact(&"home_wood_unlocked", func() -> int: return int(_pockets.wood_unlocked()))
@@ -151,8 +159,14 @@ func set_hero_name(text: String) -> void:
 
 
 ## [param words] with the character's name where they ask for it, or the
-## default name while there is none.
+## default name while there is none, and the names of buttons ([InputGlyphs]).
 func with_name(words: String) -> String:
+	return InputGlyphs.fill(with_player_name(words))
+
+
+## [method with_name] with the buttons still asked for by action, for words that stay up and
+## are renamed when another controller is picked up (see [DialogueBox]).
+func with_player_name(words: String) -> String:
 	return PlayerName.fill(words, PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name)
 
 

@@ -8,6 +8,8 @@ const BOOK: HandTool = preload("res://data/tools/recipe_book.tres")
 const TOMATO: Item = preload("res://data/items/tomato.tres")
 const LETTUCE: Item = preload("res://data/items/lettuce.tres")
 const PAN: Item = preload("res://data/items/frying_pan.tres")
+const PLATE: Item = preload("res://data/items/plate.tres")
+const HEATHER: Item = preload("res://data/items/heather.tres")
 
 var _toolbar: Toolbar
 var _changes: int = 0
@@ -74,7 +76,7 @@ func test_take_top_never_takes_a_tool() -> void:
 
 func test_a_freed_slot_is_filled_first() -> void:
 	_toolbar.add(ItemInstance.new(TOMATO))
-	_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.add(ItemInstance.new(PLATE))
 	_toolbar.select(1)
 	_toolbar.take_top()
 	var lettuce: ItemInstance = ItemInstance.new(LETTUCE)
@@ -86,7 +88,7 @@ func test_a_freed_slot_is_filled_first() -> void:
 
 func test_full_when_every_slot_holds_something() -> void:
 	for i: int in Toolbar.SLOT_COUNT - 1:
-		assert_bool(_toolbar.add(ItemInstance.new(TOMATO))).is_true()
+		assert_bool(_toolbar.add(ItemInstance.new(PLATE))).is_true()
 	assert_bool(_toolbar.is_full()).is_true()
 
 	var extra: ItemInstance = ItemInstance.new(LETTUCE)
@@ -188,11 +190,73 @@ func test_add_tool_never_adds_the_same_tool_twice() -> void:
 
 func test_add_tool_fails_when_every_slot_is_taken() -> void:
 	_toolbar.set_tool(0, null)
-	for i: int in Toolbar.SLOT_COUNT:
-		_toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_toolbar)
 
 	assert_bool(_toolbar.add_tool(KNIFE)).is_false()
 	assert_bool(_toolbar.has_tool(&"chefs_knife")).is_false()
+
+
+# --- Stacks (#1061) ----------------------------------------------------------
+
+func test_the_same_things_share_a_slot_and_come_off_one_at_a_time() -> void:
+	var first: ItemInstance = ItemInstance.new(TOMATO)
+	var second: ItemInstance = ItemInstance.new(TOMATO)
+	_toolbar.add(first)
+	_toolbar.add(second)
+
+	assert_int(_toolbar.count(1)).is_equal(2)
+	assert_int(_toolbar.size()).is_equal(2)
+	assert_object(_toolbar.top()).is_same(second)
+	assert_object(_toolbar.take_top()).is_same(second)
+	assert_object(_toolbar.top()).is_same(first)
+	assert_object(_toolbar.take_top()).is_same(first)
+	assert_object(_toolbar.top()).is_null()
+
+
+func test_things_that_differ_keep_slots_of_their_own() -> void:
+	_toolbar.add(ItemInstance.new(TOMATO, 1))
+	_toolbar.add(ItemInstance.new(TOMATO, 2))
+	_toolbar.add(ItemInstance.new(PLATE))
+	_toolbar.add(ItemInstance.new(PLATE))
+	_toolbar.add(ItemInstance.new(HEATHER))
+	_toolbar.add(ItemInstance.new(HEATHER))
+
+	for slot: int in range(1, 7):
+		assert_int(_toolbar.count(slot)).is_equal(1)
+
+
+func test_a_stack_has_room_when_every_slot_is_taken() -> void:
+	_toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_toolbar)
+
+	assert_bool(_toolbar.has_room_for(ItemInstance.new(TOMATO))).is_true()
+	assert_bool(_toolbar.has_room_for(ItemInstance.new(LETTUCE))).is_false()
+	assert_bool(_toolbar.add(ItemInstance.new(TOMATO))).is_true()
+	assert_int(_toolbar.count(1)).is_equal(2)
+
+
+func test_putting_by_joins_a_stack_and_leaves_the_hand_alone() -> void:
+	_toolbar.add(ItemInstance.new(TOMATO))
+	_toolbar.select(0)
+
+	_toolbar.put_by(ItemInstance.new(TOMATO))
+
+	assert_int(_toolbar.count(1)).is_equal(2)
+	assert_int(_toolbar.selected_index).is_equal(0)
+
+
+func test_a_stack_is_saved_and_loaded_and_old_saves_still_load() -> void:
+	for _i: int in 3:
+		_toolbar.add(ItemInstance.new(TOMATO, 2))
+	var loaded: Toolbar = Toolbar.new()
+
+	loaded.restore(_toolbar.to_dict())
+
+	assert_int(loaded.count(1)).is_equal(3)
+	assert_int(loaded.get_item(1).quality).is_equal(2)
+	loaded.restore({"slots": [{"item": {"id": "tomato", "quality": 1}}]})
+	assert_int(loaded.count(0)).is_equal(1)
+	assert_int(loaded.size()).is_equal(1)
 
 
 # --- The pan on the back (#561) ----------------------------------------------
@@ -267,8 +331,7 @@ func test_the_slung_pan_is_still_watched() -> void:
 
 
 func test_a_full_toolbar_still_has_room_for_an_empty_pan() -> void:
-	for i: int in range(1, Toolbar.SLOT_COUNT):
-		_toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_toolbar)
 	var fish: ItemInstance = ItemInstance.new(PAN)
 	fish.contents.add_item(ItemInstance.new(LETTUCE))
 
@@ -347,8 +410,7 @@ func test_a_save_while_carrying_holds_the_knife_and_not_the_candle() -> void:
 
 func test_a_full_toolbar_without_a_knife_still_has_no_hand_for_a_tool() -> void:
 	_toolbar.set_tool(0, BOOK)
-	while not _toolbar.is_full():
-		_toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_toolbar)
 	_toolbar.select(0)
 
 	_toolbar.carry(CANDLE)

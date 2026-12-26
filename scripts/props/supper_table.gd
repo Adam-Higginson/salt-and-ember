@@ -110,7 +110,7 @@ func set_down(arms: Arms) -> bool:
 
 ## Picks up what's here, bowl and all. Returns whether it did.
 func pick_up(arms: Arms) -> bool:
-	if _place == null or _eating or arms.is_full():
+	if _place == null or _eating or not arms.has_room_for(_place):
 		return false
 	arms.add(_place)
 	_place = null
@@ -127,7 +127,7 @@ func use_prompt(arms: Arms) -> String:
 
 ## The Interact prompt: "Pick up Bowl", or "".
 func interact_prompt(arms: Arms) -> String:
-	if _place == null or _eating or arms.is_full():
+	if _place == null or _eating or not arms.has_room_for(_place):
 		return ""
 	return "Pick up %s" % _place.item.display_name
 

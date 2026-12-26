@@ -23,12 +23,12 @@ Part of the GDD. Index: [README.md](README.md).
 - For a new area, give the supporting collision body or a parent String metadata named `step_surface`. Use `grass`, `earth`, `stone`, `shingle`, `wood`, `sand`, `water` or `wet_rock`. A nearer tag wins. Terrain3D reads the dominant painted texture at each plant. The home palette uses its existing slot order. For other palettes, name textures after the surface (e.g. Meadow, Flagstones, Wet rock). Unknown ground defaults to earth.
 - Falls measure the drop from the last foothold, excluding the extra height of a jump. A 3 m drop gives a heavy landing with bent knees, dust, a heavier footstep and a small camera jolt. From 5 m you lose half a heart, from 8 m one heart, and from 12 m two hearts. Beyond 18 m or when a fall takes your last half-heart, the lantern intervenes. At home you go back to the takeoff spot with full hearts and keep everything you carry. Elsewhere the usual defeat rules apply.
 - Acts on the thing in front of them: counters, the pantry, the stove, pans, the bell, the gangplank, plants, people.
-- **Toolbar (like Stardew Valley):** 12 slots that hold hand tools and items together: ingredients, prepared food and utensils (chopping board, frying pan, saucepan, plate, bowl). A plate or bowl carries whatever is on it. One slot is selected at a time, and **the selected slot is what you hold**: an item there sits in your left hand (until #206 it floated over your head, a leftover from the restaurant game; with no hand to hold it, on the greybox body, it isn't shown), and Interact uses it. Each slot shows a picture of the thing's real model, taken once in an off-screen studio (`ItemIcons`, #206); a dish shows what's in it. The toolbar steps aside for any conversation or cutscene, and for an open book. Picking anything up puts it in the first free slot and selects it. The knife starts in slot 1. (Before this, the 2D prototype had a stack of 3 with a rotate button, then the 3D prototype briefly had one item in hand; both were confusing in playtests, #76.)
+- **Toolbar (like Stardew Valley):** 12 slots that hold hand tools and items together: ingredients, prepared food and utensils (chopping board, frying pan, saucepan, plate, bowl). A plate or bowl carries whatever is on it. One slot is selected at a time, and **the selected slot is what you hold**: an item there sits in your left hand (until #206 it floated over your head, a leftover from the restaurant game; with no hand to hold it, on the greybox body, it isn't shown), and Interact uses it. Each slot shows a picture of the thing's real model, taken once in an off-screen studio (`ItemIcons`, #206); a dish shows what's in it. The toolbar steps aside for any conversation or cutscene, and for an open book. Things that are the same **stack** on one slot, with the count in its corner (#1061): picking one up adds to the stack, and using, throwing, selling or giving takes one off it. Only things nothing could tell apart share a slot, so a dish and a fillet of another quality keep their own, and vessels, food eaten by the helping and the lit heather never stack. Otherwise picking anything up puts it in the first free slot; either way it becomes the selected one. The knife starts in slot 1. (Before this, the 2D prototype had a stack of 3 with a rotate button, then the 3D prototype briefly had one item in hand; both were confusing in playtests, #76.)
 - **Sound (#816).** A visible slot change brushes leather. Rapid scrolling lets the first brush finish. Opening Things rustles the satchel, including when turning to it from another page. A refill while alive rekindles the ember. Resetting from zero is silent. Craft levels ring a short brass note. A treasure held up plays its own longer sound (`treasure`), with the brass note standing in where the private recordings are missing.
 - **Living Embers HUD (#793).** Recess each item in dark leather. Keep empty slots quiet. Lift the selected one and light the point below it, even when empty. Use the same amber cue for what is equipped in the inventory, with a separate ivory outline for navigation. The caption names the tool or describes the held item and follows changes to a vessel. Align device-specific keycaps beside wrapping action text. Preserve the action order and leave the centre free for the board and its timing marks.
 - **Only what you hold is used (#207).** Use works the selected slot and nothing else on the toolbar: the knife chops or swings only when it's the selected slot; holding a tomato, Use puts it down; holding nothing, Use does nothing.
 - **A scene can put something in your hand (#918).** Nell's candle at night takes the knife's slot for as long as you hold it. You can still select ingredients, but no other tool, and the pan can't be raised. The knife comes back when the candle is put down, and a save never holds the candle.
-- **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
+- **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left. A scripted action that takes both hands, like pouring from the pot, puts it away until they're free.
 - **The pan on your back (#561):** the frying pan has a home of its own, outside the twelve slots, holding one **empty** pan. It hangs across the kid's back with its handle over the right shoulder, held by a leather strap. A pan you're given or pick up empty goes there by itself; a pan with food in it is supper, carried in the hands and a slot like anything else, and it slips back to your back when it's emptied, if the back is free. A second pan is an ordinary item. It comes down only at a counter or hob: with nothing at all in hand (an empty slot selected; a knife is something held), Interact offers **Put down your Frying Pan**, and it goes straight down. A slung pan is never what you hold, so nothing else uses it.
 
 ### Crafts and XP (#743)
@@ -95,31 +95,48 @@ Two buttons work the thing in front of you, as in Stardew Valley (#207):
 
 Every object follows these, so new ones need no new buttons.
 
+**The controller is laid out as one thing (#1061):** the right trigger does, the left trigger targets or aims. So the right trigger uses whatever is in hand: the knife, the net (hold, let go to scoop), a throw (hold for further), toys, food, putting things down, chopping and firing the launchers. In a duel: left trigger locks on, right trigger cuts, Y raises the pan, X dodges. A pull of a trigger counts as one press (`scripts/input/pad_press.gd`); new code reading one of these actions from an event uses `PadPress.pressed`.
+
 **Teaching the controls (#997):** walking and looking are named when you first get your feet. Nell's map, changing what you hold and running are each named above the toolbar the first time they would help, one at a time, never during talk, and never again once you have used them; one you ignore rests while the others have their turn, and stops after three showings until you next come in by the title screen (loading from inside the game, as after a lost fight, doesn't bring it back). Running isn't mentioned while the noise meter has something to creep up on (`ui/control_lessons.gd`; what you have learnt is remembered in the save).
 
-**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names Xbox buttons (`[X]`, `[B]`) until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names that controller's buttons until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+
+**Which buttons are named (#1050):** every prompt, menu and line of dialogue names the buttons of what was last used. A controller is Xbox, PlayStation or Nintendo, told by its maker and name (one it can't tell is shown as Xbox); **Button icons** in Settings overrides it, for a pad that Steam or an adapter disguises. Unplugging the pad in use goes back to the keyboard. Buttons are matched by where they are:
+
+| Position | Xbox | PlayStation | Nintendo |
+|---|---|---|---|
+| Bottom | A | Cross | B |
+| Right | B | Circle | A |
+| Left | X | Square | Y |
+| Top | Y | Triangle | X |
+| Shoulders | LB / RB | L1 / R1 | L / R |
+| Triggers | LT / RT | L2 / R2 | ZL / ZR |
+| Menu buttons | View / Menu | Create / Options | - / + |
+
+Every button, stick, D-pad direction, key and mouse button is shown as a picture of our own, a brass and dark enamel cap, never a console maker's art. They are drawn by `tools/glyphs/draw_glyphs.py` (change it and run `py tools/glyphs/draw_glyphs.py`, don't edit the SVGs), and `scripts/input/glyph_art.gd` is the one table that says which picture is which. The table below uses the Xbox names.
 
 | Action | Keyboard / mouse | Controller (Xbox naming) | Does |
 |---|---|---|---|
 | Move | WASD / arrows | Left stick | Walk, relative to the camera |
 | Jump | Space | A | Tap to hop or hold for a full jump. In a conversation these buttons still advance the line or choose a reply. |
 | Camera | Mouse | Right stick | Orbit the free camera |
-| Zoom the camera | Mouse wheel | Y | Y steps through near, middle and far |
+| Zoom the camera | Mouse wheel | Click the right stick | Each click steps through near, middle and far |
 | Interact | E / right click | X | Pick up, take, open, ring, talk, gather. In a conversation: next line, or pick the reply. Chopping: stop |
 | Move (in a conversation) | W and S / arrows | Left stick or D-pad | Move between replies |
 | Skip a cutscene | Hold Tab | Hold Start | Held for a second, runs the cutscene to its end |
-| Use | F / left click | B | Use what you hold on what you face: put it down or in, fill, set out; the knife starts chopping, and each press is a cut. Esc also stops chopping |
+| Use | F / left click | Right trigger | Use what you hold on what you face: put it down or in, fill, set out; the knife starts chopping, and each press is a cut. Esc also stops chopping |
 | Select toolbar slot | 1–9, 0, -, = / scroll | Bumpers (cycle) | Choose what you hold |
-| Use (knife in hand, nothing in front) | F / left click | B | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
+| Use (knife in hand, nothing in front) | F / left click | Right trigger | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
 | Interact (nothing to use) | E / right click | X | Dodge. Locked on: sidehop (left/right), backflip (back or no direction), roll (forward). Not locked on: roll the way you walk |
-| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
-| Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
-| Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
+| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face. With the chain launchers in hand it takes aim instead |
+| Sprint (hold) | Shift | Hold B | Run: 1.6 times as fast as the jog, about 5.6 m/s |
+| Sneak | C | Click the left stick (or ease it gently) | Crouch and creep; click again to stand |
+| Parry | R | Y | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
 | Show the HUD | H | D-pad up | Bring back the hearts, coins, toolbar and what to do next for a moment. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
-| Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
+| Pocket flute | P | D-pad down | Play on foot after borrowing the flute. |
 | Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
 | Quick save | F5 | Voyage, then Quick save | Save where you stand, over the last quick save |

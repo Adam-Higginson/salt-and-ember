@@ -281,7 +281,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("parry") and has_pan():
 		get_viewport().set_input_as_handled()
 		raise_pan()
-	elif event.is_action_released("use_tool"):
+	elif PadPress.released(event, &"use_tool"):
 		# The press went to the detector, which says when it's the knife's.
 		release_knife()
 
@@ -818,7 +818,8 @@ func _pose_knife_and_pan() -> void:
 	# A cutscene holding the body in a pose puts the knife away: you should not
 	# sit through the opening with a blade in your lap.
 	var posed: bool = _character != null \
-			and (_character.is_directed() or _character.is_reaching_out() or _character.hold_up > 0.0)
+			and (_character.is_directed() or _character.is_reaching_out() or _character.hold_up > 0.0
+				or _character.both_hands_taken())
 	_knife.visible = not posed and not knife_put_by and pan_shown == PanShown.WORN and (fighting or _knife_shown_left > 0.0
 			or (_in_hands and is_knife_out()))
 	if _trail != null:

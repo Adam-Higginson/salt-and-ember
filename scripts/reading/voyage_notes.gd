@@ -383,7 +383,7 @@ static func _house(pages: Book, state: DialogueState) -> void:
 			pages.pages.append(leaf)
 		return
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
+			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. When it's all done, refill the bucket at the river.",
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
@@ -450,7 +450,7 @@ static func _supper(pages: Book, state: DialogueState, book: QuestBook) -> void:
 				tom = "Tom will swap his last herring for his crab pots, off the end of the jetty."
 			missing.append(tom)
 		if not Shopping.has_spice(state) and Shopping.wants_spice(state):
-			missing.append("There's a crab sitting on the spice, on the west beach."
+			missing.append("A crab's on the spice, west beach. It likes fish."
 					if state.is_set(&"home_crab_shown") else "Jo has the spice.")
 		if not Shopping.has_thyme(state):
 			missing.append("The wild thyme we have to find. Ask the bees, Gran said.")

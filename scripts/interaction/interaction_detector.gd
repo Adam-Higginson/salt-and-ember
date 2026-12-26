@@ -31,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		try_interact()
-	elif event.is_action_pressed("use_tool"):
+	elif PadPress.pressed(event, &"use_tool"):
 		get_viewport().set_input_as_handled()
 		try_use_tool()
 

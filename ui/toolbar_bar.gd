@@ -79,6 +79,7 @@ func _draw() -> void:
 			_draw_tool(slot, tool)
 		elif item != null:
 			_draw_item(slot, item)
+		HearthUI.stack_count(self, slot, toolbar.count(i))
 
 
 ## Starts showing [param player]'s toolbar.

@@ -15,11 +15,11 @@ signal time_up
 ## How long the swim is yours, in seconds, before the film goes on by itself.
 @export var seconds: float = 18.0
 ## How far down the lane you begin, and the nearest you can get to the top, in
-## metres.
+## metres. Any nearer than this and the giant passes through you (#1059).
 @export var from: float = 25.0
-@export var nearest: float = 3.6
+@export var nearest: float = 6.5
 ## How fast you go kicking, and left alone, in metres a second.
-@export var kick_speed: float = 1.62
+@export var kick_speed: float = 1.37
 @export var float_speed: float = 0.35
 ## What's left of your kick by the end, as a share of what it was.
 @export_range(0.0, 1.0) var tired_kick: float = 0.62

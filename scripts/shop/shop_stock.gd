@@ -9,6 +9,10 @@ extends Resource
 @export var item: StringName = &""
 ## What one costs, in coins. At least 1.
 @export var price: int = 1
+## While this holds, somebody with less than [member price] buys it for what they have,
+## even nothing: for what the story can't go on without (the lamp for the wood, #1063).
+@export_custom(PROPERTY_HINT_NONE, "story:condition")
+var short_while: String = ""
 ## A named customer has paid for the first sale while this condition holds.
 @export_custom(PROPERTY_HINT_NONE, "story:condition")
 var prepaid_when: String = ""
