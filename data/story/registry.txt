@@ -226,6 +226,9 @@ flag ship_furnace_lit The lantern has lit the furnace. It was the wrong flame.
 flag ship_lantern_spent The lantern has fallen on the galley table with nothing left.
 flag ship_lantern_famished You have worked out what's wrong with him: he's hungry.
 flag ship_soup_card_read You have read the cook's card for the lamp's soup.
+flag ship_made_tomato_soup You have made plain tomato soup aboard (#1091).
+flag ship_page_tomato_soup Where plain tomato soup is in the journal.
+flag ship_unread_tomato_soup Plain tomato soup hasn't been read in the journal yet.
 flag ship_lantern_fed The lantern has had his soup, and is gold again.
 flag ship_saw_great_lantern You have seen the great lantern through the galley window.
 flag ship_enough_for_me You told the lantern he was enough for you.

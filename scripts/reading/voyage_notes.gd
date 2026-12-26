@@ -56,6 +56,7 @@ const SUPPER_NO_SPICE: String = "res://assets/journal/supper_no_spice.png"
 const SUPPER_NO_HERRING: String = "res://assets/journal/supper_no_herring.png"
 ## The right leaf with what the launchers do drawn in, once Tom's far pot has taught both
 ## (#1029). The left leaf is still whichever list you've heard so far.
+const GREAT_CHAIN: String = "res://assets/journal/great_chain.png"
 const SUPPER_POTS: String = "res://assets/journal/supper_pots.png"
 const STEW: String = "res://assets/journal/grans_stew.png"
 const THREE_BOWLS: String = "res://assets/journal/supper_served.png"
@@ -356,18 +357,11 @@ static func _night(pages: Book, state: DialogueState) -> void:
 
 # Words only: there is no drawing of this one yet.
 static func _chain(pages: Book) -> void:
-	var leaves: Array[BookPage] = [
-		BookPage.make("The great chain", PackedStringArray([
-				"On the way up to Nell’s a swell came in, and the chain pulled tight.",
-				"I felt it in my feet. Clem says that’s the chain, holding us."])),
-		BookPage.make("", PackedStringArray([
-				"I always thought the island just stayed where it was.",
-				"It stays because something is holding on."])),
-	]
-	for page: BookPage in leaves:
-		page.handwritten = true
-		page.unread_flag = UNREAD[CHAIN]
-		pages.pages.append(page)
+	_pair(pages, CHAIN, GREAT_CHAIN, "The great chain",
+			"On the way up to Nell’s a swell came in, and the chain pulled tight."
+			+ "\nI felt it in my feet. Clem says that’s the chain, holding us.",
+			"I always thought the island just stayed where it was."
+			+ "\nIt stays because something is holding on.")
 
 
 static func _house(pages: Book, state: DialogueState) -> void:
