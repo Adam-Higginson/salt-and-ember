@@ -75,6 +75,8 @@ const LIBRARY: StringName = &"moves"
 ## for whole characters. Named with it in front: story/Door_Open.
 const STORY_LIBRARY: StringName = &"story"
 const STORY_MOVES: AnimationLibrary = preload("res://data/art/story_moves.tres")
+## Story moves whose legs only stand: the boots still find the ground under each.
+const STOOD_CLIPS: Array[StringName] = [&"story/Lamp_Show", &"story/Lamp_Wait"]
 ## The still pose held while holding something up, made from a moment of
 ## [member hold_up_animation] (see [method still_of]).
 const HOLD_UP_STILL: StringName = &"Hold_Up_Still"
@@ -188,6 +190,9 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
 ]
+## Down to something low, or in towards something at chest height, to pick it up
+## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
+const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
 const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope"]
@@ -841,9 +846,13 @@ func _move_body(delta: float) -> void:
 		_feet.steering = motion.normalized() if circling else Vector3.ZERO
 		_feet.plant = _stride_change.outside_foot()
 		_feet.pressure = _stride_change.weight()
-		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
+		var walking_about: bool = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
 				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
+		# A scene that only stands them somewhere leaves the boots on the slope there.
+		# Asked of the clip assigned: a held one is no longer "current" once it has ended.
+		var stood: bool = _directed and STOOD_CLIPS.has(StringName(_animator.assigned_animation))
+		_feet.enabled = walking_about or stood
 		if is_instance_valid(_stairs):
 			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
 			_feet.influence = 1.0 - _on_stairs()
@@ -1329,6 +1338,19 @@ func release_pose() -> void:
 		_start_carry()
 	_directed = false
 	_restore_loop()
+
+
+## Whether something holds both hands, as a scene does to pour from a pot.
+## Whatever was in them is put away until they're free.
+func both_hands_taken() -> bool:
+	if skeleton == null:
+		return false
+	var sides: Dictionary[String, bool] = {}
+	for node: Node in skeleton.get_children():
+		var hold: HandHold = node as HandHold
+		if hold != null and hold.amount > 0.0 and not hold.is_queued_for_deletion():
+			sides[hold.side] = true
+	return sides.size() == 2
 
 
 ## Whether a cutscene is holding the character in a pose (see [method direct]).
@@ -2834,7 +2856,8 @@ static func _first_place(clip: Animation, rig: Skeleton3D, motion: float) -> Vec
 # frame, so nobody shuffles into another stance to jump, and it ends where it began.
 # The arms are only eased that way at each end: in between they're as they were made,
 # or a hand put up by the face would end somewhere else on everybody.
-static func _from_own_stance(move: Animation, idle: Animation) -> void:
+# [param leaves] is how long the arms take to leave their own way, in seconds.
+static func _from_own_stance(move: Animation, idle: Animation, leaves: float = 0.2) -> void:
 	for source: int in idle.get_track_count():
 		var type: Animation.TrackType = idle.track_get_type(source)
 		if idle.track_get_key_count(source) == 0 \
@@ -2858,7 +2881,7 @@ static func _from_own_stance(move: Animation, idle: Animation) -> void:
 				var own: Quaternion = (stands * from.inverse() * now).normalized()
 				if arm:
 					var time: float = move.track_get_key_time(track, key)
-					own = now.slerp(own, _eased_to_own(time, move.length))
+					own = now.slerp(own, _eased_to_own(time, move.length, leaves))
 				move.track_set_key_value(track, key, own)
 			else:
 				var at: Vector3 = idle.track_get_key_value(source, 0)
@@ -2877,8 +2900,8 @@ static func _is_arm(path: NodePath) -> bool:
 
 
 # How far the arms are the person's own at [param time]: wholly at each end of the clip.
-static func _eased_to_own(time: float, length: float) -> float:
-	var near: float = maxf(1.0 - time / 0.2, 1.0 - (length - time) / 0.4)
+static func _eased_to_own(time: float, length: float, leaves: float) -> float:
+	var near: float = maxf(1.0 - time / leaves, 1.0 - (length - time) / 0.4)
 	return smoothstep(0.0, 1.0, clampf(near, 0.0, 1.0))
 
 
@@ -2954,6 +2977,12 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				_sway_over(pulled, bob, skeleton)
 				_close_loop(pulled, LOOP_CLOSE_SECONDS)
 	if library.has_animation(&"Idle"):
+		for move: StringName in FROM_STANDING:
+			if library.has_animation(move):
+				var moved: Animation = library.get_animation(move)
+				var sway: Array[Transform3D] = _hip_sway(moved)
+				_from_own_stance(moved, library.get_animation(&"Idle"), 0.45)
+				_sway_over(moved, sway, skeleton)
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):
 				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))

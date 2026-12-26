@@ -18,7 +18,7 @@ big, with hops) and burly (heavy, a "steady there").
 
 The body faces -Y with its left at +X. Each key says only what changes. Body numbers are in metres
 and degrees: `side` hips to their left, `back` hips backward, `up` hips up (down is negative),
-`bend` lean forward, `turn` to their left, `tilt` over to their left, `nod` chin down, `look` head
+`bend` lean forward, `hinge` the hips tipped forward with everything above them, `turn` to their left, `tilt` over to their left, `nod` chin down, `look` head
 to their left, `cock` head over, `shrug` 0 to 1. A hand is said as for the right one (x negative is
 out to the right) and mirrored for the left: where the wrist is, the way the fingers and thumb
 point, and the way the elbow goes. `held` is how far the arm follows that. A foot's `dy` moves it
@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from island_clips import FPS, IDLE, about, frame_of, reach, smooth, turned  # noqa: E402
 
-BODY = ("side", "back", "up", "bend", "turn", "tilt", "nod", "look", "cock", "shrug")
+BODY = ("side", "back", "up", "bend", "turn", "tilt", "nod", "look", "cock", "shrug", "hinge")
 HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey", "ez", "open")
 FEET = ("r_dy", "r_dz", "l_dy", "l_dz")
 # Seconds each part runs ahead (negative) or behind.
@@ -50,6 +50,8 @@ HIPS_TURN, HIPS_TIP = .35, 85.0
 # How far an idle arm goes on hanging straight down while the chest leans under it. With none, it is
 # bolted to the chest, and swings out in front of anybody who leans back (#1006).
 HANGS = .8
+# Going down takes longer than this, in seconds, when the knees unlock gently.
+SINKS = .3
 # How open an open hand is: a little short of flat, which is a paddle and not a hand.
 OPEN = .7
 # Seconds each finger runs behind the hand, and how much of the way it opens.
@@ -323,6 +325,10 @@ def read(track, time, name):
         # Standing up straight. A knee opens with the root of what is left to rise, so an ordinary
         # ease stops it dead: this one leaves the last of it until late.
         return track[i][1][name] * (1 - u * u * (3 - 2 * u)) ** 2
+    if name == "up" and track[i][1][name] == 0 and track[i + 1][1][name] < 0 \
+            and track[i + 1][0] - track[i][0] > SINKS:
+        # The same going down, when nobody is hurrying: a fright does drop all at once.
+        return track[i + 1][1][name] * (u * u * (3 - 2 * u)) ** 2
     a = track[max(i - 1, 0)][1][name]
     d = track[min(i + 2, len(track) - 1)][1][name]
     return smooth(a, track[i][1][name], track[i + 1][1][name], d, u)
@@ -418,7 +424,8 @@ class Body:
             if n == "pelvis":
                 now[n] = Matrix.Translation(shift) @ now[n]
                 now[n] = about(now[n].translation, turned((0, 0, 1), body["turn"] * HIPS_TURN)
-                               @ turned((0, 1, 0), -body["side"] * HIPS_TIP)) @ now[n]
+                               @ turned((0, 1, 0), -body["side"] * HIPS_TIP)
+                               @ turned((1, 0, 0), body["hinge"])) @ now[n]
             elif n in ("spine_01", "spine_02", "spine_03"):
                 turn = turned((0, 0, 1), body["turn"] * (1 - HIPS_TURN) / 3) \
                     @ turned((0, 1, 0), (body["tilt"] + body["side"] * HIPS_TIP) / 3) \
