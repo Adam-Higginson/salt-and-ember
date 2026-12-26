@@ -121,6 +121,17 @@ func test_having_seen_tom_first_clem_leads_you_down_before_going_off() -> void:
 	await ticks(90)
 	assert_bool(Game.dialogue.is_set(OFF)).is_false()
 
+	# Out where the pots are, they stay on dry land; come back within earshot and they say.
+	var waits: Vector3 = _clem()._place_for(_clem().part)
+	var pot: Vector3 = (_world.find_child("Pot1", true, false) as Node3D).global_position
+	var out: Vector3 = ((pot - waits) * Vector3(1.0, 0.0, 1.0)).normalized()
+	await _put_both(waits, out * 11.0 + Vector3.UP * 0.5)
+	await ticks(120)
+	assert_float(twin().global_position.y).is_greater(waits.y - 0.5)
+	assert_bool(Game.dialogue.is_set(OFF)).is_false()
+	await _put_both(twin().global_position, out * 4.0)
+	await _hear(Conversation.find(_world), OFF)
+
 
 func test_a_save_keeps_clem_where_they_had_got_to() -> void:
 	await open_at(_and(ASKED, [&"home_bees_told"]), ^"NellsStepOut")
