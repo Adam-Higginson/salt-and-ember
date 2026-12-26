@@ -179,3 +179,47 @@ func test_listed_scenery_goes_on_while_a_cutscene_has_the_controls() -> void:
 	assert_bool(drifter.can_process()).is_true()
 	assert_bool(_bird.can_process()).is_false()
 
+
+# A window that is always being looked through, by a camera that stays where it is.
+class Pane:
+	extends PortalWindow
+	var eye: Camera3D
+
+	func _ready() -> void:
+		pass
+
+	func _process(_delta: float) -> void:
+		pass
+
+	func drawing() -> bool:
+		return true
+
+	func view_camera() -> Camera3D:
+		return eye
+
+
+# Sails across, fast, only when told how long it was stopped.
+class Sailer:
+	extends Node3D
+
+	func catch_up(seconds: float) -> void:
+		position.x = minf(position.x + seconds * 200.0, 0.0)
+
+
+func test_what_drifts_into_a_window_wakes_without_you_turning() -> void:
+	var pane: Pane = Pane.new()
+	pane.eye = Camera3D.new()
+	pane.eye.position = Vector3(0, 0, 5)
+	_world.add_child(pane.eye)
+	_room.add_child(pane)
+	_camera.make_current()
+	var sailer: Sailer = Sailer.new()
+	sailer.add_child(_box())
+	sailer.position = Vector3(-60, 0, 0)
+	_world.add_child(sailer)
+	_rest.outdoors = [sailer]
+	await _go_in()
+	assert_bool(sailer.can_process()).is_false()
+	await await_millis(600)
+	assert_bool(sailer.can_process()).is_true()
+

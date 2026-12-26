@@ -50,8 +50,9 @@ var _clock: float = 0.0
 var _movers: Dictionary[int, Array] = {}
 ## The units found by their [member scenery] script, by instance id.
 var _found: Dictionary[int, bool] = {}
-## What each of those draws, listed once: going through them all each time cost much of
-## what resting them saved.
+## What each resting one of those draws, listed when first looked at in its rest: going
+## through them all each time cost much of what resting them saved. Awake, a thing may
+## gain parts (a splash, a wake), so it is listed afresh.
 var _drawn: Dictionary[int, Array] = {}
 
 
@@ -150,7 +151,7 @@ func seen_from(unit: Node3D, eyes: Array[Camera3D]) -> bool:
 	if drawn.is_empty():
 		drawn = unit.find_children("*", "VisualInstance3D", true, false)
 		drawn.append(unit)
-		if _found.has(unit.get_instance_id()):
+		if _found.has(unit.get_instance_id()) and is_resting(unit):
 			_drawn[unit.get_instance_id()] = drawn
 	for eye: Camera3D in eyes:
 		var planes: Array[Plane] = eye.get_frustum()
@@ -233,6 +234,7 @@ func _wake(unit: Node3D) -> void:
 		unit.process_mode = _resting[unit.get_instance_id()]
 	_resting.erase(unit.get_instance_id())
 	_since.erase(unit.get_instance_id())
+	_drawn.erase(unit.get_instance_id())
 
 
 # Moves on whatever in a resting [param unit] goes somewhere as time passes.
