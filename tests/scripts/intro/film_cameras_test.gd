@@ -21,6 +21,7 @@ func test_no_film_camera_goes_under_the_ground() -> void:
 	await get_tree().process_frame
 	var terrain: Terrain3D = island.get_node(^"Terrain") as Terrain3D
 	var moves: AnimationPlayer = scene.get_node(^"Moves") as AnimationPlayer
+	var checked: int = 0
 	for node: Node in scene.get_node(^"Shots").get_children():
 		var camera: Camera3D = node as Camera3D
 		if camera == null:
@@ -29,9 +30,12 @@ func test_no_film_camera_goes_under_the_ground() -> void:
 			var ground: float = GroundSnap.height_over(terrain, place.x, place.z)
 			if is_nan(ground):
 				continue
+			checked += 1
 			assert_float(place.y - ground) \
 					.override_failure_message("%s is under the ground at %s" % [camera.name, place]) \
 					.is_greater(CLEAR)
+	# Ground that failed to load would answer NaN everywhere and pass.
+	assert_int(checked).is_greater(0)
 
 
 # Where [param camera] stands, and everywhere a move carries it.
