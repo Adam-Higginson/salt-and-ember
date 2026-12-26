@@ -210,6 +210,36 @@ func test_the_pot_says_what_it_is_short_of() -> void:
 	assert_str(String(LostShip.what_the_pot_wants(pot, false))).is_equal("pot_wants_what")
 
 
+func test_stuck_without_an_onion_he_knows_to_say_where_one_is() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	assert_bool(film.needs_onion()).is_true()
+	film.player.arms.add(_some(&"onion"))
+	assert_bool(film.needs_onion()).is_false()
+
+
+func test_each_way_to_an_onion_can_be_reached_and_neither_crowds_the_board() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	var world: Node = film.get_parent()
+	var board: Interactable3D = world.get_node(^"Board/Interactable") as Interactable3D
+	var others: Array[Node3D] = [board,
+			world.get_node(^"Stores/PepperJar/Interactable") as Interactable3D,
+			world.get_node(^"WaterButt/Reach") as Node3D]
+	for path: NodePath in [^"Stores/Onions/Interactable", ^"Stores/LooseOnions/Interactable"]:
+		var onions: Interactable3D = world.get_node(path) as Interactable3D
+		for other: Node3D in others:
+			assert_bool(_box_of(onions).intersects(_box_of(other))) \
+					.override_failure_message("%s and %s" % [path, other.get_parent().name]) \
+					.is_false()
+
+
+func _box_of(reach: Node3D) -> AABB:
+	var shape: CollisionShape3D = reach.get_node(^"Shape") as CollisionShape3D
+	var size: Vector3 = (shape.shape as BoxShape3D).size
+	return shape.global_transform * AABB(-size * 0.5, size)
+
+
 func _some(id: StringName, quality: int = 3) -> ItemInstance:
 	return ItemInstance.new(CATALOG.find_item(id), quality)
 

@@ -40,6 +40,7 @@ const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
 const SIP_LEAN: float = -0.32
 ## What goes in the soup before the chilli, whole or cut, and what it's cooked in.
 const SOUP: Array[StringName] = [&"tomato", &"diced_tomato", &"onion", &"chopped_onion"]
+const ONIONS: Array[StringName] = [&"onion", &"chopped_onion"]
 const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
@@ -83,6 +84,7 @@ const STALE: float = 9.0
 ## Where you cling to the boat.
 @export var clinging_at: Marker3D
 @export var hob: Hob
+@export var chopping_board: Counter3D
 @export var supper: SupperTable
 @export var furnace: Interactable3D
 @export var lamp_reach: Interactable3D
@@ -654,7 +656,28 @@ func _say_what_waited() -> void:
 func _on_nudged(_quest: Quest, moment: StringName) -> void:
 	if _spirit.is_low():
 		_nudges[moment] = _nudges.get(moment, 0) + 1
-		_say(StringName("%s_%d" % [moment, 2 - _nudges[moment] % 2]))
+		# Once you have the recipe and no onion, where to find one is the useful thing.
+		var said: StringName = moment
+		if moment == &"nudge_fed" and _is(CARD) and needs_onion():
+			said = &"nudge_onion"
+		_say(StringName("%s_%d" % [said, 2 - _nudges[moment] % 2]))
+
+
+## Whether there's no onion yet: none on you, on the board or in the pot, and no
+## soup made with one.
+func needs_onion() -> bool:
+	for id: StringName in ONIONS:
+		if player.toolbar.has_item(id):
+			return false
+	var found: Array[StringName] = []
+	if chopping_board.slot.get_item() != null:
+		found.append(chopping_board.slot.get_item().item.id)
+	var pot: ItemInstance = hob.slot.get_item()
+	if pot != null and pot.is_vessel():
+		for food: ItemInstance in pot.contents.get_contents():
+			found.append(food.item.id)
+	return not found.any(func(id: StringName) -> bool:
+			return id in ONIONS or id == &"tomato_soup" or id == &"spicy_tomato_soup")
 
 
 # ------------------------------------------------------------- the captain
