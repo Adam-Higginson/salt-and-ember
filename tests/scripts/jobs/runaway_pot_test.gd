@@ -155,6 +155,8 @@ func _cross(ring: String) -> void:
 	_hook.fire_at(aimed)
 	await _until(func() -> bool: return _hook.is_busy())
 	await _until(func() -> bool: return not _hook.is_busy() and _player.is_on_floor())
+	assert_bool(_player.controls_enabled).is_true()
+	assert_float(_player.global_position.distance_to(aimed.goal)).is_less(0.35)
 	await physics_ticks(_runner, 20)
 	assert_float(_player.global_position.y).is_greater(0.8)
 

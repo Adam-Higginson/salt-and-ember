@@ -43,9 +43,14 @@ func set_in_hand(held: bool) -> void:
 	_refresh()
 
 
-## Where its flame is, in the world.
+## Where its flame is, in the world, on the player as they stand this moment: they may have
+## just been moved, with the belt still to follow.
 func glass_at() -> Vector3:
-	return (_lamp.get_node(^"Glass") as Node3D).global_position
+	var glass: Vector3 = (_lamp.get_node(^"Glass") as Node3D).global_position
+	if _character == null or _character.belt == null or get_parent() != _character.belt:
+		return glass
+	return _character.hand_now(_character.belt) \
+			* (_character.belt.global_transform.affine_inverse() * glass)
 
 
 ## Shows the wick lit or dark while someone is reaching for it, whatever the story says.
