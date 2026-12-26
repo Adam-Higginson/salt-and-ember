@@ -41,12 +41,13 @@ static func fill(words: String, name: String) -> String:
 	return words.replace(TOKEN, name)
 
 
-## Whatever [param words] have in curly brackets that isn't
-## [constant TOKEN], as written: each would be shown to the player as it is.
+## Whatever [param words] have in curly brackets that is neither
+## [constant TOKEN] nor a button ([InputGlyphs]), as written: each would be shown to the player as it is.
 static func mistakes_in(words: String) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var braces: RegEx = RegEx.create_from_string("\\{[^{}]*\\}?|\\}")
-	for piece: RegExMatch in braces.search_all(words):
+	var buttons: RegEx = RegEx.create_from_string(InputGlyphs.TOKEN_PATTERN)
+	for piece: RegExMatch in braces.search_all(buttons.sub(words, "", true)):
 		if piece.get_string() != TOKEN:
 			found.append(piece.get_string())
 	return found

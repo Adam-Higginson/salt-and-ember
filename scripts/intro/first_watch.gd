@@ -357,7 +357,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if paused == null or not paused.can_open():
 			return
 		var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
-		var sheet: LocalMap = LocalMap.new(chart, event is InputEventJoypadButton,
+		var sheet: LocalMap = LocalMap.new(chart,
 				_has_journal())
 		sheet.journal_requested.connect(_read_journal)
 		add_child(sheet)

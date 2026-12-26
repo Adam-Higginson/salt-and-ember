@@ -7,6 +7,8 @@ var liquid: MeshInstance3D
 var ripple: float = 0.0
 var bloom: float = 0.0
 var zoom: float = 0.0
+## How far it is dipped down out of the way of the eye, 0 to 1.
+var lower: float = 0.0
 var tilt: float = 0.0
 var flow: float = 0.0
 const Pour := preload("res://scripts/cleaning/pour.gd")
@@ -73,6 +75,7 @@ func update_view(camera: Camera3D, kit: Kit, opened: bool, delta: float, room: f
 	var t: float = smoothstep(0.0, 1.0, zoom)
 	var centre: Vector2 = camera.get_viewport().get_visible_rect().size * .5
 	var point: Vector2 = centre + Vector2(-157, 74).lerp(Vector2(12, -8 - tilt*22), t)
+	point.y += lower * 190.0
 	var depth: float = lerpf(.46, .96, t)
 	var radius: float = lerpf(26.0, 74.0, t)
 	var spread: float = camera.project_position(centre, 1.0).distance_to(
