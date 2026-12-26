@@ -1917,6 +1917,34 @@ func test_a_held_knife_stays_gripped_when_a_scene_takes_control() -> void:
 			.is_equal_approx(1.4, 0.01)
 
 
+func test_an_empty_hand_is_a_runners_only_while_they_run() -> void:
+	# The loose resting hand used to be laid over the run's fists, so they never showed (#1006).
+	var model: CharacterModel = _model_with_hands()
+	var animator: AnimationPlayer = model._animator
+	animator.get_animation_library(&"moves").add_animation(model.run_animation,
+			animator.get_animation(&"moves/fist"))
+	var joint: int = model.skeleton.find_bone("LeftMiddleIntermediate")
+	var shown: Callable = func(clip: String, seconds: float) -> float:
+		animator.play(clip, 0.0)
+		animator.advance(0.0)
+		var fist: Quaternion = model.skeleton.get_bone_pose_rotation(joint)
+		model._shape_hands(seconds)
+		model._arm._process_modification()
+		var bent: float = _bent(model, joint)
+		model.skeleton.set_bone_pose_rotation(joint, fist)
+		return bent
+
+	var loose: float = shown.call("moves/fist", 1.0)
+	assert_float(loose).is_less(1.2)
+	# It closes over a few frames, not all at once.
+	var first: float = shown.call("moves/" + model.run_animation, 1.0 / 60.0)
+	assert_float(first).is_between(loose, 1.3)
+	var run: float = shown.call("moves/" + model.run_animation, 1.0)
+	assert_float(run).is_equal_approx(1.4, 0.01)
+	var after: float = shown.call("moves/fist", 1.0)
+	assert_float(after).is_equal_approx(loose, 0.01)
+
+
 func test_getting_up_is_left_with_no_fingers_of_its_own() -> void:
 	var clip: Animation = Animation.new()
 	for bone: String in ["Hips", "LeftMiddleProximal", "RightThumbDistal", "RightHand"]:

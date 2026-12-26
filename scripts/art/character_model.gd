@@ -728,9 +728,20 @@ func _shape_hands(delta: float) -> void:
 			and String(current_clip()).begins_with("Drink_")
 	if chopping:
 		_chop_arm.shape_board_hand(skeleton, delta)
+	elif right == &"rest_Right" and not pulls and _run_shapes("Right"):
+		_chop_arm.follow_clip(skeleton, delta)
 	else:
 		_chop_arm.shape_hand(skeleton, right if not pulls else &"", delta)
-	_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
+	if left == &"rest_Left" and hand_grip <= 0.0 and _run_shapes("Left"):
+		_arm.follow_clip(skeleton, delta)
+	else:
+		_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
+
+
+# Whether they're at a run whose clip shuts the hand named [param side]: empty, it stays a runner's
+# hand instead of resting loose (#1006).
+func _run_shapes(side: String) -> bool:
+	return current_clip() in [run_animation, sprint_animation] and _clip_moves(side)
 
 
 # The finger bones the clip that's up moves, and whether it gives them a shape of their own

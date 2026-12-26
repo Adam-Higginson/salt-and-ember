@@ -25,10 +25,13 @@ import opening_clips as O  # noqa: E402
 # Which way the blade points in the hand's own space, in the grip the game closes (both twins, to 2 degrees).
 BLADE = Vector((0.945, -0.325, -0.04)).normalized()
 ARM = ("RightUpperArm", "RightLowerArm", "RightHand")
-# How much of the arm's length the wrist hangs below the shoulder, how far out, and how far behind and
-# ahead of it the wrist swings, in metres.
-HANGS, OUT = 0.90, 0.05
-SWING = (-0.09, 0.17)
+# How much of the arm's length the wrist hangs below the shoulder, and how far behind and ahead
+# of it the wrist swings, in metres.
+HANGS = 0.86
+# Out with the arm back, and forward: that leg comes forward as the arm goes back, and the blade lies
+# along the thigh.
+OUT = (0.13, 0.04)
+SWING = (-0.20, 0.25)
 # How far the wrist bends to the little finger's side, in degrees, to lower the point.
 BENT = 20.0
 LAYERS = {"Jog_Fwd": "run_knife", "Sprint": "sprint_knife"}
@@ -37,7 +40,7 @@ LAYERS = {"Jog_Fwd": "run_knife", "Sprint": "sprint_knife"}
 def carried(body, pose, ahead):
     shoulder, elbow, wrist = (pose.at[n][0].copy() for n in ARM)
     length = (elbow - shoulder).length + (wrist - elbow).length
-    goal = shoulder + Vector((-OUT, -HANGS * length, SWING[0] + (SWING[1] - SWING[0]) * ahead))
+    goal = shoulder + Vector((-(OUT[0] + (OUT[1] - OUT[0]) * ahead), -HANGS * length, SWING[0] + (SWING[1] - SWING[0]) * ahead))
     pose.limb(*ARM, goal, Vector((-0.35, 0, -1)))
     along = (pose.at[ARM[2]][0] - pose.at[ARM[1]][0]).normalized()
     side = along.cross(O.AHEAD).normalized()
@@ -52,6 +55,12 @@ def carried(body, pose, ahead):
     pose.set_turn(ARM[2], turn)
     pinch = D.share_turn(body, pose, "Right")
     return pose.at[ARM[2]][1] @ BLADE, along, pinch
+
+
+def unit(q):
+    """x, y, z, w to exactly unit length: Blender's own rounding reads as a turn of a tenth of a degree."""
+    size = math.sqrt(sum(float(v) ** 2 for v in q))
+    return [float(v) / size for v in (q.x, q.y, q.z, q.w)]
 
 
 def written(name, tracks):
@@ -94,7 +103,10 @@ def main():
                 if found[n] and found[n][-1].dot(own) < 0:
                     own.negate()
                 found[n].append(own)
-        tracks = kept + [(n, ", ".join("%.5g, 1, %.6f, %.6f, %.6f, %.6f" % (i / (len(qs) - 1), q.x, q.y, q.z, q.w)
+        # The loop closes exactly: the last frame is the first again.
+        for qs in found.values():
+            qs[-1] = qs[0].copy() if qs[0].dot(qs[-2]) >= 0 else -qs[0]
+        tracks = kept + [(n, ", ".join("%.5g, 1, %.9g, %.9g, %.9g, %.9g" % (i / (len(qs) - 1), *unit(q))
                                        for i, q in enumerate(qs))) for n, qs in found.items()]
         text = re.sub(r'\[sub_resource type="Animation" id="Animation_%s"\].*?\n\n' % name, "", text, flags=re.S)
         text = re.sub(r'&"%s": SubResource[^\n]*\n' % name, "", text)

@@ -6,7 +6,8 @@
 
 PARTS_TRES is a trial copy of the twin's cast file with `Cal` in it (rail_clips.py says how to make it)
 and Sprint pointing at ual1.glb, listed in whole_from_packs. What is changed, and why:
-- The library's sprinter runs head down, watching the ground. Here they look where they're going.
+- The library's sprinter is bent double with his elbows in. Here only his stride is kept, under the jog's
+  taller body and wider arms (TIP and the rest, below).
 - His right leg twists 85 degrees between two frames, and smoothing that out slowed its foot to half the
   left one's. His left leg is clean, so both legs run on its foot's path, the right half a stride later.
 - His toes go through the floor as they push off. Here they stay on it.
@@ -25,12 +26,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drink_clips as D  # noqa: E402
 import opening_clips as O  # noqa: E402
 
-# How far the face comes up, in degrees, at the neck and then at the head.
-LIFT = {"Neck": 10.0, "Head": 22.0}
-# A runner's hand is softly shut: this much of the twin's own fist (drink_clips.FISTS, whose knuckles line
-# up) with the arm swung back, and forward. The thumb goes further, or it points where they are going.
-SHUT = (0.50, 0.68)
-THUMB = (0.85, 1.0)
+# The library's sprinter is bent double (32 degrees), his elbows clamped, sinking 12 cm at each step: on a
+# child that is a dash for the toilet. Only his stride is kept. From the hips up it is the jog, tipped this
+# much further forward, with the face kept up and the arms swung this much further each way, in degrees.
+TIP = 7.0
+ARMS = 16.0
+# How much of his rise and fall is kept, and how much taller the hips ride, in metres.
+BOUNCE, TALLER = 0.55, 0.015
+# How far from the middle an ankle is, in metres, on the ground and at its highest. The library's lands
+# 25 cm from the other one, which is a waddle: a runner's feet land almost on one line.
+NARROW = (0.030, 0.055)
+# A runner's hand is softly shut, and firmer in a sprint: this much of the twin's own fist
+# (drink_clips.FISTS, whose knuckles line up) with the arm swung back, and forward. The thumb goes
+# further, or it points where they are going.
+SHUT = {"Jog_Fwd": (0.50, 0.68), "Sprint": (0.76, 0.90)}
+THUMB = {"Jog_Fwd": (0.85, 1.0), "Sprint": (1.0, 1.0)}
+# How much of the wrist's own bend is taken out: cocked back beside the chin, a hand looks like a paw.
+STRAIGHT = 0.7
 # The sprint starts this many frames later than the library's, for its left foot to land where the jog's
 # does in the clip: whatever is keyed to the jog (the knife arm, the change of pace) then fits both.
 LATER = 4
@@ -44,11 +56,18 @@ JOINT_WAVES = 5
 REACH = 0.95
 # How far the jogger's elbow opens as the hand comes forward, and the forearm turns the thumb in, with
 # the arm back and forward, in degrees.
-OPENS = 26.0
-THUMB_IN = (15.0, 50.0)
+OPENS = {"Jog_Fwd": 12.0, "Sprint": 30.0}
+THUMB_IN = (8.0, 24.0)
 # Those fists are right hands. A left thumb folds about the mirror image of the right one's axis, and
 # the girl's left knuckles sit elsewhere: hers are said again.
 LEFT = {"twin_boy": {}, "twin_girl": dict(Middle=(52, 112, 45), Ring=(56, 103, 45), Little=(74, 112, 45))}
+
+# The sprint's fingers aren't as tight as the fist those thumbs were folded over, and the tip stood out
+# past the knuckles. These lie across the first fingers, at both ends of the swing, each hand its own.
+SPRINT_THUMB = {
+    "twin_boy": dict(Left=(8, 68, 65), Right=(8, 92, 34)),
+    "twin_girl": dict(Left=(35, 55, 65), Right=(26, 68, 65)),
+}
 
 
 def fist_of(who, side):
@@ -96,8 +115,10 @@ def stride(body, pose, path, middle, i):
     for side in ("Left", "Right"):
         now = (i + (0 if side == "Left" else len(at) // 2)) % len(at)
         goal, turns = at[now].copy(), {n: qs[now] for n, qs in turned.items()}
+        low, high = min(p.y for p in at), max(p.y for p in at)
+        out = NARROW[0] + (NARROW[1] - NARROW[0]) * (goal.y - low) / (high - low)
+        goal.x = middle + (out if side == "Left" else -out)
         if side == "Right":
-            goal.x = 2 * middle - goal.x
             turns = {n: mirrored(q) for n, q in turns.items()}
         hip, knee, ankle = (pose.at[side + n][0].copy() for n in ("UpperLeg", "LowerLeg", "Foot"))
         most = ((knee - hip).length + (ankle - knee).length) * REACH
@@ -110,14 +131,43 @@ def stride(body, pose, path, middle, i):
             goal.y += max(0.0, SOLE - pose.at[side + "Toes"][0].y)
 
 
-def easy_arm(pose, side, ahead):
+def easy_arm(body, pose, side, ahead, opens):
     """The jog's hands swing up to the chin, thumbs up: a knife in one stands like a torch. The elbow
     opens as the hand comes forward, and the forearm turns the thumb in."""
     fore, hand = side + "LowerArm", side + "Hand"
-    pose.turn(fore, across(OPENS * ahead))
+    pose.turn(fore, across(opens * ahead))
     along = (pose.at[hand][0] - pose.at[fore][0]).normalized()
     pose.turn(fore, Quaternion(along, math.radians((THUMB_IN[0] + (THUMB_IN[1] - THUMB_IN[0]) * ahead)
                                                    * (1 if side == "Left" else -1))))
+    own = body.local(pose.at, hand)[1]
+    pose.set_turn(hand, pose.at[fore][1] @ own.slerp(body.rests[hand], STRAIGHT))
+
+
+def swung(body, side, share):
+    """How far forward the jog's hand is that far through its stride, from 0 to 1. The sprint's arms are his."""
+    jog = body.clips["Jog_Fwd"]
+    ways = [f[side + "Hand"][0].z - f["Hips"][0].z for f in jog]
+    at = share * (len(jog) - 1)
+    low = min(int(at), len(jog) - 2)
+    way = ways[low] + (ways[low + 1] - ways[low]) * (at - low)
+    return (way - min(ways)) / (max(ways) - min(ways))
+
+
+def sprinting(body, i):
+    """The sprint before its legs are set: the jog's body at that point of the stride, on his hips' path."""
+    frames, jog = body.clips["Sprint"], body.clips["Jog_Fwd"]
+    share = i / (len(frames) - 1)
+    turns = body.locals_of("Jog_Fwd", share * (len(jog) - 1) / O.FPS)
+    path = smoothed([f["Hips"][0] for f in frames[:-1]], 2)
+    hips, level = Vector(path[i % len(path)]), path[:, 1].mean()
+    hips.x = path[:, 0].mean()
+    hips.y = level + (hips.y - level) * BOUNCE + TALLER
+    pose = O.Pose(body, turns, hips, turns["Hips"])
+    pose.turn("Hips", across(TIP))
+    pose.turn("Neck", across(-TIP * 0.7))
+    for side in ("Left", "Right"):
+        pose.turn(side + "UpperArm", across(-ARMS * (2 * swung(body, side, share) - 1)))
+    return pose
 
 
 def legs(body, frames):
@@ -125,9 +175,8 @@ def legs(body, frames):
     path = footpath(body, frames)
     middle = sum(f["Hips"][0].x for f in frames[:-1]) / (len(frames) - 1)
     found = {side + n: [] for side in ("Left", "Right") for n in ("UpperLeg", "LowerLeg", "Foot", "Toes")}
-    for i, frame in enumerate(frames[:-1]):
-        turns = body.locals_of("Sprint", i / O.FPS)
-        pose = O.Pose(body, turns, frame["Hips"][0], turns["Hips"])
+    for i in range(len(frames) - 1):
+        pose = sprinting(body, i)
         stride(body, pose, path, middle, i)
         for n, own in found.items():
             own.append(body.local(pose.at, n)[1])
@@ -154,21 +203,21 @@ def main():
         def solve(at, _spec, t, frames=frames, name=name):
             turns = at.locals_of(name, t)
             i = min(int(round(t * O.FPS)), len(frames) - 1)
-            if name == "Sprint":
-                turns.update({n: qs[i % len(qs)] for n, qs in run.items()})
             pose = O.Pose(at, turns, frames[i]["Hips"][0], turns["Hips"])
             if name == "Sprint":
-                for n, up in LIFT.items():
-                    pose.turn(n, across(-up))
+                pose = sprinting(at, i)
+                turns = {n: at.local(pose.at, n)[1] for n in at.order}
+                turns.update({n: qs[i % len(qs)] for n, qs in run.items()})
+                pose = O.Pose(at, turns, pose.at["Hips"][0], pose.at["Hips"][1])
             for side in ("Left", "Right"):
-                ways = [f[side + "Hand"][0].z - f["Hips"][0].z for f in frames]
-                ahead = (ways[i] - min(ways)) / (max(ways) - min(ways))
-                if name == "Jog_Fwd":
-                    easy_arm(pose, side, ahead)
+                ahead = swung(at, side, i / (len(frames) - 1))
+                easy_arm(at, pose, side, ahead, OPENS[name])
                 fist, axis = fist_of(who, side)
+                if name == "Sprint":
+                    fist["Thumb"] = SPRINT_THUMB[who][side]
                 shut = {}
                 for finger, bends in fist.items():
-                    low, high = THUMB if finger == "Thumb" else SHUT
+                    low, high = (THUMB if finger == "Thumb" else SHUT)[name]
                     shut[finger] = [bend * (low + (high - low) * ahead) for bend in bends]
                 D.bend_fingers(at, pose, side, shut, axis)
             return pose, {}
