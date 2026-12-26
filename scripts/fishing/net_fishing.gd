@@ -231,7 +231,7 @@ func _show(delta: float) -> void:
 	_ring.visible = is_ready
 	if is_ready:
 		_ring.global_position = spot() + Vector3.UP * RING_LIFT
-	if _swing < 0.0:
+	if _swing < 0.0 and is_in_hand():
 		for shoal: Shoal in _shoals():
 			var lit: Array[int] = []
 			if is_ready:

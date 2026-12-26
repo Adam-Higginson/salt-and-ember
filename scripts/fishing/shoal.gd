@@ -25,6 +25,9 @@ const SWIM_DEPTH: float = 0.24
 const LEAST: float = 0.34
 ## How close they crowd round food, in metres.
 const CROWD: float = 0.55
+## How far past a net's ring a fish may really be and still be taken, in metres. A low
+## camera sees far fish against the ring, and the net doesn't reach that far.
+const SEEN_REACH: float = 1.0
 
 @export var cove: FishingCove
 @export var player: Player3D
@@ -124,7 +127,7 @@ func near(where: Vector3, radius: float) -> int:
 func seen_in(eye: Vector3, ring: Vector3, radius: float) -> Array[int]:
 	var found: Array[int] = []
 	for i: int in count:
-		if _missing[i] > 0.0:
+		if _missing[i] > 0.0 or _flat(_at[i] - ring).length() > radius + SEEN_REACH:
 			continue
 		var seen: Vector3 = _at[i]
 		if eye.y > ring.y and eye.y > _at[i].y:
@@ -176,8 +179,6 @@ func _within(where: Vector3, radius: float) -> Array[int]:
 	for i: int in count:
 		if _missing[i] <= 0.0 and _flat(_at[i] - where).length() <= radius:
 			found.append(i)
-	found.sort_custom(func(a: int, b: int) -> bool:
-		return _flat(_at[a] - where).length() < _flat(_at[b] - where).length())
 	return found
 
 
