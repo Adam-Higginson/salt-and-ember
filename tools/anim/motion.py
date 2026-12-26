@@ -63,6 +63,8 @@ TWINNED = 0.985
 WRIST = 80.0
 # Planted feet: how near the clip's lowest (metres), and how far from where they were put down.
 PLANTED, SLIDE = 0.03, 0.05
+# Degrees a frame the body turns either side of a frame it holds still for, to call that a hitch.
+STALL = 1.5
 LOOP = 10.0
 # Fingers: total curl (degrees) under which every finger is straight, and how far one bends back.
 FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
@@ -435,9 +437,22 @@ def seam(clip):
     return []
 
 
+def stalls(clip):
+    """A clip whose first pose sits a frame late holds still for it every time round: a hitch in every stride."""
+    if not clip.loops or len(clip.speed) < 6:
+        return []
+    fastest = clip.speed.max(axis=1)
+    for at, near in ((0, fastest[1:3]), (len(fastest) - 1, fastest[-3:-1])):
+        if near.min() > STALL and fastest[at] < near.min() * 0.1:
+            return [note("fail", "stall", "Everything stops for a frame where it goes round",
+                         "Its first pose is a frame late (Meshy's always are): start_at_zero.py moves it.",
+                         clip.seconds(at))]
+    return []
+
+
 def judge(clip):
     out = []
-    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam):
+    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam, stalls):
         out += check(clip)
     return out
 

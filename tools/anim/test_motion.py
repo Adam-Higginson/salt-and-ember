@@ -2,8 +2,10 @@
 
     python tools/anim/test_motion.py
 """
+import json
 import math
 import os
+import struct
 import sys
 import unittest
 
@@ -13,6 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import hand_picture  # noqa: E402
 import hand_skin  # noqa: E402
 import motion as M  # noqa: E402
+import start_at_zero  # noqa: E402
 
 BONES = ["Hips", "Spine", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "LeftMiddleProximal",
          "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
@@ -116,6 +119,29 @@ class Contact(unittest.TestCase):
         self.assertNotIn("wrist", kinds(clip({}, at=at)))
         at[30, BONES.index("LeftMiddleProximal")] = (0.1, 0.95, 0)
         self.assertIn("wrist", kinds(clip({}, at=at)))
+
+    def test_a_loop_that_starts_a_frame_late_fails(self):
+        def stride(late):
+            return {"LeftUpperLeg": lambda f: 40 * math.sin(2 * math.pi * max(f - late, 0) / (59 - late)),
+                    "LeftLowerLeg": lambda f: 0}
+        still = {bone: (lambda f: 0) for bone in BONES}
+        self.assertIn("stall", kinds(clip({**still, **stride(1)}, loops=True)))
+        self.assertNotIn("stall", kinds(clip({**still, **stride(0)}, loops=True)))
+        self.assertNotIn("stall", kinds(clip({**still, **stride(1)})))
+
+    def test_start_at_zero_moves_the_times_and_nothing_else(self):
+        times, poses = np.array([1, 2, 3], "<f4") / 30, np.arange(3, dtype="<f4")
+        said = json.dumps({"animations": [{"name": "Walk", "samplers": [{"input": 0, "output": 1}]}],
+                           "accessors": [{"bufferView": 0, "count": 3}, {"bufferView": 1, "count": 3}],
+                           "bufferViews": [{"byteOffset": 0}, {"byteOffset": 12}]}).encode()
+        said += b" " * (-len(said) % 4)
+        body = times.tobytes() + poses.tobytes()
+        made, late = start_at_zero.moved(struct.pack("<4sIII4s", b"glTF", 2, 28 + len(said) + len(body), len(said),
+                                                     b"JSON") + said + struct.pack("<I4s", len(body), b"BIN\0") + body)
+        self.assertEqual(struct.unpack("<I", made[8:12])[0], len(made))
+        np.testing.assert_allclose(np.frombuffer(made[-24:-12], "<f4"), [0, 1 / 30, 2 / 30], atol=1e-6)
+        self.assertEqual(made[-12:], poses.tobytes())
+        self.assertAlmostEqual(late["Walk"], 1 / 30, places=5)
 
     def test_only_a_clip_that_loops_must_meet_its_start(self):
         move = {"Head": eased(5, 55, 40)}
