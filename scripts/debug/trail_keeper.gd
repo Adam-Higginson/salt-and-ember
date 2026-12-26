@@ -6,7 +6,7 @@ extends Node
 const EVERY: float = 10.0
 
 var _wait: float = 0.0
-# A new scene, a loaded voyage's included: the next line gives the whole story so far.
+# A new scene or a loaded voyage: the next line gives the whole story so far.
 var _new_scene: bool = true
 
 
@@ -20,7 +20,10 @@ func _ready() -> void:
 			ram >> 20])
 	if died:
 		print("The last run didn't quit properly: what it was doing is in trail.crash.log.")
-	(get_parent() as GameState).dialogue.flag_changed.connect(_flag_changed)
+	var dialogue: DialogueState = (get_parent() as GameState).dialogue
+	dialogue.flag_changed.connect(_flag_changed)
+	# Loading sets no flags one by one, and the opening swaps beats without a new scene.
+	dialogue.restored.connect(_story_replaced)
 	get_tree().scene_changed.connect(_scene_changed)
 
 
@@ -39,9 +42,12 @@ func _process(delta: float) -> void:
 func _scene_changed() -> void:
 	var scene: Node = get_tree().current_scene
 	CrashTrail.note("scene %s" % (scene.scene_file_path if scene != null else "none"))
+	_story_replaced()
+
+
+func _story_replaced() -> void:
 	_new_scene = true
-	# Long enough for a loaded voyage to have put its story back.
-	_wait = 2.0
+	_wait = minf(_wait, 2.0)
 
 
 func _exit_tree() -> void:

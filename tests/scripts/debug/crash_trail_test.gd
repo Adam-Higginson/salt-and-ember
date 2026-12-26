@@ -61,11 +61,18 @@ func test_the_keeper_writes_the_story_and_memory_and_says_it_quit() -> void:
 	Game.dialogue.set_flag(&"home_lamp")
 	await await_idle_frame()
 	await await_idle_frame()
+	# A loaded voyage sets no flags one by one: the whole story is noted again.
+	Game.dialogue.restore({"home_oil": 1})
+	await get_tree().create_timer(2.2).timeout
 	keeper.free()
 	var trail: String = _read("trail.log")
 	assert_str(trail).contains("flag home_lamp=1")
 	assert_str(trail).contains("memory video=")
 	assert_str(trail).contains("story ")
+	assert_str(trail).contains("home_oil")
+	var free_mb: int = trail.get_slice("free_ram=", 1).get_slice("MB", 0).to_int()
+	var physical: int = OS.get_memory_info().get("physical", 0)
+	assert_int(free_mb).is_less_equal(physical >> 20)
 	assert_str(trail.strip_edges()).ends_with(CrashTrail.QUIT)
 
 

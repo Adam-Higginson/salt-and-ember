@@ -67,7 +67,8 @@ static func quit() -> void:
 ## How much memory is in use, for a line of the trail.
 static func memory() -> String:
 	# Not OS.get_static_memory_usage(): a release build always says 0.
-	var free: int = OS.get_memory_info().get("available", 0)
+	# Nor "available": on Windows that is the commit limit, which hardly moves.
+	var free: int = OS.get_memory_info().get("free", 0)
 	return "video=%dMB textures=%dMB buffers=%dMB free_ram=%dMB objects=%d" % [
 			RenderingServer.get_rendering_info(
 					RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
