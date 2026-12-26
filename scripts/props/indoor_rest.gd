@@ -13,11 +13,19 @@ extends Node
 ## story carry on, so they are where they should be when you come out. Anything
 ## with a sound or a collision in it is never stopped: only the parts beside it.
 ##
+## [member scenery] names kinds of thing to rest wherever they stand: ships, lamp
+## flicker, sea life and the like (#1060). Those are only rested while you have the
+## controls, so nothing a cutscene moves is held still. A thing that goes somewhere as
+## time passes has `catch_up(seconds)`, and is told how long it was stopped when it
+## wakes, so it is where it would have been.
+##
 ## It also stops things that swing or sparkle in the room from casting shadows,
 ## since each one would make every lamp near it redraw its shadow every frame.
 
-## How many things to look at each frame, so checking stays cheap.
+## The fewest things to look at each frame, so checking stays cheap; with more of them,
+## enough that each is looked at again within [constant FRAMES_PER_ROUND].
 const LOOKS_PER_FRAME: int = 4
+const FRAMES_PER_ROUND: int = 12
 
 ## The house, hidden until you go in.
 @export var room: Node3D
@@ -25,6 +33,8 @@ const LOOKS_PER_FRAME: int = 4
 @export var bounds: AABB = AABB(Vector3(-5, -1, -5), Vector3(10, 10, 12))
 ## Scenery to rest as well as the people: birds, leaves, moths.
 @export var outdoors: Array[Node3D] = []
+## Kinds of scenery to rest wherever in the world (this node's parent) they stand.
+@export var scenery: Array[Script] = []
 
 var _units: Array[Node3D] = []
 var _windows: Array[PortalWindow] = []
@@ -33,6 +43,14 @@ var _next: int = 0
 var _eyes_open: int = 0
 ## How each resting thing ran before, by instance id, to put back.
 var _resting: Dictionary[int, ProcessMode] = {}
+## When each of those stopped, on [member _clock].
+var _since: Dictionary[int, float] = {}
+var _clock: float = 0.0
+## The units found by their [member scenery] script, by instance id.
+var _found: Dictionary[int, bool] = {}
+## What each of those draws, listed once: going through them all each time cost much of
+## what resting them saved.
+var _drawn: Dictionary[int, Array] = {}
 
 
 func _ready() -> void:
@@ -46,7 +64,8 @@ func _exit_tree() -> void:
 	wake_all()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_clock += delta
 	if not indoors():
 		if not _units.is_empty():
 			wake_all()
@@ -62,7 +81,9 @@ func _process(_delta: float) -> void:
 		if is_instance_valid(unit) and is_resting(unit) and not may_rest(unit):
 			_wake(unit)
 	# A window just come into view shows nobody frozen: look at everything now.
-	var looks: int = LOOKS_PER_FRAME if eyes.size() <= _eyes_open else _units.size()
+	var looks: int = maxi(LOOKS_PER_FRAME, ceili(_units.size() / float(FRAMES_PER_ROUND)))
+	if eyes.size() > _eyes_open:
+		looks = _units.size()
 	_eyes_open = eyes.size()
 	for look: int in mini(looks, _units.size()):
 		_next = (_next + 1) % _units.size()
@@ -97,13 +118,19 @@ func wake_all() -> void:
 		if is_instance_valid(unit):
 			_wake(unit)
 	_resting.clear()
+	_since.clear()
+	_found.clear()
+	_drawn.clear()
 	_units.clear()
 	_windows.clear()
 	_eyes_open = 0
 
 
-## Somebody in the house, or being directed by a cutscene, stays awake.
+## Somebody in the house, or being directed by a cutscene, stays awake, and so does the
+## [member scenery] found in the world whenever you don't have the controls.
 func may_rest(unit: Node3D) -> bool:
+	if _found.has(unit.get_instance_id()) and _held():
+		return false
 	var person: Crewmate = unit.get_parent() as Crewmate
 	if person != null and person.directed:
 		return false
@@ -114,11 +141,18 @@ func may_rest(unit: Node3D) -> bool:
 func seen_from(unit: Node3D, eyes: Array[Camera3D]) -> bool:
 	if eyes.is_empty() or not unit.is_visible_in_tree():
 		return false
-	var drawn: Array[Node] = unit.find_children("*", "VisualInstance3D", true, false)
-	drawn.append(unit)
+	var drawn: Array = _drawn.get(unit.get_instance_id(), [])
+	if drawn.is_empty():
+		drawn = unit.find_children("*", "VisualInstance3D", true, false)
+		drawn.append(unit)
+		if _found.has(unit.get_instance_id()):
+			_drawn[unit.get_instance_id()] = drawn
 	for eye: Camera3D in eyes:
 		var planes: Array[Plane] = eye.get_frustum()
-		for node: Node in drawn:
+		for i: int in drawn.size():
+			if not is_instance_valid(drawn[i]):
+				continue
+			var node: Node = drawn[i]
 			var shape: VisualInstance3D = node as VisualInstance3D
 			if shape != null and shape.is_visible_in_tree() \
 					and _in_view(shape.global_transform * shape.get_aabb(), planes):
@@ -133,8 +167,24 @@ func _gather() -> void:
 	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
 		if node is Crewmate:
 			_add(node.get_node_or_null(^"Model") as Node3D)
-	for scenery: Node3D in outdoors:
-		_add(scenery)
+	for listed: Node3D in outdoors:
+		_add(listed)
+	if scenery.is_empty():
+		return
+	for node: Node in get_parent().find_children("*", "Node3D", true, false):
+		var script: Script = node.get_script()
+		if script == null or script not in scenery:
+			continue
+		var had: int = _units.size()
+		_add(node as Node3D)
+		for i: int in range(had, _units.size()):
+			_found[_units[i].get_instance_id()] = true
+
+
+# Whether a cutscene, a talk or the like has the controls.
+func _held() -> bool:
+	var player: Node = get_tree().get_first_node_in_group(Player3D.GROUP)
+	return player != null and not (player as Player3D).controls_enabled
 
 
 # A thing that makes a sound or can be bumped into goes on: look inside it instead.
@@ -162,6 +212,7 @@ func _rest(unit: Node3D) -> void:
 		return
 	_resting[unit.get_instance_id()] = unit.process_mode
 	unit.process_mode = Node.PROCESS_MODE_DISABLED
+	_since[unit.get_instance_id()] = _clock
 
 
 func _wake(unit: Node3D) -> void:
@@ -170,7 +221,17 @@ func _wake(unit: Node3D) -> void:
 	# Something else may have set it going again since.
 	if unit.process_mode == Node.PROCESS_MODE_DISABLED:
 		unit.process_mode = _resting[unit.get_instance_id()]
+		_catch_up(unit, _clock - _since[unit.get_instance_id()])
 	_resting.erase(unit.get_instance_id())
+	_since.erase(unit.get_instance_id())
+
+
+func _catch_up(unit: Node3D, seconds: float) -> void:
+	var stopped: Array[Node] = unit.find_children("*", "Node3D", true, false)
+	stopped.append(unit)
+	for node: Node in stopped:
+		if node.has_method(&"catch_up"):
+			node.call(&"catch_up", seconds)
 
 
 # Out of view only if the whole box is beyond one side of the view.

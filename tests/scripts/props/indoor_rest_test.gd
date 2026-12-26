@@ -137,3 +137,42 @@ func _go_out() -> void:
 func _frames() -> void:
 	for frame: int in 5:
 		await get_tree().process_frame
+
+
+# Stands for a ship: something that is somewhere else the longer it is left.
+class Drifter:
+	extends Node3D
+	var caught_up: float = 0.0
+
+	func catch_up(seconds: float) -> void:
+		caught_up += seconds
+
+
+func test_scenery_of_a_listed_kind_rests_and_is_told_how_long() -> void:
+	var drifter: Drifter = Drifter.new()
+	drifter.add_child(_box())
+	_world.add_child(drifter)
+	_rest.scenery = [Drifter]
+	await _go_in()
+	assert_bool(drifter.can_process()).is_false()
+	await await_millis(200)
+	await _go_out()
+	assert_bool(drifter.can_process()).is_true()
+	assert_float(drifter.caught_up).is_greater(0.0)
+
+
+func test_listed_scenery_goes_on_while_a_cutscene_has_the_controls() -> void:
+	var drifter: Drifter = Drifter.new()
+	drifter.add_child(_box())
+	_world.add_child(drifter)
+	var player: Player3D = auto_free(Player3D.new())
+	player.add_to_group(Player3D.GROUP)
+	player.controls_enabled = false
+	# Only its say on the controls is wanted, not its moving about.
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	_world.add_child(player)
+	_rest.scenery = [Drifter]
+	await _go_in()
+	assert_bool(drifter.can_process()).is_true()
+	assert_bool(_bird.can_process()).is_false()
+
