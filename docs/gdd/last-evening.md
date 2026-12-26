@@ -118,7 +118,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order.** Tom wants his crab pots in before he hands over the herring, and Jo sells the spice for four coins (a shop's **Errand** plays what they say before you can browse). Jo mentions the lamp she sells.
 - **Buying the fish or catching it was tried and dropped (#1029):** the herring has one way, so that everybody learns the launchers.
-- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, the coins from one chest once the house is done.
+- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins as before, from one chest once the house is done; with only two jobs it pays less Cleaning XP (#1090).
 - **Two things to clean, and one bucket (#951, #1090):** the kitchen window and the mud by the front door. Nothing upstairs. The same water does them all, browner each time (the close-up says so as each job ends), and is rinsed in but never tipped indoors. When they're done it's tipped out in the river beside Nell's and filled again (`NellsBucketSpot`, #1062), and that unlocks the chest and her thanks.
 - **Gone on the storm night (#1021):** once the twins are asleep there is nothing left to clean, washed or not: the windows are clear, the mud, the bucket spot and the bag are gone, and a house never finished gets a plain line in the journal instead of its list. A finished one keeps its ticked page. No flag changes, and it pays and praises nothing.
 - **Grandad's knife** is given at the kitchen table, just before you use it.
