@@ -128,7 +128,7 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 @export var zoom_max: float = 9.0
 ## How far one notch of the mouse wheel zooms, in metres.
 @export var zoom_step: float = 0.75
-## The distances a controller's Y button steps through, nearest first, in metres.
+## The distances a controller's right stick click steps through, nearest first, in metres.
 @export var zoom_stops: Array[float] = [2.75, 5.0, 8.0]
 ## How quickly the arm eases to a new zoom: higher is snappier.
 @export var zoom_ease: float = 10.0

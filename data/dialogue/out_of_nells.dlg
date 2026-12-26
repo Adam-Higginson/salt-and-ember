@@ -16,7 +16,7 @@
 @fade in 0.6
 -> END
 
-# The first time out (#862, #1036). Clem comes out after you, shows you the hives, and runs
+# The first time out (#862, #1036). Clem comes out after you, shows you round, and runs
 # on ahead to them (ClemComesAlong).
 ~ way
 @show twin
@@ -24,8 +24,17 @@
 @face twin player
 @face player twin
 @fade in 0.6
-@shot way_to_the_bees
-twin: The hives are up there, right along the ridge.
+# A cut to each place, held and drifting while it is read: a glide between them
+# went through the cliffs (#1062).
+@shot way_to_toms cut
+@start way_toms_push
+twin: That's Tom's fish counter, down by the jetty.
+@shot way_to_jos cut
+@start way_jos_push
+twin: And the stripy roof, up above the garden, is Jo's shop.
+@shot way_to_the_bees cut
+@start way_bees_push
+twin: But first, the bees. See the hives, along the ridge?
 @shot free cut
 twin: Come on, I'll show you!
 set home_shown_way

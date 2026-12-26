@@ -160,7 +160,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var pressed: bool = event.is_action_pressed(&"ui_accept") \
 			or event.is_action_pressed(&"pause") or event.is_action_pressed(&"interact") \
-			or event.is_action_pressed(&"use_tool")
+			or PadPress.pressed(event, &"use_tool")
 	if pressed:
 		get_viewport().set_input_as_handled()
 		hurry()

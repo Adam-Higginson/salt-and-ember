@@ -5,7 +5,7 @@ extends GameTestSuite
 const ACTIONS: Array[StringName] = [
 	&"move_up", &"move_down", &"move_left", &"move_right",
 	&"interact", &"use_tool", &"lock_on", &"parry", &"sprint", &"local_map", &"pocket_flute", &"map_read",
-	&"journal_recipes", &"show_hud",
+	&"journal_recipes", &"show_hud", &"sneak",
 ]
 
 
@@ -39,10 +39,10 @@ func test_menus_can_be_chosen_from_with_a_key_or_a_controller() -> void:
 func test_every_key_has_a_button_on_a_controller() -> void:
 	# These do their work through another button: the bumpers pick the toolbar's
 	# slot, Start pauses, B goes back, fullscreen is a row in Settings, and quick
-	# saving and loading are on the pause screen's Voyage page. A gentle stick creeps.
+	# saving and loading are on the pause screen's Voyage page.
 	var instead: Dictionary[StringName, StringName] = {
 		&"pause": &"inventory", &"ui_cancel": &"menu_back", &"toggle_fullscreen": &"ui_accept",
-		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept", Sneaker.ACTION: &"move_up",
+		&"quick_save": &"ui_accept", &"quick_load": &"ui_accept",
 	}
 	for i: int in Toolbar.SLOT_COUNT:
 		instead[StringName("select_slot_%d" % (i + 1))] = &"select_slot_next"
@@ -116,23 +116,56 @@ func test_the_mouse_buttons_interact_and_use_tools() -> void:
 	assert_array(_mouse_buttons(&"use_tool")).contains_exactly([MOUSE_BUTTON_LEFT])
 
 
-func test_lock_on_and_parry_are_on_the_triggers_q_and_r() -> void:
-	# Like OoT: target on the left trigger, shield on the right. See Controls
-	# in docs/gdd/player.md.
+func test_lock_on_is_the_left_trigger_and_using_is_the_right() -> void:
+	# The left trigger takes aim or targets, the right does it. See Controls in
+	# docs/gdd/player.md.
 	assert_array(_keys(&"lock_on")).contains_exactly([KEY_Q])
 	assert_array(_mouse_buttons(&"lock_on")).contains_exactly([MOUSE_BUTTON_MIDDLE])
 	assert_array(_axes(&"lock_on")).contains_exactly([JOY_AXIS_TRIGGER_LEFT])
 	assert_array(_keys(&"parry")).contains_exactly([KEY_R])
-	assert_array(_axes(&"parry")).contains_exactly([JOY_AXIS_TRIGGER_RIGHT])
+	assert_array(_axes(&"use_tool")).contains_exactly([JOY_AXIS_TRIGGER_RIGHT])
+	assert_array(_buttons(&"parry")).contains_exactly([JOY_BUTTON_Y])
 
 
-func test_sprint_is_shift_or_clicking_the_left_stick() -> void:
+func test_sprint_is_b_and_sneaking_is_the_left_stick() -> void:
 	assert_array(_keys(&"sprint")).contains_exactly([KEY_SHIFT])
-	var buttons: Array[JoyButton] = []
-	for event: InputEvent in InputMap.action_get_events(&"sprint"):
-		if event is InputEventJoypadButton:
-			buttons.append((event as InputEventJoypadButton).button_index)
-	assert_array(buttons).contains_exactly([JOY_BUTTON_LEFT_STICK])
+	assert_array(_buttons(&"sprint")).contains_exactly([JOY_BUTTON_B])
+	assert_array(_keys(&"sneak")).contains_exactly([KEY_C])
+	assert_array(_buttons(&"sneak")).contains_exactly([JOY_BUTTON_LEFT_STICK])
+
+
+func test_no_button_does_two_things_on_foot() -> void:
+	# These are all read while walking about. Each must have a control to itself.
+	var taken: Dictionary[String, StringName] = {}
+	for action: StringName in [&"jump", &"interact", &"use_tool", &"lock_on", &"parry",
+			&"sprint", &"sneak", &"camera_zoom", &"pocket_flute", &"show_hud", &"local_map",
+			&"inventory", &"select_slot_next", &"select_slot_previous"]:
+		for event: InputEvent in InputMap.action_get_events(action):
+			var control: String = ""
+			if event is InputEventJoypadButton:
+				control = "button %d" % (event as InputEventJoypadButton).button_index
+			elif event is InputEventJoypadMotion:
+				control = "axis %d" % (event as InputEventJoypadMotion).axis
+			else:
+				continue
+			assert_bool(taken.has(control)).override_failure_message(
+					"%s does both %s and %s" % [control, taken.get(control), action]).is_false()
+			taken[control] = action
+
+
+func test_a_squeezed_trigger_is_one_press() -> void:
+	var presses: int = 0
+	var releases: int = 0
+	for pull: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2, 0.0]:
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = JOY_AXIS_TRIGGER_RIGHT
+		motion.axis_value = pull
+		Input.parse_input_event(motion)
+		Input.flush_buffered_events()
+		presses += 1 if PadPress.pressed(motion, &"use_tool") else 0
+		releases += 1 if PadPress.released(motion, &"use_tool") else 0
+	assert_int(presses).is_equal(1)
+	assert_int(releases).is_equal(1)
 
 
 func test_the_d_pad_is_free_of_walking_so_up_can_show_the_hud() -> void:
@@ -193,6 +226,14 @@ func _keys(action: StringName) -> Array[Key]:
 		if event is InputEventKey:
 			keys.append((event as InputEventKey).physical_keycode)
 	return keys
+
+
+func _buttons(action: StringName) -> Array[JoyButton]:
+	var buttons: Array[JoyButton] = []
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			buttons.append((event as InputEventJoypadButton).button_index)
+	return buttons
 
 
 func _axes(action: StringName) -> Array[JoyAxis]:

@@ -423,7 +423,7 @@ func _input(event: InputEvent) -> void:
 		if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			_click(click.position)
 	elif (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_Y) \
-			or (event is InputEventKey and event.is_action_pressed("use_tool")):
+			or (event is InputEventKey and PadPress.pressed(event, &"use_tool")):
 		set_selling(not _selling)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		confirm()
