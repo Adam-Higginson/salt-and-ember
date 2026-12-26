@@ -457,6 +457,21 @@ func test_the_knife_and_pan_go_in_the_characters_hands() -> void:
 	assert_object(pan.get_parent()).is_same(model.left_hand)
 
 
+# A hand is put where the wrist is drawn. If the body it hangs from then moved it
+# along again, the knife would trail out of the fist on the run.
+func test_what_a_hand_holds_is_not_moved_again_with_the_running_body() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	scene_runner(player.get_parent())
+
+	# The twins' own bodies are whole ones, whose hands are made like this.
+	var hand: Node3D = model._whole_hand("Probe")
+	var lies: Vector3 = hand.global_position
+	player.global_position += Vector3.FORWARD
+	assert_vector(hand.global_position).is_equal_approx(lies, Vector3.ONE * 0.0001)
+	assert_bool(hand.is_physics_interpolated()).is_false()
+
+
 func test_without_a_character_they_stay_with_the_greybox() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())

@@ -1834,9 +1834,12 @@ func _build_whole(parts: CharacterParts) -> void:
 func _whole_hand(called: String) -> Node3D:
 	var hand: Node3D = Node3D.new()
 	hand.name = called
-	# The hand is evaluated at render time. Interpolating it again trails the wrist.
+	# The hand is put where the wrist is drawn, each time it's drawn (see [method
+	# _place_hands]). Smoothing it again, or going along with a body that is
+	# smoothed, would trail what it holds behind the fingers.
 	if player != null:
 		hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		hand.top_level = true
 	add_child(hand)
 	_hand_fixes[hand] = Basis.IDENTITY
 	_hand_bones[hand] = -1
