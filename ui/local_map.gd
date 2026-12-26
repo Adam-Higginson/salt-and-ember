@@ -345,9 +345,12 @@ func _frame(size: Vector2) -> void:
 	if _can_read:
 		help += "      %s   Journal" % InputGlyphs.name_of(&"map_read")
 	help += "      %s   Close" % InputGlyphs.name_of(&"back")
-	_ink.draw_rect(Rect2(mid - 164, size.y - 24, 328, 18), TEAL)
-	_ink.draw_string(BOOK_FONT, Vector2(mid - 164, size.y - 12), help,
-			HORIZONTAL_ALIGNMENT_CENTER, 328, 9, PAPER)
+	# As wide as its words: keys take more room than a pad's buttons.
+	var wide: float = maxf(328.0, ceilf(BOOK_FONT.get_string_size(help,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) + 8)
+	_ink.draw_rect(Rect2(mid - wide / 2, size.y - 24, wide, 18), TEAL)
+	_ink.draw_string(BOOK_FONT, Vector2(mid - wide / 2, size.y - 12), help,
+			HORIZONTAL_ALIGNMENT_CENTER, wide, 9, PAPER)
 
 
 func _compass() -> void:
