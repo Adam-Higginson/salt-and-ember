@@ -307,7 +307,7 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(walker.is_walking).is_true()
 	Game.dialogue.set_flag(Shop.met_flag(store.shop.id))
 	var talk: Conversation = world.walk.conversation
-	# Jo offers it before anything's for sale (#862). Leave without it for now.
+	# Jo says her piece before the counter opens (#862). Leave without it for now.
 	assert_bool(store.visit(player)).is_true()
 	assert_bool(talk.is_active()).is_true()
 	assert_bool(store.is_open()).is_false()
