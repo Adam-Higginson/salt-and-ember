@@ -46,6 +46,8 @@ var _resting: Dictionary[int, ProcessMode] = {}
 ## When each of those stopped, on [member _clock].
 var _since: Dictionary[int, float] = {}
 var _clock: float = 0.0
+## What in each resting thing has to be moved on as time passes, by instance id.
+var _movers: Dictionary[int, Array] = {}
 ## The units found by their [member scenery] script, by instance id.
 var _found: Dictionary[int, bool] = {}
 ## What each of those draws, listed once: going through them all each time cost much of
@@ -90,6 +92,8 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(_units[_next]):
 			continue
 		var unit: Node3D = _units[_next]
+		# Where it has got to by now, or it could never drift into a window's view.
+		_catch_up(unit)
 		if may_rest(unit) and not seen_from(unit, eyes):
 			_rest(unit)
 		else:
@@ -119,6 +123,7 @@ func wake_all() -> void:
 			_wake(unit)
 	_resting.clear()
 	_since.clear()
+	_movers.clear()
 	_found.clear()
 	_drawn.clear()
 	_units.clear()
@@ -213,24 +218,32 @@ func _rest(unit: Node3D) -> void:
 	_resting[unit.get_instance_id()] = unit.process_mode
 	unit.process_mode = Node.PROCESS_MODE_DISABLED
 	_since[unit.get_instance_id()] = _clock
+	var movers: Array[Node] = unit.find_children("*", "Node3D", true, false)
+	movers.append(unit)
+	_movers[unit.get_instance_id()] = movers.filter(
+			func(node: Node) -> bool: return node.has_method(&"catch_up"))
 
 
 func _wake(unit: Node3D) -> void:
 	if not is_resting(unit):
 		return
+	_catch_up(unit)
 	# Something else may have set it going again since.
 	if unit.process_mode == Node.PROCESS_MODE_DISABLED:
 		unit.process_mode = _resting[unit.get_instance_id()]
-		_catch_up(unit, _clock - _since[unit.get_instance_id()])
 	_resting.erase(unit.get_instance_id())
 	_since.erase(unit.get_instance_id())
 
 
-func _catch_up(unit: Node3D, seconds: float) -> void:
-	var stopped: Array[Node] = unit.find_children("*", "Node3D", true, false)
-	stopped.append(unit)
-	for node: Node in stopped:
-		if node.has_method(&"catch_up"):
+# Moves on whatever in a resting [param unit] goes somewhere as time passes.
+func _catch_up(unit: Node3D) -> void:
+	var id: int = unit.get_instance_id()
+	if not _since.has(id):
+		return
+	var seconds: float = _clock - _since[id]
+	_since[id] = _clock
+	for node: Node in _movers[id]:
+		if is_instance_valid(node):
 			node.call(&"catch_up", seconds)
 
 

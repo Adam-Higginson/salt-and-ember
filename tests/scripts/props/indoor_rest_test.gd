@@ -156,6 +156,9 @@ func test_scenery_of_a_listed_kind_rests_and_is_told_how_long() -> void:
 	await _go_in()
 	assert_bool(drifter.can_process()).is_false()
 	await await_millis(200)
+	# Moved on while still asleep, or it could never drift into a window's view.
+	assert_float(drifter.caught_up).is_greater(0.0)
+	assert_bool(drifter.can_process()).is_false()
 	await _go_out()
 	assert_bool(drifter.can_process()).is_true()
 	assert_float(drifter.caught_up).is_greater(0.0)
