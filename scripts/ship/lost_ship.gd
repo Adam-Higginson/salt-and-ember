@@ -33,6 +33,8 @@ const RANG: StringName = &"ship_lost_rang"
 const BLANKET: StringName = &"ship_lost_blanket"
 const BLANKET_ON: StringName = &"ship_lost_blanket_on"
 const CARD: StringName = &"ship_soup_card_read"
+## Plain tomato soup has come out of the pot, so its recipe is yours.
+const MADE_SOUP: StringName = &"ship_made_tomato_soup"
 ## The captain's cabin and the galley with its crawl, in the ship's space.
 const CABIN: AABB = AABB(Vector3(-4.3, 6.4, 6.27), Vector3(8.6, 3.0, 5.6))
 const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
@@ -784,6 +786,7 @@ static func what_the_pot_wants(pot: ItemInstance, knows_how: bool) -> StringName
 func _on_food_made(food: ItemInstance) -> void:
 	match food.item.id:
 		&"tomato_soup":
+			Game.dialogue.set_flag(MADE_SOUP)
 			_say(&"tasting")
 		&"spicy_tomato_soup":
 			_say(&"smells")

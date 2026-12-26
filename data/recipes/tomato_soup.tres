@@ -2,10 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/data/recipe.gd" id="1_recipe"]
 [ext_resource type="Resource" path="res://data/items/tomato_soup.tres" id="2_dish"]
+[ext_resource type="Texture2D" path="res://assets/journal/recipe_tomato_soup.png" id="3_spread"]
 
 [resource]
 script = ExtResource("1_recipe")
 id = &"tomato_soup"
 dish = ExtResource("2_dish")
 title = "Tomato Soup"
-steps = PackedStringArray("Fill the pot with water.", "Boil it on the hearth (4s). Dice a tomato, chop an onion.", "Add both, boil (8s), and ladle it into a bowl.", "All in cold at once is quicker, and worse.")
+steps = PackedStringArray("Tomato, five cuts. Onion, three.", "Water on to boil, then both in.", "Off the heat when the ring is gold.")
+spread = ExtResource("3_spread")
+note = "All in cold at once is quicker. I can always taste it.
+This is the plain one, before the chilli."
+learned_by = &"ship_made_tomato_soup"
+page_flag = &"ship_page_tomato_soup"
+unread_flag = &"ship_unread_tomato_soup"

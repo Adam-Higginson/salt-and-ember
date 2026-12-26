@@ -182,6 +182,7 @@ func test_soup_ladled_out_at_its_best_is_at_its_best() -> void:
 	for food: StringName in [&"rainwater", &"diced_tomato", &"chopped_onion"]:
 		pot.contents.add_item(_some(food, 2))
 	_cook(pot, &"tomato_soup")
+	assert_bool(Game.dialogue.is_set(LostShip.MADE_SOUP)).is_true()
 	pot.contents.add_item(_some(&"chopped_chilli", 2))
 	_cook(pot, &"spicy_tomato_soup")
 	assert_array(pot.contents.get_golden_moments()).is_not_empty()
