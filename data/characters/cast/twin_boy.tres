@@ -202,6 +202,8 @@ whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
 &"sea": ExtResource("3_sea")
 })
 whole_clips = Dictionary[StringName, String]({
+&"Backflip": "res://assets/third_party/characters/twin_boy/clips/approved/Backflip.glb",
+&"Sprint": "res://assets/third_party/characters/twin_boy/clips/approved/Sprint.glb",
 &"Swim_Kick": "res://assets/third_party/characters/twin_boy/clips/approved/Swim_Kick.glb",
 &"Swim_Reach": "res://assets/third_party/characters/twin_boy/clips/approved/Swim_Reach.glb",
 &"Swim_Sink": "res://assets/third_party/characters/twin_boy/clips/approved/Swim_Sink.glb",
@@ -220,12 +222,12 @@ whole_clips = Dictionary[StringName, String]({
 &"Hold_Up": "res://assets/third_party/meshy/kid_anims/meshy_cheer.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Idle_Shield": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"Jog_Fwd": "res://assets/third_party/characters/islanders/clips/mended/Jog_Fwd.glb",
+&"Jog_Fwd": "res://assets/third_party/characters/twin_boy/clips/approved/Jog_Fwd.glb",
 &"Jump_Start": "res://assets/third_party/characters/islanders/clips/mended/Jump_Start.glb",
 &"LayToIdle": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"NinjaJump_Start": "res://assets/third_party/characters/islanders/clips/mended/NinjaJump_Start.glb",
+&"NinjaJump_Start": "res://assets/third_party/characters/twin_boy/clips/approved/NinjaJump_Start.glb",
 &"R2_stroke": "res://assets/third_party/meshy/motion_tests/R2_stroke.glb",
-&"Roll": "res://assets/third_party/characters/islanders/clips/mended/Roll.glb",
+&"Roll": "res://assets/third_party/characters/twin_boy/clips/approved/Roll.glb",
 &"Sitting_Enter": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Enter.glb",
 &"Sitting_Exit": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Exit.glb",
 &"Sitting_Idle": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Idle.glb",
@@ -299,6 +301,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Sitting_Exit_Lap": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Exit_Lap.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
+&"Backflip": "Animation",
+&"NinjaJump_Start": "Animation",
+&"Roll": "Animation",
+&"Sprint": "Animation",
+&"Jog_Fwd": "Animation",
 &"Chop": "retarget_clip",
 &"Idle": "Long_Breathe_and_Look_Around",
 &"R2_stroke": "Animation",
@@ -348,7 +355,7 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Arrive_Sit_Lap": "Animation",
 &"Sitting_Exit_Lap": "Animation"
 })
-whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
+whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_boy"
 knife_seat = Vector3(-0.0124, -0.0026, 0)
 pan_hand = &"pan_boy"
