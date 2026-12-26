@@ -144,9 +144,11 @@ func _physics_process(delta: float) -> void:
 			if gone > RUN_UP and _is_unseen(twin.global_position):
 				_leave()
 		_:
-			# Once Tom has said what he wants, they come and tell you they're off.
+			# Once Tom has said what he wants, and they've led you down to him, they come
+			# and tell you they're off.
 			if part == Part.TOMS and Game.dialogue.is_set(&"home_tom_told") \
 					and not Shopping.has_spice(Game.dialogue) \
+					and twin.global_position.distance_to(_place_for(part)) < WAIT_AT \
 					and twin.global_position.distance_to(player.global_position) < RUN_UP:
 				_meet()
 				return

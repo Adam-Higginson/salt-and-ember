@@ -113,6 +113,15 @@ func test_clem_comes_down_from_the_kitchen_after_loading_in_there() -> void:
 	await _hear(Conversation.find(_world), CRAB)
 
 
+func test_having_seen_tom_first_clem_leads_you_down_before_going_off() -> void:
+	await open_at(_and(ASKED, [&"home_bees_told", &"home_tom_told", Shopping.THYME,
+			&"home_thyme_found"]), ^"NellsStepOut")
+	await _put_both(_end_of("ToHives"), Vector3(1.5, 0.0, -4.5))
+	await _hear(Conversation.find(_world), SPLIT)
+	await ticks(90)
+	assert_bool(Game.dialogue.is_set(OFF)).is_false()
+
+
 func test_a_save_keeps_clem_where_they_had_got_to() -> void:
 	await open_at(_and(ASKED, [&"home_bees_told"]), ^"NellsStepOut")
 	twin().global_position = (_world.get_node(^"NellsStepTwin") as Node3D).global_position
