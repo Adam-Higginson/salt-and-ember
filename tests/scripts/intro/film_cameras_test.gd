@@ -4,6 +4,8 @@ extends GameTestSuite
 ## every place a move takes one, is checked against the island's own ground.
 
 const HOME_WATERS: String = "res://scenes/prototype/intro/home_waters.tscn"
+## The island as home_waters places it, unmoved.
+const ISLAND: String = "res://scenes/props/home/home_island.tscn"
 ## The least a camera stands above the ground, in metres.
 const CLEAR: float = 0.1
 ## Places checked between two keys of a move.
@@ -11,39 +13,48 @@ const STEPS: int = 20
 
 
 func test_no_film_camera_goes_under_the_ground() -> void:
-	var packed: PackedScene = load(HOME_WATERS) as PackedScene
-	var scene: Node3D = packed.instantiate() as Node3D
-	auto_free(scene)
-	var island: Node3D = scene.get_node(^"Island") as Node3D
-	scene.remove_child(island)
+	# Home waters is read and never built: most of it never enters the tree here,
+	# and would leave its nodes behind.
+	var state: SceneState = (load(HOME_WATERS) as PackedScene).get_state()
+	var island: Node3D = (load(ISLAND) as PackedScene).instantiate() as Node3D
 	auto_free(island)
 	add_child(island)
 	await get_tree().process_frame
 	var terrain: Terrain3D = island.get_node(^"Terrain") as Terrain3D
-	var moves: AnimationPlayer = scene.get_node(^"Moves") as AnimationPlayer
+	var cameras: Dictionary[String, Vector3] = {}
+	var moves: AnimationLibrary = null
+	for index: int in state.get_node_count():
+		var path: String = String(state.get_node_path(index))
+		for property: int in state.get_node_property_count(index):
+			var named: StringName = state.get_node_property_name(index, property)
+			var value: Variant = state.get_node_property_value(index, property)
+			if path == "./Moves" and named == &"libraries/":
+				moves = value
+			elif path.begins_with("./Shots/") and named == &"transform":
+				var placed: Transform3D = value
+				cameras[path.get_file()] = placed.origin
+			elif path.begins_with("./Shots/") and named == &"position":
+				cameras[path.get_file()] = value
 	var checked: int = 0
-	for node: Node in scene.get_node(^"Shots").get_children():
-		var camera: Camera3D = node as Camera3D
-		if camera == null:
-			continue
-		for place: Vector3 in _places(camera, moves):
+	for camera: String in cameras:
+		for place: Vector3 in _places(camera, cameras[camera], moves):
 			var ground: float = GroundSnap.height_over(terrain, place.x, place.z)
 			if is_nan(ground):
 				continue
 			checked += 1
 			assert_float(place.y - ground) \
-					.override_failure_message("%s is under the ground at %s" % [camera.name, place]) \
+					.override_failure_message("%s is under the ground at %s" % [camera, place]) \
 					.is_greater(CLEAR)
 	# Ground that failed to load would answer NaN everywhere and pass.
 	assert_int(checked).is_greater(0)
 
 
 # Where [param camera] stands, and everywhere a move carries it.
-func _places(camera: Camera3D, moves: AnimationPlayer) -> Array[Vector3]:
-	var places: Array[Vector3] = [camera.position]
+func _places(camera: String, stands: Vector3, moves: AnimationLibrary) -> Array[Vector3]:
+	var places: Array[Vector3] = [stands]
 	for named: StringName in moves.get_animation_list():
 		var move: Animation = moves.get_animation(named)
-		var track: int = move.find_track(NodePath("Shots/%s:position" % camera.name),
+		var track: int = move.find_track(NodePath("Shots/%s:position" % camera),
 				Animation.TYPE_VALUE)
 		if track < 0:
 			continue
