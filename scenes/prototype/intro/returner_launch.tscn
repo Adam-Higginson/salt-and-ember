@@ -1,210 +1,51 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://shaders/returner_flag.gdshader" id="1_flag"]
-
-[sub_resource type="StandardMaterial3D" id="Blue"]
-albedo_color = Color(0.046, 0.199, 0.335, 1)
-roughness = 0.82
-
-[sub_resource type="StandardMaterial3D" id="Cream"]
-albedo_color = Color(0.973, 0.905, 0.719, 1)
-roughness = 0.82
-
-[sub_resource type="StandardMaterial3D" id="Teak"]
-albedo_color = Color(0.542, 0.277, 0.126, 1)
-roughness = 0.82
-
-[sub_resource type="StandardMaterial3D" id="Oak"]
-albedo_color = Color(0.315, 0.135, 0.069, 1)
-roughness = 0.82
+[ext_resource type="Shader" path="res://shaders/launch_ensign.gdshader" id="1_flag"]
+[ext_resource type="Shader" path="res://shaders/launch_timber.gdshader" id="3_wood"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/returner_launch.glb" id="2_hull"]
 
 [sub_resource type="StandardMaterial3D" id="Cord"]
 albedo_color = Color(0.729, 0.563, 0.331, 1)
 roughness = 0.82
-
-[sub_resource type="StandardMaterial3D" id="Brass"]
-albedo_color = Color(0.917, 0.651, 0.214, 1)
-roughness = 0.82
-
-[sub_resource type="BoxMesh" id="Timber"]
 
 [sub_resource type="CylinderMesh" id="Round"]
 height = 1.0
 radial_segments = 10
 
 [sub_resource type="QuadMesh" id="Pennant"]
-size = Vector2(0.84, 0.378)
+size = Vector2(1.1, 0.56)
+subdivide_width = 47
+subdivide_depth = 23
 
 [sub_resource type="ShaderMaterial" id="FleetColours"]
 shader = ExtResource("1_flag")
-shader_parameter/length_m = 10.8
+
+[sub_resource type="ShaderMaterial" id="Wood"]
+shader = ExtResource("3_wood")
 
 [node name="ReturnerLaunch" type="Node3D"]
 position = Vector3(34.6, 0, 4.6)
 editor_description = "The Returners arrive on the west side of the jetty. The two mooring lines run to the first two port piles. Keep the east side clear for the twins."
 
-[node name="PortPlank1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.07464, 0, -0.65676, 0, 0.84, 0, 0.05029, 0, 0.97488, -0.32, 0.19, -2.125)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
+[node name="Hull" parent="." instance=ExtResource("2_hull")]
 
-[node name="PortRail1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.09952, 0, -0.66514, 0, 0.085, 0, 0.06705, 0, 0.98732, -0.32, 0.637, -2.125)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="PortPlank2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.08757, 0, -0.23692, 0, 0.84, 0, 0.02076, 0, 0.99919, -0.755, 0.19, -1.165)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="PortRail2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.11676, 0, -0.24038, 0, 0.085, 0, 0.02769, 0, 1.01379, -0.755, 0.637, -1.165)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="PortPlank3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.09, 0, 0, 0, 0.84, 0, 0, 0, 1.86, -0.87, 0.19, 0.235)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="PortRail3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.12, 0, 0, 0, 0.085, 0, 0, 0, 1.875, -0.87, 0.637, 0.235)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="PortPlank4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.08906, 0, 0.17431, 0, 0.84, 0, -0.01294, 0, 1.19969, -0.785, 0.19, 1.735)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="PortRail4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.11875, 0, 0.17647, 0, 0.085, 0, -0.01725, 0, 1.21453, -0.785, 0.637, 1.735)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="StarboardPlank1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.07464, 0, 0.65676, 0, 0.84, 0, -0.05029, 0, 0.97488, 0.32, 0.19, -2.125)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="StarboardRail1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.09952, 0, 0.66514, 0, 0.085, 0, -0.06705, 0, 0.98732, 0.32, 0.637, -2.125)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="StarboardPlank2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.08757, 0, 0.23692, 0, 0.84, 0, -0.02076, 0, 0.99919, 0.755, 0.19, -1.165)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="StarboardRail2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.11676, 0, 0.24038, 0, 0.085, 0, -0.02769, 0, 1.01379, 0.755, 0.637, -1.165)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="StarboardPlank3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.09, 0, 0, 0, 0.84, 0, 0, 0, 1.86, 0.87, 0.19, 0.235)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="StarboardRail3" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.12, 0, 0, 0, 0.085, 0, 0, 0, 1.875, 0.87, 0.637, 0.235)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="StarboardPlank4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.08906, 0, -0.17431, 0, 0.84, 0, 0.01294, 0, 1.19969, 0.785, 0.19, 1.735)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="StarboardRail4" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.11875, 0, -0.17647, 0, 0.085, 0, 0.01725, 0, 1.21453, 0.785, 0.637, 1.735)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="Transom" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.46, 0, 0, 0, 0.84, 0, 0, 0, 0.09, 0, 0.19, 2.32)
-material_override = SubResource("Blue")
-mesh = SubResource("Timber")
-
-[node name="SternRail" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.5, 0, 0, 0, 0.085, 0, 0, 0, 0.12, 0, 0.637, 2.32)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="Stem" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.105, 0, 0, 0, 1.02, 0, 0, 0, 0.14, 0, 0.32, -2.56)
-material_override = SubResource("Teak")
-mesh = SubResource("Timber")
-
-[node name="Sole" type="CSGPolygon3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.105, 0)
-polygon = PackedVector2Array(0, -2.6, 0.64, -1.65, 0.87, -0.68, 0.87, 1.15, 0.7, 2.32, -0.7, 2.32, -0.87, 1.15, -0.87, -0.68, -0.64, -1.65)
-depth = 0.14
-material = SubResource("Oak")
-
-[node name="Thwart1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.37, 0, 0, 0, 0.086, 0, 0, 0, 0.32, 0, 0.486, -1.34)
-material_override = SubResource("Teak")
-mesh = SubResource("Timber")
-
-[node name="Thwart2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.69, 0, 0, 0, 0.086, 0, 0, 0, 0.32, 0, 0.486, 0.04)
-material_override = SubResource("Teak")
-mesh = SubResource("Timber")
-
-[node name="Thwart3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.57, 0, 0, 0, 0.086, 0, 0, 0, 0.32, 0, 0.486, 1.39)
-material_override = SubResource("Teak")
-mesh = SubResource("Timber")
-
-[node name="SternSeat" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.39, 0, 0, 0, 0.086, 0, 0, 0, 0.41, 0, 0.486, 2.078)
-material_override = SubResource("Teak")
-mesh = SubResource("Timber")
-
-[node name="PortOar" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.055, 0, 0, 0, 0, -0.055, 0, 2.58, 0, -0.47, 0.559, 0.38)
-material_override = SubResource("Teak")
-mesh = SubResource("Round")
-
-[node name="PortBlade" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.15, 0, 0, 0, 0.039, 0, 0, 0, 0.55, -0.47, 0.553, 1.828)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="StarboardOar" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.055, 0, 0, 0, 0, -0.055, 0, 2.58, 0, 0.47, 0.559, 0.38)
-material_override = SubResource("Teak")
-mesh = SubResource("Round")
-
-[node name="StarboardBlade" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.15, 0, 0, 0, 0.039, 0, 0, 0, 0.55, 0.47, 0.553, 1.828)
-material_override = SubResource("Cream")
-mesh = SubResource("Timber")
-
-[node name="EnsignStaff" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.064, 0, 0, 0, 1.63, 0, 0, 0, 0.064, 0, 1.248, 2.23)
-material_override = SubResource("Teak")
-mesh = SubResource("Round")
-
-[node name="Finial" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.099, 0, 0, 0, 0.078, 0, 0, 0, 0.099, 0, 2.089, 2.23)
-material_override = SubResource("Brass")
-mesh = SubResource("Round")
+[node name="Vale Launch" parent="Hull" index="0"]
+material_override = SubResource("Wood")
 
 [node name="WhiteArch" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.59543, 0, 0.80341, 0, 1, 0, -0.80341, 0, 0.59543, -0.249, 1.83, 2.566)
+transform = Transform3D(0.59543, 0, 0.80341, 0, 1, 0, -0.80341, 0, 0.59543, -0.3513, 1.775, 2.704)
+extra_cull_margin = 0.5
 material_override = SubResource("FleetColours")
 mesh = SubResource("Pennant")
 
 [node name="BowLine" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.01943, 0.936, -0.01595, 0, 0.549, 0.03559, -0.03497, 0.52, -0.00886, 1.332, 0.9155, -0.36)
+transform = Transform3D(0.0173271, 1.315, -0.00651344, 0, 0.268, 0.0393418, -0.0360524, 0.632, -0.00313041, 1.5325, 0.9, -0.304)
 material_override = SubResource("Cord")
 mesh = SubResource("Round")
 
 [node name="SternLine" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.0318, 1.053, -0.0073, 0, 0.548, 0.03814, -0.02426, 1.38, -0.00957, 1.2735, 0.916, 2.71)
+transform = Transform3D(0.0266384, 1.333, -0.00487648, 0, 0.296, 0.0394622, -0.0298395, 1.19, -0.00435334, 1.4435, 0.957, 2.615)
 material_override = SubResource("Cord")
 mesh = SubResource("Round")
+
+[editable path="Hull"]

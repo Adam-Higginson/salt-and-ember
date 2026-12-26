@@ -210,6 +210,73 @@ func test_the_pot_says_what_it_is_short_of() -> void:
 	assert_str(String(LostShip.what_the_pot_wants(pot, false))).is_equal("pot_wants_what")
 
 
+func test_stuck_without_an_onion_he_knows_to_say_where_one_is() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	assert_bool(film.needs_onion()).is_true()
+	film.player.arms.add(_some(&"onion"))
+	assert_bool(film.needs_onion()).is_false()
+	# Put down on the chopping board it is still an onion you have.
+	film.player.arms.take_top()
+	assert_bool(film.needs_onion()).is_true()
+	var board: ItemInstance = film.chopping_board.slot.get_item()
+	board.contents.add_item(_some(&"onion"))
+	assert_bool(film.needs_onion()).is_false()
+	# And in whatever you carry with it inside: a pot, or a bowl of the soup.
+	board.contents.remove_item(board.contents.get_contents()[0])
+	var pot: ItemInstance = _some(&"saucepan")
+	pot.contents.add_item(_some(&"onion"))
+	var bowl: ItemInstance = _some(&"bowl")
+	bowl.contents.add_item(_some(&"tomato_soup"))
+	for vessel: ItemInstance in [pot, bowl]:
+		assert_bool(film.needs_onion()).is_true()
+		film.player.arms.add(vessel)
+		assert_bool(film.needs_onion()).is_false()
+		film.player.arms.take_top()
+	# Let what was taken away be freed before the test ends.
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_each_way_to_an_onion_can_be_reached_and_neither_crowds_the_board() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	var world: Node = film.get_parent()
+	var board: Interactable3D = world.get_node(^"Board/Interactable") as Interactable3D
+	var others: Array[Node3D] = [board,
+			world.get_node(^"Stores/PepperJar/Interactable") as Interactable3D,
+			world.get_node(^"WaterButt/Reach") as Node3D]
+	for path: NodePath in [^"Stores/Onions/Interactable", ^"Stores/LooseOnions/Interactable"]:
+		var onions: Interactable3D = world.get_node(path) as Interactable3D
+		for other: Node3D in others:
+			assert_bool(_box_of(onions).intersects(_box_of(other))) \
+					.override_failure_message("%s and %s" % [path, other.get_parent().name]) \
+					.is_false()
+
+
+func test_facing_the_crate_of_onions_offers_one() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	var spot: Node3D = film.get_parent().get_node(^"Stores/LooseOnions") as Node3D
+	film.player.global_position = Vector3(spot.global_position.x - 0.75, 1.05,
+			spot.global_position.z)
+	film.player.reset_motion()
+	film.player.face_towards(spot.global_position)
+	for i: int in 12:
+		await get_tree().physics_frame
+	var detector: InteractionDetector3D = film.player.find_children(
+			"*", "InteractionDetector3D", true, false)[0] as InteractionDetector3D
+	assert_object(detector.focused).override_failure_message("got %s from %s" % [
+			"nothing" if detector.focused == null else String(detector.focused.get_parent().name),
+			film.player.global_position]).is_same(spot.get_node(^"Interactable"))
+
+
+func _box_of(reach: Node3D) -> AABB:
+	var shape: CollisionShape3D = reach.get_node(^"Shape") as CollisionShape3D
+	var size: Vector3 = (shape.shape as BoxShape3D).size
+	return shape.global_transform * AABB(-size * 0.5, size)
+
+
 func _some(id: StringName, quality: int = 3) -> ItemInstance:
 	return ItemInstance.new(CATALOG.find_item(id), quality)
 
