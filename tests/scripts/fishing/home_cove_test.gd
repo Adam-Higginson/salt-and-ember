@@ -80,7 +80,7 @@ func test_the_net_is_lent_and_its_first_herring_is_nells() -> void:
 	assert_bool(bar.has_tool(NetFishing.TOOL.id)).is_true()
 
 	var first: int = await _scoop()
-	assert_int(first).is_between(1, NetFishing.MOST)
+	assert_int(first).is_greater(0)
 	assert_bool(Shopping.has_herring(Game.dialogue)).is_true()
 	assert_int(_herring()).is_equal(first - 1)
 	_world.walk.conversation.stop()

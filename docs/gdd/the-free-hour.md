@@ -52,7 +52,7 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **The net is lent**, like the launchers: Tom hands it over once his crab pots are in, and it's back on its rack when cooking starts. For the hour before that the rack is empty, because he has it with him.
 - **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.
 - By then Nell has her herring from Tom, so what you catch is yours. Tom buys back only what he sold.
-- Creep, scoop up to three herring, then choose: some to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
+- Creep, scoop whatever herring show inside the ring (they light up, and a good swing can take a whole shoal), then choose: some to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
 ## The west beach (built, #906)
 - A pocket of sand, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.

@@ -33,22 +33,24 @@ func test_food_in_the_water_draws_them_in_and_is_eaten() -> void:
 	await _until(func() -> bool: return not is_instance_valid(smell), 1500)
 
 
-func test_the_net_gets_a_few_at_most_and_the_splash_scatters_the_rest() -> void:
+func test_the_net_gets_what_the_ring_showed_and_the_splash_scatters_the_rest() -> void:
 	await _start()
 	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
 	_choose(NetFishing.TOOL)
 	_stand(_shoal.middle() - Vector3(0, 0, NetFishing.AHEAD))
 	_player.face_towards(_shoal.middle())
 	await physics_ticks(_runner, 3)
-	var under: int = _shoal.near(net.spot(), NetFishing.SWEEP)
-	assert_int(under).is_greater(0)
+	var eye: Vector3 = _player.camera_rig.camera.global_position
+	var ring: Vector3 = net.spot() + Vector3.UP * NetFishing.RING_LIFT
+	var shown: int = _shoal.seen_in(eye, ring, NetFishing.SWEEP).size()
+	assert_int(shown).is_greater(0)
 	var had: int = _herring()
 
 	net.scoop()
 	await _until(func() -> bool: return net.can_use(), 200)
 
 	var got: int = _herring() - had
-	assert_int(got).is_between(1, NetFishing.MOST)
+	assert_int(got).is_equal(shown)
 	assert_int(_shoal.size()).is_equal(_shoal.count - got)
 	assert_int(_shoal.near(net.spot(), NetFishing.SWEEP)).is_equal(0)
 
