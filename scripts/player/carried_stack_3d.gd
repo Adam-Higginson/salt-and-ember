@@ -181,8 +181,9 @@ func _place() -> void:
 	_hold_in_front(visible and _held != null and _held.item.both_hands)
 	_hold_aloft(visible and _held != null and _held.item.held_aloft)
 	# Put where the hand is drawn. Under the player it would be moved again, back to where
-	# the player is drawn, and trail behind the hand on the run.
-	if top_level != (visible and is_flask()):
+	# the player is drawn, and trail behind the hand on the run. What's carried in both
+	# hands goes along with the body instead, and they come to it.
+	if top_level != (visible and _rims.is_empty()):
 		top_level = not top_level
 	if not visible:
 		return

@@ -731,7 +731,7 @@ static func mood_for(state: CrabCycle.State) -> LanternSpirit.Mood:
 func _fit_handles() -> void:
 	if not _in_hands:
 		return
-	var right: Vector3 = _character.palm_contact(false)
+	var right: Vector3 = _character.knife_contact()
 	if not right.is_zero_approx():
 		_knife.position = knife_grip.origin + right - Vector3(-0.006, 0.107, 0.0)
 	if _pan.get_parent() == _character.left_hand:
