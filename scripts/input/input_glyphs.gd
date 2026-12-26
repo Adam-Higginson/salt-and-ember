@@ -35,7 +35,7 @@ const ALIASES: Dictionary[StringName, Array] = {
 const WALK: StringName = &"walk"
 const LOOK: StringName = &"look"
 
-const TOKEN_PATTERN: String = "\\{button:([A-Za-z0-9_]*)\\}"
+const TOKEN_PATTERN: String = "\\{(?:button|press):([A-Za-z0-9_]*)\\}"
 
 ## Far into a private-use plane: the book's font has letters of its own from U+E000.
 const _FIRST_PICTURE: int = 0xF0000
@@ -335,14 +335,20 @@ static func spoken(text: String) -> String:
 	return said
 
 
-## [param words] with each [code]{button:action}[/code] replaced by the button's name.
+## [param words] with each [code]{button:action}[/code] replaced by the button's name, and each
+## [code]{press:action}[/code] by "press" and the name, or "hold" for one that wants holding.
 static func fill(words: String, keys_only: bool = false) -> String:
-	if not words.contains("{button:"):
+	if not words.contains("{button:") and not words.contains("{press:"):
 		return words
 	var filled: String = words
 	for found: RegExMatch in RegEx.create_from_string(TOKEN_PATTERN).search_all(words):
-		filled = filled.replace(found.get_string(),
-				name_of(StringName(found.get_string(1)), keys_only))
+		var action: StringName = StringName(found.get_string(1))
+		var said: String = name_of(action, keys_only)
+		if found.get_string().begins_with("{press:"):
+			# The pad's View is the journal when tapped, so the map wants it held.
+			var held: bool = action == &"local_map" and on_pad() and not keys_only
+			said = "%s %s" % ["hold" if held else "press", said]
+		filled = filled.replace(found.get_string(), said)
 	return filled
 
 

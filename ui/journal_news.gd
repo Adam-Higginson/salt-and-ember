@@ -12,9 +12,13 @@ const Notes = preload("res://scripts/reading/voyage_notes.gd")
 const Recipes = preload("res://scripts/reading/recipe_notes.gd")
 const PLACE: Vector2 = Vector2(6, 39)
 const STEP: Vector2 = Vector2(27, 0)
+## Set once you have had the journal open at your recipes.
+const LEARNT: StringName = &"home_learnt_recipes"
 
 var _book: UnreadBadge
 var _pot: UnreadBadge
+# The journal's button, under the pot until you know the way to your recipes.
+var _how: Label
 
 
 func _enter_tree() -> void:
@@ -31,16 +35,44 @@ func join(hud: Node) -> void:
 	hud.add_child(_book)
 	_pot = UnreadBadge.make("RecipeUnread", RECIPE_BADGE)
 	hud.add_child(_pot)
+	_how = Label.new()
+	_how.name = "RecipeHow"
+	_how.theme_type_variation = &"HudLabel"
+	HearthUI.caption(_how)
+	InputGlyphs.smooth(_how)
+	_how.hide()
+	hud.add_child(_how)
 
 
-## Shows what's waiting to be read, if [param can_read].
-func show_if(can_read: bool) -> void:
+## Shows what's waiting to be read, if [param can_read]. [param player] is whose journal it
+## is, so that a fight keeps the button quiet.
+func show_if(can_read: bool, player: Player3D = null) -> void:
 	if _book == null:
 		return
 	_book.visible = can_read and Notes.has_unread_story(Game.dialogue)
 	_pot.visible = can_read and Recipes.has_unread(Game.dialogue)
 	# The pot stands beside the book, or in its place when it's alone.
 	_pot.position = PLACE + (STEP if _book.visible else Vector2.ZERO)
+	_how.visible = _pot.visible and not Game.dialogue.is_set(LEARNT) \
+			and not _busy_with_another_lesson(player)
+	if _how.visible:
+		_how.text = InputGlyphs.name_of(&"journal")
+		_how.position = _pot.position + Vector2(2, 26)
+
+
+# One lesson at a time, and none in a fight.
+func _busy_with_another_lesson(player: Player3D) -> bool:
+	if player != null:
+		var fighter: Duellist = player.get_node_or_null(^"Duellist") as Duellist
+		if fighter != null and fighter.is_threatened():
+			return true
+	for node: Node in get_tree().get_nodes_in_group(ControlHints.GROUP):
+		if not (node as ControlHints).lesson_text().is_empty():
+			return true
+	for node: Node in get_tree().get_nodes_in_group(KeyHint.GROUP):
+		if not str(node.call(&"hud_hint")).is_empty():
+			return true
+	return false
 
 
 ## Opens [param pages] for [param player], at the recipes if asked. Returns whether

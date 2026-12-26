@@ -603,9 +603,27 @@ script = ExtResource("reach")
 focus_height = 0.6
 
 [node name="Shape" type="CollisionShape3D" parent="Stores/Onions/Interactable"]
-shape = SubResource("SmallReach")
+shape = SubResource("BigReach")
 
 [node name="ItemSpot" type="Node3D" parent="Stores/Onions"]
+
+[node name="LooseOnions" type="StaticBody3D" parent="Stores"]
+script = ExtResource("give")
+position = Vector3(5.62, 2.1, 3.75)
+item = ExtResource("onion")
+quality = 2
+words = "Take an onion"
+shows_item = false
+collision_layer = 0
+
+[node name="Interactable" type="Area3D" parent="Stores/LooseOnions"]
+script = ExtResource("reach")
+focus_height = 0.6
+
+[node name="Shape" type="CollisionShape3D" parent="Stores/LooseOnions/Interactable"]
+shape = SubResource("SmallReach")
+
+[node name="ItemSpot" type="Node3D" parent="Stores/LooseOnions"]
 
 [node name="ChilliString" type="StaticBody3D" parent="Stores"]
 script = ExtResource("give")
@@ -1223,7 +1241,7 @@ script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "thunderbolt", "glint")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "hob", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "thunderbolt", "glint", "chopping_board")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -1238,6 +1256,7 @@ sounds = NodePath("../Sound")
 boat = NodePath("../Boat")
 clinging_at = NodePath("../ClingingAt")
 hob = NodePath("../Hob")
+chopping_board = NodePath("../Board")
 supper = NodePath("../Supper")
 furnace = NodePath("../Furnace")
 lamp_reach = NodePath("../LampReach")

@@ -131,6 +131,13 @@ lantern: Whoever cooked here... did they leave anything? A note?
 ? ship_soup_card_read
 lantern: ...Red. It said red.
 
+# Instead of the two above, once you've read the card and have no onion.
+~ nudge_onion_1 [on nudge_fed]
+lantern: Onions. There's a heap of them, just along from the chopping board.
+
+~ nudge_onion_2 [on nudge_fed]
+lantern: That basket swinging over there. It's full of onions.
+
 ~ nudge_window_1 [on nudge_window]
 lantern: Come up here! By the glass!
 

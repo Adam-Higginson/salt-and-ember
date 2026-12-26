@@ -99,8 +99,12 @@ func _input(event: InputEvent) -> void:
 	if _closed:
 		return
 	get_viewport().set_input_as_handled()
+	# A tap of the pad's View shuts whichever is open. Holding it here changes nothing.
+	if ViewButton.is_raw(event) or ViewButton.is_hold(event):
+		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back") \
-			or event.is_action_pressed("local_map"):
+			or event.is_action_pressed("local_map") \
+			or ViewButton.is_tap(event) and event.is_pressed():
 		_close()
 	elif _can_read and (event.is_action_pressed("journal") or event.is_action_pressed("map_read")):
 		_close()
@@ -344,7 +348,10 @@ func _frame(size: Vector2) -> void:
 				InputGlyphs.name_of(&"select_slot_next"), InputGlyphs.name_of(&"ui_accept")]
 	if _can_read:
 		help += "      %s   Journal" % InputGlyphs.name_of(&"map_read")
-	help += "      %s   Close" % InputGlyphs.name_of(&"back")
+	var close: String = InputGlyphs.name_of(&"back")
+	if InputGlyphs.on_pad():
+		close = "%s / %s" % [InputGlyphs.name_of(&"journal"), close]
+	help += "      %s   Close" % close
 	# As wide as its words: keys take more room than a pad's buttons.
 	var wide: float = maxf(328.0, ceilf(BOOK_FONT.get_string_size(help,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) + 8)

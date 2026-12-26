@@ -37,7 +37,10 @@ const TIGHT_SECONDS: float = 10.0 / 30.0
 ## What the feet rest on, and where each ankle goes in its space, left then
 ## right.
 @export var floor_of: Node3D
-@export var ankles: PackedVector3Array = [Vector3.ZERO, Vector3.ZERO]
+## The boat's own places are the default, and the scene doesn't override it: the
+## exported scene loses the value stored there, cause not found (#1059).
+@export var ankles: PackedVector3Array = PackedVector3Array(
+		[Vector3(-0.15, -0.03, -0.66), Vector3(0.15, -0.03, -0.69)])
 
 ## How far the hands have hold, and the feet are planted: 0 as the clip has
 ## them, 1 there.

@@ -134,6 +134,14 @@ func test_the_last_device_used_names_the_buttons() -> void:
 	assert_str(InputGlyphs.spoken(InputGlyphs.fill("Press {button:interact}."))).is_equal("Press RMB.")
 
 
+func test_the_map_wants_holding_on_a_pad_and_pressing_on_keys() -> void:
+	_hold_pad(InputGlyphs.Family.XBOX)
+	assert_str(InputGlyphs.spoken(InputGlyphs.fill("{press:local_map}"))).starts_with("hold ")
+	assert_str(InputGlyphs.spoken(InputGlyphs.fill("{press:journal}"))).starts_with("press ")
+	InputGlyphs.reset()
+	assert_str(InputGlyphs.spoken(InputGlyphs.fill("{press:local_map}"))).is_equal("press M")
+
+
 func test_the_games_own_cursor_changes_keep_the_pads_names() -> void:
 	_hold_pad(InputGlyphs.Family.XBOX)
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
