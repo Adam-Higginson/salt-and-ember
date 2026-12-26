@@ -609,7 +609,7 @@ shape = SubResource("BigReach")
 
 [node name="LooseOnions" type="StaticBody3D" parent="Stores"]
 script = ExtResource("give")
-position = Vector3(5.65, 1.6, 3.75)
+position = Vector3(5.62, 2.1, 3.75)
 item = ExtResource("onion")
 quality = 2
 words = "Take an onion"

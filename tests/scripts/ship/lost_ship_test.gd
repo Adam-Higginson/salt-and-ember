@@ -234,6 +234,23 @@ func test_each_way_to_an_onion_can_be_reached_and_neither_crowds_the_board() -> 
 					.is_false()
 
 
+func test_facing_the_crate_of_onions_offers_one() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	var spot: Node3D = film.get_parent().get_node(^"Stores/LooseOnions") as Node3D
+	film.player.global_position = Vector3(spot.global_position.x - 0.75, 1.05,
+			spot.global_position.z)
+	film.player.reset_motion()
+	film.player.face_towards(spot.global_position)
+	for i: int in 12:
+		await get_tree().physics_frame
+	var detector: InteractionDetector3D = film.player.find_children(
+			"*", "InteractionDetector3D", true, false)[0] as InteractionDetector3D
+	assert_object(detector.focused).override_failure_message("got %s from %s" % [
+			"nothing" if detector.focused == null else String(detector.focused.get_parent().name),
+			film.player.global_position]).is_same(spot.get_node(^"Interactable"))
+
+
 func _box_of(reach: Node3D) -> AABB:
 	var shape: CollisionShape3D = reach.get_node(^"Shape") as CollisionShape3D
 	var size: Vector3 = (shape.shape as BoxShape3D).size
