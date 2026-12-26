@@ -197,6 +197,7 @@ func _row_problems(row: ShopStock, seen: Dictionary[StringName, bool],
 	_condition_problems("%s requires" % place, row.requires, registry, found)
 	_condition_problems("%s prepaid_when" % place, row.prepaid_when, registry, found)
 	_condition_problems("%s put_by_while" % place, row.put_by_while, registry, found)
+	_condition_problems("%s short_while" % place, row.short_while, registry, found)
 	if row.put_by_while.is_empty() != row.put_by_words.is_empty():
 		found.append("%s: put_by_while and put_by_words go together" % place)
 	for action: QuestAction in row.on_bought:
