@@ -129,8 +129,10 @@ func reset() -> void:
 	if phase != Phase.OFF:
 		_fighter.reset_woodland_duel(null)
 		_voice.hush()
-	for foe: Node3D in [briar, hollow]:
-		if is_instance_valid(foe):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [briar, hollow]:
+		if is_instance_valid(thing):
+			var foe: Node3D = thing
 			if foe.is_in_group(LockOn.GROUP):
 				foe.remove_from_group(LockOn.GROUP)
 			foe.queue_free()

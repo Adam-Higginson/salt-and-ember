@@ -239,8 +239,10 @@ func from_the_boat() -> void:
 	if _ring != null:
 		_ring.let_go()
 		_ring = null
-	for part: Node in [_clem, _lamp, _key]:
-		if is_instance_valid(part):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [_clem, _lamp, _key]:
+		if is_instance_valid(thing):
+			var part: Node = thing
 			part.queue_free()
 
 

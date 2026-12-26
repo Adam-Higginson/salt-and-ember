@@ -23,6 +23,26 @@ func test_the_girl_takes_the_knife_by_its_handle() -> void:
 	await _check_the_handover("girl")
 
 
+## It is put away at its cue and again when any talk ends (#1063): the second time
+## there must be nothing left of the first, or a release build crashes.
+func test_putting_it_away_leaves_nothing_behind() -> void:
+	var gift: KnifeGift = KnifeGift.new()
+	auto_free(gift)
+	add_child(gift)
+	var made: Array[StringName] = [&"_knife", &"_rest_mark", &"_grip_mark"]
+	for part: StringName in made:
+		var mark: Marker3D = Marker3D.new()
+		gift.add_child(mark)
+		gift.set(part, mark)
+	gift.handle(&"knife", PackedStringArray(["away"]))
+	await get_tree().process_frame
+	for part: StringName in made:
+		# Something freed counts as null when compared, but not when written out.
+		assert_str(str(gift.get(part))).override_failure_message(
+				"%s is still held after it was freed" % part).not_contains("Freed")
+	assert_int(gift.get_child_count()).is_equal(0)
+
+
 func _check_the_handover(twin: String) -> void:
 	CharacterModel.packs_enabled = true
 	var room: Node3D = Node3D.new()

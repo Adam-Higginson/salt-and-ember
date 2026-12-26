@@ -178,8 +178,10 @@ func handle_at_rest(there: Node3D = null) -> Vector3:
 func drop() -> void:
 	if _busy != null:
 		_busy.kill()
-	for hand: HandClasp in [_lead, _second]:
-		if is_instance_valid(hand):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [_lead, _second]:
+		if is_instance_valid(thing):
+			var hand: HandClasp = thing
 			hand.queue_free()
 	_lead = null
 	_second = null
