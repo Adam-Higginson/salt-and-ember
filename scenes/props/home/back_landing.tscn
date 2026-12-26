@@ -556,18 +556,18 @@ steps = 12
 step_height = 0.1677
 step_depth = 0.4325
 first_height = 0.0832
-landing_height = 2.0905
+landing_height = 2.0110
 width = 1.80
 
 [node name="Flight86Treads" type="Node3D" parent="Treads"]
 position = Vector3(0.899, 9.753, -17.800)
 rotation = Vector3(0, -1.570796, 0)
 script = ExtResource("StairFlight")
-steps = 50
+steps = 51
 step_height = 0.1735
 step_depth = 0.2970
 first_height = 0.0888
-landing_height = 8.7633
+landing_height = 8.8550
 width = 1.80
 
 [node name="Flight87Treads" type="Node3D" parent="Treads"]
@@ -584,11 +584,11 @@ width = 1.80
 position = Vector3(5.102, 5.884, -11.400)
 rotation = Vector3(0, 1.570796, 0)
 script = ExtResource("StairFlight")
-steps = 11
+steps = 12
 step_height = 0.1706
 step_depth = 0.3464
 first_height = 0.0871
-landing_height = 1.9601
+landing_height = 2.0530
 width = 1.80
 
 [node name="Flight89Treads" type="Node3D" parent="Treads"]
@@ -615,11 +615,11 @@ width = 1.80
 position = Vector3(0.898, -0.005, 0.000)
 rotation = Vector3(0, -1.570796, 0)
 script = ExtResource("StairFlight")
-steps = 8
+steps = 9
 step_height = 0.1722
 step_depth = 0.4613
 first_height = 0.0873
-landing_height = 1.4586
+landing_height = 1.5524
 width = 1.80
 
 [node name="Flight92Treads" type="Node3D" parent="Treads"]

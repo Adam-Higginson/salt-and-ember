@@ -121,6 +121,8 @@ func fit() -> bool:
 ## on the first one is) and the properties by name. Empty if there are none.
 func measure() -> Dictionary[StringName, float]:
 	const EVERY: float = 0.01
+	# How far onto the landing its height is taken: what stands further on isn't it.
+	const ONTO: float = 0.3
 	var tops: PackedFloat32Array = _profile(EVERY)
 	# Where the height jumps is the front of a tread, and its middle its height.
 	var fronts: PackedFloat32Array = []
@@ -131,7 +133,7 @@ func measure() -> Dictionary[StringName, float]:
 			continue
 		# A lip narrower than a boot is trim, not a tread.
 		if i - from >= 9:
-			var top: float = tops[(from + i) / 2]
+			var top: float = tops[mini((from + i) / 2, from + roundi(ONTO / EVERY))]
 			if heights.is_empty() or top - heights[-1] > 0.05:
 				fronts.append(from * EVERY - APPROACH)
 				heights.append(top)
@@ -173,7 +175,10 @@ func _profile(every: float) -> PackedFloat32Array:
 		var drawn: MeshInstance3D = node as MeshInstance3D
 		if drawn == _lines or drawn.mesh == null or not drawn.is_visible_in_tree():
 			continue
-		_cross(global_transform.affine_inverse() * drawn.global_transform, drawn.mesh, every, hits)
+		var to_here: Transform3D = global_transform.affine_inverse() * drawn.global_transform
+		# Along two lines, as one alone can run down the gap between two planks.
+		for aside: float in [0.0, 0.07]:
+			_cross(to_here.translated(Vector3.LEFT * aside), drawn.mesh, every, hits)
 	var tops: PackedFloat32Array = []
 	var last: float = 0.0
 	for heights: PackedFloat32Array in hits:

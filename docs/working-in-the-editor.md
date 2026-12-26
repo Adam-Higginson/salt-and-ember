@@ -673,7 +673,7 @@ The player walks stairs on a smooth hidden slope. A **StairFlight** node says wh
 
 1. Open the scene with the stairs. Add a **StairFlight** node near them (Ctrl+A, type "StairFlight").
 2. Move it to the floor at the front edge of the bottom step, in the middle, and turn it so its blue Z arrow points **away** from the stairs.
-3. In the Inspector press **Fit To The Steps**. Green lines appear along the steps. They should sit on the front edges.
+3. In the Inspector press **Fit To The Steps**. Green lines appear along the steps. They should sit on the front edges, and the last one on the floor at the top.
 4. Set **Width** to how wide the steps are. Save.
 5. Play and walk up and down it.
 
