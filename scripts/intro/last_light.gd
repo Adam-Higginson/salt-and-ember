@@ -4,27 +4,21 @@ extends Node3D
 
 const Halo: Shader = preload("res://shaders/beacon_halo.gdshader")
 const CLEM: PackedScene = preload("res://scenes/prototype/people/twin.tscn")
-const NELL: PackedScene = preload("res://scenes/prototype/people/nell.tscn")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 ## How long the light holds out once the fog starts to close, in seconds.
 const HOLDS: float = 9.4
 ## How long nothing at all happens after it.
 const SILENCE: float = 2.2
-## Where Nell comes from, and where she stops, from where Clem stands.
-const NELL_FROM: Vector3 = Vector3(0.5, 0.0, 6.2)
-const NELL_BY: Vector3 = Vector3(0.62, 0.0, 0.3)
-## Where Clem's shoulder is for Nell's hand, from where Clem stands.
-const SHOULDER: Vector3 = Vector3(0.12, 1.08, 0.04)
 ## Where the waving starts in the clip, once the lamp is up, in seconds.
 const WAVES_FROM: float = 0.9
 ## Where the lamp comes up into sight in them, in seconds.
 const LAMP_RISES: float = 0.45
 ## The clip they cheer in once they have been seen. Unlike the waves it plays from its
-## first frame, the head turns to Nell in it, and its loop starts later (the jetty shot
-## ends before the loop does: it is there for a shot that runs longer).
+## first frame, and its loop starts later (the jetty shot ends before the loop does: it is
+## there for a shot that runs longer).
 const CHEER: StringName = &"Lamp_Cheer"
 const CHEER_LOOPS_FROM: float = 5.0
-## How open their smile is while they cheer, and once Nell is beside them: enough to
+## How open their smile is while they cheer, and once the fog has gone: enough to
 ## show across the jetty, with the eyes still open.
 const GLAD: float = 0.55
 const GLADDER: float = 0.7
@@ -39,7 +33,6 @@ var _clem: Crewmate
 var _glad: bool = false
 # The meshes [method stand_ready] put out of sight, and the layers each was on.
 var _unseen: Dictionary[VisualInstance3D, int] = {}
-var _nell: Crewmate
 var _figure: CharacterModel
 var _animator: CrewAnimator
 var _lamp: Lantern
@@ -213,88 +206,26 @@ func watch(t: float) -> void:
 	_key.global_position = _view.global_position.lerp(stand + Vector3.UP, 0.45)
 
 
-## Nell is somewhere behind them, in what is left of the fog.
-func ready_nell() -> void:
-	_nell = NELL.instantiate() as Crewmate
-	(_nell.get_node(^"Walker") as GroundWalker).follow_ground = false
-	add_child(_nell)
-	_nell.global_position = _clem.global_position + NELL_FROM
-	_nell.face_towards(_clem.global_position)
-	_nell.reset_physics_interpolation()
-	(_nell.get_node(^"Reach") as Interactable3D).enabled = false
-
-
-## With the fog gone she can see who is on the end of the jetty.
-func nell_comes() -> void:
-	var walker: GroundWalker = _nell.get_node(^"Walker") as GroundWalker
-	walker.speed = 2.5
-	walker.walk_to_point(_clem.global_position + NELL_BY, Vector3(0.1, 0.0, -1.0))
-	_mood(_nell, &"surprised")
-
-
-## Already at Clem's side, an arm round them, with nothing left to do but look.
-func nell_stands_by() -> void:
-	ready_nell()
-	_nell.global_position = _clem.global_position + NELL_BY
-	_nell.face_towards(_nell.global_position + Vector3(0.1, 0.0, -1.0))
-	_nell.reset_physics_interpolation()
-	_mood(_nell, &"worried")
-	hold_on()
-
-
-## Nell's hand finds Clem's shoulder. Not while Clem cheers: they are too full of
-## moving for a hand to rest there, so she stands beside them and waves.
-func hold_on() -> void:
-	if _glad:
-		return
-	var shoulder: Marker3D = Marker3D.new()
-	_clem.add_child(shoulder)
-	shoulder.global_position = _clem.global_position + SHOULDER
-	var figure: CharacterModel = (_nell.get_node(^"Animator") as CrewAnimator).character
-	if figure == null:
-		return
-	figure.reach_for = shoulder
-	create_tween().tween_property(figure, "reach", 1.0, 0.45).from(0.0) \
-			.set_trans(Tween.TRANS_SINE)
-
-
-func clem_hears_her() -> void:
-	# Cheering, they stay as glad as they were and turn their head to her in the clip.
-	if _glad:
-		return
-	_mood(_clem, &"surprised")
-	var face: FacePerformer = FacePerformer.of(_figure)
+## The fog has gone and there is the light they were waiting for. Nobody comes to
+## stand with them (#1059): what has happened to everyone else is not known.
+func sees_the_light() -> void:
+	var face: FacePerformer = FacePerformer.of(_clem)
 	if face != null:
-		face.gaze_at(_nell, 0.2)
-
-
-## They've both looked up, and seen the light.
-func both_glad() -> void:
-	for who: Crewmate in [_clem, _nell]:
-		_mood(who, &"smile")
-		var face: FacePerformer = FacePerformer.of(who)
-		if face != null:
-			face.gaze_ahead(0.3)
+		face.set_mood(&"smile", 1.0, 0.25)
+		face.gaze_ahead(0.3)
 	_smile(GLADDER)
-	(_nell.get_node(^"Animator") as CrewAnimator).play_once(&"Hello")
 
 
-func _mood(who: Crewmate, mood: StringName) -> void:
-	var face: FacePerformer = FacePerformer.of(who)
-	if face != null:
-		face.set_mood(mood, 1.0, 0.25)
-
-
-## The close shot of the two of them, as [param t] goes from 0 to 1. The
+## The close shot of them alone, as [param t] goes from 0 to 1. The
 ## light on them is the beacon's, once the fog has let it through:
 ## [param lit], 0 to 1.
-func watch_both(t: float, lit: float) -> void:
+func watch_seen(t: float, lit: float) -> void:
 	var stand: Vector3 = _clem.global_position
 	_hang_lamp()
 	var back: float = smoothstep(0.0, 1.0, t)
 	_view.global_position = stand \
 			+ Vector3(1.0, 1.0, -2.3).lerp(Vector3(1.25, 1.15, -3.5), back)
-	_view.look_at(stand + Vector3(0.12, 1.12, 0.0).lerp(Vector3(0.3, 1.1, 0.0), back))
+	_view.look_at(stand + Vector3(0.0, 1.12, 0.0).lerp(Vector3(0.0, 1.1, 0.0), back))
 	_view.fov = 40.0
 	_key.global_position = _view.global_position + Vector3(-0.9, 0.7, 0.4)
 	_key.omni_range = 9.0
@@ -311,7 +242,7 @@ func from_the_boat() -> void:
 	if _ring != null:
 		_ring.let_go()
 		_ring = null
-	for part: Node in [_clem, _nell, _lamp, _key]:
+	for part: Node in [_clem, _lamp, _key]:
 		if is_instance_valid(part):
 			part.queue_free()
 
