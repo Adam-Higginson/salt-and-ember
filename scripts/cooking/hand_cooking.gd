@@ -35,6 +35,9 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## Where the bowl is held to be ladled into, in this node's space: by the pot, on the
 ## cook's left.
 @export var beside_pot: Vector3 = Vector3(0.0, 0.09, -0.3)
+## Where the bowl is held for ladling, from where it would sit beside the pot: up and in,
+## so a short arm reaches under it.
+@export var ladle_reach: Vector3 = Vector3.ZERO
 ## What hangs in the way of [member shot], put out of sight while it's looked through.
 @export var in_the_way: Array[Node3D] = []
 ## A step that slides out to stand on, for a stove too high for a child, and how far it
@@ -144,7 +147,8 @@ func drop_in(player: Player3D, item: ItemInstance) -> void:
 func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	await _begin(player)
 	add_child(bowl)
-	bowl.position = beside_pot + from_side * 0.2 + Vector3.DOWN * 0.25
+	var held_at: Vector3 = beside_pot + ladle_reach
+	bowl.position = held_at + from_side * 0.2 + Vector3.DOWN * 0.25
 	var spoon: Node3D = _make_ladle()
 	add_child(spoon)
 	spoon.position = from_side * 0.3 + Vector3.UP * (rim - 0.1)
@@ -159,7 +163,7 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	var fist: Marker3D = _hold(player, false, spoon, LADLE_GRIP.x * from_side + LADLE_GRIP.y * Vector3.UP, ahead,
 			Vector3.UP.cross(ahead), HandHold.FIST)
 	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
-	up.tween_property(bowl, ^"position", beside_pot, 0.5)
+	up.tween_property(bowl, ^"position", held_at, 0.5)
 	up.tween_property(spoon, ^"position", _near(rim + 0.1), 0.5)
 	await up.finished
 	# It tips about the way the cook faces, its shaft coming to the hand and not away.
@@ -167,7 +171,7 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	var tipped: Basis = Basis(ahead, towards * 0.65)
 	var held: Basis = fist.basis if fist != null else Basis()
 	var rolled: Basis = Basis(ahead, -towards * 0.35) * held
-	var pours: Vector3 = beside_pot + Vector3.UP * 0.13
+	var pours: Vector3 = held_at + Vector3.UP * 0.13
 	for i: int in 2:
 		await _along(spoon, [_near(rim - 0.05), _near(rim + 0.1), pours], 1.05)
 		_plop(-14.0, 0.9 + 0.1 * i)
@@ -179,14 +183,14 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 		var fill: Tween = create_tween().set_parallel()
 		fill.tween_property(soup, ^"position:y", 0.03 + 0.016 * i, 0.5).set_delay(0.15)
 		fill.tween_property(soup, ^"scale", Vector3.ONE * (0.72 + 0.28 * i), 0.5).set_delay(0.15)
-		await _run(0.4, 0.5, pours + Vector3.DOWN * 0.01, beside_pot.y + 0.03)
+		await _run(0.4, 0.5, pours + Vector3.DOWN * 0.01, held_at.y + 0.03)
 		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
 		back.tween_property(spoon, ^"basis", Basis(), 0.2)
 		if fist != null:
 			back.parallel().tween_property(fist, ^"basis", held, 0.2)
 	var down: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	down.tween_property(spoon, ^"position", from_side * 0.34 + Vector3.UP * (rim - 0.16), 0.45)
-	down.tween_property(bowl, ^"position", beside_pot + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)
+	down.tween_property(bowl, ^"position", held_at + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)
 	for hold: HandHold in _holds:
 		down.tween_property(hold, ^"amount", 0.0, 0.25).set_delay(0.25)
 	await down.finished
