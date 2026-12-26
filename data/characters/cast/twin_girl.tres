@@ -285,7 +285,15 @@ whole_clips = Dictionary[StringName, String]({
 &"Bench_Breath_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Breath_Thigh.glb",
 &"Arrive_Sit_Thigh": "res://assets/third_party/characters/twin_girl/clips/approved/Arrive_Sit_Thigh.glb",
 &"Thwart_Sit": "res://assets/third_party/characters/twin_girl/clips/approved/Thwart_Sit.glb",
-&"Lamp_Cheer": "res://assets/third_party/characters/twin_girl/clips/approved/Lamp_Cheer.glb"
+&"Lamp_Cheer": "res://assets/third_party/characters/twin_girl/clips/approved/Lamp_Cheer.glb",
+&"Bench_Sit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Sit_Lap.glb",
+&"Bench_Breath_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Breath_Lap.glb",
+&"Bench_Nudge_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Nudge_Lap.glb",
+&"Bench_Nudged_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Nudged_Lap.glb",
+&"Bench_Rest_Left_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Left_Lap.glb",
+&"Bench_Rest_Right_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Right_Lap.glb",
+&"Arrive_Sit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Arrive_Sit_Lap.glb",
+&"Sitting_Exit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Sitting_Exit_Lap.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Chop": "retarget_clip",
@@ -327,7 +335,15 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Arrive_Sit_Thigh": "Animation",
 &"Flare_Flinch": "Animation",
 &"Lamp_Cheer": "Animation",
-&"Sitting_Idle": "Animation"
+&"Sitting_Idle": "Animation",
+&"Bench_Sit_Lap": "Animation",
+&"Bench_Breath_Lap": "Animation",
+&"Bench_Nudge_Lap": "Animation",
+&"Bench_Nudged_Lap": "Animation",
+&"Bench_Rest_Left_Lap": "Animation",
+&"Bench_Rest_Right_Lap": "Animation",
+&"Arrive_Sit_Lap": "Animation",
+&"Sitting_Exit_Lap": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_girl"

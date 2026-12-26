@@ -79,6 +79,10 @@ func test_both_pots_come_in_whatever_you_do_and_tom_pays_once() -> void:
 	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
 	assert_bool(_player.controls_enabled).is_true()
 	assert_float(_player.global_position.y).is_greater(1.0)
+	# Stood on the boards, it hasn't a rope going up to nothing (#1059).
+	var line: Node3D = _pot.get_node(^"Cage").find_child("Line", true, false) as Node3D
+	assert_bool(line.visible).is_false()
+	assert_bool(_pot.get_node(^"Cage/Swing").is_physics_processing()).is_false()
 	# It's in for good, and nothing went in your hands to be lost.
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	assert_int(_pot.state).is_equal(RunawayPot.State.TAKEN)
@@ -151,6 +155,8 @@ func _cross(ring: String) -> void:
 	_hook.fire_at(aimed)
 	await _until(func() -> bool: return _hook.is_busy())
 	await _until(func() -> bool: return not _hook.is_busy() and _player.is_on_floor())
+	assert_bool(_player.controls_enabled).is_true()
+	assert_float(_player.global_position.distance_to(aimed.goal)).is_less(0.35)
 	await physics_ticks(_runner, 20)
 	assert_float(_player.global_position.y).is_greater(0.8)
 

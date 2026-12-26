@@ -75,6 +75,8 @@ const LIBRARY: StringName = &"moves"
 ## for whole characters. Named with it in front: story/Door_Open.
 const STORY_LIBRARY: StringName = &"story"
 const STORY_MOVES: AnimationLibrary = preload("res://data/art/story_moves.tres")
+## Story moves whose legs only stand: the boots still find the ground under each.
+const STOOD_CLIPS: Array[StringName] = [&"story/Lamp_Show", &"story/Lamp_Wait"]
 ## The still pose held while holding something up, made from a moment of
 ## [member hold_up_animation] (see [method still_of]).
 const HOLD_UP_STILL: StringName = &"Hold_Up_Still"
@@ -164,7 +166,11 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 const BENCH_CLIPS: String = "Bench_"
 ## The seated clips that share one stance ([member CharacterParts.seated_feet]).
 const SEATED_CLIPS: Array[StringName] = [&"Sitting_Enter", &"Sitting_Idle", &"Sitting_Exit",
-		&"Sitting_Talking", &"Arrive_Sit_Thigh"]
+		&"Sitting_Talking", &"Sitting_Exit_Lap", &"Arrive_Sit_Thigh", &"Arrive_Sit_Lap"]
+## How the names of clips with their own hands laid on the thighs end: [code]_Thigh[/code] as made
+## for a grown-up's (tools/anim/bench_clips.py), [code]_Lap[/code] as fitted to each twin's own
+## trousers (tools/anim/lap_fit.py, #1068).
+const HANDS_LAID: PackedStringArray = ["_Thigh", "_Lap"]
 ## A foot that a clip carries further than this, in metres, takes a step of its own there.
 const OWN_STEP: float = 0.05
 ## Clips that begin or end on a walk, with the body turned another way from the
@@ -510,6 +516,8 @@ var _hair_bones: Array[PackedInt32Array] = []
 var _hair_head_bind: Transform3D = Transform3D.IDENTITY
 ## How each of a whole character's hand nodes is turned from its hand bone.
 var _hand_fixes: Dictionary[Node3D, Basis] = {}
+# Where each was last put, in the skeleton's space (see [method hand_now]).
+var _hands_lie: Dictionary[Node3D, Transform3D] = {}
 var _hand_bones: Dictionary[Node3D, int] = {}
 ## A whole character's meshes and its hips bone, for the rounded shading's
 ## line (which follows the body as it lies down or bends).
@@ -869,9 +877,13 @@ func _move_body(delta: float) -> void:
 		_feet.steering = motion.normalized() if circling else Vector3.ZERO
 		_feet.plant = _stride_change.outside_foot()
 		_feet.pressure = _stride_change.weight()
-		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
+		var walking_about: bool = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
 				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
+		# A scene that only stands them somewhere leaves the boots on the slope there.
+		# Asked of the clip assigned: a held one is no longer "current" once it has ended.
+		var stood: bool = _directed and STOOD_CLIPS.has(StringName(_animator.assigned_animation))
+		_feet.enabled = walking_about or stood
 		if is_instance_valid(_stairs):
 			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
 			_feet.influence = 1.0 - _on_stairs()
@@ -1376,6 +1388,19 @@ func release_pose() -> void:
 	_restore_loop()
 
 
+## Whether something holds both hands, as a scene does to pour from a pot.
+## Whatever was in them is put away until they're free.
+func both_hands_taken() -> bool:
+	if skeleton == null:
+		return false
+	var sides: Dictionary[String, bool] = {}
+	for node: Node in skeleton.get_children():
+		var hold: HandHold = node as HandHold
+		if hold != null and hold.amount > 0.0 and not hold.is_queued_for_deletion():
+			sides[hold.side] = true
+	return sides.size() == 2
+
+
 ## Whether a cutscene is holding the character in a pose (see [method direct]).
 func is_directed() -> bool:
 	return _directed
@@ -1417,6 +1442,16 @@ func knife_contact() -> Vector3:
 func pan_contact() -> Vector3:
 	var palm: Vector3 = palm_contact(true)
 	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.pan_seat
+
+
+## Where [param hand] (a hand, [member back] or [member belt]) is on the body as it stands this
+## moment. The player's are only put there as the body is drawn, so straight after the player is
+## moved or turned they are still where they were (#1102).
+func hand_now(hand: Node3D) -> Transform3D:
+	if not _hands_lie.has(hand) or not is_instance_valid(skeleton) \
+			or not skeleton.is_inside_tree():
+		return hand.global_transform
+	return skeleton.global_transform * _hands_lie[hand]
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
@@ -2488,6 +2523,7 @@ func _place_hands() -> void:
 		var at: Transform3D = frame * skeleton.get_bone_global_pose(bone)
 		hand.global_transform = Transform3D(
 				at.basis.orthonormalized() * _hand_fixes[hand], at.origin)
+		_hands_lie[hand] = frame.affine_inverse() * hand.global_transform
 	if player != null:
 		hands_placed.emit()
 	# Where the head is, for drawn closed eyes.
@@ -3026,9 +3062,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in library.get_animation_list():
-			# The thigh clips put their own hands on the thighs, as made, and so do the
+			# The laid clips put their own hands on the thighs, as made, and so do the
 			# twins' own Sitting_ clips (tools/anim/lap_clips.py).
-			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
+			if move.begins_with(BENCH_CLIPS) and not hands_laid(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	if parts.seated_feet > 0.0:
 		var stance: Animation = (library.get_animation(&"Idle")
@@ -3041,9 +3077,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				var seated_at: float = 0.0
 				if move == &"Sitting_Enter":
 					seated_at = fitted.length
-				elif move == &"Arrive_Sit_Thigh":
+				elif move in [&"Arrive_Sit_Thigh", &"Arrive_Sit_Lap"]:
 					seated_at = -1.0
-				var rises: bool = move in [&"Sitting_Enter", &"Sitting_Exit"]
+				var rises: bool = move in [&"Sitting_Enter", &"Sitting_Exit", &"Sitting_Exit_Lap"]
 				tuck_feet(fitted, skeleton, parts.seated_feet, seated_at, stance if rises else null)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
@@ -3088,6 +3124,14 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			open_arm(fitted, skeleton, "Right", parts.right_arm_room[anim_name])
 		_proportion(fitted, parts)
 	return library
+
+
+## Whether the clip named [param move] already lays its hands on the thighs ([constant HANDS_LAID]).
+static func hands_laid(move: String) -> bool:
+	for ending: String in HANDS_LAID:
+		if move.ends_with(ending):
+			return true
+	return false
 
 
 ## Takes a clip's finger tracks out, leaving the fingers to whoever's playing it.
@@ -3351,7 +3395,8 @@ func _align_sitting_clips(library: AnimationLibrary) -> void:
 		var to: Vector3 = enter.track_get_key_value(i, last)
 		var travel: Vector3 = (to - from) * Vector3(1, 0, 1)
 		for clip_name: StringName in library.get_animation_list():
-			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit"]
+			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit",
+					&"Sitting_Exit_Lap"]
 					or clip_name.begins_with(BENCH_CLIPS)):
 				continue
 			var clip: Animation = library.get_animation(clip_name)
@@ -3741,6 +3786,7 @@ func _undress() -> void:
 		if is_instance_valid(hand):
 			hand.queue_free()
 	_hand_fixes.clear()
+	_hands_lie.clear()
 	_hand_bones.clear()
 	_whole_meshes.clear()
 	_eye_bodies.clear()

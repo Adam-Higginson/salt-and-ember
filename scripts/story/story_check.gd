@@ -645,16 +645,22 @@ func _read_condition(condition: String, place: String) -> void:
 
 # ---- cues ------------------------------------------------------------------
 
-# The player's name, in words that are said or shown. Only what is said has it
-# filled in: a prompt or a title would show {name} as it is.
+# The player's name and buttons' names, in words that are said or shown. Only what
+# is said has them filled in: a prompt or a title would show {name} as it is.
 func _check_name(step: DialogueStep, place: String) -> void:
 	var words: String = step.text
 	if step.kind == DialogueStep.Kind.CUE:
 		words = " ".join(step.args)
-		if not NAMING_CUES.has(String(step.cue)) and words.contains(PlayerName.TOKEN):
+		if not NAMING_CUES.has(String(step.cue)) and (words.contains(PlayerName.TOKEN)
+				or words.contains("{button:")):
 			_add(Severity.ERROR, &"syntax", place,
-					"@%s doesn't fill in %s: only lines, replies and @say do"
+					"@%s doesn't fill in %s or a button: only lines, replies and @say do"
 					% [step.cue, PlayerName.TOKEN])
+	for found: RegExMatch in RegEx.create_from_string(InputGlyphs.TOKEN_PATTERN).search_all(words):
+		var action: StringName = StringName(found.get_string(1))
+		if not InputGlyphs.knows(action):
+			_add(Severity.ERROR, &"syntax", place,
+					"%s: no input action is called '%s'" % [found.get_string(), action])
 	for wrong: String in PlayerName.mistakes_in(words):
 		_add(Severity.ERROR, &"syntax", place,
 				"'%s' would be shown as it is: the player's name is written %s"

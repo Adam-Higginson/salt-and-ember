@@ -6,23 +6,18 @@ extends VBoxContainer
 ##
 ## On keyboard and mouse it names the mouse buttons, as in Stardew Valley
 ## ("[RMB] Put down Tomato", "[LMB] Chop"); E and F still work. After a
-## controller press it names Xbox buttons instead, until the keyboard or mouse
-## is used again.
+## controller press it names that controller's buttons instead ([InputGlyphs]),
+## until the keyboard or mouse is used again.
 ##
 ## Display only: the words come from the player's [InteractionDetector3D],
 ## which asks the focused prop, or with nothing in front, from their [Dodge]
 ## (locked on, Interact dodges). [Hud3D] hands it the player.
 
-## Whose button names to show.
-enum Device { KEYBOARD_MOUSE, PAD }
-
-## How far a stick must move to count as using the controller, so a resting
-## stick's drift doesn't switch the names.
-const STICK_THRESHOLD: float = 0.5
-
 const MAX_WORDS_WIDTH: float = 136.0
 const KEY_HEIGHT: float = 13.0
 const KEY_GAP: float = 4.0
+## The letter size at which a button's picture is as tall as a keycap.
+const PICTURE_SIZE: int = 9
 
 ## What Interact does while there is no player to ask, as in a shot with the HUD
 ## away. Empty for nothing.
@@ -31,12 +26,6 @@ var says: String = "":
 		says = value
 		if is_node_ready():
 			refresh()
-## Whose button names are shown: the last device used.
-var device: Device:
-	get:
-		return _device
-
-var _device: Device = Device.KEYBOARD_MOUSE
 var _detector: InteractionDetector3D = null
 var _dodge: Dodge = null
 var _player: Player3D = null
@@ -49,11 +38,13 @@ var _player: Player3D = null
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	_journal_line.theme_type_variation = &"HudLabel"
 	add_child(_journal_line)
 	_journal_line.hide()
 	add_to_group(&"hud_actions")
 	add_to_group(&"interface_preferences")
+	add_to_group(InputGlyphs.USERS)
 	# Grow left with the longest phrase. Every row then shares one key column.
 	offset_left = offset_right
 	add_theme_constant_override(&"separation", 2)
@@ -110,29 +101,17 @@ func _process(_delta: float) -> void:
 	refresh()
 
 
-# _input rather than _unhandled_input: it sees every press first, even ones
-# the game then handles, and never marks them handled.
-func _input(event: InputEvent) -> void:
-	# Releasing a held key after picking up the pad is still pad play.
-	if event is InputEventKey or event is InputEventMouseButton:
-		if event.is_pressed() and not event.is_echo():
-			_device = Device.KEYBOARD_MOUSE
-	elif event is InputEventMouseMotion:
-		if not (event as InputEventMouseMotion).relative.is_zero_approx():
-			_device = Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton and event.is_pressed():
-		_device = Device.PAD
-	elif event is InputEventJoypadMotion \
-			and absf((event as InputEventJoypadMotion).axis_value) > STICK_THRESHOLD:
-		_device = Device.PAD
-
-
 func refresh_interface() -> void:
 	for row: Label in [_interact_line, _tool_line, _journal_line]:
 		var key: Label = row.get_node("Keycap") as Label
-		if key.has_meta(&"device"):
-			key.remove_meta(&"device")
+		if key.has_meta(&"drawn"):
+			key.remove_meta(&"drawn")
 	refresh()
+
+
+func refresh_glyphs() -> void:
+	if is_node_ready():
+		refresh()
 
 
 ## Starts prompting for [param player].
@@ -167,7 +146,7 @@ func refresh() -> void:
 	var asks: StringName = &"interact"
 	if not held.is_empty() and not is_instance_valid(_detector.focused):
 		interact = held
-		if _device == Device.PAD:
+		if InputGlyphs.on_pad():
 			asks = &"lock_on"
 	if _detector.duelling or not _detector.duel_prompts.is_empty():
 		# With something to drink in hand, Use isn't what the fight says it is.
@@ -179,96 +158,6 @@ func refresh() -> void:
 		_show_duel(prompts)
 	else:
 		_show_lines(interact, _detector.tool_prompt(), asks)
-
-
-## The name of the button of device [param on] bound to [param action]: on
-## keyboard and mouse, the mouse button like "RMB" if there is one, otherwise
-## the first key like "W"; on a controller, an Xbox button like "X". "?" if
-## nothing fits.
-static func button_name(action: StringName, on: Device) -> String:
-	var key_name: String = "?"
-	var wheel: String = "?"
-	for event: InputEvent in InputMap.action_get_events(action):
-		if on == Device.PAD and event is InputEventJoypadButton:
-			return pad_button_name((event as InputEventJoypadButton).button_index)
-		if on == Device.PAD and event is InputEventJoypadMotion:
-			match (event as InputEventJoypadMotion).axis:
-				JOY_AXIS_TRIGGER_LEFT:
-					return "LT"
-				JOY_AXIS_TRIGGER_RIGHT:
-					return "RT"
-		if on == Device.KEYBOARD_MOUSE and event is InputEventMouseButton:
-			var button: MouseButton = (event as InputEventMouseButton).button_index
-			# Few think of the wheel as a button (#997): a key is named instead, if there is one.
-			if button != MOUSE_BUTTON_MIDDLE:
-				return mouse_button_name(button)
-			wheel = mouse_button_name(button)
-		if event is InputEventKey and key_name == "?":
-			key_name = OS.get_keycode_string((event as InputEventKey).physical_keycode)
-	if on == Device.PAD:
-		return "?"
-	return key_name if key_name != "?" else wheel
-
-
-## The colour a controller's face button is lettered in.
-static func pad_colour(binding: String) -> Color:
-	match binding:
-		"X":
-			return Color("93d1ff")
-		"B":
-			return Color("ff947c")
-		"A":
-			return Color("a6dfa5")
-		"Y":
-			return Color("ffdc79")
-	return HearthUI.IVORY
-
-
-## A short name for a mouse button.
-static func mouse_button_name(index: MouseButton) -> String:
-	match index:
-		MOUSE_BUTTON_LEFT:
-			return "LMB"
-		MOUSE_BUTTON_RIGHT:
-			return "RMB"
-		MOUSE_BUTTON_MIDDLE:
-			return "MMB"
-	return "Mouse %d" % index
-
-
-## The Xbox name of a controller button, as Godot numbers them (Godot uses
-## Xbox's layout, so A is 0 and B is 1).
-static func pad_button_name(index: JoyButton) -> String:
-	match index:
-		JOY_BUTTON_A:
-			return "A"
-		JOY_BUTTON_B:
-			return "B"
-		JOY_BUTTON_X:
-			return "X"
-		JOY_BUTTON_Y:
-			return "Y"
-		JOY_BUTTON_LEFT_SHOULDER:
-			return "LB"
-		JOY_BUTTON_RIGHT_SHOULDER:
-			return "RB"
-		JOY_BUTTON_BACK:
-			return "View"
-		JOY_BUTTON_START:
-			return "Menu"
-		JOY_BUTTON_LEFT_STICK:
-			return "LS"
-		JOY_BUTTON_RIGHT_STICK:
-			return "RS"
-		JOY_BUTTON_DPAD_UP:
-			return "D-pad Up"
-		JOY_BUTTON_DPAD_DOWN:
-			return "D-pad Down"
-		JOY_BUTTON_DPAD_LEFT:
-			return "D-pad Left"
-		JOY_BUTTON_DPAD_RIGHT:
-			return "D-pad Right"
-	return "Button %d" % index
 
 
 func _show_duel(prompts: Dictionary[StringName, String]) -> void:
@@ -293,25 +182,29 @@ func _present(row: Label, action: StringName, words: String) -> void:
 	if not row.visible:
 		return
 	var key: Label = row.get_node("Keycap") as Label
-	var binding: String = button_name(action, _device) if action != &"" else ""
-	var round_key: bool = _device == Device.PAD and binding.length() == 1
-	if row.text == words and key.text == binding and key.has_meta(&"device") \
-			and key.get_meta(&"device") == _device:
+	var binding: String = InputGlyphs.name_of(action) if action != &"" else ""
+	var drawn: String = "%d %d" % [InputGlyphs.device(), InputGlyphs.family()]
+	if row.text == words and key.text == binding and key.has_meta(&"drawn") \
+			and key.get_meta(&"drawn") == drawn:
 		return
-	key.set_meta(&"device", _device)
+	key.set_meta(&"drawn", drawn)
 	row.text = words
 	key.text = binding
 	key.visible = not binding.is_empty()
 	var inset: float = 0.0
 	if key.visible:
-		var cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS,
-				7 if round_key else 3, 1)
+		# A picture is its own keycap; letters are given one.
+		var drawn_cap: bool = InputGlyphs.has_picture(binding)
+		var cap: StyleBox = StyleBoxEmpty.new() if drawn_cap \
+				else HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 3, 1)
 		key.add_theme_stylebox_override(&"normal", cap)
-		var colour: Color = pad_colour(binding) if round_key else HearthUI.IVORY
-		key.add_theme_color_override(&"font_color", colour)
-		var width: float = HearthUI.BODY.get_string_size(binding, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if round_key else 7)), KEY_HEIGHT)
-		var column: float = 15.0 if _device == Device.PAD else 26.0
+		key.add_theme_color_override(&"font_color", Color.WHITE if drawn_cap else HearthUI.IVORY)
+		var letters_size: int = PICTURE_SIZE if drawn_cap else 8
+		key.add_theme_font_size_override(&"font_size", letters_size)
+		var width: float = HearthUI.BODY.get_string_size(binding, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				letters_size).x
+		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if drawn_cap else 7)), KEY_HEIGHT)
+		var column: float = 15.0 if InputGlyphs.on_pad() else 26.0
 		inset = maxf(column, key.size.x) + KEY_GAP
 		key.position.x = inset - KEY_GAP - key.size.x
 	row.add_theme_stylebox_override(&"normal", HearthUI.backing(inset))

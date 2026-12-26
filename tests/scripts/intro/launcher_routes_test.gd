@@ -60,7 +60,7 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
-func test_they_are_lent_by_tom_until_you_cook() -> void:
+func test_they_are_lent_by_tom_until_you_go_to_bed() -> void:
 	# Tom hands them over: nobody takes them off the board.
 	Game.dialogue.set_flag(LauncherBoard.FROM)
 	assert_bool(_board.take()).is_false()
@@ -75,7 +75,13 @@ func test_they_are_lent_by_tom_until_you_cook() -> void:
 	kept.restore(_player.toolbar.to_dict())
 	assert_bool(kept.has_tool(Grapple.TOOL.id)).is_true()
 
+	# Cooking supper leaves them with you (#1060), and the slides open.
 	Game.dialogue.set_flag(LauncherBoard.UNTIL)
+	assert_bool(_player.toolbar.has_tool(Grapple.TOOL.id)).is_true()
+	for line: HookLine in _slides():
+		assert_bool(line.is_open()).is_true()
+
+	Game.dialogue.set_flag(_board.back_at)
 	assert_bool(_player.toolbar.has_tool(Grapple.TOOL.id)).is_false()
 	assert_bool(_board.is_taken()).is_false()
 	assert_str(_board.prompt()).not_contains("Take")
@@ -84,6 +90,21 @@ func test_they_are_lent_by_tom_until_you_cook() -> void:
 	for line: HookLine in _slides():
 		assert_bool(line.ride(_player)).is_false()
 		assert_str(line.reach.describe_interact.call(_player)).is_empty()
+
+
+# They're still with you in the wood (#1060), where the same buttons lock on and cut.
+func test_in_a_duel_the_launchers_leave_the_buttons_alone() -> void:
+	_take_them()
+	assert_bool(_hook.can_fire()).is_true()
+	var detector: InteractionDetector3D = _player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	detector.duelling = true
+	assert_bool(_hook.can_fire()).is_false()
+	_runner.simulate_action_press("lock_on")
+	await physics_ticks(_runner, 5)
+	assert_bool(_hook.is_aiming()).is_false()
+	_runner.simulate_action_release("lock_on")
+	detector.duelling = false
 
 
 # One walk for all of it: starting the island costs seconds.

@@ -9,6 +9,9 @@
 # Sent for a lamp for the wood (#849): it's on the counter to buy (#1063).
 ? home_lamp_errand and not home_lamp
 -> lamp
+# The spice came off the crab: say once why there's none on her counter (#1063).
+? home_spice_from_crab and not home_jo_spice_told and not home_supper_cut
+-> crabs_packet
 # Chosen again at the counter: her welcome is for the first visit.
 ? home_spice_seen
 -> browsing
@@ -16,6 +19,7 @@
 shopkeeper: If your twin sent you for bread, tell them I counted the loaves this time.
 ? else
 shopkeeper: Hello, {name}. Have a look round, and pick up anything you like the look of.
+? not home_supper_spice
 shopkeeper: Here, smell this. It's from the new crate of spice. You could smell it right across the harbour when we opened it.
 set home_spice_seen
 shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of money, I'll give you two coins for a punnet of blackberries.
@@ -42,6 +46,13 @@ shopkeeper: And if you're out after dark, I've a lamp there. Twelve coins, fille
 # Every time after, while Nell's is still missing: how to get it for nothing, or nearly.
 ~ crate_again
 shopkeeper: That crate's still on the west beach, crab and all. Or bring me blackberries. I'll give you two coins a punnet.
+-> END
+
+~ crabs_packet
+set home_jo_spice_told
+set home_spice_seen
+shopkeeper: I can smell that from here. So you got a packet off the crab, did you?
+shopkeeper: That's all anybody's likely to see of my crate, so I've none left to sell. Hang on to yours.
 -> END
 
 ~ lamp

@@ -6,7 +6,13 @@ const WashTool := preload("res://scripts/cleaning/wash_tool.gd")
 const Cream: Color = Color("ffebbf")
 const FONT: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
 const Pail := preload("res://scripts/cleaning/pail.gd")
+## How long the bucket takes to dip into the river and come up full, in seconds.
+const DIP_SECONDS: float = 1.6
+## How long the full bucket is held up to be seen before the job is done.
+const REST_SECONDS: float = 0.6
+
 var pail: Pail
+var _dipped: float = 0.0
 var opened: bool = false
 var done: bool = false
 var pouring: AudioStreamPlayer
@@ -44,7 +50,7 @@ var introductory: bool = false
 ## The water is kept for the next job: the bucket rinses but can't be tipped, and
 ## a job is done once it's wiped dry.
 var keeps_water: bool = false
-## Only the pouring away, over the ground at [member pane].
+## Only the river: the dirty water tipped out at [member pane] and the bucket filled again.
 var emptying: bool = false
 ## How dirty the water already is, and how much one job adds to that.
 var dirt_before: float = 0.0
@@ -100,6 +106,7 @@ func begin() -> void:
 	add_child(canvas)
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	InputGlyphs.smooth(canvas)
 	canvas.draw.connect(_paint)
 	dip = AudioStreamPlayer.new()
 	add_child(dip)
@@ -192,6 +199,8 @@ func _reset() -> void:
 	pail.tilt = 0.0
 	pail.flow = 0.0
 	pail.bloom = 0.0
+	pail.lower = 0.0
+	_dipped = 0.0
 	hold = 9.0
 	if emptying:
 		opened = true
@@ -440,6 +449,9 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 
 
 func _work_bucket(delta: float, pressure: float) -> void:
+	if _dipped > 0.0:
+		_fill(delta)
+		return
 	var target: float = 0.0
 	if pad:
 		target = controls.tip()
@@ -452,6 +464,9 @@ func _work_bucket(delta: float, pressure: float) -> void:
 	if surface.kit.water <= 0.0:
 		target = 1.0
 		if surface.complete and hold <= 0:
+			if emptying:
+				_fill(delta)
+				return
 			done = true
 			opened = false
 			return
@@ -490,11 +505,39 @@ func _work_bucket(delta: float, pressure: float) -> void:
 		prop.scale.y *= 1.0 - .16 * prop.press
 
 
+# Emptied, it goes down into the river and comes up with clean water.
+func _fill(delta: float) -> void:
+	if _dipped <= 0.0:
+		pouring.stop()
+		dip.play()
+	_dipped += delta
+	prop.visible = false
+	pail.flow = 0.0
+	pail.tilt = move_toward(pail.tilt, 0.0, delta * 1.4)
+	var share: float = minf(1.0, _dipped / DIP_SECONDS)
+	pail.lower = sin(PI * share)
+	# The water changes while the bucket is at its lowest.
+	if share >= 0.5 and surface.kit.water <= 0.0:
+		surface.kit.refill()
+		pail.ripple = 1.0
+		dip.play()
+	if _dipped >= DIP_SECONDS + REST_SECONDS:
+		done = true
+		opened = false
+
+
 func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
-	var bucket_key: String = "LT" if pad else "Right click"
-	var wash: String = "Hold RT" if pad else "Hold left"
-	var change: String = "LB / RB" if pad else "Wheel"
+	# The words go by the last device used, as every prompt does.
+	var on_pad: bool = InputGlyphs.on_pad()
+	var bucket_key: String = InputGlyphs.trigger_name(false) if on_pad \
+			else InputGlyphs.mouse_button_name(MOUSE_BUTTON_RIGHT)
+	var wash: String = "Hold " + (InputGlyphs.trigger_name(true) if on_pad
+			else InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT))
+	var change: String = InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP)
+	if on_pad:
+		change = "%s / %s" % [InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER),
+				InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)]
 	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_region]
 	if in_game and not introductory and not brush:
 		position_hint = "left pane" if surface.next_region == 0 else "right pane"
@@ -505,20 +548,25 @@ func _paint() -> void:
 	if not active:
 		title = "Taking a break"
 		note = "Your work is safe."
-		rows = ["A   Resume" if pad else "Enter   Resume"]
+		rows = [(InputGlyphs.pad_name(JOY_BUTTON_A) if on_pad
+				else InputGlyphs.key_name(KEY_ENTER)) + "   Resume"]
 	elif done:
-		title = "Clear as day"
+		title = "Fresh water" if emptying else "Clear as day"
 		note = "Every last drop."
 		if not closing_note.is_empty():
 			note = closing_note
 		elif keeps_water:
 			note = "Not a drop left on it."
 		if not in_game:
-			rows.append("Y   Play again" if pad else "R   Play again")
+			rows.append((InputGlyphs.pad_name(JOY_BUTTON_Y) if on_pad
+					else InputGlyphs.key_name(KEY_R)) + "   Play again")
 		stage = 1
 	elif opened:
 		stage = 1
-		if surface.kit.water <= 0:
+		if _dipped > 0.0:
+			title = "Fill it up"
+			note = "From the river."
+		elif surface.kit.water <= 0:
 			title = "Every last drop"
 			note = "All done." if surface.complete else "Refill for the rest."
 			if not surface.complete:
@@ -526,8 +574,9 @@ func _paint() -> void:
 		elif surface.complete or pail.tilt > .06:
 			title = "Empty the bucket"
 			note = "Tip it all the way."
-			rows = ["RS down   Pour" if pad else "Hold E   Pour"]
-			if not pad:
+			rows = [(InputGlyphs.stick_name(true) + " down" if on_pad
+					else "Hold " + InputGlyphs.key_name(KEY_E)) + "   Pour"]
+			if not on_pad:
 				rows.append("Drag down   Pour")
 		elif surface.kit.used[0] > .001:
 			title = "Rinse the sponge"
@@ -564,10 +613,12 @@ func _paint() -> void:
 	else:
 		title = "Wash the window"
 		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
-		rows = ["Right stick   Move" if pad else "Mouse   Move", wash + "   Scrub",
+		rows = [(InputGlyphs.stick_name(true) if on_pad
+				else InputGlyphs.picture("mouse_move")) + "   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
 	if in_game and not done and (not opened or emptying):
-		rows.append("B   Leave" if pad else "Esc   Leave")
+		rows.append((InputGlyphs.pad_name(JOY_BUTTON_B) if on_pad
+				else InputGlyphs.key_name(KEY_ESCAPE)) + "   Leave")
 	if brush:
 		title = title.replace("sponge","brush").replace("Wash the window","Scrub the floor")
 		title = title.replace("Polish the glass","Wipe the boards").replace("Clear as day","Good as new")
@@ -578,7 +629,8 @@ func _paint() -> void:
 		for i: int in rows.size():
 			rows[i] = rows[i].replace("Sponge","Brush").replace("Squeeze","Swish").replace("Polish","Wipe")
 	if release_tool and active and not done and not surface.complete:
-		note = "Release RT first." if pad else "Release left first."
+		note = "Release %s first." % (InputGlyphs.trigger_name(true) if on_pad
+				else InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT))
 	var x: float = centre.x - 233.
 	var y: float = centre.y - 121.
 	var box: Rect2 = Rect2(x,y,134,(57 if done or emptying else 91)+rows.size()*16)
@@ -590,7 +642,8 @@ func _paint() -> void:
 	for i: int in rows.size():
 		var parts: PackedStringArray = rows[i].split("   ")
 		var pos: Vector2 = Vector2(x+9,y+54+16*i)
-		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("efb76b"))
+		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,
+				Color.WHITE if InputGlyphs.has_picture(parts[0]) else Color("efb76b"))
 		canvas.draw_string(FONT,pos+Vector2(61,0),parts[1],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
 	if not done and not emptying:
 		_icons(Vector2(x+25,box.end.y-23),stage)

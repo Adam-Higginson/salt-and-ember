@@ -601,9 +601,6 @@ transform = Transform3D(0.84947, 0, 0.61717, 0, 1.05, 0, -0.61717, 0, 0.84947, -
 [node name="Great5" parent="Glade/GreatTrees" instance=ExtResource("902_great_2")]
 transform = Transform3D(0.89271, 0, -0.32492, 0, 0.95, 0, 0.32492, 0, 0.89271, -32.91, 23.6, 92.31)
 
-[node name="Great6" parent="Glade/GreatTrees" instance=ExtResource("902_great_3")]
-transform = Transform3D(0.37461, 0, -0.92718, 0, 1, 0, 0.92718, 0, 0.37461, -23.45, 23.6, 82.66)
-
 [node name="Great7" parent="Glade/GreatTrees" instance=ExtResource("902_great_1")]
 transform = Transform3D(-0.54000, 0, -0.93531, 0, 1.08, 0, 0.93531, 0, -0.54000, -15.70, 23.6, 83.72)
 
