@@ -93,6 +93,8 @@ const _FONTS: PackedStringArray = [
 
 static var _device: Device = Device.KEYBOARD_MOUSE
 static var _pad: int = 0
+# The cursor's mode when the mouse was last seen to move.
+static var _cursor: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 static var _families: Dictionary[int, Family] = {}
 # Held so the pictures aren't lost when a font is dropped and read again.
 static var _fonts: Array[Font] = []
@@ -111,6 +113,7 @@ static func watch(tree: SceneTree) -> void:
 static func reset() -> void:
 	_device = Device.KEYBOARD_MOUSE
 	_pad = 0
+	_cursor = Input.mouse_mode
 	_families.clear()
 
 
@@ -124,14 +127,18 @@ static func on_pad() -> bool:
 
 
 ## Takes note of what [param event] was made with. Releases, key repeats, a mouse that
-## didn't move and a drifting stick say nothing.
+## didn't move (or was only moved by the game) and a drifting stick say nothing.
 static func note(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventMouseButton:
 		# Releasing a held key after picking up the pad is still pad play.
 		if event.is_pressed() and not event.is_echo():
 			_use(Device.KEYBOARD_MOUSE, _pad)
 	elif event is InputEventMouseMotion:
-		if not (event as InputEventMouseMotion).relative.is_zero_approx():
+		# Freeing or catching the cursor makes a movement nobody made, the first one
+		# after the change, which mustn't take a pad's names away.
+		var made_up: bool = Input.mouse_mode != _cursor
+		_cursor = Input.mouse_mode
+		if not made_up and not (event as InputEventMouseMotion).relative.is_zero_approx():
 			_use(Device.KEYBOARD_MOUSE, _pad)
 	elif event is InputEventJoypadButton:
 		if event.is_pressed():

@@ -97,6 +97,18 @@ func test_the_last_device_used_names_the_buttons() -> void:
 	assert_str(InputGlyphs.fill("Press {button:interact}.")).is_equal("Press RMB.")
 
 
+func test_the_games_own_cursor_changes_keep_the_pads_names() -> void:
+	_hold_pad(InputGlyphs.Family.XBOX)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.relative = Vector2(500, 300)
+	InputGlyphs._cursor = Input.MOUSE_MODE_CAPTURED
+	InputGlyphs.note(motion)
+	assert_bool(InputGlyphs.on_pad()).is_true()
+	# The next one is the player's.
+	InputGlyphs.note(motion)
+	assert_bool(InputGlyphs.on_pad()).is_false()
+
+
 func test_two_pads_are_each_named_as_they_are() -> void:
 	InputGlyphs.remember(0, InputGlyphs.Family.XBOX)
 	InputGlyphs.remember(1, InputGlyphs.Family.NINTENDO)
