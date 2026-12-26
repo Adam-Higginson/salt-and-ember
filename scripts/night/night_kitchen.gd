@@ -65,8 +65,7 @@ static func pocket(player: Player3D, item: Item) -> void:
 
 static func empty_pockets(player: Player3D) -> void:
 	for i: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = player.toolbar.get_item(i)
-		if held != null and held.item in [MILK, TIN]:
+		while player.toolbar.get_item(i) != null and player.toolbar.get_item(i).item in [MILK, TIN]:
 			player.toolbar.take_item(i)
 
 

@@ -133,5 +133,5 @@ func _herring() -> int:
 	for i: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = _player.toolbar.get_item(i)
 		if held != null and held.item.id == &"herring":
-			many += 1
+			many += _player.toolbar.count(i)
 	return many

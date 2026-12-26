@@ -1022,3 +1022,27 @@ hides = true
 script = ExtResource("while")
 condition = "home_family_supper and not home_supper_herring and not home_supper_cut"
 hides = true
+
+[node name="Crab0" type="Node3D" parent="."]
+editor_description = "One of the crabs you fetched in for Tom (job_crabs): he sells its meat."
+position = Vector3(-0.99, 0.9, 0.3)
+rotation = Vector3(0, 0.5, 0)
+script = ExtResource("good")
+item = &"crab_meat"
+
+[node name="Crab" type="Node3D" parent="Crab0"]
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.3, 0.3, 0.3)
+
+[node name="Crab1" type="Node3D" parent="."]
+editor_description = "One of the crabs you fetched in for Tom (job_crabs): he sells its meat."
+position = Vector3(0.92, 0.9, 0.3)
+rotation = Vector3(0, -0.6, 0)
+script = ExtResource("good")
+item = &"crab_meat"
+
+[node name="Crab" type="Node3D" parent="Crab1"]
+script = ExtResource("catch")
+path = "res://assets/third_party/meshy/crab/crab.glb"
+fit_size = Vector3(0.3, 0.3, 0.3)
