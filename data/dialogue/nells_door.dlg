@@ -19,5 +19,5 @@ twin: Let's go inside.
 @hide twin
 # Leave you looking at the open way in, not out to sea.
 @face player nells_door
-@shot behind cut
+@shot behind
 @fade in 0.35
