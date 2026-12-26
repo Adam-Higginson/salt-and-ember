@@ -928,6 +928,10 @@ func _wave_them_in() -> void:
 
 
 func _raise_flag() -> void:
+	# The view you wave from starts behind you, facing Vale, whatever the mouse did in
+	# the dark on the way here.
+	_player.camera_rig.look_along(Quay.FRONT - Quay.START)
+	_player.camera_rig.pitch = deg_to_rad(-26.0)
 	_wave = FlagWave.new()
 	add_child(_wave)
 	_wave.begin(_landing_scene, _player, _twin)
@@ -1006,7 +1010,6 @@ func resume_address() -> void:
 	_player.reset_physics_interpolation()
 	_address()
 	if beat == Beat.ADDRESS:
-		_player.camera_rig.look_along(Quay.FRONT - Quay.START)
 		_raise_flag()
 
 

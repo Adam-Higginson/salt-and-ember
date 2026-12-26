@@ -101,11 +101,6 @@ func _arrive() -> void:
 	_arrival.tween_callback(_dock)
 
 
-## Where the launch ties up.
-func berth() -> Vector3:
-	return _launch.get_parent_node_3d().to_global(_berth)
-
-
 ## Puts Vale and Orrin back aboard, out beyond the berth, ready to row in.
 func begin_sail_in() -> void:
 	if not _posts.is_empty():
