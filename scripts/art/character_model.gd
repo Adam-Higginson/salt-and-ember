@@ -1334,6 +1334,19 @@ func release_pose() -> void:
 	_restore_loop()
 
 
+## Whether something holds both hands, as a scene does to pour from a pot.
+## Whatever was in them is put away until they're free.
+func both_hands_taken() -> bool:
+	if skeleton == null:
+		return false
+	var sides: Dictionary[String, bool] = {}
+	for node: Node in skeleton.get_children():
+		var hold: HandHold = node as HandHold
+		if hold != null and hold.amount > 0.0 and not hold.is_queued_for_deletion():
+			sides[hold.side] = true
+	return sides.size() == 2
+
+
 ## Whether a cutscene is holding the character in a pose (see [method direct]).
 func is_directed() -> bool:
 	return _directed
