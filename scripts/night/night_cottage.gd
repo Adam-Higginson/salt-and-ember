@@ -426,7 +426,8 @@ func _open_by_hand() -> void:
 	# Once their bones are posed, so the ring is never a frame behind the hand.
 	var into_hand: Callable = func() -> void:
 		var frame: Node3D = ring.get_parent() as Node3D
-		DoorPull.turn_ring(ring, rest, t,
+		# The clip's own time: a lambda keeps the `t` it was made with.
+		DoorPull.turn_ring(ring, rest, _cook.clip_time(),
 				frame.to_local(DoorPull.hook_of(_cook.skeleton)))
 	_cook.skeleton.skeleton_updated.connect(into_hand)
 	while t < length - 0.02:
