@@ -233,7 +233,10 @@ func _show(delta: float) -> void:
 		_ring.global_position = spot() + Vector3.UP * RING_LIFT
 	if _swing < 0.0:
 		for shoal: Shoal in _shoals():
-			shoal.light(_in_ring(shoal, spot()) if is_ready else [] as Array[int])
+			var lit: Array[int] = []
+			if is_ready:
+				lit = _in_ring(shoal, spot())
+			shoal.light(lit)
 	var stack: CarriedStack3D = player.get_node_or_null("CarriedStack") as CarriedStack3D
 	var drawn: Node3D = stack.get_node_or_null("Tool") as Node3D if stack != null else null
 	if drawn != null and is_in_hand():
