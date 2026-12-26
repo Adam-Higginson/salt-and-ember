@@ -97,3 +97,22 @@ func test_the_first_strike_puts_up_some_gulls_and_the_next_the_rest() -> void:
 	await get_tree().create_timer(0.1).timeout
 
 	assert_int(flock.perched_count()).is_equal(0)
+
+
+# Whoever has the rope says when each strike falls, so it lands with their pull.
+func test_with_a_beat_nothing_sounds_until_it_comes() -> void:
+	var tower: BellTower = _new_tower()
+	var rope: Node = auto_free(Node.new())
+	add_child(rope)
+	rope.add_user_signal(&"pulled")
+	var heard: Array[int] = []
+	tower.struck.connect(func(index: int) -> void: heard.append(index))
+	tower.ring(2, -1.0, func() -> void: await Signal(rope, &"pulled"))
+	await await_millis(100)
+	assert_array(heard).is_empty()
+	rope.emit_signal(&"pulled")
+	assert_array(heard).contains_exactly([0])
+	assert_bool(tower.is_ringing()).is_true()
+	rope.emit_signal(&"pulled")
+	assert_array(heard).contains_exactly([0, 1])
+	assert_bool(tower.is_ringing()).is_false()
