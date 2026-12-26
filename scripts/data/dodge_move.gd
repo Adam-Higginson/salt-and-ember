@@ -41,8 +41,10 @@ extends Resource
 
 ## How fast it goes [param progress] (0 to 1) of the way through, for a player
 ## whose own pace is [param pace]: its [member speed], slowing to that pace once
-## it can be broken off. Never faster than its [member speed].
-func speed_at(progress: float, pace: float) -> float:
+## it can be broken off. [param hold] (0 to 1) is how much of its speed the
+## ground lets it keep. Never faster than that speed.
+func speed_at(progress: float, pace: float, hold: float = 1.0) -> float:
+	var full: float = speed * hold
 	if progress <= break_from or break_from >= 1.0:
-		return speed
-	return lerpf(speed, minf(speed, pace), (progress - break_from) / (1.0 - break_from))
+		return full
+	return lerpf(full, minf(full, pace), (progress - break_from) / (1.0 - break_from))

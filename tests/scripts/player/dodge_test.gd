@@ -171,6 +171,64 @@ func test_a_jump_pressed_as_a_dodge_ends_is_made() -> void:
 	assert_int(jumps.size()).is_equal(1)
 
 
+func test_a_jump_pressed_as_a_hop_ends_is_made_on_landing() -> void:
+	for move: DodgeMove in [Dodge.SIDEHOP, Dodge.BACKFLIP]:
+		var player: Player3D = new_player_3d_on_floor()
+		var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+		await physics_ticks(runner, 2)
+		var jumps: Array[bool] = []
+		player.jumped.connect(func() -> void: jumps.append(true))
+		assert_bool(player.dodge(move, Vector3.LEFT)).is_true()
+		while (1.0 - player.dodge_progress()) * move.seconds > player.jump_buffer * 0.8:
+			await physics_ticks(runner, 1)
+		await press(runner, "jump")
+		await physics_ticks(runner, 12)
+
+		assert_int(jumps.size()).override_failure_message(
+				"The jump after a %s was lost." % move.id).is_equal(1)
+
+
+func test_a_roll_off_a_drop_isnt_broken_off_in_the_air() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	assert_bool(player.dodge(Dodge.ROLL, Vector3.LEFT)).is_true()
+	player.global_position.y += 5.0
+	while player.dodge_progress() < Dodge.ROLL.break_from:
+		await physics_ticks(runner, 1)
+
+	assert_bool(player.break_dodge()).is_false()
+	assert_bool(player.is_dodging()).is_true()
+
+
+func test_a_roll_up_steep_stairs_never_drops_below_their_own_pace() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var flight: StairFlight = StairFlight.new()
+	flight.steps = 19
+	flight.step_height = 0.1815
+	flight.step_depth = 0.26
+	flight.first_height = 0.17
+	flight.landing_height = 3.63
+	flight.width = 4.0
+	player.get_parent().add_child(flight)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	# The test floor is flat, so they are kept on the bottom tread.
+	var tread: Vector3 = flight.to_global(Vector3(0.0, 0.05, -0.2))
+	player.global_position = tread
+	player.face_towards(player.global_position - flight.global_basis.z)
+	await physics_ticks(runner, 10)
+	assert_object(player.stairs).is_same(flight)
+	assert_bool(player.dodge(Dodge.ROLL, -flight.global_basis.z)).is_true()
+	while player.is_dodging():
+		player.global_position = tread
+		await physics_ticks(runner, 1)
+		assert_object(player.stairs).is_same(flight)
+		if player.is_dodging():
+			var pace: float = Vector2(player.velocity.x, player.velocity.z).length()
+			assert_float(pace).is_greater_equal(player.move_speed - 0.05)
+
+
 func test_swinging_the_stick_breaks_off_the_end_of_a_roll_and_no_sooner() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -373,6 +431,29 @@ func test_a_cut_pressed_as_a_dodge_ends_follows_it() -> void:
 	assert_array(cuts).is_empty()
 	await physics_ticks(runner, 20)
 	assert_int(cuts.size()).is_equal(1)
+
+
+func test_a_cut_breaks_off_the_end_of_a_roll() -> void:
+	# Pressed once it can be broken off, and pressed a little before.
+	for early: float in [0.0, 0.1]:
+		var player: Player3D = new_player_3d_on_floor()
+		var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+		await physics_ticks(runner, 2)
+		var duellist: Duellist = duellist_of(player)
+		var cuts: Array[KnifeCut] = []
+		duellist.cut_started.connect(func(cut: KnifeCut) -> void: cuts.append(cut))
+		assert_bool(player.dodge(Dodge.ROLL, Vector3.LEFT)).is_true()
+		var ticks: int = 0
+		while player.dodge_progress() < Dodge.ROLL.break_from - early:
+			await physics_ticks(runner, 1)
+			ticks += 1
+		assert_bool(duellist.press_knife()).is_true()
+		while cuts.is_empty() and ticks < 60:
+			await physics_ticks(runner, 1)
+			ticks += 1
+
+		# Before the roll would have run out by itself.
+		assert_float(ticks / 60.0).is_less(Dodge.ROLL.seconds * 0.95)
 
 
 func test_no_knife_mid_dodge() -> void:

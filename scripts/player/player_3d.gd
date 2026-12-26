@@ -231,6 +231,9 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector3 = _move_direction(input, _movement_yaw(input))
 	if was_dodging and not is_dodging():
 		_drive = _pace_out_of_dodge(direction)
+		if _queued > 0.0 and not is_on_floor():
+			# A hop comes down just after it ends: the jump waits for the ground.
+			_queued = maxf(_queued, jump_buffer)
 	if _mantle_step(direction, delta):
 		return
 	if is_on_floor():
@@ -246,8 +249,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = _drive.z + _push.z + carry.z
 	if is_dodging():
 		# Mid-dodge the stick does nothing: the dodge carries them.
-		var dodge_speed: float = _dodge.speed_at(dodge_progress(), move_speed) \
-				* _stair_dodge_pace()
+		var dodge_speed: float = _dodge.speed_at(dodge_progress(), move_speed,
+				_stair_dodge_pace())
 		velocity.x = _dodge_direction.x * dodge_speed
 		velocity.z = _dodge_direction.z * dodge_speed
 	if is_instance_valid(shore) and controls_enabled:
@@ -612,9 +615,10 @@ func can_dodge() -> bool:
 
 
 ## Breaks off the dodge being made, if it's far enough along to be (see
-## [member DodgeMove.break_from]). Returns whether it did.
+## [member DodgeMove.break_from]) and on the ground. Returns whether it did.
 func break_dodge() -> bool:
-	if not controls_enabled or not is_dodging() or dodge_progress() < _dodge.break_from:
+	if not controls_enabled or not is_dodging() or not is_on_floor() \
+			or dodge_progress() < _dodge.break_from:
 		return false
 	_dodge_left = 0.0
 	_drive = _pace_out_of_dodge(stick_direction())
