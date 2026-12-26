@@ -174,7 +174,7 @@ const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
-		"Sword_Regular", "Sword_Heavy", "Roll",
+		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
@@ -578,6 +578,8 @@ var _recoil_left: float = 0.0
 # Flat on their back, and still to get up.
 var _floored: bool = false
 var _hop_side: float = 0.0
+# How hard the dodge under way will land (0 to 1), until it does. 0 for one along the ground.
+var _dodge_hop: float = 0.0
 var _knees: LandingBend
 
 
@@ -664,6 +666,11 @@ func _process(delta: float) -> void:
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.showing_pan()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
+	# A dodge through the air ends just before it touches down: stay ready for the ground.
+	if _dodge_hop > 0.0 and pose == Pose.DODGE and _act_left <= delta \
+			and not player.is_on_floor() and not player.falling:
+		_act_left = 0.0
+		return
 	if _act_left > 0.0:
 		_act_left -= delta
 		# A recovery gives way to anything else the player does.
@@ -868,6 +875,11 @@ func _move_body(delta: float) -> void:
 		if is_instance_valid(_stairs):
 			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
 			_feet.influence = 1.0 - _on_stairs()
+	if _dodge_hop > 0.0 and not player.is_dodging():
+		if player.is_on_floor():
+			_land(_dodge_hop)
+		if in_air or player.is_on_floor():
+			_dodge_hop = 0.0
 	_landing_left = maxf(0.0, _landing_left - delta)
 	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
 	if _directed or player.jumping or not player.controls_enabled:
@@ -3643,8 +3655,12 @@ func _show_eyes() -> void:
 func _on_dodged(move: DodgeMove) -> void:
 	_recovery = &""
 	_hop_side = 0.0
+	_dodge_hop = clampf(move.hop * 0.3, 0.0, 1.0)
 	if move.id == &"sidehop":
 		_hop_side = signf(player.dodge_direction.dot(Dodge.right_of(player.combat_forward())))
+	# Only the tucked shape of it: [method _turn_for_flip] turns them over. Whoever has none jumps.
+	if move.flips and act(&"Backflip", 0.0, 0.0, move.seconds, Pose.DODGE):
+		return
 	act(move.animation, move.animation_from, move.animation_length, move.seconds, Pose.DODGE)
 
 
@@ -4004,7 +4020,12 @@ func _on_mantle_started(seconds: float, lip: Vector3) -> void:
 func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	if drop > 18.0 or _directed or not is_visible_in_tree():
 		return
-	_landing_weight = clampf(0.28 + drop * 0.09, 0.28, 1.0)
+	_land(clampf(0.28 + drop * 0.09, 0.28, 1.0))
+
+
+# Feet on the ground: the knees give by [param weight] (0 to 1) and straighten again.
+func _land(weight: float) -> void:
+	_landing_weight = weight
 	_landing_left = 0.28
 
 

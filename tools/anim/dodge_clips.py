@@ -1,4 +1,4 @@
-"""The twins' dodge roll, on their own bones (#1006).
+"""The twins' dodges, on their own bones: the roll, the sidehop and the backflip (#1006).
 
     blender -b --factory-startup --python tools/anim/dodge_clips.py -- MODEL.glb POSES.json OUT_FOLDER twin_boy
 
@@ -6,8 +6,13 @@ POSES.json is from sample_poses.gd (Cal and Jog_Fwd). The library's roll dives f
 lands on the head. This one drops into a ball: hands down, over the right shoulder, along the back, and up
 on to the leading foot at a run. Whatever is lowest is on the ground, all the way through.
 
-The game plays it from FROM for LENGTH seconds, in the half second a roll lasts (data/combat/roll.tres),
+The game plays it, start to finish, in the half second a roll lasts (data/combat/roll.tres),
 and lets them break out of it three quarters of the way, so they are on their feet by then.
+
+The sidehop (`NinjaJump_Start`, the name the game asks for) pushes off, opens its arms and lands on bent
+knees; in the air CharacterModel leads with the knee on the side they go. The backflip is only the shape:
+swing, tuck, open, reach for the ground. CharacterModel turns the body over about its hips, and the game
+lifts it. Both are a second long here and are played in the time the dodge takes.
 """
 
 import json
@@ -50,16 +55,49 @@ SAY = dict(
     # How much of the right arm is as a run carries the knife (knife_run.py), low with the blade ahead.
     knife=[(0, 1), (.12, 0), (.64, 0), (.84, 1)],
 )
+HOP = dict(
+    pitch=[(0, 8), (.2, 2), (.55, 4), (1, 10)],
+    bend=[(0, 14), (.2, 0), (.5, 10), (.8, 6), (1, 18)],
+    tuck=[(0, -12), (.2, -2), (.55, -12), (1, -18)],
+    thigh_L=[(0, 52), (.18, 6), (.5, 50), (.8, 22), (1, 46)],
+    knee_L=[(0, 72), (.18, 8), (.5, 84), (.8, 24), (1, 62)],
+    thigh_R=[(0, 44), (.2, 4), (.55, 40), (.82, 16), (1, 40)],
+    knee_R=[(0, 64), (.2, 8), (.55, 74), (.82, 20), (1, 56)],
+    toe_L=[(0, 12), (.18, 44), (.5, 24), (.8, 14), (1, 6)],
+    toe_R=[(0, 12), (.2, 46), (.55, 28), (.82, 14), (1, 6)],
+    open=[(0, 0), (.3, 1), (.7, 1), (1, .35)],
+    knife=[(0, 1), (1, 1)],
+)
+LEAVES, LANDS = .18, .82
+FLIP = dict(
+    pitch=[(0, 14), (.16, -6), (.4, 0), (.8, 4), (1, 16)],
+    bend=[(0, 24), (.15, -16), (.34, 40), (.58, 52), (.76, 14), (1, 22)],
+    # The head leads it round, then tucks.
+    tuck=[(0, -20), (.15, -34), (.34, 16), (.58, 20), (.76, -26), (1, -24)],
+    thigh_L=[(0, 66), (.15, 0), (.34, 104), (.58, 118), (.78, 40), (1, 50)],
+    knee_L=[(0, 88), (.15, 8), (.34, 118), (.58, 128), (.78, 38), (1, 62)],
+    thigh_R=[(0, 58), (.17, -6), (.36, 96), (.58, 112), (.78, 28), (1, 40)],
+    knee_R=[(0, 80), (.17, 10), (.36, 110), (.58, 124), (.78, 30), (1, 54)],
+    toe_L=[(0, 8), (.16, 42), (.5, 30), (.8, 12), (1, 0)],
+    toe_R=[(0, 8), (.18, 44), (.5, 30), (.8, 14), (1, 0)],
+    # How high the hips are carried in the clip, above where they stand.
+    lift=[(0, -.14), (.16, .02), (.4, .05), (.7, .04), (1, -.08)],
+    up=[(0, 0), (.15, 1), (.3, 0)],
+    hold=[(.2, 0), (.38, 1), (.58, 1), (.74, 0)],
+    open=[(.6, 0), (.8, 1), (1, .7)],
+    knife=[(0, 1), (.14, 0), (.7, 0), (.95, 1)],
+)
 
 
-def ball(body, t):
-    say = {k: O.curve(v, t) for k, v in SAY.items()}
+def shape(body, say):
+    """The back, the head and the legs, from the hips out. The arms are the jog's, to start with."""
     jog = body.locals_of("Jog_Fwd", 0.0)
     turns = {n: body.local(body.cal, n)[1] for n in body.order}
     for n in body.order:
         if "Arm" in n or "Shoulder" in n or "Hand" in n:
             turns[n] = jog[n]
-    face = O.turned(O.UP, say["yaw"]) @ O.turned(O.LEFT, say["pitch"]) @ O.turned(O.AHEAD, say["slant"])
+    face = O.turned(O.UP, say.get("yaw", 0)) @ O.turned(O.LEFT, say["pitch"]) \
+        @ O.turned(O.AHEAD, say.get("slant", 0))
     pose = O.Pose(body, turns, Vector((0, 1, 0)), face @ body.cal["Hips"][1])
     left = face @ O.LEFT
     for n, share in (("Spine", .3), ("Chest", .36), ("UpperChest", .34)):
@@ -72,6 +110,60 @@ def ball(body, t):
                   @ O.turned(left, -say["thigh_" + k]))
         pose.turn(side + "LowerLeg", O.turned(left, say["knee_" + k]))
         pose.turn(side + "Foot", O.turned(left, say["toe_" + k]))
+    return pose, face
+
+
+def leap(body, said, t):
+    """The sidehop and the backflip: shapes in the air, which the game carries and turns."""
+    say = {k: O.curve(v, t) for k, v in said.items()}
+    pose, face = shape(body, say)
+    if "lift" in say or LEAVES < t < LANDS:
+        # In the air the hips keep their height and the feet come up to them, never the other way about.
+        high = body.cal["Hips"][0].y + say["lift"] if "lift" in say else \
+            O.curve([(at, stands(body, said, at)) for at in (LEAVES, LANDS)], t)
+        rise = high - pose.at["Hips"][0].y
+        for n, (p, q) in pose.at.items():
+            pose.at[n] = (p + Vector((0, rise, 0)), q)
+    else:
+        settle(pose)
+    left = face @ O.LEFT
+    chest = O.turned(face @ O.LEFT, say["bend"]) @ face
+    for side, way in (("Left", 1), ("Right", -1)):
+        arm = [side + n for n in ("UpperArm", "LowerArm", "Hand")]
+        shoulder = pose.at[arm[0]][0].copy()
+        if say.get("up", 0) > 0:
+            pose.limb(*arm, shoulder + chest @ Vector((way * (.10 if side == "Left" else .30), .34 if side == "Left" else .16, .20)), chest @ Vector((way, 0, .3)), say["up"])
+        if say.get("hold", 0) > 0:
+            shin(pose, side, way, face, say["hold"])
+        if say.get("open", 0) > 0:
+            # Out for balance, never level with each other.
+            goal = Vector((way * .30, -.16 if side == "Left" else -.24, .10 if side == "Left" else .16))
+            pose.limb(*arm, shoulder + chest @ goal, chest @ Vector((way * .3, -.4, -1)), say["open"])
+    if say["knife"] > 0:
+        lower(body, pose, say["knife"] * (1 - .55 * say.get("open", 0)), .55)
+    return pose
+
+
+def stands(body, said, t):
+    """How high the hips are with the feet on the ground, in the shape of that moment."""
+    pose = shape(body, {k: O.curve(v, t) for k, v in said.items()})[0]
+    settle(pose)
+    return pose.at["Hips"][0].y
+
+
+def shin(pose, side, way, face, share):
+    left = face @ O.LEFT
+    knee, ankle = pose.at[side + "LowerLeg"][0], pose.at[side + "Foot"][0]
+    # The right hand may have the knife in it: it stays outside the leg.
+    out = left * way * (.075 if side == "Left" else .15)
+    pose.limb(side + "UpperArm", side + "LowerArm", side + "Hand", knee.lerp(ankle, .38) + out + face @ O.AHEAD * .05,
+              left * way + face @ O.UP * -.3, share)
+
+
+def ball(body, t):
+    """The roll."""
+    say = {k: O.curve(v, t) for k, v in SAY.items()}
+    pose, face = shape(body, say)
     settle(pose)
     for side, way in (("Left", 1), ("Right", -1)):
         arm = [side + n for n in ("UpperArm", "LowerArm", "Hand")]
@@ -80,10 +172,7 @@ def ball(body, t):
             ground = Vector((shoulder.x + way * .05, .05, shoulder.z + .16))
             pose.limb(*arm, ground, Vector((way, .2, -.4)), say["down"])
         if say["hold"] > 0:
-            knee, ankle = pose.at[side + "LowerLeg"][0], pose.at[side + "Foot"][0]
-            # The right hand may have the knife in it: it stays outside the leg.
-            out = left * way * (.075 if side == "Left" else .15)
-            pose.limb(*arm, knee.lerp(ankle, .38) + out + face @ O.AHEAD * .05, left * way + face @ O.UP * -.3, say["hold"])
+            shin(pose, side, way, face, say["hold"])
     if say["knife"] > 0:
         lower(body, pose, say["knife"], O.curve([(0, .3), (.7, .2), (1.1, .7)], t))
     settle(pose)
@@ -115,6 +204,10 @@ def settle(pose):
         pose.at[n] = (p - Vector((0, low, 0)), q)
 
 
+CLIPS = {"Roll": (LENGTH, ball), "NinjaJump_Start": (1.0, lambda b, t: leap(b, HOP, t)),
+         "Backflip": (1.0, lambda b, t: leap(b, FLIP, t))}
+
+
 def main():
     model, said, folder, who = sys.argv[sys.argv.index("--") + 1:]
     os.makedirs(folder, exist_ok=True)
@@ -124,17 +217,18 @@ def main():
     rest = {n: Quaternion(b["rest"][3:]).normalized() for n, b in read["bones"].items()}
     body.rests = {n: rest[p].inverted() @ rest[n] if (p := body.parent[n]) else rest[n] for n in rest}
 
-    def solve(at, _spec, t):
-        pose = ball(at, t)
+    def solve(at, spec, t):
+        pose = CLIPS[spec["clip"]][1](at, t)
         for side in ("Left", "Right"):
             fist, axis = R.fist_of(who, side)
-            shut = .22 + .4 * max(0, 1 - O.curve(SAY["down"], t))
+            shut = .22 + .4 * max(0, 1 - O.curve(SAY["down"], t)) if spec["clip"] == "Roll" else .45
             D.bend_fingers(at, pose, side, {f: [b * shut for b in bends] for f, bends in fist.items()}, axis)
         return pose, {}
 
     O.solve = solve
-    O.CLIPS["Roll"] = lambda _body: dict(length=LENGTH, views=(), loops=False)
-    O.make("Roll", body, os.path.abspath(model), os.path.abspath(folder), False)
+    for name, (length, _posed) in CLIPS.items():
+        O.CLIPS[name] = lambda _body, name=name, length=length: dict(length=length, views=(), loops=False, clip=name)
+        O.make(name, body, os.path.abspath(model), os.path.abspath(folder), False)
 
 
 if __name__ == "__main__":

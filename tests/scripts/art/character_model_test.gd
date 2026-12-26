@@ -408,6 +408,24 @@ func test_a_backflip_turns_the_body_head_over_heels_and_back_upright() -> void:
 	assert_float(model.character.position.z).is_equal_approx(0.0, 0.001)
 
 
+func test_the_knees_give_when_a_dodge_lands_and_not_before() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+
+	assert_bool(player.dodge(Dodge.BACKFLIP, Vector3.BACK)).is_true()
+	var gave: bool = false
+	for tick: int in 60:
+		await physics_ticks(runner, 1)
+		if model._landing_left > 0.0:
+			gave = true
+			assert_bool(player.is_dodging()).is_false()
+			assert_bool(player.is_on_floor()).is_true()
+			break
+	assert_bool(gave).override_failure_message("They landed with stiff legs.").is_true()
+
+
 func test_a_cut_plays_for_its_own_time_then_gives_way() -> void:
 	var player: Player3D = _new_dressed_player()
 	var model: CharacterModel = _model(player)
