@@ -3,25 +3,27 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d224qxx6dpqw7"
-path="res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.ctex"
+path.bptc="res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.bptc.ctex"
+path.astc="res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/placeholder/textures/braided_rug.png"
-dest_files=["res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.ctex"]
+dest_files=["res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.bptc.ctex", "res://.godot/imported/braided_rug.png-cc986f8e1912868bbf37c46a0b6a1441.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
