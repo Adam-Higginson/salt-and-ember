@@ -7,12 +7,16 @@ extends Control
 ## from inside it. The bar is its own nodes, moved and stretched and never redrawn,
 ## because nothing is redrawn in those frames (see [BuildWatch]).
 
-const DUSK: Texture2D = preload("res://assets/placeholder/voyage/dusk.png")
+## The same picture the engine shows as it starts (the boot splash in the project
+## settings), so one becomes the other unseen. Read when it's needed and let go
+## after: it's large, and only seen once.
+const PICTURE: String = "res://assets/voyage/splash.png"
 const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const GOLD: Color = Color("#ffca78")
-## Where the bar starts and ends, as shares of the screen.
-const BAR_LEFT: Vector2 = Vector2(0.21, 0.9)
-const BAR_RIGHT: Vector2 = Vector2(0.79, 0.9)
+## Where the bar starts and ends, as shares of the screen: on the open water, clear
+## of the boat.
+const BAR_LEFT: Vector2 = Vector2(0.07, 0.89)
+const BAR_RIGHT: Vector2 = Vector2(0.43, 0.89)
 
 ## How much is done, from 0 to 1.
 var progress: float = 0.0:
@@ -25,6 +29,7 @@ var failed: bool = false:
 		failed = value
 		queue_redraw()
 var _time: float = 0.0
+var _picture: Texture2D = null
 var _painting: Control = Control.new()
 var _lit: Node2D = Node2D.new()
 var _tip: Node2D = Node2D.new()
@@ -33,10 +38,11 @@ var _watch: BuildWatch = null
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# The painting is a child so it alone is smoothed: the project default is nearest,
+	_picture = load(PICTURE) as Texture2D
+	# The picture is a child so it alone is smoothed: the project default is nearest,
 	# which turns it into blocks, and linear here would soften the caption.
 	_painting.name = "Painting"
-	_painting.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_painting.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_painting.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_painting.show_behind_parent = true
 	_painting.draw.connect(_draw_painting)
@@ -83,10 +89,12 @@ func _draw() -> void:
 		InputGlyphs.smooth(self)
 	var caption: String = "Loading" if not failed else InputGlyphs.fill(
 			"Load failed · Press {button:ui_accept} to retry")
-	var baseline: Vector2 = Vector2(0, size.y * 0.84)
-	draw_string(FONT, baseline, caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color.FLORAL_WHITE)
 	var left: Vector2 = size * BAR_LEFT
 	var right: Vector2 = size * BAR_RIGHT
+	# Room for the words to be a little longer than the bar.
+	var room: float = left.x * 0.8
+	draw_string(FONT, Vector2(left.x - room, size.y * 0.835), caption, HORIZONTAL_ALIGNMENT_CENTER,
+			right.x - left.x + room * 2.0, 10 if failed else 13, Color.FLORAL_WHITE)
 	draw_line(left, right, GOLD, 9.0, true)
 	draw_line(left, right, Color("#07192b"), 7.6, true)
 	for end: Vector2 in [left, right]:
@@ -126,12 +134,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().reload_current_scene()
 
 
-## Where the painting is drawn to cover an area, centred, as the boot splash does.
-static func cover(area: Vector2) -> Rect2:
-	var extent: Vector2 = DUSK.get_size()
+## Where a picture of size [param extent] is drawn to cover an area, centred, as the
+## boot splash does.
+static func cover(area: Vector2, extent: Vector2) -> Rect2:
 	extent *= maxf(area.x / extent.x, area.y / extent.y)
 	return Rect2((area - extent) / 2.0, extent)
 
 
 func _draw_painting() -> void:
-	_painting.draw_texture_rect(DUSK, cover(_painting.size), false)
+	_painting.draw_texture_rect(_picture, cover(_painting.size, _picture.get_size()), false)

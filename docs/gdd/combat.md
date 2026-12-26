@@ -94,7 +94,7 @@ Both twins settle into a guard while locked on. Their feet follow their directio
 
 ### Defeat
 
-With no hearts left you go down, the fog closes over the game, and the painting from the title comes out of it with every light out. Only the lantern is left, down to an ember. It says **Game Over**, he has a word for you, and there are three choices: **Continue**, **Earlier saves** and **Quit to title** (#903).
+With no hearts left you go down, the fog closes over the game, and the voyage print comes out of it by night with every light out: a woodcut like the opening legend, with your island chained to its beacon (#1115). Only the lantern is left, down to an ember. It says **Game Over**, he has a word for you, and there are three choices: **Continue**, **Earlier saves** and **Quit to title** (#903).
 
 - **Continue goes back to your last save**, and says how old it is. What you did since is lost, and nothing else: no items are taken.
 - **The Hollow keeps your place** (#876). It has three stages, and Continue puts you back at the start of the one you lost, with nothing lost and nothing loaded. Earlier saves are still offered.

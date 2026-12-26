@@ -15,7 +15,7 @@ run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.027450981, 0.09803922, 0.16862746, 1)
 boot_splash/stretch_mode=4
-boot_splash/image="res://assets/placeholder/voyage/dusk.png"
+boot_splash/image="res://assets/voyage/splash.png"
 config/icon="res://icon.png"
 
 [autoload]

@@ -37,7 +37,7 @@ const HINTS: Dictionary[StringName, String] = {
 
 ## How long you're seen going down before the fog closes, in seconds.
 var fall_seconds: float = 0.75
-## How long the fog takes to close, and then the painting to come out of it.
+## How long the fog takes to close, and then the print to come out of it.
 var close_seconds: float = 0.85
 var show_seconds: float = 0.7
 ## How long the choices are up before one can be made, so that a blow still being

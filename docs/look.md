@@ -242,6 +242,13 @@ The last evening at home starts at a golden sunset on the jetty and steps down t
 
 Cost (GPU timer, RTX 4090, 1920x1080, 600 frames each, two runs, the hero view and the jetty): 1.8 to 2.6 ms at sunset, at dusk and while easing between them, all within the timer's noise (the same state measured 0.5 ms apart between runs). At rest it does nothing a frame; while easing it sets about forty material and light values a frame. Sunset is if anything a little cheaper, with the lamps out.
 
+## The voyage print (#1115)
+The picture shown at startup, on the loading screens and at Game Over, the logo and the game's icon are all one woodcut, in the inks of the opening legend: navy, cream, amber and purple, flat, with cut edges and a paper grain.
+
+It's joined at 4K from pieces painted one at a time, in `tools/art/voyage_print/pieces/`. To change it, move a piece in `places.json` or paint it again under the same name, then run `py tools/art/voyage_print/print.py` and import. Everything in `assets/voyage/`, and `icon.png`, comes from that: don't edit those by hand.
+
+Game Over and going back to a save show it by night. `shaders/voyage_cover.gdshader` does that from the same picture, and knows where his glass and eyes are, so measure them again if he moves.
+
 ## What's not stylised
 
 Only characters get the cel shader and outline. Rooms and props keep their own materials (and so their texture detail), and are drawn into the same palette by the light: the warm sun, the ambient colour, and the tone mapping.

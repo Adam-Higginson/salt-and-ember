@@ -11,7 +11,7 @@ func _panel() -> VoyageLoading:
 func test_only_the_painting_is_smoothed() -> void:
 	var panel: VoyageLoading = _panel()
 	var painting: Control = panel.get_node("Painting") as Control
-	assert_int(painting.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR)
+	assert_int(painting.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)
 	assert_bool(painting.show_behind_parent).is_true()
 	# The caption and bar are drawn by the panel itself, on the project's filter.
 	assert_int(panel.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_PARENT_NODE)
@@ -27,12 +27,18 @@ func test_the_painting_layer_stays_the_size_of_the_panel() -> void:
 
 
 func test_the_painting_covers_any_shape_of_screen_centred() -> void:
-	var source: Vector2 = VoyageLoading.DUSK.get_size()
+	var source: Vector2 = Vector2(3840, 2160)
 	for area: Vector2 in [Vector2(480, 270), Vector2(480, 300), Vector2(640, 270)]:
-		var shown: Rect2 = VoyageLoading.cover(area)
+		var shown: Rect2 = VoyageLoading.cover(area, source)
 		assert_bool(shown.grow(0.01).encloses(Rect2(Vector2.ZERO, area))).is_true()
 		assert_vector(shown.get_center()).is_equal_approx(area / 2.0, Vector2.ONE * 0.01)
 		assert_float(shown.size.aspect()).is_equal_approx(source.aspect(), 0.001)
+
+
+func test_it_takes_over_from_the_picture_the_engine_starts_with() -> void:
+	# Or the picture jumps as the game begins to load.
+	assert_str(str(ProjectSettings.get_setting("application/boot_splash/image"))) \
+			.is_equal(VoyageLoading.PICTURE)
 
 
 func test_the_lit_part_and_its_tip_follow_the_progress_without_a_redraw() -> void:
