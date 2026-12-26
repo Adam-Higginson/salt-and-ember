@@ -83,6 +83,11 @@ func is_sneaking() -> bool:
 	return _toggled or (stick > 0.05 and stick < GENTLE_STICK)
 
 
+## Whether the sneak button has them crouched: only then does pressing it stand them up.
+func is_latched() -> bool:
+	return _toggled
+
+
 ## A single sound, such as a landing.
 func burst(metres: float) -> void:
 	_burst = maxf(_burst, metres)
