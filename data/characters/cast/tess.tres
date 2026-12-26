@@ -20,8 +20,7 @@ left_arm_room = Dictionary[StringName, Vector3]({
 &"Walk": Vector3(17, 0, 10),
 &"Talk_with_Right_Hand_Open": Vector3(12, 0, 0),
 &"Talk_with_Left_Hand_Raised": Vector3(15, 0, 20),
-&"React_Duck": Vector3(2, 0, 0),
-&"React_Hit": Vector3(12, 24, -7),
+&"React_Hit": Vector3(0, 24, 0),
 &"React_Wow": Vector3(0, 24, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
@@ -31,10 +30,10 @@ right_arm_room = Dictionary[StringName, Vector3]({
 &"Walk": Vector3(10, 0, 0),
 &"Talk_with_Right_Hand_Open": Vector3(5, 0, 0),
 &"Talk_with_Left_Hand_Raised": Vector3(15, 0, 0),
-&"React_Flinch": Vector3(3, 0, -1),
-&"React_Duck": Vector3(5, 0, 0),
-&"React_Hit": Vector3(5, 0, 0),
-&"React_Wow": Vector3(0, 24, 0)
+&"React_Flinch": Vector3(2, 0, 0),
+&"React_Duck": Vector3(2, 0, 0),
+&"React_Hit": Vector3(7, 0, -2),
+&"React_Wow": Vector3(2, 24, 0)
 })
 whole = "res://assets/third_party/characters/tess/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({

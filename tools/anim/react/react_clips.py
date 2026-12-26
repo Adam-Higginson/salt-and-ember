@@ -41,12 +41,24 @@ BODY = ("side", "back", "up", "bend", "turn", "tilt", "nod", "look", "cock", "sh
 HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey", "ez", "open")
 FEET = ("r_dy", "r_dz", "l_dy", "l_dz")
 # Seconds each part runs ahead (negative) or behind.
-LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "R": .03, "L": .08}
+LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "side": .07, "R": .03, "L": .08}
 # Seconds the shoulder, the elbow and the hand run behind their arm: the hand drags.
 TRAIL = (0.0, .025, .05)
+# The hips' share of a turn, and degrees they tip for each metre they go sideways: the hip of the leg
+# with the weight on it rides up and the other drops, so the two knees never bend alike.
+HIPS_TURN, HIPS_TIP = .35, 85.0
+# How far an idle arm goes on hanging straight down while the chest leans under it. With none, it is
+# bolted to the chest, and swings out in front of anybody who leans back (#1006).
+HANGS = .8
+# How open an open hand is: a little short of flat, which is a paddle and not a hand.
+OPEN = .7
 # Seconds each finger runs behind the hand, and how much of the way it opens.
 FINGERS = {"thumb": (.0, 1.0), "index": (.02, 1.0), "middle": (.04, .9), "ring": (.06, .8), "pinky": (.05, .72)}
 FINGERS_TAKE = (-.14, -.10, -.06, -.02, .02, .06)
+# Degrees each joint folds in a hand at rest: the game's own (ArmReach.RESTING_CURL). The library's
+# idle has them in a fist, so everybody clenched as a fright began and again as it ended (#1006).
+LOOSE_BENDS = {"index": (6, 22, 12), "middle": (10, 28, 14), "ring": (14, 32, 16), "pinky": (16, 33, 16),
+               "thumb": (6, 14, 18)}
 # Degrees each joint of a finger folds from straight in a fist.
 FIST_BENDS = {"index": (68, 95, 50), "middle": (72, 98, 50), "ring": (76, 98, 50), "pinky": (78, 95, 50)}
 
@@ -79,8 +91,8 @@ FLUNG = hand(-.46, .08, 1.30, (-.8, -.2, .8), (.3, -.5, 1), (-.4, .8, -1))
 SORE = hand(-.04, .30, 1.22, (1, -.1, .2), (0, -.1, 1), (-1, -.05, -.45))
 # Up after them.
 POINT = hand(-.44, .34, 1.66, (-.1, -.7, .7), (.3, .4, .9), (-.8, .4, -.7), spread=0.5)
-# Shading the eyes.
-BROW = hand(-.25, .24, 1.79, (.85, -.35, .1), (.2, .9, .3), (-1, .1, -.7))
+# Shading the eyes: well clear of the brow, because a big-headed islander's comes to meet it.
+BROW = hand(-.32, .32, 1.87, (.9, -.25, .1), (.2, .9, .3), (-1, .1, -.7))
 # Both arms up and waving.
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
 # Out wide at the shoulders: clear of the body, so it reads from across the yard.
@@ -96,14 +108,15 @@ def at(time, body=None, right=None, left=None, feet=None):
 def flinch(style):
     still = dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0, shrug=0)
     if style == "old":
-        return [at(0), at(.10, dict(bend=5, nod=4)),
-                at(.32, dict(back=.11, up=-.05, bend=-20, turn=-9, nod=9, look=8, shrug=1), CHEST, WIDE),
-                at(.46, dict(back=.13, bend=-23, turn=-11)),
+        return [at(0), at(.10, dict(up=-.012, bend=5, nod=4)),
+                at(.32, dict(back=.11, up=-.05, bend=-20, turn=-9, nod=9, look=8, shrug=1), CHEST, WIDE,
+                   dict(r_dy=.05, r_dz=.05)),
+                at(.46, dict(side=.025, back=.13, bend=-23, turn=-11), None, None, dict(r_dy=.10, r_dz=0)),
                 at(.74, dict(back=.09, bend=-13, nod=3, shrug=.5)),
                 # A peek at the blade, and the far hand comes down first.
                 at(1.10, dict(back=.05, bend=2, turn=-3, nod=-7, look=-6, cock=8), None, dict(STEADY, held=.5)),
-                at(1.48, dict(nod=8, look=4, cock=-3), dict(held=.55), DOWN),
-                at(1.85, still, DOWN, DOWN),
+                at(1.48, dict(nod=8, look=4, cock=-3), dict(held=.55), DOWN, dict(r_dy=.05, r_dz=.05)),
+                at(1.85, dict(still, side=0), DOWN, DOWN, dict(r_dy=0, r_dz=0)),
                 at(2.00)]
     if style == "child":
         return [at(0), at(.06, dict(up=-.08, bend=10, nod=5)),
@@ -148,37 +161,41 @@ def flinch(style):
 def duck(style):
     if style == "old":
         return [at(0),
-                at(.19, dict(back=.07, up=-.17, bend=17, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY),
-                at(.42, dict(up=-.20, bend=20, turn=23, tilt=12, nod=18)),
-                at(.85, dict(up=-.12, bend=11, turn=10, tilt=4, nod=-2, look=-24, shrug=.5)),
-                at(1.45, dict(up=-.03, bend=3, turn=4, tilt=0, look=-15), CHEST, DOWN),
-                at(2.00, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
+                at(.19, dict(side=.045, back=.07, up=-.17, bend=17, turn=20, tilt=10, nod=14, look=8, shrug=1), FACE, STEADY,
+                   dict(r_dy=.05, r_dz=.045)),
+                at(.42, dict(side=.055, up=-.20, bend=20, turn=23, tilt=12, nod=18), None, None, dict(r_dy=.10, r_dz=0)),
+                at(.85, dict(side=.02, up=-.12, bend=11, turn=10, tilt=4, nod=-2, look=-24, shrug=.5)),
+                at(1.45, dict(side=-.02, up=-.03, bend=3, turn=4, tilt=0, look=-15), CHEST, DOWN, dict(r_dy=.05, r_dz=.045)),
+                at(2.00, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN, dict(r_dy=0, r_dz=0)),
                 at(2.20)]
     if style == "child":
         return [at(0),
-                at(.12, dict(back=.05, up=-.40, bend=28, turn=16, tilt=12, nod=18, shrug=1), COVER, COVER),
-                at(.25, dict(up=-.46, bend=33, nod=22)),
+                at(.12, dict(side=.05, back=.05, up=-.40, bend=28, turn=16, tilt=12, nod=18, shrug=1), COVER, COVER,
+                   dict(r_dy=.08, r_dz=.06)),
+                at(.25, dict(side=.065, up=-.46, bend=33, nod=22), None, None, dict(r_dy=.17, r_dz=0)),
                 at(.55, dict(up=-.43, bend=30, turn=12, nod=16)),
-                at(.80, dict(up=-.28, bend=18, turn=-12, tilt=-6, nod=-14, look=-26, shrug=.3)),
-                at(1.15, dict(up=.03, bend=-3, turn=-8, tilt=0, nod=-6, look=-20), DOWN, DOWN),
-                at(1.45, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0)),
+                at(.80, dict(side=-.03, up=-.28, bend=18, turn=-12, tilt=-6, nod=-14, look=-26, shrug=.3)),
+                at(1.15, dict(side=-.015, up=-.01, bend=-3, turn=-8, tilt=0, nod=-6, look=-20), DOWN, DOWN, dict(r_dy=.08, r_dz=.06)),
+                at(1.45, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), None, None, dict(r_dy=0, r_dz=0)),
                 at(1.65)]
     if style == "burly":
         one = hand(-.16, .34, 1.40, (1, -.1, .5), (-.4, .4, .7), (-1, -.4, -.3))
         return [at(0),
-                at(.14, dict(back=.04, up=-.17, bend=18, turn=22, tilt=13, nod=13, shrug=1), one, STEADY),
-                at(.34, dict(up=-.21, bend=21, turn=25, tilt=15)),
-                at(.70, dict(up=-.16, bend=14, turn=18, tilt=8, nod=4, look=-14)),
-                at(1.10, dict(up=-.05, bend=4, turn=-4, tilt=0, nod=-4, look=-24, shrug=.2), DOWN, DOWN),
-                at(1.60, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0)),
+                at(.14, dict(side=.06, back=.04, up=-.17, bend=18, turn=22, tilt=13, nod=13, shrug=1), one, STEADY,
+                   dict(r_dy=.08, r_dz=.06)),
+                at(.34, dict(side=.075, up=-.21, bend=21, turn=25, tilt=15), None, None, dict(r_dy=.17, r_dz=0)),
+                at(.70, dict(side=.045, up=-.16, bend=14, turn=18, tilt=8, nod=4, look=-14)),
+                at(1.10, dict(side=-.025, up=-.05, bend=4, turn=-4, tilt=0, nod=-4, look=-24, shrug=.2), DOWN, DOWN, dict(r_dy=.08, r_dz=.06)),
+                at(1.60, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), None, None, dict(r_dy=0, r_dz=0)),
                 at(1.80)]
     return [at(0),
-            at(.13, dict(back=.05, up=-.28, bend=26, turn=20, tilt=13, nod=15, look=6, shrug=1), COVER, COVER),
-            at(.30, dict(up=-.34, bend=31, turn=23, tilt=15, nod=19)),
-            at(.62, dict(up=-.28, bend=24, turn=15, tilt=8, nod=6, look=-12)),
-            at(.92, dict(up=-.12, bend=8, turn=-8, tilt=-4, nod=-9, look=-26, shrug=.3),
-               dict(FACE, held=.5), DOWN),
-            at(1.40, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, shrug=0), DOWN),
+            at(.13, dict(side=.055, back=.05, up=-.28, bend=26, turn=20, tilt=13, nod=15, look=6, shrug=1), COVER, COVER,
+               dict(r_dy=.08, r_dz=.06)),
+            at(.30, dict(side=.07, up=-.34, bend=31, turn=23, tilt=15, nod=19), None, None, dict(r_dy=.17, r_dz=0)),
+            at(.62, dict(side=.04, up=-.28, bend=24, turn=15, tilt=8, nod=6, look=-12)),
+            at(.92, dict(side=-.03, up=-.12, bend=8, turn=-8, tilt=-4, nod=-9, look=-26, shrug=.3),
+               dict(FACE, held=.5), DOWN, dict(r_dy=.08, r_dz=.06)),
+            at(1.40, dict(side=0, back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, shrug=0), DOWN, None, dict(r_dy=0, r_dz=0)),
             at(1.60)]
 
 
@@ -200,10 +217,10 @@ def hit(style):
                dict(l_dy=step * .4, l_dz=.10 * big)),
             at(.27, body(back=.14, up=-.08, bend=-16, turn=18, tilt=-6, nod=-6), None, None,
                dict(l_dy=step, l_dz=0)),
-            at(.48, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), DOWN, over),
-            at(.62, body(bend=20, nod=32, cock=8), None, under),
-            at(.76, body(nod=30), None, over),
-            at(.90, body(nod=33), None, under),
+            at(.53, body(back=.09, up=-.09, bend=18, turn=6, tilt=0, nod=30, shrug=.6), DOWN, over),
+            at(.66, body(bend=20, nod=32, cock=8), None, under),
+            at(.80, body(nod=30), None, over),
+            at(.93, body(nod=33), None, under),
             at(1.08, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2), None,
                over),
             at(1.26, body(look=14)),
@@ -218,46 +235,46 @@ def hit(style):
 def wow(style):
     if style == "old":
         return [at(0), at(.20, dict(up=-.03, bend=5, nod=6)),
-                at(.65, dict(back=.03, up=0, bend=-9, turn=-10, nod=-22, look=-18), BROW, DOWN),
-                at(1.30, dict(turn=4, look=6, nod=-24, cock=-5), BROW),
-                at(1.90, dict(turn=10, look=17, nod=-18)),
-                at(2.35, dict(bend=3, turn=2, nod=12, look=0, cock=6), CHEST),
+                at(.65, dict(side=-.03, back=.03, up=-.012, bend=-9, turn=-10, nod=-15, look=-18), BROW, DOWN),
+                at(1.30, dict(side=.01, turn=4, look=6, nod=-17, cock=-5), BROW),
+                at(1.90, dict(side=.035, turn=10, look=17, nod=-13)),
+                at(2.35, dict(side=.015, bend=3, turn=2, nod=12, look=0, cock=6), CHEST),
                 at(2.60, dict(nod=2)), at(2.82, dict(nod=10)),
-                at(3.25, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN),
+                at(3.25, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN),
                 at(3.45)]
     if style == "child":
         wave_in = hand(-.22, .16, 1.88, (.15, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
-        hop = dict(r_dz=.11, l_dz=.11)
+        hop = dict(r_dz=.11, l_dz=.07)
         land = dict(r_dz=0, l_dz=0)
         return [at(0), at(.12, dict(up=-.14, bend=10, nod=4)),
                 at(.30, dict(up=.13, bend=-10, turn=-10, nod=-22, look=-18, shrug=.6), HIGH, HIGH, hop),
                 at(.48, dict(up=-.11, bend=-4), wave_in, wave_in, land),
                 at(.68, dict(up=.11, bend=-11, turn=0, nod=-26, look=0, cock=7), HIGH, HIGH, hop),
                 at(.86, dict(up=-.10, bend=-4, cock=0), wave_in, wave_in, land),
-                at(1.10, dict(up=.01, bend=-12, turn=10, nod=-22, look=18, cock=-7), HIGH, HIGH),
-                at(1.40, dict(turn=13, look=21), wave_in, wave_in),
-                at(1.65, dict(turn=10, look=16, cock=0), HIGH, HIGH),
-                at(2.10, dict(up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
+                at(1.10, dict(side=.03, up=-.012, bend=-12, turn=10, nod=-22, look=18, cock=-7), HIGH, HIGH),
+                at(1.40, dict(side=.04, up=-.02, turn=13, look=21), wave_in, wave_in),
+                at(1.65, dict(side=.03, up=-.012, turn=10, look=16, cock=0), HIGH, HIGH),
+                at(2.10, dict(side=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
                 at(2.30)]
     if style == "burly":
         return [at(0), at(.16, dict(up=-.05, bend=6, nod=5)),
-                at(.55, dict(back=.04, up=0, bend=-13, turn=-12, nod=-20, look=-16), BROW, DOWN),
-                at(1.15, dict(turn=6, look=8, nod=-23, cock=-6)),
-                at(1.50, dict(turn=10, look=14, nod=-8, bend=-4, cock=0), FIST, DOWN),
-                at(1.66, dict(up=-.06, bend=4, nod=6), dict(FIST, wz=1.36)),
-                at(1.82, dict(up=-.005, bend=-8, nod=-12, shrug=.7), FIST_UP),
-                at(2.20, dict(up=0, bend=-6, shrug=.3), FIST_UP),
-                at(2.70, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
+                at(.55, dict(side=-.045, back=.04, up=-.014, bend=-13, turn=-12, nod=-14, look=-16), BROW, DOWN),
+                at(1.15, dict(side=.02, turn=6, look=8, nod=-16, cock=-6)),
+                at(1.50, dict(side=.045, turn=10, look=14, nod=-8, bend=-4, cock=0), FIST, DOWN),
+                at(1.66, dict(side=.03, up=-.06, bend=4, nod=6), dict(FIST, wz=1.36)),
+                at(1.82, dict(side=.02, up=-.015, bend=-8, nod=-12, shrug=.7), FIST_UP),
+                at(2.20, dict(up=-.012, bend=-6, shrug=.3), FIST_UP),
+                at(2.70, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
                 at(2.90)]
     return [at(0), at(.14, dict(up=-.07, bend=8, nod=7)),
-            at(.46, dict(back=.05, up=.02, bend=-14, turn=-14, tilt=-3, nod=-25, look=-20, shrug=.5),
+            at(.46, dict(side=-.04, back=.05, up=-.012, bend=-14, turn=-14, tilt=-3, nod=-25, look=-20, shrug=.5),
                POINT, dict(CHEST, held=.8)),
-            at(.62, dict(up=0, bend=-12, turn=-12)),
-            at(1.20, dict(turn=4, tilt=0, nod=-28, look=4, cock=-5), hand(-.50, .28, 1.76, (-.3, -.5, .8), spread=.5)),
-            at(1.75, dict(turn=16, nod=-19, look=19, cock=0), hand(-.36, .38, 1.56, (0, -.8, .6), spread=.5)),
-            at(2.20, dict(back=.02, bend=-5, turn=6, nod=5, look=4, cock=7, shrug=0), CHEST, CHEST),
+            at(.62, dict(up=-.02, bend=-12, turn=-12)),
+            at(1.20, dict(side=0, up=-.012, turn=4, tilt=0, nod=-28, look=4, cock=-5), hand(-.50, .28, 1.76, (-.3, -.5, .8), spread=.5)),
+            at(1.75, dict(side=.045, turn=16, nod=-19, look=19, cock=0), hand(-.36, .38, 1.56, (0, -.8, .6), spread=.5)),
+            at(2.20, dict(side=.02, back=.02, bend=-5, turn=6, nod=5, look=4, cock=7, shrug=0), CHEST, CHEST),
             at(2.45, dict(nod=-5)),
-            at(2.95, dict(back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN, DOWN),
+            at(2.95, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN, DOWN),
             at(3.15)]
 
 
@@ -273,7 +290,7 @@ BREATH = (("bend", 2.4, 1.1, 0.0), ("nod", 3.0, 1.1, -1.0), ("up", .009, 1.1, .6
 def alive(time, length):
     """How much of [BREATH] there is: none as the clip starts and ends, all of it in between."""
     edge = max(0.0, min(1.0, (time - .25) / .3, (length - time) / .3))
-    return edge * edge * (3 - 2 * edge)
+    return (edge * edge * (3 - 2 * edge)) ** 2
 
 
 def tracks(keys):
@@ -302,6 +319,10 @@ def read(track, time, name):
         return track[-1][1][name]
     i = max(k for k, (t, _) in enumerate(track) if t <= time)
     u = (time - track[i][0]) / (track[i + 1][0] - track[i][0])
+    if name == "up" and track[i][1][name] < 0 and track[i + 1][1][name] == 0:
+        # Standing up straight. A knee opens with the root of what is left to rise, so an ordinary
+        # ease stops it dead: this one leaves the last of it until late.
+        return track[i][1][name] * (1 - u * u * (3 - 2 * u)) ** 2
     a = track[max(i - 1, 0)][1][name]
     d = track[min(i + 2, len(track) - 1)][1][name]
     return smooth(a, track[i][1][name], track[i + 1][1][name], d, u)
@@ -396,8 +417,11 @@ class Body:
                 else now[parent.name] @ base[parent.name].inverted() @ base[n]
             if n == "pelvis":
                 now[n] = Matrix.Translation(shift) @ now[n]
+                now[n] = about(now[n].translation, turned((0, 0, 1), body["turn"] * HIPS_TURN)
+                               @ turned((0, 1, 0), -body["side"] * HIPS_TIP)) @ now[n]
             elif n in ("spine_01", "spine_02", "spine_03"):
-                turn = turned((0, 0, 1), body["turn"] / 3) @ turned((0, 1, 0), body["tilt"] / 3) \
+                turn = turned((0, 0, 1), body["turn"] * (1 - HIPS_TURN) / 3) \
+                    @ turned((0, 1, 0), (body["tilt"] + body["side"] * HIPS_TIP) / 3) \
                     @ turned((1, 0, 0), body["bend"] / 3)
                 now[n] = about(now[n].translation, turn) @ now[n]
             elif n in ("neck_01", "Head"):
@@ -428,7 +452,9 @@ class Body:
         facing nearly opposite ways there is no one shortest turn, and the hand span round in a
         single frame (#1006). The shoulder leads, then the elbow, then the hand trails."""
         names = ("upperarm" + side, "lowerarm" + side, "hand" + side)
+        self.hang(now, base, names)
         if max(read(track, time - lag, "held") for lag in TRAIL + (.12, .2)) <= .001:
+            self.unclench(now, base, names[2], track, time)
             return
         bones, rest = self.rig.data.bones, self.rest
         solved = {}
@@ -449,6 +475,19 @@ class Body:
             now[n] = now[parent] @ Matrix.LocRotScale(place, turn, size)
         self.follow(now, base, names[2])
         self.unclench(now, base, names[2], track, time)
+
+    def hang(self, now, base, names):
+        """Lets the arm hang from a leaning chest: it goes round with the chest, not over with it."""
+        upper = names[0]
+        chest = (now["spine_03"] @ base["spine_03"].inverted()).to_quaternion()
+        round_only = Quaternion((chest.w, 0, 0, chest.z)).normalized()
+        turn = now[upper].to_quaternion()
+        down = round_only @ base[upper].to_quaternion()
+        if turn.dot(down) < 0:
+            down.negate()
+        place, _, size = now[upper].decompose()
+        now[upper] = Matrix.LocRotScale(place, turn.slerp(down, HANGS), size)
+        self.follow(now, base, upper)
 
     def joints(self, now, base, side, goal, time, life):
         """How each joint of the arm is turned, on its parent, when the pose is fully held."""
@@ -483,7 +522,7 @@ class Body:
         del now[names[1] + "_offset"]
 
     def unclench(self, now, base, hand_bone, track, time):
-        """Opens the fingers from the idle's loose curl towards the straight ones at rest, or shuts
+        """Opens the fingers from a loose curl (LOOSE_BENDS) towards the straight ones at rest, or shuts
         them past it when `open` is below nothing. Each finger has its own time and its own reach:
         a hand whose fingers all move as one is a mitten."""
         bones, rest = self.rig.data.bones, self.rest
@@ -498,14 +537,16 @@ class Body:
             # Fingers take longer than the arm that flings them, so theirs is the average of a moment.
             far = sum(read(track, time - lag + off, "open") * max(0.0, read(track, time - lag + off, "held"))
                       for off in FINGERS_TAKE) / len(FINGERS_TAKE)
+            bend = straight.to_quaternion().inverted() @ curled.to_quaternion()
+            axis, joint = bend.to_axis_angle()[0], min(int(n.split("_")[1]) - 1, 2)
+            loose = straight.to_quaternion()
+            if finger in LOOSE_BENDS:
+                loose = loose @ Quaternion(axis, math.radians(LOOSE_BENDS[finger][joint]))
             if far >= 0:
-                turn = curled.to_quaternion().slerp(straight.to_quaternion(), min(1.0, far * share))
+                turn = loose.slerp(straight.to_quaternion(), min(1.0, far * share) * OPEN)
             else:
-                bend = straight.to_quaternion().inverted() @ curled.to_quaternion()
-                axis, angle = bend.to_axis_angle()
-                joint = min(int(n.split("_")[1]) - 1, 2)
                 shut = Quaternion(axis, math.radians(FIST_BENDS[finger][joint])) if finger in FIST_BENDS else bend
-                turn = curled.to_quaternion().slerp(straight.to_quaternion() @ shut, min(1.0, -far))
+                turn = loose.slerp(straight.to_quaternion() @ shut, min(1.0, -far))
             now[n] = now[parent] @ Matrix.LocRotScale(curled.translation, turn, curled.to_scale())
 
     def leg(self, now, base, idles, side, lift):

@@ -4,7 +4,10 @@ climb_clips.py; the arms, wrists and fingers are said again here, on each twin's
     godot_console.exe --headless --path . res://tools/anim/sample_poses.tscn -- \
         res://data/characters/cast/twin_boy.tres POSES_JSON Cal Climb_Over Idle
     blender -b --factory-startup --python tools/anim/rail_clips.py -- MODEL_GLB POSES_JSON OUT_FOLDER
-    py tools/character/clip.py add twin_boy Climb_Over OUT_FOLDER/Climb_Over.glb --kind=meshy_fingers
+    blender -b --factory-startup --python tools/anim/mend_pops.py -- OUT_FOLDER/Climb_Over.glb MENDED_GLB Climb_Over
+    py tools/character/clip.py add twin_boy Climb_Over MENDED_GLB --kind=meshy_fingers
+
+The mending is not optional: laying the hands on the rail leaves one-frame jumps in the arms and fingers.
 
 Cal is not among the approved clips: make it first (run opening_clips.py with the clip name Cal
 and clip.py add it), and sample with that candidate's parts, or the hands come out turned about.
@@ -140,10 +143,11 @@ def flat(pose, side, weight):
             bone, after = side + finger + part, side + finger + child
             now = (pose.at[after][0] - pose.at[bone][0]).normalized()
             aim(pose, bone, after, now.slerp(Vector((splay, -down, 1)).normalized(), weight))
-    for bone, child in ((side + "ThumbMetacarpal", side + "ThumbProximal"),
-                        (side + "ThumbProximal", side + "ThumbDistal")):
+    # Mostly from its outer joint: its root turned that far drags the skin of the palm with it.
+    for bone, child, share in ((side + "ThumbMetacarpal", side + "ThumbProximal", 0.3),
+                               (side + "ThumbProximal", side + "ThumbDistal", 0.6)):
         now = (pose.at[child][0] - pose.at[bone][0]).normalized()
-        aim(pose, bone, child, now.slerp(Vector((-out * 0.75, -0.12, 0.65)).normalized(), weight))
+        aim(pose, bone, child, now.slerp(Vector((-out * 0.75, -0.12, 0.65)).normalized(), weight * share))
 
 
 def on_rail(body, pose, side, t):

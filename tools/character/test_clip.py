@@ -145,6 +145,25 @@ class Adding(Store):
         with self.assertRaises(character.Stop):
             self.add(jump_ok="a clockwork doll")
 
+    def still(self, travel):
+        self.report = {"checks": [{"level": "fail", "what": "It moves the body (1 cm at the most)", "fix": "Look."}],
+                       "animations": ["Armature|Pull"], "travel": travel}
+
+    def test_a_clip_that_only_breathes_needs_its_reason_and_keeps_it(self):
+        self.still(.01)
+        with self.assertRaises(character.Stop):
+            self.add()
+        number = self.add(still_ok="sitting still")
+        folder = character.at(BASE + "/clips/candidates/%s/" % number)
+        self.assertIn("sitting still", read(folder + "checks.json"))
+        self.assertEqual(json.loads(read(folder + "source.json"))["still_ok"], "sitting still")
+        clip.approve("ada", number)
+
+    def test_a_clip_that_moves_nothing_fails_whatever_the_reason(self):
+        self.still(0.0)
+        with self.assertRaises(character.Stop):
+            self.add(still_ok="sitting still")
+
     def test_makes_a_numbered_candidate_with_everything_in_it(self):
         number = self.add()
         self.assertEqual(number, "001")

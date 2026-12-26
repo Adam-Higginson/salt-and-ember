@@ -18,9 +18,9 @@ left_arm_room = Dictionary[StringName, Vector3]({
 &"Idle": Vector3(8, 0, 0),
 &"Walk": Vector3(20, 0, 0),
 &"Talk_with_Right_Hand_Open": Vector3(15, 0, 0),
-&"React_Flinch": Vector3(7, 0, 0),
-&"React_Duck": Vector3(13, 0, 0),
-&"React_Hit": Vector3(5, 24, -3),
+&"React_Flinch": Vector3(13, 0, 0),
+&"React_Duck": Vector3(15, 0, 0),
+&"React_Hit": Vector3(2, 24, -1),
 &"React_Wow": Vector3(10, 0, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
@@ -32,7 +32,7 @@ right_arm_room = Dictionary[StringName, Vector3]({
 &"React_Flinch": Vector3(12, 24, 0),
 &"React_Duck": Vector3(12, 24, -7),
 &"React_Hit": Vector3(12, 24, 0),
-&"React_Wow": Vector3(2, 24, 0)
+&"React_Wow": Vector3(5, 24, -3)
 })
 whole = "res://assets/third_party/characters/ada/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({

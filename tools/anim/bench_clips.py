@@ -23,6 +23,9 @@ Bench_Breath is opening_clips.py's: its hands are laid down on a twin's own appr
     python tools/character/clip.py add twin_boy Bench_Breath_Thigh OUT_FOLDER/Bench_Breath_Thigh.glb --kind=meshy_fingers
 
 Arrive_Sit is the same with `--onto --settle`: its own hands until it has sat down.
+`--onto --near` is for sitting down, talking and getting up (tools/anim/lap_clips.py): a hand lies on
+its thigh whenever they are seated and it is close to it, and is its own when it lifts away. Sitting
+down also takes `--lands`: a hand that was still out to the side is brought in over the thigh by the end.
 
 Angles are in degrees. `lean` tips the body towards the other twin, rocking on the seat with the
 legs left where they are, `bend` curls the back forward. The children's backs are short: it takes
@@ -54,6 +57,13 @@ SPREAD = 0.04
 # A clip that ends sitting keeps its own hands until this long before its end, and has them
 # laid down by this long before it, in seconds.
 SETTLE_FROM, SETTLE_BY = 1.5, 0.5
+# With --near, a hand this close to its place on the thigh (metres, on a grown-up) lies on it, and one
+# this far off is its own. And how level a thigh is (0 upright, 1 level) as they come to be seated.
+NEAR, FAR = 0.16, 0.34
+RISING, SEATED = 0.55, 0.92
+# With --lands, a hand still away starts in this long before the end and is down by this long before it,
+# in seconds, rising this far on the way so it comes down on the thigh and not through its side.
+LAND_FROM, LAND_BY, LAND_OVER = 0.62, 0.06, 0.07
 # How far a hand creeps along the thigh and back.
 STIR = 0.025
 # The library's own thigh, hip to knee, in metres: the offsets above are for it.
@@ -176,18 +186,31 @@ def about(point, turn):
     return Matrix.Translation(point) @ turn.to_matrix().to_4x4() @ Matrix.Translation(-point)
 
 
-def keep_hand(now, side, wrist, hand_turn, swing=0.0, outward=None):
+def across_line(way, to):
+    return (to - way * to.dot(way)).normalized()
+
+
+def easy_elbow(now, side, part):
+    """Where the elbow points: its own way, and by `part` out, back and a little down, as an arm hangs
+    with its hand on the lap. A nearly straight arm's elbow can swing right round in a few frames, so it
+    is turned early (by a third of the way), before the arm bends enough for it to show."""
+    shoulder, elbow, hand = (now["%s_%s" % (b, side)].translation for b in ("upperarm", "lowerarm", "hand"))
+    own = across_line((hand - shoulder).normalized(), elbow - shoulder)
+    out = 0.5 if side == "l" else -0.5
+    return own.lerp(Vector((out, 0.8, -0.3)).normalized(), eased(0.0, 0.35, part))
+
+
+def keep_hand(now, side, wrist, hand_turn, swing=0.0, outward=None, pole=None):
     """Bends the arm so the hand stays in the lap while the shoulder moves. `swing` turns the
-    elbow about the line from shoulder to wrist, towards `outward`."""
+    elbow about the line from shoulder to wrist, towards `outward`; `pole` says where it points."""
     upper, lower, hand = ("%s_%s" % (b, side) for b in ("upperarm", "lowerarm", "hand"))
     shoulder, elbow, old = (now[b].translation.copy() for b in (upper, lower, hand))
     a, b = (elbow - shoulder).length, (old - elbow).length
     line = wrist - shoulder
     reach = min(line.length, (a + b) * 0.999)
     way = line.normalized()
-    out = (elbow - shoulder) - way * (elbow - shoulder).dot(way)
+    out = across_line(way, pole or elbow - shoulder)
     along = (a * a - b * b + reach * reach) / (2 * reach)
-    out.normalize()
     if swing:
         aside = way.cross(out)
         out = out * math.cos(math.radians(swing)) \
@@ -316,7 +339,20 @@ def own_name(ual):
     return who + OWN[what]
 
 
-def onto(source, out, settle=False):
+def eased(low, high, value):
+    part = min(max((value - low) / (high - low), 0.0), 1.0)
+    return part * part * (3 - 2 * part)
+
+
+def nearness(now, side, wrist):
+    """How much a hand lies on its thigh: 1 seated with the hand by its place, 0 standing or lifted."""
+    hip, knee = (now["%s_%s" % (b, side)].translation for b in ("thigh", "calf"))
+    level = 1.0 - abs((knee - hip).normalized().z)
+    off = (now["hand_" + side].translation - wrist).length / ((knee - hip).length / THIGH)
+    return eased(RISING, SEATED, level) * (1.0 - eased(NEAR, FAR, off))
+
+
+def onto(source, out, settle=False, near=False, lands=False):
     """A clip already made on a twin's own rig, with its hands laid on the thighs."""
     name = os.path.splitext(os.path.basename(source))[0] + "_Thigh"
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -339,15 +375,18 @@ def onto(source, out, settle=False):
         seconds, length = (frame - first) / FPS, (last - first) / FPS
         for s in ("l", "r"):
             wrist, turn = lap(now, rest, s, seconds, length)
-            if settle:
-                part = min(max((seconds - (length - SETTLE_FROM)) / (SETTLE_FROM - SETTLE_BY), 0), 1)
-                part = part * part * (3 - 2 * part)
+            if settle or near:
+                part = nearness(now, s, wrist) if near \
+                    else eased(length - SETTLE_FROM, length - SETTLE_BY, seconds)
+                landing = eased(length - LAND_FROM, length - LAND_BY, seconds) if lands else 0.0
+                over = math.sin(landing * math.pi) * LAND_OVER * (1 - part)
+                part = 1 - (1 - part) * (1 - landing)
                 if part == 0:
                     continue
                 own = now["hand_" + s]
-                wrist = own.translation.lerp(wrist, part)
+                wrist = own.translation.lerp(wrist, part) + Vector((0, 0, over))
                 turn = own.to_quaternion().slerp(turn, part)
-            keep_hand(now, s, wrist, turn)
+            keep_hand(now, s, wrist, turn, pole=easy_elbow(now, s, part) if near else None)
         posed = dict(base)
         for ual, n in called.items():
             if ual.split("_")[0] in ("upperarm", "lowerarm", "hand"):
@@ -397,7 +436,7 @@ def main():
     source, out = os.path.abspath(words[0]), os.path.abspath(words[1])
     os.makedirs(out, exist_ok=True)
     if "--onto" in words:
-        onto(source, out, "--settle" in words)
+        onto(source, out, "--settle" in words, "--near" in words, "--lands" in words)
         return
     for name in words[2:] or CLIPS:
         make(name, source, out)

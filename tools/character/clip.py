@@ -1,7 +1,7 @@
 """The animation artist (#426): a new body clip for an approved character, judged before it counts.
 
     python tools/character/clip.py add NAME CLIP SOURCE [--take=ANIM] [--kind=KIND] [--travels]
-                                                  [--jump-ok=REASON]
+                                                  [--jump-ok=REASON] [--still-ok=REASON]
     python tools/character/clip.py list NAME
     python tools/character/clip.py watch NAME NNN
     python tools/character/clip.py approve NAME NNN [--expect=REVISION] [--replace]
@@ -26,7 +26,9 @@ as they were.
 
 Every joint is also read on every frame (tools/anim/motion.py, #1006): one that jumps in a single
 frame fails the candidate. --jump-ok says why a jump is meant (a mechanical doll, say); the
-reason is kept in source.json and shown with the checks.
+reason is kept in source.json and shown with the checks. --still-ok does the same for a clip
+that only breathes (somebody sitting with their hands in their lap). One that does not move at
+all still fails: that is a file that never reached the skeleton.
 
 The numbers and what they mean are in docs/characters.md ("Animating a character") and the
 animation-artist skill. The checks themselves are scripts/art/clip_check.gd.
@@ -48,6 +50,8 @@ CLIP_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 MEASURE = "res://scenes/tools/clip_measure.tscn"
 COMPARE = "res://scenes/tools/character_compare.tscn"
 FRAMES = 8
+# The least a body that is only breathing moves, in metres.
+BREATHES = 0.003
 _BLOCK = r"(?ms)^%s = Dictionary\[StringName, String\]\(\{\s*(.*?)\s*\}\)$"
 
 
@@ -215,6 +219,13 @@ def flow_checks(notes, jump_ok=None):
     return out or [{"level": "ok", "what": "No joint jumps, freezes or skates", "fix": ""}]
 
 
+def excuse_stillness(checks, travel, still_ok=None):
+    """The body checks, with one that barely moves let through for a reason, if it moves at all."""
+    return [dict(each, level="warn", what="%s (meant: %s)" % (each["what"], still_ok))
+            if still_ok and each["level"] == "fail" and each["what"].startswith("It moves the body")
+            and travel >= BREATHES else each for each in checks]
+
+
 def take_sheet(parts, clip, evidence):
     """The character in the clip at FRAMES moments, laid out as one sheet. Not headless."""
     import tempfile
@@ -244,7 +255,7 @@ def approved_ready(name):
     return cast, C.revision_of(approved)
 
 
-def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None):
+def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None, still_ok=None):
     if not CLIP_NAME.match(clip):
         raise C.Stop("a clip's name is letters, digits and underscores, starting with a letter: %r" % clip)
     if not os.path.isfile(source):
@@ -261,7 +272,8 @@ def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None):
     # From here the folder is kept whatever happens: a failed candidate is for looking at, and
     # `approve` refuses it (no checks.json) until it is built again.
     C.write_json(C.at(folder + "/source.json"), {
-        "clip": clip, "take": take or "", "kind": kind, "travels": travels, "jump_ok": jump_ok or "", "source": os.path.abspath(source),
+        "clip": clip, "take": take or "", "kind": kind, "travels": travels, "jump_ok": jump_ok or "",
+        "still_ok": still_ok or "", "source": os.path.abspath(source),
         "source_sha": C.sha(source)[:16], "character": character,
         "built": datetime.datetime.now().isoformat(timespec="seconds")})
     to_glb(source, folder + "/clip.glb")
@@ -269,7 +281,7 @@ def add(name, clip, source, take=None, kind=None, travels=False, jump_ok=None):
     parts = folder + "/parts.tres"
     write_text(C.at(parts), with_clip(read_text(C.at(cast)), clip, res(folder + "/clip.glb"), take))
     found = measure_clip(parts, clip, travels)
-    checks = list(found.get("checks", []))
+    checks = excuse_stillness(list(found.get("checks", [])), found.get("travel", 0.0), still_ok)
     animations = found.get("animations", [])
     # The clip's name inside its file, written down so it still plays if the file gains another.
     if not take and len(animations) == 1:
@@ -422,7 +434,7 @@ def main(words):
     try:
         if command == "add" and len(rest) == 3:
             add(*rest, take=valued.get("--take"), kind=valued.get("--kind"), travels="--travels" in flags,
-                jump_ok=valued.get("--jump-ok"))
+                jump_ok=valued.get("--jump-ok"), still_ok=valued.get("--still-ok"))
         elif command == "list" and len(rest) == 1:
             listing(rest[0])
         elif command == "watch" and len(rest) == 2:
