@@ -95,31 +95,34 @@ Two buttons work the thing in front of you, as in Stardew Valley (#207):
 
 Every object follows these, so new ones need no new buttons.
 
+**The controller is laid out as one thing (#1061):** the right trigger does, the left trigger targets or aims. So the right trigger uses whatever is in hand: the knife, the net (hold, let go to scoop), a throw (hold for further), toys, food, putting things down, chopping and firing the launchers. In a duel: left trigger locks on, right trigger cuts, Y raises the pan, X dodges. A pull of a trigger counts as one press (`scripts/input/pad_press.gd`); new code reading one of these actions from an event uses `PadPress.pressed`.
+
 **Teaching the controls (#997):** walking and looking are named when you first get your feet. Nell's map, changing what you hold and running are each named above the toolbar the first time they would help, one at a time, never during talk, and never again once you have used them; one you ignore rests while the others have their turn, and stops after three showings until you next come in by the title screen (loading from inside the game, as after a lost fight, doesn't bring it back). Running isn't mentioned while the noise meter has something to creep up on (`ui/control_lessons.gd`; what you have learnt is remembered in the save).
 
-**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names Xbox buttons (`[X]`, `[B]`) until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names Xbox buttons (`[X]`, `[RT]`) until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
 
 | Action | Keyboard / mouse | Controller (Xbox naming) | Does |
 |---|---|---|---|
 | Move | WASD / arrows | Left stick | Walk, relative to the camera |
 | Jump | Space | A | Tap to hop or hold for a full jump. In a conversation these buttons still advance the line or choose a reply. |
 | Camera | Mouse | Right stick | Orbit the free camera |
-| Zoom the camera | Mouse wheel | Y | Y steps through near, middle and far |
+| Zoom the camera | Mouse wheel | Click the right stick | Each click steps through near, middle and far |
 | Interact | E / right click | X | Pick up, take, open, ring, talk, gather. In a conversation: next line, or pick the reply. Chopping: stop |
 | Move (in a conversation) | W and S / arrows | Left stick or D-pad | Move between replies |
 | Skip a cutscene | Hold Tab | Hold Start | Held for a second, runs the cutscene to its end |
-| Use | F / left click | B | Use what you hold on what you face: put it down or in, fill, set out; the knife starts chopping, and each press is a cut. Esc also stops chopping |
+| Use | F / left click | Right trigger | Use what you hold on what you face: put it down or in, fill, set out; the knife starts chopping, and each press is a cut. Esc also stops chopping |
 | Select toolbar slot | 1–9, 0, -, = / scroll | Bumpers (cycle) | Choose what you hold |
-| Use (knife in hand, nothing in front) | F / left click | B | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
+| Use (knife in hand, nothing in front) | F / left click | Right trigger | Cut with the knife: taps chain chop, slice, cleave; hold to charge and let go to fillet |
 | Interact (nothing to use) | E / right click | X | Dodge. Locked on: sidehop (left/right), backflip (back or no direction), roll (forward). Not locked on: roll the way you walk |
-| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face |
-| Sprint (hold) | Shift | Click the left stick | Run: 1.6 times as fast as the jog, about 5.6 m/s |
-| Parry | R | Right trigger | Raise the frying pan for a moment, if you carry one |
+| Lock-on (press) | Q / middle click | Left trigger | Face and circle the nearest creature; with none near, look the way you face. With the chain launchers in hand it takes aim instead |
+| Sprint (hold) | Shift | Hold B | Run: 1.6 times as fast as the jog, about 5.6 m/s |
+| Sneak | C | Click the left stick (or ease it gently) | Crouch and creep; click again to stand |
+| Parry | R | Y | Raise the frying pan for a moment, if you carry one |
 | Local map at home | M | Select / View | Open or close the map while exploring. Pan with movement or drag, zoom with the wheel or bumpers, centre with Space or A and close with Esc or B. |
 | Show the HUD | H | D-pad up | Bring back the hearts, coins, toolbar and what to do next for a moment. |
 | Journal at home | J | Y on the map | Read the twins' journal. View still opens the journal aboard ship. |
 | Lean in to read (journal held up) | Space / scroll | A | Bring the handwritten journal close and hold it back again (#720). Close up, movement looks over the spread: left and right go to the other page first, then turn it; up and down go to the top or the foot of the page. |
-| Pocket flute | P | Click the right stick | Play on foot after borrowing the flute. |
+| Pocket flute | P | D-pad down | Play on foot after borrowing the flute. |
 | Fullscreen | F11 / Alt+Enter | Settings, then Fullscreen | Switch between fullscreen and a window |
 | Pause | Esc | Start | Open or close the pause screen |
 | Quick save | F5 | Voyage, then Quick save | Save where you stand, over the last quick save |

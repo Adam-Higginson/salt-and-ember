@@ -65,15 +65,15 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_released("use_tool") and _aiming:
+	if PadPress.released(event, &"use_tool") and _aiming:
 		get_viewport().set_input_as_handled()
 		throw()
-	elif event.is_action_pressed("use_tool") and can_throw() \
+	elif PadPress.pressed(event, &"use_tool") and can_throw() \
 			and InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		get_viewport().set_input_as_handled()
 		_aiming = true
 		_held = 0.0
-	elif event.is_action_pressed("use_tool") and _knife_is_blocked() \
+	elif PadPress.pressed(event, &"use_tool") and _knife_is_blocked() \
 			and InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		get_viewport().set_input_as_handled()
 		_duellist.press_knife()

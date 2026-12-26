@@ -114,7 +114,7 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 **What's built (#862): Nell asks for three things.** A playtest found people leaving Nell's lost: the ask was buried in stories, a cleaning job, a chest to open and money to earn. Now it is one short conversation, under 100 words. Supper wants a herring (from Tom), spice (Jo has it) and Gran's own wild thyme ("ask the bees"). Since #1029 the herring is earned with Tom's crab pots.
 
 - **What you leave with:** Nell's island map with all three places and the ways to them marked, and the journal, open at Clem's list.
-- **On the step** Clem comes out after you and points at each place in turn, once. None can be seen from the step itself, so the view goes to each (the shots `way_to_toms`, `way_to_jos` and `way_to_the_bees` in `home_waters.tscn`). Clem says to start with Tom, who lends you the chain launchers (#1029; see [the-free-hour.md](the-free-hour.md)).
+- **On the step** Clem comes out after you and points at each place in turn, once. None can be seen from the step itself, so the view goes to each (the shots `way_to_toms`, `way_to_jos` and `way_to_the_bees` in `home_waters.tscn`). Clem ends on the bees and leads you there. Tom lends you the chain launchers (#1029; see [the-free-hour.md](the-free-hour.md)).
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order.** Tom wants his crab pots in before he hands over the herring, and Jo sells the spice for four coins (a shop's **Errand** plays what they say before you can browse). Jo adds the lamp for the wood.
 - **Buying the fish or catching it was tried and dropped (#1029):** the herring has one way, so that everybody learns the launchers.

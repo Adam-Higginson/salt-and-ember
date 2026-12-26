@@ -41,8 +41,8 @@ const STAIR_DODGE_PACE: float = 0.45
 ## Moving speed in metres per second: a gentle jog, the same aboard and
 ## ashore. A half-pushed stick goes at half of it.
 @export var speed: float = 3.5
-## How many times faster you go while holding sprint (Shift, or clicking the
-## left stick in).
+## How many times faster you go while holding sprint (Shift, or B on a
+## controller).
 @export var sprint_factor: float = 1.6
 ## How fast the model turns to face the way you walk, in degrees per second.
 @export var turn_speed: float = 960.0
