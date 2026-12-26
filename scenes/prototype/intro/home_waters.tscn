@@ -1661,6 +1661,10 @@ script = ExtResource("807_promise")
 editor_description = "Just inside Nell's front door, past the frame: where your twin walks to, and is hidden, going in (nells_door.dlg). It faces into the cottage (this marker's -Z)."
 transform = Transform3D(-0.8192, 0, -0.5735, 0, 1, 0, 0.5735, 0, -0.8192, -22.97, 14.96, 35.47)
 
+[node name="NellsThreshold" type="Marker3D" parent="." groups=["marks"]]
+editor_description = "Nell's doorstep, just short of the doorway: where the screen darkens as your twin goes in (nells_door.dlg)."
+position = Vector3(-24.35, 14.96, 33.25)
+
 [node name="NellsStep" parent="." node_paths=PackedStringArray("company") instance=ExtResource("139_story_trigger")]
 editor_description = "Nell's step: once your twin has led you here from the bench, walking in plays nells_door.dlg (they turn to you, say let's go inside, and go in). Only while you're following them, before they ask you about supper."
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.95, 14.3, 32.24)

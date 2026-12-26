@@ -12,9 +12,12 @@
 @face twin player
 @wait 0.4
 twin: Let's go inside.
-@walk twin nells_door
+# No further than the step: past the frame they would pass behind the picture of
+# the room in the doorway and fade out of sight.
+@walk twin nells_threshold
+@fade out 0.35
 @hide twin
-@wait 0.4
 # Leave you looking at the open way in, not out to sea.
 @face player nells_door
-@shot behind
+@shot behind cut
+@fade in 0.35
