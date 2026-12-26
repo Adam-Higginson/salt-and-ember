@@ -72,7 +72,7 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## Scale direct highlights on the whole model without changing shared materials.
 @export_range(0.0, 1.0) var surface_gloss: float = 1.0
 ## Forearm lift in degrees for the seated clips at the supper table (Bench_). The Sitting_ clips
-## and the ones ending in _Thigh lay their own hands on the thighs.
+## and the ones ending in _Thigh or _Lap lay their own hands on the thighs.
 @export_range(0.0, 20.0) var seated_lift: float = 0.0
 ## How far apart the ankles are when seated, in metres. The seated clips were made with the
 ## feet twice as wide as the knees. Zero leaves them as they were made.
