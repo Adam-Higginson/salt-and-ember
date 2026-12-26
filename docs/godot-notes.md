@@ -1330,3 +1330,7 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 **In the editor, tick it before you change anything inside.** The tick is the only thing that makes Godot keep the change. Once a placed scene is editable, a save also writes down every value that differs from how the inner scene's file stores it, even one that is equal when loaded (a hand-written `position` line against the `transform` Godot compares). That pins the inner scene's layout in the outer scene, so a later change inside the inner scene wouldn't reach it. Keep scenes that are placed this way saved by Godot (`rowboat.tscn` was, in #410), not hand-written.
 
 **The files we write as text are guarded.** `tests/scenes/editable_children_test.gd` reads every scene's text and fails, naming the scene and the exact line to add, when one changes something inside a placed scene without the line. Add the line at the end of the file; no editor needed.
+
+## SubViewports and the render scale (#1060)
+
+**A view you make yourself takes the project's render scale.** `rendering/scaling_3d/scale` (150% here) isn't only for the game's own picture: every new `SubViewport` starts with it, and draws its 3D that much bigger than its `size`. Set `scaling_3d_scale` on it on purpose. The held journal didn't, and was drawn at six times the screen's pixels (with a size that was also too big).
