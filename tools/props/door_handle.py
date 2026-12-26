@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit
 
 OUT, DOOR = sys.argv[sys.argv.index("--") + 1:]
-IRON, BRASS, BRIGHT = kit.hexed("4a3f4e"), kit.hexed("d9953c"), kit.hexed("ffe39a")
+IRON, BRASS, BRIGHT = kit.hexed("4a3f4e"), kit.hexed("d9953c"), kit.hexed("eeb14c")
 ACROSS, THICK, HANG = 0.055, 0.0125, 0.055
 # The plate's outline, right half, from the top point down: (across, up) from the
 # ring's middle. It hangs lower and wider than it needs to for the ring, to sit
@@ -86,8 +86,7 @@ def ring():
         low = max(0, -p.z / ACROSS - .4) * 1.6
         if low <= .05:
             return 1.0
-        return tuple(a + (b - a) * min(1, low) for a, b in zip((1, 1, 1),
-                (BRIGHT[0] / BRASS[0], BRIGHT[1] / BRASS[1], BRIGHT[2] / BRASS[2])))
+        return tuple(a + (b - a) * min(1, low) for a, b in zip(BRASS, BRIGHT))
     kit.paint(ob, .14, 30, worn)
     return ob
 
