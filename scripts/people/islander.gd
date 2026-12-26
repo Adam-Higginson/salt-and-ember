@@ -48,7 +48,7 @@ const STOOP: StringName = &"Stoop"
 const REACH: StringName = &"Reach"
 const LOW: float = 0.85
 const HIGH: float = 1.05
-const GETS_THERE: Dictionary[StringName, float] = {LEAN: 0.45, STOOP: 0.76, REACH: 0.5}
+const GETS_THERE: Dictionary[StringName, float] = {LEAN: 0.45, STOOP: 0.76, REACH: 0.62}
 ## They face a thing before they reach for it, to within this, in radians.
 const FACED: float = 0.05
 ## How long they take to straighten up once a thing is back, in seconds.
@@ -62,6 +62,9 @@ const HURRY: float = 2.3
 const STEADY_SECONDS: float = 0.45
 ## How near a thing has to be for them to pick it up, in metres.
 const ARMS_REACH: float = 1.2
+## How far from where they stand a thing's handle may lie, over the ground, for the hand
+## to really get to it, in metres.
+const TOUCHES: float = 0.72
 
 ## The person this is the routine of: the parent, found if unset.
 @export var crewmate: Crewmate
@@ -453,8 +456,11 @@ func _turn_to_it() -> void:
 	var before: float = crewmate.facing
 	var turns: int = crewmate.turns
 	crewmate.face_towards(_about)
-	if absf(angle_difference(before, crewmate.facing)) < 0.001:
-		crewmate.turns = turns
+	# Somebody just arrived is still coming round to the way their stop faces, so the
+	# way to the thing goes on changing: they'd be carried past it.
+	if absf(angle_difference(before, crewmate.facing)) >= 0.001:
+		return
+	crewmate.turns = turns
 	if crewmate.has_turned(FACED):
 		var next: Callable = _next_move
 		_next_move = Callable()

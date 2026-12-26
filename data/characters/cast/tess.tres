@@ -21,7 +21,8 @@ left_arm_room = Dictionary[StringName, Vector3]({
 &"Talk_with_Right_Hand_Open": Vector3(12, 0, 0),
 &"Talk_with_Left_Hand_Raised": Vector3(15, 0, 20),
 &"React_Hit": Vector3(0, 24, 0),
-&"React_Wow": Vector3(0, 24, 0)
+&"React_Wow": Vector3(0, 24, 0),
+&"Stoop": Vector3(7, 24, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
 &"Take_Up": Vector3(15, 0, 0),
@@ -33,10 +34,13 @@ right_arm_room = Dictionary[StringName, Vector3]({
 &"React_Flinch": Vector3(2, 0, 0),
 &"React_Duck": Vector3(2, 0, 0),
 &"React_Hit": Vector3(7, 0, -2),
-&"React_Wow": Vector3(2, 24, 0)
+&"React_Wow": Vector3(2, 24, 0),
+&"Stoop": Vector3(2, 0, 0)
 })
 whole = "res://assets/third_party/characters/tess/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
+&"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",

@@ -36,8 +36,9 @@ var radius: float = 0.015
 ## What is held, moved to stay in the hand while this hand leads.
 var thing: Node3D
 var leads: bool = false
-## How far the thing has come from where it lay to the leading hand: below 1 for
-## something the arm couldn't quite get to, which would jump the rest of the way.
+## How far the leading hand has brought the thing from where it lies ([member
+## lifted_from]) to where the animation carries it: 0 to 1, or back again to put it
+## down. In between, the hand goes along that way with the thing in it.
 var gathered: float = 1.0
 ## Something the closed hand takes along while its arm goes on reaching for
 ## [member handle], and where its handle is on it, in its own space.
@@ -68,6 +69,8 @@ var thumb_on: float = -1.0
 
 ## Where the handle lies in the hand bone's own space.
 var _lies: Transform3D = Transform3D.IDENTITY
+## Where the handle should be on that way.
+var _on_the_way: Transform3D = Transform3D.IDENTITY
 ## Halfway between the closed thumb and first fingertips, in the hand bone's space.
 var _pinch: Vector3 = Vector3.ZERO
 ## How each finger bone turns from its rest, by its index.
@@ -160,10 +163,14 @@ func _aim() -> bool:
 	var goal: Transform3D = handle.global_transform.orthonormalized()
 	if walks:
 		goal = _upright()
-		if gathered < 1.0 and is_instance_valid(thing):
-			var lay: Transform3D = lifted_from * thing.global_transform.affine_inverse() \
-					* handle.global_transform
-			goal = lay.orthonormalized().interpolate_with(goal, gathered)
+	elif leads:
+		goal = handle_in_hand()
+		if hangs and is_instance_valid(thing):
+			goal = _hung(goal, _from_handle().basis.orthonormalized().inverse() * Vector3.UP)
+	if leads and gathered < 1.0 and is_instance_valid(thing):
+		var lay: Transform3D = lifted_from * _from_handle()
+		goal = lay.orthonormalized().interpolate_with(goal, gathered)
+	_on_the_way = goal
 	var wrist: Transform3D = goal * grown.affine_inverse()
 	wrist_basis = wrist.basis
 	target = wrist.origin
@@ -203,14 +210,20 @@ func _close(rig: Skeleton3D) -> void:
 	if is_instance_valid(carries):
 		carries.global_transform = handle_in_hand() * carries_at.affine_inverse()
 	if leads and is_instance_valid(thing) and is_instance_valid(handle):
-		var from_handle: Transform3D = thing.global_transform.affine_inverse() \
-				* handle.global_transform
+		var from_handle: Transform3D = _from_handle()
 		var held: Transform3D = handle_in_hand()
 		if hangs:
 			held = _hung(held, from_handle.basis.orthonormalized().inverse() * Vector3.UP)
-		var there: Transform3D = held * from_handle.orthonormalized().affine_inverse()
-		thing.global_transform = there if gathered >= 1.0 \
-				else lifted_from.interpolate_with(there, gathered)
+		# It stays in a hand that falls behind, until it's all but where it lies: only
+		# what the arm can't reach even then parts the two.
+		if gathered < 1.0:
+			held = held.interpolate_with(_on_the_way, pow(1.0 - gathered, 4.0))
+		thing.global_transform = held * from_handle.orthonormalized().affine_inverse()
+
+
+# Where the handle is on the thing, in the thing's own space.
+func _from_handle() -> Transform3D:
+	return thing.global_transform.affine_inverse() * handle.global_transform
 
 
 # [param held] turned about the handle's own length until [param top], the thing's

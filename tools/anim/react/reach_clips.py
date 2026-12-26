@@ -41,11 +41,14 @@ def stoop(_style):
 
 
 def lean(_style):
-    return [at(0), at(.12, dict(nod=5)),
-            at(.46, dict(side=.012, back=-.055, up=-.012, bend=9, turn=18, tilt=-2, nod=6)),
-            at(.66, dict(back=-.060, bend=10, turn=19)),
-            at(1.05, dict(side=-.004, back=-.005, up=-.002, bend=1, turn=2, tilt=0, nod=1)),
-            at(1.25, STILL), at(1.35)]
+    # Over a doorstep they can't stand on: folded at the hips with that shoulder leading, the
+    # weight on the balls of the feet, and pushed back upright by the legs.
+    return [at(0), at(.12, dict(nod=6)),
+            at(.58, dict(side=.015, back=-.035, up=-.035, hinge=18, bend=20, turn=27, tilt=-4, nod=2)),
+            at(.78, dict(back=-.038, hinge=19, bend=21, turn=28)),
+            at(1.12, dict(side=.004, back=-.012, up=-.012, hinge=6, bend=8, turn=9, tilt=-1, nod=3)),
+            at(1.42, dict(side=-.003, back=0, up=-.002, hinge=0, bend=1, turn=1, tilt=0, nod=1)),
+            at(1.60, STILL), at(1.70)]
 
 
 CLIPS = {"Stoop": stoop, "Reach": lean}
