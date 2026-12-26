@@ -371,7 +371,7 @@ func _process(delta: float) -> void:
 	# A table or a hook has his weight only while he's on it.
 	_spirit.set_down = adrift.is_under_way() or not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
-	_news.show_if(free and hud.wants_play_parts())
+	_news.show_if(free and hud.wants_play_parts(), player)
 	guide.enabled = free and _is(ABOARD)
 	_say_what_waited()
 	if free:
@@ -379,7 +379,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not running or _in_a_scene() or not player.controls_enabled or climb.is_climbing():
+	if not running or _in_a_scene() or not player.controls_enabled or climb.is_climbing() \
+			or ViewButton.is_raw(event):
 		return
 	var at_recipes: bool = event is InputEventKey and event.is_action_pressed(&"journal_recipes")
 	if (at_recipes or event.is_action_pressed(&"journal")) \

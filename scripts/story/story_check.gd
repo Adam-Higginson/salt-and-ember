@@ -652,7 +652,7 @@ func _check_name(step: DialogueStep, place: String) -> void:
 	if step.kind == DialogueStep.Kind.CUE:
 		words = " ".join(step.args)
 		if not NAMING_CUES.has(String(step.cue)) and (words.contains(PlayerName.TOKEN)
-				or words.contains("{button:")):
+				or words.contains("{button:") or words.contains("{press:")):
 			_add(Severity.ERROR, &"syntax", place,
 					"@%s doesn't fill in %s or a button: only lines, replies and @say do"
 					% [step.cue, PlayerName.TOKEN])

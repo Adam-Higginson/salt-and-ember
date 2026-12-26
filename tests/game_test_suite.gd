@@ -41,6 +41,7 @@ func _init() -> void:
 	GameSettings.path = ""
 	GameSettings.restore_defaults()
 	InputGlyphs.reset()
+	ViewButton.reset()
 	# A flow's cover lifts after one frame, however busy the machine, so a
 	# test's waits come out the same every run. FrameSettle's own tests turn
 	# the wait back on (#675).
@@ -240,6 +241,20 @@ func walk_to_3d(runner: GdUnitSceneRunner, player: Player3D, target: Vector3,
 func press(runner: GdUnitSceneRunner, action: String) -> void:
 	runner.simulate_action_pressed(action)
 	await physics_ticks(runner, 2)
+
+
+## Taps the controller's View button, or holds it past [constant ViewButton.HOLD_SECONDS].
+## It goes in at the window, which is where [ViewButton] listens.
+func view_button(held: bool = false) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventJoypadButton = InputEventJoypadButton.new()
+		event.button_index = JOY_BUTTON_BACK
+		event.pressed = pressed
+		get_tree().root.window_input.emit(event)
+		for i: int in 40 if held and pressed else 3:
+			await get_tree().physics_frame
+	for i: int in 3:
+		await get_tree().process_frame
 
 
 ## Brings [param person] in through the restaurant's door to [param table]'s
