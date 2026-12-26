@@ -104,15 +104,20 @@ func bell_count() -> int:
 ## Rings [param count] strikes, [param gap] seconds apart (the sundown peal's
 ## gap by default), the bells taking turns. Emits [signal struck] for each and
 ## [signal rang] at the end. Does nothing if a ring is already under way.
-func ring(count: int = 1, gap: float = -1.0) -> void:
+## With a [param beat], each strike waits for it instead of for the gap: whoever
+## has the rope says when the clapper falls.
+func ring(count: int = 1, gap: float = -1.0, beat: Callable = Callable()) -> void:
 	if _ringing or count <= 0 or bell_count() == 0:
 		return
 	_ringing = true
 	var step: float = peal_gap if gap < 0.0 else gap
 	for i: int in count:
+		if beat.is_valid():
+			await beat.call()
 		strike(i % bell_count())
 		struck.emit(i)
-		await get_tree().create_timer(step, false).timeout
+		if not beat.is_valid():
+			await get_tree().create_timer(step, false).timeout
 	_ringing = false
 	rang.emit(count)
 
