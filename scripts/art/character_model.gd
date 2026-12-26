@@ -2676,6 +2676,15 @@ static func _close_loop(clip: Animation, seconds: float) -> void:
 						value.slerp(first, smoothstep(0.0, 1.0, 1.0 - left / seconds)))
 
 
+# The same for the hips' sway, which starts at nothing.
+static func _close_sway(sway: Array[Transform3D], seconds: float) -> void:
+	var frames: int = ceili(seconds * SWAY_FPS)
+	for i: int in mini(frames, sway.size()):
+		var at: int = sway.size() - 1 - i
+		sway[at] = sway[at].interpolate_with(Transform3D.IDENTITY,
+				smoothstep(0.0, 1.0, 1.0 - float(i) / frames))
+
+
 # How far a clip's hips have gone from its first frame, frame by frame at 30 a second, in shares
 # of the hips' height. Empty for one that keeps them still.
 static func _hip_sway(clip: Animation) -> Array[Transform3D]:
@@ -2938,9 +2947,11 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if library.has_animation(move):
 				var pulled: Animation = library.get_animation(move)
 				var bob: Array[Transform3D] = _hip_sway(pulled)
+				# It was made to be played once: ringing goes round it. The hips come back
+				# before the legs are fitted under them, so the boots stay put.
+				_close_sway(bob, LOOP_CLOSE_SECONDS)
 				_stand_under(pulled, library.get_animation(&"Idle"), false)
 				_sway_over(pulled, bob, skeleton)
-				# It was made to be played once: ringing goes round it.
 				_close_loop(pulled, LOOP_CLOSE_SECONDS)
 	if library.has_animation(&"Idle"):
 		for move: StringName in library.get_animation_list():

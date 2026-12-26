@@ -43,11 +43,11 @@ const BELL_TOWER_GROUP: StringName = &"bell_tower"
 ## Seconds the bell-ringer has to get back to the rope before the bells ring anyway.
 const BACK_AT_THE_ROPE: float = 5.0
 ## Seconds past a peal's length before it's taken as rung whatever the tower says.
+const PEAL_GRACE: float = 2.0
 ## Seconds into Pull_Rope at which the hands are lowest and the clapper strikes.
 const PULL_BOTTOM: float = 0.93
 ## The longest a strike waits for a pull, a little over the clip's length.
 const PULL_PATIENCE: float = 3.5
-const PEAL_GRACE: float = 2.0
 
 ## The walk ashore: the player, the conversation, the boat, and whether
 ## you're on foot yet.
@@ -182,8 +182,8 @@ func ring_bells() -> void:
 		# Wait while it rings. Never for longer than the peal should take, since
 		# the stew waits on these bells.
 		var waited: float = 0.0
-		while tower.is_ringing() \
-				and waited < bell_strikes * maxf(tower.peal_gap, PULL_PATIENCE) + PEAL_GRACE:
+		var each: float = PULL_PATIENCE if puller != null else tower.peal_gap
+		while tower.is_ringing() and waited < bell_strikes * each + PEAL_GRACE:
 			await get_tree().create_timer(0.1, false).timeout
 			waited += 0.1
 		# Let the rope back up before he lets go.
