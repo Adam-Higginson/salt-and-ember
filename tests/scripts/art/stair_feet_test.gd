@@ -134,6 +134,75 @@ func test_what_one_flight_left_behind_is_forgotten_by_the_next() -> void:
 	_stop()
 
 
+# A heel kicked up behind, then put on a tread below: the knee comes round to
+# the front with the leg, and never stops out at the side on the way.
+func test_a_knee_turns_with_its_leg_on_a_gentle_flight() -> void:
+	var feet: StairFeet = _bare_feet()
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var last: Vector3 = Vector3.ZERO
+	for tenth: int in 11:
+		# The shin swings up behind until the ankle is higher than the hip.
+		var behind: float = lerpf(0.1, 1.75, tenth / 10.0)
+		var ankle: Vector3 = Vector3(0.0, -cos(behind), sin(behind)) * 0.3
+		# The knee is a little out to the side, as a girl's or a boy's is.
+		var front: Vector3 = Vector3(0.0, -sin(behind), -cos(behind))
+		var knee: Vector3 = ankle * 0.5 + front * 0.2 + Vector3.RIGHT * 0.04
+		var way: Vector3 = feet.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		way = way.normalized()
+		assert_float(way.dot(Vector3.FORWARD)).override_failure_message(
+				"The heel %.0f degrees up behind: the knee points %s" % [rad_to_deg(behind), way]) \
+				.is_greater(0.9)
+		if tenth > 0:
+			assert_float(rad_to_deg(way.angle_to(last))).is_less(10.0)
+		last = way
+
+
+# The last hair of a leg's length swings the knee a long way, and snaps it.
+func test_a_swinging_leg_creeps_towards_straight_on_a_gentle_flight() -> void:
+	var feet: StairFeet = _bare_feet()
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var leg: float = 0.6
+	var was: float = 0.0
+	for hundredth: int in range(60, 130):
+		var asked: Vector3 = Vector3.DOWN * leg * hundredth / 100.0
+		var got: Vector3 = feet.call("_within_easy_reach", rig, 0, asked)
+		assert_float(got.length()).is_less(leg * StairFeet.EASY_MOST + 0.0001)
+		assert_float(got.length()).is_greater_equal(was)
+		if hundredth / 100.0 <= StairFeet.EASY:
+			assert_vector(got).is_equal_approx(asked, Vector3.ONE * 0.0001)
+		was = got.length()
+
+
+# The stairs' hold on two plain legs over garden steps: no art, so it's checked
+# everywhere.
+func _bare_feet() -> StairFeet:
+	var rig: Skeleton3D = Skeleton3D.new()
+	add_child(rig)
+	auto_free(rig)
+	var feet: StairFeet = StairFeet.new()
+	for side: String in ["Left", "Right"]:
+		var above: int = -1
+		for part: String in ["UpperLeg", "LowerLeg", "Foot"]:
+			var bone: int = rig.add_bone(side + part)
+			rig.set_bone_parent(bone, above)
+			rig.set_bone_rest(bone, Transform3D(Basis.IDENTITY,
+					Vector3.ZERO if above < 0 else Vector3.DOWN * 0.3))
+			feet.legs.append(bone)
+			above = bone
+	rig.reset_bone_poses()
+	var body: Node3D = Node3D.new()
+	add_child(body)
+	auto_free(body)
+	feet.body = body
+	var flight: StairFlight = StairFlight.new()
+	auto_free(flight)
+	flight.step_height = 0.17
+	flight.step_depth = 0.46
+	feet.gait.flight = flight
+	rig.add_child(feet)
+	return feet
+
+
 # Coming down, the toe is under the heel as a boot lands; going up, as it leaves.
 func _check_the_toes(down: bool, sprinting: bool) -> void:
 	var was: Array[bool] = [_feet.gait.feet[0].down, _feet.gait.feet[1].down]

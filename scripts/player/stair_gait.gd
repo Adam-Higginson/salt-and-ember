@@ -41,6 +41,9 @@ const RUN_RHYTHM: float = 4.6
 ## far a landing may be out of the way they're going now, in metres.
 const REACH: float = 0.69
 const ASTRAY: float = 0.3
+## Flights flatter than this, in degrees, are gentle: a step reaches far ahead
+## as well as down. A cottage's and a ship's are steeper.
+const GENTLE: float = 30.0
 
 
 class Foot:
@@ -152,7 +155,7 @@ func _rise(foot: Foot) -> float:
 		return smoothstep(0.0, 0.7, foot.through)
 	# Running down a gentle flight it drops sooner, or it passes under the hips
 	# folded right up and the knee whips it out to land.
-	var sooner: bool = _hurried and flight.steepness() < 30.0
+	var sooner: bool = _hurried and flight.steepness() < GENTLE
 	return smoothstep(0.1 if sooner else 0.3, 1.0, foot.through)
 
 
