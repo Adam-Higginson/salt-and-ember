@@ -256,6 +256,57 @@ func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
 
 
+func test_a_sprint_has_its_own_run_once_they_are_up_to_speed() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn",
+			FIXTURES + "sprint.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var flat_out: float = player.speed * player.sprint_factor
+
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))) \
+			.override_failure_message("Not holding sprint, so it is a run.").is_equal("Jog_Fwd")
+
+	runner.simulate_action_press("sprint")
+	await await_idle_frame()
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Sprint")
+	assert_float(model.stride_speed()).is_greater(model._run_stride_speed)
+	player.travel = Vector3(0.0, 0.0, -player.speed * 1.05)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))) \
+			.override_failure_message("Still picking up speed.").is_equal("Jog_Fwd")
+	# Whoever has no sprint of their own runs faster, as before.
+	model._sprint_stride_speed = 0.0
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Jog_Fwd")
+	runner.simulate_action_release("sprint")
+	await await_idle_frame()
+
+
+func test_a_change_of_pace_carries_on_with_the_same_foot_down() -> void:
+	# It used to start the next clip from its beginning, whichever foot was down.
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	model._foot_down[&"Walk"] = 0.1
+	model._foot_down[&"Jog_Fwd"] = 0.8
+
+	player.speed = 2.0
+	model.play(CharacterModel.Pose.WALK)
+	model._animator.seek(0.4 * model._animator.current_animation_length)
+	player.speed = 5.0
+	model.play(CharacterModel.Pose.WALK)
+
+	assert_str(String(model._animator.current_animation)).ends_with("Jog_Fwd")
+	# 0.3 of a cycle after the left foot was down, in both.
+	assert_float(model.step_cycle()).is_equal_approx(0.1, 0.02)
+
+
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.
 	var player: Player3D = _new_dressed_player()
