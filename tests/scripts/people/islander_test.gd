@@ -6,6 +6,8 @@ extends GameTestSuite
 
 const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
 const ISLANDERS: PackedScene = preload("res://scenes/prototype/intro/home_islanders.tscn")
+const NEIGHBOURS: PackedScene = \
+		preload("res://scenes/prototype/intro/home_neighbours.tscn")
 const HOME: Vector3 = Vector3(0, 0, -3)
 const ERRAND: Vector3 = Vector3(3, 0, -3)
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
@@ -357,6 +359,33 @@ func test_the_bell_ringer_keeps_his_rope_pull_for_the_bells() -> void:
 	assert_str(String(routine.home_animation)).is_equal("Idle")
 	assert_bool(cast.parts_override.quiet_idle).is_true()
 	assert_bool(cast.parts_override.whole_clips.has(&"Pull_Rope")).is_true()
+
+
+# A stop's job is only a name. One their cast file doesn't have leaves them standing idle.
+func test_every_job_on_a_round_is_a_move_that_person_has() -> void:
+	var world: Node3D = _world()
+	var villages: Array[Node] = [ISLANDERS.instantiate(), NEIGHBOURS.instantiate()]
+	for village: Node in villages:
+		world.add_child(village)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 2)
+
+	var jobs: int = 0
+	for node: Node in world.find_children("*", "", true, false):
+		var routine: Islander = node as Islander
+		if routine == null or routine.stops == null:
+			continue
+		var person: Node = routine.get_parent()
+		var body: CharacterModel = person.get_node("Model/Character") as CharacterModel
+		for place: Node in routine.stops.get_children():
+			var stop: IslanderStop = place as IslanderStop
+			if stop == null or stop.animation == &"":
+				continue
+			jobs += 1
+			assert_bool(body.parts_override.whole_clips.has(stop.animation)) \
+					.override_failure_message("%s has no %s for %s" % [
+							person.name, stop.animation, stop.name]).is_true()
+	assert_int(jobs).is_greater(0)
 
 
 func _assert_cast_has_its_clips(islanders: Node3D, node_name: String,
