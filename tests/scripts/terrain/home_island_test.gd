@@ -139,7 +139,7 @@ func test_rounds_put_everything_down_and_bring_people_face_to_face() -> void:
 func _check_round(routine: Islander, now: String) -> void:
 	var holding: HeldProp = null
 	var open: int = 0
-	var lying: Dictionary[HeldProp, Vector3] = {}
+	var lying: Dictionary[HeldProp, Marker3D] = {}
 	for child: Node in routine.stops.get_children():
 		var stop: IslanderStop = child as IslanderStop
 		if not stop.is_open(Game.dialogue):
@@ -156,18 +156,25 @@ func _check_round(routine: Islander, now: String) -> void:
 			assert_object(holding).override_failure_message(
 					"%s takes something with their hands full" % at).is_null()
 			holding = stop.takes
-			var there: Vector3 = lying.get(holding, holding.global_position)
-			assert_float(Vector2(there.x - stop.global_position.x, there.z - stop.global_position.z).length()
-					).override_failure_message("%s is out of reach at %s" % [holding.name, at]
-					).is_less_equal(Islander.ARMS_REACH)
+			var moved_to: Marker3D = lying[holding] if lying.has(holding) else null
+			_check_the_reach(stop, holding, moved_to, at)
 		if stop.puts_down != null and stop.puts_down == holding:
+			_check_the_reach(stop, holding, stop.puts_at, at)
 			if stop.puts_at != null:
-				lying[holding] = stop.puts_at.global_position
+				lying[holding] = stop.puts_at
 			holding = null
 	assert_object(holding).override_failure_message(
 			"%s ends with something still in their hands%s" % [routine.stops.name, now]).is_null()
 	assert_int(open).override_failure_message(
 			"%s has nowhere to go%s" % [routine.stops.name, now]).is_greater(0)
+
+
+# The hand gets right to the handle, or the thing floats the rest of the way.
+func _check_the_reach(stop: IslanderStop, thing: HeldProp, lies_at: Marker3D, at: String) -> void:
+	var gap: Vector3 = thing.handle_at_rest(lies_at) - stop.global_position
+	assert_float(Vector2(gap.x, gap.z).length()).override_failure_message(
+			"%s: the handle of %s is too far off to touch" % [at, thing.name]) \
+			.is_less_equal(Islander.TOUCHES)
 
 
 # Supper can end with a tool in anybody's hand: it still gets put down.

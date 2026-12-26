@@ -16,7 +16,8 @@ eye_shape = Vector4(16, 10.7, -0.04, 10.8)
 iris_colour = Color(0.3216, 0.2039, 0.1333, 1)
 left_arm_room = Dictionary[StringName, Vector3]({
 &"Walk": Vector3(10, 0, 0),
-&"Talk_with_Right_Hand_Open": Vector3(8, 0, 0)
+&"Talk_with_Right_Hand_Open": Vector3(8, 0, 0),
+&"Stoop": Vector3(0, 24, 0)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
 &"Take_Up": Vector3(10, 0, 0),
@@ -26,6 +27,8 @@ right_arm_room = Dictionary[StringName, Vector3]({
 })
 whole = "res://assets/third_party/characters/fern/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
+&"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
+&"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Water_Beds": "res://assets/third_party/characters/islanders/clips/Water_Beds.glb",
