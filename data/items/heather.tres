@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_item")
 id = &"heather"
+stacks = false
 display_name = "Heather"
 lore = "It smokes more than it burns."
 color = Color(0.68, 0.38, 0.62, 1)

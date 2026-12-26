@@ -67,7 +67,8 @@ twin: Nell gave me two coins for the spice, and you've already got it. You'd bet
 ? not home_supper_money
 @earn 2
 set home_supper_money
-@shot way_to_toms
+@shot way_to_toms cut
+@start way_toms_push
 twin: Now it wants a herring from Tom, down by the jetty.
 @shot free cut
 twin: Come on, I'll race you!
@@ -103,7 +104,8 @@ twin: The spice is on the west beach. Jo lost a whole crate, and there's a crab 
 twin: It heard me running. If we go quietly, I think we can get round behind it.
 ? else
 twin: If we go quietly, I think we can get round behind it.
-@shot way_to_jos
+@shot way_to_jos cut
+@start way_jos_push
 twin: Jo sells it as well, for four coins. But you've got to see this crab.
 @shot free cut
 -> END

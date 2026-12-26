@@ -75,6 +75,9 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 @export var both_hands: bool = false
 ## Whether it's held up in front in one hand, like a torch (smoking heather).
 @export var held_aloft: bool = false
+## Whether several can share a toolbar slot. Off for a thing a scene follows one
+## of (the lit heather), which would otherwise go missing under another.
+@export var stacks: bool = true
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false

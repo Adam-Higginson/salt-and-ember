@@ -88,6 +88,25 @@ func test_one_of_each_is_all_there_is_whatever_the_order() -> void:
 		assert_int(_pockets.coins).is_equal(0)
 
 
+func test_somebody_short_pays_what_they_have_only_while_the_row_says() -> void:
+	var row: ShopStock = ShopStock.new()
+	row.item = &"herring"
+	row.price = 5
+	row.stock_count = -1
+	row.short_while = "home_family_supper"
+	var fish: ShopSession = ShopSession.new(_shop_of(row), _dialogue, _pockets)
+	_pockets.earn(2)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.TOO_POOR)
+	_dialogue.set_flag(&"home_family_supper")
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(_pockets.coins).is_equal(0)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	_pockets.earn(8)
+	assert_int(fish.buy(&"herring")).is_equal(ShopSession.Result.BOUGHT)
+	assert_int(_pockets.coins).is_equal(3)
+	fish.close()
+
+
 func test_unlimited_stock_never_runs_out() -> void:
 	var row: ShopStock = ShopStock.new()
 	row.item = &"lamp_oil"

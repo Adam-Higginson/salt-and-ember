@@ -32,10 +32,11 @@ func _ready() -> void:
 ## Puts a fresh item on top of [param arms]. Returns false, changing nothing,
 ## with full arms or nothing to give.
 func dispense(arms: Arms) -> bool:
-	if item == null or arms.is_full():
+	if item == null:
 		return false
 	var instance: ItemInstance = ItemInstance.new(item, quality)
-	arms.add(instance)
+	if not arms.add(instance):
+		return false
 	dispensed.emit(instance)
 	return true
 
@@ -43,7 +44,7 @@ func dispense(arms: Arms) -> bool:
 ## What [method dispense] would do, for the HUD prompt: "Take Plate", or ""
 ## with full arms.
 func interact_prompt(arms: Arms) -> String:
-	if item == null or arms.is_full():
+	if item == null or not arms.has_room_for(ItemInstance.new(item, quality)):
 		return ""
 	return words if not words.is_empty() else "Take %s" % item.display_name
 

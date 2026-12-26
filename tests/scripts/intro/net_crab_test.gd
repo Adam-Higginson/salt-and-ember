@@ -2,7 +2,6 @@ extends GameTestSuite
 
 const Encounter: GDScript = preload("res://scripts/intro/net_crab.gd")
 const SCENE: PackedScene = preload("res://scenes/prototype/intro/net_crab.tscn")
-const TOMATO: Item = preload("res://data/items/tomato.tres")
 
 
 func test_kit_waits_for_the_new_watch_and_can_help_straight_away() -> void:
@@ -53,7 +52,8 @@ func test_focus_dodge_and_cut_free_the_crab_safely_with_a_full_toolbar() -> void
 	spirit.hide()
 	for index: int in Toolbar.SLOT_COUNT:
 		player.toolbar.set_tool(index, null)
-		player.toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(player.toolbar)
+	assert_bool(player.toolbar.is_full()).is_true()
 	var items: Array[ItemInstance] = player.toolbar.get_items().duplicate()
 	var health: int = duellist_of(player).hearts.halves
 	var focus: LockOn = player.get_node("LockOn") as LockOn
