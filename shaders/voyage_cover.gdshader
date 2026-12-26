@@ -33,7 +33,7 @@ const float HORIZON = 0.682;
 const float PAPER = 0.87;
 const float INK = 0.16;
 // How many rays he throws.
-const float RAYS = 44.0;
+const float RAYS = 64.0;
 
 // Whole-number mixing: one made of fractions rounds differently from one side of a
 // cell to the other, which shows as straight edges in fog this dark.
@@ -78,12 +78,6 @@ float cut(float value, float at) {
 	return smoothstep(at - soft, at + soft, value);
 }
 
-// How far out the light is at a place round him: thin rays, every other one shorter.
-float rays(float turn) {
-	float ray = 1.0 - abs(fract(turn) - 0.5) * 2.0;
-	return pow(ray, 2.8) * (1.0 - 0.5 * mod(floor(turn), 2.0));
-}
-
 void fragment() {
 	float clock = still ? 0.0 : TIME;
 	vec2 across = vec2(UV.x * aspect, UV.y);
@@ -105,10 +99,11 @@ void fragment() {
 	float flicker = 1.0 + (still ? 0.0 : 0.09 * sin(clock * 7.3) * sin(clock * 3.1 + 1.0));
 
 	// The light goes out over the print from him in rays, every other one shorter.
-	// They split as they grow, or by the island they'd be as broad as it is.
-	float turn = atan(from.y, from.x) / TAU;
+	float turn = atan(from.y, from.x) / TAU * RAYS;
 	float reach = light * 1.5 + pow(light, 6.0) * 1.2 - 0.06;
-	float ray = mix(rays(turn * RAYS), rays(turn * RAYS * 2.0), smoothstep(0.25, 0.5, reach));
+	// Thinner as they grow, or by the island they'd be scallops.
+	float ray = pow(1.0 - abs(fract(turn) - 0.5) * 2.0, mix(2.2, 4.5, smoothstep(0.2, 0.9, reach)));
+	ray *= 1.0 - 0.5 * mod(floor(turn), 2.0);
 	float spread = far - min(far * 0.4, 0.15) * ray;
 	float lit = 1.0 - cut(spread, reach);
 	// Just ahead of it runs an amber edge, as round everything alight in the legend.
