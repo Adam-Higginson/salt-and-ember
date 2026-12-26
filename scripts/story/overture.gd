@@ -56,7 +56,7 @@ var _held: float = 0.0
 # The button may still be down from skipping the title's last move.
 var _let_go: bool = false
 # Where in the part to go on from, and the picture last played again: once is enough, or a
-# machine that pauses in every picture would never get to the end.
+# machine whose every frame is that long would never get to the end.
 var _from: float = 0.0
 var _again: Array = []
 
@@ -103,10 +103,13 @@ func advance(delta: float) -> void:
 				else _clips.current_animation_position, pause, " (put away)" if is_held else ""])
 	if is_held:
 		return
-	if pause >= LONG_PAUSE:
-		_play_again()
-		return
 	var step: float = delta
+	if pause >= LONG_PAUSE:
+		if _play_again():
+			return
+		# Played again already, so on it goes, but by no more than a pause it can catch up.
+		step = LONG_PAUSE
+		_started = now - roundi((_clips.current_animation_position + step) * 1000.0)
 	if by_the_clock:
 		step = (now - _started) / 1000.0 - _clips.current_animation_position
 	_clips.advance(maxf(step, 0.0))
@@ -162,14 +165,14 @@ func _play_from(seconds: float) -> void:
 
 
 # From the start of the picture showing, or of the credit. The words may have been read out
-# in full while the picture stood still.
-func _play_again() -> void:
+# in full while the picture stood still. Returns false if it has been played again already.
+func _play_again() -> bool:
 	var at: float = _clips.current_animation_position
 	var legend: Legend = _stages[part].get_node(^"View") as Legend
 	_from = legend.starts[legend.picture_at(at)] if legend != null else 0.0
 	var picture: Array = [part, _from]
 	if _again == picture:
-		_from = at
+		return false
 	_again = picture
 	# Stops its sounds too.
 	_clips.stop()
@@ -177,6 +180,7 @@ func _play_again() -> void:
 	is_held = true
 	if not is_loading:
 		go_on()
+	return true
 
 
 func _watch_for_skip(delta: float) -> void:

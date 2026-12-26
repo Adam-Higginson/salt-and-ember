@@ -121,10 +121,19 @@ func test_pauses_once_the_island_is_ready_do_not_wait_nor_go_round_for_ever() ->
 	_overture.advance(10.0)
 	assert_bool(_overture.is_held).is_false()
 	assert_float(_legend().time).is_equal_approx(_legend().starts[1], 0.05)
-	# The same picture isn't started a third time: it goes on from where it stopped.
+	# The same picture isn't started a third time: it goes on, by only a little.
 	_run(3.0)
 	_overture.advance(10.0)
-	assert_float(_legend().time).is_equal_approx(_legend().starts[1] + 3.0, 0.15)
+	assert_float(_legend().time).is_equal_approx(
+			_legend().starts[1] + 3.0 + Overture.LONG_PAUSE, 0.15)
+
+
+func test_it_gets_to_the_end_though_every_frame_is_long() -> void:
+	_overture.begin()
+	_overture.go_on()
+	for frame: int in 200:
+		_overture.advance(Overture.LONG_PAUSE + 1.0)
+	assert_bool(_overture.is_over).is_true()
 
 
 func test_it_can_be_skipped_while_it_is_put_away() -> void:
