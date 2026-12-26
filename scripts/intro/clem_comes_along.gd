@@ -9,7 +9,8 @@ extends Node3D
 ## waits for you at Tom's.
 ##
 ## Which part they're at is worked out from the story's flags, so a loaded voyage picks up
-## where it was. Nothing here is needed to finish: every errand works without Clem.
+## where it was, and a save keeps how far along the way they'd got (see [Kept]). Nothing
+## here is needed to finish: every errand works without Clem.
 
 ## What there is for Clem to do. NONE is before Nell asks, and from the cooking on.
 enum Part { NONE, BEES, FOUND, TOMS, AWAY, BACK, BEACH, HOME }
@@ -54,6 +55,9 @@ var _since: float = 0.0
 ## Where they were when they last thought, to notice they've been stopped.
 var _was: Vector3 = Vector3.INF
 var _seen_here: bool = false
+## How far along the way they'd got when they last led you, so that going in at a door
+## doesn't move them on (#1062). INF for nowhere yet.
+var _reached: Vector3 = Vector3.INF
 
 @onready var _talk: Conversation = Conversation.find(self)
 
@@ -66,6 +70,25 @@ func _ready() -> void:
 	_toms = _along(_ways[1], ($Toms as Node3D).global_position)
 	_talk.started.connect(_on_started)
 	_talk.ended.connect(_on_ended)
+	Kept.join(self)
+
+
+func to_dict() -> Dictionary:
+	if _reached == Vector3.INF:
+		return {}
+	return {"reached": [_reached.x, _reached.y, _reached.z]}
+
+
+func restore(data: Dictionary) -> void:
+	var at: Array = data.get("reached", [])
+	if at.size() < 3:
+		_reached = Vector3.INF
+		return
+	var x: float = at[0]
+	var y: float = at[1]
+	var z: float = at[2]
+	_reached = Vector3(x, y, z)
+	_seen_here = false
 
 
 ## The lines they run along.
@@ -110,6 +133,8 @@ func _physics_process(delta: float) -> void:
 	_was = twin.global_position
 	if stuck:
 		_run(_walker.remaining())
+	if part != Part.AWAY and twin.is_present() and _off_the_way() <= ON_THE_WAY:
+		_reached = twin.global_position
 	match part:
 		Part.FOUND, Part.BACK:
 			_meet()
@@ -119,12 +144,14 @@ func _physics_process(delta: float) -> void:
 			if gone > RUN_UP and _is_unseen(twin.global_position):
 				_leave()
 		_:
-			_go_on()
+			# Once Tom has said what he wants, they come and tell you they're off.
 			if part == Part.TOMS and Game.dialogue.is_set(&"home_tom_told") \
 					and not Shopping.has_spice(Game.dialogue) \
-					and twin.global_position.distance_to(_place_for(part)) < WAIT_AT:
-				Game.dialogue.set_flag(OFF)
-			elif part == Part.HOME and _is_there() and _is_unseen(twin.global_position):
+					and twin.global_position.distance_to(player.global_position) < RUN_UP:
+				_meet()
+				return
+			_go_on()
+			if part == Part.HOME and _is_there() and _is_unseen(twin.global_position):
 				# In at Nell's door.
 				_leave()
 
@@ -149,11 +176,12 @@ func _begin(now: Part) -> void:
 			if fresh:
 				_leave()
 				return
-			twin.head.say_now("I'll get the spice. See you back here!")
 			_run(_way_to(_ways[1][-1]))
 		Part.BACK:
+			if fresh and _reached != Vector3.INF:
+				_stand_at(_reached)
 			# Or still in Nell's kitchen, high over the island, if you saved in there.
-			if not twin.is_present() or _off_the_way() > ON_THE_WAY:
+			elif not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_come_back()
 		Part.HOME:
 			if fresh or not twin.is_present() \
@@ -165,6 +193,9 @@ func _begin(now: Part) -> void:
 			# You bought the spice while they were off after it: they come back to you.
 			if now == Part.TOMS and not twin.is_present() and not _is_unseen(_place_for(now)):
 				_come_back()
+			# Where they'd got to when the save was made.
+			elif fresh and _reached != Vector3.INF:
+				_stand_at(_reached)
 			# Where the save or the talk left them, if that's on the way.
 			elif not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_stand_at(_place_for(now))
@@ -241,7 +272,7 @@ func _on_ended(tree_id: StringName) -> void:
 		var now: Part = part_of(Game.dialogue)
 		if now != Part.NONE and part != Part.NONE:
 			twin.set_present(true)
-			_stand_at(_place_for(now))
+			_stand_at(_place_for(now) if _reached == Vector3.INF else _reached)
 			_seen_here = false
 
 
@@ -272,6 +303,7 @@ func _stand_at(spot: Vector3) -> void:
 
 
 func _leave() -> void:
+	_reached = Vector3.INF
 	_halt()
 	twin.set_present(false)
 
