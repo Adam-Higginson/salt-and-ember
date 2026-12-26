@@ -22,3 +22,21 @@ func test_the_bold_one_returns_before_its_companions() -> void:
 	var between: float = Driftseed.STILL_TIME + 0.5
 	assert_bool(Driftseed.should_hide(true, Driftseed.STARTLE, between, 0.0)).is_false()
 	assert_bool(Driftseed.should_hide(true, Driftseed.STARTLE, between, 1.0)).is_true()
+
+
+# Clem walking past startles them as you would.
+func test_whoever_is_nearest_is_the_visitor() -> void:
+	var seed: Driftseed = auto_free(Driftseed.new())
+	add_child(seed)
+	var player: Node3D = auto_free(Node3D.new())
+	add_child(player)
+	player.global_position = Vector3(6.0, 0.0, 0.0)
+	seed.set("_player", player)
+	assert_vector(seed.call("_nearest_visitor")).is_equal(player.global_position)
+	var other: Node3D = auto_free(Node3D.new())
+	other.add_to_group(Crewmate.GROUP)
+	add_child(other)
+	other.global_position = Vector3(1.0, 0.0, 0.0)
+	assert_vector(seed.call("_nearest_visitor")).is_equal(other.global_position)
+	other.hide()
+	assert_vector(seed.call("_nearest_visitor")).is_equal(player.global_position)

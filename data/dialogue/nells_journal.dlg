@@ -209,6 +209,8 @@ nell: Come over to the range, love. The stock's ready for you now.
 
 # Just before you need it (#862). Using the table without it plays this too.
 ~ knife
+# Nell looks at you with it, whoever spoke last (#1062).
+@watch nell player
 ? not home_supper_money
 -> coins
 -> gift
