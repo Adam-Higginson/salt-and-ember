@@ -192,11 +192,9 @@ func _measure(caught: HookCatch) -> void:
 
 func _foods() -> Array[HookCatch]:
 	var found: Array[HookCatch] = []
-	if _player.toolbar.is_full():
-		return found
 	for node: Node in _player.get_tree().get_nodes_in_group(Smell.GROUP):
 		var smell: Smell = node as Smell
-		if smell == null or not smell.lying:
+		if smell == null or not smell.lying or not _player.toolbar.has_room_for(smell.item):
 			continue
 		var caught: HookCatch = HookCatch.new()
 		caught.kind = HookCatch.Kind.FETCH
@@ -207,12 +205,18 @@ func _foods() -> Array[HookCatch]:
 	return found
 
 
+func _has_room_for_fish(fish: TugCatch) -> bool:
+	if fish.item == null:
+		return not _player.toolbar.is_full()
+	return _player.toolbar.has_room_for(ItemInstance.new(fish.item))
+
+
 func _fish() -> Array[HookCatch]:
 	var found: Array[HookCatch] = []
 	for node: Node in _player.get_tree().get_nodes_in_group(TugCatch.GROUP):
 		var fish: TugCatch = node as TugCatch
 		if fish == null or not fish.can_be_hooked() \
-				or (fish.needs_room() and _player.toolbar.is_full()):
+				or (fish.needs_room() and not _has_room_for_fish(fish)):
 			continue
 		var caught: HookCatch = HookCatch.new()
 		caught.kind = HookCatch.Kind.FISH

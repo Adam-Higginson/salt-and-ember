@@ -42,6 +42,17 @@ func test_required_lesson_blocks_skip_only_for_that_film() -> void:
 	assert_bool(_conversation.is_active()).is_false()
 
 
+func test_a_head_the_script_turns_stops_following_whoever_speaks() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 3)
+	var model: CharacterModel = _player.get_node(^"Model/Character") as CharacterModel
+
+	_begin("@watch player somewhere\nheron: One.")
+
+	assert_object(model.watch).is_not_same(_heron)
+
+
 func test_you_cant_walk_while_you_talk_and_can_after() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())

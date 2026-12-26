@@ -457,12 +457,6 @@ func afterwards(delta: float) -> bool:
 		_camera.h_offset = 0.0
 		if t - delta < 2.0:
 			_come_back()
-		_clem.position.y = _standing_height + 0.085 * (1.0 - smoothstep(2.0, 2.85, t))
-		if t < 3.5:
-			_clem.shown_at = minf(1.52, 0.44 + (t - 2) * 0.72)
-		elif not _clem.shown_clip.is_empty():
-			_clem.shown_clip = &""
-			_clem.direct(&"Idle", &"loop")
 		_player.face_towards(_twin.global_position)
 		_twin.face_towards(_player.global_position)
 		var mid: Vector3 = (_twin.global_position + _player.global_position) * 0.5 - _centre
@@ -478,7 +472,7 @@ func afterwards(delta: float) -> bool:
 
 
 # Clem saw it out from the edge of the clearing. While the picture is on the briarthorn, back
-# to within reach, getting up.
+# to within reach, on their feet as they were.
 func _come_back() -> void:
 	var toward: Vector3 = Duellist.flat_direction(_player.global_position, _twin.global_position)
 	if toward.is_zero_approx():
@@ -490,8 +484,9 @@ func _come_back() -> void:
 			_twin.global_position = spot
 			break
 	_twin.reset_physics_interpolation()
-	_clem.shown_clip = &"LayToIdle"
-	_clem.shown_at = 0.44
+	_clem.shown_clip = &""
+	_clem.position.y = _standing_height
+	_clem.direct(&"Idle", &"loop")
 
 
 func clear() -> void:

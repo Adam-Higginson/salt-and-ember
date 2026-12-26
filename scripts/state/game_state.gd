@@ -17,6 +17,7 @@ signal day_ended(day: int)
 ## Emitted when the player's look changes (see [method set_look]).
 signal look_changed(look: PlayerLook.Body)
 
+const TrailKeeper = preload("res://scripts/debug/trail_keeper.gd")
 const STARTING_MONEY: int = 50
 
 # These are read-only. Without a setter, Godot would quietly accept an
@@ -110,6 +111,12 @@ var _is_open: bool = false
 var _look: PlayerLook.Body = PlayerLook.Body.BOY
 var _hero_name: String = ""
 var _is_day_over: bool = false
+
+
+func _ready() -> void:
+	# A build leaves a trail to find a crash by (#1063).
+	if OS.has_feature("template"):
+		add_child(TrailKeeper.new())
 
 
 func _init() -> void:

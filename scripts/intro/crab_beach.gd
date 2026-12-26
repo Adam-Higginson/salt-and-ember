@@ -132,8 +132,8 @@ func _on_hooked() -> void:
 func _take() -> void:
 	_taking = false
 	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = player.toolbar.get_item(index)
-		if held != null and held.item.id == SPICE.id:
+		while player.toolbar.get_item(index) != null \
+				and player.toolbar.get_item(index).item.id == SPICE.id:
 			player.toolbar.take_item(index)
 	Game.dialogue.set_flag(FROM_CRAB)
 	Game.dialogue.set_flag(Shopping.SPICE)
