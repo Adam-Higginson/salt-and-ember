@@ -222,6 +222,20 @@ func test_stuck_without_an_onion_he_knows_to_say_where_one_is() -> void:
 	var board: ItemInstance = film.chopping_board.slot.get_item()
 	board.contents.add_item(_some(&"onion"))
 	assert_bool(film.needs_onion()).is_false()
+	# And in whatever you carry with it inside: a pot, or a bowl of the soup.
+	board.contents.remove_item(board.contents.get_contents()[0])
+	var pot: ItemInstance = _some(&"saucepan")
+	pot.contents.add_item(_some(&"onion"))
+	var bowl: ItemInstance = _some(&"bowl")
+	bowl.contents.add_item(_some(&"tomato_soup"))
+	for vessel: ItemInstance in [pot, bowl]:
+		assert_bool(film.needs_onion()).is_true()
+		film.player.arms.add(vessel)
+		assert_bool(film.needs_onion()).is_false()
+		film.player.arms.take_top()
+	# Let what was taken away be freed before the test ends.
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func test_each_way_to_an_onion_can_be_reached_and_neither_crowds_the_board() -> void:

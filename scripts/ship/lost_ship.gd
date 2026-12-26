@@ -670,8 +670,11 @@ func needs_onion() -> bool:
 		if player.toolbar.has_item(id):
 			return false
 	var found: Array[StringName] = []
-	# The board is a vessel too: an onion put down there is in its contents.
-	for held: ItemInstance in [chopping_board.slot.get_item(), hob.slot.get_item()]:
+	# The board is a vessel too, and so is a pot or bowl you're carrying: an onion in one is
+	# in its contents.
+	var places: Array[ItemInstance] = player.toolbar.get_items()
+	places.append_array([chopping_board.slot.get_item(), hob.slot.get_item()])
+	for held: ItemInstance in places:
 		if held == null:
 			continue
 		found.append(held.item.id)
