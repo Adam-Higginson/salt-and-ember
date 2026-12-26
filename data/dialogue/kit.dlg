@@ -77,7 +77,7 @@ kit: The net holds it back when it snaps. Cut the knot under its chin when it go
 ~ try_net
 kit: Here, borrow my knife. Just the knot, mind.
 kit: Press Q or LT to focus. When the claws rise, press E or X to dodge.
-kit: Step close when it sags. Tap F or B to strike. Press focus again to talk to me.
+kit: Step close when it sags. Tap F or RT to strike. Press focus again to talk to me.
 set home_net_started
 -> END
 

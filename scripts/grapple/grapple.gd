@@ -213,7 +213,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump") and _held:
 		get_viewport().set_input_as_handled()
 		_leap()
-	elif event.is_action_pressed("use_tool") and (_held or (is_in_hand() and player.controls_enabled)):
+	elif PadPress.pressed(event, &"use_tool") and (_held or (is_in_hand() and player.controls_enabled)):
 		get_viewport().set_input_as_handled()
 		if state == State.HANGING and not is_aiming():
 			release(0.0)
@@ -223,7 +223,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			fire()
 	elif _aim_button.is_empty() and _may_aim():
 		for button: StringName in [&"interact", &"lock_on"]:
-			if event.is_action_pressed(button):
+			# On a pad the left trigger aims, and only that: its X is for what is in front.
+			if button == &"interact" and event is InputEventJoypadButton:
+				continue
+			if PadPress.pressed(event, button):
 				get_viewport().set_input_as_handled()
 				_aim_button = button
 				# The same button locks on: holding a creature in view, you couldn't aim or let go.

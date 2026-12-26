@@ -154,7 +154,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		return
-	if event.is_action_pressed("use_tool"):
+	if PadPress.pressed(event, &"use_tool"):
 		get_viewport().set_input_as_handled()
 		cut_with(_chopping, _tool)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
