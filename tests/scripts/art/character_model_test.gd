@@ -307,6 +307,31 @@ func test_a_change_of_pace_carries_on_with_the_same_foot_down() -> void:
 	assert_float(model.step_cycle()).is_equal_approx(0.1, 0.02)
 
 
+func test_a_running_jump_leads_with_the_free_leg_and_lands_running_on_it() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn",
+			FIXTURES + "leap.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	model._foot_down[&"Jog_Fwd"] = 0.8
+	player.speed = 5.0
+	player.jumping = true
+
+	for left_down: bool in [true, false]:
+		model.play(CharacterModel.Pose.WALK)
+		model._animator.seek((0.8 if left_down else 0.3) * model._animator.current_animation_length)
+		assert_bool(model._leap(5.0)).is_true()
+		assert_str(String(model.current_clip())).is_equal("Leap_Right" if left_down else "Leap_Left")
+		model.play(CharacterModel.Pose.WALK)
+		# The foot that led is about to take the weight.
+		var takes_it: float = 0.3 if left_down else 0.8
+		assert_float(wrapf(takes_it - model.step_cycle(), -0.5, 0.5)).is_between(0.0, 0.2)
+	assert_bool(model._leap(0.0)).is_true()
+	assert_str(String(model.current_clip())).is_equal("Leap_Up")
+
+
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.
 	var player: Player3D = _new_dressed_player()

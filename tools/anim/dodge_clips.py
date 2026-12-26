@@ -1,4 +1,4 @@
-"""The twins' dodges, on their own bones: the roll, the sidehop and the backflip (#1006).
+"""The twins' dodges, on their own bones: the roll, the sidehop and the backflip, and their jumps (#1006).
 
     blender -b --factory-startup --python tools/anim/dodge_clips.py -- MODEL.glb POSES.json OUT_FOLDER twin_boy
 
@@ -13,6 +13,9 @@ The sidehop (`NinjaJump_Start`, the name the game asks for) pushes off, opens it
 knees; in the air CharacterModel leads with the knee on the side they go. The backflip is only the shape:
 swing, tuck, open, reach for the ground. CharacterModel turns the body over about its hips, and the game
 lifts it. Both are a second long here and are played in the time the dodge takes.
+
+The jumps: `Leap_Up` from a stand, and `Leap_Left` and `Leap_Right` from a run, named for the knee that
+leads. A leap pushes off the other foot, opens into a stride and comes down on the foot that led.
 """
 
 import json
@@ -69,6 +72,39 @@ HOP = dict(
     knife=[(0, 1), (1, 1)],
 )
 LEAVES, LANDS = .18, .82
+UP = dict(
+    pitch=[(0, 6), (.14, 0), (.5, 5), (1, 9)],
+    bend=[(0, 10), (.14, -4), (.5, 12), (.8, 8), (1, 14)],
+    tuck=[(0, -6), (.14, 4), (.5, -4), (.8, -18), (1, -16)],
+    thigh_L=[(0, 24), (.13, 2), (.48, 58), (.8, 28), (1, 26)],
+    knee_L=[(0, 36), (.13, 4), (.48, 84), (.8, 26), (1, 32)],
+    thigh_R=[(0, 20), (.15, -4), (.52, 34), (.82, 18), (1, 20)],
+    knee_R=[(0, 32), (.15, 8), (.52, 66), (.82, 22), (1, 26)],
+    toe_L=[(0, 10), (.13, 44), (.5, 28), (.82, 20), (1, 8)],
+    toe_R=[(0, 10), (.15, 46), (.52, 32), (.82, 22), (1, 8)],
+    swing_L=[(0, .1), (.2, .95), (.55, .7), (1, .45)],
+    swing_R=[(0, .2), (.22, .8), (.55, .6), (1, .5)],
+    wide=[(0, 0), (.22, .7), (.5, 1.9), (.8, 1.8), (1, 1)],
+    knife=[(0, 1), (1, 1)],
+)
+# The left knee leads and the right foot pushes off; Leap_Right is this with the legs and arms changed over.
+STRIDE = dict(
+    pitch=[(0, 9), (.2, 5), (.6, 7), (1, 10)],
+    bend=[(0, 4), (.2, -3), (.55, 6), (1, 8)],
+    tuck=[(0, -8), (.2, -2), (.6, -10), (1, -14)],
+    thigh_L=[(0, 38), (.2, 72), (.45, 74), (.8, 40), (1, 28)],
+    knee_L=[(0, 78), (.2, 92), (.45, 78), (.8, 20), (1, 20)],
+    thigh_R=[(0, -14), (.12, -24), (.45, -22), (.8, 2), (1, 16)],
+    knee_R=[(0, 14), (.12, 8), (.45, 46), (.8, 72), (1, 84)],
+    toe_L=[(0, 8), (.3, 14), (.8, 2), (1, 2)],
+    toe_R=[(0, 34), (.12, 46), (.5, 36), (1, 22)],
+    swing_L=[(0, .25), (.25, 0), (.55, .1), (1, .45)],
+    swing_R=[(0, .7), (.25, 1), (.55, .9), (1, .5)],
+    wide=[(0, 0), (.3, .5), (.65, .8), (1, .2)],
+    knife=[(0, 1), (1, 1)],
+)
+OTHER = {k: {"_L": "_R", "_R": "_L"}.get(k[-2:], "") and k[:-1] + {"L": "R", "R": "L"}[k[-1]] for k in STRIDE}
+STRIDE_RIGHT = {OTHER[k] or k: v for k, v in STRIDE.items()}
 FLIP = dict(
     pitch=[(0, 14), (.16, -6), (.4, 0), (.8, 4), (1, 16)],
     bend=[(0, 24), (.15, -16), (.34, 40), (.58, 52), (.76, 14), (1, 22)],
@@ -113,14 +149,14 @@ def shape(body, say):
     return pose, face
 
 
-def leap(body, said, t):
-    """The sidehop and the backflip: shapes in the air, which the game carries and turns."""
+def leap(body, said, t, air=(LEAVES, LANDS)):
+    """The sidehop, the backflip and the jumps: shapes in the air, which the game carries and turns."""
     say = {k: O.curve(v, t) for k, v in said.items()}
     pose, face = shape(body, say)
-    if "lift" in say or LEAVES < t < LANDS:
+    if "lift" in say or air[0] < t < air[1]:
         # In the air the hips keep their height and the feet come up to them, never the other way about.
         high = body.cal["Hips"][0].y + say["lift"] if "lift" in say else \
-            O.curve([(at, stands(body, said, at)) for at in (LEAVES, LANDS)], t)
+            O.curve([(at, stands(body, said, at)) for at in air], t)
         rise = high - pose.at["Hips"][0].y
         for n, (p, q) in pose.at.items():
             pose.at[n] = (p + Vector((0, rise, 0)), q)
@@ -139,9 +175,16 @@ def leap(body, said, t):
             # Out for balance, never level with each other.
             goal = Vector((way * .30, -.16 if side == "Left" else -.24, .10 if side == "Left" else .16))
             pose.limb(*arm, shoulder + chest @ goal, chest @ Vector((way * .3, -.4, -1)), say["open"])
+        if "swing_L" in say and side == "Left":
+            goal = BACK.lerp(FORWARD, say["swing_L"]) + Vector((OUT * say["wide"], .02 * say["wide"], 0))
+            pose.limb(*arm, shoulder + chest @ goal, chest @ Vector((.45, -.3, -1)))
     if say["knife"] > 0:
-        lower(body, pose, say["knife"] * (1 - .55 * say.get("open", 0)), .55)
+        lower(body, pose, say["knife"] * (1 - .55 * say.get("open", 0)), say.get("swing_R", .55))
     return pose
+
+
+# The empty hand from the shoulder, at the two ends of its swing, and how much further out for balance.
+BACK, FORWARD, OUT = Vector((.12, -.27, -.17)), Vector((.05, -.13, .27)), .11
 
 
 def stands(body, said, t):
@@ -205,7 +248,10 @@ def settle(pose):
 
 
 CLIPS = {"Roll": (LENGTH, ball), "NinjaJump_Start": (1.0, lambda b, t: leap(b, HOP, t)),
-         "Backflip": (1.0, lambda b, t: leap(b, FLIP, t))}
+         "Backflip": (1.0, lambda b, t: leap(b, FLIP, t)),
+         "Leap_Up": (1.0, lambda b, t: leap(b, UP, t, (.13, .9))),
+         "Leap_Left": (1.0, lambda b, t: leap(b, STRIDE, t, (.12, .95))),
+         "Leap_Right": (1.0, lambda b, t: leap(b, STRIDE_RIGHT, t, (.12, .95)))}
 
 
 def main():
