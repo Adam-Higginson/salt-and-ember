@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## Only a build keeps one (see [code]game_state.gd[/code]). Each line is flushed as it is
 ## written. A run that quits properly ends with [constant QUIT]; the trail of one that
-## didn't is kept as [code]trail.crash.log[/code] until another run dies.
+## didn't is kept as [code]trail.crash.log[/code], and the one before it as
+## [code]trail.crash.2.log[/code].
 
 const QUIT: String = "quit"
 
@@ -26,7 +27,11 @@ static func start(heading: String) -> bool:
 		var last: String = FileAccess.get_file_as_string(now)
 		died = not last.strip_edges().ends_with(QUIT)
 		if died:
-			DirAccess.copy_absolute(now, folder.path_join("trail.crash.log"))
+			# The run after a crash may die too (ended from outside, say): keep both.
+			var kept: String = folder.path_join("trail.crash.log")
+			if FileAccess.file_exists(kept):
+				DirAccess.copy_absolute(kept, folder.path_join("trail.crash.2.log"))
+			DirAccess.copy_absolute(now, kept)
 	_file = FileAccess.open(now, FileAccess.WRITE)
 	note(heading)
 	return died
@@ -61,12 +66,14 @@ static func quit() -> void:
 
 ## How much memory is in use, for a line of the trail.
 static func memory() -> String:
-	return "video=%dMB textures=%dMB buffers=%dMB ram=%dMB objects=%d" % [
+	# Not OS.get_static_memory_usage(): a release build always says 0.
+	var free: int = OS.get_memory_info().get("available", 0)
+	return "video=%dMB textures=%dMB buffers=%dMB free_ram=%dMB objects=%d" % [
 			RenderingServer.get_rendering_info(
 					RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
 			RenderingServer.get_rendering_info(
 					RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20,
 			RenderingServer.get_rendering_info(
 					RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20,
-			OS.get_static_memory_usage() >> 20,
+			free >> 20,
 			int(Performance.get_monitor(Performance.OBJECT_COUNT))]

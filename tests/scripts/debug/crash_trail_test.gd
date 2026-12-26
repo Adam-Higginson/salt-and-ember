@@ -1,6 +1,8 @@
 extends GameTestSuite
 ## The trail a build leaves to find a crash by (#1063).
 
+const TrailKeeper = preload("res://scripts/debug/trail_keeper.gd")
+
 var _folder: String = ""
 
 
@@ -40,6 +42,31 @@ func test_nothing_is_written_until_a_trail_is_started() -> void:
 	CrashTrail.note("a test, or a run from the editor")
 	assert_bool(CrashTrail.is_kept()).is_false()
 	assert_bool(FileAccess.file_exists(_folder.path_join("trail.log"))).is_false()
+
+
+func test_an_earlier_crash_survives_a_later_one() -> void:
+	CrashTrail.start("first crash")
+	CrashTrail.stop()
+	CrashTrail.start("second crash")
+	CrashTrail.stop()
+	CrashTrail.start("third run")
+	assert_str(_read("trail.crash.log")).contains("second crash")
+	assert_str(_read("trail.crash.2.log")).contains("first crash")
+
+
+# Only a build makes one, so nothing else would run it.
+func test_the_keeper_writes_the_story_and_memory_and_says_it_quit() -> void:
+	var keeper: Node = TrailKeeper.new()
+	Game.add_child(keeper)
+	Game.dialogue.set_flag(&"home_lamp")
+	await await_idle_frame()
+	await await_idle_frame()
+	keeper.free()
+	var trail: String = _read("trail.log")
+	assert_str(trail).contains("flag home_lamp=1")
+	assert_str(trail).contains("memory video=")
+	assert_str(trail).contains("story ")
+	assert_str(trail.strip_edges()).ends_with(CrashTrail.QUIT)
 
 
 func _read(file: String) -> String:
