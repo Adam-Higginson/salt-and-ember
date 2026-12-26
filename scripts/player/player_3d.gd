@@ -170,6 +170,8 @@ var _stumble_left: float = 0.0
 var _dodge: DodgeMove = null
 var _dodge_direction: Vector3 = Vector3.ZERO
 var _dodge_left: float = 0.0
+## Where the stick was as the dodge began, to tell when it's swung away.
+var _dodge_stick: Vector2 = Vector2.ZERO
 ## The camera yaw movement used last tick.
 var _move_yaw: float = 0.0
 ## Whether movement is held to [member _held_yaw] after a camera switch.
@@ -221,10 +223,17 @@ func _physics_process(delta: float) -> void:
 	stairs = StairFlight.at(get_tree(), global_position)
 	var input: Vector2 = Vector2.ZERO
 	_stumble_left = maxf(_stumble_left - delta, 0.0)
+	_break_dodge_if_asked()
+	var was_dodging: bool = is_dodging()
 	_dodge_left = maxf(_dodge_left - delta, 0.0)
 	if controls_enabled and not is_stumbling() and not is_dodging():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction: Vector3 = _move_direction(input, _movement_yaw(input))
+	if was_dodging and not is_dodging():
+		_drive = _pace_out_of_dodge(direction)
+		if _queued > 0.0 and not is_on_floor():
+			# A hop comes down just after it ends: the jump waits for the ground.
+			_queued = maxf(_queued, jump_buffer)
 	if _mantle_step(direction, delta):
 		return
 	if is_on_floor():
@@ -240,7 +249,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = _drive.z + _push.z + carry.z
 	if is_dodging():
 		# Mid-dodge the stick does nothing: the dodge carries them.
-		var dodge_speed: float = _dodge.speed * _stair_dodge_pace()
+		var dodge_speed: float = _dodge.speed_at(dodge_progress(), move_speed,
+				_stair_dodge_pace())
 		velocity.x = _dodge_direction.x * dodge_speed
 		velocity.z = _dodge_direction.z * dodge_speed
 	if is_instance_valid(shore) and controls_enabled:
@@ -344,6 +354,24 @@ func _steer(direction: Vector3, delta: float) -> void:
 	_drive = _drive.move_toward(target, rate * delta)
 
 
+# Late in a roll, a jump or a swing of the stick takes over from it. Holding the
+# stick as it was, or letting go, sees the roll through.
+func _break_dodge_if_asked() -> void:
+	if not is_dodging():
+		return
+	var stick: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var swung: bool = not stick.is_zero_approx() and (_dodge_stick.is_zero_approx()
+			or absf(stick.angle_to(_dodge_stick)) > deg_to_rad(reaim_degrees))
+	if swung or _queued > 0.0:
+		break_dodge()
+
+
+# What a dodge leaves them moving at: their own pace, as far as the stick
+# (pointing [param direction]) carries on the same way. Never the dodge's speed.
+func _pace_out_of_dodge(direction: Vector3) -> Vector3:
+	return _dodge_direction * maxf(0.0, direction.dot(_dodge_direction)) * move_speed
+
+
 func _stair_pace() -> float:
 	var way: Vector3 = facing if _aim.is_zero_approx() else _aim
 	var on: float = _stair_reach(way)
@@ -404,7 +432,8 @@ func _stair_reach(way: Vector3) -> float:
 func _update_jump(delta: float) -> void:
 	_jump_remaining = maxf(0.0, _jump_remaining - delta)
 	if not controls_enabled or is_stumbling() or is_dodging():
-		_queued = 0.0
+		# A jump pressed as a dodge ends is kept, and made as it lets them go.
+		_queued = maxf(0.0, _queued - delta) if controls_enabled and is_dodging() else 0.0
 		_grace = 0.0
 		jumping = false
 		_carry = Vector3.ZERO
@@ -570,6 +599,8 @@ func dodge(move: DodgeMove, direction: Vector3) -> bool:
 	_dodge = move
 	_dodge_direction = flat.normalized()
 	_dodge_left = move.seconds
+	_dodge_stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	_queued = 0.0
 	_push = Vector3.ZERO
 	velocity.y = move.hop
 	dodged.emit(move)
@@ -581,6 +612,20 @@ func dodge(move: DodgeMove, direction: Vector3) -> bool:
 func can_dodge() -> bool:
 	return controls_enabled and is_on_floor() and not is_dodging() and not is_stumbling() \
 			and _mantle_time <= 0.0
+
+
+## Breaks off the dodge being made, if it's far enough along to be (see
+## [member DodgeMove.break_from]) and on the ground. Returns whether it did.
+func break_dodge() -> bool:
+	if not controls_enabled or not is_dodging() or not is_on_floor() \
+			or dodge_progress() < _dodge.break_from:
+		return false
+	_dodge_left = 0.0
+	_drive = _pace_out_of_dodge(stick_direction())
+	var body: CharacterModel = get_node_or_null(^"Model/Character") as CharacterModel
+	if body != null:
+		body.stop_acting(_dodge.animation)
+	return true
 
 
 ## Whether the player is mid-dodge.

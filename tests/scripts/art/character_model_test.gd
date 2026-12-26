@@ -1539,16 +1539,21 @@ func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() ->
 
 
 # A shape made on one hand puts another's thumb through its fingers.
-func test_each_twin_closes_a_hand_of_their_own_on_the_knife() -> void:
+func test_each_twin_closes_hands_of_their_own_on_the_knife_and_the_pan() -> void:
 	var boy: CharacterParts = load("res://data/characters/cast/twin_boy.tres")
 	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres")
 	assert_str(boy.knife_hand).is_not_equal(girl.knife_hand)
+	assert_str(boy.pan_hand).is_not_equal(girl.pan_hand)
 	for parts: CharacterParts in [boy, girl]:
-		assert_bool(ArmReach.LAYERS.has_animation(parts.knife_hand)).is_true()
-		var shape: Animation = ArmReach.LAYERS.get_animation(parts.knife_hand)
-		for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
-			assert_int(shape.find_track(NodePath("Skeleton3D:Right%sDistal" % finger),
-					Animation.TYPE_ROTATION_3D)).is_greater_equal(0)
+		var hands: Dictionary[StringName, String] = {
+			parts.knife_hand: "Right", parts.pan_hand: "Left"}
+		for shape_name: StringName in hands:
+			assert_bool(ArmReach.LAYERS.has_animation(shape_name)).is_true()
+			var shape: Animation = ArmReach.LAYERS.get_animation(shape_name)
+			for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+				assert_int(shape.find_track(NodePath("Skeleton3D:%s%sDistal"
+						% [hands[shape_name], finger]),
+						Animation.TYPE_ROTATION_3D)).is_greater_equal(0)
 
 
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
