@@ -14,7 +14,8 @@ takes its hand off the broom. The part of the forearm a sleeve covers isn't look
 
 The numbers propose and your eye decides. A touch of 2 to 4 cm is cloth on cloth. Film before and
 after (motion.py video NAME CLIP --was=...): an arm opened too far walks like a penguin.
-Give NAME the path of a trial .tres to `look` at it.
+Give NAME the path of a trial .tres to `look` at it. `look --sleeves` counts the part of the forearm
+the sleeve covers too: Kit mended her net with an elbow 11 cm inside her shirt, and nothing said so.
 """
 
 import json
@@ -277,11 +278,14 @@ def write_room(text, rooms):
 
 
 def main(words):
+    global SLEEVE
     flags = [word for word in words if word.startswith("--")]
     words = [word for word in words if not word.startswith("--")]
     if len(words) < 2 or words[0] not in ("look", "fit"):
         print(__doc__)
         return 2
+    if "--sleeves" in flags:
+        SLEEVE = 0.0
     path = parts_of(words[1])
     with open(path, encoding="utf-8", newline="") as file:
         text = file.read()

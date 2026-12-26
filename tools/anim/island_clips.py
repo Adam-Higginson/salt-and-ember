@@ -14,7 +14,10 @@ by path like any other.
     Water_Beds   leaning over with a can by its top handle, tipping it along the bed (loops)
     Sweep        a broom drawn across from right to left and lifted back (loops). This is the hand
                  lower on the shaft: the other closes on the top of it in the game (HeldProp)
-    Mend_Net     a netting needle passed through and drawn up tight, chest high (loops)
+    Mend_Net     the left hand hooked in a hanging net, and a netting needle worked through beside
+                 it and drawn up tight (loops). The game keeps both arms of this one
+    Pick_Beans   beans off a climbing row: the left hand steadies the stem while the right plucks one
+                 and tucks it in the apron, then a higher one (loops). Both arms are kept here too
     Paint        a brush at a bench: a few strokes, then over to the pot (loops)
 
 The body faces -Y with its left at +X. A hand is said by where the wrist is (metres), the way the
@@ -27,6 +30,10 @@ The weight is said too, or the arms work on a statue (#1006): `over` shifts the 
 `tip` drops the left side, in degrees. The game lays that over the character's own stance and bends
 their own legs to it, feet where they were (CharacterModel._sway_over). It measures from the first
 frame, so start near nothing. The hips go before the hand: their keys are a little earlier.
+
+A clip that needs the other hand says it as `left` in a hand, in the same words, with `curl` for how
+far each finger joint is closed, in degrees. `grip` closes the right hand's the same way, and the
+game's own grip on a prop goes over it. Such a clip goes in CharacterModel.OVER_STANDING_LEGS.
 """
 
 import math
@@ -98,18 +105,59 @@ def sweep():
 
 
 def mend():
-    def hand(across, ahead, height, point=0.0):
-        return dict(held=1.0, wrist=(across, -ahead, height), elbow=(-1, .4, -.5),
-                fingers=(.35, -1, -.15), thumb=(1, .35, point))
+    # The net hangs .41 m in front of Kit's feet. The left hand has hold of it and stays where it is.
+    # The needle points where the thumb does: into the net, round behind a strand and out again.
+    net = dict(wrist=(.25, -.50, 1.05), fingers=(-.35, -1, .15), thumb=(-1, .3, .45), elbow=(1, -.15, .2), curl=34)
+
+    def hand(across, ahead, height, thumb):
+        return dict(held=1.0, wrist=(across - .09, -ahead - .03, height), elbow=(-1, -.15, .2),
+                fingers=(.9, -.55, -.15), thumb=thumb, left=net)
     return True, [
-        (0, dict(bend=9, nod=24, turn=-3, look=6, over=-.012, hips=-2), hand(-.20, .36, 1.08)),
-        (.7, dict(nod=27, turn=1, over=-.004, down=.006, hips=0), hand(-.06, .41, 1.05, -.35)),
-        (1.2, dict(), hand(-.03, .38, 1.12, .25)),
-        (1.9, dict(bend=6, nod=20, turn=-6, over=.020, down=.002, hips=2, tip=2), hand(-.24, .30, 1.22, .45)),
-        (2.4, dict(nod=22), hand(-.27, .28, 1.24, .4)),
-        (3.1, dict(bend=9, nod=26, turn=-2, over=.024, down=.008, hips=1), hand(-.10, .39, 1.07, -.2)),
-        (3.8, dict(bend=7, nod=22, turn=-5, over=.004, down=.002, hips=-1, tip=0), hand(-.25, .31, 1.18, .35)),
-        (None, dict(bend=9, nod=24, turn=-3, over=-.012, down=0, hips=-2), hand(-.20, .36, 1.08))]
+        (0, dict(bend=13, nod=25, turn=-2, look=4, over=-.005, hips=-2), hand(-.20, .33, 1.02, (-.1, -1, -.30))),
+        (.7, dict(nod=28, turn=2, over=.002, back=-.012, down=.006, hips=1), hand(-.10, .43, 1.00, (.15, -1, -.55))),
+        (1.2, dict(), hand(-.07, .44, 1.03, (.35, -1, -.30))),
+        (1.9, dict(bend=10, nod=22, turn=-5, over=.006, back=.008, down=.002, hips=-1, tip=1),
+            hand(-.24, .32, 1.20, (.1, -.9, .25))),
+        # Drawn up tight, and a second small tug to set the knot.
+        (2.3, dict(nod=23), hand(-.28, .29, 1.24, (.1, -.85, .40))),
+        (2.55, dict(), hand(-.26, .31, 1.21, (.1, -.9, .30))),
+        (2.8, dict(), hand(-.29, .28, 1.25, (.1, -.85, .40))),
+        (3.5, dict(bend=13, nod=27, turn=0, over=.005, back=-.006, down=.007, hips=1, tip=0),
+            hand(-.13, .40, 1.00, (0, -1, -.50))),
+        (4.1, dict(bend=12, nod=25, turn=-3, over=-.002, back=0, down=.003, hips=-1),
+            hand(-.23, .32, 1.05, (-.1, -1, -.10))),
+        (None, dict(bend=13, nod=25, turn=-2, over=-.005, down=0, hips=-2), hand(-.20, .33, 1.02, (-.1, -1, -.30)))]
+
+
+def picking():
+    # The leaves are .45 m in front of Tess, from the knee to over her head.
+    def stem(height=1.31, ahead=.52):
+        return dict(wrist=(.27, -ahead, height), fingers=(-.45, -1, .30), thumb=(-.7, .1, .8),
+                elbow=(1, -.1, -.1), curl=30)
+
+    def hand(across, ahead, height, grip, fingers=(.30, -1, .25), thumb=(.6, .1, .8), left=None, elbow=(-1, -.1, -.1)):
+        return dict(held=1.0, wrist=(across, -ahead, height), elbow=elbow, fingers=fingers,
+                thumb=thumb, grip=grip, left=left or stem())
+
+    def pocket(grip):
+        return hand(-.23, .43, 1.03, grip, (.75, -.35, -.75), (.5, -1, .1), elbow=(-1, -.35, .15))
+    return True, [
+        (0, dict(bend=15, nod=24, turn=-1, look=3, over=0, hips=0), hand(-.12, .52, 1.23, 22)),
+        # Found, pinched, and off with a small twist down: the stem gives a little.
+        (.35, dict(bend=16, nod=25), hand(-.10, .55, 1.24, 44)),
+        (.62, dict(back=.006), hand(-.12, .50, 1.17, 48, (.35, -1, .05), left=stem(1.295, .51))),
+        (1.35, dict(bend=13, nod=32, turn=-5, over=.006, back=.008, down=.004, hips=-1, tip=1), pocket(46)),
+        (1.7, dict(nod=31), pocket(20)),
+        # The next is higher up, and the eyes are there first.
+        (2.1, dict(nod=12, look=-4), hand(-.20, .44, 1.20, 22)),
+        (2.6, dict(bend=14, nod=10, turn=3, look=-6, over=-.004, back=-.010, down=-.002, hips=1, tip=0),
+            hand(-.16, .52, 1.47, 22, (.25, -1, .55))),
+        (2.95, dict(), hand(-.14, .55, 1.48, 44, (.25, -1, .55))),
+        (3.25, dict(back=0), hand(-.16, .50, 1.40, 48, (.30, -1, .30), left=stem(1.30, .515))),
+        (4.05, dict(bend=13, nod=32, turn=-5, look=2, over=.006, back=.008, down=.004, hips=-1, tip=1), pocket(46)),
+        (4.4, dict(nod=31), pocket(20)),
+        (4.85, dict(nod=25, turn=-3, look=3), hand(-.19, .46, 1.13, 22)),
+        (None, dict(bend=15, nod=24, turn=-1, over=0, back=0, down=0, hips=0, tip=0), hand(-.12, .52, 1.23, 22))]
 
 
 def painting():
@@ -131,7 +179,8 @@ def painting():
         (None, dict(over=.014), hand(-.34, .50))]
 
 
-CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend, "Paint": painting}
+CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend,
+         "Pick_Beans": picking, "Paint": painting}
 
 
 def filled(keys, whole):
@@ -143,6 +192,12 @@ def filled(keys, whole):
         for part in ("wrist", "fingers", "thumb", "elbow"):
             for i, v in enumerate(hand[part]):
                 numbers[part + str(i)] = v
+            for i, v in enumerate(hand["left"][part] if "left" in hand else ()):
+                numbers["left" + part + str(i)] = v
+        if "left" in hand:
+            numbers["curl"] = hand["left"]["curl"]
+        if "grip" in hand:
+            numbers["grip"] = hand["grip"]
         out.append((whole if at is None else at, numbers))
     return out
 
@@ -210,6 +265,23 @@ def reach(now, names, wrist, out, facing):
     now[hand] = Matrix.LocRotScale(wrist, facing, now[hand].to_scale())
 
 
+# Seconds each finger closes behind the first, and how much further it folds: all as one is a paddle.
+FINGERS = {"index": (0, 1.0), "middle": (.035, 1.08), "ring": (.07, 1.2), "pinky": (.1, 1.32)}
+
+
+def close(now, rest, bones, order, hand, facing, degrees):
+    """Folds every joint of a hand's fingers from flat, by what `degrees` says for that finger. The
+    thumb stays as it rests."""
+    for n in order:
+        if n != hand and bones[hand] in bones[n].parent_recursive:
+            parent = bones[n].parent.name
+            now[n] = now[parent] @ rest[parent].inverted() @ rest[n]
+            finger = n.split("_")[0]
+            if finger in FINGERS:
+                shut = Quaternion(facing @ Vector((1, 0, 0)), math.radians(degrees(finger)))
+                now[n] = about(now[n].translation, shut) @ now[n]
+
+
 def make(name, source, out):
     loops, keys = CLIPS[name]()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -234,10 +306,13 @@ def make(name, source, out):
     order = sorted((b.name for b in bones), key=lambda n: len(bones[n].parent_recursive))
     rest = {n: bones[n].matrix_local.copy() for n in order}
     arm = ("upperarm_r", "lowerarm_r", "hand_r")
-    at = {n: rest[n + "_01_r"].translation for n in ("index", "middle", "pinky")}
-    flat = frame_of(at["middle"] - rest["hand_r"].translation, at["index"] - at["pinky"])
-    own = flat.inverted() @ rest["hand_r"].to_quaternion()
-    offset = rest["lowerarm_r"].to_quaternion().inverted() @ rest["hand_r"].to_quaternion()
+    other = ("upperarm_l", "lowerarm_l", "hand_l") if "curl" in keys[0][1] else ()
+    own, offset = {}, {}
+    for _, lower, end in (names for names in (arm, other) if names):
+        at = {n: rest[n + "_01" + end[-2:]].translation for n in ("index", "middle", "pinky")}
+        flat = frame_of(at["middle"] - rest[end].translation, at["index"] - at["pinky"])
+        own[end] = flat.inverted() @ rest[end].to_quaternion()
+        offset[end] = rest[lower].to_quaternion().inverted() @ rest[end].to_quaternion()
     frames = []
     for frame in range(length + 1):
         scene.frame_set(first + frame % round_)
@@ -245,11 +320,16 @@ def make(name, source, out):
         base = {}
         for n in order:
             parent = bones[n].parent
-            hangs = n in arm or (parent and bones["hand_r"] in bones[n].parent_recursive)
+            hangs = n in arm + other or (parent and any(bones[h] in bones[n].parent_recursive for h in own))
             own_way = idles if hangs else rest
             base[n] = own_way[n].copy() if parent is None \
                 else base[parent.name] @ own_way[parent.name].inverted() @ own_way[n]
         pose = pose_at(keys, frame / FPS, loops)
+
+        def folded(what, finger, at=frame / FPS):
+            late, share = FINGERS[finger]
+            when = (at - late) % (length / FPS) if loops else max(0, at - late)
+            return pose_at(keys, when, loops)[what] * share
         # The hips are where they will be in a moment.
         soon = frame / FPS + LEAD * (1 if loops else min(1, frame / 4))
         ahead = pose_at(keys, soon % (length / FPS) if loops else soon, loops)
@@ -275,11 +355,14 @@ def make(name, source, out):
             was = now["hand_r"].copy()
             hangs = (now["lowerarm_r"].translation - (now["upperarm_r"].translation + was.translation) / 2)
             hangs = hangs.normalized() if hangs.length > .01 else Vector((0, 1, 0))
-            facing = was.to_quaternion().slerp(frame_of(goal[1], goal[2]) @ own, held)
-            now["lowerarm_r_offset"] = offset
+            facing = was.to_quaternion().slerp(frame_of(goal[1], goal[2]) @ own["hand_r"], held)
+            now["lowerarm_r_offset"] = offset["hand_r"]
             reach(now, arm, was.translation.lerp(goal[0], held), hangs.lerp(goal[3], held), facing)
             del now["lowerarm_r_offset"]
-            for n in order:
+            if "grip" in pose:
+                close(now, rest, bones, order, "hand_r", frame_of(goal[1], goal[2]),
+                      lambda finger: folded("grip", finger))
+            for n in order if "grip" not in pose else ():
                 if n != "hand_r" and bones["hand_r"] in bones[n].parent_recursive:
                     parent = bones[n].parent.name
                     now[n] = now[parent] @ base[parent].inverted() @ base[n]
@@ -287,6 +370,14 @@ def make(name, source, out):
                         open_ = now[parent] @ rest[parent].inverted() @ rest[n]
                         place, was_turn, size = now[n].decompose()
                         now[n] = Matrix.LocRotScale(open_.translation, was_turn.slerp(open_.to_quaternion(), held * .85), size)
+        if other:
+            wrist, fingers, thumb, elbow = [Vector([pose["left" + k + str(i)] for i in range(3)])
+                                            for k in ("wrist", "fingers", "thumb", "elbow")]
+            facing = frame_of(fingers, thumb)
+            now["lowerarm_l_offset"] = offset["hand_l"]
+            reach(now, other, wrist, elbow, facing @ own["hand_l"])
+            del now["lowerarm_l_offset"]
+            close(now, rest, bones, order, "hand_l", facing, lambda finger: -folded("curl", finger))
         frames.append(now)
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -303,9 +394,9 @@ def make(name, source, out):
             bone.location, bone.rotation_quaternion = place, facing
             bone.keyframe_insert("rotation_quaternion", frame=frame)
             bone.keyframe_insert("location", frame=frame)
-    for other in list(bpy.data.actions):
-        if other is not action:
-            bpy.data.actions.remove(other)
+    for spare in list(bpy.data.actions):
+        if spare is not action:
+            bpy.data.actions.remove(spare)
     scene.frame_start, scene.frame_end = 0, length
     path = os.path.join(out, name + ".glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True,

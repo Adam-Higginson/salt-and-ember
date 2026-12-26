@@ -194,14 +194,14 @@ const THUMB_SHARE: float = 0.5
 ## Our own clips for the back, the head and the right arm (tools/anim/island_clips.py):
 ## the legs and the left arm stay as the character's own [code]Idle[/code] has them.
 const OVER_STANDING: Array[StringName] = [
-	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Mend_Net", &"Paint",
+	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Paint",
 ]
 ## Down to something low, or in towards something at chest height, to pick it up
 ## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
 const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
-const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope"]
+const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans"]
 ## How long the end of one of those takes to come back to its first pose.
 const LOOP_CLOSE_SECONDS: float = 0.5
 ## How many keys a second the hips and legs are given when a clip sways them.
