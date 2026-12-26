@@ -383,7 +383,7 @@ static func _house(pages: Book, state: DialogueState) -> void:
 			pages.pages.append(leaf)
 		return
 	_pair(pages, HOUSE, HOUSEWORK, "Nell's cleaning bag",
-			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. Empty the bucket outside when it's all done.",
+			"Equip the bag. Sponge the glass, brush the boards, rinse and wipe dry. When it's all done, refill the bucket at the river.",
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"

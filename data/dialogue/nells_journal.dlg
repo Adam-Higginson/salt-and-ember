@@ -52,7 +52,7 @@ set home_family_supper
 
 ~ bag
 nell: I won't say no, love. There's salt on the kitchen window and on the two in your room, and I can see just where you both went in your muddy boots.
-nell: Here, take my cleaning bag. Empty the bucket outside when you've finished, and there's a little money in the chest by the door. Whenever you like.
+nell: Here, take my cleaning bag. When you've finished, tip the water in the river and fill it again. There's a little money in the chest by the door. Whenever you like.
 @hold_up cleaning_bag close
 set has_cleaning_bag
 narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on dirty windows or muddy boards.
