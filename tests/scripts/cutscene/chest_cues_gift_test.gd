@@ -28,6 +28,29 @@ func test_a_gift_is_held_up_without_a_chest() -> void:
 	assert_float(cues.treasure().global_position.y - model.held_point().y).is_greater(0.22)
 
 
+# A talk can end on the very line that puts a thing away, and lets go of the heads
+# that were watching its people: by then yours has to be watching one of them
+# again, or it stays on them for good (#1062).
+func test_your_head_goes_back_the_moment_a_thing_is_put_away() -> void:
+	var setup: Array = _build()
+	var player: Player3D = setup[0]
+	var conversation: Conversation = setup[1]
+	var runner: GdUnitSceneRunner = setup[3]
+	await physics_ticks(runner, 2)
+	var model: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
+	var someone: Marker3D = new_marker(player.get_parent(), &"marks", "Someone", Transform3D())
+	model.watch = someone
+
+	play_cutscene(conversation, player, "~ start\n@hold_up frying_pan\n@put_away")
+	for tick: int in 300:
+		if not conversation.is_active():
+			break
+		await physics_ticks(runner, 1)
+
+	assert_bool(conversation.is_active()).is_false()
+	assert_object(model.watch).is_same(someone)
+
+
 func after_test() -> void:
 	CharacterModel.packs_enabled = false
 

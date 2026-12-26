@@ -635,13 +635,11 @@ func _put_away() -> void:
 	if model != null and model.hold_up > 0.0:
 		create_tween().tween_property(model, "hold_up", 0.0, 0.35)
 	if model != null and _looking:
-		# Your head goes back to what it was watching before.
-		var watch_before: Node3D = _watch_before
-		var back: Tween = create_tween()
-		back.tween_property(model, "head_turn", _turn_before, 0.35)
-		back.tween_callback(func() -> void:
-			if is_instance_valid(model):
-				model.watch = watch_before if is_instance_valid(watch_before) else null)
+		# Your head goes back to what it was watching before. What it watches is
+		# given back at once, not when the turn is done: a talk can end on this
+		# line, and it must find the head its own to let go (#1062).
+		model.watch = _watch_before if is_instance_valid(_watch_before) else null
+		create_tween().tween_property(model, "head_turn", _turn_before, 0.35)
 	_looking = false
 	_watch_before = null
 	if is_instance_valid(player):

@@ -49,6 +49,19 @@ func test_a_sideways_look_from_a_bow_keeps_the_eyes_level() -> void:
 	assert_float(pose.z.angle_to(Vector3.BACK)).is_equal_approx(1.2, 0.01)
 
 
+func test_a_head_is_never_asked_further_round_than_a_neck_goes() -> void:
+	var neck: HeadLook = HeadLook.new()
+	auto_free(neck)
+	# Over the shoulder, and far below, as somebody downstairs behind you is.
+	var toward: Vector3 = neck.within_neck(Vector3(-0.4, -3.0, -1.0))
+
+	var round_to: float = Vector3.BACK.signed_angle_to(Vector3(toward.x, 0.0, toward.z), Vector3.UP)
+	assert_float(absf(round_to)).is_equal_approx(neck.most, 0.01)
+	assert_float(atan2(toward.y, Vector2(toward.x, toward.z).length())) \
+			.is_equal_approx(-HeadLook.TIP, 0.01)
+	assert_float(toward.x).is_less(0.0)
+
+
 func test_turning_the_head_moves_nothing_else() -> void:
 	var skeleton: Skeleton3D = _new_skeleton()
 	var foot: Vector3 = _joint(skeleton, "foot_l")
