@@ -150,6 +150,8 @@ const LYING_NAMES: PackedStringArray = ["LayToIdle"]
 ## getting up: where that clip starts to rise, and how long the scramble takes.
 const THROWN: Vector2 = Vector2(0.47, 0.36)
 const GET_UP: Vector2 = Vector2(0.42, 0.34)
+## How long before the middle of a step its foot comes down out of a leap, as a share of the clip.
+const LEAP_LANDS: float = 0.1
 ## How the packs' hands sit at rest, in the skeleton's space (which way each
 ## hand bone's own x, y and z point, and which way the forearm runs): held
 ## things are placed for these, so a whole character's hands are turned to
@@ -180,7 +182,7 @@ const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
-		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip",
+		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
@@ -586,6 +588,8 @@ var _recoil_left: float = 0.0
 # Flat on their back, and still to get up.
 var _floored: bool = false
 var _hop_side: float = 0.0
+# The clip of the jump under way, until they walk on from it.
+var _leapt: StringName = &""
 # How hard the dodge under way will land (0 to 1), until it does. 0 for one along the ground.
 var _dodge_hop: float = 0.0
 var _knees: LandingBend
@@ -835,8 +839,9 @@ func _move_body(delta: float) -> void:
 	if player.controls_enabled and not _directed and not player.is_dodging() and not _held_up:
 		if in_air and not _airborne:
 			_recovery = &""
-			var start: float = 0.0 if player.jumping else 0.18
-			act(&"Jump_Start", start, 0.5 - start, 2.0 * player.rise_seconds, Pose.JUMP)
+			if not _leap(motion.length()):
+				var start: float = 0.0 if player.jumping else 0.18
+				act(&"Jump_Start", start, 0.5 - start, 2.0 * player.rise_seconds, Pose.JUMP)
 		elif _airborne and not in_air and pose == Pose.JUMP:
 			_act_left = 0.0
 		if player.is_on_floor() and not player.is_stumbling():
@@ -913,7 +918,8 @@ func _move_body(delta: float) -> void:
 	if exploring and in_air and pose == Pose.JUMP:
 		# Open the knees again on descent, even on drops longer than the jump clip.
 		var lift: float = player.velocity.y * player.rise_seconds / (2.0 * player.jump_height)
-		tuck = 0.34 * (1.0 - smoothstep(0.0, 0.95, absf(lift))) if player.jumping else 0.0
+		var gathers: bool = player.jumping and _leapt.is_empty()
+		tuck = 0.34 * (1.0 - smoothstep(0.0, 0.95, absf(lift))) if gathers else 0.0
 		tilt.x = -0.12 * clampf(lift, -0.5, 1.0) - 0.06 * smoothstep(0.0, 4.0, motion.length())
 	_recoil_left = maxf(0.0, _recoil_left - delta)
 	var recoil: float = sin(PI * pow(_recoil_left / 0.30, 2.0)) if player.is_stumbling() else 0.0
@@ -1082,6 +1088,8 @@ func play(next: Pose) -> void:
 	var was: StringName = StringName(_animator.current_animation.get_file())
 	var changing_pace: bool = next == Pose.WALK and pose == Pose.WALK and cycle >= 0.0 \
 			and _foot_down.has(was) and _foot_down.has(anim)
+	var leapt: StringName = _leapt
+	_leapt = &""
 	pose = next
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
@@ -1094,6 +1102,10 @@ func play(next: Pose) -> void:
 		# Onto the stairs, off them or between their clips, on the same foot.
 		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
 				* _animator.current_animation_length)
+	elif next == Pose.WALK and leapt in [&"Leap_Left", &"Leap_Right"] and _foot_down.has(anim):
+		# Out of a leap onto the foot that led, just before the middle of its step.
+		var down: float = _foot_down[anim] + (0.0 if leapt == &"Leap_Left" else 0.5)
+		_animator.seek(fposmod(down - LEAP_LANDS, 1.0) * _animator.current_animation_length)
 	elif changing_pace:
 		_animator.seek(fposmod(cycle - _foot_down[was] + _foot_down[anim], 1.0)
 				* _animator.current_animation_length)
@@ -3694,6 +3706,31 @@ func _show_eyes() -> void:
 		return
 	for mesh: MeshInstance3D in skeleton.find_children("Eyes", "MeshInstance3D", true, false):
 		mesh.visible = not eyes_shut
+
+
+# Jumps, or drops off an edge, in the character's own clips (tools/anim/dodge_clips.py). From a run,
+# the knee that leads is the one whose foot is off the ground. Returns whether they have any.
+func _leap(pace: float) -> bool:
+	var seconds: float = 2.0 * player.rise_seconds
+	if not player.jumping:
+		# Over the edge with no push: from the top of the jump.
+		if not act(&"Leap_Up", 0.0, 0.0, seconds, Pose.JUMP):
+			return false
+		_leapt = &"Leap_Up"
+		_animator.seek(0.5 * _animator.current_animation_length)
+		_act_left = 0.5 * seconds
+		return true
+	var clip: StringName = &"Leap_Up"
+	if pace >= run_from:
+		var cycle: float = step_cycle()
+		var on: StringName = current_clip()
+		var down: float = _foot_down[on] if _foot_down.has(on) else 0.0
+		var left_down: bool = cycle >= 0.0 and absf(wrapf(cycle - down, -0.5, 0.5)) < 0.25
+		clip = &"Leap_Right" if left_down else &"Leap_Left"
+	if not act(clip, 0.0, 0.0, seconds, Pose.JUMP):
+		return false
+	_leapt = clip
+	return true
 
 
 # A dodge: plays its stretch of its animation.
