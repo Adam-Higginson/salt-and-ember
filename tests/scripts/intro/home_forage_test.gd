@@ -213,9 +213,7 @@ func test_jo_says_the_price_once_and_puts_by_what_you_buy() -> void:
 	_send_shopping()
 	var player: Player3D = _world.walk.player
 	var talk: Conversation = _world.walk.conversation
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not player.toolbar.is_full():
-		player.toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(player.toolbar)
 	assert_int(Game.pockets.coins).is_equal(0)
 	var state: DialogueState = Game.dialogue
 	var counters: Dictionary[StringName, NodePath] = {
@@ -242,7 +240,7 @@ func test_jo_says_the_price_once_and_puts_by_what_you_buy() -> void:
 		player.toolbar.add(ItemInstance.new(load("res://data/items/%s.tres" % item) as Item))
 		assert_int(buying.sell(item)).is_not_equal(ShopSession.Result.SOLD)
 		player.toolbar.take_item(0)
-		player.toolbar.add(ItemInstance.new(onion))
+		fill_toolbar(player.toolbar)
 		buying.close()
 		assert_bool(state.is_set(sale)).is_true()
 		counter.display.close()
