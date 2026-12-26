@@ -245,8 +245,10 @@ func _remember_forearms() -> void:
 
 
 func _apply_active() -> void:
-	for modifier: SkeletonModifier3D in [_twist, _legs, _head]:
-		if is_instance_valid(modifier):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [_twist, _legs, _head]:
+		if is_instance_valid(thing):
+			var modifier: SkeletonModifier3D = thing
 			modifier.active = active
 	for hand: HandClasp in _hands:
 		if is_instance_valid(hand):

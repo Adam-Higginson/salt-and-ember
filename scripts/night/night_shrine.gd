@@ -830,8 +830,10 @@ func _release() -> void:
 	_sleeping.swell = 0
 	_sleeping.strength = 0
 	_sleeping.snap()
-	for node: Node in [_camera, _key, _contact, _voice, _fog, _front, _pull]:
-		if is_instance_valid(node):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [_camera, _key, _contact, _voice, _fog, _front, _pull]:
+		if is_instance_valid(thing):
+			var node: Node = thing
 			node.queue_free()
 
 

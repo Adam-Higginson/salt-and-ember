@@ -245,12 +245,17 @@ func _put_away() -> void:
 			and _you.skeleton.skeleton_updated.is_connected(_note_forearm):
 		_you.skeleton.skeleton_updated.disconnect(_note_forearm)
 	_forearm = Vector3.ZERO
-	for made: Node in [_knife, _palm, _fist, _rest_mark, _grip_mark]:
-		if is_instance_valid(made):
+	# Variant, not Node: a list of a type holding anything already freed kills a
+	# release build before is_instance_valid is ever asked (#1063).
+	for thing: Variant in [_knife, _palm, _fist, _rest_mark, _grip_mark]:
+		if is_instance_valid(thing):
+			var made: Node = thing
 			made.queue_free()
 	_knife = null
 	_palm = null
 	_fist = null
+	_rest_mark = null
+	_grip_mark = null
 	_meet = 0.0
 	_taken = false
 	_leave = 0.0

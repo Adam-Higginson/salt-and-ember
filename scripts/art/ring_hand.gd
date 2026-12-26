@@ -55,6 +55,8 @@ func turn() -> Basis:
 
 
 func let_go() -> void:
-	for made: Node in [_clasp, _hand, _mark]:
-		if is_instance_valid(made):
+	# Variant: a typed list of freed nodes kills a release build (#1063).
+	for thing: Variant in [_clasp, _hand, _mark]:
+		if is_instance_valid(thing):
+			var made: Node = thing
 			made.queue_free()
