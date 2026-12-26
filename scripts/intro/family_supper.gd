@@ -136,9 +136,11 @@ func _build() -> void:
 	table.name = "Table"
 	table.describe_interact = func(_who: Player3D) -> String:
 		if _has(&"home_supper_cut"):
-			if _player.toolbar.is_full():
+			# Empty when there's no room: a fillet may still join one you carry.
+			var take: String = board.slot.take_prompt(_player.toolbar)
+			if take.is_empty() and _player.toolbar.is_full():
 				return "Free a slot for the fillet"
-			return board.slot.take_prompt(_player.toolbar)
+			return take
 		return "Fillet the herring"
 	range_area = _area(Vector3(2.04, 0.98, 2.51), _cook)
 	range_area.name = "Range"
@@ -254,15 +256,17 @@ func _can_equip() -> bool:
 
 
 # Nell's herring never had to be carried, so your hands can be full of other
-# things here. The last slot of them goes down at your feet to free one for the knife.
+# things here. The last and smallest slot of them goes down at your feet to free one for the knife.
 func _make_room() -> void:
 	var bar: Toolbar = _player.toolbar
+	# The smallest stack, so as little as can be ends up on the floor.
+	var least: int = -1
 	for index: int in range(Toolbar.SLOT_COUNT - 1, -1, -1):
-		if bar.get_item(index) != null:
-			while bar.get_item(index) != null:
-				Pickup3D.spawn(_player.get_parent(),
-						_player.global_position + _player.global_basis.x * 0.6, bar.take_item(index))
-			return
+		if bar.get_item(index) != null and (least == -1 or bar.count(index) < bar.count(least)):
+			least = index
+	while least != -1 and bar.get_item(least) != null:
+		Pickup3D.spawn(_player.get_parent(),
+				_player.global_position + _player.global_basis.x * 0.6, bar.take_item(least))
 
 
 func _use_table(player: Player3D) -> void:

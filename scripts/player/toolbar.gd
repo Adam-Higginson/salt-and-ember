@@ -10,9 +10,9 @@ extends Arms
 ##
 ## It extends [Arms] so every rule written for arms (counters, the pantry,
 ## the plate rack, the container panel) works with it unchanged:
-## [method top] is the selected item, [method add] fills the first free slot,
-## [method take_top] empties the selected slot, and [method is_full] means no
-## slot is free. Arms' own stack is never used.
+## [method top] is the selected item, [method add] stacks it or fills the first free
+## slot, [method take_top] takes one off the selected slot, and [method is_full]
+## means no slot is free. Arms' own stack is never used.
 ##
 ## The frying pan has a home of its own besides: [member off_hand], on the
 ## player's back. An empty pan goes there by itself, and comes off only to be
