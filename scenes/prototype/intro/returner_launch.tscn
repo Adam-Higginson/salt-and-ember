@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://shaders/returner_flag.gdshader" id="1_flag"]
+[ext_resource type="Shader" path="res://shaders/launch_ensign.gdshader" id="1_flag"]
+[ext_resource type="Shader" path="res://shaders/launch_timber.gdshader" id="3_wood"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/home_props/returner_launch.glb" id="2_hull"]
 
 [sub_resource type="StandardMaterial3D" id="Cord"]
@@ -12,11 +13,15 @@ height = 1.0
 radial_segments = 10
 
 [sub_resource type="QuadMesh" id="Pennant"]
-size = Vector2(0.84, 0.378)
+size = Vector2(1.1, 0.56)
+subdivide_width = 47
+subdivide_depth = 23
 
 [sub_resource type="ShaderMaterial" id="FleetColours"]
 shader = ExtResource("1_flag")
-shader_parameter/length_m = 10.8
+
+[sub_resource type="ShaderMaterial" id="Wood"]
+shader = ExtResource("3_wood")
 
 [node name="ReturnerLaunch" type="Node3D"]
 position = Vector3(34.6, 0, 4.6)
@@ -24,8 +29,12 @@ editor_description = "The Returners arrive on the west side of the jetty. The tw
 
 [node name="Hull" parent="." instance=ExtResource("2_hull")]
 
+[node name="Vale Launch" parent="Hull" index="0"]
+material_override = SubResource("Wood")
+
 [node name="WhiteArch" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.59543, 0, 0.80341, 0, 1, 0, -0.80341, 0, 0.59543, -0.249, 1.83, 2.566)
+transform = Transform3D(0.59543, 0, 0.80341, 0, 1, 0, -0.80341, 0, 0.59543, -0.3513, 1.775, 2.704)
+extra_cull_margin = 0.5
 material_override = SubResource("FleetColours")
 mesh = SubResource("Pennant")
 
@@ -38,3 +47,5 @@ mesh = SubResource("Round")
 transform = Transform3D(0.0266384, 1.333, -0.00487648, 0, 0.296, 0.0394622, -0.0298395, 1.19, -0.00435334, 1.4435, 0.957, 2.615)
 material_override = SubResource("Cord")
 mesh = SubResource("Round")
+
+[editable path="Hull"]
