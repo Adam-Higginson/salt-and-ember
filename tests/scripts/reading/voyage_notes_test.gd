@@ -283,6 +283,20 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
 
 
+# Tom's price and the crab both explained, the longest it gets: the thyme is found first.
+func test_the_supper_page_still_fits_once_the_crab_is_explained() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	for flag: StringName in [&"home_journal", &"home_family_supper", &"home_supper_split",
+			&"home_tom_told", &"home_crab_shown", &"home_supper_thyme"]:
+		state.set_flag(flag)
+	quests.start(&"home_family")
+	var pages: Book = Watch.island_journal(quests, state)
+	var task: BookPage = pages.pages[pages.opens_at]
+	assert_str(" ".join(task.lines)).contains("fish")
+	assert_bool(BookView.fits(task)).is_true()
+
+
 # The far pot teaches both halves of the launchers, so that's when they're drawn (#1029).
 func test_the_far_crab_pot_draws_the_launchers_on_the_supper_page() -> void:
 	var state: DialogueState = DialogueState.new()

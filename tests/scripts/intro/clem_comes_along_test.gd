@@ -74,8 +74,7 @@ func test_clem_leads_and_waits_and_tells_you_one_thing_at_a_time() -> void:
 	await _put_both(toms, Vector3(1.5, 0.0, 0.0))
 	assert_bool(Game.dialogue.is_set(OFF)).is_false()
 	Game.dialogue.set_flag(&"home_tom_told")
-	await ticks(60)
-	assert_bool(Game.dialogue.is_set(OFF)).is_true()
+	await _hear(talk, OFF)
 	for i: int in 900:
 		if not twin().is_present():
 			break
@@ -112,6 +111,37 @@ func test_clem_comes_down_from_the_kitchen_after_loading_in_there() -> void:
 	var at: Vector3 = twin().global_position
 	assert_float(beach.get_closest_point(at).distance_to(at)).is_less(ClemComesAlong.ON_THE_WAY)
 	await _hear(Conversation.find(_world), CRAB)
+
+
+func test_having_seen_tom_first_clem_leads_you_down_before_going_off() -> void:
+	await open_at(_and(ASKED, [&"home_bees_told", &"home_tom_told", Shopping.THYME,
+			&"home_thyme_found"]), ^"NellsStepOut")
+	await _put_both(_end_of("ToHives"), Vector3(1.5, 0.0, -4.5))
+	await _hear(Conversation.find(_world), SPLIT)
+	await ticks(90)
+	assert_bool(Game.dialogue.is_set(OFF)).is_false()
+
+	# Out where the pots are, they stay on dry land; come back within earshot and they say.
+	var waits: Vector3 = _clem()._place_for(_clem().part)
+	var pot: Vector3 = (_world.find_child("Pot1", true, false) as Node3D).global_position
+	var out: Vector3 = ((pot - waits) * Vector3(1.0, 0.0, 1.0)).normalized()
+	await _put_both(waits, out * 11.0 + Vector3.UP * 0.5)
+	await ticks(120)
+	assert_float(twin().global_position.y).is_greater(waits.y - 0.5)
+	assert_bool(Game.dialogue.is_set(OFF)).is_false()
+	await _put_both(twin().global_position, out * 4.0)
+	await _hear(Conversation.find(_world), OFF)
+
+
+func test_a_save_keeps_clem_where_they_had_got_to() -> void:
+	await open_at(_and(ASKED, [&"home_bees_told"]), ^"NellsStepOut")
+	twin().global_position = (_world.get_node(^"NellsStepTwin") as Node3D).global_position
+	await ticks(240)
+	var got_to: Vector3 = twin().global_position
+	assert_float(got_to.distance_to(_end_of("ToHives"))).is_greater(10.0)
+	await save_and_return()
+	await ticks(30)
+	assert_float(twin().global_position.distance_to(got_to)).is_less(3.0)
 
 
 func test_nell_tells_you_the_rest_if_you_never_met_clem_with_the_thyme() -> void:

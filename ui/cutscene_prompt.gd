@@ -30,10 +30,11 @@ var is_prompting: bool:
 	get:
 		return _prompting
 var _prompting: bool = false
-var _tween: Tween = null
-# What is being asked, kept so the button's name can be written again.
+# What is up, to be written again if the player changes device while it's showing.
 var _words: String = ""
 var _names_interact: bool = false
+var _asks: StringName = &"interact"
+var _tween: Tween = null
 
 ## Where the words usually sit: their top and bottom edges.
 var _rest_top: float = 0.0
@@ -54,11 +55,13 @@ func _ready() -> void:
 
 
 ## Shows [param words] after a moment. With [param names_interact], the
-## Interact button's name goes first: the button and "Take his hand".
-func show_prompt(words: String, names_interact: bool = false) -> void:
+## Interact button's name goes first: the button and "Take his hand". [param asks]
+## is the action to name, if it isn't Interact.
+func show_prompt(words: String, names_interact: bool = false, asks: StringName = &"interact") -> void:
 	_prompting = true
 	_words = words
 	_names_interact = names_interact
+	_asks = asks
 	refresh_glyphs()
 	_label.modulate.a = 0.0
 	show()
@@ -75,7 +78,7 @@ func show_push(words: String) -> void:
 
 func refresh_glyphs() -> void:
 	if _label != null:
-		_label.text = prompt_text(_words, _names_interact)
+		_label.text = prompt_text(_words, _names_interact, _asks)
 
 
 ## Fades the words away.
@@ -94,12 +97,13 @@ func shown_text() -> String:
 
 
 ## The words of a prompt: [param words] with any [code]{button:action}[/code] filled
-## in, after the Interact button's name if [param names_interact].
-static func prompt_text(words: String, names_interact: bool) -> String:
+## in, after the name of the button for [param asks] if [param names_interact].
+static func prompt_text(words: String, names_interact: bool,
+		asks: StringName = &"interact") -> String:
 	var filled: String = InputGlyphs.fill(words)
 	if not names_interact:
 		return filled
-	return "%s %s" % [InputGlyphs.name_of(&"interact"), filled]
+	return "%s %s" % [InputGlyphs.name_of(asks), filled]
 
 
 # Puts the words where they belong: higher while raised.
