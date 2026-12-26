@@ -81,7 +81,7 @@ flag home_clean_door Scrubbed the boards by the front door.
 flag home_clean_landing Scrubbed the floor in the twins' bedroom (the landing, until #951).
 flag home_clean_front_left Washed the window between the twins' beds.
 flag home_clean_front_right Washed the window over the twins' desk.
-flag home_clean_bucket Emptied the cleaning bucket outside, by Nell's step.
+flag home_clean_bucket Emptied the cleaning bucket in the river by Nell's, and filled it again.
 flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
 flag home_family_supper Nell asked us to finish the family stew.

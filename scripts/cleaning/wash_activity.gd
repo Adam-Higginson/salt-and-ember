@@ -6,7 +6,13 @@ const WashTool := preload("res://scripts/cleaning/wash_tool.gd")
 const Cream: Color = Color("ffebbf")
 const FONT: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
 const Pail := preload("res://scripts/cleaning/pail.gd")
+## How long the bucket takes to dip into the river and come up full, in seconds.
+const DIP_SECONDS: float = 1.6
+## How long the full bucket is held up to be seen before the job is done.
+const REST_SECONDS: float = 0.6
+
 var pail: Pail
+var _dipped: float = 0.0
 var opened: bool = false
 var done: bool = false
 var pouring: AudioStreamPlayer
@@ -44,7 +50,7 @@ var introductory: bool = false
 ## The water is kept for the next job: the bucket rinses but can't be tipped, and
 ## a job is done once it's wiped dry.
 var keeps_water: bool = false
-## Only the pouring away, over the ground at [member pane].
+## Only the river: the dirty water tipped out at [member pane] and the bucket filled again.
 var emptying: bool = false
 ## How dirty the water already is, and how much one job adds to that.
 var dirt_before: float = 0.0
@@ -193,6 +199,8 @@ func _reset() -> void:
 	pail.tilt = 0.0
 	pail.flow = 0.0
 	pail.bloom = 0.0
+	pail.lower = 0.0
+	_dipped = 0.0
 	hold = 9.0
 	if emptying:
 		opened = true
@@ -441,6 +449,9 @@ func _wipe(bounds: Rect2, pressure: float, delta: float) -> void:
 
 
 func _work_bucket(delta: float, pressure: float) -> void:
+	if _dipped > 0.0:
+		_fill(delta)
+		return
 	var target: float = 0.0
 	if pad:
 		target = controls.tip()
@@ -453,6 +464,9 @@ func _work_bucket(delta: float, pressure: float) -> void:
 	if surface.kit.water <= 0.0:
 		target = 1.0
 		if surface.complete and hold <= 0:
+			if emptying:
+				_fill(delta)
+				return
 			done = true
 			opened = false
 			return
@@ -491,6 +505,27 @@ func _work_bucket(delta: float, pressure: float) -> void:
 		prop.scale.y *= 1.0 - .16 * prop.press
 
 
+# Emptied, it goes down into the river and comes up with clean water.
+func _fill(delta: float) -> void:
+	if _dipped <= 0.0:
+		pouring.stop()
+		dip.play()
+	_dipped += delta
+	prop.visible = false
+	pail.flow = 0.0
+	pail.tilt = move_toward(pail.tilt, 0.0, delta * 1.4)
+	var share: float = minf(1.0, _dipped / DIP_SECONDS)
+	pail.lower = sin(PI * share)
+	# The water changes while the bucket is at its lowest.
+	if share >= 0.5 and surface.kit.water <= 0.0:
+		surface.kit.refill()
+		pail.ripple = 1.0
+		dip.play()
+	if _dipped >= DIP_SECONDS + REST_SECONDS:
+		done = true
+		opened = false
+
+
 func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
 	# The words go by the last device used, as every prompt does.
@@ -516,7 +551,7 @@ func _paint() -> void:
 		rows = [(InputGlyphs.pad_name(JOY_BUTTON_A) if on_pad
 				else InputGlyphs.key_name(KEY_ENTER)) + "   Resume"]
 	elif done:
-		title = "Clear as day"
+		title = "Fresh water" if emptying else "Clear as day"
 		note = "Every last drop."
 		if not closing_note.is_empty():
 			note = closing_note
@@ -528,7 +563,10 @@ func _paint() -> void:
 		stage = 1
 	elif opened:
 		stage = 1
-		if surface.kit.water <= 0:
+		if _dipped > 0.0:
+			title = "Fill it up"
+			note = "From the river."
+		elif surface.kit.water <= 0:
 			title = "Every last drop"
 			note = "All done." if surface.complete else "Refill for the rest."
 			if not surface.complete:
