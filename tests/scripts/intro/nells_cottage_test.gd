@@ -244,6 +244,8 @@ func test_the_twins_can_end_the_evening_only_upstairs_after_the_call() -> void:
 	await physics_ticks(_runner, 60)
 	assert_bool(bedside.enabled or other.enabled).is_false()
 	Game.dialogue.set_flag(&"home_bedtime")
+	# Nell has already been in.
+	Game.dialogue.set_flag(&"home_sent_up")
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	assert_bool(bedside.enabled and other.enabled).is_true()
 	var route: Array[Vector3] = [

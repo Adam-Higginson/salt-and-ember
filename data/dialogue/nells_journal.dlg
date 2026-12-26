@@ -51,7 +51,7 @@ set home_family_supper
 - (I'll be off, then.) -> END
 
 ~ bag
-nell: I won't say no, love. There's salt on the kitchen window and on the two in your room, and I can see just where you both went in your muddy boots.
+nell: I won't say no, love. There's salt on the kitchen window, and I can see just where you both went in your muddy boots.
 nell: Here, take my cleaning bag. When you've finished, tip the water in the river and fill it again. There's a little money in the chest by the door. Whenever you like.
 @hold_up cleaning_bag close
 set has_cleaning_bag
@@ -61,7 +61,7 @@ narrator: You got the *Cleaning Bag*! Select it on your toolbar and use it on di
 
 # The whole house done. She says so once, then carries on.
 ~ praise
-nell: I've just been up to your room. I can see the sea through the glass again, and not a speck of mud. I've not seen this house shine like that since your gran had it.
+nell: I've just had a look. I can see the sea through my kitchen glass again, and not a speck of mud. I've not seen this house shine like that since your gran had it.
 set home_clean_praised
 nell: I'm proud of you, {name}.
 ? not home_clean_reward
@@ -75,10 +75,10 @@ nell: Take your time over the drawing. I'll be at the jetty when you want me, an
 -> END
 
 ~ cooking
-? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_landing and home_clean_bucket and not home_clean_praised
+? home_clean_kitchen and home_clean_door and home_clean_bucket and not home_clean_praised
 -> praise
 # Paid before there was one bucket to empty (#951): she still says thank you.
-? home_clean_kitchen and home_clean_door and home_clean_front_left and home_clean_front_right and home_clean_landing and home_clean_reward and not home_clean_praised
+? home_clean_kitchen and home_clean_door and home_clean_reward and not home_clean_praised
 -> praise
 ? home_spice_from_crab and not home_spice_crab_told and not home_supper_cut
 -> crab_spice

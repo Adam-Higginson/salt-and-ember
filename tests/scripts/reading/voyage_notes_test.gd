@@ -220,7 +220,7 @@ func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
 	assert_str(pages.pages[index].unread_flag).is_equal(unread)
 	assert_bool(BookView.fits(pages.pages[index])).is_true()
 	assert_int(pages.pages[index + 1].pencil_ticks.size()).is_equal(0)
-	# Upstairs first, then the doorstep: each is ticked as it's done.
+	# The doorstep first, then the window: each is ticked as it's done.
 	var work: Array[StringName] = []
 	work.assign(Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys())
 	work.reverse()
@@ -468,8 +468,8 @@ func test_cleaning_updates_keep_the_recipe_in_place() -> void:
 	var before: Book = Watch.island_journal(quests, state)
 	var recipe: int = before.opens_at
 	assert_object(before.pages[recipe].illustration.atlas).is_same(Notes.picture(Notes.SUPPER_THYME))
-	state.set_flag(&"home_clean_landing")
-	Notes.changed(state, &"home_clean_landing")
+	state.set_flag(&"home_clean_door")
+	Notes.changed(state, &"home_clean_door")
 	state.set_flag(&"home_supper_served")
 	Notes.changed(state, &"home_supper_served")
 	var reminders: Book = Watch.island_journal(quests, state)

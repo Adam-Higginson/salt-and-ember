@@ -31,6 +31,7 @@ flag home_driftseeds Clem pointed out the scattering Driftseeds.
 flag home_stumpback_defeated Stumpback is gone. The shrine may still be undiscovered.
 flag home_briar_cleared The twins survived the ambush and noticed the shrine.
 flag home_bedtime The twins can go to sleep upstairs at Nell's cottage.
+flag home_sent_up Nell has come in at bedtime and sent you both up.
 flag home_twins_asleep The twins have fallen asleep. End of the twilight scene.
 flag home_night_path Clem led us past the beans while fog closed the lanes.
 flag home_night_song Both twins hummed Nell's song at the stone.
@@ -78,9 +79,6 @@ flag home_clean_reward You collected the coins from the sea chest.
 flag home_clean_praised Nell has seen the whole house clean and thanked you for it.
 flag home_clean_kitchen Washed the kitchen window.
 flag home_clean_door Scrubbed the boards by the front door.
-flag home_clean_landing Scrubbed the floor in the twins' bedroom (the landing, until #951).
-flag home_clean_front_left Washed the window between the twins' beds.
-flag home_clean_front_right Washed the window over the twins' desk.
 flag home_clean_bucket Emptied the cleaning bucket in the river by Nell's, and filled it again.
 flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
@@ -104,6 +102,7 @@ flag home_fished Caught a herring at the cove.
 flag home_fished_told Tom has said you can keep what you catch.
 flag home_supper_spice There is spice for Nell.
 flag home_spice_from_crab The spice came from the crab's beach, not Jo's counter (#906).
+flag home_jo_spice_told Jo has said why she has no spice once yours came from the crab (#1063).
 flag home_spice_crab_told Nell has said something about where the spice came from (#906).
 flag home_crab_nipped The crab on the west beach has nipped you once (#906).
 flag home_string_told Clem owned up that you spent the shopping money on string. Only in voyages from before #862.

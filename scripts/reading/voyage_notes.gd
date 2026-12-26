@@ -387,26 +387,13 @@ static func _house(pages: Book, state: DialogueState) -> void:
 			Cleaning.favour(state))
 	var tasks: BookPage = pages.pages.back()
 	tasks.heading = "A house that shines"
-	# Centres on the right leaf. The two rows below the offer are tallies,
-	# so any order of washing and scrubbing fills them from the left.
+	# Centres of the boxes on the right leaf.
 	if state.is_set(&"home_clean_kitchen"):
 		tasks.pencil_ticks.append(Vector2(72, 490))
 	if state.is_set(&"home_clean_door"):
 		tasks.pencil_ticks.append(Vector2(71, 540))
 	if state.is_set(&"home_clean_praised"):
 		tasks.pencil_ticks.append(Vector2(71, 592))
-	# The house can be done in any order (#862). The kitchen window and the
-	# boards by the door have boxes of their own, so the tallies leave them out.
-	var upstairs: Array = Cleaning.WINDOWS.keys()
-	upstairs.erase(&"home_clean_kitchen")
-	var stairs: Array = Cleaning.FLOORS.keys()
-	stairs.erase(&"home_clean_door")
-	var glass: int = upstairs.size() - Cleaning.remaining(state, upstairs)
-	var mud: int = stairs.size() - Cleaning.remaining(state, stairs)
-	for i: int in glass:
-		tasks.pencil_ticks.append(Vector2(411 + 63 * i, 753))
-	for i: int in mud:
-		tasks.pencil_ticks.append(Vector2(416 + 63 * i, 809))
 	if Cleaning.finished(state):
 		pages.pages[-2].pencil_ticks.append(BUCKET_TICK)
 	if state.is_set(&"home_clean_reward"):

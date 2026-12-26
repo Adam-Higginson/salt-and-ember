@@ -288,8 +288,13 @@ func _seat_the_company() -> void:
 	var clem: Crewmate = _waters.get_node_or_null(TWIN) as Crewmate
 	var step: Node3D = _waters.get_node_or_null(^"NellsStepTwin") as Node3D
 	if is_indoors():
+		# At bedtime Clem is going up or already up (TwinsBedtime): a spot saved on the
+		# stairs would leave them standing there.
+		var to_bed: bool = Game.dialogue.is_set(&"home_bedtime") \
+				and not Game.dialogue.is_set(&"home_twins_asleep")
 		for path: String in _company():
-			_seat(path)
+			if not (to_bed and path == TWIN):
+				_seat(path)
 		var supper: NellsSupper = _waters.get_node_or_null(^"Islanders/NellsSupper") as NellsSupper
 		if supper != null:
 			supper.carry_on_inside()
