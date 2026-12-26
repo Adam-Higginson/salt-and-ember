@@ -184,7 +184,8 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
 		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
+		"Take_Up", "Death", "Hit_", "Drink_", "React_",
+		"Tend_Bed_Down", "Tend_Bed_Up"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.
@@ -202,6 +203,11 @@ const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
 const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans", &"Hammer"]
+## Down on the knees for a job, and up again (tools/anim/island_clips.py): the one leaves
+## their own stance, the other comes back to it, and each takes this long over it.
+const TO_THE_KNEES: Array[StringName] = [&"Tend_Bed_Down"]
+const OFF_THE_KNEES: Array[StringName] = [&"Tend_Bed_Up"]
+const STANCE_SECONDS: float = 0.35
 ## How long the end of one of those takes to come back to its first pose.
 const LOOP_CLOSE_SECONDS: float = 0.5
 ## How many keys a second the hips and legs are given when a clip sways them.
@@ -2975,6 +2981,39 @@ static func _from_own_stance(move: Animation, idle: Animation, leaves: float = 0
 				move.track_set_key_value(track, key, at + here - first)
 
 
+# Eases one end of [param move] into the way they stand, over [param seconds]: its start, or
+# its end when [param at_end].
+static func _ease_into_stance(move: Animation, idle: Animation, at_end: bool,
+		seconds: float) -> void:
+	var steps: int = maxi(1, roundi(seconds * SWAY_FPS))
+	for track: int in move.get_track_count():
+		var type: Animation.TrackType = move.track_get_type(track)
+		if not type in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]:
+			continue
+		var source: int = idle.find_track(move.track_get_path(track), type)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		var times: PackedFloat64Array = []
+		var eased: Array = []
+		for step: int in steps + 1:
+			var from_end: float = seconds * step / steps
+			var time: float = move.length - from_end if at_end else from_end
+			var own: float = smoothstep(0.0, 1.0, 1.0 - from_end / seconds)
+			times.append(time)
+			if type == Animation.TYPE_ROTATION_3D:
+				var stands: Quaternion = idle.track_get_key_value(source, 0)
+				eased.append(move.rotation_track_interpolate(track, time).slerp(stands, own))
+			else:
+				var place: Vector3 = idle.track_get_key_value(source, 0)
+				eased.append(move.position_track_interpolate(track, time).lerp(place, own))
+		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
+			var at: float = move.track_get_key_time(track, key)
+			if (move.length - at if at_end else at) < seconds:
+				move.track_remove_key(track, key)
+		for step: int in times.size():
+			move.track_insert_key(track, times[step], eased[step])
+
+
 static func _is_arm(path: NodePath) -> bool:
 	var bone: String = path.get_concatenated_subnames()
 	for part: String in ["Arm", "Hand", "Shoulder", "Proximal", "Intermediate", "Distal",
@@ -3068,6 +3107,10 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				var sway: Array[Transform3D] = _hip_sway(moved)
 				_from_own_stance(moved, library.get_animation(&"Idle"), 0.45)
 				_sway_over(moved, sway, skeleton)
+		for move: StringName in TO_THE_KNEES + OFF_THE_KNEES:
+			if library.has_animation(move):
+				_ease_into_stance(library.get_animation(move), library.get_animation(&"Idle"),
+						move in OFF_THE_KNEES, STANCE_SECONDS)
 		for move: StringName in library.get_animation_list():
 			if move.begins_with("React_"):
 				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))

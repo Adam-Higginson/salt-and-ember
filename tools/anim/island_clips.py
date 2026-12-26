@@ -20,6 +20,9 @@ by path like any other.
                  and tucks it in the apron, then a higher one (loops). Both arms are kept here too
     Hammer       a mallet on a rail, three blows and a look at it, the left hand holding the rail down
                  (loops). Both arms are kept here too
+    Tend_Bed     down on one knee at a garden bed: a weed pinched out and tossed aside, the soil firmed,
+                 the leaves looked through (loops). Tend_Bed_Down and Tend_Bed_Up get there and back
+                 (once): the game plays them round any job that has them (Islander)
     Paint        a brush at a bench: a few strokes, then over to the pot (loops)
 
 The body faces -Y with its left at +X. A hand is said by where the wrist is (metres), the way the
@@ -191,6 +194,74 @@ def hammer():
         (None, dict(bend=27, nod=36, turn=3, look=-3, over=.004, down=.010, back=.010, hips=1, tip=0), down)]
 
 
+# The bed's edge is .47 m ahead of the knee's middle and .31 up, the soil .18, the leaves to .6.
+def tending(across=-.10, ahead=.66, height=.44, grip=22, fingers=(.15, -1, -.75), thumb=(.8, -.25, .3),
+            left=(.13, .62, .50), curl=24):
+    return dict(held=1.0, wrist=(across, -ahead + .10, height + .08), fingers=fingers, thumb=thumb,
+                elbow=(-1, .35, .1), grip=grip,
+                left=dict(wrist=(left[0], -left[1] + .10, left[2] + .06), fingers=(-.25, -1, -.45),
+                          thumb=(-.85, -.15, .45), elbow=(1, .3, .1), curl=curl))
+
+
+HANGS = dict(held=1.0, wrist=(-.33, -.05, .88), fingers=(0, -.15, -1), thumb=(.1, -1, .1), elbow=(-.4, 1, 0),
+             grip=22, left=dict(wrist=(.33, -.05, .88), fingers=(0, -.15, -1), thumb=(-.1, -1, .1),
+                                elbow=(.4, 1, 0), curl=22))
+TENDS = dict(bend=30, nod=30, turn=4, look=0)
+
+
+def tend():
+    aside = dict(fingers=(-.5, -.8, -.6), thumb=(.7, -.5, .3))
+    return True, [
+        (0, dict(TENDS), tending()),
+        # In at the root, pinched, and it gives all at once.
+        (.45, dict(bend=34, nod=33), tending(height=.32, ahead=.68)),
+        (.72, dict(), tending(height=.31, ahead=.68, grip=46)),
+        (1.05, dict(bend=35), tending(height=.33, ahead=.67, grip=50)),
+        (1.30, dict(bend=29, turn=1), tending(height=.47, ahead=.62, grip=50)),
+        # Tossed down beside the bed.
+        (1.85, dict(bend=27, turn=-9, look=-8, nod=28), tending(-.36, .50, .42, 48, **aside)),
+        (2.10, dict(), tending(-.38, .50, .38, 14, **aside)),
+        # The soil firmed where it was: two presses with the fingers.
+        (2.75, dict(bend=33, turn=4, look=0, nod=33), tending(-.08, .67, .36, 12, (.1, -1, -.45))),
+        (2.98, dict(bend=35), tending(-.08, .67, .30, 12, (.1, -1, -.40))),
+        (3.22, dict(bend=34), tending(-.07, .69, .35, 12, (.1, -1, -.45))),
+        (3.44, dict(bend=35), tending(-.07, .69, .30, 12, (.1, -1, -.40))),
+        # Along to the next, the other hand holding the leaves back for a look.
+        (4.20, dict(bend=29, turn=9, look=9, nod=27), tending(-.02, .62, .48, 20, left=(.22, .64, .54), curl=16)),
+        (4.90, dict(look=7, nod=30), tending(-.02, .63, .47, 24, left=(.23, .64, .55), curl=16)),
+        (None, dict(TENDS), tending())]
+
+
+def kneel_down():
+    return False, [(0, dict(bend=0, nod=0), HANGS), (.15, dict(nod=12, bend=5), HANGS),
+                   (.75, dict(bend=22, nod=22, turn=2), tending(-.26, .52, .60, left=(.30, .50, .64))),
+                   (1.2, dict(TENDS), tending()), (1.35, dict(TENDS), tending())]
+
+
+def kneel_up():
+    return False, [(0, dict(TENDS), tending()), (.10, dict(TENDS), tending()),
+                   (.50, dict(bend=30, nod=14, turn=0), tending(-.28, .52, .68, left=(.32, .50, .72))),
+                   (1.1, dict(bend=8, nod=6), HANGS), (1.4, dict(bend=0, nod=0), HANGS), (1.5, {}, HANGS)]
+
+
+# The legs and hips of a kneeling clip are Fixing_Kneeling's: which of its frames (at 30 a second),
+# and when (seconds).
+KNEELS = {"Tend_Bed": ((0, 30),), "Tend_Bed_Down": ((0, 0), (.10, 2), (1.10, 30)),
+          "Tend_Bed_Up": ((0, 122), (.12, 122), (1.2, 150))}
+# The game puts the hips of a clip's first frame where the person stands, and these go forward as
+# they kneel. Going down starts that much forward, and has it back before the feet are looked at.
+SETTLES = .30
+LEGS = ("pelvis", "thigh", "calf", "foot", "ball")
+
+
+def kneels_at(name, time):
+    marks = KNEELS[name]
+    for (a, was), (b, then) in zip(marks, marks[1:]):
+        if time < b:
+            return was + (then - was) * (time - a) / (b - a)
+    return marks[-1][1]
+
+
 def painting():
     # The arm goes round the body, not across it: Ada is short and broad. The thumb is on top and
     # the bristles come out below: pointing it at the tile would turn the whole forearm over.
@@ -211,7 +282,8 @@ def painting():
 
 
 CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend,
-         "Pick_Beans": picking, "Hammer": hammer, "Paint": painting}
+         "Pick_Beans": picking, "Hammer": hammer, "Tend_Bed": tend, "Tend_Bed_Down": kneel_down,
+         "Tend_Bed_Up": kneel_up, "Paint": painting}
 
 
 def filled(keys, whole):
@@ -344,6 +416,21 @@ def make(name, source, out):
         flat = frame_of(at["middle"] - rest[end].translation, at["index"] - at["pinky"])
         own[end] = flat.inverted() @ rest[end].to_quaternion()
         offset[end] = rest[lower].to_quaternion().inverted() @ rest[end].to_quaternion()
+    knelt = []
+    if name in KNEELS:
+        rig.animation_data.action = next(a for a in bpy.data.actions if a.name.startswith("Fixing_Kneeling"))
+        for frame in range(length + 1):
+            at = kneels_at(name, frame / FPS)
+            scene.frame_set(int(at), subframe=at % 1)
+            knelt.append({n: rig.pose.bones[n].matrix.copy() for n in order})
+        if name.endswith("_Down"):
+            gone = knelt[-1]["pelvis"].translation - knelt[0]["pelvis"].translation
+            for frame, pose in enumerate(knelt):
+                left = max(0, 1 - frame / FPS / SETTLES)
+                shift = Matrix.Translation((gone.x * left, gone.y * left, 0))
+                for n in order:
+                    pose[n] = shift @ pose[n]
+        rig.animation_data.action = idle
     frames = []
     for frame in range(length + 1):
         scene.frame_set(first + frame % round_)
@@ -353,6 +440,8 @@ def make(name, source, out):
             parent = bones[n].parent
             hangs = n in arm + other or (parent and any(bones[h] in bones[n].parent_recursive for h in own))
             own_way = idles if hangs else rest
+            if knelt and n.startswith(LEGS):
+                own_way = knelt[frame]
             base[n] = own_way[n].copy() if parent is None \
                 else base[parent.name] @ own_way[parent.name].inverted() @ own_way[n]
         pose = pose_at(keys, frame / FPS, loops)

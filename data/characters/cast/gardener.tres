@@ -30,13 +30,14 @@ right_arm_room = Dictionary[StringName, Vector3]({
 whole = "res://assets/third_party/characters/gardener/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
-&"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Tend_Bed": "res://assets/third_party/characters/islanders/clips/Tend_Bed.glb",
+&"Tend_Bed_Down": "res://assets/third_party/characters/islanders/clips/Tend_Bed_Down.glb",
+&"Tend_Bed_Up": "res://assets/third_party/characters/islanders/clips/Tend_Bed_Up.glb",
 &"Idle_FoldArms": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
-&"Farm_PlantSeed": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Duck.glb",
 &"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Hit.glb",

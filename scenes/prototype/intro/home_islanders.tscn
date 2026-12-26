@@ -280,16 +280,16 @@ script = ExtResource("33_greet")
 editor_description = "Bea's round (#885): she goes to each of these in order, then back to her beds."
 
 [node name="SowBeans" type="Marker3D" parent="BeaRound"]
-transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 35.3)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.47, 9.85, 35.3)
 script = ExtResource("30_stop")
-animation = &"Farm_PlantSeed"
+animation = &"Tend_Bed"
 seconds = Vector2(10, 16)
 when = &"not home_work_done"
 
 [node name="PickParsley" type="Marker3D" parent="BeaRound"]
-transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.85, 9.85, 37.2)
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 26.47, 9.85, 37.2)
 script = ExtResource("30_stop")
-animation = &"Farm_Harvest"
+animation = &"Tend_Bed"
 seconds = Vector2(9, 14)
 when = &"not home_work_done"
 

@@ -460,7 +460,7 @@ func _is_waving(animator: CrewAnimator) -> bool:
 
 func _is_low(animator: CrewAnimator) -> bool:
 	var doing: String = String(animator.idle_animation)
-	return doing.begins_with("Sit") or doing.begins_with("Lay") or doing.begins_with("Bench_") \
+	return animator.is_down() or doing.begins_with("Sit") or doing.begins_with("Lay") or doing.begins_with("Bench_") \
 			or doing.begins_with("Farm_") or doing.contains("Kneel")
 
 

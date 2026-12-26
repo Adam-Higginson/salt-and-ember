@@ -147,6 +147,54 @@ func test_an_idle_chosen_later_loops_too() -> void:
 	assert_int(extra.loop_mode).is_equal(Animation.LOOP_LINEAR)
 
 
+func test_a_job_on_the_knees_is_got_down_to_and_got_up_from() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	_add_kneeling_job(player)
+
+	animator.set_idle(&"tend")
+	assert_str(player.current_animation).is_equal("tend_Down")
+	assert_bool(animator.is_down()).is_true()
+	await get_tree().create_timer(0.3).timeout
+	assert_str(player.current_animation).is_equal("tend")
+
+	animator.set_idle(IDLE)
+	assert_str(player.current_animation).is_equal("tend_Up")
+	assert_bool(animator.is_directed()).is_true()
+	await get_tree().create_timer(0.3).timeout
+	assert_str(player.current_animation).is_equal(IDLE)
+	assert_bool(animator.is_down()).is_false()
+
+
+func test_they_get_off_their_knees_to_talk_and_go_down_again_after() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	_add_kneeling_job(player)
+	animator.set_idle(&"tend")
+	await get_tree().create_timer(0.3).timeout
+
+	animator.hear_start(animator.crewmate)
+	assert_str(player.current_animation).is_equal("tend_Up")
+	await get_tree().create_timer(0.3).timeout
+	assert_str(player.current_animation).is_equal(LISTEN)
+
+	animator.hear_end()
+	assert_str(player.current_animation).is_equal("tend_Down")
+
+
+func test_somebody_put_elsewhere_by_the_story_stands_there_at_once() -> void:
+	var animator: CrewAnimator = _animator()
+	var player: AnimationPlayer = _dress_with_stand_in(animator)
+	_add_kneeling_job(player)
+	animator.set_idle(&"tend")
+
+	animator.start_standing(IDLE)
+
+	assert_str(player.current_animation).is_equal(IDLE)
+	assert_bool(animator.is_directed()).is_false()
+	assert_bool(animator.is_down()).is_false()
+
+
 func test_a_missing_animation_leaves_the_last_one_playing() -> void:
 	var animator: CrewAnimator = _animator()
 	var player: AnimationPlayer = _dress_with_stand_in(animator)
@@ -227,6 +275,14 @@ func _animator() -> CrewAnimator:
 	animator.listen_animation = LISTEN
 	animator.blend_seconds = 0.0
 	return animator
+
+
+# A job done on the knees, with its ways down and up.
+func _add_kneeling_job(player: AnimationPlayer) -> void:
+	for clip: StringName in [&"tend", &"tend_Down", &"tend_Up"]:
+		var animation: Animation = Animation.new()
+		animation.length = 1.0 if clip == &"tend" else 0.1
+		player.get_animation_library(&"").add_animation(clip, animation)
 
 
 # Gives [param animator] a model holding an animation player with the
