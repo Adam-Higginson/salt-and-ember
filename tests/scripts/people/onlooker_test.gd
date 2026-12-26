@@ -260,6 +260,23 @@ func test_somebody_with_their_hands_full_only_looks_round() -> void:
 	assert_bool(person.is_turned_away()).is_false()
 
 
+func test_somebody_on_their_knees_at_a_job_only_looks_round() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -2))
+	var animator: CrewAnimator = person.get_node(^"Animator") as CrewAnimator
+	# The greybox has no clips to get down with.
+	animator.set(&"_down_at", &"Tend_Bed")
+	var facing: float = person.facing
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+
+	assert_bool(duellist_of(_player).strike()).is_true()
+	await physics_ticks(_runner, START_TICKS)
+
+	assert_array(seen[person]).contains_exactly([Commotion.Kind.KNIFE])
+	assert_float(person.facing).is_equal(facing)
+	assert_bool(animator.is_down()).is_true()
+
+
 func test_afterwards_they_face_the_way_they_did_and_stand_as_they_were() -> void:
 	_start()
 	var person: Crewmate = await _person(Vector3(2, 0, 0))
