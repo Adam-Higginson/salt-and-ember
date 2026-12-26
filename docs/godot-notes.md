@@ -1333,4 +1333,4 @@ The one-off tools that built the island from formulas (`build_home_island.gd`, `
 
 ## SubViewports and the render scale (#1060)
 
-**A view you make yourself takes the project's render scale.** `rendering/scaling_3d/scale` (150% here) isn't only for the game's own picture: every new `SubViewport` starts with it, and draws its 3D that much bigger than its `size`. Set `scaling_3d_scale` on it on purpose. The held journal didn't, and was drawn at three times the screen's pixels.
+**A view you make yourself takes the project's render scale.** `rendering/scaling_3d/scale` (150% here) isn't only for the game's own picture: every new `SubViewport` starts with it, and draws its 3D that much bigger than its `size`. Set `scaling_3d_scale` on it on purpose. The held journal didn't, and was drawn at six times the screen's pixels (with a size that was also too big).

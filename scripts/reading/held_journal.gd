@@ -76,8 +76,8 @@ func _ready() -> void:
 	_stage.transparent_bg = true
 	_stage.own_world_3d = true
 	_stage.msaa_3d = Viewport.MSAA_2X
-	# A new view takes the project's render scale (150%), which drew the book at
-	# three times the screen's pixels and filled a 6 GB card (#1060).
+	# A new view takes the project's render scale (150%), which helped draw the book at
+	# six times the screen's pixels and took video memory a 6 GB card hasn't got (#1060).
 	_stage.scaling_3d_scale = 1.0
 	# Only the sun lights it, so no room is needed for lamps' shadows.
 	_stage.positional_shadow_atlas_size = 0
