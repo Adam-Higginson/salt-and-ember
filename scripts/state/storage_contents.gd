@@ -117,6 +117,6 @@ func take(item: Item, quality: int) -> ItemInstance:
 ## Moves the oldest piece of [param item] at [param quality] onto [param arms].
 ## Returns false, changing nothing, with full arms or none inside.
 func take_into(arms: Arms, item: Item, quality: int) -> bool:
-	if arms.is_full() or count(item, quality) == 0:
+	if count(item, quality) == 0 or not arms.has_room_for(ItemInstance.new(item, quality)):
 		return false
 	return arms.add(take(item, quality))

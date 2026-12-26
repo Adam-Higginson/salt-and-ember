@@ -192,7 +192,9 @@ func _carried(item_id: StringName) -> Array[int]:
 # How many the player could sell, less any they need themselves.
 func _to_spare(want: ShopWant) -> int:
 	var kept: int = want.keep if DialogueCondition.holds(want.keep_while, dialogue) else 0
-	var spare: int = _carried(want.item).size() - kept
+	var spare: int = -kept
+	for index: int in _carried(want.item):
+		spare += player.toolbar.count(index)
 	if want.only_its_own:
 		spare = mini(spare, sold(want.item) - dialogue.value(Shop.bought_flag(shop.id, want.item)))
 	if want.most > 0:

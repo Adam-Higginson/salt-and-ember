@@ -29,9 +29,7 @@ func test_give_puts_the_item_on_the_toolbar_at_the_lowest_quality() -> void:
 
 
 func test_give_with_a_full_toolbar_lays_it_at_your_feet() -> void:
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not _player.toolbar.is_full():
-		_player.toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(_player.toolbar)
 	var action: GiveItemAction = GiveItemAction.new()
 	action.item = &"herring"
 	action.perform(_context)

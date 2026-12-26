@@ -171,9 +171,7 @@ func _hear_out() -> void:
 func _lend() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
 	# With no room for them, the pot stays put and says why.
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not _player.toolbar.is_full():
-		_player.toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(_player.toolbar)
 	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
 	place_player_3d(_runner, JETTY_END)
 	await physics_ticks(_runner, 4)
