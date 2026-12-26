@@ -75,6 +75,8 @@ const LIBRARY: StringName = &"moves"
 ## for whole characters. Named with it in front: story/Door_Open.
 const STORY_LIBRARY: StringName = &"story"
 const STORY_MOVES: AnimationLibrary = preload("res://data/art/story_moves.tres")
+## Story moves whose legs only stand: the boots still find the ground under each.
+const STOOD_CLIPS: Array[StringName] = [&"story/Lamp_Show", &"story/Lamp_Wait"]
 ## The still pose held while holding something up, made from a moment of
 ## [member hold_up_animation] (see [method still_of]).
 const HOLD_UP_STILL: StringName = &"Hold_Up_Still"
@@ -844,9 +846,13 @@ func _move_body(delta: float) -> void:
 		_feet.steering = motion.normalized() if circling else Vector3.ZERO
 		_feet.plant = _stride_change.outside_foot()
 		_feet.pressure = _stride_change.weight()
-		_feet.enabled = player.controls_enabled and not _directed and not _held_up \
+		var walking_about: bool = player.controls_enabled and not _directed and not _held_up \
 				and not player.is_dodging() and not in_air and _brace_left <= 0.0 \
 				and not player.is_stumbling() and _act_left <= 0.0 and shown_clip.is_empty()
+		# A scene that only stands them somewhere leaves the boots on the slope there.
+		# Asked of the clip assigned: a held one is no longer "current" once it has ended.
+		var stood: bool = _directed and STOOD_CLIPS.has(StringName(_animator.assigned_animation))
+		_feet.enabled = walking_about or stood
 		if is_instance_valid(_stairs):
 			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
 			_feet.influence = 1.0 - _on_stairs()
@@ -1332,6 +1338,19 @@ func release_pose() -> void:
 		_start_carry()
 	_directed = false
 	_restore_loop()
+
+
+## Whether something holds both hands, as a scene does to pour from a pot.
+## Whatever was in them is put away until they're free.
+func both_hands_taken() -> bool:
+	if skeleton == null:
+		return false
+	var sides: Dictionary[String, bool] = {}
+	for node: Node in skeleton.get_children():
+		var hold: HandHold = node as HandHold
+		if hold != null and hold.amount > 0.0 and not hold.is_queued_for_deletion():
+			sides[hold.side] = true
+	return sides.size() == 2
 
 
 ## Whether a cutscene is holding the character in a pose (see [method direct]).

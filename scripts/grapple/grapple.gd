@@ -213,7 +213,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump") and _held:
 		get_viewport().set_input_as_handled()
 		_leap()
-	elif PadPress.pressed(event, &"use_tool") and (_held or (is_in_hand() and player.controls_enabled)):
+	elif PadPress.pressed(event, &"use_tool") and (_held or (is_in_hand() and player.controls_enabled
+					and not _detector.duelling)):
 		get_viewport().set_input_as_handled()
 		if state == State.HANGING and not is_aiming():
 			release(0.0)
@@ -324,7 +325,7 @@ func is_in_hand() -> bool:
 
 
 func can_fire() -> bool:
-	return is_in_hand() and not player.is_stumbling() and _carrying == null \
+	return is_in_hand() and not _detector.duelling and not player.is_stumbling() and _carrying == null \
 			and (player.controls_enabled or _hanging) \
 			and state in [State.READY, State.HANGING, State.BACK]
 
@@ -409,8 +410,9 @@ func _find() -> HookCatch:
 	return _finder.find(player.camera_rig.camera.global_transform)
 
 
+# Never in a duel: the buttons that aim and fire are the ones that lock on and cut (#1060).
 func _may_aim() -> bool:
-	return is_in_hand() and not player.is_stumbling() \
+	return is_in_hand() and not _detector.duelling and not player.is_stumbling() \
 			and (player.controls_enabled or _hanging) \
 			and state in [State.READY, State.OUT, State.HANGING, State.BACK]
 
