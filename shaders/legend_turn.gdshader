@@ -1,5 +1,6 @@
 shader_type canvas_item;
 // How one of the legend's pictures gives way to the next (#851).
+uniform sampler2D showing; // not TEXTURE: a new one there waits for a redraw (#1053)
 uniform sampler2D next;
 uniform int kind;      // 0 none, 1 dissolve, 2 fog comes over the hill, 3 the light opens
 uniform float k;
@@ -8,7 +9,7 @@ uniform vec2 from;     // the light it opens from
 uniform float small;   // and how wide that light already is
 const vec3 CREAM = vec3(0.98, 0.85, 0.70);
 void fragment() {
-	vec3 a = texture(TEXTURE, UV).rgb;
+	vec3 a = texture(showing, UV).rgb;
 	vec3 b = texture(next, UV).rgb;
 	vec2 p = UV * vec2(1280.0, 720.0);
 	vec3 c = a;
