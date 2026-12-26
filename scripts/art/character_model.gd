@@ -513,6 +513,8 @@ var _hair_bones: Array[PackedInt32Array] = []
 var _hair_head_bind: Transform3D = Transform3D.IDENTITY
 ## How each of a whole character's hand nodes is turned from its hand bone.
 var _hand_fixes: Dictionary[Node3D, Basis] = {}
+# Where each was last put, in the skeleton's space (see [method hand_now]).
+var _hands_lie: Dictionary[Node3D, Transform3D] = {}
 var _hand_bones: Dictionary[Node3D, int] = {}
 ## A whole character's meshes and its hips bone, for the rounded shading's
 ## line (which follows the body as it lies down or bends).
@@ -1398,6 +1400,16 @@ func knife_contact() -> Vector3:
 func pan_contact() -> Vector3:
 	var palm: Vector3 = palm_contact(true)
 	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.pan_seat
+
+
+## Where [param hand] (a hand, [member back] or [member belt]) is on the body as it stands this
+## moment. The player's are only put there as the body is drawn, so straight after the player is
+## moved or turned they are still where they were (#1102).
+func hand_now(hand: Node3D) -> Transform3D:
+	if not _hands_lie.has(hand) or not is_instance_valid(skeleton) \
+			or not skeleton.is_inside_tree():
+		return hand.global_transform
+	return skeleton.global_transform * _hands_lie[hand]
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
@@ -2455,6 +2467,7 @@ func _place_hands() -> void:
 		var at: Transform3D = frame * skeleton.get_bone_global_pose(bone)
 		hand.global_transform = Transform3D(
 				at.basis.orthonormalized() * _hand_fixes[hand], at.origin)
+		_hands_lie[hand] = frame.affine_inverse() * hand.global_transform
 	if player != null:
 		hands_placed.emit()
 	# Where the head is, for drawn closed eyes.
@@ -3708,6 +3721,7 @@ func _undress() -> void:
 		if is_instance_valid(hand):
 			hand.queue_free()
 	_hand_fixes.clear()
+	_hands_lie.clear()
 	_hand_bones.clear()
 	_whole_meshes.clear()
 	_eye_bodies.clear()
