@@ -307,7 +307,7 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(walker.is_walking).is_true()
 	Game.dialogue.set_flag(Shop.met_flag(store.shop.id))
 	var talk: Conversation = world.walk.conversation
-	# Jo offers it before anything's for sale (#862). Leave without it for now.
+	# Jo says her piece before the counter opens (#862). Leave without it for now.
 	assert_bool(store.visit(player)).is_true()
 	assert_bool(talk.is_active()).is_true()
 	assert_bool(store.is_open()).is_false()
@@ -329,14 +329,22 @@ func _through_gate(runner: GdUnitSceneRunner, world: HomeWaters, twin: Crewmate,
 	assert_bool(talk.is_active()).is_true()
 	await _hear_out(runner, talk)
 	assert_bool(Game.pockets.wood_unlocked()).is_false()
-	# Given one with your hands full, it goes on your belt, and costs nothing.
+	# Bought with your hands full it goes on your belt; short, Jo takes what you have.
 	assert_bool(player.toolbar.is_full()).is_true()
 	var without: Dictionary = Game.dialogue.to_dict()
 	var coins: int = Game.pockets.coins
 	assert_bool(store.visit(player)).is_true()
 	await _hear_out(runner, talk)
+	await physics_ticks(runner, 4)
+	assert_bool(store.is_open()).is_true()
+	var buying: ShopSession = ShopSession.new(store.shop)
+	buying.player = player
+	assert_int(buying.buy(&"lamp")).is_equal(ShopSession.Result.BOUGHT)
+	buying.close()
+	store.display.close()
+	await physics_ticks(runner, 4)
 	assert_bool(LampErrand.has_lamp(Game.dialogue)).is_true()
-	assert_int(Game.pockets.coins).is_equal(coins)
+	assert_int(Game.pockets.coins).is_equal(maxi(0, coins - store.shop.row_for(&"lamp").price))
 	# Loading a voyage from before you had it, Clem doesn't light one you haven't got.
 	var given: Dictionary = Game.dialogue.to_dict()
 	Game.dialogue.restore(without)
