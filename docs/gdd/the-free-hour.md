@@ -32,7 +32,7 @@ Playtesters met a wall of dialogue about shopping, lost track of why they were d
 - **Teasers (built, #908):** three rings 15 to 19 m off (over the mill, over the garden lane, back from the west), so a player wants the longer chain before seeing it for sale.
 - **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
 - **The great chain** rings with its own note and doesn't hold.
-- **They go back on the board when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
+- **They're yours until you go to bed (#1060).** Zipping round the island is part of the fun, so they stay through supper, the telescope, the wood and the walk home, and the slides stay open too. They're back on the board once you're asleep. The net still goes back when cooking starts.
 
 ## Tom's crab pots (built, #1029)
 Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel), and the launchers were easy to walk past. Now it is one job that everybody does, and it teaches both halves of the launchers.
