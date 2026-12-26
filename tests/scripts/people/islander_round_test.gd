@@ -186,6 +186,35 @@ func test_a_thing_put_down_somewhere_new_stays_there() -> void:
 	assert_vector(basket.global_position).is_equal_approx(Vector3.ZERO, NEAR)
 
 
+func test_they_go_down_to_low_things_and_lean_in_to_high_ones() -> void:
+	assert_str(Islander.way_down_to(0.3)).is_equal(Islander.STOOP)
+	assert_str(Islander.way_down_to(0.95)).is_equal(Islander.LEAN)
+	assert_str(Islander.way_down_to(1.3)).is_equal(Islander.REACH)
+	for way: StringName in [Islander.STOOP, Islander.LEAN, Islander.REACH]:
+		assert_bool(Islander.GETS_THERE.has(way)).is_true()
+
+
+func test_somebody_still_coming_round_finishes_facing_what_they_reach_for() -> void:
+	_build()
+	var routine: Islander = _islander(HOME, [])
+	var person: Crewmate = routine.crewmate if routine.crewmate != null \
+			else routine.get_parent() as Crewmate
+	var runner: GdUnitSceneRunner = scene_runner(_world)
+	await physics_ticks(runner, 3)
+	var thing: Vector3 = person.global_position + Vector3(-1, 0, 0)
+	var reached: Array[bool] = [false]
+	routine._face_then(thing, func() -> void: reached[0] = true)
+	# Their arrival carries on turning them as they begin to look round to it.
+	for i: int in 25:
+		person.rotation.y += 0.04
+		await physics_ticks(runner, 1)
+	await physics_ticks(runner, 90)
+	assert_bool(reached[0]).is_true()
+	var turned: float = person.facing
+	person.face_towards(thing)
+	assert_float(absf(angle_difference(turned, person.facing))).is_less(Islander.FACED)
+
+
 func test_a_conversation_cuts_off_what_was_being_said_in_passing() -> void:
 	_build()
 	var greetings: Greetings = Greetings.new()
