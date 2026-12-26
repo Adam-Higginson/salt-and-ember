@@ -9,7 +9,10 @@ func test_the_walk_home_to_bed() -> void:
 
 
 func test_bed_is_still_upstairs() -> void:
-	await open_at(_heard_the_news(), ^"NellsCottage/Marks/kitchen_player", true)
+	# Once Nell has said it: you can't save while they're speaking (#1060).
+	var flags: Array[StringName] = _heard_the_news()
+	flags.append(&"home_sent_up")
+	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
 	await holds_together(1.0)
 	assert_bool(keeper().is_indoors()).is_true()
 

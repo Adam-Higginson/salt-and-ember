@@ -12,6 +12,11 @@ const TALK: StringName = &"the_promise"
 const NEAR: float = 4.2
 ## Clem is already here by the time the player is this far from the quay.
 const AHEAD: float = 26.0
+## Their pace up the steps from the harbour, and how near the way up they must be to
+## set off along it, in metres.
+const CLIMB_SPEED: float = 3.2
+const ON_THE_WAY: float = 2.5
+const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 
 var _clem: CharacterModel
 var _camera: Camera3D
@@ -28,6 +33,7 @@ var _asking: bool = false
 @onready var _twin: Crewmate = $"../Islanders/Twin"
 @onready var _walker: GroundWalker = $"../Islanders/Twin/Walker"
 @onready var _cottage: Node3D = $"../NellsCottage"
+@onready var _ambush: Ambush = get_node_or_null(^"../Islanders/Lookout/Ambush") as Ambush
 
 
 func _ready() -> void:
@@ -50,12 +56,42 @@ func _physics_process(_delta: float) -> void:
 	var player: Player3D = _walk.player
 	if player == null or not player.controls_enabled or _walk.conversation.is_active():
 		return
+	_lead_up()
 	var apart: float = player.global_position.distance_to(global_position)
 	if not _waiting and apart < AHEAD and not _in_view(_twin.global_position) \
 			and not _in_view(global_position):
 		_wait_here()
 	if _waiting and apart < NEAR and player.is_on_floor():
 		_begin()
+
+
+# Once their words on the quay are said, Clem goes on up to the ships where you can see
+# them, rather than standing at the foot of the steps until they're found at the top (#1060).
+func _lead_up() -> void:
+	if _waiting or _walker.is_walking or not _twin.is_present() \
+			or (_ambush != null and _ambush.beat != Ambush.Beat.OFF):
+		return
+	var way: Path3D = $"../NellsWay"
+	var here: Vector3 = way.to_local(_twin.global_position)
+	var there: Vector3 = way.to_local(global_position)
+	var from: float = way.curve.get_closest_offset(here)
+	var to: float = way.curve.get_closest_offset(there)
+	if way.curve.sample_baked(from).distance_to(here) > ON_THE_WAY or from > to + 0.5:
+		return
+	if _twin.global_position.distance_to(global_position) < 0.6:
+		_waiting = true
+		_twin.face_towards(to_global(Vector3.FORWARD * 4.0))
+		return
+	var points: PackedVector3Array = []
+	for i: int in way.curve.point_count:
+		var spot: Vector3 = way.curve.get_point_position(i)
+		var along: float = way.curve.get_closest_offset(spot)
+		if along > from + 0.5 and along < to - 0.5:
+			points.append(way.to_global(spot))
+	points.append(global_position)
+	_walker.speed = CLIMB_SPEED
+	_walker.follow_ground = true
+	_walker.walk_via(points)
 
 
 # Clem had a head start. Never move them while the player could be watching.
