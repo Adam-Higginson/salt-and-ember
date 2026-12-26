@@ -593,6 +593,54 @@ tracks/2/keys = {
 "values": [Vector3(8.9, 29.5, 51.2), Vector3(9.249999, 29.8, 51.65)]
 }
 
+[sub_resource type="Animation" id="Animation_way_bees_push"]
+resource_name = "way_bees_push"
+length = 10.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/WayToTheBees:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 10),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(33, 34, 88), Vector3(31.7, 33.4, 89.09)]
+}
+
+[sub_resource type="Animation" id="Animation_way_jos_push"]
+resource_name = "way_jos_push"
+length = 10.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/WayToJos:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 10),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(44, 19, 14), Vector3(43.51, 18.67, 15.7)]
+}
+
+[sub_resource type="Animation" id="Animation_way_toms_push"]
+resource_name = "way_toms_push"
+length = 10.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shots/WayToToms:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 10),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(42, 8, -4), Vector3(41.11, 7.64, -2.48)]
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_l25m6"]
 _data = {
 &"follow_arrival": SubResource("Animation_follow_arrival"),
@@ -603,6 +651,9 @@ _data = {
 &"chain_drift": SubResource("Animation_chain_drift"),
 &"seat_drift": SubResource("Animation_seat_drift"),
 &"cottage_push": SubResource("Animation_cottage_push"),
+&"way_bees_push": SubResource("Animation_way_bees_push"),
+&"way_jos_push": SubResource("Animation_way_jos_push"),
+&"way_toms_push": SubResource("Animation_way_toms_push"),
 &"village_drift": SubResource("Animation_village_drift")
 }
 
