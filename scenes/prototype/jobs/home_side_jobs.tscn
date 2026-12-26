@@ -212,28 +212,10 @@ script = ExtResource("15_while")
 condition = "home_family_supper and not home_supper_cut"
 
 [node name="CrabBarrel" type="Node3D" parent="."]
-editor_description = "Tom's barrel, beside his fish counter. The crabs are in it once he has paid you. It stands on the paved quay, so no GroundSnap."
+editor_description = "Tom's barrel, beside his fish counter. It stands on the paved quay, so no GroundSnap."
 position = Vector3(31.75, 1.62, 12.75)
 
 [node name="Barrel" parent="CrabBarrel" instance=ExtResource("Barrel")]
-
-[node name="Crabs" type="Node3D" parent="CrabBarrel"]
-
-[node name="ShownWhile" type="Node" parent="CrabBarrel/Crabs"]
-script = ExtResource("15_while")
-condition = "job_crabs == 3"
-
-[node name="Crab1" type="Node3D" parent="CrabBarrel/Crabs"]
-transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -0.12, 0.88, 0.05)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/crab/crab.glb"
-fit_size = Vector3(0.3, 0.3, 0.3)
-
-[node name="Crab2" type="Node3D" parent="CrabBarrel/Crabs"]
-transform = Transform3D(-0.5, 0, 0.866, 0, 1, 0, -0.866, 0, -0.5, 0.14, 0.88, -0.08)
-script = ExtResource("Model")
-path = "res://assets/third_party/meshy/crab/crab.glb"
-fit_size = Vector3(0.42, 0.42, 0.42)
 
 [node name="ToyBoat" type="Node3D" parent="."]
 editor_description = "Your twin's lost toy boat, washed up on the shingle (their job: boat). Interact picks it up; the twin pays you when you hand it over by talking."
