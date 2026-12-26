@@ -639,7 +639,8 @@ func _put_away() -> void:
 		# given back at once, not when the turn is done: a talk can end on this
 		# line, and it must find the head its own to let go (#1062).
 		model.watch = _watch_before if is_instance_valid(_watch_before) else null
-		create_tween().tween_property(model, "head_turn", _turn_before, 0.35)
+		# Through turn_head, so that a talk letting go of the head replaces this turn.
+		model.turn_head(_turn_before, 0.35)
 	_looking = false
 	_watch_before = null
 	if is_instance_valid(player):

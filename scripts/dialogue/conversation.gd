@@ -834,7 +834,8 @@ func _on_finished() -> void:
 		return
 	_active = false
 	for model: CharacterModel in _listeners:
-		if is_instance_valid(model) and _cast.values().has(model.watch):
+		if is_instance_valid(model) \
+				and (_cast.values().has(model.watch) or _directed_heads.has(model)):
 			model.watch = null
 			model.turn_head(0.0, 0.3)
 	_listeners.clear()

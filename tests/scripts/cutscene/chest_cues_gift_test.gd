@@ -40,6 +40,7 @@ func test_your_head_goes_back_the_moment_a_thing_is_put_away() -> void:
 	var model: CharacterModel = player.get_node(^"Model/Character") as CharacterModel
 	var someone: Marker3D = new_marker(player.get_parent(), &"marks", "Someone", Transform3D())
 	model.watch = someone
+	model.turn_head(0.9)
 
 	play_cutscene(conversation, player, "~ start\n@hold_up frying_pan\n@put_away")
 	for tick: int in 300:
@@ -49,6 +50,11 @@ func test_your_head_goes_back_the_moment_a_thing_is_put_away() -> void:
 
 	assert_bool(conversation.is_active()).is_false()
 	assert_object(model.watch).is_same(someone)
+
+	# And a talk letting go of it then has the last word on how far it's turned.
+	model.turn_head(0.0, 0.3)
+	await physics_ticks(runner, 60)
+	assert_float(model.head_turn).is_equal_approx(0.0, 0.01)
 
 
 func after_test() -> void:
