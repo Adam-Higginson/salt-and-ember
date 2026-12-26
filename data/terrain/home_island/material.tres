@@ -1,6 +1,6 @@
 [gd_resource type="Terrain3DMaterial" format=3 uid="uid://dxuxg0ijiiwt7"]
 
-[ext_resource type="Shader" path="res://shaders/summit_preview.gdshader" id="1_summit"]
+[ext_resource type="Shader" path="res://shaders/home_terrain.gdshader" id="1_island"]
 
 [sub_resource type="Gradient" id="Gradient_mygof"]
 offsets = PackedFloat32Array(0.2, 1)
@@ -54,5 +54,5 @@ world_background = 0
 dual_scaling_enabled = true
 macro_variation_enabled = true
 projection_enabled = true
-shader_override = ExtResource("1_summit")
+shader_override = ExtResource("1_island")
 shader_override_enabled = true
