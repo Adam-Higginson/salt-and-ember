@@ -78,9 +78,6 @@ flag home_clean_reward You collected the coins from the sea chest.
 flag home_clean_praised Nell has seen the whole house clean and thanked you for it.
 flag home_clean_kitchen Washed the kitchen window.
 flag home_clean_door Scrubbed the boards by the front door.
-flag home_clean_landing Scrubbed the floor in the twins' bedroom (the landing, until #951).
-flag home_clean_front_left Washed the window between the twins' beds.
-flag home_clean_front_right Washed the window over the twins' desk.
 flag home_clean_bucket Emptied the cleaning bucket in the river by Nell's, and filled it again.
 flag home_page_cleaning First position of the cleaning bag and cottage tasks.
 flag home_unread_cleaning The twins' cleaning notes have changed.
