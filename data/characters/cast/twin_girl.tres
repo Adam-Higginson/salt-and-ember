@@ -199,6 +199,9 @@ whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
 &"sea": ExtResource("3_sea")
 })
 whole_clips = Dictionary[StringName, String]({
+&"Leap_Right": "res://assets/third_party/characters/twin_girl/clips/approved/Leap_Right.glb",
+&"Leap_Left": "res://assets/third_party/characters/twin_girl/clips/approved/Leap_Left.glb",
+&"Leap_Up": "res://assets/third_party/characters/twin_girl/clips/approved/Leap_Up.glb",
 &"Backflip": "res://assets/third_party/characters/twin_girl/clips/approved/Backflip.glb",
 &"Sprint": "res://assets/third_party/characters/twin_girl/clips/approved/Sprint.glb",
 &"Swim_Kick": "res://assets/third_party/characters/twin_girl/clips/approved/Swim_Kick.glb",
@@ -298,6 +301,9 @@ whole_clips = Dictionary[StringName, String]({
 &"Sitting_Exit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Sitting_Exit_Lap.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
+&"Leap_Right": "Animation",
+&"Leap_Left": "Animation",
+&"Leap_Up": "Animation",
 &"Backflip": "Animation",
 &"NinjaJump_Start": "Animation",
 &"Roll": "Animation",
