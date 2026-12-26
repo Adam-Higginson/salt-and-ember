@@ -57,6 +57,7 @@ var _flash: OmniLight3D = null
 var _from: Vector3 = Vector3.ZERO
 var _slack: float = 0.0
 var _purr: float = 0.0
+var _quiet: float = 0.0
 
 
 func _init() -> void:
@@ -97,11 +98,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_quiet = maxf(0.0, _quiet - delta)
 	if mode == Mode.COMING:
 		tip = tip.move_toward(muzzle(), wind_in * delta)
 		if tip.distance_to(muzzle()) < 0.25:
 			_seat()
-	if mode in [Mode.OUT, Mode.COMING]:
+	if _quiet <= 0.0 and mode in [Mode.OUT, Mode.COMING]:
 		# The links running over the muzzle, felt one by one.
 		_purr -= delta
 		if _purr <= 0.0:
@@ -141,7 +143,8 @@ func fire(from: Vector3) -> void:
 	_flash.light_energy = FLASH
 	_steam.restart()
 	_sparks.restart()
-	rumble(0.45, 0.85, 0.13)
+	_quiet = 0.065
+	rumble(0.45, 0.32, _quiet)
 
 
 ## Takes the hook on towards [param to]. Returns whether it's there.
@@ -156,7 +159,7 @@ func hold(at: Vector3) -> void:
 	mode = Mode.HELD
 	tip = at
 	_chain.shiver = 0.10
-	rumble(0.5, 0.75, 0.12)
+	rumble(0.85, 0.55, 0.075)
 
 
 ## Something at the other end is fighting it, [param hard] from 0 to 1: the chain shivers
@@ -170,8 +173,10 @@ func strain(hard: float) -> void:
 
 
 ## Lets go of whatever it had, and winds back in.
-func reel() -> void:
+func reel(quiet_seconds: float = 0.0) -> void:
 	if mode != Mode.HOME:
+		# A small tick from the reel would replace a yank or landing on the pad.
+		_quiet = quiet_seconds
 		mode = Mode.COMING
 
 
@@ -219,7 +224,8 @@ func place(at: Transform3D, floor_at: float) -> void:
 func _seat() -> void:
 	mode = Mode.HOME
 	kick = maxf(kick, 0.25)
-	rumble(0.3, 0.25, 0.07)
+	if _quiet <= 0.0:
+		rumble(0.3, 0.25, 0.07)
 	var speaker: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	speaker.stream = CLANK
 	speaker.pitch_scale = 1.7

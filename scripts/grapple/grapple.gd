@@ -71,12 +71,12 @@ const TAP: float = 0.18
 ## How much of your walk you keep while aiming.
 const AIM_PACE: float = 0.42
 ## How long the line takes to snap tight.
-const TAUT_SECONDS: float = 0.065
+const TAUT_SECONDS: float = 0.13
+const YANK_PULSE: float = 0.09
+const LAND_PULSE: float = 0.16
 const CLIMB_SECONDS: float = 0.62
 ## How fast you're still going as you're swung in over an edge, in metres per second.
-const TURNING: float = 21.0
-## Keep the original jump reach when letting go mid-flight.
-const RELEASE_SPEED: float = 23.0
+const TURNING: float = 16.0
 ## How far out to lean to get round eaves, in metres, nearest first.
 const EAVES: Array[float] = [0.0, 0.3, 0.6, 0.9]
 ## How fast you swing round a mast to face where you're aiming, in radians a second.
@@ -101,11 +101,11 @@ const LANTERN_DAMPING: float = 40.0
 ## How fast the hook leaves the muzzle, and how slow the chain has made it by the end.
 @export var hook_speed: float = 44.0
 @export var hook_tires: float = 18.0
-@export var pull_speed: float = 32.0
+@export var pull_speed: float = 19.5
 ## How hard the line hauls at first and once you're moving, in metres per second
 ## per second: a body takes some shifting.
-@export var heave: float = 265.0
-@export var haul: float = 170.0
+@export var heave: float = 210.0
+@export var haul: float = 105.0
 ## How long the initial kick lasts before the winch takes over.
 @export var heave_seconds: float = 0.16
 ## How quickly the line swings you round to its own way.
@@ -192,6 +192,8 @@ func _ready() -> void:
 	for left: bool in [false, true]:
 		var gun: HookLauncher = HookLauncher.new()
 		gun.left = left
+		gun.quick = hook_speed
+		gun.slow = hook_tires
 		gun.reach = _finder.reach
 		_guns.append(gun)
 		add_child(gun)
@@ -264,11 +266,12 @@ func _physics_process(delta: float) -> void:
 		State.TAUT:
 			if _time >= TAUT_SECONDS:
 				# Only now does the other hand let go.
-				_guns[1 - _firing].reel()
+				_guns[1 - _firing].reel(YANK_PULSE)
 				_enter(State.PULLING)
-				_sound(_taut, _hand(), 0.94)
+				# The ring rang out at contact. Feel the winch pull at this end now.
+				_sound(STOP_SOUND, _hand(), 0.62, -3.0)
 				player.camera_rig.shake(0.09, (_caught.point - _hand()).normalized())
-				HookLauncher.rumble(0.35, 1.0, 0.09)
+				HookLauncher.rumble(0.35, 1.0, YANK_PULSE)
 		State.PULLING:
 			_pull(delta)
 		State.HANGING:
@@ -306,7 +309,7 @@ func _process(delta: float) -> void:
 				fast = (node as HookLine).pace
 	# Fall behind as the chain bites. Keep the gentler camera on slides.
 	var goal: float = smoothstep(RUSH_FROM, RUSH_FULL, fast)
-	var response: float = 19.0 if state == State.PULLING else 7.0
+	var response: float = 13.0 if state == State.PULLING else 7.0
 	rig.rush = lerpf(rig.rush, goal, 1.0 - exp(-(response if goal > rig.rush else 12.0) * delta))
 	rig.shoulder = move_toward(rig.shoulder, 1.0 if is_aiming() else 0.0, delta * 6.0)
 	if _spirit != null:
@@ -371,9 +374,6 @@ func fire_at(caught: HookCatch) -> bool:
 	var gun: HookLauncher = _guns[_firing]
 	var travel: bool = caught.kind in [HookCatch.Kind.LAND, HookCatch.Kind.HANG,
 			HookCatch.Kind.LINE]
-	# Don't shorten the reaction window for moving fish or retrieved objects.
-	gun.quick = hook_speed * 1.6 if travel else hook_speed
-	gun.slow = hook_tires * 1.6 if travel else hook_tires
 	gun.fire(gun.muzzle() if gun.visible else _hand())
 	player.face_towards(caught.point)
 	player.camera_rig.shake(0.05, player.camera_rig.camera.global_basis.z)
@@ -390,11 +390,10 @@ func fire_at(caught: HookCatch) -> bool:
 
 ## Lets go of the hook, keeping [param share] of the speed. Does nothing if it
 ## hasn't got you.
-func release(share: float = 0.75, up: float = 0.0) -> void:
+func release(share: float = 0.75, up: float = 0.0, quiet_seconds: float = 0.0) -> void:
 	if not _held:
 		return
-	# A faster winch must not extend the range of a jump off the line.
-	var speed: Vector3 = player.velocity.limit_length(RELEASE_SPEED) * share
+	var speed: Vector3 = player.velocity * share
 	speed.y = maxf(speed.y * 0.4, 0.0) + up
 	_free_player()
 	if speed.is_zero_approx():
@@ -402,7 +401,7 @@ func release(share: float = 0.75, up: float = 0.0) -> void:
 	else:
 		player.launch(speed)
 		_flying = true
-	_let_go()
+	_let_go(quiet_seconds)
 	let_go.emit()
 
 
@@ -416,9 +415,9 @@ func _next_gun() -> int:
 
 
 # Both hooks let go of whatever they had.
-func _let_go() -> void:
+func _let_go(quiet_seconds: float = 0.0) -> void:
 	for gun: HookLauncher in _guns:
-		gun.reel()
+		gun.reel(quiet_seconds)
 	_enter(State.BACK)
 
 
@@ -533,6 +532,7 @@ func _take_player() -> void:
 	_hanging = false
 	player.face_towards(_caught.point)
 	player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
+	_sound(_taut, _hand(), 1.05)
 	_guns[_firing].hold(_caught.point)
 	_holding = _firing
 	_play(&"Hook_Yank", &"hold")
@@ -594,9 +594,9 @@ func _pull(delta: float) -> void:
 	player.face_towards(_caught.point if to.slide(Vector3.UP).length() > 0.5 \
 			else player.global_position - _caught.out)
 	sneaker.burst(FLY_NOISE)
-	if _time >= 0.09:
+	if _time >= YANK_PULSE:
 		HookLauncher.rumble(0.3 * player.velocity.length() / pull_speed, 0.12, 0.05)
-	if _clip == &"Hook_Yank" and _time > 0.13:
+	if _clip == &"Hook_Yank" and _time > 0.085:
 		_play(&"Hook_Fly", &"loop")
 	var moved: float = before.distance_to(player.global_position)
 	_skim(moved)
@@ -613,7 +613,7 @@ func _pull(delta: float) -> void:
 
 func _skim(moved: float) -> void:
 	_splash_distance += moved
-	if _splash_distance < 1.4 or player.velocity.length() < RUSH_FULL:
+	if _splash_distance < 1.4 or player.velocity.length() < 0.8 * pull_speed:
 		return
 	_splash_distance = 0.0
 	var spray: SeaSplashes = get_tree().get_first_node_in_group(&"sea_splashes") as SeaSplashes
@@ -652,14 +652,14 @@ func _arrive() -> void:
 	player.velocity = Vector3.ZERO
 	var landing: bool = _caught.kind == HookCatch.Kind.LAND
 	player.camera_rig.shake(0.13 * weight, Vector3.DOWN if landing else way)
-	HookLauncher.rumble(0.5, 0.9 * weight, 0.16)
+	HookLauncher.rumble(0.5, 0.9 * weight, LAND_PULSE)
 	_sound(STOP_SOUND, player.global_position + Vector3.UP, 0.75)
 	sneaker.burst(LAND_NOISE)
 	if _caught.kind == HookCatch.Kind.LAND \
 			or player.test_move(player.global_transform, Vector3.DOWN * STANDS):
 		if _caught.kind == HookCatch.Kind.LAND:
 			_look_to_the_next()
-		release(0.0)
+		release(0.0, 0.0, LAND_PULSE)
 		_sound(_slack, _hand(), 0.97, -3.0)
 		# A planted catch, never a forced step off a narrow ledge.
 		if player.controls_enabled:
