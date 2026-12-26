@@ -273,9 +273,10 @@ def crab_pot():
         obs.append(cord(kit.curve([g(side * half, top + r - .03, 0), g(side * .15, top + r + .1, .004), g(side * .012, -.475, 0)], 5),
                 .0105, "rope", 6, 40 + side, True))
     obs.append(turned([(.012, -.5), (.026, -.485), (.03, -.465), (.024, -.445), (.012, -.435)], "rope", 9, (0, 0, 0), (0, 0, 0), .15))
-    obs.append(cord(kit.curve([g(0, -.46, 0), g(.012, -.32, .004), g(-.008, -.18, .012), g(.012, -.06, .03), g(.03, .012, .04)], 5),
-            .0125, "tar", 7, 50))
-    return [kit.joined("Pot", obs)]
+    # The line up to the arm is a piece of its own, so it can go when the pot is stood down.
+    line = cord(kit.curve([g(0, -.46, 0), g(.012, -.32, .004), g(-.008, -.18, .012), g(.012, -.06, .03), g(.03, .012, .04)], 5),
+            .0125, "tar", 7, 50)
+    return [kit.joined("Pot", obs), kit.joined("Line", [line])]
 
 
 def crab_lashing():

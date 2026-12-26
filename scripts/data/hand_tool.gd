@@ -43,10 +43,6 @@ extends Resource
 ## a treasure, to stand it up, in degrees: our knife lies along X, point at
 ## -X, so -90 stands it point up (#207).
 @export var hold_up_turn_degrees: float = -90.0
-## For something nobody is glad of ([code]@hold_up X uneasy[/code]), held by its handle in
-## your right fist: how far the middle of the handle is
-## up from its bottom, as a share of its height. 0 rests it on both palms.
-@export_range(0.0, 1.0) var hold_up_handle: float = 0.0
 
 ## The conversation flag that says the player owns this tool
 ## ([code]has_chefs_knife[/code]). Flags are saved with the voyage, so a tool

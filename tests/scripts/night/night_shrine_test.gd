@@ -240,8 +240,15 @@ func test_nobody_meets_the_knocker_without_a_pan_and_the_walk_after_it_has_no_fi
 	_night.fights.reset()
 	_night._sightings = Night.Sightings.new()
 	_night.add_child(_night._sightings)
-	_night.part = Night.Part.QUAY
+	# Winning at the door: they stand and hear why the beacon is next, then move again.
+	_night.part = Night.Part.DOOR
 	player.controls_enabled = true
+	_night._cleared()
+	await physics_ticks(_runner, 3)
+	assert_bool(_walk.conversation.is_active()).is_true()
+	assert_bool(player.controls_enabled).is_false()
+	assert_bool(await _given_back(player)).is_true()
+	assert_int(_night.part).is_equal(Night.Part.QUAY)
 	player.global_position = Night.QUAY + Vector3.UP * 0.2
 	await physics_ticks(_runner, 40)
 	assert_int(_night.part).is_equal(Night.Part.PIER)

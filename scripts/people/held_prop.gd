@@ -75,16 +75,20 @@ func hold_now(model: CharacterModel) -> bool:
 
 
 ## Has [param model] reach for it, close on it and lift it. Returns whether
-## they've hands to do it with.
-func take(model: CharacterModel) -> bool:
+## they've hands to do it with. [param reaching] is how long the hand takes to get
+## there, in seconds, for a body that has to go down to it: [member reach_seconds]
+## if it's below nothing.
+func take(model: CharacterModel, reaching: float = -1.0) -> bool:
 	if not _clasp(model):
 		return false
 	_open(_lead)
 	var steps: Tween = _start()
-	steps.tween_property(_lead, "amount", 1.0, reach_seconds)
+	steps.tween_property(_lead, "amount", 1.0, _or_usual(reaching))
 	steps.tween_property(_lead, "closed", 1.0, 0.16)
 	if shoulder != null:
-		steps.tween_property(_lead, "shouldered", 1.0, lift_seconds)
+		# Off at once: they are already straightening, and it would be left behind.
+		steps.tween_property(_lead, "shouldered", 1.0, lift_seconds) \
+				.set_ease(Tween.EASE_OUT)
 		steps.tween_callback(taken.emit)
 		return true
 	steps.tween_callback(func() -> void:
@@ -94,13 +98,17 @@ func take(model: CharacterModel) -> bool:
 		_lead.walks = walks_upright
 		_lead.leads = true)
 	steps.tween_property(_lead, "gathered", 1.0, lift_seconds)
-	if not walks_upright:
-		steps.parallel().tween_property(_lead, "amount", 0.0, lift_seconds)
 	if _second != null:
 		_open(_second)
 	if _second != null and not walks_upright:
 		steps.parallel().tween_property(_second, "amount", 1.0, lift_seconds)
 		steps.tween_property(_second, "closed", 1.0, 0.16)
+	# The arm is the animation's again only once it's up: sooner, the hand would be
+	# ahead of the thing in it.
+	if not walks_upright:
+		if _second != null:
+			steps.parallel()
+		steps.tween_property(_lead, "amount", 0.0, 0.16)
 	steps.tween_callback(taken.emit)
 	return true
 
@@ -122,8 +130,9 @@ func carry(walking: bool) -> void:
 
 
 ## Has whoever holds it set it down and let go: where it rests, or at
-## [param there], which is where it rests from then on.
-func put_back(there: Node3D = null) -> void:
+## [param there], which is where it rests from then on. [param reaching] is as for
+## [method take].
+func put_back(there: Node3D = null, reaching: float = -1.0) -> void:
 	if there != null:
 		var parent: Node3D = get_parent_node_3d()
 		_rests = there.global_transform if parent == null \
@@ -134,26 +143,35 @@ func put_back(there: Node3D = null) -> void:
 	var steps: Tween = _start()
 	if shoulder != null:
 		steps.tween_callback(func() -> void: _lead.lifted_from = _rests_in_world())
-		steps.tween_property(_lead, "shouldered", 0.0, lift_seconds)
+		# It leaves the shoulder no sooner than they're on their way down.
+		steps.tween_property(_lead, "shouldered", 0.0, _or_usual(reaching)) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		steps.tween_property(_lead, "closed", 0.0, 0.16)
 		steps.tween_property(_lead, "amount", 0.0, lift_seconds * 0.5)
 		steps.tween_callback(drop)
 		return
+	var going: float = _or_usual(reaching)
 	if _second != null:
 		steps.tween_property(_second, "closed", 0.0, 0.12)
 		steps.tween_property(_second, "amount", 0.0, 0.2)
-	var from: Array[Transform3D] = [transform]
+		going = maxf(going - 0.32, 0.3)
+	steps.tween_callback(func() -> void: _lead.lifted_from = _rests_in_world())
+	steps.tween_property(_lead, "gathered", 0.0, going)
+	steps.parallel().tween_property(_lead, "amount", 1.0, 0.12)
 	steps.tween_callback(func() -> void:
-		from[0] = transform
 		_lead.leads = false
 		_lead.gathered = 1.0
 		_lead.walks = false
-		_lead.amount = 1.0)
-	steps.tween_method(func(how_far: float) -> void:
-		transform = from[0].interpolate_with(_rests, how_far), 0.0, 1.0, reach_seconds)
+		transform = _rests)
 	steps.tween_property(_lead, "closed", 0.0, 0.16)
 	steps.tween_property(_lead, "amount", 0.0, lift_seconds)
 	steps.tween_callback(drop)
+
+
+## Where its handle is when it lies where it rests, or at [param there], in the world.
+func handle_at_rest(there: Node3D = null) -> Vector3:
+	var lies: Transform3D = _rests_in_world() if there == null else there.global_transform
+	return lies.origin if grip == null else lies * (global_transform.affine_inverse() * grip.global_position)
 
 
 ## Lets go at once: it's back where it rests.
@@ -190,6 +208,10 @@ func _clasp(model: CharacterModel) -> bool:
 		_second = HandClasp.close_on(model, not left_hand, second_grip, second_radius)
 		_second.body = model
 	return true
+
+
+func _or_usual(reaching: float) -> float:
+	return reach_seconds if reaching < 0.0 else reaching
 
 
 func _rests_in_world() -> Transform3D:

@@ -26,8 +26,8 @@ const FOUND: float = 6.4
 ## How long the fog takes to let go of the jetty, and to come in over home.
 const LETS_GO: float = 1.6
 const CLOSES_IN: float = 3.2
-## When, through that: Nell sets off, Clem hears her, she holds on, they look up.
-const FOUND_BEATS: PackedFloat32Array = [0.3, 0.36, 0.66, 0.72]
+## When in the jetty shot Clem sees it, as a share of the shot.
+const SEEN_AT: float = 0.66
 ## How long home is safe again, seen from the boat, in seconds.
 const JOY: float = 6.4
 ## How much of that he spends going round and round.
@@ -421,7 +421,6 @@ func _something_heard(t: float) -> void:
 
 func _on_the_jetty() -> void:
 	_last.ready_clem()
-	_last.ready_nell()
 	_last.raise_lamp(&"smile", &"Lamp_Cheer")
 	_said = 0
 	storm.closing_seconds = 0.0
@@ -430,7 +429,7 @@ func _on_the_jetty() -> void:
 	storm.closing_seconds = LETS_GO
 
 
-# The same light, arriving: Clem alone in the fog, and then not alone.
+# The same light, arriving: Clem alone in the fog, and still alone as it lifts.
 func _fog_lets_go(t: float) -> void:
 	var centre: Vector3 = _fire.global_position
 	var there: float = centre.distance_to(twin_to.global_position)
@@ -439,12 +438,10 @@ func _fog_lets_go(t: float) -> void:
 	_mist.set_shader_parameter(&"beacon_front", front)
 	sea.set_instance_shader_parameter(&"beacon_front", front)
 	storm.fog = 1.0 - smoothstep(0.35, 0.7, t)
-	_last.watch_both(t, smoothstep(0.16, 0.34, t))
-	var beats: Array[Callable] = [_last.nell_comes, _last.clem_hears_her,
-			_last.hold_on, _last.both_glad]
-	while _said < beats.size() and t >= FOUND_BEATS[_said]:
-		beats[_said].call()
-		_said += 1
+	_last.watch_seen(t, smoothstep(0.16, 0.34, t))
+	if _said == 0 and t >= SEEN_AT:
+		_last.sees_the_light()
+		_said = 1
 	if t >= 1.0:
 		_said = 0
 		storm.closing_seconds = 0.0
@@ -611,7 +608,6 @@ func twin_runs(seconds: float) -> void:
 	twin_from.global_position = twin_from.global_position.lerp(twin_to.global_position, 0.72)
 	super(seconds)
 	_last.ready_clem()
-	_last.nell_stands_by()
 	var cut: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	cut.tween_interval(seconds + 0.6)
 	cut.tween_callback(_last.raise_lamp)

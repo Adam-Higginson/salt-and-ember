@@ -624,5 +624,7 @@ func _update_prompt() -> void:
 func _show_prompt(words: String) -> void:
 	if prompt == null:
 		return
-	prompt.text = "[E]  %s" % words if not words.is_empty() else ""
+	prompt.text = "%s  %s" % [InputGlyphs.name_of(&"interact"), words] \
+			if not words.is_empty() else ""
 	prompt.visible = not words.is_empty()
+	InputGlyphs.smooth(prompt)

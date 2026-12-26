@@ -25,6 +25,9 @@ const SWIM_DEPTH: float = 0.24
 const LEAST: float = 0.34
 ## How close they crowd round food, in metres.
 const CROWD: float = 0.55
+## How far past a net's ring a fish may really be and still be taken, in metres. A low
+## camera sees far fish against the ring, and the net doesn't reach that far.
+const SEEN_REACH: float = 1.0
 
 @export var cove: FishingCove
 @export var player: Player3D
@@ -45,6 +48,8 @@ var _fright: PackedFloat32Array = []
 var _from: PackedVector3Array = []
 # How long until each one caught is replaced. 0 for a fish that's there.
 var _missing: PackedFloat32Array = []
+# Caught by a net that is still coming down: they stay where they are until it lands.
+var _held: Array[int] = []
 var _time: float = 0.0
 var _meal: Smell = null
 var _meal_time: float = 0.0
@@ -63,6 +68,7 @@ func _ready() -> void:
 	var many: MultiMesh = MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = FishShoal.fish_mesh()
+	many.use_custom_data = true
 	many.instance_count = count
 	multimesh = many
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -82,6 +88,8 @@ func _physics_process(delta: float) -> void:
 	_time += delta
 	_feed(delta)
 	for i: int in count:
+		if i in _held:
+			continue
 		if _missing[i] > 0.0:
 			_missing[i] -= delta
 			if _missing[i] <= 0.0:
@@ -113,13 +121,41 @@ func near(where: Vector3, radius: float) -> int:
 	return _within(where, radius).size()
 
 
-## Takes up to [param most] of the fish within [param radius] of [param where], nearest
-## first, and says how many.
-func take_near(where: Vector3, radius: float, most: int) -> int:
-	var found: Array[int] = _within(where, radius)
-	var got: int = mini(most, found.size())
-	for i: int in got:
-		_missing[found[i]] = RESTOCK
+## The fish that show inside the ring of [param radius] at [param ring] to someone
+## looking from [param eye]. They swim below the ring, so it is where each one is
+## seen against it that counts, not where it is under it.
+func seen_in(eye: Vector3, ring: Vector3, radius: float) -> Array[int]:
+	var found: Array[int] = []
+	for i: int in count:
+		if _missing[i] > 0.0 or _flat(_at[i] - ring).length() > radius + SEEN_REACH:
+			continue
+		var seen: Vector3 = _at[i]
+		if eye.y > ring.y and eye.y > _at[i].y:
+			seen = eye.lerp(_at[i], (eye.y - ring.y) / (eye.y - _at[i].y))
+		if _flat(seen - ring).length() <= radius:
+			found.append(i)
+	return found
+
+
+## Lights up [param fish], and no others.
+func light(fish: Array[int]) -> void:
+	for i: int in count:
+		multimesh.set_instance_custom_data(i, Color(1.0 if i in fish else 0.0, 0.0, 0.0))
+
+
+## Stops [param fish] where they are, to be taken by [method land].
+func hold(fish: Array[int]) -> void:
+	_held = fish.duplicate()
+	light(_held)
+
+
+## Takes the fish held by [method hold] and says how many.
+func land() -> int:
+	var got: int = _held.size()
+	for i: int in _held:
+		_missing[i] = RESTOCK
+	_held.clear()
+	light(_held)
 	_draw()
 	return got
 
@@ -143,8 +179,6 @@ func _within(where: Vector3, radius: float) -> Array[int]:
 	for i: int in count:
 		if _missing[i] <= 0.0 and _flat(_at[i] - where).length() <= radius:
 			found.append(i)
-	found.sort_custom(func(a: int, b: int) -> bool:
-		return _flat(_at[a] - where).length() < _flat(_at[b] - where).length())
 	return found
 
 

@@ -1,0 +1,147 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/boulders.tscn" id="1_yea7g"]
+[ext_resource type="Script" path="res://scripts/atmosphere/understory_planter.gd" id="2_p2oef"]
+[ext_resource type="PackedScene" path="res://scenes/props/home/nature/cliff_corner.tscn" id="3_0fiud"]
+
+[node name="LanternBend" type="Node3D"]
+
+[node name="LanternSpur" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(4.257909, -0.895525, 1.295434, 0.650089, 6.92228, 0, -1.807375, 0.380128, 3.051851, -8.61, 0.790001, 3.580002)
+far_range = 76.0
+foot_offset = -1.3455
+on_the_ground = false
+
+[node name="LowerLedge" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(4.450831, 1.591483, -3.205616, -0.963887, 13.739221, 0, 4.150467, 1.484082, 3.437602, -7.37, -2.4, 2.950001)
+far_range = 76.0
+foot_offset = -2.6775
+on_the_ground = false
+
+[node name="WestFace" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(-0.561804, 0.504495, 3.748895, 1.497845, 12.740491, 0, -4.575532, 4.10878, -0.460306, -8.5, -1.84, 4.610001)
+far_range = 76.0
+foot_offset = -2.5785
+on_the_ground = false
+
+[node name="Shelf" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(-3.277233, -0.770035, 2.37596, -0.640289, 7.616823, 0, -3.164788, -0.743614, -2.460378, -7.04, 0.580002, 2.470001)
+far_range = 76.0
+foot_offset = -1.4805
+on_the_ground = false
+
+[node name="UpperFold" parent="." instance=ExtResource("3_0fiud")]
+transform = Transform3D(-2.965776, -0.702309, 0.723818, -0.486303, 4.590625, 0, -0.794678, -0.188183, -2.701323, -1.16, 1.639999, 5.229999)
+far_range = 76.0
+foot_offset = -1.5615
+on_the_ground = false
+
+[node name="FootStone" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(1.823301, 0.203181, 1.168113, -0.159644, 3.638234, 0, -1.373956, -0.153108, 1.550139, 0.32, 0.490002, 3.84)
+far_range = 76.0
+foot_offset = -0.702
+on_the_ground = false
+
+[node name="StepStone" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(0.033058, -0.010604, 1.447648, 0.402622, 2.858509, 0, -1.893898, 0.607502, 0.025269, -0.69, 1.25, 4.32)
+far_range = 76.0
+foot_offset = -0.5625
+on_the_ground = false
+
+[node name="Crag" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(2.621074, 0.491191, -0.578026, -0.40018, 3.796836, 0, 1.11258, 0.208498, 1.361744, -3.07, 2.560001, 5.459999)
+far_range = 76.0
+foot_offset = -0.738
+on_the_ground = false
+
+[node name="Shoulder" parent="." instance=ExtResource("1_yea7g")]
+transform = Transform3D(-3.943176, -1.452643, 0.738615, -0.863807, 7.043367, 0, -0.983144, -0.362185, -2.962424, -8.48, 0.580002, 4.740002)
+far_range = 76.0
+foot_offset = -1.386
+on_the_ground = false
+
+[node name="Wildflowers" type="Node3D" parent="."]
+script = ExtResource("2_p2oef")
+heroes = Array[Dictionary]([{
+"height": 0.52,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-0.38, -0.07, -0.17),
+"yaw": 12.0
+}, {
+"height": 0.34,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
+"pos": Vector3(-0.62, -0.04, 0.13),
+"yaw": 75.0
+}, {
+"height": 0.28,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_4_Group.gltf",
+"pos": Vector3(-0.27, -0.04, -0.46),
+"yaw": 110.0
+}, {
+"height": 0.47,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(0.11, 0.247, 3.15),
+"yaw": 89.0
+}, {
+"height": 0.4,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_4_Group.gltf",
+"pos": Vector3(-0.34, 0.523, 3.39),
+"yaw": 32.0
+}, {
+"height": 0.62,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-0.78, 0.875, 3.74),
+"yaw": 14.0
+}, {
+"height": 0.6,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-2.32, 2.253, 4.62),
+"yaw": 38.0
+}, {
+"height": 0.43,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
+"pos": Vector3(-2.64, 2.108, 4.69),
+"yaw": -3.0
+}, {
+"height": 0.5,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-3.63, 1.39, 2.15),
+"yaw": 105.0
+}, {
+"height": 0.36,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
+"pos": Vector3(-3.93, 1.395, 2.34),
+"yaw": 44.0
+}, {
+"height": 0.56,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-7.49, 2.08, 3.85),
+"yaw": 53.0
+}, {
+"height": 0.48,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
+"pos": Vector3(-7.23, 2.15, 3.6),
+"yaw": 17.0
+}, {
+"height": 0.38,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_4_Group.gltf",
+"pos": Vector3(-7.17, 2.16, 3.36),
+"yaw": 85.0
+}, {
+"height": 0.37,
+"model": "res://assets/placeholder/home_props/broad_fern.glb",
+"pos": Vector3(-6.75, 2.12, 3.09),
+"yaw": 2.0
+}, {
+"height": 0.48,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
+"pos": Vector3(-6.24, 1.064, 2.94),
+"yaw": 85.0
+}, {
+"height": 0.84,
+"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Bush_Common_Flowers.gltf",
+"pos": Vector3(-1.84, 2.169, 4.82),
+"yaw": 100.0
+}])
+snap_to_ground = false
+draw_distance = 32.0

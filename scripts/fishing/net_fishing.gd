@@ -1,8 +1,8 @@
 class_name NetFishing
 extends Node3D
 ## The landing net (#873): hold Use to hold it out over the water, creep up on some fish,
-## and let go to scoop. It gets a few of whatever's under the ring, and the splash sends off
-## the rest.
+## and let go to scoop. It gets every fish that showed inside the ring as you let go, which
+## light up while it's held out, and the splash sends off the rest.
 
 signal scooped(caught: int)
 ## Emitted when a swing is over and the net is back, with where it dipped.
@@ -11,10 +11,13 @@ signal swung(at: Vector3)
 const TOOL: HandTool = preload("res://data/tools/landing_net.tres")
 const HERRING: Item = preload("res://data/items/herring.tres")
 const MODEL: PackedScene = preload("res://assets/placeholder/tools/net.glb")
-## How far ahead it dips, how wide it sweeps, and the most it holds.
+## How far ahead it dips and how wide it sweeps.
 const AHEAD: float = 1.1
 const SWEEP: float = 0.8
-const MOST: int = 3
+## How far over the water the ring lies, in metres.
+const RING_LIFT: float = 0.05
+## How many of a catch are seen lying in the net.
+const SHOWN: int = 3
 ## How long a scoop takes, and when in it the net is under the fish, in seconds.
 const SECONDS: float = 1.07
 const DIPS: float = 0.34
@@ -145,19 +148,19 @@ func scoop() -> void:
 	_swing = 0.0
 	_dipped = false
 	_caught = 0
+	# Settled now, by what the ring showed: the net takes a moment to come down.
+	_spot = spot()
+	for shoal: Shoal in _shoals():
+		shoal.hold(_in_ring(shoal, _spot))
 
 
 func _dip() -> void:
-	_spot = spot()
-	var cove: FishingCove = FishingCove.at(get_tree(), _spot)
-	if cove == null:
+	if FishingCove.at(get_tree(), _spot) == null:
 		scooped.emit(0)
 		return
-	for node: Node in get_tree().get_nodes_in_group(Sneaker.EARS):
-		var shoal: Shoal = node as Shoal
-		if shoal != null and shoal.cove == cove:
-			_caught += shoal.take_near(_spot, SWEEP, MOST - _caught)
-	for i: int in _caught:
+	for shoal: Shoal in _shoals():
+		_caught += shoal.land()
+	for i: int in mini(_caught, SHOWN):
 		var fish: Node3D = Smell.show_food(ItemInstance.new(HERRING))
 		fish.scale = Vector3.ONE * 1.1
 		fish.position = HOOP + Vector3(0.06 * (i - 1), 0.05 * i - 0.08, 0.05 * (i % 2))
@@ -166,7 +169,7 @@ func _dip() -> void:
 		_net.add_child(fish)
 	WaterSplash.make(player.get_parent(), _spot, 0.9)
 	Sneaker.noise(get_tree(), _spot, SPLASH_NOISE)
-	HookLauncher.rumble(0.3, 0.2 + 0.25 * _caught, 0.15)
+	HookLauncher.rumble(0.3, minf(1.0, 0.2 + 0.25 * _caught), 0.15)
 	scooped.emit(_caught)
 
 
@@ -181,8 +184,10 @@ func _put_away() -> void:
 			_reselect = slot
 			_reselect_in = 3
 		else:
+			# Fanned out, so a big catch doesn't land in one heap.
+			var way: Vector3 = _ashore().rotated(Vector3.UP, (i % 7 - 3) * 0.3)
 			ThrownFood.throw(player.get_parent(), player.global_position + Vector3.UP * 0.9,
-					_ashore() * 1.6, fish)
+					way * (1.6 + 0.4 * floorf(i / 7.0)), fish)
 	_caught = 0
 
 
@@ -194,6 +199,28 @@ func _ashore() -> Vector3:
 
 func _drop() -> void:
 	is_ready = false
+	# Nothing stays lit once it's down, whatever is in hand now.
+	if _swing < 0.0:
+		for shoal: Shoal in _shoals():
+			shoal.light([] as Array[int])
+
+
+func _shoals() -> Array[Shoal]:
+	var found: Array[Shoal] = []
+	for node: Node in get_tree().get_nodes_in_group(Sneaker.EARS):
+		var shoal: Shoal = node as Shoal
+		if shoal != null:
+			found.append(shoal)
+	return found
+
+
+# The fish of [param shoal] that a net dipped at [param at] would take, as seen now.
+func _in_ring(shoal: Shoal, at: Vector3) -> Array[int]:
+	if FishingCove.at(get_tree(), at) != shoal.cove:
+		return []
+	var view: Camera3D = get_viewport().get_camera_3d()
+	var eye: Vector3 = view.global_position if view != null else at + Vector3.UP * 10.0
+	return shoal.seen_in(eye, at + Vector3.UP * RING_LIFT, SWEEP)
 
 
 func _prompt() -> String:
@@ -209,7 +236,13 @@ func _prompt() -> String:
 func _show(delta: float) -> void:
 	_ring.visible = is_ready
 	if is_ready:
-		_ring.global_position = spot() + Vector3.UP * 0.05
+		_ring.global_position = spot() + Vector3.UP * RING_LIFT
+	if _swing < 0.0 and is_in_hand():
+		for shoal: Shoal in _shoals():
+			var lit: Array[int] = []
+			if is_ready:
+				lit = _in_ring(shoal, spot())
+			shoal.light(lit)
 	var stack: CarriedStack3D = player.get_node_or_null("CarriedStack") as CarriedStack3D
 	var drawn: Node3D = stack.get_node_or_null("Tool") as Node3D if stack != null else null
 	if drawn != null and is_in_hand():

@@ -57,6 +57,12 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	hero.position = Vector3(3, 0, -4)
 	var night: Encounters = Encounters.new()
 	stage.add_child(night)
+	# The island left behind: one part of it in sight, one already put away.
+	var scenery: Node3D = Node3D.new()
+	var unseen: Node3D = Node3D.new()
+	unseen.visible = false
+	stage.add_child(scenery)
+	stage.add_child(unseen)
 	var runner: GdUnitSceneRunner = scene_runner(stage)
 	await physics_ticks(runner, 4)
 	night.setup(stage, hero)
@@ -81,6 +87,11 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	await _until(runner, func() -> bool: return hero.controls_enabled)
 	assert_int(night.phase).is_equal(Encounters.Phase.AWAY)
 	assert_float(hero.global_position.y).is_greater(Encounters.DOOR.y + 100.0)
+	# It stops being drawn and run; you don't.
+	assert_bool(scenery.visible).is_false()
+	assert_int(scenery.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+	assert_bool(hero.can_process()).is_true()
+	assert_bool(hero.is_visible_in_tree()).is_true()
 
 	# Losing there costs nothing and leaves you there.
 	fighter.receive_hit(100, night.crossing.foe.global_position)
@@ -104,6 +115,9 @@ func test_the_stare_takes_you_away_and_a_win_brings_you_back() -> void:
 	assert_int(Game.crafts.xp(Crafts.COMBAT)).is_equal(paid)
 	assert_int(night.phase).is_equal(Encounters.Phase.OFF)
 	assert_bool(hero.controls_enabled).is_true()
+	assert_bool(scenery.visible).is_true()
+	assert_bool(unseen.visible).is_false()
+	assert_int(scenery.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
 	assert_object(hero.camera_rig.camera.environment).is_null()
 	assert_bool(AudioServer.is_bus_mute(AudioServer.get_bus_index(Ambience.BUS))).is_false()
 	assert_bool((hero.get_node(^"InteractionDetector") as InteractionDetector3D).duelling).is_false()

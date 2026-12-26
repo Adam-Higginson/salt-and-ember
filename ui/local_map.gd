@@ -37,14 +37,12 @@ var _relief: MapRelief
 var _centre: Vector2
 var _scale: float = 4.5
 var _previous: Input.MouseMode
-var _pad: bool
 var _can_read: bool
 var _closed: bool = false
 
 
-func _init(chart: HomeChart, pad: bool, can_read: bool) -> void:
+func _init(chart: HomeChart, can_read: bool) -> void:
 	_chart = chart
-	_pad = pad
 	_can_read = can_read
 	_centre = chart.project(chart.position)
 	layer = 100
@@ -52,6 +50,7 @@ func _init(chart: HomeChart, pad: bool, can_read: bool) -> void:
 
 
 func _ready() -> void:
+	add_to_group(InputGlyphs.USERS)
 	_previous = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
@@ -100,11 +99,12 @@ func _input(event: InputEvent) -> void:
 	if _closed:
 		return
 	get_viewport().set_input_as_handled()
-	if event is InputEventJoypadButton or event is InputEventKey or event is InputEventMouseButton:
-		_pad = event is InputEventJoypadButton
-		_ink.queue_redraw()
+	# A tap of the pad's View shuts whichever is open. Holding it here changes nothing.
+	if ViewButton.is_raw(event) or ViewButton.is_hold(event):
+		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back") \
-			or event.is_action_pressed("local_map"):
+			or event.is_action_pressed("local_map") \
+			or ViewButton.is_tap(event) and event.is_pressed():
 		_close()
 	elif _can_read and (event.is_action_pressed("journal") or event.is_action_pressed("map_read")):
 		_close()
@@ -328,21 +328,36 @@ func _arrow(at: Vector2, angle: float, tint: Color) -> void:
 	_ink.draw_set_transform(Vector2.ZERO)
 
 
+func refresh_glyphs() -> void:
+	if _ink != null:
+		_ink.queue_redraw()
+
+
 func _frame(size: Vector2) -> void:
 	var mid: float = size.x / 2.0
 	_ink.draw_rect(Rect2(mid - 58, 0, 116, 20), TEAL)
 	_ink.draw_string(TITLE_FONT, Vector2(mid - 58, 14), "Home Island", HORIZONTAL_ALIGNMENT_CENTER,
 			116, 12, PAPER)
 	_compass()
-	var help: String = "Drag / WASD   Pan      Wheel   Zoom      Space   Centre"
-	if _pad:
-		help = "D-pad   Pan      LB / RB   Zoom      A   Centre"
+	var help: String = "Drag / %s   Pan      %s   Zoom      %s   Centre" % [
+			InputGlyphs.name_of(InputGlyphs.WALK),
+			InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP), InputGlyphs.name_of(&"jump")]
+	if InputGlyphs.on_pad():
+		help = "%s   Pan      %s / %s   Zoom      %s   Centre" % [InputGlyphs.dpad_name(),
+				InputGlyphs.name_of(&"select_slot_previous"),
+				InputGlyphs.name_of(&"select_slot_next"), InputGlyphs.name_of(&"ui_accept")]
 	if _can_read:
-		help += "      Y   Journal" if _pad else "      J   Journal"
-	help += "      B   Close" if _pad else "      Esc   Close"
-	_ink.draw_rect(Rect2(mid - 164, size.y - 24, 328, 18), TEAL)
-	_ink.draw_string(BOOK_FONT, Vector2(mid - 164, size.y - 12), help,
-			HORIZONTAL_ALIGNMENT_CENTER, 328, 9, PAPER)
+		help += "      %s   Journal" % InputGlyphs.name_of(&"map_read")
+	var close: String = InputGlyphs.name_of(&"back")
+	if InputGlyphs.on_pad():
+		close = "%s / %s" % [InputGlyphs.name_of(&"journal"), close]
+	help += "      %s   Close" % close
+	# As wide as its words: keys take more room than a pad's buttons.
+	var wide: float = maxf(328.0, ceilf(BOOK_FONT.get_string_size(help,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) + 8)
+	_ink.draw_rect(Rect2(mid - wide / 2, size.y - 24, wide, 18), TEAL)
+	_ink.draw_string(BOOK_FONT, Vector2(mid - wide / 2, size.y - 12), help,
+			HORIZONTAL_ALIGNMENT_CENTER, wide, 9, PAPER)
 
 
 func _compass() -> void:

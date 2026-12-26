@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="64" viewBox="0 0 80 64">
+ <defs>
+  <linearGradient id="lip" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#ffe3a1"/><stop offset=".35" stop-color="#c1935e"/><stop offset=".8" stop-color="#7a5138"/><stop offset="1" stop-color="#d8a463"/></linearGradient>
+  <linearGradient id="enamel" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#17121a"/><stop offset="1" stop-color="#3c2a2a"/></linearGradient>
+ </defs>
+ <path d="M13 4H67Q77 4 77 14V50Q77 60 67 60H13Q3 60 3 50V14Q3 4 13 4Z" fill="url(#lip)" stroke="#171319" stroke-width="4" stroke-linejoin="round"/><path d="M15 8H65Q72 8 72 15V44Q72 51 65 51H15Q8 51 8 44V15Q8 8 15 8Z" fill="url(#enamel)" stroke="#21131a" stroke-width="2" stroke-linejoin="round"/><path d="M4 0H0V6M0 3H3" transform="translate(14.67 20.00) scale(3.167)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff1cc" stroke-width="1.33"/><path d="M0.8 1.3L2.2 0V6M0.8 6H3.6" transform="translate(33.67 20.00) scale(3.167)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff1cc" stroke-width="1.33"/><path d="M2 0Q4 0 4 3Q4 6 2 6Q0 6 0 3Q0 0 2 0ZM0.9 4.4L3.1 1.6" transform="translate(52.67 20.00) scale(3.167)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff1cc" stroke-width="1.33"/>
+</svg>

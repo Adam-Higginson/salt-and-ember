@@ -11,6 +11,8 @@ the other seated clips. Writes one GLB per clip for tools/character/clip.py:
 
 What is written has `_Thigh` on the end (Bench_Nudge_Thigh): the hands lie flat on the thighs (#989),
 where Sitting_Idle_Loop holds them in the air. Bench_Sit_Thigh is that sitting still, going round.
+The film doesn't play these as they are: the twins' thick trousers stand well above where a hand laid
+over the thigh bone goes, so lap_fit.py lays the hands again on each twin's own skin (`_Lap`, #1068).
 
 The sibling sits on the player's left. The two halves of each pair start on the same beat:
 
@@ -442,4 +444,5 @@ def main():
         make(name, source, out)
 
 
-main()
+if __name__ == "__main__":
+    main()

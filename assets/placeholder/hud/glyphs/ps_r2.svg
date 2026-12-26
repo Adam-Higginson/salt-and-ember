@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="64" viewBox="0 0 72 64">
+ <defs>
+  <linearGradient id="lip" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#ffe3a1"/><stop offset=".35" stop-color="#c1935e"/><stop offset=".8" stop-color="#7a5138"/><stop offset="1" stop-color="#d8a463"/></linearGradient>
+  <linearGradient id="enamel" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#17121a"/><stop offset="1" stop-color="#3c2a2a"/></linearGradient>
+ </defs>
+ <path d="M10 60Q4 60 6 46L10 22Q14 3 36 3Q58 3 62 22L66 46Q68 60 62 60Z" fill="url(#lip)" stroke="#171319" stroke-width="4" stroke-linejoin="round"/><path d="M13 55Q9.5 55 11 46L15 23Q18 8 36 8Q54 8 57 23L61 46Q62.5 55 59 55Z" fill="url(#enamel)" stroke="#21131a" stroke-width="2" stroke-linejoin="round"/><path d="M0 6V0H2.4Q4 0 4 1.6Q4 3.2 2.4 3.2H0M2 3.2L4 6" transform="translate(19.53 24.50) scale(3.167)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff1cc" stroke-width="1.39"/><path d="M0.2 1.3Q0.6 0 2 0Q3.9 0 3.9 1.7Q3.9 2.8 2 4.2L0 6H4" transform="translate(39.80 24.50) scale(3.167)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff1cc" stroke-width="1.39"/>
+</svg>

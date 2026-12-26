@@ -9,7 +9,8 @@ extends Node3D
 ## waits for you at Tom's.
 ##
 ## Which part they're at is worked out from the story's flags, so a loaded voyage picks up
-## where it was. Nothing here is needed to finish: every errand works without Clem.
+## where it was, and a save keeps how far along the way they'd got (see [Kept]). Nothing
+## here is needed to finish: every errand works without Clem.
 
 ## What there is for Clem to do. NONE is before Nell asks, and from the cooking on.
 enum Part { NONE, BEES, FOUND, TOMS, AWAY, BACK, BEACH, HOME }
@@ -20,6 +21,9 @@ const TALK: StringName = &"supper_run"
 const SPLIT: StringName = &"home_supper_split"
 ## Clem has gone ahead for the spice while you see to Tom's pots.
 const OFF: StringName = &"home_clem_off"
+## Clem has led you down as far as Tom's. Kept as a flag, not asked of where they stand:
+## running up to you takes them off the spot again.
+const LED: StringName = &"home_clem_led"
 ## Clem has told you about the crab.
 const CRAB: StringName = &"home_crab_shown"
 ## Their run, a little quicker than your walk and slower than your run.
@@ -32,6 +36,8 @@ const LOST: float = 32.0
 ## How near they come to talk, and from how far off they'll run up to you.
 const CLOSE: float = 2.4
 const RUN_UP: float = 14.0
+## Near enough to call something across to you.
+const HAIL: float = 7.0
 ## How far to one side of them you look as they start talking, in metres.
 const ASIDE: float = 1.3
 ## How often they think again about where they're going, in seconds.
@@ -54,6 +60,9 @@ var _since: float = 0.0
 ## Where they were when they last thought, to notice they've been stopped.
 var _was: Vector3 = Vector3.INF
 var _seen_here: bool = false
+## How far along the way they'd got when they last led you, so that going in at a door
+## doesn't move them on (#1062). INF for nowhere yet.
+var _reached: Vector3 = Vector3.INF
 
 @onready var _talk: Conversation = Conversation.find(self)
 
@@ -66,6 +75,25 @@ func _ready() -> void:
 	_toms = _along(_ways[1], ($Toms as Node3D).global_position)
 	_talk.started.connect(_on_started)
 	_talk.ended.connect(_on_ended)
+	Kept.join(self)
+
+
+func to_dict() -> Dictionary:
+	if _reached == Vector3.INF:
+		return {}
+	return {"reached": [_reached.x, _reached.y, _reached.z]}
+
+
+func restore(data: Dictionary) -> void:
+	var at: Array = data.get("reached", [])
+	if at.size() < 3:
+		_reached = Vector3.INF
+		return
+	var x: float = at[0]
+	var y: float = at[1]
+	var z: float = at[2]
+	_reached = Vector3(x, y, z)
+	_seen_here = false
 
 
 ## The lines they run along.
@@ -110,6 +138,8 @@ func _physics_process(delta: float) -> void:
 	_was = twin.global_position
 	if stuck:
 		_run(_walker.remaining())
+	if part != Part.AWAY and twin.is_present() and _off_the_way() <= ON_THE_WAY:
+		_reached = twin.global_position
 	match part:
 		Part.FOUND, Part.BACK:
 			_meet()
@@ -119,12 +149,21 @@ func _physics_process(delta: float) -> void:
 			if gone > RUN_UP and _is_unseen(twin.global_position):
 				_leave()
 		_:
-			_go_on()
-			if part == Part.TOMS and Game.dialogue.is_set(&"home_tom_told") \
-					and not Shopping.has_spice(Game.dialogue) \
+			if part == Part.TOMS and not Game.dialogue.is_set(LED) \
 					and twin.global_position.distance_to(_place_for(part)) < WAIT_AT:
-				Game.dialogue.set_flag(OFF)
-			elif part == Part.HOME and _is_there() and _is_unseen(twin.global_position):
+				Game.dialogue.set_flag(LED)
+			# Once Tom has said what he wants, and they've led you down to him, they tell
+			# you they're off, from where they are: running to you across the jetty would
+			# take them in a straight line through the sea.
+			if part == Part.TOMS and Game.dialogue.is_set(&"home_tom_told") \
+					and not Shopping.has_spice(Game.dialogue) and Game.dialogue.is_set(LED) \
+					and twin.global_position.distance_to(player.global_position) < HAIL \
+					and _is_way_clear():
+				_halt()
+				_tell()
+				return
+			_go_on()
+			if part == Part.HOME and _is_there() and _is_unseen(twin.global_position):
 				# In at Nell's door.
 				_leave()
 
@@ -149,11 +188,12 @@ func _begin(now: Part) -> void:
 			if fresh:
 				_leave()
 				return
-			twin.head.say_now("I'll get the spice. See you back here!")
 			_run(_way_to(_ways[1][-1]))
 		Part.BACK:
+			if fresh and _reached != Vector3.INF:
+				_stand_at(_reached)
 			# Or still in Nell's kitchen, high over the island, if you saved in there.
-			if not twin.is_present() or _off_the_way() > ON_THE_WAY:
+			elif not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_come_back()
 		Part.HOME:
 			if fresh or not twin.is_present() \
@@ -165,6 +205,9 @@ func _begin(now: Part) -> void:
 			# You bought the spice while they were off after it: they come back to you.
 			if now == Part.TOMS and not twin.is_present() and not _is_unseen(_place_for(now)):
 				_come_back()
+			# Where they'd got to when the save was made.
+			elif fresh and _reached != Vector3.INF:
+				_stand_at(_reached)
 			# Where the save or the talk left them, if that's on the way.
 			elif not twin.is_present() or _off_the_way() > ON_THE_WAY:
 				_stand_at(_place_for(now))
@@ -197,19 +240,25 @@ func _meet() -> void:
 	var gap: float = twin.global_position.distance_to(player.global_position)
 	if gap < CLOSE:
 		_halt()
-		if HomeKeeper.is_settled(player):
-			# They came to you, from anywhere: turn to look past them, so you don't hide them.
-			var way: Vector3 = twin.global_position - player.global_position
-			way.y = 0.0
-			player.camera_rig.show_point(twin.global_position + Vector3.UP
-					+ way.normalized().cross(Vector3.UP) * ASIDE)
-			_talk.begin(TALK, player, twin)
+		_tell()
 	elif gap < RUN_UP and absf(twin.global_position.y - player.global_position.y) < 2.5 \
 			and _is_way_clear():
 		var near: Vector3 = player.global_position.move_toward(twin.global_position, CLOSE * 0.7)
 		_run(PackedVector3Array([near]))
 	elif not _walker.is_walking and not _is_there():
 		_run(_way_to(_place_for(part)))
+
+
+# Says what they have to say, once you're free to hear it.
+func _tell() -> void:
+	if not HomeKeeper.is_settled(player):
+		return
+	# Turn to look past them, so you don't hide them.
+	var way: Vector3 = twin.global_position - player.global_position
+	way.y = 0.0
+	player.camera_rig.show_point(twin.global_position + Vector3.UP
+			+ way.normalized().cross(Vector3.UP) * ASIDE)
+	_talk.begin(TALK, player, twin)
 
 
 # Whether nothing solid is between you, however the ground slopes.
@@ -241,7 +290,7 @@ func _on_ended(tree_id: StringName) -> void:
 		var now: Part = part_of(Game.dialogue)
 		if now != Part.NONE and part != Part.NONE:
 			twin.set_present(true)
-			_stand_at(_place_for(now))
+			_stand_at(_place_for(now) if _reached == Vector3.INF else _reached)
 			_seen_here = false
 
 
@@ -272,6 +321,7 @@ func _stand_at(spot: Vector3) -> void:
 
 
 func _leave() -> void:
+	_reached = Vector3.INF
 	_halt()
 	twin.set_present(false)
 

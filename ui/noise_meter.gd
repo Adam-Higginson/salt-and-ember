@@ -167,10 +167,7 @@ func _draw_thread(middle: Vector2) -> void:
 
 # A keycap and what it does, as the corner prompt draws them.
 func _draw_words(top: Vector2) -> void:
-	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
-	var on_pad: bool = prompt != null and prompt.device == ActionPrompt.Device.PAD
-	var key: String = ActionPrompt.button_name(Sneaker.ACTION, ActionPrompt.Device.PAD) if on_pad \
-			else KeyHint.key_of(self, Sneaker.ACTION)
+	var key: String = InputGlyphs.name_of(Sneaker.ACTION)
 	var words: String = "Stand up" if sneaker.is_latched() else "Sneak"
 	if only_when_wanted and not _crept:
 		words = _wanted

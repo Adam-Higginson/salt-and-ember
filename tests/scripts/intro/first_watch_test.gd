@@ -258,13 +258,13 @@ func test_a_fresh_game_does_not_give_you_the_lantern_at_the_title() -> void:
 	var toggle: InputEventJoypadButton = InputEventJoypadButton.new()
 	toggle.button_index = JOY_BUTTON_BACK
 	toggle.pressed = true
-	world.get_viewport().push_input(toggle)
+	await view_button(true)
 	assert_bool(get_tree().paused).is_false()
 	await press(runner, "local_map")
 	assert_bool(get_tree().paused).is_false()
 	Game.dialogue.set_flag(&"home_island_map")
 	await get_tree().process_frame
-	world.get_viewport().push_input(toggle)
+	await view_button(true)
 	assert_bool(get_tree().paused).is_true()
 	assert_bool(view.is_open()).is_false()
 	assert_bool(paused.can_open()).is_false()
@@ -325,6 +325,83 @@ func test_journal_remembers_unread_spreads_until_each_is_opened() -> void:
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	await physics_ticks(runner, 3)
 	assert_bool(badge.visible).is_false()
+
+
+func test_view_is_the_journal_tapped_and_the_map_held() -> void:
+	var world: HomeWaters = _favours_moment()
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	var view: BookView = BookView.find(world.walk.player)
+	# With the map and no journal yet, a tap shows the map.
+	Game.dialogue.clear(&"home_journal")
+	Game.dialogue.set_flag(&"home_island_map")
+	await view_button()
+	assert_bool(get_tree().paused).is_true()
+	await view_button(true)
+	assert_bool(get_tree().paused).is_true()
+	await view_button()
+	assert_bool(get_tree().paused).is_false()
+	await physics_ticks(runner, 40)
+
+	Game.dialogue.set_flag(&"home_journal")
+	await view_button()
+	assert_bool(view.is_open()).is_true()
+	await view_button()
+	assert_bool(view.is_open()).is_false()
+	await physics_ticks(runner, 40)
+	# Holding never shows the journal on the way.
+	var opened: Array[Book] = []
+	var count: Callable = func(book: Book) -> void: opened.append(book)
+	view.opened.connect(count)
+	await view_button(true)
+	assert_array(opened).is_empty()
+	view.opened.disconnect(count)
+	assert_bool(get_tree().paused).is_true()
+	assert_bool(view.is_open()).is_false()
+	await view_button()
+	assert_bool(get_tree().paused).is_false()
+	await physics_ticks(runner, 40)
+	# Held from inside the journal, it goes on to the map.
+	await view_button()
+	assert_bool(view.is_open()).is_true()
+	await view_button(true)
+	await physics_ticks(runner, 40)
+	assert_bool(view.is_open()).is_false()
+	assert_bool(get_tree().paused).is_true()
+	await view_button()
+	assert_bool(get_tree().paused).is_false()
+
+
+func test_the_recipes_are_pointed_out_until_you_have_been_to_them() -> void:
+	var world: HomeWaters = _favours_moment()
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	await physics_ticks(runner, 95)
+	var how: Label = world.walk.hud.get_node(^"RecipeHow") as Label
+	Game.dialogue.set_flag(&"home_journal")
+	# One lesson at a time: the others have been learnt, so none is in the way.
+	for learnt: StringName in [&"home_learnt_map", &"home_learnt_hand", &"home_learnt_run"]:
+		Game.dialogue.set_flag(learnt)
+	# Nor the first walking and looking.
+	for hints: Node in get_tree().get_nodes_in_group(ControlHints.GROUP):
+		hints.remove_from_group(ControlHints.GROUP)
+	for recipe: Recipe in JournalNews.Recipes.drawn():
+		Game.dialogue.set_flag(recipe.learned_by)
+	await physics_ticks(runner, 3)
+	assert_bool(how.visible).is_true()
+	await press(runner, "journal")
+	var view: BookView = BookView.find(world.walk.player)
+	view.show_recipes()
+	view.close()
+	await physics_ticks(runner, 40)
+	# Kept in the save, so it doesn't come back with another new recipe.
+	var saved: Dictionary = Game.dialogue.to_dict()
+	Game.dialogue.reset()
+	Game.dialogue.restore(saved)
+	assert_bool(Game.dialogue.is_set(JournalNews.LEARNT)).is_true()
+	for recipe: Recipe in JournalNews.Recipes.drawn():
+		Game.dialogue.set_flag(recipe.unread_flag)
+	await physics_ticks(runner, 3)
+	assert_bool(how.visible).is_false()
 
 
 func test_a_new_recipe_flashes_its_own_badge_until_it_is_read() -> void:

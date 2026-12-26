@@ -1,16 +1,14 @@
 extends Node
 ## A flag per surface keeps the jobs independent of their order and of Nell's whereabouts.
-## The same water does them all. It's poured away once, outside, when they're done (#951).
+## The same water does them all, getting dirtier. When they're done it's tipped out in
+## the river and the bucket filled again (#951, #1062).
 const Wash = preload("res://scripts/cleaning/wash_activity.gd")
 const Night = preload("res://scripts/night/night.gd")
 const WINDOWS: Dictionary[StringName, NodePath] = {
 	&"home_clean_kitchen": ^"Window",
-	&"home_clean_front_left": ^"Upstairs/Windows/FrontWindow0",
-	&"home_clean_front_right": ^"Upstairs/Windows/FrontWindow1",
 }
 const FLOORS: Dictionary[StringName, Vector3] = {
 	&"home_clean_door": Vector3(.45, .006, -2.04),
-	&"home_clean_landing": Vector3(.95, 3.637, -2.05),
 }
 const BUCKET: StringName = &"home_clean_bucket"
 const BAG: StringName = &"cleaning_bag"
@@ -22,7 +20,7 @@ var _damp: ImageTexture
 var _salt: ImageTexture
 var _activity: Wash
 var _chest: TreasureChest
-## Where the bucket is emptied: the NellsBucketSpot mark by her step.
+## Where the bucket is emptied: the NellsBucketSpot mark, in the river by Nell's.
 var _spot: Interactable3D
 var _spot_marker: Label3D
 var _ground: MeshInstance3D
@@ -67,10 +65,15 @@ static func favour(state: DialogueState) -> String:
 			return "We got Nell's house clean."
 		return "Nell offered us a little money to clean her house. That was before the storm."
 	if washed(state) and not finished(state):
-		return "Everything's clean. Now to empty the bucket outside, by Nell's step."
+		return "Everything's clean, and the water's filthy. Tip it in the river by Nell's and fill it again."
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
-	return "Nell offered us a little money if we give the house a clean.\nWindows left: %d\nMuddy patches left: %d" % [glass, mud]
+	var jobs: PackedStringArray = PackedStringArray()
+	if glass > 0:
+		jobs.append("the kitchen window")
+	if mud > 0:
+		jobs.append("the mud by the front door")
+	return "Nell offered us a little money if we clean up.\nStill to do: %s." % " and ".join(jobs)
 
 
 func _ready() -> void:
@@ -98,19 +101,9 @@ func _build() -> void:
 	_damp = ImageTexture.create_from_image(tracks.damp)
 	_salt = ImageTexture.create_from_image(Wash.Surface.new().mask)
 	for id: StringName in WINDOWS:
-		var window: PortalWindow = _room.get_node(WINDOWS[id]) as PortalWindow
-		var glass: ShaderMaterial = window.material_override as ShaderMaterial
-		if id != &"home_clean_kitchen":
-			var outside: Variant = glass.get_shader_parameter("view")
-			glass.shader = preload("res://assets/placeholder/materials/nells_glass.gdshader")
-			glass.set_shader_parameter("view", outside)
-			glass.set_shader_parameter("rows", 1.0)
-		_register(id, window)
+		_register(id, _room.get_node(WINDOWS[id]) as PortalWindow)
 	for id: StringName in FLOORS:
-		var patch: MeshInstance3D = Wash.make_floor(_room, FLOORS[id])
-		if id != &"home_clean_door":
-			patch.scale = Vector3(.8, .82, .8)
-		_register(id, patch)
+		_register(id, Wash.make_floor(_room, FLOORS[id]))
 
 
 func _register(id: StringName, target: MeshInstance3D) -> void:
@@ -148,7 +141,7 @@ func _make_spot(mark: Marker3D) -> void:
 	shape.position.y = 0.8
 	_spot.add_child(shape)
 	_spot.focus_height = 0.6
-	_spot.describe_interact = func(_who: Player3D) -> String: return "Empty the bucket"
+	_spot.describe_interact = func(_who: Player3D) -> String: return "Empty and refill the bucket"
 	_spot.interacted.connect(_pour_away)
 	mark.add_child(_spot)
 	_spot_marker = _make_marker(_spot)
@@ -234,7 +227,7 @@ func _process(_delta: float) -> void:
 	if _spot != null:
 		_spot.enabled = _may_pour()
 		_spot_marker.visible = _player.controls_enabled and _spot.enabled \
-				and _player.global_position.distance_to(_spot.global_position) < 9.0
+				and _player.global_position.distance_to(_spot.global_position) < 40.0
 		_spot_marker.position.y = 1.0 + .05 * sin(Time.get_ticks_msec() * .003)
 
 
@@ -245,12 +238,12 @@ func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 	_activity = Wash.new()
 	_activity.pane = _targets[id]
 	_activity.brush = id in FLOORS
-	_activity.introductory = id in [&"home_clean_kitchen", &"home_clean_door"]
+	_activity.introductory = true
 	_activity.keeps_water = true
 	_activity.dirt_per_job = 1.0 / _targets.size()
 	_activity.dirt_before = 1.0 - float(left) / _targets.size()
-	if left == 1:
-		_activity.closing_note = "Take the bucket out."
+	_activity.closing_note = "Filthy! To the river." if left == 1 \
+			else "The water's murky now."
 	if await _close_up(player):
 		Game.dialogue.set_flag(id)
 		# Paid here, as the job is done: a load sets the flag and pays nothing.
@@ -267,6 +260,7 @@ func _pour_away(player: Player3D) -> void:
 	_activity.brush = true
 	_activity.emptying = true
 	_activity.dirt_before = 1.0
+	_activity.closing_note = "Clean water again."
 	if await _close_up(player):
 		Game.dialogue.set_flag(BUCKET)
 		Game.crafts.grant(Crafts.CLEANING, BUCKET, 1.0, _spot.global_position + Vector3.UP * 0.5)

@@ -101,11 +101,6 @@ func _arrive() -> void:
 	_arrival.tween_callback(_dock)
 
 
-## Where the launch ties up.
-func berth() -> Vector3:
-	return _launch.get_parent_node_3d().to_global(_berth)
-
-
 ## Puts Vale and Orrin back aboard, out beyond the berth, ready to row in.
 func begin_sail_in() -> void:
 	if not _posts.is_empty():
@@ -137,9 +132,9 @@ func tie_up() -> void:
 	_posts.clear()
 
 
-## Vale waves back from the boat.
+## Orrin waves back: Vale has a speech to give.
 func wave_back() -> void:
-	var animator: CrewAnimator = _vale.get_node_or_null(^"Animator") as CrewAnimator
+	var animator: CrewAnimator = _pilot.get_node_or_null(^"Animator") as CrewAnimator
 	if animator != null:
 		animator.direct(&"Wave")
 

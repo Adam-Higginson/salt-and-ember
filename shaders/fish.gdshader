@@ -12,7 +12,11 @@ uniform float wag_speed = 11.0;
 // (the sea's shoals, SeaShoal). 0 is none (the cove's).
 uniform float glow : hint_range(0.0, 1.0) = 0.0;
 
+// Whether this one is in the net's ring (see Shoal.light), in its custom data.
+varying float lit;
+
 void vertex() {
+	lit = INSTANCE_CUSTOM.r;
 	// A travelling bend speeds up and coasts. The nose stays nearly still.
 	float beat = float(INSTANCE_ID) * 1.7;
 	float pulse = sin(TIME * 2.1 + beat);
@@ -35,7 +39,8 @@ void fragment() {
 	float eye = length(vec2(UV.x - 0.105, y - 0.015));
 	flank = mix(vec3(0.95, 0.69, 0.25), flank, smoothstep(0.022, 0.028, eye));
 	ALBEDO = mix(vec3(0.009, 0.018, 0.03), flank, smoothstep(0.013, 0.018, eye));
-	EMISSION = ALBEDO * glow;
+	ALBEDO = mix(ALBEDO, vec3(1.0, 0.86, 0.55), lit * 0.5);
+	EMISSION = ALBEDO * max(glow, lit * 0.7);
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.6;
 }

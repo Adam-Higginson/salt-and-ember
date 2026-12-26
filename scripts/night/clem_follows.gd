@@ -146,6 +146,31 @@ func _lead(way: Curve3D, until: float) -> bool:
 	return true
 
 
+## Call each tick to have Clem run along [param way] to the end of it, and wait there
+## for the player. Stopped partway, she sets off again from where she is.
+func run_out(way: PackedVector3Array) -> void:
+	var end: Vector3 = way[way.size() - 1]
+	if LockOn.flat_distance(_twin.global_position, end) < 0.4:
+		if _animator.is_directed() or _walker.is_walking:
+			wait_here()
+		return
+	if _walker.is_walking and _leading:
+		return
+	halt()
+	# The way runs out to sea, so whatever lies behind her is past.
+	var ahead: PackedVector3Array = PackedVector3Array()
+	for point: Vector3 in way:
+		if point.z < _twin.global_position.z - 0.3:
+			ahead.append(point)
+	if ahead.is_empty():
+		ahead.append(end)
+	_leading = true
+	_walker.follow_ground = false
+	_walker.speed = 4.4
+	_walker.walk_via(ahead)
+	_animator.direct(&"Jog_Fwd", &"loop")
+
+
 ## Runs to [param spot], out of the way of a fight.
 func hide_at(spot: Vector3) -> void:
 	halt()

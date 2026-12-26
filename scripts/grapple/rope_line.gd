@@ -61,6 +61,8 @@ static func chain() -> RopeLine:
 	made.mesh = _shared_links()
 	made._look.shader = CHAIN
 	made._look.set_shader_parameter(&"pitch", PITCH)
+	made._look.set_shader_parameter(&"worn", Color("ffcb75"))
+	made._look.set_shader_parameter(&"iron", Color("97623e"))
 	return made
 
 
@@ -156,8 +158,8 @@ static func _shared_links() -> ArrayMesh:
 		return _links
 	const ROUND: int = 10
 	const THICK: int = 5
-	const WIRE: float = 0.0085
-	const HALF: float = 0.021
+	const WIRE: float = 0.012
+	const HALF: float = 0.026
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i: int in LINKS:

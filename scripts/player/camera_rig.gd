@@ -101,10 +101,10 @@ const SHAKE_FADE_SECONDS_PER_METRE: float = 1.6
 ## How far the player pulls away from the camera at full [member rush], in metres.
 @export_range(0.0, 3.0) var rush_pullback: float = 0.9
 ## Where the camera sits at full [member shoulder]: how far behind them and to
-## their right, in metres, how much narrower the view, and how much further up it
+## their left, in metres, how much narrower the view, and how much further up it
 ## can look, in degrees.
 @export var shoulder_zoom: float = 1.9
-@export var shoulder_aside: float = 0.5
+@export var shoulder_aside: float = 0.97
 @export var shoulder_fov: float = -8.0
 @export var shoulder_up: float = 55.0
 @export_range(0.0, 30.0) var align_degrees: float = 12.0
@@ -659,17 +659,17 @@ func _follow_target(delta: float = 0.0) -> void:
 		yaw += clampf(turn, -1.0, 1.0) * deg_to_rad(align_degrees) * delta
 
 
-# Over the player's shoulder, while aiming: the right one, unless something's in
-# the way there and not on the left.
+# The launcher fires from the right hand first. Look past the other shoulder
+# so the chain crosses the view. Swap sides if a wall blocks it.
 func _aside(anchor: Vector3, delta: float) -> Vector3:
 	if shoulder <= 0.0 or is_fixed:
 		_side = 1.0
 		return Vector3.ZERO
-	var right: Vector3 = global_basis.x * shoulder_aside
-	var room: float = _clear_offset(anchor, right).length()
-	var left: bool = room < shoulder_aside * 0.7 and _clear_offset(anchor, -right).length() > room
-	_side = move_toward(_side, -1.0 if left else 1.0, delta * 5.0)
-	return right * _side * shoulder
+	var left: Vector3 = -global_basis.x * shoulder_aside
+	var room: float = _clear_offset(anchor, left).length()
+	var swap: bool = room < shoulder_aside * 0.7 and _clear_offset(anchor, -left).length() > room
+	_side = move_toward(_side, -1.0 if swap else 1.0, delta * 5.0)
+	return left * _side * shoulder
 
 
 # As much of the look-ahead as keeps the arm's ball out of the walls. A cast

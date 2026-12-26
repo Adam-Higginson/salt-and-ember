@@ -3537,7 +3537,7 @@ transform = Transform3D(0.0216, 0, 0, 0, 0.04464, 0, 0, 0, 0.0216, 3.562, 4.498,
 mesh = SubResource("FireMeshCore")
 cast_shadow = 0
 
-[node name="TwinsLantern" parent="Practicals" instance=ExtResource("p_lantern")]
+[node name="TwinsLantern" parent="Practicals" groups=["cube_shadow"] instance=ExtResource("p_lantern")]
 transform = Transform3D(0.706772, 0, 0.137382, 0, 0.72, 0, -0.137382, 0, 0.706772, -1.47, 6.3816, -2.65)
 still_light = true
 
@@ -3555,7 +3555,7 @@ transform = Transform3D(0.03024, 0, 0, 0, 0.05688, 0, 0, 0, 0.03024, -1.474, 5.9
 mesh = SubResource("FireMeshCore")
 cast_shadow = 0
 
-[node name="GalleryLantern" parent="Practicals" groups=["keeps_shadow"] instance=ExtResource("p_lantern")]
+[node name="GalleryLantern" parent="Practicals" groups=["keeps_shadow", "cube_shadow"] instance=ExtResource("p_lantern")]
 transform = Transform3D(0.706772, 0, 0.137382, 0, 0.72, 0, -0.137382, 0, 0.706772, -1.88, 6.23, 0.12)
 still_light = true
 
@@ -3615,7 +3615,7 @@ light_size = 0.27
 light_specular = 0.25
 shadow_enabled = false
 
-[node name="TwinsLamplight" type="OmniLight3D" parent="."]
+[node name="TwinsLamplight" type="OmniLight3D" parent="." groups=["second_shadow"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.47, 5.9066, -2.65)
 omni_range = 3.12
 omni_attenuation = 1.02

@@ -47,7 +47,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _is_free():
+	# The pad's View is only the map once it has been held.
+	if not _is_free() or ViewButton.is_raw(event):
 		return
 	if event.is_action_pressed(&"local_map") and Game.dialogue.is_set(&"home_island_map"):
 		_learn(Lesson.MAP)
@@ -89,9 +90,9 @@ func hud_hint() -> String:
 		return ""
 	match _lesson:
 		Lesson.MAP:
-			return "Open Nell's map"
+			return "Hold to open Nell's map" if InputGlyphs.on_pad() else "Open Nell's map"
 		Lesson.HAND:
-			return "Change what you hold" if _on_pad() else "Number keys change what you hold"
+			return "Change what you hold" if InputGlyphs.on_pad() else "Number keys change what you hold"
 	return "Hold as you walk to run"
 
 
@@ -105,7 +106,7 @@ func hud_hint_action() -> StringName:
 		Lesson.MAP:
 			return &"local_map"
 		Lesson.HAND:
-			return &"select_slot_next" if _on_pad() else &""
+			return &"select_slot_next" if InputGlyphs.on_pad() else &""
 		Lesson.RUN:
 			return &"sprint"
 	return &""
@@ -187,8 +188,3 @@ func _others_are_teaching() -> bool:
 		if node != self and not str(node.call(&"hud_hint")).is_empty():
 			return true
 	return false
-
-
-func _on_pad() -> bool:
-	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
-	return prompt != null and prompt.device == ActionPrompt.Device.PAD

@@ -234,6 +234,9 @@ Since #1006 `add` also runs `tools/anim/motion.py` on the candidate: every joint
 - **Wrong take:** a library file holding several clips plays the first when no `--take` is given. The tool refuses to guess when there is more than one.
 - **Meshy gives a different body proportion** than ours: the clip is retargeted, but a long reach on a small person looks wrong. Judge the sheet, not the numbers.
 
+### Hands on somebody's own clothes (#1068)
+A hand laid by the bones alone sinks into thick trousers, or floats off thin ones. For the twins on the bench, `tools/anim/skin_dump.gd` writes down each twin's skin as the game poses it, `tools/anim/lap_solve.py` rests the hands on top of it, `tools/anim/lap_fit.py` writes that into the clips in Blender (only the arms and fingers change), and `tools/anim/lap_room.py` says how deep or how far off the hands are on every frame. The commands are at the top of `lap_fit.py`. Run them again if a twin's model, outfit or seated clips change.
+
 ## Hair that moves (#710)
 
 A whole character's hair is part of its one body mesh, with no bones of its own, so out of the box it follows the head like a helmet. A cast file can give it **locks**: `hair_chains` in `data/characters/cast/<name>.tres`, each a `HairChain`. As the character loads, each lock gets a short chain of bones under the head (`HairRig`), the hair around it is handed over to them, and a Godot spring bone simulator (`HairSprings`) swings them: the hair lags as the character runs and turns, springs back, and leans in the wind. The approved model file is never touched.

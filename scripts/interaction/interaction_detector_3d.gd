@@ -268,7 +268,8 @@ func _offers_something(candidate: Interactable3D) -> bool:
 
 # Floats the arrow over the focused interactable, bobbing gently, or hides it.
 func _place_arrow() -> void:
-	if not is_instance_valid(focused) or not _player.controls_enabled \
+	# A nearby pot's marker can cover the distant ring through the sights.
+	if _player.camera_rig.shoulder > 0.1 or not is_instance_valid(focused) or not _player.controls_enabled \
 			or not _offers_something(focused):
 		_arrow.hide()
 		return

@@ -86,25 +86,24 @@ func _play_address(skip: bool) -> void:
 	var skipped: bool = false
 	var restored: bool = false
 	var flew: bool = false
-	var turned_back: bool = false
 	for tick: int in 2200:
 		await physics_ticks(runner, 1)
 		if Game.dialogue.is_set(&"home_bedtime"):
 			break
-		# Gone once the launch is in, so it's only asked for while it's there.
+		# Held up through the speech, turned to Vale, with the camera yours.
 		if is_instance_valid(ambush.get(&"_wave")):
-			flew = true
+			if not flew and talk.is_active() and talk.section() == &"town":
+				var ahead: Vector3 = -(player.get_node(^"Model") as Node3D).global_basis.z
+				var to_vale: Vector3 = Quay.FRONT - player.global_position
+				assert_float(ahead.slide(Vector3.UP).normalized().dot(
+						to_vale.slide(Vector3.UP).normalized())).is_greater(0.7)
+				assert_object(player.get_viewport().get_camera_3d()).is_same(
+						player.camera_rig.camera)
+				flew = true
 			# Waved in one of these walks, never touched in the other.
 			if skip:
 				var flag: Node = ambush.get(&"_wave")
 				flag.call(&"wave")
-		elif flew and not turned_back:
-			# In, and you turn from the launch to Vale.
-			var ahead: Vector3 = -(player.get_node(^"Model") as Node3D).global_basis.z
-			var to_vale: Vector3 = Quay.FRONT - player.global_position
-			assert_float(ahead.slide(Vector3.UP).normalized().dot(
-					to_vale.slide(Vector3.UP).normalized())).is_greater(0.7)
-			turned_back = true
 		if talk.is_active() and talk.section() == &"crossing_on":
 			if skip and not restored:
 				Game.dialogue.restore(Game.dialogue.to_dict())

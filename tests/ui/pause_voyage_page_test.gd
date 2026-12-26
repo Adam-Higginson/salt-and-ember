@@ -85,6 +85,19 @@ func test_the_quick_keys_save_and_go_back() -> void:
 	assert_bool(get_tree().paused).is_false()
 
 
+func test_the_quick_buttons_name_their_keys_only_at_the_keyboard() -> void:
+	_screen.open(PauseScreen.Page.VOYAGE)
+	var quick: Button = _node("QuickSave") as Button
+	assert_str(InputGlyphs.spoken(quick.text)).is_equal("Quick save F5")
+
+	var press: InputEventJoypadButton = InputEventJoypadButton.new()
+	press.pressed = true
+	InputGlyphs.note(press)
+	await get_tree().process_frame
+
+	assert_str(quick.text).is_equal("Quick save")
+
+
 func test_loading_with_no_quick_save_does_nothing() -> void:
 	await _key(KEY_F9)
 	assert_bool(_screen.is_open()).is_false()

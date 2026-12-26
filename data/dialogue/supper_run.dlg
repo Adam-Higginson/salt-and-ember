@@ -8,6 +8,8 @@
 -> found
 ? not home_supper_split
 -> bees
+? home_clem_led and home_tom_told and not home_clem_off and not home_supper_herring and not home_supper_spice
+-> off
 ? home_supper_herring and home_supper_spice
 -> done
 ? not home_supper_herring
@@ -15,6 +17,12 @@
 ? not home_crab_shown
 -> crab
 -> beach
+
+# Tom wants his pots in, which is a job for one.
+~ off
+set home_clem_off
+twin: While you bring Tom's pots in, I'll run and see about the spice. See you back here!
+-> END
 
 # Their toy boat, found while you were out together (#300).
 ~ boat
@@ -108,6 +116,8 @@ twin: If we go quietly, I think we can get round behind it.
 @start way_jos_push
 twin: Jo sells it as well, for four coins. But you've got to see this crab.
 @shot free cut
+twin: Crabs are mad for fish. There were some in the cove, by Tom's fire. Net one, throw it, and it won't look at us.
+twin: Or get up on the rocks with the launchers and hook the packet off the sand.
 -> END
 
 ~ beach

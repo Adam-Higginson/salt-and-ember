@@ -41,7 +41,12 @@ var away: bool = false
 var coach: FightCoach = FightCoach.new()
 
 var _player: Player3D
+var _world: Node3D
 var _storm: IslandStorm
+# The island while you're away from it, and how each part of it was.
+var _aside: Array[Node3D] = []
+var _was_shown: Array[bool] = []
+var _was_mode: Array[Node.ProcessMode] = []
 var _hud: CanvasLayer
 var _rain_was: float = 0.0
 var _fog_was: float = 0.0
@@ -59,6 +64,7 @@ var _open: bool = false
 
 func setup(world: Node3D, player: Player3D) -> void:
 	_player = player
+	_world = world
 	_storm = world.get_node_or_null(^"IslandStorm") as IslandStorm
 	var home: HomeWaters = world as HomeWaters
 	if home != null:
@@ -332,9 +338,38 @@ func _put_the_storm_away() -> void:
 		if moon.visible:
 			_dark_lights.append(moon)
 			moon.hide()
+	_set_the_island_aside()
+
+
+# Far below, none of it can be seen or heard, and left drawing and thinking it takes about half
+# of every frame (#1059). Everything with a place in the world stops; you, this and the storm's
+# dials don't, nor what has no place: the story, the hearts and the saves.
+func _set_the_island_aside() -> void:
+	for part: Node in _world.get_children():
+		var spot: Node3D = part as Node3D
+		if spot == null or spot == _storm or spot == _player \
+				or spot.is_ancestor_of(_player) or spot.is_ancestor_of(self):
+			continue
+		_aside.append(spot)
+		_was_shown.append(spot.visible)
+		_was_mode.append(spot.process_mode)
+		spot.visible = false
+		spot.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _bring_the_island_back() -> void:
+	for i: int in _aside.size():
+		if is_instance_valid(_aside[i]):
+			_aside[i].visible = _was_shown[i]
+			_aside[i].process_mode = _was_mode[i]
+	_aside.clear()
+	_was_shown.clear()
+	_was_mode.clear()
 
 
 func _bring_the_storm_back() -> void:
+	# Before the moons, which were put out first.
+	_bring_the_island_back()
 	for moon: DirectionalLight3D in _dark_lights:
 		if is_instance_valid(moon):
 			moon.show()

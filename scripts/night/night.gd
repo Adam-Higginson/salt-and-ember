@@ -22,8 +22,8 @@ const NightNotice = preload("res://scripts/night/night_notice.gd")
 const FOG_ON_VALE: float = 3.6
 const Voice = preload("res://scripts/night/night_voice.gd")
 const NellsPan = preload("res://scripts/night/night_pan.gd")
-## The end of the quay, where the wooden jetty is the only way left, and how near it counts.
-const QUAY: Vector3 = Vector3(29.25, 1.62, 10.32)
+## The head of the jetty, the only way left, and how near it counts.
+const QUAY: Vector3 = Vector3(37.8, 1.62, 14.6)
 const QUAY_REACHED: float = 6.0
 const Cottage = preload("res://scripts/night/night_cottage.gd")
 const Shrine = preload("res://scripts/night/night_shrine.gd")
@@ -32,6 +32,8 @@ const Flask = preload("res://scripts/night/night_flask.gd")
 const Checkpoint = preload("res://scripts/night/night_checkpoint.gd")
 const Route = preload("res://scripts/night/night_route.gd")
 const Goodbye = preload("res://scripts/night/night_goodbye.gd")
+## Clem's run from there to the far end, where she is standing as the goodbye begins.
+const OUT_THE_JETTY: PackedVector3Array = [QUAY, Vector3(37.6, 1.16, 11.0), Goodbye.CLEM_AT]
 const ClemFollows = preload("res://scripts/night/clem_follows.gd")
 const Tether = preload("res://scripts/night/night_tether.gd")
 
@@ -285,7 +287,7 @@ func _jump() -> void:
 	_open_mist()
 	if Game.dialogue.is_set(&"home_night_quay"):
 		part = Part.PIER
-		_place(QUAY, Vector3.RIGHT)
+		_place(QUAY, Vector3.FORWARD)
 	elif Game.dialogue.is_set(&"home_night_door"):
 		part = Part.QUAY
 		_place(Vector3(-21.6, 14.35, 29.8), Vector3.RIGHT)
@@ -800,10 +802,13 @@ func _physics_process(delta: float) -> void:
 	if part >= Part.RETURN and part <= Part.PIER and _player.controls_enabled \
 			and not _walk.conversation.is_active():
 		# Down the wooded path and the lanes she can go in front, but never up
-		# to a foe, and not on the pier.
-		var known: bool = _guided_part == part and part != Part.PIER
+		# to a foe. On the jetty she runs right out to the end of it.
 		_lose_clem()
-		companion.step(delta, fights.is_near(), _path if known else null, _clear_until())
+		if part == Part.PIER:
+			companion.run_out(OUT_THE_JETTY)
+		else:
+			companion.step(delta, fights.is_near(),
+					_path if _guided_part == part else null, _clear_until())
 	if _guarded:
 		_clear_sight()
 		_shelter()
@@ -979,12 +984,9 @@ func _show_way(pos: Vector3, delta: float) -> void:
 			var lane: Path3D = _world.get_node(^"NellsWay") as Path3D
 			for i: int in range(lane.curve.point_count - 1, -1, -1):
 				points.append(lane.to_global(lane.curve.get_point_position(i)))
-			# Round the lamp post at the turn onto the quay, not through it.
-			points.append(Vector3(33.6, 1.62, 15.6))
 			points.append(QUAY)
 		else:
-			points = PackedVector3Array([QUAY, Vector3(37.8, 1.62, 14.6),
-					Vector3(37.8, 1.16, 10), _pier.global_position])
+			points = PackedVector3Array([QUAY, Vector3(37.8, 1.16, 10), _pier.global_position])
 		for point: Vector3 in points:
 			_path.add_point(point)
 	_guide_delay -= delta
@@ -1092,6 +1094,11 @@ func _cleared() -> void:
 			part = Part.QUAY
 			_remind = 4
 			_keep()
+			# The banner is up, so they stand and listen: nothing else holds them here.
+			_player.reset_motion()
+			_player.controls_enabled = false
+			await Voice.talk(_walk.conversation, &"beacon_next")
+			_player.controls_enabled = true
 
 
 # The harbour walk has nothing left in it to fight, only to see.

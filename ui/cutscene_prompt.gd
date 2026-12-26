@@ -1,7 +1,7 @@
 class_name CutscenePrompt
 extends CanvasLayer
 ## The words at the bottom of the screen while a cutscene waits for the
-## player: "[E] Take his hand", or "Press any button". They come in gently a
+## player: the button and "Take his hand", or "Press any button". They come in gently a
 ## moment after the wait begins, then breathe, so a quiet scene has a beat
 ## to itself before it asks for anything.
 ##
@@ -29,14 +29,12 @@ var raised: bool = false:
 var is_prompting: bool:
 	get:
 		return _prompting
-## Whose button names to show: the last device used.
-var device: ActionPrompt.Device:
-	get:
-		return _device
-
 var _prompting: bool = false
+# What is up, to be written again if the player changes device while it's showing.
+var _words: String = ""
+var _names_interact: bool = false
+var _asks: StringName = &"interact"
 var _tween: Tween = null
-var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 
 ## Where the words usually sit: their top and bottom edges.
 var _rest_top: float = 0.0
@@ -46,27 +44,25 @@ var _rest_bottom: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(InputGlyphs.USERS)
 	_rest_top = _label.offset_top
 	_rest_bottom = _label.offset_bottom
 	_label.modulate.a = 0.0
 	# It may have been raised before it was in the tree.
 	_place()
 	hide()
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton:
-		_device = ActionPrompt.Device.KEYBOARD_MOUSE
-	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(
-			(event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
-		_device = ActionPrompt.Device.PAD
+	InputGlyphs.smooth(self)
 
 
 ## Shows [param words] after a moment. With [param names_interact], the
-## Interact button's name goes first: "[E] Take his hand".
-func show_prompt(words: String, names_interact: bool = false) -> void:
+## Interact button's name goes first: the button and "Take his hand". [param asks]
+## is the action to name, if it isn't Interact.
+func show_prompt(words: String, names_interact: bool = false, asks: StringName = &"interact") -> void:
 	_prompting = true
-	_label.text = prompt_text(words, names_interact, _device)
+	_words = words
+	_names_interact = names_interact
+	_asks = asks
+	refresh_glyphs()
 	_label.modulate.a = 0.0
 	show()
 	_tween = _new_tween()
@@ -75,11 +71,14 @@ func show_prompt(words: String, names_interact: bool = false) -> void:
 	_tween.tween_callback(_breathe)
 
 
-## Shows [param words] after what pushes you forward: "[W] Row to the beacon".
+## Shows [param words] after what pushes you forward: the button and "Row to the beacon".
 func show_push(words: String) -> void:
-	var push: String = "Left Stick" if _device == ActionPrompt.Device.PAD \
-			else ActionPrompt.button_name(&"move_up", ActionPrompt.Device.KEYBOARD_MOUSE)
-	show_prompt("[%s] %s" % [push, words])
+	show_prompt("{button:move_up} %s" % words)
+
+
+func refresh_glyphs() -> void:
+	if _label != null:
+		_label.text = prompt_text(_words, _names_interact, _asks)
 
 
 ## Fades the words away.
@@ -97,12 +96,14 @@ func shown_text() -> String:
 	return _label.text if _prompting else ""
 
 
-## The words of a prompt: [param words], after the Interact button's name on
-## device [param on] if [param names_interact].
-static func prompt_text(words: String, names_interact: bool, on: ActionPrompt.Device) -> String:
+## The words of a prompt: [param words] with any [code]{button:action}[/code] filled
+## in, after the name of the button for [param asks] if [param names_interact].
+static func prompt_text(words: String, names_interact: bool,
+		asks: StringName = &"interact") -> String:
+	var filled: String = InputGlyphs.fill(words)
 	if not names_interact:
-		return words
-	return "[%s] %s" % [ActionPrompt.button_name(&"interact", on), words]
+		return filled
+	return "%s %s" % [InputGlyphs.name_of(asks), filled]
 
 
 # Puts the words where they belong: higher while raised.

@@ -58,18 +58,18 @@ group_uniforms detail;
 uniform float detail_near = 4.0;
 uniform float detail_far = 10.0;
 // How many grains a metre, and how much they lighten and darken the rock.
-uniform float grain_scale = 9.0;
-uniform float grain_strength = 0.14;
+uniform float grain_scale = 4.0;
+uniform float grain_strength = 0.045;
 // Broad patches of warmer and cooler rock, about 1 / breakup_scale metres
 // across.
 uniform float breakup_scale = 0.8;
 uniform float breakup_strength = 0.12;
 // The cracks: how many a metre, how dark, and how thin (closer to 1 is thinner).
-uniform float crack_scale = 0.9;
-uniform float crack_strength = 0.5;
+uniform float crack_scale = 0.52;
+uniform float crack_strength = 0.23;
 uniform float crack_thin = 0.93;
 // How strongly the grain and the cracks bump the surface.
-uniform float detail_bump = 1.2;
+uniform float detail_bump = 0.42;
 group_uniforms;
 
 // A hand-placed piece's foot and top (see vertex()): the ground's height at
@@ -156,15 +156,18 @@ void fragment() {
 	tongue = min(tongue, max(v_top - v_foot, 0.0) * 0.22);
 	float draped = smoothstep(v_top - tongue - 0.15, v_top - tongue + 0.15, v_world.y)
 			* step(0.5, v_has_top);
-	cap = max(cap, draped);
+	cap = max(cap, draped * smoothstep(-0.15, 0.48, world_normal.y + ragged));
 	cap *= 1.0 - smoothstep(waterline + 0.5, waterline - 0.5, v_world.y);
-	grass = max(grass, cap);
+	grass = max(grass * smoothstep(0.02, 0.48, world_normal.y + ragged), cap);
 	// Moss on the shoulders of the rock, below the grass caps (#281).
 	float patches = noise(v_world.xz / moss_patch + vec2(7.3, 1.9)) * 0.7
 			+ noise(v_world.xy * 1.3 / moss_patch) * 0.3;
 	float moss = smoothstep(moss_from.x, moss_from.y, world_normal.y + (patches - 0.5) * 0.35)
 			* smoothstep(0.35, 0.6, patches) * moss_amount;
 	moss *= 1.0 - smoothstep(waterline + 0.5, waterline - 0.3, v_world.y);
+	// Tie each face to the bedrock while keeping its lit and shaded planes.
+	float bedding = noise3(v_world * vec3(0.32, 0.68, 0.32));
+	rock *= mix(vec3(0.78, 0.82, 0.94), vec3(1.06, 1.03, 0.98), smoothstep(0.28, 0.72, bedding));
 	rock = mix(rock, moss_color * mix(0.8, 1.15, light), moss);
 
 	// The close-up detail, only where it shows.

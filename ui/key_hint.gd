@@ -11,6 +11,8 @@ extends Control
 
 const GROUP: StringName = &"hint_sources"
 const WORDS: int = 8
+## The letter size at which a button's picture is as tall as a keycap.
+const PICTURE: int = 9
 const FADE: float = 4.0
 ## How long the keycap stands out when the moment comes, in seconds, and how much bigger.
 const POP_SECONDS: float = 0.18
@@ -58,25 +60,18 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _words.is_empty() or modulate.a <= 0.0:
 		return
-	var key: String = key_of(self, _action)
+	var key: String = key_of(_action)
 	var top: Vector2 = Vector2((size.x - width_of(key, _words)) * 0.5, 0.0)
-	var round_key: bool = not key.is_empty() and _is_round(key)
 	if _pop <= 0.0 or key.is_empty():
-		draw_row(self, _cap, top, key, _words, round_key)
+		draw_row(self, _cap, top, key, _words)
 		return
 	var swell: float = 1.0 + POP * _pop / POP_SECONDS
 	var key_wide: float = _key_width(key)
 	draw_row(self, _cap, top + Vector2(key_wide + 4.0, 0.0), "", _words)
 	draw_set_transform((top + Vector2(key_wide * 0.5, 6.0)) * (1.0 - swell), 0.0,
 			Vector2.ONE * swell)
-	draw_row(self, _cap, top, key, "", round_key)
+	draw_row(self, _cap, top, key, "")
 	draw_set_transform(Vector2.ZERO)
-
-
-# Whether [param key] is one of a pad's face buttons, as things stand.
-func _is_round(key: String) -> bool:
-	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
-	return prompt != null and prompt.device == ActionPrompt.Device.PAD and key.length() == 1
 
 
 static func cap() -> StyleBoxFlat:
@@ -84,14 +79,8 @@ static func cap() -> StyleBoxFlat:
 
 
 ## What the keycap for [param action] reads on whatever was last used, or "" for no action.
-static func key_of(from: Node, action: StringName) -> String:
-	if action.is_empty():
-		return ""
-	var prompt: ActionPrompt = from.get_tree().get_first_node_in_group(&"hud_actions") \
-			as ActionPrompt
-	var device: ActionPrompt.Device = prompt.device if prompt != null \
-			else ActionPrompt.Device.KEYBOARD_MOUSE
-	return ActionPrompt.button_name(action, device)
+static func key_of(action: StringName) -> String:
+	return "" if action.is_empty() else InputGlyphs.name_of(action)
 
 
 ## How wide [method draw_row] comes out.
@@ -102,17 +91,20 @@ static func width_of(key: String, words: String) -> float:
 
 ## Draws a keycap (if [param key] isn't empty) and [param words], from [param top].
 static func draw_row(on: CanvasItem, box: StyleBox, top: Vector2, key: String,
-		words: String, round_key: bool = false) -> void:
+		words: String) -> void:
+	InputGlyphs.smooth(on)
 	var font: Font = HearthUI.BODY
 	var left: float = top.x
 	if not key.is_empty():
 		var key_wide: float = _key_width(key)
-		# A pad's face buttons are round, in their colours, as the corner draws them.
-		on.draw_style_box(HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 6, 1) if round_key else box,
-				Rect2(left, top.y, key_wide, 12.0))
-		on.draw_string(font, Vector2(left + (key_wide - _width(key)) * 0.5, top.y + 9.0), key,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS,
-				ActionPrompt.pad_colour(key) if round_key else HearthUI.IVORY)
+		var drawn_cap: bool = InputGlyphs.has_picture(key)
+		var letters: int = _key_letters(key)
+		# A picture is its own keycap; letters are given one.
+		if not drawn_cap:
+			on.draw_style_box(box, Rect2(left, top.y, key_wide, 12.0))
+		on.draw_string(font, Vector2(left + (key_wide - _width(key, letters)) * 0.5, top.y + 9.0),
+				key, HORIZONTAL_ALIGNMENT_LEFT, -1, letters,
+				Color.WHITE if drawn_cap else HearthUI.IVORY)
 		left += key_wide + 4.0
 	var at: Vector2 = Vector2(left, top.y + 9.0)
 	on.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS, 3, HearthUI.INK)
@@ -120,8 +112,13 @@ static func draw_row(on: CanvasItem, box: StyleBox, top: Vector2, key: String,
 
 
 static func _key_width(key: String) -> float:
-	return maxf(12.0, ceilf(_width(key)) + 6.0)
+	var room: float = 0.0 if InputGlyphs.has_picture(key) else 6.0
+	return maxf(12.0, ceilf(_width(key, _key_letters(key))) + room)
 
 
-static func _width(words: String) -> float:
-	return HearthUI.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS).x
+static func _key_letters(key: String) -> int:
+	return PICTURE if InputGlyphs.has_picture(key) else WORDS
+
+
+static func _width(words: String, letters: int = WORDS) -> float:
+	return HearthUI.BODY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x

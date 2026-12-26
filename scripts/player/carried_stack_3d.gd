@@ -175,6 +175,7 @@ func _process(delta: float) -> void:
 func _place() -> void:
 	var hand: Node3D = held_in()
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 and not put_aside \
+			and not _character.both_hands_taken() \
 			and not _stowed \
 			and (_duel == null or ((_duel.woodland_opponent == null or is_flask()) \
 			and not _duel.showing_pan()))

@@ -4,6 +4,7 @@ extends GameTestSuite
 
 
 func before_test() -> void:
+	InputGlyphs.reset()
 	for flag: StringName in [&"home_first_watch", &"home_island_map", &"home_learnt_map",
 			&"home_learnt_hand", &"home_learnt_run", &"home_at_nells", &"has_chefs_knife", &"has_landing_net"]:
 		Game.dialogue.clear(flag)

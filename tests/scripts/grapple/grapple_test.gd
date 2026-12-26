@@ -43,7 +43,7 @@ func test_aiming_lets_go_of_whatever_you_were_locked_on_to() -> void:
 	assert_int(_hook.aim.kind).is_equal(HookCatch.Kind.HANG)
 
 
-func test_the_pull_is_straight_and_starts_heavy() -> void:
+func test_the_pull_is_straight_and_accelerates_hardest_at_the_start() -> void:
 	await _start(Vector3(-2, 0.1, -6))
 	await _sight(Vector3(-7, 4, -13))
 	var goal: Vector3 = _hook.aim.goal
@@ -60,7 +60,12 @@ func test_the_pull_is_straight_and_starts_heavy() -> void:
 
 	assert_float(astray).is_less(0.4)
 	var third: int = floori(speeds.size() / 3.0)
-	assert_float(speeds[third]).is_less(speeds[third * 2] * 0.7)
+	assert_int(third).is_greater(0)
+	var early: float = speeds[third] - speeds[0]
+	var later: float = speeds[third * 2] - speeds[third]
+	assert_float(early).is_greater(later)
+	assert_float(speeds[third]).is_greater(_hook.pull_speed * 0.65)
+	assert_float(speeds.max()).is_less_equal(_hook.pull_speed + 0.1)
 
 
 func test_from_where_you_hang_you_can_aim_and_fire_again() -> void:
@@ -93,6 +98,11 @@ func test_one_hand_holds_on_until_the_other_hook_bites() -> void:
 	assert_int(_hook.state).is_equal(Grapple.State.OUT)
 	assert_int(held.mode).is_equal(HookLauncher.Mode.HELD)
 	assert_bool(_gun(HookLauncher.Mode.OUT).left).is_not_equal(held.left)
+	# Letting go of aim must not put the player in front of the flying hook.
+	_runner.simulate_action_release("interact")
+	await _until(func() -> bool: return _hook.state == Grapple.State.TAUT)
+	assert_float(_player.camera_rig.shoulder).is_greater(0.9)
+	assert_int(held.mode).is_equal(HookLauncher.Mode.HELD)
 	await _until(func() -> bool: return _hook.state == Grapple.State.PULLING)
 	assert_int(held.mode).is_not_equal(HookLauncher.Mode.HELD)
 	assert_bool(_gun(HookLauncher.Mode.HELD).left).is_not_equal(held.left)

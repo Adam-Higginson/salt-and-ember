@@ -12,6 +12,7 @@ var _counter: ShopCounter
 
 
 func before_test() -> void:
+	InputGlyphs.reset()
 	_dialogue = DialogueState.new()
 	_pockets = Pockets.new()
 	_player = new_player_3d_on_floor()
@@ -90,6 +91,18 @@ func test_a_counter_with_no_shop_does_nothing() -> void:
 
 	assert_bool(_counter.visit(_player)).is_false()
 	assert_bool(_counter.is_open()).is_false()
+
+
+func test_another_pad_picked_up_just_after_a_buy_leaves_the_buttons_away() -> void:
+	_pockets.earn(_counter.shop.row_for(&"lamp_oil").price)
+	_counter.visit(_player)
+	_pick_up(&"lamp_oil")
+	_counter.display.trade()
+
+	_counter.display.refresh_glyphs()
+
+	assert_bool(_counter.display._accept.visible).is_false()
+	assert_bool(_counter.display._decline.visible).is_false()
 
 
 func test_buying_takes_the_coins_and_the_thing_and_leaves_a_gap() -> void:
@@ -274,11 +287,12 @@ func test_the_pads_stick_moves_one_along_and_its_button_backs_out() -> void:
 	var tilt: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	tilt.axis = JOY_AXIS_LEFT_X
 	tilt.axis_value = 1.0
+	InputGlyphs.note(tilt)
 	_counter.display._input(tilt)
 	_counter.display._input(tilt)
 	# Held over, it moves once.
 	assert_object(_counter.display._selected).is_not_same(first)
-	assert_str(_counter.display._actions.text).contains("[X]")
+	assert_str(InputGlyphs.spoken(_counter.display._actions.text)).contains("X ")
 	var back: InputEventJoypadButton = InputEventJoypadButton.new()
 	back.button_index = JOY_BUTTON_B
 	back.pressed = true

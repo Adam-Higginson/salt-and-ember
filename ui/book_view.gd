@@ -20,6 +20,8 @@ const HeldJournal = preload("res://scripts/reading/held_journal.gd")
 const LOWER_SECONDS: float = 0.39
 ## The group the view is in, so a prop can find it.
 const GROUP: StringName = &"book_view"
+## What can show a map, each with a [code]has_map() -> bool[/code].
+const MAPS: StringName = &"map_openers"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
 ## Licence), cut from the Fell types of the 1670s.
 const FONT: Font = preload("res://assets/fonts/book_font.tres")
@@ -70,7 +72,6 @@ var _player: Player3D = null
 ## The frame the book opened on: the press that opened it mustn't close it.
 var _opened_frame: int = -1
 var _tween: Tween = null
-var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 var _last_flip: int = -1
 ## The page-turning directions being held now.
 var _held: Dictionary[StringName, bool] = {}
@@ -89,7 +90,9 @@ var _held: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	add_to_group(GROUP)
+	add_to_group(InputGlyphs.USERS)
 	_scan = TextureRect.new()
 	_scan.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_scan.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -115,12 +118,8 @@ func _ready() -> void:
 	hide()
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton:
-		_set_device(ActionPrompt.Device.KEYBOARD_MOUSE)
-	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion
-			and absf((event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
-		_set_device(ActionPrompt.Device.PAD)
+func refresh_glyphs() -> void:
+	_refresh_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -128,6 +127,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# The press that opened the book mustn't close it again.
 	if Engine.get_process_frames() == _opened_frame:
+		return
+	if ViewButton.is_raw(event):
+		return
+	# Holding the pad's View from the journal goes to the map, where there is one.
+	if ViewButton.is_hold(event) and event.is_pressed() and _reading.book.title == "Journal":
+		if _has_map():
+			get_viewport().set_input_as_handled()
+			close()
+			# The map won't open until the book is off the screen.
+			visibility_changed.connect(ViewButton.send_hold, CONNECT_ONE_SHOT)
 		return
 	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") \
 			or event.is_action_pressed("menu_back") \
@@ -184,6 +193,8 @@ static func find(from: Node) -> BookView:
 func open(book: Book, player: Player3D = null) -> bool:
 	if is_open() or book == null:
 		return false
+	if visibility_changed.is_connected(ViewButton.send_hold):
+		visibility_changed.disconnect(ViewButton.send_hold)
 	_reading = BookReading.new(book)
 	if is_instance_valid(_lowering):
 		_lowering.hide()
@@ -204,6 +215,7 @@ func open(book: Book, player: Player3D = null) -> bool:
 		_spread.visible = false
 	_held.clear()
 	_show_pages()
+	_note_recipes()
 	_refresh_prompt()
 	_play(OPEN_SOUND, OPEN_DB)
 	modulate.a = 0.0
@@ -307,6 +319,20 @@ func show_recipes() -> void:
 		flip_section()
 
 
+# Once the journal has been open at your recipes, the way there needs no more telling.
+func _note_recipes() -> void:
+	if _reading != null and _reading.book.title == "Journal" and _reading.in_recipes():
+		Game.dialogue.set_flag(JournalNews.LEARNT)
+
+
+# Whether holding the pad's View would open a map from here.
+func _has_map() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(MAPS):
+		if node.call(&"has_map"):
+			return true
+	return false
+
+
 ## The words showing on the open pages, headings first, for tests.
 func shown_text() -> PackedStringArray:
 	var text: PackedStringArray = PackedStringArray()
@@ -383,6 +409,7 @@ func _turned(did_turn: bool) -> bool:
 	if not did_turn:
 		return false
 	_show_pages()
+	_note_recipes()
 	_refresh_prompt()
 	# Never the same rustle twice running.
 	var flip: int = _rng.randi() % FLIP_SOUNDS.size()
@@ -456,43 +483,43 @@ func _append_shown(text: PackedStringArray, heading: Label, lines: VBoxContainer
 			text.append(line.text)
 
 
-func _set_device(device: ActionPrompt.Device) -> void:
-	if device == _device:
-		return
-	_device = device
-	_refresh_prompt()
-
-
 func _refresh_prompt() -> void:
 	if not is_node_ready():
 		return
 	var stick: String = "Stick"
 	if _physical == null or not _physical.is_closer():
-		stick = "%s/%s" % [ActionPrompt.button_name(&"page_previous", _device),
-				ActionPrompt.button_name(&"page_next", _device)]
-	var turn: String = stick if _device == ActionPrompt.Device.PAD else "%s/%s" % [
-			ActionPrompt.button_name(&"move_left", _device),
-			ActionPrompt.button_name(&"move_right", _device)]
+		stick = "%s/%s" % [InputGlyphs.name_on(&"page_previous", InputGlyphs.device()),
+				InputGlyphs.name_on(&"page_next", InputGlyphs.device())]
+	var turn: String = stick if InputGlyphs.on_pad() else "%s/%s" % [
+			InputGlyphs.name_on(&"move_left", InputGlyphs.device()),
+			InputGlyphs.name_on(&"move_right", InputGlyphs.device())]
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
-	var close: String = "[%s] Close" % ActionPrompt.button_name(action, _device)
+	var close: String = "%s Close" % InputGlyphs.name_on(action, InputGlyphs.device())
+	if action == &"journal" and InputGlyphs.on_pad() and _has_map():
+		close = "hold %s Map      %s" % [
+				InputGlyphs.name_on(&"local_map", InputGlyphs.device()), close]
 	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
 		var section: String = "Voyage" if _reading.in_recipes() else "Recipes"
-		close = "[%s] %s      %s" % [
-				ActionPrompt.button_name(&"journal_recipes", _device), section, close]
+		# Until you've been to your recipes, the button for them says so.
+		if section == "Recipes" and _reading.book.title == "Journal" \
+				and not Game.dialogue.is_set(JournalNews.LEARNT):
+			section = "← Your new recipes"
+		close = "%s %s      %s" % [
+				InputGlyphs.name_on(&"journal_recipes", InputGlyphs.device()), section, close]
 	if _physical == null:
-		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
+		_prompt.text = "%s Turn the page      %s" % [turn, close]
 		return
-	var lean: String = ActionPrompt.button_name(&"jump", _device)
+	var lean: String = InputGlyphs.name_on(&"jump", InputGlyphs.device())
 	if not _physical.is_closer():
-		_prompt.text = "[%s] Turn the page      [%s] Look closer      %s" % [turn, lean, close]
+		_prompt.text = "%s Turn the page      %s Look closer      %s" % [turn, lean, close]
 		return
-	if _device != ActionPrompt.Device.PAD:
-		turn = "/".join([ActionPrompt.button_name(&"move_up", _device),
-				ActionPrompt.button_name(&"move_left", _device),
-				ActionPrompt.button_name(&"move_down", _device),
-				ActionPrompt.button_name(&"move_right", _device)])
-	_prompt.text = "[%s] Read on      [%s] Hold it back      %s" % [turn, lean, close]
+	if not InputGlyphs.on_pad():
+		turn = "/".join([InputGlyphs.name_on(&"move_up", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_left", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_down", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_right", InputGlyphs.device())])
+	_prompt.text = "%s Read on      %s Hold it back      %s" % [turn, lean, close]
 
 
 func _play(sound: AudioStream, volume_db: float) -> void:

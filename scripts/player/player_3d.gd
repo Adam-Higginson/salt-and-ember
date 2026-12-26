@@ -468,7 +468,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump") and controls_enabled:
 		_queued = maxf(jump_buffer, get_physics_process_delta_time())
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("journal") and controls_enabled \
+	elif event.is_action_pressed("journal") and controls_enabled and not ViewButton.is_raw(event) \
 			and Game.dialogue.is_set(RecipeBook.OWNED_FLAG):
 		get_viewport().set_input_as_handled()
 		RecipeBook.open_journal(self)

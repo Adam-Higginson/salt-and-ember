@@ -73,6 +73,8 @@ var _voyage_page: PauseVoyagePage = null
 func _ready() -> void:
 	_satchel = HearthUI.voice(self, preload("res://assets/audio/ui/satchel.wav"))
 	add_to_group(GROUP)
+	add_to_group(InputGlyphs.USERS)
+	refresh_glyphs()
 	hide()
 	# Drawn by their parent, so the plates lie under the words.
 	_tabs.draw.connect(_draw_plates)
@@ -86,6 +88,7 @@ func _ready() -> void:
 	_voyage_page = PauseVoyagePage.new()
 	_voyage_page.theme = _system.theme
 	add_child(_voyage_page)
+	_voyage_page.refresh_glyphs()
 	move_child(_voyage_page, _crafts_page.get_index() + 1)
 	add_child(_keeper)
 	_voyage_page.save_asked.connect(_ask_to_save)
@@ -96,6 +99,7 @@ func _ready() -> void:
 	_system.desktop_requested.connect(_ask_to_leave.bind(false))
 	_confirm.confirmed.connect(func() -> void: _on_yes.call())
 	_confirm.cancelled.connect(_on_stayed)
+	InputGlyphs.smooth(self)
 
 
 ## Shows [param crafts] on the Crafts page: the game's own unless a test
@@ -222,6 +226,17 @@ func close() -> void:
 
 func is_open() -> bool:
 	return visible
+
+
+## Names the buttons that turn the pages, beside the tabs.
+func refresh_glyphs() -> void:
+	if _tabs == null:
+		return
+	(_tabs.get_node(^"PreviousHint") as Label).text = InputGlyphs.name_of(&"page_previous")
+	(_tabs.get_node(^"NextHint") as Label).text = InputGlyphs.name_of(&"page_next")
+	# The Voyage page is built after the first naming, and names its own then.
+	if _voyage_page != null:
+		_voyage_page.refresh_glyphs()
 
 
 ## Turns to [param wanted], unless it's the inventory and it's locked.

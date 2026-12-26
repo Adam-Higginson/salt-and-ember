@@ -541,6 +541,8 @@ func _make_mirror() -> void:
 	_mirror_air.glow_enabled = false
 	_mirror.use_hdr_2d = true
 	_mirror.msaa_3d = Viewport.MSAA_2X
+	# A new SubViewport takes the project's own render scale, half as sharp again as your screen.
+	_mirror.scaling_3d_scale = 1.0
 	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_mirror.positional_shadow_atlas_size = 0
 	add_child(_mirror)

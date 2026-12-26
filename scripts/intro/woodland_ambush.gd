@@ -375,6 +375,8 @@ func _begin_duel(again: bool = false) -> void:
 	_previous.make_current()
 	_walk.hud.visible = _hud_visible
 	_player.controls_enabled = true
+	# You may walk in with the launchers still up (#1060).
+	_player.toolbar.select_knife()
 	_fighter.reset_woodland_duel(enemy)
 	_blows = 0
 	_learnt.clear()
@@ -913,21 +915,27 @@ func _depart() -> void:
 	_crossing.tween_method(_run_out, 0.0, 1.86, 1.86)
 	_crossing.parallel().tween_property(black, "modulate:a", 1.0, 0.58).set_delay(1.28)
 	_crossing.tween_callback(_to_quay)
-	# Still out at sea when the black lifts, never seen ashore first.
-	_crossing.tween_callback(_landing_scene.begin_sail_in)
 	_crossing.tween_interval(0.69)
 	_crossing.tween_property(black, "modulate:a", 0.0, 0.92)
 	_crossing.parallel().tween_callback(_call_out).set_delay(1.2)
 	_crossing.tween_callback(_wave_them_in)
 
 
-# The Returners row in while you hold the flag up. It goes on without you.
+# You hold the flag up all through the speech, free to look about and wave it.
 func _wave_them_in() -> void:
-	_curtain.queue_free()
-	_curtain = null
+	_address()
+	if beat != Beat.ADDRESS:
+		return
+	_raise_flag()
+
+
+func _raise_flag() -> void:
+	# The view you wave from starts behind you, facing Vale, whatever the mouse did in
+	# the dark on the way here.
+	_player.camera_rig.look_along(Quay.FRONT - Quay.START)
+	_player.camera_rig.pitch = deg_to_rad(-26.0)
 	_wave = FlagWave.new()
 	add_child(_wave)
-	_wave.done.connect(_address)
 	_wave.begin(_landing_scene, _player, _twin)
 
 
@@ -956,6 +964,8 @@ func _time_cut() -> void:
 
 
 func _regroup() -> void:
+	if is_instance_valid(_wave):
+		_wave.finish()
 	_walk.conversation.stop()
 	_player.controls_enabled = false
 	_walk.hud.hide()
@@ -1001,11 +1011,12 @@ func resume_address() -> void:
 	_player.face_towards(Quay.FRONT)
 	_player.reset_physics_interpolation()
 	_address()
+	if beat == Beat.ADDRESS:
+		_raise_flag()
 
 
 func _address() -> void:
 	beat = Beat.ADDRESS
-	# Turned to the launch for the flag; now to Vale.
 	_player.face_towards(Quay.FRONT)
 	_twin.face_towards(Quay.FRONT)
 	_player.reset_physics_interpolation()
@@ -1067,6 +1078,12 @@ func _frame_speech(section: StringName) -> void:
 		eye = Vector3(22.85, 3.15, 7.9)
 		focus = Quay.FRONT + Vector3.UP * 1.44
 		lens = 29.0
+	# With the flag up the view is yours, but for the look at the beacon.
+	if is_instance_valid(_wave):
+		if section == &"brightest":
+			_reveal.make_current()
+		else:
+			_wave.take_view()
 	if not _reveal.global_position.is_equal_approx(eye):
 		_reveal.global_position = eye
 		_reveal.look_at(focus)
@@ -1197,8 +1214,6 @@ func cancel() -> void:
 		_return_children()
 		if is_instance_valid(_wave):
 			_wave.finish()
-		# Left before the flag was out, the launch is still at sea.
-		_landing_scene.tie_up()
 		if _curtain != null:
 			_crossing.kill()
 			_curtain.queue_free()

@@ -20,7 +20,7 @@ top = NodePath("TopPost/Tie")
 bottom = NodePath("BottomPost/Tie")
 reach = NodePath("TopPost/Reach")
 carries_food = false
-closed_by = &"home_supper_cut"
+closed_by = &"home_twins_asleep"
 
 [node name="TopPost" type="StaticBody3D" parent="."]
 metadata/step_surface = "wood"

@@ -40,6 +40,7 @@ const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
 const SIP_LEAN: float = -0.32
 ## What goes in the soup before the chilli, whole or cut, and what it's cooked in.
 const SOUP: Array[StringName] = [&"tomato", &"diced_tomato", &"onion", &"chopped_onion"]
+const ONIONS: Array[StringName] = [&"onion", &"chopped_onion"]
 const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
@@ -83,6 +84,7 @@ const STALE: float = 9.0
 ## Where you cling to the boat.
 @export var clinging_at: Marker3D
 @export var hob: Hob
+@export var chopping_board: Counter3D
 @export var supper: SupperTable
 @export var furnace: Interactable3D
 @export var lamp_reach: Interactable3D
@@ -371,7 +373,7 @@ func _process(delta: float) -> void:
 	# A table or a hook has his weight only while he's on it.
 	_spirit.set_down = adrift.is_under_way() or not _is(LIT) and _is(SPENT) and _spirit.held in [_fall, on_the_table, on_the_hook]
 	var free: bool = player.controls_enabled and not talking
-	_news.show_if(free and hud.wants_play_parts())
+	_news.show_if(free and hud.wants_play_parts(), player)
 	guide.enabled = free and _is(ABOARD)
 	_say_what_waited()
 	if free:
@@ -379,7 +381,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not running or _in_a_scene() or not player.controls_enabled or climb.is_climbing():
+	if not running or _in_a_scene() or not player.controls_enabled or climb.is_climbing() \
+			or ViewButton.is_raw(event):
 		return
 	var at_recipes: bool = event is InputEventKey and event.is_action_pressed(&"journal_recipes")
 	if (at_recipes or event.is_action_pressed(&"journal")) \
@@ -654,7 +657,33 @@ func _say_what_waited() -> void:
 func _on_nudged(_quest: Quest, moment: StringName) -> void:
 	if _spirit.is_low():
 		_nudges[moment] = _nudges.get(moment, 0) + 1
-		_say(StringName("%s_%d" % [moment, 2 - _nudges[moment] % 2]))
+		# Once you have the recipe and no onion, where to find one is the useful thing.
+		var said: StringName = moment
+		if moment == &"nudge_fed" and _is(CARD) and needs_onion():
+			said = &"nudge_onion"
+		_say(StringName("%s_%d" % [said, 2 - _nudges[moment] % 2]))
+
+
+## Whether there's no onion yet: none on you, on the board or in the pot, and no
+## soup made with one.
+func needs_onion() -> bool:
+	for id: StringName in ONIONS:
+		if player.toolbar.has_item(id):
+			return false
+	var found: Array[StringName] = []
+	# The board is a vessel too, and so is a pot or bowl you're carrying: an onion in one is
+	# in its contents.
+	var places: Array[ItemInstance] = player.toolbar.get_items()
+	places.append_array([chopping_board.slot.get_item(), hob.slot.get_item()])
+	for held: ItemInstance in places:
+		if held == null:
+			continue
+		found.append(held.item.id)
+		if held.is_vessel():
+			for food: ItemInstance in held.contents.get_contents():
+				found.append(food.item.id)
+	return not found.any(func(id: StringName) -> bool:
+			return id in ONIONS or id == &"tomato_soup" or id == &"spicy_tomato_soup")
 
 
 # ------------------------------------------------------------- the captain

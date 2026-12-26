@@ -2,20 +2,22 @@ class_name LentTool
 extends Node3D
 ## Somewhere on the island a tool hangs that the player can borrow for the free hour
 ## (#904, #905). Once Nell has asked for supper they can take it; walking past is fine,
-## because every errand can be done without. When cooking starts it's back where it
-## hung, so the telescope, the wood and the night are as they always were.
+## because every errand can be done without. At [member back_at] it's back where it
+## hung: the net as cooking starts, the launchers not until you go to bed (#1060).
 ##
 ## Whether the player has it is the tool's own flag ([code]has_chain_launchers[/code]),
 ## which is saved. Children: [code]Hung[/code], shown until it's taken, and
 ## [code]Reach[/code], the [Interactable3D].
 
-## The free hour is between these two.
+## The free hour is between these two. It can be taken in it and not after.
 const FROM: StringName = &"home_family_supper"
 const UNTIL: StringName = &"home_supper_cut"
 const SCRIPT: StringName = &"look"
 
 @export var player: Player3D
 @export var tool: HandTool
+## When it's taken back off the player and hung up again.
+@export_custom(PROPERTY_HINT_NONE, "story:flag") var back_at: StringName = UNTIL
 ## What it's called in the prompts: "Take the launchers".
 @export var called: String = ""
 ## The sections of look.dlg for looking at it, and for taking it.
@@ -88,7 +90,7 @@ func take() -> bool:
 
 
 func _on_flag_changed(flag: StringName, value: int) -> void:
-	if flag == UNTIL and value > 0:
+	if flag == back_at and value > 0:
 		_put_back()
 	elif flag == tool.owned_flag or flag == FROM:
 		_refresh()

@@ -207,9 +207,11 @@ func test_a_controller_is_told_which_stick_to_swim_with() -> void:
 	var push: InputEventJoypadMotion = InputEventJoypadMotion.new()
 	push.axis = JOY_AXIS_LEFT_Y
 	push.axis_value = -1.0
-	_beat.prompt._input(push)
+	InputGlyphs.note(push)
 	_beat.skip()
-	assert_str(_beat.prompt.shown_text()).contains("Stick").not_contains("?")
+	assert_str(InputGlyphs.spoken(_beat.prompt.shown_text())).contains("Left stick").not_contains("?")
+	# The next case starts at the keyboard again.
+	InputGlyphs.reset()
 
 
 func test_youre_out_cold_from_the_wake_until_the_white() -> void:

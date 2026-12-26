@@ -9,9 +9,26 @@ func test_the_walk_home_to_bed() -> void:
 
 
 func test_bed_is_still_upstairs() -> void:
-	await open_at(_heard_the_news(), ^"NellsCottage/Marks/kitchen_player", true)
+	# Once Nell has said it: you can't save while they're speaking (#1060).
+	var flags: Array[StringName] = _heard_the_news()
+	flags.append(&"home_sent_up")
+	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
 	await holds_together(1.0)
 	assert_bool(keeper().is_indoors()).is_true()
+
+
+# A save made while Clem was still on the stairs, with Nell's lines skipped (#1060).
+func test_clem_is_not_left_on_the_stairs() -> void:
+	var flags: Array[StringName] = _heard_the_news()
+	flags.append(&"home_sent_up")
+	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
+	var house: Node3D = _world.get_node(^"NellsCottage") as Node3D
+	var clem: Crewmate = _world.get_node(^"Islanders/Twin") as Crewmate
+	clem.global_position = house.to_global(Vector3(-3.225, 1.8, -0.2))
+	await save_and_return()
+	house = _world.get_node(^"NellsCottage") as Node3D
+	clem = _world.get_node(^"Islanders/Twin") as Crewmate
+	assert_float(house.to_local(clem.global_position).y).is_equal_approx(3.63, 0.1)
 
 
 func _heard_the_news() -> Array[StringName]:

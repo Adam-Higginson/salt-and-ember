@@ -8,7 +8,9 @@
     py tools/character/clip.py add twin_boy Sitting_Idle LAID_FOLDER/Sitting_Idle_Thigh.glb --kind=meshy_fingers
 
 The bought clips are on the library's bones, or fitted to a twin as the game loads. This writes each one
-on that twin's own bones, unchanged, which is what bench_clips.py lays hands on. For Cal see rail_clips.py.
+on that twin's own bones, unchanged, which is what bench_clips.py lays hands on. 
+Cal is not among the approved clips: make it first (opening_clips.py with the clip name Cal, and
+clip.py add it), and give sample_poses that candidate's .tres in place of the cast file.
 """
 
 import json

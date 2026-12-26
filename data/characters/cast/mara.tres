@@ -19,7 +19,8 @@ left_arm_room = Dictionary[StringName, Vector3]({
 &"React_Flinch": Vector3(5, 0, 0),
 &"React_Duck": Vector3(5, 0, 0),
 &"React_Hit": Vector3(2, 24, 0),
-&"React_Wow": Vector3(2, 24, 0)
+&"React_Wow": Vector3(2, 24, 0),
+&"Reach": Vector3(5, 0, -2)
 })
 right_arm_room = Dictionary[StringName, Vector3]({
 &"Take_Up": Vector3(7, 0, 0),
@@ -32,6 +33,8 @@ right_arm_room = Dictionary[StringName, Vector3]({
 whole = "res://assets/third_party/characters/mara/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Sweep": "res://assets/third_party/characters/islanders/clips/Sweep.glb",
+&"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
+&"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",

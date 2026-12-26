@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[sub_resource type="Animation" id="Animation_leap1"]
+tracks/0/type = "position_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Armature/Skeleton3D:pelvis")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0.3, 0, 1, 1, 0, 0.3, 0)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_leap1"]
+_data = {
+&"Leap_Left": SubResource("Animation_leap1"),
+&"Leap_Right": SubResource("Animation_leap1"),
+&"Leap_Up": SubResource("Animation_leap1")
+}
+
+[node name="Leap" type="Node3D"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("AnimationLibrary_leap1")

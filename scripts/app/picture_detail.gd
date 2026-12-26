@@ -30,6 +30,16 @@ const FADE: float = 0.13
 ## setting ([method shade_lamp]): it is part of the story, or without it they
 ## would shine through a floor into a room that has to be dark.
 const KEEPS_SHADOW_GROUP: StringName = &"keeps_shadow"
+## The group of lamps that sit where another shadowed lamp already does: their shadow
+## is drawn only with Shadows on High, as each costs the whole room again (#1060).
+const SECOND_SHADOW_GROUP: StringName = &"second_shadow"
+## A room whose lamps draw their shadows the cheaper way (two views round, not six)
+## below Shadows: High (#1060).
+const CHEAP_SHADOW_ROOM_GROUP: StringName = &"cheap_shadow_room"
+## A lamp in such a room that keeps all six: the cheaper way stripes a wall it lights.
+const CUBE_SHADOW_GROUP: StringName = &"cube_shadow"
+## Where such a lamp keeps the way its scene made it draw its shadow.
+const _LAMP_WAY: StringName = &"lamp_shadow_way_as_made"
 ## The group of things told, by [code]shut_out_lamps()[/code], when lamps have
 ## taken up or lost their shadows: a room under others, which a lamp with no
 ## shadow would shine into through the floor.
@@ -94,12 +104,34 @@ static func meet(node: Node) -> void:
 ## (somebody's shape against a storm window) and keeps its shadow, and so does
 ## one in [constant KEEPS_SHADOW_GROUP].
 static func shade_lamp(lamp: Light3D) -> void:
-	if lamp.owner == null or lamp.is_in_group(KEEPS_SHADOW_GROUP):
+	if lamp.owner == null:
+		return
+	# How it draws a shadow is another matter from whether it keeps one.
+	_pick_shadow_way(lamp as OmniLight3D)
+	if lamp.is_in_group(KEEPS_SHADOW_GROUP):
 		return
 	if not lamp.has_meta(_LAMP_MADE):
 		lamp.set_meta(_LAMP_MADE, lamp.shadow_enabled)
 	if made_with_shadow(lamp):
-		lamp.shadow_enabled = GameSettings.lamp_shadows()
+		lamp.shadow_enabled = GameSettings.lamp_shadows() and (GameSettings.shadow_level() == 0 \
+				or not lamp.is_in_group(SECOND_SHADOW_GROUP))
+
+
+static func _pick_shadow_way(lamp: OmniLight3D) -> void:
+	if lamp == null or lamp.is_in_group(CUBE_SHADOW_GROUP):
+		return
+	var above: Node = lamp.get_parent()
+	while above != null and not above.is_in_group(CHEAP_SHADOW_ROOM_GROUP):
+		if above.is_in_group(CUBE_SHADOW_GROUP):
+			return
+		above = above.get_parent()
+	if above == null:
+		return
+	if not lamp.has_meta(_LAMP_WAY):
+		lamp.set_meta(_LAMP_WAY, lamp.omni_shadow_mode)
+	var made: OmniLight3D.ShadowMode = lamp.get_meta(_LAMP_WAY)
+	lamp.omni_shadow_mode = made if GameSettings.shadow_level() == 0 \
+			else OmniLight3D.SHADOW_DUAL_PARABOLOID
 
 
 ## Makes [param lamp] one that casts a shadow or not, for a script that decides

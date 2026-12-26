@@ -116,6 +116,11 @@ var facing: float:
 		turns += 1
 
 
+## Whether they've finished turning, to within [param near] radians.
+func has_turned(near: float) -> bool:
+	return absf(angle_difference(_model.rotation.y, _facing)) <= near
+
+
 ## Turns back to how they stand when left alone.
 func rest() -> void:
 	_facing = 0.0
