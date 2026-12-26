@@ -91,6 +91,8 @@ var _speaker: Crewmate = null
 var _cast: Dictionary[StringName, Node3D] = {}
 var _listeners: Dictionary[CharacterModel, Node3D] = {}
 var _last_voice: Node3D
+## Heads the script has turned itself, which no longer follow who's speaking.
+var _directed_heads: Dictionary[CharacterModel, bool] = {}
 var _selected: int = 0
 var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
@@ -747,7 +749,7 @@ func _follow_voice(id: StringName) -> void:
 	if not is_instance_valid(voice) or voice == _last_voice:
 		return
 	for model: CharacterModel in _listeners:
-		if not is_instance_valid(model):
+		if not is_instance_valid(model) or _directed_heads.has(model):
 			continue
 		var target: Node3D = voice
 		if _listeners[model] == voice:
@@ -799,7 +801,18 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	if _preview != null and not PREVIEW_CUES.has(cue_name):
 		skipped_cues.append(("%s %s" % [cue_name, " ".join(args)]).strip_edges())
 		return
+	if cue_name == &"watch" and not args.is_empty():
+		_leave_to_script(StringName(args[0]))
 	cue.emit(cue_name, args)
+
+
+# A look the script asks for stays until the talk ends (#1062).
+func _leave_to_script(id: StringName) -> void:
+	if not _cast.has(id):
+		return
+	for model: CharacterModel in _listeners:
+		if _listeners[model] == _cast[id]:
+			_directed_heads[model] = true
 
 
 # A fast-forward to a section (see rewind_to) ends as the script gets there,
@@ -822,10 +835,12 @@ func _on_finished() -> void:
 		return
 	_active = false
 	for model: CharacterModel in _listeners:
-		if is_instance_valid(model) and _cast.values().has(model.watch):
+		if is_instance_valid(model) \
+				and (_cast.values().has(model.watch) or _directed_heads.has(model)):
 			model.watch = null
 			model.turn_head(0.0, 0.3)
 	_listeners.clear()
+	_directed_heads.clear()
 	_cast.clear()
 	_last_voice = null
 	_holds.clear()
