@@ -48,7 +48,7 @@ PATH="/usr/bin:$PATH"
 readonly BIGGEST_FILE=$((50 * 1024 * 1024))
 
 GAME_URL="${STUDIO_GAME_URL:-https://github.com/Adam-Higginson/salt-and-ember.git}"
-ART_URL="${STUDIO_ART_URL:-https://github.com/Adam-Higginson/restaurant-assets.git}"
+ART_URL="${STUDIO_ART_URL:-https://github.com/Adam-Higginson/salt-and-ember-assets.git}"
 BACKUP_URL="${STUDIO_BACKUP_URL:-https://github.com/Adam-Higginson/salt-and-ember-studio-backup.git}"
 GITHUB="${STUDIO_GITHUB:-https://github.com/}"
 CURL="${STUDIO_CURL:-curl}"
@@ -56,7 +56,9 @@ GODOT="${STUDIO_GODOT:-C:/Godot/godot_console.exe}"
 # The backup must be a private repository of this account, and neither of these.
 readonly OWNER="Adam-Higginson"
 readonly GAME_REPO="salt-and-ember"
-readonly ART_REPO="restaurant-assets"
+readonly ART_REPO="salt-and-ember-assets"
+# What it was called until 26 December 2026. GitHub still sends that address there.
+readonly OLD_ART_REPO="restaurant-assets"
 # Lines that mean a script or a resource didn't load. Godot exits with 0 even
 # then, so its output is all there is.
 readonly FAILURE_LINES='SCRIPT ERROR|SHADER ERROR|Parse Error|^ERROR: (Resource file not found|Failed loading resource|Failed to load resource|Failed to load script|Failed to create an autoload|Failed to instantiate|Cannot open file|Error importing|No loader found for resource)'
@@ -320,11 +322,11 @@ warn_art() {
 		printf '%s\n' "$changes" | sed -n '1,8p' | indented
 	fi
 	if art_unpushed; then
-		say "Note: the art's revision isn't in restaurant-assets yet, so a rebuild couldn't fetch it."
+		say "Note: the art's revision isn't in salt-and-ember-assets yet, so a rebuild couldn't fetch it."
 	fi
 }
 
-# Is the art's revision one restaurant-assets doesn't have yet?
+# Is the art's revision one salt-and-ember-assets doesn't have yet?
 art_unpushed() { ! art merge-base --is-ancestor HEAD '@{upstream}' 2> /dev/null; }
 
 # Of a sorted list of folders, only those whose parents aren't listed.
@@ -438,7 +440,7 @@ check_destination() {
 	repo="${BASH_REMATCH[1]}"
 	case "$repo" in
 		"$GAME_REPO") WHY_NOT="that is the public game itself" ;;
-		"$ART_REPO") WHY_NOT="that is the art repository" ;;
+		"$ART_REPO" | "$OLD_ART_REPO") WHY_NOT="that is the art repository" ;;
 		*)
 			# Asked without signing in: a public repository answers 200, any other 401.
 			code="$("$CURL" -q -s -o /dev/null --max-time 20 -w '%{http_code}' \
@@ -910,7 +912,7 @@ To rebuild from them: --from-backup $backup"
 			art reset -q --hard "$rev"
 		else
 			say "WARNING: the art revision the last checkpoint used ($rev) isn't in"
-			say "restaurant-assets (it was never pushed). You have the newest art instead."
+			say "salt-and-ember-assets (it was never pushed). You have the newest art instead."
 		fi
 	fi
 
@@ -1192,7 +1194,7 @@ run_update() {
 	elif art merge-base --is-ancestor "$pre_art" "$up_art"; then
 		new_art="$up_art"
 	else
-		die "The art here and in restaurant-assets have both moved on, apart. Nothing was changed: ask Claude."
+		die "The art here and in salt-and-ember-assets have both moved on, apart. Nothing was changed: ask Claude."
 	fi
 	if [ $game_new = no ] && [ "$new_art" = "$pre_art" ]; then
 		say "You already have the latest game and art."

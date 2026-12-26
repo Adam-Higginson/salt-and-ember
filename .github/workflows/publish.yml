@@ -67,7 +67,7 @@ jobs:
       - name: Check out the art
         uses: actions/checkout@v4
         with:
-          repository: Adam-Higginson/restaurant-assets
+          repository: Adam-Higginson/salt-and-ember-assets
           ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
           path: assets/third_party
 
@@ -162,7 +162,7 @@ jobs:
     permissions:
       contents: read
     env:
-      PRIVATE_REPO: Adam-Higginson/restaurant-assets
+      PRIVATE_REPO: Adam-Higginson/salt-and-ember-assets
     steps:
       - name: Build only from main
         if: github.ref != 'refs/heads/main'
@@ -189,7 +189,7 @@ jobs:
       - name: Check out the art
         uses: actions/checkout@v4
         with:
-          repository: Adam-Higginson/restaurant-assets
+          repository: Adam-Higginson/salt-and-ember-assets
           ssh-key: ${{ secrets.ASSETS_DEPLOY_KEY }}
           path: assets/third_party
 

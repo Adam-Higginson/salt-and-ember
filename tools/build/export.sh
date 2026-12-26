@@ -43,7 +43,7 @@ if [ "${WITH_NVIDIA:-}" = 1 ]; then
 	# Anyone can download what this public repo's Actions keep or publish. Only a
 	# build that goes to the private art repo may carry them.
 	if [ -n "${CI:-}" ] && [ "${PRIVATE_BUILD:-}" != 1 ] &&
-			[ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/restaurant-assets" ]; then
+			[ "${GITHUB_REPOSITORY:-}" != "Adam-Higginson/salt-and-ember-assets" ]; then
 		echo "error: this build could be downloaded by anyone, so it can't carry NVIDIA's files." >&2
 		exit 1
 	fi
