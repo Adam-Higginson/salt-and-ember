@@ -38,14 +38,14 @@ folder as `geforce_rtx_logo.png`. Don't redraw, recolour or crop it.
 - `WITH_NVIDIA=1 tools/build/export.sh` puts them in, with the logo and the credit. **Keep that
   build to your own computers.**
 - **Publish build** with **with DLSS** ticked (*Actions > Publish build > Run workflow*, on `main`)
-  makes the Windows game with them in and puts it on the private `restaurant-assets` repo's Releases
+  makes the Windows game with them in and puts it on the private `salt-and-ember-assets` repo's Releases
   page, for downloading to another of your computers. Nothing is published here. NVIDIA's files come
   from that repo, in `nvidia/dlss/`. That job can't write to this repo, keeps only its logs on the
   run, and stops if the repo it sends to isn't private. No other job here may carry them: anyone can
   download what it makes.
-- It needs a secret here called `PRIVATE_BUILDS_TOKEN`: a fine-grained token for `restaurant-assets`
+- It needs a secret here called `PRIVATE_BUILDS_TOKEN`: a fine-grained token for `salt-and-ember-assets`
   only, with *Contents: Read and write*. When it runs out, make another and replace the secret.
-- **Private DLSS build**, an action in `restaurant-assets`, does the same without the token, on
+- **Private DLSS build**, an action in `salt-and-ember-assets`, does the same without the token, on
   GitHub's smaller machine for private repos and out of the monthly allowance.
 
 Before a build with DLSS goes to anyone else, paid or free, our reading of NVIDIA's licence

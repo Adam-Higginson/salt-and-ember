@@ -391,7 +391,7 @@ shorten the crossing and leave room for three weight transfers. The twin
 looks at the other child first, checks the seat and begins to sit at
 109.79 s. The cut at 110.25 s now falls during the same animation.
 The private art commit 77fdcced contains Enter, Talking and Exit for
-both casts. Refresh restaurant-assets before starting the game. These
+both casts. Refresh salt-and-ember-assets before starting the game. These
 clips also apply in the bench preview and director demo. Neither character
 model changed. Earlier notes on trial-only clips and a wake-up on release
 are historical. With #509, the film and skip both lead into home_sail.

@@ -490,8 +490,12 @@ case_backup_destination() {
 		expect_refused "$url"
 		expect_says "the public game itself"
 	done
-	tool setup "$WS" --backup "$owner/restaurant-assets.git"
-	expect_says "the art repository"
+	# By the name it had before, too: GitHub still sends that address to it.
+	for url in "$owner/salt-and-ember-assets.git" "$owner/restaurant-assets.git"; do
+		tool setup "$WS" --backup "$url"
+		expect_refused "$url"
+		expect_says "the art repository"
+	done
 	for url in "$HUB/somebody-else/studio-backup.git" "$CASE/game.git" \
 			"https://evil.invalid/@github.com/Adam-Higginson/studio-backup.git"; do
 		tool setup "$WS" --backup "$url"
