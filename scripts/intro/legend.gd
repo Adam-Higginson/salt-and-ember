@@ -158,7 +158,11 @@ func _pose() -> void:
 		var drawn: bool = i == now or (turning and i == now - 1) or time < 0.2
 		_stages[i].render_target_update_mode = SubViewport.UPDATE_ALWAYS if drawn \
 				else SubViewport.UPDATE_DISABLED
-	_screen.texture = _stages[now - 1 if turning else now].get_texture()
+	# By the shader alone: nothing is redrawn while the island is being built behind this
+	# (see [BuildWatch]), so another texture on the screen itself wouldn't show until after.
+	if _screen.texture == null:
+		_screen.texture = _stages[0].get_texture()
+	_turn.set_shader_parameter(&"showing", _stages[now - 1 if turning else now].get_texture())
 	var step: float = floorf(time * STEPS) / STEPS
 	_turn.set_shader_parameter(&"next", _stages[now].get_texture())
 	_turn.set_shader_parameter(&"kind", int(TURNS[now]) if turning else int(Turn.NONE))
