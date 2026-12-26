@@ -3,27 +3,25 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgsth5t6tj0a6"
-path.bptc="res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.bptc.ctex"
-path.astc="res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.astc.ctex"
+path="res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/placeholder/textures/oilskin.png"
-dest_files=["res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.bptc.ctex", "res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.astc.ctex"]
+dest_files=["res://.godot/imported/oilskin.png-5731a0a9a3d8f7d9a020c6dc6b648226.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
