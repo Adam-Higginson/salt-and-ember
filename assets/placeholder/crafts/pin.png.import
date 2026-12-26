@@ -3,27 +3,25 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://42kyes4gxej8"
-path.bptc="res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.bptc.ctex"
-path.astc="res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.astc.ctex"
+path="res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/placeholder/crafts/pin.png"
-dest_files=["res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.bptc.ctex", "res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.astc.ctex"]
+dest_files=["res://.godot/imported/pin.png-1add0bcc6b0ad266436e4f74a251f47d.ctex"]
 
 [params]
 
-compress/mode=2
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
