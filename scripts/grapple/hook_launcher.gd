@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 	elif mode == Mode.COMING:
 		goal = BACK_SAG
 	# It falls slack slowly, and snaps tight.
-	_slack = move_toward(_slack, goal, delta * (0.35 if goal > _slack else 0.75))
+	_slack = move_toward(_slack, goal, delta * (0.55 if goal > _slack else 1.8))
 
 
 ## Buzzes every controller there is: the light motor, the heavy one, and how long.
