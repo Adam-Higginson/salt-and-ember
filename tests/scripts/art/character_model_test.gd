@@ -1983,23 +1983,27 @@ func test_an_empty_hand_is_a_runners_only_while_they_run() -> void:
 	animator.get_animation_library(&"moves").add_animation(model.run_animation,
 			animator.get_animation(&"moves/fist"))
 	var joint: int = model.skeleton.find_bone("LeftMiddleIntermediate")
+	# A real finger's rest has a turn of its own, about another axis than it bends on.
+	var rest: Quaternion = Quaternion(Vector3.BACK, 0.6)
+	model.skeleton.set_bone_rest(joint, Transform3D(Basis(rest)))
 	var shown: Callable = func(clip: String, seconds: float) -> float:
 		animator.play(clip, 0.0)
 		animator.advance(0.0)
 		var fist: Quaternion = model.skeleton.get_bone_pose_rotation(joint)
 		model._shape_hands(seconds)
 		model._arm._process_modification()
-		var bent: float = _bent(model, joint)
+		var off: float = model.skeleton.get_bone_pose_rotation(joint).angle_to(fist)
 		model.skeleton.set_bone_pose_rotation(joint, fist)
-		return bent
+		return off
 
+	# How far the finger is from where the clip has it.
 	var loose: float = shown.call("moves/fist", 1.0)
-	assert_float(loose).is_less(1.2)
+	assert_float(loose).is_greater(0.2)
 	# It closes over a few frames, not all at once.
 	var first: float = shown.call("moves/" + model.run_animation, 1.0 / 60.0)
-	assert_float(first).is_between(loose, 1.3)
+	assert_float(first).is_between(0.1, loose)
 	var run: float = shown.call("moves/" + model.run_animation, 1.0)
-	assert_float(run).is_equal_approx(1.4, 0.01)
+	assert_float(run).is_less(0.01)
 	var after: float = shown.call("moves/fist", 1.0)
 	assert_float(after).is_equal_approx(loose, 0.01)
 
