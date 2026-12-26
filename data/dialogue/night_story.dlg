@@ -259,3 +259,15 @@ twin: Did you see? The fog ran away from him.
 lantern: Did it?
 twin: What if he lit the big one?
 - Then we could find them. -> END
+
+# On Nell's step, out of the Hollow's place (#1059): what has to happen now, and why.
+~ beacon_next
+twin: That was the fog. At our own door.
+lantern: It's still here. It only stepped back.
+twin: And Nell's out in it.
+twin: His light beats it, {name}. The beacon's the biggest light there is.
+- Then we light the beacon. -> light_it
+
+~ light_it
+twin: Light the beacon, and get it off all of us. The boat's down at the jetty.
+-> END
