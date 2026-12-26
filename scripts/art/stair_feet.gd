@@ -208,7 +208,7 @@ func _process_modification() -> void:
 		var now: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
 		var goal: Vector3 = ankles[side]
 		# A boot that's down stays on its tread.
-		if gait.flight.steepness() < Gait.GENTLE and not gait.feet[side].down:
+		if not gait.feet[side].down:
 			goal = _within_easy_reach(rig, side, goal)
 		_fit(rig, side, goal - now, 0.0)
 	if share < 1.0:
@@ -229,8 +229,11 @@ func _knee_way(rig: Skeleton3D, knee: Vector3, ankle: Vector3, axis: Vector3) ->
 	return bend + forward.normalized() * knee.length() * 0.12
 
 
-# [param ankle], drawn in towards the hip as the leg comes near its full length.
+# On a gentle flight, [param ankle] drawn in towards the hip as the leg comes near
+# its full length.
 func _within_easy_reach(rig: Skeleton3D, side: int, ankle: Vector3) -> Vector3:
+	if gait.flight.steepness() >= Gait.GENTLE:
+		return ankle
 	var hip: Vector3 = rig.get_bone_global_pose(legs[side * 3]).origin
 	var knee: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 1]).origin
 	var shin: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
