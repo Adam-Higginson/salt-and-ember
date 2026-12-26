@@ -31,9 +31,15 @@ const RUN_FROM: float = 1.7
 ## into a whole number of treads.
 const WALK_REACH: float = 0.3
 const RUN_REACH: float = 0.52
+## The longest stride there is, in metres: deeper treads are run one at a time.
+const MAX_STRIDE: float = 1.0
+## How many steps a second they take on a cottage's stairs, walking and running.
+## It sets the rhythm on every flight: see [method pace_limit].
+const WALK_RHYTHM: float = 5.2
+const RUN_RHYTHM: float = 4.6
 ## How far a boot that's down may be left before it has to come along, and how
 ## far a landing may be out of the way they're going now, in metres.
-const REACH: float = 0.72
+const REACH: float = 0.69
 const ASTRAY: float = 0.3
 
 
@@ -297,12 +303,35 @@ func _beside(side: int, facing: Vector3) -> Vector3:
 
 # How far ahead of the body a boot lands.
 func _lead() -> float:
-	return clampf(_stride * 0.46, 0.08, 0.26)
+	# Further ahead for the longest strides, or the boot behind is left out of reach.
+	return clampf(_stride * 0.46, 0.08, maxf(0.26, _stride - 0.6))
 
 
 # The share of the cycle a foot is off the treads: over half of it at a run.
 func _airborne() -> float:
 	return lerpf(0.42, 0.6, smoothstep(0.3, 0.48, _stride))
+
+
+## How far one step goes along [param stairs]: always a whole number of treads,
+## one walking and two running where a leg can manage them.
+static func stride_for(stairs: StairFlight, running: bool) -> float:
+	var reach: float = RUN_REACH if running else WALK_REACH
+	# A run is two at the least: one at a time at a sprint is a scurry.
+	var treads: int = maxi(2 if running else 1, roundi(reach / stairs.step_depth))
+	return clampi(treads, 1, maxi(1, floori(MAX_STRIDE / stairs.step_depth))) * stairs.step_depth
+
+
+## The fastest they go over the floor on [param stairs], in metres a second.
+## The speed that suits the flat takes deep, gentle treads in a quick floating
+## patter, so the steps come no faster than on a cottage's stairs, and a little
+## slower the longer each one is. A long flight is let off some of it.
+static func pace_limit(stairs: StairFlight, running: bool) -> float:
+	var stride: float = stride_for(stairs, running)
+	# The stride on a cottage's treads, which keeps to the rhythm as it stands.
+	var usual: float = 0.52 if running else 0.26
+	var rhythm: float = (RUN_RHYTHM if running else WALK_RHYTHM) \
+			* minf(1.0, pow(usual / stride, 0.25))
+	return rhythm * stride * lerpf(1.0, 1.2, smoothstep(24.0, 40.0, float(stairs.steps)))
 
 
 # How long the next step is. Up or down a flight it is a whole number of treads,
@@ -313,10 +342,9 @@ func _wanted(speed: float) -> float:
 	var slant: float = absf(_way.z)
 	if slant < 0.5:
 		return clampf(0.24 + 0.115 * speed, 0.26, 0.6)
-	var reach: float = RUN_REACH if _hurried or speed > RUN_FROM else WALK_REACH
-	# A run is two at the least, however deep: one at a time at a sprint is a scurry.
-	var treads: int = maxi(2 if reach == RUN_REACH else 1, roundi(reach / flight.step_depth))
-	return clampf(treads * flight.step_depth / slant, 0.2, 0.8)
+	var stride: float = stride_for(flight, _hurried or speed > RUN_FROM)
+	# Going slantwise makes it longer, but only so far.
+	return clampf(stride / slant, 0.2, maxf(0.8, stride))
 
 
 # The best place for a boot near [param ahead] metres on: flat under the whole

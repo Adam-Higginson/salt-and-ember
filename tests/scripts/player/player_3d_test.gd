@@ -4,6 +4,7 @@ extends GameTestSuite
 
 const PLAYER_SCENE: String = "res://scenes/prototype/player.tscn"
 const SHIP_SCENE: String = "res://scenes/prototype/ship.tscn"
+const StairGait = preload("res://scripts/player/stair_gait.gd")
 ## Where the player stands on the ship's aft deck, in the ship's own space.
 const ON_DECK: Vector3 = Vector3(1.5, 5.35, 11.0)
 const NEAR: Vector3 = Vector3(0.05, 0.05, 0.05)
@@ -158,6 +159,77 @@ func test_holding_sprint_goes_further_by_the_sprint_factor() -> void:
 	var sprinted: float = player.global_position.distance_to(start)
 
 	assert_float(sprinted / walked).is_equal_approx(player.sprint_factor, 0.15)
+
+
+# Garden steps barely slow anybody by their slope, but the boots still have to
+# find a tread each step.
+func test_a_gentle_flight_is_taken_no_faster_than_its_treads_allow() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var flight: StairFlight = StairFlight.new()
+	flight.steps = 14
+	flight.step_height = 0.02
+	flight.step_depth = 0.46
+	flight.first_height = 0.02
+	flight.landing_height = 0.3
+	flight.width = 4.0
+	player.get_parent().add_child(flight)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	for sprinting: bool in [false, true]:
+		player.global_position = flight.to_global(Vector3(0.0, 0.05, -1.0))
+		player.camera_rig.yaw = 0.0
+		if sprinting:
+			runner.simulate_action_press("sprint")
+		await walk(runner, "move_up", 20)
+		runner.simulate_action_press("move_up")
+		await physics_ticks(runner, 5)
+		var limit: float = StairGait.pace_limit(flight, sprinting) \
+				/ cos(deg_to_rad(flight.steepness()))
+		# Slower than the flat would have them go, or there is nothing to see.
+		assert_float(limit).is_less(
+				player.speed * (player.sprint_factor if sprinting else 1.0))
+		assert_float(Vector2(player.velocity.x, player.velocity.z).length()) \
+				.is_equal_approx(limit, 0.1)
+		runner.simulate_action_release("move_up")
+		runner.simulate_action_release("sprint")
+
+
+# Where the treads don't ask for anything slower than the slope does, the run up
+# to a flight is only the slope's: nothing is taken off it twice.
+func test_the_way_up_to_a_cottage_stair_is_slowed_only_by_its_slope() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var flight: StairFlight = StairFlight.new()
+	flight.steps = 19
+	flight.step_height = 0.1815
+	flight.step_depth = 0.26
+	flight.first_height = 0.17
+	flight.landing_height = 3.63
+	flight.width = 4.0
+	player.get_parent().add_child(flight)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	for sprinting: bool in [false, true]:
+		if sprinting:
+			runner.simulate_action_press("sprint")
+		var flat: float = player.speed * (player.sprint_factor if sprinting else 1.0)
+		# Just onto the treads, and halfway along the run up to them.
+		var on_the_treads: float = await _pace_at(player, runner, flight, 0.2)
+		assert_float(on_the_treads).is_less(flat)
+		var halfway: float = await _pace_at(player, runner, flight, -StairFlight.APPROACH * 0.5)
+		assert_float(halfway).is_equal_approx(lerpf(flat, on_the_treads, 0.5), 0.02)
+		runner.simulate_action_release("sprint")
+
+
+# How fast they would go standing [param along] a flight, facing up it.
+func _pace_at(player: Player3D, runner: GdUnitSceneRunner, flight: StairFlight,
+		along: float) -> float:
+	player.global_position = flight.to_global(Vector3(0.0, 0.05, -along))
+	player.velocity = Vector3.ZERO
+	player.face_towards(player.global_position - flight.global_basis.z)
+	await physics_ticks(runner, 10)
+	assert_bool(player.is_on_floor()).is_true()
+	assert_object(player.stairs).is_same(flight)
+	return player.move_speed
 
 
 func test_you_cant_sprint_while_stumbling() -> void:

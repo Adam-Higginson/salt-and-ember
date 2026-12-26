@@ -101,6 +101,39 @@ func test_a_boot_meets_a_tread_and_leaves_it_toe_first() -> void:
 	Game.set_look(PlayerLook.Body.BOY)
 
 
+# The same without a body, so it is checked where there is no art.
+func test_letting_go_of_a_flight_forgets_which_way_it_was_going() -> void:
+	var feet: StairFeet = StairFeet.new()
+	auto_free(feet)
+	feet.set("_climb", 1)
+	feet.set("_went", 1)
+	feet.set("_pivot", StairFeet.PIVOT)
+	feet.call("_let_go")
+	for left: String in ["_climb", "_went", "_pivot"]:
+		var value: float = feet.get(left)
+		assert_float(value).override_failure_message("%s was kept" % left).is_equal(0.0)
+
+
+# Put at the top of the stairs after climbing them, they haven't turned round.
+func test_what_one_flight_left_behind_is_forgotten_by_the_next() -> void:
+	if not await _on_the_stairs(false):
+		return
+	_runner.simulate_action_release("move_up")
+	_player.global_position = Vector3(8.0, 0.05, 6.0)
+	await physics_ticks(_runner, 2)
+	var head: float = -STEPS * STEP.x
+	_player.global_position = Vector3(0.0, (STEPS + 1) * STEP.y + 0.05, head - 0.2)
+	await physics_ticks(_runner, 2)
+	_runner.simulate_action_press("move_down")
+	for tick: int in 40:
+		await physics_ticks(_runner, 1)
+		var pivot: float = _feet.get("_pivot")
+		assert_float(pivot).is_equal(0.0)
+	var climb: int = _feet.get("_climb")
+	assert_int(climb).is_equal(-1)
+	_stop()
+
+
 # Coming down, the toe is under the heel as a boot lands; going up, as it leaves.
 func _check_the_toes(down: bool, sprinting: bool) -> void:
 	var was: Array[bool] = [_feet.gait.feet[0].down, _feet.gait.feet[1].down]
