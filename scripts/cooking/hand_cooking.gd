@@ -172,8 +172,13 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	var held: Basis = fist.basis if fist != null else Basis()
 	var rolled: Basis = Basis(ahead, -towards * 0.35) * held
 	var pours: Vector3 = held_at + Vector3.UP * 0.13
+	# Over the pot, and high enough to clear the bowl's rim on the way across.
+	var high: Vector3 = _near(maxf(rim + 0.1, held_at.y + 0.17))
 	for i: int in 2:
-		await _along(spoon, [_near(rim - 0.05), _near(rim + 0.1), pours], 1.05)
+		var way: Array[Vector3] = [_near(rim - 0.05), high, pours]
+		if i > 0:
+			way.push_front(high)
+		await _along(spoon, way, 1.05)
 		_plop(-14.0, 0.9 + 0.1 * i)
 		_stream.be(colour)
 		var tip: Tween = create_tween().set_trans(Tween.TRANS_SINE)
@@ -188,6 +193,7 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 		back.tween_property(spoon, ^"basis", Basis(), 0.2)
 		if fist != null:
 			back.parallel().tween_property(fist, ^"basis", held, 0.2)
+	await _along(spoon, [high], 0.3)
 	var down: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	down.tween_property(spoon, ^"position", from_side * 0.34 + Vector3.UP * (rim - 0.16), 0.45)
 	down.tween_property(bowl, ^"position", held_at + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)
@@ -437,28 +443,6 @@ func _let_go() -> void:
 
 func _model_of(player: Player3D) -> CharacterModel:
 	return player.get_node_or_null(^"Model/Character") as CharacterModel
-
-
-## Puts [param cook] at the pot at once, up on the step, or takes them down
-## again: for somebody else's turn with the spoon, behind a cut. The caller puts
-## them back where they were.
-func place_cook(cook: Node3D, model: CharacterModel, up: bool) -> void:
-	var lifted: float = 0.0
-	if step != null:
-		step.visible = up or step_stays_out
-		step.position = _step_in + (step_slides if up else Vector3.ZERO)
-		step.reset_physics_interpolation()
-	if up:
-		var floor_at: float = cook.global_position.y
-		var stand: Vector3 = to_global(from_side * stands_off)
-		stand.y = floor_at
-		cook.global_position = stand
-		if step != null:
-			lifted = maxf(step.global_position.y - floor_at, 0.0)
-	_cook = model
-	_lifted = lifted
-	model.board_lift = lifted
-	model.position.z = -leans_in if up else 0.0
 
 
 # Up to the pot, on to the step, and what was carried is what the hands now show.
