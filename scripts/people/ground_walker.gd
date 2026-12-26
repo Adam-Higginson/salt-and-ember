@@ -16,7 +16,8 @@ extends PersonWalker
 ## were placed at. Where something walkable stands over the ground (a
 ## bridge's deck: a body in the [constant WALKABLE] group) they walk on that
 ## instead, rather than through it, if it's no higher above their feet than
-## [constant STEP_UP].
+## [constant STEP_UP]. A path's drawn stones stand a little proud of the
+## ground, so on them they stand on the slab, not in it (#1060).
 
 ## The group of bodies a walker steps up onto and walks over, like a bridge's
 ## deck, rather than the ground beneath.
@@ -32,6 +33,14 @@ const IN_THE_WAY: float = 0.6
 ## How many things in the way a look down for something walkable passes
 ## through (a rail, someone else) before giving up.
 const LOOKS: int = 4
+## How far ahead and behind along their way a stone still holds them, in
+## metres: up before the leading boot reaches its edge, not dropped while the
+## other is still on it, and not dipping into the gaps between stones.
+const STONE_REACH: float = 0.25
+## How fast they rise onto a stone and settle off it, in metres a second: quick
+## enough for a flight taken at a run, slow enough not to pop.
+const STONE_RISE: float = 2.0
+const STONE_FALL: float = 1.2
 
 ## Whether to keep their feet on the island's ground.
 @export var follow_ground: bool = true
@@ -42,6 +51,8 @@ const LOOKS: int = 4
 var _terrain: Terrain3D = null
 ## Who they're stepping round just now, so they only do it once each.
 var _rounding: Node3D = null
+## How far a path's stones hold them above the ground just now.
+var _lift: float = 0.0
 
 
 func _ready() -> void:
@@ -205,14 +216,37 @@ func _level_the_way() -> void:
 		_path[i].y = height
 
 
-func _put_on_ground() -> void:
+# [param at_once] stands them there outright, with no easing onto a stone.
+func _put_on_ground(at_once: bool = false) -> void:
 	if _crewmate == null or not follow_ground:
+		_lift = 0.0
 		return
-	_crewmate.global_position.y = _ground_at(_crewmate.global_position)
+	var here: Vector3 = _crewmate.global_position
+	here.y -= _lift
+	here.y = _ground_at(here)
+	var wanted: float = _stone_lift(here)
+	var rate: float = STONE_RISE if wanted > _lift else STONE_FALL
+	_lift = wanted if at_once \
+			else move_toward(_lift, wanted, rate * get_physics_process_delta_time())
+	_crewmate.global_position.y = here.y + _lift
+
+
+# How far above [param ground] (a place on it, in the world) a path's stones
+# hold somebody there, or just ahead of them on their way.
+func _stone_lift(ground: Vector3) -> float:
+	var tree: SceneTree = get_tree()
+	if not tree.has_group(&"path_slabs"):
+		return 0.0
+	var top: float = PathStones.top_at(tree, ground)
+	if is_walking and _next < _path.size():
+		var along: Vector3 = _flat(_path[_next] - ground).normalized() * STONE_REACH
+		for spot: Vector3 in [ground + along, ground - along]:
+			top = maxf(top, PathStones.top_at(tree, spot))
+	return maxf(0.0, top - ground.y) if is_finite(top) else 0.0
 
 
 func _settle() -> void:
 	# Put off to the end of the first frame: the scene may be gone by then.
 	if not is_inside_tree():
 		return
-	_put_on_ground()
+	_put_on_ground(true)

@@ -145,6 +145,36 @@ func test_they_arrive_when_the_ground_under_them_is_lower_than_the_mark() -> voi
 	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
 
 
+# Clem's feet went through the stone steps on the way back to Nell's (#1060).
+func test_they_stand_on_a_paths_stones_and_not_in_them() -> void:
+	_build(true)
+	var stones: PathStones = PathStones.new()
+	_player.get_parent().add_child(stones)
+	var line: PathLine = PathLine.new()
+	for i: int in 3:
+		line.steps.append(Vector4(0.0, 0.1 * (i + 1), START.z - 1.0 - 0.4 * i, PI))
+		line.step_sizes.append(Vector2(0.1, 0.4))
+	stones.build(IslandPath.STONE_MATERIAL, [line])
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	var on_stone: int = 0
+
+	_walker.walk_via(PackedVector3Array([Vector3(0, 0, -7)]))
+	for tick: int in 300:
+		var was: float = _person.global_position.y
+		await physics_ticks(runner, 1)
+		var at: Vector3 = _person.global_position
+		assert_float(absf(at.y - was)).is_less(0.08)
+		var top: float = PathStones.top_at(get_tree(), Vector3(at.x, 0.0, at.z))
+		if is_finite(top):
+			on_stone += 1
+			assert_float(at.y).is_greater(top - 0.03)
+
+	assert_int(on_stone).is_greater(30)
+	# Off the far end, back on the ground.
+	assert_float(_person.global_position.y).is_equal_approx(0.0, 0.001)
+
+
 func test_leading_they_wait_while_you_fall_behind_until_you_catch_up() -> void:
 	_build()
 	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
