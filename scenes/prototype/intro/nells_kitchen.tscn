@@ -588,7 +588,7 @@ subdivide_depth = 0
 [sub_resource type="BoxShape3D" id="S_Shelter_710"]
 size = Vector3(8.6, 7.7, 10.5)
 
-[node name="NellsKitchen" type="Node3D"]
+[node name="NellsKitchen" type="Node3D" groups=["cheap_shadow_room"]]
 
 [node name="Room" type="StaticBody3D" parent="." groups=["walkable"]]
 
@@ -2793,7 +2793,7 @@ normal_fade = 0.55
 upper_fade = 0.25
 lower_fade = 0.25
 
-[node name="Lamp" type="OmniLight3D" parent="."]
+[node name="Lamp" type="OmniLight3D" parent="." groups=["second_shadow"]]
 position = Vector3(0.62, 2.45, 0.12)
 light_color = Color(1, 0.854902, 0.666667, 1)
 light_energy = 1.18

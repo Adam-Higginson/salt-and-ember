@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bwd5yxqtbxme3"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/lantern_bend.tscn" id="LanternBend"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/barley_field.glb" id="BarleyField"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/kitchen_field.glb" id="KitchenField"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/back_landing.tscn" id="BackLanding"]
@@ -1110,6 +1111,9 @@ transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33
 [node name="Jetty" parent="." unique_id=1906040218 instance=ExtResource("35_ivbcy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 0, 9.5)
 
+[node name="LanternBend" parent="." instance=ExtResource("LanternBend")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 32.3, 53)
+
 [node name="Lamps" type="Node3D" parent="." unique_id=513597139]
 
 [node name="Lamp1" parent="Lamps" unique_id=1903865588 groups=["lamp"] instance=ExtResource("36_dk5hf")]
@@ -1156,7 +1160,7 @@ transform = Transform3D(0.9064482, 0, -0.42231706, 0, 1, 0, 0.42231706, 0, 0.906
 transform = Transform3D(-0.83886987, 0, -0.5443321, 0, 1, 0, 0.5443321, 0, -0.83886987, -6.8, 32.24, 53.2)
 
 [node name="Lamp15" parent="Lamps" unique_id=1672040624 groups=["lamp"] instance=ExtResource("36_dk5hf")]
-transform = Transform3D(-0.64284277, 0, -0.7659981, 0, 1, 0, 0.7659981, 0, -0.64284277, -14.5, 34.5, 57.5)
+transform = Transform3D(-0.64284277, 0, -0.7659981, 0, 1, 0, 0.7659981, 0, -0.64284277, -14.5, 34.44, 57.5)
 
 [node name="Lamp16" parent="Lamps" unique_id=2064033510 groups=["lamp"] instance=ExtResource("36_dk5hf")]
 transform = Transform3D(-0.6948445, 0, 0.71916, 0, 1, 0, -0.71916, 0, -0.6948445, 9.1, 25.8, 42)
