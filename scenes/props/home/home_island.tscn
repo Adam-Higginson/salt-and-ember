@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bwd5yxqtbxme3"]
 
+[ext_resource type="PackedScene" path="res://scenes/props/home/headlands.tscn" id="Headlands"]
 [ext_resource type="PackedScene" path="res://scenes/props/home/lantern_bend.tscn" id="LanternBend"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/barley_field.glb" id="BarleyField"]
 [ext_resource type="PackedScene" path="res://assets/placeholder/crops/kitchen_field.glb" id="KitchenField"]
@@ -1110,6 +1111,8 @@ transform = Transform3D(0.5145, 0, 0.8575, 0, 1, 0, -0.8575, 0, 0.5145, 16.7, 33
 
 [node name="Jetty" parent="." unique_id=1906040218 instance=ExtResource("35_ivbcy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.8, 0, 9.5)
+
+[node name="Headlands" parent="." instance=ExtResource("Headlands")]
 
 [node name="LanternBend" parent="." instance=ExtResource("LanternBend")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 32.3, 53)
