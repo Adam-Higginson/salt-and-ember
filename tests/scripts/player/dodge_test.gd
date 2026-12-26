@@ -118,6 +118,78 @@ func test_walking_without_lock_on_interact_rolls() -> void:
 	assert_float(player.global_position.x).is_less(-2.5)
 
 
+func test_every_dodge_flows_into_walking_if_the_stick_is_held() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	await hold(runner, "move_left")
+	for move: DodgeMove in [Dodge.SIDEHOP, Dodge.BACKFLIP, Dodge.ROLL]:
+		await physics_ticks(runner, 20)
+		assert_bool(player.dodge(move, Vector3.LEFT)).is_true()
+		await _until_dodge_ends(runner, player)
+		var pace: float = -player.velocity.x
+		assert_float(pace).is_greater(player.move_speed * 0.8)
+		# Its own pace, not the dodge's: rolling is no way to run faster.
+		assert_float(pace).is_less_equal(player.move_speed + 0.01)
+	await release(runner, "move_left")
+
+
+func test_a_roll_stops_if_the_stick_is_let_go() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	assert_bool(player.dodge(Dodge.ROLL, Vector3.LEFT)).is_true()
+	await _until_dodge_ends(runner, player)
+	await physics_ticks(runner, 1)
+
+	assert_float(absf(player.velocity.x)).is_less(0.1)
+
+
+func test_a_dodge_never_goes_faster_than_its_speed() -> void:
+	for step: int in 11:
+		assert_float(Dodge.ROLL.speed_at(step / 10.0, 99.0)).is_less_equal(Dodge.ROLL.speed)
+		assert_float(Dodge.SIDEHOP.speed_at(step / 10.0, 1.0)).is_equal(Dodge.SIDEHOP.speed)
+	assert_float(Dodge.ROLL.speed_at(1.0, 2.0)).is_equal_approx(2.0, 0.001)
+
+
+func test_a_jump_pressed_as_a_dodge_ends_is_made() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var jumps: Array[bool] = []
+	player.jumped.connect(func() -> void: jumps.append(true))
+	assert_bool(player.dodge(Dodge.ROLL, Vector3.LEFT)).is_true()
+	# Too soon: that press is lost.
+	await press(runner, "jump")
+	await physics_ticks(runner, 12)
+	assert_array(jumps).is_empty()
+	while player.dodge_progress() < player.dodge_move.break_from - 0.1:
+		await physics_ticks(runner, 1)
+	await press(runner, "jump")
+	await physics_ticks(runner, 10)
+
+	assert_int(jumps.size()).is_equal(1)
+
+
+func test_swinging_the_stick_breaks_off_the_end_of_a_roll_and_no_sooner() -> void:
+	var player: Player3D = new_player_3d_on_floor()
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	await hold(runner, "move_left")
+	assert_bool(player.dodge(Dodge.ROLL, Vector3.LEFT)).is_true()
+	await release(runner, "move_left")
+	await hold(runner, "move_right")
+	await physics_ticks(runner, 3)
+	assert_bool(player.is_dodging()).is_true()
+	var last: float = 0.0
+	while player.is_dodging():
+		last = player.dodge_progress()
+		await physics_ticks(runner, 1)
+	await release(runner, "move_right")
+
+	assert_float(last).is_between(Dodge.ROLL.break_from - 0.05, Dodge.ROLL.break_from + 0.1)
+
+
 func test_standing_still_without_lock_on_interact_does_nothing() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
@@ -404,3 +476,8 @@ func _lock_on_ahead(player: Player3D) -> void:
 	target.position = AHEAD
 	player.get_parent().add_child(target)
 	player.lock_target = target
+
+
+func _until_dodge_ends(runner: GdUnitSceneRunner, player: Player3D) -> void:
+	while player.is_dodging():
+		await physics_ticks(runner, 1)
