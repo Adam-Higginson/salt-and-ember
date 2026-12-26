@@ -1538,6 +1538,19 @@ func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() ->
 						"%s: %s leaves the spine as it finds it" % [path, move]).is_true()
 
 
+# A shape made on one hand puts another's thumb through its fingers.
+func test_each_twin_closes_a_hand_of_their_own_on_the_knife() -> void:
+	var boy: CharacterParts = load("res://data/characters/cast/twin_boy.tres")
+	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres")
+	assert_str(boy.knife_hand).is_not_equal(girl.knife_hand)
+	for parts: CharacterParts in [boy, girl]:
+		assert_bool(ArmReach.LAYERS.has_animation(parts.knife_hand)).is_true()
+		var shape: Animation = ArmReach.LAYERS.get_animation(parts.knife_hand)
+		for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+			assert_int(shape.find_track(NodePath("Skeleton3D:Right%sDistal" % finger),
+					Animation.TYPE_ROTATION_3D)).is_greater_equal(0)
+
+
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
 	for key: StringName in ArmReach.LAYERS.get_animation_list():
 		var clip: Animation = ArmReach.LAYERS.get_animation(key)

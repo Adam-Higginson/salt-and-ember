@@ -695,7 +695,7 @@ func _shape_hands(delta: float) -> void:
 	var knife: bool = _duellist.knife.visible
 	var right: StringName = &""
 	if open and knife and (free or not _clip_moves("Right")):
-		right = &"knife"
+		right = _whole_parts.knife_hand if _whole_parts != null else &"knife"
 	elif free:
 		right = &"rest_Right"
 	var held: StringName = &""
@@ -1354,6 +1354,13 @@ func palm_contact(left: bool) -> Vector3:
 	var axes: Basis = at.basis.orthonormalized() * _hand_fixes[hand]
 	return axes.inverse() * (knuckle - at.origin) \
 			+ Vector3(0.019 if left else -0.019, -0.016, -0.006)
+
+
+## Where the middle of the knife's handle lies in the right hand's space, closed on as
+## this body's own hand does. Zero for a figure without fingers.
+func knife_contact() -> Vector3:
+	var palm: Vector3 = palm_contact(false)
+	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.knife_seat
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and

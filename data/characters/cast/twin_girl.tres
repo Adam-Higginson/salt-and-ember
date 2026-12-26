@@ -330,6 +330,8 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Sitting_Idle": "Animation"
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Roll", "Jump_Start", "NinjaJump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
+knife_hand = &"knife_girl"
+knife_seat = Vector3(-0.0149, -0.0066, 0)
 whole_loose_hair = AABB(0.06, 0.95, -0.08, 0.16, 0.2, 0.15)
 hair_chains = Array[ExtResource("5_hair")]([SubResource("Hair_wisp_left"), SubResource("Hair_wisp_right"), SubResource("Hair_fringe"), SubResource("Hair_back"), SubResource("Hair_tuft"), SubResource("Hair_crown_1"), SubResource("Hair_crown_2"), SubResource("Hair_crown_3"), SubResource("Hair_crown_4"), SubResource("Hair_crown_5"), SubResource("Hair_crown_6"), SubResource("Hair_crown_7"), SubResource("Hair_crown_8"), SubResource("Hair_crown_9"), SubResource("Hair_crown_10"), SubResource("Hair_crown_11"), SubResource("Hair_crown_12")])
 hair_skull_centre = Vector3(0, 1.24, -0.005)
