@@ -670,12 +670,14 @@ func needs_onion() -> bool:
 		if player.toolbar.has_item(id):
 			return false
 	var found: Array[StringName] = []
-	if chopping_board.slot.get_item() != null:
-		found.append(chopping_board.slot.get_item().item.id)
-	var pot: ItemInstance = hob.slot.get_item()
-	if pot != null and pot.is_vessel():
-		for food: ItemInstance in pot.contents.get_contents():
-			found.append(food.item.id)
+	# The board is a vessel too: an onion put down there is in its contents.
+	for held: ItemInstance in [chopping_board.slot.get_item(), hob.slot.get_item()]:
+		if held == null:
+			continue
+		found.append(held.item.id)
+		if held.is_vessel():
+			for food: ItemInstance in held.contents.get_contents():
+				found.append(food.item.id)
 	return not found.any(func(id: StringName) -> bool:
 			return id in ONIONS or id == &"tomato_soup" or id == &"spicy_tomato_soup")
 

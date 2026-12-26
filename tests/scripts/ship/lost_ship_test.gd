@@ -216,6 +216,12 @@ func test_stuck_without_an_onion_he_knows_to_say_where_one_is() -> void:
 	assert_bool(film.needs_onion()).is_true()
 	film.player.arms.add(_some(&"onion"))
 	assert_bool(film.needs_onion()).is_false()
+	# Put down on the chopping board it is still an onion you have.
+	film.player.arms.take_top()
+	assert_bool(film.needs_onion()).is_true()
+	var board: ItemInstance = film.chopping_board.slot.get_item()
+	board.contents.add_item(_some(&"onion"))
+	assert_bool(film.needs_onion()).is_false()
 
 
 func test_each_way_to_an_onion_can_be_reached_and_neither_crowds_the_board() -> void:
