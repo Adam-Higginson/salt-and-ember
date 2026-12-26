@@ -55,6 +55,16 @@ func test_the_net_gets_what_the_ring_showed_and_the_splash_scatters_the_rest() -
 	assert_int(_shoal.near(net.spot(), NetFishing.SWEEP)).is_equal(0)
 
 
+func test_a_low_camera_doesnt_stretch_the_nets_reach() -> void:
+	await _start()
+	var fish: Vector3 = _shoal.middle()
+	# A ring well short of them, seen from so low that they show against it.
+	var ring: Vector3 = Vector3(fish.x, _cove.surface(fish).y + NetFishing.RING_LIFT, fish.z + 5.0)
+	var eye: Vector3 = ring + (ring - fish) * 0.5
+	eye.y = ring.y + (ring.y - fish.y) * 0.5
+	assert_array(_shoal.seen_in(eye, ring, NetFishing.SWEEP)).is_empty()
+
+
 func test_on_a_pad_the_right_trigger_holds_the_net_out_and_scoops() -> void:
 	await _start()
 	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing

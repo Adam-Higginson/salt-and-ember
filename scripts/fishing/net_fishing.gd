@@ -184,8 +184,10 @@ func _put_away() -> void:
 			_reselect = slot
 			_reselect_in = 3
 		else:
+			# Fanned out, so a big catch doesn't land in one heap.
+			var way: Vector3 = _ashore().rotated(Vector3.UP, (i % 7 - 3) * 0.3)
 			ThrownFood.throw(player.get_parent(), player.global_position + Vector3.UP * 0.9,
-					_ashore() * 1.6, fish)
+					way * (1.6 + 0.4 * floorf(i / 7.0)), fish)
 	_caught = 0
 
 
@@ -197,6 +199,10 @@ func _ashore() -> Vector3:
 
 func _drop() -> void:
 	is_ready = false
+	# Nothing stays lit once it's down, whatever is in hand now.
+	if _swing < 0.0:
+		for shoal: Shoal in _shoals():
+			shoal.light([] as Array[int])
 
 
 func _shoals() -> Array[Shoal]:
