@@ -25,6 +25,10 @@ enum Mood {
 	WALK,
 }
 
+## A job done on the knees has moves of its own for getting down to it and up
+## again: clips with its name and these on the end.
+const DOWN_TO_IT: String = "_Down"
+const UP_AGAIN: String = "_Up"
 ## How many of their own lines go by before a quiet speaker moves again.
 const GESTURE_LINES: int = 4
 
@@ -92,6 +96,10 @@ var _pose_token: int = 0
 ## The clip a pose is playing, and how it looped before the pose.
 var _directed_clip: Animation = null
 var _directed_loop: Animation.LoopMode = Animation.LOOP_NONE
+## The job they're down on their knees at, or &"" on their feet, and which pose
+## is them getting down or up.
+var _down_at: StringName = &""
+var _own_move: int = -1
 
 
 func _ready() -> void:
@@ -216,6 +224,20 @@ func _set_mood(to: Mood) -> void:
 	_show()
 
 
+## Whether they're down on their knees at a job, or getting there.
+func is_down() -> bool:
+	return _down_at != &""
+
+
+## Puts them on their feet at once, idling in [param clip], with no getting up:
+## for somebody the story has just moved somewhere else.
+func start_standing(clip: StringName) -> void:
+	idle_animation = clip
+	_down_at = &""
+	if _directed and _pose_token == _own_move:
+		release_pose()
+
+
 ## Plays [param clip] once (a drink), then goes back to what was playing.
 ## Returns how long it takes, in seconds, or 0 if the model hasn't got it.
 func play_once(clip: StringName) -> float:
@@ -235,9 +257,10 @@ func play_once(clip: StringName) -> float:
 ## [method direct] is called again or [method release_pose], whatever the
 ## conversation says. Returns whether the model has that clip to play.
 func direct(clip: StringName, mode: StringName = &"") -> bool:
+	if not _has(clip):
+		return false
+	_down_at = &""
 	if character != null:
-		if clip == &"" or character.clip_length(clip) <= 0.0:
-			return false
 		_directed = true
 		_pose_token += 1
 		if mode == &"" or mode == &"once":
@@ -246,8 +269,6 @@ func direct(clip: StringName, mode: StringName = &"") -> bool:
 				if token == _pose_token:
 					release_pose())
 		return character.direct(clip, mode)
-	if _animator == null or clip == &"" or not _animator.has_animation(clip):
-		return false
 	_restore_loop()
 	var played: Animation = _animator.get_animation(clip)
 	# The clip is shared with the idle and the talks, so its own looping is
@@ -300,10 +321,45 @@ func _restore_loop() -> void:
 
 func _show() -> void:
 	_mood = Mood.WALK if _walking else _talk_mood
+	if not _directed and _gets_down_or_up():
+		return
 	if character != null:
 		_show_character()
 		return
 	_play(blend_seconds)
+
+
+# Down on their knees for a job that has a way down to it, and up again before they
+# do anything else. Returns whether they're on their way: that ends in _show again.
+func _gets_down_or_up() -> bool:
+	if _mood == Mood.WALK:
+		_down_at = &""
+		return false
+	var job: StringName = idle_animation if _mood == Mood.IDLE else &""
+	if job == _down_at:
+		return false
+	var up: StringName = StringName(String(_down_at) + UP_AGAIN)
+	var down: StringName = StringName(String(job) + DOWN_TO_IT)
+	if character != null:
+		character.walks = false
+	if _down_at != &"":
+		if direct(up):
+			_own_move = _pose_token
+			return true
+		_down_at = &""
+	if direct(down):
+		_down_at = job
+		_own_move = _pose_token
+		return true
+	return false
+
+
+func _has(clip: StringName) -> bool:
+	if clip == &"":
+		return false
+	if character != null:
+		return character.clip_length(clip) > 0.0
+	return _animator != null and _animator.has_animation(clip)
 
 
 # Has the [member character] do what they're doing now. Walking and idling

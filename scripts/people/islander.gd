@@ -146,6 +146,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	# Hidden, or gone indoors: what they held mustn't hang where they were.
 	if what == NOTIFICATION_DISABLED and is_node_ready():
+		if animator != null:
+			animator.start_standing(home_animation)
 		_let_go()
 
 
@@ -216,6 +218,8 @@ func send_home() -> void:
 func start_over(on_round: bool = true) -> void:
 	if walker != null:
 		walker.stop()
+	if animator != null:
+		animator.start_standing(home_animation)
 	_let_go()
 	_resting = not on_round
 	_to = null
@@ -277,6 +281,11 @@ func _go_round() -> bool:
 	if next == _at:
 		# Nowhere to be just now: stay, and look again in a while.
 		_wait = retry_seconds
+		return false
+	if animator != null and animator.is_down():
+		# Off their knees first. They go as soon as they're up, as after any gesture.
+		_show(home_animation)
+		_wait = 0.0
 		return false
 	if _at != null and _prop != null and _at.puts_down == _prop:
 		_busy = true
