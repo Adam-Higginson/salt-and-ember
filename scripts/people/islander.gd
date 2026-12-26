@@ -40,8 +40,17 @@ const GROUP: StringName = &"islanders"
 const PLAYER_CLOSE: float = 2.2
 ## How near a stop somebody else has to be for it to be taken, in metres.
 const ELBOW_ROOM: float = 0.8
-## The lean that goes with picking something up or putting it back.
+## What the body does to pick something up or put it back, by how high its handle is: a
+## share of how high their hips are. Each with the seconds it takes to get there, which is
+## when the hand has to (tools/anim/react/reach_clips.py, tools/anim/island_clips.py).
 const LEAN: StringName = &"Take_Up"
+const STOOP: StringName = &"Stoop"
+const REACH: StringName = &"Reach"
+const LOW: float = 0.85
+const HIGH: float = 1.05
+const GETS_THERE: Dictionary[StringName, float] = {LEAN: 0.45, STOOP: 0.76, REACH: 0.5}
+## They face a thing before they reach for it, to within this, in radians.
+const FACED: float = 0.05
 ## How long they take to straighten up once a thing is back, in seconds.
 const STRAIGHTEN: float = 0.4
 ## Nearer than this, with nothing in the way, they go straight there rather than
@@ -105,6 +114,9 @@ var _to: IslanderStop = null
 ## back: they stay until that's done.
 var _prop: HeldProp = null
 var _busy: bool = false
+## What they'll do once they've turned to [member _about], a place in the world.
+var _next_move: Callable = Callable()
+var _about: Vector3 = Vector3.ZERO
 ## The hand resting on something fixed at this stop.
 var _steady: HandClasp = null
 ## Whether a cutscene has them, and whether they're keeping off their round.
@@ -144,6 +156,9 @@ func _physics_process(delta: float) -> void:
 	_stood_down = false
 	_mind_the_hand()
 	if _place == Place.TO_ERRAND or _place == Place.TO_HOME:
+		return
+	if _next_move.is_valid():
+		_turn_to_it()
 		return
 	if _busy or _resting:
 		return
@@ -264,10 +279,7 @@ func _go_round() -> bool:
 		_busy = true
 		if animator != null:
 			animator.set_idle(home_animation)
-			animator.play_once(LEAN)
-		if not _prop.returned.is_connected(_on_put_back):
-			_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
-		_prop.put_back(_at.puts_at)
+		_face_then(_prop.handle_at_rest(_at.puts_at), _put_back)
 		return true
 	_take_hand_away(STEADY_SECONDS)
 	_arrived = false
@@ -281,9 +293,19 @@ func _go_round() -> bool:
 	return _walk(next.global_position, -next.global_basis.z)
 
 
+func _put_back() -> void:
+	if _prop == null or _at == null:
+		_busy = false
+		return
+	if not _prop.returned.is_connected(_on_put_back):
+		_prop.returned.connect(_on_put_back, CONNECT_ONE_SHOT)
+	_prop.put_back(_at.puts_at, _go_down_to(_prop.handle_at_rest(_at.puts_at)))
+
+
 func _on_put_back() -> void:
 	_prop = null
 	_busy = false
+	crewmate.rest()
 	# Upright again before they walk, or they'd slide off still bent over.
 	_wait = STRAIGHTEN
 
@@ -402,16 +424,65 @@ func _start_work() -> void:
 	_show(home_animation)
 	# A body with no fingers can't hold it, so they don't mime the work either.
 	# Nor can they reach it if it was dropped somewhere else.
-	if not _is_in_reach(_at.takes) or not _at.takes.take(animator.character):
+	if not _is_in_reach(_at.takes) or animator.character.finger_bones().is_empty():
 		return
-	_prop = _at.takes
 	_busy = true
-	animator.play_once(LEAN)
+	_face_then(_at.takes.handle_at_rest(), _pick_up)
+
+
+func _pick_up() -> void:
+	var thing: HeldProp = _at.takes if _at != null else null
+	if thing == null or thing.is_held():
+		_busy = false
+		crewmate.rest()
+		return
+	thing.take(animator.character, _go_down_to(thing.handle_at_rest()))
+	_prop = thing
 	_prop.taken.connect(_on_taken, CONNECT_ONE_SHOT)
+
+
+# Has them turn to [param point] (world), then do [param next].
+func _face_then(point: Vector3, next: Callable) -> void:
+	_about = point
+	_next_move = next
+
+
+func _turn_to_it() -> void:
+	if _is_talking():
+		return
+	var before: float = crewmate.facing
+	var turns: int = crewmate.turns
+	crewmate.face_towards(_about)
+	if absf(angle_difference(before, crewmate.facing)) < 0.001:
+		crewmate.turns = turns
+	if crewmate.has_turned(FACED):
+		var next: Callable = _next_move
+		_next_move = Callable()
+		next.call()
+
+
+## What the body does for a handle [param high] up, a share of the hips' height.
+static func way_down_to(high: float) -> StringName:
+	return STOOP if high < LOW else (REACH if high > HIGH else LEAN)
+
+
+# Goes down, or leans in, to a handle at [param point] (world). Returns the seconds until
+# the hand can be there.
+func _go_down_to(point: Vector3) -> float:
+	var body: CharacterModel = animator.character if animator != null else null
+	if body == null or body.skeleton == null:
+		return -1.0
+	var hips: float = body.skeleton.motion_scale * body.skeleton.global_basis.get_scale().y
+	var way: StringName = way_down_to((point.y - crewmate.global_position.y) / maxf(hips, 0.1))
+	if body.clip_length(way) <= 0.0:
+		way = LEAN
+	animator.play_once(way)
+	return GETS_THERE[way]
 
 
 func _on_taken() -> void:
 	_busy = false
+	crewmate.rest()
 	if _at == null:
 		return
 	if _at.animation != &"" and _prop != null:
@@ -428,7 +499,10 @@ func _is_in_reach(prop: HeldProp) -> bool:
 # Lets go of anything at once and stops work: a cutscene wants them, or they're
 # sent home. Their round goes on from the next stop when they're free.
 func _let_go() -> void:
+	if _busy:
+		crewmate.rest()
 	_busy = false
+	_next_move = Callable()
 	_take_hand_away(0.0)
 	var held: HeldProp = _prop
 	_prop = null
