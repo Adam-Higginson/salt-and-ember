@@ -35,6 +35,7 @@ func _process(delta: float) -> void:
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	add_to_group(InputGlyphs.USERS)
 
 

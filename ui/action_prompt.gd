@@ -38,6 +38,7 @@ var _player: Player3D = null
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	_journal_line.theme_type_variation = &"HudLabel"
 	add_child(_journal_line)
 	_journal_line.hide()

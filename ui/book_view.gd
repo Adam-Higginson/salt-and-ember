@@ -88,6 +88,7 @@ var _held: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	add_to_group(GROUP)
 	add_to_group(InputGlyphs.USERS)
 	_scan = TextureRect.new()

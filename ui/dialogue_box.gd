@@ -79,7 +79,7 @@ func _ready() -> void:
 	add_child(_beeps)
 	letter_typed.connect(_beeps.on_letter)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	InputGlyphs.smooth(self)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_name.clip_text = true
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

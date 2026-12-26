@@ -18,6 +18,7 @@ var _hold: float = 0.0
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 

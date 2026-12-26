@@ -160,3 +160,15 @@ func test_old_releases_and_idle_motion_do_not_change_the_active_controls() -> vo
 	pad.pressed = false
 	InputGlyphs.note(pad)
 	assert_int(InputGlyphs.device()).is_equal(InputGlyphs.Device.KEYBOARD_MOUSE)
+
+
+## The project draws textures unsmoothed, which would leave the pictures ragged.
+func test_a_screen_of_buttons_draws_them_smoothed() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	auto_free(layer)
+	var words: Label = Label.new()
+	layer.add_child(words)
+
+	InputGlyphs.smooth(layer)
+
+	assert_int(words.texture_filter).is_equal(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS)

@@ -250,6 +250,18 @@ static func name_of(action: StringName, keys_only: bool = false) -> String:
 	return name_on(action, _device, keys_only)
 
 
+## Has [param node] draw its words with the button pictures smoothed: the project
+## draws textures unsmoothed, which leaves a shrunken picture's lines ragged. A
+## canvas layer has no drawing of its own, so there its children are told.
+static func smooth(node: Node) -> void:
+	var item: CanvasItem = node as CanvasItem
+	if item != null:
+		item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		return
+	for child: Node in node.get_children():
+		smooth(child)
+
+
 ## The name of a controller's button, for the family in hand.
 static func pad_name(button: JoyButton) -> String:
 	var names: Dictionary[int, String] = _XBOX

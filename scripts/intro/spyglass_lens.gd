@@ -18,6 +18,7 @@ var _hint: Label = Label.new()
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_last_view = _camera.global_basis

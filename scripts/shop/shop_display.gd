@@ -88,6 +88,7 @@ func _ready() -> void:
 	layer = 15
 	hide()
 	_dress()
+	InputGlyphs.smooth(self)
 
 
 ## Lays out what [param counter] has left to sell, remembered in

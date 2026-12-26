@@ -50,6 +50,7 @@ func _ready() -> void:
 	# It may have been raised before it was in the tree.
 	_place()
 	hide()
+	InputGlyphs.smooth(self)
 
 
 ## Shows [param words] after a moment. With [param names_interact], the

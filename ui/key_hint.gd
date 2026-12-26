@@ -92,6 +92,7 @@ static func width_of(key: String, words: String) -> float:
 ## Draws a keycap (if [param key] isn't empty) and [param words], from [param top].
 static func draw_row(on: CanvasItem, box: StyleBox, top: Vector2, key: String,
 		words: String) -> void:
+	InputGlyphs.smooth(on)
 	var font: Font = HearthUI.BODY
 	var left: float = top.x
 	if not key.is_empty():

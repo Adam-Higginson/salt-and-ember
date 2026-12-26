@@ -100,6 +100,7 @@ func begin() -> void:
 	add_child(canvas)
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	InputGlyphs.smooth(canvas)
 	canvas.draw.connect(_paint)
 	dip = AudioStreamPlayer.new()
 	add_child(dip)

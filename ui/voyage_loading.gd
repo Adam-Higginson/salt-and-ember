@@ -78,6 +78,9 @@ func settle() -> void:
 
 
 func _draw() -> void:
+	# Only the retry words hold a button's picture, so only they need smoothing.
+	if failed:
+		InputGlyphs.smooth(self)
 	var caption: String = "Loading" if not failed else InputGlyphs.fill(
 			"Load failed · Press {button:ui_accept} to retry")
 	var baseline: Vector2 = Vector2(0, size.y * 0.84)

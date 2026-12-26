@@ -99,6 +99,7 @@ func _ready() -> void:
 	_system.desktop_requested.connect(_ask_to_leave.bind(false))
 	_confirm.confirmed.connect(func() -> void: _on_yes.call())
 	_confirm.cancelled.connect(_on_stayed)
+	InputGlyphs.smooth(self)
 
 
 ## Shows [param crafts] on the Crafts page: the game's own unless a test

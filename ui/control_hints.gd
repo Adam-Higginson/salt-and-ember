@@ -63,6 +63,7 @@ func _ready() -> void:
 	_ring.modulate.a = 0.0
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
+	InputGlyphs.smooth(self)
 
 
 func _input(event: InputEvent) -> void:

@@ -156,6 +156,7 @@ func _ready() -> void:
 	_chime.volume_db = -5.0
 	add_child(_chime)
 	_show()
+	InputGlyphs.smooth(self)
 
 
 func _process(delta: float) -> void:
