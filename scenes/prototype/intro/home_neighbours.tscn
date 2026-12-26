@@ -173,7 +173,7 @@ transform = Transform3D(-0.9134, 0, -0.4072, 0, 1, 0, 0.4072, 0, -0.9134, 15.13,
 editor_description = "Kit's round (#885): she mends the net with her needle, looks out over the wall, and comes back."
 
 [node name="MendNet" type="Marker3D" parent="KitRound" node_paths=PackedStringArray("takes", "puts_down")]
-transform = Transform3D(-0.9134, 0, -0.4072, 0, 1, 0, 0.4072, 0, -0.9134, 15.5, 1.62, 12.62)
+transform = Transform3D(-0.9134, 0, -0.4072, 0, 1, 0, 0.4072, 0, -0.9134, 15.549, 1.62, 12.73)
 script = ExtResource("30_stop")
 animation = &"Mend_Net"
 seconds = Vector2(18, 28)
@@ -405,9 +405,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -25.4, 25.18, 55.95)
 editor_description = "Tess's round (#885): she picks along the row of beans, moving her basket as she goes. In the evening she looks down to the quay, where Dot is playing. Only while she's at the beans (Landing)."
 
 [node name="PickHere" type="Marker3D" parent="TessRound"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.4, 25.18, 55.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -22.4, 25.18, 55.35)
 script = ExtResource("30_stop")
-animation = &"Farm_Harvest"
+animation = &"Pick_Beans"
 seconds = Vector2(10, 15)
 when = &"not home_work_done"
 
@@ -427,9 +427,9 @@ puts_down = NodePath("../../BeanBasket")
 puts_at = NodePath("../../BasketAtTheEnd")
 
 [node name="PickThere" type="Marker3D" parent="TessRound"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.9, 25.18, 55.45)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -24.9, 25.18, 55.35)
 script = ExtResource("30_stop")
-animation = &"Farm_Harvest"
+animation = &"Pick_Beans"
 seconds = Vector2(10, 15)
 when = &"not home_work_done"
 

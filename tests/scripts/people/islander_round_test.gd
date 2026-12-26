@@ -4,6 +4,10 @@ extends GameTestSuite
 ## as people pass.
 
 const ISLANDER: PackedScene = preload("res://scenes/prototype/people/islander.tscn")
+const VILLAGE: Array[PackedScene] = [
+	preload("res://scenes/prototype/intro/home_neighbours.tscn"),
+	preload("res://scenes/prototype/intro/home_islanders.tscn"),
+]
 const HOME: Vector3 = Vector3(0, 0, -3)
 const NEAR: Vector3 = Vector3(0.1, 0.1, 0.1)
 
@@ -192,6 +196,29 @@ func test_they_go_down_to_low_things_and_lean_in_to_high_ones() -> void:
 	assert_str(Islander.way_down_to(1.3)).is_equal(Islander.REACH)
 	for way: StringName in [Islander.STOOP, Islander.LEAN, Islander.REACH]:
 		assert_bool(Islander.GETS_THERE.has(way)).is_true()
+
+
+# A stop's job is only a name. One their cast file doesn't have leaves them standing idle.
+func test_every_job_on_a_round_is_a_move_that_person_has() -> void:
+	var jobs: int = 0
+	for scene: PackedScene in VILLAGE:
+		var village: Node = scene.instantiate()
+		auto_free(village)
+		for node: Node in village.find_children("*", "", true, false):
+			var routine: Islander = node as Islander
+			if routine == null or routine.stops == null:
+				continue
+			var person: Node = routine.get_parent()
+			var body: CharacterModel = person.get_node("Model/Character") as CharacterModel
+			for place: Node in routine.stops.get_children():
+				var stop: IslanderStop = place as IslanderStop
+				if stop == null or stop.animation == &"":
+					continue
+				jobs += 1
+				assert_bool(body.parts_override.whole_clips.has(stop.animation)) \
+						.override_failure_message("%s has no %s for %s" % [
+								person.name, stop.animation, stop.name]).is_true()
+	assert_int(jobs).is_greater(0)
 
 
 func test_somebody_still_coming_round_finishes_facing_what_they_reach_for() -> void:

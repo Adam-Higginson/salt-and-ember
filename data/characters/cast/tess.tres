@@ -43,7 +43,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
-&"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
+&"Pick_Beans": "res://assets/third_party/characters/islanders/clips/Pick_Beans.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
