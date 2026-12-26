@@ -45,6 +45,25 @@ func test_every_picture_has_its_own_words_and_only_its_own() -> void:
 	assert_array(read).not_contains([false])
 
 
+func test_the_picture_changes_without_waiting_for_a_redraw() -> void:
+	_build()
+	var runner: GdUnitSceneRunner = scene_runner(_player.get_parent())
+	await physics_ticks(runner, 2)
+	_stage.open(true)
+	var screen: TextureRect = _legend.get_node(^"Frame/Picture/Screen") as TextureRect
+	var turn: ShaderMaterial = screen.material as ShaderMaterial
+	_legend.time = _legend.starts[0] + 1.0
+	var drawn: Texture2D = screen.texture
+	assert_object(drawn).is_not_null()
+	for i: int in _legend.starts.size():
+		# Once it has fully come.
+		_legend.time = _legend.starts[i] + Legend.TURN_SECONDS[i] + 0.1
+		var page: SubViewport = _legend.get_node(^"Pages").get_child(i) as SubViewport
+		assert_object(turn.get_shader_parameter(&"showing")).is_same(page.get_texture())
+		# Swapping this one shows nothing new until the next redraw.
+		assert_object(screen.texture).is_same(drawn)
+
+
 func test_every_picture_starts_its_own_sound_as_it_comes() -> void:
 	_build()
 	var clip: Animation = _clips.get_animation(CLIP)

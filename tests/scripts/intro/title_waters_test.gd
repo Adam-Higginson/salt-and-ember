@@ -55,6 +55,15 @@ func test_it_holds_the_title_over_a_quiet_sea_with_the_island_beyond() -> void:
 			(waters.get_node(^"HomeCentre") as Node3D).global_position)).is_greater(170.0)
 
 
+func test_the_scene_has_the_painted_logo_without_the_title_menu() -> void:
+	# The film plays in a home waters of its own, which the menu is never added to (#1052).
+	var logo: TextureRect = _waters().get_node_or_null(
+			^"Screen/OpeningTitle/Name/Logo") as TextureRect
+	assert_object(logo).is_not_null()
+	assert_object(logo.texture).is_same(VoyageMenu.LOGO)
+	assert_bool(logo.visible).is_true()
+
+
 func _waters() -> TitleWaters:
 	var waters: TitleWaters = TitleWaters.made_from(_home)
 	auto_free(waters)

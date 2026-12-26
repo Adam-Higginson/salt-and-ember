@@ -185,10 +185,7 @@ func _fit(rig: Skeleton3D, side: int, lift: Vector3, weight: float) -> void:
 	var length: float = clampf(along.length(), absf(upper - lower) + 0.0001,
 			upper + lower - 0.0001)
 	var axis: Vector3 = along.normalized()
-	var forward: Vector3 = (rig.global_basis.inverse() * -body.global_basis.z).normalized()
-	var bend: Vector3 = (knee - hip).slide(axis)
-	if bend.length() < upper * 0.12 or bend.dot(forward) < 0.0:
-		bend = forward.slide(axis)
+	var bend: Vector3 = _knee_way(rig, knee - hip, ankle.origin - hip, axis)
 	var reach: float = (upper * upper + length * length - lower * lower) / (2.0 * length)
 	var out: float = sqrt(maxf(0.0, upper * upper - reach * reach))
 	var target: Vector3 = hip + axis * reach + bend.normalized() * out
@@ -200,6 +197,16 @@ func _fit(rig: Skeleton3D, side: int, lift: Vector3, weight: float) -> void:
 	var turn: Quaternion = Quaternion.IDENTITY.slerp(Quaternion(local_up, surface), weight)
 	planted.basis = Basis(turn) * ankle.basis
 	rig.set_bone_global_pose(foot, planted)
+
+
+# Which way the knee goes once the leg lies along [param axis], from where the
+# clip has the [param knee] and the [param ankle], both from the hip.
+func _knee_way(rig: Skeleton3D, knee: Vector3, _ankle: Vector3, axis: Vector3) -> Vector3:
+	var forward: Vector3 = (rig.global_basis.inverse() * -body.global_basis.z).normalized()
+	var bend: Vector3 = knee.slide(axis)
+	if bend.length() < knee.length() * 0.12 or bend.dot(forward) < 0.0:
+		bend = forward.slide(axis)
+	return bend
 
 
 func _aim(rig: Skeleton3D, bone: int, child: int, target: Vector3) -> void:

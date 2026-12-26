@@ -110,6 +110,8 @@ var _ahead: SceneArt = null
 var _made: Node = null
 # Draws the overture from inside the island's build, and keeps the island unseen under it.
 var _behind: BuildWatch = null
+# When the overture began, and when what it hides was read, built and first drawn.
+var _times: PackedInt64Array = []
 
 
 func _ready() -> void:
@@ -401,11 +403,14 @@ func _begin_the_overture(home: PackedScene) -> void:
 	overture = Overture.new()
 	add_child(overture)
 	overture.begin()
+	_times = [Time.get_ticks_msec()]
+	# Put away by a long pause, the credit only comes back once the island is ready.
 	while not _rest_read or (_art != null and not _art.is_done()) \
-			or overture.part == &"credit":
+			or (overture.part == &"credit" and not overture.is_held):
 		if _art != null:
 			_panel.progress = lerpf(0.0, LOADED, _art.progress())
 		await get_tree().process_frame
+	_times.append(Time.get_ticks_msec())
 	beats = beats_from_the_first_film()
 	var set_up: Callable = beats[0].prepare
 	beats[0].prepare = func(root: Node) -> void:
@@ -634,6 +639,14 @@ func _play(beat: FlowBeat) -> void:
 		# it's in the tree, and the pictures must move through that too.
 		_behind.built()
 	if overture != null:
+		_times.append(Time.get_ticks_msec())
+		if overture.is_held:
+			# The loading painting is up, so the island's slow first frames go under it too.
+			get_tree().root.disable_3d = false
+			await FrameSettle.wait(get_tree())
+			if not is_inside_tree():
+				return
+		overture.go_on()
 		if not overture.is_over:
 			# The pictures cover all of it, so there's no more loading to show.
 			_loading.hide()
@@ -643,10 +656,13 @@ func _play(beat: FlowBeat) -> void:
 		# Its first frames are as long as building it, so it's drawn for the first time
 		# here: in the dark the legend ends in, or under the loading painting if the
 		# legend was skipped before the island was ready.
+		var slow: BuildWatch = _behind
 		_behind.settle()
 		_behind = null
 		_bring_the_sea_back(next)
+		var ended: int = Time.get_ticks_msec()
 		await FrameSettle.wait(get_tree())
+		_log_the_load(slow, Time.get_ticks_msec() - ended)
 		overture.queue_free()
 		overture = null
 	# What the scene uses, it holds by now. The rest can go.
@@ -692,6 +708,27 @@ func _read_ahead_of(beat: FlowBeat, place: Node) -> void:
 		waters.walk.rowed_out.connect(start, CONNECT_ONE_SHOT)
 	else:
 		start.call()
+
+
+# For a player's log: what a slow machine is, and what held it up (#1053).
+func _log_the_load(watch: BuildWatch, first_frames: int) -> void:
+	if _times.size() < 3:
+		return
+	var parts: Array[String] = watch.slow_parts.keys()
+	parts.sort_custom(func(a: String, b: String) -> bool:
+		return watch.slow_parts[a] > watch.slow_parts[b])
+	var slowest: PackedStringArray = []
+	for part: String in parts.slice(0, 8):
+		slowest.append("%s %.1f s" % [part, watch.slow_parts[part] / 1000.0])
+	print("Opening load: read %.1f s, built %.1f s, first frames %.1f s, slowest frame %.1f s" % [
+			(_times[1] - _times[0]) / 1000.0, (_times[2] - _times[1]) / 1000.0,
+			first_frames / 1000.0, watch.slowest_frame / 1000.0])
+	print("Opening load, pauses: ", "; ".join(overture.pauses))
+	print("Opening load, slowest parts: ", "; ".join(slowest))
+	var memory: int = OS.get_memory_info()["physical"]
+	print("Opening load, on: %s (%d threads), %s, %d MB of memory" % [OS.get_processor_name(),
+			OS.get_processor_count(), RenderingServer.get_video_adapter_name(),
+			memory / 1048576])
 
 
 # Moves the overture on, from inside the build, and the loading screen under it that

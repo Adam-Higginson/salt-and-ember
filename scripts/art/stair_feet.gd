@@ -17,6 +17,14 @@ const EASE: float = 7.0
 const STRAIGHT: float = 0.985
 ## How long the boots are kept flat as they turn round on a flight, in seconds.
 const PIVOT: float = 0.4
+## A knee nearly straight swings a long way for a hair more reach, and snaps. On
+## gentle flights, where a step reaches far down and ahead, a leg past the first
+## of these shares of its length only creeps towards the second.
+const EASY: float = 0.9
+const EASY_MOST: float = 0.97
+## And how straight a leg may be on a boot that's down, on a gentle flight: the
+## hips go down for the rest.
+const LANDING: float = 0.95
 ## How far the hips may sink for a foot that can't reach.
 const SINK: float = 0.14
 ## How many times longer a clip takes to blend in here: it's played as fast as
@@ -198,10 +206,41 @@ func _process_modification() -> void:
 	rig.set_bone_global_pose(hips, pelvis)
 	for side: int in 2:
 		var now: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
-		_fit(rig, side, ankles[side] - now, 0.0)
+		var goal: Vector3 = ankles[side]
+		# A boot that's down stays on its tread.
+		if gait.flight.steepness() < Gait.GENTLE and not gait.feet[side].down:
+			goal = _within_easy_reach(rig, side, goal)
+		_fit(rig, side, goal - now, 0.0)
 	if share < 1.0:
 		for i: int in bones.size():
 			rig.set_bone_pose(bones[i], before[i].interpolate_with(rig.get_bone_pose(bones[i]), share))
+
+
+# On a gentle flight the clip's leg may be a long way from where it's going: a
+# heel kicked up behind, for a tread below. The knee turns with the leg, or it's
+# left pointing out to the side.
+func _knee_way(rig: Skeleton3D, knee: Vector3, ankle: Vector3, axis: Vector3) -> Vector3:
+	if gait.flight.steepness() >= Gait.GENTLE or ankle.is_zero_approx():
+		return super(rig, knee, ankle, axis)
+	var was: Vector3 = ankle.normalized()
+	var bend: Vector3 = (Quaternion(was, axis) * knee.slide(was)).slide(axis)
+	# A straight leg's knee points nowhere much, so it leans towards the front.
+	var forward: Vector3 = (rig.global_basis.inverse() * -body.global_basis.z).slide(axis)
+	return bend + forward.normalized() * knee.length() * 0.12
+
+
+# [param ankle], drawn in towards the hip as the leg comes near its full length.
+func _within_easy_reach(rig: Skeleton3D, side: int, ankle: Vector3) -> Vector3:
+	var hip: Vector3 = rig.get_bone_global_pose(legs[side * 3]).origin
+	var knee: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 1]).origin
+	var shin: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
+	var leg: float = hip.distance_to(knee) + knee.distance_to(shin)
+	var far: float = hip.distance_to(ankle)
+	var easy: float = leg * EASY
+	if far <= easy:
+		return ankle
+	var room: float = leg * (EASY_MOST - EASY)
+	return hip.move_toward(ankle, easy + room * (1.0 - exp(-(far - easy) / room)))
 
 
 # The line from ankle to ball with the sole level, from that of the rest pose.
@@ -218,7 +257,8 @@ func _shortfall(rig: Skeleton3D, side: int, ankle: Vector3, up: Vector3) -> floa
 	var hip: Vector3 = rig.get_bone_global_pose(legs[side * 3]).origin
 	var knee: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 1]).origin
 	var shin: Vector3 = rig.get_bone_global_pose(legs[side * 3 + 2]).origin
-	var reach: float = (hip.distance_to(knee) + knee.distance_to(shin)) * STRAIGHT
+	var most: float = LANDING if gait.flight.steepness() < Gait.GENTLE else STRAIGHT
+	var reach: float = (hip.distance_to(knee) + knee.distance_to(shin)) * most
 	var gap: Vector3 = hip - ankle
 	var high: float = gap.dot(up)
 	var across: float = (gap - up * high).length()

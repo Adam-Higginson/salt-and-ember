@@ -457,6 +457,21 @@ func test_the_knife_and_pan_go_in_the_characters_hands() -> void:
 	assert_object(pan.get_parent()).is_same(model.left_hand)
 
 
+# A hand is put where the wrist is drawn. If the body it hangs from then moved it
+# along again, the knife would trail out of the fist on the run.
+func test_what_a_hand_holds_is_not_moved_again_with_the_running_body() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	scene_runner(player.get_parent())
+
+	# The twins' own bodies are whole ones, whose hands are made like this.
+	var hand: Node3D = model._whole_hand("Probe")
+	var lies: Vector3 = hand.global_position
+	player.global_position += Vector3.FORWARD
+	assert_vector(hand.global_position).is_equal_approx(lies, Vector3.ONE * 0.0001)
+	assert_bool(hand.is_physics_interpolated()).is_false()
+
+
 func test_without_a_character_they_stay_with_the_greybox() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
@@ -1521,6 +1536,19 @@ func test_every_clip_says_how_the_back_is_for_people_who_are_not_the_player() ->
 			if said.has("Chest"):
 				assert_bool(said.has("Spine")).override_failure_message(
 						"%s: %s leaves the spine as it finds it" % [path, move]).is_true()
+
+
+# A shape made on one hand puts another's thumb through its fingers.
+func test_each_twin_closes_a_hand_of_their_own_on_the_knife() -> void:
+	var boy: CharacterParts = load("res://data/characters/cast/twin_boy.tres")
+	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres")
+	assert_str(boy.knife_hand).is_not_equal(girl.knife_hand)
+	for parts: CharacterParts in [boy, girl]:
+		assert_bool(ArmReach.LAYERS.has_animation(parts.knife_hand)).is_true()
+		var shape: Animation = ArmReach.LAYERS.get_animation(parts.knife_hand)
+		for finger: String in ["Index", "Middle", "Ring", "Little", "Thumb"]:
+			assert_int(shape.find_track(NodePath("Skeleton3D:Right%sDistal" % finger),
+					Animation.TYPE_ROTATION_3D)).is_greater_equal(0)
 
 
 func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> void:
