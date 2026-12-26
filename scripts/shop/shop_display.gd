@@ -42,7 +42,6 @@ var _mouse: Input.MouseMode
 var _camera: Camera3D
 var _session: ShopSession
 var _selected: Node3D
-var _pad: bool = false
 var _stick: Vector2 = Vector2.ZERO
 var _stick_held: bool = false
 var _glow: StandardMaterial3D = StandardMaterial3D.new()
@@ -76,6 +75,7 @@ var _traded: bool = false
 
 
 func _ready() -> void:
+	add_to_group(InputGlyphs.USERS)
 	_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.albedo_color = Color(1.0, 0.77, 0.27, 0.45)
@@ -88,6 +88,7 @@ func _ready() -> void:
 	layer = 15
 	hide()
 	_dress()
+	InputGlyphs.smooth(self)
 
 
 ## Lays out what [param counter] has left to sell, remembered in
@@ -320,7 +321,7 @@ func _select(target: Node3D) -> void:
 	_highlight(false)
 	_selected = target
 	_highlight(true)
-	var leave: String = "[B] Leave" if _pad else "[Esc] Leave"
+	var leave: String = "%s Leave" % _back_name()
 	var good: ShopGood = _selected as ShopGood
 	var verb: String = ""
 	_marker.visible = _selected != null
@@ -333,7 +334,10 @@ func _select(target: Node3D) -> void:
 		verb = _keeper.prompt()
 	_actions.text = leave
 	if not verb.is_empty():
-		_actions.text = ("[X] %s     %s" if _pad else "[E / Click] %s     %s") % [verb, leave]
+		var press: String = InputGlyphs.name_of(&"interact", true)
+		if not InputGlyphs.on_pad():
+			press += " / " + InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT)
+		_actions.text = "%s %s     %s" % [press, verb, leave]
 	if _goods.is_empty():
 		_actions.text = "Sold out     " + _actions.text
 	_show_buttons()
@@ -352,15 +356,37 @@ func set_selling(on: bool) -> void:
 	_browse()
 
 
+func refresh_glyphs() -> void:
+	# A thing on its way back may already be off the shelf's list, as the one spice
+	# is once bought. Browsing names the buttons afresh when it lands.
+	if _session == null or (_inspecting and _returning):
+		return
+	if _inspecting:
+		# What was just said about the trade stays.
+		var said: String = _actions.text
+		if _selected is ShopGood:
+			_describe(_selected as ShopGood)
+		_actions.text = said
+	elif is_instance_valid(_selected):
+		_select(_selected)
+
+
+# The key or button that steps back: Esc, or the right-hand face button.
+func _back_name() -> String:
+	return InputGlyphs.name_of(&"back")
+
+
 func _show_buttons() -> void:
 	_accept.visible = _inspecting
 	_decline.visible = _inspecting
 	_sell.visible = not _inspecting and not _session.shop.wants.is_empty()
-	_decline.text = "%s Put back" % ("[B]" if _pad else "[Esc]")
+	_decline.text = "%s Put back" % _back_name()
 	var nothing: bool = _session.bids().is_empty()
 	_sell.disabled = nothing
+	var sell: String = InputGlyphs.pad_name(JOY_BUTTON_Y) if InputGlyphs.on_pad() \
+			else InputGlyphs.name_of(&"use_tool", true)
 	_sell.text = "You have nothing to sell here" if nothing else "%s %s" % [
-			"[Y]" if _pad else "[F]", "Back to the shop's goods" if _selling else "Sell"]
+			sell, "Back to the shop's goods" if _selling else "Sell"]
 
 
 static func _hit(button: Button, at: Vector2) -> bool:
@@ -403,10 +429,6 @@ func move_selection(direction: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton:
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
-		_pad = false
 	if _session == null:
 		return
 	var click: InputEventMouseButton = event as InputEventMouseButton
@@ -423,7 +445,7 @@ func _input(event: InputEvent) -> void:
 		if click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			_click(click.position)
 	elif (pad != null and pad.pressed and pad.button_index == JOY_BUTTON_Y) \
-			or (event is InputEventKey and event.is_action_pressed("use_tool")):
+			or (event is InputEventKey and PadPress.pressed(event, &"use_tool")):
 		set_selling(not _selling)
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		confirm()
@@ -435,7 +457,6 @@ func _input(event: InputEvent) -> void:
 		if _stick.length() < 0.35:
 			_stick_held = false
 		elif _stick.length() > 0.65 and not _stick_held:
-			_pad = true
 			_stick_held = true
 			move_selection(_stick)
 	elif not _inspecting:
@@ -533,7 +554,7 @@ func _inspect() -> void:
 func _describe(good: ShopGood) -> void:
 	var item: Item = good.item_file()
 	_caption.text = item.lore
-	var button: String = "[X] " if _pad else "[E] "
+	var button: String = "%s " % InputGlyphs.name_of(&"interact", true)
 	_actions.text = ""
 	_accept.disabled = false
 	if good.from_player:
@@ -543,9 +564,14 @@ func _describe(good: ShopGood) -> void:
 	else:
 		var offer: ShopSession.Offer = _offer(good.item)
 		_name.text = "%s    ·    %s" % [item.display_name, _coins(offer.row.price)]
+		var free: bool = offer.prepaid or offer.price == 0
 		if offer.prepaid:
 			_name.text += "  (already paid)"
-		_accept.text = button + ("Take it" if offer.prepaid else "Buy for %s" % _coins(offer.row.price))
+		elif free:
+			_name.text += "  (on the slate)"
+		elif offer.price < offer.row.price:
+			_name.text += "  (%s will do)" % _coins(offer.price)
+		_accept.text = button + ("Take it" if free else "Buy for %s" % _coins(offer.price))
 		_accept.disabled = not offer.affordable
 		if offer.sold_out():
 			_actions.text = "Sold out"

@@ -90,6 +90,25 @@ func test_a_conversation_freezes_the_round() -> void:
 	assert_float(_routine.wait_left).is_less(wait - 0.5)
 
 
+func test_finishing_with_a_thing_doesnt_turn_them_from_whoever_they_talk_to() -> void:
+	var runner: GdUnitSceneRunner = _build(true)
+	var conversation: Conversation = Conversation.find(_routine)
+	await physics_ticks(runner, 2)
+	_person.rotation.y = 2.0
+	var tree: DialogueTree = DialogueScript.parse("fisherman: Hm.\nfisherman: Busy.", &"test")
+	assert_bool(conversation.begin_tree(tree, _player, _person)).is_true()
+	var to_player: float = _person.facing
+	assert_float(absf(to_player)).is_greater(0.1)
+
+	_routine._on_taken()
+	assert_float(_person.facing).is_equal_approx(to_player, 0.001)
+	_routine._on_put_back()
+	assert_float(_person.facing).is_equal_approx(to_player, 0.001)
+
+	conversation.stop()
+	assert_float(_person.facing).is_equal_approx(0.0, 0.001)
+
+
 func test_a_stopped_walk_goes_back_to_try_again() -> void:
 	var runner: GdUnitSceneRunner = _build(true)
 	await physics_ticks(runner, 2)

@@ -284,7 +284,7 @@ func _started(tree: StringName) -> void:
 
 
 func _cue(command: StringName, args: PackedStringArray) -> void:
-	if command == &"walk" and args.has("nells_door"):
+	if command == &"walk" and args.has("nells_threshold"):
 		_swing(true)
 
 

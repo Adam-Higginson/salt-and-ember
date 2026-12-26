@@ -293,8 +293,8 @@ func _on_hooked() -> void:
 		waited += get_physics_process_delta_time()
 	_hooking = false
 	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = player.toolbar.get_item(index)
-		if held != null and held.item.id == THYME.id:
+		while player.toolbar.get_item(index) != null \
+				and player.toolbar.get_item(index).item.id == THYME.id:
 			player.toolbar.take_item(index)
 	_get_sprig(player, Conversation.find(self))
 

@@ -91,6 +91,8 @@ var _speaker: Crewmate = null
 var _cast: Dictionary[StringName, Node3D] = {}
 var _listeners: Dictionary[CharacterModel, Node3D] = {}
 var _last_voice: Node3D
+## Heads the script has turned itself, which no longer follow who's speaking.
+var _directed_heads: Dictionary[CharacterModel, bool] = {}
 var _selected: int = 0
 var _people: Catalog = Catalog.load_default()
 ## Whether what's under way was started with [method play].
@@ -507,7 +509,7 @@ func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside_text = text
 	_aside_speaker = speaker_id
 	if box != null:
-		box.show_line(_people.find_person(speaker_id), Game.with_name(text), true, false)
+		box.show_line(_people.find_person(speaker_id), Game.with_player_name(text), true, false)
 
 
 ## The hero (the player) as a [Person], for the name on what he says, or
@@ -662,6 +664,7 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	if _active or tree == null or not tree.has_section(from):
 		return false
 	_active = true
+	CrashTrail.note("talk %s %s" % [tree.id, from])
 	_cutscene = cutscene
 	_skippable = skippable
 	_skipping = false
@@ -715,7 +718,7 @@ func _on_line_shown(line: DialogueStep) -> void:
 	var speaker: Person = _people.find_person(line.speaker) if line.speaker != &"" else null
 	_aside = false
 	if box != null:
-		box.show_line(speaker, Game.with_name(line.text))
+		box.show_line(speaker, Game.with_player_name(line.text))
 	_follow_voice(line.speaker)
 	line_said.emit(speaker)
 
@@ -746,7 +749,7 @@ func _follow_voice(id: StringName) -> void:
 	if not is_instance_valid(voice) or voice == _last_voice:
 		return
 	for model: CharacterModel in _listeners:
-		if not is_instance_valid(model):
+		if not is_instance_valid(model) or _directed_heads.has(model):
 			continue
 		var target: Node3D = voice
 		if _listeners[model] == voice:
@@ -785,7 +788,7 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 		return
 	var options: PackedStringArray = PackedStringArray()
 	for choice: DialogueStep in choices:
-		options.append(Game.with_name(choice.text))
+		options.append(Game.with_player_name(choice.text))
 	# The replies are the hero's to say: his name, or none while he has none.
 	box.show_choices(options, hero())
 
@@ -798,7 +801,18 @@ func _on_cue(cue_name: StringName, args: PackedStringArray) -> void:
 	if _preview != null and not PREVIEW_CUES.has(cue_name):
 		skipped_cues.append(("%s %s" % [cue_name, " ".join(args)]).strip_edges())
 		return
+	if cue_name == &"watch" and not args.is_empty():
+		_leave_to_script(StringName(args[0]))
 	cue.emit(cue_name, args)
+
+
+# A look the script asks for stays until the talk ends (#1062).
+func _leave_to_script(id: StringName) -> void:
+	if not _cast.has(id):
+		return
+	for model: CharacterModel in _listeners:
+		if _listeners[model] == _cast[id]:
+			_directed_heads[model] = true
 
 
 # A fast-forward to a section (see rewind_to) ends as the script gets there,
@@ -821,10 +835,12 @@ func _on_finished() -> void:
 		return
 	_active = false
 	for model: CharacterModel in _listeners:
-		if is_instance_valid(model) and _cast.values().has(model.watch):
+		if is_instance_valid(model) \
+				and (_cast.values().has(model.watch) or _directed_heads.has(model)):
 			model.watch = null
 			model.turn_head(0.0, 0.3)
 	_listeners.clear()
+	_directed_heads.clear()
 	_cast.clear()
 	_last_voice = null
 	_holds.clear()
@@ -843,6 +859,7 @@ func _on_finished() -> void:
 	var was_preview: bool = _preview != null
 	var counts: bool = not was_preview and not _dropping
 	_preview = null
+	CrashTrail.note("talk over %s" % _tree_id)
 	if counts:
 		# And which parts were heard, so a quest can wait for one: talked.heron.news.
 		for heard: StringName in _runner.visited_sections():

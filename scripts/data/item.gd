@@ -47,13 +47,6 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 ## How far it is turned to stand on end when held up, in degrees. 0 for a
 ## thing that already stands upright, like a lamp.
 @export var hold_up_turn_degrees: float = 90.0
-## For something nobody is glad of ([code]@hold_up X uneasy[/code]), held by its handle in
-## your right fist: how far the middle of the handle is
-## up from its bottom, as a share of its height. 0 rests it between your palms.
-@export_range(0.0, 1.0) var hold_up_handle: float = 0.0
-## How far that handle lies off the model's middle line, towards the model's own +Y, as a
-## share of its length: a pan's handle is set up near its rim.
-@export var hold_up_handle_off: float = 0.0
 ## Turns it about the upright for the close-up, so a flat thing shows its face.
 @export var hold_up_yaw_degrees: float = 0.0
 ## Multiplies the model's colours: a fillet's model browned for the fried
@@ -75,6 +68,9 @@ enum FoodKind { NONE, FISH, SHELLFISH, MEAT, GREENS, DAIRY, BREAD, SWEET, SPICY 
 @export var both_hands: bool = false
 ## Whether it's held up in front in one hand, like a torch (smoking heather).
 @export var held_aloft: bool = false
+## Whether several can share a toolbar slot. Off for a thing a scene follows one
+## of (the lit heather), which would otherwise go missing under another.
+@export var stacks: bool = true
 ## Whether it's a liquid (water, soup): in a pot or bowl it's drawn as a
 ## surface filling it, not as a piece of food sitting in it (#207).
 @export var liquid: bool = false

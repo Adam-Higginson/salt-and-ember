@@ -5,9 +5,8 @@ extends RefCounted
 ## Owning it, and Clem having lit it at the gate. Flags, so both are saved.
 const OWNED: StringName = &"home_lamp"
 const LIT: StringName = &"home_lamp_lit"
-## The note on screen without one. Jo hands it over with the spice (#862), so
-## only a voyage from before that is ever sent for it.
-const OBJECTIVE: String = "Ask Jo at the store for a lamp."
+## The note on screen without one. It's bought at Jo's counter (#1063).
+const OBJECTIVE: String = "Buy a lamp at Jo's store."
 
 
 static func has_lamp(state: DialogueState) -> bool:

@@ -36,7 +36,7 @@ func _carried() -> int:
 	for index: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = _player.toolbar.get_item(index)
 		if held != null and held.item.id == &"blackberries":
-			count += 1
+			count += _player.toolbar.count(index)
 	for node: Node in get_tree().get_nodes_in_group(Pickup3D.GROUP):
 		var lying: Pickup3D = node as Pickup3D
 		if lying != null and lying.item != null and lying.item.item.id == &"blackberries":

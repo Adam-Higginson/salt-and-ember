@@ -63,6 +63,7 @@ var _style: Style = Style.SPEECH
 
 
 func _init() -> void:
+	InputGlyphs.smooth(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

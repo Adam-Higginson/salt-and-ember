@@ -266,10 +266,7 @@ func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
 	assert_int(counter.display.trade()).is_equal(ShopSession.Result.TOO_POOR)
 	assert_bool(player.toolbar.has_item(&"herring")).is_false()
 	counter.display.close()
-	var filler: Item = load("res://data/items/loaf.tres") as Item
-	while not player.toolbar.is_full():
-		if not player.toolbar.add(ItemInstance.new(filler)):
-			break
+	fill_toolbar(player.toolbar)
 	assert_bool(player.toolbar.is_full()).is_true()
 	Game.pockets.earn(counter.shop.row_for(&"herring").price)
 	assert_bool(counter.visit(player)).is_true()
@@ -423,6 +420,25 @@ func test_buying_sets_the_flags_the_evening_reads() -> void:
 	assert_bool(Game.dialogue.is_set(&"home_loaf")).is_true()
 	assert_bool(Game.dialogue.is_set(&"home_spent_coin")).is_true()
 	assert_int(Game.pockets.coins).is_equal(0)
+
+
+func test_with_the_crabs_spice_jo_says_why_she_has_none_once() -> void:
+	Game.dialogue.set_flag(&"home_family_supper")
+	Game.dialogue.set_flag(&"home_supper_spice")
+	Game.dialogue.set_flag(&"home_spice_from_crab")
+	var player: Player3D = place_player_3d(_runner, _counter().global_position)
+
+	assert_bool(_counter().visit(player)).is_true()
+
+	assert_bool(_walk.conversation.is_active()).is_true()
+	assert_str(String(_walk.conversation._runner.section())).is_equal("crabs_packet")
+	_walk.conversation.stop()
+	# Told is told, over a save and a load too, and there's none to buy.
+	Game.dialogue.restore(Game.dialogue.to_dict())
+	assert_bool(_counter().shop.has_errand(Game.dialogue)).is_false()
+	for offer: ShopSession.Offer in ShopSession.new(_counter().shop, Game.dialogue,
+			Game.pockets).offers():
+		assert_str(String(offer.row.item)).is_not_equal("spice_packet")
 
 
 func test_jo_can_be_talked_to_at_her_counter() -> void:

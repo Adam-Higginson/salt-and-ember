@@ -97,7 +97,7 @@ func test_a_controller_can_pour_with_its_first_push() -> void:
 	assert_float(wash.controls.tip()).is_equal(1.0)
 
 
-func test_pouring_it_away_starts_with_the_bucket_up_and_ends_when_it_is_empty() -> void:
+func test_pouring_it_away_starts_with_the_bucket_up_and_ends_once_it_is_poured() -> void:
 	var wash: Wash = _job()
 	wash.emptying = true
 	wash.dirt_before = 1.0
@@ -109,5 +109,17 @@ func test_pouring_it_away_starts_with_the_bucket_up_and_ends_when_it_is_empty() 
 	_tip(wash, 0.4)
 	assert_bool(wash.done).is_false()
 	_tip(wash, 10.0)
-	assert_float(wash.surface.kit.water).is_zero()
 	assert_bool(wash.done).is_true()
+
+
+# Tipped out in the river, it isn't done until it's been filled again (#1062).
+func test_the_bucket_comes_back_from_the_river_full_of_clean_water() -> void:
+	var wash: Wash = _job()
+	wash.emptying = true
+	wash.dirt_before = 1.0
+	_start(wash)
+	_tip(wash, 12.0)
+	assert_bool(wash.done).is_true()
+	assert_float(wash.surface.kit.water).is_equal(1.0)
+	assert_float(wash.surface.kit.dirt).is_equal(0.0)
+

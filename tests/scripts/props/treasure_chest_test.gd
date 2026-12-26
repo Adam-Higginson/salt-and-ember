@@ -103,8 +103,7 @@ func test_a_keepsake_survives_skipping_and_restoring_with_a_full_toolbar() -> vo
 	var runner: GdUnitSceneRunner = _build()
 	_chest.contents = null
 	_chest.keepsake = preload("res://data/keepsakes/voyage_journal.tres")
-	for i: int in Toolbar.SLOT_COUNT:
-		_player.toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_player.toolbar)
 	await physics_ticks(runner, 2)
 	assert_bool(_player.toolbar.is_full()).is_true()
 	assert_bool(_chest.open_for(_player)).is_true()
@@ -121,8 +120,7 @@ func test_a_keepsake_survives_skipping_and_restoring_with_a_full_toolbar() -> vo
 
 func test_a_full_toolbar_is_told_so() -> void:
 	_build()
-	for i: int in Toolbar.SLOT_COUNT:
-		_player.toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_player.toolbar)
 
 	assert_str(_chest.prompt(_player)).is_equal("Your toolbar is full")
 	assert_bool(_chest.open_for(_player)).is_false()
@@ -212,8 +210,7 @@ func _build() -> GdUnitSceneRunner:
 
 func test_a_full_toolbar_still_takes_a_pan_on_your_back() -> void:
 	_build()
-	for i: int in Toolbar.SLOT_COUNT:
-		_player.toolbar.add(ItemInstance.new(TOMATO))
+	fill_toolbar(_player.toolbar)
 	_chest.contents = null
 	_chest.item = PAN
 

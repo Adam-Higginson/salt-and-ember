@@ -62,7 +62,7 @@ func _take_back(who: Player3D) -> void:
 	for slot: int in Toolbar.SLOT_COUNT:
 		if left <= 0:
 			return
-		var held: ItemInstance = who.toolbar.get_item(slot)
-		if held != null and held.item.id == item:
+		while left > 0 and who.toolbar.get_item(slot) != null \
+				and who.toolbar.get_item(slot).item.id == item:
 			who.toolbar.take_item(slot)
 			left -= 1

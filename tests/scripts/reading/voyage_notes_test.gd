@@ -220,7 +220,7 @@ func test_the_cleaning_page_comes_with_the_job_and_ticks_in_any_order() -> void:
 	assert_str(pages.pages[index].unread_flag).is_equal(unread)
 	assert_bool(BookView.fits(pages.pages[index])).is_true()
 	assert_int(pages.pages[index + 1].pencil_ticks.size()).is_equal(0)
-	# Upstairs first, then the doorstep: each is ticked as it's done.
+	# The doorstep first, then the window: each is ticked as it's done.
 	var work: Array[StringName] = []
 	work.assign(Notes.Cleaning.WINDOWS.keys() + Notes.Cleaning.FLOORS.keys())
 	work.reverse()
@@ -281,6 +281,20 @@ func test_supper_keeps_the_recipe_and_remaining_ingredient_after_a_reload() -> v
 		assert_object(cooked.pages[3].illustration.atlas).is_same(Notes.picture(Notes.STEW))
 		# The story gains nothing: the recipe goes behind it.
 		assert_int(cooked.recipes_at).is_equal(pages.pages.size())
+
+
+# Tom's price and the crab both explained, the longest it gets: the thyme is found first.
+func test_the_supper_page_still_fits_once_the_crab_is_explained() -> void:
+	var state: DialogueState = DialogueState.new()
+	var quests: QuestBook = QuestBook.load_default(state)
+	for flag: StringName in [&"home_journal", &"home_family_supper", &"home_supper_split",
+			&"home_tom_told", &"home_crab_shown", &"home_supper_thyme"]:
+		state.set_flag(flag)
+	quests.start(&"home_family")
+	var pages: Book = Watch.island_journal(quests, state)
+	var task: BookPage = pages.pages[pages.opens_at]
+	assert_str(" ".join(task.lines)).contains("fish")
+	assert_bool(BookView.fits(task)).is_true()
 
 
 # The far pot teaches both halves of the launchers, so that's when they're drawn (#1029).
@@ -454,8 +468,8 @@ func test_cleaning_updates_keep_the_recipe_in_place() -> void:
 	var before: Book = Watch.island_journal(quests, state)
 	var recipe: int = before.opens_at
 	assert_object(before.pages[recipe].illustration.atlas).is_same(Notes.picture(Notes.SUPPER_THYME))
-	state.set_flag(&"home_clean_landing")
-	Notes.changed(state, &"home_clean_landing")
+	state.set_flag(&"home_clean_door")
+	Notes.changed(state, &"home_clean_door")
 	state.set_flag(&"home_supper_served")
 	Notes.changed(state, &"home_supper_served")
 	var reminders: Book = Watch.island_journal(quests, state)

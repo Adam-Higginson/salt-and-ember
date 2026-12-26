@@ -33,24 +33,84 @@ func test_food_in_the_water_draws_them_in_and_is_eaten() -> void:
 	await _until(func() -> bool: return not is_instance_valid(smell), 1500)
 
 
-func test_the_net_gets_a_few_at_most_and_the_splash_scatters_the_rest() -> void:
+func test_the_net_gets_what_the_ring_showed_and_the_splash_scatters_the_rest() -> void:
 	await _start()
 	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
 	_choose(NetFishing.TOOL)
 	_stand(_shoal.middle() - Vector3(0, 0, NetFishing.AHEAD))
 	_player.face_towards(_shoal.middle())
 	await physics_ticks(_runner, 3)
-	var under: int = _shoal.near(net.spot(), NetFishing.SWEEP)
-	assert_int(under).is_greater(0)
+	var eye: Vector3 = _player.camera_rig.camera.global_position
+	var ring: Vector3 = net.spot() + Vector3.UP * NetFishing.RING_LIFT
+	var shown: int = _shoal.seen_in(eye, ring, NetFishing.SWEEP).size()
+	assert_int(shown).is_greater(0)
 	var had: int = _herring()
 
 	net.scoop()
 	await _until(func() -> bool: return net.can_use(), 200)
 
 	var got: int = _herring() - had
-	assert_int(got).is_between(1, NetFishing.MOST)
+	assert_int(got).is_equal(shown)
 	assert_int(_shoal.size()).is_equal(_shoal.count - got)
 	assert_int(_shoal.near(net.spot(), NetFishing.SWEEP)).is_equal(0)
+
+
+func test_a_low_camera_doesnt_stretch_the_nets_reach() -> void:
+	await _start()
+	var fish: Vector3 = _shoal.middle()
+	# A ring well short of them, seen from so low that they show against it.
+	var ring: Vector3 = Vector3(fish.x, _cove.surface(fish).y + NetFishing.RING_LIFT, fish.z + 5.0)
+	var eye: Vector3 = ring + (ring - fish) * 0.5
+	eye.y = ring.y + (ring.y - fish.y) * 0.5
+	assert_array(_shoal.seen_in(eye, ring, NetFishing.SWEEP)).is_empty()
+
+
+func test_on_a_pad_the_right_trigger_holds_the_net_out_and_scoops() -> void:
+	await _start()
+	var net: NetFishing = _beach.get_node("NetFishing") as NetFishing
+	_choose(NetFishing.TOOL)
+	_stand(_shoal.middle() - Vector3(0, 0, NetFishing.AHEAD))
+	_player.face_towards(_shoal.middle())
+	await physics_ticks(_runner, 3)
+
+	await _squeeze([0.6, 0.9, 1.0])
+	assert_bool(net.is_ready).is_true()
+	await _squeeze([0.7, 0.2, 0.0])
+	assert_bool(net.is_ready).is_false()
+	assert_bool(net.can_use()).override_failure_message("letting go didn't swing it").is_false()
+
+
+func test_on_a_pad_the_left_trigger_aims_the_launchers_and_the_right_fires() -> void:
+	await _start()
+	_choose(Grapple.TOOL)
+	_stand(_cove.to_global(Vector3(2, 0, 9)))
+	await physics_ticks(_runner, 5)
+
+	await _squeeze([0.8, 1.0], JOY_AXIS_TRIGGER_LEFT)
+	assert_bool(_hook.is_aiming()).is_true()
+	assert_object(_player.lock_target).is_null()
+	_hook.aim = null
+	_big.global_position = _cove.surface(_player.global_position + Vector3(0, 0, 8))
+	_player.camera_rig.yaw = PI
+	await physics_ticks(_runner, 20)
+	await _squeeze([0.9, 1.0])
+	assert_int(_hook.state).is_not_equal(Grapple.State.READY)
+	await _squeeze([0.0], JOY_AXIS_TRIGGER_LEFT)
+	await _squeeze([0.0])
+	assert_bool(_hook.is_aiming()).is_false()
+
+
+# A trigger moved through [param pulls], as a pad reports it.
+func _squeeze(pulls: Array[float], axis: JoyAxis = JOY_AXIS_TRIGGER_RIGHT) -> void:
+	for pull: float in pulls:
+		var motion: InputEventJoypadMotion = InputEventJoypadMotion.new()
+		motion.axis = axis
+		motion.axis_value = pull
+		# A real pad is heard between frames, never during a physics tick.
+		await get_tree().process_frame
+		Input.parse_input_event(motion)
+		Input.flush_buffered_events()
+		await physics_ticks(_runner, 2)
 
 
 func test_leaning_and_yanking_lands_the_big_fish() -> void:

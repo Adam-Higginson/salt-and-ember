@@ -79,6 +79,10 @@ func test_both_pots_come_in_whatever_you_do_and_tom_pays_once() -> void:
 	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
 	assert_bool(_player.controls_enabled).is_true()
 	assert_float(_player.global_position.y).is_greater(1.0)
+	# Stood on the boards, it hasn't a rope going up to nothing (#1059).
+	var line: Node3D = _pot.get_node(^"Cage").find_child("Line", true, false) as Node3D
+	assert_bool(line.visible).is_false()
+	assert_bool(_pot.get_node(^"Cage/Swing").is_physics_processing()).is_false()
 	# It's in for good, and nothing went in your hands to be lost.
 	Game.dialogue.restore(Game.dialogue.to_dict())
 	assert_int(_pot.state).is_equal(RunawayPot.State.TAKEN)
@@ -171,9 +175,7 @@ func _hear_out() -> void:
 func _lend() -> void:
 	Game.dialogue.set_flag(LentTool.FROM)
 	# With no room for them, the pot stays put and says why.
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not _player.toolbar.is_full():
-		_player.toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(_player.toolbar)
 	Game.dialogue.set_flag(Grapple.TOOL.owned_flag)
 	place_player_3d(_runner, JETTY_END)
 	await physics_ticks(_runner, 4)

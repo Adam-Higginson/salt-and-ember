@@ -5,6 +5,7 @@ extends GameTestSuite
 ## by.
 
 const StairFeet = preload("res://scripts/art/stair_feet.gd")
+const GroundedFeet = preload("res://scripts/art/grounded_feet.gd")
 const PLAYER: PackedScene = preload("res://scenes/prototype/player.tscn")
 const STEPS: int = 12
 ## How high the hips are on the flat, in metres.
@@ -173,9 +174,32 @@ func test_a_swinging_leg_creeps_towards_straight_on_a_gentle_flight() -> void:
 		was = got.length()
 
 
-# The stairs' hold on two plain legs over garden steps: no art, so it's checked
-# everywhere.
-func _bare_feet() -> StairFeet:
+# Nell's stairs are as approved: what the gentle flights needed leaves them alone.
+func test_a_cottage_flight_keeps_the_plain_knee_and_the_whole_reach() -> void:
+	var feet: StairFeet = _bare_feet(Vector2(0.26, 0.1815))
+	var rig: Skeleton3D = feet.get_parent() as Skeleton3D
+	var plain: GroundedFeet = GroundedFeet.new()
+	auto_free(plain)
+	plain.body = feet.body
+	for tenth: int in 11:
+		var behind: float = lerpf(0.1, 1.75, tenth / 10.0)
+		var ankle: Vector3 = Vector3(0.0, -cos(behind), sin(behind)) * 0.3
+		var knee: Vector3 = ankle * 0.5 + Vector3(0.04, -sin(behind) * 0.2, -cos(behind) * 0.2)
+		var way: Vector3 = feet.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		var usual: Vector3 = plain.call("_knee_way", rig, knee, ankle, Vector3.DOWN)
+		assert_vector(way).is_equal_approx(usual, Vector3.ONE * 0.0001)
+	var stretched: Vector3 = Vector3.DOWN * 0.6
+	var got: Vector3 = feet.call("_within_easy_reach", rig, 0, stretched)
+	assert_vector(got).is_equal_approx(stretched, Vector3.ONE * 0.0001)
+	var gentle: StairFeet = _bare_feet()
+	var drop: float = feet.call("_shortfall", rig, 0, stretched, Vector3.UP)
+	var lower: float = gentle.call("_shortfall", gentle.get_parent(), 0, stretched, Vector3.UP)
+	assert_float(drop).is_less(lower)
+
+
+# The stairs' hold on two plain legs, over garden steps unless told: no art, so
+# it's checked everywhere. [param size] is how deep and how high a step is.
+func _bare_feet(size: Vector2 = Vector2(0.46, 0.17)) -> StairFeet:
 	var rig: Skeleton3D = Skeleton3D.new()
 	add_child(rig)
 	auto_free(rig)
@@ -196,8 +220,8 @@ func _bare_feet() -> StairFeet:
 	feet.body = body
 	var flight: StairFlight = StairFlight.new()
 	auto_free(flight)
-	flight.step_height = 0.17
-	flight.step_depth = 0.46
+	flight.step_height = size.y
+	flight.step_depth = size.x
 	feet.gait.flight = flight
 	rig.add_child(feet)
 	return feet

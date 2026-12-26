@@ -175,6 +175,7 @@ func _process(delta: float) -> void:
 func _place() -> void:
 	var hand: Node3D = held_in()
 	visible = hand != null and get_child_count() > 0 and _character.hold_up <= 0.0 and not put_aside \
+			and not _character.both_hands_taken() \
 			and not _stowed \
 			and (_duel == null or ((_duel.woodland_opponent == null or is_flask()) \
 			and not _duel.showing_pan()))
@@ -220,6 +221,9 @@ func _place() -> void:
 		# By the handle: the handle (+X) points back into the hand, the bowl
 		# out in front of it, hanging a little below.
 		global_basis = global_basis * Basis(Vector3.UP, deg_to_rad(-90.0))
+		if not palm.is_zero_approx():
+			# A pot hangs with its handle down on the curled fingers.
+			centre = hand.to_global(_character.pan_contact()) + Vector3.DOWN * 0.013
 		# The hanging hand closes below its knuckles on a horizontal handle.
 		global_position = centre + Vector3.DOWN * 0.009 - global_basis * _handle
 		return

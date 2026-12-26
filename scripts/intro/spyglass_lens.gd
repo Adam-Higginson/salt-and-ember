@@ -18,6 +18,7 @@ var _hint: Label = Label.new()
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_last_view = _camera.global_basis
@@ -41,12 +42,21 @@ func _setup_hint() -> void:
 	_hint.add_theme_constant_override(&"outline_size", 4)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.text = "Aim at the flag   •   Wheel / LT–RT to zoom   •   E / X to steady   •   Esc / B to lower"
+	add_to_group(InputGlyphs.USERS)
+	refresh_glyphs()
 	resized.connect(_fit_hint)
 	_fit_hint()
 	var fade: Tween = create_tween()
 	fade.tween_interval(4.0)
 	fade.tween_property(_hint, "modulate:a", 0.0, 0.6)
+
+
+func refresh_glyphs() -> void:
+	var zoom: String = InputGlyphs.name_of(&"zoom_in")
+	if InputGlyphs.on_pad():
+		zoom = "%s–%s" % [InputGlyphs.trigger_name(false), InputGlyphs.trigger_name(true)]
+	_hint.text = "Aim at the flag   •   %s to zoom   •   %s to steady   •   %s to lower" % [
+			zoom, InputGlyphs.name_of(&"interact", true), InputGlyphs.name_of(&"back")]
 
 
 ## The ship is found: nothing more to be told.

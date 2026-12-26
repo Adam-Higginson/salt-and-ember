@@ -15,6 +15,8 @@ signal spice_found
 
 const Shopping = preload("res://scripts/intro/shopping.gd")
 const SPICE: Item = preload("res://data/items/spice_packet.tres")
+## How near the crab you must be to be told how to get round it, in metres.
+const HINT_WITHIN: float = 26.0
 ## Set once the spice has come from here, so people can say something about it.
 const FROM_CRAB: StringName = &"home_spice_from_crab"
 ## Set after the first nip, which is the only one explained.
@@ -62,6 +64,7 @@ func _ready() -> void:
 		return "Take the spice" if packet.visible else ""
 	_reach.interacted.connect(func(_who: Player3D) -> void: _take())
 	_duellist.hurt.connect(_on_hurt)
+	add_to_group(KeyHint.GROUP)
 	Game.dialogue.flag_changed.connect(func(_flag: StringName, _value: int) -> void: _follow_story())
 	Game.dialogue.restored.connect(_follow_story)
 	_follow_story()
@@ -74,6 +77,15 @@ func _physics_process(_delta: float) -> void:
 	var talk: Conversation = Conversation.find(self)
 	if talk != null and talk.is_active():
 		crab.leave_be()
+
+
+## What [KeyHint] says once you've been told about the crab and are near it.
+func hud_hint() -> String:
+	if not packet.visible or not is_open(Game.dialogue) \
+			or not Game.dialogue.is_set(ClemComesAlong.CRAB) \
+			or player.global_position.distance_to(crab.global_position) > HINT_WITHIN:
+		return ""
+	return "Net it a fish, or hook the spice"
 
 
 ## Whether the crab's out.
@@ -120,8 +132,8 @@ func _on_hooked() -> void:
 func _take() -> void:
 	_taking = false
 	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = player.toolbar.get_item(index)
-		if held != null and held.item.id == SPICE.id:
+		while player.toolbar.get_item(index) != null \
+				and player.toolbar.get_item(index).item.id == SPICE.id:
 			player.toolbar.take_item(index)
 	Game.dialogue.set_flag(FROM_CRAB)
 	Game.dialogue.set_flag(Shopping.SPICE)
