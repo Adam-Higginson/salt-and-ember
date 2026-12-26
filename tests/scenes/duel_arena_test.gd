@@ -8,6 +8,13 @@ const KNIFE: HandTool = preload("res://data/tools/chefs_knife.tres")
 const BY_THE_CRAB: Vector3 = Vector3(0, 0.05, 1.4)
 
 
+# A duel lost leaves the voyage picture clearing. It is on the tree's root, so the next
+# suite's HUD would find it going and fade its hearts in.
+func after_test() -> void:
+	if VoyageCover.is_up():
+		VoyageCover.current.free()
+
+
 func test_you_start_at_the_landing_with_a_knife_a_pan_and_some_food() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(ARENA)
 	await physics_ticks(runner, 10)
