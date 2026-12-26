@@ -5,7 +5,7 @@ extends Control
 signal new_game_requested
 signal continue_requested
 
-const LOGO: Texture2D = preload("res://assets/placeholder/voyage/logo.png")
+const LOGO: Texture2D = preload("res://assets/voyage/logo.png")
 const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const GOLD: Color = Color("#ffcd72")

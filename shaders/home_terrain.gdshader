@@ -775,11 +775,14 @@ void fragment() {
 	// Use the paint beneath our feet to keep beach, stream and paved areas intact.
 	// These are the grass, grey rock, path and meadow slots in home_island/assets.tres.
 	vec4 land = vec4(0.0);
+	vec4 wet_rock = vec4(0.0);
 	for (int layer = 0; layer < 2; layer++) {
 		ivec4 ids = t_id[layer];
 		vec4 dry = vec4(equal(ids, ivec4(0))) + vec4(equal(ids, ivec4(1)))
 			+ vec4(equal(ids, ivec4(5))) + vec4(equal(ids, ivec4(7)));
-		land += dry * (layer == 0 ? weights_id_0 : weights_id_1);
+		vec4 coverage = layer == 0 ? weights_id_0 : weights_id_1;
+		land += dry * coverage;
+		wet_rock += vec4(equal(ids, ivec4(2))) * coverage;
 	}
 	float dry_weight = bilerp ? dot(land, vec4(1.0)) : land.w;
 
@@ -791,7 +794,13 @@ void fragment() {
 	vec3 plane = cross(dy, dx);
 	float up = abs(plane.y) / max(length(plane), 1e-10);
 	float rise = min(w_normal.y, up * 2.5 + 0.16);
-	float wall = dry_weight * smoothstep(1.8, 3.6, p.y) * (1.0 - smoothstep(0.62, 0.81, rise));
+	// Carry the same stone down steep banks and across the painted wet rock.
+	// Sand and shingle keep their own surface, including at the landings.
+	float wet_weight = bilerp ? dot(wet_rock, vec4(1.0)) : wet_rock.w;
+	// The stream uses the same paint further uphill.
+	wet_weight *= 1.0 - smoothstep(2.0, 3.6, p.y);
+	float steep = 1.0 - smoothstep(0.62, 0.81, rise);
+	float wall = clamp(dry_weight * steep + wet_weight, 0.0, 1.0);
 	if (wall > 0.001) {
 		vec3 face = vec3(0.83, 0.0, 0.56);
 		vec3 side = vec3(-0.47, 0.0, 0.88);
@@ -810,6 +819,9 @@ void fragment() {
 			stone_uv(dx, face, 0.16) * 0.025, stone_uv(dy, face, 0.16) * 0.025).r;
 		stone *= 0.935 + 0.13 * smoothstep(0.30, 0.66, dapples);
 		float ledge = smoothstep(0.45, 0.72, rise + (dapples - 0.5) * 0.24 + (wash - 0.5) * 0.15);
+		float spray = smoothstep(0.35, 2.15, p.y + (dapples - 0.5) * 0.85);
+		stone = mix(stone * vec3(0.42, 0.49, 0.62), stone, spray);
+		ledge *= smoothstep(1.35, 3.5, p.y);
 		stone = mix(stone, mix(vec3(0.082, 0.105, 0.034), vec3(0.215, 0.232, 0.064), wash), ledge);
 		ALBEDO = mix(ALBEDO, stone, wall);
 		NORMAL_MAP_DEPTH *= 1.0 - 0.93 * wall;

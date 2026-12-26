@@ -16,6 +16,9 @@ extends Resource
 ## Both leaves of its drawn page in the journal's Recipes section, or null if
 ## it hasn't got one.
 @export var spread: Texture2D = null
+## The same page drawn with [member later_note] in too. A drawn page shows only
+## what's painted, so a later note needs one.
+@export var later_spread: Texture2D = null
 ## What the right-hand leaf says, beside the steps on the left.
 @export_multiline var note: String = ""
 ## What you write under the note later on, and the story flag that says when. It

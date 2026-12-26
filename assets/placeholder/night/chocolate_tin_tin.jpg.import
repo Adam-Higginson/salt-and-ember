@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsoj6kj1x5u38"
-path="res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.ctex"
+path.bptc="res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.bptc.ctex"
+path.astc="res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "feb6eebd4036ffd4fb7b0c3f6e1fe78c"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/placeholder/night/chocolate_tin_tin.jpg"
-dest_files=["res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.ctex"]
+dest_files=["res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.bptc.ctex", "res://.godot/imported/chocolate_tin_tin.jpg-abe6509c37924f272f8cd38911068686.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

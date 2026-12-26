@@ -53,7 +53,7 @@
 [ext_resource type="Script" path="res://scripts/cutscene/stage_cues.gd" id="851_stages"]
 [ext_resource type="FontVariation" path="res://assets/fonts/title_font.tres" id="98_font"]
 [ext_resource type="FontVariation" path="res://assets/fonts/logo_font.tres" id="99_logo"]
-[ext_resource type="Texture2D" uid="uid://cd0dd70wu7xtm" path="res://assets/placeholder/voyage/logo.png" id="1052_logo"]
+[ext_resource type="Texture2D" uid="uid://3i8wqydm6p34" path="res://assets/voyage/logo.png" id="1052_logo"]
 [ext_resource type="Script" uid="uid://bfp7sr6i1o6w4" path="res://scripts/intro/logo_label.gd" id="100_logo_label"]
 [ext_resource type="Shader" uid="uid://lc2bgb4783xs" path="res://shaders/logo_gradient.gdshader" id="101_logo_shader"]
 [ext_resource type="PackedScene" path="res://scenes/prototype/intro/home_islanders.tscn" id="102_islanders"]

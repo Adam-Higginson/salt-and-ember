@@ -3,6 +3,9 @@
 [ext_resource type="PackedScene" path="res://scenes/prototype/dressing/open_door.tscn" id="door"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/belfry/sundown_Salt oak grain.png" id="grain"]
 [ext_resource type="Script" path="res://scripts/art/third_party_model.gd" id="model"]
+[ext_resource type="Script" path="res://scripts/props/painted_model.gd" id="painted"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/door_handle_plate.glb" id="plate"]
+[ext_resource type="PackedScene" path="res://assets/placeholder/home_props/door_handle_ring.glb" id="ring"]
 
 [sub_resource type="StandardMaterial3D" id="Oak"]
 albedo_texture = ExtResource("grain")
@@ -59,10 +62,22 @@ scale = Vector3(1, 1.75, 1)
 material_override = SubResource("Iron")
 
 [node name="Ring" parent="." index="10"]
-material_override = SubResource("Iron")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 1.02, -0.128)
+mesh = null
+
+[node name="Art" type="Node3D" parent="Ring"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+script = ExtResource("painted")
+model = ExtResource("ring")
 
 [node name="RingPlate" parent="." index="11"]
-material_override = SubResource("Iron")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 1.02, -0.108)
+mesh = null
+
+[node name="Art" type="Node3D" parent="RingPlate"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+script = ExtResource("painted")
+model = ExtResource("plate")
 
 [node name="Rivet00" type="MeshInstance3D" parent="."]
 position = Vector3(0.09, 0.42, -0.107)
@@ -89,9 +104,9 @@ position = Vector3(0.69, 1.68, -0.107)
 mesh = SubResource("Stud")
 
 [node name="Model" type="Node3D" parent="." node_paths=PackedStringArray("stand_ins")]
-editor_description = "Tripo door leaf (Studio, 23 Dec 2026). The planks, straps and ring beside it only show when the art isn't there."
+editor_description = "Tripo door leaf (Studio, 23 Dec 2026). The planks and straps beside it only show when the art isn't there. The handle (Ring, RingPlate) is ours, over where the generated one was pressed flat (tools/props/door_handle.py, #1060)."
 transform = Transform3D(1.5576, 0, 0, 0, 2.1, 0, 0, 0, -0.45, 0.5, 0, -0.0666)
 script = ExtResource("model")
-path = "res://assets/third_party/tripo/nells_door/nells_door.glb"
+path = "res://assets/third_party/tripo/nells_door/nells_door_flat.glb"
 keep_placement = true
-stand_ins = [NodePath("../Plank1"), NodePath("../Plank2"), NodePath("../Plank3"), NodePath("../Plank4"), NodePath("../Batten1"), NodePath("../Strap1"), NodePath("../Pin1"), NodePath("../Batten2"), NodePath("../Strap2"), NodePath("../Pin2"), NodePath("../Ring"), NodePath("../RingPlate"), NodePath("../Rivet00"), NodePath("../Rivet01"), NodePath("../Rivet02"), NodePath("../Rivet10"), NodePath("../Rivet11"), NodePath("../Rivet12")]
+stand_ins = [NodePath("../Plank1"), NodePath("../Plank2"), NodePath("../Plank3"), NodePath("../Plank4"), NodePath("../Batten1"), NodePath("../Strap1"), NodePath("../Pin1"), NodePath("../Batten2"), NodePath("../Strap2"), NodePath("../Pin2"), NodePath("../Rivet00"), NodePath("../Rivet01"), NodePath("../Rivet02"), NodePath("../Rivet10"), NodePath("../Rivet11"), NodePath("../Rivet12")]

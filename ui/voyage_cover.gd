@@ -1,8 +1,11 @@
 class_name VoyageCover
 extends CanvasLayer
 ## Covers the change from one place to the save being gone back to (#903): the
-## painting from the title with its lights out, which the lantern lights again as
+## voyage print by night with its lights out, which the lantern lights again as
 ## the voyage loads. The light is the progress.
+##
+## The print is in the style of the opening legend (#1115), and is made from its
+## pieces by [code]tools/art/voyage_print/print.py[/code].
 ##
 ## It sits beside the scenes, on the tree's root, so it stays up while one is taken
 ## away and the next is built. Building a place takes seconds in one go, with no
@@ -15,7 +18,9 @@ extends CanvasLayer
 ## Emitted when it has cleared, just before it goes.
 signal lifted
 
-const PAINTING: Texture2D = preload("res://assets/placeholder/voyage/dusk.png")
+const PRINT: Texture2D = preload("res://assets/voyage/print.png")
+## Where its lights fall: his rays, the beacon's fire and what it lays on the water.
+const LIGHTS: Texture2D = preload("res://assets/voyage/print_lights.png")
 const LOOK: Shader = preload("res://shaders/voyage_cover.gdshader")
 const FONT: Font = preload("res://assets/fonts/title_font.tres")
 const REKINDLE: AudioStream = preload("res://assets/audio/ui/rekindle.wav")
@@ -130,8 +135,9 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_look.shader = LOOK
-	_look.set_shader_parameter(&"painting", PAINTING)
-	_look.set_shader_parameter(&"painting_aspect", PAINTING.get_size().aspect())
+	_look.set_shader_parameter(&"print", PRINT)
+	_look.set_shader_parameter(&"lights", LIGHTS)
+	_look.set_shader_parameter(&"print_aspect", PRINT.get_size().aspect())
 	_picture.name = "Picture"
 	_picture.material = _look
 	# Nothing underneath can be clicked.
@@ -144,13 +150,17 @@ func _ready() -> void:
 	HearthUI.caption(_words)
 	_words.add_theme_font_size_override(&"font_size", 10)
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.modulate.a = 0.0
 	add_child(_words)
-	_words.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_words.offset_left = 60.0
-	_words.offset_right = -60.0
-	_words.offset_top = -44.0
+	# On the open water, clear of the boat.
+	_words.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_words.anchor_left = 0.05
+	_words.anchor_right = 0.45
+	_words.offset_left = 0.0
+	_words.offset_right = 0.0
+	_words.offset_top = -62.0
 	_words.offset_bottom = -14.0
 	_chime.stream = REKINDLE
 	_chime.volume_db = -5.0
@@ -221,7 +231,7 @@ func say(text: String) -> void:
 	_saying = text
 
 
-## Sets how far the fog has closed over the game, and how far the painting has come
+## Sets how far the fog has closed over the game, and how far the print has come
 ## out of it, each from 0 to 1.
 func set_fog(closed: float, shown: float) -> void:
 	_look.set_shader_parameter(&"closed", closed)

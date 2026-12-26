@@ -80,8 +80,7 @@ static func make_journal() -> Book:
 	# The spreads drawn at home come first, on facing leaves.
 	book.recipes_at = book.pages.size()
 	for recipe: Recipe in RecipeNotes.learned(state):
-		book.pages.append_array(BookPage.spread(recipe.spread, recipe.title, recipe.steps,
-				recipe.note.split("\n", false)))
+		book.pages.append_array(RecipeNotes.leaves(recipe, state))
 	_write(book, "Recipes", PackedStringArray([
 		"Some of these are mine. Some I've picked up since I came aboard."
 	]))

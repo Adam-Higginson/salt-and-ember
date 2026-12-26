@@ -62,15 +62,23 @@ static func append_to(pages: Book, state: DialogueState) -> int:
 		var fresh: bool = state.is_set(recipe.unread_flag)
 		if fresh and unseen < 0:
 			unseen = pages.pages.size()
-		var note: PackedStringArray = recipe.note.split("\n", false)
-		if recipe.later_when != &"" and state.is_set(recipe.later_when):
-			note.append_array(recipe.later_note.split("\n", false))
-		for leaf: BookPage in BookPage.spread(recipe.spread, recipe.title, recipe.steps, note):
+		for leaf: BookPage in leaves(recipe, state):
 			leaf.unread_flag = recipe.unread_flag
 			leaf.fresh = fresh
 			pages.pages.append(leaf)
 	pages.new_recipe = unseen >= 0
 	return unseen
+
+
+## The two leaves of [param recipe]'s page, as it's written by now.
+static func leaves(recipe: Recipe, state: DialogueState) -> Array[BookPage]:
+	var art: Texture2D = recipe.spread
+	var note: PackedStringArray = recipe.note.split("\n", false)
+	if recipe.later_when != &"" and state.is_set(recipe.later_when):
+		note.append_array(recipe.later_note.split("\n", false))
+		if recipe.later_spread != null:
+			art = recipe.later_spread
+	return BookPage.spread(art, recipe.title, recipe.steps, note)
 
 
 static func _learn(state: DialogueState, recipe: Recipe) -> bool:

@@ -1,13 +1,16 @@
-// The painting from the title, with its lights out (#903). The fog closes over the
-// game, the lantern is down to an ember, and as [light] grows he lights the harbour
-// again: the boat, then the windows, then the lighthouse.
+// The voyage print by night, with its lights out (#903, #1115). The fog closes over
+// the game, the lantern is down to an ember, and as [light] grows his rays cut their
+// way out over the picture: the boat, then the beacon, then the island and its houses.
+// Everything in it has a cut edge, as ink does, and nothing fades from tone to tone.
 shader_type canvas_item;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
-uniform sampler2D painting : source_color, filter_linear, repeat_disable;
+uniform sampler2D print : source_color, filter_linear_mipmap, repeat_disable;
+// White where a light falls on the print, which isn't there while it's out.
+uniform sampler2D lights : filter_linear_mipmap, repeat_disable;
 // How far the fog has closed over the game.
 uniform float closed : hint_range(0.0, 1.0) = 1.0;
-// How far the painting has come out of the fog.
+// How far the print has come out of the fog.
 uniform float shown : hint_range(0.0, 1.0) = 1.0;
 uniform float light : hint_range(0.0, 1.0) = 0.0;
 // How far his eyes are shut.
@@ -16,16 +19,21 @@ uniform float lids : hint_range(0.0, 1.0) = 0.0;
 uniform float lifted : hint_range(0.0, 1.0) = 0.0;
 // Width over height of what it covers.
 uniform float aspect = 1.7778;
-uniform float painting_aspect = 1.7778;
+uniform float print_aspect = 1.7778;
 uniform bool still = false;
 
-const vec2 LANTERN = vec2(0.793, 0.455);
-const vec2 EYE_LEFT = vec2(0.7791, 0.4224);
-const vec2 EYE_RIGHT = vec2(0.8090, 0.4362);
-// Half an eye's width and height, in heights of the painting.
-const vec2 EYE = vec2(0.0118, 0.0185);
-// How far he hangs from upright, and his eyes with him.
-const float TILT = 0.25;
+const vec2 LANTERN = vec2(0.7888, 0.49);
+const vec2 EYE_LEFT = vec2(0.7772, 0.4843);
+const vec2 EYE_RIGHT = vec2(0.8012, 0.4843);
+// Half an eye's width and height, in heights of the print.
+const vec2 EYE = vec2(0.0078, 0.0140);
+// Where the sea begins.
+const float HORIZON = 0.682;
+// The print's paper and its darkest ink, as shades of grey.
+const float PAPER = 0.87;
+const float INK = 0.16;
+// How many rays he throws.
+const float RAYS = 64.0;
 
 // Whole-number mixing: one made of fractions rounds differently from one side of a
 // cell to the other, which shows as straight edges in fog this dark.
@@ -55,63 +63,74 @@ float cloud(vec2 p) {
 
 // Squashes an eye towards a line. The glass round it is smooth, so it closes over.
 vec2 shut(vec2 at, vec2 eye) {
-	mat2 turn = mat2(vec2(cos(TILT), sin(TILT)), vec2(-sin(TILT), cos(TILT)));
-	vec2 from = ((at - eye) * vec2(painting_aspect, 1.0)) * turn;
+	vec2 from = (at - eye) * vec2(print_aspect, 1.0);
 	if (abs(from.x) > EYE.x * 1.5 || abs(from.y) > EYE.y * 1.5) {
 		return at;
 	}
 	float open = mix(1.0, 0.13, lids);
 	from.y = clamp(from.y / open, -EYE.y * 1.5, EYE.y * 1.5);
-	return eye + (turn * from) / vec2(painting_aspect, 1.0);
+	return eye + from / vec2(print_aspect, 1.0);
+}
+
+// A step from 0 to 1 as sharp as the edge of a cut, however large it's drawn.
+float cut(float value, float at) {
+	float soft = max(fwidth(value), 0.0005);
+	return smoothstep(at - soft, at + soft, value);
 }
 
 void fragment() {
 	float clock = still ? 0.0 : TIME;
 	vec2 across = vec2(UV.x * aspect, UV.y);
-	// Fill the area and keep the painting's shape, as the boot splash does.
-	vec2 fit = aspect > painting_aspect ? vec2(1.0, painting_aspect / aspect)
-			: vec2(aspect / painting_aspect, 1.0);
-	// On a wide screen more of the foot is lost than of the top, where the lighthouse is.
-	vec2 at = vec2((UV.x - 0.5) * fit.x + 0.5, UV.y * fit.y + (1.0 - fit.y) * 0.2);
-	vec3 paint = texture(painting, shut(shut(at, EYE_LEFT), EYE_RIGHT)).rgb;
+	// Fill the area and keep the print's shape, as the boot splash does.
+	vec2 fit = aspect > print_aspect ? vec2(1.0, print_aspect / aspect)
+			: vec2(aspect / print_aspect, 1.0);
+	// On a wide screen more of the top is lost than of the foot, where the words go.
+	vec2 at = vec2((UV.x - 0.5) * fit.x + 0.5, UV.y * fit.y + (1.0 - fit.y) * 0.6);
+	vec3 day = texture(print, shut(shut(at, EYE_LEFT), EYE_RIGHT)).rgb;
 
-	vec2 from = (at - LANTERN) * vec2(painting_aspect, 1.0);
+	vec2 from = (at - LANTERN) * vec2(print_aspect, 1.0);
 	float far = length(from);
-	// The windows, the lamps and what they lay on the water: out until he lights them,
-	// and the first to catch.
-	float lamps = smoothstep(0.12, 0.4, paint.r - paint.b) * smoothstep(0.5, 0.85, paint.r)
-			* smoothstep(0.3, 0.45, far) * (1.0 - smoothstep(0.42, 0.5, at.x));
-	// Held down to what's round them, not blacked out, or each leaves a dark ring.
-	float grey = dot(paint, vec3(0.299, 0.587, 0.114));
-	grey = mix(grey, min(grey, 0.2), lamps);
-	// The lighthouse's glare is painted into the sky round it: the sky's own shade there.
-	float glare = 1.0 - smoothstep(0.035, 0.12, length((at - vec2(0.193, 0.135)) * vec2(painting_aspect, 1.0)));
-	grey = mix(grey, min(grey, 0.29), glare);
-	vec3 night = pow(grey, 1.3) * vec3(0.24, 0.36, 0.56) + vec3(0.006, 0.013, 0.027);
+	// By night: the same cut lines, all in blues. Where a light would fall there's only
+	// what's behind it, the sky or the water.
+	float grey = dot(day, vec3(0.299, 0.587, 0.114));
+	grey = mix(grey, at.y < HORIZON ? PAPER : INK, texture(lights, at).r);
+	vec3 night = mix(vec3(0.012, 0.028, 0.062), vec3(0.085, 0.145, 0.262),
+			smoothstep(INK, PAPER, grey));
 	float flicker = 1.0 + (still ? 0.0 : 0.09 * sin(clock * 7.3) * sin(clock * 3.1 + 1.0));
-	// The light goes out over the painting from him, uneven at its edge.
-	float reach = light * 1.5 + pow(light, 6.0) * 0.6 - 0.22 * cloud(across * 3.1) * (1.0 - light);
-	float lit = clamp(1.0 - smoothstep(reach - 0.5, reach + 0.02, far - 0.18 * lamps), 0.0, 1.0);
-	// Never quite out: an ember low behind the glass, and a little of it on the rail.
-	vec2 low_in = (at - vec2(0.7945, 0.495)) * vec2(painting_aspect, 1.0);
-	float core = exp(-dot(low_in * vec2(13.0, 15.0), low_in * vec2(13.0, 15.0)));
-	float round_it = exp(-dot(from * vec2(8.5, 8.0), from * vec2(8.5, 8.0)));
-	vec2 below = (at - vec2(0.79, 0.665)) * vec2(painting_aspect, 1.0);
-	float spill = exp(-dot(below * vec2(5.0, 15.0), below * vec2(5.0, 15.0)));
-	// The glass is dark round it: orange over the blue of the night would be pink.
-	night *= 1.0 - 0.8 * round_it;
-	vec3 scene = mix(night, paint, lit);
-	vec3 ember = paint * vec3(1.2, 0.56, 0.1) * (core * 1.1 + round_it * 0.24 + spill * 0.24);
-	scene = mix(scene + ember * flicker, scene, lit);
-	float halo = exp(-far * mix(8.0, 3.4, light)) * mix(0.1, 0.2, light) * flicker;
-	scene += vec3(1.0, 0.45, 0.12) * halo;
 
+	// The light goes out over the print from him in rays, every other one shorter.
+	float turn = atan(from.y, from.x) / TAU * RAYS;
+	float reach = light * 1.5 + pow(light, 6.0) * 1.2 - 0.06;
+	// Thinner as they grow, or by the island they'd be scallops.
+	float ray = pow(1.0 - abs(fract(turn) - 0.5) * 2.0, mix(2.2, 4.5, smoothstep(0.2, 0.9, reach)));
+	ray *= 1.0 - 0.5 * mod(floor(turn), 2.0);
+	float spread = far - min(far * 0.4, 0.15) * ray;
+	float lit = 1.0 - cut(spread, reach);
+	// Just ahead of it runs an amber edge, as round everything alight in the legend.
+	float ahead = 1.0 - cut(spread, reach * 1.02 + 0.012);
+	vec3 scene = mix(night, vec3(0.9, 0.53, 0.05), ahead * smoothstep(0.03, 0.12, reach));
+	scene = mix(scene, day, lit);
+
+	// Never quite out: his glass is an ember, brightest low down, until the light is up.
+	float glass = smoothstep(0.62, 0.82, grey) * step(abs(from.x), 0.075) * step(-0.06, from.y)
+			* step(from.y, 0.075);
+	float low_in = length((from - vec2(0.0, 0.055)) * vec2(1.0, 1.25));
+	vec3 ember = mix(vec3(0.42, 0.15, 0.05), vec3(0.93, 0.5, 0.09),
+			1.0 - cut(low_in, 0.062 * flicker));
+	ember = mix(ember, vec3(1.0, 0.8, 0.42), 1.0 - cut(low_in, 0.03 * flicker));
+	float waking = smoothstep(0.02, 0.16, light);
+	scene = mix(scene, mix(ember, day, waking), glass);
+	scene += vec3(1.0, 0.45, 0.12) * exp(-far * 7.0) * 0.12 * flicker * (1.0 - lit);
+
+	// Ribbons of fog low over the water, cut flat like the legend's, that give way to
+	// the light.
 	float low = cloud(across * vec2(1.7, 3.2) + vec2(clock * 0.035, 0.0));
 	float high = cloud(across * vec2(2.9, 4.4) - vec2(clock * 0.055, low));
-	float bank = smoothstep(0.34, 0.86, low * 0.65 + high * 0.5);
-	float level = 0.38 + 0.62 * smoothstep(0.16, 0.62, at.y) * (1.0 - 0.45 * smoothstep(0.72, 1.0, at.y));
-	vec3 mist = vec3(0.105, 0.165, 0.245) + vec3(0.5, 0.25, 0.09) * exp(-far * 5.0) * (0.4 + light);
-	scene = mix(scene, mist, bank * level * 0.72 * (1.0 - 0.9 * clamp(lit, 0.0, 1.0)) * (1.0 - 0.55 * light));
+	float ribbon = noise(vec2(across.x * 1.1 + clock * 0.05, across.y * 27.0 + low * 6.0));
+	float level = smoothstep(0.56, 0.7, at.y) * (1.0 - smoothstep(0.7, 0.86, at.y));
+	vec3 mist = mix(scene, vec3(0.115, 0.11, 0.225), cut(ribbon * level, 0.42));
+	mist = mix(mist, vec3(0.165, 0.15, 0.29), cut(ribbon * level, 0.56));
+	scene = mix(mist, scene, max(lit, ahead));
 
 	// The game, going cold as the fog comes in from the edges.
 	vec3 game = texture(screen, SCREEN_UV).rgb;
