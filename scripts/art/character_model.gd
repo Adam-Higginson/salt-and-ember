@@ -2903,11 +2903,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				_from_own_stance(library.get_animation(move), library.get_animation(&"Idle"))
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
-		for move: StringName in [&"Sitting_Idle", &"Sitting_Enter", &"Sitting_Exit"]:
-			if library.has_animation(move):
-				_rest_hands(library.get_animation(move), parts.seated_lift, move)
 		for move: StringName in library.get_animation_list():
-			# The thigh clips put their own hands on the thighs, as made.
+			# The thigh clips put their own hands on the thighs, as made, and so do the
+			# twins' own Sitting_ clips (tools/anim/lap_clips.py).
 			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	if parts.seated_feet > 0.0:
@@ -3016,37 +3014,21 @@ static func complete_spine(clip: Animation, rig: Skeleton3D) -> void:
 		clip.rotation_track_insert_key(track, 0.0, rest.get_rotation_quaternion())
 
 
-# Local rotation axes fitted to the twins' retargeted seated clips. Lift
-# the wrists clear of the thighs, and let the elbows swing out as the knees
-# pass the hands. Only the copied arm keys change. Keep the planted feet.
-static func _rest_hands(clip: Animation, degrees: float, move: StringName = &"Sitting_Idle") -> void:
-	var idle: bool = move == &"Sitting_Idle"
+# Local rotation axes fitted to the twins' retargeted clips at the supper table. Lift
+# the wrists clear of the thighs. Only the copied arm keys change. Keep the planted feet.
+static func _rest_hands(clip: Animation, degrees: float) -> void:
 	var axes: Dictionary[StringName, Vector3] = {
-		&"LeftLowerArm": Vector3(0.867, 0.096, 0.488) if idle else Vector3(0.9, 0.01, 0.4),
-		&"RightLowerArm": Vector3(0.613, -0.307, -0.729) if idle else Vector3(0.95, 0.04, -0.32),
+		&"LeftLowerArm": Vector3(0.867, 0.096, 0.488),
+		&"RightLowerArm": Vector3(0.613, -0.307, -0.729),
 	}
-	if not idle:
-		axes[&"LeftUpperArm"] = Vector3(-0.5, -0.67, -0.55)
-		axes[&"RightUpperArm"] = Vector3(-0.68, 0.45, 0.57)
 	for track: int in clip.get_track_count():
 		var bone: StringName = clip.track_get_path(track).get_concatenated_subnames()
 		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D or not axes.has(bone):
 			continue
-		var axis: Vector3 = axes[bone].normalized()
+		var turn: Quaternion = Quaternion(axes[bone].normalized(), deg_to_rad(degrees))
 		for key: int in clip.track_get_key_count(track):
-			var angle: float = degrees
-			if not idle:
-				var seated: float = clip.track_get_key_time(track, key) / clip.length
-				if move == &"Sitting_Exit":
-					seated = 1.0 - seated
-				if bone == &"LeftUpperArm" or bone == &"RightUpperArm":
-					var spread: float = 0.42 if bone == &"LeftUpperArm" else 1.45
-					angle *= spread * smoothstep(0.0, 0.15, seated)
-					angle *= 1.0 - smoothstep(0.32, 0.63, seated)
-				else:
-					angle *= smoothstep(0.0, 0.25, seated)
-			var rest_key: Quaternion = clip.track_get_key_value(track, key)
-			clip.track_set_key_value(track, key, rest_key * Quaternion(axis, deg_to_rad(angle)))
+			var was: Quaternion = clip.track_get_key_value(track, key)
+			clip.track_set_key_value(track, key, was * turn)
 
 
 ## Brings the ankles in to [param apart] metres when seated, under the knees. [param seated_at] is a

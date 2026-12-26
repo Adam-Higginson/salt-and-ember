@@ -1703,29 +1703,6 @@ func test_hand_rest_offsets_only_the_forearms_and_preserves_the_idle_motion() ->
 		assert_bool((end * start.inverse()).is_equal_approx(change)).is_true()
 
 
-func test_seated_hand_lift_matches_at_contact_and_leaves_the_standing_pose_alone() -> void:
-	var down: Animation = Animation.new()
-	for bone: String in ["LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm", "Hips"]:
-		var track: int = down.add_track(Animation.TYPE_ROTATION_3D)
-		down.track_set_path(track, NodePath("Body:" + bone))
-		for key: int in 5:
-			down.rotation_track_insert_key(track, key * 0.25, Quaternion.IDENTITY)
-	var up: Animation = down.duplicate() as Animation
-	CharacterModel._rest_hands(down, 12.0, &"Sitting_Enter")
-	CharacterModel._rest_hands(up, 12.0, &"Sitting_Exit")
-	for track: int in 5:
-		for key: int in 5:
-			var sitting: Quaternion = down.track_get_key_value(track, key)
-			var rising: Quaternion = up.track_get_key_value(track, 4 - key)
-			assert_bool(sitting.is_equal_approx(rising)).is_true()
-			if key == 0 or track == 4:
-				assert_bool(sitting.is_equal_approx(Quaternion.IDENTITY)).is_true()
-			if key == 4 and track < 2:
-				assert_float(rad_to_deg(sitting.get_angle())).is_equal_approx(12.0, 0.01)
-			if key == 1 and track in [2, 3]:
-				assert_float(sitting.get_angle()).is_greater(0.0)
-
-
 func test_hair_held_from_one_place_to_the_next_is_not_made_again() -> void:
 	var made: Array[int] = [0]
 	var make: Callable = func() -> ArrayMesh:

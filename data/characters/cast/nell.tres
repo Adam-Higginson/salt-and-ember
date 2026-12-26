@@ -16,6 +16,10 @@ sleeve_clearance = 30.0
 idle_left_arm = Vector3(37, 1, 20)
 idle_right_arm = Vector3(37, 9, 26)
 idle_turn = Vector2(-8, -2)
+left_arm_room = Dictionary[StringName, Vector3]({
+&"React_Flinch": Vector3(5, 0, 0),
+&"React_Duck": Vector3(5, 0, -3)
+})
 whole = "res://assets/third_party/characters/nell_rebuilt/nell.glb"
 whole_outfit = ExtResource("cardigan")
 whole_wardrobe = Dictionary[StringName, ExtResource("outfit")]({

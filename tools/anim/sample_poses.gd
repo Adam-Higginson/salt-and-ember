@@ -17,6 +17,10 @@ func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var person: CharacterModel = CharacterModel.new()
 	person.parts_override = load(args[0]) as CharacterParts
+	if person.parts_override == null:
+		_refuse("%s is not a cast file that loads" % args[0])
+		person.free()
+		return
 	add_child(person)
 	for frame: int in 3:
 		await get_tree().process_frame
@@ -30,6 +34,10 @@ func _go() -> void:
 	for wanted: String in args.slice(2):
 		var clip: StringName = StringName(wanted.get_slice(":", 0))
 		var length: float = person.clip_length(clip)
+		# Asked to hold a clip it hasn't got, a body goes on standing, and that would pass for it.
+		if length <= 0.0:
+			_refuse("%s has no clip called %s" % [args[0], clip])
+			return
 		if ":" in wanted:
 			length = minf(length, wanted.get_slice(":", 1).to_float())
 		var frames: Array[Dictionary] = []
@@ -45,6 +53,11 @@ func _go() -> void:
 	file.store_string(JSON.stringify(out))
 	file.close()
 	get_tree().quit()
+
+
+func _refuse(why: String) -> void:
+	push_error("sample_poses: " + why)
+	get_tree().quit(1)
 
 
 func _said(at: Transform3D) -> Array[float]:
