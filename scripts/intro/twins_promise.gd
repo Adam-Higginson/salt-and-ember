@@ -16,6 +16,12 @@ const AHEAD: float = 26.0
 ## set off along it, in metres.
 const CLIMB_SPEED: float = 3.2
 const ON_THE_WAY: float = 2.5
+## From the quay to the foot of the steps, for Clem still down there: a voyage loaded as the
+## news ended has nobody else to walk them off it.
+const OFF_THE_QUAY: Array[Vector3] = [Vector3(30.85, 1.62, 10.86), Vector3(32.4, 1.62, 12.8),
+		Vector3(33.7, 1.62, 15.45)]
+const Quay = preload("res://scripts/intro/quay_gathering.gd")
+const ON_THE_QUAY: float = 6.0
 const Ambush = preload("res://scripts/intro/woodland_ambush.gd")
 
 var _clem: CharacterModel
@@ -76,13 +82,20 @@ func _lead_up() -> void:
 	var there: Vector3 = way.to_local(global_position)
 	var from: float = way.curve.get_closest_offset(here)
 	var to: float = way.curve.get_closest_offset(there)
-	if way.curve.sample_baked(from).distance_to(here) > ON_THE_WAY or from > to + 0.5:
+	var points: PackedVector3Array = []
+	if way.curve.sample_baked(from).distance_to(here) > ON_THE_WAY:
+		if _twin.global_position.distance_to(Quay.START) > ON_THE_QUAY:
+			return
+		points.append_array(PackedVector3Array(OFF_THE_QUAY))
+		from = 0.0
+	elif from > to + 0.5:
 		return
 	if _twin.global_position.distance_to(global_position) < 0.6:
 		_waiting = true
 		_twin.face_towards(to_global(Vector3.FORWARD * 4.0))
 		return
-	var points: PackedVector3Array = []
+	# Onto the path first, rather than cutting the corner to its next bend.
+	points.append(way.to_global(way.curve.sample_baked(from)))
 	for i: int in way.curve.point_count:
 		var spot: Vector3 = way.curve.get_point_position(i)
 		var along: float = way.curve.get_closest_offset(spot)

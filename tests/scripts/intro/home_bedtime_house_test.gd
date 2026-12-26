@@ -74,7 +74,7 @@ func test_nell_sends_you_both_up_once() -> void:
 	await open_at(flags, ^"NellsCottage/Marks/kitchen_player", true)
 	var talk: Conversation = Conversation.find(_world)
 	for press: int in 200:
-		if Game.dialogue.is_set(&"home_sent_up"):
+		if Game.dialogue.is_set(&"home_sent_up") and player().controls_enabled:
 			break
 		if talk.is_active():
 			talk.press()

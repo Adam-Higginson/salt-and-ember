@@ -35,6 +35,16 @@ func after_test() -> void:
 	Game.dialogue.reset()
 
 
+# A voyage loaded as the news ended leaves them on the quay with nobody to walk them (#1060).
+func test_clem_sets_off_from_the_quay_by_themself() -> void:
+	var twin: Crewmate = _waters.get_node(^"Islanders/Twin") as Crewmate
+	twin.set_present(true)
+	twin.global_position = preload("res://scripts/intro/quay_gathering.gd").TWIN
+	Game.dialogue.set_flag(&"home_bedtime")
+	await physics_ticks(_runner, 10)
+	assert_bool((twin.get_node(^"Walker") as GroundWalker).is_walking).is_true()
+
+
 func test_nothing_is_asked_before_the_twins_are_sent_to_bed() -> void:
 	_come_near()
 	await physics_ticks(_runner, 30)

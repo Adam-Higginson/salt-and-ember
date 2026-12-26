@@ -157,6 +157,7 @@ func _send_up() -> void:
 	var was: Transform3D = _nell.global_transform
 	var grounded: bool = _nell_walker.follow_ground
 	var about: bool = _nell.is_present()
+	var faced: float = _nell.facing
 	_nell_walker.stop()
 	_nell_walker.follow_ground = false
 	_nell.set_present(true)
@@ -167,15 +168,25 @@ func _send_up() -> void:
 	player.face_towards(_nell.global_position)
 	if _facade != null:
 		_facade.swing_door(true)
-	if _talk.play(&"sent_up", player):
+	var told: bool = _talk.play(&"sent_up", player)
+	if told:
 		await _talk.ended
 		Game.dialogue.set_flag(SENT_UP)
+		# Gone while it's dark, not from in front of you.
+		player.controls_enabled = false
+		await _fade.fade_out(0.35)
 	if _facade != null:
 		_facade.swing_door(false)
 	_nell_walker.follow_ground = grounded
 	_nell.set_present(about)
 	_nell.global_transform = was
+	_nell.facing = faced
+	_nell.snap_turn()
 	_nell.reset_physics_interpolation()
+	if told:
+		await get_tree().create_timer(0.5).timeout
+		await _fade.fade_in(0.35)
+		player.controls_enabled = true
 	_sending = false
 
 
