@@ -1,7 +1,7 @@
 class_name CutscenePrompt
 extends CanvasLayer
 ## The words at the bottom of the screen while a cutscene waits for the
-## player: "[E] Take his hand", or "Press any button". They come in gently a
+## player: the button and "Take his hand", or "Press any button". They come in gently a
 ## moment after the wait begins, then breathe, so a quiet scene has a beat
 ## to itself before it asks for anything.
 ##
@@ -53,7 +53,7 @@ func _ready() -> void:
 
 
 ## Shows [param words] after a moment. With [param names_interact], the
-## Interact button's name goes first: "[E] Take his hand".
+## Interact button's name goes first: the button and "Take his hand".
 func show_prompt(words: String, names_interact: bool = false) -> void:
 	_prompting = true
 	_words = words
@@ -67,9 +67,9 @@ func show_prompt(words: String, names_interact: bool = false) -> void:
 	_tween.tween_callback(_breathe)
 
 
-## Shows [param words] after what pushes you forward: "[W] Row to the beacon".
+## Shows [param words] after what pushes you forward: the button and "Row to the beacon".
 func show_push(words: String) -> void:
-	show_prompt("[{button:move_up}] %s" % words)
+	show_prompt("{button:move_up} %s" % words)
 
 
 func refresh_glyphs() -> void:
@@ -98,7 +98,7 @@ static func prompt_text(words: String, names_interact: bool) -> String:
 	var filled: String = InputGlyphs.fill(words)
 	if not names_interact:
 		return filled
-	return "[%s] %s" % [InputGlyphs.name_of(&"interact"), filled]
+	return "%s %s" % [InputGlyphs.name_of(&"interact"), filled]
 
 
 # Puts the words where they belong: higher while raised.

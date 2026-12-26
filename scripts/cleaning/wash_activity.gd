@@ -494,10 +494,11 @@ func _paint() -> void:
 	var centre: Vector2 = canvas.size * .5
 	# The words go by the last device used, as every prompt does.
 	var on_pad: bool = InputGlyphs.on_pad()
-	var bucket_key: String = InputGlyphs.trigger_name(false) if on_pad else "Right click"
-	var wash: String = "Hold " + InputGlyphs.trigger_name(true) if on_pad else "Hold left"
+	var bucket_key: String = InputGlyphs.trigger_name(false) if on_pad else InputGlyphs.mouse_button_name(MOUSE_BUTTON_RIGHT)
+	var wash: String = "Hold " + (InputGlyphs.trigger_name(true) if on_pad
+			else InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT))
 	var change: String = "%s / %s" % [InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER),
-			InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)] if on_pad else "Wheel"
+			InputGlyphs.pad_name(JOY_BUTTON_RIGHT_SHOULDER)] if on_pad else InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP)
 	var position_hint: String = ["top left", "top right", "bottom left", "bottom right"][surface.next_region]
 	if in_game and not introductory and not brush:
 		position_hint = "left pane" if surface.next_region == 0 else "right pane"
@@ -531,7 +532,7 @@ func _paint() -> void:
 		elif surface.complete or pail.tilt > .06:
 			title = "Empty the bucket"
 			note = "Tip it all the way."
-			rows = [(InputGlyphs.stick_short(true) + " down" if on_pad
+			rows = [(InputGlyphs.stick_name(true) + " down" if on_pad
 					else "Hold " + InputGlyphs.key_name(KEY_E)) + "   Pour"]
 			if not on_pad:
 				rows.append("Drag down   Pour")
@@ -570,7 +571,8 @@ func _paint() -> void:
 	else:
 		title = "Wash the window"
 		note = "Scrub the " + position_hint + "." if surface.next_region > 0 else "Scrub off the salt."
-		rows = [("Right stick" if on_pad else "Mouse") + "   Move", wash + "   Scrub",
+		rows = [(InputGlyphs.stick_name(true) if on_pad
+				else InputGlyphs.picture("mouse_move")) + "   Move", wash + "   Scrub",
 				bucket_key + "   Bucket", change + "   Cloth"]
 	if in_game and not done and (not opened or emptying):
 		rows.append((InputGlyphs.pad_name(JOY_BUTTON_B) if on_pad
@@ -585,7 +587,8 @@ func _paint() -> void:
 		for i: int in rows.size():
 			rows[i] = rows[i].replace("Sponge","Brush").replace("Squeeze","Swish").replace("Polish","Wipe")
 	if release_tool and active and not done and not surface.complete:
-		note = "Release %s first." % (InputGlyphs.trigger_name(true) if on_pad else "left")
+		note = "Release %s first." % (InputGlyphs.trigger_name(true) if on_pad
+				else InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT))
 	var x: float = centre.x - 233.
 	var y: float = centre.y - 121.
 	var box: Rect2 = Rect2(x,y,134,(57 if done or emptying else 91)+rows.size()*16)
@@ -598,7 +601,7 @@ func _paint() -> void:
 		var parts: PackedStringArray = rows[i].split("   ")
 		var pos: Vector2 = Vector2(x+9,y+54+16*i)
 		canvas.draw_string(FONT,pos,parts[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10,
-				Color.WHITE if InputGlyphs.is_picture(parts[0]) else Color("efb76b"))
+				Color.WHITE if InputGlyphs.has_picture(parts[0]) else Color("efb76b"))
 		canvas.draw_string(FONT,pos+Vector2(61,0),parts[1],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Cream)
 	if not done and not emptying:
 		_icons(Vector2(x+25,box.end.y-23),stage)

@@ -52,9 +52,9 @@ func test_a_prompt_can_name_the_interact_button_for_each_device() -> void:
 	InputGlyphs.note(press)
 	var pad: String = CutscenePrompt.prompt_text("Take his hand", true)
 
-	assert_str(keys).is_equal("[%s] Take his hand" % InputGlyphs.name_on(&"interact",
+	assert_str(keys).is_equal("%s Take his hand" % InputGlyphs.name_on(&"interact",
 			InputGlyphs.Device.KEYBOARD_MOUSE))
-	assert_str(pad).is_equal("[%s] Take his hand" % InputGlyphs.name_on(&"interact",
+	assert_str(pad).is_equal("%s Take his hand" % InputGlyphs.name_on(&"interact",
 			InputGlyphs.Device.PAD))
 	assert_str(keys).is_not_equal(pad)
 	assert_str(CutscenePrompt.prompt_text("Press any button", false)).is_equal("Press any button")

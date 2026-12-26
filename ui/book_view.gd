@@ -464,24 +464,24 @@ func _refresh_prompt() -> void:
 			InputGlyphs.name_on(&"move_right", InputGlyphs.device())]
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
-	var close: String = "[%s] Close" % InputGlyphs.name_on(action, InputGlyphs.device())
+	var close: String = "%s Close" % InputGlyphs.name_on(action, InputGlyphs.device())
 	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
 		var section: String = "Voyage" if _reading.in_recipes() else "Recipes"
-		close = "[%s] %s      %s" % [
+		close = "%s %s      %s" % [
 				InputGlyphs.name_on(&"journal_recipes", InputGlyphs.device()), section, close]
 	if _physical == null:
-		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
+		_prompt.text = "%s Turn the page      %s" % [turn, close]
 		return
 	var lean: String = InputGlyphs.name_on(&"jump", InputGlyphs.device())
 	if not _physical.is_closer():
-		_prompt.text = "[%s] Turn the page      [%s] Look closer      %s" % [turn, lean, close]
+		_prompt.text = "%s Turn the page      %s Look closer      %s" % [turn, lean, close]
 		return
 	if not InputGlyphs.on_pad():
 		turn = "/".join([InputGlyphs.name_on(&"move_up", InputGlyphs.device()),
 				InputGlyphs.name_on(&"move_left", InputGlyphs.device()),
 				InputGlyphs.name_on(&"move_down", InputGlyphs.device()),
 				InputGlyphs.name_on(&"move_right", InputGlyphs.device())])
-	_prompt.text = "[%s] Read on      [%s] Hold it back      %s" % [turn, lean, close]
+	_prompt.text = "%s Read on      %s Hold it back      %s" % [turn, lean, close]
 
 
 func _play(sound: AudioStream, volume_db: float) -> void:

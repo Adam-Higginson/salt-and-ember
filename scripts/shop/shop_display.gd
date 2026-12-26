@@ -320,7 +320,7 @@ func _select(target: Node3D) -> void:
 	_highlight(false)
 	_selected = target
 	_highlight(true)
-	var leave: String = "[%s] Leave" % _back_name()
+	var leave: String = "%s Leave" % _back_name()
 	var good: ShopGood = _selected as ShopGood
 	var verb: String = ""
 	_marker.visible = _selected != null
@@ -335,8 +335,8 @@ func _select(target: Node3D) -> void:
 	if not verb.is_empty():
 		var press: String = InputGlyphs.name_of(&"interact", true)
 		if not InputGlyphs.on_pad():
-			press += " / Click"
-		_actions.text = "[%s] %s     %s" % [press, verb, leave]
+			press += " / " + InputGlyphs.mouse_button_name(MOUSE_BUTTON_LEFT)
+		_actions.text = "%s %s     %s" % [press, verb, leave]
 	if _goods.is_empty():
 		_actions.text = "Sold out     " + _actions.text
 	_show_buttons()
@@ -377,12 +377,12 @@ func _show_buttons() -> void:
 	_accept.visible = _inspecting
 	_decline.visible = _inspecting
 	_sell.visible = not _inspecting and not _session.shop.wants.is_empty()
-	_decline.text = "[%s] Put back" % _back_name()
+	_decline.text = "%s Put back" % _back_name()
 	var nothing: bool = _session.bids().is_empty()
 	_sell.disabled = nothing
 	var sell: String = InputGlyphs.pad_name(JOY_BUTTON_Y) if InputGlyphs.on_pad() \
 			else InputGlyphs.name_of(&"use_tool", true)
-	_sell.text = "You have nothing to sell here" if nothing else "[%s] %s" % [
+	_sell.text = "You have nothing to sell here" if nothing else "%s %s" % [
 			sell, "Back to the shop's goods" if _selling else "Sell"]
 
 
@@ -551,7 +551,7 @@ func _inspect() -> void:
 func _describe(good: ShopGood) -> void:
 	var item: Item = good.item_file()
 	_caption.text = item.lore
-	var button: String = "[%s] " % InputGlyphs.name_of(&"interact", true)
+	var button: String = "%s " % InputGlyphs.name_of(&"interact", true)
 	_actions.text = ""
 	_accept.disabled = false
 	if good.from_player:

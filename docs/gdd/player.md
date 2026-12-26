@@ -111,7 +111,7 @@ Every object follows these, so new ones need no new buttons.
 | Triggers | LT / RT | L2 / R2 | ZL / ZR |
 | Menu buttons | View / Menu | Create / Options | - / + |
 
-PlayStation's four shapes are drawn as pictures in their own colours. The table below uses the Xbox names.
+Every button, stick, D-pad direction, key and mouse button is shown as a picture of our own, a brass and dark enamel cap, never a console maker's art. They are drawn by `tools/glyphs/draw_glyphs.py` (change it and run `py tools/glyphs/draw_glyphs.py`, don't edit the SVGs), and `scripts/input/glyph_art.gd` is the one table that says which picture is which. The table below uses the Xbox names.
 
 | Action | Keyboard / mouse | Controller (Xbox naming) | Does |
 |---|---|---|---|

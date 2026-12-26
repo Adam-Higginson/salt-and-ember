@@ -34,67 +34,100 @@ func test_family_comes_from_the_makers_number_then_the_name() -> void:
 func test_each_family_names_the_button_in_the_same_place() -> void:
 	var names: Dictionary[InputGlyphs.Family, PackedStringArray] = {
 		InputGlyphs.Family.XBOX: ["A", "B", "X", "Y", "LB", "RT", "Menu"],
+		InputGlyphs.Family.PLAYSTATION: ["Cross", "Circle", "Square", "Triangle", "L1", "R2",
+				"Options"],
 		InputGlyphs.Family.NINTENDO: ["B", "A", "Y", "X", "L", "ZR", "+"],
 		# An unknown pad is shown as an Xbox one.
 		InputGlyphs.Family.UNKNOWN: ["A", "B", "X", "Y", "LB", "RT", "Menu"],
 	}
 	for family: InputGlyphs.Family in names:
 		_hold_pad(family)
-		assert_array([InputGlyphs.pad_name(JOY_BUTTON_A), InputGlyphs.pad_name(JOY_BUTTON_B),
-				InputGlyphs.pad_name(JOY_BUTTON_X), InputGlyphs.pad_name(JOY_BUTTON_Y),
+		var shown: Array = []
+		for name: String in [InputGlyphs.pad_name(JOY_BUTTON_A),
+				InputGlyphs.pad_name(JOY_BUTTON_B), InputGlyphs.pad_name(JOY_BUTTON_X),
+				InputGlyphs.pad_name(JOY_BUTTON_Y),
 				InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER), InputGlyphs.trigger_name(true),
-				InputGlyphs.pad_name(JOY_BUTTON_START)]).is_equal(Array(names[family]))
+				InputGlyphs.pad_name(JOY_BUTTON_START)]:
+			shown.append(InputGlyphs.spoken(name))
+		assert_array(shown).is_equal(Array(names[family]))
 
 
-func test_playstation_face_buttons_are_pictures() -> void:
+func test_every_bound_button_has_a_picture_the_fonts_draw() -> void:
+	var missing: PackedStringArray = []
+	for family: InputGlyphs.Family in [InputGlyphs.Family.XBOX, InputGlyphs.Family.PLAYSTATION,
+			InputGlyphs.Family.NINTENDO]:
+		_hold_pad(family)
+		for action: StringName in InputMap.get_actions():
+			# The engine's own and the debug keys are never shown.
+			if action.begins_with("ui_") or action.begins_with("debug_") \
+					or action.begins_with("spatial_"):
+				continue
+			for on: InputGlyphs.Device in [InputGlyphs.Device.KEYBOARD_MOUSE,
+					InputGlyphs.Device.PAD]:
+				var name: String = InputGlyphs.name_on(action, on)
+				if name != "?" and not InputGlyphs.is_picture(name):
+					missing.append("%s: %s" % [action, name])
+	assert_array(missing).is_empty()
+	var drawn: String = InputGlyphs.picture("ps_cross")
+	assert_float(HearthUI.BODY.get_string_size(drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) \
+			.is_greater(9.0)
+
+
+func test_no_font_of_the_games_has_letters_where_the_pictures_are() -> void:
+	var drawn: String = InputGlyphs.picture("ps_cross")
+	var expected: float = HearthUI.BODY.get_string_size(drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	for path: String in InputGlyphs._FONTS:
+		var font: Font = load(path) as Font
+		assert_float(font.get_string_size(drawn, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) \
+				.override_failure_message(path).is_equal_approx(expected, 0.5)
+
+
+func test_a_line_on_screen_is_renamed_when_another_pad_is_picked_up() -> void:
+	var scene: PackedScene = load("res://ui/dialogue_box.tscn") as PackedScene
+	var box: DialogueBox = scene.instantiate() as DialogueBox
+	auto_free(box)
+	add_child(box)
+	_hold_pad(InputGlyphs.Family.XBOX)
+	box.show_line(null, "Press {button:jump} now.")
+	box.finish_typing()
+	assert_str(InputGlyphs.spoken(box.line_text())).contains("Press A now")
 	_hold_pad(InputGlyphs.Family.PLAYSTATION)
-	var shapes: Array[String] = []
-	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y]:
-		var shape: String = InputGlyphs.pad_name(button)
-		assert_bool(InputGlyphs.is_picture(shape)).is_true()
-		assert_bool(shapes.has(shape)).is_false()
-		shapes.append(shape)
-		# The game's fonts draw it.
-		assert_bool(HearthUI.BODY.has_char(shape.unicode_at(0))
-				or HearthUI.BODY.get_string_size(shape, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 0) \
-				.is_true()
-	assert_str(InputGlyphs.pad_name(JOY_BUTTON_LEFT_SHOULDER)).is_equal("L1")
-	assert_str(InputGlyphs.trigger_name(false)).is_equal("L2")
-	assert_bool(InputGlyphs.is_face(&"interact")).is_true()
-	assert_bool(InputGlyphs.is_face(&"lock_on")).is_false()
+	await get_tree().process_frame
+	assert_str(InputGlyphs.spoken(box.line_text())).contains("Press Cross now")
+	assert_bool(box.is_typing()).is_false()
 
 
 func test_button_names_come_from_the_input_map() -> void:
 	var desk: InputGlyphs.Device = InputGlyphs.Device.KEYBOARD_MOUSE
 	var pad: InputGlyphs.Device = InputGlyphs.Device.PAD
 	_hold_pad(InputGlyphs.Family.XBOX)
-	assert_str(InputGlyphs.name_on(&"interact", desk)).is_equal("RMB")
-	assert_str(InputGlyphs.name_on(&"interact", desk, true)).is_equal("E")
-	assert_str(InputGlyphs.name_on(&"interact", pad)).is_equal("X")
-	assert_str(InputGlyphs.name_on(&"use_tool", desk)).is_equal("LMB")
-	assert_str(InputGlyphs.name_on(&"use_tool", pad)).is_equal("B")
+	assert_str(_said(&"interact", desk)).is_equal("RMB")
+	assert_str(_said(&"interact", desk, true)).is_equal("E")
+	assert_str(_said(&"interact", pad)).is_equal("X")
+	assert_str(_said(&"use_tool", desk)).is_equal("LMB")
+	assert_str(_said(&"use_tool", pad)).is_equal("B")
 	# No mouse button for walking: fall back to the key.
-	assert_str(InputGlyphs.name_on(&"move_up", desk)).is_equal("W")
-	assert_str(InputGlyphs.name_on(&"move_up", pad)).is_equal("Left stick")
+	assert_str(_said(&"move_up", desk)).is_equal("W")
+	assert_str(_said(&"move_up", pad)).is_equal("Left stick")
 	# A press of the mouse wheel is named by its key instead (#997).
-	assert_str(InputGlyphs.name_on(&"lock_on", desk)).is_equal("Q")
-	assert_str(InputGlyphs.name_on(&"aim", desk)).is_equal("RMB")
-	assert_str(InputGlyphs.name_on(&"aim", pad)).is_equal("LT")
-	assert_str(InputGlyphs.name_on(&"back", desk)).is_equal("Esc")
-	assert_str(InputGlyphs.name_on(&"back", pad)).is_equal("B")
-	assert_str(InputGlyphs.name_on(&"no_such_action", desk)).is_equal("?")
-	assert_str(InputGlyphs.name_on(&"no_such_action", pad)).is_equal("?")
+	assert_str(_said(&"lock_on", desk)).is_equal("Q")
+	assert_str(_said(&"aim", desk)).is_equal("RMB")
+	assert_str(_said(&"aim", pad)).is_equal("LT")
+	assert_str(_said(&"back", desk)).is_equal("Esc")
+	assert_str(_said(&"back", pad)).is_equal("B")
+	assert_str(_said(&"no_such_action", desk)).is_equal("?")
+	assert_str(_said(&"no_such_action", pad)).is_equal("?")
 
 
 func test_the_last_device_used_names_the_buttons() -> void:
 	var press: InputEventJoypadButton = InputEventJoypadButton.new()
 	press.pressed = true
 	InputGlyphs.note(press)
-	assert_str(InputGlyphs.fill("Press {button:interact}.")).is_equal("Press X.")
+	assert_str(InputGlyphs.spoken(InputGlyphs.fill("Press {button:interact}."))).is_equal("Press X.")
 	var click: InputEventMouseButton = InputEventMouseButton.new()
 	click.pressed = true
 	InputGlyphs.note(click)
-	assert_str(InputGlyphs.fill("Press {button:interact}.")).is_equal("Press RMB.")
+	assert_str(InputGlyphs.spoken(InputGlyphs.fill("Press {button:interact}."))).is_equal("Press RMB.")
 
 
 func test_the_games_own_cursor_changes_keep_the_pads_names() -> void:
@@ -162,6 +195,10 @@ func test_dialogue_and_beats_never_type_a_button_name() -> void:
 				if typed.search(line) != null:
 					found.append("%s: %s" % [file, line.strip_edges()])
 	assert_array(found).is_empty()
+
+
+func _said(action: StringName, on: InputGlyphs.Device, keys_only: bool = false) -> String:
+	return InputGlyphs.spoken(InputGlyphs.name_on(action, on, keys_only))
 
 
 func _hold_pad(family: InputGlyphs.Family) -> void:

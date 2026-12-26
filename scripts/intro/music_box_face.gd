@@ -64,7 +64,7 @@ func _draw() -> void:
 	var back: String = InputGlyphs.name_of(&"back")
 	var hint: String = "%s   Replay       %s   Back" % [press, back]
 	if flute:
-		var notes: String = InputGlyphs.DPAD if InputGlyphs.on_pad() \
+		var notes: String = InputGlyphs.dpad_name() if InputGlyphs.on_pad() \
 				else InputGlyphs.name_of(InputGlyphs.WALK)
 		hint = "%s + %s      %s   Back" % [notes, press, back]
 	_label(hint, 120, 91, IVORY, 9)

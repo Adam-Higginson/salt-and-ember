@@ -335,10 +335,11 @@ func _frame(size: Vector2) -> void:
 	_ink.draw_string(TITLE_FONT, Vector2(mid - 58, 14), "Home Island", HORIZONTAL_ALIGNMENT_CENTER,
 			116, 12, PAPER)
 	_compass()
-	var help: String = "Drag / %s   Pan      Wheel   Zoom      %s   Centre" % [
-			InputGlyphs.name_of(InputGlyphs.WALK), InputGlyphs.name_of(&"jump")]
+	var help: String = "Drag / %s   Pan      %s   Zoom      %s   Centre" % [
+			InputGlyphs.name_of(InputGlyphs.WALK),
+			InputGlyphs.mouse_button_name(MOUSE_BUTTON_WHEEL_UP), InputGlyphs.name_of(&"jump")]
 	if InputGlyphs.on_pad():
-		help = "%s   Pan      %s / %s   Zoom      %s   Centre" % [InputGlyphs.DPAD,
+		help = "%s   Pan      %s / %s   Zoom      %s   Centre" % [InputGlyphs.dpad_name(),
 				InputGlyphs.name_of(&"select_slot_previous"),
 				InputGlyphs.name_of(&"select_slot_next"), InputGlyphs.name_of(&"ui_accept")]
 	if _can_read:

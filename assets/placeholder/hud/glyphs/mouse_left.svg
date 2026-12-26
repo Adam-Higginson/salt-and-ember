@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="lip" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#ffe3a1"/><stop offset=".35" stop-color="#c1935e"/><stop offset=".8" stop-color="#7a5138"/><stop offset="1" stop-color="#d8a463"/></linearGradient>
+  <linearGradient id="enamel" x1=".4" y1="0" x2=".6" y2="1"><stop stop-color="#17121a"/><stop offset="1" stop-color="#3c2a2a"/></linearGradient>
+ </defs>
+ <path d="M32 4C48 4 54 16 54 30V38C54 52 45 60 32 60C19 60 10 52 10 38V30C10 16 16 4 32 4Z" fill="url(#enamel)" stroke="#171319" stroke-width="9"/><path d="M32 4C48 4 54 16 54 30V38C54 52 45 60 32 60C19 60 10 52 10 38V30C10 16 16 4 32 4Z" fill="none" stroke="url(#lip)" stroke-width="4.5"/><path d="M29.5 8C18 9 14 18 14 30H29.5Z" fill="#fff1cc"/><path d="M12 31H52M32 6V31" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#c1935e" stroke-width="2.60"/>
+</svg>

@@ -203,7 +203,7 @@ func _show_hint(free: bool, delta: float) -> void:
 	if _hint.visible:
 		_hint_left -= delta
 		_hint.modulate.a = clampf(minf(_hint_left, HINT_SECONDS - _hint_left) / 0.5, 0.0, 1.0)
-		_hint.text = "[%s] Show hearts, coins and toolbar" % InputGlyphs.name_of(SHOW_ACTION)
+		_hint.text = "%s  Show hearts, coins and toolbar" % InputGlyphs.name_of(SHOW_ACTION)
 
 
 # Going back to a save, the HUD waits until the picture has gone, then fades in. The

@@ -280,7 +280,7 @@ func test_the_pads_stick_moves_one_along_and_its_button_backs_out() -> void:
 	_counter.display._input(tilt)
 	# Held over, it moves once.
 	assert_object(_counter.display._selected).is_not_same(first)
-	assert_str(_counter.display._actions.text).contains("[X]")
+	assert_str(InputGlyphs.spoken(_counter.display._actions.text)).contains("X ")
 	var back: InputEventJoypadButton = InputEventJoypadButton.new()
 	back.button_index = JOY_BUTTON_B
 	back.pressed = true

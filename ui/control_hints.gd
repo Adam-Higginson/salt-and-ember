@@ -110,9 +110,9 @@ func lesson_text() -> String:
 		return ""
 	var parts: PackedStringArray = PackedStringArray()
 	if _to_walk > 0.0:
-		parts.append("[%s]  Walk" % InputGlyphs.name_of(InputGlyphs.WALK))
+		parts.append("%s  Walk" % InputGlyphs.name_of(InputGlyphs.WALK))
 	if _to_look > 0.0:
-		parts.append("[%s]  Look around" % InputGlyphs.name_of(InputGlyphs.LOOK))
+		parts.append("%s  Look around" % InputGlyphs.name_of(InputGlyphs.LOOK))
 	return "        ".join(parts)
 
 
@@ -120,7 +120,7 @@ func lesson_text() -> String:
 func skip_text() -> String:
 	if _skip_left <= 0.0:
 		return ""
-	return "Hold [%s] to skip" % InputGlyphs.name_of(Conversation.SKIP_ACTION)
+	return "Hold %s to skip" % InputGlyphs.name_of(Conversation.SKIP_ACTION)
 
 
 func _step_skip(delta: float) -> void:

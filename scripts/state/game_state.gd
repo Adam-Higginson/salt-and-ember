@@ -157,8 +157,13 @@ func set_hero_name(text: String) -> void:
 ## [param words] with the character's name where they ask for it, or the
 ## default name while there is none, and the names of buttons ([InputGlyphs]).
 func with_name(words: String) -> String:
-	return InputGlyphs.fill(PlayerName.fill(words,
-			PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name))
+	return InputGlyphs.fill(with_player_name(words))
+
+
+## [method with_name] with the buttons still asked for by action, for words that stay up and
+## are renamed when another controller is picked up (see [DialogueBox]).
+func with_player_name(words: String) -> String:
+	return PlayerName.fill(words, PlayerName.DEFAULT if _hero_name.is_empty() else _hero_name)
 
 
 func can_afford(amount: int) -> bool:

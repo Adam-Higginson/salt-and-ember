@@ -112,7 +112,7 @@ func _check_action(prompt: ActionPrompt, path: String, button: String, words: St
 	var cap: Label = line.get_node("Keycap") as Label
 	assert_bool(line.visible).is_true()
 	assert_bool(cap.visible).is_true()
-	assert_str(cap.text).is_equal(button)
+	assert_str(InputGlyphs.spoken(cap.text)).is_equal(button)
 	assert_str(line.text).is_equal(words)
 	assert_float(line.get_theme_stylebox(&"normal").content_margin_left).is_greater(cap.size.x)
 

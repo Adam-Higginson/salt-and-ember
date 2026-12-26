@@ -16,8 +16,8 @@ extends VBoxContainer
 const MAX_WORDS_WIDTH: float = 136.0
 const KEY_HEIGHT: float = 13.0
 const KEY_GAP: float = 4.0
-## The letter size a button's picture is drawn at in a keycap.
-const PICTURE_SIZE: int = 11
+## The letter size at which a button's picture is as tall as a keycap.
+const PICTURE_SIZE: int = 9
 
 ## What Interact does while there is no player to ask, as in a shot with the HUD
 ## away. Empty for nothing.
@@ -178,7 +178,6 @@ func _present(row: Label, action: StringName, words: String) -> void:
 		return
 	var key: Label = row.get_node("Keycap") as Label
 	var binding: String = InputGlyphs.name_of(action) if action != &"" else ""
-	var round_key: bool = InputGlyphs.is_face(action)
 	var drawn: String = "%d %d" % [InputGlyphs.device(), InputGlyphs.family()]
 	if row.text == words and key.text == binding and key.has_meta(&"drawn") \
 			and key.get_meta(&"drawn") == drawn:
@@ -189,15 +188,17 @@ func _present(row: Label, action: StringName, words: String) -> void:
 	key.visible = not binding.is_empty()
 	var inset: float = 0.0
 	if key.visible:
-		var cap: StyleBoxFlat = HearthUI.panel(HearthUI.INK, HearthUI.BRASS,
-				7 if round_key else 3, 1)
+		# A picture is its own keycap; letters are given one.
+		var drawn_cap: bool = InputGlyphs.has_picture(binding)
+		var cap: StyleBox = StyleBoxEmpty.new() if drawn_cap \
+				else HearthUI.panel(HearthUI.INK, HearthUI.BRASS, 3, 1)
 		key.add_theme_stylebox_override(&"normal", cap)
-		key.add_theme_color_override(&"font_color", InputGlyphs.key_colour(binding))
-		var letters_size: int = PICTURE_SIZE if InputGlyphs.is_picture(binding) else 8
+		key.add_theme_color_override(&"font_color", Color.WHITE if drawn_cap else HearthUI.IVORY)
+		var letters_size: int = PICTURE_SIZE if drawn_cap else 8
 		key.add_theme_font_size_override(&"font_size", letters_size)
 		var width: float = HearthUI.BODY.get_string_size(binding, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				letters_size).x
-		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if round_key else 7)), KEY_HEIGHT)
+		key.size = Vector2(maxf(KEY_HEIGHT, ceilf(width) + (0 if drawn_cap else 7)), KEY_HEIGHT)
 		var column: float = 15.0 if InputGlyphs.on_pad() else 26.0
 		inset = maxf(column, key.size.x) + KEY_GAP
 		key.position.x = inset - KEY_GAP - key.size.x

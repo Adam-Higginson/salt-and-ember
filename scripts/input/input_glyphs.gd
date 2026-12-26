@@ -6,9 +6,10 @@ extends RefCounted
 ## button is named by its action, as [code]{button:lock_on}[/code], and [method fill]
 ## puts its name in.
 ##
-## A name is usually letters ("RB", "Esc"). Where there is a picture for it
-## ([constant PICTURES]) the name is one character that every font of the game draws as
-## that picture, so it goes wherever words go: labels, drawn lines, dialogue.
+## A name is a character that every font of the game draws as that button's picture
+## ([GlyphArt]), so it goes wherever words go: labels, drawn lines, dialogue.
+## [method spoken] turns it back into letters ("RB", "Esc"). A button with no picture
+## is named in letters.
 ##
 ## Controller buttons are matched by where they are, as Godot numbers them, not by
 ## what is printed on them. Nodes in [constant USERS] have [code]refresh_glyphs()[/code]
@@ -23,15 +24,6 @@ const USERS: StringName = &"glyph_users"
 ## stick's drift doesn't switch the names.
 const STICK_THRESHOLD: float = 0.5
 
-## The pictures drawn in place of letters, by family and Godot's button number. A
-## painted button replaces one here, or adds one, and no screen changes.
-const PICTURES: Dictionary[String, Texture2D] = {
-	"playstation_0": preload("res://assets/placeholder/hud/glyphs/ps_cross.svg"),
-	"playstation_1": preload("res://assets/placeholder/hud/glyphs/ps_circle.svg"),
-	"playstation_2": preload("res://assets/placeholder/hud/glyphs/ps_square.svg"),
-	"playstation_3": preload("res://assets/placeholder/hud/glyphs/ps_triangle.svg"),
-}
-
 ## Names for what takes more than one action: the first is the keyboard's, the second
 ## the controller's.
 const ALIASES: Dictionary[StringName, Array] = {
@@ -41,46 +33,50 @@ const ALIASES: Dictionary[StringName, Array] = {
 }
 ## Walking and looking about: four actions or a whole stick, named as one.
 const WALK: StringName = &"walk"
-## The D-pad is called this on every controller.
-const DPAD: String = "D-pad"
 const LOOK: StringName = &"look"
 
 const TOKEN_PATTERN: String = "\\{button:([A-Za-z0-9_]*)\\}"
 
-const _FIRST_PICTURE: int = 0xE000
-const _PICTURE_SIZE: int = 64
+## Far into a private-use plane: the book's font has letters of its own from U+E000.
+const _FIRST_PICTURE: int = 0xF0000
+## The pictures are drawn on a square this tall, standing this many of its own units to
+## the letter size: a button comes out half as tall again as the letters round it.
+const _DRAWN: float = 64.0
+const _EM: float = 44.0
+## How far the middle of a picture sits above the line the letters stand on, in [constant _EM].
+const _LIFT: float = 0.35
 const _VENDORS: Dictionary[int, Family] = {
 	0x045e: Family.XBOX,
 	0x054c: Family.PLAYSTATION,
 	0x057e: Family.NINTENDO,
 }
-const _COMMON_NAMES: Dictionary[int, String] = {
-	JOY_BUTTON_DPAD_UP: "D-pad Up",
-	JOY_BUTTON_DPAD_DOWN: "D-pad Down",
-	JOY_BUTTON_DPAD_LEFT: "D-pad Left",
-	JOY_BUTTON_DPAD_RIGHT: "D-pad Right",
+const _DPAD: Dictionary[int, String] = {
+	JOY_BUTTON_DPAD_UP: "dpad_up",
+	JOY_BUTTON_DPAD_DOWN: "dpad_down",
+	JOY_BUTTON_DPAD_LEFT: "dpad_left",
+	JOY_BUTTON_DPAD_RIGHT: "dpad_right",
 }
 const _XBOX: Dictionary[int, String] = {
-	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu",
-	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
+	JOY_BUTTON_A: "xbox_a", JOY_BUTTON_B: "xbox_b",
+	JOY_BUTTON_X: "xbox_x", JOY_BUTTON_Y: "xbox_y",
+	JOY_BUTTON_LEFT_SHOULDER: "xbox_lb", JOY_BUTTON_RIGHT_SHOULDER: "xbox_rb",
+	JOY_BUTTON_BACK: "xbox_view", JOY_BUTTON_START: "xbox_menu",
+	JOY_BUTTON_LEFT_STICK: "stick_ls", JOY_BUTTON_RIGHT_STICK: "stick_rs",
 }
 const _PLAYSTATION: Dictionary[int, String] = {
-	JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle",
-	JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
-	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
-	JOY_BUTTON_BACK: "Create", JOY_BUTTON_START: "Options",
-	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_A: "ps_cross", JOY_BUTTON_B: "ps_circle",
+	JOY_BUTTON_X: "ps_square", JOY_BUTTON_Y: "ps_triangle",
+	JOY_BUTTON_LEFT_SHOULDER: "ps_l1", JOY_BUTTON_RIGHT_SHOULDER: "ps_r1",
+	JOY_BUTTON_BACK: "ps_create", JOY_BUTTON_START: "ps_options",
+	JOY_BUTTON_LEFT_STICK: "ps_l3", JOY_BUTTON_RIGHT_STICK: "ps_r3",
 }
+## By where they are: Nintendo's bottom button is its B.
 const _NINTENDO: Dictionary[int, String] = {
-	JOY_BUTTON_A: "B", JOY_BUTTON_B: "A", JOY_BUTTON_X: "Y", JOY_BUTTON_Y: "X",
-	JOY_BUTTON_LEFT_SHOULDER: "L", JOY_BUTTON_RIGHT_SHOULDER: "R",
-	JOY_BUTTON_BACK: "-", JOY_BUTTON_START: "+",
-	JOY_BUTTON_LEFT_STICK: "LS", JOY_BUTTON_RIGHT_STICK: "RS",
-}
-const _XBOX_COLOURS: Dictionary[String, Color] = {
-	"A": Color("a6dfa5"), "B": Color("ff947c"), "X": Color("93d1ff"), "Y": Color("ffdc79"),
+	JOY_BUTTON_A: "switch_b", JOY_BUTTON_B: "switch_a",
+	JOY_BUTTON_X: "switch_y", JOY_BUTTON_Y: "switch_x",
+	JOY_BUTTON_LEFT_SHOULDER: "switch_l", JOY_BUTTON_RIGHT_SHOULDER: "switch_r",
+	JOY_BUTTON_BACK: "switch_minus", JOY_BUTTON_START: "switch_plus",
+	JOY_BUTTON_LEFT_STICK: "stick_ls", JOY_BUTTON_RIGHT_STICK: "stick_rs",
 }
 ## The fonts words are drawn in, which all need the pictures.
 const _FONTS: PackedStringArray = [
@@ -213,11 +209,11 @@ static func knows(action: StringName) -> bool:
 ## work on. "?" if nothing fits.
 static func name_on(action: StringName, on: Device, keys_only: bool = false) -> String:
 	if action == WALK:
-		return "Left stick" if on == Device.PAD else "".join([name_on(&"move_up", on),
+		return picture("stick_l") if on == Device.PAD else "".join([name_on(&"move_up", on),
 				name_on(&"move_left", on), name_on(&"move_down", on),
 				name_on(&"move_right", on)])
 	if action == LOOK:
-		return "Right stick" if on == Device.PAD else "Mouse"
+		return picture("stick_r" if on == Device.PAD else "mouse_move")
 	if ALIASES.has(action):
 		return name_on(_meant(action, on), on, keys_only)
 	if not InputMap.has_action(action):
@@ -254,51 +250,75 @@ static func name_of(action: StringName, keys_only: bool = false) -> String:
 
 ## The name of a controller's button, for the family in hand.
 static func pad_name(button: JoyButton) -> String:
-	var shown: Family = family()
-	var picture: String = "%s_%d" % [str(Family.find_key(shown)).to_lower(), button]
-	if PICTURES.has(picture):
-		_install_pictures()
-		return String.chr(_FIRST_PICTURE + PICTURES.keys().find(picture))
 	var names: Dictionary[int, String] = _XBOX
-	if shown == Family.PLAYSTATION:
-		names = _PLAYSTATION
-	elif shown == Family.NINTENDO:
-		names = _NINTENDO
-	return _COMMON_NAMES.get(button, names.get(button, "Button %d" % button))
+	match family():
+		Family.PLAYSTATION:
+			names = _PLAYSTATION
+		Family.NINTENDO:
+			names = _NINTENDO
+	var id: String = _DPAD.get(button, names.get(button, ""))
+	return picture(id) if not id.is_empty() else "Button %d" % button
 
 
 ## The name of a controller's left or right trigger.
 static func trigger_name(right: bool) -> String:
 	match family():
 		Family.PLAYSTATION:
-			return "R2" if right else "L2"
+			return picture("ps_r2" if right else "ps_l2")
 		Family.NINTENDO:
-			return "ZR" if right else "ZL"
-	return "RT" if right else "LT"
+			return picture("switch_zr" if right else "switch_zl")
+	return picture("xbox_rt" if right else "xbox_lt")
 
 
-## The name of a key, for the few things read straight from the keyboard.
-static func key_name(code: Key) -> String:
-	return "Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code)
+## The D-pad, the same on every controller.
+static func dpad_name() -> String:
+	return picture("dpad")
 
 
-## A stick pushed about, in two letters, where there's no room for more.
-static func stick_short(right: bool) -> String:
-	return "RS" if right else "LS"
+## A stick pushed about.
+static func stick_name(right: bool) -> String:
+	return picture("stick_r" if right else "stick_l")
 
 
-## A short name for a mouse button.
+## A mouse button, or the wheel.
 static func mouse_button_name(index: MouseButton) -> String:
 	match index:
 		MOUSE_BUTTON_LEFT:
-			return "LMB"
+			return picture("mouse_left")
 		MOUSE_BUTTON_RIGHT:
-			return "RMB"
+			return picture("mouse_right")
 		MOUSE_BUTTON_MIDDLE:
-			return "MMB"
+			return picture("mouse_middle")
 		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-			return "Wheel"
+			return picture("mouse_wheel")
 	return "Mouse %d" % index
+
+
+## The name of a key.
+static func key_name(code: Key) -> String:
+	var called: String = "Esc" if code == KEY_ESCAPE else OS.get_keycode_string(code)
+	var id: String = "key_" + called.to_lower()
+	return picture(id) if GlyphArt.PICTURES.has(id) else called
+
+
+## The character that draws the picture [param id] of [GlyphArt].
+static func picture(id: String) -> String:
+	_install_pictures()
+	var at: int = GlyphArt.PICTURES.keys().find(id)
+	return String.chr(_FIRST_PICTURE + at) if at >= 0 else "?"
+
+
+## [param text] with every button's picture said in letters, as in a log or a test.
+static func spoken(text: String) -> String:
+	var said: String = ""
+	var ids: Array = GlyphArt.PICTURES.keys()
+	for letter: String in text:
+		if is_picture(letter):
+			var id: String = ids[letter.unicode_at(0) - _FIRST_PICTURE]
+			said += GlyphArt.WORDS[id]
+		else:
+			said += letter
+	return said
 
 
 ## [param words] with each [code]{button:action}[/code] replaced by the button's name.
@@ -312,34 +332,18 @@ static func fill(words: String, keys_only: bool = false) -> String:
 	return filled
 
 
-## Whether [param text] is one picture rather than letters.
+## Whether [param text] is one button's picture.
 static func is_picture(text: String) -> bool:
 	return text.length() == 1 and text.unicode_at(0) >= _FIRST_PICTURE \
-			and text.unicode_at(0) < _FIRST_PICTURE + PICTURES.size()
+			and text.unicode_at(0) < _FIRST_PICTURE + GlyphArt.PICTURES.size()
 
 
-## Whether [param action] is on one of the four face buttons of the controller in use,
-## which are drawn round.
-static func is_face(action: StringName) -> bool:
-	if not on_pad():
-		return false
-	var meant: StringName = _meant(action, Device.PAD)
-	if not InputMap.has_action(meant):
-		return false
-	for event: InputEvent in InputMap.action_get_events(meant):
-		if event is InputEventJoypadButton:
-			return (event as InputEventJoypadButton).button_index <= JOY_BUTTON_Y
+## Whether there is a button's picture anywhere in [param text].
+static func has_picture(text: String) -> bool:
+	for letter: String in text:
+		if is_picture(letter):
+			return true
 	return false
-
-
-## The colour a keycap's [param text] is written in. Pictures keep their own, and only
-## an Xbox pad's letters are coloured.
-static func key_colour(text: String) -> Color:
-	if is_picture(text):
-		return Color.WHITE
-	if on_pad() and family() == Family.XBOX:
-		return _XBOX_COLOURS.get(text, HearthUI.IVORY)
-	return HearthUI.IVORY
 
 
 # The action [param action] stands for on [param on]: itself, unless it is an alias.
@@ -369,9 +373,9 @@ static func _pad_binding(action: StringName) -> String:
 				JOY_AXIS_TRIGGER_RIGHT:
 					return trigger_name(true)
 				JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y:
-					return "Left stick"
+					return stick_name(false)
 				_:
-					return "Right stick"
+					return stick_name(true)
 	return "?"
 
 
@@ -385,27 +389,30 @@ static func _key_name(event: InputEventKey) -> String:
 static func _install_pictures() -> void:
 	if not _fonts.is_empty():
 		return
-	var pictures: FontFile = FontFile.new()
-	pictures.fixed_size = _PICTURE_SIZE
-	pictures.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
-	var size: Vector2i = Vector2i(_PICTURE_SIZE, 0)
-	var ascent: float = _PICTURE_SIZE * 0.81
-	pictures.set_cache_ascent(0, _PICTURE_SIZE, ascent)
-	pictures.set_cache_descent(0, _PICTURE_SIZE, _PICTURE_SIZE - ascent)
-	var at: int = 0
-	for texture: Texture2D in PICTURES.values():
+	var images: Array[Image] = []
+	for texture: Texture2D in GlyphArt.PICTURES.values():
 		var image: Image = texture.get_image()
 		image.convert(Image.FORMAT_RGBA8)
-		image.resize(_PICTURE_SIZE, _PICTURE_SIZE, Image.INTERPOLATE_LANCZOS)
 		image.generate_mipmaps()
+		images.append(image)
+	# Imported larger than drawn, to stay sharp on a big screen.
+	var larger: float = images[0].get_height() / _DRAWN
+	var em: int = roundi(_EM * larger)
+	var pictures: FontFile = FontFile.new()
+	pictures.fixed_size = em
+	pictures.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
+	var size: Vector2i = Vector2i(em, 0)
+	pictures.set_cache_ascent(0, em, em * 0.8)
+	pictures.set_cache_descent(0, em, em * 0.25)
+	for at: int in images.size():
+		var drawn: Vector2 = Vector2(images[at].get_size())
 		var code: int = _FIRST_PICTURE + at
-		pictures.set_texture_image(0, size, at, image)
-		pictures.set_glyph_advance(0, _PICTURE_SIZE, code, Vector2(_PICTURE_SIZE, 0))
-		pictures.set_glyph_offset(0, size, code, Vector2(0, -ascent))
-		pictures.set_glyph_size(0, size, code, Vector2(_PICTURE_SIZE, _PICTURE_SIZE))
-		pictures.set_glyph_uv_rect(0, size, code, Rect2(0, 0, _PICTURE_SIZE, _PICTURE_SIZE))
+		pictures.set_texture_image(0, size, at, images[at])
+		pictures.set_glyph_advance(0, em, code, Vector2(drawn.x, 0))
+		pictures.set_glyph_offset(0, size, code, Vector2(0, -em * _LIFT - drawn.y * 0.5))
+		pictures.set_glyph_size(0, size, code, drawn)
+		pictures.set_glyph_uv_rect(0, size, code, Rect2(Vector2.ZERO, drawn))
 		pictures.set_glyph_texture_idx(0, size, code, at)
-		at += 1
 	for path: String in _FONTS:
 		_fonts.append(load(path) as Font)
 	_fonts.append(ThemeDB.fallback_font)
