@@ -246,7 +246,8 @@ func test_jo_says_the_price_once_and_puts_by_what_you_buy() -> void:
 		counter.display.close()
 		await physics_ticks(_runner, 4)
 		assert_bool(player.controls_enabled).is_true()
-	assert_bool(state.is_set(&"home_lamp")).is_true()
+	# Jo only sells the lamp: she doesn't hand one over with the spice.
+	assert_bool(state.is_set(&"home_lamp")).is_false()
 	assert_int(Game.pockets.coins).is_equal(0)
 
 

@@ -59,7 +59,7 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **Three ways, and all of them work:** creep round behind the rocks on the south side, throw the crab something to eat (any herring), or hook the packet. It lies behind the crate, so you can't see it from the way in.
 - **No fight:** the player is unarmed and the first duel comes later. A nip costs one heart, never the last, and puts you back up the path, where the crab can't see you.
 - The spice is Nell's the moment you have it. She notices the sand in the packet.
-- Jo still gives you the lamp for the wood, whoever the spice came from.
+- Jo sells the lamp for the wood (#1063), whoever the spice came from.
 - Food can be thrown on the island for the free hour only.
 
 ## The bees (#907)

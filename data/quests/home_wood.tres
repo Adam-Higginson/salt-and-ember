@@ -8,8 +8,8 @@
 script = ExtResource("2_stage")
 id = &"lamp"
 done_when = "home_lamp"
-objective = "Ask Jo at the store for a lamp."
-journal = "We can't go into the wood without a lamp. Jo has one at the store."
+objective = "Buy a lamp at Jo's store."
+journal = "We can't go into the wood without a lamp. Jo sells them at the store."
 
 [sub_resource type="Resource" id="Gate"]
 script = ExtResource("2_stage")

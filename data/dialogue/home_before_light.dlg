@@ -107,7 +107,7 @@ narrator: Follow Clem towards the shrine.
 -> woodland_inside
 ? home_lamp
 -> woodland_gate
-narrator: Ask Jo at the store for a lamp, then meet Clem at the gate past Tess's beans.
+narrator: Buy a lamp at Jo's store, then meet Clem at the gate past Tess's beans.
 -> END
 
 ~ woodland_inside

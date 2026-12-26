@@ -26,6 +26,8 @@ class Offer extends RefCounted:
 	## Whether the purse covers it and there's some left.
 	var affordable: bool = false
 	var prepaid: bool = false
+	## What it costs this shopper now (see [member ShopStock.short_while]).
+	var price: int = 0
 
 	## Whether none are left.
 	func sold_out() -> bool:
@@ -82,7 +84,8 @@ func offers() -> Array[Offer]:
 		offer.item = _item_file(row.item)
 		offer.left = _left(row)
 		offer.prepaid = _prepaid(row)
-		offer.affordable = offer.left != 0 and (offer.prepaid or pockets.coins >= row.price)
+		offer.price = _price(row)
+		offer.affordable = offer.left != 0 and (offer.prepaid or pockets.coins >= offer.price)
 		found.append(offer)
 	return found
 
@@ -102,7 +105,8 @@ func buy(item_id: StringName) -> Result:
 		return Result.NOT_FOR_SALE
 	if _left(row) == 0:
 		return Result.SOLD_OUT
-	if not _prepaid(row) and not pockets.spend(row.price):
+	var cost: int = 0 if _prepaid(row) else _price(row)
+	if cost > 0 and not pockets.spend(cost):
 		return Result.TOO_POOR
 	dialogue.set_flag(Shop.sold_flag(shop.id, item_id), sold(item_id) + 1)
 	_put_by = not row.put_by_while.is_empty() \
@@ -206,6 +210,12 @@ func _buys_back(item_id: StringName) -> bool:
 func _prepaid(row: ShopStock) -> bool:
 	return not row.prepaid_when.is_empty() and sold(row.item) == 0 \
 			and DialogueCondition.holds(row.prepaid_when, dialogue)
+
+
+func _price(row: ShopStock) -> int:
+	if not row.short_while.is_empty() and DialogueCondition.holds(row.short_while, dialogue):
+		return mini(row.price, pockets.coins)
+	return row.price
 
 
 func _on_shelf(row: ShopStock) -> bool:

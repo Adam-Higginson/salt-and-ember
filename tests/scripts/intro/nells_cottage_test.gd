@@ -516,7 +516,7 @@ func _ask_jo(player: Player3D, talk: Conversation) -> void:
 	var counter: ShopCounter = _world.get_node(^"GeneralStore/Counter3D") as ShopCounter
 	assert_bool(counter.visit(player)).is_true()
 	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_false()
 	await _buy(counter, &"spice_packet", player)
 
 
