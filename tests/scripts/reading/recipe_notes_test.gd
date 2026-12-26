@@ -58,6 +58,11 @@ func test_something_found_out_later_is_added_and_makes_the_page_new_again() -> v
 		Recipes.append_to(after, state)
 		assert_int(after.pages.size()).is_equal(before.pages.size())
 		assert_str(str(after.pages[1].lines)).is_not_equal(str(before.pages[1].lines))
+		# A drawn page shows only what's painted, so the new words need painting in.
+		var drawn_before: AtlasTexture = before.pages[1].illustration
+		var drawn_after: AtlasTexture = after.pages[1].illustration
+		assert_bool(drawn_after.atlas != drawn_before.atlas) \
+				.override_failure_message(recipe.title).is_true()
 		for leaf: BookPage in after.pages:
 			assert_bool(BookView.fits(leaf)).override_failure_message(recipe.title).is_true()
 
