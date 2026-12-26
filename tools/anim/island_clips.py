@@ -18,6 +18,8 @@ by path like any other.
                  it and drawn up tight (loops). The game keeps both arms of this one
     Pick_Beans   beans off a climbing row: the left hand steadies the stem while the right plucks one
                  and tucks it in the apron, then a higher one (loops). Both arms are kept here too
+    Hammer       a mallet on a rail, three blows and a look at it, the left hand holding the rail down
+                 (loops). Both arms are kept here too
     Paint        a brush at a bench: a few strokes, then over to the pot (loops)
 
 The body faces -Y with its left at +X. A hand is said by where the wrist is (metres), the way the
@@ -160,6 +162,35 @@ def picking():
         (None, dict(bend=15, nod=24, turn=-1, over=0, back=0, down=0, hips=0, tip=0), hand(-.12, .52, 1.23, 22))]
 
 
+def hammer():
+    # Said by where the mallet's head is and which way its shaft lies: the hand is where that puts it.
+    # The rail's top is .88 m up and .36 to .50 m ahead of Sol, and
+    # his arms are short: he leans to rest a hand on it.
+    def hand(across, ahead, height, shaft, face, grip=58):
+        shaft, face = Vector(shaft).normalized(), Vector(face)
+        face = (face - shaft * face.dot(shaft)).normalized()
+        wrist = Vector((across, -ahead, height)) - shaft * .27 - face * .08 - shaft.cross(face) * .03
+        return dict(held=1.0, wrist=tuple(wrist), fingers=tuple(face), thumb=tuple(shaft), elbow=(-1, .1, .1),
+                grip=grip, left=dict(wrist=(.27, -.44, .94), fingers=(-.12, -1, -.30), thumb=(-1, .15, .1),
+                                     elbow=(1, .3, .1), curl=30))
+    down = hand(-.32, .47, .985, (.22, -1, .30), (.25, -.25, -1))
+    keys = [(0, dict(bend=27, nod=36, turn=3, look=-3, over=.004, down=.010, back=.010, hips=1), down)]
+    for at, high in ((.15, 0), (.95, .04), (1.75, .02)):
+        lifted = hand(-.40, .33, 1.44 + high, (.08, -.30, 1), (.15, -1, -.2))
+        keys += [(at + .34, dict(bend=23, nod=33, turn=-5, over=-.006, down=.002, back=.018, hips=-2), lifted),
+                 (at + .42, dict(), lifted),
+                 (at + .61, dict(bend=28, nod=36, turn=4, over=.006, down=.014, back=.008, hips=2), down),
+                 # It bounces a little, and settles.
+                 (at + .68, dict(), hand(-.32, .46, 1.01, (.22, -1, .36), (.25, -.3, -1))),
+                 (at + .78, dict(bend=27, turn=3), down)]
+    # Head down beside the rail, to see whether it is home.
+    aside = hand(-.40, .41, 1.08, (.15, -1, .45), (.25, -.45, -1))
+    return True, keys + [
+        (3.2, dict(bend=30, nod=38, turn=6, look=8, over=.012, down=.020, back=.012, hips=3, tip=1), aside),
+        (3.9, dict(look=-8, nod=39), aside),
+        (None, dict(bend=27, nod=36, turn=3, look=-3, over=.004, down=.010, back=.010, hips=1, tip=0), down)]
+
+
 def painting():
     # The arm goes round the body, not across it: Ada is short and broad. The thumb is on top and
     # the bristles come out below: pointing it at the tile would turn the whole forearm over.
@@ -180,7 +211,7 @@ def painting():
 
 
 CLIPS = {"Wave": wave, "Take_Up": take_up, "Water_Beds": water, "Sweep": sweep, "Mend_Net": mend,
-         "Pick_Beans": picking, "Paint": painting}
+         "Pick_Beans": picking, "Hammer": hammer, "Paint": painting}
 
 
 def filled(keys, whole):
