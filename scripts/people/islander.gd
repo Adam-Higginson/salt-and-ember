@@ -308,7 +308,7 @@ func _put_back() -> void:
 func _on_put_back() -> void:
 	_prop = null
 	_busy = false
-	crewmate.rest()
+	_turn_back()
 	# Upright again before they walk, or they'd slide off still bent over.
 	_wait = STRAIGHTEN
 
@@ -486,9 +486,16 @@ func _go_down_to(point: Vector3) -> float:
 	return GETS_THERE[way]
 
 
+# Done with the thing, they face the way they stand again. Not away from somebody who has
+# started talking to them meanwhile: the conversation turns them back as it ends.
+func _turn_back() -> void:
+	if not _is_talking():
+		crewmate.rest()
+
+
 func _on_taken() -> void:
 	_busy = false
-	crewmate.rest()
+	_turn_back()
 	if _at == null:
 		return
 	if _at.animation != &"" and _prop != null:
