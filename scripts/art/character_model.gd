@@ -201,7 +201,7 @@ const OVER_STANDING: Array[StringName] = [
 const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
-const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans"]
+const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans", &"Hammer"]
 ## How long the end of one of those takes to come back to its first pose.
 const LOOP_CLOSE_SECONDS: float = 0.5
 ## How many keys a second the hips and legs are given when a clip sways them.
