@@ -4,11 +4,9 @@
 -> after_vale
 ? home_family_supper and not home_supper_spice and not home_supper_cut and not home_jo_told
 -> nells_spice
-? home_family_supper and not home_lamp
--> lamp
 ? home_family_supper and not home_supper_spice and not home_supper_cut
 -> crate_again
-# An older voyage, sent for the lamp before supper.
+# Sent for a lamp for the wood (#849): it's on the counter to buy (#1063).
 ? home_lamp_errand and not home_lamp
 -> lamp
 # Chosen again at the counter: her welcome is for the first visit.
@@ -30,17 +28,16 @@ shopkeeper: Bread's on the left, and lamp oil is three coins. If you're short of
 shopkeeper: The lamp's twelve coins. I've filled it and trimmed the wick, so it's ready to light.
 -> END
 
-# What she charges, and the crate she can't get back (#908), and a lamp for the wood while
-# you're here. Her counter plays this first, once, and then opens (Shop.errand).
+# What she charges, and the crate she can't get back (#908), and the lamp she has to sell
+# while you're here. Her counter plays this first, once, and then opens (Shop.errand).
 ~ nells_spice
 set home_jo_told
 set home_spice_seen
 shopkeeper: Spice for Nell? Four coins, love. I lost a whole crate of it over the side.
 shopkeeper: It washed up on the west beach, and now there's a crab sitting on it. Get a packet off that crab and you can have it.
-? home_lamp
+? not home_lamp
+shopkeeper: And if you're out after dark, I've a lamp there. Twelve coins, filled and trimmed.
 -> END
-shopkeeper: Take this too, love. It'll be dark before you're done.
--> take_lamp
 
 # Every time after, while Nell's is still missing: how to get it for nothing, or nearly.
 ~ crate_again
@@ -48,15 +45,8 @@ shopkeeper: That crate's still on the west beach, crab and all. Or bring me blac
 -> END
 
 ~ lamp
-shopkeeper: Take this with you, love. It'll be dark before you're done.
--> take_lamp
-
-~ take_lamp
-@hold_up lamp away
-set home_lamp
-set shop.general_store.lamp
-narrator: You got a *Lamp*! It hangs on your belt.
-@put_away
+shopkeeper: After a lamp? It's there on the counter. Twelve coins.
+shopkeeper: And if that's more than you've got, give me what's in your purse and we'll call it square.
 -> END
 
 ~ after_vale
