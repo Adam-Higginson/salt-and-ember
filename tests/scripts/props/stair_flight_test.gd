@@ -29,6 +29,26 @@ func test_it_measures_the_steps_and_stops_at_the_landing() -> void:
 	assert_float(flight.landing_height).is_equal_approx(1.4, 0.005)
 
 
+# Three landings behind the house were a step short: the middle of the flight ran
+# down the gap between two of their planks. A fourth was as high as what stood on it.
+func test_a_landing_is_found_between_its_planks_and_under_what_stands_on_it() -> void:
+	var stairs: Node3D = Node3D.new()
+	auto_free(stairs)
+	add_child(stairs)
+	_box(stairs, 0.0, 2.0, 0.0)
+	for i: int in 6:
+		_box(stairs, -1.0 - 0.3 * i, 0.3, 0.2 * (i + 1))
+	for side: float in [-1.0, 1.0]:
+		_box(stairs, -2.8, 3.0, 1.3, side * 0.52)
+	_box(stairs, -3.4, 2.4, 1.34)
+	var flight: StairFlight = StairFlight.new()
+	stairs.add_child(flight)
+	flight.position.z = -1.0
+	assert_bool(flight.fit()).is_true()
+	assert_int(flight.steps).is_equal(6)
+	assert_float(flight.landing_height).is_equal_approx(1.3, 0.005)
+
+
 func test_it_holds_whoever_is_on_the_stairs_and_nobody_above_or_beside_them() -> void:
 	var flight: StairFlight = StairFlight.new()
 	auto_free(flight)
@@ -118,10 +138,10 @@ func _check(flight: StairFlight, path: String, slack: float = 0.03) -> void:
 	assert_float(drawn[&"step_depth"] * flight.steps).is_equal_approx(flight.run(), 0.06)
 
 
-func _box(into: Node3D, front: float, deep: float, top: float) -> void:
+func _box(into: Node3D, front: float, deep: float, top: float, across: float = 0.0) -> void:
 	var piece: MeshInstance3D = MeshInstance3D.new()
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(1.0, 0.1, deep)
 	piece.mesh = box
-	piece.position = Vector3(0.0, top - 0.05, front - deep * 0.5)
+	piece.position = Vector3(across, top - 0.05, front - deep * 0.5)
 	into.add_child(piece)
