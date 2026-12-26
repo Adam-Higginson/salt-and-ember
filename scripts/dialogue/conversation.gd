@@ -662,6 +662,7 @@ func _start(tree: DialogueTree, player: Player3D, speaker: Crewmate, from: Strin
 	if _active or tree == null or not tree.has_section(from):
 		return false
 	_active = true
+	CrashTrail.note("talk %s %s" % [tree.id, from])
 	_cutscene = cutscene
 	_skippable = skippable
 	_skipping = false
@@ -843,6 +844,7 @@ func _on_finished() -> void:
 	var was_preview: bool = _preview != null
 	var counts: bool = not was_preview and not _dropping
 	_preview = null
+	CrashTrail.note("talk over %s" % _tree_id)
 	if counts:
 		# And which parts were heard, so a quest can wait for one: talked.heron.news.
 		for heard: StringName in _runner.visited_sections():
