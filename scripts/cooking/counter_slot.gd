@@ -105,7 +105,7 @@ func interact_action(arms: Arms) -> Action:
 		return Action.RETURN_SOUP
 	if _can_move_onto(held):
 		return Action.MOVE_ONTO_PLATE
-	if arms.is_full():
+	if not arms.has_room_for(_item if _board_food() == null else _board_food()):
 		return Action.NONE
 	if _board_food() != null:
 		return Action.TAKE_FOOD
@@ -177,7 +177,7 @@ func take_action(arms: Arms) -> Action:
 	if _item == null:
 		return Action.TAKE_DOWN_PAN if _can_take_down_pan(arms) else Action.NONE
 	if _board_food() != null:
-		return Action.NONE if arms.is_full() else Action.TAKE_FOOD
+		return Action.TAKE_FOOD if arms.has_room_for(_board_food()) else Action.NONE
 	return Action.PICK_UP if arms.has_room_for(_item) else Action.NONE
 
 

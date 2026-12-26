@@ -234,7 +234,8 @@ func finish() -> void:
 ## (Pockets are another matter: the purse and the shell aren't on it.)
 func empty_hands() -> void:
 	for slot: int in Toolbar.SLOT_COUNT:
-		player.toolbar.take_item(slot)
+		while player.toolbar.take_item(slot) != null:
+			pass
 		player.toolbar.set_tool(slot, null)
 
 

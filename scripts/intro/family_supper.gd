@@ -203,8 +203,8 @@ func _fillet_on_board() -> ItemInstance:
 # It goes in Nell's stock, so it isn't yours to carry about all evening.
 func _hand_nell_the_spice() -> void:
 	for index: int in Toolbar.SLOT_COUNT:
-		var held: ItemInstance = _player.toolbar.get_item(index)
-		if held != null and held.item.id == &"spice_packet":
+		while _player.toolbar.get_item(index) != null \
+				and _player.toolbar.get_item(index).item.id == &"spice_packet":
 			_player.toolbar.take_item(index)
 
 
@@ -254,15 +254,14 @@ func _can_equip() -> bool:
 
 
 # Nell's herring never had to be carried, so your hands can be full of other
-# things here. The last of them goes down at your feet to free one for the knife.
+# things here. The last slot of them goes down at your feet to free one for the knife.
 func _make_room() -> void:
 	var bar: Toolbar = _player.toolbar
 	for index: int in range(Toolbar.SLOT_COUNT - 1, -1, -1):
-		var held: ItemInstance = bar.get_item(index)
-		if held != null:
-			bar.take_item(index)
-			Pickup3D.spawn(_player.get_parent(),
-					_player.global_position + _player.global_basis.x * 0.6, held)
+		if bar.get_item(index) != null:
+			while bar.get_item(index) != null:
+				Pickup3D.spawn(_player.get_parent(),
+						_player.global_position + _player.global_basis.x * 0.6, bar.take_item(index))
 			return
 
 

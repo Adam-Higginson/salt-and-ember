@@ -48,6 +48,16 @@ static func slot(canvas: CanvasItem, box: Rect2, occupied: bool, equipped: bool,
 	canvas.draw_texture_rect(WELL, box, false, tint)
 
 
+## How many a slot holds, in its bottom right corner. Nothing for one.
+static func stack_count(canvas: CanvasItem, box: Rect2, count: int) -> void:
+	if count < 2:
+		return
+	var at: Vector2 = Vector2(box.position.x, box.end.y - 1.0)
+	canvas.draw_string_outline(BODY, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT,
+			box.size.x - 1.0, 8, 3, INK)
+	canvas.draw_string(BODY, at, str(count), HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 1.0, 8, IVORY)
+
+
 static func backing(inset: float) -> StyleBox:
 	var style: StyleBox = StyleBoxEmpty.new()
 	if GameSettings.high_contrast:

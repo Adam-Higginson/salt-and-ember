@@ -104,18 +104,20 @@ func _refresh() -> void:
 		button.queue_free()
 
 	var arms_full: bool = _arms.is_full()
+	var can_take: bool = not arms_full
 	for piece: ItemInstance in _distinct_pieces():
 		var button: Button = Button.new()
 		button.text = describe(piece.item, piece.quality, _contents.count(piece.item, piece.quality))
 		button.add_theme_font_size_override("font_size", FONT_SIZE)
 		dress_shelf(button)
-		button.disabled = arms_full
+		button.disabled = not _arms.has_room_for(piece)
+		can_take = can_take or not button.disabled
 		button.pressed.connect(_contents.take_into.bind(_arms, piece.item, piece.quality))
 		_rows.add_child(button)
 
 	if _contents.is_empty():
 		_status.text = "Empty"
-	elif arms_full:
+	elif not can_take:
 		_status.text = "Arms full"
 	else:
 		_status.text = ""

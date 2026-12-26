@@ -212,10 +212,7 @@ func _play_lookout(shared: bool, has_lamp: bool = false) -> void:
 	if has_lamp:
 		_buy_lamp(player)
 	if shared:
-		for i: int in Toolbar.SLOT_COUNT:
-			if player.toolbar.is_full():
-				break
-			player.toolbar.add(ItemInstance.new(preload("res://data/items/crab.tres")))
+		fill_toolbar(player.toolbar)
 	glass.use(player)
 	lens = world.get_viewport().get_camera_3d()
 	assert_float(lens.fov).is_equal(wide)

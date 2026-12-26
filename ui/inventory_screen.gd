@@ -169,6 +169,7 @@ func _refresh_slots() -> void:
 		slot.picture = picture
 		slot.stand_in = stand_in if picture == null else Color.TRANSPARENT
 		slot.selected = i == toolbar.selected_index
+		slot.count = toolbar.count(i)
 		slot.note = note
 
 

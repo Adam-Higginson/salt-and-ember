@@ -3,7 +3,9 @@ extends Arms
 ## The 3D player's toolbar, as in Stardew Valley: a row of slots holding hand
 ## tools and items together, with one slot selected. The selected slot is what
 ## the player holds: an item there shows above their head, and Interact uses
-## it. Picking something up puts it in the first free slot and selects it.
+## it. Picking something up puts it on a slot of the same things (see
+## [method ItemInstance.stacks_with]) or else in the first free slot, and selects
+## it. A slot gives up one at a time.
 ## See the Player section of docs/gdd/player.md.
 ##
 ## It extends [Arms] so every rule written for arms (counters, the pantry,
@@ -23,6 +25,8 @@ extends Arms
 signal vessel_contents_changed
 
 const SLOT_COUNT: int = 12
+## How many of one thing a slot holds.
+const MAX_STACK: int = 99
 ## The item whose home is on the player's back (see [member off_hand]).
 const PAN_ID: StringName = &"frying_pan"
 
@@ -43,6 +47,8 @@ var _off_hand: ItemInstance = null
 ## Each slot holds a tool, an item, or neither; never both.
 var _tools: Array[HandTool] = []
 var _slot_items: Array[ItemInstance] = []
+## The others stacked under each slot's item, each an Array of ItemInstance.
+var _under: Array[Array] = []
 ## What a scene has put in the hand (see [method carry]), the slot it's in (-1
 ## for none), the tool that was there and the slot that was selected.
 var _carried: HandTool = null
@@ -54,15 +60,24 @@ var _selected_before: int = 0
 func _init() -> void:
 	_tools.resize(SLOT_COUNT)
 	_slot_items.resize(SLOT_COUNT)
+	for i: int in SLOT_COUNT:
+		_under.append([])
 
 
-## The items on the toolbar, in slot order.
+## Every item on the toolbar, in slot order, each one of a stack counted.
 func get_items() -> Array[ItemInstance]:
 	var items: Array[ItemInstance] = []
-	for item: ItemInstance in _slot_items:
-		if item != null:
-			items.append(item)
+	for i: int in SLOT_COUNT:
+		if _slot_items[i] != null:
+			items.append(_slot_items[i])
+			for under: ItemInstance in _under[i]:
+				items.append(under)
 	return items
+
+
+## How many items slot [param index] holds.
+func count(index: int) -> int:
+	return 0 if get_item(index) == null else 1 + _under[index].size()
 
 
 ## How many items are on the toolbar. Tools don't count.
@@ -86,7 +101,8 @@ func top() -> ItemInstance:
 	return null if is_carrying() else _slot_items[_selected]
 
 
-## Puts [param item] in the first free slot and selects it. With no free slot,
+## Puts [param item] on a stack it belongs to, or else in the first free slot, and
+## selects that slot, with this very one on top. With no room,
 ## changes nothing and returns false. An empty frying pan goes on the back
 ## instead when that is free.
 func add(item: ItemInstance) -> bool:
@@ -98,7 +114,11 @@ func add(item: ItemInstance) -> bool:
 		_watch_vessel(item, true)
 		changed.emit()
 		return true
-	var slot: int = _free_slot()
+	var slot: int = _stack_for(item)
+	if slot != -1:
+		_under[slot].append(_slot_items[slot])
+	else:
+		slot = _free_slot()
 	if slot == -1:
 		return false
 	_slot_items[slot] = item
@@ -113,6 +133,11 @@ func add(item: ItemInstance) -> bool:
 ## that isn't the one selected if there is one, or else the knife is selected instead.
 ## Returns whether there was room.
 func put_by(item: ItemInstance) -> bool:
+	var stack: int = _stack_for(item)
+	if stack != -1:
+		_under[stack].append(item)
+		changed.emit()
+		return true
 	var in_hand: int = _selected_before if is_carrying() else _selected
 	var slot: int = -1
 	for i: int in SLOT_COUNT:
@@ -131,12 +156,12 @@ func put_by(item: ItemInstance) -> bool:
 	return true
 
 
-## Whether [method add] would take [param item]: a free slot, or for an empty
-## pan, a free back.
+## Whether [method add] would take [param item]: a stack with room, a free slot,
+## or for an empty pan, a free back.
 func has_room_for(item: ItemInstance) -> bool:
 	if _off_hand == null and _belongs_on_back(item):
 		return true
-	return not is_full()
+	return _stack_for(item) != -1 or not is_full()
 
 
 ## Takes the pan off the back and returns it, or null if it isn't there.
@@ -150,26 +175,23 @@ func take_off_hand() -> ItemInstance:
 	return item
 
 
-## Removes and returns the selected item, or null if none is selected. The
-## slot stays selected, now empty.
+## Removes and returns one of the selected item, or null if none is selected. The
+## slot stays selected, holding the rest of its stack.
 func take_top() -> ItemInstance:
-	var item: ItemInstance = top()
-	if item == null:
-		return null
-	_watch_vessel(item, false)
-	_slot_items[_selected] = null
-	changed.emit()
-	return item
+	return null if is_carrying() else take_item(_selected)
 
 
-## Removes and returns the item in slot [param index], whichever slot is
+## Removes and returns one item from slot [param index], whichever slot is
 ## selected, or null if there's none there.
 func take_item(index: int) -> ItemInstance:
 	var item: ItemInstance = get_item(index)
 	if item == null:
 		return null
 	_watch_vessel(item, false)
-	_slot_items[index] = null
+	var next: ItemInstance = null
+	if not _under[index].is_empty():
+		next = _under[index].pop_back()
+	_slot_items[index] = next
 	changed.emit()
 	return item
 
@@ -338,7 +360,10 @@ func to_dict() -> Dictionary:
 		if tool != null:
 			slots.append({"tool": String(tool.id)})
 		elif _slot_items[i] != null:
-			slots.append({"item": _slot_items[i].to_dict()})
+			var slot: Dictionary = {"item": _slot_items[i].to_dict()}
+			if count(i) > 1:
+				slot["count"] = count(i)
+			slots.append(slot)
 		else:
 			slots.append({})
 	return {
@@ -356,6 +381,7 @@ func restore(data: Dictionary) -> void:
 		if _slot_items[i] != null:
 			_watch_vessel(_slot_items[i], false)
 		_slot_items[i] = null
+		_under[i].clear()
 		_tools[i] = null
 	if _off_hand != null:
 		_watch_vessel(_off_hand, false)
@@ -366,6 +392,9 @@ func restore(data: Dictionary) -> void:
 			continue
 		var slot: Dictionary = slots[i]
 		_slot_items[i] = _item_from(slot.get("item"))
+		if _slot_items[i] != null and _slot_items[i].stacks_with(_slot_items[i]):
+			for _n: int in clampi(str(slot.get("count", 1)).to_int(), 1, MAX_STACK) - 1:
+				_under[i].append(_item_from(slot.get("item")))
 		if _slot_items[i] == null and slot.has("tool"):
 			_tools[i] = Catalog.load_default().find_tool(StringName(str(slot["tool"])))
 	_selected = clampi(str(data.get("selected", 0)).to_int(), 0, SLOT_COUNT - 1)
@@ -410,6 +439,14 @@ func _forget_carried() -> void:
 func _knife_slot() -> int:
 	for i: int in SLOT_COUNT:
 		if _tools[i] != null and _tools[i].element != null and _tools[i].element.id == &"cut":
+			return i
+	return -1
+
+
+# A slot whose stack [param item] can join, or -1.
+func _stack_for(item: ItemInstance) -> int:
+	for i: int in SLOT_COUNT:
+		if _slot_items[i] != null and count(i) < MAX_STACK and _slot_items[i].stacks_with(item):
 			return i
 	return -1
 

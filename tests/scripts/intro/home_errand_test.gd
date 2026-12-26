@@ -192,9 +192,7 @@ func test_a_full_toolbar_leaves_the_herb_growing() -> void:
 	Game.dialogue.set_flag(&"home_at_nells")
 	Game.dialogue.set_flag(&"home_asked")
 	var toolbar: Toolbar = _walk.player.toolbar
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while not toolbar.is_full():
-		toolbar.add(ItemInstance.new(onion))
+	fill_toolbar(toolbar)
 	assert_bool(_herb("Thyme").pick(_walk.player)).is_false()
 	assert_bool(_herb("Thyme").is_bare).is_false()
 	# The held model the toolbar change replaced is freed at the end of a frame.
