@@ -14,6 +14,7 @@ const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Visitor = preload("res://scripts/night/night_visitor.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const DoorPull = preload("res://scripts/night/door_pull.gd")
+const RingGrip = preload("res://scripts/night/ring_grip.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const PEAL: AudioStream = preload("res://assets/audio/intro/island_bells.mp3")
@@ -418,18 +419,12 @@ func _open_by_hand() -> void:
 	# would pull it straight and turn the hand about.
 	create_tween().tween_property(_cook, "reach", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
 	var ring: Node3D = _stage.facade.door_ring()
-	var rest: Transform3D = ring.transform
 	var latched: bool = false
 	var pulling: bool = false
 	var t: float = 0.0
 	var length: float = _cook.clip_length(DoorPull.CLIP)
-	# Once their bones are posed, so the ring is never a frame behind the hand.
-	var into_hand: Callable = func() -> void:
-		var frame: Node3D = ring.get_parent() as Node3D
-		# The clip's own time: a lambda keeps the `t` it was made with.
-		DoorPull.turn_ring(ring, rest, _cook.clip_time(),
-				frame.to_local(DoorPull.hook_of(_cook.skeleton)))
-	_cook.skeleton.skeleton_updated.connect(into_hand)
+	var grip: RingGrip = RingGrip.new(ring, _cook.skeleton, _cook.clip_time)
+	add_child(grip)
 	while t < length - 0.02:
 		await get_tree().physics_frame
 		# physics_frame still fires while the game is paused.
@@ -451,8 +446,7 @@ func _open_by_hand() -> void:
 		elif t >= DoorPull.LET_GO and pulling:
 			pulling = false
 			_stage.facade.swing_door(true)
-	_cook.skeleton.skeleton_updated.disconnect(into_hand)
-	ring.transform = rest
+	grip.free()
 	_nell.reset_physics_interpolation()
 	animator.release_pose()
 	# At once, or the walk lets the arm drop onto the seat as it takes over.

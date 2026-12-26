@@ -2,6 +2,7 @@ extends GameTestSuite
 ## The ring on Nell's front door goes where their fingers are, about its staple (#1060).
 
 const DoorPull = preload("res://scripts/night/door_pull.gd")
+const RingGrip = preload("res://scripts/night/ring_grip.gd")
 const RIGHT_ROUND: float = 0.0005
 
 
@@ -36,3 +37,29 @@ func test_before_they_take_it_and_after_they_let_go_it_hangs() -> void:
 	for t: float in [0.0, DoorPull.TAKE_FROM, DoorPull.FALLEN, 3.5]:
 		DoorPull.turn_ring(ring, rest, t, Vector3(0.1, -0.05, -0.1))
 		assert_bool(ring.transform.is_equal_approx(rest)).is_true()
+
+
+func test_the_ring_goes_on_following_as_the_clip_plays_and_hangs_again_after() -> void:
+	var frame: Node3D = auto_free(Node3D.new())
+	var ring: Node3D = Node3D.new()
+	frame.add_child(ring)
+	var skeleton: Skeleton3D = Skeleton3D.new()
+	skeleton.add_bone(DoorPull.HAND)
+	# A hand a little below the staple.
+	skeleton.position = DoorPull.HANG - DoorPull.HOOK_IN_HAND + Vector3(0.0, -0.09, -0.02)
+	frame.add_child(skeleton)
+	add_child(frame)
+	var clip: Array[float] = [0.0]
+	var grip: RingGrip = RingGrip.new(ring, skeleton,
+			func() -> float: return clip[0])
+	frame.add_child(grip)
+	skeleton.skeleton_updated.emit()
+	assert_bool(ring.transform.is_equal_approx(Transform3D.IDENTITY)).is_true()
+	# The time moves on after the grip was made: it must be asked for afresh.
+	clip[0] = DoorPull.LATCH_AT + 0.5
+	skeleton.skeleton_updated.emit()
+	assert_bool(ring.transform.is_equal_approx(Transform3D.IDENTITY)).is_false()
+	grip.free()
+	assert_bool(ring.transform.is_equal_approx(Transform3D.IDENTITY)).is_true()
+	assert_array(skeleton.skeleton_updated.get_connections()).is_empty()
+
