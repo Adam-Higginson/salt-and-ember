@@ -1420,6 +1420,8 @@ func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_one
 		&"Sitting_Exit": _leg_clip([PI * 0.5, 0.1], 0.15),
 		&"Bench_Rest": _leg_clip([PI * 0.5, PI * 0.5]),
 		&"Arrive_Sit_Thigh": _leg_clip([0.1, PI * 0.5]),
+		&"Arrive_Sit_Lap": _leg_clip([0.1, PI * 0.5]),
+		&"Sitting_Exit_Lap": _leg_clip([PI * 0.5, 0.1], 0.15),
 	}
 	var library: AnimationLibrary = AnimationLibrary.new()
 	var parts: CharacterParts = CharacterParts.new()
@@ -1455,6 +1457,11 @@ func test_a_persons_seated_feet_fit_the_seated_clips_and_meet_their_standing_one
 	assert_float(_feet_apart(animator, "Sitting_Enter", 1.0)).is_equal_approx(0.2, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Exit", 0.0)).is_equal_approx(0.2, 0.001)
 	assert_float(_feet_apart(animator, "Sitting_Exit", 1.0)).is_equal_approx(standing, 0.001)
+	# A clip fitted to a twin's own trousers sits as the one it was fitted from does (#1068).
+	assert_float(_feet_apart(animator, "Arrive_Sit_Lap", 0.0)).is_equal_approx(0.32, 0.001)
+	assert_float(_feet_apart(animator, "Arrive_Sit_Lap", 1.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit_Lap", 0.0)).is_equal_approx(0.2, 0.001)
+	assert_float(_feet_apart(animator, "Sitting_Exit_Lap", 1.0)).is_equal_approx(standing, 0.001)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(body_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(clips_path))
 

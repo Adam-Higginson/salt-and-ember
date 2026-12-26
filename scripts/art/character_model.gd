@@ -166,7 +166,11 @@ const WHOLE_STYLE: CharacterStyle = preload("res://data/art/styles/character.tre
 const BENCH_CLIPS: String = "Bench_"
 ## The seated clips that share one stance ([member CharacterParts.seated_feet]).
 const SEATED_CLIPS: Array[StringName] = [&"Sitting_Enter", &"Sitting_Idle", &"Sitting_Exit",
-		&"Sitting_Talking", &"Arrive_Sit_Thigh"]
+		&"Sitting_Talking", &"Sitting_Exit_Lap", &"Arrive_Sit_Thigh", &"Arrive_Sit_Lap"]
+## How the names of clips with their own hands laid on the thighs end: [code]_Thigh[/code] as made
+## for a grown-up's (tools/anim/bench_clips.py), [code]_Lap[/code] as fitted to each twin's own
+## trousers (tools/anim/lap_fit.py, #1068).
+const HANDS_LAID: PackedStringArray = ["_Thigh", "_Lap"]
 ## A foot that a clip carries further than this, in metres, takes a step of its own there.
 const OWN_STEP: float = 0.05
 ## Clips that begin or end on a walk, with the body turned another way from the
@@ -2989,9 +2993,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 	_align_sitting_clips(library)
 	if parts.seated_lift > 0.0:
 		for move: StringName in library.get_animation_list():
-			# The thigh clips put their own hands on the thighs, as made, and so do the
+			# The laid clips put their own hands on the thighs, as made, and so do the
 			# twins' own Sitting_ clips (tools/anim/lap_clips.py).
-			if move.begins_with(BENCH_CLIPS) and not move.ends_with("_Thigh"):
+			if move.begins_with(BENCH_CLIPS) and not hands_laid(move):
 				_rest_hands(library.get_animation(move), parts.seated_lift)
 	if parts.seated_feet > 0.0:
 		var stance: Animation = (library.get_animation(&"Idle")
@@ -3004,9 +3008,9 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 				var seated_at: float = 0.0
 				if move == &"Sitting_Enter":
 					seated_at = fitted.length
-				elif move == &"Arrive_Sit_Thigh":
+				elif move in [&"Arrive_Sit_Thigh", &"Arrive_Sit_Lap"]:
 					seated_at = -1.0
-				var rises: bool = move in [&"Sitting_Enter", &"Sitting_Exit"]
+				var rises: bool = move in [&"Sitting_Enter", &"Sitting_Exit", &"Sitting_Exit_Lap"]
 				tuck_feet(fitted, skeleton, parts.seated_feet, seated_at, stance if rises else null)
 	# Holding something up is one moment of its clip, held.
 	if library.has_animation(hold_up_animation):
@@ -3051,6 +3055,14 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			open_arm(fitted, skeleton, "Right", parts.right_arm_room[anim_name])
 		_proportion(fitted, parts)
 	return library
+
+
+## Whether the clip named [param move] already lays its hands on the thighs ([constant HANDS_LAID]).
+static func hands_laid(move: String) -> bool:
+	for ending: String in HANDS_LAID:
+		if move.ends_with(ending):
+			return true
+	return false
 
 
 ## Takes a clip's finger tracks out, leaving the fingers to whoever's playing it.
@@ -3314,7 +3326,8 @@ func _align_sitting_clips(library: AnimationLibrary) -> void:
 		var to: Vector3 = enter.track_get_key_value(i, last)
 		var travel: Vector3 = (to - from) * Vector3(1, 0, 1)
 		for clip_name: StringName in library.get_animation_list():
-			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit"]
+			if not (clip_name in [&"Sitting_Idle", &"Sitting_Talking", &"Sitting_Exit",
+					&"Sitting_Exit_Lap"]
 					or clip_name.begins_with(BENCH_CLIPS)):
 				continue
 			var clip: Animation = library.get_animation(clip_name)
