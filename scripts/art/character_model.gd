@@ -700,7 +700,7 @@ func _shape_hands(delta: float) -> void:
 		right = &"rest_Right"
 	var held: StringName = &""
 	if _duellist.showing_pan() or (_carried != null and _carried.has_handle() and (free or carrying)):
-		held = &"pan"
+		held = _whole_parts.pan_hand if _whole_parts != null else &"pan"
 	elif carrying:
 		held = &"carry"
 	var left: StringName = &""
@@ -1361,6 +1361,12 @@ func palm_contact(left: bool) -> Vector3:
 func knife_contact() -> Vector3:
 	var palm: Vector3 = palm_contact(false)
 	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.knife_seat
+
+
+## The same for the handle of a pan in the left hand.
+func pan_contact() -> Vector3:
+	var palm: Vector3 = palm_contact(true)
+	return palm if palm.is_zero_approx() or _whole_parts == null else palm + _whole_parts.pan_seat
 
 
 ## Whether walking is quick enough to be a run (see [member run_from]), and
