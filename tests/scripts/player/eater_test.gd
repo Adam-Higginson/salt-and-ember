@@ -202,8 +202,7 @@ func test_a_save_keeps_whether_it_is_full() -> void:
 func test_with_a_full_bag_the_flask_waits_for_room_and_comes_once() -> void:
 	var player: Player3D = new_player_3d_on_floor()
 	scene_runner(player.get_parent())
-	while player.toolbar.add(ItemInstance.new(TOMATO)):
-		pass
+	fill_toolbar(player.toolbar)
 	var night: NightFlask = auto_free(NightFlask.new())
 	night.setup(player)
 	Game.dialogue.set_flag(NightFlask.POURED)

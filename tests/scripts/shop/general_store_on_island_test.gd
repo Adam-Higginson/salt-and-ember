@@ -266,10 +266,7 @@ func test_fish_with_an_empty_purse_and_a_full_toolbar() -> void:
 	assert_int(counter.display.trade()).is_equal(ShopSession.Result.TOO_POOR)
 	assert_bool(player.toolbar.has_item(&"herring")).is_false()
 	counter.display.close()
-	var filler: Item = load("res://data/items/loaf.tres") as Item
-	while not player.toolbar.is_full():
-		if not player.toolbar.add(ItemInstance.new(filler)):
-			break
+	fill_toolbar(player.toolbar)
 	assert_bool(player.toolbar.is_full()).is_true()
 	Game.pockets.earn(counter.shop.row_for(&"herring").price)
 	assert_bool(counter.visit(player)).is_true()
