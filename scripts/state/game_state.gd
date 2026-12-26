@@ -118,6 +118,7 @@ func _ready() -> void:
 	if OS.has_feature("template"):
 		add_child(TrailKeeper.new())
 	InputGlyphs.watch(get_tree())
+	ViewButton.watch(get_tree())
 
 
 func _init() -> void:

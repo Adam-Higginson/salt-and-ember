@@ -47,7 +47,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not _is_free():
+	# The pad's View is only the map once it has been held.
+	if not _is_free() or ViewButton.is_raw(event):
 		return
 	if event.is_action_pressed(&"local_map") and Game.dialogue.is_set(&"home_island_map"):
 		_learn(Lesson.MAP)
@@ -89,7 +90,7 @@ func hud_hint() -> String:
 		return ""
 	match _lesson:
 		Lesson.MAP:
-			return "Open Nell's map"
+			return "Hold to open Nell's map" if InputGlyphs.on_pad() else "Open Nell's map"
 		Lesson.HAND:
 			return "Change what you hold" if InputGlyphs.on_pad() else "Number keys change what you hold"
 	return "Hold as you walk to run"

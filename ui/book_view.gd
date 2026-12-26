@@ -20,6 +20,8 @@ const HeldJournal = preload("res://scripts/reading/held_journal.gd")
 const LOWER_SECONDS: float = 0.39
 ## The group the view is in, so a prop can find it.
 const GROUP: StringName = &"book_view"
+## What can show a map, each with a [code]has_map() -> bool[/code].
+const MAPS: StringName = &"map_openers"
 ## The old-book face the words are set in (IM Fell English, SIL Open Font
 ## Licence), cut from the Fell types of the 1670s.
 const FONT: Font = preload("res://assets/fonts/book_font.tres")
@@ -126,6 +128,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	# The press that opened the book mustn't close it again.
 	if Engine.get_process_frames() == _opened_frame:
 		return
+	if ViewButton.is_raw(event):
+		return
+	# Holding the pad's View from the journal goes to the map, where there is one.
+	if ViewButton.is_hold(event) and event.is_pressed() and _reading.book.title == "Journal":
+		if _has_map():
+			get_viewport().set_input_as_handled()
+			close()
+			# The map won't open until the book is off the screen.
+			visibility_changed.connect(ViewButton.send_hold, CONNECT_ONE_SHOT)
+		return
 	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel") \
 			or event.is_action_pressed("menu_back") \
 			or (_reading.book.title == "Journal" and event.is_action_pressed("journal")):
@@ -181,6 +193,8 @@ static func find(from: Node) -> BookView:
 func open(book: Book, player: Player3D = null) -> bool:
 	if is_open() or book == null:
 		return false
+	if visibility_changed.is_connected(ViewButton.send_hold):
+		visibility_changed.disconnect(ViewButton.send_hold)
 	_reading = BookReading.new(book)
 	if is_instance_valid(_lowering):
 		_lowering.hide()
@@ -201,6 +215,7 @@ func open(book: Book, player: Player3D = null) -> bool:
 		_spread.visible = false
 	_held.clear()
 	_show_pages()
+	_note_recipes()
 	_refresh_prompt()
 	_play(OPEN_SOUND, OPEN_DB)
 	modulate.a = 0.0
@@ -304,6 +319,20 @@ func show_recipes() -> void:
 		flip_section()
 
 
+# Once the journal has been open at your recipes, the way there needs no more telling.
+func _note_recipes() -> void:
+	if _reading != null and _reading.book.title == "Journal" and _reading.in_recipes():
+		Game.dialogue.set_flag(JournalNews.LEARNT)
+
+
+# Whether holding the pad's View would open a map from here.
+func _has_map() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(MAPS):
+		if node.call(&"has_map"):
+			return true
+	return false
+
+
 ## The words showing on the open pages, headings first, for tests.
 func shown_text() -> PackedStringArray:
 	var text: PackedStringArray = PackedStringArray()
@@ -380,6 +409,7 @@ func _turned(did_turn: bool) -> bool:
 	if not did_turn:
 		return false
 	_show_pages()
+	_note_recipes()
 	_refresh_prompt()
 	# Never the same rustle twice running.
 	var flip: int = _rng.randi() % FLIP_SOUNDS.size()
@@ -466,8 +496,15 @@ func _refresh_prompt() -> void:
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
 	var close: String = "%s Close" % InputGlyphs.name_on(action, InputGlyphs.device())
+	if action == &"journal" and InputGlyphs.on_pad() and _has_map():
+		close = "hold %s Map      %s" % [
+				InputGlyphs.name_on(&"local_map", InputGlyphs.device()), close]
 	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
 		var section: String = "Voyage" if _reading.in_recipes() else "Recipes"
+		# Until you've been to your recipes, the button for them says so.
+		if section == "Recipes" and _reading.book.title == "Journal" \
+				and not Game.dialogue.is_set(JournalNews.LEARNT):
+			section = "← Your new recipes"
 		close = "%s %s      %s" % [
 				InputGlyphs.name_on(&"journal_recipes", InputGlyphs.device()), section, close]
 	if _physical == null:

@@ -131,6 +131,7 @@ class Guide:
 func _ready() -> void:
 	if _walk == null or _walk.player == null:
 		return
+	add_to_group(BookView.MAPS)
 	_news = JournalNews.new()
 	add_child(_news)
 	var lessons: ControlLessons = ControlLessons.new()
@@ -262,7 +263,7 @@ func _process(delta: float) -> void:
 		_write_objective()
 	var exploring: bool = _walk.phase == HomeWalk.Phase.ASHORE and not _walk.is_holding() \
 			and _walk.player.controls_enabled and (_walk.hud as Hud3D).wants_play_parts()
-	_news.show_if(exploring and _has_journal())
+	_news.show_if(exploring and _has_journal(), _walk.player)
 	_slip.step(Game.dialogue.is_set(&"home_first_watch") and exploring
 			and (_fighter == null or _fighter.woodland_opponent == null), delta)
 
@@ -350,20 +351,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _walk == null or _walk.player == null or _walk.phase != HomeWalk.Phase.ASHORE \
 			or _walk.is_holding() or not _walk.player.controls_enabled or get_tree().paused:
 		return
+	if ViewButton.is_raw(event):
+		return
 	if event.is_action_pressed(&"local_map"):
-		if not Game.dialogue.is_set(&"home_island_map"):
-			return
-		var paused: PauseScreen = PauseScreen.find(_walk.player)
-		if paused == null or not paused.can_open():
-			return
-		var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
-		var sheet: LocalMap = LocalMap.new(chart,
-				_has_journal())
-		sheet.journal_requested.connect(_read_journal)
-		add_child(sheet)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"journal") and _read_journal():
-		get_viewport().set_input_as_handled()
+		if _open_map():
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"journal"):
+		# With the map and no journal yet, a tap of the pad's button shows the map.
+		if _read_journal() or ViewButton.is_tap(event) and not _has_journal() and _open_map():
+			get_viewport().set_input_as_handled()
 	# Only the key: the pad's button for it plays the flute out here.
 	# Nor in the wood's fight, where a hurried R is a try at a parry.
 	elif event is InputEventKey and event.is_action_pressed(&"journal_recipes") \
@@ -374,6 +370,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not _walk.player.toolbar.is_carrying() \
 			and _box.open_free_play():
 		get_viewport().set_input_as_handled()
+
+
+## Whether there is a map to look at here. The book view asks, as [constant BookView.MAPS].
+func has_map() -> bool:
+	return _walk != null and _walk.player != null and _walk.phase == HomeWalk.Phase.ASHORE \
+			and not _walk.is_holding() and Game.dialogue.is_set(&"home_island_map")
+
+
+func _open_map() -> bool:
+	if not has_map():
+		return false
+	var paused: PauseScreen = PauseScreen.find(_walk.player)
+	if paused == null or not paused.can_open():
+		return false
+	var chart: HomeChart = HomeChart.new(_walk, Game.home_exploration)
+	var sheet: LocalMap = LocalMap.new(chart, _has_journal())
+	sheet.journal_requested.connect(_read_journal)
+	add_child(sheet)
+	return true
 
 
 # Earlier saves that already reached the ridge or supper keep their journal.
