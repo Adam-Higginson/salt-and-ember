@@ -3152,6 +3152,7 @@ shot = NodePath("OverThePot")
 rim = 0.155
 from_side = Vector3(0, 0, -1)
 beside_pot = Vector3(0.2, 0.07, -0.2)
+ladle_reach = Vector3(-0.1, 0.23, -0.1)
 step = NodePath("../LittleStool")
 step_slides = Vector3(-0.8, 0, -0.07)
 step_stays_out = true
@@ -3165,10 +3166,6 @@ transform = Transform3D(-0.5039, -0.4757, 0.7210, 0.0000, 0.8347, 0.5507, -0.863
 [node name="WhileYouServe" type="Marker3D" parent="FamilySupper/HandCooking"]
 editor_description = "For the ladling: the table behind you, where Clem is talking."
 transform = Transform3D(0.2609, -0.6071, 0.7506, 0.0000, 0.7775, 0.6289, -0.9654, -0.1641, 0.2029, 0.750, 0.850, -0.420)
-
-[node name="WhileClemStirs" type="Marker3D" parent="FamilySupper/HandCooking"]
-editor_description = "Clem takes the spoon: you watch from beside the range."
-transform = Transform3D(-0.6114, 0.2437, -0.7528, 0.0000, 0.9514, 0.3080, 0.7913, 0.1883, -0.5817, -1.0900, 0.6100, -1.1000)
 
 [node name="RangeFire" type="AudioStreamPlayer3D" parent="FamilySupper"]
 position = Vector3(2.16, 0.5, 2.8)
