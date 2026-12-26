@@ -8,6 +8,8 @@ const FONT: Font = preload("res://assets/fonts/IMFellEnglish-Regular.ttf")
 const Pail := preload("res://scripts/cleaning/pail.gd")
 ## How long the bucket takes to dip into the river and come up full, in seconds.
 const DIP_SECONDS: float = 1.6
+## How long the full bucket is held up to be seen before the job is done.
+const REST_SECONDS: float = 0.6
 
 var pail: Pail
 var _dipped: float = 0.0
@@ -519,7 +521,7 @@ func _fill(delta: float) -> void:
 		surface.kit.refill()
 		pail.ripple = 1.0
 		dip.play()
-	if share >= 1.0:
+	if _dipped >= DIP_SECONDS + REST_SECONDS:
 		done = true
 		opened = false
 
