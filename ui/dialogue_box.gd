@@ -60,6 +60,8 @@ var _selected: int = 0
 ## Every choice on offer, and the first one in view.
 var _options: PackedStringArray = PackedStringArray()
 var _first_shown: int = 0
+# The line as asked for, its buttons still named by action.
+var _line: String = ""
 var _time: float = 0.0
 var _beeps: TalkingBeeps = null
 var _plank: StyleBoxFlat = HearthUI.panel(Color("482c20"), HearthUI.BRASS, 4, 2)
@@ -77,7 +79,7 @@ func _ready() -> void:
 	add_child(_beeps)
 	letter_typed.connect(_beeps.on_letter)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	InputGlyphs.smooth(self)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_name.clip_text = true
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -85,6 +87,7 @@ func _ready() -> void:
 	# title's menu) have no name plate.
 	_name.hide()
 	hide()
+	add_to_group(InputGlyphs.USERS)
 
 
 func _process(delta: float) -> void:
@@ -117,11 +120,8 @@ func show_line(person: Person, text: String, is_last: bool = false, waits: bool 
 	_text.show()
 	_show_name(person)
 	_beeps.begin_line(person)
-	_text.text = to_bbcode(text)
-	# Reserve the whole line before typing so the frame never jumps mid-word.
-	_text.visible_characters = -1
-	_set_height(maxf(HEIGHT, _text.get_content_height() + 15.0))
-	_text.offset_bottom = size.y - 6.0
+	_line = text
+	_write_line()
 	_text.visible_characters = 0
 	_letters = 0.0
 	_pause = 0.0
@@ -129,6 +129,17 @@ func show_line(person: Person, text: String, is_last: bool = false, waits: bool 
 	_waits = waits
 	_typing = true
 	show()
+	queue_redraw()
+
+
+## Renames the buttons in what's on screen, without starting the line again.
+func refresh_glyphs() -> void:
+	if _choices.visible:
+		_fill_choices()
+	elif not _line.is_empty():
+		var showing: int = _text.visible_characters
+		_write_line()
+		_text.visible_characters = showing
 	queue_redraw()
 
 
@@ -233,9 +244,13 @@ static func pause_after(letter: String) -> float:
 
 
 ## Turns a line as written into the BBCode a [RichTextLabel] draws:
-## [code]*sea-fennel*[/code] becomes amber, and square brackets stay as typed.
+## [code]*sea-fennel*[/code] becomes amber, and square brackets stay as typed. A
+## button's picture ([InputGlyphs]) keeps its own colour.
 static func to_bbcode(text: String) -> String:
 	var safe: String = text.replace("[", "[lb]")
+	for letter: String in safe:
+		if InputGlyphs.is_picture(letter):
+			safe = safe.replace(letter, "[color=#ffffff]%s[/color]" % letter)
 	var stars: RegEx = RegEx.create_from_string("\\*([^*]+)\\*")
 	return stars.sub(safe, "[color=#%s]$1[/color]" % AMBER.to_html(false), true)
 
@@ -318,6 +333,15 @@ func _show_name(person: Person) -> void:
 		_name.size.x = minf(size.x - 36, ceilf(wide) + 2)
 
 
+# Puts the line in the box, which grows to fit the whole of it.
+func _write_line() -> void:
+	_text.text = to_bbcode(InputGlyphs.fill(_line))
+	# Reserve the whole line before typing so the frame never jumps mid-word.
+	_text.visible_characters = -1
+	_set_height(maxf(HEIGHT, _text.get_content_height() + 15.0))
+	_text.offset_bottom = size.y - 6.0
+
+
 # Shows the choices in view, the chosen one brightest.
 func _fill_choices() -> void:
 	for child: Node in _choices.get_children():
@@ -326,7 +350,7 @@ func _fill_choices() -> void:
 	var tall: float = 0.0
 	for i: int in range(_first_shown, _first_shown + shown_count()):
 		var label: Label = Label.new()
-		label.text = _options[i]
+		label.text = InputGlyphs.fill(_options[i])
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var measured: Vector2 = FONT.get_multiline_string_size(label.text,
 				HORIZONTAL_ALIGNMENT_LEFT, _choices.size.x, FONT_SIZE)

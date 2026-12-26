@@ -7,6 +7,11 @@ extends GameTestSuite
 const VIEW_SCENE: String = "res://ui/book_view.tscn"
 
 
+# The last device used is the whole game's, so each case starts at the keyboard.
+func before_test() -> void:
+	InputGlyphs.reset()
+
+
 func test_it_starts_closed() -> void:
 	var view: BookView = _new_view()
 
@@ -131,14 +136,14 @@ func test_jump_leans_in_to_the_held_journal_and_back() -> void:
 	var view: BookView = held[0]
 	var runner: GdUnitSceneRunner = held[1]
 	var prompt: Label = view.get_node("%Prompt") as Label
-	var lean: String = ActionPrompt.button_name(&"jump", ActionPrompt.Device.KEYBOARD_MOUSE)
-	assert_str(prompt.text).contains("[%s]" % lean)
+	var lean: String = InputGlyphs.name_on(&"jump", InputGlyphs.Device.KEYBOARD_MOUSE)
+	assert_str(prompt.text).contains("%s" % lean)
 	var far: String = prompt.text
 
 	await press(runner, "jump")
 	assert_bool(view.is_closer()).is_true()
 	assert_bool(view.is_open()).is_true()
-	assert_str(prompt.text).is_not_equal(far).contains("[%s]" % lean)
+	assert_str(prompt.text).is_not_equal(far).contains("%s" % lean)
 
 	await press(runner, "jump")
 	assert_bool(view.is_closer()).is_false()
@@ -248,7 +253,7 @@ func test_a_printed_book_does_not_lean_in() -> void:
 	assert_bool(view.is_open()).is_true()
 	assert_bool(view.is_closer()).is_false()
 	assert_str((view.get_node("%Prompt") as Label).text).not_contains(
-			ActionPrompt.button_name(&"jump", ActionPrompt.Device.KEYBOARD_MOUSE))
+			InputGlyphs.name_on(&"jump", InputGlyphs.Device.KEYBOARD_MOUSE))
 
 
 func test_a_pad_is_shown_its_own_lean_button() -> void:
@@ -267,7 +272,7 @@ func test_a_pad_is_shown_its_own_lean_button() -> void:
 	Input.flush_buffered_events()
 
 	assert_str((view.get_node("%Prompt") as Label).text).contains(
-			"[%s]" % ActionPrompt.button_name(&"jump", ActionPrompt.Device.PAD))
+			"%s Look closer" % InputGlyphs.name_on(&"jump", InputGlyphs.Device.PAD))
 
 
 # The handwritten journal of [param pages] pages held up by a player on a

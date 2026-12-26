@@ -941,7 +941,7 @@ offset_bottom = -70.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 22
-text = "[E]  Tie up"
+text = "Tie up"
 horizontal_alignment = 1
 vertical_alignment = 1
 

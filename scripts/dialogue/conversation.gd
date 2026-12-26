@@ -509,7 +509,7 @@ func say_aside(speaker_id: StringName, text: String) -> void:
 	_aside_text = text
 	_aside_speaker = speaker_id
 	if box != null:
-		box.show_line(_people.find_person(speaker_id), Game.with_name(text), true, false)
+		box.show_line(_people.find_person(speaker_id), Game.with_player_name(text), true, false)
 
 
 ## The hero (the player) as a [Person], for the name on what he says, or
@@ -718,7 +718,7 @@ func _on_line_shown(line: DialogueStep) -> void:
 	var speaker: Person = _people.find_person(line.speaker) if line.speaker != &"" else null
 	_aside = false
 	if box != null:
-		box.show_line(speaker, Game.with_name(line.text))
+		box.show_line(speaker, Game.with_player_name(line.text))
 	_follow_voice(line.speaker)
 	line_said.emit(speaker)
 
@@ -788,7 +788,7 @@ func _on_choices_shown(choices: Array[DialogueStep]) -> void:
 		return
 	var options: PackedStringArray = PackedStringArray()
 	for choice: DialogueStep in choices:
-		options.append(Game.with_name(choice.text))
+		options.append(Game.with_player_name(choice.text))
 	# The replies are the hero's to say: his name, or none while he has none.
 	box.show_choices(options, hero())
 

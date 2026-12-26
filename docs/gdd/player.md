@@ -99,7 +99,21 @@ Every object follows these, so new ones need no new buttons.
 
 **Teaching the controls (#997):** walking and looking are named when you first get your feet. Nell's map, changing what you hold and running are each named above the toolbar the first time they would help, one at a time, never during talk, and never again once you have used them; one you ignore rests while the others have their turn, and stops after three showings until you next come in by the title screen (loading from inside the game, as after a lost fight, doesn't bring it back). Running isn't mentioned while the noise meter has something to creep up on (`ui/control_lessons.gd`; what you have learnt is remembered in the save).
 
-**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names Xbox buttons (`[X]`, `[RT]`) until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names that controller's buttons until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+
+**Which buttons are named (#1050):** every prompt, menu and line of dialogue names the buttons of what was last used. A controller is Xbox, PlayStation or Nintendo, told by its maker and name (one it can't tell is shown as Xbox); **Button icons** in Settings overrides it, for a pad that Steam or an adapter disguises. Unplugging the pad in use goes back to the keyboard. Buttons are matched by where they are:
+
+| Position | Xbox | PlayStation | Nintendo |
+|---|---|---|---|
+| Bottom | A | Cross | B |
+| Right | B | Circle | A |
+| Left | X | Square | Y |
+| Top | Y | Triangle | X |
+| Shoulders | LB / RB | L1 / R1 | L / R |
+| Triggers | LT / RT | L2 / R2 | ZL / ZR |
+| Menu buttons | View / Menu | Create / Options | - / + |
+
+Every button, stick, D-pad direction, key and mouse button is shown as a picture of our own, a brass and dark enamel cap, never a console maker's art. They are drawn by `tools/glyphs/draw_glyphs.py` (change it and run `py tools/glyphs/draw_glyphs.py`, don't edit the SVGs), and `scripts/input/glyph_art.gd` is the one table that says which picture is which. The table below uses the Xbox names.
 
 | Action | Keyboard / mouse | Controller (Xbox naming) | Does |
 |---|---|---|---|

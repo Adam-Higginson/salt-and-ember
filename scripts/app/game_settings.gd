@@ -33,6 +33,10 @@ const EFFECT_LEVELS: PackedStringArray = ["Full", "Reduced"]
 ## Nodes in this group draw a 3D view of their own beside the main one, and have
 ## [code]refit_view()[/code] called when [method view_scale] may have changed.
 const VIEWS: StringName = &"world_views"
+## The button names offered. After Automatic they are in the order of
+## [enum InputGlyphs.Family], for a controller that says it is something else (Steam and
+## some adapters do).
+const BUTTON_ICONS: PackedStringArray = ["Automatic", "Xbox", "PlayStation", "Nintendo"]
 const _AUDIO: String = "audio"
 const _DISPLAY: String = "display"
 
@@ -49,6 +53,7 @@ static var hud_fades: bool = true
 static var knows_show_hud: bool = false
 
 static var _talking: float = 1.0
+static var _button_icons: int = 0
 static var _shadow_level: int = 0
 static var _stone_shadows: bool = true
 static var _draw_distance: int = 0
@@ -365,6 +370,26 @@ static func use_preset(preset: GraphicsPreset) -> void:
 	save()
 
 
+## Which of [constant BUTTON_ICONS] is chosen; 0 goes by the controller.
+static func button_icons() -> int:
+	return _button_icons
+
+
+static func set_button_icons(chosen: int) -> void:
+	_button_icons = clampi(chosen, 0, BUTTON_ICONS.size() - 1)
+	save()
+	InputGlyphs.changed()
+
+
+static func next_button_icons() -> void:
+	set_button_icons((_button_icons + 1) % BUTTON_ICONS.size())
+
+
+## "Button icons: Automatic".
+static func button_icons_text() -> String:
+	return "Button icons: %s" % BUTTON_ICONS[_button_icons]
+
+
 ## Apply both preferences together. Controls that normally sleep redraw once.
 static func set_interface(steady: bool, contrast: bool) -> void:
 	steady_hud = steady
@@ -414,6 +439,7 @@ static func save() -> void:
 	file.set_value("interface", "contrast", high_contrast)
 	file.set_value("interface", "hud_fades", hud_fades)
 	file.set_value("interface", "knows_show_hud", knows_show_hud)
+	file.set_value("interface", "button_icons", BUTTON_ICONS[_button_icons])
 	file.set_value(_DISPLAY, "fullscreen", is_fullscreen())
 	file.set_value(_DISPLAY, "resolution", _resolution)
 	file.set_value(_DISPLAY, "window", _window)
@@ -451,6 +477,8 @@ static func load_saved() -> void:
 	var fades: Variant = file.get_value("interface", "hud_fades", true)
 	hud_fades = _flag(fades) if fades is bool else true
 	knows_show_hud = _flag(file.get_value("interface", "knows_show_hud", false))
+	_button_icons = maxi(BUTTON_ICONS.find(str(file.get_value("interface", "button_icons", ""))), 0)
+	InputGlyphs.changed()
 	_refresh_interface()
 	_set_volume(_number(file.get_value(_AUDIO, "volume", 1.0), 1.0))
 	AudioServer.set_bus_mute(MASTER_BUS, _flag(file.get_value(_AUDIO, "muted", false)))
@@ -502,6 +530,8 @@ static func restore_defaults() -> void:
 	high_contrast = false
 	hud_fades = true
 	knows_show_hud = false
+	_button_icons = 0
+	InputGlyphs.changed()
 	_refresh_interface()
 	_shadow_level = 0
 	_stone_shadows = true
