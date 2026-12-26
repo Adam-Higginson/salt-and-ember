@@ -629,12 +629,61 @@ path = "res://assets/third_party/meshy/crate/model/model.glb"
 fit_size = Vector3(0.85, 0.85, 0.85)
 surface = SubResource("PropPaint")
 
-[node name="OnionCrate" type="Node3D" parent="Model/Things"]
-position = Vector3(5.62, 1.92, 3.75)
-rotation = Vector3(0, -1.45, 0)
+[node name="OnionA" type="Node3D" parent="Model/Things"]
+position = Vector3(5.5, 1.92, 3.62)
+rotation = Vector3(0, 0.3, 0)
 script = ExtResource("ready_made")
-path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/crate_onions.gltf"
-fit_size = Vector3(0.7, 0.62, 0.7)
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.27, 0.27, 0.27)
+
+[node name="OnionB" type="Node3D" parent="Model/Things"]
+position = Vector3(5.52, 1.92, 3.9)
+rotation = Vector3(0, 2.1, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.27, 0.27, 0.27)
+
+[node name="OnionC" type="Node3D" parent="Model/Things"]
+position = Vector3(5.74, 1.92, 3.55)
+rotation = Vector3(0, 4.0, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.26, 0.26, 0.26)
+
+[node name="OnionD" type="Node3D" parent="Model/Things"]
+position = Vector3(5.76, 1.92, 3.8)
+rotation = Vector3(0, 1.1, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.28, 0.28, 0.28)
+
+[node name="OnionE" type="Node3D" parent="Model/Things"]
+position = Vector3(5.73, 1.92, 4.04)
+rotation = Vector3(0, 5.2, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.25, 0.25, 0.25)
+
+[node name="OnionF" type="Node3D" parent="Model/Things"]
+position = Vector3(5.62, 2.08, 3.72)
+rotation = Vector3(0, 2.9, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.26, 0.26, 0.26)
+
+[node name="OnionG" type="Node3D" parent="Model/Things"]
+position = Vector3(5.64, 2.08, 3.94)
+rotation = Vector3(0, 0.9, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.24, 0.24, 0.24)
+
+[node name="OnionRolled" type="Node3D" parent="Model/Things"]
+position = Vector3(5.42, 1.92, 4.22)
+rotation = Vector3(0, 1.7, 0)
+script = ExtResource("ready_made")
+path = "res://assets/third_party/kaykit_restaurant/Assets/gltf/food_ingredient_onion.gltf"
+fit_size = Vector3(0.23, 0.23, 0.23)
 
 [node name="CrateHigh" type="Node3D" parent="Model/Things"]
 position = Vector3(5.66, 1.82, 10.95)
