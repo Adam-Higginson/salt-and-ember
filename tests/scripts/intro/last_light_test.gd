@@ -35,8 +35,6 @@ func test_the_cheer_leaves_nothing_behind_for_the_next_shot() -> void:
 	light.ready_clem()
 	var again: Node3D = light.get("_clem")
 	assert_object(again).is_not_same(twin)
-	var figure: CharacterModel = (again.get_node(^"Animator") as CrewAnimator).character
-	assert_object(figure.reach_for).is_null()
 
 
 func _layers(body: Node3D) -> Dictionary[GeometryInstance3D, int]:

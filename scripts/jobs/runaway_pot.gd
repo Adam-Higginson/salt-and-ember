@@ -360,7 +360,7 @@ func _hang(hanging: bool) -> void:
 		line.visible = hanging
 	var swing: Node3D = _cage.get_node_or_null("Swing") as Node3D
 	if swing != null:
-		swing.set_process(hanging)
+		swing.set_physics_process(hanging)
 		if not hanging:
 			swing.rotation = Vector3.ZERO
 

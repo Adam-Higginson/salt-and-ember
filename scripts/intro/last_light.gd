@@ -30,7 +30,6 @@ var _far: Node3D
 var _spot: Marker3D
 var _view: Camera3D
 var _clem: Crewmate
-var _glad: bool = false
 # The meshes [method stand_ready] put out of sight, and the layers each was on.
 var _unseen: Dictionary[VisualInstance3D, int] = {}
 var _figure: CharacterModel
@@ -96,7 +95,7 @@ func stand_ready() -> void:
 
 
 func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_Desperate") -> void:
-	_glad = wave == CHEER
+	var glad: bool = wave == CHEER
 	_figure = _animator.character
 	_clem.show()
 	var readied: bool = not _unseen.is_empty()
@@ -119,7 +118,7 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	_clem.add_child(aloft)
 	aloft.global_position = _clem.global_position + left * 0.4 + ahead * 0.16 + Vector3.UP * 1.62
 	# On the way up already: the clip starts by dipping it out of the shot.
-	if not _wave(wave, 0.0 if _glad else LAMP_RISES, not readied):
+	if not _wave(wave, 0.0 if glad else LAMP_RISES, not readied):
 		_figure.reach_for = aloft
 		create_tween().tween_property(_figure, "reach", 1.0, 0.7).from(0.35) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -127,7 +126,7 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	_trail = Vector3.INF
 	# By its ring, from their fingers. The greybox figure has none, so there it
 	# hangs from the mark.
-	_ring = RingHand.take(_figure, self, THUMB_ON_RING if _glad else -1.0)
+	_ring = RingHand.take(_figure, self, THUMB_ON_RING if glad else -1.0)
 	# Hung again each time the hand is posed: moved from a tween it trails the
 	# fingers by a frame, and a big wave leaves the ring in mid air.
 	_lamp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -142,7 +141,7 @@ func raise_lamp(mood: StringName = &"worried", wave: StringName = &"Lamp_Wave_De
 	var face: FacePerformer = FacePerformer.of(_figure)
 	if face != null:
 		face.set_mood(mood, 1.0, 0.3)
-	if _glad:
+	if glad:
 		_smile(GLAD)
 		if face != null:
 			face.gaze_ahead(0.01)
@@ -237,8 +236,6 @@ func from_the_boat() -> void:
 	_far.global_position = _spot.global_position
 	_far.show()
 	_figure.reach_for = null
-	# The next time they are seen is another shot, not the cheer.
-	_glad = false
 	if _ring != null:
 		_ring.let_go()
 		_ring = null
