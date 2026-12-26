@@ -34,12 +34,6 @@ far_range = 100.0
 foot_offset = -5.9377
 on_the_ground = false
 
-[node name="Boulders5" parent="WestRidge" instance=ExtResource("B")]
-transform = Transform3D(-7.56757, 2.00533, -0.22299, 0.94149, 16.13824, 0, 0.26427, -0.07003, -6.38562, -6.35282, -4.41032, 12.4345)
-far_range = 100.0
-foot_offset = -3.4917
-on_the_ground = false
-
 [node name="CliffA6" parent="WestRidge" instance=ExtResource("A")]
 transform = Transform3D(3.97603, -0.91887, -8.64515, 0.89014, 18.62198, 0, 7.47782, -1.72815, 4.59671, 0.7341, -1.65301, 24.99285)
 far_range = 100.0
