@@ -31,6 +31,11 @@ const TAB_Y: float = 0.62
 const UNDER: float = 0.024
 ## A turning leaf is lifted just clear of the ones lying flat.
 const FOLD_Z: float = 0.009
+## The tallest the book is ever drawn, in pixels, however big the screen (#1060).
+const TALLEST: int = 1800
+## The narrowest and widest shape the book's view takes, width to height.
+const NARROWEST: float = 1.52
+const WIDEST: float = 2.5
 
 var _stage: SubViewport
 var _book: Node3D
@@ -71,6 +76,11 @@ func _ready() -> void:
 	_stage.transparent_bg = true
 	_stage.own_world_3d = true
 	_stage.msaa_3d = Viewport.MSAA_2X
+	# A new view takes the project's render scale (150%), which drew the book at
+	# three times the screen's pixels and filled a 6 GB card (#1060).
+	_stage.scaling_3d_scale = 1.0
+	# Only the sun lights it, so no room is needed for lamps' shadows.
+	_stage.positional_shadow_atlas_size = 0
 	add_child(_stage)
 	texture = _stage.get_texture()
 	var camera: Camera3D = Camera3D.new()
@@ -103,11 +113,18 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	var ratio: float = size.x / maxf(1.0, size.y)
-	# UI units stay constant however big the window is. Sample in display pixels.
-	var pixels: int = get_viewport().get_texture().get_height()
-	var height: int = clampi(roundi(pixels * 1.4), 1080, 1800)
-	_stage.size = Vector2i(roundi(height * clampf(ratio, 1.52, 2.5)), height)
+	_stage.size = stage_size(get_window().size, size)
+
+
+## How many pixels the book is drawn at, in a window of [param window] pixels, on
+## a layer [param layer] big in UI units: one for each pixel it covers on screen,
+## never more (#1060). It is held in front of an island that's already in video
+## memory, and a laptop's card has none to spare for drawing it bigger.
+static func stage_size(window: Vector2i, layer: Vector2) -> Vector2i:
+	var ratio: float = clampf(layer.x / maxf(1.0, layer.y), NARROWEST, WIDEST)
+	# A window narrower than the book shows it smaller, with room above and below.
+	var height: int = clampi(mini(window.y, roundi(window.x / ratio)), 2, TALLEST)
+	return Vector2i(roundi(height * ratio), height)
 
 
 func present(player: Player3D) -> void:

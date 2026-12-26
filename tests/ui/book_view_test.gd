@@ -270,6 +270,34 @@ func test_a_pad_is_shown_its_own_lean_button() -> void:
 			"[%s]" % ActionPrompt.button_name(&"jump", ActionPrompt.Device.PAD))
 
 
+# A project setting drew the held book at three times the screen's pixels, which
+# filled a laptop's video memory (#1060).
+func test_the_held_journal_is_drawn_no_bigger_than_the_screen() -> void:
+	var held: Array = await _hold_journal(2)
+	var view: BookView = held[0]
+	for found: Node in view.find_children("*", "SubViewport", true, false):
+		var drawn: SubViewport = found as SubViewport
+		if drawn.disable_3d:
+			continue
+		assert_float(drawn.scaling_3d_scale).is_equal(1.0)
+		assert_int(drawn.size.y).is_less_equal(view.get_window().size.y)
+		return
+	fail("The held journal has no 3D view.")
+
+
+func test_the_held_journal_never_takes_more_pixels_than_it_covers() -> void:
+	const Held = preload("res://scripts/reading/held_journal.gd")
+	var layer: Vector2 = Vector2(480, 270)
+	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1024, 768),
+			Vector2i(3840, 2160)]:
+		var drawn: Vector2i = Held.stage_size(window, layer)
+		assert_int(drawn.y).is_less_equal(window.y)
+		assert_int(drawn.x).is_less_equal(window.x + 1)
+	# As sharp as the screen, up to the tallest it is ever drawn.
+	assert_int(Held.stage_size(Vector2i(1920, 1080), layer).y).is_equal(1080)
+	assert_int(Held.stage_size(Vector2i(3840, 2160), layer).y).is_equal(Held.TALLEST)
+
+
 # The handwritten journal of [param pages] pages held up by a player on a
 # floor: [the view, its scene runner, the player].
 func _hold_journal(pages: int) -> Array:
