@@ -11,6 +11,8 @@ and Sprint pointing at ual1.glb, listed in whole_from_packs. What is changed, an
 - His right leg twists 85 degrees between two frames, and smoothing that out slowed its foot to half the
   left one's. His left leg is clean, so both legs run on its foot's path, the right half a stride later.
 - His toes go through the floor as they push off. Here they stay on it.
+- His feet, and the jogger's, slow down and speed up under him while they are on the ground, which slides
+  them 2 to 4 cm at every step. Here a foot that is down goes back at one pace, the ground's.
 - He points a finger, and the bought jog has no fingers at all. Here both have a runner's hand.
 """
 
@@ -52,6 +54,10 @@ SOLE = 0.115
 WAVES = 3
 # And of the joints' own turns, once the legs have been set on that path.
 JOINT_WAVES = 5
+# A foot is down while its toes are within this many metres of their lowest (as CharacterModel measures
+# the pace of a run), and what holds it there is let go over this many frames after. LANDS is how much
+# of it the frame before has: all of it would throw the foot out onto a knee snapped straight.
+DOWN, LET_GO, LANDS = 0.02, 4, 0.5
 # How much of its length a leg may use. A straight one snaps out of it.
 REACH = 0.95
 # How far the jogger's elbow opens as the hand comes forward, and the forearm turns the thumb in, with
@@ -183,6 +189,49 @@ def legs(body, frames):
     return {n: smoothed_turns(own, JOINT_WAVES) for n, own in found.items()}
 
 
+def held(poses):
+    """How far each ankle moves, frame by frame, for a foot that is down to go straight back at the one
+    pace: {side: [(sideways, along), ...]}. The poses are one time round."""
+    count, downs, toes = len(poses), {}, {}
+    for side in ("Left", "Right"):
+        at = np.array([pose.at[side + "Toes"][0] for pose in poses])
+        low = at[:, 1] < at[:, 1].min() + DOWN
+        first = next(i for i in range(count) if low[i] and not low[i - 1])
+        run = [first + k for k in range(count) if all(low[(first + j) % count] for j in range(k + 1))]
+        # From the frame before, for it to come down already going back with the ground.
+        downs[side] = [first - 1] + run
+        toes[side] = at
+    # The pace that asks least of the legs.
+    paces = []
+    for side, run in downs.items():
+        share = [LANDS] + [1.0] * (len(run) - 1)
+        paces.append(np.polyfit(range(len(run)), toes[side][[i % count for i in run], 2], 1, w=share)[0])
+    pace, out = np.mean(paces), {}
+    for side, run in downs.items():
+        at = toes[side][[i % count for i in run]]
+        along = pace * np.arange(len(run))
+        along += np.mean(at[1:, 2] - along[1:])
+        move = np.stack([at[1:, 0].mean() - at[:, 0], along - at[:, 2]], axis=1)
+        move[0, 1] *= LANDS
+        out[side] = np.zeros((count, 2))
+        for k in range(len(run) + LET_GO):
+            gone = 1 - max(k - len(run) + 1, 0) / (LET_GO + 1)
+            out[side][(run[0] + k) % count] = move[min(k, len(run) - 1)] * gone * gone * (3 - 2 * gone)
+    return out
+
+
+def hold(body, pose, moves, i):
+    """Moves both ankles by that, each foot turned and each knee pointing as it was."""
+    for side, move in moves.items():
+        aside, along = move[i % len(move)]
+        turns = {n: pose.at[side + n][1].copy() for n in ("Foot", "Toes")}
+        hip, knee, ankle = (pose.at[side + n][0].copy() for n in ("UpperLeg", "LowerLeg", "Foot"))
+        out = knee - hip.lerp(ankle, (knee - hip).length / ((knee - hip).length + (ankle - knee).length))
+        pose.limb(side + "UpperLeg", side + "LowerLeg", side + "Foot", ankle + Vector((aside, 0, along)), out)
+        for n, q in turns.items():
+            pose.set_turn(side + n, q)
+
+
 def main():
     words = sys.argv[sys.argv.index("--") + 1:]
     model, said, folder = os.path.abspath(words[0]), words[1], os.path.abspath(words[2])
@@ -200,15 +249,21 @@ def main():
     for name in ("Jog_Fwd", "Sprint"):
         frames = body.clips[name]
 
-        def solve(at, _spec, t, frames=frames, name=name):
+        def running(at, i, t, frames=frames, name=name):
             turns = at.locals_of(name, t)
+            if name == "Jog_Fwd":
+                return O.Pose(at, turns, frames[i]["Hips"][0], turns["Hips"])
+            pose = sprinting(at, i)
+            turns = {n: at.local(pose.at, n)[1] for n in at.order}
+            turns.update({n: qs[i % len(qs)] for n, qs in run.items()})
+            return O.Pose(at, turns, pose.at["Hips"][0], pose.at["Hips"][1])
+
+        moves = held([running(body, i, i / O.FPS) for i in range(len(frames) - 1)])
+
+        def solve(at, _spec, t, frames=frames, name=name, running=running, moves=moves):
             i = min(int(round(t * O.FPS)), len(frames) - 1)
-            pose = O.Pose(at, turns, frames[i]["Hips"][0], turns["Hips"])
-            if name == "Sprint":
-                pose = sprinting(at, i)
-                turns = {n: at.local(pose.at, n)[1] for n in at.order}
-                turns.update({n: qs[i % len(qs)] for n, qs in run.items()})
-                pose = O.Pose(at, turns, pose.at["Hips"][0], pose.at["Hips"][1])
+            pose = running(at, i, t)
+            hold(at, pose, moves, i)
             for side in ("Left", "Right"):
                 ahead = swung(at, side, i / (len(frames) - 1))
                 easy_arm(at, pose, side, ahead, OPENS[name])

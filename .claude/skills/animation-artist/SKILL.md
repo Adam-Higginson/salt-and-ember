@@ -43,6 +43,8 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 `py tools/anim/motion.py audit [NAME ...] --out=<scratchpad>` measures and films a whole cast. Order the work by how much the player sees it, then by how bad it is. A clip fixed for one twin is fixed for both. Replacing an approved clip needs Adam's say-so, on the film.
 
 **What the first audit found (25 December 2026), and the cure for each:**
+- **A walk that catches once a stride:** the first pose of every Meshy clip is a frame late, so the loop holds still there. `motion.py check` calls it a `stall`; `tools/anim/start_at_zero.py` moves the times and touches nothing else. Do it to every looping clip that comes from Meshy.
+- **Feet that skid on a run:** a foot on the ground must go back at one steady pace, starting a frame before it lands. `run_clips.py` (`held`) does it. Ask too much and the knee snaps straight as it lands: look at the knee angles as well as the slide.
 - **A one-frame snap in a bought clip** is in the file, not the game. `tools/anim/mend_pops.py` (its header has the command) shares the turn out over the frames around it, a whole limb at a time, and leaves every other frame alone. Look afterwards: a blow can go soft.
 - **An arm that spins** on its way from one pose to another. Blend the arm's joints, never the direction the hand faces: between two directions nearly opposite, the hand flips over in one frame. Check which way a palm faces with thumb x fingers.
 - **An arm that locks straight** snaps as it bends again. Say a lifted hand from the chest (`carried`), short of the arm's length.
