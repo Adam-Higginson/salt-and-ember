@@ -82,7 +82,7 @@ def take_up():
     return False, [(0, {}, {}), (.45, dict(bend=34, nod=30, turn=-9, over=-.022, back=.075, down=.085, hips=-5), {}),
             (.72, dict(bend=35, nod=30, turn=-9, over=-.026, back=.080, down=.095), {}),
             # The legs bring it up, then the back.
-            (1.0, dict(bend=17, nod=18, turn=-4, over=-.005, back=.025, down=.020, hips=-2), {}),
+            (1.0, dict(bend=17, nod=18, turn=-4, over=-.010, back=.025, down=.020, hips=-2), {}),
             (1.3, dict(bend=0, nod=0, turn=0, over=0, back=0, down=0, hips=0), {})]
 
 
