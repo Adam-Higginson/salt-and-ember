@@ -169,10 +169,9 @@ func _draw_thread(middle: Vector2) -> void:
 func _draw_words(top: Vector2) -> void:
 	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
 	var on_pad: bool = prompt != null and prompt.device == ActionPrompt.Device.PAD
-	var key: String = "LS" if on_pad else KeyHint.key_of(self, Sneaker.ACTION)
+	var key: String = ActionPrompt.button_name(Sneaker.ACTION, ActionPrompt.Device.PAD) if on_pad \
+			else KeyHint.key_of(self, Sneaker.ACTION)
 	var words: String = "Stand up" if sneaker.is_sneaking() else "Sneak"
-	if on_pad:
-		words = "Ease to sneak"
 	if only_when_wanted and not _crept:
 		words = _wanted
 	# The key keeps its place whatever the words, and they stay on the screen.
