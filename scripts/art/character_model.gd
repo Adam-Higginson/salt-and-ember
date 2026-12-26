@@ -180,7 +180,7 @@ const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
 		"Climb_Over", "Dip_Pot", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
-		"Sword_Regular", "Sword_Heavy", "Roll",
+		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
@@ -241,9 +241,12 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 ## The animation for walking quickly: at [member run_from] metres per second
 ## or faster, the walk becomes this.
 @export var run_animation: StringName = &"Jog_Fwd"
+## What the player's run becomes when they sprint, if the character has it (else the run, played faster).
+@export var sprint_animation: StringName = &"Sprint"
 ## The walking speed, in metres per second, from which the walk is a run.
 @export var run_from: float = 3.0
 @export_range(0.0, 15.0) var bank_degrees: float = 9.0
+## How far a sprint tips them forward, in degrees. The sprint's own clip leans for itself.
 @export_range(0.0, 12.0) var sprint_lean: float = 6.0
 ## The animation for a cut whose own animation isn't in the library.
 @export var strike_animation: StringName = &"Sword_Regular_A"
@@ -547,6 +550,10 @@ var _toe_height: float = 0.0
 ## built; 0 if there's no such animation.
 var _stride_speed: float = 0.0
 var _run_stride_speed: float = 0.0
+var _sprint_stride_speed: float = 0.0
+# Where in each of those clips the left foot is on the ground (the middle of it), as a share of the
+# clip: a change of pace carries on with the same foot down.
+var _foot_down: Dictionary[StringName, float] = {}
 ## Seconds left of the action playing (see [method act]), or 0.
 var _act_left: float = 0.0
 var _act_duration: float = 0.0
@@ -579,6 +586,8 @@ var _recoil_left: float = 0.0
 # Flat on their back, and still to get up.
 var _floored: bool = false
 var _hop_side: float = 0.0
+# How hard the dodge under way will land (0 to 1), until it does. 0 for one along the ground.
+var _dodge_hop: float = 0.0
 var _knees: LandingBend
 
 
@@ -665,6 +674,11 @@ func _process(delta: float) -> void:
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.showing_pan()
 	var wanted: Pose = pose_for(walking, false, parrying, charging)
+	# A dodge through the air ends just before it touches down: stay ready for the ground.
+	if _dodge_hop > 0.0 and pose == Pose.DODGE and _act_left <= delta \
+			and not player.is_on_floor() and not player.falling:
+		_act_left = 0.0
+		return
 	if _act_left > 0.0:
 		_act_left -= delta
 		# A recovery gives way to anything else the player does.
@@ -687,8 +701,7 @@ func _process(delta: float) -> void:
 	play(wanted)
 	# Walk in step: the walk plays as fast as the feet must go to keep up.
 	var speed: float = player.travel.length() if player != null else walking_speed
-	var stride: float = _run_stride_speed if is_running() else _stride_speed
-	_animator.speed_scale = walk_playback(speed, stride * _stride_scale) if pose == Pose.WALK else 1.0
+	_animator.speed_scale = walk_playback(speed, stride_speed() * _stride_scale) if pose == Pose.WALK else 1.0
 	if pose == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on() and _stairs.gait.striding:
 		_keep_step(delta)
 	if chopping and _animator.current_animation == "%s/%s" % [LIBRARY, chop_animation]:
@@ -730,9 +743,20 @@ func _shape_hands(delta: float) -> void:
 			and String(current_clip()).begins_with("Drink_")
 	if chopping:
 		_chop_arm.shape_board_hand(skeleton, delta)
+	elif right == &"rest_Right" and not pulls and _run_shapes("Right"):
+		_chop_arm.follow_clip(skeleton, delta)
 	else:
 		_chop_arm.shape_hand(skeleton, right if not pulls else &"", delta)
-	_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
+	if left == &"rest_Left" and hand_grip <= 0.0 and _run_shapes("Left"):
+		_arm.follow_clip(skeleton, delta)
+	else:
+		_arm.shape_hand(skeleton, left if hand_grip <= 0.0 else &"", delta)
+
+
+# Whether they're at a run whose clip shuts the hand named [param side]: empty, it stays a runner's
+# hand instead of resting loose (#1006).
+func _run_shapes(side: String) -> bool:
+	return current_clip() in [run_animation, sprint_animation] and _clip_moves(side)
 
 
 # The finger bones the clip that's up moves, and whether it gives them a shape of their own
@@ -819,7 +843,8 @@ func _move_body(delta: float) -> void:
 			var local: Vector3 = get_parent_node_3d().global_basis.inverse() * change
 			var run: float = smoothstep(player.speed, player.speed * maxf(1.01, player.sprint_factor),
 					motion.length())
-			tilt.x = deg_to_rad(clampf(local.z * 0.18, -5.0, 4.0) - run * sprint_lean)
+			tilt.x = deg_to_rad(clampf(local.z * 0.18, -5.0, 4.0) 
+					- (0.0 if is_sprinting() else run * sprint_lean))
 			tilt.z = -deg_to_rad(bank_degrees) * clampf(local.x / 32.0, -1.0, 1.0)
 			tilt.y = tilt.z * 0.6
 			var grade: float = -player.get_floor_normal().dot(motion.normalized())
@@ -862,6 +887,11 @@ func _move_body(delta: float) -> void:
 		if is_instance_valid(_stairs):
 			_stairs.advance(delta, _feet.enabled and not circling, step_cycle())
 			_feet.influence = 1.0 - _on_stairs()
+	if _dodge_hop > 0.0 and not player.is_dodging():
+		if player.is_on_floor():
+			_land(_dodge_hop)
+		if in_air or player.is_on_floor():
+			_dodge_hop = 0.0
 	_landing_left = maxf(0.0, _landing_left - delta)
 	var bend: float = sin(PI * pow(_landing_left / 0.28, 2.0)) * _landing_weight
 	if _directed or player.jumping or not player.controls_enabled:
@@ -962,7 +992,13 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 		if pose == Pose.WALK and _animator.is_playing():
 			var length: float = maxf(0.001, _animator.current_animation_length)
 			var cycle: float = _animator.current_animation_position / length
-			layer.sample(&"run" if is_running() else &"walk", cycle, 1.0 - layer.guard_weight)
+			var gait: StringName = &"run" if is_running() else &"walk"
+			# With the knife out it rides low, the blade ahead: swung like an empty hand, it points
+			# at their own throat.
+			if is_running() and _on_stairs() <= 0.0 and _duellist != null \
+					and _duellist.knife.visible:
+				gait = &"sprint_knife" if is_sprinting() else &"run_knife"
+			layer.sample(gait, cycle, 1.0 - layer.guard_weight)
 		layer.sample(&"guard", 0.0, layer.guard_weight)
 		if _landing_left > 0.0:
 			layer.sample(&"land", 0.0, bend)
@@ -1043,6 +1079,9 @@ func play(next: Pose) -> void:
 	var cycle: float = step_cycle()
 	var leaving: bool = next == Pose.WALK and pose == Pose.WALK \
 			and "/Stairs_" in _animator.current_animation
+	var was: StringName = StringName(_animator.current_animation.get_file())
+	var changing_pace: bool = next == Pose.WALK and pose == Pose.WALK and cycle >= 0.0 \
+			and _foot_down.has(was) and _foot_down.has(anim)
 	pose = next
 	if anim == chop_animation:
 		_animator.get_animation(full).loop_mode = Animation.LOOP_LINEAR
@@ -1054,6 +1093,9 @@ func play(next: Pose) -> void:
 	if climbing or leaving:
 		# Onto the stairs, off them or between their clips, on the same foot.
 		_animator.seek((_stairs.gait.phase if cycle < 0.0 else cycle)
+				* _animator.current_animation_length)
+	elif changing_pace:
+		_animator.seek(fposmod(cycle - _foot_down[was] + _foot_down[anim], 1.0)
 				* _animator.current_animation_length)
 	if anim == &"Idle" and _whole_parts != null and _whole_parts.quiet_idle:
 		var phase: float = float(_whole_parts.whole.hash() % 997) / 997.0
@@ -1427,6 +1469,14 @@ func is_running() -> bool:
 	return pace >= run_from or _stride_change.pivoting()
 
 
+## Whether the player's run is a sprint, and there's a sprint to play. It waits until they're nearer
+## to full tilt than to the run: its stride is too long for less.
+func is_sprinting() -> bool:
+	if _sprint_stride_speed <= 0.0 or player == null or not player.is_sprinting() or not is_running():
+		return false
+	return player.travel.length() > player.speed * lerpf(1.0, player.sprint_factor, 0.5)
+
+
 ## The animation played for [param of].
 func animation_for(of: Pose) -> StringName:
 	match of:
@@ -1435,6 +1485,8 @@ func animation_for(of: Pose) -> StringName:
 				var climbing: StringName = _stairs.clip()
 				if _animator.has_animation("%s/%s" % [LIBRARY, climbing]):
 					return climbing
+			if is_sprinting():
+				return sprint_animation
 			# A quick walk is a run, if there's a run to play.
 			if is_running() and _animator != null \
 					and _animator.has_animation("%s/%s" % [LIBRARY, run_animation]):
@@ -1465,6 +1517,8 @@ static func walk_playback(speed: float, clip_speed: float) -> float:
 ## The speed the walk (or the run, when running) was made for, in metres
 ## per second (see [method walk_playback]). 0 without a character or a walk.
 func stride_speed() -> float:
+	if is_sprinting():
+		return _sprint_stride_speed
 	return _run_stride_speed if is_running() else _stride_speed
 
 
@@ -1792,6 +1846,7 @@ func _build(parts: CharacterParts) -> void:
 	belt.basis = _upright_fix(skeleton.find_bone("pelvis"))
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
+	_sprint_stride_speed = _measure_stride(sprint_animation)
 	_show_eyes()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
@@ -2003,6 +2058,7 @@ func _hook_whole() -> void:
 	_place_hands()
 	_stride_speed = _measure_stride(walk_animation)
 	_run_stride_speed = _measure_stride(run_animation)
+	_sprint_stride_speed = _measure_stride(sprint_animation)
 	_add_carry()
 	_arm = ArmReach.new()
 	_arm.name = "ArmReach"
@@ -3610,11 +3666,16 @@ func _measure_stride(anim_name: StringName) -> float:
 		lowest = minf(lowest, height)
 	var swept: float = 0.0
 	var time_down: float = 0.0
+	# The clip goes round, so its middle is found on a circle.
+	var middle: Vector2 = Vector2.ZERO
 	for sample: int in SAMPLES:
 		if heights[sample] < lowest + 0.02 and heights[sample + 1] < lowest + 0.02:
 			# Forward is -Z, so a planted foot moves towards +Z.
 			swept += alongs[sample + 1] - alongs[sample]
 			time_down += step
+			middle += Vector2.from_angle(TAU * (sample + 0.5) / SAMPLES)
+	if not middle.is_zero_approx():
+		_foot_down[anim_name] = fposmod(middle.angle() / TAU, 1.0)
 	return swept / time_down if time_down > 0.0 and swept > 0.0 else 0.0
 
 
@@ -3639,8 +3700,12 @@ func _show_eyes() -> void:
 func _on_dodged(move: DodgeMove) -> void:
 	_recovery = &""
 	_hop_side = 0.0
+	_dodge_hop = clampf(move.hop * 0.3, 0.0, 1.0)
 	if move.id == &"sidehop":
 		_hop_side = signf(player.dodge_direction.dot(Dodge.right_of(player.combat_forward())))
+	# Only the tucked shape of it: [method _turn_for_flip] turns them over. Whoever has none jumps.
+	if move.flips and act(&"Backflip", 0.0, 0.0, move.seconds, Pose.DODGE):
+		return
 	act(move.animation, move.animation_from, move.animation_length, move.seconds, Pose.DODGE)
 
 
@@ -4001,7 +4066,12 @@ func _on_mantle_started(seconds: float, lip: Vector3) -> void:
 func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	if drop > 18.0 or _directed or not is_visible_in_tree():
 		return
-	_landing_weight = clampf(0.28 + drop * 0.09, 0.28, 1.0)
+	_land(clampf(0.28 + drop * 0.09, 0.28, 1.0))
+
+
+# Feet on the ground: the knees give by [param weight] (0 to 1) and straighten again.
+func _land(weight: float) -> void:
+	_landing_weight = weight
 	_landing_left = 0.28
 
 

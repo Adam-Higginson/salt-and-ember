@@ -256,6 +256,57 @@ func test_quick_walking_is_a_run_and_slow_walking_a_walk() -> void:
 	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Walk")
 
 
+func test_a_sprint_has_its_own_run_once_they_are_up_to_speed() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn",
+			FIXTURES + "sprint.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	var flat_out: float = player.speed * player.sprint_factor
+
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))) \
+			.override_failure_message("Not holding sprint, so it is a run.").is_equal("Jog_Fwd")
+
+	runner.simulate_action_press("sprint")
+	await await_idle_frame()
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Sprint")
+	assert_float(model.stride_speed()).is_greater(model._run_stride_speed)
+	player.travel = Vector3(0.0, 0.0, -player.speed * 1.05)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))) \
+			.override_failure_message("Still picking up speed.").is_equal("Jog_Fwd")
+	# Whoever has no sprint of their own runs faster, as before.
+	model._sprint_stride_speed = 0.0
+	player.travel = Vector3(0.0, 0.0, -flat_out)
+	assert_str(String(model.animation_for(CharacterModel.Pose.WALK))).is_equal("Jog_Fwd")
+	runner.simulate_action_release("sprint")
+	await await_idle_frame()
+
+
+func test_a_change_of_pace_carries_on_with_the_same_foot_down() -> void:
+	# It used to start the next clip from its beginning, whichever foot was down.
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	model._foot_down[&"Walk"] = 0.1
+	model._foot_down[&"Jog_Fwd"] = 0.8
+
+	player.speed = 2.0
+	model.play(CharacterModel.Pose.WALK)
+	model._animator.seek(0.4 * model._animator.current_animation_length)
+	player.speed = 5.0
+	model.play(CharacterModel.Pose.WALK)
+
+	assert_str(String(model._animator.current_animation)).ends_with("Jog_Fwd")
+	# 0.3 of a cycle after the left foot was down, in both.
+	assert_float(model.step_cycle()).is_equal_approx(0.1, 0.02)
+
+
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.
 	var player: Player3D = _new_dressed_player()
@@ -355,6 +406,24 @@ func test_a_backflip_turns_the_body_head_over_heels_and_back_upright() -> void:
 
 	assert_float(model.character.rotation.x).is_equal(0.0)
 	assert_float(model.character.position.z).is_equal_approx(0.0, 0.001)
+
+
+func test_the_knees_give_when_a_dodge_lands_and_not_before() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+
+	assert_bool(player.dodge(Dodge.BACKFLIP, Vector3.BACK)).is_true()
+	var gave: bool = false
+	for tick: int in 60:
+		await physics_ticks(runner, 1)
+		if model._landing_left > 0.0:
+			gave = true
+			assert_bool(player.is_dodging()).is_false()
+			assert_bool(player.is_on_floor()).is_true()
+			break
+	assert_bool(gave).override_failure_message("They landed with stiff legs.").is_true()
 
 
 func test_a_cut_plays_for_its_own_time_then_gives_way() -> void:
@@ -1605,7 +1674,7 @@ func test_layered_motion_leaves_feet_and_gameplay_root_to_the_base_clip() -> voi
 			assert_bool(joint in ["Hips", "Root"] or joint.ends_with("Leg")
 					or joint.ends_with("Foot") or joint.ends_with("Toes")).is_false()
 			assert_int(clip.track_get_type(track)).is_equal(Animation.TYPE_ROTATION_3D)
-			if key in [&"walk", &"run"]:
+			if key in [&"walk", &"run", &"run_knife", &"sprint_knife"]:
 				var start: Quaternion = clip.rotation_track_interpolate(track, 0.0)
 				assert_float(start.angle_to(clip.rotation_track_interpolate(track, 1.0))) \
 						.is_less(0.001)
@@ -1905,6 +1974,38 @@ func test_a_held_knife_stays_gripped_when_a_scene_takes_control() -> void:
 	model._chop_arm._process_modification()
 	assert_float(_bent(model, model.skeleton.find_bone("RightMiddleIntermediate"))) \
 			.is_equal_approx(1.4, 0.01)
+
+
+func test_an_empty_hand_is_a_runners_only_while_they_run() -> void:
+	# The loose resting hand used to be laid over the run's fists, so they never showed (#1006).
+	var model: CharacterModel = _model_with_hands()
+	var animator: AnimationPlayer = model._animator
+	animator.get_animation_library(&"moves").add_animation(model.run_animation,
+			animator.get_animation(&"moves/fist"))
+	var joint: int = model.skeleton.find_bone("LeftMiddleIntermediate")
+	# A real finger's rest has a turn of its own, about another axis than it bends on.
+	var rest: Quaternion = Quaternion(Vector3.BACK, 0.6)
+	model.skeleton.set_bone_rest(joint, Transform3D(Basis(rest)))
+	var shown: Callable = func(clip: String, seconds: float) -> float:
+		animator.play(clip, 0.0)
+		animator.advance(0.0)
+		var fist: Quaternion = model.skeleton.get_bone_pose_rotation(joint)
+		model._shape_hands(seconds)
+		model._arm._process_modification()
+		var off: float = model.skeleton.get_bone_pose_rotation(joint).angle_to(fist)
+		model.skeleton.set_bone_pose_rotation(joint, fist)
+		return off
+
+	# How far the finger is from where the clip has it.
+	var loose: float = shown.call("moves/fist", 1.0)
+	assert_float(loose).is_greater(0.2)
+	# It closes over a few frames, not all at once.
+	var first: float = shown.call("moves/" + model.run_animation, 1.0 / 60.0)
+	assert_float(first).is_between(0.1, loose)
+	var run: float = shown.call("moves/" + model.run_animation, 1.0)
+	assert_float(run).is_less(0.01)
+	var after: float = shown.call("moves/fist", 1.0)
+	assert_float(after).is_equal_approx(loose, 0.01)
 
 
 func test_getting_up_is_left_with_no_fingers_of_its_own() -> void:

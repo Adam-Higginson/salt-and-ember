@@ -238,6 +238,17 @@ func shape_hand(skeleton: Skeleton3D, shape: StringName, delta: float) -> void:
 		_fingers[bone] = previous.slerp(target_pose, blend)
 
 
+## Hands the fingers over to the clip that's playing, as gently as [method shape_hand] takes them:
+## letting go of them all at once would snap them open or shut.
+func follow_clip(skeleton: Skeleton3D, delta: float) -> void:
+	var blend: float = 1.0 - exp(-32.0 * delta)
+	for bone: int in _fingers:
+		# They are kept as turns from the bone's rest, and a clip's are whole.
+		var rest: Quaternion = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
+		_fingers[bone] = _fingers[bone].slerp(
+				rest.inverse() * skeleton.get_bone_pose_rotation(bone), blend)
+
+
 ## Bends every joint of the fingers on [param hand_side] by
 ## [param finger_angle] radians, and the thumb's by [param thumb_angle],
 ## about [param axis] (each bone's own; the thumb's about [param thumb]):
