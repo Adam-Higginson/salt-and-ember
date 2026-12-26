@@ -220,6 +220,8 @@ func _place() -> void:
 		# By the handle: the handle (+X) points back into the hand, the bowl
 		# out in front of it, hanging a little below.
 		global_basis = global_basis * Basis(Vector3.UP, deg_to_rad(-90.0))
+		if not palm.is_zero_approx():
+			centre = hand.to_global(_character.pan_contact())
 		# The hanging hand closes below its knuckles on a horizontal handle.
 		global_position = centre + Vector3.DOWN * 0.009 - global_basis * _handle
 		return

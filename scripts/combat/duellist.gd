@@ -751,7 +751,7 @@ func board_grip(turn: Basis) -> void:
 
 func _pan_in_hand() -> Transform3D:
 	var held: Transform3D = pan_grip
-	var left: Vector3 = _character.palm_contact(true)
+	var left: Vector3 = _character.pan_contact()
 	if not left.is_zero_approx():
 		held.origin += left - Vector3(0.036, 0.072, 0.067)
 	return held
