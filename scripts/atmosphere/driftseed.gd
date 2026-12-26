@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 		visible = true
 		_quiet = 0.0
 	_time += delta
-	var visitor: Vector3 = _player.global_position
+	var visitor: Vector3 = _nearest_visitor()
 	var distance: float = visitor.distance_to(global_position)
 	if visitor.distance_to(_last_visitor) > 0.10:
 		_last_visitor = visitor
@@ -164,6 +164,18 @@ func _process(delta: float) -> void:
 	var previous: float = _retreat
 	_retreat = move_toward(_retreat, 1.0 if _shy else 0.0, delta * (1.38 if _shy else 0.52))
 	_pose(delta, visitor, previous)
+
+
+# Whoever is closest: you, or anybody else walking the path, Clem above all (#1063).
+func _nearest_visitor() -> Vector3:
+	var nearest: Vector3 = _player.global_position
+	for node: Node in get_tree().get_nodes_in_group(Crewmate.GROUP):
+		var other: Node3D = node as Node3D
+		if other != null and other.is_visible_in_tree() \
+				and other.global_position.distance_squared_to(global_position) \
+				< nearest.distance_squared_to(global_position):
+			nearest = other.global_position
+	return nearest
 
 
 ## A moving visitor sends them under cover. They venture back for someone
