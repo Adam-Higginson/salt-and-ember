@@ -46,12 +46,6 @@ far_range = 100.0
 foot_offset = -5.647
 on_the_ground = false
 
-[node name="Boulders7" parent="WestRidge" instance=ExtResource("B")]
-transform = Transform3D(5.84243, 1.12174, -2.82072, -0.53643, 16.62807, 0, 3.51049, 0.67401, 4.69447, 1.50843, -4.16967, 28.35704)
-far_range = 100.0
-foot_offset = -3.5783
-on_the_ground = false
-
 [node name="Boulders8" parent="WestRidge" instance=ExtResource("B")]
 transform = Transform3D(6.23743, 3.6997, 4.67816, -1.98139, 26.01244, 0, -6.92737, -4.10893, 4.21223, 4.80461, -1.49732, 33.9742)
 far_range = 100.0
@@ -139,12 +133,6 @@ far_range = 100.0
 foot_offset = -3.1982
 on_the_ground = false
 
-[node name="Boulders10" parent="EastRidge" instance=ExtResource("B")]
-transform = Transform3D(-3.96822, 1.43446, 2.07992, 0.92121, 8.59181, 0, -2.47962, 0.89635, -3.32857, 4.89873, -7.69713, -28.18687)
-far_range = 72.0
-foot_offset = -1.8809
-on_the_ground = false
-
 [node name="BackRidge" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15.0, 110.0)
 
@@ -184,34 +172,10 @@ far_range = 100.0
 foot_offset = -4.5375
 on_the_ground = false
 
-[node name="Boulders7" parent="BackRidge" instance=ExtResource("B")]
-transform = Transform3D(3.696, 0.64111, -3.2371, -0.33123, 13.37446, 0, 3.44658, 0.59785, 3.47136, -3.2452, -3.48435, 1.40954)
-far_range = 72.0
-foot_offset = -2.8756
-on_the_ground = false
-
 [node name="Boulders8" parent="BackRidge" instance=ExtResource("B")]
 transform = Transform3D(6.72687, 3.43754, 3.96162, -1.83986, 20.80995, 0, -5.44731, -2.78367, 4.8922, 32.00695, -0.83835, -2.52343)
 far_range = 100.0
 foot_offset = -4.5616
-on_the_ground = false
-
-[node name="Boulders9" parent="BackRidge" instance=ExtResource("B")]
-transform = Transform3D(7.66292, -3.2923, 0.80077, 1.65929, 15.77897, 0, -1.48952, 0.63996, 4.11962, 6.0108, -9.1352, 15.98851)
-far_range = 100.0
-foot_offset = -3.4648
-on_the_ground = false
-
-[node name="Boulders10" parent="BackRidge" instance=ExtResource("B")]
-transform = Transform3D(2.81523, -1.02822, 3.12964, 1.17681, 9.27284, 0, -4.68533, 1.71124, 1.88048, 2.35787, -10.93491, 18.09797)
-far_range = 72.0
-foot_offset = -2.0377
-on_the_ground = false
-
-[node name="Boulders11" parent="BackRidge" instance=ExtResource("B")]
-transform = Transform3D(5.99444, 1.30153, -1.39412, -0.66246, 13.0205, 0, 1.94771, 0.42289, 4.29067, 15.01573, -7.59176, 12.99469)
-far_range = 100.0
-foot_offset = -2.8082
 on_the_ground = false
 
 [node name="Summit" type="Node3D" parent="."]
@@ -247,12 +211,6 @@ far_range = 100.0
 foot_offset = -3.4611
 on_the_ground = false
 
-[node name="Boulders6" parent="Summit" instance=ExtResource("B")]
-transform = Transform3D(6.41896, 1.97674, 1.96775, -0.98003, 15.27995, 0, -2.72469, -0.83908, 4.63572, 12.30966, 0.50928, 26.98388)
-far_range = 100.0
-foot_offset = -3.3093
-on_the_ground = false
-
 [node name="Boulders7" parent="Summit" instance=ExtResource("B")]
 transform = Transform3D(-2.30032, 1.46161, 6.48595, 2.0519, 24.46091, 0, -8.58489, 5.45482, -1.73791, 20.28232, -2.40907, -3.00896)
 far_range = 100.0
@@ -281,6 +239,21 @@ on_the_ground = false
 transform = Transform3D(6.33603, 1.35483, 1.97024, -0.75423, 14.59923, 0, -3.36893, -0.72038, 3.70548, 5.00904, -9.75128, -29.21525)
 far_range = 100.0
 foot_offset = -3.1487
+on_the_ground = false
+
+[node name="MillCrag" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0, 20.0, 38.0)
+
+[node name="Boulders1" parent="MillCrag" instance=ExtResource("B")]
+transform = Transform3D(-5.64234, 1.99865, -1.33216, 0.52208, 24.16104, 0, 1.94281, -0.68819, -3.86888, -0.48663, -0.89428, -0.50821)
+far_range = 100.0
+foot_offset = -5.2057
+on_the_ground = false
+
+[node name="Boulders2" parent="MillCrag" instance=ExtResource("B")]
+transform = Transform3D(5.8354, 2.83754, 1.01228, -1.40876, 12.85234, 0, -1.78406, -0.86752, 3.31101, 1.41125, -0.67234, 0.2386)
+far_range = 100.0
+foot_offset = -2.8277
 on_the_ground = false
 
 [node name="WestShore" type="Node3D" parent="."]
@@ -484,12 +457,6 @@ far_range = 100.0
 foot_offset = -1.9993
 on_the_ground = false
 
-[node name="Boulders2" parent="BackShore" instance=ExtResource("B")]
-transform = Transform3D(3.46024, 0.77705, 1.02746, -0.3803, 7.73092, 0, -1.0579, -0.23757, 3.36067, -27.71493, -2.07258, -7.93963)
-far_range = 72.0
-foot_offset = -1.6674
-on_the_ground = false
-
 [node name="Boulders3" parent="BackShore" instance=ExtResource("B")]
 transform = Transform3D(5.30635, 1.40482, 0.45289, -0.75136, 10.07088, 0, -0.65154, -0.17249, 3.6885, -16.9896, -1.36909, 6.9905)
 far_range = 72.0
@@ -518,12 +485,6 @@ on_the_ground = false
 transform = Transform3D(-2.8223, 0.67695, 3.61265, 0.71831, 8.50605, 0, -4.18423, 1.00363, -2.43676, 21.31704, -2.04237, 1.29792)
 far_range = 72.0
 foot_offset = -1.8451
-on_the_ground = false
-
-[node name="Boulders8" parent="BackShore" instance=ExtResource("B")]
-transform = Transform3D(-1.68584, 0.50002, 3.90171, 1.24254, 10.1275, 0, -6.29166, 1.8661, -1.04546, 32.4885, -1.44015, -3.00863)
-far_range = 100.0
-foot_offset = -2.2148
 on_the_ground = false
 
 [node name="Boulders9" parent="BackShore" instance=ExtResource("B")]
@@ -579,18 +540,13 @@ heroes = Array[Dictionary]([{
 }, {
 "height": 0.39,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
-"pos": Vector3(-22.17101, 14.745, 22.46985),
+"pos": Vector3(-22.17101, 14.711, 22.46985),
 "yaw": 185.0
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
 "pos": Vector3(-21.80163, 14.685, 21.45498),
 "yaw": 260.0
-}, {
-"height": 0.69,
-"model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-30.0, 20.375, 22.5),
-"yaw": 14.0
 }, {
 "height": 0.53,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
@@ -624,17 +580,17 @@ heroes = Array[Dictionary]([{
 }, {
 "height": 0.69,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-64.0, 9.515, -7.0),
+"pos": Vector3(-64.0, 9.475, -7.0),
 "yaw": 34.0
 }, {
 "height": 0.39,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
-"pos": Vector3(-63.58548, 9.685, -6.7204),
+"pos": Vector3(-63.58548, 9.581, -6.7204),
 "yaw": 109.0
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(-64.48084, 9.435, -7.32433),
+"pos": Vector3(-64.48084, 9.422, -7.32433),
 "yaw": 184.0
 }])
 snap_to_ground = false
@@ -646,22 +602,17 @@ script = ExtResource("Plants")
 heroes = Array[Dictionary]([{
 "height": 0.53,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(0, -0.105, 0),
+"pos": Vector3(0, -0.209, 0),
 "yaw": 20.0
 }, {
 "height": 0.39,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_4_Group.gltf",
-"pos": Vector3(0.46985, 0.085, 0.17101),
+"pos": Vector3(0.46985, -0.041, 0.17101),
 "yaw": 95.0
-}, {
-"height": 0.36,
-"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(-0.54502, -0.225, -0.19837),
-"yaw": 170.0
 }, {
 "height": 0.61,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-11.5, -14.195, -5.0),
+"pos": Vector3(-11.5, -14.287, -5.0),
 "yaw": 80.0
 }, {
 "height": 0.39,
@@ -671,37 +622,27 @@ heroes = Array[Dictionary]([{
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(-11.60072, -14.145, -5.57119),
+"pos": Vector3(-11.60072, -14.257, -5.57119),
 "yaw": 230.0
-}, {
-"height": 0.69,
-"model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-8.0, -10.205, -28.5),
-"yaw": 154.0
-}, {
-"height": 0.39,
-"model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_4_Group.gltf",
-"pos": Vector3(-8.4494, -10.375, -28.28081),
-"yaw": 229.0
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(-7.4787, -10.055, -28.75426),
+"pos": Vector3(-7.4787, -10.223, -28.75426),
 "yaw": 304.0
 }, {
 "height": 0.53,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(8.5, -15.245, -54.5),
+"pos": Vector3(8.5, -15.366, -54.5),
 "yaw": 56.0
 }, {
 "height": 0.39,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
-"pos": Vector3(8.7796, -15.015, -54.08548),
+"pos": Vector3(8.7796, -15.183, -54.08548),
 "yaw": 131.0
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(8.17567, -15.405, -54.98084),
+"pos": Vector3(8.17567, -15.477, -54.98084),
 "yaw": 206.0
 }])
 snap_to_ground = false
@@ -743,7 +684,7 @@ heroes = Array[Dictionary]([{
 }, {
 "height": 0.69,
 "model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-3.5, -14.365, -33.0),
+"pos": Vector3(-3.5, -14.442, -33.0),
 "yaw": 16.0
 }, {
 "height": 0.39,
@@ -753,7 +694,7 @@ heroes = Array[Dictionary]([{
 }, {
 "height": 0.36,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
-"pos": Vector3(-4.05753, -14.215, -33.15987),
+"pos": Vector3(-4.05753, -14.292, -33.15987),
 "yaw": 166.0
 }])
 snap_to_ground = false
@@ -777,11 +718,6 @@ heroes = Array[Dictionary]([{
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Plant_1.gltf",
 "pos": Vector3(0.57859, -0.105, 0.04046),
 "yaw": 334.0
-}, {
-"height": 0.61,
-"model": "res://assets/placeholder/home_props/broad_fern.glb",
-"pos": Vector3(-31.5, -1.965, 2.5),
-"yaw": 71.0
 }, {
 "height": 0.39,
 "model": "res://assets/third_party/quaternius_stylized_nature/glTF/Flower_3_Group.gltf",
