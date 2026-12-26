@@ -14,6 +14,7 @@ const Bedtime = preload("res://scripts/intro/twins_bedtime.gd")
 const Visitor = preload("res://scripts/night/night_visitor.gd")
 const NellsDoor = preload("res://scripts/intro/nells_door.gd")
 const DoorPull = preload("res://scripts/night/door_pull.gd")
+const RingGrip = preload("res://scripts/night/ring_grip.gd")
 const LAMP: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const BELL: AudioStream = preload("res://assets/audio/intro/impactBell_heavy_001.ogg")
 const PEAL: AudioStream = preload("res://assets/audio/intro/island_bells.mp3")
@@ -418,11 +419,12 @@ func _open_by_hand() -> void:
 	# would pull it straight and turn the hand about.
 	create_tween().tween_property(_cook, "reach", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
 	var ring: Node3D = _stage.facade.door_ring()
-	var rest: Transform3D = ring.transform
 	var latched: bool = false
 	var pulling: bool = false
 	var t: float = 0.0
 	var length: float = _cook.clip_length(DoorPull.CLIP)
+	var grip: RingGrip = RingGrip.new(ring, _cook.skeleton, _cook.clip_time)
+	add_child(grip)
 	while t < length - 0.02:
 		await get_tree().physics_frame
 		# physics_frame still fires while the game is paused.
@@ -431,7 +433,6 @@ func _open_by_hand() -> void:
 		t = minf(maxf(t + get_physics_process_delta_time(), _cook.clip_time()), length)
 		_nell.global_position = _house.to_global(
 				DoorPull.STAND + DoorPull.STEP_BACK * DoorPull.pulled(t))
-		DoorPull.turn_ring(ring, rest, t)
 		if not latched and t >= DoorPull.LATCH_AT:
 			latched = true
 			_stage.latch()
@@ -445,7 +446,7 @@ func _open_by_hand() -> void:
 		elif t >= DoorPull.LET_GO and pulling:
 			pulling = false
 			_stage.facade.swing_door(true)
-	ring.transform = rest
+	grip.free()
 	_nell.reset_physics_interpolation()
 	animator.release_pose()
 	# At once, or the walk lets the arm drop onto the seat as it takes over.

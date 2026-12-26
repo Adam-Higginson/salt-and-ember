@@ -395,7 +395,10 @@ def pulled(t):
 
 
 def ring_at(t):
-    """The bottom of the ring (DoorPull): lifted off the door, turned, and gone with it."""
+    """The bottom of the ring as the hand is solved against it: lifted off the door, turned,
+    and gone with it. In the game the ring now follows the fingers as built instead
+    (DoorPull.turn_ring): they fall a little short of these numbers, which left it out of
+    the hand. The clip was approved as made from them, so they stay."""
     lift = LIFT * curve([(0.95, 0.0), (1.2, 1.0), (2.5, 1.0), (2.8, 0.0)], t)
     twist = TWIST * curve([(1.18, 0.0), (1.42, 1.0), (2.5, 1.0), (2.8, 0.0)], t)
     hang_from = RING + Vector((0, RING_HANG, 0))
