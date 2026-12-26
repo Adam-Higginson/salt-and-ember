@@ -70,7 +70,7 @@ fisherman: Not just now, thank you. The pots can wait.
 -> END
 @hold_up chain_launchers away
 set has_chain_launchers
-narrator: You got the *Chain Launchers*! Hold *right click* or *LT* to aim, and *left click* or *RT* to fire.
+narrator: You got the *Chain Launchers*! Hold *{button:aim}* to aim, and *{button:use_tool}* to fire.
 @put_away
 fisherman: Hook the pot, lean against it, and give it a good yank when it tires.
 -> END
@@ -99,15 +99,15 @@ narrator: You got a *Herring*! For Gran's stew.
 ? home_supper_cut
 -> END
 ? home_supper_thyme
-fisherman: Three coins as well. And hang on to the launchers till supper. They'll reach most things you can't.
+fisherman: Three coins as well. And hang on to the launchers till bedtime. They'll reach most things you can't.
 ? else
-fisherman: Three coins as well. And hang on to the launchers till supper. The rings by the mill will have you up at the hives in no time.
+fisherman: Three coins as well. And hang on to the launchers till bedtime. The rings by the mill will have you up at the hives in no time.
 ? has_landing_net
 -> END
 fisherman: Take my net, too. There's herring in close under the waterfall, and what you catch is yours.
 @hold_up landing_net away
 set has_landing_net
-narrator: You got *Tom's Net*! Hold *left click* or *RT* to hold it out over the fish, and let go to scoop.
+narrator: You got *Tom's Net*! Hold *{button:use_tool}* to hold it out over the fish, and let go to scoop.
 @put_away
 -> END
 

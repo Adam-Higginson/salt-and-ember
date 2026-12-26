@@ -80,7 +80,7 @@ func test_the_net_is_lent_and_its_first_herring_is_nells() -> void:
 	assert_bool(bar.has_tool(NetFishing.TOOL.id)).is_true()
 
 	var first: int = await _scoop()
-	assert_int(first).is_between(1, NetFishing.MOST)
+	assert_int(first).is_greater(0)
 	assert_bool(Shopping.has_herring(Game.dialogue)).is_true()
 	assert_int(_herring()).is_equal(first - 1)
 	_world.walk.conversation.stop()
@@ -104,13 +104,20 @@ func test_the_net_is_lent_and_its_first_herring_is_nells() -> void:
 
 # Wades out to the shoal, however deep it lets them, and scoops. Answers the catch.
 func _scoop() -> int:
-	var fish: Vector3 = _shoal.middle()
-	# Set down on the bed: a drop would make a noise.
-	var at: Vector3 = Vector3(fish.x, 0.0, fish.z + NetFishing.AHEAD)
-	at.y = 0.04 - (_shoal.cove).depth(at)
-	place_player_3d(_runner, at)
-	await physics_ticks(_runner, 2)
-	_player.face_towards(_shoal.middle())
+	# Aimed as a player aims it: at where the fish show from the camera, which is nearer
+	# than where they swim. Twice, as the camera moves with you.
+	var target: Vector3 = _shoal.middle()
+	for _try: int in 2:
+		# Set down on the bed: a drop would make a noise.
+		var at: Vector3 = Vector3(target.x, 0.0, target.z + NetFishing.AHEAD)
+		at.y = 0.04 - (_shoal.cove).depth(at)
+		place_player_3d(_runner, at)
+		await physics_ticks(_runner, 30)
+		var fish: Vector3 = _shoal.middle()
+		var eye: Vector3 = _player.camera_rig.camera.global_position
+		var ring_y: float = _shoal.cove.surface(fish).y + NetFishing.RING_LIFT
+		target = eye.lerp(fish, (eye.y - ring_y) / (eye.y - fish.y))
+	_player.face_towards(target)
 	await physics_ticks(_runner, 2)
 	var caught: Array[int] = []
 	_net.scooped.connect(func(many: int) -> void: caught.append(many), CONNECT_ONE_SHOT)

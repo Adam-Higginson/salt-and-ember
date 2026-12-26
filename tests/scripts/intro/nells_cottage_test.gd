@@ -88,7 +88,7 @@ func _check_the_door_left_open_shuts_behind_you(player: Player3D) -> void:
 	for node: Node in _world.find_children("*", "Node3D", true, false):
 		if node.get_script() == Facade:
 			facade = node
-	facade.call("_cue", &"walk", PackedStringArray(["twin", "nells_door"]))
+	facade.call("_cue", &"walk", PackedStringArray(["twin", "nells_threshold"]))
 	facade.call("_ended", &"nells_door")
 	await physics_ticks(_runner, 45)
 	var hinge: Node3D = facade.get("_pivot")
@@ -852,7 +852,7 @@ func _across(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-func test_emptying_the_bucket_by_the_step_unlocks_the_coins() -> void:
+func test_emptying_the_bucket_in_the_river_unlocks_the_coins() -> void:
 	var player: Player3D = _world.get_node(^"Player") as Player3D
 	var night: Cleaning.Night = _world.get_node(^"Night") as Cleaning.Night
 	var cleaning: Cleaning = null

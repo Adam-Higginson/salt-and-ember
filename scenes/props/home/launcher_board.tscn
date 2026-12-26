@@ -14,11 +14,12 @@ size = Vector3(1.25, 1.9, 0.25)
 size = Vector3(1.6, 1.8, 1.4)
 
 [node name="LauncherBoard" type="Node3D"]
-editor_description = "Where Gran's chain launchers hang (#904). Tom hands them over when he asks for his crab pots (#1029), and they're back when you start cooking."
+editor_description = "Where Gran's chain launchers hang (#904). Tom hands them over when he asks for his crab pots (#1029), and they're back once you go to bed (#1060)."
 script = ExtResource("1_board")
 tool = ExtResource("7_tool")
 called = "the launchers"
 handed_over = true
+back_at = &"home_twins_asleep"
 looked = &"launchers_hung"
 
 [node name="Model" type="Node3D" parent="."]

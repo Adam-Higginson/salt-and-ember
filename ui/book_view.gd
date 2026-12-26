@@ -70,7 +70,6 @@ var _player: Player3D = null
 ## The frame the book opened on: the press that opened it mustn't close it.
 var _opened_frame: int = -1
 var _tween: Tween = null
-var _device: ActionPrompt.Device = ActionPrompt.Device.KEYBOARD_MOUSE
 var _last_flip: int = -1
 ## The page-turning directions being held now.
 var _held: Dictionary[StringName, bool] = {}
@@ -89,7 +88,9 @@ var _held: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
+	InputGlyphs.smooth(self)
 	add_to_group(GROUP)
+	add_to_group(InputGlyphs.USERS)
 	_scan = TextureRect.new()
 	_scan.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_scan.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -115,12 +116,8 @@ func _ready() -> void:
 	hide()
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventKey or event is InputEventMouseButton:
-		_set_device(ActionPrompt.Device.KEYBOARD_MOUSE)
-	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion
-			and absf((event as InputEventJoypadMotion).axis_value) > ActionPrompt.STICK_THRESHOLD):
-		_set_device(ActionPrompt.Device.PAD)
+func refresh_glyphs() -> void:
+	_refresh_prompt()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -456,43 +453,36 @@ func _append_shown(text: PackedStringArray, heading: Label, lines: VBoxContainer
 			text.append(line.text)
 
 
-func _set_device(device: ActionPrompt.Device) -> void:
-	if device == _device:
-		return
-	_device = device
-	_refresh_prompt()
-
-
 func _refresh_prompt() -> void:
 	if not is_node_ready():
 		return
 	var stick: String = "Stick"
 	if _physical == null or not _physical.is_closer():
-		stick = "%s/%s" % [ActionPrompt.button_name(&"page_previous", _device),
-				ActionPrompt.button_name(&"page_next", _device)]
-	var turn: String = stick if _device == ActionPrompt.Device.PAD else "%s/%s" % [
-			ActionPrompt.button_name(&"move_left", _device),
-			ActionPrompt.button_name(&"move_right", _device)]
+		stick = "%s/%s" % [InputGlyphs.name_on(&"page_previous", InputGlyphs.device()),
+				InputGlyphs.name_on(&"page_next", InputGlyphs.device())]
+	var turn: String = stick if InputGlyphs.on_pad() else "%s/%s" % [
+			InputGlyphs.name_on(&"move_left", InputGlyphs.device()),
+			InputGlyphs.name_on(&"move_right", InputGlyphs.device())]
 	var action: StringName = &"journal" if _reading != null \
 			and _reading.book.title == "Journal" else &"interact"
-	var close: String = "[%s] Close" % ActionPrompt.button_name(action, _device)
+	var close: String = "%s Close" % InputGlyphs.name_on(action, InputGlyphs.device())
 	if _reading != null and _reading.has_recipes() and _reading.book.recipes_at > 0:
 		var section: String = "Voyage" if _reading.in_recipes() else "Recipes"
-		close = "[%s] %s      %s" % [
-				ActionPrompt.button_name(&"journal_recipes", _device), section, close]
+		close = "%s %s      %s" % [
+				InputGlyphs.name_on(&"journal_recipes", InputGlyphs.device()), section, close]
 	if _physical == null:
-		_prompt.text = "[%s] Turn the page      %s" % [turn, close]
+		_prompt.text = "%s Turn the page      %s" % [turn, close]
 		return
-	var lean: String = ActionPrompt.button_name(&"jump", _device)
+	var lean: String = InputGlyphs.name_on(&"jump", InputGlyphs.device())
 	if not _physical.is_closer():
-		_prompt.text = "[%s] Turn the page      [%s] Look closer      %s" % [turn, lean, close]
+		_prompt.text = "%s Turn the page      %s Look closer      %s" % [turn, lean, close]
 		return
-	if _device != ActionPrompt.Device.PAD:
-		turn = "/".join([ActionPrompt.button_name(&"move_up", _device),
-				ActionPrompt.button_name(&"move_left", _device),
-				ActionPrompt.button_name(&"move_down", _device),
-				ActionPrompt.button_name(&"move_right", _device)])
-	_prompt.text = "[%s] Read on      [%s] Hold it back      %s" % [turn, lean, close]
+	if not InputGlyphs.on_pad():
+		turn = "/".join([InputGlyphs.name_on(&"move_up", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_left", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_down", InputGlyphs.device()),
+				InputGlyphs.name_on(&"move_right", InputGlyphs.device())])
+	_prompt.text = "%s Read on      %s Hold it back      %s" % [turn, lean, close]
 
 
 func _play(sound: AudioStream, volume_db: float) -> void:

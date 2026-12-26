@@ -192,7 +192,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 0.7)
 theme_override_font_sizes/font_size = 8
-text = "Q / LB"
+text = ""
 
 [node name="ThingsTab" type="Button" parent="Tabs"]
 unique_name_in_owner = true
@@ -234,7 +234,7 @@ text = "Voyage"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.93, 0.82, 0.7)
 theme_override_font_sizes/font_size = 8
-text = "E / RB"
+text = ""
 
 [node name="Shield" type="Control" parent="."]
 unique_name_in_owner = true

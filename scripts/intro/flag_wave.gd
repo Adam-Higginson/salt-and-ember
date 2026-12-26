@@ -1,9 +1,7 @@
 extends Node3D
-## The twins' flag in your hands as the Returners tie up (#952). Press to wave it
-## over your head, and somebody aboard waves back. It never holds the arrival up:
-## the launch comes in on its own, waved at or not.
-
-signal done
+## The twins' flag in your hands while the Returners make their speech (#952, #1061).
+## Use waves it over your head, and Orrin waves back. The camera is yours to turn
+## the whole time, and the speech never waits for it.
 
 const Landing = preload("res://scripts/intro/landing.gd")
 const PROMPT: PackedScene = preload("res://ui/cutscene_prompt.tscn")
@@ -12,9 +10,6 @@ const SOUND: AudioStream = preload("res://assets/audio/combat/cloth1.ogg")
 const READY: StringName = &"Flag_Ready"
 const WAVE: StringName = &"Flag_Wave"
 const WORDS: String = "Wave your flag"
-## How long the launch takes to come in, and how long it's seen tied up, in seconds.
-const SAIL_SECONDS: float = 6.0
-const BERTHED_SECONDS: float = 0.9
 ## Two swings each way.
 const WAVE_SECONDS: float = 2.2
 ## How thick the bunched corner of the flag is in your fist, as a radius.
@@ -34,9 +29,7 @@ var _model: CharacterModel
 var _cloth: Node3D
 var _fists: Array[HandClasp] = []
 var _prompt: CutscenePrompt
-var _camera: Camera3D
 var _previous: Camera3D
-var _time: float = 0.0
 var _waving: float = 0.0
 var _over: bool = false
 
@@ -46,12 +39,7 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 	_player = player
 	_clem = clem
 	_model = player.get_node_or_null(^"Model/Character") as CharacterModel
-	landing.begin_sail_in()
-	var berth: Vector3 = landing.berth()
-	player.face_towards(berth)
-	clem.face_towards(berth)
-	player.reset_physics_interpolation()
-	clem.reset_physics_interpolation()
+	# Both of you stay facing Vale; only the view is yours to turn.
 	player.set_physics_process(false)
 	if _model != null and _model.direct(READY, &"loop"):
 		_cloth = CLOTH.instantiate() as Node3D
@@ -65,29 +53,28 @@ func begin(landing: Landing, player: Player3D, clem: Crewmate) -> void:
 		_model.skeleton.skeleton_updated.connect(_hang)
 		_hang()
 	_previous = get_viewport().get_camera_3d()
-	_camera = Camera3D.new()
-	_camera.fov = 48.0
-	add_child(_camera)
-	var back: Vector3 = (player.global_position - berth).slide(Vector3.UP).normalized()
-	var side: Vector3 = back.cross(Vector3.UP)
-	# Close over your shoulder, clear of the crowd's hats, with the launch beyond.
-	_camera.global_position = player.global_position + back * 1.5 + side * 1.0 + Vector3.UP * 2.1
-	_camera.look_at(player.global_position.lerp(berth, 0.5) + Vector3.UP * 0.9)
-	_camera.make_current()
+	take_view()
 	_prompt = PROMPT.instantiate() as CutscenePrompt
 	_prompt.delay_seconds = 0.4
 	add_child(_prompt)
-	_prompt.show_prompt(WORDS, true)
+	# Clear of the dialogue box.
+	_prompt.raised = true
+	_prompt.show_prompt(WORDS, true, &"use_tool")
 
 
-## Ties the launch up and puts the flag away, however far it had got.
+## Looks through the player's own camera, which the mouse and right stick turn.
+func take_view() -> void:
+	if not _over:
+		_player.camera_rig.camera.make_current()
+
+
+## Puts the flag away and gives the view back.
 func finish() -> void:
 	if _over:
 		return
 	_over = true
 	set_process(false)
 	set_process_input(false)
-	_landing.tie_up()
 	for fist: HandClasp in _fists:
 		if is_instance_valid(fist):
 			fist.queue_free()
@@ -102,7 +89,8 @@ func finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"interact"):
+	if not PadPress.pressed(event, &"use_tool") \
+			or not InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		return
 	get_viewport().set_input_as_handled()
 	wave()
@@ -128,15 +116,10 @@ func wave() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	_landing.sail_in(smoothstep(0.0, SAIL_SECONDS, _time))
 	if _waving > 0.0:
 		_waving -= delta
 		if _waving <= 0.0 and _model != null:
 			_model.direct(READY, &"loop")
-	if _time >= SAIL_SECONDS + BERTHED_SECONDS and _waving <= 0.0:
-		finish()
-		done.emit()
 
 
 # A fist closed on each top corner, the left one first.

@@ -67,7 +67,7 @@ She never takes the camera or interrupts a conversation. Nothing depends on seei
 
 **What survives the sea.** Pockets survive, hands don't: the purse with your coins and the shell come through the capsize, and the toolbar is empty when you're aboard (you come aboard with nothing, as Quests says).
 
-**Into the break (#229).** The calm dusk stays calm. The alarm bells are the bell-ringer's. As the island turns away, the last light of home you see is your twin, small and far, running to the jetty's end with a lamp. In the storm (`StormBreak`, `scripts/intro/last_light.gd`) you see Clem once, close, holding it up and calling. Then it is only a point of light. The fog takes the village first and the lamp last, and for a moment everything goes silent.
+**Into the break (#229).** The calm dusk stays calm. The alarm bells are the bell-ringer's. As the island turns away, the last light of home you see is your twin, small and far, running to the jetty's end with a lamp. In the storm (`StormBreak`, `scripts/intro/last_light.gd`) you see Clem once, close, holding it up and calling. Clem is alone on the jetty whenever you see them there, so what has happened to everyone else is not known (#1059). Then it is only a point of light. The fog takes the village first and the lamp last, and for a moment everything goes silent.
 
 **Built to reuse** on later islands: islanders with routines and overheard speech bubbles, gathering, side jobs that pay, the purse, and the lantern's lean as the only direction.
 
@@ -118,8 +118,8 @@ On that first trip, follow Clem to the bend before the shrine. Clem points out t
 - **On screen** the [objective slip](quests.md) lists all three and ticks each as you get it.
 - **Any order.** Tom wants his crab pots in before he hands over the herring, and Jo sells the spice for four coins (a shop's **Errand** plays what they say before you can browse). Jo mentions the lamp she sells.
 - **Buying the fish or catching it was tried and dropped (#1029):** the herring has one way, so that everybody learns the launchers.
-- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins and Cleaning XP as before, the coins from one chest once the house is done.
-- **Five things to clean, and one bucket (#951):** the kitchen window and the mud by the front door, then the two windows and one patch of mud in the twins' own room. The landing and Nell's room are already clean. The same water does them all, browner each time, and is rinsed in but never tipped indoors. It's poured away once, outside by Nell's step (`NellsBucketSpot`), and that unlocks the chest and her thanks.
+- **Cleaning is a favour.** Ask Nell if she needs a hand and she lends the cleaning bag. It pays the same coins as before, from one chest once the house is done; with only two jobs it pays less Cleaning XP (#1090).
+- **Two things to clean, and one bucket (#951, #1090):** the kitchen window and the mud by the front door. Nothing upstairs. The same water does them all, browner each time (the close-up says so as each job ends), and is rinsed in but never tipped indoors. When they're done it's tipped out in the river beside Nell's and filled again (`NellsBucketSpot`, #1062), and that unlocks the chest and her thanks.
 - **Gone on the storm night (#1021):** once the twins are asleep there is nothing left to clean, washed or not: the windows are clear, the mud, the bucket spot and the bag are gone, and a house never finished gets a plain line in the journal instead of its list. A finished one keeps its ticked page. No flag changes, and it pays and praises nothing.
 - **Grandad's knife** is given at the kitchen table, just before you use it.
 - **The chest upstairs** holds the twins' passage money, to find and leave where it is.

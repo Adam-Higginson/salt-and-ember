@@ -16,7 +16,7 @@
 Playtesters met a wall of dialogue about shopping, lost track of why they were doing it, and bought everything. So Nell asks for one thing, and Clem comes with you.
 1. **Nell asks for Gran's thyme** and nothing else. Clem runs ahead to the hives and waits whenever you fall behind.
 2. **With the thyme found, Clem meets you by the hives,** says the stew also wants a herring from Tom, gives you Nell's two coins, and runs down to the jetty with you.
-3. **While you see to Tom's pots, Clem goes for the spice** and comes back without it: there's a huge crab on Jo's crate, and it hears you coming. Then they show you the west beach. They mention that Jo sells it too.
+3. **While you see to Tom's pots, Clem goes for the spice** and comes back without it: there's a huge crab on Jo's crate, and it hears you coming. Then they show you the west beach. They mention that Jo sells it too. Before going they come and tell you, and afterwards they say that crabs go for fish, with some to be netted in the cove. Going in at a door, or saving, leaves them where they'd got to (#1062).
 4. **Home to Nell,** together if you're near each other.
 - **Any order still works.** Nothing needs Clem: ask Tom or Jo first and they answer, and Nell says the rest herself if you come home with the thyme without meeting Clem. The list on screen and the journal page only name what you've heard about.
 - **A stew worth making:** a ★★★ stew gives one extra heart for the night. Clem hints at it before you cook. The fight that night is fair without it.
@@ -32,7 +32,7 @@ Playtesters met a wall of dialogue about shopping, lost track of why they were d
 - **Teasers (built, #908):** three rings 15 to 19 m off (over the mill, over the garden lane, back from the west), so a player wants the longer chain before seeing it for sale.
 - **Closed to them, even with the longer chain (20 m):** Shrine Wood and its gate. No grip points at the thyme ledge or gives a view of it.
 - **The great chain** rings with its own note and doesn't hold.
-- **They go back on the board when cooking starts.** The telescope, the wood and the first duel come after. No line promises when they return.
+- **They're yours until you go to bed (#1060).** Zipping round the island is part of the fun, so they stay through supper, the telescope, the wood and the walk home, and the slides stay open too. They're back on the board once you're asleep. The net still goes back when cooking starts.
 
 ## Tom's crab pots (built, #1029)
 Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel), and the launchers were easy to walk past. Now it is one job that everybody does, and it teaches both halves of the launchers.
@@ -52,7 +52,7 @@ Playtesters were lost in the old job (haul two pots, carry two crabs to a barrel
 - **The net is lent**, like the launchers: Tom hands it over once his crab pots are in, and it's back on its rack when cooking starts. For the hour before that the rack is empty, because he has it with him.
 - **Creeping is taught here:** the noise meter shows only with something near to creep up on, and the first time it says "Creep up on the herring". A fright lasts six seconds and they hurry back.
 - By then Nell has her herring from Tom, so what you catch is yours. Tom buys back only what he sold.
-- Creep, scoop up to three herring, then choose: some to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
+- Creep, scoop whatever herring show inside the ring (they light up, and a good swing can take a whole shoal), then choose: some to grill, one for the crab. The mackerel is a dare for launcher owners. No way to fail.
 
 ## The west beach (built, #906)
 - A pocket of sand, about 11 by 9 m, in a ring of rock. The spur on its seaward side is cut low so the evening sun lands on Jo's split crate. First seen from the path above, out of the crab's sight. A small crab marks it on Nell's map.

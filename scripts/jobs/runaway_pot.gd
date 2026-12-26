@@ -355,9 +355,12 @@ func _hang(hanging: bool) -> void:
 	var lashing: Node3D = _cage.get_node_or_null("Lashing") as Node3D
 	if lashing != null:
 		lashing.visible = hanging
+	var line: Node3D = _cage.find_child("Line", true, false) as Node3D
+	if line != null:
+		line.visible = hanging
 	var swing: Node3D = _cage.get_node_or_null("Swing") as Node3D
 	if swing != null:
-		swing.set_process(hanging)
+		swing.set_physics_process(hanging)
 		if not hanging:
 			swing.rotation = Vector3.ZERO
 

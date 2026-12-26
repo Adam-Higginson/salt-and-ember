@@ -91,7 +91,7 @@ func hud_hint() -> String:
 		Lesson.MAP:
 			return "Open Nell's map"
 		Lesson.HAND:
-			return "Change what you hold" if _on_pad() else "Number keys change what you hold"
+			return "Change what you hold" if InputGlyphs.on_pad() else "Number keys change what you hold"
 	return "Hold as you walk to run"
 
 
@@ -105,7 +105,7 @@ func hud_hint_action() -> StringName:
 		Lesson.MAP:
 			return &"local_map"
 		Lesson.HAND:
-			return &"select_slot_next" if _on_pad() else &""
+			return &"select_slot_next" if InputGlyphs.on_pad() else &""
 		Lesson.RUN:
 			return &"sprint"
 	return &""
@@ -187,8 +187,3 @@ func _others_are_teaching() -> bool:
 		if node != self and not str(node.call(&"hud_hint")).is_empty():
 			return true
 	return false
-
-
-func _on_pad() -> bool:
-	var prompt: ActionPrompt = get_tree().get_first_node_in_group(&"hud_actions") as ActionPrompt
-	return prompt != null and prompt.device == ActionPrompt.Device.PAD
