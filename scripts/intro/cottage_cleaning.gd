@@ -6,12 +6,9 @@ const Wash = preload("res://scripts/cleaning/wash_activity.gd")
 const Night = preload("res://scripts/night/night.gd")
 const WINDOWS: Dictionary[StringName, NodePath] = {
 	&"home_clean_kitchen": ^"Window",
-	&"home_clean_front_left": ^"Upstairs/Windows/FrontWindow0",
-	&"home_clean_front_right": ^"Upstairs/Windows/FrontWindow1",
 }
 const FLOORS: Dictionary[StringName, Vector3] = {
 	&"home_clean_door": Vector3(.45, .006, -2.04),
-	&"home_clean_landing": Vector3(.95, 3.637, -2.05),
 }
 const BUCKET: StringName = &"home_clean_bucket"
 const BAG: StringName = &"cleaning_bag"
@@ -71,7 +68,12 @@ static func favour(state: DialogueState) -> String:
 		return "Everything's clean, and the water's filthy. Tip it in the river by Nell's and fill it again."
 	if glass + mud == 0:
 		return "All clean. Nell left us some coins in the chest by the front door."
-	return "Nell offered us a little money if we give the house a clean.\nWindows left: %d\nMuddy patches left: %d" % [glass, mud]
+	var jobs: PackedStringArray = PackedStringArray()
+	if glass > 0:
+		jobs.append("the kitchen window")
+	if mud > 0:
+		jobs.append("the mud by the front door")
+	return "Nell offered us a little money if we clean up.\nStill to do: %s." % " and ".join(jobs)
 
 
 func _ready() -> void:
@@ -99,19 +101,9 @@ func _build() -> void:
 	_damp = ImageTexture.create_from_image(tracks.damp)
 	_salt = ImageTexture.create_from_image(Wash.Surface.new().mask)
 	for id: StringName in WINDOWS:
-		var window: PortalWindow = _room.get_node(WINDOWS[id]) as PortalWindow
-		var glass: ShaderMaterial = window.material_override as ShaderMaterial
-		if id != &"home_clean_kitchen":
-			var outside: Variant = glass.get_shader_parameter("view")
-			glass.shader = preload("res://assets/placeholder/materials/nells_glass.gdshader")
-			glass.set_shader_parameter("view", outside)
-			glass.set_shader_parameter("rows", 1.0)
-		_register(id, window)
+		_register(id, _room.get_node(WINDOWS[id]) as PortalWindow)
 	for id: StringName in FLOORS:
-		var patch: MeshInstance3D = Wash.make_floor(_room, FLOORS[id])
-		if id != &"home_clean_door":
-			patch.scale = Vector3(.8, .82, .8)
-		_register(id, patch)
+		_register(id, Wash.make_floor(_room, FLOORS[id]))
 
 
 func _register(id: StringName, target: MeshInstance3D) -> void:
@@ -246,7 +238,7 @@ func _use(player: Player3D, tool: HandTool, id: StringName) -> void:
 	_activity = Wash.new()
 	_activity.pane = _targets[id]
 	_activity.brush = id in FLOORS
-	_activity.introductory = id in [&"home_clean_kitchen", &"home_clean_door"]
+	_activity.introductory = true
 	_activity.keeps_water = true
 	_activity.dirt_per_job = 1.0 / _targets.size()
 	_activity.dirt_before = 1.0 - float(left) / _targets.size()
