@@ -107,11 +107,11 @@ func _paint(name: String) -> void:
 	if name == "grass" or name == "earth":
 		# Gentle: its bumps would otherwise draw fine dark streaks (on the
 		# earth, speckles).
-		strength = 0.7
+		strength = 0.36
 	elif name == "rock":
 		# Soft: big planes, not a scan's fine relief, and not the joints
 		# carved as thin dark veins (#306).
-		strength = 0.8
+		strength = 0.46
 	# A height step across one pixel is a quarter as steep at four times the
 	# size, so the bumps are scaled up to match.
 	strength *= 8.0 * SCALE
@@ -223,15 +223,15 @@ func _hash(a: int, b: int, seed_value: int) -> float:
 ## away).
 func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 	var patches: Image = _noise("p", 101, 0.006)
-	var tufts: Image = _noise("b", 102, 0.018, 2)
-	var grain: Image = _noise("g", 103, 0.12, 2)
-	var blades: Image = _noise("f", 104, 0.18, 2, true)
+	var tufts: Image = _noise("b", 102, 0.012, 2)
+	var grain: Image = _noise("g", 103, 0.065, 2)
+	var blades: Image = _noise("f", 104, 0.11, 2, true)
 	# Olive, not yellow or emerald, less saturated and with the patches close
 	# together, so from the sea it is calm (#260, pass 4); the tint map warms
 	# it a little here and there.
-	var deep: Color = Color(0.4, 0.44, 0.25)
-	var mid: Color = Color(0.53, 0.54, 0.31)
-	var light: Color = Color(0.63, 0.61, 0.36)
+	var deep: Color = Color(0.405, 0.455, 0.275)
+	var mid: Color = Color(0.505, 0.545, 0.31)
+	var light: Color = Color(0.6, 0.61, 0.36)
 	for y: int in SIZE:
 		for x: int in SIZE:
 			var p: float = _v(patches, x, y)
@@ -240,12 +240,12 @@ func _grass(colours: Image, heights: PackedFloat32Array) -> void:
 			var b: float = _v(blades, x, y)
 			var base: Color = deep.lerp(mid, smoothstep(0.25, 0.6, p)).lerp(light, smoothstep(0.6, 0.9, p))
 			base = base.lerp(deep, smoothstep(0.5, 0.85, 1.0 - t) * 0.2)
-			base = base.lightened((g - 0.5) * 0.06)
-			base = base.lightened((b - 0.5) * 0.03)
+			base = base.lightened((g - 0.5) * 0.024)
+			base = base.lightened((b - 0.5) * 0.009)
 			colours.set_pixel(x, y, base)
 			# Only the broad tufts make bumps: the fine grain drew a dark
 			# stipple up close (#306).
-			heights[y * SIZE + x] = t * 0.85 + g * 0.15
+			heights[y * SIZE + x] = 0.34 + p * 0.18 + t * 0.14
 
 
 ## Rock as jointed blocks in the island's one palette: a few big slabs (cells)
@@ -289,16 +289,16 @@ func _rock(colours: Image, heights: PackedFloat32Array) -> void:
 			var col: Color = base.lerp(pale, facet.z * 0.55).lerp(dark, (1.0 - facet.z) * 0.18)
 			col = col.lerp(pale, column.z * 0.3).lerp(dark, (1.0 - column.z) * 0.12)
 			col = col.lerp(dark, (1.0 - strata) * 0.15)
-			col = col.lightened((g - 0.5) * 0.12)
-			col = col.lightened((f - 0.5) * 0.08)
+			col = col.lightened((g - 0.5) * 0.048)
+			col = col.lightened((f - 0.5) * 0.018)
 			# Soft joints: the terrain's own jointed blocks make the planes now
 			# (#270), so the texture only hints at them.
 			col = col.lerp(dark, seam * 0.08)
 			col = col.lerp(crevice, joint * 0.07)
 			col = col.lerp(rust, smoothstep(0.62, 0.8, _v(lichen, x, y)) * 0.2)
 			colours.set_pixel(x, y, col)
-			heights[y * SIZE + x] = clampf(0.35 * facet.z + 0.2 * column.z + 0.15 * strata + 0.1 * g
-					+ 0.05 * f + 0.05 * (1.0 - maxf(seam, joint)), 0.0, 1.0)
+			heights[y * SIZE + x] = clampf(0.35 * facet.z + 0.2 * column.z + 0.15 * strata + 0.055 * g
+					+ 0.04 + 0.015 * f + 0.05 * (1.0 - maxf(seam, joint)), 0.0, 1.0)
 
 
 func _wet_rock(colours: Image, heights: PackedFloat32Array) -> void:
@@ -362,12 +362,12 @@ func _flagstone(colours: Image, heights: PackedFloat32Array) -> void:
 ## reads as a path from the sea and as packed earth from a metre away.
 func _earth(colours: Image, heights: PackedFloat32Array) -> void:
 	var patches: Image = _noise("p", 601, 0.008)
-	var scuffs: Image = _noise("s", 602, 0.03, 2)
-	var grain: Image = _noise("g", 603, 0.14, 2)
-	var grit: Image = _noise("f", 604, 0.2, 2, true)
-	var damp: Color = Color(0.43, 0.35, 0.29)
-	var mid: Color = Color(0.5, 0.41, 0.33)
-	var worn: Color = Color(0.58, 0.48, 0.39)
+	var scuffs: Image = _noise("s", 602, 0.017, 2)
+	var grain: Image = _noise("g", 603, 0.062, 2)
+	var grit: Image = _noise("f", 604, 0.105, 2, true)
+	var damp: Color = Color(0.46, 0.37, 0.30)
+	var mid: Color = Color(0.53, 0.43, 0.335)
+	var worn: Color = Color(0.615, 0.51, 0.395)
 	var stone: Color = Color(0.56, 0.52, 0.5)
 	var stone_dark: Color = Color(0.36, 0.33, 0.34)
 	for y: int in SIZE:
@@ -377,12 +377,12 @@ func _earth(colours: Image, heights: PackedFloat32Array) -> void:
 			var g: float = _v(grain, x, y)
 			var f: float = _v(grit, x, y)
 			var col: Color = damp.lerp(mid, smoothstep(0.2, 0.55, p)).lerp(worn, smoothstep(0.55, 0.85, sc) * 0.6)
-			col = col.lightened((g - 0.5) * 0.06).lightened((f - 0.5) * 0.03)
+			col = col.lightened((g - 0.5) * 0.024).lightened((f - 0.5) * 0.01)
 			# Small stones pressed into the track, a few centimetres across.
-			var pebble: Vector3 = _cells(x, y, 60, 611, 0.95)
+			var pebble: Vector3 = _cells(x, y, 43, 611, 0.95)
 			var rim: float = smoothstep(0.0, 0.12, pebble.y - pebble.x)
-			var is_stone: float = (0.7 if pebble.z > 0.93 else 0.0) * smoothstep(0.4, 0.22, pebble.x)
+			var is_stone: float = (0.45 if pebble.z > 0.965 else 0.0) * smoothstep(0.4, 0.22, pebble.x)
 			var tone: Color = stone_dark.lerp(stone, pebble.z * 1.2 - 0.2).lightened((g - 0.5) * 0.15)
 			col = col.lerp(tone.lerp(stone_dark, 1.0 - rim), is_stone)
 			colours.set_pixel(x, y, col)
-			heights[y * SIZE + x] = clampf(0.35 * p + 0.2 * g + 0.1 * f + 0.4 * is_stone * rim, 0.0, 1.0)
+			heights[y * SIZE + x] = 0.2 + 0.18 * p + 0.09 * sc + 0.1 * is_stone * rim
