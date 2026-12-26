@@ -75,10 +75,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_released("use_tool") and is_ready:
+	if PadPress.released(event, &"use_tool") and is_ready:
 		get_viewport().set_input_as_handled()
 		scoop()
-	elif event.is_action_pressed("use_tool") and can_use() \
+	elif PadPress.pressed(event, &"use_tool") and can_use() \
 			and InteractionDetector3D.accepts_event(event, Input.mouse_mode):
 		get_viewport().set_input_as_handled()
 		is_ready = true

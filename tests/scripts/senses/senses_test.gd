@@ -47,6 +47,19 @@ func test_grass_hides_you_only_when_you_crouch() -> void:
 	assert_bool(_crab.sees(_player)).is_false()
 
 
+func test_only_the_button_latches_a_crouch_so_the_hint_never_lies() -> void:
+	await _start()
+	Input.action_press("move_up", Sneaker.GENTLE_STICK * 0.5)
+	await physics_ticks(_runner, 4)
+	assert_bool(_beach.sneaker.is_sneaking()).is_true()
+	assert_bool(_beach.sneaker.is_latched()).is_false()
+	Input.action_release("move_up")
+
+	await press(_runner, "sneak")
+	await physics_ticks(_runner, 2)
+	assert_bool(_beach.sneaker.is_latched()).is_true()
+
+
 func test_creeping_is_quieter_than_walking_and_walking_than_running() -> void:
 	assert_float(Sneaker.CREEP).is_less(Sneaker.WALK)
 	await _start()

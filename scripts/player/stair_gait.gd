@@ -52,6 +52,8 @@ class Foot:
 	var to: Vector3 = Vector3.ZERO
 	## How far through its step it is: 1 is down.
 	var through: float = 1.0
+	## Whether it drops early, settled as it lifts: sprint can change in mid-step.
+	var sooner: bool = false
 	var down: bool:
 		get:
 			return through >= 1.0
@@ -153,10 +155,13 @@ func _over(foot: Foot) -> float:
 func _rise(foot: Foot) -> float:
 	if foot.to.y > foot.from.y:
 		return smoothstep(0.0, 0.7, foot.through)
-	# Running down a gentle flight it drops sooner, or it passes under the hips
-	# folded right up and the knee whips it out to land.
-	var sooner: bool = _hurried and flight.steepness() < GENTLE
-	return smoothstep(0.1 if sooner else 0.3, 1.0, foot.through)
+	return smoothstep(0.1 if foot.sooner else 0.3, 1.0, foot.through)
+
+
+# Running down a gentle flight a boot drops sooner, or it passes under the hips
+# folded right up and the knee whips it out to land.
+func _drops_sooner() -> bool:
+	return _hurried and flight.steepness() < GENTLE
 
 
 func _go(moved: float, facing: Vector3, speed: float) -> void:
@@ -197,6 +202,7 @@ func _keep_up(side: int, facing: Vector3) -> void:
 		# Too late in its step to bend it, so it's a new one from here.
 		foot.from = spot(side)
 		foot.through = 0.0
+		foot.sooner = _drops_sooner()
 		foot.to = _aim[side]
 
 
@@ -248,6 +254,7 @@ func _send(foot: Foot, goal: Vector3) -> void:
 	if foot.down:
 		foot.from = foot.to
 		foot.through = 0.0
+		foot.sooner = _drops_sooner()
 	else:
 		var over: float = _over(foot)
 		var rise: float = minf(_rise(foot), 0.9)
