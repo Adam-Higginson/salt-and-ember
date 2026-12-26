@@ -105,9 +105,9 @@ in a script: the Director workspace you already have is the whole of it.
   `sunset_push_in`, `island_reveal_rise`, `chain_drift`, `cottage_push`,
   `village_drift` and `seat_drift`. Open
   one in the Animation panel to change how far or how slowly it goes.
-- **The title lettering** is `Screen/OpeningTitle`. It rests invisible; the
+- **The title logo** is `Screen/OpeningTitle`. It rests invisible; the
   `opening_title` clip fades it up, holds it and takes it away. Move or resize
-  its `Name` child to move the words. That clip is on a player of its own,
+  its `Name` child to move the logo. That clip is on a player of its own,
   `Titles`, because an AnimationPlayer plays one clip at a time: while it sat
   on `Moves` beside the camera moves, bringing the name up stopped the reveal
   camera rising.
