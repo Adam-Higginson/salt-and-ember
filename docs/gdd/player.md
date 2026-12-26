@@ -28,7 +28,7 @@ Part of the GDD. Index: [README.md](README.md).
 - **Living Embers HUD (#793).** Recess each item in dark leather. Keep empty slots quiet. Lift the selected one and light the point below it, even when empty. Use the same amber cue for what is equipped in the inventory, with a separate ivory outline for navigation. The caption names the tool or describes the held item and follows changes to a vessel. Align device-specific keycaps beside wrapping action text. Preserve the action order and leave the centre free for the board and its timing marks.
 - **Only what you hold is used (#207).** Use works the selected slot and nothing else on the toolbar: the knife chops or swings only when it's the selected slot; holding a tomato, Use puts it down; holding nothing, Use does nothing.
 - **A scene can put something in your hand (#918).** Nell's candle at night takes the knife's slot for as long as you hold it. You can still select ingredients, but no other tool, and the pan can't be raised. The knife comes back when the candle is put down, and a save never holds the candle.
-- **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left.
+- **In your hands (#207):** what you hold is shown in them and turns with you. Food sits in your left palm; a pot or pan is carried by its handle, the bowl out in front; the knife, when it's the selected slot, is in your right hand; the recipe book in your left. A scripted action that takes both hands, like pouring from the pot, puts it away until they're free.
 - **The pan on your back (#561):** the frying pan has a home of its own, outside the twelve slots, holding one **empty** pan. It hangs across the kid's back with its handle over the right shoulder, held by a leather strap. A pan you're given or pick up empty goes there by itself; a pan with food in it is supper, carried in the hands and a slot like anything else, and it slips back to your back when it's emptied, if the back is free. A second pan is an ordinary item. It comes down only at a counter or hob: with nothing at all in hand (an empty slot selected; a knife is something held), Interact offers **Put down your Frying Pan**, and it goes straight down. A slung pan is never what you hold, so nothing else uses it.
 
 ### Crafts and XP (#743)
@@ -99,7 +99,21 @@ Every object follows these, so new ones need no new buttons.
 
 **Teaching the controls (#997):** walking and looking are named when you first get your feet. Nell's map, changing what you hold and running are each named above the toolbar the first time they would help, one at a time, never during talk, and never again once you have used them; one you ignore rests while the others have their turn, and stops after three showings until you next come in by the title screen (loading from inside the game, as after a lost fight, doesn't bring it back). Running isn't mentioned while the noise meter has something to creep up on (`ui/control_lessons.gd`; what you have learnt is remembered in the save).
 
-**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names Xbox buttons (`[X]`, `[RT]`) until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+**The action prompt:** the top-right corner of the HUD always says what Interact and Use tool would do right now, like OoT's A-button text: `[RMB] Take Lettuce` above `[LMB] Chop`. A line hides when its button would do nothing. On keyboard and mouse it names the mouse buttons, as in Stardew (E and F still work); after a controller press it names that controller's buttons until the keyboard or mouse is used again. Releases, keyboard repeats and idle mouse events keep the current prompts. Along the bottom of the HUD are the toolbar and the name and quality of the selected item.
+
+**Which buttons are named (#1050):** every prompt, menu and line of dialogue names the buttons of what was last used. A controller is Xbox, PlayStation or Nintendo, told by its maker and name (one it can't tell is shown as Xbox); **Button icons** in Settings overrides it, for a pad that Steam or an adapter disguises. Unplugging the pad in use goes back to the keyboard. Buttons are matched by where they are:
+
+| Position | Xbox | PlayStation | Nintendo |
+|---|---|---|---|
+| Bottom | A | Cross | B |
+| Right | B | Circle | A |
+| Left | X | Square | Y |
+| Top | Y | Triangle | X |
+| Shoulders | LB / RB | L1 / R1 | L / R |
+| Triggers | LT / RT | L2 / R2 | ZL / ZR |
+| Menu buttons | View / Menu | Create / Options | - / + |
+
+Every button, stick, D-pad direction, key and mouse button is shown as a picture of our own, a brass and dark enamel cap, never a console maker's art. They are drawn by `tools/glyphs/draw_glyphs.py` (change it and run `py tools/glyphs/draw_glyphs.py`, don't edit the SVGs), and `scripts/input/glyph_art.gd` is the one table that says which picture is which. The table below uses the Xbox names.
 
 | Action | Keyboard / mouse | Controller (Xbox naming) | Does |
 |---|---|---|---|

@@ -179,7 +179,8 @@ func test_a_prompt_for_interact_names_its_button() -> void:
 	play_cutscene(_conversation, _player, "@wait_for interact Take his hand\nheron: After.")
 	await physics_ticks(runner, 3)
 
-	assert_str(_prompt.shown_text()).ends_with("] Take his hand").starts_with("[")
+	assert_str(_prompt.shown_text()).is_equal(
+			"%s Take his hand" % InputGlyphs.name_of(&"interact"))
 
 
 func test_a_wait_with_no_words_shows_no_prompt() -> void:

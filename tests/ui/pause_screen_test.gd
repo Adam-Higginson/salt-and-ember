@@ -15,6 +15,7 @@ var _screen: PauseScreen
 
 
 func before_test() -> void:
+	InputGlyphs.reset()
 	_player = new_player_3d_on_floor()
 	_conversation = new_conversation(_player)
 	var waits: WaitCues = WaitCues.new()
@@ -380,10 +381,10 @@ func test_down_goes_from_the_slate_to_the_quit_rows_and_back() -> void:
 	_screen.show_page(PauseScreen.Page.SHIP)
 	await get_tree().process_frame
 	for expected: String in ["Talking", "Fullscreen", "Graphics", "AdvancedGraphics",
-			"HudFades", "SteadyHUD", "HighContrast", "QuitToTitle", "QuitToDesktop"]:
+			"HudFades", "SteadyHUD", "HighContrast", "ButtonIcons", "QuitToTitle", "QuitToDesktop"]:
 		await _key(KEY_DOWN)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))
-	for expected: String in ["QuitToTitle", "HighContrast", "SteadyHUD", "HudFades",
+	for expected: String in ["QuitToTitle", "ButtonIcons", "HighContrast", "SteadyHUD", "HudFades",
 			"AdvancedGraphics", "Graphics", "Fullscreen", "Talking", "Volume"]:
 		await _key(KEY_UP)
 		assert_object(get_viewport().gui_get_focus_owner()).is_same(_node(expected))

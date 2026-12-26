@@ -457,6 +457,31 @@ func test_the_knife_and_pan_go_in_the_characters_hands() -> void:
 	assert_object(pan.get_parent()).is_same(model.left_hand)
 
 
+# A scene that takes both hands (pouring from the pot) puts the knife away, and
+# gives it back after (#1061).
+func test_the_knife_is_put_away_while_both_hands_are_taken() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	if model.skeleton == null:
+		return
+	await physics_ticks(runner, 5)
+	var knife: Node3D = player.find_child("Knife", true, false) as Node3D
+	assert_bool(knife.visible).is_true()
+
+	var where: Marker3D = Marker3D.new()
+	player.add_child(where)
+	var holds: Array[HandHold] = [HandHold.take(model, true, where),
+			HandHold.take(model, false, where)]
+	await runner.simulate_frames(3)
+	assert_bool(knife.visible).is_false()
+
+	for hold: HandHold in holds:
+		hold.queue_free()
+	await runner.simulate_frames(3)
+	assert_bool(knife.visible).is_true()
+
+
 # A hand is put where the wrist is drawn. If the body it hangs from then moved it
 # along again, the knife would trail out of the fist on the run.
 func test_what_a_hand_holds_is_not_moved_again_with_the_running_body() -> void:
