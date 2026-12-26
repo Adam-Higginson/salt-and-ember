@@ -54,4 +54,4 @@ narrator: You leave it where it is.
 @hold_up
 narrator: You got the *Journal*!
 narrator: Every adventure you and Clem have had is written in these pages.
-narrator: To read it, open the map (*{press:local_map}*), then press *{button:map_read}*.
+narrator: To read it, *{press:journal}*.

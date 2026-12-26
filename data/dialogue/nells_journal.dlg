@@ -35,7 +35,7 @@ narrator: You got the *Island Map*! To look at it, *{press:local_map}*.
 @shot kitchen_clem_close cut
 twin: And here's our journal. I've drawn what goes in the stew.
 set home_journal
-narrator: To read it, open the map (*{press:local_map}*), then press *{button:map_read}*.
+narrator: To read it, *{press:journal}*.
 -> away
 
 ~ away
