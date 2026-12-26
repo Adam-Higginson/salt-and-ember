@@ -82,6 +82,16 @@ func test_a_lamps_shadow_goes_and_comes_back_and_it_is_known_to_have_one() -> vo
 	assert_bool(PictureDetail.made_with_shadow(plain)).is_false()
 
 
+# A lamp beside another shadowed one costs the room twice over (#1060).
+func test_a_second_shadow_is_drawn_only_on_high() -> void:
+	var lamp: OmniLight3D = _lamp(true)
+	lamp.add_to_group(PictureDetail.SECOND_SHADOW_GROUP)
+	GameSettings.set_shadow_level(1)
+	assert_bool(lamp.shadow_enabled).is_false()
+	GameSettings.set_shadow_level(0)
+	assert_bool(lamp.shadow_enabled).is_true()
+
+
 func test_a_shadow_that_is_part_of_the_story_is_never_taken() -> void:
 	var staged: OmniLight3D = _lamp(true, false)
 	var kept: OmniLight3D = _lamp(true)
