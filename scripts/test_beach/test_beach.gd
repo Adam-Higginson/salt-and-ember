@@ -28,7 +28,7 @@ func _ready() -> void:
 	super()
 	crab.sneaker = sneaker
 	fish_barrel.describe_interact = func(who: Player3D) -> String:
-		return "" if who.toolbar.is_full() else "Take a Herring"
+		return "Take a Herring" if who.toolbar.has_room_for(ItemInstance.new(HERRING)) else ""
 	fish_barrel.interacted.connect(func(who: Player3D) -> void:
 		who.toolbar.add(ItemInstance.new(HERRING)))
 	for i: int in perches.size():

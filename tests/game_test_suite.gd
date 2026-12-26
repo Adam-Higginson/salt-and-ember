@@ -554,3 +554,9 @@ func new_test_terrain(height: float = 0.0, shape: Callable = Callable(),
 				map.fill(Color(height, 0.0, 0.0, 1.0))
 	terrain.data.update_maps(Terrain3DRegion.TYPE_HEIGHT, true, false)
 	return terrain
+
+
+## Puts a plate in every free slot of [param toolbar]: plates never stack, so this fills it.
+func fill_toolbar(toolbar: Toolbar) -> void:
+	while not toolbar.is_full():
+		toolbar.add(ItemInstance.new(preload("res://data/items/plate.tres")))

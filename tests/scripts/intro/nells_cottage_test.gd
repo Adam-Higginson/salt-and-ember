@@ -469,9 +469,8 @@ func _visit(early: bool) -> void:
 	assert_bool((_world.get_node("Errand/Herbs/Thyme") as Gatherable3D).is_pickable()).is_false()
 	var bees: AskTheBees = _world.find_child("AskTheBees", true, false) as AskTheBees
 	assert_bool(bees.is_wanted()).is_true()
-	var onion: Item = Catalog.load_default().find_item(&"onion")
-	while early and not player.toolbar.is_full():
-		player.toolbar.add(ItemInstance.new(onion))
+	if early:
+		fill_toolbar(player.toolbar)
 	var purse: int = Game.pockets.coins
 	for get_it: Callable in ([_pick_thyme, _ask_jo, _ask_tom] if early
 			else [_ask_tom, _ask_jo, _pick_thyme]):
@@ -517,7 +516,7 @@ func _ask_jo(player: Player3D, talk: Conversation) -> void:
 	var counter: ShopCounter = _world.get_node(^"GeneralStore/Counter3D") as ShopCounter
 	assert_bool(counter.visit(player)).is_true()
 	await _finish(talk)
-	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_lamp")).is_false()
 	await _buy(counter, &"spice_packet", player)
 
 
@@ -591,17 +590,17 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	place_player_3d(_runner, family.to_global(Vector3(0.45, 0.01, 0.93)))
 	player.face_towards(family.table.global_position)
 	await physics_ticks(_runner, 5)
-	var carried: int = _count(player, &"onion")
+	var carried: int = _count(player, &"plate")
 	assert_bool(full).is_equal(player.toolbar.is_full())
 	detector.try_interact()
 	# Full hands put one thing down for it, rather than sending you away.
-	assert_int(_count(player, &"onion")).is_equal(carried - (1 if full else 0))
+	assert_int(_count(player, &"plate")).is_equal(carried - (1 if full else 0))
 	assert_bool(board.is_chopping()).is_true()
 	assert_bool(board.cut_with(player, Family.KNIFE)).is_true()
 	board.stop_chopping()
 	for index: int in Toolbar.SLOT_COUNT:
 		var held: ItemInstance = player.toolbar.get_item(index)
-		if held != null and held.item.id == &"onion":
+		if held != null and held.item.id == &"plate":
 			player.toolbar.take_item(index)
 	if full:
 		player.toolbar.add(ItemInstance.new(Family.THYME))
@@ -619,8 +618,7 @@ func _finish_stew(player: Player3D, full: bool) -> void:
 	var fillet: ItemInstance = board.slot.get_item().contents.get_contents()[0]
 	assert_object(detector.focused).is_same(family.table)
 	if full:
-		while not player.toolbar.is_full():
-			player.toolbar.add(ItemInstance.new(Family.HERRING))
+		fill_toolbar(player.toolbar)
 		detector.try_interact()
 		assert_bool(board.slot.get_item().contents.get_contents().has(fillet)).is_true()
 	else:

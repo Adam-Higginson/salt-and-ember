@@ -16,6 +16,11 @@ var stand_in: Color = Color.TRANSPARENT:
 	set(value):
 		stand_in = value
 		queue_redraw()
+## How many are in the box, shown when more than one.
+var count: int = 0:
+	set(value):
+		count = value
+		queue_redraw()
 ## What its card says, or null for an empty box.
 var note: InventoryNote = null
 ## Whether this is the slot you're holding.
@@ -54,5 +59,6 @@ func _draw() -> void:
 		draw_texture_rect(picture, box.grow(-INSET), false)
 	elif stand_in.a > 0.0:
 		draw_circle(box.get_center(), 5.0, stand_in, true, -1, true)
+	HearthUI.stack_count(self, box, count)
 	if not disabled and (has_focus() or is_hovered()):
 		draw_style_box(_focus, box.grow(0.85))
