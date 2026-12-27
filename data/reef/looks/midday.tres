@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ReefLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reef/midday_land.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+label = "Midday"
+evening = 0
+land = ExtResource("2")
+swell = 0.55
+soak = Vector3(0.105, 0.032, 0.026)
+murk = 0.020
+water_glow = Color(0.12, 0.62, 0.68, 1)
+daylight = 1.25
+sunlight = Color(1, 0.95, 0.8, 1)
+sun_towards = Vector3(-0.35, 0.80, -0.48)
+bed_light = 0.7
+from_air = 0.6
+caustics = 0.75
+shafts = 0.9
+sky_glow = Color(0.62, 0.8, 0.95, 1)
+eyes_open = 0.5

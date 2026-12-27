@@ -26,6 +26,9 @@ var _news: JournalNews
 var _dirty: bool = true
 ## The next look at the quests is a voyage just loaded, not something done.
 var _loaded: bool = true
+## Off in a playground, where there is nothing you should be doing.
+var show_objective: bool = true
+
 var _objective: QuestNote = null
 
 @onready var _fern: Crewmate = $"../Neighbours/Fern"

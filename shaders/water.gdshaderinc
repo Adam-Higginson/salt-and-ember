@@ -298,6 +298,29 @@ float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
 // (scripts/sea/lamp_reflections.gd). How many are lit (never more than
 // LAMP_LIMIT), where each one is (xyz) and how bright (w), and its colour
 // (linear, already warmed).
+#ifdef REEF_WATER
+// The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
+#include "res://shaders/reef/reef_optics.gdshaderinc"
+uniform sampler2D bed_map : repeat_disable, filter_linear;
+// A light close under the surface, seen from the air: where, and how strong.
+uniform vec4 glow_below = vec4(0.0, -1000.0, 0.0, 0.0);
+uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
+uniform vec4 swim_rings[12];
+// 1 while whoever is looking is under the water: the top of the sea is not drawn then.
+uniform float eye_under = 0.0;
+uniform float from_air = 1.0;
+// The height fog the land's air has, painted on the sea here so there is none under it.
+uniform vec4 sea_mist : source_color = vec4(0.32, 0.28, 0.5, 0.0);
+// How much of the reef shows from the air, and how fast that goes as you look further off.
+uniform float reef_shows : hint_range(0.0, 1.0) = 1.0;
+float bed_share(vec2 spot) {
+	vec2 uv = (spot + vec2(128.5)) / vec2(256.0, 384.0);
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+		return 1.0;
+	}
+	return mix(1.0, 0.22, textureLod(bed_map, uv, 0.0).g);
+}
+#endif
 #define LAMP_LIMIT 16
 uniform int lamp_count = 0;
 uniform vec4 lamp_spot[LAMP_LIMIT];
@@ -485,6 +508,9 @@ void vertex() {
 	// scripts/sea/sea_skirt.gd) fades its waves out, as its points are too far
 	// apart to show them.
 	float wave_share = COLOR.a * mix(1.0, CALM_LEFT, calm_at(still));
+#ifdef REEF_WATER
+	wave_share *= bed_share(still);
+#endif
 	for (int i = 0; i < wave_count; i++) {
 		vec2 dir = wave_a[i].xy;
 		float k = wave_a[i].z;
@@ -728,6 +754,11 @@ vec2 painted_wave_slope(vec2 p, vec2 warp, float time) {
 }
 
 void fragment() {
+#ifdef REEF_WATER
+	if (eye_under > 0.5) {
+		discard;
+	}
+#endif
 	vec2 sea_at = SEA_AT(v_world.xz);
 	float hull_d = hull_distance(v_world);
 	// The hull hides the water inside it; cut it out so it can't show
@@ -792,6 +823,19 @@ void fragment() {
 		vec2 waves = painted_wave_slope(sea_at, warp, TIME);
 		n = normalize(n - vec3(waves.x, 0.0, waves.y) * paint_waves * mirror);
 	}
+#ifdef REEF_WATER
+	float ring_foam = 0.0;
+	for (int i = 0; i < 12; i++) {
+		if (swim_rings[i].w > 0.0) {
+			vec2 off = v_world.xz - swim_rings[i].xy;
+			float out_by = length(off);
+			float edge = out_by - swim_rings[i].z * 1.7;
+			float ring = exp(-edge * edge * 5.0) * swim_rings[i].w * exp(-swim_rings[i].z * 1.5);
+			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring);
+			ring_foam += exp(-edge * edge * 22.0) * ring * 1.6;
+		}
+	}
+#endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
 	// Light glows through the wave where the surface is high and thin.
@@ -1010,10 +1054,30 @@ void fragment() {
 		float thickness = max(length(far_view.xyz) - length(VERTEX), 0.0);
 		vec3 kept = exp(mix(log(max(clear_tint.rgb, vec3(0.001))) / clear_depth,
 				log(max(shallows_tint.rgb, vec3(0.001))) / shallows_depth, bare) * thickness);
+#ifdef REEF_WATER
+		vec3 bed = (INV_VIEW_MATRIX * vec4(far_view.xyz, 1.0)).xyz;
+		bed.y -= v_world.y;
+		vec3 bed_facing = normalize((INV_VIEW_MATRIX * vec4(
+				texture(bed_facings, bent).xyz * 2.0 - 1.0, 0.0)).xyz + vec3(0.0, 0.0001, 0.0));
+		vec3 down_ray = normalize(bed - vec3(CAMERA_POSITION_WORLD.x, CAMERA_POSITION_WORLD.y - v_world.y,
+				CAMERA_POSITION_WORLD.z));
+		vec3 left_of_it = exp(-(soak + murk) * thickness);
+		vec3 shown = textureLod(under_screen, bent, 0.0).rgb
+				* light_under(bed, bed_facing, thickness + length(VERTEX) * 0.25, TIME) * left_of_it
+				* mix(1.0, from_air, smoothstep(0.0, 0.5, -bed.y));
+		float clear = dot(left_of_it, vec3(0.1, 0.5, 0.4));
+		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
+		// Clear at your feet; far off, the sea keeps the look it always had from the land.
+		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
+				* (1.0 - 0.75 * smoothstep(22.0, 62.0, length(VERTEX)));
+		EMISSION += shown * open_to;
+		ALBEDO *= 1.0 - clear * open_to;
+#else
 		// Seen most clearly looking down; at a glance the surface is a mirror.
 		vec3 through = kept * mix(clarity, 1.0, bare) * (1.0 - fresnel) * (1.0 - foam);
 		EMISSION += textureLod(under_screen, bent, 0.0).rgb * through;
 		ALBEDO *= 1.0 - dot(through, vec3(0.333));
+#endif
 	}
 #endif
 	// Before the sun's light, so the sun path still reaches the horizon.
@@ -1149,6 +1213,16 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.44, 0.105) * band * (0.4 + 2.1 * flecks)
 				* (1.0 - smoothstep(235.0, 300.0, radius));
 	}
+#ifdef REEF_WATER
+	if (glow_below.w > 0.0) {
+		vec3 look_in = normalize(v_world - CAMERA_POSITION_WORLD);
+		vec3 miss = cross(glow_below.xyz - v_world, look_in) + vec3(n.x, 0.0, n.z) * 1.1;
+		float off = dot(miss, miss) * (0.7 + 0.6 * noise);
+		EMISSION += vec3(1.0, 0.52, 0.16) * glow_below.w * (exp(-off * 9.0) * 1.1 + exp(-off * 1.1) * 0.22);
+	}
+	EMISSION = mix(EMISSION, sea_mist.rgb, sea_mist.a);
+	ALBEDO *= 1.0 - sea_mist.a;
+#endif
 	ROUGHNESS = mix(mix(roughness_water, 0.35, rain_far * rain_dulling), 0.85, foam);
 	METALLIC = 0.0;
 	SPECULAR = sky_specular;
