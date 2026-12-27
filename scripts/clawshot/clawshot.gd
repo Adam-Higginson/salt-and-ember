@@ -20,6 +20,9 @@ const OUT_SLACK: float = 4.0
 const SNAP: float = 0.05
 ## Feet dragging this long without the winch means you've landed.
 const LANDED: float = 0.08
+## How wide the leaves thin out between the camera and you, and how near to it, in metres.
+const LEAF_TUBE: float = 2.4
+const LEAF_NEAR: float = 4.5
 ## How far down to look for ground under a swing, in metres.
 const DEPTH: float = 30.0
 
@@ -53,6 +56,29 @@ func _ready() -> void:
 ## same one somewhere else would leave it pulled both ways and never landing.
 func can_fire() -> bool:
 	return _second == null and super.can_fire()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_see_through_leaves()
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	FoliageFade.clear_view()
+
+
+# Up among the branches the camera would sit inside the leaves. A duel has its own view.
+func _see_through_leaves() -> void:
+	if _detector.duelling:
+		return
+	var eye: Camera3D = player.camera_rig.camera
+	if not eye.current or player.is_on_floor():
+		FoliageFade.clear_view()
+		return
+	# Climbing, you look up at yourself, so the leaves in the way are below your feet too.
+	var low: float = minf(eye.global_position.y, player.global_position.y) - LEAF_NEAR
+	FoliageFade.set_view(eye.global_position, _chest(), low, LEAF_TUBE, LEAF_NEAR, 0.5)
 
 
 ## Whether the winch is hauling now.
