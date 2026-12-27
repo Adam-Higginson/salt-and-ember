@@ -28,21 +28,41 @@ func _go() -> void:
 	var eye: Camera3D = Camera3D.new()
 	eye.far = 6000.0
 	world.add_child(eye)
-	eye.look_at_from_position(Vector3(20.0, 7.0, -52.0), Vector3(4.0, 12.0, 40.0))
+	eye.look_at_from_position(Vector3(38.0, 4.2, 8.0), Vector3(37.0, -2.0, -4.0))
 	eye.make_current()
-	var parts: Array[Node] = [null]
-	for node: Node in world.get_children():
-		var path: Script = node.get_script()
-		if path != null and path.resource_path.contains("/reef/"):
-			parts.append(node)
-	for named: NodePath in [^"ReefGarden", ^"Garden"]:
-		var garden: Node = world.get_node_or_null(named)
-		if garden != null and not parts.has(garden):
-			parts.append(garden)
+	var garden: Node = world.get_node(^"Garden")
+	var pieces: Array[GeometryInstance3D] = []
+	var patches: Array[GeometryInstance3D] = []
+	for node: Node in garden.find_children("*", "GeometryInstance3D", true, false):
+		if node is MultiMeshInstance3D:
+			patches.append(node as GeometryInstance3D)
+		else:
+			pieces.append(node as GeometryInstance3D)
+	print("BLAME pieces %d patches %d" % [pieces.size(), patches.size()])
+	var parts: PackedStringArray = ["nothing", "garden", "pieces", "patches", "piece shadows",
+			"patch shadows", "all but the camera", "terrain"]
 	var spent: Dictionary[String, float] = {}
 	for turn: int in ROUNDS:
-		for part: Node in parts:
-			_switch(part, false)
+		for part: String in parts:
+			var was: Dictionary[int, int] = {}
+			var hidden: Array[Node3D] = []
+			match part:
+				"garden":
+					hidden.append(garden as Node3D)
+				"pieces":
+					hidden.assign(pieces)
+				"patches":
+					hidden.assign(patches)
+				"terrain":
+					hidden.append(world.get_node(^"Island/Terrain") as Node3D)
+				"piece shadows", "patch shadows":
+					for one: GeometryInstance3D in pieces if part == "piece shadows" else patches:
+						was[one.get_instance_id()] = one.cast_shadow
+						one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				"all but the camera":
+					world.process_mode = Node.PROCESS_MODE_DISABLED
+			for one: Node3D in hidden:
+				one.visible = false
 			for i: int in 8:
 				await process_frame
 			var times: PackedFloat32Array = []
@@ -51,20 +71,19 @@ func _go() -> void:
 				await process_frame
 				times.append((Time.get_ticks_usec() - from) / 1000.0)
 			times.sort()
-			var label: String = "nothing off" if part == null else "without " + part.name
-			spent[label] = spent.get(label, 0.0) + times[FRAMES / 2] / ROUNDS
-			_switch(part, true)
+			spent[part] = spent.get(part, 0.0) + times[FRAMES / 2] / ROUNDS
+			if turn == 0:
+				print("BLAME draws without %s: %d" % [part, int(Performance.get_monitor(
+						Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+			for one: Node3D in hidden:
+				one.visible = true
+			for id: int in was:
+				(instance_from_id(id) as GeometryInstance3D).cast_shadow = \
+						was[id] as GeometryInstance3D.ShadowCastingSetting
+			world.process_mode = Node.PROCESS_MODE_INHERIT
 	for label: String in spent:
-		print("BLAME %-26s %.2f ms" % [label, spent[label]])
+		print("BLAME without %-20s %.2f ms" % [label, spent[label]])
 	print("BLAME process %.2f physics %.2f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 	quit()
 
-
-func _switch(part: Node, on: bool) -> void:
-	if part == null:
-		return
-	part.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	var drawn: Node3D = part as Node3D
-	if drawn != null:
-		drawn.visible = on

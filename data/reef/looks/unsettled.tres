@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="ReefLook" format=3]
 
 [ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reef/unsettled_land.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 label = "Dark, unsettled water"
-evening = 4
-night = 0.35
+evening = 0
+land = ExtResource("2")
+night = 0.0
 rain = 0.6
 swell = 1.5
 soak = Vector3(0.22, 0.066, 0.054)

@@ -41,6 +41,7 @@ func _build() -> void:
 	_drawn.mesh = ReefKit.mesh(piece)
 	_drawn.material_override = ReefKit.paint(piece)
 	add_child(_drawn)
+	_spare_the_far()
 	if solid and _drawn.mesh != null and not Engine.is_editor_hint():
 		var body: StaticBody3D = StaticBody3D.new()
 		var shape: CollisionShape3D = CollisionShape3D.new()
@@ -48,3 +49,13 @@ func _build() -> void:
 		(shape.shape as ConcavePolygonShape3D).backface_collision = true
 		body.add_child(shape)
 		_drawn.add_child(body)
+
+
+# From across the bay the water hides the small ones long before it hides a stack.
+func _spare_the_far() -> void:
+	if _drawn.mesh == null:
+		return
+	var across: float = (global_transform * _drawn.mesh.get_aabb()).get_longest_axis_size()
+	_drawn.visibility_range_end = 55.0 + across * 12.0
+	if across < 1.6:
+		_drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

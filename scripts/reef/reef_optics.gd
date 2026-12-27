@@ -48,6 +48,7 @@ var _under: ShaderMaterial = ShaderMaterial.new()
 var _top: ShaderMaterial
 var _sun_path: float = 0.0
 var _glitter: float = 0.0
+var _streaks: float = 0.0
 var _sheet: MeshInstance3D
 var _rings: PackedVector4Array = []
 var _next_ring: int = 0
@@ -66,6 +67,7 @@ func _ready() -> void:
 	_rings.resize(RINGS)
 	_top = sea.material_override as ShaderMaterial
 	_sun_path = str(_top.get_shader_parameter(&"sun_path")).to_float()
+	_streaks = str(_top.get_shader_parameter(&"lamp_streaks")).to_float()
 	_glitter = str(_top.get_shader_parameter(&"glitter")).to_float()
 	_lens.shader = LENS
 	_lens.render_priority = FIRST
@@ -264,6 +266,9 @@ func _apply_look() -> void:
 	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
 	_top.set_shader_parameter(&"sun_path", _sun_path * low)
 	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
+	# By day the lamps are lit and nobody would know it from the water.
+	_top.set_shader_parameter(&"lamp_streaks",
+			_streaks * lerpf(1.0, 0.06, smoothstep(0.8, 1.2, look.daylight)))
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
 	for pair: PackedStringArray in SKY_SHARES:
 		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))
