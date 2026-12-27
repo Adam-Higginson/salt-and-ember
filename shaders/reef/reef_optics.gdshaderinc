@@ -21,6 +21,8 @@ uniform float caustic_size : hint_range(0.5, 20.0) = 4.6;
 // How long shafts are and how strong.
 // How bright the bed is made to look: the eye does this for itself, under water.
 uniform float bed_light = 1.35;
+// How finely the shade under rocks is looked for: 0 for none.
+uniform float shade_steps = 5.0;
 uniform float shaft_strength : hint_range(0.0, 4.0) = 1.0;
 // The height of whatever stands highest at each spot (rock, arch, jetty), for shade.
 uniform sampler2D roof_map : repeat_disable, filter_linear;
@@ -77,7 +79,7 @@ vec3 sun_at(float deep) {
 // The daylight that falls on something at [spot] facing [facing], seen from [far] metres off.
 vec3 light_under(vec3 spot, vec3 facing, float far, float time) {
 	float deep = max(-spot.y, 0.0);
-	float reach = sun_reaches(spot + facing * 0.12, 5.0);
+	float reach = sun_reaches(spot + facing * 0.12, shade_steps);
 	float falls = smoothstep(-0.05, 0.65, dot(facing, sun_under));
 	float net = caustics_at(spot, time, clamp(deep * 0.09 + far * 0.035, 0.0, 5.0));
 	float focus = smoothstep(0.0, 1.6, deep) * exp(-deep * 0.055);

@@ -54,6 +54,8 @@ func _ready() -> void:
 	_title("How much is drawn")
 	_choice("Shafts", ["Off", "Low", "Good", "Best"], 2, _pick_shafts)
 	_choice("Specks", ["Off", "Few", "Good", "Many"], 2, _pick_specks)
+	_choice("Shade and caustics", ["Off", "Low", "Best"], 2, _pick_shade)
+	_choice("Coral and weed", ["Few", "Half", "All"], 2, _pick_growth)
 	_switch("Fish", _show_fish)
 
 
@@ -91,6 +93,18 @@ func _pick_shafts(which: int) -> void:
 
 func _pick_specks(which: int) -> void:
 	reef.spray.specks = [0, 500, 1500, 3500][which]
+
+
+func _pick_shade(which: int) -> void:
+	reef.optics.look.shade_steps = [0, 2, 5][which]
+	reef.optics.look.caustics = 0.0 if which == 0 else 1.1
+	reef.optics.refresh()
+
+
+func _pick_growth(which: int) -> void:
+	for node: Node in reef.get_node(^"Garden").find_children("*", "Node3D", true, false):
+		if node is ReefPatch:
+			(node as ReefPatch).share = [0.25, 0.5, 1.0][which]
 
 
 func _show_fish(on: bool) -> void:

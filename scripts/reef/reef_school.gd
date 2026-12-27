@@ -19,7 +19,7 @@ const SEEN: float = 60.0
 ## The most slices a shoal is moved in: the shader's array.
 const MOST_SLICES: int = 24
 ## Roughly the most fish one shoal moves in a frame.
-const A_FRAME: float = 55.0
+const A_FRAME: float = 34.0
 ## The most a fish is moved on at once, in seconds.
 const LONGEST_STEP: float = 0.4
 ## The surface is this far above the highest a fish goes, in metres.

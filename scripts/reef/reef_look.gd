@@ -28,6 +28,10 @@ extends Resource
 @export var sun_towards: Vector3 = Vector3(-0.37, 0.25, -0.9)
 ## How bright the bed looks: less at midday, when the sand would glare.
 @export_range(0.3, 2.5, 0.05) var bed_light: float = 1.35
+## The spray was painted for the evening: off for sunset, and any other hour finds its own colours.
+@export var spray_own_colours: bool = true
+## How finely the shade under the rocks is worked out, 0 for no shade: a matter of speed.
+@export_range(0, 8) var shade_steps: int = 5
 ## How much of that is seen from the air: at midday the shallows would dazzle.
 @export_range(0.2, 1.5, 0.05) var from_air: float = 1.0
 @export_range(0.0, 3.0, 0.05) var caustics: float = 1.0

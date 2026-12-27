@@ -24,6 +24,14 @@ const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(20.0, 0.0, -20
 	Vector3(3.2, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
 	Vector3(-18.0, -34.0, -100.0)]
 
+# Only looks: nothing here is asked whether it can be seen.
+const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Island/Meadow",
+	^"Island/RunnerField", ^"Island/KitchenField", ^"Island/BarleyField", ^"Island/BarleyMill",
+	^"Island/HeadlandHives", ^"Island/VillageDressing", ^"Island/Grime", ^"Island/Lines",
+	^"Island/Objects/Trees", ^"Island/Cottage2", ^"Island/Cottage3", ^"Island/Cottage4",
+	^"Island/Cottage5", ^"Island/Cottage6", ^"Island/LanternBend", ^"ShrineWood",
+	^"GeneralStore", ^"GardenDrift", ^"SummitLookout"]
+
 @export var start_at: Start = Start.JETTY:
 	set(value):
 		start_at = value
@@ -160,9 +168,16 @@ func _add_swimming() -> void:
 	optics.hide_when_under = [get_node(^"SeaSurface/Skirt"), get_node(^"HorizonFog"),
 			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld"), get_node(^"FarIslands"),
 			get_node(^"Flanks")]
+	for high: NodePath in UP_THE_HILL:
+		var stands: Node3D = get_node_or_null(high) as Node3D
+		if stands != null and stands.visible:
+			optics.hide_when_deep.append(stands)
 	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
 	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
 		optics.hide_when_under.append(smoke)
+	# And no rain falls down there.
+	for drops: Node in _storm.weather.find_children("*", "GPUParticles3D", true, false):
+		optics.hide_when_under.append(drops)
 	var roof: ReefRoof = ReefRoof.new()
 	roof.name = "Roof"
 	add_child(roof)
@@ -173,6 +188,7 @@ func _add_swimming() -> void:
 	spray.swimmer = swimmer
 	spray.optics = optics
 	spray.splashes = get_node(^"SeaSpray/Splashes") as SeaSplashes
+	optics.take_splashes(spray.splashes)
 	add_child(spray)
 	life = ReefLife.new()
 	life.name = "Life"
@@ -181,8 +197,9 @@ func _add_swimming() -> void:
 	var garden: ReefGarden = get_node(^"Garden") as ReefGarden
 	garden.wake(swimmer, optics, spray)
 	life.shoals.assign(ReefLife.plans())
+	var rocks: Array[Vector4] = garden.rocks()
 	for shoal: Resource in life.shoals:
-		(shoal as ReefSchoolPlan).obstacles = garden.rocks()
+		(shoal as ReefSchoolPlan).know_rocks(rocks)
 	add_child(life)
 	var currents: ReefCurrents = ReefCurrents.new()
 	currents.name = "Currents"

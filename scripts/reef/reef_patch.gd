@@ -47,6 +47,16 @@ extends Node3D
 
 const WALL_REACH: float = 12.0
 
+## How much of it is drawn, 0 to 1: a matter of speed.
+var share: float = 1.0:
+	set(value):
+		share = clampf(value, 0.0, 1.0)
+		for node: Node in _grown:
+			var drawn: MultiMeshInstance3D = node as MultiMeshInstance3D
+			if drawn != null:
+				drawn.multimesh.visible_instance_count = ceili(
+						drawn.multimesh.instance_count * share)
+
 var _grown: Array[Node] = []
 
 

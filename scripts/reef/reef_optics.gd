@@ -5,6 +5,7 @@ extends Node
 ## the hour and what stands in the sun's way, every frame, and draws nothing it doesn't need:
 ## on land with the camera high, only the sea is there.
 
+const DEEP: float = 2.6
 const LENS: Shader = preload("res://shaders/reef/reef_lens.gdshader")
 const UNDER: Shader = preload("res://shaders/reef/reef_under.gdshader")
 const NET: Texture2D = preload("res://assets/placeholder/reef/caustics.png")
@@ -33,6 +34,8 @@ var hide_when_under: Array[Node] = []
 ## How open the eyes are to the dim: eases as you go down, as real ones do.
 var eyes: float = 1.0
 ## The camera's own depth, in metres: above zero is under water.
+## What stands up on the hill, not drawn from [constant DEEP] metres down: the water hides it.
+var hide_when_deep: Array[Node3D] = []
 var camera_depth: float = -10.0
 
 var _lens: ShaderMaterial = ShaderMaterial.new()
@@ -43,6 +46,8 @@ var _rings: PackedVector4Array = []
 var _next_ring: int = 0
 ## How much of the haze is left in the deep.
 var clear_deep: float = 0.42
+# Each of the reef's own splash paints, and the island's that it was copied from.
+var _splash_paints: Dictionary[ShaderMaterial, ShaderMaterial] = {}
 var _dirty: bool = true
 var _sky_sun: DirectionalLight3D
 var _mist: float = 0.0
@@ -86,6 +91,12 @@ func _process(delta: float) -> void:
 	_sheet.global_position = eye - camera.global_basis.z * 2.0
 	for far: Node in hide_when_under:
 		(far as Node3D).visible = camera_depth < 0.7
+	# One thing a frame, so that going down or coming up never drops one.
+	for high: Node3D in hide_when_deep:
+		var shows: bool = camera_depth < (DEEP - 0.8 if not high.visible else DEEP)
+		if high.visible != shows:
+			high.visible = shows
+			break
 	var wanted: ShaderMaterial = _under if near else null
 	if _top.next_pass != wanted:
 		_top.next_pass = wanted
@@ -147,6 +158,39 @@ static func bent(towards_sun: Vector3) -> Vector3:
 	return Vector3(flat.x, sqrt(maxf(1.0 - flat.length_squared(), 0.05)), flat.z).normalized()
 
 
+## The paint of the splashes, made this place's own so the hour can colour it.
+func take_splashes(from: Node) -> void:
+	for node: Node in from.find_children("*", "MultiMeshInstance3D", true, false):
+		var drawn: MultiMeshInstance3D = node as MultiMeshInstance3D
+		var paint: ShaderMaterial = drawn.material_override as ShaderMaterial
+		if paint == null:
+			continue
+		var own: ShaderMaterial = paint.duplicate() as ShaderMaterial
+		drawn.material_override = own
+		_splash_paints[own] = paint
+	_dirty = true
+
+
+func _colour_splashes() -> void:
+	var bright: float = clampf(look.daylight * 0.75, 0.22, 1.0)
+	var pale: Color = look.sky_glow.lerp(Color.WHITE, 0.62) * bright
+	var colours: Dictionary[StringName, Color] = {
+		&"lit_color": pale,
+		&"cool_color": pale,
+		&"shade_color": look.sky_glow.lerp(look.water_glow, 0.45) * bright * 0.8,
+		&"warm_color": look.sunlight.lerp(Color.WHITE, 0.4) * bright,
+	}
+	for paint: ShaderMaterial in _splash_paints:
+		var before: ShaderMaterial = _splash_paints[paint]
+		for which: StringName in colours:
+			var colour: Color = colours[which]
+			colour.a = 1.0
+			paint.set_shader_parameter(which, colour if look.spray_own_colours
+					else before.get_shader_parameter(which))
+		paint.set_shader_parameter(&"sun_direction", look.sun_towards if look.spray_own_colours
+				else before.get_shader_parameter(&"sun_direction"))
+
+
 func _all() -> Array[ShaderMaterial]:
 	return [_top, _lens, _under]
 
@@ -160,6 +204,7 @@ func _age_rings(delta: float) -> void:
 
 
 func _apply_look() -> void:
+	_colour_splashes()
 	var sun: Vector3 = look.sun_towards.normalized()
 	for paint: ShaderMaterial in _all():
 		paint.set_shader_parameter(&"soak", look.soak)
@@ -171,6 +216,7 @@ func _apply_look() -> void:
 		paint.set_shader_parameter(&"caustic_strength", look.caustics)
 		paint.set_shader_parameter(&"bed_light", look.bed_light)
 		paint.set_shader_parameter(&"from_air", look.from_air)
+		paint.set_shader_parameter(&"shade_steps", float(look.shade_steps))
 	_lens.set_shader_parameter(&"shaft_strength", look.shafts)
 	_lens.set_shader_parameter(&"shaft_steps", float(look.shaft_steps))
 	_under.set_shader_parameter(&"sky_glow", look.sky_glow)

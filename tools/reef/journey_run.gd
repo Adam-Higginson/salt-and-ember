@@ -159,6 +159,18 @@ func _step(words: PackedStringArray) -> void:
 		"blame":
 			# Which node paints a part of the picture: each is hidden in turn. X Y W H in the window.
 			await _blame(Rect2i(int(words[1]), int(words[2]), int(words[3]), int(words[4])))
+		"evening":
+			# The land's light alone, a step of EveningLight.
+			(_reef.get_node(^"EveningLight") as EveningLight).snap_to(int(words[1]))
+		"launch":
+			# Lets them go at a speed, as the clawshot does when its chain runs out.
+			hero.launch(Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float()))
+			await _ticks(1)
+		"put":
+			_reef.swimmer.let_go()
+			hero.global_position = Vector3(words[1].to_float(), words[2].to_float(),
+					words[3].to_float())
+			await _ticks(2)
 		"note":
 			print("NOTE " + " ".join(words.slice(1)))
 		_:

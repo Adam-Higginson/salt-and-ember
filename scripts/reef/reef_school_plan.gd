@@ -39,3 +39,20 @@ extends Resource
 @export var wag: float = 0.09
 @export var waves: float = 0.8
 @export var beat: Vector2 = Vector2(1.2, 2.2)
+
+
+## Keeps the ones among [param rocks] (middle and radius) the shoal could ever swim near.
+func know_rocks(rocks: Array[Vector4]) -> void:
+	var goes: PackedVector3Array = route.duplicate()
+	goes.append(home)
+	if leads:
+		goes.append(leads_to)
+		for step: int in range(1, 8):
+			goes.append(home.lerp(leads_to, step / 8.0))
+	obstacles.clear()
+	for ball: Vector4 in rocks:
+		var middle: Vector3 = Vector3(ball.x, ball.y, ball.z)
+		for spot: Vector3 in goes:
+			if spot.distance_to(middle) < ball.w + roam + spread + 4.0:
+				obstacles.append(ball)
+				break
