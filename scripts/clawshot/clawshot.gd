@@ -156,8 +156,8 @@ func _step_chain(delta: float) -> void:
 			var along: float = going.dot(way)
 			if along < most:
 				going += way * minf(hauling * tick, most - along)
-			if feel.model == ClawFeel.Model.ASSISTED:
-				# It takes you there and nowhere else.
+			if not slow:
+				# The winch takes you there and nowhere else. Let go of it to swing wide.
 				var astray: Vector3 = going - way * going.dot(way)
 				going -= astray * (1.0 - exp(-feel.straighten * tick))
 		else:
