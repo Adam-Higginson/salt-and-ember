@@ -1,44 +1,45 @@
-[gd_resource type="Resource" script_class="ThrowFeel" format=3]
+[gd_resource type="Resource" script_class="ThrowFeel" format=3 uid="uid://bmu6xy54n51gu"]
 
-[ext_resource type="Script" path="res://scripts/props/throw_feel.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/props/throw_heft.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/props/throw_landing.gd" id="3"]
+[ext_resource type="Script" uid="uid://jhp85dd0mf8y" path="res://scripts/props/throw_feel.gd" id="1"]
+[ext_resource type="Script" uid="uid://ce1gl4x02xwsg" path="res://scripts/props/throw_heft.gd" id="2"]
+[ext_resource type="Script" uid="uid://dyrughjuf14ow" path="res://scripts/props/throw_landing.gd" id="3"]
 
-[sub_resource type="Resource" id="light"]
-script = ExtResource("2")
-wind_up = 0.5
-speed = 9.5
-arc = 1.0
-drag = 0.7
-spin = 1.8
-mass = 0.1
-
-[sub_resource type="Resource" id="medium"]
-script = ExtResource("2")
-wind_up = 1.0
-speed = 10.8
-arc = 1.0
-drag = 0.0
-spin = 1.0
-mass = 0.3
+[sub_resource type="Resource" id="hard"]
+script = ExtResource("3")
+bounce = 0.4
+grip = 0.5
+soak = 0.6
+soak_turn = 1.2
 
 [sub_resource type="Resource" id="heavy"]
 script = ExtResource("2")
 wind_up = 1.5
 speed = 7.5
 arc = 0.75
-drag = 0.0
 spin = 0.45
 mass = 1.5
 
+[sub_resource type="Resource" id="leafy"]
+script = ExtResource("3")
+bounce = 0.05
+grip = 0.9
+soak = 5.0
+soak_turn = 8.0
+drag = 0.9
+
+[sub_resource type="Resource" id="light"]
+script = ExtResource("2")
+wind_up = 0.5
+speed = 9.5
+drag = 0.7
+spin = 1.8
+mass = 0.1
+
 [sub_resource type="Resource" id="limp"]
 script = ExtResource("3")
-rolls = false
-bounce = 0.15
-grip = 0.8
-soak = 4.0
-soak_turn = 9.0
-drag = 0.0
+
+[sub_resource type="Resource" id="medium"]
+script = ExtResource("2")
 
 [sub_resource type="Resource" id="round"]
 script = ExtResource("3")
@@ -47,42 +48,17 @@ bounce = 0.45
 grip = 0.7
 soak = 0.4
 soak_turn = 0.9
-drag = 0.0
 
 [sub_resource type="Resource" id="soft"]
 script = ExtResource("3")
-rolls = false
 bounce = 0.05
 grip = 1.0
 soak = 7.0
 soak_turn = 10.0
-drag = 0.0
-
-[sub_resource type="Resource" id="leafy"]
-script = ExtResource("3")
-rolls = false
-bounce = 0.05
-grip = 0.9
-soak = 5.0
-soak_turn = 8.0
-drag = 0.9
-
-[sub_resource type="Resource" id="hard"]
-script = ExtResource("3")
-rolls = false
-bounce = 0.4
-grip = 0.5
-soak = 0.6
-soak_turn = 1.2
-drag = 0.0
 
 [resource]
 script = ExtResource("1")
-tap_seconds = 0.18
-toss_speed = 4.5
-toss_degrees = 35.0
 aim = PackedVector2Array(-70, -60, -45, -20, -12, 24, 0, 34, 70, 70)
-tumble = 7.0
 light = SubResource("light")
 medium = SubResource("medium")
 heavy = SubResource("heavy")

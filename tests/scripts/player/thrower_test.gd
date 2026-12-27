@@ -206,6 +206,11 @@ func test_locked_on_a_full_hold_comes_down_on_the_target() -> void:
 	await _hold_to_full()
 
 	assert_float((_end() - mark.global_position).slide(Vector3.UP).length()).is_less(0.6)
+	# Walking round it doesn't push the throw off.
+	_runner.simulate_action_press("move_left")
+	await physics_ticks(_runner, 30)
+	assert_float((_end() - mark.global_position).slide(Vector3.UP).length()).is_less(0.6)
+	_runner.simulate_action_release("move_left")
 	_thrower.player.lock_target = null
 
 

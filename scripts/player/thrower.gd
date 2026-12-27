@@ -191,12 +191,15 @@ func speed() -> Vector3:
 	var way: Vector3 = _way()
 	var angle: float = deg_to_rad(FEEL.toss_degrees)
 	var pace: float = minf(FEEL.toss_speed, heft.speed)
+	var carry: Vector3 = _carry
 	if is_sighted():
 		angle = FEEL.angle(what, player.camera_rig.pitch)
 		pace = lerpf(pace, heft.speed, power())
 		if is_instance_valid(player.lock_target):
 			pace = minf(pace, _pace_to(player.lock_target.global_position, angle, what))
-	return (way * cos(angle) + Vector3.UP * sin(angle)) * pace + _carry
+			# Aimed at the target, so their own movement is allowed for.
+			carry = Vector3.ZERO
+	return (way * cos(angle) + Vector3.UP * sin(angle)) * pace + carry
 
 
 ## Where what's in hand would go if it were let go now, a point for each physics tick.
