@@ -23,12 +23,16 @@ const COLOUR: Color = Color(1.0, 0.72, 0.36)
 ## How near they are clearly fish, and for how long they must be looked at, in seconds.
 const SEEN_FROM: float = 19.0
 const LOOKED_AT: float = 1.5
+## How far off Clem notices the light coming, in metres.
+const CLEM_SEES: float = 26.0
 ## The gulls' roost, this much further out than their day's round, in metres.
 const ROOST: float = 120.0
 const SOUNDS: Array[NodePath] = [^"SoundBed/Gulls", ^"SoundBed/DistantGulls",
 	^"SoundBed/CottageLife"]
+## How much of the painted wind is left in the dark, where white lines shout.
+const NIGHT_WIND: float = 0.12
 const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
-const JETTY_WORDS: String = "Look down there. Lantern fish."
+const JETTY_WORDS: String = "See that? There’s a light under the water."
 
 var is_risen: bool = false
 
@@ -43,6 +47,7 @@ var _glow: float = 0.0
 var _gulls: Dictionary[Gull, float] = {}
 var _flocks: Array[Node3D] = []
 var _bees: Array[Node3D] = []
+var _wind: Dictionary[WindStreaks, float] = {}
 var _by_day: Array[Node] = []
 var _crickets: Array[BedShot] = []
 var _looked: float = 0.0
@@ -78,6 +83,8 @@ func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
 			_flocks.append(node as Node3D)
 		elif node is BeeLine or node is BeeSwarm:
 			_bees.append(node as Node3D)
+		elif node is WindStreaks:
+			_wind[node as WindStreaks] = (node as WindStreaks).opacity
 	for path: NodePath in SOUNDS:
 		_by_day.append(world.get_node(path))
 	_place_crickets(world)
@@ -108,11 +115,13 @@ func show_now() -> void:
 		flock.visible = night < 0.5
 	for bees: Node3D in _bees:
 		_send_home(bees, night > 0.3)
+	for wind: WindStreaks in _wind:
+		wind.opacity = _wind[wind] * lerpf(1.0, NIGHT_WIND, night)
 	for sound: Node in _by_day:
 		sound.set_process(night < 0.6)
 	for cricket: BedShot in _crickets:
 		cricket.set_process(night > 0.6)
-	_raise(_sky.lamps > 0.6)
+	_raise(_sky.lamps > 0.15)
 
 
 # The sea can show one warm patch and the water one lamp, and the drowned lanterns have them. At
@@ -168,10 +177,10 @@ func _look_out(delta: float) -> void:
 
 
 func _let_clem_point(player: Vector3) -> void:
-	if _has_pointed or not _village.is_about(RowingMate.WHO) or _shoal.centre.distance_to(UP) > 6.0:
+	if _has_pointed or not _village.is_about(RowingMate.WHO) or _shoal.centre.y < SHALLOW:
 		return
 	var clem: Crewmate = _village.residents[RowingMate.WHO].body
-	if clem.global_position.distance_to(_shoal.centre) < SEEN_FROM \
+	if clem.global_position.distance_to(_shoal.centre) < CLEM_SEES \
 			and clem.global_position.distance_to(player) < 5.0 and not clem.head.is_busy():
 		_has_pointed = true
 		clem.head.say_now(JETTY_WORDS)

@@ -1,0 +1,59 @@
+# A whole day at home: integration and hand-off note
+
+One clock, a sky for every hour, and a village with a timetable, for First Voyage only. The campaign's `GameClock`, its scenes and its saves are not used or changed.
+
+**Start it:** `C:\Godot\godot.exe --path . res://scenes/prototype/first_voyage/island.tscn`. In a debug build **Page Down** goes on to the next hour.
+
+## The pieces
+
+| Script | Job |
+|---|---|
+| `voyage_days.gd` | Owns the rest. The only thing `island.gd` talks to. |
+| `voyage_clock.gd` | The one clock. 30 real minutes a day (`real_minutes_per_day`). |
+| `voyage_sky.gd`, `sky_day.gd`, `sky_hour.gd` | Light, sea and reef for each hour, from `data/first_voyage/days/sky_day.tres`. That file is painted by `tools/first_voyage/paint_the_day.py`: change the recipe, not the file. |
+| `day_lamps.gd`, `day_life.gd` | Lamps, sunbeams, smoke, windows; gulls, bees, crickets, lantern fish. |
+| `village_day.gd`, `day_plan.gd`, `day_block.gd`, `day_door.gd`, `day_paths.gd`, `day_bell.gd` | The timetable (`scenes/prototype/first_voyage/days/village_day.tscn`), doors, footpaths, bells. |
+| `rowing_mate.gd` | When Clem belongs to the boat, and when to their own day. |
+| `day_rest.gd`, `rest_spot.gd` | Sleeping and waiting. |
+| `day_story.gd` | Lending the day to the story and having it back. |
+| `day_pages.gd` | Journal pages. |
+
+## For the economy (`1154-the-shelf`)
+
+- `island.days.clock` is the `VoyageClock`: `day()`, `morning_day()`, `minutes()`, `part()`, `says()`, `wait_until(minute)`.
+- `morning_came(day)` is told once for every morning crossed, however far a wait goes. `day_rolled(day)` is the same for midnight. Loading tells nobody.
+- Jo is in: `island.days.village.is_at_work(&"Jo")`. Jo gets to the counter about 08:00 and leaves at 19:15.
+- The save section is `"clock"`: `total`, `pending`, `clem_along`, `pages`. `logbook.gd` has the same `sections` code as your branch.
+- **Two owners of Clem.** Your `home.clem` and the timetable both place Clem. Call `days.village.lend(&"Clem")` before you stand Clem at the hut, and `give_back(&"Clem")` after. Don't use `_clem_ashore()`: it is gone.
+- Both branches change `_action`, `_use`, `_save`, `_load_checkpoint` in `island.gd`, and `_greet` in `supplies.gd`. Expect to merge those by hand.
+- Journal: ours are separate pages, turned with left and right, after the voyage's own page.
+
+## For the new hut and landing (`1154-hut`)
+
+Everything that depends on where they are is a marker in `village_day.tscn`:
+
+- `Rest/HutBed` (where you wake; its -Z is the way you look), `Rest/HutPorchLight`, `Rest/Cove`, `Rest/JettyEnd`, `Rest/GullsRest`.
+- `Clem/Boat`, `Clem/Lunch`, `Clem/BoatAgain`: where Clem works. `Links`: the way down to the cove.
+- `rowing_mate.gd` has `AT_THE_COVE` and `ON_THE_JETTY`, worked out from `DayRowing`'s own points.
+
+## For the story
+
+```gdscript
+island.days.story.offer(&"returners")               # may be chosen now. Kept in the save. Never starts itself
+island.days.story.begin(&"returners", 19 * 60, [&"Clem", &"Bea"])   # clock stops, that light, those people lent
+island.days.story.finish()                           # the day goes on from where it was
+island.days.story.finish(21 * 60)                    # or from nine at night, if hours went by
+```
+
+`finish(minute)` puts the village where it should be at once, so call it behind a cut or a fade. It has only been tested with a stand-in: nothing in the story uses it yet.
+
+## Edits to shared files
+
+- `island.gd`: `VoyageSky.prepare(world)` before the world starts, `days` set up after `supplies`; Clem and Tom are no longer switched off or pinned; `_clem_ashore()` and `_ground()` removed; resting, the page turning and the save section added; Clem's lines are only Clem's when Clem is there.
+- `logbook.gd`: `sections`. `field_notes.gd`: `read_pages`, `turn`, the date. `supplies.gd`: Tom isn't pinned to the pot, and it works without Tom.
+
+## Rules it keeps
+
+- Late is never hurried. Somebody held up goes from where they are to what they should be doing by now; what they missed is missed.
+- Nobody walks off in the middle of a line or with something in their hands (they put it down after 90 seconds at most).
+- Clem comes rowing only if within 9 m when you take the oars. Otherwise you go alone. Left on Gull's Rest, Clem rows home once you can't see it, or while you sleep.
