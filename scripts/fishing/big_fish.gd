@@ -125,6 +125,11 @@ func get_away() -> void:
 	state = State.BOLTING
 	_left = BOLT_SECONDS
 	_from = player.global_position
+	# It swims on from how the chain had it: only its body still has to roll level and sink.
+	var held: Transform3D = _body.global_transform
+	_going = Shoal._flat(-global_basis.z).normalized() * CRUISE
+	lie(_place(global_position), _going if _going.length() > 0.05 else way_out(), 0.0)
+	_body.global_transform = held
 
 
 func land() -> void:
@@ -205,7 +210,7 @@ func _swim(goal: Vector3, pace: float, turns: float, delta: float) -> void:
 	_going = _going.lerp(wanted, 1.0 - exp(-turns * delta))
 	global_position = _place(global_position + _going * delta)
 	if _going.length() > 0.05:
-		lie(global_position, _going, 0.0)
+		lie(global_position, turned(_going, delta), 0.0)
 
 
 func _feed(delta: float) -> void:

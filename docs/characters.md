@@ -205,6 +205,21 @@ The Cast browser keeps these apart, and so should you:
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
 
+### Blinks that scowl, and mouths that tear (#1006)
+Look at a new face half shut, shut and speaking, close up. Then ask the numbers:
+
+```
+python tools/character/face_shapes.py check NAME [NAME ...]
+python tools/character/face_shapes.py mend NAME OUT.glb [--lash=MM --brow=MM]
+```
+
+- `check` finds a blink that drags the eyebrows down, a shape with points missing (Godot
+  ignores it without a word, which is why Vale never blinked) and a mouth's inside thrown forward.
+- `mend` refuses a file that is already there, under any name. It finds the lash and the brow in the paint.
+  Pale brows or a heavy lash can fool it: give both heights, in millimetres above the middle of
+  the eye (Vale needed 5 and 11, Fern 15 and 25).
+- **Numbers don't pass a face.** `check` has called a smeared lid sound: photograph it.
+
 ## Animating a character (#426)
 
 A new body clip for an approved character (the bell ringer pulling his rope, the fisherman mending nets) goes through `tools/character/clip.py`, the same way a body goes through `character.py`: a numbered candidate, checks, a sheet to look at, then approval. The step-by-step is the `animation-artist` skill. It is a sibling of `character.py` and uses its helpers (paths, hashing, `Stop`), because a clip belongs to an approved character and shares its store and its cast file.
@@ -276,6 +291,26 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
 
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
+
+## Nell the otter, a candidate (#1146)
+
+`data/characters/cast/nell_otter.tres` is Nell as an elderly otter in a headscarf, beside human Nell and
+not in place of her. **Try her on:** in the console, `look nell nell_otter`, then load the scene again
+(`look nell` puts human Nell back). She plays every clip human Nell does.
+
+- **Her parts** are built by `tools/character/nell_otter/part.py` (`head`, `trim`, `scarf`, `limbs`, `dress`) and put
+  together by `together.py`, the same way as human Nell's. The lids, lips and seven face shapes are human
+  Nell's machinery with an otter's skull under it; her trousers, boots, kitchen clothes and raincoat are human Nell's own.
+- **Fur, linen, eyes, whiskers and brass** come from `FurredStyle` (`data/art/styles/nell_otter.tres`), which
+  picks a shader by the first word of a material's name (`Fur head`, `Cloth scarf`) and its maps by the second.
+  Another furred person needs a model named this way and their own maps, and no new code.
+- **The scarf's loose ends** hang on bones made with the model. A `HairChain` with `bones_called` swings them
+  like hair: wind, shelter, wet and all. `hair_rests_on` in the cast file (or in an outfit, for a raincoat's hood)
+  lists the balls that keep them out of the neck, shoulders and collar.
+- **Ears and whiskers** move by `CreatureDetail`: the ears follow the mood, the whiskers trail a turning head.
+  It also drops layers of the coat as the camera draws back.
+- **Sleeves over fur:** an outfit's `sleeve_end` says how far along the arm its sleeves reach, so the fur lies flat
+  and shaded inside them. A new outfit for her needs it, or fur stands out through the cloth.
 
 ## Jo, modelled from code
 

@@ -7,6 +7,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -52,6 +53,15 @@ class Glitches(unittest.TestCase):
     def test_a_fast_strike_that_builds_up_is_no_glitch(self):
         path = np.cumsum([0] * 20 + [10, 28, 45, 28, 10] + [0] * 40)
         self.assertNotIn("jump", kinds(clip({"RightUpperArm": lambda f: path[f]})))
+
+    def test_an_arm_thrown_right_round_among_fast_frames_is_a_whip(self):
+        def swung(steps):
+            turn = np.radians(np.cumsum([0] * 20 + steps + [0] * (40 - len(steps))))
+            at = np.zeros((60, len(BONES), 3))
+            at[:, BONES.index("RightHand")] = np.stack([np.sin(turn), np.cos(turn), 0 * turn], axis=1) * .25
+            return [n["bone"] for n in M.whips(clip({}, at=at))]
+        self.assertEqual(swung([60, 120, 60]), ["RightLowerArm"])
+        self.assertEqual(swung([20, 60, 80, 60, 20]), [])
 
     def test_a_joint_that_flips_in_one_frame_fails(self):
         found = M.jumps(clip({"RightLowerLeg": lambda f: 0 if f < 30 else 90}))
@@ -281,6 +291,19 @@ class Feet(unittest.TestCase):
         up = eased(3, 20, 1.0)
         self.assertNotIn("sinks", self.leg(lambda f: (0, 0.1 + up(f), 0), lambda f: (0, 0.02 + up(f), 0.15)))
 
+    def test_a_foot_held_up_on_nothing_is_told(self):
+        up = eased(5, 15, 0.08)
+        self.assertIn("hovers", self.leg(lambda f: (0, 0.1 + up(f), 0), lambda f: (0, 0.02 + up(f), 0.15)))
+
+    def test_a_step_and_a_heel_off_the_floor_are_not_hovering(self):
+        step = lambda f: 0.08 * math.sin(math.pi * min(max((f - 20) / 18, 0), 1))
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.1 + step(f), 0), lambda f: (0, 0.02 + step(f), 0.15)))
+        heel = eased(5, 15, 0.08)
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.1 + heel(f), 0), lambda f: (0, 0.02, 0.15)))
+
+    def test_a_foot_that_starts_on_a_stool_is_not_hovering(self):
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.5, 0), lambda f: (0, 0.42, 0.15)))
+
     def test_a_heel_that_lifts_on_a_stiff_boot_is_told(self):
         lift = lambda f: (0, 0.1 + eased(10, 30, 0.1)(f), 0)
         self.assertIn("stiff toes", self.leg(lift, lambda f: (0, 0.02, 0.15)))
@@ -365,6 +388,17 @@ class ArmRoom(unittest.TestCase):
     def test_full_hands_and_clips_made_for_this_body_are_left_alone(self):
         import arm_room
         self.assertEqual(arm_room.free_clips(self.CAST), ["Walk"])
+
+    def test_a_clip_read_by_another_skeletons_bones_is_told(self):
+        said = json.dumps({"nodes": [{"name": n} for n in ("Hips", "Spine02", "LeftArm", "RightArm", "LeftFoot")]}).encode()
+        with tempfile.TemporaryDirectory() as folder:
+            glb = os.path.join(folder, "Call.glb")
+            with open(glb, "wb") as f:
+                f.write(struct.pack("<5I", 0x46546C67, 2, 20 + len(said), len(said), 0x4E4F534A) + said)
+            for hips, wrong in (("Hips", []), ("pelvis", ["Hips"])):
+                with open(glb + ".import", "w", encoding="utf-8") as f:
+                    f.write('"bone_map/Hips":&"%s","bone_map/Spine":&"Spine02","bone_map/Jaw":&""' % hips)
+                self.assertEqual(M.other_bones(glb), wrong)
 
     def test_a_point_in_the_body_is_told_from_one_beside_it(self):
         import arm_room
