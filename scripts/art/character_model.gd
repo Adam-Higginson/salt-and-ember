@@ -3315,6 +3315,13 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 			if library.has_animation(move):
 				arms_from_standing(library.get_animation(move), library.get_animation(&"Idle"),
 						LEFT_ARM_OUT[move], RIGHT_ARM_OUT[move])
+		# And what starts from standing starts from the arm that was opened for standing.
+		for move: StringName in library.get_animation_list():
+			if move.begins_with("React_") or move in FROM_STANDING:
+				var clip: Animation = library.get_animation(move)
+				var leaves: float = 0.2 if move.begins_with("React_") else 0.45
+				var out: Vector4 = Vector4(0.0, leaves, clip.length - 0.4, clip.length)
+				arms_from_standing(clip, library.get_animation(&"Idle"), out, out)
 	return library
 
 
