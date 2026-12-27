@@ -16,4 +16,5 @@ step = 5.5
 animation = &"Sword_Heavy_Combo"
 animation_from = 2.2
 animation_length = 0.6
+recovery_animation = &"Sword_Heavy_Rec"
 sound = &"SwingHeavy"
