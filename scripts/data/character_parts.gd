@@ -77,11 +77,19 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 ## How far apart the ankles are when seated, in metres. The seated clips were made with the
 ## feet twice as wide as the knees. Zero leaves them as they were made.
 @export_range(0.0, 0.4, 0.01) var seated_feet: float = 0.0
+## How much further in the left and the right hand's fingers go in every clip not made for this body,
+## in degrees at the knuckle: a hand modelled with its fingers bent back is stiff in all of them.
+@export var fingers_in: Vector2 = Vector2.ZERO
 ## The finger shape in data/art/player_layers.tres that closes this body's hand on the knife.
 ## A shape made on one hand puts another's thumb through its fingers.
 @export var knife_hand: StringName = &"knife"
 ## How far the knife's handle lies from the usual place in the palm, in the hand's own space.
 @export var knife_seat: Vector3 = Vector3.ZERO
+## The finger shape for the same knife at a chopping board, held as a cook does: slantwise
+## across the palm (tools/anim/board_grip.py). Empty keeps the old lighter pinch.
+@export var board_hand: StringName = &""
+## Where the middle of the handle lies then, in the hand's own space.
+@export var board_palm: Vector3 = Vector3.ZERO
 ## The same for the other hand and the handle of a pan: fingers across its face, thumb behind.
 @export var pan_hand: StringName = &"pan"
 @export var pan_seat: Vector3 = Vector3.ZERO

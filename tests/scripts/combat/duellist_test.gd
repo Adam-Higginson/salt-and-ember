@@ -655,8 +655,11 @@ func test_with_an_ending_you_stay_down_unhurt_until_stood_up() -> void:
 	assert_bool(duellist.is_busy()).is_true()
 	assert_bool(player.controls_enabled).is_false()
 	assert_float(player.global_position.length()).is_less(1.0)
+	var body: CharacterModel = player.get_node("Model/Character") as CharacterModel
+	assert_bool(body.eyes_shut).is_true()
 
 	duellist.stand_up()
+	assert_bool(body.eyes_shut).is_false()
 	assert_bool(duellist.is_down).is_false()
 	assert_bool(player.controls_enabled).is_true()
 	assert_int(duellist.hearts.halves).is_equal(6)

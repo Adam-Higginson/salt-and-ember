@@ -10,6 +10,7 @@ clothing_fit = 2
 idle_left_arm = Vector3(24, 7, 27)
 idle_right_arm = Vector3(25, 5, 20)
 idle_turn = Vector2(4, -1)
+fingers_in = Vector2(0, 14)
 fern_mouth = true
 eye_centres = Vector4(-33, 1266, 38, 1266)
 eye_shape = Vector4(16, 10.7, -0.04, 10.8)
@@ -39,7 +40,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Flinch.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Duck.glb",
-&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit_closest.glb",
 &"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({

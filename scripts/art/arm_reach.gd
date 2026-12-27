@@ -113,6 +113,9 @@ var target: Vector3 = Vector3.ZERO
 ## denotes the wrist itself, since the palm no longer follows the forearm.
 var wrist_basis: Basis = Basis.IDENTITY
 var orient_wrist: bool = false
+## How much of that wrist's twist the forearm takes, from 0 to 1. A real one takes nearly all of
+## it: with none, the skin wrings at the wrist when the hand is turned far from the forearm's own way.
+var forearm_twist: float = 0.0
 ## Which way the palm faces with [member palm_down], in the world: down, on
 ## top of a bar, unless what it holds hangs some other way.
 var palm_facing: Vector3 = Vector3.DOWN
@@ -149,6 +152,9 @@ func _process_modification() -> void:
 		if wrist >= 0:
 			var pose: Transform3D = skeleton.get_bone_global_pose(wrist)
 			var local: Basis = skeleton.global_basis.orthonormalized().inverse() * wrist_basis
+			if forearm_twist > 0.0:
+				twist_forearm(skeleton, upper_bone, lower_bone, wrist, local, forearm_twist * amount)
+				pose = skeleton.get_bone_global_pose(wrist)
 			pose.basis = pose.basis.orthonormalized().slerp(local, amount)
 			skeleton.set_bone_global_pose(wrist, pose)
 	if grip > 0.0 and not hold_shape.is_empty():
@@ -400,6 +406,36 @@ static func turn_palm(skeleton: Skeleton3D, lower: StringName, hand: StringName,
 		above = skeleton.get_bone_global_pose(parent_index).basis
 	skeleton.set_bone_pose_rotation(hand_index,
 			(above.inverse() * turned).orthonormalized().get_rotation_quaternion())
+
+
+## Turns the forearm ([param lower]) about its own length by [param share] of the twist between
+## it and the hand ([param hand_index]) lying as [param hand_to], in [param skeleton]'s space, and
+## the upper arm ([param upper]) half as far, so the elbow doesn't wring instead.
+static func twist_forearm(skeleton: Skeleton3D, upper: StringName, lower: StringName,
+		hand_index: int, hand_to: Basis, share: float) -> void:
+	var upper_index: int = skeleton.find_bone(upper)
+	var lower_index: int = skeleton.find_bone(lower)
+	if upper_index < 0 or lower_index < 0:
+		return
+	var arm: Transform3D = skeleton.get_bone_global_pose(lower_index)
+	var along: Vector3 = skeleton.get_bone_global_pose(hand_index).origin - arm.origin
+	if along.is_zero_approx():
+		return
+	along = along.normalized()
+	# How the hand would lie on this forearm with the wrist at rest.
+	var straight: Basis = arm.basis.orthonormalized() \
+			* skeleton.get_bone_global_rest(lower_index).basis.orthonormalized().inverse() \
+			* skeleton.get_bone_global_rest(hand_index).basis.orthonormalized()
+	var turn: Quaternion = (hand_to.orthonormalized() * straight.inverse()).get_rotation_quaternion()
+	# Turned in from the arm's own way, a right hand on a knife goes most of the way round one way
+	# only: the angle starts again on the side no hand gets to, or it would flick over.
+	var twist: float = wrapf(2.0 * atan2(Vector3(turn.x, turn.y, turn.z).dot(along), turn.w),
+			-PI * 0.5, PI * 1.5) * share
+	var shoulder: Transform3D = skeleton.get_bone_global_pose(upper_index)
+	shoulder.basis = Basis((arm.origin - shoulder.origin).normalized(), twist * 0.5) * shoulder.basis
+	skeleton.set_bone_global_pose(upper_index, shoulder)
+	arm.basis = Basis(along, twist) * arm.basis
+	skeleton.set_bone_global_pose(lower_index, arm)
 
 
 ## Turns [param bone] so that the joint of [param tip] (a child of it) lies

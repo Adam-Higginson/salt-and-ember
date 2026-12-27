@@ -7,6 +7,7 @@
     Dip_Rim        the pan over the rim of a chest-high barrel, a hand braced on it (once)
     Pour_Out       the pan held out and turned over, to pour what's in it away (once)
     Dip_Tub, Pour_Tub  the same two over a tub no higher than their hips (once)
+    Heave_Lid      down to a chest's lid, both hands under its lip, and up and over with it (once)
     Flare_Flinch   a great flame catches in front of you: back a step, arm up, then awe (once)
     Lurch_To_Him   a step and a hand out to someone who is falling (once)
     Reach_Use      one hand out to a door, a latch or a log (once)
@@ -185,7 +186,114 @@ CLIPS["Dip_Tub"] = lowered(CLIPS["Dip_Rim"], 0.27, 13)
 CLIPS["Pour_Tub"] = lowered(CLIPS["Pour_Out"], 0.24, 12)
 
 
-def pose_at(keys, t, late=LATE):
+def lying(side, fingers, palm):
+    """How a hand lies with its fingers and its palm facing those ways. Side 1 is the left hand."""
+    def frame(ahead, faces):
+        ahead = Vector(ahead).normalized()
+        across = ahead.cross(Vector(faces)).normalized()
+        return Matrix((ahead, across.cross(ahead), across)).transposed()
+
+    return (frame(fingers, palm) @ frame((side, 0, 0), (0, 0, -1)).transposed()).to_quaternion()
+
+
+# A treasure chest as whoever opens it meets it, and how its lid goes (TreasureChest.swing_open, ChestCues):
+# the hinge, how far the lip is from it, when the lid starts, how long it takes and how far it swings.
+HINGE, LIP, STARTS, SWINGS, OPENS = (-1.194, 0.397), 0.684, 0.72, 1.05, math.radians(105)
+
+
+def lid_at(t):
+    """How far open the lid is at a moment, in radians: the catch gives, then it swings."""
+    gone = min(1.0, max(0.0, (t - STARTS) / SWINGS))
+    if gone < 0.22:
+        return OPENS * 0.065 * gone / 0.22
+    return OPENS * (0.065 + 0.935 * (1 - math.cos(math.pi * (gone - 0.22) / 0.78)) / 2)
+
+
+def on_the_lip(t):
+    """Both hands under the lip: the fingertips at the seam until it gives, then the whole hand."""
+    angle = lid_at(t)
+    lip = Vector((0, HINGE[0] + LIP * math.cos(angle), HINGE[1] + LIP * math.sin(angle)))
+    # Tipped down a little further than the lid lies: a relaxed hand's fingers curl up, on to it.
+    ahead, up = Vector((0, -math.cos(angle), -math.sin(angle))), Vector((0, -math.sin(angle), math.cos(angle)))
+    tipped = angle + math.radians(12)
+    palm = Vector((0, -math.sin(tipped), math.cos(tipped)))
+    under = Vector((0, -math.cos(tipped), -math.sin(tipped)))
+    share = min(1.0, angle / math.radians(50))
+    out = math.radians(12 + 48 * share)
+    slid = min(1.0, max(0.0, (angle - 0.05) / 0.12))
+    pose = {}
+    for side, s in (("l", 1), ("r", -1)):
+        fingers = under * math.cos(out) + Vector((s * math.sin(out), 0, 0))
+        # The wrist is short of the lip and below it, so the fingers curl up under it.
+        at = lip + Vector((s * 0.20, 0, 0)) - ahead * (0.085 - 0.06 * slid) - up * 0.028
+        pose[side + "a"], pose[side + "f"], pose[side + "b"] = tuple(at), tuple(fingers), tuple(palm)
+    return pose
+
+
+def open_hands(place, fingers, palm):
+    """Both hands the same, one the other's mirror."""
+    x, y, z = place
+    pose = dict(la=place, ra=(-x, y, z), lf=fingers, lb=palm)
+    return dict(pose, rf=(-fingers[0],) + fingers[1:], rb=(-palm[0],) + palm[1:])
+
+
+CLIPS["Heave_Lid"] = [
+    (0.0, dict(STAND, heel=0, **open_hands((0.205, -0.045, 0.76), (0.10, -0.25, -1), (-1, 0, -0.1)))),
+    (0.16, dict(heel=0, bend=7, nod=12, hips=(-0.015, 0.0, -0.03), lt=(0.10, -0.02, 0.165))),
+    (0.30, dict(open_hands((0.22, -0.22, 0.70), (0.08, -1, -0.6), (-0.7, -0.3, 0.5)), lt=(0.115, -0.17, 0.205),
+                bend=18, tip=8, hips=(-0.01, -0.07, -0.10))),
+    (0.44, dict(heel=18, lt=(0.125, -0.26, 0.121), bend=29, tip=15, nod=2, hips=(0, -0.16, -0.21))),
+    (0.62, dict(on_the_lip(0.62), heel=44, bend=42, tip=26, nod=-22, hips=(0, -0.225, -0.30))),
+    (0.72, dict(on_the_lip(0.72), bend=43, tip=27, hips=(0, -0.21, -0.315))),
+    (0.84, dict(on_the_lip(0.84), bend=42, hips=(0, -0.215, -0.30))),
+    (0.95, dict(on_the_lip(0.95), bend=40, tip=26, nod=-18, hips=(0, -0.24, -0.265))),
+    (1.05, dict(on_the_lip(1.05), hips=(0, -0.26, -0.22))),
+    (1.14, dict(on_the_lip(1.14), bend=34, tip=22, hips=(0, -0.27, -0.155))),
+    (1.23, dict(on_the_lip(1.23), heel=44, bend=29, tip=18, nod=-8, hips=(0, -0.285, -0.085))),
+    (1.31, dict(on_the_lip(1.31), bend=24, tip=15, hips=(0, -0.31, -0.045), lp=STAND["lp"], rp=STAND["rp"])),
+    (1.42, dict(open_hands((0.25, -0.60, 0.99), (0.55, -0.3, 0.8), (0.1, -1, 0.2)), heel=30, bend=13, tip=8, nod=3,
+                hips=(0, -0.25, -0.025), lp=(1, 0.5, -0.7), rp=(-1, 0.5, -0.7))),
+    (1.62, dict(open_hands((0.27, -0.33, 0.93), (0.35, -0.8, 0.5), (-0.35, -0.5, 0.3)), heel=0, ra=(-0.25, -0.37, 0.88),
+                bend=2, tip=0, nod=10, hips=(0, -0.10, -0.03))),
+    (1.80, dict(lt=(0.115, -0.12, 0.20), hips=(-0.012, -0.045, -0.015), nod=16, ra=(-0.26, -0.29, 0.85),
+                lp=(1, 0.5, -0.7), rp=(-1, 0.5, -0.7))),
+    (1.96, dict(open_hands((0.235, -0.16, 0.80), (0.12, -0.7, -0.7), (-0.9, -0.1, 0.0)), ra=(-0.225, -0.19, 0.79),
+                lt=(0.10, 0.0, 0.121), bend=4, nod=18)),
+    (2.2, dict(open_hands((0.205, -0.045, 0.76), (0.10, -0.25, -1), (-1, 0, -0.1)), heel=0,
+               bend=2, nod=14, hips=(0, 0, -0.012), lp=STAND["lp"], rp=STAND["rp"]))]
+
+
+# The frying pan punched up between them and a blow (Duellist.raise_pan). In a duel it stands up out of the left fist
+# past the thumb, its base facing the way the fingers go: so the fist goes forward, thumb up, and tips it in to cover
+# the face. It has to be there in a tenth of a second, and is seen for four.
+CLIPS["Raise_Pan"] = [
+    (0.0, dict(STAND, la=(0.17, -0.22, 0.79), lf=(0.05, -1, 0.1), lb=(-1, 0, -0.3), lp=(1, 0.5, -0.8),
+               ra=(-0.305, 0.06, 0.82), rf=(-0.1, -0.9, -0.5), rb=(1, 0, -0.1), rp=(-0.8, 1, -0.2),
+               lt=(0.115, -0.15, 0.121), rt=(-0.12, 0.09, 0.135),
+               bend=9, tip=3, twist=-6, turn=5, nod=2, hips=(0, -0.01, -0.05))),
+    (0.09, dict(la=(0.07, -0.385, 0.80), lb=(-1, 0, -0.38), ra=(-0.31, 0.07, 0.83), bend=13, tip=7, twist=-20, turn=17,
+                nod=-5, hips=(0.01, -0.06, -0.05))),
+    (0.20, dict(la=(0.075, -0.35, 0.785), bend=14, twist=-17, turn=14, hips=(0.005, -0.045, -0.055))),
+    (0.7, dict(la=(0.08, -0.345, 0.775), hips=(0.005, -0.043, -0.06)))]
+
+
+# The twins' knees and wrists don't rest quite straight, as the skeleton's do. It shows in a deep crouch, where a
+# boot made for straight ones hangs 5 cm off the floor, so a clip that goes that low is made on their own.
+TRUE_JOINTS = {"Heave_Lid"}
+
+
+def true_joints():
+    for side in ("Left", "Right"):
+        for upper, lower, by in (("UpLeg", "Leg", (0, -0.037, 0)), ("ForeArm", "Hand", (0, -0.007, 0.022))):
+            parent, head, tail = G.BONES[side + upper]
+            joint = tuple(Vector(tail) + Vector(by))
+            G.BONES[side + upper] = (parent, head, joint)
+            parent, _, end = G.BONES[side + lower]
+            end = end if upper == "UpLeg" else tuple(Vector(end) + Vector(by))
+            G.BONES[side + lower] = (parent, joint, end)
+
+
+def pose_at(keys, t, late=LATE, turned=None):
     """Every number of a pose at a moment, passing smoothly through each key that has it."""
     full, whole = [], {}
     for at, change in keys:
@@ -200,6 +308,13 @@ def pose_at(keys, t, late=LATE):
         got = C.along(line, max(0.0, t - behind))
         said[name] = got if many else got[0]
     goals = {limb: Vector(said[limb]) for limb in ("la", "ra", "lt", "rt")}
+    foot = Vector((-0.13, -0.8, -0.55)).normalized()
+    if "heel" in said:
+        # The back foot goes up on its toes about the ball, which stays where it is on the floor.
+        long = (Vector(G.BONES["RightFoot"][2]) - Vector(G.BONES["RightFoot"][1])).length
+        raised = Quaternion((1, 0, 0), math.radians(said["heel"])) @ foot
+        goals["rt"] += (foot - raised) * long
+        foot = raised
     poles = {"la": Vector(said["lp"]), "ra": Vector(said["rp"]), "lt": Vector((0.25, -1, 0.1)), "rt": Vector((-0.25, -1, 0.1))}
     # A breath, or a held pose is a photograph.
     body = {k: said[k] for k in ("bend", "lean", "twist", "tip", "nod", "turn", "loll")}
@@ -208,23 +323,35 @@ def pose_at(keys, t, late=LATE):
     way, _ = G.solve(pose)
     if "pan" in said:
         pose["held"] = holding(*said["pan"], said["fist"])
+    if "lb" in said:
+        pose["held"] = lying(1, said["lf"], said["lb"])
+        pose["held_right"] = lying(-1, said["rf"], said["rb"])
+        # How far round each arm was, a frame ago.
+        pose["turned"] = turned if turned is not None else {}
     chest, hips = way["Spine"].inverted(), way["Hips"].inverted()
     for side in "lr":
         pose[side + "h"] = tuple(chest @ Vector(said[side + "h"]).normalized())
         # On your toes when the ankle is off the floor.
         up = min(max((said[side + "t"][2] - 0.121) * 8.0, 0.0), 0.9)
         pose[side + "o"] = tuple(hips @ Vector((0.13 if side == "l" else -0.13, -0.8, -0.55 - up)).normalized())
+    if "heel" in said:
+        pose["ro"] = tuple(hips @ foot)
     return pose
 
 
 def make(name, out):
     keys = CLIPS[name]
     length = round(keys[-1][0] * G.FPS)
+    straight = dict(G.BONES)
+    if name in TRUE_JOINTS:
+        true_joints()
     rig = G.build_rig()
     rig.animation_data_create()
     rig.animation_data.action = bpy.data.actions.new(name)
+    turned = {}
     for frame in range(length + 1):
-        G.key(rig, frame, pose_at(keys, min(frame / G.FPS, keys[-1][0]), dict(LATE, **FREE_ARM.get(name, {}))))
+        pose = pose_at(keys, min(frame / G.FPS, keys[-1][0]), dict(LATE, **FREE_ARM.get(name, {})), turned)
+        G.key(rig, frame, pose, settled="heel" in keys[0][1])
     for bone in rig.pose.bones:
         if "last" in bone:
             del bone["last"]
@@ -234,6 +361,7 @@ def make(name, out):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True,
                               export_frame_range=True, export_force_sampling=True,
                               export_animation_mode="ACTIONS", export_yup=True)
+    G.BONES.update(straight)
     print("CLIP", name, length, "frames", path)
 
 

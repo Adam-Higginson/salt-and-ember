@@ -68,7 +68,11 @@ const GROUP: StringName = &"duellist"
 ## A node in this group is where a defeat puts the player back.
 const LANDING_GROUP: StringName = &"landing"
 ## The clip of going down.
-const FALL: StringName = &"Death01"
+const FALL: StringName = &"Go_Down"
+## The fall of anyone who has no clip of their own for it.
+const PLAIN_FALL: StringName = &"Death01"
+## How long after the last blow their eyes shut: as their head comes to rest.
+const EYES_SHUT_AFTER: float = 0.95
 const FLOORED: StringName = &"Hit_Knockback"
 ## The item that parries.
 const PAN_ID: StringName = Toolbar.PAN_ID
@@ -575,7 +579,10 @@ func _fall() -> void:
 	if _character != null:
 		# Thrown, you land flat and stay there.
 		if not (was_thrown and _character.direct(FLOORED, &"hold")):
-			_character.direct(FALL, &"hold")
+			_character.direct(FALL if _character.clip_length(FALL) > 0.0 else PLAIN_FALL, &"hold")
+		var closing: Tween = create_tween()
+		closing.tween_interval(EYES_SHUT_AFTER)
+		closing.tween_callback(func() -> void: _character.eyes_shut = _down)
 	beaten.emit()
 
 
@@ -586,6 +593,7 @@ func stand_up() -> void:
 		_down = false
 		_player.controls_enabled = true
 		if _character != null:
+			_character.eyes_shut = false
 			_character.release_pose()
 	if _retry_duel.is_valid():
 		hearts.refill()
@@ -740,11 +748,11 @@ func _fit_handles() -> void:
 		_pan.transform = _pan_in_hand()
 
 
-## Roll the handle in the fingers for a level cutting edge with a relaxed wrist.
-func board_grip(turn: Basis) -> void:
+## Roll the handle in the fingers for a level cutting edge with a relaxed wrist, its middle at
+## [param pivot] in the hand.
+func board_grip(turn: Basis, pivot: Vector3) -> void:
 	if not _in_hands:
 		return
-	var pivot: Vector3 = _character.palm_contact(false)
 	if pivot.is_zero_approx():
 		pivot = Vector3(-0.006, 0.107, 0.0)
 	var offset: Vector3 = knife_grip.origin - Vector3(-0.006, 0.107, 0.0)

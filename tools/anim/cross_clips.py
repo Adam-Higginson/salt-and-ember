@@ -16,7 +16,8 @@ oars' grips and ends, the oarlocks and the braces are, all in the skeleton's own
                          shot ends at 6.4 s, before it is seen)
     Lamp_Wave_Desperate  from the same start: higher, faster, too far out over the edge, a foot thrown
                          back to stay up, and at it again (3.4 s; 0.9 to 3.4 goes round)
-    Row_Relief           hands loosen, shoulders drop, the breath goes out; then the chin comes up (3.0 s)
+    Row_Relief           hands loosen, shoulders drop, the breath goes out; then the chin comes up and
+                         a hand goes to the heart (3.0 s)
     Row_Dread            from the end of that: the lift goes, nothing moves, the water, the oars (3.0 s)
     Hold_Tighter         under water, from Swim_Hold: each hand lets go and grips again, then he is hauled
                          in to the chest and the head goes down over him (4.5 s; 2.5 to 4.5 goes round)
@@ -527,7 +528,8 @@ def boat(body, length, say, left, right):
 
 # How Row_Relief leaves them and Row_Dread finds them.
 UP = dict(tip=-6, bend=-16, lean=-2.5, twist=5, swell=10, shrug=7, shrug_L=5, shrug_R=1, look=-3, nod=-17, tilt=5)
-UP_LEFT = dict(wrist=(.026, .112, .026), fingers=(.16, .86, .48), palm=(-.22, -.46, .86), elbow=(.75, -.75, -.3), grip=.07)
+# The left hand is pressed to the breastbone.
+UP_LEFT = dict(wrist=(-.150, -.014, -.004), fingers=(-.88, .46, -.10), palm=(-.10, .02, -1), elbow=(.90, -.45, .10), grip=.16)
 # The other hand only rises to its fingertips on the oar.
 UP_RIGHT = dict(wrist=(.006, .024, -.014), fingers=(.22, -.10, .97), palm=(.24, -.96, -.05), elbow=(-.80, -.62, -.30), grip=.33)
 
@@ -555,13 +557,13 @@ def relief(body, who):
         thumb_R=[(0, 1), (.54, 1), (.98, .4), (1.7, .4), (2.2, .1), (3, .15)],
     )
     left = dict(
-        # Opens, sinks back along the handle with the breath, and then goes up as if it could answer.
-        wrist=[(0, z), (.40, (0, .002, -.002)), (.72, (.004, .010, -.012)), (1.34, (.006, -.004, -.030)), (1.64, (.006, -.006, -.034)),
-               (1.86, (.012, .026, -.022)), (2.20, (.030, .134, .034)), (2.56, (.024, .106, .022)), (3, UP_LEFT["wrist"])],
-        fingers=[(0, None), (.4, None), (1.34, (-.18, .30, .92)), (1.70, (-.16, .20, .95)), (1.94, (-.05, .05, .99)), (2.30, (.20, .93, .30)), (3, UP_LEFT["fingers"])],
-        palm=[(0, None), (.4, None), (1.34, (-.25, -.94, .28)), (1.94, (-.35, -.9, .2)), (2.30, (-.18, -.28, .94)), (3, UP_LEFT["palm"])],
-        elbow=[(0, None), (.5, None), (1.4, (.62, -.75, -.25)), (2.2, (.85, -.55, -.3)), (3, UP_LEFT["elbow"])],
-        grip=[(0, .5), (.38, .5), (.50, .53), (.86, .20), (1.4, .26), (1.7, .30), (2.16, .02), (2.6, .08), (3, UP_LEFT["grip"])])
+        # Opens, sinks back along the handle with the breath, then comes up over the oar and in to the chest.
+        wrist=[(0, z), (.40, (0, .002, -.002)), (.72, (.004, .010, -.012)), (1.34, (.006, -.004, -.030)), (1.62, (.004, .004, -.034)),
+               (1.88, (-.040, .050, -.012)), (2.10, (-.118, .012, .002)), (2.26, (-.150, -.018, -.009)), (2.60, (-.150, -.012, -.001)), (3, UP_LEFT["wrist"])],
+        fingers=[(0, None), (.4, None), (1.34, (-.18, .30, .92)), (1.64, (-.30, .30, .90)), (1.92, (-.72, .42, .55)), (2.20, (-.88, .46, .05)), (3, UP_LEFT["fingers"])],
+        palm=[(0, None), (.4, None), (1.34, (-.25, -.94, .28)), (1.66, (-.25, -.95, -.05)), (1.96, (-.25, -.55, -.80)), (2.24, UP_LEFT["palm"]), (3, UP_LEFT["palm"])],
+        elbow=[(0, None), (.5, None), (1.4, (.62, -.75, -.25)), (2.1, (.92, -.35, 0)), (3, UP_LEFT["elbow"])],
+        grip=[(0, .5), (.38, .5), (.50, .53), (.86, .20), (1.4, .26), (1.7, .22), (2.06, .08), (2.28, .14), (3, UP_LEFT["grip"])])
     right = dict(
         wrist=[(0, z), (.52, (0, .001, -.002)), (.90, (-.004, .008, -.010)), (1.42, (-.004, -.008, -.022)), (1.70, (-.004, -.010, -.024)),
                (1.96, (.006, .012, -.026)), (2.32, (.008, .034, -.010)), (2.66, (.006, .022, -.015)), (3, UP_RIGHT["wrist"])],
@@ -592,13 +594,13 @@ def dread(body, who):
         thumb_R=[(0, .15), (.9, .3), (1.5, .15), (1.78, .25), (2.0, 1), (3, 1)],
     )
     left = dict(
-        # Left up in the air with nothing to do; sinks; feels short of the oar, touches, and takes it.
-        wrist=[(0, UP_LEFT["wrist"]), (.30, UP_LEFT["wrist"]), (.92, (.014, .066, -.010)), (1.18, (.012, .060, -.012)), (1.58, (.010, .056, -.022)),
-               (1.94, (.002, .030, -.016)), (2.10, (.001, .008, -.004)), (2.24, z), (3, z)],
-        fingers=[(0, UP_LEFT["fingers"]), (.35, UP_LEFT["fingers"]), (1.0, (-.10, .08, .99)), (1.5, (-.14, .05, .98)), (1.88, (-.22, .42, .88)), (2.22, None), (3, None)],
-        palm=[(0, UP_LEFT["palm"]), (.35, UP_LEFT["palm"]), (1.0, (-.28, -.94, .15)), (1.5, (-.28, -.95, .1)), (2.0, None), (3, None)],
-        elbow=[(0, UP_LEFT["elbow"]), (1.0, (.62, -.78, -.2)), (2.1, None), (3, None)],
-        grip=[(0, UP_LEFT["grip"]), (.4, UP_LEFT["grip"]), (1.0, .30), (1.55, .28), (1.96, .10), (2.14, .18), (2.36, .54), (2.7, .58), (3, .56)])
+        # Forgotten there; tightens on the shirt; then feels for the oar without a look, touches, and takes it.
+        wrist=[(0, UP_LEFT["wrist"]), (.25, UP_LEFT["wrist"]), (.72, (-.150, -.008, .023)), (1.18, (-.150, -.008, .026)), (1.44, (-.146, -.004, .032)),
+               (1.74, (-.075, .046, .026)), (1.98, (-.010, .034, .004)), (2.12, (.001, .010, -.003)), (2.24, z), (3, z)],
+        fingers=[(0, UP_LEFT["fingers"]), (1.42, UP_LEFT["fingers"]), (1.72, (-.66, .40, .62)), (1.96, (-.30, .38, .87)), (2.22, None), (3, None)],
+        palm=[(0, UP_LEFT["palm"]), (1.42, UP_LEFT["palm"]), (1.72, (-.25, -.70, -.62)), (2.0, None), (3, None)],
+        elbow=[(0, UP_LEFT["elbow"]), (1.42, UP_LEFT["elbow"]), (1.8, (.75, -.62, -.1)), (2.15, None), (3, None)],
+        grip=[(0, UP_LEFT["grip"]), (.4, UP_LEFT["grip"]), (.86, .34), (1.34, .36), (1.70, .14), (1.98, .10), (2.14, .18), (2.36, .54), (2.7, .58), (3, .56)])
     right = dict(
         wrist=[(0, UP_RIGHT["wrist"]), (.24, UP_RIGHT["wrist"]), (.84, (.004, .010, -.022)), (1.16, (.003, .008, -.023)), (1.46, (.003, .026, -.020)),
                (1.74, (.002, .010, -.006)), (1.88, z), (3, z)],

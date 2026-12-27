@@ -25,7 +25,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
 &"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Flinch.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Duck.glb",
-&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Hit_close.glb",
 &"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/plain/React_Wow.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({

@@ -347,6 +347,22 @@ func test_chopping_puts_the_character_in_its_chopping_stance() -> void:
 	assert_bool(model.chopping).is_false()
 
 
+# The body and the arms used to be back where they came from a frame after the last cut.
+func test_they_lean_in_to_the_board_and_come_away_from_it_without_a_jump() -> void:
+	var setup: Array = await _board_with_tomato()
+	var counter: Counter3D = setup[0]
+	var player: Player3D = setup[1]
+	var model: CharacterModel = player.get_node("Model/Character") as CharacterModel
+	await physics_ticks(_runner, 60)
+	assert_float(model.board_lean).is_equal_approx(counter.chop_lean_in, 0.001)
+
+	counter.stop_chopping()
+	assert_float(model.board_lean).is_greater(counter.chop_lean_in * 0.5)
+	await physics_ticks(_runner, 60)
+	assert_float(model.board_lean).is_zero()
+	assert_float(model.position.z).is_zero()
+
+
 # --- The pan off your back (#561) ---------------------------------------------
 
 func test_interact_takes_the_pan_off_your_back_onto_the_counter() -> void:

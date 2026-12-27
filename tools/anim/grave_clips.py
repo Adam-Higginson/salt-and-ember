@@ -262,15 +262,26 @@ def solve(pose):
         goal = frame @ Vector(limbs[name]).normalized()
         now = base @ rest
         way[name] = now.rotation_difference(goal) @ base
-        if name == "LeftHand" and pose.get("held") is not None:
+        held = pose.get({"LeftHand": "held", "RightHand": "held_right"}.get(name, ""))
+        if held is not None:
             # A hand turned every way at once, by what's in it. Half of its turn about the arm's
             # own length comes from the forearm, as it does in an arm.
-            way[name] = Quaternion(pose["held"])
+            way[name] = Quaternion(held)
             along = (way[parent] @ (Vector(BONES[parent][2]) - Vector(BONES[parent][1]))).normalized()
             over = way[name] @ way[parent].inverted()
             if over.w < 0:
                 over.negate()
             half = math.atan2(Vector((over.x, over.y, over.z)).dot(along), over.w)
+            if "turned" in pose:
+                # A palm turned up is close to half a turn from where the arm leaves it, and near there the
+                # short way round changes from frame to frame. An arm carries on the way it was going.
+                # The shoulder gives a third of it, and the forearm another.
+                half -= math.pi * round((half - pose["turned"].get(name, 0.0)) / math.pi)
+                pose["turned"][name] = half
+                upper = BONES[parent][0]
+                shaft = (way[upper] @ (Vector(BONES[upper][2]) - Vector(BONES[upper][1]))).normalized()
+                way[upper] = Quaternion(shaft, half * 2 / 3) @ way[upper]
+                half *= 4 / 3
             way[parent] = Quaternion(along, half) @ way[parent]
     return way, Vector(pose["hips"])
 

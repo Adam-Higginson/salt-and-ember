@@ -332,6 +332,96 @@ func test_a_running_jump_leads_with_the_free_leg_and_lands_running_on_it() -> vo
 	assert_str(String(model.current_clip())).is_equal("Leap_Up")
 
 
+# Straightening up after a blow takes longer than the stumble does, but never from the player.
+func test_getting_over_a_blow_gives_way_the_moment_they_move_off() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in [&"Hit_Chest", &"Get_Up"]:
+		var made: Animation = Animation.new()
+		made.length = 0.7
+		moves.add_animation(clip, made)
+
+		player.travel = Vector3.ZERO
+		model.act(clip, 0.0, 0.0, 0.7, CharacterModel.Pose.HURT)
+		model._process(0.01)
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		player.travel = Vector3.FORWARD * player.speed
+		model._process(0.01)
+		assert_int(model.pose).is_equal(CharacterModel.Pose.WALK)
+
+
+# The clip is made for one height of ledge, and moving off once they are up never waits for the end of it.
+func test_getting_up_a_ledge_suits_its_height_and_gives_way_at_the_top() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in CharacterModel.LEDGES:
+		assert_str(String(model.ledge_clip(CharacterModel.LEDGES[clip] + 0.05))).is_equal(String(clip))
+		var made: Animation = Animation.new()
+		made.length = 0.6
+		moves.add_animation(clip, made)
+
+		player.travel = Vector3.ZERO
+		player.mantle_started.emit(Player3D.MANTLE_SECONDS,
+				player.global_position + Vector3.UP * CharacterModel.LEDGES[clip])
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		player.travel = Vector3.FORWARD * player.speed
+		model._process(Player3D.MANTLE_SECONDS * 0.5)
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		model._process(Player3D.MANTLE_SECONDS * 0.5)
+		model._process(0.01)
+		assert_int(model.pose).is_equal(CharacterModel.Pose.WALK)
+
+
+# They used to hang in the last pose of the jump, all the way down.
+func test_they_keep_moving_until_there_is_ground_and_land_low_only_if_they_stay() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn",
+			FIXTURES + "leap.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in [CharacterModel.FALLING, CharacterModel.LANDING]:
+		var made: Animation = Animation.new()
+		made.length = 0.6
+		made.loop_mode = Animation.LOOP_LINEAR if clip == CharacterModel.FALLING \
+				else Animation.LOOP_NONE
+		moves.add_animation(clip, made)
+
+	# Off an edge, and at the end of a jump with no ground under it.
+	assert_bool(model._leap(0.0)).is_true()
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.FALLING))
+	player.jumping = true
+	assert_bool(model._leap(0.0)).is_true()
+	model._airborne = true
+	model._animator.stop()
+	model._process(0.01)
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.FALLING))
+
+	model._on_landed(0.5, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_not_equal(String(CharacterModel.LANDING))
+	model._on_landed(CharacterModel.LONG_DROP, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.LANDING))
+	assert_int(model.pose).is_equal(CharacterModel.Pose.RECOVER)
+
+	# A cut begun in the air is still landing its blow: the crouch doesn't take its place.
+	model.act(model.strike_animation, 0.0, 0.0, 0.5, CharacterModel.Pose.STRIKE)
+	model._on_landed(CharacterModel.LONG_DROP, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_equal(String(model.strike_animation))
+	assert_int(model.pose).is_equal(CharacterModel.Pose.STRIKE)
+
+
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.
 	var player: Player3D = _new_dressed_player()
@@ -1056,6 +1146,24 @@ func test_every_finger_has_a_bone_name_the_humanoid_knows() -> void:
 		assert_bool(names.has(profile_name)).override_failure_message(profile_name).is_true()
 
 
+func test_a_stiff_hand_closes_further_and_leaves_the_other_and_the_thumb_alone() -> void:
+	var clip: Animation = Animation.new()
+	for joint: String in ["RightMiddleProximal", "LeftMiddleProximal", "RightThumbProximal"]:
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+
+	CharacterModel.bring_fingers_in(clip, Vector2(0.0, 16.0))
+
+	var turns: Array[float] = []
+	for track: int in clip.get_track_count():
+		var turn: Quaternion = clip.track_get_key_value(track, 0)
+		turns.append(rad_to_deg(turn.get_angle()))
+	assert_float(turns[0]).is_equal_approx(16.0, 0.1)
+	assert_float(turns[1]).is_equal_approx(0.0, 0.1)
+	assert_float(turns[2]).is_equal_approx(0.0, 0.1)
+
+
 func test_the_kids_wear_models_with_fingers_in_every_outfit() -> void:
 	for path: String in ["res://data/characters/kid_boy.tres", "res://data/characters/kid_girl.tres"]:
 		var kid: CharacterParts = load(path) as CharacterParts
@@ -1679,9 +1787,10 @@ func test_each_twin_closes_hands_of_their_own_on_the_knife_and_the_pan() -> void
 	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres")
 	assert_str(boy.knife_hand).is_not_equal(girl.knife_hand)
 	assert_str(boy.pan_hand).is_not_equal(girl.pan_hand)
+	assert_str(boy.board_hand).is_not_equal(girl.board_hand)
 	for parts: CharacterParts in [boy, girl]:
 		var hands: Dictionary[StringName, String] = {
-			parts.knife_hand: "Right", parts.pan_hand: "Left"}
+			parts.knife_hand: "Right", parts.board_hand: "Right", parts.pan_hand: "Left"}
 		for shape_name: StringName in hands:
 			assert_bool(ArmReach.LAYERS.has_animation(shape_name)).is_true()
 			var shape: Animation = ArmReach.LAYERS.get_animation(shape_name)

@@ -83,10 +83,12 @@ func _process(_delta: float) -> void:
 
 
 ## Whether [param arms] hold something it could pour water into: a vessel
-## with room that holds no water yet.
+## with room that holds no water yet. A flat one (a chopping board) would
+## only get wet.
 func can_fill(arms: Arms) -> bool:
 	var held: ItemInstance = arms.top()
 	return water != null and held != null and held.is_vessel() \
+			and held.item.vessel_shape != Item.VesselShape.FLAT \
 			and not held.item.carried_whole and held.contents.room() > 0 \
 			and _water_in(held).is_empty()
 

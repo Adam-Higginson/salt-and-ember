@@ -39,14 +39,21 @@ const UNEASY_ANGLE: float = -28.0
 ## pans' handles at +X or -X. The knife stands point up, a pan handle up.
 const TOOL_TURN_DEGREES: float = -90.0
 
+## The opening of anyone who has no clip made for this lid.
+const PLAIN_OPENING: StringName = &"Chest_Open"
+## How long the open chest is looked at before the treasure is lifted out, in seconds.
+const OPEN_REST: float = 0.13
+
 ## The player who opens chests.
 @export var player: Player3D
 ## How long after you start opening it the lid lifts, in seconds: when the
 ## hands reach it in the animation.
-@export var lid_delay: float = 0.55
-## The animation of opening a chest, and how long it plays.
-@export var open_animation: StringName = &"Chest_Open"
-@export var open_animation_seconds: float = 1.95
+@export var lid_delay: float = 0.72
+## The animation of opening a chest, and how long it plays. It is made to the lid's own
+## swing (tools/anim/lost_ship_clips.py), so its hands stay under the lip: change
+## [member lid_delay], this or [member TreasureChest.open_seconds] and make it again.
+@export var open_animation: StringName = &"Heave_Lid"
+@export var open_animation_seconds: float = 2.2
 ## How long your arms take to go up with the treasure, in seconds, and how
 ## long the treasure takes to pop in, in your hands.
 @export var rise_seconds: float = 0.9
@@ -99,6 +106,8 @@ var _staging: bool = false
 var _watch_before: Node3D = null
 var _turn_before: float = 0.0
 var _looking: bool = false
+# Whether the knife is put by for the lid.
+var _knife_by: bool = false
 var _troubled: bool = false
 
 
@@ -182,6 +191,7 @@ func _open(chest: TreasureChest) -> void:
 	player.face_towards(chest.global_position)
 	player.reset_physics_interpolation()
 	_begin_staging()
+	_put_knife_by(true)
 	player.camera_rig.hold_shot(chest.open_shot(), true)
 	if is_skipping():
 		chest.swing_open(true)
@@ -189,13 +199,15 @@ func _open(chest: TreasureChest) -> void:
 		return
 	var model: CharacterModel = _character()
 	if model != null:
-		model.act(open_animation, 0.0, 0.0, open_animation_seconds, CharacterModel.Pose.IDLE)
+		var made_for_it: bool = model.clip_length(open_animation) > 0.0
+		model.act(open_animation if made_for_it else PLAIN_OPENING, 0.0, 0.0,
+				open_animation_seconds, CharacterModel.Pose.IDLE)
 	await pause(lid_delay, held)
 	if not is_holding(held):
 		return
 	_play(creak)
 	chest.swing_open()
-	await pause(chest.open_seconds + 0.3, held)
+	await pause(chest.open_seconds + OPEN_REST, held)
 	release(held)
 
 
@@ -486,6 +498,7 @@ func _put_away() -> void:
 			player.camera_rig.release_shot(true)
 	_shot_before = null
 	_staging = false
+	_put_knife_by(false)
 	if is_instance_valid(_gift_shot):
 		_gift_shot.queue_free()
 	_gift_shot = null
@@ -497,6 +510,17 @@ func _put_away() -> void:
 func _on_ended(_tree_id: StringName) -> void:
 	if _chest != null or is_instance_valid(_treasure) or is_instance_valid(_gift_shot):
 		_put_away()
+
+
+# A lid takes both hands. Given back only if it was this that took it.
+func _put_knife_by(away: bool) -> void:
+	if away == _knife_by or not is_instance_valid(player):
+		return
+	var duellist: Duellist = player.get_node_or_null("Duellist") as Duellist
+	if duellist == null or (away and duellist.knife_put_by):
+		return
+	_knife_by = away
+	duellist.knife_put_by = away
 
 
 func _character() -> CharacterModel:

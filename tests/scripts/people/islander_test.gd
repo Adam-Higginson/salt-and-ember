@@ -451,6 +451,28 @@ func test_a_conversation_keeps_the_villagers_stance_under_the_gesture() -> void:
 	assert_float(arm.angle_to(Quaternion.IDENTITY)).is_between(0.35, 0.45)
 
 
+func test_a_gesture_leaves_and_returns_to_the_arms_they_stand_with() -> void:
+	var idle: Animation = Animation.new()
+	var talk: Animation = Animation.new()
+	talk.length = 4.0
+	var stands: Quaternion = Quaternion(Vector3.RIGHT, 0.3)
+	var gesture: Quaternion = Quaternion(Vector3.RIGHT, 1.3)
+	for joint: String in ["LeftUpperArm", "RightHand", "Chest"]:
+		for clip: Animation in [idle, talk]:
+			var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+			clip.track_set_path(track, NodePath("Body:" + joint))
+			clip.rotation_track_insert_key(track, 0.0, stands if clip == idle else gesture)
+	var out: Vector4 = Vector4(0.5, 1.0, 3.0, 3.5)
+	CharacterModel.arms_from_standing(talk, idle, out, out)
+	for arm: int in 2:
+		# The same at both ends, so it comes round without a snap.
+		for time: float in [0.0, talk.length]:
+			assert_float(talk.rotation_track_interpolate(arm, time).angle_to(stands)).is_less(0.01)
+		assert_float(talk.rotation_track_interpolate(arm, 2.0).angle_to(gesture)).is_less(0.01)
+	# Only the arms: the back keeps the clip.
+	assert_float(talk.rotation_track_interpolate(2, 0.0).angle_to(gesture)).is_less(0.01)
+
+
 func test_the_animator_plays_idle_talk_and_walk_on_a_character() -> void:
 	# The test base turns the pack files off; these need the real characters.
 	CharacterModel.packs_enabled = true

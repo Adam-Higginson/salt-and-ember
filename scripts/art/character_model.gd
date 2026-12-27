@@ -146,10 +146,22 @@ const THUMB_CURL: float = 0.6
 ## underwater) and lying flat on its back (asleep in the bunk).
 const LIMP_NAMES: PackedStringArray = ["Zombie_Idle", "Swim_Idle"]
 const LYING_NAMES: PackedStringArray = ["LayToIdle"]
+## Falling off something high, round and round until there is ground, and coming down from at least
+## [constant LONG_DROP] metres (tools/anim/fall_clips.py).
+const FALLING: StringName = &"Drop_Down"
+const LANDING: StringName = &"Land_Crouch"
+const LONG_DROP: float = 1.6
+## Getting up onto a ledge: the clips for it, and how high a ledge each is made for, in metres
+## (tools/anim/fall_clips.py).
+const LEDGES: Dictionary[StringName, float] = {
+	&"Ledge_Low": 0.42, &"Ledge_Mid": 0.72, &"Ledge_High": 1.0}
 ## Being thrown: how much of the clip is flying and landing, and how long that takes. Then
 ## getting up: where that clip starts to rise, and how long the scramble takes.
 const THROWN: Vector2 = Vector2(0.47, 0.36)
 const GET_UP: Vector2 = Vector2(0.42, 0.34)
+## How long a character with a clip of their own for it takes to get up. The player has control again
+## before it is over, and moving off cuts it short.
+const UP_AGAIN: float = 0.62
 ## How long before the middle of a step its foot comes down out of a leap, as a share of the clip.
 const LEAP_LANDS: float = 0.1
 ## How the packs' hands sit at rest, in the skeleton's space (which way each
@@ -179,12 +191,16 @@ const OWN_STEP: float = 0.05
 ## character's own (tools/anim/opening_clips.py): they go in and out through
 ## [PoseCarry] rather than a blend.
 const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
+## The frying pan held up in front of a blow, for those with a clip made for it. The others
+## play [member parry_animation], made for a shield.
+const PAN_PARRY: StringName = &"Raise_Pan"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
-		"Climb_Over", "Dip_", "Pour_", "Flare_Flinch", "Lurch_To_Him", "Reach_Use", "Stand_Him_Up",
-		"Sword_Regular", "Sword_Heavy", "Roll", "Backflip", "Leap_",
+		"Land_Crouch", "Climb_Over", "Ledge_", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
+		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
+		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_", "Drink_", "React_",
+		"Take_Up", "Get_Up", "Death", "Hit_", "Drink_", "React_",
 		"Tend_Bed_Down", "Tend_Bed_Up"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
@@ -197,6 +213,15 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Paint",
 ]
+## Gestures made by somebody with their hands in their back pockets: on anybody wider they go
+## through the clothes, and it doesn't come round. When the left arm leaves the person's own way
+## of standing, has left it, starts back and is back, in seconds. Then the right.
+const LEFT_ARM_OUT: Dictionary[StringName, Vector4] = {
+	&"Talk_with_Left_Hand_Raised": Vector4(0.1, 0.65, 3.25, 3.85),
+}
+const RIGHT_ARM_OUT: Dictionary[StringName, Vector4] = {
+	&"Talk_with_Left_Hand_Raised": Vector4(1.25, 1.7, 3.3, 3.85),
+}
 ## Down to something low, or in towards something at chest height, to pick it up
 ## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
 const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
@@ -238,6 +263,15 @@ const CHOP_CONTACT: float = 0.44
 ## How much lower than its poise the knife hand goes at contact on food lying flat, so the
 ## blade is in it. Taller food meets the blade on the way down.
 const CHOP_SINKS: float = 0.034
+## How a cook's hand is held over the board: its back, the way of its fingers and its index
+## side, from the board (tools/anim/board_grip.py solves the fingers for it).
+const BOARD_HAND: Basis = Basis(Vector3(0.9397, -0.3420, 0.0000),
+		Vector3(-0.2962, -0.8138, -0.5000), Vector3(0.1710, 0.4698, -0.8660))
+## Where the middle of the knife's handle is over the board with the edge down on it.
+const BOARD_HANDLE: Vector3 = Vector3(0.025, 0.057, 0.1415)
+## How fast the arms go up to the board and come away from it, in goes a second.
+const BOARD_TAKES: float = 4.5
+const BOARD_LEAVES: float = 3.6
 ## Where the other wrist goes, from the board: its fingers resting on the food, behind the blade.
 const CHOP_GUIDE: Vector3 = Vector3(-0.075, 0.08, 0.015)
 ## The same on food lying flat.
@@ -448,24 +482,19 @@ var board_lift: float = 0.0:
 	set(value):
 		board_lift = value
 		position.y = value
+## How far they are drawn forward over a board ([Counter3D]), in metres. It wears off by itself
+## once they stop [member chopping].
+var board_lean: float = 0.0:
+	set(value):
+		board_lean = value
+		position.z = -value
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false:
 	set(value):
+		if chopping and not value and _chop_arm != null:
+			_leave_board()
 		chopping = value
-		if not value and _chop_arm != null:
-			_chop_lean = 0.0
-			if _head != null:
-				_head.amount = head_turn
-			_chop_arm.amount = 0.0
-			_chop_arm.elbow_pole = Vector3.ZERO
-			_chop_arm.orient_wrist = false
-			_arm.amount = reach
-			_arm.elbow_pole = Vector3.ZERO
-			_arm.palm_down = false
-			_arm.grip = hand_grip
-			if is_instance_valid(_duellist):
-				_duellist.board_grip(Basis.IDENTITY)
 ## The character, or null while the greybox shows.
 var character: Node3D = null
 ## The character's skeleton, or null.
@@ -542,6 +571,13 @@ var _lifts: Array[ArmReach] = []
 ## What brings the right arm (the knife hand) down in a chop at the board.
 var _chop_arm: ArmReach = null
 var _chop_lean: float = 0.0
+## How much of the pose at the board is left while the arms come away from it, and where they
+## had been, from the body: the knife hand, its wrist and the guide hand.
+var _board_left: float = 0.0
+var _board_hand: Transform3D = Transform3D.IDENTITY
+var _board_guide: Vector3 = Vector3.ZERO
+var _board_turn: Basis = Basis.IDENTITY
+var _board_pivot: Vector3 = Vector3.ZERO
 ## What turns the head when it watches something.
 var _head: HeadLook = null
 ## Only on somebody who has [constant CARRIED_CLIPS].
@@ -583,6 +619,9 @@ var _stride_change: StrideChange = StrideChange.new()
 var _stride_scale: float = 1.0
 var _brace_left: float = 0.0
 var _brace_point: Vector3 = Vector3.ZERO
+# Getting up onto a ledge with a clip of their own, and how much higher the ledge is than it's made for.
+var _on_ledge: bool = false
+var _ledge_over: float = 0.0
 var _landing_left: float = 0.0
 var _landing_weight: float = 0.0
 var _feet: GroundedFeet
@@ -631,6 +670,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not chopping and board_lift > 0.0:
 		board_lift = move_toward(board_lift, 0.0, delta * 0.85)
+	if not chopping and board_lean > 0.0:
+		board_lean = move_toward(board_lean, 0.0, delta * 0.85)
+	if not chopping and _board_left > 0.0:
+		_come_off_board(delta)
 	# Before the animator check: turning the head is a number easing towards
 	# another number, and has no reason to wait for a body that can animate.
 	if _head_turn_seconds > 0.0:
@@ -680,6 +723,8 @@ func _process(delta: float) -> void:
 	if _stride_change.pivoting() and player != null and player.is_walking:
 		walking = true
 	if player != null and _airborne and pose == Pose.JUMP:
+		if not _animator.is_playing():
+			_keep_falling()
 		return
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.showing_pan()
@@ -700,7 +745,8 @@ func _process(delta: float) -> void:
 		_act_left = 0.0
 		var up: bool = _floored and pose == Pose.HURT and not interrupted
 		_floored = false
-		if up and act(&"LayToIdle", GET_UP.x, 1.0, GET_UP.y, Pose.HURT, 0.45):
+		if up and (act(&"Get_Up", 0.0, 0.0, UP_AGAIN, Pose.HURT, 0.45)
+				or act(&"LayToIdle", GET_UP.x, 1.0, GET_UP.y, Pose.HURT, 0.45)):
 			return
 		var recovery: StringName = _recovery
 		_recovery = &""
@@ -752,7 +798,10 @@ func _shape_hands(delta: float) -> void:
 	var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
 			and String(current_clip()).begins_with("Drink_")
 	if chopping:
-		_chop_arm.shape_board_hand(skeleton, delta)
+		if _holds_as_a_cook():
+			_chop_arm.shape_hand(skeleton, _whole_parts.board_hand, delta)
+		else:
+			_chop_arm.shape_board_hand(skeleton, delta)
 	elif right == &"rest_Right" and not pulls and _run_shapes("Right"):
 		_chop_arm.follow_clip(skeleton, delta)
 	else:
@@ -953,10 +1002,13 @@ func _move_body(delta: float) -> void:
 		_brace_left = maxf(0.0, _brace_left - delta)
 		if _directed or is_instance_valid(reach_for) or not player.controls_enabled:
 			_brace_left = 0.0
-		var brace: float = sin(PI * _brace_left / Player3D.MANTLE_SECONDS)
-		tilt.x -= 0.22 * brace
-		_arm.amount = lerpf(reach, 1.0, brace)
-		_arm.target = _brace_point
+		if _on_ledge:
+			_climb_on()
+		else:
+			var brace: float = sin(PI * _brace_left / Player3D.MANTLE_SECONDS)
+			tilt.x -= 0.22 * brace
+			_arm.amount = lerpf(reach, 1.0, brace)
+			_arm.target = _brace_point
 	_airborne = in_air
 	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
 
@@ -997,7 +1049,9 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 	elif pose == Pose.RECOVER and _act_left > 0.0:
 		layer.sample(&"recover", through)
 	elif pose == Pose.PARRY:
-		layer.sample(&"parry")
+		# What a shield's clip lacks: the one made for the pan has it already.
+		if clip_length(PAN_PARRY) <= 0.0:
+			layer.sample(&"parry")
 	elif pose == Pose.CHARGE:
 		layer.sample(&"guard")
 	else:
@@ -1050,6 +1104,12 @@ func dress() -> bool:
 ## then would drag the feet along the ground.
 func plant_feet() -> void:
 	if skeleton == null:
+		return
+	# Partway up a ledge a boot still down at the bottom is well under where the body is,
+	# and once they are up the game sets them down the last few centimetres.
+	if _on_ledge and String(current_clip()).begins_with("Ledge_") \
+			and clip_time() < Player3D.MANTLE_SECONDS + 0.05:
+		character.position.y = 0.0
 		return
 	var lowest: float = INF
 	for toe_bone: String in TOE_BONES:
@@ -1523,7 +1583,7 @@ func animation_for(of: Pose) -> StringName:
 		Pose.STRIKE:
 			return strike_animation
 		Pose.PARRY:
-			return parry_animation
+			return PAN_PARRY if clip_length(PAN_PARRY) > 0.0 else parry_animation
 		Pose.CHARGE:
 			return charge_animation
 	if chopping and _animator != null \
@@ -1550,6 +1610,49 @@ func stride_speed() -> float:
 	return _run_stride_speed if is_running() else _stride_speed
 
 
+# From here the arms come away from the board, instead of being somewhere else a frame later.
+func _leave_board() -> void:
+	var here: Transform3D = global_transform.orthonormalized().affine_inverse()
+	_board_left = _chop_arm.amount
+	_board_hand = here * Transform3D(_chop_arm.wrist_basis, _chop_arm.target)
+	_board_guide = here * _arm.target
+	if _head != null:
+		_head.amount = head_turn
+	_arm.grip = hand_grip
+	if _board_left <= 0.0:
+		_come_off_board(0.0)
+
+
+func _come_off_board(delta: float) -> void:
+	_board_left = move_toward(_board_left, 0.0, delta * BOARD_LEAVES)
+	# Whatever else wants the arms has them at once.
+	if _directed or reach > 0.0 or hold_up > 0.0 or grip > 0.0 or _brace_left > 0.0 \
+			or is_instance_valid(reach_for):
+		_board_left = 0.0
+	var weight: float = smoothstep(0.0, 1.0, _board_left)
+	var here: Transform3D = global_transform.orthonormalized()
+	_chop_lean = move_toward(_chop_lean, 0.0, delta * 0.2) if weight > 0.0 else 0.0
+	_chop_arm.amount = weight
+	_chop_arm.target = here * _board_hand.origin
+	_chop_arm.wrist_basis = here.basis * _board_hand.basis
+	_arm.amount = maxf(weight, reach)
+	_arm.target = here * _board_guide
+	if is_instance_valid(_duellist):
+		_duellist.board_grip(Basis.IDENTITY.slerp(_board_turn, weight),
+				palm_contact(false).lerp(_board_pivot, weight))
+	if weight <= 0.0:
+		_chop_arm.elbow_pole = Vector3.ZERO
+		_chop_arm.orient_wrist = false
+		_chop_arm.forearm_twist = 0.0
+		_arm.elbow_pole = Vector3.ZERO
+		_arm.palm_down = false
+
+
+## Whether this body has a cook's hold on the knife made for its own hand.
+func _holds_as_a_cook() -> bool:
+	return _whole_parts != null and not _whole_parts.board_hand.is_empty()
+
+
 ## Keep the knife poised between cuts. The board can move with the ship.
 func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) -> void:
 	if _chop_arm == null or not chopping:
@@ -1558,7 +1661,7 @@ func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) 
 	var strike: float = clampf((through - 0.21) / (CHOP_CONTACT - 0.21), 0.0, 1.0)
 	var return_up: float = smoothstep(0.50, 0.93, through)
 	var arc: float = 0.46 + 0.54 * lift - strike * strike + 0.46 * return_up
-	var weight: float = minf(1.0, _chop_arm.amount + delta * 6.0)
+	var weight: float = minf(1.0, _chop_arm.amount + delta * BOARD_TAKES)
 	if board_lift > 0.0 and _head != null:
 		_head.target = board.global_position
 		_head.amount = 0.57 * weight
@@ -1576,10 +1679,22 @@ func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) 
 	# One grip for the whole stroke. Move the hand and blade together so
 	# lifting the elbow doesn't twist the handle inside the fingers.
 	var grip_pose: Basis = Basis.from_euler(Vector3(-0.70, -0.76, 0.82))
-	_chop_arm.wrist_basis = frame * Basis(Vector3.RIGHT, -0.085 * arc) * grip_pose * fix.inverse()
+	var palm: Vector3 = palm_contact(false)
+	var rock: Basis = Basis(Vector3.RIGHT, -0.085 * arc)
+	if _holds_as_a_cook():
+		grip_pose = BOARD_HAND.orthonormalized()
+		palm = _whole_parts.board_palm
+		_chop_arm.forearm_twist = 0.8
+		_chop_arm.elbow_pole = frame * Vector3(0.4, 1.0, 0.3)
+		var handle: Vector3 = BOARD_HANDLE + Vector3(0.0,
+				0.15 * arc - (CHOP_SINKS if flat else 0.0) * (1.0 - arc), 0.012 * arc)
+		_chop_arm.target = board.to_global(handle) - frame * rock * grip_pose * palm
+	_chop_arm.wrist_basis = frame * rock * grip_pose * fix.inverse()
 	if _duellist != null:
-		var turn: Basis = grip_pose.inverse() * Basis(Vector3.RIGHT, -PI)
-		_duellist.board_grip(Basis.IDENTITY.slerp(turn, weight))
+		_board_turn = grip_pose.inverse() * Basis(Vector3.RIGHT, -PI)
+		_board_pivot = palm
+		_duellist.board_grip(Basis.IDENTITY.slerp(_board_turn, weight),
+				palm_contact(false).lerp(palm, weight))
 	_arm.amount = weight
 	_arm.elbow_pole = frame * Vector3(-0.55, -0.6, 1.0)
 	_arm.palm_down = true
@@ -3024,6 +3139,32 @@ static func _ease_into_stance(move: Animation, idle: Animation, at_end: bool,
 			move.track_insert_key(track, times[step], eased[step])
 
 
+## Each arm of [param move] is as [param idle] has it, but for its gesture: it leaves over x to y
+## seconds and is back over z to w.
+static func arms_from_standing(move: Animation, idle: Animation, left: Vector4,
+		right: Vector4) -> void:
+	for track: int in move.get_track_count():
+		var path: NodePath = move.track_get_path(track)
+		if move.track_get_type(track) != Animation.TYPE_ROTATION_3D or not _is_arm(path):
+			continue
+		var source: int = idle.find_track(path, Animation.TYPE_ROTATION_3D)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		var stands: Quaternion = idle.track_get_key_value(source, 0)
+		var out: Vector4 = left if String(path.get_concatenated_subnames()).begins_with("Left") \
+				else right
+		var turns: Array[Quaternion] = []
+		var steps: int = maxi(1, roundi(move.length * SWAY_FPS))
+		for step: int in steps + 1:
+			var time: float = move.length * step / steps
+			var share: float = smoothstep(out.x, out.y, time) * (1.0 - smoothstep(out.z, out.w, time))
+			turns.append(stands.slerp(move.rotation_track_interpolate(track, time), share))
+		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
+			move.track_remove_key(track, key)
+		for step: int in turns.size():
+			move.rotation_track_insert_key(track, move.length * step / steps, turns[step])
+
+
 static func _is_arm(path: NodePath) -> bool:
 	var bone: String = path.get_concatenated_subnames()
 	for part: String in ["Arm", "Hand", "Shoulder", "Proximal", "Intermediate", "Distal",
@@ -3074,6 +3215,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		# A grip made for this character's own hand stays as it was made.
 		if not path.contains("/clips/approved/") and (player == null or anim_name == &"Hit_Chest"):
 			ease_thumbs(clip, skeleton)
+		if not path.contains("/clips/approved/") and not parts.fingers_in.is_zero_approx():
+			bring_fingers_in(clip, parts.fingers_in)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
@@ -3188,6 +3331,19 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if parts.right_arm_room.has(anim_name):
 			open_arm(fitted, skeleton, "Right", parts.right_arm_room[anim_name])
 		_proportion(fitted, parts)
+	# Last, so both ends are the arms of the standing they come from and go back to.
+	if library.has_animation(&"Idle"):
+		for move: StringName in LEFT_ARM_OUT:
+			if library.has_animation(move):
+				arms_from_standing(library.get_animation(move), library.get_animation(&"Idle"),
+						LEFT_ARM_OUT[move], RIGHT_ARM_OUT[move])
+		# And what starts from standing starts from the arm that was opened for standing.
+		for move: StringName in library.get_animation_list():
+			if move.begins_with("React_") or move in FROM_STANDING:
+				var clip: Animation = library.get_animation(move)
+				var leaves: float = 0.2 if move.begins_with("React_") else 0.45
+				var out: Vector4 = Vector4(0.0, leaves, clip.length - 0.4, clip.length)
+				arms_from_standing(clip, library.get_animation(&"Idle"), out, out)
 	return library
 
 
@@ -3221,6 +3377,27 @@ static func ease_thumbs(clip: Animation, rig: Skeleton3D) -> void:
 		for key: int in clip.track_get_key_count(track):
 			var turn: Quaternion = clip.track_get_key_value(track, key)
 			clip.track_set_key_value(track, key, rest.slerp(turn, THUMB_SHARE))
+
+
+## Closes the fingers of every hand a clip moves a little further: [param degrees] at the left and the
+## right hand's knuckles, more towards the little finger, and half as much at the joint after.
+static func bring_fingers_in(clip: Animation, degrees: Vector2) -> void:
+	var shares: Dictionary[String, float] = {"Index": 0.8, "Middle": 1.0, "Ring": 1.15, "Little": 1.3}
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+		var further: float = degrees.x if joint.begins_with("Left") else degrees.y
+		if joint.ends_with("Intermediate"):
+			further *= 0.5
+		elif not joint.ends_with("Proximal"):
+			continue
+		for finger: String in shares:
+			if joint.contains(finger):
+				var turn: Quaternion = Quaternion(FINGER_CURL_AXIS, deg_to_rad(further * shares[finger]))
+				for key: int in clip.track_get_key_count(track):
+					var was: Quaternion = clip.track_get_key_value(track, key)
+					clip.track_set_key_value(track, key, was * turn)
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit
@@ -3766,7 +3943,10 @@ func _show_eyes() -> void:
 func _leap(pace: float) -> bool:
 	var seconds: float = 2.0 * player.rise_seconds
 	if not player.jumping:
-		# Over the edge with no push: from the top of the jump.
+		# Over the edge with no push: straight into the fall, or from the top of the jump.
+		if act(FALLING, 0.0, 0.0, clip_length(FALLING), Pose.JUMP, 0.16):
+			_leapt = FALLING
+			return true
 		if not act(&"Leap_Up", 0.0, 0.0, seconds, Pose.JUMP):
 			return false
 		_leapt = &"Leap_Up"
@@ -3784,6 +3964,15 @@ func _leap(pace: float) -> bool:
 		return false
 	_leapt = clip
 	return true
+
+
+# Still no ground when the jump is over: the arms and legs keep going instead of freezing as they were.
+func _keep_falling() -> void:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, FALLING])
+	if not _animator.has_animation(full):
+		return
+	_animator.play(full, 0.18)
+	_animator.speed_scale = 1.0
 
 
 # A dodge: plays its stretch of its animation.
@@ -3809,7 +3998,8 @@ func _on_hurt(_halves: int) -> void:
 	if _duellist.was_thrown and act(&"Hit_Knockback", 0.0, THROWN.x, THROWN.y, Pose.HURT):
 		_floored = true
 		_recoil_left = 0.0
-	elif act(&"Hit_Chest", 0.0, 0.0, _duellist.stumble_seconds + 0.05, Pose.HURT):
+	elif act(&"Hit_Chest", 0.0, 0.0,
+			maxf(_duellist.stumble_seconds + 0.05, clip_length(&"Hit_Chest")), Pose.HURT):
 		return
 	elif pose in [Pose.STRIKE, Pose.RECOVER, Pose.DODGE, Pose.CHARGE]:
 		_act_left = 0.0
@@ -4150,13 +4340,43 @@ func _on_mantle_started(seconds: float, lip: Vector3) -> void:
 	if not _directed and not _held_up:
 		_brace_left = seconds
 		_brace_point = lip - get_parent_node_3d().global_basis.x * 0.21
-		act(&"Jump_Start", 0.0, 0.43, seconds, Pose.JUMP)
+		var clip: StringName = ledge_clip(lip.y - player.global_position.y)
+		_on_ledge = act(clip, 0.0, 0.0, clip_length(clip), Pose.JUMP, 0.05)
+		if _on_ledge:
+			_ledge_over = lip.y - player.global_position.y - LEDGES[clip]
+		else:
+			act(&"Jump_Start", 0.0, 0.43, seconds, Pose.JUMP)
+
+
+## The clip for getting up onto something [param rise] metres high: the one made for the nearest height.
+func ledge_clip(rise: float) -> StringName:
+	var nearest: StringName = &"Ledge_Low"
+	for clip: StringName in LEDGES:
+		if absf(LEDGES[clip] - rise) < absf(LEDGES[nearest] - rise):
+			nearest = clip
+	return nearest
+
+
+# The game lifts them by the height there is and the clip expects its own, so the hands and the boot that's up are
+# out by the difference, less and less of it the further up they are. Once they're there, moving off comes first.
+func _climb_on() -> void:
+	var gone: float = Player3D.MANTLE_SECONDS - _brace_left
+	position.y += _ledge_over * smoothstep(0.0, 0.05, gone) \
+			* (1.0 - smoothstep(0.0, 0.56, gone / Player3D.MANTLE_SECONDS))
+	if _brace_left <= 0.0 and pose == Pose.JUMP:
+		pose = Pose.RECOVER
 
 
 func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	if drop > 18.0 or _directed or not is_visible_in_tree():
 		return
-	_land(clampf(0.28 + drop * 0.09, 0.28, 1.0))
+	# Moving off gives way to it at once (see _process), so a long drop never holds anybody up.
+	# A cut, a dodge or a blow in the air is still going on: only the knees give under it.
+	var busy: bool = is_acting() and pose in [Pose.STRIKE, Pose.PARRY, Pose.CHARGE, Pose.DODGE, Pose.HURT]
+	if drop >= LONG_DROP and player.controls_enabled and not player.is_walking and not busy \
+			and act(LANDING, 0.0, 0.0, clip_length(LANDING), Pose.RECOVER, 0.06):
+		return
+	_land(clampf(0.28 + drop * 0.24, 0.28, 1.0))
 
 
 # Feet on the ground: the knees give by [param weight] (0 to 1) and straighten again.

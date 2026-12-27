@@ -53,6 +53,20 @@ func test_afterwards_the_camera_is_yours_again() -> void:
 	assert_object(_player.camera_rig.held_shot()).is_null()
 
 
+func test_the_lid_takes_both_hands_and_the_knife_comes_back_after() -> void:
+	var runner: GdUnitSceneRunner = _build()
+	var duellist: Duellist = _player.get_node("Duellist") as Duellist
+	await physics_ticks(runner, 2)
+
+	_chest.open_for(_player)
+	await physics_ticks(runner, 20)
+	assert_bool(duellist.knife_put_by).is_true()
+	_conversation.skip()
+	await physics_ticks(runner, 5)
+
+	assert_bool(duellist.knife_put_by).is_false()
+
+
 func test_a_shot_held_before_comes_back_afterwards() -> void:
 	var runner: GdUnitSceneRunner = _build()
 	var before: Marker3D = new_marker(_player.get_parent(), &"shots", "Before",
