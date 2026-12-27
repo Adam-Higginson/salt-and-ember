@@ -259,7 +259,7 @@ def build():
             v = loop[i]
             way = (pos[v] - centre) / np.linalg.norm(pos[v] - centre)
             s = s_top[i]
-            long = 0.7 + 2.3 * smooth(-0.9, 0.95, s)
+            long = (0.7 + 2.3 * smooth(-0.9, 0.95, s)) * LASHES
             tip = pos[v] + way * long * 0.75 + np.array([side * 0.9 * long * smooth(-0.2, 1, s), 0, 0.62 * long])
             low_ring.append(extra(pos[v] - way * 0.5 + np.array([0, 0, -0.5]), "lash", False, ("lash", v, side)))
             mid = extra(pos[v] + way * 0.5 + np.array([0, 0, 1.0]), "lash", False, ("lash", v, side))
@@ -477,6 +477,7 @@ def pose(P, flat, skin, low, kind, want):
 
 
 # ---------------------------------------------------------------- paint
+LASHES = 1.0  # how long the upper lashes are; otter Nell wears hers shorter
 SWATCH = {k: ((i + 0.5) / 8, 0.0125) for i, k in enumerate(
     ("rim", "lash", "lip", "gum", "dark", "tooth", "tongue", "skin"))}
 SWATCHES = ("7a3b2c", "1c1312", "7e3428", "6e2a24", "1d0b0a", "d8c19b", "a8504a", "9c5732")

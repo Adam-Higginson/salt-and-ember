@@ -415,4 +415,5 @@ def main():
     export(rig, [got["boots"][0]], "hello", order, moves=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
