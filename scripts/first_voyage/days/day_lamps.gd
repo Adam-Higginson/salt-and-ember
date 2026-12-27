@@ -36,6 +36,8 @@ const HOUSES: Dictionary[StringName, NodePath] = {&"Garden": ^"Island/Cottage2",
 	&"Jetty": ^"Island/JettyCottage"}
 const LANTERN: PackedScene = preload("res://scenes/prototype/props/lantern.tscn")
 const GLOWS: Array[StringName] = [&"window_glow", &"glow"]
+## The mill bridge's lamps are hung close to pale boards, and shout over whoever is crossing.
+const BRIDGE: float = 0.6
 
 
 ## A light and how bright it is when it's all there.
@@ -171,7 +173,7 @@ func _light_the_bridge(level: float) -> void:
 	if _bridge == null:
 		return
 	for side: String in ["East", "West"]:
-		(_bridge.get_node(side + "/Light") as Flicker).level = level
+		(_bridge.get_node(side + "/Light") as Flicker).level = level * BRIDGE
 		(_bridge.get_node(side + "/Halo") as MeshInstance3D).transparency = 1.0 - level
 	var paper: ShaderMaterial = (_bridge.get_node(^"East") as MeshInstance3D) \
 			.get_active_material(0) as ShaderMaterial

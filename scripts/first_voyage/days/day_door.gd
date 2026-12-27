@@ -11,6 +11,8 @@ const LEAF: PackedScene = preload("res://scenes/prototype/dressing/nells_front_d
 const ROOM: Shader = preload("res://shaders/doorway_room.gdshader")
 const OPEN: float = 1.95
 const SWING_SECONDS: float = 0.7
+## How bright the room is on the step, with the door wide and the lamps lit.
+const SPILL: float = 1.3
 ## Only a walker's look for footing finds this layer, as with Nell's own steps.
 const STEPS_LAYER: int = 1 << 31
 ## The leaf as it was made, in metres.
@@ -33,6 +35,7 @@ var glow: float = 1.0
 var _leaf: Node3D
 var _room: MeshInstance3D
 var _look: ShaderMaterial
+var _spill: OmniLight3D
 var _house: Node
 var _swing: Tween
 var _using: int = 0
@@ -56,6 +59,15 @@ func _ready() -> void:
 	_look.set_shader_parameter(&"opening", opening)
 	add_child(_room)
 	_room.position = Vector3(0.0, opening.y * 0.5, 0.012)
+	# Firelight on the step, for as long as the door is open.
+	_spill = OmniLight3D.new()
+	_spill.light_color = Color(1.0, 0.62, 0.3)
+	_spill.light_energy = 0.0
+	_spill.omni_range = 2.8
+	_spill.light_volumetric_fog_energy = 0.0
+	_spill.hide()
+	add_child(_spill)
+	_spill.position = Vector3(0.0, opening.y * 0.45, 0.45)
 	_leaf = LEAF.instantiate() as Node3D
 	add_child(_leaf)
 	_leaf.position = Vector3(-opening.x * 0.5, 0.0, 0.05)
@@ -127,6 +139,8 @@ func slam() -> void:
 		_leaf.rotation.y = 0.0
 		_leaf.hide()
 		_room.hide()
+		_spill.hide()
+		_spill.light_energy = 0.0
 
 
 func _turn(wide: bool) -> void:
@@ -143,11 +157,15 @@ func _turn(wide: bool) -> void:
 	_look.set_shader_parameter(&"lit", glow)
 	_leaf.show()
 	_room.show()
+	_spill.show()
 	_swing = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_swing.tween_property(_leaf, ^"rotation:y", -OPEN if wide else 0.0, SWING_SECONDS)
+	_swing.parallel().tween_property(_spill, ^"light_energy", SPILL * glow if wide else 0.0,
+			SWING_SECONDS)
 	if not wide:
 		_swing.tween_callback(_leaf.hide)
 		_swing.tween_callback(_room.hide)
+		_swing.tween_callback(_spill.hide)
 
 
 func _paint_planks() -> void:

@@ -11,12 +11,12 @@ label = "moon"
 swell = 0.6
 soak = Vector3(0.2, 0.052, 0.036)
 murk = 0.026
-water_glow = Color(0.07, 0.24, 0.42, 1)
-daylight = 0.42
+water_glow = Color(0.09, 0.32, 0.5, 1)
+daylight = 0.58
 sunlight = Color(0.62, 0.78, 1, 1)
-bed_light = 1.35
+bed_light = 0.82
 from_air = 1
-caustics = 0.9
+caustics = 0.24
 shafts = 1
 sky_glow = Color(0.2, 0.28, 0.46, 1)
 eyes_open = 1.4
@@ -28,10 +28,10 @@ label = "gloom"
 swell = 0.6
 soak = Vector3(0.2, 0.052, 0.036)
 murk = 0.026
-water_glow = Color(0.07, 0.24, 0.42, 1)
-daylight = 0.36
+water_glow = Color(0.09, 0.32, 0.5, 1)
+daylight = 0.52
 sunlight = Color(0.62, 0.78, 1, 1)
-bed_light = 1.35
+bed_light = 0.82
 from_air = 1
 caustics = 0
 shafts = 0
@@ -184,7 +184,7 @@ values = Dictionary[String, Variant]({
 "sun:light_color": Color(0.62, 0.75, 1, 1),
 "sun:light_energy": 0.62,
 "fill:light_color": Color(0.42, 0.5, 0.78, 1),
-"fill:light_energy": 0.12,
+"fill:light_energy": 0.18,
 "env:ambient_light_color": Color(0.3529, 0.4078, 0.6431, 1),
 "env:ambient_light_energy": 0.62,
 "env:fog_light_color": Color(0.1, 0.12, 0.22, 1),
@@ -244,7 +244,7 @@ values = Dictionary[String, Variant]({
 "sun:light_color": Color(0.62, 0.75, 1, 1),
 "sun:light_energy": 0.62,
 "fill:light_color": Color(0.42, 0.5, 0.78, 1),
-"fill:light_energy": 0.12,
+"fill:light_energy": 0.18,
 "env:ambient_light_color": Color(0.3529, 0.4078, 0.6431, 1),
 "env:ambient_light_energy": 0.62,
 "env:fog_light_color": Color(0.1, 0.12, 0.22, 1),
@@ -304,9 +304,9 @@ values = Dictionary[String, Variant]({
 "sun:light_color": Color(0.62, 0.75, 1, 1),
 "sun:light_energy": 0,
 "fill:light_color": Color(0.42, 0.5, 0.78, 1),
-"fill:light_energy": 0.12,
+"fill:light_energy": 0.18,
 "env:ambient_light_color": Color(0.3529, 0.4078, 0.6431, 1),
-"env:ambient_light_energy": 0.62,
+"env:ambient_light_energy": 1,
 "env:fog_light_color": Color(0.1, 0.12, 0.22, 1),
 "env:fog_sun_scatter": 0,
 "grade:colors": PackedColorArray(0, 0, 0.03, 1, 0.34, 0.34, 0.37, 1, 0.72, 0.7, 0.67, 1, 1, 0.97, 0.9, 1),
@@ -482,7 +482,7 @@ values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.32, 2.36, 0),
 "sky_sun:rotation": Vector3(-0.32, 2.36, 0),
 "sun:light_color": Color(1, 0.8863, 0.7059, 1),
-"sun:light_energy": 3.1,
+"sun:light_energy": 2.8,
 "fill:light_color": Color(0.7275, 0.785, 0.8775, 1),
 "fill:light_energy": 0.3525,
 "env:ambient_light_color": Color(0.5304, 0.6059, 0.7822, 1),
@@ -542,7 +542,7 @@ values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.64, 2.65, 0),
 "sky_sun:rotation": Vector3(-0.64, 2.65, 0),
 "sun:light_color": Color(1, 0.9348, 0.8145, 1),
-"sun:light_energy": 3,
+"sun:light_energy": 2.5,
 "fill:light_color": Color(0.7218, 0.7964, 0.8946, 1),
 "fill:light_energy": 0.3582,
 "env:ambient_light_color": Color(0.5073, 0.6014, 0.7805, 1),
@@ -602,7 +602,7 @@ values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.93, 3.02, 0),
 "sky_sun:rotation": Vector3(-0.93, 3.02, 0),
 "sun:light_color": Color(1, 0.95, 0.84, 1),
-"sun:light_energy": 2.8,
+"sun:light_energy": 2.25,
 "fill:light_color": Color(0.72, 0.8, 0.9, 1),
 "fill:light_energy": 0.36,
 "env:ambient_light_color": Color(0.5, 0.6, 0.78, 1),
@@ -662,7 +662,7 @@ values = Dictionary[String, Variant]({
 "sun:rotation": Vector3(-0.56, 3.32, 0),
 "sky_sun:rotation": Vector3(-0.56, 3.32, 0),
 "sun:light_color": Color(1, 0.8954, 0.7224, 1),
-"sun:light_energy": 3.3,
+"sun:light_energy": 2.8,
 "fill:light_color": Color(0.7284, 0.7832, 0.8748, 1),
 "fill:light_energy": 0.3516,
 "env:ambient_light_color": Color(0.4832, 0.5496, 0.738, 1),
@@ -1026,7 +1026,7 @@ values = Dictionary[String, Variant]({
 "fill:light_color": Color(0.5074, 0.576, 0.7952, 1),
 "fill:light_energy": 0.1522,
 "env:ambient_light_color": Color(0.3152, 0.3552, 0.5952, 1),
-"env:ambient_light_energy": 0.62,
+"env:ambient_light_energy": 0.95,
 "env:fog_light_color": Color(0.1836, 0.1808, 0.3264, 1),
 "env:fog_sun_scatter": 0.0456,
 "grade:colors": PackedColorArray(0, 0, 0.03, 1, 0.34, 0.34, 0.37, 1, 0.72, 0.7, 0.67, 1, 1, 0.97, 0.9, 1),
@@ -1084,7 +1084,7 @@ values = Dictionary[String, Variant]({
 "sun:light_color": Color(0.62, 0.75, 1, 1),
 "sun:light_energy": 0.62,
 "fill:light_color": Color(0.42, 0.5, 0.78, 1),
-"fill:light_energy": 0.12,
+"fill:light_energy": 0.18,
 "env:ambient_light_color": Color(0.3529, 0.4078, 0.6431, 1),
 "env:ambient_light_energy": 0.62,
 "env:fog_light_color": Color(0.1, 0.12, 0.22, 1),

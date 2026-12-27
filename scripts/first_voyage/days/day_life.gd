@@ -16,7 +16,12 @@ const SHOAL: String = "Lanterns"
 ## Off the end of the jetty, where they come up at night, and how far under.
 const UP: Vector3 = Vector3(37.0, -2.3, -3.5)
 const UP_BAND: Vector2 = Vector2(-3.4, -1.5)
-const SHINES: float = 2.6
+const SHINES: float = 4.2
+## Big enough to be fish and not sparks.
+const GROWN: float = 1.7
+## The light on the water over them is for finding them by. It is gone by the time you are this
+## near, and the fish themselves are what shines. In metres: gone, and all there.
+const GLOW_NEAR: Vector2 = Vector2(4.0, 11.0)
 ## Deeper than this their light doesn't reach the top.
 const SHALLOW: float = -5.0
 const COLOUR: Color = Color(1.0, 0.72, 0.36)
@@ -66,6 +71,7 @@ static func prepare(world: Node3D) -> void:
 			for plan: ReefSchoolPlan in life.shoals:
 				if plan.name == SHOAL:
 					plan.route = PackedVector3Array([plan.home, UP])
+					plan.size *= GROWN
 
 
 func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
@@ -139,9 +145,10 @@ func _shine(delta: float) -> void:
 		if lantern.lit > 0.0 and lantern.light_at().distance_to(here) < near:
 			return
 	var breath: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.0011)
-	_world.optics.set_glow_below(at, _glow * 2.4 * breath)
+	var far: float = smoothstep(GLOW_NEAR.x, GLOW_NEAR.y, near)
+	_world.optics.set_glow_below(at, _glow * 1.7 * breath * far)
 	if under:
-		_world.optics.set_lamp(at, COLOUR, _glow * 3.2 * breath)
+		_world.optics.set_lamp(at, COLOUR, _glow * 2.0 * breath)
 
 
 func _raise(up: bool) -> void:
@@ -192,6 +199,7 @@ func _take_shoal(shoal: ReefSchool) -> void:
 	_deep_band = shoal.plan.band
 	_deep_glow = shoal.plan.glow
 	shoal.plan.route = PackedVector3Array()
+	(shoal.material_override as ShaderMaterial).set_shader_parameter(&"glow_colour", COLOUR)
 
 
 func _send_home(bees: Node3D, home: bool) -> void:

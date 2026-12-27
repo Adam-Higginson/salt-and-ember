@@ -117,10 +117,12 @@ moonlit = dict(night)
 moonlit["sun:light_energy"] = number(0.62)
 moonlit["env:ambient_light_energy"] = number(0.62)
 moonlit["env:ambient_light_color"] = colour("5a68a4")
-moonlit["fill:light_energy"] = number(0.12)
+moonlit["fill:light_energy"] = number(0.18)
 dark = dict(moonlit)
 dark["sky_sun:light_energy"] = number(0.0)
 dark["sun:light_energy"] = number(0.0)
+# With no moon up, the sky has to do the moon's work or the paths are lost.
+dark["env:ambient_light_energy"] = number(1.0)
 dark["sky:sun_strength"] = number(0.0)
 dark["sky:glow_strength"] = number(0.0)
 dark["water:sky_sun_color"] = colour("2a3350")
@@ -144,19 +146,19 @@ dawn["env:ambient_light_color"] = colour("8f9cc8")
 dawn["env:fog_light_color"] = colour("c3a8ae")
 dawn["water:far_color"] = colour("8f93b4")
 early = mix(dawn, midday, 0.5)
-early["sun:light_energy"] = number(3.1)
+early["sun:light_energy"] = number(2.8)
 early["sun:light_color"] = colour("ffe2b4")
 morning = mix(dawn, midday, 0.88)
 # The evening's sun is set for a low, warm light. Overhead it bleaches the stone.
-morning["sun:light_energy"] = number(3.0)
+morning["sun:light_energy"] = number(2.5)
 midday = dict(midday)
-midday["sun:light_energy"] = number(2.8)
+midday["sun:light_energy"] = number(2.25)
 afternoon = mix(midday, steps[0], 0.42)
-afternoon["sun:light_energy"] = number(3.3)
+afternoon["sun:light_energy"] = number(2.8)
 after = mix(DUSK, night, 0.62)
 for part in ("sky_sun:light_energy", "sun:light_energy", "sky:sun_strength", "sky:glow_strength"):
     after[part] = number(0.0)
-after["env:ambient_light_energy"] = number(0.62)
+after["env:ambient_light_energy"] = number(0.95)
 after["water:glitter_color"] = colour("4a4a72")
 
 # minute, name, land, lamps, windows, dark, the turn after it, the reef's own hour
@@ -203,9 +205,12 @@ def water(a, b=None, t=0.0, **own):
 
 
 r = {n: reef("data/reef/looks/%s.tres" % n) for n in ("midday", "late_afternoon", "sunset", "moonlight")}
+# By moonlight the way down has to stay in sight, and the shallows not outshine the lamps.
+MOON = dict(r["moonlight"], caustics=number(0.24), daylight=number(0.58), bed_light=number(0.82),
+        water_glow=("Color", [0.09, 0.32, 0.5, 1.0]))
 REEF = {
-    "moon": water(r["moonlight"]),
-    "gloom": water(r["moonlight"], caustics=number(0.0), shafts=number(0.0), daylight=number(0.36)),
+    "moon": water(MOON),
+    "gloom": water(MOON, caustics=number(0.0), shafts=number(0.0), daylight=number(0.52)),
     "first": water(r["moonlight"], r["sunset"], 0.5, caustics=number(0.15), shafts=number(0.1),
             sunlight=colour("ffc4b0"), sky_glow=colour("a58fb4"), daylight=number(0.6)),
     "dawn": water(r["sunset"], r["late_afternoon"], 0.5, sunlight=colour("ffd2a0"),

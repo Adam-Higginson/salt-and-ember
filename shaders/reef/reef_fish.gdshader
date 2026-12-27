@@ -16,6 +16,8 @@ uniform float beat_speed = 2.2;
 uniform float model_scale = 1.0;
 // A little light of their own on the pale parts (the lantern fish's stripe).
 uniform float glow = 0.0;
+// The colour that light is, on top of the fish's own.
+uniform vec3 glow_colour : source_color = vec3(1.0);
 // Seconds since each slice of the shoal was last moved by the game: they coast on until then.
 uniform float ages[24];
 uniform int slices = 1;
@@ -45,7 +47,7 @@ void fragment() {
 	// The flank catching the light as they bank.
 	float side = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	vec3 shine = vec3(0.75, 0.88, 0.92) * flash * side * side * smoothstep(0.12, 0.55, luma) * 0.55;
-	EMISSION = COLOR.rgb * glow * smoothstep(0.3, 0.65, luma) + shine;
+	EMISSION = COLOR.rgb * glow_colour * glow * smoothstep(0.3, 0.65, luma) + shine;
 }
 
 void light() {
