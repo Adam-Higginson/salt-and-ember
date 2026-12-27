@@ -1,0 +1,213 @@
+class_name DayLife
+extends Node
+## What is up and about besides people. The gulls go out to the stacks to roost at dusk and come
+## back with the sun, and the bees are home by dark. Then the crickets start, the owl calls
+## from the wood, and the lantern fish come up out of the deep and shine off the end of the jetty.
+##
+## The fish are something to find, and nobody says so: they are the reef's own shoal, and will
+## still lead a gentle swimmer to where the drowned lanterns are.
+
+## The player has seen the lantern fish up at the jetty.
+signal fish_seen
+## The player has followed them all the way.
+signal fish_followed
+
+const SHOAL: String = "Lanterns"
+## Off the end of the jetty, where they come up at night, and how far under.
+const UP: Vector3 = Vector3(37.0, -2.3, -3.5)
+const UP_BAND: Vector2 = Vector2(-3.4, -1.5)
+const SHINES: float = 2.6
+## Deeper than this their light doesn't reach the top.
+const SHALLOW: float = -5.0
+const COLOUR: Color = Color(1.0, 0.72, 0.36)
+## How near they are clearly fish, and for how long they must be looked at, in seconds.
+const SEEN_FROM: float = 19.0
+const LOOKED_AT: float = 1.5
+## The gulls' roost, this much further out than their day's round, in metres.
+const ROOST: float = 120.0
+const SOUNDS: Array[NodePath] = [^"SoundBed/Gulls", ^"SoundBed/DistantGulls",
+	^"SoundBed/CottageLife"]
+const CRICKET: String = "res://assets/audio/water/bank_cricket.ogg"
+const JETTY_WORDS: String = "Look down there. Lantern fish."
+
+var is_risen: bool = false
+
+var _world: ReefWaters
+var _sky: VoyageSky
+var _village: VillageDay
+var _shoal: ReefSchool
+var _deep: Vector3
+var _deep_band: Vector2
+var _deep_glow: float
+var _glow: float = 0.0
+var _gulls: Dictionary[Gull, float] = {}
+var _flocks: Array[Node3D] = []
+var _bees: Array[Node3D] = []
+var _by_day: Array[Node] = []
+var _crickets: Array[BedShot] = []
+var _looked: float = 0.0
+var _was_seen: bool = false
+var _was_followed: bool = false
+var _has_pointed: bool = false
+
+
+## Before the reef stocks itself: a shoal only knows the water between the places it was made for,
+## so this one is made for the jetty too.
+static func prepare(world: Node3D) -> void:
+	for node: Node in world.find_children("*", "Node", true, false):
+		var life: ReefLife = node as ReefLife
+		if life != null and life.shoals.is_empty():
+			life.shoals.assign(ReefLife.plans())
+			for plan: ReefSchoolPlan in life.shoals:
+				if plan.name == SHOAL:
+					plan.route = PackedVector3Array([plan.home, UP])
+
+
+func setup(world: ReefWaters, sky: VoyageSky, village: VillageDay) -> void:
+	_world = world
+	_sky = sky
+	_village = village
+	for node: Node in world.find_children("*", "", true, false):
+		if node is ReefSchool and (node as ReefSchool).plan.name == SHOAL:
+			_take_shoal(node as ReefSchool)
+		elif node is HomeGulls:
+			for gull: Gull in (node as HomeGulls).gulls:
+				if gull.perch == null:
+					_gulls[gull] = gull.circuit_radius
+		elif node is GullFlock:
+			_flocks.append(node as Node3D)
+		elif node is BeeLine or node is BeeSwarm:
+			_bees.append(node as Node3D)
+	for path: NodePath in SOUNDS:
+		_by_day.append(world.get_node(path))
+	_place_crickets(world)
+	show_now()
+
+
+## What has been seen already, from a kept voyage.
+func restore(seen: bool, followed: bool) -> void:
+	_was_seen = seen
+	_was_followed = followed
+	_looked = 0.0
+
+
+func _process(delta: float) -> void:
+	show_now()
+	if _shoal == null:
+		return
+	_shine(delta)
+	_look_out(delta)
+
+
+func show_now() -> void:
+	var night: float = _sky.dark
+	for gull: Gull in _gulls:
+		gull.circuit_radius = _gulls[gull] + ROOST * night
+		gull.visible = night < 0.9
+	for flock: Node3D in _flocks:
+		flock.visible = night < 0.5
+	for bees: Node3D in _bees:
+		_send_home(bees, night > 0.3)
+	for sound: Node in _by_day:
+		sound.set_process(night < 0.6)
+	for cricket: BedShot in _crickets:
+		cricket.set_process(night > 0.6)
+	_raise(_sky.lamps > 0.6)
+
+
+# The sea can show one warm patch and the water one lamp, and the drowned lanterns have them. At
+# night the fish take them over whenever they are the nearer.
+func _shine(delta: float) -> void:
+	var at: Vector3 = _shoal.centre
+	_glow = move_toward(_glow, 1.0 if is_risen and at.y > SHALLOW else 0.0, delta * 0.4)
+	if _glow <= 0.0:
+		return
+	var under: bool = _world.swimmer.is_under()
+	var here: Vector3 = _world.walk.player.global_position
+	var near: float = here.distance_to(at)
+	for node: Node in get_tree().get_nodes_in_group(ReefLantern.GROUP_LIT):
+		var lantern: ReefLantern = node as ReefLantern
+		if lantern.lit > 0.0 and lantern.light_at().distance_to(here) < near:
+			return
+	var breath: float = 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.0011)
+	_world.optics.set_glow_below(at, _glow * 2.4 * breath)
+	if under:
+		_world.optics.set_lamp(at, COLOUR, _glow * 3.2 * breath)
+
+
+func _raise(up: bool) -> void:
+	if _shoal == null or up == is_risen:
+		return
+	is_risen = up
+	_has_pointed = false
+	_shoal.plan.home = UP if up else _deep
+	_shoal.plan.band = UP_BAND if up else _deep_band
+	(_shoal.material_override as ShaderMaterial).set_shader_parameter(&"glow",
+			SHINES if up else _deep_glow)
+
+
+# Only what is really in front of the player, near enough to know for fish, counts as seen.
+func _look_out(delta: float) -> void:
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye == null or not is_risen:
+		return
+	var at: Vector3 = _shoal.centre
+	var player: Vector3 = _world.walk.player.global_position
+	if at.y < SHALLOW and not _world.swimmer.is_under():
+		return
+	var near: bool = player.distance_to(at) < SEEN_FROM and eye.is_position_in_frustum(at)
+	_looked = _looked + delta if near else 0.0
+	if not _was_seen and _looked > LOOKED_AT:
+		_was_seen = true
+		fish_seen.emit()
+	if not _was_followed and _shoal.errand == ReefSchool.Errand.THERE \
+			and player.distance_to(at) < 9.0:
+		_was_followed = true
+		fish_followed.emit()
+	_let_clem_point(player)
+
+
+func _let_clem_point(player: Vector3) -> void:
+	if _has_pointed or not _village.is_about(RowingMate.WHO) or _shoal.centre.distance_to(UP) > 6.0:
+		return
+	var clem: Crewmate = _village.residents[RowingMate.WHO].body
+	if clem.global_position.distance_to(_shoal.centre) < SEEN_FROM \
+			and clem.global_position.distance_to(player) < 5.0 and not clem.head.is_busy():
+		_has_pointed = true
+		clem.head.say_now(JETTY_WORDS)
+
+
+func _take_shoal(shoal: ReefSchool) -> void:
+	_shoal = shoal
+	_deep = shoal.plan.home
+	_deep_band = shoal.plan.band
+	_deep_glow = shoal.plan.glow
+	shoal.plan.route = PackedVector3Array()
+
+
+func _send_home(bees: Node3D, home: bool) -> void:
+	if bees.visible != home:
+		return
+	bees.visible = not home
+	bees.process_mode = Node.PROCESS_MODE_DISABLED if home else Node.PROCESS_MODE_INHERIT
+	var swarm: BeeSwarm = bees as BeeSwarm
+	if swarm != null and swarm.hum != null:
+		swarm.hum.stream_paused = home
+
+
+# In the grass by the paths, from the marks in village_day.tscn.
+func _place_crickets(world: Node3D) -> void:
+	for mark: Node in _village.get_node(^"Crickets").get_children():
+		var cricket: BedShot = BedShot.new()
+		cricket.name = "Cricket" + mark.name
+		cricket.recordings = [CRICKET]
+		cricket.anchors = [mark as Node3D]
+		cricket.audible_range = 22.0
+		cricket.min_gap = 2.5
+		cricket.max_gap = 9.0
+		cricket.volume_db = -20.0
+		cricket.pitch_spread = 0.12
+		cricket.scatter = 2.5
+		cricket.layer = "Crickets"
+		world.add_child(cricket)
+		_crickets.append(cricket)

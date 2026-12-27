@@ -1,0 +1,176 @@
+extends GameTestSuite
+## The village by the clock, on the real island: everybody has a whole day, only one thing
+## moves each of them, and the boat, the story and a loaded voyage can all borrow and return.
+
+const IslandRun = preload("res://scripts/first_voyage/island.gd")
+const Logbook = preload("res://scripts/first_voyage/logbook.gd")
+const NOON: int = 12 * 60
+const LATE: int = 23 * 60 + 30
+
+var _run: IslandRun
+
+
+# One island for the whole suite: starting it is what takes the time.
+func before() -> void:
+	_run = IslandRun.new()
+	_run.continue_voyage = false
+	_run.book.prefix = "user://voyage_days_test_%d" % OS.get_process_id()
+	add_child(_run)
+	await _ticks(6)
+
+
+func after() -> void:
+	_forget(_run.book.prefix)
+	_run.free()
+
+
+func before_test() -> void:
+	_run.days.village.recall_everybody()
+	_run.days.go_to(NOON)
+
+
+func test_everybody_has_a_way_home_every_night() -> void:
+	var village: VillageDay = _run.days.village
+	assert_int(village.residents.size()).is_greater(10)
+	for who: VillageDay.Resident in village.residents.values():
+		var blocks: Array[DayBlock] = who.plan.blocks()
+		assert_object(who.door).override_failure_message("%s has no door." % who.name).is_not_null()
+		assert_bool(blocks[-1].indoors).override_failure_message(
+				"%s has nowhere to sleep." % who.name).is_true()
+		for i: int in blocks.size() - 1:
+			assert_int(blocks[i].minute()).is_less(blocks[i + 1].minute())
+
+
+func test_two_days_running_and_everybody_in_by_night() -> void:
+	var days: VoyageDays = _run.days
+	for day: int in 2:
+		days.clock.wait_until(NOON)
+		days.village.settle()
+		for who: StringName in days.village.residents:
+			assert_bool(days.village.is_about(who)).override_failure_message(
+					"%s isn't about at noon." % who).is_true()
+		days.clock.wait_until(LATE)
+		days.village.settle()
+		for who: StringName in days.village.residents:
+			assert_bool(days.village.is_indoors(who)).override_failure_message(
+					"%s is out all night." % who).is_true()
+			assert_bool(days.village.residents[who].body.is_present()).is_false()
+
+
+func test_coming_out_is_through_the_door() -> void:
+	var village: VillageDay = _run.days.village
+	var tom: VillageDay.Resident = village.residents[&"Tom"]
+	_run.days.go_to(tom.plan.blocks()[0].minute() - 1)
+	assert_bool(village.is_indoors(&"Tom")).is_true()
+	_run.days.clock.wait_until(tom.plan.blocks()[0].minute())
+	var seen: bool = false
+	for i: int in 600:
+		await _ticks(1)
+		if tom.body.is_present():
+			seen = true
+			break
+	assert_bool(seen).is_true()
+	assert_float(tom.body.global_position.distance_to(tom.door.inside())).is_less(1.5)
+
+
+func test_somebody_talking_is_not_marched_off() -> void:
+	var village: VillageDay = _run.days.village
+	var bea: VillageDay.Resident = village.residents[&"Bea"]
+	var next: DayBlock = bea.plan.blocks()[2]
+	_run.days.go_to(next.minute() - 1)
+	bea.body.head.say_now("Hold on, I’m telling you something.")
+	_run.days.clock.wait_until(next.minute())
+	await _ticks(10)
+	assert_object(village.doing(&"Bea")).is_not_same(next)
+
+
+func test_the_story_borrows_an_hour_and_gives_it_back() -> void:
+	var days: VoyageDays = _run.days
+	var began: float = days.clock.total
+	days.story.offer(&"stand_in")
+	days.clock.wait_until(LATE)
+	days.clock.wait_until(NOON)
+	# Two days on, nothing has started by itself.
+	assert_str(String(days.story.running)).is_empty()
+	assert_str(String(days.story.pending)).is_equal("stand_in")
+	days.village.settle()
+	var before_it: float = days.clock.total
+	assert_float(before_it).is_greater(began)
+	assert_bool(days.story.begin(&"stand_in", LATE, [&"Clem", &"Bea"])).is_true()
+	assert_bool(days.story.begin(&"another", NOON)).is_false()
+	await await_idle_frame()
+	await _ticks(20)
+	assert_float(days.clock.total).is_equal(before_it)
+	assert_float(days.sky.dark).is_greater(0.9)
+	assert_bool(days.village.is_lent(&"Clem")).is_true()
+	assert_bool(days.village.is_lent(&"Tom")).is_false()
+	days.story.finish()
+	assert_float(days.clock.total).is_equal(before_it)
+	assert_bool(days.village.is_lent(&"Clem")).is_false()
+	assert_bool(days.clock.is_paused()).is_false()
+
+
+func test_a_story_that_ends_at_dusk_leaves_it_dusk() -> void:
+	var days: VoyageDays = _run.days
+	days.story.begin(&"stand_in", 15 * 60, [&"Clem"])
+	days.story.finish(19 * 60)
+	assert_int(days.clock.minutes()).is_equal(19 * 60)
+
+
+func test_the_boat_is_never_shut_and_wakes_nobody() -> void:
+	var days: VoyageDays = _run.days
+	_run.hull.restore({"patch": "wax"})
+	days.go_to(3 * 60)
+	_run.player.global_position = DayRowing.BERTH + Vector3.BACK * 2.4
+	_run.player.reset_motion()
+	await _ticks(20)
+	assert_bool(_run.rowing.can_board()).is_true()
+	days.mate.ask_along()
+	assert_bool(_run.rowing.board()).is_true()
+	assert_bool(days.mate.along).is_false()
+	assert_bool(days.village.is_indoors(&"Clem")).is_true()
+	assert_bool((_run.rowing.get_node(^"Rowboat/Clem") as Node3D).visible).is_false()
+
+
+func test_kept_at_midnight_and_had_back() -> void:
+	var days: VoyageDays = _run.days
+	days.clock.wait_until(0)
+	days.village.settle()
+	days.pages.write(DayPages.FISH)
+	days.story.offer(&"stand_in")
+	var kept: float = days.clock.total
+	_run._save()
+	days.go_to(NOON)
+	days.pages.restore([])
+	days.story.restore({})
+	assert_bool(_run._load_checkpoint()).is_true()
+	assert_float(days.clock.total).is_equal_approx(kept, 0.5)
+	assert_bool(days.pages.written.has(DayPages.FISH)).is_true()
+	assert_str(String(days.story.pending)).is_equal("stand_in")
+	assert_float(days.sky.dark).is_greater(0.9)
+	assert_bool(days.village.is_indoors(&"Bea")).is_true()
+
+
+func test_a_section_nobody_knows_is_kept() -> void:
+	var book: Logbook = Logbook.new()
+	book.prefix = "%s_other" % _run.book.prefix
+	book.sections["somebody_elses"] = {"shells": 3}
+	assert_bool(book.keep({}, {}, Vector3.ZERO)).is_true()
+	var again: Logbook = Logbook.new()
+	again.prefix = book.prefix
+	again.resume()
+	assert_dict(again.section("clock")).is_empty()
+	assert_int(int(str(again.section("somebody_elses").get("shells")))).is_equal(3)
+	_forget(book.prefix)
+
+
+func _ticks(count: int) -> void:
+	for i: int in count:
+		await get_tree().physics_frame
+
+
+func _forget(prefix: String) -> void:
+	for path: String in ["%s_%d.save", "%s_%d_quick_1.save"]:
+		var file: String = path % [prefix, VoyageSlots.current]
+		SaveGame.erase(file)
+		SaveGame.erase_backup(file)

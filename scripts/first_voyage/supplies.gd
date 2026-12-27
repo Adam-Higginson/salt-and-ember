@@ -79,8 +79,11 @@ func _nearest(here: Vector3, reach: float) -> Crewmate:
 
 
 func _greet(who: Crewmate) -> void:
-	if who == _tom:
-		who.face_towards(_player.global_position)
+	VillageDay.stop_for_a_word(who, _player.global_position)
+	if who == _tom and who.global_position.distance_to(POT) > 6.0:
+		who.head.say_now("Evening’s nearly in. That’ll do me." if "pitch" in _book.stores else
+				"There’s pitch in the pot by my door. Help yourself.")
+	elif who == _tom:
 		who.head.say_now("Mind your sleeves." if "pitch" in _book.stores else
 				"Give me a hand with this pitch?")
 	elif who.name == &"Kit":
@@ -97,11 +100,6 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	_notes = notes
 	_player = world.walk.player
 	_tom = world.get_node("Islanders/Fisherman") as Crewmate
-	_tom.directed = true
-	_tom.set_present(true)
-	_tom.global_position = POT + Vector3(1.1, 0, -0.55)
-	_tom.face_towards(POT)
-	_tom.snap_turn()
 	_folk.append(_tom)
 	for path: String in ["Neighbours/Kit", "Neighbours/Otis", "Landing/Vale", "Landing/Orrin"]:
 		_folk.append(world.get_node("Islanders/" + path) as Crewmate)
@@ -162,22 +160,24 @@ func refresh() -> void:
 
 func _talk_to(here: Vector3) -> Crewmate:
 	var who: Crewmate = _nearest(here, 2.4)
-	if who == _tom and "pitch" not in _book.stores:
-		return null
 	return who if here.distance_to(POT) > 1.25 else null
 
 
 func _at_pot(here: Vector3) -> bool:
-	return here.distance_to(POT) < 2.7 or here.distance_to(_tom.global_position) < 2.4
+	return here.distance_to(POT) < 2.7
+
+
+func _tom_is_by() -> bool:
+	return _tom.is_present() and _tom.global_position.distance_to(POT) < 4.0
 
 
 func prompt() -> String:
 	var here: Vector3 = _player.global_position
+	if _at_pot(here) and "pitch" not in _book.stores:
+		return "Mix a little pitch with Tom" if _tom_is_by() else "Mix a little pitch"
 	var who: Crewmate = _talk_to(here)
 	if who != null:
 		return "Talk to %s" % who.person.display_name
-	if _at_pot(here) and "pitch" not in _book.stores:
-		return "Mix a little pitch with Tom"
 	if here.distance_to(BASKET) < 2.6 and not _book.berries and _comb.visible:
 		return "Pick blackberries for the bees"
 	if here.distance_to(_swarm.global_position) < 4.5 and _comb.visible:
@@ -194,15 +194,15 @@ func use() -> void:
 	if mixing or prompt().is_empty():
 		return
 	var who: Crewmate = _talk_to(here)
-	if who != null:
-		_greet(who)
-	elif _at_pot(here):
+	if _at_pot(here) and "pitch" not in _book.stores:
 		mixing = true
 		_controls = _player.take_controls()
 		_player.hide()
 		_view.make_current()
 		_tom.head.hush(true)
 		_notes.tell("Scrape the amber lumps from the rim, then fold each one in.")
+	elif who != null:
+		_greet(who)
 	elif here.distance_to(BASKET) < 2.6 and not _book.berries:
 		_book.berries = true
 		_fruit.hide()

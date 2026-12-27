@@ -32,6 +32,7 @@ var grapple: Grapple
 var safe: Vector3 = LOOKOUT + Vector3(0.0, 0.25, 1.7)
 var mill: Mill = Mill.new()
 var shore: Beach = Beach.new()
+var days: VoyageDays = VoyageDays.new()
 var _suggestion: int = 0
 var _wide_zoom: float = -1.0
 var _glass: Camera3D = Camera3D.new()
@@ -54,7 +55,6 @@ func _ready() -> void:
 	for path: String in ["Walk", "Title", "Story", "Rowboat", "Screen", "Hud3D", "Meter",
 			"Errand", "ClemComesAlong", "NellsDoor", "CottageDoor", "TwinsPromise",
 			"Kitchen", "IslandStorm", "Stew", "BuoyTending", "LanternFlight",
-			"Islanders/Fisherman/Routine", "Islanders/Twin/Routine",
 			"Player/InteractionDetector", "Player/LanternSpirit", "Toys", "NetFishing"]:
 		var part: Node = world.get_node_or_null(path)
 		if part == null:
@@ -64,7 +64,7 @@ func _ready() -> void:
 			(part as CanvasLayer).hide()
 		elif part is Node3D and path in ["Rowboat", "Player/LanternSpirit"]:
 			(part as Node3D).hide()
-	(world.get_node("EveningLight") as EveningLight).start_step = EveningLight.SUNSET
+	VoyageSky.prepare(world)
 	add_child(world)
 	world.set_physics_process(false)
 	world.set_process(false)
@@ -81,7 +81,6 @@ func _ready() -> void:
 	crossing.player = player
 	world.add_child(crossing)
 	clem = world.get_node("Islanders/Twin") as Crewmate
-	clem.directed = true
 	add_child(notes)
 	add_child(_glass)
 	_glass.global_position = Vector3(-13, 25, 23)
@@ -111,29 +110,14 @@ func _ready() -> void:
 	supplies.acquired.connect(mill.refresh)
 	supplies.changed.connect(_save)
 	supplies.acquired.connect(_save)
-	_clem_ashore()
+	add_child(days)
+	days.setup(world, notes, supplies, rowing)
+	days.worth_keeping.connect(_save)
+	days.worth_writing.connect(_record_discovery)
 	if not continue_voyage or not _load_checkpoint():
-		notes.tell("Clem’s waiting down at the fishing cove.", 5.0)
+		notes.tell("Clem’s down at the fishing cove, seeing to the boat.", 5.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_ready_to_play = true
-
-
-func _clem_ashore() -> void:
-	clem.set_present(true)
-	if rowing.at_island():
-		clem.global_position = DayRowing.JETTY + Vector3(1.1, 0, -0.8)
-		clem.face_towards(DayRowing.ISLAND)
-		clem.snap_turn()
-		return
-	clem.global_position = _ground(BEACH + Vector3(1.23, 0, -3.1))
-	clem.face_towards(BEACH)
-	clem.snap_turn()
-
-
-func _ground(point: Vector3) -> Vector3:
-	var terrain: Terrain3D = world.get_node("Island/Terrain") as Terrain3D
-	point.y = GroundSnap.height_at(terrain, point.x, point.z) + 0.06
-	return point
 
 
 func _place(point: Vector3) -> void:
@@ -164,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	elif not near_falls and _wide_zoom >= 0.0:
 		player.camera_rig.zoom = _wide_zoom
 		_wide_zoom = -1.0
-	if not _aboard() and player.global_position.distance_to(clem.global_position) < 6.0:
+	if not _aboard() and days.mate.is_standing_by(6.0):
 		if not _near_clem and not book.rowed:
 			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
@@ -193,11 +177,14 @@ func _process(_delta: float) -> void:
 			notes.objective.text += "   %s %d m" % [arrow, roundi(to_cove.length())]
 	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
 	if not player.controls_enabled and not _aboard() and notes.lens == null \
-			and not supplies.mixing and not world.swimmer.is_swimming():
+			and not supplies.mixing and not days.rest.is_busy and not world.swimmer.is_swimming():
 		notes.prompt.text = ""
 		return
 	if supplies.mixing:
 		notes.prompt.text = supplies.stir_prompt()
+		return
+	if days.rest.is_busy:
+		notes.prompt.text = days.rest.choosing_prompt()
 		return
 	var action: String = _action()
 	notes.prompt.text = _hint() if action.is_empty() else "%s   %s" % [
@@ -224,7 +211,9 @@ func _action() -> String:
 	if not shore.prompt().is_empty():
 		return shore.prompt()
 	var source: String = supplies.prompt()
-	return source if not source.is_empty() else _boat_action()
+	if source.is_empty():
+		source = _boat_action()
+	return source if not source.is_empty() else days.rest.prompt()
 
 
 func _input(event: InputEvent) -> void:
@@ -235,8 +224,13 @@ func _input(event: InputEvent) -> void:
 			hut.close_view()
 			get_viewport().set_input_as_handled()
 		return
+	if days.takes(event):
+		get_viewport().set_input_as_handled()
+		return
 	if notes.page.visible:
-		if event.is_action_pressed("journal") or event.is_action_pressed("menu_back") \
+		if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
+			notes.turn(1 if event.is_action_pressed("move_right") else -1)
+		elif event.is_action_pressed("journal") or event.is_action_pressed("menu_back") \
 				or event.is_action_pressed("interact"):
 			notes.page.hide()
 			world.process_mode = Node.PROCESS_MODE_INHERIT
@@ -248,13 +242,14 @@ func _input(event: InputEvent) -> void:
 		_use()
 	elif event.is_action_pressed("quick_save"):
 		_save()
-		notes.tell("Voyage kept.")
+		notes.tell("Voyage kept.   %s" % days.clock.says())
 	elif event.is_action_pressed("quick_load") and not grapple.is_busy() and notes.lens == null:
 		if _load_checkpoint():
 			notes.tell("Back where we left off.")
 	elif event.is_action_pressed("journal") and notes.lens == null:
-		if _discovered() or book.lens_found:
-			notes.read(book.rowed, book.visited, _discovery())
+		if _discovered() or book.lens_found or not days.pages.written.is_empty():
+			notes.read_pages(book.rowed, book.visited, _discovery(), days.pages.read_out(),
+					days.clock.says())
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 			book.unread = false
 			_save()
@@ -275,7 +270,7 @@ func _use() -> void:
 	elif _at_lens():
 		book.lens_found = true
 		gull.set_taken(true)
-		notes.tell("Clem   •   That’ll fit the spyglass at our hut!", 6.0)
+		_clem_says("That’ll fit the spyglass at our hut!")
 		_record_discovery()
 	elif not hut.prompt().is_empty():
 		hut.use()
@@ -289,8 +284,15 @@ func _use() -> void:
 		shore.use()
 	elif not _aboard() and not supplies.prompt().is_empty():
 		supplies.use()
+	elif _boat_action().is_empty():
+		days.rest.use()
 	else:
 		_use_boat()
+
+
+# What Clem says, or what you think yourself if you've come without them.
+func _clem_says(words: String) -> void:
+	notes.tell(("Clem   •   " if days.mate.is_here() else "") + words, 6.0)
 
 
 func _at_lens() -> bool:
@@ -313,6 +315,7 @@ func _discovery() -> String:
 
 func _save() -> void:
 	_last_save = 0.0
+	days.pack(book)
 	if not book.keep(_hull_data(), _rowing_data(), safe):
 		notes.tell("Couldn’t keep this voyage.")
 
@@ -327,6 +330,8 @@ func _load_checkpoint() -> bool:
 	var z: float = xyz[2]
 	safe = Vector3(x, y, z)
 	world.swimmer.let_go()
+	var course: Dictionary = data["rowing"]
+	days.unpack(book, course)
 	_restore_boat(data)
 	if not _aboard():
 		_place(safe)
@@ -336,7 +341,7 @@ func _load_checkpoint() -> bool:
 	hut.refresh()
 	gull.set_taken(book.lens_found)
 	if not _aboard():
-		_clem_ashore()
+		days.mate.ashore()
 	return true
 
 
@@ -369,7 +374,8 @@ func _goal() -> String:
 	if book.lens_fitted:
 		return ""
 	if not hull.is_discovered():
-		return "Meet Clem at the fishing cove"
+		return "Meet Clem at the fishing cove" if days.is_clem_at_the_cove() \
+				else "Look at the boat in the fishing cove"
 	if hull.is_repaired():
 		return "Take the oars" if not book.rowed else ""
 	if book.stores.is_empty():
@@ -420,11 +426,7 @@ func _build_boat() -> void:
 func _crew(aboard: bool) -> void:
 	world.swimmer.set_physics_process(not aboard)
 	grapple.visible = not aboard
-	if aboard:
-		clem.head.hush(true)
-		clem.set_present(false)
-	else:
-		_clem_ashore()
+	days.mate.crew(aboard)
 	_return_time = 0.0
 
 
@@ -446,11 +448,13 @@ func _boat_action() -> String:
 	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
 		return ""
 	if hull.is_repaired():
-		return "Take the oars with Clem" if rowing.can_board() else "Step closer to the stern"
+		if not rowing.can_board():
+			return "Step closer to the stern"
+		return "Take the oars with Clem" if days.mate.is_here() else "Take the oars"
 	if not hull.is_discovered():
 		return "Inspect the water in the boat"
 	if book.stores.is_empty():
-		return "Ask Clem about the split"
+		return "Ask Clem about the split" if days.mate.is_here() else "Think about the split"
 	return "Press %s into the split" % book.stores[0]
 
 
@@ -464,21 +468,24 @@ func _use_boat() -> void:
 			_arrive()
 	elif hull.is_repaired() and rowing.can_recall():
 		rowing.recall()
-		_clem_ashore()
+		days.mate.ashore()
 	elif hull.discover():
 		book.unread = true
 		notes.tell("The seam’s open.   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
 		notes.badge.flash()
-		clem.head.say_now("We can mend that.")
+		if days.mate.is_here():
+			clem.head.say_now("We can mend that.")
 	elif hull.is_repaired():
 		if rowing.can_board():
 			world.swimmer.let_go()
+		days.mate.ask_along()
 		if not rowing.board():
 			return
 		if not book.rowed:
 			book.take_oars()
 			notes.badge.flash()
-			notes.tell("Clem   •   I’ll watch the bow. You take us out!")
+			notes.tell("Clem   •   I’ll watch the bow. You take us out!" if days.mate.along
+					else "Just me tonight. She pulls easily with one aboard.")
 	elif book.stores.is_empty():
 		var hints: Array[String] = [
 			"Remember that sticky pine above the mill?",
@@ -486,11 +493,12 @@ func _use_boat() -> void:
 			"The bees fly home over the summit. We could use wax.",
 			"Those boards go to the quay. Tom heats pitch there.",
 		]
-		notes.tell("Clem   •   " + hints[_suggestion], 6.0)
+		_clem_says(hints[_suggestion])
 		_suggestion = (_suggestion + 1) % hints.size()
 	elif hull.apply_patch(book.stores[0]):
 		book.stores.pop_front()
-		clem.head.say_now("It’s holding!")
+		if days.mate.is_here():
+			clem.head.say_now("It’s holding!")
 		notes.tell("The water’s stopped coming in.")
 	_save()
 
@@ -500,12 +508,13 @@ func _arrive() -> void:
 	if rowing.at_island():
 		player.camera_rig.look_along(Vector3.FORWARD)
 		if not book.lens_found:
-			notes.tell("Clem   •   Something caught the light up there.")
+			_clem_says("Something caught the light up there.")
 	else:
 		player.camera_rig.look_along(Vector3.BACK)
 		if book.lens_found and not book.homecoming:
 			book.homecoming = true
-			notes.tell("Clem   •   Up past the mill, through the wood gate. I’ll catch up!", 6.0)
+			_clem_says("Up past the mill, through the wood gate.%s" % (
+					" I’ll catch up!" if days.mate.is_here() else ""))
 
 
 func _at_sea(delta: float) -> void:
@@ -516,7 +525,8 @@ func _at_sea(delta: float) -> void:
 		_rings.answer(rowing.boat)
 		book.unread = true
 		notes.badge.flash()
-		notes.tell("Clem   •   Look! The lights follow us! See that sail past the rocks?", 7.0)
+		_clem_says("Look! The lights follow us! See that sail past the rocks?"
+				if days.mate.along else "The lights follow the boat! There’s a sail past the rocks.")
 		_save()
 	if Input.is_action_pressed("interact") and not rowing.can_land():
 		_return_time += delta
