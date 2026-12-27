@@ -20,6 +20,7 @@ const WOOD: Material = preload("res://assets/placeholder/materials/weathered_woo
 const REACH: float = 1.45
 const TIN: StringName = &"Tin"
 
+
 var points: HutPoints
 var days: Days
 var player: Player3D
@@ -52,12 +53,14 @@ func setup(world: ReefWaters, book: Logbook, notes: Notes, with_days: Days) -> v
 	var hideout: Node3D = world.get_node(^"ShrineWood/Hideout") as Node3D
 	points = HutPoints.of(world, hideout)
 	_pieces = HutPiece.load_all()
-	_mug = hideout.get_node_or_null(^"Shelter/CupNeat") as Node3D
+	_mug = points.get_parent().get_node_or_null(^"CupNeat") as Node3D
+	if _mug == null:
+		_mug = hideout.get_node_or_null(^"Shelter/CupNeat") as Node3D
 	if _mug != null:
 		_mug_home = _mug.global_transform
 	_leak = RoofLeak.new()
 	add_child(_leak)
-	_leak.setup(self, hideout.get_node_or_null(^"Shelter/Bucket") as Node3D)
+	_leak.setup(self, _bucket_in(hideout))
 	_build_shelf()
 	for piece: HutPiece in _pieces:
 		if not piece.drawing.is_empty():
@@ -248,6 +251,17 @@ func is_showing(place: StringName) -> bool:
 	return bright > 0.3
 
 
+# The hideout's bucket, or one like it when the hut is somewhere new.
+func _bucket_in(hideout: Node3D) -> Node3D:
+	var bucket: Node3D = hideout.get_node_or_null(^"Shelter/Bucket") as Node3D
+	if bucket == null or hideout.is_ancestor_of(points):
+		return bucket
+	var another: Node3D = bucket.duplicate() as Node3D
+	points.get_parent().add_child(another)
+	another.global_position = points.point(&"Bucket").global_position
+	return another
+
+
 ## Where light coming in at [param from] lands on the floor, kept inside the hut.
 func sunlit_floor(from: Vector3) -> Vector3:
 	var room: AABB = points.floor_area
@@ -317,10 +331,10 @@ func _spare() -> String:
 
 
 # The nearest place with something to do at it. Measured along the floor, or a beam overhead
-# would always be out of reach.
+# would always be out of reach. Somewhere for what's in your hands comes before the rest.
 func _near() -> StringName:
 	var closest: StringName = &""
-	var best: float = REACH
+	var best: float = INF
 	for marker: Node in points.get_children():
 		var place: StringName = marker.name
 		if not marker is Marker3D or not _has_use(place):
@@ -329,6 +343,10 @@ func _near() -> StringName:
 		if absf(gap.y) > 2.6:
 			continue
 		var flat: float = gap.slide(Vector3.UP).length()
+		if flat >= REACH:
+			continue
+		if _can_go(place) == null:
+			flat += REACH
 		if flat < best:
 			best = flat
 			closest = place

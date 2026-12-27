@@ -90,7 +90,7 @@ func _net(picture: ImageTexture, at: Vector3, turned: Vector3) -> Decal:
 	decal.texture_emission = picture
 	decal.texture_albedo = picture
 	decal.albedo_mix = 0.0
-	decal.size = Vector3(5.0, 2.6 if turned.x < 1.0 or turned.x > 2.0 else 1.6, 5.0)
+	decal.size = Vector3(5.0, 3.4 if turned.x < 1.0 or turned.x > 2.0 else 1.6, 5.0)
 	decal.normal_fade = 0.35
 	decal.upper_fade = 0.05
 	decal.lower_fade = 0.05

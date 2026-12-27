@@ -63,7 +63,7 @@ func setup(world: ReefWaters, notes: Notes, days: Days, nest: Vector3) -> void:
 	for node: Node in world.find_children("*", "Node3D", true, false):
 		if node is LooseCoins:
 			_coins.append(node as LooseCoins)
-	var glass: Array[Vector2] = [Vector2(-12.3, 6.1), Vector2(-15.0, 8.4), Vector2(-12.9, 9.2)]
+	var glass: Array[Vector2] = [Vector2(-12.3, 6.1), Vector2(-15.0, 8.4), Vector2(-14.3, 6.3)]
 	for index: int in glass.size():
 		_add(Source.new("sea_glass_%d" % index, &"sea_glass", _on(ground, glass[index]),
 				"Pick up the sea glass", "Sea glass, worn smooth.", true), "sea_glass")

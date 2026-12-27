@@ -28,7 +28,7 @@ const RESERVED: Array[StringName] = [
 	&"Veranda", &"JettyEnd",
 ]
 ## The floor of the hut, in this node's own space: where window light may fall.
-@export var floor_area: AABB = AABB(Vector3(-0.7, 0.05, -0.7), Vector3(1.7, 0.0, 0.9))
+@export var floor_area: AABB = AABB(Vector3(-0.7, 0.05, -0.3), Vector3(0.75, 0.0, 0.7))
 
 
 func _enter_tree() -> void:
@@ -53,9 +53,42 @@ static func of(world: Node3D, hideout: Node3D) -> HutPoints:
 	if points == null:
 		points = HutPoints.new()
 		points.name = "HutPoints"
+		var den: Node3D = world.get_parent().find_child("TwinsDen", true, false) as Node3D
+		if den != null:
+			den.add_child(points)
+			points._from_den(den, world.get_parent().find_child("float_hook", true, false) as Node3D)
+			return points
 		hideout.add_child(points)
 	points._fill_in(hideout)
 	return points
+
+
+# The den on 1154-woodland-bay marks its own places. The rest sit around what it has.
+func _from_den(den: Node3D, float_hook: Node3D) -> void:
+	set_meta(&"has_shelf", true)
+	floor_area = AABB(Vector3(0.1, 0.02, -0.1), Vector3(1.2, 0.0, 0.8))
+	var spots: Dictionary[StringName, String] = {
+		&"Window": "window", &"Shelf": "shelf_2", &"Tin": "TreasureTin",
+		&"RoofDrip": "roof_drip", &"Bed": "bed", &"Draught": "draught", &"Seat": "seat",
+		&"Stove": "stove", &"Plot": "plot", &"WaterButt": "water_butt",
+	}
+	for place: StringName in spots:
+		var spot: Node3D = den.get_node_or_null(NodePath(spots[place])) as Node3D
+		if spot != null:
+			_mark(place, den.global_transform.translated_local(spot.position))
+	var around: Dictionary[StringName, Vector3] = {
+		&"Beam": Vector3(0.45, 2.55, 0.35),
+		&"Drawings": Vector3(-1.16, 1.75, -1.5),
+		&"Bucket": Vector3(1.18, 0.02, -0.62),
+		&"Mug": Vector3(1.18, 0.4, -0.98),
+		&"ClemStands": Vector3(1.5, 0.02, 0.75),
+	}
+	for place: StringName in around:
+		_mark(place, den.global_transform.translated_local(around[place]))
+	if float_hook != null:
+		# Along the pier from the hook: beside it, the boat always gets the button.
+		_mark(&"Mooring", Transform3D(Basis.IDENTITY,
+				float_hook.global_position + Vector3(3.6, 0.0, -0.1)))
 
 
 # Temporary marks for the hideout as it stands, from its own origin.
