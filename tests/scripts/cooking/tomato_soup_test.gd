@@ -82,6 +82,16 @@ func test_a_pot_only_ever_holds_one_lot_of_water() -> void:
 	assert_int(toolbar.top().contents.get_contents().size()).is_equal(1)
 
 
+func test_a_chopping_board_holds_no_water() -> void:
+	var butt: WaterButt = _butt()
+	var toolbar: Toolbar = Toolbar.new()
+	toolbar.add(ItemInstance.new(_item(&"chopping_board")))
+
+	assert_str(butt.prompt(toolbar)).is_empty()
+	assert_bool(butt.fill(toolbar)).is_false()
+	assert_array(toolbar.top().contents.get_contents()).is_empty()
+
+
 func test_boiling_water_counts_as_the_one_lot() -> void:
 	var butt: WaterButt = _butt()
 	var toolbar: Toolbar = Toolbar.new()
