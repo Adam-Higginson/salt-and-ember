@@ -42,9 +42,14 @@ CLIPS = {
                             down=([(-1.0, 0.05), (0.65, 9.0)], [(-1.0, 0.30)])),
     "Sword_Regular_C_Rec": dict(of="Sword_Regular_C", start=0.97, end=1.95,
                                 home=((0.40, 0.62), (0.10, 0.42)), settles=0.42),
+    # Up off their back once they've been knocked over. The boots are the clip's own until they are both under them.
+    "Get_Up": dict(of="LayToIdle", start=0.42, end=1.52, down=([(0.24, 9.0)], [(0.24, 9.0)]),
+                   homes=0.62, home=((0.76, 0.95), (0.90, 1.10)), settles=0.70),
 }
 # How far a boot is off the ground as it steps home, in metres, and how long one takes to come down or leave.
 STEP, SOFT = 0.055, 0.07
+# How high the ankle is over the sole, in metres.
+SOLE = 0.121
 # How far the heel peels up as a boot leaves, in degrees.
 PEEL = 20.0
 # A heel lower than this (degrees) is a flat boot.
@@ -80,7 +85,7 @@ class Swing:
         pose, first, last = self.raw(t), self.raw(0.0), self.raw(self.length)
         here, begun, ended = (p.at["Hips"][0] for p in (pose, first, last))
         stand = self.idle["Hips"][0]
-        if "home" in self.s:
+        if self.homing(0.0):
             place = stand + Vector((SWAY * self.over(t), 0, 0))
             off = place - here
         else:
@@ -89,6 +94,10 @@ class Swing:
         for n, (p, q) in pose.at.items():
             pose.at[n] = (p + off, q)
         return pose
+
+    def homing(self, t):
+        """Whether the boots are on their way home, or waiting to be, and not where the clip has them."""
+        return "home" in self.s and t >= self.s.get("homes", 0.0)
 
     def over(self, t):
         """Which boot the weight is on as the other steps home: 1 for the left, -1 for the right."""
@@ -136,9 +145,9 @@ class Swing:
     def wanted(self, pose, side, t):
         """Where a boot goes at `t`: (ankle, foot, toes), and how much of it is ours and not the clip's."""
         i = SIDES.index(side)
-        if "home" in self.s:
+        if self.homing(t):
             begun, done = self.s["home"][i]
-            first, stood = self.source(0.0), self.idle
+            first, stood = self.source(self.s.get("homes", 0.0)), self.idle
             ball, end = first.at[side + "Toes"][0], stood[side + "Toes"][0]
             yaw = heading(ball - first.at[side + "Foot"][0])
             turn = (heading(end - stood[side + "Foot"][0]) - yaw + 180) % 360 - 180
@@ -156,6 +165,13 @@ class Swing:
         ball = pose.at[side + "Toes"][0]
         return self.boot(ball, heading(ball - pose.at[side + "Foot"][0]), self.heel_of(pose, side), side), share
 
+    def sunk(self, ankle, foot, side):
+        """How far the sole of a boot is under the ground."""
+        flat = foot @ self.idle[side + "Foot"][1].inverted()
+        ahead = O.turned(O.UP, heading(self.idle[side + "Toes"][0] - self.idle[side + "Foot"][0]))
+        floor = self.idle[side + "Foot"][0].y - SOLE
+        return floor - min((ankle + flat @ (ahead @ Vector((0, -SOLE, z)))).y for z in (-0.06, 0.12))
+
     def lowered(self):
         """How far the hips move, up or down, frame by frame: with the boots, and low enough for both to reach."""
         needs = []
@@ -165,7 +181,7 @@ class Swing:
             moved, held, most = 0.0, 0.0, 9.0
             for side in SIDES:
                 (ankle, _f, _t), share = self.wanted(pose, side, t)
-                if "home" not in self.s:
+                if not self.homing(t):
                     moved += share * (ankle.y - pose.at[side + "Foot"][0].y)
                     held += share
                 hip, knee = pose.at[side + "UpperLeg"][0], pose.at[side + "LowerLeg"][0]
@@ -193,17 +209,23 @@ class Swing:
         missed = {}
         for side in SIDES:
             (ankle, foot, toes), share = goals[side]
-            if share <= 0:
-                continue
+            if share < 1:
+                # Wherever the clip has a boot, it isn't in the ground.
+                ankle, foot = (pose.at[side + "Foot"][0].lerp(ankle, share), pose.at[side + "Foot"][1].slerp(foot, share))
+                toes, share = pose.at[side + "Toes"][1].slerp(toes, share), max(share, 1e-3)
+                sunk = self.sunk(ankle, foot, side)
+                if sunk <= 0 and share <= 1e-3:
+                    continue
+                ankle, share = ankle + Vector((0, max(sunk, 0), 0)), 1.0
             upper, lower, end = side + "UpperLeg", side + "LowerLeg", side + "Foot"
             was = {n: pose.at[n][1].copy() for n in (end, side + "Toes")}
             hip, knee = pose.at[upper][0], pose.at[lower][0]
             toe = foot @ self.idle[end][1].inverted() @ (self.idle[side + "Toes"][0] - self.idle[end][0])
             over = Vector((toe.x, 0, toe.z)).normalized()
             pole = knee - (hip + pose.at[end][0]) / 2
-            if "home" in self.s:
+            if self.homing(t):
                 # The clip's own knee is bent for a step it takes somewhere else: over the toes, soon after leaving.
-                pole = pole.normalized().lerp(over, smooth(t / 0.3))
+                pole = pole.normalized().lerp(over, smooth((t - self.s.get("homes", 0.0)) / 0.3))
             else:
                 # A nearly straight leg says nothing about which way its knee goes.
                 pole += over * 0.05

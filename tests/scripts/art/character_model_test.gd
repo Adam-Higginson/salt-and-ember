@@ -332,6 +332,29 @@ func test_a_running_jump_leads_with_the_free_leg_and_lands_running_on_it() -> vo
 	assert_str(String(model.current_clip())).is_equal("Leap_Up")
 
 
+# Straightening up after a blow takes longer than the stumble does, but never from the player.
+func test_getting_over_a_blow_gives_way_the_moment_they_move_off() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in [&"Hit_Chest", &"Get_Up"]:
+		var made: Animation = Animation.new()
+		made.length = 0.7
+		moves.add_animation(clip, made)
+
+		player.travel = Vector3.ZERO
+		model.act(clip, 0.0, 0.0, 0.7, CharacterModel.Pose.HURT)
+		model._process(0.01)
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		player.travel = Vector3.FORWARD * player.speed
+		model._process(0.01)
+		assert_int(model.pose).is_equal(CharacterModel.Pose.WALK)
+
+
 # They used to hang in the last pose of the jump, all the way down.
 func test_they_keep_moving_until_there_is_ground_and_land_low_only_if_they_stay() -> void:
 	var player: Player3D = _new_dressed_player()

@@ -155,6 +155,9 @@ const LONG_DROP: float = 1.6
 ## getting up: where that clip starts to rise, and how long the scramble takes.
 const THROWN: Vector2 = Vector2(0.47, 0.36)
 const GET_UP: Vector2 = Vector2(0.42, 0.34)
+## How long a character with a clip of their own for it takes to get up. The player has control again
+## before it is over, and moving off cuts it short.
+const UP_AGAIN: float = 0.62
 ## How long before the middle of a step its foot comes down out of a leap, as a share of the clip.
 const LEAP_LANDS: float = 0.1
 ## How the packs' hands sit at rest, in the skeleton's space (which way each
@@ -193,7 +196,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
-		"Take_Up", "Death", "Hit_", "Drink_", "React_",
+		"Take_Up", "Get_Up", "Death", "Hit_", "Drink_", "React_",
 		"Tend_Bed_Down", "Tend_Bed_Up"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
@@ -735,7 +738,8 @@ func _process(delta: float) -> void:
 		_act_left = 0.0
 		var up: bool = _floored and pose == Pose.HURT and not interrupted
 		_floored = false
-		if up and act(&"LayToIdle", GET_UP.x, 1.0, GET_UP.y, Pose.HURT, 0.45):
+		if up and (act(&"Get_Up", 0.0, 0.0, UP_AGAIN, Pose.HURT, 0.45)
+				or act(&"LayToIdle", GET_UP.x, 1.0, GET_UP.y, Pose.HURT, 0.45)):
 			return
 		var recovery: StringName = _recovery
 		_recovery = &""
@@ -3955,7 +3959,8 @@ func _on_hurt(_halves: int) -> void:
 	if _duellist.was_thrown and act(&"Hit_Knockback", 0.0, THROWN.x, THROWN.y, Pose.HURT):
 		_floored = true
 		_recoil_left = 0.0
-	elif act(&"Hit_Chest", 0.0, 0.0, _duellist.stumble_seconds + 0.05, Pose.HURT):
+	elif act(&"Hit_Chest", 0.0, 0.0,
+			maxf(_duellist.stumble_seconds + 0.05, clip_length(&"Hit_Chest")), Pose.HURT):
 		return
 	elif pose in [Pose.STRIKE, Pose.RECOVER, Pose.DODGE, Pose.CHARGE]:
 		_act_left = 0.0

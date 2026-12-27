@@ -3,7 +3,7 @@ elbow folds under them, and they come to rest on their side with an arm under th
 
     blender -b --factory-startup --python tools/anim/fall_clips.py -- OUT [CLIP ...]
 
-Also `Drop_Down`, falling off something high: the arms wheel and the legs tread, round and round until
+Also `Hit_Chest`, a blow that knocks them back and leaves them on their feet, and `Drop_Down`, falling off something high: the arms wheel and the legs tread, round and round until
 there is ground, and `Land_Crouch`, which takes the drop on both feet, down into a crouch and up again.
 
 Go_Down is made to what is seen of it: the fog starts closing 0.75 s after the blow (GameOver.fall_seconds) and has
@@ -108,6 +108,32 @@ CLIPS["Land_Crouch"] = [
                 rb=(0.7, 0, -0.6), rt=(-0.115, 0.075, 0.132), ro=(-0.13, -0.74, -0.62))),
     (0.60, dict(hips=(0, 0, -0.04), bend=8, tip=1, nod=0, la=(0.235, -0.10, 0.705), ra=(-0.235, -0.08, 0.715))),
     (0.76, dict(START, lb=(-0.8, 0, -0.5), rb=(0.8, 0, -0.5), lt=(0.12, -0.105, 0.121), rt=(-0.115, 0.075, 0.121)))]
+# Struck in the middle. The game throws the body back a metre and a half in a third of a second, fast at first, and
+# holds the clip under the hips: a boot that stays where it lands comes forward under them here. The middle goes
+# first and the head and arms are left behind; one boot flies back to catch them, the other is dragged after it.
+CLIPS["Hit_Chest"] = [
+    (0.0, dict(START, lt=(0.12, -0.105, 0.121), rt=(-0.115, 0.075, 0.121))),
+    (0.05, dict(hips=(0, 0.03, -0.05), bend=26, tip=6, nod=-14, twist=-8,
+                la=(0.24, -0.34, 0.80), lf=(0.1, -0.7, -0.7), ra=(-0.26, -0.30, 0.75), rf=(-0.1, -0.7, -0.75),
+                lt=(0.12, -0.26, 0.15), lo=(0.13, -0.9, 0.05), rt=(-0.12, 0.02, 0.18), ro=(-0.13, -0.62, -0.75))),
+    (0.12, dict(hips=(0, 0.02, -0.10), bend=36, tip=18, nod=0, twist=-10,
+                la=(0.29, -0.40, 0.79), lf=(0.15, -1, -0.25), ra=(-0.32, -0.34, 0.72), rf=(-0.15, -1, -0.35),
+                lt=(0.125, -0.29, 0.17), lo=(0.13, -0.92, 0.12), rt=(-0.13, 0.30, 0.20), ro=(-0.13, -0.60, -0.78))),
+    # Caught, on the ball of that boot; the head comes down after the rest and the arms go out.
+    (0.18, dict(hips=(0, 0, -0.17), bend=36, tip=22, nod=14, lean=-3, la=(0.33, -0.38, 0.77), lf=(0.25, -0.92, -0.25),
+                ra=(-0.36, -0.30, 0.70), rf=(-0.25, -0.92, -0.35), lt=(0.125, -0.25, 0.135), lo=(0.13, -0.86, -0.25),
+                rt=(-0.13, 0.31, 0.165), ro=(-0.13, -0.60, -0.78))),
+    (0.25, dict(hips=(0, 0, -0.18), bend=32, tip=18, nod=14, la=(0.34, -0.31, 0.74), lf=(0.35, -0.8, -0.45),
+                ra=(-0.36, -0.22, 0.69), rf=(-0.35, -0.8, -0.5), lt=(0.12, -0.19, 0.121), lo=FLAT_L,
+                rt=(-0.125, 0.18, 0.140), ro=(-0.13, -0.68, -0.68))),
+    (0.35, dict(hips=(0, 0, -0.14), bend=24, tip=11, nod=10, lean=-1, twist=-4, la=(0.33, -0.22, 0.70), lf=(0.4, -0.6, -0.7),
+                ra=(-0.34, -0.14, 0.70), rf=(-0.4, -0.6, -0.7), lt=(0.12, -0.115, 0.121),
+                rt=(-0.115, 0.080, 0.122), ro=FLAT_R)),
+    # A breath, and up.
+    (0.54, dict(hips=(0, 0, -0.045), bend=9, tip=2, nod=4, lean=0, twist=-1, la=(0.245, -0.10, 0.72), ra=(-0.245, -0.08, 0.72),
+                lb=(-0.8, 0, -0.5), rb=(0.8, 0, -0.5))),
+    (0.72, dict(START, hips=(0, 0, -0.035), lb=(-0.9, 0, -0.3), rb=(0.9, 0, -0.3),
+                lt=(0.12, -0.105, 0.112), rt=(-0.115, 0.075, 0.112)))]
 # These go round: only the middle one of the three is kept, so the end runs into the start.
 ROUNDS = {"Drop_Down": ROUND}
 
