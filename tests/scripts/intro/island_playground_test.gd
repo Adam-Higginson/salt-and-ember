@@ -30,6 +30,8 @@ func test_free_to_walk_and_hook_without_a_voyage_or_a_lesson() -> void:
 	assert_bool(VoyageSlots.being_played).is_false()
 	assert_bool(world.walk.conversation.is_active()).is_false()
 	assert_bool(player.controls_enabled).is_true()
+	assert_bool(Game.dialogue.is_set(&"home_shown_way")).is_true()
+	assert_bool(world.get_node(^"ClemComesAlong").is_physics_processing()).is_false()
 	assert_bool(player.is_on_floor()).is_true()
 	assert_bool(hook.can_fire()).is_true()
 	assert_bool(player.toolbar.has_tool(NetFishing.TOOL.id)).is_true()

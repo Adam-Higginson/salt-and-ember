@@ -27,8 +27,9 @@ func _enter_tree() -> void:
 	var preset: BeatPreset = BeatPreset.new()
 	preset.home_entry = BeatPreset.HomeEntry.ASHORE
 	# Past the opening guides, before cooking. Leave the ingredients unfound
-	# and the tour with Clem unstarted so there is no compulsory route.
+	# and skip the guided tour, even after visiting Nell.
 	preset.flags = {
+		&"home_shown_way": 1, &"home_journal_asked": 1,
 		&"home_first_watch": 1, &"home_at_nells": 1, &"home_cottage_visit": 1,
 		&"home_family_supper": 1, &"home_bees_told": 1, &"home_journal": 1,
 		&"home_island_map": 1, &"home_roll_read": 1, &"home_beacon_lit": 1,
@@ -46,6 +47,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super._ready()
+	get_node(^"ClemComesAlong").set_physics_process(false)
 	if clear_mill_landing:
 		# The usual pull grazes the cliff and leaves you sliding down it.
 		var shelf: Marker3D = $Launchers/Grips/AboveTheMill/Landing
