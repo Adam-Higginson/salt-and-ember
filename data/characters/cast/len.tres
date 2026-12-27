@@ -30,7 +30,7 @@ whole = "res://assets/third_party/characters/len/source_fingers/model.glb"
 whole_clips = Dictionary[StringName, String]({
 &"Reach": "res://assets/third_party/characters/islanders/clips/Reach.glb",
 &"Stoop": "res://assets/third_party/characters/islanders/clips/Stoop.glb",
-&"Stoop_Low": "res://assets/third_party/characters/islanders/clips/candidates/low_a/Stoop_Low.glb",
+&"Stoop_Low": "res://assets/third_party/characters/islanders/clips/Stoop_Low.glb",
 &"Take_Up": "res://assets/third_party/characters/islanders/clips/Take_Up.glb",
 &"Wave": "res://assets/third_party/characters/islanders/clips/Wave.glb",
 &"Hammer_Low": "res://assets/third_party/characters/islanders/clips/Hammer_Low.glb",
