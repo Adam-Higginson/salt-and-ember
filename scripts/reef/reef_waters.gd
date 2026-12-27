@@ -35,11 +35,13 @@ const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(20.0, 0.0, -20
 		if is_node_ready():
 			show_hour(value)
 @export var feel: ReefFeel
-## Keys for trying things while it runs: 1 to 6 for the hour, F6 to F9 as ReefDials says.
+## Whether F6 opens the dials while it runs (see [ReefDials]).
 @export var trying_things: bool = true
 
 var swimmer: ReefSwimmer
 var optics: ReefOptics
+var spray: ReefSpray
+var life: ReefLife
 var _own_waves: WaveSettings
 var _own_looks: Array[EveningLook] = []
 
@@ -73,6 +75,11 @@ func _ready() -> void:
 	_own_looks = _evening.looks.duplicate()
 	_add_swimming()
 	show_hour(hour)
+	if trying_things and OS.is_debug_build():
+		var dials: ReefDials = ReefDials.new()
+		dials.name = "Dials"
+		dials.reef = self
+		add_child(dials)
 	LentTool.take_up(walk.player, Grapple.TOOL)
 	go_to(start_at)
 	# The walk stands them on the jetty itself, and gives them their feet a moment later.
@@ -113,10 +120,15 @@ func show_hour(which: Hour) -> void:
 	_storm.ease_dial(&"night", look.night, 0.0)
 	_storm.ease_dial(&"rain", look.rain, 0.0)
 	_evening.snap_to(look.evening)
+	optics.look = look
+	show_swell()
+
+
+## Raises or lowers the waves to what the look says.
+func show_swell() -> void:
 	var waves: WaveSettings = sea.settings
 	for i: int in waves.layers.size():
-		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * look.swell
-	optics.look = look
+		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * optics.look.swell
 
 
 # Everything the reef changes, copied before anything can write to the island's own.
@@ -146,12 +158,30 @@ func _add_swimming() -> void:
 	swimmer.set_physics_process(false)
 	add_child(optics)
 	optics.hide_when_under = [get_node(^"SeaSurface/Skirt"), get_node(^"HorizonFog"),
-			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld")]
+			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld"), get_node(^"FarIslands"),
+			get_node(^"Flanks")]
 	var roof: ReefRoof = ReefRoof.new()
 	roof.name = "Roof"
 	add_child(roof)
 	roof.taken.connect(optics.set_roof)
 	swimmer.open_above = roof.is_open
+	spray = ReefSpray.new()
+	spray.name = "Spray"
+	spray.swimmer = swimmer
+	spray.optics = optics
+	spray.splashes = get_node(^"SeaSpray/Splashes") as SeaSplashes
+	add_child(spray)
+	life = ReefLife.new()
+	life.name = "Life"
+	life.swimmer = swimmer
+	life.optics = optics
+	add_child(life)
+	var sound: ReefSound = ReefSound.new()
+	sound.name = "Sound"
+	sound.swimmer = swimmer
+	sound.optics = optics
+	sound.life = life
+	add_child(sound)
 
 
 func _ground_under(spot: Vector3) -> float:

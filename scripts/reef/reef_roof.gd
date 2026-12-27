@@ -12,6 +12,9 @@ const AREA: Rect2 = Rect2(-100.0, -124.0, 200.0, 200.0)
 ## It looks down from here. Higher than the jetty's deck and lower than the treetops.
 const FROM_HEIGHT: float = 14.0
 const REACHES: float = 190.0
+## The picture's heights are this much too high, so none is below nothing. The water's light
+## (reef_optics.gdshaderinc) takes it off again.
+const LIFTED: float = 200.0
 const DEPTH_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, fog_disabled;
@@ -40,7 +43,7 @@ func is_open(spot: Vector3) -> bool:
 	var share: Vector2 = (Vector2(spot.x, spot.z) - AREA.position) / AREA.size
 	if share.x < 0.0 or share.y < 0.0 or share.x >= 1.0 or share.y >= 1.0:
 		return true
-	return _heights.get_pixelv(Vector2i(share * Vector2(PIXELS))).r < spot.y + 0.3
+	return _heights.get_pixelv(Vector2i(share * Vector2(PIXELS))).r - LIFTED < spot.y + 0.3
 
 
 func _take() -> void:
@@ -84,9 +87,6 @@ func _take() -> void:
 	if got == null or got.is_empty():
 		return
 	got.convert(Image.FORMAT_RF)
-	for y: int in PIXELS.y:
-		for x: int in PIXELS.x:
-			got.set_pixel(x, y, Color(got.get_pixel(x, y).r - 200.0, 0.0, 0.0))
 	_heights = got
 	taken.emit(ImageTexture.create_from_image(got), Vector4(AREA.position.x, AREA.position.y,
 			AREA.size.x, AREA.size.y))

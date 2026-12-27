@@ -42,7 +42,7 @@ float sun_reaches(vec3 spot, float steps) {
 	for (float i = 1.0; i <= steps; i += 1.0) {
 		vec3 on = spot + sun_under * far * pow(i / steps, 1.6);
 		vec2 uv = (on.xz - roof_area.xy) / roof_area.zw;
-		float roof = textureLod(roof_map, uv, 0.0).r;
+		float roof = textureLod(roof_map, uv, 0.0).r - 200.0;
 		open = min(open, 1.0 - smoothstep(0.15, 0.9 + 0.08 * far, roof - on.y));
 	}
 	return open;

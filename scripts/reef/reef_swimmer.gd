@@ -29,8 +29,13 @@ const INSTEAD: Dictionary[StringName, StringName] = {
 	&"Reef_Stroke": &"Swim_Kick", &"Reef_Dolphin": &"Swim_Reach", &"Reef_Glide": &"Swim_Hold",
 	&"Reef_Hover": &"Swim_Hold", &"Reef_Rise": &"Swim_Reach", &"Reef_Sink": &"Swim_Hold",
 	&"Reef_Duck": &"Swim_Kick", &"Reef_Header": &"Swim_Reach", &"Reef_Climb": &"Climb_Over",
-	&"Reef_Tossed": &"Swim_Struck", &"Reef_Turn": &"Swim_Reach", &"Reef_Gasp": &"Surface_Gasp",
+	&"Reef_Tossed": &"Swim_Struck", &"Reef_Turn_L": &"Swim_Hold", &"Reef_Turn_R": &"Swim_Hold",
+	&"Reef_Gasp": &"Surface_Gasp",
 }
+
+## Hanging and gliding: no stroke in them to hear or see.
+const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"Reef_Turn_L",
+	&"Reef_Turn_R"]
 
 @export var player: Player3D
 @export var sea: Sea
@@ -94,6 +99,7 @@ func _ready() -> void:
 	_own_shape = _shape.shape
 	_own_shape_at = _shape.position
 	_rig_height = player.camera_rig.height
+	ReefMoves.teach(_body, Game.look)
 
 
 ## Whether they're in the water and swimming.
@@ -443,7 +449,7 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 func _drive(fast: bool) -> float:
 	if fast:
 		return 1.0 + 0.14 * sin(_phase * TAU - 0.6)
-	return 0.80 + 0.42 * smoothstep(0.42, 0.62, _phase) * (1.0 - smoothstep(0.72, 1.0, _phase))
+	return 0.80 + 0.45 * smoothstep(0.16, 0.36, _phase) * (1.0 - smoothstep(0.62, 0.98, _phase))
 
 
 func _push_off() -> void:
@@ -482,8 +488,17 @@ func _strokes(asked: Vector3, along: float, rises: float, fast: bool, delta: flo
 		_stroke(&"Reef_Rise" if rises > 0.0 else &"Reef_Sink", delta, 1.0, 0.4)
 	elif fast:
 		_stroke(&"Reef_Dolphin", delta, 1.0, 0.3)
+	elif _rounding():
+		_stroke(&"Reef_Turn_L" if _bank > 0.0 else &"Reef_Turn_R", delta, 1.0, 0.32)
 	else:
 		_stroke(&"Reef_Stroke", delta, 1.0, 0.3)
+
+
+# Whether they're leaning hard round a corner: into it late and out of it later, so a wobble of
+# the stick doesn't flick the arms about.
+func _rounding() -> bool:
+	var turning: bool = _clip == &"Reef_Turn_L" or _clip == &"Reef_Turn_R"
+	return absf(_bank) > (0.28 if turning else 0.55)
 
 
 func _come_up(asked: Vector3, delta: float) -> void:
@@ -705,7 +720,7 @@ func _show(clip: StringName, at: float, fade: float) -> void:
 func _stroke(clip: StringName, delta: float, rate: float, fade: float) -> void:
 	var before: float = _phase
 	_phase = fposmod(_phase + delta * rate / _length(clip), 1.0)
-	if before < 0.5 and _phase >= 0.5 and clip != &"Reef_Hover" and clip != &"Reef_Glide":
+	if before < 0.5 and _phase >= 0.5 and not QUIET.has(clip):
 		stroked.emit(middle(), clampf(flow.length() / feel.kick_speed, 0.0, 1.0))
 	_show(clip, _phase * _length(clip), fade)
 

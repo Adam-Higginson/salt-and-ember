@@ -136,6 +136,15 @@ func _step(words: PackedStringArray) -> void:
 		"hud":
 			for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(layer as CanvasLayer).visible = words[1] == "on"
+		"far":
+			# What is drawn far off, for finding what shows through the water.
+			for node: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var drawn: GeometryInstance3D = node as GeometryInstance3D
+				var box: AABB = drawn.global_transform * drawn.get_aabb()
+				if drawn.is_visible_in_tree() and (box.size.length() > 150.0
+						or box.get_center().distance_to(_reef.swimmer.middle()) > 130.0):
+					print("FAR %s %s %s" % [_reef.get_path_to(drawn), box.get_center().snapped(
+							Vector3.ONE), box.size.snapped(Vector3.ONE)])
 		"note":
 			print("NOTE " + " ".join(words.slice(1)))
 		_:
