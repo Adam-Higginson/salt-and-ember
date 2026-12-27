@@ -218,7 +218,8 @@ func _pile_words(food: StringName) -> String:
 	if busy or soup.dish != &"":
 		return ""
 	if soup.is_full():
-		return "Take the %s back out" % _called(food) if food in soup.inside() else ""
+		return "Take the %s back out" % _called(food) if food in soup.inside() \
+				else "The pot's full"
 	if soup.left(food) <= 0:
 		return ""
 	return "Drop in the %s" % _called(food) if soup.left(food) == 1 else "Drop in a %s" % _called(food)
@@ -301,7 +302,7 @@ func _set_reaches() -> void:
 # The pot, its water or its soup, and what's bobbing in it.
 func _draw() -> void:
 	if _look != null:
-		remove_child(_look)
+		_look.hide()
 		_look.queue_free()
 	_look = ItemModel.build(ItemInstance.new(POT))
 	add_child(_look)

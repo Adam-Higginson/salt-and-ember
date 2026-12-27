@@ -80,6 +80,8 @@ const STALE: float = 9.0
 @export var clinging_at: Marker3D
 ## The pot on the stove, and the food beside it.
 @export var pot: SoupPot
+## The firewood by the stove: out of the way of the food while you cook.
+@export var firewood: Interactable3D
 @export var supper: SupperTable
 @export var furnace: Interactable3D
 @export var lamp_reach: Interactable3D
@@ -1022,6 +1024,7 @@ func _set_edges() -> void:
 	# There's nobody at the table to set a place for until he's on the hook.
 	(supper.get_node(^"Reach") as Interactable3D).enabled = _is(FAMISHED)
 	pot.open = _is(FAMISHED) and not _is(FED)
+	firewood.enabled = not pot.open
 
 
 # ------------------------------------------------------------- the rest

@@ -148,6 +148,9 @@ func test_the_oddest_thing_you_can_make_brings_him_round() -> void:
 	film.player.toolbar.add(film.pot.bowlful())
 	assert_bool(film.supper.set_down(film.player.arms)).is_true()
 	assert_array(mended).is_not_empty()
+	# What was put away goes at the end of the frame.
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 ## Dropped in, lid on, and a bowl of it in your hands. If you lose the bowl there's more.
@@ -198,16 +201,37 @@ func test_everything_on_the_stove_can_be_reached() -> void:
 	var film: LostShip = await _aboard()
 	for food: String in ["Tomatoes", "Onion", "Chillies"]:
 		var pile: Interactable3D = film.pot.get_node(food) as Interactable3D
-		film.player.global_position = Vector3(pile.global_position.x, 1.05,
-				pile.global_position.z - 0.45)
+		var lies: Vector3 = (pile.get_node(^"Spot1") as Node3D).global_position
+		film.player.global_position = Vector3(lies.x, 1.05, pile.global_position.z - 0.45)
 		film.player.reset_motion()
-		film.player.face_towards(pile.global_position)
+		film.player.face_towards(Vector3(lies.x, 1.05, pile.global_position.z))
 		for i: int in 12:
 			await get_tree().physics_frame
 		var detector: InteractionDetector3D = film.player.get_node(^"InteractionDetector") \
 				as InteractionDetector3D
 		assert_object(detector.focused).override_failure_message("%s: from %s it's %s" % [food,
 				film.player.global_position, detector.focused]).is_same(pile)
+
+
+## Use takes the last thing back out, with nothing in your hand as well.
+func test_food_comes_back_out_with_empty_hands() -> void:
+	_reach(LostShip.FAMISHED)
+	var film: LostShip = await _aboard()
+	film.pot.drop_in(&"onion")
+	var reach: Interactable3D = film.pot.get_node(^"Reach") as Interactable3D
+	film.player.toolbar.select(11)
+	film.player.global_position = Vector3(film.pot.global_position.x, 1.05,
+			reach.global_position.z - 0.45)
+	film.player.reset_motion()
+	film.player.face_towards(reach.global_position)
+	for i: int in 12:
+		await get_tree().physics_frame
+	var detector: InteractionDetector3D = film.player.get_node(^"InteractionDetector") \
+			as InteractionDetector3D
+	assert_object(film.player.toolbar.top()).is_null()
+	assert_str(detector.tool_prompt()).is_not_empty()
+	assert_bool(detector.try_use()).is_true()
+	assert_array(film.pot.soup.inside()).is_empty()
 
 
 func _some(id: StringName, quality: int = 3) -> ItemInstance:

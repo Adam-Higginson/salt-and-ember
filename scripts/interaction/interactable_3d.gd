@@ -29,6 +29,9 @@ const LAYER: int = 1 << 1
 ## Where the focus arrow floats, above this node's origin, in metres: high
 ## enough to show over the player's head and stack when seen from behind.
 @export var focus_height: float = 2.2
+## Whether Use does something here with nothing in your hand, too: taking a
+## tomato back out of the pot. Most things want something to be used on them.
+@export var use_needs_nothing: bool = false
 
 ## Says what [method interact] would do for a player, for the HUD prompt: a
 ## function taking a [Player3D] and returning text like "Pick up Tomato", or

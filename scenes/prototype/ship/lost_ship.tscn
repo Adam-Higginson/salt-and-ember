@@ -966,7 +966,7 @@ script = ExtResource("keeper")
 film = NodePath("../Director")
 climb = NodePath("../Climb")
 
-[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "pot", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "thunderbolt", "glint")]
+[node name="Director" type="Node" parent="." node_paths=PackedStringArray("over_her_rail", "he_goes_first", "player", "ship", "relit", "hold", "fade", "prompt", "hud", "climb", "captain", "sounds", "boat", "clinging_at", "pot", "firewood", "supper", "furnace", "lamp_reach", "log_in_the_grate", "blanket_on_him", "bow_fog", "hatch_fog", "on_the_table", "on_the_hook", "by_the_window", "adrift", "locks", "points", "keeper", "guide", "over_the_rail", "name_board", "thunderbolt", "glint")]
 script = ExtResource("film")
 player = NodePath("../Player")
 ship = NodePath("..")
@@ -981,6 +981,7 @@ sounds = NodePath("../Sound")
 boat = NodePath("../Boat")
 clinging_at = NodePath("../ClingingAt")
 pot = NodePath("../SoupPot")
+firewood = NodePath("../Stores/Logs/Interactable")
 supper = NodePath("../Supper")
 furnace = NodePath("../Furnace")
 lamp_reach = NodePath("../LampReach")
