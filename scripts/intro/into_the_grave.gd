@@ -556,7 +556,9 @@ func _something_wrong(run: int) -> void:
 	lantern.direct("pleading")
 	if not await _say(&"wrong", run):
 		return
-	draw.stop()
+	# Gone by itself if you were a while reading.
+	if is_instance_valid(draw):
+		draw.stop()
 	_capsize(run)
 
 
@@ -1821,9 +1823,15 @@ func _sound(stream: AudioStream, pitch: float, level: float) -> AudioStreamPlaye
 	player.volume_db = level
 	add_child(player)
 	_sounds.append(player)
-	player.finished.connect(player.queue_free)
+	player.finished.connect(_sound_over.bind(player))
 	player.play()
 	return player
+
+
+# Off the list before it goes: a released game dies reading a freed one there.
+func _sound_over(player: AudioStreamPlayer) -> void:
+	_sounds.erase(player)
+	player.queue_free()
 
 
 # Your heart, louder and quicker as your air goes.
