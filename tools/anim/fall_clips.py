@@ -3,7 +3,10 @@ elbow folds under them, and they come to rest on their side with an arm under th
 
     blender -b --factory-startup --python tools/anim/fall_clips.py -- OUT [CLIP ...]
 
-Made to what is seen of it: the fog starts closing 0.75 s after the blow (GameOver.fall_seconds) and has
+Also `Drop_Down`, falling off something high: the arms wheel and the legs tread, round and round until
+there is ground, and `Land_Crouch`, which takes the drop on both feet, down into a crouch and up again.
+
+Go_Down is made to what is seen of it: the fog starts closing 0.75 s after the blow (GameOver.fall_seconds) and has
 closed by 1.6 s, so they are on their knees by 0.45 and lying down by 1.1. Everything is said in the body's
 space at the start: +x their left, -y in front of them, +z up, in metres and degrees. A hand is where its wrist
 is, which way its fingers point and which way its palm faces; a foot is where its ankle is and which way it points.
@@ -67,6 +70,46 @@ CLIPS = {"Go_Down": [
     (1.32, dict(hips=(-0.025, -0.44, -0.675), bend=24, nod=13, roll=-61, loll=6,
                 la=(0.28, -0.70, 0.035), lt=(0.17, -0.10, 0.095), rt=(0.04, -0.04, 0.055))),
     (1.7, dict(bend=25, nod=15, roll=-62, loll=5))]}
+
+# One round of the arms and legs, in seconds, and how it goes: out for balance, the two arms never level,
+# the legs feeling for the ground, the eyes on where they'll come down.
+ROUND = 0.6
+CLIPS["Drop_Down"] = []
+for step in range(3 * 8 + 1):
+    turn = step / 8 * 2 * math.pi
+    s, c, s2, c2 = math.sin(turn), math.cos(turn), math.sin(turn + 2.5), math.cos(turn + 2.5)
+    CLIPS["Drop_Down"].append((step / 8 * ROUND, dict(
+        START, hips=(0.006 * s, 0.0, 0.02), bend=10, tip=-5 + 3 * c, nod=24, twist=7 * s, lean=4 * c, turn=-5 * s,
+        la=(0.325 + 0.02 * c, -0.03 - 0.10 * c, 1.12 + 0.11 * s), lf=(0.8, -0.35, 0.55 + 0.3 * s), lb=(0.45, -0.5, -0.8),
+        le=(0.3, 0.8, -0.7),
+        ra=(-0.325 - 0.02 * c2, -0.05 - 0.09 * c2, 1.02 + 0.10 * s2), rf=(-0.8, -0.35, 0.45 + 0.3 * s2),
+        rb=(-0.45, -0.5, -0.8), re=(-0.3, 0.8, -0.7),
+        lt=(0.135, -0.13 - 0.12 * c, 0.27 + 0.075 * s), lo=(0.2, -0.76, -0.55 - 0.2 * c),
+        rt=(-0.125, -0.06 + 0.12 * c, 0.235 - 0.075 * s), ro=(-0.2, -0.72, -0.62 + 0.2 * c))))
+
+CLIPS["Land_Crouch"] = [
+    (0.0, dict(START, hips=(0, 0, -0.05), bend=12, tip=4, nod=16,
+               la=(0.32, -0.10, 1.02), lf=(0.8, -0.45, 0.1), lb=(0.1, -0.35, -1), le=(0.6, 1, -0.4),
+               ra=(-0.32, -0.10, 0.96), rf=(-0.8, -0.45, 0.1), rb=(-0.1, -0.35, -1), re=(-0.6, 1, -0.4),
+               lt=(0.12, -0.105, 0.121), rt=(-0.115, 0.075, 0.128), ro=(-0.13, -0.76, -0.60))),
+    # The legs take it, one a moment before the other; the arms are still up in the air.
+    (0.08, dict(hips=(0.004, 0.045, -0.22), bend=26, tip=8, nod=8, lean=2, la=(0.335, -0.13, 0.86),
+                ra=(-0.335, -0.10, 0.82), rt=(-0.115, 0.075, 0.142), ro=(-0.12, -0.62, -0.74))),
+    # As low as they go,
+    (0.18, dict(hips=(0.004, 0.05, -0.34), bend=38, tip=12, nod=-2, lean=1, la=(0.335, -0.27, 0.60),
+                lf=(0.6, -0.7, -0.35), ra=(-0.335, -0.14, 0.62), rf=(-0.65, -0.65, -0.35),
+                rt=(-0.115, 0.075, 0.158), ro=(-0.11, -0.50, -0.84))),
+    # and the arms arrive after them.
+    (0.27, dict(hips=(0, 0.045, -0.33), bend=40, nod=-12, lean=0, la=(0.33, -0.31, 0.46), lf=(0.5, -0.75, -0.45),
+                ra=(-0.32, -0.16, 0.52), rf=(-0.5, -0.7, -0.5))),
+    # Up through the knees, the back after them and the head last.
+    (0.45, dict(hips=(0, 0.01, -0.13), bend=22, tip=6, nod=-4, la=(0.28, -0.16, 0.62), lf=(0.25, -0.5, -0.8),
+                lb=(-0.7, 0, -0.6), ra=(-0.27, -0.12, 0.68), rf=(-0.25, -0.5, -0.85),
+                rb=(0.7, 0, -0.6), rt=(-0.115, 0.075, 0.132), ro=(-0.13, -0.74, -0.62))),
+    (0.60, dict(hips=(0, 0, -0.04), bend=8, tip=1, nod=0, la=(0.235, -0.10, 0.705), ra=(-0.235, -0.08, 0.715))),
+    (0.76, dict(START, lb=(-0.8, 0, -0.5), rb=(0.8, 0, -0.5), lt=(0.12, -0.105, 0.121), rt=(-0.115, 0.075, 0.121)))]
+# These go round: only the middle one of the three is kept, so the end runs into the start.
+ROUNDS = {"Drop_Down": ROUND}
 
 
 def above_ground(body, side, ankle, pole):
@@ -145,8 +188,9 @@ def make(name, out):
     rig = G.build_rig()
     rig.animation_data_create()
     rig.animation_data.action = bpy.data.actions.new(name)
-    length, turned = round(keys[-1][0] * G.FPS), {}
-    times = [min(frame / G.FPS, keys[-1][0]) for frame in range(length + 1)]
+    lasts, begins, turned = ROUNDS.get(name, keys[-1][0]), ROUNDS.get(name, 0.0), {}
+    length = round(lasts * G.FPS)
+    times = [begins + min(frame / G.FPS, lasts) for frame in range(length + 1)]
     wanted = [pose_at(keys, t) for t in times]
     legs = {leg: eased([each[leg] for each in wanted]) for leg in ("lt", "rt")}
     for frame, t in enumerate(times):

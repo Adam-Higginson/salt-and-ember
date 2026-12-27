@@ -146,6 +146,11 @@ const THUMB_CURL: float = 0.6
 ## underwater) and lying flat on its back (asleep in the bunk).
 const LIMP_NAMES: PackedStringArray = ["Zombie_Idle", "Swim_Idle"]
 const LYING_NAMES: PackedStringArray = ["LayToIdle"]
+## Falling off something high, round and round until there is ground, and coming down from at least
+## [constant LONG_DROP] metres (tools/anim/fall_clips.py).
+const FALLING: StringName = &"Drop_Down"
+const LANDING: StringName = &"Land_Crouch"
+const LONG_DROP: float = 1.6
 ## Being thrown: how much of the clip is flying and landing, and how long that takes. Then
 ## getting up: where that clip starts to rise, and how long the scramble takes.
 const THROWN: Vector2 = Vector2(0.47, 0.36)
@@ -184,7 +189,7 @@ const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 const PAN_PARRY: StringName = &"Raise_Pan"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
-		"Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
+		"Land_Crouch", "Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
 		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
@@ -699,6 +704,8 @@ func _process(delta: float) -> void:
 	if _stride_change.pivoting() and player != null and player.is_walking:
 		walking = true
 	if player != null and _airborne and pose == Pose.JUMP:
+		if not _animator.is_playing():
+			_keep_falling()
 		return
 	var charging: bool = _duellist != null and _duellist.is_charging()
 	var parrying: bool = _duellist != null and _duellist.showing_pan()
@@ -3845,7 +3852,10 @@ func _show_eyes() -> void:
 func _leap(pace: float) -> bool:
 	var seconds: float = 2.0 * player.rise_seconds
 	if not player.jumping:
-		# Over the edge with no push: from the top of the jump.
+		# Over the edge with no push: straight into the fall, or from the top of the jump.
+		if act(FALLING, 0.0, 0.0, clip_length(FALLING), Pose.JUMP, 0.16):
+			_leapt = FALLING
+			return true
 		if not act(&"Leap_Up", 0.0, 0.0, seconds, Pose.JUMP):
 			return false
 		_leapt = &"Leap_Up"
@@ -3863,6 +3873,15 @@ func _leap(pace: float) -> bool:
 		return false
 	_leapt = clip
 	return true
+
+
+# Still no ground when the jump is over: the arms and legs keep going instead of freezing as they were.
+func _keep_falling() -> void:
+	var full: StringName = StringName("%s/%s" % [LIBRARY, FALLING])
+	if not _animator.has_animation(full):
+		return
+	_animator.play(full, 0.18)
+	_animator.speed_scale = 1.0
 
 
 # A dodge: plays its stretch of its animation.
@@ -4235,7 +4254,11 @@ func _on_mantle_started(seconds: float, lip: Vector3) -> void:
 func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	if drop > 18.0 or _directed or not is_visible_in_tree():
 		return
-	_land(clampf(0.28 + drop * 0.09, 0.28, 1.0))
+	# Moving off gives way to it at once (see _process), so a long drop never holds anybody up.
+	if drop >= LONG_DROP and player.controls_enabled and not player.is_walking \
+			and act(LANDING, 0.0, 0.0, clip_length(LANDING), Pose.RECOVER, 0.06):
+		return
+	_land(clampf(0.28 + drop * 0.24, 0.28, 1.0))
 
 
 # Feet on the ground: the knees give by [param weight] (0 to 1) and straighten again.

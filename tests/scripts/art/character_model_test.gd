@@ -332,6 +332,40 @@ func test_a_running_jump_leads_with_the_free_leg_and_lands_running_on_it() -> vo
 	assert_str(String(model.current_clip())).is_equal("Leap_Up")
 
 
+# They used to hang in the last pose of the jump, all the way down.
+func test_they_keep_moving_until_there_is_ground_and_land_low_only_if_they_stay() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn",
+			FIXTURES + "leap.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in [CharacterModel.FALLING, CharacterModel.LANDING]:
+		var made: Animation = Animation.new()
+		made.length = 0.6
+		made.loop_mode = Animation.LOOP_LINEAR if clip == CharacterModel.FALLING \
+				else Animation.LOOP_NONE
+		moves.add_animation(clip, made)
+
+	# Off an edge, and at the end of a jump with no ground under it.
+	assert_bool(model._leap(0.0)).is_true()
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.FALLING))
+	player.jumping = true
+	assert_bool(model._leap(0.0)).is_true()
+	model._airborne = true
+	model._animator.stop()
+	model._process(0.01)
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.FALLING))
+
+	model._on_landed(0.5, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_not_equal(String(CharacterModel.LANDING))
+	model._on_landed(CharacterModel.LONG_DROP, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.LANDING))
+	assert_int(model.pose).is_equal(CharacterModel.Pose.RECOVER)
+
+
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.
 	var player: Player3D = _new_dressed_player()
