@@ -9,7 +9,7 @@ extends RigidBody3D
 const FEEL: ThrowFeel = preload("res://data/throwing.tres")
 ## The longest side of its solid shape, in metres, so a big thing let go beside a wall
 ## doesn't start inside it, and the widest its arc is swept.
-const MOST_SIDE: float = 0.45
+const MOST_SIDE: float = 0.7
 const MOST_RADIUS: float = 0.2
 const MASK: int = 1 | IslandPiece.SOLID_LAYER | Coconut.LAYER
 ## How still it must be, for how long, to count as lying there.
