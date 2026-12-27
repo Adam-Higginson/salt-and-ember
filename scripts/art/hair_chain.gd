@@ -11,6 +11,11 @@ extends Resource
 ## model was made (+Z is the face's front, +Y up, +X the character's left),
 ## the same coordinates [member CharacterParts.whole_loose_hair] uses.
 
+## For something the model was made with bones for (the loose ends of a headscarf, #1146):
+## what they are called before their number, root first, as in [code]Scarf_0_[/code] for
+## [code]Scarf_0_0[/code], [code]Scarf_0_1[/code]... Only the springs below are used then,
+## not the points. Empty for hair, which is given bones along its line.
+@export var bones_called: String = ""
 ## Where the lock grows from: it doesn't move here.
 @export var from: Vector3 = Vector3.ZERO
 ## Where the lock ends: it swings most here.

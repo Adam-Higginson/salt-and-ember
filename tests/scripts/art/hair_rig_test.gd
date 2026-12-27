@@ -117,6 +117,9 @@ func test_every_cast_files_hair_chains_can_swing() -> void:
 		if parts == null:
 			continue
 		for chain: HairChain in parts.hair_chains:
+			# What was made with bones of its own has no line to put any along.
+			if not chain.bones_called.is_empty():
+				continue
 			assert_int(chain.joints).override_failure_message(
 					"%s: a lock needs two joints to swing" % file).is_greater_equal(2)
 			assert_float(chain.from.distance_to(chain.to)).override_failure_message(

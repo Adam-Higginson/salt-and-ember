@@ -448,6 +448,9 @@ var _head_turn_gone: float = 0.0
 ## Parts to build instead of the player's own look ([member boy] or
 ## [member girl]), e.g. for a preview.
 @export var parts_override: CharacterParts
+## Looks being tried in place of the cast's own, by the cast file they stand in for
+## (the console's [code]look[/code]). Never saved; empty in the game players have.
+static var tried_looks: Dictionary[String, CharacterParts] = {}
 ## Leave a whole character's clothes off, so it shows in what its model
 ## was made in (the kids' vests and shorts): the castaway, pulled from the sea.
 @export var undressed: bool = false
@@ -1017,7 +1020,7 @@ func _move_body(delta: float) -> void:
 ## parts_override] if there is one.
 func chosen_parts(look: PlayerLook.Body) -> CharacterParts:
 	if parts_override != null:
-		return parts_override
+		return tried_looks.get(parts_override.resource_path, parts_override)
 	return girl if look == PlayerLook.Body.GIRL else boy
 
 
@@ -2287,8 +2290,14 @@ func _hook_whole() -> void:
 		if is_body and mesh_node.mesh is ArrayMesh and (hair_body == null
 				or _points_in(mesh_node.mesh as ArrayMesh) > _points_in(hair_body.mesh as ArrayMesh)):
 			hair_body = mesh_node
-	if hair_body != null:
+	if _swings_its_own_bones():
+		_hair_bones = HairRig.own_bones(skeleton, _whole_parts.hair_chains)
+		var skull: int = skeleton.find_bone(_bone("Head"))
+		if skull >= 0:
+			_hair_head_bind = skeleton.get_bone_global_rest(skull).affine_inverse()
+	elif hair_body != null:
 		_rig_hair(hair_body)
+	var detail: CreatureDetail = _add_creature_detail()
 	_add_hair_springs()
 	_mark_twin_head()
 	_whole_head = skeleton.find_bone(_bone("Head"))
@@ -2299,6 +2308,9 @@ func _hook_whole() -> void:
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
 	_wire_face(personal)
+	# Only now is there a face for the ears to follow.
+	if detail != null:
+		detail.face = get_node_or_null("Face") as ShapeFace
 	rigged.emit()
 
 
@@ -2538,7 +2550,44 @@ func _add_hair_springs() -> void:
 	var head: int = skeleton.find_bone(_bone("Head"))
 	springs.configure(_whole_parts.hair_chains, _hair_bones, head,
 			_hair_head_bind * _whole_parts.hair_skull_centre, _whole_parts.hair_skull_radius)
+	_rest_springs_on(springs, _whole_parts.hair_rests_on)
+	var worn: CharacterOutfit = _whole_parts.outfit_named(outfit_name)
+	if worn != null and not undressed:
+		_rest_springs_on(springs, worn.hair_rests_on)
 	_hair_bones = []
+
+
+# Ears and whiskers, for one of the creature folk (#1146). Null for anybody else.
+func _add_creature_detail() -> CreatureDetail:
+	if not CreatureDetail.suits(skeleton):
+		return null
+	var detail: CreatureDetail = CreatureDetail.new()
+	detail.name = "CreatureDetail"
+	for mesh: MeshInstance3D in _whole_meshes:
+		if String(mesh.name).begins_with("Whiskers"):
+			detail.whiskers.append(mesh)
+		for i: int in mesh.get_surface_override_material_count():
+			var drawn: Material = mesh.get_active_material(i)
+			if FurredStyle.is_fur(drawn):
+				detail.look_after(drawn as ShaderMaterial)
+	skeleton.add_child(detail)
+	return detail
+
+
+func _rest_springs_on(springs: HairSprings, balls: Dictionary[StringName, Vector4]) -> void:
+	for called: StringName in balls:
+		var ball: Vector4 = balls[called]
+		var bone: int = skeleton.find_bone(_bone(called))
+		if bone >= 0:
+			springs.rest_on(bone, skeleton.get_bone_global_rest(bone).affine_inverse()
+					* Vector3(ball.x, ball.y, ball.z), ball.w)
+
+
+# Whether what swings on this character came with bones of its own (a headscarf's loose
+# ends) rather than being hair to give bones to.
+func _swings_its_own_bones() -> bool:
+	return not _whole_parts.hair_chains.is_empty() \
+			and not _whole_parts.hair_chains[0].bones_called.is_empty()
 
 
 # A twin's body has the scarf in it, so it is the one mesh told.

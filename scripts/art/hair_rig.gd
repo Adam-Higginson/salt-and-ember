@@ -56,6 +56,21 @@ static func add_bones(skeleton: Skeleton3D, head: int, head_bind: Transform3D,
 	return made
 
 
+## The bones the model was made with for each of [param chains] (see
+## [member HairChain.bones_called]), root first. None for a chain it has no bones for.
+static func own_bones(skeleton: Skeleton3D, chains: Array[HairChain]) -> Array[PackedInt32Array]:
+	var found: Array[PackedInt32Array] = []
+	for chain: HairChain in chains:
+		var bones: PackedInt32Array = PackedInt32Array()
+		while not chain.bones_called.is_empty():
+			var bone: int = skeleton.find_bone(chain.bones_called + str(bones.size()))
+			if bone < 0:
+				break
+			bones.append(bone)
+		found.append(bones)
+	return found
+
+
 ## A copy of [param skin] with a bind for every joint of [param chains], so
 ## a point weighted to one sits where the head bind [param head_bind] put it.
 ## The new binds come after the skin's own, in chain then joint order.
