@@ -202,6 +202,12 @@ whole_wardrobe = Dictionary[StringName, ExtResource("4_outfit")]({
 &"sea": ExtResource("3_sea")
 })
 whole_clips = Dictionary[StringName, String]({
+&"Sword_Heavy_Rec": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Heavy_Rec.glb",
+&"Sword_Regular_C_Rec": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_C_Rec.glb",
+&"Get_Up": "res://assets/third_party/characters/twin_boy/clips/approved/Get_Up.glb",
+&"Ledge_Low": "res://assets/third_party/characters/twin_boy/clips/approved/Ledge_Low.glb",
+&"Ledge_Mid": "res://assets/third_party/characters/twin_boy/clips/approved/Ledge_Mid.glb",
+&"Ledge_High": "res://assets/third_party/characters/twin_boy/clips/approved/Ledge_High.glb",
 &"Leap_Right": "res://assets/third_party/characters/twin_boy/clips/approved/Leap_Right.glb",
 &"Leap_Left": "res://assets/third_party/characters/twin_boy/clips/approved/Leap_Left.glb",
 &"Leap_Up": "res://assets/third_party/characters/twin_boy/clips/approved/Leap_Up.glb",
@@ -220,7 +226,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Death01": "res://assets/third_party/characters/islanders/clips/mended/Death01.glb",
 &"Farm_Harvest": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Farm_Watering": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"Hit_Chest": "res://assets/third_party/meshy/kid_anims/ual1.glb",
+&"Hit_Chest": "res://assets/third_party/characters/twin_boy/clips/approved/Hit_Chest.glb",
 &"Hit_Knockback": "res://assets/third_party/characters/islanders/clips/mended/Hit_Knockback.glb",
 &"Hold_Up": "res://assets/third_party/meshy/kid_anims/meshy_cheer.glb",
 &"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
@@ -236,13 +242,13 @@ whole_clips = Dictionary[StringName, String]({
 &"Sitting_Idle": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Idle.glb",
 &"Sitting_Talking": "res://assets/third_party/characters/twin_boy/clips/approved/Sitting_Talking.glb",
 &"Swim_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
-&"Sword_Heavy_Combo": "res://assets/third_party/characters/islanders/clips/mended/Sword_Heavy_Combo.glb",
-&"Sword_Idle": "res://assets/third_party/meshy/kid_anims/ual1.glb",
-&"Sword_Regular_A": "res://assets/third_party/characters/islanders/clips/mended/Sword_Regular_A.glb",
-&"Sword_Regular_A_Rec": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"Sword_Regular_B": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"Sword_Regular_B_Rec": "res://assets/third_party/meshy/kid_anims/ual2.glb",
-&"Sword_Regular_C": "res://assets/third_party/characters/islanders/clips/mended/Sword_Regular_C.glb",
+&"Sword_Heavy_Combo": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Heavy_Combo.glb",
+&"Sword_Idle": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Idle.glb",
+&"Sword_Regular_A": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_A.glb",
+&"Sword_Regular_A_Rec": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_A_Rec.glb",
+&"Sword_Regular_B": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_B.glb",
+&"Sword_Regular_B_Rec": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_B_Rec.glb",
+&"Sword_Regular_C": "res://assets/third_party/characters/twin_boy/clips/approved/Sword_Regular_C.glb",
 &"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
 &"Zombie_Idle": "res://assets/third_party/meshy/kid_anims/ual2.glb",
 &"Bench_Nudge": "res://assets/third_party/characters/twin_boy/clips/approved/Bench_Nudge.glb",
@@ -279,7 +285,7 @@ whole_clips = Dictionary[StringName, String]({
 &"Drink_Flask": "res://assets/third_party/characters/twin_boy/clips/approved/Drink_Flask.glb",
 &"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Flinch.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Duck.glb",
-&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Hit.glb",
+&"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Hit_close.glb",
 &"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/child/React_Wow.glb",
 &"Stir_Pot": "res://assets/third_party/characters/twin_boy/clips/approved/Stir_Pot.glb",
 &"Flag_Ready": "res://assets/third_party/characters/twin_boy/clips/approved/Flag_Ready.glb",
@@ -308,9 +314,21 @@ whole_clips = Dictionary[StringName, String]({
 &"Pour_Tub": "res://assets/third_party/characters/twin_boy/clips/approved/Pour_Tub.glb",
 &"Heave_Lid": "res://assets/third_party/characters/twin_boy/clips/approved/Heave_Lid.glb",
 &"Go_Down": "res://assets/third_party/characters/twin_boy/clips/approved/Go_Down.glb",
-&"Raise_Pan": "res://assets/third_party/characters/twin_boy/clips/approved/Raise_Pan.glb"
+&"Raise_Pan": "res://assets/third_party/characters/twin_boy/clips/approved/Raise_Pan.glb",
+&"Drop_Down": "res://assets/third_party/characters/twin_boy/clips/approved/Drop_Down.glb",
+&"Land_Crouch": "res://assets/third_party/characters/twin_boy/clips/approved/Land_Crouch.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
+&"Sword_Heavy_Rec": "Animation",
+&"Sword_Regular_C_Rec": "Animation",
+&"Get_Up": "Animation",
+&"Sword_Heavy_Combo": "Animation",
+&"Sword_Idle": "Animation",
+&"Sword_Regular_A": "Animation",
+&"Sword_Regular_A_Rec": "Animation",
+&"Sword_Regular_B": "Animation",
+&"Sword_Regular_B_Rec": "Animation",
+&"Sword_Regular_C": "Animation",
 &"Leap_Right": "Animation",
 &"Leap_Left": "Animation",
 &"Leap_Up": "Animation",
@@ -368,7 +386,7 @@ whole_clip_names = Dictionary[StringName, String]({
 &"Arrive_Sit_Lap": "Animation",
 &"Sitting_Exit_Lap": "Animation"
 })
-whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
+whole_from_packs = PackedStringArray("Death01", "Hit_Knockback", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_boy"
 board_hand = &"board_boy"
 board_palm = Vector3(-0.0286, 0.0344, -0.0030)
