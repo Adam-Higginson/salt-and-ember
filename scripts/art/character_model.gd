@@ -201,7 +201,7 @@ const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Get_Up", "Death", "Hit_", "Drink_", "React_",
-		"Tend_Bed_Down", "Tend_Bed_Up"]
+		"Tend_Bed_Down", "Tend_Bed_Up", "Hammer_Low_Down", "Hammer_Low_Up"]
 ## Borrowed clips that make fists of hands holding nothing: their finger tracks
 ## are left out, so sitting down, standing up and getting up off the floor keep
 ## loose hands.
@@ -230,8 +230,8 @@ const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
 const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans", &"Hammer"]
 ## Down on the knees for a job, and up again (tools/anim/island_clips.py): the one leaves
 ## their own stance, the other comes back to it, and each takes this long over it.
-const TO_THE_KNEES: Array[StringName] = [&"Tend_Bed_Down"]
-const OFF_THE_KNEES: Array[StringName] = [&"Tend_Bed_Up"]
+const TO_THE_KNEES: Array[StringName] = [&"Tend_Bed_Down", &"Hammer_Low_Down"]
+const OFF_THE_KNEES: Array[StringName] = [&"Tend_Bed_Up", &"Hammer_Low_Up"]
 const STANCE_SECONDS: float = 0.35
 ## How long the end of one of those takes to come back to its first pose.
 const LOOP_CLOSE_SECONDS: float = 0.5
