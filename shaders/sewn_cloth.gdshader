@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec4 form = texture(form_map, UV);
 	NORMAL_MAP = vec3(form.rg, 1.0);
-	NORMAL_MAP_DEPTH = form_strength * mix(1.0, 0.45, wet);
+	NORMAL_MAP_DEPTH = form_strength * mix(1.0, 0.25, wet);
 	thin = form.a;
 	ALBEDO = soaked(texture(albedo_texture, UV).rgb, wet, 0.46) * mix(0.70, 1.0, form.b);
 	ROUGHNESS = 1.0;

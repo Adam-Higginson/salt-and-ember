@@ -220,7 +220,7 @@ def coat(p, ao=None):
         c = mix(c, rgb("6d5044"), 0.55 * smooth(1.7, 0.5, np.hypot(x - ax, (z - az) * 1.2)) * (f > 45))
     # The nose: worn dark leather, pebbled, paler where the light sits on it.
     pebble = 0.6 * noise(p, 0.75) + 0.4 * noise(p, 1.5, 3)
-    pad_ = mix(np.broadcast_to(rgb("33272c"), p.shape), rgb("55454b"), 0.8 * smooth(-22, -9, z)) * (0.86 + 0.28 * pebble)[..., None]
+    pad_ = mix(np.broadcast_to(rgb("33272c"), p.shape), rgb("55454b"), 0.8 * smooth(-22, -9, z)) * (0.93 + 0.14 * pebble)[..., None]
     pad_ = mix(pad_, rgb("170d0c"), smooth(1.25, 0.7, np.linalg.norm((q - vec(11.7, 93, -21.2)) / vec(4.4, 9, 2.8), axis=-1)))
     c = mix(c, pad_, leather(q))
     c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), np.full(c.shape[:-1], 0.42) * (1 - leather(q)))
@@ -252,7 +252,7 @@ def relief(p, stroke, long):
     for path, width, strength in LINES:
         h = h - 1.5 * strength * human.stroke(seen, [(a, 2.4, b) for a, _, b in path], width, 1.6) * smooth(5, 40, q[..., 1])
     pad = leather(q)
-    return h * (1 - pad) + pad * (0.20 * noise(p, 0.75) + 0.12 * noise(p, 1.5, 3))
+    return h * (1 - pad) + pad * (0.09 * noise(p, 0.75) + 0.05 * noise(p, 1.5, 3))
 
 
 def maps(name, p, n, shade, long_of, stroke_of, relief_of, flow_of=None, bare=0, whole=False, bare_of=None):
@@ -315,7 +315,7 @@ def paint():
     c = np.concatenate([coat(big[r:r + 256], shade[r:r + 256]) for r in range(0, WIDE, 256)])
     maps("otter_head", big, grow(norm), shade, length, strokes, relief, bare=int(WIDE * 0.029))
     swatch = int(WIDE * 0.025)
-    for j, code in enumerate(("3a201a", "1c1110", "4e2822", "4a201c", "1c0b0a", "e0cfb0", "a05650", "7b4d38")):
+    for j, code in enumerate(("3a201a", "1c1110", "4e2822", "4a201c", "35130f", "e0cfb0", "8f4640", "7b4d38")):
         c[:swatch, j * WIDE // 8:(j + 1) * WIDE // 8] = rgb(code)
     c[:swatch, 5 * WIDE // 8:6 * WIDE // 8] = mix(human.teeth(swatch, WIDE // 8), rgb("ecdfc6"), 0.45)
     return c
@@ -371,6 +371,9 @@ def pose(P, flat, skin, low, kind, want):
     if want.get("smile", 0) < 0:
         want = dict(want, smile=want["smile"] * 0.85)
     want = dict(want, inner=want.get("inner", 0) * (1.45 if want.get("inner", 0) > 2 else 1))
+    if want["inner"] > 5:
+        # Heavy lids look bored: hurt eyes stay open, brimming a little from below.
+        want.update(shut=0.08, low=0.22)
     # Eyes shut with laughing are arches.
     want["happy"] = want.get("happy", 0) * 2.2
     if want.get("jaw", 0) > 0.9:
@@ -380,9 +383,9 @@ def pose(P, flat, skin, low, kind, want):
         # Sorrow: her brows tent, the outer lids and cheeks sink, and her lower lip comes up.
         ax, z, on = np.abs(P[:, 0]), P[:, 2], smooth(-5, 45, P[:, 1])
         near = lambda cx, cz, r, rz: np.exp(-((ax - cx) / r) ** 2 - ((z - cz) / rz) ** 2) * on
-        made[:, 2] += 5.5 * near(23, 25, 13, 11) - 5.0 * near(56, 22, 13, 13) - 2.6 * near(52, 4, 11, 9) - 2.5 * near(44, -24, 17, 12)
+        made[:, 2] += 9.5 * near(22, 25, 13, 11) - 6.0 * near(56, 22, 13, 13) + 2.2 * near(25, 7, 8, 7) - 2.6 * near(52, 4, 11, 9) - 2.5 * near(44, -24, 17, 12)
         made[:, 1] += 1.8 * near(20, 25, 9, 9)
-        made[:, 2] += 1.6 * near(0, MOUTH_Z - 7, 17, 8)
+        made[:, 2] += 3.0 * near(0, MOUTH_Z - 7, 17, 8)
         # A lid that sinks still goes round the eye, never through it.
         for side in (1, -1):
             v = made - np.array([side * EYE[0], EYE[1], EYE[2]])
