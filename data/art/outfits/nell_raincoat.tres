@@ -8,5 +8,5 @@ title = "Yellow raincoat"
 top = "res://assets/third_party/characters/nell_rebuilt/raincoat.glb"
 legs = "res://assets/third_party/characters/nell_rebuilt/trousers.glb"
 feet = "res://assets/third_party/characters/nell_rebuilt/boots.glb"
-long_sleeves = true
+elbow_sleeves = true
 covered_box = AABB(-0.32, 0.5, -0.35, 0.64, 0.66, 0.7)
