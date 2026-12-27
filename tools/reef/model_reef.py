@@ -717,14 +717,14 @@ def coral_fan():
 
     def col_at(p):
         d = clamp((p - base).length / 1.2)
-        c = ramp([(0.0, hx("592c4a")), (0.4, hx("8f3552")), (0.72, hx("c4555a")), (1.0, hx("eca06a"))], d)
+        c = ramp([(0.0, hx("4f2848")), (0.4, hx("8a3450")), (0.72, hx("b84a55")), (1.0, hx("dc8a68"))], d)
         return c
 
     def sway_at(p):
         return clamp((p - base).length / 1.25) ** 1.6
 
     def radius_of(i):
-        return 0.015 + 0.06 * (weight[i] / heaviest) ** 0.5
+        return 0.012 + 0.075 * (weight[i] / heaviest) ** 0.5
 
     for ids in chains:
         pts = [nodes[i][0] + Vector((0, depth(nodes[i][0]), 0)) for i in ids]
@@ -741,60 +741,39 @@ def coral_fan():
         tube(m, pts, r, 4, lambda t, a, p: col_at(p),
              lambda t, sw=sw: sw[min(int(round(t * (len(sw) - 1))), len(sw) - 1)],
              tip="point", start=False, flat=0.8, side_hint=(0, 1, 0))
-    # The lace: short struts between near corners of different ribs, leaving little windows.
-    owner = {}
-    for c, ids in enumerate(chains):
-        for i in ids[1:]:
-            owner[i] = c
-    spots = list(owner)
-    joined = set()
-    struts = []
-    for i in spots:
-        p = nodes[i][0]
-        near = sorted((j for j in spots if owner[j] != owner[i]), key=lambda j: (nodes[j][0] - p).length)
-        made = 0
-        for j in near[:7]:
-            q = nodes[j][0]
-            d = (q - p).length
-            if d < 0.035 or d > 0.26 or (min(i, j), max(i, j)) in joined:
-                continue
-            mid = (p + q) / 2
-            if any((mid - other).length < 0.052 for other in struts):
-                continue
-            joined.add((min(i, j), max(i, j)))
-            struts.append(mid)
-            bow = Vector((luck.uniform(-0.03, 0.03), 0, luck.uniform(-0.03, 0.03)))
-            pts = [p, mid + bow, q]
-            pts = [v + Vector((0, depth(v), 0)) for v in pts]
-            tube(m, pts, lambda t: 0.0115, 3, lambda t, a, v: col_at(v) * 1.02,
-                 lambda t, pts=pts: sway_at(pts[int(round(t * 2))]), tip="none", start=False,
-                 side_hint=(0, 1, 0))
-            made += 1
-            if made == 3 or len(struts) > 250:
-                break
-    # The skin between the ribs, torn here and there, so that it is a leaf and not a bent wire.
-    cell = 0.075
-    corner = {}
+    # The blade between the ribs: one webbed leaf, notched deeply between its lobes and ragged
+    # at the rim, darker than the ribs that hold it. Fine veins are painted along it.
+    along = [math.atan2(x - 0.02, z - 0.30) for x, z, _ in ends]
+    NU, NV = 64, 9
 
-    def skin(i, k):
-        if (i, k) not in corner:
-            p = Vector((i * cell, 0, k * cell))
-            p += Vector((nz(p, 9, 3), 0, nz(p, 9, 8))) * 0.03
-            corner[i, k] = m.vert(p + Vector((0, depth(p), 0)), col_at(p) * 0.72, sway_at(p))
-        return corner[i, k]
+    def rim(a):
+        near = min(range(len(along)), key=lambda i: abs(along[i] - a))
+        x, z, _ = ends[near]
+        long_ = math.hypot(x - 0.02, z - 0.30)
+        off = abs(a - along[near])
+        lobe = 1 - 0.42 * smooth(0.10, 0.27, off)
+        frill = 1 + 0.06 * math.sin(a * 23 + 1) + 0.05 * math.sin(a * 41) + 0.05 * nz((a * 3, 0, 0), 2, 4)
+        return max(0.12, (long_ - 0.02) * lobe * frill)
 
-    for i in range(-18, 18):
-        for k in range(2, 21):
-            mid = Vector(((i + 0.5) * cell, 0, (k + 0.5) * cell))
-            corners = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]
-            # Only between ribs that are there, and rounded off where one corner has nothing to hold it.
-            held = [c for c in corners if outline(c[0] * cell * 1.1, c[1] * cell * 1.08) and c[1] * cell > 0.3
-                    and min((n[0] - Vector((c[0] * cell, 0, c[1] * cell))).length for n in nodes) < 0.10]
-            if len(held) >= 3 and nz(mid, 4.5, 12) < 0.26:
-                m.f.append(tuple(skin(*c) for c in held))
+    lo, hi = along[0] - 0.14, along[-1] + 0.14
+    grid = []
+    for j in range(NV + 1):
+        v = j / NV
+        line = []
+        for i in range(NU + 1):
+            a = lo + (hi - lo) * i / NU
+            r = 0.03 + (rim(a) - 0.03) * v ** 0.85
+            p = Vector((0.02 + math.sin(a) * r, 0, 0.30 + math.cos(a) * r))
+            wave = 0.028 * math.sin(a * 13 + v * 3) * v ** 1.5
+            c = col_at(p) * (0.62 + 0.16 * (0.5 + 0.5 * math.cos(a * 58 + 6 * nz(p, 3, 2))) + 0.22 * v ** 3)
+            line.append(m.vert(p + Vector((0, depth(p) + wave, 0)), c, sway_at(p)))
+        grid.append(line)
+    for j in range(NV):
+        for i in range(NU):
+            m.f.append((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
     blob(m, (0, 0, 0.07), (0.2, 0.14, 0.13), 2, col=hx("5a3a42"), warp=0.3, seed=5)
     skirt(m, 0.11, hx("5a3a42"), 0.3, 0.07)
-    return finish("coral_fan", m, 3000, H=1.4, sharp=80, ao=0.25, reach=0.08, base_shade=0.35,
+    return finish("coral_fan", m, 4200, H=1.4, sharp=80, ao=0.25, reach=0.08, base_shade=0.35,
                   lift=0.5, mottle=0.06)
 
 
@@ -864,8 +843,8 @@ def coral_ruffle():
                            span * luck.uniform(0.9, 1.08), tall * luck.uniform(0.86, 1.14), flare, luck.uniform(0, 6)))
     for ring, turn, rad, span, tall, flare, ph in petals:
         inner = ring / 2
-        face = mix(hx("8e3d55"), hx("c2685c"), inner)
-        lip = mix(hx("f4ddb4"), hx("efc08e"), luck.random())
+        face = mix(hx("a8404f"), hx("cc6a52"), inner)
+        lip = mix(hx("f0cf9c"), hx("eab183"), luck.random())
 
         def where(u, v, turn=turn, rad=rad, span=span, tall=tall, flare=flare, ph=ph):
             s = u * 2 - 1
@@ -886,11 +865,11 @@ def coral_ruffle():
             vein = max(0.0, math.cos(u * 26 + v * 2)) ** 3
             return mix(c, lip, vein * smooth(0.25, 0.7, v) * 0.28)
 
-        sheet(m, 14, 6, where, col, thick=lambda u, v: 0.05 - 0.022 * v)
+        sheet(m, 22, 6, where, col, thick=lambda u, v: 0.042 - 0.026 * v)
     blob(m, (0, 0, 0.03), (0.22, 0.22, 0.1), 2, col=hx("4f2a45"), warp=0.3, seed=1)
     skirt(m, 0.2, hx("4a3040"), 0.3, 0.02)
     m.move(Matrix.Diagonal((0.85, 0.85, 1.05, 1)))
-    return finish("coral_ruffle", m, 3000, H=0.75, sharp=60, ao=0.5, reach=0.16,
+    return finish("coral_ruffle", m, 5200, H=0.75, sharp=60, ao=0.5, reach=0.16,
                   base_shade=0.35, mottle=0.07)
 
 

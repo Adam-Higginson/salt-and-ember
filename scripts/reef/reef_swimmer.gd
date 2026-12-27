@@ -16,6 +16,7 @@ signal breath_spent
 
 enum State { LAND, SURFACE, UNDER, CLIMB }
 
+const ROUND_SPEED: float = 1.8
 const HIPS: float = 0.80
 const MIDDLE: float = 0.90
 const FLOATS_AT: float = 1.28
@@ -80,6 +81,10 @@ var _own_shape_at: Vector3
 var _round: SphereShape3D = SphereShape3D.new()
 var _controls: int = -1
 var _rig_height: float = 1.2
+## How long something has held them where they are, in seconds.
+var _pinned: float = 0.0
+## How far the sea has turned them about on top of it, 0 to 1.
+var _turned_back: float = 0.0
 var _yaw: float = 0.0
 var _tilt: float = 0.0
 var _bank: float = 0.0
@@ -96,6 +101,10 @@ var _air: float = 0.0
 var _header: bool = false
 var _wall: Vector3 = Vector3.ZERO
 var _wall_left: float = 0.0
+var _own_slide_angle: float = 0.0
+var _stuck: float = 0.0
+var _round_it: Vector3 = Vector3.ZERO
+var _round_left: float = 0.0
 var _level: float = 0.0
 var _press: float = 0.0
 var _climb: PackedVector3Array = []
@@ -249,9 +258,9 @@ func _go_in(headfirst: bool) -> void:
 	var hard: float = maxf(-speed.y, 0.0)
 	flow = speed * feel.plunge_keeps
 	_level = surface()
-	entered.emit(Vector3(player.global_position.x, _level, player.global_position.z), speed,
-			headfirst)
-	if _hopping and not headfirst:
+	var hopped: bool = _hopping
+	_hopping = false
+	if hopped and not headfirst:
 		# Only a hop out of the sea and back: you stay on top of it.
 		state = State.SURFACE
 		flow.y = maxf(flow.y, -1.6)
@@ -268,6 +277,9 @@ func _go_in(headfirst: bool) -> void:
 	else:
 		state = State.SURFACE
 		_tilt = 0.0
+	# Last, so that whoever hears of it can ask whether they went under.
+	entered.emit(Vector3(player.global_position.x, _level, player.global_position.z), speed,
+			headfirst)
 
 
 func _take_over() -> void:
@@ -278,6 +290,9 @@ func _take_over() -> void:
 	player.set_physics_process(false)
 	player.reset_motion()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	# Else a rock met nearly head on stops you dead instead of letting you slide by.
+	_own_slide_angle = player.wall_min_slide_angle
+	player.wall_min_slide_angle = 0.0
 	_shape.shape = _round
 	_shape.position = Vector3.UP * MIDDLE
 	_yaw = _model.global_rotation.y
@@ -312,6 +327,7 @@ func _give_back(speed: Vector3) -> void:
 	_shape.shape = _own_shape
 	_shape.position = _own_shape_at
 	player.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	player.wall_min_slide_angle = _own_slide_angle
 	# What's left of the tilt dies away on land (see _right_themselves).
 	_tilt = clampf(_tilt, -1.45, 1.45)
 	_bank = 0.0
@@ -385,17 +401,27 @@ func let_go() -> void:
 func _on_surface(delta: float) -> void:
 	var wish: Vector3 = _stick_flat()
 	var fast: bool = _held(&"sprint") and wish.length() > 0.3
+	_kicks = move_toward(_kicks, 0.0, delta * 2.0)
+	player.camera_rig.rush = _kicks
 	var top: float = feel.crawl_speed if fast else feel.paddle_speed
+	# Out where the sea turns you back, it turns you, before it has all your speed: no swimming on
+	# the spot.
+	var pull: Vector3 = current.slide(Vector3.UP)
+	var taken: float = -wish.dot(pull) / top
+	_turned_back = move_toward(_turned_back, smoothstep(0.55, 0.85, taken), delta * 0.8)
+	if _turned_back > 0.0 and wish.length() > 0.1:
+		wish = _toward(wish.normalized(), pull.normalized(), _turned_back * PI) * wish.length()
+		_turn_the_view_home(delta, 0.0)
 	var level: float = surface()
 	# The arms pull once or twice a stroke, and the body surges with them.
 	var surge: float = 1.0 + (0.10 * sin(_phase * TAU * 2.0) if fast \
 			else 0.20 * cos((_phase - 0.72) * TAU))
 	var goal: Vector3 = wish * top * surge + current.slide(Vector3.UP)
 	var flat: Vector3 = flow.slide(Vector3.UP)
-	flat = flat.lerp(goal, 1.0 - exp(-feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.62)
+	flat = flat.lerp(goal, 1.0 - exp(-feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.9)
 			* delta))
 	# Up and down with the swell, never bolted to it.
-	var goal_y: float = level - feel.float_line
+	var goal_y: float = level - feel.float_line + (0.12 if wish.length() > 0.12 else 0.0)
 	var lift: float = (goal_y - player.global_position.y) * 26.0 - flow.y * 6.5
 	flow = Vector3(flat.x, clampf(flow.y + lift * delta, -4.0, 4.0), flat.z)
 	_move(delta)
@@ -418,7 +444,9 @@ func _on_surface(delta: float) -> void:
 		state = State.UNDER
 		return
 	if not _play_once(delta):
-		if wish.length() <= 0.12:
+		if _turned_back > 0.3 and pull.length() > 2.0:
+			_stroke(&"Reef_Tossed", delta, 1.0, 0.4)
+		elif wish.length() <= 0.12:
 			_stroke(&"Reef_Tread", delta, 1.0, 0.45)
 		elif fast:
 			_stroke(&"Reef_Crawl", delta, lerpf(0.75, 1.15, pace), 0.35)
@@ -519,7 +547,8 @@ func _under_water(delta: float) -> void:
 		_steer(asked.normalized(), minf(asked.length(), 1.0), along, fast, delta)
 	else:
 		_idle += delta
-		flow = flow.lerp(current, 1.0 - exp(-feel.stop_drag * delta))
+		_round_it = Vector3.ZERO
+		flow = flow.lerp(resting_drift(current), 1.0 - exp(-feel.stop_drag * delta))
 		_bank = lerpf(_bank, 0.0, 1.0 - exp(-4.0 * delta))
 		# Looks about where they hang, and slowly comes upright.
 		var level: Vector3 = _ahead() + Vector3.DOWN * 0.1
@@ -544,8 +573,12 @@ func _follow_with_the_view(fast: bool, delta: float) -> void:
 			if fast else 0.0
 	_kicks = lerpf(_kicks, goal, 1.0 - exp(-4.0 * delta))
 	player.camera_rig.rush = _kicks
+	_turn_the_view_home(delta)
+
+
+func _turn_the_view_home(delta: float, over: float = 3.0) -> void:
 	var pull: Vector3 = current.slide(Vector3.UP)
-	if pull.length() > 3.0 and _look().dot(pull) < 0.0:
+	if pull.length() > over and _look().dot(pull) < 0.0:
 		var gap: float = angle_difference(player.camera_rig.yaw, atan2(-pull.x, -pull.z))
 		player.camera_rig.yaw += clampf(gap, -1.0, 1.0) * deg_to_rad(55.0) * delta
 
@@ -573,6 +606,7 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	var top: float = (feel.kick_speed if fast else feel.swim_speed) * push
 	if along < 0.1:
 		top = feel.rise_speed * push * (1.5 if fast else 1.0)
+	_ease_round(way, delta)
 	# A kick drives; between kicks you glide.
 	var drive: float = _drive(fast)
 	var goal: float = top * drive
@@ -588,13 +622,64 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	flow = heading * speed + current
 
 
+## How far a [param stream] carries somebody who is only looking about. They hold their
+## place in a gentle one, sculling; one stronger than they are takes them all the same.
+static func resting_drift(stream: Vector3) -> Vector3:
+	return stream * smoothstep(1.6, 3.2, stream.length())
+
+
+# Held against a rock with somewhere still to go: a hand on it, and round by whichever
+# side is open and nearest the way you were going.
+func _ease_round(way: Vector3, delta: float) -> void:
+	_round_left = maxf(_round_left - delta, 0.0)
+	if _round_left > 0.0:
+		return
+	_round_it = _round_it.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
+	var held: bool = _wall_left > 0.0 and player.get_real_velocity().dot(way) < 0.5
+	_stuck = _stuck + delta if held else 0.0
+	if _stuck < 0.25:
+		return
+	_stuck = 0.0
+	var step: Vector3 = _open_side(way)
+	_round_it = step.normalized() * ROUND_SPEED
+	_round_left = step.length() / ROUND_SPEED
+
+
+# The shortest step that gets past what is in front of them, from where they are or,
+# in a corner, from a push back off it.
+func _open_side(way: Vector3) -> Vector3:
+	var side: Vector3 = way.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.1 else _look_right()
+	var here: Transform3D = player.global_transform
+	var met: KinematicCollision3D = KinematicCollision3D.new()
+	var best: float = 0.0
+	var chosen: Vector3 = Vector3.ZERO
+	for back: float in [0.08, 0.5, 1.1]:
+		var off: Vector3 = -way * back
+		if player.test_move(here, off):
+			continue
+		for i: int in 8:
+			var out: Vector3 = side.rotated(way, TAU * i / 8.0)
+			for reach: float in [0.5, 1.0, 1.6, 2.3]:
+				if player.test_move(here.translated(off), out * reach):
+					break
+				var past: float = 2.2
+				if player.test_move(here.translated(off + out * reach), way * 2.2, met):
+					past = met.get_travel().length()
+				var worth: float = past - back - reach * 0.2
+				if past > back + 0.3 and worth > best:
+					best = worth
+					chosen = off + out * reach
+	return chosen
+
+
 # How hard the stroke pushes at this moment of it, about 1 on the whole.
 func _drive(fast: bool) -> float:
 	if fast:
 		return 1.0 + 0.14 * sin(_phase * TAU - 0.6)
 	# The arms pull, the legs gather, and the kick is what sends you. A little early, because the
 	# body takes a moment to answer.
-	return 0.74 + 0.42 * smoothstep(0.08, 0.18, _phase) * (1.0 - smoothstep(0.30, 0.42, _phase)) \
+	return 0.68 + 0.60 * smoothstep(0.08, 0.18, _phase) * (1.0 - smoothstep(0.30, 0.42, _phase)) \
 			+ 0.80 * smoothstep(0.56, 0.64, _phase) * (1.0 - smoothstep(0.76, 0.94, _phase))
 
 
@@ -618,7 +703,7 @@ func _tilt_under(asked: Vector3, delta: float) -> void:
 	if asked.length() <= 0.12 and _fresh <= 0.0:
 		goal = lerpf(goal, 0.75, smoothstep(0.7, 2.6, _idle))
 	elif asked.slide(Vector3.UP).length() < 0.1 and asked.y > 0.0:
-		goal = 0.30  # Straight up, but never like someone standing.
+		goal = 0.55  # Straight up, but never like someone standing.
 	_tilt = lerpf(_tilt, goal, 1.0 - exp(-7.0 * delta))
 	var flat: Vector3 = facing.slide(Vector3.UP)
 	if flat.length() > 0.22:
@@ -632,6 +717,8 @@ func _strokes(asked: Vector3, along: float, rises: float, fast: bool, delta: flo
 		return
 	elif _fresh > 0.0:
 		_stroke(&"Reef_Glide", delta, 1.0, 0.25)
+	elif _pinned > 0.25:
+		_stroke(&"Reef_Hover", delta, 1.0, 0.35)
 	elif asked.length() <= 0.12:
 		_stroke(&"Reef_Glide" if flow.length() > 1.3 else &"Reef_Hover", delta, 1.0, 0.5)
 	elif along < 0.1:
@@ -657,7 +744,7 @@ func _come_up(asked: Vector3, delta: float) -> void:
 	var head: float = level - middle().y - HEAD_UP
 	if _under_for < 0.35 or head > 0.0 or flow.y < -0.4:
 		return
-	if flow.y > 3.1 and _held(&"sprint") and not helped:
+	if flow.y > 3.1 and asked.y > 0.2 and _held(&"sprint") and not helped:
 		# Kicked hard for the light: out you come.
 		var out: Vector3 = flow
 		out.y = clampf(out.y * 1.3, feel.breach_least, feel.breach_speed)
@@ -761,7 +848,7 @@ func _breathe(delta: float) -> void:
 		breath = 1.0
 		return
 	breath = maxf(breath - delta / feel.breath_seconds, 0.0)
-	if breath <= 0.0 and not helped:
+	if breath <= 0.0 and not helped and feel.breath == ReefFeel.Breath.GENEROUS:
 		helped = true
 		breath_spent.emit()
 
@@ -804,12 +891,19 @@ func _way_home() -> Vector3:
 # --- The body --------------------------------------------------------------------------
 
 func _move(delta: float) -> void:
-	player.velocity = flow
+	# The hand that eases them round a rock moves them, but gives them no speed of their own.
+	if state != State.UNDER:
+		_round_it = Vector3.ZERO
+	player.velocity = flow + _round_it
 	player.move_and_slide()
 	if player.get_slide_collision_count() > 0:
 		_wall = player.get_slide_collision(0).get_normal()
 		_wall_left = 0.35
-		flow = player.velocity
+		# Held against a rock, they are as slow as they look.
+		flow = (player.velocity - _round_it.slide(_wall)).limit_length(
+				minf(flow.length(), player.get_real_velocity().length() + 0.6))
+	_pinned = _pinned + delta if _wall_left > 0.0 \
+			and player.get_real_velocity().length() < 0.2 else 0.0
 	player.travel = flow
 	var level: float = surface()
 	_level = lerpf(_level, level, 1.0 - exp(-0.9 * delta))
@@ -817,7 +911,10 @@ func _move(delta: float) -> void:
 	var goal: float = _rig_height
 	if state == State.SURFACE:
 		goal += clampf((_level - level) * feel.steady_view, -0.8, 0.8) + 0.12
-	player.camera_rig.height = lerpf(player.camera_rig.height, goal, 1.0 - exp(-9.0 * delta))
+	elif state == State.UNDER:
+		goal += _over_the_back()
+	player.camera_rig.height = lerpf(player.camera_rig.height, goal,
+			1.0 - exp(-(4.0 if state == State.UNDER else 9.0) * delta))
 
 
 # Stands the figure in the water: turned, tipped and banked about the hips, not the feet.
@@ -936,13 +1033,23 @@ func _remember(delta: float) -> void:
 			_asked[action] = REMEMBERS
 
 
-# Where the view looks, and so where you swim. A little above it when it's level, so the view
-# rides over your back instead of behind your boots.
+# Where the view looks, and exactly where you swim.
 func _look() -> Vector3:
 	var rig: CameraRig = player.camera_rig
-	var tip: float = rig.pitch + deg_to_rad(feel.over_the_back) * maxf(cos(rig.pitch * 1.3), 0.0)
-	return Vector3.FORWARD.rotated(Vector3.RIGHT, minf(tip, PI / 2.0)) \
-			.rotated(Vector3.UP, rig.view_yaw)
+	return Vector3.FORWARD.rotated(Vector3.RIGHT, rig.pitch).rotated(Vector3.UP, rig.view_yaw)
+
+
+# How much higher the view rides under the water, to look over your back and not at your boots.
+# Less when you look up or down, and no higher than the roof of a cave.
+func _over_the_back() -> float:
+	var rig: CameraRig = player.camera_rig
+	var up: float = rig.zoom * tan(deg_to_rad(feel.over_the_back)) * maxf(cos(rig.pitch * 1.3), 0.0)
+	var from: Vector3 = middle()
+	var hit: Dictionary = _ray(from, from + Vector3.UP * (up + 0.9))
+	if hit.is_empty():
+		return up
+	var roof: Vector3 = hit.position
+	return clampf(roof.y - from.y - 0.9, 0.0, up)
 
 
 func _look_right() -> Vector3:

@@ -16,5 +16,6 @@ script = ExtResource("3_sea")
 
 [node name="ShoreGuard" parent="."]
 script = ExtResource("4_shore")
+wade_depth = 1.3
 
 [node name="Garden" parent="." instance=ExtResource("6_garden")]

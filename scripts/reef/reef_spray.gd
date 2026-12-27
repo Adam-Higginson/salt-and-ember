@@ -92,9 +92,9 @@ func _went_in(at: Vector3, speed: Vector3, headfirst: bool) -> void:
 	var hard: float = clampf(-speed.y / 11.0, 0.05, 1.0)
 	var way: Vector2 = Vector2(speed.x, speed.z).normalized()
 	# Hands first, a body makes a neat hole. Feet first, it makes a mess.
-	var grow: float = lerpf(0.75, 1.35, hard) * (0.72 if headfirst else 1.0)
+	var grow: float = lerpf(0.75, 1.1, hard) * (0.72 if headfirst else 1.0)
 	# A dive goes in through a hole its own size: a small crown, however fast.
-	_throw_up(at, SeaSplashes.Shape.CROWN, way, hard * (0.42 if headfirst else 0.75), grow)
+	_throw_up(at, SeaSplashes.Shape.CROWN, way, hard * (0.42 if headfirst else 0.55), grow)
 	if hard > 0.3 and not headfirst and swimmer.is_under():
 		for i: int in 3:
 			var out: Vector2 = Vector2.from_angle(TAU * float(i) / 3.0 + _random.randf())
@@ -114,8 +114,8 @@ func _ducked(at: Vector3) -> void:
 
 func _came_up(at: Vector3, speed: float) -> void:
 	optics.ring(at, 0.6 + clampf(speed * 0.2, 0.0, 1.0))
-	if speed > 1.2:
-		_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 7.0, 0.0, 1.0), 0.8)
+	if speed > 2.6:
+		_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 9.0, 0.0, 1.0), 0.6)
 
 
 func _leapt(at: Vector3, speed: float) -> void:
@@ -138,7 +138,7 @@ func _stroked(at: Vector3, strength: float) -> void:
 		optics.ring(top + ahead, 0.35 + strength * 0.3)
 		_fizz(top + ahead + Vector3.DOWN * 0.25, 7, 0.2, Vector3.DOWN * 0.8)
 		if strength > 0.6:
-			_throw_up(top - ahead * 1.1, SeaSplashes.Shape.CROWN, Vector2.ZERO, 0.0, 0.62)
+			_fizz(top - ahead * 1.1 + Vector3.DOWN * 0.15, 9, 0.25, Vector3.DOWN * 0.5)
 
 
 func _throw_up(at: Vector3, shape: SeaSplashes.Shape, way: Vector2, power: float,

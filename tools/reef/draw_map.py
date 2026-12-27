@@ -81,6 +81,7 @@ route([(37.8, 3), (44, -9), (47, -22), (52, -27), (42, -38), (30, -46), (20, -58
 route([(17, 5), (17, -6), (16, -16), (9, -25), (-2, -32), (-10, -38), (-22, -30), (-34, -24)], HIGH)
 route([(16, -16), (10, -12), (6, -6), (2.9, 3.8), (4.2, 17.6)], (170, 255, 170, 255))
 route([(-34, -22), (-47, -12), (-58, 6), (-65, 24), (-61, 38), (-53, 34)], HIGH)
+route([(20, -27), (13, -33), (6, -39), (0, -44)], (255, 200, 90, 255), 4, 10)
 
 # The boundary: where the water starts to turn you.
 for a in range(0, 360, 2):
@@ -104,7 +105,7 @@ LABELS = [((37.8, 7), "Jetty", "Leap from the end: 2.7 m under it", 1), ((28.6, 
           ((-9, -63), "The last gate", "21 m, the lip", -1), ((-16, -86), "The great chain", "from 44 m down, out of sight", -1),
           ((28, -31), "The crest", "2 to 5 m, thickest coral", 1), ((26, -55), "The slope", "ridges and sand channels", 1),
           ((-62, 37), "The west gate", "to the back of the beach", -1), ((-10, -36), "The table", "5.5 m, spires round it", -1),
-          ((46, -12), "The sand road", "kelp both sides, 5 to 9 m", 1), ((8, 14), "Beach", "wade in", 1)]
+          ((46, -12), "The sand road", "kelp both sides, 5 to 9 m", 1), ((-19.5, 4), "The beach", "wade in", -1)]
 for (px, pz), name, note, side in LABELS:
     a = at(px, pz)
     w = max(d.textlength(name, n), d.textlength(note, small)) + 16
@@ -115,9 +116,9 @@ for (px, pz), name, note, side in LABELS:
     d.text((left + 8, a[1] - 25), name, font=n, fill=(255, 244, 214))
     d.text((left + 8, a[1] + 0), note, font=small, fill=(205, 226, 232))
 KEY = [(MAIN, "From the jetty to the edge"), (LOW, "The sand road, round the east"),
-       (HIGH, "The heights and the west"), ((170, 255, 170, 255), "The hidden way home"),
+       (HIGH, "The heights and the west"), ((170, 255, 170, 255), "The hidden way home"), ((255, 200, 90, 255), "Where the lantern fish lead"),
        ((255, 255, 255, 200), "Dots: currents turn you back"), ((240, 128, 92, 255), "Coral"),
-       ((196, 176, 60, 255), "Kelp"), ((112, 186, 92, 255), "Seagrass"), ((255, 200, 90, 255), "Lantern")]
+       ((196, 176, 60, 255), "Kelp"), ((112, 186, 92, 255), "Seagrass"), ((255, 180, 60, 255), "Lantern")]
 d.rounded_rectangle([12, 12, 372, 62 + 30 * len(KEY)], 10, fill=(12, 24, 40, 215))
 d.text((26, 18), "The Living Reef", font=font(26, True), fill=(255, 244, 214))
 for i, (c, words) in enumerate(KEY):

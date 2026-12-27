@@ -17,3 +17,4 @@ caustics = 1.2
 shafts = 1.2
 sky_glow = Color(0.78, 0.74, 0.76, 1)
 eyes_open = 0.6
+lamp_streaks = 0.0

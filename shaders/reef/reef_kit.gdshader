@@ -15,6 +15,8 @@ uniform float brush_depth = 0.34;
 // The kit was painted for a studio: under a real sun it is a shade too pale.
 uniform float shade = 0.90;
 uniform float lets_light_through = 0.0;
+// A solid rock: crusted on top, and seen through from inside, where only the camera ever is.
+uniform float rock = 0.0;
 
 varying vec3 v_world;
 varying vec3 v_tint;
@@ -44,6 +46,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (rock > 0.5 && !FRONT_FACING) {
+		discard;
+	}
 	vec3 part = pow(abs(v_facing), vec3(4.0));
 	part /= part.x + part.y + part.z;
 	float stroke = texture(brush, v_world.zy * brush_size).r * part.x
@@ -61,6 +66,18 @@ void fragment() {
 	float beds = sin((v_world.y + stroke * 0.5) * 4.2) * 0.5 + 0.5;
 	float side = 1.0 - smoothstep(0.35, 0.85, abs(v_facing.y));
 	paint *= mix(1.0, (0.80 + 0.26 * beds), side * step(sway, 0.0001));
+	if (rock > 0.5) {
+		// Close to, a second, finer brush; and crusts of old pink and sand break up the green.
+		float fine = texture(brush, v_world.xz * brush_size * 3.7 + v_world.y * 0.5).r;
+		paint *= 0.62 + 0.76 * smoothstep(0.25, 0.75, fine);
+		// Moss under water is an olive brown, not a lawn.
+		float moss = clamp((paint.g - max(paint.r, paint.b)) * 5.0, 0.0, 1.0);
+		paint = mix(paint, vec3(paint.g * 0.92, paint.g * 0.80, paint.b * 1.1), moss * 0.6);
+		float crust = smoothstep(0.50, 0.60, texture(brush, v_world.xz * 0.27 + v_world.y * 0.15).r + (fine - 0.5) * 0.35);
+		float top = smoothstep(0.25, 0.75, v_facing.y);
+		paint = mix(paint, mix(vec3(0.34, 0.17, 0.19), vec3(0.46, 0.36, 0.25), stroke) * v_tint, crust * top * 0.75);
+		paint *= mix(vec3(0.76, 0.82, 0.92), vec3(1.0), smoothstep(-0.2, 0.7, v_facing.y));
+	}
 	ALBEDO = paint;
 	ROUGHNESS = 0.95;
 	BACKLIGHT = paint * lets_light_through;

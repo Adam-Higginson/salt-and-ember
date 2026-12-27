@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="ReefLook" format=3]
 
 [ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reef/overcast_land.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 label = "Overcast"
-evening = 3
+evening = 0
+land = ExtResource("2")
 rain = 0.12
 swell = 0.9
 soak = Vector3(0.13, 0.038, 0.030)
@@ -18,3 +20,4 @@ caustics = 0.15
 shafts = 0.2
 sky_glow = Color(0.6, 0.64, 0.7, 1)
 eyes_open = 0.8
+lamp_streaks = 0.35

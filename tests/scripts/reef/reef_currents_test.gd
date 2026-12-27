@@ -53,6 +53,38 @@ func test_a_stream_pushes_along_itself_and_lets_go_outside() -> void:
 	assert_float(stream.push_at(Vector3(0.0, 0.0, -15.0)).length()).is_less(3.3)
 
 
+func test_you_can_stop_and_look_in_a_gentle_stream_but_not_at_the_edge() -> void:
+	assert_float(ReefSwimmer.resting_drift(Vector3(1.3, 0.0, 0.0)).length()).is_less(0.05)
+	var strong: Vector3 = Vector3(0.0, 0.0, FASTEST)
+	assert_vector(ReefSwimmer.resting_drift(strong)).is_equal_approx(strong, Vector3.ONE * 0.01)
+
+
+func test_a_lesson_not_taken_comes_back_and_then_leaves_you_be() -> void:
+	var swimmer: ReefSwimmer = auto_free(ReefSwimmer.new())
+	swimmer.feel = ReefFeel.new()
+	swimmer.state = ReefSwimmer.State.SURFACE
+	var guide: ReefGuide = auto_free(ReefGuide.new())
+	guide.swimmer = swimmer
+	var times: int = 0
+	var showing: bool = false
+	for i: int in 60 * 180:
+		guide.step(1.0 / 60.0)
+		var shows: bool = guide.hud_hint() == "Dive"
+		if shows and not showing:
+			times += 1
+		showing = shows
+	assert_int(times).is_equal(ReefGuide.TIMES)
+	assert_bool(showing).is_false()
+
+
+func test_the_beds_paint_still_fits_on_the_islands_ground() -> void:
+	# ReefWaters joins its own lines to the end of this shader. A change to it can break that.
+	var code: String = (load("res://shaders/home_terrain.gdshader") as Shader).code
+	assert_str(code).contains("vec3 p = (INV_VIEW_MATRIX")
+	assert_str(code).contains("noise_texture")
+	assert_bool(code.strip_edges().ends_with("}")).is_true()
+
+
 func test_every_piece_set_out_has_a_model() -> void:
 	var scene: PackedScene = load(GARDEN) as PackedScene
 	var garden: Node = scene.instantiate()

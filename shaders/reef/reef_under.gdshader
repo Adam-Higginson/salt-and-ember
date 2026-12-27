@@ -50,7 +50,7 @@ vec2 rings_at(vec2 spot) {
 		float age = swim_rings[i].z;
 		float edge = out_by - age * 1.7;
 		tilt += away / max(out_by, 0.05) * sin(edge * 9.0) * exp(-edge * edge * 5.0)
-				* swim_rings[i].w * exp(-age * 1.5);
+				* swim_rings[i].w * exp(-age * 1.5) * 0.5;
 	}
 	return tilt;
 }
@@ -67,6 +67,8 @@ void fragment() {
 	// Far off a pixel holds many waves: their average is flat, and flat is a mirror.
 	float calm = 1.0 - 0.8 * smoothstep(7.0, 28.0, far);
 	vec2 tilt = shape.yz * calm + small * ripple * near + rings_at(v_spot.xz);
+	// With your eyes just under it a small tilt is a great swoop: it settles as you go down.
+	tilt *= mix(0.35, 1.0, smoothstep(0.3, 2.6, v_spot.y - eye.y));
 	vec3 up = normalize(vec3(-tilt.x, 1.0, -tilt.y));
 	float square_on = max(dot(up, sight), 0.0);
 	vec3 leaves = refract(sight, -up, 1.333);
