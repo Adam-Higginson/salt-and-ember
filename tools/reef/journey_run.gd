@@ -1,0 +1,195 @@
+extends Node
+## Swims a journey through the Living Reef (#1143) with real button presses and real
+## collision, from a script of steps, taking pictures and writing down every tick.
+##
+##   C:/Godot/godot.exe --path . --fixed-fps 60 -s res://tools/reef/journey.gd -- STEPS OUT_FOLDER
+##
+## Add --write-movie FILE.avi before the -s to film it. A step a line:
+##   hour sunset | start jetty | wait 1.5 | hold move_up | let move_up | tap jump
+##   look YAW PITCH SECONDS   turn the view to a heading (0 is out to sea), in degrees
+##   aim X Y Z SECONDS        turn the view to a place, and keep on it
+##   until under|surface|land SECONDS | near X Y Z METRES SECONDS
+##   pic NAME | sheetless note WORDS | set feel PROPERTY VALUE | view X Y Z  X Y Z FOV | free
+## "until" and "near" say in the log if they ran out of time, and the run ends with 1.
+
+const SCENE: String = "res://scenes/prototype/intro/home_waters_reef.tscn"
+const WARM: int = 150
+
+var _reef: ReefWaters
+var _out: String = ""
+var _rows: PackedStringArray = []
+var _missed: int = 0
+var _aim: Vector3 = Vector3.INF
+var _swing: float = 6.0
+var _lens: Camera3D
+var _started: int = 0
+var _frames: PackedFloat32Array = []
+
+
+func _ready() -> void:
+	_go()
+
+
+func _go() -> void:
+	await get_tree().process_frame
+	GameSettings.path = ""
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_out = args[1]
+	DirAccess.make_dir_recursive_absolute(_out)
+	var scene: PackedScene = load(SCENE) as PackedScene
+	_reef = scene.instantiate() as ReefWaters
+	_reef.start_at = ReefWaters.Start.JETTY
+	get_tree().root.add_child(_reef)
+	get_tree().current_scene = _reef
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(1440, 810)
+	for i: int in WARM:
+		await get_tree().process_frame
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_reef.swimmer.entered.connect(_say.bind("ENTERED").unbind(2))
+	_reef.swimmer.dived.connect(_say.bind("DIVED"))
+	_reef.swimmer.surfaced.connect(_say.bind("SURFACED").unbind(1))
+	_reef.swimmer.leapt.connect(_say.bind("LEAPT").unbind(1))
+	_reef.swimmer.pushed_off.connect(_say.bind("PUSHED OFF"))
+	_reef.swimmer.came_ashore.connect(_say.bind("CAME ASHORE"))
+	get_tree().physics_frame.connect(_write_down)
+	_started = Engine.get_physics_frames()
+	for line: String in FileAccess.get_file_as_string(args[0]).split("\n"):
+		var words: PackedStringArray = line.strip_edges().split(" ", false)
+		if not words.is_empty() and not words[0].begins_with("#"):
+			await _step(words)
+	var file: FileAccess = FileAccess.open(_out + "/track.csv", FileAccess.WRITE)
+	file.store_string("t,state,x,y,z,speed,vy,tilt,clip,phase,breath,camera_depth,ms\n"
+			+ "\n".join(_rows))
+	file.close()
+	var roof: ReefRoof = _reef.get_node(^"Roof") as ReefRoof
+	print("ROOF jetty %s, open sea %s, sea stack %s" % [roof.is_open(Vector3(37.8, -0.5, 5.0)),
+			roof.is_open(Vector3(20.0, -0.5, -24.0)), roof.is_open(Vector3(-6.0, -0.5, -16.0))])
+	print("JOURNEY done, missed %d" % _missed)
+	get_tree().quit(1 if _missed > 0 else 0)
+
+
+func _step(words: PackedStringArray) -> void:
+	var hero: Player3D = _reef.walk.player
+	var rig: CameraRig = hero.camera_rig
+	match words[0]:
+		"hour":
+			_reef.hour = ReefWaters.Hour.keys().find(words[1].to_upper()) as ReefWaters.Hour
+			await _ticks(20)
+		"start":
+			_reef.go_to(ReefWaters.Start.keys().find(words[1].to_upper()) as ReefWaters.Start)
+			await _ticks(30)
+		"wait":
+			await _ticks(int(words[1].to_float() * 60.0))
+		"hold":
+			Input.action_press(words[1])
+		"let":
+			if words[1] == "all":
+				for action: StringName in InputMap.get_actions():
+					Input.action_release(action)
+			else:
+				Input.action_release(words[1])
+		"tap":
+			Input.action_press(words[1])
+			await _ticks(5)
+			Input.action_release(words[1])
+		"look":
+			_aim = Vector3.INF
+			await _look(deg_to_rad(words[1].to_float()), deg_to_rad(words[2].to_float()),
+					words[3].to_float())
+		"aim":
+			_aim = Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float())
+			await _ticks(int(words[4].to_float() * 60.0))
+		"until":
+			var wanted: int = ReefSwimmer.State.keys().find(words[1].to_upper())
+			var there: Callable = func() -> bool: return int(_reef.swimmer.state) == wanted
+			await _until(there, words[2].to_float(), " ".join(words))
+		"near":
+			var goal: Vector3 = Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float())
+			_aim = goal
+			var within: float = words[4].to_float()
+			var close: Callable = func() -> bool:
+				return _reef.swimmer.middle().distance_to(goal) < within
+			await _until(close, words[5].to_float(), " ".join(words))
+		"pic":
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_png("%s/%s.png" % [_out, words[1]])
+			print("PIC %s" % words[1])
+		"set":
+			_reef.swimmer.feel.set(words[2], str_to_var(words[3]))
+		"look_set":
+			_reef.optics.look.set(words[1], str_to_var(" ".join(words.slice(2))))
+			_reef.optics.refresh()
+		"view":
+			if _lens == null:
+				_lens = Camera3D.new()
+				_reef.add_child(_lens)
+			_lens.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			_lens.position = Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float())
+			_lens.look_at(Vector3(words[4].to_float(), words[5].to_float(), words[6].to_float()))
+			_lens.fov = words[7].to_float()
+			_lens.current = true
+			await _ticks(40)
+		"free":
+			rig.camera.current = true
+		"hud":
+			for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+				(layer as CanvasLayer).visible = words[1] == "on"
+		"note":
+			print("NOTE " + " ".join(words.slice(1)))
+		_:
+			push_error("No such step: " + words[0])
+			_missed += 1
+
+
+func _look(yaw: float, pitch: float, seconds: float) -> void:
+	var rig: CameraRig = _reef.walk.player.camera_rig
+	var from: Vector2 = Vector2(rig.yaw, rig.pitch)
+	var ticks: int = maxi(int(seconds * 60.0), 1)
+	for i: int in ticks:
+		var t: float = smoothstep(0.0, 1.0, float(i + 1) / ticks)
+		rig.yaw = lerp_angle(from.x, yaw, t)
+		rig.pitch = lerpf(from.y, pitch, t)
+		await get_tree().physics_frame
+
+
+func _ticks(count: int) -> void:
+	for i: int in count:
+		await get_tree().physics_frame
+
+
+func _until(done: Callable, seconds: float, what: String) -> void:
+	for i: int in int(seconds * 60.0):
+		var yes: bool = done.call()
+		if yes:
+			return
+		await get_tree().physics_frame
+	_missed += 1
+	print("MISSED %s: at %s, %s" % [what, _reef.swimmer.middle(),
+			ReefSwimmer.State.keys()[_reef.swimmer.state]])
+
+
+func _say(at: Vector3, what: String) -> void:
+	print("%6.2f %s at %s, %.1f m/s" % [_now(), what, at.snapped(Vector3.ONE * 0.1),
+			_reef.swimmer.flow.length()])
+
+
+func _now() -> float:
+	return (Engine.get_physics_frames() - _started) / 60.0
+
+
+func _write_down() -> void:
+	var swimmer: ReefSwimmer = _reef.swimmer
+	if _aim != Vector3.INF:
+		var rig: CameraRig = _reef.walk.player.camera_rig
+		var way: Vector3 = _aim - swimmer.middle()
+		var flat: float = Vector2(way.x, way.z).length()
+		rig.yaw = lerp_angle(rig.yaw, atan2(-way.x, -way.z), 0.10)
+		rig.pitch = lerpf(rig.pitch, atan2(way.y, flat), 0.10)
+	var at: Vector3 = swimmer.middle()
+	_rows.append("%.3f,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%s,%.3f,%.3f,%.3f,%.2f" % [_now(),
+			ReefSwimmer.State.keys()[swimmer.state], at.x, at.y, at.z,
+			swimmer.flow.length() if swimmer.is_swimming() else swimmer.player.velocity.length(),
+			swimmer.flow.y, swimmer._tilt, swimmer._clip, swimmer._phase, swimmer.breath,
+			_reef.optics.camera_depth, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])

@@ -1,0 +1,36 @@
+class_name ReefLook
+extends Resource
+## What the light does under the water at one hour and in one weather (#1143). The land's own
+## light comes from the evening steps the game already has; this is the reef's share.
+
+@export var label: String = ""
+
+@export_group("The island's light")
+## The evening step it goes with (0 sunset to 4 dusk), and how far into the night.
+@export_range(0, 4) var evening: int = 0
+@export_range(0.0, 1.0, 0.05) var night: float = 0.0
+@export_range(0.0, 1.0, 0.05) var rain: float = 0.0
+## A light of its own for the land in place of the evening's: midday, which the story never has.
+@export var land: EveningLook
+## How much taller or lower the waves run than the island's own.
+@export_range(0.0, 2.5, 0.05) var swell: float = 1.0
+
+@export_group("The water")
+## How much of red, green and blue a metre of water takes.
+@export var soak: Vector3 = Vector3(0.2, 0.052, 0.036)
+## The haze: how much a metre of water scatters back.
+@export_range(0.0, 0.2, 0.001) var murk: float = 0.03
+## The colour the water glows with where the day is in it.
+@export var water_glow: Color = Color(0.1, 0.52, 0.58)
+@export_range(0.0, 3.0, 0.01) var daylight: float = 1.0
+@export var sunlight: Color = Color(1.0, 0.86, 0.6)
+## Towards the sun in the air. The water bends it.
+@export var sun_towards: Vector3 = Vector3(-0.37, 0.25, -0.9)
+@export_range(0.0, 3.0, 0.05) var caustics: float = 1.0
+@export_range(0.0, 3.0, 0.05) var shafts: float = 1.0
+@export_range(0, 32) var shaft_steps: int = 12
+@export var sky_glow: Color = Color(0.7, 0.6, 0.7)
+## How much further your eyes open in the deep.
+@export_range(0.0, 4.0, 0.05) var eyes_open: float = 0.7
+## How much of the reef shows from the air.
+@export_range(0.0, 1.0, 0.05) var reef_shows: float = 1.0

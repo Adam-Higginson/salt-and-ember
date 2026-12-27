@@ -1,0 +1,46 @@
+class_name ReefFeel
+extends Resource
+## How swimming feels (#1143): every number a person might want to turn, in one place. It
+## belongs to the reef alone; nothing on land reads it.
+
+enum Breath {
+	ENDLESS, ## You can stay down for ever.
+	GENEROUS, ## You have [member breath_seconds], and the sea brings you up when it's gone.
+}
+
+@export_group("On the surface")
+@export_range(0.5, 6.0, 0.1) var paddle_speed: float = 2.3
+@export_range(0.5, 8.0, 0.1) var crawl_speed: float = 3.9
+@export_range(0.5, 12.0, 0.1) var surface_grip: float = 3.4
+## How high the body rides, from its feet to the water: the chin is clear at 1.15.
+@export_range(0.8, 1.4, 0.01) var float_line: float = 1.13
+## How much of the swell the camera leaves out, so the horizon stays easy to look at.
+@export_range(0.0, 1.0, 0.05) var steady_view: float = 0.7
+
+@export_group("Under the water")
+@export_range(0.5, 6.0, 0.1) var swim_speed: float = 3.3
+@export_range(0.5, 9.0, 0.1) var kick_speed: float = 5.4
+@export_range(0.5, 5.0, 0.1) var rise_speed: float = 2.5
+## How fast you turn, in degrees a second, stroking and kicking.
+@export_range(60.0, 540.0, 10.0) var turn_rate: float = 270.0
+## How long a stroke carries you: the drag while gliding, and while asking for nothing.
+@export_range(0.1, 4.0, 0.05) var glide_drag: float = 0.55
+@export_range(0.1, 6.0, 0.05) var stop_drag: float = 1.9
+## How much of the way you're going turns with you, each second: high is crisp, low drifts.
+@export_range(1.0, 20.0, 0.5) var carve: float = 7.0
+@export_range(2.0, 12.0, 0.1) var push_off_speed: float = 6.6
+
+@export_group("In and out")
+## How much of a fall or a flight is kept as you go in.
+@export_range(0.0, 1.0, 0.05) var plunge_keeps: float = 0.72
+@export_range(2.0, 7.0, 0.1) var leap_speed: float = 4.3
+## The fastest a kick from below can throw you out of the water.
+@export_range(2.0, 9.0, 0.1) var breach_speed: float = 6.0
+@export_range(0.5, 2.5, 0.05) var climb_height: float = 1.85
+
+@export_group("Breath")
+@export var breath: Breath = Breath.GENEROUS
+@export_range(10.0, 180.0, 1.0) var breath_seconds: float = 60.0
+## The last of it, in seconds: the edges close in and your heart is loud.
+@export_range(3.0, 40.0, 1.0) var warning_seconds: float = 16.0
+@export_range(0.5, 10.0, 0.5) var refill_seconds: float = 2.0

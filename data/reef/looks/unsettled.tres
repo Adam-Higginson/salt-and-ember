@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ReefLook" format=3]
+
+[ext_resource type="Script" path="res://scripts/reef/reef_look.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+label = "Dark, unsettled water"
+evening = 4
+night = 0.35
+rain = 0.6
+swell = 1.5
+soak = Vector3(0.24, 0.085, 0.07)
+murk = 0.07
+water_glow = Color(0.12, 0.32, 0.36, 1)
+daylight = 0.5
+sunlight = Color(0.5, 0.56, 0.62, 1)
+sun_towards = Vector3(-0.2, 0.9, -0.3)
+caustics = 0.0
+shafts = 0.05
+sky_glow = Color(0.3, 0.34, 0.42, 1)
+eyes_open = 0.8

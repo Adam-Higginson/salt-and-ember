@@ -171,7 +171,11 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * shoulder, _crane)))
+				deg_to_rad(PITCH_MAX_DEGREES + maxf(maxf(shoulder_up * shoulder, _crane), look_up)))
+
+## How far past the usual upper limit the view may tilt, in degrees: someone swimming under
+## water looks straight up at the light. 0 on land.
+var look_up: float = 0.0
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:

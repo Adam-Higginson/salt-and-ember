@@ -1,0 +1,165 @@
+class_name ReefWaters
+extends HomeWaters
+## The Living Reef (#1143): the home island with a sea you can swim in. It is the real island,
+## inherited, with its own copy of everything the water changes (the ground under the sea, the
+## sea's paint and waves, the sky's air), so nothing here can reach the island or the story.
+## Press F6 and you're ashore and free, with no opening, no quest and nothing saved.
+
+const FirstWatch = preload("res://scripts/intro/first_watch.gd")
+
+enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE }
+enum Hour { MIDDAY, LATE_AFTERNOON, SUNSET, OVERCAST, MOONLIGHT, UNSETTLED }
+
+const GROUND: String = "res://data/terrain/home_reef"
+const LOOKS: Array[String] = [
+	"res://data/reef/looks/midday.tres", "res://data/reef/looks/late_afternoon.tres",
+	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
+	"res://data/reef/looks/moonlight.tres", "res://data/reef/looks/unsettled.tres",
+]
+## Where each start stands you, and what you look towards.
+const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(17.0, 1.62, 10.6),
+	Vector3(11.0, 9.6, 17.6), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
+	Vector3(-13.0, -20.0, -72.0)]
+const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(20.0, 0.0, -20.0),
+	Vector3(8.0, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
+	Vector3(-18.0, -34.0, -100.0)]
+
+@export var start_at: Start = Start.JETTY:
+	set(value):
+		start_at = value
+		if is_node_ready():
+			go_to(value)
+@export var hour: Hour = Hour.SUNSET:
+	set(value):
+		hour = value
+		if is_node_ready():
+			show_hour(value)
+@export var feel: ReefFeel
+## Keys for trying things while it runs: 1 to 6 for the hour, F6 to F9 as ReefDials says.
+@export var trying_things: bool = true
+
+var swimmer: ReefSwimmer
+var optics: ReefOptics
+var _own_waves: WaveSettings
+var _own_looks: Array[EveningLook] = []
+
+@onready var _evening: EveningLight = $EveningLight
+@onready var _storm: IslandStorm = $IslandStorm
+
+
+func _enter_tree() -> void:
+	var preset: BeatPreset = BeatPreset.new()
+	preset.home_entry = BeatPreset.HomeEntry.ASHORE
+	preset.flags = {
+		&"home_shown_way": 1, &"home_journal_asked": 1, &"home_first_watch": 1,
+		&"home_at_nells": 1, &"home_cottage_visit": 1, &"home_family_supper": 1,
+		&"home_bees_told": 1, &"home_journal": 1, &"home_island_map": 1, &"home_roll_read": 1,
+		&"home_beacon_lit": 1, Grapple.TOOL.owned_flag: 1, NetFishing.TOOL.owned_flag: 1,
+	}
+	BeatStarter.prepare(preset, self, Game.dialogue, Game.quests)
+	walk.first_watch = true
+	walk.hand_over_seconds = 0.0
+	title.exit_fade_seconds = 0.0
+	# Under the water is somewhere you go now, not a hole you fell down.
+	walk.fall_below = -1000.0
+	(get_node(^"Islanders/FirstWatch") as FirstWatch).show_objective = false
+	_take_copies()
+	super._enter_tree()
+
+
+func _ready() -> void:
+	super._ready()
+	get_node(^"ClemComesAlong").set_physics_process(false)
+	_own_looks = _evening.looks.duplicate()
+	_add_swimming()
+	show_hour(hour)
+	LentTool.take_up(walk.player, Grapple.TOOL)
+	go_to(start_at)
+	# The walk stands them on the jetty itself, and gives them their feet a moment later.
+	walk.came_ashore.connect(_begin, CONNECT_ONE_SHOT)
+
+
+func _begin() -> void:
+	swimmer.set_physics_process(true)
+	go_to(start_at)
+
+
+## Stands the player at one of the starts, in or out of the water.
+func go_to(start: Start) -> void:
+	var hero: Player3D = walk.player
+	var spot: Vector3 = STANDS[start]
+	var towards: Vector3 = FACES[start]
+	swimmer.let_go()
+	if start <= Start.CLIFF:
+		spot.y = _ground_under(spot) + 0.05
+	hero.global_position = spot
+	hero.velocity = Vector3.ZERO
+	hero.face_towards(Vector3(towards.x, spot.y, towards.z))
+	var way: Vector3 = towards - spot
+	hero.camera_rig.look_along(way.slide(Vector3.UP).normalized())
+	hero.reset_physics_interpolation()
+	if start >= Start.IN_THE_REEF and swimmer.is_physics_processing():
+		swimmer.begin_under(way.normalized())
+
+
+## Puts the light, the weather and the water of [param which] on at once.
+func show_hour(which: Hour) -> void:
+	var look: ReefLook = load(LOOKS[which]) as ReefLook
+	var looks: Array[EveningLook] = _own_looks.duplicate()
+	if look.land != null:
+		looks[0] = look.land
+	_evening.looks = looks
+	_evening.follow_errand = false
+	_storm.ease_dial(&"night", look.night, 0.0)
+	_storm.ease_dial(&"rain", look.rain, 0.0)
+	_evening.snap_to(look.evening)
+	var waves: WaveSettings = sea.settings
+	for i: int in waves.layers.size():
+		waves.layers[i].amplitude = _own_waves.layers[i].amplitude * look.swell
+	optics.look = look
+
+
+# Everything the reef changes, copied before anything can write to the island's own.
+func _take_copies() -> void:
+	var ground: Terrain3D = get_node(^"Island/Terrain") as Terrain3D
+	ground.data_directory = GROUND
+	var paint: ShaderMaterial = sea.material_override.duplicate() as ShaderMaterial
+	paint.shader = preload("res://shaders/reef/reef_sea.gdshader")
+	sea.material_override = paint
+	_own_waves = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
+	sea.settings = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
+	world.environment = world.environment.duplicate() as Environment
+
+
+func _add_swimming() -> void:
+	swimmer = ReefSwimmer.new()
+	swimmer.name = "Swimmer"
+	swimmer.player = walk.player
+	swimmer.sea = sea
+	swimmer.feel = feel
+	optics = ReefOptics.new()
+	optics.name = "Optics"
+	optics.sea = sea as ReefSea
+	optics.world = world
+	optics.swimmer = swimmer
+	add_child(swimmer)
+	swimmer.set_physics_process(false)
+	add_child(optics)
+	optics.hide_when_under = [get_node(^"SeaSurface/Skirt"), get_node(^"HorizonFog"),
+			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld")]
+	var roof: ReefRoof = ReefRoof.new()
+	roof.name = "Roof"
+	add_child(roof)
+	roof.taken.connect(optics.set_roof)
+	swimmer.open_above = roof.is_open
+
+
+func _ground_under(spot: Vector3) -> float:
+	var ask: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			spot + Vector3.UP * 2.0, spot + Vector3.DOWN * 6.0, walk.player.collision_mask,
+			[walk.player.get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ask)
+	if hit.is_empty():
+		return spot.y
+	var top: Vector3 = hit.position
+	return top.y
