@@ -1313,8 +1313,11 @@ func is_acting() -> bool:
 ## is &"" to play it once and go back to idle, &"hold" to play it once and
 ## freeze on its last frame, or &"loop" to go round. The pose lasts until
 ## [method direct] is called again or [method release_pose]. Returns whether
-## it started (not without a character or that animation).
-func direct(anim_name: StringName, mode: StringName = &"") -> bool:
+## it started (not without a character or that animation). For a loop that is best joined part
+## way round, [param from] is how many seconds in to start and [param over] how long to take
+## getting there, if not [member blend_seconds].
+func direct(anim_name: StringName, mode: StringName = &"", from: float = 0.0,
+		over: float = -1.0) -> bool:
 	var full: StringName = _full_name(anim_name)
 	if _animator == null or not _animator.has_animation(full):
 		return false
@@ -1340,12 +1343,16 @@ func direct(anim_name: StringName, mode: StringName = &"") -> bool:
 	# Sitting down runs on into it while the weight is still settling.
 	if leaning and _animator.assigned_animation == StringName("%s/Sitting_Enter" % LIBRARY):
 		blend = 0.65
+	if over >= 0.0:
+		blend = over
 	if _is_carried(anim_name):
 		_start_carry()
 		# Stopping forgets the blend: the carry does that.
 		_animator.stop(true)
 		blend = 0.0
 	_animator.play(full, blend)
+	if from > 0.0:
+		_animator.seek(from, true)
 	return true
 
 
@@ -1398,8 +1405,11 @@ func turn_head(to: float, seconds: float = 0.0) -> void:
 	_head_turn_gone = 0.0
 
 
-## Gives the move driver the character back after [method direct].
-func release_pose() -> void:
+## Gives the move driver the character back after [method direct]. [param over] is how long the
+## next stance takes to blend in, if not [member blend_seconds].
+func release_pose(over: float = -1.0) -> void:
+	if over >= 0.0:
+		_next_blend = over
 	if is_carried():
 		_start_carry()
 	_directed = false

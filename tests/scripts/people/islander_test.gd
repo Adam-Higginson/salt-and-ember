@@ -358,7 +358,7 @@ func test_the_bell_ringer_keeps_his_rope_pull_for_the_bells() -> void:
 	var cast: CharacterModel = islanders.get_node("BellRinger/Model/Character") as CharacterModel
 	assert_str(String(routine.home_animation)).is_equal("Idle")
 	assert_bool(cast.parts_override.quiet_idle).is_true()
-	assert_bool(cast.parts_override.whole_clips.has(&"Pull_Rope")).is_true()
+	assert_bool(cast.parts_override.whole_clips.has(HomeErrand.PULL)).is_true()
 
 
 # A stop's job is only a name. One their cast file doesn't have leaves them standing idle.

@@ -104,8 +104,9 @@ func bell_count() -> int:
 ## Rings [param count] strikes, [param gap] seconds apart (the sundown peal's
 ## gap by default), the bells taking turns. Emits [signal struck] for each and
 ## [signal rang] at the end. Does nothing if a ring is already under way.
-## With a [param beat], each strike waits for it instead of for the gap: whoever
-## has the rope says when the clapper falls.
+## With a [param beat], each strike waits for it instead of for the gap: whoever has the rope
+## says when they start to haul. The bell swings out with the pull, the rope coming down in
+## their hands, and sounds at the end of it, [method swing_out_seconds] later.
 func ring(count: int = 1, gap: float = -1.0, beat: Callable = Callable()) -> void:
 	if _ringing or count <= 0 or bell_count() == 0:
 		return
@@ -114,12 +115,24 @@ func ring(count: int = 1, gap: float = -1.0, beat: Callable = Callable()) -> voi
 	for i: int in count:
 		if beat.is_valid():
 			await beat.call()
-		strike(i % bell_count())
+			# The rope hangs from the first bell, so that one goes with every pull.
+			_push(0)
+			if i % bell_count() != 0:
+				_push(i % bell_count())
+			await get_tree().create_timer(swing_out_seconds(), false).timeout
+			_sound(i % bell_count())
+		else:
+			strike(i % bell_count())
 		struck.emit(i)
 		if not beat.is_valid():
 			await get_tree().create_timer(step, false).timeout
 	_ringing = false
 	rang.emit(count)
+
+
+## Seconds from a bell being pushed to the top of its swing.
+func swing_out_seconds() -> float:
+	return swing_seconds / 4.0
 
 
 ## Rings the alarm: many quick strikes (for the break, #229).
@@ -140,14 +153,8 @@ func swing_up(seconds: float) -> void:
 
 ## Strikes the one bell [param which] (0 for the first), by itself.
 func strike(which: int) -> void:
-	# Pushed on the way it's going, by just enough to make the swing a full one.
-	var way: float = signf(_speeds[which]) if absf(_speeds[which]) > STILL else _side(which)
-	var short: float = pow(deg_to_rad(swing_degrees), 2.0) - pow(_bell(which).rotation.x, 2.0)
-	_speeds[which] = way * TAU / swing_seconds * sqrt(maxf(short, 0.0))
-	_voices[which].volume_db = _out_db \
-			+ (Indoors.WALLS_DB if Indoors.shut_out(_voices[which]) else 0.0)
-	_voices[which].play()
-	sounded.emit(which)
+	_push(which)
+	_sound(which)
 
 
 func _bell(index: int) -> Node3D:
@@ -156,3 +163,17 @@ func _bell(index: int) -> Node3D:
 
 func _side(index: int) -> float:
 	return 1.0 if index % 2 == 0 else -1.0
+
+
+func _push(which: int) -> void:
+	# Pushed on the way it's going, by just enough to make the swing a full one.
+	var way: float = signf(_speeds[which]) if absf(_speeds[which]) > STILL else _side(which)
+	var short: float = pow(deg_to_rad(swing_degrees), 2.0) - pow(_bell(which).rotation.x, 2.0)
+	_speeds[which] = way * TAU / swing_seconds * sqrt(maxf(short, 0.0))
+
+
+func _sound(which: int) -> void:
+	_voices[which].volume_db = _out_db \
+			+ (Indoors.WALLS_DB if Indoors.shut_out(_voices[which]) else 0.0)
+	_voices[which].play()
+	sounded.emit(which)

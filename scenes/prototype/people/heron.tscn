@@ -191,6 +191,7 @@ who = &"heron"
 
 [node name="Walker" type="Node" parent="."]
 script = ExtResource("12_walker")
+speed = 1.35
 
 [node name="Animator" type="Node" parent="." node_paths=PackedStringArray("crewmate", "model", "walker")]
 script = ExtResource("11_animator")
@@ -202,6 +203,7 @@ listen_animation = &"Listening_Gesture"
 walker = NodePath("../Walker")
 walk_animation = &"walk"
 walk_animation_from = "res://assets/third_party/meshy/heron/rig/walk.glb"
+walk_covers = 1.93
 borrowed = Dictionary[StringName, String]({
-&"Drink": "res://assets/third_party/meshy/heron/drink/animation_glb.glb"
+&"Drink": "res://assets/placeholder/ship/heron_drink.glb"
 })

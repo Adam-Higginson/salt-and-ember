@@ -33,7 +33,7 @@ signal reached_helm
 ## What he says as he sets off for a drink, one at random, overheard.
 @export var thirsty_lines: PackedStringArray = PackedStringArray([
 	"Thirsty work, this.", "Could do with a drink.", "Salt in everything. Need a drink."])
-## His drinking animation (cupping water to his beak), by its name in his
+## His drinking animation (dipping his beak and tipping his head back), by its name in his
 ## model's file. Without it he just stoops to the butt and back.
 @export var drink_animation: StringName = &"Drink"
 ## What he says after his drink, one at random, in a speech bubble.
