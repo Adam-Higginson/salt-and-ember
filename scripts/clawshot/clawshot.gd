@@ -41,6 +41,8 @@ var _run: Vector3 = Vector3.ZERO
 var _flew: Vector3 = Vector3.ZERO
 var _added: Vector3 = Vector3.ZERO
 var _winds: bool = false
+# Hooked on from the ground: the winch lifts you clear by itself, held or not.
+var _lifts: bool = false
 # Going over an edge: how fast you're carried in over it, how high it is, and for how long yet.
 var _over: Vector3 = Vector3.ZERO
 var _over_top: float = 0.0
@@ -169,6 +171,7 @@ func _take_player() -> void:
 	# The hook has just stopped you being thrown about: carry on from the same speed.
 	_time = TAUT_SECONDS - SNAP
 	_grounded = 0.0
+	_lifts = player.is_on_floor()
 	length = _chest().distance_to(_caught.point)
 	took_hold.emit(player.velocity.length())
 
@@ -183,7 +186,9 @@ func _pull(delta: float) -> void:
 	if _caught.kind == HookCatch.Kind.LINE:
 		super._pull(delta)
 		return
-	_winds = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
+	var held: bool = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
+	_lifts = _lifts and not _is_clear_of_ground()
+	_winds = held or _lifts
 	var before: Vector3 = player.global_position
 	if _winds and _has_arrived():
 		return
@@ -213,7 +218,9 @@ func _step_chain(delta: float) -> void:
 	var at: Vector3 = _chest()
 	var going: Vector3 = player.velocity
 	var stick: Vector3 = Vector3.ZERO if is_aiming() else player.stick_direction()
-	var slow: bool = feel.model == ClawFeel.Model.PHYSICAL
+	# Lifting you clear is gentle, and leaves you the speed you ran in with.
+	var slow: bool = feel.model == ClawFeel.Model.PHYSICAL \
+			or _lifts and not Input.is_action_pressed(&"use_tool")
 	var most: float = feel.slow_winch_speed if slow else feel.winch_speed
 	var hauling: float = feel.slow_haul if slow else feel.haul
 	var wanted: float = length if slow else minf(length, _clear_length())
@@ -266,6 +273,13 @@ func _up_the_face(was: Vector3, now: Vector3) -> Vector3:
 		return now
 	var pace: float = was.length() * feel.scramble
 	return (was.slide(face) + up.normalized() * pace).limit_length(pace)
+
+
+# Whether you'd swing from here without your feet touching down. There's no swinging from
+# something low, so then it's never clear, and the winch takes you all the way.
+func _is_clear_of_ground() -> bool:
+	return not player.is_on_floor() and _caught.point.y > _chest().y + 1.0 \
+			and length <= _clear_length() + 0.05
 
 
 # The longest the chain can be and still keep your feet off the ground.

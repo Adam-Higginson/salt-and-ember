@@ -174,3 +174,18 @@ func test_pushing_on_from_a_hang_gets_you_over_the_top() -> void:
 
 func test_jumping_from_a_hang_gets_you_over_the_top() -> void:
 	await _climbs_over(&"jump")
+
+
+# Letting go of the button at once mustn't waste the shot: it takes you off the ground.
+func test_a_quick_press_from_the_ground_leaves_you_on_the_chain() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _wall_at(here + Vector3(0, 10, -5))
+	assert_bool(_claw.fire_at(_hold(here + Vector3(0, 8, -4.5)))).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.PULLING)
+	await physics_ticks(_runner, 60)
+	assert_int(_claw.state).is_equal(Grapple.State.PULLING)
+	assert_bool(_player.is_on_floor()).is_false()
+	# It lifts you clear and no further: the rest of the way is for the held button.
+	assert_float(_player.global_position.y).is_less(here.y + 5.0)
+	assert_bool(_claw.is_winding()).is_false()
