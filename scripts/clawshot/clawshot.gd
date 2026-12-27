@@ -14,6 +14,8 @@ signal left_chain(speed: float)
 
 ## Sums a tick is split into, so a fast swing keeps its energy.
 const STEPS: int = 4
+## How far you may drift past the chain's reach while the hook is on its way, in metres.
+const OUT_SLACK: float = 4.0
 ## The beat between biting and hauling, in seconds.
 const SNAP: float = 0.05
 ## Feet dragging this long without the winch means you've landed.
@@ -45,6 +47,15 @@ func _ready() -> void:
 ## Whether the winch is hauling now.
 func is_winding() -> bool:
 	return state == State.PULLING and _winds
+
+
+func _physics_process(delta: float) -> void:
+	# Put somewhere else (out of the sea, say) while a hook is out: it can't have reached.
+	if state == State.OUT and _chest().distance_to(_caught.point) > _finder.reach + OUT_SLACK:
+		_wind_back()
+	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
+		_drop_second()
+	super._physics_process(delta)
 
 
 func _take_player() -> void:
@@ -81,8 +92,10 @@ func _pull(delta: float) -> void:
 			_chest().direction_to(_caught.point)))
 	_lie_along(delta)
 	sneaker.burst(FLY_NOISE)
-	if _clip == &"Hook_Yank" and _time > 0.085:
-		_play(&"Hook_Fly" if _winds else &"Hook_Hang", &"loop")
+	# Head first while the winch has you, hanging by the hand while you swing.
+	var clip: StringName = &"Hook_Fly" if _winds else &"Hook_Hang"
+	if _clip != clip and _time > 0.085:
+		_play(clip, &"loop")
 	var moved: float = before.distance_to(player.global_position)
 	_skim(moved)
 	_mind_the_ground(moved, delta)
@@ -193,11 +206,23 @@ func _lie_along(delta: float) -> void:
 	var turning: float = _ahead.signed_angle_to(_flat(flat, _ahead), Vector3.UP)
 	if flat.length() > 1.5:
 		_ahead = _ahead.rotated(Vector3.UP, turning * (1.0 - exp(-7.0 * delta)))
+	if _clip != &"Hook_Hang":
+		# The flying pose lies along the chain by itself.
+		ChainSwing.lean(_model, Vector3.UP, _ahead, 12.0, delta)
+		_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+		return
 	var way: Vector3 = _chest().direction_to(_caught.point)
 	if way.y < 0.15:
 		way = (way + Vector3.UP * (0.15 - way.y)).normalized()
 	ChainSwing.lean(_model, way, _ahead, 12.0, delta)
 	_hang_by_hand(way, delta)
+
+
+# Swinging, the whole body already lies along the chain, so the pose mustn't tilt it too.
+func _strike_pose(delta: float) -> void:
+	super._strike_pose(delta)
+	if is_instance_valid(_pose) and state == State.PULLING and _clip == &"Hook_Hang":
+		_pose.tilt = 0.0
 
 
 func _leap() -> void:
@@ -223,6 +248,7 @@ func _glide() -> void:
 		# The same weight in the air as on the chain, so letting go isn't floating off.
 		player.velocity.y -= maxf(0.0, feel.gravity - player.get_gravity().length()) \
 				* get_physics_process_delta_time()
+		player.velocity = player.velocity.limit_length(feel.top_speed)
 
 
 func _chest() -> Vector3:

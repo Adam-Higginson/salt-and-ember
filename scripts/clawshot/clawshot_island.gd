@@ -45,11 +45,17 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	super._ready()
 	get_node(^"ClemComesAlong").set_physics_process(false)
-	# Nobody is sending you anywhere, so no note says where to go next.
-	for slip: Node in find_children("*", "ObjectiveSlip", true, false):
-		(slip as CanvasItem).modulate.a = 0.0
 	LentTool.take_up(walk.player, Grapple.TOOL)
 	begin_at(StringName(start_at))
+
+
+# Nobody is sending you anywhere, so no note says where to go next. The note is made
+# some while after the island is.
+func _process(delta: float) -> void:
+	super._process(delta)
+	for slip: Node in walk.hud.get_children():
+		if slip is ObjectiveSlip:
+			(slip as ObjectiveSlip).scale = Vector2.ZERO
 
 
 ## Puts the player at one of [constant STARTS], standing still.
