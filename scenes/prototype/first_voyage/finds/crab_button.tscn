@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/finds/button.tscn" id="1_button"]
+
+[node name="ButtonInNest" type="Node3D"]
+editor_description = "What the player takes: the nest itself (gulls_nest.tscn) stays."
+
+[node name="Button" parent="." instance=ExtResource("1_button")]
+transform = Transform3D(1, 0, 0, 0, 0.94, -0.342, 0, 0.342, 0.94, 0.03, 0.075, 0.02)

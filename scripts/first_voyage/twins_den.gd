@@ -197,6 +197,17 @@ func _furnish(shelter: Node3D) -> void:
 	add_child(shelf)
 	_prop("res://assets/third_party/tripo/wooden_bird/wooden_bird.fbx",
 			Vector3(-1.24, 0.03, -0.78), Vector3(0.25, 0.29, 0.19), -0.61)
+	# Reuse the twins' keepsakes without bringing the campaign interaction into the voyage.
+	var tin := Node3D.new()
+	tin.name = "TreasureTin"
+	add_child(tin)
+	tin.position = Vector3(-0.43, 0.32, -1.12)
+	for child: Node in shelter.get_node("TreasureTin").get_children():
+		if child is MeshInstance3D:
+			tin.add_child(child.duplicate())
+	var mug: Node3D = shelter.get_node("CupNeat").duplicate() as Node3D
+	add_child(mug)
+	mug.position = Vector3(0.83, 0.08, -0.82)
 	var port: Vector3 = Vector3(-1.34,1.38,-1.48)
 	rod(port,port+Vector3.BACK*0.05,0.41,glow)
 	ring(port,0.43,0.068,brass).rotation.x = PI / 2
@@ -207,9 +218,9 @@ func _furnish(shelter: Node3D) -> void:
 		spot("shelf_%d" % (i+1), Vector3(1.43 + i * 0.33, 1.39, -1.49))
 	spot("window", port + Vector3.BACK * 0.16)
 	spot("draught", port + Vector3.DOWN * 0.45)
-	spot("bed",Vector3(-1.45,0.04,0.53))
+	spot("bed", Vector3(-1.87, 0.04, -0.55))
 	spot("seat",Vector3(0.52,0.49,-0.16))
-	spot("roof_drip",Vector3(1.18,2.61,-0.92))
+	spot("roof_drip",Vector3(1.18, 2.5, -0.92))
 	spot("arrival",Vector3(-2.26,0.03,0.62))
 
 

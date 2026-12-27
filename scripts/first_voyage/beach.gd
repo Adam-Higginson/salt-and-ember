@@ -5,6 +5,7 @@ signal changed
 
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
+const Belongings = preload("res://scripts/first_voyage/home_shelf/belongings.gd")
 const BAIT: Item = preload("res://data/items/bait_pinch.tres")
 const REACH: float = 2.0
 const BAIT_RANGE: float = 11.0
@@ -83,9 +84,9 @@ func use() -> void:
 		_book.beach_done = true
 		_tin.hide()
 		if _book.collect("pitch"):
-			_notes.tell("A tin of waterproof pitch.")
-		else:
-			_notes.tell("Under the tin, a brass button stamped with a tiny crab.")
+			_notes.tell(_book.kept_words("pitch"))
+		elif Belongings.give(_player, &"sea_glass"):
+			_notes.tell("No more pitch. A piece of sea glass, though, right at the bottom.")
 		changed.emit()
 	else:
 		var pinch: ItemInstance = ItemInstance.new(BAIT)

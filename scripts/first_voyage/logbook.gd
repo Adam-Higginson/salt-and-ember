@@ -2,8 +2,13 @@ extends RefCounted
 ## A self-contained voyage. The hull is the sole authority on what was fitted.
 ## Never point the game's title, quests or campaign keeper at this slot.
 
-const PREFIX: String = "user://first_voyage_woodland"
+const PREFIX: String = "user://first_voyage_bay_shelf"
 const MATERIALS: Array[String] = ["wax", "pitch", "resin"]
+const LEFT_OVER: Dictionary[String, String] = {
+	"wax": "A lump of wax.",
+	"pitch": "A tin of pitch, still soft.",
+	"resin": "A little pine resin.",
+}
 
 var stores: Array[String] = []
 var rowed: bool = false
@@ -15,6 +20,12 @@ var homecoming: bool = false
 var visited: bool = false
 var berries: bool = false
 var prefix: String = PREFIX
+## What everything else in the voyage remembers, a section each by name. They are written and read
+## together, so a find can never be in the hut and back where it was found. A section nobody here
+## knows is carried through untouched, so a branch without it doesn't lose it.
+var sections: Dictionary[String, Dictionary] = {}
+## Whether the boat still wants sealing: what's gathered is for her until she's mended.
+var boat_leaks: Callable = func() -> bool: return true
 
 
 func collect(item: String) -> bool:
@@ -22,6 +33,19 @@ func collect(item: String) -> bool:
 		return false
 	stores.append(item)
 	return true
+
+
+## What to say when some [param item] comes to hand: for the boat while she leaks, and only what
+## it is once she's sound.
+func kept_words(item: String) -> String:
+	if boat_leaks.call():
+		return "Kept a little %s for the boat." % item
+	return "%s There’s always something that wants sealing." % LEFT_OVER[item]
+
+
+## The section called [param title], or an empty one from a voyage kept before it existed.
+func section(title: String) -> Dictionary:
+	return sections.get(title, {})
 
 
 func take_oars() -> void:
@@ -36,6 +60,7 @@ func keep(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> bool:
 		"rowed": rowed, "unread": unread, "visited": visited, "beach_done": beach_done, "berries": berries,
 		"lens_found": lens_found, "lens_fitted": lens_fitted, "homecoming": homecoming,
 		"hull": hull, "rowing": rowing, "feet": [feet.x, feet.y, feet.z],
+		"sections": sections,
 	}
 	# Scope the shared writer to this call. No campaign slot is opened or selected.
 	var previous: String = VoyageSlots.prefix
@@ -60,4 +85,12 @@ func resume() -> Dictionary:
 	homecoming = data.get("homecoming", false)
 	visited = data.get("visited", false)
 	berries = data.get("berries", false)
+	sections.clear()
+	var kept: Dictionary = _dictionary(data.get("sections"))
+	for title: Variant in kept:
+		sections[str(title)] = _dictionary(kept[title])
 	return data
+
+
+static func _dictionary(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}

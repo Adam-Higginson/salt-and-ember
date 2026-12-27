@@ -302,7 +302,8 @@ func _pier() -> void:
 			rod(Vector3(x,-2,z),Vector3(x,1.13,z),0.107,bark)
 			for y: float in [0.98,1.03]:
 				ring(Vector3(x,y,z),0.11,0.023,ROPE)
-	spot("float_hook",Vector3(-71.4,1.05,74.37))
+	# The player can stand here safely outside the west boat's boarding radius.
+	spot("float_hook", Vector3(-68.64, 0.87, 74.23)).rotation.y = 1.22
 
 
 func _flag(foot: Vector3, high: float) -> void:

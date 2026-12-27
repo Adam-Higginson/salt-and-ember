@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="Shop" format=3]
+
+[ext_resource type="Script" path="res://scripts/shop/shop.gd" id="1_shop"]
+[ext_resource type="Script" path="res://scripts/shop/shop_stock.gd" id="2_stock"]
+[ext_resource type="Script" path="res://scripts/shop/shop_want.gd" id="3_want"]
+
+[sub_resource type="Resource" id="Crab"]
+script = ExtResource("2_stock")
+item = &"clockwork_crab"
+price = 10
+stock_count = 1
+
+[sub_resource type="Resource" id="AmberBack"]
+script = ExtResource("2_stock")
+item = &"amber_bee"
+price = 8
+requires = "shop.voyage_store.bought.amber_bee"
+
+[sub_resource type="Resource" id="FloatBack"]
+script = ExtResource("2_stock")
+item = &"glass_float"
+price = 8
+requires = "shop.voyage_store.bought.glass_float"
+
+[sub_resource type="Resource" id="Berries"]
+script = ExtResource("3_want")
+item = &"blackberries"
+pays = 2
+
+[sub_resource type="Resource" id="SeaGlass"]
+script = ExtResource("3_want")
+item = &"sea_glass"
+pays = 2
+
+[sub_resource type="Resource" id="Amber"]
+script = ExtResource("3_want")
+item = &"amber_bee"
+pays = 8
+
+[sub_resource type="Resource" id="Float"]
+script = ExtResource("3_want")
+item = &"glass_float"
+pays = 8
+
+[resource]
+script = ExtResource("1_shop")
+id = &"voyage_store"
+title = "Jo's"
+stock = Array[ExtResource("2_stock")]([SubResource("Crab"), SubResource("AmberBack"), SubResource("FloatBack")])
+wants = Array[ExtResource("3_want")]([SubResource("Berries"), SubResource("SeaGlass"), SubResource("Amber"), SubResource("Float")])

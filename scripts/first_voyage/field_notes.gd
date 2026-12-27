@@ -91,3 +91,11 @@ func _line(y: int, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+
+## A quiet line in the top corner, for what's being carried.
+func corner_line() -> Label:
+	var label: Label = _line(27, 10)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.offset_right = -10.0
+	return label

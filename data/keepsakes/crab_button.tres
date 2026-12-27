@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Keepsake" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/keepsake.gd" id="1_keepsake"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/first_voyage/finds/button.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_keepsake")
+id = &"crab_button"
+display_name = "Brass button"
+lore = "A crab, stamped on brass. There’s another just like it."
+model = ExtResource("2_model")

@@ -16,16 +16,30 @@ Open this worktree’s project in Godot 4.7. Open `scenes/prototype/first_voyage
 7. Return to the jetty. Row back, or hold the indicated action in open water to come home. From the west jetty retrace the lit steps across the bridge to the hut. The old cove is still a secondary landing. Fit the lens and use the glass again. Pan up to find the pennant. Close the glass, reload and check it still works.
 8. Try crossing by swimming. There is a submerged flight of steps beside the jetty. If the repaired boat is at the other shore you can call it over. A save in the water resumes on the last safe ground.
 
-The scene keeps a separate local checkpoint on each milestone and periodically during play. To start over, untick **Continue Voyage** on the scene root before playing. This replaces the prototype checkpoint as you play. Restore the tick for subsequent runs. The original game slots stay separate.
+## The Shelf
+
+Finds change the twins' hut, and Clem notices. None of it is needed for the voyage, and nothing in the voyage costs coins. Clem is at the hut once the boat is mended.
+
+1. Pick up the amber by the stream below the mill. At the hut, hang it on the left side while the sun is up.
+2. Swim down for the glass float beside the reef. Hang it from the hut's beam, or on the post by the boat. Rest until night and look again.
+3. At Gull's Rest, look in the nest across from the lens. Take the button to the keepsake tin.
+4. Gather blackberries and the sea glass in the cove and sell them to Jo by day. The clockwork crab costs 10 coins and goes on the hut's shelf. Jo keeps the amber or float if you sell one, and sells it back for the same price.
+5. Rest at the folded blanket until it rains. Press spare wax, resin or pitch into the leak.
+6. Rest one more night and look for what Clem did while you were away.
+7. Save, load and check that the hut, bag, purse and days all match.
+
+What other work needs to know is in [the Shelf's README](../../../scripts/first_voyage/home_shelf/README.md).
+
+This integration has its own checkpoint prefix, `first_voyage_bay_shelf`. It keeps a separate local checkpoint on each milestone and periodically during play. To start over, untick **Continue Voyage** on the scene root before playing. This replaces the prototype checkpoint as you play. Restore the tick for subsequent runs. The original game slots stay separate.
 
 This local prototype uses the reef, clawshot and mill crossing in one copy of the island. The journal has one spread. The island, its sail and the chart table are draft scenery. Distant ships are visible through the glass. They have no landing yet. Campaign interactions remain inactive.
 
 
 ## Handoff for the parallel prototypes
 
-The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. Use the local first_voyage_woodland checkpoint for this layout.
+The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. The integrated checkpoint stays separate from Woodland Bay and the campaign.
 
-TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. Trading, a garden, placing finds, the clock and schedules are separate work. Before adding trade, save the purse, carried goods, stall stock and placed objects together to avoid duplicating them on reload.
+TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The Shelf uses these positions for finds, rest and weather. The logbook saves the purse, carried goods, placed objects, flags and time together. Time advances when the player rests. The separate whole-day clock, schedules and garden are not part of this branch.
 
 
 ## Woodland Bay checks
@@ -33,8 +47,8 @@ TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arr
 1. Walk up the pool steps and brush the middle of a rope span on the porch.
    Step back. The rope should swing and settle while its ends stay tied to the posts.
    Load a checkpoint and try again. Rope movement is temporary.
-2. Check both stairs and the chart table. The shelf starts empty. Decorating and buying
-   furniture are future work. The recovered lens is the working upgrade.
+2. Check both stairs and the chart table. The shelf starts empty. Try placing the clockwork crab,
+   then check the spyglass still works. Furniture purchases are future work.
 3. Wade into the pool beside the steps, then climb out on the shallow bank.
    Save and reload in the water to check the return to safe ground.
 4. Follow the route down to the fork by the bridge. Cross it to reach Clem.

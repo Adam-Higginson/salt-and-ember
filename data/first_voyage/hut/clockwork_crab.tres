@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HutPiece" format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/hut_piece.gd" id="1_piece"]
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/crab_march.gd" id="2_effect"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"clockwork_crab"
+effect = ExtResource("2_effect")
+item = &"clockwork_crab"
+places = Array[StringName]([&"Shelf"])
+put_prompt = "Set the clockwork crab going"
+take_prompt = "Pick up the clockwork crab"
+clem_says = PackedStringArray("It turns round at the end all by itself.", "I think it’s guarding the shelf.")
+clem_later = "It went all night. I counted."
