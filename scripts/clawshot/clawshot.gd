@@ -75,6 +75,8 @@ var _pulls_at: Vector3 = Vector3.ZERO
 var _heaving: float = 0.0
 # When people below next hear that you're up there.
 var _seen_in: float = 0.0
+# How you were falling on the last tick you were in the air.
+var _fell: Vector3 = Vector3.ZERO
 var _tow_time: float = 0.0
 # How long a press that came too soon still counts for.
 var _wants: float = 0.0
@@ -298,6 +300,11 @@ func _put_your_back_in(delta: float) -> void:
 
 
 func _be_seen(delta: float) -> void:
+	if not player.is_on_floor():
+		_fell = Vector3.ZERO if _held else player.velocity
+	elif not _fell.is_zero_approx():
+		Commotion.landed(get_tree(), player.global_position, _fell)
+		_fell = Vector3.ZERO
 	_seen_in = maxf(0.0, _seen_in - delta)
 	if _held and _seen_in <= 0.0 and not player.is_on_floor() \
 			and player.velocity.length() < HANGS_ABOUT:
@@ -724,7 +731,6 @@ func _glide() -> void:
 				_flew = up
 				return
 		_flying = false
-		Commotion.landed(get_tree(), player.global_position, _flew)
 		_run = _flat_speed.limit_length(feel.run_most) * feel.run_on
 		# None of it is your own legs yet.
 		_added = player.velocity.slide(Vector3.UP)
