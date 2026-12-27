@@ -28,7 +28,14 @@ func _ready() -> void:
 	_gold.albedo_color = Color("ffbc49")
 	across = SLIDE.instantiate() as HookLine
 	across.name = "Across"
-	(across.get_node(^"TopPost") as Node3D).position = Vector3(-10.35, 26.3, 40.05)
+	# Keep the post out of the camera's path as the rider swings under the rope.
+	var top: Node3D = across.get_node(^"TopPost") as Node3D
+	top.position = Vector3(-9.6, 26.3, 39.15)
+	top.rotation.y = -0.695
+	across.top.position.z = 1.17
+	across.reach.position.z = 1.17
+	_beam(top, Vector3(0, 2.76, 0.57), Vector3(0.12, 0.12, 1.48), _wood)
+	_beam(top, Vector3(0, 2.76, 1.22), Vector3(0.16, 0.16, 0.16), _gold)
 	# Hang the rope out from the post to leave room for the dismount.
 	var bottom: Node3D = across.get_node(^"BottomPost") as Node3D
 	bottom.position = Vector3(-21.25, 14.3, 28.55)
