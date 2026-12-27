@@ -9,3 +9,5 @@ display_name = "Boiling Water"
 lore = "Careful with it."
 color = Color(0.78, 0.88, 0.94, 0.8)
 liquid = true
+throw_weight = 2
+landing = 3

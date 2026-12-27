@@ -12,3 +12,5 @@ storage = 1
 model_path = "res://assets/third_party/meshy/crab_meat/model/model.glb"
 model_tint = Color(1, 0.78, 0.5, 1)
 model_size = Vector3(0.24, 0.24, 0.24)
+throw_weight = 2
+landing = 3

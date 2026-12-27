@@ -13,3 +13,5 @@ storage = 1
 model_path = "res://assets/third_party/meshy/herring_fillet/model/model.glb"
 model_tint = Color(0.85, 0.6, 0.38, 1)
 model_size = Vector3(0.26, 0.26, 0.26)
+throw_weight = 1
+landing = 1

@@ -10,3 +10,5 @@ lore = "Nell keeps the tin behind everything else."
 color = Color(0.36, 0.2, 0.12, 1)
 model_path = "res://assets/placeholder/night/chocolate_tin.glb"
 model_size = Vector3(0.2, 0.12, 0.2)
+throw_weight = 2
+landing = 5

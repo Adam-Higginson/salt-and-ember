@@ -9,3 +9,5 @@ display_name = "Parsley"
 lore = "A handful brightens nearly anything."
 color = Color(0.30, 0.62, 0.28, 1)
 model_size = Vector3(0.14, 0.18, 0.14)
+throw_weight = 1
+landing = 4

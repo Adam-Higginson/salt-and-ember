@@ -13,3 +13,5 @@ model_offset = Vector3(-0.079, -0.04, 0)
 model_roll_degrees = -52.0
 model_pieces = 3
 storage = 1
+throw_weight = 1
+landing = 3

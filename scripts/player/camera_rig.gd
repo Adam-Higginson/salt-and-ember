@@ -157,6 +157,9 @@ var rush: float = 0.0
 ## How far the camera has come in over the player's shoulder, 0 to 1, to aim.
 ## Whatever aims sets it, and eases it back to 0.
 var shoulder: float = 0.0
+## The same for the throwing arm (#1142), which has its own so that neither eases the
+## other's aim away. See [method over_shoulder].
+var throw_shoulder: float = 0.0
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
@@ -171,7 +174,7 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * shoulder, _crane)))
+				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * over_shoulder(), _crane)))
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
@@ -326,8 +329,8 @@ func _process(delta: float) -> void:
 	# runs, because the step is 1 - e^(-ease * delta).
 	_follow_target(delta)
 	var distance: float = minf(zoom_max, zoom + _pace * sprint_pullback + rush * rush_pullback)
-	if shoulder > 0.0:
-		distance = lerpf(distance, shoulder_zoom, shoulder)
+	if over_shoulder() > 0.0:
+		distance = lerpf(distance, shoulder_zoom, over_shoulder())
 		# The limit comes back down with it.
 		pitch = pitch
 	_arm.spring_length = lerpf(_arm.spring_length, distance, 1.0 - exp(-zoom_ease * delta))
@@ -361,6 +364,11 @@ func next_zoom() -> float:
 		if stop > zoom + 0.1:
 			return stop
 	return zoom_stops[0]
+
+
+## How far in over the shoulder the camera is, 0 to 1, for whatever is aiming.
+func over_shoulder() -> float:
+	return maxf(shoulder, throw_shoulder)
 
 
 ## Turns the camera by [param yaw_degrees] (positive turns left) and tilts it by
@@ -662,14 +670,14 @@ func _follow_target(delta: float = 0.0) -> void:
 # The launcher fires from the right hand first. Look past the other shoulder
 # so the chain crosses the view. Swap sides if a wall blocks it.
 func _aside(anchor: Vector3, delta: float) -> Vector3:
-	if shoulder <= 0.0 or is_fixed:
+	if over_shoulder() <= 0.0 or is_fixed:
 		_side = 1.0
 		return Vector3.ZERO
 	var left: Vector3 = -global_basis.x * shoulder_aside
 	var room: float = _clear_offset(anchor, left).length()
 	var swap: bool = room < shoulder_aside * 0.7 and _clear_offset(anchor, -left).length() > room
 	_side = move_toward(_side, -1.0 if swap else 1.0, delta * 5.0)
-	return left * _side * shoulder
+	return left * _side * over_shoulder()
 
 
 # As much of the look-ahead as keeps the arm's ball out of the walls. A cast
@@ -708,7 +716,7 @@ func _unseen() -> Array[RID]:
 func _update_lift(delta: float) -> void:
 	# Shots and the lock-on camera are framed their own way.
 	var goal: float = 0.0 if is_fixed or is_locked() else _lift_goal()
-	if shoulder > 0.1:
+	if over_shoulder() > 0.1:
 		# Rising would take the aim off what they're looking at.
 		goal = -1.0
 	var ease_rate: float = lift_rise_ease if goal > _lift else lift_fall_ease
@@ -930,7 +938,7 @@ func _place_camera(exact: bool = false) -> void:
 	if shot == null:
 		_camera.global_transform = free
 		_camera.fov = _own_fov + _pace * sprint_fov + rush * rush_fov \
-				+ shoulder * shoulder_fov
+				+ over_shoulder() * shoulder_fov
 		_camera.attributes = _own_attributes
 		return
 	var along: float = blend_curve(_blend)

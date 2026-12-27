@@ -15,3 +15,5 @@ model_size = Vector3(0.24, 0.36, 0.24)
 hold_up_path = "res://scenes/prototype/props/heather_bundle.tscn"
 hold_up_size = Vector3(0.34, 0.46, 0.34)
 hold_up_turn_degrees = 0.0
+throw_weight = 1
+landing = 4
