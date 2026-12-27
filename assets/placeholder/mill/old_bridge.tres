@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dwssrkool22po"]
 
 [ext_resource type="Shader" path="res://shaders/old_bridge.gdshader" id="Shader"]
 [ext_resource type="Texture2D" path="res://assets/placeholder/households/runner_grain.png" id="Grain"]
