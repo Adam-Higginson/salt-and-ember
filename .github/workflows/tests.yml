@@ -63,6 +63,10 @@ jobs:
           python3 -m pip install --quiet "numpy>=1.26" "Pillow>=10"
           python3 tools/anim/test_motion.py
 
+      # Blinks that scowl and mouths that tear (#1006), on a made-up face.
+      - name: Test the face shape checks
+        run: python3 tools/character/test_face_shapes.py
+
       - name: Test the live game client
         run: python3 tools/live/test_live.py
 
