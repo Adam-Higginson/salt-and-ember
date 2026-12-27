@@ -58,7 +58,7 @@ func refresh() -> void:
 	if is_instance_valid(_bait):
 		_bait.queue_free()
 		_bait = null
-	_tin.visible = not _book.get("beach_done")
+	_tin.visible = not _book.beach_done
 
 
 func prompt() -> String:
@@ -80,7 +80,7 @@ func use() -> void:
 	if _guard.is_after_you():
 		_notes.tell("Those claws! Slip behind a rock until it loses you.")
 	elif _player.global_position.distance_to(_crate.global_position) < REACH:
-		_book.set("beach_done", true)
+		_book.beach_done = true
 		_tin.hide()
 		if _book.collect("pitch"):
 			_notes.tell("Waterproof pitch. Enough to seal the boat.")

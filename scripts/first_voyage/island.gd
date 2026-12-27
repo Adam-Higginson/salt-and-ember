@@ -3,6 +3,8 @@ extends Node3D
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
+const Mill = preload("res://scripts/first_voyage/mill.gd")
+const Beach = preload("res://scripts/first_voyage/beach.gd")
 const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
 const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
@@ -23,6 +25,10 @@ var notes: Notes = Notes.new()
 var supplies: Supplies = Supplies.new()
 var grapple: Grapple
 var safe: Vector3 = LOOKOUT + Vector3(0.0, 0.25, 1.7)
+var mill: Mill = Mill.new()
+var shore: Beach = Beach.new()
+var _suggestion: int = 0
+var _wide_zoom: float = -1.0
 var _glass: Camera3D = Camera3D.new()
 var _ready_to_play: bool = false
 var _near_clem: bool = false
@@ -73,7 +79,19 @@ func _ready() -> void:
 	add_child(supplies)
 	_build_boat()
 	await get_tree().physics_frame
+	# Keep the bridge threshold clear of the net, post and lamp.
+	(world.get_node("Promenade/Mending") as Node3D).position.z += 1.9
+	for prop: String in ["Lamp3", "Post3"]:
+		(world.get_node("Promenade/" + prop) as Node3D).position.z -= 0.9
+	add_child(mill)
+	add_child(shore)
 	supplies.setup(world, book, notes)
+	mill.setup(world, book, notes)
+	shore.setup(world, book, notes)
+	shore.changed.connect(_save)
+	mill.changed.connect(supplies.refresh)
+	mill.changed.connect(_save)
+	supplies.acquired.connect(mill.refresh)
 	supplies.changed.connect(_save)
 	supplies.acquired.connect(_save)
 	_clem_ashore()
@@ -113,9 +131,19 @@ func _physics_process(delta: float) -> void:
 		safe = player.global_position
 	if player.global_position.y < -5.0 and not _aboard():
 		_place(safe)
+	# Ease the camera inside the spray as the player cuts across the foot of the falls.
+	var feet: Vector3 = player.global_position
+	var near_falls: bool = not _aboard() and feet.z > 9.0 and feet.z < 24.0 \
+			and feet.x > -24.0 and feet.x < -9.0
+	if near_falls and _wide_zoom < 0.0:
+		_wide_zoom = player.camera_rig.zoom
+		player.camera_rig.zoom = minf(_wide_zoom, 2.75)
+	elif not near_falls and _wide_zoom >= 0.0:
+		player.camera_rig.zoom = _wide_zoom
+		_wide_zoom = -1.0
 	if not _aboard() and player.global_position.distance_to(clem.global_position) < 6.0:
 		if not _near_clem and not book.rowed:
-			clem.head.say_now("See those rings?")
+			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
 		clem.face_towards(player.global_position)
 	if _aboard():
@@ -158,6 +186,10 @@ func _action() -> String:
 		return ""
 	if player.global_position.distance_to(LOOKOUT) < 3.0:
 		return "Look down at the cove"
+	if not mill.prompt().is_empty():
+		return mill.prompt()
+	if not shore.prompt().is_empty():
+		return shore.prompt()
 	var source: String = supplies.prompt()
 	return source if not source.is_empty() else _boat_action()
 
@@ -184,7 +216,7 @@ func _input(event: InputEvent) -> void:
 			notes.tell("Back where we left off.")
 	elif event.is_action_pressed("journal") and notes.lens == null:
 		if _discovered():
-			notes.read(book.rowed)
+			notes.read(book.rowed, book.visited)
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 			book.unread = false
 			_save()
@@ -204,6 +236,10 @@ func _use() -> void:
 		player.controls_enabled = false
 		_glass.make_current()
 		notes.glass(true)
+	elif not _aboard() and not mill.prompt().is_empty():
+		mill.use()
+	elif not _aboard() and not shore.prompt().is_empty():
+		shore.use()
 	elif not _aboard() and not supplies.prompt().is_empty():
 		supplies.use()
 	else:
@@ -229,18 +265,20 @@ func _load_checkpoint() -> bool:
 	if not _aboard():
 		_place(safe)
 	supplies.refresh()
+	mill.refresh()
+	shore.refresh()
 	return true
 
 
 func _goal() -> String:
 	if _aboard():
-		return "" if book.visited else "Row out to the golden rings"
+		return "" if book.visited else "See what’s shining between the rocks"
 	if not hull.is_discovered():
 		return "Meet Clem at the fishing cove"
 	if hull.is_repaired():
 		return "Take the oars" if not book.rowed else ""
 	if book.stores.is_empty():
-		return "Seal the split with wax, pine resin or Tom’s pitch"
+		return "Find a way to seal the leak"
 	return "Patch the boat at the cove"
 
 
@@ -251,7 +289,17 @@ func _hint() -> String:
 					100 * _return_time / RETURN_SECONDS)
 		return "Steer with movement   •   Hold %s to return to shore" % InputGlyphs.name_of(&"interact")
 	if hull.is_discovered() and not hull.is_repaired() and book.stores.is_empty():
-		return "Tom on the quay   •   Bees on the ridge   •   Chain above the hives"
+		var here: Vector3 = player.global_position
+		if here.distance_to(BEACH) < 8.0:
+			return "%s  See our sketches" % InputGlyphs.name_of(&"journal")
+		if here.x < -31.0 and here.z < 34.0:
+			return "Something shiny in the broken crate…"
+		if here.z > 64.0:
+			return "Follow the bees back to their hive"
+		if here.x > 10.0 and here.z < 21.0:
+			return "Tom keeps a pot by the jetty"
+		if here.z > 28.0 and here.x < 3.0:
+			return "Look for golden sap above the mill"
 	return "%s  Aim     %s  Fire launcher" % [
 			InputGlyphs.name_of(&"lock_on"), InputGlyphs.name_of(&"use_tool")]
 
@@ -271,6 +319,7 @@ func _build_boat() -> void:
 
 
 func _crew(aboard: bool) -> void:
+	grapple.visible = not aboard
 	if aboard:
 		clem.head.hush(true)
 		clem.set_present(false)
@@ -322,7 +371,14 @@ func _use_boat() -> void:
 			notes.badge.flash()
 			notes.tell("Clem   •   I’ll watch the bow. You take us out!")
 	elif book.stores.is_empty():
-		clem.head.say_now("Tom has pitch.")
+		var hints: Array[String] = [
+			"Remember that sticky pine above the mill?",
+			"There’s a split crate on the beach past the rocks.",
+			"The bees fly home over the summit. We could use wax.",
+			"Those boards go to the quay. Tom heats pitch there.",
+		]
+		notes.tell("Clem   •   " + hints[_suggestion], 6.0)
+		_suggestion = (_suggestion + 1) % hints.size()
 	elif hull.apply_patch(book.stores[0]):
 		book.stores.pop_front()
 		clem.head.say_now("It’s holding!")
@@ -335,8 +391,10 @@ func _at_sea(delta: float) -> void:
 		return
 	if not book.visited and rowing.boat.global_position.distance_to(RINGS) < 5.8:
 		book.visited = true
-		_rings.answer()
-		notes.tell("Clem   •   One on each side! They’re keeping us company.", 6.0)
+		_rings.answer(rowing.boat)
+		book.unread = true
+		notes.badge.flash()
+		notes.tell("Clem   •   Look! The lights follow us. Try turning!", 7.0)
 		_save()
 	if Input.is_action_pressed("interact") and not rowing.can_land():
 		_return_time += delta
@@ -361,5 +419,4 @@ func _restore_boat(data: Dictionary) -> void:
 	var course: Dictionary = data["rowing"]
 	hull.restore(damage)
 	rowing.restore(course)
-	if book.visited:
-		_rings.answer()
+	_rings.answer(rowing.boat if book.visited else null)

@@ -31,7 +31,6 @@ func _ready() -> void:
 	_addition.add_theme_font_size_override("font_size", 39)
 	_addition.add_theme_color_override("font_color", Color("443735"))
 	_addition.position = Vector2(820, 525)
-	_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out."
 	page.size = Vector2(1536, 1024)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -43,9 +42,13 @@ func _fit() -> void:
 	page.position = (extent - page.size * page.scale) / 2.0
 
 
-func read(rowed: bool) -> void:
+func read(rowed: bool, visited: bool = false) -> void:
 	page.show()
 	_addition.visible = rowed
+	if visited:
+		_addition.text = "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. They even follow us\nback to the cove."
+	else:
+		_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out."
 	badge.hide()
 
 

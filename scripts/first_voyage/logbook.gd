@@ -8,6 +8,7 @@ const MATERIALS: Array[String] = ["wax", "pitch", "resin"]
 var stores: Array[String] = []
 var rowed: bool = false
 var unread: bool = false
+var beach_done: bool = false
 var visited: bool = false
 var berries: bool = false
 var prefix: String = PREFIX
@@ -29,7 +30,7 @@ func take_oars() -> void:
 func keep(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> bool:
 	var data: Dictionary = {
 		"version": SaveGame.VERSION, "island": 1, "stores": stores,
-		"rowed": rowed, "unread": unread, "visited": visited, "berries": berries,
+		"rowed": rowed, "unread": unread, "visited": visited, "beach_done": beach_done, "berries": berries,
 		"hull": hull, "rowing": rowing, "feet": [feet.x, feet.y, feet.z],
 	}
 	# Scope the shared writer to this call. No campaign slot is opened or selected.
@@ -49,6 +50,7 @@ func resume() -> Dictionary:
 		collect(item)
 	rowed = data.get("rowed", false)
 	unread = data.get("unread", false)
+	beach_done = data.get("beach_done", false)
 	visited = data.get("visited", false)
 	berries = data.get("berries", false)
 	return data

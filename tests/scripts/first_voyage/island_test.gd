@@ -13,10 +13,22 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	hold_islanders_still(run.world)
 	await physics_ticks(runner, 6)
 	assert_bool(run.hull.is_discovered()).is_false()
+	# Sap only comes away when pulled. Loading drops the loose strand.
+	run.player.global_position = run.mill.global_position + Vector3.RIGHT * 1.5
+	run._use()
+	assert_bool(run.book.stores.is_empty()).is_true()
+	run.player.global_position += Vector3.RIGHT * 3.0
+	await physics_ticks(runner, 3)
+	assert_bool(run.book.stores.has("resin")).is_true()
+	run.book.stores.clear()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.book.stores.has("resin")).is_true()
+	assert_bool(run.mill.prompt().is_empty()).is_true()
 	# Finishing a stir must not turn the held direction into a step.
 	run.player.global_position = Supplies.POT + Vector3.UP
 	run._use()
-	for action: String in ["move_left", "move_right", "move_left", "move_right"]:
+	for action: String in ["move_left", "move_down", "move_up", "move_down",
+			"move_right", "move_down"]:
 		var stroke: InputEventAction = InputEventAction.new()
 		stroke.action = action
 		stroke.pressed = true
@@ -54,6 +66,19 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	assert_bool(run.rowing.aboard).is_true()
 	assert_bool(run.hull.is_repaired()).is_true()
 	assert_bool(run.book.stores.is_empty()).is_true()
+	# The first meeting is a durable discovery and reopens the same journal spread.
+	run.book.unread = false
+	run.rowing.boat.global_position = IslandRun.RINGS
+	run._at_sea(0.0)
+	assert_bool(run.book.visited).is_true()
+	assert_bool(run.book.unread).is_true()
+	run.book.unread = false
+	run._at_sea(0.0)
+	assert_bool(run.book.unread).is_false()
+	run.book.visited = false
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.book.visited).is_true()
+	run.rowing.boat.global_position = DayRowing.BERTH
 	assert_bool(run.rowing.land()).is_true()
 	assert_bool(run.player.controls_enabled).is_true()
 	assert_bool(run.clem.visible).is_true()
