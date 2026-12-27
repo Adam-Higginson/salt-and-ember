@@ -1,17 +1,17 @@
-[gd_resource type="Resource" script_class="CharacterOutfit" format=3]
+[gd_resource type="Resource" script_class="CharacterOutfit" format=3 uid="uid://dhgok6eeyuo3b"]
 
-[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="1"]
+[ext_resource type="Script" uid="uid://cen51li8qeih0" path="res://scripts/art/character_outfit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 title = "Yellow raincoat"
 top = "res://assets/third_party/characters/nell_rebuilt/raincoat.glb"
-legs = "res://assets/third_party/characters/nell_rebuilt/trousers.glb"
-feet = "res://assets/third_party/characters/nell_rebuilt/boots.glb"
 elbow_sleeves = true
 sleeve_end = 0.604
-covered_box = AABB(-0.32, 0.5, -0.35, 0.64, 0.66, 0.7)
 hair_rests_on = Dictionary[StringName, Vector4]({
-&"spine_03": Vector4(0, 1.235, -0.145, 0.14),
-&"clavicle_l": Vector4(0.075, 1.245, -0.115, 0.125)
+&"clavicle_l": Vector4(0.075, 1.245, -0.115, 0.125),
+&"spine_03": Vector4(0, 1.235, -0.145, 0.14)
 })
+covered_box = AABB(-0.32, 0.5, -0.35, 0.64, 0.66, 0.7)
+legs = "res://assets/third_party/characters/nell_rebuilt/trousers.glb"
+feet = "res://assets/third_party/characters/nell_rebuilt/boots.glb"

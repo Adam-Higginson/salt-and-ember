@@ -27,6 +27,40 @@ func test_only_a_body_with_ear_bones_is_brought_to_life() -> void:
 	assert_bool(CreatureDetail.suits(_skeleton(["Head", "LeftEar", "RightEar"]))).is_true()
 
 
+## The face is made after the body is wired, so ears that looked for it too soon never
+## followed a feeling. The body needs the real art, so without it this passes by.
+func test_the_ears_follow_the_face_from_the_first_time_somebody_is_dressed() -> void:
+	var parts: CharacterParts = load("res://data/characters/cast/nell_otter.tres")
+	assert_object(parts).is_not_null()
+	if not ResourceLoader.exists(parts.whole):
+		return
+	var had_packs: bool = CharacterModel.packs_enabled
+	CharacterModel.packs_enabled = true
+	var model: CharacterModel = auto_free(CharacterModel.new())
+	model.parts_override = parts
+	add_child(model)
+	CharacterModel.packs_enabled = had_packs
+
+	var details: Array[Node] = model.find_children("*", "CreatureDetail", true, false)
+	assert_int(details.size()).is_equal(1)
+	if details.is_empty():
+		return
+	var detail: CreatureDetail = details[0]
+	assert_object(detail.face).is_not_null()
+	assert_object(detail.face).is_same(model.get_node_or_null("Face"))
+
+
+func test_fur_without_its_maps_still_loads() -> void:
+	var style: FurredStyle = FurredStyle.new()
+	style.layers = 1
+	style.maps = {&"head_coat": "res://assets/third_party/nobody/head_coat.png"}
+
+	var coat: ShaderMaterial = style.make_material(_called("Fur head"))
+
+	assert_bool(FurredStyle.is_fur(coat)).is_true()
+	assert_that(coat.get_shader_parameter(&"coat_map")).is_null()
+
+
 func test_a_scarf_swings_on_the_bones_it_was_made_with() -> void:
 	var skeleton: Skeleton3D = _skeleton(["Head", "Scarf_0_0", "Scarf_0_1", "Scarf_0_2"])
 	var end: HairChain = HairChain.new()

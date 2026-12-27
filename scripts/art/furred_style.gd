@@ -19,8 +19,9 @@ const BRASS: Shader = preload("res://shaders/old_brass.gdshader")
 
 @export_group("Fur")
 ## The pictures the fur is grown from: [code]head_coat[/code] (which way it lies, how long,
-## how tall each lock) and [code]head_form[/code] (its small shapes), by surface name.
-@export var maps: Dictionary[StringName, Texture2D] = {}
+## how tall each lock) and [code]head_form[/code] (its small shapes), by surface name. By path,
+## so this still loads where the private art isn't: a missing one is passed over.
+@export var maps: Dictionary[StringName, String] = {}
 ## How many see-through layers the coat is grown in. More is softer and costs more.
 @export_range(0, 16) var layers: int = 9
 ## How far the longest fur reaches, in metres.
@@ -105,8 +106,9 @@ func _made(shader: Shader, source: BaseMaterial3D, part: String) -> ShaderMateri
 		material.set_shader_parameter(&"albedo_texture", source.albedo_texture)
 	for kind: String in ["coat", "form"]:
 		var called: StringName = StringName("%s_%s" % [part, kind])
-		if maps.has(called):
-			material.set_shader_parameter(StringName(kind + "_map"), maps[called])
+		var file: String = maps.get(called, "")
+		if not file.is_empty() and ResourceLoader.exists(file):
+			material.set_shader_parameter(StringName(kind + "_map"), load(file) as Texture2D)
 	material.set_shader_parameter(&"shadow_color", shadow_color)
 	material.set_shader_parameter(&"ambient_strength", ambient_strength)
 	material.set_shader_parameter(&"fur_length", fur_length)

@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="CharacterParts" format=3]
+[gd_resource type="Resource" script_class="CharacterParts" format=3 uid="uid://2qxtvx2t2oc8"]
 
-[ext_resource type="Script" path="res://scripts/data/character_parts.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="outfit"]
-[ext_resource type="Resource" path="res://data/art/outfits/nell_otter_cardigan.tres" id="cardigan"]
-[ext_resource type="Resource" path="res://data/art/outfits/nell_otter_kitchen.tres" id="kitchen"]
-[ext_resource type="Resource" path="res://data/art/outfits/nell_otter_raincoat.tres" id="raincoat"]
-[ext_resource type="Resource" path="res://data/art/styles/nell_otter.tres" id="style"]
-[ext_resource type="Script" path="res://scripts/art/hair_chain.gd" id="chain"]
+[ext_resource type="Script" uid="uid://c208oqs1gx4bm" path="res://scripts/data/character_parts.gd" id="1"]
+[ext_resource type="Resource" uid="uid://fpa25tj3goyy" path="res://data/art/outfits/nell_otter_cardigan.tres" id="cardigan"]
+[ext_resource type="Script" uid="uid://bt88v5eawbhh3" path="res://scripts/art/hair_chain.gd" id="chain"]
+[ext_resource type="Resource" uid="uid://djsm8um8o30vq" path="res://data/art/outfits/nell_otter_kitchen.tres" id="kitchen"]
+[ext_resource type="Script" uid="uid://cen51li8qeih0" path="res://scripts/art/character_outfit.gd" id="outfit"]
+[ext_resource type="Resource" uid="uid://dhgok6eeyuo3b" path="res://data/art/outfits/nell_otter_raincoat.tres" id="raincoat"]
+[ext_resource type="Resource" uid="uid://p2mp3kh244gn" path="res://data/art/styles/nell_otter.tres" id="style"]
 
 [sub_resource type="Resource" id="scarf_0"]
 script = ExtResource("chain")
@@ -24,56 +24,57 @@ gravity = 0.14
 
 [resource]
 script = ExtResource("1")
+whole = "res://assets/third_party/characters/nell_otter/nell.glb"
 quiet_idle = true
-surface_gloss = 0.2
-hair_chains = Array[ExtResource("chain")]([SubResource("scarf_0"), SubResource("scarf_1")])
-hair_skull_centre = Vector3(0, 1.41, -0.021)
-hair_skull_radius = 0.092
-hair_rests_on = Dictionary[StringName, Vector4]({
-&"neck_01": Vector4(0, 1.3, -0.03, 0.075),
-&"spine_03": Vector4(0, 1.22, -0.005, 0.13),
-&"clavicle_l": Vector4(0.1, 1.17, -0.02, 0.07),
-&"clavicle_r": Vector4(-0.1, 1.17, -0.02, 0.07)
-})
-whole_style = ExtResource("style")
 sleeve_clearance = 30.0
+left_arm_room = Dictionary[StringName, Vector3]({
+&"React_Duck": Vector3(5, 0, -3),
+&"React_Flinch": Vector3(5, 0, 0)
+})
 idle_left_arm = Vector3(37, 1, 20)
 idle_right_arm = Vector3(37, 9, 26)
 idle_turn = Vector2(-8, -2)
-left_arm_room = Dictionary[StringName, Vector3]({
-&"React_Flinch": Vector3(5, 0, 0),
-&"React_Duck": Vector3(5, 0, -3)
-})
-whole = "res://assets/third_party/characters/nell_otter/nell.glb"
+surface_gloss = 0.2
+whole_style = ExtResource("style")
 whole_outfit = ExtResource("cardigan")
 whole_wardrobe = Dictionary[StringName, ExtResource("outfit")]({
 &"kitchen": ExtResource("kitchen"),
 &"raincoat": ExtResource("raincoat")
 })
 whole_clips = Dictionary[StringName, String]({
-&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
-&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb",
-&"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
-&"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
-&"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb",
-&"Hello": "res://assets/third_party/characters/islanders/clips/mended/Hello.glb",
 &"Bench_Bowl": "res://assets/third_party/characters/nell/clips/approved/Bench_Bowl.glb",
 &"Bench_Light": "res://assets/third_party/characters/nell/clips/approved/Bench_Light.glb",
 &"Bench_Light_Down": "res://assets/third_party/characters/nell/clips/approved/Bench_Light_Down.glb",
-&"Knife_Offer": "res://assets/third_party/characters/nell/clips/approved/Knife_Offer.glb",
+&"Call_Out": "res://assets/third_party/characters/nell/clips/approved/Call_Out.glb",
+&"Hello": "res://assets/third_party/characters/islanders/clips/mended/Hello.glb",
+&"Idle": "res://assets/third_party/meshy/kid_anims/meshy_moves.glb",
 &"Knife_Let_Go": "res://assets/third_party/characters/nell/clips/approved/Knife_Let_Go.glb",
-&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
+&"Knife_Offer": "res://assets/third_party/characters/nell/clips/approved/Knife_Offer.glb",
 &"React_Duck": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Duck.glb",
+&"React_Flinch": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Flinch.glb",
 &"React_Hit": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Hit_near.glb",
-&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Wow.glb"
+&"React_Wow": "res://assets/third_party/characters/islanders/clips/reactions/old/React_Wow.glb",
+&"Talk_with_Left_Hand_Raised": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Talk_with_Right_Hand_Open": "res://assets/third_party/meshy/gardener/anim/animation_glb.glb",
+&"Walk": "res://assets/third_party/meshy/kid_anims/meshy_walk.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
-&"Idle": "Long_Breathe_and_Look_Around",
-&"Call_Out": "Animation",
-&"Hello": "Animation",
 &"Bench_Bowl": "Animation",
 &"Bench_Light": "Animation",
 &"Bench_Light_Down": "Animation",
-&"Knife_Offer": "Animation",
-&"Knife_Let_Go": "Animation"
+&"Call_Out": "Animation",
+&"Hello": "Animation",
+&"Idle": "Long_Breathe_and_Look_Around",
+&"Knife_Let_Go": "Animation",
+&"Knife_Offer": "Animation"
+})
+whole_from_packs = PackedStringArray()
+hair_chains = Array[ExtResource("chain")]([SubResource("scarf_0"), SubResource("scarf_1")])
+hair_skull_centre = Vector3(0, 1.41, -0.021)
+hair_skull_radius = 0.092
+hair_rests_on = Dictionary[StringName, Vector4]({
+&"clavicle_l": Vector4(0.1, 1.17, -0.02, 0.07),
+&"clavicle_r": Vector4(-0.1, 1.17, -0.02, 0.07),
+&"neck_01": Vector4(0, 1.3, -0.03, 0.075),
+&"spine_03": Vector4(0, 1.22, -0.005, 0.13)
 })

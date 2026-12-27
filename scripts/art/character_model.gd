@@ -2297,7 +2297,7 @@ func _hook_whole() -> void:
 			_hair_head_bind = skeleton.get_bone_global_rest(skull).affine_inverse()
 	elif hair_body != null:
 		_rig_hair(hair_body)
-	_add_creature_detail()
+	var detail: CreatureDetail = _add_creature_detail()
 	_add_hair_springs()
 	_mark_twin_head()
 	_whole_head = skeleton.find_bone(_bone("Head"))
@@ -2308,6 +2308,9 @@ func _hook_whole() -> void:
 	pose = Pose.IDLE
 	play(was if _act_left <= 0.0 else Pose.IDLE)
 	_wire_face(personal)
+	# Only now is there a face for the ears to follow.
+	if detail != null:
+		detail.face = get_node_or_null("Face") as ShapeFace
 	rigged.emit()
 
 
@@ -2554,13 +2557,12 @@ func _add_hair_springs() -> void:
 	_hair_bones = []
 
 
-# Ears and whiskers, for one of the creature folk (#1146).
-func _add_creature_detail() -> void:
+# Ears and whiskers, for one of the creature folk (#1146). Null for anybody else.
+func _add_creature_detail() -> CreatureDetail:
 	if not CreatureDetail.suits(skeleton):
-		return
+		return null
 	var detail: CreatureDetail = CreatureDetail.new()
 	detail.name = "CreatureDetail"
-	detail.face = get_node_or_null("Face") as ShapeFace
 	for mesh: MeshInstance3D in _whole_meshes:
 		if String(mesh.name).begins_with("Whiskers"):
 			detail.whiskers.append(mesh)
@@ -2569,6 +2571,7 @@ func _add_creature_detail() -> void:
 			if FurredStyle.is_fur(drawn):
 				detail.look_after(drawn as ShaderMaterial)
 	skeleton.add_child(detail)
+	return detail
 
 
 func _rest_springs_on(springs: HairSprings, balls: Dictionary[StringName, Vector4]) -> void:
