@@ -113,6 +113,9 @@ const LANTERN_DAMPING: float = 40.0
 ## How much of your speed you keep if you jump off part way, and how much it lifts.
 @export_range(0.0, 1.0) var keep: float = 0.75
 @export var lift: float = 4.0
+## Hangs you from a ring until you choose to leave it, and lets the other launcher fire
+## while the first still has you (#1141). Empty, a ring sets you on your feet.
+@export var swing: SwingFeel = null
 
 var state: State = State.READY
 ## What it would catch if you fired now, or null when you aren't aiming.
@@ -160,6 +163,18 @@ var _clip: StringName = &""
 # build a model of what's held and throw it away before it was drawn.
 var _reselect: int = -1
 var _reselect_in: int = 0
+# The weight on the chain, while hanging from a ring.
+var _weight: ChainSwing = null
+# Which way the body faces on a chain, and which way it was flying, flat.
+var _ahead: Vector3 = Vector3.FORWARD
+var _heading: Vector3 = Vector3.ZERO
+# The other hook, on its way out while the first still has hold.
+var _second: HookCatch = null
+var _second_gun: int = 0
+var _pushed: float = 0.0
+# The cargo line a launcher's hook is holding on to.
+var _riding: HookLine = null
+var _level: Tween = null
 var _spirit: LanternSpirit = null
 var _spirit_offset: Vector3 = Vector3.ZERO
 var _spirit_keen: float = 0.0
@@ -170,6 +185,7 @@ var _spirit_damping: float = 0.0
 @onready var _detector: InteractionDetector3D = \
 		player.get_node("InteractionDetector") as InteractionDetector3D
 @onready var _character: CharacterModel = player.get_node("Model/Character") as CharacterModel
+@onready var _model: Node3D = player.get_node("Model") as Node3D
 
 
 func _ready() -> void:
@@ -225,8 +241,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump") and _held:
 		get_viewport().set_input_as_handled()
 		_leap()
-	elif PadPress.pressed(event, &"use_tool") and (_held or (is_in_hand() and player.controls_enabled
-					and not _detector.duelling)):
+	elif PadPress.pressed(event, &"use_tool") and (_held or _line() != null
+			or (is_in_hand() and player.controls_enabled and not _detector.duelling)):
 		get_viewport().set_input_as_handled()
 		if state == State.HANGING and not is_aiming():
 			release(0.0)
@@ -263,7 +279,10 @@ func _physics_process(delta: float) -> void:
 		State.OUT:
 			_fly_out(delta)
 		State.TAUT:
+			if swing != null and _time < TAUT_SECONDS:
+				_drift(delta)
 			if _time >= TAUT_SECONDS:
+				_weight = null
 				# Only now does the other hand let go.
 				_guns[1 - _firing].reel(YANK_PULSE)
 				_enter(State.PULLING)
@@ -282,6 +301,10 @@ func _physics_process(delta: float) -> void:
 		State.BACK:
 			if _guns[_firing].mode == HookLauncher.Mode.HOME:
 				_come_home()
+	_ride_along()
+	if _riding != null:
+		_hang_by_hand(_riding.lean_of_rider(), delta)
+	_carry_second(delta)
 	if _held:
 		_was_at = player.global_position
 	# Hauled or gliding on after letting go: people watch you go by (#949).
@@ -346,8 +369,8 @@ func is_in_hand() -> bool:
 
 func can_fire() -> bool:
 	return is_in_hand() and not _detector.duelling and not player.is_stumbling() and _carrying == null \
-			and (player.controls_enabled or _hanging) \
-			and state in [State.READY, State.HANGING, State.BACK]
+			and ((player.controls_enabled or _hanging) \
+			and state in [State.READY, State.HANGING, State.BACK] or _is_handing_over())
 
 
 ## Whether the hook is up and sighted.
@@ -371,6 +394,8 @@ func fire_at(caught: HookCatch) -> bool:
 	if caught == null or not can_fire():
 		return false
 	_fired = true
+	if _is_handing_over():
+		return _fire_second(caught)
 	_caught = caught
 	_firing = _next_gun()
 	var gun: HookLauncher = _guns[_firing]
@@ -414,7 +439,9 @@ func release(share: float = 0.75, up: float = 0.0, quiet_seconds: float = 0.0) -
 ## The launcher that would fire next: the free hand if you're hanging by the other,
 ## or whichever has its hook home.
 func _next_gun() -> int:
-	if _hanging:
+	if _second != null:
+		return _second_gun
+	if _hanging or (swing != null and _holding >= 0):
 		return 1 - _holding
 	return 0 if _guns[0].mode == HookLauncher.Mode.HOME \
 			or _guns[1].mode != HookLauncher.Mode.HOME else 1
@@ -436,14 +463,16 @@ func _wind_back() -> void:
 
 
 func _find() -> HookCatch:
+	_finder.moving_help = swing.moving_help if _is_on_chain() else 0.0
 	return _finder.find(player.camera_rig.camera.global_transform)
 
 
 # Never in a duel: the buttons that aim and fire are the ones that lock on and cut (#1060).
 func _may_aim() -> bool:
 	return is_in_hand() and not _detector.duelling and not player.is_stumbling() \
-			and (player.controls_enabled or _hanging) \
-			and state in [State.READY, State.OUT, State.HANGING, State.BACK]
+			and ((player.controls_enabled or _hanging) \
+			and state in [State.READY, State.OUT, State.HANGING, State.BACK] \
+			or _is_on_chain())
 
 
 func _hold_aim(delta: float) -> void:
@@ -463,7 +492,8 @@ func _hold_aim(delta: float) -> void:
 		return
 	player.stride_factor *= AIM_PACE
 	var ahead: Vector3 = -player.camera_rig.camera.global_basis.z
-	player.face_towards(player.global_position + ahead * 5.0)
+	if not _is_on_chain():
+		player.face_towards(player.global_position + ahead * 5.0)
 	if state != State.OUT:
 		aim = _find()
 
@@ -523,9 +553,14 @@ func _clang() -> void:
 
 
 func _take_player() -> void:
-	var speed: Vector3 = player.velocity if not _held else Vector3.ZERO
+	var speed: Vector3 = player.velocity if not _held or swing != null else Vector3.ZERO
 	player.reset_motion()
-	player.velocity = speed * 0.5
+	player.velocity = speed * (0.5 if swing == null else 1.0)
+	if swing != null:
+		if _level != null:
+			_level.kill()
+		_heading = Vector3.ZERO
+		_ahead = _flat(player.facing, _ahead)
 	_controls = player.take_controls()
 	# The hook moves the player from here.
 	player.set_physics_process(false)
@@ -536,7 +571,8 @@ func _take_player() -> void:
 	_flying = false
 	_held = true
 	_hanging = false
-	player.face_towards(_caught.point)
+	if swing == null:
+		player.face_towards(_caught.point)
 	player.camera_rig.shake(0.05, (_caught.point - _hand()).normalized())
 	_sound(_taut, _hand(), 1.05)
 	_guns[_firing].hold(_caught.point, true)
@@ -570,6 +606,9 @@ func _on_fish_landed(item: Item) -> void:
 
 
 func _pull(delta: float) -> void:
+	if swing != null and _caught.is_ring:
+		_reel_in(delta)
+		return
 	var to: Vector3 = _caught.goal - player.global_position
 	if _caught.has_over:
 		# Up the outside first, or the edge would catch them.
@@ -582,7 +621,8 @@ func _pull(delta: float) -> void:
 			# old sideways velocity here sends us past offset landings.
 			_setting_down = true
 			player.velocity = to.normalized() * minf(TURNING, player.velocity.length())
-	if not _setting_down and to.slide(Vector3.UP).length() > 1.6:
+	if not _setting_down and to.slide(Vector3.UP).length() > 1.6 \
+			and (swing == null or player.is_on_floor()):
 		# Off the ground, so nothing underfoot catches a toe.
 		to.y = maxf(to.y, 0.25)
 	if to.length() < maxf(0.2, player.velocity.length() * delta * 1.1):
@@ -594,11 +634,18 @@ func _pull(delta: float) -> void:
 	var astray: Vector3 = (player.velocity - way * along) * exp(-straighten * delta)
 	var pull: float = lerpf(heave, haul, smoothstep(0.0, heave_seconds, _time))
 	var limit: float = TURNING if _setting_down else pull_speed
+	if swing != null:
+		# Near the end the chain has you wholly: no sailing past a line.
+		astray *= smoothstep(0.0, 4.0, to.length())
+		limit = minf(limit, sqrt(144.0 + 2.0 * swing.easing * to.length()))
 	player.velocity = way * minf(along + pull * delta, limit) + astray
 	var before: Vector3 = player.global_position
 	player.move_and_slide()
-	player.face_towards(_caught.point if to.slide(Vector3.UP).length() > 0.5 \
-			else player.global_position - _caught.out)
+	if swing != null:
+		_face_ahead(to, 14.0, delta)
+	else:
+		player.face_towards(_caught.point if to.slide(Vector3.UP).length() > 0.5 \
+				else player.global_position - _caught.out)
 	sneaker.burst(FLY_NOISE)
 	if _time >= YANK_PULSE:
 		HookLauncher.rumble(0.3 * player.velocity.length() / pull_speed, 0.12, 0.05)
@@ -647,9 +694,14 @@ func _look_to_the_next() -> void:
 func _arrive() -> void:
 	if _caught.kind == HookCatch.Kind.LINE:
 		var speed: float = player.velocity.dot(_caught.line.direction(_caught.along))
+		var gun: int = _firing
 		_free_player()
 		_let_go()
+		if _level != null:
+			_level.kill()
+		_firing = gun
 		_caught.line.ride(player, _caught.along, speed)
+		_ride_along()
 		return
 	# Dead stop.
 	var way: Vector3 = player.velocity.normalized()
@@ -684,6 +736,9 @@ func _arrive() -> void:
 
 
 func _hang(delta: float) -> void:
+	if _weight != null:
+		_swing_on(delta)
+		return
 	if _clip == &"Hook_Stop" and _time > _character.clip_length(&"Hook_Stop"):
 		_play(&"Hook_Hang", &"loop")
 	if is_aiming():
@@ -694,6 +749,240 @@ func _hang(delta: float) -> void:
 	if _time > SETTLE and _caught.has_top \
 			and player.stick_direction().dot(-_caught.out) > 0.6:
 		_start_climb()
+
+
+# The cargo line being ridden, where the launchers may fire from one.
+func _line() -> HookLine:
+	if swing == null or not is_in_hand():
+		return null
+	for node: Node in get_tree().get_nodes_in_group(HookLine.GROUP):
+		var line: HookLine = node as HookLine
+		if line != null and line.is_carrying(player):
+			return line
+	return null
+
+
+# Whether a chain or a line has you, and the other launcher is free to use.
+func _is_on_chain() -> bool:
+	return swing != null and (state in [State.PULLING, State.TAUT] and _held
+			or _weight != null or _line() != null)
+
+
+# Riding a line: one launcher's hook has the bar, and you hang from its chain.
+func _ride_along() -> void:
+	var line: HookLine = _line()
+	if line == _riding:
+		return
+	if line != null:
+		_holding = _firing
+		_guns[_holding].hold(line.bar())
+		_play(&"Hook_Hang", &"loop")
+	elif not _held:
+		_guns[_holding].reel()
+		_holding = -1
+		_play(&"", &"")
+		# Run it out on landing, as after letting go of a ring.
+		_flat_speed = player.velocity.slide(Vector3.UP)
+		_flying = true
+	_riding = line
+
+
+func _is_handing_over() -> bool:
+	return _second == null and state != State.TAUT and _is_on_chain()
+
+
+func _fire_second(caught: HookCatch) -> bool:
+	# Pulling something to you takes two feet on the ground.
+	if caught.kind in [HookCatch.Kind.FETCH, HookCatch.Kind.FISH]:
+		return false
+	_second_gun = _next_gun()
+	_second = caught
+	_hauling = caught.kind != HookCatch.Kind.MISS
+	var gun: HookLauncher = _guns[_second_gun]
+	gun.quick = hook_speed
+	gun.slow = hook_tires
+	gun.fire(gun.muzzle() if gun.visible else _hand())
+	player.camera_rig.shake(0.05, player.camera_rig.camera.global_basis.z)
+	if _pose != null:
+		_pose.recoil(_second_gun == 1)
+	_sound(FIRE_SOUND, _hand(), 0.8)
+	return true
+
+
+# Takes the other hook out. The first lets go only once this one has bitten.
+func _carry_second(delta: float) -> void:
+	if _second == null:
+		return
+	var gun: HookLauncher = _guns[_second_gun]
+	if not gun.carry(_second.point, delta):
+		return
+	var caught: HookCatch = _second
+	if caught.kind == HookCatch.Kind.MISS:
+		_drop_second()
+		_sound(MISS_SOUND, gun.tip, 1.3)
+		return
+	_second = null
+	bit.emit(caught)
+	Sneaker.noise(get_tree(), gun.tip, BITE_NOISE)
+	_sound(BITE_SOUND, gun.tip, 0.8)
+	var line: HookLine = _line()
+	if line != null:
+		player.velocity = line.hand_off()
+		_riding = null
+	elif _weight != null:
+		player.velocity = _weight.velocity
+	elif not _held and not player.controls_enabled:
+		gun.reel()
+		return
+	_caught = caught
+	_firing = _second_gun
+	_hauling = true
+	_take_player()
+
+
+func _drop_second() -> void:
+	if _second != null:
+		_guns[_second_gun].reel()
+	_second = null
+
+
+# The beat while the new chain snaps tight: still swinging on the old one, or falling.
+func _drift(delta: float) -> void:
+	if _weight != null:
+		_swing_step(Vector3.ZERO, delta)
+	elif not player.is_on_floor():
+		player.velocity += Vector3.DOWN * swing.gravity * 0.4 * delta
+		player.move_and_slide()
+
+
+# Winds you in to hang under the ring. The winch eases as you near it, and the chain
+# brings you round from climbing to swinging through.
+func _reel_in(delta: float) -> void:
+	var here: Vector3 = player.global_position
+	var to: Vector3 = _caught.point + Vector3.DOWN * swing.length - here
+	var flat: Vector3 = to.slide(Vector3.UP)
+	if _heading.is_zero_approx():
+		_heading = _flat(flat, _ahead)
+	var far: float = to.length()
+	if far < 0.5 or flat.dot(_heading) < 0.15 and far < swing.length:
+		_start_swinging()
+		return
+	var way: Vector3 = to / far
+	if flat.length() > 1.6:
+		way.y = maxf(way.y, 0.05)
+	way = way.normalized().slerp(_heading, 0.75 * (1.0 - smoothstep(0.4, 3.2, far)))
+	var along: float = player.velocity.dot(way)
+	var astray: Vector3 = (player.velocity - way * along) * exp(-swing.straighten
+			* (1.0 + 3.0 * (1.0 - smoothstep(1.0, 5.0, far))) * delta)
+	var pull: float = lerpf(heave, haul, smoothstep(0.0, heave_seconds, _time))
+	var limit: float = minf(pull_speed,
+			sqrt(swing.arrive_speed * swing.arrive_speed + 2.0 * swing.easing * far))
+	player.velocity = way * minf(along + pull * delta, limit) + astray
+	player.move_and_slide()
+	_face_ahead(_heading, 14.0, delta)
+	sneaker.burst(FLY_NOISE)
+	if _time >= YANK_PULSE:
+		HookLauncher.rumble(0.3 * player.velocity.length() / pull_speed, 0.12, 0.05)
+	if _clip == &"Hook_Yank" and _time > 0.085:
+		_play(&"Hook_Fly", &"loop")
+	var moved: float = here.distance_to(player.global_position)
+	_skim(moved)
+	_blocked = _blocked + delta if moved < 1.5 * delta else 0.0
+	if _blocked > BLOCKED_SECONDS or _time > LONGEST:
+		_start_swinging()
+
+
+func _start_swinging() -> void:
+	_weight = ChainSwing.new(swing, player.global_position, player.velocity, _caught.point)
+	_hanging = true
+	_anchor = _caught
+	_pushed = 0.0
+	player.camera_rig.shake(0.05, Vector3.DOWN)
+	HookLauncher.rumble(0.4, 0.5, 0.12)
+	_sound(_taut, _hand(), 0.8, -4.0)
+	_play(&"Hook_Stop", &"hold")
+	_enter(State.HANGING)
+
+
+func _swing_on(delta: float) -> void:
+	if _clip == &"Hook_Stop" and _time > _character.clip_length(&"Hook_Stop"):
+		_play(&"Hook_Hang", &"loop")
+	var stick: Vector3 = Vector3.ZERO if is_aiming() else player.stick_direction()
+	_swing_step(stick * swing.pump, delta)
+	if is_aiming() or _second != null:
+		_ahead = _flat(-player.camera_rig.camera.global_basis.z, _ahead)
+	# Pushing for the ledge: go as the swing comes round to it.
+	var inward: Vector3 = -_caught.out
+	if stick.dot(inward) < 0.5 or _second != null:
+		_pushed = 0.0
+		return
+	_pushed += delta
+	var past: float = (player.global_position - _caught.point).dot(inward)
+	if _pushed >= swing.longest_wait or past > -0.4 and _weight.velocity.dot(inward) > 1.0:
+		_swing_in()
+
+
+func _swing_step(push: Vector3, delta: float) -> void:
+	var here: Vector3 = player.global_position
+	_weight.step(_anchor.point if _anchor != null else _caught.point, swing.length, push,
+			swing.damping, delta)
+	player.velocity = (_weight.at - here) / delta
+	player.move_and_slide()
+	if player.get_slide_collision_count() > 0:
+		_weight.bumped(player.global_position, player.velocity)
+	ChainSwing.lean(_model, _weight.up(), _ahead, 14.0, delta)
+	_hang_by_hand(_weight.up(), delta)
+
+
+# Hangs the body under the hand that has the chain.
+func _hang_by_hand(way: Vector3, delta: float) -> void:
+	var rig: Skeleton3D = _character.skeleton
+	if rig == null:
+		return
+	var bone: int = rig.find_bone(_character.bone_name("hand_l" if _holding == 1 else "hand_r"))
+	if bone < 0:
+		return
+	# From the bones, not the hand's own node: that is a frame old, and at speed it shows.
+	var hand: Vector3 = _model.global_transform.affine_inverse() * rig.global_transform \
+			* rig.get_bone_global_pose(bone).origin
+	ChainSwing.hang_by(_model, hand, way, delta)
+
+
+# Lets go on the way in, thrown just hard enough to come down on the landing.
+func _swing_in() -> void:
+	var to: Vector3 = _caught.goal - player.global_position
+	var fall: float = player.get_gravity().length()
+	var up: float = swing.land_rise + maxf(0.0, to.y) * 3.0
+	var seconds: float = (up + sqrt(up * up + 2.0 * fall * maxf(0.0, -to.y))) / fall
+	_look_to_the_next()
+	# The stick goes on steering in the air, so leave room for what it adds.
+	var flat: Vector3 = to.slide(Vector3.UP) / maxf(seconds, 0.2) \
+			- player.stick_direction() * player.speed * 0.6
+	_throw(flat.limit_length(8.0) + Vector3.UP * up)
+
+
+# Lets go, off at [param speed].
+func _throw(speed: Vector3) -> void:
+	_free_player()
+	player.launch(speed)
+	_flying = true
+	_sound(_slack, _hand(), 0.97, -3.0)
+	_let_go()
+	let_go.emit()
+
+
+# Turns the body the way it's going, and stands it back up.
+func _face_ahead(way: Vector3, rate: float, delta: float) -> void:
+	var goal: Vector3 = _flat(way, _ahead)
+	var turn: float = _ahead.signed_angle_to(goal, Vector3.UP)
+	_ahead = _ahead.rotated(Vector3.UP, turn * (1.0 - exp(-rate * delta)))
+	ChainSwing.lean(_model, Vector3.UP, _ahead, rate, delta)
+	_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-rate * delta))
+
+
+static func _flat(way: Vector3, otherwise: Vector3) -> Vector3:
+	var flat: Vector3 = way.slide(Vector3.UP)
+	return otherwise if flat.length() < 0.05 else flat.normalized()
 
 
 # Round a mast to the side you're aiming from, so it's never in the way.
@@ -720,7 +1009,12 @@ func _leap() -> void:
 		State.FISHING:
 			release(0.0)
 		State.PULLING:
-			release(keep, lift)
+			if swing != null:
+				_throw(player.velocity * keep + Vector3.UP * swing.jump_rise * 0.5)
+			else:
+				release(keep, lift)
+		State.HANGING when _weight != null:
+			_throw(_weight.velocity + Vector3.UP * swing.jump_rise)
 		State.HANGING:
 			if _caught.has_top and stick.dot(_caught.out) < 0.3:
 				_start_climb()
@@ -798,6 +1092,10 @@ func _free_player() -> void:
 	_hanging = false
 	_holding = -1
 	_anchor = null
+	_weight = null
+	_drop_second()
+	if swing != null:
+		_level = ChainSwing.stand_up(_model)
 	player.set_physics_process(true)
 	player.give_back_controls(_controls)
 	_play(&"", &"")
@@ -862,6 +1160,8 @@ func _prompt() -> String:
 
 
 func _show() -> void:
+	if is_instance_valid(_riding) and _riding.is_ridden():
+		_guns[_holding].tip = _riding.bar()
 	_strike_pose(get_process_delta_time())
 	_mark.visible = aim != null
 	if aim != null:
@@ -928,7 +1228,7 @@ func _elbow(side: int) -> Vector3:
 
 # The hand that's up: the one firing, or the one that would.
 func _aiming_gun() -> int:
-	return _firing if state == State.OUT else _next_gun()
+	return _firing if state == State.OUT and _second == null else _next_gun()
 
 
 # How that hand is closed: clenched when it has your weight, and a finger on the trigger
@@ -960,11 +1260,11 @@ func _strike_pose(delta: float) -> void:
 			return
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
-	var raised: bool = is_aiming() or state == State.OUT
+	var raised: bool = is_aiming() or state == State.OUT or _second != null
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
 	_pose.braced = move_toward(_pose.braced, 1.0 if still else 0.0, delta * 6.0)
-	_pose.one_handed = _hanging
+	_pose.one_handed = _hanging or _is_on_chain()
 	if raised:
 		_pose.left = _aiming_gun() == 1
 	_pose.gripping = is_in_hand() or _held
@@ -974,6 +1274,8 @@ func _strike_pose(delta: float) -> void:
 		var sight: Vector3 = -player.camera_rig.camera.global_basis.z
 		if state == State.OUT:
 			sight = _caught.point - _hand()
+		elif _second != null:
+			sight = _second.point - _hand()
 		_pose.up = rad_to_deg(sight.angle_to(Vector3.DOWN)) - 90.0
 	var lean: float = 0.0
 	if state in [State.TAUT, State.PULLING]:
