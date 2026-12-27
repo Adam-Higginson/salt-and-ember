@@ -2,13 +2,16 @@ extends RefCounted
 ## A self-contained voyage. The hull is the sole authority on what was fitted.
 ## Never point the game's title, quests or campaign keeper at this slot.
 
-const PREFIX: String = "user://first_voyage_m1"
+const PREFIX: String = "user://first_voyage_gulls_rest"
 const MATERIALS: Array[String] = ["wax", "pitch", "resin"]
 
 var stores: Array[String] = []
 var rowed: bool = false
 var unread: bool = false
 var beach_done: bool = false
+var lens_found: bool = false
+var lens_fitted: bool = false
+var homecoming: bool = false
 var visited: bool = false
 var berries: bool = false
 var prefix: String = PREFIX
@@ -31,6 +34,7 @@ func keep(hull: Dictionary, rowing: Dictionary, feet: Vector3) -> bool:
 	var data: Dictionary = {
 		"version": SaveGame.VERSION, "island": 1, "stores": stores,
 		"rowed": rowed, "unread": unread, "visited": visited, "beach_done": beach_done, "berries": berries,
+		"lens_found": lens_found, "lens_fitted": lens_fitted, "homecoming": homecoming,
 		"hull": hull, "rowing": rowing, "feet": [feet.x, feet.y, feet.z],
 	}
 	# Scope the shared writer to this call. No campaign slot is opened or selected.
@@ -51,6 +55,9 @@ func resume() -> Dictionary:
 	rowed = data.get("rowed", false)
 	unread = data.get("unread", false)
 	beach_done = data.get("beach_done", false)
+	lens_fitted = data.get("lens_fitted", false)
+	lens_found = lens_fitted or data.get("lens_found", false)
+	homecoming = data.get("homecoming", false)
 	visited = data.get("visited", false)
 	berries = data.get("berries", false)
 	return data

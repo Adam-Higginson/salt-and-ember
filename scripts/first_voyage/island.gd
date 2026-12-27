@@ -1,12 +1,15 @@
 extends Node3D
 ## A separate entry point. Nothing in the main game loads this scene.
+const GullIsland = preload("res://scripts/first_voyage/gulls_rest.gd")
+const Hut = preload("res://scripts/first_voyage/hut.gd")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
 const Mill = preload("res://scripts/first_voyage/mill.gd")
 const Beach = preload("res://scripts/first_voyage/beach.gd")
 const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
-const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
+const MillRun = preload("res://scripts/intro/mill_run.gd")
+const HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = Vector3(-16.7, 0, 8.3)
 const RETURN_SECONDS: float = 1.6
@@ -14,10 +17,12 @@ const RINGS: Vector3 = Vector3(-16.7, 0, -13)
 
 @export var continue_voyage: bool = true
 
+var gull: GullIsland = GullIsland.new()
+var hut: Hut = Hut.new()
 var rowing: DayRowing
 var hull: VoyageHullRepair
 var _rings: Rings
-var world: HomeWaters
+var world: ReefWaters
 var player: Player3D
 var clem: Crewmate
 var book: Logbook = Logbook.new()
@@ -38,7 +43,8 @@ var _settling: int = 0
 
 
 func _ready() -> void:
-	world = (load(HOME) as PackedScene).instantiate() as HomeWaters
+	world = (load(HOME) as PackedScene).instantiate() as ReefWaters
+	world.hosted = true
 	world.title.enabled = false
 	world.sibling = null
 	player = world.walk.player
@@ -68,6 +74,12 @@ func _ready() -> void:
 	player.controls_enabled = true
 	player.camera_rig.camera.make_current()
 	grapple = world.get_node("Grapple") as Grapple
+	var shelf: Node3D = world.get_node("Launchers/Grips/AboveTheMill/Landing") as Node3D
+	shelf.position += Vector3(-1.0, 0.0, -1.6)
+	var crossing: MillRun = MillRun.new()
+	crossing.name = "MillRun"
+	crossing.player = player
+	world.add_child(crossing)
 	clem = world.get_node("Islanders/Twin") as Crewmate
 	clem.directed = true
 	add_child(notes)
@@ -88,6 +100,11 @@ func _ready() -> void:
 	supplies.setup(world, book, notes)
 	mill.setup(world, book, notes)
 	shore.setup(world, book, notes)
+	world.add_child(gull)
+	gull.setup(world)
+	world.add_child(hut)
+	hut.setup(world, book, notes)
+	hut.changed.connect(_record_discovery)
 	shore.changed.connect(_save)
 	mill.changed.connect(supplies.refresh)
 	mill.changed.connect(_save)
@@ -103,6 +120,11 @@ func _ready() -> void:
 
 func _clem_ashore() -> void:
 	clem.set_present(true)
+	if rowing.at_island():
+		clem.global_position = DayRowing.JETTY + Vector3(1.1, 0, -0.8)
+		clem.face_towards(DayRowing.ISLAND)
+		clem.snap_turn()
+		return
 	clem.global_position = _ground(BEACH + Vector3(1.23, 0, -3.1))
 	clem.face_towards(BEACH)
 	clem.snap_turn()
@@ -129,7 +151,8 @@ func _physics_process(delta: float) -> void:
 		_settling -= 1
 	elif not _aboard() and player.controls_enabled and player.is_on_floor():
 		safe = player.global_position
-	if player.global_position.y < -5.0 and not _aboard():
+	if player.global_position.y < -65.0 and not _aboard():
+		world.swimmer.let_go()
 		_place(safe)
 	# Ease the camera inside the spray as the player cuts across the foot of the falls.
 	var feet: Vector3 = player.global_position
@@ -156,8 +179,11 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	if not _ready_to_play:
 		return
+	if hut.viewing():
+		notes.prompt.text = "%s   Lower the glass" % InputGlyphs.name_of(&"interact")
+		return
 	notes.objective.text = _goal()
-	if not _aboard() and not hull.is_repaired() and (not _discovered() \
+	if not _aboard() and not book.lens_found and not hull.is_repaired() and (not _discovered() \
 			or not book.stores.is_empty()):
 		var to_cove: Vector3 = BEACH - player.global_position
 		var angle: float = (-player.camera_rig.camera.global_basis.z).slide(Vector3.UP).signed_angle_to(
@@ -166,7 +192,8 @@ func _process(_delta: float) -> void:
 		if to_cove.length() > 8.0:
 			notes.objective.text += "   %s %d m" % [arrow, roundi(to_cove.length())]
 	notes.badge.visible = book.unread and not notes.page.visible and notes.lens == null
-	if not player.controls_enabled and not _aboard() and notes.lens == null and not supplies.mixing:
+	if not player.controls_enabled and not _aboard() and notes.lens == null \
+			and not supplies.mixing and not world.swimmer.is_swimming():
 		notes.prompt.text = ""
 		return
 	if supplies.mixing:
@@ -182,8 +209,14 @@ func _action() -> String:
 		return "Lower the spyglass"
 	if _aboard():
 		return _boat_action()
+	if world.swimmer.is_swimming():
+		return _boat_action()
 	if not player.controls_enabled or grapple.is_busy():
 		return ""
+	if _at_lens():
+		return "Lift the lens from the brass frame"
+	if not hut.prompt().is_empty():
+		return hut.prompt()
 	if player.global_position.distance_to(LOOKOUT) < 3.0:
 		return "Look down at the cove"
 	if not mill.prompt().is_empty():
@@ -196,6 +229,11 @@ func _action() -> String:
 
 func _input(event: InputEvent) -> void:
 	if not _ready_to_play:
+		return
+	if hut.viewing():
+		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
+			hut.close_view()
+			get_viewport().set_input_as_handled()
 		return
 	if notes.page.visible:
 		if event.is_action_pressed("journal") or event.is_action_pressed("menu_back") \
@@ -215,8 +253,8 @@ func _input(event: InputEvent) -> void:
 		if _load_checkpoint():
 			notes.tell("Back where we left off.")
 	elif event.is_action_pressed("journal") and notes.lens == null:
-		if _discovered():
-			notes.read(book.rowed, book.visited)
+		if _discovered() or book.lens_found:
+			notes.read(book.rowed, book.visited, _discovery())
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 			book.unread = false
 			_save()
@@ -232,6 +270,15 @@ func _use() -> void:
 		player.camera_rig.camera.make_current()
 		notes.glass(false)
 		player.controls_enabled = true
+	elif _aboard() or world.swimmer.is_swimming():
+		_use_boat()
+	elif _at_lens():
+		book.lens_found = true
+		gull.set_taken(true)
+		notes.tell("Clem   •   That’ll fit the spyglass at our hut!", 6.0)
+		_record_discovery()
+	elif not hut.prompt().is_empty():
+		hut.use()
 	elif not _aboard() and player.global_position.distance_to(LOOKOUT) < 3.0:
 		player.controls_enabled = false
 		_glass.make_current()
@@ -244,6 +291,24 @@ func _use() -> void:
 		supplies.use()
 	else:
 		_use_boat()
+
+
+func _at_lens() -> bool:
+	return not book.lens_found and player.global_position.distance_to(gull.lens_point()) < 2.6
+
+
+func _record_discovery() -> void:
+	book.unread = true
+	notes.badge.flash()
+	_save()
+
+
+func _discovery() -> String:
+	if book.lens_fitted:
+		return "Our old spyglass\n\nWith the lens in place\nwe can see beyond\nGull’s Rest. I wonder\nwho’s out there."
+	if book.lens_found:
+		return "Gull’s Rest\n\nA lens under the sail!\nOur spyglass is up in\nthe woods, on the deck\nof the hut."
+	return ""
 
 
 func _save() -> void:
@@ -261,18 +326,48 @@ func _load_checkpoint() -> bool:
 	var y: float = xyz[1]
 	var z: float = xyz[2]
 	safe = Vector3(x, y, z)
+	world.swimmer.let_go()
 	_restore_boat(data)
 	if not _aboard():
 		_place(safe)
 	supplies.refresh()
 	mill.refresh()
 	shore.refresh()
+	hut.refresh()
+	gull.set_taken(book.lens_found)
+	if not _aboard():
+		_clem_ashore()
 	return true
+
+
+func _bearing(target: Vector3) -> String:
+	var offset: Vector3 = target - (rowing.boat.global_position if _aboard() else player.global_position)
+	var ahead: Vector3 = -get_viewport().get_camera_3d().global_basis.z
+	var angle: float = ahead.slide(Vector3.UP).signed_angle_to(offset.slide(Vector3.UP), Vector3.UP)
+	var arrow: String = "↑" if absf(angle) < 0.25 else ("←" if angle > 0 else "→")
+	return "   %s %d m" % [arrow, roundi(offset.length())]
 
 
 func _goal() -> String:
 	if _aboard():
-		return "" if book.visited else "See what’s shining between the rocks"
+		if book.lens_found:
+			return "Row home to the cove" + _bearing(DayRowing.BERTH)
+		if rowing.near_island():
+			return "Gull’s Rest"
+		if not book.visited:
+			return "See what’s shining between the rocks" + _bearing(RINGS)
+		return "Follow the sail to Gull’s Rest" + _bearing(DayRowing.ISLAND_BERTH)
+	var here: Vector3 = player.global_position
+	if here.distance_to(DayRowing.ISLAND) < 17.0:
+		if not book.lens_found:
+			return "Climb to the sail" + _bearing(gull.lens_point())
+		return "Back to the jetty" + _bearing(DayRowing.JETTY)
+	if book.lens_found and not book.lens_fitted:
+		if here.z < 51.0:
+			return "Climb home through the woods" + _bearing(Vector3(-21.2, 26.19, 58.65))
+		return "Fit the lens on the hut deck" + _bearing(hut.station())
+	if book.lens_fitted:
+		return ""
 	if not hull.is_discovered():
 		return "Meet Clem at the fishing cove"
 	if hull.is_repaired():
@@ -287,7 +382,11 @@ func _hint() -> String:
 		if _return_time > 0.0:
 			return "Returning to shore    %d%%    •    Release to cancel" % int(
 					100 * _return_time / RETURN_SECONDS)
+		if rowing.near_limit() or rowing.boat.global_position.distance_to(BEACH) > 90.0:
+			return "The ships are beyond the current   •   Hold %s for home" % InputGlyphs.name_of(&"interact")
 		return "Steer with movement   •   Hold %s to return to shore" % InputGlyphs.name_of(&"interact")
+	if world.swimmer.is_swimming():
+		return "%s  Dive    %s  Rise" % [InputGlyphs.name_of(&"sneak"), InputGlyphs.name_of(&"jump")]
 	if hull.is_discovered() and not hull.is_repaired() and book.stores.is_empty():
 		var here: Vector3 = player.global_position
 		if here.distance_to(BEACH) < 8.0:
@@ -319,6 +418,7 @@ func _build_boat() -> void:
 
 
 func _crew(aboard: bool) -> void:
+	world.swimmer.set_physics_process(not aboard)
 	grapple.visible = not aboard
 	if aboard:
 		clem.head.hush(true)
@@ -338,7 +438,11 @@ func _discovered() -> bool:
 
 func _boat_action() -> String:
 	if _aboard():
+		if rowing.near_island():
+			return "Land at Gull’s Rest    •    Move to row"
 		return "Land at the cove    •    Move to row" if rowing.can_land() else ""
+	if hull.is_repaired() and rowing.can_recall():
+		return "Call the boat over"
 	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
 		return ""
 	if hull.is_repaired():
@@ -353,17 +457,22 @@ func _boat_action() -> String:
 func _use_boat() -> void:
 	# Boarding can start during the final step off the bank. Keep the wading
 	# point in reach even if the previous grounded tick was further inland.
-	if not _aboard() and rowing.can_board():
+	if not _aboard() and rowing.can_board() and not world.swimmer.is_swimming():
 		safe = player.global_position
 	if _aboard():
 		if rowing.land():
-			safe = player.global_position
+			_arrive()
+	elif hull.is_repaired() and rowing.can_recall():
+		rowing.recall()
+		_clem_ashore()
 	elif hull.discover():
 		book.unread = true
 		notes.tell("The seam’s open.   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
 		notes.badge.flash()
 		clem.head.say_now("We can mend that.")
 	elif hull.is_repaired():
+		if rowing.can_board():
+			world.swimmer.let_go()
 		if not rowing.board():
 			return
 		if not book.rowed:
@@ -386,6 +495,19 @@ func _use_boat() -> void:
 	_save()
 
 
+func _arrive() -> void:
+	safe = player.global_position
+	if rowing.at_island():
+		player.camera_rig.look_along(Vector3.FORWARD)
+		if not book.lens_found:
+			notes.tell("Clem   •   Something caught the light up there.")
+	else:
+		player.camera_rig.look_along(Vector3.BACK)
+		if book.lens_found and not book.homecoming:
+			book.homecoming = true
+			notes.tell("Clem   •   Up past the mill, through the wood gate. I’ll catch up!", 6.0)
+
+
 func _at_sea(delta: float) -> void:
 	if notes.page.visible:
 		return
@@ -394,13 +516,13 @@ func _at_sea(delta: float) -> void:
 		_rings.answer(rowing.boat)
 		book.unread = true
 		notes.badge.flash()
-		notes.tell("Clem   •   Look! The lights follow us. Try turning!", 7.0)
+		notes.tell("Clem   •   Look! The lights follow us! See that sail past the rocks?", 7.0)
 		_save()
 	if Input.is_action_pressed("interact") and not rowing.can_land():
 		_return_time += delta
 		if _return_time >= RETURN_SECONDS:
 			rowing.recover()
-			safe = player.global_position
+			_arrive()
 			_save()
 	else:
 		_return_time = 0.0

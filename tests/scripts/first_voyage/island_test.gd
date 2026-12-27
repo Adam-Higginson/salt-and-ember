@@ -82,6 +82,39 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	assert_bool(run.rowing.land()).is_true()
 	assert_bool(run.player.controls_enabled).is_true()
 	assert_bool(run.clem.visible).is_true()
+	# Going ashore, taking the lens and installing it must each be resumable.
+	run.player.global_position = DayRowing.BERTH
+	run._use()
+	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
+	run._use()
+	assert_bool(run.rowing.at_island()).is_true()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.rowing.can_board()).is_true()
+	run.player.global_position = run.gull.lens_point()
+	run._use()
+	assert_bool(run.book.lens_found).is_true()
+	assert_bool(run.book.lens_fitted).is_false()
+	run.book.lens_found = false
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.book.lens_found).is_true()
+	assert_bool(run._at_lens()).is_false()
+	run.player.global_position = DayRowing.JETTY
+	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	run.rowing.boat.global_position = DayRowing.BERTH
+	run._use()
+	assert_bool(run.book.homecoming).is_true()
+	run.player.global_position = run.hut.station()
+	run.safe = run.player.global_position
+	run._use()
+	assert_bool(run.book.lens_fitted).is_true()
+	run.book.lens_fitted = false
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.book.lens_fitted).is_true()
+	run._use()
+	assert_bool(run.hut.viewing()).is_true()
+	run.hut.close_view()
+	assert_bool(run.player.controls_enabled).is_true()
 	for path: String in ["%s_%d.save", "%s_%d_quick_1.save"]:
 		var file: String = path % [run.book.prefix, VoyageSlots.current]
 		SaveGame.erase(file)

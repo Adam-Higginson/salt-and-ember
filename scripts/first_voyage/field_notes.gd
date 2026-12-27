@@ -42,11 +42,13 @@ func _fit() -> void:
 	page.position = (extent - page.size * page.scale) / 2.0
 
 
-func read(rowed: bool, visited: bool = false) -> void:
+func read(rowed: bool, visited: bool = false, discovery: String = "") -> void:
 	page.show()
-	_addition.visible = rowed
-	if visited:
-		_addition.text = "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. They even follow us\nback to the cove."
+	_addition.visible = rowed or not discovery.is_empty()
+	if not discovery.is_empty():
+		_addition.text = discovery
+	elif visited:
+		_addition.text = "We found the golden shoal!\n\nThey dance in our wake when\nwe turn. There’s a high rock\nbeyond them. Gull’s Rest!"
 	else:
 		_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out."
 	badge.hide()

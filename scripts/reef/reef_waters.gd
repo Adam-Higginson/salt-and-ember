@@ -47,6 +47,8 @@ const UP_THE_HILL: Array[NodePath] = [^"Island/Grass", ^"Island/FarGrass", ^"Isl
 ## Whether F6 opens the dials while it runs (see [ReefDials]).
 @export var trying_things: bool = true
 
+## A host adventure supplies its own save, controls, spawn and objectives.
+var hosted: bool = false
 var swimmer: ReefSwimmer
 var optics: ReefOptics
 var spray: ReefSpray
@@ -59,6 +61,10 @@ var _own_looks: Array[EveningLook] = []
 
 
 func _enter_tree() -> void:
+	if hosted:
+		_take_copies()
+		super._enter_tree()
+		return
 	var preset: BeatPreset = BeatPreset.new()
 	preset.home_entry = BeatPreset.HomeEntry.ASHORE
 	preset.flags = {
@@ -84,6 +90,9 @@ func _ready() -> void:
 	_own_looks = _evening.looks.duplicate()
 	_add_swimming()
 	show_hour(hour)
+	if hosted:
+		swimmer.set_physics_process(true)
+		return
 	if trying_things and OS.is_debug_build():
 		var dials: ReefDials = ReefDials.new()
 		dials.name = "Dials"
