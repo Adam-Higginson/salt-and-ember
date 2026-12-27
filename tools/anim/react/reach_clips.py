@@ -42,12 +42,13 @@ def stoop(_style):
 
 
 def stoop_low(_style):
-    # The mallets and the needle lie lower than the arm hangs from a stoop. The knees fold all the
-    # way and the hips sit back over the heels, so the shoulder comes down in front of them.
+    # The mallets and the needle lie lower than the arm hangs from a stoop. The knees fold
+    # further, no more than the arm needs to come down on it nearly straight: any lower and the
+    # forearm lies along whatever the thing is on.
     return [at(0), at(.13, dict(nod=12, bend=2)),
-            at(.70, dict(side=.035, back=.12, up=-.58, hinge=36, bend=46, turn=24, tilt=-10, nod=4), None, FREE),
-            at(.92, dict(up=-.60, hinge=38, bend=49, turn=25, nod=5)),
-            at(1.24, dict(side=.012, back=.09, up=-.29, hinge=24, bend=33, turn=12, tilt=-4, nod=7)),
+            at(.70, dict(side=.035, back=.14, up=-.50, hinge=34, bend=42, turn=23, tilt=-10, nod=6), None, FREE),
+            at(.92, dict(up=-.52, hinge=35, bend=44, turn=24, nod=7)),
+            at(1.24, dict(side=.012, back=.09, up=-.25, hinge=22, bend=31, turn=11, tilt=-4, nod=7)),
             at(1.62, dict(side=-.006, back=.015, up=-.016, hinge=2, bend=7, turn=1, tilt=0, nod=3), None, DOWN),
             at(1.95, STILL), at(2.05)]
 
