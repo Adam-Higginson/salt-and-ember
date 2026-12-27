@@ -751,7 +751,7 @@ func _breathe(delta: float) -> void:
 		breath = 1.0
 		return
 	breath = maxf(breath - delta / feel.breath_seconds, 0.0)
-	if breath <= 0.0 and not helped:
+	if breath <= 0.0 and not helped and feel.breath == ReefFeel.Breath.GENEROUS:
 		helped = true
 		breath_spent.emit()
 

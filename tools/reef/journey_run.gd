@@ -101,6 +101,9 @@ func _step(words: PackedStringArray) -> void:
 		"aim":
 			_aim = Vector3(words[1].to_float(), words[2].to_float(), words[3].to_float())
 			await _ticks(int(words[4].to_float() * 60.0))
+		"follow":
+			# Keep looking at a shoal and swim after it as a player would, stopping when close.
+			await _follow(StringName(words[1]), words[2].to_float())
 		"until":
 			var wanted: int = ReefSwimmer.State.keys().find(words[1].to_upper())
 			var there: Callable = func() -> bool: return int(_reef.swimmer.state) == wanted
@@ -250,6 +253,24 @@ func _look(yaw: float, pitch: float, seconds: float) -> void:
 		rig.yaw = lerp_angle(from.x, yaw, t)
 		rig.pitch = lerpf(from.y, pitch, t)
 		await get_tree().physics_frame
+
+
+func _follow(shoal: StringName, seconds: float) -> void:
+	for school: ReefSchool in _reef.life.schools:
+		if school.plan.name != shoal:
+			continue
+		for i: int in int(seconds * 60.0):
+			_aim = school.middle()
+			var gap: float = _reef.swimmer.middle().distance_to(_aim)
+			if gap > 3.2:
+				Input.action_press("move_up")
+			elif gap < 2.4:
+				Input.action_release("move_up")
+			if i % 60 == 0:
+				print("NOTE %s: %s, %.1f m off, at %s" % [shoal,
+						ReefSchool.Errand.keys()[school.errand], gap, _aim.snapped(Vector3.ONE)])
+			await get_tree().physics_frame
+	Input.action_release("move_up")
 
 
 func _ticks(count: int) -> void:

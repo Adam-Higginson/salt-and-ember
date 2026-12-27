@@ -91,6 +91,7 @@ func _ready() -> void:
 		swimmer.breath_spent.connect(func() -> void: play(GRAVE + "breath_out.ogg", -12.0))
 	if life != null:
 		life.joined.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -18.0))
+		life.beckoned.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -14.0))
 	if garden != null:
 		garden.lantern_woke.connect(func(_at: Vector3) -> void:
 			play(OWN + "lantern_wake.wav", -11.0, 1.0, 0.0))

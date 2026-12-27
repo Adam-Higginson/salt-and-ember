@@ -6,6 +6,7 @@ extends Resource
 enum Breath {
 	ENDLESS, ## You can stay down for ever.
 	GENEROUS, ## You have [member breath_seconds], and the sea brings you up when it's gone.
+	WARNS, ## The same, seen and heard, but going up is left to you: nothing happens if you don't.
 }
 
 @export_group("On the surface")

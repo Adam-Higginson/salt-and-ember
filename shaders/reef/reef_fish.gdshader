@@ -45,7 +45,7 @@ void fragment() {
 	// The flank catching the light as they bank.
 	float side = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	vec3 shine = vec3(0.75, 0.88, 0.92) * flash * side * side * smoothstep(0.12, 0.55, luma) * 0.55;
-	EMISSION = COLOR.rgb * glow * smoothstep(0.3, 0.65, luma) + shine;
+	EMISSION = COLOR.rgb * glow * smoothstep(0.3, 0.65, luma) + vec3(1.0, 0.66, 0.26) * glow * flash * 3.2 + shine;
 }
 
 void light() {
