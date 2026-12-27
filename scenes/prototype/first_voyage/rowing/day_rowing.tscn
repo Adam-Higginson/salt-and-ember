@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/rowing/day_rowing.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/intro/rowboat.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/camera/follow_camera.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/art/character_model.gd" id="4"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_girl.tres" id="5"]
+[ext_resource type="Resource" path="res://data/characters/cast/twin_boy.tres" id="6"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/greybox_player.tres" id="7"]
+
+[sub_resource type="CapsuleMesh" id="Body"]
+material = ExtResource("7")
+radius = 0.18
+height = 0.63
+
+[sub_resource type="SphereMesh" id="Head"]
+material = ExtResource("7")
+radius = 0.15
+height = 0.3
+
+[node name="DayRowing" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rowboat" parent="." instance=ExtResource("2")]
+controls_enabled = false
+stroke_power = 11.0
+turn_speed = 65.0
+
+[node name="Clem" type="Node3D" parent="Rowboat"]
+position = Vector3(0, 0, 1.1)
+
+[node name="Body" type="MeshInstance3D" parent="Rowboat/Clem"]
+position = Vector3(0, 0.33, 0)
+mesh = SubResource("Body")
+
+[node name="Head" type="MeshInstance3D" parent="Rowboat/Clem"]
+position = Vector3(0, 0.73, 0)
+mesh = SubResource("Head")
+
+[node name="Character" type="Node3D" parent="Rowboat/Clem" node_paths=PackedStringArray("stand_ins")]
+position = Vector3(0, -0.21, 0)
+script = ExtResource("4")
+boy = ExtResource("5")
+girl = ExtResource("6")
+animation_files = PackedStringArray("res://assets/third_party/quaternius_ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb", "res://assets/third_party/quaternius_ual2/Universal Animation Library 2[Standard]/Unreal-Godot/UAL2_Standard.glb")
+idle_animation = &"Sitting_Idle"
+stand_ins = [NodePath("../Body"), NodePath("../Head")]
+
+[node name="Camera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+process_mode = 4
+fov = 60.0
+far = 1200.0
+script = ExtResource("3")
+target = NodePath("../Rowboat")
