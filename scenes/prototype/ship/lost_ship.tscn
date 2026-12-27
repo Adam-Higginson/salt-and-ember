@@ -544,11 +544,17 @@ chime_sound = ExtResource("chime")
 position = Vector3(0, 0, 0.68)
 
 [node name="WaterButt" parent="." instance=ExtResource("butt")]
-position = Vector3(5.85, 1, 6.95)
+position = Vector3(5.85, 1, 6.88)
 drumming_path = ""
 water_height = 0.58
-dip_clip = &"Dip_Pot"
-dip_seconds = 1.8
+dip_clip = &"Dip_Tub"
+dip_seconds = 2.1
+dip_meets = 0.4
+pour_clip = &"Pour_Tub"
+dip_stands = 0.9
+
+[node name="Surface" parent="WaterButt"]
+transform = Transform3D(0.9, 0, 0, 0, 1, 0, 0, 0, 0.9, 0, 0.58, 0)
 
 [node name="Stores" type="Node3D" parent="."]
 editor_description = "What there is to cook with. There are two ways to everything, and none of it runs out."
@@ -1281,3 +1287,4 @@ locks = [NodePath("../AftHatch"), NodePath("../ForeHatch"), NodePath("../CabinDo
 
 [editable path="Story"]
 [editable path="Captain/BlanketOnHim"]
+[editable path="WaterButt"]

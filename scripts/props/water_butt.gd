@@ -13,6 +13,16 @@ extends Node3D
 ## The story flag set the first time water is fetched from here.
 const FETCHED_FLAG: StringName = &"ship_fetched_water"
 
+## How far over a pan is turned to pour it out: the share of the way through, and degrees.
+const POURS: PackedVector2Array = [Vector2(0.29, 0), Vector2(0.41, 92), Vector2(0.54, 100),
+		Vector2(0.67, 0)]
+## The share of a clip at either end over which the pan comes to go with the fist, and hang again.
+const TAKES_HOLD: float = 0.07
+## How long poured water takes to reach the water below, in seconds.
+const FALLS_FOR: float = 0.26
+## How far beyond the middle of the pan it leaves it, in metres.
+const POURS_BEYOND: float = 0.1
+
 ## What it gives.
 @export var water: Item
 ## The water already boiled: like the cold, a pot can't take a second lot,
@@ -24,6 +34,11 @@ const FETCHED_FLAG: StringName = &"ship_fetched_water"
 ## way through it that the pot meets the water. Without one they stoop.
 @export var dip_clip: StringName = &""
 @export_range(0.0, 1.0) var dip_meets: float = 0.38
+## The clip of someone pouring a pot out into it, and the share of the way through it that the
+## water leaves the pot. Without one they stoop.
+@export var pour_clip: StringName = &""
+@export_range(0.0, 1.0) var pour_meets: float = 0.38
+@export var pour_seconds: float = 2.25
 ## How far from its middle they stand to dip, in metres.
 @export var dip_stands: float = 0.62
 ## The splash of dipping a pot in, and the optional sound of pouring it back.
@@ -158,32 +173,58 @@ func _on_used(player: Player3D) -> void:
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
 	player.controls_enabled = false
 	var stoops: StringName = &"Farm_Harvest" if dipping else &"Farm_Watering"
+	var seconds: float = dip_seconds
 	var meets: float = 0.0
-	if dip_clip != &"" and model != null and model.clip_length(dip_clip) > 0.0:
-		stoops = dip_clip
-		meets = dip_meets
+	# When it's in the pot, or out of it: at the end of a stoop.
+	var done: float = 1.0
+	var made_for_it: StringName = dip_clip if dipping else pour_clip
+	if made_for_it != &"" and model != null and model.clip_length(made_for_it) > 0.0:
+		stoops = made_for_it
+		seconds = dip_seconds if dipping else pour_seconds
+		meets = dip_meets if dipping else pour_meets
+		done = meets + 0.1
 		await _step_up(player)
 		if not is_instance_valid(player):
 			return
 	if model != null:
-		model.act(stoops, 0.0, 0.0, dip_seconds, CharacterModel.Pose.IDLE)
-	_meet_the_water(dipping, meets * dip_seconds)
+		model.act(stoops, 0.0, 0.0, seconds, CharacterModel.Pose.IDLE)
+	var stack: CarriedStack3D = player.get_node_or_null("CarriedStack") as CarriedStack3D
+	_meet_the_water(dipping, meets * seconds, stack if meets > 0.0 else null)
 	var elapsed: float = 0.0
-	while is_instance_valid(player) and elapsed < dip_seconds \
+	var is_done: bool = false
+	while is_instance_valid(player) and elapsed < seconds \
 			and player.arms.top() == vessel:
-		if dipping:
-			player.fill_progress = elapsed / dip_seconds
+		if dipping and not is_done:
+			player.fill_progress = elapsed / (done * seconds)
+		if stack != null and meets > 0.0:
+			_turn_pan(stack, dipping, elapsed / seconds)
 		await get_tree().physics_frame
 		elapsed += get_physics_process_delta_time()
+		if not is_done and elapsed >= done * seconds and is_instance_valid(player) \
+				and player.arms.top() == vessel:
+			is_done = true
+			player.fill_progress = -1.0
+			if dipping:
+				fill(player.arms)
+			else:
+				pour(player.arms)
 	if not is_instance_valid(player):
 		return
+	if is_instance_valid(stack):
+		stack.in_fist = 0.0
+		stack.poured = 0.0
 	player.fill_progress = -1.0
-	if elapsed >= dip_seconds and player.arms.top() == vessel:
-		if dipping:
-			fill(player.arms)
-		else:
-			pour(player.arms)
 	player.controls_enabled = true
+
+
+# How the pan goes in their hand, [param share] of the way through a clip made for it.
+func _turn_pan(stack: CarriedStack3D, dipping: bool, share: float) -> void:
+	stack.in_fist = smoothstep(0.0, TAKES_HOLD, minf(share, 1.0 - share))
+	stack.poured = 0.0
+	for i: int in POURS.size() - 1:
+		if not dipping and share >= POURS[i].x and share < POURS[i + 1].x:
+			stack.poured = lerpf(POURS[i].y, POURS[i + 1].y,
+					smoothstep(POURS[i].x, POURS[i + 1].x, share))
 
 
 # Close enough to reach over the rim, and square to it.
@@ -199,42 +240,75 @@ func _step_up(player: Player3D) -> void:
 	await go.finished
 
 
-func _meet_the_water(dipping: bool, after: float) -> void:
+# The splash comes under [param pan] where there's one held over the water, or in the middle.
+func _meet_the_water(dipping: bool, after: float, pan: Node3D) -> void:
 	if after > 0.0:
 		await get_tree().create_timer(after, false).timeout
-	_splash()
+	var surface: Node3D = get_node_or_null("Surface") as Node3D
+	var at: Vector3 = surface.position if surface != null else Vector3.UP
+	if is_instance_valid(pan):
+		var under: Vector3 = to_local(pan.global_position) - at
+		if not dipping:
+			# Off the lip that's lowest and furthest from them.
+			under -= Vector3(under.x, 0.0, under.z).limit_length(POURS_BEYOND) + Vector3(0.0, 0.05, 0.0)
+			_let_fall(at + under)
+			await get_tree().create_timer(FALLS_FOR, false).timeout
+		under.y = 0.0
+		at += under.limit_length(0.2)
+	_splash(at)
 	_play_once(dip_sound_path if dipping else pour_sound_path)
 
 
+# What's poured, on its way down from the pan.
+func _let_fall(from: Vector3) -> void:
+	var drops: CPUParticles3D = _drops(from)
+	drops.explosiveness = 0.0
+	drops.amount = 40
+	drops.lifetime = FALLS_FOR * 1.3
+	drops.direction = Vector3.DOWN
+	drops.spread = 6.0
+	drops.initial_velocity_min = 0.2
+	drops.initial_velocity_max = 0.6
+	drops.emission_sphere_radius = 0.045
+	drops.emitting = true
+
+
 # A burst of droplets off the water's surface.
-func _splash() -> void:
-	var drops: CPUParticles3D = CPUParticles3D.new()
+func _splash(at: Vector3) -> void:
+	var drops: CPUParticles3D = _drops(at)
 	drops.name = "Splash"
-	drops.one_shot = true
 	drops.explosiveness = 0.9
 	drops.amount = 24
-	drops.lifetime = 0.7
+	drops.lifetime = 0.45
 	drops.direction = Vector3.UP
-	drops.spread = 35.0
-	drops.initial_velocity_min = 1.2
-	drops.initial_velocity_max = 2.2
+	drops.spread = 24.0
+	drops.initial_velocity_min = 0.9
+	drops.initial_velocity_max = 1.9
+	drops.emission_sphere_radius = 0.12
+	drops.emitting = true
+
+
+func _drops(at: Vector3) -> CPUParticles3D:
+	var drops: CPUParticles3D = CPUParticles3D.new()
+	drops.one_shot = true
+	drops.emitting = false
 	drops.gravity = Vector3(0.0, -9.0, 0.0)
 	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	drops.emission_sphere_radius = 0.2
 	var mesh: SphereMesh = SphereMesh.new()
-	mesh.radius = 0.02
-	mesh.height = 0.04
+	mesh.radius = 0.012
+	mesh.height = 0.024
+	mesh.radial_segments = 8
+	mesh.rings = 4
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = Color(0.75, 0.88, 1.0, 0.8)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.roughness = 0.1
 	mesh.material = material
 	drops.mesh = mesh
-	var surface: Node3D = get_node_or_null("Surface") as Node3D
-	drops.position = surface.position if surface != null else Vector3.UP
+	drops.position = at
 	add_child(drops)
-	drops.emitting = true
 	drops.finished.connect(drops.queue_free)
+	return drops
 
 
 func _play_once(path: String) -> void:

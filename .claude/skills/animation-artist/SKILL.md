@@ -65,6 +65,7 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 - **A bone that never leaves its rest pose** loses its track when Godot imports the clip, and keeps the last clip's pose instead. Set `animation/remove_immutable_tracks=false` in the `.import`, or let the part move a little.
 - **A trial copy of a clip needs the original's `.import` settings** (the bone map). Without them it moves nothing and you are judging the idle: `motion.py` now says so.
 - **Creatures** are checked with `motion.py creature BODY MOVES --out=...` (the briarthorn, the gulls, the captain, the Hollow with `--set=unfolding:4`). A one-piece body's walk is only paced to the ground if `CrewAnimator.walk_covers` says how fast its feet go: the captain's skated at nearly twice his speed and every check passed. Film a walk where it is walked.
+- **A grip belongs to one way of holding the arm.** Fingers fitted to a pan hanging at the side only dangle on it with the arm held out. Say where the handle points and which way the knuckles face (`pan` and `fist` in `tools/anim/lost_ship_clips.py`), and let the game keep the pan in the fist (`CarriedStack3D.in_fist`).
 - **What code moves** (the crab, the big fish) has its own usual fault: a pose set outright by a state, so it changes shape in the frame the state changes. Keep the fight's timing and let what was left of the old pose die away over a quarter of a second, as `Crab._settle` does.
 
 ## Bringing a clip into the game

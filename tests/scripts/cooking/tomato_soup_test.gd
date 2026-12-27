@@ -21,13 +21,34 @@ func test_the_water_butt_fills_a_held_saucepan() -> void:
 	assert_bool(player.toolbar.top().contents.get_contents().is_empty()).is_true()
 	assert_bool(player.controls_enabled).is_false()
 	assert_float(player.fill_progress).is_greater_equal(0.0)
-	await physics_ticks(runner, 60)
+	var butt: WaterButt = rig[0].find_children("*", "WaterButt", true, false)[0] as WaterButt
+	await _until_free(runner, player, butt.dip_seconds)
 	var food: Array[ItemInstance] = player.toolbar.top().contents.get_contents()
 	assert_int(food.size()).is_equal(1)
 	if not food.is_empty():
 		assert_str(String(food[0].item.id)).is_equal("rainwater")
 	assert_bool(player.controls_enabled).is_true()
 	assert_float(player.fill_progress).is_equal(-1.0)
+
+
+func test_pouring_it_back_empties_the_pot_and_lets_them_go() -> void:
+	var rig: Array[Node3D] = new_moored_ship_with_player(AT_THE_BUTT)
+	var player: Player3D = rig[1] as Player3D
+	var runner: GdUnitSceneRunner = scene_runner(rig[0].get_parent())
+	await physics_ticks(runner, 2)
+	var butt: WaterButt = rig[0].find_children("*", "WaterButt", true, false)[0] as WaterButt
+	player.toolbar.add(ItemInstance.new(_item(&"saucepan")))
+	butt.fill(player.toolbar)
+	await walk(runner, "move_left", 2)
+	await press(runner, "use_tool")
+
+	assert_bool(player.toolbar.top().contents.get_contents().is_empty()).is_false()
+	await _until_free(runner, player, maxf(butt.dip_seconds, butt.pour_seconds))
+	assert_bool(player.toolbar.top().contents.get_contents().is_empty()).is_true()
+	assert_bool(player.controls_enabled).is_true()
+	var stack: CarriedStack3D = player.get_node("CarriedStack") as CarriedStack3D
+	assert_float(stack.in_fist).is_equal(0.0)
+	assert_float(stack.poured).is_equal(0.0)
 
 
 func test_switching_slots_during_the_dip_leaves_the_pot_empty() -> void:
@@ -178,6 +199,14 @@ func _soup_pan(ship: Ship) -> VesselContents:
 	if hob.heated == null:
 		hob.slot.place(ItemInstance.new(_item(&"saucepan")))
 	return hob.heated.contents
+
+
+# Waits for a dip or a pour that takes [param seconds], and the step up to the butt before it.
+func _until_free(runner: GdUnitSceneRunner, player: Player3D, seconds: float) -> void:
+	for tick: int in ceili((seconds + 0.6) * Engine.physics_ticks_per_second):
+		if player.controls_enabled:
+			return
+		await physics_ticks(runner, 1)
 
 
 func _item(id: StringName) -> Item:

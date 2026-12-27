@@ -38,6 +38,10 @@ const CORK_MIDDLE: Vector3 = Vector3(0.0, 0.181, 0.0)
 ## How high the handle is above the pot's base, in the model's own metres.
 @export var handle_height: float = 0.12
 
+## Where a pot's handle points out of the fist that holds it, and where its middle is from the
+## palm, in the hand bone's own space: how it lies as it hangs at their side.
+@export var fist_points: Vector3 = Vector3(-0.9732, 0.0620, -0.2216)
+@export var fist_seat: Vector3 = Vector3(0.0002, 0.0214, 0.0052)
 ## Where something carried in both hands stands, from the hero's feet, and where
 ## they hold it: its rim, out to each side and up from its base.
 @export var front_place: Vector3 = Vector3(0.0, 0.62, -0.27)
@@ -98,6 +102,11 @@ const CORK_MIDDLE: Vector3 = Vector3(0.0, 0.181, 0.0)
 
 ## Whether what's held is being shown by something else just now ([HandCooking]).
 var put_aside: bool = false
+## How far a pot or pan goes with the fist that holds it, up to 1, rather than hanging level from
+## it: for a clip that turns the hand (tools/anim/lost_ship_clips.py). It stays level across.
+var in_fist: float = 0.0
+## How far it's turned over away from them while it does, in degrees, to pour.
+var poured: float = 0.0
 
 var _held: ItemInstance = null
 # Whether what's held is still being read, so its model isn't built yet.
@@ -226,11 +235,24 @@ func _place() -> void:
 			centre = hand.to_global(_character.pan_contact()) + Vector3.DOWN * 0.013
 		# The hanging hand closes below its knuckles on a horizontal handle.
 		global_position = centre + Vector3.DOWN * 0.009 - global_basis * _handle
+		if in_fist > 0.0 and not palm.is_zero_approx():
+			_hold_in_fist(hand)
 		return
 	# Carry a level dish at its near rim, clear of the player's hip.
 	var bowl: bool = _held.item.vessel_shape == Item.VesselShape.BOWL
 	var rim: Vector3 = Vector3(0.0, 0.075, 0.13) if bowl else Vector3(0.0, 0.02, 0.18)
 	global_position = centre - global_basis * rim
+
+
+# Points the handle where the fist does.
+func _hold_in_fist(hand: Node3D) -> void:
+	var bone: Basis = hand.global_basis.orthonormalized() * _bone_lies
+	var hangs: Vector3 = -global_basis.x.normalized()
+	var points: Vector3 = hangs.slerp((bone * fist_points).normalized(), in_fist).normalized()
+	var up: Vector3 = Vector3.UP.slide(points).normalized().rotated(points, deg_to_rad(-poured))
+	var seat: Vector3 = (Vector3.DOWN * fist_seat.length()).lerp(bone * fist_seat, in_fist)
+	global_basis = Basis(-points, up, up.cross(points)).scaled(Vector3.ONE * held_scale)
+	global_position = hand.to_global(_character.pan_contact()) + seat - global_basis * _handle
 
 
 # Carries it in front, level, a hand on each side of its rim, or lets go.
