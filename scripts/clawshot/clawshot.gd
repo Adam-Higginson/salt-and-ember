@@ -30,6 +30,10 @@ const CLAW_SLIPS: float = 40.0
 const HEAVE: float = 0.5
 ## Pulling at something steeper than this, the arm goes up to it, in degrees.
 const STEEP_PULL: float = 24.0
+## Going slower than this on a chain or a wall you're hanging about, not flying past, in
+## metres a second, and how often people are told so, in seconds.
+const HANGS_ABOUT: float = 6.0
+const SEEN_EVERY: float = 0.4
 ## How long the body takes to straighten up from leaning on a chain, in seconds.
 const STRAIGHTEN_UP: float = 0.3
 ## How wide the leaves thin out between the camera and you, and how near to it, in metres.
@@ -69,6 +73,8 @@ var _towing: bool = false
 # Where the pull is, and how long the body still has to finish heaving at it.
 var _pulls_at: Vector3 = Vector3.ZERO
 var _heaving: float = 0.0
+# When people below next hear that you're up there.
+var _seen_in: float = 0.0
 var _tow_time: float = 0.0
 # How long a press that came too soon still counts for.
 var _wants: float = 0.0
@@ -204,6 +210,7 @@ func _physics_process(delta: float) -> void:
 	_fire_waiting(delta)
 	_carry_over(delta)
 	_run_on(delta)
+	_be_seen(delta)
 	# The next hold is usually above you, so you can look for it without stopping to aim.
 	var rig: CameraRig = player.camera_rig
 	var ready: bool = is_in_hand()
@@ -288,6 +295,14 @@ func _put_your_back_in(delta: float) -> void:
 	var clip: StringName = &"Fish_Yank" if _heaving > 0.0 else &"Fish_Brace"
 	if _clip != clip:
 		_play(clip, &"hold" if clip == &"Fish_Yank" else &"loop")
+
+
+func _be_seen(delta: float) -> void:
+	_seen_in = maxf(0.0, _seen_in - delta)
+	if _held and _seen_in <= 0.0 and not player.is_on_floor() \
+			and player.velocity.length() < HANGS_ABOUT:
+		_seen_in = SEEN_EVERY
+		Commotion.aloft(get_tree(), player.global_position)
 
 
 func _stand_up() -> void:
@@ -709,6 +724,7 @@ func _glide() -> void:
 				_flew = up
 				return
 		_flying = false
+		Commotion.landed(get_tree(), player.global_position, _flew)
 		_run = _flat_speed.limit_length(feel.run_most) * feel.run_on
 		# None of it is your own legs yet.
 		_added = player.velocity.slide(Vector3.UP)

@@ -1,7 +1,7 @@
 class_name ClawBells
 extends Node
 ## Lets a claw ring the bells of a [BellTower] from below. The gulls go up by themselves;
-## people within earshot look round to see who did it.
+## people within earshot look round at them.
 
 ## How far off people look round, in metres.
 @export var heard: float = 30.0
@@ -41,8 +41,4 @@ func _ring(which: int) -> void:
 		return
 	_next[which] = tower.swing_seconds
 	tower.strike(which)
-	for node: Node in get_tree().get_nodes_in_group(Onlooker.GROUP):
-		var onlooker: Onlooker = node as Onlooker
-		if onlooker != null and onlooker.distance_to(tower.global_position) <= heard \
-				and onlooker.crewmate.is_present() and not onlooker.is_reacting():
-			onlooker.react(Commotion.Kind.FLY_PAST, null, false)
+	Commotion.heard(get_tree(), tower.get_node(^"Bells") as Node3D, heard)

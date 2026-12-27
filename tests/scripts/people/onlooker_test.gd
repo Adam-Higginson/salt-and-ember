@@ -347,6 +347,97 @@ func test_a_story_line_waiting_behind_theirs_survives_a_hit() -> void:
 	assert_str(person.head.saying).is_equal("The story's own line.")
 
 
+func test_they_look_up_at_somebody_hanging_overhead_then_lose_interest() -> void:
+	_start()
+	var below: Crewmate = await _person(Vector3(0, 0, -5))
+	var level: Crewmate = await _person(Vector3(4, 5, -5))
+	var onlooker: Onlooker = Onlooker.of(below)
+	var settings: ReactionSettings = onlooker.settings.duplicate() as ReactionSettings
+	settings.aloft_seconds = 2.0
+	onlooker.settings = settings
+	var seen: Dictionary[Crewmate, Array] = _watch([below, level])
+	var tree: SceneTree = _runner.scene().get_tree()
+
+	for i: int in 10:
+		Commotion.aloft(tree, Vector3(0, 5, -2))
+		await physics_ticks(_runner, 10)
+	assert_array(seen[below]).contains_exactly([Commotion.Kind.ALOFT])
+	assert_bool(onlooker.is_reacting()).is_true()
+	assert_float(onlooker.annoyance).is_equal(0.0)
+	assert_array(seen[level]).is_empty()
+
+	for i: int in 24:
+		Commotion.aloft(tree, Vector3(0, 5, -2))
+		await physics_ticks(_runner, 10)
+	assert_bool(onlooker.is_reacting()).is_false()
+	assert_array(seen[below]).has_size(1)
+
+
+func test_a_hard_landing_startles_whoever_is_beside_it() -> void:
+	_start()
+	var near: Crewmate = await _person(Vector3(0, 0, -2))
+	var far: Crewmate = await _person(Vector3(0, 0, -9))
+	var seen: Dictionary[Crewmate, Array] = _watch([near, far])
+	var tree: SceneTree = _runner.scene().get_tree()
+
+	Commotion.landed(tree, Vector3.ZERO, Vector3(8, -2, 0))
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[near]).is_empty()
+
+	Commotion.landed(tree, Vector3.ZERO, Vector3(4, -11, 0))
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[near]).contains_exactly([Commotion.Kind.LANDING])
+	assert_array(seen[far]).is_empty()
+	assert_bool(Onlooker.of(near).is_speaking()).is_false()
+
+
+func test_a_noise_turns_heads_out_of_sight_but_not_every_time() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -5))
+	_world.add_child(static_box(Vector3(6, 6, 0.2), Vector3(0, 3, 0)))
+	var bell: Node3D = Node3D.new()
+	bell.position = Vector3(0, 4, 8)
+	_world.add_child(bell)
+	await physics_ticks(_runner, 2)
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+	var tree: SceneTree = _runner.scene().get_tree()
+
+	Commotion.heard(tree, bell, 5.0)
+	await physics_ticks(_runner, 60)
+	assert_array(seen[person]).is_empty()
+
+	Commotion.heard(tree, bell, 30.0)
+	await physics_ticks(_runner, 60)
+	assert_array(seen[person]).contains_exactly([Commotion.Kind.HEARD])
+	await physics_ticks(_runner, 150)
+	Commotion.heard(tree, bell, 30.0)
+	await physics_ticks(_runner, 60)
+	assert_array(seen[person]).has_size(1)
+
+
+func test_a_barrel_rolling_at_them_is_no_waste_of_food() -> void:
+	_start()
+	var person: Crewmate = await _person(Vector3(0, 0, -4))
+	var barrel: Node3D = Node3D.new()
+	barrel.add_to_group(Commotion.HEAVY)
+	_world.add_child(barrel)
+	var seen: Dictionary[Crewmate, Array] = _watch([person])
+	var tree: SceneTree = _runner.scene().get_tree()
+
+	# Going by to one side, then straight at them, along the ground.
+	Commotion.thrown(tree, Vector3(4, 0.4, 0), Vector3(0, 0, -7), barrel)
+	await physics_ticks(_runner, START_TICKS)
+	assert_array(seen[person]).is_empty()
+	for i: int in 3:
+		Commotion.thrown(tree, Vector3(0, 0.4, 0), Vector3(0, 0, -7), barrel)
+		await physics_ticks(_runner, 5)
+		Commotion.struck(person, barrel)
+		assert_bool(Onlooker.of(person).is_speaking()).is_false()
+	# One start and one bump, however long it leans on them.
+	assert_array(seen[person]).contains_exactly(
+			[Commotion.Kind.NEAR_MISS, Commotion.Kind.STRUCK])
+
+
 func _start() -> void:
 	_player = new_player_3d_on_floor()
 	_world = _player.get_parent() as Node3D

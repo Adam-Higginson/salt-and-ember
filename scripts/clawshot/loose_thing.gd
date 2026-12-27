@@ -49,6 +49,7 @@ static func from(prop: StaticBody3D, how_big: float) -> LooseThing:
 
 
 func _ready() -> void:
+	add_to_group(Commotion.HEAVY)
 	mass = WEIGHT
 	continuous_cd = true
 	contact_monitor = true
