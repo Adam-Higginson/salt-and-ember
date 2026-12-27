@@ -31,6 +31,8 @@ What each one means, and what to do, is in the animation-artist skill.
 
 import json
 import os
+import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -505,6 +507,28 @@ def parts_of(name):
     return "res://data/characters/cast/%s.tres" % name
 
 
+def other_bones(glb):
+    """The body parts a clip's import settings look for under a name its file hasn't got. Settings left
+    behind by the file it replaced do this, and the person stands frozen instead of moving."""
+    if not os.path.isfile(glb) or not os.path.isfile(glb + ".import"):
+        return []
+    with open(glb + ".import", encoding="utf-8") as f:
+        asked = re.findall(r'"bone_map/(\w+)":&"([^"]+)"', f.read())
+    with open(glb, "rb") as f:
+        size = struct.unpack("<5I", f.read(20))[3]
+        nodes = {re.sub(r"[:/.]", "_", n.get("name", "")) for n in json.loads(f.read(size)).get("nodes", [])}
+    return [part for part, bone in asked if part in ("Hips", "Spine", "LeftUpperArm", "RightUpperArm", "LeftFoot")
+            and re.sub(r"[:/.]", "_", bone) not in nodes]
+
+
+def misread(name, wanted=()):
+    """Which of a person's clips are read by another skeleton's bones, as (clip, file)."""
+    with open(os.path.join(ROOT, parts_of(name)[len("res://"):]), encoding="utf-8") as f:
+        clips = re.findall(r'&"(\w+)": "res://([^"#]+\.glb)', f.read())
+    return [(clip, path) for clip, path in clips
+            if (not wanted or clip in wanted) and other_bones(os.path.join(ROOT, path))]
+
+
 def godot(words, seconds):
     try:
         done = subprocess.run([GODOT, "--path", "."] + words, cwd=ROOT, capture_output=True, text=True,
@@ -634,6 +658,10 @@ def main(words):
         report[label] = {c.name: judge(c) for c in clips}
         for clip in clips:
             failed = say(clip, report[label][clip.name]) == "FAIL" or failed
+        for clip, path in misread(name, wanted):
+            print("FAIL  %s is read by another skeleton's bones, so it doesn't play\n            Copy the bone map "
+                  "from the .import of a clip made on the same rig into %s.import, and import again." % (clip, path))
+            failed = True
         failed = failed or bool(missing and wanted)
         if what in ("film", "audit"):
             film(name, [c.name for c in clips], folder)

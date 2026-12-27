@@ -268,27 +268,27 @@ when = &"home_work_done"
 company = true
 
 [node name="Post" parent="." instance=ExtResource("43_post")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.7, 55.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.84, 55.6)
 
 [node name="PostStoolC" parent="." instance=ExtResource("33_stool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.42, 56)
+transform = Transform3D(1, 0, 0, 0, 1.5, 0, 0, 0, 1, 38.4, 16.42, 56)
 
 [node name="PostStoolD" parent="." instance=ExtResource("33_stool")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 38.4, 16.42, 55.2)
+transform = Transform3D(1, 0, 0, 0, 1.5, 0, 0, 0, 1, 38.4, 16.42, 55.2)
 
 [node name="MalletStoolByPost" parent="." instance=ExtResource("33_stool")]
-transform = Transform3D(-0.9806, 0, 0.1961, 0, 1, 0, -0.1961, 0, -0.9806, 38.916, 16.42, 56.472)
+transform = Transform3D(-0.9806, 0, 0.1961, 0, 1, 0, -0.1961, 0, -0.9806, 38.956, 16.42, 56.072)
 
 [node name="LensMallet" parent="." instance=ExtResource("32_mallet")]
-transform = Transform3D(-0.9806, 0.0211, 0.1950, 0.0000, 0.9942, -0.1078, -0.1961, -0.1057, -0.9749, 38.9440, 16.6679, 56.3300)
+transform = Transform3D(-0.9806, 0.0211, 0.1950, 0.0000, 0.9942, -0.1078, -0.1961, -0.1057, -0.9749, 38.9840, 16.6679, 55.9300)
 
 [node name="LenRound" type="Node3D" parent="."]
 editor_description = "Len's round (#885): he works on his post by the lower path, carries it up on his shoulder for Ada to see, and brings it back. In the evening he leaves it and joins Ada and May."
 
 [node name="WorkThePost" type="Marker3D" parent="LenRound" node_paths=PackedStringArray("takes", "puts_down")]
-transform = Transform3D(0.1191, 0, 0.9929, 0, 1, 0, -0.9929, 0, 0.1191, 39, 16.47, 56.05)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 38.79, 16.47, 55.6)
 script = ExtResource("30_stop")
-animation = &"Fixing_Kneeling"
+animation = &"Hammer_Low"
 seconds = Vector2(12, 20)
 when = &"not home_work_done"
 takes = NodePath("../../LensMallet")

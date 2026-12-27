@@ -63,7 +63,8 @@ func _step(delta: float) -> void:
 	elif elapsed < BURSTS_AT:
 		# It is still on the latch, and only rattles.
 		angle = maxf(angle, SHUT)
-	elif angle < SHUT + 0.12:
+	elif speed < 0.0 and angle < SHUT + 0.12:
+		# Only on its way back: bursting, it has to swing through here, not leap past.
 		angle = SHUT + 0.12
 		speed = absf(speed) * BOUNCE
 	if before * speed < 0.0 and elapsed > BURSTS_AT + 1.0 and absf(angle - HANGS) > 0.16:

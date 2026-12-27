@@ -281,6 +281,13 @@ worse than none: it looks like evidence. It now refuses and writes nothing when
 it cannot reach the section -- it used to record whatever was on screen and name
 the wrong cut in its one-line summary.
 
+A recording is big: Godot stores every frame as a JPEG. Leave it as `.avi` while it
+is being reviewed (the review tools read nothing else). `py tools/live/tidy.py`
+lists recordings and test frames untouched for 3 days; with `--apply` it turns the
+recordings into MP4s about a quarter of the size and deletes the frames for good.
+**Adam runs `--apply`, or asks for it.** Anything worth keeping belongs in the notes
+folder, not the scratchpad.
+
 **Dressing and props.** `prop` finds a thing by where it is in the picture,
 moves it and saves it. It refuses things a script or a clip places, which is
 right: a scene file is the wrong place to record those. Moving a prop takes
@@ -321,7 +328,8 @@ you cannot miss it.
 
 `py tools/art/art.py link` brings the art in from the main checkout in about
 two seconds and costs almost no disk, because every file is a hardlink to the
-same data. That is also why it is safe: deleting a worktree removes only that
+same data. After importing, `py tools/art/art.py share-cache` does the same for
+Godot's import cache. That is also why it is safe: deleting a worktree removes only that
 worktree's names for the data, never the original. **A junction is not safe
 this way** — a recursive delete follows it and empties the original, which is
 how the art was lost once before. If `check` tells you the art here is a
