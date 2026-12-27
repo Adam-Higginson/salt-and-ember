@@ -40,6 +40,8 @@ const RIDES: float = 0.1
 const BODY: float = 0.25
 ## How often it kicks up spray as it goes, in seconds.
 const SPRAY_EVERY: float = 0.35
+## How fast what was left of how it lay before dies away, per second.
+const SETTLE: float = 8.0
 ## How fast the crab in it scrabbles about.
 const SCRABBLE: float = 23.0
 
@@ -77,6 +79,10 @@ var _spray: float = 0.0
 var _leg: int = 0
 var _freed: bool = false
 var _misses: int = 0
+# How much higher and more tipped it still is than it should be, from what it did before.
+var _fresh: bool = false
+var _high: float = 0.0
+var _tilt: float = 0.0
 # Where it swims about: out from here.
 var _base: Vector3 = Vector3.ZERO
 
@@ -180,7 +186,7 @@ func _physics_process(delta: float) -> void:
 			_dash(delta)
 		State.WEDGED:
 			var there: Marker3D = route[route.size() - 1]
-			lie(there.global_position, -there.global_basis.z, sin(_time * 9.0) * 0.12)
+			_ride(there.global_position, -there.global_basis.z, sin(_time * 9.0) * 0.12, delta)
 		State.SWIMMING:
 			_swim(delta)
 
@@ -195,7 +201,7 @@ func _dash(delta: float) -> void:
 	# Up onto its ledge at the end.
 	at.y = lerpf(goal.y, surface_at(at) + RIDES, smoothstep(0.0, 1.2, to.length())) if last \
 			else surface_at(at) + RIDES
-	lie(at, step if step.length() > 0.001 else to, sin(_time * 11.0) * 0.2)
+	_ride(at, step if step.length() > 0.001 else to, sin(_time * 11.0) * 0.2, delta)
 	_kick_up(delta, at, SPRAY_EVERY * 0.5)
 	if to.length() > 0.15:
 		return
@@ -222,8 +228,20 @@ func _swim(delta: float) -> void:
 	var step: Vector3 = to.limit_length(pace * delta)
 	var at: Vector3 = here + step
 	at.y = surface_at(at) + RIDES
-	lie(at, step if step.length() > 0.001 else swims_to, sin(_time * 6.0) * 0.1)
+	_ride(at, step if step.length() > 0.001 else swims_to, sin(_time * 6.0) * 0.1, delta)
 	_kick_up(delta, at, SPRAY_EVERY if pace > IDLE_PACE else SPRAY_EVERY * 4.0)
+
+
+# Lies there, easing out of however it lay when it started this.
+func _ride(at: Vector3, way: Vector3, roll: float, delta: float) -> void:
+	if _fresh:
+		_fresh = false
+		_high = mouth().y - at.y
+		_tilt = asin(clampf(global_basis.x.normalized().y, -1.0, 1.0)) - roll
+	var left: float = exp(-SETTLE * delta)
+	_high *= left
+	_tilt *= left
+	lie(at + Vector3.UP * _high, turned(way, delta), roll + _tilt)
 
 
 func called() -> String:
@@ -339,6 +357,7 @@ func _show_taken() -> void:
 func _enter(next: State) -> void:
 	state = next
 	_time = 0.0
+	_fresh = true
 
 
 # Where it swims to. It comes nearer to anybody who keeps missing.
