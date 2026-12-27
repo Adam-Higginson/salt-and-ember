@@ -15,14 +15,15 @@ os.environ.setdefault("OTTER_OUT", folder)
 import head
 if part == "head":
     face, _ = head.build()
-    # How far each point is in under the scarf, so the fur there can be pressed flat.
+    # How far each point is in under the scarf, so the fur there can be pressed flat
+    # (the second number is an arm's: none here, once glTF has turned it over).
     import numpy as np
     import scarf
     from shapes import points_of
     under = np.clip(scarf.inside(head.local(points_of(face))) / 80 + 0.5, 0, 1)
     layer = face.data.uv_layers.new(name="Under")
     for lp in face.data.loops:
-        layer.data[lp.index].uv = (float(under[lp.vertex_index]), 0.0)
+        layer.data[lp.index].uv = (float(under[lp.vertex_index]), 1.0)
 else:
     __import__(part).build()
 for obj in bpy.context.scene.objects:

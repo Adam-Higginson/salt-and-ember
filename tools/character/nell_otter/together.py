@@ -10,7 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..", "nell")]
 import bmesh
 import bpy
+import math
+
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 import head as H
 import assemble as A
@@ -87,6 +91,61 @@ def ease(top, rounds=14):
             group.add([int(v)], float(pull[v, g]), "REPLACE")
 
 
+def close_neck(face, body):
+    """Lays the foot of the head's neck onto her chest, easing the whole neck to it so it never
+    turns in, and sinks the rim of her chest inside. The neck's fur hangs over the join."""
+    tree = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    middle = np.array([0, 0.012])
+    p = points_of(face).astype(np.float64)
+    up = p[:, 2] - p[:, 2].min()
+    out = p[:, :2] - middle
+    far = np.linalg.norm(out, axis=1)
+    round_ = np.arctan2(out[:, 0], -out[:, 1])
+    at, by = [], []
+    for i in np.nonzero(up < 0.0015)[0]:
+        way = Vector((*(out[i] / far[i]), 0))
+        hit = tree.ray_cast(Vector((*middle, p[i, 2])) + way * 0.2, -way, 0.2)
+        if hit[0] is not None:
+            at.append(round_[i])
+            by.append(math.hypot(hit[0].x - middle[0], hit[0].y - middle[1]) + 0.0006 - far[i])
+    assert len(at) > 20, "the neck has no chest to land on"
+    sort = np.argsort(at)
+    move = np.interp(round_, np.array(at)[sort], np.array(by)[sort], period=2 * math.pi) * smooth(0.040, 0.0, up)
+    print("OUT neck moved %.1f to %.1f mm at its foot" % (min(by) * 1000, max(by) * 1000))
+    push = np.zeros_like(p)
+    push[:, :2] = out / np.maximum(far, 1e-6)[:, None] * move[:, None]
+    for key in face.data.shape_keys.key_blocks:
+        co = np.empty(p.size, dtype=np.float32)
+        key.data.foreach_get("co", co)
+        key.data.foreach_set("co", (co.reshape(-1, 3) + push).astype(np.float32).ravel())
+    face.data.vertices.foreach_set("co", (p + push).astype(np.float32).ravel())
+    c = points_of(body).astype(np.float64)
+    c[:, :2] -= (c[:, :2] - middle) * (0.12 * smooth(1.270, 1.279, c[:, 2]))[:, None]
+    body.data.vertices.foreach_set("co", c.astype(np.float32).ravel())
+
+
+def one_light(face, body):
+    """Turns the light on the top of her chest slowly from the way her neck faces to its own.
+    The slope changes sharply there, and any lamp would pick the join out."""
+    p, q = points_of(face).astype(np.float64), points_of(body).astype(np.float64)
+    turned = np.empty(len(p) * 3, dtype=np.float32)
+    face.data.vertex_normals.foreach_get("vector", turned)
+    ring = p[:, 2] < p[:, 2].min() + 0.012
+    ring &= p[:, 2] > p[:, 2].min() + 0.003
+    n = turned.reshape(-1, 3)[ring]
+    round_ = np.arctan2(p[ring, 0], -(p[ring, 1] - 0.012))
+    sort = np.argsort(round_)
+    at = np.arctan2(q[:, 0], -(q[:, 1] - 0.012))
+    neck = np.stack([np.interp(at, round_[sort], n[sort, i], period=2 * math.pi) for i in range(3)], -1)
+    own = np.empty(len(q) * 3, dtype=np.float32)
+    body.data.vertex_normals.foreach_get("vector", own)
+    own = own.reshape(-1, 3)
+    t = (smooth(1.180, 1.268, q[:, 2]) * smooth(0.120, 0.080, np.abs(q[:, 0])))[:, None]
+    made = own * (1 - t) + neck * t
+    made /= np.maximum(np.linalg.norm(made, axis=1, keepdims=True), 1e-6)
+    body.data.normals_split_custom_set_from_vertices(made.tolist())
+
+
 def by_ear(p):
     out = smooth(69, 78, np.abs(p[:, 0]))
     return {"Head": 1 - out, "LeftEar": out * (p[:, 0] > 0), "RightEar": out * (p[:, 0] < 0)}
@@ -108,7 +167,7 @@ def main():
     face, body, scarf = got["Face"], got["Body"], got["Scarf"]
     eyes = join([got["LeftEye"], got["RightEye"]], "Eyes")
     bpy.context.view_layer.update()
-    A.close_neck(face, body)
+    close_neck(face, body)
     for obj, kind in ((face, "face"), (eyes, "eyes"), (body, "body")):
         A.hang(obj, rig, order, kind)
     top = got["dress"]
@@ -129,6 +188,7 @@ def main():
             bmesh.ops.triangulate(bm, faces=many)
             bm.to_mesh(o.data)
         bm.free()
+    one_light(face, body)
     A.export(rig, every, "nell", order)
     for name in ("head_coat", "head_form", "ears_coat", "ears_form", "body_coat", "body_form", "scarf_form"):
         shutil.copyfile(os.path.join(A.PARTS, "otter_%s.png" % name), os.path.join(A.OUT, "%s.png" % name))

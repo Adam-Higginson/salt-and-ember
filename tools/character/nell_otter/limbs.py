@@ -10,7 +10,7 @@ import body as B
 import head as H
 from shapes import ellipsoid, fbm, join, limb, mix, noise, only, rgb, smooth, vec
 
-HAND = B.hand
+HAND, ARM = B.hand, B.arm
 
 
 def ends(name):
@@ -33,10 +33,18 @@ def claws(q):
     return each
 
 
+def arm(p):
+    """An otter's forearm is stout, and hardly narrows before the wrist."""
+    x = np.abs(p[..., 0])
+    return ARM(p) - 0.0075 * smooth(0.36, 0.45, x) * smooth(0.640, 0.585, x)
+
+
 def hand(p):
     q = B.mirrored(p)
     # Plumper than a person's: there is fur on them.
-    d = join(HAND(p) - 0.0010 * smooth(0.64, 0.68, q[..., 0]), claws(q), 0.0008)
+    x = q[..., 0]
+    stout = 0.0060 * smooth(0.650, 0.590, x) + 0.0010 * smooth(0.64, 0.68, x)
+    d = join(HAND(p) - stout, claws(q), 0.0008)
     # Pads: the heel of the hand, and one under each joint.
     d = join(d, ellipsoid(q, (0.690, 0.002, 1.1735), (0.016, 0.030, 0.0080)), 0.004)
     return d
@@ -63,22 +71,25 @@ def claw_at(p):
 def fur(p, n):
     q = B.mirrored(p)
     x, z = q[..., 0], p[..., 2]
-    c = np.broadcast_to(rgb("85604f"), p.shape).copy()
-    c = mix(c, rgb("98705a"), 0.6 * smooth(0.40, 0.72, fbm(p, 32)))
-    c = mix(c, rgb("5c3a2b"), 0.5 * smooth(0.45, 0.8, fbm(p, 48, 5)))
-    c = mix(c, rgb("a98168"), 0.45 * smooth(-0.1, -0.9, n[..., 2]) * smooth(0.2, 0.3, x))
-    # Darker gloves, a little silver over the knuckles.
-    c = mix(c, rgb("6d4c3e"), 0.40 * smooth(0.600, 0.680, x))
-    c = mix(c, rgb("b3a69c"), 0.26 * smooth(0.60, 0.70, x) * smooth(0.77, 0.71, x) * smooth(0.2, 0.9, n[..., 2]) * smooth(0.4, 0.7, noise(p, 420)))
+    # The same browns, the same brush and the same faded look as her head.
+    c = np.broadcast_to(rgb("7c5544"), p.shape).copy()
+    c = mix(c, rgb("936048"), 0.65 * smooth(0.40, 0.72, fbm(p, 24)))
+    c = mix(c, rgb("5a3628"), 0.40 * smooth(0.5, 0.8, fbm(p, 36, 5)))
+    c = mix(c, rgb("b08d70"), 0.55 * smooth(-0.1, -0.9, n[..., 2]) * smooth(0.2, 0.3, x))
+    # Darker gloves, and silver over the backs of them.
+    c = mix(c, rgb("5f4034"), 0.45 * smooth(0.640, 0.750, x))
     stroke = strokes(p)
-    c = c * (1 + 0.08 * stroke[..., None])
+    frost = smooth(-0.6, 0.6, stroke)
+    c = mix(c, rgb("c2b5aa"), (0.10 + 0.34 * frost) * smooth(0.60, 0.67, x) * smooth(0.76, 0.70, x) * smooth(0.1, 0.8, n[..., 2]))
+    c = c * (1 + 0.16 * stroke[..., None])
+    c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), 0.38)
     # Her throat and chest wear the coat her head does, so nothing shows where they meet.
     c = mix(c, H.coat(H.local(p).astype(np.float32)), chest(p))
     for name, joints in B.FINGERS.items():
         for k in (1, 2):
             away = np.abs(q[..., 0] - joints[k][0]) / B.ROUND[name][k]
             near = smooth(1.6, 1.1, np.linalg.norm(q - vec(*joints[k]), axis=-1) / B.ROUND[name][k])
-            c = mix(c, rgb("4a3227"), 0.14 * np.exp(-(away / 0.18) ** 2) * near)
+            c = mix(c, rgb("4a3227"), 0.07 * np.exp(-(away / 0.18) ** 2) * near)
     c = mix(c, rgb("4b322c"), 0.92 * pads(p, n))
     c = mix(c, mix(np.broadcast_to(rgb("3a2a25"), p.shape), rgb("6d574c"), smooth(0.2, 0.9, n[..., 2])), claw_at(p))
     return np.clip(c, 0, 1)
@@ -160,7 +171,12 @@ def grow(obj, name, size):
     p, n = got
     bare = np.maximum(pads(p, n), claw_at(p))
     x = np.abs(p[..., 0])
-    long = 0.62 + 0.25 * chest(p) * smooth(1.18, 1.27, p[..., 2]) - 0.34 * smooth(0.575, 0.640, x) - 0.12 * smooth(0.700, 0.740, x)
+    long = 0.80 - 0.30 * smooth(0.600, 0.665, x) - 0.10 * smooth(0.700, 0.750, x)
+    long = long + (H.CHEST - long) * chest(p)
+    # Short round the claws, or they are lost in it.
+    long = long * (0.30 + 0.70 * np.where(x > 0.69, smooth(0.001, 0.011, claws(B.mirrored(p))), 1))
+    # Nothing grows on the rim that goes up inside her neck, or it would stand out through it.
+    long = long * smooth(1.275, 1.267, p[..., 2])
     long = long * (1 - bare) * (1 - linen(p)) * (1 - covered(p)) * (np.linalg.norm(p, axis=-1) > 0.1)
     # Thin where the palm begins, so the edge of a pad isn't ragged.
     long = long * (1 - 0.7 * smooth(0.0, -0.6, n[..., 2]) * smooth(0.62, 0.65, x))
@@ -173,7 +189,7 @@ def strokes_all(p):
 
 def build():
     # Her clothes' insides expect the shift; fur takes the place of skin.
-    B.hand = hand
+    B.hand, B.arm = hand, arm
     B.skin = fur
     B.shift = shaded(B.shift)
     made = B.build()
@@ -182,4 +198,8 @@ def build():
     for v in made.data.vertices:
         v.co.y += 0.024 * float(covered(np.array(v.co)))
     grow(made, "otter_body", 1024 if H.WIDE < 2048 else 2048)
+    # How far out along the arm each point is, so the fur knows where a sleeve ends.
+    layer = made.data.uv_layers.new(name="Along")
+    for lp in made.data.loops:
+        layer.data[lp.index].uv = (0.0, 1.0 - abs(made.data.vertices[lp.vertex_index].co.x))
     return made

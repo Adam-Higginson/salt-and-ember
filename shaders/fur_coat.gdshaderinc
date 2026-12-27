@@ -21,6 +21,9 @@ uniform float edge_glow : hint_range(0.0, 2.0) = 0.32;
 // Whether something is worn over the part of the coat the second UV marks.
 uniform float covered : hint_range(0.0, 1.0) = 0.0;
 
+// How far along the arm (metres, arms out) the sleeve worn over this coat ends; 0 for no sleeve.
+instance uniform float sleeve_end : instance_index(3) = 0.0;
+
 varying float grown;
 varying vec3 lie;
 varying float wet;
@@ -34,6 +37,12 @@ void vertex() {
 	float in_under = (UV2.x - 0.5) * 80.0;
 	pressed = covered * smoothstep(-6.0, 1.5, in_under);
 	hem_shade = covered * smoothstep(-13.0, -1.0, in_under);
+	if (sleeve_end > 0.0 && UV2.y > 0.3) {
+		// The same at a wrist: flat inside the sleeve, and in its shade for a little way out.
+		float out_of = UV2.y - sleeve_end;
+		pressed = 1.0 - smoothstep(-0.020, -0.004, out_of);
+		hem_shade = 1.0 - smoothstep(-0.006, 0.026, out_of);
+	}
 	grown = coat.b * (1.0 - pressed);
 	vec3 across = normalize(TANGENT);
 	vec3 up = normalize(BINORMAL);

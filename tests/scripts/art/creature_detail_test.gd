@@ -109,3 +109,30 @@ func _skeleton(names: Array[String]) -> Skeleton3D:
 		if i > 0:
 			skeleton.set_bone_parent(i, 0)
 	return skeleton
+
+
+## Two settings in one slot are read as each other, with no error: a sleeve's end once
+## became the light limit, and pressed all her fur flat.
+func test_every_setting_of_a_creatures_surfaces_has_a_slot_of_its_own() -> void:
+	var setting: RegEx = RegEx.create_from_string(
+			"instance uniform \\w+ (\\w+)([^=;]*)")
+	var slot: RegEx = RegEx.create_from_string("instance_index\\((\\d+)\\)")
+	var taken: Dictionary[int, String] = {}
+	for file: String in ["soft_paint.gdshaderinc", "fur_coat.gdshaderinc",
+			"fur_shell.gdshader", "fur_coat.gdshader", "sewn_cloth.gdshader",
+			"kind_eye.gdshader", "whisker.gdshader", "old_brass.gdshader"]:
+		var code: String = FileAccess.get_file_as_string("res://shaders/" + file)
+		assert_str(code).override_failure_message(file + " is missing").is_not_empty()
+		for found: RegExMatch in setting.search_all(code):
+			var given: RegExMatch = slot.search(found.get_string(2))
+			assert_object(given).override_failure_message(
+					"%s in %s needs an instance_index" % [found.get_string(1), file]).is_not_null()
+			if given == null:
+				continue
+			var number: int = given.get_string(1).to_int()
+			var called: String = found.get_string(1)
+			if taken.has(number):
+				assert_str(called).override_failure_message(
+						"%s shares slot %d" % [called, number]).is_equal(taken[number])
+			taken[number] = called
+	assert_int(taken.size()).is_greater(1)

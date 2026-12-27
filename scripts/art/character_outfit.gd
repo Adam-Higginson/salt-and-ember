@@ -59,6 +59,13 @@ const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "R
 	set(value):
 		elbow_sleeves = value
 		emit_changed()
+## How far along the arm the sleeves end, in metres from the middle of a body standing
+## with its arms out. Fur lies flat and shaded inside them (see fur_coat.gdshaderinc). 0
+## for nobody furred.
+@export var sleeve_end: float = 0.0:
+	set(value):
+		sleeve_end = value
+		emit_changed()
 ## Whether the top is closed up to the neck (a buttoned shirt, a coat): the
 ## body under it isn't drawn, so nothing pokes through as it moves. Off for
 ## an open collar that shows the chest.

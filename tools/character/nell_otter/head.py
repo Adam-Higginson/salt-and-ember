@@ -139,6 +139,10 @@ def brow_at(q):
     return np.exp(-((z - arch) / (7.0 - 2.8 * t)) ** 2) * smooth(13, 22, x) * smooth(67, 55, x) * smooth(8, 25, q[..., 1])
 
 
+# How long the fur of her throat and chest is.
+CHEST = 0.84
+
+
 def length(p):
     """How long the coat is, 0 to 1: velvet on the muzzle and lids, deep at the cheeks and throat."""
     q = p.copy()
@@ -149,8 +153,8 @@ def length(p):
     eye, _ = eye_at(q)
     long = long * (0.10 + 0.90 * smooth(1.0, 17, np.where(f > 25, eye, 99)))
     lip = np.exp(-((z - mouth_z(x)) / 2.6) ** 2) * smooth(MOUTH_HALF + 5, MOUTH_HALF - 3, x) * smooth(30, 48, f)
-    # Shorter and shorter at the foot of her neck, to lie down into her chest.
-    long = long * (0.12 + 0.88 * smooth(-120, -104, z))
+    # As long as her chest's where they meet, so the last of it hangs down over the join.
+    long = long + (CHEST - long) * smooth(-88, -108, z)
     return np.clip(long * (1 - 0.92 * lip) * (1 - leather(q)), 0, 1)
 
 
@@ -186,9 +190,10 @@ def coat(p, ao=None):
     c = mix(c, rgb("a5694a"), 0.62 * spot(40, 10, 20, 9) + 0.42 * spot(43, -13, 19, 7))
     # Cream underneath, frosting over the muzzle, and silver where the years show first.
     # Under her chin the cream narrows to a fawn throat, with chestnut coming round the sides.
-    low = smooth(-84, -122, z)
-    under = smooth(-42, -66, z + 0.10 * x) * smooth(74 - 26 * low, 40 - 34 * low, x) * smooth(-25, 5, f)
-    c = mix(c, mix(np.broadcast_to(rgb("d8bda0"), p.shape), rgb("b08d70"), low), 0.90 * under)
+    # That runs on down her chest, narrower and browner, with no line where the head leaves off.
+    low, chest = smooth(-84, -150, z), smooth(-110, -250, z)
+    under = smooth(-42, -66, z + 0.10 * x) * smooth(74 - 22 * low, 40 - 34 * low, x) * smooth(-25, 5, f)
+    c = mix(c, mix(np.broadcast_to(rgb("d8bda0"), p.shape), rgb("b08d70"), low), (0.90 * (1 - 0.45 * chest)) * under)
     c = mix(c, rgb("ead9c4"), 0.75 * np.exp(-(x / 30) ** 2 - ((z + 74) / 12) ** 2) * face)
     c = mix(c, rgb("b59883"), 0.62 * np.exp(-((x - 66) / 20) ** 2 - ((z + 34) / 24) ** 2) * smooth(-10, 30, f))
     pad = smooth(1.28, 0.70, np.sqrt(((x - 20) / 31) ** 2 + ((z + 37) / 17) ** 2)) * smooth(44, 60, f)

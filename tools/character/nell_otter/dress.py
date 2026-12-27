@@ -29,11 +29,36 @@ def under(p, n):
     return mix(W.shirt_paint(p, n), wool, covered)
 
 
+def cuff(p):
+    """Her blouse's cuff, turned back once, showing below the wool at each wrist."""
+    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2] - 1.186
+    round_ = np.arctan2(z, y)
+    big = 0.0440 + 0.0013 * np.sin(round_ * 3 + 0.7) + 0.0008 * np.sin(round_ * 7 + x * 60) + 0.05 * (x - 0.55)
+    away = np.hypot(y * 1.04, z)
+    inner = np.maximum(np.abs(away - big) - 0.0016, np.abs(x - 0.530) - 0.0335)
+    fold = np.maximum(np.abs(away - big - 0.0034) - 0.0018, np.abs(x - 0.532) - 0.0320)
+    return -W.melt(-np.minimum(inner, fold), np.full_like(x, 0.02), 0.002)
+
+
+def cuff_paint(p, n):
+    x = np.abs(p[..., 0])
+    c = mix(np.broadcast_to(rgb("ecdcbf"), p.shape), rgb("d2bd9a"), 0.7 * smooth(0.4, 0.75, fbm(p * np.array([0.4, 1, 1], dtype=np.float32), 60)))
+    c = mix(c, rgb("a8926f"), 0.55 * np.exp(-((x - 0.5585) / 0.0009) ** 2) * (noise(p, 700) > 0.42))
+    return mix(c, rgb("8d6f52"), 0.75 * smooth(0.546, 0.530, x))
+
+
 def build():
     W.cardigan_paint, W.under_cardigan = paint, under
     # The wool keeps human Nell's count: any finer and thinning folds slivers over, dark slits in it.
     W.light = lambda o, count, *rest: light(o, {2600: 3400, 900: 1400}.get(count, count), *rest)
-    W.bake = lambda highs, low, name, wide, **how: bake(highs, low, "otter_cardigan", 3072, **how)
+
+    def with_cuffs(highs, low, name, wide, **how):
+        for s in (1, -1):
+            lo, hi = sorted((s * 0.490, s * 0.572))
+            made = W.fine("Cuff", cuff, (lo, -0.056, 1.130), (hi, 0.056, 1.242), 0.0012, cuff_paint)
+            highs, low = highs + [made], W.join([low, light(made, 1100)], "Cardigan")
+        return bake(highs, low, "otter_cardigan", 3072, **how)
+    W.bake = with_cuffs
     made = W.cardigan_top()
     # Under the arms the shirt is well inside, or a swinging arm pushes it through the wool.
     # Only there: lower down it has to stay right behind the cardigan's edge.
