@@ -205,6 +205,21 @@ The Cast browser keeps these apart, and so should you:
 | Pale gap between collar and neck | The neck stops short | Raise `neck` to 0.08 |
 | A dark blot under the chin, or holes in a scarf | Paint near the old chin misread | Tell the user; this is a tool fix, not a number |
 
+### Blinks that scowl, and mouths that tear (#1006)
+Look at a new face half shut, shut and speaking, close up. Then ask the numbers:
+
+```
+python tools/character/face_shapes.py check NAME [NAME ...]
+python tools/character/face_shapes.py mend NAME OUT.glb [--lash=MM --brow=MM]
+```
+
+- `check` finds a blink that drags the eyebrows down, a shape with points missing (Godot
+  ignores it without a word, which is why Vale never blinked) and a mouth's inside thrown forward.
+- `mend` writes a new file and never the one it read. It finds the lash and the brow in the paint.
+  Pale brows or a heavy lash can fool it: give both heights, in millimetres above the middle of
+  the eye (Vale needed 5 and 11, Fern 15 and 25).
+- **Numbers don't pass a face.** `check` has called a smeared lid sound: photograph it.
+
 ## Animating a character (#426)
 
 A new body clip for an approved character (the bell ringer pulling his rope, the fisherman mending nets) goes through `tools/character/clip.py`, the same way a body goes through `character.py`: a numbered candidate, checks, a sheet to look at, then approval. The step-by-step is the `animation-artist` skill. It is a sibling of `character.py` and uses its helpers (paths, hashing, `Stop`), because a clip belongs to an approved character and shares its store and its cast file.
