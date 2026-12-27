@@ -29,7 +29,8 @@ const DROP: float = 14.0
 
 var _aiming: bool = false
 var _held: float = 0.0
-var _had_food: bool = false
+# The slot whose item was in hand last frame, or -1 for none.
+var _food_slot: int = -1
 var _ring: MeshInstance3D = null
 var _dots: Array[MeshInstance3D] = []
 
@@ -172,15 +173,16 @@ func _knife_is_blocked() -> bool:
 			and is_instance_valid(_detector.focused) and _detector.tool_to_use() == null
 
 
+# Only when the slot in hand has run out: choosing an empty slot leaves it chosen (#1133).
 func _draw_knife_when_empty() -> void:
 	var bar: Toolbar = player.toolbar
-	if _had_food and bar.top() == null and bar.selected_tool() == null:
+	if _food_slot == bar.selected_index and bar.top() == null and bar.selected_tool() == null:
 		for i: int in Toolbar.SLOT_COUNT:
 			var tool: HandTool = bar.get_tool(i)
 			if tool != null and tool.element != null and tool.element.id == &"cut":
 				bar.select(i)
 				break
-	_had_food = bar.top() != null
+	_food_slot = bar.selected_index if bar.top() != null else -1
 
 
 func _hand() -> Vector3:
