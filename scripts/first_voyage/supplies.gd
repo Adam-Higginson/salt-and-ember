@@ -1,13 +1,18 @@
 extends Node3D
 ## Optional stops. All three work before the boat has been seen.
+signal acquired
+signal changed
+
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const FRUIT: Item = preload("res://data/items/blackberries.tres")
 const POT: Vector3 = Vector3(38.45, 1.6, 16.7)
 const BASKET: Vector3 = Vector3(32.0, 24.8, 100.8)
 
-signal acquired
-signal changed
+const DIRS: Array[StringName] = [&"move_left", &"move_up", &"move_right"]
+const SIDES: Array[Vector3] = [Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT]
+const ARROWS: Array[String] = ["←", "↑", "→"]
+const SURFACE: Vector3 = POT + Vector3.UP * 0.55
 
 var mixing: bool = false
 var _book: Logbook
@@ -18,18 +23,72 @@ var _slide: HookLine
 var _stick: MeshInstance3D
 var _comb: MeshInstance3D
 var _drops: Array[MeshInstance3D] = []
-var _strokes: int = 0
+var _scoop: int = -1
+var _folded: Array[int] = []
+var _pitch: StandardMaterial3D
+var _lumps: Array[MeshInstance3D] = []
+var _view: Camera3D = Camera3D.new()
+var _controls: int
+var _stroke: Tween
+var _green: BeeLine
+var _by_hive: bool = false
+var _folk: Array[Crewmate] = []
+var _nearby: Crewmate
+var _fruit: Node3D
 var _waiting_for_release: bool = false
 var _tom: Crewmate
 var _grapple: Grapple
 
 
 func _physics_process(_delta: float) -> void:
-	if _waiting_for_release and not Input.is_action_pressed("move_left") \
-			and not Input.is_action_pressed("move_right"):
+	if _comb == null or _notes.page.visible or _notes.lens != null:
+		return
+	if _waiting_for_release:
+		for action: StringName in [&"move_left", &"move_right", &"move_up", &"move_down"]:
+			if Input.is_action_pressed(action):
+				return
 		_waiting_for_release = false
 		mixing = false
-		_player.controls_enabled = true
+		_player.give_back_controls(_controls)
+	if not _player.controls_enabled:
+		return
+	var here: Vector3 = _player.global_position
+	if _nearby != null and here.distance_to(_nearby.global_position) > 6.0:
+		_nearby = null
+	if _nearby == null and absf(here.y - POT.y) < 2.0:
+		_nearby = _nearest(here, 4.5)
+		if _nearby != null:
+			_greet(_nearby)
+	var distance: float = here.distance_to(_green.global_position)
+	if distance < 6.0 and not _by_hive and _comb.visible:
+		_by_hive = true
+		_green.send_off()
+		_notes.tell("The green hive’s bees are flying over the brow.")
+	elif distance > 11.0:
+		_by_hive = false
+
+
+func _nearest(here: Vector3, reach: float) -> Crewmate:
+	var closest: Crewmate = null
+	for who: Crewmate in _folk:
+		var distance: float = who.global_position.distance_to(here)
+		if who.is_present() and distance < reach:
+			closest = who
+			reach = distance
+	return closest
+
+
+func _greet(who: Crewmate) -> void:
+	if who == _tom:
+		who.face_towards(_player.global_position)
+		who.head.say_now("Mind your sleeves." if "pitch" in _book.stores else
+				"Give me a hand with this pitch?")
+	elif who.name == &"Kit":
+		who.head.say_now("I can mend a net. For a boat, you want Tom’s pitch.")
+	elif who.name == &"Otis":
+		who.head.say_now("I saw bees carrying yellow dust over the ridge.")
+	else:
+		who.head.say_now("You’ll find Clem down at the fishing cove.")
 
 
 func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
@@ -43,7 +102,21 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	_tom.global_position = POT + Vector3(1.1, 0, -0.55)
 	_tom.face_towards(POT)
 	_tom.snap_turn()
-	_swarm = (world.get_node("AskTheBees") as AskTheBees).swarm
+	_folk.append(_tom)
+	for path: String in ["Neighbours/Kit", "Neighbours/Otis", "Landing/Vale", "Landing/Orrin"]:
+		_folk.append(world.get_node("Islanders/" + path) as Crewmate)
+	for who: Crewmate in _folk:
+		who.head.keeps_out_of_chatter = true
+	var bees: AskTheBees = world.get_node("AskTheBees") as AskTheBees
+	_swarm = bees.swarm
+	_green = bees.get_node("GreenLine") as BeeLine
+	_green.bustle = 1.0
+	_green.flying = 35
+	_green.bee_size = 0.21
+	_green.pollen = Color("ffbf37")
+	var heather: BeeLine = bees.get_node("YellowLine") as BeeLine
+	heather.bustle = 0.65
+	heather.bee_size = 0.17
 	# The prologue has its own thyme lesson and faint sequence.
 	for event: Signal in [_swarm.lifted, _swarm.stung]:
 		for link: Dictionary in event.get_connections():
@@ -54,15 +127,22 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	_slide = world.get_node("Launchers/Slides/ToTheHives") as HookLine
 	_slide.let_go.connect(_released)
 	_cylinder(POT + Vector3.UP * 0.26, 0.36, 0.52, Color("743f29"))
-	_cylinder(POT + Vector3.UP * 0.53, 0.315, 0.03, Color("301f24"))
-	_stick = _cylinder(POT + Vector3.UP * 0.81, 0.035, 0.76, Color("d19b59"))
-	_stick.rotation.z = 0.37
+	var pool: MeshInstance3D = _cylinder(SURFACE - Vector3.UP * 0.015, 0.315, 0.03,
+			Color("301f24"))
+	_pitch = pool.mesh.surface_get_material(0) as StandardMaterial3D
+	_stick = _cylinder(SURFACE, 0.028, 0.51, Color("d19b59"))
+	for side: Vector3 in SIDES:
+		_lumps.append(_cylinder(SURFACE + side * 0.22, 0.066, 0.07, Color("ffac36"), 7))
+	add_child(_view)
+	_view.global_position = SURFACE + Vector3(0, 1.28, 0.58)
+	_view.fov = 44.0
+	_view.look_at(SURFACE)
 	_comb = _cylinder(_swarm.global_position + Vector3(0.65, -0.3, 0), 0.21, 0.12, Color("ffba32"), 6)
 	_comb.rotation.x = 1.2
-	var fruit: Node3D = Smell.show_food(ItemInstance.new(FRUIT))
-	add_child(fruit)
-	fruit.global_position = BASKET
-	fruit.global_position.y = GroundSnap.height_at(world.get_node("Island/Terrain") as Terrain3D,
+	_fruit = Smell.show_food(ItemInstance.new(FRUIT))
+	add_child(_fruit)
+	_fruit.global_position = BASKET
+	_fruit.global_position.y = GroundSnap.height_at(world.get_node("Island/Terrain") as Terrain3D,
 			BASKET.x, BASKET.z) + 0.25
 	for t: float in [0.43, 0.52, 0.61]:
 		var drop: MeshInstance3D = _cylinder(_slide.point(t) + Vector3.DOWN * 0.35,
@@ -74,13 +154,29 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 func refresh() -> void:
 	_comb.visible = "wax" not in _book.stores
 	_swarm.guards = _comb.visible
+	_fruit.visible = _comb.visible and not _book.berries
+	_reset_pot()
 	for drop: MeshInstance3D in _drops:
 		drop.visible = "resin" not in _book.stores
 
 
+func _talk_to(here: Vector3) -> Crewmate:
+	var who: Crewmate = _nearest(here, 2.4)
+	if who == _tom and "pitch" not in _book.stores:
+		return null
+	return who if here.distance_to(POT) > 1.25 else null
+
+
+func _at_pot(here: Vector3) -> bool:
+	return here.distance_to(POT) < 2.7 or here.distance_to(_tom.global_position) < 2.4
+
+
 func prompt() -> String:
 	var here: Vector3 = _player.global_position
-	if here.distance_to(POT) < 2.7 and "pitch" not in _book.stores:
+	var who: Crewmate = _talk_to(here)
+	if who != null:
+		return "Talk to %s" % who.person.display_name
+	if _at_pot(here) and "pitch" not in _book.stores:
 		return "Mix a little pitch with Tom"
 	if here.distance_to(BASKET) < 2.6 and not _book.berries and _comb.visible:
 		return "Pick blackberries for the bees"
@@ -95,15 +191,21 @@ func prompt() -> String:
 
 func use() -> void:
 	var here: Vector3 = _player.global_position
-	if here.distance_to(POT) < 2.7:
+	if mixing or prompt().is_empty():
+		return
+	var who: Crewmate = _talk_to(here)
+	if who != null:
+		_greet(who)
+	elif _at_pot(here):
 		mixing = true
-		_player.controls_enabled = false
-		_strokes = 0
-		_player.camera_rig.look_along((POT - here).rotated(Vector3.UP, 0.64))
-		_notes.tell("")
-		_tom.head.say_now("Side to side, till it shines.")
+		_controls = _player.take_controls()
+		_player.hide()
+		_view.make_current()
+		_tom.head.hush(true)
+		_notes.tell("Scrape the amber lumps from the rim, then fold each one in.")
 	elif here.distance_to(BASKET) < 2.6 and not _book.berries:
 		_book.berries = true
+		_fruit.hide()
 		_notes.tell("A handful of sweet berries. The bees are just downhill.")
 		changed.emit()
 	elif here.distance_to(_swarm.global_position) < 4.5:
@@ -113,6 +215,8 @@ func use() -> void:
 			var lure: Vector3 = _swarm.global_position + Vector3(-1.8, -0.4, 0)
 			Smell.lay(self, lure, ItemInstance.new(FRUIT))
 			_book.berries = false
+			_fruit.show()
+			changed.emit()
 			_notes.tell("Give them a moment to find the juice.")
 		else:
 			_notes.tell("There’s a punnet just uphill.")
@@ -126,33 +230,80 @@ func use() -> void:
 		_grapple.fire_at(hook)
 
 
+func _reset_pot() -> void:
+	_scoop = -1
+	_folded.clear()
+	if _stroke != null:
+		_stroke.kill()
+	for lump: MeshInstance3D in _lumps:
+		lump.visible = "pitch" not in _book.stores
+		lump.scale = Vector3.ONE
+	_set_gloss()
+	_stick.global_position = SURFACE + Vector3(0, 0.18, 0.1)
+	_stick.rotation = Vector3(-0.52, 0, 0)
+
+
+func _set_gloss() -> void:
+	var amount: float = float(_folded.size()) / _lumps.size()
+	if "pitch" in _book.stores:
+		amount = 1.0
+	_pitch.albedo_color = Color("96512b").lerp(Color("241f2e"), amount)
+	_pitch.roughness = lerpf(0.95, 0.12, amount)
+
+
 func stir_prompt() -> String:
 	if _waiting_for_release:
 		return "Let go to walk"
-	return "Stir  %s    %d / 4     %s  Leave" % [InputGlyphs.name_of(_side()),
-			_strokes, InputGlyphs.name_of(&"interact")]
+	var task: String = "Fold in  ↓ %s" % InputGlyphs.name_of(&"move_down")
+	if _scoop < 0:
+		task = "Scrape"
+		for i: int in _lumps.size():
+			if i not in _folded:
+				task += "   %s %s" % [ARROWS[i], InputGlyphs.name_of(DIRS[i])]
+	return "%s       %s  Leave" % [task, InputGlyphs.name_of(&"interact")]
 
 
 func stir(event: InputEvent) -> void:
-	if _waiting_for_release:
+	if not mixing or _waiting_for_release:
 		return
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
 		_finish()
-	elif event.is_action_pressed(_side()):
-		_strokes += 1
-		var tilt: float = 0.48 if _strokes % 2 == 1 else -0.48
-		create_tween().tween_property(_stick, "rotation:z", tilt, 0.16)
-		if _strokes == 4:
-			_finish()
-			_gather("pitch")
+		return
+	if _scoop >= 0:
+		if event.is_action_pressed("move_down"):
+			_folded.append(_scoop)
+			_lumps[_scoop].hide()
+			_scoop = -1
+			_swing(Vector3.BACK)
+			_set_gloss()
+			if _folded.size() == DIRS.size():
+				_finish()
+				_gather("pitch")
+		return
+	for i: int in _lumps.size():
+		if i not in _folded and event.is_action_pressed(DIRS[i]):
+			_scoop = i
+			_swing(SIDES[i])
+			_lumps[i].scale.y = 1.7
+			return
 
 
-func _side() -> StringName:
-	return &"move_left" if _strokes % 2 == 0 else &"move_right"
+func _swing(side: Vector3) -> void:
+	if _stroke != null:
+		_stroke.kill()
+	_stroke = create_tween().set_parallel()
+	var tilt: Vector3 = Vector3(-side.z, 0, side.x) * 0.47
+	var target: Vector3 = SURFACE + side * 0.13 + Vector3.UP * 0.19
+	_stroke.tween_property(_stick, "rotation", tilt, 0.14)
+	_stroke.tween_property(_stick, "global_position", target, 0.14)
 
 
 func _finish() -> void:
 	_waiting_for_release = true
+	_player.show()
+	_player.camera_rig.camera.make_current()
+	_notes.tell("")
+	_reset_pot()
 
 
 func _released(_spot: Vector3) -> void:
