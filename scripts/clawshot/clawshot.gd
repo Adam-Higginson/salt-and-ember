@@ -12,6 +12,14 @@ extends Grapple
 signal took_hold(speed: float)
 signal left_chain(speed: float)
 
+## What it says when nothing would catch, by why.
+const WHY_NOT: Dictionary[ClawAim.Why, String] = {
+	ClawAim.Why.NONE: "",
+	ClawAim.Why.TOO_FAR: "Too far",
+	ClawAim.Why.TOO_NEAR: "Too close",
+	ClawAim.Why.BLOCKED: "Something's in the way",
+	ClawAim.Why.SKIDS: "Won't hold",
+}
 ## Sums a tick is split into, so a fast swing keeps its energy.
 const STEPS: int = 4
 ## How far you may drift past the chain's reach while the hook is on its way, in metres.
@@ -145,6 +153,37 @@ func _fire_second(caught: HookCatch) -> bool:
 		return false
 	_joins = is_aiming()
 	return super._fire_second(caught)
+
+
+# What the claw would do there, or why it wouldn't.
+func _prompt() -> String:
+	if aim == null or state == State.FISHING or state == State.HANGING and not is_aiming():
+		return super._prompt()
+	if aim is ClawPull.Catch:
+		return "Pull"
+	if aim.kind == HookCatch.Kind.MISS:
+		return WHY_NOT[(_finder as ClawAim).why]
+	return super._prompt()
+
+
+# The mark says it by its shape as well as its colour: whole where it holds you, broken
+# where it pulls, with a peak over it where you'd end up on top, and struck through where
+# it won't hold.
+func _show() -> void:
+	super._show()
+	if aim == null:
+		return
+	var why: ClawAim.Why = (_finder as ClawAim).why
+	var missed: bool = aim.kind == HookCatch.Kind.MISS
+	var pulls: bool = aim is ClawPull.Catch
+	if pulls:
+		_mark_look.set_shader_parameter(&"ember", TO_YOU)
+	_mark_look.set_shader_parameter(&"broken",
+			1.0 if pulls or missed and why == ClawAim.Why.TOO_FAR else 0.0)
+	_mark_look.set_shader_parameter(&"peak", 1.0 if not missed and not pulls \
+			and (aim.kind == HookCatch.Kind.LAND or aim.has_top) else 0.0)
+	_mark_look.set_shader_parameter(&"struck", 1.0 if missed \
+			and why in [ClawAim.Why.SKIDS, ClawAim.Why.BLOCKED] else 0.0)
 
 
 func _process(delta: float) -> void:

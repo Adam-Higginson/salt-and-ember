@@ -246,3 +246,37 @@ func test_two_claws_throw_you_through_the_gap() -> void:
 	Input.action_release(&"use_tool")
 	assert_float(_player.velocity.length()).is_between(6.0, _claw.feel.top_speed)
 	assert_bool(_claw.is_flying()).is_true()
+
+
+func _block_of(made_of: String, at: Vector3, size: Vector3) -> void:
+	var body: StaticBody3D = _block(made_of)
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	_beach.add_child(body)
+	body.global_position = at
+	await physics_ticks(_runner, 2)
+
+
+func _why_not_at(point: Vector3) -> ClawAim.Why:
+	var from: Vector3 = _player.global_position + Vector3(0, 2.2, 1.5)
+	var caught: HookCatch = _claw._finder.find(
+			Transform3D(Basis.looking_at(point - from), from))
+	var why: ClawAim.Why = (_claw._finder as ClawAim).why
+	assert_bool(caught.kind == HookCatch.Kind.MISS).is_equal(why != ClawAim.Why.NONE)
+	return why
+
+
+func test_it_says_why_nothing_would_catch() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	# Short, to keep inside the beach's edge.
+	_claw._finder.reach = 9.0
+	await _block_of("wood", here + Vector3(0, 8, -8), Vector3(8, 16, 1))
+	assert_int(_why_not_at(here + Vector3(0, 6, -8))).is_equal(ClawAim.Why.NONE)
+	await _block_of("wood", here + Vector3(13, 8, 0), Vector3(1, 30, 30))
+	assert_int(_why_not_at(here + Vector3(13, 6, 0))).is_equal(ClawAim.Why.TOO_FAR)
+	await _block_of("stone", here + Vector3(0, 3, 9), Vector3(12, 12, 1))
+	assert_int(_why_not_at(here + Vector3(0, 4, 9))).is_equal(ClawAim.Why.SKIDS)

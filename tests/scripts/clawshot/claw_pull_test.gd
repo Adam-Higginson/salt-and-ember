@@ -119,3 +119,12 @@ func test_walking_away_with_the_chain_steps_backwards_with_the_arm_out() -> void
 	await _until(func() -> bool: return not _claw.is_pulling_something())
 	await physics_ticks(_runner, 3)
 	assert_bool(_claw._character.backing).is_false()
+
+
+func test_a_barrel_is_marked_to_pull_and_not_to_hold() -> void:
+	await _start_claws()
+	var barrel: LooseThing = _barrel_at(_player.global_position + Vector3(0, 0, -6))
+	await physics_ticks(_runner, 30)
+	await _sight(barrel.global_position)
+	await _until(func() -> bool: return _claw.aim != null)
+	assert_str(_claw._prompt()).is_equal("Pull")

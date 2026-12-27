@@ -22,14 +22,14 @@ const CLIPS: Dictionary[Commotion.Kind, StringName] = {
 	Commotion.Kind.FLY_PAST: &"React_Wow",
 	Commotion.Kind.LANDING: &"React_Flinch",
 }
-## Those they only look at: no line, no noise, and nobody minds.
+## Those they only look at: no noise, and nobody minds.
 const LOOKS: Array[Commotion.Kind] = [Commotion.Kind.ALOFT, Commotion.Kind.HEARD]
 ## The file of what they say, and the name in it for lines anybody may say.
 const FILE: StringName = &"reactions"
 const ANYONE: StringName = &"anyone"
 ## The moments [code]anyone[/code] needs a line for, or some people stay mute.
 const SHARED_MOMENTS: Array[StringName] = [&"knife", &"thrown", &"struck", &"flypast",
-		&"cross_knife", &"cross_thrown", &"enough"]
+		&"cross_knife", &"cross_thrown", &"enough", &"heavy", &"cross_heavy", &"aloft", &"landing"]
 const SETTINGS: ReactionSettings = preload("res://data/reactions.tres")
 ## Above the feet, where their chest and head are, for what flies past.
 const CHEST: float = 1.2
@@ -285,8 +285,9 @@ func react(kind: Commotion.Kind, thing: Node3D, may_speak: bool) -> bool:
 		_hush_the_others()
 	# The one with the say is heard even while their line has to wait, so a
 	# second swing is never a silent one.
-	var noisy: bool = speaks or hit or kind == Commotion.Kind.LANDING or (may_speak and line_of != &"" and not head_only \
-			and not anybody_speaking(get_tree(), self))
+	var noisy: bool = not kind in LOOKS and (speaks or hit or kind == Commotion.Kind.LANDING \
+			or (may_speak and line_of != &"" and not head_only \
+			and not anybody_speaking(get_tree(), self)))
 	_claimed = speaks
 	# A thrown thing must be ducked now; otherwise the near ones are quickest.
 	var delay: float = 0.0
@@ -334,13 +335,13 @@ func _provoke(kind: Commotion.Kind, ducked: bool, heavy: bool) -> StringName:
 		Commotion.Kind.ALOFT:
 			_watch_until = _clock + settings.aloft_seconds
 			_next_aloft = _watch_until + settings.aloft_wait
-			return &""
+			return &"aloft"
 		Commotion.Kind.HEARD:
 			_next_heard = _clock + settings.heard_wait
 			return &""
 		Commotion.Kind.LANDING:
 			_next_bump = _clock + settings.body_wait * 2.0
-			return &""
+			return &"landing"
 	if kind == Commotion.Kind.FLY_PAST:
 		_next_flight = _clock + settings.fly_wait
 		_flights += 1.0
@@ -356,7 +357,6 @@ func _provoke(kind: Commotion.Kind, ducked: bool, heavy: bool) -> StringName:
 		return &"enough"
 	var cross: bool = _annoyance > 1.6
 	if heavy:
-		# Nobody has any words for these yet, so it's all face and noise.
 		return &"cross_heavy" if cross else &"heavy"
 	if kind == Commotion.Kind.KNIFE:
 		return &"cross_knife" if cross else &"knife"
@@ -394,7 +394,7 @@ func _start(kind: Commotion.Kind, thing: Node3D, moment: StringName, speaks: boo
 	_claimed = false
 	if speaks:
 		_say(moment)
-		if kind == Commotion.Kind.FLY_PAST and crewmate.head != null:
+		if kind in [Commotion.Kind.FLY_PAST, Commotion.Kind.ALOFT] and crewmate.head != null:
 			crewmate.head.bubble.reach = CALLING
 	if noisy:
 		var carry: Vector2 = FLYER_CARRY if kind == Commotion.Kind.FLY_PAST else NEAR_CARRY

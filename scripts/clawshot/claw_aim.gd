@@ -3,6 +3,20 @@ extends HookAim
 ## Aims a claw by what things are made of ([ClawMaterial]), with no targets placed by
 ## hand: any trunk, beam, eave or cracked rock face will do.
 
+## Why nothing would catch.
+enum Why {
+	## Nothing there at all, or something would catch.
+	NONE,
+	## It would catch if it were nearer.
+	TOO_FAR,
+	## Too near to be worth firing at.
+	TOO_NEAR,
+	## You can see it, but something is between it and your hand.
+	BLOCKED,
+	## The claw would skid off: smooth stone, plaster, bare earth.
+	SKIDS,
+}
+
 ## How steep rock must be for a claw to find a crack in it: the most its face may point up.
 const STEEP: float = 0.55
 ## Looking up at least this steeply, in degrees, you mean to climb.
@@ -15,14 +29,43 @@ const LEAN: float = 2.0
 ## edge can be and still be got over, in metres.
 const TOPS_IN: Array[float] = [0.45, 0.8, 1.2, 1.7]
 const TOP_ABOVE: float = 2.7
+## How far off it still says that something is too far, in metres.
+const SEES: float = 45.0
 
 ## How far up a face it will look past the rock beside your head, in metres. 0 is off.
 var climb_reach: float = 0.0
 ## Whether it looks for things to pull ([ClawPull]). Not while you hang from a chain.
 var pulls: bool = false
+## Why the last [method find] found nothing.
+var why: Why = Why.NONE
 
 
 func find(eye: Transform3D) -> HookCatch:
+	var caught: HookCatch = _best(eye)
+	why = _why_not(eye, caught) if caught.kind == HookCatch.Kind.MISS else Why.NONE
+	return caught
+
+
+func _why_not(eye: Transform3D, missed: HookCatch) -> Why:
+	if missed.is_too_far:
+		return Why.TOO_FAR
+	var way: Vector3 = -eye.basis.orthonormalized().z
+	var past: float = maxf(0.0, (_hand() - eye.origin).dot(way) - 0.2)
+	var hit: Dictionary = _ray(eye.origin + way * past, eye.origin + way * (past + SEES))
+	if hit.is_empty():
+		return Why.NONE
+	if not _is_a_hold(hit):
+		# Ground a long way off says nothing worth knowing.
+		var ground: Vector3 = hit["position"]
+		return Why.SKIDS if _hand().distance_to(ground) <= reach else Why.NONE
+	var point: Vector3 = hit["position"]
+	var far: float = _hand().distance_to(point)
+	if far > reach:
+		return Why.TOO_FAR
+	return Why.TOO_NEAR if far < NEAREST else Why.BLOCKED
+
+
+func _best(eye: Transform3D) -> HookCatch:
 	var caught: HookCatch = super.find(eye)
 	if pulls:
 		var loose: HookCatch = _pullable(eye, caught.kind == HookCatch.Kind.MISS)

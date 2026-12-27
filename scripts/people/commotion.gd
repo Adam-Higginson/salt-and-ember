@@ -63,11 +63,12 @@ static func flying(tree: SceneTree, at: Vector3, velocity: Vector3) -> void:
 static func aloft(tree: SceneTree, at: Vector3) -> void:
 	if _is_quiet(tree):
 		return
+	var spoken: bool = false
 	for node: Node in tree.get_nodes_in_group(Onlooker.GROUP):
 		var onlooker: Onlooker = node as Onlooker
 		if onlooker != null and not onlooker.keep_watching(at) \
 				and onlooker.notices(Kind.ALOFT, at, Vector3.ZERO, null):
-			onlooker.react(Kind.ALOFT, null, false)
+			spoken = onlooker.react(Kind.ALOFT, null, not spoken) or spoken
 
 
 ## The player has landed at [param at], having come down at [param velocity].

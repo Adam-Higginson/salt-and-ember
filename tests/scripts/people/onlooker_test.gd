@@ -388,7 +388,7 @@ func test_a_hard_landing_startles_whoever_is_beside_it() -> void:
 	await physics_ticks(_runner, START_TICKS)
 	assert_array(seen[near]).contains_exactly([Commotion.Kind.LANDING])
 	assert_array(seen[far]).is_empty()
-	assert_bool(Onlooker.of(near).is_speaking()).is_false()
+	assert_bool(Onlooker.of(near).is_speaking()).is_true()
 
 
 func test_a_noise_turns_heads_out_of_sight_but_not_every_time() -> void:
@@ -432,7 +432,8 @@ func test_a_barrel_rolling_at_them_is_no_waste_of_food() -> void:
 		Commotion.thrown(tree, Vector3(0, 0.4, 0), Vector3(0, 0, -7), barrel)
 		await physics_ticks(_runner, 5)
 		Commotion.struck(person, barrel)
-		assert_bool(Onlooker.of(person).is_speaking()).is_false()
+	assert_bool(Onlooker.of(person).is_speaking()).is_true()
+	assert_str(person.head.saying).not_contains("food")
 	# One start and one bump, however long it leans on them.
 	assert_array(seen[person]).contains_exactly(
 			[Commotion.Kind.NEAR_MISS, Commotion.Kind.STRUCK])
