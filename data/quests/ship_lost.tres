@@ -26,9 +26,9 @@ journal = "He wants a flame lit. One key, and two hatches it might fit."
 script = ExtResource("stage")
 id = &"fed"
 done_when = "ship_lantern_fed"
-hint_target = &"by_the_card"
+hint_target = &"by_the_furnace"
 nudge = &"nudge_fed"
-objective = "Find something that will bring the lantern round."
+objective = "Make the lantern something to eat."
 journal = "He gave the stove all he had. He's hungry, he says."
 
 [sub_resource type="Resource" id="Window"]

@@ -73,38 +73,36 @@ lantern: Don't go up there. Not without a light.
 
 ~ card
 lantern: "For the lamp, when he's low." ...They had one like me?
-lantern: "Tomato and onion, in the water. When it's soup, the chilli. Don't be shy with it."
+lantern: "Tomato, onion and red chilli. Don't be shy with it."
 
 ~ scorched_bowl
 lantern: That one's burnt black all round the rim. Somebody ate out of it with fire.
 
-~ tasting
+# The lid comes off: one for each dish there is.
+~ made_tomato_soup
 lantern: What does it taste like? Food?
 
-~ smells
+~ made_spicy_tomato_soup
 lantern: That smells red. Can something smell red?
+
+~ made_dragon_soup
+lantern: I can feel that from here. I can *feel* it.
+
+~ made_chilli_water
+lantern: It's only hot. I don't mind only hot.
+
+~ made_onion_broth
+lantern: My eyes have gone funny. Are they meant to?
 
 ~ resting
 lantern: ...I'm still here. I'm only resting.
 
-# The pot, when nothing's happening in it.
-~ pot_spoilt
-lantern: I don't think that's going to be soup. There's a bucket by the stove.
+# The pot, when it's waiting for you.
+~ pot_wants_lid
+lantern: Does the lid go on now?
 
-~ pot_wants_what
-lantern: Is that how it goes? Somebody here must have written it down.
-
-~ pot_wants_water
-lantern: The card said water.
-
-~ pot_wants_tomato
-lantern: The card said tomato. And onion.
-
-~ pot_wants_onion
-lantern: The card said onion, too.
-
-~ pot_wants_cutting
-lantern: I don't think it goes in whole.
+~ pot_is_ready
+lantern: Is it ready? Is it... could I have some?
 
 # If you're at a loss: two ways of saying each, by the part of the quest you're in.
 ~ nudge_aboard_1 [on nudge_aboard]
@@ -120,23 +118,13 @@ lantern: One key. I've seen two hatches.
 lantern: He said a flame. There'll be a stove, won't there? Down below.
 
 ~ nudge_fed_1 [on nudge_fed]
-? not ship_soup_card_read
-lantern: There's something pinned to that post. By the stairs.
-? ship_soup_card_read
-lantern: ...It smells of onions down here. Or is that me hoping?
+lantern: There's a pot on the stove. And somebody's left some food by it.
 
 ~ nudge_fed_2 [on nudge_fed]
 ? not ship_soup_card_read
-lantern: Whoever cooked here... did they leave anything? A note?
+lantern: There's a card on the wall, under those plates. But put anything in. I'm not fussy.
 ? ship_soup_card_read
-lantern: ...Red. It said red.
-
-# Instead of the two above, once you've read the card and have no onion.
-~ nudge_onion_1 [on nudge_fed]
-lantern: Onions. There's a heap of them, just along from the chopping board.
-
-~ nudge_onion_2 [on nudge_fed]
-lantern: That basket swinging over there. It's full of onions.
+lantern: Could you put something in that pot? Anything. I'm not fussy.
 
 ~ nudge_window_1 [on nudge_window]
 lantern: Come up here! By the glass!

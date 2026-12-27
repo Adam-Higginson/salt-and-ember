@@ -28,6 +28,8 @@ const GROUP: StringName = &"supper_tables"
 @export var eat_seconds: float = 2.5
 ## The dish that brings him back when he's low: the old book's remedy.
 @export var remedy: Item
+## Whether any dish does it, and not only [member remedy].
+@export var anything_mends: bool = false
 ## The cutscene the remedy plays: a file in [code]data/dialogue[/code]. It
 ## clears his low flag.
 @export_custom(PROPERTY_HINT_NONE, "story:cutscene")
@@ -148,7 +150,7 @@ func call_to_supper(player: Player3D) -> bool:
 		return false
 	var amount: float = warmth_of(food)
 	if _is_low():
-		if remedy != null and food.item.id == remedy.id:
+		if anything_mends or remedy != null and food.item.id == remedy.id:
 			_mend(player, spirit, food, amount)
 		else:
 			_eat_sadly(player, spirit, food)

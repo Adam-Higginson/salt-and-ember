@@ -40,10 +40,6 @@ const CABIN: AABB = AABB(Vector3(-4.3, 6.4, 6.27), Vector3(8.6, 3.0, 5.6))
 const GALLEY: AABB = AABB(Vector3(-7.0, 0.0, -1.1), Vector3(14.0, 6.4, 13.5))
 ## How far he leans to drink, in radians.
 const SIP_LEAN: float = -0.32
-## What goes in the soup before the chilli, whole or cut, and what it's cooked in.
-const SOUP: Array[StringName] = [&"tomato", &"diced_tomato", &"onion", &"chopped_onion"]
-const ONIONS: Array[StringName] = [&"onion", &"chopped_onion"]
-const WET: Array[StringName] = [&"rainwater", &"boiling_water"]
 ## How long the soup takes to bring him round, in seconds.
 const COMES_ROUND: float = 1.9
 ## How far above the table he gives out, in metres.
@@ -62,12 +58,9 @@ const HIP: Vector3 = Vector3(0.44, 0.85, 0.2)
 const FIREWOOD: StringName = &"firewood"
 ## Said as often as they're needed. Everything else is said once.
 const AGAIN: Array[StringName] = [&"go_back", &"locked", &"fog_at_the_hatch",
-		&"nothing_to_burn", &"pot_spoilt", &"pot_wants_water", &"pot_wants_tomato",
-		&"pot_wants_onion", &"pot_wants_cutting", &"pot_wants_what",
+		&"nothing_to_burn", &"pot_wants_lid", &"pot_is_ready",
 		&"adrift_left", &"adrift_right", &"adrift_idle", &"adrift_call"]
-## How long a pot can sit with nothing happening in it before he says so, in
-## seconds: full, and with room for more.
-const FULL_STALL: float = 3.0
+## How long the pot can wait for you before he says so, in seconds.
 const STALL: float = 14.0
 ## How long a line waits for a quiet moment before it's too late to say.
 const STALE: float = 9.0
@@ -85,8 +78,8 @@ const STALE: float = 9.0
 @export var boat: Rowboat
 ## Where you cling to the boat.
 @export var clinging_at: Marker3D
-@export var hob: Hob
-@export var chopping_board: Counter3D
+## The pot on the stove, and the food beside it.
+@export var pot: SoupPot
 @export var supper: SupperTable
 @export var furnace: Interactable3D
 @export var lamp_reach: Interactable3D
@@ -219,7 +212,8 @@ func _ready() -> void:
 		var point: InteractionPoint = node as InteractionPoint
 		if point != null:
 			point.used.connect(_on_looked)
-	hob.slot.food_made.connect(_on_food_made)
+	pot.dropped_in.connect(_on_dropped_in)
+	pot.revealed.connect(_on_revealed)
 	supper.shared.connect(_on_shared)
 	guide.nudged.connect(_on_nudged)
 	boat.controls_enabled = false
@@ -309,8 +303,7 @@ func stand() -> void:
 	_spirit.low_warmth = 0.12 if _is(FURNACE) else 0.26
 	_spirit.warmth = 1.0 if fed else _spirit.low_warmth
 	relit.hearth = 1.0 if _is(FURNACE) else 0.0
-	hob.lit = _is(FURNACE)
-	# Once it burns, what you want at the stove is the pan.
+	# Once it burns, what you want at the stove is the pot.
 	furnace.enabled = not _is(FURNACE)
 	log_in_the_grate.visible = _is(LAID)
 	blanket_on_him.visible = _is(BLANKET_ON)
@@ -632,7 +625,7 @@ func _say(section: StringName) -> void:
 
 
 func _hands_busy() -> bool:
-	return (hob.get_node(^"HandCooking") as HandCooking).busy
+	return pot.busy
 
 
 func _say_what_waited() -> void:
@@ -659,33 +652,7 @@ func _say_what_waited() -> void:
 func _on_nudged(_quest: Quest, moment: StringName) -> void:
 	if _spirit.is_low():
 		_nudges[moment] = _nudges.get(moment, 0) + 1
-		# Once you have the recipe and no onion, where to find one is the useful thing.
-		var said: StringName = moment
-		if moment == &"nudge_fed" and _is(CARD) and needs_onion():
-			said = &"nudge_onion"
-		_say(StringName("%s_%d" % [said, 2 - _nudges[moment] % 2]))
-
-
-## Whether there's no onion yet: none on you, on the board or in the pot, and no
-## soup made with one.
-func needs_onion() -> bool:
-	for id: StringName in ONIONS:
-		if player.toolbar.has_item(id):
-			return false
-	var found: Array[StringName] = []
-	# The board is a vessel too, and so is a pot or bowl you're carrying: an onion in one is
-	# in its contents.
-	var places: Array[ItemInstance] = player.toolbar.get_items()
-	places.append_array([chopping_board.slot.get_item(), hob.slot.get_item()])
-	for held: ItemInstance in places:
-		if held == null:
-			continue
-		found.append(held.item.id)
-		if held.is_vessel():
-			for food: ItemInstance in held.contents.get_contents():
-				found.append(food.item.id)
-	return not found.any(func(id: StringName) -> bool:
-			return id in ONIONS or id == &"tomato_soup" or id == &"spicy_tomato_soup")
+		_say(StringName("%s_%d" % [moment, 2 - _nudges[moment] % 2]))
 
 
 # ------------------------------------------------------------- the captain
@@ -741,10 +708,13 @@ func _is_fallen() -> bool:
 
 # ------------------------------------------------------------- the soup
 
-# A pot with nothing happening in it: he says what's missing, or that it's past
-# saving. Only what the card says, and only once you've read it.
+# Something in the pot and no lid, or soup and nobody's fetched it: he says so.
 func _mind_the_pot(delta: float) -> void:
-	var wants: StringName = what_the_pot_wants(hob.slot.get_item(), _is(CARD))
+	var wants: StringName = &""
+	if pot.wants_lid():
+		wants = &"pot_wants_lid"
+	elif pot.is_ready():
+		wants = &"pot_is_ready"
 	if wants != _pot_wanted:
 		_pot_wanted = wants
 		_stalled = 0.0
@@ -752,49 +722,32 @@ func _mind_the_pot(delta: float) -> void:
 		return
 	var before: float = _stalled
 	_stalled += delta
-	var after: float = FULL_STALL if wants == &"pot_spoilt" else STALL
-	if before < after and _stalled >= after:
+	if before < STALL and _stalled >= STALL:
 		_say(wants)
-	elif _stalled > after + 40.0:
+	elif _stalled > STALL + 40.0:
 		_stalled = 0.0
 
 
-## What to say about [param pot] when nothing is happening in it: a section of the
-## talk file, or "" if it's empty, cooking or soup already.
-static func what_the_pot_wants(pot: ItemInstance, knows_how: bool) -> StringName:
-	if pot == null or not pot.is_vessel():
-		return &""
-	var inside: Array[StringName] = []
-	for food: ItemInstance in pot.contents.get_contents():
-		inside.append(food.item.id)
-	if inside.is_empty() or not pot.contents.get_active_reactions().is_empty() \
-			or &"tomato_soup" in inside or &"spicy_tomato_soup" in inside:
-		return &""
-	var dry: Array[StringName] = inside.filter(func(id: StringName) -> bool: return id not in WET)
-	if pot.contents.room() <= 0 or dry.any(func(id: StringName) -> bool:
-			return id not in SOUP or dry.count(id) > 1) or inside.size() - dry.size() > 1:
-		return &"pot_spoilt"
-	if not knows_how:
-		return &"pot_wants_what"
-	if &"tomato" in inside or &"onion" in inside:
-		return &"pot_wants_cutting"
-	if &"boiling_water" not in inside and &"rainwater" not in inside:
-		return &"pot_wants_water"
-	return &"pot_wants_onion" if &"diced_tomato" in inside else &"pot_wants_tomato"
+# He can't help it: he leans at a tomato, breathes in an onion, and flares at a chilli.
+func _on_dropped_in(food: StringName) -> void:
+	_stalled = 0.0
+	match food:
+		&"tomato":
+			_spirit.act(&"Nod")
+		&"onion":
+			_spirit.act(&"Breathe_In")
+		&"chilli":
+			_spirit.act(&"Start")
 
 
-func _on_food_made(food: ItemInstance) -> void:
-	match food.item.id:
-		&"tomato_soup":
-			Game.dialogue.set_flag(MADE_SOUP)
-			_say(&"tasting")
-		&"spicy_tomato_soup":
-			_say(&"smells")
+func _on_revealed(dish: Item) -> void:
+	if dish.id == LampSoup.TOMATO_SOUP:
+		Game.dialogue.set_flag(MADE_SOUP)
+	_say(StringName("made_%s" % dish.id))
 
 
 func _on_shared(food: ItemInstance, _warmth: float) -> void:
-	if food.item.id == &"spicy_tomato_soup":
-		_cooked = Crafts.share_of_stars(food.quality)
+	_cooked = Crafts.share_of_stars(food.quality)
 
 
 # ------------------------------------------------------------- the window
@@ -1026,7 +979,6 @@ func _on_flag(flag: StringName, value: int) -> void:
 
 
 func _catch() -> void:
-	hob.lit = true
 	furnace.enabled = false
 	sounds.play_at(&"stove_catch", furnace.global_position)
 	var up: Tween = create_tween()
@@ -1069,6 +1021,7 @@ func _set_edges() -> void:
 		edge.thickness = 1.0 if _is(SPENT) and not _is(SEEN) else 0.0
 	# There's nobody at the table to set a place for until he's on the hook.
 	(supper.get_node(^"Reach") as Interactable3D).enabled = _is(FAMISHED)
+	pot.open = _is(FAMISHED) and not _is(FED)
 
 
 # ------------------------------------------------------------- the rest
