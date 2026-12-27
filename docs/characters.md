@@ -215,7 +215,7 @@ python tools/character/face_shapes.py mend NAME OUT.glb [--lash=MM --brow=MM]
 
 - `check` finds a blink that drags the eyebrows down, a shape with points missing (Godot
   ignores it without a word, which is why Vale never blinked) and a mouth's inside thrown forward.
-- `mend` writes a new file and never the one it read. It finds the lash and the brow in the paint.
+- `mend` refuses a file that is already there, under any name. It finds the lash and the brow in the paint.
   Pale brows or a heavy lash can fool it: give both heights, in millimetres above the middle of
   the eye (Vale needed 5 and 11, Fern 15 and 25).
 - **Numbers don't pass a face.** `check` has called a smeared lid sound: photograph it.

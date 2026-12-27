@@ -3,7 +3,8 @@
     py tools/character/face_shapes.py check NAME [NAME ...]
     py tools/character/face_shapes.py mend NAME OUT.glb [--lash=MM --brow=MM]
 
-NAME is a file in data/characters/cast. `mend` never writes over the model it read.
+NAME is a file in data/characters/cast. `mend` only ever writes a new file:
+the art is hardlinked between worktrees, so a file that exists may be the approved one.
 - A shape with fewer points than the face it belongs to is ignored by Godot, so nothing moves:
   the points missing are given the movement of the points they stand on.
 - A lid that pulls the eyebrow down with it makes a scowl of every blink: the pull now fades
@@ -27,6 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 KINDS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 BLINK = "Fcl_EYE_Close"
+MOUTH = "Fcl_MTH_"
 # Millimetres: skin kept with the lid above the lash, clear of the brow below it, and how far
 # a brow may ride down with a blink before it reads as a scowl.
 WITH_THE_LID, UNDER_THE_BROW, TOO_FAR = 2.0, 1.0, 3.0
@@ -75,7 +77,7 @@ class Glb:
         self.json["buffers"][0]["byteLength"] = len(self.bytes)
         head = json.dumps(self.json, separators=(",", ":")).encode()
         head += b" " * (-len(head) % 4)
-        with open(path, "wb") as f:
+        with open(path, "xb") as f:
             f.write(struct.pack("<5I", 0x46546C67, 2, 28 + len(head) + len(self.bytes), len(head), 0x4E4F534A) + head)
             f.write(struct.pack("<2I", len(self.bytes), 0x004E4942) + bytes(self.bytes))
 
@@ -203,7 +205,7 @@ def faults(name):
             rows = glb.read(target["POSITION"])
             if len(rows) != count:
                 said.append("%s has %d points for a face of %d: Godot ignores it" % (called, len(rows), count))
-            if called == "Fcl_MTH_A" and count < 1000 and np.linalg.norm(rows, axis=1).max() > THROWN:
+            if called.startswith(MOUTH) and count < 1000 and np.linalg.norm(rows, axis=1).max() > THROWN:
                 said.append("%s throws part of the mouth %d mm" % (called, 1000 * np.linalg.norm(rows, axis=1).max()))
             if called == BLINK and count > 1000 and len(eyes) == 2:
                 drag = lids(points, glb.paint(primitive), eyes, fill(rows, points))[1]
@@ -214,8 +216,8 @@ def faults(name):
 
 def mend(name, out, given=None):
     path, eyes = person(name)
-    if os.path.abspath(out) == os.path.abspath(path):
-        raise SystemExit("face_shapes: write to a new file, not over %s" % path)
+    if os.path.lexists(out):
+        raise SystemExit("face_shapes: %s is there already: give a new file" % out)
     glb = Glb(path)
     for index, (primitive, names) in enumerate(glb.shaped()):
         points = glb.read(primitive["attributes"]["POSITION"])
@@ -231,12 +233,15 @@ def mend(name, out, given=None):
                 if called == BLINK and index == 0:
                     rows = rows * keep[:, None]
                 target[part] = glb.add(rows)
-        speak = primitive["targets"][names.index("Fcl_MTH_A")]
-        moved = glb.read(speak["POSITION"])
-        if index and np.linalg.norm(moved, axis=1).max() > THROWN:
+        moves = [(target, glb.read(target["POSITION"])) for called, target in zip(names, primitive["targets"])
+                 if called.startswith(MOUTH)]
+        thrown = [m for m in moves if np.linalg.norm(m[1], axis=1).max() > THROWN]
+        if index and thrown:
             primitive["attributes"]["POSITION"] = glb.add(lay_mouth(points, face))
-            moved[:, 2] = FORWARD
-            speak["POSITION"] = glb.add(moved)
+            # Every shape that made up for the wrong depth would now overshoot by as much.
+            for target, moved in thrown:
+                moved[:, 2] = FORWARD
+                target["POSITION"] = glb.add(moved)
         face = points if index == 0 else face
     glb.save(out)
 

@@ -57,9 +57,10 @@ def head(drag=True, short=0, thrown=False):
     glb.json["accessors"].append({"bufferView": 1, "componentType": 5126, "type": "VEC2", "count": len(uv)})
     keep = len(face) - short
     for points, shut, said in ((face, blink[:keep], speak[:keep]), (lips, np.zeros_like(lips), gape)):
-        glb.json["meshes"].append({"extras": {"targetNames": [F.BLINK, "Fcl_MTH_A"]}, "primitives": [{
+        glb.json["meshes"].append({"extras": {"targetNames": [F.BLINK, "Fcl_MTH_A", "Fcl_MTH_O"]}, "primitives": [{
             "attributes": {"POSITION": glb.add(points), "TEXCOORD_0": 0}, "material": 0,
-            "targets": [{"POSITION": glb.add(shut)}, {"POSITION": glb.add(said)}]}]})
+            "targets": [{"POSITION": glb.add(shut)}, {"POSITION": glb.add(said)},
+                        {"POSITION": glb.add(said * [1.0, 0.5, 1.0])}]}]})
     return glb
 
 
@@ -75,7 +76,8 @@ class FaceShapes(unittest.TestCase):
             return F.faults("somebody")
 
     def mended(self, glb, given=None):
-        glb.save(self.path)
+        if not os.path.exists(self.path):
+            glb.save(self.path)
         with mock.patch.object(F, "person", lambda name: (self.path, EYES)):
             F.mend("somebody", self.out, given)
         return F.Glb(self.out)
@@ -133,6 +135,9 @@ class FaceShapes(unittest.TestCase):
         behind = surface(rest[:, 0]) - rest[:, 2]
         self.assertGreater(behind.min(), 0.0)
         self.assertLess(behind.max(), 6.0)
+        # Every speaking shape, not only the one the game talks with.
+        for target in inside["targets"]:
+            self.assertLessEqual(mended.read(target["POSITION"])[:, 2].max(), F.FORWARD + 1e-6)
         self.assertEqual(self.faults(self.out), [])
 
     def test_heights_given_by_hand_are_used(self):
@@ -144,6 +149,17 @@ class FaceShapes(unittest.TestCase):
         with mock.patch.object(F, "person", lambda name: (self.path, EYES)):
             with self.assertRaises(SystemExit):
                 F.mend("somebody", self.path)
+
+    def test_it_will_not_write_over_the_model_by_another_name(self):
+        head().save(self.path)
+        with open(self.path, "rb") as f:
+            before = f.read()
+        os.link(self.path, self.out)
+        with mock.patch.object(F, "person", lambda name: (self.path, EYES)):
+            with self.assertRaises(SystemExit):
+                F.mend("somebody", self.out)
+        with open(self.path, "rb") as f:
+            self.assertEqual(f.read(), before)
 
 
 if __name__ == "__main__":
