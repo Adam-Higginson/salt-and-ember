@@ -61,6 +61,23 @@ func test_you_both_go_into_the_sea_together_and_then_you_swim() -> void:
 	assert_bool(_beat.prompt.is_prompting).is_true()
 
 
+func test_a_slow_reader_outlasts_the_sounds_and_still_goes_on() -> void:
+	_start()
+	var left: int = 0
+	for tick: int in 6000:
+		if _beat.beat == IntoTheGrave.Beat.CAPSIZE:
+			break
+		# Every sound is over long before the line under it is read.
+		for sound: AudioStreamPlayer in _beat._sounds.duplicate():
+			sound.finished.emit()
+		left = maxi(left, _beat._sounds.size())
+		_carry_on()
+		await physics_ticks(_runner, 1)
+
+	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.CAPSIZE)
+	assert_int(left).is_equal(0)
+
+
 func test_skipping_while_you_are_out_of_sight_gives_you_back() -> void:
 	_start()
 	var parts: Array[Node] = _beat.get_node(^"You").find_children("*", "VisualInstance3D", true, false)
