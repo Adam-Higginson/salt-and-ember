@@ -24,6 +24,8 @@ const LEAF_SIZE: Vector2 = Vector2(1.0, 2.1)
 @export var steps: PackedVector2Array = PackedVector2Array()
 ## The colour the planks are painted.
 @export var paint: Color = Color.WHITE
+## How far in front of the wall the room is drawn, to cover what sticks out of the painted door.
+@export var proud: float = 0.012
 ## A house with a door of its own, from the world.
 @export var facade: String = ""
 ## Where the recorded latch is, if the art is here.
@@ -58,7 +60,7 @@ func _ready() -> void:
 	_room.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_look.set_shader_parameter(&"opening", opening)
 	add_child(_room)
-	_room.position = Vector3(0.0, opening.y * 0.5, 0.012)
+	_room.position = Vector3(0.0, opening.y * 0.5, proud)
 	# Firelight on the step, for as long as the door is open.
 	_spill = OmniLight3D.new()
 	_spill.light_color = Color(1.0, 0.62, 0.3)
@@ -70,7 +72,7 @@ func _ready() -> void:
 	_spill.position = Vector3(0.0, opening.y * 0.45, 0.45)
 	_leaf = LEAF.instantiate() as Node3D
 	add_child(_leaf)
-	_leaf.position = Vector3(-opening.x * 0.5, 0.0, 0.05)
+	_leaf.position = Vector3(-opening.x * 0.5, 0.0, proud + 0.038)
 	_leaf.scale = Vector3(opening.x / LEAF_SIZE.x, opening.y / LEAF_SIZE.y, 1.0)
 	if paint != Color.WHITE:
 		_paint_planks()
@@ -169,15 +171,18 @@ func _turn(wide: bool) -> void:
 
 
 func _paint_planks() -> void:
-	for i: int in range(1, 5):
-		var plank: MeshInstance3D = _leaf.get_node_or_null("Plank%d" % i) as MeshInstance3D
-		if plank == null:
+	for node: Node in _leaf.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		if _leaf.get_node(^"Ring").is_ancestor_of(part) \
+				or _leaf.get_node(^"RingPlate").is_ancestor_of(part) or part.mesh == null:
 			continue
-		var wood: StandardMaterial3D = plank.material_override as StandardMaterial3D
-		if wood != null:
-			wood = wood.duplicate() as StandardMaterial3D
-			wood.albedo_color = paint
-			plank.material_override = wood
+		for i: int in part.mesh.get_surface_count():
+			var wood: BaseMaterial3D = part.get_active_material(i) as BaseMaterial3D
+			if wood != null:
+				wood = wood.duplicate() as BaseMaterial3D
+				wood.albedo_color *= paint
+				part.material_override = null
+				part.set_surface_override_material(i, wood)
 
 
 # The stone steps are only a picture on the model, with the ground well below. This is what

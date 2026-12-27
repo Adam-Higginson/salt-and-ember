@@ -51,12 +51,13 @@ steps = PackedVector2Array(0.42, 0, 0.9, -0.27, 1.3, -0.55, 1.6, -0.7)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
 
 [node name="Jetty" type="Node3D" parent="Doors"]
-transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 41.900, 2.170, 21.425)
+transform = Transform3D(-1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, -1.0000, 41.840, 2.170, 21.425)
 script = ExtResource("3")
-opening = Vector2(0.86, 1.78)
+opening = Vector2(0.98, 1.78)
 steps = PackedVector2Array(0.75, 0, 1.2, -0.22, 1.55, -0.45, 1.85, -0.57)
 latch = "res://assets/third_party/elevenlabs/wood_gate/latch.ogg"
-paint = Color(0.62, 0.85, 0.72, 1)
+paint = Color(0.3, 0.8, 0.5, 1)
+proud = 0.09
 
 [node name="Clem" type="Node3D" parent="." node_paths=PackedStringArray("door")]
 script = ExtResource("1")
