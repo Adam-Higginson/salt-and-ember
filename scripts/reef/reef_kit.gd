@@ -1,7 +1,7 @@
 class_name ReefKit
 extends RefCounted
 ## The reef's own pieces (#1143): the models in assets/placeholder/reef and what they're painted
-## with. Everything in the reef shares these three materials.
+## with. Everything in the reef shares one shader and a handful of materials.
 
 const FOLDER: String = "res://assets/placeholder/reef/%s.glb"
 const SHADER: Shader = preload("res://shaders/reef/reef_kit.gdshader")
@@ -32,11 +32,12 @@ static func mesh(piece: String) -> Mesh:
 
 
 static func paint(piece: String) -> ShaderMaterial:
-	var kind: String = piece if SWAYS.has(piece) else "stone"
+	var kind: String = piece if SWAYS.has(piece) else ("rock" if piece.begins_with("rock_") else "stone")
 	if not _paints.has(kind):
 		var made: ShaderMaterial = ShaderMaterial.new()
 		made.shader = SHADER
 		made.set_shader_parameter(&"brush", _brush())
+		made.set_shader_parameter(&"rock", 1.0 if kind == "rock" else 0.0)
 		if SWAYS.has(piece):
 			made.set_shader_parameter(&"sway", SWAYS[piece])
 			made.set_shader_parameter(&"lets_light_through", 0.55)

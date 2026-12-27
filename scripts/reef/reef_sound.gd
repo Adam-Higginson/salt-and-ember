@@ -81,6 +81,7 @@ func _ready() -> void:
 	_falls.stream = _looped(OWN + "falls_below.ogg")
 	_falls.unit_size = 6.0
 	_falls.max_distance = FALLS_CARRY
+	_falls.max_db = -6.0
 	_falls.attenuation_filter_cutoff_hz = 20500.0
 	_falls.position = FALLS
 	add_child(_falls)
@@ -102,8 +103,10 @@ func _ready() -> void:
 		swimmer.came_ashore.connect(_came_ashore)
 		swimmer.breath_spent.connect(func() -> void: play(GRAVE + "breath_out.ogg", -12.0))
 	if life != null:
-		life.joined.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -18.0))
-		life.beckoned.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -14.0))
+		life.joined.connect(func(_at: Vector3) -> void:
+			play(OWN + "shimmer.wav", -18.0, 1.0, 0.0))
+		life.beckoned.connect(func(_at: Vector3) -> void:
+			play(OWN + "shimmer.wav", -14.0, 1.0, 0.0))
 	if garden != null:
 		garden.lantern_woke.connect(func(_at: Vector3) -> void:
 			play(OWN + "lantern_wake.wav", -11.0, 1.0, 0.0))
@@ -160,7 +163,7 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
 	# The deep empties out: its groan is all that's left in it.
 	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
-	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -15.0)
+	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -6.0)
 	_set_layer(_abyss, wet * deep, -13.0)
 	_set_layer(_thin, short * short, -36.0)
 	_heart(delta, short)

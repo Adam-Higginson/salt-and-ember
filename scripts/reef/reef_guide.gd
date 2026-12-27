@@ -10,11 +10,13 @@ const FLOATS_FIRST: float = 2.0
 const SHOWN_SECONDS: float = 9.0
 ## How soon after one lesson the next may come, in seconds.
 const BETWEEN: float = 6.0
+const TIMES: int = 3
 
 var swimmer: ReefSwimmer
 var hud: Hud3D
 
 var _learnt: Dictionary[Lesson, bool] = {}
+var _times: Dictionary[Lesson, int] = {}
 var _lesson: Lesson = Lesson.NONE
 var _shown: float = 0.0
 var _waited: float = 0.0
@@ -46,8 +48,9 @@ func step(delta: float) -> void:
 	_waited = _waited + delta if now != Lesson.NONE else 0.0
 	if _lesson != Lesson.NONE:
 		_shown += delta
-		if _lesson != now and _shown > 1.5 or swimmer.state == ReefSwimmer.State.CLIMB or _shown > SHOWN_SECONDS:
-			_learn(_lesson)
+		if _shown > SHOWN_SECONDS or (_lesson != now and _shown > 1.5) \
+				or swimmer.state == ReefSwimmer.State.CLIMB:
+			_put_by(_lesson)
 	elif now != Lesson.NONE and _waited > FLOATS_FIRST and _rest <= 0.0:
 		_lesson = now
 		_shown = 0.0
@@ -90,6 +93,17 @@ func _wanted() -> Lesson:
 		if not _learnt.has(Lesson.KICK):
 			return Lesson.KICK
 	return Lesson.NONE
+
+
+# Shown, and not done yet: it comes back after a rest, [constant TIMES] times in all.
+func _put_by(lesson: Lesson) -> void:
+	_times[lesson] = _times.get(lesson, 0) + 1
+	if _times[lesson] >= TIMES:
+		_learn(lesson)
+		return
+	_lesson = Lesson.NONE
+	_waited = 0.0
+	_rest = BETWEEN * 3.0
 
 
 func _learn(lesson: Lesson) -> void:

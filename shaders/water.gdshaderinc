@@ -831,10 +831,12 @@ void fragment() {
 			float out_by = length(off);
 			float edge = out_by - swim_rings[i].z * 1.7;
 			float ring = exp(-edge * edge * 5.0) * swim_rings[i].w * exp(-swim_rings[i].z * 1.5);
-			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring);
-			ring_foam += exp(-edge * edge * 22.0) * ring * 1.6;
+			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring * 0.5);
+			ring_foam += exp(-edge * edge * 60.0) * ring * 1.8;
 		}
 	}
+	// A thin line of foam, broken up, and not a hoop.
+	ring_foam *= smoothstep(0.38, 0.62, texture(foam_noise, v_world.xz * 0.55).r);
 #endif
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -1069,7 +1071,7 @@ void fragment() {
 		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
 		// Clear at your feet; far off, the sea keeps the look it always had from the land.
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
-				* (1.0 - 0.75 * smoothstep(22.0, 62.0, length(VERTEX)));
+				* (1.0 - 0.92 * smoothstep(18.0, 58.0, length(VERTEX)));
 		EMISSION += shown * open_to;
 		ALBEDO *= 1.0 - clear * open_to;
 #else

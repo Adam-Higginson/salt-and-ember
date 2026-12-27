@@ -13,8 +13,8 @@ copy** of the island. The campaign doesn't load any of it, and it isn't merged i
 |---|---|
 | Swim | move, towards where you look |
 | Go up; leap out at the top | jump |
-| Duck under; go down | sneak |
-| Crawl on top; kick hard below | sprint |
+| Duck under; go down | sneak, or lock on (the left trigger) |
+| Crawl on top; kick hard below | sprint, or use tool (the right trigger) |
 | Leave the water | swim at a beach, rock, jetty or boat |
 
 In the **Inspector**, on the scene's root: **Start At** (jetty, beach, cliff, surface, in the reef, the edge), **Hour**
@@ -63,7 +63,7 @@ happens if you stay). Nobody drowns in any of them.
 ## Known limits
 
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
-- In overcast and unsettled water the sky above keeps the sunset's clouds.
+- In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.
 - Measured on one fast PC (RTX 4090) only. It costs more on the graphics card than the original island.
 - The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.

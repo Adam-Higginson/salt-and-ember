@@ -268,7 +268,7 @@ func _apply_look() -> void:
 	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
 	# By day the lamps are lit and nobody would know it from the water.
 	_top.set_shader_parameter(&"lamp_streaks",
-			_streaks * lerpf(1.0, 0.06, smoothstep(0.8, 1.2, look.daylight)))
+			_streaks * look.lamp_streaks)
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
 	for pair: PackedStringArray in SKY_SHARES:
 		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))

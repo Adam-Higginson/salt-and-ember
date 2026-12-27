@@ -249,7 +249,8 @@ def abyss(seconds=40.0, over=5.0):
     def far_groan(length, note, bend):
         t = times(length)
         pitch = note * (1 + bend * np.sin(np.pi * t / length) + 0.006 * np.sin(2 * np.pi * 3.1 * t))
-        voice = sum(tone(pitch * k) / k ** 1.1 for k in (1, 2.01, 3.02))
+        voice = sum(tone(pitch * k) / k ** 1.1 for k in (1, 2.01, 3.02)) \
+            + sum(tone(pitch * k) * 0.42 / (k - 3) ** 0.5 for k in (4.01, 5.03, 6.02))
         return sea.room(level(voice * np.sin(np.pi * t / length) ** 2, 1.0), 4.0, 900, 0.85)
 
     def far_iron(length, note):
@@ -321,7 +322,7 @@ def shimmer():
     own = dice(95)
     seconds = 2.2
     parts = []
-    for i, note in enumerate((659.3, 830.6, 987.8, 1318.5, 1661.2)):
+    for i, note in enumerate((440.0, 523.3, 987.8, 1046.5, 1760.0)):
         t = times(1.4)
         bell = (tone(np.full(len(t), note)) + 0.25 * tone(np.full(len(t), note * 2.01))) \
             * np.exp(-t * 3.6) * np.minimum(t * 40, 1)

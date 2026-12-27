@@ -33,7 +33,7 @@ enum Breath {
 
 @export_group("The view")
 ## How far over your back the view rides while you swim level, in degrees.
-@export_range(0.0, 25.0, 1.0) var over_the_back: float = 13.0
+@export_range(0.0, 25.0, 1.0) var over_the_back: float = 11.0
 ## How much a hard kick opens it, as a part of the clawshot's rush.
 @export_range(0.0, 1.0, 0.05) var kick_view: float = 0.5
 ## Look this far down and swim forward, and you dive, in degrees.

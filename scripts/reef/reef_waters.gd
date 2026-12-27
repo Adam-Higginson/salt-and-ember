@@ -11,6 +11,7 @@ enum Start { JETTY, BEACH, CLIFF, SURFACE, IN_THE_REEF, THE_EDGE }
 enum Hour { MIDDAY, LATE_AFTERNOON, SUNSET, OVERCAST, MOONLIGHT, UNSETTLED }
 
 const GROUND: String = "res://data/terrain/home_reef"
+const BED_PAINT: String = "res://shaders/reef/reef_ground.gdshaderinc"
 const LOOKS: Array[String] = [
 	"res://data/reef/looks/midday.tres", "res://data/reef/looks/late_afternoon.tres",
 	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
@@ -144,12 +145,28 @@ func show_swell() -> void:
 func _take_copies() -> void:
 	var ground: Terrain3D = get_node(^"Island/Terrain") as Terrain3D
 	ground.data_directory = GROUND
+	_paint_the_bed(ground)
 	var paint: ShaderMaterial = sea.material_override.duplicate() as ShaderMaterial
 	paint.shader = preload("res://shaders/reef/reef_sea.gdshader")
 	sea.material_override = paint
 	_own_waves = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
 	sea.settings = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
 	world.environment = world.environment.duplicate() as Environment
+
+
+# The island's ground shader with the reef's own few lines on its end. Were the island's ever to
+# change so that they no longer fit, the bed is simply left as the island has it.
+func _paint_the_bed(ground: Terrain3D) -> void:
+	var own: Terrain3DMaterial = ground.material.duplicate() as Terrain3DMaterial
+	var shader: Shader = own.shader_override
+	if shader == null or not shader.code.contains("vec3 p = (INV_VIEW_MATRIX") \
+			or not shader.code.strip_edges().ends_with("}"):
+		push_warning("The reef's bed keeps the island's paint: its shader has changed.")
+		return
+	var joined: Shader = Shader.new()
+	joined.code = shader.code.strip_edges().trim_suffix("}") + '#include "%s"\n}\n' % BED_PAINT
+	own.shader_override = joined
+	ground.material = own
 
 
 func _add_swimming() -> void:
@@ -193,6 +210,9 @@ func _add_swimming() -> void:
 	spray.swimmer = swimmer
 	spray.optics = optics
 	spray.splashes = get_node(^"SeaSpray/Splashes") as SeaSplashes
+	# Seen from arm's length, a rowboat's drops are plates.
+	spray.splashes.drop_sizes = Vector2(0.014, 0.028)
+	spray.splashes.drops_per_splash = 8
 	optics.take_splashes(spray.splashes)
 	add_child(spray)
 	# Close to the lens, the drops the rocks throw would be as big as eggs.
