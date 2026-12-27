@@ -30,6 +30,8 @@ const CUT: Element = preload("res://data/elements/cut.tres")
 const FLASH_SECONDS: float = 0.3
 ## How fast you step up to the board, in metres a second.
 const STEP_SPEED: float = 4.0
+## How fast you lean in over it, in metres a second.
+const LEAN_SPEED: float = 1.0
 ## The longest stepping up to the board takes, in seconds.
 const STEP_SECONDS: float = 0.6
 ## How long chop mode lingers after the last cut, so it's seen to land.
@@ -132,6 +134,10 @@ func _process(delta: float) -> void:
 	_step(_chopping, delta)
 	if _step_box != null:
 		_draw_step(delta)
+	elif is_instance_valid(_step_model) and _chopping != null:
+		# The counter stops the body short of the board: the character leans
+		# in over it (only how it's drawn moves; the body stays put).
+		_step_model.board_lean = move_toward(_step_model.board_lean, chop_lean_in, delta * LEAN_SPEED)
 
 
 # Only the rooted pose rides the step. Keep the player's collision body on
@@ -143,7 +149,7 @@ func _draw_step(delta: float) -> void:
 	if is_instance_valid(_step_model) and _chopping != null:
 		var height: float = _step_box.position.y - to_local(_chopping.global_position).y
 		_step_model.board_lift = maxf(height, 0.0) * smoothstep(0.0, 0.45, _step_open)
-		_step_model.position.z = -chop_lean_in * smoothstep(0.30, 1.0, _step_open)
+		_step_model.board_lean = chop_lean_in * smoothstep(0.30, 1.0, _step_open)
 
 
 # Chop mode owns the buttons while it's on, ahead of everything else (the
@@ -393,11 +399,7 @@ func _set_stance(player: Player3D, on: bool) -> void:
 	var model: CharacterModel = player.get_node_or_null("Model/Character") as CharacterModel
 	if model != null:
 		model.chopping = on
-		if _step_box != null:
-			_step_model = model if on else null
-		# The counter stops the body short of the board: the character leans
-		# in over it (only how it's drawn moves; the body stays put).
-		model.position.z = -chop_lean_in if on and _step_box == null else 0.0
+		_step_model = model if on else null
 
 
 func _detector_of(player: Player3D) -> InteractionDetector3D:

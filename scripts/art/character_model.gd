@@ -242,6 +242,15 @@ const CHOP_CONTACT: float = 0.44
 ## How much lower than its poise the knife hand goes at contact on food lying flat, so the
 ## blade is in it. Taller food meets the blade on the way down.
 const CHOP_SINKS: float = 0.034
+## How a cook's hand is held over the board: its back, the way of its fingers and its index
+## side, from the board (tools/anim/board_grip.py solves the fingers for it).
+const BOARD_HAND: Basis = Basis(Vector3(0.9397, -0.3420, 0.0000),
+		Vector3(-0.2962, -0.8138, -0.5000), Vector3(0.1710, 0.4698, -0.8660))
+## Where the middle of the knife's handle is over the board with the edge down on it.
+const BOARD_HANDLE: Vector3 = Vector3(0.025, 0.057, 0.1415)
+## How fast the arms go up to the board and come away from it, in goes a second.
+const BOARD_TAKES: float = 4.5
+const BOARD_LEAVES: float = 3.6
 ## Where the other wrist goes, from the board: its fingers resting on the food, behind the blade.
 const CHOP_GUIDE: Vector3 = Vector3(-0.075, 0.08, 0.015)
 ## The same on food lying flat.
@@ -452,24 +461,19 @@ var board_lift: float = 0.0:
 	set(value):
 		board_lift = value
 		position.y = value
+## How far they are drawn forward over a board ([Counter3D]), in metres. It wears off by itself
+## once they stop [member chopping].
+var board_lean: float = 0.0:
+	set(value):
+		board_lean = value
+		position.z = -value
 ## Whether the character stands at a chopping board, chopping: the idle
 ## becomes the [member chop_animation]. Set by the board ([Counter3D]).
 var chopping: bool = false:
 	set(value):
+		if chopping and not value and _chop_arm != null:
+			_leave_board()
 		chopping = value
-		if not value and _chop_arm != null:
-			_chop_lean = 0.0
-			if _head != null:
-				_head.amount = head_turn
-			_chop_arm.amount = 0.0
-			_chop_arm.elbow_pole = Vector3.ZERO
-			_chop_arm.orient_wrist = false
-			_arm.amount = reach
-			_arm.elbow_pole = Vector3.ZERO
-			_arm.palm_down = false
-			_arm.grip = hand_grip
-			if is_instance_valid(_duellist):
-				_duellist.board_grip(Basis.IDENTITY)
 ## The character, or null while the greybox shows.
 var character: Node3D = null
 ## The character's skeleton, or null.
@@ -546,6 +550,13 @@ var _lifts: Array[ArmReach] = []
 ## What brings the right arm (the knife hand) down in a chop at the board.
 var _chop_arm: ArmReach = null
 var _chop_lean: float = 0.0
+## How much of the pose at the board is left while the arms come away from it, and where they
+## had been, from the body: the knife hand, its wrist and the guide hand.
+var _board_left: float = 0.0
+var _board_hand: Transform3D = Transform3D.IDENTITY
+var _board_guide: Vector3 = Vector3.ZERO
+var _board_turn: Basis = Basis.IDENTITY
+var _board_pivot: Vector3 = Vector3.ZERO
 ## What turns the head when it watches something.
 var _head: HeadLook = null
 ## Only on somebody who has [constant CARRIED_CLIPS].
@@ -635,6 +646,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not chopping and board_lift > 0.0:
 		board_lift = move_toward(board_lift, 0.0, delta * 0.85)
+	if not chopping and board_lean > 0.0:
+		board_lean = move_toward(board_lean, 0.0, delta * 0.85)
+	if not chopping and _board_left > 0.0:
+		_come_off_board(delta)
 	# Before the animator check: turning the head is a number easing towards
 	# another number, and has no reason to wait for a body that can animate.
 	if _head_turn_seconds > 0.0:
@@ -756,7 +771,10 @@ func _shape_hands(delta: float) -> void:
 	var pulls: bool = _act_left > 0.0 and _act_duration - _act_left > 0.12 \
 			and String(current_clip()).begins_with("Drink_")
 	if chopping:
-		_chop_arm.shape_board_hand(skeleton, delta)
+		if _holds_as_a_cook():
+			_chop_arm.shape_hand(skeleton, _whole_parts.board_hand, delta)
+		else:
+			_chop_arm.shape_board_hand(skeleton, delta)
 	elif right == &"rest_Right" and not pulls and _run_shapes("Right"):
 		_chop_arm.follow_clip(skeleton, delta)
 	else:
@@ -1556,6 +1574,49 @@ func stride_speed() -> float:
 	return _run_stride_speed if is_running() else _stride_speed
 
 
+# From here the arms come away from the board, instead of being somewhere else a frame later.
+func _leave_board() -> void:
+	var here: Transform3D = global_transform.orthonormalized().affine_inverse()
+	_board_left = _chop_arm.amount
+	_board_hand = here * Transform3D(_chop_arm.wrist_basis, _chop_arm.target)
+	_board_guide = here * _arm.target
+	if _head != null:
+		_head.amount = head_turn
+	_arm.grip = hand_grip
+	if _board_left <= 0.0:
+		_come_off_board(0.0)
+
+
+func _come_off_board(delta: float) -> void:
+	_board_left = move_toward(_board_left, 0.0, delta * BOARD_LEAVES)
+	# Whatever else wants the arms has them at once.
+	if _directed or reach > 0.0 or hold_up > 0.0 or grip > 0.0 or _brace_left > 0.0 \
+			or is_instance_valid(reach_for):
+		_board_left = 0.0
+	var weight: float = smoothstep(0.0, 1.0, _board_left)
+	var here: Transform3D = global_transform.orthonormalized()
+	_chop_lean = move_toward(_chop_lean, 0.0, delta * 0.2) if weight > 0.0 else 0.0
+	_chop_arm.amount = weight
+	_chop_arm.target = here * _board_hand.origin
+	_chop_arm.wrist_basis = here.basis * _board_hand.basis
+	_arm.amount = maxf(weight, reach)
+	_arm.target = here * _board_guide
+	if is_instance_valid(_duellist):
+		_duellist.board_grip(Basis.IDENTITY.slerp(_board_turn, weight),
+				palm_contact(false).lerp(_board_pivot, weight))
+	if weight <= 0.0:
+		_chop_arm.elbow_pole = Vector3.ZERO
+		_chop_arm.orient_wrist = false
+		_chop_arm.forearm_twist = 0.0
+		_arm.elbow_pole = Vector3.ZERO
+		_arm.palm_down = false
+
+
+## Whether this body has a cook's hold on the knife made for its own hand.
+func _holds_as_a_cook() -> bool:
+	return _whole_parts != null and not _whole_parts.board_hand.is_empty()
+
+
 ## Keep the knife poised between cuts. The board can move with the ship.
 func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) -> void:
 	if _chop_arm == null or not chopping:
@@ -1564,7 +1625,7 @@ func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) 
 	var strike: float = clampf((through - 0.21) / (CHOP_CONTACT - 0.21), 0.0, 1.0)
 	var return_up: float = smoothstep(0.50, 0.93, through)
 	var arc: float = 0.46 + 0.54 * lift - strike * strike + 0.46 * return_up
-	var weight: float = minf(1.0, _chop_arm.amount + delta * 6.0)
+	var weight: float = minf(1.0, _chop_arm.amount + delta * BOARD_TAKES)
 	if board_lift > 0.0 and _head != null:
 		_head.target = board.global_position
 		_head.amount = 0.57 * weight
@@ -1582,10 +1643,22 @@ func pose_chop(board: Node3D, through: float, delta: float, flat: bool = false) 
 	# One grip for the whole stroke. Move the hand and blade together so
 	# lifting the elbow doesn't twist the handle inside the fingers.
 	var grip_pose: Basis = Basis.from_euler(Vector3(-0.70, -0.76, 0.82))
-	_chop_arm.wrist_basis = frame * Basis(Vector3.RIGHT, -0.085 * arc) * grip_pose * fix.inverse()
+	var palm: Vector3 = palm_contact(false)
+	var rock: Basis = Basis(Vector3.RIGHT, -0.085 * arc)
+	if _holds_as_a_cook():
+		grip_pose = BOARD_HAND.orthonormalized()
+		palm = _whole_parts.board_palm
+		_chop_arm.forearm_twist = 0.8
+		_chop_arm.elbow_pole = frame * Vector3(0.4, 1.0, 0.3)
+		var handle: Vector3 = BOARD_HANDLE + Vector3(0.0,
+				0.15 * arc - (CHOP_SINKS if flat else 0.0) * (1.0 - arc), 0.012 * arc)
+		_chop_arm.target = board.to_global(handle) - frame * rock * grip_pose * palm
+	_chop_arm.wrist_basis = frame * rock * grip_pose * fix.inverse()
 	if _duellist != null:
-		var turn: Basis = grip_pose.inverse() * Basis(Vector3.RIGHT, -PI)
-		_duellist.board_grip(Basis.IDENTITY.slerp(turn, weight))
+		_board_turn = grip_pose.inverse() * Basis(Vector3.RIGHT, -PI)
+		_board_pivot = palm
+		_duellist.board_grip(Basis.IDENTITY.slerp(_board_turn, weight),
+				palm_contact(false).lerp(palm, weight))
 	_arm.amount = weight
 	_arm.elbow_pole = frame * Vector3(-0.55, -0.6, 1.0)
 	_arm.palm_down = true

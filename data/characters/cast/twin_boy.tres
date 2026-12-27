@@ -370,6 +370,8 @@ whole_clip_names = Dictionary[StringName, String]({
 })
 whole_from_packs = PackedStringArray("Death01", "Hit_Chest", "Hit_Knockback", "Sword_Idle", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Regular_B", "Sword_Regular_B_Rec", "Sword_Regular_C", "Sword_Heavy_Combo", "Idle_Shield", "Jump_Start", "Chest_Open", "Farm_Harvest", "Farm_Watering", "Swim_Idle", "Zombie_Idle", "LayToIdle")
 knife_hand = &"knife_boy"
+board_hand = &"board_boy"
+board_palm = Vector3(-0.0286, 0.0344, -0.0030)
 knife_seat = Vector3(-0.0124, -0.0026, 0)
 pan_hand = &"pan_boy"
 pan_seat = Vector3(0.0220, 0.0130, 0)

@@ -1679,9 +1679,10 @@ func test_each_twin_closes_hands_of_their_own_on_the_knife_and_the_pan() -> void
 	var girl: CharacterParts = load("res://data/characters/cast/twin_girl.tres")
 	assert_str(boy.knife_hand).is_not_equal(girl.knife_hand)
 	assert_str(boy.pan_hand).is_not_equal(girl.pan_hand)
+	assert_str(boy.board_hand).is_not_equal(girl.board_hand)
 	for parts: CharacterParts in [boy, girl]:
 		var hands: Dictionary[StringName, String] = {
-			parts.knife_hand: "Right", parts.pan_hand: "Left"}
+			parts.knife_hand: "Right", parts.board_hand: "Right", parts.pan_hand: "Left"}
 		for shape_name: StringName in hands:
 			assert_bool(ArmReach.LAYERS.has_animation(shape_name)).is_true()
 			var shape: Animation = ArmReach.LAYERS.get_animation(shape_name)

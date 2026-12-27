@@ -82,6 +82,11 @@ enum ClothingFit { ORIGINAL, APRON, JACKET }
 @export var knife_hand: StringName = &"knife"
 ## How far the knife's handle lies from the usual place in the palm, in the hand's own space.
 @export var knife_seat: Vector3 = Vector3.ZERO
+## The finger shape for the same knife at a chopping board, held as a cook does: slantwise
+## across the palm (tools/anim/board_grip.py). Empty keeps the old lighter pinch.
+@export var board_hand: StringName = &""
+## Where the middle of the handle lies then, in the hand's own space.
+@export var board_palm: Vector3 = Vector3.ZERO
 ## The same for the other hand and the handle of a pan: fingers across its face, thumb behind.
 @export var pan_hand: StringName = &"pan"
 @export var pan_seat: Vector3 = Vector3.ZERO
