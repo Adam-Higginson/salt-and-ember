@@ -32,6 +32,8 @@ var tension: float = 0.0
 var _grounded: float = 0.0
 # The speed being run off after a landing, and how much of it was added to your own last tick.
 var _run: Vector3 = Vector3.ZERO
+# How fast you were flying last tick, to tell when something stops you.
+var _flew: Vector3 = Vector3.ZERO
 var _added: Vector3 = Vector3.ZERO
 var _winds: bool = false
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
@@ -120,7 +122,7 @@ func _pull(delta: float) -> void:
 	if player.get_slide_collision_count() == 0:
 		player.velocity = _going
 	else:
-		_scramble(was)
+		player.velocity = _up_the_face(was, player.velocity)
 		length = maxf(length, _chest().distance_to(_caught.point))
 	tension = maxf(0.0, ((player.velocity - was) / delta + Vector3.UP * feel.gravity).dot(
 			_chest().direction_to(_caught.point)))
@@ -176,21 +178,23 @@ func _step_chain(delta: float) -> void:
 
 
 # Running into something at speed carries you up its face, rather than stopping you dead.
-func _scramble(was: Vector3) -> void:
-	if was.length() < feel.scramble_from or player.velocity.length() > was.length() * 0.5:
-		return
+# Going [param was] before it and [param now] after, this is how fast you go instead.
+func _up_the_face(was: Vector3, now: Vector3) -> Vector3:
+	if was.length() < feel.scramble_from or now.length() > was.length() * 0.5:
+		return now
 	var face: Vector3 = Vector3.ZERO
 	for i: int in player.get_slide_collision_count():
 		face += player.get_slide_collision(i).get_normal()
 	if face.is_zero_approx():
-		return
+		# Whatever stopped you pushed straight back.
+		face = now - was
 	face = face.normalized()
 	var up: Vector3 = Vector3.UP.slide(face)
 	# Flat ground has no face to run up, and an overhang throws nobody upwards.
 	if up.length() < 0.25 or face.y < -0.2:
-		return
+		return now
 	var pace: float = was.length() * feel.scramble
-	player.velocity = (was.slide(face) + up.normalized() * pace).limit_length(pace)
+	return (was.slide(face) + up.normalized() * pace).limit_length(pace)
 
 
 # The longest the chain can be and still keep your feet off the ground.
@@ -287,12 +291,20 @@ func _leap() -> void:
 func _throw(speed: Vector3) -> void:
 	# Swinging straight on to the ground, there's no flight to remember the speed from.
 	_flat_speed = speed.slide(Vector3.UP)
+	_flew = speed
 	left_chain.emit(speed.length())
 	super._throw(speed)
 
 
 func _glide() -> void:
 	if not _held and player.controls_enabled and player.is_on_floor():
+		if player.is_on_wall():
+			# Touching down against a face: up it, rather than running on into it.
+			var up: Vector3 = _up_the_face(_flew, player.velocity)
+			if up != player.velocity:
+				player.launch(up)
+				_flew = up
+				return
 		_flying = false
 		_run = _flat_speed.limit_length(feel.run_most) * feel.run_on
 		# None of it is your own legs yet.
@@ -305,6 +317,10 @@ func _glide() -> void:
 		player.velocity.y -= maxf(0.0, feel.gravity - player.get_gravity().length()) \
 				* get_physics_process_delta_time()
 		player.velocity = player.velocity.limit_length(feel.top_speed)
+		var onward: Vector3 = _up_the_face(_flew, player.velocity)
+		if onward != player.velocity:
+			player.launch(onward)
+		_flew = player.velocity
 
 
 func _chest() -> Vector3:
