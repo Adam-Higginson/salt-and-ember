@@ -126,3 +126,51 @@ func test_a_cliff_that_leans_leaves_you_hanging_from_it() -> void:
 	Input.action_release(&"use_tool")
 	assert_int(_claw.state).is_equal(Grapple.State.HANGING)
 	assert_float(_player.global_position.y).is_greater(here.y + 1.5)
+
+
+# A block with its edge above the claw, and too little room to stand right at the lip.
+func _cliff_with_a_top(here: Vector3) -> HookCatch:
+	await _wall_at(here + Vector3(0, -8.5, -4))
+	var lip: StaticBody3D = _block("wood")
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(8, 1, 6)
+	shape.shape = box
+	lip.add_child(shape)
+	_beach.add_child(lip)
+	lip.global_position = here + Vector3(0, 6, -6.7)
+	await physics_ticks(_runner, 2)
+	var from: Vector3 = here + Vector3(0, 1.3, 0)
+	var to: Vector3 = here + Vector3(0, 4.2, -3.5)
+	var aim: ClawAim = ClawAim.new(_player)
+	var plain: HookCatch = aim.find(Transform3D(Basis.looking_at(to - from), from))
+	assert_bool(plain.has_top).is_false()
+	aim.climb_reach = 0.1
+	return aim.find(Transform3D(Basis.looking_at(to - from), from))
+
+
+func _climbs_over(asking: StringName) -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	var caught: HookCatch = await _cliff_with_a_top(here)
+	assert_bool(caught.has_top).is_true()
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.HANGING)
+	Input.action_release(&"use_tool")
+	await physics_ticks(_runner, 30)
+	_player.camera_rig.yaw = 0.0
+	_runner.simulate_action_press(asking)
+	await physics_ticks(_runner, 40)
+	_runner.simulate_action_release(asking)
+	await physics_ticks(_runner, 40)
+	assert_bool(_player.is_on_floor()).is_true()
+	assert_float(_player.global_position.y).is_equal_approx(caught.top.y, 0.3)
+
+
+func test_pushing_on_from_a_hang_gets_you_over_the_top() -> void:
+	await _climbs_over(&"move_up")
+
+
+func test_jumping_from_a_hang_gets_you_over_the_top() -> void:
+	await _climbs_over(&"jump")

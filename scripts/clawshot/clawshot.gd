@@ -20,6 +20,8 @@ const OUT_SLACK: float = 4.0
 const SNAP: float = 0.05
 ## Feet dragging this long without the winch means you've landed.
 const LANDED: float = 0.08
+## The longest you're helped in over an edge after the top of the leap, in seconds.
+const OVER_LONGEST: float = 0.5
 ## How wide the leaves thin out between the camera and you, and how near to it, in metres.
 const LEAF_TUBE: float = 2.4
 const LEAF_NEAR: float = 4.5
@@ -39,6 +41,10 @@ var _run: Vector3 = Vector3.ZERO
 var _flew: Vector3 = Vector3.ZERO
 var _added: Vector3 = Vector3.ZERO
 var _winds: bool = false
+# Going over an edge: how fast you're carried in over it, how high it is, and for how long yet.
+var _over: Vector3 = Vector3.ZERO
+var _over_top: float = 0.0
+var _over_left: float = 0.0
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
 var _going: Vector3 = Vector3.ZERO
 
@@ -118,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
 		_drop_second()
 	super._physics_process(delta)
+	_carry_over(delta)
 	_run_on(delta)
 	# The next hold is usually above you, so you can look for it without stopping to aim.
 	var rig: CameraRig = player.camera_rig
@@ -301,7 +308,7 @@ func _has_ground_below() -> bool:
 
 # Over the edge in one go, with what speed you had going into the run.
 func _vault(spot: Vector3) -> void:
-	var fall: float = player.get_gravity().length()
+	var fall: float = maxf(feel.gravity, player.get_gravity().length())
 	var rise: float = maxf(0.35, spot.y + 0.35 - player.global_position.y)
 	var up: float = sqrt(2.0 * fall * rise)
 	var flat: Vector3 = (spot - player.global_position).slide(Vector3.UP)
@@ -309,6 +316,30 @@ func _vault(spot: Vector3) -> void:
 	var pace: float = clampf(maxf(along.length(), flat.length() / (up / fall)), 2.5, 9.0)
 	_look_to_the_next()
 	_throw(flat.normalized() * pace + Vector3.UP * up)
+	_over = flat.normalized() * pace
+	_over_top = spot.y
+	_over_left = up / fall + OVER_LONGEST
+
+
+# Climbs by hand if the edge is in arm's reach, and otherwise throws you up over it.
+func _start_climb() -> void:
+	var top: Vector3 = _caught.top
+	if top.y - player.global_position.y <= HookAim.CLIMB + HookAim.HANG:
+		super._start_climb()
+	if state != State.CLIMBING:
+		_vault(top)
+
+
+# The face you're rising beside takes the speed you need to get in over the top of it.
+func _carry_over(delta: float) -> void:
+	if _over_left <= 0.0:
+		return
+	_over_left -= delta
+	if not _flying or _held or not player.controls_enabled or player.is_on_floor() \
+			or player.stick_direction().dot(_over.normalized()) < -0.3:
+		_over_left = 0.0
+	elif player.global_position.y > _over_top - 0.4:
+		player.velocity = Vector3(_over.x, player.velocity.y, _over.z)
 
 
 # On the ground with no winch running you're simply standing, or running, again.

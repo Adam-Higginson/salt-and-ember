@@ -11,6 +11,10 @@ const LOOKING_UP: float = 25.0
 ## between them, in metres.
 const RUNG: float = 0.75
 const LEAN: float = 2.0
+## How far in from the face it looks for a top to stand on, and how far above the claw an
+## edge can be and still be got over, in metres.
+const TOPS_IN: Array[float] = [0.45, 0.8, 1.2, 1.7]
+const TOP_ABOVE: float = 2.7
 
 ## How far up a face it will look past the rock beside your head, in metres. 0 is off.
 var climb_reach: float = 0.0
@@ -54,6 +58,30 @@ func _further_up(caught: HookCatch, otherwise: HookCatch) -> HookCatch:
 		by = hit["position"]
 		rise += RUNG
 	return otherwise if best.is_empty() else _plan(best)
+
+
+# Rock is rounded at the lip, so the first place with room to stand is often further in.
+func _plan(hit: Dictionary) -> HookCatch:
+	var caught: HookCatch = super._plan(hit)
+	if climb_reach <= 0.0 or caught.kind != HookCatch.Kind.HANG or caught.has_top:
+		return caught
+	var before: Vector3 = caught.point + caught.out * OUT
+	for inset: float in TOPS_IN:
+		var over: Vector3 = caught.point - caught.out * inset
+		var edge: Dictionary = _ray(over + Vector3.UP * TOP_ABOVE, over)
+		if edge.is_empty():
+			continue
+		var level: Vector3 = edge["normal"]
+		var top: Vector3 = edge["position"]
+		if level.y <= STANDING or not _has_room(top):
+			continue
+		# Nothing in the way going up to it, or in over it.
+		var lip: Vector3 = Vector3(before.x, top.y + HEAD, before.z)
+		if _ray(before, lip).is_empty() and _ray(lip, top + Vector3.UP * HEAD).is_empty():
+			caught.top = top
+			caught.has_top = true
+			return caught
+	return caught
 
 
 func _holds(hit: Dictionary) -> bool:
