@@ -59,7 +59,10 @@ func test_both_pots_come_in_whatever_you_do_and_tom_pays_once() -> void:
 
 	await _let_it_run()
 	assert_float(_player.global_position.distance_to(_pot.mouth())).is_less(HookAim.REACH)
+	var before: float = _pot.mouth().y
 	var tug: FishTug = await _hook_it()
+	# Pulled under, and later let go of, it goes there: it isn't suddenly there.
+	assert_float(absf(_pot.mouth().y - before)).is_less(0.2)
 	# Yanking at every wrong moment and never leaning: it's still on, and so are you.
 	for i: int in 90:
 		if not tug.is_ready():
@@ -68,7 +71,10 @@ func test_both_pots_come_in_whatever_you_do_and_tom_pays_once() -> void:
 	assert_bool(tug.is_on()).is_true()
 	assert_float(_player.global_position.y).is_greater(1.0)
 	# Let go of, it waits to be hooked again.
+	before = _pot.mouth().y
 	_hook.release(0.0)
+	await physics_ticks(_runner, 1)
+	assert_float(absf(_pot.mouth().y - before)).is_less(0.2)
 	await _until(func() -> bool: return _hook.state == Grapple.State.READY)
 	assert_bool(_pot.can_be_hooked()).is_true()
 

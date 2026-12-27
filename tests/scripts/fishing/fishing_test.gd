@@ -153,6 +153,21 @@ func test_a_slip_a_jump_and_a_blow_all_let_the_fish_go_and_you_free() -> void:
 		_is_free()
 
 
+func test_a_tired_fish_that_gets_away_turns_and_sinks_rather_than_snapping() -> void:
+	await _start()
+	var tug: FishTug = await _hook_it()
+	await _until(func() -> bool: return tug.is_ready(), 600)
+	await physics_ticks(_runner, 20)
+	var was: Transform3D = _big._body.global_transform
+	_hook.release(0.0)
+	for tick: int in 60:
+		await physics_ticks(_runner, 1)
+		var now: Transform3D = _big._body.global_transform
+		assert_float(rad_to_deg(was.basis.z.angle_to(now.basis.z))).is_less(20.0)
+		assert_float(absf(now.origin.y - was.origin.y)).is_less(0.2)
+		was = now
+
+
 func test_you_can_wade_only_so_deep() -> void:
 	await _start()
 	_stand(_cove.to_global(Vector3(0, 0, _cove.wading_limit() - 1.0)))
