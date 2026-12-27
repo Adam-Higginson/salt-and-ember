@@ -263,6 +263,20 @@ CLIPS["Heave_Lid"] = [
                bend=2, nod=14, hips=(0, 0, -0.012), lp=STAND["lp"], rp=STAND["rp"]))]
 
 
+# The frying pan punched up between them and a blow (Duellist.raise_pan). In a duel it stands up out of the left fist
+# past the thumb, its base facing the way the fingers go: so the fist goes forward, thumb up, and tips it in to cover
+# the face. It has to be there in a tenth of a second, and is seen for four.
+CLIPS["Raise_Pan"] = [
+    (0.0, dict(STAND, la=(0.17, -0.22, 0.79), lf=(0.05, -1, 0.1), lb=(-1, 0, -0.3), lp=(1, 0.5, -0.8),
+               ra=(-0.305, 0.06, 0.82), rf=(-0.1, -0.9, -0.5), rb=(1, 0, -0.1), rp=(-0.8, 1, -0.2),
+               lt=(0.115, -0.15, 0.121), rt=(-0.12, 0.09, 0.135),
+               bend=9, tip=3, twist=-6, turn=5, nod=2, hips=(0, -0.01, -0.05))),
+    (0.09, dict(la=(0.07, -0.385, 0.80), lb=(-1, 0, -0.38), ra=(-0.31, 0.07, 0.83), bend=13, tip=7, twist=-20, turn=17,
+                nod=-5, hips=(0.01, -0.06, -0.05))),
+    (0.20, dict(la=(0.075, -0.35, 0.785), bend=14, twist=-17, turn=14, hips=(0.005, -0.045, -0.055))),
+    (0.7, dict(la=(0.08, -0.345, 0.775), hips=(0.005, -0.043, -0.06)))]
+
+
 # The twins' knees and wrists don't rest quite straight, as the skeleton's do. It shows in a deep crouch, where a
 # boot made for straight ones hangs 5 cm off the floor, so a clip that goes that low is made on their own.
 TRUE_JOINTS = {"Heave_Lid"}

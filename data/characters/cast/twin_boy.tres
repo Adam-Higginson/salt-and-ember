@@ -307,7 +307,8 @@ whole_clips = Dictionary[StringName, String]({
 &"Dip_Tub": "res://assets/third_party/characters/twin_boy/clips/approved/Dip_Tub.glb",
 &"Pour_Tub": "res://assets/third_party/characters/twin_boy/clips/approved/Pour_Tub.glb",
 &"Heave_Lid": "res://assets/third_party/characters/twin_boy/clips/approved/Heave_Lid.glb",
-&"Go_Down": "res://assets/third_party/characters/twin_boy/clips/approved/Go_Down.glb"
+&"Go_Down": "res://assets/third_party/characters/twin_boy/clips/approved/Go_Down.glb",
+&"Raise_Pan": "res://assets/third_party/characters/twin_boy/clips/approved/Raise_Pan.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Leap_Right": "Animation",

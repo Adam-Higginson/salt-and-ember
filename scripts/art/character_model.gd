@@ -179,10 +179,14 @@ const OWN_STEP: float = 0.05
 ## character's own (tools/anim/opening_clips.py): they go in and out through
 ## [PoseCarry] rather than a blend.
 const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
+## The frying pan held up in front of a blow, for those with a clip made for it. The others
+## play [member parry_animation], made for a shield.
+const PAN_PARRY: StringName = &"Raise_Pan"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
-		"Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Flare_Flinch", "Lurch_To_Him", "Reach_Use",
-		"Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll", "Backflip", "Leap_",
+		"Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
+		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
+		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_",
 		"Tend_Bed_Down", "Tend_Bed_Up"]
@@ -997,7 +1001,9 @@ func _layer_motion(delta: float, in_air: bool, weight: float, bend: float) -> vo
 	elif pose == Pose.RECOVER and _act_left > 0.0:
 		layer.sample(&"recover", through)
 	elif pose == Pose.PARRY:
-		layer.sample(&"parry")
+		# What a shield's clip lacks: the one made for the pan has it already.
+		if clip_length(PAN_PARRY) <= 0.0:
+			layer.sample(&"parry")
 	elif pose == Pose.CHARGE:
 		layer.sample(&"guard")
 	else:
@@ -1523,7 +1529,7 @@ func animation_for(of: Pose) -> StringName:
 		Pose.STRIKE:
 			return strike_animation
 		Pose.PARRY:
-			return parry_animation
+			return PAN_PARRY if clip_length(PAN_PARRY) > 0.0 else parry_animation
 		Pose.CHARGE:
 			return charge_animation
 	if chopping and _animator != null \
