@@ -282,6 +282,19 @@ class Feet(unittest.TestCase):
         up = eased(3, 20, 1.0)
         self.assertNotIn("sinks", self.leg(lambda f: (0, 0.1 + up(f), 0), lambda f: (0, 0.02 + up(f), 0.15)))
 
+    def test_a_foot_held_up_on_nothing_is_told(self):
+        up = eased(5, 15, 0.08)
+        self.assertIn("hovers", self.leg(lambda f: (0, 0.1 + up(f), 0), lambda f: (0, 0.02 + up(f), 0.15)))
+
+    def test_a_step_and_a_heel_off_the_floor_are_not_hovering(self):
+        step = lambda f: 0.08 * math.sin(math.pi * min(max((f - 20) / 18, 0), 1))
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.1 + step(f), 0), lambda f: (0, 0.02 + step(f), 0.15)))
+        heel = eased(5, 15, 0.08)
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.1 + heel(f), 0), lambda f: (0, 0.02, 0.15)))
+
+    def test_a_foot_that_starts_on_a_stool_is_not_hovering(self):
+        self.assertNotIn("hovers", self.leg(lambda f: (0, 0.5, 0), lambda f: (0, 0.42, 0.15)))
+
     def test_a_heel_that_lifts_on_a_stiff_boot_is_told(self):
         lift = lambda f: (0, 0.1 + eased(10, 30, 0.1)(f), 0)
         self.assertIn("stiff toes", self.leg(lift, lambda f: (0, 0.02, 0.15)))

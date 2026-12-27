@@ -25,6 +25,9 @@ const PAN_PALM_OUT: float = 0.03
 ## How much smaller food is, to lie in it.
 const PAN_FOOD: float = 0.65
 const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
+## Seconds a hand takes to close on what it is given: nothing is seen until it has, or it
+## would hang in the air.
+const TAKES: float = 0.16
 
 ## Where the camera leans in from while your hands are busy, or none.
 @export var shot: Marker3D
@@ -106,7 +109,10 @@ func add(player: Player3D, item: ItemInstance) -> void:
 		await pour(item.item.color)
 	else:
 		await shake(item.item.color)
-	await lower(thing)
+	if item.item.liquid or item.is_vessel() or thing.has_meta(&"pan"):
+		await lower(thing)
+	else:
+		await _let_fall(thing)
 	await _end(player)
 
 
@@ -129,6 +135,17 @@ func drop_in(player: Player3D, item: ItemInstance) -> void:
 		await _wait(0.2)
 		await _end(player)
 		return
+	await _let_fall(thing)
+	await _wait(0.4)
+	await _end(player)
+
+
+# Lets go of [param thing] over the pot, and it drops in.
+func _let_fall(thing: Node3D) -> void:
+	for hold: HandHold in _holds:
+		# The hand opens where it is: it doesn't follow it down.
+		if is_instance_valid(hold.at):
+			hold.at.reparent(self)
 	var fall: Tween = create_tween().set_parallel()
 	for hold: HandHold in _holds:
 		fall.tween_property(hold, ^"amount", 0.0, 0.3)
@@ -139,8 +156,6 @@ func drop_in(player: Player3D, item: ItemInstance) -> void:
 	thing.hide()
 	_let_go()
 	thing.queue_free()
-	await _wait(0.4)
-	await _end(player)
 
 
 ## Ladles [param colour] into [param bowl], held up beside the pot in the left hand.
@@ -154,6 +169,8 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	spoon.position = from_side * 0.3 + Vector3.UP * (rim - 0.1)
 	var soup: MeshInstance3D = _make_puddle(colour)
 	bowl.add_child(soup)
+	_show_when_held(bowl)
+	_show_when_held(spoon)
 	# Fingers under the bowl, and round the top of the ladle.
 	var ahead: Vector3 = -from_side
 	_hold(player, true, bowl, Vector3.DOWN * 0.02 + from_side * 0.03, ahead, Vector3.UP, HandHold.CUPPED)
@@ -197,10 +214,10 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 	var down: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_parallel()
 	down.tween_property(spoon, ^"position", from_side * 0.34 + Vector3.UP * (rim - 0.16), 0.45)
 	down.tween_property(bowl, ^"position", held_at + from_side * 0.2 + Vector3.DOWN * 0.22, 0.45)
-	for hold: HandHold in _holds:
-		down.tween_property(hold, ^"amount", 0.0, 0.25).set_delay(0.25)
 	await down.finished
-	_let_go()
+	spoon.hide()
+	bowl.hide()
+	await _open_hands()
 	spoon.queue_free()
 	bowl.queue_free()
 	await _end(player)
@@ -209,6 +226,7 @@ func ladle(player: Player3D, bowl: Node3D, colour: Color) -> void:
 ## Lifts [param thing] from the cook's side, over the pot, and tips it: in the right hand.
 func lift(player: Player3D, thing: Node3D) -> void:
 	add_child(thing)
+	_show_when_held(thing)
 	_tip(0.0, thing)
 	var right: Vector3 = Vector3.UP.cross(from_side)
 	if thing.has_meta(&"pan"):
@@ -293,24 +311,33 @@ func pour(colour: Color) -> void:
 	await _run(1.4, 0.6, _over(), 0.07)
 
 
-## Puts [param thing] away again, empty.
+## Takes [param thing] back down the way it came, empty, and puts it away.
 func lower(thing: Node3D) -> void:
-	if thing.has_meta(&"pan"):
-		# Shaken out: it goes back empty.
-		var food: Node3D = thing.get_node_or_null(^"Look/Food") as Node3D
-		if food != null:
-			food.hide()
-		var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
-		back.tween_method(_tip.bind(thing), 1.0, 0.0, 0.55)
-		await back.finished
+	# Shaken out of the pan, if it was in one.
+	var food: Node3D = thing.get_node_or_null(^"Look/Food") as Node3D
+	if food != null:
+		food.hide()
+	var back: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	back.tween_method(_tip.bind(thing), 1.0, 0.0, 0.55)
+	await back.finished
 	thing.hide()
+	await _open_hands()
+	thing.queue_free()
+
+
+# The hands leave what they held, and are the cook's own again.
+func _open_hands() -> void:
 	if not _holds.is_empty():
 		var off: Tween = create_tween().set_parallel()
 		for hold: HandHold in _holds:
 			off.tween_property(hold, ^"amount", 0.0, 0.3)
 		await off.finished
 	_let_go()
-	thing.queue_free()
+
+
+func _show_when_held(thing: Node3D) -> void:
+	thing.hide()
+	create_tween().tween_callback(thing.show).set_delay(TAKES)
 
 
 # What's lifted for [param item]: itself, or in the little pan.

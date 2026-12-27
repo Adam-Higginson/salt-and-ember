@@ -22,6 +22,7 @@ You are the animation artist. Two things have to be true of every movement: **it
 | no ease | A straight ramp between two poses | Anticipate and settle, 3 to 6 frames each |
 | together, twinned | Every channel keyed on the same frames; one side copied to the other | Offset by 2 to 4 frames; make one smaller |
 | slide | A foot not pinned | Pin it. Right for a walk on the spot |
+| hovers | One body's clip on another's legs | Give them their own: `plant_clips.py`, below |
 | wrist | The hand turned instead of the forearm | Turn the forearm, raise the elbow |
 | paddle, mitten, dead fingers | No finger movement in the clip, or all fingers driven by one number | Give each finger its own timing and amount |
 | backwards | A finger turned about the wrong axis | Check the axis on one finger, then all |
@@ -45,6 +46,7 @@ If a clip checks clean and still glitches in the game, look at what bends the bo
 **What the first audit found (25 December 2026), and the cure for each:**
 - **A walk that catches once a stride:** the first pose of every Meshy clip is a frame late, so the loop holds still there. `motion.py check` calls it a `stall`; `tools/anim/start_at_zero.py` moves the times and touches nothing else. Do it to every looping clip that comes from Meshy.
 - **Feet that skid on a run:** a foot on the ground must go back at one steady pace, starting a frame before it lands. `run_clips.py` (`held`) does it. Ask too much and the knee snaps straight as it lands: look at the knee angles as well as the slide.
+- **Feet that hang in the air in a shared clip:** the game lays a standing clip over each person's own stance, so legs of another length don't reach the floor. `tools/anim/react/plant_clips.py` works the legs out again for one person: sample what they really play (`sample_poses.tscn`), run it, and point their cast file at the result. Any correction to such a clip goes in each joint's own frame, never as a turn in the world.
 - **A one-frame snap in a bought clip** is in the file, not the game. `tools/anim/mend_pops.py` (its header has the command) shares the turn out over the frames around it, a whole limb at a time, and leaves every other frame alone. Look afterwards: a blow can go soft.
 - **An arm that spins** on its way from one pose to another. Blend the arm's joints, never the direction the hand faces: between two directions nearly opposite, the hand flips over in one frame. Check which way a palm faces with thumb x fingers.
 - **An arm that locks straight** snaps as it bends again. Say a lifted hand from the chest (`carried`), short of the arm's length.
