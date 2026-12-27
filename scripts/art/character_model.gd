@@ -151,6 +151,10 @@ const LYING_NAMES: PackedStringArray = ["LayToIdle"]
 const FALLING: StringName = &"Drop_Down"
 const LANDING: StringName = &"Land_Crouch"
 const LONG_DROP: float = 1.6
+## Getting up onto a ledge: the clips for it, and how high a ledge each is made for, in metres
+## (tools/anim/fall_clips.py).
+const LEDGES: Dictionary[StringName, float] = {
+	&"Ledge_Low": 0.42, &"Ledge_Mid": 0.72, &"Ledge_High": 1.0}
 ## Being thrown: how much of the clip is flying and landing, and how long that takes. Then
 ## getting up: where that clip starts to rise, and how long the scramble takes.
 const THROWN: Vector2 = Vector2(0.47, 0.36)
@@ -192,7 +196,7 @@ const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 const PAN_PARRY: StringName = &"Raise_Pan"
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
-		"Land_Crouch", "Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
+		"Land_Crouch", "Climb_Over", "Ledge_", "Go_Down", "Dip_", "Pour_", "Heave_", "Raise_Pan", "Flare_Flinch",
 		"Lurch_To_Him", "Reach_Use", "Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll",
 		"Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
@@ -615,6 +619,9 @@ var _stride_change: StrideChange = StrideChange.new()
 var _stride_scale: float = 1.0
 var _brace_left: float = 0.0
 var _brace_point: Vector3 = Vector3.ZERO
+# Getting up onto a ledge with a clip of their own, and how much higher the ledge is than it's made for.
+var _on_ledge: bool = false
+var _ledge_over: float = 0.0
 var _landing_left: float = 0.0
 var _landing_weight: float = 0.0
 var _feet: GroundedFeet
@@ -995,10 +1002,13 @@ func _move_body(delta: float) -> void:
 		_brace_left = maxf(0.0, _brace_left - delta)
 		if _directed or is_instance_valid(reach_for) or not player.controls_enabled:
 			_brace_left = 0.0
-		var brace: float = sin(PI * _brace_left / Player3D.MANTLE_SECONDS)
-		tilt.x -= 0.22 * brace
-		_arm.amount = lerpf(reach, 1.0, brace)
-		_arm.target = _brace_point
+		if _on_ledge:
+			_climb_on()
+		else:
+			var brace: float = sin(PI * _brace_left / Player3D.MANTLE_SECONDS)
+			tilt.x -= 0.22 * brace
+			_arm.amount = lerpf(reach, 1.0, brace)
+			_arm.target = _brace_point
 	_airborne = in_air
 	rotation = rotation.lerp(tilt, 1.0 - exp(-15.0 * delta))
 
@@ -1094,6 +1104,12 @@ func dress() -> bool:
 ## then would drag the feet along the ground.
 func plant_feet() -> void:
 	if skeleton == null:
+		return
+	# Partway up a ledge a boot still down at the bottom is well under where the body is,
+	# and once they are up the game sets them down the last few centimetres.
+	if _on_ledge and String(current_clip()).begins_with("Ledge_") \
+			and clip_time() < Player3D.MANTLE_SECONDS + 0.05:
+		character.position.y = 0.0
 		return
 	var lowest: float = INF
 	for toe_bone: String in TOE_BONES:
@@ -4301,7 +4317,31 @@ func _on_mantle_started(seconds: float, lip: Vector3) -> void:
 	if not _directed and not _held_up:
 		_brace_left = seconds
 		_brace_point = lip - get_parent_node_3d().global_basis.x * 0.21
-		act(&"Jump_Start", 0.0, 0.43, seconds, Pose.JUMP)
+		var clip: StringName = ledge_clip(lip.y - player.global_position.y)
+		_on_ledge = act(clip, 0.0, 0.0, clip_length(clip), Pose.JUMP, 0.05)
+		if _on_ledge:
+			_ledge_over = lip.y - player.global_position.y - LEDGES[clip]
+		else:
+			act(&"Jump_Start", 0.0, 0.43, seconds, Pose.JUMP)
+
+
+## The clip for getting up onto something [param rise] metres high: the one made for the nearest height.
+func ledge_clip(rise: float) -> StringName:
+	var nearest: StringName = &"Ledge_Low"
+	for clip: StringName in LEDGES:
+		if absf(LEDGES[clip] - rise) < absf(LEDGES[nearest] - rise):
+			nearest = clip
+	return nearest
+
+
+# The game lifts them by the height there is and the clip expects its own, so the hands and the boot that's up are
+# out by the difference, less and less of it the further up they are. Once they're there, moving off comes first.
+func _climb_on() -> void:
+	var gone: float = Player3D.MANTLE_SECONDS - _brace_left
+	position.y += _ledge_over * smoothstep(0.0, 0.05, gone) \
+			* (1.0 - smoothstep(0.0, 0.56, gone / Player3D.MANTLE_SECONDS))
+	if _brace_left <= 0.0 and pose == Pose.JUMP:
+		pose = Pose.RECOVER
 
 
 func _on_landed(drop: float, _takeoff: Vector3) -> void:

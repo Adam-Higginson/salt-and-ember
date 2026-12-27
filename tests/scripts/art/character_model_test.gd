@@ -355,6 +355,33 @@ func test_getting_over_a_blow_gives_way_the_moment_they_move_off() -> void:
 		assert_int(model.pose).is_equal(CharacterModel.Pose.WALK)
 
 
+# The clip is made for one height of ledge, and moving off once they are up never waits for the end of it.
+func test_getting_up_a_ledge_suits_its_height_and_gives_way_at_the_top() -> void:
+	var player: Player3D = _new_dressed_player()
+	var model: CharacterModel = _model(player)
+	model.animation_files = PackedStringArray([FIXTURES + "moves.tscn", FIXTURES + "jog.tscn"])
+	var runner: GdUnitSceneRunner = scene_runner(player.get_parent())
+	await physics_ticks(runner, 2)
+	model.set_process(false)
+	var moves: AnimationLibrary = model._animator.get_animation_library(CharacterModel.LIBRARY)
+	for clip: StringName in CharacterModel.LEDGES:
+		assert_str(String(model.ledge_clip(CharacterModel.LEDGES[clip] + 0.05))).is_equal(String(clip))
+		var made: Animation = Animation.new()
+		made.length = 0.6
+		moves.add_animation(clip, made)
+
+		player.travel = Vector3.ZERO
+		player.mantle_started.emit(Player3D.MANTLE_SECONDS,
+				player.global_position + Vector3.UP * CharacterModel.LEDGES[clip])
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		player.travel = Vector3.FORWARD * player.speed
+		model._process(Player3D.MANTLE_SECONDS * 0.5)
+		assert_str(String(model.current_clip())).is_equal(String(clip))
+		model._process(Player3D.MANTLE_SECONDS * 0.5)
+		model._process(0.01)
+		assert_int(model.pose).is_equal(CharacterModel.Pose.WALK)
+
+
 # They used to hang in the last pose of the jump, all the way down.
 func test_they_keep_moving_until_there_is_ground_and_land_low_only_if_they_stay() -> void:
 	var player: Player3D = _new_dressed_player()
