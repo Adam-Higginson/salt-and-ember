@@ -66,6 +66,9 @@ static func of(world: Node3D, hideout: Node3D) -> HutPoints:
 # The den on 1154-woodland-bay marks its own places. The rest sit around what it has.
 func _from_den(den: Node3D, float_hook: Node3D) -> void:
 	set_meta(&"has_shelf", true)
+	# Or Clem's feet look for the hillside under the deck.
+	for body: Node in den.find_children("*", "StaticBody3D", true, false):
+		body.add_to_group(GroundWalker.WALKABLE)
 	floor_area = AABB(Vector3(0.1, 0.02, -0.1), Vector3(1.2, 0.0, 0.8))
 	var spots: Dictionary[StringName, String] = {
 		&"Window": "window", &"Shelf": "shelf_2", &"Tin": "TreasureTin",
@@ -86,7 +89,7 @@ func _from_den(den: Node3D, float_hook: Node3D) -> void:
 	for place: StringName in around:
 		_mark(place, den.global_transform.translated_local(around[place]))
 	if float_hook != null:
-		# Along the pier from the hook: beside it, the boat always gets the button.
+		# Landward of the hook: anywhere nearer, the boat gets the button. Its fish need a better spot.
 		_mark(&"Mooring", Transform3D(Basis.IDENTITY,
 				float_hook.global_position + Vector3(3.6, 0.0, -0.1)))
 

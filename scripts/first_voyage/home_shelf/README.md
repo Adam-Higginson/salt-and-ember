@@ -24,6 +24,10 @@ Nothing here knows where the hut is. It looks for one node with `hut_points.gd` 
 | `ClemStands` | Clem | On the floor, clear of the way in, 0.5 m free around |
 | `Mooring` | The float, outdoors | By the boat but over 3.2 m from where you board (the boat always gets the button there), reachable on foot, with at least 2 m of water towards its -Z |
 
+**`TwinsDen` needs none of this.** Its own markers (`window`, `shelf_2`, `roof_drip`, `bed`, `float_hook` and the rest) are read by `HutPoints._from_den()`, which places the few it hasn't got. A trial merge with `4ec9efb1` had two small conflicts, in `beach.gd` and in the constants at the top of `island.gd`: keep this branch's side of the first (the brass button is in the gull's nest now, not under the tin), and in the second take `BEACH` from the bay and keep the `HomeShelf` line.
+
+Still open: on the new pier the boat takes the button everywhere over deep water, so the float hangs at the landward end, over sand, and its fish have nowhere to swim. A `float_hook` over water but further from the boat would settle it.
+
 Reserved for the next pass, so they can be built now: `Shelf2`, `Shelf3`, `Wall`, `Draught`, `Stove`, `Seat`, `WaterButt`, `Plot`, `Veranda`, `JettyEnd`.
 
 If the new hut has its own shelf, put `has_shelf` in the `HutPoints` node's metadata and the stand-in plank isn't made. Three things are still found by path in the hideout, and are skipped if absent: `ShrineWood/Hideout`, and its `Shelter/CupNeat` and `Shelter/Bucket`. The keepsake tin is not touched.
