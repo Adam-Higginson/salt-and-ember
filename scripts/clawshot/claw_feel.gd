@@ -35,6 +35,8 @@ enum Model {
 @export_range(0.0, 15.0, 0.5) var reel_from: float = 5.0
 
 @export_group("Both claws")
+## Whether the winch goes on hauling you while the other claw is on its way out.
+@export var haul_on: bool = true
 ## Pressed too soon for a claw, the shot waits this long for one to be free, in seconds.
 @export_range(0.0, 1.0, 0.05) var remember_press: float = 0.35
 ## Aiming, and with the holds at least this far apart as you see them, the second claw

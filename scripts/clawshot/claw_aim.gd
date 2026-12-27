@@ -18,10 +18,16 @@ const TOP_ABOVE: float = 2.7
 
 ## How far up a face it will look past the rock beside your head, in metres. 0 is off.
 var climb_reach: float = 0.0
+## Whether it looks for things to pull ([ClawPull]). Not while you hang from a chain.
+var pulls: bool = false
 
 
 func find(eye: Transform3D) -> HookCatch:
 	var caught: HookCatch = super.find(eye)
+	if pulls:
+		var loose: HookCatch = _pullable(eye, caught.kind == HookCatch.Kind.MISS)
+		if loose != null:
+			return loose
 	if climb_reach <= 0.0 or caught.shows != null:
 		return caught
 	if rad_to_deg(asin(clampf(-eye.basis.orthonormalized().z.y, -1.0, 1.0))) < LOOKING_UP:
@@ -40,6 +46,33 @@ func find(eye: Transform3D) -> HookCatch:
 		return caught
 	var near: HookCatch = _plan(beside)
 	return _further_up(near, caught) if near.kind == HookCatch.Kind.HANG else caught
+
+
+# The thing to pull you're looking at, if any. With [param nothing_else] to hook it needn't
+# be so exact.
+func _pullable(eye: Transform3D, nothing_else: bool) -> HookCatch:
+	var best: ClawPull = null
+	var least: float = SMALL_HELP if nothing_else else SMALL_FIRST
+	for node: Node in _player.get_tree().get_nodes_in_group(ClawPull.GROUP):
+		var pull: ClawPull = node as ClawPull
+		if pull == null or not pull.is_visible_in_tree():
+			continue
+		var middle: Vector3 = pull.global_position
+		var looks: float = rad_to_deg(atan(pull.size / maxf(eye.origin.distance_to(middle), 0.1)))
+		var off: float = _off(eye, middle) - looks
+		if off < least and _is_in_reach(pull.spot(_hand())) and _is_open_to(pull):
+			least = off
+			best = pull
+	return null if best == null else best.caught(_hand())
+
+
+# Nothing in the way but the thing itself, or what it's set in.
+func _is_open_to(pull: ClawPull) -> bool:
+	var hit: Dictionary = _ray(_hand(), pull.spot(_hand()))
+	if hit.is_empty():
+		return true
+	var at: Vector3 = hit["position"]
+	return at.distance_to(pull.global_position) < pull.size + 0.6
 
 
 # Against a wall the middle of the view meets the rock just over your head. What you mean is

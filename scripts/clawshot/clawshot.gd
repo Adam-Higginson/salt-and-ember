@@ -22,6 +22,10 @@ const SNAP: float = 0.05
 const LANDED: float = 0.08
 ## The longest you're helped in over an edge after the top of the leap, in seconds.
 const OVER_LONGEST: float = 0.5
+## Held for less than this it's a yank and no more, in seconds.
+const YANK_ONLY: float = 0.2
+## How fast the claw keeps up with what it has hold of, in metres per second.
+const CLAW_SLIPS: float = 40.0
 ## How wide the leaves thin out between the camera and you, and how near to it, in metres.
 const LEAF_TUBE: float = 2.4
 const LEAF_NEAR: float = 4.5
@@ -52,6 +56,11 @@ var _over_left: float = 0.0
 # How long the winch has been going since you last swung free.
 var _wound: float = 0.0
 var _reeled: bool = false
+# What a claw is pulling, and for how long it has.
+var _tow: ClawPull = null
+# Kept apart from it, as it may be gone while the claw is still out.
+var _towing: bool = false
+var _tow_time: float = 0.0
 # How long a press that came too soon still counts for.
 var _wants: float = 0.0
 # The first claw's hold, when both have you, how long its chain is, and whether the claw
@@ -77,7 +86,12 @@ func _ready() -> void:
 ## Not while the second claw is still in the air: there's no third to fire, and sending the
 ## same one somewhere else would leave it pulled both ways and never landing.
 func can_fire() -> bool:
-	return _second == null and _other == null and super.can_fire()
+	return _second == null and _other == null and not _towing and super.can_fire()
+
+
+## Whether a claw has hold of something you're pulling.
+func is_pulling_something() -> bool:
+	return _towing
 
 
 ## Whether you hang between two holds, with a claw in each.
@@ -173,7 +187,9 @@ func _physics_process(delta: float) -> void:
 		_wind_back()
 	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
 		_drop_second()
+	(_finder as ClawAim).pulls = not _held and not _hanging
 	super._physics_process(delta)
+	_haul_it(delta)
 	if not _held:
 		_other = null
 	_fire_waiting(delta)
@@ -217,7 +233,49 @@ func _run_on(delta: float) -> void:
 	player.lunge(_added)
 
 
+# It has bitten something that comes to you, and you stay free to walk about.
+func _take_hold(pull: ClawPull) -> void:
+	_tow = pull
+	_towing = true
+	_tow_time = 0.0
+	_guns[_firing].hold(_caught.point, true)
+	_holding = _firing
+	_sound(_taut, _hand(), 1.05)
+	HookLauncher.rumble(0.5, 0.7, 0.12)
+	player.camera_rig.shake(0.04, (_caught.point - _hand()).normalized())
+	pull.bite(_caught.point)
+	pull.yanked.emit(_hand())
+	_enter(State.BACK)
+
+
+func _haul_it(delta: float) -> void:
+	if not _towing:
+		return
+	_tow_time += delta
+	var held: bool = Input.is_action_pressed(&"use_tool")
+	if not is_instance_valid(_tow) or not is_in_hand() or not player.controls_enabled \
+			or _detector.duelling or player.is_stumbling() \
+			or not held and _tow_time > YANK_ONLY \
+			or _hand().distance_to(_tow.bitten()) > _finder.reach + OUT_SLACK:
+		_tow = null
+		_towing = false
+		_guns[_firing].reel()
+		return
+	var gun: HookLauncher = _guns[_firing]
+	gun.tip = gun.tip.move_toward(_tow.bitten(), CLAW_SLIPS * delta)
+	if held and _tow_time > YANK_ONLY and _hand().distance_to(_tow.bitten()) > _tow.near:
+		_tow.hauled.emit(_hand(), delta)
+		HookLauncher.rumble(0.25, 0.1, 0.05)
+
+
 func _take_player() -> void:
+	var loose: ClawPull.Catch = _caught as ClawPull.Catch
+	if loose != null:
+		if is_instance_valid(loose.pull):
+			_take_hold(loose.pull)
+		else:
+			_wind_back()
+		return
 	var first: HookCatch = _anchor if _hanging else _was_caught
 	var keeps: bool = _joins and _held and _is_apart(first, _caught)
 	_joins = false
@@ -268,7 +326,7 @@ func _pull(delta: float) -> void:
 	var held: bool = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
 	_lifts = _lifts and not _is_clear_of_ground()
 	# Pressing for the next hold isn't asking this one to haul.
-	if _second != null and feel.model != ClawFeel.Model.ASSISTED:
+	if _second != null and not feel.haul_on and feel.model != ClawFeel.Model.ASSISTED:
 		held = false
 	_winds = held or _lifts
 	_wound = _wound + delta if _winds else 0.0
