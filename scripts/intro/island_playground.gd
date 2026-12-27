@@ -2,6 +2,7 @@ extends HomeWaters
 ## F6-only free play. Use the real island, including its inhabitants, grip
 ## placement, shore guard and optional jobs. No voyage is selected or saved.
 
+const MillRun = preload("res://scripts/intro/mill_run.gd")
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
 const STARTS: Array[Vector3] = [
 	Vector3(-15.9, 14.4, 34.2), Vector3(0.5, 26.6, 43.4),
@@ -12,6 +13,8 @@ const RINGS: Array[NodePath] = [
 	^"Launchers/Grips/BackToTheSummit", ^"SideJobs/RockRing",
 ]
 
+## Switch off for the previous playground with the same movement and starts.
+@export var mill_circuit: bool = true
 ## Each start faces a ring in reach of the ordinary chain.
 @export_enum("Mill", "Bell stair", "Summit ridge", "Jetty") var start_at: int = 0
 ## Switch off to compare the original landing against this shelf clear of the cliff.
@@ -64,3 +67,8 @@ func _ready() -> void:
 	hero.camera_rig.look_along((grip.ring() - at).slide(Vector3.UP).normalized())
 	hero.reset_physics_interpolation()
 	LentTool.take_up(hero, Grapple.TOOL)
+	if mill_circuit:
+		var course: MillRun = MillRun.new()
+		course.name = "MillRun"
+		course.player = hero
+		add_child(course)
