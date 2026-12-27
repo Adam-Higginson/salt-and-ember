@@ -71,6 +71,7 @@ func caught(who: Player3D = null) -> HookCatch:
 	found.goal = landing(ignoring)
 	found.out = out()
 	found.has_over = true
+	found.is_ring = true
 	found.shows = shows
 	found.help = help
 	found.over = Vector3(found.point.x, found.goal.y + LIFT, found.point.z) + found.out * CLEAR

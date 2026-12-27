@@ -1,0 +1,364 @@
+class_name Clawshot
+extends Grapple
+## The chain launchers as a way of getting about (#1141): speed is kept from one chain to
+## the next, and three ways of moving can be tried against each other ([ClawFeel.Model]).
+## Only the experimental island uses it. The guns, chains, hands and sounds are [Grapple]'s.
+##
+## You are a weight at the end of a chain. Each tick you fall, the winch hauls (or not),
+## and the chain stops you going further than its length. It is all moved with
+## [method CharacterBody3D.move_and_slide], so nothing can take you through a wall.
+
+## The chain took hold, and let go, with how fast you were going each time.
+signal took_hold(speed: float)
+signal left_chain(speed: float)
+
+## Sums a tick is split into, so a fast swing keeps its energy.
+const STEPS: int = 4
+## How far you may drift past the chain's reach while the hook is on its way, in metres.
+const OUT_SLACK: float = 4.0
+## The beat between biting and hauling, in seconds.
+const SNAP: float = 0.05
+## Feet dragging this long without the winch means you've landed.
+const LANDED: float = 0.08
+## How wide the leaves thin out between the camera and you, and how near to it, in metres.
+const LEAF_TUBE: float = 2.4
+const LEAF_NEAR: float = 4.5
+## How far down to look for ground under a swing, in metres.
+const DEPTH: float = 30.0
+
+@export var feel: ClawFeel
+
+## How long the chain is now, and how hard it pulls, for the measuring tools.
+var length: float = 0.0
+var tension: float = 0.0
+
+var _grounded: float = 0.0
+# The speed being run off after a landing, and how much of it was added to your own last tick.
+var _run: Vector3 = Vector3.ZERO
+# How fast you were flying last tick, to tell when something stops you.
+var _flew: Vector3 = Vector3.ZERO
+var _added: Vector3 = Vector3.ZERO
+var _winds: bool = false
+# How fast you're really going at the end of the tick, apart from the straight move made for it.
+var _going: Vector3 = Vector3.ZERO
+
+
+func _ready() -> void:
+	if feel == null:
+		feel = ClawFeel.new()
+	swing = feel
+	super._ready()
+	var claws: ClawAim = ClawAim.new(player)
+	claws.climb_reach = feel.climb_reach
+	_finder = claws
+	_fit_chain()
+
+
+## Not while the second claw is still in the air: there's no third to fire, and sending the
+## same one somewhere else would leave it pulled both ways and never landing.
+func can_fire() -> bool:
+	return _second == null and super.can_fire()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_see_through_leaves()
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	FoliageFade.clear_view()
+
+
+# Up among the branches the camera would sit inside the leaves. A duel has its own view.
+func _see_through_leaves() -> void:
+	if _detector.duelling:
+		return
+	var eye: Camera3D = player.camera_rig.camera
+	if not eye.current or player.is_on_floor():
+		FoliageFade.clear_view()
+		return
+	# Climbing, you look up at yourself, so the leaves in the way are below your feet too.
+	var low: float = minf(eye.global_position.y, player.global_position.y) - LEAF_NEAR
+	FoliageFade.set_view(eye.global_position, _chest(), low, LEAF_TUBE, LEAF_NEAR, 0.5)
+
+
+## Whether the winch is hauling now.
+func is_winding() -> bool:
+	return state == State.PULLING and _winds
+
+
+func _physics_process(delta: float) -> void:
+	# Put somewhere else (out of the sea, say) while a hook is out: it can't have reached.
+	if state == State.OUT and _chest().distance_to(_caught.point) > _finder.reach + OUT_SLACK:
+		_wind_back()
+	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
+		_drop_second()
+	super._physics_process(delta)
+	_run_on(delta)
+	# The next hold is usually above you, so you can look for it without stopping to aim.
+	var rig: CameraRig = player.camera_rig
+	rig.look_up = move_toward(rig.look_up, feel.look_up if is_in_hand() else 0.0, 90.0 * delta)
+
+
+# Landing at speed, you run it off: steer it with the stick, or pull back to brake. Your own
+# legs are part of the speed, so this only ever adds what's left over.
+func _run_on(delta: float) -> void:
+	if _run.is_zero_approx():
+		return
+	var way: Vector3 = _run.normalized()
+	var own: float = maxf(0.0, (player.velocity - _added).dot(way))
+	var blocked: bool = player.is_on_wall() and player.get_wall_normal().dot(way) < -0.6
+	if _held or _flying or blocked or not player.controls_enabled or player.is_dodging():
+		_run = Vector3.ZERO
+		return
+	var stick: Vector3 = player.stick_direction()
+	var along: float = stick.dot(way)
+	var fade: float = feel.run_fade if along > 0.3 else \
+			feel.run_brake if along < -0.3 else feel.run_stop
+	if not player.is_on_floor():
+		fade = 0.0 if along > -0.3 else feel.run_stop
+	if along > 0.0:
+		var turn: float = way.signed_angle_to(stick, Vector3.UP)
+		_run = _run.rotated(Vector3.UP, clampf(turn, -feel.run_steer * delta,
+				feel.run_steer * delta))
+	_run = _run.move_toward(Vector3.ZERO, fade * delta)
+	if _run.length() <= own:
+		_run = Vector3.ZERO
+		return
+	_added = _run.normalized() * (_run.length() - own)
+	player.lunge(_added)
+
+
+func _take_player() -> void:
+	super._take_player()
+	# The hook has just stopped you being thrown about: carry on from the same speed.
+	_time = TAUT_SECONDS - SNAP
+	_grounded = 0.0
+	length = _chest().distance_to(_caught.point)
+	took_hold.emit(player.velocity.length())
+
+
+func _drift(delta: float) -> void:
+	if not player.is_on_floor():
+		player.velocity += Vector3.DOWN * feel.gravity * delta
+	player.move_and_slide()
+
+
+func _pull(delta: float) -> void:
+	if _caught.kind == HookCatch.Kind.LINE:
+		super._pull(delta)
+		return
+	_winds = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
+	var before: Vector3 = player.global_position
+	if _winds and _has_arrived():
+		return
+	var was: Vector3 = player.velocity
+	_step_chain(delta)
+	player.move_and_slide()
+	if player.get_slide_collision_count() == 0:
+		player.velocity = _going
+	else:
+		player.velocity = _up_the_face(was, player.velocity)
+		length = maxf(length, _chest().distance_to(_caught.point))
+	tension = maxf(0.0, ((player.velocity - was) / delta + Vector3.UP * feel.gravity).dot(
+			_chest().direction_to(_caught.point)))
+	_lie_along(delta)
+	sneaker.burst(FLY_NOISE)
+	# Head first while the winch has you, hanging by the hand while you swing.
+	var clip: StringName = &"Hook_Fly" if _winds else &"Hook_Hang"
+	if _clip != clip and _time > 0.085:
+		_play(clip, &"loop")
+	var moved: float = before.distance_to(player.global_position)
+	_skim(moved)
+	_mind_the_ground(moved, delta)
+
+
+func _step_chain(delta: float) -> void:
+	var tick: float = delta / STEPS
+	var at: Vector3 = _chest()
+	var going: Vector3 = player.velocity
+	var stick: Vector3 = Vector3.ZERO if is_aiming() else player.stick_direction()
+	var slow: bool = feel.model == ClawFeel.Model.PHYSICAL
+	var most: float = feel.slow_winch_speed if slow else feel.winch_speed
+	var hauling: float = feel.slow_haul if slow else feel.haul
+	var wanted: float = length if slow else minf(length, _clear_length())
+	for i: int in STEPS:
+		var to: Vector3 = _caught.point - at
+		var way: Vector3 = to.normalized()
+		going += Vector3.DOWN * feel.gravity * tick
+		going += (stick - way * stick.dot(way)) * feel.steer * tick
+		going -= going * going.length() * feel.air_drag * tick
+		if _winds:
+			var along: float = going.dot(way)
+			if along < most:
+				going += way * minf(hauling * tick, most - along)
+			if not slow:
+				# The winch takes you there and nowhere else. Let go of it to swing wide.
+				var astray: Vector3 = going - way * going.dot(way)
+				going -= astray * (1.0 - exp(-feel.straighten * tick))
+		else:
+			length = move_toward(length, wanted, feel.take_in * tick)
+		going = going.limit_length(feel.top_speed)
+		at += going * tick
+		var out: Vector3 = at - _caught.point
+		if _winds:
+			length = minf(length, out.length())
+		if out.length() > length:
+			var outward: Vector3 = out.normalized()
+			at = _caught.point + outward * length
+			going -= outward * maxf(0.0, going.dot(outward))
+	# One straight move for the tick, then the speed it really ends with.
+	var step: Vector3 = (at - _chest()) / delta
+	player.velocity = step if step.length() < going.length() * 1.5 + 2.0 else going
+	_going = going
+
+
+# Running into something at speed carries you up its face, rather than stopping you dead.
+# Going [param was] before it and [param now] after, this is how fast you go instead.
+func _up_the_face(was: Vector3, now: Vector3) -> Vector3:
+	if was.length() < feel.scramble_from or now.length() > was.length() * 0.5:
+		return now
+	var face: Vector3 = Vector3.ZERO
+	for i: int in player.get_slide_collision_count():
+		face += player.get_slide_collision(i).get_normal()
+	if face.is_zero_approx():
+		# Whatever stopped you pushed straight back.
+		face = now - was
+	face = face.normalized()
+	var up: Vector3 = Vector3.UP.slide(face)
+	# Flat ground has no face to run up, and an overhang throws nobody upwards.
+	if up.length() < 0.25 or face.y < -0.2:
+		return now
+	var pace: float = was.length() * feel.scramble
+	return (was.slide(face) + up.normalized() * pace).limit_length(pace)
+
+
+# The longest the chain can be and still keep your feet off the ground.
+func _clear_length() -> float:
+	if _caught.point.y < _chest().y + 1.0:
+		return length
+	var from: Vector3 = _caught.point + _caught.out * 0.6
+	var look: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+			from + Vector3.DOWN * DEPTH, HookAim.SOLID, [player.get_rid()])
+	var hit: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(look)
+	if hit.is_empty():
+		return length
+	var ground: Vector3 = hit["position"]
+	return maxf(2.0, _caught.point.y - ground.y - HookAim.HEAD - feel.ground_clear)
+
+
+# Up to where it bit: over the edge if there's one to go over, or hanging from it.
+func _has_arrived() -> bool:
+	var to: Vector3 = _caught.point - _chest()
+	if to.length() > feel.arrive_at:
+		return false
+	var pushing: bool = player.stick_direction().dot(-_caught.out) > 0.5
+	if _caught.kind == HookCatch.Kind.LAND or _caught.has_top:
+		var spot: Vector3 = _caught.goal if _caught.kind == HookCatch.Kind.LAND else _caught.top
+		if pushing or _caught.kind == HookCatch.Kind.LAND:
+			_vault(spot)
+			return true
+	if _caught.kind == HookCatch.Kind.HANG:
+		_arrive()
+		return true
+	return false
+
+
+# Over the edge in one go, with what speed you had going into the run.
+func _vault(spot: Vector3) -> void:
+	var fall: float = player.get_gravity().length()
+	var rise: float = maxf(0.35, spot.y + 0.35 - player.global_position.y)
+	var up: float = sqrt(2.0 * fall * rise)
+	var flat: Vector3 = (spot - player.global_position).slide(Vector3.UP)
+	var along: Vector3 = player.velocity.slide(Vector3.UP)
+	var pace: float = clampf(maxf(along.length(), flat.length() / (up / fall)), 2.5, 9.0)
+	_look_to_the_next()
+	_throw(flat.normalized() * pace + Vector3.UP * up)
+
+
+# On the ground with no winch running you're simply standing, or running, again.
+func _mind_the_ground(moved: float, delta: float) -> void:
+	_grounded = _grounded + delta if player.is_on_floor() and not _winds else 0.0
+	if _grounded > LANDED:
+		_throw(player.velocity)
+		return
+	_blocked = _blocked + delta if _winds and moved < 1.0 * delta else 0.0
+	if _blocked > BLOCKED_SECONDS:
+		if _chest().distance_to(_caught.point) < feel.arrive_at * 1.6 \
+				and _caught.kind == HookCatch.Kind.HANG:
+			_arrive()
+		else:
+			_throw(Vector3.UP * 2.0)
+
+
+func _lie_along(delta: float) -> void:
+	var flat: Vector3 = player.velocity.slide(Vector3.UP)
+	if is_aiming():
+		flat = -player.camera_rig.camera.global_basis.z
+	var turning: float = _ahead.signed_angle_to(_flat(flat, _ahead), Vector3.UP)
+	if flat.length() > 1.5:
+		_ahead = _ahead.rotated(Vector3.UP, turning * (1.0 - exp(-7.0 * delta)))
+	if _clip != &"Hook_Hang":
+		# The flying pose lies along the chain by itself.
+		ChainSwing.lean(_model, Vector3.UP, _ahead, 12.0, delta)
+		_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
+		return
+	var way: Vector3 = _chest().direction_to(_caught.point)
+	if way.y < 0.15:
+		way = (way + Vector3.UP * (0.15 - way.y)).normalized()
+	ChainSwing.lean(_model, way, _ahead, 12.0, delta)
+	_hang_by_hand(way, delta)
+
+
+# Swinging, the whole body already lies along the chain, so the pose mustn't tilt it too.
+func _strike_pose(delta: float) -> void:
+	super._strike_pose(delta)
+	if is_instance_valid(_pose) and state == State.PULLING and _clip == &"Hook_Hang":
+		_pose.tilt = 0.0
+
+
+func _leap() -> void:
+	if state == State.PULLING:
+		_throw(player.velocity + Vector3.UP * feel.jump_rise * 0.6)
+	else:
+		super._leap()
+
+
+func _throw(speed: Vector3) -> void:
+	# Swinging straight on to the ground, there's no flight to remember the speed from.
+	_flat_speed = speed.slide(Vector3.UP)
+	_flew = speed
+	left_chain.emit(speed.length())
+	super._throw(speed)
+
+
+func _glide() -> void:
+	if not _held and player.controls_enabled and player.is_on_floor():
+		if player.is_on_wall():
+			# Touching down against a face: up it, rather than running on into it.
+			var up: Vector3 = _up_the_face(_flew, player.velocity)
+			if up != player.velocity:
+				player.launch(up)
+				_flew = up
+				return
+		_flying = false
+		_run = _flat_speed.limit_length(feel.run_most) * feel.run_on
+		# None of it is your own legs yet.
+		_added = player.velocity.slide(Vector3.UP)
+		sneaker.burst(LAND_NOISE)
+		return
+	super._glide()
+	if _flying:
+		# The same weight in the air as on the chain, so letting go isn't floating off.
+		player.velocity.y -= maxf(0.0, feel.gravity - player.get_gravity().length()) \
+				* get_physics_process_delta_time()
+		player.velocity = player.velocity.limit_length(feel.top_speed)
+		var onward: Vector3 = _up_the_face(_flew, player.velocity)
+		if onward != player.velocity:
+			player.launch(onward)
+		_flew = player.velocity
+
+
+func _chest() -> Vector3:
+	return player.global_position + Vector3.UP * HookAim.HEAD

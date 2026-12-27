@@ -157,6 +157,13 @@ var rush: float = 0.0
 ## How far the camera has come in over the player's shoulder, 0 to 1, to aim.
 ## Whatever aims sets it, and eases it back to 0.
 var shoulder: float = 0.0
+## How much further up than usual the camera may look without aiming, in degrees.
+## Whatever needs it sets it, and eases it back to 0.
+var look_up: float = 0.0:
+	set(value):
+		look_up = value
+		# The limit comes back down with it.
+		pitch = pitch
 
 ## Left/right turn in radians. 0 looks along -Z (Godot's forward).
 var yaw: float:
@@ -171,7 +178,7 @@ var pitch: float:
 		return _pitch.rotation.x
 	set(value):
 		_pitch.rotation.x = clampf(value, deg_to_rad(PITCH_MIN_DEGREES),
-				deg_to_rad(PITCH_MAX_DEGREES + maxf(shoulder_up * shoulder, _crane)))
+				deg_to_rad(PITCH_MAX_DEGREES + maxf(maxf(shoulder_up * shoulder, _crane), look_up)))
 
 ## The rig's camera, so a scene can hand the view to it or hand the view on.
 var camera: Camera3D:
