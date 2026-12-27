@@ -41,6 +41,8 @@ const TOOL_TURN_DEGREES: float = -90.0
 
 ## The opening of anyone who has no clip made for this lid.
 const PLAIN_OPENING: StringName = &"Chest_Open"
+## How long the open chest is looked at before the treasure is lifted out, in seconds.
+const OPEN_REST: float = 0.13
 
 ## The player who opens chests.
 @export var player: Player3D
@@ -205,7 +207,7 @@ func _open(chest: TreasureChest) -> void:
 		return
 	_play(creak)
 	chest.swing_open()
-	await pause(chest.open_seconds + 0.3, held)
+	await pause(chest.open_seconds + OPEN_REST, held)
 	release(held)
 
 

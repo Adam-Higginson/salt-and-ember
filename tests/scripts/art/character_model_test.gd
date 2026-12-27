@@ -415,6 +415,12 @@ func test_they_keep_moving_until_there_is_ground_and_land_low_only_if_they_stay(
 	assert_str(String(model.current_clip())).is_equal(String(CharacterModel.LANDING))
 	assert_int(model.pose).is_equal(CharacterModel.Pose.RECOVER)
 
+	# A cut begun in the air is still landing its blow: the crouch doesn't take its place.
+	model.act(model.strike_animation, 0.0, 0.0, 0.5, CharacterModel.Pose.STRIKE)
+	model._on_landed(CharacterModel.LONG_DROP, Vector3.ZERO)
+	assert_str(String(model.current_clip())).is_equal(String(model.strike_animation))
+	assert_int(model.pose).is_equal(CharacterModel.Pose.STRIKE)
+
 
 func test_someone_else_walking_quickly_runs_too() -> void:
 	# Clem leading you at a run played their walk, sped up: only the player ran.

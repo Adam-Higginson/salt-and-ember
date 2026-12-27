@@ -4371,7 +4371,9 @@ func _on_landed(drop: float, _takeoff: Vector3) -> void:
 	if drop > 18.0 or _directed or not is_visible_in_tree():
 		return
 	# Moving off gives way to it at once (see _process), so a long drop never holds anybody up.
-	if drop >= LONG_DROP and player.controls_enabled and not player.is_walking \
+	# A cut, a dodge or a blow in the air is still going on: only the knees give under it.
+	var busy: bool = is_acting() and pose in [Pose.STRIKE, Pose.PARRY, Pose.CHARGE, Pose.DODGE, Pose.HURT]
+	if drop >= LONG_DROP and player.controls_enabled and not player.is_walking and not busy \
 			and act(LANDING, 0.0, 0.0, clip_length(LANDING), Pose.RECOVER, 0.06):
 		return
 	_land(clampf(0.28 + drop * 0.24, 0.28, 1.0))

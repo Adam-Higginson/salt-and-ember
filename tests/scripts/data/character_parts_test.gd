@@ -5,6 +5,9 @@ extends GameTestSuite
 
 const KIDS: PackedStringArray = ["res://data/characters/kid_boy.tres",
 		"res://data/characters/kid_girl.tres"]
+## The twins as the game plays them.
+const TWINS: PackedStringArray = ["res://data/characters/cast/twin_boy.tres",
+		"res://data/characters/cast/twin_girl.tres"]
 ## The moves set out in data the player's character is asked to play.
 const MOVE_FILES: PackedStringArray = ["res://data/combat/backflip.tres",
 		"res://data/combat/roll.tres", "res://data/combat/sidehop.tres",
@@ -57,8 +60,13 @@ func test_the_kids_move_alike() -> void:
 
 
 func test_each_kid_has_a_clip_for_every_move_the_game_asks_for() -> void:
-	var asked: Array[StringName] = _moves_asked_for()
-	for path: String in KIDS:
+	# The packs the first two bodies move by have no way back from every cut. Without one the
+	# model goes straight to standing, so only the twins are asked for those.
+	var settles: Array[StringName] = _settles_asked_for()
+	for path: String in KIDS + TWINS:
+		var asked: Array[StringName] = _moves_asked_for()
+		if path in TWINS:
+			asked.append_array(settles)
 		var kid: CharacterParts = load(path) as CharacterParts
 		for move: StringName in asked:
 			var made: bool = CharacterModel.LIMP_NAMES.has(String(move)) \
@@ -150,10 +158,18 @@ func _moves_asked_for() -> Array[StringName]:
 		var dodge: DodgeMove = move as DodgeMove
 		if cut != null:
 			asked.append(cut.animation)
-			if not cut.recovery_animation.is_empty():
-				asked.append(cut.recovery_animation)
 		elif dodge != null:
 			asked.append(dodge.animation)
 	for move: String in NAMED_MOVES:
 		asked.append(StringName(move))
+	return asked
+
+
+# How each cut comes back to rest, where it has a clip for it.
+func _settles_asked_for() -> Array[StringName]:
+	var asked: Array[StringName] = []
+	for file: String in MOVE_FILES:
+		var cut: KnifeCut = load(file) as KnifeCut
+		if cut != null and not cut.recovery_animation.is_empty():
+			asked.append(cut.recovery_animation)
 	return asked
