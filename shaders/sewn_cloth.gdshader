@@ -22,7 +22,7 @@ void vertex() {
 void fragment() {
 	vec4 form = texture(form_map, UV);
 	NORMAL_MAP = vec3(form.rg, 1.0);
-	NORMAL_MAP_DEPTH = form_strength * mix(1.0, 0.65, wet);
+	NORMAL_MAP_DEPTH = form_strength * mix(1.0, 0.45, wet);
 	thin = form.a;
 	ALBEDO = soaked(texture(albedo_texture, UV).rgb, wet, 0.46) * mix(0.70, 1.0, form.b);
 	ROUGHNESS = 1.0;
@@ -42,5 +42,5 @@ void light() {
 	// Light from the far side, warmed by the cloth.
 	DIFFUSE_LIGHT += light * through * thin * smoothstep(0.0, 0.9, -facing) * vec3(1.05, 0.95, 0.82) * open;
 	float gleam = max(0.0, dot(NORMAL, normalize(LIGHT + VIEW)));
-	SPECULAR_LIGHT += light * lit * (0.015 * pow(gleam, 8.0) + 0.16 * wet * pow(gleam, 26.0));
+	SPECULAR_LIGHT += light * lit * (0.015 * pow(gleam, 8.0) + 0.06 * wet * pow(gleam, 26.0));
 }

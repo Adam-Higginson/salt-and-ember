@@ -5,8 +5,8 @@ shader_type spatial;
 render_mode cull_back;
 #include "res://shaders/soft_paint.gdshaderinc"
 
-uniform vec3 iris_dark : source_color = vec3(0.20, 0.095, 0.050);
-uniform vec3 iris_warm : source_color = vec3(0.56, 0.32, 0.16);
+uniform vec3 iris_dark : source_color = vec3(0.15, 0.10, 0.055);
+uniform vec3 iris_warm : source_color = vec3(0.48, 0.34, 0.18);
 uniform vec3 white_colour : source_color = vec3(0.87, 0.79, 0.70);
 uniform float iris_size = 34.0;
 uniform float pupil_size = 15.0;

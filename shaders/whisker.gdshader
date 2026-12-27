@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, blend_mix, depth_draw_opaque;
 #include "res://shaders/soft_paint.gdshaderinc"
 
-uniform vec3 colour : source_color = vec3(0.95, 0.92, 0.86);
+uniform vec3 colour : source_color = vec3(0.86, 0.80, 0.70);
 // How far the tips are swept, in metres in the model's own space.
 instance uniform vec3 sway : instance_index(2) = vec3(0.0);
 
@@ -26,7 +26,7 @@ void vertex() {
 void fragment() {
 	ALBEDO = colour * mix(0.78, 1.0, UV.x);
 	// Further off they thin away faster than they shrink, or a dozen of them add up to a moustache.
-	ALPHA = pow(clamp(shown * 1.15, 0.0, 1.0), 1.8) * smoothstep(0.0, 0.04, UV.x);
+	ALPHA = pow(clamp(shown * 1.15, 0.0, 1.0), 2.4) * smoothstep(0.0, 0.04, UV.x);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	AO = ambient_strength;
@@ -36,5 +36,5 @@ void fragment() {
 void light() {
 	// A hair is lit from all round, and glows when the light is behind it.
 	vec3 light = capped(LIGHT_COLOR) * ATTENUATION;
-	DIFFUSE_LIGHT += light * mix(0.65, 1.25, smoothstep(0.3, -0.8, dot(LIGHT, VIEW)));
+	DIFFUSE_LIGHT += light * mix(0.62, 1.0, smoothstep(0.3, -0.8, dot(LIGHT, VIEW)));
 }

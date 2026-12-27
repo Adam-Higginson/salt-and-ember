@@ -14,7 +14,7 @@ import bpy
 
 MID = np.array([0.0, -20.0, -5.0])
 SIDE = 360.0
-KNOT_AT = 156.0
+KNOT_AT = 142.0
 #       azimuth, how far down from the crown the hem lies, in degrees
 HEM = ((0, 58.5), (22, 60), (42, 65.5), (58, 73), (72, 77), (90, 77), (104, 84), (120, 104), (140, 125), (156, 131), (180, 131))
 TAILS = (  # bones run root to tip along each

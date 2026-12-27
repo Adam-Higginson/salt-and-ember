@@ -19,7 +19,7 @@ func test_a_high_chin_is_levelled_and_a_look_at_the_sky_is_kept() -> void:
 	assert_float(CreatureDetail.chin_drop(Vector3(0.0, sin(deg_to_rad(6.0)), cos(deg_to_rad(6.0))))) \
 			.is_equal_approx(6.0 + CreatureDetail.CHIN_REST, 0.01)
 	assert_float(CreatureDetail.chin_drop(Vector3(0.0, -0.4, 1.0))).is_equal(0.0)
-	assert_float(CreatureDetail.chin_drop(Vector3(0.0, 1.0, 1.0))).is_equal(CreatureDetail.CHIN_DOWN)
+	assert_float(CreatureDetail.chin_drop(Vector3(0.0, 1.0, 1.0))).is_equal(0.0)
 
 
 func test_only_a_body_with_ear_bones_is_brought_to_life() -> void:

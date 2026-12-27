@@ -18,7 +18,7 @@ from shapes import chain, ellipsoid, fbm, join, limb, mix, noise, picture, rgb, 
 _spec = importlib.util.spec_from_file_location("human_head", os.path.join(HERE, "..", "nell", "head.py"))
 human = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(human)
-BIGGER, FROM = 1.12, np.array([0.0, -10.0, -115.0])  # her head beside human Nell's, grown from the nape
+BIGGER, FROM = 1.22, np.array([0.0, -10.0, -115.0])  # her head beside human Nell's, grown from the nape
 human_world, human_local = human.world, human.local
 
 
@@ -30,7 +30,7 @@ def local(p):
     return FROM + (human_local(p) - FROM) / BIGGER
 
 
-human.world, human.local = world, local
+human.world, human.local, human.LASHES = world, local, 0.35
 surface, flat_at, ray, aim = human.surface, human.flat_at, human.ray, human.aim
 
 EYE = (36.0, 51.5, 0.0)
@@ -68,8 +68,8 @@ def skull(p):
     d = join(d, limb(q, (18, 58, 21), (54, 41, 20), 9, 8), 17)
     d = join(d, ellipsoid(q, (51, 43, -21), (22, 19, 13)), 16)
     # The leather: a broad pad with a rolled wing each side.
-    n = join(ellipsoid(q, (0, 87, -16), (15, 12, 10)), ellipsoid(q, (11.5, 83.5, -18.5), (9.2, 10.5, 8.2)), 6)
-    n = -join(-n, ellipsoid(q, (10.8, 95.0, -21), (4.2, 6, 2.7)), 2.5)
+    n = join(ellipsoid(q, (0, 87, -16), (16.3, 12, 10)), ellipsoid(q, (12.6, 83.5, -18.5), (10.0, 10.5, 8.2)), 6)
+    n = -join(-n, ellipsoid(q, (11.7, 95.0, -21), (4.2, 6, 2.7)), 2.5)
     n = n + 0.9 * np.exp(-(x / 1.1) ** 2) * smooth(-14, -22, q[..., 2])
     d = join(d, n, 2.2)
     # The split under it.
@@ -84,15 +84,15 @@ def lid_edge(s, upper, shut=0.0, wide=0.0, low=0.0):
     """Soft and a little heavy: the top lid's high point sits toward her nose, and
     the outer corner lifts."""
     s = np.asarray(s, dtype=np.float64)
-    lean = 1.7 * s
-    top = 8.0 * (1 - np.abs(s + 0.12 * (1 - s * s)) ** 2.3) * (1 + 0.42 * wide)
+    lean = 0.6 * s
+    top = 9.3 * (1 - np.abs(s + 0.12 * (1 - s * s)) ** 2.3) * (1 + 0.42 * wide)
     bottom = -5.4 * (1 - np.abs(s) ** 2.0) * (1 - low)
     meet = -3.0 * (1 - np.abs(s) ** 2.0)
     return lean + (top + (meet - top) * shut if upper else bottom + (meet - bottom) * shut)
 
 
 # At rest she is already glad to see you.
-REST = dict(low=0.27, cheek=0.55, brow=0.8, inner=1.0, outer=-0.8, smile=0.20)
+REST = dict(low=0.38, cheek=0.55, brow=0.8, inner=1.0, outer=-0.8, smile=0.20)
 # The looks, as human Nell's build() asks for them.
 FIELDS = {
     "Fcl_EYE_Close": dict(REST, shut=1.0),
@@ -128,15 +128,15 @@ def eye_at(q):
 
 def leather(q):
     """1 on the nose pad, 0 off it."""
-    r = np.sqrt((q[..., 0] / 20.6) ** 2 + ((q[..., 2] + 17.0 - 1.4 * np.cos(q[..., 0] / 7)) / 10.4) ** 2)
+    r = np.sqrt((q[..., 0] / 22.6) ** 2 + ((q[..., 2] + 17.0 - 1.4 * np.cos(q[..., 0] / 7)) / 10.4) ** 2)
     return smooth(1.05, 0.97, r) * smooth(70, 77, q[..., 1])
 
 
 def brow_at(q):
     x, z = q[..., 0], q[..., 2]
     t = np.clip((x - 17) / 46, 0, 1)
-    arch = 19.5 + 9.5 * np.sin(t ** 0.8 * math.pi * 0.92)
-    return np.exp(-((z - arch) / (5.4 - 2.4 * t)) ** 2) * smooth(13, 22, x) * smooth(67, 55, x) * smooth(8, 25, q[..., 1])
+    arch = 17.0 + 9.5 * np.sin(t ** 0.8 * math.pi * 0.92)
+    return np.exp(-((z - arch) / (7.0 - 2.8 * t)) ** 2) * smooth(13, 22, x) * smooth(67, 55, x) * smooth(8, 25, q[..., 1])
 
 
 def length(p):
@@ -176,7 +176,7 @@ def coat(p, ao=None):
     q[..., 0] = np.abs(q[..., 0])
     x, f, z = q[..., 0], q[..., 1], q[..., 2]
     face = smooth(5, 40, f)
-    c = np.broadcast_to(rgb("7b4d38"), p.shape).copy()
+    c = np.broadcast_to(rgb("765040"), p.shape).copy()
     c = mix(c, rgb("8f5c42"), 0.65 * smooth(0.40, 0.72, fbm(p, 0.030)))
     c = mix(c, rgb("5a3628"), 0.60 * smooth(0, -70, f) + 0.25 * smooth(0.5, 0.8, fbm(p, 0.045, 5)))
     spot = lambda cx, cz, w, h: np.exp(-((x - cx) / w) ** 2 - ((z - cz) / h) ** 2) * face
@@ -196,8 +196,8 @@ def coat(p, ao=None):
     c = mix(c, rgb("9a7462"), 0.55 * np.exp(-(x / 15) ** 2 - ((z + 34) / 6) ** 2) * face)
     stroke = strokes(p)
     frost = smooth(-0.6, 0.6, stroke)
-    c = mix(c, rgb("b3aaa5"), (0.36 + 0.46 * frost) * brow_at(q))
-    temple = np.exp(-((x - 74) / 13) ** 2 - ((z - 2) / 24) ** 2) * smooth(-22, 8, f)
+    c = mix(c, rgb("c2bcb8"), (0.62 + 0.30 * frost) * brow_at(q))
+    temple = np.exp(-((x - 70) / 17) ** 2 - ((z - 6) / 26) ** 2) * smooth(-22, 8, f)
     c = mix(c, rgb("c9c0b8"), (0.34 + 0.46 * frost) * temple)
     # Painted fur: soft long strokes, light over dark, never lines ruled across her.
     lift = (0.35 + 0.65 * smooth(0.02, 0.4, length(p)))[..., None]
@@ -210,9 +210,9 @@ def coat(p, ao=None):
     # Lash line and rims.
     eye, above = eye_at(q)
     eye = np.where(f > 25, eye, 99)
-    c = mix(c, rgb("2f1b15"), 0.80 * smooth(1.6, 0.3, eye) * above + 0.62 * smooth(1.3, 0.2, eye) * ~above)
+    c = mix(c, rgb("3f271d"), 0.42 * smooth(1.4, 0.3, eye) * above + 0.36 * smooth(1.3, 0.2, eye) * ~above)
     # Lips, and freckles where the whiskers grow.
-    lip = np.exp(-((z - mouth_z(x)) / 1.5) ** 2) * smooth(MOUTH_HALF + 5, MOUTH_HALF - 2, x) * smooth(30, 48, f)
+    lip = np.exp(-((z - mouth_z(x)) / 1.5) ** 2) * smooth(MOUTH_HALF + 2, MOUTH_HALF - 9, x) * smooth(30, 48, f)
     c = mix(c, rgb("4a2720"), 0.88 * lip)
     c = mix(c, rgb("a06a54"), 0.55 * np.exp(-(x / 10) ** 2 - ((z - MOUTH_Z + 3.4) / 2.4) ** 2) * face)
     c = mix(c, rgb("6a463a"), 0.75 * np.exp(-(x / 1.5) ** 2 - ((z + 38) / 8) ** 2) * smooth(66, 74, f))
@@ -220,17 +220,17 @@ def coat(p, ao=None):
         c = mix(c, rgb("6d5044"), 0.55 * smooth(1.7, 0.5, np.hypot(x - ax, (z - az) * 1.2)) * (f > 45))
     # The nose: worn dark leather, pebbled, paler where the light sits on it.
     pebble = 0.6 * noise(p, 0.75) + 0.4 * noise(p, 1.5, 3)
-    pad_ = mix(np.broadcast_to(rgb("3d2a28"), p.shape), rgb("5a413d"), 0.8 * smooth(-22, -9, z)) * (0.86 + 0.28 * pebble)[..., None]
-    pad_ = mix(pad_, rgb("170d0c"), smooth(1.25, 0.7, np.linalg.norm((q - vec(10.8, 93, -21.2)) / vec(4.4, 9, 2.8), axis=-1)))
+    pad_ = mix(np.broadcast_to(rgb("33272c"), p.shape), rgb("55454b"), 0.8 * smooth(-22, -9, z)) * (0.86 + 0.28 * pebble)[..., None]
+    pad_ = mix(pad_, rgb("170d0c"), smooth(1.25, 0.7, np.linalg.norm((q - vec(11.7, 93, -21.2)) / vec(4.4, 9, 2.8), axis=-1)))
     c = mix(c, pad_, leather(q))
-    c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), np.full(c.shape[:-1], 0.29) * (1 - leather(q)))
+    c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), np.full(c.shape[:-1], 0.42) * (1 - leather(q)))
     if ao is not None:
         c = c * (0.66 + 0.34 * np.clip(ao, 0, 1))[..., None]
     return np.clip(c, 0, 1)
 
 
 LINES = [([(54, 0, 1), (62, 0, 5), (70, 0, 11)], 1.2, .34), ([(55, 0, -2), (64, 0, -1), (73, 0, 2)], 1.1, .34), ([(54, 0, -5), (62, 0, -9), (70, 0, -12)], 1.0, .28),
-         ([(25, 0, -9), (39, 0, -14.5), (54, 0, -9)], 1.5, .36), ([(27, 0, -13), (40, 0, -19), (54, 0, -14)], 1.3, .20),
+         ([(25, 0, -9), (39, 0, -14.5), (54, 0, -9)], 1.7, .50), ([(27, 0, -13), (40, 0, -19), (54, 0, -14)], 1.3, .20),
          ([(27, 0, 10.5), (40, 0, 14.5), (54, 0, 8)], 1.4, .42), ([(46, 0, -36), (53, 0, -42), (55, 0, -52)], 2.0, .26)]
 PORES = ((25, -30), (33, -31), (41, -33), (28, -36), (36, -38), (43, -40), (23, -41), (31, -43), (39, -45))
 
@@ -350,6 +350,12 @@ def pose(P, flat, skin, low, kind, want):
     P = P.copy()
     inner = np.array([k in ("tooth", "tongue") for k in kind])
     P[inner] = P[inner] * [0.86, 1, 1] + np.array([0, 2.0, 10.0])
+    # Her tongue lies broad and low behind the lip, or she seems to pant.
+    tongue = np.array([k == "tongue" for k in kind])
+    if tongue.any():
+        middle = P[tongue].mean(0)
+        P[tongue] = middle + (P[tongue] - middle) * [1.45, 1.0, 0.55] + np.array([0, -6.0, -6.5])
+    P[np.array([k == "tooth" for k in kind]) & low, 2] -= 2.0
     P[np.array([k == "tooth" for k in kind]) & low, 2] -= 9.0
     held = np.array([k in ("tooth", "tongue", "mouth", "deep") for k in kind])
     room = np.array([{"tooth": 4.0, "tongue": 7.0, "deep": 5.0}.get(k, 1.4) for k in np.array(kind, dtype=object)[held]])
@@ -365,6 +371,10 @@ def pose(P, flat, skin, low, kind, want):
     if want.get("smile", 0) < 0:
         want = dict(want, smile=want["smile"] * 0.85)
     want = dict(want, inner=want.get("inner", 0) * (1.45 if want.get("inner", 0) > 2 else 1))
+    # Eyes shut with laughing are arches.
+    want["happy"] = want.get("happy", 0) * 2.2
+    if want.get("jaw", 0) > 0.9:
+        want["jaw"] = want["jaw"] * 1.25
     made = _pose(P, flat, skin, low, kind, want)
     if want["inner"] > 5:
         # Sorrow: her brows tent, the outer lids and cheeks sink, and her lower lip comes up.
@@ -379,9 +389,19 @@ def pose(P, flat, skin, low, kind, want):
             r = np.linalg.norm(v, axis=1)
             into = skin & (r < LID - 0.2) & (v[:, 1] > 0)
             made[into] += v[into] * ((LID / np.maximum(r[into], 1e-6)) - 1)[:, None]
+        made[:, 2] -= 3.0 * near(MOUTH_HALF, MOUTH_Z + 4, 14, 12)
+    ax, z, on = np.abs(P[:, 0]), P[:, 2], smooth(-5, 45, P[:, 1])
+    near = lambda cx, cz, r, rz: np.exp(-((ax - cx) / r) ** 2 - ((z - cz) / rz) ** 2) * on
+    if want["inner"] < -3:
+        # Crossness is the other way about: brows down hard to the middle, and a shut, straight mouth.
+        made[:, 2] += -5.0 * near(20, 24, 14, 10) + 3.0 * near(54, 25, 13, 11) - 2.5 * near(MOUTH_HALF, MOUTH_Z + 4, 14, 12)
+        made[:, 1] += 2.5 * near(18, 20, 11, 9)
+    if want.get("wide", 0) > 0.5:
+        # An "oh" is narrower than a laugh.
+        made[:, 0] -= np.sign(P[:, 0]) * 6.5 * near(MOUTH_HALF, MOUTH_Z + 2, 20, 16)
     # What the scarf lies on stays put, so raised brows push up to it and no further.
     import scarf
-    held = smooth(-11, 1, scarf.inside(P))[:, None]
+    held = smooth(-5, 1, scarf.inside(P))[:, None]
     return made + (P - made) * held
 
 

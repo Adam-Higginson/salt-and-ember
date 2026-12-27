@@ -17,7 +17,7 @@ uniform float combed = 1.5;
 uniform float standing = 0.62;
 uniform float form_strength = 1.0;
 uniform float sheen : hint_range(0.0, 1.0) = 0.22;
-uniform float edge_glow : hint_range(0.0, 2.0) = 0.50;
+uniform float edge_glow : hint_range(0.0, 2.0) = 0.32;
 // Whether something is worn over the part of the coat the second UV marks.
 uniform float covered : hint_range(0.0, 1.0) = 0.0;
 
@@ -47,20 +47,25 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 coat = texture(coat_map, UV);
-	vec4 form = texture(form_map, UV);
-	vec3 paint = texture(albedo_texture, UV).rgb;
+	vec2 step_x = dFdx(UV);
+	vec2 step_y = dFdy(UV);
+	vec4 coat = textureGrad(coat_map, UV, step_x, step_y);
 	float lock = coat.a;
+#ifdef SHELL
+	// Most of a layer is the gaps between its locks: leave those before paying for them.
+	float bar = mix(0.20, 0.86, height);
+	float soft = mix(0.20, 0.13, height) * mix(1.0, 0.6, wet);
+	if (grown < 0.03 || lock < bar - soft) {
+		discard;
+	}
+#endif
+	vec4 form = textureGrad(form_map, UV, step_x, step_y);
+	vec3 paint = textureGrad(albedo_texture, UV, step_x, step_y).rgb;
 	float bare = form.a;
 	float shade = form.b;
 	NORMAL_MAP = vec3(form.rg, 1.0);
 	NORMAL_MAP_DEPTH = form_strength * mix(1.0, 0.45, height);
 #ifdef SHELL
-	if (grown < 0.03) {
-		discard;
-	}
-	float bar = mix(0.20, 0.86, height);
-	float soft = mix(0.20, 0.13, height) * mix(1.0, 0.6, wet);
 	ALPHA = smoothstep(bar - soft, bar + soft, lock) * mix(0.85, 0.55, height)
 			* smoothstep(0.03, 0.16, grown);
 	paint *= mix(0.86, 1.10, height) * mix(0.93, 1.05, lock);
@@ -88,8 +93,8 @@ void light() {
 	vec3 half_way = normalize(LIGHT + VIEW);
 	// Fur shines across the way it lies, in a broad soft band.
 	float along = dot(normalize(lie), half_way);
-	float band = pow(sqrt(max(0.0, 1.0 - along * along)), mix(18.0, 70.0, wet)) * smoothstep(0.0, 0.7, facing);
-	SPECULAR_LIGHT += light * band * mix(sheen, 0.42, wet) * finish.y * (ALBEDO * 2.0 + 0.02 + 0.10 * wet) * lit;
+	float band = pow(sqrt(max(0.0, 1.0 - along * along)), mix(18.0, 34.0, wet)) * smoothstep(0.0, 0.7, facing);
+	SPECULAR_LIGHT += light * band * mix(sheen, 0.28, wet) * finish.y * (ALBEDO * 2.0 + 0.02 + 0.03 * wet) * lit;
 	// A light behind her catches the tips.
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.8);
 	float behind = smoothstep(-0.5, 0.35, facing) * (0.35 + 0.65 * smoothstep(0.35, -0.8, dot(LIGHT, VIEW)));
@@ -97,5 +102,5 @@ void light() {
 			* (LIGHT_IS_DIRECTIONAL ? smoothstep(0.1, 0.9, ATTENUATION) : 1.0);
 	// The nose: moist, so a soft gleam with a small bright heart.
 	float gleam = max(0.0, dot(NORMAL, half_way));
-	SPECULAR_LIGHT += light * finish.x * lit * (0.10 * pow(gleam, 9.0) + 0.12 * pow(gleam, 36.0));
+	SPECULAR_LIGHT += light * finish.x * lit * (0.05 * pow(gleam, 9.0) + 0.12 * pow(gleam, 36.0));
 }

@@ -17,14 +17,20 @@ def ear(p):
     q[..., 0] = np.abs(q[..., 0])
     w = q - vec(*EAR)
     # Round, cupped, and turned a little to the front.
-    w = np.stack([w[..., 0], w[..., 1] + 0.30 * w[..., 0], w[..., 2]], -1)
-    d = ellipsoid(w, (0, 0, 0), (17.5, 7.5, 17.5))
-    d = -join(-d, ellipsoid(w, (1.5, 9.5, -0.5), (11.5, 9.5, 12)), 3)
+    w = np.stack([w[..., 0], w[..., 1] + 0.75 * w[..., 0], w[..., 2]], -1)
+    d = ellipsoid(w, (0, 0, 0), (17.5, 10, 17.5))
+    d = -join(-d, ellipsoid(w, (1.5, 11.5, -0.5), (11.5, 11, 12)), 3)
     return join(d, ellipsoid(w, (-13, -1, -3), (10, 7, 12)), 6)
 
 
+def reach_of_ears():
+    """The box in the world that holds them both, whatever size her head is."""
+    c = H.world(np.array([[s * (EAR[0] + 22), EAR[1] + y, EAR[2] + z] for s in (1, -1) for y in (-34, 34) for z in (-24, 24)]))
+    return tuple(c.min(0)), tuple(c.max(0))
+
+
 def ears():
-    o = solid(lambda p: ear(H.local(p).astype(np.float32)) / 1000, (-.122, -.028, 1.38), (.122, .028, 1.456), .0011, "Ears")
+    o = solid(lambda p: ear(H.local(p).astype(np.float32)) / 1000, *reach_of_ears(), .0011, "Ears")
     only(o)
     m = o.modifiers.new("thin", "DECIMATE")
     m.ratio = 2600 / (2 * len(o.data.polygons))
@@ -36,10 +42,10 @@ def ears():
     x, z = np.meshgrid(g, g)
     sheets = []
     for way in (1, -1):
-        p = np.stack([x + EAR[0], np.full_like(x, EAR[1] + way * 22 - 0.30 * 0), z + EAR[2]], -1)
+        p = np.stack([x + EAR[0], np.full_like(x, EAR[1] + way * 34), z + EAR[2]], -1)
         for _ in range(40):
             p[..., 1] -= way * np.clip(ear(p.astype(np.float32)), -2, 2) * 0.7
-        p[..., 1] = np.clip(p[..., 1], EAR[1] - 14, EAR[1] + 14)
+        p[..., 1] = np.clip(p[..., 1], EAR[1] - 30, EAR[1] + 30)
         sheets.append(p)
     p = np.concatenate(sheets, axis=1)
     e = 0.8
@@ -48,7 +54,7 @@ def ears():
 
     def inner(p):
         w = p - EAR
-        return smooth(12.5, 7.5, np.hypot(w[..., 0] - 1, w[..., 2])) * smooth(-3, 3, p[..., 1] - EAR[1] + 0.3 * w[..., 0])
+        return smooth(12.5, 7.5, np.hypot(w[..., 0] - 1, w[..., 2])) * smooth(-3, 3, p[..., 1] - EAR[1] + 0.75 * w[..., 0])
 
     def lie(p, n):
         v = (p - EAR) * [1, 0, 1] + np.array([0.5, 0, 0])
@@ -59,18 +65,18 @@ def ears():
     def strokes(p):
         w = p - EAR
         a, s = np.arctan2(w[..., 0], w[..., 2]), np.hypot(w[..., 0], w[..., 2])
-        side = np.sign(p[..., 1] - EAR[1])
+        side = np.sign(p[..., 1] - EAR[1] + 0.75 * w[..., 0])
         return 2 * (0.6 * noise(np.stack([np.cos(a) * 9, np.sin(a) * 9, s * 0.10 + side], -1), 1.0, 3)
                     + 0.4 * noise(np.stack([np.cos(a) * 20, np.sin(a) * 20, s * 0.16 + side], -1), 1.0, 8) - 0.5)
 
     def long(p):
         w = p - EAR
-        return np.clip(0.16 + 0.34 * smooth(9, 17, np.hypot(w[..., 0], w[..., 2])), 0, 1) * (1 - 0.65 * inner(p))
+        return np.clip(0.14 + 0.14 * smooth(9, 17, np.hypot(w[..., 0], w[..., 2])), 0, 1) * (1 - 0.65 * inner(p))
     stroke = strokes(p)
-    c = np.broadcast_to(rgb("80503a"), p.shape).copy()
-    c = mix(c, rgb("a5694a"), 0.55 * smooth(10, 17, np.hypot(p[..., 0] - EAR[0], p[..., 2] - EAR[2])))
+    c = np.broadcast_to(rgb("6a4a3d"), p.shape).copy()
+    c = mix(c, rgb("8d6b58"), 0.55 * smooth(10, 17, np.hypot(p[..., 0] - EAR[0], p[..., 2] - EAR[2])))
     c = mix(c, rgb("c6bab0"), 0.42 * smooth(-4, -15, p[..., 0] - EAR[0]) * smooth(-0.4, 0.6, stroke))
-    c = mix(c, rgb("4a2c23"), 0.85 * inner(p)) * (1 + 0.16 * stroke[..., None])
+    c = mix(c, rgb("4a2c23"), 0.85 * inner(p)) * (1 + 0.07 * stroke[..., None])
     shade = 1 - 0.45 * inner(p)
     H.maps("otter_ears", p, n, shade, long, strokes, lambda p, s, l: 0.25 * s)
     o.data.materials.append(painted("Fur ears", picture("otter_ears", np.clip(c, 0, 1)), 0.8))
@@ -94,7 +100,7 @@ def whiskers():
             roots.append(f * [s, 1, 1])
             rise = (az + 37) * 0.060 + rng.uniform(-0.07, 0.07)
             long = (80 + 26 * smooth(22, 42, ax)) * rng.uniform(0.84, 1.12) * (1 - 0.30 * smooth(-37, -45, az))
-            runs.append((s, rise, long, rng.uniform(17, 30), rng.uniform(0.34, 0.60)))
+            runs.append((s, rise, long, rng.uniform(25, 42), rng.uniform(0.34, 0.60)))
     roots = np.array(roots)
     flat = np.stack(H.aim(roots), -1)
     looks = [H.REST] + [dict(H.FIELDS[k]) for k in SHAPES[1:]]
@@ -151,7 +157,7 @@ def hoops():
             for j in range(tube + 1):
                 b = j / tube * math.tau
                 out = 9.2 + r * math.cos(b)
-                points.append((s * (91.2 + 0.32 * out * math.sin(a) + r * 0.9 * math.sin(b)), 7.5 + 0.94 * out * math.sin(a) - r * 0.3 * math.sin(b), -19.0 + out * math.cos(a)))
+                points.append((s * (91.2 + 0.32 * out * math.sin(a) + r * 0.9 * math.sin(b)), 1.5 + 0.94 * out * math.sin(a) - r * 0.3 * math.sin(b), -19.0 + out * math.cos(a)))
                 uvs.append((i / around, j / tube))
         for i in range(around):
             for j in range(tube):

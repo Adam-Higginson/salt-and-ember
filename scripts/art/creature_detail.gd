@@ -14,8 +14,8 @@ const EARS: Array[StringName] = [&"LeftEar", &"RightEar"]
 const CARRIAGE: Dictionary[StringName, Vector2] = {
 	&"joy": Vector2(4.0, -3.0),
 	&"fun": Vector2(2.0, -2.0),
-	&"sorrow": Vector2(13.0, 15.0),
-	&"angry": Vector2(17.0, 5.0),
+	&"sorrow": Vector2(19.0, 26.0),
+	&"angry": Vector2(28.0, 8.0),
 	&"surprised": Vector2(-11.0, -7.0),
 }
 ## Seconds an ear takes to come round to a new feeling, and that a flick lasts.
@@ -35,6 +35,8 @@ const MUZZLE: Vector3 = Vector3(0.0, 0.02, 0.10)
 ## who carry their chins a little high: on a muzzle that looks haughty.
 const CHIN_REST: float = 4.0
 const CHIN_DOWN: float = 14.0
+## Between these many degrees of lift she is looking up on purpose, and is let be.
+const CHIN_LOOKS_UP: Vector2 = Vector2(18.0, 32.0)
 ## How tall the camera's view is where they stand, in metres, up to which the coat is
 ## drawn with this share of its layers. Beyond the last, only the painted undercoat.
 const COAT_SHARES: Array[Vector2] = [Vector2(2.4, 1.0), Vector2(5.0, 0.55), Vector2(10.0, 0.22)]
@@ -74,10 +76,11 @@ static func carriage(weights: Dictionary[StringName, float]) -> Vector2:
 
 
 ## How far to tip down a head that looks along [param ahead] (up is up), in degrees: all of a
-## small lift, and no more than [constant CHIN_DOWN] of somebody gazing at the sky.
+## small lift, and nothing of somebody gazing at the sky.
 static func chin_drop(ahead: Vector3) -> float:
 	var lift: float = rad_to_deg(asin(clampf(ahead.normalized().y, -1.0, 1.0)))
-	return clampf(lift + CHIN_REST, 0.0, CHIN_DOWN)
+	return clampf(lift + CHIN_REST, 0.0, CHIN_DOWN) \
+			* (1.0 - smoothstep(CHIN_LOOKS_UP.x, CHIN_LOOKS_UP.y, lift))
 
 
 ## How much of a coat to draw when the view is [param tall] metres high at whoever wears it

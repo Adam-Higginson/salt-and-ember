@@ -27,15 +27,16 @@ def claws(q):
         tip, way, r = ends(name)
         up = np.array([0, 0, 1.0])
         a = tip + way * r * 0.15 + up * r * 0.42
-        b = tip + way * r * 1.30 + up * r * 0.18
-        c = limb(q, tuple(a), tuple(b), r * 0.40, r * 0.17)
+        b = tip + way * r * 1.70 + up * r * 0.10
+        c = limb(q, tuple(a), tuple(b), r * 0.50, r * 0.20)
         each = c if each is None else np.minimum(each, c)
     return each
 
 
 def hand(p):
     q = B.mirrored(p)
-    d = join(HAND(p), claws(q), 0.0008)
+    # Plumper than a person's: there is fur on them.
+    d = join(HAND(p) - 0.0010 * smooth(0.64, 0.68, q[..., 0]), claws(q), 0.0008)
     # Pads: the heel of the hand, and one under each joint.
     d = join(d, ellipsoid(q, (0.690, 0.002, 1.1735), (0.016, 0.030, 0.0080)), 0.004)
     return d
@@ -62,22 +63,22 @@ def claw_at(p):
 def fur(p, n):
     q = B.mirrored(p)
     x, z = q[..., 0], p[..., 2]
-    c = np.broadcast_to(rgb("7b4e39"), p.shape).copy()
-    c = mix(c, rgb("935f44"), 0.6 * smooth(0.40, 0.72, fbm(p, 32)))
+    c = np.broadcast_to(rgb("85604f"), p.shape).copy()
+    c = mix(c, rgb("98705a"), 0.6 * smooth(0.40, 0.72, fbm(p, 32)))
     c = mix(c, rgb("5c3a2b"), 0.5 * smooth(0.45, 0.8, fbm(p, 48, 5)))
     c = mix(c, rgb("a98168"), 0.45 * smooth(-0.1, -0.9, n[..., 2]) * smooth(0.2, 0.3, x))
     # Darker gloves, a little silver over the knuckles.
-    c = mix(c, rgb("573629"), 0.55 * smooth(0.600, 0.680, x))
+    c = mix(c, rgb("6d4c3e"), 0.40 * smooth(0.600, 0.680, x))
     c = mix(c, rgb("b3a69c"), 0.26 * smooth(0.60, 0.70, x) * smooth(0.77, 0.71, x) * smooth(0.2, 0.9, n[..., 2]) * smooth(0.4, 0.7, noise(p, 420)))
     stroke = strokes(p)
-    c = c * (1 + 0.17 * stroke[..., None])
+    c = c * (1 + 0.08 * stroke[..., None])
     # Her throat and chest wear the coat her head does, so nothing shows where they meet.
     c = mix(c, H.coat(H.local(p).astype(np.float32)), chest(p))
     for name, joints in B.FINGERS.items():
         for k in (1, 2):
             away = np.abs(q[..., 0] - joints[k][0]) / B.ROUND[name][k]
             near = smooth(1.6, 1.1, np.linalg.norm(q - vec(*joints[k]), axis=-1) / B.ROUND[name][k])
-            c = mix(c, rgb("40261c"), 0.30 * np.exp(-(away / 0.18) ** 2) * near)
+            c = mix(c, rgb("4a3227"), 0.14 * np.exp(-(away / 0.18) ** 2) * near)
     c = mix(c, rgb("4b322c"), 0.92 * pads(p, n))
     c = mix(c, mix(np.broadcast_to(rgb("3a2a25"), p.shape), rgb("6d574c"), smooth(0.2, 0.9, n[..., 2])), claw_at(p))
     return np.clip(c, 0, 1)
