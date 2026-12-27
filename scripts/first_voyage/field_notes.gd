@@ -28,10 +28,10 @@ func _ready() -> void:
 	_addition = Label.new()
 	page.add_child(_addition)
 	_addition.add_theme_font_override("font", load("res://assets/fonts/Kalam-Regular.ttf") as Font)
-	_addition.add_theme_font_size_override("font_size", 44)
+	_addition.add_theme_font_size_override("font_size", 39)
 	_addition.add_theme_color_override("font_color", Color("443735"))
 	_addition.position = Vector2(820, 525)
-	_addition.text = "We’re afloat! Clem’s watching the bow.\n\nI pull to go ahead, back water to\nstop, and ease off on one side to turn.\n\nWe’ll land where we put out."
+	_addition.text = "We’re afloat! Clem’s on watch.\n\nI pull to go ahead, back water\nto stop, and ease off on one side\nto turn. We’ll land where we\nput out."
 	page.size = Vector2(1536, 1024)
 	get_viewport().size_changed.connect(_fit)
 	_fit()

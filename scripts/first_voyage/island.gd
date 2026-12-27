@@ -3,13 +3,17 @@ extends Node3D
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Supplies = preload("res://scripts/first_voyage/supplies.gd")
+const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
 const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = Vector3(-16.7, 0, 8.3)
-const RINGS: Vector3 = Vector3(-16.7, 0, -44)
+const RINGS: Vector3 = Vector3(-16.7, 0, -13)
 
 @export var continue_voyage: bool = true
 
+var rowing: DayRowing
+var hull: VoyageHullRepair
+var _rings: Rings
 var world: HomeWaters
 var player: Player3D
 var clem: Crewmate
@@ -80,7 +84,7 @@ func _ready() -> void:
 
 func _clem_ashore() -> void:
 	clem.set_present(true)
-	clem.global_position = _ground(BEACH + Vector3(1.6, 0, 1.1))
+	clem.global_position = _ground(BEACH + Vector3(1.23, 0, -3.1))
 	clem.face_towards(BEACH)
 	clem.snap_turn()
 
@@ -109,8 +113,8 @@ func _physics_process(delta: float) -> void:
 	if player.global_position.y < -5.0 and not _aboard():
 		_place(safe)
 	if not _aboard() and player.global_position.distance_to(clem.global_position) < 6.0:
-		if not _near_clem:
-			clem.head.say("Look out there! Can you see the gold rings?")
+		if not _near_clem and not book.rowed:
+			clem.head.say_now("See those rings?")
 			_near_clem = true
 		clem.face_towards(player.global_position)
 	if _aboard():
@@ -124,10 +128,11 @@ func _process(_delta: float) -> void:
 	if not _ready_to_play:
 		return
 	notes.objective.text = _goal()
-	if not _aboard() and not _discovered():
+	if not _aboard() and not hull.is_repaired() and (not _discovered() \
+			or not book.stores.is_empty()):
 		var to_cove: Vector3 = BEACH - player.global_position
-		var angle: float = (-player.camera_rig.camera.global_basis.z).signed_angle_to(
-				to_cove.normalized(), Vector3.UP)
+		var angle: float = (-player.camera_rig.camera.global_basis.z).slide(Vector3.UP).signed_angle_to(
+				to_cove.slide(Vector3.UP), Vector3.UP)
 		var arrow: String = "↑" if absf(angle) < 0.35 else ("←" if angle > 0.0 else "→")
 		if to_cove.length() > 8.0:
 			notes.objective.text += "   %s %d m" % [arrow, roundi(to_cove.length())]
@@ -227,45 +232,130 @@ func _load_checkpoint() -> bool:
 
 
 func _goal() -> String:
-	return "Meet Clem at the fishing cove"
+	if _aboard():
+		return "" if book.visited else "Row out to the golden rings"
+	if not hull.is_discovered():
+		return "Meet Clem at the fishing cove"
+	if hull.is_repaired():
+		return "Take the oars" if not book.rowed else ""
+	if book.stores.is_empty():
+		return "Seal the split with wax, pine resin or Tom’s pitch"
+	return "Patch the boat at the cove"
 
 
 func _hint() -> String:
+	if _aboard():
+		return "Steer with movement   •   Hold %s to return to shore" % InputGlyphs.name_of(&"interact")
+	if hull.is_discovered() and not hull.is_repaired() and book.stores.is_empty():
+		return "Tom on the quay   •   Bees on the ridge   •   Chain above the hives"
 	return "%s  Aim     %s  Fire launcher" % [
 			InputGlyphs.name_of(&"lock_on"), InputGlyphs.name_of(&"use_tool")]
 
 
 func _build_boat() -> void:
-	pass
+	rowing = (load("res://scenes/prototype/first_voyage/rowing/day_rowing.tscn")
+			as PackedScene).instantiate() as DayRowing
+	world.add_child(rowing)
+	rowing.setup(world)
+	hull = (load("res://scenes/prototype/first_voyage/repair/hull_repair.tscn")
+			as PackedScene).instantiate() as VoyageHullRepair
+	rowing.boat.add_child(hull)
+	rowing.aboard_changed.connect(_crew)
+	_rings = Rings.new()
+	world.add_child(_rings)
+	_rings.global_position = RINGS
+
+
+func _crew(aboard: bool) -> void:
+	if aboard:
+		clem.head.hush(true)
+		clem.set_present(false)
+	else:
+		_clem_ashore()
+	_return_time = 0.0
 
 
 func _aboard() -> bool:
-	return false
+	return rowing.aboard
 
 
 func _discovered() -> bool:
-	return false
+	return hull.is_discovered()
 
 
 func _boat_action() -> String:
-	return ""
+	if _aboard():
+		return "Land at the cove" if rowing.can_land() else ""
+	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
+		return ""
+	if hull.is_repaired():
+		return "Take the oars with Clem" if rowing.can_board() else "Step closer to the stern"
+	if not hull.is_discovered():
+		return "Inspect the water in the boat"
+	if book.stores.is_empty():
+		return "Ask Clem about the split"
+	return "Press %s into the split" % book.stores[0]
 
 
 func _use_boat() -> void:
-	pass
+	# Boarding can start during the final step off the bank. Keep the wading
+	# point in reach even if the previous grounded tick was further inland.
+	if not _aboard() and rowing.can_board():
+		safe = player.global_position
+	if _aboard():
+		if rowing.land():
+			safe = player.global_position
+	elif hull.discover():
+		book.unread = true
+		notes.tell("The seam’s open.   %s   Read the journal" % InputGlyphs.name_of(&"journal"))
+		notes.badge.flash()
+		clem.head.say_now("We can mend that.")
+	elif hull.is_repaired():
+		if not rowing.board():
+			return
+		if not book.rowed:
+			book.take_oars()
+			notes.badge.flash()
+			notes.tell("Clem   •   I’ll watch the bow. You take us out!")
+	elif book.stores.is_empty():
+		clem.head.say_now("Tom has pitch.")
+	elif hull.apply_patch(book.stores[0]):
+		book.stores.pop_front()
+		clem.head.say_now("It’s holding!")
+		notes.tell("The water’s stopped coming in.")
+	_save()
 
 
-func _at_sea(_delta: float) -> void:
-	pass
+func _at_sea(delta: float) -> void:
+	if notes.page.visible:
+		return
+	if not book.visited and rowing.boat.global_position.distance_to(RINGS) < 5.8:
+		book.visited = true
+		_rings.answer()
+		notes.tell("Clem   •   One on each side! They’re keeping us company.", 6.0)
+		_save()
+	if Input.is_action_pressed("interact") and not rowing.can_land():
+		_return_time += delta
+		if _return_time >= 1.6:
+			rowing.recover()
+			safe = player.global_position
+			_save()
+	else:
+		_return_time = 0.0
 
 
 func _hull_data() -> Dictionary:
-	return {}
+	return hull.snapshot()
 
 
 func _rowing_data() -> Dictionary:
-	return {}
+	return rowing.snapshot()
 
 
-func _restore_boat(_data: Dictionary) -> void:
-	pass
+func _restore_boat(data: Dictionary) -> void:
+	var damage: Dictionary = data["hull"]
+	var course: Dictionary = data["rowing"]
+	hull.restore(damage)
+	rowing.restore(course)
+	if book.visited:
+		_rings.answer()
