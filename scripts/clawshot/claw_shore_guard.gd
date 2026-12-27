@@ -1,7 +1,9 @@
 class_name ClawShoreGuard
 extends ShoreGuard
 ## The shore guard for flying about by claw: miss the harbour and you're put on the last dry
-## ground you passed over, not back up the hill where you last stood.
+## ground you passed over, not back up the hill where you last stood. Flying about, you can
+## also drop into a slot between buildings with no way out, so the help you get at the
+## waterline (#808) comes anywhere: push more than one way, get nowhere, and you're lifted out.
 
 ## You've gone into the sea at [param at], going [param velocity]. This is where swimming
 ## takes over: set [member swims] and the guard leaves you there.
@@ -44,3 +46,29 @@ func _mark_dry_ground() -> void:
 	if ground.y > deck_height and face.y > LEVEL:
 		_last_safe = ground + Vector3.UP * 0.05
 		_has_safe = true
+
+
+func _watch_for_stuck(delta: float) -> void:
+	if _helping or not player.controls_enabled:
+		return
+	var here: Vector3 = player.global_position
+	# Hopping on the spot isn't getting anywhere.
+	if (here - _stuck_from).slide(Vector3.UP).length() > stuck_reach:
+		_stuck_time = 0.0
+		_stuck_from = here
+		if player.is_on_floor() and here.y > deck_height \
+				and (_dry.is_empty() or _dry[-1].distance_to(here) > 3.0):
+			_dry.append(here)
+			if _dry.size() > 2:
+				_dry.remove_at(0)
+	var push: Vector3 = player.stick_direction().slide(Vector3.UP)
+	if push.length() < 0.3 or _dry.is_empty():
+		return
+	push = push.normalized()
+	if _stuck_time == 0.0:
+		_first_push = push
+		_tried_another = false
+	_tried_another = _tried_another or push.dot(_first_push) < 0.3
+	_stuck_time += delta
+	if _stuck_time >= stuck_seconds and _tried_another:
+		_bring_ashore()

@@ -20,10 +20,13 @@ const BY_NAME: Dictionary[String, StringName] = {
 	"Trunks_": &"wood", "Great": &"wood", "Tree": &"wood", "Bunting": &"wood",
 	"Fence": &"wood", "Hideout": &"wood", "WoodGate": &"none", "Lamp": &"iron",
 	"Cliff": &"rough_rock", "Formation": &"rough_rock", "Boulders": &"rough_rock",
-	"SeaStack": &"rough_rock", "BellTower": &"wood",
+	"SeaStack": &"rough_rock", "BellTower": &"wood", "LanternBend": &"rough_rock",
+	"BackLanding": &"rough_rock", "Rocks": &"rough_rock", "PotRock": &"rough_rock",
+	"BarleyMill": &"wood", "WallLamp": &"iron",
 }
 ## Buildings: plastered stone below, with timber at the eaves and in the roof.
-const BUILDINGS: Array[String] = ["Cottage", "Bakehouse", "FishHouse", "GeneralStore", "Mill"]
+const BUILDINGS: Array[String] = ["Cottage", "JettyCottage", "Bakehouse", "FishHouse",
+		"GeneralStore", "Mill"]
 ## How far under the top of a building's walls its eaves begin, in metres.
 const EAVES: float = 2.6
 
