@@ -100,7 +100,7 @@ def whiskers():
             roots.append(f * [s, 1, 1])
             rise = (az + 37) * 0.060 + rng.uniform(-0.07, 0.07)
             long = (80 + 26 * smooth(22, 42, ax)) * rng.uniform(0.84, 1.12) * (1 - 0.30 * smooth(-37, -45, az))
-            runs.append((s, rise, long, rng.uniform(25, 42), rng.uniform(0.34, 0.60)))
+            runs.append((s, rise, long, rng.uniform(21, 35), rng.uniform(0.34, 0.60)))
     roots = np.array(roots)
     flat = np.stack(H.aim(roots), -1)
     looks = [H.REST] + [dict(H.FIELDS[k]) for k in SHAPES[1:]]
