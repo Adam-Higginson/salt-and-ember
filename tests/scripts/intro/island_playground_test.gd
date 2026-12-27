@@ -38,6 +38,19 @@ func test_free_to_walk_and_hook_without_a_voyage_or_a_lesson() -> void:
 	for node: Node in world.walk.hud.get_children():
 		if node is ObjectiveSlip:
 			assert_bool((node as ObjectiveSlip).is_visible_in_tree()).is_false()
+	# The second shot must work from wherever the first actually lands.
+	var first: Grip = world.get_node(^"Launchers/Grips/AboveTheMill") as Grip
+	for grip: Grip in [first, first.shows]:
+		var eye: Transform3D = player.camera_rig.camera.global_transform.looking_at(grip.ring())
+		var aimed: HookCatch = HookAim.new(player).find(eye)
+		assert_int(aimed.kind).is_equal(HookCatch.Kind.LAND)
+		assert_bool(hook.fire_at(aimed)).is_true()
+		for tick: int in 240:
+			await physics_ticks(runner, 1)
+			if hook.state == Grapple.State.READY and player.is_on_floor():
+				break
+		assert_bool(player.controls_enabled).is_true()
+		assert_float(aimed.goal.distance_to(player.global_position)).is_less(0.6)
 	var start: Vector3 = player.global_position
 	runner.simulate_action_press("move_up")
 	await physics_ticks(runner, 14)

@@ -5,7 +5,7 @@ extends HomeWaters
 const FirstWatch = preload("res://scripts/intro/first_watch.gd")
 const STARTS: Array[Vector3] = [
 	Vector3(-15.9, 14.4, 34.2), Vector3(0.5, 26.6, 43.4),
-	Vector3(13.2, 31.2, 78.5), Vector3(38.2, 1.05, 6.3),
+	Vector3(13.2, 31.2, 78.5), Vector3(38.2, 1.05, 5.1),
 ]
 const RINGS: Array[NodePath] = [
 	^"Launchers/Grips/AboveTheMill", ^"Launchers/Grips/OnTheStair",
@@ -14,6 +14,8 @@ const RINGS: Array[NodePath] = [
 
 ## Each start faces a ring in reach of the ordinary chain.
 @export_enum("Mill", "Bell stair", "Summit ridge", "Jetty") var start_at: int = 0
+## Switch off to compare the original landing against this shelf clear of the cliff.
+@export var clear_mill_landing: bool = true
 @export var longer_chain: bool = false
 ## Multipliers on the current game defaults. Leave at one for the baseline.
 @export_range(0.5, 1.5, 0.05) var run_scale: float = 1.0
@@ -44,6 +46,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super._ready()
+	if clear_mill_landing:
+		# The usual pull grazes the cliff and leaves you sliding down it.
+		var shelf: Marker3D = $Launchers/Grips/AboveTheMill/Landing
+		shelf.global_position += Vector3(-1.0, 0.0, -1.6)
 	var hero: Player3D = walk.player
 	hero.speed *= run_scale
 	hero.sprint_factor *= sprint_scale
