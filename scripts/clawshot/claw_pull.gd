@@ -17,6 +17,9 @@ const GROUP: StringName = &"claw_pulls"
 ## Nearer to you than this it isn't hauled any further, in metres.
 @export_range(0.5, 5.0, 0.1) var near: float = 1.8
 
+## How much further off the middle of the view it still counts, in degrees: for something
+## small with other things to hook all round it.
+var help: float = 0.0
 ## Whether the claw goes for the top of it, rather than the side facing you.
 var on_top: bool = false
 

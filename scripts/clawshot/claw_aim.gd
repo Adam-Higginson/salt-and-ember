@@ -59,7 +59,7 @@ func _pullable(eye: Transform3D, nothing_else: bool) -> HookCatch:
 			continue
 		var middle: Vector3 = pull.global_position
 		var looks: float = rad_to_deg(atan(pull.size / maxf(eye.origin.distance_to(middle), 0.1)))
-		var off: float = _off(eye, middle) - looks
+		var off: float = _off(eye, middle) - looks - pull.help
 		if off < least and _is_in_reach(pull.spot(_hand())) and _is_open_to(pull):
 			least = off
 			best = pull

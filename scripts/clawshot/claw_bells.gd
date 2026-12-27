@@ -25,6 +25,7 @@ func _ready() -> void:
 		var pull: ClawPull = ClawPull.on(bell, 0.3)
 		# The mouth of the bell, not the pin it hangs from.
 		pull.position = Vector3.DOWN * 0.35
+		pull.help = 3.0
 		pull.yanked.connect(func(_hand: Vector3) -> void: _ring(i))
 		pull.hauled.connect(func(_hand: Vector3, _delta: float) -> void: _ring(i))
 
