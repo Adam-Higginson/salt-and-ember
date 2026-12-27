@@ -53,6 +53,8 @@ const PLOP: AudioStream = preload("res://assets/audio/water/pot_dip.wav")
 ## Whether solid things go to the pot in a little pan held by its handle, rather
 ## than balanced on an open hand.
 @export var uses_pan: bool = false
+## How briskly the cook steps up, reaches over and steps down: 2 is twice as fast.
+@export var pace: float = 1.0
 
 var busy: bool = false
 
@@ -110,8 +112,9 @@ func add(player: Player3D, item: ItemInstance) -> void:
 	await _end(player)
 
 
-## Slides [param item] in whole, for something that goes in as one piece: a fillet.
-func drop_in(player: Player3D, item: ItemInstance) -> void:
+## Slides [param item] in whole, for something that goes in as one piece: a fillet. Calls
+## [param landed] as it goes in, if there is one, while you're still looking at the pot.
+func drop_in(player: Player3D, item: ItemInstance, landed: Callable = Callable()) -> void:
 	await _begin(player)
 	var thing: Node3D = _to_carry(item)
 	await lift(player, thing)
@@ -125,11 +128,13 @@ func drop_in(player: Player3D, item: ItemInstance) -> void:
 		await slide.finished
 		_plop(-7.0, 0.8)
 		piece.queue_free()
+		if landed.is_valid():
+			landed.call()
 		await lower(thing)
 		await _wait(0.2)
 		await _end(player)
 		return
-	var fall: Tween = create_tween().set_parallel()
+	var fall: Tween = create_tween().set_parallel().set_speed_scale(pace)
 	for hold: HandHold in _holds:
 		fall.tween_property(hold, ^"amount", 0.0, 0.3)
 	fall.tween_property(thing, ^"position", _near(rim - 0.09), 0.3) \
@@ -139,6 +144,9 @@ func drop_in(player: Player3D, item: ItemInstance) -> void:
 	thing.hide()
 	_let_go()
 	thing.queue_free()
+	if landed.is_valid():
+		landed.call()
+		await _wait(0.3)
 	await _wait(0.4)
 	await _end(player)
 
@@ -229,7 +237,7 @@ func lift(player: Player3D, thing: Node3D) -> void:
 				-from_side, -right, HandHold.CUPPED)
 	if _grip != null:
 		_grip_lies = _grip.basis
-	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE)
+	var up: Tween = create_tween().set_trans(Tween.TRANS_SINE).set_speed_scale(pace)
 	up.tween_interval(0.12)
 	up.tween_method(_tip.bind(thing), 0.0, 1.0, 0.85)
 	await up.finished
@@ -492,7 +500,8 @@ func _climb_up(player: Player3D, up: bool) -> void:
 	var stand: Vector3 = to_global(from_side * stands_off)
 	stand.y = floor_at
 	step.show()
-	var go: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	var go: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE) \
+			.set_speed_scale(pace)
 	go.tween_property(step, ^"position", _step_in + (step_slides if up else Vector3.ZERO), 0.4) \
 			.set_delay(0.0 if up else 0.2)
 	go.tween_property(player, ^"global_position", stand if up else _came_from, 0.42)

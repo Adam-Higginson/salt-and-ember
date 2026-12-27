@@ -127,7 +127,7 @@ func try_use() -> bool:
 	if tool != null:
 		focused.use_tool(_player, tool)
 		return true
-	if _player.toolbar.top() != null and not focused.use_prompt(_player).is_empty():
+	if _has_something_for(focused) and not focused.use_prompt(_player).is_empty():
 		focused.use(_player)
 		return true
 	return false
@@ -202,7 +202,7 @@ func tool_prompt() -> String:
 	if tool != null:
 		return focused.tool_prompt(_player, tool)
 	var text: String = ""
-	if is_instance_valid(focused) and _player.toolbar.top() != null:
+	if is_instance_valid(focused) and _has_something_for(focused):
 		text = focused.use_prompt(_player)
 	if text.is_empty():
 		text = here_prompt()
@@ -263,7 +263,12 @@ func _offers_something(candidate: Interactable3D) -> bool:
 	var tool: HandTool = _player.toolbar.selected_tool()
 	if tool != null and not candidate.tool_prompt(_player, tool).is_empty():
 		return true
-	return _player.toolbar.top() != null and not candidate.use_prompt(_player).is_empty()
+	return _has_something_for(candidate) and not candidate.use_prompt(_player).is_empty()
+
+
+# Whether you're holding something to use on [param candidate], or needn't be.
+func _has_something_for(candidate: Interactable3D) -> bool:
+	return candidate.use_needs_nothing or _player.toolbar.top() != null
 
 
 # Floats the arrow over the focused interactable, bobbing gently, or hides it.

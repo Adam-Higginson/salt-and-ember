@@ -12,7 +12,7 @@ title = "Spicy Tomato Soup"
 steps = PackedStringArray("Tomato, five cuts. Onion, three.", "Water on to boil, then both in.", "Once it\'s soup, the chilli. Two cuts.", "Off the heat when the ring is gold.")
 spread = ExtResource("3_spread")
 note = "For the lamp, when he's low. Ripe tomatoes. Red chilli, and don't be shy with it. Serve it hotter than you'd dare.
-The cook's card, by the stove."
+The cook's card, on the wall under the plates."
 learned_by = &"ship_soup_card_read"
 page_flag = &"ship_page_soup"
 unread_flag = &"ship_unread_soup"

@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/props/soup_pot.gd" id="pot"]
+[ext_resource type="Script" path="res://scripts/interaction/interactable_3d.gd" id="reach"]
+[ext_resource type="Script" path="res://scripts/cooking/hand_cooking.gd" id="hands"]
+[ext_resource type="PackedScene" path="res://scenes/prototype/props/board_step.tscn" id="step"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/charged.tres" id="chime"]
+[ext_resource type="Material" path="res://assets/placeholder/materials/dark_prop_wood.tres" id="wood"]
+
+[sub_resource type="BoxShape3D" id="PotReach"]
+size = Vector3(0.7, 0.7, 0.9)
+
+[sub_resource type="BoxShape3D" id="PileReach"]
+size = Vector3(0.6, 0.7, 0.9)
+
+[sub_resource type="BoxMesh" id="StepPlinth"]
+size = Vector3(0.66, 0.135, 0.45)
+
+[sub_resource type="CylinderMesh" id="LidMesh"]
+top_radius = 0.15
+bottom_radius = 0.175
+height = 0.025
+
+[sub_resource type="CylinderMesh" id="KnobMesh"]
+top_radius = 0.028
+bottom_radius = 0.02
+height = 0.04
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.3, 0.28, 0.28, 1)
+metallic = 0.4
+roughness = 0.6
+
+[node name="SoupPot" type="Node3D"]
+script = ExtResource("pot")
+chime = ExtResource("chime")
+editor_description = "The pot and the food beside it. Move the markers under Tomatoes, Onion and Chillies to lay the pile out: one marker for each piece there is."
+
+[node name="Reach" type="Area3D" parent="."]
+script = ExtResource("reach")
+position = Vector3(0, 0.1, 0.35)
+focus_height = 0.55
+use_needs_nothing = true
+
+[node name="Shape" type="CollisionShape3D" parent="Reach"]
+shape = SubResource("PotReach")
+
+[node name="OverThePot" type="Marker3D" parent="."]
+position = Vector3(0, 0.42, 0)
+
+[node name="Lid" type="Node3D" parent="."]
+position = Vector3(0, 0.03, -0.36)
+
+[node name="Plate" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.0125, 0)
+mesh = SubResource("LidMesh")
+material_override = SubResource("Iron")
+
+[node name="Knob" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.043, 0)
+mesh = SubResource("KnobMesh")
+material_override = ExtResource("wood")
+
+[node name="CooksStep" parent="." instance=ExtResource("step")]
+position = Vector3(0, -0.85, 0.1)
+visible = false
+
+[node name="Plinth" type="MeshInstance3D" parent="CooksStep"]
+position = Vector3(0, -0.2125, 0)
+mesh = SubResource("StepPlinth")
+material_override = ExtResource("wood")
+
+[node name="HandCooking" type="Node3D" parent="." node_paths=PackedStringArray("shot", "step")]
+script = ExtResource("hands")
+step = NodePath("../CooksStep")
+step_slides = Vector3(0, 0, 0.48)
+stands_off = 0.46
+leans_in = 0.08
+pace = 1.6
+position = Vector3(0, 0.02, 0)
+shot = NodePath("LeaningIn")
+from_side = Vector3(0, 0, 1)
+beside_pot = Vector3(-0.2, 0.07, 0.17)
+
+[node name="LeaningIn" type="Marker3D" parent="HandCooking"]
+position = Vector3(0.53, 0.82, -0.14)
+rotation = Vector3(-0.76, 2.13, 0)
+
+[node name="Tomatoes" type="Area3D" parent="."]
+script = ExtResource("reach")
+position = Vector3(-0.44, 0.1, 0.3)
+focus_height = 0.4
+
+[node name="Shape" type="CollisionShape3D" parent="Tomatoes"]
+shape = SubResource("PileReach")
+
+[node name="Spot1" type="Marker3D" parent="Tomatoes"]
+position = Vector3(-0.06, -0.1, -0.33)
+
+[node name="Spot2" type="Marker3D" parent="Tomatoes"]
+position = Vector3(0.09, -0.1, -0.24)
+
+[node name="Onion" type="Area3D" parent="."]
+script = ExtResource("reach")
+position = Vector3(-0.76, 0.1, 0.3)
+focus_height = 0.4
+
+[node name="Shape" type="CollisionShape3D" parent="Onion"]
+shape = SubResource("PileReach")
+
+[node name="Spot1" type="Marker3D" parent="Onion"]
+position = Vector3(0, -0.1, -0.27)
+
+[node name="Chillies" type="Area3D" parent="."]
+script = ExtResource("reach")
+position = Vector3(-1.2, 0.1, 0.3)
+focus_height = 0.4
+
+[node name="Shape" type="CollisionShape3D" parent="Chillies"]
+shape = SubResource("PileReach")
+
+[node name="Spot1" type="Marker3D" parent="Chillies"]
+position = Vector3(0.1, -0.1, -0.36)
+
+[node name="Spot2" type="Marker3D" parent="Chillies"]
+position = Vector3(0.17, -0.1, -0.28)
+
+[node name="Spot3" type="Marker3D" parent="Chillies"]
+position = Vector3(0.11, -0.1, -0.2)
