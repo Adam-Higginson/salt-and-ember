@@ -3215,6 +3215,8 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		# A grip made for this character's own hand stays as it was made.
 		if not path.contains("/clips/approved/") and (player == null or anim_name == &"Hit_Chest"):
 			ease_thumbs(clip, skeleton)
+		if not path.contains("/clips/approved/") and not parts.fingers_in.is_zero_approx():
+			bring_fingers_in(clip, parts.fingers_in)
 		clip.loop_mode = Animation.LOOP_NONE if plays_once(anim_name) else Animation.LOOP_LINEAR
 		library.add_animation(anim_name, clip)
 	for source: Node in sources.values():
@@ -3375,6 +3377,27 @@ static func ease_thumbs(clip: Animation, rig: Skeleton3D) -> void:
 		for key: int in clip.track_get_key_count(track):
 			var turn: Quaternion = clip.track_get_key_value(track, key)
 			clip.track_set_key_value(track, key, rest.slerp(turn, THUMB_SHARE))
+
+
+## Closes the fingers of every hand a clip moves a little further: [param degrees] at the left and the
+## right hand's knuckles, more towards the little finger, and half as much at the joint after.
+static func bring_fingers_in(clip: Animation, degrees: Vector2) -> void:
+	var shares: Dictionary[String, float] = {"Index": 0.8, "Middle": 1.0, "Ring": 1.15, "Little": 1.3}
+	for track: int in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var joint: String = clip.track_get_path(track).get_concatenated_subnames()
+		var further: float = degrees.x if joint.begins_with("Left") else degrees.y
+		if joint.ends_with("Intermediate"):
+			further *= 0.5
+		elif not joint.ends_with("Proximal"):
+			continue
+		for finger: String in shares:
+			if joint.contains(finger):
+				var turn: Quaternion = Quaternion(FINGER_CURL_AXIS, deg_to_rad(further * shares[finger]))
+				for key: int in clip.track_get_key_count(track):
+					var was: Quaternion = clip.track_get_key_value(track, key)
+					clip.track_set_key_value(track, key, was * turn)
 
 
 ## The locomotion and combat packs omit different joints. Without an explicit

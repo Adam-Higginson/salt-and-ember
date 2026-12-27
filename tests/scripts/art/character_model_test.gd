@@ -1140,6 +1140,24 @@ func test_every_finger_has_a_bone_name_the_humanoid_knows() -> void:
 		assert_bool(names.has(profile_name)).override_failure_message(profile_name).is_true()
 
 
+func test_a_stiff_hand_closes_further_and_leaves_the_other_and_the_thumb_alone() -> void:
+	var clip: Animation = Animation.new()
+	for joint: String in ["RightMiddleProximal", "LeftMiddleProximal", "RightThumbProximal"]:
+		var track: int = clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, NodePath("Rig:" + joint))
+		clip.rotation_track_insert_key(track, 0.0, Quaternion.IDENTITY)
+
+	CharacterModel.bring_fingers_in(clip, Vector2(0.0, 16.0))
+
+	var turns: Array[float] = []
+	for track: int in clip.get_track_count():
+		var turn: Quaternion = clip.track_get_key_value(track, 0)
+		turns.append(rad_to_deg(turn.get_angle()))
+	assert_float(turns[0]).is_equal_approx(16.0, 0.1)
+	assert_float(turns[1]).is_equal_approx(0.0, 0.1)
+	assert_float(turns[2]).is_equal_approx(0.0, 0.1)
+
+
 func test_the_kids_wear_models_with_fingers_in_every_outfit() -> void:
 	for path: String in ["res://data/characters/kid_boy.tres", "res://data/characters/kid_girl.tres"]:
 		var kid: CharacterParts = load(path) as CharacterParts

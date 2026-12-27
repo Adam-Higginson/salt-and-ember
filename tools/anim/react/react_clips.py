@@ -41,7 +41,8 @@ BODY = ("side", "back", "up", "bend", "turn", "tilt", "nod", "look", "cock", "sh
 HAND = ("held", "wx", "wy", "wz", "fx", "fy", "fz", "tx", "ty", "tz", "ex", "ey", "ez", "open")
 FEET = ("r_dy", "r_dz", "l_dy", "l_dz")
 # Seconds each part runs ahead (negative) or behind.
-LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "side": .07, "R": .03, "L": .08}
+LAGS = {"nod": -.05, "look": -.05, "cock": -.03, "shrug": .02, "side": .07, "bend": .02, "turn": .04,
+        "tilt": .05, "R": .03, "L": .08}
 # Seconds the shoulder, the elbow and the hand run behind their arm: the hand drags.
 TRAIL = (0.0, .025, .05)
 # The hips' share of a turn, and degrees they tip for each metre they go sideways: the hip of the leg
@@ -52,6 +53,8 @@ HIPS_TURN, HIPS_TIP = .35, 85.0
 HANGS = .8
 # Going down takes longer than this, in seconds, when the knees unlock gently.
 SINKS = .3
+# The furthest a wrist bends, whatever a pose asks of it.
+WRIST = math.radians(66)
 # How open an open hand is: a little short of flat, which is a paddle and not a hand.
 OPEN = .7
 # Seconds each finger runs behind the hand, and how much of the way it opens.
@@ -63,6 +66,10 @@ LOOSE_BENDS = {"index": (6, 22, 12), "middle": (10, 28, 14), "ring": (14, 32, 16
                "thumb": (6, 14, 18)}
 # Degrees each joint of a finger folds from straight in a fist.
 FIST_BENDS = {"index": (68, 95, 50), "middle": (72, 98, 50), "ring": (76, 98, 50), "pinky": (78, 95, 50)}
+
+# How much further than the library's own fist the thumb folds: the game keeps half of a borrowed
+# thumb's fold (CharacterModel.THUMB_SHARE), which left it sticking up out of the fist.
+THUMB_SHUTS = (2.0, 1.8, 1.3)
 
 
 def hand(x, ahead, height, fingers=(0, -.3, 1), thumb=(1, 0, 0), elbow=(-.7, .2, -1), held=1.0,
@@ -99,8 +106,8 @@ BROW = hand(-.32, .32, 1.87, (.9, -.25, .1), (.2, .9, .3), (-1, .1, -.7))
 HIGH = hand(-.36, .16, 1.86, (-.25, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
 # Out wide at the shoulders: clear of the body, so it reads from across the yard.
 WIDE = hand(-.44, .22, 1.40, (-.35, -.2, 1), (1, -.1, .3), (-1, .25, -.7))
-FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=-1.0)
-FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=-1.0)
+FIST = hand(-.24, .24, 1.52, (.1, -.2, 1), (1, .3, 0), (-.6, -.2, -1), spread=-.65)
+FIST_UP = hand(-.26, .22, 1.84, (0, -.2, 1), (1, .2, 0), (-1, 0, -.4), spread=-.65)
 
 
 def at(time, body=None, right=None, left=None, feet=None):
@@ -130,9 +137,12 @@ def flinch(style):
                 # Curiosity wins: forward again to look.
                 at(.76, dict(back=.09, up=-.09, bend=9, turn=-4, nod=-12, look=-10, cock=-9, shrug=.4),
                    dict(FACE, held=.7), DOWN),
-                at(.98, dict(), None, None, dict(r_dz=.07, l_dz=.05)),
-                at(1.20, still, DOWN, DOWN, dict(r_dy=0, r_dz=0, l_dy=0, l_dz=0)),
-                at(1.35)]
+                # Back a foot at a time: with both up at once they skated home.
+                at(.90, dict(), None, None, dict(l_dy=.07, l_dz=.06)),
+                at(1.02, dict(up=-.06, bend=4), None, None, dict(l_dy=0, l_dz=0)),
+                at(1.14, dict(up=-.03), None, None, dict(r_dy=.10, r_dz=.07)),
+                at(1.28, still, DOWN, DOWN, dict(r_dy=0, r_dz=0)),
+                at(1.45)]
     if style == "burly":
         return [at(0), at(.09, dict(up=-.03, bend=6)),
                 at(.26, dict(back=.10, up=-.08, bend=-16, turn=-17, nod=4, look=14, shrug=.8),
@@ -201,7 +211,7 @@ def duck(style):
             at(1.60)]
 
 
-def hit(style):
+def hit(style, closer=0.0):
     big = {"old": .6, "child": 1.25, "burly": .7, "plain": 1.0}[style]
     slow = {"old": 1.25, "child": .85, "burly": 1.05, "plain": 1.0}[style]
 
@@ -210,9 +220,11 @@ def hit(style):
     flung = CHEST if style == "old" else FLUNG
     # One hand rubs where it landed, quickly; the other hangs. The left does it:
     # what people carry is in the right.
-    near = -{"old": .30, "burly": .23}.get(style, .27)
+    near = closer - {"old": .30, "burly": .23}.get(style, .27)
     sore = dict(SORE, wy=near, open=.7)
-    over, under = dict(sore, wx=-.07, wz=1.27), dict(sore, wx=.04, wz=1.17)
+    # On a slight body it also stays further to its own side, or the fingers stick out past the other.
+    wide = -max(0.0, closer) * .8
+    over, under = dict(sore, wx=-.07 + wide, wz=1.27), dict(sore, wx=.04 + wide, wz=1.17)
     step = 0.0 if style == "old" else .22 * big
     keys = [at(0),
             at(.13, body(back=.09, up=-.02, bend=-13, turn=14, nod=-10, shrug=1), flung, flung,
@@ -226,11 +238,13 @@ def hit(style):
             at(1.08, body(back=.07, up=-.04, bend=2, turn=0, nod=-6, look=-14, cock=0, shrug=.2), None,
                over),
             at(1.26, body(look=14)),
-            at(1.44, body(look=-10, bend=-2), None, dict(sore, held=.6)),
-            at(1.62, body(back=.06, look=0), None, None, dict(l_dy=step * .5, l_dz=.09 * big)),
-            at(1.86, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
-               DOWN, DOWN, dict(l_dy=0, l_dz=0)),
-            at(2.00)]
+            at(1.44, body(look=-10, bend=-2), None, dict(sore, wx=-.04 + wide, held=.6)),
+            at(1.60, body(back=.06, look=0), None, None, dict(l_dy=step * .5, l_dz=.09 * big)),
+            # The foot is down before the weight is back over it and the knee straightens.
+            at(1.76, {}, None, None, dict(l_dy=0, l_dz=0)),
+            at(1.92, dict(back=0, up=0, bend=0, turn=0, tilt=0, nod=0, look=0, cock=0, shrug=0),
+               DOWN, DOWN),
+            at(2.02)]
     return [(time * slow, b, r, l, f) for time, b, r, l, f in keys]
 
 
@@ -245,19 +259,32 @@ def wow(style):
                 at(3.25, dict(side=0, back=0, up=0, bend=0, turn=0, nod=0, look=0, cock=0), DOWN),
                 at(3.45)]
     if style == "child":
-        wave_in = hand(-.22, .16, 1.88, (.15, -.15, 1), (1, -.2, 0), (-1, .1, -.3))
-        hop = dict(r_dz=.11, l_dz=.07)
-        land = dict(r_dz=0, l_dz=0)
-        return [at(0), at(.12, dict(up=-.14, bend=10, nod=4)),
-                at(.30, dict(up=.13, bend=-10, turn=-10, nod=-22, look=-18, shrug=.6), HIGH, HIGH, hop),
-                at(.48, dict(up=-.11, bend=-4), wave_in, wave_in, land),
-                at(.68, dict(up=.11, bend=-11, turn=0, nod=-26, look=0, cock=7), HIGH, HIGH, hop),
-                at(.86, dict(up=-.10, bend=-4, cock=0), wave_in, wave_in, land),
-                at(1.10, dict(side=.03, up=-.012, bend=-12, turn=10, nod=-22, look=18, cock=-7), HIGH, HIGH),
-                at(1.40, dict(side=.04, up=-.02, turn=13, look=21), wave_in, wave_in),
-                at(1.65, dict(side=.03, up=-.012, turn=10, look=16, cock=0), HIGH, HIGH),
-                at(2.10, dict(side=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
-                at(2.30)]
+        # The right hand is flung up at the flyer and waves; the left comes up lower, half shut, and
+        # is on its way down first. Both fold down in front: from up there, straight down is a T.
+        up = hand(-.30, .22, 1.88, (-.15, -.35, 1), (1, -.2, 0), (-1, .1, -.4))
+        wave_in = hand(-.17, .24, 1.86, (.35, -.35, 1), (1, -.2, -.2), (-1, .1, -.5), spread=.8)
+        wave_out = hand(-.40, .20, 1.82, (-.55, -.35, 1), (1, -.2, .3), (-1, .1, -.4), spread=.9)
+        glee = hand(-.42, .20, 1.52, (-.3, -.35, 1), (1, -.1, .2), (-.8, .2, -1), spread=.3)
+        glee_in = hand(-.34, .27, 1.34, (-.1, -.45, 1), (1, .1, .1), (-.8, .1, -1), spread=-.45)
+        fold = hand(-.25, .27, 1.16, (.1, -1, .25), (.8, .1, .5), (-.8, .5, -.8), held=.8, spread=.1)
+        off, hop, land = dict(r_dz=0, l_dz=0), dict(r_dz=.11, l_dz=.075), dict(r_dz=0, l_dz=0)
+        return [at(0), at(.14, dict(up=-.14, bend=10, nod=4)),
+                # The feet leave when the legs are straight, not before.
+                at(.25, dict(up=-.01, bend=-2, nod=-12), None, None, off),
+                at(.37, dict(up=.10, bend=-10, turn=-10, nod=-22, look=-18, shrug=.6), up, glee, hop),
+                at(.49, dict(up=-.01), None, None, land),
+                at(.61, dict(up=-.10, bend=-3), wave_in, glee_in),
+                at(.72, dict(up=-.01, bend=-7, nod=-25), None, None, off),
+                at(.82, dict(up=.07, bend=-10, turn=0, nod=-26, look=0, cock=7), up, glee,
+                   dict(r_dz=.055, l_dz=.08)),
+                at(.92, dict(up=-.01), None, None, land),
+                at(1.04, dict(up=-.08, bend=-4, cock=0), wave_out, glee_in),
+                at(1.28, dict(side=.03, up=-.012, bend=-10, turn=10, nod=-22, look=18, cock=-7), wave_in),
+                at(1.52, dict(side=.04, up=-.02, turn=13, look=21), wave_out, dict(glee_in, held=.6)),
+                at(1.76, dict(side=.03, up=-.012, turn=10, look=16, cock=0), wave_in, DOWN),
+                at(2.04, dict(side=.015, bend=-3, turn=5, nod=-8, look=7), fold),
+                at(2.38, dict(side=0, up=0, bend=0, turn=0, nod=0, look=0, shrug=0), DOWN, DOWN),
+                at(2.55)]
     if style == "burly":
         return [at(0), at(.16, dict(up=-.05, bend=6, nod=5)),
                 at(.55, dict(side=-.045, back=.04, up=-.014, bend=-13, turn=-12, nod=-14, look=-16), BROW, DOWN),
@@ -282,6 +309,11 @@ def wow(style):
 
 CLIPS = {"React_Flinch": flinch, "React_Duck": duck, "React_Hit": hit, "React_Wow": wow}
 STYLES = ("plain", "old", "child", "burly")
+# How much nearer the spine than the style's own the hand rubs, in metres, for other bodies: one
+# hand for everybody hung 20 cm off the slightest and went 6 into the stoutest (#1006). A cast file
+# lists React_Hit<which>.glb under React_Hit.
+CLOSER = {"plain": {"_near": .04, "_close": .08, "_closest": .13}, "old": {"_near": .04, "_closest": .18},
+          "child": {"_near": .04, "_close": .08}, "burly": {"_near": .04, "_off": -.05}}
 
 
 # Breathing and weight under a held pose: (number, size, times a second, where in it).
@@ -527,6 +559,14 @@ class Body:
         now[names[1] + "_offset"] = rest[names[1]].to_quaternion().inverted() @ rest[names[2]].to_quaternion()
         reach(now, names, wrist, elbow, facing)
         del now[names[1] + "_offset"]
+        # Asked to face where a wrist won't take it, the hand gives way.
+        hand = now[names[2]]
+        along = hand.translation - now[names[1]].translation
+        out = hand @ (rest[names[2]].inverted() @ points["middle"]) - hand.translation
+        bent = along.angle(out)
+        if bent > WRIST:
+            back = Quaternion(out.cross(along).normalized(), bent - WRIST)
+            now[names[2]] = Matrix.LocRotScale(hand.translation, back @ hand.to_quaternion(), hand.to_scale())
 
     def unclench(self, now, base, hand_bone, track, time):
         """Opens the fingers from a loose curl (LOOSE_BENDS) towards the straight ones at rest, or shuts
@@ -552,7 +592,8 @@ class Body:
             if far >= 0:
                 turn = loose.slerp(straight.to_quaternion(), min(1.0, far * share) * OPEN)
             else:
-                shut = Quaternion(axis, math.radians(FIST_BENDS[finger][joint])) if finger in FIST_BENDS else bend
+                shut = Quaternion(axis, math.radians(FIST_BENDS[finger][joint])) if finger in FIST_BENDS else \
+                    Quaternion(axis, bend.to_axis_angle()[1] * THUMB_SHUTS[joint])
                 turn = loose.slerp(straight.to_quaternion() @ shut, min(1.0, -far))
             now[n] = now[parent] @ Matrix.LocRotScale(curled.translation, turn, curled.to_scale())
 
@@ -568,9 +609,9 @@ class Body:
         now[names[2]] = Matrix.LocRotScale(got, base[names[2]].to_quaternion(), foot.to_scale())
         self.follow(now, base, names[2])
 
-    def make(self, clip, style):
+    def make(self, clip, style, *how):
         self.last = {}
-        parts = tracks(CLIPS[clip](style))
+        parts = tracks(CLIPS[clip](style, *how))
         length = int(round(parts["body"][-1][0] * FPS))
         frames = [self.pose(parts, frame / FPS, frame, length / FPS) for frame in range(length + 1)]
         action = bpy.data.actions.new("%s_%s" % (clip, style))
@@ -616,6 +657,10 @@ def main():
             path = os.path.join(out, style, clip + ".glb")
             body.export(action, length, clip, path)
             print("CLIP", style, clip, length, "frames", path)
+        for which, closer in CLOSER[style].items():
+            action, length = body.make("React_Hit", style, closer)
+            body.export(action, length, "React_Hit", os.path.join(out, style, "React_Hit%s.glb" % which))
+            action.name = "React_Hit%s_%s" % (which, style)
     # The blend keeps the skeleton and our actions only: the library's body isn't ours to commit.
     for thing in list(bpy.data.objects):
         if thing.type != "ARMATURE":

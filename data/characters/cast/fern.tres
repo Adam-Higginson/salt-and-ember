@@ -10,6 +10,7 @@ clothing_fit = 2
 idle_left_arm = Vector3(24, 7, 27)
 idle_right_arm = Vector3(25, 5, 20)
 idle_turn = Vector2(4, -1)
+fingers_in = Vector2(0, 14)
 fern_mouth = true
 eye_centres = Vector4(-33, 1266, 38, 1266)
 eye_shape = Vector4(16, 10.7, -0.04, 10.8)
