@@ -67,15 +67,21 @@ func test_a_slow_reader_outlasts_the_sounds_and_still_goes_on() -> void:
 	for tick: int in 6000:
 		if _beat.beat == IntoTheGrave.Beat.CAPSIZE:
 			break
-		# Every sound is over long before the line under it is read.
+		# Every passing sound is over long before its line is read. The sea goes round and round.
 		for sound: AudioStreamPlayer in _beat._sounds.duplicate():
-			sound.finished.emit()
-		left = maxi(left, _beat._sounds.size())
+			if not _goes_round(sound):
+				sound.finished.emit()
+				left += int(_beat._sounds.has(sound))
 		_carry_on()
 		await physics_ticks(_runner, 1)
 
 	assert_int(_beat.beat).is_equal(IntoTheGrave.Beat.CAPSIZE)
 	assert_int(left).is_equal(0)
+
+
+func _goes_round(sound: AudioStreamPlayer) -> bool:
+	var stream: AudioStreamOggVorbis = sound.stream as AudioStreamOggVorbis
+	return stream != null and stream.loop
 
 
 func test_skipping_while_you_are_out_of_sight_gives_you_back() -> void:
