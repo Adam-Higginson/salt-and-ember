@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HutPiece" format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/hut_piece.gd" id="1_piece"]
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/paired_button.gd" id="2_effect"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"crab_button"
+effect = ExtResource("2_effect")
+keepsake = &"crab_button"
+places = Array[StringName]([&"Tin"])
+put_prompt = "Put the button with the other one"
+clem_says = PackedStringArray("That’s the other button.", "One each, then. Hold still. There.")
+clem_later = "I’ve still got mine on. Have you?"

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/placeholder/materials/rope.tres" id="1_rope"]
+
+[sub_resource type="StandardMaterial3D" id="Glass"]
+transparency = 1
+albedo_color = Color(0.2, 0.72, 0.56, 0.62)
+roughness = 0.06
+metallic_specular = 0.8
+rim_enabled = true
+rim = 1.0
+rim_tint = 0.5
+emission_enabled = true
+emission = Color(0.05, 0.42, 0.29, 1)
+emission_energy_multiplier = 0.7
+
+[sub_resource type="SphereMesh" id="Ball"]
+radius = 0.16
+height = 0.32
+radial_segments = 28
+rings = 14
+material = SubResource("Glass")
+
+[sub_resource type="TorusMesh" id="Cord"]
+inner_radius = 0.158
+outer_radius = 0.17
+rings = 28
+ring_segments = 6
+material = ExtResource("1_rope")
+
+[sub_resource type="SphereMesh" id="Knot"]
+radius = 0.028
+height = 0.05
+material = ExtResource("1_rope")
+
+[node name="GlassFloat" type="Node3D"]
+editor_description = "A green glass fishing float in its net. Ours, from simple shapes, until it's modelled."
+
+[node name="Ball" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.165, 0)
+mesh = SubResource("Ball")
+
+[node name="Girdle" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.165, 0)
+mesh = SubResource("Cord")
+
+[node name="Knot" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.335, 0)
+mesh = SubResource("Knot")
+
+[node name="Net0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.00000, 0.00000, 0, 0, 0, 1, 0.00000, -1.00000, 0, 0, 0.165, 0)
+mesh = SubResource("Cord")
+
+[node name="Net1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.70711, 0.70711, 0, 0, 0, 1, 0.70711, -0.70711, 0, 0, 0.165, 0)
+mesh = SubResource("Cord")
+
+[node name="Net2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.00000, 1.00000, 0, 0, 0, 1, 1.00000, -0.00000, 0, 0, 0.165, 0)
+mesh = SubResource("Cord")
+
+[node name="Net3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.70711, 0.70711, 0, 0, 0, 1, 0.70711, 0.70711, 0, 0, 0.165, 0)
+mesh = SubResource("Cord")

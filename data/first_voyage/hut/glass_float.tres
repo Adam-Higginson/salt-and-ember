@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="HutPiece" format=3]
+
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/hut_piece.gd" id="1_piece"]
+[ext_resource type="Script" path="res://scripts/first_voyage/home_shelf/float_light.gd" id="2_effect"]
+
+[resource]
+script = ExtResource("1_piece")
+id = &"glass_float"
+effect = ExtResource("2_effect")
+item = &"glass_float"
+places = Array[StringName]([&"Beam", &"Mooring"])
+put_prompt = "Hang up the glass float"
+take_prompt = "Take the float down"
+clem_says = PackedStringArray("It’s like the inside of a wave.", "We’re under the sea, and my socks are dry.")
+said_at = Dictionary[StringName, PackedStringArray]({
+&"Mooring": PackedStringArray("Now we’ll know which bit of dark is ours.", "Come back at night. I want to see who else likes it.")
+})
+clem_later = "I drew the fish. There were more than that."
+drawing = "fish"

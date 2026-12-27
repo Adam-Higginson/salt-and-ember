@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/story/shop_counter.tscn" id="1_counter"]
+[ext_resource type="Resource" path="res://data/shops/voyage_store.tres" id="2_shop"]
+[ext_resource type="Script" path="res://scripts/shop/shop_good.gd" id="3_good"]
+
+[node name="JoCounter" type="Node3D"]
+editor_description = "Jo's counter in First Voyage, laid over her stall in place of the campaign's goods. Move a good to move where it stands."
+
+[node name="Counter" parent="." node_paths=PackedStringArray("shopfront") instance=ExtResource("1_counter")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0.9)
+shop = ExtResource("2_shop")
+shopfront = NodePath("../Goods")
+prompt = "See what Jo has"
+
+[node name="View" parent="Counter" index="1"]
+transform = Transform3D(1, 0, 0, 0, 0.97903, 0.20373, 0, -0.20373, 0.97903, 0, 0.79, 0.62)
+
+[node name="Goods" type="Node3D" parent="."]
+
+[node name="Crab" type="Node3D" parent="Goods"]
+transform = Transform3D(0.9211, 0, 0.3894, 0, 1, 0, -0.3894, 0, 0.9211, -0.95, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"clockwork_crab"
+
+[node name="AmberBack" type="Node3D" parent="Goods"]
+transform = Transform3D(0.9801, 0, 0.1987, 0, 1, 0, -0.1987, 0, 0.9801, -0.2, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"amber_bee"
+
+[node name="FloatBack" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.5, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"glass_float"
+
+[node name="Yours0" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -1.2, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"blackberries"
+from_player = true
+
+[node name="Yours1" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -0.8, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"blackberries"
+from_player = true
+
+[node name="Yours2" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, -0.4, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"sea_glass"
+from_player = true
+
+[node name="Yours3" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.0, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"sea_glass"
+from_player = true
+
+[node name="Yours4" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.4, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"sea_glass"
+from_player = true
+
+[node name="Yours5" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 0.8, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"amber_bee"
+from_player = true
+
+[node name="Yours6" type="Node3D" parent="Goods"]
+transform = Transform3D(1.0000, 0, 0.0000, 0, 1, 0, -0.0000, 0, 1.0000, 1.2, 1.08, -0.25)
+script = ExtResource("3_good")
+item = &"glass_float"
+from_player = true
+
+[editable path="Counter"]

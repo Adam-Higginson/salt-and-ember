@@ -14,6 +14,13 @@ const SIDES: Array[Vector3] = [Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT]
 const ARROWS: Array[String] = ["←", "↑", "→"]
 const SURFACE: Vector3 = POT + Vector3.UP * 0.55
 
+## What people say once the boat is sound. There's nothing left to send you for.
+const AFLOAT: Dictionary[StringName, String] = {
+	&"Fisherman": "She sits level now. That was good pitch.",
+	&"Kit": "Your boat came past my nets. Not a drop in her.",
+	&"Otis": "The bees keep to the same road, whatever the weather.",
+}
+
 var mixing: bool = false
 var _book: Logbook
 var _notes: Notes
@@ -79,7 +86,11 @@ func _nearest(here: Vector3, reach: float) -> Crewmate:
 
 
 func _greet(who: Crewmate) -> void:
-	if who == _tom:
+	if not _book.boat_leaks.call():
+		who.face_towards(_player.global_position)
+		var words: String = AFLOAT.get(who.name, "I saw the two of you out on the water.")
+		who.head.say_now(words)
+	elif who == _tom:
 		who.face_towards(_player.global_position)
 		who.head.say_now("Mind your sleeves." if "pitch" in _book.stores else
 				"Give me a hand with this pitch?")
@@ -314,7 +325,7 @@ func _released(_spot: Vector3) -> void:
 func _gather(item: String) -> void:
 	if _book.collect(item):
 		refresh()
-		_notes.tell("Kept a little %s for the boat." % item)
+		_notes.tell(_book.kept_words(item))
 		acquired.emit()
 
 

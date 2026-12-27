@@ -12,6 +12,7 @@ const MillRun = preload("res://scripts/intro/mill_run.gd")
 const HOME: String = "res://scenes/prototype/first_voyage/home.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = Vector3(-16.7, 0, 8.3)
+const HomeShelf = preload("res://scripts/first_voyage/home_shelf/home_shelf.gd")
 const RETURN_SECONDS: float = 1.6
 const RINGS: Vector3 = Vector3(-16.7, 0, -13)
 
@@ -32,6 +33,8 @@ var grapple: Grapple
 var safe: Vector3 = LOOKOUT + Vector3(0.0, 0.25, 1.7)
 var mill: Mill = Mill.new()
 var shore: Beach = Beach.new()
+## Finds, what they do to the hut, Clem up there, and Jo.
+var home: HomeShelf = HomeShelf.new()
 var _suggestion: int = 0
 var _wide_zoom: float = -1.0
 var _glass: Camera3D = Camera3D.new()
@@ -104,6 +107,12 @@ func _ready() -> void:
 	gull.setup(world)
 	world.add_child(hut)
 	hut.setup(world, book, notes)
+	add_child(home)
+	home.setup(world, book, notes, gull, func() -> bool:
+		return rowing.aboard or not hull.is_repaired() or rowing.at_island())
+	home.changed.connect(_save)
+	home.worth_writing.connect(_record_discovery)
+	hut.changed.connect(home.turn_page)
 	hut.changed.connect(_record_discovery)
 	shore.changed.connect(_save)
 	mill.changed.connect(supplies.refresh)
@@ -112,6 +121,8 @@ func _ready() -> void:
 	supplies.changed.connect(_save)
 	supplies.acquired.connect(_save)
 	_clem_ashore()
+	if not continue_voyage:
+		home.start_fresh()
 	if not continue_voyage or not _load_checkpoint():
 		notes.tell("Clem’s waiting down at the fishing cove.", 5.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -119,6 +130,7 @@ func _ready() -> void:
 
 
 func _clem_ashore() -> void:
+	home.clem.leave()
 	clem.set_present(true)
 	if rowing.at_island():
 		clem.global_position = DayRowing.JETTY + Vector3(1.1, 0, -0.8)
@@ -168,7 +180,13 @@ func _physics_process(delta: float) -> void:
 		if not _near_clem and not book.rowed:
 			clem.head.say_now("You found something sticky!" if not book.stores.is_empty() else "Look at the water in the boat.")
 			_near_clem = true
-		clem.face_towards(player.global_position)
+		if not home.clem.at_home:
+			clem.face_towards(player.global_position)
+	if home.clem.at_home != home.clem.should_be_home():
+		if home.clem.at_home:
+			_clem_ashore()
+		else:
+			home.clem.stand_at_home()
 	if _aboard():
 		_at_sea(delta)
 	_last_save += delta
@@ -178,6 +196,11 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	if not _ready_to_play:
+		return
+	home.show_carried()
+	if home.jo.is_open():
+		notes.prompt.text = ""
+		notes.objective.text = ""
 		return
 	if hut.viewing():
 		notes.prompt.text = "%s   Lower the glass" % InputGlyphs.name_of(&"interact")
@@ -210,13 +233,15 @@ func _action() -> String:
 	if _aboard():
 		return _boat_action()
 	if world.swimmer.is_swimming():
-		return _boat_action()
+		return _home_action() if not _home_action().is_empty() else _boat_action()
 	if not player.controls_enabled or grapple.is_busy():
 		return ""
 	if _at_lens():
 		return "Lift the lens from the brass frame"
 	if not hut.prompt().is_empty():
 		return hut.prompt()
+	if not _home_action().is_empty():
+		return _home_action()
 	if player.global_position.distance_to(LOOKOUT) < 3.0:
 		return "Look down at the cove"
 	if not mill.prompt().is_empty():
@@ -227,8 +252,14 @@ func _action() -> String:
 	return source if not source.is_empty() else _boat_action()
 
 
+# What the finds and the hut offer. Never in the way of the boat: the voyage comes first.
+func _home_action() -> String:
+	var by_the_leak: bool = player.global_position.distance_to(hull.leak_position()) <= 2.6
+	return "" if rowing.can_board() or by_the_leak else home.prompt()
+
+
 func _input(event: InputEvent) -> void:
-	if not _ready_to_play:
+	if not _ready_to_play or home.jo.is_open():
 		return
 	if hut.viewing():
 		if event.is_action_pressed("interact") or event.is_action_pressed("menu_back"):
@@ -253,7 +284,7 @@ func _input(event: InputEvent) -> void:
 		if _load_checkpoint():
 			notes.tell("Back where we left off.")
 	elif event.is_action_pressed("journal") and notes.lens == null:
-		if _discovered() or book.lens_found:
+		if _discovered() or book.lens_found or not home.journal().is_empty():
 			notes.read(book.rowed, book.visited, _discovery())
 			world.process_mode = Node.PROCESS_MODE_DISABLED
 			book.unread = false
@@ -270,15 +301,18 @@ func _use() -> void:
 		player.camera_rig.camera.make_current()
 		notes.glass(false)
 		player.controls_enabled = true
-	elif _aboard() or world.swimmer.is_swimming():
+	elif _aboard() or (world.swimmer.is_swimming() and _home_action().is_empty()):
 		_use_boat()
 	elif _at_lens():
 		book.lens_found = true
 		gull.set_taken(true)
+		home.turn_page()
 		notes.tell("Clem   •   That’ll fit the spyglass at our hut!", 6.0)
 		_record_discovery()
 	elif not hut.prompt().is_empty():
 		hut.use()
+	elif not _home_action().is_empty():
+		home.use()
 	elif not _aboard() and player.global_position.distance_to(LOOKOUT) < 3.0:
 		player.controls_enabled = false
 		_glass.make_current()
@@ -304,6 +338,8 @@ func _record_discovery() -> void:
 
 
 func _discovery() -> String:
+	if not home.journal().is_empty():
+		return home.journal()
 	if book.lens_fitted:
 		return "Our old spyglass\n\nWith the lens in place\nwe can see beyond\nGull’s Rest. I wonder\nwho’s out there."
 	if book.lens_found:
@@ -313,6 +349,7 @@ func _discovery() -> String:
 
 func _save() -> void:
 	_last_save = 0.0
+	home.pack()
 	if not book.keep(_hull_data(), _rowing_data(), safe):
 		notes.tell("Couldn’t keep this voyage.")
 
@@ -328,6 +365,7 @@ func _load_checkpoint() -> bool:
 	safe = Vector3(x, y, z)
 	world.swimmer.let_go()
 	_restore_boat(data)
+	home.unpack()
 	if not _aboard():
 		_place(safe)
 	supplies.refresh()
@@ -410,6 +448,7 @@ func _build_boat() -> void:
 	rowing.setup(world)
 	hull = (load("res://scenes/prototype/first_voyage/repair/hull_repair.tscn")
 			as PackedScene).instantiate() as VoyageHullRepair
+	book.boat_leaks = func() -> bool: return not hull.is_repaired()
 	rowing.boat.add_child(hull)
 	rowing.aboard_changed.connect(_crew)
 	_rings = Rings.new()
