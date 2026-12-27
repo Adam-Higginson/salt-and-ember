@@ -87,6 +87,7 @@ func _pull(delta: float) -> void:
 	if player.get_slide_collision_count() == 0:
 		player.velocity = _going
 	else:
+		_scramble(was)
 		length = maxf(length, _chest().distance_to(_caught.point))
 	tension = maxf(0.0, ((player.velocity - was) / delta + Vector3.UP * feel.gravity).dot(
 			_chest().direction_to(_caught.point)))
@@ -139,6 +140,24 @@ func _step_chain(delta: float) -> void:
 	var step: Vector3 = (at - _chest()) / delta
 	player.velocity = step if step.length() < going.length() * 1.5 + 2.0 else going
 	_going = going
+
+
+# Running into something at speed carries you up its face, rather than stopping you dead.
+func _scramble(was: Vector3) -> void:
+	if was.length() < feel.scramble_from or player.velocity.length() > was.length() * 0.5:
+		return
+	var face: Vector3 = Vector3.ZERO
+	for i: int in player.get_slide_collision_count():
+		face += player.get_slide_collision(i).get_normal()
+	if face.is_zero_approx():
+		return
+	face = face.normalized()
+	var up: Vector3 = Vector3.UP.slide(face)
+	# Flat ground has no face to run up, and an overhang throws nobody upwards.
+	if up.length() < 0.25 or face.y < -0.2:
+		return
+	var pace: float = was.length() * feel.scramble
+	player.velocity = (was.slide(face) + up.normalized() * pace).limit_length(pace)
 
 
 # The longest the chain can be and still keep your feet off the ground.

@@ -42,3 +42,7 @@ enum Model {
 @export_range(0.0, 15.0) var vault_from: float = 4.0
 ## How much of your speed goes into the run on landing.
 @export_range(0.0, 1.0) var run_on: float = 0.85
+## How much of your speed carries you up something you run into, from 0 to 1.
+@export_range(0.0, 1.0, 0.05) var scramble: float = 0.45
+## Slower than this, running into something just stops you, in metres a second.
+@export_range(0.0, 20.0, 0.5) var scramble_from: float = 7.0
