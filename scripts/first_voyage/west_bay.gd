@@ -389,7 +389,7 @@ func _outcrops() -> void:
 	for shelf: Vector4 in [
 			Vector4(-44.6, 19.94, 69.75, 1.08), Vector4(-46.38, 19.86, 72.4, 0.87),
 			Vector4(-42.9, 19.94, 76.68, 0.91), Vector4(-41, 20.08, 70.3, 0.7),
-			Vector4(-49.25, 10.3, 75.8, 1.95), Vector4(-49.25, 10.9, 72.15, 1.54),
+			Vector4(-48.55, 9.65, 75.8, 1.209), Vector4(-48.55, 10.25, 72.15, 0.9548),
 			Vector4(-47.7, 3.5, 83.8, 1.54), Vector4(-54.7, 0.15, 84.4, 1.62)]:
 		var rock: IslandPiece = preload("res://scenes/props/home/nature/rock_medium_1.tscn").instantiate() as IslandPiece
 		rock.on_the_ground = false
