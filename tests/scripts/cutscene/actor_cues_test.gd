@@ -683,13 +683,14 @@ class FakeModel extends CharacterModel:
 		settled.append(elapsed)
 
 
-	func direct(anim_name: StringName, mode: StringName = &"") -> bool:
+	func direct(anim_name: StringName, mode: StringName = &"", _from: float = 0.0,
+			_over: float = -1.0) -> bool:
 		played.append("%s:%s" % [anim_name, mode])
 		_fake_directed = true
 		return true
 
 
-	func release_pose() -> void:
+	func release_pose(_over: float = -1.0) -> void:
 		_fake_directed = false
 
 
