@@ -59,3 +59,8 @@ enum Model {
 @export_group("Camera")
 ## How much further up you can look with the launchers in your hands, in degrees.
 @export_range(0.0, 60.0, 1.0) var look_up: float = 50.0
+
+@export_group("Climbing")
+## Looking up a face, how far above you the claw goes for a hold, in metres. 0 takes only
+## what the middle of the view is on.
+@export_range(0.0, 12.0, 0.5) var climb_reach: float = 7.0

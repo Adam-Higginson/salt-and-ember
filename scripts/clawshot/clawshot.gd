@@ -48,7 +48,9 @@ func _ready() -> void:
 		feel = ClawFeel.new()
 	swing = feel
 	super._ready()
-	_finder = ClawAim.new(player)
+	var claws: ClawAim = ClawAim.new(player)
+	claws.climb_reach = feel.climb_reach
+	_finder = claws
 	_fit_chain()
 
 
