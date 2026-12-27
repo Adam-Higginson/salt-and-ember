@@ -89,3 +89,33 @@ func test_a_wheel_spins_the_way_its_rim_is_pulled_and_runs_down() -> void:
 	wheel.rotation = Vector3.ZERO
 	pull.yanked.emit(Vector3(0, 1.5, -8))
 	assert_float(signf(turning.spin)).is_equal(-signf(one_way))
+
+
+func test_you_lean_on_the_chain_and_stand_up_again_when_you_let_go() -> void:
+	await _start_claws()
+	var barrel: LooseThing = _barrel_at(_player.global_position + Vector3(0, 0.3, -9))
+	await physics_ticks(_runner, 40)
+	await _fire_at(barrel.pull)
+	await physics_ticks(_runner, 3)
+	assert_str(String(_claw._clip)).is_equal("Fish_Yank")
+	await _until(func() -> bool: return _claw._clip == &"Fish_Brace")
+	_runner.simulate_action_release("use_tool")
+	await _until(func() -> bool: return _claw._clip.is_empty())
+	assert_bool(_claw.is_pulling_something()).is_false()
+
+
+func test_walking_away_with_the_chain_steps_backwards_with_the_arm_out() -> void:
+	await _start_claws()
+	var barrel: LooseThing = _barrel_at(_player.global_position + Vector3(0, 0.3, -9))
+	await physics_ticks(_runner, 40)
+	await _fire_at(barrel.pull)
+	_runner.simulate_action_press("move_down")
+	await _until(func() -> bool: return _claw._character.backing)
+	assert_str(String(_claw._clip)).is_empty()
+	assert_bool(_claw._is_arm_up()).is_true()
+	assert_vector(_player.facing).is_equal_approx(Vector3.FORWARD, Vector3.ONE * 0.3)
+	_runner.simulate_action_release("move_down")
+	_runner.simulate_action_release("use_tool")
+	await _until(func() -> bool: return not _claw.is_pulling_something())
+	await physics_ticks(_runner, 3)
+	assert_bool(_claw._character.backing).is_false()

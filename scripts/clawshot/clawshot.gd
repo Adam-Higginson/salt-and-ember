@@ -26,6 +26,12 @@ const OVER_LONGEST: float = 0.5
 const YANK_ONLY: float = 0.2
 ## How fast the claw keeps up with what it has hold of, in metres per second.
 const CLAW_SLIPS: float = 40.0
+## How long the heave of a yank takes, even if the claw has already let go, in seconds.
+const HEAVE: float = 0.5
+## Pulling at something steeper than this, the arm goes up to it, in degrees.
+const STEEP_PULL: float = 24.0
+## How long the body takes to straighten up from leaning on a chain, in seconds.
+const STRAIGHTEN_UP: float = 0.3
 ## How wide the leaves thin out between the camera and you, and how near to it, in metres.
 const LEAF_TUBE: float = 2.4
 const LEAF_NEAR: float = 4.5
@@ -60,6 +66,9 @@ var _reeled: bool = false
 var _tow: ClawPull = null
 # Kept apart from it, as it may be gone while the claw is still out.
 var _towing: bool = false
+# Where the pull is, and how long the body still has to finish heaving at it.
+var _pulls_at: Vector3 = Vector3.ZERO
+var _heaving: float = 0.0
 var _tow_time: float = 0.0
 # How long a press that came too soon still counts for.
 var _wants: float = 0.0
@@ -245,10 +254,76 @@ func _take_hold(pull: ClawPull) -> void:
 	player.camera_rig.shake(0.04, (_caught.point - _hand()).normalized())
 	pull.bite(_caught.point)
 	pull.yanked.emit(_hand())
+	_pulls_at = _caught.point
+	_heaving = HEAVE
 	_enter(State.BACK)
 
 
+# Feet planted and leaning back on it, or walking with the arm held out along the chain.
+# These are the clips for fighting a big fish.
+func _put_your_back_in(delta: float) -> void:
+	var was: bool = _heaving > 0.0 or _towing or _clip in [&"Fish_Yank", &"Fish_Brace"]
+	_character.backing = false
+	if not was:
+		return
+	_heaving = maxf(0.0, _heaving - delta)
+	if is_instance_valid(_tow):
+		_pulls_at = _tow.bitten()
+	var free: bool = player.controls_enabled and not _held and not player.is_dodging()
+	if not free or not _towing and _heaving <= 0.0:
+		_heaving = 0.0
+		if _clip in [&"Fish_Yank", &"Fish_Brace"]:
+			_stand_up()
+		return
+	player.face_towards(_pulls_at)
+	if not _is_planted():
+		if _towing:
+			player.stride_factor *= AIM_PACE
+			_character.backing = player.travel.dot(player.facing) < -0.2
+		else:
+			_heaving = 0.0
+		if not _clip.is_empty():
+			_stand_up()
+		return
+	var clip: StringName = &"Fish_Yank" if _heaving > 0.0 else &"Fish_Brace"
+	if _clip != clip:
+		_play(clip, &"hold" if clip == &"Fish_Yank" else &"loop")
+
+
+func _stand_up() -> void:
+	_clip = &""
+	_character.release_pose(STRAIGHTEN_UP)
+
+
+func _is_planted() -> bool:
+	return player.is_on_floor() and player.stick_direction().is_zero_approx() \
+			and player.travel.length() < 0.2 and not _is_steep_pull()
+
+
+func _is_steep_pull() -> bool:
+	var way: Vector3 = _hand().direction_to(_pulls_at)
+	return absf(rad_to_deg(asin(clampf(way.y, -1.0, 1.0)))) > STEEP_PULL
+
+
+func _is_arm_up() -> bool:
+	if _towing or _heaving > 0.0:
+		# Still holding the button you aimed with: the pull comes first.
+		return not _is_planted()
+	return super._is_arm_up()
+
+
+func _sight_line() -> Vector3:
+	if _towing and state != State.OUT and _second == null:
+		return _pulls_at - _hand()
+	return super._sight_line()
+
+
+func _aiming_gun() -> int:
+	return _firing if _towing else super._aiming_gun()
+
+
 func _haul_it(delta: float) -> void:
+	_put_your_back_in(delta)
 	if not _towing:
 		return
 	_tow_time += delta

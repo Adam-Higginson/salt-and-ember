@@ -1253,6 +1253,19 @@ func _hand_shape(side: int, raised: bool) -> HookPose.Shape:
 	return HookPose.Shape.READY
 
 
+func _is_arm_up() -> bool:
+	return is_aiming() or state == State.OUT or _second != null
+
+
+# Where the arm that's up points.
+func _sight_line() -> Vector3:
+	if state == State.OUT:
+		return _caught.point - _hand()
+	if _second != null:
+		return _second.point - _hand()
+	return -player.camera_rig.camera.global_basis.z
+
+
 # The arm up while aiming, and the body along the line in flight.
 func _strike_pose(delta: float) -> void:
 	if _character == null or _character.skeleton == null:
@@ -1269,7 +1282,7 @@ func _strike_pose(delta: float) -> void:
 			return
 		if not _character.hands_placed.is_connected(_place_guns):
 			_character.hands_placed.connect(_place_guns)
-	var raised: bool = is_aiming() or state == State.OUT or _second != null
+	var raised: bool = _is_arm_up()
 	_pose.amount = move_toward(_pose.amount, 1.0 if raised else 0.0, delta * 9.0)
 	var still: bool = player.travel.length() < 0.2 and not _hanging and player.is_on_floor()
 	_pose.braced = move_toward(_pose.braced, 1.0 if still else 0.0, delta * 6.0)
@@ -1280,12 +1293,7 @@ func _strike_pose(delta: float) -> void:
 	var shapes: Array[HookPose.Shape] = [_hand_shape(0, raised), _hand_shape(1, raised)]
 	_pose.advance(delta, shapes)
 	if raised:
-		var sight: Vector3 = -player.camera_rig.camera.global_basis.z
-		if state == State.OUT:
-			sight = _caught.point - _hand()
-		elif _second != null:
-			sight = _second.point - _hand()
-		_pose.up = rad_to_deg(sight.angle_to(Vector3.DOWN)) - 90.0
+		_pose.up = rad_to_deg(_sight_line().angle_to(Vector3.DOWN)) - 90.0
 	var lean: float = 0.0
 	if state in [State.TAUT, State.PULLING]:
 		var line: Vector3 = _caught.point - _hand()

@@ -307,6 +307,9 @@ const CHOP_GUIDE_FLAT: Vector3 = Vector3(-0.075, 0.04, 0.015)
 @export var body_scale: float = 0.85
 ## Seconds to blend from one animation into the next.
 @export var blend_seconds: float = 0.12
+
+## Stepping backwards, so the walk plays in reverse.
+var backing: bool = false
 ## An animation to be held still on instead of idling, [member held_at]
 ## seconds in: someone asleep ([code]LayToIdle[/code] at 0 is lying flat).
 ## Empty to idle as usual.
@@ -758,6 +761,8 @@ func _process(delta: float) -> void:
 	# Walk in step: the walk plays as fast as the feet must go to keep up.
 	var speed: float = player.travel.length() if player != null else walking_speed
 	_animator.speed_scale = walk_playback(speed, stride_speed() * _stride_scale) if pose == Pose.WALK else 1.0
+	if backing and pose == Pose.WALK:
+		_animator.speed_scale *= -1.0
 	if pose == Pose.WALK and is_instance_valid(_stairs) and _stairs.is_on() and _stairs.gait.striding:
 		_keep_step(delta)
 	if chopping and _animator.current_animation == "%s/%s" % [LIBRARY, chop_animation]:
