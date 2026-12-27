@@ -210,10 +210,10 @@ const OVER_STANDING: Array[StringName] = [
 ## through the clothes, and it doesn't come round. When the left arm leaves the person's own way
 ## of standing, has left it, starts back and is back, in seconds. Then the right.
 const LEFT_ARM_OUT: Dictionary[StringName, Vector4] = {
-	&"Talk_with_Left_Hand_Raised": Vector4(0.1, 0.65, 3.3, 4.1),
+	&"Talk_with_Left_Hand_Raised": Vector4(0.1, 0.65, 3.25, 3.85),
 }
 const RIGHT_ARM_OUT: Dictionary[StringName, Vector4] = {
-	&"Talk_with_Left_Hand_Raised": Vector4(1.05, 1.6, 3.4, 4.2),
+	&"Talk_with_Left_Hand_Raised": Vector4(1.25, 1.7, 3.3, 3.85),
 }
 ## Down to something low, or in towards something at chest height, to pick it up
 ## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
