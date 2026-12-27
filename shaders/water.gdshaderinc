@@ -1100,6 +1100,15 @@ void fragment() {
 			length(v_world - CAMERA_POSITION_WORLD));
 	ALPHA = 1.0 - edge * horizon_haze;
 #endif
+#ifdef REEF_WATER
+	// An eye down at the water has a wave's face right against it, with no small faces on it to
+	// break a light up: there the paths of the sun and the lamps thin out into flecks and go.
+	float by_eye = length(v_world - CAMERA_POSITION_WORLD);
+	float flecks = texture(foam_noise, sea_at * vec2(0.9, 0.5) + vec2(TIME * 0.03, 0.0)).r + detail.x * 0.4;
+	by_eye = smoothstep(1.2, 5.0, by_eye) * mix(smoothstep(0.42, 0.62, flecks), 1.0, smoothstep(5.0, 22.0, by_eye));
+#else
+	const float by_eye = 1.0;
+#endif
 	vec3 sun_dir = sun_toward;
 	vec2 sun_flat = normalize(sun_dir.xz + vec2(0.0001));
 	float sunlit = 1.0;
@@ -1125,7 +1134,7 @@ void fragment() {
 		// Painted: two flat steps, not a smooth falloff.
 		float steps = floor(streak * 3.0) / 3.0 + step(0.66, streak) * 0.34;
 		// Rain comes from an overcast: little of the sun or moon gets through.
-		EMISSION += glitter_color.rgb * glitter * sunlit * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * glitter * by_eye * sunlit * glare * steps * broken * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 	if (sun_path > 0.0) {
 		// A softer sheen along the same column, so the dashes sit in a glow.
@@ -1145,13 +1154,13 @@ void fragment() {
 		face = smoothstep(0.25, 0.35, face) * 0.4 + smoothstep(0.65, 0.75, face) * 0.6;
 		face = mix(face, 1.0, far_path * 0.7);
 		column *= 0.6 + far_path * 0.8;
-		EMISSION += glitter_color.rgb * sun_path * sunlit * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
+		EMISSION += glitter_color.rgb * sun_path * by_eye * sunlit * glare * column * (0.1 + 0.9 * face) * (1.0 - foam) * (1.0 - 0.85 * rain);
 	}
 #ifdef CLEAR_WATER
 	if (lamp_streaks > 0.0 && lamp_count > 0) {
 		// The lamps' streaks, in a few flat painted steps of brightness. Foam
 		// isn't a mirror, so it doesn't carry them.
-		vec3 lamps = lamp_light(v_world, CAMERA_POSITION_WORLD, n, v_normal);
+		vec3 lamps = lamp_light(v_world, CAMERA_POSITION_WORLD, n, v_normal) * by_eye;
 		float bright = max(lamps.r, max(lamps.g, lamps.b));
 		float stepped = floor(bright * 3.0) / 3.0 + smoothstep(0.25, 0.75, fract(bright * 3.0)) / 3.0;
 		// Kept short of white, so even the brightest dab stays golden.
