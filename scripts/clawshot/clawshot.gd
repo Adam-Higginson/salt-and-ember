@@ -292,6 +292,13 @@ func _has_arrived() -> bool:
 	return false
 
 
+# A cliff that leans is under your feet too, but it's no place to stand.
+func _has_ground_below() -> bool:
+	var hit: KinematicCollision3D = KinematicCollision3D.new()
+	return player.test_move(player.global_transform, Vector3.DOWN * STANDS, hit) \
+			and hit.get_normal().angle_to(Vector3.UP) <= player.floor_max_angle
+
+
 # Over the edge in one go, with what speed you had going into the run.
 func _vault(spot: Vector3) -> void:
 	var fall: float = player.get_gravity().length()

@@ -713,8 +713,7 @@ func _arrive() -> void:
 	HookLauncher.rumble(0.5, 0.9 * weight, LAND_PULSE)
 	_sound(STOP_SOUND, player.global_position + Vector3.UP, 0.75)
 	sneaker.burst(LAND_NOISE)
-	if _caught.kind == HookCatch.Kind.LAND \
-			or player.test_move(player.global_transform, Vector3.DOWN * STANDS):
+	if _caught.kind == HookCatch.Kind.LAND or _has_ground_below():
 		if _caught.kind == HookCatch.Kind.LAND:
 			_look_to_the_next()
 		release(0.0, 0.0, LAND_PULSE)
@@ -733,6 +732,11 @@ func _arrive() -> void:
 	_anchor = _caught
 	_play(&"Hook_Stop", &"hold")
 	_enter(State.HANGING)
+
+
+# Whether there's something right under your feet to stand on, rather than hang.
+func _has_ground_below() -> bool:
+	return player.test_move(player.global_transform, Vector3.DOWN * STANDS)
 
 
 func _hang(delta: float) -> void:

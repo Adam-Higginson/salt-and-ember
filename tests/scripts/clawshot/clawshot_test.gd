@@ -25,7 +25,7 @@ func _hold(at: Vector3) -> HookCatch:
 	return caught
 
 
-func _wall_at(at: Vector3) -> void:
+func _wall_at(at: Vector3, leaning: float = 0.0) -> void:
 	var wall: StaticBody3D = _block("wood")
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
@@ -34,6 +34,7 @@ func _wall_at(at: Vector3) -> void:
 	wall.add_child(shape)
 	_beach.add_child(wall)
 	wall.global_position = at
+	wall.rotation.x = leaning
 	await physics_ticks(_runner, 2)
 
 
@@ -108,3 +109,20 @@ func test_looking_up_keeps_the_camera_up_and_still_looks_where_you_look() -> voi
 			.is_greater(rig.zoom - 0.2)
 	var looks: float = asin(-rig.camera.global_basis.z.y)
 	assert_float(rad_to_deg(looks)).is_equal_approx(45.0, 1.0)
+
+
+# Rock that slopes out under your feet isn't ground, so it mustn't put you down.
+func test_a_cliff_that_leans_leaves_you_hanging_from_it() -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	await _wall_at(here + Vector3(0, 10, -4), deg_to_rad(-15.0))
+	var from: Vector3 = here + Vector3(0, 1.3, 0)
+	var eye: Transform3D = Transform3D(Basis.looking_at(Vector3(0, 1.8, -1)), from)
+	var caught: HookCatch = ClawAim.new(_player).find(eye)
+	assert_int(caught.kind).is_equal(HookCatch.Kind.HANG)
+	Input.action_press(&"use_tool")
+	assert_bool(_claw.fire_at(caught)).is_true()
+	await physics_ticks(_runner, 150)
+	Input.action_release(&"use_tool")
+	assert_int(_claw.state).is_equal(Grapple.State.HANGING)
+	assert_float(_player.global_position.y).is_greater(here.y + 1.5)
