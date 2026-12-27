@@ -382,6 +382,8 @@ twin: I wonder what's on the other side of the fog.
 # opens the cottage door.
 # The rest of the island stays in place through the film, but Nell starts out
 # of sight, so she has to be shown before she can be seen.
+# Sol mends the rail she leans on, and could be standing in the same spot.
+@hide sol
 @show nell
 @place nell cine_hill_call
 @anim nell Call_Out loop
@@ -404,6 +406,7 @@ twin: I wonder what's on the other side of the fog.
 # conversation after this, in her kitchen included.
 @home nell
 @hide nell
+@show sol
 @wait 0.6
 twin: Oh! Supper. Nell said we'd help tonight. Come on, {name}.
 -> rise
