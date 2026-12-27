@@ -171,6 +171,8 @@ var _blade_mesh: ArrayMesh = null
 var _flower_mesh: ArrayMesh = null
 var _blade_material: ShaderMaterial = null
 var _flower_material: ShaderMaterial = null
+# How near the camera the grass is parted, in metres.
+var _parted: float = 0.0
 var _pusher: Node3D = null
 var _trail: Vector3 = Vector3.INF
 ## What each square grew, by its place, so walking back costs nothing.
@@ -830,11 +832,21 @@ func _material(heads: bool) -> ShaderMaterial:
 	return material
 
 
+## Parts the grass this near the camera, in metres, so a view from low down isn't all
+## blades. 0 closes it again. A far layer has none near the camera anyway.
+func part_near(metres: float) -> void:
+	if is_equal_approx(metres, _parted) or fade_in.y > 0.0:
+		return
+	_parted = metres
+	for material: ShaderMaterial in [_blade_material, _flower_material]:
+		_set_fades(material)
+
+
 func _set_fades(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"fade_full", fade_full * _share)
 	material.set_shader_parameter(&"fade_gone", fade_gone * _share)
-	material.set_shader_parameter(&"fade_in_from", fade_in.x * _share)
-	material.set_shader_parameter(&"fade_in_to", fade_in.y * _share)
+	material.set_shader_parameter(&"fade_in_from", maxf(fade_in.x * _share, _parted * 0.5))
+	material.set_shader_parameter(&"fade_in_to", maxf(fade_in.y * _share, _parted))
 
 
 ## Whether anything grows in [param rect] (x, z): the painted ground there

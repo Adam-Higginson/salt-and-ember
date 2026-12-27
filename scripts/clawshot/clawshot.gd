@@ -63,11 +63,19 @@ func can_fire() -> bool:
 func _process(delta: float) -> void:
 	super._process(delta)
 	_see_through_leaves()
+	_part_the_grass()
 
 
 func _exit_tree() -> void:
 	super._exit_tree()
 	FoliageFade.clear_view()
+	for grass: Node in get_tree().get_nodes_in_group(IslandGrass.GROUP):
+		(grass as IslandGrass).part_near(0.0)
+	var rig: CameraRig = player.camera_rig if is_instance_valid(player) else null
+	if rig != null:
+		rig.look_up = 0.0
+		rig.head_tilt = 0.0
+		rig.stand_back = 0.0
 
 
 # Up among the branches the camera would sit inside the leaves. A duel has its own view.
@@ -75,12 +83,27 @@ func _see_through_leaves() -> void:
 	if _detector.duelling:
 		return
 	var eye: Camera3D = player.camera_rig.camera
-	if not eye.current or player.is_on_floor():
+	if not eye.current or player.is_on_floor() and _looking_up() <= 0.0:
 		FoliageFade.clear_view()
 		return
 	# Climbing, you look up at yourself, so the leaves in the way are below your feet too.
 	var low: float = minf(eye.global_position.y, player.global_position.y) - LEAF_NEAR
 	FoliageFade.set_view(eye.global_position, _chest(), low, LEAF_TUBE, LEAF_NEAR, 0.5)
+
+
+# Looking up from the ground puts the camera down among the blades.
+func _part_the_grass() -> void:
+	var near: float = 0.0 if _detector.duelling else feel.grass_parts * _looking_up()
+	for grass: Node in get_tree().get_nodes_in_group(IslandGrass.GROUP):
+		(grass as IslandGrass).part_near(near)
+
+
+# From 0, looking level, to 1, looking well up, with the launchers in your hands.
+func _looking_up() -> float:
+	var rig: CameraRig = player.camera_rig
+	if not is_in_hand() or not rig.camera.current:
+		return 0.0
+	return smoothstep(deg_to_rad(8.0), deg_to_rad(28.0), rig.pitch)
 
 
 ## Whether the winch is hauling now.
@@ -98,7 +121,11 @@ func _physics_process(delta: float) -> void:
 	_run_on(delta)
 	# The next hold is usually above you, so you can look for it without stopping to aim.
 	var rig: CameraRig = player.camera_rig
-	rig.look_up = move_toward(rig.look_up, feel.look_up if is_in_hand() else 0.0, 90.0 * delta)
+	var ready: bool = is_in_hand()
+	rig.look_up = move_toward(rig.look_up, feel.look_up if ready else 0.0, 90.0 * delta)
+	rig.head_tilt = move_toward(rig.head_tilt, feel.head_tilt if ready else 0.0, 90.0 * delta)
+	var off: bool = ready and (_held or _hanging) and not player.is_on_floor()
+	rig.stand_back = move_toward(rig.stand_back, feel.stand_back if off else 0.0, 2.5 * delta)
 
 
 # Landing at speed, you run it off: steer it with the stick, or pull back to brake. Your own

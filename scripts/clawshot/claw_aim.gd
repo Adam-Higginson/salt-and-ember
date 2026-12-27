@@ -18,16 +18,29 @@ var climb_reach: float = 0.0
 
 func find(eye: Transform3D) -> HookCatch:
 	var caught: HookCatch = super.find(eye)
-	if climb_reach <= 0.0 or caught.kind != HookCatch.Kind.HANG or caught.shows != null:
+	if climb_reach <= 0.0 or caught.shows != null:
 		return caught
 	if rad_to_deg(asin(clampf(-eye.basis.orthonormalized().z.y, -1.0, 1.0))) < LOOKING_UP:
 		return caught
-	return _further_up(caught)
+	if caught.kind == HookCatch.Kind.HANG:
+		return _further_up(caught, caught)
+	if caught.kind != HookCatch.Kind.MISS:
+		return caught
+	# Right up against a face, the rock you're looking at is too near to fire at. There may
+	# still be a hold further up it.
+	var beside: Dictionary = _sight(eye, 0.0, 0.0)
+	if not _is_a_hold(beside):
+		return caught
+	var rock: Vector3 = beside["position"]
+	if _hand().distance_to(rock) >= NEAREST:
+		return caught
+	var near: HookCatch = _plan(beside)
+	return _further_up(near, caught) if near.kind == HookCatch.Kind.HANG else caught
 
 
 # Against a wall the middle of the view meets the rock just over your head. What you mean is
-# the highest hold up the same face that the claw can fly straight to.
-func _further_up(caught: HookCatch) -> HookCatch:
+# the highest hold up the same face that the claw can fly straight to, or [param otherwise].
+func _further_up(caught: HookCatch, otherwise: HookCatch) -> HookCatch:
 	var rise: float = RUNG
 	var best: Dictionary = {}
 	var by: Vector3 = caught.point
@@ -40,16 +53,22 @@ func _further_up(caught: HookCatch) -> HookCatch:
 			best = hit
 		by = hit["position"]
 		rise += RUNG
-	return caught if best.is_empty() else _plan(best)
+	return otherwise if best.is_empty() else _plan(best)
 
 
 func _holds(hit: Dictionary) -> bool:
+	if not _is_a_hold(hit):
+		return false
+	var point: Vector3 = hit["position"]
+	return _is_in_reach(point) and _is_clear(point)
+
+
+# Whether it's something a claw stays in, wherever it is.
+func _is_a_hold(hit: Dictionary) -> bool:
 	if hit.is_empty():
 		return false
 	var point: Vector3 = hit["position"]
 	var body: Object = hit["collider"]
 	var face: Vector3 = hit["normal"]
 	var hold: ClawMaterial.Hold = ClawMaterial.hold(body, point)
-	if hold == ClawMaterial.Hold.NONE or hold == ClawMaterial.Hold.CRACK and face.y > STEEP:
-		return false
-	return _is_in_reach(point) and _is_clear(point)
+	return hold == ClawMaterial.Hold.FIRM or hold == ClawMaterial.Hold.CRACK and face.y <= STEEP
