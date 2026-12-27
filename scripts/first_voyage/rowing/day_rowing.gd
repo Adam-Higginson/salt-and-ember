@@ -8,6 +8,9 @@ signal aboard_changed(value: bool)
 # through Island/Wall here. All the other clearance circles still apply.
 const BERTH: Vector3 = Vector3(-16.7, 0.0, 3.7)
 const BEACH: Vector3 = Vector3(-16.7, 0.0, 8.3)
+const ISLAND: Vector3 = Vector3(-48.0, 0.0, -52.0)
+const ISLAND_BERTH: Vector3 = Vector3(-48.0, 0.0, -39.0)
+const JETTY: Vector3 = Vector3(-48.0, 1.15, -42.0)
 const RANGE: float = 215.0
 
 var aboard: bool = false
@@ -19,6 +22,7 @@ var _terrain: Terrain3D
 var _walking_camera: Camera3D
 var _walking_mode: Node.ProcessMode
 var _last: Vector3
+var _island_mooring: bool = false
 
 @onready var boat: Rowboat = $Rowboat
 @onready var _rower: RowerFigure = $Rowboat/Rower
@@ -35,10 +39,10 @@ func _ready() -> void:
 	_moor()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not aboard:
-		if not is_zero_approx(boat.heading):
-			boat.heading = 0.0
+		if not is_equal_approx(boat.heading, _departure_heading()):
+			boat.heading = _departure_heading()
 			boat.ride()
 		return
 	# The boat is not a physics body. Reject only the blocked component,
@@ -58,6 +62,11 @@ func _physics_process(_delta: float) -> void:
 			boat.velocity = Vector2.ZERO
 		boat.global_position = here
 		boat.ride()
+	# The outer tide builds gradually. The hard limit still guards bad saves.
+	if near_limit():
+		var inland: Vector2 = _inland()
+		var strength: float = smoothstep(RANGE - 24.0, RANGE, inland.length())
+		boat.velocity += inland.normalized() * strength * 6.0 * delta
 	_last = boat.global_position
 	RowingGreybox.centre_sea_under(_sea, boat)
 
@@ -67,6 +76,12 @@ func setup(world: Node3D) -> void:
 	_wall = world.get_node("Island/Wall") as KeepClear
 	_sea = world.get_node("SeaSurface") as Sea
 	_terrain = world.get_node("Island/Terrain") as Terrain3D
+	# Leave room for a broadside hull along the rock and the end of the jetty.
+	var island_wall: KeepClear = KeepClear.new()
+	island_wall.radius = 12.0
+	add_child(island_wall)
+	island_wall.global_position = ISLAND
+	_rocks.append(island_wall)
 	for child: Node in world.get_node("SeaStacks").get_children():
 		if child is KeepClear:
 			_rocks.append(child as KeepClear)
@@ -78,35 +93,78 @@ func setup(world: Node3D) -> void:
 
 
 func can_board() -> bool:
-	return not aboard and _player.global_position.distance_to(BERTH) <= 3.1
+	return not aboard and _in_reach(_island_mooring)
+
+
+func _in_reach(island: bool) -> bool:
+	if island:
+		return _player.global_position.distance_to(ISLAND_BERTH) <= 4.2
+	return _player.global_position.distance_to(BERTH) <= 3.1
+
+
+## A swimmer who crossed without the boat can call it to this shore.
+func can_recall() -> bool:
+	if aboard:
+		return false
+	var landing: Vector3 = BEACH if _island_mooring else JETTY
+	return _in_reach(not _island_mooring) or _player.global_position.distance_to(landing) <= 4.5
+
+
+func recall() -> void:
+	if can_recall():
+		_moor(not _island_mooring)
 
 
 func board() -> bool:
 	if not can_board():
 		return false
 	_embark()
-	boat.velocity = Vector2(0.0, -1.8)
+	boat.velocity = Rowboat.forward_of(boat.heading) * 1.8
 	return true
 
 
+func near_limit() -> bool:
+	return aboard and _inland().length() >= RANGE - 24.0
+
+
+func _inland() -> Vector2:
+	var offset: Vector3 = _wall.global_position - boat.global_position
+	return Vector2(offset.x, offset.z)
+
+
+func near_island() -> bool:
+	return aboard and boat.global_position.distance_to(ISLAND) <= 18.0
+
+
+func at_island() -> bool:
+	return not aboard and _island_mooring
+
+
 func can_land() -> bool:
-	return aboard and boat.global_position.distance_to(BERTH) <= 3.0
+	return near_island() or (aboard and boat.global_position.distance_to(BERTH) <= 7.0)
 
 
 func land() -> bool:
 	if not can_land():
 		return false
-	recover()
+	_disembark(near_island())
 	return true
 
 
 func recover() -> void:
-	if not aboard:
-		return
-	_moor()
+	if aboard:
+		_disembark(false)
+
+
+func _disembark(island: bool) -> void:
+	_moor(island)
 	RowingGreybox.centre_sea_under(_sea, boat)
-	_player.global_position = BEACH + Vector3.UP * (
-			GroundSnap.height_at(_terrain, BEACH.x, BEACH.z) + 0.08)
+	if island:
+		_player.global_position = JETTY
+		_player.face_towards(ISLAND)
+	else:
+		_player.global_position = BEACH + Vector3.UP * (
+				GroundSnap.height_at(_terrain, BEACH.x, BEACH.z) + 0.08)
 	_player.reset_physics_interpolation()
 	_player.velocity = Vector3.ZERO
 	_player.process_mode = _walking_mode
@@ -121,12 +179,19 @@ func recover() -> void:
 
 func snapshot() -> Dictionary:
 	var here: Vector3 = boat.global_position
-	return {"aboard": aboard, "x": here.x, "z": here.z, "heading": boat.heading}
+	return {
+		"aboard": aboard, "island_mooring": at_island(),
+		"x": here.x, "z": here.z, "heading": boat.heading,
+	}
 
 
 func restore(data: Dictionary) -> void:
 	if not data.get("aboard", false):
-		recover()
+		var island: bool = data.get("island_mooring", false)
+		if aboard:
+			_disembark(island)
+		else:
+			_moor(island)
 		return
 	var x: float = data.get("x", BERTH.x)
 	var z: float = data.get("z", BERTH.z)
@@ -162,9 +227,15 @@ func _set_aboard(value: bool) -> void:
 	aboard_changed.emit(value)
 
 
-func _moor() -> void:
-	boat.global_position = BERTH
-	boat.heading = 0.0
+func _departure_heading() -> float:
+	# Aim for the water between the two western stacks on the way home.
+	return -2.2 if _island_mooring else 0.0
+
+
+func _moor(island: bool = false) -> void:
+	_island_mooring = island
+	boat.global_position = ISLAND_BERTH if island else BERTH
+	boat.heading = _departure_heading()
 	boat.velocity = Vector2.ZERO
 	boat.ride()
 	boat.reset_physics_interpolation()

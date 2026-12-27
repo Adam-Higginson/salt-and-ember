@@ -56,6 +56,47 @@ func test_row_out_between_the_stacks_save_and_come_home() -> void:
 	day.recover()
 
 
+func test_land_from_either_side_reboard_and_call_the_boat_after_swimming() -> void:
+	var world: Water = Water.new()
+	auto_free(world)
+	var runner: GdUnitSceneRunner = scene_runner(world)
+	var day: DayRowing = world.rowing
+	var walker: Player3D = world.player
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var approach: Vector3 = DayRowing.ISLAND + side * 15.0
+		day.restore({"aboard": true, "x": approach.x, "z": approach.z})
+		assert_bool(day.near_island()).is_true()
+		assert_bool(day.land()).is_true()
+		assert_bool(day.at_island()).is_true()
+		assert_vector(walker.global_position).is_equal(DayRowing.JETTY)
+		assert_bool(day.can_board()).is_true()
+		assert_bool(day.can_recall()).is_false()
+	var ashore: Dictionary = day.snapshot()
+	assert_bool(day.board()).is_true()
+	assert_bool(day.at_island()).is_false()
+	await walk(runner, "move_up", 120)
+	assert_float(day.boat.global_position.distance_to(DayRowing.ISLAND)).is_greater(15.0)
+	day.recover()
+	assert_bool(day.at_island()).is_false()
+	# The berth and the walker's position can be on different shores.
+	day.restore(ashore)
+	assert_bool(day.at_island()).is_true()
+	assert_bool(day.can_board()).is_false()
+	assert_bool(day.can_recall()).is_true()
+	day.recall()
+	walker.global_position = DayRowing.BERTH
+	assert_bool(day.can_board()).is_true()
+	walker.global_position = DayRowing.JETTY
+	assert_bool(day.can_recall()).is_true()
+	day.recall()
+	assert_bool(day.board()).is_true()
+	day.restore({"aboard": false})
+	assert_bool(day.at_island()).is_false()
+	assert_bool(day.aboard).is_false()
+	walker.global_position = DayRowing.BERTH
+	assert_bool(day.can_board()).is_true()
+
+
 func _distance(boat: Rowboat, marker: KeepClear) -> float:
 	var diff: Vector3 = boat.global_position - marker.global_position
 	return Vector2(diff.x, diff.z).length()
