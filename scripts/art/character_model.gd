@@ -224,7 +224,7 @@ const RIGHT_ARM_OUT: Dictionary[StringName, Vector4] = {
 }
 ## Down to something low, or in towards something at chest height, to pick it up
 ## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
-const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
+const FROM_STANDING: Array[StringName] = [&"Stoop", &"Stoop_Low", &"Reach"]
 ## Our own clips that work both arms and were made with the boots off the ground: the legs
 ## come from [code]Idle[/code] too, and the clip's own sway of the hips goes over them.
 const OVER_STANDING_LEGS: Array[StringName] = [&"Pull_Rope", &"Mend_Net", &"Pick_Beans", &"Hammer"]

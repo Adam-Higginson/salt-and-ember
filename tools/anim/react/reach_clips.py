@@ -8,6 +8,7 @@ closes the right hand on the handle itself (HeldProp), whoever's hand it is, so 
 posed here: it hangs loose. What the body does is bring that shoulder near enough to reach.
 
     Stoop   down on bent knees to something at shin or knee height, and up again with it
+    Stoop_Low   the same, right down on their heels, to something lying by their feet
     Reach   the weight goes forward and that shoulder in, to something at chest height
 
 Take_Up (island_clips.py) is the one between, for a table top. `Islander` picks one by how high the
@@ -40,6 +41,17 @@ def stoop(_style):
             at(1.95, STILL), at(2.05)]
 
 
+def stoop_low(_style):
+    # The mallets and the needle lie lower than the arm hangs from a stoop. The knees fold all the
+    # way and the hips sit back over the heels, so the shoulder comes down in front of them.
+    return [at(0), at(.13, dict(nod=12, bend=2)),
+            at(.70, dict(side=.035, back=.12, up=-.58, hinge=36, bend=46, turn=24, tilt=-10, nod=4), None, FREE),
+            at(.92, dict(up=-.60, hinge=38, bend=49, turn=25, nod=5)),
+            at(1.24, dict(side=.012, back=.09, up=-.29, hinge=24, bend=33, turn=12, tilt=-4, nod=7)),
+            at(1.62, dict(side=-.006, back=.015, up=-.016, hinge=2, bend=7, turn=1, tilt=0, nod=3), None, DOWN),
+            at(1.95, STILL), at(2.05)]
+
+
 def lean(_style):
     # Over a doorstep they can't stand on: folded at the hips with that shoulder leading, the
     # weight on the balls of the feet, and pushed back upright by the legs.
@@ -51,7 +63,7 @@ def lean(_style):
             at(1.60, STILL), at(1.70)]
 
 
-CLIPS = {"Stoop": stoop, "Reach": lean}
+CLIPS = {"Stoop": stoop, "Stoop_Low": stoop_low, "Reach": lean}
 
 
 def main():
