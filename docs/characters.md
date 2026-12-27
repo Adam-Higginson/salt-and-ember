@@ -292,7 +292,6 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
 
-
 ## Nell the otter, a candidate (#1146)
 
 `data/characters/cast/nell_otter.tres` is Nell as an elderly otter in a headscarf, beside human Nell and
@@ -310,6 +309,8 @@ not in place of her. **Try her on:** in the console, `look nell nell_otter`, the
   lists the balls that keep them out of the neck, shoulders and collar.
 - **Ears and whiskers** move by `CreatureDetail`: the ears follow the mood, the whiskers trail a turning head.
   It also drops layers of the coat as the camera draws back.
+- **Sleeves over fur:** an outfit's `sleeve_end` says how far along the arm its sleeves reach, so the fur lies flat
+  and shaded inside them. A new outfit for her needs it, or fur stands out through the cloth.
 
 ## Jo, modelled from code
 
