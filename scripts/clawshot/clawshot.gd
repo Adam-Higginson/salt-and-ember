@@ -30,6 +30,9 @@ var length: float = 0.0
 var tension: float = 0.0
 
 var _grounded: float = 0.0
+# The speed being run off after a landing, and how much of it was added to your own last tick.
+var _run: Vector3 = Vector3.ZERO
+var _added: Vector3 = Vector3.ZERO
 var _winds: bool = false
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
 var _going: Vector3 = Vector3.ZERO
@@ -56,6 +59,36 @@ func _physics_process(delta: float) -> void:
 	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
 		_drop_second()
 	super._physics_process(delta)
+	_run_on(delta)
+
+
+# Landing at speed, you run it off: steer it with the stick, or pull back to brake. Your own
+# legs are part of the speed, so this only ever adds what's left over.
+func _run_on(delta: float) -> void:
+	if _run.is_zero_approx():
+		return
+	var way: Vector3 = _run.normalized()
+	var own: float = maxf(0.0, (player.velocity - _added).dot(way))
+	var blocked: bool = player.is_on_wall() and player.get_wall_normal().dot(way) < -0.6
+	if _held or _flying or blocked or not player.controls_enabled or player.is_dodging():
+		_run = Vector3.ZERO
+		return
+	var stick: Vector3 = player.stick_direction()
+	var along: float = stick.dot(way)
+	var fade: float = feel.run_fade if along > 0.3 else \
+			feel.run_brake if along < -0.3 else feel.run_stop
+	if not player.is_on_floor():
+		fade = 0.0 if along > -0.3 else feel.run_stop
+	if along > 0.0:
+		var turn: float = way.signed_angle_to(stick, Vector3.UP)
+		_run = _run.rotated(Vector3.UP, clampf(turn, -feel.run_steer * delta,
+				feel.run_steer * delta))
+	_run = _run.move_toward(Vector3.ZERO, fade * delta)
+	if _run.length() <= own:
+		_run = Vector3.ZERO
+		return
+	_added = _run.normalized() * (_run.length() - own)
+	player.lunge(_added)
 
 
 func _take_player() -> void:
@@ -252,6 +285,8 @@ func _leap() -> void:
 
 
 func _throw(speed: Vector3) -> void:
+	# Swinging straight on to the ground, there's no flight to remember the speed from.
+	_flat_speed = speed.slide(Vector3.UP)
 	left_chain.emit(speed.length())
 	super._throw(speed)
 
@@ -259,7 +294,9 @@ func _throw(speed: Vector3) -> void:
 func _glide() -> void:
 	if not _held and player.controls_enabled and player.is_on_floor():
 		_flying = false
-		player.lunge(_flat_speed.limit_length(11.0) * feel.run_on)
+		_run = _flat_speed.limit_length(feel.run_most) * feel.run_on
+		# None of it is your own legs yet.
+		_added = player.velocity.slide(Vector3.UP)
 		sneaker.burst(LAND_NOISE)
 		return
 	super._glide()
