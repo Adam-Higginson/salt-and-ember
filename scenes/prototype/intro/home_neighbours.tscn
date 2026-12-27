@@ -200,7 +200,7 @@ transform = Transform3D(0.8409, -0.4718, 0.2651, 0.4894, 0.8720, 0.0000, -0.2312
 editor_description = "May's round (#885): she sweeps the step and the path, stands the broom by the wall, and goes to see how Ada's tiles are getting on. She keeps by the door while the table is being moved."
 
 [node name="TakeBroom" type="Marker3D" parent="MayRound" node_paths=PackedStringArray("takes")]
-transform = Transform3D(-0.2651, 0.0000, 0.9642, 0.0000, 1.0000, 0.0000, -0.9642, 0.0000, -0.2651, 39.2699, 16.4200, 59.1402)
+transform = Transform3D(-0.2651, 0, 0.9642, 0, 1, 0, -0.9642, 0, -0.2651, 39.2217, 16.42, 59.1535)
 script = ExtResource("30_stop")
 seconds = Vector2(0.4, 0.8)
 when = &"home_hands != 3 and not home_work_done"
@@ -328,7 +328,7 @@ transform = Transform3D(0.7475, -0.4194, -0.5151, 0.4894, 0.8720, 0.0000, 0.4492
 editor_description = "Mara's round (#885): she sweeps the step and the path, then looks out from the ridge. She stays by the door while the shutters want seeing to."
 
 [node name="TakeBroom" type="Marker3D" parent="MaraRound" node_paths=PackedStringArray("takes")]
-transform = Transform3D(0.5151, 0.0000, 0.8571, 0.0000, 1.0000, 0.0000, -0.8571, 0.0000, 0.5151, 19.1000, 31.1700, 81.2548)
+transform = Transform3D(0.5151, 0, 0.8571, 0, 1, 0, -0.8571, 0, 0.5151, 19.0571, 31.17, 81.229)
 script = ExtResource("30_stop")
 seconds = Vector2(0.4, 0.8)
 when = &"home_hands != 4 and not home_work_done"
