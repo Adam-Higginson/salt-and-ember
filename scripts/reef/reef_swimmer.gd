@@ -47,7 +47,7 @@ const INSTEAD: Dictionary[StringName, StringName] = {
 ## When in a stroke the arms begin to pull, as parts of it.
 const PULL: Array[float] = [0.12]
 const PULLS: Dictionary[StringName, Array] = {&"Reef_Crawl": [0.02, 0.52], &"Reef_Paddle": [0.12],
-	&"Reef_Dolphin": [0.4], &"Reef_Tread": [0.3]}
+	&"Reef_Dolphin": [0.4], &"Reef_Tread": [0.3], &"Reef_Rise": [0.14, 0.64]}
 
 ## Hanging and gliding: no stroke in them to hear or see.
 const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"Reef_Turn_L",
@@ -195,8 +195,8 @@ func _on_land(delta: float) -> void:
 		_header = false
 		_hopping = false
 		_keep_the_view_dry(delta, true)
-		if _hands_empty:
-			_empty_hands(false)
+		if _hands_empty and _dry_for > 0.3:
+			_empty_hands(false)  # Once they have straightened up, not in the same breath.
 	else:
 		_air += delta
 		_fall = player.velocity
@@ -288,6 +288,7 @@ func _take_over() -> void:
 	_yaw = _model.global_rotation.y
 	_bank = 0.0
 	_phase = 0.0
+	_turned_back = 0.0
 	_once = &""
 	_idle = 0.0
 	_trail.clear()
@@ -324,8 +325,6 @@ func _give_back(speed: Vector3) -> void:
 	_pose_body(player.global_position)
 	_body.shown_fade = 0.18
 	_body.shown_clip = &""
-	if speed.is_zero_approx():
-		_empty_hands(false)  # Otherwise when their feet are down.
 	player.camera_rig.height = _rig_height
 	player.set_physics_process(true)
 	player.give_back_controls(_controls)
@@ -399,7 +398,7 @@ func _on_surface(delta: float) -> void:
 	var pull: Vector3 = current.slide(Vector3.UP)
 	var taken: float = -wish.dot(pull) / top
 	_turned_back = move_toward(_turned_back, smoothstep(0.55, 0.85, taken), delta * 0.8)
-	if _turned_back > 0.0 and wish.length() > 0.1:
+	if _turned_back > 0.0 and wish.length() > 0.1 and pull.length() > 0.5:
 		wish = _toward(wish.normalized(), pull.normalized(), _turned_back * PI) * wish.length()
 		_turn_the_view_home(delta, 0.0)
 	var level: float = surface()
@@ -463,6 +462,7 @@ func _dive(wish: Vector3) -> void:
 			_start_once(&"Reef_Duck", 0.6)
 		return
 	state = State.UNDER
+	_turned_back = 0.0
 	_under_for = 0.0
 	_fresh = 0.45
 	var way: Vector3 = (_ahead() * (1.0 if wish.length() > 0.1 else 0.55) + Vector3.DOWN).normalized()
@@ -693,7 +693,7 @@ func _tilt_under(asked: Vector3, delta: float) -> void:
 	if asked.length() <= 0.12 and _fresh <= 0.0:
 		goal = lerpf(goal, 0.75, smoothstep(0.7, 2.6, _idle))
 	elif asked.slide(Vector3.UP).length() < 0.1 and asked.y > 0.0:
-		goal = 0.55  # Straight up, but never like someone standing.
+		goal = 0.75  # Straight up, but never like someone standing.
 	_tilt = lerpf(_tilt, goal, 1.0 - exp(-7.0 * delta))
 	var flat: Vector3 = facing.slide(Vector3.UP)
 	if flat.length() > 0.22:
@@ -1034,6 +1034,8 @@ func _look() -> Vector3:
 func _over_the_back() -> float:
 	var rig: CameraRig = player.camera_rig
 	var up: float = rig.zoom * tan(deg_to_rad(feel.over_the_back)) * maxf(cos(rig.pitch * 1.3), 0.0)
+	# Nor out through the top, in the shallows.
+	up = minf(up, maxf(depth() - 0.55, 0.0))
 	var from: Vector3 = middle()
 	var hit: Dictionary = _ray(from, from + Vector3.UP * (up + 0.9))
 	if hit.is_empty():

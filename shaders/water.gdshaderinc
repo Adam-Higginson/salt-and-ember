@@ -825,13 +825,15 @@ void fragment() {
 	}
 #ifdef REEF_WATER
 	float ring_foam = 0.0;
+	// By the eye one ring fills the picture, and would lie across it like a ribbon.
+	float ring_tilt = 0.5 * mix(0.25, 1.0, smoothstep(3.0, 11.0, length(v_world - CAMERA_POSITION_WORLD)));
 	for (int i = 0; i < 12; i++) {
 		if (swim_rings[i].w > 0.0) {
 			vec2 off = v_world.xz - swim_rings[i].xy;
 			float out_by = length(off);
 			float edge = out_by - swim_rings[i].z * 1.7;
 			float ring = exp(-edge * edge * 5.0) * swim_rings[i].w * exp(-swim_rings[i].z * 1.5);
-			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring * 0.5);
+			n = normalize(n + vec3(off.x, 0.0, off.y) / max(out_by, 0.05) * sin(edge * 9.0) * ring * ring_tilt);
 			ring_foam += exp(-edge * edge * 60.0) * ring * 1.8;
 		}
 	}
@@ -1068,6 +1070,8 @@ void fragment() {
 				* light_under(bed, bed_facing, thickness + length(VERTEX) * 0.25, TIME) * left_of_it
 				* mix(1.0, from_air, smoothstep(0.0, 0.5, -bed.y));
 		float clear = dot(left_of_it, vec3(0.1, 0.5, 0.4));
+		// What stands just under the top never outshines the sun on the land.
+		shown /= 1.0 + max(dot(shown, vec3(0.3, 0.5, 0.2)) - 0.45, 0.0) * 0.9;
 		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
 		// Clear at your feet; far off, the sea keeps the look it always had from the land.
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)

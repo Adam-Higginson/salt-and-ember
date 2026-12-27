@@ -31,6 +31,10 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 
 ## Far see-through things (the sea past the reef, the horizon's fog) the lens can't put water in
 ## front of. Well under, there's nothing to be seen of them.
+## How far under the eye is, in metres, when what stands above the sea stops being drawn: it would
+## show through the surface, which is only a window straight up.
+const UNDER_IT: float = 0.04
+
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
 var _unseen: Dictionary[int, float] = {}
@@ -101,8 +105,8 @@ func _process(delta: float) -> void:
 	# Always just in front of whoever is looking, or it would be left out of the picture.
 	_sheet.global_position = eye - camera.global_basis.z * 2.0
 	for far: Node in hide_when_under:
-		(far as Node3D).visible = camera_depth < 0.7
-	_hide_from_under(camera_depth >= 0.7)
+		(far as Node3D).visible = camera_depth < UNDER_IT
+	_hide_from_under(camera_depth >= UNDER_IT)
 	# One thing a frame, so that going down or coming up never drops one.
 	for high: Node3D in hide_when_deep:
 		var shows: bool = camera_depth < (DEEP - 0.8 if not high.visible else DEEP)
@@ -132,7 +136,7 @@ func _process(delta: float) -> void:
 				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
 	# Far off, the sea curves down out of sight, and from below you would see its top.
-	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.3 else 0.0)
+	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.08 else 0.0)
 	for paint: ShaderMaterial in paints:
 		paint.set_shader_parameter(&"swim_rings", _rings)
 		paint.set_shader_parameter(&"eye_opens", eyes)
