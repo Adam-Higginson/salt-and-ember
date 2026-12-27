@@ -5,6 +5,8 @@ extends Node
 ## the hour and what stands in the sun's way, every frame, and draws nothing it doesn't need:
 ## on land with the camera high, only the sea is there.
 
+## Drawn only from further off than anybody can be, in metres.
+const NEVER_SEEN: float = 100000.0
 const DEEP: float = 2.6
 const LENS: Shader = preload("res://shaders/reef/reef_lens.gdshader")
 const UNDER: Shader = preload("res://shaders/reef/reef_under.gdshader")
@@ -31,7 +33,7 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 ## front of. Well under, there's nothing to be seen of them.
 var hide_when_under: Array[Node] = []
 # By instance id: something here may be freed while it is held.
-var _unseen: Dictionary[int, int] = {}
+var _unseen: Dictionary[int, float] = {}
 var _were_under: bool = false
 
 ## How open the eyes are to the dim: eases as you go down, as real ones do.
@@ -164,9 +166,10 @@ func refresh() -> void:
 
 
 ## Something drawn over the water's sheet, which would show through it from below. It is left
-## out by its layers and not by hiding it, so whoever else shows and hides it still can.
-func unseen_from_under(drawn: VisualInstance3D) -> void:
-	_unseen[drawn.get_instance_id()] = drawn.layers
+## out by how far off it is drawn from and not by hiding it, so whoever else shows and hides it
+## still can. (Not by its layers: the engine then loses track of which lights reach it.)
+func unseen_from_under(drawn: GeometryInstance3D) -> void:
+	_unseen[drawn.get_instance_id()] = drawn.visibility_range_begin
 
 
 func _hide_from_under(under: bool) -> void:
@@ -174,9 +177,9 @@ func _hide_from_under(under: bool) -> void:
 		return
 	_were_under = under
 	for id: int in _unseen:
-		var drawn: VisualInstance3D = instance_from_id(id) as VisualInstance3D
+		var drawn: GeometryInstance3D = instance_from_id(id) as GeometryInstance3D
 		if drawn != null:
-			drawn.layers = 0 if under else _unseen[id]
+			drawn.visibility_range_begin = NEVER_SEEN if under else _unseen[id]
 
 
 ## The direction to the sun as it is under water: light bends towards straight down.

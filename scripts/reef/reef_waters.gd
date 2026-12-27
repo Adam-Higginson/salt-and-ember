@@ -175,14 +175,14 @@ func _add_swimming() -> void:
 			optics.hide_when_deep.append(stands)
 	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
 	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
-		optics.unseen_from_under(smoke as VisualInstance3D)
+		optics.unseen_from_under(smoke as GeometryInstance3D)
 	# So are the halos round the village's lamps.
 	for lamp: Node in find_children("*", "MeshInstance3D", true, false):
 		if _is_glow(lamp as MeshInstance3D):
-			optics.unseen_from_under(lamp as VisualInstance3D)
+			optics.unseen_from_under(lamp as GeometryInstance3D)
 	# And no rain falls down there.
 	for drops: Node in _storm.weather.find_children("*", "GPUParticles3D", true, false):
-		optics.unseen_from_under(drops as VisualInstance3D)
+		optics.unseen_from_under(drops as GeometryInstance3D)
 	var roof: ReefRoof = ReefRoof.new()
 	roof.name = "Roof"
 	add_child(roof)
