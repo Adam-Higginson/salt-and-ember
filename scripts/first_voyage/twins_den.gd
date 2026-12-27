@@ -17,12 +17,18 @@ func setup(world: HomeWaters) -> void:
 	var trimmed: Array[Dictionary] = []
 	for tree: Dictionary in trees.placements:
 		var pos: Vector3 = tree["pos"]
-		if pos.x < -38.0 and pos.z > 75 and pos.z < 94:
+		if pos.x < -37.0 and pos.z > 67 and pos.z < 94:
 			continue
 		trimmed.append(tree)
 	if trees.placements.size() != trimmed.size():
 		trees.placements = trimmed
 		trees.rebuild()
+	for label: String in ["Understory","DeepUnderstory"]:
+		var growth: UnderstoryPlanter = world.get_node("ShrineWood/"+label) as UnderstoryPlanter
+		var free: Rect2 = Rect2(-43.9-growth.global_position.x,68-growth.global_position.z,9.7,18.0)
+		if not growth.exclusions.has(free):
+			growth.exclusions.append(free)
+			growth.rebuild()
 	_deck()
 	_roof()
 	_furnish(old.get_node("Shelter") as Node3D)
@@ -31,7 +37,7 @@ func setup(world: HomeWaters) -> void:
 
 func _deck() -> void:
 	for i: int in 21:
-		var timber: Material = faded if i % 5 == 0 else oak
+		var timber: Material = WOOD if i % 5 == 0 else faded
 		box(Vector3(0, -0.08, -2.0 + i * 0.22), Vector3(7, 0.16, 0.214), timber)
 	solid(Vector3(0, -0.14, 0.2), Vector3(7, 0.28, 4.62))
 	for x: float in [-3.28, -1.6, 0.0, 1.6, 3.28]:
@@ -71,7 +77,7 @@ func _hull_point(u: float, theta: float) -> Vector3:
 			-0.21 + width * cos(theta))
 
 
-func _roof() -> void:
+func _fallback_roof() -> void:
 	for course: int in 18:
 		var surface: SurfaceTool = SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -80,11 +86,10 @@ func _roof() -> void:
 				var u: float = (j + corner % 2) / 14.0 - 1.0
 				var angle: float = PI * (course + (corner >> 1)) / 18.0
 				var point: Vector3 = _hull_point(u, angle)
-				point.y -= (0.022 if corner < 2 else 0.0)
 				surface.add_vertex(point)
 		surface.generate_normals()
 		var band: int = mini(course, 17 - course)
-		var paint: Material = sea if band == 0 else (faded if band % 2 == 0 else oak)
+		var paint: Material = sea if band == 1 else (faded if band == 0 or band == 2 else WOOD)
 		piece(Vector3.ZERO, surface.commit(), paint)
 	for theta: float in [0.0, PI / 2, PI]:
 		for j: int in 14:
@@ -97,7 +102,21 @@ func _roof() -> void:
 			var next: Vector3 = _hull_point((j+1) / 7.0 - 1, angle)
 			rod(first, next, 0.024, bark)
 			var face: Vector3 = Vector3(0, sin(angle), cos(angle))
-			rod(first, first + face * 0.044, 0.032, brass)
+			rod(first, first + face * 0.038, 0.019, brass)
+
+
+func _roof() -> void:
+	const HULL := "res://assets/third_party/meshy/rowboat_hull/model/model.glb"
+	if ResourceLoader.exists(HULL):
+		var hull: ThirdPartyModel = ThirdPartyModel.new()
+		hull.path = HULL
+		hull.fit_size = Vector3(10.2, 1.68, 5.38)
+		hull.stretch = true
+		hull.rotation.x = PI
+		hull.position = Vector3(-0.16, 3.85, -0.21)
+		add_child(hull)
+	else:
+		_fallback_roof()
 	for x: float in [-2.88,2.65]:
 		box(Vector3(x,2.72,-0.2),Vector3(0.19,0.2,4.25),bark)
 		for side: float in [-1,1]:
@@ -177,6 +196,9 @@ func _outside() -> void:
 	solid(Vector3(-3.38,0.42,-1.08),Vector3(1.38,0.84,0.82))
 	ring(Vector3(-3.5,0.91,-1.2),0.18,0.04,ROPE)
 	ring(Vector3(-3.5,0.98,-1.2),0.18,0.04,ROPE)
+	var braces: Array[Vector3] = [Vector3(-3.32,-1.3,2.26), Vector3(3.32,-1.3,2.26)]
+	for foot: Vector3 in braces:
+		rod(foot, Vector3(foot.x*0.64,-0.18,2.26),0.081,bark)
 	var ground: StandardMaterial3D = colour("523622")
 	for x: float in [-0.9,0.9]:
 		var base: Vector3 = Vector3(x,0.06,2.07)

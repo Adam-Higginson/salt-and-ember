@@ -7,8 +7,8 @@ const CHART: Material = preload("res://assets/placeholder/materials/chart.tres")
 
 var oak: StandardMaterial3D = stain("cb9564")
 var bark: StandardMaterial3D = stain("81513f")
-var faded: StandardMaterial3D = stain("f8d699")
-var sea: StandardMaterial3D = stain("36a6ac")
+var faded: StandardMaterial3D = stain("fff1bb")
+var sea: StandardMaterial3D = colour("288b91")
 var red: StandardMaterial3D = stain("d95539")
 var brass: StandardMaterial3D = colour("edac4f")
 var glow: StandardMaterial3D = colour("ffb445", 2.2)
@@ -17,8 +17,8 @@ var _body: StaticBody3D
 
 func stain(hex: String) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = WOOD.duplicate() as StandardMaterial3D
-	mat.albedo_color = Color(hex)
-	mat.uv1_scale = Vector3.ONE * 0.68
+	mat.albedo_color = Color(hex).lerp(Color.WHITE,0.15)
+	mat.uv1_scale = Vector3(0.78, 2.8, 2.8)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
 
