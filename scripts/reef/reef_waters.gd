@@ -77,6 +77,9 @@ func _enter_tree() -> void:
 	(get_node(^"Islanders/FirstWatch") as FirstWatch).show_objective = false
 	_take_copies()
 	super._enter_tree()
+	# There is no title here for the sea to be gentle under, and the hour sets the swell.
+	sea.settings = _normal_waves
+	_title_waves = null
 
 
 func _ready() -> void:
@@ -151,7 +154,13 @@ func _take_copies() -> void:
 	sea.material_override = paint
 	_own_waves = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
 	sea.settings = sea.settings.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WaveSettings
-	world.environment = world.environment.duplicate() as Environment
+	var air: Environment = world.environment.duplicate() as Environment
+	if air.sky != null:
+		air.sky = air.sky.duplicate() as Sky
+		air.sky.sky_material = air.sky.sky_material.duplicate() as Material
+	if air.adjustment_color_correction != null:
+		air.adjustment_color_correction = air.adjustment_color_correction.duplicate(true) as Texture
+	world.environment = air
 
 
 # The island's ground shader with the reef's own few lines on its end. Were the island's ever to

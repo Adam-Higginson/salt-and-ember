@@ -65,5 +65,8 @@ happens if you stay). Nobody drowns in any of them.
 - No person has played it with a controller or judged the sound: every run so far is scripted input.
 - In overcast and unsettled weather the fog banks far out keep the story's purple.
 - The clawshots don't fire under water.
-- Measured on one fast PC (RTX 4090) only. It costs more on the graphics card than the original island.
+- Measured on one fast PC (RTX 4090) only. On the jetty the usual frame takes about 13 to 14 ms (the original island: 10 to 13), so it fits 60 a second. The slowest frames, 17 to 35 ms, don't, there or on the original. It takes 1 to 3 ms more of the graphics card.
+- For a frame or two, as the eye crosses the surface, the far clouds show through the water.
+- No reviewer has seen the last changes to the look and the movement. The animation reviewer still found the hanging poses (hover, glide, sink) too still.
+- One of the ways down to the cave, the vent from above, throws you straight back up.
 - The story's first deep water is the Grave. A reef before it would change that beat: a decision for the story.

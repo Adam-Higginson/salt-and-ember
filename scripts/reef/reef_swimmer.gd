@@ -187,12 +187,12 @@ func _physics_process(delta: float) -> void:
 func _on_land(delta: float) -> void:
 	_right_themselves(delta)
 	if not player.is_physics_processing():
-		_header = false
+		_call_off_the_dive()
 		_air = 0.0
 		return  # A ladder or the clawshot has them.
 	if player.is_on_floor():
 		_air = 0.0
-		_header = false
+		_call_off_the_dive()
 		_hopping = false
 		_keep_the_view_dry(delta, true)
 		if _hands_empty and _dry_for > 0.3:
@@ -226,9 +226,10 @@ func _look_before_diving() -> void:
 	var height: float = player.global_position.y - surface()
 	if height < 1.0 or not player.controls_enabled:
 		return
-	var seconds: float = (_fall.y + sqrt(maxf(_fall.y * _fall.y + 19.6 * height, 0.0))) / 9.8
+	var heavy: float = _falls_at()
+	var seconds: float = (_fall.y + sqrt(maxf(_fall.y * _fall.y + 2.0 * heavy * height, 0.0))) / heavy
 	var there: Vector3 = player.global_position + _fall.slide(Vector3.UP) * seconds
-	if seconds < 0.3 or -ReefBed.at(Vector2(there.x, there.z)).x < 2.3:
+	if seconds < 0.3 or _something_in_the_way(seconds) or -ReefBed.at(Vector2(there.x, there.z)).x < 2.3:
 		return
 	_header = true
 	_falls_for = _air + seconds
@@ -236,6 +237,36 @@ func _look_before_diving() -> void:
 	_yaw = atan2(-_fall.x, -_fall.z)
 	_tilt = 0.0
 	_bank = 0.0
+
+
+# They came down on something dry after all: they land like anybody.
+func _call_off_the_dive() -> void:
+	if not _header:
+		return
+	_header = false
+	_body.shown_fade = 0.12
+	_body.shown_clip = &""
+
+
+# What pulls them down: a jump has a gravity of its own, about twice the world's.
+func _falls_at() -> float:
+	if player.jumping:
+		return 2.0 * player.jump_height / (player.rise_seconds * player.rise_seconds)
+	return player.get_gravity().length()
+
+
+# Whether a deck, a rock or a boat is where a fall of [param seconds] would end: the bed's own
+# heights know nothing of those.
+func _something_in_the_way(seconds: float) -> bool:
+	var from: Vector3 = player.global_position + Vector3.UP * 0.4
+	for i: int in range(1, 5):
+		var after: float = seconds * i / 4.0
+		var to: Vector3 = player.global_position + Vector3.UP * 0.4 + _fall * after \
+				+ Vector3.DOWN * _falls_at() * 0.5 * after * after
+		if not _ray(from, to).is_empty():
+			return true
+		from = to
+	return not _ray(from, from + Vector3.DOWN * 1.4).is_empty()
 
 
 func _bed_below() -> float:
@@ -293,12 +324,13 @@ func _take_over() -> void:
 	_idle = 0.0
 	_trail.clear()
 	player.camera_rig.look_up = 65.0
-	if not _hands_empty:
-		_empty_hands(true)
+	_empty_hands(true)
 
 
 # You swim with your hands: whatever they held is stowed until you're out.
 func _empty_hands(empty: bool) -> void:
+	if empty == _hands_empty:
+		return
 	var bar: Toolbar = player.toolbar
 	_hands_empty = empty
 	if not empty:
