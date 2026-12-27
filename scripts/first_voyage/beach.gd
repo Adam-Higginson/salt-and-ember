@@ -83,7 +83,7 @@ func use() -> void:
 		_book.beach_done = true
 		_tin.hide()
 		if _book.collect("pitch"):
-			_notes.tell("Waterproof pitch. Enough to seal the boat.")
+			_notes.tell("A tin of waterproof pitch.")
 		else:
 			_notes.tell("Under the tin, a brass button stamped with a tiny crab.")
 		changed.emit()

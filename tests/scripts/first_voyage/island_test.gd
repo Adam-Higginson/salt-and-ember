@@ -42,7 +42,7 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	assert_bool(run.player.controls_enabled).is_true()
 	run.book.stores.clear()
 	assert_bool(run.book.collect("wax")).is_true()
-	run.player.global_position = DayRowing.BERTH + Vector3.BACK * 2.4
+	run.player.global_position = DayRowing.WEST_PIER
 	run.player.reset_motion()
 	await physics_ticks(runner, 20)
 	assert_bool(run.rowing.can_board()).is_true()
@@ -85,6 +85,11 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	# Going ashore, taking the lens and installing it must each be resumable.
 	run.player.global_position = DayRowing.BERTH
 	run._use()
+	assert_bool(run.rowing.aboard).is_true()
+	run.rowing.recover()
+	assert_bool(run.rowing.at_west()).is_true()
+	assert_bool(run.rowing.can_board()).is_true()
+	run._use()
 	run.rowing.boat.global_position = DayRowing.ISLAND_BERTH
 	run._use()
 	assert_bool(run.rowing.at_island()).is_true()
@@ -101,7 +106,7 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	run.player.global_position = DayRowing.JETTY
 	run._use()
 	assert_bool(run.rowing.aboard).is_true()
-	run.rowing.boat.global_position = DayRowing.BERTH
+	run.rowing.boat.global_position = DayRowing.WEST
 	run._use()
 	assert_bool(run.book.homecoming).is_true()
 	run.player.global_position = run.hut.station()
