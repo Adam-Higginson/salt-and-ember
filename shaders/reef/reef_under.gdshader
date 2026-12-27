@@ -2,7 +2,7 @@
 // always agree. Light bends as it leaves: straight up you look out through a bright round window
 // at the real sky and jetty, and past about 49 degrees it is a mirror of the reef's own light.
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
+render_mode unshaded, blend_add, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
 
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 #include "res://shaders/reef/reef_waves.gdshaderinc"
@@ -104,5 +104,6 @@ void fragment() {
 	vec3 colour = mix(below, sky, through);
 	vec3 from = vec3(eye.x, min(eye.y - v_spot.y, -0.001), eye.z);
 	colour *= exp(-(soak + murk) * far);
-	ALBEDO = (colour + haze(from, sight, far)) * eye_opens;
+	// The haze between and the shafts in it are the lens's, already there: this only adds to them.
+	ALBEDO = colour * eye_opens;
 }

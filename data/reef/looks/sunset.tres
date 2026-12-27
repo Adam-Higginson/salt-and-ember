@@ -7,6 +7,7 @@ script = ExtResource("1")
 label = "Sunset"
 evening = 1
 swell = 0.8
+soak = Vector3(0.13, 0.038, 0.030)
 murk = 0.027
 water_glow = Color(0.12, 0.47, 0.56, 1)
 daylight = 1.1

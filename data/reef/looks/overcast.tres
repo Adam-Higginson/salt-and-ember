@@ -8,6 +8,7 @@ label = "Overcast"
 evening = 3
 rain = 0.12
 swell = 0.9
+soak = Vector3(0.13, 0.038, 0.030)
 murk = 0.042
 water_glow = Color(0.16, 0.44, 0.48, 1)
 daylight = 0.85

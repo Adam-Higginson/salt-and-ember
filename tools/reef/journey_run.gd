@@ -27,6 +27,7 @@ var _frames: PackedFloat32Array = []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_go()
 
 
@@ -145,11 +146,59 @@ func _step(words: PackedStringArray) -> void:
 						or box.get_center().distance_to(_reef.swimmer.middle()) > 130.0):
 					print("FAR %s %s %s" % [_reef.get_path_to(drawn), box.get_center().snapped(
 							Vector3.ONE), box.size.snapped(Vector3.ONE)])
+		"glass":
+			# What draws see-through near by, over the water's own colour.
+			var here: Vector3 = get_viewport().get_camera_3d().global_position
+			for node: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var drawn: GeometryInstance3D = node as GeometryInstance3D
+				var box: AABB = drawn.global_transform * drawn.get_aabb()
+				if drawn.is_visible_in_tree() and box.grow(25.0).has_point(here) \
+						and (node is GPUParticles3D or node is CPUParticles3D
+						or node is MultiMeshInstance3D or node is Sprite3D):
+					print("GLASS %s %s" % [node.get_class(), _reef.get_path_to(node)])
+		"blame":
+			# Which node paints a part of the picture: each is hidden in turn. X Y W H in the window.
+			await _blame(Rect2i(int(words[1]), int(words[2]), int(words[3]), int(words[4])))
 		"note":
 			print("NOTE " + " ".join(words.slice(1)))
 		_:
 			push_error("No such step: " + words[0])
 			_missed += 1
+
+
+func _blame(part: Rect2i) -> void:
+	get_tree().paused = true
+	var before: Image = await _seen(part)
+	var tried: Array[Node] = _reef.get_children()
+	for holder: String in ["Island", "Buoy", "SeaSurface", "SeaSpray", "IslandStorm", "Life", "Spray"]:
+		if _reef.has_node(holder):
+			tried.append_array(_reef.get_node(holder).get_children())
+	for node: Node in tried:
+		var drawn: Node3D = node as Node3D
+		if drawn == null or not drawn.visible:
+			continue
+		drawn.visible = false
+		var now: Image = await _seen(part)
+		drawn.visible = true
+		var changed: float = 0.0
+		for y: int in now.get_height():
+			for x: int in now.get_width():
+				var a: Color = now.get_pixel(x, y)
+				var b: Color = before.get_pixel(x, y)
+				changed += absf(a.r - b.r) + absf(a.b - b.b)
+		changed /= now.get_width() * now.get_height()
+		if changed > 0.03:
+			print("BLAME %s %.3f" % [_reef.get_path_to(node), changed])
+	get_tree().paused = false
+
+
+func _seen(part: Rect2i) -> Image:
+	for i: int in 2:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var small: Image = get_tree().root.get_texture().get_image().get_region(part)
+	small.resize(24, 24, Image.INTERPOLATE_BILINEAR)
+	return small
 
 
 func _look(yaw: float, pitch: float, seconds: float) -> void:

@@ -23,6 +23,8 @@ const STANDS_AT: float = 0.98
 const HEAD_UP: float = 0.42
 const REACHES: float = 0.75
 const TRAIL_STEP: float = 1.5
+# Rising this fast and off the ground, they are leaving the water.
+const LEAVING: float = 1.5
 ## Clips and, until a twin knows one, the nearest they have.
 const INSTEAD: Dictionary[StringName, StringName] = {
 	&"Reef_Tread": &"Swim_Hold", &"Reef_Paddle": &"Swim_Kick", &"Reef_Crawl": &"Swim_Reach",
@@ -154,6 +156,8 @@ func _on_land(delta: float) -> void:
 		_air += delta
 		_fall = player.velocity
 		_look_before_diving()
+	if not player.is_on_floor() and player.velocity.y > LEAVING:
+		return  # On the way out of it, not in.
 	var level: float = surface()
 	var wet: float = level - player.global_position.y
 	if _header and wet > 0.15:
@@ -351,6 +355,15 @@ func _leap(wish: Vector3) -> void:
 	leapt.emit(Vector3(player.global_position.x, surface(), player.global_position.z),
 			feel.leap_speed)
 	_give_back(on + up)
+
+
+## Throws them clean out of the water at [param speed]: the breathing hole.
+func throw_out(speed: Vector3) -> void:
+	if not is_swimming():
+		return
+	leapt.emit(Vector3(player.global_position.x, surface(), player.global_position.z),
+			speed.length())
+	_give_back(speed)
 
 
 # Feet on the bed, or a ledge you're swimming into.

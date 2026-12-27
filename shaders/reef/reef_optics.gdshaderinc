@@ -54,8 +54,7 @@ float caustics_at(vec3 spot, float time, float blur) {
 	vec2 uv = came_in / caustic_size;
 	float a = textureLod(caustic_net, uv + vec2(0.021, 0.013) * time, blur).r;
 	float b = textureLod(caustic_net, uv * 0.83 + vec2(0.37, 0.61) - vec2(0.017, 0.024) * time, blur).g;
-	float net = min(a, b);
-	return pow(net * 2.05, 2.4);
+	return pow((a + b) * 1.28, 2.6);
 }
 
 // Light scattered into a look of [far] metres along [ray] from [eye] (both under the surface at 0):
@@ -69,6 +68,12 @@ vec3 haze(vec3 eye, vec3 ray, float far) {
 	return water_glow * daylight * lit * (vec3(1.0) - exp(-rate * far)) / rate * (murk * 1.6);
 }
 
+// The sun's colour that deep: whatever the hour, only blue gets far down.
+vec3 sun_at(float deep) {
+	float bright = dot(sunlight, vec3(0.3, 0.5, 0.2));
+	return mix(sunlight, vec3(0.42, 0.72, 1.0) * bright, smoothstep(5.0, 20.0, deep));
+}
+
 // The daylight that falls on something at [spot] facing [facing], seen from [far] metres off.
 vec3 light_under(vec3 spot, vec3 facing, float far, float time) {
 	float deep = max(-spot.y, 0.0);
@@ -76,8 +81,12 @@ vec3 light_under(vec3 spot, vec3 facing, float far, float time) {
 	float falls = smoothstep(-0.05, 0.65, dot(facing, sun_under));
 	float net = caustics_at(spot, time, clamp(deep * 0.09 + far * 0.035, 0.0, 5.0));
 	float focus = smoothstep(0.0, 1.6, deep) * exp(-deep * 0.055);
-	vec3 sun = sunlight * reach * falls * (0.55 + net * caustic_strength * focus * 2.4);
-	vec3 fill = mix(water_glow, vec3(1.0), 0.45) * (0.62 + 0.30 * facing.y);
+	// Down a wall the net would only smear.
+	net = mix(0.45, net, smoothstep(0.45, 0.82, facing.y));
+	vec3 sun = sun_at(deep) * reach * falls * (0.55 + net * caustic_strength * focus * 2.4);
+	vec3 fill = mix(water_glow, vec3(1.0), 0.58) * (0.80 + 0.24 * facing.y);
+	// Close to, in the deep, there is still a little to see by.
+	fill *= 1.0 + 1.3 * exp(-far * 0.22) * smoothstep(5.0, 18.0, deep);
 	// The picture already has the hour's light in it, so this is a share: one in no water at all.
 	return mix(vec3(1.0), soaked(deep * 1.12) * (fill + sun) * bed_light, smoothstep(0.0, 0.7, deep));
 }

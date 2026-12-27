@@ -17,7 +17,7 @@ const WET_ROCK: int = 2
 const SHINGLE: int = 3
 const SAND: int = 8
 ## Bed steeper than this (the up part of its normal) is bare rock.
-const STEEP: float = 0.80
+const STEEP: float = 0.88
 ## Ground this high is the island's own, and keeps its paint.
 const KEEP: float = -0.45
 
@@ -80,7 +80,7 @@ func _paint(data: Terrain3DData, spot: Vector3, height: float, up: float) -> voi
 	IslandCurve.paint(data, spot.x, spot.z, base)
 	data.set_control_overlay_id(spot, ROCK)
 	data.set_control_blend(spot, bare)
-	data.set_color(spot, Color.WHITE)
+	data.set_color(spot, Color.WHITE.lerp(Color(0.62, 0.56, 0.58), bare))
 	data.set_roughness(spot, 0.5)
 
 

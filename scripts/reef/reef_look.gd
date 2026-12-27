@@ -26,6 +26,10 @@ extends Resource
 @export var sunlight: Color = Color(1.0, 0.86, 0.6)
 ## Towards the sun in the air. The water bends it.
 @export var sun_towards: Vector3 = Vector3(-0.37, 0.25, -0.9)
+## How bright the bed looks: less at midday, when the sand would glare.
+@export_range(0.3, 2.5, 0.05) var bed_light: float = 1.35
+## How much of that is seen from the air: at midday the shallows would dazzle.
+@export_range(0.2, 1.5, 0.05) var from_air: float = 1.0
 @export_range(0.0, 3.0, 0.05) var caustics: float = 1.0
 @export_range(0.0, 3.0, 0.05) var shafts: float = 1.0
 @export_range(0, 32) var shaft_steps: int = 12

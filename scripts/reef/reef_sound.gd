@@ -35,6 +35,8 @@ const HEARD: float = 14.0
 @export var optics: ReefOptics
 ## For the shimmer when a shoal takes you in.
 @export var life: ReefLife
+## For its lanterns waking and its breathing hole.
+@export var garden: ReefGarden
 
 ## How far under the water the ears are, 0 in the air to 1.
 var wet: float = 0.0
@@ -83,6 +85,11 @@ func _ready() -> void:
 		swimmer.breath_spent.connect(func() -> void: play(GRAVE + "breath_out.ogg", -12.0))
 	if life != null:
 		life.joined.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -18.0))
+	if garden != null:
+		garden.lantern_woke.connect(func(_at: Vector3) -> void:
+			play(OWN + "shimmer.wav", -13.0, 0.62))
+		garden.vent_gathered.connect(func() -> void: play(GRAVE + "stir.ogg", -8.0, 0.8))
+		garden.vent_threw.connect(func() -> void: play(OWN + "surface_burst.wav", -5.0, 0.8))
 
 
 func _exit_tree() -> void:

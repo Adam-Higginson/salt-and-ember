@@ -18,10 +18,10 @@ const LOOKS: Array[String] = [
 ]
 ## Where each start stands you, and what you look towards.
 const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(17.0, 1.62, 10.6),
-	Vector3(11.0, 9.6, 17.6), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
+	Vector3(4.2, 9.6, 16.8), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
 	Vector3(-13.0, -20.0, -72.0)]
 const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(20.0, 0.0, -20.0),
-	Vector3(8.0, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
+	Vector3(3.2, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
 	Vector3(-18.0, -34.0, -100.0)]
 
 @export var start_at: Start = Start.JETTY:
@@ -160,6 +160,9 @@ func _add_swimming() -> void:
 	optics.hide_when_under = [get_node(^"SeaSurface/Skirt"), get_node(^"HorizonFog"),
 			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld"), get_node(^"FarIslands"),
 			get_node(^"Flanks")]
+	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
+	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
+		optics.hide_when_under.append(smoke)
 	var roof: ReefRoof = ReefRoof.new()
 	roof.name = "Roof"
 	add_child(roof)
@@ -175,12 +178,22 @@ func _add_swimming() -> void:
 	life.name = "Life"
 	life.swimmer = swimmer
 	life.optics = optics
+	var garden: ReefGarden = get_node(^"Garden") as ReefGarden
+	garden.wake(swimmer, optics, spray)
+	life.shoals.assign(ReefLife.plans())
+	for shoal: Resource in life.shoals:
+		(shoal as ReefSchoolPlan).obstacles = garden.rocks()
 	add_child(life)
+	var currents: ReefCurrents = ReefCurrents.new()
+	currents.name = "Currents"
+	currents.swimmer = swimmer
+	add_child(currents)
 	var sound: ReefSound = ReefSound.new()
 	sound.name = "Sound"
 	sound.swimmer = swimmer
 	sound.optics = optics
 	sound.life = life
+	sound.garden = garden
 	add_child(sound)
 
 

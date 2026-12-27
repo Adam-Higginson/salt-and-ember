@@ -20,7 +20,7 @@ for band, width, depth in ((5.0, 1.6, 1.0), (7.5, 2.2, 0.72)):
     f = np.fft.fft2(rng.normal(size=(N, N))) * shape
     h = np.fft.ifft2(f).real
     gx, gy = np.fft.ifft2(f * 1j * kx).real, np.fft.ifft2(f * 1j * ky).real
-    scale = depth * 0.052 / np.hypot(gx, gy).std()
+    scale = depth * 0.013 / np.hypot(gx, gy).std()
     u, v = np.meshgrid(np.arange(RAYS) / RAYS, np.arange(RAYS) / RAYS)
     from scipy.ndimage import map_coordinates
     at = np.stack([v.ravel() * N, u.ravel() * N])

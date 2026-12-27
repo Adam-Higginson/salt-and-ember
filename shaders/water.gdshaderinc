@@ -304,6 +304,9 @@ float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
 uniform sampler2D bed_map : repeat_disable, filter_linear;
 uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 uniform vec4 swim_rings[12];
+// 1 while whoever is looking is under the water: the top of the sea is not drawn then.
+uniform float eye_under = 0.0;
+uniform float from_air = 1.0;
 // The height fog the land's air has, painted on the sea here so there is none under it.
 uniform vec4 sea_mist : source_color = vec4(0.32, 0.28, 0.5, 0.0);
 // How much of the reef shows from the air, and how fast that goes as you look further off.
@@ -749,6 +752,11 @@ vec2 painted_wave_slope(vec2 p, vec2 warp, float time) {
 }
 
 void fragment() {
+#ifdef REEF_WATER
+	if (eye_under > 0.5) {
+		discard;
+	}
+#endif
 	vec2 sea_at = SEA_AT(v_world.xz);
 	float hull_d = hull_distance(v_world);
 	// The hull hides the water inside it; cut it out so it can't show
@@ -1053,7 +1061,8 @@ void fragment() {
 				CAMERA_POSITION_WORLD.z));
 		vec3 left_of_it = exp(-(soak + murk) * thickness);
 		vec3 shown = textureLod(under_screen, bent, 0.0).rgb
-				* light_under(bed, bed_facing, thickness + length(VERTEX) * 0.25, TIME) * left_of_it;
+				* light_under(bed, bed_facing, thickness + length(VERTEX) * 0.25, TIME) * left_of_it
+				* mix(1.0, from_air, smoothstep(0.0, 0.5, -bed.y));
 		float clear = dot(left_of_it, vec3(0.1, 0.5, 0.4));
 		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
 		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam);

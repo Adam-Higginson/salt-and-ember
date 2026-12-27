@@ -108,11 +108,11 @@ void fragment() {
 			beam = smoothstep(0.35, 1.9, beam);
 			if (beam > 0.01) {
 				beam *= sun_reaches(at, 2.0);
-				beams += beam * soaked(-at.y * 1.05 + along) * (1.0 - exp(at.y * 1.4))
+				beams += beam * sun_at(-at.y) * soaked(-at.y * 1.05 + along) * (1.0 - exp(at.y * 1.4))
 						* exp(-murk * along);
 			}
 		}
-		seen += beams * step_far * sunlight * daylight * shaft_strength
+		seen += beams * step_far * daylight * shaft_strength
 				* (0.030 + 0.20 * pow(toward, 5.0));
 	}
 	seen *= eye_opens;

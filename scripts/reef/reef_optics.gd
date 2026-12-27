@@ -41,6 +41,8 @@ var _top: ShaderMaterial
 var _sheet: MeshInstance3D
 var _rings: PackedVector4Array = []
 var _next_ring: int = 0
+## How much of the haze is left in the deep.
+var clear_deep: float = 0.42
 var _dirty: bool = true
 var _sky_sun: DirectionalLight3D
 var _mist: float = 0.0
@@ -100,7 +102,12 @@ func _process(delta: float) -> void:
 		paints = _all()
 		sea.apply_waves_to(_lens)
 		sea.apply_waves_to(_under)
+		# Down past the lip nothing stirs the water, and you can see a long way into the dark.
+		var clear: float = lerpf(1.0, clear_deep, smoothstep(9.0, 24.0, camera_depth))
+		_lens.set_shader_parameter(&"murk", look.murk * clear)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
+	# Far off, the sea curves down out of sight, and from below you would see its top.
+	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.3 else 0.0)
 	for paint: ShaderMaterial in paints:
 		paint.set_shader_parameter(&"swim_rings", _rings)
 		paint.set_shader_parameter(&"eye_opens", eyes)
@@ -162,6 +169,8 @@ func _apply_look() -> void:
 		paint.set_shader_parameter(&"sunlight", look.sunlight)
 		paint.set_shader_parameter(&"sun_under", bent(sun))
 		paint.set_shader_parameter(&"caustic_strength", look.caustics)
+		paint.set_shader_parameter(&"bed_light", look.bed_light)
+		paint.set_shader_parameter(&"from_air", look.from_air)
 	_lens.set_shader_parameter(&"shaft_strength", look.shafts)
 	_lens.set_shader_parameter(&"shaft_steps", float(look.shaft_steps))
 	_under.set_shader_parameter(&"sky_glow", look.sky_glow)

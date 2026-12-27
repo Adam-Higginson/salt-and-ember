@@ -58,6 +58,8 @@ func _take() -> void:
 	eye.size = AREA.size.y
 	eye.near = 0.05
 	eye.far = REACHES
+	# Weed and coral are no roof.
+	eye.cull_mask &= ~ReefKit.GROWTH_LAYER
 	view.add_child(eye)
 	var middle: Vector2 = AREA.get_center()
 	eye.look_at_from_position(Vector3(middle.x, FROM_HEIGHT, middle.y),

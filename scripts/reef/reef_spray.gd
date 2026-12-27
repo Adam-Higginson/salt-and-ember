@@ -75,6 +75,11 @@ func _process(delta: float) -> void:
 		_fizz(swimmer.middle(), int(180.0 * delta) + 1, 0.35, swimmer.flow * 0.35)
 
 
+## Bubbles from something that isn't the swimmer: a vent, a creature.
+func bubble(at: Vector3, many: int, wide: float, along: Vector3) -> void:
+	_fizz(at, many, wide, along)
+
+
 ## A cloud of bubbles round [param at]: [param many] of them within [param wide] metres.
 func _fizz(at: Vector3, many: int, wide: float, along: Vector3) -> void:
 	for i: int in many:
