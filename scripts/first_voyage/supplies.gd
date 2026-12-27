@@ -19,8 +19,17 @@ var _stick: MeshInstance3D
 var _comb: MeshInstance3D
 var _drops: Array[MeshInstance3D] = []
 var _strokes: int = 0
+var _waiting_for_release: bool = false
 var _tom: Crewmate
 var _grapple: Grapple
+
+
+func _physics_process(_delta: float) -> void:
+	if _waiting_for_release and not Input.is_action_pressed("move_left") \
+			and not Input.is_action_pressed("move_right"):
+		_waiting_for_release = false
+		mixing = false
+		_player.controls_enabled = true
 
 
 func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
@@ -90,7 +99,9 @@ func use() -> void:
 		mixing = true
 		_player.controls_enabled = false
 		_strokes = 0
-		_tom.head.say("Work it from side to side until it shines.")
+		_player.camera_rig.look_along((POT - here).rotated(Vector3.UP, 0.64))
+		_notes.tell("")
+		_tom.head.say_now("Side to side, till it shines.")
 	elif here.distance_to(BASKET) < 2.6 and not _book.berries:
 		_book.berries = true
 		_notes.tell("A handful of sweet berries. The bees are just downhill.")
@@ -116,11 +127,15 @@ func use() -> void:
 
 
 func stir_prompt() -> String:
+	if _waiting_for_release:
+		return "Let go to walk"
 	return "Stir  %s    %d / 4     %s  Leave" % [InputGlyphs.name_of(_side()),
 			_strokes, InputGlyphs.name_of(&"interact")]
 
 
 func stir(event: InputEvent) -> void:
+	if _waiting_for_release:
+		return
 	if event.is_action_pressed("interact"):
 		_finish()
 	elif event.is_action_pressed(_side()):
@@ -137,8 +152,7 @@ func _side() -> StringName:
 
 
 func _finish() -> void:
-	mixing = false
-	_player.controls_enabled = true
+	_waiting_for_release = true
 
 
 func _released(_spot: Vector3) -> void:

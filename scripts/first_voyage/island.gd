@@ -7,6 +7,7 @@ const Rings = preload("res://scripts/first_voyage/golden_rings.gd")
 const HOME: String = "res://scenes/prototype/intro/home_waters.tscn"
 const LOOKOUT: Vector3 = Vector3(-6.7, 40, 67.5)
 const BEACH: Vector3 = Vector3(-16.7, 0, 8.3)
+const RETURN_SECONDS: float = 1.6
 const RINGS: Vector3 = Vector3(-16.7, 0, -13)
 
 @export var continue_voyage: bool = true
@@ -245,6 +246,9 @@ func _goal() -> String:
 
 func _hint() -> String:
 	if _aboard():
+		if _return_time > 0.0:
+			return "Returning to shore    %d%%    •    Release to cancel" % int(
+					100 * _return_time / RETURN_SECONDS)
 		return "Steer with movement   •   Hold %s to return to shore" % InputGlyphs.name_of(&"interact")
 	if hull.is_discovered() and not hull.is_repaired() and book.stores.is_empty():
 		return "Tom on the quay   •   Bees on the ridge   •   Chain above the hives"
@@ -285,7 +289,7 @@ func _discovered() -> bool:
 
 func _boat_action() -> String:
 	if _aboard():
-		return "Land at the cove" if rowing.can_land() else ""
+		return "Land at the cove    •    Move to row" if rowing.can_land() else ""
 	if not rowing.can_board() and player.global_position.distance_to(hull.leak_position()) > 2.6:
 		return ""
 	if hull.is_repaired():
@@ -336,7 +340,7 @@ func _at_sea(delta: float) -> void:
 		_save()
 	if Input.is_action_pressed("interact") and not rowing.can_land():
 		_return_time += delta
-		if _return_time >= 1.6:
+		if _return_time >= RETURN_SECONDS:
 			rowing.recover()
 			safe = player.global_position
 			_save()
