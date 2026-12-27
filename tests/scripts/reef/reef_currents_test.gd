@@ -53,6 +53,12 @@ func test_a_stream_pushes_along_itself_and_lets_go_outside() -> void:
 	assert_float(stream.push_at(Vector3(0.0, 0.0, -15.0)).length()).is_less(3.3)
 
 
+func test_you_can_stop_and_look_in_a_gentle_stream_but_not_at_the_edge() -> void:
+	assert_float(ReefSwimmer.resting_drift(Vector3(1.3, 0.0, 0.0)).length()).is_less(0.05)
+	var strong: Vector3 = Vector3(0.0, 0.0, FASTEST)
+	assert_vector(ReefSwimmer.resting_drift(strong)).is_equal_approx(strong, Vector3.ONE * 0.01)
+
+
 func test_every_piece_set_out_has_a_model() -> void:
 	var scene: PackedScene = load(GARDEN) as PackedScene
 	var garden: Node = scene.instantiate()

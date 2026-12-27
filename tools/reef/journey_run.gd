@@ -24,11 +24,19 @@ var _swing: float = 6.0
 var _lens: Camera3D
 var _started: int = 0
 var _frames: PackedFloat32Array = []
+# What the script is holding down: a window that loses focus lets go of everything.
+var _holding: Dictionary[StringName, bool] = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_go()
+
+
+func _keep_holding() -> void:
+	for action: StringName in _holding:
+		if not Input.is_action_pressed(action):
+			_button(action, true)
 
 
 func _go() -> void:
@@ -54,6 +62,7 @@ func _go() -> void:
 	_reef.swimmer.pushed_off.connect(_say.bind("PUSHED OFF"))
 	_reef.swimmer.came_ashore.connect(_say.bind("CAME ASHORE"))
 	get_tree().physics_frame.connect(_write_down)
+	get_tree().physics_frame.connect(_keep_holding)
 	_started = Engine.get_physics_frames()
 	for line: String in FileAccess.get_file_as_string(args[0]).split("\n"):
 		var words: PackedStringArray = line.strip_edges().split(" ", false)
@@ -83,12 +92,15 @@ func _step(words: PackedStringArray) -> void:
 		"wait":
 			await _ticks(int(words[1].to_float() * 60.0))
 		"hold":
+			_holding[StringName(words[1])] = true
 			_button(words[1], true)
 		"let":
 			if words[1] == "all":
+				_holding.clear()
 				for action: StringName in InputMap.get_actions():
 					Input.action_release(action)
 			else:
+				_holding.erase(StringName(words[1]))
 				_button(words[1], false)
 		"tap":
 			_button(words[1], true)

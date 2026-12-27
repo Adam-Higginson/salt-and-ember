@@ -519,7 +519,7 @@ func _under_water(delta: float) -> void:
 	else:
 		_idle += delta
 		_round_it = Vector3.ZERO
-		flow = flow.lerp(current, 1.0 - exp(-feel.stop_drag * delta))
+		flow = flow.lerp(resting_drift(current), 1.0 - exp(-feel.stop_drag * delta))
 		_bank = lerpf(_bank, 0.0, 1.0 - exp(-4.0 * delta))
 		# Looks about where they hang, and slowly comes upright.
 		var level: Vector3 = _ahead() + Vector3.DOWN * 0.1
@@ -587,6 +587,12 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	speed *= lerpf(1.0, maxf(own.normalized().dot(facing), 0.0) * 0.25 + 0.75, 4.0 * delta) \
 			if own.length() > 0.5 else 1.0
 	flow = heading * speed + current
+
+
+## How far a [param stream] carries somebody who is only looking about. They hold their
+## place in a gentle one, sculling; one stronger than they are takes them all the same.
+static func resting_drift(stream: Vector3) -> Vector3:
+	return stream * smoothstep(1.6, 3.2, stream.length())
 
 
 # Held against a rock with somewhere still to go: a hand on it, and round by whichever
