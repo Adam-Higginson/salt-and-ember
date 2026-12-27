@@ -55,3 +55,7 @@ enum Model {
 @export_range(0.0, 1.0, 0.05) var scramble: float = 0.45
 ## Slower than this, running into something just stops you, in metres a second.
 @export_range(0.0, 20.0, 0.5) var scramble_from: float = 7.0
+
+@export_group("Camera")
+## How much further up you can look with the launchers in your hands, in degrees.
+@export_range(0.0, 60.0, 1.0) var look_up: float = 50.0

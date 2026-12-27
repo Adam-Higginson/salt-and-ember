@@ -49,6 +49,12 @@ func _ready() -> void:
 	_fit_chain()
 
 
+## Not while the second claw is still in the air: there's no third to fire, and sending the
+## same one somewhere else would leave it pulled both ways and never landing.
+func can_fire() -> bool:
+	return _second == null and super.can_fire()
+
+
 ## Whether the winch is hauling now.
 func is_winding() -> bool:
 	return state == State.PULLING and _winds
@@ -62,6 +68,9 @@ func _physics_process(delta: float) -> void:
 		_drop_second()
 	super._physics_process(delta)
 	_run_on(delta)
+	# The next hold is usually above you, so you can look for it without stopping to aim.
+	var rig: CameraRig = player.camera_rig
+	rig.look_up = move_toward(rig.look_up, feel.look_up if is_in_hand() else 0.0, 90.0 * delta)
 
 
 # Landing at speed, you run it off: steer it with the stick, or pull back to brake. Your own
