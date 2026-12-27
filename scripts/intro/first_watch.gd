@@ -13,6 +13,9 @@ const ROUTE: Array[StringName] = [&"home_bedtime",
 ## Those near the bench, kept quiet after the film until you walk away from it.
 const BENCH_QUIET: Array[StringName] = [&"Kit", &"Otis", &"Fisherman", &"Tess", &"Dot"]
 
+## Rehearsals can keep the map and journal without directing the walk.
+var show_objective: bool = true
+
 # Whether they have turned the view for themselves yet.
 var _steers: bool = false
 var _guides: Array[Guide] = []
@@ -277,7 +280,7 @@ func _teach_walking() -> void:
 
 
 func _write_objective() -> void:
-	var quest: Quest = next_quest(Game.quests)
+	var quest: Quest = next_quest(Game.quests) if show_objective else null
 	var next: QuestNote = null
 	if quest != null:
 		next = HomeObjective.note(quest, Game.quests.current_stage(quest.id), Game.dialogue)
