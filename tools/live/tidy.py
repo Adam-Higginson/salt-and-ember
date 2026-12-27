@@ -50,6 +50,18 @@ def _is_link(path):
     return os.path.islink(path) or bool(getattr(told, "st_file_attributes", 0) & 0x400)
 
 
+def _through_a_link(path):
+    """True if [path] or any folder above it is a link, so its files are elsewhere."""
+    at = os.path.abspath(path)
+    while True:
+        if _is_link(at):
+            return True
+        up = os.path.dirname(at)
+        if up == at:
+            return False
+        at = up
+
+
 def _in_a_repo(path):
     """True if [path] or any folder above it is a git checkout."""
     at = os.path.abspath(path)
@@ -68,7 +80,7 @@ def files_under(folder):
     Raises OSError if any of it can't be read, so a caller never takes a folder it
     only half saw for one where nothing has changed.
     """
-    if not os.path.isdir(folder) or _is_link(folder):
+    if not os.path.isdir(folder) or _through_a_link(folder):
         return
     waiting = [(folder, _in_a_repo(folder) or NOTES in os.path.abspath(folder).split(os.sep))]
     while waiting:
@@ -87,7 +99,7 @@ def files_under(folder):
 def old_frames(sessions, before):
     """Test frames in the sessions where every file was last changed before [before]."""
     found = []
-    if not os.path.isdir(sessions):
+    if not os.path.isdir(sessions) or _through_a_link(sessions):
         return found
     for name in sorted(os.listdir(sessions)):
         try:

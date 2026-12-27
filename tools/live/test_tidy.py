@@ -5,6 +5,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -89,6 +90,30 @@ class FindingTest(TidyCase):
             except (OSError, NotImplementedError):
                 self.skipTest("this machine will not make a directory link")
             self.assertEqual(self.frames(), [])
+
+    def test_a_sessions_folder_reached_through_a_link_is_left_alone(self):
+        # Codex reproduced this: the sessions folder a link into a repo, whose
+        # old pictures were then offered up for deletion.
+        frame = _file(self.folder, "claude", "s", "one", "a.png")
+        recording = _file(self.folder, "claude", "s", "one", "a.avi")
+        sessions = os.path.join(self.folder, "claude", "s")
+        really = tidy._is_link
+        self.assertEqual([p for p, _ in tidy.old_frames(sessions, self.before)], [frame])
+        for linked in (sessions, os.path.dirname(sessions)):
+            with self.subTest(linked=linked), mock.patch.object(
+                    tidy, "_is_link", side_effect=lambda p, at=linked: p == at or really(p)):
+                self.assertEqual(tidy.old_frames(sessions, self.before), [])
+                self.assertEqual(tidy.old_recordings([sessions], self.before), [])
+        self.assertTrue(os.path.exists(recording))
+
+    @unittest.skipUnless(os.name == "nt", "junctions are a Windows thing")
+    def test_a_real_junction_is_not_followed(self):
+        _file(self.folder, "original", "one", "a.png")
+        link = os.path.join(self.folder, "sessions")
+        subprocess.run(["cmd", "/c", "mklink", "/J", link,
+                        os.path.join(self.folder, "original")], check=True, capture_output=True)
+        self.addCleanup(lambda: os.path.lexists(link) and os.rmdir(link))
+        self.assertEqual(tidy.old_frames(link, self.before), [])
 
     def test_a_recent_recording_waits(self):
         _file(self.folder, "one", "new.avi", days=1)
