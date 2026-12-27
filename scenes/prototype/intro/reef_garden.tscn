@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/reef/reef_vent.gd" id="6_vent"]
 [ext_resource type="Script" path="res://scripts/reef/reef_chain.gd" id="7_chain"]
 [ext_resource type="Script" path="res://scripts/intro/hanging_chain.gd" id="8_hanging"]
+[ext_resource type="Script" path="res://scripts/reef/reef_shy.gd" id="9_shy"]
 
 [sub_resource type="Curve3D" id="Curve0"]
 _data = {
@@ -3785,6 +3786,1216 @@ up_walls = 0.0
 steepness = 0.3
 highest = -0.5
 seen_from = 55.0
+
+[node name="TheShyOnes" type="Node3D" parent="."]
+editor_description = "Swim through and they fold like a wave. Keep still among them and they open again, nearest last. Whelks draw down into the sand."
+
+[node name="ShyAnemone" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.78, -5.94, -7.43)
+rotation = Vector3(0, 0.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone"]
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone2" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.95, -5.42, -5.85)
+rotation = Vector3(0, 3.39, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone2"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone3" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.35, -5.41, -6.10)
+rotation = Vector3(0, 0.87, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone3"]
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone4" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.36, -6.29, -8.44)
+rotation = Vector3(0, 4.40, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.7
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone4"]
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone5" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.13, -5.61, -6.80)
+rotation = Vector3(0, 2.05, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.7
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone5"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone6" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.55, -5.37, -5.96)
+rotation = Vector3(0, 3.10, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone6"]
+scale = Vector3(1.22, 1.22, 1.22)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone7" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.79, -5.77, -7.31)
+rotation = Vector3(0, 4.86, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone7"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone8" type="Node3D" parent="TheShyOnes"]
+position = Vector3(32.63, -5.80, -7.71)
+rotation = Vector3(0, 1.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.0
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone8"]
+scale = Vector3(0.84, 0.84, 0.84)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone9" type="Node3D" parent="TheShyOnes"]
+position = Vector3(33.39, -6.08, -8.13)
+rotation = Vector3(0, 0.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone9"]
+scale = Vector3(1.19, 1.19, 1.19)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk" type="Node3D" parent="TheShyOnes"]
+position = Vector3(31.53, -5.35, -6.03)
+rotation = Vector3(0, 5.52, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.25, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk2" type="Node3D" parent="TheShyOnes"]
+position = Vector3(35.94, -5.80, -6.75)
+rotation = Vector3(0, 1.54, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk2"]
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk3" type="Node3D" parent="TheShyOnes"]
+position = Vector3(34.56, -6.50, -9.38)
+rotation = Vector3(0, 0.43, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.22, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk3"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone10" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.90, -2.80, -9.75)
+rotation = Vector3(0, 1.86, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone10"]
+scale = Vector3(0.72, 0.72, 0.72)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone11" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.45, -2.82, -10.09)
+rotation = Vector3(0, 4.37, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.4
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone11"]
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone12" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.87, -5.64, -11.31)
+rotation = Vector3(0, 2.42, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone12"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone13" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.79, -2.71, -10.79)
+rotation = Vector3(0, 2.06, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone13"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone14" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.86, -5.57, -11.17)
+rotation = Vector3(0, 4.85, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.1
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone14"]
+scale = Vector3(1.0, 1.0, 1.0)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone15" type="Node3D" parent="TheShyOnes"]
+position = Vector3(25.76, -5.52, -11.39)
+rotation = Vector3(0, 4.61, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.1
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone15"]
+scale = Vector3(0.92, 0.92, 0.92)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone16" type="Node3D" parent="TheShyOnes"]
+position = Vector3(24.87, -4.37, -11.97)
+rotation = Vector3(0, 3.96, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone16"]
+scale = Vector3(0.63, 0.63, 0.63)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone17" type="Node3D" parent="TheShyOnes"]
+position = Vector3(24.40, -3.33, -11.62)
+rotation = Vector3(0, 0.90, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone17"]
+scale = Vector3(1.12, 1.12, 1.12)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk4" type="Node3D" parent="TheShyOnes"]
+position = Vector3(23.01, -2.68, -12.58)
+rotation = Vector3(0, 5.01, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.29, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk4"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk5" type="Node3D" parent="TheShyOnes"]
+position = Vector3(22.69, -2.89, -9.84)
+rotation = Vector3(0, 6.26, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.32, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk5"]
+scale = Vector3(1.16, 1.16, 1.16)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk6" type="Node3D" parent="TheShyOnes"]
+position = Vector3(26.77, -5.99, -10.43)
+rotation = Vector3(0, 5.62, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.33, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk6"]
+scale = Vector3(1.18, 1.18, 1.18)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone18" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.11, -2.72, -11.65)
+rotation = Vector3(0, 4.35, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone18"]
+scale = Vector3(0.71, 0.71, 0.71)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone19" type="Node3D" parent="TheShyOnes"]
+position = Vector3(17.97, -2.67, -10.32)
+rotation = Vector3(0, 2.68, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.3
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone19"]
+scale = Vector3(0.96, 0.96, 0.96)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone20" type="Node3D" parent="TheShyOnes"]
+position = Vector3(17.20, -2.90, -12.11)
+rotation = Vector3(0, 1.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone20"]
+scale = Vector3(1.24, 1.24, 1.24)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone21" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.50, -2.90, -12.42)
+rotation = Vector3(0, 3.60, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone21"]
+scale = Vector3(0.68, 0.68, 0.68)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone22" type="Node3D" parent="TheShyOnes"]
+position = Vector3(18.84, -2.77, -10.33)
+rotation = Vector3(0, 0.69, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone22"]
+scale = Vector3(0.88, 0.88, 0.88)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone23" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.93, -2.45, -9.75)
+rotation = Vector3(0, 3.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.1
+patience = 2.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone23"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone24" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.10, -2.89, -10.85)
+rotation = Vector3(0, 2.82, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.2
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone24"]
+scale = Vector3(1.14, 1.14, 1.14)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone25" type="Node3D" parent="TheShyOnes"]
+position = Vector3(16.50, -2.55, -10.61)
+rotation = Vector3(0, 2.13, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.5
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone25"]
+scale = Vector3(1.19, 1.19, 1.19)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone26" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.25, -2.93, -11.60)
+rotation = Vector3(0, 2.77, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone26"]
+scale = Vector3(1.09, 1.09, 1.09)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk7" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.62, -3.02, -12.95)
+rotation = Vector3(0, 5.54, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.22, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk7"]
+scale = Vector3(0.8, 0.8, 0.8)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk8" type="Node3D" parent="TheShyOnes"]
+position = Vector3(19.35, -3.07, -13.19)
+rotation = Vector3(0, 0.52, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk8"]
+scale = Vector3(1.08, 1.08, 1.08)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk9" type="Node3D" parent="TheShyOnes"]
+position = Vector3(20.32, -2.98, -11.06)
+rotation = Vector3(0, 1.09, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.23, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk9"]
+scale = Vector3(0.82, 0.82, 0.82)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone27" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-35.57, -13.40, -18.22)
+rotation = Vector3(0, 4.13, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.4
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone27"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone28" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.97, -13.64, -19.93)
+rotation = Vector3(0, 3.89, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone28"]
+scale = Vector3(1.12, 1.12, 1.12)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone29" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-33.30, -13.64, -18.75)
+rotation = Vector3(0, 3.02, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone29"]
+scale = Vector3(0.81, 0.81, 0.81)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone30" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.49, -13.49, -18.18)
+rotation = Vector3(0, 5.60, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone30"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone31" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.31, -13.37, -18.39)
+rotation = Vector3(0, 1.41, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone31"]
+scale = Vector3(1.13, 1.13, 1.13)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone32" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.79, -13.34, -18.57)
+rotation = Vector3(0, 4.35, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone32"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone33" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.16, -13.58, -18.72)
+rotation = Vector3(0, 3.24, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.7
+patience = 2.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone33"]
+scale = Vector3(0.89, 0.89, 0.89)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone34" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.87, -13.26, -17.74)
+rotation = Vector3(0, 4.93, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.0
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone34"]
+scale = Vector3(1.01, 1.01, 1.01)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone35" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.68, -13.60, -19.76)
+rotation = Vector3(0, 1.29, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.0
+patience = 2.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone35"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone36" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-32.85, -13.76, -20.34)
+rotation = Vector3(0, 5.11, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone36"]
+scale = Vector3(0.61, 0.61, 0.61)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone37" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-35.49, -13.37, -18.04)
+rotation = Vector3(0, 3.19, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.1
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone37"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone38" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-36.11, -13.51, -18.85)
+rotation = Vector3(0, 0.14, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.1
+patience = 2.3
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone38"]
+scale = Vector3(0.95, 0.95, 0.95)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk10" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-37.53, -13.59, -21.05)
+rotation = Vector3(0, 3.50, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.31, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk10"]
+scale = Vector3(1.11, 1.11, 1.11)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk11" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-31.31, -13.77, -20.10)
+rotation = Vector3(0, 1.21, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.23, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk11"]
+scale = Vector3(0.81, 0.81, 0.81)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk12" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-34.06, -13.71, -22.72)
+rotation = Vector3(0, 3.00, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.27, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk12"]
+scale = Vector3(0.98, 0.98, 0.98)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone39" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.95, -1.92, -13.32)
+rotation = Vector3(0, 5.25, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 1.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone39"]
+scale = Vector3(0.67, 0.67, 0.67)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone40" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.25, -2.21, -12.70)
+rotation = Vector3(0, 1.12, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone40"]
+scale = Vector3(1.05, 1.05, 1.05)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone41" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.49, -2.21, -12.27)
+rotation = Vector3(0, 5.51, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.0
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone41"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone42" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.96, -2.27, -14.34)
+rotation = Vector3(0, 1.07, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone42"]
+scale = Vector3(0.94, 0.94, 0.94)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone43" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.30, -1.96, -13.28)
+rotation = Vector3(0, 3.74, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone43"]
+scale = Vector3(0.7, 0.7, 0.7)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone44" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.12, -2.14, -12.87)
+rotation = Vector3(0, 4.19, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone44"]
+scale = Vector3(0.64, 0.64, 0.64)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone45" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-6.20, -2.15, -12.54)
+rotation = Vector3(0, 5.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.6
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone45"]
+scale = Vector3(1.04, 1.04, 1.04)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone46" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.71, -1.86, -13.47)
+rotation = Vector3(0, 3.79, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 4.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone46"]
+scale = Vector3(0.83, 0.83, 0.83)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk13" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-7.42, -2.56, -11.06)
+rotation = Vector3(0, 3.40, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk13"]
+scale = Vector3(1.06, 1.06, 1.06)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk14" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-5.68, -2.37, -11.42)
+rotation = Vector3(0, 2.09, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.26, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk14"]
+scale = Vector3(0.93, 0.93, 0.93)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk15" type="Node3D" parent="TheShyOnes"]
+position = Vector3(-4.72, -2.26, -12.71)
+rotation = Vector3(0, 0.88, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.30, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.5
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk15"]
+scale = Vector3(1.06, 1.06, 1.06)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone47" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.15, -15.72, -47.13)
+rotation = Vector3(0, 2.16, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.8
+patience = 1.6
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone47"]
+scale = Vector3(1.01, 1.01, 1.01)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone48" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.39, -16.04, -46.05)
+rotation = Vector3(0, 2.97, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone48"]
+scale = Vector3(0.79, 0.79, 0.79)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone49" type="Node3D" parent="TheShyOnes"]
+position = Vector3(3.93, -17.17, -46.76)
+rotation = Vector3(0, 3.17, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.8
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone49"]
+scale = Vector3(0.77, 0.77, 0.77)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone50" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.68, -17.54, -47.23)
+rotation = Vector3(0, 3.49, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone50"]
+scale = Vector3(0.6, 0.6, 0.6)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone51" type="Node3D" parent="TheShyOnes"]
+position = Vector3(3.97, -16.02, -47.72)
+rotation = Vector3(0, 4.76, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.01, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.3
+patience = 2.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone51"]
+scale = Vector3(0.75, 0.75, 0.75)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone52" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.71, -17.27, -46.21)
+rotation = Vector3(0, 5.14, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 2.9
+patience = 2.2
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone52"]
+scale = Vector3(1.03, 1.03, 1.03)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyAnemone53" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.15, -17.44, -46.64)
+rotation = Vector3(0, 2.93, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.02, 0)
+hidden_scale = Vector3(0.55, 0.22, 0.55)
+near = 1.1
+wary = 3.6
+patience = 1.7
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyAnemone53"]
+scale = Vector3(1.02, 1.02, 1.02)
+script = ExtResource("2_piece")
+piece = "anemone"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk16" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.13, -17.78, -48.27)
+rotation = Vector3(0, 5.46, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.26, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.4
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk16"]
+scale = Vector3(0.92, 0.92, 0.92)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk17" type="Node3D" parent="TheShyOnes"]
+position = Vector3(4.98, -12.25, -44.82)
+rotation = Vector3(0, 2.82, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.24, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 1.9
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk17"]
+scale = Vector3(0.86, 0.86, 0.86)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
+
+[node name="ShyWhelk18" type="Node3D" parent="TheShyOnes"]
+position = Vector3(2.41, -17.80, -48.46)
+rotation = Vector3(0, 3.96, 0)
+script = ExtResource("9_shy")
+hidden_offset = Vector3(0, -0.33, 0)
+hidden_scale = Vector3(1, 1, 1)
+near = 1.0
+wary = 3.2
+patience = 2.8
+
+[node name="Body" type="Node3D" parent="TheShyOnes/ShyWhelk18"]
+scale = Vector3(1.18, 1.18, 1.18)
+script = ExtResource("2_piece")
+piece = "whelk"
+solid = false
+in_the_way = false
 
 [node name="TheGreatChain" type="MultiMeshInstance3D" parent="TheChain"]
 cast_shadow = 0

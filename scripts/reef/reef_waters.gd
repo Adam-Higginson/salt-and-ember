@@ -16,11 +16,12 @@ const LOOKS: Array[String] = [
 	"res://data/reef/looks/sunset.tres", "res://data/reef/looks/overcast.tres",
 	"res://data/reef/looks/moonlight.tres", "res://data/reef/looks/unsettled.tres",
 ]
+const LANTERN_FLAME: Shader = preload("res://shaders/lantern_flame.gdshader")
 ## Where each start stands you, and what you look towards.
-const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(17.0, 1.62, 10.6),
+const STANDS: Array[Vector3] = [Vector3(38.2, 1.4, 6.5), Vector3(-19.5, 1.4, 7.6),
 	Vector3(4.2, 9.6, 16.8), Vector3(20.0, -1.0, -14.0), Vector3(22.0, -7.2, -23.0),
 	Vector3(-13.0, -20.0, -72.0)]
-const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(20.0, 0.0, -20.0),
+const FACES: Array[Vector3] = [Vector3(36.0, 0.0, -20.0), Vector3(-18.0, 0.0, -20.0),
 	Vector3(3.2, 0.0, -20.0), Vector3(12.0, -4.0, -34.0), Vector3(10.0, -11.0, -38.0),
 	Vector3(-18.0, -34.0, -100.0)]
 
@@ -174,10 +175,14 @@ func _add_swimming() -> void:
 			optics.hide_when_deep.append(stands)
 	# Smoke and steam are drawn after the water's sheet, and would show through the sea.
 	for smoke: Node in get_node(^"Island").find_children("*", "GPUParticles3D", true, false):
-		optics.hide_when_under.append(smoke)
+		optics.unseen_from_under(smoke as VisualInstance3D)
+	# So are the halos round the village's lamps.
+	for lamp: Node in find_children("*", "MeshInstance3D", true, false):
+		if _is_glow(lamp as MeshInstance3D):
+			optics.unseen_from_under(lamp as VisualInstance3D)
 	# And no rain falls down there.
 	for drops: Node in _storm.weather.find_children("*", "GPUParticles3D", true, false):
-		optics.hide_when_under.append(drops)
+		optics.unseen_from_under(drops as VisualInstance3D)
 	var roof: ReefRoof = ReefRoof.new()
 	roof.name = "Roof"
 	add_child(roof)
@@ -231,3 +236,16 @@ func _ground_under(spot: Vector3) -> float:
 		return spot.y
 	var top: Vector3 = hit.position
 	return top.y
+
+
+# Light laid over the picture, such as a lantern's halo: not one of the reef's own.
+func _is_glow(drawn: MeshInstance3D) -> bool:
+	if drawn.mesh == null or drawn.mesh.get_surface_count() == 0:
+		return false
+	var plain: BaseMaterial3D = drawn.get_active_material(0) as BaseMaterial3D
+	if plain != null:
+		return plain.blend_mode == BaseMaterial3D.BLEND_MODE_ADD
+	var paint: ShaderMaterial = drawn.get_active_material(0) as ShaderMaterial
+	if paint == null or paint.shader == null or paint.shader.resource_path.contains("/reef/"):
+		return false
+	return paint.shader == LANTERN_FLAME or paint.shader.code.contains("blend_add")

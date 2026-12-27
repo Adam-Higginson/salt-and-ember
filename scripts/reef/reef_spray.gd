@@ -173,9 +173,9 @@ func _wade(delta: float) -> void:
 	if _wake <= 0.0:
 		_wake = 0.8
 		optics.ring(feet, 0.3 + minf(wet, 0.8) * 0.5)
-		if pace > 3.0:
+		if pace > 3.0 and wet < 0.6:
 			_throw_up(Vector3(feet.x, swimmer.surface(), feet.z), SeaSplashes.Shape.CROWN,
-					Vector2.ZERO, 0.0, 0.35 + wet * 0.5)
+					Vector2.ZERO, 0.0, 0.3 + wet * 0.3)
 
 
 func _breathe_out(delta: float) -> void:

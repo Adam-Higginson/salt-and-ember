@@ -83,17 +83,17 @@ func _step(words: PackedStringArray) -> void:
 		"wait":
 			await _ticks(int(words[1].to_float() * 60.0))
 		"hold":
-			Input.action_press(words[1])
+			_button(words[1], true)
 		"let":
 			if words[1] == "all":
 				for action: StringName in InputMap.get_actions():
 					Input.action_release(action)
 			else:
-				Input.action_release(words[1])
+				_button(words[1], false)
 		"tap":
-			Input.action_press(words[1])
+			_button(words[1], true)
 			await _ticks(5)
-			Input.action_release(words[1])
+			_button(words[1], false)
 		"look":
 			_aim = Vector3.INF
 			await _look(deg_to_rad(words[1].to_float()), deg_to_rad(words[2].to_float()),
@@ -171,11 +171,39 @@ func _step(words: PackedStringArray) -> void:
 			hero.global_position = Vector3(words[1].to_float(), words[2].to_float(),
 					words[3].to_float())
 			await _ticks(2)
+		"food":
+			# Something to throw, in their hand.
+			hero.toolbar.add(ItemInstance.new(load("res://data/items/%s.tres" % words[1]) as Item))
+			for slot: int in 10:
+				var held: ItemInstance = hero.toolbar.top()
+				if held != null and held.item.throwable:
+					break
+				hero.toolbar.select_next()
+				await _ticks(3)
+		"tally":
+			# How many of the shy ones are out, and what the shoals are doing.
+			var out: int = 0
+			var shy: Array[Node] = get_tree().get_nodes_in_group(ReefShy.GROUP)
+			for node: Node in shy:
+				out += 0 if (node as ReefShy).is_hiding() else 1
+			print("NOTE %s: shy out %d of %d, food on the water %d" % [" ".join(words.slice(1)),
+					out, shy.size(), _reef.life.schools[0].food.size()])
+			for school: ReefSchool in _reef.life.schools:
+				if not school.food.is_empty():
+					print("NOTE   a shoal is %.1f m from it" % school.centre.distance_to(school.food[0]))
 		"note":
 			print("NOTE " + " ".join(words.slice(1)))
 		_:
 			push_error("No such step: " + words[0])
 			_missed += 1
+
+
+# As a button would: some things listen for the event, some ask for the state.
+func _button(action: String, pressed: bool) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 func _blame(part: Rect2i) -> void:

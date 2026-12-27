@@ -387,6 +387,35 @@ patch("ChainGrowth", "coral_ruffle coral_fan coral_tubes", -24, -62, 26, (4.4, 1
       steep=.3)
 
 
+def shy(model, x, z, size, sink, near, wary, squash):
+    """Folds away when you come fast or close, and comes out again when you keep still."""
+    name = named("Shy" + model.title())
+    nodes.append(f'[node name="{name}" type="Node3D" parent="{group.now}"]\n'
+                 f'position = Vector3({x:.2f}, {bed(x, z) - .02:.2f}, {z:.2f})\n'
+                 f'rotation = Vector3(0, {dice.uniform(0, math.tau):.2f}, 0)\n'
+                 f'script = ExtResource("9_shy")\nhidden_offset = Vector3(0, {-sink * size:.2f}, 0)\n'
+                 f'hidden_scale = Vector3{squash}\nnear = {near}\nwary = {wary}\n'
+                 f'patience = {dice.uniform(1.4, 2.8):.1f}\n')
+    nodes.append(f'[node name="Body" type="Node3D" parent="{group.now}/{name}"]\n'
+                 f'scale = Vector3({size}, {size}, {size})\nscript = ExtResource("2_piece")\n'
+                 f'piece = "{model}"\nsolid = false\nin_the_way = false\n')
+
+
+# --- The shy ones: gardens of anemones that shut as you pass and open round you if you wait. -------
+group("TheShyOnes", "Swim through and they fold like a wave. Keep still among them and they open again, "
+      "nearest last. Whelks draw down into the sand.")
+for x, z, many, across in [(33.6, -7.2, 9, 1.7), (24.6, -11, 8, 1.6), (17.8, -11.2, 9, 1.8), (-34.6, -19.4, 12, 2.4),
+                           (-7, -13.4, 8, 1.7), (3.5, -46.5, 7, 1.6)]:
+    for i in range(many):
+        a, r_ = dice.uniform(0, math.tau), across * math.sqrt(dice.uniform(.05, 1))
+        shy("anemone", x + r_ * math.cos(a), z + r_ * math.sin(a), round(float(dice.uniform(.6, 1.25)), 2),
+            .02, 1.1, round(float(dice.uniform(2.6, 4.2)), 1), "(0.55, 0.22, 0.55)")
+    for i in range(3):
+        a = dice.uniform(0, math.tau)
+        shy("whelk", x + across * 1.4 * math.cos(a), z + across * 1.4 * math.sin(a),
+            round(float(dice.uniform(.8, 1.2)), 2), .28, 1.0, 3.2, "(1, 1, 1)")
+
+
 def chain(name, top, bottom, sag, link, extra="", script="7_chain"):
     nodes.append(f'[node name="{name}" type="MultiMeshInstance3D" parent="TheChain"]\n'
                  f'cast_shadow = 0\nscript = ExtResource("{script}")\ntop = Vector3{top}\n'
@@ -404,7 +433,8 @@ head = '[gd_scene format=3]\n\n' + "\n".join(
         ("Script", "scripts/reef/reef_patch.gd", "3_patch"), ("Script", "scripts/reef/reef_lantern.gd", "4_lantern"),
         ("Script", "scripts/reef/reef_stream.gd", "5_stream"), ("Script", "scripts/reef/reef_vent.gd", "6_vent"),
         ("Script", "scripts/reef/reef_chain.gd", "7_chain"),
-        ("Script", "scripts/intro/hanging_chain.gd", "8_hanging")]) + "\n\n"
+        ("Script", "scripts/intro/hanging_chain.gd", "8_hanging"),
+        ("Script", "scripts/reef/reef_shy.gd", "9_shy")]) + "\n\n"
 with open(OUT, "w", encoding="utf-8", newline="\n") as out:
     out.write(head + "\n".join(subs) + '\n[node name="ReefGarden" type="Node3D"]\n'
               'script = ExtResource("1_garden")\n\n' + "\n".join(nodes))

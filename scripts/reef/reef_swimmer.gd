@@ -97,6 +97,7 @@ var _wall_left: float = 0.0
 var _level: float = 0.0
 var _press: float = 0.0
 var _climb: PackedVector3Array = []
+var _held_down: float = 0.0
 var _trail: PackedVector3Array = []
 var _pushed: float = 0.0
 var _dry_for: float = 1.0
@@ -399,6 +400,13 @@ func _on_surface(delta: float) -> void:
 	_bank = lerpf(_bank, 0.0, 1.0 - exp(-5.0 * delta))
 	facing = _ahead()
 	_pose_body(player.global_position)
+	# Held down under a rock or a hull, this isn't the surface at all.
+	_held_down = _held_down + delta if depth() > 1.3 else 0.0
+	if _held_down > 0.4:
+		_held_down = 0.0
+		_under_for = 0.0
+		state = State.UNDER
+		return
 	if not _play_once(delta):
 		if wish.length() <= 0.12:
 			_stroke(&"Reef_Tread", delta, 1.0, 0.45)

@@ -30,6 +30,9 @@ const SKY_SHARES: Array[PackedStringArray] = [["sky_top", "zenith_color"],
 ## Far see-through things (the sea past the reef, the horizon's fog) the lens can't put water in
 ## front of. Well under, there's nothing to be seen of them.
 var hide_when_under: Array[Node] = []
+# By instance id: something here may be freed while it is held.
+var _unseen: Dictionary[int, int] = {}
+var _were_under: bool = false
 
 ## How open the eyes are to the dim: eases as you go down, as real ones do.
 var eyes: float = 1.0
@@ -91,6 +94,7 @@ func _process(delta: float) -> void:
 	_sheet.global_position = eye - camera.global_basis.z * 2.0
 	for far: Node in hide_when_under:
 		(far as Node3D).visible = camera_depth < 0.7
+	_hide_from_under(camera_depth >= 0.7)
 	# One thing a frame, so that going down or coming up never drops one.
 	for high: Node3D in hide_when_deep:
 		var shows: bool = camera_depth < (DEEP - 0.8 if not high.visible else DEEP)
@@ -159,6 +163,22 @@ func refresh() -> void:
 	_dirty = true
 
 
+## Something drawn over the water's sheet, which would show through it from below. It is left
+## out by its layers and not by hiding it, so whoever else shows and hides it still can.
+func unseen_from_under(drawn: VisualInstance3D) -> void:
+	_unseen[drawn.get_instance_id()] = drawn.layers
+
+
+func _hide_from_under(under: bool) -> void:
+	if under == _were_under:
+		return
+	_were_under = under
+	for id: int in _unseen:
+		var drawn: VisualInstance3D = instance_from_id(id) as VisualInstance3D
+		if drawn != null:
+			drawn.layers = 0 if under else _unseen[id]
+
+
 ## The direction to the sun as it is under water: light bends towards straight down.
 static func bent(towards_sun: Vector3) -> Vector3:
 	var flat: Vector3 = towards_sun.slide(Vector3.UP).limit_length(1.0) / 1.333
@@ -175,6 +195,10 @@ func take_splashes(from: Node) -> void:
 		var own: ShaderMaterial = paint.duplicate() as ShaderMaterial
 		drawn.material_override = own
 		_splash_paints[own] = paint
+		# Somebody going in throws lace, not the heavy sheets a storm wave does.
+		if paint.get_shader_parameter(&"erode_noise") != null:
+			own.set_shader_parameter(&"erode_scale", 2.6)
+			own.set_shader_parameter(&"top_first", 1.0)
 	_dirty = true
 
 
