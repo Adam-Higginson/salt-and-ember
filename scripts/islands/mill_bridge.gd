@@ -2,6 +2,9 @@
 extends Node3D
 ## The paper lamps warm up over the last stretch of the island evening.
 
+## Bare grain, peeling paint and moss, told apart by the model.
+const TIMBER: Material = preload("res://assets/placeholder/mill/old_bridge.tres")
+
 var _evening: EveningLight
 var _last_level: float = -1.0
 
@@ -15,7 +18,7 @@ var _last_level: float = -1.0
 
 
 func _ready() -> void:
-	PaintedCrop.paint($Timber as Node3D)
+	PaintedCrop.paint($Timber as Node3D, TIMBER)
 	if Engine.is_editor_hint():
 		set_process(false)
 		return
