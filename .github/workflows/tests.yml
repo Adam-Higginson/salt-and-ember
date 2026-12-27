@@ -66,6 +66,10 @@ jobs:
       - name: Test the live game client
         run: python3 tools/live/test_live.py
 
+      # What may be deleted. The runner has no ffmpeg, so the one real conversion is skipped.
+      - name: Test the tidying rules
+        run: python3 tools/live/test_tidy.py
+
       - name: Test the art link rules
         run: python3 tools/art/test_art.py
 

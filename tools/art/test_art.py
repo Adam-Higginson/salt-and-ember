@@ -236,5 +236,80 @@ class UnshareTest(unittest.TestCase):
             self.assertIn("main checkout", str(refused.exception))
 
 
+class ShareCacheTest(unittest.TestCase):
+    """Only identical files are shared, and never under a running Godot."""
+
+    BIG = b"x" * art.WORTH_SHARING
+
+    def _projects(self, folder, mine, theirs):
+        made = []
+        for name, contents in (("worktree", mine), ("main", theirs)):
+            cache = os.path.join(folder, name, art.CACHE)
+            os.makedirs(cache)
+            for file, data in contents.items():
+                with open(os.path.join(cache, file), "wb") as wrote:
+                    wrote.write(data)
+            made.append(cache)
+        return made
+
+    def _run(self, folder, why=""):
+        said = io.StringIO()
+        with mock.patch.object(art, "PROJECT", os.path.join(folder, "worktree")), \
+                mock.patch.object(art, "main_checkout",
+                                  return_value=os.path.join(folder, "main")), \
+                mock.patch.object(art, "_open_in_godot", return_value=why), \
+                contextlib.redirect_stdout(said):
+            code = art.share_cache(argparse.Namespace(all=False))
+        return code, said.getvalue()
+
+    def test_an_identical_file_becomes_one_piece_of_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mine, theirs = self._projects(folder, {"a.ctex": self.BIG}, {"a.ctex": self.BIG})
+            self.assertEqual(self._run(folder)[0], 0)
+            self.assertTrue(os.path.samefile(os.path.join(mine, "a.ctex"),
+                                             os.path.join(theirs, "a.ctex")))
+            self.assertEqual(os.listdir(mine), ["a.ctex"])
+
+    def test_a_file_that_differs_is_kept_even_at_the_same_size(self):
+        with tempfile.TemporaryDirectory() as folder:
+            other = self.BIG[:-1] + b"y"
+            mine, theirs = self._projects(folder, {"a.ctex": other}, {"a.ctex": self.BIG})
+            self._run(folder)
+            with open(os.path.join(mine, "a.ctex"), "rb") as kept:
+                self.assertEqual(kept.read(), other)
+            with open(os.path.join(theirs, "a.ctex"), "rb") as kept:
+                self.assertEqual(kept.read(), self.BIG)
+            self.assertEqual(os.listdir(mine), ["a.ctex"])
+
+    def test_a_project_godot_has_open_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mine, theirs = self._projects(folder, {"a.ctex": self.BIG}, {"a.ctex": self.BIG})
+            code, said = self._run(folder, "Godot has it open (process 1)")
+            self.assertEqual(code, 1)
+            self.assertIn("SKIPPED", said)
+            self.assertFalse(os.path.samefile(os.path.join(mine, "a.ctex"),
+                                              os.path.join(theirs, "a.ctex")))
+
+    def test_godot_is_matched_to_the_project_it_works_in(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                tempfile.TemporaryDirectory() as elsewhere, \
+                mock.patch.object(art, "_godot_ids", return_value=[7]):
+            with mock.patch.object(art, "_working_folder", return_value=folder):
+                self.assertIn("open", art._open_in_godot(folder))
+            with mock.patch.object(art, "_working_folder", return_value=elsewhere):
+                self.assertEqual(art._open_in_godot(folder), "")
+
+    def test_a_godot_that_cannot_be_read_counts_as_open(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(art, "_godot_ids", return_value=[7]), \
+                mock.patch.object(art, "_working_folder", return_value=""):
+            self.assertIn("couldn't tell", art._open_in_godot(folder))
+
+    def test_the_working_folder_of_a_real_process_can_be_read(self):
+        self.assertEqual(
+            os.path.normcase(os.path.realpath(art._working_folder(os.getpid()))),
+            os.path.normcase(os.path.realpath(os.getcwd())))
+
+
 if __name__ == "__main__":
     unittest.main()
