@@ -1,5 +1,5 @@
 """Otter Nell's own cardigan: human Nell's, stitch for stitch, in a rust that has been
-washed a few hundred times, and cut finer because the camera comes closer to her."""
+washed a few hundred times, and painted finer because the camera comes closer to her."""
 import numpy as np
 
 import wardrobe as W
@@ -31,12 +31,15 @@ def under(p, n):
 
 def build():
     W.cardigan_paint, W.under_cardigan = paint, under
-    W.light = lambda o, count, *rest: light(o, {17000: 30000, 2600: 3400, 900: 1400}.get(count, count), *rest)
+    # The wool keeps human Nell's count: any finer and thinning folds slivers over, dark slits in it.
+    W.light = lambda o, count, *rest: light(o, {2600: 3400, 900: 1400}.get(count, count), *rest)
     W.bake = lambda highs, low, name, wide, **how: bake(highs, low, "otter_cardigan", 3072, **how)
     made = W.cardigan_top()
     # Under the arms the shirt is well inside, or a swinging arm pushes it through the wool.
+    # Only there: lower down it has to stay right behind the cardigan's edge.
     for v in made.data.vertices:
         x, y, z = abs(v.co.x), v.co.y, v.co.z
         if x > 0.070 and y < 0.03 and float(W.shirt_plain(np.array(v.co, dtype=np.float32)[None], False)[0]) < 0.004:
-            v.co.y += 0.022 * float(smooth(0.070, 0.095, x)) * float(smooth(1.26, 1.21, z))
-            v.co.x *= 1 - 0.14 * float(smooth(0.080, 0.100, x)) * float(smooth(1.26, 1.21, z))
+            high = float(smooth(1.26, 1.21, z)) * float(smooth(1.07, 1.14, z))
+            v.co.y += 0.022 * float(smooth(0.070, 0.095, x)) * high
+            v.co.x *= 1 - 0.14 * float(smooth(0.080, 0.100, x)) * high
