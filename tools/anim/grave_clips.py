@@ -286,8 +286,8 @@ def solve(pose):
     return way, Vector(pose["hips"])
 
 
-def bend_toes(way, hips):
-    """Lays the toes flat where the ball of the foot is on the floor with the heel up."""
+def bend_toes(way, hips, much=1.0):
+    """Lays the toes flat, or part of the way, where the ball of the foot is on the floor with the heel up."""
     middle = Vector(BONES["Hips"][1])
     for side in ("Left", "Right"):
         at = middle + hips + way["Hips"] @ (Vector(BONES[side + "UpLeg"][1]) - middle)
@@ -296,16 +296,17 @@ def bend_toes(way, hips):
         toes = Vector(BONES[side + "ToeBase"][2]) - Vector(BONES[side + "ToeBase"][1])
         now = way[side + "Foot"] @ toes
         flat = Vector((now.x, now.y, 0.0))
-        down = min(1.0, max(0.0, (0.20 - at.z) / 0.14))
+        down = much * min(1.0, max(0.0, (0.20 - at.z) / 0.14))
         if now.z < 0 and flat.length > 0.01 and down > 0:
             level = Quaternion().slerp(now.rotation_difference(flat), down)
             way[side + "ToeBase"] = level @ way[side + "Foot"]
 
 
 def key(rig, frame, pose, settled=False):
+    """Settled, the toes lie on the floor: wholly if it is True, and as much as it says if it is a number."""
     way, hips = solve(pose)
     if settled:
-        bend_toes(way, hips)
+        bend_toes(way, hips, float(settled))
     bones = rig.data.bones
     for name in ORDER:
         bone = rig.pose.bones[name]

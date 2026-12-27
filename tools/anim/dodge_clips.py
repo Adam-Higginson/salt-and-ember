@@ -118,9 +118,11 @@ FLIP = dict(
     toe_R=[(0, 8), (.18, 44), (.5, 30), (.8, 14), (1, 0)],
     # How high the hips are carried in the clip, above where they stand.
     lift=[(0, -.14), (.16, .02), (.4, .05), (.7, .04), (1, -.08)],
-    up=[(0, 0), (.15, 1), (.3, 0)],
-    hold=[(.2, 0), (.38, 1), (.58, 1), (.74, 0)],
-    open=[(.6, 0), (.8, 1), (1, .7)],
+    # Which way the arms point, in degrees above straight ahead: one swing up and over on to the shins, and off
+    # them again. Letting go of the swing halfway drops them behind the back for a frame.
+    arc=[(0, -84), (.19, 52), (.36, -30), (.6, -34), (.8, -40), (1, -60)],
+    hold=[(.26, 0), (.42, 1), (.56, 1), (.8, 0)],
+    open=[(.66, 0), (.9, 1), (1, .8)],
     knife=[(0, 1), (.14, 0), (.7, 0), (.95, 1)],
 )
 
@@ -169,6 +171,11 @@ def leap(body, said, t, air=(LEAVES, LANDS)):
         shoulder = pose.at[arm[0]][0].copy()
         if say.get("up", 0) > 0:
             pose.limb(*arm, shoulder + chest @ Vector((way * (.10 if side == "Left" else .30), .34 if side == "Left" else .16, .20)), chest @ Vector((way, 0, .3)), say["up"])
+        if "arc" in say:
+            at, sure = math.radians(say["arc"]), 1.0 if side == "Left" else 1.0 - say["knife"]
+            reach = Vector((way * (.10 if side == "Left" else .18), .34 * math.sin(at), .34 * math.cos(at)))
+            pose.limb(*arm, shoulder + chest @ reach,
+                      chest @ Vector((way, 0, .3)).lerp(Vector((way * .5, -.2, -1)), .5 - .5 * math.sin(at)), sure)
         if say.get("hold", 0) > 0:
             shin(pose, side, way, face, say["hold"])
         if say.get("open", 0) > 0:

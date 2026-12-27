@@ -74,6 +74,8 @@ FLAT, BACK_KNUCKLE, BACK_MIDDLE = 15.0, 40.0, 12.0
 POINTED, FLEXED = 25.0, 115.0
 SUNK = 0.02
 OFF_THE_GROUND = 0.25  # metres
+# A flat foot held still this far (metres) above where it stands, for this long (seconds), is standing on nothing.
+HOVERS, HOVERS_FOR, HOVERS_STILL = 0.03, 0.35, 0.003
 
 # Set on 25 December 2026 against Sword_Idle's fist, a good one on the twins' own hands (7%, 0.24,
 # 1.11), and Drink_Flask's, which Adam sent back (24%, 0.01, 1.55). The thumb's skin past its own
@@ -416,6 +418,17 @@ def feet(clip):
             out.append(note("warn", "sinks", "The %s toes go %.0f cm through the floor at %.2f s" % (
                 low, (ground - toes[i, 1]) * 100, clip.seconds(i)), "Keep the ball of the foot down and bend the toes.",
                 clip.seconds(i), side + "Toes"))
+        # Both ends of the foot up by as much, and neither going anywhere: a step would be moving.
+        # Counted from the first pose, so a clip that starts on a stool or a rung is not asked.
+        up = np.minimum(ankle[:, 1] - ankle[0, 1], toes[:, 1] - toes[0, 1])
+        level = abs((ankle - toes)[:, 1] - (ankle - toes)[0, 1]) < 0.02
+        still = np.append(np.linalg.norm(np.diff(ankle, axis=0), axis=1) < HOVERS_STILL * 30 / clip.fps, True)
+        held = max(stretches((up > HOVERS) & level & still), key=lambda s: s[1], default=(0, 0))
+        if held[1] / clip.fps >= HOVERS_FOR:
+            out.append(note("warn", "hovers", "The %s foot hangs %.0f cm off the floor for %.1f s, from %.2f s" % (
+                low, np.median(up[held[0]:sum(held)]) * 100, held[1] / clip.fps, clip.seconds(held[0])),
+                "Unless it stands on something. A clip made for other legs does this: see tools/anim/react/plant_clips.py.",
+                clip.seconds(held[0]), side + "Foot"))
         # Rolling off the ball of the foot bends the toes; a stiff boot tips on its point.
         raised = ankle[:, 1] - ankle[:, 1].min() > 0.05
         rolling = raised & (toes[:, 1] - toes[:, 1].min() < 0.015)
