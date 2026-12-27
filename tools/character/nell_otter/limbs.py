@@ -113,6 +113,22 @@ def linen(p):
     return smooth(neckline + 0.002, neckline - 0.002, z) * (x < 0.3)
 
 
+def covered(p):
+    """1 on the front of her chest beside the open neck, where every outfit covers her."""
+    x, z = np.abs(p[..., 0]), p[..., 2]
+    return smooth(0.066, 0.088, x) * smooth(0.215, 0.180, x) * smooth(1.06, 1.11, z) * smooth(1.292, 1.262, z) * smooth(0.02, -0.02, p[..., 1])
+
+
+def shaded(shift):
+    """Her body under her clothes, dark as the inside of a fold where no outfit shows it,
+    so what a deep crease uncovers is only shadow."""
+    def paint(p, n):
+        x, z = np.abs(p[..., 0]), p[..., 2]
+        hidden = smooth(0.082, 0.096, x) * smooth(0.235, 0.215, x) * smooth(0.96, 1.00, z) * smooth(1.272, 1.255, z)
+        return mix(shift(p, n), rgb("4a1d15"), hidden)
+    return paint
+
+
 def grow(obj, name, size):
     """Bakes where each bit of the picture lies on her, and combs the fur there."""
     only(obj)
@@ -145,7 +161,7 @@ def grow(obj, name, size):
     bare = np.maximum(pads(p, n), claw_at(p))
     x = np.abs(p[..., 0])
     long = 0.62 + 0.25 * chest(p) * smooth(1.18, 1.27, p[..., 2]) - 0.34 * smooth(0.575, 0.640, x) - 0.12 * smooth(0.700, 0.740, x)
-    long = long * (1 - bare) * (1 - linen(p)) * (np.linalg.norm(p, axis=-1) > 0.1)
+    long = long * (1 - bare) * (1 - linen(p)) * (1 - covered(p)) * (np.linalg.norm(p, axis=-1) > 0.1)
     # Thin where the palm begins, so the edge of a pad isn't ragged.
     long = long * (1 - 0.7 * smooth(0.0, -0.6, n[..., 2]) * smooth(0.62, 0.65, x))
     H.maps(name, p, n, np.ones(p.shape[:2]), lambda _: long, strokes_all, lambda q, s, l: 0.00025 * s, flow, whole=True, bare_of=0.45 * bare)
@@ -159,7 +175,11 @@ def build():
     # Her clothes' insides expect the shift; fur takes the place of skin.
     B.hand = hand
     B.skin = fur
+    B.shift = shaded(B.shift)
     made = B.build()
     made.data.materials[0].name = "Fur body"
+    # Leaning or reaching creases her clothes at the armpit, and her chest came out through them.
+    for v in made.data.vertices:
+        v.co.y += 0.024 * float(covered(np.array(v.co)))
     grow(made, "otter_body", 1024 if H.WIDE < 2048 else 2048)
     return made

@@ -20,8 +20,17 @@ def paint(p, n):
     return mix(c, rgb("431a14"), smooth(-0.004, -0.007, W.cardigan_plain(p)) * 0.6)
 
 
+def under(p, n):
+    """The shirt, but her own rust where the cardigan covers it, right up to the shoulder:
+    leaning or reaching creases the wool at the armpit, and cream would show through."""
+    e, _ = W.edge_of(p)
+    covered = np.maximum(smooth(0.000, 0.003, e) * (p[..., 2] < 1.262), smooth(0.098, 0.108, np.abs(p[..., 0])))
+    wool = rgb("6b2a1f") * (0.94 + 0.12 * noise(p, 400))[..., None]
+    return mix(W.shirt_paint(p, n), wool, covered)
+
+
 def build():
-    W.cardigan_paint = paint
+    W.cardigan_paint, W.under_cardigan = paint, under
     W.light = lambda o, count, *rest: light(o, {17000: 30000, 2600: 3400, 900: 1400}.get(count, count), *rest)
     W.bake = lambda highs, low, name, wide, **how: bake(highs, low, "otter_cardigan", 3072, **how)
     made = W.cardigan_top()
