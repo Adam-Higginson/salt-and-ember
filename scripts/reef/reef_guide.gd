@@ -7,7 +7,9 @@ extends Node
 enum Lesson { NONE, DIVE, RISE, KICK }
 
 const FLOATS_FIRST: float = 2.0
-const SHOWN_SECONDS: float = 9.0
+const SHOWN_SECONDS: float = 6.0
+## Holding the button this long under water is knowing it.
+const HELD: float = 0.6
 ## How soon after one lesson the next may come, in seconds.
 const BETWEEN: float = 6.0
 const TIMES: int = 3
@@ -22,6 +24,7 @@ var _shown: float = 0.0
 var _waited: float = 0.0
 var _rest: float = 0.0
 var _clear: float = 1.0
+var _rising: float = 0.0
 
 
 func _ready() -> void:
@@ -56,6 +59,9 @@ func step(delta: float) -> void:
 		_shown = 0.0
 	if swimmer.is_under() and swimmer.flow.length() > swimmer.feel.swim_speed * 1.3:
 		_learn(Lesson.KICK)
+	_rising = _rising + delta if swimmer.is_under() and Input.is_action_pressed(&"jump") else 0.0
+	if _rising > HELD:
+		_learn(Lesson.RISE)
 
 
 func hud_hint() -> String:
