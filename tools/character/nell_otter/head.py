@@ -18,7 +18,20 @@ from shapes import chain, ellipsoid, fbm, join, limb, mix, noise, picture, rgb, 
 _spec = importlib.util.spec_from_file_location("human_head", os.path.join(HERE, "..", "nell", "head.py"))
 human = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(human)
-world, local, surface, flat_at, ray, aim = human.world, human.local, human.surface, human.flat_at, human.ray, human.aim
+BIGGER, FROM = 1.12, np.array([0.0, -10.0, -115.0])  # her head beside human Nell's, grown from the nape
+human_world, human_local = human.world, human.local
+
+
+def world(p):
+    return human_world(FROM + (np.asarray(p, dtype=np.float64) - FROM) * BIGGER)
+
+
+def local(p):
+    return FROM + (human_local(p) - FROM) / BIGGER
+
+
+human.world, human.local = world, local
+surface, flat_at, ray, aim = human.surface, human.flat_at, human.ray, human.aim
 
 EYE = (36.0, 51.5, 0.0)
 BALL, LID = 19.0, 20.4
@@ -136,6 +149,8 @@ def length(p):
     eye, _ = eye_at(q)
     long = long * (0.10 + 0.90 * smooth(1.0, 17, np.where(f > 25, eye, 99)))
     lip = np.exp(-((z - mouth_z(x)) / 2.6) ** 2) * smooth(MOUTH_HALF + 5, MOUTH_HALF - 3, x) * smooth(30, 48, f)
+    # Shorter and shorter at the foot of her neck, to lie down into her chest.
+    long = long * (0.12 + 0.88 * smooth(-120, -104, z))
     return np.clip(long * (1 - 0.92 * lip) * (1 - leather(q)), 0, 1)
 
 
@@ -170,8 +185,10 @@ def coat(p, ao=None):
     # Warm lids and under-eyes, where the fur is thinnest.
     c = mix(c, rgb("a5694a"), 0.62 * spot(40, 10, 20, 9) + 0.42 * spot(43, -13, 19, 7))
     # Cream underneath, frosting over the muzzle, and silver where the years show first.
-    under = smooth(-42, -66, z + 0.10 * x) * smooth(74, 40, x) * smooth(-25, 5, f)
-    c = mix(c, rgb("d8bda0"), 0.90 * under)
+    # Under her chin the cream narrows to a fawn throat, with chestnut coming round the sides.
+    low = smooth(-84, -122, z)
+    under = smooth(-42, -66, z + 0.10 * x) * smooth(74 - 26 * low, 40 - 34 * low, x) * smooth(-25, 5, f)
+    c = mix(c, mix(np.broadcast_to(rgb("d8bda0"), p.shape), rgb("b08d70"), low), 0.90 * under)
     c = mix(c, rgb("ead9c4"), 0.75 * np.exp(-(x / 30) ** 2 - ((z + 74) / 12) ** 2) * face)
     c = mix(c, rgb("b59883"), 0.62 * np.exp(-((x - 66) / 20) ** 2 - ((z + 34) / 24) ** 2) * smooth(-10, 30, f))
     pad = smooth(1.28, 0.70, np.sqrt(((x - 20) / 31) ** 2 + ((z + 37) / 17) ** 2)) * smooth(44, 60, f)
@@ -238,14 +255,14 @@ def relief(p, stroke, long):
     return h * (1 - pad) + pad * (0.20 * noise(p, 0.75) + 0.12 * noise(p, 1.5, 3))
 
 
-def maps(name, p, n, shade, long_of, stroke_of, relief_of, flow_of=None, bare=0):
+def maps(name, p, n, shade, long_of, stroke_of, relief_of, flow_of=None, bare=0, whole=False, bare_of=None):
     """Writes the two pictures the fur is grown from, beside the colour. NAME_coat: which way it
     is combed (red, green), how long it is, and how high each brushed lock stands. NAME_form:
     the surface's own small shapes, how much is shaded, and how smooth it is."""
     flow_of = flow_of or flow
     tu, tv = np.gradient(p, axis=1), np.gradient(p, axis=0)
-    lu, lv = (np.maximum(np.linalg.norm(t, axis=-1), 1e-4) for t in (tu, tv))
-    rows = [slice(r, r + 256) for r in range(0, p.shape[0], 256)]
+    lu, lv = (np.maximum(np.linalg.norm(t, axis=-1), 1e-7 if whole else 1e-4) for t in (tu, tv))
+    rows = [slice(None)] if whole else [slice(r, r + 256) for r in range(0, p.shape[0], 256)]
     stroke = np.concatenate([stroke_of(p[r]) for r in rows])
     long = np.concatenate([long_of(p[r]) for r in rows])
     comb = np.concatenate([flow_of(p[r], n[r]) for r in rows])
@@ -258,7 +275,7 @@ def maps(name, p, n, shade, long_of, stroke_of, relief_of, flow_of=None, bare=0)
     up = 1 / np.sqrt(1 + su * su + sv * sv)
     q = p.copy()
     q[..., 0] = np.abs(q[..., 0])
-    write(name + "_form", np.stack([-su * up * 0.5 + 0.5, -sv * up * 0.5 + 0.5, np.clip(np.where(np.arange(len(p))[:, None] < bare, 1, shade), 0, 1), np.where(np.arange(len(p))[:, None] < bare, 0, leather(q))], -1))
+    write(name + "_form", np.stack([-su * up * 0.5 + 0.5, -sv * up * 0.5 + 0.5, np.clip(np.where(np.arange(len(p))[:, None] < bare, 1, shade), 0, 1), np.where(np.arange(len(p))[:, None] < bare, 0, leather(q) if bare_of is None else bare_of)], -1))
 
 
 def write(name, c):

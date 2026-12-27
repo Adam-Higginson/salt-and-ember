@@ -14,12 +14,12 @@ import bpy
 
 MID = np.array([0.0, -20.0, -5.0])
 SIDE = 360.0
-KNOT_AT = 163.0
+KNOT_AT = 156.0
 #       azimuth, how far down from the crown the hem lies, in degrees
-HEM = ((0, 58.5), (22, 60), (42, 65.5), (58, 73), (72, 77), (90, 77), (104, 84), (120, 104), (140, 124), (163, 131), (180, 131))
+HEM = ((0, 58.5), (22, 60), (42, 65.5), (58, 73), (72, 77), (90, 77), (104, 84), (120, 104), (140, 125), (156, 131), (180, 131))
 TAILS = (  # bones run root to tip along each
-    dict(long=74.0, wide=14.5, way=(0.86, -0.16, -0.48), hang=17.0, at=(148.0, 24.0), twist=0.35),
-    dict(long=62.0, wide=12.5, way=(0.42, -0.20, -0.88), hang=5.0, at=(-148.0, 24.0), twist=-0.45))
+    dict(long=88.0, wide=16.0, way=(0.84, -0.50, 0.02), hang=56.0, at=(148.0, 24.0), twist=0.35),
+    dict(long=74.0, wide=14.0, way=(0.52, -0.82, -0.12), hang=54.0, at=(-148.0, 24.0), twist=-0.45))
 PATCH = np.array([155.0, -215.0])
 JOINTS = 4
 
@@ -94,7 +94,7 @@ def tail_half(t, w):
     return w["wide"] * np.maximum(0.27 + 0.73 * smooth(0.0, 0.50, t), 0) * (1 - np.clip((t - 0.58) / 0.42, 0, 1) ** 1.25) + 0.25
 
 
-KNOT = MID + way_of(KNOT_AT, 129.0) * (float(reach(way_of(KNOT_AT, 129.0)[None])[0]) + 8.5)
+KNOT = MID + way_of(KNOT_AT, 129.0) * (float(reach(way_of(KNOT_AT, 129.0)[None])[0]) + 10.0)
 
 
 def drape(rows_of, cols):

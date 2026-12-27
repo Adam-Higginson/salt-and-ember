@@ -66,6 +66,9 @@ const SHIN_BONES: PackedStringArray = ["LeftLeg", "RightLeg", "LeftLowerLeg", "R
 	set(value):
 		closed_top = value
 		emit_changed()
+## What a character's swinging hair or scarf rests on while this is worn (a raincoat's
+## hood), besides their own [member CharacterParts.hair_rests_on], and said the same way.
+@export var hair_rests_on: Dictionary[StringName, Vector4] = {}
 ## The part of the body the top covers whatever bones it hangs off, as a box
 ## round the body standing in its T-pose, in the model's own metres. For a
 ## sculpted body whose clothes hang off the wrong bones (Nell's cardigan is

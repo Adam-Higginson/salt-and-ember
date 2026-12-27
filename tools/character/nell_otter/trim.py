@@ -24,7 +24,7 @@ def ear(p):
 
 
 def ears():
-    o = solid(lambda p: ear(H.local(p).astype(np.float32)) / 1000, (-.108, -.022, 1.38), (.108, .022, 1.43), .0011, "Ears")
+    o = solid(lambda p: ear(H.local(p).astype(np.float32)) / 1000, (-.122, -.028, 1.38), (.122, .028, 1.456), .0011, "Ears")
     only(o)
     m = o.modifiers.new("thin", "DECIMATE")
     m.ratio = 2600 / (2 * len(o.data.polygons))
@@ -93,8 +93,8 @@ def whiskers():
             f = H.surface(*H.aim(np.array([ax, 80.0 - 0.3 * ax, az])))
             roots.append(f * [s, 1, 1])
             rise = (az + 37) * 0.060 + rng.uniform(-0.07, 0.07)
-            long = (48 + 30 * smooth(22, 42, ax)) * rng.uniform(0.80, 1.12)
-            runs.append((s, rise, long, rng.uniform(16, 27), rng.uniform(0.02, 0.22)))
+            long = (44 + 22 * smooth(22, 42, ax)) * rng.uniform(0.82, 1.10) * (1 - 0.40 * smooth(-37, -45, az))
+            runs.append((s, rise, long, rng.uniform(12, 19), rng.uniform(0.10, 0.30)))
     # And two fine ones over each brow.
     for s in (1, -1):
         for ax, az, long in ((21, 24, 24), (25, 27, 19)):

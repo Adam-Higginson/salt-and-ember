@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FurredStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/art/furred_style.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/head_coat.png" id="head_coat"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/head_form.png" id="head_form"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/ears_coat.png" id="ears_coat"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/ears_form.png" id="ears_form"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/body_coat.png" id="body_coat"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/body_form.png" id="body_form"]
+[ext_resource type="Texture2D" path="res://assets/third_party/characters/nell_otter/scarf_form.png" id="scarf_form"]
+
+[resource]
+script = ExtResource("1")
+outline = false
+brush_strength = 0.22
+brush_scale = 22.0
+brush_stretch = 4.0
+maps = Dictionary[StringName, Texture2D]({
+&"head_coat": ExtResource("head_coat"),
+&"head_form": ExtResource("head_form"),
+&"ears_coat": ExtResource("ears_coat"),
+&"ears_form": ExtResource("ears_form"),
+&"body_coat": ExtResource("body_coat"),
+&"body_form": ExtResource("body_form"),
+&"scarf_form": ExtResource("scarf_form")
+})

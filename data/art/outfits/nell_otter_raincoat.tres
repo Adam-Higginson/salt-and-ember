@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CharacterOutfit" format=3]
+
+[ext_resource type="Script" path="res://scripts/art/character_outfit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Yellow raincoat"
+top = "res://assets/third_party/characters/nell_rebuilt/raincoat.glb"
+legs = "res://assets/third_party/characters/nell_rebuilt/trousers.glb"
+feet = "res://assets/third_party/characters/nell_rebuilt/boots.glb"
+long_sleeves = true
+covered_box = AABB(-0.32, 0.5, -0.35, 0.64, 0.66, 0.7)
+hair_rests_on = Dictionary[StringName, Vector4]({
+&"spine_03": Vector4(0, 1.235, -0.145, 0.105)
+})
