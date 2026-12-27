@@ -7,7 +7,8 @@
 A shared clip bends everybody's legs by the same angles. On a body whose thighs and shins are other lengths
 the hips and the feet then disagree, and the feet hang in the air: Bea's were 8 cm up for a whole second. This
 takes the shared clip and what that one person really plays (POSES.json), and turns only the legs,
-so each foot stays where it stood or steps where react_clips.py says. The rest is untouched.
+so each foot stays where it stood or steps where react_clips.py says. The rest is untouched, but for a wrist
+that bends further than a wrist does and an arm that twitches as the clip ends (`arms`).
 
 A step here goes up, across and down again: in the shared clips a foot was still crossing as it landed.
 """
@@ -36,6 +37,11 @@ QUICK = .24
 STRAIGHT = .998
 # The sharpest an ankle folds, in degrees between the shin and the foot, before the heel comes up; and how far it does.
 FOLDS, HEEL = 74, 40
+ARMS = {side: (side + "UpperArm", side + "LowerArm", side + "Hand") for side in ("Left", "Right")}
+# Where a wrist starts to stiffen, and the most it ever bends, in degrees.
+STIFFENS, WRIST = 58, 70
+# The end of a clip is smoothed over this many seconds, each frame with those within SMOOTH frames of it.
+SETTLES, SMOOTH = .4, 4
 
 
 def steps(track, side):
@@ -99,6 +105,41 @@ def planted(pose, start, away):
     return turns, short
 
 
+def local(pose, joint, above):
+    return Quaternion(pose[above][3:]).normalized().inverted() @ Quaternion(pose[joint][3:]).normalized()
+
+
+def arms(frames, at):
+    """The turn each arm joint needs in its own frame."""
+    pose, last, turns = frames[at], len(frames) - 1, {}
+    much = ease(min(max((at - (last - SETTLES * R.FPS)) / 4, 0), 1))
+    for side, chain in ARMS.items():
+        world = Quaternion(pose[side + "Shoulder"][3:]).normalized()
+        for joint, above in zip(chain, (side + "Shoulder",) + chain):
+            was = local(pose, joint, above)
+            total = Quaternion((0, 0, 0, 0))
+            # Fewer neighbours near the end, so the last frame stays the one it was.
+            reach = min(SMOOTH, last - at)
+            for step in range(-reach, reach + 1):
+                near = local(frames[max(at + step, 0)], joint, above)
+                total += (near if near.dot(was) >= 0 else -near) * (reach + 1 - abs(step))
+            now = was.slerp(total.normalized(), much)
+            # Some hands are one piece, with no knuckle to measure the bend by.
+            if joint.endswith("Hand") and side + "MiddleProximal" in pose:
+                along = Vector(pose[joint][:3]) - Vector(pose[above][:3])
+                along = world @ (Quaternion(pose[above][3:]).normalized().inverted() @ along)
+                palm = Vector(pose[side + "MiddleProximal"][:3]) - Vector(pose[joint][:3])
+                palm = world @ now @ (Quaternion(pose[joint][3:]).normalized().inverted() @ palm)
+                bend = math.degrees(along.angle(palm))
+                if bend > STIFFENS:
+                    kept = STIFFENS + (WRIST - STIFFENS) * math.tanh((bend - STIFFENS) / (WRIST - STIFFENS))
+                    back = Quaternion(palm.cross(along).normalized(), math.radians(bend - kept))
+                    now = world.inverted() @ back @ world @ now
+            turns[joint] = was.inverted() @ now
+            world = world @ now
+    return turns
+
+
 def plant(said, clip, style, source, out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -136,6 +177,11 @@ def plant(said, clip, style, source, out):
                 bone = rig.pose.bones[name + end]
                 new.append((name + end, frame, bone.matrix_basis.to_quaternion() @ (axes @ more @ axes.inverted())))
                 above, was_above = now, was
+        for joint, more in arms(frames, min(frame, len(frames) - 1)).items():
+            name = {"UpperArm": "upperarm", "LowerArm": "lowerarm", "Hand": "hand"}[joint.replace("Left", "").replace("Right", "")]
+            name += "_l" if joint.startswith("Left") else "_r"
+            axes = bones[name].matrix_local.to_quaternion().inverted() @ STAND @ turn_of[joint]
+            new.append((name, frame, rig.pose.bones[name].matrix_basis.to_quaternion() @ (axes @ more @ axes.inverted())))
     before = {}
     for name, frame, turn in new:
         if name in before and before[name].dot(turn) < 0:

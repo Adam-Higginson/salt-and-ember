@@ -61,6 +61,8 @@ FROZEN = 0.4
 MOVING, REST = 6.0, 0.5
 # Left and right this alike, frame for frame, are copies.
 TWINNED = 0.985
+# The furthest (degrees) a limb swings in one frame outside a blow.
+WHIP = 90
 # How far (degrees) a wrist bends from the line of the forearm before it looks broken.
 WRIST = 80.0
 # Planted feet: how near the clip's lowest (metres), and how far from where they were put down.
@@ -152,6 +154,27 @@ def jumps(clip):
             bone, size, clip.seconds(i), i, ", with " + ", ".join(others[:3]) if others else ""),
             "Usually an IK knee or elbow flipping, a key too few, or a pose taken from another clip. "
             "Look at the frames: motion.py strip.", clip.seconds(i), bone))
+    return out
+
+
+def whips(clip):
+    """A limb thrown right round in a frame. `jumps` lets it by when the frames beside it are fast too."""
+    out = []
+    for side in SIDES:
+        for limb, end in (("UpperArm", "LowerArm"), ("LowerArm", "Hand"), ("UpperLeg", "LowerLeg"), ("LowerLeg", "Foot")):
+            if side + limb not in clip.index or side + end not in clip.index or len(clip.at) < 2:
+                continue
+            way = clip.at[:, clip.index[side + end]] - clip.at[:, clip.index[side + limb]]
+            size = np.linalg.norm(way, axis=1)
+            swing = np.degrees(np.arccos((np.sum(way[1:] * way[:-1], axis=1)
+                                          / np.maximum(size[1:] * size[:-1], 1e-9)).clip(-1, 1)))
+            swing[np.minimum(size[1:], size[:-1]) < 1e-6] = 0
+            i = int(swing.argmax())
+            if swing[i] > WHIP:
+                out.append(note("warn", "whip", "%s swings %.0f degrees in one frame, at %.2f s" % (
+                    side + limb, swing[i], clip.seconds(i)),
+                    "Right in a sword cut. Elsewhere the arm has let go of one goal before it takes the next: "
+                    "fold it straight across (CROSSES in drink_clips.py).", clip.seconds(i), side + limb))
     return out
 
 
@@ -467,7 +490,7 @@ def stalls(clip):
 
 def judge(clip):
     out = []
-    for check in (jumps, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam, stalls):
+    for check in (jumps, whips, jitter, frozen, machine_starts, together, twinned, slides, wrists, hands, skin, feet, seam, stalls):
         out += check(clip)
     return out
 

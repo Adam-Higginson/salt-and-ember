@@ -72,6 +72,9 @@ HOP = dict(
     knife=[(0, 1), (1, 1)],
 )
 LEAVES, LANDS = .18, .82
+# From the ground to the shins the roll's arms fold straight across, in this long. Let go of the one before
+# taking hold of the other, and they whip round past the ears in a single frame.
+FOLDS = (.18, .54)
 UP = dict(
     pitch=[(0, 6), (.14, 0), (.5, 5), (1, 9)],
     bend=[(0, 10), (.14, -4), (.5, 12), (.8, 8), (1, 14)],
@@ -212,6 +215,22 @@ def shin(pose, side, way, face, share):
 
 def ball(body, t):
     """The roll."""
+    pose = tumble(body, t)
+    if FOLDS[0] < t < FOLDS[1]:
+        ends = [tumble(body, at) for at in FOLDS]
+        u = O.ease((t - FOLDS[0]) / (FOLDS[1] - FOLDS[0]))
+        for side in ("Left", "Right"):
+            for n in (side + "Shoulder", side + "UpperArm", side + "LowerArm", side + "Hand"):
+                a, b = (body.local(end.at, n)[1] for end in ends)
+                if a.dot(b) < 0:
+                    b.negate()
+                pose.set_turn(n, pose.at[body.parent[n]][1] @ a.slerp(b, u))
+        settle(pose)
+    return pose
+
+
+def tumble(body, t):
+    """The roll, but for how its arms get from the ground to the shins."""
     say = {k: O.curve(v, t) for k, v in SAY.items()}
     pose, face = shape(body, say)
     settle(pose)

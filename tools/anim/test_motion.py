@@ -54,6 +54,15 @@ class Glitches(unittest.TestCase):
         path = np.cumsum([0] * 20 + [10, 28, 45, 28, 10] + [0] * 40)
         self.assertNotIn("jump", kinds(clip({"RightUpperArm": lambda f: path[f]})))
 
+    def test_an_arm_thrown_right_round_among_fast_frames_is_a_whip(self):
+        def swung(steps):
+            turn = np.radians(np.cumsum([0] * 20 + steps + [0] * (40 - len(steps))))
+            at = np.zeros((60, len(BONES), 3))
+            at[:, BONES.index("RightHand")] = np.stack([np.sin(turn), np.cos(turn), 0 * turn], axis=1) * .25
+            return [n["bone"] for n in M.whips(clip({}, at=at))]
+        self.assertEqual(swung([60, 120, 60]), ["RightLowerArm"])
+        self.assertEqual(swung([20, 60, 80, 60, 20]), [])
+
     def test_a_joint_that_flips_in_one_frame_fails(self):
         found = M.jumps(clip({"RightLowerLeg": lambda f: 0 if f < 30 else 90}))
         self.assertEqual([(n["level"], n["bone"], n["at"]) for n in found], [("fail", "RightLowerLeg", 0.97)])
