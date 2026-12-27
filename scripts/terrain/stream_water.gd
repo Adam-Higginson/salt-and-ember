@@ -124,6 +124,8 @@ var course: PackedVector2Array = PackedVector2Array()
 ## Half the width of the flat bed, and how much wider the plunge pool at a
 ## fall's foot is (as a share), in metres.
 var bed: float = 1.0
+## A pool outlet already has its own banks.
+var spring_rocks: bool = true
 var plunge_wider: float = 0.45
 ## How much the stream swells and narrows as it goes (a share of its width).
 var swell_amount: float = 0.45
@@ -241,7 +243,8 @@ func build(stone_material: Material) -> void:
 	for i: int in rows:
 		halves.append(bed * width_at(far[i]) * (1.0 + plunge_wider * churns[i]) + PAST_BED)
 	var held: PackedVector2Array = _held_in(points, surface, sheets, steeps, halves)
-	_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
+	if spring_rocks:
+		_rocks_at_the_spring(points, surface, bank_spots, bank_tints)
 	for i: int in rows:
 		BuildWatch.breathe()
 		var point: Vector2 = points[i]

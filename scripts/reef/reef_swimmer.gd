@@ -54,6 +54,8 @@ const QUIET: Array[StringName] = [&"Reef_Hover", &"Reef_Glide", &"Reef_Sink", &"
 
 @export var player: Player3D
 @export var sea: Sea
+## Optional inland surface. Return -INF outside the basin.
+var inland_level: Callable
 @export var feel: ReefFeel
 
 var state: State = State.LAND
@@ -153,7 +155,15 @@ func middle() -> Vector3:
 
 
 func surface() -> float:
-	return FloatOnSea.surface_height(sea, player.global_position)
+	return water_at(player.global_position)
+
+
+func water_at(point: Vector3) -> float:
+	if inland_level.is_valid():
+		var inland: float = inland_level.call(point)
+		if is_finite(inland):
+			return inland
+	return FloatOnSea.surface_height(sea, point)
 
 
 func _physics_process(delta: float) -> void:
@@ -346,7 +356,7 @@ func _keep_the_view_dry(delta: float, wading: bool) -> void:
 	var eye: Vector3 = rig.camera.global_position
 	if wading and ReefBed.at(Vector2(eye.x, eye.z)).x > 0.6:
 		return
-	var short: float = FloatOnSea.surface_height(sea, eye) + 0.25 - eye.y
+	var short: float = water_at(eye) + 0.25 - eye.y
 	if short > 0.0 and (wading or short < 0.6):
 		rig.pitch -= minf(short / maxf(rig.zoom, 1.0), 0.3) * (1.0 - exp(-9.0 * delta))
 

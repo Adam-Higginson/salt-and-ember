@@ -89,7 +89,8 @@ func _process(delta: float) -> void:
 	if camera == null or look == null:
 		return
 	var eye: Vector3 = camera.global_position
-	camera_depth = FloatOnSea.surface_height(sea, eye) - eye.y
+	var level: float = swimmer.water_at(eye) if swimmer else FloatOnSea.surface_height(sea, eye)
+	camera_depth = level - eye.y
 	var near: bool = camera_depth > -NEAR
 	_sheet.visible = near
 	# Always just in front of whoever is looking, or it would be left out of the picture.

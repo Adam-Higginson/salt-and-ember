@@ -26,3 +26,20 @@ This local prototype uses the reef, clawshot and mill crossing in one copy of th
 The runtime island adds TwinsDen and WestBay under the world in island.gd. The terrain cut stays in memory. Keep the campaign terrain and old rowing lab untouched. Use the local first_voyage_woodland checkpoint for this layout.
 
 TwinsDen has shelf_1 through shelf_3, window, draught, roof_drip, bed, seat, arrival, plot, stove and water_butt markers. The porch_light is a light. These mark possible homes for discoveries, weather, sleep and future cooking. The lens and spyglass work now. Trading, a garden, placing finds, the clock and schedules are separate work. Before adding trade, save the purse, carried goods, stall stock and placed objects together to avoid duplicating them on reload.
+
+
+## Woodland Bay checks
+
+1. Walk up the pool steps and brush the middle of a rope span on the porch.
+   Step back. The rope should swing and settle while its ends stay tied to the posts.
+   Load a checkpoint and try again. Rope movement is temporary.
+2. Check both stairs and the chart table. The shelf starts empty. Decorating and buying
+   furniture are future work. The recovered lens is the working upgrade.
+3. Wade into the pool beside the steps, then climb out on the shallow bank.
+   Save and reload in the water to check the return to safe ground.
+4. Follow the route down to the fork by the bridge. Cross it to reach Clem.
+   Return from the boat and climb the stairs all the way back to the hut.
+5. Take the other path to the fishing shelter and swim out to the grass and shoal.
+
+For the art pass the private Tripo folders are bay_hideout, bay_platform, bay_panel,
+bay_lamp and bay_shelter. The prototype also uses existing island and household assets.

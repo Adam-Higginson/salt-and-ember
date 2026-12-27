@@ -163,9 +163,15 @@ func _build_table() -> void:
 	glass.emission_enabled = true
 	glass.emission = Color("218d9c")
 	glass.roughness = 0.12
-	for x: float in [-0.56, 0.56]:
-		_board(Vector3(x, 0.36, 0), Vector3(0.09, 0.72, 0.12), TIMBER)
-	_board(Vector3(0, 0.74, 0), Vector3(1.32, 0.09, 0.61), TIMBER)
+	var table := ThirdPartyModel.new()
+	table.path = "res://assets/third_party/tripo/side_table/side_table.fbx"
+	table.fit_size = Vector3(1.32, 0.78, 0.61)
+	table.stretch = true
+	_table.add_child(table)
+	if not table.model:
+		for x: float in [-0.56, 0.56]:
+			_board(Vector3(x, 0.36, 0), Vector3(0.09, 0.72, 0.12), TIMBER)
+		_board(Vector3(0, 0.74, 0), Vector3(1.32, 0.09, 0.61), TIMBER)
 	_board(Vector3(0.24, 0.795, 0), Vector3(0.67, 0.015, 0.49), CHART)
 	var mark: TorusMesh = TorusMesh.new()
 	mark.inner_radius = 0.045

@@ -13,6 +13,16 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	hold_islanders_still(run.world)
 	await physics_ticks(runner, 6)
 	assert_bool(run.hull.is_discovered()).is_false()
+	# Enter the high pool without teaching sea-level buoyancy about the island.
+	var dry: Vector3 = run.safe
+	var spring: Vector2 = IslandRun.WestBay.POOL
+	run._place(Vector3(spring.x, IslandRun.WestBay.WATER - 1.3, spring.y))
+	await physics_ticks(runner, 5)
+	assert_bool(run.world.swimmer.is_swimming()).is_true()
+	run._save()
+	assert_bool(run._load_checkpoint()).is_true()
+	assert_bool(run.world.swimmer.is_swimming()).is_false()
+	assert_float(run.player.global_position.distance_to(dry)).is_less(0.5)
 	# Sap only comes away when pulled. Loading drops the loose strand.
 	run.player.global_position = run.mill.global_position + Vector3.RIGHT * 1.5
 	run._use()

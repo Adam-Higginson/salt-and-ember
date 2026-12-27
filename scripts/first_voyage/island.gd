@@ -93,6 +93,7 @@ func _ready() -> void:
 	var bay: WestBay = WestBay.new()
 	world.add_child(bay)
 	bay.setup(world)
+	world.swimmer.inland_level = bay.pool_level
 	_build_boat()
 	await get_tree().physics_frame
 	# Keep the bridge threshold clear of the net, post and lamp.
