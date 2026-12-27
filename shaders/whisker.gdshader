@@ -25,7 +25,8 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = colour * mix(0.78, 1.0, UV.x);
-	ALPHA = clamp(shown * 1.15, 0.0, 1.0) * smoothstep(0.0, 0.04, UV.x);
+	// Further off they thin away faster than they shrink, or a dozen of them add up to a moustache.
+	ALPHA = pow(clamp(shown * 1.15, 0.0, 1.0), 1.8) * smoothstep(0.0, 0.04, UV.x);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	AO = ambient_strength;

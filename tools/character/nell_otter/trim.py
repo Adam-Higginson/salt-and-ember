@@ -95,12 +95,6 @@ def whiskers():
             rise = (az + 37) * 0.060 + rng.uniform(-0.07, 0.07)
             long = (80 + 26 * smooth(22, 42, ax)) * rng.uniform(0.84, 1.12) * (1 - 0.30 * smooth(-37, -45, az))
             runs.append((s, rise, long, rng.uniform(17, 30), rng.uniform(0.34, 0.60)))
-    # And two fine ones over each brow.
-    for s in (1, -1):
-        for ax, az, long in ((21, 24, 24), (25, 27, 19)):
-            f = H.surface(*H.aim(np.array([ax, 70.0, az])))
-            roots.append(f * [s, 1, 1])
-            runs.append((s, 1.0, long, 9.0, 0.5))
     roots = np.array(roots)
     flat = np.stack(H.aim(roots), -1)
     looks = [H.REST] + [dict(H.FIELDS[k]) for k in SHAPES[1:]]
@@ -116,7 +110,7 @@ def whiskers():
             t = k / steps
             off = way * long * t + np.array([-s * 3.0 * t * t, -24 * t * t * (long / 80), -drop * t ** 2.1])
             # It rides over the fur of her cheek and never dips into it.
-            for _ in range(6 if k and long > 40 else 0):
+            for _ in range(6 if k else 0):
                 q = (roots[i] + off).astype(np.float32)[None]
                 short = 1.0 + 11.0 * float(smooth(0.0, 0.45, t)) - float(H.skull(q)[0])
                 if short <= 0:

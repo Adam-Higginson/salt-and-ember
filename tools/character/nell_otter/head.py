@@ -92,7 +92,7 @@ def lid_edge(s, upper, shut=0.0, wide=0.0, low=0.0):
 
 
 # At rest she is already glad to see you.
-REST = dict(low=0.34, cheek=0.55, brow=0.8, inner=1.0, outer=-0.8, smile=0.20)
+REST = dict(low=0.27, cheek=0.55, brow=0.8, inner=1.0, outer=-0.8, smile=0.20)
 # The looks, as human Nell's build() asks for them.
 FIELDS = {
     "Fcl_EYE_Close": dict(REST, shut=1.0),
@@ -360,6 +360,8 @@ def pose(P, flat, skin, low, kind, want):
         way = np.stack([skull(q + vec(*d)) - skull(q - vec(*d)) for d in np.eye(3)], -1)
         way = way / np.maximum(np.linalg.norm(way, axis=-1, keepdims=True), 1e-6) * [1, 1, 0.3]
         P[held] -= out[:, None] * way * 0.8
+    # A crooked brow and mouth look like a scheme on a muzzle: her amusement is fonder than that.
+    want = dict(want, sly=want.get("sly", 0) * 0.15)
     if want.get("smile", 0) < 0:
         want = dict(want, smile=want["smile"] * 0.85)
     want = dict(want, inner=want.get("inner", 0) * (1.45 if want.get("inner", 0) > 2 else 1))

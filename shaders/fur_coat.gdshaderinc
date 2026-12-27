@@ -97,5 +97,5 @@ void light() {
 			* (LIGHT_IS_DIRECTIONAL ? smoothstep(0.1, 0.9, ATTENUATION) : 1.0);
 	// The nose: moist, so a soft gleam with a small bright heart.
 	float gleam = max(0.0, dot(NORMAL, half_way));
-	SPECULAR_LIGHT += light * finish.x * lit * (0.10 * pow(gleam, 14.0) + 0.30 * pow(gleam, 70.0));
+	SPECULAR_LIGHT += light * finish.x * lit * (0.10 * pow(gleam, 9.0) + 0.12 * pow(gleam, 36.0));
 }

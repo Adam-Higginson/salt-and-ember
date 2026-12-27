@@ -30,6 +30,11 @@ const TRAIL_MOST: float = 0.007
 ## Where the whiskers grow, from the head bone, for how fast they are carried round.
 const MUZZLE: Vector3 = Vector3(0.0, 0.02, 0.10)
 
+## How far below level a head at rest looks, in degrees, and the most a raised chin is
+## brought down to get there. The walks and idles are made for people,
+## who carry their chins a little high: on a muzzle that looks haughty.
+const CHIN_REST: float = 4.0
+const CHIN_DOWN: float = 14.0
 ## How tall the camera's view is where they stand, in metres, up to which the coat is
 ## drawn with this share of its layers. Beyond the last, only the painted undercoat.
 const COAT_SHARES: Array[Vector2] = [Vector2(2.4, 1.0), Vector2(5.0, 0.55), Vector2(10.0, 0.22)]
@@ -66,6 +71,13 @@ static func carriage(weights: Dictionary[StringName, float]) -> Vector2:
 		if CARRIAGE.has(mood):
 			sum += CARRIAGE[mood] * weights[mood]
 	return sum
+
+
+## How far to tip down a head that looks along [param ahead] (up is up), in degrees: all of a
+## small lift, and no more than [constant CHIN_DOWN] of somebody gazing at the sky.
+static func chin_drop(ahead: Vector3) -> float:
+	var lift: float = rad_to_deg(asin(clampf(ahead.normalized().y, -1.0, 1.0)))
+	return clampf(lift + CHIN_REST, 0.0, CHIN_DOWN)
 
 
 ## How much of a coat to draw when the view is [param tall] metres high at whoever wears it
@@ -105,12 +117,29 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	if skeleton == null or not suits(skeleton):
 		return
+	_level_chin(skeleton)
 	var wanted: Vector2 = carriage(face.weights) if is_instance_valid(face) else Vector2.ZERO
 	_carried = _carried.lerp(wanted, 1.0 - exp(-delta / SETTLE_SECONDS))
 	_flick(delta)
 	for i: int in EARS.size():
 		_turn_ear(skeleton, i)
 	_trail(skeleton, delta)
+
+
+func _level_chin(skeleton: Skeleton3D) -> void:
+	var head: int = skeleton.get_bone_parent(skeleton.find_bone(EARS[0]))
+	var above: int = skeleton.get_bone_parent(head) if head >= 0 else -1
+	if above < 0:
+		return
+	var pose: Basis = skeleton.get_bone_global_pose(head).basis.orthonormalized()
+	var turned: Basis = pose * skeleton.get_bone_global_rest(head).basis.orthonormalized().inverse()
+	var ahead: Vector3 = turned * Vector3.BACK
+	var side: Vector3 = ahead.cross(Vector3.UP)
+	if side.length() < 0.1:
+		return
+	var tipped: Basis = Basis(side.normalized(), -deg_to_rad(chin_drop(ahead))) * pose
+	var neck: Basis = skeleton.get_bone_global_pose(above).basis.orthonormalized()
+	skeleton.set_bone_pose_rotation(head, (neck.inverse() * tipped).get_rotation_quaternion())
 
 
 func _flick(delta: float) -> void:
