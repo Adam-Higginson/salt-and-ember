@@ -3,6 +3,7 @@ extends Node3D
 
 signal changed
 
+const Den = preload("res://scripts/first_voyage/twins_den.gd")
 const Logbook = preload("res://scripts/first_voyage/logbook.gd")
 const Notes = preload("res://scripts/first_voyage/field_notes.gd")
 const Fleet = preload("res://scripts/sea/flagship_view.gd")
@@ -33,9 +34,11 @@ func setup(world: HomeWaters, book: Logbook, notes: Notes) -> void:
 	_notes = notes
 	_gate = world.get_node(^"ShrineWood/WoodGate") as Gate
 	_ship = world.get_node(^"FarWorld/Ships/ShipRight") as FarShip
-	var hut: Node3D = world.get_node(^"ShrineWood/Hideout") as Node3D
+	var hut: Den = Den.new()
+	world.add_child(hut)
+	hut.setup(world)
 	add_child(_table)
-	_table.global_transform = hut.global_transform.translated_local(Vector3(0, 0, 3.22))
+	_table.global_transform = hut.global_transform.translated_local(Den.TABLE)
 	_build_table()
 	set_process(false)
 	set_process_input(false)
@@ -54,7 +57,7 @@ func refresh() -> void:
 
 ## Clear standing room on the deck, just in front of the chart.
 func station() -> Vector3:
-	return _table.to_global(Vector3(0, 0, -0.87))
+	return _table.to_global(Vector3(-0.68, 0, -0.75))
 
 
 func prompt() -> String:
