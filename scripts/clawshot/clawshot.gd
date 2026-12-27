@@ -35,6 +35,8 @@ var length: float = 0.0
 var tension: float = 0.0
 
 var _grounded: float = 0.0
+# What had you before the claw that has just bitten.
+var _was_caught: HookCatch = null
 # The speed being run off after a landing, and how much of it was added to your own last tick.
 var _run: Vector3 = Vector3.ZERO
 # How fast you were flying last tick, to tell when something stops you.
@@ -47,6 +49,16 @@ var _lifts: bool = false
 var _over: Vector3 = Vector3.ZERO
 var _over_top: float = 0.0
 var _over_left: float = 0.0
+# How long the winch has been going since you last swung free.
+var _wound: float = 0.0
+var _reeled: bool = false
+# How long a press that came too soon still counts for.
+var _wants: float = 0.0
+# The first claw's hold, when both have you, how long its chain is, and whether the claw
+# now in the air is to join it.
+var _other: HookCatch = null
+var _other_length: float = 0.0
+var _joins: bool = false
 # How fast you're really going at the end of the tick, apart from the straight move made for it.
 var _going: Vector3 = Vector3.ZERO
 
@@ -65,7 +77,43 @@ func _ready() -> void:
 ## Not while the second claw is still in the air: there's no third to fire, and sending the
 ## same one somewhere else would leave it pulled both ways and never landing.
 func can_fire() -> bool:
-	return _second == null and super.can_fire()
+	return _second == null and _other == null and super.can_fire()
+
+
+## Whether you hang between two holds, with a claw in each.
+func is_between() -> bool:
+	return _other != null
+
+
+func fire() -> bool:
+	if super.fire():
+		_wants = 0.0
+		return true
+	# Too soon: the other claw is still on its way.
+	if state == State.OUT or state == State.TAUT or _second != null:
+		_wants = feel.remember_press
+	return false
+
+
+func _fire_waiting(delta: float) -> void:
+	if _wants <= 0.0:
+		return
+	_wants -= delta
+	if not can_fire():
+		return
+	_wants = 0.0
+	var next: HookCatch = _find()
+	# Two quick presses at one place are one shot.
+	if next != null and (not _held or next.point.distance_to(_caught.point) > 1.5):
+		fire_at(next)
+
+
+func _fire_second(caught: HookCatch) -> bool:
+	# Nothing there to take: the button is for the winch, and the other claw stays home.
+	if caught.kind == HookCatch.Kind.MISS:
+		return false
+	_joins = is_aiming()
+	return super._fire_second(caught)
 
 
 func _process(delta: float) -> void:
@@ -126,6 +174,9 @@ func _physics_process(delta: float) -> void:
 	if _second != null and _chest().distance_to(_second.point) > _finder.reach + OUT_SLACK:
 		_drop_second()
 	super._physics_process(delta)
+	if not _held:
+		_other = null
+	_fire_waiting(delta)
 	_carry_over(delta)
 	_run_on(delta)
 	# The next hold is usually above you, so you can look for it without stopping to aim.
@@ -167,13 +218,38 @@ func _run_on(delta: float) -> void:
 
 
 func _take_player() -> void:
+	var first: HookCatch = _anchor if _hanging else _was_caught
+	var keeps: bool = _joins and _held and _is_apart(first, _caught)
+	_joins = false
 	super._take_player()
+	_other = first if keeps else null
+	if keeps:
+		_other_length = _chest().distance_to(first.point)
+	_was_caught = _caught
+	_wound = 1.0
+	_reeled = false
 	# The hook has just stopped you being thrown about: carry on from the same speed.
 	_time = TAUT_SECONDS - SNAP
 	_grounded = 0.0
 	_lifts = player.is_on_floor()
 	length = _chest().distance_to(_caught.point)
 	took_hold.emit(player.velocity.length())
+
+
+# Far enough apart, as you see them, to hang between.
+func _is_apart(one: HookCatch, two: HookCatch) -> bool:
+	if one == null or one.kind != HookCatch.Kind.HANG or two.kind != HookCatch.Kind.HANG:
+		return false
+	return _spread(one, two) >= feel.between_from
+
+
+func _spread(one: HookCatch, two: HookCatch) -> float:
+	return rad_to_deg((one.point - _chest()).angle_to(two.point - _chest()))
+
+
+func _drop_first() -> void:
+	if _other == null:
+		super._drop_first()
 
 
 func _drift(delta: float) -> void:
@@ -186,9 +262,16 @@ func _pull(delta: float) -> void:
 	if _caught.kind == HookCatch.Kind.LINE:
 		super._pull(delta)
 		return
+	if _other != null:
+		_pull_between(delta)
+		return
 	var held: bool = feel.model == ClawFeel.Model.ASSISTED or Input.is_action_pressed(&"use_tool")
 	_lifts = _lifts and not _is_clear_of_ground()
+	# Pressing for the next hold isn't asking this one to haul.
+	if _second != null and feel.model != ClawFeel.Model.ASSISTED:
+		held = false
 	_winds = held or _lifts
+	_wound = _wound + delta if _winds else 0.0
 	var before: Vector3 = player.global_position
 	if _winds and _has_arrived():
 		return
@@ -224,26 +307,36 @@ func _step_chain(delta: float) -> void:
 	var most: float = feel.slow_winch_speed if slow else feel.winch_speed
 	var hauling: float = feel.slow_haul if slow else feel.haul
 	var wanted: float = length if slow else minf(length, _clear_length())
+	var across: Vector3 = going.slide(at.direction_to(_caught.point))
+	_reeled = _winds and not _lifts and feel.model == ClawFeel.Model.HYBRID \
+			and _wound < feel.reel_for and (_reeled or across.length() > feel.reel_from)
 	for i: int in STEPS:
 		var to: Vector3 = _caught.point - at
 		var way: Vector3 = to.normalized()
+		if _reeled:
+			# Less chain, so round you go faster: what a skater does with their arms.
+			var now: float = minf(length, to.length())
+			length = maxf(minf(now, 2.5), now - feel.reel_speed * tick)
+			going = going.slide(way) * (now / length)
 		going += Vector3.DOWN * feel.gravity * tick
 		going += (stick - way * stick.dot(way)) * feel.steer * tick
 		going -= going * going.length() * feel.air_drag * tick
-		if _winds:
+		if _winds and not _reeled:
 			var along: float = going.dot(way)
 			if along < most:
 				going += way * minf(hauling * tick, most - along)
 			if not slow:
 				# The winch takes you there and nowhere else. Let go of it to swing wide.
 				var astray: Vector3 = going - way * going.dot(way)
-				going -= astray * (1.0 - exp(-feel.straighten * tick))
-		else:
+				# It comes on gradually after a swing, so pressing a little long costs little.
+				var grip: float = smoothstep(feel.reel_for, feel.reel_for + 0.3, _wound)
+				going -= astray * (1.0 - exp(-feel.straighten * grip * tick))
+		elif not _reeled:
 			length = move_toward(length, wanted, feel.take_in * tick)
 		going = going.limit_length(feel.top_speed)
 		at += going * tick
 		var out: Vector3 = at - _caught.point
-		if _winds:
+		if _winds and not _reeled:
 			length = minf(length, out.length())
 		if out.length() > length:
 			var outward: Vector3 = out.normalized()
@@ -253,6 +346,65 @@ func _step_chain(delta: float) -> void:
 	var step: Vector3 = (at - _chest()) / delta
 	player.velocity = step if step.length() < going.length() * 1.5 + 2.0 else going
 	_going = going
+
+
+# Held between two holds. Pull back to let the chains out, then press and both winches throw
+# you through the gap, letting go as you pass between them.
+func _pull_between(delta: float) -> void:
+	_winds = Input.is_action_pressed(&"use_tool") and _time > SNAP
+	_wound = _wound + delta if _winds else 0.0
+	var tick: float = delta / STEPS
+	var at: Vector3 = _chest()
+	var going: Vector3 = player.velocity
+	var middle: Vector3 = (_caught.point + _other.point) * 0.5
+	var stick: Vector3 = Vector3.ZERO if is_aiming() else player.stick_direction()
+	if not _winds and stick.dot((middle - at).slide(Vector3.UP).normalized()) < -0.3:
+		var longest: float = _finder.reach
+		length = maxf(length, minf(length + feel.draw_back * delta, longest))
+		_other_length = maxf(_other_length, minf(_other_length + feel.draw_back * delta, longest))
+	for i: int in STEPS:
+		going += (Vector3.DOWN * feel.gravity + stick * feel.steer) * tick
+		going -= going * going.length() * feel.air_drag * tick
+		if _winds:
+			going += (at.direction_to(_caught.point) + at.direction_to(_other.point)) \
+					* feel.sling_haul * tick
+			going = going.limit_length(feel.sling_speed)
+		at += going * tick
+		if _winds:
+			length = minf(length, at.distance_to(_caught.point))
+			_other_length = minf(_other_length, at.distance_to(_other.point))
+		# Each chain in turn, more than once, or the last always wins.
+		for k: int in 3:
+			for one: bool in [true, false]:
+				var hold: Vector3 = _caught.point if one else _other.point
+				var most: float = length if one else _other_length
+				var out: Vector3 = at - hold
+				if out.length() > most:
+					var outward: Vector3 = out.normalized()
+					at = hold + outward * most
+					going -= outward * maxf(0.0, going.dot(outward))
+	var before: Vector3 = player.global_position
+	var step: Vector3 = (at - _chest()) / delta
+	player.velocity = step if step.length() < going.length() * 1.5 + 2.0 else going
+	player.move_and_slide()
+	if player.get_slide_collision_count() == 0:
+		player.velocity = going
+	else:
+		length = maxf(length, _chest().distance_to(_caught.point))
+		_other_length = maxf(_other_length, _chest().distance_to(_other.point))
+	_lie_along(delta)
+	if _clip != &"Hook_Hang" and _time > 0.085:
+		_play(&"Hook_Hang", &"loop")
+	var moved: float = before.distance_to(player.global_position)
+	_skim(moved)
+	var through: bool = (middle - _chest()).dot(player.velocity) <= 0.0
+	if _winds and _wound > 0.08 and (through or _spread(_caught, _other) > 150.0):
+		_look_to_the_next()
+		_throw(player.velocity)
+		return
+	_blocked = _blocked + delta if _winds and moved < 1.0 * delta else 0.0
+	if _blocked > BLOCKED_SECONDS:
+		_throw(Vector3.UP * 2.0)
 
 
 # Running into something at speed carries you up its face, rather than stopping you dead.
@@ -384,6 +536,8 @@ func _lie_along(delta: float) -> void:
 		_model.position = _model.position.lerp(Vector3.ZERO, 1.0 - exp(-12.0 * delta))
 		return
 	var way: Vector3 = _chest().direction_to(_caught.point)
+	if _other != null:
+		way = (way + _chest().direction_to(_other.point)).normalized()
 	if way.y < 0.15:
 		way = (way + Vector3.UP * (0.15 - way.y)).normalized()
 	ChainSwing.lean(_model, way, _ahead, 12.0, delta)

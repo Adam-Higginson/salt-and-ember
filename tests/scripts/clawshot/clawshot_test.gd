@@ -189,3 +189,60 @@ func test_a_quick_press_from_the_ground_leaves_you_on_the_chain() -> void:
 	# It lifts you clear and no further: the rest of the way is for the held button.
 	assert_float(_player.global_position.y).is_less(here.y + 5.0)
 	assert_bool(_claw.is_winding()).is_false()
+
+
+# Swinging in clear air under a hold, going [param speed] at the bottom.
+func _swing_free(speed: float) -> void:
+	await _start_claws()
+	var here: Vector3 = _player.global_position
+	assert_bool(_claw.fire_at(_hold(here + Vector3(0, 12, 0)))).is_true()
+	await _until(func() -> bool: return _claw.state == Grapple.State.PULLING)
+	await _until(func() -> bool: return not _claw.is_winding())
+	await physics_ticks(_runner, 60)
+	_player.velocity = Vector3(0, 0, -speed)
+
+
+func test_taking_in_chain_makes_a_swing_faster() -> void:
+	await _swing_free(9.0)
+	var long: float = _claw.length
+	# The real button, with nothing but sky to fire at.
+	_player.camera_rig.pitch = 0.6
+	_runner.simulate_action_press("use_tool")
+	await physics_ticks(_runner, 10)
+	_runner.simulate_action_release("use_tool")
+	await physics_ticks(_runner, 1)
+	assert_float(_claw.length).is_less(long - 0.5)
+	assert_float(_player.velocity.length()).is_greater(9.0)
+
+
+func test_a_press_too_soon_for_the_second_claw_still_fires_it() -> void:
+	await _swing_free(4.0)
+	var under: Vector3 = _player.global_position
+	assert_bool(_claw.fire_at(_hold(under + Vector3(0, 7, -9)))).is_true()
+	await physics_ticks(_runner, 1)
+	var shots: Array[int] = [0]
+	_claw.took_hold.connect(func(_speed: float) -> void: shots[0] += 1)
+	await _wall_at(_player.global_position + Vector3(0, 6, -14))
+	_player.camera_rig.yaw = 0.0
+	_player.camera_rig.pitch = 0.35
+	assert_bool(_claw.fire()).is_false()
+	await physics_ticks(_runner, 60)
+	assert_int(shots[0]).is_equal(2)
+
+
+func test_two_claws_throw_you_through_the_gap() -> void:
+	await _swing_free(0.0)
+	var here: Vector3 = _player.global_position
+	_runner.simulate_action_press("lock_on")
+	await physics_ticks(_runner, 3)
+	assert_bool(_claw.is_aiming()).is_true()
+	assert_bool(_claw.fire_at(_hold(here + Vector3(9, 4, -4)))).is_true()
+	await _until(func() -> bool: return _claw.is_between())
+	_runner.simulate_action_release("lock_on")
+	await physics_ticks(_runner, 40)
+	assert_bool(_claw.is_between()).is_true()
+	Input.action_press(&"use_tool")
+	await _until(func() -> bool: return not _claw.is_between())
+	Input.action_release(&"use_tool")
+	assert_float(_player.velocity.length()).is_between(6.0, _claw.feel.top_speed)
+	assert_bool(_claw.is_flying()).is_true()

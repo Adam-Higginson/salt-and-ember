@@ -284,7 +284,7 @@ func _physics_process(delta: float) -> void:
 			if _time >= TAUT_SECONDS:
 				_weight = null
 				# Only now does the other hand let go.
-				_guns[1 - _firing].reel(YANK_PULSE)
+				_drop_first()
 				_enter(State.PULLING)
 				# The ring rang out at contact. Feel the winch pull at this end now.
 				_sound(STOP_SOUND, _hand(), 0.62, -3.0)
@@ -842,6 +842,11 @@ func _carry_second(delta: float) -> void:
 	_firing = _second_gun
 	_hauling = true
 	_take_player()
+
+
+# The hand that was holding you lets go, now the other one has you.
+func _drop_first() -> void:
+	_guns[1 - _firing].reel(YANK_PULSE)
 
 
 func _drop_second() -> void:

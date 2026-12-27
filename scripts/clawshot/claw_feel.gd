@@ -25,6 +25,27 @@ enum Model {
 @export_range(5.0, 80.0) var slow_haul: float = 30.0
 @export_range(1.0, 14.0) var slow_winch_speed: float = 6.0
 
+@export_group("Reeling in a swing")
+## A short press while you swing takes in some chain, and you go round faster for it. For
+## how long before the winch hauls you straight in instead, in seconds.
+@export_range(0.0, 1.0, 0.05) var reel_for: float = 0.3
+## How fast it takes chain in, in metres per second.
+@export_range(1.0, 15.0, 0.5) var reel_speed: float = 6.0
+## Swinging slower than this, the winch just hauls, in metres per second.
+@export_range(0.0, 15.0, 0.5) var reel_from: float = 5.0
+
+@export_group("Both claws")
+## Pressed too soon for a claw, the shot waits this long for one to be free, in seconds.
+@export_range(0.0, 1.0, 0.05) var remember_press: float = 0.35
+## Aiming, and with the holds at least this far apart as you see them, the second claw
+## doesn't let go of the first: you hang between them, in degrees.
+@export_range(30.0, 150.0, 5.0) var between_from: float = 60.0
+## How hard both winches throw you through the gap, and the fastest you come out of it.
+@export_range(10.0, 100.0, 1.0) var sling_haul: float = 26.0
+@export_range(8.0, 21.0, 0.5) var sling_speed: float = 18.0
+## How fast pulling back lets the chains out, in metres per second.
+@export_range(0.0, 12.0, 0.5) var draw_back: float = 5.0
+
 @export_group("In the air")
 ## How much speed the air takes: speed squared times this, in metres per second per second.
 @export_range(0.0, 0.05) var air_drag: float = 0.006
