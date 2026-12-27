@@ -277,6 +277,25 @@ and eye bones, seven face shapes, and three outfits in `data/art/outfits/`: `nel
 Known faults: specks of skin show between her silver curls close to, and the apron and raincoat hems bend
 sharply on a long stride.
 
+
+## Nell the otter, a candidate (#1146)
+
+`data/characters/cast/nell_otter.tres` is Nell as an elderly otter in a headscarf, beside human Nell and
+not in place of her. **Try her on:** in the console, `look nell nell_otter`, then load the scene again
+(`look nell` puts human Nell back). She plays every clip human Nell does.
+
+- **Her parts** are built by `tools/character/nell_otter/part.py` (`head`, `trim`, `scarf`, `limbs`, `dress`) and put
+  together by `together.py`, the same way as human Nell's. The lids, lips and seven face shapes are human
+  Nell's machinery with an otter's skull under it; her trousers, boots, kitchen clothes and raincoat are human Nell's own.
+- **Fur, linen, eyes, whiskers and brass** come from `FurredStyle` (`data/art/styles/nell_otter.tres`), which
+  picks a shader by the first word of a material's name (`Fur head`, `Cloth scarf`) and its maps by the second.
+  Another furred person needs a model named this way and their own maps, and no new code.
+- **The scarf's loose ends** hang on bones made with the model. A `HairChain` with `bones_called` swings them
+  like hair: wind, shelter, wet and all. `hair_rests_on` in the cast file (or in an outfit, for a raincoat's hood)
+  lists the balls that keep them out of the neck, shoulders and collar.
+- **Ears and whiskers** move by `CreatureDetail`: the ears follow the mood, the whiskers trail a turning head.
+  It also drops layers of the coat as the camera draws back.
+
 ## Jo, modelled from code
 
 Jo (`data/characters/cast/jo.tres`), who keeps the general store, is made the same way by `tools/character/jo/`.

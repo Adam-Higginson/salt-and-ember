@@ -42,7 +42,10 @@ func make_material(source: BaseMaterial3D) -> ShaderMaterial:
 		"Eye":
 			return _made(EYE, source, words[1])
 		"Whisker":
-			return _made(WHISKER, source, words[1])
+			var whisker: ShaderMaterial = _made(WHISKER, source, words[1])
+			# After the coat, whose layers would otherwise be painted over it.
+			whisker.render_priority = layers + 1
+			return whisker
 		"Brass":
 			return _made(BRASS, source, words[1])
 	return super.make_material(source)
@@ -59,6 +62,28 @@ func apply(material: ShaderMaterial) -> void:
 static func is_fur(material: Material) -> bool:
 	var made: ShaderMaterial = material as ShaderMaterial
 	return made != null and made.shader == COAT
+
+
+## The layers grown on [param coat], from the skin out.
+static func layers_of(coat: ShaderMaterial) -> Array[ShaderMaterial]:
+	var found: Array[ShaderMaterial] = []
+	var next: ShaderMaterial = coat.next_pass as ShaderMaterial
+	while next != null:
+		found.append(next)
+		next = next.next_pass as ShaderMaterial
+	return found
+
+
+## Draws [param coat] with only the first [param count] of [param grown] (what
+## [method layers_of] gave when it was whole), spread over the same depth of fur.
+static func thin(coat: ShaderMaterial, grown: Array[ShaderMaterial], count: int) -> void:
+	var kept: int = clampi(count, 0, grown.size())
+	var last: ShaderMaterial = coat
+	for i: int in kept:
+		grown[i].set_shader_parameter(&"height", float(i + 1) / float(kept))
+		last.next_pass = grown[i]
+		last = grown[i]
+	last.next_pass = null
 
 
 func _fur(source: BaseMaterial3D, part: String) -> ShaderMaterial:

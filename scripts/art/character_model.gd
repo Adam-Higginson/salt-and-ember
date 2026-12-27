@@ -2564,6 +2564,10 @@ func _add_creature_detail() -> void:
 	for mesh: MeshInstance3D in _whole_meshes:
 		if String(mesh.name).begins_with("Whiskers"):
 			detail.whiskers.append(mesh)
+		for i: int in mesh.get_surface_override_material_count():
+			var drawn: Material = mesh.get_active_material(i)
+			if FurredStyle.is_fur(drawn):
+				detail.look_after(drawn as ShaderMaterial)
 	skeleton.add_child(detail)
 
 

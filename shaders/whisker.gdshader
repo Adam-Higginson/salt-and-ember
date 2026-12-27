@@ -15,7 +15,7 @@ void vertex() {
 	float own = fract(UV.y * 7.31);
 	vec3 idle = vec3(0.0, sin(TIME * (0.7 + own * 0.5) + own * 20.0), cos(TIME * (0.5 + own * 0.4) + own * 11.0)) * 0.0007;
 	VERTEX += (sway * (0.7 + 0.6 * own) + idle + vec3(0.0, -0.006, 0.0) * clamp(surface.y, 0.0, 1.0)) * t * t;
-	float across = 0.00042 * pow(max(1.0 - t, 0.0), 0.8) + 0.00005;
+	float across = 0.00067 * pow(max(1.0 - t, 0.0), 0.75) + 0.00008;
 	vec4 at = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	float pixel = max(-at.z, 0.01) / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y * 0.5);
 	float want = max(across, pixel * 0.60);

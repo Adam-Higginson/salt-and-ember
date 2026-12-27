@@ -5,7 +5,8 @@ extends SkeletonModifier3D
 ## feelings and flick now and then, and whiskers that trail behind a turning head. It
 ## does nothing for a body without ear bones.
 ##
-## Kept small on purpose: a face is what the player should be reading.
+## Kept small on purpose: a face is what the player should be reading. It also thins the
+## coat of somebody far away, where the layers would be finer than a pixel.
 
 const EARS: Array[StringName] = [&"LeftEar", &"RightEar"]
 ## How each mood carries the ears, in degrees: x tips them back (negative is forwards),
@@ -29,11 +30,21 @@ const TRAIL_MOST: float = 0.007
 ## Where the whiskers grow, from the head bone, for how fast they are carried round.
 const MUZZLE: Vector3 = Vector3(0.0, 0.02, 0.10)
 
+## How tall the camera's view is where they stand, in metres, up to which the coat is
+## drawn with this share of its layers. Beyond the last, only the painted undercoat.
+const COAT_SHARES: Array[Vector2] = [Vector2(2.4, 1.0), Vector2(5.0, 0.55), Vector2(10.0, 0.22)]
+## How much further than that the view must go before a layer is dropped, so somebody
+## standing on the line doesn't flicker.
+const COAT_SLACK: float = 1.1
+
 ## Whose feelings the ears follow. None leaves only the flicks.
 var face: ShapeFace = null
 ## Every mesh that has whiskers.
 var whiskers: Array[MeshInstance3D] = []
 
+var _coats: Array[ShaderMaterial] = []
+var _grown: Array[Array] = []
+var _share: float = 1.0
 var _chance: RandomNumberGenerator = RandomNumberGenerator.new()
 var _carried: Vector2 = Vector2.ZERO
 var _next_flick: float = 3.0
@@ -55,6 +66,39 @@ static func carriage(weights: Dictionary[StringName, float]) -> Vector2:
 		if CARRIAGE.has(mood):
 			sum += CARRIAGE[mood] * weights[mood]
 	return sum
+
+
+## How much of a coat to draw when the view is [param tall] metres high at whoever wears it
+## and [param now] is what is drawn already.
+static func coat_share(tall: float, now: float) -> float:
+	for step: Vector2 in COAT_SHARES:
+		if tall <= step.x * (COAT_SLACK if now >= step.y else 1.0):
+			return step.y
+	return 0.0
+
+
+## Thins [param coat] with distance from now on.
+func look_after(coat: ShaderMaterial) -> void:
+	_coats.append(coat)
+	_grown.append(FurredStyle.layers_of(coat))
+
+
+func _process(_delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null or _coats.is_empty() or Engine.is_editor_hint():
+		return
+	var skeleton: Skeleton3D = get_skeleton()
+	if skeleton == null:
+		return
+	var far: float = camera.global_position.distance_to(skeleton.global_position + Vector3.UP)
+	var share: float = coat_share(2.0 * far * tan(deg_to_rad(camera.fov) * 0.5), _share)
+	if is_equal_approx(share, _share):
+		return
+	_share = share
+	for i: int in _coats.size():
+		var grown: Array[ShaderMaterial] = []
+		grown.assign(_grown[i])
+		FurredStyle.thin(_coats[i], grown, roundi(grown.size() * share))
 
 
 func _process_modification_with_delta(delta: float) -> void:

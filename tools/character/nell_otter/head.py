@@ -92,7 +92,7 @@ def lid_edge(s, upper, shut=0.0, wide=0.0, low=0.0):
 
 
 # At rest she is already glad to see you.
-REST = dict(low=0.20, cheek=0.35, brow=0.8, inner=1.0, outer=-0.8, smile=0.10)
+REST = dict(low=0.34, cheek=0.55, brow=0.8, inner=1.0, outer=-0.8, smile=0.20)
 # The looks, as human Nell's build() asks for them.
 FIELDS = {
     "Fcl_EYE_Close": dict(REST, shut=1.0),
@@ -196,7 +196,7 @@ def coat(p, ao=None):
     c = mix(c, rgb("9a7462"), 0.55 * np.exp(-(x / 15) ** 2 - ((z + 34) / 6) ** 2) * face)
     stroke = strokes(p)
     frost = smooth(-0.6, 0.6, stroke)
-    c = mix(c, rgb("cfc8c2"), (0.40 + 0.50 * frost) * brow_at(q))
+    c = mix(c, rgb("b3aaa5"), (0.36 + 0.46 * frost) * brow_at(q))
     temple = np.exp(-((x - 74) / 13) ** 2 - ((z - 2) / 24) ** 2) * smooth(-22, 8, f)
     c = mix(c, rgb("c9c0b8"), (0.34 + 0.46 * frost) * temple)
     # Painted fur: soft long strokes, light over dark, never lines ruled across her.
@@ -210,7 +210,7 @@ def coat(p, ao=None):
     # Lash line and rims.
     eye, above = eye_at(q)
     eye = np.where(f > 25, eye, 99)
-    c = mix(c, rgb("2a1712"), 0.92 * smooth(2.1, 0.5, eye) * above + 0.62 * smooth(1.3, 0.2, eye) * ~above)
+    c = mix(c, rgb("2f1b15"), 0.80 * smooth(1.6, 0.3, eye) * above + 0.62 * smooth(1.3, 0.2, eye) * ~above)
     # Lips, and freckles where the whiskers grow.
     lip = np.exp(-((z - mouth_z(x)) / 1.5) ** 2) * smooth(MOUTH_HALF + 5, MOUTH_HALF - 2, x) * smooth(30, 48, f)
     c = mix(c, rgb("4a2720"), 0.88 * lip)
@@ -223,7 +223,7 @@ def coat(p, ao=None):
     pad_ = mix(np.broadcast_to(rgb("3d2a28"), p.shape), rgb("5a413d"), 0.8 * smooth(-22, -9, z)) * (0.86 + 0.28 * pebble)[..., None]
     pad_ = mix(pad_, rgb("170d0c"), smooth(1.25, 0.7, np.linalg.norm((q - vec(10.8, 93, -21.2)) / vec(4.4, 9, 2.8), axis=-1)))
     c = mix(c, pad_, leather(q))
-    c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), np.full(c.shape[:-1], 0.17) * (1 - leather(q)))
+    c = mix(c, (c @ np.array([0.30, 0.59, 0.11]))[..., None] * np.array([1.03, 1.0, 0.97]), np.full(c.shape[:-1], 0.29) * (1 - leather(q)))
     if ao is not None:
         c = c * (0.66 + 0.34 * np.clip(ao, 0, 1))[..., None]
     return np.clip(c, 0, 1)
@@ -315,9 +315,9 @@ def paint():
     c = np.concatenate([coat(big[r:r + 256], shade[r:r + 256]) for r in range(0, WIDE, 256)])
     maps("otter_head", big, grow(norm), shade, length, strokes, relief, bare=int(WIDE * 0.029))
     swatch = int(WIDE * 0.025)
-    for j, code in enumerate(("3a201a", "1c1110", "7a4238", "8a4038", "240e0c", "e0cfb0", "b0605a", "7b4d38")):
+    for j, code in enumerate(("3a201a", "1c1110", "4e2822", "4a201c", "1c0b0a", "e0cfb0", "a05650", "7b4d38")):
         c[:swatch, j * WIDE // 8:(j + 1) * WIDE // 8] = rgb(code)
-    c[:swatch, 5 * WIDE // 8:6 * WIDE // 8] = human.teeth(swatch, WIDE // 8)
+    c[:swatch, 5 * WIDE // 8:6 * WIDE // 8] = mix(human.teeth(swatch, WIDE // 8), rgb("ecdfc6"), 0.45)
     return c
 
 
@@ -327,6 +327,16 @@ human.paint = paint
 def build():
     face, eyes = human.build()
     face.data.materials[0].name = "Fur head"
+    # The turn of the lip is lip all over: left to stretch from the skin's place in the
+    # picture to the lip's, it would show a line of her cream chin.
+    layer = face.data.uv_layers[0].data
+    lip = human.SWATCH["lip"]
+    for f in face.data.polygons:
+        at = [layer[i].uv for i in f.loop_indices]
+        if min(a[1] for a in at) < 0.026 < 0.029 < max(a[1] for a in at) and any(abs(a[0] - lip[0]) < 0.01 and a[1] < 0.026 for a in at):
+            for i in f.loop_indices:
+                if layer[i].uv[1] > 0.026:
+                    layer[i].uv = lip
     for eye in eyes.values():
         eye.data.materials[0].name = "Eye brown"
     return face, eyes

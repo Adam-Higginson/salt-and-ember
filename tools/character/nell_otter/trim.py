@@ -93,8 +93,8 @@ def whiskers():
             f = H.surface(*H.aim(np.array([ax, 80.0 - 0.3 * ax, az])))
             roots.append(f * [s, 1, 1])
             rise = (az + 37) * 0.060 + rng.uniform(-0.07, 0.07)
-            long = (44 + 22 * smooth(22, 42, ax)) * rng.uniform(0.82, 1.10) * (1 - 0.40 * smooth(-37, -45, az))
-            runs.append((s, rise, long, rng.uniform(12, 19), rng.uniform(0.10, 0.30)))
+            long = (80 + 26 * smooth(22, 42, ax)) * rng.uniform(0.84, 1.12) * (1 - 0.30 * smooth(-37, -45, az))
+            runs.append((s, rise, long, rng.uniform(17, 30), rng.uniform(0.34, 0.60)))
     # And two fine ones over each brow.
     for s in (1, -1):
         for ax, az, long in ((21, 24, 24), (25, 27, 19)):
@@ -114,8 +114,16 @@ def whiskers():
         base = len(points[0])
         for k in range(steps + 1):
             t = k / steps
-            off = way * long * t + np.array([-s * 3.0 * t * t, -26 * t * t * (long / 80), -drop * t ** 2.1])
-            r = 0.42 * (1 - t) ** 0.8 + 0.05
+            off = way * long * t + np.array([-s * 3.0 * t * t, -24 * t * t * (long / 80), -drop * t ** 2.1])
+            # It rides over the fur of her cheek and never dips into it.
+            for _ in range(6 if k and long > 40 else 0):
+                q = (roots[i] + off).astype(np.float32)[None]
+                short = 1.0 + 11.0 * float(smooth(0.0, 0.45, t)) - float(H.skull(q)[0])
+                if short <= 0:
+                    break
+                out = np.array([float((H.skull(q + d) - H.skull(q - d))[0]) for d in np.eye(3, dtype=np.float32)])
+                off = off + out / max(np.linalg.norm(out), 1e-6) * short
+            r = 0.60 * (1 - t) ** 0.75 + 0.07
             for m in range(sides):
                 b = m / sides * math.tau
                 ring = r * np.array([0, math.cos(b), math.sin(b)])
@@ -145,11 +153,11 @@ def hoops():
         for i in range(around + 1):
             a = i / around * math.tau
             # Thickest at the bottom, as a hoop hammered from one wire is.
-            r = 1.05 + 1.15 * (0.5 - 0.5 * math.cos(a)) ** 1.2
+            r = 1.45 + 1.45 * (0.5 - 0.5 * math.cos(a)) ** 1.2
             for j in range(tube + 1):
                 b = j / tube * math.tau
-                out = 8.6 + r * math.cos(b)
-                points.append((s * (90.5 + 0.32 * out * math.sin(a) + r * 0.9 * math.sin(b)), 7.5 + 0.94 * out * math.sin(a) - r * 0.3 * math.sin(b), -19.0 + out * math.cos(a)))
+                out = 9.2 + r * math.cos(b)
+                points.append((s * (91.2 + 0.32 * out * math.sin(a) + r * 0.9 * math.sin(b)), 7.5 + 0.94 * out * math.sin(a) - r * 0.3 * math.sin(b), -19.0 + out * math.cos(a)))
                 uvs.append((i / around, j / tube))
         for i in range(around):
             for j in range(tube):

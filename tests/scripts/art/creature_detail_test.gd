@@ -42,11 +42,41 @@ func test_fur_grows_only_on_what_is_called_fur() -> void:
 	var linen: ShaderMaterial = style.make_material(_called("Cloth scarf"))
 	var plain: ShaderMaterial = style.make_material(_called("nell_cardigan"))
 
+	var whisker: ShaderMaterial = style.make_material(_called("Whisker white"))
+
 	assert_bool(FurredStyle.is_fur(coat)).is_true()
+	# Drawn after the last layer of fur, or the fur would hide it.
+	assert_int(whisker.render_priority).is_greater(style.layers)
 	assert_int(_layers_on(coat)).is_equal(3)
 	assert_bool(FurredStyle.is_fur(linen)).is_false()
 	assert_int(_layers_on(linen)).is_equal(0)
 	assert_object(plain.shader).is_same(CharacterStyle.SHADER)
+
+
+func test_a_coat_thins_far_away_and_grows_back() -> void:
+	var style: FurredStyle = FurredStyle.new()
+	style.layers = 6
+	var coat: ShaderMaterial = style.make_material(_called("Fur head"))
+	var grown: Array[ShaderMaterial] = FurredStyle.layers_of(coat)
+
+	FurredStyle.thin(coat, grown, 2)
+	assert_int(_layers_on(coat)).is_equal(2)
+	# The fur is as deep as it was, on fewer layers.
+	var outermost: float = grown[1].get_shader_parameter(&"height")
+	assert_float(outermost).is_equal_approx(1.0, 0.001)
+	FurredStyle.thin(coat, grown, 0)
+	assert_int(_layers_on(coat)).is_equal(0)
+	FurredStyle.thin(coat, grown, 6)
+	assert_int(_layers_on(coat)).is_equal(6)
+
+
+func test_a_coat_is_whole_close_up_and_does_not_flicker_on_the_line() -> void:
+	var line: Vector2 = CreatureDetail.COAT_SHARES[0]
+	assert_float(CreatureDetail.coat_share(0.5, 0.0)).is_equal(line.y)
+	assert_float(CreatureDetail.coat_share(1000.0, 1.0)).is_equal(0.0)
+	var just_past: float = line.x * 1.05
+	assert_float(CreatureDetail.coat_share(just_past, line.y)).is_equal(line.y)
+	assert_float(CreatureDetail.coat_share(just_past, 0.0)).is_less(line.y)
 
 
 func _layers_on(material: ShaderMaterial) -> int:
