@@ -151,4 +151,3 @@ func _beam(parent: Node3D, at: Vector3, size: Vector3, surface: Material) -> voi
 	part.mesh = mesh
 	part.position = at
 	parent.add_child(part)
-
