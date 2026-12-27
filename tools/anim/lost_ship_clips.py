@@ -4,6 +4,9 @@
 
     Stand_Him_Up   both hands to something fallen on a table, and up on to its hook (once)
     Dip_Pot        a pot over the rim of a waist-high tub, and up again heavy (once)
+    Dip_Rim        the pan over the rim of a chest-high barrel, a hand braced on it (once)
+    Pour_Out       the pan held out and turned over, to pour what's in it away (once)
+    Dip_Tub, Pour_Tub  the same two over a tub no higher than their hips (once)
     Flare_Flinch   a great flame catches in front of you: back a step, arm up, then awe (once)
     Lurch_To_Him   a step and a hand out to someone who is falling (once)
     Reach_Use      one hand out to a door, a latch or a log (once)
@@ -18,7 +21,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import climb_clips as C  # noqa: E402
@@ -31,11 +34,29 @@ STAND = dict(la=(0.205, -0.045, 0.76), ra=(-0.205, -0.045, 0.76), lt=(0.10, 0.0,
 # and the hips go first, the back after them, and a hand is dragged by its wrist. A key's time is the
 # leading hand's, which is what the game times things by, and two hands on one thing stay together.
 LATE = dict(nod=-.06, turn=-.05, hips=-.05, twist=-.02, bend=.0, tip=.0, lean=.03, loll=.07, lt=-.02, rt=.02,
-            lh=.05, rh=.05, lp=.03, rp=.03)
+            lh=.05, rh=.05, lp=.03, rp=.03, pan=.02, fist=.02)
 FREE_ARM = {"Flare_Flinch": dict(la=.05, lh=.0, lp=.05), "Lurch_To_Him": dict(la=.08, lh=.13, lp=.10),
             "Reach_Use": dict(la=.08, lh=.13, lp=.10)}
 HOLDING = dict(la=(0.11, -0.25, 0.90), ra=(-0.11, -0.25, 0.90), lh=(-0.1, -1, 0), rh=(0.1, -1, 0),
                lp=(1, 0.3, -0.8), rp=(-1, 0.3, -0.8))
+
+# How a twin's left hand lies when a pan hangs from it, turned from a hand held straight out to the side with its
+# palm down: measured in the game, where the fingers are shut to fit the handle. The pan points forward then.
+CARRIES = Quaternion((0.7802, 0.0683, 0.6147, -0.0936))
+HANGS = tuple(CARRIES @ Vector((1, 0, 0)))
+
+
+def holding(right, down, fist):
+    """How the left hand lies with the pan in it pointing that way, and the knuckles as near that way as they go."""
+    r, d = math.radians(right), math.radians(down)
+    points = Vector((-math.sin(r) * math.cos(d), -math.cos(r) * math.cos(d), -math.sin(d)))
+
+    def square(ahead, knuckles):
+        side = ahead.cross(Vector(knuckles)).normalized()
+        return Matrix((ahead, side.cross(ahead), side)).transposed()
+
+    return (square(points, fist) @ square(Vector((0, -1, 0)), HANGS).transposed()).to_quaternion() @ CARRIES
+
 
 CLIPS = {
     "Stand_Him_Up": [
@@ -63,6 +84,51 @@ CLIPS = {
                     lt=(0.10, 0.0, 0.121), rt=(-0.10, 0.0, 0.121))),
         (1.45, dict(la=(0.12, -0.34, 0.96), ra=(-0.12, -0.34, 0.96), bend=4, tip=-2, nod=12, lean=-4, twist=-3, hips=(-0.022, 0.03, -0.03))),
         (1.8, dict(HOLDING, bend=0, tip=-1, nod=8, lean=0, twist=0, hips=(0, 0.005, -0.015)))],
+    # `pan` is where the pan points, in degrees: how far to their right, and how far down. `fist` is the way
+    # from the wrist to the knuckles that hold it: down when it hangs at their side, forward with the hand over
+    # the handle, and never along the handle, which no fist can hold. The bowl's middle is 0.17 m from the
+    # knuckles and its base 0.1 m under the wrist. So it goes up at their side, where the barrel curves away,
+    # and only then in over the rim (0.98 m high).
+    "Dip_Rim": [
+        (0.0, dict(STAND, pan=(0, 0), fist=HANGS)),
+        (0.20, dict(la=(0.29, -0.04, 0.90), pan=(8, 0), fist=(0.25, -0.50, -0.80), ra=(-0.25, -0.05, 0.84),
+                    rh=(-0.10, -0.6, -0.7), bend=1, nod=11, lean=2, hips=(0.010, 0.0, -0.008))),
+        (0.40, dict(la=(0.28, -0.14, 1.11), pan=(32, 0), fist=(0.25, -1, -0.15), lp=(1, 0.3, -0.5),
+                    ra=(-0.22, -0.28, 0.93), rh=(-0.02, -0.9, -0.2),
+                    bend=4, nod=13, lean=0, hips=(0.012, -0.02, -0.004), rt=(-0.10, -0.03, 0.165))),
+        (0.62, dict(la=(0.18, -0.43, 1.12), pan=(40, 0), fist=(0.35, -1, -0.05), ra=(-0.20, -0.48, 1.0), rh=(0.15, -1, -0.45),
+                    bend=17, tip=5, nod=13, twist=-3, hips=(0.005, -0.06, -0.008), rt=(-0.10, -0.06, 0.121))),
+        (0.86, dict(la=(0.15, -0.52, 1.045), pan=(38, 42), fist=(0.35, -1, -0.45), ra=(-0.20, -0.49, 0.995),
+                    bend=27, tip=9, nod=7, lean=3, twist=-7, hips=(0.012, -0.065, -0.02))),
+        (1.04, dict(la=(0.15, -0.53, 1.04), pan=(38, 36), bend=28, tip=9, loll=3)),
+        (1.30, dict(la=(0.18, -0.43, 1.12), pan=(40, 0), fist=(0.35, -1, -0.05), bend=17, tip=5, lean=-3, twist=-2, nod=12,
+                    loll=0, hips=(-0.008, -0.04, -0.022))),
+        (1.55, dict(la=(0.28, -0.15, 1.10), pan=(32, 0), fist=(0.25, -1, -0.15), ra=(-0.235, -0.18, 0.93),
+                    rh=(-0.05, -0.8, -0.4), bend=3, tip=0, lean=-4, nod=13, hips=(0.012, -0.015, -0.016),
+                    rt=(-0.10, -0.035, 0.16))),
+        (1.78, dict(la=(0.28, -0.05, 0.90), pan=(8, 0), fist=(0.25, -0.45, -0.85), lp=(0.6, 1, -0.4), ra=(-0.235, -0.03, 0.80),
+                    rh=(-0.10, -0.3, -1), bend=1, tip=-1, lean=-3, nod=10, hips=(-0.010, 0, -0.018), rt=(-0.10, 0.0, 0.121))),
+        (2.10, dict(STAND, pan=(0, 0), fist=HANGS, lean=-1, nod=6))],
+    # It's poured away from them, by the elbow going up and the knuckles going down.
+    "Pour_Out": [
+        (0.0, dict(STAND, pan=(0, 0), fist=HANGS)),
+        (0.20, dict(la=(0.29, -0.04, 0.90), pan=(8, 0), fist=(0.25, -0.50, -0.80), ra=(-0.225, -0.01, 0.765),
+                    rh=(-0.12, -0.2, -1), bend=1, nod=11, lean=-2, hips=(-0.006, 0.0, -0.012))),
+        (0.40, dict(la=(0.28, -0.14, 1.11), pan=(32, 0), fist=(0.25, -1, -0.1), lp=(1, 0.3, -0.5),
+                    ra=(-0.25, 0.02, 0.78), rh=(-0.15, -0.2, -1),
+                    bend=3, nod=13, lean=-2, hips=(0.0, -0.02, -0.004), rt=(-0.10, -0.03, 0.165))),
+        (0.64, dict(la=(0.18, -0.44, 1.14), pan=(42, 0), fist=(0.35, -1, 0.12), lp=(1, 0.3, 0.1),
+                    bend=13, tip=4, nod=13, lean=0, hips=(0.005, -0.05, -0.01), rt=(-0.10, -0.06, 0.121))),
+        (0.92, dict(ra=(-0.262, 0.045, 0.788), la=(0.18, -0.46, 1.20), pan=(42, 5), fist=(0.19, -0.84, -1), lp=(1, 0.2, 0.9), bend=16, nod=16, lean=4,
+                    loll=4, twist=-5)),
+        (1.18, dict(la=(0.18, -0.465, 1.20), pan=(42, 8), fist=(0.17, -0.74, -1), bend=17, lean=5)),
+        (1.54, dict(la=(0.20, -0.37, 1.13), pan=(38, 0), fist=(0.32, -1, -0.05), lp=(1, 0.3, 0.0), bend=9, tip=2, lean=1,
+                    loll=0, twist=-2, nod=12, hips=(0.012, -0.03, -0.01), rt=(-0.10, -0.06, 0.121))),
+        (1.76, dict(la=(0.28, -0.12, 1.07), pan=(28, 0), fist=(0.25, -1, -0.25), lp=(1, 0.3, -0.5), bend=3, tip=0,
+                    ra=(-0.235, 0.0, 0.77), hips=(0.010, -0.01, -0.008), rt=(-0.10, -0.03, 0.155))),
+        (1.95, dict(la=(0.27, -0.04, 0.89), pan=(8, 0), fist=(0.25, -0.45, -0.85), lp=(0.6, 1, -0.4), nod=9,
+                    hips=(0, 0, -0.012), rt=(-0.10, 0.0, 0.121))),
+        (2.25, dict(STAND, pan=(0, 0), fist=HANGS, nod=6))],
     "Flare_Flinch": [
         (0.0, dict(STAND, nod=12, bend=4)),
         (0.13, dict(la=(0.25, -0.15, 0.90), ra=(-0.25, -0.17, 0.95), lh=(0.2, -0.6, 0.6), rh=(-0.2, -0.6, 0.6),
@@ -96,6 +162,29 @@ CLIPS = {
 }
 
 
+def lowered(keys, by, stoop):
+    """A clip made over a rim, for one that much lower: both hands down there, and a deeper bend to reach."""
+    lower, bend = [], 0.0
+    for at, change in keys:
+        change = dict(change)
+        if change.get("la", (0, 0, 0))[2] > 1.0:
+            x, y, z = change["la"]
+            change["la"] = (x, y, z - by)
+            bend = change.get("bend", bend)
+            change["bend"] = bend + stoop * min(1.0, max(0.0, (-y - 0.12) / 0.3))
+        x, y, z = change.get("ra", (0, 0, 0))
+        if z > 0.9:
+            # All the way down to where it leans on the rim, and part of the way on its way there.
+            change["ra"] = (x, y, z - by * (1.0 if y < -0.4 else 0.6))
+        lower.append((at, change))
+    return lower
+
+
+# The same over the newer ship's tub, whose rim comes no higher than their hips.
+CLIPS["Dip_Tub"] = lowered(CLIPS["Dip_Rim"], 0.27, 13)
+CLIPS["Pour_Tub"] = lowered(CLIPS["Pour_Out"], 0.24, 12)
+
+
 def pose_at(keys, t, late=LATE):
     """Every number of a pose at a moment, passing smoothly through each key that has it."""
     full, whole = [], {}
@@ -117,6 +206,8 @@ def pose_at(keys, t, late=LATE):
     body["bend"] += 0.7 * math.sin(t * 3.4)
     pose = C.reach(dict(body, hips=said["hips"]), goals, poles)
     way, _ = G.solve(pose)
+    if "pan" in said:
+        pose["held"] = holding(*said["pan"], said["fist"])
     chest, hips = way["Spine"].inverted(), way["Hips"].inverted()
     for side in "lr":
         pose[side + "h"] = tuple(chest @ Vector(said[side + "h"]).normalized())

@@ -298,7 +298,11 @@ whole_clips = Dictionary[StringName, String]({
 &"Bench_Rest_Left_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Left_Lap.glb",
 &"Bench_Rest_Right_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Bench_Rest_Right_Lap.glb",
 &"Arrive_Sit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Arrive_Sit_Lap.glb",
-&"Sitting_Exit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Sitting_Exit_Lap.glb"
+&"Sitting_Exit_Lap": "res://assets/third_party/characters/twin_girl/clips/approved/Sitting_Exit_Lap.glb",
+&"Dip_Rim": "res://assets/third_party/characters/twin_girl/clips/approved/Dip_Rim.glb",
+&"Pour_Out": "res://assets/third_party/characters/twin_girl/clips/approved/Pour_Out.glb",
+&"Dip_Tub": "res://assets/third_party/characters/twin_girl/clips/approved/Dip_Tub.glb",
+&"Pour_Tub": "res://assets/third_party/characters/twin_girl/clips/approved/Pour_Tub.glb"
 })
 whole_clip_names = Dictionary[StringName, String]({
 &"Leap_Right": "Animation",
