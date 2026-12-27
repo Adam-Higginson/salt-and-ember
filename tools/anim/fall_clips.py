@@ -1,0 +1,172 @@
+"""How a twin goes down when their hearts run out (#1006): struck, the knees give, a hand goes out and the
+elbow folds under them, and they come to rest on their side with an arm under their head.
+
+    blender -b --factory-startup --python tools/anim/fall_clips.py -- OUT [CLIP ...]
+
+Made to what is seen of it: the fog starts closing 0.75 s after the blow (GameOver.fall_seconds) and has
+closed by 1.6 s, so they are on their knees by 0.45 and lying down by 1.1. Everything is said in the body's
+space at the start: +x their left, -y in front of them, +z up, in metres and degrees. A hand is where its wrist
+is, which way its fingers point and which way its palm faces; a foot is where its ankle is and which way it points.
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import climb_clips as C  # noqa: E402
+import grave_clips as G  # noqa: E402
+import lost_ship_clips as L  # noqa: E402
+
+FLAT_L, FLAT_R = (0.13, -0.8, -0.55), (-0.13, -0.8, -0.55)
+START = dict(la=(0.205, -0.045, 0.76), lf=(0.10, -0.25, -1), lb=(-1, 0, -0.1), le=(0.6, 1, -0.4),
+             ra=(-0.205, -0.045, 0.76), rf=(-0.10, -0.25, -1), rb=(1, 0, -0.1), re=(-0.6, 1, -0.4),
+             lt=(0.10, 0.0, 0.121), lo=FLAT_L, rt=(-0.10, 0.0, 0.121), ro=FLAT_R,
+             bend=2, lean=0, twist=0, tip=0, roll=0, yaw=0, nod=2, turn=0, loll=0, hips=(0, 0, -0.012))
+# How far each part is behind the keys, in seconds: the hips drop first and the head and the arms are left behind.
+LATE = dict(hips=-.02, nod=.05, turn=.05, loll=.05, bend=.02, la=.03, lf=.05, lb=.05)
+
+# How far off the floor the middle of a knee is when it's resting on it.
+KNEE = 0.045
+
+CLIPS = {"Go_Down": [
+    (0.0, dict(START)),
+    # The blow: the middle goes back and everything else is left where it was.
+    (0.10, dict(hips=(0.0, 0.07, -0.05), bend=22, tip=4, nod=-4, twist=-8,
+                la=(0.24, -0.22, 0.78), ra=(-0.25, -0.20, 0.80))),
+    # The knees give.
+    (0.26, dict(hips=(0.0, -0.05, -0.17), bend=20, tip=2, nod=14, twist=-3,
+                la=(0.27, -0.16, 0.70), lf=(0.3, -0.6, -0.7), ra=(-0.27, -0.14, 0.70), rf=(-0.3, -0.6, -0.7),
+                lt=(0.10, -0.02, 0.145), lo=(0.10, -0.68, -0.72), rt=(-0.10, -0.03, 0.150), ro=(-0.10, -0.62, -0.78))),
+    # Down on them.
+    (0.44, dict(hips=(-0.005, -0.27, -0.36), bend=10, tip=-2, nod=6,
+                la=(0.28, -0.30, 0.52), lf=(0.3, -0.5, -0.8), ra=(-0.28, -0.30, 0.50), rf=(-0.3, -0.5, -0.8),
+                lt=(0.10, -0.045, 0.162), lo=(0.08, -0.38, -0.92), rt=(-0.10, -0.045, 0.162), ro=(-0.08, -0.38, -0.92))),
+    # The jolt goes up them, and what's left goes out of them.
+    (0.56, dict(hips=(-0.015, -0.24, -0.395), bend=30, tip=8, nod=30, lean=-3, roll=-3,
+                la=(0.25, -0.36, 0.34), ra=(-0.27, -0.42, 0.36), rf=(-0.2, -0.9, -0.4), rb=(0.5, -0.4, -0.75))),
+    # Over they go, and a hand goes out.
+    (0.72, dict(hips=(-0.03, -0.30, -0.41), bend=26, tip=34, nod=2, lean=-4, roll=-12, turn=10,
+                la=(0.20, -0.56, 0.26), lf=(0.1, -0.8, -0.6), ra=(-0.24, -0.72, 0.10), rf=(-0.2, -1, 0.1), rb=(0, 0, -1),
+                lt=(0.10, -0.045, 0.162), lo=(0.07, -0.18, -0.98), rt=(-0.10, -0.04, 0.16), ro=(-0.07, -0.05, -1))),
+    (0.82, dict(hips=(-0.04, -0.35, -0.47), bend=20, tip=52, nod=-6, roll=-22, turn=16,
+                la=(0.22, -0.72, 0.16), ra=(-0.22, -0.80, 0.035), re=(-1, 0.4, 0.3),
+                lt=(0.10, -0.03, 0.155), lo=(0.06, 0.10, -1), rt=(-0.10, -0.02, 0.145), ro=(-0.06, 0.30, -0.95))),
+    # The elbow folds, the shoulder comes down and the hand slides out ahead.
+    (1.00, dict(hips=(-0.04, -0.42, -0.62), bend=14, tip=76, nod=6, roll=-48, turn=6, loll=-4,
+                la=(0.26, -0.74, 0.06), lf=(0.3, -0.9, -0.1), lb=(0, 0, -1),
+                ra=(-0.13, -1.03, 0.035), rf=(0.1, -1, 0.0), rb=(0.3, 0, -1), re=(-1, 0.2, 0.2),
+                lt=(0.14, -0.10, 0.13), lo=(0.1, 0.45, -0.88),
+                rt=(-0.02, -0.04, 0.09), ro=(0.0, 0.72, -0.68))),
+    (1.14, dict(hips=(-0.03, -0.44, -0.665), bend=20, tip=86, nod=8, roll=-58, turn=0, loll=4,
+                la=(0.27, -0.72, 0.035), ra=(-0.07, -1.06, 0.035), rf=(0.25, -1, 0.0),
+                lt=(0.16, -0.10, 0.10), lo=(0.35, 0.80, -0.35), rt=(0.03, -0.04, 0.055), ro=(0.25, 0.9, -0.15))),
+    # A breath out, and the last of it settles.
+    (1.32, dict(hips=(-0.025, -0.44, -0.675), bend=24, nod=13, roll=-61, loll=6,
+                la=(0.28, -0.70, 0.035), lt=(0.17, -0.10, 0.095), rt=(0.04, -0.04, 0.055))),
+    (1.7, dict(bend=25, nod=15, roll=-62, loll=5))]}
+
+
+def above_ground(body, side, ankle, pole):
+    """How far a knee has to go round the leg to keep it out of the floor, in radians."""
+    way, hips = G.solve(dict(G.REST, **body))
+    top = C.places(way, hips)[side + "UpLeg"]
+    long = [(Vector(G.BONES[side + n][2]) - Vector(G.BONES[side + n][1])).length for n in ("UpLeg", "Leg")]
+    along = (ankle - top).normalized()
+
+    def knee(angle):
+        thigh, _ = C.bent(top, ankle, long[0], long[1], Quaternion(along, angle) @ pole)
+        return top + thigh.normalized() * long[0]
+
+    # Always the way the body is rolling, or it changes its mind halfway over.
+    up = 1 if knee(0.05).x > knee(-0.05).x else -1
+    angle = 0.0
+    while knee(up * angle).z < KNEE and angle < math.pi / 2:
+        angle += 0.01
+    return up * angle
+
+
+def eased(wanted):
+    """The knees' turns, frame by frame, begun early enough to be there in time and with no jerk."""
+    most = [max(wanted[max(0, i - 4):i + 5], key=abs) for i in range(len(wanted))]
+    weights = [math.exp(-(k / 2.5) ** 2) for k in range(-5, 6)]
+    last = len(most) - 1
+    return [sum(w * most[min(last, max(0, i + k - 5))] for k, w in enumerate(weights)) / sum(weights)
+            for i in range(len(most))]
+
+
+def pose_at(keys, t, turned=None, rounds=None):
+    """A pose at a moment; without rounds, how far each knee would have to go round instead."""
+    full, whole = [], {}
+    for at, change in keys:
+        whole = dict(whole, **change)
+        full.append((at, whole))
+    said = {}
+    for name, first in full[0][1].items():
+        many = isinstance(first, tuple)
+        line = [(at,) + (tuple(p[name]) if many else (p[name],)) for at, p in full]
+        behind = LATE.get(name, 0.0) * min(1.0, t / .15, (full[-1][0] - t) / .15)
+        got = C.along(line, max(0.0, t - behind))
+        said[name] = got if many else got[0]
+    # Nothing goes into the ground.
+    for limb, least in (("la", .033), ("ra", .033), ("lt", .05), ("rt", .05)):
+        said[limb] = (said[limb][0], said[limb][1], max(least, said[limb][2]))
+    goals = {limb: Vector(said[limb]) for limb in ("la", "ra", "lt", "rt")}
+    poles = {"la": Vector(said["le"]), "ra": Vector(said["re"])}
+    body = {k: said[k] for k in ("bend", "lean", "twist", "tip", "roll", "yaw", "nod", "turn", "loll")}
+    # The knees point the way the hips do, all the way over.
+    facing = G.solve(dict(G.REST, **body))[0]["Hips"]
+    poles.update(lt=facing @ Vector((0.4, -1, 0.1)), rt=facing @ Vector((-0.4, -1, 0.1)))
+    whole, needed = dict(body, hips=said["hips"]), {}
+    for leg, side in (("lt", "Left"), ("rt", "Right")):
+        if rounds is None:
+            needed[leg] = above_ground(whole, side, goals[leg], poles[leg])
+        else:
+            top = C.places(*G.solve(dict(G.REST, **whole)))[side + "UpLeg"]
+            poles[leg] = Quaternion((goals[leg] - top).normalized(), rounds[leg]) @ poles[leg]
+    if rounds is None:
+        return needed
+    pose = C.reach(whole, goals, poles)
+    pose["held"] = L.lying(1, said["lf"], said["lb"])
+    pose["held_right"] = L.lying(-1, said["rf"], said["rb"])
+    pose["turned"] = turned
+    way, _ = G.solve(dict(pose, turned=dict(turned)))
+    hips = way["Hips"].inverted()
+    for side in "lr":
+        pose[side + "o"] = tuple(hips @ Vector(said[side + "o"]).normalized())
+    return pose
+
+
+def make(name, out):
+    keys, straight = CLIPS[name], dict(G.BONES)
+    L.true_joints()
+    rig = G.build_rig()
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions.new(name)
+    length, turned = round(keys[-1][0] * G.FPS), {}
+    times = [min(frame / G.FPS, keys[-1][0]) for frame in range(length + 1)]
+    wanted = [pose_at(keys, t) for t in times]
+    legs = {leg: eased([each[leg] for each in wanted]) for leg in ("lt", "rt")}
+    for frame, t in enumerate(times):
+        G.key(rig, frame, pose_at(keys, t, turned, {leg: legs[leg][frame] for leg in legs}), settled=True)
+    for bone in rig.pose.bones:
+        if "last" in bone:
+            del bone["last"]
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = 0, length
+    path = os.path.join(out, name + ".glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_animations=True,
+                              export_frame_range=True, export_force_sampling=True,
+                              export_animation_mode="ACTIONS", export_yup=True)
+    G.BONES.update(straight)
+    print("CLIP", name, length, "frames", path)
+
+
+if __name__ == "__main__":
+    words = sys.argv[sys.argv.index("--") + 1:]
+    folder = os.path.abspath(words[0])
+    os.makedirs(folder, exist_ok=True)
+    for each in words[1:] or CLIPS:
+        make(each, folder)

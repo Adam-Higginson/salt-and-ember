@@ -181,7 +181,7 @@ const OWN_STEP: float = 0.05
 const CARRIED_CLIPS: PackedStringArray = ["Arrive_", "Follow_"]
 ## A whole character's clips that play once; every other loops.
 const ONCE_CLIPS: PackedStringArray = ["Bench_Nudge", "Bench_Breath", "Arrive_", "Follow_",
-		"Climb_Over", "Dip_", "Pour_", "Heave_", "Flare_Flinch", "Lurch_To_Him", "Reach_Use",
+		"Climb_Over", "Go_Down", "Dip_", "Pour_", "Heave_", "Flare_Flinch", "Lurch_To_Him", "Reach_Use",
 		"Stand_Him_Up", "Sword_Regular", "Sword_Heavy", "Roll", "Backflip", "Leap_",
 		"Jump", "NinjaJump", "Sitting_Enter", "Sitting_Exit", "Wave",
 		"Take_Up", "Death", "Hit_", "Drink_", "React_",
