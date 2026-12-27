@@ -7,6 +7,7 @@ import math
 import os
 import struct
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -365,6 +366,17 @@ class ArmRoom(unittest.TestCase):
     def test_full_hands_and_clips_made_for_this_body_are_left_alone(self):
         import arm_room
         self.assertEqual(arm_room.free_clips(self.CAST), ["Walk"])
+
+    def test_a_clip_read_by_another_skeletons_bones_is_told(self):
+        said = json.dumps({"nodes": [{"name": n} for n in ("Hips", "Spine02", "LeftArm", "RightArm", "LeftFoot")]}).encode()
+        with tempfile.TemporaryDirectory() as folder:
+            glb = os.path.join(folder, "Call.glb")
+            with open(glb, "wb") as f:
+                f.write(struct.pack("<5I", 0x46546C67, 2, 20 + len(said), len(said), 0x4E4F534A) + said)
+            for hips, wrong in (("Hips", []), ("pelvis", ["Hips"])):
+                with open(glb + ".import", "w", encoding="utf-8") as f:
+                    f.write('"bone_map/Hips":&"%s","bone_map/Spine":&"Spine02","bone_map/Jaw":&""' % hips)
+                self.assertEqual(M.other_bones(glb), wrong)
 
     def test_a_point_in_the_body_is_told_from_one_beside_it(self):
         import arm_room
