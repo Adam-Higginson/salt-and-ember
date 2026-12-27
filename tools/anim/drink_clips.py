@@ -259,12 +259,30 @@ plain = [None]
 CORK_OUT, CORK_AWAY, AWAY = .26, 1.22, 1.385
 # Only its head shows till it is out. Then it is drawn this far up between the fingers, as the game does it.
 SEATED = .015
-REPORT = []
+REPORT = {}
+
+
+# To the cork, and from there to the hip, the right arm goes straight from one hold to the other. With both
+# only part held it hangs from neither, and the elbow dropped from the shoulder to the ribs in one frame.
+CROSSES = [(.02, .19), (.34, .56)]
 
 
 def solve(body, spec, t):
     if "who" not in spec:
         return plain_solve(body, spec, t)
+    pose, missed = held_at(body, spec, t)
+    for start, end in CROSSES:
+        if start < t < end:
+            first, last = (held_at(body, spec, at)[0] for at in (start, end))
+            for n in ("RightUpperArm", "RightLowerArm", "RightHand"):
+                a, b = body.local(first.at, n)[1], body.local(last.at, n)[1]
+                if a.dot(b) < 0:
+                    b.negate()
+                pose.set_turn(n, pose.at[body.parent[n]][1] @ a.slerp(b, O.ease((t - start) / (end - start))))
+    return pose, missed
+
+
+def held_at(body, spec, t):
     who = spec["who"]
     pose, missed = plain_solve(body, spec, t)
     grip, neck, lie = flask_at(body, pose, who, t)
@@ -300,7 +318,7 @@ def solve(body, spec, t):
     bend_fingers(body, pose, "Right", shape(RIGHT_SHAPE, t, pinch["shape"]), pinch["axis"].normalized())
     shut(body, pose, "Right", who, t)
     lips, _ = lips_of(body, pose, who)
-    REPORT.append((t, ((grip + neck * RIM) - lips).length * 100, wrung, wrung_right, bent(pose, "Left"), bent(pose, "Right"), {k: v for k, v in missed.items() if v > .003}))
+    REPORT[t] = (((grip + neck * RIM) - lips).length * 100, wrung, wrung_right, bent(pose, "Left"), bent(pose, "Right"), {k: v for k, v in missed.items() if v > .003})
     return pose, missed
 
 
@@ -401,7 +419,9 @@ def main():
     else:
         O.CLIPS["Drink_Flask"] = lambda b: spec
         O.make("Drink_Flask", body, model, folder, film)
-    for t, far, wrung, right, left_arm, right_arm, missed in REPORT[::2]:
+    # The ends of a crossing fall between frames: only what is drawn is said.
+    for t in [t for t in sorted(REPORT) if abs(t * O.FPS - round(t * O.FPS)) < 1e-6][::2]:
+        far, wrung, right, left_arm, right_arm, missed = REPORT[t]
         print("DRINK %.2f rim-lips %.1f cm  wrist L %.0f R %.0f  elbow L %.0f, %.0f down R %.0f, %.0f down  %s" % (
             t, far, wrung, right, *left_arm, *right_arm, " ".join("%s short %.3f" % m for m in missed.items())))
 
