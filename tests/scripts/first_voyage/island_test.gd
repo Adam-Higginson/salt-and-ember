@@ -13,6 +13,7 @@ func test_patch_then_resume_aboard_and_land() -> void:
 	hold_islanders_still(run.world)
 	await physics_ticks(runner, 6)
 	assert_bool(run.hull.is_discovered()).is_false()
+	_check_dry_crossing(run.world)
 	# Enter the high pool without teaching sea-level buoyancy about the island.
 	var dry: Vector3 = run.safe
 	var spring: Vector2 = IslandRun.WestBay.POOL
@@ -134,3 +135,26 @@ func test_patch_then_resume_aboard_and_land() -> void:
 		var file: String = path % [run.book.prefix, VoyageSlots.current]
 		SaveGame.erase(file)
 		SaveGame.erase_backup(file)
+
+
+# Use the actual walkable boxes so moving or rotating the bridge keeps the check useful.
+func _check_dry_crossing(world: ReefWaters) -> void:
+	var deck: Node = world.get_node("Island/ShelfBridge/Deck")
+	var bay: Node = world.get_node("WestBay")
+	var sheets: Array[Node] = bay.find_children("Curtains", "MeshInstance3D", true, false)
+	assert_bool(sheets.is_empty()).is_false()
+	for part: Node in deck.get_children():
+		var plank: CollisionShape3D = part as CollisionShape3D
+		if not plank or not plank.shape is BoxShape3D:
+			continue
+		var size: Vector3 = (plank.shape as BoxShape3D).size
+		var timber := AABB(-size * 0.5, size)
+		for node: Node in sheets:
+			var sheet: MeshInstance3D = node as MeshInstance3D
+			var relative: Transform3D = plank.global_transform.affine_inverse() * sheet.global_transform
+			if not timber.intersects(relative * sheet.mesh.get_aabb()):
+				continue
+			for vertex: Vector3 in sheet.mesh.get_faces():
+				if timber.has_point(relative * vertex):
+					fail("Falling water cuts through the bridge at " + str(plank.name))
+					return

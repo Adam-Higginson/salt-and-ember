@@ -15,6 +15,11 @@ const STRAND: Array[Vector3] = [
 	Vector3(-52.5, 4.02, 92.5), Vector3(-55.1, 2.94, 93.4),
 	Vector3(-57.3, 1.95, 91.35), Vector3(-58.1, 0.94, 87.95),
 	Vector3(-61.8, 0.81, 87.1)]
+# The upper pool drains around a spur before turning out to face the bridge.
+const RILL: Array[Vector2] = [
+	Vector2(-49.44, 72.35), Vector2(-49.54, 73.3), Vector2(-49.35, 74.5),
+	Vector2(-48.81, 75.9), Vector2(-48.07, 77.25), Vector2(-47.16, 78.42),
+	Vector2(-46.85, 79.56), Vector2(-47.46, 80.46)]
 const JETTY: Vector3 = Vector3(-70.5,0.87,75.2)
 const SHORE: Vector3 = Vector3(-66.3,0.8,76.5)
 const FLAG: Texture2D = preload("res://assets/placeholder/twins_flag.svg")
@@ -88,6 +93,10 @@ func _sample(at: Vector2, line: Array[Vector3]) -> Vector2:
 	return best
 
 
+func _rill_level(z: float) -> float:
+	return 13.05 - 2.49 * smoothstep(73.15, 79.95, z)
+
+
 func _shape() -> void:
 	var data: Terrain3DData = _terrain.data
 	for at: Vector2 in IslandCurve.vertices_in(_terrain, Rect2(-85,52,51,55)):
@@ -100,7 +109,8 @@ func _shape() -> void:
 		var sand: float = smoothstep(-84, -77, at.x) * (1.0 - smoothstep(-57, -51, at.x))
 		sand *= 1.0 - smoothstep(15.5, 23.5, z)
 		var shore: float = at.x + 68.65 + 0.008 * z * z - 0.12 * pow(maxf(0, z - 11), 2) + 0.42 * sin(at.y * 0.7)
-		var laid: float = minf(0.83 + 0.04 * sin(at.y + at.x * 0.6), shore * 0.205)
+		var slope_at_sea: float = lerpf(0.205, 0.136, smoothstep(2.0, 6.0, z))
+		var laid: float = minf(0.83 + 0.04 * sin(at.y + at.x * 0.6), shore * slope_at_sea)
 		laid += minf(0.0, shore + 1.4) * (0.6 - 0.52 * smoothstep(2.0, 8.0, z))
 		laid += smoothstep(-61, -54, at.x) * 0.8
 		h = lerpf(h, laid, sand)
@@ -115,7 +125,7 @@ func _shape() -> void:
 			var slope: float = smoothstep(-43.2, -40.0, at.x)
 			bowl = lerpf(bowl, WATER - 1.76 + 2.14 * r, slope)
 			h = lerpf(h, bowl, 1.0 - smoothstep(1.14, 1.55, r))
-			if r < 0.97:
+			if r < 0.81:
 				IslandCurve.paint(data, at.x, at.y, 6)
 		var path: Vector2 = _sample(at,HIGH) if at.y > 81 else _sample(at,LOW)
 		if at.y > 83.5 and at.x < -50.0:
@@ -141,13 +151,29 @@ func _shape() -> void:
 			h = lerpf(h, stream, weight * (1.0 - smoothstep(-45.8, -44.5, at.x)))
 			if off < 0.84 and at.x < -55.0:
 				IslandCurve.paint(data, at.x, at.y, 6)
-		if at.x > -51.3 and at.x < -47.6 and at.y > 70 and at.y < 80:
-			var basin: float = 1.0 - smoothstep(0.73, 1.74, absf(at.x + 49.38))
-			basin *= smoothstep(70, 72, at.y) * (1.0 - smoothstep(78, 80, at.y))
-			h = lerpf(h, 12.7, basin)
-			var bank: float = smoothstep(-51.55, -50.46, at.x) * (1.0 - smoothstep(-50.38, -50.0, at.x))
-			bank *= smoothstep(70.5, 72.6, at.y) * (1.0 - smoothstep(76.9, 78.3, at.y))
-			h = lerpf(h, 13.42, bank)
+		if at.x > -52.6 and at.x < -43.0 and at.y > 69 and at.y < 84.6:
+			var distance: float = INF
+			for j: int in range(1, RILL.size()):
+				var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, RILL[j - 1], RILL[j])
+				distance = minf(distance, at.distance_to(near))
+			var margin: float = 1.0 - smoothstep(1.5, 3.02, distance)
+			margin *= smoothstep(1.09, 1.37, r)
+			var bank: float = _rill_level(at.y) - 0.5 + smoothstep(0.6, 1.6, distance) * 0.82
+			# Leave a low sill on the beach side so the foam is visible from below.
+			var edge: float = smoothstep(73.0, 74.1, at.y) * (1.0 - smoothstep(77.0, 78.5, at.y))
+			bank -= 0.26 * edge * (1.0 - smoothstep(-49.3, -48.4, at.x))
+			h = lerpf(h, bank, margin)
+			# Only the low outflow crosses ShelfBridge. Keep the north approach dry.
+			var inlet: float = smoothstep(-52.6, -51.4, at.x)
+			inlet *= 1.0 - smoothstep(-48.75, -47.34, at.x)
+			var bend: float = 81.1 + 0.19 * sin((at.x + 52.0) * 1.4)
+			var hollow: float = 1.0 - smoothstep(1.36, 3.16, absf(at.y - bend))
+			h = lerpf(h, 4.78, inlet * hollow)
+			# Ease both approaches into the stream instead of leaving spikes next to the deck.
+			var cut: float = smoothstep(-52.6, -51.5, at.x) * (1.0 - smoothstep(-49.4, -47.55, at.x))
+			var gap: float = absf(at.y - 81.2)
+			var rim_height: float = 4.79 + smoothstep(1.53, 3.82, gap) * (2.17 + 0.41 * (at.x + 51.8))
+			h = lerpf(h, minf(h, rim_height), cut * (1.0 - smoothstep(3.4, 4.15, gap)))
 		# Leave an open channel to the sea for players who drop past the headland.
 		if at.x < -54.0 and at.y > 95.0:
 			var channel: float = 1.0 - smoothstep(1.3, 4.0, absf(at.y - 100.0))
@@ -221,23 +247,25 @@ func _brook() -> void:
 	var water: StreamWater = StreamWater.new()
 	# A turning basin lets the high spring cross the shelf before the second drop.
 	_curtain(Vector2(-46.45, 72.45), Vector2(-49.68, 73.15), WATER, 13.05, 0.85)
-	_curtain(Vector2(-49.69, 78.0), Vector2(-52.3, 81.08), 13.05, 5.1, 0.93)
+	_curtain(RILL[-1], Vector2(-49.23, 81.24), _rill_level(RILL[-1].y), 5.04, 1.18)
 	var channel := SurfaceTool.new()
 	channel.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in 14:
+	for i: int in RILL.size() - 1:
 		for k: int in [0, 1, 2, 1, 3, 2]:
-			var t: float = (i + (k >> 1)) / 14.0
+			var row: int = i + (k >> 1)
+			var t: float = float(row) / (RILL.size() - 1)
 			var side: float = (k % 2) * 2.0 - 1.0
-			channel.set_color(Color(0, (1.0 - t) * 0.74, 0, 1))
+			var along: Vector2 = RILL[mini(row + 1, RILL.size() - 1)] - RILL[maxi(row - 1, 0)]
+			var at: Vector2 = RILL[row] + along.normalized().orthogonal() * side * (0.99 + 0.24 * t)
+			channel.set_color(Color(sin(t * PI) * 0.54, 0.58 + (1.0 - t) * 0.24, 0, 1))
 			channel.set_normal(Vector3.UP)
-			channel.set_uv(Vector2(k % 2, t * 5.8))
-			channel.add_vertex(Vector3(-49.38 + side * (0.64 + 0.26 * sin(t * PI)),
-					13.05, 72.4 + t * 5.8))
+			channel.set_uv(Vector2(k % 2, t * 10.0))
+			channel.add_vertex(Vector3(at.x, _rill_level(at.y), at.y))
 	channel.generate_tangents()
 	piece(Vector3.ZERO, channel.commit(), StreamWater.running_water())
-	for i: int in 42:
-		var x: float = -51.6 - i * 0.5
-		water.course.append(Vector2(x, _course(x)))
+	for i: int in 47:
+		var x: float = -49.1 - i * 0.5
+		water.course.append(Vector2(x, _course(x) if x < -51.6 else 81.1))
 	water.bed = 0.88
 	water.spring_rocks = false
 	water.path_distance = func(_x: float, _z: float) -> float:
@@ -307,7 +335,7 @@ func _ground(at: Vector2) -> Vector3:
 
 
 func _banks() -> void:
-	for spec: Vector3 in [Vector3(-54,0.76,59),Vector3(-60.8,0.45,62.4),Vector3(-57.2,0.57,94.97),Vector3(-42,0.47,66),
+	for spec: Vector3 in [Vector3(-55.5,0.43,87.75),Vector3(-54,0.76,59),Vector3(-60.8,0.45,62.4),Vector3(-57.2,0.57,94.97),Vector3(-42,0.47,66),
 			Vector3(-39.2,0.59,95),Vector3(-34.9,0.6,75),Vector3(-45.8,0.45,85)]:
 		var tree: IslandPiece = TREE.instantiate() as IslandPiece
 		tree.scale = Vector3.ONE*spec.y
@@ -324,8 +352,8 @@ func _banks() -> void:
 		stone.scale = Vector3.ONE*3.3
 		add_child(stone)
 	for point: Vector2 in [Vector2(-38,73.5),Vector2(-40.9,74.5),Vector2(-42,83.6),
-			Vector2(-41.9,87),Vector2(-48.9,94.2),Vector2(-50,88),Vector2(-50.42,76.6),
-			Vector2(-55,75),Vector2(-59.6,75.9),Vector2(-58,71),Vector2(-52.1,71.8)]:
+			Vector2(-41.9,87),Vector2(-48.9,94.2),Vector2(-50,88),Vector2(-53.16,75.6),
+			Vector2(-55,75),Vector2(-59.6,75.9),Vector2(-58,71),Vector2(-54.3,72.1)]:
 		var clump: FlowerCluster = FlowerCluster.new()
 		clump.kind = FlowerCluster.Kind.FOXGLOVE
 		clump.height = 0.89
@@ -389,7 +417,9 @@ func _outcrops() -> void:
 	for shelf: Vector4 in [
 			Vector4(-44.6, 19.94, 69.75, 1.08), Vector4(-46.38, 19.86, 72.4, 0.87),
 			Vector4(-42.9, 19.94, 76.68, 0.91), Vector4(-41, 20.08, 70.3, 0.7),
-			Vector4(-48.55, 9.65, 75.8, 1.209), Vector4(-48.55, 10.25, 72.15, 0.9548),
+			Vector4(-47.87, 11.15, 75.56, 0.61), Vector4(-50.14, 12.31, 72.21, 0.54),
+			Vector4(-46.26, 10.14, 78.14, 0.55), Vector4(-46.12, 9.48, 81.42, 0.54),
+			Vector4(-49.48, 4.28, 79.11, 0.7), Vector4(-49.1, 4.32, 83.18, 0.83),
 			Vector4(-47.7, 3.5, 83.8, 1.54), Vector4(-54.7, 0.15, 84.4, 1.62)]:
 		var rock: IslandPiece = preload("res://scenes/props/home/nature/rock_medium_1.tscn").instantiate() as IslandPiece
 		rock.on_the_ground = false
@@ -431,11 +461,16 @@ func _scrub() -> void:
 	for centre: Vector2 in [Vector2(-54, 68), Vector2(-58, 66), Vector2(-60, 62),
 			Vector2(-58, 69), Vector2(-54, 74.8), Vector2(-52, 70), Vector2(-56, 84),
 			Vector2(-55, 89), Vector2(-57, 92), Vector2(-63, 93.6), Vector2(-67, 58),
-			Vector2(-45, 69.8), Vector2(-42, 69), Vector2(-44, 84), Vector2(-45, 87)]:
+			Vector2(-49.82, 71.18), Vector2(-49.38, 77.21), Vector2(-45.6, 82.1),
+			Vector2(-54.8, 83.3), Vector2(-56.1, 78.8), Vector2(-45, 69.8), Vector2(-42, 69), Vector2(-44, 84), Vector2(-45, 87)]:
 		for i: int in 39:
 			var at: Vector2 = centre + Vector2.from_angle(random.randf() * TAU) * random.randf_range(0.3, 2.22)
 			if _sample(at, LOW).x < 1.3 or _sample(at, HIGH).x < 1.3 or _sample(at, STRAND).x < 1.2:
 				continue
+			if at.x > -51.5 and at.y > 71 and at.y < 84:
+				var level: float = _ground(at).y
+				if level < _rill_level(at.y) + 0.05 or level > _rill_level(at.y) + 1.03:
+					continue
 			var model := "res://assets/third_party/quaternius_stylized_nature/glTF/Grass_Wispy_Tall.gltf"
 			if i % 4 == 0:
 				model = "res://assets/third_party/quaternius_stylized_nature/glTF/Fern_1.gltf"
