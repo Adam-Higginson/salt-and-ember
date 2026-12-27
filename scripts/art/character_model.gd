@@ -206,6 +206,15 @@ const THUMB_SHARE: float = 0.5
 const OVER_STANDING: Array[StringName] = [
 	&"Wave", &"Water_Beds", &"Take_Up", &"Sweep", &"Paint",
 ]
+## Gestures made by somebody with their hands in their back pockets: on anybody wider they go
+## through the clothes, and it doesn't come round. When the left arm leaves the person's own way
+## of standing, has left it, starts back and is back, in seconds. Then the right.
+const LEFT_ARM_OUT: Dictionary[StringName, Vector4] = {
+	&"Talk_with_Left_Hand_Raised": Vector4(0.1, 0.65, 3.3, 4.1),
+}
+const RIGHT_ARM_OUT: Dictionary[StringName, Vector4] = {
+	&"Talk_with_Left_Hand_Raised": Vector4(1.05, 1.6, 3.4, 4.2),
+}
 ## Down to something low, or in towards something at chest height, to pick it up
 ## (tools/anim/react/reach_clips.py): from their own stance, on their own two feet.
 const FROM_STANDING: Array[StringName] = [&"Stoop", &"Reach"]
@@ -3110,6 +3119,32 @@ static func _ease_into_stance(move: Animation, idle: Animation, at_end: bool,
 			move.track_insert_key(track, times[step], eased[step])
 
 
+## Each arm of [param move] is as [param idle] has it, but for its gesture: it leaves over x to y
+## seconds and is back over z to w.
+static func arms_from_standing(move: Animation, idle: Animation, left: Vector4,
+		right: Vector4) -> void:
+	for track: int in move.get_track_count():
+		var path: NodePath = move.track_get_path(track)
+		if move.track_get_type(track) != Animation.TYPE_ROTATION_3D or not _is_arm(path):
+			continue
+		var source: int = idle.find_track(path, Animation.TYPE_ROTATION_3D)
+		if source < 0 or idle.track_get_key_count(source) == 0:
+			continue
+		var stands: Quaternion = idle.track_get_key_value(source, 0)
+		var out: Vector4 = left if String(path.get_concatenated_subnames()).begins_with("Left") \
+				else right
+		var turns: Array[Quaternion] = []
+		var steps: int = maxi(1, roundi(move.length * SWAY_FPS))
+		for step: int in steps + 1:
+			var time: float = move.length * step / steps
+			var share: float = smoothstep(out.x, out.y, time) * (1.0 - smoothstep(out.z, out.w, time))
+			turns.append(stands.slerp(move.rotation_track_interpolate(track, time), share))
+		for key: int in range(move.track_get_key_count(track) - 1, -1, -1):
+			move.track_remove_key(track, key)
+		for step: int in turns.size():
+			move.rotation_track_insert_key(track, move.length * step / steps, turns[step])
+
+
 static func _is_arm(path: NodePath) -> bool:
 	var bone: String = path.get_concatenated_subnames()
 	for part: String in ["Arm", "Hand", "Shoulder", "Proximal", "Intermediate", "Distal",
@@ -3274,6 +3309,12 @@ func _whole_library(parts: CharacterParts) -> AnimationLibrary:
 		if parts.right_arm_room.has(anim_name):
 			open_arm(fitted, skeleton, "Right", parts.right_arm_room[anim_name])
 		_proportion(fitted, parts)
+	# Last, so both ends are the arms of the standing they come from and go back to.
+	if library.has_animation(&"Idle"):
+		for move: StringName in LEFT_ARM_OUT:
+			if library.has_animation(move):
+				arms_from_standing(library.get_animation(move), library.get_animation(&"Idle"),
+						LEFT_ARM_OUT[move], RIGHT_ARM_OUT[move])
 	return library
 
 
