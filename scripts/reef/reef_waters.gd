@@ -64,7 +64,7 @@ func _enter_tree() -> void:
 		&"home_shown_way": 1, &"home_journal_asked": 1, &"home_first_watch": 1,
 		&"home_at_nells": 1, &"home_cottage_visit": 1, &"home_family_supper": 1,
 		&"home_bees_told": 1, &"home_journal": 1, &"home_island_map": 1, &"home_roll_read": 1,
-		&"home_beacon_lit": 1, Grapple.TOOL.owned_flag: 1, NetFishing.TOOL.owned_flag: 1,
+		&"home_beacon_lit": 1, &"home_learnt_map": 1, &"home_learnt_hand": 1, Grapple.TOOL.owned_flag: 1, NetFishing.TOOL.owned_flag: 1,
 	}
 	BeatStarter.prepare(preset, self, Game.dialogue, Game.quests)
 	walk.first_watch = true
@@ -190,6 +190,9 @@ func _add_swimming() -> void:
 	spray.splashes = get_node(^"SeaSpray/Splashes") as SeaSplashes
 	optics.take_splashes(spray.splashes)
 	add_child(spray)
+	# Close to the lens, the drops the rocks throw would be as big as eggs.
+	spray.splashes.drop_sizes = Vector2(0.008, 0.02)
+	spray.splashes.drops_per_splash = 8
 	life = ReefLife.new()
 	life.name = "Life"
 	life.swimmer = swimmer
@@ -212,6 +215,11 @@ func _add_swimming() -> void:
 	sound.life = life
 	sound.garden = garden
 	add_child(sound)
+	var guide: ReefGuide = ReefGuide.new()
+	guide.name = "Guide"
+	guide.swimmer = swimmer
+	guide.hud = walk.hud as Hud3D
+	add_child(guide)
 
 
 func _ground_under(spot: Vector3) -> float:

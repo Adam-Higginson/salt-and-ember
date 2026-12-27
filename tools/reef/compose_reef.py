@@ -61,16 +61,16 @@ def piece(model, x, z, turn=0.0, size=1.0, sink=0.0, y=None, lean=(0, 0), script
                  f'script = ExtResource("{script}")\npiece = "{model}"\n{more}')
 
 
-def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0)):
-    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", "in_the_way = false\n")
+def lantern(x, z, turn=0.0, size=1.0, y=None, lean=(0, 0), ember=.16, power=5.0):
+    piece("stone_lantern", x, z, turn, size, 0.05, y, lean, "4_lantern", f"in_the_way = false\nember = {ember}\npower = {power}\n")
 
 
 count_seed = [0]
 dice = np.random.default_rng(1143)
 
 # What grows where: (no deeper than, what, how thickly, sizes).
-ZONES = [(-5.2, "coral_table coral_antler coral_antler coral_ruffle coral_brain anemone", 1.0, (.55, 1.35)),
-         (-9.5, "coral_brain coral_ruffle coral_tubes coral_antler coral_table coral_fan", .85, (.55, 1.35)),
+ZONES = [(-5.2, "coral_table coral_antler coral_antler coral_ruffle coral_brain coral_shelf anemone", 1.0, (.55, 1.35)),
+         (-9.5, "coral_brain coral_ruffle coral_tubes coral_antler coral_shelf coral_fan", .85, (.55, 1.35)),
          (-14, "coral_fan coral_tubes coral_brain coral_ruffle", .6, (.55, 1.3)),
          (-99, "coral_fan coral_tubes", .3, (.6, 1.4))]
 
@@ -186,9 +186,13 @@ piece("rock_lump_b", 34.2, -12.4, 30, 1.2, .3)
 piece("rock_lump_a", 23.0, -13.2, 160, 1.15, .3)
 patch("OnTheArch", "coral_fan coral_ruffle coral_brain coral_antler anemone", 28.6, -13.5, 46, (6, 2.4),
       (.45, .95), 0, rocks=True, steep=.25)
+# A lantern on its crown, just under the water, to be seen from the jetty. They mark every way on.
+lantern(28.2, -13.4, 20, .8, y=round(bed(28.6, -13.5) - .5 + 7.05 - .35, 2), lean=(4, 0), ember=.7, power=2.4)
+lantern(40.2, -20.6, 60, .95, lean=(0, 6), ember=.35)
+lantern(-26.4, -20.2, 30, .95, lean=(5, 0), ember=.35)
 patch("GateSkirt", "coral_tubes coral_brain coral_antler anemone urchin", 33.5, -14, 20, (2.6, 3),
       (.6, 1.2), 3, rocks=True)
-patch("GateSkirt", "coral_table coral_antler coral_ruffle", 22.8, -15, 16, (2.4, 2.6), (.6, 1.1), 2,
+patch("GateSkirt", "coral_shelf coral_antler coral_ruffle", 22.8, -15, 16, (2.4, 2.6), (.6, 1.1), 2,
       rocks=True)
 
 # --- The garden: the brightest, fullest place. Everything else is quieter so that this isn't. ------
@@ -244,7 +248,7 @@ for x, z, t, s, l in [(-17.5, -30.5, 10, 1.05, (3, 0)), (-20.4, -32.2, 130, .8, 
 piece("rock_shelf", -15.8, -35.4, 100, .8, .4)
 piece("rock_lump_b", -5.8, -33.4, 40, 1.2, .3)
 piece("rock_lump_a", 24.8, -44, 120, 1.2, .3)
-patch("TableTop", "coral_table coral_brain coral_table", -10.5, -36.5, 16, (5, 3), (.8, 1.8), 4, seen=80, rocks=True)
+patch("TableTop", "coral_table coral_brain coral_shelf", -10.5, -36.5, 16, (5, 3), (.8, 1.8), 4, seen=80, rocks=True)
 patch("TableTop", "coral_antler coral_ruffle coral_tubes", -8.5, -34.5, 32, (6, 3), (.6, 1.3), 5, rocks=True)
 patch("TableGrass", "eelgrass kelp_low", -13, -40.5, 90, (5, 2.6), (.7, 1.2), 5)
 patch("SpireCoral", "coral_ruffle coral_fan coral_tubes", -18.5, -31, 26, (3.4, 3), (.5, 1.1), 0, rocks=True,
@@ -349,11 +353,14 @@ piece("rock_spire", -48.5, -29.5, 200, 1.1, .6, lean=(0, 4))
 piece("rock_shelf", -57.5, -4.5, 30, .9, .5)
 patch("Urchins", "urchin urchin starfish coral_brain", -54, -6, 44, (7, 9), (.7, 1.5), 7)
 patch("WestGrass", "eelgrass kelp_low eelgrass", -46, -3, 220, (6, 8), (.7, 1.3), 7)
-patch("WestCoral", "coral_brain coral_table coral_ruffle", -48, -14, 20, (5, 6), (.6, 1.5), 4)
+patch("WestCoral", "coral_brain coral_shelf coral_ruffle", -48, -14, 20, (5, 6), (.6, 1.5), 4)
 patch("WestKelp", "kelp_tall", -66, 30, 14, (3, 8), (.7, 1.0), 4, seen=75)
 
 # --- The lip and what is under it. ----------------------------------------------------------
 group("TheLip", "The end of the reef: the last arch frames the dark. Life thins to nothing on purpose.")
+# The very edge is broken rock, not a clean shelf of sand.
+spur([(0.5, -72.5), (6.5, -75.5), (13, -74.5), (19, -70.5)], 1.15, .7)
+spur([(31.5, -39.5), (36.5, -37.5), (41.5, -38.5)], 1.05, .8)
 piece("rock_arch", -9.0, -63.0, 22, 1.45, 1.2, more="in_the_way = false\n")
 piece("rock_spire", -32.6, -66, 80, 1.3, .7, lean=(-5, 0))
 piece("rock_spire", 3.6, -66.5, 200, 1.0, .7, lean=(-6, 3))

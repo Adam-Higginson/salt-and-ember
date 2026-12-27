@@ -1,16 +1,18 @@
 class_name ReefLantern
 extends ReefPiece
-## A drowned stone lantern (#1143) that remembers how to shine: come close and it wakes, and stays
-## awake while you're in the water. Nobody says who set them there.
+## A drowned stone lantern (#1143) that remembers how to shine. An ember in it can be seen a long way
+## off; come close and it wakes, and stays awake. Nobody says who set them there.
 
 signal woke(at: Vector3)
 
 const GROUP_LIT: StringName = &"reef_lanterns"
 const COLOUR: Color = Color(1.0, 0.66, 0.30)
 
-@export var wakes_at: float = 3.4
+@export var wakes_at: float = 6.0
 @export var chamber: float = 0.86
 @export var power: float = 5.0
+## How bright it is asleep, as a part of its light.
+@export var ember: float = 0.16
 
 ## 0 dark, 1 shining.
 var lit: float = 0.0
@@ -50,7 +52,7 @@ func tick(delta: float, swimmer_at: Vector3) -> void:
 		awake = true
 		woke.emit(light_at())
 	# It catches, sinks back, and then holds.
-	lit = move_toward(lit, 1.0 if awake else 0.0, delta * 0.55)
+	lit = move_toward(lit, 1.0 if awake else ember, delta * 0.55)
 	var shown: float = lit * (1.0 + 0.35 * sin(lit * PI * 3.0) * (1.0 - lit))
 	shown *= 1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.0031 + position.x * 7.0)
 	_flame.visible = shown > 0.01

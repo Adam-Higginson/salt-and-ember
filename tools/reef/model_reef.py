@@ -527,7 +527,7 @@ def coral_brain():
     return finish("coral_brain", m2, 2500, sharp=60, ao=0.45, reach=0.09, base_shade=0.8, mottle=0.06)
 
 
-def coral_table():
+def coral_table(name="coral_table"):
     m = M()
     luck = random.Random(11)
     stem_col = hx("8a5a45")
@@ -578,6 +578,19 @@ def coral_table():
         P.move(at(centre, tilt))
         m.add(P)
 
+    if name == "coral_shelf":
+        # Brackets up a leaning post, like a fungus on a tree: none of them level, none the same size.
+        rim_was, inner_way = hx("9a7f68"), (0.5, 0.42, 0.52, 0.34, 0.26)
+        for i, R in enumerate(inner_way):
+            a, up = 2.2 * i + 0.4, 0.22 + 0.2 * i
+            out = R * 0.72
+            plate((math.cos(a) * out, math.sin(a) * out, up), R,
+                  (math.radians(-13 * math.sin(a)), math.radians(13 * math.cos(a)), a), 20 + 5 * i, 22,
+                  mix(hx("76506e"), hx("a8796a"), i / 4))
+        for i, c in enumerate(m.c):
+            # Duller lips than the tables have, so the two don't read as one coral.
+            m.c[i] = mix(c, rim_was, 0.9) if c.x > 0.85 and c.y > 0.75 else c
+        return finish(name, m, 2300, sharp=55, ao=0.6, reach=0.3, base_shade=0.55, mottle=0.12)
     plate((0.07, 0.0, 0.8), 0.9, (math.radians(5), math.radians(-7), 0.4), 1, 40, hx("c57d36"))
     tube(m, curve([(-0.02, 0, 0.25), (-0.34, -0.1, 0.34), (-0.56, -0.2, 0.44)], 4),
          lambda t: 0.12 - 0.03 * t, 8, lambda t, a, p: mix(stem_col, hx("b07a50"), t), tip="flat")
@@ -586,6 +599,10 @@ def coral_table():
          lambda t: 0.09 - 0.025 * t, 8, lambda t, a, p: mix(stem_col, hx("b07a50"), t), tip="flat")
     plate((0.34, 0.15, 1.09), 0.43, (math.radians(9), math.radians(8), 3.1), 13, 28, hx("d99a4a"))
     return finish("coral_table", m, 2500, sharp=55, ao=0.55, reach=0.3, base_shade=0.6, mottle=0.08)
+
+
+def coral_shelf():
+    return coral_table("coral_shelf")
 
 
 def coral_antler():
@@ -755,6 +772,26 @@ def coral_fan():
             made += 1
             if made == 3 or len(struts) > 250:
                 break
+    # The skin between the ribs, torn here and there, so that it is a leaf and not a bent wire.
+    cell = 0.075
+    corner = {}
+
+    def skin(i, k):
+        if (i, k) not in corner:
+            p = Vector((i * cell, 0, k * cell))
+            p += Vector((nz(p, 9, 3), 0, nz(p, 9, 8))) * 0.03
+            corner[i, k] = m.vert(p + Vector((0, depth(p), 0)), col_at(p) * 0.72, sway_at(p))
+        return corner[i, k]
+
+    for i in range(-18, 18):
+        for k in range(2, 21):
+            mid = Vector(((i + 0.5) * cell, 0, (k + 0.5) * cell))
+            corners = [(i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)]
+            # Only between ribs that are there, and rounded off where one corner has nothing to hold it.
+            held = [c for c in corners if outline(c[0] * cell * 1.1, c[1] * cell * 1.08) and c[1] * cell > 0.3
+                    and min((n[0] - Vector((c[0] * cell, 0, c[1] * cell))).length for n in nodes) < 0.10]
+            if len(held) >= 3 and nz(mid, 4.5, 12) < 0.26:
+                m.f.append(tuple(skin(*c) for c in held))
     blob(m, (0, 0, 0.07), (0.2, 0.14, 0.13), 2, col=hx("5a3a42"), warp=0.3, seed=5)
     skirt(m, 0.11, hx("5a3a42"), 0.3, 0.07)
     return finish("coral_fan", m, 3000, H=1.4, sharp=80, ao=0.25, reach=0.08, base_shade=0.35,
@@ -2338,7 +2375,7 @@ def chain_giant():
 
 
 PIECES = {f.__name__: f for f in (
-    coral_brain, coral_table, coral_antler, coral_fan, coral_tubes, coral_ruffle, anemone, kelp_tall,
+    coral_brain, coral_table, coral_shelf, coral_antler, coral_fan, coral_tubes, coral_ruffle, anemone, kelp_tall,
     kelp_low, eelgrass, barnacles, starfish, urchin, scallop, whelk, rock_arch, rock_shelf, rock_spire,
     rock_lump_a, rock_lump_b, rock_lump_c, stair_flight, pillar_broken, stone_lantern, wall_block,
     net_float, drowned_boat, sea_pearl_shell, cave_roof, vent_rocks, chain_giant)}

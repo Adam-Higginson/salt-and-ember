@@ -95,7 +95,7 @@ func _went_in(at: Vector3, speed: Vector3, headfirst: bool) -> void:
 	var grow: float = lerpf(0.75, 1.35, hard) * (0.72 if headfirst else 1.0)
 	# A dive goes in through a hole its own size: a small crown, however fast.
 	_throw_up(at, SeaSplashes.Shape.CROWN, way, hard * (0.42 if headfirst else 0.75), grow)
-	if hard > 0.3 and not headfirst:
+	if hard > 0.3 and not headfirst and swimmer.is_under():
 		for i: int in 3:
 			var out: Vector2 = Vector2.from_angle(TAU * float(i) / 3.0 + _random.randf())
 			_throw_up(at + Vector3(out.x, 0.0, out.y) * 0.5, SeaSplashes.Shape.SHEET, out, hard,

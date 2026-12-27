@@ -19,6 +19,8 @@ uniform float eye_opens = 1.0;
 uniform vec3 lamp_spot = vec3(0.0, -1000.0, 0.0);
 uniform vec3 lamp_colour : source_color = vec3(1.0, 0.72, 0.36);
 uniform float lamp_power = 0.0;
+// Where the swimmer's middle is: they are the one to look at, and never just a dark shape.
+uniform vec3 swimmer_at = vec3(0.0, 1000.0, 0.0);
 // How close to the end of a breath: 0 none, 1 spent.
 uniform float need = 0.0;
 
@@ -78,6 +80,12 @@ void fragment() {
 		vec3 facing = texture(facings, bent).xyz * 2.0 - 1.0;
 		facing = normalize((INV_VIEW_MATRIX * vec4(facing, 0.0)).xyz + vec3(0.0, 0.0001, 0.0));
 		vec3 lit = light_under(spot, facing, far, t);
+		float hero = 1.0 - smoothstep(0.75, 1.35, distance(there, swimmer_at));
+		if (hero > 0.0) {
+			lit = mix(lit, max(lit * 1.15, vec3(1.02, 0.98, 0.90) * mix(0.55, 1.0, min(daylight, 1.0))), hero);
+			float rim = pow(1.0 - max(dot(facing, -ray), 0.0), 2.5);
+			colour += water_glow * rim * hero * (0.05 + 0.16 * daylight);
+		}
 		// Lamps carry their own light: only the water between takes from it.
 		float lamp_far = distance(there, lamp_spot);
 		vec3 lamp = lamp_colour * lamp_power / (1.0 + lamp_far * lamp_far * 0.55)
@@ -90,7 +98,11 @@ void fragment() {
 	} else {
 		colour = vec3(0.0);
 	}
-	vec3 seen = colour + haze(from, ray, far);
+	vec3 mist = haze(from, ray, far);
+	// Bright sand a long way off would be a pale slab hanging in the water. It goes into the haze
+	// sooner than dark shapes do, so that rocks and the chain keep their outlines.
+	colour -= max(colour - mist * 0.18, vec3(0.0)) * smoothstep(12.0, 34.0, far);
+	vec3 seen = colour + mist;
 	// Shafts: the same net of light, seen edge on in the water itself.
 	if (shaft_strength > 0.0 && shaft_steps > 0.0) {
 		float reach = min(far, shaft_reach);
@@ -113,7 +125,7 @@ void fragment() {
 			}
 		}
 		seen += beams * step_far * daylight * shaft_strength
-				* (0.030 + 0.20 * pow(toward, 5.0));
+				* (0.030 + 0.20 * pow(toward, 5.0)) * (1.0 - 0.7 * smoothstep(9.0, 24.0, -from.y));
 	}
 	seen *= eye_opens;
 	float corner = length((uv - 0.5) * vec2(1.0, VIEWPORT_SIZE.y / VIEWPORT_SIZE.x) * 1.6);

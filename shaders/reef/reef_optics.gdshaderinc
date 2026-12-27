@@ -18,11 +18,11 @@ uniform vec3 sun_under = vec3(-0.3, 0.8, -0.5);
 uniform sampler2D caustic_net : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float caustic_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float caustic_size : hint_range(0.5, 20.0) = 4.6;
-// How long shafts are and how strong.
 // How bright the bed is made to look: the eye does this for itself, under water.
 uniform float bed_light = 1.35;
 // How finely the shade under rocks is looked for: 0 for none.
 uniform float shade_steps = 5.0;
+// How strong the shafts are.
 uniform float shaft_strength : hint_range(0.0, 4.0) = 1.0;
 // The height of whatever stands highest at each spot (rock, arch, jetty), for shade.
 uniform sampler2D roof_map : repeat_disable, filter_linear;
@@ -59,6 +59,13 @@ float caustics_at(vec3 spot, float time, float blur) {
 	return pow((a + b) * 1.28, 2.6);
 }
 
+// The glow's own colour that deep: turquoise near the top, blue on the reef, violet past the edge.
+vec3 glow_at(float deep) {
+	vec3 blue = water_glow * vec3(0.55, 0.70, 1.0);
+	vec3 violet = water_glow * vec3(0.42, 0.26, 0.62);
+	return mix(mix(water_glow, blue, smoothstep(3.0, 13.0, deep)), violet, smoothstep(13.0, 30.0, deep));
+}
+
 // Light scattered into a look of [far] metres along [ray] from [eye] (both under the surface at 0):
 // worked out in full, not stepped, so near things are clear and the deep is truly dark.
 vec3 haze(vec3 eye, vec3 ray, float far) {
@@ -67,7 +74,8 @@ vec3 haze(vec3 eye, vec3 ray, float far) {
 	vec3 rate = thins - falls * ray.y;
 	rate = mix(rate, vec3(0.0005), lessThan(abs(rate), vec3(0.0005)));
 	vec3 lit = exp(falls * min(eye.y, 0.0));
-	return water_glow * daylight * lit * (vec3(1.0) - exp(-rate * far)) / rate * (murk * 1.6);
+	float half_way = max(-(eye.y + ray.y * min(far, 24.0) * 0.5), 0.0);
+	return glow_at(half_way) * daylight * lit * (vec3(1.0) - exp(-rate * far)) / rate * (murk * 1.6);
 }
 
 // The sun's colour that deep: whatever the hour, only blue gets far down.
@@ -84,7 +92,7 @@ vec3 light_under(vec3 spot, vec3 facing, float far, float time) {
 	float net = caustics_at(spot, time, clamp(deep * 0.09 + far * 0.035, 0.0, 5.0));
 	float focus = smoothstep(0.0, 1.6, deep) * exp(-deep * 0.055);
 	// Down a wall the net would only smear.
-	net = mix(0.45, net, smoothstep(0.45, 0.82, facing.y));
+	net = mix(0.45, net, smoothstep(0.62, 0.90, facing.y));
 	vec3 sun = sun_at(deep) * reach * falls * (0.55 + net * caustic_strength * focus * 2.4);
 	vec3 fill = mix(water_glow, vec3(1.0), 0.58) * (0.80 + 0.24 * facing.y);
 	// Close to, in the deep, there is still a little to see by.

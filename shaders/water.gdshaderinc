@@ -302,6 +302,8 @@ float contact_gap(vec3 world, vec2 uv, float eye_dist, float reach, float turn,
 // The reef's sea only (#1143): shaders/reef/reef_sea.gdshader. Nothing else defines it.
 #include "res://shaders/reef/reef_optics.gdshaderinc"
 uniform sampler2D bed_map : repeat_disable, filter_linear;
+// A light close under the surface, seen from the air: where, and how strong.
+uniform vec4 glow_below = vec4(0.0, -1000.0, 0.0, 0.0);
 uniform sampler2D bed_facings : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 uniform vec4 swim_rings[12];
 // 1 while whoever is looking is under the water: the top of the sea is not drawn then.
@@ -1065,7 +1067,9 @@ void fragment() {
 				* mix(1.0, from_air, smoothstep(0.0, 0.5, -bed.y));
 		float clear = dot(left_of_it, vec3(0.1, 0.5, 0.4));
 		shown += haze(vec3(v_world.x, -0.02, v_world.z), down_ray, thickness) * clear;
-		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam);
+		// Clear at your feet; far off, the sea keeps the look it always had from the land.
+		float open_to = reef_shows * (1.0 - fresnel) * (1.0 - foam)
+				* (1.0 - 0.75 * smoothstep(22.0, 62.0, length(VERTEX)));
 		EMISSION += shown * open_to;
 		ALBEDO *= 1.0 - clear * open_to;
 #else
@@ -1210,6 +1214,12 @@ void fragment() {
 				* (1.0 - smoothstep(235.0, 300.0, radius));
 	}
 #ifdef REEF_WATER
+	if (glow_below.w > 0.0) {
+		vec3 look_in = normalize(v_world - CAMERA_POSITION_WORLD);
+		vec3 miss = cross(glow_below.xyz - v_world, look_in) + vec3(n.x, 0.0, n.z) * 1.1;
+		float off = dot(miss, miss) * (0.7 + 0.6 * noise);
+		EMISSION += vec3(1.0, 0.52, 0.16) * glow_below.w * (exp(-off * 9.0) * 1.1 + exp(-off * 1.1) * 0.22);
+	}
 	EMISSION = mix(EMISSION, sea_mist.rgb, sea_mist.a);
 	ALBEDO *= 1.0 - sea_mist.a;
 #endif

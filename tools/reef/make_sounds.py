@@ -90,15 +90,50 @@ def splash_3():
     return splash(13, 0.85, 8, 300, 4000, 12)
 
 
-def surface_burst():
+def surface_burst(seed=21, seconds=1.7):
     """Breaking up into the air: the water sheeting off, then drips."""
-    own = dice(21)
-    seconds = 1.7
+    own = dice(seed)
     t = times(seconds)
     up = two(lambda: between(noise(own, seconds), 250, 3800) * np.minimum(t * 45, 1) * np.exp(-t * 6.0))
     sheet = two(lambda: between(noise(own, seconds), 900, 3200) * np.exp(-((t - 0.28) / 0.17) ** 2))
     return done(mix(seconds, (0, level(up, 1), 0.9), (0, level(sheet, 1), 0.3),
                     (0.22, level(drips(own, 1.4, 30, 800, 2900), 1), 0.55)))
+
+
+def surface_burst_2():
+    return surface_burst(23, 1.5)
+
+
+def surface_burst_3():
+    return surface_burst(24, 1.9)
+
+
+def lap(seed, centre):
+    """A hand drawn through the top of the water: a soft slop and a trickle after it."""
+    own = dice(seed)
+    seconds = 0.8
+    t = times(seconds)
+    slop = two(lambda: between(noise(own, seconds), centre * 0.4, centre * 2.6)
+               * np.sin(np.pi * np.minimum(t / 0.34, 1)) ** 1.5)
+    air = sea.under(sea.bubbles(own, 0.5, 9, 0.0014, 0.005), 2600)
+    return done(mix(seconds, (0, level(slop, 1), 0.7), (0.12, level(air, 1), 0.4),
+                    (0.2, level(drips(own, 0.5, 5, 900, 2100), 1), 0.18)), high=4500)
+
+
+def lap_1():
+    return lap(101, 420)
+
+
+def lap_2():
+    return lap(102, 520)
+
+
+def lap_3():
+    return lap(103, 360)
+
+
+def lap_4():
+    return lap(104, 460)
 
 
 def plunge_body():
@@ -174,7 +209,7 @@ def reef_crackle(seconds=30.0, over=3.0):
     bed = np.zeros((n, 2))
     for ear in range(2):
         swell = 0.6 + 0.4 * sea.between(own.standard_normal(n), 0, 0.7) * 25
-        bed[:, ear] = level(round_noise(own, n, 70, 260) * np.clip(swell, 0.2, 1.4), 0.16) \
+        bed[:, ear] = level(round_noise(own, n, 70, 260) * np.clip(swell, 0.2, 1.4), 0.045) \
             + level(round_noise(own, n, 1400, 3400), 0.012)
     bed = sea.closed(bed, over)
     for _i in range(int(seconds * 34)):
@@ -183,7 +218,7 @@ def reef_crackle(seconds=30.0, over=3.0):
         note = own.uniform(1500, 4200)
         snap = np.sin(2 * np.pi * note * t) * np.exp(-t * own.uniform(500, 1100)) * np.minimum(t * 3000, 1)
         side = own.uniform(-1, 1)
-        loud = own.random() ** 5 * 0.30 + 0.006
+        loud = own.random() ** 4 * 0.34 + 0.014
         sea.lay(bed, np.stack([snap * (1 - side) * 0.5, snap * (1 + side) * 0.5], 1),
                 own.uniform(0, seconds), loud)
     for _i in range(26):
@@ -214,8 +249,8 @@ def abyss(seconds=40.0, over=5.0):
     def far_groan(length, note, bend):
         t = times(length)
         pitch = note * (1 + bend * np.sin(np.pi * t / length) + 0.006 * np.sin(2 * np.pi * 3.1 * t))
-        voice = sum(tone(pitch * k) / k ** 1.8 for k in (1, 2.01, 3.02))
-        return sea.room(level(voice * np.sin(np.pi * t / length) ** 2, 1.0), 4.0, 500, 0.85)
+        voice = sum(tone(pitch * k) / k ** 1.1 for k in (1, 2.01, 3.02))
+        return sea.room(level(voice * np.sin(np.pi * t / length) ** 2, 1.0), 4.0, 900, 0.85)
 
     def far_iron(length, note):
         t = times(length)
@@ -297,10 +332,71 @@ def shimmer():
     return done(wet, high=5000)
 
 
-ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, plunge_body, bubbles_1, bubbles_2,
+def gasp():
+    """Air at last: one big breath in, and a shaky one out."""
+    own = dice(131)
+    seconds = 1.7
+    t = times(seconds)
+    def breath(start, length, low, high):
+        at = np.clip((t - start) / length, 0, 1)
+        swell = np.sin(np.pi * at ** 0.6) ** 1.3
+        air = noise(own, seconds)
+        throat = between(air, low, low * 1.7) + 0.7 * between(air, high * 0.75, high) + 0.15 * between(air, low, high * 1.4)
+        return level(throat * swell, 1)
+    one = breath(0.0, 0.62, 620, 2300) + 0.45 * breath(0.78, 0.85, 420, 1500) * (1 + 0.2 * np.sin(2 * np.pi * 9 * t))
+    return done(np.stack([one, one], 1), high=5000)
+
+
+def lantern_wake():
+    """An old lantern remembering: warm low notes on the lantern's own A, C and B."""
+    seconds = 3.6
+    parts = []
+    for at, note, loud in ((0.0, 220.0, 0.8), (0.34, 261.63, 0.8), (0.80, 493.88, 0.55), (0.80, 246.94, 0.6)):
+        t = times(2.7)
+        warm = (tone(np.full(len(t), note)) + 0.35 * tone(np.full(len(t), note * 2)) * np.exp(-t * 2)
+                + 0.10 * tone(np.full(len(t), note * 3)) * np.exp(-t * 5)) * np.exp(-t * 1.5) * np.minimum(t * 16, 1)
+        parts.append((at, np.stack([warm, warm], 1), loud))
+    dry = mix(seconds, *parts)
+    return done(sea.room(level(dry[:, 0], 1.0), 2.0, 2600, 0.45)[:len(dry)], high=3500)
+
+
+def lapping(seconds=24.0, over=3.0):
+    """The sea round your ears as you float: slow slops, near and to one side."""
+    own = dice(111)
+    n = int((seconds + over) * RATE)
+    bed = np.stack([level(round_noise(own, n, 180, 900), 0.02) for _ear in range(2)], 1)
+    bed = sea.closed(bed, over)
+    at = 0.4
+    while at < seconds - 1.0:
+        length = own.uniform(0.5, 0.95)
+        t = times(length)
+        centre = own.uniform(260, 560)
+        slop = between(noise(own, length), centre * 0.5, centre * 2.4) * np.sin(np.pi * t / length) ** 2
+        side = own.uniform(-0.7, 0.7)
+        sea.lay(bed, level(np.stack([slop * (1 - side), slop * (1 + side)], 1), 1.0), at, own.uniform(0.12, 0.34))
+        drop = drips(own, 0.5, 3, 800, 1900)
+        sea.lay(bed, level(drop, 1.0), at + length * 0.6, own.uniform(0.02, 0.07))
+        at += own.uniform(0.7, 1.7)
+    return level(bed, PEAK)
+
+
+def current(seconds=16.0, over=3.0):
+    """Water going somewhere, heard from inside it: a rush that leans and eases."""
+    own = dice(121)
+    n = int((seconds + over) * RATE)
+    place = np.arange(n) / RATE
+    bed = np.zeros((n, 2))
+    for ear in range(2):
+        lean = 0.65 + 0.35 * np.sin(2 * np.pi * place / 5.3 + ear * 0.9)
+        bed[:, ear] = level(round_noise(own, n, 140, 620), 0.30) * lean + level(round_noise(own, n, 620, 1700), 0.06) * lean ** 2
+    return closed_loop(bed, over, PEAK)
+
+
+ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surface_burst_3, lap_1, lap_2, lap_3, lap_4,
+             gasp, lantern_wake, plunge_body, bubbles_1, bubbles_2,
              bubbles_3, bubbles_4, swim_1, swim_2, sand_puff, wood_step_1, wood_step_2,
              wood_step_3, shimmer)
-LOOPS = (reef_crackle, abyss, thin)
+LOOPS = (reef_crackle, abyss, thin, lapping, current)
 
 
 def save_wav(sound, path):

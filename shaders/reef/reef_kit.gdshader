@@ -13,7 +13,7 @@ uniform sampler2D brush : source_color, filter_linear_mipmap, repeat_enable;
 uniform float brush_size = 0.22;
 uniform float brush_depth = 0.34;
 // The kit was painted for a studio: under a real sun it is a shade too pale.
-uniform float shade = 0.74;
+uniform float shade = 0.90;
 uniform float lets_light_through = 0.0;
 
 varying vec3 v_world;
@@ -51,6 +51,16 @@ void fragment() {
 			+ texture(brush, v_world.xy * brush_size).r * part.z;
 	vec3 paint = COLOR.rgb * v_tint * shade;
 	paint *= 1.0 + (stroke - 0.5) * 2.0 * brush_depth;
+	// Anything right up against the lens steps out of the picture, a dot at a time.
+	float close_to = length(VERTEX);
+	if (close_to < 2.2 && fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))
+			> smoothstep(0.6, 2.2, close_to)) {
+		discard;
+	}
+	// Stone lies in beds, and is darker down its sides than on top.
+	float beds = sin((v_world.y + stroke * 0.5) * 4.2) * 0.5 + 0.5;
+	float side = 1.0 - smoothstep(0.35, 0.85, abs(v_facing.y));
+	paint *= mix(1.0, (0.80 + 0.26 * beds), side * step(sway, 0.0001));
 	ALBEDO = paint;
 	ROUGHNESS = 0.95;
 	BACKLIGHT = paint * lets_light_through;

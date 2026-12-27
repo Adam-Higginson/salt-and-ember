@@ -116,6 +116,8 @@ func _process(delta: float) -> void:
 		# Down past the lip nothing stirs the water, and you can see a long way into the dark.
 		var clear: float = lerpf(1.0, clear_deep, smoothstep(9.0, 24.0, camera_depth))
 		_lens.set_shader_parameter(&"murk", look.murk * clear)
+		_lens.set_shader_parameter(&"swimmer_at", swimmer.player.get_global_transform_interpolated()
+				* (Vector3.UP * ReefSwimmer.MIDDLE) if swimmer != null else Vector3.UP * 1000.0)
 		_lens.set_shader_parameter(&"need", swimmer.need() if swimmer != null else 0.0)
 	# Far off, the sea curves down out of sight, and from below you would see its top.
 	_top.set_shader_parameter(&"eye_under", 1.0 if camera_depth > 0.3 else 0.0)
@@ -138,6 +140,11 @@ func set_roof(picture: Texture2D, area: Vector4) -> void:
 		paint.set_shader_parameter(&"roof_map", picture)
 		paint.set_shader_parameter(&"roof_area", area)
 		paint.set_shader_parameter(&"roof_known", 1.0)
+
+
+## A lantern close under the surface, seen from the air as a warm patch in the sea.
+func set_glow_below(at: Vector3, power: float) -> void:
+	_top.set_shader_parameter(&"glow_below", Vector4(at.x, at.y, at.z, power))
 
 
 ## A light under the water, such as a lantern: where, what colour and how strong.

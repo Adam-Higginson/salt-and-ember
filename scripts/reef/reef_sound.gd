@@ -47,6 +47,9 @@ var _hum: AudioStreamPlayer
 var _crackle: AudioStreamPlayer
 var _abyss: AudioStreamPlayer
 var _thin: AudioStreamPlayer
+var _lapping: AudioStreamPlayer
+var _rush: AudioStreamPlayer
+var _hush: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _turns: Dictionary[StringName, int] = {}
 var _streams: Dictionary[String, AudioStream] = {}
@@ -62,10 +65,13 @@ var _look_in: float = 0.0
 
 
 func _ready() -> void:
+	process_priority = 50
 	_hum = _loop(GRAVE + "deep_water.ogg")
 	_crackle = _loop(OWN + "reef_crackle.ogg")
 	_abyss = _loop(OWN + "abyss.ogg")
 	_thin = _loop(OWN + "thin.ogg")
+	_lapping = _loop(OWN + "lapping.ogg")
+	_rush = _loop(OWN + "current.ogg")
 	for i: int in VOICES:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
@@ -87,9 +93,9 @@ func _ready() -> void:
 		life.joined.connect(func(_at: Vector3) -> void: play(OWN + "shimmer.wav", -18.0))
 	if garden != null:
 		garden.lantern_woke.connect(func(_at: Vector3) -> void:
-			play(OWN + "shimmer.wav", -13.0, 0.62))
+			play(OWN + "lantern_wake.wav", -11.0, 1.0, 0.0))
 		garden.vent_gathered.connect(func() -> void: play(GRAVE + "stir.ogg", -8.0, 0.8))
-		garden.vent_threw.connect(func() -> void: play(OWN + "surface_burst.wav", -5.0, 0.8))
+		garden.vent_threw.connect(func() -> void: play(OWN + "plunge_body.wav", -6.0, 1.15))
 
 
 func _exit_tree() -> void:
@@ -126,7 +132,18 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 		_muffling = wet > 0.0
 	var deep: float = smoothstep(DEEP_FROM, DEEP_FULL, depth)
 	var short: float = clampf(need, 0.0, 1.0) if is_under else 0.0
-	_set_layer(_hum, wet * (1.0 - 0.5 * short), -19.0)
+	var alone: bool = swimmer != null
+	# A held breath as they fall, so that the water is the biggest thing in it.
+	_hush = move_toward(_hush, 0.3 if alone and swimmer.is_diving_in() else 1.0, delta * 3.0)
+	if is_instance_valid(_ambience) and _hush < 1.0 and not is_under:
+		# The ambience sets its bus afresh every frame, before this.
+		var bus: int = AudioServer.get_bus_index(Ambience.BUS)
+		AudioServer.set_bus_volume_db(bus, AudioServer.get_bus_volume_db(bus) + linear_to_db(_hush))
+	_set_layer(_lapping, (1.0 - wet) if swims else 0.0, -17.0)
+	var going: float = swimmer.current.length() if alone and swims else 0.0
+	_set_layer(_rush, wet * smoothstep(0.8, 5.5, going), -11.0)
+	# The deep empties out: its groan is all that's left in it.
+	_set_layer(_hum, wet * (1.0 - 0.5 * short) * (1.0 - 0.8 * deep), -20.0)
 	_set_layer(_crackle, wet * (1.0 - deep) * (1.0 - 0.7 * short), -15.0)
 	_set_layer(_abyss, wet * deep, -13.0)
 	_set_layer(_thin, short * short, -36.0)
@@ -135,7 +152,7 @@ func update(delta: float, depth: float, swims: bool, need: float) -> void:
 
 
 ## Plays the sound at [param path] once, at [param volume] decibels.
-func play(path: String, volume: float, pitch: float = 1.0) -> void:
+func play(path: String, volume: float, pitch: float = 1.0, stray: float = 0.06) -> void:
 	var voice: AudioStreamPlayer = _voices[_next_voice]
 	for other: AudioStreamPlayer in _voices:
 		if not other.playing:
@@ -144,15 +161,17 @@ func play(path: String, volume: float, pitch: float = 1.0) -> void:
 	_next_voice = (_next_voice + 1) % VOICES
 	voice.stream = _stream(path)
 	voice.volume_db = volume
-	voice.pitch_scale = pitch * _random.randf_range(0.94, 1.06)
+	voice.pitch_scale = pitch * _random.randf_range(1.0 - stray, 1.0 + stray)
 	voice.play()
 
 
-# Each of a few in turn, never the same twice running.
+# Any of a few, never the same twice running.
 func _one_of(named: StringName, paths: Array[String], volume: float, pitch: float = 1.0) -> void:
-	var turn: int = _turns.get(named, 0)
-	_turns[named] = turn + 1
-	play(paths[turn % paths.size()], volume, pitch)
+	var last: int = _turns.get(named, -1)
+	var turn: int = (last + _random.randi_range(1, paths.size() - 1)) % paths.size() if last >= 0 \
+			else _random.randi() % paths.size()
+	_turns[named] = turn
+	play(paths[turn], volume, pitch)
 
 
 func _splash(volume: float, pitch: float = 1.0) -> void:
@@ -167,14 +186,16 @@ func _bubbles(volume: float) -> void:
 
 func _went_in(_at: Vector3, speed: Vector3, headfirst: bool) -> void:
 	var fast: float = speed.length()
-	if fast < PLUNGE_SPEED:
+	# Only falling in is a plunge: running in, or a hop, is a splash.
+	if not headfirst and (-speed.y < 3.2 or (swimmer != null and not swimmer.is_under())):
 		_splash(lerpf(-19.0, -10.0, clampf(fast / PLUNGE_SPEED, 0.0, 1.0)))
 		return
 	var hard: float = clampf((fast - PLUNGE_SPEED) / 7.0, 0.0, 1.0)
-	# A clean dive cuts in; a flat landing slaps.
-	var clean: float = -3.0 if headfirst else 0.0
-	play(OWN + "plunge_body.wav", lerpf(-11.0, -5.0, hard) + clean)
-	play(GRAVE + "plunge.ogg", lerpf(-19.0, -13.0, hard) + clean, 1.1)
+	# A flat landing slaps as well.
+	play(OWN + "plunge_body.wav", lerpf(-7.0, -3.0, hard))
+	play(GRAVE + "plunge.ogg", lerpf(-16.0, -11.0, hard), 1.1)
+	if not headfirst:
+		_splash(-11.0, 0.8)
 
 
 func _dived(_at: Vector3) -> void:
@@ -183,18 +204,21 @@ func _dived(_at: Vector3) -> void:
 
 
 func _surfaced(_at: Vector3, speed: float) -> void:
-	play(OWN + "surface_burst.wav", lerpf(-19.0, -9.0, clampf(speed / 3.5, 0.0, 1.0)))
+	_burst(lerpf(-19.0, -9.0, clampf(speed / 3.5, 0.0, 1.0)))
+	if swimmer != null and swimmer.breath < 0.55:
+		play(OWN + "gasp.wav", lerpf(-9.0, -15.0, swimmer.breath / 0.55))
 
 
 func _stroked(_at: Vector3, strength: float) -> void:
 	var push: float = clampf(strength, 0.0, 1.0)
 	if swimmer != null and swimmer.is_under():
 		_one_of(&"stroke", [OWN + "swim_1.wav", OWN + "swim_2.wav", GRAVE + "stroke.ogg"],
-				lerpf(-23.0, -15.0, push), lerpf(0.92, 1.12, push))
+				lerpf(-19.0, -11.0, push), lerpf(0.92, 1.12, push))
 		if _random.randf() < 0.25:
 			_bubbles(-24.0)
 	else:
-		_splash(lerpf(-27.0, -17.0, push), lerpf(1.05, 1.25, push))
+		_one_of(&"lap", [OWN + "lap_1.wav", OWN + "lap_2.wav", OWN + "lap_3.wav",
+				OWN + "lap_4.wav"], lerpf(-23.0, -13.0, push), lerpf(0.95, 1.12, push))
 
 
 func _pushed_off(_at: Vector3) -> void:
@@ -202,8 +226,13 @@ func _pushed_off(_at: Vector3) -> void:
 	_bubbles(-18.0)
 
 
+func _burst(volume: float) -> void:
+	_one_of(&"burst", [OWN + "surface_burst.wav", OWN + "surface_burst_2.wav",
+			OWN + "surface_burst_3.wav"], volume)
+
+
 func _leapt(_at: Vector3, speed: float) -> void:
-	play(OWN + "surface_burst.wav", lerpf(-16.0, -8.0, clampf(speed / 6.0, 0.0, 1.0)))
+	_burst(lerpf(-16.0, -8.0, clampf(speed / 6.0, 0.0, 1.0)))
 
 
 func _came_ashore(_at: Vector3) -> void:

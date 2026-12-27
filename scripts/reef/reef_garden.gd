@@ -49,9 +49,12 @@ func _process(delta: float) -> void:
 	# The lens has light for one lamp: the nearest that's burning, faded over as it changes.
 	var here: Vector3 = swimmer.middle() if swimmer.is_swimming() else Vector3.UP * 100.0
 	var best: ReefLantern = null
+	var top: ReefLantern = null
 	for node: Node in get_tree().get_nodes_in_group(ReefLantern.GROUP_LIT):
 		var lantern: ReefLantern = node as ReefLantern
 		lantern.tick(delta, here)
+		if top == null or lantern.light_at().y > top.light_at().y:
+			top = lantern
 		if lantern.lit > 0.02 and (best == null or lantern.light_at().distance_to(here)
 				< best.light_at().distance_to(here)):
 			best = lantern
@@ -59,4 +62,6 @@ func _process(delta: float) -> void:
 	_lamp = move_toward(_lamp, best.power * best.lit if same else 0.0, delta * 7.0)
 	if best != null and _lamp <= 0.01:
 		_lamp_at = best.light_at()
+	if top != null:
+		optics.set_glow_below(top.light_at(), top.lit * 1.4)
 	optics.set_lamp(_lamp_at, ReefLantern.COLOUR, _lamp)

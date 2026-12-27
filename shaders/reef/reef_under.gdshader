@@ -64,7 +64,9 @@ void fragment() {
 	vec2 small = (texture(detail_a, uv + vec2(0.026, 0.017) * TIME).xy
 			+ texture(detail_b, uv * 1.9 - vec2(0.021, 0.028) * TIME).xy) - 1.0;
 	float near = 1.0 / (1.0 + far * 0.05);
-	vec2 tilt = shape.yz + small * ripple * near + rings_at(v_spot.xz);
+	// Far off a pixel holds many waves: their average is flat, and flat is a mirror.
+	float calm = 1.0 - 0.8 * smoothstep(7.0, 28.0, far);
+	vec2 tilt = shape.yz * calm + small * ripple * near + rings_at(v_spot.xz);
 	vec3 up = normalize(vec3(-tilt.x, 1.0, -tilt.y));
 	float square_on = max(dot(up, sight), 0.0);
 	vec3 leaves = refract(sight, -up, 1.333);
@@ -72,7 +74,7 @@ void fragment() {
 	float through = smoothstep(-0.02, 0.10, window);
 	// How much light bounces back even inside the window.
 	float bounce = 0.02 + 0.98 * pow(1.0 - clamp(sqrt(max(window, 0.0)), 0.0, 1.0), 5.0);
-	through *= 1.0 - bounce;
+	through *= (1.0 - bounce) * (1.0 - smoothstep(16.0, 40.0, far));
 	// Out through it: what is really up there, moved by how far the light bent.
 	vec4 toward = PROJECTION_MATRIX * VIEW_MATRIX * vec4(v_spot + leaves * 14.0, 1.0);
 	vec2 seen_at = toward.xy / max(toward.w, 0.001) * 0.5 + 0.5;

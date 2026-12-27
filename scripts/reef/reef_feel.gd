@@ -30,12 +30,22 @@ enum Breath {
 @export_range(1.0, 20.0, 0.5) var carve: float = 7.0
 @export_range(2.0, 12.0, 0.1) var push_off_speed: float = 6.6
 
+@export_group("The view")
+## How far over your back the view rides while you swim level, in degrees.
+@export_range(0.0, 25.0, 1.0) var over_the_back: float = 13.0
+## How much a hard kick opens it, as a part of the clawshot's rush.
+@export_range(0.0, 1.0, 0.05) var kick_view: float = 0.5
+## Look this far down and swim forward, and you dive, in degrees.
+@export_range(20.0, 70.0, 1.0) var dive_look: float = 36.0
+
 @export_group("In and out")
 ## How much of a fall or a flight is kept as you go in.
 @export_range(0.0, 1.0, 0.05) var plunge_keeps: float = 0.72
-@export_range(2.0, 7.0, 0.1) var leap_speed: float = 4.3
+@export_range(2.0, 7.0, 0.1) var leap_speed: float = 5.0
 ## The fastest a kick from below can throw you out of the water.
-@export_range(2.0, 9.0, 0.1) var breach_speed: float = 6.0
+@export_range(2.0, 9.0, 0.1) var breach_speed: float = 7.0
+## And the slowest that still clears it.
+@export_range(2.0, 9.0, 0.1) var breach_least: float = 5.8
 @export_range(0.5, 2.5, 0.05) var climb_height: float = 1.85
 
 @export_group("Breath")
