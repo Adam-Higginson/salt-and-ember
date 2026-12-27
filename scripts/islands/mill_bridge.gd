@@ -12,7 +12,7 @@ var _last_level: float = -1.0
 @onready var _lights: Array[Flicker] = [$East/Light, $West/Light]
 @onready var _halos: Array[MeshInstance3D] = [$East/Halo, $West/Halo]
 @onready var _shade: MeshInstance3D = $East
-@onready var _paper: StandardMaterial3D = _shade.get_active_material(0) as StandardMaterial3D
+@onready var _paper: ShaderMaterial = _shade.get_active_material(0) as ShaderMaterial
 @onready var _flies: Motes = $Fireflies
 @onready var _insects: SoundSpot = $Cricket
 
@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 		light.level = level
 	for halo: MeshInstance3D in _halos:
 		halo.transparency = 1.0 - level
-	_paper.emission_energy_multiplier = level * 3.0
+	_paper.set_shader_parameter(&"glow", level)
 	_flies.visible = level > 0.45
 	_insects.automatic = _flies.visible
 	if not _insects.automatic:

@@ -12,12 +12,13 @@ Bare colour is painted on the vertices. old_bridge.gdshader adds the rest: U bel
 timber, 0 to 5 is timber, 5 and over is timber worn by feet, and the second UV holds how
 much old paint (2 more for boat paint, 4 more for the caps' green) and moss cling there.
 """
-from math import cos, pi, sin
+from math import cos, exp, pi, sin
 from pathlib import Path
 from random import Random
 
 import bpy
 import bmesh
+import numpy as np
 from mathutils import Vector, noise
 
 OUT = Path(__file__).resolve().parents[2] / 'assets/placeholder/mill/footbridge.glb'
@@ -183,32 +184,185 @@ def rod(path, radius, colour, sides=6, soft=True):
     face(last)
 
 
-def rope_tone(t=0):
-    return mix(FLAX, mix(SILVER, DAMP, .3), rng.uniform(.05, .55))
+ROPE = .0125
 
 
-def lashing(centre, along, w, d, turns, side=None, tail=0.0):
-    """Turns of old rope round a square timber, none of them quite level."""
+class Timber:
+    """A squared timber from [a] to [b] for the ropes to lie on. The same way up as sweep()."""
+
+    def __init__(self, a, b, side, w, d, bevel=.02):
+        along = (b - a).normalized()
+        out = (side - along * side.dot(along)).normalized()
+        self.axes = np.array([out, out.cross(along), along])
+        self.middle = np.array((a + b) / 2)
+        self.half = np.array([w / 2, d / 2, (b - a).length / 2])
+        self.bevel = bevel
+
+    def push(self, p):
+        """How deep each point's rope is in the timber, and the way out."""
+        local = (p - self.middle) @ self.axes.T
+        q = np.abs(local) - self.half + self.bevel
+        out = np.maximum(q, 0)
+        length = np.linalg.norm(out, axis=1)
+        flat = q.max(axis=1)
+        away = np.where((length > 1e-9)[:, None], out / np.maximum(length, 1e-9)[:, None],
+                        np.eye(3)[q.argmax(axis=1)])
+        depth = ROPE - (length + np.minimum(flat, 0) - self.bevel)
+        return depth, (away * np.where(local < 0, -1, 1)) @ self.axes
+
+
+def settle(points, rest, pinned, timbers, turn, loose, steps=260):
+    """Lets a rope fall into place: tension, stiffness, weight, a breath of sea wind, and
+    friction on the timbers and on itself. Run once, here: the game only gets the result.
+    [turn] numbers the turns, which are hauled in until they grip; -1 is left as it is.
+    Then the [loose] one gives a little."""
+    p = np.array(points)
+    before = p.copy()
+    n = len(p)
+    free = np.where(pinned, 0.0, 1.0)
+    apart = np.abs(np.subtract.outer(np.arange(n), np.arange(n))) > 5
+    pull = np.array((0, -2.2, -9.8)) / 120 ** 2
+    rest = rest.copy()
+    for step_ in range(steps):
+        # Pulled tight while it can still slip round the timber, then left to grip.
+        hauling = step_ < steps * .6
+        if step_ == int(steps * .6) + 1:
+            rest[turn == loose] *= 1.05
+        length = np.linalg.norm(np.diff(p, axis=0), axis=1)
+        for k in range(turn.max() + 1):
+            mine = np.flatnonzero(turn[:-1] == k)
+            if hauling and length[mine].sum() < rest[mine].sum() * 1.05:
+                rest[mine] *= .994
+        speed = (p - before) * .96
+        size = np.linalg.norm(speed, axis=1, keepdims=True)
+        speed *= np.minimum(1, .004 / np.maximum(size, 1e-9))
+        before = p.copy()
+        p = p + (speed + pull) * free[:, None]
+        for pass_ in range(14):
+            for reach, stiff in ((1, 1.0), (2, .35)):
+                for odd in range(reach * 2):
+                    i = np.arange(odd, n - reach, reach * 2)
+                    if not len(i):
+                        continue
+                    k = i + reach
+                    d = p[k] - p[i]
+                    length = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+                    want = rest[i] if reach == 1 else (rest[i] + rest[i + 1]) * .985
+                    off = length - want
+                    if reach == 2:
+                        off = np.minimum(off, 0)
+                    share = np.maximum(free[i] + free[k], 1e-9)
+                    move = d * (stiff * off / length / share)[:, None]
+                    p[i] += move * free[i, None]
+                    p[k] -= move * free[k, None]
+            if pass_ % 4 == 1:
+                d = p[:, None] - p[None]
+                length = np.sqrt((d * d).sum(axis=2)) + 1e-9
+                near = np.where(apart & (length < ROPE * 1.9), ROPE * 1.9 - length, 0)
+                near *= free[None, :] * free[:, None]
+                p += (d * (near / length)[:, :, None]).sum(axis=1) * .35
+            for timber in timbers:
+                depth, away = timber.push(p)
+                touch = (depth > 0) & (free > 0)
+                p[touch] += (away * depth[:, None])[touch]
+                # Old hemp grips old wood.
+                slid = p - before
+                slid -= away * (slid * away).sum(axis=1)[:, None]
+                drag = timber.axes[2] * (slid @ timber.axes[2])[:, None]
+                p[touch] -= (drag * .6 + (slid - drag) * (.03 if hauling else .5))[touch]
+    return p
+
+
+def strands(path, tone):
+    """A three-strand rope along [path], its lay running round it. The end has frayed."""
+    path = [Vector(p) for p in path]
+    n = len(path)
+    out, last, run = None, None, 0.0
+    for i, p in enumerate(path):
+        along = (path[min(n - 1, i + 1)] - path[max(0, i - 1)]).normalized()
+        if out is None:
+            out = along.cross(X if abs(along.x) < .8 else UP)
+        out = (out - along * out.dot(along)).normalized()
+        b = along.cross(out)
+        if i:
+            run += (p - path[i - 1]).length
+        ring = []
+        for k in range(6):
+            t = k * pi / 3 + run * 2 * pi / .115
+            r = ROPE * (1.13 if k % 2 else .80)
+            c = mix(tone, DAMP, (.0 if k % 2 else .62) + .3 * cloud(p, 9))
+            ring.append(add(p + (out * cos(t) + b * sin(t)) * r, (-1, 0), c))
+        if last:
+            for k in range(6):
+                face([last[k - 1], last[k], ring[k], ring[k - 1]], True)
+        else:
+            face(ring[::-1])
+        last = ring
+    face(last)
+    for k in range(7):
+        t = k * 2.4
+        root = path[-1] + (out * cos(t) + b * sin(t)) * ROPE * .55
+        tip = root + along * (.022 + .012 * (k % 3)) + (out * cos(t) + b * sin(t)) * .013
+        rod([root - along * .008, root.lerp(tip, .5) + along * .004, tip - UP * .006],
+            lambda t: .0034 * (1 - .7 * t), mix(tone, SILVER, .35), 3)
+
+
+def lashing(centre, along, w, d, turns, side, tail, timbers):
+    """One old rope wound [turns] times round [timbers], hitched over its own turns, with
+    [tail] metres left to hang. [w] and [d] are the bundle's size along [side] and across."""
+    # Its own dice, so changing a rope leaves the rest of the bridge as it was.
+    for _ in range(turns * 3 + (2 if tail else 0)):
+        rng.random()
+    dice = Random(round(centre.x * 1000) + turns * 77)
+    tail = tail or .07
     along = along.normalized()
-    a = side or (X if abs(along.x) < .8 else UP)
-    a = (a - along * a.dot(along)).normalized()
+    a = (side - along * side.dot(along)).normalized()
     b = along.cross(a)
-    r = .0125
+    h, q = w / 2 + ROPE * 1.3, d / 2 + ROPE * 1.3
+    pitch = ROPE * 2.15
+    base = -pitch * turns / 2
+    route, slack, whose = [], [], []
+    # Wound from the middle of one face, corners cut, each turn at its own angle.
+    corners = [(1, 0), (1, .8), (.8, 1), (-.8, 1), (-1, .8), (-1, -.8), (-.8, -1), (.8, -1),
+               (1, -.8)]
     for k in range(turns):
-        off = along * ((k - (turns - 1) / 2) * r * 1.85)
-        tilt = rng.uniform(-.012, .012)
-        h, q, c = w / 2 + r * .7, d / 2 + r * .7, .022
-        loop = [(-h, -q + c), (-h + c, -q), (h - c, -q), (h, -q + c),
-                (h, q - c), (h - c, q), (-h + c, q), (-h, q - c), (-h, -q + c)]
-        tone = rope_tone()
-        rod([centre + off + a * i + b * j + along * tilt * (i / h) for i, j in loop],
-            r * rng.uniform(.9, 1.12), tone, 5)
-    if tail:
-        # A loose end, streaming away from the sea.
-        start = centre + a * (w / 2 + .012) - b * .01
-        sway = Vector((rng.uniform(-.05, .05), -.42 * tail, 0))
-        pts = [start + sway * (t / 6) ** 1.3 - UP * tail * (t / 6) for t in range(7)]
-        rod(pts, lambda t: .010 + .006 * (t > .8), rope_tone(), 5)
+        tilt, loose = dice.uniform(-.016, .016), dice.uniform(.955, 1.0)
+        for c, (i, j) in enumerate(corners):
+            route.append(centre + a * i * h + b * j * q
+                         + along * (base + (k + c / 9) * pitch + tilt * j))
+            slack.append(loose)
+            whose.append(k)
+    # The hitch: down over the turns, back up behind them, down again and away.
+    top, foot = base + (turns + .55) * pitch, base - 1.2 * pitch
+    face_, over, under = w / 2, w / 2 + ROPE * 3.4, w / 2 - ROPE * 1.6
+    hitch = [(over - ROPE, .010, top - ROPE), (over, .004, 0), (face_ + ROPE, -.006, foot),
+             (under, -.008, foot + ROPE * 1.2), (under, -.018, top - ROPE * 1.4),
+             (face_ + ROPE, -.022, top + ROPE * .4), (over, -.026, 0),
+             (over - ROPE * .6, -.030, foot)]
+    start = len(route)
+    route += [centre + a * i + b * j + along * k for i, j, k in hitch]
+    slack += [1.0] * len(hitch)
+    route.append(route[-1] - UP * tail * .55 + a * .012 - Y * .02)
+    route.append(route[-1] - UP * tail * .45 - Y * tail * .2)
+    slack += [1.0, 1.0]
+    whose += [turns] * 3 + [-1] + [turns + 1] * 4 + [-1] * 2
+
+    points, rest, pinned, turn = [], [], [], []
+    for k in range(len(route) - 1):
+        n = max(1, round((route[k + 1] - route[k]).length / .0155))
+        for i in range(n):
+            points.append(route[k].lerp(route[k + 1], i / n))
+            rest.append((route[k + 1] - route[k]).length / n * slack[k])
+            pinned.append(start + 3 <= k < start + 4)
+            turn.append(whose[k])
+    points.append(route[-1])
+    pinned.append(False)
+    turn.append(-1)
+    pinned[0] = True
+    rest = np.array(rest + [rest[-1]])
+    tone = mix(FLAX, mix(SILVER, DAMP, .3), dice.uniform(.1, .5))
+    strands(settle(points, rest, np.array(pinned), timbers, np.array(turn),
+                   turns - 2), tone)
 
 
 def nail(p, out, r=.013):
@@ -374,7 +528,8 @@ for side in (FALLS, SEA):
         a, b = post_at(px, side, -.30), post_at(px, side, top)
         width = .165 if lamp else .15
         bare = (px, side) == BARE_HEAD
-        sweep(line(a, b, .09, kink=px + side + 9), X,
+        stem = line(a, b, .09, kink=px + side + 9)
+        sweep(stem, X,
               lambda t, w=width: box_section(w * (1 - .06 * t), w * (1 - .06 * t), .02),
               lambda p, n: weather(p, n, .40 - .12 * step(.3, 1.0, p.y), 0, .9),
               0, .010, .075 if bare else .01)
@@ -386,8 +541,18 @@ for side in (FALLS, SEA):
             p = post_at(px, side, h) + Y * side * .078
             nail(p, Y * side, .021)
         if (px, side) in {(-2.46, SEA), (0, FALLS), (2.46, FALLS), (2.46, SEA), (-1.23, FALLS)}:
-            lashing(post_at(px, side, rng.uniform(.52, .6)), b - a, width, width,
-                    rng.choice([3, 4, 5]), X, rng.choice([0, .16, .24]))
+            tied = min(stem[1:-1], key=lambda p, z=post_at(px, side, rng.uniform(.52, .6)).z:
+                       abs(p.z - z))
+            at = stem.index(tied)
+            girth = width * (1 - .06 * at / (len(stem) - 1)) + .004
+            timbers = [Timber(stem[at - 1], stem[at + 1], X, girth, girth)]
+            # The rails either side, which a loose end can come to rest on.
+            for qx in POSTS:
+                if abs(qx - px) < 1.3 and qx != px:
+                    timbers.append(Timber(post_at(px, side, .41), post_at(qx, side, .41), Y,
+                                          .068, .074))
+            lashing(tied, stem[at + 1] - stem[at - 1], girth, girth,
+                    rng.choice([3, 4, 5]), X, rng.choice([0, .16, .24]), timbers)
 
 for side in (FALLS, SEA):
     for i, (px, qx) in enumerate(zip(POSTS, POSTS[1:])):
@@ -413,7 +578,12 @@ for side in (FALLS, SEA):
                   lambda t: box_section(.05 - .012 * t, .05 - .012 * t, .016),
                   lambda p, n: mix(SILVER, HEART, .25 + .6 * cloud(p, 6)), 0, .012, .03)
             for t, turns, tail in ((.16, 6, .2), (.80, 5, .12)):
-                lashing(s0.lerp(s1, t) - Y * .033, s1 - s0, .155, .085, turns, Y, tail)
+                rail = (a, mid + X * .035) if t < .5 else (mid + Vector((-.02, .03, .015)), b)
+                lashing(s0.lerp(s1, t) - Y * .033, s1 - s0, .155, .085, turns, Y, tail,
+                        [Timber(*rail, Y, .068, .074),
+                         Timber(s0 + Vector((0, .01, .02)) * (4 * t * (1 - t)),
+                                s1 + Vector((0, .01, .02)) * (4 * t * (1 - t)), Y,
+                                .05 - .012 * t, .05 - .012 * t, .016)])
         elif side == SEA and i == 3:
             # Slipped its peg at one end.
             sweep(line(a, b - UP * .15, .05), Y, box_section(.066, .072, .018), paint,
@@ -426,7 +596,21 @@ for side in (FALLS, SEA):
 
 # Keep in step with East and West in mill_bridge.tscn: (x, Blender y, height).
 SHADES = {(2.46, SEA): None, (-2.46, FALLS): None}
-for (px, side) in LAMPS:
+
+
+def shaped(t, z, side, skin=0.0):
+    """A point on a shade, from its middle: [t] round it, [z] up it. The same dents and lean
+    as lamp_paper.gdshader, where Godot's z is Blender's -y."""
+    r = max(0, 1 - (z / .255) ** 2) ** .5
+    n = Vector((r * cos(t), r * sin(t), z / .255))
+    dents = ((.20, (.35, -.85, .35)), (.12, (-.6, .6, -.5))) if side == SEA else \
+        ((.17, (.5, -.75, -.45)), (.10, (-.8, -.4, .3)))
+    r = r * .19 * (1 - sum(k * exp(-4 * (n - Vector(c)).length_squared) for k, c in dents)) + skin
+    lean = Vector((.018, -.012, 0)) if side == SEA else Vector((-.012, -.016, 0))
+    return Vector((r * cos(t), r * sin(t), z)) + lean * n.z
+
+
+for (px, side) in sorted(LAMPS):
     root = post_at(px, side, 2.18)
     drop = -.045 if side == SEA else -.012
     tip = root + Vector((0, side * .60, drop))
@@ -440,43 +624,23 @@ for (px, side) in LAMPS:
     SHADES[px, side] = shade
     rod([hook - UP * .03, hook - UP * .20], .009, RUST, 6)
     for z, r, h in ((.235, .088, .035), (-.25, .075, .032)):
-        rod([shade + UP * (z - h / 2), shade + UP * (z + h / 2)], r, mix(DAMP, RUST, .5), 14,
+        ring = shade + shaped(0, z, side).lerp(shaped(pi, z, side), .5)
+        rod([ring - UP * h / 2, ring + UP * h / 2], r, mix(DAMP, RUST, .5), 14,
             False)
-    # Split bamboo hoops. One has sprung on the patched shade.
+    # Split bamboo hoops. One has sprung on each shade, and the sea wind has snapped another.
     for k in range(-5, 6):
         z = k * .038
-        r = .19 * (1 - (z / .255) ** 2) ** .5 + .003
-        patched = side == FALLS
-        lift = .03 if patched and k == 2 else 0
+        lift = .03 if k == 2 else 0
+        snapped = side == SEA and k == -1
         pts = []
-        for j in range(19):
-            t = j * 2 * pi / 18
-            pts.append(shade + Vector((r * cos(t), r * sin(t),
-                                       z + lift * max(0, cos(t - .4)) ** 3)))
-        rod(pts, .0042, mix(FLAX, HEART, .55), 4)
-    if side == FALLS:
-        # A square of sailcloth pasted over a tear, facing the path.
-        sheets = []
-        for skin in (.012, .004):
-            sheet = []
-            for j in range(6):
-                for i in range(6):
-                    t = .30 + (i - 2.5) * .19 + .06 * cloud((i, j, 1), 1.7)
-                    z = -.02 + (j - 2.5) * .046 + .014 * cloud((i, j, 4), 1.7)
-                    r = .19 * (1 - (z / .255) ** 2) ** .5 + skin
-                    hem = i in (0, 5) or j in (0, 5)
-                    sheet.append(add(shade + Vector((r * cos(t), r * sin(t), z)), (-1, 0),
-                                     mix((.23, .16, .10), DAMP, .55 if hem else 0)))
-            sheets.append(sheet)
-            for j in range(5):
-                for i in range(5):
-                    k = j * 6 + i
-                    face([sheet[k], sheet[k + 1], sheet[k + 7], sheet[k + 6]], True)
-        rim = ([i for i in range(5)] + [5 + 6 * j for j in range(5)]
-               + [35 - i for i in range(5)] + [30 - 6 * j for j in range(5)])
-        for k in range(len(rim)):
-            face([sheets[0][rim[k - 1]], sheets[0][rim[k]],
-                  sheets[1][rim[k]], sheets[1][rim[k - 1]]])
+        for j in range(12 if snapped else 25):
+            # The snapped one lets go where the paper is torn.
+            t = j * 2 * pi / 24 + (3.95 if snapped else 0)
+            p = shaped(t, z + lift * max(0, cos(t - .4)) ** 3, side, .003)
+            if snapped and j < 4:
+                p += Vector((cos(t), sin(t), -.9)) * .016 * (4 - j) ** 1.4 / 2
+            pts.append(shade + p)
+        rod(pts, .0045, mix(FLAX, HEART, .55 + .35 * cloud((k, side, 2), 1.3)), 4)
     # What is left of the tassel.
     knot = shade - UP * .27
     rod([knot, knot - UP * .05], .018, RED, 6)
