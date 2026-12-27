@@ -166,8 +166,8 @@ func _add_swimming() -> void:
 	add_child(swimmer)
 	swimmer.set_physics_process(false)
 	add_child(optics)
-	optics.hide_when_under = [get_node(^"SeaSurface/Skirt"), get_node(^"HorizonFog"),
-			get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld"), get_node(^"FarIslands"),
+	optics.hide_when_under = [get_node(^"WindStreaks"), get_node(^"SeaSurface/Skirt"),
+			get_node(^"HorizonFog"), get_node(^"Buoy/Lamp/Flame"), get_node(^"FarWorld"), get_node(^"FarIslands"),
 			get_node(^"Flanks")]
 	for high: NodePath in UP_THE_HILL:
 		var stands: Node3D = get_node_or_null(high) as Node3D

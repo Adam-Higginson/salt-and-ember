@@ -16,6 +16,7 @@ signal breath_spent
 
 enum State { LAND, SURFACE, UNDER, CLIMB }
 
+const ROUND_SPEED: float = 1.8
 const HIPS: float = 0.80
 const MIDDLE: float = 0.90
 const FLOATS_AT: float = 1.28
@@ -94,6 +95,10 @@ var _air: float = 0.0
 var _header: bool = false
 var _wall: Vector3 = Vector3.ZERO
 var _wall_left: float = 0.0
+var _own_slide_angle: float = 0.0
+var _stuck: float = 0.0
+var _round_it: Vector3 = Vector3.ZERO
+var _round_left: float = 0.0
 var _level: float = 0.0
 var _press: float = 0.0
 var _climb: PackedVector3Array = []
@@ -268,6 +273,9 @@ func _take_over() -> void:
 	player.set_physics_process(false)
 	player.reset_motion()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	# Else a rock met nearly head on stops you dead instead of letting you slide by.
+	_own_slide_angle = player.wall_min_slide_angle
+	player.wall_min_slide_angle = 0.0
 	_shape.shape = _round
 	_shape.position = Vector3.UP * MIDDLE
 	_yaw = _model.global_rotation.y
@@ -302,6 +310,7 @@ func _give_back(speed: Vector3) -> void:
 	_shape.shape = _own_shape
 	_shape.position = _own_shape_at
 	player.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+	player.wall_min_slide_angle = _own_slide_angle
 	# What's left of the tilt dies away on land (see _right_themselves).
 	_tilt = clampf(_tilt, -1.45, 1.45)
 	_bank = 0.0
@@ -382,7 +391,7 @@ func _on_surface(delta: float) -> void:
 			else 0.20 * cos((_phase - 0.72) * TAU))
 	var goal: Vector3 = wish * top * surge + current.slide(Vector3.UP)
 	var flat: Vector3 = flow.slide(Vector3.UP)
-	flat = flat.lerp(goal, 1.0 - exp(-feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.62)
+	flat = flat.lerp(goal, 1.0 - exp(-feel.surface_grip * (1.0 if wish.length() > 0.1 else 0.9)
 			* delta))
 	# Up and down with the swell, never bolted to it.
 	var goal_y: float = level - feel.float_line
@@ -509,6 +518,7 @@ func _under_water(delta: float) -> void:
 		_steer(asked.normalized(), minf(asked.length(), 1.0), along, fast, delta)
 	else:
 		_idle += delta
+		_round_it = Vector3.ZERO
 		flow = flow.lerp(current, 1.0 - exp(-feel.stop_drag * delta))
 		_bank = lerpf(_bank, 0.0, 1.0 - exp(-4.0 * delta))
 		# Looks about where they hang, and slowly comes upright.
@@ -563,6 +573,7 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	var top: float = (feel.kick_speed if fast else feel.swim_speed) * push
 	if along < 0.1:
 		top = feel.rise_speed * push * (1.5 if fast else 1.0)
+	_ease_round(way, delta)
 	# A kick drives; between kicks you glide.
 	var drive: float = _drive(fast)
 	var goal: float = top * drive
@@ -576,6 +587,51 @@ func _steer(way: Vector3, push: float, along: float, fast: bool, delta: float) -
 	speed *= lerpf(1.0, maxf(own.normalized().dot(facing), 0.0) * 0.25 + 0.75, 4.0 * delta) \
 			if own.length() > 0.5 else 1.0
 	flow = heading * speed + current
+
+
+# Held against a rock with somewhere still to go: a hand on it, and round by whichever
+# side is open and nearest the way you were going.
+func _ease_round(way: Vector3, delta: float) -> void:
+	_round_left = maxf(_round_left - delta, 0.0)
+	if _round_left > 0.0:
+		return
+	_round_it = _round_it.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
+	var held: bool = _wall_left > 0.0 and player.get_real_velocity().dot(way) < 0.5
+	_stuck = _stuck + delta if held else 0.0
+	if _stuck < 0.25:
+		return
+	_stuck = 0.0
+	var step: Vector3 = _open_side(way)
+	_round_it = step.normalized() * ROUND_SPEED
+	_round_left = step.length() / ROUND_SPEED
+
+
+# The shortest step that gets past what is in front of them, from where they are or,
+# in a corner, from a push back off it.
+func _open_side(way: Vector3) -> Vector3:
+	var side: Vector3 = way.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.1 else _look_right()
+	var here: Transform3D = player.global_transform
+	var met: KinematicCollision3D = KinematicCollision3D.new()
+	var best: float = 0.0
+	var chosen: Vector3 = Vector3.ZERO
+	for back: float in [0.08, 0.5, 1.1]:
+		var off: Vector3 = -way * back
+		if player.test_move(here, off):
+			continue
+		for i: int in 8:
+			var out: Vector3 = side.rotated(way, TAU * i / 8.0)
+			for reach: float in [0.5, 1.0, 1.6, 2.3]:
+				if player.test_move(here.translated(off), out * reach):
+					break
+				var past: float = 2.2
+				if player.test_move(here.translated(off + out * reach), way * 2.2, met):
+					past = met.get_travel().length()
+				var worth: float = past - back - reach * 0.2
+				if past > back + 0.3 and worth > best:
+					best = worth
+					chosen = off + out * reach
+	return chosen
 
 
 # How hard the stroke pushes at this moment of it, about 1 on the whole.
@@ -647,7 +703,7 @@ func _come_up(asked: Vector3, delta: float) -> void:
 	var head: float = level - middle().y - HEAD_UP
 	if _under_for < 0.35 or head > 0.0 or flow.y < -0.4:
 		return
-	if flow.y > 3.1 and _held(&"sprint") and not helped:
+	if flow.y > 3.1 and asked.y > 0.2 and _held(&"sprint") and not helped:
 		# Kicked hard for the light: out you come.
 		var out: Vector3 = flow
 		out.y = clampf(out.y * 1.3, feel.breach_least, feel.breach_speed)
@@ -794,12 +850,17 @@ func _way_home() -> Vector3:
 # --- The body --------------------------------------------------------------------------
 
 func _move(delta: float) -> void:
-	player.velocity = flow
+	# The hand that eases them round a rock moves them, but gives them no speed of their own.
+	if state != State.UNDER:
+		_round_it = Vector3.ZERO
+	player.velocity = flow + _round_it
 	player.move_and_slide()
 	if player.get_slide_collision_count() > 0:
 		_wall = player.get_slide_collision(0).get_normal()
 		_wall_left = 0.35
-		flow = player.velocity
+		# Held against a rock, they are as slow as they look.
+		flow = (player.velocity - _round_it.slide(_wall)).limit_length(
+				minf(flow.length(), player.get_real_velocity().length() + 0.6))
 	player.travel = flow
 	var level: float = surface()
 	_level = lerpf(_level, level, 1.0 - exp(-0.9 * delta))
