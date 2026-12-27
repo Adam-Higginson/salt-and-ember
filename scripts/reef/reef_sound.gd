@@ -30,6 +30,10 @@ const PLUNGE_SPEED: float = 4.5
 ## A person on the jetty takes a step this far apart, and is heard this near, in metres.
 const STRIDE: float = 0.65
 const HEARD: float = 14.0
+## Where the falls come down into the sea, and how far their rumble carries under it, in metres:
+## something to follow to the cave behind them.
+const FALLS: Vector3 = Vector3(4.6, -2.6, -2.0)
+const FALLS_CARRY: float = 30.0
 
 @export var swimmer: ReefSwimmer
 @export var optics: ReefOptics
@@ -49,6 +53,7 @@ var _abyss: AudioStreamPlayer
 var _thin: AudioStreamPlayer
 var _lapping: AudioStreamPlayer
 var _rush: AudioStreamPlayer
+var _falls: AudioStreamPlayer3D
 var _hush: float = 1.0
 var _voices: Array[AudioStreamPlayer] = []
 var _turns: Dictionary[StringName, int] = {}
@@ -72,6 +77,13 @@ func _ready() -> void:
 	_thin = _loop(OWN + "thin.ogg")
 	_lapping = _loop(OWN + "lapping.ogg")
 	_rush = _loop(OWN + "current.ogg")
+	_falls = AudioStreamPlayer3D.new()
+	_falls.stream = _looped(OWN + "falls_below.ogg")
+	_falls.unit_size = 6.0
+	_falls.max_distance = FALLS_CARRY
+	_falls.attenuation_filter_cutoff_hz = 20500.0
+	_falls.position = FALLS
+	add_child(_falls)
 	for i: int in VOICES:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
@@ -114,6 +126,9 @@ func _process(delta: float) -> void:
 	update(delta, depth, swims, swimmer.need() if swimmer != null else 0.0)
 	if wet > 0.5:
 		_hear_the_jetty(delta)
+	_falls.volume_db = maxf(-7.0 + linear_to_db(maxf(wet * _hush, 0.0001)), SILENT)
+	if _falls.playing != (wet > 0.01):
+		_falls.playing = wet > 0.01
 
 
 ## Moves the layers on: the camera [param depth] under (above zero is under water), whether
@@ -306,13 +321,17 @@ func _stream(path: String) -> AudioStream:
 
 func _loop(path: String) -> AudioStreamPlayer:
 	var player: AudioStreamPlayer = AudioStreamPlayer.new()
-	var stream: AudioStreamOggVorbis = (load(path) as AudioStreamOggVorbis).duplicate() \
-			as AudioStreamOggVorbis
-	stream.loop = true
-	player.stream = stream
+	player.stream = _looped(path)
 	player.volume_db = SILENT
 	add_child(player)
 	return player
+
+
+func _looped(path: String) -> AudioStream:
+	var stream: AudioStreamOggVorbis = (load(path) as AudioStreamOggVorbis).duplicate() \
+			as AudioStreamOggVorbis
+	stream.loop = true
+	return stream
 
 
 # Loops only run while they can be heard.

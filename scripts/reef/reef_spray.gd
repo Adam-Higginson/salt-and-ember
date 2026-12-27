@@ -114,8 +114,8 @@ func _ducked(at: Vector3) -> void:
 
 func _came_up(at: Vector3, speed: float) -> void:
 	optics.ring(at, 0.6 + clampf(speed * 0.2, 0.0, 1.0))
-	if speed > 1.2:
-		_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 7.0, 0.0, 1.0), 0.8)
+	if speed > 2.6:
+		_throw_up(at, SeaSplashes.Shape.CROWN, Vector2.ZERO, clampf(speed / 9.0, 0.0, 1.0), 0.6)
 
 
 func _leapt(at: Vector3, speed: float) -> void:
@@ -138,7 +138,7 @@ func _stroked(at: Vector3, strength: float) -> void:
 		optics.ring(top + ahead, 0.35 + strength * 0.3)
 		_fizz(top + ahead + Vector3.DOWN * 0.25, 7, 0.2, Vector3.DOWN * 0.8)
 		if strength > 0.6:
-			_throw_up(top - ahead * 1.1, SeaSplashes.Shape.CROWN, Vector2.ZERO, 0.0, 0.62)
+			_fizz(top - ahead * 1.1 + Vector3.DOWN * 0.15, 9, 0.25, Vector3.DOWN * 0.5)
 
 
 func _throw_up(at: Vector3, shape: SeaSplashes.Shape, way: Vector2, power: float,

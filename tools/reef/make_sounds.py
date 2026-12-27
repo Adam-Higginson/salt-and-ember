@@ -392,11 +392,23 @@ def current(seconds=16.0, over=3.0):
     return closed_loop(bed, over, PEAK)
 
 
+def falls_below(seconds=14.0, over=2.5):
+    """A waterfall heard from under its pool: all rumble, with the air it drags down turning over in it."""
+    own = dice(141)
+    n = int((seconds + over) * RATE)
+    place = np.arange(n) / RATE
+    bed = np.zeros((n, 2))
+    for ear in range(2):
+        roll = 0.8 + 0.2 * np.sin(2 * np.pi * place / 1.9 + ear * 1.3) * np.sin(2 * np.pi * place / 0.73)
+        bed[:, ear] = level(round_noise(own, n, 45, 210), 0.42) * roll + level(round_noise(own, n, 210, 760), 0.13) * roll ** 3
+    return closed_loop(bed, over, PEAK)
+
+
 ONE_SHOTS = (splash_1, splash_2, splash_3, surface_burst, surface_burst_2, surface_burst_3, lap_1, lap_2, lap_3, lap_4,
              gasp, lantern_wake, plunge_body, bubbles_1, bubbles_2,
              bubbles_3, bubbles_4, swim_1, swim_2, sand_puff, wood_step_1, wood_step_2,
              wood_step_3, shimmer)
-LOOPS = (reef_crackle, abyss, thin, lapping, current)
+LOOPS = (reef_crackle, abyss, thin, lapping, current, falls_below)
 
 
 def save_wav(sound, path):

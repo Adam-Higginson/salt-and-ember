@@ -46,6 +46,8 @@ var camera_depth: float = -10.0
 var _lens: ShaderMaterial = ShaderMaterial.new()
 var _under: ShaderMaterial = ShaderMaterial.new()
 var _top: ShaderMaterial
+var _sun_path: float = 0.0
+var _glitter: float = 0.0
 var _sheet: MeshInstance3D
 var _rings: PackedVector4Array = []
 var _next_ring: int = 0
@@ -63,6 +65,8 @@ func _ready() -> void:
 	process_priority = 50
 	_rings.resize(RINGS)
 	_top = sea.material_override as ShaderMaterial
+	_sun_path = str(_top.get_shader_parameter(&"sun_path")).to_float()
+	_glitter = str(_top.get_shader_parameter(&"glitter")).to_float()
 	_lens.shader = LENS
 	_lens.render_priority = FIRST
 	_under.shader = UNDER
@@ -256,6 +260,10 @@ func _apply_look() -> void:
 	_under.set_shader_parameter(&"sky_glow", look.sky_glow)
 	_under.set_shader_parameter(&"sun_above", sun)
 	_top.set_shader_parameter(&"reef_shows", look.reef_shows)
+	# Only a low sun lays a path across the sea. A high one just winks here and there.
+	var low: float = 1.0 - smoothstep(0.4, 0.75, look.sun_towards.normalized().y)
+	_top.set_shader_parameter(&"sun_path", _sun_path * low)
+	_top.set_shader_parameter(&"glitter", _glitter * lerpf(0.35, 1.0, low))
 	var sky: ShaderMaterial = world.environment.sky.sky_material as ShaderMaterial
 	for pair: PackedStringArray in SKY_SHARES:
 		_under.set_shader_parameter(pair[0], sky.get_shader_parameter(pair[1]))
